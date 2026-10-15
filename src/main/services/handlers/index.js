@@ -36,6 +36,7 @@ const DOMINI = [
   () => require('./barraSiti'), // #1803 — la barra dei siti della nuova scheda
   () => require('./chatPura'), // #1381 — la Chat pura: conversazioni isolate coi modelli scelti
   () => require('./scacchissimi'), // #1378 — le chiamate del gioco ai modelli, dal cancello di Filo
+  () => require('./altreApp'), // #779 — il componente che fa agire Filo sulle altre applicazioni
 ];
 
 module.exports = function registraDomini(on, handlerCtx) {
