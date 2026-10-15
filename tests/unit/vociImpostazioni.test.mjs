@@ -92,8 +92,10 @@ test('nessuna voce punta a un controllo che la pagina non ha più', () => {
 // Una sezione che la pagina costruisce da dati suoi (i permessi dei siti) non ha controlli nell'HTML: la si vede dai
 // canali che la pagina usa. Ognuno ha lo strumento della chat che fa lo stesso, o dice perché non serve.
 const JS = {
-  // #2400 — i preferiti Bluetooth e i nomi dati stanno in un file loro, caricato dalla stessa pagina.
-  preferences: ['src/pages/preferences/preferences.js', 'src/pages/preferences/preferences-dispositivi.js'],
+  // #2400 — i preferiti Bluetooth e i nomi dati stanno in un file loro, caricato dalla stessa pagina; così il
+  // componente delle altre applicazioni (#779).
+  preferences: ['src/pages/preferences/preferences.js', 'src/pages/preferences/preferences-dispositivi.js',
+    'src/pages/preferences/preferences-altreApp.js'],
   security: 'src/pages/security/security.js',
   options: 'src/pages/options/options.js',
   altro: 'src/pages/options/altro.js',
