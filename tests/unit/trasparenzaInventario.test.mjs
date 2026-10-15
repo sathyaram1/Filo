@@ -56,6 +56,7 @@ const CARTELLA_DATI = {
   'firmatari-c2pa': { frase: 'l\'elenco dei firmatari riconosciuti delle credenziali sulle immagini' },
   'programmi-video': { frase: 'i programmi per salvare i video in streaming' },
   Dictionaries: { frase: 'i dizionari del correttore ortografico' },
+  componenti: { frase: 'il componente che legge le finestre del computer' },
 };
 
 test('ogni file nella cartella dei dati è nel documento sulla privacy', () => {
