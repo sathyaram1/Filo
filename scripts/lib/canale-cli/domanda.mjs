@@ -1,5 +1,6 @@
 // routine-channel domanda | risposta: la domanda di fine sessione.
 
+import { ROOT } from '../canale-chiamate.mjs';
 import {
   EXIT_CHIUSURA, argomentiChiusura, comandoRisposta, domandaChiusura, rispostaChiusura, testoRifiutoChiusura,
 } from '../canale-chiusura.mjs';
@@ -27,7 +28,19 @@ export async function comandoDomanda({ cmd, args, data, io }) {
     console.error(`  … risposta ${a.cred.ticket ? '--biglietto <biglietto>' : '"<parola-d-ordine>" <id>'} <<'FINE'\n  niente\n  FINE`);
     process.exit(1);
   }
-  const r = await rispostaChiusura(a.cred, testo);
+  // I turni dell'orchestratore dopo l'ultimo rapporto arrivato viaggiano con la sua risposta: nessun rilascio li porta.
+  let rapporto = null;
+  if (a.cred.passphrase) {
+    try {
+      const { rapportoChiusura, riassuntoChiusura } = await import('../../session-report.mjs');
+      rapporto = await rapportoChiusura({ cwd: ROOT });
+      console.error(riassuntoChiusura(rapporto));
+    } catch (e) {
+      rapporto = { v: 3, role: 'orchestrator', closing: true, notes: [`rapporto non generato: ${String((e && e.message) || e)}`] };
+    }
+  }
+  const r = await rispostaChiusura(a.cred, testo, undefined, rapporto);
+  if (r.avviso) console.error(r.avviso);
   if (r.esito === 'ok') { console.log('OK: risposta registrata.'); process.exit(0); }
   if (r.esito === 'assente') { console.error(`risposta non arrivata (${r.reason}): chiudi comunque, senza insistere.`); process.exit(EXIT_CHIUSURA.assente); }
   console.error(testoRifiutoChiusura(r)); process.exit(EXIT_CHIUSURA.rifiutato);

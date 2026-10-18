@@ -188,13 +188,15 @@ export async function releaseConRapporto(t, fault, report, opts, spedito = null)
 // ─── Domanda di fine sessione (endpoint routineClosing) ─────────────────────
 
 /** Il corpo della richiesta: una credenziale sola, il server ne rifiuta due o nessuna. PURA. */
-export function corpoChiusura(op, { passphrase = '', ticket = '', id = '', answer, requestId = '' } = {}) {
+export function corpoChiusura(op, { passphrase = '', ticket = '', id = '', answer, requestId = '', report = null } = {}) {
   if (!passphrase === !ticket) throw new Error('serve esattamente una fra parola d\'ordine e biglietto');
   const corpo = passphrase ? { passphrase: String(passphrase), op } : { ticket: String(ticket), op };
   if (op === 'question' && passphrase && requestId) corpo.requestId = String(requestId);
   if (op === 'answer') {
     if (passphrase) corpo.id = String(id || '');
     corpo.answer = String(answer ?? '');
+    // Il rapporto della chiusura è dell'orchestratore: quello di un worker viaggia col suo rilascio.
+    if (passphrase && report && typeof report === 'object') corpo.report = report;
   }
   return corpo;
 }
@@ -243,8 +245,18 @@ export async function domandaChiusura(cred, opts) {
   return r;
 }
 
-export async function rispostaChiusura(cred, answer, opts) {
-  const { status, body } = await call('routineClosing', { ...corpoChiusura('answer', { ...cred, answer }), ...creditiDi(opts) }, opts);
+/**
+ * `report` (solo orchestratore): i suoi turni dopo l'ultimo rapporto arrivato. Se il server non lo prende
+ * (`report_too_big`, `report_malformed`), la risposta riparte senza e lo si dice: la risposta conta più del rapporto.
+ */
+export async function rispostaChiusura(cred, answer, opts, report = null) {
+  const tenta = (rap) => call('routineClosing', { ...corpoChiusura('answer', { ...cred, answer, report: rap }), ...creditiDi(opts) }, opts);
+  let { status, body } = await tenta(report);
+  if (report && cred.passphrase && body && (body.reason === 'report_too_big' || body.reason === 'report_malformed')) {
+    const motivo = `${body.reason}${body.bytes ? ` (${body.bytes} byte, massimo ${body.max ?? '?'})` : ''}${body.detail ? `: ${body.detail}` : ''}`;
+    ({ status, body } = await tenta(null));
+    return { ...leggiRispostaChiusura(status, body), avviso: `il server non ha preso il rapporto della chiusura (${motivo}): risposta mandata SENZA rapporto.` };
+  }
   return leggiRispostaChiusura(status, body);
 }
 

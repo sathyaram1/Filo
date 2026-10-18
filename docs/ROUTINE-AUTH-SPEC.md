@@ -94,6 +94,8 @@ Lo calcola e lo scrive il server. Non accetta né numero né contenuto da chi ch
 
 La sceglie l'owner (`src/shared/routineChiusura.js`). Arriva anche dopo un guasto, quando la risposta è più utile. Anche le risposte sono testo non fidato.
 
+Con la risposta dell'orchestratore viaggia il rapporto dei suoi turni dopo l'ultimo rapporto arrivato: nessun rilascio li porta. Se il server non lo prende, la risposta riparte senza e lo si dice.
+
 ## 14. Lavori server e git
 
 Git verso filo-security passa da `scripts/lib/git-server.mjs`, che chiede prima il sì al server: biglietto pulito e feedback fidato. In cloud autentica il proxy della sessione, quindi il no lo fa rispettare lo strumento, non la rete.
