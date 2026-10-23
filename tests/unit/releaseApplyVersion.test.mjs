@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { applicaVersione, applicaVersioneAlLock, confrontaVersioni } from '../../scripts/release-apply-version.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { prossimaVersione } from '../../scripts/lib/novita-in-cima.mjs';
+import { leggiWorkflow } from '../helpers/workflowInVigore.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PKG = readFileSync(join(ROOT, 'package.json'), 'utf8');
@@ -191,7 +192,7 @@ describe('lo strumento che il lavoro di pubblicazione lancia', () => {
 
 // La riga del conto si prende dal workflow, così la prova segue il file vero.
 describe('il conto "qualcosa di nuovo dal tag" di release.yml', () => {
-  const yml = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+  const yml = leggiWorkflow('release.yml');
   const riga = yml.split('\n').map((r) => r.trim()).find((r) => r.startsWith('AHEAD=$(git rev-list'));
   const comando = riga.replace(/^AHEAD=\$\(/, '').replace(/\)$/, '');
 

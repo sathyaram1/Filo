@@ -23,6 +23,7 @@ import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
 import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { pacchettoFinto, filiDi } from '../helpers/pacchettoFinto.mjs';
+import { leggiWorkflow } from '../helpers/workflowInVigore.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -125,7 +126,7 @@ test('la firma NON tocca le due copie intermedie della build universale', () => 
 
 // ── La pubblicazione automatica ─────────────────────────────────────────────
 
-const WORKFLOW = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+const WORKFLOW = leggiWorkflow('release.yml');
 // I file che devono stare nella release vivono in un posto solo dal #733:
 // il controllo del workflow li chiede a questo script invece di nominarli.
 const { PIATTAFORME } = await import('../../scripts/release-platform-alarm.mjs');
