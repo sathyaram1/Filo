@@ -673,6 +673,7 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
 
 describe('release.yml: si pubblica il commit più nuovo di main con le prove importanti verdi', () => {
   const release = () => senzaCommenti(job('release'));
+  const cancello = () => senzaCommenti(job('cancello'));
   const scegli = senzaCommenti(job('scegli'));
 
   test('la suite non gira più qui, e `solo_suite` non c\'è più', () => {
