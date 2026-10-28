@@ -1605,6 +1605,10 @@ if (isMain) {
     const r = withFixed(readState(), branch, { report, sha: shaConsegna, dirtyFiles: statoC.lines, server: srvC });
     if (!r.ok) { console.error(r.reason); process.exit(1); }
     writeState(r.state);
+    if (srvC && srvC.sha) {
+      const voci = await registraPunteScritte({ ramo: branch, sha: shaConsegna, feedbackId: r.state[branch].feedbackId || '', serverAtteso: srvC.sha });
+      for (const riga of voci) console.error(riga);
+    }
     console.log(`Correzione consegnata su '${branch}' (${shaConsegna.slice(0, 8)}${testoServer(srvC)}). Serve un'altra verifica, di un'altra istanza:`);
     console.log('  node scripts/verify-local.mjs start');
     process.exit(0);
