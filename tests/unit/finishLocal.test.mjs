@@ -22,7 +22,7 @@ import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { specsForChangedFiles, PROVE_DI_CHI_DECIDE, isProtectedBranch, pushArgs, resolveDiffBase, behindMainStop, behindMainNota, lottiPerRigaDiComando } from '../../scripts/finish-local.mjs';
+import { specsForChangedFiles, PROVE_DI_CHI_DECIDE, isProtectedBranch, pushArgs, resolveDiffBase, behindMainStop, behindMainNota, lottiPerRigaDiComando, chiediLaFusione } from '../../scripts/finish-local.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SORGENTE = readFileSync(resolve(ROOT, 'scripts', 'finish-local.mjs'), 'utf8');
@@ -816,4 +816,21 @@ test('i ruoli non promettono più una durata fissa ai controlli', () => {
     const testo = readFileSync(resolve(ruoli, f), 'utf8');
     assert.doesNotMatch(testo, /finish:check[^.]{0,120}\d+\s*(?:-|a)\s*\d+\s*minuti|quarantacinque minuti/, f);
   }
+});
+
+// #1648: la punta del server che si fonde (anche una fusione pulita di main entrata dopo il verdetto) va nel registro
+// con quella dell'app; senza, a sessione chiusa il server segnala il ramo come riscritto fuori registro.
+test('finish registra anche il ramo del server, con la punta del verdetto riletto subito prima', async () => {
+  const codice = SORGENTE.split('\n').filter((r) => !/^\s*\/\//.test(r)).join('\n');
+  const riletto = codice.indexOf('const ancora = verdictForCurrentBranch(ROOT);');
+  const chiesta = codice.indexOf('await chiediLaFusione({');
+  assert.ok(riletto > 0 && chiesta > riletto, 'la voce si scrive dopo aver riletto il verdetto');
+  assert.match(codice.slice(chiesta, chiesta + 300), /serverAtteso: \(ancora\.server && ancora\.server\.sha\) \|\| ''/);
+  const passi = [];
+  await chiediLaFusione({ branch: 'claude/x', cur: 'a'.repeat(40), serverAtteso: 'b'.repeat(40) }, {
+    of: {}, log: () => {},
+    registraPunteScritte: async (v) => { passi.push(v.serverAtteso); return []; },
+    askServerMerge: async () => { passi.push('fusione'); return {}; },
+  });
+  assert.deepEqual(passi, ['b'.repeat(40), 'fusione']);
 });
