@@ -30,7 +30,7 @@ const Downloads = require('./services/downloads');
 const ReteDiCasa = require('./services/homeNetwork');
 const FileDelComputer = require('./services/fileDelComputer');
 const { fileDellErrore } = FileDelComputer;
-const { avvisoIndirizzoFermato, avvisoSenzaRete } = require('./services/indirizzoFermato');
+const { avvisoIndirizzoFermato, avvisoSenzaRete, avvisoDallaPagina, indirizzoRifiutatoDaChromium } = require('./services/indirizzoFermato');
 const WEB = /^(?:https?|wss?):/i;
 const { navigazioneVersoFilo, paginaDeiBloccati } = require('./services/navigazioneVersoFilo');
 const { paginaNonDiFilo } = require('./services/handlers/origine');
@@ -53,7 +53,7 @@ const { audibleFromEvent } = globalThis.SN_AUDIO_STATE;
 require('../shared/authPopup');
 const { isAuthPopup } = globalThis.SN_AUTH_POPUP;
 require('../shared/urlNav');
-const { normalizeUrl, canonicalizeFiloUrl } = globalThis.SN_URL_NAV;
+const { normalizeUrl, indirizzoDaCaricare, canonicalizeFiloUrl } = globalThis.SN_URL_NAV;
 require('../shared/downloadTabs'); // #412/#441 — schede usa e getta dei download (logica pura)
 const { decideCloseOnDownload } = globalThis.SN_DOWNLOAD_TABS;
 require('../shared/tabColor');
@@ -322,15 +322,35 @@ function invitoFermato(rawUrl, { win = null, wc = null } = {}) {
   return true;
 }
 // Un indirizzo fermato non resta muto (#482): il silenzio sembra un'app rotta. Solo testo, niente «Apri comunque».
-function avvisaIndirizzoFermato(rawUrl, win) {
-  const a = avvisoIndirizzoFermato(rawUrl);
+// `pagina`: la pagina web che l'ha scritto; allora l'avviso nomina il sito, non il percorso scelto da lei.
+function avvisaIndirizzoFermato(rawUrl, win, pagina = '') {
+  const daPagina = /^https?:/i.test(String(pagina || ''));
+  const a = (daPagina && avvisoDallaPagina(rawUrl, globalThis.SN_NOMI_SITO.sitoDi(pagina))) || avvisoIndirizzoFermato(rawUrl);
   if (!a || !win || win.isDestroyed?.()) return;
   try { win.webContents.send('shell:toast', { text: a.testo, opts: { unica: a.chiave, tipo: 'indirizzo_fermato' } }); } catch (_) {}
+}
+// L'indirizzo rifiutato è la sorgente di un elemento della pagina (un'immagine incollata da Word, un riquadro)? Gira
+// nel mondo della pagina: barando può solo tacere il proprio avviso o farne nascere uno senza testo suo.
+const TAG_CON_SORGENTE = 'img,source,video,audio,track,iframe,frame,embed,object,link,script,input';
+function risorsaDellaPagina(frame, url) {
+  let u = '';
+  try { u = new URL(url).href; } catch (_) { return Promise.resolve(false); }
+  const codice = `(function (u) {
+    var stesso = function (v) { try { return !!v && new URL(v, document.baseURI).href === u; } catch (_) { return false; } };
+    return Array.prototype.some.call(document.querySelectorAll(${JSON.stringify(TAG_CON_SORGENTE)}), function (el) {
+      return stesso(el.currentSrc) || stesso(el.getAttribute('src')) || stesso(el.getAttribute('data'))
+        || (el.tagName === 'LINK' && stesso(el.getAttribute('href'))) || String(el.getAttribute('srcset') || '').indexOf(u) >= 0;
+    });
+  })(${JSON.stringify(u)})`;
+  try { return Promise.resolve(frame.executeJavaScript(codice)).then((v) => v === true, () => false); } catch (_) { return Promise.resolve(false); }
+}
+function urlDellaPagina(wc) {
+  try { return wc && !wc.isDestroyed() ? String(wc.getURL() || '') : ''; } catch (_) { return ''; }
 }
 // Vero se l'indirizzo ha avuto la sua strada (invito, posta al sistema); falso se è stato fermato, e allora lo dice.
 function fermaNavigazione(rawUrl, ctx) {
   if (invitoFermato(rawUrl, ctx) || openExternalScheme(rawUrl)) return true;
-  avvisaIndirizzoFermato(rawUrl, ctx && ctx.win);
+  avvisaIndirizzoFermato(rawUrl, ctx && ctx.win, ctx && ctx.pagina);
   return false;
 }
 // La pagina intera passa da will-navigate; qui solo i riquadri, e solo l'invito.
@@ -1034,6 +1054,7 @@ class TabManager {
       Downloads.attachSession(view.webContents.session, { scope: this.incognito ? (this.partition || 'incognito') : '' });
     } catch (_) {}
     Permessi.seguiGesti(view.webContents);
+    this._seguiRifiutiDiChromium(view.webContents);
     ReteDiCasa.attach(view.webContents.session);
     return view;
   }
@@ -1093,8 +1114,8 @@ class TabManager {
     // canonica `filo://<page>/<file>` che usa il menu. Così tutti i punti di
     // ingresso convergono su un solo URL, qualunque chiamante li apra.
     if (typeof url === 'string' && url.startsWith('filo://')) url = canonicalizeFiloUrl(url);
-    // Un indirizzo nudo («sito.com/pagina», come a volte lo manda il modello) caricato così resta bianco.
-    else if (typeof url === 'string' && !/^[a-z][a-z0-9+.-]*:/i.test(url.trim())) url = normalizeUrl(url);
+    // Un indirizzo nudo («sito.com/pagina», «localhost:3000», come a volte lo manda il modello) caricato così resta bianco.
+    else if (typeof url === 'string') url = indirizzoDaCaricare(url);
 
     // Aprire una pagina di Filo è un'azione contata da qualunque strada ci si arrivi (#1461): menu, carte, barra dei
     // menu, link. Chi l'ha già aperta come gesto suo la misura lui; il ripristino apre dietro e non è un gesto.
@@ -4354,8 +4375,10 @@ class TabManager {
       // Da una pagina di Filo l'indirizzo l'ha scelto quasi sempre un modello: passa dalla porta delle uscite (#810).
       if (tab.isInternal && typeof globalThis.SN_USCITA_DA_FILO === 'function') {
         const gesto = Permessi.gestoRecente(wc);
-        globalThis.SN_USCITA_DA_FILO(url, wc, () => {
-          this.apriDaCollegamento(url, { sfondo: disposition === 'background-tab', daScheda: this.tabs.includes(tab) ? tab : null, gesto, azioneMisurata });
+        // «localhost:3000» scritto da un modello è la pagina, come dalla barra (#1318): la porta giudica quella.
+        const indirizzo = indirizzoDaCaricare(url);
+        globalThis.SN_USCITA_DA_FILO(indirizzo, wc, () => {
+          this.apriDaCollegamento(indirizzo, { sfondo: disposition === 'background-tab', daScheda: this.tabs.includes(tab) ? tab : null, gesto });
         }).catch(() => {});
         return { action: 'deny' };
       }
@@ -4638,6 +4661,7 @@ class TabManager {
     installZoom(pwc);
     registraFinestraDelSito(win, this.win);
     Permessi.seguiGesti(pwc);
+    this._seguiRifiutiDiChromium(pwc);
     MenuDiRiserva.segui(pwc);
     this._stratoNellaFinestrella(win, pwc);
     try {
@@ -4773,7 +4797,7 @@ class TabManager {
       // Il clic dell'utente su un indirizzo fermato (zoommtg:, ms-teams:…) lo dice (#482); la pagina da sola resta muta.
       const dalClic = Permessi.perUnaFinestra(wc, url, referrer)
         || (navigazione && (Permessi.gestoPerLaNavigazione(wc) || Permessi.navigazioneDaGesto(wc)));
-      if (dalClic) avvisaIndirizzoFermato(url, this.win);
+      if (dalClic) avvisaIndirizzoFermato(url, this.win, urlDellaPagina(wc));
       return;
     }
     // Per l'invito il clic che ha fatto partire la navigazione lo conta `invitoFermato`, che lo spegne all'arrivo (#664).
@@ -4787,27 +4811,21 @@ class TabManager {
     openExternalScheme(url);
   }
 
-  // Una pagina del computer che cerca il web lo trova chiuso (fileDelComputer.js): lo dice una volta per pagina, sulla
-  // scheda davanti; per una dietro, quando passa davanti.
-  _senzaRete(tab, url) {
-    if (!tab || !this.tabs.includes(tab)) return;
-    let pagina = '';
-    try { pagina = String(tab.view.webContents.getURL() || '').split('#')[0]; } catch (_) {}
-    if (tab._senzaReteDetto === pagina) return;
-    if (this.activeId !== tab.id) { tab._senzaReteInAttesa = url; return; }
-    tab._senzaReteDetto = pagina;
-    tab._senzaReteInAttesa = null;
-    const a = avvisoSenzaRete(url);
-    try { this.win.webContents.send('shell:toast', { text: a.testo, opts: { unica: `${a.chiave}:${tab.id}`, tipo: 'indirizzo_fermato' } }); } catch (_) {}
-  }
-
-  // Il collegamento file: che Chromium ha rifiutato a una pagina (page-preload.js): vale solo dopo un input vero, che
-  // la pagina non può fingere.
-  indirizzoRifiutatoDallaPagina(wc, url) {
-    if (!/^file:/i.test(String(url || '')) || !Permessi.gestoRecente(wc)) return;
-    // Da un file aperto, uno che la sua scheda legge non è rifiutato: si segue, qui o in una scheda nuova.
-    if (this._fileDaFile(this.tabs.find((t) => t.view && t.view.webContents === wc), url)) return;
-    avvisaIndirizzoFermato(url, this.win);
+  // Un file: o un data: che Chromium rifiuta alla pagina prima che Filo lo veda (collegamento, script, finestra nuova):
+  // dopo un clic o un tasto veri dell'utente si dice, uno per gesto; quello che la pagina tenta da sola resta muto (#1318).
+  // Chromium scrive la stessa riga per un'immagine o un riquadro della pagina: quelli non sono aperture dell'utente.
+  _seguiRifiutiDiChromium(wc) {
+    if (!wc || wc._filoRifiutiSeguiti) return;
+    wc._filoRifiutiSeguiti = true;
+    wc.on('console-message', (e) => {
+      if (!e || e.level !== 'error') return;
+      const url = indirizzoRifiutatoDaChromium(e.message);
+      if (!url || !Permessi.gestoEntro(wc, Permessi.GESTO_MS)) return;
+      risorsaDellaPagina(e.frame || wc.mainFrame, url).then((risorsa) => {
+        if (risorsa || wc.isDestroyed() || !Permessi.gestoPerUnAvviso(wc)) return;
+        avvisaIndirizzoFermato(url, this.win, urlDellaPagina(wc));
+      });
+    });
   }
 
   // Da un file aperto un collegamento a un altro che la sua scheda legge si segue, da ogni strada: nella stessa scheda,
@@ -4972,8 +4990,11 @@ class TabManager {
   // `fromUrl`: la pagina web che ha messo il collegamento davanti; per il giudizio sui siti arriva da lei, non da Filo.
   // `daScheda`: la pagina dove l'utente ha scelto il link (menu di riserva, una pagina di Filo, l'assistente sopra una
   // pagina), dove compare l'avviso che lo precede (#965).
-  apriDaCollegamento(url, { sfondo = false, daScheda = null, gesto = false, fromUrl = '', azioneMisurata = null } = {}) {
-    if (isWebUnsafeNav(url)) return fermaNavigazione(url, { win: this.win });
+  apriDaCollegamento(url, { sfondo = false, daScheda = null, gesto = false, fromUrl = '' } = {}) {
+    if (isWebUnsafeNav(url)) {
+      const pagina = fromUrl || (daScheda && !daScheda.isInternal ? urlDellaPagina(daScheda.view && daScheda.view.webContents) : '');
+      return fermaNavigazione(url, { win: this.win, pagina });
+    }
     if (this._maybeBlockNavigation(null, url)) return false;
     const origine = paginaNonDiFilo(fromUrl) ? { tipo: 'link', da: String(fromUrl), gesto: !!gesto } : { tipo: 'filo', gesto: !!gesto };
     // Un collegamento da una pagina di Filo a un'altra, in una scheda nuova (#1468).
@@ -4997,7 +5018,7 @@ class TabManager {
     if (this._siteAllowedIn(tab, url)) return null;
     // Un indirizzo nudo («sito.com», come lo manda a volte il modello) si
     // giudica per quello che diventerà caricandolo.
-    const target = /^[a-z][a-z0-9+.-]*:/i.test(String(url || '')) ? url : normalizeUrl(url);
+    const target = indirizzoDaCaricare(url);
     let decision;
     try {
       decision = require('./services/siteBlock').shouldBlockNavigation(target);
