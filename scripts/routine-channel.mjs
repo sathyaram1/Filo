@@ -134,7 +134,8 @@
 //   node scripts/routine-channel.mjs git-server <clone|ls-remote|fetch|push> <cartella-del-clone> [<ramo>]
 //       → l'unica strada di git verso filo-security in un lavoro server (#1159, #1233, #1761): chiede il token del
 //         biglietto e, in locale, lo dà a quella sola chiamata di git; in cloud lascia autenticare il proxy della sessione
-//         (lib/git-server.mjs). Exit 0 = fatto, 1 = uso o git fallito, 4 = token rifiutato, 3 = guasto.
+//         (lib/git-server.mjs). Una push riuscita fa anche ramo-server (#1648).
+//         Exit 0 = fatto, 1 = uso o git fallito, 4 = token rifiutato, 3 = guasto.
 //
 //   node scripts/routine-channel.mjs ramo-server <ramo> [<sha>]
 //       → dopo il push su filo-security: il server legge la punta e la registra (registro dei rami). Exit come sporca.
