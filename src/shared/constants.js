@@ -574,6 +574,9 @@
     giornoDellaSettimana: (n, mese, anno) => (n <= new Date(anno, mese + 1, 0).getDate() ? GIORNI_IT[new Date(anno, mese, n).getDay()] : ''),
   });
 
+  // Un feedback lo leggono giudici, routine e chi lavora sul codice (#1669): una frase sola per chat, Aiuto e strumento.
+  const SEGNALAZIONE_SENZA_PERSONA = 'Scrivi la segnalazione in terza persona, parlando dell\'«utente»: niente nome, email o città dell\'utente, niente nomi di altre persone né di dispositivi, niente percorsi o nomi di file che contengano un nome, niente contenuti di note o appunti. Descrivi il problema, non la persona.';
+
   // I tempi dei due controlli del correttore (#1446), coi loro limiti: Preferenze → Avanzate e IMPOSTA_PREFERENZA.
   const CORRETTORE_TEMPI = Object.freeze({
     pausaRapidoMs: Object.freeze({ min: 200, max: 5000, predefinito: 500 }),
