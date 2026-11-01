@@ -1671,7 +1671,7 @@
     prompts = global.SN_PROMPTS.crea({
       descriviSistema, unaRigaDiDati, esterno, SEZIONE_SICUREZZA_AIUTO, GENERE_UTENTE, INIZIO_ACCOGLIENZA, INIZIO_CONTESTO_CHAT,
       INIZIO_DA_FILO, INIZIO_MESSAGGIO_UTENTE, NUMERI_NEL_MARKER, DATE_DA_GIUDICARE, testoLeggibile, VALUTA_MAX_CARATTERI,
-      memoriaImbustata, injectAgentStyle, CODICE_DI_FILO,
+      memoriaImbustata, injectAgentStyle, CODICE_DI_FILO, SEGNALAZIONE_SENZA_PERSONA,
     });
     return prompts;
   }
