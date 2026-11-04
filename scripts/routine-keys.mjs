@@ -1,6 +1,6 @@
 // routine-keys.mjs — le parole d'ordine delle routine, dalla parte dell'owner.
 //
-// PERCHÉ ESISTE (spec docs/ROUTINE-AUTH-SPEC.md)
+// PERCHÉ ESISTE (spec ROUTINE-AUTH-SPEC.md)
 //   Ogni macchina che fa girare una routine ha la SUA parola d'ordine. Con
 //   quella chiede un biglietto usa-e-getta, e con il biglietto lavora: il
 //   lavoro glielo sceglie il server, e il server valida ogni consegna. Se una
@@ -21,7 +21,7 @@
 //   due, e va DICHIARATO: una credenziale che non dice a cosa serve non apre
 //   niente. Le stesse cose si fanno da Gestione → Automazioni.
 //
-// USO (o `npm run routine:chiavi -- <comando> …`)
+// USO
 //   node scripts/routine-keys.mjs elenco
 //   node scripts/routine-keys.mjs crea <nome> <routine|sessione|manutentore|owner-non-fidato|build> ["a cosa serve"]
 //   node scripts/routine-keys.mjs revoca <nome>
@@ -96,7 +96,7 @@ async function main() {
       const stato = k.revoked ? 'REVOCATA' : 'attiva';
       // L'account claude.ai della routine: senza, il suo consumo non va su nessun account (crediti, #1156).
       const account = k.scope === 'routine' ? `account ${k.account || '—'}`.padEnd(10) : ''.padEnd(10);
-      // Solo a rete limitata i biglietti nascono puliti; la chiave server prende i lavori server e i primi fidati (#1253, #2500).
+      // Solo a rete limitata i biglietti nascono puliti; la chiave server prende solo lavori server (#1253).
       const rete = k.scope === 'routine' ? `rete ${k.rete || 'aperta'}`.padEnd(14) : ''.padEnd(14);
       const lavori = k.scope === 'routine' && k.lavori === 'server' ? 'lavori server  ' : ''.padEnd(15);
       // L'ambiente dei riservati (#1153): solo lì il server consegna testo riservato, e solo compiti. Quello a rete
@@ -135,51 +135,15 @@ async function main() {
     return;
   }
 
-  if (cmd === 'account') {
-    if (!nome || (potere !== 'A' && potere !== 'B') || resto.length) {
-      console.error('Uso: node scripts/routine-keys.mjs account <nome> <A|B>');
+  // Valori ammessi e richiesta al server: gli stessi di Gestione → Automazioni (SN_ROUTINE_CHIAVI.IMPOSTAZIONI).
+  if (Object.prototype.hasOwnProperty.call(IMPOSTAZIONI, cmd)) {
+    const v = validaImpostazione({ op: cmd, slug: nome, valore: potere });
+    if (!v.ok || resto.length) {
+      console.error(`Uso: node scripts/routine-keys.mjs ${cmd} <nome> <${IMPOSTAZIONI[cmd].valori.join('|')}>`);
       process.exit(1);
     }
-    await chiama({ op: 'account', slug: nome, account: potere });
-    console.log(`"${nome}" gira sull'account ${potere}: da adesso il suo consumo conta lì.`);
-    return;
-  }
-
-  if (cmd === 'rete') {
-    if (!nome || (potere !== 'limitata' && potere !== 'aperta') || resto.length) {
-      console.error('Uso: node scripts/routine-keys.mjs rete <nome> <limitata|aperta>');
-      process.exit(1);
-    }
-    await chiama({ op: 'rete', slug: nome, rete: potere });
-    console.log(potere === 'limitata'
-      ? `"${nome}" è a rete limitata: i suoi biglietti possono nascere puliti. Vale solo se l'ambiente della routine su claude.ai ha davvero la rete limitata.`
-      : `"${nome}" è a rete aperta: i suoi biglietti nascono sporchi e non prende lavori server.`);
-    return;
-  }
-
-  if (cmd === 'lavori') {
-    if (!nome || (potere !== 'server' && potere !== 'normali') || resto.length) {
-      console.error('Uso: node scripts/routine-keys.mjs lavori <nome> <server|normali>');
-      process.exit(1);
-    }
-    await chiama({ op: 'lavori', slug: nome, lavori: potere });
-    console.log(potere === 'server'
-      ? `"${nome}" è la chiave della routine server: riceve i lavori server fidati e il primo lavoro di ogni feedback fidato, e solo a rete limitata.`
-      : `"${nome}" prende i lavori normali: mai un lavoro server, salvo il controllo di sicurezza a rete limitata; il primo lavoro di un feedback fidato solo se le routine server sono spente.`);
-    return;
-  }
-
-  if (cmd === 'ambiente') {
-    if (!nome || !['riservati', 'rete_aperta', 'normale'].includes(potere) || resto.length) {
-      console.error('Uso: node scripts/routine-keys.mjs ambiente <nome> <riservati|rete_aperta|normale>');
-      process.exit(1);
-    }
-    await chiama({ op: 'ambiente', slug: nome, ambiente: potere });
-    console.log({
-      riservati: `"${nome}" è la chiave dell'ambiente dei riservati: riceve solo compiti, e lei sola il testo riservato. Vale solo se l'ambiente della routine su claude.ai esce davvero soltanto verso il server.`,
-      rete_aperta: `"${nome}" è la chiave dell'ambiente a rete aperta: i suoi biglietti nascono sporchi, riceve solo compiti già non fidati e mai testo riservato né lavori server. Si spegne e si limita da Gestione → Automazioni, anche quando parte a mano.`,
-      normale: `"${nome}" è in un ambiente normale: non riceve testo riservato.`,
-    }[potere]);
+    await chiama(v.dati);
+    console.log(DETTO[cmd](nome, potere));
     return;
   }
 
