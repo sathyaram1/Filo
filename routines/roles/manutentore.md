@@ -175,8 +175,10 @@ usciti dalla lista (chiusi, o non più fra le 3, nell'ordine o fermi), `taccuino
   Un feedback rimasto senza scheda si decide sul titolo, e lo dici nel recap. Un FERMO di `stato` o `scrivi` vuol
   dire che il censimento non sta nei feedback (nessuna scheda, o le poche scritte con `--solo`): si decide sui titoli,
   e riscriverle tutte (`--da-zero`) è una scelta dell'owner, non tua. Poi `npm run manutentore -- contesto`
-  per la lettura intera e `rapporti --giorni 1 --sessioni` (una causa di errore che torna in tante sessioni, una
-  chiamata lentissima, un contesto iniziale che cresce diventano un feedback), poi ordine, N, pacchetti e attese; il recap; il taccuino. In una giornata a secco
+  per la lettura intera (in testa dice quanto pesa: oltre la soglia che stampa, chiedilo diviso, con `--priorita 2`
+  per le priorità alte e le urgenti e `--turno 1/3`, `2/3`… per il resto a turni) e `rapporti --giorni 1 --sessioni`
+  (una causa di errore che torna in tante sessioni, una chiamata lentissima, un contesto iniziale che cresce diventano
+  un feedback), poi ordine, N, pacchetti e attese; il recap; il taccuino. In una giornata a secco
   (qui sotto) ordine, N, pacchetti e attese li scrivi nel recap come proposta, senza applicarne nessuno. **Una volta
   sola** (#2269, la rosa non c'è più): al primo mattino il cui taccuino parla ancora della rosa, togli dal taccuino le
   sue regole (la scelta quotidiana delle 2, l'obiettivo di 2, la rosa che si riempie di giorno) e scrivi al loro posto
@@ -237,9 +239,11 @@ Gestione → Automazioni.
 4. **La classe è il primo criterio, non un filtro.** Scegli prima per classe, poi guarda i rami vivi: un lavoro che
    tocca i file probabili di un ramo vivo (`incroci <N>`) aspetta, in attesa di quel ramo o dopo nell'ordine, e intanto
    entra uno di classe più bassa in un'area libera. `rami` e `incroci` leggono anche i rami di filo-security dal suo
-   clone, che aggiornano da sé in sola lettura; se il clone manca o non si aggiorna lo dicono: allora i lavori del
-   server li decidi alla cieca. Un compito può stare davanti a un feedback. **Un lavoro già iniziato non si mette in
-   attesa di un lavoro non iniziato**: lo tieni nell'ordine, sopra i primi lavori che deve precedere.
+   clone, che aggiornano da sé in sola lettura; se il clone manca o non si aggiorna lo dicono, e il titolo dei rami
+   dice «dell'app»: allora i lavori del server li decidi alla cieca. Quando incroci risponde «Non so», la scheda non
+   ha file utili: rifalla, o decidi tu leggendo i rami. Un compito può stare davanti a un feedback. **Un lavoro già
+   iniziato non si mette in attesa di un lavoro non iniziato**: lo tieni nell'ordine, sopra i primi lavori che deve
+   precedere.
 5. **Insieme.** Lavori che non toccano gli stessi file vanno in parallelo, anche sul server: quanti lavori del server
    tenere aperti insieme lo decidi tu caso per caso, guardando i file in comune fra i loro rami (`incroci` senza
    numero). Nell'ordine metti solo ciò che può girare insieme adesso.
@@ -266,7 +270,12 @@ dall'ordine fermo da ore porta il perché sulla scheda («lavori davanti nella s
 o non aperto il server lo salta. Le sessioni libere (compiti, sessioni accese a mano) seguono la sequenza dell'ordine
 come il pacemaker: prima le 3 e le risposte dell'owner, poi l'ordine, poi i lavori già iniziati fuori dall'ordine, poi
 il resto per urgenza. Una voce dell'ordine parte a ogni priorità anche nella sessione che il pacemaker accende per lei,
-e anche fra i lavori del server.
+e anche fra i lavori del server. Nell'ordine conta
+solo un feedback con un lavoro che una routine prende adesso o che si sbloccherà da sé: uno in design, aligned o
+unlabeled aspetta te; uno che aspetta un feedback chiuso senza fusione non partirà mai (il server lo sposta in design);
+uno che aspetta un feedback aperto non parte finché quello non è fuso, e se l'aspettato non è nell'ordine non
+partirebbe mai. Un ordine di soli numeri così vale come nessun ordine. `accendi` li rifiuta e dice il rimedio
+(l'aspettato, il pacchetto al posto della sua unita, o togliere il numero).
 
 Le schede stanno nei feedback: `npm run feedback:schede -- elenca` scrive l'indice, le copia nella cartella e manda
 ai feedback le schede buone della cartella che loro non hanno (in una routine passa dal server col tuo biglietto, che
@@ -277,8 +286,9 @@ il pacchetto, e alla sua fusione si chiudono come risolti). `aspetta #P` resta s
 bloccano ancora, ognuna col suo stato; `aspettava` quelle già fuse, che non fermano niente; «attese che non fermano
 una priorità 3» le tue su una 3, che parte lo stesso (tornano a fermare se la priorità scende). Una «chiuso senza
 fusione» blocca per sempre: spostala sull'originale (`attesa <B> <vecchio> --togli`, poi `attesa <B> <originale>`). Una scheda «non riletta» non basta per
-togliere lavoro; una «SCHEDA VECCHIA» o «NON BUONA» va rifatta prima di decidere su di lei
-(`npm run feedback:schede -- scrivi --solo N`). Un feedback fermo su una domanda per l'owner ha la sua riga: aspetta
+togliere lavoro; una «SCHEDA VECCHIA», «NON BUONA», «SENZA IL TIMBRO DELLO SCRIPT» o fra le «Scartate» va rifatta
+prima di decidere su di lei (`npm run feedback:schede -- scrivi --solo N`); con «SCHEDE LOCALI MANCANTI» decidi su
+quello che dice il server, e prima `elenca`. Un feedback fermo su una domanda per l'owner ha la sua riga: aspetta
 lui, accenderlo non serve. «RESTA LOCALE (motivi)» è un lavoro server che nessuna routine prende perché il biglietto
 nascerebbe sporco: nel recap scrivi quei motivi, non un'ipotesi; ramo e note sporchi li toglie l'owner da Gestione
 («Dichiara fidato com'è»).
@@ -394,7 +404,7 @@ riapri D-n`): le risposte che registri nascono non fidate, e lui le rivede in Ge
 dice il perché: non si aggira.
 
 ```bash
-npm run manutentore -- contesto | sveglia          # il contesto intero, o quello piccolo intero (non per differenze)
+npm run manutentore -- contesto [--priorita 2] [--turno 1/3] | sveglia   # il contesto intero (anche diviso), o il piccolo intero (non per differenze)
 npm run manutentore -- stato | schede              # stato, segnali, N, pause e perché delle voci; le schede in programma in una riga
 npm run manutentore -- schede --deposito           # tutte le aperte, deposito compreso: la sola lettura che cresce con lui
 npm run manutentore -- leggi <N>                   # testi e note di un feedback, col suo costo finora
