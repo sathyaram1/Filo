@@ -1568,24 +1568,10 @@ module.exports = function register(on, ctx) {
   on(MSG.MERGE_APPROVAL_APPROVE, ownerOnly(async (msg) => {
     fusioniCambiate();
     const r = await callSecurityFunction('ownerMergeApprovals', { op: 'approve', id: String(msg?.id || '') }).finally(fusioniCambiate);
-    if (r && r.ok === false) return { ok: false, error: r.detail || r.reason || 'Fusione non riuscita.' };
-    // Alla pagina arriva tutto l'esito, non solo esito e sha: senza riallineamento e motivo
-    // diceva «la richiesta decade» a un riallineamento riuscito.
-    const out = { ok: true, result: (r && r.result) || '', sha: (r && r.sha) || '', headSha: (r && r.headSha) || '' };
-    if (r && r.realigned && typeof r.realigned === 'object') {
-      out.realigned = {
-        from: String(r.realigned.from || ''),
-        to: String(r.realigned.to || ''),
-        mainSha: String(r.realigned.mainSha || ''),
-      };
-    }
-    if (r && r.newRequest) out.newRequest = String(r.newRequest);
-    if (r && Array.isArray(r.newBlocks)) out.newBlocks = r.newBlocks;
-    if (r && r.realignReason) out.realignReason = String(r.realignReason);
-    if (r && r.reason) out.reason = String(r.reason);
-    // Il seguito di un sì preso dal server (result 'server'): senza, la pagina diceva un «riprende da solo» anche a un lavoro locale.
-    if (r && r.esito) out.esito = String(r.esito).slice(0, 40);
-    if (r && r.detail) out.detail = String(r.detail).slice(0, 600);
+    // La stessa forma della pagina da browser: i campi che la frase dell'owner legge passano tutti.
+    const out = globalThis.SN_MERGE_APPROVALS.rispostaPerCard(r, 'Fusione non riuscita.');
+    // Il seguito di un sì preso dal server (esito 'al_pc') legge il dettaglio anche a esito riuscito.
+    if (out.ok && r && r.detail) out.detail = String(r.detail).slice(0, 600);
     return out;
   }));
 
