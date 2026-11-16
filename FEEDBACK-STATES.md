@@ -166,7 +166,7 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
   feedback) la RESPINGONO, mai ignorata in silenzio. Il segnalibro di ripresa porta,
   con quello che ha fermato, anche gli altri rilievi interni della stessa critica
   (`sospesi`): chi riprende li chiude, il giro dopo non li riscopre.
-- `revision_security` —routine PASS secaudit+merge→ `done`; —FAIL fixer-loop→ `design`
+- `revision_security` —routine PASS secaudit (o non richiesto, #2508)+merge→ `done`; —FAIL fixer-loop→ `design`
   (`statusReason: loop`); —pipeline, FAIL del controllo di sicurezza dichiarato «difetto da correggere» su un lavoro
   fidato a catena pulita, da un controllo col biglietto pulito, non secondo di fila→ `todo` (`statusReason: secaudit`,
   col segno della ripresa: torna da solo in correzione senza passare dai Ricevuti, #2628; ogni altro FAIL va in
