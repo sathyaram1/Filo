@@ -293,6 +293,7 @@
           { key: 'pass',    n: stat.audit.pass,    ids: stat.auditIds.pass,    label: 'Passati' },
           { key: 'fail',    n: stat.audit.fail,    ids: stat.auditIds.fail,    label: 'Bocciati' },
           { key: 'saltato', n: stat.audit.saltato, ids: stat.auditIds.saltato, label: 'Saltati da te' },
+          { key: 'non_richiesto', n: stat.audit.non_richiesto, ids: stat.auditIds.non_richiesto, label: 'Non richiesti (fidati)' },
         ].filter((v) => v.n > 0), 'audit') };
       }
       if (scheda.fsAperto === 'lanci') {
@@ -320,7 +321,7 @@
         ricevuti: stat.copertura.feedbackLetti !== false,
         lavorati: !ko,
         lanci: !ko,
-        audit: ((a.pass || 0) + (a.fail || 0) + (a.saltato || 0)) > 0,
+        audit: ((a.pass || 0) + (a.fail || 0) + (a.saltato || 0) + (a.non_richiesto || 0)) > 0,
       };
     }
 
@@ -538,7 +539,7 @@
       // stanno sui documenti dei lavori) non si sanno: trattino e motivo.
       const fbKo = stat.copertura.feedbackLetti === false;
       const nonLetti = stat.audit.nonLetti || 0;
-      let auditSotto = `${fsNum(stat.audit.fail)} bocciati · ${fsNum(stat.audit.saltato)} saltati da te`;
+      let auditSotto = `${fsNum(stat.audit.fail)} bocciati · ${fsNum(stat.audit.saltato)} saltati da te · ${fsNum(stat.audit.non_richiesto)} non richiesti`;
       if (ko) auditSotto = noto;
       else if (fbKo) auditSotto = 'segnalazioni non lette';
       else if (nonLetti) auditSotto = `esito non letto su ${fsNum(nonLetti)} ${nonLetti === 1 ? 'lavoro' : 'lavori'}`;
