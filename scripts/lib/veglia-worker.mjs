@@ -9,7 +9,7 @@ import { gitIn } from './branch-integrity.mjs';
 import { lavoroVivo, timbroFile, comandoLeggibile, cartelleDelLavoro, processiInOrdine } from './lavoro-vivo.mjs';
 import { bigliettoFinito, leggiMarcatoreBiglietto } from './routine-ticket.mjs';
 import { dirImpostazioniUtente, FILE_REGISTRO, impronta } from './orchestratore-cieco.mjs';
-import { attesaDichiarata, codiceUscita, leggiMeta, rigaSintetica } from '../session-report.mjs';
+import { attesaDichiarata, codiceUscita, costoDeiFile, leggiMeta, rigaSintetica } from '../session-report.mjs';
 import { corsaInterrotta, guastoDellaCorsa, oraUtc as ora, PREFISSO_CORSA, pulito, sessioneDellaCorsa, testoUcciso } from './corsa-controlli.mjs';
 import { letturaMemoria } from './memoria-contenitore.mjs';
 
