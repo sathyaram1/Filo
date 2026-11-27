@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.2.310', date: '2026-11-28',
+      features: [
+        { testo: 'Un messaggio che sta diventando una lettera passa all\'Editor: con del testo nel campo della home, clic su Editor e il campo si allarga fino a diventare un documento nuovo con quel testo, con la chat di Filo di lato. Selezioni un paragrafo e chiedi «riscrivilo più breve»: Filo cambia quello.', segnalazione: 2389 },
+      ],
       fixes: [
         { testo: 'Un messaggio lunghissimo incollato, una pagina con un campo pieno di cifre o una risposta con una lunga fila di parentesi quadre non bloccano più Filo per secondi o minuti.', segnalazione: [2754, 2758, 2761] },
         { testo: 'In una tabella con la colonna «Password», una password che contiene una barra verticale non arriva più a metà ai modelli.', segnalazione: 2673 },
