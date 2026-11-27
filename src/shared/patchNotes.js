@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.2.311', date: '2026-11-28',
+      features: [
+        { testo: 'Il tasto destro ora è una griglia di icone: ogni azione si fa con un clic, il nome compare in una riga del menu col suo tasto, e sulla pagina si illumina la cosa su cui agisce. Le azioni rare stanno dietro il «+», e col tasto destro su un\'icona trovi le sue varianti, come copiare il collegamento invece dell\'immagine.', segnalazione: 2555 },
+      ],
       fixes: [
         { testo: 'Con il tasto destro su una scheda puoi bloccarla: Filo non la chiude nelle pulizie, e per chiuderla te lo chiede.', segnalazione: 2086 },
         { testo: 'Dal tasto destro di una scheda vedi i permessi dati al sito e li togli uno per uno.', segnalazione: 2087 },
