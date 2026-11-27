@@ -2209,7 +2209,7 @@
   // chiesto adesso, che quando dice che è un errore mette la sua correzione in cima. Se non è un errore la riga resta
   // nascosta, o la proposta del dizionario se il dizionario non la conosce.
   async function openSpellWordMenu(editableEl, wordCtx, mouseEvent, sito = null) {
-    const items = await buildBaseItemsAt(mouseEvent);
+    const items = await buildBaseItemsAt(mouseEvent, { sito });
     // Con la lingua del campo riconosciuta, le proposte del dizionario di Filo in quella lingua (#2756).
     const lingua = SpellCheck.linguaNelCampo ? SpellCheck.linguaNelCampo(editableEl, wordCtx.start) : '';
     let native = (!lingua && SpellCheck.getNativeSuggestions?.(wordCtx.word)) || [];
