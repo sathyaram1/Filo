@@ -482,7 +482,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     return azioni.map((a) => esitoNelTetto(observationsForPrompt([a]), a)).filter((t) => String(t || '').trim()).join('\n\n');
   };
   const componiFilo = (tetti) => ContestoFilo.componi({
-    chatId, userMessage: internal ? null : String(userMessage || ''), storia: threadHistory, tetti,
+    chatId, inVista, userMessage: internal ? null : String(userMessage || ''), storia: threadHistory, tetti,
     osserva: esitiNelTetto,
     immagini: fotoNelTratto && !modelliSenzaFoto.has(modelloChat), senzaEsiti: senzaEsitiVecchi,
   });
