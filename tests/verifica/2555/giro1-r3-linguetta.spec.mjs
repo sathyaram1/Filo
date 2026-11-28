@@ -1,4 +1,4 @@
-// Verifica #2555 giro 1, rilievo 2: il tasto destro su una linguetta delle schede è ancora un elenco di voci scritte,
+// Verifica #2555 giro 1, rilievo 3: il tasto destro su una linguetta delle schede è ancora un elenco di voci scritte,
 // mentre il resto del tasto destro di Filo è a icone.
 
 import { test, expect } from '../../fixtures/electron.mjs';
