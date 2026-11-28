@@ -61,7 +61,7 @@ test('r1 l\'editor chiuso mentre arriva: la home torna usabile e la bozza si rit
 
 test('r1 la home lasciata per un\'altra scheda mentre l\'editor arriva: tornandoci non è coperta', async ({ app, openTab, testServer }) => {
   const page = await home(app);
-  const altra = await openTab(testServer.url('/'));
+  const altra = await openTab(testServer.html('<p>altra</p>'));
   await app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().map((w) => w._filoTabs).find(Boolean);
     tm.activate(tm.tabs.find((x) => x.url.startsWith('filo://newtab')).id);
