@@ -270,7 +270,7 @@
   function linguaNelCampo(el, pos) {
     try {
       const testo = getEditableText(el);
-      return R().linguaIn(R().lingueDelTesto(testo), Number(pos) || 0) || '';
+      return R().linguaIn(lingueDelCampo(testo), Number(pos) || 0) || '';
     } catch (_) { return ''; }
   }
 
