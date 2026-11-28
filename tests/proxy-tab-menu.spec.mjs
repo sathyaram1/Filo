@@ -91,7 +91,7 @@ async function readMenuOnce(app, needle) {
   for (const w of app.windows()) {
     try {
       const t = await w.evaluate((n) =>
-        (document.body && document.body.innerText.includes(n)) ? document.body.innerText : null, needle);
+        (document.body && document.body.textContent.includes(n)) ? document.body.textContent : null, needle);
       if (t != null) return t;
     } catch (_) {}
   }
