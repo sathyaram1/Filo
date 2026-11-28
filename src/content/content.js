@@ -2915,10 +2915,15 @@
     const audio = contesto.media && contesto.media.tagName === 'AUDIO';
     return audio ? { media: 'l\'audio', indirizzoMedia: 'l\'indirizzo dell\'audio' } : {};
   }
+  // Quale oggetto, per contesto: la frase sta una volta sola, fra gli oggetti dell'elenco unico.
   const RIPOSO = Object.freeze({
-    scrivibile: 'la selezione', campo: 'la selezione', testo: 'la selezione', immagine: 'l\'immagine', link: 'il collegamento',
-    media: 'il filmato', cursore: 'il campo', pagina: '',
+    scrivibile: 'selezione', campo: 'selezione', testo: 'selezione', immagine: 'immagine', link: 'link', media: 'media',
+    cursore: 'campo', pagina: '',
   });
+  const fraseARiposo = (nome, oggetti) => {
+    const k = RIPOSO[nome];
+    return (k && (oggetti[k] || self.SN_DISPOSIZIONE_ICONE?.OGGETTI?.[k])) || '';
+  };
 
   // La griglia in cima al menu (#1434, #2555). `scritte`: le voci che una pagina di Filo dà al suo elemento.
   function aggiornaFila() { MenuIcons?.aggiorna?.(); }
