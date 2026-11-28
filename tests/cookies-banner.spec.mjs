@@ -217,7 +217,7 @@ async function tryClick(app, needle, labelRe) {
   for (const w of app.windows()) {
     try {
       const r = await w.evaluate(({ n, l }) => {
-        if (!document.body || !document.body.innerText.includes(n)) return 'no';
+        if (!document.body || !document.body.textContent.includes(n)) return 'no';
         const btn = [...document.querySelectorAll('button.item')].find((b) => new RegExp(l).test(b.textContent));
         if (!btn) return 'no';
         btn.click();
