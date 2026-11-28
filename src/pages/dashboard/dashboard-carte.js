@@ -534,6 +534,12 @@
     return li;
   }
 
+  // Con una bozza nel campo della chat l'Editor nasce da lei (#2389); col campo vuoto si apre come sempre.
+  function apriEditor() {
+    if (d.editorDalCampo && d.editorDalCampo()) return;
+    apri(URL_EDITOR);
+  }
+
   function cartaEditor() {
     const e = dati.editor;
     const file = (e && e.file) || [];
@@ -550,8 +556,8 @@
     return {
       stato: e ? (file.length ? plurale(file.length, 'documento', 'documenti') : 'nessun documento') : '…',
       voci,
-      principale: { etichetta: file.length ? 'Apri l’Editor' : 'Scrivi', fai: () => apri(URL_EDITOR) },
-      apri: () => apri(URL_EDITOR),
+      principale: { etichetta: file.length ? 'Apri l’Editor' : 'Scrivi', fai: apriEditor },
+      apri: apriEditor,
       filo: file.length
         ? `Nell’Editor hai ${plurale(file.length, 'documento', 'documenti')}${titoli ? `; gli ultimi: ${titoli}` : ''}.`
         : 'L’Editor è vuoto: quando vuoi, scriviamo qualcosa insieme.',
@@ -1429,6 +1435,7 @@
 
   global.SN_DASH_CARTE = {
     init,
+    apriEditor: () => apri(URL_EDITOR),
     // Lo stesso menu e lo stesso avviso per le altre parti della home (la barra dei siti, #1803).
     apriMenu,
     avviso,

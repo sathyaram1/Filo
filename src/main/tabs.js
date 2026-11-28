@@ -11,6 +11,7 @@ const Sito = require('../shared/stessoSito');
 const { spingiAllaScheda } = require('./services/impostazioniPerOrigine');
 const { testoDellaRichiesta, corpoDa, LIMITE_CORPO } = require('./services/testoInviato');
 const ProxyTab = require('./services/proxyTab');
+const EditorDalCampo = require('./services/editorDalCampo');
 const TrascrizioneYoutube = require('./services/trascrizioneYoutube');
 const { registerFiloProtocolForSession } = require('./protocol');
 const GeoBlock = require('./services/geoBlock');
@@ -1370,8 +1371,10 @@ class TabManager {
       // Si torna alla PENULTIMA scheda guardata, non a quella a sinistra: è quella che l'utente
       // si aspetta. Se nessuna è mai stata attivata vale l'adiacente.
       const next = this._mostRecentlyActiveTab() || this.tabs[idx] || this.tabs[idx - 1];
+      this._chiusaOra = tab;
       if (next) this.activate(next.id);
       else this.openTab('filo://newtab/'); // niente tab → nuovo newtab
+      this._chiusaOra = null;
     }
     this._broadcast();
   }
@@ -2622,10 +2625,14 @@ class TabManager {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return;
     const cambiata = this.activeId !== id;
+    const prima = cambiata ? (this.tabs.find((t) => t.id === this.activeId) || this._chiusaOra || null) : null;
     if (cambiata) this.anteprime.congeda(this.tabs.find((t) => t.id === this.activeId));
     this.anteprime.mostrata(tab);
     this.activeId = id;
+    if (this._inArrivo === id) this._inArrivo = null;
     if (cambiata && !this._restoring) this._nelFilo('schedaDavanti', tab);
+    // Prima di renderla visibile: la home che torna dall'editor deve saperlo al suo primo fotogramma (#2389).
+    if (cambiata) EditorDalCampo.schedaDavanti(prima, tab);
     if (tab._senzaReteInAttesa) this._senzaRete(tab, tab._senzaReteInAttesa);
     Strade.misura('inVista', this, tab, tab.url, { incognito: this.incognito });
     // §2.1 — una scheda che diventa attiva è "usata adesso". Approssimazione
@@ -3194,7 +3201,26 @@ class TabManager {
 
   // Solo la scheda davanti si vede; una aperta dietro resta «visibile» a 0×0 finché non ha l'anteprima (#430).
   _visibile(t) {
-    return t.id === this.activeId || this.anteprime.tieneSveglia(t);
+    return t.id === this.activeId || this.anteprime.tieneSveglia(t) || t.id === this._inArrivo;
+  }
+
+  // #2389 — l'editor che nasce dal campo si disegna sotto la scheda davanti, a misura piena: quando viene davanti è
+  // già pronto, senza lampo né salto. Regia: services/editorDalCampo.js.
+  arrivoSotto(id) {
+    const tab = this.tabs.find((t) => t.id === id);
+    if (!tab || id === this.activeId) return false;
+    this._inArrivo = id;
+    try { this.win.contentView.addChildView(tab.view, 0); } catch (_) {}
+    try { tab.view.setVisible?.(true); } catch (_) {}
+    this.layout();
+    return true;
+  }
+
+  fineArrivo(id) {
+    if (this._inArrivo !== id) return;
+    this._inArrivo = null;
+    for (const t of this.tabs) t.view.setVisible?.(this._visibile(t));
+    this.layout();
   }
 
 
@@ -3224,7 +3250,7 @@ class TabManager {
         if (process.env.FILO_SMOKE) {
           console.log(`[layout] tab ${tab.id.slice(0, 6)} active bounds`, JSON.stringify(b), 'win', w, 'x', h);
         }
-      } else if (this.anteprime.inCattura(tab)) {
+      } else if (this.anteprime.inCattura(tab) || tab.id === this._inArrivo) {
         tab.view.setBounds(this._areaPagina());
       } else {
         tab.view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
