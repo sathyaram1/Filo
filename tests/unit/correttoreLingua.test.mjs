@@ -43,6 +43,47 @@ test('una lingua per riga: la riga che non decide prende quella del testo intero
   assert.equal(R.linguaIn([], 3), null);
 });
 
+// Un dizionario finto: le parole che ciascuna lingua conosce.
+const NOTE = {
+  it: new Set(['video', 'ciao', 'mare', 'sono', 'andato', 'file', 'pizza']),
+  en: new Set(['great', 'video', 'loved', 'the', 'ending', 'exactly', 'my', 'thoughts', 'agreed', 'you', 'tomorrow', 'file', 'pizza']),
+};
+const finto = (chieste) => (lista, lingua) => { chieste.push(lingua); return lista.map((p) => !NOTE[lingua].has(p.toLowerCase())); };
+
+test('una riga corta senza parole grammaticali la decide il dizionario, poi la lingua della pagina', () => {
+  const chieste = [];
+  const lingue = (t, o = {}) => R.lingueDelTesto(t, { sbagliate: finto(chieste), ...o }).map((x) => x.lingua);
+  assert.deepEqual(lingue('great video! loved the ending'), ['en']);
+  assert.deepEqual(lingue('exactly my thoughts'), ['en']);
+  assert.deepEqual(lingue('agreed. seeng you tomorrow'), ['en']);
+  assert.deepEqual(lingue('ciao mare'), ['it']);
+  // Una domanda per lingua per tutto il testo, non una per riga.
+  chieste.length = 0;
+  assert.deepEqual(lingue(`${ITALIANO}\nexactly my thoughts\nciao mare`), ['it', 'en', 'it']);
+  assert.deepEqual(chieste, R.LINGUE);
+  // Parole che nessuna o tutte e due conoscono non decidono: vale la pagina, e senza pagina le lingue di serie.
+  assert.deepEqual(lingue('seeng'), [null]);
+  assert.deepEqual(lingue('seeng', { pagina: 'en-US' }), ['en']);
+  assert.deepEqual(lingue('file pizza', { pagina: 'it' }), ['it']);
+  assert.deepEqual(lingue('seeng', { pagina: 'de' }), [null], 'una lingua che il correttore non ha non vale');
+  // Le parole grammaticali vengono prima della pagina.
+  assert.deepEqual(lingue(ITALIANO, { pagina: 'en' }), ['it']);
+});
+
+test('la lingua di un pezzo è quella comune alle sue righe', () => {
+  const testo = `${ITALIANO}\n${INGLESE}`;
+  const tratti = R.lingueDelTesto(testo);
+  assert.equal(R.linguaFra(tratti, 0, 10), 'it');
+  assert.equal(R.linguaFra(tratti, testo.indexOf('seeng'), testo.length), 'en');
+  assert.equal(R.linguaFra(tratti, 5, testo.length), null, 'una riga italiana e una inglese');
+  assert.equal(R.linguaFra(tratti, 0, ITALIANO.length + 1), 'it', 'il ritorno a capo non porta dentro la riga dopo');
+});
+
+test('ogni lingua che il correttore riconosce ha il suo nome nel messaggio al modello', () => {
+  assert.deepEqual([...R.LINGUE].sort(), ['en', 'it']);
+  for (const l of R.LINGUE) assert.match(PROMPTS.spellcheckErrori({ nuovo: 'x', lingua: l }), /Il testo è scritto in \S+:/, l);
+});
+
 test('i candidati del dizionario chiedono la parola con la sua posizione', () => {
   const chieste = [];
   R.candidatiDizionario('ciao quseta', { sbagliata: (p, start) => { chieste.push([p, start]); return false; } });
