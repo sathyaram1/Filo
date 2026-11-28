@@ -119,7 +119,8 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   la pausa finisce al più al rinnovo, quindi una `quota` non chiede niente), domanda di
   processo di un worker, richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
   (`approvazione`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
-  (`no_work`, `sessions_full`, `parallelismo_pieno`, `server_paused`…);
+  (`no_work`, `sessions_full`, `parallelismo_pieno`, `server_paused`…), e accanto ai perché dei posti la riga dei
+  numeri che li decidono: chi è al lavoro col suo ultimo battito, il rilascio recente, le accensioni in viaggio, N;
 - quando **segui un problema**, più spesso: chiedi tu la prossima sveglia (minimo 5 minuti).
 
 A ogni accensione: leggi i segnali, fai il pronto soccorso che serve, rispondi alle domande di processo, decidi le
@@ -134,6 +135,8 @@ del mattino (decisione incrementale, scala delle classi, classe ereditata da chi
 riscrivi l'ordine. La spesa si regola con N, non svuotando l'ordine. Lo annoti nel taccuino, e il recap del giorno dopo
 lo racconta. Un ordine senza lavori pronti con la quota che avanza sono ore di lavoro perse fino al rinnovo (06/11:
 quattordici). In una giornata a secco no.
+Sotto, «Perché non partono» dice per ogni voce dell'ordine che l'ultimo giro non ha acceso il motivo del pacemaker:
+un pronto che resta lì per ore senza posto è un segnale da seguire, non un pronto in più.
 
 ## La sessione accesa dal pacemaker
 
