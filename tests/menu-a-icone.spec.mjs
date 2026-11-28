@@ -407,6 +407,6 @@ test('Preferenze: i limiti dei campi del tasto destro sono quelli dell\'app, e u
   await campo.dispatchEvent('change');
   await campo.blur();
   await expect(campo).toHaveValue(String(L.icona[1]));
-  await expect.poll(() => app.evaluate(() => globalThis.__filoHandlers?.getSettings?.()?.menuIcone?.icona
-    ?? globalThis.SN_SETTINGS_CACHE?.menuIcone?.icona ?? null)).toBe(L.icona[1]);
+  await expect.poll(() => pref.evaluate(async () => (await chrome.runtime.sendMessage({ type: 'get_settings' })).settings?.menuIcone?.icona))
+    .toBe(L.icona[1]);
 });
