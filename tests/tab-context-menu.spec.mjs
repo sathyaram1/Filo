@@ -174,7 +174,7 @@ async function apriMenuLinguetta(app, shell) {
   await expect.poll(async () => {
     for (const w of app.windows()) {
       try {
-        if (await w.evaluate(() => !!document.body && /Duplica/.test(document.body.innerText))) { popup = w; return true; }
+        if (await w.evaluate(() => !!document.body && /Duplica/.test(document.body.textContent))) { popup = w; return true; }
       } catch (_) {}
     }
     return false;
