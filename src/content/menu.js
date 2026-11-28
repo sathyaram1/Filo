@@ -1569,9 +1569,11 @@
   function costruisciGriglia(it) {
     const g = document.createElement('div');
     g.className = 'sn-menu-griglia';
-    const a = it.aspetto && typeof it.aspetto === 'object' ? it.aspetto : {};
+    // Senza aspetto, quello di serie delle impostazioni (nello strato arriva sempre dalla scheda).
+    const a = it.aspetto && typeof it.aspetto === 'object' && Number.isFinite(it.aspetto.colonne) ? it.aspetto
+      : (global.SN_CONST?.opzioniMenuIcone?.({}) || {});
     if (Number.isFinite(a.icona)) g.style.setProperty('--sn-icona', `${a.icona}px`);
-    g.__snColonne = Number.isFinite(a.colonne) ? a.colonne : 6;
+    g.__snColonne = Number.isFinite(a.colonne) ? a.colonne : null;
     g.__snRiposo = String(it.oggetto || '');
     const row = document.createElement('div');
     row.className = 'sn-menu-row';
