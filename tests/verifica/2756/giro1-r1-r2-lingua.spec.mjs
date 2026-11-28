@@ -20,7 +20,7 @@ async function apri(app, testServer, openTab, ids, serie) {
     });
   });
   await expect.poll(() => app.evaluate(() => globalThis.__filoDizionarioDiFilo.stato().fase), { timeout: 20_000 }).toBe('pronto');
-  expect(await app.evaluate(() => globalThis.__filoDizionarioDiFilo.stato().predefinite)).toEqual(serie);
+  expect(await app.evaluate(({ app: a }) => globalThis.__filoDizionarioDiFilo.scegli(a.getLocale()))).toEqual(serie);
   const page = await testServer.openReady(openTab, pagina(ids), { pubblico: true });
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   return page;
