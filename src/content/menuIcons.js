@@ -223,6 +223,15 @@
   // resta un'icona generica col suo nome: la sentinella tiene riconosciute quelle che il codice scrive.
   function vociScritte(lista) {
     const I = (name) => global.SN_ICONS[name](ICONA_PX());
+    // Una voce che nessun verbo riconosce tiene l'icona che la pagina le ha dato, alla misura del menu: quella generica
+    // dell'elenco, uguale per tutte, resta a chi non ne porta una (la sentinella vuole riconosciute quelle del codice).
+    const iconaPropria = (x) => {
+      if (x.icona && global.SN_ICONS[x.icona]) return I(x.icona);
+      const s = typeof x.icon === 'string' ? x.icon.trim() : '';
+      if (!/^<svg[\s>]/i.test(s)) return I('list');
+      const px = ICONA_PX();
+      return s.replace(/^<svg([^>]*)>/i, (m, attr) => `<svg${attr.replace(/\s(width|height)="[^"]*"/gi, '')} width="${px}" height="${px}">`);
+    };
     const perVerbo = new Map();
     for (const x of Array.isArray(lista) ? lista : []) {
       if (!x || typeof x.onClick !== 'function' || !x.label) continue;
