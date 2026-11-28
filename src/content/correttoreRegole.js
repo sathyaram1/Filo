@@ -94,32 +94,74 @@
       'some any all more most other such only also because while think know get got like really much many well even ' +
       'my').split(' ')),
   };
+  // Le lingue che il correttore riconosce: l'elenco è questo, e i nomi per il modello lo seguono (sentinella in
+  // tests/unit/correttoreLingua.test.mjs).
+  const LINGUE = Object.freeze(Object.keys(SPIE));
   const ELISIONE_IT = /^(?:l|un|dell|nell|all|dall|sull|c|d|s|m|t|v|n|quest|quell|anch|com|dov|nient|tutt)'\p{L}/iu;
   const CONTRAZIONE_EN = /\p{L}'(?:s|t|re|ve|ll|d|m)$/iu;
+  const SEGNI = { it: ELISIONE_IT, en: CONTRAZIONE_EN };
+  // La lingua che ha almeno `minimo` voti e il doppio di ogni altra.
+  function vince(conta, minimo) {
+    const [prima, seconda] = LINGUE.map((l) => [l, conta[l] || 0]).sort((a, b) => b[1] - a[1]);
+    return prima[1] >= minimo && prima[1] >= 2 * (seconda ? seconda[1] : 0) ? prima[0] : null;
+  }
   function linguaDi(testo) {
-    let it = 0;
-    let en = 0;
+    const conta = {};
     for (const { parola } of parole(testo)) {
       const p = parola.replace(/’/g, "'").toLowerCase();
-      if (SPIE.it.has(p) || ELISIONE_IT.test(p)) it++;
-      else if (SPIE.en.has(p) || CONTRAZIONE_EN.test(p)) en++;
+      const l = LINGUE.find((x) => SPIE[x].has(p) || SEGNI[x].test(p));
+      if (l) conta[l] = (conta[l] || 0) + 1;
     }
-    if (it >= 2 && it >= 2 * en) return 'it';
-    if (en >= 2 && en >= 2 * it) return 'en';
-    return null;
+    return vince(conta, 2);
   }
-  // Una lingua per riga, perché una citazione può stare in un'altra; la riga che non lo dice prende quella del testo
-  // intero, e `null` vuol dire le lingue di serie del dizionario.
-  function lingueDelTesto(testo) {
+  const base = (lingua) => {
+    const l = String(lingua || '').toLowerCase().split(/[-_]/)[0];
+    return LINGUE.includes(l) ? l : null;
+  };
+  // Le righe senza parole grammaticali a sufficienza («great video! loved the ending») le decide il dizionario: la lingua
+  // che da sola conosce più parole della riga. `sbagliate(parole, lingua)` → booleani, una domanda per lingua.
+  function lingueDalDizionario(righe, sbagliate) {
+    const nella = (r) => parole(r).map((w) => w.parola.replace(/’/g, "'")).filter((p) => p.length > 1);
+    const tutte = [...new Set(righe.flatMap(nella))];
+    if (!tutte.length) return righe.map(() => null);
+    const ignote = {};
+    for (const l of LINGUE) {
+      const v = sbagliate(tutte, l);
+      if (!Array.isArray(v)) return righe.map(() => null);
+      ignote[l] = new Set(tutte.filter((_, i) => v[i] === true));
+    }
+    return righe.map((r) => {
+      const conta = {};
+      for (const p of nella(r)) {
+        const sue = LINGUE.filter((l) => !ignote[l].has(p));
+        if (sue.length === 1) conta[sue[0]] = (conta[sue[0]] || 0) + 1;
+      }
+      return vince(conta, 1);
+    });
+  }
+  // Una lingua per riga, perché una citazione può stare in un'altra: le parole grammaticali della riga, poi il dizionario,
+  // poi la lingua del testo intero e infine quella dichiarata dalla pagina (`pagina`, come «en-US»). `null` vuol dire le
+  // lingue di serie del dizionario.
+  function lingueDelTesto(testo, { sbagliate = null, pagina = null } = {}) {
     const s = String(testo ?? '');
-    const tutto = linguaDi(s);
+    const righe = s.split('\n');
+    const perRiga = righe.map(linguaDi);
+    const aperte = righe.map((r, i) => (perRiga[i] ? '' : r));
+    const dalDizionario = typeof sbagliate === 'function' && aperte.some(conContenuto) ? lingueDalDizionario(aperte, sbagliate) : [];
+    const tutto = linguaDi(s) || base(pagina);
     const out = [];
     let start = 0;
-    for (const riga of s.split('\n')) {
-      out.push({ start, end: start + riga.length, lingua: linguaDi(riga) || tutto });
+    righe.forEach((riga, i) => {
+      out.push({ start, end: start + riga.length, lingua: perRiga[i] || dalDizionario[i] || tutto });
       start += riga.length + 1;
-    }
+    });
     return out;
+  }
+  // La lingua comune alle righe fra `start` e `end`; `null` se cambia o non si sa.
+  function linguaFra(tratti, start, end) {
+    const toccati = (Array.isArray(tratti) ? tratti : []).filter((x) => x.end >= start && x.start <= end && (x.start < end || start === end));
+    const lingue = new Set(toccati.map((x) => x.lingua));
+    return lingue.size === 1 ? [...lingue][0] : null;
   }
   function linguaIn(tratti, pos) {
     const t = (Array.isArray(tratti) ? tratti : []).find((x) => pos >= x.start && pos <= x.end);
