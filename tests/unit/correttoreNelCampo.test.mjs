@@ -73,7 +73,8 @@ function correttore({ sbagliate = [], impostazioni = {}, protocollo = 'https:' }
     SN_GESTO: { prendi: () => true, dentro: () => () => true, CHIUDE: 'chiude' },
     SN_DIZIONARIO: {
       sbagliata: (w) => { viaggi.push([w]); return sbagliataFinta(w); },
-      sbagliate: (ws) => { viaggi.push(ws.slice()); return ws.map(sbagliataFinta); },
+      // `lingua` c'è solo nelle domande che riconoscono la lingua di una riga (#2756).
+      sbagliate: (ws, lingua) => { viaggi.push(Object.assign(ws.slice(), { lingua })); return ws.map(sbagliataFinta); },
       proposte: () => [],
     },
   };
