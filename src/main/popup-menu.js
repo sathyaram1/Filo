@@ -565,7 +565,62 @@ const SCRIPT_MENU = `(() => {
 const ESCAPE = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' };
 const testoHTML = (v) => String(v == null ? '' : v).replace(/[<>&"']/g, (ch) => ESCAPE[ch]);
 
+// ── Il menu a icone (#2555): `{ type: 'griglia' }` in testa lo chiede. Le azioni sono icone, il nome sta in una riga
+// fissa sotto («nome · tasto»), e restano testo solo le righe che informano (`info: true`). Regole:
+// patterns/il-tasto-destro-e-a-icone.md.
+const CELLA = 36;
+const COLONNE_MAX = 6;
+const RIGA_NOME_H = 28;
+const RIGA_INFO_H = 26;
+const aGriglia = (entries) => !!(entries && entries[0] && entries[0].type === 'griglia');
+function partiDellaGriglia(entries) {
+  const celle = [];
+  const info = [];
+  for (const e of entries || []) {
+    if (!e || e.type === 'separator' || e.type === 'griglia') continue;
+    if (e.info) info.push(e);
+    else celle.push(e);
+  }
+  // Un tasto per icona: la prima lettera del nome ancora libera.
+  const presi = new Set();
+  const tasti = celle.map((e) => {
+    const lettere = String(e.label || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+    const t = e.disabled ? '' : ([...lettere].find((c) => !presi.has(c)) || '');
+    if (t) presi.add(t);
+    return t;
+  });
+  const n = Math.max(1, celle.length);
+  const colonne = Math.ceil(n / Math.ceil(n / COLONNE_MAX));
+  return { celle, info, tasti, colonne, righe: Math.ceil(n / colonne) };
+}
+function misuraGriglia(entries) {
+  const p = partiDellaGriglia(entries);
+  const larghezza = Math.max(MENU_MIN_W, p.colonne * CELLA + 24, ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)));
+  return { larghezza: Math.min(MENU_MAX_W, larghezza), altezza: p.righe * CELLA + RIGA_NOME_H + p.info.length * RIGA_INFO_H + 8 };
+}
+function grigliaHTML(entries) {
+  const { celle, info, tasti, colonne } = partiDellaGriglia(entries);
+  let html = `<div class="griglia" style="grid-template-columns:repeat(${colonne},${CELLA - 2}px)">`;
+  celle.forEach((e, k) => {
+    const nome = testoHTML(e.label || '');
+    const detto = testoHTML(tasti[k] ? `${e.label} · ${tasti[k].toUpperCase()}` : e.label || '');
+    const ico = iconSvg(e.icon, 18) || iconSvg('options', 18);
+    if (e.disabled) {
+      html += `<div class="cella spenta" role="img" aria-label="${nome}" data-nome="${detto}"><span class="ico">${ico}</span></div>`;
+      return;
+    }
+    const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
+    const sub = e.subAction ? ` data-sub="${testoHTML('@action:' + String(e.subAction))}"` : '';
+    html += `<button class="item cella${sub ? ' con-varianti' : ''}" data-v="${testoHTML(valore)}" aria-label="${nome}"` +
+      ` data-nome="${detto}" data-tasto="${tasti[k]}"${sub}><span class="ico">${ico}</span></button>`;
+  });
+  html += '</div><div class="nome" aria-live="polite"></div>';
+  for (const e of info) html += `<div class="info">${testoHTML(e.label || '')}</div>`;
+  return html;
+}
+
 function vociHTML(entries) {
+  if (aGriglia(entries)) return grigliaHTML(entries);
   let items = '';
   for (const e of entries || []) {
     if (!e) continue;
