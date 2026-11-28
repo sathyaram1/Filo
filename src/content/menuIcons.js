@@ -230,6 +230,7 @@
       const s = typeof x.icon === 'string' ? x.icon.trim() : '';
       if (!/^<svg[\s>]/i.test(s)) return I('list');
       const px = ICONA_PX();
+      if (!px) return s;
       return s.replace(/^<svg([^>]*)>/i, (m, attr) => `<svg${attr.replace(/\s(width|height)="[^"]*"/gi, '')} width="${px}" height="${px}">`);
     };
     const perVerbo = new Map();
