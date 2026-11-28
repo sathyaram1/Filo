@@ -42,9 +42,11 @@ const quali = async (D, parole) => {
 
 test('una parola sbagliata solo in italiano: «andatto» sì, «andato» no', async () => {
   const D = await dizionario('it-IT');
-  // L'inglese è caricato per i testi scritti in inglese (#2756, correttoreLingua.test.mjs): senza lingua vale l'italiano.
+  // L'inglese è caricato anche qui (#2756, correttoreLingua.test.mjs): le proposte di serie restano italiane, e una
+  // parola è sbagliata se nessuna lingua caricata la conosce.
   assert.deepEqual(D.stato().predefinite, ['it-IT']);
-  assert.deepEqual(await D.sbagliate(['andatto', 'andato', 'quseta', 'questa', 'qzxwvkjh', 'honestly']), [true, false, true, false, true, true]);
+  assert.deepEqual(await D.sbagliate(['andatto', 'andato', 'quseta', 'questa', 'qzxwvkjh', 'honestly']), [true, false, true, false, true, false]);
+  assert.deepEqual(await D.sbagliate(['honestly'], 'it'), [true]);
   assert.ok((await D.proposte('andatto')).includes('andato'), JSON.stringify(await D.proposte('andatto')));
   assert.deepEqual(await D.proposte('andato'), []);
 });
