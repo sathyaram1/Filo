@@ -194,61 +194,84 @@
     return personalDict.has(String(word || '').trim().toLowerCase());
   }
 
-  // Il dizionario del browser, ricordato per pagina. Finché non ha caricato le sue lingue ogni parola risulta giusta:
-  // quella risposta non si ricorda, se no una parola sbagliata scritta nel primo secondo resterebbe giusta per sempre.
+  // Il dizionario, ricordato per pagina. Senza `lingua` una parola è sbagliata se nessuna lingua caricata la conosce
+  // («feature» in una frase italiana è inglese, non un errore); con `lingua` ('it', 'en') vale quella sola, e serve a
+  // riconoscere la lingua di un testo (#2756). Si ricordano solo le risposte di Filo: il browser, che risponde finché
+  // quello di Filo non è pronto, non sa le lingue chieste, e «the» segnato nel primo secondo resterebbe sbagliato.
   const parereDizionario = new Map();
   let dizionarioPronto = false;
+  const chiaveParere = (k, lingua) => (lingua ? `${lingua}\u0000${k}` : k);
+  const rispostaDiFilo = (D) => (typeof D.diFilo === 'function' ? D.diFilo() : dizionarioPronto);
   function ricorda(k, v) {
     if (parereDizionario.size >= DIZIONARIO_MAX) parereDizionario.clear();
     parereDizionario.set(k, v);
   }
-  function sbagliataPerIlBrowser(parola) {
+  function sbagliateNelDizionario(lista, lingua) {
     const D = global.SN_DIZIONARIO;
-    if (!D) return false;
-    const k = String(parola || '');
-    if (parereDizionario.has(k)) return parereDizionario.get(k);
+    if (!D || typeof D.sbagliate !== 'function') return lista.map(() => false);
+    const out = lista.map((p) => parereDizionario.get(chiaveParere(p, lingua)));
+    const nuove = [...new Set(lista.filter((_, i) => out[i] === undefined))];
+    if (!nuove.length) return out;
     if (!dizionarioPronto) dizionarioPronto = D.sbagliata('qzxwvkjh');
-    const v = D.sbagliata(k);
-    if (dizionarioPronto) ricorda(k, v);
-    return v;
+    const pareri = new Map();
+    for (let i = 0; i < nuove.length; i += PARERI_PER_DOMANDA) {
+      const pezzo = nuove.slice(i, i + PARERI_PER_DOMANDA);
+      const v = D.sbagliate(pezzo, lingua || undefined);
+      const daRicordare = dizionarioPronto && rispostaDiFilo(D);
+      pezzo.forEach((p, j) => {
+        pareri.set(p, v[j] === true);
+        if (daRicordare) ricorda(chiaveParere(p, lingua), v[j] === true);
+      });
+    }
+    return lista.map((p, i) => (out[i] === undefined ? pareri.get(p) === true : out[i]));
+  }
+  function sbagliataPerIlBrowser(parola, lingua) {
+    return sbagliateNelDizionario([String(parola || '')], lingua)[0];
   }
 
   // Le parole nuove di un testo si chiedono insieme: il dizionario sta nel processo principale, e una domanda per parola
   // costerebbe un viaggio ciascuna (#1585). I pareri valgono per questo testo anche oltre il tetto della memoria.
   const PARERI_PER_DOMANDA = 5000;
   function pareriDelTesto(testo) {
-    const D = global.SN_DIZIONARIO;
-    const pareri = new Map();
-    if (!D || typeof D.sbagliate !== 'function') return pareri;
-    const nuove = [];
-    for (const { parola } of R().parole(testo)) {
-      const k = parola.replace(/’/g, "'");
-      if (pareri.has(k)) continue;
-      if (parereDizionario.has(k)) pareri.set(k, parereDizionario.get(k));
-      else { pareri.set(k, false); nuove.push(k); }
-    }
-    if (!nuove.length) return pareri;
-    if (!dizionarioPronto) dizionarioPronto = D.sbagliata('qzxwvkjh');
-    for (let i = 0; i < nuove.length; i += PARERI_PER_DOMANDA) {
-      const pezzo = nuove.slice(i, i + PARERI_PER_DOMANDA);
-      const v = D.sbagliate(pezzo);
-      pezzo.forEach((k, j) => {
-        pareri.set(k, v[j] === true);
-        if (dizionarioPronto) ricorda(k, v[j] === true);
-      });
-    }
-    return pareri;
+    const lista = R().parole(testo).map(({ parola }) => parola.replace(/’/g, "'"));
+    const v = sbagliateNelDizionario(lista);
+    const pareri = new Map(lista.map((p, i) => [p, v[i]]));
+    return (parola) => {
+      const p = String(parola || '').replace(/’/g, "'");
+      return pareri.has(p) ? pareri.get(p) : sbagliataPerIlBrowser(p);
+    };
+  }
+
+  // La lingua di ogni riga di un testo, calcolata qui sola per il dizionario, il menu, il modello e ciò che Filo impara
+  // (#2756): le righe che le parole grammaticali non decidono le decide il dizionario, poi la lingua della pagina.
+  let ultimeLingue = { testo: null, tratti: [] };
+  function lingueDelCampo(testo) {
+    const s = String(testo ?? '');
+    if (ultimeLingue.testo === s) return ultimeLingue.tratti;
+    let pagina = '';
+    try { pagina = document.documentElement.lang || ''; } catch (_) {}
+    const tratti = R().lingueDelTesto(s, { sbagliate: sbagliateNelDizionario, pagina });
+    ultimeLingue = { testo: s, tratti };
+    return tratti;
   }
 
   // Una parola che il dizionario dice giusta, solo a dizionario carico: prima ogni parola risulta giusta.
-  function giustaPerIlBrowser(parola) {
-    const v = sbagliataPerIlBrowser(parola);
+  function giustaPerIlBrowser(parola, lingua) {
+    const v = sbagliataPerIlBrowser(parola, lingua);
     return dizionarioPronto && !v;
   }
 
-  function proposteDelBrowser(parola) {
+  function proposteDelBrowser(parola, lingua) {
     const D = global.SN_DIZIONARIO;
-    try { return D ? D.proposte(String(parola || '')).filter((p) => p && p !== parola) : []; } catch (_) { return []; }
+    try { return D ? D.proposte(String(parola || ''), lingua || undefined).filter((p) => p && p !== parola) : []; } catch (_) { return []; }
+  }
+
+  // La lingua del campo nel punto `pos` (coordinate del testo del campo), per il menu e per ciò che Filo impara.
+  function linguaNelCampo(el, pos) {
+    try {
+      const testo = getEditableText(el);
+      return R().linguaIn(lingueDelCampo(testo), Number(pos) || 0) || '';
+    } catch (_) { return ''; }
   }
 
   // ============================================================================
@@ -307,9 +330,10 @@
   }
 
   // Si impara una parola fuori dizionario che non è il refuso di una parola vera («ciuruglio» sì, «propio» no).
-  function parolaImparabile(parola) {
+  // Il refuso si cerca fra le proposte nella lingua del testo: «improvemnts» in inglese è «improvements» (#2756).
+  function parolaImparabile(parola, lingua) {
     const p = String(parola || '').replace(/’/g, "'");
-    return !!p && !/\s/.test(p) && sbagliataPerIlBrowser(p) && A().imparabile(p, proposteDelBrowser(p));
+    return !!p && !/\s/.test(p) && sbagliataPerIlBrowser(p) && A().imparabile(p, proposteDelBrowser(p, lingua));
   }
   // La forma da imparare: a inizio frase la maiuscola non dice niente.
   function formaDaImparare(parola, inizioFrase) {
@@ -515,7 +539,7 @@
     const parola = v.originale;
     impara({ passo: 'annullata', parola }, (r) => {
       if (r && r.rifiuta) contaAutomatica(v.fonte, 'imparata');
-      if (r && r.rifiuta && erroriAttivi() && parolaImparabile(parola)) return aggiungiImparata(formaDaImparare(parola, A().inizioDiFrase(getEditableText(el), v.start)));
+      if (r && r.rifiuta && erroriAttivi() && parolaImparabile(parola, linguaNelCampo(el, v.start))) return aggiungiImparata(formaDaImparare(parola, A().inizioDiFrase(getEditableText(el), v.start)));
       return null;
     });
   }
@@ -538,7 +562,7 @@
     const parola = w.parola;
     if (parola.replace(/['’-]/g, '').length < 2 || isInDictionary(parola) || nomeNoto(parola)) return;
     if (state.contate.some((x) => x.start === w.start && x.end === w.end)) return;
-    if (!parolaImparabile(parola)) return;
+    if (!parolaImparabile(parola, R().linguaIn(lingueDelCampo(testo), w.start))) return;
     state.contate = [...state.contate, { id: ++progressivo, start: w.start, end: w.end, segment: parola }].slice(-AUTOMATICHE_MAX);
     const inizioFrase = A().inizioDiFrase(testo, w.start);
     impara({ passo: 'riscritta', parola, inizioFrase }, (r) => {
@@ -2058,12 +2082,12 @@
     const segnaposti = segnapostiAttivi() ? Rg.segnaposti(testo) : [];
     const libero = (c) => !segnaposti.some((s) => c.start < s.end && c.end > s.start);
     const perDizionario = soloDellUtente(state, d, { ripetute: false });
-    const pareri = erroriAttivi() ? pareriDelTesto(perDizionario) : null;
-    const errori = pareri ? Rg.senzaSovrapposti([
+    const sbagliata = erroriAttivi() ? pareriDelTesto(perDizionario) : null;
+    const errori = sbagliata ? Rg.senzaSovrapposti([
       ...Rg.erroriFissi(testo),
       ...(ripetizioniAttive() ? Rg.ripetizioni(testo) : []),
       ...Rg.candidatiDizionario(perDizionario, {
-        sbagliata: (p) => (pareri.has(p) ? pareri.get(p) : sbagliataPerIlBrowser(p)),
+        sbagliata,
         nota: (p) => isInDictionary(p) || nomeNoto(p) || verdetto(state, { fonte: 'dizionario', segment: p })?.stato === 'scartato',
       }),
     ]).filter(libero) : [];
@@ -2154,9 +2178,34 @@
       ...codice.filter((c) => c.segno === k && (c.dubbio || c.svanisce)),
     ].filter(tieni);
     return [
-      ...(erroriAttivi() ? Rg.senzaSovrapposti(ordina('errore')) : []),
+      ...(erroriAttivi() ? Rg.senzaSovrapposti(ordina('errore')).map(nellaSuaLingua(testo)) : []),
       ...Rg.senzaSovrapposti(ordina('suggerimento').filter((x) => (x.tipo === 'segnaposto' ? segnapostiAttivi() : suggerimentiAttivi()))),
     ];
+  }
+
+  // Una correzione che è una parola di un'altra lingua, in una riga di lingua nota, è una traduzione («seeng» → «vedendo»,
+  // #2756): non si propone, e al suo posto vanno le proposte del dizionario in quella lingua. Resta quella a una lettera
+  // o due dalla parola scritta, il refuso di un prestito («selfei» → «selfie»), e i nomi che nessun dizionario conosce.
+  const refusoDi = (scritta, c) => {
+    const n = [...String(scritta || '')].length;
+    return !!A() && A().distanza(String(scritta || '').toLowerCase(), c.toLowerCase()) <= (n > 4 ? 2 : 1);
+  };
+  function nellaSuaLingua(testo) {
+    const tratti = lingueDelCampo(testo);
+    return (x) => {
+      if (!Array.isArray(x.correzioni) || !x.correzioni.length) return x;
+      const lingua = R().linguaIn(tratti, x.start);
+      const altre = R().LINGUE.filter((l) => l !== lingua);
+      if (!R().LINGUE.includes(lingua)) return x;
+      const tradotta = (c) => {
+        const p = String(c || '').trim().replace(/’/g, "'");
+        return !!p && !/\s/.test(p) && !refusoDi(x.segment, p) && sbagliataPerIlBrowser(p, lingua)
+          && altre.some((l) => giustaPerIlBrowser(p, l));
+      };
+      const correzioni = x.correzioni.filter((c) => !tradotta(c));
+      if (correzioni.length === x.correzioni.length) return x;
+      return { ...x, correzioni: correzioni.length ? correzioni : proposteDelBrowser(x.segment, lingua).slice(0, 3) };
+    };
   }
 
   function avvisaAscoltatori(state) {
@@ -2276,6 +2325,12 @@
 
   const sopraIlCampo = (el) => contestoDelCampo(el, { soloPrima: CONVERSAZIONE_MAX }).prima;
 
+  // La lingua delle righe del pezzo che parte, la stessa del dizionario: il modello corregge in quella lingua e non
+  // traduce (#2756). Un pezzo con righe di lingue diverse parte senza, e il modello corregge ogni parola nella sua.
+  function linguaDelPezzo(testo, start, end) {
+    return R().linguaFra(lingueDelCampo(testo), start, end) || undefined;
+  }
+
   // Il sito dove si scrive, per il ragionato: il main lo rimette comunque col suo.
   function sitoDellaPagina() {
     try { return location.protocol === 'filo:' ? 'Filo' : (location.hostname || ''); } catch (_) { return ''; }
@@ -2315,6 +2370,7 @@
     const payload = {
       ...pezziDa(d.testo, g.start, g.end, sopraIlCampo(state.el)),
       candidati: candidati.slice(0, 40).map((c) => ({ pezzo: c.segment, perche: perche(c) })),
+      lingua: linguaDelPezzo(d.testo, g.start, g.end),
     };
     const [regioneCampo, contestoCampo] = d.riporta([{ start: g.start, end: g.end }, { start: payload.campoDa, end: g.end }]);
     const viaggio = {
@@ -2382,6 +2438,7 @@
       segnaposti: segnapostiAttivi(),
       ...(soloSegnaposti ? { soloSegnaposti: true } : {}),
       luogo: { sito: sitoDellaPagina() },
+      lingua: linguaDelPezzo(d.testo, g.start, g.end),
     };
     const [regioneCampo, nuovoCampo] = d.riporta([{ start: g.start, end: g.end }, g.nuovo]);
     const viaggio = {
@@ -2941,7 +2998,7 @@
     state.ignorate.set(`${ig.fonte}\u0001${String(ig.segment).toLowerCase()}`, ig);
     renderOverlayContent(state);
     const parola = String(segno.segment || '').trim();
-    if (segno.segno === 'errore' && A() && parolaImparabile(parola)) {
+    if (segno.segno === 'errore' && A() && parolaImparabile(parola, linguaNelCampo(el, segno.start))) {
       aggiungiImparata(formaDaImparare(parola, A().inizioDiFrase(getEditableText(el), segno.start)));
     }
   }
@@ -3000,12 +3057,14 @@
     const payload = {
       ...pezziDa(testo, wordCtx.start, wordCtx.end, sopraIlCampo(el)),
       candidati: [{ pezzo: wordCtx.word, perche: t('spell_perche_chiesta') }],
+      lingua: linguaDelPezzo(testo, wordCtx.start, wordCtx.end),
     };
     let res;
     try { res = await chiediERipeti(ACTIONS.SPELLCHECK_SEMANTIC, payload, { suRichiesta: true }); } catch (_) { return null; }
     if (!res || !res.ok || typeof res.text !== 'string') return null;
     const { segni } = R().segniDaRisposta(res.text, testo, { fonte: 'rapido', nuovo: { start: wordCtx.start, end: wordCtx.end } });
-    const e = segni.find((s) => s.start < wordCtx.end && s.end > wordCtx.start);
+    const trovato = segni.find((s) => s.start < wordCtx.end && s.end > wordCtx.start);
+    const e = trovato && nellaSuaLingua(testo)(trovato);
     if (!e) return { errore: false };
     // Il modello va ai contatori del correttore, con la proposta che ne esce (#1461).
     return { errore: true, start: e.start, end: e.end, segment: e.segment, correzione: e.correzioni[0] ?? '', motivo: e.motivo, modello: String(res.model || '') };
@@ -3902,6 +3961,7 @@
     controllaOra,
     proposteDelBrowser,
     sbagliataPerIlBrowser,
+    linguaNelCampo,
     contestoDelCampo,
     getWordAt,
     getInputWordAt,

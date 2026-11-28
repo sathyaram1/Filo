@@ -79,9 +79,98 @@
     return out;
   }
 
-  // `sbagliata(parola)`: il dizionario del browser; `nota(parola)`: le parole che Filo sa giuste (dizionario personale,
-  // scarti del modello). Una parola attaccata a cifre («2m», «x86») non si chiede. `attende`: il candidato parte verso il
-  // modello ma non si disegna finché il modello non lo conferma.
+  // La lingua di un testo dalle sue parole grammaticali (#2756): il dizionario e il modello correggono l'inglese in
+  // inglese anche su un sistema italiano. Fuori le parole delle due lingue («a», «i», «in», «come», «no», «so»).
+  const SPIE = {
+    it: new Set(('il lo la gli le di da del dello della dei degli delle nel nello nella nei negli nelle al allo alla ai ' +
+      'agli alle dal dallo dalla dai dagli dalle sul sulla sui che è e ed non un una uno sono abbiamo hanno questo questa ' +
+      'questi queste quello quella anche ma più però perché perche cosa sei siamo sia essere fare stato stata molto tutto ' +
+      'tutti tutte ancora già poi quando chi cui tra fra con per se mi ti si ci io tu lui lei noi voi loro mio mia tuo tua ' +
+      'suo sua così bene grazie ciao sì era erano fatto fa va sta qui qua adesso ora oggi domani ieri niente nulla qualcosa ' +
+      'sempre mai quindi allora invece dopo senza').split(' ')),
+    en: new Set(('the and of to is are was were be been being that this these those it its you your we our they their ' +
+      'them he she his her him what which who whom whose when where why how there here would could should will shall ' +
+      'have has had having does did not but or if than then too very just about with from for on at by into out up over ' +
+      'some any all more most other such only also because while think know get got like really much many well even ' +
+      'my').split(' ')),
+  };
+  // Le lingue che il correttore riconosce: l'elenco è questo, e i nomi per il modello lo seguono (sentinella in
+  // tests/unit/correttoreLingua.test.mjs).
+  const LINGUE = Object.freeze(Object.keys(SPIE));
+  const ELISIONE_IT = /^(?:l|un|dell|nell|all|dall|sull|c|d|s|m|t|v|n|quest|quell|anch|com|dov|nient|tutt)'\p{L}/iu;
+  const CONTRAZIONE_EN = /\p{L}'(?:s|t|re|ve|ll|d|m)$/iu;
+  const SEGNI = { it: ELISIONE_IT, en: CONTRAZIONE_EN };
+  // La lingua che ha almeno `minimo` voti e il doppio di ogni altra.
+  function vince(conta, minimo) {
+    const [prima, seconda] = LINGUE.map((l) => [l, conta[l] || 0]).sort((a, b) => b[1] - a[1]);
+    return prima[1] >= minimo && prima[1] >= 2 * (seconda ? seconda[1] : 0) ? prima[0] : null;
+  }
+  function linguaDi(testo) {
+    const conta = {};
+    for (const { parola } of parole(testo)) {
+      const p = parola.replace(/’/g, "'").toLowerCase();
+      const l = LINGUE.find((x) => SPIE[x].has(p) || SEGNI[x].test(p));
+      if (l) conta[l] = (conta[l] || 0) + 1;
+    }
+    return vince(conta, 2);
+  }
+  const base = (lingua) => {
+    const l = String(lingua || '').toLowerCase().split(/[-_]/)[0];
+    return LINGUE.includes(l) ? l : null;
+  };
+  // Le righe senza parole grammaticali a sufficienza («great video! loved the ending») le decide il dizionario: la lingua
+  // che da sola conosce più parole della riga. `sbagliate(parole, lingua)` → booleani, una domanda per lingua.
+  function lingueDalDizionario(righe, sbagliate) {
+    const nella = (r) => parole(r).map((w) => w.parola.replace(/’/g, "'")).filter((p) => p.length > 1);
+    const tutte = [...new Set(righe.flatMap(nella))];
+    if (!tutte.length) return righe.map(() => null);
+    const ignote = {};
+    for (const l of LINGUE) {
+      const v = sbagliate(tutte, l);
+      if (!Array.isArray(v)) return righe.map(() => null);
+      ignote[l] = new Set(tutte.filter((_, i) => v[i] === true));
+    }
+    return righe.map((r) => {
+      const conta = {};
+      for (const p of nella(r)) {
+        const sue = LINGUE.filter((l) => !ignote[l].has(p));
+        if (sue.length === 1) conta[sue[0]] = (conta[sue[0]] || 0) + 1;
+      }
+      return vince(conta, 1);
+    });
+  }
+  // Una lingua per riga, perché una citazione può stare in un'altra: le parole grammaticali della riga, poi il dizionario,
+  // poi la lingua del testo intero e infine quella dichiarata dalla pagina (`pagina`, come «en-US»). `null` vuol dire le
+  // lingue di serie del dizionario.
+  function lingueDelTesto(testo, { sbagliate = null, pagina = null } = {}) {
+    const s = String(testo ?? '');
+    const righe = s.split('\n');
+    const perRiga = righe.map(linguaDi);
+    const aperte = righe.map((r, i) => (perRiga[i] ? '' : r));
+    const dalDizionario = typeof sbagliate === 'function' && aperte.some(conContenuto) ? lingueDalDizionario(aperte, sbagliate) : [];
+    const tutto = linguaDi(s) || base(pagina);
+    const out = [];
+    let start = 0;
+    righe.forEach((riga, i) => {
+      out.push({ start, end: start + riga.length, lingua: perRiga[i] || dalDizionario[i] || tutto });
+      start += riga.length + 1;
+    });
+    return out;
+  }
+  // La lingua comune alle righe fra `start` e `end`; `null` se cambia o non si sa.
+  function linguaFra(tratti, start, end) {
+    const toccati = (Array.isArray(tratti) ? tratti : []).filter((x) => x.end >= start && x.start <= end && (x.start < end || start === end));
+    const lingue = new Set(toccati.map((x) => x.lingua));
+    return lingue.size === 1 ? [...lingue][0] : null;
+  }
+  function linguaIn(tratti, pos) {
+    const t = (Array.isArray(tratti) ? tratti : []).find((x) => pos >= x.start && pos <= x.end);
+    return t ? t.lingua : null;
+  }
+
+  // `sbagliata(parola, start)`: il dizionario, nella lingua del punto; `nota(parola)`: le parole che Filo sa giuste
+  // (dizionario personale, scarti del modello). Una parola attaccata a cifre («2m», «x86») non si chiede. `attende`: il
+  // candidato parte verso il modello ma non si disegna finché il modello non lo conferma.
   function candidatiDizionario(testo, { sbagliata, nota = () => false } = {}) {
     if (typeof sbagliata !== 'function') return [];
     const fuori = zoneEscluse(testo);
@@ -90,7 +179,7 @@
       if (parola.replace(/['’-]/g, '').length < 2) continue;
       if (diParola(testo[start - 1]) || diParola(testo[end])) continue;
       if (fuori.some(([a, b]) => start < b && end > a)) continue;
-      if (nota(parola) || !sbagliata(parola.replace(/’/g, "'"))) continue;
+      if (nota(parola) || !sbagliata(parola.replace(/’/g, "'"), start)) continue;
       out.push(segno(testo, start, end, { fonte: 'dizionario', tipo: 'ortografia', ...(minuscolaLatina(parola) ? {} : { attende: true }) }));
     }
     return out;
@@ -663,7 +752,8 @@
   const chiaveVerdetto = (it) => `${it.fonte}\u0001${String(it.segment || '').replace(/’/g, "'").toLowerCase()}`;
 
   global.SN_CORRETTORE = {
-    REGIONE_MAX, TESTO_INTERO_MAX, FISSI, chiudeVirgolette, ossatura, comeScritto, zoneEscluse, parole, candidatiDizionario, ripetizioni, erroriFissi,
+    REGIONE_MAX, TESTO_INTERO_MAX, FISSI, chiudeVirgolette, ossatura, comeScritto, zoneEscluse, parole, LINGUE, linguaDi, lingueDelTesto, linguaIn, linguaFra,
+    candidatiDizionario, ripetizioni, erroriFissi,
     senzaSovrapposti, parolaAlCursore, regioneNuova, conRiaperta, daGiudicare, aFrasiIntere, ultimaFineFrase, testoDaRileggere,
     leggiRighe, senzaRighe, trovaPezzo, restringi, segniDaRisposta, chiaveVerdetto, GRAMMATICALI, CERTO, segnaposti, xDelPezzo,
     valoreTrovato, chiaveRicerca, stessaFrase,

@@ -13,6 +13,7 @@
       fixes: [
         { testo: 'Con il tasto destro su una scheda puoi bloccarla: Filo non la chiude nelle pulizie, e per chiuderla te lo chiede.', segnalazione: 2086 },
         { testo: 'Dal tasto destro di una scheda vedi i permessi dati al sito e li togli uno per uno.', segnalazione: 2087 },
+        { testo: 'Il correttore capisce se scrivi in inglese, anche su un computer in italiano e nei messaggi di poche parole: segna solo le parole davvero sbagliate e le corregge in inglese, senza tradurle. Le parole inglesi dentro una frase italiana non sono più errori.', segnalazione: 2756 },
       ],
     },
     {

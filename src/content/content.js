@@ -1326,8 +1326,9 @@
           // Una parola che il browser segna e Filo no (il dizionario non ancora pronto, un campo mai entrato col fuoco):
           // la proposta del browser, come nelle caselle di una riga.
           const wordCtx = SpellCheck.erroriAttivi() ? SpellCheck.getWordAt(editableEl, e.clientX, e.clientY) : null;
+          const lingua = wordCtx && SpellCheck.linguaNelCampo ? SpellCheck.linguaNelCampo(editableEl, wordCtx.start) : '';
           if (wordCtx && !SpellCheck.parolaGiusta(editableEl, wordCtx.word)
-            && (SpellCheck.getNativeSuggestions(wordCtx.word).length || SpellCheck.sbagliataPerIlBrowser(wordCtx.word))) {
+            && ((!lingua && SpellCheck.getNativeSuggestions(wordCtx.word).length) || SpellCheck.sbagliataPerIlBrowser(wordCtx.word))) {
             contaContesto(['campo']);
             await openSpellWordMenu(editableEl, wordCtx, e, sito);
             return;
@@ -2023,9 +2024,11 @@
   function vociErrore(editableEl, errore) {
     const parola = { word: errore.segment, start: errore.start, end: errore.end };
     // Le proposte del dizionario: quelle che il browser ha mandato col tasto destro, o chieste adesso; arrivate dopo
-    // l'apertura del menu, prendono il posto di quelle chieste.
-    const mandate = unaParola(errore.segment) ? SpellCheck.getNativeSuggestions(errore.segment) : [];
-    let native = mandate.length ? mandate : (unaParola(errore.segment) ? SpellCheck.proposteDelBrowser(errore.segment) : []);
+    // l'apertura del menu, prendono il posto di quelle chieste. Con la lingua del campo riconosciuta valgono solo quelle
+    // del dizionario di Filo in quella lingua: il browser propone nelle sue (#2756).
+    const lingua = SpellCheck.linguaNelCampo ? SpellCheck.linguaNelCampo(editableEl, errore.start) : '';
+    const mandate = unaParola(errore.segment) && !lingua ? SpellCheck.getNativeSuggestions(errore.segment) : [];
+    let native = mandate.length ? mandate : (unaParola(errore.segment) ? SpellCheck.proposteDelBrowser(errore.segment, lingua) : []);
     let giudicato = null;
     const proposta = (s) => (s.correzioni && s.correzioni.length ? s.correzioni[0] : (s.dubbio ? native[0] : undefined));
     const etichetta = (s, c) => (c === '' ? I18n.t('spell_togli', s.segment.trim()) : c);
@@ -2060,7 +2063,7 @@
           let stacca = null;
           if (errore.dubbio) {
             segui((nuovo) => { giudicato = nuovo; update(riga(nuovo)); });
-            if (!mandate.length && unaParola(errore.segment)) {
+            if (!mandate.length && !lingua && unaParola(errore.segment)) {
               stacca = SpellCheck.onNativeSuggestions(errore.segment, (sugg) => {
                 if (giudicato || !sugg || !sugg.length) return;
                 native = sugg;
@@ -2198,8 +2201,10 @@
   // nascosta, o la proposta del dizionario se il dizionario non la conosce.
   async function openSpellWordMenu(editableEl, wordCtx, mouseEvent, sito = null) {
     const items = await buildBaseItemsAt(mouseEvent);
-    let native = SpellCheck.getNativeSuggestions?.(wordCtx.word) || [];
-    if (!native.length && SpellCheck.sbagliataPerIlBrowser(wordCtx.word)) native = SpellCheck.proposteDelBrowser(wordCtx.word);
+    // Con la lingua del campo riconosciuta, le proposte del dizionario di Filo in quella lingua (#2756).
+    const lingua = SpellCheck.linguaNelCampo ? SpellCheck.linguaNelCampo(editableEl, wordCtx.start) : '';
+    let native = (!lingua && SpellCheck.getNativeSuggestions?.(wordCtx.word)) || [];
+    if (!native.length && SpellCheck.sbagliataPerIlBrowser(wordCtx.word)) native = SpellCheck.proposteDelBrowser(wordCtx.word, lingua);
     let updateCorrection = null;
     // La proposta del menu, per i contatori (#1461): chi l'ha fatta, e cosa ne ha fatto la persona.
     const chiave = `${wordCtx.word}|${wordCtx.start}`;
@@ -2234,7 +2239,7 @@
       updateCorrection(riga(corr, alts));
       SpellCheck.propostaMostrata?.(editableEl, 'ortografia', chiave, modello);
     };
-    if (!mostrata) {
+    if (!mostrata && !lingua) {
       SpellCheck.onNativeSuggestions?.(wordCtx.word, (sugg) => { if (!mostrata && sugg?.length) mostra(sugg[0], sugg.slice(1)); });
     }
     const giudizio = await SpellCheck.controlloSuRichiesta(editableEl, wordCtx);
