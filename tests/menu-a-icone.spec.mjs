@@ -356,10 +356,12 @@ test('la dimensione della pagina: valori e rotella seguono gli scatti di Ctrl +/
   await menu.locator('[data-sn-verbo="zoom"]').hover();
   await page.mouse.wheel(0, -100);
   await expect.poll(zoom).toBeGreaterThan(250);
-  const dopoRotella = await zoom();
   await page.keyboard.press('Escape');
-  // Il clic apre i valori: quello di adesso col segno, e uno scelto si applica.
+  // Il clic apre i valori: quello di adesso col segno, e uno scelto si applica. Adesso è quello che l'icona dice.
   await apri();
+  const dopoRotella = parseInt(await menu.locator('[data-sn-verbo="zoom"] .sn-menu-valore').textContent(), 10);
+  expect(dopoRotella).toBeGreaterThan(250);
+  await expect.poll(zoom).toBe(dopoRotella);
   await menu.locator('[data-sn-verbo="zoom"]').click();
   const valori = menu.locator('.sn-menu-sub .sn-menu-item');
   await expect(valori.filter({ hasText: `✓ ${dopoRotella}%` })).toHaveCount(1);
