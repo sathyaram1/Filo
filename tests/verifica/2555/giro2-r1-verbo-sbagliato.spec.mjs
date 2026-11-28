@@ -4,6 +4,7 @@
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
+import { home } from '../../helpers/chatFinta.mjs';
 
 async function apri(pagina, etichette) {
   await pagina.evaluate((et) => {
