@@ -156,7 +156,8 @@ test('la freccia di una voce a due zone riapre il menu col secondo livello, e re
 
   await apriEMisura(app, shell, tastoDestroSullaScheda, 'Apri da un altro paese');
   const menu = await menuAperto(app);
-  await menu.evaluate(() => document.querySelector('.row .subarrow').click());
+  // Nel menu a icone della linguetta (#2555) il secondo livello è il tasto destro dell'icona.
+  await menu.evaluate(() => document.querySelector('[data-sub]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
   await expect(menu.locator('.menu')).toContainText('Francia', { timeout: 5000 });
   await expect(menu.locator('.menu')).not.toContainText('Duplica');
   // Un blur arrivato in ritardo dalla chiusura del primo livello non deve portarsi via il secondo.
