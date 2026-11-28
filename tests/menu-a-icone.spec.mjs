@@ -356,6 +356,9 @@ test('la dimensione della pagina: valori e rotella seguono gli scatti di Ctrl +/
   await menu.locator('[data-sn-verbo="zoom"]').hover();
   await page.mouse.wheel(0, -100);
   await expect.poll(zoom).toBeGreaterThan(250);
+  // Lo zoom cambiato ridimensiona la vista un momento dopo, e il ridimensionamento chiude il menu: si riapre a vista ferma.
+  const larghezza = () => page.evaluate(() => window.innerWidth);
+  await expect.poll(async () => { const a = await larghezza(); await page.waitForTimeout(200); return a === await larghezza(); }).toBe(true);
   await page.keyboard.press('Escape');
   // Il clic apre i valori: quello di adesso col segno, e uno scelto si applica. Adesso è quello che l'icona dice.
   await apri();
