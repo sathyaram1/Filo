@@ -555,7 +555,9 @@ const SCRIPT_MENU = `(() => {
       const verso = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: col, ArrowUp: -col }[e.key];
       if (verso !== undefined) {
         e.preventDefault();
-        let k = qui < 0 ? (verso > 0 ? -1 : celle.length) : qui;
+        // Senza fuoco: avanti è la prima voce, indietro l'ultima.
+        if (qui < 0) { segna(verso > 0 ? 0 : n - 1); return; }
+        let k = qui;
         for (let giri = 0; giri < celle.length; giri++) {
           k = (k + verso + celle.length) % celle.length;
           const j = voci().indexOf(celle[k]);
