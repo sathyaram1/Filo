@@ -143,3 +143,41 @@ test('chiudi la scheda dell\'editor a metà animazione', async ({ app }) => {
   const velo = await page.evaluate(() => [...document.querySelectorAll('body > *')].filter((e) => getComputedStyle(e).position === 'fixed' && e.getBoundingClientRect().width > 300).map((e) => e.className || e.id));
   console.log('elementi fissi grandi', JSON.stringify(velo));
 });
+
+test('preferenze: la durata si vede in avanzate', async ({ app, openTab }) => {
+  const prefs = await openTab('filo://preferences/preferences.html');
+  await prefs.waitForTimeout(2000);
+  const voce = prefs.getByText('Durata del campo che diventa l', { exact: false });
+  console.log('voce durata in preferenze:', await voce.count());
+  if (await voce.count()) {
+    await voce.first().scrollIntoViewIfNeeded().catch(() => {});
+    await prefs.screenshot({ path: join(SHOTS, 'preferenze-durata.png') });
+  }
+});
+
+test('Invio da tastiera sulla carta Editor con la bozza', async ({ app }) => {
+  const page = await home(app);
+  await page.locator('#input').fill('Da tastiera');
+  await page.locator('#tieni .dash-carta[data-tipo="editor"]').focus();
+  await page.keyboard.press('Enter');
+  const ed = await finestraCon(app, 'filo://editor/editor.html');
+  console.log('tastiera editor:', !!ed);
+  if (ed) await expect.poll(() => testoDoc(ed), { timeout: 8000 }).toContain('Da tastiera');
+  console.log('tastiera campo dopo:', JSON.stringify(await page.locator('#input').inputValue()));
+});
+
+test('durata a zero: nessuna animazione, editor davanti', async ({ app }) => {
+  await app.evaluate(async () => {
+    const s = await globalThis.SN_STORAGE.getSettings();
+    const theme = { ...(s.theme || {}), tokens: { ...((s.theme || {}).tokens || {}), 'editor.campo.durata': '0ms' } };
+    await globalThis.SN_STORAGE.updateSettings({ themeTokens: { 'editor.campo.durata': '0ms' } });
+    void theme;
+  });
+  const page = await home(app);
+  const dur = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--dash-editor-campo'));
+  console.log('durata css', JSON.stringify(dur));
+  await page.locator('#input').fill('Zero');
+  await page.locator('#tieni .dash-carta[data-tipo="editor"] .dash-carta-az.principale').click();
+  const ed = await finestraCon(app, 'filo://editor/editor.html');
+  await expect.poll(() => testoDoc(ed), { timeout: 8000 }).toContain('Zero');
+});
