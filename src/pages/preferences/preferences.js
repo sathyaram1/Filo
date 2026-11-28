@@ -2155,7 +2155,14 @@
       // Al blur il campo mostra il valore davvero in uso: uno fuori dai limiti torna dentro, a vista.
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniBarraLaterale({ [campo]: $(id).value })[campo]); });
     }
-    for (const [id, campo] of [['menuIconeIcona', 'icona'], ['menuIconeColonne', 'colonne']]) {
+    // I limiti del campo e della sua etichetta sono quelli che l'app rispetta: si leggono, non si riscrivono.
+    for (const [id, campo, testo] of [['menuIconeIcona', 'icona', 'Grandezza delle icone (pixel, da %1 a %2)'],
+      ['menuIconeColonne', 'colonne', 'Icone per riga (da %1 a %2)']]) {
+      const [min, max] = window.SN_CONST.MENU_ICONE_LIMITI[campo];
+      $(id).min = String(min);
+      $(id).max = String(max);
+      const etichetta = document.querySelector(`label[for="${id}"]`);
+      if (etichetta) etichetta.textContent = testo.replace('%1', min).replace('%2', max);
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniMenuIcone({ [campo]: $(id).value })[campo]); });
     }
