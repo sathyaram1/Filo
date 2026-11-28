@@ -2325,9 +2325,10 @@
 
   const sopraIlCampo = (el) => contestoDelCampo(el, { soloPrima: CONVERSAZIONE_MAX }).prima;
 
-  // La lingua del pezzo che parte, o del campo intero: il modello corregge in quella lingua e non traduce (#2756).
+  // La lingua delle righe del pezzo che parte, la stessa del dizionario: il modello corregge in quella lingua e non
+  // traduce (#2756). Un pezzo con righe di lingue diverse parte senza, e il modello corregge ogni parola nella sua.
   function linguaDelPezzo(testo, start, end) {
-    return R().linguaDi(testo.slice(start, end)) || R().linguaDi(testo) || undefined;
+    return R().linguaFra(lingueDelCampo(testo), start, end) || undefined;
   }
 
   // Il sito dove si scrive, per il ragionato: il main lo rimette comunque col suo.
