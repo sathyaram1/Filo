@@ -112,6 +112,28 @@ test('dopo /clear la home mostra le stesse righe che mostra ricaricata', async (
   await ripristina(app);
 });
 
+test('uno scambio lungo dell’Editor aperto in fondo a una conversazione della home scorre con una barra sola', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await modelloFinto(app, [{ text: 'Ciao, dimmi pure.' }]);
+  await chiedi(page, 'ciao Filo');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Ciao, dimmi pure.' })).toBeVisible({ timeout: 10_000 });
+  await chatDiApp(app, {
+    id: 'editor-lungo-in-fondo', ts: new Date().toISOString(),
+    messaggi: Array.from({ length: 30 }, (_, k) => ({ role: k % 2 ? 'filo' : 'user', text: `Messaggio ${k}: ${'parole sul capitolo dei licheni '.repeat(6)}` })),
+  });
+  await expect(page.locator('#bubbles .dash-riga-app')).toHaveCount(1, { timeout: 10_000 });
+  await page.locator('#bubbles .dash-riga-app-testa').click();
+  await expect(page.locator('.dash-riga-app-msg').first()).toBeVisible({ timeout: 10_000 });
+  const scorrono = () => page.evaluate(() => [...document.querySelectorAll('body *')].filter((el) => {
+    const s = getComputedStyle(el);
+    return /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1 && el.offsetParent !== null;
+  }).map((el) => el.id || el.className));
+  expect(await scorrono()).toHaveLength(1);
+  await page.screenshot({ path: 'tests/.shots/1692-v-riga-lunga-in-fondo.png' });
+  await ripristina(app);
+});
+
 for (const nome of ['aiuto', 'mazzi']) {
   test(`la conversazione ${nome} di quaranta giorni fa, dietro molte altre, riaperta arriva al modello`, async ({ app, openTab }) => {
     test.setTimeout(90_000);
