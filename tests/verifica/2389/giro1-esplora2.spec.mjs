@@ -147,7 +147,8 @@ test('chiudi la scheda dell\'editor a metà animazione', async ({ app }) => {
 test('preferenze: la durata si vede in avanzate', async ({ app, openTab }) => {
   const prefs = await openTab('filo://preferences/preferences.html');
   await prefs.waitForTimeout(2000);
-  const voce = prefs.getByText('Durata del campo che diventa l', { exact: false });
+  const voce = prefs.locator('.sn-token-row[data-token="editor.campo.durata"]');
+  console.log('testo riga:', await voce.first().innerText().catch(() => '-'));
   console.log('voce durata in preferenze:', await voce.count());
   if (await voce.count()) {
     await voce.first().scrollIntoViewIfNeeded().catch(() => {});
