@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { aspettaChe } from '../helpers/attese.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -336,9 +337,14 @@ test('il cancello: una chiamata mai partita si conta una volta sola, anche se la
 
 test('il cancello: voce e dettatura chiedono dopo chi ha servito; a tentativi finiti senza risposta è ignota', async () => {
   const b = banco();
+  // I controlli a posteriori aspettano il via del test: coi timer da 1 ms finivano durante la lettura di prima (#2770.1).
+  let via;
+  const aperto = new Promise((r) => { via = r; });
+  let chiesti = 0;
+  let risposti = 0;
   const finto = {
     synthesizeSpeech: async () => ({ audioBase64: 'x', generationId: 'gen-1', keySource: 'own', usage: null }),
-    lookupServedBy: async () => null,
+    lookupServedBy: async () => { chiesti++; await aperto; risposti++; return null; },
   };
   const prima = globalThis.SN_PROVIDERS;
   globalThis.SN_PROVIDERS = { ...prima, getProvider: () => finto };
@@ -349,7 +355,10 @@ test('il cancello: voce e dettatura chiedono dopo chi ha servito; a tentativi fi
     });
     await G.call({ action: ACTIONS.TTS, attempt: { provider: 'openrouter', model: 'openai/tts-x' }, method: 'synthesizeSpeech', args: { text: 'ciao' } });
     assert.deepEqual((await delServizio(b)).servita_ignota || {}, {}, 'prima dei controlli a posteriori non si sa ancora');
-    await new Promise((r) => setTimeout(r, 40));
+    via();
+    // I timer del cancello non tengono vivo il processo (unref): lo tiene l'attesa, finché i controlli non finiscono.
+    await aspettaChe(() => risposti === 3, { cosa: () => `controlli a posteriori finiti: ${risposti} su 3`, ogniMs: 5 });
+    assert.equal(chiesti, 3, 'un controllo per ogni attesa');
   } finally { globalThis.SN_PROVIDERS = prima; }
   const d = await delServizio(b);
   assert.deepEqual(d.servita_ignota, { 'tts|openai/tts-x': 1 });
