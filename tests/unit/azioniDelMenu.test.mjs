@@ -86,3 +86,45 @@ test('le voci che le pagine di Filo scrivono per i loro menu si riconoscono, e d
   const ignote = SCRITTE.filter((s) => !D.verboDellEtichetta(s));
   assert.deepEqual(ignote, [], 'voci senza un verbo dell\'elenco');
 });
+
+// Le voci che il codice delle pagine scrive davvero per un menu (le forme con cui le danno), lette dai sorgenti: una
+// voce nuova senza verbo prenderebbe l'icona generica, uguale a ogni altra (#2555 giro 1). Fuori: i valori di un elenco.
+const DATI = new Set(['(gruppo naturale)', 'per tipo', 'per tag', 'per costo di mana', 'per colore', 'Invitato da']);
+const FORME = [
+  /type:\s*'item'[^}\n]*?label:\s*(['"`])((?:(?!\1).)+?)\1/g,
+  /\b(?:acts|voci|items|azioni)\.push\(\[\s*(['"`])((?:(?!\1).)+?)\1/g,
+  /\bvoci\.push\(\{\s*testo:\s*(['"`])((?:(?!\1).)+?)\1/g,
+  /\{\s*label:\s*(['"`])((?:(?!\1).)+?)\1,\s*run:/g,
+  /^\s*\[\s*(['"`])([^'"`\n]{2,60})\1,\s*[a-zA-Z_]+\s*\],?\s*$/gm,
+];
+function sorgenti(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sorgenti(join(dir, e.name))
+    : e.name.endsWith('.js') ? [join(dir, e.name)] : []));
+}
+test('ogni voce che una pagina di Filo scrive per un menu ha il suo verbo nell\'elenco', () => {
+  const ignote = [];
+  for (const f of sorgenti(join(ROOT, 'src', 'pages'))) {
+    const testo = readFileSync(f, 'utf8');
+    for (const re of FORME) {
+      for (const m of testo.matchAll(re)) {
+        const etichetta = m[2];
+        if (etichetta.includes('${') || DATI.has(etichetta)) continue;
+        if (!D.verboDellEtichetta(etichetta)) ignote.push(`${f.slice(ROOT.length + 1)}: «${etichetta}»`);
+      }
+    }
+  }
+  assert.deepEqual([...new Set(ignote)], [], 'voci di menu senza un verbo dell\'elenco: avrebbero l\'icona generica');
+});
+
+test('una voce scritta prende il verbo che fa, non quello di una prima parola simile', () => {
+  const ATTESI = {
+    'Regala crediti a questa persona': 'gift', 'Ricarica il conto su OpenRouter': 'topUp', 'Imposta come commander': 'setAs',
+    'Metti nel «+»': 'move', 'Metti nel messaggio': 'put', 'Riprendi': 'resume', 'Riprendi dopo': 'later',
+    'Riprendi da dove si era fermato': 'resume', 'Riprova': 'retry', 'Ri-scarica': 'redownload', 'Dai un nome sensato': 'rename',
+    'Non rispondere': 'remove', 'Non tenerlo più aperto': 'remove', 'Avvia adesso': 'run', 'Nuovo compito': 'add',
+    'Archivia senza azioni': 'archive', 'Segna fidata…': 'trust', '🤝 Segna fidato': 'trust', 'Applica il consiglio: Sì': 'apply',
+    '⏳ Aspetta un altro feedback…': 'wait', '⏳ Non aspettare più': 'stop', 'Discutiamone': 'discuss', '✓ Invia da solo': 'sendIt',
+    'Guarda questa finestra': 'show', 'Restringi la finestra a questo periodo': 'narrow', 'Torna all’ultimo': 'back',
+  };
+  for (const [etichetta, verbo] of Object.entries(ATTESI)) assert.equal(D.verboDellEtichetta(etichetta)?.verbo, verbo, etichetta);
+});
