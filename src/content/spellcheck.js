@@ -194,69 +194,65 @@
     return personalDict.has(String(word || '').trim().toLowerCase());
   }
 
-  // Il dizionario del browser, ricordato per pagina. Finché non ha caricato le sue lingue ogni parola risulta giusta:
-  // quella risposta non si ricorda, se no una parola sbagliata scritta nel primo secondo resterebbe giusta per sempre.
-  // `lingua` ('it', 'en', o niente per le lingue di serie) è quella del testo intorno alla parola (#2756): «the» è giusta
-  // in inglese e sbagliata in italiano, quindi il parere si ricorda per lingua.
+  // Il dizionario, ricordato per pagina. Senza `lingua` una parola è sbagliata se nessuna lingua caricata la conosce
+  // («feature» in una frase italiana è inglese, non un errore); con `lingua` ('it', 'en') vale quella sola, e serve a
+  // riconoscere la lingua di un testo (#2756). Si ricordano solo le risposte di Filo: il browser, che risponde finché
+  // quello di Filo non è pronto, non sa le lingue chieste, e «the» segnato nel primo secondo resterebbe sbagliato.
   const parereDizionario = new Map();
   let dizionarioPronto = false;
   const chiaveParere = (k, lingua) => (lingua ? `${lingua}\u0000${k}` : k);
+  const rispostaDiFilo = (D) => (typeof D.diFilo === 'function' ? D.diFilo() : dizionarioPronto);
   function ricorda(k, v) {
     if (parereDizionario.size >= DIZIONARIO_MAX) parereDizionario.clear();
     parereDizionario.set(k, v);
   }
-  function sbagliataPerIlBrowser(parola, lingua) {
+  function sbagliateNelDizionario(lista, lingua) {
     const D = global.SN_DIZIONARIO;
-    if (!D) return false;
-    const p = String(parola || '');
-    const k = chiaveParere(p, lingua);
-    if (parereDizionario.has(k)) return parereDizionario.get(k);
+    if (!D || typeof D.sbagliate !== 'function') return lista.map(() => false);
+    const out = lista.map((p) => parereDizionario.get(chiaveParere(p, lingua)));
+    const nuove = [...new Set(lista.filter((_, i) => out[i] === undefined))];
+    if (!nuove.length) return out;
     if (!dizionarioPronto) dizionarioPronto = D.sbagliata('qzxwvkjh');
-    const v = D.sbagliata(p, lingua || undefined);
-    if (dizionarioPronto) ricorda(k, v);
-    return v;
+    const pareri = new Map();
+    for (let i = 0; i < nuove.length; i += PARERI_PER_DOMANDA) {
+      const pezzo = nuove.slice(i, i + PARERI_PER_DOMANDA);
+      const v = D.sbagliate(pezzo, lingua || undefined);
+      const daRicordare = dizionarioPronto && rispostaDiFilo(D);
+      pezzo.forEach((p, j) => {
+        pareri.set(p, v[j] === true);
+        if (daRicordare) ricorda(chiaveParere(p, lingua), v[j] === true);
+      });
+    }
+    return lista.map((p, i) => (out[i] === undefined ? pareri.get(p) === true : out[i]));
+  }
+  function sbagliataPerIlBrowser(parola, lingua) {
+    return sbagliateNelDizionario([String(parola || '')], lingua)[0];
   }
 
-  // Le parole nuove di un testo si chiedono insieme, una domanda per lingua: il dizionario sta nel processo principale, e
-  // una domanda per parola costerebbe un viaggio ciascuna (#1585). I pareri valgono per questo testo anche oltre il tetto
-  // della memoria. Ritorna `(parola, start) → sbagliata`, con la lingua della riga di `start`.
+  // Le parole nuove di un testo si chiedono insieme: il dizionario sta nel processo principale, e una domanda per parola
+  // costerebbe un viaggio ciascuna (#1585). I pareri valgono per questo testo anche oltre il tetto della memoria.
   const PARERI_PER_DOMANDA = 5000;
   function pareriDelTesto(testo) {
-    const D = global.SN_DIZIONARIO;
-    const pareri = new Map();
-    const tratti = R().lingueDelTesto(testo);
-    const linguaDi = (start) => R().linguaIn(tratti, start) || '';
-    const sbagliata = (parola, start) => {
-      const lingua = linguaDi(start);
-      const k = chiaveParere(String(parola || '').replace(/’/g, "'"), lingua);
-      return pareri.has(k) ? pareri.get(k) : sbagliataPerIlBrowser(parola, lingua);
+    const lista = R().parole(testo).map(({ parola }) => parola.replace(/’/g, "'"));
+    const v = sbagliateNelDizionario(lista);
+    const pareri = new Map(lista.map((p, i) => [p, v[i]]));
+    return (parola) => {
+      const p = String(parola || '').replace(/’/g, "'");
+      return pareri.has(p) ? pareri.get(p) : sbagliataPerIlBrowser(p);
     };
-    if (!D || typeof D.sbagliate !== 'function') return sbagliata;
-    const nuove = new Map(); // lingua → parole
-    for (const { parola, start } of R().parole(testo)) {
-      const p = parola.replace(/’/g, "'");
-      const lingua = linguaDi(start);
-      const k = chiaveParere(p, lingua);
-      if (pareri.has(k)) continue;
-      if (parereDizionario.has(k)) { pareri.set(k, parereDizionario.get(k)); continue; }
-      pareri.set(k, false);
-      if (!nuove.has(lingua)) nuove.set(lingua, []);
-      nuove.get(lingua).push(p);
-    }
-    if (!nuove.size) return sbagliata;
-    if (!dizionarioPronto) dizionarioPronto = D.sbagliata('qzxwvkjh');
-    for (const [lingua, lista] of nuove) {
-      for (let i = 0; i < lista.length; i += PARERI_PER_DOMANDA) {
-        const pezzo = lista.slice(i, i + PARERI_PER_DOMANDA);
-        const v = D.sbagliate(pezzo, lingua || undefined);
-        pezzo.forEach((p, j) => {
-          const k = chiaveParere(p, lingua);
-          pareri.set(k, v[j] === true);
-          if (dizionarioPronto) ricorda(k, v[j] === true);
-        });
-      }
-    }
-    return sbagliata;
+  }
+
+  // La lingua di ogni riga di un testo, calcolata qui sola per il dizionario, il menu, il modello e ciò che Filo impara
+  // (#2756): le righe che le parole grammaticali non decidono le decide il dizionario, poi la lingua della pagina.
+  let ultimeLingue = { testo: null, tratti: [] };
+  function lingueDelCampo(testo) {
+    const s = String(testo ?? '');
+    if (ultimeLingue.testo === s) return ultimeLingue.tratti;
+    let pagina = '';
+    try { pagina = document.documentElement.lang || ''; } catch (_) {}
+    const tratti = R().lingueDelTesto(s, { sbagliate: sbagliateNelDizionario, pagina });
+    ultimeLingue = { testo: s, tratti };
+    return tratti;
   }
 
   // Una parola che il dizionario dice giusta, solo a dizionario carico: prima ogni parola risulta giusta.
