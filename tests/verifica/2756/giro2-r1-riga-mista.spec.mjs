@@ -30,5 +30,6 @@ test('r1 il refuso di una frase italiana in una riga con frasi inglesi riceve pr
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2, { button: 'right' });
   const menu = menuDi(page);
   await expect(menu.primaVoce).toHaveClass(/sn-menu-correction/, { timeout: 5000 });
-  await expect(menu.primaVoce).toHaveText(/andato/);
+  // «mandatory» contiene «andato»: si guarda la parola intera.
+  await expect(menu.primaVoce).toHaveText(/(^|\s)andato(\s|▸|$)/);
 });
