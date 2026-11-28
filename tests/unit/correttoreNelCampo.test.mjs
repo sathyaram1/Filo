@@ -212,14 +212,14 @@ test('le parole di un campo si chiedono al dizionario tutte in un viaggio, e una
   const parole = Array.from({ length: 300 }, (_, i) => `parola${'abcdefghij'[i % 10]}${'abcdefghij'[Math.floor(i / 10) % 10]}${'abc'[Math.floor(i / 100)]}`);
   c.scrive(el, `${parole.join(' ')} quseta `);
   await c.passa(1);
-  const conLeParole = c.viaggi.filter((v) => v.some((w) => w !== 'qzxwvkjh'));
-  assert.equal(conLeParole.length, 1, `${conLeParole.length} viaggi per un campo solo`);
-  assert.equal(conLeParole[0].length, 301);
+  const conLeParole = (da = 0) => c.viaggi.slice(da).filter((v) => v.some((w) => w !== 'qzxwvkjh'));
+  // Un viaggio per i segni e, per una riga senza parole grammaticali, uno per lingua per riconoscerla.
+  assert.deepEqual(conLeParole().map((v) => [v.lingua, v.length]), [[undefined, 301], ['it', 301], ['en', 301]]);
   assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['quseta']);
   const prima = c.viaggi.length;
   c.scrive(el, `${parole.join(' ')} quseta nuova `);
   await c.passa(1);
-  assert.deepEqual(JSON.parse(JSON.stringify(c.viaggi.slice(prima).filter((v) => v.some((w) => w !== 'qzxwvkjh')))), [['nuova']]);
+  assert.deepEqual(conLeParole(prima).map((v) => [v.lingua, [...v]]), [[undefined, ['nuova']], ['it', ['nuova']], ['en', ['nuova']]]);
 });
 
 test('un candidato giudicato giusto sparisce, e la stessa parola più avanti non è più un candidato', async () => {
