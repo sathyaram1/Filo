@@ -73,8 +73,8 @@
     if (ck && ck.shown) {
       sito.push({ label: 'Rifiuta i cookie in automatico qui', icon: 'cookie', action: 'tab-cookies-auto' });
     } else if (ck && (ck.rejected || ck.hidden)) {
-      if (ck.rejected) sito.push({ label: 'Cookie non necessari rifiutati', icon: 'cookie', disabled: true });
-      if (ck.hidden) sito.push({ label: 'Banner dei cookie nascosto', icon: 'cookie', disabled: true });
+      if (ck.rejected) sito.push({ label: 'Cookie non necessari rifiutati', icon: 'cookie', disabled: true, info: true });
+      if (ck.hidden) sito.push({ label: 'Banner dei cookie nascosto', icon: 'cookie', disabled: true, info: true });
       sito.push({ label: 'Mostra il banner dei cookie', icon: 'eye', action: 'tab-cookies-show' });
     }
     // #759 — con la privacy massima l'accesso al sito si perde alla chiusura, se non resta connesso.
