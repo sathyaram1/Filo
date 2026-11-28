@@ -162,7 +162,7 @@
   // ── Il menu a icone (#2555): un'icona per verbo, costruita dall'elenco unico ─────────────────────────────────────
   // Per un verbo l'elemento sotto il mouse può offrire più oggetti (`su`: { <oggetto>: { onClick, label?, bersaglio? } }):
   // il clic agisce sul primo nell'ordine dell'elenco, gli altri sono le varianti nel menu dell'icona.
-  const ICONA_PX = () => (aperta && aperta.aspetto && aperta.aspetto.icona) || 20;
+  const ICONA_PX = () => (aperta && aperta.aspetto && aperta.aspetto.icona) || global.SN_CONST?.opzioniMenuIcone?.({})?.icona;
   const fraseOggetto = (o) => (aperta && aperta.oggetti && aperta.oggetti[o]) || Disp.OGGETTI[o] || '';
   const nomeConOggetto = (nome, oggetto) => [nome, oggetto].filter(Boolean).join(' ');
 
