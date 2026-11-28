@@ -506,14 +506,29 @@ const SCRIPT_MENU = `(() => {
   let giro = 0;
   let i = -1;
   const voci = () => [...document.querySelectorAll('button.item')];
+  // Nel menu a icone il nome dell'icona sotto il puntatore o col fuoco sta nella riga fissa, subito.
+  const nome = (el) => {
+    const riga = document.querySelector('.nome');
+    if (riga) riga.textContent = (el && el.dataset && el.dataset.nome) || '';
+  };
   const segna = (n) => {
     const v = voci();
     if (!v.length) return;
     i = n < 0 ? -1 : n % v.length;
     v.forEach((b, k) => b.classList.toggle('attiva', k === i));
-    if (i >= 0) v[i].focus();
+    if (i >= 0) { v[i].focus(); nome(v[i]); }
     else if (document.activeElement) document.activeElement.blur();
   };
+  document.addEventListener('mouseover', (e) => {
+    const c = e.target.closest && e.target.closest('[data-nome]');
+    if (c || !document.querySelector('.griglia') || i < 0) nome(c);
+  });
+  // Il tasto destro su un'icona con le varianti apre le sue scelte (come la freccia delle voci a due zone).
+  document.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const c = e.target.closest && e.target.closest('[data-sub]');
+    if (c && api) api.select(c.dataset.sub, giro);
+  });
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-v]');
     if (b && api) api.select(b.dataset.v, giro);
