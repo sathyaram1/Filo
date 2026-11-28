@@ -61,7 +61,7 @@
     if (proxy && proxy.configured) {
       if (tab.proxy) {
         paese.push({ label: 'Cambia paese', icon: 'globe', action: 'tab-proxy-pick' });
-        paese.push({ label: 'Torna in Italia', icon: 'globe', action: 'tab-proxy-clear' });
+        paese.push({ label: 'Torna in Italia', icon: 'back', action: 'tab-proxy-clear' });
       } else {
         paese.push({ label: 'Apri da un altro paese', icon: 'globe', action: 'tab-proxy-default', subAction: 'tab-proxy-pick' });
       }
