@@ -239,7 +239,7 @@
       const nome = d ? d.nome : a.label;
       const misura = (x) => (typeof x.azione === 'string' && x.azione ? { azione: x.azione } : {});
       return {
-        id: '', verbo: d ? verbo : '', icon: d ? I(a.icona && global.SN_ICONS[a.icona] ? a.icona : d.icona) : I('list'),
+        id: '', verbo: d ? verbo : '', icon: d ? I(a.icona && global.SN_ICONS[a.icona] ? a.icona : d.icona) : iconaPropria(a),
         nome, oggetto: d ? a.oggettoScritto : '', tasto: d ? d.tasto : '', label: a.label, onClick: a.onClick,
         disabled: !!a.disabled, bersaglio: a.bersaglio || null, draggable: false, ...misura(a),
         ...(a.nota ? { nota: String(a.nota) } : {}),
