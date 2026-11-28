@@ -440,7 +440,7 @@ function postiDelleVoci(entries) {
   const posti = new Map();
   let n = 0;
   for (const e of entries || []) {
-    if (!e || e.type === 'separator' || e.disabled) continue;
+    if (!e || e.type === 'separator' || e.type === 'griglia' || e.disabled || e.info) continue;
     n += 1;
     const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
     if (!posti.has(valore)) posti.set(valore, n);
