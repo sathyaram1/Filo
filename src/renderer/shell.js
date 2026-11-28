@@ -1092,67 +1092,17 @@
     ctxTabId = t.id;
     ctxMenuPos = { x: Math.round(x), y: Math.round(y) };
     // Le domande al main partono insieme: in fila, il menu aspettava la somma (#1090).
-    const [proxy, permessi, impostazioni, chiuse] = await Promise.all([
+    const [proxy, permessi] = await Promise.all([
       senzaErrore(() => api.tabs.proxyStatus()),
       senzaErrore(() => (api.tabs.permessi ? api.tabs.permessi(t.id) : null)),
-      senzaErrore(() => api.message({ type: 'get_settings' })),
-      senzaErrore(() => api.tabs.ciSonoChiuse()),
     ]);
     // Un tasto destro più recente su un'altra scheda ha già il suo menu: questo arriverebbe dopo, con le voci sbagliate.
     if (mio !== ctxGiro) return;
     ctxProxyStatus = proxy;
-    const entries = [
-      { label: 'Duplica', icon: 'duplicate', action: 'tab-duplicate' },
-      t.muted
-        ? { label: 'Riattiva audio', icon: 'mute', action: 'tab-mute' }
-        : { label: 'Muta', icon: 'sound', action: 'tab-mute' },
-    ];
-    // L'Aiuto spento (#841) non ha la sua voce.
-    const ff = impostazioni && impostazioni.settings && impostazioni.settings.featureFlags;
-    if (!(ff && ff.help === false)) entries.push({ label: 'Aiuto', icon: 'help', action: 'tab-help' });
-    // "Apri da un altro paese" (proxy per-tab): solo se un endpoint è
-    // configurato — una voce che non può funzionare non deve comparire.
-    // Il click diretto usa il default (ultima location usata, altrimenti USA);
-    // la freccia apre la lista paesi. Su tab già proxata: "Torna in Italia".
-    if (ctxProxyStatus && ctxProxyStatus.configured) {
-      if (t.proxy) {
-        // "Cambia paese" c'è perché senza si dovrebbe prima tornare in Italia
-        // e poi ripartire: un giro in più per niente.
-        entries.push({ label: 'Cambia paese', icon: 'globe', action: 'tab-proxy-pick' });
-        entries.push({ label: 'Torna in Italia', icon: 'globe', action: 'tab-proxy-clear' });
-      } else {
-        entries.push({
-          label: 'Apri da un altro paese', icon: 'globe',
-          action: 'tab-proxy-default', subAction: 'tab-proxy-pick',
-        });
-      }
-    }
-    // #754 — cosa ha fatto Filo col banner dei cookie di questo sito, e la strada per rivederlo.
-    const ck = t.cookies;
-    const cookieVoci = [];
-    if (ck && ck.shown) {
-      cookieVoci.push({ label: 'Rifiuta i cookie in automatico qui', icon: 'cookie', action: 'tab-cookies-auto' });
-    } else if (ck && (ck.rejected || ck.hidden)) {
-      if (ck.rejected) cookieVoci.push({ label: 'Cookie non necessari rifiutati', icon: 'cookie', disabled: true });
-      if (ck.hidden) cookieVoci.push({ label: 'Banner dei cookie nascosto', icon: 'cookie', disabled: true });
-      cookieVoci.push({ label: 'Mostra il banner dei cookie', icon: 'eye', action: 'tab-cookies-show' });
-    }
-    // #759 — con la privacy massima l'accesso al sito si perde alla chiusura, se non resta connesso.
-    if (t.connesso) {
-      cookieVoci.push(t.connesso.fidato
-        ? { label: 'Non restare connesso', icon: 'key', action: 'tab-connesso-no' }
-        : { label: 'Resta connesso qui', icon: 'key', action: 'tab-connesso-si' });
-    }
-    if (cookieVoci.length) entries.push({ type: 'separator' }, ...cookieVoci);
-    // Un sì o un no dato nella domanda dei permessi si toglie da qui, per il sito della scheda.
-    if (permessi && Array.isArray(permessi.scelte) && permessi.scelte.length) {
-      entries.push({ label: 'Azzera i permessi del sito', icon: 'lock', action: 'tab-permessi-azzera' });
-    }
-    entries.push({ type: 'separator' }, { label: 'Chiudi', icon: 'close', action: 'tab-close' });
-    // #1695 — con una scheda sola non c'è niente da chiudere; senza chiuse la voce resta, spenta, dove la si cerca.
-    if (state.tabs.length > 1) entries.push({ label: 'Chiudi le altre schede', icon: 'tabs', action: 'tab-close-others' });
-    entries.push(vocePerRiaprire(chiuse));
-    api.popupMenu(entries, ctxMenuPos.x, ctxMenuPos.y);
+    // Lo stato di adesso, non quello del tasto destro: un blocco cambiato mentre il menu si preparava vale.
+    const ora = (state.tabs || []).find((x) => x.id === t.id) || t;
+    const scelte = permessi && Array.isArray(permessi.scelte) ? permessi.scelte : [];
+    api.popupMenu(window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte }), ctxMenuPos.x, ctxMenuPos.y);
   }
 
   const vocePerRiaprire = (ci) => (ci
@@ -1165,16 +1115,6 @@
     const chiuse = await senzaErrore(() => api.tabs.ciSonoChiuse());
     if (mio !== ctxGiro) return;
     api.popupMenu([vocePerRiaprire(chiuse)], Math.round(x), Math.round(y));
-  }
-
-  async function chiudiLeAltre(id) {
-    let r = null;
-    try { r = await api.tabs.chiudiAltre(id); } catch (_) { r = null; }
-    const R = window.SN_RESTANO_APERTE;
-    const resto = r && R ? R.frase(R.conto(r.restano)) : '';
-    if (!resto) return;
-    const n = Number(r.chiuse) || 0;
-    showToast(`${n ? (n === 1 ? 'Chiusa una scheda' : `Chiuse ${n} schede`) : 'Nessuna scheda chiusa'}: ${resto}.`, 'altre_schede_restano');
   }
 
   // `sito`: la proposta dopo un accesso, che vale per il sito dove l'accesso è avvenuto anche se la scheda è andata altrove.
@@ -1194,13 +1134,16 @@
         : `Su ${r.nome} l'accesso finisce qualche minuto dopo che ne chiudi l'ultima scheda.`)) + rientra, 'resta_connesso_scelta');
   }
 
-  async function azzeraPermessi(id) {
+  // Una riga dei permessi del sito (#2087): toglie quella scelta sola, e il sito la richiederà.
+  async function togliPermesso(id, parte) {
     let r = null;
-    try { r = await api.tabs.dimenticaPermessi(id); } catch (_) { r = null; }
+    try { r = await api.tabs.dimenticaPermessi(id, parte); } catch (_) { r = null; }
     if (!r || !r.tolte) return;
+    const p = window.SN_MENU_LINGUETTA.PARTI[parte];
+    const nome = p ? p.nome : 'Permesso';
     showToast(r.ricarica
-      ? 'Permessi del sito azzerati: alla prossima richiesta Filo ti chiede di nuovo. Ricarica la pagina perché valga anche per quello che sta già usando.'
-      : 'Permessi del sito azzerati: alla prossima richiesta Filo ti chiede di nuovo.', 'permessi_azzerati');
+      ? `${nome}: scelta tolta, alla prossima richiesta Filo ti chiede di nuovo. Ricarica la pagina perché valga anche per quello che sta già usando.`
+      : `${nome}: scelta tolta, alla prossima richiesta Filo ti chiede di nuovo.`, 'permesso_tolto');
   }
 
   // Secondo livello di "Apri da un altro paese": la lista delle location
@@ -1234,19 +1177,23 @@
   // Il canale è globale: qui si prendono solo le azioni `tab-…`.
   if (api.onMenuAction) {
     api.onMenuAction((action) => {
-      // Dal menu della linguetta o del «+»: non riguarda una scheda.
+      // Dal menu del «+»: non riguarda una scheda.
       if (action === 'reopen-closed-tab') { api.tabs.riapriChiusa('menu'); return; }
       const id = ctxTabId;
       if (!id) return;
       // Quale voce si sceglie (#1470); le chiusure le conta la chiusura, e il paese scelto non esce.
+      // Di una riga dei permessi si conta la voce, non quale permesso.
+      const PERMESSO = 'tab-permesso-togli:';
       if (/^tab-/.test(action) && !/^tab-close/.test(action) && !action.startsWith('tab-proxy-go:')) {
-        try { Promise.resolve(api.message({ type: 'contatori_evento', misura: 'voce-menu-scheda', id: action })).catch(() => {}); } catch (_) {}
+        const voce = action.startsWith(PERMESSO) ? 'tab-permesso-togli' : action;
+        try { Promise.resolve(api.message({ type: 'contatori_evento', misura: 'voce-menu-scheda', id: voce })).catch(() => {}); } catch (_) {}
       }
       if (action === 'tab-duplicate') api.tabs.duplicate(id);
       else if (action === 'tab-mute') api.tabs.setMuted(id);
-      else if (action === 'tab-help') api.tabs.help(id);
+      else if (action === 'tab-blocca') api.tabs.blocca(id, true);
+      else if (action === 'tab-sblocca') api.tabs.blocca(id, false);
       else if (action === 'tab-close') api.tabs.close(id, 'tasto_destro_scheda');
-      else if (action === 'tab-close-others') chiudiLeAltre(id);
+      else if (action === 'tab-close-sblocca') api.tabs.blocca(id, false, true);
       else if (action === 'tab-proxy-default') proxyTab(id);
       else if (action === 'tab-proxy-clear') api.tabs.clearProxy(id);
       else if (action === 'tab-proxy-pick') openProxyCountryMenu();
@@ -1254,7 +1201,7 @@
       else if (action === 'tab-cookies-auto') api.tabs.cookieBanners(id, false);
       else if (action === 'tab-connesso-si') restaConnesso(id, true);
       else if (action === 'tab-connesso-no') restaConnesso(id, false);
-      else if (action === 'tab-permessi-azzera') azzeraPermessi(id);
+      else if (action.startsWith(PERMESSO)) togliPermesso(id, action.slice(PERMESSO.length));
       else if (action.startsWith('tab-proxy-go:')) proxyTab(id, action.slice('tab-proxy-go:'.length));
     });
   }
@@ -1421,6 +1368,7 @@
     d.paese = t.proxy && t.proxy.country ? String(t.proxy.country).toUpperCase() : '';
     d.titolo = tabLabel(t);
     d.audio = t.muted ? 'muta' : suona ? 'suona' : '';
+    if (t.bloccata) d.bloccata = true;
     const pm = t.permessi;
     if (pm && ((pm.usati && pm.usati.length) || (pm.negati && pm.negati.length))) {
       d.permessi = { usati: [...(pm.usati || [])].sort(), negati: [...(pm.negati || [])].sort() };
@@ -1430,20 +1378,15 @@
 
   // Il segno di cosa il sito della scheda ha avuto in questa pagina o si è visto negare (#586): icone piccole prima della
   // croce. Se lo usa ancora lo sa solo la pagina, e la pagina può mentire: le frasi dicono cosa ha avuto, non «adesso».
-  const SEGNI_PERMESSI = {
-    audio: ['mic', 'Ha avuto il microfono in questa pagina', 'Microfono negato'],
-    video: ['camera', 'Ha avuto la fotocamera in questa pagina', 'Fotocamera negata'],
-    posizione: ['location', 'Ha saputo dove ti trovi in questa pagina', 'Posizione negata'],
-    schermo: ['windowFrame', 'Ha visto il tuo schermo in questa pagina', 'Schermo negato'],
-    notifiche: ['bell', '', 'Notifiche negate'],
-    appunti: ['clipboard', '', 'Appunti negati'],
-    schermi: ['windowFrame', '', 'Schermi negati'],
-    presenza: ['user', '', 'Presenza al computer negata'],
-    strumenti: ['readAloud', '', 'Strumenti musicali negati'],
-    rete: ['wifi', '', 'Rete locale negata'],
-    file: ['pencil', '', 'Modifica dei file negata'],
-    scaricamenti: ['download', '', 'Scaricamenti senza un tuo clic negati'],
+  // Icona e nome di ogni parte sono quelli delle righe del menu della scheda (SN_MENU_LINGUETTA.PARTI).
+  const FRASI_USATO = {
+    audio: 'Ha avuto il microfono in questa pagina',
+    video: 'Ha avuto la fotocamera in questa pagina',
+    posizione: 'Ha saputo dove ti trovi in questa pagina',
+    schermo: 'Ha visto il tuo schermo in questa pagina',
   };
+  const SEGNI_PERMESSI = Object.fromEntries(Object.entries(window.SN_MENU_LINGUETTA.PARTI)
+    .map(([k, p]) => [k, [p.icona, FRASI_USATO[k] || '', `${p.nome} ${window.SN_MENU_LINGUETTA.esito(k, false)}`]]));
   // Il primo segno è il più delicato: sulla scheda più stretta del suo contenuto resta solo lui (shell.css), la frase li dice tutti.
   const PESO_SEGNO = ['schermo', 'video', 'audio', 'posizione'];
   const pesoSegno = (x) => { const i = PESO_SEGNO.indexOf(x); return i < 0 ? PESO_SEGNO.length : i; };
@@ -1563,8 +1506,15 @@
     }
     if (p.permessi) disegnaSegni(p.permessi, d.permessi);
 
+    // #2086 — la bloccata ha il lucchetto al posto della X: il clic, come la X, dice che è bloccata e offre di chiuderla.
+    const bloccata = !!d.bloccata;
+    if (p.close.classList.contains('bloccata') !== bloccata) {
+      p.close.classList.toggle('bloccata', bloccata);
+      const icona = bloccata ? ICONS.lock : ICONS.close;
+      if (typeof icona === 'function') p.close.innerHTML = icona(12);
+    }
     // La scorciatoia chiude la scheda attiva: sulle altre la croce non la promette.
-    p.close.dataset.tip = d.attiva ? `Chiudi scheda (${tasto('Ctrl+W')})` : 'Chiudi scheda';
+    p.close.dataset.tip = bloccata ? 'Bloccata' : d.attiva ? `Chiudi scheda (${tasto('Ctrl+W')})` : 'Chiudi scheda';
   }
 
   // Prima si tolgono i nodi che non restano, poi si mettono in ordine: un nodo che resta non si stacca mai.
@@ -2269,6 +2219,11 @@
                 if (r && r.ok === false) NOTIFS.show('Quelle schede le ritrovi nel filo della home', { tipo: 'riordino_schede' });
               }).catch(() => {}),
             };
+          }
+          // #2086 — «Sblocca e chiudi» sull'avviso di una chiusura fermata dal blocco.
+          if (a && a.sbloccaEChiudi != null && !a.onClick && api.tabs.blocca) {
+            const id = a.sbloccaEChiudi;
+            return { label: a.label, onClick: () => api.tabs.blocca(id, false, true) };
           }
           // #2390 — «Ferma» sull'avviso del timer scaduto: quello che fa il pulsante della suoneria nella fila di schede.
           if (a && typeof a.fermaTimer === 'string' && !a.onClick && MSG_FILO.FILO_STOP_TIMER_ALARM) {

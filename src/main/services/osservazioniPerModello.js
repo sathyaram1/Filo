@@ -423,6 +423,17 @@ async function schedaPerNumero(tm, action, schedeViste) {
   return tab ? { tab } : { errore: `nell'elenco TAB APERTE non c'è la scheda numero ${numero}` };
 }
 
+// #2086 — la scheda che BLOCCA_SCHEDA / SBLOCCA_SCHEDA toccano: col numero, o senza quella della conversazione
+// («blocca questa scheda»), o la davanti se la chat non sta in una scheda. { tab } o { errore }.
+async function schedaDaBloccare(tm, action, schedeViste, sender) {
+  const perNumero = await schedaPerNumero(tm, action, schedeViste);
+  if (perNumero) return perNumero;
+  if (action.scheda != null || action.numero != null) return { errore: 'numero di scheda non valido' };
+  const id = sender && sender.tab ? sender.tab.id : null;
+  const tab = tm.tabs.find((t) => t.id === id) || tm.tabs.find((t) => t.id === tm.activeId);
+  return tab ? { tab } : { errore: 'nessuna scheda aperta' };
+}
+
 // Cosa ferma «metti in pausa»: la scheda col suo numero, o tutte quelle che suonano.
 async function bersaglioPausa(tm, action, schedeViste) {
   const perNumero = await schedaPerNumero(tm, action, schedeViste);
@@ -1255,6 +1266,7 @@ const LEGACY_CONTINUE_NUDGE =
 
 // I nomi delle schede li scrivono i siti: tornano recintati, coi perché di Filo fuori dal recinto.
 const PERCHE_RESTA_APERTA = {
+  bloccata: 'Lasciate aperte perché l\'utente le ha bloccate',
   testo: 'Lasciate aperte perché hanno del testo scritto e non ancora inviato',
   sempre: 'Lasciate aperte perché sono di siti che l\'utente tiene sempre aperti',
   chiusa: 'Non c\'erano più',
@@ -1272,8 +1284,8 @@ function esitoChiusuraPerModello(action, o) {
     const nomi = restano.filter((x) => x.perche === p).map((x) => `- ${E.neutralizza(String(x.nome || ''), { unaRiga: true })}`);
     return nomi.length ? `${PERCHE_RESTA_APERTA[p]}:\n${E.imbusta({ tipo: 'DATI_PAGINA', testo: nomi.join('\n') })}` : '';
   }).filter(Boolean);
-  const insiste = restano.some((x) => x.perche === 'testo' || x.perche === 'sempre')
-    ? '\nSe l\'utente vuole chiudere anche quelle col testo o dei siti sempre aperti, chiudile col loro numero.' : '';
+  const insiste = restano.some((x) => x.perche === 'testo' || x.perche === 'sempre' || x.perche === 'bloccata')
+    ? '\nSe l\'utente vuole chiudere anche quelle bloccate, col testo o dei siti sempre aperti, chiudile col loro numero.' : '';
   const coda = `${gruppi.length ? `\n${gruppi.join('\n')}${insiste}` : ''}\nDillo all'utente in una riga.`;
   const n = Number(o.chiuse) || 0;
   if (!n) {
@@ -1283,7 +1295,10 @@ function esitoChiusuraPerModello(action, o) {
   }
   const dove = action._inIncognito ? 'In incognito non restano nel filo della home.'
     : 'Le pagine restano nel filo della home: se l\'utente vuole riaprirne una, trovala con scheda(chiuse) e riaprila con scheda(riapri).';
-  return `${n === 1 ? 'Chiusa una scheda' : `Chiuse ${n} schede`}. ${dove}${coda}`;
+  // #2086 — una bloccata chiusa per numero: la risposta lo dice.
+  const b = Number(o.bloccate) || 0;
+  const bloccate = !b ? '' : n === 1 ? ' Era bloccata: dillo all\'utente.' : ` ${b === 1 ? 'Una era bloccata' : `${b} erano bloccate`}: dillo all'utente.`;
+  return `${n === 1 ? 'Chiusa una scheda' : `Chiuse ${n} schede`}.${bloccate} ${dove}${coda}`;
 }
 
 // Quello che un pulsante delle Preferenze premuto dalla chat lascia da dire all'utente (#1619).
@@ -1450,6 +1465,15 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const o = res.output;
     if (o.error) return `Scheda NON mostrata: ${o.error}.`;
     return conTitolo('L\'utente adesso ha davanti la scheda. Dillo in una riga.', o.titolo);
+  }
+  if ((type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA') && res.output && !res.needsConfirm) {
+    const o = res.output;
+    const blocca = type === 'BLOCCA_SCHEDA';
+    if (o.error) return `Scheda NON ${blocca ? 'bloccata' : 'sbloccata'}: ${o.error}.`;
+    if (o.gia) return conTitolo(`La scheda ${blocca ? 'era già bloccata' : 'non era bloccata'}. Dillo in una riga.`, o.titolo);
+    return conTitolo(blocca
+      ? 'Scheda bloccata: le pulizie e le chiusure di tutte o di un sito la lasciano, e per chiuderla a mano l\'utente sceglie «Sblocca e chiudi». Dillo in una riga.'
+      : 'Scheda sbloccata: si chiude come le altre. Dillo in una riga.', o.titolo);
   }
   if (type === 'RIAPRI_SCHEDA' && res.output && !res.needsConfirm && !res.output.nonRaggiungibile && !res.output.tagliato) {
     const o = res.output;
@@ -1810,6 +1834,7 @@ module.exports = {
   schedeNumerate,
   schedaPerNumero,
   schedaDaMostrare,
+  schedaDaBloccare,
   bersaglioPausa,
   bersaglioAudio,
   salvatePerChat,

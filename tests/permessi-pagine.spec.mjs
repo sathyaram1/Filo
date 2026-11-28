@@ -469,7 +469,7 @@ test('la domanda aspetta chi risponde con calma: dopo quindici secondi Consenti 
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['concesso:audio']);
 });
 
-test('«Azzera i permessi del sito» nel menu della scheda toglie un no: la pagina può chiedere di nuovo', async () => {
+test('la riga «Microfono: negato» nel menu della scheda toglie il no: la pagina può chiedere di nuovo', async () => {
   test.setTimeout(60_000);
   await apri('/microfono');
   await expect(barra()).toBeVisible({ timeout: 10_000 });
@@ -484,11 +484,11 @@ test('«Azzera i permessi del sito» nel menu della scheda toglie un no: la pagi
   let menu = null;
   await expect.poll(async () => {
     for (const w of app.windows()) {
-      try { if (await w.evaluate(() => /Azzera i permessi del sito/.test(document.body.innerText))) { menu = w; return true; } } catch (_) {}
+      try { if (await w.evaluate(() => /Microfono: negato/.test(document.body.innerText))) { menu = w; return true; } } catch (_) {}
     }
     return false;
   }, { timeout: 8_000 }).toBe(true);
-  await menu.evaluate(() => [...document.querySelectorAll('button.item')].find((b) => /Azzera i permessi/.test(b.textContent)).click());
+  await menu.evaluate(() => [...document.querySelectorAll('button.item')].find((b) => /Microfono: negato/.test(b.textContent)).click());
 
   await paginaDi(origine).reload();
   await expect(barra()).toBeVisible({ timeout: 10_000 });

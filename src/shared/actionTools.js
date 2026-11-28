@@ -115,6 +115,16 @@
       description: 'Google Lens: immagine N della chat, o scheda per la più grande della pagina; senza, l\'ultima della chat.',
       properties: { immagine: I(), scheda: I() }, required: [],
     },
+    BLOCCA_SCHEDA: {
+      via: ['scheda', 'blocca'],
+      description: 'pulizie e chiusure in blocco la lasciano (senza scheda: questa).',
+      properties: { scheda: I() }, required: [],
+    },
+    SBLOCCA_SCHEDA: {
+      via: ['scheda', 'sblocca'],
+      description: 'toglie il blocco.',
+      properties: { scheda: I() }, required: [],
+    },
     CHIUDI_SCHEDE: {
       via: ['scheda', 'chiudi'],
       description: 'chiude schede per numero, sito o tutte, meno tranne; tutte e sito lasciano aperta questa chat.',

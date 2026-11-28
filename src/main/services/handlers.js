@@ -50,7 +50,7 @@ const {
   ingressiContati,
 } = require('./autonomiaFonti');
 const {
-  voceChiusa, schedeNumerate, schedaPerNumero, schedaDaMostrare, bersaglioPausa, bersaglioAudio, apriPaginaSalvata, contoRestano,
+  voceChiusa, schedeNumerate, schedaPerNumero, schedaDaMostrare, schedaDaBloccare, bersaglioPausa, bersaglioAudio, apriPaginaSalvata, contoRestano,
 } = require('./osservazioniPerModello');
 const { handleAIRequest, handleStream, maybeRunCompactor, stimaSogliaCompattazione } = require('./chiamateModello');
 const {
@@ -195,10 +195,11 @@ async function eseguiAzioneFilo(action, {
     const b = tm ? await bersaglioAudio(tm, action, schedeViste) : null;
     if (b && (b.tab || b.chiusa)) action._titolo = (await nomeDellaScheda())(b.tab || { url: b.chiusa.url, title: b.chiusa.titolo });
   }
-  if (type === 'PAUSA_AUDIO' || type === 'MOSTRA_SCHEDA' || type === 'SALVA_PER_DOPO') {
+  if (type === 'PAUSA_AUDIO' || type === 'MOSTRA_SCHEDA' || type === 'SALVA_PER_DOPO' || type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA') {
     const tm = winOf(sender)?._filoTabs;
     const b = !tm ? null : type === 'PAUSA_AUDIO' ? await bersaglioPausa(tm, action, schedeViste)
       : type === 'MOSTRA_SCHEDA' ? await schedaDaMostrare(tm, action, schedeViste)
+      : type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA' ? await schedaDaBloccare(tm, action, schedeViste, sender)
         : action.scheda != null ? await schedaPerNumero(tm, action, schedeViste) : { tab: require('./handlersComuni').targetWebTab(sender).tab };
     const tabs = b ? (b.tabs || (b.tab ? [b.tab] : [])) : [];
     if (tabs.length) { const nome = await nomeDellaScheda(); action._titolo = tabs.map(nome).join(', '); }
@@ -349,10 +350,15 @@ async function eseguiAzioneFilo(action, {
     if (!tm) return { executed: false, kept: false, output: { error: 'nessuna finestra con schede' } };
     const chat = sender?.tab?.id ?? null;
     let scelta;
+    // Dopo l'OK restano quelle che il popup lasciava fuori: senza, il modello non sa della bloccata o della bozza lasciate.
+    let restanoMostrate = null;
     if (confirmed) {
       const visti = bersagliMostrati(sender, action);
       const ids = visti && Array.isArray(visti.targetIds) ? visti.targetIds : [];
       scelta = { chiudere: tm.tabs.filter((t) => ids.includes(t.id)), restano: [] };
+      restanoMostrate = (visti && Array.isArray(visti.restano) ? visti.restano : []).slice(0, 100)
+        .filter((x) => x && typeof x.perche === 'string')
+        .map((x) => ({ nome: String(x.nome || '').slice(0, 300), perche: x.perche.slice(0, 20) }));
     } else {
       const viste = await schedeNumerate(winOf(sender), schedeViste);
       const motivo = await tm.motiviPerRestare();
@@ -364,7 +370,9 @@ async function eseguiAzioneFilo(action, {
     const nome = await nomeDellaScheda();
     action._targets = scelta.chiudere.map((t) => (t.id === chat ? 'questa scheda, con la conversazione' : nome(t)));
     action._targetIds = scelta.chiudere.map((t) => t.id);
-    action._restano = scelta.restano.map((x) => ({ nome: x.tab ? nome(x.tab) : `la numero ${x.numero}`, perche: x.perche }));
+    // Le bloccate qui ci sono solo se chieste per numero: alzano il costo (actionLevels) e la risposta lo dice (#2086).
+    action._bloccate = scelta.chiudere.filter((t) => t.bloccata).length;
+    action._restano = restanoMostrate || scelta.restano.map((x) => ({ nome: x.tab ? nome(x.tab) : `la numero ${x.numero}`, perche: x.perche }));
     action._inIncognito = !!tm.incognito;
     if (!scelta.chiudere.length) {
       const nessuna = scelta.restano.length ? '' : (scelta.sito && !scelta.tutte ? 'sito' : 'niente');

@@ -76,7 +76,6 @@ const { StratoDeiRiquadri } = require('./stratoDeiRiquadri');
 const { StratoDelMenu } = require('./stratoDelMenu');
 const Storia = require('./tabs/storia');
 const SchedeChiuse = require('./tabs/schedeChiuse');
-const ChiudiSchede = require('./services/chiudiSchede');
 
 // Le finestre normali ne hanno una sola, come Chrome: una scheda chiusa in una finestra si riapre da un'altra.
 // L'incognito ne tiene una per finestra, che muore con lei; quella normale dimentica ciò che l'archivio cancella.
@@ -1115,6 +1114,9 @@ class TabManager {
       canBack: false,
       canFwd: false,
       muted: false,
+      // #2086 — bloccata dall'utente: pulizie e chiusure in blocco la lasciano, i gesti a mano non la chiudono.
+      // Torna con la sessione (restoreSession); un duplicato nasce sbloccato.
+      bloccata: false,
       isInternal,
       openedAt: new Date().toISOString(),
       // Aperta da Filo, non dalla pagina che l'ha chiesta con window.open: per il filo è un gesto (#1525).
@@ -1208,7 +1210,7 @@ class TabManager {
     if (adotta) {
       const wc = view.webContents;
       AzioniContate.scheda(wc);
-      wc.once('destroyed', () => setImmediate(() => { if (this.tabs.includes(tab) && tab.view === view) this.closeTab(tab.id, { daSola: true }); }));
+      wc.once('destroyed', () => setImmediate(() => { if (this.tabs.includes(tab) && tab.view === view) this.closeTab(tab.id, { daSola: true, sblocca: true }); }));
       wc.on('did-start-navigation', (e) => this._chiestaPerNome(tab, wc, e));
     }
     if (activate) {
@@ -1358,10 +1360,12 @@ class TabManager {
   // `via`: come la si chiude, per i contatori della finestra (#1470). `daSola`: chiusa senza che la persona o la pulizia
   // l'abbiano chiesto (la pagina stessa, un'estensione, un crash).
   // `strada`: da dove parte la chiusura fra le strade delle azioni (#1468), quando `via` non lo dice.
-  closeTab(id, { via = 'altro', daSola = false, strada = '' } = {}) {
+  // `sblocca`: chiude anche una scheda bloccata (#2086); senza, la bloccata resta e l'avviso offre «Sblocca e chiudi».
+  closeTab(id, { via = 'altro', daSola = false, strada = '', sblocca = false } = {}) {
     const idx = this.tabs.findIndex((t) => t.id === id);
     if (idx < 0) return;
     const tab = this.tabs[idx];
+    if (tab.bloccata && !sblocca) { this._avvisaBloccata(tab); return; }
     ContatoriFinestra.misura('chiusa', tab, via, { incognito: this.incognito });
     const s = strada || STRADA_DELLA_CHIUSURA[via];
     if (s) Strade.misura('azione', 'closeTab', s, { incognito: this.incognito });
@@ -1379,9 +1383,9 @@ class TabManager {
     this._broadcast();
   }
 
-  // Più schede in un colpo, dalla chat (#413) o da «Chiudi le altre schede» (#1695): come closeTab per ognuna, con una
-  // sola attivazione alla fine, così una scheda che sta per chiudersi non si carica solo per passarci sopra.
-  // `via` come in closeTab. Torna gli id chiusi davvero.
+  // Più schede in un colpo, dalla chat (#413): come closeTab per ognuna, con una sola attivazione alla fine, così una
+  // scheda che sta per chiudersi non si carica solo per passarci sopra. Le bloccate qui sono già state scelte apposta
+  // (CHIUDI_SCHEDE per numero, a costo 2): chi sceglie gli id le toglie dalle chiusure in blocco. Torna gli id chiusi.
   chiudiSchede(ids, { via = 'chat' } = {}) {
     const prese = new Set(Array.isArray(ids) ? ids : []);
     const chiuse = this.tabs.filter((t) => prese.has(t.id));
@@ -1403,31 +1407,38 @@ class TabManager {
     return chiuse.map((t) => t.id);
   }
 
-  // «Chiudi le altre schede» del menu della linguetta (#1695): è «tutte tranne questa» della chat, con la stessa scelta
-  // di chi resta. La tenuta diventa l'attiva prima, così nessuna delle chiuse passa davanti. Torna { chiuse, restano }.
-  async chiudiLeAltre(id, { via = 'tasto_destro_scheda' } = {}) {
-    const tab = this.tabs.find((t) => t.id === id);
-    if (!tab) return { chiuse: [], restano: [] };
-    const motivo = await this.motiviPerRestare();
-    if (!this.tabs.includes(tab)) return { chiuse: [], restano: [] };
-    const viste = this.tabs.map((t) => t.id);
-    const scelta = ChiudiSchede.risolvi({ tutte: true, tranne: [viste.indexOf(id) + 1] },
-      { schede: this.tabs, viste, numerate: viste.length, resta: (t) => motivo(t) });
-    if (scelta.errore) return { chiuse: [], restano: [] };
-    if (this.activeId !== id) this.activate(id);
-    const chiuse = this.chiudiSchede(scelta.chiudere.map((t) => t.id), { via });
-    return { chiuse, restano: scelta.restano.map((x) => x.perche) };
-  }
-
-  // A «chiudile tutte» chiesto in chat (#413) restano il testo scritto e non inviato e i siti tenuti sempre aperti:
-  // la funzione che torna dice 'testo', 'sempre' o '' (si chiude).
+  // A «chiudile tutte» chiesto in chat (#413) restano le bloccate (#2086), il testo scritto e non inviato e i siti
+  // tenuti sempre aperti: la funzione che torna dice 'bloccata', 'testo', 'sempre' o '' (si chiude).
   async motiviPerRestare() {
     await this._caricaSempreAperte();
     return (tab) => {
       if (!tab) return '';
+      if (tab.bloccata) return 'bloccata';
       if (tab.formDirty || this._invioNonTenuto(tab)) return 'testo';
       return this._sempreAperta(tab) ? 'sempre' : '';
     };
+  }
+
+  // #2086 — blocca o sblocca. Torna lo stato nuovo, o null se la scheda non c'è (o non si blocca: le pagine di servizio).
+  bloccaScheda(id, on) {
+    const tab = this.tabs.find((t) => t.id === id);
+    if (!tab || tab._sorvegliante) return null;
+    const v = on === true;
+    if (tab.bloccata !== v) {
+      tab.bloccata = v;
+      this._broadcast();
+    }
+    return v;
+  }
+
+  // Un gesto di chiusura su una bloccata (X, clic centrale, Ctrl+W, la pagina, un'estensione): resta, e lo si dice.
+  _avvisaBloccata(tab) {
+    try {
+      this.win.webContents.send('shell:toast', {
+        text: 'Scheda bloccata',
+        opts: { tipo: 'scheda_bloccata', unica: `scheda-bloccata:${tab.id}`, actions: [{ label: 'Sblocca e chiudi', sbloccaEChiudi: tab.id }] },
+      });
+    } catch (_) {}
   }
 
   // Quello che ogni chiusura chiesta fa a una scheda prima di toglierla dall'elenco.
@@ -1537,8 +1548,13 @@ class TabManager {
     return true;
   }
 
-  // Resta una scheda vuota: la finestra non si chiude da sé.
+  // Resta una scheda vuota: la finestra non si chiude da sé. Le bloccate restano, come a ogni chiusura in blocco (#2086).
   closeAllTabs() {
+    const restano = this.tabs.filter((t) => t.bloccata);
+    if (restano.length) {
+      this.chiudiSchede(this.tabs.filter((t) => !t.bloccata).map((t) => t.id), { via: 'chiudi_tutto' });
+      return;
+    }
     for (const tab of this.tabs) {
       ContatoriFinestra.misura('chiusa', tab, 'chiudi_tutto', { incognito: this.incognito });
       this._avvisaSorvegliante(tab, 'chiusa');
@@ -2045,9 +2061,9 @@ class TabManager {
   }
 
   // Mai chiuse dalla pulizia, qualunque cosa decida il modello: l'attiva, quella con audio,
-  // quella di un sito tenuto sempre aperto, quella con testo scritto e non inviato (#824, spec §2.1).
+  // quella di un sito tenuto sempre aperto, quella con testo scritto e non inviato (#824, spec §2.1), la bloccata (#2086).
   _intoccabileDalTriage(tab) {
-    return tab.id === this.activeId || this._sempreAperta(tab) || this._qualcosaDaPerdere(tab);
+    return tab.id === this.activeId || !!tab.bloccata || this._sempreAperta(tab) || this._qualcosaDaPerdere(tab);
   }
 
   _testoNonInviato(tab) {
@@ -2475,9 +2491,11 @@ class TabManager {
       if (k && t.identityColor && !noti.has(k)) noti.set(k, t.identityColor);
     }
     const colore = (t) => t.identityColor || (!t._identitaNota && noti.get(chiaveColore(t.url))) || null;
-    const withIdx = before.map((t, i) => ({ t, i, c: colore(t) }));
+    // Le bloccate restano al loro posto (#2086): si riordinano le altre, negli spazi che lasciano.
+    const withIdx = before.map((t, i) => ({ t, i, c: colore(t) })).filter((x) => !x.t.bloccata);
     withIdx.sort((a, b) => compareRainbow(a.c, b.c) || a.i - b.i);
-    const next = withIdx.map((x) => x.t);
+    const sciolte = withIdx.map((x) => x.t);
+    const next = before.map((t) => (t.bloccata ? t : sciolte.shift()));
     const changed = next.some((t, i) => t !== before[i]);
     this.tabs = next;
     return changed;
@@ -4902,6 +4920,7 @@ class TabManager {
         canBack: t.canBack,
         canFwd: t.canFwd,
         muted: !!t.muted,
+        bloccata: !!t.bloccata,
         color: t.color || null,
         identityColor: t.identityColor || null,
         openedAt: t.openedAt || null,
@@ -4976,9 +4995,11 @@ class TabManager {
     // Lo 0 non si scrive: «scroll 0%» direbbe al riordino «letta in parte», e terrebbe la pagina mai cominciata.
     const letture = kept.map((t) => letturaValida(letturaNota(t)) || null);
     const visioni = kept.map((t) => letturaValida(visioneNota(t)) || null);
+    // #2086 — il blocco sopravvive al riavvio.
+    const bloccate = kept.map((t) => (t.bloccata ? true : null));
     let activeIndex = kept.findIndex((t) => t.id === this.activeId);
     if (activeIndex < 0) activeIndex = 0;
-    return { tabs, colors, aperte, pagine, usate, ids, audio, letture, visioni, activeIndex };
+    return { tabs, colors, aperte, pagine, usate, ids, audio, letture, visioni, bloccate, activeIndex };
   }
 
   _sessionKey() {
@@ -5047,6 +5068,7 @@ class TabManager {
     const ids = [];
     const letture = [];
     const visioni = [];
+    const bloccate = [];
     let activeIndex = 0;
     try {
       const saved = await globalThis.SN_STORAGE?.getRaw?.(this._sessionKey(), null);
@@ -5061,6 +5083,7 @@ class TabManager {
         const savedIds = Array.isArray(saved.ids) ? saved.ids : [];
         const savedLetture = Array.isArray(saved.letture) ? saved.letture : [];
         const savedVisioni = Array.isArray(saved.visioni) ? saved.visioni : [];
+        const savedBloccate = Array.isArray(saved.bloccate) ? saved.bloccate : [];
         saved.tabs.forEach((u, i) => {
           if (typeof u === 'string' && u) {
             urls.push(u);
@@ -5072,6 +5095,7 @@ class TabManager {
             ids.push(idRimettibile(savedIds[i]));
             letture.push(letturaValida(savedLetture[i]) || null);
             visioni.push(letturaValida(savedVisioni[i]) || null);
+            bloccate.push(savedBloccate[i] === true);
           }
         });
         if (Number.isInteger(saved.activeIndex)) activeIndex = saved.activeIndex;
@@ -5116,6 +5140,7 @@ class TabManager {
         nata._salvataPer = url;
         nata._dallaSessione = true;
         nata.paginaDal = pagine[i] || null;
+        nata.bloccata = bloccate[i];
         nate.push(nata);
         return nata;
       });

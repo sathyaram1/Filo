@@ -1005,13 +1005,16 @@
     },
     // Le schede (`_targets`, `_targetIds`) le sceglie il main, mai l'LLM (#413). Una si riapre dal filo della home:
     // costo 1; più d'una insieme è il freno di CANCELLA_SVEGLIA, così dopo una pagina letta «chiudile tutte» chiede.
+    // Una bloccata (`_bloccate`, contate dal main) costa 2 anche da sola: l'utente aveva chiesto di tenerla (#2086).
     CHIUDI_SCHEDE: {
-      costo: (a) => (targetCount(a) === 1 ? 1 : 2),
+      costo: (a) => (targetCount(a) === 1 && !(Number(a && a._bloccate) > 0) ? 1 : 2),
       campo: null,
       describe: (a) => {
         const list = targetList(a);
-        const dove = a && a._inIncognito ? '\n\nIn incognito non restano nel filo della home.'
-          : '\n\nLe pagine chiuse restano nel filo della home, da dove le riapri.';
+        const b = Number(a && a._bloccate) || 0;
+        const bloccate = !b ? '' : list.length === 1 ? '\n\nL\'avevi bloccata.' : `\n\n${b === 1 ? 'Una l\'avevi bloccata' : `${b} le avevi bloccate`}.`;
+        const dove = (a && a._inIncognito ? '\n\nIn incognito non restano nel filo della home.'
+          : '\n\nLe pagine chiuse restano nel filo della home, da dove le riapri.') + bloccate;
         if (!list.length) {
           const sito = String((a && (a.sito ?? a.dominio)) || '').trim();
           if (sito) return ['Chiudere le schede di ', cit(sito, true), dove];
@@ -1025,9 +1028,14 @@
       describeDone: (a) => {
         const out = a && a._output;
         const n = out && Number.isFinite(Number(out.chiuse)) ? Number(out.chiuse) : targetList(a).length;
-        if (!n) return 'Nessuna scheda chiusa';
+        // Dopo un OK il modello legge questa riga: le bloccate chiuse e le rimaste aperte (#2086) devono esserci.
+        const R = global.SN_RESTANO_APERTE || (typeof require === 'function' ? require('./restanoAperte.js') : null);
+        const resto = R && out ? R.frase(out) : '';
+        if (!n) return `Nessuna scheda chiusa${resto ? `: ${resto}` : ''}`;
+        const b = Number(out && out.bloccate) || 0;
+        const bloccate = !b ? '' : n === 1 ? ' (era bloccata)' : ` (${b === 1 ? 'una era bloccata' : `${b} erano bloccate`})`;
         const dove = a && a._inIncognito ? '' : (n === 1 ? ': resta nel filo della home' : ': restano nel filo della home');
-        return `${n === 1 ? 'Chiusa una scheda' : `Chiuse ${n} schede`}${dove}`;
+        return `${n === 1 ? 'Chiusa una scheda' : `Chiuse ${n} schede`}${bloccate}${dove}${resto ? `; ${resto}` : ''}`;
       },
     },
     // Cancellare per sempre è costo 4 (#1312).
@@ -1735,6 +1743,23 @@
         return a && a.verso === 'prima' ? 'Portarti sulla scheda prima' : 'Portarti su una scheda aperta';
       },
     },
+    // #2086 — come la voce del menu della linguetta; si disfano l'una con l'altra. Costo 1.
+    BLOCCA_SCHEDA: {
+      costo: 1,
+      campo: null,
+      describe: (a) => {
+        const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+        return t ? ['Bloccare ', cit(t), ': le pulizie non la chiudono'] : 'Bloccare questa scheda: le pulizie non la chiudono';
+      },
+    },
+    SBLOCCA_SCHEDA: {
+      costo: 1,
+      campo: null,
+      describe: (a) => {
+        const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+        return t ? ['Sbloccare ', cit(t)] : 'Sbloccare questa scheda';
+      },
+    },
     // Come Alt+S: la pagina resta in «Aperti per dopo», da dove si riapre con un clic. Costo 1.
     SALVA_PER_DOPO: {
       costo: 1,
@@ -1834,6 +1859,8 @@
     RIPRENDI_AUDIO: senza('nonPartita'),
     PAUSA_AUDIO: senza('nessuna'),
     MOSTRA_SCHEDA: fatta,
+    BLOCCA_SCHEDA: fatta,
+    SBLOCCA_SCHEDA: fatta,
     RIAPRI_SCHEDA: senza('nonRaggiungibile'),
     SALVA_PER_DOPO: fatta,
     CERCA_IMMAGINE: fatta,

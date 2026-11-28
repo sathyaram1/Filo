@@ -9,6 +9,13 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.2.311', date: '2026-11-28',
+      fixes: [
+        { testo: 'Con il tasto destro su una scheda puoi bloccarla: Filo non la chiude nelle pulizie, e per chiuderla te lo chiede.', segnalazione: 2086 },
+        { testo: 'Dal tasto destro di una scheda vedi i permessi dati al sito e li togli uno per uno.', segnalazione: 2087 },
+      ],
+    },
+    {
       version: '0.2.310', date: '2026-11-28',
       features: [
         { testo: 'Un messaggio che sta diventando una lettera passa all\'Editor: con del testo nel campo della home, clic su Editor e il campo si allarga fino a diventare un documento nuovo con quel testo, con la chat di Filo di lato. Selezioni un paragrafo e chiedi «riscrivilo più breve»: Filo cambia quello.', segnalazione: 2389 },

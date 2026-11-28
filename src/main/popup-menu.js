@@ -34,6 +34,35 @@ const ICON_PATHS = {
   lock:
     '<rect x="5" y="11" width="14" height="9" rx="1.5"/>' +
     '<path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  lockOpen:
+    '<rect x="5" y="11" width="14" height="9" rx="1.5"/>' +
+    '<path d="M8 11V8a4 4 0 0 1 7.6-1.7"/>',
+
+  // Le righe dei permessi del sito nel menu della scheda (#2087): le icone dei segni sulla linguetta (SN_PERMESSI_SCHEDA).
+  mic:
+    '<rect x="9" y="3.5" width="6" height="10" rx="3"/>' +
+    '<path d="M6 11.5a6 6 0 0 0 12 0"/><path d="M12 17.5v3"/><path d="M9 20.5h6"/>',
+  camera:
+    '<rect x="3" y="8" width="18" height="12" rx="2"/>' +
+    '<path d="M8 8l1.5-2.5h5L16 8"/><circle cx="12" cy="14" r="3.2"/>',
+  location:
+    '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  windowFrame:
+    '<rect x="3" y="4.5" width="18" height="15" rx="2"/>' +
+    '<path d="M3 9h18"/><path d="M6 6.75h.01"/><path d="M8.5 6.75h.01"/>',
+  bell:
+    '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  clipboard:
+    '<rect x="5" y="5" width="14" height="16" rx="2"/>' +
+    '<path d="M9 3.5h6v3H9z"/><path d="M9 12h6"/><path d="M9 15.5h4"/>',
+  readAloud:
+    '<path d="M4 9.5v5h3l4.5 3.5v-12L7 9.5H4z"/>' +
+    '<path d="M15.5 9.5a4 4 0 0 1 0 5"/><path d="M18 7a7.5 7.5 0 0 1 0 10"/>',
+  wifi:
+    '<path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.5a9.5 9.5 0 0 1 13 0"/>' +
+    '<path d="M8.75 15.75a4.75 4.75 0 0 1 6.5 0"/><path d="M12 19.25h.01"/>',
+  pencil:
+    '<path d="M4 20l4.5-1L19 8.5a2 2 0 0 0-3-3L5.5 15.5z"/><path d="M14 7.5l3 3"/>',
 
   transparency:
     '<path d="M12 6.6C10.4 5.1 8.3 4.6 4 4.6v12.6c4.3 0 6.4.5 8 2 1.6-1.5 3.7-2 8-2V4.6c-4.3 0-6.4.5-8 2z"/>' +
@@ -48,10 +77,7 @@ const ICON_PATHS = {
 
   close:
     '<path d="M6 6l12 12"/><path d="M18 6L6 18"/>',
-  // `tabs` e `undo` come in src/shared/icons.js: «Chiudi le altre schede» e «Riapri scheda chiusa» (#1695).
-  tabs:
-    '<path d="M3 7.5h18v10.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' +
-    '<path d="M3 7.5V5.5A1.5 1.5 0 0 1 4.5 4h5A1.5 1.5 0 0 1 11 5.5v2"/><path d="M3 11.5h18"/>',
+  // `undo` come in src/shared/icons.js: «Riapri scheda chiusa» sul «+» (#1695).
   undo:
     '<path d="M4 10h11a5 5 0 0 1 0 10h-4"/><path d="M8 6l-4 4 4 4"/>',
 
@@ -170,7 +196,8 @@ function computeMenuWidth(entries) {
     const charW = fontPx * 0.6;
     const hasIcon = !!e.icon && ICON_PATHS[e.icon];
     const SUB_COL = e.subAction ? 30 : 0;
-    const w = H_PADDING + (hasIcon ? ICON_COL : 0) + SUB_COL + Math.ceil(label.length * charW);
+    const HINT_COL = e.hint ? 10 + Math.ceil(String(e.hint).length * 12 * 0.6) : 0;
+    const w = H_PADDING + (hasIcon ? ICON_COL : 0) + SUB_COL + HINT_COL + Math.ceil(label.length * charW);
     if (w > needed) needed = w;
   }
   return Math.min(MENU_MAX_W, needed);
@@ -557,7 +584,9 @@ function vociHTML(entries) {
     }
     // `url` apre una scheda, `action` torna al chiamante: il prefisso le tiene distinte.
     const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
-    const main = `<button class="item" data-v="${testoHTML(valore)}">${icoSpan}<span class="lbl">${label}</span></button>`;
+    // `hint`: una o due parole su cosa fa il clic, scritte in fondo alla riga solo all'hover (le righe dei permessi, #2087).
+    const hint = e.hint ? `<span class="hint">${testoHTML(e.hint)}</span>` : '';
+    const main = `<button class="item" data-v="${testoHTML(valore)}">${icoSpan}<span class="lbl">${label}</span>${hint}</button>`;
     if (e.subAction) {
       // Voce a due zone: il corpo esegue `action`, la freccia manda `subAction` e il chiamante riapre col secondo livello.
       items += `<div class="row">${main}` +
@@ -612,6 +641,8 @@ html,body{background:transparent;overflow:hidden;height:100%}
 }
 .lbl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item.centered .lbl{flex:0 1 auto}
+.hint{flex:0 0 auto;color:var(--muted);font-size:12px;opacity:0;transition:opacity calc(100ms * var(--sn-motion, 1))}
+.item:hover .hint,.item:focus-visible .hint,.item.attiva .hint{opacity:1}
 .sep{height:1px;background:var(--border);margin:4px 8px}
 .row{display:flex;align-items:stretch}
 .row .item{flex:1;min-width:0}

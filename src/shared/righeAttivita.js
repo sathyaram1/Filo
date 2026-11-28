@@ -215,6 +215,14 @@
       const o = a._output || {};
       return aPezzi('↗', ['Ti ho portato su ', fra(o.titolo || a._titolo) || '«la scheda»']);
     },
+    BLOCCA_SCHEDA: (a) => {
+      const o = a._output || {};
+      return aPezzi('🔒', [o.gia ? 'Era già bloccata ' : 'Bloccata ', fra(o.titolo || a._titolo) || '«la scheda»']);
+    },
+    SBLOCCA_SCHEDA: (a) => {
+      const o = a._output || {};
+      return aPezzi('🔓', [o.gia ? 'Non era bloccata ' : 'Sbloccata ', fra(o.titolo || a._titolo) || '«la scheda»']);
+    },
     SALVA_PER_DOPO: (a) => {
       const o = a._output || {};
       return aPezzi('🔖', ['Salvata per dopo ', fra(o.titolo || a._titolo) || '«la pagina»']);
@@ -294,7 +302,10 @@
       const o = a._output || {};
       const n = Number(o.chiuse) || 0;
       const parti = restanoAperte(o);
-      const resto = parti ? ` · ${parti}` : '';
+      // #2086 — una bloccata chiusa perché chiesta per numero.
+      const b = Number(o.bloccate) || 0;
+      const sblocco = !b ? '' : n === 1 ? ' · era bloccata' : ` · ${b === 1 ? 'una era bloccata' : `${b} erano bloccate`}`;
+      const resto = `${sblocco}${parti ? ` · ${parti}` : ''}`;
       if (!n) return { icon: '✕', text: `Nessuna scheda chiusa${resto}`, failed: true };
       return { icon: '✕', text: `${n === 1 ? 'Chiusa una scheda' : `Chiuse ${n} schede`}${resto}` };
     },
@@ -496,6 +507,7 @@
     SCHEDE_CHIUSE: 'Ricerca fra le schede chiuse non riuscita', RIAPRI_SCHEDA: 'Scheda non riaperta',
     RIPRENDI_AUDIO: 'Musica non ripartita',
     PAUSA_AUDIO: 'Niente messo in pausa', MOSTRA_SCHEDA: 'Scheda non trovata',
+    BLOCCA_SCHEDA: 'Scheda non bloccata', SBLOCCA_SCHEDA: 'Scheda non sbloccata',
     SALVA_PER_DOPO: 'Pagina non salvata', CERCA_IMMAGINE: 'Immagine non cercata',
     CAPACITA_DETTAGLIO: 'Verifica non riuscita', NAVIGA: 'Link non aperto', LEGGI_IMPOSTAZIONI: 'Impostazioni non lette',
     LEGGI_MEMORIA: 'Memoria non letta', TOGLI_PERMESSO_SITO: 'Permesso non tolto',
