@@ -638,7 +638,10 @@ function partiDellaGriglia(entries) {
 }
 function misuraGriglia(entries) {
   const p = partiDellaGriglia(entries);
-  const larghezza = Math.max(MENU_MIN_W, p.colonne * CELLA + 24, ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)));
+  // Larga quanto il nome più lungo nella sua riga («nome · tasto»), o la riga che informa.
+  const larghezza = Math.max(MENU_MIN_W, p.colonne * CELLA + 24,
+    ...p.celle.map((e) => 28 + Math.ceil((String(e.label || '').length + 4) * 7)),
+    ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)));
   return { larghezza: Math.min(MENU_MAX_W, larghezza), altezza: p.righe * CELLA + RIGA_NOME_H + p.info.length * RIGA_INFO_H + 8 };
 }
 function grigliaHTML(entries) {
