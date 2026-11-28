@@ -149,7 +149,8 @@ function avviaSeAtteso() {
 
 function domanda(tipo, dato, lingua) {
   if (!chiedi) { avviaSeAtteso(); return Promise.resolve(null); }
-  return chiedi(tipo, dato, tipo === 'sbagliate' && !lingua ? stato.lingue.slice() : codiciPer(lingua));
+  const codici = codiciPer(lingua);
+  return chiedi(tipo, dato, tipo === 'sbagliate' && codici === stato.predefinite ? stato.lingue.slice() : codici);
 }
 
 /**
