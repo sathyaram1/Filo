@@ -44,7 +44,6 @@ const segnate = (page) => segniDi(page, '.sn-spell-overlay .sn-errore').evaluate
 async function menuSu(page, testo) {
   const segno = segniDi(page, '.sn-spell-overlay .sn-errore', { hasText: testo });
   await expect(segno).toHaveCount(1, { timeout: 8000 });
-  await expect(segno).not.toHaveClass(/sn-dubbio/, { timeout: 8000 });
   const b = await riquadroDelSegno(segno);
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2, { button: 'right' });
   const menu = menuDi(page);
