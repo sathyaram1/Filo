@@ -136,7 +136,7 @@ test('il tasto destro su una tab apre il menu Duplica/Muta/Chiudi e Duplica funz
   await expect.poll(async () => {
     for (const w of app.windows()) {
       try {
-        const has = await w.evaluate(() => document.body && /Duplica/.test(document.body.innerText));
+        const has = await w.evaluate(() => document.body && /Duplica/.test(document.body.textContent));
         if (has) { popup = w; return true; }
       } catch (_) {}
     }
