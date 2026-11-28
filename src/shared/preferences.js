@@ -728,6 +728,11 @@
     if (n < min || n > max) return { rifiuto: `${cifre(n)} è fuori dai limiti: da ${cifre(min)} a ${cifre(max)}` };
     return { partial: { menuIcone: { [campo]: n } }, label: etichetta(cifre(n)) };
   }
+  // «14-32» per l'aiuto del modello, dagli stessi limiti che l'app rispetta.
+  function limitiMenuIcone(campo) {
+    const l = global.SN_CONST && global.SN_CONST.MENU_ICONE_LIMITI && global.SN_CONST.MENU_ICONE_LIMITI[campo];
+    return l ? `${l[0]}-${l[1]}` : '';
+  }
 
   // Il pannello di destra delle app (#1433) ha gli stessi tempi della barra, e la stessa lettura.
   function msPannello(v, campo, etichetta) {
