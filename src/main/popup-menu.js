@@ -212,9 +212,11 @@ const MARGIN = 26;
 
 // Dove sta la finestra del menu, in coordinate schermo: il menu ancorato a `x`, il bordo alto ~6px sotto `y`.
 function posizione(parentWin, entries, x, y) {
-  const WIDTH = computeMenuWidth(entries);
+  const griglia = aGriglia(entries) ? misuraGriglia(entries) : null;
+  const WIDTH = griglia ? griglia.larghezza : computeMenuWidth(entries);
   let contentH = PAD * 2;
-  for (const e of entries) contentH += e && e.type === 'separator' ? SEP_H : ITEM_H;
+  if (griglia) contentH += griglia.altezza;
+  else for (const e of entries) contentH += e && e.type === 'separator' ? SEP_H : ITEM_H;
   const WIN_W = WIDTH + MARGIN * 2;
   const WIN_H = contentH + MARGIN * 2;
   const cb = parentWin.getContentBounds();
