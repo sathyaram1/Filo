@@ -260,6 +260,8 @@
     let imgEl = null;
     let linkEl = null;
     if (spec.target === 'text') {
+      // Prima della conferma, che sposta il fuoco: tagliare e modificare tornano su questa selezione.
+      Actions?.prendiLaSelezioneDiAdesso?.();
       text = resolveActionText(page);
       if (!text && page.op !== 'edit_text') return { ok: false, nonTrovato: true, riga: `${label}: nessun testo selezionato` };
     } else if (spec.target === 'image') {
@@ -304,7 +306,12 @@
     try {
       switch (page.op) {
         case 'copy': Actions?.copyToClipboard(text); break;
-        case 'cut': Actions?.cutSelection(); break;
+        case 'cut': {
+          const r = await Actions?.cutSelection();
+          if (r && r.motivo === 'coperto') return { ok: false, riga: `${label}: un campo password non si taglia` };
+          if (!r || !r.ok) return { ok: false, riga: `${label}: non riuscita` };
+          break;
+        }
         case 'search_text': return { filo: { action: { type: 'NAVIGA', url: Actions.searchUrlFor(text), cerca: text }, etichetta: label } };
         case 'read_aloud': await Tts?.readAloud(text); break;
         case 'stop_reading': Tts?.stopReading(); break;

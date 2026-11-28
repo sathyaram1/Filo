@@ -17,6 +17,7 @@
         { testo: 'Un messaggio lunghissimo incollato, una pagina con un campo pieno di cifre o una risposta con una lunga fila di parentesi quadre non bloccano più Filo per secondi o minuti.', segnalazione: [2754, 2758, 2761] },
         { testo: 'In una tabella con la colonna «Password», una password che contiene una barra verticale non arriva più a metà ai modelli.', segnalazione: 2673 },
         { testo: 'Con il testo grande o enorme delle Preferenze, il campo in fondo alla home resta largo abbastanza da scriverci: le colonne ai lati si fanno più strette e tutto resta dentro la finestra.', segnalazione: 1551 },
+        { testo: 'Se chiedi all\'assistente della pagina di tagliare o modificare il testo selezionato, lavora sul testo che hai selezionato adesso, anche se prima avevi usato il tasto destro in un altro campo. Una password non la taglia mai.', segnalazione: 1434 },
       ],
     },
     {
