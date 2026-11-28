@@ -651,17 +651,19 @@ function grigliaHTML(entries) {
     const nome = testoHTML(e.label || '');
     const detto = testoHTML(tasti[k] ? `${e.label} · ${tasti[k].toUpperCase()}` : e.label || '');
     const ico = iconSvg(e.icon, 18) || iconSvg('options', 18);
+    // Il nome resta nel documento ma non si disegna: lo dicono l'etichetta accessibile e la riga del nome.
+    const lbl = `<span class="lbl" hidden>${nome}</span>`;
     if (e.disabled) {
-      html += `<div class="cella spenta" role="img" aria-label="${nome}" data-nome="${detto}"><span class="ico">${ico}</span></div>`;
+      html += `<div class="item disabled cella spenta" role="img" aria-label="${nome}" data-nome="${detto}"><span class="ico">${ico}</span>${lbl}</div>`;
       return;
     }
     const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
     const sub = e.subAction ? ` data-sub="${testoHTML('@action:' + String(e.subAction))}"` : '';
     html += `<button class="item cella${sub ? ' con-varianti' : ''}" data-v="${testoHTML(valore)}" aria-label="${nome}"` +
-      ` data-nome="${detto}" data-tasto="${tasti[k]}"${sub}><span class="ico">${ico}</span></button>`;
+      ` data-nome="${detto}" data-tasto="${tasti[k]}"${sub}><span class="ico">${ico}</span>${lbl}</button>`;
   });
   html += '</div><div class="nome" aria-live="polite"></div>';
-  for (const e of info) html += `<div class="info">${testoHTML(e.label || '')}</div>`;
+  for (const e of info) html += `<div class="item disabled info">${testoHTML(e.label || '')}</div>`;
   return html;
 }
 
