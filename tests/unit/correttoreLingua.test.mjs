@@ -63,8 +63,10 @@ test('su un sistema italiano si carica anche l\'inglese, ma le lingue di serie r
   const parole = ['seeng', 'the', 'honestly', 'improvements', 'andatto', 'andato'];
   assert.deepEqual(await D.sbagliate(parole, 'en'), [true, false, false, false, true, true], 'in inglese');
   assert.deepEqual(await D.sbagliate(parole, 'it'), [true, true, true, true, true, false], 'in italiano');
-  assert.deepEqual(await D.sbagliate(parole), [true, true, true, true, true, false], 'senza lingua: l\'italiano di serie, come prima');
-  assert.deepEqual(await D.sbagliate(parole, 'xx'), await D.sbagliate(parole), 'una lingua che non c\'è vale quelle di serie');
+  // Senza lingua è sbagliata solo la parola che nessuna lingua caricata conosce: «feature» in una frase italiana no.
+  assert.deepEqual(await D.sbagliate(parole), [true, false, false, false, true, false], 'senza lingua: tutte le lingue caricate');
+  assert.deepEqual(await D.sbagliate(['feature', 'selfie', 'screenshot', 'laptop', 'fetaure']), [false, false, false, false, true]);
+  assert.deepEqual(await D.sbagliate(parole, 'xx'), await D.sbagliate(parole), 'una lingua che non c\'è vale come nessuna');
 
   // Le proposte sono parole inglesi; le italiane le avrebbe date il dizionario di serie.
   const p = await D.proposte('seeng', 'en');
