@@ -339,12 +339,11 @@ test('il cancello: voce e dettatura chiedono dopo chi ha servito; a tentativi fi
   // I controlli a posteriori aspettano il via del test: coi timer da 1 ms finivano durante la lettura di prima (#2770.1).
   let via;
   const aperto = new Promise((r) => { via = r; });
-  let finiti;
-  const tuttiFiniti = new Promise((r) => { finiti = r; });
   let chiesti = 0;
+  let risposti = 0;
   const finto = {
     synthesizeSpeech: async () => ({ audioBase64: 'x', generationId: 'gen-1', keySource: 'own', usage: null }),
-    lookupServedBy: async () => { const n = ++chiesti; await aperto; if (n === 3) setImmediate(finiti); return null; },
+    lookupServedBy: async () => { chiesti++; await aperto; risposti++; return null; },
   };
   const prima = globalThis.SN_PROVIDERS;
   globalThis.SN_PROVIDERS = { ...prima, getProvider: () => finto };
