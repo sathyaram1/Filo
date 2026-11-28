@@ -168,7 +168,8 @@
     .sort((a, b) => b[0].length - a[0].length));
   const pulita = (s) => String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
   function verboDellEtichetta(etichetta) {
-    const t = pulita(etichetta);
+    // Un segno davanti («⏳ Aspetta», «🤝 Segna fidato») non è il verbo; «✓ Invia» sì, ed è nell'elenco.
+    const t = pulita(etichetta).replace(/^[^\p{L}\p{N}✓]+/u, '');
     const basso = t.toLowerCase();
     for (const [p, id] of PAROLE) {
       if (!basso.startsWith(p)) continue;
