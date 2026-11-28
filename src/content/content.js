@@ -2418,7 +2418,7 @@
   // La dimensione della pagina, solo quando NON è quella reale (#686): una pagina rimasta zoomata da un'altra visita
   // spiega da sé perché è così. Il valore è l'icona (#2555): il clic apre i valori, con «Dimensione reale» (lo stesso
   // nome della voce nella barra dei menu), la rotella lo cambia.
-  const ZOOM_VALORI = Object.freeze([50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200]);
+  // Valori e rotella vengono dagli scatti di Ctrl +/− (src/shared/zoomPagina.js), non da un elenco a parte.
   function azioneZoom() {
     const p = zoomCorrente();
     const Z = zoomPagina();
@@ -2429,17 +2429,20 @@
         else if (typeof Z.imposta === 'function') Z.imposta(v);
       } catch (_) {}
     };
-    const valori = ZOOM_VALORI.filter((v) => v === 100 || typeof Z.imposta === 'function');
+    let scatti = [];
+    try { scatti = typeof Z.scatti === 'function' && typeof Z.imposta === 'function' ? Z.scatti() : []; } catch (_) {}
+    const valori = [...new Set([...(Array.isArray(scatti) ? scatti : []), 100, p])].sort((a, b) => a - b);
     return {
       label: `Dimensione reale (ora ${p}%)`,
       valore: {
         testo: `${p}%`,
         valori: valori.map((v) => ({
-          label: v === 100 ? `Dimensione reale (${Tasti.etichetta('Ctrl+0')})` : `${v}%`, scelto: v === p, onClick: () => metti(v),
+          label: v === 100 ? `Dimensione reale (${Tasti.etichetta('Ctrl+0')})` : `${v}%`, scelto: v === p,
+          onClick: () => { if (v !== p) metti(v); },
         })),
-        passo: typeof Z.imposta === 'function' ? (verso) => {
-          const piu = verso > 0 ? ZOOM_VALORI.find((v) => v > p) : [...ZOOM_VALORI].reverse().find((v) => v < p);
-          if (piu) { metti(piu); setTimeout(aggiornaFila, 60); }
+        passo: typeof Z.passo === 'function' ? (verso) => {
+          try { Z.passo(verso); } catch (_) {}
+          setTimeout(aggiornaFila, 60);
         } : null,
       },
       onClick: () => metti(100),
