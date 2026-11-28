@@ -18,6 +18,24 @@ require(join(__dirname, '..', '..', 'src', 'shared', 'zoomPagina.js'));
 
 const Z = globalThis.SN_ZOOM;
 
+test('i valori dell\'icona della dimensione nel tasto destro sono gli scatti di Ctrl +/−, fino ai limiti (#2555)', () => {
+  // Da 120%: lo scatto dopo è quello di Ctrl+, non un elenco a parte.
+  const da120 = Z.scatti(Z.livello(120));
+  const su = Z.risolvi(Z.livello(120), { verso: 'in' }).percentuale;
+  assert.ok(da120.includes(120) && da120.includes(su), JSON.stringify(da120));
+  assert.equal(da120[da120.indexOf(120) + 1], su);
+  // Oltre il 200% c'è ancora dove andare, fino al 500%; e sotto, fino al 25%.
+  const alto = Z.scatti(Z.livello(400));
+  assert.equal(alto[alto.length - 1], Z.MAX_PERCENTUALE);
+  assert.ok(alto.some((p) => p < 400) && alto.includes(400));
+  assert.equal(Z.scatti(Z.MIN_LIVELLO)[0], Z.MIN_PERCENTUALE);
+  for (const l of [Z.livello(120), 0, Z.MAX_LIVELLO]) {
+    const s = Z.scatti(l);
+    assert.deepEqual(s, [...s].sort((a, b) => a - b));
+    assert.equal(new Set(s).size, s.length);
+  }
+});
+
 test('si registra su globalThis con la sua API', () => {
   assert.ok(Z);
   for (const f of ['percentuale', 'livello', 'limita', 'leggiPercentuale', 'risolvi']) {
