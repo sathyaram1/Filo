@@ -563,10 +563,9 @@ const SCRIPT_MENU = `(() => {
         }
         return;
       }
-      if (e.key.length === 1) {
-        const c = griglia.querySelector('[data-tasto="' + e.key.toLowerCase().replace(/[^a-z0-9]/g, '') + '"]');
-        if (c && e.key.trim()) { e.preventDefault(); c.click(); return; }
-      }
+      const t = e.key.length === 1 ? e.key.toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+      const c = t ? griglia.querySelector('[data-tasto="' + t + '"]') : null;
+      if (c) { e.preventDefault(); c.click(); return; }
       if ((e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) && i >= 0 && voci()[i].dataset.sub) {
         e.preventDefault();
         if (api) api.select(voci()[i].dataset.sub, giro);
