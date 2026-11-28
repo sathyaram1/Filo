@@ -3,7 +3,7 @@
 
 import { test, expect } from '../../fixtures/electron.mjs';
 
-test('r2 il menu della linguetta è a icone, senza righe di testo', async ({ app, shell, openTab }) => {
+test('r3 il menu della linguetta è a icone, senza righe di testo', async ({ app, shell, openTab }) => {
   await openTab('filo://options/options.html');
   await shell.locator('.tab .title', { hasText: 'Modelli' }).first().waitFor({ timeout: 8_000 });
   await shell.evaluate(() => {
