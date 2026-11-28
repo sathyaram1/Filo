@@ -546,6 +546,33 @@ const SCRIPT_MENU = `(() => {
   });
   document.addEventListener('keydown', (e) => {
     const n = voci().length;
+    const griglia = document.querySelector('.griglia');
+    if (griglia && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const col = Math.max(1, getComputedStyle(griglia).gridTemplateColumns.split(' ').length);
+      const celle = [...griglia.querySelectorAll('.cella')];
+      const qui = i >= 0 ? celle.indexOf(voci()[i]) : -1;
+      // Frecce nella griglia: le celle spente contano per la posizione, il fuoco va alla voce più vicina che si può usare.
+      const verso = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: col, ArrowUp: -col }[e.key];
+      if (verso !== undefined) {
+        e.preventDefault();
+        let k = qui < 0 ? (verso > 0 ? -1 : celle.length) : qui;
+        for (let giri = 0; giri < celle.length; giri++) {
+          k = (k + verso + celle.length) % celle.length;
+          const j = voci().indexOf(celle[k]);
+          if (j >= 0) { segna(j); return; }
+        }
+        return;
+      }
+      if (e.key.length === 1) {
+        const c = griglia.querySelector('[data-tasto="' + e.key.toLowerCase().replace(/[^a-z0-9]/g, '') + '"]');
+        if (c && e.key.trim()) { e.preventDefault(); c.click(); return; }
+      }
+      if ((e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) && i >= 0 && voci()[i].dataset.sub) {
+        e.preventDefault();
+        if (api) api.select(voci()[i].dataset.sub, giro);
+        return;
+      }
+    }
     const passo = { ArrowDown: i + 1, ArrowUp: (i < 0 ? n : i) - 1 + n, Home: 0, End: n - 1 }[e.key];
     if (e.key === 'Escape') { if (api) api.close(giro); }
     else if (passo !== undefined) segna(passo);
