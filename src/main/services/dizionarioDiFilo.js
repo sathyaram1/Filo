@@ -149,10 +149,13 @@ function avviaSeAtteso() {
 
 function domanda(tipo, dato, lingua) {
   if (!chiedi) { avviaSeAtteso(); return Promise.resolve(null); }
-  return chiedi(tipo, dato, codiciPer(lingua));
+  return chiedi(tipo, dato, tipo === 'sbagliate' && !lingua ? stato.lingue.slice() : codiciPer(lingua));
 }
 
-/** Per ogni parola, se nessuna lingua la conosce (`lingua`: quella del testo); `null` finché il dizionario non è pronto. */
+/**
+ * Per ogni parola, se nessuna lingua caricata la conosce: «feature» in una frase italiana è una parola inglese, non un
+ * errore (#2756). Con `lingua` ('it', 'en') solo quella, per riconoscere la lingua di un testo. `null` finché non è pronto.
+ */
 function sbagliate(parole, lingua) {
   if (!Array.isArray(parole) || parole.length > Motore.RICHIESTA_MAX) return Promise.resolve(null);
   return domanda('sbagliate', parole, lingua);
