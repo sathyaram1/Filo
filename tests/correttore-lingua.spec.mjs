@@ -119,3 +119,109 @@ test('un refuso giudicato prima che la lingua si capisca non riceve una traduzio
   await expect(proposta).not.toBeEmpty();
   await page.screenshot({ path: 'tests/.shots/correttore-lingua-menu.png' });
 });
+
+const segnate = (page) => segniDi(page, '.sn-spell-overlay .sn-errore').evaluateAll((els) => els.map((e) => e.textContent.trim()));
+
+// Le risposte brevi dei commenti non hanno due parole grammaticali: la lingua la dice il dizionario.
+test('una risposta inglese corta è controllata in inglese: segnato solo il refuso, con proposte inglesi', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, testServer, openTab);
+  for (const testo of ['great video! loved the ending ', 'exactly my thoughts ']) {
+    await page.locator('#en').fill('');
+    await page.locator('#en').click();
+    await batti(page, testo);
+    await page.waitForTimeout(1500);
+    expect(await segnate(page), testo).toEqual([]);
+  }
+  await page.locator('#en').fill('');
+  await page.locator('#en').click();
+  await batti(page, 'agreed. seeng you tomorrow ');
+  const segno = segniDi(page, '.sn-spell-overlay .sn-errore', { hasText: 'seeng' });
+  await expect(segno).toHaveCount(1, { timeout: 5000 });
+  await page.waitForTimeout(1000);
+  expect(await segnate(page)).toEqual(['seeng']);
+  await expect(await primaProposta(page, segno)).not.toHaveText(/ginseng/i);
+});
+
+test('un refuso da solo, su una pagina che si dichiara inglese, riceve proposte inglesi', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, testServer, openTab, { html: PAGINA.replace('<!doctype html>', '<!doctype html><html lang="en">') });
+  await page.locator('#en').click();
+  await batti(page, 'seeng ');
+  const segno = segniDi(page, '.sn-spell-overlay .sn-errore', { hasText: 'seeng' });
+  await expect(segno).toHaveCount(1, { timeout: 5000 });
+  const prima = await primaProposta(page, segno);
+  await expect(prima).not.toHaveText(/ginseng/i);
+  await expect(prima).not.toBeEmpty();
+});
+
+// Le parole inglesi d'uso comune in una frase italiana sono prestiti, non errori, e il refuso di un prestito si corregge.
+test('in un testo italiano le parole inglesi non sono errori, e «selfei» diventa «selfie»', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, testServer, openTab, { modello: true });
+  await page.locator('#it').click();
+  await batti(page, 'ho fatto lo screenshot della nuova feature e poi ho mandato il fix al team, scrivo dal laptop ');
+  await page.waitForTimeout(2000);
+  expect(await segnate(page)).toEqual([]);
+  await page.locator('#it').fill('');
+  await page.locator('#it').click();
+  await batti(page, 'ieri ho fatto un selfei con mia sorella e non era venuto bene ');
+  const segno = segniDi(page, '.sn-spell-overlay .sn-errore', { hasText: 'selfei' });
+  await expect(segno).not.toHaveClass(/sn-dubbio/, { timeout: 8000 });
+  await expect(await primaProposta(page, segno)).toHaveText(/selfie/);
+});
+
+test('«Ignora» su un refuso inglese non lo impara: è il refuso di una parola inglese vera', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, testServer, openTab);
+  await page.locator('#en').click();
+  await batti(page, INGLESE);
+  const segno = segniDi(page, '.sn-spell-overlay .sn-errore', { hasText: 'improvemnts' });
+  await expect(segno).toHaveCount(1, { timeout: 5000 });
+  const b = await riquadroDelSegno(segno);
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2, { button: 'right' });
+  await menuDi(page).voce('Ignora').click();
+  await expect(segno).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  const dizionario = await app.evaluate(async () => (await globalThis.chrome.storage.local.get('sn_personal_dict')).sn_personal_dict ?? []);
+  expect(dizionario).not.toContain('improvemnts');
+});
+
+// Nelle caselle di una riga Filo non disegna segni: il tasto destro chiede al dizionario, nella lingua del testo.
+test('il tasto destro su una parola di una casella di una riga propone nella lingua del testo', async ({ app, openTab, testServer }) => {
+  const html = PAGINA.replace('</body>', '<input id="riga" style="display:block;width:900px;font:20px monospace;padding:0 4px;border:1px solid #888"></body>');
+  const page = await apri(app, testServer, openTab, { html });
+  const testo = 'i honestly think the rate is seeng a slowdown';
+  await page.locator('#riga').click();
+  await batti(page, testo);
+  const x = await page.evaluate((t) => {
+    const c = document.createElement('canvas').getContext('2d');
+    c.font = '20px monospace';
+    return c.measureText(t.slice(0, t.indexOf('seeng') + 2)).width;
+  }, testo);
+  const b = await page.locator('#riga').boundingBox();
+  await page.mouse.click(b.x + 5 + x, b.y + b.height / 2, { button: 'right' });
+  const menu = menuDi(page);
+  await expect(menu.primaVoce).toHaveClass(/sn-menu-correction/, { timeout: 5000 });
+  await expect(menu.primaVoce).not.toHaveText(/ginseng/i);
+  await expect(menu.primaVoce).not.toBeEmpty();
+});
+
+test('il controllo ragionato riceve la lingua del testo', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, testServer, openTab, { ragionato: true });
+  await page.locator('#en').click();
+  await batti(page, 'I think the rate of improvement is slowing down, honestly. ');
+  await expect.poll(() => app.evaluate(() => globalThis.__ragionate.length), { timeout: 15_000 }).toBeGreaterThan(0);
+  expect((await app.evaluate(() => globalThis.__ragionate)).join('\n')).toContain('Il testo è scritto in inglese');
+});
+
+// Su un sistema inglese una riga italiana si controllava con le due lingue: i prestiti inglesi restano giusti.
+test.describe('su un sistema inglese', () => {
+  test.use({ argomentiInPiu: ['--lang=en-US'], envInPiu: { LANG: 'en_US.UTF-8', LANGUAGE: 'en_US' } });
+
+  test('le parole inglesi d\'uso comune in un testo italiano non sono errori', async ({ app, openTab, testServer }) => {
+    const page = await apri(app, testServer, openTab, { serie: ['it-IT', 'en-US'] });
+    await page.locator('#it').click();
+    await batti(page, 'ho fatto lo screenshot della nuova feature e poi ho mandato il fix al team, scrivo dal laptop ');
+    await page.waitForTimeout(2000);
+    expect(await segnate(page)).toEqual([]);
+    await batti(page, 'e sono andatto via ');
+    await expect(segniDi(page, '.sn-spell-overlay .sn-errore', { hasText: 'andatto' })).toHaveCount(1, { timeout: 5000 });
+  });
+});
