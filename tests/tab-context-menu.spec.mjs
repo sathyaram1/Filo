@@ -144,7 +144,7 @@ test('il tasto destro su una tab apre il menu Duplica/Muta/Chiudi e Duplica funz
   }, { timeout: 8_000 }).toBe(true);
 
   // Le tre voci attese sono presenti.
-  const text = await popup.evaluate(() => document.body.innerText);
+  const text = await popup.evaluate(() => document.body.textContent);
   expect(text).toMatch(/Duplica/);
   expect(text).toMatch(/Muta/);
   expect(text).toMatch(/Chiudi/);
