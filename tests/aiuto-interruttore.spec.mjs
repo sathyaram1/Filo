@@ -66,7 +66,7 @@ async function linguettaHaAiuto(app, shell) {
   for (const w of app.windows()) {
     try {
       const voci = await w.evaluate(() => {
-        if (!document.body || !document.body.innerText.includes('Duplica')) return null;
+        if (!document.body || !document.body.textContent.includes('Duplica')) return null;
         const v = [...document.querySelectorAll('button.item')].map((b) => b.textContent.trim());
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         return v;
