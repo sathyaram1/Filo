@@ -25,10 +25,15 @@ quello degli altri sistemi e che nessuna prova può guardare: anche lì vale que
 Le sorgenti sono le stesse ovunque: l'italiano da `assets/dizionari/sorgenti` (Latin-9 con CRLF, convertito al
 caricamento, più il delta che Chromium aggiunge al suo `.bdic`), l'inglese dai pacchetti `dictionary-en` e
 `dictionary-en-gb`. Le lingue di serie le sceglie `spellLanguages.js` come per il browser: l'italiano sempre, l'inglese
-se è la lingua del sistema. L'inglese però si carica sempre (#2756): la pagina riconosce la lingua di ogni riga dalle
-parole grammaticali (`lingueDelTesto` in `src/content/correttoreRegole.js`) e chiede al dizionario in quella sola
-lingua, proposte comprese; le lingue di serie valgono quando la riga e il testo non lo dicono. La stessa lingua va al
-modello del correttore, e una correzione che è una parola dell'altra lingua non si propone (`nellaSuaLingua`). Prove:
+se è la lingua del sistema. L'inglese però si carica sempre (#2756). Una parola è sbagliata se nessuna lingua caricata
+la conosce: «feature» in una frase italiana è un prestito, non un errore. La lingua conta per le proposte e per il
+modello: la pagina la riconosce per riga (`lingueDelTesto` in `src/content/correttoreRegole.js`) dalle parole
+grammaticali, poi dal dizionario chiesto lingua per lingua (le risposte brevi: «great video! loved the ending»), poi
+dal testo intero e dalla lingua dichiarata dalla pagina; le lingue di serie valgono quando niente lo dice. La calcola un
+posto solo (`lingueDelCampo` in `src/content/spellcheck.js`) per dizionario, menu, modello e ciò che Filo impara. Una
+correzione che è una parola di un'altra lingua non si propone (`nellaSuaLingua`), salvo il refuso di un prestito a una
+o due lettere («selfei» → «selfie»). Le risposte del browser, che risponde finché quello di Filo non è pronto e non sa
+le lingue, non si ricordano. Prove:
 `tests/unit/correttoreLingua.test.mjs`, `tests/correttore-lingua.spec.mjs`. I limiti di parola sono quelli di Chromium
 (64 byte per il controllo, 24 per le proposte, al più cinque proposte alternate fra le lingue).
 
