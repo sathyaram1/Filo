@@ -1110,7 +1110,7 @@
     {
       scrive: ['menuIcone.icona'],
       costo: 1,
-      aiuto: 'pixel 14-32 (grandezza delle icone nel menu del tasto destro)',
+      aiuto: `pixel ${limitiMenuIcone('icona')} (grandezza delle icone nel menu del tasto destro)`,
       keys: ['menu_icone_icona', 'grandezza icone tasto destro', 'icone del tasto destro', 'icone del menu', 'dimensione icone menu'],
       build(v) { return numeroMenuIcone(v, 'icona', (n) => `Icone del tasto destro → ${n} px`); },
     },
