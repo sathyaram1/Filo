@@ -4,10 +4,15 @@
 
 'use strict';
 
-// `lingua` ('it', 'en'): quella del testo (#2756); senza, le lingue di serie. Il browser non la sa: risponde con le sue.
+// `lingua` ('it', 'en'): solo quella (#2756); senza, le parole sbagliate in ogni lingua e le proposte delle lingue di
+// serie. Il browser non la sa: risponde con le sue, e `diFilo()` dice se l'ultima risposta era di Filo.
 module.exports = function dizionario(ipcRenderer, webFrame) {
+  let diFilo = false;
   const chiedi = (canale, dato, lingua) => {
-    try { return typeof lingua === 'string' && lingua ? ipcRenderer.sendSync(canale, dato, lingua) : ipcRenderer.sendSync(canale, dato); } catch (_) { return null; }
+    let r = null;
+    try { r = typeof lingua === 'string' && lingua ? ipcRenderer.sendSync(canale, dato, lingua) : ipcRenderer.sendSync(canale, dato); } catch (_) {}
+    diFilo = Array.isArray(r);
+    return r;
   };
   const delBrowser = (p) => { try { return Boolean(webFrame && webFrame.isWordMisspelled(p)); } catch (_) { return false; } };
   function sbagliate(parole, lingua) {
@@ -25,5 +30,6 @@ module.exports = function dizionario(ipcRenderer, webFrame) {
       if (Array.isArray(r)) return r.filter((x) => typeof x === 'string');
       try { return (webFrame && webFrame.getWordSuggestions(p)) || []; } catch (_) { return []; }
     },
+    diFilo: () => diFilo,
   });
 };
