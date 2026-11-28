@@ -16,34 +16,39 @@ const PAGINA = `<!doctype html><meta charset="utf-8">
 </body>`;
 const INGLESE = 'seeng the current rate of improvemnts i honestly think the best comparison is agriculture. ';
 
-// `modello`: il controllo rapido finto, che segna «seeng» e tiene i messaggi che riceve.
-async function apri(app, testServer, openTab, { modello = false } = {}) {
-  await app.evaluate(async (_e, modello) => {
+// `modello`: il controllo rapido finto, che segna «seeng» e «selfei» e tiene i messaggi che riceve; `ragionato`: acceso,
+// con i messaggi in `__ragionate`; `serie`: le lingue di serie del sistema.
+async function apri(app, testServer, openTab, { modello = false, ragionato = false, html = PAGINA, serie = ['it-IT'] } = {}) {
+  await app.evaluate(async (_e, { modello, ragionato }) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
       models: { [C.ACTIONS.SPELLCHECK_SEMANTIC]: 'deepseek-flash', [C.ACTIONS.SPELLCHECK_CONTEXT]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
-      featureFlags: { spellcheck: true, spellcheckContext: false },
-      correttore: { modelloErrori: modello, automatica: false },
+      featureFlags: { spellcheck: true, spellcheckContext: ragionato },
+      correttore: { modelloErrori: modello, automatica: false, pausaRagionatoMs: 1000 },
     });
     globalThis.__rapide = [];
+    globalThis.__ragionate = [];
     // Senza la lingua nel messaggio il modello finto fa quello che faceva il vero: traduce il refuso.
     const finto = async ({ messages }) => {
+      const sistema = String(messages[0].content);
       const t = String(messages[messages.length - 1].content);
+      const fine = (text) => ({ text, model: 'finto', provider: 'openrouter', costEur: 0, usage: {} });
+      if (sistema.includes('proponi SUGGERIMENTI')) { globalThis.__ragionate.push(t); return fine('[][][][nessuno]'); }
       globalThis.__rapide.push(t);
       const corretta = t.includes('Il testo è scritto in inglese') ? 'seeing' : 'vedendo';
-      const text = t.includes('seeng') ? `[seeng][${corretta}][refuso][errore]` : 'NIENTE';
-      return { text, model: 'finto', provider: 'openrouter', costEur: 0, usage: {} };
+      if (t.includes('seeng')) return fine(`[seeng][${corretta}][refuso][errore]`);
+      return fine(t.includes('selfei') ? '[selfei][selfie][refuso][errore]' : 'NIENTE');
     };
     globalThis.SN_PROVIDERS.completeWithFallback = finto;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = finto;
-  }, modello);
+  }, { modello, ragionato });
   await expect.poll(() => app.evaluate(() => globalThis.__filoDizionarioDiFilo.stato().fase), { timeout: 20_000 }).toBe('pronto');
-  // Il sistema è davvero italiano: di serie il dizionario aveva solo l'italiano.
-  expect(await app.evaluate(({ app: a }) => globalThis.__filoDizionarioDiFilo.scegli(a.getLocale()))).toEqual(['it-IT']);
-  const page = await testServer.openReady(openTab, PAGINA, { pubblico: true });
+  // Il sistema è davvero quello voluto: su uno italiano di serie il dizionario aveva solo l'italiano.
+  expect(await app.evaluate(({ app: a }) => globalThis.__filoDizionarioDiFilo.scegli(a.getLocale()))).toEqual(serie);
+  const page = await testServer.openReady(openTab, html, { pubblico: true });
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   return page;
 }
