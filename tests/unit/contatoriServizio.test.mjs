@@ -356,7 +356,10 @@ test('il cancello: voce e dettatura chiedono dopo chi ha servito; a tentativi fi
     await G.call({ action: ACTIONS.TTS, attempt: { provider: 'openrouter', model: 'openai/tts-x' }, method: 'synthesizeSpeech', args: { text: 'ciao' } });
     assert.deepEqual((await delServizio(b)).servita_ignota || {}, {}, 'prima dei controlli a posteriori non si sa ancora');
     via();
-    await Promise.race([tuttiFiniti, new Promise((_, no) => setTimeout(() => no(new Error(`controlli fatti: ${chiesti} su 3`)), 5000).unref())]);
+    // I timer del cancello non tengono vivo il processo (unref): lo tiene questo, finché i controlli non finiscono.
+    let tetto;
+    await Promise.race([tuttiFiniti, new Promise((_, no) => { tetto = setTimeout(() => no(new Error(`controlli fatti: ${chiesti} su 3`)), 5000); })])
+      .finally(() => clearTimeout(tetto));
     assert.equal(chiesti, 3, 'un controllo per ogni attesa');
   } finally { globalThis.SN_PROVIDERS = prima; }
   const d = await delServizio(b);
