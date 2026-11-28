@@ -59,6 +59,10 @@
         { testo: 'Con il tasto destro su una scheda puoi bloccarla: Filo non la chiude nelle pulizie, e per chiuderla te lo chiede.', segnalazione: 2086 },
         { testo: 'Dal tasto destro di una scheda vedi i permessi dati al sito e li togli uno per uno.', segnalazione: 2087 },
         { testo: 'Il correttore capisce se scrivi in inglese, anche su un computer in italiano e nei messaggi di poche parole: segna solo le parole davvero sbagliate e le corregge in inglese, senza tradurle. Le parole inglesi dentro una frase italiana non sono più errori.', segnalazione: 2756 },
+        { testo: 'Chiudere una conversazione nella home non cancella più quello che stavi scrivendo, e il cursore resta nella casella anche se clicchi di nuovo su «Conversazione chiusa».', segnalazione: [1204, 1115] },
+        { testo: 'Più schede con la home aperta continuano la stessa conversazione, e nella ricerca della home «Copia il testo» copia il messaggio intero, non solo il pezzo mostrato.', segnalazione: [869] },
+        { testo: 'Una conversazione dell\'Editor, dei Mazzi o dell\'Aiuto riaperta nella home arriva a Filo anche se ha più di tre giorni, e aperta scorre con una barra sola.', segnalazione: [974] },
+        { testo: 'Riscattato il codice d\'invito, la home si rifà subito invece di restare sulla risposta che chiedeva il codice.', segnalazione: [751] },
       ],
     },
     {
@@ -76,10 +80,6 @@
     {
       version: '0.2.309', date: '2026-11-27',
       fixes: [
-        { testo: 'Chiudere una conversazione nella home non cancella più quello che stavi scrivendo, e il cursore resta nella casella anche se clicchi di nuovo su «Conversazione chiusa».', segnalazione: [1204, 1115] },
-        { testo: 'Più schede con la home aperta continuano la stessa conversazione, e nella ricerca della home «Copia il testo» copia il messaggio intero, non solo il pezzo mostrato.', segnalazione: [869] },
-        { testo: 'Una conversazione dell\'Editor, dei Mazzi o dell\'Aiuto riaperta nella home arriva a Filo anche se ha più di tre giorni, e aperta scorre con una barra sola.', segnalazione: [974] },
-        { testo: 'Riscattato il codice d\'invito, la home si rifà subito invece di restare sulla risposta che chiedeva il codice.', segnalazione: [751] },
         { testo: 'Una password scritta con un errore di battitura, come «la pasword è …», «la password e …» senza accento o «la password, che era vecchia, è …», non arriva più a nessun modello.', segnalazione: 2678 },
         { testo: 'Una password scritta sotto «Password:» come voce di un elenco, in una citazione o in un blocco di codice, come capita spesso negli appunti in Markdown, non arriva più a nessun modello, come quando sta da sola sulla riga.', segnalazione: 2673 },
         'Una pagina o un testo con lunghe file di spazi o di righe vuote non blocca più Filo per secondi prima di arrivare a un modello.',
