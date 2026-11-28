@@ -30,23 +30,22 @@ test.describe('sistema italiano', () => {
   test.use({ argomentiInPiu: ['--lang=it-IT'], envInPiu: { LANG: 'it_IT.UTF-8', LANGUAGE: 'it_IT' } });
 
   test('r1 una risposta inglese corta, su una pagina inglese, è controllata in inglese', async ({ app, openTab, testServer }) => {
-    const casi = {
-      a: 'agreed. seeng you tomorrow ',
-      b: 'great video! loved the ending ',
-      c: 'exactly my thoughts ',
-    };
-    const page = await apri(app, testServer, openTab, Object.keys(casi), ['it-IT']);
-    for (const [id, testo] of Object.entries(casi)) {
+    const page = await apri(app, testServer, openTab, ['a', 'b', 'c'], ['it-IT']);
+    const errori = segniDi(page, '.sn-spell-overlay .sn-errore');
+    const segnate = () => errori.evaluateAll((els) => els.map((e) => e.textContent.trim()));
+    // Solo il refuso è un errore: le parole inglesi giuste no. Il segno si guarda col campo a fuoco.
+    for (const [id, testo] of [['b', 'great video! loved the ending '], ['c', 'exactly my thoughts ']]) {
       await page.locator(`#${id}`).click();
       await batti(page, testo);
+      await page.waitForTimeout(2000);
+      expect(await segnate(), testo).toEqual([]);
     }
-    const errori = segniDi(page, '.sn-spell-overlay .sn-errore');
+    await page.locator('#a').click();
+    await batti(page, 'agreed. seeng you tomorrow ');
     await expect(errori.filter({ hasText: 'seeng' })).toHaveCount(1, { timeout: 5000 });
     await page.waitForTimeout(1500);
     await page.screenshot({ path: 'tests/.shots/verifica-2756-r1.png', clip: { x: 0, y: 0, width: 960, height: 220 } });
-    // Solo il refuso è un errore: le parole inglesi giuste no.
-    const segnate = await errori.evaluateAll((els) => els.map((e) => e.textContent.trim()));
-    expect(segnate).toEqual(['seeng']);
+    expect(await segnate()).toEqual(['seeng']);
     const b = await riquadroDelSegno(errori.filter({ hasText: 'seeng' }));
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2, { button: 'right' });
     const menu = menuDi(page);
