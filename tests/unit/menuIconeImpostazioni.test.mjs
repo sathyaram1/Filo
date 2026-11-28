@@ -36,8 +36,8 @@ test('a parole: dentro i limiti si scrive, fuori è un rifiuto col numero e coi 
 });
 
 test('l\'aiuto per il modello dice i limiti che l\'app rispetta', () => {
-  const voci = P.PREFERENCE_DEFS || P.voci || [];
-  const testo = JSON.stringify(Array.isArray(voci) ? voci.filter((v) => (v.scrive || []).some((s) => s.startsWith('menuIcone.'))).map((v) => v.aiuto) : voci);
+  const voci = [P.setterDellaChiave('menu_icone_icona'), P.setterDellaChiave('menu_icone_colonne')];
+  const testo = JSON.stringify(voci.map((v) => v && v.aiuto));
   assert.ok(testo.includes(`${L.icona[0]}-${L.icona[1]}`), testo);
   assert.ok(testo.includes(`${L.colonne[0]}-${L.colonne[1]}`), testo);
 });
