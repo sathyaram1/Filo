@@ -311,3 +311,102 @@ test('«copia» copia la selezione quando c\'è, l\'elemento quando non c\'è', 
   await menu.locator('.sn-menu-griglia [data-sn-verbo="copy"]').click();
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://esempio.it/pagina');
 });
+
+test('il menu dell\'icona si apre anche da tastiera: Maiusc+F10 o il tasto Menu sull\'icona col fuoco', async ({ openTab, testServer }) => {
+  const img = testServer.asset(PNG, 'image/png');
+  const page = await testServer.openReady(openTab, SITO(img));
+  const menu = menuDi(page);
+  for (const tasto of ['Shift+F10', 'ContextMenu']) {
+    await page.locator('#foto').click({ button: 'right' });
+    await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+    let passi = 0;
+    while (passi++ < 12 && !(await menu.valuta(() => document.activeElement?.dataset?.snVerbo === 'copy'))) await page.keyboard.press('ArrowRight');
+    await page.keyboard.press(tasto);
+    await expect(menu.locator('.sn-menu-sub .sn-menu-item'), tasto).toHaveText(['Copia URL immagine']);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('la dimensione della pagina: valori e rotella seguono gli scatti di Ctrl +/−, anche oltre il 200%', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, SITO(testServer.asset(PNG, 'image/png')));
+  const menu = menuDi(page);
+  const zoom = () => app.evaluate(({ BrowserWindow }, u) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      const t = (win._filoTabs?.tabs || []).find((x) => { try { return x.view?.webContents?.getURL() === u; } catch (_) { return false; } });
+      if (t) return Math.round(t.view.webContents.getZoomFactor() * 100);
+    }
+    return null;
+  }, page.url());
+  await app.evaluate(({ BrowserWindow }, u) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      const t = (win._filoTabs?.tabs || []).find((x) => { try { return x.view?.webContents?.getURL() === u; } catch (_) { return false; } });
+      if (t) t.view.webContents.setZoomFactor(2.5);
+    }
+  }, page.url());
+  const apri = async () => {
+    await page.mouse.click(30, 30, { button: 'right' });
+    await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+    await menu.locator('.sn-menu-row-overflow').click();
+    await expect(menu.locator('[data-sn-verbo="zoom"]')).toBeVisible();
+  };
+  await apri();
+  await expect(menu.locator('[data-sn-verbo="zoom"] .sn-menu-valore')).toHaveText('250%');
+  // La rotella verso l'alto, oltre il 200%: lo scatto di Ctrl+.
+  await menu.locator('[data-sn-verbo="zoom"]').hover();
+  await page.mouse.wheel(0, -100);
+  await expect.poll(zoom).toBeGreaterThan(250);
+  const dopoRotella = await zoom();
+  await page.keyboard.press('Escape');
+  // Il clic apre i valori: quello di adesso col segno, e uno scelto si applica.
+  await apri();
+  await menu.locator('[data-sn-verbo="zoom"]').click();
+  const valori = menu.locator('.sn-menu-sub .sn-menu-item');
+  await expect(valori.filter({ hasText: `✓ ${dopoRotella}%` })).toHaveCount(1);
+  const testi = await valori.allTextContents();
+  const minore = testi.map((t) => parseInt(t.replace(/[^\d]/g, ''), 10)).filter((n) => Number.isFinite(n) && n > 100 && n < dopoRotella).pop();
+  expect(minore, testi.join(' | ')).toBeTruthy();
+  await valori.filter({ hasText: new RegExp(`^${minore}%$`) }).click();
+  await expect.poll(zoom).toBe(minore);
+});
+
+test('una voce scritta che nessun verbo riconosce tiene l\'icona che la pagina le dà, non quella generica', async ({ openTab }) => {
+  const pagina = await openTab('filo://quaderno/quaderno.html');
+  await pagina.waitForLoadState('domcontentloaded');
+  await pagina.evaluate(() => {
+    const riga = document.createElement('div');
+    riga.id = 'riga-prova';
+    riga.textContent = 'prova';
+    riga.style.cssText = 'position:fixed;left:200px;top:200px;width:200px;height:40px;z-index:99999';
+    document.body.appendChild(riga);
+    window.SN_VOCI_PAGINA.push((t) => (t && t.closest && t.closest('#riga-prova')
+      ? [{ type: 'item', icon: window.SN_ICONS.bell(16), label: 'Zzzvoce di prova', onClick: () => {} }] : []));
+  });
+  await pagina.locator('#riga-prova').click({ button: 'right' });
+  const menu = menuDi(pagina);
+  await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+  const uguale = await menu.valuta(() => {
+    const b = document.querySelector('.sn-menu-griglia .sn-menu-row-btn[aria-label="Zzzvoce di prova"]');
+    const tmp = document.createElement('div');
+    tmp.innerHTML = window.SN_ICONS.bell(20);
+    return !!b && b.querySelector('svg').innerHTML === tmp.querySelector('svg').innerHTML;
+  });
+  expect(uguale).toBe(true);
+});
+
+test('Preferenze: i limiti dei campi del tasto destro sono quelli dell\'app, e un valore fuori torna dentro', async ({ app, openTab }) => {
+  const pref = await openTab('filo://preferences/preferences.html');
+  const campo = pref.locator('#menuIconeIcona');
+  await expect(campo).toBeAttached();
+  const L = await pref.evaluate(() => window.SN_CONST.MENU_ICONE_LIMITI);
+  await expect(pref.locator('label[for="menuIconeIcona"]')).toContainText(`da ${L.icona[0]} a ${L.icona[1]}`);
+  await expect(pref.locator('label[for="menuIconeColonne"]')).toContainText(`da ${L.colonne[0]} a ${L.colonne[1]}`);
+  await expect(campo).toHaveAttribute('max', String(L.icona[1]));
+  await campo.evaluate((el) => { el.closest('details')?.setAttribute('open', ''); el.scrollIntoView(); });
+  await campo.fill(String(L.icona[1] + 20));
+  await campo.dispatchEvent('change');
+  await campo.blur();
+  await expect(campo).toHaveValue(String(L.icona[1]));
+  await expect.poll(() => app.evaluate(() => globalThis.__filoHandlers?.getSettings?.()?.menuIcone?.icona
+    ?? globalThis.SN_SETTINGS_CACHE?.menuIcone?.icona ?? null)).toBe(L.icona[1]);
+});
