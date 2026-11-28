@@ -364,8 +364,6 @@ test('la dimensione della pagina: valori e rotella seguono gli scatti di Ctrl +/
   await expect.poll(zoom).toBe(dopoRotella);
   await menu.locator('[data-sn-verbo="zoom"]').click();
   const valori = menu.locator('.sn-menu-sub .sn-menu-item');
-  await page.waitForTimeout(1500);
-  console.log('SONDA', dopoRotella, JSON.stringify(await valori.allTextContents()), await menu.locator('.sn-menu-sub').count());
   await expect(valori.filter({ hasText: `✓ ${dopoRotella}%` })).toHaveCount(1);
   const testi = await valori.allTextContents();
   const minore = testi.map((t) => parseInt(t.replace(/[^\d]/g, ''), 10)).filter((n) => Number.isFinite(n) && n > 100 && n < dopoRotella).pop();
