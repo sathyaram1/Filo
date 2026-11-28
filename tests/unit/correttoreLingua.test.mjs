@@ -133,6 +133,20 @@ test('la pagina passa la lingua al dizionario, e senza lingua chiede come prima'
   ]);
 });
 
+// Finché il dizionario di Filo non è pronto risponde il browser, che non sa la lingua chiesta: la pagina non ricorda
+// quelle risposte, e lo sa da `diFilo()`.
+test('la pagina sa se l\'ultima risposta era del dizionario di Filo o del browser', () => {
+  const fai = require('../../src/preload/dizionario.js');
+  let pronto = false;
+  const ipc = { sendSync: (canale, dato) => (pronto ? dato.map(() => false) : null) };
+  const D = fai(ipc, { isWordMisspelled: () => true, getWordSuggestions: () => [] });
+  assert.deepEqual(D.sbagliate(['the'], 'en'), [true]);
+  assert.equal(D.diFilo(), false);
+  pronto = true;
+  assert.deepEqual(D.sbagliate(['the'], 'en'), [false]);
+  assert.equal(D.diFilo(), true);
+});
+
 test('il modello riceve la lingua nel messaggio, mai nel system che va in cache; un valore strano non entra', () => {
   const en = PROMPTS.spellcheckErrori({ nuovo: INGLESE, candidati: [{ pezzo: 'seeng', perche: 'x' }], lingua: 'en' });
   assert.match(en, /Il testo è scritto in inglese: le correzioni restano in inglese, mai una parola tradotta/);
