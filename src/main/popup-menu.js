@@ -749,7 +749,15 @@ html,body{background:transparent;overflow:hidden;height:100%}
   display:inline-flex;align-items:center;justify-content:center;
   flex:0 0 30px;cursor:pointer;color:var(--muted);
 }
-.subarrow:hover{background:rgba(196,90,59,0.12);color:rgba(196,90,59,0.95)}`;
+.subarrow:hover{background:rgba(196,90,59,0.12);color:rgba(196,90,59,0.95)}
+.griglia{display:grid;gap:2px;padding:4px 8px 0}
+.cella{width:${CELLA - 2}px;height:${CELLA - 2}px;padding:0;justify-content:center;border-radius:6px;position:relative}
+.cella .ico{width:18px;height:18px;flex:0 0 18px;color:var(--fg)}
+.cella.attiva .ico,.cella:hover .ico{color:rgba(196,90,59,0.95)}
+.cella.spenta{display:flex;align-items:center;opacity:.35}
+.cella.con-varianti::after{content:'';position:absolute;right:4px;bottom:4px;width:3px;height:3px;border-radius:50%;background:var(--muted)}
+.nome{padding:4px 12px 6px;min-height:${RIGA_NOME_H - 6}px;font-size:12px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info{padding:5px 14px;font-size:12px;color:var(--muted);border-top:1px solid var(--border)}`;
 }
 
 // Lo stesso documento della finestra riusata, già con le voci: lo usano gli spec che ne misurano il layout.
