@@ -91,7 +91,6 @@
     narrow: v('Restringi', 'shrink', 'r', 'restringere', ['restringi']),
     back: v('Torna', 'back', 'b', 'tornare', ['torna']),
     wait: v('Aspetta', 'timer', 'w', 'aspettare', ['aspetta']),
-    look: v('Guarda', 'eye', 'g', 'guardare', ['guarda']),
     discuss: v('Discuti', 'sparkles', 'd', 'discutere', ['discutiamone', 'discuti']),
     close: v('Chiudi', 'close', 'c', 'chiudere', ['chiudi', 'salta']),
     folder: v('Cartella', 'folder', 'f', 'aprire la cartella', ['mostra nella cartella', 'apri cartella', 'apri la cartella']),
