@@ -2934,7 +2934,7 @@
     const oggetti = oggettiDel(contesto);
     return MenuIcons.fila(nome, rifai(), {
       bersagli: bersagliDel(contesto, selInfo, target), oggetti, scritte, aspetto: aspettoDelMenu(), rifai,
-      oggetto: oggetti.media && nome === 'media' ? oggetti.media : RIPOSO[nome],
+      oggetto: fraseARiposo(nome, oggetti),
     });
   }
   function aspettoDelMenu() {
