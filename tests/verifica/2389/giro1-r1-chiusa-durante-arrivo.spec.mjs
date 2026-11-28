@@ -47,6 +47,10 @@ test('r1 l\'editor chiuso mentre arriva: la home torna usabile e la bozza si rit
   await chiudi(app, id);
   await page.waitForTimeout(10_000);
   await page.screenshot({ path: join(SHOTS, 'r1-dopo-10s.png') });
+  const ud = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  console.log('userData', ud);
+  const salvato = await page.evaluate(() => new Promise((ok) => chrome.storage.local.get(null, (v) => ok(JSON.stringify(v || {}).includes('Chiudo a metà'))))).catch((e) => 'err ' + e.message);
+  console.log('bozza nel salvato dell\'editor:', salvato);
   // La home non resta sotto un foglio finto: il campo si vede e si può scrivere.
   await expect(page.locator('.dash-velo-editor')).toHaveCount(0);
   await page.locator('#input').click({ timeout: 3000 });
