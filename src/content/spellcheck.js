@@ -2183,19 +2183,24 @@
     ];
   }
 
-  // Una correzione che è una parola dell'altra lingua, in una riga di lingua nota, è una traduzione («seeng» → «vedendo»,
-  // #2756): non si propone, e al suo posto vanno le proposte del dizionario in quella lingua. Nomi e sigle che nessun
-  // dizionario conosce restano.
-  const ALTRA_LINGUA = { it: 'en', en: 'it' };
+  // Una correzione che è una parola di un'altra lingua, in una riga di lingua nota, è una traduzione («seeng» → «vedendo»,
+  // #2756): non si propone, e al suo posto vanno le proposte del dizionario in quella lingua. Resta quella a una lettera
+  // o due dalla parola scritta, il refuso di un prestito («selfei» → «selfie»), e i nomi che nessun dizionario conosce.
+  const refusoDi = (scritta, c) => {
+    const n = [...String(scritta || '')].length;
+    return !!A() && A().distanza(String(scritta || '').toLowerCase(), c.toLowerCase()) <= (n > 4 ? 2 : 1);
+  };
   function nellaSuaLingua(testo) {
-    const tratti = R().lingueDelTesto(testo);
+    const tratti = lingueDelCampo(testo);
     return (x) => {
       if (!Array.isArray(x.correzioni) || !x.correzioni.length) return x;
       const lingua = R().linguaIn(tratti, x.start);
-      if (!ALTRA_LINGUA[lingua]) return x;
+      const altre = R().LINGUE.filter((l) => l !== lingua);
+      if (!R().LINGUE.includes(lingua)) return x;
       const tradotta = (c) => {
         const p = String(c || '').trim().replace(/’/g, "'");
-        return !!p && !/\s/.test(p) && sbagliataPerIlBrowser(p, lingua) && giustaPerIlBrowser(p, ALTRA_LINGUA[lingua]);
+        return !!p && !/\s/.test(p) && !refusoDi(x.segment, p) && sbagliataPerIlBrowser(p, lingua)
+          && altre.some((l) => giustaPerIlBrowser(p, l));
       };
       const correzioni = x.correzioni.filter((c) => !tradotta(c));
       if (correzioni.length === x.correzioni.length) return x;
