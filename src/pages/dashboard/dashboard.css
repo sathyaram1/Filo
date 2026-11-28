@@ -51,6 +51,9 @@ html, body {
      con `zoom > 1` rubava altezza e innescava anche uno scroll verticale. */
   overflow-x: hidden;
 }
+/* Le soglie delle colonne si misurano qui e non sulla finestra: col testo ingrandito (`zoom`) la home dispone come in
+   una finestra più stretta, invece di tenere le colonne larghe e lasciare al campo una fessura (#1551.1). */
+body { container: dash-pagina / inline-size; }
 
 /* L'attributo `hidden` vale `display: none` per la UA stylesheet, ma le nostre regole
    `display: inline-flex` lo sovrascrivono: qui gli si ridà la priorità. */
@@ -65,18 +68,19 @@ html, body {
   position: relative;
   height: calc(100vh / var(--sn-zoom, 1));
   display: grid;
-  grid-template-columns: var(--dash-colonna) 1fr var(--dash-colonna);
+  /* Il centro tiene il suo minimo e le colonne cedono loro: sotto, il campo diventava una fessura. */
+  grid-template-columns: minmax(0, var(--dash-colonna)) minmax(min(240px, 50%), 1fr) minmax(0, var(--dash-colonna));
   grid-template-rows: auto 1fr auto;
   column-gap: var(--dash-gap);
   padding: 12px var(--dash-lato) 28px;
   box-sizing: border-box;
 }
 
-@media (max-width: 980px) {
+@container dash-pagina (max-width: 980px) {
   .dash { --dash-gap: 16px; --dash-lato: 20px; --dash-colonna: 200px; padding-bottom: 20px; }
 }
 /* Le colonne non si nascondono: le carte (un timer che suona) servono anche nella finestra più stretta. */
-@media (max-width: 720px) {
+@container dash-pagina (max-width: 720px) {
   .dash { --dash-gap: 12px; --dash-lato: 12px; --dash-colonna: 170px; padding-bottom: 16px; }
 }
 
@@ -1988,10 +1992,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   box-shadow: 0 1px 0 rgba(0, 0, 0, calc(0.02 * var(--sn-ombra, 1)));
   /* Centrato fino a 720px. Non si stringe per gli avvisi della barra (D-276, #2390): nella home un avviso sta
      nell'angolo il tempo di leggerlo e poi vola nella colonna di sinistra. */
-  --dash-centro: max(0px, (100% - 720px) / 2);
-  margin: var(--dash-gap) var(--dash-centro) 0 var(--dash-centro);
+  margin: var(--dash-gap) auto 0;
+  width: 100%;
   max-width: 720px;
-  min-width: 0;
   box-sizing: border-box;
 }
 /* Un file trascinato sopra la home (#1623): il campo si accende, è lì che andrà a finire. */
