@@ -9,21 +9,25 @@ const execAction = (app, action) =>
     return globalThis.SN_EXECUTE_FILO_ACTION(action, { sender: { win, wc: win.webContents, url: 'filo://newtab/' } });
   }, { action });
 
-async function info(app, page) {
+async function percentOf(app, page) {
   const url = await page.evaluate(() => location.href);
-  return app.evaluate(({ webContents }, u) => webContents.getAllWebContents().map((wc) => {
-    let here = ''; try { here = wc.getURL(); } catch (_) {}
-    return { id: wc.id, here, z: Math.round(wc.getZoomFactor() * 100), mine: here === u };
-  }).filter((x) => /^http/.test(x.here)), url);
+  const f = await app.evaluate(({ webContents }, u) => {
+    for (const wc of webContents.getAllWebContents()) {
+      let here = '';
+      try { here = wc.getURL(); } catch (_) {}
+      if (here === u) return wc.getZoomFactor();
+    }
+    return null;
+  }, url);
+  return f == null ? null : Math.round(f * 100);
 }
 
-test('vecchio caso', async ({ app, openTab, testServer }) => {
+test('vecchio caso, com\'è su main', async ({ app, openTab, testServer }) => {
+  test.fail(true, 'manca la memoria dello zoom per sito: la scheda nuova nasce al 100%');
   const page = await testServer.openReady(openTab, PAGINA);
   await execAction(app, { type: 'ZOOM_PAGINA', percentuale: 150 });
-  await page.waitForTimeout(500);
-  console.log('PRIMA', JSON.stringify(await info(app, page)));
+  await expect.poll(async () => percentOf(app, page)).toBe(150);
   const seconda = await testServer.openReady(openTab, PAGINA.replace('<h1>', '<h1 id="due">'));
-  console.log('SAME PAGE OBJ', seconda === page, await seconda.evaluate(() => location.href));
-  await page.waitForTimeout(1500);
-  console.log('DOPO', JSON.stringify(await info(app, seconda)));
+  console.log('URL seconda', await seconda.evaluate(() => location.href), 'stessa pagina', seconda === page);
+  await expect.poll(async () => percentOf(app, seconda)).toBe(150);
 });
