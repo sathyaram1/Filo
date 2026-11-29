@@ -191,8 +191,14 @@ function riservatiIn(testo) {
   const l = testo.toLowerCase();
   try { if (G && G.segretiNelTesto) out.push(...G.segretiNelTesto(testo)); } catch (_) {}
   // Anche col nome o il verbo scritti con un refuso e con un inciso fra i due, come nel pavimento (#2678.21).
+  // Un numero a gruppi dopo il nome del pin («arrivato il 4-8-2021») è un codice solo dove lo è per il pavimento, che
+  // distingue una data: quello che lascia a ogni modello non si toglie qui (#2692.10).
+  let delPavimento = null;
+  const aGruppi = (v) => v.regola === 'codice' && /\d[-/.]\d/.test(v.valore)
+    && !(delPavimento || (delPavimento = (() => { try { return PAV().trova(testo).map((x) => String(x.valore)); } catch (_) { return []; } })()))
+      .some((x) => x.replace(/\D/g, '').includes(String(v.valore).replace(/\D/g, '')));
   for (const t of [l, ...RT().lettureDelNome(testo).map((x) => x.toLowerCase())]) {
-    try { if (X && X.segretiDetti) out.push(...X.segretiDetti(t, { spiega })); } catch (_) {}
+    try { if (X && X.segretiDetti) out.push(...X.segretiDetti(t, { spiega }).filter((v) => !aGruppi(v))); } catch (_) {}
   }
   // Una carta mentre la si scrive: due gruppi da quattro cifre sono già metà numero, e il resto arriva al controllo dopo.
   for (const m of testo.matchAll(GRUPPI_DI_CARTA)) out.push({ valore: m[0].replace(/ /g, '') });
