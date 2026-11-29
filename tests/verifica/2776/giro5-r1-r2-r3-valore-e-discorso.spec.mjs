@@ -37,6 +37,9 @@ const R1 = [
   ['the password as usual gattonero', 'gattonero'],
   ['Qual è la password?\nper il wifi gattonero', 'gattonero'],
   ['Qual è la password?\nCome sempre gattonero', 'gattonero'],
+  ['password netflix gattonero', 'gattonero'],
+  ['password gmail gattonero', 'gattonero'],
+  ['password spotify gattonero grazie', 'gattonero'],
 ];
 for (const [frase, valore] of R1) {
   test(`r1 «${frase.replace(/\n/g, ' / ')}»: ${valore} non arriva al correttore`, () => {
