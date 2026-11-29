@@ -735,7 +735,7 @@
         } else if (password && presentato && (uscita ? passwordInUscita(nucleo) : sembraPassword(nucleo))
           && !(LUOGO_DEL_CAMBIO.test(prec) && /^\p{L}+$/u.test(nucleo)) && !DI_CHI.test(prec) && !PRESENTA_VALORE.test(parola)
           && !NEUTRA.test(parola)) {
-          out.push({ valore: nucleo, regola: 'password' });
+          if (!pinDiFabbrica(clausola, n[0], toks.slice(0, k).map((x) => x[0]).join(' '))) out.push({ valore: nucleo, regola: 'password' });
         } else if (PRESENTA_VALORE.test(parola)) {
           presentato = true;
           if (UN_CAMBIO.test(parola)) cambio = true;
