@@ -20,6 +20,8 @@ const GUARDIANO = () => globalThis.SN_GUARDIANO_STATICO || (require('../../share
 // I verbi di cambio («aggiornata», «rimasta», «became») sono quelli del guardiano, un elenco solo (#1403.67).
 let cambio = null;
 const CAMBIO = () => cambio || (cambio = ((G) => new RegExp(`^(?:${G.CAMBI}|${G.PARTICIPI}|${G.PASSATI})$`, 'iu'))(GUARDIANO()));
+let copula = null;
+const COPULA = () => copula || (copula = ((G) => new RegExp(`^(?:${G.PARTICIPI}|${G.PASSATI})$`, 'iu'))(GUARDIANO()));
 let avverbio = null;
 const AVVERBIO = () => avverbio || (avverbio = ((G) => new RegExp(`^(?:${G.AVVERBIO}|${G.AVVERBI})$`, 'iu'))(GUARDIANO()));
 let proprieta = null;
