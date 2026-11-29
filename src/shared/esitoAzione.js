@@ -627,7 +627,7 @@
     const m = esito === FALLITO ? motivoAPezzi(x) : '';
     const pm = Array.isArray(m) ? rigaDellaDomanda({ text: piatto(m), parti: m }, MAX_MOTIVO) : null;
     const evento = type === 'EVENTO_CALENDARIO' && esito === PROPOSTO ? eventoDi(x) : null;
-    return senzaVuoti({
+    return conRidisegno(senzaVuoti({
       type, esito, riga: breve(riga, MAX_RIGA), parti, file, link, salvate, evento,
       ...(pm && pm.parti ? { motivo: pm.riga, motivoParti: pm.parti } : { motivo: breve(perche, MAX_MOTIVO) }),
       partita: esito === FALLITO && partita(x),
