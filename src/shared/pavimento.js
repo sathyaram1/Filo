@@ -653,17 +653,18 @@
     + `|(?<![\\p{L}])(?:${global.SN_GUARDIANO_STATICO.DIMENTICATA})(?![\\p{L}])`, 'iu');
   const NOME_NEL_TITOLO = /(?<![\p{L}])(?:password|pass|pw|pwd|passwort|contraseña)(?![\p{L}])/iu;
   const PRESENTA_IL_TITOLO = /^\s*(?:ecco|here|this|questa|questo|è|e'|sono)(?![\p{L}])/iu;
-  // Una regola sola per le etichette del pavimento (le riga del titolo non ne ha) e per i passi sotto, nel correttore.
+  // Un titolo solo per le due strette: la riga che comincia come TITOLO_IN_TESTA non ha etichetta, sotto un titolo
+  // qualunque (titoloDeiPassi, anche del correttore) una riga di più parole è un passo; una parola sola resta il valore.
   const titoloDeiPassi = (riga) => {
     const r = String(riga || '').replace(/[*_#>]+/g, ' ').trim();
     return r.length <= 80 && /[:：?]$/.test(r) && NOME_NEL_TITOLO.test(r)
       && (TITOLO_IN_TESTA.test(r) || (!PRESENTA_IL_TITOLO.test(r) && VERBO_DEL_TITOLO.test(r)));
   };
-  const rigaDelTitolo = (s, i) => {
+  const rigaDi = (s, i) => {
     const da = /[\n|\t]/.test(s[i] || '') ? i + 1 : i;
-    const riga = s.slice(s.lastIndexOf('\n', da - 1) + 1).split('\n')[0];
-    return TITOLO_IN_TESTA.test(riga) || titoloDeiPassi(riga);
+    return s.slice(s.lastIndexOf('\n', da - 1) + 1).split('\n')[0];
   };
+  const inTestaAlTitolo = (s, i) => TITOLO_IN_TESTA.test(rigaDi(s, i));
   // Le righe vuote che il valore sotto l'etichetta sola può avere sopra, un conto solo per la parola, la frase e la
   // riga sotto (rigaSotto): fra due paragrafi del Markdown se ne trovano anche tre (#2673.10).
   const VUOTE_SOTTO = 3;
