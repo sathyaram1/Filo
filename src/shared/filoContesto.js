@@ -83,6 +83,14 @@
       }, attesaMs);
     };
   }
+  // La stima accanto al budget di un messaggio e al tetto di un esito, uguale nelle due pagine. `trova(id)`: il campo.
+  function stimatoreBudget({ trova, chiedi, attesaMs }) {
+    const valore = (id) => { const c = trova(id); return c ? c.value.trim() || c.placeholder : ''; };
+    return stimatoreSoglia({
+      campo: () => trova(campoDelTetto('budget')), uscita: () => trova('contestoBudgetStima'), attesaMs,
+      chiedi: (budget) => chiedi({ budget, esito: valore(campoDelTetto('esito')) }),
+    });
+  }
   // L'utente vince sull'owner, l'owner sul codice. Un valore vuoto vuol dire «come i predefiniti».
   function tetti(utente, owner) {
     const u = utente && typeof utente === 'object' ? utente : {};
