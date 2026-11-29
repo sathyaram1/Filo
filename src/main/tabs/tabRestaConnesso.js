@@ -343,9 +343,11 @@ const restaConnessoMethods = {
     let pagina = null;
     try { pagina = await wc.executeJavaScriptInIsolatedWorld(1001, [{ code: GUARDA_PAGINA }]); } catch (_) { return; }
     if (!pagina || pagina.pw || pagina.codice || passoIntermedio(wc.getURL()) || await moduloNeiRiquadri(wc)) return;
-    let cookies = [];
-    try { cookies = await wc.session.cookies.get({ url: tab.url }); } catch (_) {}
-    if (!pagina.chiave && !cookies.some(looksLikeLoginCookie)) return;
+    if (!a.dopoCarico) {
+      let cookies = [];
+      try { cookies = await wc.session.cookies.get({ url: tab.url }); } catch (_) {}
+      if (!pagina.chiave && !cookies.some(looksLikeLoginCookie)) return;
+    }
     if (tab._accesso !== a || proposti.has(a.sito) || this._propostaSito(tab) !== a.sito) return;
     tab._accesso = null;
     proposti.add(a.sito);
