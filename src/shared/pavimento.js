@@ -1194,6 +1194,7 @@
     }
     for (const re of [ACCANTO_DEBOLE, SOTTO]) {
       for (const m of s.matchAll(re)) {
+        if (rigaDelTitolo(s, m.index)) continue;
         const v = valorePassword(m[1], { forma: true });
         if (!v || INDIRIZZO_O_EMAIL(v)) continue;
         out.push({ valore: v, regola: 'password' });
