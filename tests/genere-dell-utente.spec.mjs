@@ -77,9 +77,7 @@ test('«sono stanca»: la memoria lo impara e lo mostra, la risposta dopo lo ha 
   await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
   const nota = page.locator('.qd-gruppo', { hasText: 'Chi sei' }).locator(riga(page, RIGA));
   await expect(nota).toHaveCount(1, { timeout: 8_000 });
-  await page.screenshot({ path: 'tests/.shots/genere-dell-utente-quaderno.png' });
-  console.log('DEBUG2', JSON.stringify(await app.evaluate(async () => ({ buf: await globalThis.SN_FILO_MEMORY.getLessonsBuffer(), mem: await globalThis.SN_FILO_MEMORY.getMemory() }))));
-  await turno(app, 'chat-2', 'e domani?');
+  await page.screenshot({ path: 'tests/.shots/genere-dell-utente-quaderno.png' });  await turno(app, 'chat-2', 'e domani?');
   prompt = await ultimaChat(app);
   expect(memoriaNelPrompt(prompt)).toContain(RIGA);
   expect(prompt).toContain(R);
