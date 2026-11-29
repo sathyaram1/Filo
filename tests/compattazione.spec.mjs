@@ -639,9 +639,14 @@ test('nei Modelli predefiniti l\'owner cambia la soglia di serie con la stima ac
   await expect(campo).toHaveAttribute('placeholder', '70000');
   await expect(page.locator('#contestoSogliaStima')).toHaveText(STIMA, { timeout: 15000 });
   await campo.fill('45000');
+  // Budget di un messaggio e tetto di un esito stanno accanto, con la loro stima (#1563.1).
+  await expect(page.locator('#contestoBudget')).toHaveAttribute('placeholder', '2000000');
+  await expect(page.locator('#contestoBudgetStima')).toHaveText(STIMA_BUDGET, { timeout: 15000 });
+  await page.locator('#contestoBudget').fill('3000000');
+  await page.locator('#contestoEsito').fill('30000');
   await page.click('#saveBtn');
   await expect.poll(() => page.evaluate(() => (window.__mandati.at(-1) || {}).contestoFilo || null), { timeout: 10000 })
-    .toEqual({ soglia: 45000 });
+    .toEqual({ soglia: 45000, esito: 30000, budget: 3000000 });
 });
 
 test('riaperto Filo dopo ore di pausa, col tratto grande il primo messaggio compatta per la pausa', async ({ app }) => {
