@@ -418,6 +418,7 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
   // Di sole lettere non è il valore com'è la password («Era lunga»), quando accanto ad altre parole («Era Natale quando…»),
   // né nell'inciso dopo una parola così o una subordinata: lì è il discorso («me la ricordo benissimo», #1403.109).
   let discorso = false;
+  let dopoDubbio = false;
   for (const [i, { w, spazio, t, candidata }] of parole.entries()) {
     n += 1;
     // «Ciao Marco!» non è la password: la frase del saluto non conta per le parole di sole lettere.
@@ -425,9 +426,12 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
     const segni = /[^\p{L}'’]/u.test(t);
     const fine = /[,;:.!?…]$/u.test(w) || spazio.includes('\n');
     const accanto = !fine && i + 1 < parole.length;
-    const stato = STATO.test(t) || FERMA.test(t) || (QUANDO.test(t) && accanto);
-    const qualunque = tipo === 'password' && !saluto && !forte && !stato && ((!discorso && lettere && n <= PAROLE_RISPOSTA) || dopoPresenta);
+    const presentata = dopoPresenta || dopoDubbio;
+    const frase = !presentata && !segni && ((accanto && COMPLEMENTO.test(parole[i + 1].t)) || PRONOME.test(t));
+    const stato = STATO.test(t) || FERMA.test(t) || (QUANDO.test(t) && (accanto || dopoDubbio)) || frase;
+    const qualunque = tipo === 'password' && !saluto && !forte && !stato && ((!discorso && lettere && n <= PAROLE_RISPOSTA) || presentata);
     if (stato) discorso = true;
+    if (DUBBIO.test(t)) discorso = false;
     if (fine) discorso = false;
     if (soloForma) {
       if (candidata && formaDiPassword(t)) out.push({ valore: t });
