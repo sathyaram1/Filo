@@ -1307,7 +1307,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         const obs = observationsForPrompt(roundRendered);
         if (!obs || roundRendered.some((x) => x._confirm)) { exhausted = false; break; }
         threadMessages.push({ role: 'assistant', content: r.text });
-        threadMessages.push({ role: 'user', content: `${esitoNelTetto(obs, roundRendered)}\n\n${LEGACY_CONTINUE_NUDGE}${fraLeNote ? `\n\n${RISPOSTA_FRA_LE_NOTE}` : ''}` });
+        threadMessages.push({ role: 'user', content: `${esitiNelTetto(roundRendered)}\n\n${LEGACY_CONTINUE_NUDGE}${fraLeNote ? `\n\n${RISPOSTA_FRA_LE_NOTE}` : ''}` });
         continue;
       }
       threadMessages.push(Tools.assistantMessage({ text, toolCalls, reasoningDetails: r.reasoningDetails }));
