@@ -1412,6 +1412,8 @@
       // Quelli già rimessi non si rimettono due volte: alla prossima pressione restano solo gli altri.
       const rimasti = fatti.filter((x, i) => !(esiti[i] && esiti[i].ok));
       o.rinominati = rimasti;
+      fatti = rimasti;
+      if (ok) ricordaIlBottone(a, chat, prima);
     });
     return btn;
   }
