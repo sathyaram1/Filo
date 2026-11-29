@@ -199,8 +199,7 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (/^[«“„"'‘]/u.test(parole[k]) && /[»”"'’]$/u.test(parole[k])) return false;
   // Dopo il valore la frase può dire com'è o dove va, o continuare con una congiunzione: «la password gattonero vale per
   // 30 giorni», «… non funziona», «scrivi la password gattonero nel campo», «metti la password gattonero e premi invio».
-  const poi = p[k + 1] || '';
-  return !(ultima || STATO.test(poi) || LUOGO.test(poi) || FERMA.test(poi) || RT().PRESENTA_DATO.has(poi) || /^(?:vale|valgono|dura|serve)$/u.test(poi));
+  return false;
 }
 function spiega(parole, k, posto) {
   if (!PAV().SPIEGA || !RT().PRESENTA_DATO) return false;
