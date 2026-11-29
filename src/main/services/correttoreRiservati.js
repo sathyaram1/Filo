@@ -192,10 +192,11 @@ function riservatiIn(testo) {
   const l = testo.toLowerCase();
   try { if (G && G.segretiNelTesto) out.push(...G.segretiNelTesto(testo)); } catch (_) {}
   // Anche col nome o il verbo scritti con un refuso e con un inciso fra i due, come nel pavimento (#2678.21).
-  // Un numero a gruppi dopo il nome del pin («arrivato il 4-8-2021») è un codice solo dove lo è per il pavimento, che
-  // distingue una data: quello che lascia a ogni modello non si toglie qui (#2692.10).
+  // Un numero a gruppi dopo il nome del pin («arrivato il 4-8-2021») è un codice dove lo è per il pavimento, che
+  // distingue una data, o subito dopo l'annuncio («pin: 12-05-1990»): il resto lo lascia a ogni modello (#2692.10).
   let delPavimento = null;
-  const aGruppi = (v) => v.regola === 'codice' && /\d[-/.]\d/.test(v.valore)
+  const annunciato = (v) => new RegExp(`(?:[:=]|(?<![\\p{L}])(?:è|e'|is|ist|es|est))\\s*${esc(String(v))}`, 'u').test(l);
+  const aGruppi = (v) => v.regola === 'codice' && /\d[-/.]\d/.test(v.valore) && !annunciato(v.valore)
     && !(delPavimento || (delPavimento = (() => { try { return PAV().trova(testo).map((x) => String(x.valore)); } catch (_) { return []; } })()))
       .some((x) => x.replace(/\D/g, '').includes(String(v.valore).replace(/\D/g, '')));
   for (const t of [l, ...RT().lettureDelNome(testo).map((x) => x.toLowerCase())]) {
