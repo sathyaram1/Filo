@@ -455,6 +455,98 @@
     const c = confermaDi(conferma, domanda);
     return a && c ? { azione: a, conferma: c } : {};
   }
+
+  // ── Il bottone della chat riaperta (#1685.5) ───────────────────────────────
+  // Di un'azione che lasciava qualcosa da cliccare la voce tiene quanto basta a ricomporla: argomenti, esito, output e
+  // cambi. Riaperta, l'azione ricomposta passa dalla stessa scelta della diretta (SN_RIGHE_ATTIVITA.bottoneSotto), così
+  // un tipo nuovo non resta indietro. Solo dati semplici e corti: quello che non ci sta resta la riga.
+  const nomeSemplice = (s) => typeof s === 'string' && !!s && s.length <= 300 && !/[\\/\u0000-\u001f\u007f]/.test(s);
+  const percorsoDelDisco = (p) => {
+    const N = global.SN_NOMI_FILE;
+    return typeof p === 'string' && !!p && p.length <= MAX_PERCORSO && !/[\u0000-\u001f\u007f]/.test(p) && (!N || N.percorsoLocale(p));
+  };
+  // I tipi il cui bottone porta un percorso o un elenco lungo: di loro resta solo quello che il bottone usa.
+  const RIDUCI = {
+    // «Annulla» rimette i nomi: solo file del computer, e un nome di prima che resti nella stessa cartella.
+    RINOMINA_FILE: (o) => ({
+      rinominati: (Array.isArray(o.rinominati) ? o.rinominati : []).filter((r) => r && percorsoDelDisco(r.a) && nomeSemplice(r.prima))
+        .slice(0, 200).map((r) => ({ a: r.a, prima: r.prima, ...(nomeSemplice(r.nome) ? { nome: r.nome } : {}) })),
+      falliti: (Array.isArray(o.falliti) ? o.falliti : []).slice(0, 200).map((f) => ({ nome: breve(f && f.nome, 300), perche: breve(f && f.perche, MAX_MOTIVO) })),
+      ...(o.rimessi === true ? { rimessi: true } : {}),
+    }),
+  };
+  function ridisegnoDi(x) {
+    const type = String((x && x.type) || '').toUpperCase();
+    if (!TIPO.test(type) || SENZA_BOTTONE_RIAPERTA.includes(type)) return null;
+    const azione = azioneDi(x);
+    if (!azione) return null;
+    const grezzo = x._output && typeof x._output === 'object' && !Array.isArray(x._output) ? x._output : null;
+    const output = grezzo && RIDUCI[type] ? RIDUCI[type](grezzo) : grezzo;
+    const cambi = (Array.isArray(x._cambi) ? x._cambi : []).map((c) => (typeof c === 'string' ? c : c && c.id))
+      .filter((id) => typeof id === 'string' && !!id && id.length <= 200).slice(0, 50);
+    const domanda = typeof x._domanda === 'string' && /^[a-z]{1,12}$/.test(x._domanda) ? x._domanda : '';
+    const perche = domanda && typeof x._perche === 'string' ? breve(x._perche, MAX_MOTIVO) : '';
+    const r = {
+      azione, eseguita: x._executed !== false, ...(output ? { output } : {}), ...(cambi.length ? { cambi } : {}),
+      ...(domanda ? { domanda } : {}), ...(perche ? { perche } : {}),
+    };
+    let json = '';
+    try { json = JSON.stringify(r); } catch (_) { return null; }
+    return json.length <= MAX_AZIONE ? JSON.parse(json) : null;
+  }
+  function daRidisegno(type, r) {
+    if (!r || typeof r !== 'object' || !r.azione || typeof r.azione !== 'object' || Array.isArray(r.azione)) return null;
+    return {
+      ...r.azione, type, _executed: r.eseguita !== false,
+      ...(r.output && typeof r.output === 'object' ? { _output: r.output } : {}),
+      ...(Array.isArray(r.cambi) ? { _cambi: r.cambi.map((id) => ({ id })) } : {}),
+      ...(r.domanda ? { _domanda: r.domanda } : {}), ...(r.perche ? { _perche: r.perche } : {}),
+    };
+  }
+  // Riletta, la voce passa dalla stessa riduzione: una voce scritta altrove non porta di più.
+  const ridisegnoRiletto = (type, r) => { const a = daRidisegno(type, r); return a ? ridisegnoDi(a) : null; };
+  // Quale voce rimpiazzare quando un bottone cambia stato dopo (#1685.5): niente di segreto, basta che due voci diverse
+  // della stessa chat non si confondano.
+  function firmaRidisegno(r) {
+    let s = '';
+    try { s = JSON.stringify(r); } catch (_) { return ''; }
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, '0');
+  }
+  // L'azione che la chat riaperta ripassa alla scelta dei bottoni, o null. Le voci di prima del ridisegno tengono i loro
+  // campi (file, collegamento, pagine salvate, evento, conferma da dare): valgono come allora.
+  function azioneRiaperta(v) {
+    if (!v || typeof v !== 'object' || !TIPO.test(String(v.type || ''))) return null;
+    const type = v.type;
+    const fatta = v.esito !== FALLITO && v.esito !== CHIESTO;
+    if (v.esito === CHIESTO && v.azione && v.conferma) {
+      return {
+        ...v.azione, type, _executed: false,
+        _confirm: { level: v.conferma.livello, text: v.conferma.testo, ...(v.conferma.parti ? { parti: v.conferma.parti } : {}) },
+        ...(v.conferma.domanda ? { _domanda: v.conferma.domanda } : {}),
+      };
+    }
+    if (type === 'APRI_FILE' && fatta && v.file && percorsoDelDisco(v.file.percorso)) {
+      return { type, percorso: v.file.percorso, etichetta: v.file.etichetta || '', _executed: true };
+    }
+    if (type === 'NAVIGA' && fatta && v.link) return { type, url: v.link.url, label: v.link.etichetta || '', _executed: true };
+    if (type === 'CERCA_SALVATE' && fatta && v.salvate) return { type, _executed: true, _output: { pagine: v.salvate, nominate: v.salvate.map((p) => p.id) } };
+    if (type === 'EVENTO_CALENDARIO' && v.esito === PROPOSTO && v.evento) return { type, _output: { proposta: true, evento: v.evento } };
+    if (v.ridisegno) return daRidisegno(type, v.ridisegno);
+    // Le chat salvate prima del ridisegno: l'appunto non ha bisogno d'altro per riaprire l'editor.
+    if (type === 'SALVA_APPUNTO' && fatta) return { type, _executed: true };
+    return null;
+  }
+  // Una voce che i campi di prima sanno già ridisegnare non ne porta un altro.
+  const giaRidisegnata = (v) => !!(v.file || v.link || v.salvate || v.evento || (v.azione && v.conferma));
+  function conRidisegno(voce, x) {
+    if (!voce || voce.esito === CHIESTO && x._confirm || giaRidisegnata(voce)) return voce;
+    const R = global.SN_RIGHE_ATTIVITA;
+    if (!R || typeof R.bottoneSotto !== 'function' || !R.bottoneSotto(x)) return voce;
+    const r = ridisegnoDi(x);
+    return r ? { ...voce, ridisegno: r } : voce;
+  }
   // `x`: l'azione del turno (coi campi `_` che Filo le scrive) o una voce già fatta, che torna ripulita.
   function voceArchivio(x) {
     if (!x || typeof x !== 'object') return null;
