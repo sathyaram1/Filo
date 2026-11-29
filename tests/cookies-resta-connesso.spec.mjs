@@ -1154,21 +1154,45 @@ test('«Resta connesso» con la scheda dove stai scrivendo: i cookie che il sito
 
 // Host di accesso noti che Electron apre ancora in http (come in tests/pagina-come-chrome.spec.mjs): si usa il primo.
 const HOST_DI_ACCESSO = ['login.live.com', 'filo.auth0.com', 'filo.b2clogin.com'];
+// Due domini di Google che Electron apre in http; youtube.com si apre solo in https, e vale come loro (dominiGoogle.js).
+const GOOGLE = ['www.google.it', 'www.google.com'];
+
+async function hostDiAccesso(shell, sito) {
+  for (const h of HOST_DI_ACCESSO) {
+    const n = sito.visite('/idp-accesso');
+    await shell.evaluate((u) => window.filoShell.tabs.open(u), `http://${h}:${sito.port}/idp-accesso`);
+    if (await expect.poll(() => sito.visite('/idp-accesso'), { timeout: 3_000 }).toBe(n + 1).then(() => true, () => false)) return h;
+  }
+  expect(null, `nessun host di accesso si apre più in http: ${HOST_DI_ACCESSO.join(', ')}`).not.toBeNull();
+  return null;
+}
 
 test.describe('finestrella e pagina d\'accesso nella scheda', () => {
-  test.use({ hostInPiu: HOST_DI_ACCESSO });
+  test.use({ hostInPiu: [...HOST_DI_ACCESSO, ...GOOGLE] });
+
+  test('una scheda di Google, come YouTube, si aggiorna quando la finestrella torna su un altro dominio di Google e la chiudi lì; chiusa sulla pagina d\'accesso resta ferma', async ({ app, shell }) => {
+    test.setTimeout(120_000);
+    const sito = await sitoConAccesso();
+    try {
+      const host = await hostDiAccesso(shell, sito);
+      const page = await apri(app, shell, `http://${GOOGLE[0]}:${sito.port}/g?idp=${host}&torna=${encodeURIComponent(`http://${GOOGLE[1]}:${sito.port}`)}`);
+      const n = sito.visite('/g');
+      await finestrellaDa(app, page, '#google-g-ferma', { chiudi: true });
+      await sleep(4000);
+      expect(sito.visite('/g')).toBe(n);
+
+      await finestrellaDa(app, page, '#google-g', { chiudi: '/oauth/fine' });
+      await expect.poll(() => sito.visite('/g'), { timeout: 10_000 }).toBe(n + 1);
+    } finally {
+      await sito.chiudi();
+    }
+  });
 
   test('la scheda passata alla pagina d\'accesso mentre la finestrella era aperta si ricarica dopo l\'accesso', async ({ app, shell }) => {
     test.setTimeout(120_000);
     const sito = await sitoConAccesso();
     try {
-      let host = null;
-      for (const h of HOST_DI_ACCESSO) {
-        const n = sito.visite('/idp-accesso');
-        await shell.evaluate((u) => window.filoShell.tabs.open(u), `http://${h}:${sito.port}/idp-accesso`);
-        if (await expect.poll(() => sito.visite('/idp-accesso'), { timeout: 3_000 }).toBe(n + 1).then(() => true, () => false)) { host = h; break; }
-      }
-      expect(host, `nessun host di accesso si apre più in http: ${HOST_DI_ACCESSO.join(', ')}`).not.toBeNull();
+      const host = await hostDiAccesso(shell, sito);
 
       const page = await apri(app, shell, `${sito.a}/pubblica`);
       await page.locator('#google-lenta').click();
