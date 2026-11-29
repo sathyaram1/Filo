@@ -95,7 +95,8 @@ const VERSO = /^(?:in|a|con|to|into|en|zu|auf|à|por|with)$/u;
 const MODO = /^(?:fretta|furia|tempo|ritardo|anticipo|automatico|modo|maniera|segreto|chiaro|silenzio|sicurezza|tutt[ie]|ogni|entrambi|qualche|qualcosa|ufficio|casa|macchina|treno|viaggio|vacanza|pausa|mattinata|giornata|serata|nottata|settimana|something|anything|everything|all|every|both|each)$/u;
 // Un verbo all'infinito dopo un modale («deve restare», «dovrebbe bastare») e un participio dopo l'ausiliare del passivo
 // («viene rifiutata», «va recuperata», «was leaked») sono il discorso; «deve essere» e «è» restano annunci.
-const MODALE = /^(?:dev[eio]|devono|dovr(?:ebbe|ebbero|à|anno)|può|puo|possono|potr(?:ebbe|ebbero|à|anno)|vuole|must|should|could|can|will|would|may|might)$/u;
+let modale = null;
+const MODALE = { test: (w) => (modale || (modale = new RegExp(`^(?:${GUARDIANO().MODALI})$`, 'iu'))).test(w) };
 const INFINITO = /^\p{L}{2,}(?:are|ere|ire)$/u;
 const PASSIVO = /^(?:viene|vengono|verrà|veniva|va|vanno|andrà|stat[aoie]|was|were|been|got|gets|getting|being)$/u;
 const PARTICIPIO = /^(?:\p{L}{3,}(?:at|it|ut)[aoie]|\p{L}{3,}ed)$/u;
