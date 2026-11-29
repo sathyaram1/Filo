@@ -795,7 +795,7 @@
     if (n <= 1) return String(pagine[0] == null ? '' : pagine[0]);
     const token = Math.ceil(pagine.reduce((t, p) => t + p.length, 0) / CARATTERI_PER_TOKEN);
     const seguito = k < n ? ` Il seguito con filo(esito) id "${id}" e da ${k + 1}, se ti serve.` : ' È l\'ultima.';
-    return `${pagine[k - 1]}\n\n[Esito lungo circa ${token.toLocaleString('it-IT')} token: pagina ${k} di ${n}.${seguito}]`;
+    return `${pagine[k - 1]}\n\n[Esito lungo circa ${token.toLocaleString('it-IT', { useGrouping: true })} token: pagina ${k} di ${n}.${seguito}]`;
   }
   // Il giro dopo parte se le richieste del turno, lui compreso, stanno nel budget; il primo parte sempre. Una stima
   // mancata vale il minimo, così un turno non gira senza fine perché non si sa misurare.
