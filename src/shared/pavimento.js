@@ -1455,6 +1455,7 @@
           if (!x.valore) continue;
           const v = String(x.valore);
           if (lettura !== s && !(Number.isInteger(x.inizio) ? s.startsWith(v, x.inizio) : s.includes(v))) continue;
+          if (chiamataNelCodice(v, s)) continue;
           out.push(s === piano ? x : nelTestoVero(x, piano, s));
         }
       }
