@@ -265,6 +265,7 @@ module.exports = {
   SALVA_APPUNTO: azioneSalvaAppunto,
   SALVA_LEZIONE: azioneSalvaLezione,
   ESPANDI_FILO: azioneEspandiFilo,
+  LEGGI_ESITO: azioneLeggiEsito,
   CERCA_CHAT: azioneCercaChat,
   CANCELLA_ARCHIVIO: azioneCancellaArchivio,
   CANCELLA_PAGINE: azioneCancellaPagine,
