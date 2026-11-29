@@ -737,9 +737,12 @@
     if (v.type === 'FERMATA') return { icona: '🔒', testo: riga || 'Fermata: avrebbe portato fuori un segreto', fallita: true };
     // La riga a pezzi, se il testo altrui c'è: chi disegna lo mette nel suo riquadro (#592.25).
     const parti = partiDellaRiga(v.parti, riga);
+    // Conferma da dare e azione non riuscita: le righe le compone il diario in diretta, una forma sola (#1685.5).
+    const R = global.SN_RIGHE_ATTIVITA;
+    const comeNelDiario = (r) => ({ icona: r.icon, testo: r.text, fallita: true, ...(r.parti ? { parti: r.parti } : {}), ...(r.title ? { title: r.title } : {}) });
     if (v.esito === CHIESTO) {
-      const testo = `Conferma chiesta${riga ? ` · ${riga}` : ''}`;
-      return { icona: '❔', testo, fallita: true, ...(parti ? { parti: ['Conferma chiesta · ', ...parti] } : {}) };
+      if (R) return comeNelDiario(R.rigaConfermaChiesta({ text: riga, parti }, v.type));
+      return { icona: '❔', testo: `Conferma chiesta${riga ? ` · ${riga}` : ''}`, fallita: true };
     }
     if (v.esito === FALLITO && v.senzaEffetto === true) {
       return { icona: icona(v.icona) ? v.icona : '•', testo: riga || 'Era già così', fallita: true, ...(parti ? { parti } : {}) };
@@ -747,14 +750,9 @@
     if (v.esito === FALLITO) {
       const perche = pulito(v.motivo);
       const pezziPerche = perche ? partiDellaRiga(v.motivoParti, perche) : null;
-      // Detta come la dice il diario in diretta («Sveglia non impostata»); senza etichetta, la cosa tentata.
-      const R = global.SN_RIGHE_ATTIVITA;
       const no = v.no === true || v.motivo === MOTIVO_NO;
-      const etichetta = R ? R.etichettaNonFatta(v.type, { no, partita: v.partita === true }) : '';
-      const testo = [etichetta || 'Non riuscita', etichetta ? '' : riga, perche].filter(Boolean).join(' · ');
-      const testa = etichetta || !parti ? [[etichetta || 'Non riuscita', etichetta ? '' : riga].filter(Boolean).join(' · ')] : ['Non riuscita · ', ...parti];
-      const aPezzi = (!etichetta && parti) || pezziPerche ? [...testa, ...(perche ? [' · ', ...(pezziPerche || [perche])] : [])] : null;
-      return { icona: '⚠', testo, fallita: true, ...(aPezzi ? { parti: aPezzi } : {}) };
+      if (R) return comeNelDiario(R.rigaNonRiuscita(v.type, { no, partita: v.partita === true, perche: pezziPerche || perche }));
+      return { icona: '⚠', testo: ['Azione non riuscita', perche].filter(Boolean).join(' · '), fallita: true };
     }
     if (!riga) return null;
     return { icona: '✓', testo: riga, fallita: false, ...(parti ? { parti } : {}) };
