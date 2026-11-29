@@ -643,7 +643,8 @@
   const DIMENTICATA_IN_TESTA = `(?:se[ \\t]+)?(?:hai|avete|if[ \\t]+you|you)[ \\t]+(?:${global.SN_GUARDIANO_STATICO.DIMENTICATA})`;
   const TITOLO_DI_PASSI = `[ \\t]*(?:(?:[^\\n|\\t:：]{0,25}?[ \\t])?(?:per|come|to|how[ \\t]+to|para|pour|um)[ \\t]+${VERBO_DEI_PASSI}|${CAMBIO_IN_TESTA}|${DIMENTICATA_IN_TESTA})`
     + `(?:[ \\t]+(?:la|il|lo|le|the|your|a|an|una|un|tua|mia|sua|vostra|nuova|new|votre|ta|ton|tu|su|deine?|ihre?|das))*[ \\t]+${ETICHETTA}[^\\n:：]{0,40}?[:：]`;
-  const PRIMA = `(?:^|[\\n|\\t])(?!${TITOLO_DI_PASSI})[^\\n|\\t:：=.!?;,]{0,30}?`;
+  const PRIMA = `(?:^|[\\n|\\t])[^\\n|\\t:：=.!?;,]{0,30}?`;
+  const TITOLO_IN_TESTA = new RegExp(`^${TITOLO_DI_PASSI}`, 'i');
   // Il titolo dei passi anche all'imperativo e per chi l'ha dimenticata («Cambia la password:», «Forgot your password:»):
   // sotto, una riga di più parole è un passo, non la password. Una regola sola per il pavimento e il correttore (#2776).
   // «messo» in testa è «Change» come lo riscrive la lettura dei cambi.
