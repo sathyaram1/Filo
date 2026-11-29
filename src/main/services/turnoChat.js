@@ -472,9 +472,18 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     return EsitiAPagine.nelTetto(testo, { tetto: tettiChat ? tettiChat.esito : undefined, fonte, tipo: lista[0].type, incognito });
   };
   const testoDellEsito = (x, giro) => esitoNelTetto(toolResultText(x, giro), x.rendered || x.action);
+  // Gli esiti di più azioni scritti insieme: il tetto vale per ognuno. Sotto il tetto il blocco resta quello di sempre.
+  const esitiNelTetto = (azioni) => {
+    const testo = observationsForPrompt(azioni);
+    const tetto = tettiChat ? tettiChat.esito : undefined;
+    if (!Array.isArray(azioni) || azioni.length < 2 || globalThis.SN_FILO_CONTESTO.pagineDellEsito(testo, tetto).length <= 1) {
+      return esitoNelTetto(testo, azioni);
+    }
+    return azioni.map((a) => esitoNelTetto(observationsForPrompt([a]), a)).filter((t) => String(t || '').trim()).join('\n\n');
+  };
   const componiFilo = (tetti) => ContestoFilo.componi({
     chatId, userMessage: internal ? null : String(userMessage || ''), storia: threadHistory, tetti,
-    osserva: (azioni) => esitoNelTetto(observationsForPrompt(azioni), azioni),
+    osserva: esitiNelTetto,
     immagini: fotoNelTratto && !modelliSenzaFoto.has(modelloChat), senzaEsiti: senzaEsitiVecchi,
   });
   try {
