@@ -121,7 +121,10 @@ test('rD una rinomina ancora da confermare, confermata nella chat riaperta: «An
     await expect(btn).toBeVisible({ timeout: 8_000 });
     await btn.click();
     await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('Bolletta luce marzo');
+    console.log('POPUP>>>', await confirmText(page));
     await clickConfirm(page, 'ok');
+    await page.waitForTimeout(3000);
+    console.log('BOLLA>>>', await page.locator('.dash-bubble-filo').last().innerText(), readdirSync(dir));
     await expect.poll(() => readdirSync(dir), { timeout: 10_000 }).toEqual(['Bolletta luce marzo.txt']);
     const annulla = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: /^↺ Annulla$/ });
     await expect(annulla, 'confermata nella chat riaperta, il nome di prima si rimette dal suo bottone').toHaveCount(1, { timeout: 8_000 });
