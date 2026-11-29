@@ -661,7 +661,8 @@
   };
   const rigaDelTitolo = (s, i) => {
     const da = /[\n|\t]/.test(s[i] || '') ? i + 1 : i;
-    return titoloDeiPassi(s.slice(s.lastIndexOf('\n', da - 1) + 1).split('\n')[0]);
+    const riga = s.slice(s.lastIndexOf('\n', da - 1) + 1).split('\n')[0];
+    return TITOLO_IN_TESTA.test(riga) || titoloDeiPassi(riga);
   };
   // Le righe vuote che il valore sotto l'etichetta sola può avere sopra, un conto solo per la parola, la frase e la
   // riga sotto (rigaSotto): fra due paragrafi del Markdown se ne trovano anche tre (#2673.10).
