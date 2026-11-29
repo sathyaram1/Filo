@@ -206,6 +206,9 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (a >= 0 && /[:=]$/.test(parole[a]) && PAROLA_DI_CODICE.test(w)) return true;
   if (a >= 0) {
     if (AZIONE_IN_TESTA.test(prima)) return true;
+    // «è attaccata al frigo», «è scritta sul retro»: un participio col suo complemento dice dov'è, non qual è.
+    const poi = p[k + 1] || '';
+    if (k === a + 1 && /^\p{L}{2,}(?:at|it|ut)[aoie]$/u.test(w) && (PREPOSIZIONE.test(poi) || LUOGO.test(poi))) return true;
     // «aggiornata correttamente»: un avverbio di modo, salvo subito dopo i due punti.
     if (DI_MODO.test(w) && !/[:=：]$/.test(parole[a])) return true;
     for (let i = a + 1; i < k; i++) {
