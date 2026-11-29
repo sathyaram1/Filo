@@ -757,8 +757,7 @@
       const perche = pulito(v.motivo);
       const pezziPerche = perche ? partiDellaRiga(v.motivoParti, perche) : null;
       const no = v.no === true || v.motivo === MOTIVO_NO;
-      if (R) return comeNelDiario(R.rigaNonRiuscita(v.type, { no, partita: v.partita === true, perche: pezziPerche || perche }));
-      return { icona: '⚠', testo: ['Azione non riuscita', perche].filter(Boolean).join(' · '), fallita: true };
+      return comeNelDiario(R.rigaNonRiuscita(v.type, { no, partita: v.partita === true, perche: pezziPerche || perche }));
     }
     if (!riga) return null;
     return { icona: '✓', testo: riga, fallita: false, ...(parti ? { parti } : {}) };
