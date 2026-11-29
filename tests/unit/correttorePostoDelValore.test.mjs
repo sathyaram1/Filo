@@ -146,9 +146,9 @@ test('il PIN vero dopo quello di fabbrica resta fuori, una regola sola per corre
     'pin di fabbrica 0000, il mio 4821', 'il pin di fabbrica era 0000; ora il mio è 4821']) {
     assert.ok(!alCorrettore(f).includes('4821'), `${f} -> ${alCorrettore(f)}`);
   }
-  const G = globalThis.SN_GUARDIANO_STATICO;
-  assert.ok(G.segretiNelTesto('ho cambiato il pin di fabbrica in 4821').some((v) => v.valore === '4821'));
-  assert.ok(!G.segretiNelTesto('il PIN predefinito è 0000').some((v) => v.valore === '0000'));
+  // La protezione davanti ai modelli usa la stessa regola: il PIN cambiato resta fuori, quello di fabbrica no.
+  assert.ok(P.trova('ho cambiato il pin di fabbrica in 4821').some((v) => v.valore === '4821'));
+  assert.ok(!P.trova('il PIN predefinito è 0000').some((v) => v.valore === '0000'));
 });
 
 test('le forme del discorso arrivano intere: tabelle di requisiti, programmi, codice, esiti, risposte, anni (#2776 giro 2)', () => {
