@@ -191,8 +191,6 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
     const vecchia = /^(?:da|from)$/u.test(p[i]) && i === k - 1 && cambiata(i) && p.slice(k + 1).some((x) => VERSO.test(x));
     if (!vecchia) return true;
   }
-  // «and press enter»: dopo una congiunzione in testa riparte la frase («e» vale «è» sotto).
-  if (k > 0 && FERMA.test(p[0]) && !/^e['’]?$/u.test(p[0])) return true;
   if (k > 0 && MODALE.test(p[k - 1]) && INFINITO.test(w) && !/^(?:essere|diventare)$/u.test(w)) return true;
   if (k > 0 && PASSIVO.test(p[k - 1]) && PARTICIPIO.test(w)) return true;
   // Il verbo di cambio presenta il valore con «in» o «to» (sopra); da solo solo quello che fa da «è» («diventata …»).
