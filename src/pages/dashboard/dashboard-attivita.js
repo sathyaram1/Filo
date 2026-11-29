@@ -1270,11 +1270,6 @@
 
   // #845 — le pagine salvate che la risposta nomina: il clic fa quello della lista «Aperti per dopo» (la apre e la
   // toglie), il tasto destro ha le sue voci, e si trascinano come un link.
-  function salvateDaMostrare(a) {
-    const o = a && a._output;
-    if (!isType(a, 'CERCA_SALVATE') || a._executed === false || !o || !Array.isArray(o.pagine) || !Array.isArray(o.nominate)) return [];
-    return o.nominate.map((id) => o.pagine.find((p) => p && p.id === id)).filter((p) => p && /^https?:\/\//i.test(String(p.url || '')));
-  }
   async function apriSalvataDaChat(btn, p, { tieni = false } = {}) {
     if (btn.dataset.inCorso) return;
     btn.dataset.inCorso = '1';
