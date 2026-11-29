@@ -242,11 +242,13 @@ test('a «quali dati condividi?» il documento sulla privacy arriva al modello, 
 
   const completa = calls[2].messages.filter((x) => x.role === 'tool').pop();
   const interoCompleta = await app.evaluate(() => globalThis.SN_TRANSPARENCY.asText('privacy-completa'));
+  const tetto = await app.evaluate(() => globalThis.SN_FILO_CONTESTO.TETTI_DI_SERIE.esito * globalThis.SN_FILO_CONTESTO.CARATTERI_PER_TOKEN);
+  expect(interoCompleta.length, 'il documento è più lungo del tetto di un esito').toBeGreaterThan(tetto);
   expect(completa.content).toContain('Safe Browsing');
-  expect(completa.content).toContain('I punti deboli');
   expect(completa.content).not.toContain('NON esiste');
   expect(completa.content, 'il documento arriva tagliato').not.toContain('documento troncato');
-  expect(completa.content.length).toBeGreaterThanOrEqual(interoCompleta.length);
+  expect(completa.content.length).toBeLessThanOrEqual(tetto);
+  expect(completa.content).toMatch(/\[Esito lungo circa [\d.]+ token: pagina 1 di \d+\. Il seguito con filo\(esito\) id "esito-[0-9a-f]+" e da 2, se ti serve\.\]$/);
 });
 
 // #888 — «quanto costa Filo?»: prima l'agente chiedeva la sezione su come Filo
