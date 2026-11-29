@@ -107,20 +107,26 @@ test('un messaggio con gli strumenti conta i giri, ogni strumento col suo esito 
   expect(await turni(app)).toEqual(prima);
 });
 
-test('arrivato al tetto dei giri, «Continua» si conta come tale, col turno al tetto', async ({ app }) => {
+test('arrivato al budget del messaggio, «Continua» si conta come tale, col turno nella fascia dei suoi giri', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
-  await copione(app, [...Array.from({ length: 12 }, (_, i) => ({ toolCalls: [leggi(`t${i}`)] })), { text: 'Ripreso.' }]);
+  // Il budget più piccolo che il campo ammette: il turno si ferma dopo pochi giri (#1563.1).
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ contestoFilo: { budget: 100000 } }));
+  await copione(app, Array.from({ length: 30 }, (_, i) => ({ toolCalls: [leggi(`t${i}`)] })));
   await chiedi(page, 'leggi tutto quello che puoi');
   const continua = page.locator('.dash-continua');
   await expect(continua).toBeVisible({ timeout: 30_000 });
-  await expect.poll(() => turni(app), { timeout: 8_000 }).toEqual({ 'tetto_giri|tetto': 1 });
-  expect((await strumenti(app))['CAPACITA_DETTAGLIO|eseguito']).toBe(12);
-  expect((await oggi(app)).azioniPerGiro).toEqual({ 'filo-chat': { a1: 12 } });
+  await expect.poll(async () => (await strumenti(app))['CAPACITA_DETTAGLIO|eseguito'] || 0, { timeout: 8_000 }).toBeGreaterThan(0);
+  const giri = (await strumenti(app))['CAPACITA_DETTAGLIO|eseguito'];
+  expect(giri).toBeLessThan(12);
+  const fascia = giri <= 3 ? `g${giri}` : giri <= 6 ? 'g4_6' : 'g7_11';
+  await expect.poll(() => turni(app), { timeout: 8_000 }).toEqual({ [`tetto_giri|${fascia}`]: 1 });
+  expect((await oggi(app)).azioniPerGiro).toEqual({ 'filo-chat': { a1: giri } });
+  await copione(app, [{ text: 'Ripreso.' }]);
   await continua.click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ripreso.' })).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => conto(app, 'chatReazioni', 'continua_tetto_giri'), { timeout: 8_000 }).toBe(1);
-  await expect.poll(() => turni(app), { timeout: 8_000 }).toEqual({ 'tetto_giri|tetto': 1, 'risposta|g1': 1 });
+  await expect.poll(() => turni(app), { timeout: 8_000 }).toEqual({ [`tetto_giri|${fascia}`]: 1, 'risposta|g1': 1 });
 });
 
 test('fermare prima del testo, riprendere, scrivere mentre lavora e Riprova sono reazioni, coi loro turni', async ({ app }) => {
