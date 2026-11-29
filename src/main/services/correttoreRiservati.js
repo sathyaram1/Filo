@@ -117,7 +117,7 @@ const DUBBIO = { test: (w) => RT().DUBBIO.test(w) };
 const ALMENO = /^(?:at|least|most|almeno|massimo|minimo)$/u;
 // Il codice: una riga che comincia con una parola chiave, finisce col punto e virgola o confronta. Lì il valore è solo
 // fra virgolette; il resto sono nomi di variabili e chiamate.
-const RIGA_DI_CODICE = /^\s*(?:const|let|var|if|else|while|for|return|await|def|elif)(?![\p{L}\p{N}_$])|;\s*$|[!=]==?(?!=)|[\p{L}\p{N}_$]\([^)]*\)/u;
+const RIGA_DI_CODICE = /^\s*(?:const|let|var|if|else|while|for|return|await|def|elif)(?![\p{L}\p{N}_$])|;\s*$|!==?|===?|[\p{L}\p{N}_$]\([^)]*\)/u;
 // Il nome con davanti un altro nome e «delle» è un argomento, non una password: «il gestore delle password è Bitwarden».
 const DI_PIU = /(?:^|\s)(\p{L}{3,})\s+(?:delle|dei|degli|of)\s*$/u;
 const UNA_DI = /^(?:una|uno|alcune|alcuni|due|tre|tutte|tutti|one|some|all|each|both|either|neither)$/u;
