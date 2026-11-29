@@ -1114,11 +1114,15 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Il primo giro che risponde porta nella cronologia anche l'attesa prima del modello: chi aspetta la vive (#1097.1).
   let tempiPrima = { preparazioneMs: Date.now() - inizioTurno, ...(attesePrimaDelModello || {}) };
   try {
-    for (let round = 1; round <= MAX_ROUNDS; round++) {
+    for (let round = 1; ; round++) {
       if (turno.fermato) { fermato = true; break; }
       if (turno.seguiti.length) await leggiSeguiti();
       await compattaSeServe(round);
       if (pagineLette.length) await pagineNellaFinestra();
+      // Un giro che sforerebbe il budget non parte: il turno finisce col «Continua», che riparte con un budget nuovo.
+      const prossima = filo && tettiChat ? ultimaStima : await stimaRichiesta();
+      if (!globalThis.SN_FILO_CONTESTO.giroNelBudget({ spesi: tokenDelTurno, prossima, budget: budgetDelTurno(), primo: round === 1 })) break;
+      tokenDelTurno += Math.max(globalThis.SN_FILO_CONTESTO.GIRO_MIN, prossima || 0);
       // La scheda scrive la riga del ripiego sotto la risposta: niente avviso in più (#662).
       const giro = () => handleAIRequest({
         action: ACTIONS.FILO_CHAT,
