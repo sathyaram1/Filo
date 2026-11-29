@@ -482,7 +482,12 @@ export function testoDelloSmistamento(op, reply = {}) {
     const azione = r.etichetta ? `, applicata: ${visibile(r.etichetta)}` : '';
     return `OK: risposta automatica col principio di ${visibile(r.principio || '?')}${azione}. L'owner la vede fra le risposte automatiche e può riaprirla.${fine}`;
   }
-  if (op === 'pubblica') return `OK: ${visibile(r.id || 'la domanda')} è aperta all'owner, riscritta; il testo di chi l'aveva chiesta resta nelle note per gli agenti.${fine}`;
+  if (op === 'pubblica') {
+    // #2783: allineata, chi lavora riceve il testo di chi chiedeva; se no la riscrittura, con la fiducia del biglietto.
+    const lavoro = r.allineata === true ? ' Le scelte sono quelle di chi chiedeva (allineata): chi lavora riceve il suo testo.'
+      : r.allineata === false ? ' Le scelte non sono allineate a quelle di chi chiedeva: chi lavora riceve la tua riscrittura, con la fiducia del tuo biglietto.' : '';
+    return `OK: ${visibile(r.id || 'la domanda')} è aperta all'owner, riscritta; il testo di chi l'aveva chiesta resta nelle note per gli agenti.${lavoro}${fine}`;
+  }
   return 'OK.';
 }
 
