@@ -823,8 +823,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   };
 
   // IL GIRO: il modello chiama le azioni, il main le esegue e gli rimanda gli esiti, finché
-  // risponde senza chiamare: quello è il testo. Il tetto ai giri è la rete contro i loop.
-  const MAX_ROUNDS = 12;
+  // risponde senza chiamare: quello è il testo. La rete contro i loop è il budget del turno, i token che le sue richieste
+  // mandano in tutto, non un numero di giri (SPEC-CONTESTO § Gli esiti degli strumenti).
+  let tokenDelTurno = 0;
+  const budgetDelTurno = () => (tettiChat ? tettiChat.budget : globalThis.SN_FILO_CONTESTO.TETTI_DI_SERIE.budget);
   const rawActions = [];
   // Le letture delle schede lasciate nel messaggio restano col turno: nei turni dopo il modello le ritrova come le sue.
   const renderedActions = [...lettureGettoni];
