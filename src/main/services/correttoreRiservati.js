@@ -23,7 +23,9 @@ const CAMBIO = () => cambio || (cambio = ((G) => new RegExp(`^(?:${G.CAMBI}|${G.
 let avverbio = null;
 const AVVERBIO = () => avverbio || (avverbio = ((G) => new RegExp(`^(?:${G.AVVERBIO}|${G.AVVERBI})$`, 'iu'))(GUARDIANO()));
 let proprieta = null;
-const PROPRIETA = () => proprieta || (proprieta = new RegExp(`^(?:${GUARDIANO().PROPRIETA_PASSWORD}|lunghezza|requisit[io]|regol[ae]|criteri|complessit[aà]|scadenza)$`, 'iu'));
+// Le proprietà della password, non il valore: «password manager», «Password: lunghezza» (guardiano e pavimento).
+const PROPRIETA = (w) => (proprieta || (proprieta = new RegExp(`^(?:${GUARDIANO().PROPRIETA_PASSWORD})$`, 'iu'))).test(w)
+  || !!(PAV().SPIEGA && PAV().SPIEGA.proprieta && PAV().SPIEGA.proprieta.test(w));
 // Dove sta («sul retro del router», «nel portachiavi») e di chi è («del conto», «dell'email»): una parola sola dopo,
 // così «sul retro gattonero» lascia fuori il valore. «in», «a», «con» no: «cambiata in gattonero» lo presenta.
 const LUOGO = /^(?:sul|sullo|sulla|sui|sugli|sulle|su|nel|nello|nella|nei|negli|nelle|dal|dallo|dalla|dai|dagli|dalle|sotto|sopra|dietro|dentro|presso|per|ogni|on|under|behind|inside|near|every)$/;
