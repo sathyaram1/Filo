@@ -621,9 +621,12 @@ const aGriglia = (entries) => !!(entries && entries[0] && entries[0].type === 'g
 function partiDellaGriglia(entries) {
   const celle = [];
   const info = [];
+  const righe = [];
   for (const e of entries || []) {
     if (!e || e.type === 'separator' || e.type === 'griglia') continue;
     if (e.info) info.push(e);
+    // Una voce con `hint` è un dato con la sua azione detta a parole (i permessi del sito, #2087): resta riga di testo.
+    else if (e.hint && !e.disabled) righe.push(e);
     else celle.push(e);
   }
   // Un tasto per icona: la prima lettera del nome ancora libera.
