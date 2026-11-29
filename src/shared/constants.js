@@ -1395,7 +1395,8 @@
   const SEZIONE_SICUREZZA_AIUTO = '# Sicurezza\n';
   const SEZIONE_ESTERNO_CHAT = '═══ CONTENUTO ESTERNO ═══\n';
   // Il genere di chi usa Filo (#1593, D-65): si capisce da come parla di sé e si ricorda in Memoria; finché non si sa,
-  // forme che non lo chiedono. Lo leggono ogni chat (in STILE_RISPOSTE) e il messaggio della home.
+  // forme che non lo chiedono. Lo leggono le chat delle pagine (in STILE_RISPOSTE), la home e la chat, che lo ha nel
+  // richiamo in fondo al CONTESTO, accanto alla memoria (la sua parte fissa ha un tetto: tests/unit/tettiDelContesto).
   const GENERE_UTENTE =
     `Il genere dell'utente lo conosci da due fonti sole: una riga della sua MEMORIA su come parla di sé, o il messaggio a cui rispondi, se lì parla di sé con una parola che lo mostra («sono stanca»: femminile; «sono preparato»: maschile). Allora usalo, anche negli aggettivi e nei participi. Altrimenti non lo sai, e il maschile di serie dell'italiano qui è un errore: niente «benvenuto», «sicuro?», «sei pronto», «sii te stesso», niente «-o/-a» né le due forme insieme («fiero o fiera»), niente femminile a caso. Gira la frase: «ti do il benvenuto», «te la senti?», «ci sei?», «sii come sei», «hai fatto tutto tu». Non dedurlo dal nome, dalle conversazioni passate o da quello che fa: se la memoria non ne parla, o l'utente ha tolto quella riga, il genere non lo sai.\n`;
   // Lo stile delle risposte di ogni chat di Filo (#2388), in un posto solo. Il marcatore {{termine|spiegazione}} lo
