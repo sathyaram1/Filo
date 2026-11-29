@@ -519,12 +519,10 @@
         const coda = fineFrase(testo.slice(da, da + 200));
         const parole = coda.split(FRA_PAROLE).filter(Boolean).slice(0, PAROLE_DOPO);
         const prima = testo.slice(Math.max(0, m.index - 120), m.index).split(/[.!?;\n]/).pop();
-        // Il PIN di fabbrica sta sul manuale: non apre niente di nessuno (come nel guardiano e nel pavimento).
-        if (soloCifre && G && G.PREDEFINITO && G.PREDEFINITO.test(`${prima} ${m[0]} ${coda}`)) continue;
         for (const [k, w] of parole.entries()) {
           const t = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
           const cifre = /\d/.test(t);
-          if (cifre && DATA.test(t) && !annunciaSubito(parole, k)) continue;
+          if (soloCifre && cifre && G && G.PREDEFINITO && diFabbrica(G, prima, m[0], parole.slice(0, k).join(' '))) continue;
           const spiegata = !cifre && !!spiega && !!spiega(parole, k, { nome: m[0], prima });
           if (cifre ? soloAlnum(t).length < 4 : (soloCifre || spiegata || t.length < MIN_TOKEN || RIEMPITIVI.has(t))) continue;
           out.push({ valore: t, regola: cifre ? 'codice' : 'password' });
