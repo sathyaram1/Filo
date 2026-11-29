@@ -37,7 +37,7 @@ async function modello(app, giro) {
       if (Array.isArray(o.tools) && o.tools.length) return chat(o);
       return { model: o.attempts[0].model, provider: o.attempts[0].provider, usage: {}, text: '', toolCalls: [], finishReason: 'stop' };
     };
-  }, giro.toString().replace(/^[^{]*\{/, '').replace(/\}\s*$/, ''));
+  }, giro.toString());
 }
 
 test.afterEach(async ({ app }) => {
