@@ -2284,38 +2284,19 @@
     // Le conferme ridate di una stessa risposta restano un passo solo, come in diretta.
     const gruppo = { pendenti: new Set(), voci: [] };
     for (const v of lista) {
-      // Il file si racconta col suo bottone, come nella risposta in diretta.
-      if (v.type === 'APRI_FILE' && v.file && percorsoLocale(v.file.percorso)) {
-        wrap.appendChild(bottoneFile({ type: 'APRI_FILE', percorso: v.file.percorso, etichetta: v.file.etichetta || '', _executed: true }));
-        continue;
-      }
-      // Gli altri bottoni che la risposta lasciava da cliccare tornano come in diretta (#1294): pagina, appunto, salvate.
-      const giaFatta = v.esito !== E.FALLITO && v.esito !== E.CHIESTO;
-      const ridato = !giaFatta ? null
-        : v.type === 'NAVIGA' && v.link ? renderActionButton({ type: 'NAVIGA', url: v.link.url, label: v.link.etichetta || '', _executed: true }, { chat })
-          : v.type === 'SALVA_APPUNTO' ? renderActionButton({ type: 'SALVA_APPUNTO', _executed: true }, { chat })
-            : v.type === 'CERCA_SALVATE' && v.salvate ? bottoniSalvate({ type: 'CERCA_SALVATE', _output: { pagine: v.salvate, nominate: v.salvate.map((p) => p.id) } })
-              : null;
-      if (ridato) {
-        wrap.appendChild(ridato);
-        continue;
-      }
-      // L'evento ancora da aggiungere ritrova il suo bottone, come nella risposta in diretta (#1685).
-      if (v.type === 'EVENTO_CALENDARIO' && v.esito === E.PROPOSTO && v.evento) {
-        const btn = renderActionButton({ type: 'EVENTO_CALENDARIO', _output: { proposta: true, evento: v.evento } }, { chat });
-        if (btn) { wrap.appendChild(btn); continue; }
-      }
-      // La conferma rimasta senza risposta ritrova il suo bottone: il popup richiede il sì come allora (#1685).
-      if (v.esito === E.CHIESTO && v.azione && v.conferma) {
-        const btn = renderActionButton({
-          ...v.azione, type: v.type, _executed: false,
-          _confirm: { level: v.conferma.livello, text: v.conferma.testo, ...(v.conferma.parti ? { parti: v.conferma.parti } : {}) },
-          ...(v.conferma.domanda ? { _domanda: v.conferma.domanda } : {}),
-        }, { chat, gruppo });
-        if (btn) { wrap.appendChild(btn); continue; }
-      }
+      // Ogni bottone che la risposta lasciava da cliccare torna con la stessa scelta della diretta (#1294, #1685.5): la
+      // conferma ancora da dare richiede il sì come allora, il popup però non si riapre da solo.
+      const a = E.azioneRiaperta(v);
+      const btn = a && RA.bottoneSotto(a) ? renderActionButton(a, { chat, gruppo }) : null;
       const riga = E.rigaDellaVoce(v);
-      if (riga && (tutte || riga.fallita)) wrap.appendChild(makeActivityRow(riga.icona, riga.parti || riga.testo, null, riga.fumetto || ''));
+      const fumetto = riga ? riga.fumetto || riga.title || '' : '';
+      if (btn) {
+        // Riga e bottone come nel diario, tranne la domanda ancora aperta: il bottone la dice già.
+        if (riga && v.esito !== E.CHIESTO && RA.rigaEBottoneInsieme(a)) wrap.appendChild(makeActivityRow(riga.icona, riga.parti || riga.testo, null, fumetto));
+        wrap.appendChild(btn);
+        continue;
+      }
+      if (riga && (tutte || riga.fallita)) wrap.appendChild(makeActivityRow(riga.icona, riga.parti || riga.testo, null, fumetto));
       else if (riga) riuscite.push(riga.testo);
     }
     let nota = null;
