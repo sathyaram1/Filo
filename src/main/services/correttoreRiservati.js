@@ -168,9 +168,10 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (j < k) return true;
   // Una parola sola fra virgolette subito dopo il nome è il valore; due o più sono una voce («password «Gestisci account»»).
   if (/^[«“„"'‘]/u.test(parole[k]) && /[»”"'’]$/u.test(parole[k])) return false;
-  // Dopo il valore la frase può dire com'è: «la password gattonero vale per 30 giorni», «… non funziona».
+  // Dopo il valore la frase può dire com'è o dove va: «la password gattonero vale per 30 giorni», «… non funziona»,
+  // «scrivi la password gattonero nel campo».
   const poi = p[k + 1] || '';
-  return !(ultima || STATO.test(poi) || RT().PRESENTA_DATO.has(poi) || /^(?:vale|valgono|dura|serve)$/u.test(poi));
+  return !(ultima || STATO.test(poi) || LUOGO.test(poi) || RT().PRESENTA_DATO.has(poi) || /^(?:vale|valgono|dura|serve)$/u.test(poi));
 }
 function spiega(parole, k, posto) {
   if (!PAV().SPIEGA || !RT().PRESENTA_DATO) return false;
