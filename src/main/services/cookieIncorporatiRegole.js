@@ -4,9 +4,14 @@
 
 'use strict';
 
-// Nomi che dicono un accesso. I token anti-falsificazione e i cookie di consenso o statistica nascono anche senza entrare.
+// Nomi che dicono un accesso. I token anti-falsificazione e i cookie di consenso, statistica o dei CDN nascono anche
+// senza entrare: l'elenco è uno per tutto Filo (anche geoBlockRules.js).
 const NOME_ACCESSO = /sess|auth|jwt|login|logged|oauth|passport|remember|user|account|token|(^|[^a-z])uid([^a-z]|$)|(^|[^a-z])sid([^a-z]|$)/i;
 const NON_ACCESSO = /csrf|xsrf|consent|gdpr|^_ga|^_gid|^_gat|^_gcl|analytics|^__cf|cf_clearance|^_fbp$|^_hj|^__utm/i;
+
+function nonDiAccesso(nome) {
+  return NON_ACCESSO.test(String(nome || ''));
+}
 
 function nomeDiAccesso(nome) {
   const n = String(nome || '');
