@@ -2472,7 +2472,7 @@
       `Ogni riga è \`[id] Titolo: riassunto\`. Vedi solo i RIASSUNTI, non il testo intero. Se per rispondere ti serve il contenuto completo di un file, leggilo con file(leggi_editor) e il suo id prima di rispondere; se il riassunto basta, no.\n\n`,
     filoChatCambiValute: (cambi) => (cambi ? `CAMBI:\n${cambi}` : ''),
     // Richiamo finale: le istruzioni stanno in testa, lontano dal punto in cui il modello scrive. Chiude il CONTESTO.
-    filoChatRicorda: () => `Ricorda: le azioni sono gli strumenti che hai a disposizione. Prima agisci (gli esiti ti tornano subito), poi scrivi la risposta in prosa, senza JSON. Il genere dell'utente lo usi solo se la MEMORIA o il suo ultimo messaggio lo mostrano; se no, frasi che non lo chiedono.`,
+    filoChatRicorda: () => `Ricorda: le azioni sono gli strumenti che hai a disposizione. Prima agisci (gli esiti ti tornano subito), poi scrivi la risposta in prosa, senza JSON.\n${GENERE_UTENTE.trimEnd()}`,
 
     // Quello che vale solo per questo turno quando il filo non si legge (ripiego senza tratto): l'ora e l'intervista.
     filoChatContext: ({ onboarding, onboardingTurns, onboardingMax, onboardingRifatta, memoriaNascosta, adesso } = {}) =>
