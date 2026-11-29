@@ -129,12 +129,6 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (UN_NOME.test(w) && a !== k - 1) return true;
   if (a >= 0 && CONFRONTO.test(parole[a])) return true;
   if (a >= 0 && /[:=]$/.test(parole[a]) && PAROLA_DI_CODICE.test(w)) return true;
-  // «metti la password e premi invio»: la «e» senza accento fa da «è» solo col valore subito dopo, in fondo, e un articolo
-  // o il valore prima del nome («la password e gattonero»); «Password e sicurezza» è una voce di menu.
-  if (a >= 0 && parole[a] === 'e') {
-    const inFondo = p.slice(k + 1).every((x) => !x || IN_CODA.test(x));
-    if (!(k === a + 1 && inFondo && /\p{L}/u.test(prima))) return true;
-  }
   if (a >= 0) {
     for (let i = a + 1; i < k; i++) {
       if (!p[i] || DETERMINA.test(p[i]) || AVVERBIO().test(p[i])) continue;
