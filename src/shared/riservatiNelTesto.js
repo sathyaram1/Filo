@@ -433,7 +433,9 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
     const frase = !presentata && !segni && ((accanto && COMPLEMENTO.test(parole[i + 1].t)) || PRONOME.test(t));
     const stato = STATO.test(t) || FERMA.test(t) || DUBBIO.test(t) || (QUANDO.test(t) && (accanto || dopoDubbio)) || frase;
     const qualunque = tipo === 'password' && !saluto && !forte && !stato && ((!discorso && lettere && n <= PAROLE_RISPOSTA) || presentata);
-    if (stato) discorso = true;
+    // «giraffa o leone»: subito dopo un valore l'alternativa presenta il secondo.
+    const alternativa = valorePrima && !fine && ALTERNATIVA.test(t);
+    if (stato && !alternativa) discorso = true;
     if (DUBBIO.test(t)) discorso = false;
     if (fine) discorso = false;
     if (soloForma) {
