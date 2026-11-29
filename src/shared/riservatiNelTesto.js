@@ -422,6 +422,7 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
   // né nell'inciso dopo una parola così o una subordinata: lì è il discorso («me la ricordo benissimo», #1403.109).
   let discorso = false;
   let dopoDubbio = false;
+  let valorePrima = false;
   for (const [i, { w, spazio, t, candidata }] of parole.entries()) {
     n += 1;
     // «Ciao Marco!» non è la password: la frase del saluto non conta per le parole di sole lettere.
