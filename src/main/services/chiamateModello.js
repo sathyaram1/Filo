@@ -788,6 +788,22 @@ async function stimaSogliaCompattazione(valore) {
   return r ? r.testo : 'Il listino di OpenRouter adesso non dice il prezzo dei modelli scelti: Filo non stima il costo senza.';
 }
 
+// La frase accanto al budget di un turno e al tetto di un esito, coi prezzi di adesso del modello della chat.
+async function stimaBudgetDelTurno(budget, esito) {
+  const FC = globalThis.SN_FILO_CONTESTO;
+  const S = globalThis.SN_STIMA_COSTO;
+  const settings = await getEffectiveSettings();
+  const tetti = FC.tetti(settings.contestoFilo, Defaults.get().contestoFilo);
+  const ctxCosto = await require('./costoModelli').contesto({ Defaults });
+  let chat = '';
+  try { chat = (buildAttemptChain(settings, modelForAction(settings, ACTIONS.FILO_CHAT), ACTIONS.FILO_CHAT)[0] || {}).model || ''; } catch (_) {}
+  const r = globalThis.SN_FILO_COMPATTAZIONE.stimaBudget({
+    budget: FC.numeroDelTetto('budget', budget) ?? tetti.budget, esito: FC.numeroDelTetto('esito', esito) ?? tetti.esito,
+    soglia: tetti.soglia, base: baseDellaChat(false), prezzoChat: S.prezzoDi(ctxCosto.listino, chat), prezzoPer: S.prezzoPer,
+  });
+  return r ? r.testo : 'Il listino di OpenRouter adesso non dice il prezzo del modello della chat: Filo non stima il costo senza.';
+}
+
 // La compattazione del filo (SPEC-CONTESTO fase 4) chiama il modello scelto per lei, o quello della chat se nessuno l'ha
 // scelto: lo stesso modello che legge il tratto lo riassume. La stima accanto alla soglia prende il prezzo dallo stesso.
 function modelloCheCompatta(settings) {
