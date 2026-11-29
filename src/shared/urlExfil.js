@@ -499,19 +499,29 @@
     }
     return out;
   }
-  // `spiega(parole, k)`: la parola k della frase spiega la password («va cambiata ogni 90 giorni») e, di sole lettere, non
-  // è il valore. Chi toglie il testo (correttoreRiservati.js) la passa; chi lo confronta con un URL no.
+  // Un codice non è una data detta nella frase («il pin è arrivato il 4-8-2021»), salvo subito dopo l'annuncio.
+  const DATA = /^(?:(?:0?[1-9]|[12]\d|3[01])[-/.](?:0?[1-9]|[12]\d|3[01])[-/.](?:\d{2}|\d{4})|\d{4}[-/.](?:0?[1-9]|1[0-2])[-/.](?:0?[1-9]|[12]\d|3[01]))$/;
+  const annunciaSubito = (parole, k) => /^[:=]/.test(parole[k]) || (k > 0 && (/[:=]$/.test(parole[k - 1])
+    || (global.SN_GUARDIANO_STATICO && global.SN_GUARDIANO_STATICO.ANNUNCI.includes(parole[k - 1].replace(/[^\p{L}'’]+/gu, '')))));
+  // `spiega(parole, k, { nome, prima })`: la parola k della frase spiega la password («va cambiata ogni 90 giorni») o non
+  // sta al posto del valore e, di sole lettere, non è il valore. Chi toglie il testo (correttoreRiservati.js) la passa; chi
+  // lo confronta con un URL no.
   function segretiDetti(testo, { spiega = null } = {}) {
     const out = [];
+    const G = global.SN_GUARDIANO_STATICO;
     const prendi = (re, soloCifre) => {
       for (const m of testo.matchAll(re)) {
         const da = m.index + m[0].length;
         const coda = fineFrase(testo.slice(da, da + 200));
         const parole = coda.split(FRA_PAROLE).filter(Boolean).slice(0, PAROLE_DOPO);
+        const prima = testo.slice(Math.max(0, m.index - 120), m.index).split(/[.!?;\n]/).pop();
+        // Il PIN di fabbrica sta sul manuale: non apre niente di nessuno (come nel guardiano e nel pavimento).
+        if (soloCifre && G && G.PREDEFINITO && G.PREDEFINITO.test(`${prima} ${m[0]} ${coda}`)) continue;
         for (const [k, w] of parole.entries()) {
           const t = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
           const cifre = /\d/.test(t);
-          const spiegata = !cifre && !!spiega && !!spiega(parole, k);
+          if (cifre && DATA.test(t) && !annunciaSubito(parole, k)) continue;
+          const spiegata = !cifre && !!spiega && !!spiega(parole, k, { nome: m[0], prima });
           if (cifre ? soloAlnum(t).length < 4 : (soloCifre || spiegata || t.length < MIN_TOKEN || RIEMPITIVI.has(t))) continue;
           out.push({ valore: t, regola: cifre ? 'codice' : 'password' });
         }
