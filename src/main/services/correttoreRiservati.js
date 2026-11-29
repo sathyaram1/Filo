@@ -238,7 +238,44 @@ function riservatiIn(testo) {
   try { valori.push(...PAV().trova(testo).map((x) => String(x.valore))); } catch (_) {}
   // Una password con gli spazi fra virgolette vale intera, come nel pavimento.
   try { valori.push(...RT().lunghi(PAV().interiFraVirgolette(testo, valori))); } catch (_) {}
-  return valori;
+  return valori.filter((v) => !soloForma(testo, String(v)));
+}
+
+// Il valore trovato che in ogni suo posto è un'altra cosa per la sua forma (#2776): un nome o una chiamata in una riga di
+// codice, la voce di una tabella di requisiti, un passo di più parole sotto il titolo dei passi.
+const RIGA_TITOLO = /(?:\p{L}{3,}[ \t]+(?:la|il|lo|le|your|the|tua|vostra)[ \t]+(?:password|pass|pw|pwd|passwort|contraseña)|(?:password|pass|pw)[ \t]+\p{L}+)[^\n:：]*[:：?]\s*$/iu;
+const PRESENTA_TITOLO = /^\s*(?:ecco|here|this|questa|questo|è|e'|sono)(?![\p{L}])/iu;
+function soloForma(testo, valore) {
+  if (!valore || !/[\p{L}]/u.test(valore)) return false;
+  const righe = testo.split('\n');
+  const conto = (re) => [...testo.matchAll(re)].length;
+  const forma = new RegExp(`(?<![\\p{L}\\p{N}_$.])${esc(valore)}(?![\\p{L}\\p{N}_$])`, 'giu');
+  const tutti = conto(forma);
+  if (!tutti) return false;
+  let altro = 0;
+  for (const [i, riga] of righe.entries()) {
+    const qui = [...riga.matchAll(forma)];
+    if (!qui.length) continue;
+    // Nel codice il valore è fra virgolette: un nome nudo è una variabile, una proprietà o una parola chiave.
+    if (RIGA_DI_CODICE.test(riga) && /^[\p{L}_$][\p{L}\p{N}_$.]*\(?$/u.test(valore)) {
+      altro += qui.filter((m) => !/['"`]/.test(riga[m.index - 1] || '')).length;
+      continue;
+    }
+    // «| Password: maiuscole | sì |»: l'etichetta e una parola sola, e il valore nella cella accanto.
+    if (riga.includes('|') && /^\p{L}+$/u.test(valore)) {
+      const celle = riga.split('|');
+      const c = celle.findIndex((x) => new RegExp(`^\\s*[^:：|]{1,30}[:：]\\s*${esc(valore)}\\s*$`, 'iu').test(x));
+      if (c >= 0 && celle.slice(c + 1).some((x) => x.trim() && !/[:：]\s*\S/.test(x))) { altro += qui.length; continue; }
+    }
+    // Un passo di più parole sotto «Cambia la password:», «Password dimenticata:»: una password non ha spazi senza virgolette.
+    const voce = /^\s*(?:[-*•]|\d+[.)])\s+(.+?)\s*$/u.exec(riga);
+    if (voce && /\s/.test(voce[1]) && /^[\p{L}\s'’]+$/u.test(voce[1]) && voce[1].toLowerCase().includes(valore.toLowerCase())) {
+      let j = i - 1;
+      while (j >= 0 && (!righe[j].trim() || /^\s*(?:[-*•]|\d+[.)])\s/u.test(righe[j]))) j--;
+      if (j >= 0 && RIGA_TITOLO.test(righe[j]) && !PRESENTA_TITOLO.test(righe[j])) { altro += qui.length; continue; }
+    }
+  }
+  return altro === tutti;
 }
 
 // Un numero di carta si scrive anche a gruppi («4111 1111 …»): fra una cifra e l'altra può stare uno spazio o un trattino;
