@@ -63,7 +63,10 @@ risponde.
   prima fra i feedback aperti con la stessa chiave e riusa quello, così un
   difetto ha un feedback solo. Titolo e testo servono se non c'è. Il lavoro
   fermo prende l'attesa su quel feedback, torna in coda e riparte da solo
-  quando la correzione si fonde; il resoconto va nelle sue note.
+  quando la correzione si fonde. Il resoconto resta nella domanda: nelle note
+  del lavoro fermo il server scrive solo i numeri, così le tue parole non gli
+  tolgono la fiducia (vale per tutto quello che scrivi qui: ricevuti, doppione e
+  risposta automatica compresi).
 - **Serve davvero l'owner** (una fiducia da dare a un lavoro, un permesso da
   scrivere, una chiave da sostituire): il lavoro va nei Ricevuti con la
   richiesta giusta, e la domanda si chiude lo stesso.
