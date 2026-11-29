@@ -939,21 +939,6 @@
     return true;
   }
 
-  // Riga e bottone insieme anche quando lo decide l'ESITO: il comando non
-  // partito (il riquadro dice perché), l'evento da aggiungere, la home già qui.
-  function rigaEBottone(a) {
-    const type = String(a.type || '').toUpperCase();
-    if (ROW_AND_BUTTON.includes(type) && a._executed !== false) return true;
-    if (type === 'ESEGUI_COMANDO' && a._output && a._output.blocked) return true;
-    if (type === 'COMANDO_FINESTRA' && a._output && a._output.already) return true;
-    // Una scheda riaperta la cui pagina non c'è più (#884): la riga lo dice, sotto resta il riassunto salvato.
-    if (type === 'RIAPRI_SCHEDA' && a._output && (a._output.nonRaggiungibile || a._output.tagliato)) return true;
-    // Ciò che Filo lascia finire all'UTENTE (l'evento): la riga dice che l'ha
-    // proposto, il bottone è come si accetta. Senza il bottone non si raggiunge.
-    if (a._output && a._output.proposta) return true;
-    return false;
-  }
-
   // `shown`: gli id delle chiamate già raccontate in diretta nel blocco di
   // attività (evento 'done'): a fine turno non si ripetono.
   // `chat`: la conversazione del turno. Un OK dato dopo resta lì, anche se intanto la scheda è passata a un'altra (#1294).
