@@ -90,7 +90,7 @@ test('«sono stanca»: la memoria lo impara e lo mostra, la risposta dopo lo ha 
   await turno(app, 'chat-3', 'sono stanca anche oggi');
   await expect.poll(() => app.evaluate(() => globalThis.__g_lezioni.length), { timeout: 10_000 }).toBeGreaterThan(prima);
   const ultimaLezione = await app.evaluate(() => globalThis.__g_lezioni[globalThis.__g_lezioni.length - 1]);
-  expect(ultimaLezione).toMatch(/RIGHE CHE L'UTENTE HA TOLTO[\s\S]*femminile/);
+  expect(ultimaLezione).toMatch(/RIGHE CHE L'UTENTE HA TOLTO[\s\S]*Parla di sé al femminile[\s\S]*INTERAZIONE:\nUTENTE: sono stanca anche oggi/);
   await turno(app, 'chat-4', 'cosa faccio stasera?');
   prompt = await ultimaChat(app);
   expect(memoriaNelPrompt(prompt)).not.toContain('femminile');
