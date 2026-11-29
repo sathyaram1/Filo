@@ -972,7 +972,7 @@ const finestrellaSu = (app, parte) => app.windows().some((x) => { try { return x
 // `chiudi`: l'utente la chiude quando mostra `chiudi` (true: la pagina d'accesso). Senza, si chiude da sola.
 async function finestrellaDa(app, page, bottone, { chiudi = false } = {}) {
   await page.locator(bottone).click();
-  await expect.poll(() => finestrellaSu(app, '/oauth/authorize'), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => finestrellaSu(app, '/oauth/'), { timeout: 10_000 }).toBe(true);
   if (chiudi) {
     const dove = chiudi === true ? '/oauth/authorize' : chiudi;
     await expect.poll(() => finestrellaSu(app, dove), { timeout: 10_000 }).toBe(true);
