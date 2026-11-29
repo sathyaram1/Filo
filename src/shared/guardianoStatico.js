@@ -686,8 +686,11 @@
   // Il PIN di fabbrica sta sul manuale: si salta solo il numero che «predefinito» accompagna nello stesso inciso, senza un
   // cambio, un «ora» o un «mio» in mezzo. Una regola sola per la protezione, il correttore e gli indirizzi (#2776).
   const NUOVO_DEL_PIN = new RegExp(`(?<![\\p{L}])(?:${CAMBI}|${PARTICIPI}|${PASSATI}|ora|adesso|now|nuov[oaie]|new|mio|mia|my)(?![\\p{L}])`, 'iu');
+  // «Predefinito» accompagna solo il primo numero dopo di sé: quello che viene dopo un altro numero è il PIN vero
+  // («pin di fabbrica 0000 / pin attuale 4821», «… 0000 → 4821»), qualunque parola ci sia in mezzo.
   function pinDiFabbrica(prima, nome, fra) {
-    const inciso = `${String(prima).split(',').pop()} ${nome} ${fra}`.split(',').pop();
+    const inciso = `${String(prima).split(',').pop()} ${nome} ${fra}`.split(',').pop()
+      .split(new RegExp(`(?<![\\p{L}\\p{N}])\\d{${MISURE_CIFRE.codice[0]},}`, 'u')).pop();
     return PREDEFINITO_DEL_VALORE.test(inciso) && !NUOVO_DEL_PIN.test(inciso);
   }
   // Il PIN vero detto dopo quello di fabbrica, nella stessa frase: «era 0000 ma l'ho cambiato in 4821», «0000, il mio 4821».
