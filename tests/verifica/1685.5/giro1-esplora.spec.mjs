@@ -6,7 +6,7 @@ import { writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaInCasa, togliCartella } from '../../helpers/percorsi.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from '../../helpers/chatFinta.mjs';
-import { clickConfirm, confirmText } from '../../helpers/confirm.mjs';
+import { clickConfirm, confirmText, CONFIRM_HOST } from '../../helpers/confirm.mjs';
 import { livelloAutonomia } from '../../helpers/autonomia.mjs';
 
 const chatsDellaHome = (app) => app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => l.filter((c) => !c.app)));
