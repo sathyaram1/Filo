@@ -752,8 +752,10 @@
   const MARCATURA = /<<<(FINE_)?([A-Z][A-Z0-9_]*)>>>/g;
   function pagineDellEsito(testo, tetto = TETTI_DI_SERIE.esito) {
     const s = String(testo == null ? '' : testo);
-    const max = Math.floor((numeroDelTetto('esito', tetto) ?? TETTI_DI_SERIE.esito) * CARATTERI_PER_TOKEN);
-    if (s.length <= max) return [s];
+    const intero = Math.floor((numeroDelTetto('esito', tetto) ?? TETTI_DI_SERIE.esito) * CARATTERI_PER_TOKEN);
+    if (s.length <= intero) return [s];
+    // Il posto per le marcature riaperte e la riga del seguito: una pagina, con loro, sta nel tetto.
+    const max = intero - 400;
     const pezzi = [];
     for (let i = 0; i < s.length;) {
       let fine = Math.min(s.length, i + max);
