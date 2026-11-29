@@ -45,7 +45,7 @@ test('microfono consentito e notifiche negate: due righe, il clic su una toglie 
   expect(senzaConnesso(voci)).toEqual(['Blocca', 'Duplica', 'Muta', 'Chiudi', 'Microfono: consentito', 'Notifiche: negate']);
   const righe = await app.evaluate(({ BrowserWindow }) => {
     const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
-    return m.webContents.executeJavaScript(`[...document.querySelectorAll('button.item.riga')].map((b) => ({ testo: b.querySelector('.lbl').innerText.trim(), cella: b.classList.contains('cella'), sotto: !!document.querySelector('.griglia').compareDocumentPosition(b) }))`);
+    return m.webContents.executeJavaScript(`[...document.querySelectorAll('button.item.riga')].map((b) => ({ testo: b.querySelector('.lbl').innerText.trim(), cella: b.classList.contains('cella') }))`);
   });
   expect(righe.map((r) => r.testo)).toEqual(['Microfono: consentito', 'Notifiche: negate']);
   expect(righe.every((r) => !r.cella)).toBe(true);
