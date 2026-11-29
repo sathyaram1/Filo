@@ -407,6 +407,11 @@
     const c = S ? S.campi(x) : { titolo: '', testo: '' };
     return { segnalazione: c.testo, titoloSegnalazione: c.titolo };
   }
+  // Le parole del diario: chi carica solo questo modulo (il main, una prova) le trova lo stesso.
+  function righe() {
+    if (!global.SN_RIGHE_ATTIVITA && typeof require === 'function') { try { require('./righeAttivita.js'); } catch (_) {} }
+    return global.SN_RIGHE_ATTIVITA;
+  }
   function moduloSegnalazione() {
     if (!global.SN_ALLEGATI_SEGNALAZIONE && typeof require === 'function') { try { require('./allegatiSegnalazione.js'); } catch (_) {} }
     return global.SN_ALLEGATI_SEGNALAZIONE || null;
