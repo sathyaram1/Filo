@@ -402,8 +402,8 @@ fanno ~5 $ al giorno, compattazioni comprese.
    quando l'inizio del tratto si sposta, a cache fredda o per un cambio che non
    si dice con un'aggiunta (una riga di memoria tolta, lo stile, le capacità).
    Le pagine visitate entrano ripiegate per sito (D-202, ripresa di #1562); il tetto
-   di un esito e il budget in token al posto dei 12 giri vanno con la soglia
-   della fase 4.
+   di un esito e il budget in token al posto dei 12 giri, che dovevano arrivare
+   con la soglia della fase 4, sono arrivati con #1563.1.
 4. **La compattazione** a livelli, con la soglia, la parte dell'utente
    fotografata e le regole del sospetto (§ Il sospetto non passa nel
    riassunto), la cui prova si accende qui. Fatta con #1563: il grezzo che
