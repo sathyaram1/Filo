@@ -171,6 +171,12 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   for (let q = k - 1; q > 0; q--) {
     if (/^(?:quell[ao]|that)$/u.test(p[q]) && FERMA.test(p[q - 1])) return fuoriPosto(parole.slice(q + 1), k - q - 1, { nome, prima: '' });
   }
+  if (secondoValore(parole, p, k, { nome, prima })) return false;
+  let r = 0;
+  while (r < k && CLITICO.test(p[r])) r++;
+  if (r > 0 && r < k && ((k === r + 1 && METTE.test(p[r])) || (k <= r + 2 && METTE_IN.test(p[r]) && (k === r + 1 || VERSO.test(p[r + 1]))))) {
+    return MODO.test(w) || DETERMINA.test(w) || DI_MODO.test(w) || FERMA.test(w) || DUBBIO.test(w) || NEGA.test(w) || QUANDO.test(w) || STATO.test(w);
+  }
   const cambiata =(i) => p.slice(0, i).some((x) => CAMBIO().test(x)) || prima.split(/\s+/).some((x) => CAMBIO().test(pulita(x).toLowerCase()));
   if (k > 0 && VERSO.test(p[k - 1]) && cambiata(k - 1)) return MODO.test(w) || DETERMINA.test(w) || DI_MODO.test(w);
   if (k > 0 && MODALE.test(p[k - 1]) && INFINITO.test(w) && !/^(?:essere|diventare)$/u.test(w)) return true;
