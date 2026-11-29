@@ -114,7 +114,7 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (a >= 0) {
     for (let i = a + 1; i < k; i++) {
       if (!p[i] || DETERMINA.test(p[i]) || AVVERBIO().test(p[i])) continue;
-      if (FERMA.test(p[i]) || VERSO.test(p[i]) || LUOGO.test(p[i]) || DI.test(p[i]) || MODO.test(p[i])) return true;
+      if (FERMA.test(p[i]) || VERSO.test(p[i]) || MODO.test(p[i])) return true;
     }
     return false;
   }
