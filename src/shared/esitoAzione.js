@@ -482,7 +482,7 @@
   };
   // I bottoni che aprono qualcosa coi loro argomenti: solo quello che il bottone della diretta avrebbe aperto.
   const AMMESSA = {
-    NAVIGA: (a) => !!linkDi(a) || !!(global.SN_RIGHE_ATTIVITA && global.SN_RIGHE_ATTIVITA.apribileComunque(a)),
+    NAVIGA: (a) => !!linkDi(a) || !!(righe() && righe().apribileComunque(a)),
     APRI_FILE: (a) => percorsoDelDisco(a.percorso || a.path),
   };
   function ridisegnoDi(x) {
