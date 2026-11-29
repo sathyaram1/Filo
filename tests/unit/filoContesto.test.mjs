@@ -379,13 +379,17 @@ test('una rilettura sta nella finestra nota del modello insieme al resto della r
   const finestra = 32768;
   const occupati = 6000;
   const risposta = 4096;
-  const cap = FC.capRilettura({ tetto: 100000, finestra, occupati, risposta });
+  const esito = 100000;
+  const cap = FC.capRilettura({ tetto: 100000, finestra, occupati, risposta, esito });
   // Richiesta intera (quello che c'era, la rilettura, il tetto della risposta) sotto la finestra.
   assert.ok(occupati + cap / FC.CARATTERI_PER_TOKEN + risposta <= finestra, `${cap}`);
   assert.ok(cap / FC.CARATTERI_PER_TOKEN > 15000, 'con la finestra quasi vuota la rilettura la usa');
   // Senza finestra nota vale il tetto in token; con una finestra grande vince il tetto.
-  assert.equal(FC.capRilettura({ tetto: 100000 }), 100000 * FC.CARATTERI_PER_TOKEN);
-  assert.equal(FC.capRilettura({ tetto: 100000, finestra: 1000000, occupati, risposta }), 100000 * FC.CARATTERI_PER_TOKEN);
+  assert.equal(FC.capRilettura({ tetto: 100000, esito }), 100000 * FC.CARATTERI_PER_TOKEN);
+  assert.equal(FC.capRilettura({ tetto: 100000, finestra: 1000000, occupati, risposta, esito }), 100000 * FC.CARATTERI_PER_TOKEN);
+  // Il tetto di un esito (20.000 token di serie) vale anche qui, con lo spazio delle righe intorno (#1563.1).
+  const diSerie = FC.capRilettura({ tetto: 100000 });
+  assert.ok(diSerie <= FC.TETTI_DI_SERIE.esito * FC.CARATTERI_PER_TOKEN && diSerie > 38000, `${diSerie}`);
   // Una finestra già piena lascia il minimo: il resto si legge a pezzi.
   assert.equal(FC.capRilettura({ tetto: 100000, finestra, occupati: 30000, risposta }), FC.RILETTURA_MIN);
   // Dopo un rifiuto la rilettura si accorcia quanto dicono le misure, mai sotto il minimo; al minimo non si stringe più.
