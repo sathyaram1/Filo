@@ -332,8 +332,18 @@ function menzioni(l) {
   return out;
 }
 
-const SUBORDINATA = /^(?:quando|perché|perche|che|se|mentre|dove|siccome|when|because|while|if|that|since|cuando|porque|quand|parce|als|weil|wenn)$/u;
+// Le congiunzioni e le subordinate che chiudono il valore e aprono il discorso, nella risposta qui e dopo il nome nel
+// correttore: «è gattonero e poi entra», «Era Natale quando…». Un elenco solo.
+const FERMA = /^(?:e|ed|ma|o|oppure|però|pero|quindi|poi|quando|perché|perche|che|se|come|dove|mentre|siccome|and|but|or|so|then|when|because|while|if|that|since|cuando|porque|quand|parce|als|weil|wenn)$/u;
 const DIMENTICATA = /(?<!\p{L})(?:dimentica\p{L}*|scordat[aoie]|smarrit[aoie]|pers[aoie]|forgot(?:ten)?|lost|oubli\p{L}*|olvid\p{L}*|vergessen)(?!\p{L})/u;
+// «Come hai cambiato la password?», «Quando scade la password?»: chiedono della password, non qual è.
+const COME_NON_QUALE = /^\s*(?:come|quando|perché|perche|dove|quanto|how|when|why|where)(?!\p{L})/u;
+// Sotto una domanda che non chiede il valore conta come valore solo una riga di una parola («Password dimenticata?» e a
+// capo «gattonero»); «Premi il link.» è il discorso (#2673.31).
+function unaParola(risposta) {
+  const riga = String(risposta || '').split('\n').map((r) => r.replace(/^[\s>*•·-]+/u, '').trim()).find(Boolean) || '';
+  return /^\S+$/u.test(riga);
+}
 // Dove finisce ogni frase che chiede una password o un codice (con `tutte`, anche ogni frase che nomina una password).
 function richieste(l, tutte = false) {
   const out = [];
