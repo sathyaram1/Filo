@@ -441,7 +441,7 @@ test('un no resta come no; un sì dato dopo il no lo sostituisce', () => {
   ]);
   assert.equal(c.messages.length, 2);
   assert.equal(c.messages[1].esiti[0].esito, 'fallito');
-  assert.match(E.perModello(c.messages[1].esiti), /NON riuscita: .*perché: detto no alla conferma/);
+  assert.match(E.perModello(c.messages[1].esiti), /NON fatta, l'utente ha detto NO alla conferma \(non riproporla da te[^\n]*\): Filo vuole impostare/);
   const dopo = chatDa([
     { role: 'user', text: 'accendi il terminale' },
     { role: 'filo', text: '', esiti: [chiesta] },

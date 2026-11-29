@@ -82,7 +82,34 @@ test('NAVIGA fermata dalla lista: uscita la notifica dall\'angolo, «Apri comunq
   }
 });
 
-const ponteLento = (bersaglio, ms) => `<h1>Stai lasciando il sito…</h1><script>setTimeout(() => location.replace(${JSON.stringify(bersaglio)}), ${ms})</script>`;
+// #1685.5 — riaperta, la chat ridisegna i bottoni con la stessa scelta della risposta in diretta.
+test('NAVIGA fermata dalla lista: riaperta la chat dopo un riavvio, «Apri comunque» c\'è ancora e apre il sito', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  await lista(shell, ['blocked.test']);
+  const bersaglio = rete.pagina('blocked.test', '/', '<h1>SITO</h1>');
+  const page = await home(app);
+  await modelloFinto(app, [{ toolCalls: [naviga(bersaglio)] }, { text: 'Non l’ho aperta: è fra i siti che hai bloccato.' }]);
+  try {
+    await chiedi(page, 'apri quella pagina bloccata');
+    await expect(page.getByRole('button', { name: /^Apri comunque/ })).toBeVisible({ timeout: 20_000 });
+    await turnoFinito(page);
+    const chat = (await app.evaluate(() => globalThis.SN_FILO_CHATS.list()))
+      .find((c) => c.messages.some((m) => m.text === 'apri quella pagina bloccata'));
+    await app.evaluate((_e, c) => globalThis.SN_CONTESTO_FILO.dimentica(c), chat.id);
+    await app.evaluate((_e, c) => globalThis.SN_CLOSE_FILO_CHAT(c), chat.id);
+    await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(chat.id)}`);
+    await expect(page.locator('.dash-bubble-user', { hasText: 'apri quella pagina bloccata' })).toBeVisible({ timeout: 8_000 });
+    const bottone = page.locator('.dash-bubble-filo').getByRole('button', { name: /^Apri comunque blocked\.test/ });
+    await expect(bottone, 'riaperta, il sito si apre ancora dal suo bottone').toHaveCount(1, { timeout: 5_000 });
+    await page.screenshot({ path: 'tests/.shots/chat-bottoni-riaperti-apri-comunque.png' });
+    await bottone.click();
+    await expect.poll(async () => (await suBloccato(app)).length, { timeout: 8000 }).toBe(1);
+  } finally {
+    await ripristina(app);
+  }
+});
+
+const ponteLento =(bersaglio, ms) => `<h1>Stai lasciando il sito…</h1><script>setTimeout(() => location.replace(${JSON.stringify(bersaglio)}), ${ms})</script>`;
 
 test('la pagina aperta da NAVIGA che più tardi si sposta da sé sul sito della lista: la chat lo dice, e il modello al turno dopo', async ({ app, shell, rete }) => {
   test.setTimeout(60_000);

@@ -70,7 +70,7 @@ test('#1130.2 una proposta ferma sulla conferma, senza testo, resta nella chat r
   const ch = await chiamateAlModello(app);
   const storia = ch[ch.length - 1];
   expect(rispostaA(storia, 'segnala che il timer non suona'), 'il modello sa cosa aveva proposto, e che non è fatto')
-    .toMatch(/NON riuscita: [^\n]*feedback[^\n]*perché: detto no alla conferma/i);
+    .toMatch(/NON fatta, l'utente ha detto NO alla conferma \(non riproporla da te[^\n]*\): [^\n]*feedback/i);
   expect(turniVuoti(storia), 'nessun turno vuoto va al modello').toEqual([]);
   await ripristina(app);
 });
@@ -438,7 +438,7 @@ test('#1685 un no al bottone resta un no: riaperta dopo un riavvio, la chat e il
   await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBe(2);
   const ch = await chiamateAlModello(app);
   const risposta = rispostaA(ch[1], 'accendi il terminale');
-  expect(risposta).toMatch(/NON riuscita[^\n]*perché: detto no alla conferma/);
+  expect(risposta, 'riletto dal disco, il no si dice come nella scheda').toMatch(/NON fatta, l'utente ha detto NO alla conferma \(non riproporla da te[^\n]*\): [^\n]*terminale/i);
   expect(risposta).not.toMatch(/non l'aveva ancora data/);
   await ripristina(app);
 });
@@ -966,7 +966,7 @@ test('#1685.3 una conversazione riletta da un\'altra dice che il comando non era
   const riletta = ch[1].filter((m) => m.role === 'tool').map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
   expect(riletta).toContain('Filo: Ho elencato i file.');
   expect(riletta, 'il modello legge che il comando non è partito, e perché').toMatch(/NON riuscita: [^\n]*\(perché: la modalità terminale è spenta\)/);
-  expect(riletta, 'la risposta fatta della sola proposta c\'è, col suo no').toMatch(/Utente: segnala che il timer non suona\nFilo:\n[^\n]*\n- NON riuscita: [^\n]*perché: detto no alla conferma/);
+  expect(riletta, 'la risposta fatta della sola proposta c\'è, col suo no').toMatch(/Utente: segnala che il timer non suona\nFilo:\n[^\n]*\n- NON fatta, l'utente ha detto NO alla conferma \(non riproporla da te/);
   await ripristina(app);
 });
 

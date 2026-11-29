@@ -1,0 +1,184 @@
+// #1685.5 — riaperta, la chat ridisegna i bottoni che la risposta lasciava da cliccare con la stessa scelta della
+// diretta (SN_RIGHE_ATTIVITA.bottoneSotto); un «Annulla» premuto non torna da premere; un no arriva al modello con la
+// stessa frase dalla scheda e dalla conversazione salvata; conferma da dare e azione non riuscita hanno una riga sola.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+
+const require = createRequire(import.meta.url);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+for (const f of ['capabilities.js', 'constants.js', 'contenutoEsterno.js', 'preferences.js', 'themeTokens.js', 'cmdClassify.js',
+  'zoomPagina.js', 'nomiFile.js', 'timeFormat.js', 'actionLevels.js', 'sistema.js', 'esitoAzione.js', 'righeAttivita.js',
+  'chatArchive.js', 'filoContesto.js', 'filoEventi.js', 'azioniPerModello.js']) {
+  require(join(ROOT, 'src', 'shared', f));
+}
+const E = globalThis.SN_ESITO;
+const RA = globalThis.SN_RIGHE_ATTIVITA;
+const FE = globalThis.SN_FILO_EVENTI;
+const A = globalThis.SN_AZIONI_PER_MODELLO;
+
+const PRIMA = join(homedir(), 'Documenti', 'scan_00231.txt');
+const DOPO = join(homedir(), 'Documenti', 'Bolletta luce marzo.txt');
+const rinomina = () => ({
+  type: 'RINOMINA_FILE', percorsi: [PRIMA], nome: 'Bolletta luce marzo', _executed: true, _confirmed: true,
+  _output: { rinominati: [{ da: PRIMA, a: DOPO, prima: 'scan_00231.txt', nome: 'Bolletta luce marzo.txt' }], falliti: [], saltati: [] },
+});
+// La voce come la rilegge la chat riaperta: scritta dal turno, passata dal disco.
+const salvata = (a) => E.voceArchivio(JSON.parse(JSON.stringify(E.voceArchivio(a))));
+
+// Quello che la diretta lascia da cliccare, e che il bottone usa per farlo.
+const CON_BOTTONE = [
+  ['«Annulla» della rinomina', rinomina(), (r) => r._output.rinominati[0].a === DOPO && r._output.rinominati[0].prima === 'scan_00231.txt'],
+  ['il riquadro del colore', { type: 'IMPOSTA_ESTETICA', token: 'accent', valore: '#c0392b', _executed: true, _cambi: [{ id: 'k1', frase: 'Aspetto · colore' }] },
+    (r) => r.token === 'accent' && r.valore === '#c0392b'],
+  ['«Apri comunque»', { type: 'NAVIGA', url: 'https://bloccato.test/', _executed: false, _output: { blocked: 'site', host: 'bloccato.test', reason: '', url: 'https://bloccato.test/' } },
+    (r) => r._output.url === 'https://bloccato.test/' && r._executed === false],
+  ['il tasto del permesso', { type: 'BLUETOOTH', acceso: true, _executed: false, _output: { apri: 'bluetooth', frase: 'Serve il permesso del Bluetooth', dove: 'Impostazioni' } },
+    (r) => r._output.apri === 'bluetooth'],
+  ['il riordino ancora da chiedere', { type: 'PULISCI_TAB', _executed: false, _domanda: 'chiede' }, (r) => r._domanda === 'chiede'],
+  ['l\'Annulla dello stile', { type: 'IMPOSTA_PREFERENZA', chiave: 'stile', valore: 'breve', _executed: true, _output: { stile: 'breve e diretto' }, _cambi: [{ id: 'c9' }] },
+    (r) => r._output.stile === 'breve e diretto' && r._cambi[0].id === 'c9'],
+  ['il riquadro del comando non partito', { type: 'ESEGUI_COMANDO', comando: 'ls', _executed: false, _output: { blocked: 'disabled', command: 'ls' } },
+    (r) => r._output.blocked === 'disabled'],
+  ['l\'appunto', { type: 'SALVA_APPUNTO', testo: 'latte', _executed: true }, () => true],
+  // Un tipo che nessuno ha ancora nominato: la stessa regola lo porta, senza una riga di codice in più.
+  ['un tipo nuovo', { type: 'AZIONE_NUOVA', cosa: 'x', _executed: false, _output: { proposta: true, quando: 'domani' } }, (r) => r._output.quando === 'domani'],
+];
+
+test('riaperta, ogni bottone della diretta torna dalla voce salvata, con la stessa scelta', () => {
+  for (const [nome, a, usa] of CON_BOTTONE) {
+    assert.ok(RA.bottoneSotto(a), `${nome}: in diretta c'è il bottone`);
+    const r = E.azioneRiaperta(salvata(a));
+    assert.ok(r, `${nome}: la voce salvata sa ricomporre l'azione`);
+    assert.ok(RA.bottoneSotto(r), `${nome}: riaperta, la stessa scelta dà il bottone`);
+    assert.ok(usa(r), `${nome}: il bottone ha quello che gli serve`);
+  }
+});
+
+test('quello che in diretta non è un bottone non lo diventa riaperto', () => {
+  for (const a of [
+    { type: 'TIMER', secondi: 60, _executed: true },
+    { type: 'NAVIGA', url: 'javascript:alert(1)', _executed: false, _output: { blocked: 'scheme' } },
+    { type: 'ESEGUI_COMANDO', comando: 'ls', _executed: true, _output: { stdout: 'a', code: 0 } },
+    { type: 'CANCELLA_ARCHIVIO', tutto: true, _executed: false, _domanda: 'conferma' },
+  ]) {
+    const v = salvata(a);
+    assert.equal(v.ridisegno, undefined, a.type);
+    const r = E.azioneRiaperta(v);
+    assert.ok(!r || !RA.bottoneSotto(r), a.type);
+  }
+});
+
+test('le voci di prima del ridisegno ridanno i loro bottoni come allora', () => {
+  const vecchie = [
+    { type: 'APRI_FILE', esito: 'fatto', riga: 'File mostrato', file: { percorso: DOPO } },
+    { type: 'NAVIGA', esito: 'fatto', riga: 'Aperta', link: { url: 'https://posta.test/' } },
+    { type: 'SALVA_APPUNTO', esito: 'fatto', riga: 'Appunto salvato' },
+    { type: 'EVENTO_CALENDARIO', esito: 'proposto', riga: 'Proposto', evento: { data: '2026-12-01', titolo: 'Cena' } },
+    { type: 'ESEGUI_COMANDO', esito: 'chiesto', riga: 'Creo la cartella', azione: { comando: 'mkdir x' }, conferma: { livello: 2, testo: 'Creo la cartella' } },
+  ];
+  for (const v of vecchie) {
+    const r = E.azioneRiaperta(E.voceArchivio(v));
+    assert.ok(r && RA.bottoneSotto(r), v.type);
+  }
+});
+
+test('una voce scritta altrove non apre più di quanto apriva il bottone', () => {
+  const finta = E.voceArchivio({
+    type: 'RINOMINA_FILE', esito: 'fatto', riga: 'Rinominato un file',
+    ridisegno: { azione: {}, eseguita: true, output: { rinominati: [{ a: '\\\\server\\cartella\\f.txt', prima: 'p.txt' }, { a: DOPO, prima: '../altro.txt' }, { a: DOPO, prima: 'scan.txt', extra: 'x' }] } },
+  });
+  assert.deepEqual(finta.ridisegno.output.rinominati, [{ a: DOPO, prima: 'scan.txt' }]);
+  const link = E.voceArchivio({ type: 'NAVIGA', esito: 'fatto', riga: 'Aperta', ridisegno: { azione: { url: 'javascript:alert(1)' }, eseguita: true } });
+  assert.equal(E.azioneRiaperta(link), null);
+});
+
+function chatDa(messaggi) {
+  const stato = FE.nuovoStato();
+  let t = Date.parse('2026-11-04T10:00:00Z');
+  FE.applica(stato, FE.crea(FE.TIPI.CHAT_APERTA, { chat: 'c1' }, { autore: 'utente', dispositivo: 'pc', ts: new Date(t).toISOString() }));
+  for (const msg of messaggi) {
+    t += 1000;
+    FE.applica(stato, FE.crea(FE.TIPI.MESSAGGIO, { chat: 'c1', msg }, { autore: msg.role === 'user' ? 'utente' : 'filo', dispositivo: 'pc', ts: new Date(t).toISOString() }));
+  }
+  return stato.chat.get('c1');
+}
+// Come la scrive la pagina dopo il clic, passata dal main (FILO_CHAT_NOTE).
+const nota = (voce) => ({ role: 'filo', text: '', actions: [voce.type], esiti: [E.voceArchivio(voce)], confermaDopo: true });
+
+test('un «Annulla» premuto prende il posto della sua voce: riaperta, il bottone dice che è già fatto', () => {
+  const a = rinomina();
+  const voce = E.voceArchivio(a);
+  const prima = E.firmaRidisegno(voce.ridisegno);
+  a._output.rimessi = true;
+  const c = chatDa([
+    { role: 'user', text: 'chiama quel file bolletta luce marzo' },
+    { role: 'filo', text: 'Fatto.', esiti: [voce] },
+    nota({ ...E.voceArchivio(a), alPostoDi: prima }),
+  ]);
+  assert.equal(c.messages.length, 2, 'nessuna riga in più nella conversazione');
+  assert.equal(c.messages[1].esiti.length, 1);
+  assert.equal(E.azioneRiaperta(c.messages[1].esiti[0])._output.rimessi, true, 'riaperta, l\'Annulla non si ripreme');
+  // Un nuovo stato che non ritrova la sua voce (cancellata, o di un'altra chat) non scrive niente da solo.
+  const senza = chatDa([
+    { role: 'user', text: 'chiama quel file bolletta luce marzo' },
+    { role: 'filo', text: 'Fatto.', esiti: [voce] },
+    nota({ ...E.voceArchivio(a), alPostoDi: '00000000' }),
+  ]);
+  assert.equal(senza.messages.length, 2);
+  assert.equal(E.azioneRiaperta(senza.messages[1].esiti[0])._output.rimessi, undefined);
+});
+
+const PREFISSO_NO = '- NON fatta, l\'utente ha detto NO alla conferma (non riproporla da te: se ne riparla solo se lo chiede lui): ';
+
+test('un no arriva al modello con la stessa frase dalla scheda e dalla conversazione salvata, anche dai pannelli', () => {
+  for (const a of [
+    { type: 'PULISCI_TAB', _executed: false, _domanda: 'chiede', _rifiutata: true },
+    { type: 'IMPOSTA_PREFERENZA', chiave: 'modalita_terminale', valore: true, _confirm: { level: 3, text: 'Filo vuole impostare: Modalità terminale → attiva' }, _rifiutata: true },
+  ]) {
+    const scheda = A.rifiutate([a]);
+    assert.ok(scheda.includes(PREFISSO_NO), `${a.type}, dalla scheda: ${scheda}`);
+    const voce = salvata(a);
+    assert.equal(voce.motivo, E.MOTIVO_NO, a.type);
+    assert.ok(E.perModello([voce]).includes(PREFISSO_NO), `${a.type}, dalla conversazione salvata`);
+    assert.ok(E.perTrascrizione([voce]).includes(PREFISSO_NO), `${a.type}, da un'altra conversazione`);
+  }
+  assert.equal(A.rifiutate([{ type: 'PULISCI_TAB', _executed: false, _domanda: 'chiede' }]), '', 'un pannello senza risposta non è un no');
+});
+
+test('la riga di una conferma da dare e di un\'azione non riuscita è la stessa in diretta e riaperta', () => {
+  const lunga = 'Filo vuole impostare la cartella dei documenti su una strada molto lunga che non sta in una riga del diario';
+  const chiesta = { type: 'IMPOSTA_PREFERENZA', chiave: 'x', valore: 'y', _executed: false, _confirm: { level: 2, text: `${lunga}:\naltro` } };
+  const diretta = RA.riga(chiesta);
+  const riaperta = E.rigaDellaVoce(salvata(chiesta));
+  assert.equal(riaperta.testo, diretta.text);
+  assert.ok(diretta.text.length < 80, 'accorciata a una riga di diario');
+  assert.equal(diretta.title, lunga, 'intera all\'hover');
+  assert.equal(riaperta.title, lunga);
+  for (const fallita of [
+    { type: 'IMPOSTA_PREFERENZA', chiave: 'x', valore: 'y', _executed: false, _output: { error: 'valore non ammesso' } },
+    { type: 'AZIONE_NUOVA', _executed: false, _output: { error: 'non si può' } },
+    { type: 'SVEGLIA', orario: '07:30', _executed: false, _output: {} },
+  ]) {
+    assert.equal(E.rigaDellaVoce(salvata(fallita)).testo, RA.riga(fallita).text, fallita.type);
+  }
+});
+
+test('sentinella: la home sceglie i bottoni in diretta e riaperti con le stesse regole', () => {
+  const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
+  const corpo = (nome) => src.slice(src.indexOf(`function ${nome}(`), src.indexOf('\n  }\n', src.indexOf(`function ${nome}(`)));
+  assert.match(corpo('renderActions'), /RA\.rigaEBottoneInsieme\(a\)/);
+  assert.match(corpo('renderActions'), /RA\.nienteDaCliccare\(a\)/);
+  assert.match(corpo('esitiArchiviati'), /E\.azioneRiaperta\(v\)/);
+  assert.match(corpo('esitiArchiviati'), /RA\.bottoneSotto\(a\)[^\n]*renderActionButton\(a/);
+  for (const nome of ['apribileComunque', 'permessoDaConcedere', 'rigaEBottone', 'salvateDaMostrare', 'stileAccoglienza', 'lezioneAccoglienza']) {
+    assert.doesNotMatch(src, new RegExp(`function ${nome}\\(`), `${nome} vive in righeAttivita.js`);
+  }
+  const esito = readFileSync(join(ROOT, 'src', 'shared', 'esitoAzione.js'), 'utf8');
+  assert.doesNotMatch(esito, /'Non riuscita'|Conferma chiesta\$\{/, 'le righe della chat riaperta le compone righeAttivita.js');
+});

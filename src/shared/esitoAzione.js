@@ -391,6 +391,8 @@
       if (icona(v.icona)) out.icona = v.icona;
     }
     if (v.azione && v.conferma) { out.azione = v.azione; out.conferma = v.conferma; }
+    if (v.ridisegno) out.ridisegno = v.ridisegno;
+    if (typeof v.alPostoDi === 'string' && /^[0-9a-f]{8}$/.test(v.alPostoDi)) out.alPostoDi = v.alPostoDi;
     if (v.autore === 'segnalazione') out.autore = 'segnalazione';
     if (typeof v.segnalazione === 'string' && v.segnalazione.trim()) out.segnalazione = v.segnalazione.slice(0, MAX_AZIONE);
     if (typeof v.titoloSegnalazione === 'string' && v.titoloSegnalazione.trim()) out.titoloSegnalazione = v.titoloSegnalazione.slice(0, MAX_AZIONE);
@@ -405,6 +407,9 @@
     const c = S ? S.campi(x) : { titolo: '', testo: '' };
     return { segnalazione: c.testo, titoloSegnalazione: c.titolo };
   }
+  // Le parole del diario (righeAttivita.js), caricate accanto a questo modulo nel main e nella home. Niente require: il
+  // preload delle pagine web impacchetta questo modulo, e quelle non gli servono (tests/unit/preloadPacchetto.test.mjs).
+  const righe = () => global.SN_RIGHE_ATTIVITA || null;
   function moduloSegnalazione() {
     if (!global.SN_ALLEGATI_SEGNALAZIONE && typeof require === 'function') { try { require('./allegatiSegnalazione.js'); } catch (_) {} }
     return global.SN_ALLEGATI_SEGNALAZIONE || null;
@@ -453,6 +458,107 @@
     const c = confermaDi(conferma, domanda);
     return a && c ? { azione: a, conferma: c } : {};
   }
+
+  // ── Il bottone della chat riaperta (#1685.5) ───────────────────────────────
+  // Di un'azione che lasciava qualcosa da cliccare la voce tiene quanto basta a ricomporla: argomenti, esito, output e
+  // cambi. Riaperta, l'azione ricomposta passa dalla stessa scelta della diretta (SN_RIGHE_ATTIVITA.bottoneSotto), così
+  // un tipo nuovo non resta indietro. Solo dati semplici e corti: quello che non ci sta resta la riga.
+  const nomeSemplice = (s) => typeof s === 'string' && !!s && s.length <= 300 && !/[\\/\u0000-\u001f\u007f]/.test(s);
+  const percorsoDelDisco = (p) => {
+    const N = global.SN_NOMI_FILE;
+    return typeof p === 'string' && !!p && p.length <= MAX_PERCORSO && !/[\u0000-\u001f\u007f]/.test(p) && (!N || N.percorsoLocale(p));
+  };
+  // I tipi il cui bottone porta un percorso o un elenco lungo: di loro resta solo quello che il bottone usa.
+  const RIDUCI = {
+    // «Annulla» rimette i nomi: solo file del computer, e un nome di prima che resti nella stessa cartella.
+    RINOMINA_FILE: (o) => ({
+      rinominati: (Array.isArray(o.rinominati) ? o.rinominati : []).filter((r) => r && percorsoDelDisco(r.a) && nomeSemplice(r.prima))
+        .slice(0, 200).map((r) => ({ a: r.a, prima: r.prima, ...(nomeSemplice(r.nome) ? { nome: r.nome } : {}) })),
+      falliti: (Array.isArray(o.falliti) ? o.falliti : []).slice(0, 200).map((f) => ({ nome: breve(f && f.nome, 300), perche: breve(f && f.perche, MAX_MOTIVO) })),
+      ...(o.rimessi === true ? { rimessi: true } : {}),
+    }),
+  };
+  // I bottoni che aprono qualcosa coi loro argomenti: solo quello che il bottone della diretta avrebbe aperto.
+  const AMMESSA = {
+    NAVIGA: (a) => !!linkDi(a) || !!(righe() && righe().apribileComunque(a)),
+    APRI_FILE: (a) => percorsoDelDisco(a.percorso || a.path),
+  };
+  function ridisegnoDi(x) {
+    const type = String((x && x.type) || '').toUpperCase();
+    if (!TIPO.test(type) || SENZA_BOTTONE_RIAPERTA.includes(type)) return null;
+    if (AMMESSA[type] && !AMMESSA[type]({ ...x, type })) return null;
+    const azione = azioneDi(x);
+    if (!azione) return null;
+    const grezzo = x._output && typeof x._output === 'object' && !Array.isArray(x._output) ? x._output : null;
+    const output = grezzo && RIDUCI[type] ? RIDUCI[type](grezzo) : grezzo;
+    const cambi = (Array.isArray(x._cambi) ? x._cambi : []).map((c) => (typeof c === 'string' ? c : c && c.id))
+      .filter((id) => typeof id === 'string' && !!id && id.length <= 200).slice(0, 50);
+    const domanda = typeof x._domanda === 'string' && /^[a-z]{1,12}$/.test(x._domanda) ? x._domanda : '';
+    const perche = domanda && typeof x._perche === 'string' ? breve(x._perche, MAX_MOTIVO) : '';
+    const r = {
+      azione, eseguita: x._executed !== false, ...(output ? { output } : {}), ...(cambi.length ? { cambi } : {}),
+      ...(domanda ? { domanda } : {}), ...(perche ? { perche } : {}),
+    };
+    let json = '';
+    try { json = JSON.stringify(r); } catch (_) { return null; }
+    return json.length <= MAX_AZIONE ? JSON.parse(json) : null;
+  }
+  function daRidisegno(type, r) {
+    if (!r || typeof r !== 'object' || !r.azione || typeof r.azione !== 'object' || Array.isArray(r.azione)) return null;
+    return {
+      ...r.azione, type, _executed: r.eseguita !== false,
+      ...(r.output && typeof r.output === 'object' ? { _output: r.output } : {}),
+      ...(Array.isArray(r.cambi) ? { _cambi: r.cambi.map((id) => ({ id })) } : {}),
+      ...(r.domanda ? { _domanda: r.domanda } : {}), ...(r.perche ? { _perche: r.perche } : {}),
+    };
+  }
+  // Riletta, la voce passa dalla stessa riduzione: una voce scritta altrove non porta di più.
+  const ridisegnoRiletto = (type, r) => { const a = daRidisegno(type, r); return a ? ridisegnoDi(a) : null; };
+  // Quale voce rimpiazzare quando un bottone cambia stato dopo (#1685.5): niente di segreto, basta che due voci diverse
+  // della stessa chat non si confondano.
+  function firmaRidisegno(r) {
+    let s = '';
+    try { s = JSON.stringify(r); } catch (_) { return ''; }
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, '0');
+  }
+  // L'azione che la chat riaperta ripassa alla scelta dei bottoni, o null. Le voci di prima del ridisegno tengono i loro
+  // campi (file, collegamento, pagine salvate, evento, conferma da dare): valgono come allora.
+  function azioneRiaperta(v) {
+    if (!v || typeof v !== 'object' || !TIPO.test(String(v.type || ''))) return null;
+    const type = v.type;
+    const fatta = v.esito !== FALLITO && v.esito !== CHIESTO;
+    if (v.esito === CHIESTO && v.azione && v.conferma) {
+      return {
+        ...v.azione, type, _executed: false,
+        _confirm: { level: v.conferma.livello, text: v.conferma.testo, ...(v.conferma.parti ? { parti: v.conferma.parti } : {}) },
+        ...(v.conferma.domanda ? { _domanda: v.conferma.domanda } : {}),
+      };
+    }
+    if (type === 'APRI_FILE' && fatta && v.file && percorsoDelDisco(v.file.percorso)) {
+      return { type, percorso: v.file.percorso, etichetta: v.file.etichetta || '', _executed: true };
+    }
+    if (type === 'NAVIGA' && fatta && v.link) return { type, url: v.link.url, label: v.link.etichetta || '', _executed: true };
+    if (type === 'CERCA_SALVATE' && fatta && v.salvate) return { type, _executed: true, _output: { pagine: v.salvate, nominate: v.salvate.map((p) => p.id) } };
+    if (type === 'EVENTO_CALENDARIO' && v.esito === PROPOSTO && v.evento) return { type, _output: { proposta: true, evento: v.evento } };
+    if (v.ridisegno) {
+      const a = daRidisegno(type, v.ridisegno);
+      return a && (!AMMESSA[type] || AMMESSA[type](a)) ? a : null;
+    }
+    // Le chat salvate prima del ridisegno: l'appunto non ha bisogno d'altro per riaprire l'editor.
+    if (type === 'SALVA_APPUNTO' && fatta) return { type, _executed: true };
+    return null;
+  }
+  // Una voce che i campi di prima sanno già ridisegnare non ne porta un altro.
+  const giaRidisegnata = (v) => !!(v.file || v.link || v.salvate || v.evento || (v.azione && v.conferma));
+  function conRidisegno(voce, x) {
+    if (!voce || (voce.esito === CHIESTO && x._confirm) || giaRidisegnata(voce)) return voce;
+    const R = righe();
+    if (!R || !R.bottoneSotto(x)) return voce;
+    const r = ridisegnoDi(x);
+    return r ? { ...voce, ridisegno: r } : voce;
+  }
   // `x`: l'azione del turno (coi campi `_` che Filo le scrive) o una voce già fatta, che torna ripulita.
   function voceArchivio(x) {
     if (!x || typeof x !== 'object') return null;
@@ -474,6 +580,7 @@
         no: x.esito === FALLITO && x.no === true, senzaEffetto: x.senzaEffetto === true, icona: x.icona,
         autore: x.autore, ...segnalazioneDi(type, x, true),
         ...(generica ? {} : bottoneDi(x.esito, type, x.azione, x.conferma)),
+        ridisegno: generica || !x.ridisegno ? null : ridisegnoRiletto(type, x.ridisegno), alPostoDi: x.alPostoDi,
       });
     }
     // Un ricordo ripescato da solo sta col messaggio dell'utente, non fra le azioni di Filo.
@@ -481,8 +588,9 @@
     const o = x._output || {};
     if (o.blocked === 'segreto') return senzaVuoti({ type: 'FERMATA', esito: FALLITO, riga: breve(o.frase || '', MAX_RIGA) });
     const L = global.SN_ACTION_LEVELS;
-    // Un no alla conferma è un esito: chi rilegge sa che l'utente ha rifiutato, e il modello non la ripropone (#1373).
-    if (x._confirm && x._rifiutata) {
+    // Un no alla conferma è un esito: chi rilegge sa che l'utente ha rifiutato, e il modello non la ripropone (#1373). Al
+    // bottone o al pannello che chiede col suo `_domanda` (#1685.5).
+    if ((x._confirm || x._domanda) && x._rifiutata) {
       const d = SENZA_TITOLO[type] ? { riga: SENZA_TITOLO[type][0], parti: null } : domandaDi(x, L);
       return senzaVuoti({
         type, esito: FALLITO, riga: breve(d.riga, MAX_RIGA), parti: d.parti, motivo: MOTIVO_NO, no: true,
@@ -531,7 +639,7 @@
     const m = esito === FALLITO ? motivoAPezzi(x) : '';
     const pm = Array.isArray(m) ? rigaDellaDomanda({ text: piatto(m), parti: m }, MAX_MOTIVO) : null;
     const evento = type === 'EVENTO_CALENDARIO' && esito === PROPOSTO ? eventoDi(x) : null;
-    return senzaVuoti({
+    return conRidisegno(senzaVuoti({
       type, esito, riga: breve(riga, MAX_RIGA), parti, file, link, salvate, evento,
       ...(pm && pm.parti ? { motivo: pm.riga, motivoParti: pm.parti } : { motivo: breve(perche, MAX_MOTIVO) }),
       partita: esito === FALLITO && partita(x),
@@ -540,7 +648,7 @@
       // La proposta della segnalazione automatica (#360) non l'ha scritta l'assistente: il modello lo deve sapere (#2371).
       autore: x._proposta === true ? 'segnalazione' : '', ...segnalazioneDi(type, x),
       ...(SENZA_TITOLO[type] || !x._confirm ? {} : bottoneDi(esito, type, x, x._confirm, x._domanda)),
-    });
+    }), x);
   }
   // La domanda di un'azione in una riga, piatta e a pezzi: quella del popup, o la sua spiegazione se non c'è.
   function domandaDi(x, L) {
@@ -590,6 +698,21 @@
     const toccati = [];
     for (const v of Array.isArray(voci) ? voci : []) {
       if (!v || !v.type) continue;
+      // Un bottone che ha cambiato stato (un «Annulla» premuto) rimpiazza la sua voce, dovunque sia; senza, non c'è
+      // niente da dire di nuovo (#1685.5).
+      if (v.alPostoDi) {
+        const { alPostoDi, proposta: _q, ...nuova } = v;
+        for (let i = messaggi.length - 1; i >= 0; i--) {
+          const m = messaggi[i];
+          if (!m || m.role !== 'filo' || !Array.isArray(m.esiti)) continue;
+          const j = m.esiti.findIndex((w) => w && w.type === v.type && w.ridisegno && firmaRidisegno(w.ridisegno) === alPostoDi);
+          if (j < 0) continue;
+          messaggi[i] = { ...m, esiti: m.esiti.map((w, k) => (k === j ? nuova : w)) };
+          if (!toccati.includes(i)) toccati.push(i);
+          break;
+        }
+        continue;
+      }
       let dove = null;
       for (const stessaRiga of v.proposta ? [true, false] : [false]) {
         for (let i = messaggi.length - 1; i >= 0 && !dove; i--) {
@@ -603,7 +726,9 @@
       const { proposta: _p, ...voce } = v;
       if (!dove) { resto.push(voce); continue; }
       const m = messaggi[dove.i];
-      messaggi[dove.i] = { ...m, esiti: m.esiti.map((w, k) => (k === dove.j ? voce : w)) };
+      // La pagina non sa sempre dire la domanda (un pannello): resta quella della risposta che l'aveva fatta.
+      const conDomanda = (w) => (voce.riga || !w.riga ? voce : { ...voce, riga: w.riga, ...(w.parti ? { parti: w.parti } : {}) });
+      messaggi[dove.i] = { ...m, esiti: m.esiti.map((w, k) => (k === dove.j ? conDomanda(w) : w)) };
       if (!toccati.includes(dove.i)) toccati.push(dove.i);
     }
     return { resto, toccati };
@@ -624,24 +749,18 @@
     if (v.type === 'FERMATA') return { icona: '🔒', testo: riga || 'Fermata: avrebbe portato fuori un segreto', fallita: true };
     // La riga a pezzi, se il testo altrui c'è: chi disegna lo mette nel suo riquadro (#592.25).
     const parti = partiDellaRiga(v.parti, riga);
-    if (v.esito === CHIESTO) {
-      const testo = `Conferma chiesta${riga ? ` · ${riga}` : ''}`;
-      return { icona: '❔', testo, fallita: true, ...(parti ? { parti: ['Conferma chiesta · ', ...parti] } : {}) };
-    }
+    // Conferma da dare e azione non riuscita: le righe le compone il diario in diretta, una forma sola (#1685.5).
+    const R = righe();
+    const comeNelDiario = (r) => ({ icona: r.icon, testo: r.text, fallita: true, ...(r.parti ? { parti: r.parti } : {}), ...(r.title ? { title: r.title } : {}) });
+    if (v.esito === CHIESTO) return R ? comeNelDiario(R.rigaConfermaChiesta({ text: riga, parti }, v.type)) : null;
     if (v.esito === FALLITO && v.senzaEffetto === true) {
       return { icona: icona(v.icona) ? v.icona : '•', testo: riga || 'Era già così', fallita: true, ...(parti ? { parti } : {}) };
     }
     if (v.esito === FALLITO) {
       const perche = pulito(v.motivo);
       const pezziPerche = perche ? partiDellaRiga(v.motivoParti, perche) : null;
-      // Detta come la dice il diario in diretta («Sveglia non impostata»); senza etichetta, la cosa tentata.
-      const R = global.SN_RIGHE_ATTIVITA;
       const no = v.no === true || v.motivo === MOTIVO_NO;
-      const etichetta = R ? R.etichettaNonFatta(v.type, { no, partita: v.partita === true }) : '';
-      const testo = [etichetta || 'Non riuscita', etichetta ? '' : riga, perche].filter(Boolean).join(' · ');
-      const testa = etichetta || !parti ? [[etichetta || 'Non riuscita', etichetta ? '' : riga].filter(Boolean).join(' · ')] : ['Non riuscita · ', ...parti];
-      const aPezzi = (!etichetta && parti) || pezziPerche ? [...testa, ...(perche ? [' · ', ...(pezziPerche || [perche])] : [])] : null;
-      return { icona: '⚠', testo, fallita: true, ...(aPezzi ? { parti: aPezzi } : {}) };
+      return R ? comeNelDiario(R.rigaNonRiuscita(v.type, { no, partita: v.partita === true, perche: pezziPerche || perche })) : null;
     }
     if (!riga) return null;
     return { icona: '✓', testo: riga, fallita: false, ...(parti ? { parti } : {}) };
@@ -654,6 +773,10 @@
     const s = String(n || '');
     return s.length > TETTO_SEGNALAZIONE ? `${s.slice(0, TETTO_SEGNALAZIONE)}… [tagliato qui: ${s.length} caratteri in tutto]` : s;
   }
+
+  // Un no dell'utente come lo legge il modello, dalla scheda (SN_AZIONI_PER_MODELLO.rifiutate) o dalla conversazione
+  // salvata: una frase sola, o dopo un riavvio il modello lo ripropone (#1685.5).
+  const rigaDelNo = (cosa) => `- NON fatta, l'utente ha detto NO alla conferma (non riproporla da te: se ne riparla solo se lo chiede lui): ${cosa}`;
 
   // Le voci di un turno come le legge il modello nei turni dopo. Le righe possono ripetere testi scritti da un sito o da
   // un modello (#592.4): una riga sola ciascuna, ripulite, dentro il recinto dei testi salvati.
@@ -679,6 +802,7 @@
       if (v.type === 'FERMATA') return `- NON fatta, fermata da Filo (un segreto non esce): ${cosa}`;
       if (v.esito === CHIESTO) return `- NON fatta: chiesta la conferma all'utente, che allora non l'aveva ancora data: ${cosa}${segnalazione(v)}`;
       if (v.esito === FALLITO && v.senzaEffetto === true) return `- NON fatta, non ha cambiato niente: ${cosa}${v.motivo ? ` (perché: ${campo(v.motivo)})` : ''}`;
+      if (v.esito === FALLITO && v.motivo === MOTIVO_NO) return `${rigaDelNo(cosa)}${segnalazione(v)}`;
       if (v.esito === FALLITO) return `- NON riuscita: ${cosa}${v.motivo ? ` (perché: ${campo(v.motivo)})` : ''}${segnalazione(v)}`;
       if (v.esito === PROPOSTO) return `- proposta col bottone sotto la risposta: ${cosa}${segnalazione(v)}`;
       return `- fatta: ${cosa}${segnalazione(v)}`;
@@ -709,7 +833,7 @@
   global.SN_ESITO = {
     daRaccontare,
     esitoAzione, senzaEffetto, nomiFatti, successa, partita, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
-    perTrascrizione, testoSegnalazione,
+    perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, firmaRidisegno,
     unisciDopo, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

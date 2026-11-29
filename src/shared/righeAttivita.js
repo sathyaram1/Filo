@@ -585,6 +585,26 @@
     const S = isType(a, 'INVIA_FEEDBACK') ? segnalazione() : null;
     return S ? S.fumetto(a) : '';
   }
+  // La riga di una conferma da dare e quella di un'azione non riuscita: una forma sola per il diario in diretta e per la
+  // chat riaperta (#1685.5). La domanda si accorcia a una riga di diario, e intera si legge all'hover.
+  // `domanda`: { text, parti } come il popup (o la riga salvata accanto ai suoi pezzi).
+  function rigaConfermaChiesta(domanda, type) {
+    const E = esito();
+    const d = E.rigaDellaDomanda(domanda, 58);
+    let prima = d.riga;
+    if (prima.length > 60) prima = `${prima.slice(0, 57)}…`;
+    const intera = E.rigaDellaDomanda(domanda).riga;
+    // Di una segnalazione l'hover dice già titolo e testo interi (testoSegnalazione).
+    const title = intera && intera !== prima && !isType({ type }, 'INVIA_FEEDBACK') ? intera : '';
+    const text = `Conferma chiesta · ${prima || String(type || '').toLowerCase()}`;
+    return { icon: '❔', text, failed: true, ...(d.parti ? { parti: ['Conferma chiesta · ', ...d.parti] } : {}), ...(title ? { title } : {}) };
+  }
+  // `perche`: la frase o i suoi pezzi (SN_ESITO.motivoAPezzi).
+  function rigaNonRiuscita(type, { no = false, partita = false, perche = '' } = {}) {
+    const p = Array.isArray(perche) ? perche : (perche ? [perche] : []);
+    const cosa = etichettaNonFatta(String(type || '').toUpperCase(), { no, partita }) || 'Azione non riuscita';
+    return aPezzi('⚠', [cosa, ...(p.length ? [' · ', ...p] : [])], { failed: true });
+  }
   function rigaAttivita(a) {
     const r = rigaSenzaFumetto(a);
     const testo = r && !r.title ? testoSegnalazione(a) : '';
@@ -596,16 +616,7 @@
     // la traccia che Filo l'ha CHIESTO — se no un turno fatto di sola richiesta
     // di conferma non lascia nessun blocco, e alla conferma non c'è più dove
     // scrivere che è stata data.
-    if (a._confirm) {
-      // Due parole, non l'intera spiegazione: quella sta nel popup, che è
-      // aperto davanti all'utente proprio in quel momento.
-      // Il testo altrui della domanda resta a pezzi, per il suo riquadro (#592.25).
-      const d = global.SN_ESITO.rigaDellaDomanda(a._confirm, 58);
-      let prima = d.riga;
-      if (prima.length > 60) prima = `${prima.slice(0, 57)}…`;
-      const text = `Conferma chiesta · ${prima || String(a.type || '').toLowerCase()}`;
-      return { icon: '❔', text, failed: true, ...(d.parti ? { parti: ['Conferma chiesta · ', ...d.parti] } : {}) };
-    }
+    if (a._confirm) return rigaConfermaChiesta(a._confirm, a.type);
     const type = String(a.type || '').toUpperCase();
     // Un segreto che sarebbe uscito (#810): cosa è stato fermato e da dove veniva, frase del main.
     const fermata = a._output && a._output.blocked === 'segreto' ? String(a._output.frase || '').trim() : '';
@@ -620,10 +631,7 @@
     // Non riuscita: la riga lo DICE, invece di raccontare un successo che non
     // c'è stato (un documento inesistente diceva «Leggo il documento…»).
     if (a._executed === false) {
-      const m = global.SN_ESITO.motivoAPezzi(a);
-      const perche = Array.isArray(m) ? m : (m ? [m] : []);
-      const cosa = etichettaNonFatta(type, { no: rifiutataDallaRegola(a), partita: global.SN_ESITO.partita(a) }) || 'Azione non riuscita';
-      return aPezzi('⚠', [cosa, ...(perche.length ? [' · ', ...perche] : [])], { failed: true });
+      return rigaNonRiuscita(type, { no: rifiutataDallaRegola(a), partita: global.SN_ESITO.partita(a), perche: global.SN_ESITO.motivoAPezzi(a) });
     }
     const fn = ACTIVITY_ROWS[type];
     if (fn) return fn(a);
@@ -731,8 +739,81 @@
     return fn ? fn(a) : null;
   }
 
+  // ── Cosa resta da cliccare sotto la risposta (#1685.5) ─────────────────────
+  // La scelta è una sola, per la risposta in diretta e per la chat riaperta: così un tipo nuovo non resta indietro. I
+  // bottoni li disegna la home (dashboard-attivita.js). Sentinella: tests/unit/bottoniRiaperti.test.mjs.
+  // Aspetta una risposta dell'utente, da un popup o dal pannello dell'azione: non è un'azione fallita, e il suo bottone resta.
+  const aspettaUtente = (a) => !!(a && (a._confirm || a._domanda));
+  // Riga e bottone che porta altrove: l'editor dell'appunto, il controllo della tinta esatta, i nomi di prima. Senza
+  // questa voce la riga si mangia il bottone e la funzione sparisce dalla chat.
+  const ROW_AND_BUTTON = ['SALVA_APPUNTO', 'IMPOSTA_ESTETICA', 'RINOMINA_FILE'];
+  // Lo stile proposto nell'intervista di benvenuto si imposta senza riquadro (#592.2): una riga col suo Annulla.
+  function stileAccoglienza(a) {
+    const o = a && a._output;
+    return isType(a, 'IMPOSTA_PREFERENZA') && a._executed !== false && !!o && typeof o.stile === 'string' && !!o.stile.trim();
+  }
+  // #1297 — quello che Filo impara su chi è l'utente nel benvenuto: la stessa riga dello stile.
+  function lezioneAccoglienza(a) {
+    const r = a && a._output && a._output.ricordo;
+    return isType(a, 'SALVA_LEZIONE') && a._executed !== false && !!r && typeof r.text === 'string' && !!r.text.trim();
+  }
+  // Una pagina fermata dalla lista dei siti bloccati: la chat le tiene il suo «Apri comunque» (#590).
+  function apribileComunque(a) {
+    const o = a && a._output;
+    return isType(a, 'NAVIGA') && a._executed === false && !!o && o.blocked === 'site' && /^https?:\/\//i.test(String(o.url || ''));
+  }
+  // #874 — un comando del sistema fermato da un permesso che manca: il tasto apre il posto delle impostazioni.
+  function permessoDaConcedere(a) {
+    const o = a && a._output;
+    return ['VOLUME', 'BLUETOOTH', 'WIFI', 'VEDI_SCHERMO', 'ORDINA_DESKTOP'].some((t) => isType(a, t)) && a._executed === false
+      && !!o && typeof o.apri === 'string' && !!o.apri;
+  }
+  // #845 — le pagine salvate che la risposta nomina.
+  function salvateDaMostrare(a) {
+    const o = a && a._output;
+    if (!isType(a, 'CERCA_SALVATE') || a._executed === false || !o || !Array.isArray(o.pagine) || !Array.isArray(o.nominate)) return [];
+    return o.nominate.map((id) => o.pagine.find((p) => p && p.id === id)).filter((p) => p && /^https?:\/\//i.test(String(p.url || '')));
+  }
+  // Riga e bottone insieme anche quando lo decide l'esito: il comando non partito, l'evento da aggiungere, la home già qui.
+  function rigaEBottone(a) {
+    const type = String((a && a.type) || '').toUpperCase();
+    const o = a && a._output;
+    if (ROW_AND_BUTTON.includes(type) && a._executed !== false) return true;
+    if (type === 'ESEGUI_COMANDO' && o && o.blocked) return true;
+    if (type === 'COMANDO_FINESTRA' && o && o.already) return true;
+    // Una scheda riaperta la cui pagina non c'è più (#884): sotto resta il riassunto salvato.
+    if (type === 'RIAPRI_SCHEDA' && o && (o.nonRaggiungibile || o.tagliato)) return true;
+    // Ciò che Filo lascia finire all'utente (l'evento): senza il bottone non si raggiunge.
+    return !!(o && o.proposta);
+  }
+  // `anche`: ha la riga nel diario E il bottone sotto la risposta.
+  function rigaEBottoneInsieme(a) {
+    return aspettaUtente(a) || rigaEBottone(a) || apribileComunque(a) || permessoDaConcedere(a) || stileAccoglienza(a)
+      || lezioneAccoglienza(a) || sceltaAutonomia(a) || sceltaContatori(a) || salvateDaMostrare(a).length > 0;
+  }
+  // Un'azione senza niente da cliccare (`_traccia`) o non riuscita non diventa mai un bottone: un chip che al clic non fa
+  // niente è un vicolo cieco. Una in attesa di conferma non è «fallita»: il suo bottone è tutto il punto.
+  function nienteDaCliccare(a) {
+    const anche = rigaEBottoneInsieme(a);
+    return !aspettaUtente(a) && !apribileComunque(a) && !permessoDaConcedere(a) && !rigaEBottone(a)
+      && ((a._traccia && !anche) || a._executed === false);
+  }
+  // L'esito di un comando partito davvero: nel diario sta il suo riquadro, sotto la risposta niente.
+  function esitoDiComando(a) {
+    return isType(a, 'ESEGUI_COMANDO') && !a._confirm && !!a._output && !a._output.blocked && !rifiutataDallaRegola(a);
+  }
+  // Lascia un bottone sotto la risposta della home, che ha il diario: chi ha una riga lo tiene solo se è dei due.
+  function bottoneSotto(a) {
+    if (!a || !a.type) return false;
+    if (!rigaEBottoneInsieme(a) && (rigaAttivita(a) || esitoDiComando(a))) return false;
+    return !nienteDaCliccare(a);
+  }
+
   global.SN_RIGHE_ATTIVITA = {
     riga: rigaAttivita, rigaArchivio, proveSenzaEffetto, testoSegnalazione, pulito, FAILED_LABELS, etichettaFallita, etichettaNonFatta, NO_LABELS, SOLO_BOTTONE, DOMANDE_PANNELLO, rigaLetturaPagina, indirizzoLetto,
     rifiutataDallaRegola, sceltaContatori, sceltaAutonomia, testoRicercaDocumenti, testoRicercaSalvate, testoRinominati, testoEliminati,
+    rigaConfermaChiesta, rigaNonRiuscita,
+    aspettaUtente, stileAccoglienza, lezioneAccoglienza, apribileComunque, permessoDaConcedere, salvateDaMostrare, rigaEBottone,
+    rigaEBottoneInsieme, nienteDaCliccare, esitoDiComando, bottoneSotto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

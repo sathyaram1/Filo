@@ -266,11 +266,15 @@
     const msg = ev.msg;
     if (!E || msg.role !== 'filo' || msg.confermaDopo !== true || msg.text.trim() || !Array.isArray(msg.esiti)) return msg;
     const { resto, toccati } = E.unisciDopo(c.messages, msg.esiti);
-    if (!toccati.length) return msg;
+    const nomi = (Array.isArray(msg.actions) ? msg.actions : []).filter((t) => typeof t === 'string');
+    if (!toccati.length) {
+      if (resto.length === msg.esiti.length) return msg;
+      // Il nuovo stato di un bottone che non ritrova la sua voce non ha niente da dire da solo (#1685.5).
+      return resto.length ? { ...msg, esiti: resto, actions: nomi.filter((t) => resto.some((v) => v.type === t)) } : null;
+    }
     const i = toccati[toccati.length - 1];
     const dentro = c.messages[i];
     const unione = (a, b) => [...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])])];
-    const nomi = (Array.isArray(msg.actions) ? msg.actions : []).filter((t) => typeof t === 'string');
     const actions = unione(dentro.actions, nomi.filter((t) => !resto.some((v) => v.type === t)));
     c.messages[i] = {
       ...dentro,
