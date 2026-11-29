@@ -72,6 +72,8 @@
         contestoGiorni: 'contestoFilo.giorni',
         contestoToken: 'contestoFilo.token',
         contestoSoglia: 'contestoFilo.soglia',
+        contestoEsito: 'contestoFilo.esito',
+        contestoBudget: 'contestoFilo.budget',
         contestoCache: 'contestoFilo.cache',
         lunghezzaConversazioni: 'lunghezzaRisposte.conversazioni',
         lunghezzaTesti: 'lunghezzaRisposte.testi',
