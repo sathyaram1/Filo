@@ -127,6 +127,10 @@
       const o = a._output || {};
       return { icon: '💬', text: o.righe ? `Rileggo il filo di quelle ore · ${o.righe} cose` : 'Rileggo il filo di quelle ore' };
     },
+    LEGGI_ESITO: (a) => {
+      const o = a._output || {};
+      return { icon: '📄', text: o.pagina && o.pagine ? `Leggo il seguito · pagina ${o.pagina} di ${o.pagine}` : 'Leggo il seguito' };
+    },
     CERCA_CHAT: (a) => {
       // Ripescati da Filo senza che il modello li chiedesse (#868): si dice da quali conversazioni, ognuna una volta
       // anche quando ne arrivano più pezzi (#868.2).
