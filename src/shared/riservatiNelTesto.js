@@ -335,7 +335,14 @@ function menzioni(l) {
 // Le congiunzioni e le subordinate che chiudono il valore e aprono il discorso, nella risposta qui e dopo il nome nel
 // correttore: «è gattonero e poi entra», «Era Natale quando…». Un elenco solo.
 const FERMA = /^(?:e|ed|ma|o|oppure|però|pero|quindi|poi|quando|perché|perche|che|se|come|dove|mentre|siccome|and|but|or|so|then|when|because|while|if|that|since|cuando|porque|quand|parce|als|weil|wenn)$/u;
-const DIMENTICATA = /(?<!\p{L})(?:dimentica\p{L}*|scordat[aoie]|smarrit[aoie]|pers[aoie]|forgot(?:ten)?|lost|oubli\p{L}*|olvid\p{L}*|vergessen)(?!\p{L})/u;
+// Il dubbio presenta il valore dopo di sé come un annuncio: «non so, forse gattonero», «non lo so ma prova gattonero».
+const DUBBIO = /^(?:forse|credo|magari|probabilmente|prova|provare|maybe|perhaps|probably|try)$/u;
+// Una parola con un articolo o una preposizione dopo è una frase («Chiedi a Marco», «Controlla la mail»), e il pronome in
+// testa pure («Te la mando dopo»): il discorso, fino alla punteggiatura.
+const COMPLEMENTO = /^(?:a|ad|al|allo|alla|ai|agli|alle|da|dal|dallo|dalla|dai|su|sul|sulla|il|lo|la|i|gli|le|un|uno|una|to|the|at|on)$/u;
+const PRONOME = /^(?:te|me|ce|ve|glie\p{L}*|mi|ti|ci|vi)$/u;
+let dimenticata = null;
+const DIMENTICATA = { test: (s) => (dimenticata || (dimenticata = new RegExp(`(?<!\\p{L})(?:${guardiano().DIMENTICATA})(?!\\p{L})`, 'u'))).test(s) };
 let propDopo = null;
 const proprietaDopo = () => propDopo || (propDopo = new RegExp(`^\\s+(?:${guardiano().PROPRIETA_PASSWORD})(?!\\p{L})`, 'iu'));
 // «Come hai cambiato la password?», «Quando scade la password?»: chiedono della password, non qual è.
