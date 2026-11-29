@@ -773,8 +773,6 @@
   const CODA_VALORE = new RegExp(`[.,;:)${CHIUSE}]+$`);
   function valorePassword(grezzo, { forma = false } = {}) {
     const v = finoAllaFrase(testo(grezzo).trim().replace(TESTA_VALORE, '')).replace(CODA_VALORE, '');
-    // «= await chiediPassword(utente)»: la parola chiave davanti a una chiamata è codice come la chiamata.
-    if (/^(?:await|new|yield|typeof)\s+[A-Za-z_$]/.test(v)) return '';
     if (v.length < 3 || v.startsWith('[') || NON_VALORE.test(v.split(/\s/)[0]) || CODICE_SORGENTE.test(v) || NOME_DI_TIPO.test(v)) return '';
     // Una proprietà da sola al posto del valore è la colonna di una tabella di requisiti («Password: lunghezza | 12»).
     if (/^\p{L}+$/u.test(v) && PROPRIETA.test(v)) return '';
