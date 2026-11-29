@@ -1065,6 +1065,8 @@ test('con la finestra del modello nota dal listino, rileggere una conversazione 
 test('senza la finestra nota, il rifiuto accorcia la rilettura nello stesso turno: la risposta arriva al primo messaggio, e anche al secondo', async ({ app }) => {
   test.setTimeout(120_000);
   const page = await primaScheda(app);
+  // Il tetto di un esito al massimo: la rilettura la misura il rifiuto della finestra, come prima di lui (#1563.1).
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ contestoFilo: { esito: 100000 } }));
   await preparaModello(app, []);
   await seminaTrasloco(app);
   await finestraPiccola(app, { listino: false });
