@@ -73,6 +73,14 @@ async function azioneEspandiFilo(action) {
     : { executed: true, kept: true, output: { espanso: true, ...r } };
 }
 
+function azioneLeggiEsito(action) {
+  let incognito = false;
+  try { incognito = !!require('../../shim/storage').inIncognito(); } catch (_) {}
+  const r = require('../esitiAPagine').pagina(action.id, action.da, { incognito });
+  const { ok, ...resto } = r;
+  return { executed: ok, kept: true, output: { esitoLungo: String(action.id || '').trim(), ...resto, ...(ok ? {} : { error: r.motivo }) } };
+}
+
 async function azioneCercaChat(action, { chatId, nascostiDellaChat, capRilettura }) {
   // #525 — l'archivio delle chat passate, per «riprendi la discussione
   // di ieri sulla coscienza». Due passi come LEGGI_FILE: prima l'elenco
