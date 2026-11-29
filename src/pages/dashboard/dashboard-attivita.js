@@ -1972,6 +1972,7 @@
   function segnaConfermata(a, output, activity, cambi, { chat = '', fatto = '' } = {}) {
     a._confirmed = true;
     a._executed = true;
+    delete a._rifiutata;
     delete a._confirm;
     delete a._domanda;
     delete a._perche;
