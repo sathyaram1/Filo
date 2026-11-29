@@ -631,7 +631,10 @@
   // Fra etichetta e valore anche una parentesi («Password del router (admin): x») e un trattino o una freccia
   // circondati da spazi; il valore sotto l'etichetta anche dopo righe vuote (VUOTE_SOTTO), ma da solo sulla riga,
   // coi due punti o senza: «Wi-Fi password:» a capo vale quanto «Password:» a capo (#2673.3).
-  const PRIMA = '(?:^|[\\n|\\t])[^\\n|\\t:：=.!?;,]{0,30}?';
+  // «Per cambiare la password:», «How to reset your password:» sono il titolo dei passi che seguono, non un'etichetta (#2673.31).
+  const TITOLO_DI_PASSI = '[ \\t]*(?:per|come|to|how[ \\t]+to|para|pour|um)[ \\t]+(?:[a-zà-ÿ]+(?:are|ere|ire|arla|erla|irla)|change|reset|recover|update|create|choose|find|cambiar|restablecer|recuperar|changer|modifier|r[ée]initialiser|[äa]ndern|zur[üu]cksetzen)'
+    + `(?:[ \\t]+(?:la|il|lo|le|the|your|a|an|una|un|tua|mia|sua|vostra|nuova|new|votre|ta|ton|tu|su|deine?|ihre?|das))*[ \\t]+${ETICHETTA}[^\\n:：]{0,40}?[:：]`;
+  const PRIMA = `(?:^|[\\n|\\t])(?!${TITOLO_DI_PASSI})[^\\n|\\t:：=.!?;,]{0,30}?`;
   // Le righe vuote che il valore sotto l'etichetta sola può avere sopra, un conto solo per la parola, la frase e la
   // riga sotto (rigaSotto): fra due paragrafi del Markdown se ne trovano anche tre (#2673.10).
   const VUOTE_SOTTO = 3;
