@@ -50,7 +50,7 @@
       const s = (r && r.settings) || {};
       if (s.theme) { window.SN_PAGE_THEME = s.theme; applyTheme(s.theme); }
       applyTextScale(s.textScale);
-      applyThemeTokens(s.themeTokens);
+      applicaTokenSalvati(s.themeTokens);
       window.SN_AVVISI?.imposta(s.notifications);
     } catch (_) {}
   })();
