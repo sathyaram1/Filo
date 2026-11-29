@@ -723,8 +723,9 @@ rispondere.
      prima riga del rifiuto; cerca fra gli aperti prima di aprirne uno), mette
      al feedback fermo l'attesa su quello (#903) e lo riprende: torna in coda,
      trattenuto dall'attesa, e riparte da solo alla fusione. La domanda si
-     chiude con `esito.smistata = 'guasto'` e un resoconto di tre righe nelle
-     note del feedback fermo. Se il guasto chiede davvero l'owner (una fiducia
+     chiude con `esito.smistata = 'guasto'` e un resoconto di tre righe nel
+     suo turno; il feedback fermo riceve la riga del server col numero del
+     difetto e della domanda. Se il guasto chiede davvero l'owner (una fiducia
      da dare, un permesso da scrivere, una chiave da sostituire) il feedback va
      nei Ricevuti con la richiesta giusta (il rombo azzurro per la fiducia, il
      segno «chiede un permesso» per il resto), e la domanda si chiude lo
