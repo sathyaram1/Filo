@@ -265,7 +265,7 @@ function soloForma(testo, valore) {
     if (riga.includes('|') && /^\p{L}+$/u.test(valore)) {
       const celle = riga.split('|');
       const c = celle.findIndex((x) => new RegExp(`^\\s*[^:：|]{1,30}[:：]\\s*${esc(valore)}\\s*$`, 'iu').test(x));
-      if (c >= 0 && celle.slice(c + 1).some((x) => x.trim() && !/[:：]\s*\S/.test(x))) { altro += qui.length; continue; }
+      if (c >= 0 && celle.slice(c + 1).some((x) => VALORE_DI_REQUISITO.test(x))) { altro += qui.length; continue; }
     }
     // Un passo di più parole sotto «Cambia la password:», «Password dimenticata:»: una password non ha spazi senza virgolette.
     const voce = /^\s*(?:[-*•]|\d+[.)])\s+(.+?)\s*$/u.exec(riga);
