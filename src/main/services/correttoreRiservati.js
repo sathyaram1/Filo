@@ -103,7 +103,8 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (/^[:=：]/.test(parole[k])) return false;
   const cambiata = (i) => p.slice(0, i).some((x) => CAMBIO().test(x)) || prima.split(/\s+/).some((x) => CAMBIO().test(pulita(x).toLowerCase()));
   if (k > 0 && VERSO.test(p[k - 1]) && cambiata(k - 1)) return MODO.test(w) || DETERMINA.test(w);
-  const annuncio = (i) => RT().PRESENTA_DATO.has(p[i]) || CAMBIO().test(p[i]) || /[:=：]$/.test(parole[i]);
+  // Il verbo di cambio presenta il valore con «in» o «to» (sopra); da solo solo quello che fa da «è» («diventata …»).
+  const annuncio = (i) => RT().PRESENTA_DATO.has(p[i]) || COPULA().test(p[i]) || /[:=：]$/.test(parole[i]);
   let a = k - 1;
   while (a >= 0 && !annuncio(a)) a--;
   if (a >= 0) {
