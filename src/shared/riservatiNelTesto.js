@@ -441,7 +441,8 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
       out.push(...v);
     }
     dopoPresenta = w.endsWith(':') || PRESENTA_RISPOSTA.has(t);
-    dopoDubbio = DUBBIO.test(t);
+    // «c'è scritto gattonero»: lo scritto annunciato presenta come il dubbio.
+    dopoDubbio = DUBBIO.test(t) || (/^(?:scritt[oa]|written)$/u.test(t) && i > 0 && /^(?:è|e'|c['’]è|is|it's)$/u.test(parole[i - 1].w.toLowerCase()));
     if (CHIUDE_PAROLA.test(w) || spazio.includes('\n')) {
       if (saluto) saluto = false;
       else if (forte) soloForma = true;
