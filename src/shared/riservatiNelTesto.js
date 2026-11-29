@@ -358,10 +358,12 @@ function richieste(l, tutte = false) {
     const inciso = INCISO.exec(l.slice(m.j, a));
     // «Password dimenticata?», «Hai perso la password?» chiedono se la si ricorda, non qual è (#2673.31): sotto conta solo
     // il valore che un annuncio presenta («No, è gattonero»), non la prima parola («Premi il link»).
-    const domanda = !!inciso && DOMANDA.test(inciso[0]);
-    const dimenticata = domanda && DIMENTICATA.test(prima() + l.slice(m.i, m.j + inciso.index));
+    // «Che password manager usi?»: la domanda è sulla proprietà dopo il nome, non sulla password.
+    const proprieta = m.tipo === 'password' && proprietaDopo().test(l.slice(m.j, m.j + 30));
+    const domanda = !!inciso && DOMANDA.test(inciso[0]) && !proprieta;
+    const dimenticata = domanda && (DIMENTICATA.test(prima() + l.slice(m.i, m.j + inciso.index)) || COME_NON_QUALE.test(prima()));
     const chiesta = !!((domanda && !dimenticata) || RICHIESTA.test(prima() + l.slice(m.i, a)) || ellittica(testa, riga));
-    if (chiesta || dimenticata || (tutte && m.tipo === 'password')) out.push({ inizio: m.i, nome: m.j, fine: a, tipo: m.tipo, chiesta });
+    if (chiesta || dimenticata || (tutte && m.tipo === 'password')) out.push({ inizio: m.i, nome: m.j, fine: a, tipo: m.tipo, chiesta, senzaValore: dimenticata && !chiesta });
   }
   return out;
 }
