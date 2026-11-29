@@ -14,7 +14,7 @@
         { testo: 'Se chiudi la finestrella di «Continua con Google» senza entrare, la scheda non si ricarica più. Se entri, la scheda si aggiorna anche sui siti che ti aprono una sessione appena arrivi, come molti negozi.', segnalazione: 1725 },
       ],
       fixes: [
-        { testo: 'Su un compito lungo Filo non si ferma più dopo dodici passi: lavora finché ha finito. Pagine e documenti molto lunghi li legge a pezzi, e va avanti solo se gli serve il resto.', segnalazione: 1563 },
+        { testo: 'Su un compito lungo Filo non si ferma più dopo dodici passi e lavora finché ha finito. Pagine e documenti molto lunghi li legge a pezzi, e il resto solo se gli serve.', segnalazione: 1563 },
       ],
     },
     {
