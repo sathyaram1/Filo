@@ -1444,6 +1444,20 @@
   // `giro`: quante codifiche di un indirizzo si sono già tolte (codificatiNellIndirizzo).
   // «password = await chiediPassword(utente)»: la parola chiave e il nome davanti a una parentesi sono una chiamata nel
   // codice, non una password di due parole (#2776).
+  // «| Password: maiuscole | sì |»: nella cella l'etichetta e una parola sola, e nella cella accanto il valore di un
+  // requisito («sì», un numero, una spunta). Una regola sola col correttore (#2776).
+  const VALORE_DI_REQUISITO = /^\s*(?:sì|si|no|yes|true|false|obbligatori[ao]|facoltativ[ao]|required|optional|[✓✔✗✘x-]|\d+(?:[ \t]*\p{L}{0,12})?)\s*$/iu;
+  function requisitoDiTabella(riga, valore) {
+    if (!String(riga).includes('|') || !/^\p{L}+$/u.test(valore)) return false;
+    const celle = String(riga).split('|');
+    const c = celle.findIndex((x) => new RegExp(`^\\s*[^:：|]{1,30}[:：]\\s*${escRe(valore)}\\s*$`, 'iu').test(x));
+    return c >= 0 && celle.slice(c + 1).some((x) => VALORE_DI_REQUISITO.test(x));
+  }
+  const soloRequisiti = (testo, valore) => {
+    if (!/^\p{L}+$/u.test(valore) || !String(testo).includes('|')) return false;
+    const righe = String(testo).split('\n').filter((r) => new RegExp(`(?<![\\p{L}\\p{N}])${escRe(valore)}(?![\\p{L}\\p{N}])`, 'iu').test(r));
+    return righe.length > 0 && righe.every((r) => requisitoDiTabella(r, valore));
+  };
   // Le parole chiave sono anche del correttore (SPIEGA.chiave): un elenco solo.
   const CHIAVI = 'await|new|yield|typeof|async|function|require|import';
   const CHIAVE = new RegExp(`^(?:${CHIAVI})$`);
