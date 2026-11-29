@@ -281,10 +281,10 @@ test('cinque colori cambiati insieme: cinque bottoni, ognuno col suo nome', asyn
   await expect(page.locator('.sn-refine-title')).toHaveText('Regola: Barra in alto', { timeout: 8_000 });
 });
 
-// Il box fotografa TUTTI i token quando si apre e la mappa si salva intera: se
-// nel frattempo un altro colore cambia da un'altra parte, riscrivere la
-// fotografia lo cancellava invece di lasciarlo (#667).
-test('il box salva il suo token soltanto: gli altri colori cambiati nel frattempo restano', async ({ shell, openTab }) => {
+// Il box fotografava TUTTI i token quando si apriva: un altro colore cambiato
+// nel frattempo spariva dalla memoria (#667) e dallo schermo al primo ritocco o
+// all'Annulla, e chiudere senza toccare riscriveva il suo token (#1895).
+async function apriBoxDelVerde(shell, openTab) {
   const page = await openTab(NEWTAB);
   await expect(page.locator('#input')).toBeVisible({ timeout: 8_000 });
 
