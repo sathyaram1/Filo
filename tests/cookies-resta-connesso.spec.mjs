@@ -1060,7 +1060,7 @@ test('finestrella chiusa senza entrare: la scheda resta ferma anche se la pagina
 });
 
 async function alNegozio(app, base) {
-  await (await pagina(app, base)).evaluate(() => { location.href = '/esci'; });
+  await (await pagina(app, `${base}/negozio`)).evaluate(() => { location.href = '/esci'; });
   await (await pagina(app, `${base}/login`)).evaluate(() => { location.href = '/negozio'; });
   const page = await pagina(app, `${base}/negozio`);
   await expect(page.locator('#dentro')).toHaveCount(0);
