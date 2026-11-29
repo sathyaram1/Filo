@@ -274,7 +274,10 @@ Rivede il § 3a dove dice altro. Il manutentore è un ruolo **fidato** (decision
 nell'ambiente dei riservati) e scrive solo ordini che il server applica. Mai fusioni, L5, codice, risposte
 all'owner, il freno.
 
-- **La scala.** 3 = urgentissimo, parte subito e sempre, fuori da ogni ordine e oltre N; 2 = importante; 1 = da
+- **La scala.** 3 = urgentissimo, parte subito e sempre, fuori da ogni ordine e oltre N, salvo l'incrocio (#2680): una 3
+  non ancora partita i cui file probabili (nominati nel testo, perizia, scheda) toccano quelli di un'altra 3 aperta, già
+  partita o più vecchia, la aspetta con un'attesa che il server scrive col segno `incrocio`. La scioglie la fusione;
+  se l'aspettata si chiude senza fondere, l'attesa cade senza fermare niente. Un fidato non aspetta un non fidato; 2 = importante; 1 = da
   fare; 0 = rimandato a lungo. A cominciare lo decide l'ordine del manutentore (#2269): dentro un primo lavoro parte
   a qualunque priorità da 0 a 2, fuori solo una 3; un ordine vuoto o senza lavori pronti vale come nessun ordine, e
   solo in quella coda per urgenza le 0 e le 1 restano chiuse fino all'ultimo giorno prima del rinnovo. L'ordine
