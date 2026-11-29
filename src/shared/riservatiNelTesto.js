@@ -363,10 +363,13 @@ function richieste(l, tutte = false) {
     // «Che password manager usi?»: la domanda è sulla proprietà dopo il nome, non sulla password.
     const proprieta = m.tipo === 'password' && proprietaDopo().test(l.slice(m.j, m.j + 30));
     const domanda = !!inciso && DOMANDA.test(inciso[0]) && !proprieta;
-    const dimenticata = domanda && (DIMENTICATA.test(prima() + l.slice(m.i, m.j + inciso.index)) || COME_NON_QUALE.test(prima()));
+    // «Come hai cambiato la password?» non è «hai la password?».
+    const come = domanda && COME_NON_QUALE.test(prima());
+    const dimenticata = come || (domanda && DIMENTICATA.test(prima() + l.slice(m.i, m.j + inciso.index)));
     // «Se hai dimenticato la password:» è il titolo dei passi, non «hai la password?».
     const titolo = !domanda && /[:：]\s*$/u.test(l.slice(m.j, a)) && DIMENTICATA.test(prima() + l.slice(m.i, m.j));
-    const chiesta = !titolo && !!((domanda && !dimenticata) || RICHIESTA.test(prima() + l.slice(m.i, a)) || ellittica(testa, riga));
+    const chiesta = !titolo && !come && !proprieta
+      && !!((domanda && !dimenticata) || RICHIESTA.test(prima() + l.slice(m.i, a)) || ellittica(testa, riga));
     const senzaValore = (dimenticata || titolo) && !chiesta;
     if (chiesta || senzaValore || (tutte && m.tipo === 'password')) out.push({ inizio: m.i, nome: m.j, fine: a, tipo: m.tipo, chiesta, senzaValore });
   }
