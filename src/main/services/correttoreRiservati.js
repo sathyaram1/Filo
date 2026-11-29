@@ -300,16 +300,12 @@ function soloForma(testo, valore) {
     const qui = [...riga.matchAll(forma)];
     if (!qui.length) continue;
     // Nel codice il valore è fra virgolette: un nome nudo è una variabile, una proprietà o una parola chiave.
-    if (RIGA_DI_CODICE.test(riga) && /^[\p{L}_$][\p{L}\p{N}_$.]*\(?$/u.test(valore)) {
+    if (RIGA_DI_CODICE.test(riga) && UN_IDENTIFICATORE(valore)) {
       altro += qui.filter((m) => !/['"`]/.test(riga[m.index - 1] || '')).length;
       continue;
     }
-    // «| Password: maiuscole | sì |»: l'etichetta e una parola sola, e il valore nella cella accanto.
-    if (riga.includes('|') && /^\p{L}+$/u.test(valore)) {
-      const celle = riga.split('|');
-      const c = celle.findIndex((x) => new RegExp(`^\\s*[^:：|]{1,30}[:：]\\s*${esc(valore)}\\s*$`, 'iu').test(x));
-      if (c >= 0 && celle.slice(c + 1).some((x) => VALORE_DI_REQUISITO.test(x))) { altro += qui.length; continue; }
-    }
+    // «| Password: maiuscole | sì |»: la regola del pavimento, una sola per i due.
+    if (PAV().requisitoDiTabella(riga, valore)) { altro += qui.length; continue; }
     // Un passo di più parole sotto «Cambia la password:», «Password dimenticata:»: una password non ha spazi senza virgolette.
     const voce = /^\s*(?:[-*•]|\d+[.)])\s+(.+?)\s*$/u.exec(riga);
     if (voce && /\s/.test(voce[1]) && /^[\p{L}\s'’]+$/u.test(voce[1]) && voce[1].toLowerCase().includes(valore.toLowerCase())) {
