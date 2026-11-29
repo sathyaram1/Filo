@@ -1197,7 +1197,8 @@
       if (!celle || (col >= 0 && sep !== (barre ? '|' : '\t'))) { col = -1; continue; }
       if (col >= 0) {
         if (celle.every((c) => !c || /^:?-{2,}:?$/.test(c))) continue;
-        const v = valorePassword(celle[col]);
+        // Una nota al posto della password («(da impostare)», «vedi sotto») non è il valore, come accanto all'etichetta.
+        const v = cellaCheSpiega('', celle[col] || '') ? '' : valorePassword(celle[col]);
         if (v) {
           const parti = riga.split(barre ? BARRA_DI_CELLA : sep);
           const k = barre ? col + 1 : col;
