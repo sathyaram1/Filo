@@ -441,6 +441,29 @@
     };
   }
 
+  // Accanto al budget di un turno e al tetto di un esito: un turno che usa tutto il budget, con ogni richiesta alla soglia
+  // (il caso peggiore: sotto, la compattazione la riporta giù), e un esito al tetto la prima volta e nei messaggi dopo.
+  const cifraUsd = (usd) => usd.toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: usd < 0.1 ? 3 : 2 });
+  function stimaBudget({ budget, esito, soglia, base = USO.base, prezzoChat, prezzoPer = (p) => p, uso = USO } = {}) {
+    if (!prezzoChat || !(budget > 0)) return null;
+    const u = { ...USO, ...(uso || {}) };
+    const richiesta = Math.max(base + u.perMessaggio, limiti({ soglia, base, turno: u.perMessaggio }).soglia);
+    const giri = Math.max(1, Math.floor(budget / richiesta));
+    const p = prezzoPer(prezzoChat, richiesta);
+    const lettura = p.cacheRead != null ? p.cacheRead : p.prompt;
+    const unGiro = (richiesta - u.perMessaggio) * lettura + u.perMessaggio * p.prompt + u.uscitaChat * p.completion;
+    const usd = giri * unGiro;
+    // Come stimaSoglia: ingresso nuovo a ~15.000 token al secondo, uscita a ~120. Le azioni fra un giro e l'altro no.
+    const minuti = Math.max(1, Math.round((giri * (1.5 + u.perMessaggio / 15000 + u.uscitaChat / 120)) / 60));
+    const e = Number(esito) > 0 ? Number(esito) : 0;
+    const arriva = e * p.prompt;
+    const resta = e * lettura;
+    return {
+      usd, giri, minuti, arriva, resta,
+      testo: `Un messaggio che usa tutto il budget fa circa ${numero(giri)} giri: al più circa ${cifraUsd(usd)} $ e ${minuti} min di modello. Un esito lungo quanto il tetto costa circa ${cifraUsd(arriva)} $ quando arriva e ${cifraUsd(resta)} $ a ogni messaggio dopo, finché resta nella conversazione.`,
+    };
+  }
+
   // Le righe che portano un evento cancellato escono: quello che è cancellato non torna dal riassunto (#868.1).
   function senzaCancellate(righe, vivo) {
     if (typeof vivo !== 'function') return Array.isArray(righe) ? righe : [];
