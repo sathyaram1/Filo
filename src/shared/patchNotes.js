@@ -16,6 +16,7 @@
       ],
       fixes: [
         { testo: 'Il riquadro che regola un colore chiesto a Filo cambia solo quel colore: gli altri chiesti mentre era aperto restano, a schermo e salvati, anche con Annulla o chiudendolo senza toccare niente.', segnalazione: 1895 },
+        { testo: 'Riaprendo una conversazione ritrovi tutti i bottoni che la risposta lasciava da cliccare: «Annulla» dopo un file rinominato, il riquadro per scegliere il colore esatto, «Apri comunque» su un sito bloccato. Un «Annulla» già usato resta segnato come fatto.', segnalazione: 1685 },
       ],
     },
     {
