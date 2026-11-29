@@ -11,7 +11,7 @@ non può sapere quali siano i più importanti fra tutti.
 
 | | cosa | chi la mette | come si lavora |
 |---|---|---|---|
-| **3** | urgentissimo: sicurezza attaccabile oggi (non un irrobustimento), dati dell'utente, Filo inutilizzabile, una funzione che l'owner vuole subito | owner, giudici, manutentore (crearne sì, toglierne mai) | parte subito, sempre in parallelo, fuori da ogni ordine |
+| **3** | urgentissimo: sicurezza attaccabile oggi (non un irrobustimento), dati dell'utente, Filo inutilizzabile, una funzione che l'owner vuole subito | owner, giudici, manutentore (crearne sì, toglierne mai) | parte subito, fuori da ogni ordine, in parallelo salvo sui file di un'altra 3 aperta (FEEDBACK-STATES.md, la scala; #2680) |
 | **2** | importante | manutentore, owner | come la 1; senza un ordine pronto la coda per urgenza la dà anche a basse chiuse |
 | **1** | da fare | giudici (il valore che lasciano), manutentore, owner | parte quando il manutentore la mette nell'ordine |
 | **0** | rimandato a lungo: difetti minori che oggi non valgono lo sforzo | manutentore, owner | non entra nell'ordine |
