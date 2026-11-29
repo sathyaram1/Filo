@@ -902,6 +902,8 @@
       case 'contestoFilo.giorni': return tettoContesto('giorni', $('contestoGiorni').value);
       case 'contestoFilo.token': return tettoContesto('token', $('contestoToken').value);
       case 'contestoFilo.soglia': return tettoContesto('soglia', $('contestoSoglia').value);
+      case 'contestoFilo.esito': return tettoContesto('esito', $('contestoEsito').value);
+      case 'contestoFilo.budget': return tettoContesto('budget', $('contestoBudget').value);
       case 'contestoFilo.cache': return window.SN_FILO_CONTESTO.durataIn($('contestoCache').value);
       case 'lunghezzaRisposte.conversazioni': return tettoRisposte($('lunghezzaConversazioni').value);
       case 'lunghezzaRisposte.testi': return tettoRisposte($('lunghezzaTesti').value);
