@@ -68,3 +68,32 @@ test('microfono consentito e notifiche negate: due righe, il clic su una toglie 
   const dopo = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica') && !v.some((x) => x.testo === 'Notifiche: negate'));
   expect(senzaConnesso(dopo)).toEqual(['Blocca', 'Duplica', 'Muta', 'Chiudi', 'Microfono: consentito']);
 });
+
+test('da tastiera: giù dall\'ultima fila della griglia scende alle righe dei permessi, e Invio toglie quella accesa', async ({ app, shell, testServer }) => {
+  const url = testServer.html('<title>Riunione</title><p>stanza');
+  const origine = new URL(url).origin;
+  await ricorda(app, { [`${origine}|audio`]: true, [`${origine}|notifiche`]: false });
+  const id = await apriEAspetta(app, url);
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Notifiche: negate'));
+  const nelMenu = (js) => app.evaluate(({ BrowserWindow }, js) => {
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    return m ? m.webContents.executeJavaScript(js) : null;
+  }, js);
+  const tasto = (k) => app.evaluate(({ BrowserWindow }, k) => {
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    m.webContents.sendInputEvent({ type: 'keyDown', keyCode: k });
+    m.webContents.sendInputEvent({ type: 'keyUp', keyCode: k });
+  }, k);
+  const accesa = () => nelMenu(`(document.querySelector('.item.attiva .lbl') || {}).textContent || ''`);
+  await tasto('Right');
+  await expect.poll(accesa).toBe('Blocca');
+  await tasto('Down');
+  await expect.poll(accesa).toBe('Microfono: consentito');
+  await tasto('Down');
+  await expect.poll(accesa).toBe('Notifiche: negate');
+  await tasto('Up');
+  await expect.poll(accesa).toBe('Microfono: consentito');
+  await tasto('Enter');
+  await expect.poll(() => ricordate(shell), { timeout: 8_000 }).toEqual(['notifiche:false']);
+});
