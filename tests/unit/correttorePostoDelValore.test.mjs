@@ -135,6 +135,7 @@ test('il valore senza annuncio resta fuori anche quando la frase continua o dopo
     'type the password gattonero then press enter', 'la password non la ricordo ma forse gattonero']) {
     assert.ok(!alCorrettore(f).includes('gattonero'), `${f} -> ${alCorrettore(f)}`);
   }
+  assert.ok(!alCorrettore('la password wifi gattonero e quella del pc merlino').includes('merlino'));
   for (const r of ['non ricordo bene ma credo gattonero', 'non lo so ma prova gattonero', 'forse gattonero']) {
     const p = R.richiestaSenzaRiservati({ sopra: 'Qual è la password del wifi?', campo: r, campoDa: 0, prima: '', nuovo: r, dopo: '' });
     assert.ok(!p.nuovo.includes('gattonero'), r);
