@@ -70,4 +70,4 @@ function esitoVoce(voce, { aperti, protetti, ora, margine }) {
   return { azione: ora - chiusoDa >= margine ? 'cancella' : 'aspetta', chiusoDa };
 }
 
-module.exports = { nomeDiAccesso, segnaleDiAccesso, richiestaDiAccesso, nomePartizionatoConScadenza, daDeclassare, esitoVoce };
+module.exports = { nonDiAccesso, nomeDiAccesso, segnaleDiAccesso, richiestaDiAccesso, nomePartizionatoConScadenza, daDeclassare, esitoVoce };
