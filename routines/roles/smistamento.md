@@ -160,6 +160,16 @@ trova rifiuta. Il testo originale di chi ha chiesto il server
 lo tiene intero nelle note per gli agenti, così chi riprende dopo la risposta
 legge anche il problema vero.
 
+Riscrivi le parole, non le scelte: tieni le opzioni di chi chiedeva con le
+stesse azioni e nello stesso ordine. Allora chi lavora riceve il testo
+originale con la scelta dell'owner, e resta fidato anche se il tuo biglietto
+non lo è; lo strumento te lo dice («allineata»). Se due opzioni hanno la stessa
+azione, l'ordine il server non lo vede: scrivi nel file `"stesseScelte": true`
+solo se l'opzione N riscritta dice la stessa cosa dell'opzione N di chi
+chiedeva. Aggiungere, togliere o riordinare opzioni resta possibile quando
+serve, ma allora chi lavora riceve la tua riscrittura, con la fiducia del tuo
+biglietto.
+
 ```bash
 node scripts/domanda.mjs smista pubblica <file.json>
 ```
