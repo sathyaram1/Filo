@@ -815,12 +815,13 @@
     btn.addEventListener('click', async () => {
       if (btn.disabled || !cambio) return;
       btn.disabled = true;
+      const prima = firmaDelBottone(a);
       let r = null;
       try { r = await global.SN_DASH_CAMBI.annulla(cambio.id); } catch (_) { r = null; }
       btn.disabled = false;
       if (r && r.rinuncia) return;
       // Già annullato dal segno sul messaggio: il risultato è quello voluto.
-      if (r && (r.ok || r.error === 'già annullato')) { o.annullato = true; mostra(); return; }
+      if (r && (r.ok || r.error === 'già annullato')) { o.annullato = true; mostra(); ricordaIlBottone(a, chat, prima); return; }
       btn.textContent = 'Annulla non riuscito: riprova';
       btn.title = (r && r.error) || '';
     });
