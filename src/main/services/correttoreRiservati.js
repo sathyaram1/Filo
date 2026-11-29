@@ -133,8 +133,10 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   // «getPassword();»: una chiamata nel codice, non il valore.
   if (/\p{L}[\p{L}\p{N}_$]*\(/u.test(parole[k])) return true;
   if (RIGA_DI_CODICE.test(`${prima}${nome} ${parole.join(' ')}`) && !/^['"`]/u.test(parole[k])) return true;
-  // «il mio password manager è Bitwarden»: col nome composto il resto è il discorso, anche dopo un annuncio.
-  if (k > 0 && COMPOSTO(p[0])) return true;
+  // «il mio password manager è Bitwarden»: col nome composto il resto è il discorso, anche dopo un annuncio; la parola
+  // subito dopo il composto sta al posto del valore come dopo il nome («password manager gattonero»).
+  if (k > 1 && COMPOSTO(p[0])) return true;
+  if (k === 1 && COMPOSTO(p[0])) return false;
   const piu = DI_PIU.exec(prima);
   if (piu && !UNA_DI.test(piu[1].toLowerCase())) return true;
   if (/^[:=：]/.test(parole[k])) return false;
