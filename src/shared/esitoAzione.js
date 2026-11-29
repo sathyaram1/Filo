@@ -714,7 +714,9 @@
       const { proposta: _p, ...voce } = v;
       if (!dove) { resto.push(voce); continue; }
       const m = messaggi[dove.i];
-      messaggi[dove.i] = { ...m, esiti: m.esiti.map((w, k) => (k === dove.j ? voce : w)) };
+      // La pagina non sa sempre dire la domanda (un pannello): resta quella della risposta che l'aveva fatta.
+      const conDomanda = (w) => (voce.riga || !w.riga ? voce : { ...voce, riga: w.riga, ...(w.parti ? { parti: w.parti } : {}) });
+      messaggi[dove.i] = { ...m, esiti: m.esiti.map((w, k) => (k === dove.j ? conDomanda(w) : w)) };
       if (!toccati.includes(dove.i)) toccati.push(dove.i);
     }
     return { resto, toccati };
