@@ -596,16 +596,7 @@
     // la traccia che Filo l'ha CHIESTO — se no un turno fatto di sola richiesta
     // di conferma non lascia nessun blocco, e alla conferma non c'è più dove
     // scrivere che è stata data.
-    if (a._confirm) {
-      // Due parole, non l'intera spiegazione: quella sta nel popup, che è
-      // aperto davanti all'utente proprio in quel momento.
-      // Il testo altrui della domanda resta a pezzi, per il suo riquadro (#592.25).
-      const d = global.SN_ESITO.rigaDellaDomanda(a._confirm, 58);
-      let prima = d.riga;
-      if (prima.length > 60) prima = `${prima.slice(0, 57)}…`;
-      const text = `Conferma chiesta · ${prima || String(a.type || '').toLowerCase()}`;
-      return { icon: '❔', text, failed: true, ...(d.parti ? { parti: ['Conferma chiesta · ', ...d.parti] } : {}) };
-    }
+    if (a._confirm) return rigaConfermaChiesta(a._confirm, a.type);
     const type = String(a.type || '').toUpperCase();
     // Un segreto che sarebbe uscito (#810): cosa è stato fermato e da dove veniva, frase del main.
     const fermata = a._output && a._output.blocked === 'segreto' ? String(a._output.frase || '').trim() : '';
