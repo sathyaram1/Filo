@@ -509,7 +509,8 @@
               const prima = z.slice(Math.max(0, m.index - CODA), m.index).replace(SENZA_VIRGOLETTA, '');
               const etichetta = inTesta ? frase.slice(-CODA) : prima;
               // Il PIN di fabbrica, con la regola del guardiano: solo il numero che «predefinito» accompagna (#2776).
-              const predefinito = global.SN_GUARDIANO_STATICO.pinDiFabbrica(inTesta ? `${frase} ${z.slice(0, m.index)}` : z.slice(0, m.index), '', '');
+              const davantiAlNumero = z.slice(Math.max(0, m.index - CODA), m.index);
+              const predefinito = global.SN_GUARDIANO_STATICO.pinDiFabbrica(inTesta ? `${frase.slice(-CODA)} ${davantiAlNumero}` : davantiAlNumero, '', '');
               const nonApre = predefinito || nonApreQui;
               let chiave = nome ? nomeDelCodice(etichetta) : { apre: false, solo: false };
               if (nome && !chiave.apre && !inTesta && DOPO_IL_NUMERO.test(z.slice(m.index + m[0].length, m.index + m[0].length + 160))) {
