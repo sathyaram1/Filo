@@ -246,7 +246,7 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   let j = 0;
   while (j < k) {
     if ((DI.test(p[j]) || PREPOSIZIONE.test(p[j])) && j + 1 < k) j += 2;
-    else if (COMANDO.test(p[j])) break;
+    else if (COMANDO.test(p[j]) || FERMA.test(p[j])) break;
     else if (DETERMINA.test(p[j]) || AVVERBIO().test(p[j]) || DI_COSA.test(p[j]) || APOSTROFATA.test(p[j]) || spiegate[j]
       || COM_E.test(p[j]) || /\d/.test(p[j]) || (S && S.inizio.test(p[j]))) j += 1;
     else break;
