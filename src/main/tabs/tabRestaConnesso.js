@@ -291,45 +291,42 @@ const restaConnessoMethods = {
     if (sito && sito === partito) this._accessoSegna(tab, sito);
   },
 
-  // Aperta una finestrella d'accesso dalla scheda: i cookie d'accesso che la scheda ha adesso, per riconoscere alla
-  // chiusura un accesso riuscito (#1629).
-  _finestrellaAperta(tab) {
+  // Aperta una finestrella d'accesso dalla scheda: le pagine che mostra e chi la chiude dicono alla chiusura se
+  // l'accesso è riuscito (services/esitoFinestrella.js).
+  _finestrellaAperta(tab, win) {
     const wc = tab && tab.view && tab.view.webContents;
     const url = String((tab && tab.url) || '');
-    if (!wc || wc.isDestroyed() || !/^https?:/i.test(url)) return null;
+    const pwc = win && win.webContents;
+    if (!wc || wc.isDestroyed() || !pwc || !/^https?:/i.test(url)) return null;
     const sito = Cookies.registrableOf(url);
     if (!sito) return null;
-    return { wc, sito, prima: cookieDAccesso(wc.session, url, sito) };
+    const seguita = { wc, sito, pagine: [], daSola: true };
+    pwc.on('did-navigate', (_e, u) => { seguita.pagine.push(String(u || '')); });
+    pwc.on('did-navigate-in-page', (_e, u, principale) => { if (principale) seguita.pagine.push(String(u || '')); });
+    // La cornice della finestra (e Filo) la chiudono da qui; window.close() della pagina, o della scheda, no.
+    win.on('close', () => { seguita.daSola = false; });
+    return seguita;
   },
 
-  // Chiusa la finestrella d'accesso aperta dalla scheda: il sito della scheda potrebbe averla appena usata.
+  // Chiusa la finestrella d'accesso aperta dalla scheda. Un esito solo per la ricarica e per la proposta.
   _accessoDopoFinestrella(tab, seguita = null) {
-    if (!tab || !this.tabs.includes(tab)) return;
+    if (!tab || !this.tabs.includes(tab) || !seguita || !Finestrella.accessoRiuscito(seguita)) return;
     const sito = this._propostaSito(tab);
     if (sito) this._accessoSegna(tab, sito, { dopoCarico: true });
-    if (seguita) this._ricaricaDopoFinestrella(tab, seguita).catch(() => {});
+    this._ricaricaDopoFinestrella(tab, seguita).catch(() => {});
   },
 
-  // Accesso riuscito nella finestrella (un cookie d'accesso che prima non c'era: un valore rinnovato lo dà anche il
-  // sito che rinnova la sessione da sé): la scheda che
-  // l'ha aperta si ricarica e il sito la vede dentro. Non se la pagina ha già reagito da sé, se è passata ad altro,
-  // o se ha qualcosa da perdere.
+  // La scheda che ha aperto la finestrella si ricarica e il sito la vede dentro. Non se la pagina ha già reagito da
+  // sé, se è passata a un altro sito che non sia la pagina d'accesso, o se ha qualcosa da perdere.
   async _ricaricaDopoFinestrella(tab, seguita) {
     const { wc, sito } = seguita;
     const valida = () => this.tabs.includes(tab) && tab.view && tab.view.webContents === wc && !wc.isDestroyed();
     if (!valida()) return;
     const allaChiusura = wc.getURL();
-    const prima = await seguita.prima;
     await new Promise((r) => { const t = setTimeout(r, REAZIONE_MS); if (t.unref) t.unref(); });
-    if (!valida() || wc.isLoading() || wc.getURL() !== allaChiusura) return;
-    const url = wc.getURL();
-    const ora = /^https?:/i.test(url) ? Cookies.registrableOf(url) : null;
-    const AP = globalThis.SN_AUTH_POPUP;
-    const stesso = ora === sito || (Google.diGoogle(ora) && Google.diGoogle(sito)) || !!(AP && AP.isIdentityAuthSurface(url));
-    if (!stesso || this._qualcosaDaPerdere(tab)) return;
-    const dopo = await cookieDAccesso(wc.session, tab.url, sito);
-    if (![...dopo].some((k) => !prima.has(k))) return;
     if (!valida() || wc.isLoading() || wc.getURL() !== allaChiusura || this._qualcosaDaPerdere(tab)) return;
+    const url = wc.getURL();
+    if (!Finestrella.stessoContenitore(Finestrella.sitoDi(url), sito) && !Finestrella.suIdentita(url)) return;
     try { wc.reload(); } catch (_) {}
   },
 
