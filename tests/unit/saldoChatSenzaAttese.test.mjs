@@ -153,6 +153,6 @@ test('al riscatto, chi vedeva il conteggio locale legge in una riga che lascia i
   assert.equal(con, 'Invito riscattato: hai 5.000 crediti d’ingresso. Prendono il posto dei crediti di prova che Filo teneva su questo computer.');
   assert.equal(W.redeemOkMessage({ entryCredits: 5000 }), 'Invito riscattato: hai 5.000 crediti d’ingresso.');
   assert.match(W.redeemOkMessage({ conteggioLocale: true }), /^Invito riscattato: i tuoi crediti sono pronti\. Prendono il posto/);
-  assert.equal(W.entryNoticeText({ credits: 5000, conteggioLocale: true }), 'Sei entrato con un invito: hai 5.000 crediti. Prendono il posto dei crediti di prova che Filo teneva su questo computer.');
-  assert.equal(W.entryNoticeText({ credits: 5000 }), 'Sei entrato con un invito: hai 5.000 crediti.');
+  assert.equal(W.entryNoticeText({ credits: 5000, conteggioLocale: true }), 'L\'invito ha funzionato: hai 5.000 crediti. Prendono il posto dei crediti di prova che Filo teneva su questo computer.');
+  assert.equal(W.entryNoticeText({ credits: 5000 }), 'L\'invito ha funzionato: hai 5.000 crediti.');
 });
