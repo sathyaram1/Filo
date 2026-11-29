@@ -646,6 +646,7 @@
   const PRIMA = `(?:^|[\\n|\\t])(?!${TITOLO_DI_PASSI})[^\\n|\\t:：=.!?;,]{0,30}?`;
   // Il titolo dei passi anche all'imperativo e per chi l'ha dimenticata («Cambia la password:», «Forgot your password:»):
   // sotto, una riga di più parole è un passo, non la password. Una regola sola per il pavimento e il correttore (#2776).
+  // «messo» in testa è «Change» come lo riscrive la lettura dei cambi.
   const VERBO_DEL_TITOLO = new RegExp(`(?<![\\p{L}])(?:${global.SN_GUARDIANO_STATICO.CAMBI_INFINITI}|cambia|modifica|reimposta|resetta`
     + `|recupera|aggiorna|ripristina|rinnova|cambio|recupero|^[ \\t]*mess[oa])(?![\\p{L}])[^\\n:：?]{0,30}?(?<![\\p{L}])(?:password|pass|pw|pwd|passwort|contraseña)(?![\\p{L}])`
     + `|(?<![\\p{L}])(?:${global.SN_GUARDIANO_STATICO.DIMENTICATA})(?![\\p{L}])`, 'iu');
