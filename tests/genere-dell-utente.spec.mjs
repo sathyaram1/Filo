@@ -29,9 +29,9 @@ async function configura(app) {
         globalThis.__g_lezioni.push(joined);
         const chiede = joined.includes('genere con cui l\'utente parla di sé');
         const tolta = /RIGHE CHE L'UTENTE HA TOLTO[\s\S]*femminile/.test(joined);
-        const out = chiede && !tolta && /UTENTE: [^\n]*\bstanca\b/i.test(joined) ? `LEZIONE: ${a.lezione}` : 'NULLA DA IMPARARE';
-        (globalThis.__g_out ||= []).push(`${chiede}|${tolta}|${out}`);
-        return { ...base, text: out };
+        // Solo l'ultimo scambio: lo stato di Filo riporta anche i messaggi di prima.
+        const detto = /INTERAZIONE:\nUTENTE: [^\n]*\bstanca\b/i.test(joined);
+        return { ...base, text: chiede && !tolta && detto ? `LEZIONE: ${a.lezione}` : 'NULLA DA IMPARARE' };
       }
       if (joined.includes('integrare le nuove lezioni')) return { ...base, text: `PROFILO:\n${a.riga} (fonti: L1)` };
       if (joined.includes('Classifichi le conversazioni')) return { ...base, text: JSON.stringify({ tipo: 'conversazione', titolo: 'Stanchezza' }) };
