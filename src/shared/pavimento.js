@@ -1460,7 +1460,7 @@
   };
   // Le parole chiave sono anche del correttore (SPIEGA.chiave): un elenco solo.
   const CHIAVI = 'await|new|yield|typeof|async|function|require|import';
-  const CHIAVE = new RegExp(`^(?:${CHIAVI})$`);
+  const PAROLA_CHIAVE_SOLA = new RegExp(`^(?:${CHIAVI})$`);
   const CHIAVE_DI_CODICE = new RegExp(`^(?:${CHIAVI})(?:\\s+[A-Za-z_$][\\w$.]*)?$`);
   const chiamataNelCodice = (v, s) => CHIAVE_DI_CODICE.test(v)
     && new RegExp(`[=:]\\s*${escRe(v)}(?:\\s+[A-Za-z_$][\\w$.]*)?\\s*\\(`).test(s);
