@@ -671,6 +671,12 @@ function grigliaHTML(entries) {
   });
   html += '</div><div class="nome" aria-live="polite"></div>';
   for (const e of info) html += `<div class="item disabled info">${testoHTML(e.label || '')}</div>`;
+  for (const e of righe) {
+    const ico = iconSvg(e.icon, 16);
+    const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
+    html += `<button class="item riga" data-v="${testoHTML(valore)}">${ico ? `<span class="ico">${ico}</span>` : ''}` +
+      `<span class="lbl">${testoHTML(e.label || '')}</span><span class="hint">${testoHTML(e.hint)}</span></button>`;
+  }
   return html;
 }
 
