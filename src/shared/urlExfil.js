@@ -693,6 +693,11 @@
         conversazioni.push(t);
         pezzi.push(t);
         if (t.trim() && (out.esterno || Number(out.classeLetta) > 1)) { nonFidato = true; daFuori(t, 'dal filo riletto'); }
+      } else if (type === 'LEGGI_ESITO') {
+        // Un'altra pagina di un esito: di fuori quando lo era l'esito intero (la sua fonte, tenuta con le pagine).
+        const t = testo(out.testo);
+        pezzi.push(t);
+        if (t.trim() && out.fonte) { nonFidato = true; daFuori(t, "dal seguito di un esito lungo"); }
       } else if (type === 'LEGGI_PAGINA') {
         // Una pagina letta è testo di sconosciuti (#553): i suoi codici non escono, e il suo indirizzo il modello l'ha visto.
         if (!out.ok) continue;
