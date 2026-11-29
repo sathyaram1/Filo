@@ -41,7 +41,14 @@ test('microfono consentito e notifiche negate: due righe, il clic su una toglie 
 
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   const voci = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica'));
-  expect(senzaConnesso(voci)).toEqual(['Blocca', 'Duplica', 'Muta', 'Microfono: consentito', 'Notifiche: negate', 'Chiudi']);
+  // Nel menu a icone (#2555) le righe dei permessi stanno sotto la griglia, scritte: sono dati del sito.
+  expect(senzaConnesso(voci)).toEqual(['Blocca', 'Duplica', 'Muta', 'Chiudi', 'Microfono: consentito', 'Notifiche: negate']);
+  const righe = await app.evaluate(({ BrowserWindow }) => {
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    return m.webContents.executeJavaScript(`[...document.querySelectorAll('button.item.riga')].map((b) => ({ testo: b.querySelector('.lbl').innerText.trim(), cella: b.classList.contains('cella'), sotto: !!document.querySelector('.griglia').compareDocumentPosition(b) }))`);
+  });
+  expect(righe.map((r) => r.testo)).toEqual(['Microfono: consentito', 'Notifiche: negate']);
+  expect(righe.every((r) => !r.cella)).toBe(true);
   const tutte = voci.map((x) => x.testo);
   const connesso = tutte.findIndex((t) => CONNESSO.test(t));
   if (connesso >= 0) expect(connesso).toBeLessThan(tutte.indexOf('Microfono: consentito'));
