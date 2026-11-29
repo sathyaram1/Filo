@@ -330,12 +330,14 @@ test('D — un\'azione eseguita senza bottone in chat torna al modello come eseg
   await app.evaluate(() => { try { globalThis.__restoreProvider4?.(); } catch (_) {} });
 });
 
-test('E — un modello che chiama azioni senza mai rispondere viene fermato, la chat dice dopo quanti passi e «Continua» riparte da lì', async ({ app, shell }) => {
+test('E — un modello che chiama azioni senza mai rispondere viene fermato dal budget, la chat dice dopo quanti passi e «Continua» riparte da lì', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
   await expect(page.locator('#input')).toBeVisible();
   await configureModel(app);
+  // Il budget più piccolo che il campo ammette: pochi giri, e il turno si ferma prima di sforarlo (#1563.1).
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ contestoFilo: { budget: 100000 } }));
 
   await app.evaluate(async () => {
     const orig = globalThis.SN_PROVIDERS.streamCompleteWithFallback;
@@ -344,7 +346,7 @@ test('E — un modello che chiama azioni senza mai rispondere viene fermato, la 
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
       const n = globalThis.__calls5.push(messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n'));
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
-      if (n > 12) {
+      if (globalThis.__calls5[n - 1].includes('continuare il lavoro che si era fermato')) {
         try { onDelta && onDelta('Ecco quello che ho trovato.'); } catch (_) {}
         return { ...base, text: 'Ecco quello che ho trovato.', toolCalls: [], finishReason: 'stop' };
       }
