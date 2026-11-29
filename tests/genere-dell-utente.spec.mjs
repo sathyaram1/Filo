@@ -28,7 +28,7 @@ async function configura(app) {
       if (joined.includes('analizzare l\'ultima interazione')) {
         globalThis.__g_lezioni.push(joined);
         const chiede = joined.includes('genere con cui l\'utente parla di sé');
-        const tolta = /RIGHE CHE L'UTENTE HA TOLTO[\s\S]*femminile/.test(joined);
+        const tolta = /RIGHE CHE L'UTENTE HA TOLTO[\s\S]*Parla di sé al femminile[\s\S]*INTERAZIONE:/.test(joined);
         // Solo l'ultimo scambio: lo stato di Filo riporta anche i messaggi di prima.
         const detto = /INTERAZIONE:\nUTENTE: [^\n]*\bstanca\b/i.test(joined);
         return { ...base, text: chiede && !tolta && detto ? `LEZIONE: ${a.lezione}` : 'NULLA DA IMPARARE' };
