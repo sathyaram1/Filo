@@ -255,8 +255,8 @@ const restaConnessoMethods = {
     return { ok: true };
   },
 
-  // `dopoCarico`: l'esito si guarda solo dopo che la pagina ha reagito (una finestrella chiusa senza accedere
-  // lascia la pagina com'era, senza password in vista, e non deve sembrare un accesso).
+  // `dopoCarico`: l'accesso è riuscito in una finestrella; si guarda solo che la pagina, dopo aver reagito, non chieda
+  // ancora la password o un codice.
   _accessoSegna(tab, sito, { dopoCarico = false } = {}) {
     if (!tab || !sito || proposti.has(sito) || this._fidato(sito)) return;
     const a = { sito, at: Date.now(), dopoCarico, caricata: false };
