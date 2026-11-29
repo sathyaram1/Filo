@@ -1,4 +1,4 @@
-// #1593 (D-65) — «sono stanca» in chat: Filo lo impara come cosa sua in Memoria (visibile e togliibile), e i modelli
+// #1593 (D-65) — «sono stanca» in chat: Filo lo impara come cosa sua in Memoria (da vedere e da togliere), e i modelli
 // che rispondono hanno davanti la riga e la regola su come usarla; tolta la riga, la memoria non la porta più e la
 // regola li manda alle forme neutre. Modelli finti: il creatore di lezioni impara il genere solo se il prompt glielo chiede.
 
