@@ -683,6 +683,28 @@
   // «con quella di Gmail2024»: dopo «di» c'è di chi è, non il valore.
   const DI_CHI = /^(?:di|del|della|dello|dell|of|for|per)$/i;
   const PREDEFINITO_DEL_VALORE = /(?<![\p{L}])(?:predefinit[oaie]|di\s+fabbrica|default|factory)(?![\p{L}])/iu;
+  // Il PIN di fabbrica sta sul manuale: si salta solo il numero che «predefinito» accompagna nello stesso inciso, senza un
+  // cambio, un «ora» o un «mio» in mezzo. Una regola sola per la protezione, il correttore e gli indirizzi (#2776).
+  const NUOVO_DEL_PIN = new RegExp(`(?<![\\p{L}])(?:${CAMBI}|${PARTICIPI}|${PASSATI}|ora|adesso|now|nuov[oaie]|new|mio|mia|my)(?![\\p{L}])`, 'iu');
+  function pinDiFabbrica(prima, nome, fra) {
+    const inciso = `${String(prima).split(',').pop()} ${nome} ${fra}`.split(',').pop();
+    return PREDEFINITO_DEL_VALORE.test(inciso) && !NUOVO_DEL_PIN.test(inciso);
+  }
+  // Il PIN vero detto dopo quello di fabbrica, nella stessa frase: «era 0000 ma l'ho cambiato in 4821», «0000, il mio 4821».
+  function pinDopoQuelloDiFabbrica(resto, fabbrica) {
+    const s = String(resto);
+    const i = s.indexOf(fabbrica);
+    if (i < 0) return null;
+    const seguito = s.slice(i + fabbrica.length, i + fabbrica.length + 120).split(/[.!?](?:\s|$)|\n/)[0];
+    const [min, max] = MISURE_CIFRE.codice;
+    const m = new RegExp(`(?<![\\p{L}\\p{N}])(\\d{${min},${max}})(?![\\p{L}\\p{N}])`, 'u').exec(seguito);
+    if (!m || !NUOVO_DEL_PIN.test(seguito.slice(0, m.index))) return null;
+    const prec = (seguito.slice(0, m.index).trim().split(/\s+/).pop() || '').toLowerCase();
+    return annoDelDiscorso(prec, m[1]) ? null : m[1];
+  }
+  // Un anno dopo «nel», «dal», «since» dice quando, non il codice: «il pin è scaduto nel 2021».
+  const annoDelDiscorso = (prec, valore, inglese = false) => ANNO_VALORE.test(String(valore))
+    && (/^(?:nel|dal|since)$/i.test(prec) || (inglese && /^in$/i.test(prec)));
   function valoriDopoIlNome(testoIntero, { uscita = false } = {}) {
     const s = testo(testoIntero);
     const out = [];
@@ -690,8 +712,6 @@
       const password = !!n[3];
       const fine = n.index + n[0].length;
       const clausola = s.slice(Math.max(0, n.index - 80), n.index).split(/[.!?;,](?:\s|$)|\n/).pop();
-      // Il PIN di fabbrica sta sul manuale: non apre niente di nessuno (come per il pavimento).
-      if (PREDEFINITO_DEL_VALORE.test(clausola + s.slice(fine, fine + 60).split(/[.!?;](?:\s|$)|\n/)[0])) continue;
       let cambio = clausola.split(/[\s'’]+/).some((w) => UN_CAMBIO.test(w));
       let inglese = clausola.split(/[\s'’]+/).some((w) => CAMBIO_INGLESE.test(w));
       let presentato = false;
