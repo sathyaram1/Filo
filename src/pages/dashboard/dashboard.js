@@ -631,7 +631,7 @@
           nota.dataset.replay = '1';
           if (riga.parti) Att.conRiquadri(nota, [`${riga.icona} `, ...riga.parti]);
           else nota.textContent = `${riga.icona} ${riga.testo}`;
-          if (riga.fumetto) nota.title = riga.fumetto;
+          if (riga.fumetto || riga.title) nota.title = riga.fumetto || riga.title;
           metti(nota);
         }
       } else if (!isUser && types.length && !m.esiti) {
