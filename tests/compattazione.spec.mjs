@@ -621,7 +621,8 @@ test('nei Modelli predefiniti l\'owner cambia la soglia di serie con la stima ac
   await page.addInitScript(() => {
     const config = () => ({
       apiKeysPresent: { openrouter: true, tavily: false }, safeBrowsingKeyPresent: false, models: {}, modelRegistry: {},
-      excludedProviders: [], contestoFilo: { soglia: 50000 }, contestoFiloDiSerie: { giorni: 3, token: 100000, soglia: 70000, cache: '1h' },
+      excludedProviders: [], contestoFilo: { soglia: 50000 },
+      contestoFiloDiSerie: { giorni: 3, token: 100000, soglia: 70000, esito: 20000, budget: 2000000, cache: '1h' },
     });
     window.__mandati = [];
     const stub = async (msg) => {
