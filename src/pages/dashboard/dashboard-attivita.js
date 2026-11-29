@@ -770,11 +770,6 @@
     const ids = (Array.isArray(a._cambi) ? a._cambi : []).map((c) => (typeof c === 'string' ? c : c && c.id)).filter(Boolean);
     return ids.length ? { ...row, cambi: ids } : row;
   }
-  // L'esito di un comando che è partito davvero: un comando bloccato o rifiutato si racconta come riga.
-  function esitoDiComando(a) {
-    return isType(a, 'ESEGUI_COMANDO') && !a._confirm && !!a._output && !a._output.blocked && !rifiutataDallaRegola(a);
-  }
-
   // Una riga o un esito di comando nel blocco di attività, per un'azione già
   // eseguita dal main. Ritorna true se l'azione è stata raccontata così (e
   // quindi non è un bottone). Serve sia in diretta (evento 'done' mentre il
