@@ -112,11 +112,11 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (a >= 0) {
     for (let i = a + 1; i < k; i++) {
       if (!p[i] || DETERMINA.test(p[i]) || AVVERBIO().test(p[i])) continue;
-      if (FERMA.test(p[i]) || VERSO.test(p[i]) || LUOGO.test(p[i]) || DI.test(p[i]) || STATO.test(p[i]) || MODO.test(p[i])
-        || (S && (S.descrive.test(p[i]) || S.nonValore.test(p[i])))) return true;
+      if (FERMA.test(p[i]) || VERSO.test(p[i]) || LUOGO.test(p[i]) || DI.test(p[i]) || MODO.test(p[i])) return true;
     }
     return false;
   }
+  if (AVVERBIO().test(w) || DI_MODO.test(w)) return true;
   // «sudo passwd mario»: dopo il comando c'è l'utente; la password solo dopo un annuncio («passwd: …»).
   if (nome === 'passwd') return true;
   const ultima = p.slice(k + 1).every((x) => !x || IN_CODA.test(x));
