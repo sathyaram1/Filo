@@ -226,7 +226,7 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   while (j < k) {
     if (DI.test(p[j]) && j + 1 < k) j += 2;
     else if (DETERMINA.test(p[j]) || AVVERBIO().test(p[j]) || DI_COSA.test(p[j]) || APOSTROFATA.test(p[j]) || spiegate[j]
-      || /\d/.test(p[j]) || (S && S.inizio.test(p[j]))) j += 1;
+      || COM_E.test(p[j]) || /\d/.test(p[j]) || (S && S.inizio.test(p[j]))) j += 1;
     else break;
   }
   if (j < k) return true;
