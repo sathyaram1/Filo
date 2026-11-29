@@ -2539,6 +2539,7 @@
       `FILO STATE:\n${stato || '(vuoto)'}\n\n` +
       `Valuta se emergono:\n` +
       `- Informazioni sull'utente (esplicite o deducibili dal contesto).\n` +
+      `- Il genere con cui l'utente parla di sé, quando in questa interazione lo mostra con una parola sua («sono stanca», «sono arrivato», «sono contenta») e le lezioni esistenti non lo dicono già: la lezione è «L'utente parla di sé al femminile: rivolgiti a lei al femminile.» (o al maschile, rivolgiti a lui). Non conta una parola che riporta frasi di altri o parla di un'altra persona, e il genere non si deduce da nomi, lavoro o interessi. Se una riga sul genere è fra quelle che l'utente ha tolto, non riscriverla per una parola detta di passaggio: solo se chiede lui di ricordarlo.\n` +
       `- Attriti con Filo (turni extra per chiarire, preferenze di formato, incomprensioni).\n` +
       `- Errori di Filo (guida sbagliata, assunzioni errate, info errate).\n` +
       `- Contraddizioni con lezioni esistenti (segnala l'aggiornamento).\n\n` +
