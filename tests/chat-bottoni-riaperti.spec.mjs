@@ -1,6 +1,7 @@
 // #1685.5 — riaperta, la chat ridisegna i bottoni che la risposta lasciava da cliccare con la stessa scelta della
-// diretta («Annulla» della rinomina, il riquadro del colore, «Apri comunque»); un «Annulla» già usato non torna da
-// premere; un no al pannello del riordino lo legge il modello, nella stessa scheda e dopo un riavvio. Modello finto.
+// diretta («Annulla» della rinomina, il riquadro del colore; «Apri comunque» in siteBlock-chat.spec.mjs); un «Annulla»
+// già usato non torna da premere; un no al pannello del riordino lo legge il modello, nella stessa scheda e dopo un
+// riavvio. Modello finto.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { writeFileSync, readdirSync } from 'node:fs';
