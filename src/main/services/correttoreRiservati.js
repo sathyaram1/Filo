@@ -100,8 +100,8 @@ const MODALE = { test: (w) => (modale || (modale = new RegExp(`^(?:${GUARDIANO()
 const INFINITO = /^\p{L}{2,}(?:are|ere|ire)$/u;
 const PASSIVO = /^(?:viene|vengono|verrà|veniva|va|vanno|andrà|stat[aoie]|was|were|been|got|gets|getting|being)$/u;
 const PARTICIPIO = /^(?:\p{L}{3,}(?:at|it|ut)[aoie]|\p{L}{3,}ed)$/u;
-// Il codice: dopo «=» la parola chiave di un'espressione, e un confronto non assegna niente.
-const PAROLA_DI_CODICE = /^(?:await|new|yield|typeof|async|function|require|import)$/u;
+// Il codice: dopo «=» la parola chiave di un'espressione (l'elenco del pavimento), e un confronto non assegna niente.
+const PAROLA_DI_CODICE = { test: (w) => PAV().SPIEGA.chiave.test(w) };
 const CONFRONTO = /^(?:[!=]==?|<=?|>=?)$/u;
 // Il nome della password ripetuto non è il valore («prompt('Scrivi la password')»), salvo subito dopo l'annuncio.
 const UN_NOME = /^(?:password|passwd|pwd|pw|pass|passwort|contraseña|passcode|pin)$/u;
