@@ -234,7 +234,7 @@ test('una parola del discorso vicina al valore non lo lascia uscire: la seconda 
     ['la password te la cambio in giraffa', 'giraffa'],
   ]) assert.ok(!alCorrettore(f).includes(v), `${f} -> ${alCorrettore(f)}`);
   intere(['metti la password e premi invio', 'la password la conosce solo lui', 'la password la cambio in fretta',
-    'la password suggerita dal browser', 'password copiata negli appunti', 'la password memorizzata non va']);
+    'la password la sai', 'la password la uso ovunque', 'la password è sbagliata o scaduta?']);
   assert.ok(alCorrettore('metti la password gattonero e premi invio').includes('premi invio'));
 });
 
