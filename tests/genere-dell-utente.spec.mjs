@@ -85,8 +85,9 @@ test('«sono stanca»: la memoria lo impara e lo mostra, la risposta dopo lo ha 
   await nota.hover();
   await nota.locator('.qd-tasto[title="Togli dalla memoria"]').click();
   await expect(page.locator('.qd-gruppo', { hasText: 'Chi sei' })).toHaveCount(0, { timeout: 5_000 });
+  const prima = await app.evaluate(() => globalThis.__g_lezioni.length);
   await turno(app, 'chat-3', 'sono stanca anche oggi');
-  await expect.poll(() => app.evaluate(() => globalThis.__g_lezioni.length), { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
+  await expect.poll(() => app.evaluate(() => globalThis.__g_lezioni.length), { timeout: 10_000 }).toBeGreaterThan(prima);
   const ultimaLezione = await app.evaluate(() => globalThis.__g_lezioni[globalThis.__g_lezioni.length - 1]);
   expect(ultimaLezione).toMatch(/RIGHE CHE L'UTENTE HA TOLTO[\s\S]*femminile/);
   await turno(app, 'chat-4', 'cosa faccio stasera?');
