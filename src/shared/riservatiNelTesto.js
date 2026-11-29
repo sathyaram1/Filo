@@ -432,7 +432,9 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
     const accanto = !fine && i + 1 < parole.length;
     const presentata = dopoPresenta || dopoDubbio;
     const frase = !presentata && !segni && ((accanto && COMPLEMENTO.test(parole[i + 1].t)) || PRONOME.test(t));
-    const stato = STATO.test(t) || FERMA.test(t) || DUBBIO.test(t) || (QUANDO.test(t) && (accanto || dopoDubbio)) || frase;
+    // «ora sono occupato»: un participio dopo «sono» dice com'è chi scrive.
+    const sonoCosi = i > 0 && /^(?:sono|sei|siamo|siete)$/u.test(parole[i - 1].t) && /^\p{L}{2,}(?:at|it|ut)[aoie]$/u.test(t);
+    const stato = STATO.test(t) || FERMA.test(t) || DUBBIO.test(t) || (QUANDO.test(t) && (accanto || dopoDubbio)) || frase || sonoCosi;
     const qualunque = tipo === 'password' && !saluto && !forte && !stato && ((!discorso && lettere && n <= PAROLE_RISPOSTA) || presentata);
     // «giraffa o leone»: subito dopo un valore l'alternativa presenta il secondo.
     const alternativa = valorePrima && !fine && ALTERNATIVA.test(t);

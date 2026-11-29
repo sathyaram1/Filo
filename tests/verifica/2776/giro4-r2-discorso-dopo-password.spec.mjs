@@ -26,10 +26,10 @@ const R2 = [
   'I changed the password this morning',
   'the password was reset by the admin',
   'UPDATE utenti SET password = ? WHERE id = ?',
+  'il pin mi serve entro le 18:30',
 ];
 for (const frase of R2) {
   test(`r2 «${frase}» arriva intera al correttore`, () => {
-    test.fail(true, '#2776: restano tolte parole del discorso a due o più parole da «password»');
     expect(alCorrettore(frase)).toBe(frase);
   });
 }
