@@ -585,6 +585,26 @@
     const S = isType(a, 'INVIA_FEEDBACK') ? segnalazione() : null;
     return S ? S.fumetto(a) : '';
   }
+  // La riga di una conferma da dare e quella di un'azione non riuscita: una forma sola per il diario in diretta e per la
+  // chat riaperta (#1685.5). La domanda si accorcia a una riga di diario, e intera si legge all'hover.
+  // `domanda`: { text, parti } come il popup (o la riga salvata accanto ai suoi pezzi).
+  function rigaConfermaChiesta(domanda, type) {
+    const E = esito();
+    const d = E.rigaDellaDomanda(domanda, 58);
+    let prima = d.riga;
+    if (prima.length > 60) prima = `${prima.slice(0, 57)}…`;
+    const intera = E.rigaDellaDomanda(domanda).riga;
+    // Di una segnalazione l'hover dice già titolo e testo interi (testoSegnalazione).
+    const title = intera && intera !== prima && !isType({ type }, 'INVIA_FEEDBACK') ? intera : '';
+    const text = `Conferma chiesta · ${prima || String(type || '').toLowerCase()}`;
+    return { icon: '❔', text, failed: true, ...(d.parti ? { parti: ['Conferma chiesta · ', ...d.parti] } : {}), ...(title ? { title } : {}) };
+  }
+  // `perche`: la frase o i suoi pezzi (SN_ESITO.motivoAPezzi).
+  function rigaNonRiuscita(type, { no = false, partita = false, perche = '' } = {}) {
+    const p = Array.isArray(perche) ? perche : (perche ? [perche] : []);
+    const cosa = etichettaNonFatta(String(type || '').toUpperCase(), { no, partita }) || 'Azione non riuscita';
+    return aPezzi('⚠', [cosa, ...(p.length ? [' · ', ...p] : [])], { failed: true });
+  }
   function rigaAttivita(a) {
     const r = rigaSenzaFumetto(a);
     const testo = r && !r.title ? testoSegnalazione(a) : '';
