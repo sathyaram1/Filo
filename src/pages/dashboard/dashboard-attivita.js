@@ -1942,6 +1942,20 @@
     try { archiviaAzione(type, cambi, a, { chat, voce }); } catch (_) {}
   }
 
+  // Un bottone che ha fatto il suo lavoro (un «Annulla» premuto) torna così anche nella chat riaperta: la voce che lo
+  // ridisegna prende il posto di quella di prima, riconosciuta dalla firma presa prima del clic (#1685.5).
+  function firmaDelBottone(a) {
+    const E = global.SN_ESITO;
+    try { const v = E.voceArchivio(a); return v && v.ridisegno ? E.firmaRidisegno(v.ridisegno) : ''; } catch (_) { return ''; }
+  }
+  function ricordaIlBottone(a, chat, prima) {
+    if (!prima) return;
+    let voce = null;
+    try { voce = global.SN_ESITO.voceArchivio(a); } catch (_) { voce = null; }
+    if (!voce || !voce.ridisegno) return;
+    try { archiviaAzione(voce.type, [], a, { chat, voce: { ...voce, alPostoDi: prima } }); } catch (_) {}
+  }
+
   // L'OK è arrivato ma non è successo niente: la riga «Conferma chiesta» diventa il perché, e il riassunto non la
   // conta.
   function nonRiuscita(a, r, activity, { chat = '', chiesta = '' } = {}) {
