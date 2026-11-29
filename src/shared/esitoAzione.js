@@ -556,8 +556,8 @@
   const giaRidisegnata = (v) => !!(v.file || v.link || v.salvate || v.evento || (v.azione && v.conferma));
   function conRidisegno(voce, x) {
     if (!voce || (voce.esito === CHIESTO && x._confirm) || giaRidisegnata(voce)) return voce;
-    const R = global.SN_RIGHE_ATTIVITA;
-    if (!R || typeof R.bottoneSotto !== 'function' || !R.bottoneSotto(x)) return voce;
+    const R = righe();
+    if (!R || !R.bottoneSotto(x)) return voce;
     const r = ridisegnoDi(x);
     return r ? { ...voce, ridisegno: r } : voce;
   }
