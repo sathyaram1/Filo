@@ -639,18 +639,20 @@ function partiDellaGriglia(entries) {
   });
   const n = Math.max(1, celle.length);
   const colonne = Math.ceil(n / Math.ceil(n / COLONNE_MAX));
-  return { celle, info, tasti, colonne, righe: Math.ceil(n / colonne) };
+  return { celle, info, righe, tasti, colonne, file: Math.ceil(n / colonne) };
 }
 function misuraGriglia(entries) {
   const p = partiDellaGriglia(entries);
   // Larga quanto il nome più lungo nella sua riga («nome · tasto»), o la riga che informa.
   const larghezza = Math.max(MENU_MIN_W, p.colonne * CELLA + 24,
     ...p.celle.map((e) => 28 + Math.ceil((String(e.label || '').length + 4) * 7)),
-    ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)));
-  return { larghezza: Math.min(MENU_MAX_W, larghezza), altezza: p.righe * CELLA + RIGA_NOME_H + p.info.length * RIGA_INFO_H + 8 };
+    ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)),
+    p.righe.length ? computeMenuWidth(p.righe) : 0);
+  return { larghezza: Math.min(MENU_MAX_W, larghezza),
+    altezza: p.file * CELLA + RIGA_NOME_H + p.info.length * RIGA_INFO_H + p.righe.length * ITEM_H + 8 };
 }
 function grigliaHTML(entries) {
-  const { celle, info, tasti, colonne } = partiDellaGriglia(entries);
+  const { celle, info, righe, tasti, colonne } = partiDellaGriglia(entries);
   let html = `<div class="griglia" style="grid-template-columns:repeat(${colonne},${CELLA - 2}px)">`;
   celle.forEach((e, k) => {
     const nome = testoHTML(e.label || '');
