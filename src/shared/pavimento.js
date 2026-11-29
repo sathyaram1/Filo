@@ -925,7 +925,7 @@
     for (const m of s.matchAll(FRASE_DOPO)) {
       // Le virgolette intorno alla frase («Password: «casa mia al mare»») non sono della password (#1403.27).
       if (m[1] && (CAMPO_IN_TESTA.test(m[2]) || SOLO_BOTTONI.test(m[2]) || NOMINA_ETICHETTA.test(m[2]))) continue;
-      if (rigaDelTitolo(s, m.index)) continue;
+      if (inTestaAlTitolo(s, m.index) || (m[1] && titoloDeiPassi(rigaDi(s, m.index)))) continue;
       const tutta = senzaNota(` ${m[2]}`).trim();
       const q = tutta.match(SOLO_FRA_VIRGOLETTE);
       const v = q ? q[3] : tutta;
