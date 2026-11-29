@@ -412,7 +412,7 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
     const segni = /[^\p{L}'’]/u.test(t);
     const fine = /[,;:.!?…]$/u.test(w) || spazio.includes('\n');
     const accanto = !fine && i + 1 < parole.length;
-    const stato = STATO.test(t) || SUBORDINATA.test(t) || (QUANDO.test(t) && accanto);
+    const stato = STATO.test(t) || FERMA.test(t) || (QUANDO.test(t) && accanto);
     const qualunque = tipo === 'password' && !saluto && !forte && !stato && ((!discorso && lettere && n <= PAROLE_RISPOSTA) || dopoPresenta);
     if (stato) discorso = true;
     if (fine) discorso = false;
