@@ -124,6 +124,14 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   const ultima = p.slice(k + 1).every((x) => !x || IN_CODA.test(x));
   // «la password e gattonero»: la «e» vale «è» solo subito dopo il nome e col valore in fondo.
   if (k === 1 && /^e['’]?$/u.test(p[0])) return !ultima;
+  // Più parole fra virgolette senza annuncio sono una voce: «la password "Recupera accesso" non va».
+  const apre = (i) => /^[«“„"'‘]/u.test(parole[i]);
+  const chiude = (i) => /[»”"'’]$/u.test(parole[i]);
+  let o = k;
+  while (o >= 0 && !apre(o) && (o === k || !chiude(o))) o--;
+  let c = k;
+  while (c < parole.length && !chiude(c) && (c === k || !apre(c))) c++;
+  if (o >= 0 && c < parole.length && apre(o) && chiude(c) && o < c) return true;
   // Prima del valore solo di cosa è e le parole che spiegano («password scaduta ieri nuova gattonero»).
   const spiegate = coperte(parole);
   let j = 0;
