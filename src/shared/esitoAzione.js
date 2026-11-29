@@ -766,6 +766,10 @@
     return s.length > TETTO_SEGNALAZIONE ? `${s.slice(0, TETTO_SEGNALAZIONE)}… [tagliato qui: ${s.length} caratteri in tutto]` : s;
   }
 
+  // Un no dell'utente come lo legge il modello, dalla scheda (SN_AZIONI_PER_MODELLO.rifiutate) o dalla conversazione
+  // salvata: una frase sola, o dopo un riavvio il modello lo ripropone (#1685.5).
+  const rigaDelNo = (cosa) => `- NON fatta, l'utente ha detto NO alla conferma (non riproporla da te: se ne riparla solo se lo chiede lui): ${cosa}`;
+
   // Le voci di un turno come le legge il modello nei turni dopo. Le righe possono ripetere testi scritti da un sito o da
   // un modello (#592.4): una riga sola ciascuna, ripulite, dentro il recinto dei testi salvati.
   function righePerModello(voci) {
