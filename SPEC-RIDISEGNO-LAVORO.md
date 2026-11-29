@@ -97,8 +97,8 @@ verificatore.
    settimana, meno vicino al rinnovo. I rapporti dei biglietti contano circa il
    60% del consumo vero (misura del 07/10): il manutentore usa il consumo
    dell'account, non la somma dei biglietti.
-7. **Priorità 3.** Fuori dai pacchetti, subito. Idea per dopo, non decisa: a
-   regime le priorità 3 si accendono tutte in parallelo appena arrivano.
+7. **Priorità 3.** Fuori dai pacchetti, subito, in parallelo salvo sui file di
+   un'altra 3 aperta: lì aspetta la sua fusione (FEEDBACK-STATES.md, la scala; #2680).
 8. **Figli (#N.M).** Non se ne aprono più per spezzare un lavoro: il pacchetto è
    il contenitore. I 370 figli aperti rientrano nei padri o nei pacchetti con il
    censimento (§ 5).
