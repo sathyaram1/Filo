@@ -1183,6 +1183,7 @@
       // In una cella tutta la cella, anche con gli spazi; dopo i due punti il primo token, che se è una parola
       // qualunque conta solo da solo in coda («Password: hunter»), non in testa a una frase.
       // Dopo un trattino il titolo di una sezione («Password - Guida») è comune: conta solo la forma di una password.
+      if (rigaDelTitolo(s, m.index)) continue;
       let v = '';
       if (m[1] === ':' || m[1] === '：' || m[1] === '=') {
         const pezzi = m[2].trim().split(/\s+/);
