@@ -349,9 +349,13 @@
     cancel.className = 'sn-refine-btn sn-refine-cancel';
     cancel.textContent = 'Annulla';
     cancel.addEventListener('click', () => {
-      // Ripristina lo stato di apertura (il valore messo da Filo) e persiste.
-      try { deps.applyLive && deps.applyLive({ ...startOverrides }); } catch (_) {}
-      try { deps.persist && deps.persist({ ...startOverrides }, name); } catch (_) {}
+      // Rimette il valore di apertura (quello messo da Filo) del solo suo token, se l'utente l'aveva cambiato.
+      if (toccato) {
+        valore = iniziale;
+        working = mappa();
+        apply();
+        save();
+      }
       close();
     });
     footer.appendChild(cancel);
