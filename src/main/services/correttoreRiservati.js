@@ -236,7 +236,7 @@ function riservatiIn(testo) {
   try { valori.push(...PAV().trova(testo).map((x) => String(x.valore))); } catch (_) {}
   // Una password con gli spazi fra virgolette vale intera, come nel pavimento.
   try { valori.push(...RT().lunghi(PAV().interiFraVirgolette(testo, valori))); } catch (_) {}
-  return valori.filter((v) => !soloForma(testo, String(v)));
+  return valori;
 }
 
 // Il valore trovato che in ogni suo posto è un'altra cosa per la sua forma (#2776): un nome o una chiamata in una riga di
