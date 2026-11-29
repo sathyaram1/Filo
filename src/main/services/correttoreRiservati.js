@@ -215,7 +215,10 @@ function riservati(grezzo) {
   // L'enfasi e i segni di blocco del Markdown e i tag HTML fra etichetta e valore («__Password:__ …», «- …» sotto
   // l'etichetta) si leggono come spazi, e un commento HTML in due letture, come nel pavimento.
   // La forma si guarda sul testo com'è scritto, coi segni dell'elenco e delle tabelle.
-  return RT().vistePerLeRegole(grezzo).flatMap(riservatiIn).filter((v) => !soloForma(grezzo, String(v)));
+  // Una volta per valore: un testo lungo ripete lo stesso valore migliaia di volte, e la forma si guarda sul testo intero.
+  const forma = new Map();
+  const daTenere = (v) => (forma.has(v) ? forma.get(v) : forma.set(v, !soloForma(grezzo, v)).get(v));
+  return RT().vistePerLeRegole(grezzo).flatMap(riservatiIn).filter((v) => daTenere(String(v)));
 }
 
 function riservatiIn(testo) {
