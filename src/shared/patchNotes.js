@@ -14,6 +14,9 @@
         { testo: 'Filo capisce da come parli di te se scriverti al femminile o al maschile («sono stanca», «sono arrivato») e lo ricorda fra le memorie, dove lo vedi e lo togli. Finché non lo sa usa parole che vanno bene per tutti, come «ti do il benvenuto».', segnalazione: 1593 },
         { testo: 'Il tasto destro ora è una griglia di icone: ogni azione si fa con un clic, il nome compare in una riga del menu col suo tasto, e sulla pagina si illumina la cosa su cui agisce. Le azioni rare stanno dietro il «+», e col tasto destro su un\'icona trovi le sue varianti, come copiare il collegamento invece dell\'immagine.', segnalazione: 2555 },
       ],
+      fixes: [
+        { testo: 'Il riquadro che regola un colore chiesto a Filo cambia solo quel colore: gli altri chiesti mentre era aperto restano, a schermo e salvati, anche con Annulla o chiudendolo senza toccare niente.', segnalazione: 1895 },
+      ],
     },
     {
       version: '0.2.311', date: '2026-11-28',

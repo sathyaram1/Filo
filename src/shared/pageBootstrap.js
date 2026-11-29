@@ -30,6 +30,12 @@
     const reg = window.SN_THEME_TOKENS;
     if (reg) reg.applyToDocument(document, tokens || {});
   }
+  // Gli ultimi token arrivati dalle impostazioni, non le anteprime: chi ne ritocca uno parte da qui (#1895).
+  let tokenSalvati = null;
+  function applicaTokenSalvati(tokens) {
+    tokenSalvati = { ...(tokens || {}) };
+    applyThemeTokens(tokens);
+  }
 
   // Il segno delle pagine di Filo: gli override dei token girano anche sui siti, e il font dei link vale solo qui.
   document.documentElement.dataset.snPagina = '';
@@ -44,7 +50,7 @@
       const s = (r && r.settings) || {};
       if (s.theme) { window.SN_PAGE_THEME = s.theme; applyTheme(s.theme); }
       applyTextScale(s.textScale);
-      applyThemeTokens(s.themeTokens);
+      applicaTokenSalvati(s.themeTokens);
       window.SN_AVVISI?.imposta(s.notifications);
     } catch (_) {}
   })();
@@ -63,7 +69,7 @@
     if (!s) return;
     if (s.theme) { window.SN_PAGE_THEME = s.theme; applyTheme(s.theme); }
     applyTextScale(s.textScale);
-    applyThemeTokens(s.themeTokens);
+    applicaTokenSalvati(s.themeTokens);
     window.SN_AVVISI?.imposta(s.notifications);
   }
   try {
@@ -319,5 +325,5 @@
     }
   }
 
-  window.SN_PAGE_BOOTSTRAP = { applyTheme, applyTextScale, applyThemeTokens, enhanceSelect, enhanceSelects, staUsandoAdesso };
+  window.SN_PAGE_BOOTSTRAP = { applyTheme, applyTextScale, applyThemeTokens, tokenSalvati: () => tokenSalvati, enhanceSelect, enhanceSelects, staUsandoAdesso };
 })();

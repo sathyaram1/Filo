@@ -17,6 +17,7 @@
 //   theme,                  // 'light' | 'dark'
 //   overrides,              // mappa { token: valore } corrente (include il
 //                           //   valore appena messo da Filo)
+//   correnti(),             // facoltativo: la mappa salvata adesso, per gli altri token
 //   applyLive(overrides),   // applica live alle superfici, SENZA persistere
 //   persist(overrides, token), // persiste il solo `token` (il chiamante può
 //                           //   debouncare e fondere con lo stato fresco)
@@ -110,21 +111,30 @@
 
     const theme = deps.theme === 'dark' ? 'dark' : 'light';
     const type = controlTypeFor(name, Tokens);
-    // Si parte dagli override correnti, che includono il valore già messo da Filo: «Annulla» ci
-    // ritorna, e ogni modifica lavora su una copia.
+    // Il box possiede il suo token soltanto: gli altri si leggono vivi a ogni passo (`deps.correnti`), perché una
+    // fotografia dell'apertura cancellava a schermo e in memoria quelli cambiati altrove (#667, #1895).
     const startOverrides = { ...(deps.overrides || {}) };
-    const working = { ...startOverrides };
+    const iniziale = startOverrides[name];
+    let valore = iniziale;
+    let toccato = false;
+    const correnti = () => {
+      try { const c = typeof deps.correnti === 'function' && deps.correnti(); if (c) return c; } catch (_) {}
+      return startOverrides;
+    };
+    const mappa = () => Tokens.conModifica(correnti(), { [name]: valore });
+    let working = mappa();
 
     const apply = () => { try { deps.applyLive && deps.applyLive({ ...working }); } catch (_) {} };
-    // La mappa qui dentro è la fotografia di quando il box si è aperto: chi
-    // persiste deve sapere quale token scrivere, o cancella gli altri (#667).
-    const save = () => { try { deps.persist && deps.persist({ ...working }, name); } catch (_) {} };
+    // Aprire e chiudere senza toccare non scrive niente: il token può essere cambiato altrove nel frattempo.
+    const save = () => { if (toccato) try { deps.persist && deps.persist({ ...working }, name); } catch (_) {} };
 
     function setValue(rawVal) {
       const v = String(rawVal == null ? '' : rawVal).trim();
-      if (v === '' || v === Tokens.defaultValue(name, theme)) delete working[name];
-      else if (Tokens.validate(name, v)) working[name] = v;
+      if (v === '' || v === Tokens.defaultValue(name, theme)) valore = undefined;
+      else if (Tokens.validate(name, v)) valore = v;
       else return; // valore non valido: ignora (i controlli nativi non li producono)
+      toccato = true;
+      working = mappa();
       updateSample();
       apply();
       save();
@@ -340,9 +350,13 @@
     cancel.className = 'sn-refine-btn sn-refine-cancel';
     cancel.textContent = 'Annulla';
     cancel.addEventListener('click', () => {
-      // Ripristina lo stato di apertura (il valore messo da Filo) e persiste.
-      try { deps.applyLive && deps.applyLive({ ...startOverrides }); } catch (_) {}
-      try { deps.persist && deps.persist({ ...startOverrides }, name); } catch (_) {}
+      // Rimette il valore di apertura (quello messo da Filo) del solo suo token, se l'utente l'aveva cambiato.
+      if (toccato) {
+        valore = iniziale;
+        working = mappa();
+        apply();
+        save();
+      }
       close();
     });
     footer.appendChild(cancel);
