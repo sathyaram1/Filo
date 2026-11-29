@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.2.312', date: '2026-11-29',
+      fixes: [
+        { testo: 'Il riquadro che regola un colore chiesto a Filo cambia solo quel colore: gli altri chiesti mentre era aperto restano, a schermo e salvati, anche con Annulla o chiudendolo senza toccare niente.', segnalazione: 1895 },
+      ],
+    },
+    {
       version: '0.2.311', date: '2026-11-28',
       fixes: [
         { testo: 'Con il tasto destro su una scheda puoi bloccarla: Filo non la chiude nelle pulizie, e per chiuderla te lo chiede.', segnalazione: 2086 },
