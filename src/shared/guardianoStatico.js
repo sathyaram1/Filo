@@ -1070,7 +1070,7 @@
     segretiNelTesto, segretiInUscita, codiciInElenco, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
     sembraPassword, indirizzoOEmail, ANNUNCI, ANNUNCIO_LARGO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
     AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO,
-    PREDEFINITO: PREDEFINITO_DEL_VALORE,
+    PREDEFINITO: PREDEFINITO_DEL_VALORE, pinDiFabbrica, pinDopoQuelloDiFabbrica, annoDelDiscorso, CAMBI_INFINITI, DIMENTICATA,
     ELENCO: { SEPARA, CONGIUNZIONE },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
