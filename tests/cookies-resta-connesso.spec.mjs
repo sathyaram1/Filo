@@ -55,10 +55,19 @@ async function sitoConAccesso() {
       res.end();
       return;
     }
-    // La pagina d'accesso del fornitore: mostrata, poi il ritorno al sito.
+    // La pagina d'accesso del fornitore: mostrata, poi il ritorno al sito. `ferma`: l'utente non va avanti.
     if (u.pathname === '/oauth/authorize' && u.searchParams.get('torna')) {
       const dopo = `${u.searchParams.get('torna')}/oauth/fine?${u.searchParams.get('chiudi') ? 'chiudi=1&' : ''}${u.searchParams.get('avvisa') ? 'avvisa=1' : ''}`;
-      html(`<!doctype html><title>Scegli un account</title><p>Account</p><script>setTimeout(() => { location.href = ${JSON.stringify(dopo)}; }, 400)</script>`);
+      const vai = u.searchParams.get('ferma') ? '' : `<script>setTimeout(() => { location.href = ${JSON.stringify(dopo)}; }, 400)</script>`;
+      html(`<!doctype html><title>Scegli un account</title><p>Account</p>${vai}`);
+      return;
+    }
+    // Una pagina di un dominio di Google con l'accesso nella finestrella: fornitore `idp`, ritorno su `torna`.
+    if (u.pathname === '/g') {
+      const verso = `http://${u.searchParams.get('idp')}:${server.address().port}/oauth/authorize?client_id=x&torna=${encodeURIComponent(u.searchParams.get('torna'))}`;
+      html(`<!doctype html><title>Google</title><body style="padding:30px"><script>const verso = ${JSON.stringify(verso)};
+        const apri = (extra) => window.open(verso + extra, 'accesso', 'width=420,height=420');</script>
+        <button id="google-g" onclick="apri('')">Accedi</button> <button id="google-g-ferma" onclick="apri('&ferma=1')">Accedi</button></body>`);
       return;
     }
     // Il ritorno sul sito: la sessione diventa quella di chi è entrato. `chiudi`: la pagina chiude la finestrella;
