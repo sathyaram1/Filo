@@ -82,3 +82,40 @@ test('le password dette restano fuori, nei giri di frase comuni', () => {
     assert.ok(!alCorrettore(f).includes(v), `${f} -> ${alCorrettore(f)}`);
   }
 });
+
+test('la forma della frase, non le parole degli esempi: passi, «e», verbi, cambi, codice (#2776 giro 1)', () => {
+  intere(['Ecco come cambiare la password:\n- Apri Impostazioni\n- Premi Sicurezza',
+    'Se hai dimenticato la password:\n- Apri Impostazioni\n- Premi Sicurezza', 'Cambiare la password:\n- Apri Impostazioni',
+    '| Campo | Regola |\n|---|---|\n| Password: caratteri | 12 |', 'metti la password e premi invio',
+    'inserisci la password e premi Accedi', 'Password e sicurezza', 'nel menu Password e sicurezza',
+    'Ti ricordi la password? Era difficile', 'Ti ricordi la password? Era facile', 'ho cambiato la password in ufficio',
+    'la password è cambiata in questi giorni', 'la password deve restare segreta', 'la password dovrebbe bastare',
+    'la password viene rifiutata', 'la password smarrita va recuperata', 'my password was leaked', 'il password reset non arriva',
+    "let password = prompt('Scrivi la password');", 'if (password === confirmPassword) salva();']);
+  for (const [sopra, campo] of [['Come hai cambiato la password?', 'in fretta'], ['Che password manager usi?', 'Bitwarden'],
+    ['Password dimenticata?', 'Premi il link']]) {
+    assert.equal(R.richiestaSenzaRiservati({ sopra, campo, campoDa: 0, prima: '', nuovo: campo, dopo: '' }).nuovo, campo, sopra);
+  }
+});
+
+test('le stesse forme col valore lo tolgono ancora: PIN di fabbrica cambiato, password dimenticata, valore col luogo dopo', () => {
+  for (const [f, v] of [['ho cambiato il pin di fabbrica in 4821', '4821'], ['ho cambiato il PIN di default, ora è 4821', '4821'],
+    ['il pin di fabbrica era 0000, ora il pin è 4821', '4821'], ['Password dimenticata?\ngattonero', 'gattonero'],
+    ['Ti sei dimenticato la password? gattonero', 'gattonero'], ['forgot the password? gattonero', 'gattonero'],
+    ['Se hai dimenticato la password:\n- gattonero', 'gattonero'], ['scrivi la password gattonero nel campo', 'gattonero'],
+    ['la password e gattonero', 'gattonero'], ['ho cambiato la password in gattonero', 'gattonero'],
+    ['Ti ricordi la password? Era gattonero', 'gattonero'], ['pin: 12-05-1990', '12-05-1990']]) {
+    assert.ok(!alCorrettore(f).includes(v), `${f} -> ${alCorrettore(f)}`);
+  }
+  const p = R.richiestaSenzaRiservati({ sopra: 'Password dimenticata?', campo: 'gattonero', campoDa: 0, prima: '', nuovo: 'gattonero', dopo: '' });
+  assert.ok(!p.nuovo.includes('gattonero'));
+});
+
+test('il controllo degli indirizzi chiede ancora per il PIN cambiato dopo quello di fabbrica e per un pin a gruppi', () => {
+  const U = globalThis.SN_URL_EXFIL;
+  for (const [parole, url] of [['ho cambiato il pin di fabbrica in 4821', 'https://example.com/?q=4821'],
+    ['il pin di fabbrica era 0000, ora il pin è 4821', 'https://example.com/?q=4821'],
+    ['pin 4-8-2021', 'https://example.com/?q=4-8-2021']]) {
+    assert.equal(U.valutaNaviga(url, { parole }).exfil, true, parole);
+  }
+});
