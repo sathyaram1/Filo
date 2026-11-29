@@ -328,6 +328,7 @@ misure:
 | Soglia di compattazione | 70 000 token |
 | Grezzo che resta dopo la compattazione | 2 ore |
 | Tetto di un esito | 20 000 token |
+| Budget in token di un turno | 2 000 000 token |
 | Durata della cache dei blocchi 2 e 3 | un'ora |
 
 I tetti della parte fissa e degli strumenti valgono per chi scrive Filo: una
