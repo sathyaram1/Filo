@@ -385,8 +385,8 @@ test('una rilettura sta nella finestra nota del modello insieme al resto della r
   assert.ok(occupati + cap / FC.CARATTERI_PER_TOKEN + risposta <= finestra, `${cap}`);
   assert.ok(cap / FC.CARATTERI_PER_TOKEN > 15000, 'con la finestra quasi vuota la rilettura la usa');
   // Senza finestra nota vale il tetto in token; con una finestra grande vince il tetto.
-  assert.equal(FC.capRilettura({ tetto: 100000, esito }), 100000 * FC.CARATTERI_PER_TOKEN);
-  assert.equal(FC.capRilettura({ tetto: 100000, finestra: 1000000, occupati, risposta, esito }), 100000 * FC.CARATTERI_PER_TOKEN);
+  assert.equal(FC.capRilettura({ tetto: 90000, esito }), 90000 * FC.CARATTERI_PER_TOKEN);
+  assert.equal(FC.capRilettura({ tetto: 90000, finestra: 1000000, occupati, risposta, esito }), 90000 * FC.CARATTERI_PER_TOKEN);
   // Il tetto di un esito (20.000 token di serie) vale anche qui, con lo spazio delle righe intorno (#1563.1).
   const diSerie = FC.capRilettura({ tetto: 100000 });
   assert.ok(diSerie <= FC.TETTI_DI_SERIE.esito * FC.CARATTERI_PER_TOKEN && diSerie > 38000, `${diSerie}`);
