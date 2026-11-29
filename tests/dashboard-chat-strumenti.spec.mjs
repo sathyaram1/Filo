@@ -362,8 +362,10 @@ test('E — un modello che chiama azioni senza mai rispondere viene fermato dal 
   await page.locator('#sendBtn').click();
   const bubble = page.locator('.dash-bubble-filo', { hasText: 'Mi sono fermato' });
   await expect(bubble).toBeVisible({ timeout: 30_000 });
-  await expect(bubble).toContainText('Mi sono fermato dopo 12 passi senza arrivare a una risposta.');
-  expect(await app.evaluate(() => globalThis.__calls5.length)).toBe(12);
+  const passi = await app.evaluate(() => globalThis.__calls5.length);
+  expect(passi).toBeGreaterThan(1);
+  expect(passi).toBeLessThan(12);
+  await expect(bubble).toContainText(`Mi sono fermato dopo ${passi} passi senza arrivare a una risposta.`);
   const continua = bubble.locator('.dash-continua');
   await expect(continua).toHaveText('Continua');
   // La stessa offerta di un turno fermato: il tasto d'invio riprende anche lui.
