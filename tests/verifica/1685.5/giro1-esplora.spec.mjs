@@ -102,21 +102,20 @@ test('rD una rinomina ancora da confermare, confermata nella chat riaperta: «An
     const page = await home(app);
     await livelloAutonomia(app, 'conservativo');
     writeFileSync(join(dir, 'scan_00231.txt'), 'bolletta della luce marzo');
-    await modelloFinto(app, [{ text: '' }, { text: '' }, { text: '' }]);
-    // La risposta di ieri, rimasta col sì da dare: come la scrive il turno nell'archivio.
-    const chat = await app.evaluate(async (_e, file) => {
-      const a = { type: 'RINOMINA_FILE', percorsi: [file], nome: 'Bolletta luce marzo', _executed: false };
-      const L = globalThis.SN_ACTION_LEVELS;
-      const d = L.describe(a);
-      a._confirm = { level: 2, text: Array.isArray(d) ? L.describeParts ? globalThis.SN_ESITO.piatto(d) : d.join('') : String(d) };
-      const voce = globalThis.SN_ESITO.voceArchivio(a);
-      return globalThis.SN_FILO_CHATS.append('chat-rinomina-ieri', [
-        { role: 'user', text: 'chiama quel file bolletta luce marzo' },
-        { role: 'assistant', text: 'Te lo chiedo.', actions: ['RINOMINA_FILE'], esiti: [voce] },
-      ]);
-    }, join(dir, 'scan_00231.txt'));
-    expect(chat.messages.flatMap((m) => m.esiti || []).map((v) => `${v.esito}:${!!v.azione}`)).toEqual(['chiesto:true']);
+    await modelloFinto(app, [
+      { text: 'Te lo chiedo.', toolCalls: [{ id: 'r1', name: 'RINOMINA_FILE', arguments: JSON.stringify({ percorsi: [join(dir, 'scan_00231.txt')], nome: 'Bolletta luce marzo' }) }] },
+      { text: '' }, { text: '' }, { text: '' },
+    ]);
+    await chiedi(page, 'chiama quel file bolletta luce marzo');
+    await expect.poll(() => confirmText(page), { timeout: 20_000 }).toContain('Bolletta luce marzo');
+    await expect.poll(async () => (await chatCon(app, 'chiama quel file bolletta luce marzo'))?.messages.flatMap((m) => m.esiti || []).map((v) => v.esito), { timeout: 8_000 })
+      .toEqual(['chiesto']);
+    const chat = await chatCon(app, 'chiama quel file bolletta luce marzo');
+    console.log('VOCE>>>', JSON.stringify(chat.messages.flatMap((m) => m.esiti || [])));
+    await dimenticaLaMemoria(app, chat.id);
     await riapri(app, page, chat.id, 'chiama quel file');
+    await page.waitForTimeout(1500);
+    console.log('POPUP DOPO RIAPERTURA>>>', await page.locator(CONFIRM_HOST).count());
     // Il popup della risposta di prima, se è ancora aperto, si lascia: si conferma dal bottone ridisegnato.
     const btn = page.locator('.dash-bubble-filo .dash-action-btn-primary').last();
     await expect(btn).toBeVisible({ timeout: 8_000 });
