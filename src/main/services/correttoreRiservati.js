@@ -117,7 +117,13 @@ const DUBBIO = { test: (w) => RT().DUBBIO.test(w) };
 const ALMENO = /^(?:at|least|most|almeno|massimo|minimo)$/u;
 // Il codice: una riga che comincia con una parola chiave, finisce col punto e virgola o confronta. Lì il valore è solo
 // fra virgolette; il resto sono nomi di variabili e chiamate.
-const RIGA_DI_CODICE = /^\s*(?:(?:const|let|var)\s+[\p{L}_$][\p{L}\p{N}_$]*\s*=|(?:if|while|for|elif)\s*\(|def\s)|[=(][^\n]*;\s*$|!==?|===?|[\p{L}\p{N}_$]\([^)]*\)/u;
+// La forma senza la parola chiave in testa vale solo senza le parole di una frase: «la password (quella nuova) è
+// Gattonero77;» è italiano. Un nome con lettere e cifre è una password anche lì («password = Gattonero77;»).
+const CODICE_IN_TESTA = /^\s*(?:(?:const|let|var)\s+[\p{L}_$][\p{L}\p{N}_$]*\s*=|(?:if|while|for|elif)\s*\(|def\s)/u;
+const FORMA_DI_CODICE = /[=(][^\n]*;\s*$|!==?|===?|[\p{L}\p{N}_$]\([^)]*\)/u;
+const PROSA = /(?<![\p{L}\p{N}_$.])(?:è|la|il|lo|gli|le|di|del|della|dei|che|poi|ciao|non|per|con|una|uno|un|the|your|my|this)(?![\p{L}\p{N}_$])/iu;
+const RIGA_DI_CODICE = { test: (s) => CODICE_IN_TESTA.test(s) || (FORMA_DI_CODICE.test(s) && !PROSA.test(s)) };
+const UN_IDENTIFICATORE = (v) => /^[\p{L}_$][\p{L}\p{N}_$.]*\(?$/u.test(v) && !(/\p{L}/u.test(v) && /\d/.test(v));
 // Il nome con davanti un altro nome e «delle» è un argomento, non una password: «il gestore delle password è Bitwarden».
 const DI_PIU = /(?:^|\s)(\p{L}{3,})\s+(?:delle|dei|degli|of)\s*$/u;
 const UNA_DI = /^(?:una|uno|alcune|alcuni|due|tre|tutte|tutti|one|some|all|each|both|either|neither)$/u;
