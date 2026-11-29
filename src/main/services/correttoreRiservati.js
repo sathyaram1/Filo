@@ -133,14 +133,33 @@ const AZIONE_IN_TESTA = /^\s*\p{L}{3,}(?:are|ere|ire)\s+(?:(?:la|il|lo|le|una|un
 const PASSATO_INGLESE = /^\p{L}{3,}[^e\P{L}]ed$/u;
 const CLITICO = /^(?:la|lo|le|li|mi|ti|ci|vi|si|me|te|ce|se|ne)$/u;
 const NEGA = /^(?:non|not|never|mai|nemmeno|neanche|neppure)$/u;
+// Com'è la password prima del valore: «la password predefinita giraffa», «la password solita giraffa».
+const COM_E = /^(?:\p{L}{3,}(?:at|it|ut)[aoie]|original[ei]|ver[aoie]|esatt[aoie]|complet[aoie]|scelt[aoie]|standard|solit[aoie]|giust[aoie]|precis[aoie]|definitiv[aoie]|ufficial[ei]|stess[aoie]|tutt[aoie]|minuscol[aoie]|maiuscol[aoie])$/u;
+// Il verbo che mette o dice la password ripresa dal pronome: «la password la metto giraffa», «te la cambio in giraffa».
+const METTE = /^(?:mett|scriv|impost|dic|facci|fai|fa|lasc|digit|inser)\p{L}{0,5}$/u;
+const METTE_IN = /^(?:camb|impost|sett|modific|aggiorn)\p{L}{0,5}$/u;
+const TRA_DUE = (w) => AVVERBIO().test(w) || DUBBIO.test(w) || /^(?:poi|then)$/u.test(w);
+// Una seconda password dopo «o», «anzi», una barra, o dopo «e» in fondo alla frase: «giraffa o leone», «sono giraffa e
+// leone». Una parola del discorso dopo un valore non chiude il posto del valore (#2776 giro 4).
+function secondoValore(parole, p, k, posto) {
+  let c = k - 1;
+  while (c > 0 && TRA_DUE(p[c])) c--;
+  if (c < 1) return false;
+  const dopo = p[k + 1] || '';
+  const finale = p.slice(k + 1).every((x) => !x || IN_CODA.test(x)) || LUOGO.test(dopo) || DI.test(dopo) || /[,;.!?]$/u.test(parole[k]);
+  const lega = parole[c] === '/' || RT().ALTERNATIVA.test(p[c]) || (/^(?:e|ed|and)$/u.test(p[c]) && finale);
+  if (!lega || STATO.test(p[k]) || FERMA.test(p[k]) || DUBBIO.test(p[k]) || DETERMINA.test(p[k]) || NEGA.test(p[k])) return false;
+  const v = c - 1;
+  return !!p[v] && !coperte(parole)[v] && !fuoriPosto(parole, v, posto);
+}
 function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   const S = PAV().SPIEGA;
   const p = parole.map((w) => pulita(w).toLowerCase());
   const w = p[k];
   if (PROPRIETA(w)) return true;
-  // «getPassword();»: una chiamata nel codice, non il valore.
-  if (/\p{L}[\p{L}\p{N}_$]*\(/u.test(parole[k])) return true;
-  if (RIGA_DI_CODICE.test(`${prima}${nome} ${parole.join(' ')}`) && !/^['"`]/u.test(parole[k])) return true;
+  // «getPassword();», «form.password.value»: una chiamata o un nome nel codice, con la forma del pavimento.
+  if (S.codice.test(parole[k].replace(/[;,]+$/, ''))) return true;
+  if (RIGA_DI_CODICE.test(`${prima}${nome} ${parole.join(' ')}`) && !/^['"`]/u.test(parole[k]) && UN_IDENTIFICATORE(w)) return true;
   // «il mio password manager è Bitwarden»: col nome composto il resto è il discorso, anche dopo un annuncio; la parola
   // subito dopo il composto sta al posto del valore come dopo il nome («password manager gattonero»).
   if (k > 1 && COMPOSTO(p[0])) return true;
