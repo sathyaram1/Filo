@@ -335,6 +335,8 @@ function menzioni(l) {
 // Le congiunzioni e le subordinate che chiudono il valore e aprono il discorso, nella risposta qui e dopo il nome nel
 // correttore: «è gattonero e poi entra», «Era Natale quando…». Un elenco solo.
 const FERMA = /^(?:e|ed|ma|o|oppure|però|pero|quindi|poi|quando|perché|perche|che|se|come|dove|mentre|siccome|and|but|or|so|then|when|because|while|if|that|since|cuando|porque|quand|parce|als|weil|wenn)$/u;
+// Dopo un valore queste presentano il secondo invece di chiuderlo: «giraffa o leone», «giraffa anzi leone» (#2776).
+const ALTERNATIVA = /^(?:o|oppure|anzi|cioè|cioe|ovvero|or|oder|ou)$/u;
 // Il dubbio presenta il valore dopo di sé come un annuncio: «non so, forse gattonero», «non lo so ma prova gattonero».
 const DUBBIO = /^(?:forse|credo|magari|probabilmente|prova|provare|maybe|perhaps|probably|try)$/u;
 // Una parola con un articolo o una preposizione dopo è una frase («Chiedi a Marco», «Controlla la mail»), e il pronome in
