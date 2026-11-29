@@ -440,12 +440,15 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
     if (fine) discorso = false;
     if (soloForma) {
       if (candidata && formaDiPassword(t)) out.push({ valore: t });
-    } else if (candidata && (segni || qualunque)) {
+    }
+    let qui = false;
+    if (!soloForma && candidata && (segni || qualunque)) {
       const v = X.segretiDetti(`${tipo} ${t}`);
-      if (v.length) { trovato = true; if (segni) forte = true; }
+      if (v.length) { trovato = true; qui = true; if (segni) forte = true; }
       out.push(...v);
     }
-    dopoPresenta = w.endsWith(':') || PRESENTA_RISPOSTA.has(t);
+    valorePrima = qui;
+    dopoPresenta = w.endsWith(':') || PRESENTA_RISPOSTA.has(t) || alternativa;
     // «c'è scritto gattonero»: lo scritto annunciato presenta come il dubbio.
     dopoDubbio = DUBBIO.test(t) || (/^(?:scritt[oa]|written)$/u.test(t) && i > 0 && /^(?:è|e'|c['’]è|is|it's)$/u.test(parole[i - 1].w.toLowerCase()));
     if (CHIUDE_PAROLA.test(w) || spazio.includes('\n')) {
