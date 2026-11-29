@@ -317,12 +317,14 @@ const restaConnessoMethods = {
   },
 
   // La scheda che ha aperto la finestrella si ricarica e il sito la vede dentro. Non se la pagina ha già reagito da
-  // sé, se è passata a un altro sito che non sia la pagina d'accesso, o se ha qualcosa da perdere.
+  // sé (prima o dopo la chiusura), se è passata a un altro sito che non sia la pagina d'accesso, o se ha qualcosa
+  // da perdere.
   async _ricaricaDopoFinestrella(tab, seguita) {
     const { wc, sito } = seguita;
     const valida = () => this.tabs.includes(tab) && tab.view && tab.view.webContents === wc && !wc.isDestroyed();
     if (!valida()) return;
     const allaChiusura = wc.getURL();
+    if (allaChiusura !== seguita.allApertura && !Finestrella.suIdentita(allaChiusura)) return;
     await new Promise((r) => { const t = setTimeout(r, REAZIONE_MS); if (t.unref) t.unref(); });
     if (!valida() || wc.isLoading() || wc.getURL() !== allaChiusura || this._qualcosaDaPerdere(tab)) return;
     const url = wc.getURL();
