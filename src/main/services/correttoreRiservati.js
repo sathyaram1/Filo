@@ -197,10 +197,8 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
     else break;
   }
   if (j < k) return true;
-  // Una parola sola fra virgolette subito dopo il nome è il valore; due o più sono una voce («password «Gestisci account»»).
-  if (/^[«“„"'‘]/u.test(parole[k]) && /[»”"'’]$/u.test(parole[k])) return false;
-  // Dopo il valore la frase può dire com'è o dove va, o continuare con una congiunzione: «la password gattonero vale per
-  // 30 giorni», «… non funziona», «scrivi la password gattonero nel campo», «metti la password gattonero e premi invio».
+  // Subito dopo il nome (e di cosa è) una parola che nessun elenco riconosce come discorso è il valore, qualunque cosa la
+  // segua: «la password giraffa la uso ovunque» come «… e premi invio» (#2776 giro 3). Il prezzo: un verbo sconosciuto lì.
   return false;
 }
 function spiega(parole, k, posto) {
