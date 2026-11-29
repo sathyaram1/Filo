@@ -1093,7 +1093,7 @@
         const settings = await self.SN_STORAGE.getSettings();
         overrides = { ...(settings.themeTokens || {}) };
       } catch (_) {}
-      return { Tokens, theme: resolveTheme(), overrides, applyLive, persist, doc: document };
+      return { Tokens, theme: resolveTheme(), overrides, correnti, applyLive, persist, doc: document };
     };
     return R.buildButton(a, { Tokens, resolve });
   }
