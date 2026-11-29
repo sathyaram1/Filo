@@ -221,7 +221,8 @@ test('nel menu della linguetta le frecce accendono una voce e Invio la esegue', 
   await expect.poll(() => voceAccesa(popup)).toBe(voci[0]);
   const idx = voci.indexOf('Duplica');
   expect(idx).toBeGreaterThanOrEqual(0);
-  for (let k = 0; k < idx; k++) await tastoAlMenu(app, 'Down');
+  // Nella griglia la voce dopo sta a destra (Blocca, da #2087, viene prima di Duplica).
+  for (let k = 0; k < idx; k++) await tastoAlMenu(app, 'Right');
   await expect.poll(() => voceAccesa(popup)).toBe('Duplica');
   await tastoAlMenu(app, 'Enter');
   await expect(shell.locator('.tab')).toHaveCount(before + 1, { timeout: 8_000 });
