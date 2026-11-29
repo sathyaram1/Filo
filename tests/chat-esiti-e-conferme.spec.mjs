@@ -966,7 +966,7 @@ test('#1685.3 una conversazione riletta da un\'altra dice che il comando non era
   const riletta = ch[1].filter((m) => m.role === 'tool').map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
   expect(riletta).toContain('Filo: Ho elencato i file.');
   expect(riletta, 'il modello legge che il comando non è partito, e perché').toMatch(/NON riuscita: [^\n]*\(perché: la modalità terminale è spenta\)/);
-  expect(riletta, 'la risposta fatta della sola proposta c\'è, col suo no').toMatch(/Utente: segnala che il timer non suona\nFilo:\n[^\n]*\n- NON riuscita: [^\n]*perché: detto no alla conferma/);
+  expect(riletta, 'la risposta fatta della sola proposta c\'è, col suo no').toMatch(/Utente: segnala che il timer non suona\nFilo:\n[^\n]*\n- NON fatta, l'utente ha detto NO alla conferma \(non riproporla da te/);
   await ripristina(app);
 });
 
