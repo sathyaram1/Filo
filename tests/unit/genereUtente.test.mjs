@@ -28,8 +28,8 @@ test('la regola sul genere arriva alla chat (in fondo al CONTESTO), alle chat de
   assert.match(C.GENERE_UTENTE, /ti do il benvenuto/);
   assert.match(C.GENERE_UTENTE, /memoria/);
   const regola = C.GENERE_UTENTE.trimEnd();
-  assert.ok(globalThis.SN_FILO_TRATTO_VIVO.parteUtente([{ testo: 'MEMORIA:\n(vuota)' }]).includes(regola), 'la chat non riceve la regola');
-  assert.ok(P.explain({ text: 'x' }).includes(regola), '«Spiega» non riceve la regola');
+  assert.ok(globalThis.SN_TRATTO_VIVO.parteUtente([{ testo: 'MEMORIA:\n(vuota)' }]).includes(regola), 'la chat non riceve la regola');
+  assert.ok(P.explain({ selection: 'x', sentence: 'x' }).includes(regola), '«Spiega» non riceve la regola');
   const home = P.filoDashboard({ profilo: '', preferenze: '', espansioni: '', lezioni: '', stato: '', notifiche: '', appunti: '', salvati: '', ultimoMessaggio: '', tabAperte: 0 });
   assert.ok(home.includes(C.GENERE_UTENTE), 'il messaggio della home non riceve la regola');
 });
