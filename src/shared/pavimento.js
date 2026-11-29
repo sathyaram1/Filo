@@ -1127,7 +1127,8 @@
   const PROPRIETA = /(?:^|[^\p{L}])(?:scadenza|lunghezza|recupero|requisit[io]|reimpostazione|cambio|robustezza|complessit[aà]|durata|validit[aà]|formato|regol[ae]|politica|criteri|suggeriment[oi]|expiry|expiration|length|requirements?|rules?|dimenticat[ao]|smarrit[ao]|scadut[ao]|forgotten|expired)(?![\p{L}])/iu;
   function cellaCheSpiega(etichetta, cella) {
     if (PROPRIETA.test(etichetta)) return true;
-    const parole = testo(cella).trim().split(/\s+/).filter(Boolean).map((x) => x.replace(/[.,;:]+$/, ''));
+    // Fra parentesi è una nota («(da impostare)»): conta la parola dentro.
+    const parole = testo(cella).trim().split(/\s+/).filter(Boolean).map((x) => x.replace(/^[([{]+|[.,;:)\]}]+$/g, ''));
     if (parole.length && DESCRIVE.test(parole[0])) return true;
     if (parole.length < 2) return false;
     return INIZIO_SPIEGAZIONE.test(parole[0]) || /^(?:(?:cambiat|modificat|aggiornat|scadut|reimpostat|resettat)[aoie]|scad(?:e|ono)|clicca|premi|click)$/i.test(parole[0])
