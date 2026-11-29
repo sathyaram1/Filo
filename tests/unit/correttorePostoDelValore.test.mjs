@@ -104,7 +104,8 @@ test('le stesse forme col valore lo tolgono ancora: PIN di fabbrica cambiato, pa
     ['Ti sei dimenticato la password? gattonero', 'gattonero'], ['forgot the password? gattonero', 'gattonero'],
     ['Se hai dimenticato la password:\n- gattonero', 'gattonero'], ['scrivi la password gattonero nel campo', 'gattonero'],
     ['la password e gattonero', 'gattonero'], ['ho cambiato la password in gattonero', 'gattonero'],
-    ['Ti ricordi la password? Era gattonero', 'gattonero'], ['pin: 12-05-1990', '12-05-1990']]) {
+    ['Ti ricordi la password? Era gattonero', 'gattonero'], ['pin: 12-05-1990', '12-05-1990'],
+    ["if (password === 'gattonero') entra();", 'gattonero'], ['la password è password', 'è password']]) {
     assert.ok(!alCorrettore(f).includes(v), `${f} -> ${alCorrettore(f)}`);
   }
   const p = R.richiestaSenzaRiservati({ sopra: 'Password dimenticata?', campo: 'gattonero', campoDa: 0, prima: '', nuovo: 'gattonero', dopo: '' });
