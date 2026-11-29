@@ -95,6 +95,49 @@ test('rB il pannello dell\'eliminazione dall\'archivio ancora da confermare: la 
   expect(r.archivio.riaperta, 'la riga della chat riaperta è quella del diario in diretta').toBe(r.archivio.diretta);
 });
 
+test('rD una rinomina ancora da confermare, confermata nella chat riaperta: «Annulla» c\'è, e premuto non torna da premere', async ({ app }) => {
+  test.setTimeout(120_000);
+  const dir = cartellaInCasa('filo-verifica-');
+  try {
+    const page = await home(app);
+    await livelloAutonomia(app, 'conservativo');
+    writeFileSync(join(dir, 'scan_00231.txt'), 'bolletta della luce marzo');
+    await modelloFinto(app, [
+      { text: 'Te lo chiedo.', toolCalls: [{ id: 'r1', name: 'RINOMINA_FILE', arguments: JSON.stringify({ percorsi: [join(dir, 'scan_00231.txt')], nome: 'Bolletta luce marzo' }) }] },
+      { text: '' }, { text: '' }, { text: '' },
+    ]);
+    await chiedi(page, 'chiama quel file bolletta luce marzo');
+    await expect.poll(() => confirmText(page), { timeout: 20_000 }).toContain('Bolletta luce marzo');
+    await expect.poll(async () => (await chatCon(app, 'chiama quel file bolletta luce marzo'))?.messages.flatMap((m) => m.esiti || []).map((v) => v.esito), { timeout: 8_000 })
+      .toEqual(['chiesto']);
+    const chat = await chatCon(app, 'chiama quel file bolletta luce marzo');
+    await dimenticaLaMemoria(app, chat.id);
+    await riapri(app, page, chat.id, 'chiama quel file');
+    // Il popup della risposta di prima, se è ancora aperto, si lascia: si conferma dal bottone ridisegnato.
+    const btn = page.locator('.dash-bubble-filo .dash-action-btn-primary').last();
+    await expect(btn).toBeVisible({ timeout: 8_000 });
+    await btn.click();
+    await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('Bolletta luce marzo');
+    await clickConfirm(page, 'ok');
+    await expect.poll(() => readdirSync(dir), { timeout: 10_000 }).toEqual(['Bolletta luce marzo.txt']);
+    const annulla = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: /^↺ Annulla$/ });
+    await expect(annulla, 'confermata nella chat riaperta, il nome di prima si rimette dal suo bottone').toHaveCount(1, { timeout: 8_000 });
+    await page.waitForTimeout(1500);
+    await riapri(app, page, chat.id, 'chiama quel file');
+    await expect(page.locator('.dash-bubble-filo .dash-action-btn', { hasText: /^↺ Annulla$/ }), 'riaperta ancora, l\'Annulla c\'è').toHaveCount(1, { timeout: 8_000 });
+    await page.locator('.dash-bubble-filo .dash-action-btn', { hasText: /^↺ Annulla$/ }).click();
+    await expect.poll(() => readdirSync(dir), { timeout: 10_000 }).toEqual(['scan_00231.txt']);
+    await page.waitForTimeout(1500);
+    await riapri(app, page, chat.id, 'chiama quel file');
+    await page.screenshot({ path: 'tests/.shots/verifica-1685-5-rinomina-confermata-riaperta.png' });
+    await expect(page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Nomi di prima rimessi' })).toBeDisabled({ timeout: 8_000 });
+    await expect(page.locator('.dash-bubble-filo .dash-action-btn', { hasText: /^↺ Annulla$/ })).toHaveCount(0);
+  } finally {
+    await ripristina(app);
+    togliCartella(dir);
+  }
+});
+
 test('rC il tasto del permesso mancante torna nella chat riaperta', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
