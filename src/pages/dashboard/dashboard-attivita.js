@@ -941,13 +941,8 @@
     let hasAck = false;
     for (const a of actions) {
       const told = a && a._callId && shown && shown.has(a._callId);
-      // `anche` = ha la riga nel diario E il bottone in chat. Oltre all'appunto
-      // (riga che racconta, bottone che porta all'editor) vale per tutto ciò
-      // che aspetta una conferma: la riga dice che Filo l'ha chiesta, il
-      // bottone è come si risponde.
-      const anche = aspettaUtente(a) || rigaEBottone(a)
-        || apribileComunque(a) || permessoDaConcedere(a) || stileAccoglienza(a) || lezioneAccoglienza(a) || sceltaAutonomia(a) || sceltaContatori(a)
-        || salvateDaMostrare(a).length > 0;
+      // La scelta fra riga e bottone sta in SN_RIGHE_ATTIVITA, la stessa della chat riaperta (#1685.5).
+      const anche = RA.rigaEBottoneInsieme(a);
       if (activity) {
         if (told) {
           // Già in cronologia; resta solo l'eventuale bottone (link, conferma).
