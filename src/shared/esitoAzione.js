@@ -636,7 +636,7 @@
       // La proposta della segnalazione automatica (#360) non l'ha scritta l'assistente: il modello lo deve sapere (#2371).
       autore: x._proposta === true ? 'segnalazione' : '', ...segnalazioneDi(type, x),
       ...(SENZA_TITOLO[type] || !x._confirm ? {} : bottoneDi(esito, type, x, x._confirm, x._domanda)),
-    });
+    }), x);
   }
   // La domanda di un'azione in una riga, piatta e a pezzi: quella del popup, o la sua spiegazione se non c'è.
   function domandaDi(x, L) {
