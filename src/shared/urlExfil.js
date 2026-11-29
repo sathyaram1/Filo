@@ -514,7 +514,12 @@
         for (const [k, w] of parole.entries()) {
           const t = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
           const cifre = /\d/.test(t);
-          if (soloCifre && cifre && G && G.PREDEFINITO && diFabbrica(G, prima, m[0], parole.slice(0, k).join(' '))) continue;
+          // Il PIN di fabbrica no, quello vero detto dopo sì: la regola è del guardiano.
+          if (soloCifre && cifre && G && G.pinDiFabbrica && G.pinDiFabbrica(prima, m[0], parole.slice(0, k).join(' '))) {
+            const vero = G.pinDopoQuelloDiFabbrica(testo.slice(da), t);
+            if (vero) out.push({ valore: vero, regola: 'codice' });
+            continue;
+          }
           const spiegata = !cifre && !!spiega && !!spiega(parole, k, { nome: m[0], prima });
           if (cifre ? soloAlnum(t).length < 4 : (soloCifre || spiegata || t.length < MIN_TOKEN || RIEMPITIVI.has(t))) continue;
           out.push({ valore: t, regola: cifre ? 'codice' : 'password' });
