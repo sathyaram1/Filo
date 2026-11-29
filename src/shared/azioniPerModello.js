@@ -130,7 +130,7 @@
         const d = descrivi(a);
         if (d) cosa = d.replace(/\.+\s*$/, '');
       } catch (_) {}
-      righe.push(global.SN_ESITO.rigaDelNo(cosa));
+      righe.push(esito().rigaDelNo(cosa));
     }
     return righe.length ? `[Dopo la tua risposta:\n${righe.join('\n')}]` : '';
   }
