@@ -407,11 +407,9 @@
     const c = S ? S.campi(x) : { titolo: '', testo: '' };
     return { segnalazione: c.testo, titoloSegnalazione: c.titolo };
   }
-  // Le parole del diario: chi carica solo questo modulo (il main, una prova) le trova lo stesso.
-  function righe() {
-    if (!global.SN_RIGHE_ATTIVITA && typeof require === 'function') { try { require('./righeAttivita.js'); } catch (_) {} }
-    return global.SN_RIGHE_ATTIVITA;
-  }
+  // Le parole del diario (righeAttivita.js), caricate accanto a questo modulo nel main e nella home. Niente require: il
+  // preload delle pagine web impacchetta questo modulo, e quelle non gli servono (tests/unit/preloadPacchetto.test.mjs).
+  const righe = () => global.SN_RIGHE_ATTIVITA || null;
   function moduloSegnalazione() {
     if (!global.SN_ALLEGATI_SEGNALAZIONE && typeof require === 'function') { try { require('./allegatiSegnalazione.js'); } catch (_) {} }
     return global.SN_ALLEGATI_SEGNALAZIONE || null;
