@@ -380,8 +380,8 @@ test('«Continua con Google»: la proposta arriva quando il sito reagisce all\'a
       return w;
     };
     // Chiusa senza accedere: la pagina resta com'era, e niente proposta.
-    const prima = await finestrella();
-    await prima.evaluate(() => window.close());
+    await finestrella();
+    await chiudiComeUtente(app, '/oauth/authorize');
     await sleep(5000);
     expect(await shell.locator('.shell-notif', { hasText: 'Hai fatto l\'accesso' }).count()).toBe(0);
 
