@@ -118,6 +118,11 @@
       : '';
   }
 
+  // Chi carica solo questo modulo (una prova) trova lo stesso la regola degli esiti.
+  function esito() {
+    if (!global.SN_ESITO && typeof require === 'function') { try { require('./esitoAzione.js'); } catch (_) {} }
+    return global.SN_ESITO;
+  }
   // Il no dato nel popup o nel pannello dell'azione (#1373): non è partita, e il modello non la ripropone come se
   // aspettasse ancora. La riga è quella della conversazione salvata (SN_ESITO.rigaDelNo).
   function rifiutate(actions) {
