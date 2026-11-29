@@ -700,6 +700,14 @@
             <span>Soglia di compattazione</span>
             <input type="number" id="contestoSoglia" step="1000" style="width:160px;" />
           </label>
+          <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Un esito più lungo di questa misura (una pagina, un documento, l'uscita di un comando) arriva al modello a pagine, e lui legge il seguito se gli serve. Vuoto: il valore predefinito.">
+            <span>Tetto di un esito</span>
+            <input type="number" id="contestoEsito" step="1000" style="width:160px;" />
+          </label>
+          <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="I token che le richieste di un messaggio possono mandare in tutto, mentre Filo lavora coi suoi strumenti. Oltre si ferma e te lo dice, con «Continua». Vuoto: il valore predefinito.">
+            <span>Budget di un messaggio</span>
+            <input type="number" id="contestoBudget" step="100000" style="width:160px;" />
+          </label>
           <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quanto il modello tiene da parte le istruzioni fisse della chat, per rileggerle a prezzo basso. Un'ora costa il doppio a metterle da parte e regge le pause lunghe. Vale coi modelli Anthropic.">
             <span>Durata della cache</span>
             <select id="contestoCache" style="width:240px;">
