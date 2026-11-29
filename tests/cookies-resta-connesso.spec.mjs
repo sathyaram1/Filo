@@ -1059,6 +1059,122 @@ test('finestrella chiusa senza entrare: la scheda resta ferma anche se la pagina
   }
 });
 
+async function alNegozio(app, base) {
+  await (await pagina(app, base)).evaluate(() => { location.href = '/esci'; });
+  await (await pagina(app, `${base}/login`)).evaluate(() => { location.href = '/negozio'; });
+  const page = await pagina(app, `${base}/negozio`);
+  await expect(page.locator('#dentro')).toHaveCount(0);
+  return page;
+}
+
+// #1725.1: l'esito lo dice come si chiude la finestrella, non quali cookie compaiono.
+test('finestrella: chi passa dal sito che apre la sua sessione e la chiude sulla pagina d\'accesso resta fermo; il negozio che all\'accesso cambia solo il valore della sessione si aggiorna', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  try {
+    const page = await apri(app, shell, `${sito.a}/negozio`);
+    await expect(page.locator('#dentro')).toHaveCount(0);
+    await segna(page);
+    await finestrellaDa(app, page, '#google-sito', { chiudi: true });
+    await sleep(4000);
+    expect(await segnata(app, `${sito.a}/negozio`)).toBe(true);
+
+    const visite = sito.visite('/negozio');
+    await finestrellaDa(app, page, '#google-chiude');
+    await expect.poll(() => segnata(app, `${sito.a}/negozio`), { timeout: 10_000 }).toBe(false);
+    await expect((await pagina(app, `${sito.a}/negozio`)).locator('#dentro')).toBeVisible();
+    expect(sito.visite('/negozio')).toBe(visite + 1);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+test('finestrella chiusa dall\'utente dopo il ritorno sul sito: la scheda si aggiorna; se la pagina ha già reagito da sé, Filo non la ricarica', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  try {
+    let page = await apri(app, shell, `${sito.a}/negozio`);
+    await segna(page);
+    await finestrellaDa(app, page, '#google-resta', { chiudi: '/oauth/fine' });
+    await expect.poll(() => segnata(app, `${sito.a}/negozio`), { timeout: 10_000 }).toBe(false);
+    await expect((await pagina(app, `${sito.a}/negozio`)).locator('#dentro')).toBeVisible();
+
+    // La finestrella lo dice alla pagina, che va da sé alla sua casa: una sola visita, nessuna ricarica dopo.
+    page = await alNegozio(app, `${sito.a}/negozio`);
+    const casa = sito.visite('/home');
+    await finestrellaDa(app, page, '#google-avvisa');
+    await dentro(app, `${sito.a}/home`);
+    await sleep(4000);
+    expect(sito.visite('/home')).toBe(casa + 1);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+test('«Resta connesso» con la scheda dove stai scrivendo: i cookie che il sito le manda mentre aspetta passano con lei al cambio di pagina', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  const valori = (p) => app.evaluate(async ({ session }, part) =>
+    (await session.fromPartition(part).cookies.get({ name: 'rinnovato' })).map((c) => c.value), p);
+  try {
+    await privacy(app);
+    await accedi(await apri(app, shell, `${sito.a}/login`));
+    await dentro(app, `${sito.a}/home`);
+    await dueSchedeUnaScritta(app, shell, sito.a);
+    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await expect.poll(() => partizioneDi(app, `${sito.a}/home`), { timeout: 15_000 }).toBe('persist:filo-priv-127.0.0.1');
+    expect(await partizioneDi(app, `${sito.a}/modulo`)).not.toBe('persist:filo-priv-127.0.0.1');
+
+    const v = `r${Date.now()}`;
+    expect(await (await pagina(app, `${sito.a}/modulo`)).evaluate((x) => fetch(`/rinnova?v=${x}`).then((r) => r.text()), v)).toBe('ok');
+    expect(await valori('persist:filo-priv-127.0.0.1')).toEqual([]);
+
+    await (await pagina(app, `${sito.a}/modulo`)).locator('#vai').click();
+    await expect.poll(() => app.evaluate(({ BrowserWindow }, pre) => {
+      const out = [];
+      for (const w of BrowserWindow.getAllWindows()) {
+        for (const t of (w._filoTabs && w._filoTabs.tabs) || []) if (String(t.url || '').startsWith(pre)) out.push(t.partition);
+      }
+      return out;
+    }, `${sito.a}/home`), { timeout: 15_000 }).toEqual(['persist:filo-priv-127.0.0.1', 'persist:filo-priv-127.0.0.1']);
+    expect(await valori('persist:filo-priv-127.0.0.1')).toEqual([v]);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+// Host di accesso noti che Electron apre ancora in http (come in tests/pagina-come-chrome.spec.mjs): si usa il primo.
+const HOST_DI_ACCESSO = ['login.live.com', 'filo.auth0.com', 'filo.b2clogin.com'];
+
+test.describe('finestrella e pagina d\'accesso nella scheda', () => {
+  test.use({ hostInPiu: HOST_DI_ACCESSO });
+
+  test('la scheda passata alla pagina d\'accesso mentre la finestrella era aperta si ricarica dopo l\'accesso', async ({ app, shell }) => {
+    test.setTimeout(120_000);
+    const sito = await sitoConAccesso();
+    try {
+      let host = null;
+      for (const h of HOST_DI_ACCESSO) {
+        const n = sito.visite('/idp-accesso');
+        await shell.evaluate((u) => window.filoShell.tabs.open(u), `http://${h}:${sito.port}/idp-accesso`);
+        if (await expect.poll(() => sito.visite('/idp-accesso'), { timeout: 3_000 }).toBe(n + 1).then(() => true, () => false)) { host = h; break; }
+      }
+      expect(host, `nessun host di accesso si apre più in http: ${HOST_DI_ACCESSO.join(', ')}`).not.toBeNull();
+
+      const page = await apri(app, shell, `${sito.a}/pubblica`);
+      await page.locator('#google-lenta').click();
+      await expect.poll(() => finestrellaSu(app, '/oauth/authorize'), { timeout: 10_000 }).toBe(true);
+      const prima = sito.visite('/idp-accesso');
+      await page.evaluate((u) => { location.href = u; }, `http://${host}:${sito.port}/idp-accesso?scheda=1`);
+      await expect.poll(() => sito.visite('/idp-accesso'), { timeout: 5_000 }).toBe(prima + 1);
+      await expect.poll(() => finestrellaSu(app, '/oauth/authorize'), { timeout: 10_000 }).toBe(false);
+      await expect.poll(() => sito.visite('/idp-accesso'), { timeout: 10_000 }).toBe(prima + 2);
+    } finally {
+      await sito.chiudi();
+    }
+  });
+});
+
 test('«Resta connesso» e poi l\'invio del modulo scritto: la pagina dell\'esito resta, e la scheda passa alla pagina dopo', async ({ app, shell }) => {
   test.setTimeout(120_000);
   const sito = await sitoConAccesso();
