@@ -849,7 +849,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Un giro qualunque del turno servito dalla chiave personale dopo il rifiuto
   // della propria (#629): la scheda lo dice una volta, sotto la risposta.
   let keyFallback = null;
-  // Resta vero solo se il modello ha chiamato azioni fino al tetto senza mai
+  // Resta vero solo se il modello ha chiamato azioni fino al budget senza mai
   // rispondere: allora l'utente deve saperlo, non ricevere l'ultima nota di
   // lavoro spacciata per risposta.
   let exhausted = true;
