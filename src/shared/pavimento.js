@@ -647,7 +647,7 @@
   // Il titolo dei passi anche all'imperativo e per chi l'ha dimenticata («Cambia la password:», «Forgot your password:»):
   // sotto, una riga di più parole è un passo, non la password. Una regola sola per il pavimento e il correttore (#2776).
   const VERBO_DEL_TITOLO = new RegExp(`(?<![\\p{L}])(?:${global.SN_GUARDIANO_STATICO.CAMBI_INFINITI}|cambia|modifica|reimposta|resetta`
-    + `|recupera|aggiorna|ripristina|rinnova|cambio|recupero)(?![\\p{L}])[^\\n:：?]{0,30}?(?<![\\p{L}])(?:password|pass|pw|pwd|passwort|contraseña)(?![\\p{L}])`
+    + `|recupera|aggiorna|ripristina|rinnova|cambio|recupero|^[ \\t]*mess[oa])(?![\\p{L}])[^\\n:：?]{0,30}?(?<![\\p{L}])(?:password|pass|pw|pwd|passwort|contraseña)(?![\\p{L}])`
     + `|(?<![\\p{L}])(?:${global.SN_GUARDIANO_STATICO.DIMENTICATA})(?![\\p{L}])`, 'iu');
   const NOME_NEL_TITOLO = /(?<![\p{L}])(?:password|pass|pw|pwd|passwort|contraseña)(?![\p{L}])/iu;
   const PRESENTA_IL_TITOLO = /^\s*(?:ecco|here|this|questa|questo|è|e'|sono)(?![\p{L}])/iu;
