@@ -288,8 +288,6 @@ function riservatiIn(testo) {
 
 // Il valore trovato che in ogni suo posto è un'altra cosa per la sua forma (#2776): un nome o una chiamata in una riga di
 // codice, la voce di una tabella di requisiti, un passo di più parole sotto il titolo dei passi (la regola del pavimento).
-// Il valore di un requisito nella cella accanto: «sì», «no», un numero, una spunta.
-const VALORE_DI_REQUISITO = /^\s*(?:sì|si|no|yes|true|false|obbligatori[ao]|facoltativ[ao]|required|optional|[✓✔✗✘x-]|\d+(?:[ \t]*\p{L}{0,12})?)\s*$/iu;
 function soloForma(testo, valore) {
   if (!valore || !/[\p{L}]/u.test(valore)) return false;
   const righe = testo.split('\n');
