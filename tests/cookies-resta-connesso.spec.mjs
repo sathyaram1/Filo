@@ -170,6 +170,7 @@ async function sitoConAccesso() {
     port,
     a: `http://127.0.0.1:${port}`,
     b: `http://localhost:${port}`,
+    visite: (percorso) => visite.get(percorso) || 0,
     chiudi: () => new Promise((r) => { try { server.closeAllConnections?.(); } catch (_) {} server.close(r); }),
   };
 }
