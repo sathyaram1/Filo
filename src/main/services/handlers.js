@@ -708,6 +708,7 @@ function segnoDelGesto(type, msg, res) {
 const handlerCtx = {
   MSG,
   stimaSogliaCompattazione,
+  stimaBudgetDelTurno,
   memoriaCambiata: () => FiloMem.viewForUser().then((v) => broadcastToFiloPages({ type: MSG.FILO_MEMORY_CHANGED, ...v })).catch(() => {}),
   winOf,
   filoWin,
