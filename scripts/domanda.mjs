@@ -740,22 +740,29 @@ export async function esegui(argv, io = {}) {
         try { testo = a.file === '-' ? await stdin() : leggiFile(a.file); } catch (e) {
           errore(`RIFIUTATO: non leggo ${visibile(a.file)} (${visibile(e?.code || e?.message || e)}). Non ho mandato niente.`); return 1;
         }
+        // Le opzioni con la stessa azione restano nell'ordine di chi chiedeva: chi lavora resta fidato (#2783). Il segno
+        // va al server accanto alla domanda, come «provvisoria», e la validazione comune non lo vede.
+        let stesseScelte;
+        try {
+          const g = JSON.parse(testo);
+          if (g && typeof g === 'object' && !Array.isArray(g) && Object.hasOwn(g, 'stesseScelte')) {
+            stesseScelte = g.stesseScelte;
+            delete g.stesseScelte;
+            testo = JSON.stringify(g);
+          }
+        } catch { /* il JSON rotto lo dice leggiDomandaJson */ }
+        if (stesseScelte !== undefined && typeof stesseScelte !== 'boolean') { errore('RIFIUTATO: «stesseScelte» è true o false. Non ho mandato niente.'); return 1; }
         const letta = leggiDomandaJson(testo, { conOrigine: false, formaOwner: true });
         if (letta.errore) { errore(`RIFIUTATO: ${letta.errore}`); return 1; }
         data.domanda = letta.domanda;
+        if (stesseScelte !== undefined) data.stesseScelte = stesseScelte;
         // Su una domanda che non ferma, l'opzione riscritta che il lavoro ha già fatto (#1790 r2): la validazione la ignora.
-        const grezza = JSON.parse(testo);
-        const p = grezza.provvisoria;
+        const p = JSON.parse(testo).provvisoria;
         if (p !== undefined) {
           if (!Number.isInteger(p) || p < 0 || p >= letta.domanda.opzioni.length) {
             errore(`RIFIUTATO: «provvisoria» è l'indice (da 0 a ${letta.domanda.opzioni.length - 1}) dell'opzione che il lavoro ha già fatto. Non ho mandato niente.`); return 1;
           }
           data.provvisoria = p;
-        }
-        // Le opzioni con la stessa azione restano nell'ordine di chi chiedeva: chi lavora resta fidato (#2783).
-        if (grezza.stesseScelte !== undefined) {
-          if (typeof grezza.stesseScelte !== 'boolean') { errore('RIFIUTATO: «stesseScelte» è true o false. Non ho mandato niente.'); return 1; }
-          data.stesseScelte = grezza.stesseScelte;
         }
       }
       for (const k of ['chiave', 'titolo', 'resoconto', 'richiesta', 'scelta', 'principio', 'di']) if (a[k] !== undefined) data[k] = a[k];
