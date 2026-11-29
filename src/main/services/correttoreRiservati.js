@@ -129,7 +129,8 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   let a = k - 1;
   while (a >= 0 && !annuncio(a)) a--;
   if (UN_NOME.test(w) && a !== k - 1) return true;
-  if (a >= 0 && CONFRONTO.test(parole[a])) return true;
+  // «password === confirmPassword» confronta due variabili; «=== 'gattonero'» scrive il valore nel codice.
+  if (a >= 0 && CONFRONTO.test(parole[a]) && /pass|pwd/u.test(w) && !/^['"`]/u.test(parole[k])) return true;
   if (a >= 0 && /[:=]$/.test(parole[a]) && PAROLA_DI_CODICE.test(w)) return true;
   if (a >= 0) {
     for (let i = a + 1; i < k; i++) {
