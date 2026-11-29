@@ -1100,7 +1100,7 @@ test('finestrella chiusa dall\'utente dopo il ritorno sul sito: la scheda si agg
     await expect((await pagina(app, `${sito.a}/negozio`)).locator('#dentro')).toBeVisible();
 
     // La finestrella lo dice alla pagina, che va da sé alla sua casa: una sola visita, nessuna ricarica dopo.
-    page = await alNegozio(app, `${sito.a}/negozio`);
+    page = await alNegozio(app, sito.a);
     const casa = sito.visite('/home');
     await finestrellaDa(app, page, '#google-avvisa');
     await dentro(app, `${sito.a}/home`);
