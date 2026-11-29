@@ -1073,25 +1073,17 @@
     const Tokens = window.SN_THEME_TOKENS;
     if (!R || !Tokens) return null;
     let persistTimer = null;
-    // Dal box arriva la fotografia dei token di quando si è aperto: si scrive
-    // il solo token cambiato, sopra lo stato fresco (la mappa si salva intera).
+    // Parte il solo token del box e il main lo posa sulla mappa salvata in quel momento, come fanno le Preferenze.
     const persist = (overrides, token) => {
       clearTimeout(persistTimer);
-      persistTimer = setTimeout(async () => {
-        let themeTokens = { ...overrides };
-        if (token) {
-          let fresco = {};
-          try { fresco = { ...((await self.SN_STORAGE.getSettings()).themeTokens || {}) }; } catch (_) {}
-          if (overrides[token] === undefined) delete fresco[token];
-          else fresco[token] = overrides[token];
-          themeTokens = fresco;
-        }
-        send({ type: MSG.UPDATE_SETTINGS, settings: { themeTokens } });
+      persistTimer = setTimeout(() => {
+        send({ type: MSG.UPDATE_SETTINGS, settings: { themeTokens: { [token]: overrides[token] ?? null } }, tokenModifica: true });
       }, 200);
     };
     const applyLive = (overrides) => {
       try { window.SN_PAGE_BOOTSTRAP.applyThemeTokens(overrides); } catch (_) {}
     };
+    const correnti = () => window.SN_PAGE_BOOTSTRAP?.tokenSalvati?.() || null;
     const resolveTheme = () => (document.documentElement.dataset.snTheme === 'dark' ? 'dark' : 'light');
     // Risolve le dipendenze al click, leggendo gli override più freschi dallo
     // storage (Filo potrebbe averne cambiati altri nel frattempo).
