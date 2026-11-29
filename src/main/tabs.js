@@ -4277,7 +4277,7 @@ class TabManager {
     }
     let mostrata = false;
     pwc.on('did-navigate', () => { mostrata = true; });
-    const seguita = origine ? this._finestrellaAperta(origine) : null;
+    const seguita = origine ? this._finestrellaAperta(origine, win) : null;
     if (origine) win.once('closed', () => this._accessoDopoFinestrella(origine, seguita));
     // Una finestrella fermata prima di mostrare qualcosa resterebbe vuota a schermo.
     const ferma = (event) => {

@@ -68,17 +68,16 @@ function shouldNoteVideoData({ proxied, playingMs, alreadyNoted } = {}) {
 // Euristica pura sui cookie già letti dalla session: il wiring passa solo {name, httpOnly}.
 // Nel dubbio si assume «c'è una sessione» e si PROPONE: un falso negativo è un logout.
 
-const LOGIN_NAME_RE = /sess|(^|[._-])sid([._-]|$)|auth|token|jwt|login|logged|account|oauth|passport|remember|csrf|(^|[._-])uid([._-]|$)/i;
+const LOGIN_NAME_RE = /sess|(^|[._-])sid([._-]|$)|auth|token|jwt|login|logged|account|oauth|passport|remember|(^|[._-])uid([._-]|$)/i;
 
-// Cookie tecnici non di autenticazione (consenso, analytics, bot-management dei CDN):
-// non devono far scattare «sessione attiva» nemmeno se httpOnly.
-const NON_AUTH_NAME_RE = /consent|cookieconsent|gdpr|^_ga|^_gid|^_gat|^_gcl|analytics|^__cf_bm$|^cf_clearance$|^__cflb$|^_fbp$|^_hj/i;
+// I cookie che nascono anche senza entrare non fanno scattare «sessione attiva» nemmeno se httpOnly.
+const { nonDiAccesso } = require('./cookieIncorporatiRegole');
 
 function looksLikeLoginCookie(cookie) {
   if (!cookie) return false;
   const name = String(cookie.name || '');
   if (!name) return false;
-  if (NON_AUTH_NAME_RE.test(name)) return false;
+  if (nonDiAccesso(name)) return false;
   if (LOGIN_NAME_RE.test(name)) return true;
   // Un httpOnly è gestito dal server e di solito accompagna una sessione: nel dubbio è login.
   return !!cookie.httpOnly;

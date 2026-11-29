@@ -18,15 +18,75 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Un sito con l'accesso vero: password giusta → cookie di sessione persistente e /home che saluta.
 async function sitoConAccesso() {
   const sessioni = new Set();
+  const visite = new Map();
   const modulo = (errore) => `<!doctype html><html><head><title>Accedi</title></head><body style="padding:30px">
     ${errore ? '<p id="errore">Password sbagliata</p>' : ''}
     <form method="post" action="/login"><input name="u" value="sara"> <input id="pw" type="password" name="p">
     <button id="entra">Entra</button></form></body></html>`;
+  // La finestrella verso la pagina d'accesso di un altro sito (`localhost` per chi sta su 127.0.0.1), con ritorno a `torna`.
+  const apri = (id, testo, query) => `<button id="${id}" onclick="window.open('http://localhost:' + location.port + '/oauth/authorize?client_id=x&torna=' + encodeURIComponent(location.origin) + '${query}', 'accesso', 'width=420,height=420')">${testo}</button>`;
   const server = createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
+    visite.set(u.pathname, (visite.get(u.pathname) || 0) + 1);
     const sid = ((req.headers.cookie || '').match(/(?:^|;\s*)sid=([^;]+)/) || [])[1];
     const dentro = !!sid && sessioni.has(sid);
     const html = (corpo) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(corpo); };
+    // Il negozio apre la sessione alla prima visita; l'accesso le cambia solo il valore (#1725.1).
+    if (u.pathname === '/negozio') {
+      const testa = { 'Content-Type': 'text/html; charset=utf-8' };
+      if (!sid) testa['Set-Cookie'] = `sid=ospite-${Math.random().toString(36).slice(2)}; Max-Age=86400; Path=/; HttpOnly`;
+      res.writeHead(200, testa);
+      res.end(`<!doctype html><html><head><title>Negozio</title></head><body style="padding:30px">
+        ${dentro ? '<h1 id="dentro">Ciao Sara</h1>' : ''}
+        ${apri('google-chiude', 'Continua con Google', '&chiudi=1')}
+        ${apri('google-resta', 'Accedi con Google', '')}
+        ${apri('google-avvisa', 'Entra con Google', '&chiudi=1&avvisa=1')}
+        <button id="google-sito" onclick="window.open('/auth/inizio', 'accesso', 'width=420,height=420')">Accedi</button>
+        <script>addEventListener('message', (e) => { if (e.data === 'dentro') location.href = '/home'; });</script>
+        </body></html>`);
+      return;
+    }
+    // Il sito passa da sé prima della pagina d'accesso e apre la sua sessione per ricordarsi la risposta che aspetta.
+    if (u.pathname === '/auth/inizio') {
+      res.writeHead(302, {
+        'Set-Cookie': `connect.sid=${Math.random().toString(36).slice(2)}; Path=/; HttpOnly`,
+        Location: `http://localhost:${server.address().port}/oauth/authorize?client_id=x`,
+      });
+      res.end();
+      return;
+    }
+    // La pagina d'accesso del fornitore: mostrata, poi il ritorno al sito. `ferma`: l'utente non va avanti.
+    if (u.pathname === '/oauth/authorize' && u.searchParams.get('torna')) {
+      const dopo = `${u.searchParams.get('torna')}/oauth/fine?${u.searchParams.get('chiudi') ? 'chiudi=1&' : ''}${u.searchParams.get('avvisa') ? 'avvisa=1' : ''}`;
+      const vai = u.searchParams.get('ferma') ? '' : `<script>setTimeout(() => { location.href = ${JSON.stringify(dopo)}; }, 400)</script>`;
+      html(`<!doctype html><title>Scegli un account</title><p>Account</p>${vai}`);
+      return;
+    }
+    // Una pagina di un dominio di Google con l'accesso nella finestrella: fornitore `idp`, ritorno su `torna`.
+    if (u.pathname === '/g') {
+      const verso = `http://${u.searchParams.get('idp')}:${server.address().port}/oauth/authorize?client_id=x&torna=${encodeURIComponent(u.searchParams.get('torna'))}`;
+      html(`<!doctype html><title>Google</title><body style="padding:30px"><script>const verso = ${JSON.stringify(verso)};
+        const apri = (extra) => window.open(verso + extra, 'accesso', 'width=420,height=420');</script>
+        <button id="google-g" onclick="apri('')">Accedi</button> <button id="google-g-ferma" onclick="apri('&ferma=1')">Accedi</button></body>`);
+      return;
+    }
+    // Il ritorno sul sito: la sessione diventa quella di chi è entrato. `chiudi`: la pagina chiude la finestrella;
+    // `avvisa`: prima lo dice alla scheda, che reagisce da sé.
+    if (u.pathname === '/oauth/fine') {
+      const nuovo = Math.random().toString(36).slice(2);
+      sessioni.add(nuovo);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': `sid=${nuovo}; Max-Age=86400; Path=/; HttpOnly` });
+      res.end(`<!doctype html><title>Fatto</title><p id="fatto">Sei dentro</p><script>
+        ${u.searchParams.get('avvisa') ? "try { window.opener.postMessage('dentro', '*'); } catch (_) {}" : ''}
+        ${u.searchParams.get('chiudi') ? 'setTimeout(() => window.close(), 300);' : ''}</script>`);
+      return;
+    }
+    // Un cookie che il sito mette mentre una scheda aspetta il passaggio a «Resta connesso» (#1725.1).
+    if (u.pathname === '/rinnova') {
+      res.writeHead(200, { 'Content-Type': 'text/plain', 'Set-Cookie': `rinnovato=${u.searchParams.get('v')}; Max-Age=86400; Path=/` });
+      res.end('ok');
+      return;
+    }
     if (req.method === 'POST' && u.pathname === '/login') {
       let body = '';
       req.on('data', (c) => { body += c; });
@@ -52,6 +112,7 @@ async function sitoConAccesso() {
         <button id="google" onclick="window.open('/oauth/authorize?client_id=x&redirect_uri=y', 'accesso', 'width=420,height=420')">Continua con Google</button>
         <button id="google-entra" onclick="window.open('/oauth/authorize?client_id=x&redirect_uri=y&entra=1', 'accesso', 'width=420,height=420')">Entra con Google</button>
         <button id="google-token" onclick="window.open('/oauth/authorize?client_id=x&redirect_uri=y&token=1', 'accesso', 'width=420,height=420')">Accedi</button>
+        <button id="google-lenta" onclick="window.open('/oauth/authorize?client_id=x&redirect_uri=y&entra=1&dopo=4000', 'accesso', 'width=420,height=420')">Entra piano</button>
         <input id="campo" placeholder="Un commento">
         ${u.searchParams.get('vivo') ? '<script>setInterval(() => fetch(\'/ping\'), 300)</script>' : ''}
         </body></html>`);
@@ -62,7 +123,7 @@ async function sitoConAccesso() {
       const nuovo = Math.random().toString(36).slice(2);
       sessioni.add(nuovo);
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': `sid=${nuovo}; Max-Age=86400; Path=/; HttpOnly` });
-      res.end('<!doctype html><title>Fatto</title><p>Accesso fatto</p><script>setTimeout(() => window.close(), 400)</script>');
+      res.end(`<!doctype html><title>Fatto</title><p>Accesso fatto</p><script>setTimeout(() => window.close(), ${Number(u.searchParams.get('dopo')) || 400})</script>`);
       return;
     }
     // Come quasi ogni pagina d'accesso, mette il token del modulo anche a chi non entra (#1725).
@@ -119,6 +180,7 @@ async function sitoConAccesso() {
     port,
     a: `http://127.0.0.1:${port}`,
     b: `http://localhost:${port}`,
+    visite: (percorso) => visite.get(percorso) || 0,
     chiudi: () => new Promise((r) => { try { server.closeAllConnections?.(); } catch (_) {} server.close(r); }),
   };
 }
@@ -327,8 +389,8 @@ test('«Continua con Google»: la proposta arriva quando il sito reagisce all\'a
       return w;
     };
     // Chiusa senza accedere: la pagina resta com'era, e niente proposta.
-    const prima = await finestrella();
-    await prima.evaluate(() => window.close());
+    await finestrella();
+    await chiudiComeUtente(app, '/oauth/authorize');
     await sleep(5000);
     expect(await shell.locator('.shell-notif', { hasText: 'Hai fatto l\'accesso' }).count()).toBe(0);
 
@@ -903,15 +965,29 @@ test('«Resta connesso» dalla proposta dopo l\'accesso: la scheda dove stai scr
   }
 });
 
+// La finestrella chiusa dall'utente, con la croce della finestra: la stessa strada di BrowserWindow.close().
+async function chiudiComeUtente(app, parte) {
+  const chiusa = await app.evaluate(({ BrowserWindow }, p) => {
+    const w = BrowserWindow.getAllWindows().find((x) => { try { return x.webContents.getURL().includes(p); } catch (_) { return false; } });
+    if (!w) return false;
+    w.close();
+    return true;
+  }, parte);
+  expect(chiusa).toBe(true);
+}
+
+const finestrellaSu = (app, parte) => app.windows().some((x) => { try { return x.url().includes(parte); } catch (_) { return false; } });
+
+// `chiudi`: l'utente la chiude quando mostra `chiudi` (true: la pagina d'accesso). Senza, si chiude da sola.
 async function finestrellaDa(app, page, bottone, { chiudi = false } = {}) {
   await page.locator(bottone).click();
-  let w = null;
-  await expect.poll(() => {
-    w = app.windows().find((x) => { try { return x.url().includes('/oauth/authorize'); } catch (_) { return false; } });
-    return !!w;
-  }, { timeout: 10_000 }).toBe(true);
-  if (chiudi) await w.evaluate(() => window.close()).catch(() => {});
-  await expect.poll(() => app.windows().some((x) => { try { return x.url().includes('/oauth/authorize'); } catch (_) { return false; } }), { timeout: 10_000 }).toBe(false);
+  await expect.poll(() => finestrellaSu(app, '/oauth/'), { timeout: 10_000 }).toBe(true);
+  if (chiudi) {
+    const dove = chiudi === true ? '/oauth/authorize' : chiudi;
+    await expect.poll(() => finestrellaSu(app, dove), { timeout: 10_000 }).toBe(true);
+    await chiudiComeUtente(app, dove);
+  }
+  await expect.poll(() => finestrellaSu(app, '/oauth/'), { timeout: 10_000 }).toBe(false);
 }
 
 async function esci(app, shell, base) {
@@ -990,6 +1066,146 @@ test('finestrella chiusa senza entrare: la scheda resta ferma anche se la pagina
   } finally {
     await sito.chiudi();
   }
+});
+
+async function alNegozio(app, base) {
+  await (await pagina(app, `${base}/negozio`)).evaluate(() => { location.href = '/esci'; });
+  await (await pagina(app, `${base}/login`)).evaluate(() => { location.href = '/negozio'; });
+  const page = await pagina(app, `${base}/negozio`);
+  await expect(page.locator('#dentro')).toHaveCount(0);
+  return page;
+}
+
+// #1725.1: l'esito lo dice come si chiude la finestrella, non quali cookie compaiono.
+test('finestrella: chi passa dal sito che apre la sua sessione e la chiude sulla pagina d\'accesso resta fermo; il negozio che all\'accesso cambia solo il valore della sessione si aggiorna', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  try {
+    const page = await apri(app, shell, `${sito.a}/negozio`);
+    await expect(page.locator('#dentro')).toHaveCount(0);
+    await segna(page);
+    await finestrellaDa(app, page, '#google-sito', { chiudi: true });
+    await sleep(4000);
+    expect(await segnata(app, `${sito.a}/negozio`)).toBe(true);
+
+    const visite = sito.visite('/negozio');
+    await finestrellaDa(app, page, '#google-chiude');
+    await expect.poll(() => segnata(app, `${sito.a}/negozio`), { timeout: 10_000 }).toBe(false);
+    await expect((await pagina(app, `${sito.a}/negozio`)).locator('#dentro')).toBeVisible();
+    expect(sito.visite('/negozio')).toBe(visite + 1);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+test('finestrella chiusa dall\'utente dopo il ritorno sul sito: la scheda si aggiorna; se la pagina ha già reagito da sé, Filo non la ricarica', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  try {
+    let page = await apri(app, shell, `${sito.a}/negozio`);
+    await segna(page);
+    await finestrellaDa(app, page, '#google-resta', { chiudi: '/oauth/fine' });
+    await expect.poll(() => segnata(app, `${sito.a}/negozio`), { timeout: 10_000 }).toBe(false);
+    await expect((await pagina(app, `${sito.a}/negozio`)).locator('#dentro')).toBeVisible();
+
+    // La finestrella lo dice alla pagina, che va da sé alla sua casa: una sola visita, nessuna ricarica dopo.
+    page = await alNegozio(app, sito.a);
+    const casa = sito.visite('/home');
+    await finestrellaDa(app, page, '#google-avvisa');
+    await dentro(app, `${sito.a}/home`);
+    await sleep(4000);
+    expect(sito.visite('/home')).toBe(casa + 1);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+test('«Resta connesso» con la scheda dove stai scrivendo: i cookie che il sito le manda mentre aspetta passano con lei al cambio di pagina', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  const valori = (p) => app.evaluate(async ({ session }, part) =>
+    (await session.fromPartition(part).cookies.get({ name: 'rinnovato' })).map((c) => c.value), p);
+  try {
+    await privacy(app);
+    await accedi(await apri(app, shell, `${sito.a}/login`));
+    await dentro(app, `${sito.a}/home`);
+    await dueSchedeUnaScritta(app, shell, sito.a);
+    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await expect.poll(() => partizioneDi(app, `${sito.a}/home`), { timeout: 15_000 }).toBe('persist:filo-priv-127.0.0.1');
+    expect(await partizioneDi(app, `${sito.a}/modulo`)).not.toBe('persist:filo-priv-127.0.0.1');
+
+    const v = `r${Date.now()}`;
+    expect(await (await pagina(app, `${sito.a}/modulo`)).evaluate((x) => fetch(`/rinnova?v=${x}`).then((r) => r.text()), v)).toBe('ok');
+    expect(await valori('persist:filo-priv-127.0.0.1')).toEqual([]);
+
+    await (await pagina(app, `${sito.a}/modulo`)).locator('#vai').click();
+    await expect.poll(() => app.evaluate(({ BrowserWindow }, pre) => {
+      const out = [];
+      for (const w of BrowserWindow.getAllWindows()) {
+        for (const t of (w._filoTabs && w._filoTabs.tabs) || []) if (String(t.url || '').startsWith(pre)) out.push(t.partition);
+      }
+      return out;
+    }, `${sito.a}/home`), { timeout: 15_000 }).toEqual(['persist:filo-priv-127.0.0.1', 'persist:filo-priv-127.0.0.1']);
+    expect(await valori('persist:filo-priv-127.0.0.1')).toEqual([v]);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+// Host di accesso noti che Electron apre ancora in http (come in tests/pagina-come-chrome.spec.mjs): si usa il primo.
+const HOST_DI_ACCESSO = ['login.live.com', 'filo.auth0.com', 'filo.b2clogin.com'];
+// Due domini di Google che Electron apre in http; youtube.com si apre solo in https, e vale come loro (dominiGoogle.js).
+const GOOGLE = ['www.google.it', 'www.google.com'];
+
+async function hostDiAccesso(shell, sito) {
+  for (const h of HOST_DI_ACCESSO) {
+    const n = sito.visite('/idp-accesso');
+    await shell.evaluate((u) => window.filoShell.tabs.open(u), `http://${h}:${sito.port}/idp-accesso`);
+    if (await expect.poll(() => sito.visite('/idp-accesso'), { timeout: 3_000 }).toBe(n + 1).then(() => true, () => false)) return h;
+  }
+  expect(null, `nessun host di accesso si apre più in http: ${HOST_DI_ACCESSO.join(', ')}`).not.toBeNull();
+  return null;
+}
+
+test.describe('finestrella e pagina d\'accesso nella scheda', () => {
+  test.use({ hostInPiu: [...HOST_DI_ACCESSO, ...GOOGLE] });
+
+  test('una scheda di Google, come YouTube, si aggiorna quando la finestrella torna su un altro dominio di Google e la chiudi lì; chiusa sulla pagina d\'accesso resta ferma', async ({ app, shell }) => {
+    test.setTimeout(120_000);
+    const sito = await sitoConAccesso();
+    try {
+      const host = await hostDiAccesso(shell, sito);
+      const page = await apri(app, shell, `http://${GOOGLE[0]}:${sito.port}/g?idp=${host}&torna=${encodeURIComponent(`http://${GOOGLE[1]}:${sito.port}`)}`);
+      const n = sito.visite('/g');
+      await finestrellaDa(app, page, '#google-g-ferma', { chiudi: true });
+      await sleep(4000);
+      expect(sito.visite('/g')).toBe(n);
+
+      await finestrellaDa(app, page, '#google-g', { chiudi: '/oauth/fine' });
+      await expect.poll(() => sito.visite('/g'), { timeout: 10_000 }).toBe(n + 1);
+    } finally {
+      await sito.chiudi();
+    }
+  });
+
+  test('la scheda passata alla pagina d\'accesso mentre la finestrella era aperta si ricarica dopo l\'accesso', async ({ app, shell }) => {
+    test.setTimeout(120_000);
+    const sito = await sitoConAccesso();
+    try {
+      const host = await hostDiAccesso(shell, sito);
+
+      const page = await apri(app, shell, `${sito.a}/pubblica`);
+      await page.locator('#google-lenta').click();
+      await expect.poll(() => finestrellaSu(app, '/oauth/authorize'), { timeout: 10_000 }).toBe(true);
+      const prima = sito.visite('/idp-accesso');
+      await page.evaluate((u) => { location.href = u; }, `http://${host}:${sito.port}/idp-accesso?scheda=1`);
+      await expect.poll(() => sito.visite('/idp-accesso'), { timeout: 5_000 }).toBe(prima + 1);
+      await expect.poll(() => finestrellaSu(app, '/oauth/authorize'), { timeout: 10_000 }).toBe(false);
+      await expect.poll(() => sito.visite('/idp-accesso'), { timeout: 10_000 }).toBe(prima + 2);
+    } finally {
+      await sito.chiudi();
+    }
+  });
 });
 
 test('«Resta connesso» e poi l\'invio del modulo scritto: la pagina dell\'esito resta, e la scheda passa alla pagina dopo', async ({ app, shell }) => {
