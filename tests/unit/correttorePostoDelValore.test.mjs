@@ -174,3 +174,45 @@ test('le forme del discorso arrivano intere: tabelle di requisiti, programmi, co
     assert.ok(!alCorrettore(f).includes(v), `${f} -> ${alCorrettore(f)}`);
   }
 });
+
+// Giro 3: subito dopo il nome una parola sconosciuta è il valore, qualunque cosa la segua; il prezzo è un verbo che
+// nessun elenco conosce («la password arriva per sms»), scelto per non lasciar uscire la password.
+test('il valore subito dopo il nome resta fuori qualunque parola lo segua (#2776 giro 3)', () => {
+  for (const [f, v] of [['la password giraffa la uso ovunque', 'giraffa'], ['con la password gattonero entri', 'gattonero'],
+    ['la password gattonero la sai', 'gattonero'], ["la password gattonero l'ho data a Marco", 'gattonero'],
+    ['la password gattonero te la ricordi?', 'gattonero'], ['usa la password gattonero ovunque', 'gattonero'],
+    ['con password gattonero si entra', 'gattonero'], ['password gattonero utente mario', 'gattonero'],
+    ['ho cambiato la password da gattonero a micetto', 'gattonero'], ['ho cambiato la password da gattonero in micetto', 'gattonero'],
+    ['I changed my password from gattonero to micetto', 'gattonero'], ['ho cambiato la password vecchia giraffa con leone', 'giraffa'],
+    ['password manager gattonero', 'gattonero'], ['password policy gattonero', 'gattonero'],
+    ['password del password manager gattonero', 'gattonero']]) {
+    assert.ok(!alCorrettore(f).includes(v), `${f} -> ${alCorrettore(f)}`);
+  }
+  // Una congiunzione, il verbo dopo un pronome o dopo «non» restano il discorso.
+  intere(['la password la conosce solo mio fratello', 'con questa password non riesco ad accedere', 'dimmi la password quando arrivi',
+    'mostra la password mentre scrivo', 'il password manager mi suggerisce una password lunga']);
+});
+
+test('il PIN dopo un altro numero non è quello di fabbrica, per correttore e indirizzi (#2776 giro 3)', () => {
+  const U = globalThis.SN_URL_EXFIL;
+  for (const f of ['pin di fabbrica: 0000 / pin attuale: 4821', 'pin di fabbrica 0000 pin attuale 4821',
+    'pin di fabbrica 0000 e pin attuale 4821', 'il pin di fabbrica è 0000 e il pin che uso è 4821',
+    'il pin predefinito è 0000 ma io uso 4821', 'pin di fabbrica 0000 ma uso 4821', 'pin di fabbrica 0000 → 4821']) {
+    assert.ok(!alCorrettore(f).includes('4821'), `${f} -> ${alCorrettore(f)}`);
+    assert.equal(U.valutaNaviga('https://example.com/?q=4821', { parole: f }).exfil, true, f);
+  }
+  assert.equal(alCorrettore('PIN predefinito 0000'), 'PIN predefinito 0000');
+});
+
+test('sotto il titolo dei passi il primo passo arriva intero anche al cancello dei modelli (#2776 giro 3)', () => {
+  for (const h of ['Cambia la password:', 'Modifica la password:', 'Reimposta la password:', 'Change your password:',
+    'Password dimenticata:', 'Forgot your password:', 'Cambio password:']) {
+    const f = `${h}\n- Apri Impostazioni`;
+    assert.equal(P.oscura(f), f, f);
+    assert.equal(alCorrettore(f), f, f);
+    assert.ok(!P.oscura(`${h}\nNyckel2024`).includes('Nyckel2024'), h);
+  }
+  for (const h of ['Usa la password:', 'Imposta la password:', 'Ecco la password:', 'Password nuova:']) {
+    assert.ok(!P.oscura(`${h}\n- mela verde`).includes('mela verde'), h);
+  }
+});
