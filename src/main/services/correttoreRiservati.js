@@ -106,8 +106,9 @@ const UN_NOME = /^(?:password|passwd|pwd|pw|pass|passwort|contraseña|passcode|p
 const IN_CODA = /^(?:grazie|thanks|thx|please|pls|plz|pure|ok|okay|mille|per|favore)$/u;
 // Gli avverbi di modo e di tempo che chiudono la frase: «va reimpostata subito».
 const DI_MODO = /^(?:subito|presto|tardi|spesso|insieme|davvero|ormai|appena|soon|later|immediately|together|anymore|anyway|\p{L}{4,}mente|\p{L}{4,}ly)$/u;
-// La fila del valore dopo l'annuncio finisce a una congiunzione o a una subordinata: «è gattonero e poi entra».
-const FERMA = /^(?:e|ed|ma|o|oppure|però|pero|quindi|poi|quando|perché|perche|che|se|come|dove|mentre|and|but|or|so|then|when|because|if|that|while)$/u;
+// La fila del valore dopo l'annuncio finisce a una congiunzione o a una subordinata: «è gattonero e poi entra». Lo stesso
+// elenco chiude il valore nella risposta (riservatiNelTesto.js).
+const FERMA = { test: (w) => RT().FERMA.test(w) };
 function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   const S = PAV().SPIEGA;
   const p = parole.map((w) => pulita(w).toLowerCase());
@@ -118,10 +119,22 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (/^[:=：]/.test(parole[k])) return false;
   const cambiata = (i) => p.slice(0, i).some((x) => CAMBIO().test(x)) || prima.split(/\s+/).some((x) => CAMBIO().test(pulita(x).toLowerCase()));
   if (k > 0 && VERSO.test(p[k - 1]) && cambiata(k - 1)) return MODO.test(w) || DETERMINA.test(w);
+  if (k > 0 && MODALE.test(p[k - 1]) && INFINITO.test(w) && !/^(?:essere|diventare)$/u.test(w)) return true;
+  if (k > 0 && PASSIVO.test(p[k - 1]) && PARTICIPIO.test(w)) return true;
   // Il verbo di cambio presenta il valore con «in» o «to» (sopra); da solo solo quello che fa da «è» («diventata …»).
-  const annuncio = (i) => RT().PRESENTA_DATO.has(p[i]) || COPULA().test(p[i]) || /[:=：]$/.test(parole[i]);
+  // Una proprietà non annuncia: «il password reset non arriva».
+  const annuncio = (i) => !PROPRIETA(p[i]) && (RT().PRESENTA_DATO.has(p[i]) || COPULA().test(p[i]) || /[:=：]$/.test(parole[i]));
   let a = k - 1;
   while (a >= 0 && !annuncio(a)) a--;
+  if (UN_NOME.test(w) && a !== k - 1) return true;
+  if (a >= 0 && CONFRONTO.test(parole[a])) return true;
+  if (a >= 0 && /[:=]$/.test(parole[a]) && PAROLA_DI_CODICE.test(w)) return true;
+  // «metti la password e premi invio»: la «e» senza accento fa da «è» solo col valore subito dopo, in fondo, e un articolo
+  // o il valore prima del nome («la password e gattonero»); «Password e sicurezza» è una voce di menu.
+  if (a >= 0 && parole[a] === 'e') {
+    const inFondo = p.slice(k + 1).every((x) => !x || IN_CODA.test(x));
+    if (!(k === a + 1 && inFondo && /\p{L}/u.test(prima))) return true;
+  }
   if (a >= 0) {
     for (let i = a + 1; i < k; i++) {
       if (!p[i] || DETERMINA.test(p[i]) || AVVERBIO().test(p[i])) continue;
