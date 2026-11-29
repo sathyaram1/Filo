@@ -52,7 +52,7 @@ const {
 const {
   voceChiusa, schedeNumerate, schedaPerNumero, schedaDaMostrare, schedaDaBloccare, bersaglioPausa, bersaglioAudio, apriPaginaSalvata, contoRestano,
 } = require('./osservazioniPerModello');
-const { handleAIRequest, handleStream, maybeRunCompactor, stimaSogliaCompattazione } = require('./chiamateModello');
+const { handleAIRequest, handleStream, maybeRunCompactor, stimaSogliaCompattazione, stimaBudgetDelTurno } = require('./chiamateModello');
 const {
   runTabTriageDecision, affidaChat, dimenticaChat, cancellaChatPerSempre, nascondiChat, portaAllaChat,
   archiviaCongedoAccoglienza, closeAndTriageChat, sweepPendingChats, searchArchivedTabs, archivioDaCancellare,
