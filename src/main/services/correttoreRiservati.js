@@ -175,8 +175,6 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   // invio» è la congiunzione.
   if (k === 1 && /^e['’]?$/u.test(p[0])) return !ultima || (p[0] === 'e' && !ARTICOLO_PRIMA.test(prima));
   if (k > 1 && p[0] === 'e') return true;
-  // «il password reset non arriva»: col nome composto il resto è il discorso.
-  if (k > 0 && COMPOSTO(p[0])) return true;
   // Più parole fra virgolette senza annuncio sono una voce: «la password "Recupera accesso" non va».
   const apre = (i) => /^[«“„"'‘]/u.test(parole[i]);
   const chiude = (i) => /[»”"'’]$/u.test(parole[i]);
