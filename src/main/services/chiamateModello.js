@@ -843,4 +843,5 @@ module.exports = {
   parteFissaChat,
   baseDellaChat,
   stimaSogliaCompattazione,
+  stimaBudgetDelTurno,
 };
