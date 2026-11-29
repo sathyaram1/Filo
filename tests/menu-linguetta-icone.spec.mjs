@@ -28,7 +28,7 @@ test('griglia di icone senza nomi disegnati; la riga del nome, le frecce e il ta
       testo: c.innerText.trim(), w: Math.round(c.getBoundingClientRect().width) })),
     nome: document.querySelector('.nome')?.textContent || '',
   }));
-  expect(stato.celle.map((c) => c.nome)).toEqual(expect.arrayContaining(['Duplica', 'Chiudi']));
+  expect(stato.celle.map((c) => c.nome)).toEqual(expect.arrayContaining(['Blocca', 'Duplica', 'Chiudi']));
   for (const c of stato.celle) {
     expect(c.svg, c.nome).toBe(true);
     expect(c.testo, c.nome).toBe('');
