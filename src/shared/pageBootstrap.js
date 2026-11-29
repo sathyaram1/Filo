@@ -325,5 +325,5 @@
     }
   }
 
-  window.SN_PAGE_BOOTSTRAP = { applyTheme, applyTextScale, applyThemeTokens, enhanceSelect, enhanceSelects, staUsandoAdesso };
+  window.SN_PAGE_BOOTSTRAP = { applyTheme, applyTextScale, applyThemeTokens, tokenSalvati: () => tokenSalvati, enhanceSelect, enhanceSelects, staUsandoAdesso };
 })();
