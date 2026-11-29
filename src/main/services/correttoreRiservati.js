@@ -112,6 +112,19 @@ const DI_MODO = /^(?:subito|presto|tardi|spesso|insieme|davvero|ormai|appena|soo
 // La fila del valore dopo l'annuncio finisce a una congiunzione o a una subordinata: «è gattonero e poi entra». Lo stesso
 // elenco chiude il valore nella risposta (riservatiNelTesto.js).
 const FERMA = { test: (w) => RT().FERMA.test(w) };
+const DUBBIO = { test: (w) => RT().DUBBIO.test(w) };
+// «at least eight», «almeno otto»: una misura dopo l'annuncio, non il valore.
+const ALMENO = /^(?:at|least|most|almeno|massimo|minimo)$/u;
+// Il codice: una riga che comincia con una parola chiave, finisce col punto e virgola o confronta. Lì il valore è solo
+// fra virgolette; il resto sono nomi di variabili e chiamate.
+const RIGA_DI_CODICE = /^\s*(?:const|let|var|if|else|while|for|return|await|def|elif)(?![\p{L}\p{N}_$])|;\s*$|[!=]==?(?!=)|[\p{L}\p{N}_$]\([^)]*\)/u;
+// Il nome con davanti un altro nome e «delle» è un argomento, non una password: «il gestore delle password è Bitwarden».
+const DI_PIU = /(?:^|\s)(\p{L}{3,})\s+(?:delle|dei|degli|of)\s*$/u;
+const UNA_DI = /^(?:una|uno|alcune|alcuni|due|tre|tutte|tutti|one|some|all|each|both|either|neither)$/u;
+// Il nome oggetto di un infinito in testa alla frase: «cambiare la password spesso è utile» dice dell'azione.
+const AZIONE_IN_TESTA = /^\s*\p{L}{3,}(?:are|ere|ire)\s+(?:(?:la|il|lo|le|una|un|tua|mia|sua|your|the|a)\s+)?$/u;
+// Un verbo inglese al passato subito dopo il nome: «my password stopped working».
+const PASSATO_INGLESE = /^\p{L}{3,}[^e\P{L}]ed$/u;
 function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   const S = PAV().SPIEGA;
   const p = parole.map((w) => pulita(w).toLowerCase());
@@ -119,14 +132,23 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (PROPRIETA(w)) return true;
   // «getPassword();»: una chiamata nel codice, non il valore.
   if (/\p{L}[\p{L}\p{N}_$]*\(/u.test(parole[k])) return true;
+  if (RIGA_DI_CODICE.test(`${prima}${nome} ${parole.join(' ')}`) && !/^['"`]/u.test(parole[k])) return true;
+  // «il mio password manager è Bitwarden»: col nome composto il resto è il discorso, anche dopo un annuncio.
+  if (k > 0 && COMPOSTO(p[0])) return true;
+  const piu = DI_PIU.exec(prima);
+  if (piu && !UNA_DI.test(piu[1].toLowerCase())) return true;
   if (/^[:=：]/.test(parole[k])) return false;
   const cambiata = (i) => p.slice(0, i).some((x) => CAMBIO().test(x)) || prima.split(/\s+/).some((x) => CAMBIO().test(pulita(x).toLowerCase()));
-  if (k > 0 && VERSO.test(p[k - 1]) && cambiata(k - 1)) return MODO.test(w) || DETERMINA.test(w);
+  if (k > 0 && VERSO.test(p[k - 1]) && cambiata(k - 1)) return MODO.test(w) || DETERMINA.test(w) || DI_MODO.test(w);
   if (k > 0 && MODALE.test(p[k - 1]) && INFINITO.test(w) && !/^(?:essere|diventare)$/u.test(w)) return true;
   if (k > 0 && PASSIVO.test(p[k - 1]) && PARTICIPIO.test(w)) return true;
   // Il verbo di cambio presenta il valore con «in» o «to» (sopra); da solo solo quello che fa da «è» («diventata …»).
-  // Una proprietà non annuncia: «il password reset non arriva».
-  const annuncio = (i) => !COMPOSTO(p[i]) && (RT().PRESENTA_DATO.has(p[i]) || COPULA().test(p[i]) || /[:=：]$/.test(parole[i]));
+  // Una proprietà non annuncia: «il password reset non arriva». La «e» davanti a un articolo e il plurale dopo due nomi
+  // legano, non presentano: «la password e la mail sono giuste».
+  const coordinata = (i) => p.slice(0, i).some((x) => x === 'e' || x === 'ed' || x === 'and');
+  const annuncio = (i) => !COMPOSTO(p[i]) && !(p[i] === 'e' && DETERMINA.test(p[i + 1] || ''))
+    && !(/^(?:sono|are|erano|were)$/u.test(p[i]) && coordinata(i))
+    && (RT().PRESENTA_DATO.has(p[i]) || COPULA().test(p[i]) || DUBBIO.test(p[i]) || /[:=：]$/.test(parole[i]));
   let a = k - 1;
   while (a >= 0 && !annuncio(a)) a--;
   if (UN_NOME.test(w) && a !== k - 1) return true;
@@ -134,13 +156,17 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (a >= 0 && CONFRONTO.test(parole[a]) && /pass|pwd/u.test(w) && !/^['"`]/u.test(parole[k])) return true;
   if (a >= 0 && /[:=]$/.test(parole[a]) && PAROLA_DI_CODICE.test(w)) return true;
   if (a >= 0) {
+    if (AZIONE_IN_TESTA.test(prima)) return true;
+    // «aggiornata correttamente»: un avverbio di modo, salvo subito dopo i due punti.
+    if (DI_MODO.test(w) && !/[:=：]$/.test(parole[a])) return true;
     for (let i = a + 1; i < k; i++) {
       if (!p[i] || DETERMINA.test(p[i]) || AVVERBIO().test(p[i])) continue;
-      if (FERMA.test(p[i]) || VERSO.test(p[i]) || MODO.test(p[i])) return true;
+      if (FERMA.test(p[i]) || VERSO.test(p[i]) || MODO.test(p[i]) || ALMENO.test(p[i])) return true;
     }
     return false;
   }
   if (AVVERBIO().test(w) || DI_MODO.test(w)) return true;
+  if (k === 0 && PASSATO_INGLESE.test(w)) return true;
   // «sudo passwd mario»: dopo il comando c'è l'utente; la password solo dopo un annuncio («passwd: …»).
   if (nome === 'passwd') return true;
   const ultima = p.slice(k + 1).every((x) => !x || IN_CODA.test(x));
