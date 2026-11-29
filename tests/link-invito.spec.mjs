@@ -228,19 +228,19 @@ test(T_PRIMO_AVVIO, async ({ app, openTab }) => {
 
   await expect(home.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15000 });
   const detto = await confirmText(home);
-  expect(detto).toContain('Sei entrato con un invito');
+  expect(detto).toContain('invito ha funzionato');
   expect(detto).toContain('5.000 crediti');
 
   // E la pagina Crediti lo dice a sua volta, col saldo vero del server.
   const page = await openTab('filo://credits/credits.html');
-  await expect(page.locator('#walletNote')).toContainText('Sei entrato con un invito', { timeout: 15000 });
+  await expect(page.locator('#walletNote')).toContainText('invito ha funzionato', { timeout: 15000 });
   await expect(page.locator('#balance')).toHaveText('4.990');
   await expect(page.locator('#redeemForm')).toBeHidden();
 
   // Detto una volta: chi riapre Crediti non se lo ritrova addosso per sempre.
   await page.reload();
   await expect(page.locator('#balance')).toHaveText('4.990', { timeout: 15000 });
-  await expect(page.locator('#walletNote')).not.toContainText('Sei entrato con un invito');
+  await expect(page.locator('#walletNote')).not.toContainText('invito ha funzionato');
 });
 
 test(T_MUTO, async ({ openTab }) => {
@@ -279,7 +279,7 @@ test(T_DEEP_LINK, async ({ app }) => {
   // Filo porta davanti la pagina dove l'esito si legge.
   const credits = await attendiPagina(app, 'credits');
   expect(credits, 'il link apre la pagina Crediti').toBeTruthy();
-  await expect(credits.locator('#walletNote')).toContainText('Sei entrato con un invito', { timeout: 15000 });
+  await expect(credits.locator('#walletNote')).toContainText('invito ha funzionato', { timeout: 15000 });
   await expect(credits.locator('#balance')).toHaveText('4.990', { timeout: 15000 });
 
   // Lo stesso link una seconda volta, con il portafoglio già qui: lo dice,
@@ -332,7 +332,7 @@ test(T_CLIC_DENTRO, async ({ app, openTab, testServer }) => {
   await expect.poll(() => seen.redeems, { timeout: 20000 }).toEqual(['ABCDEFGH']);
   const credits = await attendiPagina(app, 'credits');
   expect(credits, 'il clic apre la pagina Crediti').toBeTruthy();
-  await expect(credits.locator('#walletNote')).toContainText('Sei entrato con un invito', { timeout: 15000 });
+  await expect(credits.locator('#walletNote')).toContainText('invito ha funzionato', { timeout: 15000 });
   // La pagina dell'invito resta dov'era, col suo codice.
   expect(pagina.url()).toBe(indirizzo);
   await expect(pagina.locator('h1')).toHaveText('Hai un invito');
@@ -368,7 +368,7 @@ test(T_TASTO_DESTRO, async ({ app, openTab, testServer }) => {
   await expect.poll(() => seen.redeems, { timeout: 20000 }).toEqual(['ABCDEFGH']);
   const credits = await attendiPagina(app, 'credits');
   expect(credits, 'la voce apre la pagina Crediti').toBeTruthy();
-  await expect(credits.locator('#walletNote')).toContainText('Sei entrato con un invito', { timeout: 15000 });
+  await expect(credits.locator('#walletNote')).toContainText('invito ha funzionato', { timeout: 15000 });
 });
 
 function schedeNuove(app) {
@@ -387,7 +387,7 @@ test(T_BENVENUTO_UNA_VOLTA, async ({ app, shell }) => {
   await app.evaluate(({ app: a }) => { a.emit('second-instance', {}, ['filo.exe', 'filo://invito/ABCD-EFGH'], process.cwd()); });
   await expect.poll(() => seen.redeems, { timeout: 20000 }).toEqual(['ABCDEFGH']);
   const credits = await attendiPagina(app, 'credits');
-  await expect(credits.locator('#walletNote')).toContainText('Sei entrato con un invito', { timeout: 15000 });
+  await expect(credits.locator('#walletNote')).toContainText('invito ha funzionato', { timeout: 15000 });
 
   // L'utente torna alle schede nuove, una per una: il benvenuto lo trova
   // nella prima che guarda, e lì soltanto.
@@ -399,7 +399,7 @@ test(T_BENVENUTO_UNA_VOLTA, async ({ app, shell }) => {
     await shell.evaluate((x) => window.filoShell.tabs.activate(x), id);
     await new Promise((r) => setTimeout(r, 2500));
     const testi = await Promise.all(schedeNuove(app).map((h) => confirmText(h).catch(() => '')));
-    visti.push(testi.filter((t) => t.includes('Sei entrato con un invito')).length);
+    visti.push(testi.filter((t) => t.includes('invito ha funzionato')).length);
   }
   expect(visti, 'schede col benvenuto dopo ogni passaggio').toEqual([1, 1, 1]);
 });
@@ -441,7 +441,7 @@ async function riscattaEApreCrediti(app) {
   await expect.poll(() => seen.redeems, { timeout: 15000, message: 'il codice arriva al server' }).toEqual(['ABCDEFGH']);
   const credits = await attendiPagina(app, 'credits');
   expect(credits, 'si apre la pagina Crediti').toBeTruthy();
-  await expect(credits.locator('#walletNote')).toContainText('Sei entrato con un invito', { timeout: 15000 });
+  await expect(credits.locator('#walletNote')).toContainText('invito ha funzionato', { timeout: 15000 });
 }
 
 test(T_ALTRE_PORTE, async ({ app, shell, openTab, testServer }) => {

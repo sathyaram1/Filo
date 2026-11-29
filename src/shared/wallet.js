@@ -738,8 +738,8 @@
   function entryNoticeText({ credits, conteggioLocale = false } = {}) {
     const n = Math.max(0, Math.floor(Number(credits) || 0));
     const frase = n > 0
-      ? `Sei entrato con un invito: hai ${fmtInt(n)} crediti.`
-      : 'Sei entrato con un invito: i tuoi crediti sono pronti.';
+      ? `L'invito ha funzionato: hai ${fmtInt(n)} crediti.`
+      : 'L\'invito ha funzionato: i tuoi crediti sono pronti.';
     return conteggioLocale ? `${frase} ${CONTEGGIO_LOCALE_LASCIA}` : frase;
   }
 

@@ -37,7 +37,8 @@
 
   // Riprendendo un'intervista a metà la conversazione ricompare com'era e l'ultima bolla di
   // Filo È la domanda in sospeso: questa riga la introduce, così non sembra un déjà vu.
-  const RESUME_NOTE = 'Bentornato. Eravamo rimasti qui.';
+  // Senza «-o/-a» rivolti all'utente: il genere qui non si sa ancora (#1593, sentinella tests/unit/genereUtente.test.mjs).
+  const RESUME_NOTE = 'Eccoti di nuovo. Eravamo rimasti qui.';
   // Il clic su «Riprendiamola» detto con le parole del pulsante, quando a chiudere era stato il modello: è la risposta
   // dell'utente al congedo, e Filo prosegue da lì.
   const RESUME_REPLY = 'Riprendiamola.';

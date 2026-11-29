@@ -255,7 +255,7 @@ test(T_ATTESA_SENZA_GOOGLE, async ({ app }) => {
   expect(h, 'la home è aperta all\'avvio').toBeTruthy();
   await expect(h.locator(CONFIRM_HOST)).toBeVisible({ timeout: 40000 });
   const detto = await confirmText(h);
-  expect(detto).toContain('Sei entrato con un invito');
+  expect(detto).toContain('invito ha funzionato');
   expect(detto).toContain('colleghi Google per avere anche inviti da dare');
   expect(detto).not.toContain('insieme ai tuoi inviti da dare');
 });
