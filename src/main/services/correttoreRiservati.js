@@ -249,7 +249,7 @@ function soloForma(testo, valore) {
   if (!valore || !/[\p{L}]/u.test(valore)) return false;
   const righe = testo.split('\n');
   const conto = (re) => [...testo.matchAll(re)].length;
-  const forma = new RegExp(`(?<![\\p{L}\\p{N}_$.])${esc(valore)}(?![\\p{L}\\p{N}_$])`, 'giu');
+  const forma = new RegExp(`(?<![\\p{L}\\p{N}_$])${esc(valore)}(?![\\p{L}\\p{N}_$])`, 'giu');
   const tutti = conto(forma);
   if (!tutti) return false;
   let altro = 0;
