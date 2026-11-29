@@ -653,9 +653,15 @@
     + `|(?<![\\p{L}])(?:${global.SN_GUARDIANO_STATICO.DIMENTICATA})(?![\\p{L}])`, 'iu');
   const NOME_NEL_TITOLO = /(?<![\p{L}])(?:password|pass|pw|pwd|passwort|contraseña)(?![\p{L}])/iu;
   const PRESENTA_IL_TITOLO = /^\s*(?:ecco|here|this|questa|questo|è|e'|sono)(?![\p{L}])/iu;
+  // Una regola sola per le etichette del pavimento (le riga del titolo non ne ha) e per i passi sotto, nel correttore.
   const titoloDeiPassi = (riga) => {
     const r = String(riga || '').replace(/[*_#>]+/g, ' ').trim();
-    return r.length <= 80 && /[:：?]$/.test(r) && NOME_NEL_TITOLO.test(r) && !PRESENTA_IL_TITOLO.test(r) && VERBO_DEL_TITOLO.test(r);
+    return r.length <= 80 && /[:：?]$/.test(r) && NOME_NEL_TITOLO.test(r)
+      && (TITOLO_IN_TESTA.test(r) || (!PRESENTA_IL_TITOLO.test(r) && VERBO_DEL_TITOLO.test(r)));
+  };
+  const rigaDelTitolo = (s, i) => {
+    const da = /[\n|\t]/.test(s[i] || '') ? i + 1 : i;
+    return titoloDeiPassi(s.slice(s.lastIndexOf('\n', da - 1) + 1).split('\n')[0]);
   };
   // Le righe vuote che il valore sotto l'etichetta sola può avere sopra, un conto solo per la parola, la frase e la
   // riga sotto (rigaSotto): fra due paragrafi del Markdown se ne trovano anche tre (#2673.10).
