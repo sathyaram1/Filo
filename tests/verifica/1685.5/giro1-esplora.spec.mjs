@@ -68,7 +68,7 @@ test('rA annullata la rinomina col suo bottone, il modello non la legge come anc
     await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBeGreaterThan(prima);
     ch = await chiamateAlModello(app);
     const riletta = rispostaA(ch[ch.length - 1], 'chiama quel file bolletta luce marzo');
-    console.log('SCHEDA>>>', scheda, '\nRILETTA>>>', riletta);
+    console.log('SCHEDA>>>', scheda, '\nRILETTA>>>', riletta, '\nTUTTO>>>', tutto(ch[ch.length - 1]).split('\n').filter((l) => /scan_00231|Rinomin|rimess/i.test(l)).join('\n'));
     expect(riletta, 'riletta, il modello sa che il nome di prima è stato rimesso').toMatch(/rimess|annullat|nom[ei] di prima/i);
     expect(scheda, 'nella stessa scheda il modello sa che il nome di prima è stato rimesso').toMatch(/rimess|annullat|nom[ei] di prima/i);
   } finally {
