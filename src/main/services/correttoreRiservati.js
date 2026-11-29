@@ -177,8 +177,19 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (r > 0 && r < k && ((k === r + 1 && METTE.test(p[r])) || (k <= r + 2 && METTE_IN.test(p[r]) && (k === r + 1 || VERSO.test(p[r + 1]))))) {
     return MODO.test(w) || DETERMINA.test(w) || DI_MODO.test(w) || FERMA.test(w) || DUBBIO.test(w) || NEGA.test(w) || QUANDO.test(w) || STATO.test(w);
   }
-  const cambiata =(i) => p.slice(0, i).some((x) => CAMBIO().test(x)) || prima.split(/\s+/).some((x) => CAMBIO().test(pulita(x).toLowerCase()));
+  const cambiata = (i) => p.slice(0, i).some((x) => CAMBIO().test(x))
+    || prima.split(/\s+/).some((x) => CAMBIO().test(pulita(x).toLowerCase()) || METTE_IN.test(pulita(x).toLowerCase()));
   if (k > 0 && VERSO.test(p[k - 1]) && cambiata(k - 1)) return MODO.test(w) || DETERMINA.test(w) || DI_MODO.test(w);
+  // Dopo una preposizione viene il complemento, non il valore: «alla segreteria», «da Impostazioni», «in chiaro», «by the
+  // admin». Salvo la vecchia di un cambio, «da gattonero a micetto».
+  for (let i = k - 1; i >= 0; i--) {
+    if (RT().PRESENTA_DATO.has(p[i]) || COPULA().test(p[i]) || /[:=：]$/.test(parole[i])) break;
+    if (!PREPOSIZIONE.test(p[i])) continue;
+    const vecchia = /^(?:da|from)$/u.test(p[i]) && i === k - 1 && cambiata(i) && p.slice(k + 1).some((x) => VERSO.test(x));
+    if (!vecchia) return true;
+  }
+  // «and press enter»: dopo una congiunzione in testa riparte la frase («e» vale «è» sotto).
+  if (k > 0 && FERMA.test(p[0]) && !/^e['’]?$/u.test(p[0])) return true;
   if (k > 0 && MODALE.test(p[k - 1]) && INFINITO.test(w) && !/^(?:essere|diventare)$/u.test(w)) return true;
   if (k > 0 && PASSIVO.test(p[k - 1]) && PARTICIPIO.test(w)) return true;
   // Il verbo di cambio presenta il valore con «in» o «to» (sopra); da solo solo quello che fa da «è» («diventata …»).
