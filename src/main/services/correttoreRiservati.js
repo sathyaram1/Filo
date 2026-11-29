@@ -125,6 +125,8 @@ const UNA_DI = /^(?:una|uno|alcune|alcuni|due|tre|tutte|tutti|one|some|all|each|
 const AZIONE_IN_TESTA = /^\s*\p{L}{3,}(?:are|ere|ire)\s+(?:(?:la|il|lo|le|una|un|tua|mia|sua|your|the|a)\s+)?$/u;
 // Un verbo inglese al passato subito dopo il nome: «my password stopped working».
 const PASSATO_INGLESE = /^\p{L}{3,}[^e\P{L}]ed$/u;
+const CLITICO = /^(?:la|lo|le|li|mi|ti|ci|vi|si|me|te|ce|se|ne)$/u;
+const NEGA = /^(?:non|not|never|mai|nemmeno|neanche|neppure)$/u;
 function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   const S = PAV().SPIEGA;
   const p = parole.map((w) => pulita(w).toLowerCase());
