@@ -856,7 +856,10 @@ export function righePause(pause, voci) {
   ];
   const perche = Object.entries(voci || {}).filter(([, v]) => v && v.perche);
   righe.push(`Ultimo giro per voce: ${perche.map(([voce, v]) => `${unaRiga(voce)} ${unaRiga(v.perche)} dal ${istanteIso(v.percheMs)}`).join('; ') || 'nessuno scritto'}.`);
-  for (const [voce, v] of perche) if (v.conto && typeof v.conto === 'object') righe.push(rigaPostiDellaVoce(voce, v.conto, v.contoMs));
+  for (const [voce, v] of perche) {
+    if (v.conto && typeof v.conto === 'object') righe.push(rigaPostiDellaVoce(voce, v.conto, v.contoMs));
+    righe.push(...righeStoriaDellaVoce(voce, v.storia, v.storiaTolte));
+  }
   return righe;
 }
 
@@ -865,14 +868,33 @@ export function righePause(pause, voci) {
  * due biglietti, le accensioni in viaggio, N e i posti che lascia. Un numero che manca è un trattino. PURA.
  */
 export function rigaPostiDellaVoce(voce, c, contoMs) {
+  return `- ${unaRiga(voce)}, i numeri del perché dal ${istanteIso(contoMs)}: ${numeriDelConto(c)}.`;
+}
+
+/**
+ * I conti dei giri da quando vale il perché (#2774), uno per tratto in cui non sono cambiati: un perché fermo da ore dice
+ * cosa teneva i posti in ogni tratto. Quelli usciti oltre il tetto del server si contano. PURA.
+ */
+export function righeStoriaDellaVoce(voce, storia, tolte = 0) {
+  const righe = (Array.isArray(storia) ? storia : []).filter((r) => r && r.conto && typeof r.conto === 'object');
+  if (!righe.length) return [];
+  const prima = Number(tolte) > 0 ? [`  (${Number(tolte)} tratti più vecchi non tenuti dal server)`] : [];
+  return [`- ${unaRiga(voce)}, i conti dei giri da quando vale il perché:`, ...prima,
+    ...righe.map((r) => `  - ${istanteIso(r.ms)} → ${istanteIso(r.finoMs)}: ${numeriDelConto(r.conto)}`)];
+}
+
+function numeriDelConto(c) {
   const n = (x) => (Number.isFinite(Number(x)) && x !== null && x !== '' ? String(Number(x)) : '-');
-  const chi = (Array.isArray(c.chi) ? c.chi : []).map((l) => `${unaRiga(l && (l.numero || l.risorsa)) || '?'}${l && l.ruolo ? ` ${unaRiga(l.ruolo)}` : ''}, battito ${istanteIso(l && l.battitoMs)}`);
+  // Nella storia chi tiene un posto è già una riga senza battito (pacemaker.contoDellaStoria).
+  const chi = (Array.isArray(c.chi) ? c.chi : []).map((l) => (typeof l === 'string' ? unaRiga(l)
+    : `${unaRiga(l && (l.numero || l.risorsa)) || '?'}${l && l.ruolo ? ` ${unaRiga(l.ruolo)}` : ''}, battito ${istanteIso(l && l.battitoMs)}`));
   const attese = (Array.isArray(c.attese) ? c.attese : []).map((a) => `${unaRiga(a && a.account) || '?'}${a && a.numero ? ` #${unaRiga(a.numero).replace(/^#/, '')}` : ''} accesa ${istanteIso(a && a.ms)}`);
   const elenco = (xs) => (xs.length ? ` (${xs.join('; ')})` : '');
-  return `- ${unaRiga(voce)}, i numeri del perché dal ${istanteIso(contoMs)}: al lavoro ${n(c.alLavoro)}${elenco(chi)}; `
+  return `al lavoro ${n(c.alLavoro)}${elenco(chi)}; `
     + `fra due biglietti ${n(c.traBiglietti)}${Number(c.traBiglietti) ? ` (rilascio ${istanteIso(c.rilascioMs)})` : ''}; in viaggio ${n(c.inViaggio)}${elenco(attese)}; `
-    + `N ${n(c.n)}, posti di N ${n(c.postiN)} (priorità 3 pronte ${n(c.urgenti)}, al lavoro ${n(c.urgentiVive)}); tetto ${n(c.tetto)}`
-    + `${Number(c.oltre) ? `; altre ${n(c.oltre)} non elencate` : ''}.`;
+    + `N ${n(c.n)}, posti di N ${n(c.postiN)} (priorità 3 pronte ${n(c.urgenti)}, al lavoro ${n(c.urgentiVive)})`
+    + `${c.postiNormali !== undefined ? `, la normale ne prende ${n(c.postiNormali)}` : ''}; tetto ${n(c.tetto)}`
+    + `${Number(c.oltre) ? `; altre ${n(c.oltre)} non elencate` : ''}`;
 }
 
 /** Le corse di Actions in coda senza lavori oltre la soglia (#2417), come le legge il server. PURA. */
