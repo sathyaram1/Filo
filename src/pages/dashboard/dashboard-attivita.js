@@ -794,24 +794,8 @@
     return false;
   }
 
-  // Le azioni che hanno SIA una riga nel diario SIA un bottone che porta
-  // altrove: l'appunto salvato dice cosa ha scritto Filo (riga) e apre il
-  // posto dove l'ha scritto (bottone). Per tutte le altre vale l'aut-aut: o si
-  // racconta o si clicca.
-  // Sono le sole due che hanno un bottone che PORTA DA QUALCHE PARTE: l'editor
-  // dove l'appunto è finito, e il controllo per scegliere la tinta esatta.
-  // Aggiungerne una qui è obbligatorio quando le si dà una riga: senza, la riga
-  // si mangia il bottone e la funzione sparisce dalla chat.
-  const ROW_AND_BUTTON = ['SALVA_APPUNTO', 'IMPOSTA_ESTETICA', 'RINOMINA_FILE'];
-
-  // Lo stile proposto nell'intervista di benvenuto si imposta senza riquadro (#592.2): la chat lo dice in una riga
-  // col suo Annulla, fuori dal blocco di attività.
-  function stileAccoglienza(a) {
-    const o = a && a._output;
-    return isType(a, 'IMPOSTA_PREFERENZA') && a._executed !== false && !!o && typeof o.stile === 'string' && !!o.stile.trim();
-  }
-
-  function rigaStileAccoglienza(a) {
+  // Lo stile proposto nell'intervista di benvenuto: la chat lo dice in una riga col suo Annulla, fuori dal blocco di attività.
+  function rigaStileAccoglienza(a, chat = '') {
     const o = a._output;
     const cambio = (Array.isArray(a._cambi) ? a._cambi : []).find((c) => c && c.id);
     const riga = document.createElement('div');
