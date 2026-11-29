@@ -376,18 +376,35 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
   let n = 0;
   // Le parole di un nome in più parole («le mot de passe est …») sono il nome, non il dato.
   const nomi = menzioni(risposta);
-  for (const m of risposta.matchAll(/(\S+)(\s*)/g)) {
+  const parole = [...risposta.matchAll(/(\S+)(\s*)/g)].map((m) => {
     const [, w, spazio] = m;
-    n += 1;
     const t = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
     const da = m.index + w.length - w.replace(/^[^\p{L}\p{N}]+/u, '').length;
     const nelNome = nomi.some((x) => da >= x.i && da + t.length <= x.j);
-    // «Ciao Marco!» non è la password: la frase del saluto non conta per le parole di sole lettere.
-    if (!trovato && SALUTO.test(t)) saluto = true;
     // «Marco:», «eccola:» presentano, non sono il dato.
     const candidata = t && !nelNome && !w.endsWith(':') && !AVVII.has(t) && !PRESENTA_DATO.has(t) && !presentata.some((re) => re.test(t));
+    return { w, spazio, t, candidata };
+  });
+  // Le parole di ogni inciso: una parola di sole lettere in un inciso lungo è il discorso («sì, me la ricordo benissimo»).
+  const inciso = [];
+  const lunghezza = [0];
+  for (const x of parole) {
+    inciso.push(lunghezza.length - 1);
+    if (x.candidata) lunghezza[lunghezza.length - 1] += 1;
+    if (/[,;:.!?…]$/u.test(x.w) || x.spazio.includes('\n')) lunghezza.push(0);
+  }
+  let viste = 0;
+  for (const [i, { w, spazio, t, candidata }] of parole.entries()) {
+    n += 1;
+    // «Ciao Marco!» non è la password: la frase del saluto non conta per le parole di sole lettere.
+    if (!trovato && SALUTO.test(t)) saluto = true;
     const segni = /[^\p{L}'’]/u.test(t);
-    const qualunque = tipo === 'password' && !saluto && !forte && ((lettere && n <= PAROLE_RISPOSTA) || dopoPresenta);
+    // Di sole lettere: in testa alla risposta, da sola nel suo inciso o dopo l'annuncio, e non com'è («Era lunga») né quando
+    // accanto ad altre parole («Era Natale quando l'abbiamo scelta», #1403.109).
+    const accanto = i + 1 < parole.length && inciso[i + 1] === inciso[i];
+    const alPosto = dopoPresenta || (lettere && n <= PAROLE_RISPOSTA && (!viste || lunghezza[inciso[i]] <= 2));
+    const qualunque = tipo === 'password' && !saluto && !forte && alPosto && !STATO.test(t) && !(QUANDO.test(t) && accanto);
+    if (candidata) viste += 1;
     if (soloForma) {
       if (candidata && formaDiPassword(t)) out.push({ valore: t });
     } else if (candidata && (segni || qualunque)) {
