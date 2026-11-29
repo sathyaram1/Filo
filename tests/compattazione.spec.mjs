@@ -132,6 +132,34 @@ test('la soglia si cambia nelle Preferenze, con la stima accanto, e la chat la u
   expect(tetti.da.soglia).toBe('utente');
 });
 
+const STIMA_BUDGET = /^Un messaggio che usa tutto il budget fa circa [\d.]+ giri: al più circa [\d,]+ \$ e \d+ min di modello\. Un esito lungo quanto il tetto costa circa [\d,]+ \$ quando arriva e [\d,]+ \$ a ogni messaggio dopo/;
+
+test('budget di un messaggio e tetto di un esito si cambiano nelle Preferenze, con la stima accanto, e la chat li usa', async ({ app, openTab }) => {
+  await listinoFinto(app);
+  const prefs = await openTab('filo://preferences/preferences.html');
+  const budget = prefs.locator('#contestoBudget');
+  const esito = prefs.locator('#contestoEsito');
+  await expect(budget).toHaveAttribute('placeholder', '2000000', { timeout: 10000 });
+  await expect(esito).toHaveAttribute('placeholder', '20000');
+  await expect(prefs.locator('#contestoBudgetStima')).toHaveText(STIMA_BUDGET, { timeout: 15000 });
+  const diSerie = await prefs.locator('#contestoBudgetStima').textContent();
+  await budget.fill('500000');
+  await budget.blur();
+  await expect(prefs.locator('#contestoBudgetStima'), 'la stima segue il budget scritto').not.toHaveText(diSerie, { timeout: 15000 });
+  await esito.fill('8000');
+  await esito.blur();
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).contestoFilo), { timeout: 10000 })
+    .toMatchObject({ budget: 500000, esito: 8000 });
+  // Fuori scala torna dentro i limiti, come in chat.
+  await budget.fill('5');
+  await budget.blur();
+  await expect(budget).toHaveValue('100000');
+  await prefs.locator('#sec-contesto').screenshot({ path: 'tests/.shots/budget-esito-preferenze.png' });
+  const tetti = await app.evaluate(async () => globalThis.SN_FILO_CONTESTO.tetti((await globalThis.SN_STORAGE.getSettings()).contestoFilo, null));
+  expect(tetti.esito).toBe(8000);
+  expect(tetti.da.budget).toBe('utente');
+});
+
 test('una memoria proposta da un tratto sospetto aspetta nel quaderno, e si tiene o si scarta', async ({ app, shell, avvisi, openTab }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8000 });
   await app.evaluate(async () => {
