@@ -19,7 +19,7 @@ async function modello(app, giro) {
     const P = globalThis.SN_PROVIDERS;
     if (!globalThis.__giri_orig) globalThis.__giri_orig = { stream: P.streamCompleteWithFallback, secca: P.completeWithFallback };
     // eslint-disable-next-line no-new-func
-    const giro = new Function('n', 'messaggi', sorgente);
+    const giro = new Function(`return (${sorgente});`)();
     globalThis.__giri = [];
     const chat = async ({ attempts, messages, onDelta, onToolCall }) => {
       const n = globalThis.__giri.push(JSON.parse(JSON.stringify(messages)));
