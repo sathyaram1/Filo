@@ -541,7 +541,7 @@
   // Una voce che i campi di prima sanno già ridisegnare non ne porta un altro.
   const giaRidisegnata = (v) => !!(v.file || v.link || v.salvate || v.evento || (v.azione && v.conferma));
   function conRidisegno(voce, x) {
-    if (!voce || voce.esito === CHIESTO && x._confirm || giaRidisegnata(voce)) return voce;
+    if (!voce || (voce.esito === CHIESTO && x._confirm) || giaRidisegnata(voce)) return voce;
     const R = global.SN_RIGHE_ATTIVITA;
     if (!R || typeof R.bottoneSotto !== 'function' || !R.bottoneSotto(x)) return voce;
     const r = ridisegnoDi(x);
