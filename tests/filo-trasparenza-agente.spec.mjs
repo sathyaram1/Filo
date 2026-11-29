@@ -175,8 +175,9 @@ test('il documento rientra nel prompt intero, fonti comprese', async ({ app, she
 });
 
 // #951 — «quali dati condividi?»: il modello trova il documento sulla privacy fra gli strumenti, lo chiede e lo riceve intero.
-// Da #1483 la privacy è breve e rimanda a «privacy-completa»: anche quella, chiesta dopo, arriva intera (#2563).
-test('a «quali dati condividi?» il documento sulla privacy arriva al modello, intero', async ({ app, shell }) => {
+// Da #1483 la privacy è breve e rimanda a «privacy-completa»: quella, chiesta dopo, passa il tetto di un esito e arriva a
+// pagine, con il modo di chiedere il seguito (#1563.1).
+test('a «quali dati condividi?» il documento sulla privacy arriva al modello, intero o a pagine', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 10_000 });
   const page = await (async () => {
