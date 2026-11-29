@@ -216,3 +216,52 @@ test('sotto il titolo dei passi il primo passo arriva intero anche al cancello d
     assert.ok(!P.oscura(`${h}\n- mela verde`).includes('mela verde'), h);
   }
 });
+
+test('una parola del discorso vicina al valore non lo lascia uscire: la seconda password, com\'è, la ripresa (#2776 giro 4)', () => {
+  for (const [f, v] of [
+    ['la password giraffa oppure leone', 'leone'], ['prova la password giraffa o leone', 'leone'],
+    ['la password è giraffa o leone, non ricordo', 'leone'], ['le password sono giraffa e leone', 'leone'],
+    ['le password giraffa e leone', 'leone'], ['la password giraffa e poi leone per il pc', 'leone'],
+    ['la password giraffa anzi leone', 'leone'], ['la password giraffa cioè leone', 'leone'],
+    ['la password giraffa altrimenti leone', 'leone'], ['la password giraffa / leone', 'leone'],
+    ['the password is giraffa or leone', 'leone'], ['Qual è la password?\ngiraffa o leone', 'leone'],
+    ['la password predefinita giraffa', 'giraffa'], ['la password generata giraffa', 'giraffa'],
+    ['la password originale giraffa', 'giraffa'], ['la password solita giraffa', 'giraffa'],
+    ['la password vera giraffa', 'giraffa'], ['la password usata giraffa', 'giraffa'],
+    ['la password tutta minuscola giraffa', 'giraffa'],
+    ['la password la cambio in giraffa', 'giraffa'], ['la password la metto giraffa', 'giraffa'],
+    ['la password la scrivo giraffa', 'giraffa'], ['la password te la dico giraffa', 'giraffa'],
+    ['la password te la cambio in giraffa', 'giraffa'],
+  ]) assert.ok(!alCorrettore(f).includes(v), `${f} -> ${alCorrettore(f)}`);
+  intere(['metti la password e premi invio', 'la password la conosce solo lui', 'la password la cambio in fretta',
+    'la password suggerita dal browser', 'password copiata negli appunti', 'la password memorizzata non va']);
+  assert.ok(alCorrettore('metti la password gattonero e premi invio').includes('premi invio'));
+});
+
+test('una frase con una parentesi o il punto e virgola non è codice, e un nome con le cifre è una password (#2776 giro 4)', () => {
+  for (const f of ['password = Gattonero77;', 'la password (quella nuova) è Gattonero77;',
+    'ciao (scusa il ritardo), la password è Gattonero77;', 'la password del wifi(casa) è Gattonero77']) {
+    assert.ok(!alCorrettore(f).includes('Gattonero77'), `${f} -> ${alCorrettore(f)}`);
+  }
+  assert.ok(!alCorrettore('la password è gattonero, poi apri Impostazioni() e incollala').includes('gattonero'));
+  intere(['const password = getPassword();', 'if (password !== confirmPassword) return;', 'password = password.trim()',
+    'const password = form.password.value;', 'await chiediPassword(utente)', 'password = async () => leggi();']);
+  assert.equal(P.oscura('password = async () => leggi();'), 'password = async () => leggi();');
+});
+
+test('il PIN scritto come una data resta fuori dopo ogni annuncio, e un orario dopo «le» arriva intero (#2776 giro 4)', () => {
+  for (const f of ['il pin è 12-05-1990', 'il pin era 12-05-1990', 'il pin sarà 12-05-1990', 'pin: 12-05-1990']) {
+    assert.ok(!alCorrettore(f).includes('12-05-1990'), `${f} -> ${alCorrettore(f)}`);
+  }
+  intere(['Il pin della carta è arrivato il 4-8-2021', 'il pin mi serve entro le 18:30', 'il pin arriva alle 9.15']);
+  assert.ok(!alCorrettore('il pin è 18:30').includes('18:30'));
+});
+
+test('la tabella dei requisiti ha una regola sola, per il correttore e per il cancello dei modelli (#2776 giro 4)', () => {
+  for (const f of ['| Password: maiuscole | sì |', '| Password: numeri | sì |', '| Password: simboli | sì |',
+    '| Password: tentativi | 5 |', '| Password: lunghezza | 12 |']) {
+    assert.equal(alCorrettore(f), f, f);
+    assert.equal(P.oscura(f), f, f);
+  }
+  assert.ok(!P.oscura('| Utente | Password |\n| mario | Giraffa77! |').includes('Giraffa77!'));
+});
