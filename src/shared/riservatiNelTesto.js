@@ -387,26 +387,20 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
     const candidata = t && !nelNome && !w.endsWith(':') && !AVVII.has(t) && !PRESENTA_DATO.has(t) && !presentata.some((re) => re.test(t));
     return { w, spazio, t, candidata };
   });
-  // Le parole di ogni inciso: una parola di sole lettere in un inciso lungo è il discorso («sì, me la ricordo benissimo»).
-  const inciso = [];
-  const lunghezza = [0];
-  for (const x of parole) {
-    inciso.push(lunghezza.length - 1);
-    if (x.candidata) lunghezza[lunghezza.length - 1] += 1;
-    if (/[,;:.!?…]$/u.test(x.w) || x.spazio.includes('\n')) lunghezza.push(0);
-  }
-  let viste = 0;
+  // Di sole lettere non è il valore com'è la password («Era lunga»), quando accanto ad altre parole («Era Natale quando…»),
+  // né nell'inciso dopo una parola così o una subordinata: lì è il discorso («me la ricordo benissimo», #1403.109).
+  let discorso = false;
   for (const [i, { w, spazio, t, candidata }] of parole.entries()) {
     n += 1;
     // «Ciao Marco!» non è la password: la frase del saluto non conta per le parole di sole lettere.
     if (!trovato && SALUTO.test(t)) saluto = true;
     const segni = /[^\p{L}'’]/u.test(t);
-    // Di sole lettere: in testa alla risposta, da sola nel suo inciso o dopo l'annuncio, e non com'è («Era lunga») né quando
-    // accanto ad altre parole («Era Natale quando l'abbiamo scelta», #1403.109).
-    const accanto = i + 1 < parole.length && inciso[i + 1] === inciso[i];
-    const alPosto = dopoPresenta || (lettere && n <= PAROLE_RISPOSTA && (!viste || lunghezza[inciso[i]] <= 2));
-    const qualunque = tipo === 'password' && !saluto && !forte && alPosto && !STATO.test(t) && !(QUANDO.test(t) && accanto);
-    if (candidata) viste += 1;
+    const fine = /[,;:.!?…]$/u.test(w) || spazio.includes('\n');
+    const accanto = !fine && i + 1 < parole.length;
+    const stato = STATO.test(t) || SUBORDINATA.test(t) || (QUANDO.test(t) && accanto);
+    const qualunque = tipo === 'password' && !saluto && !forte && !discorso && !stato && ((lettere && n <= PAROLE_RISPOSTA) || dopoPresenta);
+    if (stato) discorso = true;
+    if (fine) discorso = false;
     if (soloForma) {
       if (candidata && formaDiPassword(t)) out.push({ valore: t });
     } else if (candidata && (segni || qualunque)) {
