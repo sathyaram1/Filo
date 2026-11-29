@@ -14,6 +14,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'constants.js'));
 require(join(ROOT, 'src', 'shared', 'onboarding.js'));
 require(join(ROOT, 'src', 'shared', 'wallet.js'));
+require(join(ROOT, 'src', 'shared', 'filoTrattoVivo.js'));
 const C = globalThis.SN_CONST;
 const P = C.PROMPTS;
 const O = globalThis.SN_ONBOARDING;
