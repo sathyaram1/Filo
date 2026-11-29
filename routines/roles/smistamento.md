@@ -53,7 +53,7 @@ risponde.
 
   ```bash
   node scripts/domanda.mjs smista guasto --chiave "<strumento>: <prima riga del rifiuto>" \
-    --titolo "<il difetto, in una riga>" --resoconto "<tre righe per chi riprende il lavoro fermo>" --testo - <<'FINE'
+    --titolo "<il difetto, in una riga>" --resoconto "<tre righe per l'owner>" --testo - <<'FINE'
   [il feedback del difetto: cosa si rompe, il messaggio esatto, chi ne resta fermo, cosa hai già escluso]
   FINE
   ```
