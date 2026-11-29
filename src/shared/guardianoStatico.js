@@ -729,8 +729,8 @@
           const misura = MISURE_CIFRE.codice;
           const dopo = toks[k + 1] ? toks[k + 1][0].replace(/[.,;:!?)»”"']+$/, '') : '';
           if (password || !presentato || DI_CHI.test(prec) || nucleo.length < misura[0] || nucleo.length > misura[1] || UNITA.test(dopo) || /[%€$]/.test(coda)) break;
-          if (ANNO_VALORE.test(nucleo) && (/^(?:nel|dal|since)$/i.test(prec) || (inglese && /^in$/i.test(prec)))) break;
-          out.push({ valore: nucleo, regola: 'codice' });
+          if (annoDelDiscorso(prec, nucleo, inglese)) break;
+          if (!pinDiFabbrica(clausola, n[0], toks.slice(0, k).map((x) => x[0]).join(' '))) out.push({ valore: nucleo, regola: 'codice' });
           presentato = true;
         } else if (password && presentato && (uscita ? passwordInUscita(nucleo) : sembraPassword(nucleo))
           && !(LUOGO_DEL_CAMBIO.test(prec) && /^\p{L}+$/u.test(nucleo)) && !DI_CHI.test(prec) && !PRESENTA_VALORE.test(parola)
