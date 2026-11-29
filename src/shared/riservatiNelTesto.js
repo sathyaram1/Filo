@@ -553,7 +553,7 @@ function richiestaAperta(sopra) {
   // «non va», anche.
   const riaperta = chiusa(l, ultima) !== null;
   const chiesta = riaperta || tutte.some((r) => r.chiesta && r.tipo === ultima.tipo && !chiusaDavvero(l, r));
-  return { tipo: ultima.tipo, chiesta, data: false };
+  return { tipo: ultima.tipo, chiesta, data: false, senzaValore: !chiesta && !!ultima.senzaValore };
 }
 
 // Le password scritte a mano fuori dal posto di un'etichetta (#1649): accanto al nome utente, dopo il nome della rete,
