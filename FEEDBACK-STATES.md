@@ -643,8 +643,10 @@ Alla nascita (solo il trigger di creazione) L1 e L2 non girano se e solo se il f
     domande, in correzione) nasce comunque con l'attesa sul lavoro (`waitsFor`, #2554): verte sul codice del suo ramo,
     e nessuna routine lo prende prima che sia su main. Fuso il lavoro l'attesa cade; chiuso senza fusione, il derivato
     va all'owner (`attesa_chiusa`). Un esterno sta già su main e parte subito. Gli esterni di un giro che nominano
-    gli stessi file nascono in un feedback solo; da una fonte fidata entrano invece nel testo di un esterno non ancora
-    partito che nomina uno di quei file, e il giudice di priorità lo rilegge solo per alzarlo (#2680). Vale anche per i derivati che
+    gli stessi file nascono in un feedback solo, e quelli che non nominano file (la critica parla all'owner) uno solo
+    per giro; da una fonte fidata entrano invece nel testo di un esterno non ancora partito che nomina uno di quei
+    file, o, senza file, di uno nato verificando lo stesso lavoro, e il giudice di priorità lo rilegge solo per alzarlo
+    (#2680). Per l'incrocio fra 3 un derivato senza file prende quelli del lavoro da cui viene. Vale anche per i derivati che
     l'orchestratore locale apre per un lavoro locale (`--aspetta`);
   - origine d'utente non ancora fusa → resta `unlabeled` (`statusReason: attesa_origine`); quando
     l'origine arriva a `done` → `todo`; se si blocca (`attack`, `spam`, `suspicious_file`, i
