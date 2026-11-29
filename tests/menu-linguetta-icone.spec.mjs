@@ -35,6 +35,9 @@ test('griglia di icone senza nomi disegnati; la riga del nome, le frecce e il ta
     expect(c.w).toBeGreaterThanOrEqual(32);
   }
   // Le frecce accendono un'icona e il suo nome compare nella riga, col tasto.
+  // Blocca (da #2087) è la prima, col suo tasto; Duplica viene dopo.
+  await tasto(app, 'Right');
+  await expect.poll(() => nelMenu(app, () => document.querySelector('.nome').textContent)).toMatch(/^Blocca · B$/);
   await tasto(app, 'Right');
   await expect.poll(() => nelMenu(app, () => document.querySelector('.nome').textContent)).toMatch(/^Duplica · D$/);
   await fotoDelMenu(app, 'tests/.shots/menu-linguetta-icone.png');
