@@ -161,6 +161,8 @@ test('le forme del discorso arrivano intere: tabelle di requisiti, programmi, co
     'Qual è la password? Chiedi a Marco', 'Qual è la password? Te la mando dopo',
     'Hai dimenticato la password?\n- Premi il link\n- Controlla la mail', 'Cambia la password:\n- Apri Impostazioni',
     'Password dimenticata:\n- Apri Impostazioni', 'Forgot your password:\n- Open Settings',
+    'Modifica la password:\n- Apri Impostazioni', 'Se ti sei dimenticato la password:\n- Apri Impostazioni',
+    'Hai dimenticato la password?\nApri Impostazioni', 'Hai perso la password?\nVai su Impostazioni e poi Sicurezza',
     'il pin del bancomat è scaduto nel 2021']);
   // Con la stessa forma il valore resta fuori.
   for (const [f, v] of [['| Password: gattonero | casa |', 'gattonero'], ['Ti mando la password:\n- gattonero77', 'gattonero77'],
