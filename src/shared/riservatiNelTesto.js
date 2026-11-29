@@ -441,6 +441,7 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
       out.push(...v);
     }
     dopoPresenta = w.endsWith(':') || PRESENTA_RISPOSTA.has(t);
+    dopoDubbio = DUBBIO.test(t);
     if (CHIUDE_PAROLA.test(w) || spazio.includes('\n')) {
       if (saluto) saluto = false;
       else if (forte) soloForma = true;
