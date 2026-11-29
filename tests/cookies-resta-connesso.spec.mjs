@@ -956,15 +956,29 @@ test('«Resta connesso» dalla proposta dopo l\'accesso: la scheda dove stai scr
   }
 });
 
+// La finestrella chiusa dall'utente, con la croce della finestra: la stessa strada di BrowserWindow.close().
+async function chiudiComeUtente(app, parte) {
+  const chiusa = await app.evaluate(({ BrowserWindow }, p) => {
+    const w = BrowserWindow.getAllWindows().find((x) => { try { return x.webContents.getURL().includes(p); } catch (_) { return false; } });
+    if (!w) return false;
+    w.close();
+    return true;
+  }, parte);
+  expect(chiusa).toBe(true);
+}
+
+const finestrellaSu = (app, parte) => app.windows().some((x) => { try { return x.url().includes(parte); } catch (_) { return false; } });
+
+// `chiudi`: l'utente la chiude quando mostra `chiudi` (true: la pagina d'accesso). Senza, si chiude da sola.
 async function finestrellaDa(app, page, bottone, { chiudi = false } = {}) {
   await page.locator(bottone).click();
-  let w = null;
-  await expect.poll(() => {
-    w = app.windows().find((x) => { try { return x.url().includes('/oauth/authorize'); } catch (_) { return false; } });
-    return !!w;
-  }, { timeout: 10_000 }).toBe(true);
-  if (chiudi) await w.evaluate(() => window.close()).catch(() => {});
-  await expect.poll(() => app.windows().some((x) => { try { return x.url().includes('/oauth/authorize'); } catch (_) { return false; } }), { timeout: 10_000 }).toBe(false);
+  await expect.poll(() => finestrellaSu(app, '/oauth/authorize'), { timeout: 10_000 }).toBe(true);
+  if (chiudi) {
+    const dove = chiudi === true ? '/oauth/authorize' : chiudi;
+    await expect.poll(() => finestrellaSu(app, dove), { timeout: 10_000 }).toBe(true);
+    await chiudiComeUtente(app, dove);
+  }
+  await expect.poll(() => finestrellaSu(app, '/oauth/'), { timeout: 10_000 }).toBe(false);
 }
 
 async function esci(app, shell, base) {
