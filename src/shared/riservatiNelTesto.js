@@ -344,7 +344,9 @@ function richieste(l, tutte = false) {
     const testa = l.slice(Math.max(0, m.i - FRASE_MAX), m.i).split('\n').pop();
     // Il punto di domanda conta nell'inciso che nomina la password: «la password è gattonero, tu quando arrivi?» la dà.
     const inciso = INCISO.exec(l.slice(m.j, a));
-    const chiesta = !!((inciso && DOMANDA.test(inciso[0])) || RICHIESTA.test(prima() + l.slice(m.i, a)) || ellittica(testa, riga));
+    // «Password dimenticata?», «Hai perso la password?» chiedono se la si ricorda, non qual è (#2673.31).
+    const domanda = inciso && DOMANDA.test(inciso[0]) && !DIMENTICATA.test(prima() + l.slice(m.i, m.j + inciso.index));
+    const chiesta = !!(domanda || RICHIESTA.test(prima() + l.slice(m.i, a)) || ellittica(testa, riga));
     if (chiesta || (tutte && m.tipo === 'password')) out.push({ inizio: m.i, nome: m.j, fine: a, tipo: m.tipo, chiesta });
   }
   return out;
