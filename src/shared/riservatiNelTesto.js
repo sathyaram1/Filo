@@ -336,6 +336,8 @@ function menzioni(l) {
 // correttore: «è gattonero e poi entra», «Era Natale quando…». Un elenco solo.
 const FERMA = /^(?:e|ed|ma|o|oppure|però|pero|quindi|poi|quando|perché|perche|che|se|come|dove|mentre|siccome|and|but|or|so|then|when|because|while|if|that|since|cuando|porque|quand|parce|als|weil|wenn)$/u;
 const DIMENTICATA = /(?<!\p{L})(?:dimentica\p{L}*|scordat[aoie]|smarrit[aoie]|pers[aoie]|forgot(?:ten)?|lost|oubli\p{L}*|olvid\p{L}*|vergessen)(?!\p{L})/u;
+let propDopo = null;
+const proprietaDopo = () => propDopo || (propDopo = new RegExp(`^\\s+(?:${guardiano().PROPRIETA_PASSWORD})(?!\\p{L})`, 'iu'));
 // «Come hai cambiato la password?», «Quando scade la password?»: chiedono della password, non qual è.
 const COME_NON_QUALE = /^\s*(?:come|quando|perché|perche|dove|quanto|how|when|why|where)(?!\p{L})/u;
 // Sotto una domanda che non chiede il valore conta come valore solo una riga di una parola («Password dimenticata?» e a
