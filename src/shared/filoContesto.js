@@ -744,14 +744,18 @@
   // Lo spazio della finestra che si lascia alla risposta prima di mandare: al più un quarto, perché un tetto largo non
   // tolga contesto alla chat; se testo più tetto sforano, il fornitore rifà la richiesta col tetto che ci sta (#1302).
   const riservaRisposta = (risposta, finestra) => Math.min(Math.max(0, Number(risposta) || 0), finestra / 4);
-  function capRilettura({ tetto = TETTI_DI_SERIE.token, finestra = null, occupati = 0, risposta = 0 } = {}) {
+  // Sta anche nel tetto di un esito (`esito`, in token), meno lo spazio delle righe intorno: il seguito lo dà la rilettura
+  // stessa col suo `da`, invece delle pagine generiche (pagineDellEsito).
+  const CORNICE_RILETTURA = 1000;
+  function capRilettura({ tetto = TETTI_DI_SERIE.token, finestra = null, occupati = 0, risposta = 0, esito = TETTI_DI_SERIE.esito } = {}) {
     let token = Number(tetto) > 0 ? Number(tetto) : TETTI_DI_SERIE.token;
     const f = Number(finestra);
     if (Number.isFinite(f) && f > 0) {
       const riserva = riservaRisposta(risposta, f);
       token = Math.min(token, f * MARGINE_FINESTRA - Math.max(0, Number(occupati) || 0) - riserva);
     }
-    return Math.max(RILETTURA_MIN, Math.floor(token * CARATTERI_PER_TOKEN));
+    const perEsito = (numeroDelTetto('esito', esito) ?? TETTI_DI_SERIE.esito) * CARATTERI_PER_TOKEN - CORNICE_RILETTURA;
+    return Math.max(RILETTURA_MIN, Math.floor(Math.min(token * CARATTERI_PER_TOKEN, perEsito)));
   }
 
   // Un esito oltre il tetto arriva a pagine (SPEC-CONTESTO § Gli esiti degli strumenti). Il taglio cade a un a capo vicino
