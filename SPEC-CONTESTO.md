@@ -302,10 +302,15 @@ e supera il guardiano, torna fidata dopo un'ora di pausa.
 
 - Tetto per un singolo esito: iniziale **20 000 token**. Oltre, l'esito dice
   quanto è lungo e come chiedere il pezzo dopo («pagina 1 di 4»). Il modello
-  sceglie se leggere il resto.
+  sceglie se leggere il resto, con `filo(esito)`. Le pagine stanno in memoria,
+  come il testo delle pagine lette, e ognuna porta il sospetto dell'esito
+  intero; una busta di testo di fuori tagliata a metà si chiude a fine pagina
+  e si riapre in testa alla dopo. Fatto con #1563.1.
 - Gli esiti restano nel tratto vivo finché la compattazione non lo chiude.
 - Dentro un turno non c'è più il tetto dei 12 giri: il limite è il budget in
-  token. Il modello lavora finché finisce.
+  token, i token che le richieste del turno mandano in tutto (iniziale
+  2 000 000). Il modello lavora finché finisce; un giro che sforerebbe il budget
+  non parte, e il turno finisce col «Continua». Fatto con #1563.1.
 
 ## Le costanti
 
