@@ -138,6 +138,9 @@ const COM_E = /^(?:\p{L}{2,}(?:at|it|ut)[aoie]|original[ei]|ver[aoie]|esatt[aoie
 // Il verbo che mette o dice la password ripresa dal pronome: «la password la metto giraffa», «te la cambio in giraffa».
 const METTE = /^(?:mett|scriv|impost|dic|facci|fai|fa|lasc|digit|inser)\p{L}{0,5}$/u;
 const METTE_IN = /^(?:camb|impost|sett|modific|aggiorn)\p{L}{0,5}$/u;
+const PREPOSIZIONE = /^(?:da|dal|dallo|dalla|dai|dagli|dalle|a|al|allo|alla|ai|agli|alle|in|su|by|from|at|on)$/u;
+// Un comando prima della parola la fa oggetto del comando: «premi invio», «press enter».
+const COMANDO = /^(?:premi|clicca|tocca|apri|vai|click|press|tap|open|hit)$/u;
 const TRA_DUE = (w) => AVVERBIO().test(w) || DUBBIO.test(w) || /^(?:poi|then)$/u.test(w);
 // Una seconda password dopo «o», «anzi», una barra, o dopo «e» in fondo alla frase: «giraffa o leone», «sono giraffa e
 // leone». Una parola del discorso dopo un valore non chiude il posto del valore (#2776 giro 4).
