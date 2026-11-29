@@ -1180,7 +1180,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (!actions.length) {
         // Muto, e l'ultima frase scritta precede un «non disponibile»: la risposta la riscrive il
         // modello sapendolo, una volta, perché quella frase poteva rispondere anche ad altro (#771).
-        if (!text.trim() && !sollecitato && round < MAX_ROUNDS && noteAlRifiuto >= 0 && notes.length <= noteAlRifiuto) {
+        if (!text.trim() && !sollecitato && noteAlRifiuto >= 0 && notes.length <= noteAlRifiuto) {
           sollecitato = true;
           conto.recupero('sollecito');
           threadMessages.push({ role: 'user', content: SOLLECITO_DOPO_RIFIUTO });
