@@ -869,6 +869,9 @@
     campo: () => $('contestoSoglia'), uscita: () => $('contestoSogliaStima'),
     chiedi: (soglia) => chrome.runtime.sendMessage({ type: MSG.FILO_STIMA_SOGLIA, soglia }),
   });
+  const stimaBudget = window.SN_FILO_CONTESTO.stimatoreBudget({
+    trova: $, chiedi: (q) => chrome.runtime.sendMessage({ type: MSG.FILO_STIMA_SOGLIA, ...q }),
+  });
   window.SN_FILO_CONTESTO.limitiAiCampi($);
   // Un campo vuoto non si salva: segue il codice. null = niente di cambiato.
   function collectContesto() {
