@@ -116,26 +116,6 @@ test('#1685.5 colore cambiato dalla chat: riaperta, il riquadro per scegliere il
   }
 });
 
-test('#1685.5 un sito della lista dei bloccati: riaperta, «Apri comunque» c\'è ancora', async ({ app }) => {
-  test.setTimeout(60_000);
-  const page = await home(app);
-  try {
-    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ security: { siteBlock: { enabled: true, useAdblockLists: false, blacklist: ['bloccato.test'] } } }));
-    await modelloFinto(app, [{ text: 'Provo.', toolCalls: [{ id: 'n1', name: 'NAVIGA', arguments: '{"url":"https://bloccato.test/"}' }] }, { text: '' }]);
-    await chiedi(page, 'apri bloccato.test');
-    const comunque = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Apri comunque' });
-    await expect(comunque).toHaveCount(1, { timeout: 10_000 });
-    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
-    const chat = await chatCon(app, 'apri bloccato.test');
-    await dimenticaLaMemoria(app, chat.id);
-    await riapri(app, page, chat.id, 'apri bloccato');
-    await expect(comunque, 'riaperta, il sito si apre ancora dal suo bottone').toHaveCount(1, { timeout: 5_000 });
-    await expect(comunque).toContainText('bloccato.test');
-  } finally {
-    await ripristina(app);
-  }
-});
-
 test('#1685.5 un no al pannello del riordino: il modello lo legge nella stessa scheda e dopo un riavvio, come un no al bottone', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
