@@ -103,6 +103,7 @@ const PAROLA_DI_CODICE = /^(?:await|new|yield|typeof|async|function|require|impo
 const CONFRONTO = /^(?:[!=]==?|<=?|>=?)$/u;
 // Il nome della password ripetuto non è il valore («prompt('Scrivi la password')»), salvo subito dopo l'annuncio.
 const UN_NOME = /^(?:password|passwd|pwd|pw|pass|passwort|contraseña|passcode|pin)$/u;
+const ARTICOLO_PRIMA = /(?:^|[\s'’])(?:la|mia|tua|sua|nostra|vostra|questa|nuova|vecchia|my|your|the|new|old|come|as)\s*$/u;
 const IN_CODA = /^(?:grazie|thanks|thx|please|pls|plz|pure|ok|okay|mille|per|favore)$/u;
 // Gli avverbi di modo e di tempo che chiudono la frase: «va reimpostata subito».
 const DI_MODO = /^(?:subito|presto|tardi|spesso|insieme|davvero|ormai|appena|soon|later|immediately|together|anymore|anyway|\p{L}{4,}mente|\p{L}{4,}ly)$/u;
