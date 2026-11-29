@@ -1394,6 +1394,7 @@
     btn.addEventListener('click', async () => {
       if (btn.disabled) return;
       btn.disabled = true;
+      const prima = firmaDelBottone(a);
       let r = null;
       try { r = await send({ type: MSG.FILE_RIMETTI_NOMI, coppie: fatti.map((x) => ({ attuale: x.a, prima: x.prima })) }); } catch (_) { r = null; }
       const esiti = r && Array.isArray(r.esiti) ? r.esiti : [];
@@ -1401,6 +1402,7 @@
       if (ok && ok === fatti.length) {
         o.rimessi = true;
         btn.textContent = '↺ Nomi di prima rimessi';
+        ricordaIlBottone(a, chat, prima);
         return;
       }
       btn.disabled = false;
