@@ -274,7 +274,10 @@ Rivede il § 3a dove dice altro. Il manutentore è un ruolo **fidato** (decision
 nell'ambiente dei riservati) e scrive solo ordini che il server applica. Mai fusioni, L5, codice, risposte
 all'owner, il freno.
 
-- **La scala.** 3 = urgentissimo, parte subito e sempre, fuori da ogni ordine e oltre N; 2 = importante; 1 = da
+- **La scala.** 3 = urgentissimo, parte subito, fuori da ogni ordine e oltre N, salvo l'incrocio (#2680): una 3
+  non ancora partita i cui file probabili (nominati nel testo, perizia, scheda fidata, i rami nei due repo) toccano
+  quelli di un'altra 3 aperta, già partita o più vecchia e pronta a partire, la aspetta con un'attesa che il server scrive col segno `incrocio`. La scioglie la fusione;
+  se l'aspettata si chiude senza fondere, l'attesa cade senza fermare niente. Un fidato non aspetta un non fidato; 2 = importante; 1 = da
   fare; 0 = rimandato a lungo. A cominciare lo decide l'ordine del manutentore (#2269): dentro un primo lavoro parte
   a qualunque priorità da 0 a 2, fuori solo una 3; un ordine vuoto o senza lavori pronti vale come nessun ordine, e
   solo in quella coda per urgenza le 0 e le 1 restano chiuse fino all'ultimo giorno prima del rinnovo. L'ordine
@@ -639,7 +642,11 @@ Alla nascita (solo il trigger di creazione) L1 e L2 non girano se e solo se il f
   - origine fidata (anche un derivato fidato già in coda) → `todo`. Il derivato di un rilievo **interno** (rimasti,
     domande, in correzione) nasce comunque con l'attesa sul lavoro (`waitsFor`, #2554): verte sul codice del suo ramo,
     e nessuna routine lo prende prima che sia su main. Fuso il lavoro l'attesa cade; chiuso senza fusione, il derivato
-    va all'owner (`attesa_chiusa`). Un esterno sta già su main e parte subito. Vale anche per i derivati che
+    va all'owner (`attesa_chiusa`). Un esterno sta già su main e parte subito. Gli esterni di un giro che nominano
+    gli stessi file nascono in un feedback solo, e quelli che non nominano file (la critica parla all'owner) uno solo
+    per giro; da una fonte fidata entrano invece nel testo di un esterno non ancora partito che nomina uno di quei
+    file, o, senza file, di uno nato verificando lo stesso lavoro, e il giudice di priorità lo rilegge solo per alzarlo
+    (#2680). Per l'incrocio fra 3 un derivato senza file prende quelli del lavoro da cui viene. Vale anche per i derivati che
     l'orchestratore locale apre per un lavoro locale (`--aspetta`);
   - origine d'utente non ancora fusa → resta `unlabeled` (`statusReason: attesa_origine`); quando
     l'origine arriva a `done` → `todo`; se si blocca (`attack`, `spam`, `suspicious_file`, i

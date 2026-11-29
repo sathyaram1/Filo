@@ -39,7 +39,7 @@ La priorità dice quanto una cosa conta oggi, non il suo posto in coda.
 
 | | cosa | chi la mette | come si lavora |
 |---|---|---|---|
-| **3** | urgentissimo a prescindere dall'efficienza: buchi di sicurezza attaccabili oggi (non un irrobustimento: la soglia sta nel prompt del giudice di priorità del server), funzioni che l'owner vuole subito | owner, giudici (solo alle segnalazioni degli utenti: a un feedback nato da una routine il giudice dà al più 2, #2710), tu (crearne sì, **toglierne mai**) | parte subito, sempre in parallelo, fuori da ogni ordine |
+| **3** | urgentissimo a prescindere dall'efficienza: buchi di sicurezza attaccabili oggi (non un irrobustimento: la soglia sta nel prompt del giudice di priorità del server), funzioni che l'owner vuole subito | owner, giudici (solo alle segnalazioni degli utenti: a un feedback nato da una routine il giudice dà al più 2, #2710), tu (crearne sì, **toglierne mai**) | parte subito, fuori da ogni ordine, in parallelo salvo sui file di un'altra 3 aperta (#2680) |
 | **2** | importante: da mettere presto nell'ordine | tu e l'owner | nell'ordine parte come le altre; senza un ordine pronto la coda per urgenza la dà anche a basse chiuse |
 | **1** | da fare | tu, l'owner, i giudici | parte quando la metti nell'ordine |
 | **0** | da fare idealmente, rimandato a lungo: difetti minori che oggi non valgono lo sforzo | tu e l'owner | non lo metti nell'ordine |
@@ -194,7 +194,8 @@ Gestione → Automazioni.
 
 1. **Le priorità 3 partono da sole.** Non entrano in nessun pacchetto e non stanno nell'ordine: il server le accende
    subito. L'eccezione è il derivato dei rilievi interni nato senza attesa: `attesa <N.k> <N>` col genitore aperto e non
-   fuso passa anche a 3, ed è l'attesa che il server scrive alla nascita, quindi la ferma davvero.
+   fuso passa anche a 3, ed è l'attesa che il server scrive alla nascita, quindi la ferma davvero. Gli incroci fra 3
+   li fa il server da solo: una 3 sui file di un'altra 3 aperta la aspetta (FEEDBACK-STATES.md, la scala; #2680).
 2. **Pacchetti.** La sola strada per unire è `pacchetto <N,M,…>`: nasce un feedback nuovo col testo del server (numeri
    e titoli), che assorbe gli originali; il server rifiuta col motivo quelli già iniziati (ramo, biglietto vivo), a
    priorità 3, locali, già assorbiti, oltre 20, e un giro di attese. Tu aggiungi: stessa area; una catena di attese (A e
