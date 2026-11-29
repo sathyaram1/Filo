@@ -30,6 +30,12 @@
     const reg = window.SN_THEME_TOKENS;
     if (reg) reg.applyToDocument(document, tokens || {});
   }
+  // Gli ultimi token arrivati dalle impostazioni, non le anteprime: chi ne ritocca uno parte da qui (#1895).
+  let tokenSalvati = null;
+  function applicaTokenSalvati(tokens) {
+    tokenSalvati = { ...(tokens || {}) };
+    applyThemeTokens(tokens);
+  }
 
   // Il segno delle pagine di Filo: gli override dei token girano anche sui siti, e il font dei link vale solo qui.
   document.documentElement.dataset.snPagina = '';
