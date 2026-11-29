@@ -13,6 +13,9 @@
       features: [
         { testo: 'Filo capisce da come parli di te se scriverti al femminile o al maschile («sono stanca», «sono arrivato») e lo ricorda fra le memorie, dove lo vedi e lo togli. Finché non lo sa usa parole che vanno bene per tutti, come «ti do il benvenuto».', segnalazione: 1593 },
       ],
+      fixes: [
+        { testo: 'Il correttore controlla anche le parole scritte vicino a «password», come in «la password scade domani» o «uso Bitwarden come password manager»: prima le saltava come se fossero la password. Le password che scrivi restano nascoste come prima.', segnalazione: [2673, 2678, 2691, 2692, 2695, 2696, 2714, 1403] },
+      ],
     },
     {
       version: '0.2.311', date: '2026-11-28',
