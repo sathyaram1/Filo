@@ -97,6 +97,7 @@ test('«sono stanca»: la memoria lo impara e lo mostra, la risposta dopo lo ha 
   console.log('DEBUG', JSON.stringify(await app.evaluate(async () => ({
     buf: await globalThis.SN_FILO_MEMORY.getLessonsBuffer(),
     tolte: await globalThis.SN_FILO_MEMORY.righeTolte(),
+    out: globalThis.__g_out,
     lez: globalThis.__g_lezioni.map((p) => (p.match(/UTENTE: [^\n]*/) || [''])[0] + ' | tolte:' + /RIGHE CHE L'UTENTE HA TOLTO/.test(p)),
   }))));
   prompt = await ultimaChat(app);
