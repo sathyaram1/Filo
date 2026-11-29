@@ -101,7 +101,11 @@ test('un documento più lungo del tetto arriva a pagine, e il modello ne legge i
   expect(seconda).toMatch(/pagina 2 di 3\. Il seguito con filo\(esito\) id "esito-[0-9a-f]+" e da 3/);
   expect(seconda.length).toBeLessThanOrEqual(40000);
   expect(seconda).not.toContain('non è più tenuto');
-  await page.locator('.dash-activity .dash-activity-head').first().click();
-  await expect(page.locator('.dash-activity-row', { hasText: 'seguito' }).first()).toBeVisible();
+  const attivita = page.locator('.dash-activity').last();
+  await expect(attivita).toHaveAttribute('data-phase', 'done');
+  await expect(attivita.locator('.dash-activity-label')).toContainText('letto il seguito di un esito lungo');
+  await expect(attivita.locator('.dash-activity-row', { hasText: 'pagina 2 di 3' })).toHaveCount(1);
+  await attivita.locator('.dash-activity-head').click();
+  await expect(attivita.locator('.dash-activity-row', { hasText: 'pagina 2 di 3' })).toBeVisible();
   await page.screenshot({ path: 'tests/.shots/chat-esito-a-pagine.png' });
 });
