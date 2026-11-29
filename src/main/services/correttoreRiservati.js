@@ -197,6 +197,9 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
     else break;
   }
   if (j < k) return true;
+  // Una congiunzione, un dubbio, il verbo dopo un pronome o dopo «non» non sono il valore: «la password la conosce solo
+  // lui», «con questa password non riesco», «dimmi la password quando arrivi».
+  if (FERMA.test(w) || DUBBIO.test(w) || (k === 1 && CLITICO.test(p[0])) || p.slice(0, k).some((x) => NEGA.test(x))) return true;
   // Subito dopo il nome (e di cosa è) una parola che nessun elenco riconosce come discorso è il valore, qualunque cosa la
   // segua: «la password giraffa la uso ovunque» come «… e premi invio» (#2776 giro 3). Il prezzo: un verbo sconosciuto lì.
   return false;
