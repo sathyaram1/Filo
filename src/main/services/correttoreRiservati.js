@@ -94,7 +94,7 @@ const VERSO = /^(?:in|a|con|to|into|en|zu|auf|à|por|with)$/u;
 const MODO = /^(?:fretta|furia|tempo|ritardo|anticipo|automatico|modo|maniera|segreto|chiaro|silenzio|sicurezza|tutt[ie]|ogni|entrambi|qualche|qualcosa|something|anything|everything|all|every|both|each)$/u;
 const IN_CODA = /^(?:grazie|thanks|thx|please|pls|plz|pure|ok|okay|mille|per|favore)$/u;
 // Gli avverbi di modo e di tempo che chiudono la frase: «va reimpostata subito».
-const DI_MODO = /^(?:subito|presto|tardi|spesso|insieme|davvero|ormai|appena|soon|later|immediately|quickly|together|anymore|anyway)$/u;
+const DI_MODO = /^(?:subito|presto|tardi|spesso|insieme|davvero|ormai|appena|soon|later|immediately|together|anymore|anyway|\p{L}{4,}mente|\p{L}{4,}ly)$/u;
 // La fila del valore dopo l'annuncio finisce a una congiunzione o a una subordinata: «è gattonero e poi entra».
 const FERMA = /^(?:e|ed|ma|o|oppure|però|pero|quindi|poi|quando|perché|perche|che|se|come|dove|mentre|and|but|or|so|then|when|because|if|that|while)$/u;
 function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
