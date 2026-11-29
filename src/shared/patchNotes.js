@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.2.311', date: '2026-11-28',
+      features: [
+        { testo: 'Filo capisce da come parli di te se scriverti al femminile o al maschile («sono stanca», «sono arrivato») e lo ricorda fra le memorie, dove lo vedi e lo togli. Finché non lo sa usa parole che vanno bene per tutti, come «ti do il benvenuto».', segnalazione: 1593 },
+      ],
       fixes: [
         { testo: 'Con il tasto destro su una scheda puoi bloccarla: Filo non la chiude nelle pulizie, e per chiuderla te lo chiede.', segnalazione: 2086 },
         { testo: 'Dal tasto destro di una scheda vedi i permessi dati al sito e li togli uno per uno.', segnalazione: 2087 },
