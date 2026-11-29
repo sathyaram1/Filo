@@ -637,8 +637,8 @@
   // password:») e per chi l'ha dimenticata («Se hai dimenticato la password:»).
   const VERBO_DEI_PASSI = '(?:[a-zà-ÿ]+(?:are|ere|ire|arla|erla|irla)|change|reset|recover|update|create|choose|find|mess[oa]|cambiar|restablecer|recuperar|changer|modifier|r[ée]initialiser|[äa]ndern|zur[üu]cksetzen)';
   const CAMBIO_IN_TESTA = '(?:(?:cambi|modific|reimpost|resett|recuper|aggiorn|ripristin)are|change|reset|recover|update)';
-  const DIMENTICATA = '(?:se[ \\t]+)?(?:hai|avete|if[ \\t]+you|you)[ \\t]+(?:dimenticato|perso|smarrito|scordato|forgot|forgotten|lost)';
-  const TITOLO_DI_PASSI = `[ \\t]*(?:(?:[^\\n|\\t:：]{0,25}?[ \\t])?(?:per|come|to|how[ \\t]+to|para|pour|um)[ \\t]+${VERBO_DEI_PASSI}|${CAMBIO_IN_TESTA}|${DIMENTICATA})`
+  const DIMENTICATA_IN_TESTA = '(?:se[ \\t]+)?(?:hai|avete|if[ \\t]+you|you)[ \\t]+(?:dimenticato|perso|smarrito|scordato|forgot|forgotten|lost)';
+  const TITOLO_DI_PASSI = `[ \\t]*(?:(?:[^\\n|\\t:：]{0,25}?[ \\t])?(?:per|come|to|how[ \\t]+to|para|pour|um)[ \\t]+${VERBO_DEI_PASSI}|${CAMBIO_IN_TESTA}|${DIMENTICATA_IN_TESTA})`
     + `(?:[ \\t]+(?:la|il|lo|le|the|your|a|an|una|un|tua|mia|sua|vostra|nuova|new|votre|ta|ton|tu|su|deine?|ihre?|das))*[ \\t]+${ETICHETTA}[^\\n:：]{0,40}?[:：]`;
   const PRIMA = `(?:^|[\\n|\\t])(?!${TITOLO_DI_PASSI})[^\\n|\\t:：=.!?;,]{0,30}?`;
   // Le righe vuote che il valore sotto l'etichetta sola può avere sopra, un conto solo per la parola, la frase e la
