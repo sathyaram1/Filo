@@ -357,6 +357,11 @@
     + '|passat[ao]|messa|messo|cambia|cambiano|passa|passano';
   const CAMBI_EN = 'changed|set|updated|reset|replaced';
   const CAMBI = `${CAMBI_IT}|${CAMBI_EN}|chang[ée]e?|modifi[ée]e?|cambiad[ao]|modificad[ao]|actualizad[ao]|mudad[ao]`;
+  // Gli stessi all'infinito, per il titolo dei passi («Cambiare la password:») nel pavimento e nel correttore.
+  const CAMBI_INFINITI = 'cambiare|modificare|reimpostare|resettare|recuperare|aggiornare|ripristinare|sostituire|impostare'
+    + '|rinnovare|change|reset|recover|update|replace';
+  // Chi l'ha dimenticata o persa: un elenco solo per la domanda, il titolo dei passi e la risposta (pavimento e riservatiNelTesto.js).
+  const DIMENTICATA = 'dimentica[a-zà-ÿ]*|scordat[aoie]|smarrit[aoie]|pers[aoie]|forgot(?:ten)?|lost|oubli[a-zà-ÿ]*|olvid[a-zà-ÿ]*|vergessen';
   // Dopo chi l'ha cambiata la preposizione porta al valore nuovo, anche «da … a …» e «con …»; in tedesco il verbo
   // viene dopo il valore («das Passwort in «…» geändert»).
   const VERSO = 'in|a|to|into|con|with|da|from|en|à|por';
