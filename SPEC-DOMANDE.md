@@ -698,7 +698,23 @@ rispondere.
   `stato`, `blocca` e `provvisoria`, col segno `riservata`. Il registro dei principi come per il compito della risposta (fuori
   dall'ambiente dei riservati è `assente`, e il passo 3 si salta). Il compito
   legge testo scritto da altri: è non fidato, e quello che scrive nasce non
-  fidato. La fiducia della domanda non cambia.
+  fidato.
+- **Scrive per l'owner, non per il lavoro** (#2783). Un biglietto sporco
+  abbassa la `fiducia` della domanda (quella che vede l'owner e il registro),
+  non la `fiduciaLavoro`, la fiducia di ciò che della domanda arriva a chi
+  lavora il feedback: nel lavoro le sue parole non entrano. Nel feedback fermo
+  guasto e Ricevuti scrivono una riga del server coi numeri, e resoconto e
+  perché restano nel turno della domanda; il doppione porta nelle note di D-k
+  il testo di chi chiedeva, non il perché; la risposta automatica scrive scelta
+  e principio senza parole, e il lavoro prende la fiducia del principio. Una
+  riscrittura che tiene le scelte di chi chiedeva (stesse opzioni con le stesse
+  azioni nello stesso ordine, provvisoria compresa; con due azioni uguali
+  l'ordine lo dichiara `stesseScelte`) conserva il testo originale in
+  `perIlLavoro`: chi lavora riceve quello, con la scelta dell'owner per indice,
+  e il compito della risposta legge lo stesso. Una che cambia le scelte arriva
+  a chi lavora com'è, e abbassa anche la `fiduciaLavoro`. Senza il campo,
+  `fiduciaLavoro` vale `fiducia`; togliere la fiducia a una domanda le toglie
+  tutte e due.
 - **Cosa fa, in ordine** (`routines/roles/smistamento.md`):
   1. **Un guasto o un difetto di uno strumento** (dal gruppo «guasto: …» o dal
      contenuto: spinta rifiutata, permesso negato, clone che non parte,
