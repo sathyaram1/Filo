@@ -455,8 +455,25 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   let fotoNelTratto = true;
   // Oltre il listino anche dopo la compattazione, gli esiti dei turni passati escono e restano fuori per il turno.
   let senzaEsitiVecchi = false;
+  // Un esito oltre il tetto arriva a pagine in ogni strada che lo manda al modello, turni passati compresi, col sospetto
+  // più alto delle azioni da cui nasce (SPEC-CONTESTO § Gli esiti degli strumenti).
+  const esitoNelTetto = (testo, azioni) => {
+    const lista = (Array.isArray(azioni) ? azioni : [azioni]).filter(Boolean);
+    if (!lista.length || lista.every((a) => String(a.type || '').toUpperCase() === 'LEGGI_ESITO')) return testo;
+    let fonte = null;
+    for (const a of lista) {
+      let f = null;
+      try { f = globalThis.SN_ACTION_LEVELS.fonteDi(a); } catch (_) { f = null; }
+      if (f && (!fonte || Number(f.classe) > Number(fonte.classe))) fonte = f;
+    }
+    let incognito = false;
+    try { incognito = !!require('../shim/storage').inIncognito(); } catch (_) {}
+    return EsitiAPagine.nelTetto(testo, { tetto: tettiChat ? tettiChat.esito : undefined, fonte, tipo: lista[0].type, incognito });
+  };
+  const testoDellEsito = (x, giro) => esitoNelTetto(toolResultText(x, giro), x.rendered || x.action);
   const componiFilo = (tetti) => ContestoFilo.componi({
-    chatId, userMessage: internal ? null : String(userMessage || ''), storia: threadHistory, tetti, osserva: observationsForPrompt,
+    chatId, userMessage: internal ? null : String(userMessage || ''), storia: threadHistory, tetti,
+    osserva: (azioni) => esitoNelTetto(observationsForPrompt(azioni), azioni),
     immagini: fotoNelTratto && !modelliSenzaFoto.has(modelloChat), senzaEsiti: senzaEsitiVecchi,
   });
   try {
