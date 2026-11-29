@@ -857,7 +857,10 @@
     }
     $('contestoCache').value = contestoCaricato.cache === '5m' || contestoCaricato.cache === '1h' ? contestoCaricato.cache : '';
     $('contestoSoglia').oninput = stimaSoglia;
+    $('contestoBudget').oninput = stimaBudget;
+    $('contestoEsito').oninput = stimaBudget;
     stimaSoglia();
+    stimaBudget();
     const serie = diSerie && diSerie.cache === '5m' ? 'admin_defaults_contesto_cache_5m' : 'admin_defaults_contesto_cache_1h';
     $('contestoCacheDiSerie').textContent = I18n.t('admin_defaults_contesto_cache_serie', I18n.t(serie));
   }
