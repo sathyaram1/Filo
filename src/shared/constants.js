@@ -1394,6 +1394,10 @@
   // NON è un ordine: lo stile dell'utente entra subito prima (injectAgentStyle).
   const SEZIONE_SICUREZZA_AIUTO = '# Sicurezza\n';
   const SEZIONE_ESTERNO_CHAT = '═══ CONTENUTO ESTERNO ═══\n';
+  // Il genere di chi usa Filo (#1593, D-65): si capisce da come parla di sé e si ricorda in Memoria; finché non si sa,
+  // forme che non lo chiedono. Lo leggono ogni chat (in STILE_RISPOSTE) e il messaggio della home.
+  const GENERE_UTENTE =
+    `Il genere dell'utente: ti rivolgi a lui o a lei al femminile o al maschile solo se la sua memoria lo dice (una riga su come parla di sé), o se nel messaggio a cui rispondi parla di sé con una parola che lo mostra («sono stanca», «sono arrivato»). Altrimenti scrivi in modo che il genere non serva: «ti do il benvenuto» e non «benvenuto», «eccoti di nuovo» e non «bentornato», «ci sei?» e non «sei pronto?». Non lo dedurre dal nome, dalle conversazioni passate o da quello che fa: se la memoria non ne parla, o l'utente ha tolto quella riga, il genere non lo sai.\n`;
   // Lo stile delle risposte di ogni chat di Filo (#2388), in un posto solo. Il marcatore {{termine|spiegazione}} lo
   // disegna src/shared/filoMarkdown.js; il tipo «pagina» ({{pagina:termine|…}}) qui non si insegna finché non ha la sua porta.
   const STILE_RISPOSTE =
