@@ -83,6 +83,7 @@ test('da tastiera: giù dall\'ultima fila della griglia scende alle righe dei pe
   const tasto = (k) => app.evaluate(({ BrowserWindow }, k) => {
     const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
     m.webContents.sendInputEvent({ type: 'keyDown', keyCode: k });
+    m.webContents.sendInputEvent({ type: 'char', keyCode: k === 'Enter' ? '\r' : k });
     m.webContents.sendInputEvent({ type: 'keyUp', keyCode: k });
   }, k);
   const accesa = () => nelMenu(`(document.querySelector('.item.attiva .lbl') || {}).textContent || ''`);
