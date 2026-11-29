@@ -852,10 +852,11 @@
     btn.addEventListener('click', async () => {
       if (btn.disabled) return;
       btn.disabled = true;
+      const prima = firmaDelBottone(a);
       let r = null;
       try { r = await send({ type: MSG.FILO_MEMORY_FORGET, lezione: { ts: o.ricordo.ts, text: o.ricordo.text }, da: 'chat' }); } catch (_) { r = null; }
       btn.disabled = false;
-      if (r && r.ok) { o.dimenticato = r.tolta ? 'si' : 'tardi'; mostra(); return; }
+      if (r && r.ok) { o.dimenticato = r.tolta ? 'si' : 'tardi'; mostra(); ricordaIlBottone(a, chat, prima); return; }
       btn.textContent = 'Annulla non riuscito: riprova';
       btn.title = (r && r.error) || '';
     });
