@@ -82,9 +82,57 @@ function coperte(parole) {
   coperteDi.set(parole, out);
   return out;
 }
-function spiega(parole, k) {
+
+// Il posto del valore (#2696): dopo il nome una parola di sole lettere è la password solo dove la frase la mette, cioè
+// dopo un annuncio, un verbo di cambio o i due punti, dopo l'«in»/«to» del cambio, o in fondo alla frase dopo il solo
+// nome e di cosa è («password wifi gattonero»). Altrove è il discorso: «la password dovrebbe essere lunga».
+const DI_COSA = /^(?:wi-?fi|wlan|router|rete|modem|casa|home|ufficio|account|e-?mail|mail|admin|root|utente|user|sito|app|pc|computer|telefono|cellulare|banca|bancomat|carta|conto|nuov[ao]|vecchi[ao]|attuale|temporane[ao]|provvisori[ao]|iniziale|new|old|current|temporary|initial)$/u;
+const VERSO = /^(?:in|a|con|to|into|en|zu|auf|à|por|with)$/u;
+// Dopo «in» o «to» un modo o un insieme, non il valore: «in fretta», «in tutti i siti», «to something stronger».
+const MODO = /^(?:fretta|furia|tempo|ritardo|anticipo|automatico|modo|maniera|segreto|chiaro|silenzio|sicurezza|tutt[ie]|ogni|entrambi|qualche|qualcosa|something|anything|everything|all|every|both|each)$/u;
+const IN_CODA = /^(?:grazie|thanks|thx|please|pls|plz|pure|ok|okay|mille|per|favore)$/u;
+// La fila del valore dopo l'annuncio finisce a una congiunzione o a una subordinata: «è gattonero e poi entra».
+const FERMA = /^(?:e|ed|ma|o|oppure|però|pero|quindi|poi|quando|perché|perche|che|se|come|dove|mentre|and|but|or|so|then|when|because|if|that|while)$/u;
+function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
+  const S = PAV().SPIEGA;
+  const p = parole.map((w) => pulita(w).toLowerCase());
+  const w = p[k];
+  if (PROPRIETA(w)) return true;
+  // «getPassword();»: una chiamata nel codice, non il valore.
+  if (/\p{L}[\p{L}\p{N}_$]*\(/u.test(parole[k])) return true;
+  if (/^[:=：]/.test(parole[k])) return false;
+  const cambiata = (i) => p.slice(0, i).some((x) => CAMBIO().test(x)) || prima.split(/\s+/).some((x) => CAMBIO().test(pulita(x).toLowerCase()));
+  if (k > 0 && VERSO.test(p[k - 1]) && cambiata(k - 1)) return MODO.test(w) || DETERMINA.test(w);
+  const annuncio = (i) => RT().PRESENTA_DATO.has(p[i]) || CAMBIO().test(p[i]) || /[:=：]$/.test(parole[i]);
+  let a = k - 1;
+  while (a >= 0 && !annuncio(a)) a--;
+  if (a >= 0) {
+    for (let i = a + 1; i < k; i++) {
+      if (!p[i] || DETERMINA.test(p[i]) || AVVERBIO().test(p[i])) continue;
+      if (FERMA.test(p[i]) || VERSO.test(p[i]) || LUOGO.test(p[i]) || DI.test(p[i]) || STATO.test(p[i]) || MODO.test(p[i])
+        || (S && (S.descrive.test(p[i]) || S.nonValore.test(p[i])))) return true;
+    }
+    return false;
+  }
+  // «sudo passwd mario»: dopo il comando c'è l'utente; la password solo dopo un annuncio («passwd: …»).
+  if (nome === 'passwd') return true;
+  const ultima = p.slice(k + 1).every((x) => !x || IN_CODA.test(x));
+  // «la password e gattonero»: la «e» vale «è» solo subito dopo il nome e col valore in fondo.
+  if (k === 1 && /^e['’]?$/u.test(p[0])) return !ultima;
+  let j = 0;
+  while (j < k) {
+    if (DI.test(p[j]) && j + 1 < k) j += 2;
+    else if (DETERMINA.test(p[j]) || AVVERBIO().test(p[j]) || DI_COSA.test(p[j]) || APOSTROFATA.test(p[j])) j += 1;
+    else break;
+  }
+  if (j < k) return true;
+  // Una parola sola fra virgolette subito dopo il nome è il valore; due o più sono una voce («password «Gestisci account»»).
+  if (/^[«“„"'‘]/u.test(parole[k]) && /[»”"'’]$/u.test(parole[k])) return false;
+  return !ultima;
+}
+function spiega(parole, k, posto) {
   if (!PAV().SPIEGA || !RT().PRESENTA_DATO) return false;
-  return coperte(parole)[k];
+  return coperte(parole)[k] || (!!posto && fuoriPosto(parole, k, posto));
 }
 
 function riservati(grezzo) {
