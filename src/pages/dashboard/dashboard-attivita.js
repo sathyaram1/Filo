@@ -2075,6 +2075,9 @@
     const voce = no
       ? { type, esito: E.FALLITO, riga, motivo: E.MOTIVO_NO, no: true }
       : { type, esito: E.FALLITO, riga, motivo: String(motivo || '').slice(0, 200), riprova: true };
+    // Il no cambia il turno come al bottone: il modello della scheda lo legge, invece del pannello che aspetta (#1685.5).
+    if (no) a._rifiutata = true;
+    else delete a._rifiutata;
     a._voce = { ...voce };
     try { archiviaAzione(type, [], a, { chat, voce }); } catch (_) {}
     proseguiQuandoLibero(chat, no ? null : { ...voce }, gruppo, a);
