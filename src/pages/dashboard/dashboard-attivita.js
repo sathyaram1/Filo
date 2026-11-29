@@ -830,14 +830,9 @@
     return riga;
   }
 
-  // #1297 — quello che Filo impara su chi è l'utente nel benvenuto: la stessa riga dello stile. Annulla la toglie dalla
-  // memoria come «dimentica» (resta fra le nascoste del quaderno, da dove si rimette).
-  function lezioneAccoglienza(a) {
-    const r = a && a._output && a._output.ricordo;
-    return isType(a, 'SALVA_LEZIONE') && a._executed !== false && !!r && typeof r.text === 'string' && !!r.text.trim();
-  }
-
-  function rigaLezioneAccoglienza(a) {
+  // #1297 — quello che Filo impara nel benvenuto: Annulla la toglie dalla memoria come «dimentica» (resta fra le nascoste
+  // del quaderno, da dove si rimette).
+  function rigaLezioneAccoglienza(a, chat = '') {
     const o = a._output;
     const riga = document.createElement('div');
     riga.className = 'dash-stile-accoglienza dash-lezione-accoglienza';
