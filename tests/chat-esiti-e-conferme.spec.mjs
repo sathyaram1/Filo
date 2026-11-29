@@ -438,7 +438,7 @@ test('#1685 un no al bottone resta un no: riaperta dopo un riavvio, la chat e il
   await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBe(2);
   const ch = await chiamateAlModello(app);
   const risposta = rispostaA(ch[1], 'accendi il terminale');
-  expect(risposta).toMatch(/NON riuscita[^\n]*perché: detto no alla conferma/);
+  expect(risposta, 'riletto dal disco, il no si dice come nella scheda').toMatch(/NON fatta, l'utente ha detto NO alla conferma \(non riproporla da te[^\n]*\): [^\n]*terminale/i);
   expect(risposta).not.toMatch(/non l'aveva ancora data/);
   await ripristina(app);
 });
