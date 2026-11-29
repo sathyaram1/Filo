@@ -1381,9 +1381,9 @@
     return f && f.perche ? `Non rinominati: ${f.perche}` : 'Non rinominati';
   }
   // «Annulla» dopo una rinomina dalla chat: rimette i nomi di prima di TUTTI i file del lotto.
-  function bottoneRimettiNomi(a) {
+  function bottoneRimettiNomi(a, chat = '') {
     const o = a && a._output;
-    const fatti = o && Array.isArray(o.rinominati) ? o.rinominati : [];
+    let fatti = o && Array.isArray(o.rinominati) ? o.rinominati : [];
     if (!fatti.length) return null;
     const btn = document.createElement('button');
     btn.type = 'button';
