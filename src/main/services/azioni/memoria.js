@@ -105,7 +105,8 @@ async function azioneCercaChat(action, { chatId, nascostiDellaChat, capRilettura
           const FC = globalThis.SN_FILO_CONTESTO;
           const s = await getEffectiveSettings();
           const finestra = finestreDeiModelli.get(String(modelForAction(s, ACTIONS.FILO_CHAT) || ''));
-          cap = FC.capRilettura({ tetto: Math.min(FC.tetti(s.contestoFilo, Defaults.get().contestoFilo).token, finestra ?? Infinity) });
+          const t = FC.tetti(s.contestoFilo, Defaults.get().contestoFilo);
+          cap = FC.capRilettura({ tetto: Math.min(t.token, finestra ?? Infinity), esito: t.esito });
         }
       } catch (_) {}
       return { executed: true, kept: true, output: rilettura(chat, { da: action.da, cap }) };
