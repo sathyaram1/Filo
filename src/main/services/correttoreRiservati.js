@@ -188,6 +188,10 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   for (let i = k - 1; i >= 0; i--) {
     if (RT().PRESENTA_DATO.has(p[i]) || COPULA().test(p[i]) || /[:=：]$/.test(parole[i])) break;
     if (!PREPOSIZIONE.test(p[i])) continue;
+    // Il complemento è una parola, con gli articoli davanti: dopo «da oggi» può venire il valore.
+    let fine = i + 1;
+    while (fine < k && (DETERMINA.test(p[fine]) || /^(?:nessun[oa]?|qualche|alcun[oa]?)$/u.test(p[fine]))) fine++;
+    if (k > fine) continue;
     const vecchia = /^(?:da|from)$/u.test(p[i]) && i === k - 1 && cambiata(i) && p.slice(k + 1).some((x) => VERSO.test(x));
     if (!vecchia) return true;
   }
