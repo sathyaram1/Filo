@@ -343,7 +343,7 @@
   // L'annuncio con un modale davanti e un avverbio prima o dopo («dovrebbe essere», «will be», «è ancora», #2678.7): il
   // valore sta dopo di lui come dopo «è». Spazi senza a capo; il confine lo mette chi lo usa.
   const AVVERBI = 'sempre|ancora|ora|adesso|invece|attualmente|tuttora|già|anche|comunque|proprio|pure|di[^\\S\\n]+nuovo|now|still|always|currently|also|just|actually|again';
-  const MODALI = 'dovrebbe|potrebbe|deve|dovrà|può|potrà|should|must|might|could|would|will|may|can|shall';
+  const MODALI = 'dovrebbe|dovrebbero|potrebbe|potrebbero|deve|devi|devo|devono|dovrà|dovranno|può|puo|possono|potrà|potranno|should|must|might|could|would|will|may|can|shall';
   // Anche al passato e nei tempi composti («è diventata», «è stata cambiata in», «has been», «was set to», #2678.7), e
   // dopo chi l'ha cambiata («ho cambiato la password in …»): il verbo di cambio vale solo con «in», «a» o «to» dopo.
   const SP = '[^\\S\\n]+';
