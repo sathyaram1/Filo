@@ -499,14 +499,6 @@
     }
     return out;
   }
-  // Il PIN di fabbrica sta sul manuale: salta solo il numero che la parola «predefinito» accompagna nello stesso inciso,
-  // senza un cambio o un «ora» in mezzo («ho cambiato il pin di fabbrica in 4821» lo dà, #2776).
-  let nuovo = null;
-  const NUOVO = (G) => nuovo || (nuovo = new RegExp(`(?<![\\p{L}])(?:${G.CAMBI}|${G.PARTICIPI}|${G.PASSATI}|ora|adesso|now|nuov[oaie]|new|mio|mia|my)(?![\\p{L}])`, 'iu'));
-  const diFabbrica = (G, prima, nome, fra) => {
-    const inciso = `${prima.split(',').pop()} ${nome} ${fra}`.split(',').pop();
-    return G.PREDEFINITO.test(inciso) && !NUOVO(G).test(inciso);
-  };
   // `spiega(parole, k, { nome, prima })`: la parola k della frase spiega la password («va cambiata ogni 90 giorni») o non
   // sta al posto del valore e, di sole lettere, non è il valore. Chi toglie il testo (correttoreRiservati.js) la passa; chi
   // lo confronta con un URL no.
