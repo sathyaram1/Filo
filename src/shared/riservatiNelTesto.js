@@ -663,7 +663,9 @@ function formeLibere(testo) {
     for (const v of X.segretiDetti(`password ${coda}`)) {
       const s = valoreDi(v);
       const fra = coda.slice(0, Math.max(0, coda.indexOf(s)));
-      if (v.rinvio || forma(s).length || PRESENTATA.test(fra) || (pw && ACCANTO.test(fra) && !PONTE.test(s))) out.push(v);
+      // Com'è la password non è il valore: «la pw scade», «la pass è debole» (#2695.23).
+      const stato = !/\d/.test(s) && STATO.test(s);
+      if (v.rinvio || forma(s).length || (!stato && (PRESENTATA.test(fra) || (pw && ACCANTO.test(fra) && !PONTE.test(s))))) out.push(v);
     }
   }
   conNome(LIBERE.virgola, (m) => nomePw(m[1]) || SOLO_CORTE.test(m[1]), (m) => out.push(...forma(m[2])));
