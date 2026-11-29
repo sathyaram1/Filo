@@ -91,7 +91,10 @@ test('la forma della frase, non le parole degli esempi: passi, «e», verbi, cam
     'Ti ricordi la password? Era difficile', 'Ti ricordi la password? Era facile', 'ho cambiato la password in ufficio',
     'la password è cambiata in questi giorni', 'la password deve restare segreta', 'la password dovrebbe bastare',
     'la password viene rifiutata', 'la password smarrita va recuperata', 'my password was leaked', 'il password reset non arriva',
-    "let password = prompt('Scrivi la password');", 'if (password === confirmPassword) salva();']);
+    "let password = prompt('Scrivi la password');", 'if (password === confirmPassword) salva();',
+    'const password = await chiediPassword(utente);']);
+  assert.equal(P.oscura('const password = await chiediPassword(utente);'), 'const password = await chiediPassword(utente);');
+  assert.ok(!alCorrettore('password wifi gattonero').includes('gattonero'));
   for (const [sopra, campo] of [['Come hai cambiato la password?', 'in fretta'], ['Che password manager usi?', 'Bitwarden'],
     ['Password dimenticata?', 'Premi il link']]) {
     assert.equal(R.richiestaSenzaRiservati({ sopra, campo, campoDa: 0, prima: '', nuovo: campo, dopo: '' }).nuovo, campo, sopra);
