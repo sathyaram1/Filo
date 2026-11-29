@@ -262,7 +262,11 @@ function riservatiIn(testo) {
   // Un numero a gruppi dopo il nome del pin («arrivato il 4-8-2021») è un codice dove lo è per il pavimento, che
   // distingue una data, o subito dopo l'annuncio («pin: 12-05-1990»): il resto lo lascia a ogni modello (#2692.10).
   let delPavimento = null;
-  const annunciato = (v) => new RegExp(`(?:[:=]|(?<![\\p{L}])(?:è|e'|is|ist|es|est))\\s*${esc(String(v))}`, 'u').test(l);
+  // L'annuncio con l'elenco di tutto Filo: «il pin era 12-05-1990», «sarà …».
+  const annunciato = (v) => [...l.matchAll(new RegExp(esc(String(v)), 'gu'))].some((m) => {
+    const davanti = l.slice(0, m.index).trimEnd();
+    return /[:=：]$/u.test(davanti) || RT().PRESENTA_DATO.has((davanti.match(/(\S+)$/u) || [])[1] || '');
+  });
   const aGruppi = (v) => v.regola === 'codice' && /\d[-/.]\d/.test(v.valore) && !annunciato(v.valore)
     && !(delPavimento || (delPavimento = (() => { try { return PAV().trova(testo).map((x) => String(x.valore)); } catch (_) { return []; } })()))
       .some((x) => x.replace(/\D/g, '').includes(String(v.valore).replace(/\D/g, '')));
