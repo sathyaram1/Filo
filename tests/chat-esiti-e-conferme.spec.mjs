@@ -70,7 +70,7 @@ test('#1130.2 una proposta ferma sulla conferma, senza testo, resta nella chat r
   const ch = await chiamateAlModello(app);
   const storia = ch[ch.length - 1];
   expect(rispostaA(storia, 'segnala che il timer non suona'), 'il modello sa cosa aveva proposto, e che non è fatto')
-    .toMatch(/NON riuscita: [^\n]*feedback[^\n]*perché: detto no alla conferma/i);
+    .toMatch(/NON fatta, l'utente ha detto NO alla conferma \(non riproporla da te[^\n]*\): [^\n]*feedback/i);
   expect(turniVuoti(storia), 'nessun turno vuoto va al modello').toEqual([]);
   await ripristina(app);
 });
