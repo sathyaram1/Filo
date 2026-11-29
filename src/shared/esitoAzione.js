@@ -475,9 +475,15 @@
       ...(o.rimessi === true ? { rimessi: true } : {}),
     }),
   };
+  // I bottoni che aprono qualcosa coi loro argomenti: solo quello che il bottone della diretta avrebbe aperto.
+  const AMMESSA = {
+    NAVIGA: (a) => !!linkDi(a) || !!(global.SN_RIGHE_ATTIVITA && global.SN_RIGHE_ATTIVITA.apribileComunque(a)),
+    APRI_FILE: (a) => percorsoDelDisco(a.percorso || a.path),
+  };
   function ridisegnoDi(x) {
     const type = String((x && x.type) || '').toUpperCase();
     if (!TIPO.test(type) || SENZA_BOTTONE_RIAPERTA.includes(type)) return null;
+    if (AMMESSA[type] && !AMMESSA[type]({ ...x, type })) return null;
     const azione = azioneDi(x);
     if (!azione) return null;
     const grezzo = x._output && typeof x._output === 'object' && !Array.isArray(x._output) ? x._output : null;
