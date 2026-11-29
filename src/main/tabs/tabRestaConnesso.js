@@ -300,7 +300,7 @@ const restaConnessoMethods = {
     if (!wc || wc.isDestroyed() || !pwc || !/^https?:/i.test(url)) return null;
     const sito = Cookies.registrableOf(url);
     if (!sito) return null;
-    const seguita = { wc, sito, pagine: [], daSola: true };
+    const seguita = { wc, sito, allApertura: wc.getURL(), pagine: [], daSola: true };
     pwc.on('did-navigate', (_e, u) => { seguita.pagine.push(String(u || '')); });
     pwc.on('did-navigate-in-page', (_e, u, principale) => { if (principale) seguita.pagine.push(String(u || '')); });
     // La cornice della finestra (e Filo) la chiudono da qui; window.close() della pagina, o della scheda, no.
