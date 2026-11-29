@@ -225,8 +225,11 @@ function riservatiIn(testo) {
   const aGruppi = (v) => v.regola === 'codice' && /\d[-/.]\d/.test(v.valore) && !annunciato(v.valore)
     && !(delPavimento || (delPavimento = (() => { try { return PAV().trova(testo).map((x) => String(x.valore)); } catch (_) { return []; } })()))
       .some((x) => x.replace(/\D/g, '').includes(String(v.valore).replace(/\D/g, '')));
+  // «scaduto nel 2021»: l'anno dopo «nel» dice quando, con la regola del guardiano.
+  const anno = (v) => v.regola === 'codice' && G && G.annoDelDiscorso
+    && [...l.matchAll(new RegExp(`(\\p{L}+)\\s+${esc(String(v.valore))}(?!\\p{N})`, 'gu'))].some((m) => G.annoDelDiscorso(m[1], v.valore));
   for (const t of [l, ...RT().lettureDelNome(testo).map((x) => x.toLowerCase())]) {
-    try { if (X && X.segretiDetti) out.push(...X.segretiDetti(t, { spiega }).filter((v) => !aGruppi(v))); } catch (_) {}
+    try { if (X && X.segretiDetti) out.push(...X.segretiDetti(t, { spiega }).filter((v) => !aGruppi(v) && !anno(v))); } catch (_) {}
   }
   // Una carta mentre la si scrive: due gruppi da quattro cifre sono già metà numero, e il resto arriva al controllo dopo.
   for (const m of testo.matchAll(GRUPPI_DI_CARTA)) out.push({ valore: m[0].replace(/ /g, '') });
