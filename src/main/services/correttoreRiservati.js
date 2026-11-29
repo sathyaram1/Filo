@@ -122,16 +122,20 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   const ultima = p.slice(k + 1).every((x) => !x || IN_CODA.test(x));
   // «la password e gattonero»: la «e» vale «è» solo subito dopo il nome e col valore in fondo.
   if (k === 1 && /^e['’]?$/u.test(p[0])) return !ultima;
+  // Prima del valore solo di cosa è e le parole che spiegano («password scaduta ieri nuova gattonero»).
+  const spiegate = coperte(parole);
   let j = 0;
   while (j < k) {
     if (DI.test(p[j]) && j + 1 < k) j += 2;
-    else if (DETERMINA.test(p[j]) || AVVERBIO().test(p[j]) || DI_COSA.test(p[j]) || APOSTROFATA.test(p[j])) j += 1;
+    else if (DETERMINA.test(p[j]) || AVVERBIO().test(p[j]) || DI_COSA.test(p[j]) || APOSTROFATA.test(p[j]) || spiegate[j]) j += 1;
     else break;
   }
   if (j < k) return true;
   // Una parola sola fra virgolette subito dopo il nome è il valore; due o più sono una voce («password «Gestisci account»»).
   if (/^[«“„"'‘]/u.test(parole[k]) && /[»”"'’]$/u.test(parole[k])) return false;
-  return !ultima;
+  // Dopo il valore la frase può dire com'è: «la password gattonero vale per 30 giorni», «… non funziona».
+  const poi = p[k + 1] || '';
+  return !(ultima || STATO.test(poi) || RT().PRESENTA_DATO.has(poi) || /^(?:vale|valgono|dura|serve)$/u.test(poi));
 }
 function spiega(parole, k, posto) {
   if (!PAV().SPIEGA || !RT().PRESENTA_DATO) return false;
