@@ -2,6 +2,7 @@
 // fidata»; l'owner la segna, e la toglie, da qui o dal tasto destro. Una fidata dalla nascita non ha né l'uno né l'altro.
 import { test, expect } from './fixtures/electron.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const tab = (page, t) => page.locator(`.mg-tab[data-tab="${t}"]`);
 const riga = (page, id) => page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`);
@@ -95,15 +96,18 @@ test('dal tasto destro: «Segna fidata…» apre la domanda con le note, «Togli
   await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [NON_FIDATA, FIDATA] });
   await fiduciaComeIlServer(app);
   const page = await apriArchivio(app, openTab);
-  const menu = page.locator('.mg-ctxmenu, .sn-select-pop').last();
+  // A icone (#2555): le voci sono icone o varianti nel menu di un'icona.
+  const menu = menuDi(page);
 
   await riga(page, 'D-81').click({ button: 'right' });
-  await expect(menu).not.toContainText('fidata');
-  await expect(menu).not.toContainText('fiducia');
-  await page.keyboard.press('Escape');
+  await expect(menu.principale).toBeVisible();
+  const voci = (await menu.vociScritte()).join('\n');
+  expect(voci).not.toContain('fidata');
+  expect(voci).not.toContain('fiducia');
+  await expect.poll(async () => { await page.keyboard.press('Escape'); return menu.pannelli.count(); }).toBe(0);
 
   await riga(page, 'D-80').click({ button: 'right' });
-  await menu.getByText('Segna fidata…').click();
+  await menu.scegli('Segna fidata…');
   const k = dq(page, 'D-80');
   await expect(k.locator('details.mg-dq-note')).toHaveAttribute('open', '');
   expect(await app.evaluate(() => globalThis.__mandati.length), 'dal menu la fiducia non si dà senza leggere').toBe(0);
@@ -111,7 +115,7 @@ test('dal tasto destro: «Segna fidata…» apre la domanda con le note, «Togli
   await expect(k.locator('.mg-dq-meta .mg-dq-fiducia')).toHaveText('Fidata');
 
   await riga(page, 'D-80').click({ button: 'right' });
-  await menu.getByText('Togli fiducia').click();
+  await menu.scegli('Togli fiducia');
   await expect(k.locator('.mg-dq-meta .mg-dq-fiducia')).toHaveText('Non fidata');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_fiducia', id: 'D-80', fidata: false });
 });

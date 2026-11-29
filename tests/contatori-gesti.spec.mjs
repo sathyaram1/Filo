@@ -9,6 +9,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { EDITOR, aggiungiStrumento, strumento } from './helpers/strumentiEditor.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const SHOTS = 'tests/.shots';
 
@@ -150,16 +151,16 @@ test('le carte della home: l’uso per colonna e gesto, le mosse scritte dal mai
   const editor = home.locator('#tieni .dash-carta[data-chiave="editor"]');
   await expect(editor).toBeVisible({ timeout: 10_000 });
   await editor.click({ button: 'right' });
-  await expect(home.locator('.dash-menu')).toBeVisible();
+  await expect(menuDi(home).principale).toBeVisible();
   await expect.poll(() => conto(app, 'carta_home', 'editor', 'destra|tasto_destro'), { timeout: 8_000 }).toBe(1);
-  await home.locator('.dash-menu-voce', { hasText: 'Togli dalla home' }).click();
+  await menuDi(home).scegli('Togli dalla home');
   await expect(editor).toHaveCount(0);
   await expect.poll(() => conto(app, 'carta_home', 'editor', 'togli'), { timeout: 8_000 }).toBe(1);
 
   const altro = home.locator('#altro');
   const box = await altro.boundingBox();
   await home.mouse.click(box.x + box.width - 4, box.y + 4, { button: 'right' });
-  await home.locator('.dash-menu-voce', { hasText: 'Rimetti le carte' }).click();
+  await menuDi(home).scegli('Rimetti le carte');
   await expect(editor).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => conto(app, 'carta_home', 'tutte', 'ripristina'), { timeout: 8_000 }).toBe(1);
   expect(await conto(app, 'ripristino', 'carte_home')).toBe(1);
@@ -240,10 +241,10 @@ test('l’Editor conta per tipo lo strumento aggiunto, spostato e tolto dal pann
   await aggiungiStrumento(page, 'settings');
   await expect.poll(() => conto(app, 'modulo_editor', 'settings', 'aggiunto'), { timeout: 8_000 }).toBe(1);
   await strumento(page, 'comment').locator('.pd-contenuto').click({ button: 'right' });
-  await page.locator('.pd-menu .sn-select-option', { hasText: 'Sposta su' }).click();
+  await menuDi(page).scegli('Sposta su');
   await expect.poll(() => conto(app, 'modulo_editor', 'comment', 'spostato'), { timeout: 8_000 }).toBe(1);
   await strumento(page, 'word-count').locator('.pd-contenuto').click({ button: 'right' });
-  await page.locator('.pd-menu .sn-select-option', { hasText: 'Togli dal pannello' }).click();
+  await menuDi(page).scegli('Togli dal pannello');
   await expect(strumento(page, 'word-count')).toHaveCount(0);
   await expect.poll(() => conto(app, 'modulo_editor', 'word-count', 'tolto'), { timeout: 8_000 }).toBe(1);
   await strumento(page, 'comment').locator('.ed-cm-nuovo').click();

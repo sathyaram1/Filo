@@ -10,6 +10,12 @@ import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from './hel
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
+// Le voci del menu di una parola spiegata, a icone (#2555).
+async function vociSpiega(page) {
+  await expect(menuDi(page).principale).toBeVisible();
+  return menuDi(page).vociScritte();
+}
+
 const SHOTS = join(dirname(fileURLToPath(import.meta.url)), '.shots');
 const SVG = '<svg viewBox="0 0 40 20"><script>window.parent.__svgEseguito = true; window.__svgEseguito = true;</script>'
   + '<rect x="2" y="4" width="16" height="12" rx="3" fill="#c45a3b" onload="window.__svgEseguito = true"/>'
@@ -83,16 +89,17 @@ test('una risposta con due termini spiegati: passaggio, annidati, clic, Esc, tas
 
   // Tasto destro: le due voci; «Copia la spiegazione» copia il testo della spiegazione.
   await parola(page, 'cache').click({ button: 'right' });
-  const menu = page.locator('.filo-spiega-menu');
-  await expect(menu.locator('.filo-spiega-voce')).toHaveText(['Spiegami di più', 'Copia la spiegazione']);
-  await menu.locator('[data-voce="copia"]').click();
-  await expect(menu).toHaveCount(0);
+  // A icone come ogni menu di Filo (#2555): le stesse voci, ogni icona seguita dalle varianti del suo verbo.
+  const menu = menuDi(page);
+  expect(await vociSpiega(page)).toEqual(['Spiegami di più', 'Copia la spiegazione']);
+  await menu.scegli('Copia la spiegazione');
+  await expect(menu.pannelli).toHaveCount(0);
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Una copia vicina dei dati, per non chiederli di nuovo.');
 
   // «Spiegami di più» arriva in chat, nella stessa conversazione, senza toccare quello che stavi scrivendo.
   await page.locator('#input').fill('bozza che resta');
   await parola(page, 'DNS').click({ button: 'right' });
-  await page.locator('.filo-spiega-menu [data-voce="piu"]').click();
+  await menuDi(page).scegli('Spiegami di più');
   await expect(page.locator('.dash-bubble-user').last()).toHaveText('Spiegami di più su «DNS».');
   await expect(page.locator('.dash-bubble-filo').last()).toContainText('Il DNS è la rubrica di internet.');
   const chiamate = await chiamateAlModello(app);
@@ -138,7 +145,7 @@ test('nel riquadro di «Spiega» la parola spiegata si apre, e «Spiegami di pi�
   await expect(riquadri(page)).toHaveCount(1);
   await expect(riquadri(page)).toContainText('Un\'assemblea di vescovi');
   await termine.click({ button: 'right' });
-  await page.locator('.filo-spiega-menu [data-voce="piu"]').click();
+  await menuDi(page).scegli('Spiegami di più');
   await expect(page.locator('.sn-popup-body .sn-msg-user .sn-msg-text').last()).toHaveText('Spiegami di più su «sinodo».');
   await expect(page.locator('.sn-popup-body')).toContainText('convocato dal Papa', { timeout: 15_000 });
   const richieste = await app.evaluate(() => globalThis.__spiegaRichieste);
@@ -191,7 +198,7 @@ test('nella chat dei Mazzi la risposta ha le spiegazioni al passaggio, e le cart
   await risposta.locator('.filo-spiega').hover();
   await expect(riquadri(page)).toContainText('Le carte che ti danno mana in più');
   await risposta.locator('.filo-spiega').click({ button: 'right' });
-  await page.locator('.filo-spiega-menu [data-voce="piu"]').click();
+  await menuDi(page).scegli('Spiegami di più');
   await expect(page.locator('.dk-msg-user').last()).toHaveText('Spiegami di più su «ramp».');
   await expect(page.locator('.dk-msg-bot').last().locator('.dk-msg-text')).toContainText('Il ramp accelera il mana.');
   expect((await app.evaluate(() => globalThis.__mazziRichieste)).at(-1)).toContain('Spiegami di più su «ramp».');
@@ -216,8 +223,8 @@ for (const url of ['filo://feedback/feedback.html', 'filo://manage/manage.html']
     await termine.hover();
     await expect(riquadri(page)).toContainText('Traduce il nome di un sito');
     await termine.click({ button: 'right' });
-    await expect(page.locator('.filo-spiega-menu .filo-spiega-voce')).toHaveText(['Copia la spiegazione']);
-    await page.locator('.filo-spiega-menu [data-voce="copia"]').click();
+    expect(await vociSpiega(page)).toEqual(['Copia la spiegazione']);
+    await menuDi(page).scegli('Copia la spiegazione');
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Traduce il nome di un sito nel suo indirizzo.');
   });
 }
@@ -261,8 +268,8 @@ test('nella home una parola spiegata dentro un riquadro chiede di più nella ste
   await parola(page, 'DNS').click();
   await expect(riquadri(page)).toHaveCount(1);
   await riquadri(page).first().locator('.filo-spiega', { hasText: 'indirizzo IP' }).click({ button: 'right' });
-  await expect(page.locator('.filo-spiega-menu .filo-spiega-voce')).toHaveText(['Spiegami di più', 'Copia la spiegazione']);
-  await page.locator('.filo-spiega-menu [data-voce="piu"]').click();
+  expect(await vociSpiega(page)).toEqual(['Spiegami di più', 'Copia la spiegazione']);
+  await menuDi(page).scegli('Spiegami di più');
   await expect(page.locator('.dash-bubble-user').last()).toHaveText('Spiegami di più su «indirizzo IP».');
   await ripristina(app);
 });
@@ -308,8 +315,8 @@ test('nell\'Aiuto sui siti la parola spiegata apre il riquadro, e «Spiegami di 
   await expect(riquadri(aiuto)).toHaveCount(1);
   await aiuto.keyboard.press('Escape');
   await termine.click({ button: 'right' });
-  await expect(aiuto.locator('.filo-spiega-menu .filo-spiega-voce')).toHaveText(['Spiegami di più', 'Copia la spiegazione']);
-  await aiuto.locator('.filo-spiega-menu [data-voce="piu"]').click();
+  expect(await vociSpiega(aiuto)).toEqual(['Spiegami di più', 'Copia la spiegazione']);
+  await menuDi(aiuto).scegli('Spiegami di più');
   await expect.poll(() => app.evaluate(() => globalThis.__aiutoSp.chiamate.length)).toBe(2);
   expect(await app.evaluate(() => globalThis.__aiutoSp.chiamate[1])).toContain('Spiegami di più su «DNS».');
   await app.evaluate(() => {

@@ -192,7 +192,8 @@ async function rightClickTab(shell) {
 async function readMenuOnce(app, needle) {
   for (const w of app.windows()) {
     try {
-      const t = await w.evaluate((n) => (document.body && document.body.innerText.includes(n) ? document.body.innerText : null), needle);
+      // Il menu della linguetta è a icone (#2555): i nomi stanno nel documento, non disegnati.
+      const t = await w.evaluate((n) => (document.body && document.body.textContent.includes(n) ? document.body.textContent : null), needle);
       if (t != null) return t;
     } catch (_) {}
   }
@@ -216,7 +217,7 @@ async function tryClick(app, needle, labelRe) {
   for (const w of app.windows()) {
     try {
       const r = await w.evaluate(({ n, l }) => {
-        if (!document.body || !document.body.innerText.includes(n)) return 'no';
+        if (!document.body || !document.body.textContent.includes(n)) return 'no';
         const btn = [...document.querySelectorAll('button.item')].find((b) => new RegExp(l).test(b.textContent));
         if (!btn) return 'no';
         btn.click();

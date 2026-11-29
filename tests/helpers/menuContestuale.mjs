@@ -31,6 +31,51 @@ export function superficieDelMenu(scheda) {
 export function menuDi(scheda) {
   const superficie = superficieDelMenu(scheda);
   const locator = (sel, opzioni) => superficie.locator(sel, opzioni);
+  const voce = (testo) => locator('.sn-menu-item, .sn-menu-griglia .sn-menu-row-btn:not(.sn-menu-row-overflow)', { hasText: testo });
+  const piu = locator('.sn-menu-griglia .sn-menu-row-overflow');
+  // Il gesto dell'utente: un'azione rara sta dietro il «+», e prima di cliccarla si apre il «+» (#2555).
+  // Un nome che non è un'icona è una variante: sta nel menu di un'icona dello stesso verbo, e la si cerca lì.
+  // Il menu di un'icona si chiude con la freccia a sinistra (Esc chiuderebbe tutto): sennò copre le icone accanto.
+  async function chiudiSub() {
+    const prima = locator('.sn-menu-sub .sn-menu-item').first();
+    if (!(await prima.isVisible().catch(() => false))) return;
+    await prima.press('ArrowLeft');
+    await locator('.sn-menu-sub').first().waitFor({ state: 'detached', timeout: 2000 }).catch(() => {});
+  }
+  // Apre uno dopo l'altro i menu delle icone che hanno varianti, finché uno ha `testo`: la voce, col suo menu aperto.
+  async function fraLeVarianti(testo) {
+    const conVarianti = locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia [data-sn-varianti="1"]:not([data-sn-verbo="paste"])');
+    for (let i = 0, n = await conVarianti.count(); i < n; i++) {
+      await scegli(conVarianti.nth(i), { button: 'right' });
+      await locator('.sn-menu-sub').first().waitFor({ state: 'visible', timeout: 2000 }).catch(() => {});
+      const sub = locator('.sn-menu-sub .sn-menu-item', { hasText: testo }).first();
+      if (await sub.isVisible().catch(() => false)) return sub;
+      await chiudiSub();
+    }
+    return null;
+  }
+  async function scegli(icona, opzioni) {
+    if (typeof icona === 'string') {
+      await locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
+      if (!(await voce(icona).count())) {
+        const sub = await fraLeVarianti(icona);
+        if (sub) return sub.click(opzioni);
+      }
+    }
+    const v = typeof icona === 'string' ? voce(icona).first() : icona;
+    await v.waitFor({ state: 'attached' });
+    if (!(await v.isVisible()) && await v.evaluate((b) => !!b.closest('.sn-menu-altro'))) {
+      await piu.click();
+      // Una voce appena scoperta conta un clic solo dopo mezzo secondo (RITARDO_MS in src/content/vistoDavvero.js).
+      await new Promise((ok) => setTimeout(ok, 600));
+    }
+    await v.click(opzioni);
+  }
+  // Una variante sta nel menu della sua icona, che si apre col tasto destro sull'icona.
+  async function variante(icona, testo) {
+    await scegli(icona, { button: 'right' });
+    await locator('.sn-menu-sub .sn-menu-item', { hasText: testo }).first().click();
+  }
   return {
     superficie,
     locator,
@@ -38,10 +83,47 @@ export function menuDi(scheda) {
     /** Ogni pannello del menu aperto, principale e sottomenu. */
     pannelli: locator('.sn-menu'),
     principale: locator('.sn-menu:not(.sn-menu-sub)'),
-    /** La prima voce del pannello principale: sotto la fila contestuale, che sta sempre in cima (#1434). */
-    primaVoce: locator('.sn-menu:not(.sn-menu-sub) > :not(.sn-menu-row):not(.sn-menu-sep):visible').first(),
-    voci: locator('.sn-menu-item'),
-    voce: (testo) => locator('.sn-menu-item', { hasText: testo }),
+    /** La prima voce del pannello principale: la prima icona della griglia, che sta sempre in cima (#1434, #2555). */
+    primaVoce: locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia .sn-menu-row-btn:visible').first(),
+    /** La prima proposta del correttore: il primo testo del menu, subito sotto la griglia delle icone (#2555). */
+    primaCorrezione: locator('.sn-menu:not(.sn-menu-sub) > .sn-menu-griglia + .sn-menu-correction'),
+    /** Le voci: le icone della griglia (il nome sta nell'icona, nascosto alla vista) e le voci scritte dei sottomenu. */
+    voci: locator('.sn-menu-item, .sn-menu-griglia .sn-menu-row-btn:not(.sn-menu-row-overflow)'),
+    voce,
+    /** Clic su una voce per il suo nome, aprendo prima il «+» se sta fra le rare. */
+    scegli,
+    /** Tasto destro sull'icona (nome o locator) e clic sulla variante col testo dato. */
+    variante,
+    /** Le voci scritte dalla pagina come le elencava il menu a testo: ogni icona seguita dalle sue varianti. */
+    vociScritte: async () => {
+      const icone = locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia .sn-menu-row-btn:not(.sn-menu-row-overflow):not([data-sn-icon-id])');
+      const out = [];
+      for (let i = 0, n = await icone.count(); i < n; i++) {
+        const b = icone.nth(i);
+        out.push(await b.getAttribute('aria-label'));
+        if ((await b.getAttribute('data-sn-varianti')) !== '1') continue;
+        await scegli(b, { button: 'right' });
+        await locator('.sn-menu-sub').first().waitFor({ state: 'visible', timeout: 2000 });
+        out.push(...(await locator('.sn-menu-sub .sn-menu-item').allTextContents()).map((t) => t.trim()));
+        await chiudiSub();
+      }
+      return out;
+    },
+    /** Vero se `testo` è un'icona del menu o una variante nel menu di un'icona (che resta aperto). */
+    haVoce: async (testo) => (await voce(testo).count()) > 0 || !!(await fraLeVarianti(testo)),
+    /** I nomi delle icone del menu principale, in ordine, anche quelle dietro il «+» (per `expect.poll`). */
+    nomi: () => locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia .sn-menu-row-btn:not(.sn-menu-row-overflow)')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))),
+    /** I nomi delle sole voci scritte dalla pagina (senza un id della disposizione): le azioni del suo menu, in ordine. */
+    scritte: () => locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia .sn-menu-row-btn:not(.sn-menu-row-overflow):not([data-sn-icon-id])')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))),
+    /** Un'icona della griglia per il suo verbo dell'elenco unico (`copy`, `save`…). */
+    icona: (verbo) => locator(`.sn-menu-griglia [data-sn-verbo="${verbo}"]`),
+    /** L'icona Incolla: il tasto destro su di lei apre la cronologia degli appunti. */
+    incolla: locator('.sn-menu-griglia [data-sn-verbo="paste"]'),
+    /** Il «+» che apre le azioni rare nello stesso menu. */
+    piu,
+    nome: locator('.sn-menu-nome'),
     sottomenu: locator('.sn-menu-sub'),
   };
 }

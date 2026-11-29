@@ -3,6 +3,7 @@
 // di lavoro), Rinomina… ed Elimina…, con l'animazione al passaggio come gli altri menu.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const CARDS = {
   'c-bolt': {
@@ -143,8 +144,10 @@ test('Esporta… dal tasto destro sulla scheda dà lo stesso testo dell\'export 
   await seedLibrary(app, page);
 
   await scheda(page, 'Fulmini').click({ button: 'right' });
-  await expect(page.locator('.dk-ctxmenu .sn-select-option')).toHaveText(['Duplica', 'Esporta…', 'Rinomina…', 'Elimina…']);
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Esporta…' }).click();
+  // A icone (#2555): le stesse azioni nello stesso ordine, accanto a quelle di ogni menu.
+  const azioni = ['Duplica', 'Esporta…', 'Rinomina…', 'Elimina…'];
+  await expect.poll(async () => (await menuDi(page).nomi()).filter((n) => azioni.includes(n))).toEqual(azioni);
+  await menuDi(page).scegli('Esporta…');
   const ta = page.locator('.dk-io-overlay .dk-io-textarea');
   await expect(ta).toHaveValue(/1 Lightning Bolt/);
   const dallaLibreria = await ta.inputValue();
@@ -171,7 +174,7 @@ test('Rinomina… dal tasto destro: il nome nuovo compare sulla scheda, al suo p
 
   // Esc annulla, un nome vuoto lascia quello di prima.
   await scheda(page, 'Artefatti').click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Rinomina…' }).click();
+  await menuDi(page).scegli('Rinomina…');
   const campo = page.locator('#deckGrid .dk-card-rename');
   await expect(campo).toBeFocused();
   await expect(campo).toHaveValue('Artefatti');
@@ -181,7 +184,7 @@ test('Rinomina… dal tasto destro: il nome nuovo compare sulla scheda, al suo p
   await expect(cards.nth(pos).locator('.sn-card-title')).toHaveText('Artefatti');
 
   await scheda(page, 'Artefatti').click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Rinomina…' }).click();
+  await menuDi(page).scegli('Rinomina…');
   await campo.fill('   ');
   await campo.press('Enter');
   await expect(campo).toHaveCount(0);
@@ -189,7 +192,7 @@ test('Rinomina… dal tasto destro: il nome nuovo compare sulla scheda, al suo p
 
   // Clic, spazio e Invio dentro il campo restano al campo: la scheda non apre il mazzo.
   await scheda(page, 'Artefatti').click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Rinomina…' }).click();
+  await menuDi(page).scegli('Rinomina…');
   await campo.fill('Goblin');
   for (const tema of ['light', 'dark']) {
     await page.evaluate((t) => window.SN_PAGE_BOOTSTRAP.applyTheme(t), tema);
@@ -221,7 +224,7 @@ test('una rinomina lasciata a metà si salva prima che il banco di lavoro rilegg
   const ids = await seedLibrary(app, page);
 
   await scheda(page, 'Fulmini').click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Rinomina…' }).click();
+  await menuDi(page).scegli('Rinomina…');
   await page.locator('#deckGrid .dk-card-rename').fill('Burn');
   // Con il campo ancora aperto si va al mazzo da un'altra strada (link, cronologia).
   await page.evaluate((id) => { location.hash = `#/deck/${encodeURIComponent(id)}`; }, ids.Fulmini);
@@ -235,9 +238,10 @@ test('le voci del menu della scheda si accendono al passaggio del mouse', async 
   await seedLibrary(app, page);
 
   await scheda(page, 'Fulmini').click({ button: 'right' });
-  const voce = page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Rinomina…' });
+  const voce = menuDi(page).voce('Rinomina…');
   const fondo = () => voce.evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(await voce.evaluate((el) => getComputedStyle(el).transitionProperty)).toContain('background-color');
+  // L'icona del menu (#2555) anima `background`, che comprende il colore di fondo.
+  expect(await voce.evaluate((el) => getComputedStyle(el).transitionProperty)).toMatch(/\bbackground(-color)?\b/);
   await page.mouse.move(0, 0);
   const prima = await fondo();
   await voce.hover();

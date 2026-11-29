@@ -61,9 +61,9 @@ const riservaAperta = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow
 const sitiScelti = (app) => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).menuDelSito.siti);
 
 async function primaVoce(page) {
-  const menu = menuDi(page).locator('.sn-menu').first();
-  await expect(menu).toBeVisible();
-  return (await menu.locator('button .sn-menu-label').first().innerText()).trim();
+  const prima = menuDi(page).primaVoce;
+  await expect(prima).toBeVisible();
+  return (await prima.getAttribute('aria-label')).trim();
 }
 
 // La scelta arriva alla scheda con la spinta delle impostazioni: si riprova finché il tasto destro non apre `atteso`.
@@ -78,7 +78,7 @@ async function tastoDestroApre(page, atteso) {
 
 async function scegliMenuDelSito(page, dove = '#area') {
   await page.locator(dove).click({ button: 'right', position: { x: 60, y: 50 } });
-  const voce = menuDi(page).locator('.sn-menu .sn-menu-split-main', { hasText: 'Menu di Sito di prova' });
+  const voce = menuDi(page).icona('siteMenu').and(menuDi(page).voce('Menu di Sito di prova'));
   await expect(voce).toBeVisible();
   await voce.click();
 }
@@ -90,7 +90,7 @@ test('«Menu di <sito>» in cima apre il menu della pagina nello stesso punto, e
   // Il sito non ha visto il tasto destro che ha aperto il menu di Filo.
   expect(await page.evaluate(() => window.aperture)).toBe(0);
 
-  await menuDi(page).locator('.sn-menu .sn-menu-split-main', { hasText: 'Menu di Sito di prova' }).click();
+  await menuDi(page).icona('siteMenu').click();
   await expect(page.locator('#menu-suo')).toBeVisible();
   await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
   const posto = await page.evaluate(() => {
@@ -103,7 +103,7 @@ test('«Menu di <sito>» in cima apre il menu della pagina nello stesso punto, e
   expect(await riservaAperta(app)).toBe(false);
 });
 
-const vociDelSito = (page) => menuDi(page).locator('.sn-menu .sn-menu-split-main', { hasText: /^Menu di/ });
+const vociDelSito = (page) => menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="siteMenu"]', { hasText: /^Menu di/ });
 
 // L'altra porta standard per ascoltare il tasto destro: il gestore oncontextmenu, da script o come attributo.
 const COL_GESTORE = (registra, attributo) => MENU_SUO
@@ -182,15 +182,15 @@ test('scelto tre volte, Filo propone una volta il menu del sito; accettato, il t
   await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
   await page.keyboard.press('Escape');
 
-  // Shift porta al menu di Filo, che dalla freccia della voce rimette le cose com'erano.
+  // Shift porta al menu di Filo, che dal menu dell'icona (tasto destro su di lei) rimette le cose com'erano.
   const prima = await page.evaluate(() => window.aperture);
   await page.keyboard.down('Shift');
   await page.locator('#area').click({ button: 'right', position: { x: 30, y: 30 } });
   await page.keyboard.up('Shift');
-  expect(await primaVoce(page)).toBe('Menu di Sito di prova');
+  // Shift col clic estende la selezione: le icone del testo vengono prima, «Menu di» c'è lo stesso (#2555).
+  await expect(menuDi(page).icona('siteMenu')).toHaveAttribute('aria-label', 'Menu di Sito di prova');
   expect(await page.evaluate(() => window.aperture)).toBe(prima);
-  await menuDi(page).locator('.sn-menu .sn-menu-split-arrow').first().hover();
-  await menuDi(page).locator('.sn-menu-sub .sn-menu-item', { hasText: 'Col tasto destro apri il menu di Filo' }).click();
+  await menuDi(page).variante(menuDi(page).icona('siteMenu'), 'Col tasto destro apri il menu di Filo');
   await expect.poll(() => sitiScelti(app)).toEqual([]);
   await tastoDestroApre(page, menuDi(page).locator('.sn-menu'));
   expect(await page.evaluate(() => window.aperture)).toBe(prima);
@@ -205,8 +205,8 @@ test('scelto tre volte, Filo propone una volta il menu del sito; accettato, il t
 test('la scelta si fa anche dalla freccia della voce, e si toglie dalle Preferenze', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, MENU_SUO, { pubblico: true });
   await page.locator('#area').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu .sn-menu-split-arrow').first().hover();
-  await menuDi(page).locator('.sn-menu-sub .sn-menu-item', { hasText: 'Aprilo subito col tasto destro' }).click();
+  // La «freccia» è il menu dell'icona, col tasto destro su di lei (#2555).
+  await menuDi(page).variante(menuDi(page).icona('siteMenu'), 'Aprilo subito col tasto destro');
   await expect.poll(() => sitiScelti(app)).toEqual(['sito-pubblico.test']);
   await tastoDestroApre(page, page.locator('#menu-suo'));
 

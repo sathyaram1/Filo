@@ -150,10 +150,22 @@
     return !!p && p !== 'darwin' && p !== 'win32';
   }
 
+  // Gli scatti che Ctrl +/− raggiunge da `corrente`, `quanti` per parte, dentro i limiti: i valori dell'icona della
+  // dimensione nel tasto destro (#2555), con le stesse regole dei tasti. La rotella sull'icona arriva anche oltre.
+  function scatti(corrente, quanti = 6) {
+    const base = Number.isFinite(Number(corrente)) ? Number(corrente) : 0;
+    const out = [];
+    for (let k = -quanti; k <= quanti; k++) {
+      const p = percentuale(limita(base + k * PASSO));
+      if (!out.includes(p)) out.push(p);
+    }
+    return out.sort((a, b) => a - b);
+  }
+
   global.SN_ZOOM = {
     BASE, PASSO, VERSI, GESTI, CIFRE_CAMPO,
     MIN_LIVELLO, MAX_LIVELLO, MIN_PERCENTUALE, MAX_PERCENTUALE,
-    percentuale, livello, limita, leggiPercentuale, risolvi,
+    percentuale, livello, limita, leggiPercentuale, risolvi, scatti,
     tastoZoom, gestoValido, tastoCampo, tastoPerCampo, centraleIncolla,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

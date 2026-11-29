@@ -212,9 +212,11 @@ const MARGIN = 26;
 
 // Dove sta la finestra del menu, in coordinate schermo: il menu ancorato a `x`, il bordo alto ~6px sotto `y`.
 function posizione(parentWin, entries, x, y) {
-  const WIDTH = computeMenuWidth(entries);
+  const griglia = aGriglia(entries) ? misuraGriglia(entries) : null;
+  const WIDTH = griglia ? griglia.larghezza : computeMenuWidth(entries);
   let contentH = PAD * 2;
-  for (const e of entries) contentH += e && e.type === 'separator' ? SEP_H : ITEM_H;
+  if (griglia) contentH += griglia.altezza;
+  else for (const e of entries) contentH += e && e.type === 'separator' ? SEP_H : ITEM_H;
   const WIN_W = WIDTH + MARGIN * 2;
   const WIN_H = contentH + MARGIN * 2;
   const cb = parentWin.getContentBounds();
@@ -438,7 +440,7 @@ function postiDelleVoci(entries) {
   const posti = new Map();
   let n = 0;
   for (const e of entries || []) {
-    if (!e || e.type === 'separator' || e.disabled) continue;
+    if (!e || e.type === 'separator' || e.type === 'griglia' || e.disabled || e.info) continue;
     n += 1;
     const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
     if (!posti.has(valore)) posti.set(valore, n);
@@ -504,14 +506,29 @@ const SCRIPT_MENU = `(() => {
   let giro = 0;
   let i = -1;
   const voci = () => [...document.querySelectorAll('button.item')];
+  // Nel menu a icone il nome dell'icona sotto il puntatore o col fuoco sta nella riga fissa, subito.
+  const nome = (el) => {
+    const riga = document.querySelector('.nome');
+    if (riga) riga.textContent = (el && el.dataset && el.dataset.nome) || '';
+  };
   const segna = (n) => {
     const v = voci();
     if (!v.length) return;
     i = n < 0 ? -1 : n % v.length;
     v.forEach((b, k) => b.classList.toggle('attiva', k === i));
-    if (i >= 0) v[i].focus();
+    if (i >= 0) { v[i].focus(); nome(v[i]); }
     else if (document.activeElement) document.activeElement.blur();
   };
+  document.addEventListener('mouseover', (e) => {
+    const c = e.target.closest && e.target.closest('[data-nome]');
+    if (c || !document.querySelector('.griglia') || i < 0) nome(c);
+  });
+  // Il tasto destro su un'icona con le varianti apre le sue scelte (come la freccia delle voci a due zone).
+  document.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const c = e.target.closest && e.target.closest('[data-sub]');
+    if (c && api) api.select(c.dataset.sub, giro);
+  });
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-v]');
     if (b && api) api.select(b.dataset.v, giro);
@@ -529,6 +546,39 @@ const SCRIPT_MENU = `(() => {
   });
   document.addEventListener('keydown', (e) => {
     const n = voci().length;
+    const griglia = document.querySelector('.griglia');
+    if (griglia && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const col = Math.max(1, getComputedStyle(griglia).gridTemplateColumns.split(' ').length);
+      const celle = [...griglia.querySelectorAll('.cella')];
+      const qui = i >= 0 ? celle.indexOf(voci()[i]) : -1;
+      // Frecce nella griglia: le celle spente contano per la posizione, il fuoco va alla voce più vicina che si può usare.
+      const verso = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: col, ArrowUp: -col }[e.key];
+      // Le righe di testo sotto la griglia: ci si scende dall'ultima fila, e lì su e giù vanno in fila.
+      const riga = document.querySelector('button.item.riga');
+      if (riga && verso === col && qui >= 0 && qui + col >= celle.length) { e.preventDefault(); segna(voci().indexOf(riga)); return; }
+      const suRiga = i >= 0 && qui < 0;
+      if (suRiga && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); return; }
+      if (verso !== undefined && !suRiga) {
+        e.preventDefault();
+        // Senza fuoco: avanti è la prima voce, indietro l'ultima.
+        if (qui < 0) { segna(verso > 0 ? 0 : n - 1); return; }
+        let k = qui;
+        for (let giri = 0; giri < celle.length; giri++) {
+          k = (k + verso + celle.length) % celle.length;
+          const j = voci().indexOf(celle[k]);
+          if (j >= 0) { segna(j); return; }
+        }
+        return;
+      }
+      const t = e.key.length === 1 ? e.key.toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+      const c = t ? griglia.querySelector('[data-tasto="' + t + '"]') : null;
+      if (c) { e.preventDefault(); c.click(); return; }
+      if ((e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) && i >= 0 && voci()[i].dataset.sub) {
+        e.preventDefault();
+        if (api) api.select(voci()[i].dataset.sub, giro);
+        return;
+      }
+    }
     const passo = { ArrowDown: i + 1, ArrowUp: (i < 0 ? n : i) - 1 + n, Home: 0, End: n - 1 }[e.key];
     if (e.key === 'Escape') { if (api) api.close(giro); }
     else if (passo !== undefined) segna(passo);
@@ -565,7 +615,78 @@ const SCRIPT_MENU = `(() => {
 const ESCAPE = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' };
 const testoHTML = (v) => String(v == null ? '' : v).replace(/[<>&"']/g, (ch) => ESCAPE[ch]);
 
+// ── Il menu a icone (#2555): `{ type: 'griglia' }` in testa lo chiede. Le azioni sono icone, il nome sta in una riga
+// fissa sotto («nome · tasto»), e restano testo solo le righe che informano (`info: true`). Regole:
+// patterns/il-tasto-destro-e-a-icone.md.
+const CELLA = 36;
+const COLONNE_MAX = 6;
+const RIGA_NOME_H = 28;
+const RIGA_INFO_H = 26;
+const aGriglia = (entries) => !!(entries && entries[0] && entries[0].type === 'griglia');
+function partiDellaGriglia(entries) {
+  const celle = [];
+  const info = [];
+  const righe = [];
+  for (const e of entries || []) {
+    if (!e || e.type === 'separator' || e.type === 'griglia') continue;
+    if (e.info) info.push(e);
+    // Una voce con `hint` è un dato con la sua azione detta a parole (i permessi del sito, #2087): resta riga di testo.
+    else if (e.hint && !e.disabled) righe.push(e);
+    else celle.push(e);
+  }
+  // Un tasto per icona: la prima lettera del nome ancora libera.
+  const presi = new Set();
+  const tasti = celle.map((e) => {
+    const lettere = String(e.label || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+    const t = e.disabled ? '' : ([...lettere].find((c) => !presi.has(c)) || '');
+    if (t) presi.add(t);
+    return t;
+  });
+  const n = Math.max(1, celle.length);
+  const colonne = Math.ceil(n / Math.ceil(n / COLONNE_MAX));
+  return { celle, info, righe, tasti, colonne, file: Math.ceil(n / colonne) };
+}
+function misuraGriglia(entries) {
+  const p = partiDellaGriglia(entries);
+  // Larga quanto il nome più lungo nella sua riga («nome · tasto»), o la riga che informa.
+  const larghezza = Math.max(MENU_MIN_W, p.colonne * CELLA + 24,
+    ...p.celle.map((e) => 28 + Math.ceil((String(e.label || '').length + 4) * 7)),
+    ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)),
+    p.righe.length ? computeMenuWidth(p.righe) : 0);
+  return { larghezza: Math.min(MENU_MAX_W, larghezza),
+    altezza: p.file * CELLA + RIGA_NOME_H + p.info.length * RIGA_INFO_H + p.righe.length * ITEM_H + 8 };
+}
+function grigliaHTML(entries) {
+  const { celle, info, righe, tasti, colonne } = partiDellaGriglia(entries);
+  let html = `<div class="griglia" style="grid-template-columns:repeat(${colonne},${CELLA - 2}px)">`;
+  celle.forEach((e, k) => {
+    const nome = testoHTML(e.label || '');
+    const detto = testoHTML(tasti[k] ? `${e.label} · ${tasti[k].toUpperCase()}` : e.label || '');
+    const ico = iconSvg(e.icon, 18) || iconSvg('options', 18);
+    // Il nome resta nel documento ma non si disegna: lo dicono l'etichetta accessibile e la riga del nome.
+    const lbl = `<span class="lbl" hidden>${nome}</span>`;
+    if (e.disabled) {
+      html += `<div class="item disabled cella spenta" role="img" aria-label="${nome}" data-nome="${detto}"><span class="ico">${ico}</span>${lbl}</div>`;
+      return;
+    }
+    const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
+    const sub = e.subAction ? ` data-sub="${testoHTML('@action:' + String(e.subAction))}"` : '';
+    html += `<button class="item cella${sub ? ' con-varianti' : ''}" data-v="${testoHTML(valore)}" aria-label="${nome}"` +
+      ` data-nome="${detto}" data-tasto="${tasti[k]}"${sub}><span class="ico">${ico}</span>${lbl}</button>`;
+  });
+  html += '</div><div class="nome" aria-live="polite"></div>';
+  for (const e of info) html += `<div class="item disabled info">${testoHTML(e.label || '')}</div>`;
+  for (const e of righe) {
+    const ico = iconSvg(e.icon, 16);
+    const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
+    html += `<button class="item riga" data-v="${testoHTML(valore)}">${ico ? `<span class="ico">${ico}</span>` : ''}` +
+      `<span class="lbl">${testoHTML(e.label || '')}</span><span class="hint">${testoHTML(e.hint)}</span></button>`;
+  }
+  return html;
+}
+
 function vociHTML(entries) {
+  if (aGriglia(entries)) return grigliaHTML(entries);
   let items = '';
   for (const e of entries || []) {
     if (!e) continue;
@@ -651,7 +772,16 @@ html,body{background:transparent;overflow:hidden;height:100%}
   display:inline-flex;align-items:center;justify-content:center;
   flex:0 0 30px;cursor:pointer;color:var(--muted);
 }
-.subarrow:hover{background:rgba(196,90,59,0.12);color:rgba(196,90,59,0.95)}`;
+.subarrow:hover{background:rgba(196,90,59,0.12);color:rgba(196,90,59,0.95)}
+.griglia{display:grid;gap:2px;padding:4px 8px 0}
+.cella{width:${CELLA - 2}px;height:${CELLA - 2}px;padding:0;justify-content:center;border-radius:6px;position:relative}
+.cella .ico{width:18px;height:18px;flex:0 0 18px;color:var(--fg)}
+.cella.attiva .ico,.cella:hover .ico{color:rgba(196,90,59,0.95)}
+.cella.spenta{display:flex;align-items:center;opacity:.35;padding:0}
+.cella .lbl[hidden]{display:none}
+.cella.con-varianti::after{content:'';position:absolute;right:4px;bottom:4px;width:3px;height:3px;border-radius:50%;background:var(--muted)}
+.nome{padding:4px 12px 6px;min-height:${RIGA_NOME_H - 6}px;font-size:12px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info{padding:5px 14px;border-top:1px solid var(--border)}`;
 }
 
 // Lo stesso documento della finestra riusata, già con le voci: lo usano gli spec che ne misurano il layout.

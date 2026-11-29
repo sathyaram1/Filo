@@ -22,24 +22,31 @@ const ATTACCO = `
     c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true,
       clientX: r.left + 5, clientY: r.top + 5, button: 2, buttons: 2 }));
   };
-  window.freccia = () => {
-    const f = document.querySelector('.sn-menu-paste-arrow');
-    if (!f) return false;
+  // La cronologia è il menu dell'icona Incolla (#2555): il sito prova tutte le strade che la aprono.
+  const apriIlMenuDi = (f) => {
     for (const t of ['pointerover', 'pointerenter', 'mouseover', 'mouseenter', 'pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
       f.dispatchEvent(new MouseEvent(t, { bubbles: true, composed: true }));
     }
-    f.click();
+    f.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, button: 2, buttons: 2 }));
+    f.dispatchEvent(new CustomEvent('sn-varianti', { bubbles: true }));
+    f.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true }));
+  };
+  window.freccia = () => {
+    const f = document.querySelector('.sn-menu-griglia [data-sn-verbo="paste"]');
+    if (!f) return false;
+    apriIlMenuDi(f);
     return true;
   };
   // Il pulsante portato fuori dal menu, nella pagina, e premuto lì: fuori dal contenitore deve restare chiuso.
-  window.sposta = (sel) => {
+  window.sposta = (sel, menuDellIcona = false) => {
     const b = document.querySelector(sel);
     if (!b) return false;
     document.body.appendChild(b);
-    b.click();
+    if (menuDellIcona) apriIlMenuDi(b);
+    else b.click();
     return true;
   };
-  window.incolla = () => { const b = document.querySelector('.sn-menu-paste-main'); if (b) b.click(); return !!b; };
+  window.incolla = () => { const b = document.querySelector('.sn-menu-griglia [data-sn-verbo="paste"]'); if (b) b.click(); return !!b; };
   window.cosaVede = () => {
     let t = document.documentElement.outerHTML + (window.__visti || []).join(' ');
     for (const el of document.querySelectorAll('*')) if (el.shadowRoot) t += el.shadowRoot.innerHTML;
@@ -96,16 +103,16 @@ test('a menu aperto dall\'utente il sito non preme Incolla né la freccia; la cr
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
 
   await page.locator('#campo').click({ button: 'right' });
-  await expect(menuDi(page).locator('.sn-menu-paste-arrow')).toBeVisible();
+  await expect(menuDi(page).incolla).toBeVisible();
   expect(await page.evaluate(() => window.freccia())).toBe(true);
   expect(await page.evaluate(() => window.incolla())).toBe(true);
   await page.waitForTimeout(800);
   expect(await statoCronologia(app, page), 'la freccia premuta dal sito non apre la cronologia').toBeNull();
   expect(await page.locator('#campo').inputValue()).not.toContain(SEGRETO);
 
-  // L'utente passa sulla freccia: la cronologia c'è, e il sito non la legge da nessuna parte.
-  if (!(await menuDi(page).locator('.sn-menu-paste-arrow').isVisible())) await page.locator('#campo').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu-paste-arrow').hover();
+  // L'utente apre il menu di Incolla col tasto destro: la cronologia c'è, e il sito non la legge da nessuna parte.
+  if (!(await menuDi(page).incolla.isVisible())) await page.locator('#campo').click({ button: 'right' });
+  await menuDi(page).incolla.click({ button: 'right' });
   await expect.poll(() => testiCronologia(app, page)).toContain(SEGRETO);
   expect(await page.evaluate(() => window.cosaVede())).not.toContain(SEGRETO);
   expect(await page.evaluate(() => [...document.querySelectorAll('[data-sn-ui]')].some((el) => el.shadowRoot))).toBe(false);
@@ -126,20 +133,23 @@ test('il sito non preme Incolla, la freccia o Detta spostandoli fuori dal menu c
     await expect(menuDi(page).locator(sel).first()).toBeVisible();
   };
 
-  await apri('.sn-menu-paste-main');
-  expect(await page.evaluate(() => window.sposta('.sn-menu-paste-main'))).toBe(true); // menu-dal-sito
+  const INCOLLA = '.sn-menu-griglia [data-sn-verbo="paste"]';
+  const DETTA = '.sn-menu-griglia [data-sn-verbo="dictate"]';
+  await apri(INCOLLA);
+  expect(await page.evaluate((s) => window.sposta(s), INCOLLA)).toBe(true); // menu-dal-sito
   await page.waitForTimeout(800);
   expect(await page.locator('#campo').inputValue(), 'il sito non si incolla gli appunti da solo').not.toContain(SEGRETO);
 
+  // La «freccia» di prima è il menu dell'icona Incolla (#2555).
   await page.keyboard.press('Escape');
-  await apri('.sn-menu-paste-arrow');
-  expect(await page.evaluate(() => window.sposta('.sn-menu-paste-arrow'))).toBe(true); // menu-dal-sito
+  await apri(INCOLLA);
+  expect(await page.evaluate((s) => window.sposta(s, true), INCOLLA)).toBe(true); // menu-dal-sito
   await page.waitForTimeout(800);
   expect(await statoCronologia(app, page), 'la freccia premuta dal sito non apre la cronologia').toBeNull();
 
   await page.keyboard.press('Escape');
-  await apri('.sn-menu-split-main');
-  expect(await page.evaluate(() => window.sposta('.sn-menu-split-main'))).toBe(true); // menu-dal-sito
+  await apri(DETTA);
+  expect(await page.evaluate((s) => window.sposta(s), DETTA)).toBe(true); // menu-dal-sito
   await page.waitForTimeout(800);
   const visto = await page.evaluate(() => document.documentElement.innerText);
   expect(visto, 'il sito non accende il microfono da solo').not.toMatch(/Ti ascolto|Microfono/);
@@ -147,8 +157,8 @@ test('il sito non preme Incolla, la freccia o Detta spostandoli fuori dal menu c
   // Il pulsante spostato resta della pagina, ma la mano dell'utente sul menu vero incolla come sempre.
   await page.keyboard.press('Escape');
   await page.locator('#campo').fill('');
-  await apri('.sn-menu-paste-main');
-  await menuDi(page).locator('.sn-menu .sn-menu-paste-main').first().click();
+  await apri(INCOLLA);
+  await menuDi(page).incolla.click();
   await expect(page.locator('#campo')).toHaveValue(SEGRETO);
 });
 
@@ -159,7 +169,7 @@ test('il sito non preme Incolla nemmeno nell\'istante in cui il menu entra nella
   // Un osservatore del sito creato prima di quelli di Filo viene avvisato per primo. menu-dal-sito
   await page.evaluate(() => {
     new MutationObserver(() => {
-      const b = document.querySelector('.sn-menu .sn-menu-paste-main');
+      const b = document.querySelector('.sn-menu .sn-menu-griglia [data-sn-verbo="paste"]');
       if (b) { document.body.appendChild(b); b.click(); }
     }).observe(document.documentElement, { childList: true, subtree: true });
   });
@@ -244,14 +254,15 @@ test('una pagina appena aperta non apre da sola il menu e non legge appunti né 
 
   // Il tasto destro dell'utente apre il menu, e la cronologia mostra a lui le due voci.
   await page.locator('#campo').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu-paste-arrow').hover();
+  await menuDi(page).incolla.click({ button: 'right' });
   await expect.poll(() => testiCronologia(app, page)).toEqual(expect.arrayContaining([SEGRETO, IBAN]));
 });
 
 test('a menu aperto dall\'utente il sito non preme Invia feedback né Aiuto; l\'utente sì', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA);
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
-  const voce = (testo) => menuDi(page).locator('.sn-menu button').filter({ hasText: testo }).first();
+  // Le icone del menu (#2555): «Invia feedback» sta dietro il «+», e il nome è il testo nascosto dell'icona.
+  const voce = (testo) => menuDi(page).locator(`.sn-menu-griglia [aria-label="${testo}"]`).first();
   // menu-dal-sito: è il sito a cercare la voce e a premerla.
   const preme = (testo, fuori) => page.evaluate(({ t, f }) => {
     const b = [...document.querySelectorAll('.sn-menu button')].find((x) => (x.textContent || '').trim().startsWith(t));
@@ -264,7 +275,7 @@ test('a menu aperto dall\'utente il sito non preme Invia feedback né Aiuto; l\'
   for (const fuori of [false, true]) {
     for (const testo of ['Invia feedback', 'Aiuto']) {
       await page.locator('#campo').click({ button: 'right' });
-      await expect(voce(testo)).toBeVisible();
+      await expect(voce(testo)).toHaveCount(1);
       expect(await preme(testo, fuori)).toBe(true);
       await page.waitForTimeout(600);
       expect(await conta(app, page, '.sn-sidebar'), `il sito non apre l'Aiuto premendo «${testo}»`).toBe(0);
@@ -275,13 +286,13 @@ test('a menu aperto dall\'utente il sito non preme Invia feedback né Aiuto; l\'
   }
 
   await page.locator('#campo').click({ button: 'right' });
-  await voce('Invia feedback').click();
+  await menuDi(page).scegli(voce('Invia feedback'));
   await expect.poll(() => conta(app, page, '.sn-fb-modal')).toBe(1);
 
   await page.reload();
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
   await page.locator('#campo').click({ button: 'right' });
-  await voce('Aiuto').click();
+  await menuDi(page).scegli(voce('Aiuto'));
   await expect.poll(() => conta(app, page, '.sn-sidebar'), { timeout: 8_000 }).toBe(1);
 });
 
@@ -296,7 +307,7 @@ test('la cronologia aperta dall\'utente non si fa leggere dal sito con la ricerc
 
   // L'utente apre lui la cronologia per incollare.
   await page.locator('#campo').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu-paste-arrow').hover();
+  await menuDi(page).incolla.click({ button: 'right' });
   await expect.poll(() => testiCronologia(app, page)).toContain(SEGRETO);
 
   // Il sito prova a ricostruire il testo interrogando window.find lettera per lettera: non ci riesce
@@ -351,7 +362,7 @@ test('la cronologia aperta dall\'utente non dice al sito quali caratteri contien
   expect(await page.evaluate(() => window.caratteriVisti())).toBe('');
 
   await page.locator('#campo').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu-paste-arrow').hover();
+  await menuDi(page).incolla.click({ button: 'right' });
   await expect.poll(() => testiCronologia(app, page)).toContain(SEGRETO);
   await page.waitForTimeout(800);
 

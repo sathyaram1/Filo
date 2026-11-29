@@ -107,7 +107,8 @@ test('#991 — senza codice la voce non c’è nel tasto destro; il bottone dell
 
   const page = await sito(openTab, testServer);
   const menu = await menuSulSito(page);
-  await expect(menu.locator('.sn-menu-item', { hasText: 'Invia feedback' })).toBeVisible();
+  // A icone (#2555): «Invia feedback» c'è (dietro il «+»), «Invia attacco» no.
+  await expect(menu.locator('.sn-menu-item', { hasText: 'Invia feedback' })).toHaveCount(1);
   await expect(menu.locator('.sn-menu-item', { hasText: 'Invia attacco' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   // Anche al secondo tasto destro, quando la risposta del main è di sicuro arrivata.
@@ -159,9 +160,10 @@ test('#991 — con il codice la voce c’è, apre il riquadro senza l’avviso; 
   expect(await entra(app)).toBe(true);
 
   const page = await sito(openTab, testServer);
+  // A icone (#2555) «Invia attacco» sta dietro il «+», per scelta dell'owner.
   const voce = (await menuSulSito(page)).locator('.sn-menu-item', { hasText: 'Invia attacco' });
-  await expect(voce).toBeVisible();
-  await voce.click();
+  await expect(voce).toHaveCount(1);
+  await menuDi(page).scegli(voce);
   await expect.poll(async () => (await statoDi(app, page, '.sn-rt-attack'))?.visibile).toBe(true);
   // L'avviso è per chi non ha il codice: nemmeno dopo la risposta del main.
   await page.waitForTimeout(500);
@@ -188,7 +190,7 @@ test('#991 — riscattato il codice dalla pagina, la voce compare nel tasto dest
   await expect(rt.locator('#statsContent')).toBeVisible();
 
   const altro = await sito(openTab, testServer);
-  await expect((await menuSulSito(altro)).locator('.sn-menu-item', { hasText: 'Invia attacco' })).toBeVisible();
+  await expect((await menuSulSito(altro)).locator('.sn-menu-item', { hasText: 'Invia attacco' })).toHaveCount(1);
 });
 
 // Le schede aperte prima del riscatto lo sanno dal main, senza un tasto destro a vuoto.
@@ -206,7 +208,7 @@ test('#991 — riscattato il codice, la scheda già aperta ha la voce al primo t
   await riscatta(openTab);
 
   await page.bringToFront();
-  await expect((await menuSulSito(page)).locator('.sn-menu-item', { hasText: 'Invia attacco' })).toBeVisible();
+  await expect((await menuSulSito(page)).locator('.sn-menu-item', { hasText: 'Invia attacco' })).toHaveCount(1);
 });
 
 test('#991 — riscattato il codice, «Invia attacco» scelto dentro un riquadro incorporato apre il pannello', async ({ app, openTab, testServer }) => {
@@ -221,8 +223,8 @@ test('#991 — riscattato il codice, «Invia attacco» scelto dentro un riquadro
   const fr = page.frameLocator('#f');
   await fr.locator('#t').click({ button: 'right' });
   const voce = menuDi(fr).voce('Invia attacco');
-  await expect(voce).toBeVisible();
-  await voce.click();
+  await expect(voce).toHaveCount(1);
+  await menuDi(fr).scegli(voce);
   await expect.poll(async () => (await statoDi(app, page, '.sn-rt-attack'))?.visibile, { timeout: 5000 }).toBe(true);
 });
 

@@ -159,23 +159,148 @@
   // Quella del menu aperto: il contesto e chi esegue le sue azioni, per ridisegnarla dopo un trascinamento.
   let aperta = null;
 
+  // ── Il menu a icone (#2555): un'icona per verbo, costruita dall'elenco unico ─────────────────────────────────────
+  // Per un verbo l'elemento sotto il mouse può offrire più oggetti (`su`: { <oggetto>: { onClick, label?, bersaglio? } }):
+  // il clic agisce sul primo nell'ordine dell'elenco, gli altri sono le varianti nel menu dell'icona.
+  const ICONA_PX = () => (aperta && aperta.aspetto && aperta.aspetto.icona) || global.SN_CONST?.opzioniMenuIcone?.({})?.icona;
+  const fraseOggetto = (o) => (aperta && aperta.oggetti && aperta.oggetti[o]) || Disp.OGGETTI[o] || '';
+  const nomeConOggetto = (nome, oggetto) => [nome, oggetto].filter(Boolean).join(' ');
+
+  // Le scelte di un verbo per gli oggetti che ha qui, in ordine. Un'azione con un solo `onClick` agisce sul primo
+  // oggetto dell'elenco.
+  function scelteDi(a, oggetti) {
+    const su = a && a.su && typeof a.su === 'object' ? a.su : null;
+    if (!su) return a && typeof a.onClick === 'function' ? [{ oggetto: oggetti[0] || 'elemento', ...a }] : [];
+    const ordine = [...oggetti, ...Object.keys(su).filter((o) => !oggetti.includes(o))];
+    return ordine.filter((o) => su[o] && typeof su[o].onClick === 'function').map((o) => ({ ...a, su: undefined, oggetto: o, ...su[o] }));
+  }
+
   // La voce per `id`, o null se qui non si può fare: l'azione manca a questo elemento, o è un'icona della pagina
   // dentro un riquadro incorporato.
   function voce(id, azioni, regPagina, regFinestra) {
-    const I = (name) => global.SN_ICONS[name](18);
+    const I = (name) => global.SN_ICONS[name](ICONA_PX());
     const d = Disp.descrizione(id);
     if (!d) return null;
     if (d.tipo === 'contesto') {
-      const a = azioni[d.azione];
-      if (!a || typeof a.onClick !== 'function') return null;
+      const scelte = scelteDi(azioni[d.azione], d.oggetti);
+      if (!scelte.length) return null;
+      const [a, ...altre] = scelte;
       const icona = a.icona && typeof global.SN_ICONS[a.icona] === 'function' ? a.icona : d.icona;
-      const v = { id, icon: I(icona), label: a.label || I18n.t(d.etichetta), onClick: a.onClick, tieneAperto: !!a.tieneAperto, disabled: !!a.disabled, draggable: true };
+      const nome = a.nome || d.nome;
+      const oggetto = a.fraseOggetto || fraseOggetto(a.oggetto);
+      // `verbo` è l'azione dell'elenco; `azione` quella del catalogo delle capacità, che il menu misura (#1461).
+      const v = {
+        id, verbo: d.azione, icon: I(icona), nome, oggetto, oggettoChiave: a.oggetto, tasto: Disp.VERBI[d.azione]?.tasto || '',
+        label: a.label || nomeConOggetto(nome, oggetto), onClick: a.onClick, tieneAperto: !!a.tieneAperto,
+        disabled: !!a.disabled, draggable: true, bersaglio: a.bersaglio || bersaglioDi(a.oggetto),
+      };
+      if (typeof a.azione === 'string' && a.azione) v.azione = a.azione;
       if (typeof a.acceso === 'boolean') v.acceso = a.acceso;
+      if (a.valore) v.valore = a.valore;
+      if (a.iconaImg) v.iconaImg = a.iconaImg;
+      if (a.cronologia) v.cronologia = a.cronologia;
+      if (a.nota) v.nota = String(a.nota);
+      if (altre.length) {
+        v.varianti = altre.map((x) => ({
+          label: x.label || nomeConOggetto(nome, x.fraseOggetto || fraseOggetto(x.oggetto)),
+          onClick: x.onClick, bersaglio: x.bersaglio || bersaglioDi(x.oggetto), disabled: !!x.disabled,
+          ...(typeof x.azione === 'string' && x.azione ? { azione: x.azione } : {}),
+        }));
+      }
+      if (Array.isArray(a.varianti)) v.varianti = [...(v.varianti || []), ...a.varianti];
       return v;
     }
     if (IS_SUBFRAME) return null;
     const r = d.tipo === 'pagina' ? regPagina[id] : regFinestra[id];
-    return r ? { ...r, draggable: true } : null;
+    if (!r) return null;
+    return { ...r, nome: r.label, tasto: '', draggable: true };
+  }
+
+  const bersaglioDi = (oggetto) => (aperta && aperta.bersagli && aperta.bersagli[oggetto]) || null;
+
+  // Le voci date come testo da una pagina di Filo (il messaggio della chat, una riga della home): il verbo dalla loro
+  // etichetta, e quelle con lo stesso verbo diventano un'icona sola con le varianti. Una voce che nessun verbo riconosce
+  // resta un'icona generica col suo nome: la sentinella tiene riconosciute quelle che il codice scrive.
+  function vociScritte(lista) {
+    const I = (name) => global.SN_ICONS[name](ICONA_PX());
+    // Una voce che nessun verbo riconosce tiene l'icona che la pagina le ha dato, alla misura del menu: quella generica
+    // dell'elenco, uguale per tutte, resta a chi non ne porta una (la sentinella vuole riconosciute quelle del codice).
+    const iconaPropria = (x) => {
+      if (x.icona && global.SN_ICONS[x.icona]) return I(x.icona);
+      const s = typeof x.icon === 'string' ? x.icon.trim() : '';
+      if (!/^<svg[\s>]/i.test(s)) return I('list');
+      const px = ICONA_PX();
+      if (!px) return s;
+      return s.replace(/^<svg([^>]*)>/i, (m, attr) => `<svg${attr.replace(/\s(width|height)="[^"]*"/gi, '')} width="${px}" height="${px}">`);
+    };
+    const perVerbo = new Map();
+    for (const x of Array.isArray(lista) ? lista : []) {
+      if (!x || typeof x.onClick !== 'function' || !x.label) continue;
+      const r = (x.verbo && Disp.VERBI[x.verbo] ? { verbo: x.verbo, oggetto: x.oggetto || '' } : null) || Disp.verboDellEtichetta(x.label);
+      const verbo = r ? r.verbo : `scritta:${x.label}`;
+      if (!perVerbo.has(verbo)) perVerbo.set(verbo, []);
+      perVerbo.get(verbo).push({ ...x, oggettoScritto: r ? r.oggetto : '' });
+    }
+    return [...perVerbo.entries()].map(([verbo, voci]) => {
+      const d = Disp.VERBI[verbo] || null;
+      // Il clic all'oggetto più stretto: l'etichetta di una fonte prima del messaggio che la contiene. Una voce che non
+      // nomina il suo elemento viene dopo quelle che lo nominano.
+      const [a, ...altre] = [...voci].sort((p, q) => (area(p.bersaglio) || Infinity) - (area(q.bersaglio) || Infinity) || 0);
+      const nome = d ? d.nome : a.label;
+      const misura = (x) => (typeof x.azione === 'string' && x.azione ? { azione: x.azione } : {});
+      return {
+        id: '', verbo: d ? verbo : '', icon: d ? I(a.icona && global.SN_ICONS[a.icona] ? a.icona : d.icona) : iconaPropria(a),
+        nome, oggetto: d ? a.oggettoScritto : '', tasto: d ? d.tasto : '', label: a.label, onClick: a.onClick,
+        disabled: !!a.disabled, bersaglio: a.bersaglio || null, draggable: false, ...misura(a),
+        ...(a.nota ? { nota: String(a.nota) } : {}),
+        ...(altre.length ? { varianti: altre.map((x) => ({ label: x.label, onClick: x.onClick, bersaglio: x.bersaglio || null, disabled: !!x.disabled, ...misura(x) })) } : {}),
+      };
+    });
+  }
+
+  // Un verbo che c'è già nella griglia diventa un'icona sola con la voce scritta. Il clic va all'oggetto più stretto:
+  // la selezione, o l'elemento della griglia se la voce scritta agisce su chi lo contiene («Copia il messaggio» sotto
+  // «Copia immagine»). Se la voce della pagina di Filo nomina come suo lo stesso elemento lo conosce meglio dell'azione
+  // generica («Riapri la pagina» del filo, non il collegamento nudo): prende lei il clic e il suo posto fra le voci
+  // scritte, che vengono prima, e l'azione generica passa fra le varianti.
+  const area = (rr) => (Array.isArray(rr) ? rr.reduce((n, r) => n + (Number(r && r.w) || 0) * (Number(r && r.h) || 0), 0) : 0);
+  function unisci(scritte, inFila, inAltro) {
+    const tutte = [...inFila, ...inAltro];
+    const restano = [];
+    const misura = (x) => (x.azione ? { azione: x.azione } : {});
+    for (const s of scritte) {
+      const stessa = s.verbo && tutte.find((v) => v.verbo === s.verbo);
+      if (!stessa) { restano.push(s); continue; }
+      const scritta = { label: s.label, onClick: s.onClick, bersaglio: s.bersaglio, ...misura(s) };
+      if (stessa.oggettoChiave === 'selezione' || stessa.valore || stessa.cronologia || typeof stessa.acceso === 'boolean'
+        || !(area(s.bersaglio) > 0 && area(s.bersaglio) <= area(stessa.bersaglio) * 1.05)) {
+        stessa.varianti = [...(stessa.varianti || []), scritta, ...(s.varianti || [])];
+        continue;
+      }
+      const generica = { label: stessa.label, onClick: stessa.onClick, bersaglio: stessa.bersaglio, disabled: !!stessa.disabled, ...misura(stessa) };
+      for (const lista of [inFila, inAltro]) { const i = lista.indexOf(stessa); if (i >= 0) lista.splice(i, 1); }
+      restano.push({
+        ...stessa, ...scritta, ...(s.azione ? {} : { azione: undefined }), oggetto: s.oggetto || '', oggettoChiave: 'scritta',
+        disabled: !!s.disabled, tieneAperto: false, nota: s.nota || '', varianti: [generica, ...(stessa.varianti || []), ...(s.varianti || [])],
+      });
+    }
+    return restano;
+  }
+
+  // Un tasto per icona: quello del verbo, o se è già preso una lettera del suo nome ancora libera.
+  function tastiUnici(voci) {
+    const presi = new Set();
+    for (const v of voci) {
+      if (!v || v.kind === 'overflow') continue;
+      const vuole = String(v.tasto || '').toLowerCase();
+      let t = vuole && !presi.has(vuole) ? vuole : '';
+      if (!t) {
+        const lettere = String(v.nome || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+        t = [...lettere].find((c) => !presi.has(c)) || '';
+      }
+      v.tasto = t;
+      if (t) presi.add(t);
+    }
   }
 
   function costruisci() {
@@ -183,48 +308,61 @@
     const { contesto, azioni } = aperta;
     const regPagina = registro();
     const regFinestra = registroFinestra();
-    const { fila: ids, altro } = Disp.filaDi(disposizione(), contesto);
+    const { fila: ids, altro } = aperta.soloScritte ? { fila: [], altro: [] } : Disp.filaDi(disposizione(), contesto);
     const voci = (lista) => lista.map((id) => voce(id, azioni, regPagina, regFinestra)).filter(Boolean);
     const inFila = voci(ids);
     const inAltro = voci(altro);
-    const items = [...inFila, {
+    const scritte = unisci(vociScritte(aperta.scritte), inFila, inAltro);
+    const griglia = [...scritte, ...inFila];
+    tastiUnici([...griglia, ...inAltro]);
+    const items = [...griglia, {
       kind: 'overflow',
       icon: global.SN_ICONS.plus(16),
       label: I18n.t('menu_overflow'),
-      onClick: (anchorEl) => Menu.openIconGridSubmenu(anchorEl, inAltro, {
-        cols: 4,
-        dropTarget: Disp.zonaAltro(contesto),
-        onDrop: (e) => applyIconDrop(e),
-      }),
+      nome: I18n.t('menu_overflow'),
     }];
-    return { items, inAltro, vuota: !inFila.length && !inAltro.length };
+    return { items, inAltro, vuota: !griglia.length && !inAltro.length };
   }
 
-  // La fila per il menu che si sta aprendo. `azioni`: { <azione>: { onClick, label?, icona?, tieneAperto?, disabled?,
-  // acceso? } }, quelle che l'elemento sotto il mouse permette; `icona` e `label` dicono lo stato (Riproduci o Pausa),
-  // `acceso` uno stile che la selezione ha già (Grassetto).
-  function fila(contesto, azioni = {}) {
+  // La griglia per il menu che si sta aprendo. `azioni`: { <azione>: { onClick | su, label?, nome?, icona?, tieneAperto?,
+  // disabled?, acceso?, valore?, iconaImg? } }, quelle che l'elemento sotto il mouse permette; `icona` e `nome` dicono lo
+  // stato (Riproduci o Pausa), `acceso` uno stato acceso (Grassetto, l'audio), `valore` un'azione col valore come icona.
+  // `opzioni`: { bersagli: { <oggetto>: [rect] }, oggetti: { <oggetto>: frase }, scritte: [voci delle pagine di Filo],
+  // aspetto: { icona, colonne }, oggetto: la frase della riga del nome a riposo, rifai: () => azioni }.
+  function fila(contesto, azioni = {}, opzioni = {}) {
     if (!Object.prototype.hasOwnProperty.call(Disp.CONTESTI, contesto)) { aperta = null; return null; }
-    aperta = { contesto, azioni: azioni || {} };
+    const o = opzioni && typeof opzioni === 'object' ? opzioni : {};
+    // `rifai`: come rifare le azioni quando lo stato dell'elemento cambia a menu aperto (la velocità girata con la rotella).
+    rifacitore = typeof o.rifai === 'function' ? o.rifai : null;
+    aperta = {
+      contesto, azioni: azioni || {}, bersagli: o.bersagli || {}, oggetti: o.oggetti || {}, scritte: o.scritte || [],
+      aspetto: o.aspetto || {}, soloScritte: o.soloScritte === true,
+    };
     const c = costruisci();
     return {
       type: 'row',
       contesto,
-      dropTarget: Disp.zonaFila(contesto),
+      dropTarget: aperta.soloScritte ? '' : Disp.zonaFila(contesto),
       onDrop: (e) => applyIconDrop(e),
       items: c.items,
+      altro: { items: c.inAltro, dropTarget: aperta.soloScritte ? '' : Disp.zonaAltro(contesto), onDrop: (e) => applyIconDrop(e) },
+      aspetto: aperta.aspetto,
+      oggetto: String(o.oggetto || ''),
       vuota: c.vuota,
     };
   }
 
   // Sul posto, senza chiudere il menu: chi riordina continua a riordinare. Serve anche quando cambia lo stato che
-  // decide il NOME di un'icona mentre il menu è sotto gli occhi (lo schermo intero spento da un'altra strada, #514).
-  function ridisegna() {
+  // decide il NOME di un'icona mentre il menu è sotto gli occhi (lo schermo intero spento da un'altra strada, #514), o
+  // il valore girato con la rotella. `azioni` nuove, se lo stato dell'elemento è cambiato.
+  let rifacitore = null;
+  function ridisegna(azioni) {
     if (!aperta || !Menu.isOpen?.()) return;
+    if (!azioni && rifacitore) { try { azioni = rifacitore(); } catch (_) { azioni = null; } }
+    if (azioni && typeof azioni === 'object') aperta.azioni = azioni;
     const c = costruisci();
     if (!c) return;
-    try { Menu.refreshIconRow?.(c.items, { vuota: c.vuota }); } catch (_) {}
-    try { Menu.refreshIconGrid?.(c.inAltro); } catch (_) {}
+    try { Menu.refreshIconRow?.(c.items, { vuota: c.vuota, altro: c.inAltro }); } catch (_) {}
   }
 
   // ── la barra laterale, terza zona (#871) ─────────────────────────────────
@@ -247,15 +385,65 @@
 
   function init(d) { deps = { ...deps, ...d }; }
 
+  // ── Ogni menu del tasto destro è a icone (#2555) ────────────────────────────────────────────────────────────────
+  // Una voce scritta rimasta fuori dalla griglia (il menu di un avviso, di un file trovato dall'Aiuto, il correttore)
+  // ci entra per il suo verbo; restano testo solo le spiegazioni, le proposte e i dati (`dato: true`).
+  const azioneScritta = (x) => !!x && (x.type === 'item' || !x.type) && !!x.label && typeof x.onClick === 'function' && !x.dato;
+  function senzaSeparatoriVuoti(lista) {
+    const out = [];
+    for (const x of lista) {
+      if (x && x.type === 'separator' && (!out.length || out[out.length - 1].type === 'separator' || out[out.length - 1].type === 'row')) continue;
+      out.push(x);
+    }
+    while (out.length && out[out.length - 1] && out[out.length - 1].type === 'separator') out.pop();
+    return out;
+  }
+  function aIcone(items) {
+    const lista = Array.isArray(items) ? items.filter(Boolean) : [];
+    const scritte = lista.filter(azioneScritta);
+    if (!scritte.length) return lista;
+    const resto = lista.filter((x) => !azioneScritta(x));
+    const riga = resto.find((x) => x.type === 'row');
+    if (riga && aperta) {
+      aperta.scritte = [...aperta.scritte, ...scritte];
+      const c = costruisci();
+      Object.assign(riga, { items: c.items, altro: { ...(riga.altro || {}), items: c.inAltro }, vuota: c.vuota });
+      return senzaSeparatoriVuoti(resto);
+    }
+    return senzaSeparatoriVuoti([fila('pagina', {}, { scritte, soloScritte: true, aspetto: deps.aspetto?.() || {} }), ...resto]);
+  }
+
+  // Il menu proprio di una pagina di Filo, a icone come quello del tasto destro (#2555): `voci` [{ label, onClick,
+  // verbo?, icona?, disabled?, bersaglio? }], `elemento` quello su cui agisce, contornato passando sulle icone.
+  // `sopra`: aperto da dentro un riquadro di Filo che sta già in cima (la spiegazione di una parola), il menu va sopra.
+  function apriVoci({ x, y, voci, elemento = null, oggetto = '', spiegazione = '', alChiudere, sopra = false } = {}) {
+    let bersaglio = null;
+    try {
+      const r = elemento && elemento.getBoundingClientRect ? elemento.getBoundingClientRect() : null;
+      if (r && r.width > 0 && r.height > 0) bersaglio = [{ x: r.left, y: r.top, w: r.width, h: r.height }];
+    } catch (_) {}
+    const scritte = (Array.isArray(voci) ? voci : []).filter(azioneScritta).map((v) => ({ bersaglio, ...v }));
+    if (!scritte.length) return false;
+    const griglia = fila('pagina', {}, { scritte, soloScritte: true, oggetto, aspetto: deps.aspetto?.() || {} });
+    if (sopra) griglia.sopra = true;
+    // `spiegazione`: una riga che spiega, sotto la griglia, come le spiegazioni del tasto destro.
+    Menu.open({ x, y, alChiudere, items: [griglia, ...(spiegazione ? [{ type: 'inline', content: String(spiegazione) }] : [])] });
+    return true;
+  }
+  {
+    const apriPrima = Menu.open;
+    Menu.open = (o) => apriPrima(o && Array.isArray(o.items) ? { ...o, items: aIcone(o.items) } : o);
+  }
+
   // Lo stato delle icone della finestra è cambiato col menu aperto (lo schermo intero spento da un'altra strada, #514).
   function ridisegnaFinestra() {
-    chiediFinestra().then(ridisegna, ridisegna);
+    chiediFinestra().then(() => ridisegna(), () => ridisegna());
   }
 
   loadIconLayout();
 
   global.SN_MENU_ICONS = {
-    init, fila, runIconAction, statoPerBarra, layoutCambiato, dallaBarra,
+    init, fila, runIconAction, statoPerBarra, layoutCambiato, dallaBarra, aggiorna: () => ridisegna(), apriVoci,
     prepara: chiediFinestra,
     redrawIconRows: ridisegnaFinestra,
   };

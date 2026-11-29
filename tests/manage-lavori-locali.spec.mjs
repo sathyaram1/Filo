@@ -15,6 +15,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 const FEEDBACK = 'filo://feedback/feedback.html';
@@ -105,12 +106,13 @@ test('il segno non si mette né si toglie a mano: nessun tasto nel dettaglio, ne
     await expect(page.locator('#mgStarBtn')).toBeVisible();
     await expect(page.locator('#mgOwnerBar')).not.toContainText(/💻|[Ll]avoro server/);
     await riga.click({ button: 'right' });
-    const menu = page.locator('.mg-ctxmenu');
-    await expect(menu).toBeVisible();
-    await expect(menu).toContainText('Apri');
-    await expect(menu, p._id).not.toContainText(/💻|[Ll]avoro server/);
-    await page.keyboard.press('Escape');
-    await expect(menu).toHaveCount(0);
+    // A icone (#2555): le voci sono icone o varianti nel menu di un'icona.
+    const menu = menuDi(page);
+    await expect(menu.principale).toBeVisible();
+    const voci = (await menu.vociScritte()).join('\n');
+    expect(voci).toContain('Apri');
+    expect(voci, p._id).not.toMatch(/💻|[Ll]avoro server/);
+    await expect.poll(async () => { await page.keyboard.press('Escape'); return menu.pannelli.count(); }).toBe(0);
   }
   expect(await page.evaluate(() => window.__updates)).toEqual([]);
 });
@@ -184,10 +186,12 @@ test('lavoro locale fidato: il tasto della fiducia è premuto e dice da dove vie
     await expect(page.locator(via)).toHaveCount(0);
   }
   await page.locator('.mg-item[data-id="loc-1"]').click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu')).toBeVisible();
-  await expect(page.locator('.mg-ctxmenu')).not.toContainText(/Segna fidato|È mio|senza chiedere/);
-  await expect(page.locator('.mg-ctxmenu')).toContainText('Togli fiducia');
-  await page.keyboard.press('Escape');
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  const voci = (await menu.vociScritte()).join('\n');
+  expect(voci).not.toMatch(/Segna fidato|È mio|senza chiedere/);
+  expect(voci).toContain('Togli fiducia');
+  await expect.poll(async () => { await page.keyboard.press('Escape'); return menu.pannelli.count(); }).toBe(0);
   expect(await page.evaluate(() => window.__updates)).toEqual([]);
 });
 
@@ -225,13 +229,17 @@ test('segnalato dai giudici o dal filtro: «Segna fidato» dal tasto destro avve
   await page.evaluate((i) => window.__mgTest.openDetail(i), 's-4');
   await expect(page.locator('#mgFiduciaBtn')).toHaveAttribute('title', /Attenzione: .*attacco.*guardalo prima/);
   await page.locator('.mg-item[data-id="s-4"]').click({ button: 'right' });
-  const voce = page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Segna fidato' });
-  await expect(voce).toHaveAttribute('title', /Attenzione: .*attacco.*guardalo prima/);
-  await page.keyboard.press('Escape');
+  // A icone (#2555): l'avvertimento deve arrivare a chi sta per scegliere l'icona, come arrivava col fumetto della voce.
+  const menu = menuDi(page);
+  const voce = menu.voce('Segna fidato');
+  await expect(voce).toHaveCount(1);
+  await voce.hover();
+  await expect(menu.principale).toContainText(/Attenzione: .*attacco.*guardalo prima/);
+  await expect.poll(async () => { await page.keyboard.press('Escape'); return menu.pannelli.count(); }).toBe(0);
   await page.locator('.mg-item[data-id="s-5"]').click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu')).toBeVisible();
-  await expect(page.locator('.mg-ctxmenu')).not.toContainText(/[Ll]avoro server/);
-  await page.keyboard.press('Escape');
+  await expect(menu.principale).toBeVisible();
+  expect((await menu.vociScritte()).join('\n')).not.toMatch(/[Ll]avoro server/);
+  await expect.poll(async () => { await page.keyboard.press('Escape'); return menu.pannelli.count(); }).toBe(0);
   expect(await page.evaluate(() => window.__updates.filter((u) => 'localOnly' in u))).toEqual([]);
 });
 
@@ -258,5 +266,11 @@ test('«Copia» sui feedback degli utenti non parla di finish', async ({ openTab
   const utente = fb({ _id: 'u-1', seq: 911, clientId: 'abc', senderProof: undefined, fiducia: undefined });
   await apri(page, [utente], { tab: 'queue' });
   await page.locator('.mg-item[data-id="u-1"]').click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Copia #911' })).toHaveAttribute('title', 'Il numero con cui parlarne');
+  // A icone (#2555) la voce non ha più il fumetto che la spiegava: qui conta che non parli di finish.
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  const copia = (await menu.vociScritte()).filter((v) => v.includes('Copia #911'));
+  expect(copia).toHaveLength(1);
+  expect(copia[0]).not.toMatch(/finish/);
+  await expect(menu.principale).not.toContainText(/finish/);
 });

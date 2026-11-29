@@ -557,7 +557,7 @@ test('Editor, tasto destro sul titolo senza invito: «Rigenera titolo» e «Rige
 
   for (const [voce, cosa] of [['Rigenera titolo', 'il titolo'], ['Rigenera riassunto', 'il riassunto']]) {
     await editor.locator('#docTitle').click({ button: 'right' });
-    await editor.locator('.ed-title-ctxmenu .sn-select-option', { hasText: voce }).click();
+    await menuDi(editor).scegli(voce);
     const avviso = editor.locator('.ed-toast', { hasText: `Non sono riuscito a generare ${cosa}` });
     await expect(avviso).toBeVisible({ timeout: 15_000 });
     await expect(avviso).toContainText('invito');
@@ -579,7 +579,7 @@ test('«Leggi» senza invito: l’avviso dice perché e porta ai Crediti', async
     const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
   });
   await page.locator('#t').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu-label', { hasText: 'Leggi' }).first().click();
+  await menuDi(page).scegli('Leggi');
   const avviso = page.locator('.sn-toast', { hasText: 'voce del browser' });
   await expect(avviso).toBeVisible({ timeout: 15_000 });
   await expect(avviso).toContainText('invito');
@@ -618,7 +618,7 @@ test('«Leggi» coi crediti finiti porta ai Crediti; col modello che vuole il no
       const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
     });
     await page.locator('#t').click({ button: 'right' });
-    await menuDi(page).locator('.sn-menu-label', { hasText: 'Leggi' }).first().click();
+    await menuDi(page).scegli('Leggi');
   };
 
   await leggi();

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { home, modelloFinto } from './helpers/chatFinta.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(ROOT, 'tests', '.shots');
@@ -60,8 +61,8 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca']);
     await expect(page.locator('.dash-altro-griglia.vista > .dash-altro-cella').last().locator('#altroPiu')).toHaveCount(1);
     await page.locator('#altroPiu').click({ button: 'right' });
-    await expect(page.locator('.dash-menu .dash-menu-voce')).not.toContainText(['Metti nel «+»']);
-    await page.keyboard.press('Escape');
+    expect(await menuDi(page).haVoce('Metti nel «+»')).toBe(false);
+    await expect.poll(async () => { await page.keyboard.press('Escape'); return menuDi(page).pannelli.count(); }).toBe(0);
     await chiudiApp(app);
 
     app = await lancia();
@@ -84,17 +85,20 @@ test('tasto destro su un tasto: sposta, metti nel «+», rimetti in vista; e a p
   test.setTimeout(60_000);
   const page = await casa(app);
   await tasto(page, 'cronologia').click({ button: 'right' });
-  const voci = page.locator('.dash-menu .dash-menu-voce');
-  await expect(voci).toHaveText(['Apri Memorie', 'Sposta prima', 'Sposta dopo', 'Metti nel «+»', 'Assegna una lettera']);
-  await voci.filter({ hasText: 'Sposta prima' }).click();
+  // A icone (#2555): le stesse voci, ogni icona seguita dalle varianti del suo verbo.
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  expect(await menu.vociScritte()).toEqual(['Apri Memorie', 'Sposta prima', 'Sposta dopo', 'Metti nel «+»', 'Assegna una lettera']);
+  await menu.scegli('Sposta prima');
   await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'cronologia', 'scaricamenti', 'bacheca', 'impostazioni']);
   await tasto(page, 'cronologia').click({ button: 'right' });
-  await voci.filter({ hasText: 'Metti nel «+»' }).click();
+  await menu.scegli('Metti nel «+»');
   await expect.poll(() => inVista(page)).not.toContain('cronologia');
   await apriPiu(page);
   await fuori(page, 'cronologia').click({ button: 'right' });
-  await expect(voci).toHaveText(['Apri Memorie', 'Rimetti in vista', 'Assegna una lettera']);
-  await voci.filter({ hasText: 'Rimetti in vista' }).click();
+  await expect(menu.principale).toBeVisible();
+  expect(await menu.vociScritte()).toEqual(['Apri Memorie', 'Rimetti in vista', 'Assegna una lettera']);
+  await menu.scegli('Rimetti in vista');
   await expect.poll(() => inVista(page)).toContain('cronologia');
 
   // A parole, con l'azione della chat: il tasto delle impostazioni va nel «+», le carte non si toccano.
@@ -298,7 +302,7 @@ test('col tasto del Profilo nel «+» o in vista c’è la foto dell’account, 
   await expect.poll(() => avatar(fuori(page, 'profilo')).evaluate((i) => i.naturalWidth)).toBe(1);
   // Rimesso in vista, il tasto ridisegnato ha la sua foto.
   await fuori(page, 'profilo').click({ button: 'right' });
-  await page.locator('.dash-menu .dash-menu-voce', { hasText: 'Rimetti in vista' }).click();
+  await menuDi(page).scegli('Rimetti in vista');
   await expect(tasto(page, 'profilo')).toBeVisible();
   await expect(page.locator('.dash-altro-griglia.vista .dash-altro-app[data-id="profilo"] img.account-avatar')).toHaveAttribute('src', foto);
   // Un altro ridisegno (il «+» richiuso) non la perde.

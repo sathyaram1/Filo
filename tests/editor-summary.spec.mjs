@@ -15,6 +15,7 @@
 // memoria vuota — nessuna chiave modello richiesta.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 import { mkdirSync } from 'node:fs';
 import { apriAiuto, chiediAllAiuto } from './helpers/strumentiEditor.mjs';
 
@@ -164,9 +165,13 @@ test('il tasto destro sul titolo espone "Rigenera riassunto" e rigenerarlo aggio
   await stubAI(page, 'Riassunto rigenerato a mano.');
 
   await page.click('#docSwitch', { button: 'right' });
-  const menu = page.locator('.ed-title-ctxmenu');
-  await expect(menu).toBeVisible();
-  await expect(menu.getByText('Rigenera riassunto', { exact: true })).toHaveCount(1);
+  // A icone (#2555): «Rigenera riassunto» è la variante dell'icona «Rigenera titolo», nel suo menu.
+  const menu = menuDi(page);
+  const rigenera = menu.icona('reload');
+  await expect(rigenera).toHaveAttribute('aria-label', 'Rigenera titolo');
+  await rigenera.click({ button: 'right' });
+  const voce = menu.sottomenu.locator('.sn-menu-item', { hasText: 'Rigenera riassunto' });
+  await expect(voce).toHaveCount(1);
 
   // Scrive un po' di testo, poi rigenera il riassunto dal menu (nessuna soglia).
   await page.evaluate(() => {
@@ -174,7 +179,7 @@ test('il tasto destro sul titolo espone "Rigenera riassunto" e rigenerarlo aggio
     doc.innerHTML = '<p>una breve nota di prova sul progetto di ricerca</p>';
     doc.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await menu.getByText('Rigenera riassunto', { exact: true }).click();
+  await voce.click();
 
   await page.waitForFunction((key) => {
     try {
@@ -260,7 +265,7 @@ const notaTaglio = (chat) => chat.locator('.sn-sidebar-log', { hasText: 'Il docu
 
 async function dalMenuDelTitolo(editor, voce) {
   await editor.locator('#docTitle').click({ button: 'right' });
-  await editor.locator('.ed-title-ctxmenu .sn-select-option', { hasText: voce }).click();
+  await menuDi(editor).scegli(voce);
 }
 
 const richieste = (app, tipo) => app.evaluate((_electron, t) => globalThis.__richieste.filter((r) => r.tipo === t), tipo);

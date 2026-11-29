@@ -5,7 +5,7 @@
   'use strict';
 
   const { MSG } = window.SN_MSG;
-  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniAvvisoSchermoPieno, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, minutiFraDownload } = window.SN_CONST;
+  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniMenuIcone, opzioniAvvisoSchermoPieno, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, minutiFraDownload } = window.SN_CONST;
   const Storage = window.SN_STORAGE;
   const Bootstrap = window.SN_PAGE_BOOTSTRAP;
   const Tokens = window.SN_THEME_TOKENS;
@@ -883,6 +883,8 @@
       case 'barraLaterale.bloccata': return $('barraBloccata').checked;
       case 'barraLaterale.attesaMs': return opzioniBarraLaterale({ attesaMs: $('barraAttesa').value }).attesaMs;
       case 'barraLaterale.uscitaMs': return opzioniBarraLaterale({ uscitaMs: $('barraUscita').value }).uscitaMs;
+      case 'menuIcone.icona': return opzioniMenuIcone({ icona: $('menuIconeIcona').value }).icona;
+      case 'menuIcone.colonne': return opzioniMenuIcone({ colonne: $('menuIconeColonne').value }).colonne;
       case 'pannelloDestro.spinta': return $('pannelloSpinta').checked;
       case 'pannelloDestro.striscia': return $('pannelloStriscia').checked;
       case 'pannelloDestro.bloccato': return $('pannelloBloccato').checked;
@@ -992,6 +994,8 @@
       case 'barraLaterale.schede': return opzioniBarraLaterale(s.barraLaterale).schede;
       case 'barraLaterale.bloccata': return opzioniBarraLaterale(s.barraLaterale).bloccata;
       case 'barraLaterale.attesaMs': return opzioniBarraLaterale(s.barraLaterale).attesaMs;
+      case 'menuIcone.icona': return opzioniMenuIcone(s.menuIcone).icona;
+      case 'menuIcone.colonne': return opzioniMenuIcone(s.menuIcone).colonne;
       case 'barraLaterale.uscitaMs': return opzioniBarraLaterale(s.barraLaterale).uscitaMs;
       case 'pannelloDestro.spinta': return opzioniPannelloDestro(s.pannelloDestro).spinta;
       case 'pannelloDestro.striscia': return opzioniPannelloDestro(s.pannelloDestro).striscia;
@@ -1185,6 +1189,9 @@
     if (vuole('barraLaterale.bloccata')) $('barraBloccata').checked = barra.bloccata;
     if (vuole('barraLaterale.attesaMs')) $('barraAttesa').value = String(barra.attesaMs);
     if (vuole('barraLaterale.uscitaMs')) $('barraUscita').value = String(barra.uscitaMs);
+    const menuIcone = opzioniMenuIcone(settings.menuIcone);
+    if (vuole('menuIcone.icona')) $('menuIconeIcona').value = String(menuIcone.icona);
+    if (vuole('menuIcone.colonne')) $('menuIconeColonne').value = String(menuIcone.colonne);
     const pannello = opzioniPannelloDestro(settings.pannelloDestro);
     if (vuole('pannelloDestro.spinta')) $('pannelloSpinta').checked = pannello.spinta;
     if (vuole('pannelloDestro.striscia')) $('pannelloStriscia').checked = pannello.striscia;
@@ -2147,6 +2154,17 @@
       $(id).addEventListener('change', persist);
       // Al blur il campo mostra il valore davvero in uso: uno fuori dai limiti torna dentro, a vista.
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniBarraLaterale({ [campo]: $(id).value })[campo]); });
+    }
+    // I limiti del campo e della sua etichetta sono quelli che l'app rispetta: si leggono, non si riscrivono.
+    for (const [id, campo, testo] of [['menuIconeIcona', 'icona', 'Grandezza delle icone (pixel, da %1 a %2)'],
+      ['menuIconeColonne', 'colonne', 'Icone per riga (da %1 a %2)']]) {
+      const [min, max] = window.SN_CONST.MENU_ICONE_LIMITI[campo];
+      $(id).min = String(min);
+      $(id).max = String(max);
+      const etichetta = document.querySelector(`label[for="${id}"]`);
+      if (etichetta) etichetta.textContent = testo.replace('%1', min).replace('%2', max);
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(opzioniMenuIcone({ [campo]: $(id).value })[campo]); });
     }
     for (const id of ['pannelloSpinta', 'pannelloStriscia', 'pannelloBloccato']) $(id).addEventListener('change', persist);
     for (const [id, campo] of [['pannelloAttesa', 'attesaMs'], ['pannelloUscita', 'uscitaMs']]) {

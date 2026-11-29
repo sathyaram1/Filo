@@ -44,9 +44,10 @@ test('dal menu del tasto destro: Filo si spegne sul sito, la scheda aperta segue
   await page.evaluate(() => { window.__nonRicaricata = 843; });
 
   await tastoDestro(page);
+  // A icone (#2555) sta dietro il «+».
   const voce = menuDi(page).locator('.sn-menu .sn-menu-item', { hasText: 'Spegni Filo su questo sito' });
-  await expect(voce).toBeVisible({ timeout: 5000 });
-  await voce.click();
+  await expect(voce).toHaveCount(1, { timeout: 5000 });
+  await menuDi(page).scegli(voce);
   await expect.poll(() => esclusi(app), { timeout: 5000 }).toEqual(['banca-843.test', SITO]);
   const vista = await avvisi();
   await expect(vista.locator('.shell-notif.show', { hasText: `Filo è spento su ${SITO}` })).toBeVisible({ timeout: 5000 });
@@ -63,14 +64,14 @@ test('dal menu del tasto destro: Filo si spegne sul sito, la scheda aperta segue
   await expect(vista.locator('.shell-notif.show', { hasText: `Filo è di nuovo acceso su ${SITO}` })).toBeVisible({ timeout: 5000 });
   await page.waitForTimeout(300);
   await tastoDestro(page);
-  await expect(menuDi(page).locator('.sn-menu .sn-menu-item', { hasText: 'Spegni Filo su questo sito' })).toBeVisible({ timeout: 5000 });
+  await expect(menuDi(page).locator('.sn-menu .sn-menu-item', { hasText: 'Spegni Filo su questo sito' })).toHaveCount(1, { timeout: 5000 });
   expect(await page.evaluate(() => window.__nonRicaricata), 'la scheda si è ricaricata').toBe(843);
 });
 
 test('«Annulla» nell\'avviso rimette Filo com\'era', async ({ app, openTab, testServer, avvisi }) => {
   const page = await apriSu(openTab, testServer, SITO);
   await tastoDestro(page);
-  await menuDi(page).locator('.sn-menu .sn-menu-item', { hasText: 'Spegni Filo su questo sito' }).click();
+  await menuDi(page).scegli(menuDi(page).locator('.sn-menu .sn-menu-item', { hasText: 'Spegni Filo su questo sito' }));
   await expect.poll(() => esclusi(app), { timeout: 5000 }).toEqual([SITO]);
   const vista = await avvisi();
   await vista.locator('.shell-notif.show', { hasText: `Filo è spento su ${SITO}` }).locator('button', { hasText: 'Annulla' }).click();

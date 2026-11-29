@@ -127,7 +127,8 @@ test('tasto destro su un\'immagine: «Trascrivi» apre lo stesso riquadro sopra 
   await page.locator('#foto').click({ button: 'right', position: { x: 300, y: 80 } });
   const menu = menuDi(page).locator('.sn-menu');
   await expect(menu).toBeVisible();
-  await menu.locator('button', { hasText: 'Trascrivi' }).first().click();
+  // A icone (#2555): un'icona della griglia o dietro il «+».
+  await menuDi(page).scegli(menu.locator('button', { hasText: 'Trascrivi' }).first());
 
   const strato = await paginaDelloStrato(app, page);
   await expect(strato.locator('.sn-tr-stato')).toContainText('Leggo il testo', { timeout: 5000 });
@@ -171,7 +172,7 @@ test('nell\'Editor: tasto destro su un\'immagine, «Trascrivi», e una parola so
   await editor.waitForFunction(() => document.getElementById('foto').complete);
   const box = await editor.locator('#foto').boundingBox();
   await editor.locator('#foto').click({ button: 'right', position: { x: 300, y: 80 } });
-  await menuDi(editor).locator('.sn-menu button', { hasText: 'Trascrivi' }).first().click();
+  await menuDi(editor).scegli(menuDi(editor).locator('.sn-menu button', { hasText: 'Trascrivi' }).first());
   await expect(editor.locator('.sn-tr-overlay.sn-tr-pronto')).toBeVisible({ timeout: 10_000 });
   await editor.mouse.dblclick(box.x + parola.x, box.y + parola.y);
   await editor.keyboard.press('ControlOrMeta+c');
@@ -202,7 +203,7 @@ test('l\'Aiuto trascrive l\'immagine indicata, e una porzione la fa scegliere al
 
 async function trascriviDalTastoDestro(app, page, sel = '#foto') {
   await page.locator(sel).click({ button: 'right', position: { x: 10, y: 10 } });
-  await menuDi(page).locator('.sn-menu button', { hasText: 'Trascrivi' }).first().click();
+  await menuDi(page).scegli(menuDi(page).locator('.sn-menu button', { hasText: 'Trascrivi' }).first());
   return paginaDelloStrato(app, page);
 }
 
@@ -320,7 +321,7 @@ test('nessun testo nell\'immagine: il riquadro lo dice e non offre niente da cop
   const { page } = await apri(app, openTab, testServer);
   await lettoreFinto(app, []);
   await page.locator('#foto').click({ button: 'right', position: { x: 300, y: 80 } });
-  await menuDi(page).locator('.sn-menu button', { hasText: 'Trascrivi' }).first().click();
+  await menuDi(page).scegli(menuDi(page).locator('.sn-menu button', { hasText: 'Trascrivi' }).first());
   const strato = await paginaDelloStrato(app, page);
   await expect(strato.locator('.sn-tr-stato')).toHaveText('Nessun testo nell\'immagine', { timeout: 10_000 });
   await expect(strato.locator('.sn-tr-copia')).toHaveCount(0);

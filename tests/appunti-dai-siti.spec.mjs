@@ -27,8 +27,8 @@ async function copiaPassword(shell) {
 
 async function cronologiaDelMenu(dove) {
   await dove.locator('#ta').click({ button: 'right' });
-  await expect(menuDi(dove).locator('.sn-menu')).toBeVisible();
-  await menuDi(dove).locator('.sn-menu-paste-arrow').click();
+  await expect(menuDi(dove).principale).toBeVisible();
+  await menuDi(dove).incolla.click({ button: 'right' });
 }
 
 // La cronologia sta in uno shadow root chiuso e i suoi testi non sono nodi di testo (#589.8): in un riquadro di un
@@ -125,9 +125,11 @@ test('un clic qualunque sulla pagina non apre la cronologia: serve il menu, aper
       for (let i = 0; i < 60; i++) { const el = document.querySelector(sel); if (el) return el; await new Promise((ok) => setTimeout(ok, 50)); }
       return null;
     };
-    const freccia = await aspetta('.sn-menu-paste-arrow');
-    if (!freccia) return '(nessun menu)';
-    freccia.click();
+    // La cronologia è il menu dell'icona Incolla, che si apre col suo tasto destro (#2555).
+    const incolla = await aspetta('.sn-menu-griglia [data-sn-verbo="paste"]');
+    if (!incolla) return '(nessun menu)';
+    const ri = incolla.getBoundingClientRect();
+    incolla.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: ri.left + 4, clientY: ri.top + 4, button: 2 }));
     const sub = await aspetta('.sn-menu-history-sub, .sn-menu-sub');
     return sub ? sub.textContent : '(nessun sottomenu)';
   });
@@ -160,7 +162,7 @@ test('su un sito che annulla il tasto destro il menu aperto da tastiera con Shif
   await page.locator('#ta').click();
   await page.keyboard.press('Shift+F10');
   await expect(menuDi(page).locator('.sn-menu[role=menu]')).toBeVisible();
-  await menuDi(page).locator('.sn-menu-paste-arrow').click();
+  await menuDi(page).incolla.click({ button: 'right' });
   await expect.poll(() => testiCronologia(app, page)).toContain(PASSWORD);
 });
 

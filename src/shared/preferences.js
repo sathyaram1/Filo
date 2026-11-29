@@ -720,6 +720,20 @@
     return { partial: { correttore: { [campo]: volte } }, label: etichetta(cifre(volte)) };
   }
 
+  // Il tasto destro a icone (#2555): un numero dentro i limiti, o il rifiuto col numero.
+  function numeroMenuIcone(v, campo, etichetta) {
+    const n = Math.round(parseItalianNumber(String(v == null ? '' : v).trim().replace(/[^0-9.,-]/g, '')));
+    if (!Number.isFinite(n)) return null;
+    const [min, max] = global.SN_CONST.MENU_ICONE_LIMITI[campo];
+    if (n < min || n > max) return { rifiuto: `${cifre(n)} è fuori dai limiti: da ${cifre(min)} a ${cifre(max)}` };
+    return { partial: { menuIcone: { [campo]: n } }, label: etichetta(cifre(n)) };
+  }
+  // «14-32» per l'aiuto del modello, dagli stessi limiti che l'app rispetta.
+  function limitiMenuIcone(campo) {
+    const l = global.SN_CONST && global.SN_CONST.MENU_ICONE_LIMITI && global.SN_CONST.MENU_ICONE_LIMITI[campo];
+    return l ? `${l[0]}-${l[1]}` : '';
+  }
+
   // Il pannello di destra delle app (#1433) ha gli stessi tempi della barra, e la stessa lettura.
   function msPannello(v, campo, etichetta) {
     const r = msBarra(v, campo, etichetta);
@@ -1092,6 +1106,20 @@
         if (b === null) return null;
         return { partial: { barraLaterale: { spinta: b } }, label: `Barra laterale spingendo sul bordo → ${b ? 'si apre' : 'non si apre'}` };
       },
+    },
+    {
+      scrive: ['menuIcone.icona'],
+      costo: 1,
+      aiuto: `pixel ${limitiMenuIcone('icona')} (grandezza delle icone nel menu del tasto destro)`,
+      keys: ['menu_icone_icona', 'grandezza icone tasto destro', 'icone del tasto destro', 'icone del menu', 'dimensione icone menu'],
+      build(v) { return numeroMenuIcone(v, 'icona', (n) => `Icone del tasto destro → ${n} px`); },
+    },
+    {
+      scrive: ['menuIcone.colonne'],
+      costo: 1,
+      aiuto: `numero ${limitiMenuIcone('colonne')} (quante icone per riga nel menu del tasto destro)`,
+      keys: ['menu_icone_colonne', 'icone per riga', 'colonne del tasto destro', 'colonne del menu', 'griglia del tasto destro'],
+      build(v) { return numeroMenuIcone(v, 'colonne', (n) => `Icone per riga nel tasto destro → ${n}`); },
     },
     {
       scrive: ['barraLaterale.attesaMs'],

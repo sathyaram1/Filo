@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { aggiungiStrumento, strumento } from './helpers/strumentiEditor.mjs';
 import { home } from './helpers/chatFinta.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 // Scorre il contenitore che porta `bersaglio` (o la finestra, con `finestra`), allungato da uno spazio in fondo: va
 // fuori dall'elenco che la pagina ridisegna.
@@ -94,7 +95,7 @@ test('Scaricamenti: il menu di una voce', async ({ app, shell, openTab, testServ
     const voce = page.locator('.dl-item[data-state="completed"]').first();
     await expect(voce).toBeVisible();
     await scorriEApri(page, voce);
-    await restaPoiSiChiude(page, page.locator('.dl-ctxmenu'));
+    await restaPoiSiChiude(page, menuDi(page).principale);
   } finally {
     srv.close();
   }
@@ -114,7 +115,7 @@ test('Aperti per dopo: il menu di una scheda', async ({ openTab }) => {
   const scheda = page.locator('#grid .sn-card[data-page-id="a"]');
   await expect(scheda).toBeVisible();
   await scorriEApri(page, scheda);
-  await restaPoiSiChiude(page, page.locator('.home-ctxmenu'));
+  await restaPoiSiChiude(page, menuDi(page).principale);
 });
 
 test('Bacheca: il menu di una propria segnalazione', async ({ app, openTab }) => {
@@ -125,14 +126,14 @@ test('Bacheca: il menu di una propria segnalazione', async ({ app, openTab }) =>
   const titolo = page.locator('#bdMie .bd-mia .bd-mia-titolo').first();
   await expect(titolo).toBeVisible();
   await scorriEApri(page, titolo);
-  await restaPoiSiChiude(page, page.locator('.bd-mia-menu'));
+  await restaPoiSiChiude(page, menuDi(page).principale);
 });
 
 test('Editor: il menu del titolo', async ({ openTab }) => {
   const page = await openTab('filo://editor/editor.html');
   await page.waitForSelector('#docSwitch');
   await scorriEApri(page, page.locator('#docSwitch'));
-  await restaPoiSiChiude(page, page.locator('.ed-title-ctxmenu'));
+  await restaPoiSiChiude(page, menuDi(page).principale);
 });
 
 test('Editor: la tendina dei font resta anche quando si scorre il suo elenco', async ({ openTab }) => {
@@ -167,7 +168,7 @@ test('Gestione: il menu di una scheda', async ({ openTab }) => {
   await expect(page.locator('.mg-item')).toHaveCount(1);
   const scheda = page.locator('.mg-item').first();
   await scorriEApri(page, scheda);
-  await restaPoiSiChiude(page, page.locator('.mg-ctxmenu'));
+  await restaPoiSiChiude(page, menuDi(page).principale);
 });
 
 test('Home: il riquadro di una voce del sistema', async ({ app }) => {
@@ -196,5 +197,5 @@ test('Il menu di una parola spiegata', async ({ openTab }) => {
   const parola = page.locator('#prova .filo-spiega');
   await scorriAlGesto(page, 'contextmenu', parola, { finestra: true });
   await parola.click({ button: 'right' });
-  await restaPoiSiChiude(page, page.locator('.filo-spiega-menu'));
+  await restaPoiSiChiude(page, menuDi(page).principale);
 });

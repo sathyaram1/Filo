@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const SHOTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '.shots');
 const scatta = async (page, nome) => {
@@ -95,10 +96,12 @@ test('#1657 una scheda trascinata sulla barra diventa una voce: resta al riavvio
   await attiva(shell, casa.id);
   const p = await home(app);
   await p.locator('#barraSiti .dash-barra-voce[data-tipo="sito"]').click({ button: 'right' });
-  const menu = p.locator('.dash-menu');
-  await expect(menu.locator('.dash-menu-voce')).toHaveText(['Apri Ricette di casa', 'Rinomina…', 'Copia l\'indirizzo', 'Togli dalla barra']);
+  // A icone (#2555): le stesse voci, ogni icona seguita dalle varianti del suo verbo.
+  const menu = menuDi(p);
+  await expect(menu.principale).toBeVisible();
+  expect(await menu.vociScritte()).toEqual(['Apri Ricette di casa', 'Rinomina…', 'Copia l\'indirizzo', 'Togli dalla barra']);
   await scatta(p, 'menu-voce');
-  await menu.locator('.dash-menu-voce', { hasText: 'Togli dalla barra' }).click();
+  await menu.scegli('Togli dalla barra');
   await expect(p.locator('#barraSiti .dash-barra-voce[data-tipo="sito"]')).toHaveCount(0);
   await expect.poll(() => salvate(app)).toEqual([]);
   await p.locator('.dash-barra-rimetti').click();
@@ -111,7 +114,7 @@ test('#1657 dal tasto destro e dal «+»: aggiungi un sito scritto a mano, rinom
   const page = await home(app);
   // «Aggiungi sito…» dal tasto destro sulla barra vuota.
   await page.locator('#barraSiti').click({ button: 'right', position: { x: 200, y: 10 } });
-  await page.locator('.dash-menu .dash-menu-voce', { hasText: 'Aggiungi sito…' }).click();
+  await menuDi(page).scegli('Aggiungi sito…');
   await page.locator('.dash-barra-campo input').fill('wikipedia.org');
   await page.keyboard.press('Enter');
   await expect(page.locator('#barraSiti .dash-barra-voce[data-tipo="sito"]')).toHaveAttribute('aria-label', 'wikipedia.org');
@@ -132,7 +135,7 @@ test('#1657 dal tasto destro e dal «+»: aggiungi un sito scritto a mano, rinom
 
   // Rinomina dal tasto destro: un nome con markup resta testo.
   await page.locator('#barraSiti .dash-barra-voce[aria-label="example.org"]').click({ button: 'right' });
-  await page.locator('.dash-menu .dash-menu-voce', { hasText: 'Rinomina…' }).click();
+  await menuDi(page).scegli('Rinomina…');
   await page.locator('.dash-barra-campo input').fill('<b>Esempio</b>');
   await page.keyboard.press('Enter');
   await expect.poll(etichette).toEqual(['wikipedia.org', '<b>Esempio</b>']);
@@ -361,7 +364,7 @@ test('#1657 tante voci si raggiungono tutte; Canc toglie; trascinata nel campo s
 
   // Tasto destro sulla barra: «Nascondi la barra» la toglie dalla home e dalle Preferenze.
   await page.locator('#barraSiti .dash-barra-piu').click({ button: 'right' });
-  await page.locator('.dash-menu .dash-menu-voce', { hasText: 'Nascondi la barra' }).click();
+  await menuDi(page).scegli('Nascondi la barra');
   await expect(barra).toBeHidden();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).barraSiti.visibile)).toBe(false);
 });

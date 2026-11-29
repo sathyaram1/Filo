@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { clickConfirm, confirmState, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 import { mkdirSync } from 'node:fs';
 
 const SHOTS = 'tests/.shots';
@@ -86,10 +87,11 @@ for (const s of SISTEMI) test(`spenta: la versione nuova non parte da sola; «In
 
   // Il tasto destro offre le stesse azioni dei pulsanti, e la strada per la preferenza.
   await carta.click({ button: 'right', position: { x: 30, y: 12 } });
-  const menu = home.locator('.dash-menu');
-  await expect(menu).toBeVisible();
-  await expect(menu.locator('.dash-menu-voce', { hasText: 'Installa' })).toHaveCount(1);
-  await expect(menu.locator('.dash-menu-voce', { hasText: 'Preferenze sugli aggiornamenti' })).toHaveCount(1);
+  // A icone (#2555): ogni azione è un'icona col suo nome.
+  const menu = menuDi(home);
+  await expect(menu.principale).toBeVisible();
+  await expect(menu.voce('Installa')).toHaveCount(1);
+  await expect(menu.voce('Preferenze sugli aggiornamenti')).toHaveCount(1);
   mkdirSync(SHOTS, { recursive: true });
   const foto = (nome) => `${SHOTS}/aggiornamenti-carta-${nome}-${s.piattaforma}.png`;
   await home.screenshot({ path: foto('menu') });
@@ -165,7 +167,7 @@ test('la voce del tasto destro della carta porta alla preferenza, anche in fondo
   const carta = home.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: 'versione 9.9.9' });
   await expect(carta).toBeVisible({ timeout: 8_000 });
   await carta.click({ button: 'right', position: { x: 30, y: 12 } });
-  await home.locator('.dash-menu .dash-menu-voce', { hasText: 'Preferenze sugli aggiornamenti' }).click();
+  await menuDi(home).scegli('Preferenze sugli aggiornamenti');
   const pref = await trovaPagina(app, (u) => u.startsWith('filo://preferences/'));
   const casella = pref.locator('#aggiornamentiAutomatici');
   await expect(casella).not.toBeChecked({ timeout: 8_000 });

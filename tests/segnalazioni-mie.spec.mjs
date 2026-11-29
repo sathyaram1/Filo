@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { CONFIRM_HOST, clickConfirm } from './helpers/confirm.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BACHECA = 'filo://board/board.html';
@@ -308,20 +309,23 @@ test('tasto destro su una riga: copia il testo, rimanda quella non partita già 
   });
   const bacheca = await openTab(`${BACHECA}#segnalazioni`);
   await expect(righe(bacheca)).toHaveCount(2);
-  const menu = bacheca.locator('.bd-mia-menu');
+  // A icone (#2555): le azioni della riga, nel loro ordine, accanto a quelle di ogni menu.
+  const m = menuDi(bacheca);
+  const menu = m.principale;
+  const azioni = async () => (await m.nomi()).filter((n) => ['Copia il testo', 'Rimanda', 'Togli dall’elenco'].includes(n));
 
   await righe(bacheca).first().locator('.bd-mia-titolo').click({ button: 'right' });
   await expect(menu).toBeVisible();
-  await expect(menu.locator('.sn-select-option')).toHaveText(['Copia il testo', 'Togli dall’elenco']);
-  await menu.getByText('Copia il testo').click();
+  await expect.poll(azioni).toEqual(['Copia il testo', 'Togli dall’elenco']);
+  await m.scegli('Copia il testo');
   await expect(menu).toHaveCount(0);
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Il tasto Salva non salva');
 
   const ferma = righe(bacheca).filter({ hasText: 'Il video si blocca' });
   await ferma.locator('.bd-mia-titolo').click({ button: 'right' });
-  await expect(menu.locator('.sn-select-option')).toHaveText(['Copia il testo', 'Rimanda', 'Togli dall’elenco']);
+  await expect.poll(azioni).toEqual(['Copia il testo', 'Rimanda', 'Togli dall’elenco']);
   await bacheca.screenshot({ path: 'tests/.shots/segnalazioni-mie-tasto-destro.png' });
-  await menu.getByText('Rimanda').click();
+  await m.scegli('Rimanda');
   await expect(bacheca.locator('.sn-fb-modal')).toBeVisible();
   await expect(bacheca.locator('.sn-fb-text')).toHaveValue('Il video si blocca a metà');
   await bacheca.locator('.sn-fb-cancel').click();
@@ -332,7 +336,7 @@ test('tasto destro su una riga: copia il testo, rimanda quella non partita già 
   // Il menu ascolta i tasti dal giro dopo quello che l'ha aperto: un Esc partito nello stesso istante si ripete.
   await expect.poll(async () => { await bacheca.keyboard.press('Escape'); return menu.count(); }).toBe(0);
   await ferma.locator('.bd-mia-titolo').click({ button: 'right' });
-  await menu.getByText('Togli dall’elenco').click();
+  await m.scegli('Togli dall’elenco');
   await expect(righe(bacheca)).toHaveCount(1);
   const ids = await app.evaluate(async () => (await globalThis.SN_SEGNALAZIONI_MIE.elenco()).map((v) => v.id));
   expect(ids).toEqual(['ok']);
@@ -348,7 +352,7 @@ test('rimandata dal tasto destro, la segnalazione «non partita» lascia il post
   const bacheca = await openTab(`${BACHECA}#segnalazioni`);
   await expect(righe(bacheca)).toHaveCount(1);
   await righe(bacheca).first().locator('.bd-mia-titolo').click({ button: 'right' });
-  await bacheca.locator('.bd-mia-menu').getByText('Rimanda').click();
+  await menuDi(bacheca).scegli('Rimanda');
   await expect(bacheca.locator('.sn-fb-modal')).toBeVisible();
   await bacheca.locator('.sn-fb-send').click();
   await expect(bacheca.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 6_000 });

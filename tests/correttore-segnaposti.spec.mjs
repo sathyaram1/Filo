@@ -294,8 +294,8 @@ test('un dato di adesso passa dalla ricerca: mentre cerca respirano i puntini, p
   expect(estrazione).toContain('Google ha un p/e di soli xx, davvero basso.');
 
   const menu = await tastoDestroSu(page, valore(page, '27'));
-  const prima = menu.primaVoce;
-  await expect(prima).toHaveClass(/sn-menu-correction/);
+  // In cima ai testi, subito sotto la griglia delle icone (#2555).
+  const prima = menu.primaCorrezione;
   await expect(prima).toHaveText(/27/);
   await expect(menu.locator('.sn-menu-segno')).toContainText('Rapporto prezzo/utili di Alphabet');
   await expect(menu.locator('.sn-menu-segno')).toContainText('Fonte: borsa.example, 20 ottobre 2026');
@@ -606,7 +606,7 @@ test('in un sito delicato (accesso fatto) il dato non si cerca da solo: lo dice,
   await page.waitForTimeout(4500);
   expect(await globale(app, '__ragionate'), 'mentre si scrive non parte niente').toEqual([]);
   await page.locator('#ta').click({ button: 'right' });
-  await menuDi(page).voce('Controlla').click();
+  await menuDi(page).scegli('Controlla');
   await expect.poll(async () => (await globale(app, '__ragionate')).length, { timeout: 8000 }).toBeGreaterThan(0);
   await expect(ocra(page, 'xx')).toHaveCount(1, { timeout: 5000 });
   await expect(segniDi(page, '.sn-spell-valori .sn-spell-valore.sn-cercando')).toHaveCount(0, { timeout: 5000 });
@@ -616,14 +616,14 @@ test('in un sito delicato (accesso fatto) il dato non si cerca da solo: lo dice,
   expect(await voceOggi(app, 'correttore_segnaposto', 'da_solo')).toEqual({ cercato: 1, delicata: 1 });
   const menu = await tastoDestroSu(page, ocra(page, 'xx'));
   await expect(menu.locator('.sn-menu-segno')).toHaveText('Su questa pagina non cerco da solo.', { timeout: 3000 });
-  await menu.voce('Cerca il dato').click();
+  await menu.scegli('Cerca il dato');
   await expect(valore(page, '27')).toBeVisible({ timeout: 8000 });
   expect(await globale(app, '__webChieste')).toEqual(['Alphabet P/E ratio']);
   await expect.poll(() => voceOggi(app, 'anticipo_privacy', 'segnaposto'), { timeout: 5000 }).toEqual({ saltato: 1, chiesto: 1 });
   await expect.poll(() => voceOggi(app, 'correttore_segnaposto', 'su_richiesta'), { timeout: 5000 }).toEqual({ cercato: 1, trovato: 1 });
   // Ignorato, il valore trovato col clic è un rifiuto di quella ricerca.
   const sulValore = await tastoDestroSu(page, valore(page, '27'));
-  await sulValore.voce('Ignora').click();
+  await sulValore.scegli('Ignora');
   await expect(valore(page, '27')).toHaveCount(0, { timeout: 5000 });
   await expect.poll(() => voceOggi(app, 'correttore_segnaposto', 'su_richiesta'), { timeout: 5000 }).toEqual({ cercato: 1, trovato: 1, rifiutato: 1 });
 });
@@ -645,7 +645,7 @@ test('fonti che non rispondono: «La ricerca non è riuscita» e «Cerca di nuov
   const menu = await tastoDestroSu(page, ocra(page, 'xx'));
   await expect(menu.locator('.sn-menu-segno')).toContainText('La ricerca non è riuscita', { timeout: 3000 });
   await app.evaluate(() => { globalThis.__reteGiu = false; });
-  await menu.voce('Cerca di nuovo').click();
+  await menu.scegli('Cerca di nuovo');
   await expect(valore(page, '27')).toBeVisible({ timeout: 8000 });
   await expect.poll(() => voceOggi(app, 'correttore_segnaposto', 'su_richiesta'), { timeout: 5000 }).toEqual({ cercato: 1, trovato: 1 });
   expect(await voceOggi(app, 'correttore_segnaposto', 'da_solo')).toEqual({ cercato: 1, fallito: 1 });

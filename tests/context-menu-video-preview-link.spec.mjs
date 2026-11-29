@@ -48,8 +48,20 @@ function overlayPreviewHtml(linkHref) {
   </body></html>`;
 }
 
+// A icone (#2555): un'azione è un'icona della griglia, dietro il «+» o una variante nel menu di un'icona dello stesso
+// verbo. `aperto` è il menu aperto per ultimo.
+let aperto = null;
+const haVoce = async (label) => expect(await aperto.haVoce(label), label).toBe(true);
+// «Copia URL» del collegamento: l'icona Copia, o una sua variante se il clic copia il filmato o l'immagine.
+async function copiaUrlDelLink() {
+  const icona = aperto.icona('copy').first();
+  if (/^Copia URL$/.test(String(await icona.getAttribute('aria-label')).trim())) return aperto.scegli(icona);
+  return aperto.variante(icona, /^\s*Copia URL\s*$/);
+}
+
 async function openMenuOn(page, selector, position) {
   await page.locator(selector).click({ button: 'right', ...(position ? { position } : {}) });
+  aperto = menuDi(page);
   const menu = menuDi(page).locator('.sn-menu');
   await expect(menu).toBeVisible();
   return menu;
@@ -61,10 +73,10 @@ test('anteprima video stesa sopra la scheda: il menu tiene sia il filmato sia il
   await page.screenshot({ path: 'tests/.shots/context-menu-video-preview-link.png' }).catch(() => {});
 
   for (const label of MEDIA_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
   for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
 });
 
@@ -73,7 +85,7 @@ test('"Copia URL" sull\'anteprima copia l\'indirizzo della SCHEDA, non quello de
   const page = await testServer.openReady(openTab, overlayPreviewHtml(linkHref));
   const menu = await openMenuOn(page, '#clip');
 
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'video' }).first().click();
+  await copiaUrlDelLink();
 
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
@@ -98,9 +110,9 @@ test('filmato dentro un componente web, collegamento in chiaro: le voci del link
   const menu = await openMenuOn(page, 'video-preview');
 
   for (const label of MEDIA_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'video' }).first().click();
+  await copiaUrlDelLink();
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
     .toBe(linkHref);
@@ -117,10 +129,10 @@ test('scheda a strati (velo sopra, filmato e link sotto): il menu è quello dell
   const menu = await openMenuOn(page, '#velo');
 
   for (const label of MEDIA_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
   for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
 });
 
@@ -134,8 +146,8 @@ test('copertina stesa sopra il link (immagine, non filmato): stesse due famiglie
   </body></html>`);
   const menu = await openMenuOn(page, '#cover');
 
-  await expect(menu.getByText('Salva immagine come', { exact: false }).first()).toBeVisible();
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'immagine' }).first().click();
+  await haVoce('Salva immagine come');
+  await copiaUrlDelLink();
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
     .toBe(linkHref);
@@ -171,10 +183,10 @@ test('scheda-componente con link e anteprima impilati: le voci del collegamento 
   const menu = await openMenuOn(page, 'video-card');
 
   for (const label of MEDIA_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
   for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
 });
 
@@ -183,7 +195,7 @@ test('scheda-componente impilata: "Copia URL" copia l\'indirizzo della scheda', 
   const page = await testServer.openReady(openTab, stackedInComponentHtml(linkHref));
   const menu = await openMenuOn(page, 'video-card');
 
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'video' }).first().click();
+  await copiaUrlDelLink();
 
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
@@ -205,11 +217,11 @@ test('velo trasparente, anteprima ferma: il menu è quello della scheda, non vuo
   const menu = await openMenuOn(page, '#velo');
   await page.screenshot({ path: 'tests/.shots/context-menu-velo-anteprima-ferma.png' }).catch(() => {});
 
-  await expect(menu.getByText('Salva immagine come', { exact: false }).first()).toBeVisible();
+  await haVoce('Salva immagine come');
   for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'immagine' }).first().click();
+  await copiaUrlDelLink();
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
     .toBe(linkHref);
@@ -229,9 +241,9 @@ test('velo trasparente sopra un collegamento qualsiasi: le voci del link restano
   const menu = await openMenuOn(page, '#velo');
 
   for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
-  await menu.locator('button', { hasText: 'Copia URL' }).first().click();
+  await copiaUrlDelLink();
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
     .toBe(linkHref);
@@ -259,7 +271,7 @@ test('un filmato a tutta pagina non si porta dietro le voci di un link che gli p
   // Il clic destro cade sul filmato, proprio sopra al link che gli sta sotto.
   const menu = await openMenuOn(page, '#pieno', { x: 60, y: 48 });
 
-  await expect(menu.getByText('Salva video come', { exact: false }).first()).toBeVisible();
+  await haVoce('Salva video come');
   for (const label of LINK_LABELS) {
     await expect(menu.getByText(label, { exact: true })).toHaveCount(0);
   }
@@ -291,6 +303,7 @@ async function expectNessunaVoceDelLink(menu) {
 // elemento): serve perché il punto è scelto su ciò che sta SOTTO alla barra.
 async function rightClickAt(page, x, y) {
   await page.mouse.click(x, y, { button: 'right' });
+  aperto = menuDi(page);
   const menu = menuDi(page).locator('.sn-menu');
   await expect(menu).toBeVisible();
   return menu;
@@ -399,11 +412,11 @@ test('sfumatura sul titolo (solo il fondo della copertina): il menu resta quello
   </body></html>`);
   const menu = await openMenuOn(page, '#sfumatura');
 
-  await expect(menu.getByText('Salva immagine come', { exact: false }).first()).toBeVisible();
+  await haVoce('Salva immagine come');
   for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'immagine' }).first().click();
+  await copiaUrlDelLink();
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
     .toBe(linkHref);
@@ -441,10 +454,10 @@ test('scheda con imbottitura attorno alla copertina: l\'anteprima porta anche le
   await page.screenshot({ path: 'tests/.shots/context-menu-scheda-con-imbottitura.png' }).catch(() => {});
 
   for (const label of MEDIA_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
   for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
 });
 
@@ -456,7 +469,7 @@ test('scheda con imbottitura: "Copia URL" copia l\'indirizzo della scheda', asyn
   ));
   const menu = await openMenuOn(page, '#clip');
 
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'video' }).first().click();
+  await copiaUrlDelLink();
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
     .toBe(linkHref);
@@ -470,11 +483,11 @@ test('scheda con imbottitura, anteprima ferma: la copertina dà lo stesso menu',
   ));
   const menu = await openMenuOn(page, '#cover');
 
-  await expect(menu.getByText('Salva immagine come', { exact: false }).first()).toBeVisible();
+  await haVoce('Salva immagine come');
   for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'immagine' }).first().click();
+  await copiaUrlDelLink();
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
     .toBe(linkHref);
@@ -509,12 +522,12 @@ test('copertina dentro il collegamento, striscia del titolo sopra: le voci del c
   await page.screenshot({ path: 'tests/.shots/context-menu-striscia-titolo.png' }).catch(() => {});
 
   for (const label of MEDIA_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
   for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'video' }).first().click();
+  await copiaUrlDelLink();
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
     .toBe(linkHref);
@@ -528,11 +541,11 @@ test('copertina ferma dentro il collegamento, striscia del titolo sopra: idem', 
   ));
   const menu = await openMenuOn(page, '#striscia');
 
-  await expect(menu.getByText('Salva immagine come', { exact: false }).first()).toBeVisible();
+  await haVoce('Salva immagine come');
   for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'immagine' }).first().click();
+  await copiaUrlDelLink();
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
     .toBe(linkHref);
@@ -600,10 +613,10 @@ test('riga di risultati con miniatura piccola: sull\'anteprima ci sono ANCHE i c
   await page.screenshot({ path: 'tests/.shots/context-menu-riga-risultato.png' }).catch(() => {});
 
   for (const label of MEDIA_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
   for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
 });
 
@@ -616,7 +629,7 @@ test('riga di risultati: i comandi del filmato agiscono sul filmato, «Copia URL
   const p = await centroDi(page, '#clip');
   const menu = await rightClickAt(page, p.x, p.y);
 
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'video' }).first().click();
+  await copiaUrlDelLink();
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
     .toBe(linkHref);
@@ -631,10 +644,10 @@ test('riga di risultati, anteprima ferma: la miniatura dà le voci dell\'immagin
   const menu = await rightClickAt(page, p.x, p.y);
 
   for (const label of IMG_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
   for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
 });
 
@@ -700,7 +713,7 @@ test('scheda con copertina ferma: il riquadro parla dell\'immagine da qualunque 
   const p = await centroDi(page, '#fascia');
   const menuFascia = await rightClickAt(page, p.x, p.y);
   for (const label of IMG_LABELS) {
-    await expect(menuFascia.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
   expect(await argomentoDelRiquadro(menuFascia)).toBe('image');
 });
@@ -756,12 +769,12 @@ test('collegamento steso con uno pseudo-elemento: la miniatura resta nel menu', 
   const menu = await rightClickAt(page, p.x, p.y);
 
   for (const label of MEDIA_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
   for (const label of LINK_LABELS) {
-    await expect(menu.getByText(label, { exact: false }).first()).toBeVisible();
+    await haVoce(label);
   }
-  await menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'video' }).first().click();
+  await copiaUrlDelLink();
   await expect
     .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 })
     .toBe(linkHref);

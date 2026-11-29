@@ -13,6 +13,19 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
+// A icone (#2555): la dimensione è un'icona col valore («150%») dietro il «+»; il clic apre i valori, e «Dimensione
+// reale» col suo tasto (quello del registro) la riporta al 100%.
+async function riportaAlReale(page, percento) {
+  const m = menuDi(page);
+  const icona = m.voce(`Dimensione reale (ora ${percento}%)`).first();
+  await expect(icona).toHaveCount(1);
+  await expect(icona.locator('.sn-menu-valore')).toHaveText(`${percento}%`);
+  await m.scegli(icona);
+  const reale = m.locator('.sn-menu-sub .sn-menu-item', { hasText: 'Dimensione reale' });
+  await expect(reale).toHaveText(/Ctrl\+0/);
+  await reale.click();
+}
+
 const PAGINA = `<!doctype html><html><head><meta charset="utf-8"><title>zoom</title></head>
 <body><h1>una pagina qualunque</h1><p>testo da ingrandire</p></body></html>`;
 
@@ -176,16 +189,10 @@ test('tasto destro: quando la pagina non è al 100% il menu lo dice e riporta al
   await execAction(app, { type: 'ZOOM_PAGINA', percentuale: 150 });
   await expect.poll(async () => percentOf(app, page)).toBe(150);
 
+  // La scorciatoia accanto a «Dimensione reale» è quella vera, chiesta al registro dei tasti, e il clic la riporta
+  // davvero al 100%: la voce è anche la via d'uscita.
   await page.locator('h1').click({ button: 'right' });
-  const voce = menuDi(page).locator('.sn-menu').getByText(/Dimensione reale \(ora 150%\)/);
-  await expect(voce).toBeVisible();
-  // La scorciatoia accanto alla voce è quella vera, chiesta al registro dei
-  // tasti: due strade per la stessa cosa devono dirsi anche con lo stesso nome.
-  const riga = menuDi(page).locator('.sn-menu-item', { hasText: 'Dimensione reale' });
-  await expect(riga.locator('.sn-menu-shortcut')).toHaveText(/Ctrl\+0/);
-
-  // E il clic la riporta davvero al 100%: la voce è anche la via d'uscita.
-  await voce.click();
+  await riportaAlReale(page, 150);
   await expect.poll(async () => percentOf(app, page)).toBe(100);
 });
 
@@ -242,9 +249,7 @@ test('anche una pagina di Filo si ingrandisce a parole, e il tasto destro ne mos
   await expect.poll(async () => percentOf(app, page)).toBe(150);
 
   await page.locator('body').click({ button: 'right', position: { x: 12, y: 12 } });
-  const voce = menuDi(page).locator('.sn-menu').first().getByText(/Dimensione reale \(ora 150%\)/);
-  await expect(voce).toBeVisible();
-  await voce.click();
+  await riportaAlReale(page, 150);
   await expect.poll(async () => percentOf(app, page)).toBe(100);
 });
 
@@ -386,9 +391,6 @@ test('editor: il tasto destro dice il livello del foglio e lo riporta alla dimen
   // Prima il menu taceva: leggeva il livello della finestra, fermo al 100%,
   // mentre la chat diceva 150%. Due strade per la stessa cosa, due risposte.
   await page.locator('#doc').click({ button: 'right' });
-  const voce = menuDi(page).locator('.sn-menu').getByText(/Dimensione reale \(ora 150%\)/);
-  await expect(voce).toBeVisible();
-
-  await voce.click();
+  await riportaAlReale(page, 150);
   await expect.poll(async () => page.evaluate(() => document.getElementById('doc').style.zoom)).toBe('');
 });

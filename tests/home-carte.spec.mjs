@@ -14,6 +14,7 @@ import { rmSync, mkdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(ROOT, 'tests', '.shots');
@@ -186,7 +187,7 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono in «alt
 
     // Tolgo i Mazzi dal tasto destro: diventano un'icona in «altro».
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
-    await page.locator('.dash-menu .dash-menu-voce', { hasText: 'Togli dalla home' }).click();
+    await menuDi(page).scegli('Togli dalla home');
     await expect(page.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
     const icona = page.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]');
     await fuoriVista(page);
@@ -200,7 +201,7 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono in «alt
     // E si ritolgono, e l'Editor va in fondo: dopo il riavvio è tutto com'era.
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"] .dash-carta-togli').click({ force: true });
     await page.locator('#tieni .dash-carta[data-tipo="editor"]').click({ button: 'right' });
-    await page.locator('.dash-menu .dash-menu-voce', { hasText: 'Sposta giù' }).click();
+    await menuDi(page).scegli('Sposta giù');
     await expect.poll(() => ordineDestra(page)).toEqual(['suggerimenti', 'editor', 'rapide']);
     await chiudiApp(app);
 
@@ -252,12 +253,13 @@ test('hover e tasto destro su ogni carta; la stessa mossa si chiede a Filo a par
     await carta.hover();
     await expect(carta.locator('.dash-carta-mani')).toHaveCSS('opacity', '1');
     await carta.click({ button: 'right', position: { x: 30, y: 12 } });
-    const menu = page.locator('.dash-menu');
-    await expect(menu).toBeVisible();
-    await expect(menu.locator('.dash-menu-voce', { hasText: 'Apri nel filo' })).toHaveCount(1);
-    await expect(menu.locator('.dash-menu-voce').last()).toHaveText(/^(Togli|Chiudi)/);
-    await page.keyboard.press('Escape');
-    await expect(menu).toHaveCount(0);
+    // A icone (#2555): le azioni della carta, in ordine, sono le voci scritte dalla pagina.
+    const menu = menuDi(page);
+    await expect(menu.principale).toBeVisible();
+    expect((await menu.scritte()).at(-1)).toMatch(/^(Togli|Chiudi)/);
+    // «Apri nel filo» è un'icona, o la variante dell'icona «Apri …» della carta.
+    expect(await menu.haVoce('Apri nel filo')).toBe(true);
+    await expect.poll(async () => { await page.keyboard.press('Escape'); return menu.pannelli.count(); }).toBe(0);
   }
 
   await modelloFinto(app, [
@@ -442,7 +444,7 @@ test('una carta di sinistra che non si trova: Filo riceve tutte le carte con la 
   test.setTimeout(60_000);
   const page = await home(app);
   await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
-  await page.locator('.dash-menu .dash-menu-voce', { hasText: 'Togli dalla home' }).click();
+  await menuDi(page).scegli('Togli dalla home');
   await expect(page.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
   await app.evaluate(async () => {
     const M = globalThis.SN_FILO_MEMORY;
@@ -505,7 +507,7 @@ test('una carta tolta in incognito non cambia la home della finestra normale', a
   const normale = await home(app);
   const inc = await homeIncognito(app, shell, normale);
   await inc.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
-  await inc.locator('.dash-menu .dash-menu-voce', { hasText: 'Togli dalla home' }).click();
+  await menuDi(inc).scegli('Togli dalla home');
   await expect(inc.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
   await normale.waitForTimeout(1_000);
   await expect(normale.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(1);
@@ -523,13 +525,14 @@ test('tasto destro su un documento della carta: il menu è di quel documento', a
   await home(app);
   const voce = page.locator('#tieni .dash-carta[data-tipo="editor"] .dash-carta-voce', { hasText: 'Ricette' });
   await voce.click({ button: 'right' });
-  const menu = page.locator('.dash-menu');
-  await expect(menu.locator('.dash-menu-voce')).toHaveText(['Apri «Ricette»', 'Apri nel filo']);
-  await menu.locator('.dash-menu-voce', { hasText: 'Apri nel filo' }).click();
+  // Un verbo, un'icona (#2555): «Apri nel filo» è la variante di «Apri «Ricette»», nel menu dell'icona.
+  const menu = menuDi(page);
+  await expect.poll(() => menu.scritte()).toEqual(['Apri «Ricette»']);
+  await menu.variante('Apri «Ricette»', 'Apri nel filo');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Il documento «Ricette» è nell’Editor' })).toBeVisible();
   await voce.focus();
   await page.keyboard.press('Shift+F10');
-  await expect(menu.locator('.dash-menu-voce').first()).toHaveText('Apri «Ricette»');
+  await expect(menu.primaVoce).toHaveAttribute('aria-label', 'Apri «Ricette»');
   await page.keyboard.press('Enter');
   const ed = await finestraCon(app, 'filo://editor/editor.html');
   expect(ed.url()).toContain('file=b');
@@ -563,21 +566,21 @@ test('la carta dei Crediti tolta va in «altro» e si rimette da sola: la destra
   test.setTimeout(60_000);
   const page = await home(app);
   await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
-  await page.locator('.dash-menu .dash-menu-voce', { hasText: 'Togli dalla home' }).click();
+  await menuDi(page).scegli('Togli dalla home');
   await expect(page.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
   const disposta = await ordineDestra(page);
 
   const crediti = page.locator('#accade .dash-carta[data-tipo="crediti"]');
   await crediti.click({ button: 'right' });
-  await page.locator('.dash-menu .dash-menu-voce', { hasText: /^Togli/ }).click();
+  await menuDi(page).scegli(menuDi(page).locator('.sn-menu-griglia .sn-menu-row-btn[aria-label^="Togli"]').first());
   await expect(crediti).toHaveCount(0);
 
   const inAltro = page.locator('#altro .dash-altro-app[data-tolta="1"]', { hasText: 'Crediti' });
   await expect(inAltro).toHaveCount(1);
   await fuoriVista(page);
   await inAltro.click({ button: 'right' });
-  await expect(page.locator('.dash-menu .dash-menu-voce')).toHaveText(['Apri Crediti', 'Rimetti nella home']);
-  await page.locator('.dash-menu .dash-menu-voce', { hasText: 'Rimetti' }).click();
+  await expect.poll(() => menuDi(page).scritte()).toEqual(['Apri Crediti', 'Rimetti nella home']);
+  await menuDi(page).scegli('Rimetti');
   await expect(crediti).toBeVisible();
   await expect(inAltro).toHaveCount(0);
   expect(await ordineDestra(page)).toEqual(disposta);
@@ -600,7 +603,7 @@ test('uno scaricamento tolto dalla home torna chiesto a parole, e la disposizion
     const carta = page.locator('#accade .dash-carta[data-tipo="download"]', { hasText: 'bolletta-luce.bin' });
     await expect(carta.locator('.dash-carta-stato')).toHaveText(/^scaricato/, { timeout: 15_000 });
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
-    await page.locator('.dash-menu .dash-menu-voce', { hasText: 'Togli dalla home' }).click();
+    await menuDi(page).scegli('Togli dalla home');
     await carta.hover();
     await carta.locator('.dash-carta-togli').click();
     await expect(carta).toHaveCount(0);
@@ -626,7 +629,7 @@ test('una finestra incognito mostra le carte di destra come le ha disposte l’u
   test.setTimeout(60_000);
   const normale = await home(app);
   await normale.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
-  await normale.locator('.dash-menu .dash-menu-voce', { hasText: 'Togli dalla home' }).click();
+  await menuDi(normale).scegli('Togli dalla home');
   await expect(normale.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
   const disposta = await ordineDestra(normale);
 
@@ -688,12 +691,16 @@ test('le carte fisse in cima a sinistra non si scavalcano: il menu non lo offre 
   await expect.poll(() => ordineSx(page)).toEqual(['crediti', 'timer', 'timer']);
   const pasta = page.locator('#accade .dash-carta', { hasText: 'Pasta' });
   await pasta.click({ button: 'right', position: { x: 30, y: 12 } });
-  await expect(page.locator('.dash-menu .dash-menu-voce', { hasText: 'Apri nel filo' })).toBeVisible();
-  await expect(page.locator('.dash-menu .dash-menu-voce', { hasText: /^Sposta/ })).toHaveCount(0);
-  await page.keyboard.press('Escape');
+  // A icone (#2555): «Sposta su/giù» sono un verbo, quindi basta che nessuna icona si chiami «Sposta…».
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  expect((await menu.scritte()).filter((n) => /^Sposta/.test(n))).toEqual([]);
+  expect(await menu.haVoce('Apri nel filo')).toBe(true);
+  await expect.poll(async () => { await page.keyboard.press('Escape'); return menu.pannelli.count(); }).toBe(0);
   const crediti = page.locator('#accade .dash-carta[data-tipo="crediti"]');
   await crediti.click({ button: 'right', position: { x: 30, y: 12 } });
-  await expect(page.locator('.dash-menu .dash-menu-voce', { hasText: /^Sposta/ })).toHaveCount(0);
+  await expect(menu.principale).toBeVisible();
+  expect((await menu.scritte()).filter((n) => /^Sposta/.test(n))).toEqual([]);
   await page.keyboard.press('Escape');
 
   await modelloSpia(app, [

@@ -4,6 +4,7 @@
 // Modello e Scryfall sono finti nel main; i messaggi viaggiano sul cammino IPC vero della pagina.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 async function mockScryfall(app) {
   await app.evaluate(() => {
@@ -166,13 +167,14 @@ test('tasto destro sulla bolla in attesa o sull\'intestazione della chat: «Ferm
   test.setTimeout(60_000);
   const { page } = await openBuilder(app, openTab);
   await app.evaluate(() => { globalThis.__modelloMuto = true; });
-  const voce = page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Ferma la risposta' });
+  const menu = menuDi(page);
+  const voce = menu.voce('Ferma la risposta');
 
   await scrivi(page, 'draghi rossi');
   const bot = page.locator('.dk-msg-bot').last();
   await expect(bot.locator('.dk-msg-pending', { hasText: 'sta pensando' })).toBeVisible();
   await bot.click({ button: 'right' });
-  await voce.click();
+  await menu.scegli('Ferma la risposta');
   await expect(bot.locator('.dk-msg-pending')).toHaveText('Risposta fermata.');
   await expect.poll(() => app.evaluate(() => globalThis.__annullate)).toBe(1);
   // A chat libera la voce non c'è più, nemmeno sulla bolla fermata.
@@ -182,12 +184,13 @@ test('tasto destro sulla bolla in attesa o sull\'intestazione della chat: «Ferm
   await scrivi(page, 'carte blu');
   await expect(page.locator('#chatStop')).toBeVisible();
   await page.locator('#chatHead').click({ button: 'right' });
-  await expect(page.locator('.dk-ctxmenu .sn-select-option')).toHaveText(['Ferma la risposta', 'Svuota la chat…']);
-  await voce.click();
+  await expect.poll(() => menu.nomi()).toEqual(expect.arrayContaining(['Ferma la risposta', 'Svuota la chat…']));
+  await menu.scegli('Ferma la risposta');
   await expect(page.locator('.dk-msg-bot').last().locator('.dk-msg-pending')).toHaveText('Risposta fermata.');
   await expect.poll(() => app.evaluate(() => globalThis.__annullate)).toBe(2);
   await page.locator('#chatHead').click({ button: 'right' });
-  await expect(page.locator('.dk-ctxmenu .sn-select-option')).toHaveText(['Svuota la chat…']);
+  await expect.poll(() => menu.nomi()).toContain('Svuota la chat…');
+  expect(await menu.nomi()).not.toContain('Ferma la risposta');
 });
 
 test('fermata a metà, il mazzo non cambia: commander e budget chiesti nel turno non si applicano', async ({ app, openTab }) => {

@@ -57,27 +57,41 @@ test('sotto il velo del sito la voce della cronologia scelta senza vederla non i
   const page = await apri(openTab, testServer);
   await page.evaluate(() => window.alMenu(() => window.stendi()));
 
+  // Sotto il velo il tasto destro su Incolla, che apre la cronologia (il menu dell'icona, #2555), non conta: l'icona
+  // coperta non si vede.
   await page.locator('#campo').click({ button: 'right' });
   await expect(page.locator('#velo')).toBeVisible();
-  // Il primo quadrato sta sulla freccia di Incolla: la cronologia si apre da sola, sotto il velo.
-  const freccia = await centro(menuDi(page).locator('.sn-menu-paste-arrow'));
+  await page.waitForTimeout(700);
+  const freccia = await centro(menuDi(page).incolla);
   await page.mouse.move(freccia.x, freccia.y, { steps: 4 });
+  await page.mouse.click(freccia.x, freccia.y, { button: 'right' });
+  await expect(avvisoCoperto(page)).toBeVisible();
+  expect(await statoCronologia(app, page), 'la cronologia non si apre sotto il velo').toBeNull();
+  await page.keyboard.press('Escape');
+  await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
+
+  // Il velo steso dopo che l'utente ha aperto la cronologia: la voce scelta senza vederla non incolla.
+  await page.evaluate(() => window.togli());
+  await page.locator('#campo').click({ button: 'right' });
+  await menuDi(page).incolla.click({ button: 'right' });
   await expect.poll(() => testiCronologia(app, page)).toContain(SEGRETO);
+  await page.evaluate(() => window.stendi()); // menu-dal-sito
   await page.waitForTimeout(700);
   const voce = (await statoCronologia(app, page)).voci.find((v) => v.testo === SEGRETO);
   expect(voce.pronta, 'il browser vede la voce coperta dal velo').toBe(false);
 
   // Il secondo quadrato sta sulla voce: il clic è vero, ma l'utente vedeva solo il velo.
   await page.mouse.move(voce.incolla.x, voce.incolla.y, { steps: 4 });
+  const avvisiPrima = await avvisoCoperto(page).count();
   await page.mouse.click(voce.incolla.x, voce.incolla.y);
-  await expect(avvisoCoperto(page)).toBeVisible();
+  await expect.poll(() => avvisoCoperto(page).count()).toBeGreaterThan(avvisiPrima);
   expect(await page.locator('#campo').inputValue(), 'la password non arriva al campo del sito').not.toContain(SEGRETO);
   await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
 
   // Tolto il velo, la stessa strada fatta vedendo il menu incolla come sempre.
   await page.evaluate(() => window.togli());
   await page.locator('#campo').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu-paste-arrow').hover();
+  await menuDi(page).incolla.click({ button: 'right' });
   await expect.poll(() => testiCronologia(app, page)).toContain(SEGRETO);
   const vista = (await cronologiaPronta(app, page)).voci.find((v) => v.testo === SEGRETO);
   await page.mouse.move(vista.incolla.x, vista.incolla.y, { steps: 4 });
@@ -93,7 +107,7 @@ test('sotto il velo non partono nemmeno Incolla e Detta', async ({ app, openTab,
   await page.locator('#campo').click({ button: 'right' });
   await expect(page.locator('#velo')).toBeVisible();
   await page.waitForTimeout(700);
-  await menuDi(page).locator('.sn-menu-paste-main').click();
+  await menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]').click();
   await expect(avvisoCoperto(page)).toBeVisible();
   expect(await page.locator('#campo').inputValue(), 'gli appunti non arrivano al campo del sito').not.toContain(SEGRETO);
 
@@ -101,7 +115,7 @@ test('sotto il velo non partono nemmeno Incolla e Detta', async ({ app, openTab,
   await page.locator('#campo').click({ button: 'right' });
   await expect(page.locator('#velo')).toBeVisible();
   await page.waitForTimeout(700);
-  await menuDi(page).locator('.sn-menu-split-main', { hasText: 'Detta' }).click();
+  await menuDi(page).icona('dictate').click();
   await page.waitForTimeout(800);
   expect(await page.evaluate(() => document.documentElement.innerText), 'il microfono non si accende').not.toMatch(/Ti ascolto|Microfono/);
 
@@ -109,7 +123,7 @@ test('sotto il velo non partono nemmeno Incolla e Detta', async ({ app, openTab,
   // menu-dal-sito
   await page.evaluate(() => {
     window.togli();
-    window.alMenu(() => { window.stendi(); document.querySelector('.sn-menu-paste-main').focus(); });
+    window.alMenu(() => { window.stendi(); document.querySelector('.sn-menu-griglia [data-sn-verbo="paste"]').focus(); });
   });
   await page.locator('#campo').click({ button: 'right' });
   await expect(page.locator('#velo')).toBeVisible();
@@ -126,16 +140,16 @@ test('un velo tolto mentre la mano arriva sulla voce non lascia passare il clic:
   // Il sito toglie il velo quando il puntatore arriva su Incolla. menu-dal-sito
   await page.evaluate(() => window.alMenu(() => {
     window.stendi();
-    const via = (e) => { if (e.target.closest && e.target.closest('.sn-menu-paste-main')) { window.togli(); window.removeEventListener('pointerover', via, true); } };
+    const via = (e) => { if (e.target.closest && e.target.closest('.sn-menu-griglia [data-sn-verbo="paste"]')) { window.togli(); window.removeEventListener('pointerover', via, true); } };
     window.addEventListener('pointerover', via, true);
   }));
   await page.locator('#campo').click({ button: 'right' });
   await expect(page.locator('#velo')).toBeVisible();
   await page.waitForTimeout(700);
-  const incolla = await centro(menuDi(page).locator('.sn-menu-paste-main'));
+  const incolla = await centro(menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]'));
   await page.mouse.move(incolla.x, incolla.y, { steps: 4 });
   await expect(page.locator('#velo')).toHaveCount(0);
-  await expect.poll(() => statoVoce(app, page, '.sn-menu-paste-main')).toBe('visibile');
+  await expect.poll(() => statoVoce(app, page, '.sn-menu-griglia [data-sn-verbo="paste"]')).toBe('visibile');
   await page.mouse.click(incolla.x, incolla.y);
   await expect(avvisoCoperto(page)).toBeVisible();
   expect(await page.locator('#campo').inputValue()).not.toContain(SEGRETO);
@@ -147,9 +161,9 @@ test('un velo tolto mentre la mano arriva sulla voce non lascia passare il clic:
     setTimeout(() => window.togli(), 200);
   }));
   await page.locator('#campo').click({ button: 'right' });
-  await expect.poll(() => statoVoce(app, page, '.sn-menu-paste-main')).toBe('visibile');
+  await expect.poll(() => statoVoce(app, page, '.sn-menu-griglia [data-sn-verbo="paste"]')).toBe('visibile');
   await page.waitForTimeout(700);
-  await menuDi(page).locator('.sn-menu-paste-main').click();
+  await menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]').click();
   await expect(page.locator('#campo')).toHaveValue(SEGRETO);
 });
 
@@ -160,7 +174,7 @@ test('un velo che non tocca il menu non ferma niente, e il primo clic sul menu a
     <input id="campo" style="width:320px;font-size:16px">
   </body></html>`);
   await page.locator('#campo').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu-paste-main').click();
+  await menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]').click();
   await expect(page.locator('#campo')).toHaveValue(SEGRETO);
   await expect(avvisoCoperto(page)).toHaveCount(0);
 });
@@ -169,13 +183,13 @@ test('il menu rimpicciolito per compensare lo zoom della pagina conta i clic com
   await app.evaluate(({ clipboard }, s) => clipboard.writeText(s), SEGRETO);
   const page = await apri(openTab, testServer);
   await page.locator('#campo').click({ button: 'right' });
-  await expect(menuDi(page).locator('.sn-menu-paste-main')).toBeVisible();
+  await expect(menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]')).toBeVisible();
   await app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
     tm.tabs.find((t) => t.id === tm.activeId).view.webContents.setZoomFactor(1.5);
   });
   await expect.poll(() => menuDi(page).locator('.sn-menu').first().evaluate((m) => m.style.transform)).toMatch(/scale\(0\.6/);
-  await menuDi(page).locator('.sn-menu-paste-main').click();
+  await menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]').click();
   await expect(page.locator('#campo')).toHaveValue(SEGRETO);
 });
 
@@ -196,7 +210,7 @@ test('il foglio di stile del sito non porta il menu sotto il suo velo', async ({
   // Lo stesso, se a cambiarlo è lo script del sito.
   await menu.evaluate((m) => { m.style.zIndex = '1'; m.style.position = 'static'; });
   await expect.poll(() => menu.evaluate((m) => getComputedStyle(m).zIndex)).toBe('2147483646');
-  await expect.poll(() => statoVoce(app, page, '.sn-menu-paste-main')).toBe('visibile');
+  await expect.poll(() => statoVoce(app, page, '.sn-menu-griglia [data-sn-verbo="paste"]')).toBe('visibile');
 });
 
 test('un velo della pagina sopra un riquadro incorporato copre anche il menu aperto lì dentro', async ({ app, openTab, testServer }) => {
@@ -214,9 +228,9 @@ test('un velo della pagina sopra un riquadro incorporato copre anche il menu ape
   await frame.waitForSelector('#campo');
 
   await frame.locator('#campo').click({ button: 'right' });
-  await expect(menuDi(frame).locator('.sn-menu-paste-main')).toBeVisible();
+  await expect(menuDi(frame).locator('.sn-menu-griglia [data-sn-verbo="paste"]')).toBeVisible();
   await page.waitForTimeout(700);
-  await menuDi(frame).locator('.sn-menu-paste-main').click();
+  await menuDi(frame).locator('.sn-menu-griglia [data-sn-verbo="paste"]').click();
   await expect(frame.locator('.sn-toast', { hasText: 'Il menu era coperto' })).toBeVisible();
   expect(await frame.locator('#campo').inputValue()).not.toContain(SEGRETO);
 });
@@ -227,7 +241,7 @@ test('i pezzi di Filo sopra il menu non contano come velo: la conferma annullata
 
   // Svuota → Annulla: la conferma sta sopra la scheda (#592.6), e chi torna subito su una voce incolla.
   await page.locator('#campo').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu-paste-arrow').click();
+  await menuDi(page).incolla.click({ button: 'right' });
   const stato = await cronologiaPronta(app, page);
   await page.mouse.click(stato.svuota.x, stato.svuota.y);
   const sopra = await confermaSopraPagina(app);
@@ -251,7 +265,7 @@ test('su una pagina tutta in scala di grigi il menu risponde, il velo resta ferm
   const filtro = () => page.evaluate(() => getComputedStyle(document.documentElement).filter);
 
   await page.locator('#campo').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu-paste-main').click();
+  await menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]').click();
   await expect(page.locator('#campo')).toHaveValue(SEGRETO);
   await expect(avvisoCoperto(page)).toHaveCount(0);
   await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
@@ -263,7 +277,7 @@ test('su una pagina tutta in scala di grigi il menu risponde, il velo resta ferm
   await page.locator('#campo').click({ button: 'right' });
   await expect(page.locator('#velo')).toBeVisible();
   await page.waitForTimeout(700);
-  await menuDi(page).locator('.sn-menu-paste-main').click();
+  await menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]').click();
   await expect(avvisoCoperto(page)).toBeVisible();
   expect(await page.locator('#campo').inputValue()).not.toContain(SEGRETO);
   await expect.poll(filtro).toBe('grayscale(1)');
@@ -290,11 +304,11 @@ test('una pagina scura per inversione dei colori resta scura col menu aperto, e 
   await expect.poll(() => luce(app, page, 900, 600)).toBeLessThan(60);
 
   await page.locator('#campo').click({ button: 'right' });
-  await expect(menuDi(page).locator('.sn-menu-paste-main')).toBeVisible();
+  await expect(menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]')).toBeVisible();
   await page.waitForTimeout(400);
   expect(await luce(app, page, 900, 600), 'lontano dal menu la pagina resta scura').toBeLessThan(60);
   await page.screenshot({ path: 'tests/.shots/589-11-pagina-invertita-menu.png' });
-  await menuDi(page).locator('.sn-menu-paste-main').click();
+  await menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]').click();
   await expect(page.locator('#campo')).toHaveValue(SEGRETO);
   expect(await luce(app, page, 900, 600)).toBeLessThan(60);
 
@@ -303,7 +317,7 @@ test('una pagina scura per inversione dei colori resta scura col menu aperto, e 
   await page.locator('#campo').click({ button: 'right' });
   await expect(page.locator('#velo')).toBeVisible();
   await page.waitForTimeout(700);
-  await menuDi(page).locator('.sn-menu-paste-main').click();
+  await menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]').click();
   await expect(avvisoCoperto(page)).toBeVisible();
   expect(await page.locator('#campo').inputValue()).not.toContain(SEGRETO);
 });
@@ -320,7 +334,7 @@ test('su una pagina scura per inversione la bolla della chat al piano più alto 
   const chiusa = await luce(app, page, x, y);
 
   await page.locator('#campo').click({ button: 'right' });
-  await expect(menuDi(page).locator('.sn-menu-paste-main')).toBeVisible();
+  await expect(menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]')).toBeVisible();
   await page.waitForTimeout(400);
   const aperta = await luce(app, page, x, y);
   expect(Math.abs(aperta - chiusa), `la bolla cambia colore col menu aperto (${chiusa} → ${aperta})`).toBeLessThan(25);
@@ -353,7 +367,7 @@ for (const [nome, [stileHtml, stileScheda]] of Object.entries(SCHEDE)) {
     const coperto = frame.locator('.sn-toast', { hasText: 'Il menu era coperto' });
 
     await frame.locator('#campo').click({ button: 'right' });
-    const incolla = menuDi(frame).locator('.sn-menu-paste-main');
+    const incolla = menuDi(frame).locator('.sn-menu-griglia [data-sn-verbo="paste"]');
     await expect(incolla).toBeVisible();
     await page.waitForTimeout(150);
     await incolla.click();
@@ -395,11 +409,11 @@ test('su una pagina con lo zoom sul documento un velo steso solo sopra il menu r
   for (const zoom of ['', '2']) {
     await page.evaluate(() => { document.getElementById('velo')?.remove(); document.getElementById('campo').value = ''; });
     await page.locator('#campo').click({ button: 'right' });
-    await expect(menuDi(page).locator('.sn-menu-paste-main')).toBeVisible();
+    await expect(menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]')).toBeVisible();
     await page.evaluate((z) => window.veloSulMenu(z), zoom);
     await expect(page.locator('#velo')).toHaveCount(1);
     await page.waitForTimeout(700);
-    const b = await menuDi(page).locator('.sn-menu-paste-main').boundingBox();
+    const b = await menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]').boundingBox();
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 3 });
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
     await expect(avvisoCoperto(page).last()).toBeVisible();
@@ -414,7 +428,7 @@ test('su una pagina con lo zoom sul documento il menu si apre accanto al campo, 
     <input id="campo" style="position:absolute;right:20px;top:200px;width:150px;font-size:16px"></body></html>`);
   const campo = await page.locator('#campo').boundingBox();
   await page.locator('#campo').click({ button: 'right', position: { x: 10, y: 5 } });
-  const incolla = menuDi(page).locator('.sn-menu-paste-main');
+  const incolla = menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]');
   await expect(incolla).toBeVisible();
   const menu = await menuDi(page).locator('.sn-menu').first().boundingBox();
   const vw = await page.evaluate(() => innerWidth);
@@ -452,7 +466,7 @@ test('nel campo di una finestra modale del sito il menu si vede sopra la finestr
     <div id="velo" popover="manual" style="position:fixed;inset:0;margin:0;width:100vw;height:100vh;border:0;background:#fff;pointer-events:none">Clicca i quadrati</div>
     <script>document.getElementById('d').showModal();</script></body></html>`);
   await page.locator('#campo').click({ button: 'right' });
-  const incolla = menuDi(page).locator('.sn-menu-paste-main');
+  const incolla = menuDi(page).locator('.sn-menu-griglia [data-sn-verbo="paste"]');
   await expect(incolla).toBeVisible();
   const b = await incolla.boundingBox();
   const x = b.x + b.width / 2, y = b.y + b.height / 2;

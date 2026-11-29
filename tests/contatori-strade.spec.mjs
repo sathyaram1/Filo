@@ -161,14 +161,13 @@ document.addEventListener('click', function () { document.getElementById('menu-s
 
   await page.locator('#area').click({ button: 'right', position: { x: 60, y: 50 } });
   await expect.poll(() => voce(app, 'contesto_box', 'pagina')).toBe(1);
-  await menuDi(page).locator('.sn-menu .sn-menu-split-main', { hasText: 'Menu di Sito di prova' }).click();
+  await menuDi(page).icona('siteMenu').and(menuDi(page).voce('Menu di Sito di prova')).click();
   await expect(page.locator('#menu-suo')).toBeVisible();
   await expect.poll(() => voce(app, 'menu_nativo_scelto', 'menu_del_sito:voce')).toBe(1);
 
   await page.mouse.click(600, 400);
   await page.locator('#area').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu .sn-menu-split-arrow').first().hover();
-  await menuDi(page).locator('.sn-menu-sub .sn-menu-item', { hasText: 'Aprilo subito col tasto destro' }).click();
+  await menuDi(page).variante(menuDi(page).icona('siteMenu'), 'Aprilo subito col tasto destro');
   await expect.poll(() => voce(app, 'menu_nativo_scelto', 'menu_del_sito:sempre_acceso')).toBe(1);
 
   const pref = await openTab('filo://preferences/preferences.html');

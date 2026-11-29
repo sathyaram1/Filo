@@ -8,7 +8,7 @@ import { menuDi } from './helpers/menuContestuale.mjs';
 import { barraPage, statoBarra, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
-const iconeDellaFila = (menu) => menu.locator('.sn-menu-row .sn-menu-row-btn[data-sn-icon-id]')
+const iconeDellaFila = (menu) => menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-btn[data-sn-icon-id]')
   .evaluateAll((els) => els.map((e) => e.dataset.snIconId));
 const appunti = (app) => app.evaluate(({ clipboard }) => clipboard.readText());
 const salvata = (app) => app.evaluate(async () => globalThis.SN_LAYOUT_ICONE.leggi());
@@ -47,7 +47,7 @@ async function destroSulCampo(page, sel) {
 test('Taglia nella fila toglie la parola come il sistema: Ctrl+Z la rimette, e vale anche in una casella per l\'email o per un numero', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, CAMPI);
   const menu = menuDi(page);
-  const fila = menu.locator('.sn-menu-row');
+  const fila = menu.locator('.sn-menu-row:not(.sn-menu-altro)');
 
   // Una parola sola, all'inizio della casella: il tasto destro le sta sopra.
   await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
@@ -55,7 +55,8 @@ test('Taglia nella fila toglie la parola come il sistema: Ctrl+Z la rimette, e v
   await page.evaluate(() => document.getElementById('testo').setSelectionRange(0, 3));
   await page.locator('#testo').click({ button: 'right', position: { x: 8, y: 8 } });
   await expect(fila).toBeVisible();
-  expect(await iconeDellaFila(menu)).toEqual(['campo:cut', 'campo:copy', 'campo:paste']);
+  // La fila di partenza di una casella (#2555, disposizioneIcone.js).
+  expect(await iconeDellaFila(menu)).toEqual(['campo:cut', 'campo:copy', 'campo:paste', 'campo:dictate', 'campo:edit', 'campo:help']);
   await fila.locator('[data-sn-icon-id="campo:cut"]').click();
   await expect.poll(() => appunti(app)).toBe('una');
   await expect.poll(() => page.locator('#testo').inputValue()).toBe(' parola qui');
@@ -83,9 +84,9 @@ test('in un campo password la fila e le voci non offrono Taglia e Copia, come il
   const menu = menuDi(page);
   await app.evaluate(({ clipboard }) => clipboard.writeText('dagli appunti'));
   await destroSulCampo(page, '#segreta');
-  await expect(menu.locator('.sn-menu-row')).toBeVisible();
-  expect(await iconeDellaFila(menu)).toEqual(['campo:paste']);
-  await expect(menu.locator('.sn-menu-paste-main', { hasText: 'Incolla' })).toBeVisible();
+  await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
+  expect(await iconeDellaFila(menu)).toEqual(['campo:paste', 'campo:dictate', 'campo:help']);
+  await expect(menu.incolla).toHaveAttribute('aria-label', 'Incolla');
   await expect(menu.voce('Taglia')).toHaveCount(0);
   await expect(menu.voce('Copia')).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -96,13 +97,13 @@ test('in un campo password la fila e le voci non offrono Taglia e Copia, come il
 test('in una casella senza formattazione la fila dà Taglia, Copia e Incolla, con Cerca nel «+»; in un campo ricco la formattazione', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, CAMPI);
   const menu = menuDi(page);
-  const fila = menu.locator('.sn-menu-row');
+  const fila = menu.locator('.sn-menu-row:not(.sn-menu-altro)');
   for (const sel of ['#cerca', '#area', '#piano']) {
     await destroSulCampo(page, sel);
     await expect(fila).toBeVisible();
-    expect(await iconeDellaFila(menu), sel).toEqual(['campo:cut', 'campo:copy', 'campo:paste']);
+    expect(await iconeDellaFila(menu), sel).toEqual(['campo:cut', 'campo:copy', 'campo:paste', 'campo:dictate', 'campo:edit', 'campo:help']);
     await fila.locator('.sn-menu-row-overflow').click();
-    await expect(menu.locator('.sn-menu-icon-grid [data-sn-icon-id="campo:search"]'), sel).toBeVisible();
+    await expect(menu.locator('.sn-menu-altro [data-sn-icon-id="campo:search"]'), sel).toBeVisible();
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await expect(menu.pannelli).toHaveCount(0);
@@ -123,18 +124,18 @@ test('su un filmato o un audio icona e voce si chiamano allo stesso modo, e fann
     <audio id="aud" controls></audio></body></html>`);
   const menu = menuDi(page);
   await page.locator('#aud').click({ button: 'right' });
-  const salva = menu.locator('.sn-menu-row [data-sn-icon-id="media:save"]');
+  const salva = menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="media:save"]');
   await expect(salva).toHaveAttribute('aria-label', 'Salva audio come…');
   await expect(menu.voce('Salva audio come…')).toBeVisible();
   // Ripeti dalla voce; riaperto, voce e icona del «+» dicono di toglierlo, e l'icona lo toglie.
-  await menu.voce('Ripeti in continuo').click();
+  await menu.scegli('Ripeti in continuo');
   await expect.poll(() => page.evaluate(() => document.getElementById('aud').loop)).toBe(true);
   await page.locator('#aud').click({ button: 'right' });
-  await expect(menu.voce('Non ripetere')).toBeVisible();
-  await menu.locator('.sn-menu-row .sn-menu-row-overflow').click();
-  const ripeti = menu.locator('.sn-menu-icon-grid [data-sn-icon-id="media:loop"]');
+  await expect(menu.voce('Non ripetere')).toHaveCount(1);
+  const ripeti = menu.locator('.sn-menu-altro [data-sn-icon-id="media:loop"]');
   await expect(ripeti).toHaveAttribute('aria-label', 'Non ripetere');
-  await ripeti.click();
+  // Dal «+» come l'utente: scegli aspetta che l'icona appena scoperta conti il clic (vistoDavvero.js).
+  await menu.scegli(ripeti);
   await expect.poll(() => page.evaluate(() => document.getElementById('aud').loop)).toBe(false);
 });
 
@@ -146,13 +147,13 @@ test('un\'icona della finestra nella fila è spenta come nella barra, premuta fa
     <body style="margin:0;padding:40px;height:900px"><a id="vai" href="${seconda}">avanti</a><div id="vuoto" style="height:400px"></div></body></html>`);
   const prima = page.url();
   const menu = menuDi(page);
-  const indietro = menu.locator('.sn-menu-row [data-sn-icon-id="back"]');
+  const indietro = menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="back"]');
 
   // Scheda appena aperta: non c'è dove tornare.
   await page.locator('#vuoto').click({ button: 'right' });
   await expect(indietro).toBeVisible();
   await expect(indietro).toHaveAttribute('data-sn-disabled', '1');
-  await expect(menu.locator('.sn-menu-row [data-sn-icon-id="feedbackApp"]')).toHaveCount(0);
+  await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="feedbackApp"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await page.locator('#vai').click();
@@ -210,19 +211,19 @@ test('un\'icona della finestra portata nella fila a menu aperto ci compare subit
   await page.locator('#vuoto').click({ button: 'right' });
   await expect(menu.principale).toBeVisible();
   expect((await esegui(app, { type: 'SPOSTA_ICONA', icona: 'reload', dove: 'fila', contesto: 'pagina' })).executed).toBe(true);
-  await expect(menu.locator('.sn-menu-row [data-sn-icon-id="reload"]')).toBeVisible();
+  await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="reload"]')).toBeVisible();
   await page.keyboard.press('Escape');
 
   // Dalla barra, col mouse: Home lascia la barra e arriva nella fila.
   const barra = await barraPage(app);
   await page.locator('#vuoto').click({ button: 'right' });
-  await expect(menu.locator('.sn-menu-row')).toBeVisible();
+  await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
   const src = await barra.locator('#nav .ico[data-id="home"]').boundingBox();
   const s = await statoBarra(app);
   const alto = s.bounds.y - s.alto;
-  const fila = await fermo(menu.locator('.sn-menu-row'));
+  const fila = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro)'));
   await barra.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
   await barra.mouse.down();
   await barra.mouse.move(src.x + 30, src.y + 10, { steps: 3 });
@@ -230,7 +231,7 @@ test('un\'icona della finestra portata nella fila a menu aperto ci compare subit
   await barra.mouse.move(fila.x + 20, fila.y + fila.height / 2 - alto, { steps: 4 });
   await barra.mouse.up();
   await expect.poll(async () => (await salvata(app))['fila:pagina']).toContain('home');
-  await expect(menu.locator('.sn-menu-row [data-sn-icon-id="home"]')).toBeVisible();
+  await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="home"]')).toBeVisible();
 });
 
 test.describe('col menu nello strato sopra la scheda', () => {
@@ -244,12 +245,12 @@ test.describe('col menu nello strato sopra la scheda', () => {
     const barra = await barraPage(app);
     const menu = menuDi(page);
     await page.locator('#vuoto').click({ button: 'right' });
-    await expect(menu.locator('.sn-menu-row [data-sn-icon-id="saveForLater"]')).toBeVisible();
+    await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="saveForLater"]')).toBeVisible();
     expect(menu.superficie.url()).toMatch(/^filo:\/\/menu\//);
 
     // Dalla fila alla barra: il trascinamento la apre, e la barra la prende davanti a Home.
     const m = menu.superficie;
-    const icona = await fermo(menu.locator('.sn-menu-row [data-sn-icon-id="saveForLater"]'));
+    const icona = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="saveForLater"]'));
     await m.mouse.move(icona.x + icona.width / 2, icona.y + icona.height / 2);
     await m.mouse.down();
     await m.mouse.move(icona.x + 12, icona.y + 12, { steps: 3 });
@@ -261,14 +262,14 @@ test.describe('col menu nello strato sopra la scheda', () => {
     await expect(barra.locator('#nav')).toHaveClass(/mira/);
     await m.mouse.up();
     await expect.poll(async () => (await statoBarra(app)).bar.slice(0, 6)).toEqual(['help', 'back', 'forward', 'reload', 'saveForLater', 'home']);
-    await expect.poll(async () => (await salvata(app))['fila:pagina']).toEqual([]);
+    await expect.poll(async () => (await salvata(app))['fila:pagina']).not.toContain('saveForLater');
     await comandaBarra(app, 'chiudi');
 
-    // Dalla barra alla fila: la fila vuota della pagina si apre per accoglierla.
+    // Dalla barra alla fila: la fila della pagina, con solo l'Aiuto di ogni menu (#2555), la accoglie.
     await page.keyboard.press('Escape');
     await page.locator('#vuoto').click({ button: 'right' });
     await expect(menu.principale).toBeVisible();
-    await expect(menu.locator('.sn-menu-row')).toBeHidden();
+    expect(await iconeDellaFila(menu)).toEqual(['pagina:help']);
     await comandaBarra(app, 'clic');
     await pannelloFermo(barra);
     const src = await barra.locator('#nav .ico[data-id="saveForLater"]').boundingBox();
@@ -279,11 +280,11 @@ test.describe('col menu nello strato sopra la scheda', () => {
     await barra.mouse.down();
     await barra.mouse.move(src.x + 30, src.y + 10, { steps: 3 });
     await barra.mouse.move(box.x + 40, box.y + 12 - alto, { steps: 10 });
-    await expect(menu.locator('.sn-menu-row')).toBeVisible();
-    const fila = await fermo(menu.locator('.sn-menu-row'));
+    await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
+    const fila = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro)'));
     await barra.mouse.move(fila.x + 20, fila.y + fila.height / 2 - alto, { steps: 4 });
     await barra.mouse.up();
-    await expect.poll(async () => (await salvata(app))['fila:pagina']).toEqual(['saveForLater']);
+    await expect.poll(async () => (await salvata(app))['fila:pagina']).toContain('saveForLater');
     await expect.poll(async () => (await statoBarra(app)).bar).not.toContain('saveForLater');
   });
 });

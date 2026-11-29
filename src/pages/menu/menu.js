@@ -135,9 +135,49 @@
     return v;
   }
 
+  // I contorni degli oggetti (#2555) arrivano in px del documento della scheda: qui si portano nei px dello strato, dal
+  // punto del tasto destro visto dai due lati.
+  function contorni(v) {
+    const o = m && m.origine;
+    if (!o) return v;
+    const porta = (r) => (r && [r.x, r.y, r.w, r.h].every(Number.isFinite)
+      ? { x: m.punto.x + (r.x - o.x) * o.zoom, y: m.punto.y + (r.y - o.y) * o.zoom, w: r.w * o.zoom, h: r.h * o.zoom } : null);
+    const giro = (x) => {
+      if (Array.isArray(x)) { x.forEach(giro); return; }
+      if (!x || typeof x !== 'object') return;
+      for (const k of Object.keys(x)) {
+        if (k === 'bersaglio' && Array.isArray(x[k])) x[k] = x[k].map(porta).filter(Boolean);
+        else if (x[k] && typeof x[k] === 'object') giro(x[k]);
+      }
+    };
+    giro(v);
+    return v;
+  }
+
+  // L'icona Incolla della griglia: come la voce, la fa il main, e il suo menu è la cronologia che lo strato ha dal main.
+  function incollaNellaGriglia(lista, cronologia) {
+    const chiave = (e) => (Clip ? Clip.chiave(e) : '');
+    for (const x of Array.isArray(lista) ? lista : []) {
+      if (!x || !x.$incolla) continue;
+      x.onClick = () => chiedi('incolla');
+      x.cronologia = {
+        history: cronologia,
+        onPick: (e) => chiedi('scegli', { chiave: chiave(e) }),
+        onRemove: (e) => chiedi('togli', { chiave: chiave(e) }),
+        onClear: () => chiedi('svuota'),
+      };
+    }
+    return lista;
+  }
+
   function costruisci(lista, cronologia) {
-    const items = voce(D.ricostruisci(Array.isArray(lista) ? lista : [], { funzione: chiamata }));
+    const items = contorni(voce(D.ricostruisci(Array.isArray(lista) ? lista : [], { funzione: chiamata })));
     return items.filter((it) => it && typeof it === 'object').map((it) => {
+      if (it.type === 'row') {
+        incollaNellaGriglia(it.items, cronologia);
+        if (it.altro) incollaNellaGriglia(it.altro.items, cronologia);
+        return it;
+      }
       if (it.type === 'inline' && Number.isInteger(it.$inline)) {
         const n = it.$inline;
         return {
@@ -172,17 +212,6 @@
           },
         };
       }
-      if (it.type === 'paste' && it.$incolla) {
-        const chiave = (e) => (Clip ? Clip.chiave(e) : '');
-        return {
-          type: 'paste', label: it.label, shortcut: it.shortcut, disabled: !!it.disabled,
-          history: cronologia,
-          onClick: () => chiedi('incolla'),
-          onPickHistory: (e) => chiedi('scegli', { chiave: chiave(e) }),
-          onRemoveHistory: (e) => chiedi('togli', { chiave: chiave(e) }),
-          onClearHistory: () => chiedi('svuota'),
-        };
-      }
       return it;
     });
   }
@@ -212,9 +241,13 @@
     m = {
       id: d.menu.id, ancore: new Map(), segni: new WeakMap(), inline: new Map(), correzioni: new Map(),
       attese: new Map(), inVolo: new Map(), restaAperto: !!d.menu.keepOnScroll,
+      punto: { x: d.x, y: d.y }, cronologia: [],
+      origine: d.menu.origine && [d.menu.origine.x, d.menu.origine.y].every(Number.isFinite)
+        ? { x: d.menu.origine.x, y: d.menu.origine.y, zoom: Number(d.menu.origine.zoom) > 0 ? Number(d.menu.origine.zoom) : 1 } : null,
     };
     applicaTema(d.tema, d.tokens);
     const cronologia = Array.isArray(d.cronologia) ? d.cronologia.filter((e) => e && typeof e === 'object') : [];
+    m.cronologia = cronologia;
     const questo = m;
     const disegna = () => {
       if (m !== questo) return;
@@ -244,21 +277,23 @@
     if (!m || !d || d.id !== m.id) return;
     if (d.cosa === 'inline' && Number.isInteger(d.n)) applicaInline(d.n, d);
     else if (d.cosa === 'correzione' && Number.isInteger(d.n)) applicaCorrezione(d.n, d);
-    else if (d.cosa === 'riga') Menu.refreshIconRow(costruisci(d.items, []), { vuota: d.vuota === true });
-    else if (d.cosa === 'griglia') Menu.refreshIconGrid(costruisci(d.items, []));
+    else if (d.cosa === 'riga') {
+      Menu.refreshIconRow(incollaNellaGriglia(costruisci(d.items, m.cronologia), m.cronologia), {
+        vuota: d.vuota === true, altro: incollaNellaGriglia(costruisci(d.altro, m.cronologia), m.cronologia),
+      });
+    }
     else if (d.cosa === 'fuori') {
       // L'anteprima finisce in innerHTML: passa solo un SVG ripulito, il resto come testo.
       const ic = pulisciIcona(String(d.svg || ''));
       const icon = /^<svg[\s>]/.test(ic) ? ic : ic.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
       Menu.trascinaDaFuori({ fase: String(d.fase || ''), id: String(d.icona || ''), x: Number(d.x) || 0, y: Number(d.y) || 0, icon });
-    } else if (d.cosa === 'griglia-apri' || d.cosa === 'collegamento-apri') {
+    } else if (d.cosa === 'collegamento-apri') {
       m.inVolo.clear();
       const el = m.ancore.get(String(d.ancora || ''));
       // Arrivata tardi, con un altro pannello già aperto dall'utente: vale quello.
       if (!el || !el.isConnected) return;
       const opts = D.ricostruisci(d.opts || {}, { funzione: chiamata });
-      if (d.cosa === 'collegamento-apri') Menu.openLinkSubmenu(el, { valore: String(opts.valore || ''), onApplica: opts.onApplica });
-      else if (!Menu.isSubMenuOpen()) Menu.openIconGridSubmenu(el, costruisci(d.items, []), opts);
+      Menu.openLinkSubmenu(el, { valore: String(opts.valore || ''), onApplica: opts.onApplica });
     }
   });
 

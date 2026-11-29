@@ -18,10 +18,8 @@
   const locale = {
     open: Menu.open,
     close: Menu.close,
-    openIconGridSubmenu: Menu.openIconGridSubmenu,
     openLinkSubmenu: Menu.openLinkSubmenu,
     refreshIconRow: Menu.refreshIconRow,
-    refreshIconGrid: Menu.refreshIconGrid,
     isSubMenuOpen: Menu.isSubMenuOpen,
     isOpen: Menu.isOpen,
     testoNascosto: Menu.testoNascosto,
@@ -44,6 +42,11 @@
 
   let corrente = null;
   let contatore = 0;
+
+  // Nella griglia a icone (#2555) Incolla e la sua cronologia li fa il main con lo strato: l'icona arriva senza le
+  // funzioni della pagina, col segno che lo strato riconosce.
+  const perLoStrato = (lista) => (Array.isArray(lista) ? lista : []).map((x) => (x && x.cronologia
+    ? { ...x, onClick: null, cronologia: null, $incolla: true } : x));
 
   function nuovoId() {
     contatore += 1;
@@ -162,15 +165,20 @@
         }
         return;
       }
-      // Incolla e la sua cronologia li fa il main con lo strato: qui non arrivano né gli appunti né le voci.
-      if (it.type === 'paste') {
-        voci.push({ type: 'paste', label: String(it.label || ''), shortcut: it.shortcut ? String(it.shortcut) : '', disabled: !!it.disabled, $incolla: true });
+      // La griglia a icone (#2555): l'icona Incolla, come la voce, la fa il main con lo strato.
+      if (it.type === 'row') {
+        voci.push(D.descrivi({ ...it, items: perLoStrato(it.items), altro: it.altro ? { ...it.altro, items: perLoStrato(it.altro.items) } : null }, op));
         return;
       }
       voci.push(D.descrivi(it, op));
     });
+    // Il punto del tasto destro qui e lo zoom: lo strato ci riporta i contorni degli oggetti (#2555), che sono in px di
+    // questo documento.
+    let zoom = 1;
+    try { zoom = (Number(global.SN_ZOOM_PAGINA?.percentuale?.()) || 100) / 100; } catch (_) {}
+    const origine = { x: Number(opzioni && opzioni.x) || 0, y: Number(opzioni && opzioni.y) || 0, zoom };
     // Rifiutato (il tasto destro non era di questo riquadro, o troppo vecchio): non resta un menu che si crede aperto.
-    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll) } })
+    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine } })
       .then((r) => { if (!(r && r.ok) && corrente === m) pulisci(m); });
     for (const fn of m.montaggi.splice(0)) { try { fn(); } catch (e) { console.error(e); } }
   }
@@ -244,14 +252,7 @@
 
   Menu.open = (o) => { if (o) Menu.misuraLeAzioni(o.items); return acceso() ? apri(o) : locale.open(o); };
   Menu.close = () => (acceso() ? chiudi() : locale.close());
-  // La fila in cima e i suoi pannelli (#1434): le voci restano qui, lo strato li disegna.
-  Menu.openIconGridSubmenu = (ancora, items, opts) => {
-    if (!acceso()) return locale.openIconGridSubmenu(ancora, items, opts);
-    const m = corrente;
-    if (!m || !(ancora instanceof Ancora)) return;
-    const op = opDi(m);
-    aggiorna(m, 'griglia-apri', { ancora: ancora.segno, items: D.descrivi(items || [], op), opts: D.descrivi(opts || {}, op) });
-  };
+  // La griglia in cima e il campo del collegamento (#1434, #2555): le voci restano qui, lo strato li disegna.
   Menu.openLinkSubmenu = (ancora, opts) => {
     if (!acceso()) return locale.openLinkSubmenu(ancora, opts);
     const m = corrente;
@@ -260,11 +261,12 @@
   };
   Menu.refreshIconRow = (items, o) => {
     if (!acceso()) return locale.refreshIconRow(items, o);
-    if (corrente) aggiorna(corrente, 'riga', { items: D.descrivi(items || [], opDi(corrente)), vuota: !!(o && o.vuota) });
-  };
-  Menu.refreshIconGrid = (items) => {
-    if (!acceso()) return locale.refreshIconGrid(items);
-    if (corrente) aggiorna(corrente, 'griglia', { items: D.descrivi(items || [], opDi(corrente)) });
+    if (corrente) {
+      aggiorna(corrente, 'riga', {
+        items: D.descrivi(perLoStrato(items), opDi(corrente)), vuota: !!(o && o.vuota),
+        altro: D.descrivi(perLoStrato(o && o.altro), opDi(corrente)),
+      });
+    }
   };
   Menu.isSubMenuOpen = () => (acceso() ? false : locale.isSubMenuOpen());
   Menu.isOpen = () => (acceso() ? !!corrente : locale.isOpen());

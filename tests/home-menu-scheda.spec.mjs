@@ -26,7 +26,14 @@ async function semina(home, { pagine, categorie = [], categorizza = false, tema 
 }
 
 const salvate = (home) => home.evaluate(async () => (await chrome.storage.local.get('savedPages')).savedPages || []);
+// Il menu della scheda è a icone (#2555): le voci, ogni icona seguita dalle varianti del suo verbo. L'elenco delle
+// categorie di «Sposta in…» resta un elenco scritto.
+async function vociScheda(home) {
+  await expect(menuDi(home).principale).toBeVisible();
+  return menuDi(home).vociScritte();
+}
 const vociMenu = (home) => home.locator('.home-ctxmenu .sn-select-option').allTextContents();
+const iconaFocalizzata = (home) => home.evaluate(() => document.activeElement?.getAttribute('aria-label') || '');
 const scheda = (home, id) => home.locator(`#grid .sn-card[data-page-id="${id}"]`);
 // Un avviso chiuso resta nel documento il tempo della dissolvenza.
 const annullaVivo = (home) => home.locator('.home-annulla:not([data-sn-closing]) .home-annulla-btn');
@@ -53,20 +60,19 @@ test('tasto destro con le categorie: copia link, sposta, nuova categoria, rimuov
   await riquadro(home, 'Da vedere').click();
   await expect(home.locator('#grid .sn-card')).toHaveCount(3);
 
+  // Il menu della scheda ha le voci della scheda, non quelle del menu generale di Filo.
   await scheda(home, 'a').click({ button: 'right' });
-  await expect(home.locator('.home-ctxmenu')).toBeVisible();
-  expect(await vociMenu(home)).toEqual(['Apri', 'Apri e tienila in lista', 'Copia link', 'Sposta in…', 'Rimuovi']);
-  await expect(menuDi(home).locator('.sn-menu:visible')).toHaveCount(0);
+  expect(await vociScheda(home)).toEqual(['Apri', 'Apri e tienila in lista', 'Copia link', 'Sposta in…', 'Rimuovi']);
   await home.screenshot({ path: 'tests/.shots/home-menu-scheda.png' }).catch(() => {});
 
   // Copia link → negli appunti c'è l'indirizzo.
-  await home.locator('.home-ctxmenu .sn-select-option', { hasText: 'Copia link' }).click();
+  await menuDi(home).scegli('Copia link');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(url.a);
-  await expect(home.locator('.home-ctxmenu')).toHaveCount(0);
+  await expect(menuDi(home).pannelli).toHaveCount(0);
 
   // Sposta in… → le categorie che ci sono, più «Nuova categoria…»; la pagina passa nel riquadro nuovo.
   await scheda(home, 'a').click({ button: 'right' });
-  await home.locator('.home-ctxmenu .sn-select-option', { hasText: 'Sposta in…' }).click();
+  await menuDi(home).scegli('Sposta in…');
   expect(await vociMenu(home)).toEqual(['Ricette', 'Video da guardare', 'Nuova categoria…']);
   await home.screenshot({ path: 'tests/.shots/home-menu-sposta.png' }).catch(() => {});
   await home.locator('.home-ctxmenu .sn-select-option', { hasText: 'Video da guardare' }).click();
@@ -79,7 +85,7 @@ test('tasto destro con le categorie: copia link, sposta, nuova categoria, rimuov
   // Nuova categoria… → si scrive il nome, Invio: nasce il riquadro con la pagina dentro.
   await riquadro(home, 'Video da guardare').click();
   await scheda(home, 'a').click({ button: 'right' });
-  await home.locator('.home-ctxmenu .sn-select-option', { hasText: 'Sposta in…' }).click();
+  await menuDi(home).scegli('Sposta in…');
   // Da una categoria si può anche tornare fra le non categorizzate.
   expect(await vociMenu(home)).toEqual(['Ricette', 'Da vedere', 'Nuova categoria…']);
   await home.locator('.home-ctxmenu .sn-select-option', { hasText: 'Nuova categoria…' }).click();
@@ -97,7 +103,7 @@ test('tasto destro con le categorie: copia link, sposta, nuova categoria, rimuov
   const prima = (await salvate(home)).find((p) => p.id === 'a');
   await riquadro(home, 'Da leggere').click();
   await scheda(home, 'a').click({ button: 'right' });
-  await home.locator('.home-ctxmenu .sn-select-option', { hasText: 'Rimuovi' }).click();
+  await menuDi(home).scegli('Rimuovi');
   await expect(riquadro(home, 'Da leggere')).toHaveCount(0);
   expect((await salvate(home)).some((p) => p.id === 'a')).toBe(false);
   const annulla = home.locator('.home-annulla');
@@ -114,7 +120,7 @@ test('tasto destro con le categorie: copia link, sposta, nuova categoria, rimuov
   // Una «Nuova categoria…» col nome delle non categorizzate porta lì, senza un secondo riquadro uguale.
   await riquadro(home, 'Video da guardare').click();
   await scheda(home, 'b').click({ button: 'right' });
-  await home.locator('.home-ctxmenu .sn-select-option', { hasText: 'Sposta in…' }).click();
+  await menuDi(home).scegli('Sposta in…');
   await home.locator('.home-ctxmenu .sn-select-option', { hasText: 'Nuova categoria…' }).click();
   await home.locator('.home-ctxmenu .home-campo').fill('da vedere');
   await home.locator('.home-ctxmenu .home-campo').press('Enter');
@@ -125,7 +131,7 @@ test('tasto destro con le categorie: copia link, sposta, nuova categoria, rimuov
   // Apri e tienila in lista → la pagina si apre in una scheda e resta fra le salvate.
   await riquadro(home, 'Da leggere').click();
   await scheda(home, 'a').click({ button: 'right' });
-  await home.locator('.home-ctxmenu .sn-select-option', { hasText: 'Apri e tienila in lista' }).click();
+  await menuDi(home).scegli('Apri e tienila in lista');
   await expect.poll(async () => shell.evaluate(async (u) => {
     const snap = await window.filoShell.tabs.snapshot();
     return snap.tabs.some((t) => t.url === u);
@@ -143,20 +149,23 @@ test('da tastiera: Maiusc+F10 e il tasto Menu aprono il menu, le frecce scelgono
   // Senza categorie «Sposta in…» non c'è.
   await scheda(home, 'a').focus();
   await home.keyboard.press('Shift+F10');
-  await expect(home.locator('.home-ctxmenu')).toBeVisible();
-  expect(await vociMenu(home)).toEqual(['Apri', 'Apri e tienila in lista', 'Copia link', 'Rimuovi']);
-  await home.keyboard.press('ArrowDown');
-  await expect(home.locator('.home-ctxmenu .sn-select-option').first()).toBeFocused();
+  await expect(menuDi(home).principale).toBeVisible();
+  expect(await menuDi(home).scritte()).toEqual(['Apri', 'Copia link', 'Rimuovi']);
+  // Le frecce scelgono fra le icone (#2555), Inizio torna alla prima.
+  await home.keyboard.press('ArrowRight');
+  await expect.poll(() => iconaFocalizzata(home)).toMatch(/^(Apri|Copia link|Rimuovi)$/);
+  await home.keyboard.press('Home');
+  await expect.poll(() => iconaFocalizzata(home)).toBe('Apri');
   await home.screenshot({ path: 'tests/.shots/home-menu-scheda-scuro.png' }).catch(() => {});
   await home.keyboard.press('Escape');
-  await expect(home.locator('.home-ctxmenu')).toHaveCount(0);
+  await expect(menuDi(home).pannelli).toHaveCount(0);
   await expect(scheda(home, 'a')).toBeFocused();
 
   // Tasto Menu, Fine → «Rimuovi», Invio: la scheda va via e il fuoco passa ad «Annulla».
   await home.keyboard.press('ContextMenu');
-  await expect(home.locator('.home-ctxmenu')).toBeVisible();
+  await expect(menuDi(home).principale).toBeVisible();
   await home.keyboard.press('End');
-  await expect(home.locator('.home-ctxmenu .sn-select-option', { hasText: 'Rimuovi' })).toBeFocused();
+  await expect.poll(() => iconaFocalizzata(home)).toBe('Rimuovi');
   await home.keyboard.press('Enter');
   await expect(scheda(home, 'a')).toHaveCount(0);
   await expect(annullaVivo(home)).toBeFocused();
@@ -179,12 +188,12 @@ test('da tastiera: Maiusc+F10 e il tasto Menu aprono il menu, le frecce scelgono
   expect((await salvate(home)).map((p) => p.id)).toEqual(['a']);
   await expect.poll(async () => shell.evaluate(async (u) => (await window.filoShell.tabs.snapshot()).tabs.some((t) => t.url === u), url.b)).toBe(false);
 
-  // «Apri» dal menu: come il clic, la apre e la toglie dalla lista. La lettera A porta alla prima voce con la A.
+  // «Apri» dal menu: come il clic, la apre e la toglie dalla lista. La lettera A è il tasto singolo di Apri, e lo
+  // esegue (#2555).
   await scheda(home, 'a').focus();
   await home.keyboard.press('Shift+F10');
+  await expect(menuDi(home).principale).toBeVisible();
   await home.keyboard.press('a');
-  await expect(home.locator('.home-ctxmenu .sn-select-option', { hasText: /^Apri$/ })).toBeFocused();
-  await home.keyboard.press('Enter');
   await expect.poll(async () => shell.evaluate(async (u) => (await window.filoShell.tabs.snapshot()).tabs.some((t) => t.url === u), url.a), { timeout: 8_000 }).toBe(true);
   await expect.poll(async () => (await salvate(home)).length).toBe(0);
 });

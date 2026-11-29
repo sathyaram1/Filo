@@ -3,6 +3,7 @@
 // che vede l'utente: bolle e liste di nuovo lì, il + che mette la carta nel mazzo, lo storico che arriva al modello.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 import { _electron as electron } from '@playwright/test';
 import { readFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -287,7 +288,7 @@ test('svuotare la chat chiede conferma e resta vuota dopo la ricarica', async ({
   await expect(page.locator('.dk-msg')).toHaveCount(0);
   await ask(page, 'ancora');
   await page.locator('#chatHead').click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Svuota la chat' }).click();
+  await menuDi(page).scegli('Svuota la chat');
   await clickConfirm(page, 'ok');
   await expect(page.locator('.dk-msg')).toHaveCount(0);
   await reloadBuilder(page);

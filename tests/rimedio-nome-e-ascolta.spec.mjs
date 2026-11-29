@@ -6,6 +6,7 @@ import { writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 
@@ -90,7 +91,7 @@ test('pagina Download, coi crediti finiti: «Dai un nome sensato» dice perché 
     const dl = await openTab('filo://downloads/downloads.html');
     const riga = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'scan_00412.pdf' }) });
     await riga.click({ button: 'right' });
-    await dl.locator('.dl-ctxmenu .sn-select-option', { hasText: 'Dai un nome sensato' }).click();
+    await menuDi(dl).scegli('Dai un nome sensato');
     const stato = dl.locator('.sn-rinomina .sn-rinomina-stato');
     await expect(stato).toContainText('crediti', { timeout: 15000 });
     const tasto = stato.locator('.sn-rinomina-rimedio');
@@ -117,7 +118,7 @@ test('file trovato in chat nella home, coi crediti finiti: «Dai un nome sensato
     const chip = page.locator('.dash-file-btn');
     await expect(chip.locator('.dash-file-btn-nome')).toHaveText('scan_00512.pdf', { timeout: 15000 });
     await chip.click({ button: 'right' });
-    await page.locator('.sn-rinomina-menu .sn-select-option', { hasText: 'Dai un nome sensato' }).click();
+    await menuDi(page).scegli('Dai un nome sensato');
     const stato = page.locator('.sn-rinomina .sn-rinomina-stato');
     await expect(stato).toContainText('crediti', { timeout: 15000 });
     await expect(stato.locator('.sn-rinomina-rimedio')).toHaveText('Apri Crediti');

@@ -25,6 +25,15 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { oggiFa } from './helpers/istanti.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+
+// Il testo di tutte le voci del menu a icone (#2555): le icone e le varianti nei loro menu.
+async function testoDelMenu(page) {
+  await expect(menuDi(page).principale).toBeVisible();
+  return (await menuDi(page).vociScritte()).join('\n');
+}
+// La prima voce del menu proprio della pagina: la prima icona scritta dalla pagina.
+const primaDelMenu = (page) => menuDi(page).locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia .sn-menu-row-btn:not(.sn-menu-row-overflow):not([data-sn-icon-id])').first();
 
 const URL = 'filo://manage/manage.html';
 const GIORNO = 24 * 60 * 60 * 1000;
@@ -619,10 +628,8 @@ test('#496 — il tasto destro su un numero offre di vedere cosa ha contato', as
   });
   await page.locator('[data-fs-range="30g"]').click();
   await page.locator('[data-fs-id="ricevuti"]').click({ button: 'right' });
-  const menu = page.locator('.mg-ctxmenu');
-  await expect(menu).toBeVisible();
-  await expect(menu).toContainText('Copia riga e numero');
-  await menu.locator('.sn-select-option', { hasText: 'Mostra' }).click();
+  expect(await testoDelMenu(page)).toContain('Copia riga e numero');
+  await menuDi(page).scegli('Mostra');
   await expect(page.locator('#mgFsDrillList .mg-fs-drill-row')).toHaveCount(2);
 });
 
@@ -638,7 +645,7 @@ test('#496 — dall\'elenco si arriva alla segnalazione vera', async ({ openTab 
   await page.evaluate((f) => window.__mgTest.setFsData({ feedbacks: [f], workerLog: [] }), uno);
   await page.locator('[data-fs-range="30g"]').click();
   await page.locator('[data-fs-id="ricevuti"]').click({ button: 'right' });
-  await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Mostra' }).click();
+  await menuDi(page).scegli('Mostra');
   await page.locator('#mgFsDrillList .mg-fs-drill-row').first().click();
   // La segnalazione è aperta nella colonna di sinistra, nella sua sezione.
   await expect(page.locator('#mgDetail')).toBeVisible();
@@ -828,13 +835,13 @@ test('#496 il tasto destro sulle pasticche della finestra e del mittente offre l
   await apri(page, { feedbacks: [fb({ seq: 1, createdAt: g(1) })], workerLog: [] });
 
   await page.locator('[data-fs-range="7g"]').click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu')).toContainText('Copia la finestra');
-  await page.keyboard.press('Escape');
+  expect(await testoDelMenu(page)).toContain('Copia la finestra');
+  await expect.poll(async () => { await page.keyboard.press('Escape'); return menuDi(page).pannelli.count(); }).toBe(0);
 
   await page.locator('[data-fs-creator="utente"]').click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu')).toContainText('Solo Utenti');
+  expect(await testoDelMenu(page)).toContain('Solo Utenti');
   // E la voce funziona: sceglie quel mittente e basta.
-  await page.locator('.mg-ctxmenu .sn-select-option').first().click();
+  await primaDelMenu(page).click();
   expect(await page.evaluate(() => window.__mgTest.getFsState().creatori)).toEqual(['utente']);
 });
 
@@ -1115,7 +1122,7 @@ test('#496 «Restringi la finestra a questo periodo» su una colonna-anno tiene 
   await expect(page.locator('#mgFsTrendHint')).toContainText('Una colonna per anno');
 
   await page.locator(`.mg-fs-trend-col[data-fs-punto="${anno}"]`).click({ button: 'right' });
-  await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Restringi' }).click();
+  await menuDi(page).scegli('Restringi');
   await expect(tile(page, 'ricevuti'), 'restringendo a un anno le sue segnalazioni spariscono').toHaveText('2');
 });
 
@@ -1131,9 +1138,10 @@ test('#496 anche una colonna vuota del grafico si può scegliere col tasto destr
   const vuota = page.locator('.mg-fs-trend-col--zero').first();
   await expect(vuota).toHaveAttribute('data-fs-punto', /.+/);
   await vuota.click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Restringi' })).toBeVisible();
+  const testo = await testoDelMenu(page);
+  expect(testo).toContain('Restringi');
   // Dietro non c'è niente da aprire, e la voce che lo prometterebbe non c'è.
-  await expect(page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Mostra' })).toHaveCount(0);
+  expect(testo).not.toContain('Mostra');
 });
 
 // ══ Un titolo fatto di soli spazi non è un titolo ══════════════════════════
@@ -1146,7 +1154,7 @@ test('#496 nell\'elenco una segnalazione senza titolo vero non resta una riga vu
   });
   await page.locator('[data-fs-range="30g"]').click();
   await page.locator('[data-fs-id="ricevuti"]').click({ button: 'right' });
-  await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Mostra' }).click();
+  await menuDi(page).scegli('Mostra');
   await expect(page.locator('.mg-fs-drill-t').first()).toHaveText('(senza titolo)');
 });
 
@@ -1262,7 +1270,7 @@ test('la pasticca «Tutti» porta il suo numero e ha il suo menu', async ({ open
   });
   await expect(page.locator('[data-fs-creator="__tutti"] .mg-chip-n')).toHaveText('2');
   await page.locator('[data-fs-creator="__tutti"]').click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu')).toBeVisible();
+  await expect(primaDelMenu(page)).toBeVisible();
 });
 
 // La porta gemella, sull'altra sorgente: la lettura delle segnalazioni è
@@ -1414,8 +1422,8 @@ test('#496 un numero che conta anche lavori fuori dalla lista apre un elenco che
 
   for (const [id, quanti] of [['lavorati', 2], ['durata', 2]]) {
     await page.locator(`[data-fs-id="${id}"]`).click({ button: 'right' });
-    await expect(page.locator('.mg-ctxmenu')).toContainText(`le ${quanti} segnalazioni contate`);
-    await page.locator('.mg-ctxmenu .sn-select-option').first().click();
+    expect(await testoDelMenu(page)).toContain(`le ${quanti} segnalazioni contate`);
+    await primaDelMenu(page).click();
     await expect(page.locator('#mgFsDrillTitle')).toContainText(`${quanti} segnalazioni`);
     await expect(page.locator('#mgFsDrillList li')).toHaveCount(quanti);
     // Il lavoro che la lista non ha resta visibile col suo numero.
@@ -1434,8 +1442,8 @@ test('#496 «Controlli di sicurezza passati» si apre sulle segnalazioni che ha 
   await page.locator('[data-fs-range="tutto"]').click();
 
   await page.locator('[data-fs-id="audit"]').click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu')).toContainText('Mostra la segnalazione contata');
-  await page.locator('.mg-ctxmenu .sn-select-option').first().click();
+  expect(await testoDelMenu(page)).toContain('Mostra la segnalazione contata');
+  await primaDelMenu(page).click();
   await expect(page.locator('#mgFsDrill [data-fs-open]')).toHaveCount(1);
 });
 
@@ -1458,7 +1466,7 @@ test('#496 i lavori che la torta lascia fuori si possono guardare', async ({ ope
   await page.locator('#mgFsDrillClose').click();
   // …e il tasto destro sulla frase intera offre i conti che ci stanno dentro.
   await page.locator('#mgFsPieHint').click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu')).toContainText('Mostra');
+  expect(await testoDelMenu(page)).toContain('Mostra');
 });
 
 // ══ I numeri si scrivono all'italiana ══════════════════════════════════════
@@ -1496,8 +1504,8 @@ test('#496 la pasticca di un mittente apre le segnalazioni che il suo numero con
   await page.locator('[data-fs-range="tutto"]').click();
 
   await page.locator('[data-fs-creator="routine"]').click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu')).toContainText('Mostra la segnalazione contata');
-  await page.locator('.mg-ctxmenu .sn-select-option').filter({ hasText: 'Mostra' }).click();
+  expect(await testoDelMenu(page)).toContain('Mostra la segnalazione contata');
+  await menuDi(page).scegli('Mostra');
   await expect(page.locator('#mgFsDrill [data-fs-open]')).toHaveCount(1);
   // Il clic sulla pasticca resta il filtro: le due cose non si pestano.
   await page.locator('[data-fs-creator="routine"]').click();
@@ -1598,7 +1606,7 @@ test('#997 lo stesso dal filtro per creatore e dal tasto destro', async ({ openT
   await page.locator('[data-fs-tile="audit"]').click();
   await expect(page.locator('#mgFsAltro .mg-fs-detail')).toBeVisible();
   await page.locator('[data-fs-range="oggi"]').click({ button: 'right' });
-  await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Guarda questa finestra' }).click();
+  await menuDi(page).scegli('Guarda questa finestra');
   await expect(page.locator('#mgFsAltro .mg-fs-detail')).toHaveCount(0);
 });
 
@@ -1681,10 +1689,11 @@ test('#997 il conto dei mittenti illeggibili si apre su quelle segnalazioni', as
 test('#997 il tasto destro sulla riga sotto i filtri offre i suoi due conti', async ({ openTab }) => {
   const page = await schedaConNota(openTab);
   await page.locator('#mgFsNota').click({ button: 'right', position: { x: 2, y: 2 } });
-  const voci = page.locator('.mg-ctxmenu .sn-select-option');
-  await expect(voci.filter({ hasText: 'data d\'arrivo' })).toHaveCount(1);
-  await expect(voci.filter({ hasText: 'Mittente non leggibile' })).toHaveCount(1);
-  await voci.filter({ hasText: 'data d\'arrivo' }).click();
+  // Senza distinguere maiuscole, come il filtro per testo di prima.
+  const voci = (await testoDelMenu(page)).toLowerCase().split('\n');
+  expect(voci.filter((v) => v.includes('data d\'arrivo'))).toHaveLength(1);
+  expect(voci.filter((v) => v.includes('mittente non leggibile'))).toHaveLength(1);
+  await menuDi(page).scegli('data d\'arrivo');
   await expect(page.locator('#mgFsDrill [data-fs-open]')).toHaveCount(2);
 });
 
@@ -1784,7 +1793,7 @@ test('#997 il giro di aggiornamento non porta via l\'esito del controllo già le
   await page.evaluate(() => window.__mgTest.pollNow());
   // Il giro è arrivato (il titolo nuovo è nell'elenco), e l'esito è rimasto.
   await page.locator('[data-fs-id="audit"]').click({ button: 'right' });
-  await page.locator('.mg-ctxmenu .sn-select-option').first().click();
+  await primaDelMenu(page).click();
   await expect(page.locator('#mgFsDrillList')).toContainText('titolo cambiato');
   await expect(tile(page, 'audit')).toHaveText('1');
 });

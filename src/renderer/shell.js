@@ -1102,7 +1102,8 @@
     // Lo stato di adesso, non quello del tasto destro: un blocco cambiato mentre il menu si preparava vale.
     const ora = (state.tabs || []).find((x) => x.id === t.id) || t;
     const scelte = permessi && Array.isArray(permessi.scelte) ? permessi.scelte : [];
-    api.popupMenu(window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte }), ctxMenuPos.x, ctxMenuPos.y);
+    // A icone come il resto del tasto destro di Filo (#2555): le righe di stato restano testo (`info`).
+    api.popupMenu([{ type: 'griglia' }, ...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte })], ctxMenuPos.x, ctxMenuPos.y);
   }
 
   const vocePerRiaprire = (ci) => (ci
@@ -1114,7 +1115,7 @@
     const mio = ++ctxGiro;
     const chiuse = await senzaErrore(() => api.tabs.ciSonoChiuse());
     if (mio !== ctxGiro) return;
-    api.popupMenu([vocePerRiaprire(chiuse)], Math.round(x), Math.round(y));
+    api.popupMenu([{ type: 'griglia' }, vocePerRiaprire(chiuse)], Math.round(x), Math.round(y));
   }
 
   // `sito`: la proposta dopo un accesso, che vale per il sito dove l'accesso è avvenuto anche se la scheda è andata altrove.

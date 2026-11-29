@@ -323,6 +323,11 @@ module.exports = function setupWheelZoom(webFrame, opts) {
         return p == null ? currentPercent() : p;
       },
       azzera: () => { eseguiZoom({ verso: 'reset' }); },
+      // I valori dell'icona della dimensione nel tasto destro a icone (#2555).
+      imposta: (p) => { eseguiZoom({ percentuale: p }); },
+      // Rotella e valori con gli scatti di Ctrl +/−: una regola sola per tutte le strade.
+      passo: (verso) => { eseguiZoom({ verso: verso > 0 ? 'in' : 'out' }); },
+      scatti: () => (Z && typeof Z.scatti === 'function' ? Z.scatti(letturaLivello()) : []),
     };
   } catch (_) {}
 

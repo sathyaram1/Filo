@@ -92,7 +92,7 @@ async function valutaSu(page, selettore, foto = '') {
   const menu = menuDi(page);
   await expect(menu.voce('Valuta')).toHaveCount(1, { timeout: 5000 });
   if (foto) await menu.superficie.screenshot({ path: foto }).catch(() => {});
-  await menu.voce('Valuta').click();
+  await menu.scegli('Valuta');
 }
 
 test('«Valuta» apre l’Aiuto col testo del campo, col modello della chat, e la correzione si scrive nel campo e si toglie', async ({ app, openTab, testServer }) => {
@@ -311,7 +311,7 @@ test('in un editor dentro un riquadro dello stesso sito «Valuta» apre l’Aiut
     await fr.locator(sel).click({ button: 'right' });
     const menu = menuDi(fr);
     await expect(menu.voce('Valuta')).toHaveCount(1, { timeout: 5000 });
-    await menu.voce('Valuta').click();
+    await menu.scegli('Valuta');
     const A = await paginaDellAiuto(app, page);
     const ultima = A.locator('.sn-sidebar-correzione').last();
     await expect(A.locator('.sn-sidebar-msg-user').last()).toContainText(sel === '#ta' ? 'Ieri sono andato' : 'Vado con i mei', { timeout: 8000 });

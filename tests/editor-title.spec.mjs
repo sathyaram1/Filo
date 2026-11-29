@@ -16,6 +16,7 @@
 // una memoria vuota — nessuna chiave modello richiesta.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 // Installa lo stub AI e restituisce un modo per cambiare la risposta del titolo.
 async function stubAI(page, initialTitle) {
@@ -87,12 +88,12 @@ test('il tasto destro sul titolo apre il menu con "Rigenera titolo"', async ({ o
 
   // Tasto destro sul selettore documento → menu contestuale del titolo.
   await page.click('#docSwitch', { button: 'right' });
-  const menu = page.locator('.ed-title-ctxmenu');
-  await expect(menu).toBeVisible();
-  await expect(menu.getByText('Rigenera titolo', { exact: true })).toHaveCount(1);
-  await expect(menu.getByText('Rinomina', { exact: true })).toHaveCount(1);
-  await expect(menu.getByText('Duplica file', { exact: true })).toHaveCount(1);
-  await expect(menu.getByText('Elimina file', { exact: true })).toHaveCount(1);
+  // Il menu del titolo è a icone (#2555): ogni voce è un'icona col suo nome.
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  for (const nome of ['Rigenera titolo', 'Rinomina', 'Duplica file', 'Elimina file']) {
+    await expect(menu.locator(`.sn-menu-griglia [aria-label="${nome}"]`), nome).toHaveCount(1);
+  }
 
   // Scrive un po' di testo (sotto le 100 parole: niente auto-titolo) così il
   // documento non è vuoto, poi rigenera dal menu.
@@ -101,7 +102,7 @@ test('il tasto destro sul titolo apre il menu con "Rigenera titolo"', async ({ o
     doc.innerHTML = '<p>una breve nota di prova sul giardino</p>';
     doc.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await menu.getByText('Rigenera titolo', { exact: true }).click();
+  await menu.scegli('Rigenera titolo');
 
   // Il titolo diventa quello rigenerato dall'AI.
   await expect(page.locator('#docTitle')).toHaveText('Titolo rigenerato', { timeout: 8000 });
@@ -150,7 +151,7 @@ test('rinomina confermata a vuoto dalla docbar: il titolo automatico arriva lo s
 
   // Tasto destro sul titolo → "Rinomina" (cammino equivalente alla matita).
   await page.click('#docSwitch', { button: 'right' });
-  await page.locator('.ed-title-ctxmenu').getByText('Rinomina', { exact: true }).click();
+  await menuDi(page).scegli('Rinomina');
   const barInput = page.locator('.ed-doc-title-input');
   await expect(barInput).toBeVisible();
 
@@ -263,7 +264,7 @@ test('un titolo scritto a mano non cambia quando il testo cambia', async ({ open
   test.setTimeout(60_000);
   const page = await nuovaPagina(openTab);
   await page.click('#docSwitch', { button: 'right' });
-  await page.locator('.ed-title-ctxmenu').getByText('Rinomina', { exact: true }).click();
+  await menuDi(page).scegli('Rinomina');
   await page.locator('.ed-doc-title-input').fill('Appunti di viaggio');
   await page.locator('.ed-doc-title-input').press('Enter');
 
@@ -298,7 +299,7 @@ test('un documento nuovo non prende titolo o riassunto dal testo di quello apert
   // Lo stesso per il riassunto chiesto a mano: a metà si apre un documento nuovo, vuoto.
   await page.evaluate(() => { window.__trattieni = true; });
   await page.click('#docSwitch', { button: 'right' });
-  await page.locator('.ed-title-ctxmenu').getByText('Rigenera riassunto', { exact: true }).click();
+  await menuDi(page).scegli('Rigenera riassunto');
   await expect.poll(() => page.evaluate(() => window.__inAttesa.length)).toBe(1);
   await page.click('#docSwitch');
   await page.click('#docNew');
@@ -360,7 +361,7 @@ test('la copia di un documento col titolo automatico, riscritta su un altro argo
   await scrivi(page, giardino(150));
   await expect.poll(async () => (await documenti(page))[0].riassunto, { timeout: 20_000 }).toBe('Testo su Il giardino.');
   await page.click('#docTitle', { button: 'right' });
-  await page.locator('.ed-title-ctxmenu').getByText('Duplica file', { exact: true }).click();
+  await menuDi(page).scegli('Duplica file');
   await expect(page.locator('#docTitle')).toHaveText('Il giardino (copia)');
   await scrivi(page, montagna(150));
   await expect(page.locator('#docTitle')).toHaveText('La montagna', { timeout: 20_000 });
@@ -372,13 +373,13 @@ test('la copia di un documento col titolo scritto a mano lo tiene, e il riassunt
   test.setTimeout(90_000);
   const page = await nuovaPagina(openTab);
   await page.click('#docSwitch', { button: 'right' });
-  await page.locator('.ed-title-ctxmenu').getByText('Rinomina', { exact: true }).click();
+  await menuDi(page).scegli('Rinomina');
   await page.locator('.ed-doc-title-input').fill('Appunti');
   await page.locator('.ed-doc-title-input').press('Enter');
   await scrivi(page, giardino(150));
   await expect.poll(async () => (await documenti(page))[0].riassunto, { timeout: 20_000 }).toBe('Testo su Il giardino.');
   await page.click('#docTitle', { button: 'right' });
-  await page.locator('.ed-title-ctxmenu').getByText('Duplica file', { exact: true }).click();
+  await menuDi(page).scegli('Duplica file');
   await expect(page.locator('#docTitle')).toHaveText('Appunti (copia)');
   await scrivi(page, montagna(150));
   await expect.poll(async () => (await documenti(page)).find((d) => d.titolo === 'Appunti (copia)').riassunto, { timeout: 20_000 })
@@ -392,7 +393,7 @@ test('la copia di un documento che il titolo non l\'ha ancora, arrivata a cento 
   const page = await nuovaPagina(openTab);
   await scrivi(page, 'poche parole sul giardino');
   await page.click('#docTitle', { button: 'right' });
-  await page.locator('.ed-title-ctxmenu').getByText('Duplica file', { exact: true }).click();
+  await menuDi(page).scegli('Duplica file');
   await expect.poll(async () => (await documenti(page)).length).toBe(2);
   await scrivi(page, montagna(150));
   await expect(page.locator('#docTitle')).toHaveText('La montagna', { timeout: 20_000 });
@@ -419,7 +420,7 @@ test('un nome scritto a mano mentre il titolo automatico è in volo resta, anche
   const page = await nuovaPagina(openTab);
   const rinomina = async (nome) => {
     await page.click('#docSwitch', { button: 'right' });
-    await page.locator('.ed-title-ctxmenu').getByText('Rinomina', { exact: true }).click();
+    await menuDi(page).scegli('Rinomina');
     await page.locator('.ed-doc-title-input').fill(nome);
     await page.locator('.ed-doc-title-input').press('Enter');
   };
@@ -455,7 +456,7 @@ test('un nome dato davvero blocca il titolo automatico', async ({ openTab }) => 
   await stubAI(page, 'Il giardino in primavera');
 
   await page.click('#docSwitch', { button: 'right' });
-  await page.locator('.ed-title-ctxmenu').getByText('Rinomina', { exact: true }).click();
+  await menuDi(page).scegli('Rinomina');
   const barInput = page.locator('.ed-doc-title-input');
   await barInput.fill('Appunti di viaggio');
   await barInput.press('Enter');

@@ -13,6 +13,9 @@ function acceso() {
 }
 
 const INDIRIZZO = 'filo://menu/';
+// I tasti del menu aperto, col nome che vuole sendInputEvent.
+const TASTI_DEL_MENU = new Map([['ArrowUp', 'Up'], ['ArrowDown', 'Down'], ['ArrowLeft', 'Left'], ['ArrowRight', 'Right'],
+  ['Enter', 'Enter'], ['Home', 'Home'], ['End', 'End'], ['Tab', 'Tab']]);
 
 // Il content script descrive il menu dopo il `context-menu` (aspetta la cronologia e la navigazione, o rigioca il clic
 // in un riquadro appena montato): oltre questo tempo dal tasto destro un menu non si apre più.
@@ -185,7 +188,10 @@ class StratoDelMenu {
     if (this.menu) this.nascondi();
     const m = { id: r.id, wc: r.wc, frame: r.frame, nodo: r.nodo, cronologia: null, pronto: false, coda: r.coda };
     this.menu = m;
-    const conIncolla = r.menu.items.some((it) => it && it.$incolla === true);
+    // L'icona Incolla sta nella griglia a icone (#2555), fra le icone in vista o dietro il «+».
+    const incollaIn = (lista) => (Array.isArray(lista) ? lista : []).some((it) => it && it.$incolla === true);
+    const conIncolla = incollaIn(r.menu.items)
+      || r.menu.items.some((it) => it && it.type === 'row' && (incollaIn(it.items) || incollaIn(it.altro && it.altro.items)));
     // Un tasto destro appena aperto Filo trova lo strato ancora in caricamento: lo aspetta, non perde il menu.
     const [impostazioni, cronologia] = await Promise.all([
       require('./services/handlers').getEffectiveSettings().catch(() => null),
@@ -408,11 +414,24 @@ class StratoDelMenu {
     if (sopra && suaPrima >= 0) cv.addChildView(sopra);
   }
 
-  // Esc chiude lo strato prima di ogni altro uso del tasto (schermo intero compreso), da qualunque vista arrivi.
+  // Esc chiude lo strato prima di ogni altro uso del tasto (schermo intero compreso), da qualunque vista arrivi. A menu
+  // aperto le frecce, Invio e il tasto singolo di un'icona sono del menu (#2555), come in un menu del sistema: lo strato
+  // prende la tastiera e riceve il tasto; alla chiusura la tastiera torna alla scheda.
   tasto(input) {
     if (!this.aperto || !input || input.type !== 'keyDown') return false;
-    if (input.key !== 'Escape' && input.code !== 'Escape') return false;
-    this.nascondi();
+    if (input.key === 'Escape' || input.code === 'Escape') { this.nascondi(); return true; }
+    if (input.control || input.meta || input.alt) return false;
+    const k = String(input.key || '');
+    if (!TASTI_DEL_MENU.has(k) && !/^[a-z0-9]$/i.test(k)) return false;
+    if (!this.vista || this.vista.webContents.isDestroyed() || this._haTastiera()) return false;
+    try {
+      const wc = this.vista.webContents;
+      const keyCode = TASTI_DEL_MENU.get(k) || k;
+      const modifiers = input.shift ? ['shift'] : [];
+      wc.focus();
+      wc.sendInputEvent({ type: 'keyDown', keyCode, modifiers });
+      wc.sendInputEvent({ type: 'keyUp', keyCode, modifiers });
+    } catch (_) { return false; }
     return true;
   }
 

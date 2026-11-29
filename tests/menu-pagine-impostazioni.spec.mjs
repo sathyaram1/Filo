@@ -11,6 +11,11 @@ const etichette = async (page) => {
   await expect(menuDi(page).principale).toBeVisible({ timeout: 8_000 });
   return menuDi(page).voci.evaluateAll((vs) => vs.map((v) => v.textContent.trim()));
 };
+const variantiDiChiedi = async (page) => {
+  await menuDi(page).icona('ask').click({ button: 'right' });
+  await expect(menuDi(page).sottomenu).toBeVisible();
+  return menuDi(page).sottomenu.locator('.sn-menu-item').allTextContents();
+};
 // Qui si prova la voce, a impostazioni lette: il clic dato prima, che si rigioca, ha le sue prove più sotto (#2444).
 const pronta = (page) => page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 10_000 });
 
@@ -24,7 +29,9 @@ test('Preferenze: «Rimetti di serie» rimette il valore, e la voce si spiega o 
 
   await page.locator('label', { has: casella }).click({ button: 'right' });
   const voci = await etichette(page);
-  for (const v of ['Rimetti di serie', 'Spiega cosa fa', 'Chiedi a Filo']) expect(voci).toContain(v);
+  for (const v of ['Rimetti di serie', 'Spiega cosa fa']) expect(voci).toContain(v);
+  // Spiega e Chiedi sono lo stesso verbo (#2555): «Chiedi a Filo» sta nel menu dell'icona.
+  expect(await variantiDiChiedi(page)).toContain('Chiedi a Filo');
   await page.screenshot({ path: 'tests/.shots/2096-preferenze-menu.png' });
   await menuDi(page).voce('Rimetti di serie').first().click();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).tabPreview.enabled)).toBe(true);
@@ -32,7 +39,7 @@ test('Preferenze: «Rimetti di serie» rimette il valore, e la voce si spiega o 
 
   // «Chiedi a Filo» apre l'Aiuto con la domanda da finire, che nomina la voce.
   await page.locator('label', { has: casella }).click({ button: 'right' });
-  await menuDi(page).voce('Chiedi a Filo').first().click();
+  await menuDi(page).scegli('Chiedi a Filo');
   const campo = page.locator('.sn-sidebar-input textarea');
   await expect(campo).toBeVisible({ timeout: 8_000 });
   await expect(campo).toHaveValue(/^Sull'impostazione «.*Anteprima.*»: $/i);
@@ -70,7 +77,7 @@ for (const { id, nome } of [{ id: 'contestoCache', nome: 'Durata della cache' },
     const tendina = page.locator(`#${id}`).locator('xpath=..').locator('.sn-select-button').first();
     await tendina.scrollIntoViewIfNeeded();
     await tendina.click({ button: 'right' });
-    await menuDi(page).voce('Chiedi a Filo').first().click();
+    await menuDi(page).scegli('Chiedi a Filo');
     const campo = page.locator('.sn-sidebar-input textarea');
     await expect(campo).toBeVisible({ timeout: 8_000 });
     await expect(campo).toHaveValue(`Sull'impostazione «${nome}»: `);
@@ -234,8 +241,9 @@ test('Preferenze: se la voce cliccata viene ridisegnata mentre Filo si prepara, 
   // un'altra voce, ed è di quella che il menu deve parlare.
   await etichetta.evaluate((el) => el.replaceWith(document.getElementById('autoArchiveEnabled').closest('label')));
   await apriImpostazioni(app);
-  expect(await etichette(page)).toContain('Chiedi a Filo');
-  await menuDi(page).voce('Chiedi a Filo').first().click();
+  expect(await etichette(page)).toContain('Spiega cosa fa');
+  expect(await variantiDiChiedi(page)).toContain('Chiedi a Filo');
+  await menuDi(page).sottomenu.locator('.sn-menu-item', { hasText: 'Chiedi a Filo' }).click();
   const campo = page.locator('.sn-sidebar-input textarea');
   await expect(campo).toBeVisible({ timeout: 8_000 });
   await expect(campo).toHaveValue(/^Sull'impostazione «.*riordino.*»: $/i);
@@ -308,17 +316,19 @@ test('Editor: il tasto destro su un documento dell’elenco è di quel documento
 
   const primo = page.locator('.ed-doc-item', { hasText: 'primo' });
   await primo.click({ button: 'right' });
-  const menu = page.locator('.ed-title-ctxmenu .sn-select-option');
-  await expect(menu).toHaveText(['Apri', 'Rinomina', 'Duplica', 'Elimina']);
+  // A icone (#2555): i nomi delle icone, nello stesso ordine.
+  const menu = menuDi(page);
+  const icone = menu.locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia .sn-menu-row-btn:not(.sn-menu-row-overflow)');
+  await expect.poll(() => icone.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Apri', 'Rinomina', 'Duplica', 'Elimina']);
   await page.screenshot({ path: 'tests/.shots/2096-editor-menu-documento.png' });
-  await menu.filter({ hasText: 'Duplica' }).click();
+  await menu.scegli('Duplica');
   // La copia è di «primo», non del documento aperto.
   if (await page.locator('#docPop').isHidden()) await page.click('#docSwitch');
   await expect(page.locator('.ed-doc-item', { hasText: 'primo (copia)' })).toHaveCount(1);
   await expect(page.locator('.ed-doc-item', { hasText: 'secondo (copia)' })).toHaveCount(0);
 
   await page.locator('.ed-doc-item', { hasText: 'primo (copia)' }).click({ button: 'right' });
-  await page.locator('.ed-title-ctxmenu .sn-select-option', { hasText: 'Rinomina' }).click();
+  await menu.scegli('Rinomina');
   await page.locator('.ed-doc-item-input').fill('terzo');
   await page.locator('.ed-doc-item-input').press('Enter');
   if (await page.locator('#docPop').isHidden()) await page.click('#docSwitch');
@@ -327,5 +337,5 @@ test('Editor: il tasto destro su un documento dell’elenco è di quel documento
   // Sul titolo del documento aperto resta il menu di sempre.
   await page.keyboard.press('Escape');
   await page.locator('#docSwitch').click({ button: 'right' });
-  await expect(page.locator('.ed-title-ctxmenu .sn-select-option').first()).toHaveText('Rigenera titolo');
+  await expect(menu.primaVoce).toHaveAttribute('aria-label', 'Rigenera titolo');
 });

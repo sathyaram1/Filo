@@ -314,6 +314,7 @@
     }
 
     // ── menu proprio (patterns/menu-contestuale-proprio-nelle-pagine-filo-preventdefault.md) ──
+    let menuIcone = false;
     function chiudiMenu() {
       if (!menuEl) return;
       menuEl.remove();
@@ -324,6 +325,12 @@
     function apriMenu(x, y, voci) {
       chiudiMenu();
       if (!voci.length) return;
+      // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
+      const I = window.SN_MENU_ICONS;
+      if (I && I.apriVoci && I.apriVoci({
+        x, y, alChiudere: () => { menuIcone = false; },
+        voci: voci.map((v) => ({ label: v.etichetta, onClick: () => { try { v.fa(); } catch (_) {} } })),
+      })) { menuIcone = true; return; }
       const m = document.createElement('div');
       m.className = 'sn-select-pop pd-menu';
       m.setAttribute('role', 'menu');
@@ -406,8 +413,9 @@
 
     function fermaUscita() { if (timerUscita) { clearTimeout(timerUscita); timerUscita = null; } }
     // La striscia è sua: aperto con un clic, il pannello scivola sotto il puntatore fermo, che resta sopra di lei.
+    // Anche il menu a icone aperto dai suoi strumenti (#2555): sceglierci una voce non chiude il pannello.
     const suoi = (t) => !!(t && t.nodeType === 1 && (t === striscia || pannello.contains(t) || (menuEl && menuEl.contains(t))
-      || (opts.appartiene && opts.appartiene(t))));
+      || (menuIcone && !!t.closest && !!t.closest('.sn-menu')) || (opts.appartiene && opts.appartiene(t))));
     // L'unica regola per l'uscita del puntatore: non chiude chi ci sta lavorando (dentro, un trascinamento, un menu, la
     // tastiera in un suo campo); il tasto, la chat e il lucchetto lo tengono finché si clicca fuori.
     const scriveQui = () => siScrive(document.activeElement) && suoi(document.activeElement);

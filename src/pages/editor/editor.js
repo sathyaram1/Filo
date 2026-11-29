@@ -1323,17 +1323,8 @@
     closeTitleMenu();
     if (!file) closeDocPop();
     titleMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
-    const menu = document.createElement('div');
-    menu.className = 'sn-select-pop ed-title-ctxmenu';
-    menu.setAttribute('role', 'menu');
-    const add = (label, onClick) => {
-      const o = document.createElement('div');
-      o.className = 'sn-select-option';
-      o.setAttribute('role', 'menuitem');
-      o.textContent = label;
-      o.addEventListener('click', () => { closeTitleMenu(); onClick(); });
-      menu.appendChild(o);
-    };
+    const voci = [];
+    const add = (label, onClick) => { voci.push({ label, onClick }); };
     if (file) {
       const voce = () => docPopEl && docPopEl.querySelector(`.ed-doc-item[data-id="${CSS.escape(file.id)}"]`);
       if (file.id !== collection.activeId) add('Apri', () => { switchToFile(file.id); closeDocPop(); });
@@ -1356,6 +1347,20 @@
     add('Rinomina', () => startDocTitleRename());
     add('Duplica file', () => duplicateActiveFile());
     add('Elimina file', () => { if (doc) deleteFile(doc.id); });
+    }
+    // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
+    const I = window.SN_MENU_ICONS;
+    if (I && I.apriVoci && I.apriVoci({ x, y, voci })) return;
+    const menu = document.createElement('div');
+    menu.className = 'sn-select-pop ed-title-ctxmenu';
+    menu.setAttribute('role', 'menu');
+    for (const v of voci) {
+      const o = document.createElement('div');
+      o.className = 'sn-select-option';
+      o.setAttribute('role', 'menuitem');
+      o.textContent = v.label;
+      o.addEventListener('click', () => { closeTitleMenu(); v.onClick(); });
+      menu.appendChild(o);
     }
     document.body.appendChild(menu);
     const vw = window.innerWidth, vh = window.innerHeight;
@@ -1548,6 +1553,8 @@
   }
   function onDocPopOutside(e) {
     if (titleMenuEl && titleMenuEl.contains(e.target)) return;
+    // Il menu a icone del documento (#2555) sta fuori dall'elenco: sceglierci una voce non lo chiude.
+    if (e.target && e.target.closest && e.target.closest('.sn-menu')) return;
     if (docbarEl && !docbarEl.contains(e.target)) closeDocPop();
   }
   if (docSwitchBtn) {

@@ -12,6 +12,7 @@ import { test, expect, aspettaFinestra, chiudiApp } from './fixtures/electron.mj
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 import { argomentiScala } from './helpers/scala.mjs';
 import { GESTIONE } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(APP_ROOT, 'tests', '.shots');
@@ -214,11 +215,12 @@ test('i quattro casi insieme: una carta ciascuno col numero, «Apri Inviti e ute
     await home.screenshot({ path: join(SHOTS, `wallet-owner-avvisi-${tema}.png`) });
   }
 
-  const voci = home.locator('.dash-menu .dash-menu-voce');
+  // A icone (#2555): le voci della carta sono icone col loro nome.
+  const voci = menuDi(home);
   const inviti = carte(home).filter({ hasText: 'Resta 1 ingresso con invito' });
   await inviti.click({ button: 'right', position: { x: 30, y: 12 } });
-  await expect(voci.filter({ hasText: 'Apri Inviti e utenti' })).toBeVisible();
-  await expect(voci.filter({ hasText: 'Chiudi' }).first()).toBeVisible();
+  await expect(voci.voce('Apri Inviti e utenti')).toBeVisible();
+  await expect(voci.voce('Chiudi').first()).toBeVisible();
   await home.screenshot({ path: join(SHOTS, 'wallet-owner-avvisi-menu.png') });
   await home.keyboard.press('Escape');
 
@@ -234,7 +236,7 @@ test('i quattro casi insieme: una carta ciascuno col numero, «Apri Inviti e ute
 
   // Il tasto destro apre la stessa pagina del pulsante.
   await carte(home).filter({ hasText: 'del tetto' }).click({ button: 'right', position: { x: 30, y: 12 } });
-  await voci.filter({ hasText: 'Apri Inviti e utenti' }).click();
+  await voci.scegli('Apri Inviti e utenti');
   const owner = await aspettaFinestra(app, (w) => w.url().startsWith(GESTIONE), 'il tasto destro non apre Gestione');
   await expect(owner.locator('.mg-tab--active[data-tab="utenti"]')).toBeVisible({ timeout: 15_000 });
 });

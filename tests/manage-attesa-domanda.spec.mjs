@@ -2,6 +2,7 @@
 // la domanda nella sezione Domande, e il dettaglio rimanda lì invece di offrire una seconda casella di risposta.
 // I blocchi di sicurezza restano nei Ricevuti anche con un domandaId; il worker che segna un attacco è L3.
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 const base = { clientId: 'tester@example.com', createdAt: '2026-10-01T08:00:00Z', images: [], subSeq: 0, text: 'x' };
@@ -83,7 +84,7 @@ test('tasto destro sulla scheda: «Rispondi alla domanda» fa la stessa cosa del
   await apri(page);
   await page.evaluate(() => window.__mgTest.setTab('queue'));
   await riga(page, 'Colore del tema').click({ button: 'right' });
-  await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Rispondi alla domanda D-7' }).click();
+  await menuDi(page).scegli('Rispondi alla domanda D-7');
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-7"]')).toBeVisible();
 });

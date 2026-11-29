@@ -4,6 +4,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { modelloFinto, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 async function homePage(app) {
   let page = null;
@@ -120,10 +121,12 @@ test('nella home un avviso senza carta: angolo, poi volo in cima alla colonna; a
   expect(larghezze).toHaveLength(1);
 
   await carta.click({ button: 'right' });
-  const menu = home.locator('.dash-menu');
-  // Le voci dell'angolo, una chiusura sola; in più quello che ogni carta della home sa fare.
-  expect(await menu.locator('.dash-menu-voce').allTextContents()).toEqual(['Riprova', 'Chiudi', 'Apri nel filo']);
-  await menu.locator('.dash-menu-voce', { hasText: 'Riprova' }).click();
+  // Le voci dell'angolo, una chiusura sola; in più quello che ogni carta della home sa fare. A icone (#2555): ogni
+  // icona seguita dalle varianti del suo verbo.
+  const menu = menuDi(home);
+  await expect(menu.principale).toBeVisible();
+  expect(await menu.vociScritte()).toEqual(['Riprova', 'Chiudi', 'Apri nel filo']);
+  await menu.scegli('Riprova');
   await expect.poll(() => shell.evaluate(() => window.__riprovato)).toBe(1);
   await expect(carta).toHaveCount(0, { timeout: 5_000 });
 
@@ -164,7 +167,7 @@ test('con la riduzione del movimento la carta compare subito nella colonna, senz
   await expect(carte).toHaveCount(2);
   await expect(carte.first()).toContainText('Secondo nella colonna');
   await carte.first().click({ button: 'right' });
-  await home.locator('.dash-menu .dash-menu-voce', { hasText: 'Chiudi tutti' }).click();
+  await menuDi(home).scegli('Chiudi tutti');
   await expect(carte).toHaveCount(0, { timeout: 5_000 });
   await expect(shell.locator('.shell-notif:not([data-closing="1"])')).toHaveCount(0);
 });
@@ -350,9 +353,11 @@ test('la carta volata nella home ha il tasto destro dell\'angolo: il sito da cui
   const carta = home.locator('#accade > .dash-carta[data-tipo="cornice"]');
   await expect(carta).toHaveCount(1, { timeout: 8_000 });
   await carta.click({ button: 'right' });
-  const menu = home.locator('.dash-menu');
-  expect(await menu.locator('.dash-menu-voce').allTextContents()).toEqual(['Riprova', 'Apri 127.0.0.1', 'Chiudi', 'Apri nel filo']);
-  await menu.locator('.dash-menu-voce', { hasText: 'Apri 127.0.0.1' }).click();
+  // A icone (#2555) le due «Apri» sono un'icona e la sua variante: le stesse voci, l'ordine lo dà il verbo.
+  const menu = menuDi(home);
+  await expect(menu.principale).toBeVisible();
+  expect((await menu.vociScritte()).sort()).toEqual(['Riprova', 'Apri 127.0.0.1', 'Chiudi', 'Apri nel filo'].sort());
+  await menu.scegli('Apri 127.0.0.1');
   await expect.poll(() => schedeAperte(shell)).toContain(origine);
   // Aprire il sito non chiude l'avviso, come nell'angolo.
   await expect(carta).toHaveCount(1);

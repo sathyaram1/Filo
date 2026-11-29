@@ -340,8 +340,12 @@
   }
   function ctxKey(e) { if (e.key === 'Escape') closeCtx(); }
 
-  function openCtx(x, y, items) {
+  function openCtx(x, y, items, { valori = false } = {}) {
     closeCtx();
+    // Le azioni a icone come il tasto destro di Filo (#2555); una scelta fra valori (raggruppamento, partita, mazzo,
+    // modulo) o un dato sotto la voce restano testo, perché il testo è il dato.
+    const I = window.SN_MENU_ICONS;
+    if (!valori && !items.some((it) => it.detail) && I && I.apriVoci && I.apriVoci({ x, y, voci: items.map((it) => ({ label: it.label, onClick: () => it.run() })) })) return;
     const pop = document.createElement('div');
     pop.className = 'sn-select-pop dk-ctxmenu';
     for (const it of items) {
@@ -819,7 +823,7 @@
         run: () => saveDeck(Decks.setGroupOverride(current, cardId, null, view)),
       });
     }
-    openCtx(x, y, items);
+    openCtx(x, y, items, { valori: true });
   }
 
   // Nella vista «per tag» la categoria È un tag: scelta aggiungi-vs-sostituisci; altrove il
@@ -897,7 +901,7 @@
           ? `${cardName} ${done} in "${d.nome}" (copie sommate a quelle già presenti).`
           : `${cardName} ${done} in "${d.nome}".`);
       },
-    })));
+    })), { valori: true });
   }
 
   // Imposta, cambia o toglie (id vuoto) il commander (§8.4): chi esce dall'elenco e chi ci rientra lo decide il main
@@ -2251,7 +2255,7 @@
       openCtx(r.left, r.bottom + 2, PROB_GAMES.map((g) => ({
         label: `Partita ${g.label}`,
         run: () => { setProbGame(g.id); scheduleProb(); },
-      })));
+      })), { valori: true });
     });
 
     $('carouselPrev').addEventListener('click', () => carouselNav(-1));
@@ -2286,7 +2290,7 @@
           const cur = currentDetailCard();
           if (cur) renderDetailModule(cur);
         },
-      })));
+      })), { valori: true });
     };
     $('previewModule').addEventListener('contextmenu', openModuleMenu);
     $('carouselModule').addEventListener('contextmenu', openModuleMenu);
@@ -2696,7 +2700,7 @@
         { label: 'per tag', run: () => saveDeck(Decks.setRaggruppamento(current, 'tag')) },
         { label: 'per costo di mana', run: () => saveDeck(Decks.setRaggruppamento(current, 'cmc')) },
         { label: 'per colore', run: () => saveDeck(Decks.setRaggruppamento(current, 'colore')) },
-      ]);
+      ], { valori: true });
     });
 
     window.addEventListener('hashchange', route);

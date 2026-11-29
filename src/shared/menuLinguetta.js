@@ -61,7 +61,7 @@
     if (proxy && proxy.configured) {
       if (tab.proxy) {
         paese.push({ label: 'Cambia paese', icon: 'globe', action: 'tab-proxy-pick' });
-        paese.push({ label: 'Torna in Italia', icon: 'globe', action: 'tab-proxy-clear' });
+        paese.push({ label: 'Torna in Italia', icon: 'back', action: 'tab-proxy-clear' });
       } else {
         paese.push({ label: 'Apri da un altro paese', icon: 'globe', action: 'tab-proxy-default', subAction: 'tab-proxy-pick' });
       }
@@ -73,8 +73,8 @@
     if (ck && ck.shown) {
       sito.push({ label: 'Rifiuta i cookie in automatico qui', icon: 'cookie', action: 'tab-cookies-auto' });
     } else if (ck && (ck.rejected || ck.hidden)) {
-      if (ck.rejected) sito.push({ label: 'Cookie non necessari rifiutati', icon: 'cookie', disabled: true });
-      if (ck.hidden) sito.push({ label: 'Banner dei cookie nascosto', icon: 'cookie', disabled: true });
+      if (ck.rejected) sito.push({ label: 'Cookie non necessari rifiutati', icon: 'cookie', disabled: true, info: true });
+      if (ck.hidden) sito.push({ label: 'Banner dei cookie nascosto', icon: 'cookie', disabled: true, info: true });
       sito.push({ label: 'Mostra il banner dei cookie', icon: 'eye', action: 'tab-cookies-show' });
     }
     // #759 — con la privacy massima l'accesso al sito si perde alla chiusura, se non resta connesso.

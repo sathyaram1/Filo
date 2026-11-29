@@ -35,6 +35,7 @@
     aiutoPasso: () => aiutoPasso(),
     aiutoStato: () => Sidebar?.stato?.(),
     aiutoAcceso: () => aiutoAcceso(),
+    aspetto: () => aspettoDelMenu(),
   });
   TTS.init({
     getSettings: () => settings,
@@ -1253,20 +1254,6 @@
     };
   }
 
-  function conMenuDelSito(items, sito) {
-    if (!sito) return;
-    items.unshift({
-      type: 'split',
-      azione: 'site-own-menu',
-      label: I18n.t('menu_del_sito').replace('%s', () => sito.nome),
-      onClick: () => apriMenuDelSito(sito),
-      arrowTitle: I18n.t('menu_del_sito_scelta'),
-      subItems: [sito.prima
-        ? { label: I18n.t('menu_del_sito_torna_filo'), onClick: () => impostaMenuDelSito(false) }
-        : { label: I18n.t('menu_del_sito_sempre'), onClick: () => impostaMenuDelSito(true) }],
-    }, { type: 'separator' });
-  }
-
   // Dopo il clic sulla voce, non dentro: il clic che risale al documento chiuderebbe il menu appena aperto.
   function apriMenuDelSito(sito) {
     Popup.conta({ misura: 'menu-nativo', voce: 'menu_del_sito:voce' });
@@ -1285,6 +1272,8 @@
   // `conMaiusc`: sui siti dove il tasto destro apre il loro menu, Shift porta qui (#975).
   async function onContextMenu(e, opzioni) {
     if (Actions.tastoDestroSulContagocce?.(e)) return;
+    // Il tasto destro su un'icona del menu aperto è il menu dell'icona (#2555), non un menu nuovo.
+    if (Menu.tastoDestroDentro?.(e)) { e.stopPropagation(); return; }
     // Se l'utente tiene Shift premuto, lascia passare il menu nativo (escape hatch); Shift+F10 è la tastiera che chiede il nostro.
     if (e.shiftKey && !(opzioni && opzioni.conMaiusc) && !(Menu.daTastiera && Menu.daTastiera())) {
       if (e.isTrusted) Popup.conta({ misura: 'menu-nativo', voce: 'shift_tasto_destro' });
@@ -1417,9 +1406,9 @@
     contaContesto(bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }));
     if (editable) capturePasteContext(target);
     else pasteContext = null;
-    const clipboardHistory = await primaDelMenu();
+    const clipboardHistory = await primaDelMenu(sito);
     const items = buildMenuItems({
-      selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target,
+      selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, sito, mouse: e,
     });
 
     // Slot riservato per la correzione ortografica nativa: nascosto finché
@@ -1439,14 +1428,10 @@
     // spento, niente slot e niente suggerimenti.
     // Nei campi dove i segni li disegna Filo (#1446) decide il correttore: una parola che sa giusta (un cognome scartato
     // dal modello, una parola ignorata) non riprende dal browser la sua «correzione».
+    // «Correggi tutto», «Controlla» e «Annulla correzione» sono icone della griglia (azioniDelContesto).
     const campoDiFilo = SpellCheck?.findSupportedEditable?.(target) || null;
     const wantCorrection = !!SpellCheck && SpellCheck.erroriAttivi();
     let updateCorrection = null;
-    const tutti = campoDiFilo ? voceCorreggiTutti(campoDiFilo, 1) : null;
-    const controlla = campoDiFilo ? voceControlla(campoDiFilo) : null;
-    if (tutti || controlla) items.unshift(...[controlla, tutti].filter(Boolean), { type: 'separator' });
-    const annulla = campoDiFilo ? voceAnnullaCorrezione(campoDiFilo, e) : null;
-    if (annulla) items.unshift(annulla, { type: 'separator' });
     if (wantCorrection) {
       items.unshift(
         {
@@ -1478,7 +1463,6 @@
       });
     };
 
-    conMenuDelSito(items, sito);
     Menu.open({ x: e.clientX, y: e.clientY, items, keepOnScroll: !!selInfo });
 
     if (wantCorrection) {
@@ -1508,8 +1492,10 @@
 
   // Quello che il menu chiede al main prima di aprirsi, insieme: la cronologia degli appunti e lo stato delle icone della
   // finestra portate nella fila (Indietro spento senza dove tornare).
-  async function primaDelMenu() {
-    const [cronologia] = await Promise.all([Actions.getClipboardHistory(), Promise.resolve(MenuIcons?.prepara?.()).catch(() => {})]);
+  async function primaDelMenu(sito = null) {
+    const [cronologia] = await Promise.all([
+      Actions.getClipboardHistory(), Promise.resolve(MenuIcons?.prepara?.()).catch(() => {}), chiediIconaDelSito(sito),
+    ]);
     return cronologia;
   }
 
@@ -1930,7 +1916,7 @@
     }
   }
 
-  async function buildBaseItemsAt(mouseEvent, { senzaValuta = false } = {}) {
+  async function buildBaseItemsAt(mouseEvent, { senzaValuta = false, sito = null, minimoCorreggi = 1, scritte = [] } = {}) {
     const target = realTarget(mouseEvent);
     let selInfo = Extract.getSelectionWithSentence(target);
     if (!selInfo) selInfo = getInputSelectionInfo(target);
@@ -1942,10 +1928,23 @@
     // usava un contesto stantio e incollava all'inizio del campo.
     if (editable) capturePasteContext(target);
     else pasteContext = null;
-    const clipboardHistory = await primaDelMenu();
+    const clipboardHistory = await primaDelMenu(sito);
     return buildMenuItems({
       selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, senzaValuta,
+      sito, mouse: mouseEvent, minimoCorreggi, scritte,
     });
+  }
+
+  // Le voci del correttore (#2555): proposte e spiegazioni restano testo in cima, le azioni («Ignora», «Aggiungi al
+  // dizionario», «Apri la fonte») vanno nella griglia per il loro verbo.
+  function separaLeAzioni(voci) {
+    const testo = [];
+    const azioni = [];
+    for (const v of voci) {
+      if (v && (v.type === 'item' || !v.type) && v.label && typeof v.onClick === 'function') azioni.push(v);
+      else if (v) testo.push(v);
+    }
+    return { testo, azioni };
   }
 
   // La freccetta di una correzione: le altre proposte del dizionario, poi aggiungi, correggi da sé, gestisci.
@@ -2118,7 +2117,7 @@
     if (sp.fonteDato && sp.fonteDato.url) {
       righe.push({ type: 'item', label: I18n.t('spell_segnaposto_apri_fonte'), onClick: () => Actions.apriInSchedaNuova(sp.fonteDato.url) });
     }
-    if (sp.ricercaFallita) righe.push({ type: 'item', label: I18n.t(sp.vocePerCercare || 'spell_segnaposto_riprova'), onClick: () => SpellCheck.cercaDiNuovo(editableEl, sp) });
+    if (sp.ricercaFallita) righe.push({ type: 'item', verbo: 'reload', label: I18n.t(sp.vocePerCercare || 'spell_segnaposto_riprova'), onClick: () => SpellCheck.cercaDiNuovo(editableEl, sp) });
     righe.push(
       { type: 'item', label: I18n.t('spell_ocra_ignora'), onClick: () => SpellCheck.ignora(editableEl, sp) },
       { type: 'separator' },
@@ -2181,18 +2180,17 @@
   async function openSpellMarksMenu(editableEl, { errore, suggerimento }, mouseEvent, sito = null) {
     // Su un suggerimento «Valuta» sta col suggerimento, e una volta sola nel menu.
     const valutaQui = suggerimento ? campoDaValutare(editableEl) : null;
-    const items = await buildBaseItemsAt(mouseEvent, { senzaValuta: !!valutaQui });
     const sopra = [];
-    const annulla = voceAnnullaCorrezione(editableEl, mouseEvent);
-    if (annulla) sopra.push(annulla, { type: 'separator' });
     if (errore) sopra.push(...vociErrore(editableEl, errore));
     if (suggerimento) sopra.push(...vociSuggerimento(editableEl, suggerimento, valutaQui));
+    const { testo, azioni } = separaLeAzioni(sopra);
+    // «Correggi tutto» serve solo se c'è un altro errore oltre a questo.
     const correggibile = (s) => s && !s.dubbio && (s.segno === 'errore' || (s.tipo === 'segnaposto' && !s.cercando && s.correzioni?.length));
-    const tutti = voceCorreggiTutti(editableEl, 1 + [errore, suggerimento].filter(correggibile).length);
-    const controlla = voceControlla(editableEl);
-    if (tutti || controlla) sopra.push(...[controlla, tutti].filter(Boolean), { type: 'separator' });
-    items.unshift(...sopra);
-    conMenuDelSito(items, sito);
+    const minimoCorreggi = 1 + [errore, suggerimento].filter(correggibile).length;
+    const items = await buildBaseItemsAt(mouseEvent, { senzaValuta: !!valutaQui, sito, minimoCorreggi, scritte: azioni });
+    // La griglia in cima, poi le proposte e le spiegazioni del segno.
+    const griglia = items.findIndex((it) => it && it.type === 'row');
+    items.splice(griglia + 1, 0, ...testo);
     Menu.open({ x: mouseEvent.clientX, y: mouseEvent.clientY, items, keepOnScroll: true });
   }
 
@@ -2200,7 +2198,7 @@
   // chiesto adesso, che quando dice che è un errore mette la sua correzione in cima. Se non è un errore la riga resta
   // nascosta, o la proposta del dizionario se il dizionario non la conosce.
   async function openSpellWordMenu(editableEl, wordCtx, mouseEvent, sito = null) {
-    const items = await buildBaseItemsAt(mouseEvent);
+    const items = await buildBaseItemsAt(mouseEvent, { sito });
     // Con la lingua del campo riconosciuta, le proposte del dizionario di Filo in quella lingua (#2756).
     const lingua = SpellCheck.linguaNelCampo ? SpellCheck.linguaNelCampo(editableEl, wordCtx.start) : '';
     let native = (!lingua && SpellCheck.getNativeSuggestions?.(wordCtx.word)) || [];
@@ -2223,7 +2221,6 @@
       { type: 'correction', ...riga(mostrata, native.slice(1)), onMount: (_root, update) => { updateCorrection = update; } },
       { type: 'separator', hidden: !mostrata },
     );
-    conMenuDelSito(items, sito);
     // Chiuso senza una scelta: la proposta è ignorata. Dopo, perché il clic che lo chiude arriva prima di chiuderlo.
     Menu.open({
       x: mouseEvent.clientX, y: mouseEvent.clientY, items, keepOnScroll: true,
@@ -2244,14 +2241,6 @@
     }
     const giudizio = await SpellCheck.controlloSuRichiesta(editableEl, wordCtx);
     if (giudizio && giudizio.errore && giudizio.correzione) mostra(giudizio.correzione, native.filter((p) => p !== giudizio.correzione), giudizio.modello);
-  }
-
-  function buildFeedbackItem() {
-    return {
-      type: 'item',
-      label: 'Invia feedback',
-      onClick: () => openSurface('feedback', () => self.SN_FEEDBACK_UI?.open()),
-    };
   }
 
   // #843 — spegne Filo sul sito della scheda (anche dal menu di un riquadro: «questo sito» è quello che si sta visitando).
@@ -2288,73 +2277,78 @@
     } catch (_) {}
   }
 
-  // Ordine: Aiuto, zona contestuale, Feedback. Le icone delle azioni sulla pagina stanno nella barra laterale (#1246).
+  // Il menu a icone (#2555): in cima la griglia delle azioni (dell'elemento, poi quelle comuni, le rare dietro il «+»),
+  // sotto come testo solo quello che è un dato o una spiegazione. Le azioni le dà l'elenco unico
+  // (src/shared/disposizioneIcone.js), chi le esegue sta qui; le voci scritte delle pagine di Filo entrano nella
+  // griglia per il loro verbo. Le icone delle azioni sulla pagina intera stanno nella barra laterale (#1246).
   function buildMenuItems({
     selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target = null,
-    senzaValuta = false,
+    senzaValuta = false, sito = null, mouse = null, minimoCorreggi = 1, scritte = [],
   }) {
-    const items = [];
-    // La fila in cima (#1434): il contesto lo decide lo stesso ramo che sceglie le voci, qui sotto.
+    // Il contesto lo decide lo stesso ramo che sceglie le spiegazioni, qui sotto.
     const contesto = {};
-    // Il separatore sta solo fra due sezioni che hanno qualcosa: mai in cima al menu.
-    const sezione = (voci) => {
-      if (!voci.length) return;
-      if (items.length) items.push({ type: 'separator' });
-      items.push(...voci);
-    };
-
-    // 1. Aiuto, se è acceso, e le voci di stato qui sotto.
-    const sezioneAiuto = [];
-    if (aiutoAcceso()) sezioneAiuto.push(buildHelpItem());
-
-    // «Interrompi lettura» c'è in QUALSIASI menu mentre si legge, anche senza selezione: se
-    // a leggere è un'altra scheda, lo stop passa dal main che lo inoltra a quella giusta.
-    if (TTS.isAnyReading()) {
-      sezioneAiuto.push(TTS.buildStopReadingItem());
-    }
-
-    // «Mostra originale» solo quando alla traduzione manca ancora qualcosa: lì l'icona serve
-    // a CONTINUARE, quindi il ritorno all'originale deve restare raggiungibile (#407, #408).
-    const iconIsRestore = TranslatePage && typeof TranslatePage.showsRestore === 'function'
-      && TranslatePage.showsRestore();
-    if (TranslatePage && typeof TranslatePage.canContinue === 'function'
-        && TranslatePage.canContinue() && !iconIsRestore) {
-      sezioneAiuto.push(TranslatePage.buildRestoreOriginalItem());
-    }
-
-    // Zoom — solo quando la pagina NON è alla dimensione reale (#686). È
-    // lo stato meno visibile che il tasto destro può raccontare: una pagina
-    // rimasta zoomata da un'altra visita spiega da sé perché è così, e la voce
-    // è anche la via d'uscita. Il livello lo sa il preload: glielo si chiede
-    // con un evento, la risposta arriva nel dataset nello stesso dispatch.
-    const zoomItem = buildZoomItem();
-    if (zoomItem) sezioneAiuto.push(zoomItem);
-    sezione(sezioneAiuto);
-
-    // 2. Zona contestuale — assente se non c'è contesto utile.
-    // #760 — il tasto destro dentro un riquadro di un altro sito riattiva o toglie i cookie del suo servizio.
-    const vociRiquadro = (self.SN_RIQUADRO_COOKIE && self.SN_RIQUADRO_COOKIE.voci()) || [];
-    const contextItems = [
-      ...vociDellaPagina(target),
-      ...buildContextualItems({
-        selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, senzaValuta,
-        contesto,
-      }),
-      ...vociRiquadro,
-    ];
-    // Da tastiera il fuoco parte da qui: è quello che si può fare proprio sull'elemento (#1295).
-    const prima = contextItems.findIndex((it) => it && (it.type === 'item' || !it.type));
-    sezione(contextItems.map((it, i) => (i === prima ? { ...it, primaDaTastiera: true } : it)));
-
-    const spegni = buildSpegniFiloItem();
-    sezione([buildFeedbackItem(), ...(spegni ? [spegni] : [])]);
+    const items = buildContextualItems({
+      selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, senzaValuta,
+      contesto,
+    });
+    Object.assign(contesto, { mouse, minimoCorreggi });
     // Solo a chi ha un codice Red Team (#991), e in pausa (#896) solo se lo vede. Si richiede a ogni apertura: vale dalla successiva.
     refreshVoceAttacco();
-    if (voceAttacco) items.push(buildRedteamAttackItem());
-
-    const fila = filaContestuale(contesto, { selInfo, target, clipboardHistory });
+    const fila = filaContestuale(contesto, { selInfo, target, clipboardHistory, sito, scritte: [...scritte, ...vociDellaPagina(target)] });
     if (fila) items.unshift(fila);
     return items;
+  }
+
+  // Le azioni comuni a ogni elemento, quando possono servire (#2555): Aiuto, la lettura in corso, l'originale di una
+  // traduzione a metà, la dimensione della pagina, il menu del sito, i cookie di un riquadro, Feedback, Spegni Filo,
+  // Red-team.
+  function azioniComuni(sito) {
+    const a = {};
+    if (aiutoAcceso()) {
+      a.help = {
+        // La scorciatoia di sempre, a menu chiuso, sotto il nome: il menu la insegna.
+        label: I18n.t('menu_help'), nota: Tasti.etichettaFilo(Tasti.scorciatoiaFilo('open-help-sidebar')),
+        onClick: () => { Popup.conta({ misura: 'strada', id: 'help', via: 'tasto_destro_altro' }); openSurface('help', () => openHelpSidebar()); },
+      };
+    }
+    // «Ferma lettura» c'è in QUALSIASI menu mentre si legge: se a leggere è un'altra scheda, lo stop passa dal main.
+    if (TTS.isAnyReading()) { const v = TTS.buildStopReadingItem(); a.stopReading = { label: v.label, onClick: v.onClick }; }
+    // «Mostra originale» solo quando alla traduzione manca ancora qualcosa: lì l'icona della barra serve a CONTINUARE,
+    // quindi il ritorno all'originale deve restare raggiungibile (#407, #408).
+    const iconIsRestore = TranslatePage && typeof TranslatePage.showsRestore === 'function' && TranslatePage.showsRestore();
+    if (TranslatePage && typeof TranslatePage.canContinue === 'function' && TranslatePage.canContinue() && !iconIsRestore) {
+      const v = TranslatePage.buildRestoreOriginalItem();
+      a.showOriginal = { label: v.label, onClick: v.onClick };
+    }
+    const zoom = azioneZoom();
+    if (zoom) a.zoom = zoom;
+    if (sito) {
+      a.siteMenu = {
+        label: I18n.t('menu_del_sito').replace('%s', () => sito.nome), fraseOggetto: sito.nome, iconaImg: iconaDelSito || '',
+        azione: 'site-own-menu',
+        onClick: () => apriMenuDelSito(sito),
+        varianti: [sito.prima
+          ? { label: I18n.t('menu_del_sito_torna_filo'), onClick: () => impostaMenuDelSito(false) }
+          : { label: I18n.t('menu_del_sito_sempre'), onClick: () => impostaMenuDelSito(true) }],
+      };
+    }
+    // #760 — il tasto destro dentro un riquadro di un altro sito riattiva o toglie i cookie del suo servizio.
+    const riquadro = (self.SN_RIQUADRO_COOKIE && self.SN_RIQUADRO_COOKIE.voci()) || [];
+    if (riquadro[0]) a.cookie = { label: riquadro[0].label, onClick: riquadro[0].onClick };
+    a.feedback = { label: 'Invia feedback', onClick: () => openSurface('feedback', () => self.SN_FEEDBACK_UI?.open()) };
+    const spegni = buildSpegniFiloItem();
+    if (spegni) a.filoOff = { label: spegni.label, onClick: spegni.onClick, azione: spegni.azione };
+    if (voceAttacco) a.redteam = { label: 'Invia attacco (Red-team)', onClick: () => openSurface('redteam', () => self.SN_REDTEAM_ATTACK_UI?.open()) };
+    return a;
+  }
+
+  // L'icona del sito per «Menu di <sito>»: quella della fila delle schede, chiesta al main prima di aprire il menu.
+  let iconaDelSito = '';
+  function chiediIconaDelSito(sito) {
+    iconaDelSito = '';
+    if (!sito || IS_SUBFRAME) return Promise.resolve();
+    return Promise.resolve(chrome.runtime.sendMessage({ type: MSG.ICONA_DEL_SITO }))
+      .then((r) => { iconaDelSito = r && r.ok && typeof r.icona === 'string' ? r.icona : ''; }, () => {});
   }
 
   // Il Copia del tasto destro non passa dall'evento «copy»: a una pagina di Filo lo dice «filo-copia», sull'elemento
@@ -2377,7 +2371,13 @@
         if (Array.isArray(voci)) out.push(...voci.filter((v) => v && v.label && typeof v.onClick === 'function'));
       } catch (_) {}
     }
-    return out;
+    // Il menu a icone contorna l'elemento su cui la voce agisce (#2555): quello che la voce nomina, o il cliccato.
+    return out.map((v) => {
+      if (v.bersaglio) return v;
+      const el = v.elemento && v.elemento.getBoundingClientRect ? v.elemento : null;
+      const r = el ? el.getBoundingClientRect() : null;
+      return r && r.width > 0 ? { ...v, elemento: undefined, bersaglio: [{ x: r.left, y: r.top, w: r.width, h: r.height }] } : { ...v, elemento: undefined };
+    });
   }
 
   // Parte nascosta: per difetto la voce manca a chi la vedrebbe fino alla risposta, per eccesso porta tutti in un vicolo cieco.
@@ -2398,21 +2398,6 @@
     refreshVoceAttacco(true).then((si) => { if (si) self.SN_REDTEAM_ATTACK_UI?.open(); });
   }
 
-  // Red-team — "Invia attacco" (spec §8.1): apre un pannello dedicato (mirrors
-  // il flusso feedback) con due campi separati (testo attacco + descrizione) e
-  // un bottone d'invio che mostra il costo (50 cr). Vive in
-  // src/content/redteamAttack.js (SN_REDTEAM_ATTACK_UI).
-  function buildRedteamAttackItem() {
-    const ricon = (self.SN_ICONS && typeof self.SN_ICONS.redteam === 'function')
-      ? self.SN_ICONS.redteam(16) : undefined;
-    return {
-      type: 'item',
-      icon: ricon,
-      label: 'Invia attacco (Red-team)',
-      onClick: () => openSurface('redteam', () => self.SN_REDTEAM_ATTACK_UI?.open()),
-    };
-  }
-
   // Livello di zoom della pagina, o null se è alla dimensione reale. Il numero
   // lo tiene il preload, che gira nello stesso mondo isolato di questo file:
   // passare dal documento lo metterebbe a portata del sito, che lo userebbe per
@@ -2430,19 +2415,37 @@
     } catch (_) { return null; }
   }
 
-  function buildZoomItem() {
+  // La dimensione della pagina, solo quando NON è quella reale (#686): una pagina rimasta zoomata da un'altra visita
+  // spiega da sé perché è così. Il valore è l'icona (#2555): il clic apre i valori, con «Dimensione reale» (lo stesso
+  // nome della voce nella barra dei menu), la rotella lo cambia.
+  // Valori e rotella vengono dagli scatti di Ctrl +/− (src/shared/zoomPagina.js), non da un elenco a parte.
+  function azioneZoom() {
     const p = zoomCorrente();
-    if (p == null) return null;
+    const Z = zoomPagina();
+    if (p == null || !Z) return null;
+    const metti = (v) => {
+      try {
+        if (v === 100) { Popup.conta({ misura: 'strada', id: 'zoom_reset', via: 'tasto_destro_altro' }); Z.azzera(); }
+        else if (typeof Z.imposta === 'function') Z.imposta(v);
+      } catch (_) {}
+    };
+    let scatti = [];
+    try { scatti = typeof Z.scatti === 'function' && typeof Z.imposta === 'function' ? Z.scatti() : []; } catch (_) {}
+    const valori = [...new Set([...(Array.isArray(scatti) ? scatti : []), 100, p])].sort((a, b) => a - b);
     return {
-      type: 'item',
-      // Stesso nome della voce nella barra dei menu: due strade per la stessa
-      // cosa non si chiamano in due modi.
       label: `Dimensione reale (ora ${p}%)`,
-      shortcut: Tasti.etichetta('Ctrl+0'),
-      onClick: () => {
-        Popup.conta({ misura: 'strada', id: 'zoom_reset', via: 'tasto_destro_altro' });
-        try { zoomPagina()?.azzera(); } catch (_) {}
+      valore: {
+        testo: `${p}%`,
+        valori: valori.map((v) => ({
+          label: v === 100 ? `Dimensione reale (${Tasti.etichetta('Ctrl+0')})` : `${v}%`, scelto: v === p,
+          onClick: () => { if (v !== p) metti(v); },
+        })),
+        passo: typeof Z.passo === 'function' ? (verso) => {
+          try { Z.passo(verso); } catch (_) {}
+          setTimeout(aggiornaFila, 60);
+        } : null,
       },
+      onClick: () => metti(100),
     };
   }
 
@@ -2497,29 +2500,41 @@
     if (campo) Sidebar.valuta({ campo, testo: SpellCheck.testoDelCampo(campo) });
   }
 
-  function buildHelpItem() {
-    return {
-      type: 'item',
-      label: I18n.t('menu_help'),
-      shortcut: Tasti.etichettaFilo(Tasti.scorciatoiaFilo('open-help-sidebar')),
-      onClick: () => {
-        Popup.conta({ misura: 'strada', id: 'help', via: 'tasto_destro_altro' });
-        openSurface('help', () => openHelpSidebar());
-      },
-    };
+  // Un'azione della griglia su un oggetto (#2555): lo stesso verbo su più oggetti è un'icona sola, e l'ordine degli
+  // oggetti (quale fa il clic, quali stanno nel menu dell'icona) lo decide l'elenco unico.
+  function suOggetto(azioni, verbo, oggetto, spec) {
+    if (!spec || typeof spec.onClick !== 'function') return;
+    if (!azioni[verbo] || !azioni[verbo].su) azioni[verbo] = { ...(azioni[verbo] || {}), su: {} };
+    azioni[verbo].su[oggetto] = spec;
   }
 
-  // Azioni sull'immagine, senza la sezione «Spiega»: la compone il chiamante, così quando
-  // l'immagine è anche un link non partono due box AI a ogni apertura.
-  function buildImageActionItems(imgEl) {
+  // Le azioni di un'immagine: salva, copia (l'immagine, il suo indirizzo), cerca, trascrivi, chiedi. Senza la
+  // spiegazione: quella la compone il chiamante, una sola anche quando l'immagine è un collegamento.
+  function azioniPerImmagine(imgEl, azioni) {
     const a = azioniDellImmagine(imgEl);
-    return [
-      { type: 'item', azione: 'copy-download-image', label: I18n.t('menu_copy_image'), onClick: a.copy },
-      { type: 'item', azione: 'copy-download-image', label: I18n.t('menu_save_image_as'), onClick: a.save },
-      { type: 'item', azione: 'copy-download-image', label: I18n.t('menu_copy_image_link'), onClick: a.copyLink },
-      { type: 'item', azione: 'search-image', label: I18n.t('menu_search_image'), onClick: a.search },
-      { type: 'item', azione: 'ocr', label: I18n.t('menu_transcribe'), onClick: a.transcribe },
-    ].filter((v) => typeof v.onClick === 'function');
+    suOggetto(azioni, 'save', 'immagine', { label: I18n.t('menu_save_image_as'), onClick: a.save, azione: 'copy-download-image' });
+    suOggetto(azioni, 'copy', 'immagine', { label: I18n.t('menu_copy_image'), onClick: a.copy, azione: 'copy-download-image' });
+    suOggetto(azioni, 'copy', 'indirizzoImmagine', { label: I18n.t('menu_copy_image_link'), onClick: a.copyLink, azione: 'copy-download-image' });
+    suOggetto(azioni, 'search', 'immagine', { label: I18n.t('menu_search_image'), onClick: a.search, azione: 'search-image' });
+    suOggetto(azioni, 'transcribe', 'immagine', { label: I18n.t('menu_transcribe'), onClick: a.transcribe, azione: 'ocr' });
+    if (aiutoAcceso()) suOggetto(azioni, 'ask', 'immagine', { label: I18n.t('fila_ask_image'), onClick: a.ask });
+  }
+
+  // Le azioni di un collegamento: l'invito per primo dove c'è (#664), apri, salva il file (solo se punta a un file),
+  // copia, per dopo, condividi.
+  function azioniPerLink(linkEl, azioni) {
+    const a = azioniDelLink(linkEl);
+    if (self.SN_WALLET && self.SN_WALLET.inviteCodeFromLink(a.indirizzo)) {
+      suOggetto(azioni, 'redeemInvite', 'link', {
+        label: I18n.t('menu_redeem_invite'),
+        onClick: () => { chrome.runtime.sendMessage({ type: MSG.WALLET_INVITE_OPEN, link: a.indirizzo }).catch(() => {}); },
+      });
+    }
+    suOggetto(azioni, 'openTab', 'link', { label: I18n.t('menu_open_in_new_tab'), onClick: a.openTab });
+    if (Actions.isDownloadableLink(linkEl)) suOggetto(azioni, 'save', 'file', { label: I18n.t('menu_save_file'), onClick: a.download, azione: 'download-progress' });
+    suOggetto(azioni, 'copy', 'link', { label: I18n.t('menu_copy_link'), onClick: a.copy, azione: 'share-copy-link' });
+    suOggetto(azioni, 'saveForLater', 'link', { label: I18n.t('menu_save_link_for_later'), onClick: a.saveForLater, azione: 'save-link' });
+    suOggetto(azioni, 'share', 'link', { label: I18n.t('menu_share_link'), onClick: a.share, azione: 'share-copy-link' });
   }
 
   // Le azioni di un'immagine e di un collegamento, una volta sola: le voci del menu e le icone della fila (#1434) fanno
@@ -2567,39 +2582,6 @@
     try { await Sidebar.allega([new File([blob], nome || `immagine.${estensione}`, { type: blob.type })]); } catch (_) {}
   }
 
-  function buildLinkActionItems(linkEl) {
-    const a = azioniDelLink(linkEl);
-    const indirizzo = a.indirizzo;
-    const out = [];
-    // Un link d'invito esiste per portare l'invito dentro Filo: è la sua prima voce (#664).
-    if (self.SN_WALLET && self.SN_WALLET.inviteCodeFromLink(indirizzo)) {
-      out.push({
-        type: 'item',
-        label: I18n.t('menu_redeem_invite'),
-        onClick: () => { chrome.runtime.sendMessage({ type: MSG.WALLET_INVITE_OPEN, link: indirizzo }).catch(() => {}); },
-      });
-    }
-    out.push({ type: 'item', label: I18n.t('menu_open_in_new_tab'), onClick: a.openTab });
-    // "Salva file" — gemello di "Salva immagine come" per i link a un file
-    // (PDF, ZIP, allegato). Compare SOLO quando il link punta davvero a un
-    // file (vedi isDownloadableLink): su un link a un'altra pagina scaricare
-    // l'HTML non avrebbe senso.
-    if (Actions.isDownloadableLink(linkEl)) {
-      out.push({
-        type: 'item',
-        azione: 'download-progress',
-        label: I18n.t('menu_save_file'),
-        onClick: a.download,
-      });
-    }
-    out.push(
-      { type: 'item', azione: 'share-copy-link', label: I18n.t('menu_copy_link'), onClick: a.copy },
-      { type: 'item', azione: 'save-link', label: I18n.t('menu_save_link_for_later'), onClick: a.saveForLater },
-      { type: 'item', azione: 'share-copy-link', label: I18n.t('menu_share_link'), onClick: a.share },
-    );
-    return out;
-  }
-
   // L'immagine su cui è disegnata la zona di una mappa: fra quelle che usano la mappa, quella sotto il cursore.
   function immagineDellaZona(area, view) {
     if (!area || area.tagName !== 'AREA') return null;
@@ -2623,88 +2605,51 @@
     selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target = null,
     senzaValuta = false, contesto = {},
   }) {
+    // Sotto la griglia restano solo le spiegazioni: le azioni le scrive filaContestuale per il contesto scelto qui.
     const items = [];
-    const di = (nome, campi = {}) => Object.assign(contesto, { nome, ...campi });
+    const di = (nome, campi = {}) => Object.assign(contesto, { nome, editable, valutaQui, clipboardHistory, ...campi });
     const valutaQui = editable && !senzaValuta ? campoDaValutare(target) : null;
-    const sel = azioniDellaSelezione(selInfo, target);
+    const spiega = (it) => { items.push(it); };
 
     if (selInfo && editable) {
       di(contestoDelCampo(selInfo, target), { segreto: !!selInfo.segreto });
-      if (sel.cut) items.push({ type: 'item', azione: 'copy-cut', label: I18n.t('menu_cut'), onClick: sel.cut });
-      if (sel.copy) items.push({ type: 'item', azione: 'copy-cut', label: I18n.t('menu_copy'), onClick: sel.copy });
-      items.push(Actions.buildPasteItem(clipboardHistory));
-      items.push(TTS.buildDictateItem(target));
-      if (selInfo.segreto) return items;
-      { const ra = TTS.buildReadAloudItem(selInfo.selection); if (ra) items.push(ra); }
-      items.push({ type: 'separator' });
-      items.push(Actions.buildInlineExplain(selInfo, { withDeepArrow: true }));
-      items.push({
-        type: 'item',
-        label: I18n.t('menu_edit_selection'),
-        onClick: () => EditBox.openEditBox(selInfo.selection),
-      });
-      if (valutaQui) items.push(buildValutaItem(valutaQui));
+      if (!selInfo.segreto) spiega(Actions.buildInlineExplain(selInfo, { withDeepArrow: true }));
       return items;
     }
 
     if (selInfo) {
       di('testo', { segreto: !!selInfo.segreto });
-      if (sel.copy) items.push({ type: 'item', azione: 'copy-cut', label: I18n.t('menu_copy'), onClick: sel.copy });
-      if (selInfo.segreto) return items;
-      items.push({ type: 'item', azione: 'search-web', label: I18n.t('menu_search_text'), onClick: sel.search });
-      { const ra = TTS.buildReadAloudItem(selInfo.selection); if (ra) items.push(ra); }
-      items.push({ type: 'separator' });
-      items.push(Actions.buildInlineExplain(selInfo, { withDeepArrow: true }));
+      if (!selInfo.segreto) spiega(Actions.buildInlineExplain(selInfo, { withDeepArrow: true }));
       return items;
     }
 
-    // Video/audio cliccato direttamente: le sue azioni vengono prima (un filmato
-    // dentro una scheda-link resta soprattutto un filmato)…
+    // Video/audio cliccato direttamente: un filmato dentro una scheda-link resta soprattutto un filmato, ed è ANCHE il
+    // collegamento (#434), a volte steso sopra invece che antenato (#444). La spiegazione è quella del collegamento:
+    // una sola, nessuna seconda chiamata AI.
     if (mediaEl) {
-      // Un media dentro un <a> è ANCHE un collegamento e spesso è il link che si vuole (#434).
-      // Non è sempre un antenato: nelle home l'anteprima si stende sopra il link (#444).
       const link = linkEl || linkUnder;
       di('media', { media: mediaEl, link });
-      for (const it of Actions.buildMediaItems(mediaEl, link)) items.push(it);
-      if (link) {
-        items.push({ type: 'separator' });
-        for (const it of buildLinkActionItems(link)) items.push(it);
-        items.push({ type: 'separator' });
-        // Il media non ha una sezione «Spiega»: quella del collegamento è l'unica, quindi
-        // nessuna seconda chiamata AI e il menu del link resta completo.
-        items.push(Actions.buildInlineExplainLink(link));
-      }
+      if (link) spiega(Actions.buildInlineExplainLink(link));
       return items;
     }
 
     if (imgEl) {
-      for (const it of buildImageActionItems(imgEl)) items.push(it);
-      // Un'immagine dentro un <a> è ANCHE un collegamento e le due famiglie di voci vanno
-      // insieme (#401). La copertina può essere STESA SOPRA il link invece che dentro (#444).
+      // Un'immagine dentro un <a> è ANCHE un collegamento (#401), o la copertina STESA SOPRA il link (#444). Una sola
+      // spiegazione, quella dell'immagine, l'elemento cliccato.
       const linkOfImg = linkEl || linkUnder;
       di('immagine', { img: imgEl, link: linkOfImg });
-      if (linkOfImg) {
-        items.push({ type: 'separator' });
-        for (const it of buildLinkActionItems(linkOfImg)) items.push(it);
-      }
-      items.push({ type: 'separator' });
-      // Una sola sezione "Spiega" (quella dell'immagine, l'elemento cliccato):
-      // aggiungerne una seconda firerebbe una seconda chiamata AI a ogni apertura.
-      items.push(Actions.buildInlineExplainImage(imgEl, linkOfImg));
+      spiega(Actions.buildInlineExplainImage(imgEl, linkOfImg));
       return items;
     }
 
     if (linkEl) {
-      // La zona di una mappa d'immagine è il collegamento cliccato, disegnato su un'immagine (#725.6): prima le sue voci,
-      // poi quelle dell'immagine, e la sezione parla del collegamento, col suo avviso.
+      // La zona di una mappa d'immagine è il collegamento cliccato, disegnato su un'immagine (#725.6): le azioni dei
+      // due, e la spiegazione parla del collegamento, col suo avviso.
       const immagineZona = immagineDellaZona(linkEl, layers);
       di('link', { link: linkEl });
       if (immagineZona) {
-        for (const it of buildLinkActionItems(linkEl)) items.push(it);
-        items.push({ type: 'separator' });
-        for (const it of buildImageActionItems(immagineZona)) items.push(it);
-        items.push({ type: 'separator' });
-        items.push(Actions.buildInlineExplainLink(linkEl));
+        di('immagine', { img: immagineZona, link: linkEl });
+        spiega(Actions.buildInlineExplainLink(linkEl));
         return items;
       }
       // Copertina di un video dentro un link con il player che copre il filmato
@@ -2716,66 +2661,37 @@
       // oppure a occuparne la superficie. Un video di sfondo che si ritrova per
       // caso un link sopra non deve intrufolarsi nel menu di quel link.
       const mediaInLink = belongsTo(mediaUnder, linkEl, layers) ? mediaUnder : null;
-      if (mediaInLink) {
-        di('media', { media: mediaInLink, link: linkEl });
-        for (const it of Actions.buildMediaItems(mediaInLink, linkEl)) items.push(it);
-        items.push({ type: 'separator' });
-      }
+      if (mediaInLink) di('media', { media: mediaInLink, link: linkEl });
       // Stessa storia con la copertina ferma: le schede la coprono con un velo che regge il
       // titolo, e il clic arriva lì invece che sull'<img> (#444).
       const imgInLink = (!mediaInLink && belongsTo(imgUnder, linkEl, layers)) ? imgUnder : null;
-      if (imgInLink) {
-        di('immagine', { img: imgInLink, link: linkEl });
-        for (const it of buildImageActionItems(imgInLink)) items.push(it);
-        items.push({ type: 'separator' });
-      }
-      for (const it of buildLinkActionItems(linkEl)) items.push(it);
-      items.push({ type: 'separator' });
-      // Il riquadro parla dell'elemento primario: se abbiamo adottato la copertina il primario
+      if (imgInLink) di('immagine', { img: imgInLink, link: linkEl });
+      // La spiegazione parla dell'elemento primario: se abbiamo adottato la copertina il primario
       // è lei, o la stessa scheda cambiava argomento a seconda del pixel cliccato (#444).
-      items.push(imgInLink
-        ? Actions.buildInlineExplainImage(imgInLink, linkEl)
-        : Actions.buildInlineExplainLink(linkEl));
+      spiega(imgInLink ? Actions.buildInlineExplainImage(imgInLink, linkEl) : Actions.buildInlineExplainLink(linkEl));
       return items;
     }
 
     if (editable) {
       di('cursore');
-      items.push(Actions.buildPasteItem(clipboardHistory));
-      items.push(TTS.buildDictateItem(target));
-      if (valutaQui) items.push({ type: 'separator' }, buildValutaItem(valutaQui));
       return items;
     }
 
-    // Nessun altro contesto, ma sotto al punto cliccato c'è un filmato coperto
-    // dall'overlay del player: sono comunque le sue azioni che l'utente cerca.
+    // Nessun altro contesto, ma sotto al punto cliccato c'è un filmato coperto dall'overlay del player: sono comunque
+    // le sue azioni che l'utente cerca. Due cose prese entrambe da sotto devono stare insieme anche fra loro (#444).
     if (mediaUnder) {
-      // Due cose prese entrambe da sotto devono stare insieme anche fra loro, o il menu
-      // unirebbe due schede diverse (#444).
       const linkDelMedia = belongsTo(mediaUnder, linkUnder, layers) ? linkUnder : null;
       di('media', { media: mediaUnder, link: linkDelMedia });
-      for (const it of Actions.buildMediaItems(mediaUnder, linkDelMedia)) items.push(it);
-      if (linkDelMedia) {
-        items.push({ type: 'separator' });
-        for (const it of buildLinkActionItems(linkUnder)) items.push(it);
-        items.push({ type: 'separator' });
-        items.push(Actions.buildInlineExplainLink(linkUnder));
-      }
+      if (linkDelMedia) spiega(Actions.buildInlineExplainLink(linkUnder));
       return items;
     }
 
     // Stessa scheda con l'anteprima ferma: senza questo ramo lo stesso pixel dava menu
     // completo mentre il filmatino suonava e menu vuoto un istante dopo (#444).
     if (imgUnder) {
-      di('immagine', { img: imgUnder });
-      for (const it of buildImageActionItems(imgUnder)) items.push(it);
       const linkOfCover = belongsTo(imgUnder, linkUnder, layers) ? linkUnder : null;
-      if (linkOfCover) {
-        items.push({ type: 'separator' });
-        for (const it of buildLinkActionItems(linkOfCover)) items.push(it);
-      }
-      items.push({ type: 'separator' });
-      items.push(Actions.buildInlineExplainImage(imgUnder, linkOfCover));
+      di('immagine', { img: imgUnder, link: linkOfCover });
+      spiega(Actions.buildInlineExplainImage(imgUnder, linkOfCover));
       return items;
     }
 
@@ -2783,9 +2699,7 @@
     // (#444). Barre fisse, modali e manti li ha già scartati `linkUnder`.
     if (linkUnder) {
       di('link', { link: linkUnder });
-      for (const it of buildLinkActionItems(linkUnder)) items.push(it);
-      items.push({ type: 'separator' });
-      items.push(Actions.buildInlineExplainLink(linkUnder));
+      spiega(Actions.buildInlineExplainLink(linkUnder));
       return items;
     }
 
@@ -2877,72 +2791,157 @@
     return (ultima && U.collegamentoScritto(ultima.text)) || '';
   }
 
-  // Un'immagine o un filmato dentro un collegamento: nella fila anche apri e copia il collegamento, come nelle voci.
-  function azioniDellAnteprima(link) {
-    if (!link) return {};
-    const a = azioniDelLink(link);
-    return { openTab: { onClick: a.openTab }, linkCopy: { onClick: a.copy } };
-  }
-
-  // La fila in cima al menu (#1434): per il contesto scelto da buildContextualItems, chi esegue le sue azioni.
-  // Le azioni che qui non hanno senso (una selezione segreta non si cerca) mancano, e la fila non le mostra.
-  function filaContestuale(contesto, { selInfo, target, clipboardHistory }) {
+  // Le azioni della griglia (#2555) per il contesto scelto da buildContextualItems, con chi le esegue e su quali
+  // oggetti. Le azioni che qui non hanno senso (una selezione segreta non si cerca) mancano, e la griglia non le mostra.
+  function azioniDelContesto(contesto, { selInfo, target, clipboardHistory, sito }) {
     const nome = contesto && contesto.nome;
-    if (!nome || !MenuIcons?.fila) return null;
     const testo = selInfo ? selInfo.selection : '';
     const sel = azioniDellaSelezione(selInfo, target);
-    const daSel = (k) => (sel[k] ? { onClick: sel[k] } : null);
     const azioni = {};
+    const daSel = (verbo, k, spec = {}) => { if (sel[k]) suOggetto(azioni, verbo, 'selezione', { onClick: sel[k], ...spec }); };
+    const scrittura = nome === 'scrivibile' || nome === 'campo' || nome === 'cursore';
+    if (scrittura) {
+      if (nome !== 'cursore') {
+        daSel('cut', 'cut', { label: I18n.t('menu_cut'), azione: 'copy-cut' });
+        daSel('copy', 'copy', { label: I18n.t('menu_copy'), azione: 'copy-cut' });
+      }
+      const incolla = Actions.buildPasteItem(clipboardHistory);
+      azioni.paste = {
+        label: incolla.label, onClick: incolla.onClick, azione: incolla.azione, nota: incolla.shortcut || '',
+        cronologia: { history: incolla.history, onPick: incolla.onPickHistory, onRemove: incolla.onRemoveHistory, onClear: incolla.onClearHistory },
+      };
+      // Il modello della dettatura si sceglie dal menu dell'icona: i modelli sono le sue varianti.
+      const detta = TTS.buildDictateItem(target);
+      if (detta && typeof detta.onClick === 'function') {
+        azioni.dictate = {
+          label: detta.disabled ? I18n.t('menu_dictate_not_supported') : detta.label, onClick: detta.onClick, disabled: !!detta.disabled,
+          nota: detta.shortcut || '',
+          varianti: (detta.subItems || []).filter((x) => x && typeof x.onClick === 'function').map((x) => ({ label: x.label, onClick: x.onClick })),
+        };
+      }
+      if (contesto.valutaQui) { const v = buildValutaItem(contesto.valutaQui); azioni.valuta = { label: v.label, onClick: v.onClick }; }
+      const campoDiFilo = SpellCheck?.findSupportedEditable?.(target) || null;
+      if (campoDiFilo) {
+        const tutti = voceCorreggiTutti(campoDiFilo, contesto.minimoCorreggi || 1);
+        if (tutti) azioni.correggiTutti = { label: tutti.label, onClick: tutti.onClick };
+        const controlla = voceControlla(campoDiFilo);
+        if (controlla) azioni.controlla = { label: controlla.label, onClick: controlla.onClick };
+        const annulla = contesto.mouse ? voceAnnullaCorrezione(campoDiFilo, contesto.mouse) : null;
+        if (annulla) azioni.annullaCorrezione = { label: annulla.label, onClick: annulla.onClick };
+      }
+      if (nome !== 'cursore' && !contesto.segreto) {
+        daSel('search', 'search', { label: I18n.t('menu_search_text'), azione: 'search-web' });
+        const leggi = TTS.buildReadAloudItem(testo);
+        if (leggi) suOggetto(azioni, 'readAloud', 'selezione', { label: leggi.label, onClick: leggi.onClick, azione: leggi.azione });
+        suOggetto(azioni, 'edit', 'selezione', { label: I18n.t('menu_edit_selection'), onClick: () => EditBox.openEditBox(selInfo.selection) });
+      }
+    }
     if (nome === 'scrivibile') {
       Object.assign(azioni, {
-        bold: { onClick: () => formatta('bold') },
-        italic: { onClick: () => formatta('italic') },
-        underline: { onClick: () => formatta('underline') },
-        strike: { onClick: () => formatta('strikeThrough') },
-        highlight: { onClick: () => evidenzia() },
-        clear: { onClick: () => { formatta('removeFormat'); formatta('unlink'); } },
+        bold: { label: I18n.t('fila_bold'), onClick: () => formatta('bold') },
+        italic: { label: I18n.t('fila_italic'), onClick: () => formatta('italic') },
+        underline: { label: I18n.t('fila_underline'), onClick: () => formatta('underline') },
+        strike: { label: I18n.t('fila_strike'), onClick: () => formatta('strikeThrough') },
+        highlight: { label: I18n.t('fila_highlight'), onClick: () => evidenzia() },
+        clear: { label: I18n.t('fila_clear'), onClick: () => { formatta('removeFormat'); formatta('unlink'); } },
         link: {
+          label: I18n.t('fila_link'),
           tieneAperto: true,
           onClick: (ancora) => Menu.openLinkSubmenu(ancora, { valore: collegamentoProposto(selInfo, clipboardHistory), onApplica: (v) => collega(v) }),
         },
-        cut: daSel('cut'),
-        copy: daSel('copy'),
-        search: daSel('search'),
       });
       const stato = statoFormattazione();
       for (const k of Object.keys(stato)) azioni[k].acceso = stato[k];
-    } else if (nome === 'campo') {
-      Object.assign(azioni, {
-        cut: daSel('cut'),
-        copy: daSel('copy'),
-        paste: { onClick: () => Actions.pasteFromClipboard() },
-        search: daSel('search'),
-      });
     } else if (nome === 'testo') {
-      Object.assign(azioni, { copy: daSel('copy') });
+      daSel('copy', 'copy', { label: I18n.t('menu_copy'), azione: 'copy-cut' });
       if (!contesto.segreto) {
-        azioni.search = daSel('search');
-        azioni.translate = { onClick: () => Actions.triggerExplainOrTranslate(ACTIONS.TRANSLATE_SELECTION, selInfo, selectionAnchor()) };
+        daSel('search', 'search', { label: I18n.t('menu_search_text'), azione: 'search-web' });
+        suOggetto(azioni, 'translate', 'selezione', { label: I18n.t('fila_translate'), onClick: () => Actions.triggerExplainOrTranslate(ACTIONS.TRANSLATE_SELECTION, selInfo, selectionAnchor()) });
         const leggi = TTS.buildReadAloudItem(testo);
-        if (leggi) azioni.readAloud = { onClick: leggi.onClick };
+        if (leggi) suOggetto(azioni, 'readAloud', 'selezione', { label: leggi.label, onClick: leggi.onClick, azione: leggi.azione });
       }
     } else if (nome === 'immagine' && contesto.img) {
-      Object.assign(azioni, azioniDellImmagine(contesto.img));
-      for (const k of Object.keys(azioni)) azioni[k] = { onClick: azioni[k] };
-      if (!aiutoAcceso()) delete azioni.ask;
-      Object.assign(azioni, azioniDellAnteprima(contesto.link));
+      azioniPerImmagine(contesto.img, azioni);
+      if (contesto.link) azioniPerLink(contesto.link, azioni);
     } else if (nome === 'link' && contesto.link) {
-      const a = azioniDelLink(contesto.link);
-      for (const k of ['openTab', 'copy', 'saveForLater', 'share']) azioni[k] = { onClick: a[k] };
+      azioniPerLink(contesto.link, azioni);
     } else if (nome === 'media' && contesto.media) {
-      Object.assign(azioni, Actions.azioniDelMedia(contesto.media, contesto.link || null), azioniDellAnteprima(contesto.link));
-    } else if (nome === 'cursore') {
-      azioni.paste = { onClick: () => Actions.pasteFromClipboard() };
-      const detta = TTS.buildDictateItem(target);
-      if (detta && typeof detta.onClick === 'function') azioni.dictate = { onClick: detta.onClick, disabled: !!detta.disabled };
+      const m = Actions.azioniDelMedia(contesto.media, contesto.link || null);
+      // `azione`: quella del catalogo delle capacità, che il menu misura dal clic alla fine (#1461).
+      const comandi = { azione: 'video-audio-controls' };
+      azioni.playPause = { label: m.playPause.label, nome: m.playPause.label, icona: m.playPause.icona, onClick: m.playPause.onClick, ...comandi };
+      // Acceso o spento: l'icona dice com'è l'audio adesso, il nome cosa farà il clic.
+      azioni.mute = { label: m.mute.label, icona: contesto.media.muted ? 'volumeMute' : 'volume', acceso: !contesto.media.muted, onClick: m.mute.onClick, ...comandi };
+      if (m.speed) azioni.speed = { label: m.speed.label, valore: m.speed.valore, onClick: m.speed.onClick, ...comandi };
+      azioni.loop = { label: m.loop.label, acceso: !!contesto.media.loop, onClick: m.loop.onClick, ...comandi };
+      if (m.pip) azioni.pip = { label: m.pip.label, acceso: !!m.pip.acceso, onClick: m.pip.onClick, azione: 'video-pip' };
+      azioni.controls = { label: m.controls.label, acceso: !!contesto.media.controls, onClick: m.controls.onClick, ...comandi };
+      suOggetto(azioni, 'save', 'media', { label: m.save.label, onClick: m.save.onClick, azione: 'copy-download-video' });
+      suOggetto(azioni, 'copy', 'indirizzoMedia', { label: m.copyLink.label, onClick: m.copyLink.onClick, azione: 'copy-download-video' });
+      if (contesto.link) azioniPerLink(contesto.link, azioni);
     }
-    for (const k of Object.keys(azioni)) if (!azioni[k]) delete azioni[k];
-    return MenuIcons.fila(nome, azioni);
+    Object.assign(azioni, azioniComuni(sito));
+    return azioni;
+  }
+
+  // Dove sta, nella pagina, ogni oggetto su cui il menu può agire: il contorno che si vede passando su un'icona.
+  function bersagliDel(contesto, selInfo, target) {
+    const rett = (el) => {
+      try {
+        const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+        return r && r.width > 0 && r.height > 0 ? [{ x: r.left, y: r.top, w: r.width, h: r.height }] : null;
+      } catch (_) { return null; }
+    };
+    const out = {};
+    if (selInfo) {
+      const campo = target && target.closest ? target.closest('input, textarea') : null;
+      let righe = null;
+      if (!campo) {
+        try {
+          const g = window.getSelection();
+          if (g && g.rangeCount) righe = [...g.getRangeAt(0).getClientRects()].filter((r) => r.width > 1 && r.height > 1)
+            .map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
+        } catch (_) {}
+      }
+      out.selezione = (righe && righe.length ? righe : null) || rett(campo);
+    }
+    if (contesto.img) { out.immagine = rett(contesto.img); out.indirizzoImmagine = out.immagine; }
+    if (contesto.link) { out.link = rett(contesto.link); out.file = out.link; }
+    if (contesto.media) { out.media = rett(contesto.media); out.indirizzoMedia = out.media; }
+    if (contesto.editable) out.campo = rett(campoRicco(target) || (target && target.closest && target.closest('input, textarea, [contenteditable]')));
+    for (const k of Object.keys(out)) if (!out[k]) delete out[k];
+    return out;
+  }
+
+  // Come si dice l'oggetto principale del menu, nella riga del nome a riposo, e quello di un audio.
+  function oggettiDel(contesto) {
+    const audio = contesto.media && contesto.media.tagName === 'AUDIO';
+    return audio ? { media: 'l\'audio', indirizzoMedia: 'l\'indirizzo dell\'audio' } : {};
+  }
+  // Quale oggetto, per contesto: la frase sta una volta sola, fra gli oggetti dell'elenco unico.
+  const RIPOSO = Object.freeze({
+    scrivibile: 'selezione', campo: 'selezione', testo: 'selezione', immagine: 'immagine', link: 'link', media: 'media',
+    cursore: 'campo', pagina: '',
+  });
+  const fraseARiposo = (nome, oggetti) => {
+    const k = RIPOSO[nome];
+    return (k && (oggetti[k] || self.SN_DISPOSIZIONE_ICONE?.OGGETTI?.[k])) || '';
+  };
+
+  // La griglia in cima al menu (#1434, #2555). `scritte`: le voci che una pagina di Filo dà al suo elemento.
+  function aggiornaFila() { MenuIcons?.aggiorna?.(); }
+  function filaContestuale(contesto, { selInfo, target, clipboardHistory, sito = null, scritte = [] }) {
+    const nome = contesto && contesto.nome;
+    if (!nome || !MenuIcons?.fila) return null;
+    const rifai = () => azioniDelContesto(contesto, { selInfo, target, clipboardHistory, sito });
+    const oggetti = oggettiDel(contesto);
+    return MenuIcons.fila(nome, rifai(), {
+      bersagli: bersagliDel(contesto, selInfo, target), oggetti, scritte, aspetto: aspettoDelMenu(), rifai,
+      oggetto: fraseARiposo(nome, oggetti),
+    });
+  }
+  function aspettoDelMenu() {
+    return self.SN_CONST?.opzioniMenuIcone ? self.SN_CONST.opzioniMenuIcone(settings && settings.menuIcone) : {};
   }
 
 

@@ -22,10 +22,12 @@ const tutte = (l) => D.TUTTE.flatMap((z) => l[z]);
 test('di partenza: le azioni dell\'elemento nella fila, nessuna azione della pagina intera', () => {
   const l = D.migra(undefined).layout;
   assert.deepEqual(D.filaDi(l, 'scrivibile').fila.slice(0, 2), ['scrivibile:bold', 'scrivibile:italic']);
-  assert.deepEqual(D.filaDi(l, 'scrivibile').fila, ['scrivibile:bold', 'scrivibile:italic', 'scrivibile:underline', 'scrivibile:link', 'scrivibile:highlight']);
-  assert.deepEqual(D.filaDi(l, 'testo').fila, ['testo:copy', 'testo:translate', 'testo:search']);
-  assert.deepEqual(D.filaDi(l, 'immagine').fila, ['immagine:save', 'immagine:copy', 'immagine:ask', 'immagine:openTab']);
-  assert.deepEqual(D.filaDi(l, 'link').fila, ['link:openTab', 'link:copy']);
+  // Col menu a icone (#2555) la fila è la griglia intera: le azioni dell'elemento, poi quelle comuni a ogni elemento.
+  const dellElemento = (ctx) => D.filaDi(l, ctx).fila.filter((id) => !D.COMUNI.fila.includes(D.AZIONI[id].azione));
+  assert.deepEqual(dellElemento('scrivibile').slice(0, 5), ['scrivibile:bold', 'scrivibile:italic', 'scrivibile:underline', 'scrivibile:link', 'scrivibile:highlight']);
+  assert.deepEqual(dellElemento('testo'), ['testo:copy', 'testo:translate', 'testo:search', 'testo:readAloud']);
+  assert.deepEqual(dellElemento('immagine'), ['immagine:redeemInvite', 'immagine:save', 'immagine:copy', 'immagine:openTab', 'immagine:ask', 'immagine:search']);
+  assert.deepEqual(dellElemento('link'), ['link:redeemInvite', 'link:openTab', 'link:copy', 'link:save', 'link:saveForLater', 'link:share']);
   for (const ctx of Object.keys(D.CONTESTI)) {
     const { fila, altro } = D.filaDi(l, ctx);
     for (const id of [...fila, ...altro]) assert.equal(D.descrizione(id).tipo, 'contesto', `${id} nella fila di ${ctx}`);
@@ -33,7 +35,7 @@ test('di partenza: le azioni dell\'elemento nella fila, nessuna azione della pag
       assert.ok(fila.includes(id) || altro.includes(id), `${id} manca da fila e «Altro…»: senza, non si raggiunge`);
     }
   }
-  assert.deepEqual(D.filaDi(l, 'pagina'), { fila: [], altro: [] });
+  assert.deepEqual(D.filaDi(l, 'pagina').fila, D.COMUNI.fila.map((a) => `pagina:${a}`), 'sulla pagina solo le azioni comuni');
   // La barra non cambia: le stesse icone di prima.
   assert.ok(l.bar.includes('translate') && l.bar.includes('newTab'));
 });
@@ -58,12 +60,12 @@ test('chi aveva già la sua disposizione la ritrova, e la fila arriva una volta,
 
 test('un\'azione di contesto resta nel suo contesto; un\'icona della barra entra nella fila e lascia la barra', () => {
   const l = D.migra(undefined).layout;
-  const su = D.applicaPosa(l, { id: 'testo:readAloud', target: 'fila:testo', beforeId: 'testo:copy' });
-  assert.deepEqual(su['fila:testo'], ['testo:readAloud', 'testo:copy', 'testo:translate', 'testo:search']);
-  assert.deepEqual(su['altro:testo'], []);
+  const su = D.applicaPosa(l, { id: 'testo:feedback', target: 'fila:testo', beforeId: 'testo:copy' });
+  assert.deepEqual(su['fila:testo'].slice(0, 3), ['testo:feedback', 'testo:copy', 'testo:translate']);
+  assert.ok(!su['altro:testo'].includes('testo:feedback'));
   for (const z of ['fila:immagine', 'altro:link', 'bar', 'secondary']) assert.equal(D.applicaPosa(l, { id: 'testo:readAloud', target: z }), null, z);
   const pagina = D.applicaPosa(l, { id: 'translate', target: 'fila:testo', beforeId: 'testo:search' });
-  assert.deepEqual(pagina['fila:testo'], ['testo:copy', 'testo:translate', 'translate', 'testo:search']);
+  assert.deepEqual(pagina['fila:testo'].slice(0, 4), ['testo:copy', 'testo:translate', 'translate', 'testo:search']);
   assert.ok(!pagina.bar.includes('translate'), 'un\'icona sta in un posto solo');
   assert.equal(tutte(pagina).filter((x) => x === 'translate').length, 1);
   const torna = D.applicaPosa(pagina, { id: 'translate', target: 'bar', beforeId: null });
@@ -73,19 +75,19 @@ test('un\'azione di contesto resta nel suo contesto; un\'icona della barra entra
 
 test('spostare da «Altro…» alla fila è un cambio con la sua frase, e annullarlo la rimette dov\'era', () => {
   const a = D.migra(undefined).layout;
-  const b = D.applicaPosa(a, { id: 'immagine:search', target: 'fila:immagine', beforeId: 'immagine:copy' });
-  const cambi = C.cambiIcone(a, b, { mossa: 'immagine:search' });
-  assert.deepEqual(cambi.map((c) => c.chiave), ['icona:immagine:search']);
-  assert.equal(C.fraseCambio(cambi[0]), 'icona «Cerca immagine»: «Altro…» della fila del tasto destro su un\'immagine → fila del tasto destro su un\'immagine');
+  const b = D.applicaPosa(a, { id: 'immagine:transcribe', target: 'fila:immagine', beforeId: 'immagine:copy' });
+  const cambi = C.cambiIcone(a, b, { mossa: 'immagine:transcribe' });
+  assert.deepEqual(cambi.map((c) => c.chiave), ['icona:immagine:transcribe']);
+  assert.equal(C.fraseCambio(cambi[0]), 'icona «Trascrivi»: «Altro…» della fila del tasto destro su un\'immagine → fila del tasto destro su un\'immagine');
   assert.equal(C.annullabile({ cambi }), true);
   // Un altro spostamento dopo resta dove l'utente l'ha messo.
-  const c = D.applicaPosa(b, { id: 'link:share', target: 'fila:link', beforeId: null });
+  const c = D.applicaPosa(b, { id: 'link:feedback', target: 'fila:link', beforeId: null });
   const rimessa = C.annulloIcone({ cambi }, c);
-  assert.equal(D.posizione(rimessa, 'immagine:search').zona, 'altro:immagine');
+  assert.equal(D.posizione(rimessa, 'immagine:transcribe').zona, 'altro:immagine');
   assert.deepEqual(rimessa['fila:immagine'], [...D.DEFAULT['fila:immagine']]);
-  assert.equal(D.posizione(rimessa, 'link:share').zona, 'fila:link');
+  assert.equal(D.posizione(rimessa, 'link:feedback').zona, 'fila:link');
   // Nella stessa fila si dicono i posti.
-  const giu = D.applicaPosa(a, { id: 'testo:copy', target: 'fila:testo', beforeId: null });
+  const giu = D.applicaPosa(a, { id: 'testo:copy', target: 'fila:testo', beforeId: 'testo:readAloud' });
   assert.equal(C.fraseCambio(C.cambiIcone(a, giu, { mossa: 'testo:copy' })[0]), 'icona «Copia» nella fila del tasto destro sul testo selezionato: 1° posto → 3° posto');
 });
 
@@ -149,9 +151,9 @@ test('il collegamento scritto nella fila: solo indirizzi del web e della posta',
 
 test('ogni tipo di elemento ha la sua fila: anche un filmato o un audio, e il campo col solo cursore', () => {
   const l = D.migra(undefined).layout;
-  assert.deepEqual(D.filaDi(l, 'media').fila, ['media:playPause', 'media:mute', 'media:save', 'media:openTab']);
-  assert.deepEqual(D.filaDi(l, 'media').altro, ['media:loop', 'media:pip', 'media:copyLink', 'media:linkCopy']);
-  assert.deepEqual(D.filaDi(l, 'cursore').fila, ['cursore:paste', 'cursore:dictate']);
+  assert.deepEqual(D.filaDi(l, 'media').fila.slice(0, 6), ['media:playPause', 'media:mute', 'media:speed', 'media:save', 'media:openTab', 'media:copy']);
+  assert.deepEqual(D.filaDi(l, 'media').altro.slice(0, 3), ['media:loop', 'media:pip', 'media:controls']);
+  assert.deepEqual(D.filaDi(l, 'cursore').fila.slice(0, 2), ['cursore:paste', 'cursore:dictate']);
   require(join(ROOT, 'src', 'shared', 'icons.js'));
   for (const id of Object.keys(D.AZIONI)) assert.equal(typeof globalThis.SN_ICONS[D.AZIONI[id].icona], 'function', `${id}: il disegno ${D.AZIONI[id].icona} non c'è`);
 });

@@ -1743,21 +1743,28 @@
     Popup.toastErrore('streaming_non_riuscito', { duration: 9000 }, frase);
   }
 
-  // Il corpo accelera di uno scatto, la freccetta apre l'elenco completo. L'etichetta
-  // porta la velocità corrente, così il menu dice anche in che stato è il filmato.
-  function buildMediaSpeedItem(el) {
+  // La velocità come valore dell'icona nel tasto destro a icone (#2555): il clic apre l'elenco, la rotella cambia di
+  // uno scatto e il menu si ridisegna col valore nuovo.
+  function velocitaDelMedia(el) {
     const rate = Number(el.playbackRate) || 1;
+    const vicina = (verso) => (verso > 0 ? MEDIA_SPEEDS.find((s) => s > rate + 0.001) : [...MEDIA_SPEEDS].reverse().find((s) => s < rate - 0.001));
     return {
-      type: 'split',
-      azione: 'video-audio-controls',
       label: `${I18n.t('menu_media_speed')} ${formatSpeed(rate)}`,
-      arrowTitle: I18n.t('menu_media_speed_pick'),
       onClick: () => setMediaSpeed(el, nextMediaSpeed(rate)),
-      subItems: MEDIA_SPEEDS.map((s) => ({
-        azione: 'video-audio-controls',
-        label: `${Math.abs(s - rate) < 0.001 ? '✓ ' : ''}${formatSpeed(s)}${s === 1 ? ` (${I18n.t('menu_media_speed_normal')})` : ''}`,
-        onClick: () => setMediaSpeed(el, s),
-      })),
+      valore: {
+        testo: formatSpeed(rate),
+        valori: MEDIA_SPEEDS.map((s) => ({
+          label: `${formatSpeed(s)}${s === 1 ? ` (${I18n.t('menu_media_speed_normal')})` : ''}`,
+          scelto: Math.abs(s - rate) < 0.001,
+          onClick: () => setMediaSpeed(el, s),
+        })),
+        passo: (verso) => {
+          const s = vicina(verso);
+          if (s == null) return;
+          setMediaSpeed(el, s);
+          global.SN_MENU_ICONS?.aggiorna?.();
+        },
+      },
     };
   }
 
@@ -1771,31 +1778,13 @@
       mute: { label: I18n.t(el.muted ? 'menu_media_unmute' : 'menu_media_mute'), icona: el.muted ? 'volume' : 'volumeMute', onClick: () => toggleMediaMute(el) },
       loop: { label: I18n.t(el.loop ? 'menu_media_loop_off' : 'menu_media_loop'), onClick: () => toggleMediaLoop(el) },
       ...(mediaPipAvailable(el)
-        ? { pip: { label: I18n.t(isMediaInPip(el) ? 'menu_media_pip_exit' : 'menu_media_pip'), onClick: () => toggleMediaPip(el) } }
+        ? { pip: { label: I18n.t(isMediaInPip(el) ? 'menu_media_pip_exit' : 'menu_media_pip'), acceso: isMediaInPip(el), onClick: () => toggleMediaPip(el) } }
         : {}),
+      speed: velocitaDelMedia(el),
       controls: { label: I18n.t(el.controls ? 'menu_media_hide_controls' : 'menu_media_show_controls'), onClick: () => toggleMediaControls(el) },
       copyLink: { label: I18n.t(audio ? 'menu_copy_audio_link' : 'menu_copy_video_link'), onClick: () => copyMediaUrl(el) },
       save: { label: I18n.t(audio ? 'menu_save_audio_as' : 'menu_save_video_as'), onClick: () => downloadMedia(el, link) },
     };
-  }
-
-  // `link`: il collegamento a cui il menu lega il filmato (l'anteprima stesa sopra la scheda di una home).
-  function buildMediaItems(el, link = null) {
-    const a = azioniDelMedia(el, link);
-    const items = [
-      { type: 'item', azione: 'video-audio-controls', label: a.playPause.label, onClick: a.playPause.onClick },
-      { type: 'item', azione: 'video-audio-controls', label: a.mute.label, onClick: a.mute.onClick },
-      buildMediaSpeedItem(el),
-      { type: 'item', azione: 'video-audio-controls', label: a.loop.label, onClick: a.loop.onClick },
-    ];
-    if (a.pip) items.push({ type: 'item', azione: 'video-pip', label: a.pip.label, onClick: a.pip.onClick });
-    items.push(
-      { type: 'item', azione: 'video-audio-controls', label: a.controls.label, onClick: a.controls.onClick },
-      { type: 'separator' },
-      { type: 'item', azione: 'copy-download-video', label: a.copyLink.label, onClick: a.copyLink.onClick },
-      { type: 'item', azione: 'copy-download-video', label: a.save.label, onClick: a.save.onClick },
-    );
-    return items;
   }
 
   // Lens-style reverse search (più affidabile di searchbyimage)
@@ -2510,9 +2499,7 @@
     imageSearchUrlFor,
     indirizzoDellImmagine,
     // video / audio
-    buildMediaItems,
     azioniDelMedia,
-    buildMediaSpeedItem,
     downloadMedia,
     copyMediaUrl,
     mediaSrc,

@@ -47,7 +47,8 @@ async function geometria(page) {
   return menuDi(page).valuta(() => {
     const menu = document.querySelector('.sn-menu:not(.sn-menu-sub)');
     if (!menu) return { error: 'menu chiuso' };
-    const voci = menu.querySelectorAll('.sn-menu-item');
+    // Le voci a schermo: le icone rare dietro il «+» chiuso non contano, il «+» non è un'azione (#2555).
+    const voci = [...menu.querySelectorAll('.sn-menu-item:not(.sn-menu-row-overflow)')].filter((v) => v.getClientRects().length);
     const ultima = voci[voci.length - 1];
     const m = menu.getBoundingClientRect();
     const u = ultima ? ultima.getBoundingClientRect() : null;
@@ -74,7 +75,8 @@ async function attendiRientro(page) {
 // sposta la risposta arriva qualche fotogramma dopo, e un clic che la anticipa non parte. Una persona non è così svelta.
 async function attendiUltimaVoceCliccabile(app, page) {
   await expect.poll(() => nelMondoDelMenu(app, page, () => {
-    const voci = document.querySelectorAll('.sn-menu:not(.sn-menu-sub) .sn-menu-item');
+    const voci = [...document.querySelectorAll('.sn-menu:not(.sn-menu-sub) .sn-menu-item:not(.sn-menu-row-overflow)')]
+      .filter((v) => v.getClientRects().length);
     const ultima = voci[voci.length - 1];
     return !!ultima && globalThis.SN_VISTO?._test.pronta(ultima) !== false;
   }), { timeout: 5000, message: 'l\'ultima voce non diventa mai cliccabile' }).toBe(true);
@@ -106,7 +108,7 @@ test('#500 la spiegazione cresce: il menu del collegamento rientra invece di far
 
   // E si può davvero puntare e cliccare l'ultima voce: Playwright rifiuta di
   // agire su un elemento fuori dalla finestra, quindi questo è il test vero.
-  const ultima = menu.locator('.sn-menu-item').last();
+  const ultima = menu.locator('.sn-menu-item:not(.sn-menu-row-overflow):visible').last();
   await ultima.hover({ timeout: 3000 });
   await attendiUltimaVoceCliccabile(app, page);
   await ultima.click({ timeout: 3000 });
@@ -128,7 +130,7 @@ test('#500 il menu di una scheda filmato dentro un collegamento rientra a sua vo
   const g = await geometria(page);
   expect(g.menuTop).toBeGreaterThanOrEqual(0);
   if (!g.scorrevole) expect(g.ultimaBottom).toBeLessThanOrEqual(g.vh);
-  await menu.locator('.sn-menu-item').last().hover({ timeout: 3000 });
+  await menu.locator('.sn-menu-item:not(.sn-menu-row-overflow):visible').last().hover({ timeout: 3000 });
 });
 
 test('#500 se la spiegazione supera la finestra intera il menu diventa scorrevole', async ({ openTab, testServer }) => {
@@ -229,7 +231,7 @@ test('#500 letta la spiegazione fino in fondo, un giro di rotella in più non po
   await expect(menu).toBeVisible();
 
   // E l'ultima voce si raggiunge davvero, scorrendo.
-  const ultima = menu.locator('.sn-menu-item').last();
+  const ultima = menu.locator('.sn-menu-item:not(.sn-menu-row-overflow):visible').last();
   await ultima.hover({ timeout: 3000 });
   await attendiUltimaVoceCliccabile(app, page);
   await ultima.click({ timeout: 3000 });
@@ -244,14 +246,15 @@ const conMenuDelSito = (html) => html.replace('<body ', '<body oncontextmenu="re
 
 // Un clic durante la comparsa del menu (sn-fade-in) fa scorrere a Playwright un menu già scorrevole: la freccetta
 // finisce in cima e lo scorrimento breve del test la porta giù invece che su (#2323). Una persona non scorre cliccando.
+// La «freccetta» oggi è l'icona «Menu di <sito>», e il suo sottomenu si apre col tasto destro su di lei (#2555).
 async function apriSottomenu(page, menu) {
-  const freccetta = menu.locator('.sn-menu-split-arrow').first();
+  const freccetta = menu.locator('.sn-menu-griglia [data-sn-verbo="siteMenu"]').first();
   await expect(freccetta).toBeVisible();
   await expect.poll(() => menuDi(page).valuta(() => {
     const m = document.querySelector('.sn-menu:not(.sn-menu-sub)');
     return m ? m.getAnimations().filter((a) => a.playState === 'running').length : -1;
   }), { timeout: 3000, message: 'la comparsa del menu non finisce' }).toBe(0);
-  await freccetta.click();
+  await freccetta.click({ button: 'right' });
   await expect(menuDi(page).locator('.sn-menu-sub')).toBeVisible();
 }
 
@@ -259,7 +262,7 @@ async function apriSottomenu(page, menu) {
 async function ancoraEPannello(page) {
   return menuDi(page).valuta(() => {
     const menu = document.querySelector('.sn-menu:not(.sn-menu-sub)');
-    const freccetta = menu && menu.querySelector('.sn-menu-split-arrow');
+    const freccetta = menu && menu.querySelector('.sn-menu-griglia [data-sn-verbo="siteMenu"]');
     const sub = document.querySelector('.sn-menu-sub');
     return {
       menuTop: menu ? Math.round(menu.getBoundingClientRect().top) : null,
@@ -394,7 +397,7 @@ test('#500 la finestra si accorcia sotto al menu di una selezione: il menu rient
 
     // La prova vera: Playwright rifiuta di puntare e cliccare un elemento
     // fuori dalla finestra.
-    const ultima = menu.locator('.sn-menu-item').last();
+    const ultima = menu.locator('.sn-menu-item:not(.sn-menu-row-overflow):visible').last();
     await ultima.hover({ timeout: 3000 });
     await attendiUltimaVoceCliccabile(app, page);
     await ultima.click({ timeout: 3000 });
@@ -417,7 +420,7 @@ test('#500 la finestra si accorcia sotto al menu di un collegamento: resta apert
     const dopo = await geometria(page);
     expect(dopo.menuTop).toBeGreaterThanOrEqual(0);
     expect(dopo.menuBottom).toBeLessThanOrEqual(dopo.vh);
-    await menu.locator('.sn-menu-item').last().hover({ timeout: 3000 });
+    await menu.locator('.sn-menu-item:not(.sn-menu-row-overflow):visible').last().hover({ timeout: 3000 });
   } finally {
     await ripristina();
   }

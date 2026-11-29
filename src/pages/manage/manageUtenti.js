@@ -941,8 +941,15 @@
   // regalarle crediti.
   let menuAperto = null;
   let menuDi = null;
+  let menuAIcone = false;
 
   function chiudiMenuPersona() {
+    // Il menu a icone (#2555) se ne va con la sua riga come quello di prima.
+    if (menuAIcone) {
+      menuAIcone = false;
+      menuDi = null;
+      try { window.SN_MENU?.close?.(); } catch (_) {}
+    }
     if (!menuAperto) return;
     menuAperto.remove();
     menuAperto = null;
@@ -978,6 +985,12 @@
   // `di` è la riga a cui il menu appartiene: se la riga sparisce in una rilettura, il menu se ne va con lei.
   function apriMenu(voci, x, y, di = null) {
     chiudiMenuPersona();
+    // A icone come il tasto destro di Filo (#2555), con la riga contornata.
+    const I = window.SN_MENU_ICONS;
+    if (I && I.apriVoci && I.apriVoci({
+      x, y, alChiudere: () => { menuAIcone = false; menuDi = null; },
+      voci: voci.map(([testo, azione]) => ({ label: testo, onClick: azione })),
+    })) { menuAIcone = true; menuDi = di; return; }
     const menu = document.createElement('div');
     menu.className = 'sn-select-pop sn-wallet-ctxmenu sn-wallet-ctx';
     menu.setAttribute('role', 'menu');

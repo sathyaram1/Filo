@@ -12,6 +12,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 const FEEDBACK = 'filo://feedback/feedback.html';
@@ -127,9 +128,11 @@ test('su ogni altra pratica dei Ricevuti il tasto non c’è, né nel dettaglio 
     await expect(page.locator('#mgAcceptBtn'), p._id).not.toHaveClass(/sn-btn-secondary/);
     await expect(page.locator('#mgAcceptLocalBtn'), p._id).toHaveCount(0);
     await page.locator(`.mg-item[data-id="${p._id}"]`).click({ button: 'right' });
-    await expect(page.locator('.mg-ctxmenu')).toBeVisible();
-    await expect(page.locator('.mg-ctxmenu'), p._id).not.toContainText(/💻|[Ll]avoro server/);
-    await page.keyboard.press('Escape');
+    // A icone (#2555): i nomi delle icone e delle varianti nei loro menu.
+    const menu = menuDi(page);
+    await expect(menu.principale).toBeVisible();
+    expect((await menu.vociScritte()).filter((n) => /💻|[Ll]avoro server/.test(n)), p._id).toEqual([]);
+    await expect.poll(async () => { await page.keyboard.press('Escape'); return menu.pannelli.count(); }).toBe(0);
   }
 });
 
@@ -137,11 +140,11 @@ test('tasto destro sul rombo azzurro: «💻 Lavoro server», e la pratica passa
   const page = await openTab(MANAGE);
   await apri(page, [fb({ clientId: 'routine:worker', senderProof: 'server' })]);
   await page.locator('.mg-item').click({ button: 'right' });
-  const voce = page.locator('.mg-ctxmenu .sn-select-option', { hasText: '💻 Lavoro server' });
-  await expect(voce).toBeVisible();
-  await expect(voce).toHaveAttribute('title', /Diventa un lavoro server/);
-  await voce.click();
-  await expect(page.locator('.mg-ctxmenu')).toHaveCount(0);
+  // A icone (#2555): la voce è un'icona col suo nome; la spiegazione del tasto non ha più un fumetto nel menu.
+  const menu = menuDi(page);
+  await expect(menu.voce('💻 Lavoro server')).toHaveCount(1);
+  await menu.scegli('💻 Lavoro server');
+  await expect(menu.pannelli).toHaveCount(0);
   await expect(tabBtn(page, 'queue')).toHaveText('In coda (1)');
   const updates = await page.evaluate(() => window.__updates);
   expect(scrittura(updates[0])).toEqual({ status: 'todo', reviewDecision: 'accepted', localOnly: true, localApproval: true });

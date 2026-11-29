@@ -136,7 +136,7 @@ test('il tasto destro su una tab apre il menu Duplica/Muta/Chiudi e Duplica funz
   await expect.poll(async () => {
     for (const w of app.windows()) {
       try {
-        const has = await w.evaluate(() => document.body && /Duplica/.test(document.body.innerText));
+        const has = await w.evaluate(() => document.body && /Duplica/.test(document.body.textContent));
         if (has) { popup = w; return true; }
       } catch (_) {}
     }
@@ -144,7 +144,7 @@ test('il tasto destro su una tab apre il menu Duplica/Muta/Chiudi e Duplica funz
   }, { timeout: 8_000 }).toBe(true);
 
   // Le tre voci attese sono presenti.
-  const text = await popup.evaluate(() => document.body.innerText);
+  const text = await popup.evaluate(() => document.body.textContent);
   expect(text).toMatch(/Duplica/);
   expect(text).toMatch(/Muta/);
   expect(text).toMatch(/Chiudi/);
@@ -174,7 +174,7 @@ async function apriMenuLinguetta(app, shell) {
   await expect.poll(async () => {
     for (const w of app.windows()) {
       try {
-        if (await w.evaluate(() => !!document.body && /Duplica/.test(document.body.innerText))) { popup = w; return true; }
+        if (await w.evaluate(() => !!document.body && /Duplica/.test(document.body.textContent))) { popup = w; return true; }
       } catch (_) {}
     }
     return false;
@@ -221,7 +221,8 @@ test('nel menu della linguetta le frecce accendono una voce e Invio la esegue', 
   await expect.poll(() => voceAccesa(popup)).toBe(voci[0]);
   const idx = voci.indexOf('Duplica');
   expect(idx).toBeGreaterThanOrEqual(0);
-  for (let k = 0; k < idx; k++) await tastoAlMenu(app, 'Down');
+  // Nella griglia la voce dopo sta a destra (Blocca, da #2087, viene prima di Duplica).
+  for (let k = 0; k < idx; k++) await tastoAlMenu(app, 'Right');
   await expect.poll(() => voceAccesa(popup)).toBe('Duplica');
   await tastoAlMenu(app, 'Enter');
   await expect(shell.locator('.tab')).toHaveCount(before + 1, { timeout: 8_000 });
