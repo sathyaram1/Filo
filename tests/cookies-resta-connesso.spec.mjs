@@ -18,15 +18,66 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Un sito con l'accesso vero: password giusta → cookie di sessione persistente e /home che saluta.
 async function sitoConAccesso() {
   const sessioni = new Set();
+  const visite = new Map();
   const modulo = (errore) => `<!doctype html><html><head><title>Accedi</title></head><body style="padding:30px">
     ${errore ? '<p id="errore">Password sbagliata</p>' : ''}
     <form method="post" action="/login"><input name="u" value="sara"> <input id="pw" type="password" name="p">
     <button id="entra">Entra</button></form></body></html>`;
+  // La finestrella verso la pagina d'accesso di un altro sito (`localhost` per chi sta su 127.0.0.1), con ritorno a `torna`.
+  const apri = (id, testo, query) => `<button id="${id}" onclick="window.open('http://localhost:' + location.port + '/oauth/authorize?client_id=x&torna=' + encodeURIComponent(location.origin) + '${query}', 'accesso', 'width=420,height=420')">${testo}</button>`;
   const server = createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
+    visite.set(u.pathname, (visite.get(u.pathname) || 0) + 1);
     const sid = ((req.headers.cookie || '').match(/(?:^|;\s*)sid=([^;]+)/) || [])[1];
     const dentro = !!sid && sessioni.has(sid);
     const html = (corpo) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(corpo); };
+    // Il negozio apre la sessione alla prima visita; l'accesso le cambia solo il valore (#1725.1).
+    if (u.pathname === '/negozio') {
+      const testa = { 'Content-Type': 'text/html; charset=utf-8' };
+      if (!sid) testa['Set-Cookie'] = `sid=ospite-${Math.random().toString(36).slice(2)}; Max-Age=86400; Path=/; HttpOnly`;
+      res.writeHead(200, testa);
+      res.end(`<!doctype html><html><head><title>Negozio</title></head><body style="padding:30px">
+        ${dentro ? '<h1 id="dentro">Ciao Sara</h1>' : ''}
+        ${apri('google-chiude', 'Continua con Google', '&chiudi=1')}
+        ${apri('google-resta', 'Accedi con Google', '')}
+        ${apri('google-avvisa', 'Entra con Google', '&chiudi=1&avvisa=1')}
+        <button id="google-sito" onclick="window.open('/auth/inizio', 'accesso', 'width=420,height=420')">Accedi</button>
+        <script>addEventListener('message', (e) => { if (e.data === 'dentro') location.href = '/home'; });</script>
+        </body></html>`);
+      return;
+    }
+    // Il sito passa da sé prima della pagina d'accesso e apre la sua sessione per ricordarsi la risposta che aspetta.
+    if (u.pathname === '/auth/inizio') {
+      res.writeHead(302, {
+        'Set-Cookie': `connect.sid=${Math.random().toString(36).slice(2)}; Path=/; HttpOnly`,
+        Location: `http://localhost:${server.address().port}/oauth/authorize?client_id=x`,
+      });
+      res.end();
+      return;
+    }
+    // La pagina d'accesso del fornitore: mostrata, poi il ritorno al sito.
+    if (u.pathname === '/oauth/authorize' && u.searchParams.get('torna')) {
+      const dopo = `${u.searchParams.get('torna')}/oauth/fine?${u.searchParams.get('chiudi') ? 'chiudi=1&' : ''}${u.searchParams.get('avvisa') ? 'avvisa=1' : ''}`;
+      html(`<!doctype html><title>Scegli un account</title><p>Account</p><script>setTimeout(() => { location.href = ${JSON.stringify(dopo)}; }, 400)</script>`);
+      return;
+    }
+    // Il ritorno sul sito: la sessione diventa quella di chi è entrato. `chiudi`: la pagina chiude la finestrella;
+    // `avvisa`: prima lo dice alla scheda, che reagisce da sé.
+    if (u.pathname === '/oauth/fine') {
+      const nuovo = Math.random().toString(36).slice(2);
+      sessioni.add(nuovo);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': `sid=${nuovo}; Max-Age=86400; Path=/; HttpOnly` });
+      res.end(`<!doctype html><title>Fatto</title><p id="fatto">Sei dentro</p><script>
+        ${u.searchParams.get('avvisa') ? "try { window.opener.postMessage('dentro', '*'); } catch (_) {}" : ''}
+        ${u.searchParams.get('chiudi') ? 'setTimeout(() => window.close(), 300);' : ''}</script>`);
+      return;
+    }
+    // Un cookie che il sito mette mentre una scheda aspetta il passaggio a «Resta connesso» (#1725.1).
+    if (u.pathname === '/rinnova') {
+      res.writeHead(200, { 'Content-Type': 'text/plain', 'Set-Cookie': `rinnovato=${u.searchParams.get('v')}; Max-Age=86400; Path=/` });
+      res.end('ok');
+      return;
+    }
     if (req.method === 'POST' && u.pathname === '/login') {
       let body = '';
       req.on('data', (c) => { body += c; });
