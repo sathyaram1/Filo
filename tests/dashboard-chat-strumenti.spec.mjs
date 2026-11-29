@@ -377,8 +377,8 @@ test('E — un modello che chiama azioni senza mai rispondere viene fermato dal 
   await expect(page.locator('.dash-continua')).toHaveCount(0);
   await expect(page.locator('#sendBtn')).toHaveAttribute('data-modo', 'invia');
   // Il giro riparte sapendo cosa ha già fatto, con la sua frase davanti.
-  const ultimo = await app.evaluate(() => globalThis.__calls5[12]);
-  expect(ultimo).toContain('Mi sono fermato dopo 12 passi');
+  const ultimo = await app.evaluate((_e, k) => globalThis.__calls5[k], passi);
+  expect(ultimo).toContain(`Mi sono fermato dopo ${passi} passi`);
   expect(ultimo).toContain('continuare il lavoro che si era fermato');
 
   await app.evaluate(() => { try { globalThis.__restoreProvider5?.(); } catch (_) {} });
