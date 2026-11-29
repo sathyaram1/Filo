@@ -1426,6 +1426,11 @@
   // `[{ valore, regola }]`: quello che in questo testo non deve uscire. Regola 'chiave' | 'password' | 'codice' |
   // 'carta' | 'cvv' | 'token'.
   // `giro`: quante codifiche di un indirizzo si sono già tolte (codificatiNellIndirizzo).
+  // «password = await chiediPassword(utente)»: la parola chiave e il nome davanti a una parentesi sono una chiamata nel
+  // codice, non una password di due parole (#2776).
+  const CHIAVE_DI_CODICE = /^(?:await|new|yield|typeof)(?:\s+[A-Za-z_$][\w$.]*)?$/;
+  const chiamataNelCodice = (v, s) => CHIAVE_DI_CODICE.test(v)
+    && new RegExp(`[=:]\\s*${escRe(v)}(?:\\s+[A-Za-z_$][\\w$.]*)?\\s*\\(`).test(s);
   function trova(valore, { giro = 0 } = {}) {
     const vero = testo(valore);
     if (!global.SN_RISERVATI_TESTO && typeof require === 'function') require('./riservatiNelTesto.js');
