@@ -751,7 +751,8 @@
     const parti = partiDellaRiga(v.parti, riga);
     // Conferma da dare e azione non riuscita: le righe le compone il diario in diretta, una forma sola (#1685.5).
     const R = righe();
-    const comeNelDiario = (r) => ({ icona: r.icon, testo: r.text, fallita: true, ...(r.parti ? { parti: r.parti } : {}), ...(r.title ? { title: r.title } : {}) });
+    if (!R) return null;
+    const comeNelDiario =(r) => ({ icona: r.icon, testo: r.text, fallita: true, ...(r.parti ? { parti: r.parti } : {}), ...(r.title ? { title: r.title } : {}) });
     if (v.esito === CHIESTO) return comeNelDiario(R.rigaConfermaChiesta({ text: riga, parti }, v.type));
     if (v.esito === FALLITO && v.senzaEffetto === true) {
       return { icona: icona(v.icona) ? v.icona : '•', testo: riga || 'Era già così', fallita: true, ...(parti ? { parti } : {}) };
