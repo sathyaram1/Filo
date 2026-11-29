@@ -73,7 +73,7 @@ async function azioneEspandiFilo(action) {
     : { executed: true, kept: true, output: { espanso: true, ...r } };
 }
 
-function azioneLeggiEsito(action) {
+async function azioneLeggiEsito(action) {
   let incognito = false;
   try { incognito = !!require('../../shim/storage').inIncognito(); } catch (_) {}
   const r = require('../esitiAPagine').pagina(action.id, action.da, { incognito });
