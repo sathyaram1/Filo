@@ -759,8 +759,7 @@
     pulito, FAILED_LABELS, rigaLetturaPagina, indirizzoLetto, rifiutataDallaRegola, sceltaContatori, sceltaAutonomia,
     testoRicercaDocumenti, testoRinominati, testoEliminati,
     // Cosa resta da cliccare: la stessa scelta della chat riaperta (#1685.5).
-    aspettaUtente, stileAccoglienza, lezioneAccoglienza, apribileComunque, permessoDaConcedere, salvateDaMostrare, rigaEBottone,
-    esitoDiComando,
+    stileAccoglienza, lezioneAccoglienza, apribileComunque, permessoDaConcedere, salvateDaMostrare, esitoDiComando,
   } = RA;
   const rigaAttivita = (a) => RA.riga(a);
 
