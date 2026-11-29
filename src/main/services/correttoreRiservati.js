@@ -147,7 +147,10 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (nome === 'passwd') return true;
   const ultima = p.slice(k + 1).every((x) => !x || IN_CODA.test(x));
   // «la password e gattonero»: la «e» vale «è» solo subito dopo il nome e col valore in fondo.
-  if (k === 1 && /^e['’]?$/u.test(p[0])) return !ultima || (p[0] === 'e' && !/\p{L}/u.test(prima));
+  // Senza accento serve anche l'articolo o il valore prima del nome: «Password e sicurezza» è una voce di menu, e «e premi
+  // invio» è la congiunzione.
+  if (k === 1 && /^e['’]?$/u.test(p[0])) return !ultima || (p[0] === 'e' && !ARTICOLO_PRIMA.test(prima));
+  if (k > 1 && p[0] === 'e') return true;
   // Più parole fra virgolette senza annuncio sono una voce: «la password "Recupera accesso" non va».
   const apre = (i) => /^[«“„"'‘]/u.test(parole[i]);
   const chiude = (i) => /[»”"'’]$/u.test(parole[i]);
