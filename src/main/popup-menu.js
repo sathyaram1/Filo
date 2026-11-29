@@ -553,7 +553,12 @@ const SCRIPT_MENU = `(() => {
       const qui = i >= 0 ? celle.indexOf(voci()[i]) : -1;
       // Frecce nella griglia: le celle spente contano per la posizione, il fuoco va alla voce più vicina che si può usare.
       const verso = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: col, ArrowUp: -col }[e.key];
-      if (verso !== undefined) {
+      // Le righe di testo sotto la griglia: ci si scende dall'ultima fila, e lì su e giù vanno in fila.
+      const riga = document.querySelector('button.item.riga');
+      if (riga && verso === col && qui >= 0 && qui + col >= celle.length) { e.preventDefault(); segna(voci().indexOf(riga)); return; }
+      const suRiga = i >= 0 && qui < 0;
+      if (suRiga && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); return; }
+      if (verso !== undefined && !suRiga) {
         e.preventDefault();
         // Senza fuoco: avanti è la prima voce, indietro l'ultima.
         if (qui < 0) { segna(verso > 0 ? 0 : n - 1); return; }
