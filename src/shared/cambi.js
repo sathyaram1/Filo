@@ -118,6 +118,16 @@
       valore: tokenOPredefiniti,
       livello: 2,
     },
+    'contestoFilo.esito': {
+      nome: 'tetto oltre il quale un esito arriva alla chat a pagine',
+      valore: tokenOPredefiniti,
+      livello: 2,
+    },
+    'contestoFilo.budget': {
+      nome: 'budget in token di un messaggio della chat',
+      valore: tokenOPredefiniti,
+      livello: 2,
+    },
     'contestoFilo.cache': {
       nome: 'durata della cache della chat',
       valore: (v) => (v === '1h' ? 'un\'ora' : (v === '5m' ? '5 minuti' : 'come i predefiniti')),
