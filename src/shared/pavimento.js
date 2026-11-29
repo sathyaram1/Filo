@@ -1461,7 +1461,8 @@
   function requisitoDiTabella(riga, valore) {
     if (!String(riga).includes('|') || !/^\p{L}+$/u.test(valore)) return false;
     const celle = String(riga).split('|');
-    const c = celle.findIndex((x) => new RegExp(`^\\s*[^:：|]{1,30}[:：]\\s*${escRe(valore)}\\s*$`, 'iu').test(x));
+    // Anche il requisito di più parole: «| Password: durata massima | 90 giorni |».
+    const c = celle.findIndex((x) => new RegExp(`^\\s*[^:：|]{1,30}[:：]\\s*(?:\\p{L}+\\s+){0,2}${escRe(valore)}(?:\\s+\\p{L}+){0,2}\\s*$`, 'iu').test(x));
     return c >= 0 && celle.slice(c + 1).some((x) => VALORE_DI_REQUISITO.test(x));
   }
   const soloRequisiti = (testo, valore) => {
