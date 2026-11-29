@@ -717,7 +717,7 @@ function trova(testo, { sotto = false } = {}) {
       if (sotto && (r.tipo !== 'password' || !(l[r.fine - 1] === '\n' || /^[^\S\n]*\n/.test(l.slice(r.fine, r.fine + 200))))) continue;
       const risposta = l.slice(r.fine, r.fine + RISPOSTA_MAX);
       const k = `${r.tipo}:${risposta}`;
-      if (!viste.has(k)) { viste.add(k); out.push(...valoriRisposta(risposta, r.tipo)); }
+      if (!viste.has(k)) { viste.add(k); out.push(...valoriRisposta(risposta, r.tipo, r.chiesta)); }
     }
   } catch (_) {}
   return lunghi(out);
