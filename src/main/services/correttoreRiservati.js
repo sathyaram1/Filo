@@ -273,8 +273,11 @@ function riservatiIn(testo) {
   // «scaduto nel 2021»: l'anno dopo «nel» dice quando, con la regola del guardiano.
   const anno = (v) => v.regola === 'codice' && G && G.annoDelDiscorso
     && [...l.matchAll(new RegExp(`(\\p{L}+)\\s+${esc(String(v.valore))}(?!\\p{N})`, 'gu'))].some((m) => G.annoDelDiscorso(m[1], v.valore));
+  // «entro le 18:30»: un orario dopo «le», «alle», «ore» dice quando.
+  const orario = (v) => /^\d{1,2}[:.]\d{2}$/u.test(String(v.valore))
+    && new RegExp(`(?:^|\\s)(?:le|alle|dalle|ore|at|by)\\s+${esc(String(v.valore))}(?!\\p{N})`, 'u').test(l);
   for (const t of [l, ...RT().lettureDelNome(testo).map((x) => x.toLowerCase())]) {
-    try { if (X && X.segretiDetti) out.push(...X.segretiDetti(t, { spiega }).filter((v) => !aGruppi(v) && !anno(v))); } catch (_) {}
+    try { if (X && X.segretiDetti) out.push(...X.segretiDetti(t, { spiega }).filter((v) => !aGruppi(v) && !anno(v) && !orario(v))); } catch (_) {}
   }
   // Una carta mentre la si scrive: due gruppi da quattro cifre sono già metà numero, e il resto arriva al controllo dopo.
   for (const m of testo.matchAll(GRUPPI_DI_CARTA)) out.push({ valore: m[0].replace(/ /g, '') });
