@@ -195,6 +195,8 @@ test('lo stato della routine riservati in una riga: cosa ha deciso il pacemaker 
   assert.equal(RS.statoRiservati({ perche: 'riservati_off', oggi: 0 }), 'Spenta: si usa la routine normale; mai accesa oggi.');
   assert.equal(RS.statoRiservati({ perche: 'no_riservati_work', oggi: 2 }), 'Nessun compito per lei; accesa 2 volte oggi.');
   assert.equal(RS.statoRiservati({ perche: 'motivo_nuovo' }), 'Ferma: stato non leggibile; mai accesa oggi.');
+  // #2774: il perché che il pacemaker scrive quando lascia il posto ai lavori dell'ordine (pacemaker.POSTI_ALLA_SEQUENZA).
+  assert.equal(RS.statoRiservati({ perche: 'posti_alla_sequenza', oggi: 0 }), 'Ferma: i posti liberi vanno ai lavori che vengono prima nell’ordine; mai accesa oggi.');
   // La sua pausa conta le accensioni sue, non quelle dell'account.
   const ora = Date.parse('2026-11-01T10:00:00Z');
   const p = RS.pausaInParole('La routine riservati dell’account A', { finoMs: ora + 3600000, perche: 'http_402', strikes: 1, account: 'A', oggi: 2 }, ora, { contoDi: 'routine' });

@@ -180,6 +180,7 @@
     riservati_tetto: 'al suo tetto di sessioni',
     sessions_full: 'ferma: sessioni in parallelo al completo',
     parallelismo_pieno: 'ferma: il parallelismo del manutentore è al completo',
+    posti_alla_sequenza: 'ferma: i posti liberi vanno ai lavori che vengono prima nell’ordine',
     riservati_awaiting_probe: 'sta partendo',
     no_riservati_work: 'nessun compito per lei',
   });
