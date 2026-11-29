@@ -773,7 +773,8 @@ rispondere.
   biglietto): `mostra` (il fascicolo), `guasto` (`chiave`, `titolo`, `testo`,
   `resoconto`), `ricevuti` (`richiesta`: `fiducia` o `permesso`, `testo`),
   `doppione` (`di`: la domanda viva, `testo`), `automatica` (`scelta`, `principio`: la domanda chiusa, `testo`), `pubblica`
-  (`domanda`, controllata con la validazione comune e la forma per l'owner).
+  (`domanda`, controllata con la validazione comune e la forma per l'owner; `provvisoria`, `stesseScelte`; la
+  risposta dice `allineata`).
   Ognuna tranne `mostra` chiude il compito.
 - **Tentativi.** Un biglietto che finisce senza nessuna delle cinque rimette
   il compito in attesa; al terzo la domanda esce com'è fra quelle da
