@@ -113,7 +113,7 @@ async function sitoConAccesso() {
       const nuovo = Math.random().toString(36).slice(2);
       sessioni.add(nuovo);
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': `sid=${nuovo}; Max-Age=86400; Path=/; HttpOnly` });
-      res.end('<!doctype html><title>Fatto</title><p>Accesso fatto</p><script>setTimeout(() => window.close(), 400)</script>');
+      res.end(`<!doctype html><title>Fatto</title><p>Accesso fatto</p><script>setTimeout(() => window.close(), ${Number(u.searchParams.get('dopo')) || 400})</script>`);
       return;
     }
     // Come quasi ogni pagina d'accesso, mette il token del modulo anche a chi non entra (#1725).
