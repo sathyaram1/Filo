@@ -318,24 +318,63 @@ async function apriBoxDelVerde(shell, openTab) {
     const r = await chrome.storage.local.get('settings');
     return ((r && r.settings) || {}).themeTokens || {};
   });
-
-  // Col box aperto, un altro token cambia da fuori.
-  await shell.evaluate(() => window.filoShell.message({
+  // Quello che la pagina mostra: il foglio dei token che le sta applicato adesso.
+  const aSchermo = () => page.evaluate(() => (document.getElementById('sn-theme-tokens')?.textContent || '').toLowerCase());
+  const daFuori = (token, valore) => shell.evaluate(([t, v]) => window.filoShell.message({
     type: window.SN_MSG.MSG.FILO_RUN_ACTION,
-    action: { type: 'IMPOSTA_ESTETICA', token: 'accent', valore: '#ff0000' },
-  }));
-  await expect.poll(async () => (await salvati()).accent, { timeout: 8_000 }).toBe('#ff0000');
-
-  await page.evaluate(() => {
+    action: { type: 'IMPOSTA_ESTETICA', token: t, valore: v },
+  }), [token, valore]);
+  const scegli = (hex) => page.evaluate((v) => {
     const inp = document.querySelector('.sn-refine-color');
-    inp.value = '#112233';
+    inp.value = v;
     inp.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+  }, hex);
+
+  // Col box aperto, l'accento cambia da fuori (un altro messaggio a Filo).
+  await daFuori('accent', '#ff0000');
+  await expect.poll(async () => (await salvati()).accent, { timeout: 8_000 }).toBe('#ff0000');
+  await expect.poll(aSchermo, { timeout: 8_000 }).toContain('#ff0000');
+  return { page, salvati, aSchermo, daFuori, scegli };
+}
+
+test('il box salva il suo token soltanto: scegliendo, l’accento cambiato nel frattempo resta in memoria e a schermo', async ({ shell, openTab }) => {
+  const { page, salvati, aSchermo, scegli } = await apriBoxDelVerde(shell, openTab);
+  await scegli('#112233');
   await expect.poll(async () => (await salvati())['button.bg'], { timeout: 8_000 }).toBe('#112233');
   expect((await salvati()).accent, 'il colore cambiato nel frattempo resta').toBe('#ff0000');
+  const css = await aSchermo();
+  expect(css, 'il ritocco si vede').toContain('#112233');
+  expect(css, 'e l’accento resta a schermo').toContain('#ff0000');
 
-  // Anche «Annulla» rimette a posto il suo token soltanto.
+  await page.locator('.sn-refine-done').click();
+  await expect(page.locator('.sn-refine-overlay')).toHaveCount(0);
+  await expect.poll(aSchermo, { timeout: 8_000 }).toContain('#ff0000');
+  expect(await salvati()).toMatchObject({ accent: '#ff0000', 'button.bg': '#112233' });
+});
+
+test('il box: «Annulla» rimette il suo token e lascia l’accento cambiato nel frattempo', async ({ shell, openTab }) => {
+  const { page, salvati, aSchermo, scegli } = await apriBoxDelVerde(shell, openTab);
+  await scegli('#112233');
+  await expect.poll(async () => (await salvati())['button.bg'], { timeout: 8_000 }).toBe('#112233');
   await page.locator('.sn-refine-cancel').click();
   await expect.poll(async () => (await salvati())['button.bg'], { timeout: 8_000 }).toBe('#3a7d44');
   expect((await salvati()).accent, 'e non tocca gli altri').toBe('#ff0000');
+  const css = await aSchermo();
+  expect(css, 'a schermo torna il verde').toContain('#3a7d44');
+  expect(css, 'e l’accento resta').toContain('#ff0000');
+});
+
+test('il box: aperto e chiuso con Esc senza toccare non scrive niente, nemmeno il suo token cambiato altrove', async ({ shell, openTab }) => {
+  const { page, salvati, aSchermo, daFuori } = await apriBoxDelVerde(shell, openTab);
+  // Anche il token del box cambia altrove mentre è aperto: chiudere senza toccare non lo riporta al verde.
+  await daFuori('button.bg', '#2255aa');
+  await expect.poll(async () => (await salvati())['button.bg'], { timeout: 8_000 }).toBe('#2255aa');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.sn-refine-overlay')).toHaveCount(0);
+  // Oltre la pausa del salvataggio del box (200 ms): niente deve partire.
+  await page.waitForTimeout(600);
+  expect(await salvati()).toMatchObject({ accent: '#ff0000', 'button.bg': '#2255aa' });
+  const css = await aSchermo();
+  expect(css).toContain('#ff0000');
+  expect(css).toContain('#2255aa');
 });
