@@ -1444,7 +1444,10 @@
   // `giro`: quante codifiche di un indirizzo si sono già tolte (codificatiNellIndirizzo).
   // «password = await chiediPassword(utente)»: la parola chiave e il nome davanti a una parentesi sono una chiamata nel
   // codice, non una password di due parole (#2776).
-  const CHIAVE_DI_CODICE = /^(?:await|new|yield|typeof)(?:\s+[A-Za-z_$][\w$.]*)?$/;
+  // Le parole chiave sono anche del correttore (SPIEGA.chiave): un elenco solo.
+  const CHIAVI = 'await|new|yield|typeof|async|function|require|import';
+  const CHIAVE = new RegExp(`^(?:${CHIAVI})$`);
+  const CHIAVE_DI_CODICE = new RegExp(`^(?:${CHIAVI})(?:\\s+[A-Za-z_$][\\w$.]*)?$`);
   const chiamataNelCodice = (v, s) => CHIAVE_DI_CODICE.test(v)
     && new RegExp(`[=:]\\s*${escRe(v)}(?:\\s+[A-Za-z_$][\\w$.]*)?\\s*\\(`).test(s);
   function trova(valore, { giro = 0 } = {}) {
