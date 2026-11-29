@@ -110,21 +110,30 @@
 
     const theme = deps.theme === 'dark' ? 'dark' : 'light';
     const type = controlTypeFor(name, Tokens);
-    // Si parte dagli override correnti, che includono il valore già messo da Filo: «Annulla» ci
-    // ritorna, e ogni modifica lavora su una copia.
+    // Il box possiede il suo token soltanto: gli altri si leggono vivi a ogni passo (`deps.correnti`), perché una
+    // fotografia dell'apertura cancellava a schermo e in memoria quelli cambiati altrove (#667, #1895).
     const startOverrides = { ...(deps.overrides || {}) };
-    const working = { ...startOverrides };
+    const iniziale = startOverrides[name];
+    let valore = iniziale;
+    let toccato = false;
+    const correnti = () => {
+      try { const c = typeof deps.correnti === 'function' && deps.correnti(); if (c) return c; } catch (_) {}
+      return startOverrides;
+    };
+    const mappa = () => Tokens.conModifica(correnti(), { [name]: valore });
+    let working = mappa();
 
     const apply = () => { try { deps.applyLive && deps.applyLive({ ...working }); } catch (_) {} };
-    // La mappa qui dentro è la fotografia di quando il box si è aperto: chi
-    // persiste deve sapere quale token scrivere, o cancella gli altri (#667).
-    const save = () => { try { deps.persist && deps.persist({ ...working }, name); } catch (_) {} };
+    // Aprire e chiudere senza toccare non scrive niente: il token può essere cambiato altrove nel frattempo.
+    const save = () => { if (toccato) try { deps.persist && deps.persist({ ...working }, name); } catch (_) {} };
 
     function setValue(rawVal) {
       const v = String(rawVal == null ? '' : rawVal).trim();
-      if (v === '' || v === Tokens.defaultValue(name, theme)) delete working[name];
-      else if (Tokens.validate(name, v)) working[name] = v;
+      if (v === '' || v === Tokens.defaultValue(name, theme)) valore = undefined;
+      else if (Tokens.validate(name, v)) valore = v;
       else return; // valore non valido: ignora (i controlli nativi non li producono)
+      toccato = true;
+      working = mappa();
       updateSample();
       apply();
       save();
