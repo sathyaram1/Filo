@@ -330,7 +330,8 @@ const restaConnessoMethods = {
     try { wc.reload(); } catch (_) {}
   },
 
-  // Riuscito vuol dire: nessun campo password in vista sul sito, e il sito si è segnato un accesso.
+  // Riuscito vuol dire: nessun campo password in vista sul sito, e il sito si è segnato un accesso (dopo una
+  // finestrella lo dice già come si è chiusa).
   async _accessoVerifica(tab) {
     const a = tab && tab._accesso;
     if (!a || !this.tabs.includes(tab)) return;
