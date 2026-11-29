@@ -265,3 +265,18 @@ test('la tabella dei requisiti ha una regola sola, per il correttore e per il ca
   }
   assert.ok(!P.oscura('| Utente | Password |\n| mario | Giraffa77! |').includes('Giraffa77!'));
 });
+
+test('lontano da «password» il complemento, il comando e il seguito della frase arrivano interi (#2776 giro 4)', () => {
+  intere(['ti mando la password domani mattina', 'non trovo la password da nessuna parte', 'chiedi la password alla segreteria',
+    'la password del wifi è attaccata al frigo', 'per la password chiedi a Marco', 'dopo la password premi invio',
+    'type your password and press enter', 'ho cambiato la password da Impostazioni', 'la password in chiaro non si manda',
+    'Mi dai la password? Dopo, ora sono occupato', '| Password: durata massima | 90 giorni |',
+    'I changed the password this morning', 'the password was reset by the admin', 'UPDATE utenti SET password = ? WHERE id = ?',
+    'ho cambiato la password in fretta e furia']);
+  for (const [f, v] of [['la password da oggi giraffa', 'giraffa'], ['la password al momento giraffa', 'giraffa'],
+    ['la password in uso giraffa', 'giraffa'], ['setta la password a giraffa', 'giraffa'], ['imposta la password a giraffa', 'giraffa'],
+    ['ho cambiato la password da gattonero a micetto', 'gattonero'], ['change the password from giraffa to leone', 'giraffa'],
+    ["UPDATE utenti SET password = 'Giraffa77' WHERE id = 3", 'Giraffa77']]) {
+    assert.ok(!alCorrettore(f).includes(v), `${f} -> ${alCorrettore(f)}`);
+  }
+});
