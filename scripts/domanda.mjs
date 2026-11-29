@@ -744,12 +744,18 @@ export async function esegui(argv, io = {}) {
         if (letta.errore) { errore(`RIFIUTATO: ${letta.errore}`); return 1; }
         data.domanda = letta.domanda;
         // Su una domanda che non ferma, l'opzione riscritta che il lavoro ha già fatto (#1790 r2): la validazione la ignora.
-        const p = JSON.parse(testo).provvisoria;
+        const grezza = JSON.parse(testo);
+        const p = grezza.provvisoria;
         if (p !== undefined) {
           if (!Number.isInteger(p) || p < 0 || p >= letta.domanda.opzioni.length) {
             errore(`RIFIUTATO: «provvisoria» è l'indice (da 0 a ${letta.domanda.opzioni.length - 1}) dell'opzione che il lavoro ha già fatto. Non ho mandato niente.`); return 1;
           }
           data.provvisoria = p;
+        }
+        // Le opzioni con la stessa azione restano nell'ordine di chi chiedeva: chi lavora resta fidato (#2783).
+        if (grezza.stesseScelte !== undefined) {
+          if (typeof grezza.stesseScelte !== 'boolean') { errore('RIFIUTATO: «stesseScelte» è true o false. Non ho mandato niente.'); return 1; }
+          data.stesseScelte = grezza.stesseScelte;
         }
       }
       for (const k of ['chiave', 'titolo', 'resoconto', 'richiesta', 'scelta', 'principio', 'di']) if (a[k] !== undefined) data[k] = a[k];
