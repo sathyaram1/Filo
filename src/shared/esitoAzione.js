@@ -686,6 +686,21 @@
     const toccati = [];
     for (const v of Array.isArray(voci) ? voci : []) {
       if (!v || !v.type) continue;
+      // Un bottone che ha cambiato stato (un «Annulla» premuto) rimpiazza la sua voce, dovunque sia; senza, non c'è
+      // niente da dire di nuovo (#1685.5).
+      if (v.alPostoDi) {
+        const { alPostoDi, proposta: _q, ...nuova } = v;
+        for (let i = messaggi.length - 1; i >= 0; i--) {
+          const m = messaggi[i];
+          if (!m || m.role !== 'filo' || !Array.isArray(m.esiti)) continue;
+          const j = m.esiti.findIndex((w) => w && w.type === v.type && w.ridisegno && firmaRidisegno(w.ridisegno) === alPostoDi);
+          if (j < 0) continue;
+          messaggi[i] = { ...m, esiti: m.esiti.map((w, k) => (k === j ? nuova : w)) };
+          if (!toccati.includes(i)) toccati.push(i);
+          break;
+        }
+        continue;
+      }
       let dove = null;
       for (const stessaRiga of v.proposta ? [true, false] : [false]) {
         for (let i = messaggi.length - 1; i >= 0 && !dove; i--) {
