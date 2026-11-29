@@ -768,6 +768,14 @@
       },
       describe: () => 'Rileggere il filo di quelle ore',
     },
+    // Un'altra pagina di un esito già arrivato (SPEC-CONTESTO § Gli esiti degli strumenti): sola lettura → costo 0, col
+    // sospetto dell'esito da cui viene, che il main tiene con le pagine.
+    LEGGI_ESITO: {
+      costo: 0,
+      campo: null,
+      fonte: (a, out) => (out && out.fonte && Number(out.fonte.classe) > 0 ? { ...out.fonte } : null),
+      describe: () => 'Leggere il seguito di un esito lungo',
+    },
     // #845 — la lista «Aperti per dopo»: l'ha fatta l'utente, ma titoli e indirizzi li hanno scritti i siti che ha
     // scelto di tenere (classe 3, come i siti segnati da lui). Sola lettura, niente esce → costo 0.
     CERCA_SALVATE: {
