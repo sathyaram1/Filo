@@ -17,6 +17,7 @@
 //   theme,                  // 'light' | 'dark'
 //   overrides,              // mappa { token: valore } corrente (include il
 //                           //   valore appena messo da Filo)
+//   correnti(),             // facoltativo: la mappa salvata adesso, per gli altri token
 //   applyLive(overrides),   // applica live alle superfici, SENZA persistere
 //   persist(overrides, token), // persiste il solo `token` (il chiamante può
 //                           //   debouncare e fondere con lo stato fresco)
