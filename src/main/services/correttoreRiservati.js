@@ -143,11 +143,9 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (k > 0 && MODALE.test(p[k - 1]) && INFINITO.test(w) && !/^(?:essere|diventare)$/u.test(w)) return true;
   if (k > 0 && PASSIVO.test(p[k - 1]) && PARTICIPIO.test(w)) return true;
   // Il verbo di cambio presenta il valore con «in» o «to» (sopra); da solo solo quello che fa da «è» («diventata …»).
-  // Una proprietà non annuncia: «il password reset non arriva». La «e» davanti a un articolo e il plurale dopo due nomi
-  // legano, non presentano: «la password e la mail sono giuste».
-  const coordinata = (i) => p.slice(0, i).some((x) => x === 'e' || x === 'ed' || x === 'and');
+  // Una proprietà non annuncia: «il password reset non arriva». La «e» davanti a un articolo lega, non presenta: «la
+  // password e la mail».
   const annuncio = (i) => !COMPOSTO(p[i]) && !(p[i] === 'e' && DETERMINA.test(p[i + 1] || ''))
-    && !(/^(?:sono|are|erano|were)$/u.test(p[i]) && coordinata(i))
     && (RT().PRESENTA_DATO.has(p[i]) || COPULA().test(p[i]) || DUBBIO.test(p[i]) || /[:=：]$/.test(parole[i]));
   let a = k - 1;
   while (a >= 0 && !annuncio(a)) a--;
