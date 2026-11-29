@@ -85,9 +85,8 @@ function coperte(parole) {
   return out;
 }
 
-// Il posto del valore (#2696): dopo il nome una parola di sole lettere è la password solo dove la frase la mette, cioè
-// dopo un annuncio, un verbo di cambio o i due punti, dopo l'«in»/«to» del cambio, o in fondo alla frase dopo il solo
-// nome e di cosa è («password wifi gattonero»). Altrove è il discorso: «la password dovrebbe essere lunga».
+// Il posto del valore (#2696): una parola di sole lettere dopo il nome è la password solo dopo un annuncio, l'«in» di un
+// cambio o in fondo alla frase dopo il nome e di cosa è («password wifi gattonero»); altrove è il discorso.
 const DI_COSA = /^(?:wi-?fi|wlan|router|rete|modem|casa|home|ufficio|account|e-?mail|mail|admin|root|utente|user|sito|app|pc|computer|telefono|cellulare|banca|bancomat|carta|conto|nuov[ao]|vecchi[ao]|attuale|temporane[ao]|provvisori[ao]|iniziale|new|old|current|temporary|initial)$/u;
 const VERSO = /^(?:in|a|con|to|into|en|zu|auf|à|por|with)$/u;
 // Dopo «in» o «to» un modo o un insieme, non il valore: «in fretta», «in tutti i siti», «to something stronger».
