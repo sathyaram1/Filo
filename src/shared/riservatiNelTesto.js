@@ -367,7 +367,8 @@ function richieste(l, tutte = false) {
     // «Se hai dimenticato la password:» è il titolo dei passi, non «hai la password?».
     const titolo = !domanda && /[:：]\s*$/u.test(l.slice(m.j, a)) && DIMENTICATA.test(prima() + l.slice(m.i, m.j));
     const chiesta = !titolo && !!((domanda && !dimenticata) || RICHIESTA.test(prima() + l.slice(m.i, a)) || ellittica(testa, riga));
-    if (chiesta || dimenticata || (tutte && m.tipo === 'password')) out.push({ inizio: m.i, nome: m.j, fine: a, tipo: m.tipo, chiesta, senzaValore: dimenticata && !chiesta });
+    const senzaValore = (dimenticata || titolo) && !chiesta;
+    if (chiesta || senzaValore || (tutte && m.tipo === 'password')) out.push({ inizio: m.i, nome: m.j, fine: a, tipo: m.tipo, chiesta, senzaValore });
   }
   return out;
 }
