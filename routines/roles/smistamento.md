@@ -75,7 +75,8 @@ risponde.
   node scripts/domanda.mjs smista ricevuti --richiesta fiducia --testo "<cosa serve e perché, per l'owner>"
   ```
 
-  `--richiesta permesso` per un permesso o una chiave.
+  `--richiesta permesso` per un permesso o una chiave. Il testo l'owner lo legge
+  nella domanda chiusa; il lavoro nei Ricevuti la nomina.
 
 ### 2. Un doppione lo chiudi sulla domanda viva
 
