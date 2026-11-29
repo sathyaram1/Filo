@@ -206,7 +206,8 @@ function spiega(parole, k, posto) {
 function riservati(grezzo) {
   // L'enfasi e i segni di blocco del Markdown e i tag HTML fra etichetta e valore («__Password:__ …», «- …» sotto
   // l'etichetta) si leggono come spazi, e un commento HTML in due letture, come nel pavimento.
-  return RT().vistePerLeRegole(grezzo).flatMap(riservatiIn);
+  // La forma si guarda sul testo com'è scritto, coi segni dell'elenco e delle tabelle.
+  return RT().vistePerLeRegole(grezzo).flatMap(riservatiIn).filter((v) => !soloForma(grezzo, String(v)));
 }
 
 function riservatiIn(testo) {
