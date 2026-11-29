@@ -134,7 +134,7 @@ const PASSATO_INGLESE = /^\p{L}{3,}[^e\P{L}]ed$/u;
 const CLITICO = /^(?:la|lo|le|li|mi|ti|ci|vi|si|me|te|ce|se|ne)$/u;
 const NEGA = /^(?:non|not|never|mai|nemmeno|neanche|neppure)$/u;
 // Com'è la password prima del valore: «la password predefinita giraffa», «la password solita giraffa».
-const COM_E = /^(?:\p{L}{3,}(?:at|it|ut)[aoie]|original[ei]|ver[aoie]|esatt[aoie]|complet[aoie]|scelt[aoie]|standard|solit[aoie]|giust[aoie]|precis[aoie]|definitiv[aoie]|ufficial[ei]|stess[aoie]|tutt[aoie]|minuscol[aoie]|maiuscol[aoie])$/u;
+const COM_E = /^(?:\p{L}{2,}(?:at|it|ut)[aoie]|original[ei]|ver[aoie]|esatt[aoie]|complet[aoie]|scelt[aoie]|standard|solit[aoie]|giust[aoie]|precis[aoie]|definitiv[aoie]|ufficial[ei]|stess[aoie]|tutt[aoie]|minuscol[aoie]|maiuscol[aoie])$/u;
 // Il verbo che mette o dice la password ripresa dal pronome: «la password la metto giraffa», «te la cambio in giraffa».
 const METTE = /^(?:mett|scriv|impost|dic|facci|fai|fa|lasc|digit|inser)\p{L}{0,5}$/u;
 const METTE_IN = /^(?:camb|impost|sett|modific|aggiorn)\p{L}{0,5}$/u;
