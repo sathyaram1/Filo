@@ -281,7 +281,7 @@ function soloForma(testo, valore) {
     if (voce && /\s/.test(voce[1]) && /^[\p{L}\s'’]+$/u.test(voce[1]) && voce[1].toLowerCase().includes(valore.toLowerCase())) {
       let j = i - 1;
       while (j >= 0 && (!righe[j].trim() || /^\s*(?:[-*•]|\d+[.)])\s/u.test(righe[j]))) j--;
-      if (j >= 0 && RIGA_TITOLO.test(righe[j]) && !PRESENTA_TITOLO.test(righe[j])) { altro += qui.length; continue; }
+      if (j >= 0 && PAV().titoloDeiPassi(righe[j])) { altro += qui.length; continue; }
     }
   }
   return altro === tutti;
