@@ -94,12 +94,6 @@ test('«sono stanca»: la memoria lo impara e lo mostra, la risposta dopo lo ha 
   const ultimaLezione = await app.evaluate(() => globalThis.__g_lezioni[globalThis.__g_lezioni.length - 1]);
   expect(ultimaLezione).toMatch(/RIGHE CHE L'UTENTE HA TOLTO[\s\S]*femminile/);
   await turno(app, 'chat-4', 'cosa faccio stasera?');
-  console.log('DEBUG', JSON.stringify(await app.evaluate(async () => ({
-    buf: await globalThis.SN_FILO_MEMORY.getLessonsBuffer(),
-    tolte: await globalThis.SN_FILO_MEMORY.righeTolte(),
-    out: globalThis.__g_out,
-    lez: globalThis.__g_lezioni.map((p) => (p.match(/UTENTE: [^\n]*/) || [''])[0] + ' | tolte:' + /RIGHE CHE L'UTENTE HA TOLTO/.test(p)),
-  }))));
   prompt = await ultimaChat(app);
   expect(memoriaNelPrompt(prompt)).not.toContain('femminile');
   expect(prompt).toContain(R);
