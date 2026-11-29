@@ -482,7 +482,12 @@ export function testoDelloSmistamento(op, reply = {}) {
     const azione = r.etichetta ? `, applicata: ${visibile(r.etichetta)}` : '';
     return `OK: risposta automatica col principio di ${visibile(r.principio || '?')}${azione}. L'owner la vede fra le risposte automatiche e può riaprirla.${fine}`;
   }
-  if (op === 'pubblica') return `OK: ${visibile(r.id || 'la domanda')} è aperta all'owner, riscritta; il testo di chi l'aveva chiesta resta nelle note per gli agenti.${fine}`;
+  if (op === 'pubblica') {
+    // #2783: allineata, chi lavora riceve il testo di chi chiedeva; se no la riscrittura, con la fiducia del biglietto.
+    const lavoro = r.allineata === true ? ' Le scelte sono quelle di chi chiedeva (allineata): chi lavora riceve il suo testo.'
+      : r.allineata === false ? ' Le scelte non sono allineate a quelle di chi chiedeva: chi lavora riceve la tua riscrittura, con la fiducia del tuo biglietto.' : '';
+    return `OK: ${visibile(r.id || 'la domanda')} è aperta all'owner, riscritta; il testo di chi l'aveva chiesta resta nelle note per gli agenti.${lavoro}${fine}`;
+  }
   return 'OK.';
 }
 
@@ -740,9 +745,22 @@ export async function esegui(argv, io = {}) {
         try { testo = a.file === '-' ? await stdin() : leggiFile(a.file); } catch (e) {
           errore(`RIFIUTATO: non leggo ${visibile(a.file)} (${visibile(e?.code || e?.message || e)}). Non ho mandato niente.`); return 1;
         }
+        // Le opzioni con la stessa azione restano nell'ordine di chi chiedeva: chi lavora resta fidato (#2783). Il segno
+        // va al server accanto alla domanda, come «provvisoria», e la validazione comune non lo vede.
+        let stesseScelte;
+        try {
+          const g = JSON.parse(testo);
+          if (g && typeof g === 'object' && !Array.isArray(g) && Object.hasOwn(g, 'stesseScelte')) {
+            stesseScelte = g.stesseScelte;
+            delete g.stesseScelte;
+            testo = JSON.stringify(g);
+          }
+        } catch { /* il JSON rotto lo dice leggiDomandaJson */ }
+        if (stesseScelte !== undefined && typeof stesseScelte !== 'boolean') { errore('RIFIUTATO: «stesseScelte» è true o false. Non ho mandato niente.'); return 1; }
         const letta = leggiDomandaJson(testo, { conOrigine: false, formaOwner: true });
         if (letta.errore) { errore(`RIFIUTATO: ${letta.errore}`); return 1; }
         data.domanda = letta.domanda;
+        if (stesseScelte !== undefined) data.stesseScelte = stesseScelte;
         // Su una domanda che non ferma, l'opzione riscritta che il lavoro ha già fatto (#1790 r2): la validazione la ignora.
         const p = JSON.parse(testo).provvisoria;
         if (p !== undefined) {

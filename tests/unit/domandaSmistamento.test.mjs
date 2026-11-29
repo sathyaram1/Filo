@@ -98,6 +98,22 @@ test('smista pubblica: «provvisoria» (l\'opzione già fatta su una che non fer
   assert.match(fuori.err.join('\n'), /«provvisoria» è l'indice/);
 });
 
+test('smista pubblica: «stesseScelte» arriva al server fuori dalla domanda, e la risposta dice se chi lavora riceve il testo di chi chiedeva (#2783)', async () => {
+  const ok = finto({ file: { 'r.json': JSON.stringify({ ...RISCRITTA, stesseScelte: true }) }, smistamento: { outcome: 'ok', reply: { id: 'D-12', allineata: true } } });
+  assert.equal(await esegui(['smista', 'pubblica', 'r.json'], ok.io), 0);
+  assert.equal(ok.canale[0].data.stesseScelte, true);
+  assert.equal(ok.canale[0].data.domanda.stesseScelte, undefined, 'la domanda passa la validazione comune senza il segno');
+  assert.match(ok.out.join('\n'), /allineata\): chi lavora riceve il suo testo/);
+  const no = finto({ file: { 'r.json': JSON.stringify(RISCRITTA) }, smistamento: { outcome: 'ok', reply: { id: 'D-12', allineata: false } } });
+  assert.equal(await esegui(['smista', 'pubblica', 'r.json'], no.io), 0);
+  assert.equal('stesseScelte' in no.canale[0].data, false);
+  assert.match(no.out.join('\n'), /chi lavora riceve la tua riscrittura, con la fiducia del tuo biglietto/);
+  const strano = finto({ stdin: JSON.stringify({ ...RISCRITTA, stesseScelte: 'sì' }) });
+  assert.equal(await esegui(['smista', 'pubblica', '-'], strano.io), 1);
+  assert.equal(strano.canale.length, 0);
+  assert.match(strano.err.join('\n'), /«stesseScelte» è true o false/);
+});
+
 test('smista guasto, ricevuti, automatica: il testo da stdin, le uscite del canale', async () => {
   const g = finto({ stdin: 'Il clone viene respinto con 403.\n', smistamento: { outcome: 'ok', reply: { difetto: '#1801', riusato: true, fermo: '#1790' } } });
   assert.equal(await esegui(['smista', 'guasto', '--chiave', 'git-server: 403', '--titolo', 'Clone respinto', '--testo', '-', '--resoconto', 'Aspetta #1801.'], g.io), 0);

@@ -53,7 +53,7 @@ risponde.
 
   ```bash
   node scripts/domanda.mjs smista guasto --chiave "<strumento>: <prima riga del rifiuto>" \
-    --titolo "<il difetto, in una riga>" --resoconto "<tre righe per chi riprende il lavoro fermo>" --testo - <<'FINE'
+    --titolo "<il difetto, in una riga>" --resoconto "<tre righe per l'owner>" --testo - <<'FINE'
   [il feedback del difetto: cosa si rompe, il messaggio esatto, chi ne resta fermo, cosa hai già escluso]
   FINE
   ```
@@ -63,7 +63,10 @@ risponde.
   prima fra i feedback aperti con la stessa chiave e riusa quello, così un
   difetto ha un feedback solo. Titolo e testo servono se non c'è. Il lavoro
   fermo prende l'attesa su quel feedback, torna in coda e riparte da solo
-  quando la correzione si fonde; il resoconto va nelle sue note.
+  quando la correzione si fonde. Il resoconto resta nella domanda: nelle note
+  del lavoro fermo il server scrive solo i numeri, così le tue parole non gli
+  tolgono la fiducia (vale per tutto quello che scrivi qui: ricevuti, doppione e
+  risposta automatica compresi).
 - **Serve davvero l'owner** (una fiducia da dare a un lavoro, un permesso da
   scrivere, una chiave da sostituire): il lavoro va nei Ricevuti con la
   richiesta giusta, e la domanda si chiude lo stesso.
@@ -72,7 +75,8 @@ risponde.
   node scripts/domanda.mjs smista ricevuti --richiesta fiducia --testo "<cosa serve e perché, per l'owner>"
   ```
 
-  `--richiesta permesso` per un permesso o una chiave.
+  `--richiesta permesso` per un permesso o una chiave. Il testo l'owner lo legge
+  nella domanda chiusa; il lavoro nei Ricevuti la nomina.
 
 ### 2. Un doppione lo chiudi sulla domanda viva
 
@@ -155,6 +159,16 @@ lavoro e la stessa no. Senza, il server la cerca per azione e testo, e se non la
 trova rifiuta. Il testo originale di chi ha chiesto il server
 lo tiene intero nelle note per gli agenti, così chi riprende dopo la risposta
 legge anche il problema vero.
+
+Riscrivi le parole, non le scelte: tieni le opzioni di chi chiedeva con le
+stesse azioni e nello stesso ordine. Allora chi lavora riceve il testo
+originale con la scelta dell'owner, e resta fidato anche se il tuo biglietto
+non lo è; lo strumento te lo dice («allineata»). Se due opzioni hanno la stessa
+azione, l'ordine il server non lo vede: scrivi nel file `"stesseScelte": true`
+solo se l'opzione N riscritta dice la stessa cosa dell'opzione N di chi
+chiedeva. Aggiungere, togliere o riordinare opzioni resta possibile quando
+serve, ma allora chi lavora riceve la tua riscrittura, con la fiducia del tuo
+biglietto.
 
 ```bash
 node scripts/domanda.mjs smista pubblica <file.json>
