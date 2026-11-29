@@ -539,7 +539,10 @@
     if (type === 'NAVIGA' && fatta && v.link) return { type, url: v.link.url, label: v.link.etichetta || '', _executed: true };
     if (type === 'CERCA_SALVATE' && fatta && v.salvate) return { type, _executed: true, _output: { pagine: v.salvate, nominate: v.salvate.map((p) => p.id) } };
     if (type === 'EVENTO_CALENDARIO' && v.esito === PROPOSTO && v.evento) return { type, _output: { proposta: true, evento: v.evento } };
-    if (v.ridisegno) return daRidisegno(type, v.ridisegno);
+    if (v.ridisegno) {
+      const a = daRidisegno(type, v.ridisegno);
+      return a && (!AMMESSA[type] || AMMESSA[type](a)) ? a : null;
+    }
     // Le chat salvate prima del ridisegno: l'appunto non ha bisogno d'altro per riaprire l'editor.
     if (type === 'SALVA_APPUNTO' && fatta) return { type, _executed: true };
     return null;
