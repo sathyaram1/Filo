@@ -1095,6 +1095,30 @@ test('#2770: accanto al perché di una voce lo stato dice i numeri che lo decido
   assert.ok(!senzaN.includes('\n'));
 });
 
+test('#2774: lo stato dice i conti di ogni tratto da quando vale il perché, non solo dell’ultimo giro', () => {
+  const ms = (hhmm) => Date.parse(`2026-11-29T${hhmm}:00Z`);
+  const riga = (alLavoro, attese) => ({ alLavoro, traBiglietti: 0, inViaggio: attese.length, n: 2, postiN: 0, urgenti: 0, urgentiVive: 0, tetto: 9, chi: ['#2555 fixer'], attese, oltre: 0 });
+  const voci = {
+    normale: {
+      perche: 'parallelismo_pieno', percheMs: ms('02:15'),
+      storia: [
+        { ms: ms('02:15'), finoMs: ms('02:15'), conto: riga(1, [{ account: 'riservati', numero: '', ms: ms('02:15') }]) },
+        { ms: ms('02:25'), finoMs: ms('03:35'), conto: riga(1, [{ account: 'riservati', numero: '', ms: ms('02:25') }]) },
+      ],
+      storiaTolte: 4,
+    },
+    server: { perche: 'normal_work_first', percheMs: ms('00:25'), conto: Object.assign(riga(1, []), { postiN: 1, postiNormali: 1 }), contoMs: ms('03:43') },
+  };
+  const righe = M.righeStato({ ...STATO, pause: {}, voci });
+  const da = righe.indexOf('- normale, i conti dei giri da quando vale il perché:');
+  assert.ok(da > 0, righe.join('\n'));
+  assert.equal(righe[da + 1], '  (4 tratti più vecchi non tenuti dal server)');
+  assert.equal(righe[da + 3], '  - 2026-11-29T02:25:00.000Z → 2026-11-29T03:35:00.000Z: al lavoro 1 (#2555 fixer); fra due biglietti 0; '
+    + 'in viaggio 1 (riservati accesa 2026-11-29T02:25:00.000Z); N 2, posti di N 0 (priorità 3 pronte 0, al lavoro 0); tetto 9');
+  assert.ok(righe.some((r) => r.startsWith('- server, i numeri del perché') && r.includes('posti di N 1 (priorità 3 pronte 0, al lavoro 0), la normale ne prende 1; tetto 9.')), righe.join('\n'));
+  assert.deepEqual(M.righeStoriaDellaVoce('server', undefined), [], 'un server che non la manda non ne inventa');
+});
+
 test('#2768: ordine e stato dicono perché ogni voce dell’ordine non parte, come lo scrive il pacemaker', () => {
   const atMs = Date.parse('2026-11-28T11:36:00Z');
   const attese = { atMs, oltre: 0, generale: '', voci: [
