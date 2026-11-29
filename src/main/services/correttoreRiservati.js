@@ -92,7 +92,7 @@ const DI_COSA = /^(?:wi-?fi|wlan|router|rete|modem|casa|home|ufficio|account|e-?
 const VERSO = /^(?:in|a|con|to|into|en|zu|auf|à|por|with)$/u;
 // Dopo «in» o «to» un modo o un insieme, non il valore: «in fretta», «in tutti i siti», «to something stronger».
 // Anche un luogo o un momento: «in ufficio», «in mattinata».
-const MODO = /^(?:fretta|furia|tempo|ritardo|anticipo|automatico|modo|maniera|segreto|chiaro|silenzio|sicurezza|tutt[ie]|ogni|entrambi|qualche|qualcosa|ufficio|casa|macchina|treno|viaggio|vacanza|pausa|mattinata|giornata|serata|nottata|settimana|something|anything|everything|all|every|both|each)$/u;
+const MODO = /^(?:fretta|furia|tempo|ritardo|anticipo|automatico|modo|maniera|segreto|chiaro|silenzio|sicurezza|successo|cura|calma|attenzione|tutt[ie]|ogni|entrambi|qualche|qualcosa|ufficio|casa|macchina|treno|viaggio|vacanza|pausa|mattinata|giornata|serata|nottata|settimana|something|anything|everything|all|every|both|each)$/u;
 // Un verbo all'infinito dopo un modale («deve restare», «dovrebbe bastare») e un participio dopo l'ausiliare del passivo
 // («viene rifiutata», «va recuperata», «was leaked») sono il discorso; «deve essere» e «è» restano annunci.
 let modale = null;
