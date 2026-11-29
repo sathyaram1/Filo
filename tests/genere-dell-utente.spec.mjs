@@ -29,7 +29,9 @@ async function configura(app) {
         globalThis.__g_lezioni.push(joined);
         const chiede = joined.includes('genere con cui l\'utente parla di sé');
         const tolta = /RIGHE CHE L'UTENTE HA TOLTO[\s\S]*femminile/.test(joined);
-        return { ...base, text: chiede && !tolta && /UTENTE: [^\n]*\bstanca\b/i.test(joined) ? `LEZIONE: ${a.lezione}` : 'NULLA DA IMPARARE' };
+        const out = chiede && !tolta && /UTENTE: [^\n]*\bstanca\b/i.test(joined) ? `LEZIONE: ${a.lezione}` : 'NULLA DA IMPARARE';
+        (globalThis.__g_out ||= []).push(`${chiede}|${tolta}|${out}`);
+        return { ...base, text: out };
       }
       if (joined.includes('integrare le nuove lezioni')) return { ...base, text: `PROFILO:\n${a.riga} (fonti: L1)` };
       if (joined.includes('Classifichi le conversazioni')) return { ...base, text: JSON.stringify({ tipo: 'conversazione', titolo: 'Stanchezza' }) };
