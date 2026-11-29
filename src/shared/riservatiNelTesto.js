@@ -332,6 +332,7 @@ function menzioni(l) {
   return out;
 }
 
+const SUBORDINATA = /^(?:quando|perché|perche|che|se|mentre|dove|siccome|when|because|while|if|that|since|cuando|porque|quand|parce|als|weil|wenn)$/u;
 const DIMENTICATA = /(?<!\p{L})(?:dimentica\p{L}*|scordat[aoie]|smarrit[aoie]|pers[aoie]|forgot(?:ten)?|lost|oubli\p{L}*|olvid\p{L}*|vergessen)(?!\p{L})/u;
 // Dove finisce ogni frase che chiede una password o un codice (con `tutte`, anche ogni frase che nomina una password).
 function richieste(l, tutte = false) {
