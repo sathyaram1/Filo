@@ -746,6 +746,56 @@
     return Math.max(RILETTURA_MIN, Math.floor(token * CARATTERI_PER_TOKEN));
   }
 
+  // Un esito oltre il tetto arriva a pagine (SPEC-CONTESTO § Gli esiti degli strumenti). Il taglio cade a un a capo vicino
+  // alla fine e mai dentro una marcatura; una busta aperta si chiude a fine pagina e si riapre in testa alla dopo, perché
+  // il testo di fuori resti dentro la sua cornice anche a pezzi (src/shared/contenutoEsterno.js).
+  const MARCATURA = /<<<(FINE_)?([A-Z][A-Z0-9_]*)>>>/g;
+  function pagineDellEsito(testo, tetto = TETTI_DI_SERIE.esito) {
+    const s = String(testo == null ? '' : testo);
+    const max = Math.floor((numeroDelTetto('esito', tetto) ?? TETTI_DI_SERIE.esito) * CARATTERI_PER_TOKEN);
+    if (s.length <= max) return [s];
+    const pezzi = [];
+    for (let i = 0; i < s.length;) {
+      let fine = Math.min(s.length, i + max);
+      if (fine < s.length) {
+        const a = s.lastIndexOf('\n', fine - 1);
+        if (a >= i + max * 0.8) fine = a + 1;
+        const m = s.lastIndexOf('<<<', fine - 1);
+        if (m > i && m > fine - 80 && s.indexOf('>>>', m) + 3 > fine) fine = m;
+        const c = s.charCodeAt(fine - 1);
+        if (c >= 0xd800 && c <= 0xdbff) fine -= 1;
+      }
+      pezzi.push(s.slice(i, fine));
+      i = fine;
+    }
+    const aperte = [];
+    return pezzi.map((p) => {
+      const prima = aperte.map((t) => `<<<${t}>>>\n`).join('');
+      for (const [, fine, tipo] of p.matchAll(MARCATURA)) {
+        if (!fine) aperte.push(tipo);
+        else if (aperte.lastIndexOf(tipo) >= 0) aperte.splice(aperte.lastIndexOf(tipo), 1);
+      }
+      const dopo = [...aperte].reverse().map((t) => `\n<<<FINE_${t}>>>`).join('');
+      return `${prima}${p}${dopo}`;
+    });
+  }
+  // La pagina `k` (da 1) con la riga che dice quanto è lungo l'esito e come chiedere il seguito. `id`: dove il main la tiene.
+  function paginaDellEsito(pagine, k, id) {
+    const n = pagine.length;
+    if (n <= 1) return String(pagine[0] == null ? '' : pagine[0]);
+    const token = Math.ceil(pagine.reduce((t, p) => t + p.length, 0) / CARATTERI_PER_TOKEN);
+    const seguito = k < n ? ` Il seguito con filo(esito) id "${id}" e da ${k + 1}, se ti serve.` : ' È l\'ultima.';
+    return `${pagine[k - 1]}\n\n[Esito lungo circa ${token.toLocaleString('it-IT')} token: pagina ${k} di ${n}.${seguito}]`;
+  }
+  // Il giro dopo parte se le richieste del turno, lui compreso, stanno nel budget; il primo parte sempre. Una stima
+  // mancata vale il minimo, così un turno non gira senza fine perché non si sa misurare.
+  const GIRO_MIN = 1000;
+  function giroNelBudget({ spesi = 0, prossima = 0, budget = TETTI_DI_SERIE.budget, primo = false } = {}) {
+    if (primo) return true;
+    const b = numeroDelTetto('budget', budget) ?? TETTI_DI_SERIE.budget;
+    return (Number(spesi) || 0) + Math.max(GIRO_MIN, Number(prossima) || 0) <= b;
+  }
+
   // Dopo un rifiuto per finestra, i caratteri che restano alle riletture del turno (null se già al minimo). Con la finestra
   // detta dal rifiuto vale la misura del primo tentativo: il turno dopo, che se le ritrova davanti, ci sta ancora.
   function rilettureDopoRifiuto({ max = null, chiesti = null, caratteri = 0, caratteriRiletture = 0, n = 1, risposta = 0, fuori = 0 } = {}) {
