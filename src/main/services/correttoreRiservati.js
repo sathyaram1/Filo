@@ -125,7 +125,7 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (k > 0 && PASSIVO.test(p[k - 1]) && PARTICIPIO.test(w)) return true;
   // Il verbo di cambio presenta il valore con «in» o «to» (sopra); da solo solo quello che fa da «è» («diventata …»).
   // Una proprietà non annuncia: «il password reset non arriva».
-  const annuncio = (i) => !PROPRIETA(p[i]) && (RT().PRESENTA_DATO.has(p[i]) || COPULA().test(p[i]) || /[:=：]$/.test(parole[i]));
+  const annuncio = (i) => !COMPOSTO(p[i]) && (RT().PRESENTA_DATO.has(p[i]) || COPULA().test(p[i]) || /[:=：]$/.test(parole[i]));
   let a = k - 1;
   while (a >= 0 && !annuncio(a)) a--;
   if (UN_NOME.test(w) && a !== k - 1) return true;
