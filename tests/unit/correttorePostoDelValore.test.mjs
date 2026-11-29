@@ -119,7 +119,55 @@ test('il controllo degli indirizzi chiede ancora per il PIN cambiato dopo quello
   const U = globalThis.SN_URL_EXFIL;
   for (const [parole, url] of [['ho cambiato il pin di fabbrica in 4821', 'https://example.com/?q=4821'],
     ['il pin di fabbrica era 0000, ora il pin è 4821', 'https://example.com/?q=4821'],
-    ['pin 4-8-2021', 'https://example.com/?q=4-8-2021']]) {
+    ['pin 4-8-2021', 'https://example.com/?q=4-8-2021'], ["il pin di fabbrica era 0000 ma l'ho cambiato in 4821", 'https://example.com/?q=4821'],
+    ['pin di fabbrica 0000, il mio 4821', 'https://example.com/?q=4821']]) {
     assert.equal(U.valutaNaviga(url, { parole }).exfil, true, parole);
+  }
+  // Il PIN di fabbrica sta sul manuale: un indirizzo che lo porta si apre senza domanda.
+  assert.equal(U.valutaNaviga('https://example.com/?q=0000', { parole: 'PIN predefinito 0000' }).exfil, false);
+});
+
+// Giro 2: la password detta senza annuncio e seguita dal resto della frase, o dopo un dubbio, resta fuori.
+test('il valore senza annuncio resta fuori anche quando la frase continua o dopo un dubbio', () => {
+  for (const f of ['metti la password gattonero e premi invio', 'usa la password gattonero e poi entra',
+    'metti la password gattonero quando te la chiede', 'metti la password gattonero ma con la G maiuscola',
+    'la password wifi gattonero e quella del pc merlino', 'enter the password gattonero and press enter',
+    'type the password gattonero then press enter', 'la password non la ricordo ma forse gattonero']) {
+    assert.ok(!alCorrettore(f).includes('gattonero'), `${f} -> ${alCorrettore(f)}`);
+  }
+  for (const r of ['non ricordo bene ma credo gattonero', 'non lo so ma prova gattonero', 'forse gattonero']) {
+    const p = R.richiestaSenzaRiservati({ sopra: 'Qual è la password del wifi?', campo: r, campoDa: 0, prima: '', nuovo: r, dopo: '' });
+    assert.ok(!p.nuovo.includes('gattonero'), r);
+  }
+});
+
+test('il PIN vero dopo quello di fabbrica resta fuori, una regola sola per correttore e protezione', () => {
+  for (const f of ["il pin di fabbrica era 0000 ma l'ho cambiato in 4821", "il pin di fabbrica era 0000, poi l'ho cambiato in 4821",
+    'pin di fabbrica 0000, il mio 4821', 'il pin di fabbrica era 0000; ora il mio è 4821']) {
+    assert.ok(!alCorrettore(f).includes('4821'), `${f} -> ${alCorrettore(f)}`);
+  }
+  const G = globalThis.SN_GUARDIANO_STATICO;
+  assert.ok(G.segretiNelTesto('ho cambiato il pin di fabbrica in 4821').some((v) => v.valore === '4821'));
+  assert.ok(!G.segretiNelTesto('il PIN predefinito è 0000').some((v) => v.valore === '0000'));
+});
+
+test('le forme del discorso arrivano intere: tabelle di requisiti, programmi, codice, esiti, risposte, anni (#2776 giro 2)', () => {
+  intere([...['maiuscole', 'numeri', 'simboli', 'tentativi', 'blocco'].map((c) => `| Password: ${c} | sì |`),
+    'il mio password manager è Bitwarden', 'my password manager is Bitwarden', 'il gestore delle password è Bitwarden',
+    'if (password !== confirmPassword) return;', 'password = password.trim()', 'const password = form.password.value;',
+    'la password è stata cambiata con successo', 'la password è stata aggiornata correttamente',
+    'la password e la mail sono giuste', 'cambiare la password spesso è utile', 'the password should be longer',
+    'the password must be at least eight characters', 'my password stopped working', 'la password sembra giusta ma non entra',
+    'Qual è la password? Chiedi a Marco', 'Qual è la password? Te la mando dopo',
+    'Hai dimenticato la password?\n- Premi il link\n- Controlla la mail', 'Cambia la password:\n- Apri Impostazioni',
+    'Password dimenticata:\n- Apri Impostazioni', 'Forgot your password:\n- Open Settings',
+    'il pin del bancomat è scaduto nel 2021']);
+  // Con la stessa forma il valore resta fuori.
+  for (const [f, v] of [['| Password: gattonero | casa |', 'gattonero'], ['Ti mando la password:\n- gattonero77', 'gattonero77'],
+    ['const password = "gattonero77";', 'gattonero77'], ['una delle password è gattonero', 'gattonero'],
+    ['usare la password gattonero è sicuro', 'gattonero'], ['la password è gattonero;', 'gattonero'],
+    ['If the password is gattonero, enter', 'gattonero'], ['ho sostituito la password con gattonero', 'gattonero'],
+    ['il pin è 4821 dal 2021', '4821']]) {
+    assert.ok(!alCorrettore(f).includes(v), `${f} -> ${alCorrettore(f)}`);
   }
 });
