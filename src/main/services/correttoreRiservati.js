@@ -90,7 +90,19 @@ function coperte(parole) {
 const DI_COSA = /^(?:wi-?fi|wlan|router|rete|modem|casa|home|ufficio|account|e-?mail|mail|admin|root|utente|user|sito|app|pc|computer|telefono|cellulare|banca|bancomat|carta|conto|nuov[ao]|vecchi[ao]|attuale|temporane[ao]|provvisori[ao]|iniziale|new|old|current|temporary|initial)$/u;
 const VERSO = /^(?:in|a|con|to|into|en|zu|auf|à|por|with)$/u;
 // Dopo «in» o «to» un modo o un insieme, non il valore: «in fretta», «in tutti i siti», «to something stronger».
-const MODO = /^(?:fretta|furia|tempo|ritardo|anticipo|automatico|modo|maniera|segreto|chiaro|silenzio|sicurezza|tutt[ie]|ogni|entrambi|qualche|qualcosa|something|anything|everything|all|every|both|each)$/u;
+// Anche un luogo o un momento: «in ufficio», «in mattinata».
+const MODO = /^(?:fretta|furia|tempo|ritardo|anticipo|automatico|modo|maniera|segreto|chiaro|silenzio|sicurezza|tutt[ie]|ogni|entrambi|qualche|qualcosa|ufficio|casa|macchina|treno|viaggio|vacanza|pausa|mattinata|giornata|serata|nottata|settimana|giornata|something|anything|everything|all|every|both|each)$/u;
+// Un verbo all'infinito dopo un modale («deve restare», «dovrebbe bastare») e un participio dopo l'ausiliare del passivo
+// («viene rifiutata», «va recuperata», «was leaked») sono il discorso; «deve essere» e «è» restano annunci.
+const MODALE = /^(?:dev[eio]|devono|dovr(?:ebbe|ebbero|à|anno)|può|puo|possono|potr(?:ebbe|ebbero|à|anno)|vuole|must|should|could|can|will|would|may|might)$/u;
+const INFINITO = /^\p{L}{2,}(?:are|ere|ire)$/u;
+const PASSIVO = /^(?:viene|vengono|verrà|veniva|va|vanno|andrà|stat[aoie]|was|were|been|got|gets|getting|being)$/u;
+const PARTICIPIO = /^(?:\p{L}{3,}(?:at|it|ut)[aoie]|\p{L}{3,}ed)$/u;
+// Il codice: dopo «=» la parola chiave di un'espressione, e un confronto non assegna niente.
+const PAROLA_DI_CODICE = /^(?:await|new|yield|typeof|async|function|require|import)$/u;
+const CONFRONTO = /^(?:[!=]==?|<=?|>=?)$/u;
+// Il nome della password ripetuto non è il valore («prompt('Scrivi la password')»), salvo subito dopo l'annuncio.
+const UN_NOME = /^(?:password|passwd|pwd|pw|pass|passwort|contraseña|passcode|pin)$/u;
 const IN_CODA = /^(?:grazie|thanks|thx|please|pls|plz|pure|ok|okay|mille|per|favore)$/u;
 // Gli avverbi di modo e di tempo che chiudono la frase: «va reimpostata subito».
 const DI_MODO = /^(?:subito|presto|tardi|spesso|insieme|davvero|ormai|appena|soon|later|immediately|together|anymore|anyway|\p{L}{4,}mente|\p{L}{4,}ly)$/u;
