@@ -865,21 +865,7 @@
     return riga;
   }
 
-  // Una pagina che il modello voleva aprire e che la lista dei siti bloccati ha fermato: la
-  // notifica se ne va in pochi secondi, e la chat le tiene il suo «Apri comunque» (#590).
-  function apribileComunque(a) {
-    const o = a && a._output;
-    return isType(a, 'NAVIGA') && a._executed === false && !!o && o.blocked === 'site' && /^https?:\/\//i.test(String(o.url || ''));
-  }
-
-  // #874 — un comando del sistema fermato da un permesso che manca: la frase sta nella riga, il tasto apre il posto
-  // delle impostazioni dove si concede (l'indirizzo lo sceglie il main da un elenco suo, qui passa solo la chiave).
-  function permessoDaConcedere(a) {
-    const o = a && a._output;
-    return (isType(a, 'VOLUME') || isType(a, 'BLUETOOTH') || isType(a, 'WIFI') || isType(a, 'VEDI_SCHERMO') || isType(a, 'ORDINA_DESKTOP')) && a._executed === false
-      && !!o && typeof o.apri === 'string' && !!o.apri;
-  }
-
+  // L'indirizzo delle impostazioni lo sceglie il main da un elenco suo: qui passa solo la chiave.
   function bottonePermesso(a) {
     const btn = document.createElement('button');
     btn.type = 'button';
