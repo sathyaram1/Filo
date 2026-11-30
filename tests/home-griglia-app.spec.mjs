@@ -103,6 +103,7 @@ test('trascino l\'ora in un posto vuoto: mentre la porto si vedono i posti, lasc
       largo: await page.evaluate(() => { const r = document.getElementById('right'); return [r.scrollWidth, r.clientWidth, [...r.querySelectorAll('*')].filter((n) => n.getBoundingClientRect().right > r.getBoundingClientRect().right + 0.5).map((n) => n.className).slice(0, 5)]; }) };
     await page.screenshot({ path: join(SHOTS, '2781-griglia-trascino.png') });
   });
+  console.log('LARGO', JSON.stringify(durante.largo));
   expect(durante.trascina).toBe(1);
   expect(durante.ombra).not.toBe('none');
   expect(durante.bersaglio).toBe(true);
