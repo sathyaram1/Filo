@@ -373,6 +373,13 @@ function verdetto(url, analizza = null) {
   } catch (_) { return null; }
 }
 
+// Un sito segnalato pericoloso non si scarica per il modello: la regola di ogni lettura per la chat, anche della
+// trascrizione di un audio (#1815). → { motivo } del rilevatore, o null se si può scaricare.
+function pericoloso(url, analizza = null) {
+  const v = verdetto(url, analizza);
+  return v && v.livello === 'pericoloso' ? { motivo: v.messaggio } : null;
+}
+
 function intestazioni() {
   let ua = '';
   let lingua = 'it-IT,it;q=0.9,en;q=0.8';
