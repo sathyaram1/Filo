@@ -478,7 +478,9 @@ async function perLaChat({ url, da = 0, origin = '', schede = [], incognito = fa
   const tratto = r.testo.slice(inizio, inizio + require('./pageRead').MAX_TEXT_CHARS);
   const seguito = inizio + tratto.length < r.testo.length ? inizio + tratto.length : null;
   const output = {
-    trascritto: url, durata: durata(r.secondi), pezzi: r.pezzi, fonte: r.da,
+    // I sottotitoli non dicono la durata: un numero che non si sa è un trattino.
+    trascritto: url, durata: r.secondi ? durata(r.secondi) : '-', pezzi: r.pezzi, fonte: r.da,
+    ...(r.fonte ? { sottotitoli: r.fonte } : {}),
     ...(r.media ? { media: r.media } : {}),
     trascrizione: tratto || '',
     ...(r.testo ? {} : { nota: 'Nell\'audio non si sente parlato.' }),
