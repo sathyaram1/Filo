@@ -59,9 +59,9 @@ test('tasto destro su un <audio>: «Trascrivi» scrive il parlato pezzo dopo pez
     <h1>Intervista</h1><audio id="a" src="${src}" controls style="display:block;width:320px"></audio></body></html>`);
 
   let menu = await apriMenu(page, '#a');
-  await expect(menu.voce('Trascrivi')).toBeVisible();
+  await expect(menu.voce('Trascrivi')).toHaveCount(1);
   await expect(menu.voce('Salva audio come')).toBeVisible();
-  await menu.voce('Trascrivi').click();
+  await menu.scegli('Trascrivi');
 
   // 70 s → tre pezzi di al più mezzo minuto che insieme fanno tutto l'audio: il testo li ha tutti, in ordine.
   await expect.poll(() => testoDelRiquadro(app, page), { timeout: 60_000 }).toMatch(/PEZZO-\d[\s\S]*PEZZO-\d[\s\S]*PEZZO-\d/);
