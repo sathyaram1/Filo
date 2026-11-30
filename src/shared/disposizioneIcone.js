@@ -38,7 +38,7 @@
     save: v('Salva', 'download', 's', 'salvare', ['salva', 'scarica']),
     openTab: v('Apri', 'openTab', 'a', 'aprire', ['apri', 'riapri', 'vai']),
     ask: v('Chiedi', 'sparkles', 'k', 'chiedere a Filo', ['chiedi', 'spiega', 'spiegami']),
-    transcribe: v('Trascrivi', 'transcribe', 'r', 'trascrivere', ['trascrivi']),
+    transcribe: v('Trascrivi', 'transcribe', 't', 'trascrivere', ['trascrivi']),
     saveForLater: v('Per dopo', 'saveForLater', 'd', 'tenere per dopo'),
     share: v('Condividi', 'share', 'p', 'condividere', ['condividi', 'invia']),
     redeemInvite: v('Invito', 'gift', 'u', 'usare l\'invito', ['usa']),
