@@ -83,9 +83,64 @@ test('una mossa impossibile lo dice e non cambia niente', () => {
     assert.equal(r.cambiato, false);
     assert.deepEqual(r.layout, p);
   }
-  const tolta = C.applica(p, { tipo: 'togli', carta: 'mazzi' }).layout;
+  const tolta = C.applica(p, { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
   assert.match(C.applica(tolta, { tipo: 'sposta', carta: 'mazzi', verso: 'su' }).errore, /rimessa/);
   assert.equal(C.applica(tolta, { tipo: 'togli', carta: 'mazzi' }).cambiato, false);
+});
+
+// #2781 — la griglia delle app: venti posti fissi, il ventunesimo è del «+». Un posto vuoto resta vuoto.
+test('nella griglia un\'app va nel posto dove la si lascia, anche vuoto; chi c\'era prende il posto lasciato', () => {
+  const p = C.predefinita();
+  assert.equal(C.CELLE, 20);
+  assert.equal(C.COLONNE, 3);
+  const lontano = C.applica(p, { tipo: 'sposta', carta: 'ora', cella: 19 }).layout;
+  assert.equal(lontano.griglia[19], 'ora');
+  assert.equal(lontano.griglia[7], null, 'il posto lasciato resta un buco');
+  assert.deepEqual(lontano.griglia.slice(8, 12), p.griglia.slice(8, 12), 'nient\'altro si muove');
+  const scambio = C.applica(p, { tipo: 'sposta', carta: 'impostazioni', cella: 0 }).layout;
+  assert.equal(scambio.griglia[0], 'impostazioni');
+  assert.equal(scambio.griglia[5], 'cerca');
+  // Il buco sopravvive al salvataggio e alla rilettura.
+  assert.deepEqual(C.normalizza(JSON.parse(JSON.stringify(lontano))).griglia, lontano.griglia);
+  // Su e giù sono una riga, prima e dopo un posto; al bordo non si va oltre.
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: 'cronologia', verso: 'su' }).layout.griglia[0], 'cronologia');
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: 'cerca', verso: 'dopo' }).layout.griglia[1], 'cerca');
+  assert.match(C.applica(p, { tipo: 'sposta', carta: 'cerca', verso: 'su' }).errore, /bordo/);
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: 'perDopo', prima: 'batteria' }).layout.griglia[11], 'perDopo');
+  for (const cella of [-1, 20, 1.5, '3']) assert.ok(C.applica(p, { tipo: 'sposta', carta: 'cerca', cella }).errore, String(cella));
+});
+
+test('le voci del computer sono app della griglia: si spostano, ma non vanno nel «+»', () => {
+  const p = C.predefinita();
+  assert.deepEqual(p.griglia.slice(7, 12), ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
+  assert.match(C.applica(p, { tipo: 'togli', carta: 'batteria' }).errore, /nascond/);
+  assert.equal(C.risolvi('la batteria', { esatto: true }), 'batteria');
+  assert.equal(C.risolvi('il wifi', { esatto: true }), 'rete');
+  assert.equal(C.risolvi("l'ora", { esatto: true }), 'ora');
+  // A parole una voce vale solo per nome intero: «lavora» o «ancora» non sono l'ora.
+  assert.equal(C.risolvi('la carta che lavora ancora'), null);
+});
+
+test('la disposizione di prima ritrova tutto nella griglia: i tasti in vista, poi quelli che stavano nel «+»', () => {
+  const vecchia = C.normalizza({ versione: 1, destra: ['editor'], tolte: ['mazzi', 'suggerimenti', 'rapide'],
+    tasti: ['impostazioni', 'cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca'], riposti: ['profilo'] });
+  assert.deepEqual(vecchia.griglia.filter(Boolean), ['impostazioni', 'cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca',
+    'profilo', 'mazzi', 'suggerimenti', 'rapide', 'ora', 'rete', 'bluetooth', 'volume', 'batteria']);
+  assert.deepEqual(vecchia.riposti, []);
+  assert.equal(vecchia.versione, C.VERSIONE);
+});
+
+test('a griglia piena chi arriva da fuori manda chi c\'era nel «+», e «rimetti» lo dice invece di tagliare', () => {
+  // Venti posti pieni: tolgo le carte e riempio la griglia, poi ne arriva un'altra.
+  let l = C.predefinita();
+  for (const c of ['editor', 'mazzi', 'suggerimenti', 'rapide']) l = C.applica(l, { tipo: 'togli', carta: c }).layout;
+  assert.equal(l.griglia.filter(Boolean).length, 16);
+  l = C.applica(l, { tipo: 'togli', carta: 'profilo' }).layout;
+  assert.deepEqual(l.riposti, ['profilo']);
+  const piena = { ...l, griglia: l.griglia.map((x, i) => x || (i >= 15 ? null : x)) };
+  assert.ok(C.applica(piena, { tipo: 'aggiungi', carta: 'profilo' }).layout.griglia.includes('profilo'));
+  const tutta = C.normalizza({ ...l, griglia: [...l.griglia.filter(Boolean), 'x', 'x', 'x', 'x', 'x'] });
+  assert.equal(tutta.griglia.filter(Boolean).length, 15);
 });
 
 test('il nome come lo dice l’utente porta alla carta giusta', () => {
