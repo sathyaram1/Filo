@@ -410,15 +410,17 @@
     const l = normalizza(raw);
     return {
       destra: l.destra.map((id) => carta(id).titolo),
-      tasti: l.tasti.map((id) => tasto(id).titolo),
-      // Nel «+»: le carte tolte e i tasti messi via.
-      altro: [...l.tolte.map((id) => carta(id).titolo), ...l.riposti.map((id) => tasto(id).titolo)],
+      // I posti della griglia dal primo, tre per riga: null è un posto vuoto.
+      griglia: l.griglia.map((id) => (id ? titoloDi(id) : null)),
+      // Nel «+»: quello che l'utente ci ha messo.
+      altro: l.riposti.map(titoloDi),
     };
   }
 
   global.SN_CARTE_HOME = {
-    CARTE, APP, TASTI, SEGNALAZIONI, IDS, ID_TASTI, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE, DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS,
-    carta, tasto, conLettera, prendeLettera, predefinita, normalizza, risolvi, applica, ordinaSinistra, descrivi,
+    CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
+    DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS,
+    carta, tasto, voceSistema, titoloDi, conLettera, prendeLettera, predefinita, normalizza, risolvi, applica, ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
     chiaveTimer, chiaveDownload, cartaDiAvviso,
   };
