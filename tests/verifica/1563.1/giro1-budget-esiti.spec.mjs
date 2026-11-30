@@ -45,7 +45,7 @@ test('venticinque passi di strumenti dentro un turno: la risposta arriva, Filo n
   await app.evaluate(() => globalThis.__v_restore?.());
 });
 
-test('r2 budget al minimo: il turno si ferma prima, lo dice, e «Continua» riparte con un budget nuovo', async ({ app, shell }) => {
+test('budget al minimo: il turno si ferma prima, lo dice, e «Continua» riparte con un budget nuovo', async ({ app, shell }) => {
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
