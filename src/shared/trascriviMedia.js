@@ -69,13 +69,14 @@
   function troppoGrande(byte) {
     return errore('MEDIA_TROPPO', `Il file è di ${mb(byte)} MB: Filo ne trascrive fino a ${mb(MAX_BYTE)} MB alla volta. Taglialo in parti più corte e trascrivile una per una.`);
   }
-  function troppoLungo(secondi) {
-    return errore('MEDIA_TROPPO', `L'audio dura ${ore(secondi)} ore: Filo ne trascrive fino a ${ore(MAX_S)} ore alla volta. Taglialo in parti più corte e trascrivile una per una.`);
+  function troppoLungo(secondi, maxS = MAX_S) {
+    return errore('MEDIA_TROPPO', `L'audio dura ${ore(secondi)} ore: Filo ne trascrive fino a ${ore(maxS)} ore alla volta. Taglialo in parti più corte e trascrivile una per una.`);
   }
 
   // Byte di un file audio o video → campioni mono a 16 kHz. decodeAudioData riporta al ritmo del contesto e in Chromium
-  // legge ogg/opus, mp3, aac/mp4, webm e wav, anche la traccia audio di un video.
-  async function decodifica(byte) {
+  // legge ogg/opus, mp3, aac/mp4, webm e wav, anche la traccia audio di un video. `maxS`: il tetto lo passa il main, che
+  // decide (e nelle prove lo abbassa).
+  async function decodifica(byte, maxS = MAX_S) {
     const Ctx = global.OfflineAudioContext || global.webkitOfflineAudioContext;
     if (!Ctx) throw errore('MEDIA_ILLEGGIBILE', 'Qui manca il decodificatore audio.');
     if (byte.byteLength > MAX_BYTE) throw troppoGrande(byte.byteLength);
