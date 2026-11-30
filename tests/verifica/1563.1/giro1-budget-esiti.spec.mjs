@@ -6,10 +6,13 @@ import { newtabPage, configureModel } from '../../helpers/copione.mjs';
 async function modelloACopione(app, { passiPrimaDiRispondere = 0, strumento, chiamataDopo } = {}) {
   await app.evaluate(async (_e, { passiPrimaDiRispondere, strumento, chiamataDopo: dopoTesto }) => {
     const chiamataDopo = dopoTesto ? (0, eval)(`(${dopoTesto})`) : null;
-    const orig = globalThis.SN_PROVIDERS.streamCompleteWithFallback;
-    globalThis.__v_restore = () => { globalThis.SN_PROVIDERS.streamCompleteWithFallback = orig; };
+    const P = globalThis.SN_PROVIDERS;
+    const orig = [P.streamCompleteWithFallback, P.completeWithFallback];
+    globalThis.__v_restore = () => { [P.streamCompleteWithFallback, P.completeWithFallback] = orig; };
     globalThis.__v_calls = [];
-    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+    P.streamCompleteWithFallback = P.completeWithFallback = async ({ attempts, messages, onDelta }) => {
+      const chat = !!messages[0] && messages[0].role === 'system' && String(messages[0].content || '').startsWith(globalThis.SN_CONST.PROMPTS.filoChatStatic());
+      if (!chat) return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: '{}', toolCalls: [], finishReason: 'stop' };
       const testi = messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)));
       const n = globalThis.__v_calls.push({ testi, ultimo: testi[testi.length - 1] || '', tutto: testi.join('\n') });
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
