@@ -658,7 +658,7 @@ function misuraGriglia(entries) {
 }
 function grigliaHTML(entries) {
   const { celle, info, righe, tasti, colonne } = partiDellaGriglia(entries);
-  let html = `<div class="griglia" style="grid-template-columns:repeat(${colonne},${CELLA - 2}px)">`;
+  let html = `<div class="nome" aria-live="polite"></div><div class="griglia" style="grid-template-columns:repeat(${colonne},${CELLA - 2}px)">`;
   celle.forEach((e, k) => {
     const nome = testoHTML(e.label || '');
     const detto = testoHTML(tasti[k] ? `${e.label} · ${tasti[k].toUpperCase()}` : e.label || '');
