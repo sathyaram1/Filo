@@ -67,6 +67,8 @@ test('sonda: no al popup, stessa sessione', async ({ app }) => {
   stampa(ch);
   const righe = await page.locator('.dash-activity-row').allTextContents();
   console.log('--- RIGHE ' + righe.join(' | '));
+  console.log('--- BOLLE ' + (await page.locator('.dash-bubble-filo').allInnerTexts()).join(' || '));
+  console.log('--- ATTIVITA ' + (await page.locator('.dash-activity').allInnerTexts()).join(' || '));
   expect(JSON.stringify(ch[2])).toMatch(/detto NO alla conferma/);
   expect(JSON.stringify(ch[2])).not.toContain('azioni di questo turno');
   await ripristina(app);
