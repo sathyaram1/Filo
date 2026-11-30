@@ -679,7 +679,10 @@ rispondere.
   L'owner non aspetta lo smistamento (#2702): dalla finestra o dalla sua
   chiave risponde come a un'aperta, la risposta vale e il compito di
   smistamento si chiude superato; una sessione resta rifiutata
-  (`in_smistamento`).
+  (`in_smistamento`). Archiviarla, da chiunque, chiude subito anche lo
+  smistamento (#2702.1); una domanda uscita dallo smistamento per un'altra
+  strada perde il compito al primo giro della rete, senza l'attesa della
+  nascita.
 - **Urgenza.** Sopra ogni casella delle fasi, anche la 3 (§ 6.3), e a
   sessioni piene il posto si libera per lui (§ 6.3, «Il posto per lo
   smistamento e la risposta»).
