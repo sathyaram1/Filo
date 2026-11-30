@@ -1151,8 +1151,7 @@
             bubble.wrap.appendChild(nota);
             scriviErrore(nota, m);
           }, true);
-          // Il testo rimasto è la trascrizione: le domande vanno su di lui, come dopo una trascrizione intera.
-          popup.action = ACTIONS.EXPLAIN_DEEP;
+          domandeSulTesto();
           try { onAssistantDone && onAssistantDone(buf); } catch (_) {}
         } else {
           scrollaConservando(popup, () => {
