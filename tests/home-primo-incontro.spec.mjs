@@ -1,5 +1,6 @@
 // #1661 — al primo avvio la home mostra solo quello che serve per cominciare: la carta dei Crediti, poi l'intervista.
-// Le carte di destra e «altro» arrivano quando l'accoglienza si chiude, o se l'utente toglie la carta dei Crediti.
+// Le carte di destra e le app della griglia (tranne l'ora e le altre voci del computer, #2781) arrivano quando
+// l'accoglienza si chiude, o se l'utente toglie la carta dei Crediti.
 // Foto chiara e scura in tests/.shots/.
 
 import { test, expect } from './fixtures/electron.mjs';
