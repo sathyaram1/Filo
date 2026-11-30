@@ -185,17 +185,16 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono in «alt
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').dragTo(page.locator('#tieni .dash-carta[data-tipo="editor"]'), { targetPosition: { x: 60, y: 8 } });
     await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'editor', 'suggerimenti', 'rapide']);
 
-    // Tolgo i Mazzi dal tasto destro: diventano un'icona in «altro».
+    // Tolgo i Mazzi dal tasto destro: diventano un'app della griglia (#2781).
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
     await menuDi(page).scegli('Togli dalla home');
     await expect(page.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
-    const icona = page.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]');
-    await fuoriVista(page);
+    const icona = page.locator('#altro .dash-altro-griglia.vista .dash-altro-app[data-id="mazzi"][data-tolta="1"]');
     await expect(icona).toBeVisible();
 
-    // Dal «+» si rimettono, in fondo.
-    await icona.hover();
-    await page.locator('#altro .dash-altro-cella', { has: page.locator('.dash-altro-app[data-id="mazzi"]') }).locator('.dash-altro-rimetti').click();
+    // Dal suo tasto destro si rimettono, in fondo.
+    await icona.click({ button: 'right' });
+    await menuDi(page).scegli('Rimetti nella home');
     await expect.poll(() => ordineDestra(page)).toEqual(['editor', 'suggerimenti', 'rapide', 'mazzi']);
 
     // E si ritolgono, e l'Editor va in fondo: dopo il riavvio è tutto com'era.
