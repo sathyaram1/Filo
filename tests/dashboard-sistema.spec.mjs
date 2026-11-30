@@ -135,9 +135,10 @@ test('un nome di rete con dentro HTML resta testo, e uno lunghissimo non allarga
   await expect(page.locator('#altro .dash-sis-voce img')).toHaveCount(0);
   expect(await page.evaluate(() => document.body.dataset.preso || '')).toBe('');
   const larghezze = await page.evaluate(() => ({
-    riga: document.getElementById('sistema').getBoundingClientRect().width,
-    colonna: document.getElementById('right').getBoundingClientRect().width,
-    scroll: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    riga: document.querySelector('#altro .dash-sis-voce[data-voce="rete"]').closest('.dash-altro-cella').getBoundingClientRect().width,
+    colonna: document.getElementById('right').getBoundingClientRect().width / 3,
+    scroll: document.documentElement.scrollWidth > document.documentElement.clientWidth
+      || document.getElementById('right').scrollWidth > document.getElementById('right').clientWidth,
   }));
   expect(larghezze.riga).toBeLessThanOrEqual(larghezze.colonna + 1);
   expect(larghezze.scroll).toBe(false);
