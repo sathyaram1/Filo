@@ -399,9 +399,6 @@ test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe r
   await app.evaluate(() => { globalThis.__guasto = 'terzo'; globalThis.__pezzi = []; globalThis.__chiamate = 0; });
   menu = await apriMenu(page, '#a');
   await menu.scegli('Trascrivi');
-  await page.waitForTimeout(8000);
-  console.log('DEBUG', JSON.stringify(await testoDelRiquadro(app, page)), await nelloStrato(app, page, () => document.querySelector('filo-ui, body')?.innerHTML?.length));
-  console.log('DEBUG2', await nelloStrato(app, page, () => { const T = globalThis.SN_FILO_UI && globalThis.SN_FILO_UI._test; const p = T ? T.trova('.sn-popup-body') : null; return p ? p.innerHTML.slice(0, 1500) : 'nessuno'; }));
   await expect.poll(() => conta(app, page, '.sn-popup .sn-msg-error'), { timeout: 60_000 }).toBe(1);
   const testo = await testoDelRiquadro(app, page);
   expect(testo).toMatch(/PEZZO-1[\s\S]*PEZZO-2/);
