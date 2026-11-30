@@ -1803,7 +1803,7 @@
     if (e.isTrusted) ultimoClic = { el: (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target, t: Date.now() };
   }, true);
   if (global.SN_MEDIA_STACCATI) {
-    window.addEventListener(global.SN_MEDIA_STACCATI, (e) => global.SN_TRASCRIVI_MEDIA_PAGINA.suonato(e.detail, ultimoClic));
+    window.addEventListener(global.SN_MEDIA_STACCATI, (e) => global.SN_TRASCRIVI_MEDIA_PAGINA?.suonato(e.detail, ultimoClic));
   }
 
   // Lens-style reverse search (più affidabile di searchbyimage)
