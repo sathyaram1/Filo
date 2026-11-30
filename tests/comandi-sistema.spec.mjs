@@ -76,7 +76,7 @@ const liberaLetture = (app) => app.evaluate(() => { for (const libera of globalT
 
 const computer = (app) => app.evaluate(() => JSON.parse(JSON.stringify(globalThis.__pc)));
 const chiamate = (app) => app.evaluate(() => globalThis.__pcChiamate);
-const voce = (page, v) => page.locator(`#sistema .dash-sis-voce[data-voce="${v}"]`);
+const voce = (page, v) => page.locator(`#altro .dash-sis-voce[data-voce="${v}"]`);
 const riquadro = (page) => page.locator('.dash-sis-box');
 const opzione = (page, testo) => riquadro(page).locator('.sn-select-option', { hasText: testo });
 
