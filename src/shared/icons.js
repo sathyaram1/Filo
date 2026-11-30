@@ -838,6 +838,7 @@
     novita:       (size) => wrap(novita, { size }),
     incognito:    (size) => wrap(incognito, { size }),
     user:         (size) => wrap(user, { size }),
+    dizionario:   (size) => wrap(dizionario, { size }),
     plus:         (size) => wrap(plus, { size }),
     minimize:     (size) => wrap(minimize, { size }),
     maximize:     (size) => wrap(maximize, { size }),
