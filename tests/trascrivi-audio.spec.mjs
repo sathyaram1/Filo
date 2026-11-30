@@ -135,6 +135,7 @@ test('un lettore disegnato dal sito con l\'audio blob: nascosto, e uno che suona
   // Il caso di WhatsApp: la fila ha posto, e «Trascrivi» ci sta senza aprire il «+».
   await expect(menu.principale).toContainText('Trascrivi', { useInnerText: true });
   await expect(menu.voce('Riproduci')).toHaveCount(0);
+  await menu.principale.screenshot({ path: join('tests', '.shots', 'trascrivi-audio-menu-vocale.png') });
   await menu.scegli('Trascrivi');
   await expect.poll(() => testoDelRiquadro(app, page), { timeout: 60_000 }).toContain('PEZZO-2');
 });
