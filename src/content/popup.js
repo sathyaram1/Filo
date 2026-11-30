@@ -1061,19 +1061,11 @@
     port.onMessage.addListener((m) => {
       if (m.type === 'reset' || m.type === 'done' || m.type === 'error') ridisegno.annulla();
       if (m.type === 'meta' && m.avanzamento && !m.model) {
-        const a = m.avanzamento;
-        if (typeof a.durata === 'string' && a.durata) durata = I18n.t('popup_transcribe_duration', a.durata);
-        if (a.fase === 'programma' || a.fase === 'scarico') {
-          // Il video in streaming scende prima di essere trascritto: la percentuale solo se il peso è noto.
-          const pct = a.totale > 0 ? `${Math.min(100, Math.round((100 * (a.ricevuti || 0)) / a.totale))}%` : '';
-          const riga = a.fase === 'programma' ? I18n.t('streaming_fase_programma')
-            : pct ? I18n.t('popup_transcribe_fetching_pct', pct) : I18n.t('popup_transcribe_fetching');
-          if (firstDelta && loading.isConnected) loading.textContent = riga;
-        } else if (Number.isFinite(a.totale) && a.totale > 0) {
-          const riga = I18n.t('popup_transcribe_progress', String(a.fatti || 0), String(a.totale));
-          setMeta(popup, durata ? `${riga} • ${durata}` : riga);
-          if (firstDelta && loading.isConnected) loading.textContent = riga;
-        }
+        // La riga la compone il modulo di «Trascrivi», caricato su richiesta.
+        const r = global.SN_TRASCRIVI_MEDIA_PAGINA?.avanzamento(m.avanzamento, durata) || {};
+        durata = r.durata || durata;
+        if (r.meta) setMeta(popup, r.meta);
+        if (r.riga && firstDelta && loading.isConnected) loading.textContent = r.riga;
       } else if (m.type === 'meta') {
         popup.model = m.model; popup.provider = m.provider;
         // Il prompt vero è quello composto dal main: le domande successive
