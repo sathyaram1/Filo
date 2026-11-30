@@ -283,7 +283,12 @@ async function catenaDiTrascrizione(settings) {
   await Gate.ensureUnderLimit(settings);
   const utili = attempts.filter((a) => Gate.supports(a.provider, 'transcribe') && a.model);
   if (!utili.length) {
-    const e = new Error('Nessun fornitore ammesso sa trascrivere col modello scelto per la dettatura: scegline un altro in Opzioni → Modelli per azione.');
+    // Il rimedio dipende da dove si sceglie il modello: coi predefiniti accesi, Modelli per azione non si cambia (#828).
+    const Eff = require('./impostazioniEffettive');
+    const e = new Error(globalThis.SN_CHAT_ERRORS.fraseNessunHost({
+      modello: model, funzione: Eff.funzioneDi(ACTIONS.TRANSCRIBE_AUDIO),
+      motivo: 'nessun fornitore ammesso sa trascrivere con lui', rimedio: Eff.rimedioDi(settings, ACTIONS.TRANSCRIBE_AUDIO),
+    }));
     e.code = 'NO_TRANSCRIBE_HOST';
     throw e;
   }
