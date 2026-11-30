@@ -776,6 +776,28 @@
     wrap.classList.toggle('sn-menu-correction-loading', !!props.loading);
     wrap.classList.toggle('sn-disabled', !!props.disabled);
 
+    // Il perché sta sotto la proposta, nella stessa voce (#2782): `perche` = { segno, righe: [{ testo, citazione }] }.
+    const perche = props.perche && Array.isArray(props.perche.righe) ? props.perche : null;
+    wrap.classList.remove('sn-menu-correction-errore', 'sn-menu-correction-suggerimento');
+    if (perche) wrap.classList.add(perche.segno === 'errore' ? 'sn-menu-correction-errore' : 'sn-menu-correction-suggerimento');
+    const motivo = () => {
+      const el = document.createElement('div');
+      el.className = 'sn-menu-segno';
+      for (const r of perche.righe) {
+        if (!r || !r.testo || (r.testo === props.label && !r.citazione)) continue;
+        const riga = document.createElement('div');
+        if (r.citazione) riga.className = 'sn-menu-segno-citazione';
+        riga.textContent = r.testo;
+        el.appendChild(riga);
+      }
+      return el.childNodes.length ? el : null;
+    };
+    if (!props.label && perche) {
+      const solo = motivo();
+      if (solo) { solo.classList.add('sn-menu-segno-solo'); wrap.appendChild(solo); }
+      return;
+    }
+
     const main = document.createElement('button');
     main.type = 'button';
     main.className = 'sn-menu-correction-main';
@@ -784,6 +806,8 @@
     lbl.className = 'sn-menu-label';
     lbl.textContent = props.label || '';
     main.appendChild(lbl);
+    const sotto = perche && motivo();
+    if (sotto) { main.classList.add('sn-menu-correction-con-motivo'); main.appendChild(sotto); }
     if (!props.loading && !props.disabled && typeof props.onClick === 'function') {
       main.addEventListener('click', () => {
         close();
