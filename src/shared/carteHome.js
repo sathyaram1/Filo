@@ -382,7 +382,6 @@
     if (!IDS.includes(id) || (prima.tolte.includes(id) && tipo !== 'aggiungi')) {
       return fine(...mossaGriglia(prima, tipo, id, m, rif));
     }
-    if (tipo === 'togli') return fine(prima);
     if (tipo === 'aggiungi') {
       const dove = m.verso === 'cima' ? prima.destra.filter((x) => x !== id)[0] ?? null : rif;
       return fine({ ...prima, destra: inserisci(prima.destra, id, dove), tolte: prima.tolte.filter((x) => x !== id) });
