@@ -34,13 +34,9 @@
   function init(deps) {
     send = deps.send;
     MSG = deps.MSG;
-    host = deps.host;
     ICONS = deps.ICONS || {};
     global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
     if (!global.SN_VOCI_PAGINA.includes(vociMenu)) global.SN_VOCI_PAGINA.push(vociMenu);
-    // L'ora sopra, grande; sotto la riga delle icone, che in una colonna stretta va a capo da sola.
-    riga = document.createElement('div');
-    riga.className = 'dash-sis-icone';
     for (const v of ORDINE) voci[v] = creaVoce(v);
     disegna();
     // La prima richiesta aspetta le impostazioni: chi ha nascosto le tre voci non sveglia il lettore a ogni scheda.
