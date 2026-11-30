@@ -871,10 +871,9 @@
   const etichettaUso = (t) => (t.id === 'cerca' ? 'Cerca nel filo' : t.comando ? t.titolo : `Apri ${t.titolo}`);
 
   // L'app di un posto come si vede adesso, o null se non si vede (una carta in pausa, una voce del computer senza dato o
-  // nascosta): il suo posto resta vuoto. `ridotta`: al primo incontro restano solo le voci del computer.
-  function appDi(id, ridotta) {
+  // nascosta): il suo posto resta vuoto.
+  function appDi(id) {
     if (C.voceSistema(id)) return Sistema() && Sistema().mostrata(id) ? { ...C.voceSistema(id), sistema: true } : null;
-    if (ridotta) return null;
     if (C.tasto(id)) return { ...tastoVisto(id), tasto: true };
     if (C.carta(id) && !inPausa(id)) return { ...C.carta(id), tolta: true, carta: true };
     return null;
