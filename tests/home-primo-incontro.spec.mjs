@@ -49,10 +49,13 @@ test('al primo avvio senza crediti la home mostra solo la carta dei Crediti', as
   const page = await home(app);
   await expect(crediti(page)).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#tieni')).toBeHidden();
-  await expect(page.locator('#altro')).toBeHidden();
+  await expect(page.locator('#altroPiu')).toBeHidden();
   expect(await visibili(page)).toEqual(['crediti']);
-  // L'orologio non è una carta: resta.
-  await expect(page.locator('#sistema')).toBeVisible();
+  // L'orologio non è una carta: resta, al suo posto nella griglia, con le altre voci del computer e nient'altro.
+  await expect(page.locator('#altro .dash-sis-voce[data-voce="ora"]')).toBeVisible();
+  const app0 = await appVisibili(page);
+  expect(app0).toContain('ora');
+  for (const id of app0) expect(['ora', 'rete', 'bluetooth', 'volume', 'batteria']).toContain(id);
   const m = await page.evaluate(() => window.SN_MSG.MSG);
   for (const tema of ['light', 'dark']) {
     await manda(page, { type: m.UPDATE_SETTINGS, settings: { theme: tema } });
