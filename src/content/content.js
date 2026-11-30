@@ -2855,16 +2855,14 @@
       const m = Actions.azioniDelMedia(contesto.media, contesto.link || null);
       // `azione`: quella del catalogo delle capacità, che il menu misura dal clic alla fine (#1461).
       const comandi = { azione: 'video-audio-controls' };
-      // Un media suonato fuori dal documento (#1660) è solo un indirizzo: niente comandi del lettore.
-      if (!contesto.media.staccato) {
-        azioni.playPause = { label: m.playPause.label, nome: m.playPause.label, icona: m.playPause.icona, onClick: m.playPause.onClick, ...comandi };
-        // Acceso o spento: l'icona dice com'è l'audio adesso, il nome cosa farà il clic.
-        azioni.mute = { label: m.mute.label, icona: contesto.media.muted ? 'volumeMute' : 'volume', acceso: !contesto.media.muted, onClick: m.mute.onClick, ...comandi };
-        if (m.speed) azioni.speed = { label: m.speed.label, valore: m.speed.valore, onClick: m.speed.onClick, ...comandi };
-        azioni.loop = { label: m.loop.label, acceso: !!contesto.media.loop, onClick: m.loop.onClick, ...comandi };
-        if (m.pip) azioni.pip = { label: m.pip.label, acceso: !!m.pip.acceso, onClick: m.pip.onClick, azione: 'video-pip' };
-        azioni.controls = { label: m.controls.label, acceso: !!contesto.media.controls, onClick: m.controls.onClick, ...comandi };
-      }
+      // Quali comandi del lettore ci sono lo decide azioniDelMedia (#1660): qui si mettono in fila quelli che dà.
+      if (m.playPause) azioni.playPause = { label: m.playPause.label, nome: m.playPause.label, icona: m.playPause.icona, onClick: m.playPause.onClick, ...comandi };
+      // Acceso o spento: l'icona dice com'è l'audio adesso, il nome cosa farà il clic.
+      if (m.mute) azioni.mute = { label: m.mute.label, icona: contesto.media.muted ? 'volumeMute' : 'volume', acceso: !contesto.media.muted, onClick: m.mute.onClick, ...comandi };
+      if (m.speed) azioni.speed = { label: m.speed.label, valore: m.speed.valore, onClick: m.speed.onClick, ...comandi };
+      if (m.loop) azioni.loop = { label: m.loop.label, acceso: !!contesto.media.loop, onClick: m.loop.onClick, ...comandi };
+      if (m.pip) azioni.pip = { label: m.pip.label, acceso: !!m.pip.acceso, onClick: m.pip.onClick, azione: 'video-pip' };
+      if (m.controls) azioni.controls = { label: m.controls.label, acceso: !!contesto.media.controls, onClick: m.controls.onClick, ...comandi };
       suOggetto(azioni, 'transcribe', 'media', { label: m.transcribe.label, onClick: m.transcribe.onClick, azione: 'transcribe-media' });
       suOggetto(azioni, 'save', 'media', { label: m.save.label, onClick: m.save.onClick, azione: 'copy-download-video' });
       suOggetto(azioni, 'copy', 'indirizzoMedia', { label: m.copyLink.label, onClick: m.copyLink.onClick, azione: 'copy-download-video' });
