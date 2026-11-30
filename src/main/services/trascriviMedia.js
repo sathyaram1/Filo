@@ -311,10 +311,10 @@ const CODICE_SCHEDA = `(async () => {
   } catch (_) { return { streaming: true }; }
 })()`;
 
-async function byteDellIndirizzo(url) {
-  const aperta = schedaConIndirizzo(url);
+async function byteDellIndirizzo(url, schede) {
+  const aperta = schedaConIndirizzo(url, schede);
   if (aperta) {
-    const wc = aperta.tab.view.webContents;
+    const { wc } = aperta;
     let r = null;
     try { r = await entro(wc.executeJavaScriptInIsolatedWorld(1837, [{ code: CODICE_SCHEDA }]), 120000, 'La pagina non ha dato l\'audio in tempo.'); } catch (_) { r = null; }
     if (r && r.base64) return { byte: Buffer.from(r.base64, 'base64'), da: 'scheda' };
