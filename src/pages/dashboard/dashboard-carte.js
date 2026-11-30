@@ -1473,6 +1473,8 @@
     agganciaColonna(accadeEl);
     agganciaColonna(tieniEl);
     agganciaAltro();
+    // Una voce del computer che arriva (la prima lettura) o che l'utente nasconde cambia i posti pieni della griglia.
+    if (Sistema()) Sistema().quandoCambia(() => disegna());
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg) return;
       if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) { layout = C.normalizza(msg.layout); disegna(); }
