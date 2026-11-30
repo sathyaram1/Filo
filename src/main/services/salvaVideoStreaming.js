@@ -326,8 +326,49 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
     voce.done(finale);
     return { ok: true, path: finale, filename: path.basename(finale), annunciato: true };
   } finally {
-    pulisci();
+    r.pulisci();
   }
 }
 
-module.exports = { salva, MOTIVI, frase, nomeSicuro, fileUscito, pulisciAvanzi, indirizzoDaSalvare };
+// L'audio di un video in streaming per «Trascrivi» (#1815): come «Salva audio come…», ma in una cartella temporanea e
+// senza voce nei Download. → { byte } | { motivo } | { annullato }; `spento` nelle build senza la funzione.
+// `avanza({ fase: 'programma'|'scarico', ricevuti, totale })`.
+async function audioDaTrascrivere({ url, webContents = null, signal = null, avanza = () => {},
+  strumenti = () => require('./strumentiVideo').strumenti(), uscita = (o) => require('./proxyTab').uscitaPerProgramma(o) }) {
+  if (!require('./funzioniBuild').salvaVideoInStreaming) return { motivo: 'spento' };
+  let ses = null;
+  try { if (webContents && !webContents.isDestroyed?.()) ses = webContents.session; } catch (_) {}
+  const r = await scaricaInLavoro({
+    url, audio: true, ses, paese: null, base: () => require('electron').app.getPath('temp'), strumenti, uscita,
+    su: {
+      fermato: () => !!(signal && signal.aborted),
+      paese: () => {},
+      programma: (ricevuti, totale) => avanza({ fase: 'programma', ricevuti, totale }),
+      tentativo: () => {
+        const avanzamento = Y.creaAvanzamento();
+        return (ev) => {
+          avanzamento.leggi(ev);
+          const s = avanzamento.stato();
+          avanza({ fase: 'scarico', ricevuti: s.ricevuti, totale: s.totale });
+        };
+      },
+    },
+  });
+  if (!r.uscito) return r;
+  try {
+    return { byte: await fs.promises.readFile(r.uscito.p) };
+  } finally {
+    r.pulisci();
+  }
+}
+
+// L'indirizzo che yt-dlp scarica per conto di una scheda: quello del riquadro che chiede, o del video cliccato se è
+// dello stesso sito. '' se chi chiede non è una pagina web.
+function indirizzoPerScheda(sender, delVideo = '') {
+  let pagina = '';
+  try { pagina = String((sender.frame && sender.frame.url) || sender.url || ''); } catch (_) { pagina = String((sender && sender.url) || ''); }
+  if (!/^https?:\/\//i.test(pagina)) return '';
+  return indirizzoDaSalvare(pagina, typeof delVideo === 'string' ? delVideo.slice(0, 4000) : '');
+}
+
+module.exports = { salva, audioDaTrascrivere, MOTIVI, frase, nomeSicuro, fileUscito, pulisciAvanzi, indirizzoDaSalvare, indirizzoPerScheda };
