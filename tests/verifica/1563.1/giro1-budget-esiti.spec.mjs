@@ -1,0 +1,93 @@
+// #1563.1 giro 1: dentro un turno il limite è il budget in token, non 12 passi; un esito oltre il tetto arriva a pagine
+// e il modello legge il seguito. Modello finto, nessuna rete.
+import { test, expect } from '../../fixtures/electron.mjs';
+import { newtabPage, configureModel } from '../../helpers/copione.mjs';
+
+async function modelloACopione(app, { passiPrimaDiRispondere = 0, strumento, chiamataDopo } = {}) {
+  await app.evaluate(async (_e, { passiPrimaDiRispondere, strumento, chiamataDopo }) => {
+    const orig = globalThis.SN_PROVIDERS.streamCompleteWithFallback;
+    globalThis.__v_restore = () => { globalThis.SN_PROVIDERS.streamCompleteWithFallback = orig; };
+    globalThis.__v_calls = [];
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+      const testi = messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)));
+      const n = globalThis.__v_calls.push({ testi, ultimo: testi[testi.length - 1] || '', tutto: testi.join('\n') });
+      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
+      let call = null;
+      if (n === 1 && strumento) call = strumento;
+      else if (chiamataDopo) call = chiamataDopo(n, testi);
+      else if (n <= passiPrimaDiRispondere) call = { name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'capacita', ids: ['save-for-later'] }) };
+      if (typeof call === 'string') call = (0, eval)(`(${call})`)(n, testi);
+      if (!call) {
+        try { onDelta && onDelta('Ecco quello che ho trovato.'); } catch (_) {}
+        return { ...base, text: 'Ecco quello che ho trovato.', toolCalls: [], finishReason: 'stop' };
+      }
+      return { ...base, text: '', finishReason: 'tool_calls', toolCalls: [{ id: `k${n}`, ...call }] };
+    };
+  }, { passiPrimaDiRispondere, strumento, chiamataDopo: chiamataDopo ? String(chiamataDopo) : null });
+}
+
+test('r1 venticinque passi di strumenti dentro un turno: la risposta arriva, Filo non si ferma a 12', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configureModel(app);
+  await modelloACopione(app, { passiPrimaDiRispondere: 25 });
+  const t0 = Date.now();
+  await page.locator('#input').fill('controlla tutto con calma');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco quello che ho trovato.' })).toBeVisible({ timeout: 90_000 });
+  console.log(`[misura] 26 giri finti in ${Date.now() - t0} ms`);
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Mi sono fermato' })).toHaveCount(0);
+  expect(await app.evaluate(() => globalThis.__v_calls.length)).toBe(26);
+  await app.evaluate(() => globalThis.__v_restore?.());
+});
+
+test('r2 budget al minimo: il turno si ferma prima, lo dice, e «Continua» riparte con un budget nuovo', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configureModel(app);
+  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ contestoFilo: { budget: 100000 } }); });
+  await modelloACopione(app, { passiPrimaDiRispondere: 1000 });
+  await page.locator('#input').fill('non finire mai');
+  await page.locator('#sendBtn').click();
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Mi sono fermato' });
+  await expect(bolla).toBeVisible({ timeout: 60_000 });
+  const giri = await app.evaluate(() => globalThis.__v_calls.length);
+  const stime = await app.evaluate(() => globalThis.__v_calls.map((c) => Math.ceil(c.tutto.length / 2)));
+  console.log(`[misura] giri col budget a 100.000: ${giri}, stime: ${stime.join(',')}`);
+  expect(giri).toBeGreaterThan(1);
+  expect(giri).toBeLessThan(1000);
+  await expect(bolla.locator('.dash-continua')).toHaveText('Continua');
+  await page.screenshot({ path: 'tests/.shots/verifica-1563-1-budget.png' });
+  await app.evaluate(() => { globalThis.__v_calls.length = 0; });
+  await modelloACopione(app, { passiPrimaDiRispondere: 0 });
+  await bolla.locator('.dash-continua').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco quello che ho trovato.' })).toBeVisible({ timeout: 20_000 });
+  await app.evaluate(() => globalThis.__v_restore?.());
+});
+
+test('r3 un documento di 45.000 token arriva a pagine: il modello legge la seconda e la terza col seguito', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configureModel(app);
+  const chiamataDopo = (n, testi) => {
+    const ultimo = testi[testi.length - 1] || '';
+    const m = /filo\(esito\) id "([^"]+)" e da (\d+)/.exec(ultimo);
+    if (n >= 2 && m) return { name: 'filo', arguments: JSON.stringify({ azione: 'esito', id: m[1], da: Number(m[2]) }) };
+    return null;
+  };
+  await modelloACopione(app, { strumento: { name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'documento', doc: 'privacy-completa' }) }, chiamataDopo });
+  await page.locator('#input').fill('leggimi tutta la privacy');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco quello che ho trovato.' })).toBeVisible({ timeout: 60_000 });
+  const calls = await app.evaluate(() => globalThis.__v_calls.map((c) => ({ ultimo: c.ultimo, lunghezza: c.ultimo.length })));
+  console.log(`[misura] chiamate: ${calls.length}, esiti: ${calls.map((c) => c.lunghezza).join(',')}`);
+  expect(calls[1].ultimo).toMatch(/pagina 1 di 3/);
+  expect(calls[1].lunghezza).toBeLessThanOrEqual(40000 + 2000);
+  expect(calls.length).toBe(4);
+  expect(calls[2].ultimo).toMatch(/pagina 2 di 3/);
+  expect(calls[3].ultimo).toMatch(/pagina 3 di 3/);
+  await app.evaluate(() => globalThis.__v_restore?.());
+});
