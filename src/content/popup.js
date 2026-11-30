@@ -1131,7 +1131,7 @@
         // L'errore va LETTO: è l'unica cosa rimasta da leggere, la vista ci va.
         // E va letto in italiano: la riga grezza del servizio («OpenRouter 402:
         // {…}») non dice niente a chi ha finito i crediti (#663).
-        // Una trascrizione fermata a metà tiene i pezzi già scritti: l'errore va sotto, col testo da copiare.
+        // Una trascrizione fermata a metà tiene il testo scritto, con l'errore sotto.
         if (trascrizione && buf.trim()) {
           scrollaConservando(popup, () => {
             bubble.text.innerHTML = renderMarkdown(buf);
