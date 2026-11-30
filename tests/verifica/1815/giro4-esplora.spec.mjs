@@ -65,7 +65,15 @@ test('esplora un audio del computer aperto in una scheda si trascrive', async ({
   mkdirSync(dir, { recursive: true });
   const file = join(dir, 'vocale.wav');
   writeFileSync(file, wav(5));
-  const page = await openTab(pathToFileURL(file).href);
+  const url = pathToFileURL(file).href;
+  console.log('APRI', JSON.stringify(await app.evaluate((_e, url) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url }, { confirmed: true, parole: `aprimi ${url}` }), url)));
+  let page = null;
+  await expect.poll(async () => {
+    for (const ctx of [app.context ? app : null].filter(Boolean)) void ctx;
+    page = app.windows().find((p) => p.url().startsWith('file:')) || null;
+    return !!page;
+  }, { timeout: 15_000 }).toBe(true);
+  void openTab;
   await page.waitForFunction(() => !!document.querySelector('video, audio'), null, { timeout: 15_000 });
   await page.waitForTimeout(1500);
   const sel = await page.evaluate(() => (document.querySelector('video') ? 'video' : 'audio'));
