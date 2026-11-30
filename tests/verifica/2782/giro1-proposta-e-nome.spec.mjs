@@ -118,6 +118,8 @@ async function posizioni(menu) {
 }
 
 async function controllaNomi(page, menu, { schermo }) {
+  // Il menu entra con un passaggio breve: si misura a passaggio finito.
+  await page.waitForTimeout(600);
   const prima = await posizioni(menu);
   const icone = menu.locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia .sn-menu-row-btn:visible');
   const n = await icone.count();
