@@ -146,7 +146,7 @@ async function conDecodificatore(byte, lavoro) {
       let o = 0;
       for (const p of __parti) { b.set(p, o); o += p.length; }
       window.__parti = null;
-      try { window.__c = await T.decodifica(b); } catch (e) { return { errore: { code: e.code || 'MEDIA_ILLEGGIBILE', message: e.message || '' } }; }
+      try { window.__c = await T.decodifica(b, ${Number(T.MAX_S)}); } catch (e) { return { errore: { code: e.code || 'MEDIA_ILLEGGIBILE', message: e.message || '' } }; }
       window.__p = T.pezzi(window.__c, T.RATE);
       return { secondi: window.__c.length / T.RATE, pezzi: window.__p.length };
     })()`), DECODIFICA_MS, 'La decodifica dell\'audio non è finita in tempo.');
