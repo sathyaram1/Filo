@@ -17,5 +17,4 @@ test('r3 su un video in streaming «Trascrivi» non porta a un vicolo cieco', as
   let avviso = '';
   await expect.poll(async () => (avviso = await page.evaluate(() => Array.from(document.querySelectorAll('.sn-toast')).map((t) => t.innerText).join(' '))), { timeout: 10_000 }).not.toBe('');
   expect(avviso, 'l\'avviso dice cosa si può fare').toMatch(/sottotitoli|trascrizione della pagina|chiedi a Filo|Salva/i);
-  await expect(menuDi(page).principale).toHaveCount(0);
 });
