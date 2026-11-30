@@ -207,10 +207,9 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono in «alt
     app = await lancia();
     page = await home(app);
     expect(await ordineDestra(page)).toEqual(['suggerimenti', 'editor', 'rapide']);
-    await fuoriVista(page);
     await expect(page.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeVisible();
 
-    // Trascinata da «altro» nella colonna, torna dove la lascio.
+    // Trascinata dalla griglia nella colonna, torna dove la lascio.
     await page.locator('#altro .dash-altro-app[data-id="mazzi"]').dragTo(page.locator('#tieni .dash-carta[data-tipo="suggerimenti"]'), { targetPosition: { x: 60, y: 6 } });
     await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'suggerimenti', 'editor', 'rapide']);
   } finally {
