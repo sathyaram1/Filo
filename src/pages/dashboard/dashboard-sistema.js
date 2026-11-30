@@ -177,32 +177,34 @@
     return d.icona === 'battery' ? f(px, d.livello) : f(px);
   }
 
+  const mostra = (v, d) => !!d[v] && visibili[v] !== false;
+
   function disegna() {
-    if (!host) return;
+    if (!send) return;
     const d = descrizione();
-    let qualcuna = false;
-    let icone = false;
     for (const v of ORDINE) {
       const x = d[v];
       const voce = voci[v];
-      const mostra = !!x && visibili[v] !== false;
-      if (voce.el.hidden !== !mostra) voce.el.hidden = !mostra;
-      if (!mostra) continue;
-      qualcuna = true;
-      if (v !== 'ora') icone = true;
-      const chiave = x.icona ? `${x.icona}:${x.livello == null ? '' : x.livello}` : '';
+      if (voce.el.hidden !== !mostra(v, d)) voce.el.hidden = !mostra(v, d);
+      if (!mostra(v, d)) continue;
+      // L'orologio è l'ora stessa; le altre voci hanno il loro disegno.
+      const chiave = v === 'ora' ? `ora:${x.testo}` : x.icona ? `${x.icona}:${x.livello == null ? '' : x.livello}` : '';
       if (voce.chiaveIcona !== chiave) {
-        voce.icona.innerHTML = x.icona ? svgDi(x) : '';
+        if (v === 'ora') voce.icona.textContent = x.testo;
+        else voce.icona.innerHTML = x.icona ? svgDi(x) : '';
         voce.chiaveIcona = chiave;
       }
-      if (voce.testo.textContent !== x.testo) voce.testo.textContent = x.testo;
-      voce.testo.hidden = !x.testo;
+      const nome = x.breve || x.testo || x.hover;
+      if (voce.testo.textContent !== nome) voce.testo.textContent = nome;
       voce.el.title = x.hover;
       voce.el.setAttribute('aria-label', x.dettaglio.join(', '));
       voce.el.dataset.stato = x.offline ? 'offline' : x.bassa ? 'bassa' : x.spento ? 'spento' : x.leggendo ? 'leggendo' : '';
     }
-    host.hidden = !qualcuna;
-    riga.hidden = !icone;
+    const firma = ORDINE.filter((v) => mostra(v, d)).join(',');
+    if (firma !== mostrateFirma) {
+      mostrateFirma = firma;
+      if (cambiate) cambiate();
+    }
     if (box) aggiornaBox(d);
   }
 
