@@ -16,7 +16,7 @@ async function apriFileLocale(app, nome) {
   const url = pathToFileURL(file).href;
   await app.evaluate((_e, url) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url }, { confirmed: true, parole: `aprimi ${url}` }), url);
   let page = null;
-  await expect.poll(() => Boolean(page = app.windows().find((p) => p.url().startsWith('file:'))), { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => Boolean(page = app.windows().find((p) => p.url() === url)), { timeout: 30_000 }).toBe(true);
   await page.waitForFunction(() => !!document.querySelector('video, audio'), null, { timeout: 15_000 });
   return { page, url };
 }
