@@ -262,8 +262,7 @@ test('formato vecchio: un seguito letto prima della prima chiamata riceve la ris
     await configureModel(app);
     await copione(app, [{ testo: TIMER_NEL_TESTO }, { testo: 'Timer messo, e sono le cinque.' }]);
     const page = await openTab('filo://newtab/');
-    const chiamate = await timerConSeguito(app, page);
-    expect(chiamate[0]).toContain('e poi dimmi che ore sono');
+    await timerConSeguito(app, page, { lettoPrima: true });
   } finally {
     await app.evaluate(() => { if (globalThis.__fetchPrimaDeiCambi) globalThis.fetch = globalThis.__fetchPrimaDeiCambi; });
     await ripristina(app);
