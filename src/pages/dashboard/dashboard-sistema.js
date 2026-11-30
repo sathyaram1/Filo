@@ -168,8 +168,6 @@
       if (ev) contaGesto(ev);
       else if (global.SN_GESTI) contaVoce(v, 'trascina_in_chat');
     });
-    if (v === 'ora') host.append(el, riga);
-    else riga.appendChild(el);
     return { el, icona, testo, chiaveIcona: null };
   }
 
