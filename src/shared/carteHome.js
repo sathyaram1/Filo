@@ -293,21 +293,55 @@
 
   const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-  // Le stesse mosse delle carte, sui tasti di «altro»: «togli» lo mette nel «+», «aggiungi» lo rimette in vista.
+  const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
+  // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
+  const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
+
+  // `id` nel posto `cella`: chi ci stava prende il posto lasciato libero, così nient'altro si muove. Se `id` arriva da
+  // fuori della griglia chi ci stava va nel primo posto libero, o nel «+» se non ce n'è.
+  function posa(l, id, cella) {
+    const griglia = l.griglia.slice();
+    let riposti = l.riposti.filter((x) => x !== id);
+    const da = griglia.indexOf(id);
+    const chi = griglia[cella];
+    if (da >= 0) griglia[da] = null;
+    griglia[cella] = id;
+    if (chi && chi !== id) {
+      const libero = da >= 0 ? da : griglia.indexOf(null);
+      if (libero >= 0) griglia[libero] = chi;
+      else riposti = [...riposti, chi];
+    }
+    return { ...l, griglia, riposti };
+  }
+
+  // Le mosse sulle app della griglia (tasti, voci del computer, carte tolte): «togli» le mette nel «+», «aggiungi» le
+  // riporta nel primo posto libero, «sposta» le porta in un posto (`cella`, quello di `rif` o un `verso`).
   // → [layout, errore?]
-  function mossaTasto(l, tipo, id, verso, rif) {
-    if (tipo === 'togli') return [{ ...l, tasti: l.tasti.filter((x) => x !== id), riposti: [...l.riposti.filter((x) => x !== id), id] }];
-    if (tipo === 'aggiungi') {
-      const dove = verso === 'cima' ? l.tasti.filter((x) => x !== id)[0] ?? null : rif;
-      return [{ ...l, tasti: inserisci(l.tasti, id, dove), riposti: l.riposti.filter((x) => x !== id) }];
+  function mossaGriglia(l, tipo, id, m, rif) {
+    const dove = l.griglia.indexOf(id);
+    const cella = cellaValida(m.cella);
+    const suRif = rif && rif !== id && l.griglia.includes(rif) ? l.griglia.indexOf(rif) : null;
+    if (tipo === 'togli') {
+      if (ID_SISTEMA.includes(id)) return [l, 'le voci del computer non vanno nel «+»: si nascondono dalla loro impostazione'];
+      return [{ ...l, griglia: l.griglia.map((x) => (x === id ? null : x)), riposti: [...l.riposti.filter((x) => x !== id), id] }];
     }
-    if (tipo === 'sposta') {
-      if (!l.tasti.includes(id)) return [l, 'il tasto è nel «+»: prima va rimesso in vista'];
-      const dove = verso ? primaDa(l.tasti, id, verso) : rif;
-      if (dove === undefined) return [l, 'verso sconosciuto'];
-      return [{ ...l, tasti: inserisci(l.tasti, id, dove) }];
+    if (tipo !== 'aggiungi' && tipo !== 'sposta') return [l, 'mossa sconosciuta'];
+    if (tipo === 'aggiungi' && cella == null && suRif == null && !m.verso) {
+      if (dove >= 0) return [l];
+      const libero = l.griglia.indexOf(null);
+      if (libero < 0) return [l, 'la griglia è piena: prima metti un\'app nel «+»'];
+      return [posa(l, id, libero)];
     }
-    return [l, 'mossa sconosciuta'];
+    if (cella != null) return [posa(l, id, cella)];
+    if (suRif != null) return [posa(l, id, suRif)];
+    if (m.verso === 'cima') return [posa(l, id, 0)];
+    if (m.verso === 'fondo') return [posa(l, id, CELLE - 1)];
+    if (!m.verso) return [l, 'dove? serve un verso, un posto da 1 a 20 o un\'altra app della griglia'];
+    if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, 'verso sconosciuto'];
+    if (dove < 0) return [l, 'è nel «+»: prima va rimessa in vista'];
+    const meta = dove + PASSI[m.verso];
+    if (meta < 0 || meta >= CELLE) return [l, 'è già al bordo della griglia'];
+    return [posa(l, id, meta)];
   }
 
   // Una mossa → { layout, cambiato, errore? }. Una mossa che non si può fare dice perché e lascia tutto com'era.
