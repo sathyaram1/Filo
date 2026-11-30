@@ -207,6 +207,7 @@
     return {
       testo: lista && lista.length ? String(lista.length) : '',
       hover: 'Bluetooth acceso',
+      breve: lista && lista.length ? `${lista.length} ${lista.length === 1 ? 'collegato' : 'collegati'}` : 'Acceso',
       icona: 'bluetooth',
       spento: false,
       dettaglio: righe,
