@@ -78,7 +78,10 @@ const pose = (menu) => menu.valuta(() => {
     proposta: r(m.querySelector('.sn-menu-correction')),
     nome: r(nome),
     altezza: r(m)[3],
-    righeDelNome: Math.round(nome.getBoundingClientRect().height / parseFloat(getComputedStyle(nome).lineHeight)),
+    righeDelNome: (() => {
+      const s = getComputedStyle(nome);
+      return Math.round((nome.getBoundingClientRect().height - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)) / parseFloat(s.lineHeight));
+    })(),
   };
 });
 
