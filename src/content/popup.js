@@ -1132,23 +1132,13 @@
         // E va letto in italiano: la riga grezza del servizio («OpenRouter 402:
         // {…}») non dice niente a chi ha finito i crediti (#663).
         // Una trascrizione fermata a metà tiene il testo scritto, con l'errore sotto.
-        if (trascrizione && buf.trim()) {
-          scrollaConservando(popup, () => {
-            bubble.text.innerHTML = renderMarkdown(buf);
-            tastoCopia(bubble.wrap, buf);
-            const nota = document.createElement('div');
-            nota.className = 'sn-key-fallback sn-msg-error';
-            bubble.wrap.appendChild(nota);
-            scriviErrore(nota, m);
-          }, true);
-          domandeSulTesto();
-          try { onAssistantDone && onAssistantDone(buf); } catch (_) {}
-        } else {
-          scrollaConservando(popup, () => {
-            scriviErrore(bubble.text, m);
-            bubble.wrap.classList.add('sn-msg-error');
-          }, true);
-        }
+        const resta = trascrizione && buf.trim();
+        scrollaConservando(popup, () => {
+          if (resta) { bubble.text.innerHTML = renderMarkdown(buf); tastoCopia(bubble.wrap, buf); }
+          scriviErrore(resta ? bubble.wrap.appendChild(Object.assign(document.createElement('div'), { className: 'sn-key-fallback sn-msg-error' })) : bubble.text, m);
+          if (!resta) bubble.wrap.classList.add('sn-msg-error');
+        }, true);
+        if (resta) { domandeSulTesto(); try { onAssistantDone && onAssistantDone(buf); } catch (_) {} }
         popup.activePort = null;
       }
     });
