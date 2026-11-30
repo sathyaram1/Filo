@@ -2034,7 +2034,8 @@
     const riga = (s) => {
       const c = proposta(s);
       return {
-        hidden: c === undefined,
+        hidden: false,
+        perche: perche(s),
         label: c === undefined ? '' : etichetta(s, c),
         loading: false,
         onClick: c === undefined ? null : () => SpellCheck.correggi(editableEl, s, c),
