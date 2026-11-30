@@ -22,6 +22,8 @@ async function home(app, tranne = null) {
 const manda = (page, msg) => page.evaluate((m) => new Promise((ok) => chrome.runtime.sendMessage(m, (r) => ok(r))), msg);
 const crediti = (page) => page.locator('#accade .dash-carta[data-chiave="crediti"]');
 const visibili = (page) => page.locator('.dash-carta:visible').evaluateAll((ns) => ns.map((n) => n.dataset.chiave));
+// Le app della griglia che si vedono: al primo incontro solo le voci del computer.
+const appVisibili = (page) => page.locator('#altro .dash-altro-app:visible').evaluateAll((ns) => ns.map((n) => n.dataset.id));
 
 async function stubModelli(app) {
   await app.evaluate(() => {
