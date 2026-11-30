@@ -87,7 +87,7 @@
     } catch (_) {
       throw errore('MEDIA_ILLEGGIBILE', 'Il file non contiene un audio che si possa leggere: forse non è un audio o un video, o il formato non è supportato.');
     }
-    if (buf.duration > MAX_S) throw troppoLungo(buf.duration);
+    if (buf.duration > maxS) throw troppoLungo(buf.duration, maxS);
     const canali = buf.numberOfChannels;
     const mono = new Float32Array(buf.length);
     for (let c = 0; c < canali; c++) {
