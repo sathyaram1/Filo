@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.2.314', date: '2026-11-30',
+      fixes: [
+        { testo: 'Nel tasto destro di una parola sbagliata la correzione ha il suo motivo scritto subito sotto, in grigio. Il nome delle icone compare sopra di loro, con la combinazione di tasti sulla stessa riga, e passandoci sopra non si sposta più niente. «Aggiungi al dizionario» ha un\'icona sua, che non si confonde col «+».', segnalazione: 2782 },
+      ],
+    },
+    {
       version: '0.2.313', date: '2026-11-29',
       features: [
         { testo: 'Se chiudi la finestrella di «Continua con Google» senza entrare, la scheda non si ricarica più. Se entri, la scheda si aggiorna anche sui siti che ti aprono una sessione appena arrivi, come molti negozi.', segnalazione: 1725 },
