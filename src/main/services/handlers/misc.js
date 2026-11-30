@@ -405,10 +405,8 @@ module.exports = function register(on, ctx) {
     if (!require('../funzioniBuild').salvaVideoInStreaming) return { ok: false, spento: true };
     const wc = sender && sender.wc;
     if (!wc || wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
-    let pagina = '';
-    try { pagina = String((sender.frame && sender.frame.url) || sender.url || ''); } catch (_) { pagina = String(sender.url || ''); }
-    if (!/^https?:\/\//i.test(pagina)) return { ok: false, motivo: 'sito', frase: Streaming.frase('sito') };
-    const url = Streaming.indirizzoDaSalvare(pagina, typeof msg.indirizzo === 'string' ? msg.indirizzo.slice(0, 4000) : '');
+    const url = Streaming.indirizzoPerScheda(sender, msg.indirizzo);
+    if (!url) return { ok: false, motivo: 'sito', frase: Streaming.frase('sito') };
     return Streaming.salva({
       url,
       titolo: typeof msg.titolo === 'string' ? msg.titolo.slice(0, 400) : '',
