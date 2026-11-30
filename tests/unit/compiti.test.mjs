@@ -36,6 +36,9 @@ test('etichetta: l\'istanza di un ricorrente col suo nome, un\'unione coi numeri
   assert.equal(K.etichetta({ id: 'C-13', tipo: 'unione', titolo: '', feedbackNums: ['#12', '#15'] }), 'C-13 · Unione di #12, #15', 'senza titolo lo dicono i numeri');
   assert.match(K.urgenzaTesto({ tipo: 'ricorrente', urgenza: 30 }), /ricorrente/);
   assert.match(K.urgenzaTesto({ tipo: 'unione', urgenza: 20 }), /unioni/);
+  for (const tipo of ['smistamento', 'risposta']) {
+    assert.equal(K.urgenzaTesto({ tipo, urgenza: 66 }), 'Urgenza 66, sopra ogni feedback: una domanda per te aspetta questo compito', tipo);
+  }
 });
 
 test('perché aspetta: la frase del server, o «non prima di» in ora italiana, solo per chi è in attesa', () => {
