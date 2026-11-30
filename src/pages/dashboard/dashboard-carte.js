@@ -1035,6 +1035,22 @@
     const pannello = el('div', 'dash-altro-fuori');
     pannello.id = 'altroFuori';
     pannello.hidden = !fuoriAperto;
+    // La X chiude il pannello come il «+» (#2780); il fuoco torna sul «+», che lo riapre.
+    const testa = el('div', 'dash-altro-fuori-testa');
+    const x = el('button', 'dash-pannello-x');
+    x.type = 'button';
+    x.id = 'altroFuoriChiudi';
+    x.title = 'Chiudi';
+    x.setAttribute('aria-label', 'Chiudi i tasti fuori vista');
+    x.appendChild(icona('close', 14));
+    x.addEventListener('click', () => {
+      fuoriAperto = false;
+      disegnaAltro();
+      const p = document.getElementById('altroPiu');
+      if (p) p.focus({ preventScroll: true });
+    });
+    testa.appendChild(x);
+    pannello.appendChild(testa);
     if (fuori.length) {
       const g = el('div', 'dash-altro-griglia');
       for (const v of fuori) g.appendChild(voceAltro(v, 'fuori'));
