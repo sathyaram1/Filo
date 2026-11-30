@@ -100,7 +100,7 @@ test('arrivati i crediti l’intervista resta sola, e chiusa l’accoglienza com
   await expect(page.locator('.dash-bubble-filo').first()).toContainText('Ciao, sono Filo', { timeout: 10_000 });
   await expect(crediti(page)).toHaveCount(0, { timeout: 10_000 });
   await expect(page.locator('#tieni')).toBeHidden();
-  await expect(page.locator('#altro')).toBeHidden();
+  await expect(page.locator('#altroPiu')).toBeHidden();
   await page.screenshot({ path: 'tests/.shots/1661-primo-incontro-intervista.png' });
 
   await page.locator('#skipOnboarding').click();
