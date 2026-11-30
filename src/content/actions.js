@@ -1794,7 +1794,7 @@
     };
   }
 
-  // «Trascrivi» (#1660) sta in content/trascriviMediaPagina.js, su richiesta; qui solo il clic che fa partire un vocale.
+  // «Trascrivi» (#1660) sta in trascriviMediaPagina.js, su richiesta; qui il clic che fa partire un vocale.
   const aiutiMedia = { isAudioEl, mediaSrc, politicheReferrer, indirizzoDelVideo, ultimoMouse: () => deps.getLastMouseEvent() };
   const trascriviMedia = (el, link = null) => global.SN_TRASCRIVI_MEDIA_PAGINA.trascrivi(el, aiutiMedia, link);
   const mediaDelLettore = (target) => global.SN_TRASCRIVI_MEDIA_PAGINA?.mediaDelLettore(target, aiutiMedia) || null;
