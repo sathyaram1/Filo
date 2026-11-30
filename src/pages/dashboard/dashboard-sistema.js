@@ -1,6 +1,6 @@
-// Ora, batteria, rete, Bluetooth e volume in fondo alla colonna destra della home (#873); dal loro riquadro si comandano (#874).
-// Non legge il computer e non lo comanda (lo fa il main, dalla stessa porta della chat) e non sceglie le parole
-// (src/shared/sistema.js): disegna, e si aggiorna senza rifare i nodi. Il DOM lo tocca init().
+// Ora, batteria, rete, Bluetooth e volume come app della griglia della home (#873, #2781); dal loro riquadro si comandano (#874).
+// Non legge il computer e non lo comanda (lo fa il main, dalla stessa porta della chat), non sceglie le parole
+// (src/shared/sistema.js) e non decide il posto (dashboard-carte.js): disegna le voci e le aggiorna senza rifare i nodi.
 (function (global) {
   'use strict';
 
@@ -10,13 +10,14 @@
   const NOMI = { ora: "l'ora", batteria: 'la batteria', rete: 'la rete', bluetooth: 'il Bluetooth', volume: 'il volume' };
   // Il main legge finché qualcuno chiede: una home in vista chiede più spesso di quanto il lettore si addormenti.
   const RICHIAMO_MS = 30 * 1000;
-  const ICONA_PX = 16;
+  const ICONA_PX = 20;
 
   let send = null;
   let MSG = null;
-  let host = null;
-  let riga = null;
   let ICONS = {};
+  // Chi tiene la griglia, da avvisare quando una voce compare o sparisce.
+  let cambiate = null;
+  let mostrateFirma = '';
   let stato = null;
   let visibili = { ora: true, batteria: true, rete: true, bluetooth: true, volume: true };
   const voci = {};
