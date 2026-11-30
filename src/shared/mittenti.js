@@ -96,24 +96,22 @@
   });
 
   /**
-   * Chi l'ha scritto, in parole, per il giudice di priorità; `automatico` mette il tetto alla priorità (routine e
-   * rilievi automatici dell'app; non la sessione locale, che vale come l'owner). PURA.
+   * Chi l'ha scritto, in parole, per il giudice di priorità. Solo testo: il tetto alla priorità lo decide il giudice
+   * del server dalla classe (#2713.1), e qui non si ripete. PURA.
    */
   function provenienza(doc) {
     const m = mittenteDi(doc) || voce('utente');
     switch (m.classe) {
-      case 'owner': return { testo: 'l\'owner', automatico: false };
-      case 'sessione_locale': return { testo: 'Claude in una sessione locale con l\'owner (vale come l\'owner)', automatico: false };
-      case 'routine': return { testo: DA_RUOLO[m.ruolo] || 'un\'automazione', automatico: true };
-      case 'server': return { testo: 'un allarme del server di Filo', automatico: false };
-      case 'test': return { testo: 'un agente che collauda l\'app', automatico: false };
+      case 'owner': return { testo: 'l\'owner' };
+      case 'sessione_locale': return { testo: 'Claude in una sessione locale con l\'owner (vale come l\'owner)' };
+      case 'routine': return { testo: DA_RUOLO[m.ruolo] || 'un\'automazione' };
+      case 'server': return { testo: 'un allarme del server di Filo' };
+      case 'test': return { testo: 'un agente che collauda l\'app' };
       case 'filo_per_utente': {
         const auto = /^auto:/i.test(String((doc && doc.clientId) || ''));
-        return auto
-          ? { testo: 'un rilievo automatico dell\'app', automatico: true }
-          : { testo: 'Filo stesso, durante una chat con un utente', automatico: false };
+        return { testo: auto ? 'un rilievo automatico dell\'app' : 'Filo stesso, durante una chat con un utente' };
       }
-      default: return { testo: 'un utente', automatico: false };
+      default: return { testo: 'un utente' };
     }
   }
 
