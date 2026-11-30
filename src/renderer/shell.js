@@ -1644,12 +1644,12 @@
       const { r } = croce;
       const vicino = e.clientX >= r.left - MARGINE_CROCE && e.clientX <= r.right + MARGINE_CROCE
         && e.clientY >= r.top - MARGINE_CROCE && e.clientY <= r.bottom + MARGINE_CROCE;
-      if (vicino && state.tabs.some((t) => t.id === croce.id)) api.tabs.close(croce.id, 'pulsante_x');
+      if (vicino) clicSullaCroce(croce.id);
       return;
     }
     const s = schedaDellEvento(e);
     if (!s) return;
-    if (e.target.closest('.close')) { api.tabs.close(s.t.id, 'pulsante_x'); return; }
+    if (e.target.closest('.close')) { clicSullaCroce(s.t.id); return; }
     if (e.target.closest('.tab-alert')) { api.tabs.setMuted(s.t.id); return; }
     const zitto = clicZittito && clicZittito.gesto === gestoStriscia ? clicZittito : null;
     clicZittito = null;
