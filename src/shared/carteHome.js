@@ -36,16 +36,28 @@
   // Con la Bacheca in pausa (#1592) il suo tasto porta alle sole segnalazioni dell'utente: così lo vedono la home e
   // l'agente.
   const SEGNALAZIONI = { id: 'bacheca', titolo: 'Segnalazioni', icona: 'feedback', url: 'filo://board/board.html#segnalazioni' };
-  // I tasti di «altro» (#2372): le app, la ricerca nel filo e i comandi che stavano in alto a destra. Il «+» non è un
-  // tasto: è fisso e tiene quelli fuori vista. `fuori`: di serie sta nel «+».
+  // I tasti della griglia (#2372): le app, la ricerca nel filo e i comandi che stavano in alto a destra. Il «+» non è un
+  // tasto: è fisso nell'ultimo posto e tiene quelli fuori vista.
   const TASTI = [
     { id: 'cerca', titolo: 'Cerca nel filo', icona: 'search', nomi: ['cerca', 'cerca nel filo', 'ricerca', 'ricerca nel filo', 'lente'] },
     ...APP,
     { id: 'impostazioni', titolo: 'Impostazioni', icona: 'options', comando: 'settings', nomi: ['impostazioni', 'opzioni', 'ingranaggio', 'menu delle impostazioni'] },
-    { id: 'profilo', titolo: 'Profilo', icona: 'user', comando: 'account', fuori: true, nomi: ['profilo', 'account', 'accedi', 'avatar'] },
+    { id: 'profilo', titolo: 'Profilo', icona: 'user', comando: 'account', nomi: ['profilo', 'account', 'accedi', 'avatar'] },
   ];
+  // Le voci del computer (#873) sono app della griglia (#2781): si spostano come le altre, ma si mostrano e si nascondono
+  // con l'impostazione `homeSistema`, che decide anche se il main le legge. A parole valgono solo i nomi esatti.
+  const SISTEMA = [
+    { id: 'ora', titolo: 'Ora', icona: 'timer', nomi: ['ora', 'orologio', 'data e ora'] },
+    { id: 'rete', titolo: 'Rete', icona: 'wifi', nomi: ['rete', 'wifi', 'wi-fi', 'internet'] },
+    { id: 'bluetooth', titolo: 'Bluetooth', icona: 'bluetooth', nomi: ['bluetooth'] },
+    { id: 'volume', titolo: 'Volume', icona: 'volume', nomi: ['volume', 'audio'] },
+    { id: 'batteria', titolo: 'Batteria', icona: 'battery', nomi: ['batteria'] },
+  ];
+  // La griglia (#2781): tre colonne per sette righe, l'ultimo posto è del «+». Un posto vuoto è un buco voluto.
+  const COLONNE = 3;
+  const CELLE = 20;
 
-  const VERSIONE = 1;
+  const VERSIONE = 2;
   // Chiavi di carte di sinistra già passate (download di ieri, timer finiti): ordine e «tolta» sono solo
   // promemoria di com'erano, e oltre questi numeri cade il più vecchio.
   const TETTO_ORDINE = 200;
