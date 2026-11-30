@@ -263,6 +263,12 @@
     popup_transcribe_video_title: 'Trascrizione del video',
     popup_transcribe_reading: 'Leggo l\'audio…',
     popup_transcribe_progress: 'Trascrivo: %s di %s',
+    // Un video in streaming (#1815): l'audio lo prende yt-dlp, come «Salva video come…».
+    popup_transcribe_fetching: 'Prendo l\'audio dal sito…',
+    popup_transcribe_fetching_pct: 'Prendo l\'audio dal sito: %s',
+    transcribe_stream_failed: 'Non ho potuto prendere l\'audio di questo video. %s',
+    transcribe_stream_off: 'Questo video arriva a segmenti, e in questa versione di Filo il suo audio non si può prendere.',
+    transcribe_stream_alternative: 'Se la pagina ha sottotitoli o una trascrizione scritta, chiedi a Filo di leggerla.',
     popup_transcribe_duration: 'Durata %s',
     popup_transcribe_empty: 'Nell\'audio non si sente parlato.',
     popup_transcribe_prompt: 'Questa è la trascrizione di un audio della pagina %s. Rispondi alle domande che seguono su di lei.',
