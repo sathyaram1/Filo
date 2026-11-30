@@ -48,7 +48,7 @@ async function computerFinto(app, { stato = PARTENZA, dispositivi = [], ritardo 
 }
 
 const chiamate = (app) => app.evaluate(() => globalThis.__pcChiamate);
-const voce = (page, v) => page.locator(`#sistema .dash-sis-voce[data-voce="${v}"]`);
+const voce = (page, v) => page.locator(`#altro .dash-sis-voce[data-voce="${v}"]`);
 const riquadro = (page) => page.locator('.dash-sis-box');
 const opzione = (page, testo) => riquadro(page).locator('.sn-select-option', { hasText: testo });
 
