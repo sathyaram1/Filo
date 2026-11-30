@@ -616,7 +616,7 @@ const ESCAPE = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#
 const testoHTML = (v) => String(v == null ? '' : v).replace(/[<>&"']/g, (ch) => ESCAPE[ch]);
 
 // ── Il menu a icone (#2555): `{ type: 'griglia' }` in testa lo chiede. Le azioni sono icone, il nome sta in una riga
-// fissa sotto («nome · tasto»), e restano testo solo le righe che informano (`info: true`). Regole:
+// fissa sopra («nome · tasto», #2782), e restano testo solo le righe che informano (`info: true`). Regole:
 // patterns/il-tasto-destro-e-a-icone.md.
 const CELLA = 36;
 const COLONNE_MAX = 6;
