@@ -34,7 +34,7 @@ async function casa(app) {
   // La foto della colonna prima di toccarla: la stessa su main, per il confronto prima/dopo.
   await page.waitForFunction(() => document.querySelector('[data-voce="batteria"]:not([hidden])'), null, { timeout: 8_000 });
   await page.screenshot({ path: join(SHOTS, '2781-colonna.png') });
-  console.log('LARGO0', await page.evaluate(() => { const r = document.getElementById('right'); return [r.scrollWidth, r.clientWidth]; }));
+  console.log('LARGO0', await page.evaluate(() => { const r = document.getElementById('right'); const lim = r.getBoundingClientRect().left + r.clientWidth; return [r.scrollWidth, r.clientWidth, [...r.querySelectorAll('*')].filter((n) => n.getBoundingClientRect().right > lim + 0.5).map((n) => `${n.tagName}.${n.className}:${Math.round(n.getBoundingClientRect().right - lim)}`).slice(0, 8)]; }));
   await expect(cella(page, 'batteria')).toHaveCount(1, { timeout: 8_000 });
   return page;
 }
