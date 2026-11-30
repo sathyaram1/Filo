@@ -1600,6 +1600,13 @@
     if (Number.isFinite(a.icona)) g.style.setProperty('--sn-icona', `${a.icona}px`);
     g.__snColonne = Number.isFinite(a.colonne) ? a.colonne : null;
     g.__snRiposo = String(it.oggetto || '');
+    // Il nome sta sopra le icone, sempre al suo posto (#2782): cambiare testo non sposta le icone né quello che segue.
+    const nome = document.createElement('div');
+    nome.className = 'sn-menu-nome sn-menu-nome-riposo';
+    nome.setAttribute('aria-live', 'polite');
+    nome.textContent = g.__snRiposo;
+    if (it.vuota) nome.hidden = true;
+    g.appendChild(nome);
     const row = document.createElement('div');
     row.className = 'sn-menu-row';
     row.setAttribute('role', 'group');
