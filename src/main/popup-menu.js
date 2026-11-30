@@ -674,7 +674,7 @@ function grigliaHTML(entries) {
     html += `<button class="item cella${sub ? ' con-varianti' : ''}" data-v="${testoHTML(valore)}" aria-label="${nome}"` +
       ` data-nome="${detto}" data-tasto="${tasti[k]}"${sub}><span class="ico">${ico}</span>${lbl}</button>`;
   });
-  html += '</div><div class="nome" aria-live="polite"></div>';
+  html += '</div>';
   for (const e of info) html += `<div class="item disabled info">${testoHTML(e.label || '')}</div>`;
   for (const e of righe) {
     const ico = iconSvg(e.icon, 16);
