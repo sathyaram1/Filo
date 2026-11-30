@@ -1617,6 +1617,20 @@
   // e la apriva invece di chiuderla (#2382). Vale il rilascio vicino alla X; più lontano il gesto è annullato.
   const MARGINE_CROCE = 8;
   let crocePremuta = null; // { id, r, gesto }
+  // Il lucchetto sbloccato lascia al suo posto la X (#2779): il secondo clic di un doppio clic non chiude la scheda.
+  const DOPPIO_CLIC_MS = 500;
+  let sbloccataOra = null; // { id, t }
+  function clicSullaCroce(id) {
+    const t = state.tabs.find((x) => x.id === id);
+    if (!t) return;
+    if (t.bloccata) {
+      sbloccataOra = { id, t: performance.now() };
+      api.tabs.blocca(id, false);
+      return;
+    }
+    if (sbloccataOra && sbloccataOra.id === id && performance.now() - sbloccataOra.t < DOPPIO_CLIC_MS) return;
+    api.tabs.close(id, 'pulsante_x');
+  }
   tabsEl.addEventListener('mousedown', (e) => {
     const s = schedaDellEvento(e);
     const x = s && e.button === 0 ? e.target.closest('.close') : null;
