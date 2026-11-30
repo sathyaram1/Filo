@@ -151,8 +151,9 @@ test('il collegamento scritto nella fila: solo indirizzi del web e della posta',
 
 test('ogni tipo di elemento ha la sua fila: anche un filmato o un audio, e il campo col solo cursore', () => {
   const l = D.migra(undefined).layout;
-  assert.deepEqual(D.filaDi(l, 'media').fila.slice(0, 6), ['media:playPause', 'media:mute', 'media:speed', 'media:save', 'media:openTab', 'media:copy']);
-  assert.deepEqual(D.filaDi(l, 'media').altro.slice(0, 4), ['media:transcribe', 'media:loop', 'media:pip', 'media:controls']);
+  // «Trascrivi» sta nella fila (#1660): la segnalazione la vuole al tasto destro, non dietro il «+».
+  assert.deepEqual(D.filaDi(l, 'media').fila.slice(0, 7), ['media:playPause', 'media:mute', 'media:speed', 'media:transcribe', 'media:save', 'media:openTab', 'media:copy']);
+  assert.deepEqual(D.filaDi(l, 'media').altro.slice(0, 3), ['media:loop', 'media:pip', 'media:controls']);
   assert.deepEqual(D.filaDi(l, 'cursore').fila.slice(0, 2), ['cursore:paste', 'cursore:dictate']);
   require(join(ROOT, 'src', 'shared', 'icons.js'));
   for (const id of Object.keys(D.AZIONI)) assert.equal(typeof globalThis.SN_ICONS[D.AZIONI[id].icona], 'function', `${id}: il disegno ${D.AZIONI[id].icona} non c'è`);
