@@ -124,6 +124,7 @@ test('il nome dell\'icona sta sopra le icone, in una riga con la combinazione: p
   const combinazione = menu.locator('.sn-menu-nome .sn-menu-nome-nota');
   await expect(combinazione).toHaveText(/Ctrl\+V|⌘V|Cmd\+V/);
   const sopra = await pose(menu);
+  console.log(JSON.stringify({ riposo, sopra, css: await menu.valuta(() => { const n = document.querySelector('.sn-menu-nome'); const s = getComputedStyle(n); return [s.height, s.minHeight, s.lineHeight, n.innerHTML]; }) }));
   expect(sopra.righeDelNome, 'una riga sola').toBe(1);
   expect(sopra.icone, 'le icone restano ferme').toEqual(riposo.icone);
   expect(sopra.proposta[1], 'la proposta resta ferma').toBe(riposo.proposta[1]);
