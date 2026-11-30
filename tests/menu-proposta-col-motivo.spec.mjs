@@ -115,6 +115,7 @@ test('il nome dell\'icona sta sopra le icone, in una riga con la combinazione: p
   await batti(page, 'la barra a destra parti dal alto con le app ');
   const menu = await menuSullErrore(page, 'parti');
   const riposo = await pose(menu);
+  expect(riposo.righeDelNome).toBe(1);
   expect(riposo.nome[1] + riposo.nome[3], 'il nome sta sopra le icone').toBeLessThanOrEqual(Math.min(...riposo.icone.map((i) => i[1])) + 1);
   await page.screenshot({ path: resolve(SHOTS, '2782-nome-riposo.png') });
   // Incolla porta la sua combinazione di sempre: accanto al nome, non sotto.
