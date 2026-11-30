@@ -375,18 +375,20 @@
     d = deps;
     host = deps.host;
     if (!host) return;
-    // Non un <label>: il clic sul riquadro premerebbe la lente, che chiude.
+    // La lente dice cos'è il campo e ci porta il fuoco; chiude la X accanto (#2780), come Esc.
+    const riga = el('div', 'dash-cerca-riga');
     const box = el('div', 'dash-cerca-campo');
-    box.addEventListener('mousedown', (e) => { if (e.target === box) { e.preventDefault(); campo.focus(); } });
-    // La lente è il tasto della ricerca rimasto in cima alla colonna: un clic la chiude, come Esc.
-    const ic = el('button', 'dash-cerca-lente');
-    ic.type = 'button';
-    ic.id = 'cercaChiudi';
-    ic.title = 'Chiudi la ricerca';
-    ic.setAttribute('aria-label', 'Chiudi la ricerca');
-    ic.setAttribute('aria-pressed', 'true');
+    box.addEventListener('mousedown', (e) => { if (!e.target.closest('input')) { e.preventDefault(); campo.focus(); } });
+    const ic = el('span', 'dash-cerca-lente');
+    ic.setAttribute('aria-hidden', 'true');
     ic.innerHTML = icona('search', 16);
-    ic.addEventListener('click', (e) => { e.preventDefault(); chiudi(); });
+    const x = el('button', 'dash-pannello-x');
+    x.type = 'button';
+    x.id = 'cercaChiudi';
+    x.title = 'Chiudi';
+    x.setAttribute('aria-label', 'Chiudi la ricerca');
+    x.innerHTML = icona('close', 14);
+    x.addEventListener('click', (e) => { e.preventDefault(); chiudi(); });
     campo = el('input', 'dash-cerca-input');
     campo.id = 'cercaInput';
     campo.type = 'search';
