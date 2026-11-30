@@ -1122,7 +1122,9 @@
           }
           notaRipiego(bubble.text, m.keyFallback);
           notaInterrotta(bubble.text, m.finishReason, () => continuaRisposta(popup));
-          setMeta(popup, `${durata ? `${durata} • ` : ''}${I18n.t('popup_model')}: ${popup.model} • ${I18n.t('popup_estimated_cost')}: €${eur.toFixed(4)}`);
+          // I sottotitoli di YouTube (#1815) non li ha scritti un modello: la riga dice da dove vengono.
+          setMeta(popup, `${durata ? `${durata} • ` : ''}${m.fonte ? String(m.fonte)
+            : `${I18n.t('popup_model')}: ${popup.model} • ${I18n.t('popup_estimated_cost')}: €${eur.toFixed(4)}`}`);
         });
         // Le domande sulla trascrizione vanno a un modello che risponde, non di nuovo a quello che trascrive.
         if (trascrizione) popup.action = ACTIONS.EXPLAIN_DEEP;
