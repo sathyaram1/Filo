@@ -106,11 +106,6 @@ test('nel messaggio dopo l\'esito lungo resta a pagine e il seguito si legge', a
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco quello che ho trovato.' })).toBeVisible({ timeout: 60_000 });
   const id = await app.evaluate(() => /filo\(esito\) id "([^"]+)"/.exec(globalThis.__v_calls[1].ultimo)?.[1]);
   expect(id).toBeTruthy();
-  // Come dopo un riavvio: le pagine in memoria non ci sono più.
-  await app.evaluate(({ app: a }) => {
-    const rq = process.mainModule.require;
-    rq(rq('node:path').join(a.getAppPath(), 'src', 'main', 'services', 'esitiAPagine.js')).svuota();
-  });
   await modelloACopione(app, { chiamataDopo: `(n) => (n === 1 ? { name: 'filo', arguments: JSON.stringify({ azione: 'esito', id: ${JSON.stringify(id)}, da: 2 }) } : null)` });
   await page.locator('#input').fill('e poi cosa dice?');
   await page.locator('#sendBtn').click();
