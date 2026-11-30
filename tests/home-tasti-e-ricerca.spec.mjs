@@ -1,6 +1,6 @@
-// #2372 — i tasti di «altro» si compongono (si spostano, vanno nel «+» fisso e ne tornano, anche dopo il riavvio e a
-// parole), e la ricerca nel filo è un tasto: prende la colonna, mostra al centro il risultato scelto, Esc la chiude e
-// il fuoco torna nella chat. Le foto (chiara, scura, col «+» aperto, con la ricerca) vanno in tests/.shots/.
+// #2372, #2781 — i tasti della griglia si compongono (si spostano, vanno nel «+» fisso e ne tornano, anche dopo il
+// riavvio e a parole), e la ricerca nel filo è un tasto: prende la colonna, mostra al centro il risultato scelto, Esc la
+// chiude e il fuoco torna nella chat. Le foto (chiara, scura, col «+» aperto, con la ricerca) vanno in tests/.shots/.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
 import { _electron as electron } from '@playwright/test';
