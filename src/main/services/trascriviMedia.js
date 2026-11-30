@@ -465,7 +465,7 @@ async function perLaChat({ url, da = 0, origin = '', schede = [], incognito = fa
   let r = RICORDATE.get(chiave);
   if (!r) {
     try {
-      r = await trascriviIndirizzo(indirizzo, { origin, schede });
+      r = await trascriviIndirizzo(indirizzo, { origin, schede, analizza });
     } catch (e) {
       return { executed: false, kept: true, output: { errore: (e && e.code) || 'trascrizione', frase: (e && e.message) || 'La trascrizione non è riuscita.' } };
     }
