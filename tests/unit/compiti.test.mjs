@@ -37,7 +37,7 @@ test('etichetta: l\'istanza di un ricorrente col suo nome, un\'unione coi numeri
   assert.match(K.urgenzaTesto({ tipo: 'ricorrente', urgenza: 30 }), /ricorrente/);
   assert.match(K.urgenzaTesto({ tipo: 'unione', urgenza: 20 }), /unioni/);
   for (const tipo of ['smistamento', 'risposta']) {
-    assert.equal(K.urgenzaTesto({ tipo, urgenza: 66 }), 'Urgenza 66, sopra ogni feedback: una domanda per te aspetta questo compito', tipo);
+    assert.equal(K.urgenzaTesto({ tipo, urgenza: 66 }), 'Urgenza 66, sopra ogni feedback perché lavora su una tua domanda', tipo);
   }
 });
 
