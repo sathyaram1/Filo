@@ -1,4 +1,4 @@
-// Le carte della home (#870): il catalogo di quelle che l'utente tiene a destra, le app di «altro» e le mosse
+// Le carte della home (#870): il catalogo di quelle che l'utente tiene a destra, la griglia delle app (#2781) e le mosse
 // che cambiano la disposizione. Logica pura: niente storage né DOM, salva il main e disegna la home.
 // Regole: patterns/le-carte-della-home-hanno-un-contratto-unico.md
 (function (global) {
