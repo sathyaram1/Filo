@@ -323,7 +323,7 @@ async function dalloStreamingPerLaChat(url, wc = null) {
     return {
       esito: {
         errore: 'streaming',
-        frase: `Il video di ${url} arriva a segmenti, e il suo audio non si è potuto prendere: ${e.message}`,
+        frase: `${url} arriva in streaming a segmenti. ${e.perche || e.message}`,
         alternativa: 'Se la pagina ha sottotitoli o una trascrizione scritta, web(leggi) la può leggere: proponilo all\'utente.',
       },
     };
