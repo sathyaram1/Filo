@@ -90,7 +90,7 @@ test('tasto destro su un tasto: sposta, metti nel «+», rimetti in vista; e a p
   await expect(menu.principale).toBeVisible();
   expect(await menu.vociScritte()).toEqual(['Apri Memorie', 'Sposta prima', 'Sposta dopo', 'Metti nel «+»', 'Assegna una lettera']);
   await menu.scegli('Sposta prima');
-  await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'cronologia', 'scaricamenti', 'bacheca', 'impostazioni']);
+  await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'cronologia', 'scaricamenti', 'bacheca', 'impostazioni', 'profilo']);
   await tasto(page, 'cronologia').click({ button: 'right' });
   await menu.scegli('Metti nel «+»');
   await expect.poll(() => inVista(page)).not.toContain('cronologia');
