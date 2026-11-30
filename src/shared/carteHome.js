@@ -83,23 +83,40 @@
     return normalizza({});
   }
 
-  // Una carta o un tasto che il catalogo non conosceva quando l'utente ha salvato compare in fondo, o nel «+» se di
-  // serie sta lì: tolto è solo quello che l'utente ha tolto.
+  // Una carta o un'app che il catalogo non conosceva quando l'utente ha salvato prende il primo posto libero: tolto è
+  // solo quello che l'utente ha tolto. Nella griglia stanno i tasti, le voci del computer e le carte tolte; nel «+»
+  // (`riposti`) quello che l'utente ci ha messo, o che non ci sta più.
   function normalizza(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
     const tolte = unici(lista(r.tolte).filter((id) => IDS.includes(id)));
     const destra = unici(lista(r.destra).filter((id) => IDS.includes(id) && !tolte.includes(id)));
     for (const id of IDS) if (!destra.includes(id) && !tolte.includes(id)) destra.push(id);
-    const riposti = unici(lista(r.riposti).filter((id) => ID_TASTI.includes(id)));
-    const tasti = unici(lista(r.tasti).filter((id) => ID_TASTI.includes(id) && !riposti.includes(id)));
-    for (const t of TASTI) {
-      if (tasti.includes(t.id) || riposti.includes(t.id)) continue;
-      if (t.fuori) riposti.push(t.id);
-      else tasti.push(t.id);
+    const app = [...ID_TASTI, ...tolte, ...ID_SISTEMA];
+    const griglia = new Array(CELLE).fill(null);
+    let riposti;
+    if (Array.isArray(r.griglia)) {
+      riposti = unici(lista(r.riposti).filter((id) => app.includes(id)));
+      r.griglia.slice(0, CELLE).forEach((id, i) => {
+        if (app.includes(id) && !riposti.includes(id) && !griglia.includes(id)) griglia[i] = id;
+      });
+    } else {
+      // La disposizione di prima (#2781): i tasti in vista nel loro ordine, poi quello che stava nel «+», che adesso
+      // sta nella griglia.
+      riposti = [];
+      for (const id of unici([...lista(r.tasti), ...lista(r.riposti)])) {
+        const i = griglia.indexOf(null);
+        if (app.includes(id) && i >= 0) griglia[i] = id;
+      }
+    }
+    for (const id of app) {
+      if (griglia.includes(id) || riposti.includes(id)) continue;
+      const i = griglia.indexOf(null);
+      if (i >= 0) griglia[i] = id;
+      else riposti.push(id);
     }
     const sinistra = unici(lista(r.sinistra).filter(chiaveValida)).slice(0, TETTO_ORDINE);
     const nascoste = unici(lista(r.nascoste).filter(chiaveValida)).slice(-TETTO_NASCOSTE);
-    return { versione: VERSIONE, destra, tolte, tasti, riposti, sinistra, nascoste };
+    return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste };
   }
 
   function senzaAccenti(s) {
