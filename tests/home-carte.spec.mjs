@@ -385,7 +385,8 @@ test('un lavoro lungo in un’altra scheda compare a sinistra; «Vai» porta lì
 
 test('sulle carte di destra il clic fa quello che fa Invio', async ({ app }) => {
   const page = await home(app);
-  await page.locator('#tieni .dash-carta[data-tipo="editor"]').click({ position: { x: 150, y: 20 } });
+  // Lontano da «apri nel filo», in alto a destra: con la griglia sopra (#2781) la colonna scorre ed è più stretta.
+  await page.locator('#tieni .dash-carta[data-tipo="editor"]').click({ position: { x: 60, y: 20 } });
   await finestraCon(app, 'filo://editor/editor.html');
 });
 
