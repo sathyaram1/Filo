@@ -137,6 +137,37 @@ test('esplora un audio con la sorgente che non c\'è', async ({ app, openTab, te
   console.log('ESITO', await testoDelRiquadro(app, page), '|', await metaDelRiquadro(app, page), '|', await toast(page));
 });
 
+test('esplora un audio senza parlato e Copia', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await trascrittoreFinto(app);
+  await app.evaluate(() => { globalThis.SN_PROVIDER_OPENROUTER.transcribe = async () => ({ text: '  ', usage: { seconds: 5 }, generationId: null }); });
+  const src = testServer.asset(wav(5), 'audio/wav');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
+    <audio id="a" src="${src}" controls style="display:block;width:320px"></audio></body></html>`);
+  const menu = await apriMenu(page, '#a');
+  await menu.scegli('Trascrivi');
+  await page.waitForTimeout(4000);
+  const strato = await paginaDelloStrato(app, page);
+  console.log('SILENZIO', JSON.stringify(await testoDelRiquadro(app, page)), '|', await metaDelRiquadro(app, page), '| copia:', await strato.locator('.sn-popup .sn-msg-copia').count());
+  await strato.screenshot({ path: join('tests', '.shots', 'g4-silenzio.png') });
+});
+
+test('esplora Trascrivi due volte di fila sullo stesso audio', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await trascrittoreFinto(app);
+  await lento(app, 500);
+  const src = testServer.asset(wav(70), 'audio/wav');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
+    <audio id="a" src="${src}" controls style="display:block;width:320px"></audio></body></html>`);
+  let menu = await apriMenu(page, '#a');
+  await menu.scegli('Trascrivi');
+  await page.waitForTimeout(300);
+  menu = await apriMenu(page, '#a');
+  await menu.scegli('Trascrivi');
+  await page.waitForTimeout(8000);
+  console.log('DOPPIO riquadri', await conta(app, page, '.sn-popup'), 'chiamate', await app.evaluate(() => globalThis.__chiamate), '|', await testoDelRiquadro(app, page), '|', await metaDelRiquadro(app, page));
+});
+
 test('esplora tema scuro: il riquadro della trascrizione', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await trascrittoreFinto(app);
