@@ -70,7 +70,7 @@ test('budget al minimo: il turno si ferma prima, lo dice, e «Continua» riparte
   await app.evaluate(() => globalThis.__v_restore?.());
 });
 
-test('r3 un documento di 45.000 token arriva a pagine: il modello legge la seconda e la terza col seguito', async ({ app, shell }) => {
+test('un documento di 45.000 token arriva a pagine: il modello legge la seconda e la terza col seguito', async ({ app, shell }) => {
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
