@@ -1029,9 +1029,9 @@
     const bubble = appendBubble(popup, 'assistant');
     const loading = document.createElement('span');
     loading.className = 'sn-msg-loading';
-    // La trascrizione di un audio (#1660) arriva a pezzi: la riga sotto dice a che punto è.
+    // La trascrizione di un audio (#1660) arriva a pezzi. Le domande sul testo, intero o fermato a metà, vanno a un
+    // modello che risponde, non a quello che trascrive.
     const trascrizione = popup.action === ACTIONS.TRANSCRIBE_AUDIO;
-    // Le domande sul testo trascritto, intero o fermato a metà, vanno a un modello che risponde, non a quello che trascrive.
     const domandeSulTesto = () => { popup.action = ACTIONS.EXPLAIN_DEEP; };
     loading.textContent = I18n.t(trascrizione ? 'popup_transcribe_reading' : 'popup_loading');
     bubble.text.appendChild(loading);
