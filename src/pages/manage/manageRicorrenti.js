@@ -404,7 +404,7 @@
       ? `di solito ${dollari(cur.tetto.mediana)} a corsa, circa ${dollari(Math.round(alMese(cur.tetto, v.giorni)))} al mese` : 'nessuna corsa finita ancora');
     scelte.append(
       scelta('Ambito', ambito, 'Cosa può fare l’agente: l’elenco degli ambiti è in fondo alla scheda'),
-      scelta('Urgenza', urgenza, 'Più alta passa prima. I feedback a priorità 3 stanno da 50 in su, «Gestisci la risposta» a 47.'),
+      scelta('Urgenza', urgenza, 'Più alta passa prima. I feedback a priorità 3 stanno da 50 a 63, «Gestisci la risposta» a 65 e «Gestisci la domanda» a 66.'),
       scelta('Modello', modello), scelta('Sforzo', sforzo),
       scelta('Tetto a corsa ($)', tetto, stimaTesto(cur && cur.tetto, v.giorni)), stima,
     );

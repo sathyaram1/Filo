@@ -81,6 +81,7 @@
     if (!c || typeof c.urgenza !== 'number') return '';
     if (c.tipo === 'ricorrente') return `Urgenza ${c.urgenza}, quella del compito ricorrente`;
     if (c.tipo === 'unione') return `Urgenza ${c.urgenza}, quella delle unioni di feedback`;
+    if (c.tipo === 'smistamento' || c.tipo === 'risposta') return `Urgenza ${c.urgenza}, sopra ogni feedback perché lavora su una tua domanda`;
     if (c.tipo !== 'fase') return `Urgenza ${c.urgenza}, scelta da chi l'ha creato`;
     const prov = `${c.fiducia === 'fidato' ? 'fidato' : 'non fidato'}${c.figlio ? ', figlio di un altro feedback' : ''}`;
     return `Urgenza ${c.urgenza}: priorità ${c.priorita}, ${NOME_FASE[c.fase] || c.fase}, ${prov}`;

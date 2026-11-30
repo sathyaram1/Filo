@@ -679,7 +679,10 @@ rispondere.
   L'owner non aspetta lo smistamento (#2702): dalla finestra o dalla sua
   chiave risponde come a un'aperta, la risposta vale e il compito di
   smistamento si chiude superato; una sessione resta rifiutata
-  (`in_smistamento`).
+  (`in_smistamento`). Archiviarla, da chiunque, chiude subito anche lo
+  smistamento (#2702.1); una domanda uscita dallo smistamento per un'altra
+  strada perde il compito al primo giro della rete, senza l'attesa della
+  nascita.
 - **Urgenza.** Sopra ogni casella delle fasi, anche la 3 (§ 6.3), e a
   sessioni piene il posto si libera per lui (§ 6.3, «Il posto per lo
   smistamento e la risposta»).
@@ -1603,7 +1606,9 @@ Cosa garantisce la scala:
 - **Smistamento e risposta passano sopra anche il 3** (#2702): stanno fra
   l'owner e il lavoro che una domanda ferma, costano pochi minuti, e a
   sessioni piene di 3 non partivano mai (D-337 ferma dieci ore). Vale la
-  tabella, anche per un compito nato con l'urgenza di prima.
+  tabella, anche per un compito nato con l'urgenza di prima: biglietto ed
+  elenco dei compiti in Gestione la chiedono allo stesso posto
+  (`urgenzaDelCompito`, #2702.1).
 - **Il posto per lo smistamento e la risposta.** Il freno `maxSessions` non si
   supera: il posto lo lascia una sessione. Con la voce riservati che ha tutti i
   compiti, una sessione A/B o server che chiede il biglietto a posti pieni se
