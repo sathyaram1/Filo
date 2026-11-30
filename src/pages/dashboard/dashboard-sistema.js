@@ -126,10 +126,12 @@
   }
   const contaVoce = (voce, come) => contaGesto({ gesto: 'riquadro_sistema', voce, come });
 
+  // La voce ha la forma di un'app della griglia: il disegno (l'ora, per l'orologio) e sotto il valore.
   function creaVoce(v) {
     const el = document.createElement('div');
-    el.className = 'dash-sis-voce';
+    el.className = 'dash-altro-app dash-sis-voce';
     el.dataset.voce = v;
+    el.dataset.id = v;
     el.tabIndex = 0;
     el.setAttribute('role', 'button');
     el.draggable = true;
@@ -137,7 +139,7 @@
     const icona = document.createElement('span');
     icona.className = 'dash-sis-icona';
     const testo = document.createElement('span');
-    testo.className = 'dash-sis-testo';
+    testo.className = 'dash-sis-testo dash-altro-nome';
     el.append(icona, testo);
     el.addEventListener('click', () => { contaVoce(v, 'clic'); apriBox(v, el); });
     el.addEventListener('contextmenu', (e) => {
