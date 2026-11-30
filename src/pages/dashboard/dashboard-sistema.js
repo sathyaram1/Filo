@@ -738,7 +738,7 @@
     }, 0);
   }
 
-  // Al clic il riquadro sale sopra la voce, che sta in fondo alla pagina; al tasto destro parte dal puntatore.
+  // Al clic il riquadro sta sopra la voce, o sotto se sopra non c'è posto; al tasto destro parte dal puntatore.
   function posiziona(el, ancora, punto) {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
