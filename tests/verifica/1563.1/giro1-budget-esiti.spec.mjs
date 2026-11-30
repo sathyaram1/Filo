@@ -95,6 +95,33 @@ test('r3 un documento di 45.000 token arriva a pagine: il modello legge la secon
   await app.evaluate(() => globalThis.__v_restore?.());
 });
 
+test('esplora: nel messaggio dopo, anche dopo un riavvio, l\'esito lungo resta a pagine e il seguito si legge', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configureModel(app);
+  await modelloACopione(app, { strumento: { name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'documento', doc: 'privacy-completa' }) } });
+  await page.locator('#input').fill('leggimi la privacy');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco quello che ho trovato.' })).toBeVisible({ timeout: 60_000 });
+  const id = await app.evaluate(() => /filo\(esito\) id "([^"]+)"/.exec(globalThis.__v_calls[1].ultimo)?.[1]);
+  expect(id).toBeTruthy();
+  // Come dopo un riavvio: le pagine in memoria non ci sono più.
+  await app.evaluate(({ app: a }) => {
+    const rq = process.mainModule.require;
+    rq(rq('node:path').join(a.getAppPath(), 'src', 'main', 'services', 'esitiAPagine.js')).svuota();
+  });
+  await modelloACopione(app, { chiamataDopo: `(n) => (n === 1 ? { name: 'filo', arguments: JSON.stringify({ azione: 'esito', id: ${JSON.stringify(id)}, da: 2 }) } : null)` });
+  await page.locator('#input').fill('e poi cosa dice?');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco quello che ho trovato.' }).nth(1)).toBeVisible({ timeout: 60_000 });
+  const calls = await app.evaluate(() => globalThis.__v_calls.map((c) => ({ tutto: c.tutto.length, ultimo: c.ultimo })));
+  console.log(`[misura] secondo messaggio: richieste ${calls.map((c) => c.tutto).join(',')} caratteri; esito: ${calls[1]?.ultimo.slice(-200)}`);
+  expect(calls[0].tutto).toBeLessThan(90000);
+  expect(calls[1].ultimo).toMatch(/pagina 2 di 3/);
+  await app.evaluate(() => globalThis.__v_restore?.());
+});
+
 test('r4 le pagine di un esito letto in incognito se ne vanno con l\'incognito', async ({ app }) => {
   test.setTimeout(60_000);
   await configureModel(app);
