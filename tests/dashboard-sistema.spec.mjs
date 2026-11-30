@@ -57,7 +57,7 @@ test('la home mostra ora, batteria, rete e Bluetooth, e ognuna si aggiorna da so
   await expect(voce(page, 'batteria')).toHaveAttribute('title', 'A batteria');
   await expect(voce(page, 'rete')).toHaveText('Casa di Anna');
   await expect(voce(page, 'rete')).toHaveAttribute('title', 'Wi-Fi');
-  await expect(voce(page, 'bluetooth')).toHaveText('1');
+  await expect(voce(page, 'bluetooth')).toHaveText('1 collegato');
   await expect(voce(page, 'bluetooth')).toHaveAttribute('title', 'Bluetooth acceso');
 
   // Ogni icona ha il suo hover di una o due parole.
