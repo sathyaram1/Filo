@@ -283,14 +283,14 @@ function mediaNellaPagina(html, base) {
   return '';
 }
 
-function schedaConIndirizzo(url) {
+// La scheda aperta su quell'indirizzo, con la regola della lettura delle pagine: le schede sono quelle che la finestra di
+// chi chiede può leggere (mai l'incognito per una normale, né il contrario), e lo stesso indirizzo a meno di www.
+function schedaConIndirizzo(url, schede) {
+  const s = require('./pageRead').trovaScheda(url, schede);
+  if (!s || !s.wc || s.wc.isDestroyed()) return null;
   const { BrowserWindow } = require('electron');
-  const pulito = (u) => String(u || '').replace(/#.*$/, '').replace(/\/$/, '');
-  for (const w of BrowserWindow.getAllWindows()) {
-    const t = (w._filoTabs?.tabs || []).find((x) => pulito(x.url) === pulito(url));
-    if (t && t.view && t.view.webContents && !t.view.webContents.isDestroyed()) return { tab: t, win: w };
-  }
-  return null;
+  const win = BrowserWindow.getAllWindows().find((w) => (w._filoTabs?.tabs || []).some((t) => t && t.view && t.view.webContents === s.wc));
+  return win ? { wc: s.wc, win } : null;
 }
 
 // Il media della scheda: quello che suona, o il più lungo; i byte di un blob: li legge la pagina, un indirizzo il main.
