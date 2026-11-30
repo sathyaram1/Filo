@@ -1421,9 +1421,9 @@
     if (it) {
       riga.textContent = testoDelNome(it);
       riga.classList.remove('sn-menu-nome-riposo');
-      // Quello che chi sceglie deve sapere prima (un avvertimento): sotto il nome, per intero.
+      // La combinazione di tasti di sempre accanto al nome, sulla stessa riga: una riga in più spingerebbe il menu (#2782).
       if (it.nota) {
-        const n = document.createElement('div');
+        const n = document.createElement('span');
         n.className = 'sn-menu-nome-nota';
         n.textContent = String(it.nota);
         riga.appendChild(n);
