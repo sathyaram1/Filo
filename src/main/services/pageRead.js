@@ -991,6 +991,7 @@ const api = {
   materialeRiservato,
   estraiInDisparte,
   trovaScheda,
+  pericoloso,
   normalizzaUrl,
   chiaveConfronto,
   porzione,
