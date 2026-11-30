@@ -405,6 +405,35 @@ test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe r
   await expect((await paginaDelloStrato(app, page)).locator('.sn-popup .sn-msg-copia')).toBeVisible();
 });
 
+test('nessun fornitore sa trascrivere col modello scelto: l\'avviso manda dove il modello si cambia davvero', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await trascrittoreFinto(app);
+  await app.evaluate(() => { delete globalThis.SN_PROVIDER_OPENROUTER.transcribe; });
+  const src = testServer.asset(wav(3), 'audio/wav');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
+    <audio id="a" src="${src}" controls style="display:block;width:320px"></audio></body></html>`);
+  const avviso = async () => {
+    const menu = await apriMenu(page, '#a');
+    await menu.scegli('Trascrivi');
+    let t = '';
+    await expect.poll(async () => (t = await testoDelRiquadro(app, page)), { timeout: 20_000 }).toMatch(/trascrivere/);
+    await clicca(app, page, '.sn-popup-close');
+    await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
+    return t;
+  };
+  // Coi modelli suoi si cambia in Modelli per azione.
+  expect(await avviso()).not.toMatch(/Usa modelli predefiniti/);
+  // Coi predefiniti accesi Modelli per azione non si tocca: prima si toglie «Usa modelli predefiniti».
+  await app.evaluate(async () => {
+    const s = await globalThis.SN_STORAGE.getSettings();
+    await globalThis.SN_STORAGE.setSettings({ ...s, useDefaultModels: true });
+    const A = globalThis.SN_CONST.ACTIONS;
+    const D = globalThis.SN_DEFAULTS_MAIN || null;
+    globalThis.__modelloPredefinito = D && D.get ? (D.get().models || {})[A.TRANSCRIBE_AUDIO] : undefined;
+  });
+  expect(await avviso()).toMatch(/togli «Usa modelli predefiniti»/);
+});
+
 test('i tetti fermano davvero: un file oltre il tetto non va al modello, dal tasto destro e dalla chat', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
   await trascrittoreFinto(app);
