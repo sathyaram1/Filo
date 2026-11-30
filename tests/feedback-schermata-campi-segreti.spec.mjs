@@ -151,6 +151,54 @@ test('se un campo segreto non si riesce a coprire lo screenshot non parte e il r
   await expect(strato.locator('.sn-toast').filter({ hasText: 'La schermata non è partita' })).toHaveCount(1, { timeout: 8_000 });
 });
 
+// Col disegno sulla barra in alto e un campo che non si copre parte la sola barra annotata, e l'avviso lo dice.
+test('se un campo segreto non si copre e si è disegnato sulla barra in alto parte solo la barra, e l’avviso lo dice', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const page = await testServer.openReady(openTab, MODULO);
+  await superaAvviso(app);
+  await reteFinta(app);
+  await page.fill('#p', 'Gatto.Rosso.77');
+  await nelMondoDiFilo(app, page, () => globalThis.SN_FEEDBACK_UI.open());
+  const strato = await paginaDelloStrato(app, page);
+  await expect(strato.locator('.sn-fb-modal')).toBeVisible();
+  await nelloStrato(app, page, () => {
+    const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (m, ...r) => (m && m.type === 'capture_visible_tab'
+      ? Promise.resolve({ ok: false, code: 'coperture', motivo: 'segreti', error: 'campi segreti che non si riescono a coprire' }) : orig(m, ...r));
+    return true;
+  });
+
+  const tela = shell.locator('#feedback-draw');
+  await expect(tela).toBeVisible({ timeout: 4_000 });
+  const box = await tela.boundingBox();
+  const y = Math.min(15, box.height / 2);
+  await shell.mouse.move(160, y);
+  await shell.mouse.down();
+  await shell.mouse.move(280, y + 2, { steps: 6 });
+  await shell.mouse.move(360, y, { steps: 6 });
+  await shell.mouse.up();
+  await expect(strato.locator('.sn-fb-clear')).toHaveText(/Cancella/, { timeout: 4_000 });
+
+  await strato.locator('.sn-fb-text').fill('Il tasto Accedi non risponde');
+  await strato.locator('.sn-fb-send').click();
+  await expect.poll(() => app.evaluate(() => globalThis.__rete.payload.length), { timeout: 15_000 }).toBe(1);
+  const img = await app.evaluate(() => globalThis.__rete.payload[0].images.map((x) => ({ name: x.name, dataUrl: x.dataUrl })));
+  expect(img, 'la barra annotata deve partire').toHaveLength(1);
+  expect(img[0].name).toBe('schermata annotata');
+  // Alta quanto la barra, non quanto la finestra: la pagina col campo scoperto non c'è.
+  const misura = await page.evaluate(async (url) => {
+    const byte = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+    const im = await createImageBitmap(new Blob([byte]));
+    return { w: im.width, h: im.height, pagina: window.innerHeight * window.devicePixelRatio };
+  }, img[0].dataUrl);
+  expect(misura.h, 'nella foto è finita anche la pagina').toBeLessThan(misura.pagina / 2);
+  expect(misura.h).toBeGreaterThan(0);
+  const avviso = strato.locator('.sn-toast').filter({ hasText: 'Della schermata è partita solo la barra in alto' });
+  await expect(avviso).toHaveCount(1, { timeout: 8_000 });
+  await expect(avviso).toContainText('campo riservato (password o carta) che non sono riuscito a coprire');
+  await expect(strato.locator('.sn-fb-modal')).toHaveCount(0);
+});
+
 // Dallo strato i campi li misura la pagina sotto: se non risponde non si sa cosa coprire, e la foto non parte.
 test('se la pagina sotto non dice dove stanno i suoi campi lo screenshot non parte', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
