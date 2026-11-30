@@ -387,11 +387,14 @@ test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe r
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
     <audio id="a" src="${src}" controls style="display:block;width:320px"></audio></body></html>`);
 
-  // «Troppe richieste» al secondo pezzo: si aspetta e si riprova, e alla fine ci sono tutti e tre.
+  // «Troppe richieste» all'inizio: si aspetta, si riprova un pezzo alla volta, e alla fine ci sono tutti e tre.
   let menu = await apriMenu(page, '#a');
   await menu.scegli('Trascrivi');
   await expect.poll(() => testoDelRiquadro(app, page), { timeout: 60_000 }).toMatch(/PEZZO-\d[\s\S]*PEZZO-\d[\s\S]*PEZZO-\d/);
-  expect(await app.evaluate(() => globalThis.__chiamate)).toBe(4);
+  const g = await app.evaluate(() => ({ visti: globalThis.__visti429, max: globalThis.__maxDopo429, pezzi: globalThis.__pezzi.length }));
+  expect(g.visti).toBeGreaterThan(0);
+  expect(g.pezzi).toBe(3);
+  expect(g.max, 'dopo un «troppe richieste» un pezzo alla volta').toBe(1);
   expect(await conta(app, page, '.sn-popup .sn-msg-error')).toBe(0);
 
   // La domanda sulla trascrizione va a un modello che risponde, e non fa ripartire la trascrizione.
