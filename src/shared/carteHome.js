@@ -368,14 +368,21 @@
       if (!ordine.length) return fine(prima, 'ordine vuoto');
       return fine({ ...prima, sinistra: unici([...ordine, ...prima.sinistra]) });
     }
-    const perId = (x) => ([...IDS, ...ID_TASTI].includes(x) ? x : risolvi(x));
+    const perId = (x) => ([...IDS, ...ID_TASTI, ...ID_SISTEMA].includes(x) ? x : risolvi(x));
     const id = perId(m.carta);
     if (!id) return fine(prima, 'carta sconosciuta');
     const rif = m.prima == null ? null : perId(m.prima);
-    if (ID_TASTI.includes(id)) return fine(...mossaTasto(prima, tipo, id, m.verso, ID_TASTI.includes(rif) ? rif : null));
-    if (tipo === 'togli') {
-      return fine({ ...prima, destra: prima.destra.filter((x) => x !== id), tolte: [...prima.tolte, id] });
+    // Una carta tolta diventa un'app della griglia, nel posto `cella` o nel primo libero; `nelPiu`: va nel «+».
+    if (tipo === 'togli' && prima.destra.includes(id)) {
+      const tolta = { ...prima, destra: prima.destra.filter((x) => x !== id), tolte: [...prima.tolte, id] };
+      if (m.nelPiu) return fine({ ...tolta, riposti: [...tolta.riposti, id] });
+      const cella = cellaValida(m.cella);
+      return fine(cella == null ? tolta : posa(tolta, id, cella));
     }
+    if (!IDS.includes(id) || (prima.tolte.includes(id) && tipo !== 'aggiungi')) {
+      return fine(...mossaGriglia(prima, tipo, id, m, rif));
+    }
+    if (tipo === 'togli') return fine(prima);
     if (tipo === 'aggiungi') {
       const dove = m.verso === 'cima' ? prima.destra.filter((x) => x !== id)[0] ?? null : rif;
       return fine({ ...prima, destra: inserisci(prima.destra, id, dove), tolte: prima.tolte.filter((x) => x !== id) });
