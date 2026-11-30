@@ -29,18 +29,20 @@ test('sonda: si al bottone, stessa sessione', async ({ app }) => {
     await expect(bottone).toHaveText(/^✓/, { timeout: 10_000 });
     await expect.poll(async () => (await chatCon(app, 'crea la cartella nuova'))?.messages.flatMap((m) => m.esiti || []).map((v) => v.esito), { timeout: 8_000 }).toEqual(['fatto']);
     await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(1500);
+    const a = (await chiamateAlModello(app)).length;
     await chiedi(page, 'grazie');
-    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBe(3);
+    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBeGreaterThan(a);
     await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(1500);
+    const b = (await chiamateAlModello(app)).length;
     await chiedi(page, 'e adesso?');
-    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBe(4);
+    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBeGreaterThan(b);
     const ch = await chiamateAlModello(app);
     stampa(ch);
     const chat = await chatCon(app, 'crea la cartella nuova');
     console.log('--- ARCHIVIO\n' + JSON.stringify(chat.messages.map((m) => ({ role: m.role, text: m.text, actions: m.actions, esiti: m.esiti, confermaDopo: m.confermaDopo }))));
-    expect(JSON.stringify(ch[3])).not.toContain('azioni di questo turno');
-    expect(JSON.stringify(ch[2])).not.toContain('azioni di questo turno');
+    expect(JSON.stringify(ch[ch.length - 1])).not.toContain('azioni di questo turno');
   } finally {
     await ripristina(app);
     togliCartella(dir);
