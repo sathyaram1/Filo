@@ -105,7 +105,7 @@ test('arrivati i crediti l’intervista resta sola, e chiusa l’accoglienza com
 
   await page.locator('#skipOnboarding').click();
   await expect(page.locator('#tieni .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('#altro')).toBeVisible();
+  await expect(page.locator('#altroPiu')).toBeVisible();
   // Una scheda nuova, dopo, è la home di sempre.
   await page.reload();
   await expect(page.locator('#tieni .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 15_000 });
