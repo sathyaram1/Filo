@@ -1794,8 +1794,7 @@
     };
   }
 
-  // «Trascrivi» e i lettori disegnati dal sito (#1660) stanno in content/trascriviMediaPagina.js, caricato su richiesta.
-  // Qui resta solo chi deve ascoltare da subito: il clic che fa partire un vocale suonato fuori dal documento.
+  // «Trascrivi» (#1660) sta in content/trascriviMediaPagina.js, su richiesta; qui solo il clic che fa partire un vocale.
   const aiutiMedia = { isAudioEl, mediaSrc, politicheReferrer, ultimoMouse: () => deps.getLastMouseEvent() };
   const trascriviMedia = (el) => global.SN_TRASCRIVI_MEDIA_PAGINA.trascrivi(el, aiutiMedia);
   const mediaDelLettore = (target) => global.SN_TRASCRIVI_MEDIA_PAGINA.mediaDelLettore(target, aiutiMedia);
