@@ -132,7 +132,7 @@ test('un nome di rete con dentro HTML resta testo, e uno lunghissimo non allarga
   await finto(app, { ...PIENO, rete: { online: true, tipo: 'wifi', nome } });
   const page = await newtab(app);
   await expect(voce(page, 'rete')).toBeVisible({ timeout: 8_000 });
-  await expect(page.locator('#sistema img')).toHaveCount(0);
+  await expect(page.locator('#altro .dash-sis-voce img')).toHaveCount(0);
   expect(await page.evaluate(() => document.body.dataset.preso || '')).toBe('');
   const larghezze = await page.evaluate(() => ({
     riga: document.getElementById('sistema').getBoundingClientRect().width,
