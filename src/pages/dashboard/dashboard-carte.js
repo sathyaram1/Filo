@@ -1068,14 +1068,19 @@
     altroEl.replaceChildren();
     const griglia = el('div', 'dash-altro-griglia vista');
     celle.forEach((v, i) => {
-      if (v) { griglia.appendChild(v.sistema ? cellaSistema(v, i) : voceAltro(v, 'vista', i)); return; }
+      if (v) {
+        const c = v.sistema ? cellaSistema(v, i) : voceAltro(v, 'vista', i);
+        if (ridotta && !v.sistema) c.classList.add('in-attesa');
+        griglia.appendChild(c);
+        return;
+      }
       const vuota = el('div', 'dash-altro-cella vuota');
       vuota.dataset.cella = String(i);
       griglia.appendChild(vuota);
     });
     // Il «+» è fisso nell'ultimo posto: non si trascina e non si toglie.
     const cellaPiu = el('div', 'dash-altro-cella');
-    cellaPiu.hidden = ridotta;
+    if (ridotta) cellaPiu.classList.add('in-attesa');
     const piu = el('button', 'dash-altro-app dash-altro-piu');
     piu.type = 'button';
     piu.id = 'altroPiu';
