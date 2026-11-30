@@ -421,6 +421,14 @@ test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe r
   const testo = await testoDelRiquadro(app, page);
   expect(testo).toMatch(/PEZZO-1[\s\S]*PEZZO-2/);
   await expect((await paginaDelloStrato(app, page)).locator('.sn-popup .sn-msg-copia')).toBeVisible();
+
+  // Anche sul testo rimasto la domanda riceve risposta, e non fa ripartire la trascrizione.
+  const dopoErrore = await app.evaluate(() => globalThis.__chiamate);
+  await scrivi(app, page, '.sn-popup-input', 'di cosa parla?');
+  await (await paginaDelloStrato(app, page)).keyboard.press('Enter');
+  await expect.poll(() => testoDelRiquadro(app, page), { timeout: 30_000 }).toContain('RISPOSTA-DOMANDA');
+  expect(await testoDelRiquadro(app, page)).not.toMatch(/non è più disponibile/);
+  expect(await app.evaluate(() => globalThis.__chiamate)).toBe(dopoErrore);
 });
 
 test('nessun fornitore sa trascrivere col modello scelto: l\'avviso manda dove il modello si cambia davvero', async ({ app, openTab, testServer }) => {
