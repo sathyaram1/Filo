@@ -367,6 +367,15 @@ async function azioneCartaHome(action, { sender, chatId }) {
   if (!tipo) return { executed: false, kept: false, output: { error: 'operazione sconosciuta' } };
   const verso = String(action.verso ?? '').trim().toLowerCase().replace('giù', 'giu') || undefined;
   const CH = globalThis.SN_CARTE_HOME;
+  // Il posto nella griglia delle app (#2781), contato da 1 come lo dice l'utente.
+  const posto = Number(action.posto);
+  const cella = Number.isInteger(posto) && posto >= 1 && posto <= CH.CELLE ? posto - 1 : undefined;
+  // Una voce del computer nella griglia si toglie e si rimette con la sua impostazione, come dal suo riquadro.
+  const voce = CH.risolvi(action.carta, { esatto: true });
+  if ((tipo === 'togli' || tipo === 'aggiungi') && CH.ID_SISTEMA.includes(voce)) {
+    await applySettingsUpdate({ homeSistema: { [voce]: tipo === 'aggiungi' } });
+    return { executed: true, kept: true, output: { ...descriviCarte(await require('../carteHome').leggi()), voce: CH.titoloDi(voce), mostrata: tipo === 'aggiungi' } };
+  }
   // Una carta di sinistra si cerca prima per chiave, poi un nome esatto di destra, poi per nome a sinistra:
   // «lo scaricamento del file» non deve finire sull'Editor, che fra i suoi nomi ha «file».
   // «Rimetti» una carta di sinistra tolta (uno scaricamento, un lavoro): torna lei sola, la disposizione resta.
