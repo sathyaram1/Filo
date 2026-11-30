@@ -230,10 +230,20 @@ async function inStreaming({ payload, origin, signal, onDelta, onMeta }) {
   const voce = MEDIA.get(String((payload && payload.mediaId) || ''));
   if (!voce) throw errore('MEDIA_SCADUTO', 'Questa trascrizione non è più disponibile: chiedi di nuovo «Trascrivi» sull\'audio.');
   MEDIA.delete(payload.mediaId);
-  const { model, provider } = await require('./chiamateModello').controllaTrascrizione();
   const meta = (m) => { try { if (onMeta) onMeta(m); } catch (_) {} };
+  const wc = voce.sender && voce.sender.wc && !voce.sender.wc.isDestroyed() ? voce.sender.wc : null;
+  if (voce.streaming) {
+    const s = await sottotitoli(voce.streaming, wc);
+    if (s) {
+      if (s.testo && onDelta) onDelta(s.testo);
+      return { costEur: 0, fonte: s.fonte, vuota: !s.testo };
+    }
+  }
+  const { model, provider } = await require('./chiamateModello').controllaTrascrizione();
   meta({ model, provider, avanzamento: { fase: 'leggo' } });
-  const byte = voce.byte || await byteDallaScheda(voce, signal);
+  const byte = voce.byte || (voce.streaming
+    ? await audioDalloStreaming(voce.streaming, { wc, signal, avanza: (a) => meta({ avanzamento: a }) })
+    : await byteDallaScheda(voce, signal));
   return conDecodificatore(byte, async ({ secondi, pezzi, pezzo }) => {
     const lunga = durata(secondi);
     meta({ avanzamento: { fatti: 0, totale: pezzi, durata: lunga } });
