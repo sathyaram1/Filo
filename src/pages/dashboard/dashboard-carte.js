@@ -1,4 +1,4 @@
-// Le carte della home (#870): a sinistra quello che accade, a destra quello che l'utente tiene, sotto «altro».
+// Le carte della home (#870): a sinistra quello che accade, a destra la griglia delle app (#2781) e le carte che l'utente tiene.
 // Timer, avvisi e suggerimenti li riceve da dashboard.js, che li possiede; la disposizione la chiede al main.
 // Regole: patterns/le-carte-della-home-hanno-un-contratto-unico.md
 (function (global) {
