@@ -352,9 +352,9 @@ async function byteDellIndirizzo(url, schede) {
   return { esito: NON_MEDIA(url) };
 }
 
-async function trascriviIndirizzo(url, { origin } = {}) {
+async function trascriviIndirizzo(url, { origin, schede = [] } = {}) {
   await require('./chiamateModello').controllaTrascrizione();
-  const preso = await byteDellIndirizzo(url);
+  const preso = await byteDellIndirizzo(url, schede);
   if (preso.esito) return preso.esito;
   return conDecodificatore(preso.byte, async ({ secondi, pezzi, pezzo }) => {
     const r = await trascriviPezzi({ totale: pezzi, pezzo, origin });
