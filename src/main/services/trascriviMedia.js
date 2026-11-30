@@ -387,51 +387,69 @@ const CODICE_SCHEDA = `(async () => {
   } catch (_) { return { streaming: true }; }
 })()`;
 
-async function byteDellIndirizzo(url, schede) {
+// → { byte, da, media? } | { sottotitoli, da } | { esito } (il perché per il modello). `analizza`: il rilevatore della
+// finestra di chi chiede, che ferma i siti pericolosi come la lettura delle pagine.
+async function byteDellIndirizzo(url, schede, analizza) {
+  const PageRead = require('./pageRead');
+  const fermo = (u) => { const p = PageRead.pericoloso(u, analizza); return p ? { esito: PERICOLOSO(u, p) } : null; };
+  const subito = fermo(url);
+  if (subito) return subito;
+  const controlla = () => require('./chiamateModello').controllaTrascrizione();
   const aperta = schedaConIndirizzo(url, schede);
   if (aperta) {
     const { wc } = aperta;
     let r = null;
     try { r = await entro(wc.executeJavaScriptInIsolatedWorld(1837, [{ code: CODICE_SCHEDA }]), 120000, 'La pagina non ha dato l\'audio in tempo.'); } catch (_) { r = null; }
-    if (r && r.base64) return { byte: Buffer.from(r.base64, 'base64'), da: 'scheda' };
+    if (r && r.streaming) return dalloStreamingPerLaChat(url, wc);
     if (r && r.troppo) throw T.troppoGrande(r.troppo);
-    if (r && r.streaming) return { esito: suggerimentoStreaming(url) };
+    if (r && (r.base64 || r.src)) await controlla();
+    if (r && r.base64) return { byte: Buffer.from(r.base64, 'base64'), da: 'scheda' };
     if (r && r.src) return { byte: await byteDallaScheda({ sender: { wc, url: wc.getURL(), win: aperta.win }, url: r.src, politiche: [] }), da: 'scheda' };
     // Una scheda senza media si tratta come l'indirizzo: forse è un file servito da una pagina che lo mostra.
   }
   let host = '';
   try { host = new URL(url).hostname; } catch (_) { return { esito: { errore: 'indirizzo', frase: `«${url}» non è un indirizzo web.` } }; }
+  // La pagina di un sito di video non dà il file: si va dritti ai sottotitoli o a yt-dlp.
+  if (STREAMING.test(host) && !ESTENSIONE_MEDIA.test(url)) return dalloStreamingPerLaChat(url, null);
+  await controlla();
   let res;
   try { res = await _dip.scarica(url, { headers: { accept: 'audio/*,video/*,*/*;q=0.8' } }); } catch (e) {
     return { esito: { errore: 'scaricamento', frase: `${url} non si scarica (${(e && e.message) || 'errore di rete'}).` } };
   }
+  const chiudi = async (r) => { try { await r?.body?.cancel?.(); } catch (_) {} };
   if (!res.ok) {
-    try { await res.body?.cancel?.(); } catch (_) {}
-    return { esito: STREAMING.test(host) ? suggerimentoStreaming(url) : { errore: 'scaricamento', frase: `${url} risponde ${res.status}: il file non si scarica.` } };
+    await chiudi(res);
+    return { esito: { errore: 'scaricamento', frase: `${url} risponde ${res.status}: il file non si scarica.` } };
   }
+  // Un rimando può portare altrove: il sito d'arrivo passa dallo stesso controllo.
+  const arrivo = res.url && res.url !== url ? fermo(res.url) : null;
+  if (arrivo) { await chiudi(res); return arrivo; }
   const tipo = String(res.headers.get('content-type') || '').toLowerCase();
   const media = /^(audio|video)\//.test(tipo) || /^application\/(ogg|octet-stream)/.test(tipo) || (!tipo && ESTENSIONE_MEDIA.test(url));
   if (media) return { byte: await byteDellaRisposta(res), da: 'indirizzo' };
-  if (STREAMING.test(host)) { try { await res.body?.cancel?.(); } catch (_) {} return { esito: suggerimentoStreaming(url) }; }
   if (/html|xml/.test(tipo)) {
     const { testo } = await leggiTesto(res, HTML_MAX);
     const dentro = mediaNellaPagina(testo, res.url || url);
     if (dentro && dentro !== url) {
+      const nascosto = fermo(dentro);
+      if (nascosto) return nascosto;
       let r2;
       try { r2 = await _dip.scarica(dentro, { headers: { accept: 'audio/*,video/*,*/*;q=0.8' } }); } catch (_) { r2 = null; }
+      const altrove = r2 && r2.ok && r2.url && r2.url !== dentro ? fermo(r2.url) : null;
+      if (altrove) { await chiudi(r2); return altrove; }
       if (r2 && r2.ok) return { byte: await byteDellaRisposta(r2), da: 'pagina', media: dentro };
-      try { await r2?.body?.cancel?.(); } catch (_) {}
+      await chiudi(r2);
     }
     return { esito: NON_MEDIA(url) };
   }
-  try { await res.body?.cancel?.(); } catch (_) {}
+  await chiudi(res);
   return { esito: NON_MEDIA(url) };
 }
 
-async function trascriviIndirizzo(url, { origin, schede = [] } = {}) {
-  await require('./chiamateModello').controllaTrascrizione();
-  const preso = await byteDellIndirizzo(url, schede);
+async function trascriviIndirizzo(url, { origin, schede = [], analizza = null } = {}) {
+  const preso = await byteDellIndirizzo(url, schede, analizza);
   if (preso.esito) return preso.esito;
+  if (preso.sottotitoli) return { testo: preso.sottotitoli.testo, secondi: 0, pezzi: 0, da: 'sottotitoli', fonte: preso.sottotitoli.fonte };
   return conDecodificatore(preso.byte, async ({ secondi, pezzi, pezzo }) => {
     const r = await trascriviPezzi({ totale: pezzi, pezzo, origin });
     return { testo: r.testo, secondi, pezzi, da: preso.da, ...(preso.media ? { media: preso.media } : {}) };
