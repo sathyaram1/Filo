@@ -1335,25 +1335,25 @@
     });
   }
   function agganciaAltro() {
-    // Fuori da un'icona, il tasto destro su «altro» rimette la home com'era all'inizio.
+    // Fuori da un'icona, il tasto destro sulla griglia rimette la home com'era all'inizio.
     altroEl.addEventListener('contextmenu', (e) => {
       if (e.target.closest('.dash-altro-app, .dash-altro-rimetti')) return;
       e.preventDefault();
       apriMenu(e.clientX, e.clientY, [{ etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) }]);
     });
-    // Dove va quello che si lascia qui: sul «+» o fra quelli fuori vista lo si mette via; fra i tasti in vista un tasto
-    // prende il posto davanti a cui lo si lascia; una carta lasciata altrove in «altro» va nel «+» come prima.
+    // Dove va quello che si lascia qui: sul «+» o fra quelli fuori vista lo si mette via; in un posto della griglia ci va,
+    // vuoto o no (chi c'era prende il posto lasciato); una carta lasciata altrove qui va nel primo posto libero.
     const dove = (e) => {
       if (!presa) return null;
       const t = e.target && e.target.closest ? e.target : null;
       const nelPiu = t && (t.closest('.dash-altro-piu') || t.closest('#altroFuori'));
       if (nelPiu) return presa.colonna === 'destra' || presa.colonna === 'tasti' ? { via: true, el: altroEl.querySelector('#altroPiu') } : null;
-      const griglia = t && t.closest('.dash-altro-griglia.vista');
-      if (griglia && (presa.colonna === 'tasti' || (presa.colonna === 'altro' && presa.tasto))) return { tasti: griglia };
+      const cella = t && t.closest('.dash-altro-griglia.vista > .dash-altro-cella[data-cella]');
+      if (cella && entraInGriglia()) return { cella: Number(cella.dataset.cella), el: cella };
       return presa.colonna === 'destra' ? { via: true, el: null } : null;
     };
     const pulisci = () => {
-      for (const n of altroEl.querySelectorAll('.sopra-prima, .sopra-dopo, .bersaglio')) n.classList.remove('sopra-prima', 'sopra-dopo', 'bersaglio');
+      for (const n of altroEl.querySelectorAll('.bersaglio')) n.classList.remove('bersaglio');
       altroEl.classList.remove('bersaglio');
     };
     altroEl.addEventListener('dragover', (e) => {
@@ -1362,11 +1362,7 @@
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
       pulisci();
-      if (b.via) (b.el || altroEl).classList.add('bersaglio');
-      else {
-        const s = bersaglioTasti(b.tasti, e);
-        if (s.segno) s.segno.classList.add(s.dove === 'dopo' ? 'sopra-dopo' : 'sopra-prima');
-      }
+      (b.el || altroEl).classList.add('bersaglio');
     });
     altroEl.addEventListener('dragleave', (e) => { if (!altroEl.contains(e.relatedTarget)) pulisci(); });
     altroEl.addEventListener('drop', (e) => {
@@ -1374,27 +1370,17 @@
       if (!b) return;
       e.preventDefault();
       contaRilascio(e, 'altro_home');
-      const { chiave, colonna } = presa;
-      const s = b.tasti ? bersaglioTasti(b.tasti, e) : null;
+      const { chiave, colonna, sistema } = presa;
       fineTrascinamento();
-      if (b.via) muovi({ tipo: 'togli', carta: chiave });
-      else if (colonna === 'tasti') muovi({ tipo: 'sposta', carta: chiave, prima: s.prima });
-      else muovi({ tipo: 'aggiungi', carta: chiave, prima: s.prima });
+      // Una voce del computer messa via si nasconde, e ripresa dal «+» si rimostra: la sua impostazione è una sola.
+      if (b.via && sistema) Sistema().imposta(chiave, false);
+      else if (b.via) muovi({ tipo: 'togli', carta: chiave, ...(b.el ? { nelPiu: true } : {}) });
+      else if (colonna === 'destra') muovi({ tipo: 'togli', carta: chiave, cella: b.cella });
+      else {
+        if (sistema && colonna === 'altro') Sistema().imposta(chiave, true);
+        muovi({ tipo: 'sposta', carta: chiave, cella: b.cella });
+      }
     });
-  }
-  // Fra i tasti in vista: lasciato sopra un tasto, chi va avanti gli passa dopo, chi torna indietro o arriva dal «+» gli
-  // passa davanti. Il «+» resta in fondo.
-  function bersaglioTasti(griglia, e) {
-    const tutti = [...griglia.querySelectorAll('.dash-altro-app[data-tasto="1"]')];
-    const altri = tutti.filter((n) => !presa || n !== presa.el);
-    const sotto = altri.find((n) => { const r = n.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
-    if (sotto) {
-      const avanti = presa && tutti.includes(presa.el) && tutti.indexOf(presa.el) < tutti.indexOf(sotto);
-      if (avanti) { const dopo = altri[altri.indexOf(sotto) + 1]; return { prima: dopo ? dopo.dataset.id : null, segno: sotto, dove: 'dopo' }; }
-      return { prima: sotto.dataset.id, segno: sotto, dove: 'prima' };
-    }
-    const ultimo = altri[altri.length - 1] || null;
-    return { prima: null, segno: ultimo, dove: 'dopo' };
   }
 
   // Clic e Invio fanno la stessa cosa. A sinistra la carta è una conversazione che Filo ha cominciato: si apre nel
