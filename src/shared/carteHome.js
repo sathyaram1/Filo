@@ -66,8 +66,11 @@
 
   const IDS = CARTE.map((c) => c.id);
   const ID_TASTI = TASTI.map((t) => t.id);
+  const ID_SISTEMA = SISTEMA.map((s) => s.id);
   const carta = (id) => CARTE.find((c) => c.id === id) || null;
   const tasto = (id) => TASTI.find((t) => t.id === id) || null;
+  const voceSistema = (id) => SISTEMA.find((s) => s.id === id) || null;
+  const titoloDi = (id) => (carta(id) || tasto(id) || voceSistema(id) || { titolo: id }).titolo;
   // Chi può avere una lettera del doppio tocco (#2372): i tasti, e le carte che aprono un'app («Filo ti suggerisce» non
   // ha dove portare). La chiedono il salvataggio, le Preferenze, il tasto destro e la home che la esegue.
   const conLettera = () => [...TASTI, ...CARTE.filter((c) => c.url)];
