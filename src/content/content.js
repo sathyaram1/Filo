@@ -2111,8 +2111,7 @@
     if (sugg.tipo === 'segnaposto') return vociSegnaposto(editableEl, sugg);
     if (!sugg.dubbio && (sugg.fonte === 'ragionato' || sugg.giudicatoDa === 'ragionato')) contaUsoDelCorrettore(ACTIONS.SPELLCHECK_CONTEXT);
     const correzioni = sugg.correzioni || [];
-    // Il perché sotto la prima proposta, nella stessa voce (#2782); senza proposte resta da solo.
-    const righe = correzioni.length ? [] : [rigaDelPerche(sugg)];
+    const righe = correzioni.length ? [] : [{ type: 'correction', label: '', perche: perche(sugg), senzaFreccia: true }];
     correzioni.forEach((c, i) => {
       righe.push({
         type: 'correction',
