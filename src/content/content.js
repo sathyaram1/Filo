@@ -2096,9 +2096,9 @@
   function vociSegnaposto(editableEl, sp) {
     if (!sp.dubbio) contaUsoDelCorrettore(ACTIONS.SPELLCHECK_CONTEXT);
     const riga = (s) => {
-      if (s.cercando) return { hidden: false, label: I18n.t('spell_segnaposto_cerco'), loading: true, onClick: null };
+      if (s.cercando) return { hidden: false, perche: perche(s), label: I18n.t('spell_segnaposto_cerco'), loading: true, onClick: null };
       const v = s.correzioni && s.correzioni[0];
-      return v ? { hidden: false, label: v, loading: false, onClick: () => SpellCheck.riempi(editableEl, s) } : { hidden: true, label: '', loading: false, onClick: null };
+      return { hidden: false, perche: perche(s), label: v || '', loading: false, onClick: v ? () => SpellCheck.riempi(editableEl, s) : null };
     };
     const ascolti = [];
     let staccato = null;
