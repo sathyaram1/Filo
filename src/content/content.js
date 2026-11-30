@@ -2131,16 +2131,19 @@
   function vociSuggerimento(editableEl, sugg, valutaQui = null) {
     if (sugg.tipo === 'segnaposto') return vociSegnaposto(editableEl, sugg);
     if (!sugg.dubbio && (sugg.fonte === 'ragionato' || sugg.giudicatoDa === 'ragionato')) contaUsoDelCorrettore(ACTIONS.SPELLCHECK_CONTEXT);
-    const righe = [rigaDelPerche(sugg)];
-    for (const c of sugg.correzioni || []) {
+    const correzioni = sugg.correzioni || [];
+    // Il perché sotto la prima proposta, nella stessa voce (#2782); senza proposte resta da solo.
+    const righe = correzioni.length ? [] : [rigaDelPerche(sugg)];
+    correzioni.forEach((c, i) => {
       righe.push({
         type: 'correction',
         label: c === '' ? I18n.t('spell_togli', sugg.segment.trim()) : c,
+        ...(i === 0 ? { perche: perche(sugg) } : {}),
         loading: false,
         onClick: () => SpellCheck.correggi(editableEl, sugg, c),
         senzaFreccia: true,
       });
-    }
+    });
     righe.push({ type: 'item', label: I18n.t('spell_ocra_ignora'), onClick: () => SpellCheck.ignora(editableEl, sugg) });
     if (valutaQui) righe.push(buildValutaItem(valutaQui));
     righe.push({ type: 'separator' });
