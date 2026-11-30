@@ -226,7 +226,7 @@ test('un seguito letto prima della prima chiamata riceve la sua risposta anche d
 // leggere non chiude il turno finché il seguito non ha avuto la sua chiamata.
 const TIMER_NEL_TESTO = JSON.stringify({ text: '', actions: [{ type: 'TIMER', secondi: 120, etichetta: 'Pasta' }] });
 
-async function timerConSeguito(app, page) {
+async function timerConSeguito(app, page, { lettoPrima }) {
   await page.locator('#input').fill('metti un timer di due minuti');
   await page.locator('#input').press('Enter');
   await expect(page.locator('#stopBtn')).toBeVisible({ timeout: 5_000 });
