@@ -361,7 +361,8 @@ test('«Salva audio come…» sui lettori disegnati dal sito salva i byte del vo
 test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe richieste» si riprova, la domanda riceve risposta', async ({ app, openTab, testServer }) => {
   test.setTimeout(150_000);
   await trascrittoreFinto(app);
-  // Due pezzi insieme: la seconda chiamata è il secondo pezzo, la terza il terzo (partito quando uno dei primi finisce).
+  // Due pezzi insieme: la seconda chiamata è il secondo pezzo, la terza il terzo (partito quando uno dei primi finisce);
+  // col guasto, dalla terza in poi falliscono tutte, anche i tentativi di riserva della catena.
   await app.evaluate(() => {
     const P = globalThis.SN_PROVIDER_OPENROUTER;
     globalThis.__chiamate = 0;
