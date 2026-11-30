@@ -165,11 +165,40 @@ test('la ricerca è un tasto: prende la colonna, le frecce mostrano il risultato
   await expect(page.locator('#tieni')).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('input');
 
-  // Il clic sulla lente, che è il tasto rimasto in cima, la chiude come Esc.
+  // #2780 — la X accanto al campo la chiude come Esc; la lente porta solo il fuoco nel campo.
   await tasto(page, 'cerca').click();
-  await page.locator('#cercaChiudi').click();
+  const x = page.locator('#cercaFilo .dash-pannello-x');
+  await expect(x).toBeVisible();
+  const rx = await x.boundingBox();
+  const rc = await page.locator('#cercaFilo .dash-cerca-campo').boundingBox();
+  expect(rx.x, 'la X sta a destra del campo, fuori dal suo bordo').toBeGreaterThanOrEqual(rc.x + rc.width - 1);
+  await page.locator('#cercaFilo').screenshot({ path: join(SHOTS, '2780-ricerca-x.png') });
+  await page.locator('#cercaFilo .dash-cerca-lente').click();
+  await expect(page.locator('#cercaFilo')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('cercaInput');
+  await x.click();
   await expect(page.locator('#cercaFilo')).toBeHidden();
+  await expect(page.locator('#altro')).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('input');
+});
+
+test('#2780 — il pannello del «+» ha la sua X: la chiude col mouse e da tastiera, e il «+» la riapre', async ({ app }) => {
+  const page = await casa(app);
+  await apriPiu(page);
+  const x = page.locator('#altroFuori .dash-pannello-x');
+  await expect(x).toBeVisible();
+  await expect(x).toHaveAttribute('title', 'Chiudi');
+  await expect(fuori(page, 'profilo')).toBeVisible();
+  await page.screenshot({ path: join(SHOTS, '2780-piu-x.png') });
+  await x.click();
+  await expect(page.locator('#altroFuori')).toBeHidden();
+  await expect(page.locator('#altroPiu')).toHaveAttribute('aria-expanded', 'false');
+
+  await apriPiu(page);
+  await page.locator('#altroFuori .dash-pannello-x').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#altroFuori')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('altroPiu');
 });
 
 test('dopo la pausa nello scrivere il centro va da solo sul risultato più probabile; scorso a mano, si ferma', async ({ app }) => {

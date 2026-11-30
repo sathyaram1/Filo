@@ -323,6 +323,10 @@ html[data-schede-al-bordo] .tab-cima {
 .tab .close:hover { background: color-mix(in srgb, var(--border) 60%, transparent); color: var(--fg); }
 /* #2086 — il lucchetto della scheda bloccata si vede sempre: dice com'è la scheda, non solo cosa fa il clic. */
 .tab .close.bloccata { opacity: 1; }
+.tab .close.bloccata > span { display: contents; }
+.tab .close.bloccata > .aperto,
+.tab .close.bloccata:hover > .chiuso { display: none; }
+.tab .close.bloccata:hover > .aperto { display: contents; }
 .tab:not(.active):not(.misura):has(> .close.bloccata) > .title {
   -webkit-mask-image: linear-gradient(to left, transparent 20px, #000 28px);
   mask-image: linear-gradient(to left, transparent 20px, #000 28px);

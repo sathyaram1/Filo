@@ -1,6 +1,6 @@
 // #2086 — blocca una scheda dal tasto destro della linguetta: la pulizia e le chiusure in blocco chieste a Filo la
-// lasciano e lo dicono, chiusa per numero costa una conferma, X, clic centrale e Ctrl+W non la chiudono e offrono
-// «Sblocca e chiudi», e il blocco torna dopo un riavvio. La logica del gestore: tests/unit/schedeBloccate.test.mjs.
+// lasciano e lo dicono, chiusa per numero costa una conferma, il lucchetto al posto della X la sblocca (#2779), clic
+// centrale e Ctrl+W non la chiudono e offrono «Sblocca e chiudi», e il blocco torna dopo un riavvio. La logica del gestore: tests/unit/schedeBloccate.test.mjs.
 import { _electron as electron } from '@playwright/test';
 import { rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -137,16 +137,43 @@ test('dalla chat «blocca la seconda» e «sblocca la seconda» fanno quello che
   await expect.poll(() => schede(shell).then((s) => s.map((t) => t.title)), { timeout: 10_000 }).toEqual(['Alfa']);
 });
 
-test('X, clic centrale e Ctrl+W non chiudono la bloccata: l\'avviso offre «Sblocca e chiudi», che la chiude', async ({ app, shell, avvisi, testServer }) => {
+test('#2779 — il clic sul lucchetto sblocca la scheda e rimette la X; il secondo clic di un doppio clic non la chiude', async ({ app, shell, testServer }) => {
   const id = await apriEAspetta(app, testServer.html('<title>Tenuta</title><p>tenuta'));
   await bloccaDalMenu(app, shell, id);
   const linguetta = shell.locator(`.tab[data-id="${id}"]`);
   const lucchetto = linguetta.locator('.close.bloccata');
   await expect(lucchetto).toBeVisible();
-  await expect(lucchetto).toHaveAttribute('data-tip', 'Bloccata');
+  await expect(lucchetto).toHaveAttribute('data-tip', 'Sblocca');
   await linguetta.screenshot({ path: 'tests/.shots/scheda-bloccata-lucchetto.png' });
+  await lucchetto.hover();
+  await expect(lucchetto.locator('.aperto svg')).toBeVisible();
+  await expect(lucchetto.locator('.chiuso svg')).toBeHidden();
+  await linguetta.screenshot({ path: 'tests/.shots/scheda-bloccata-lucchetto-hover.png' });
 
-  const vista = await (async () => { await lucchetto.click(); return avvisi(); })();
+  await lucchetto.click();
+  await expect.poll(async () => (await schede(shell)).find((t) => t.id === id)?.bloccata, { timeout: 8_000 }).toBe(false);
+  await expect(linguetta.locator('.close.bloccata')).toHaveCount(0);
+  await expect(linguetta.locator('.close')).toHaveAttribute('data-tip', /^Chiudi scheda/);
+  expect(await titoli(shell)).toEqual(['Tenuta']);
+
+  // Un doppio clic sul lucchetto sblocca e basta: la X arrivata sotto il secondo clic non chiude.
+  await bloccaDalMenu(app, shell, id);
+  await linguetta.locator('.close.bloccata').dblclick();
+  await expect.poll(async () => (await schede(shell)).find((t) => t.id === id)?.bloccata, { timeout: 8_000 }).toBe(false);
+  await new Promise((r) => setTimeout(r, 600));
+  expect(await titoli(shell)).toEqual(['Tenuta']);
+
+  // Sbloccata, la X chiude come sempre.
+  await linguetta.locator('.close').click();
+  await expect.poll(() => titoli(shell), { timeout: 8_000 }).toEqual([]);
+});
+
+test('clic centrale e Ctrl+W non chiudono la bloccata: l\'avviso offre «Sblocca e chiudi», che la chiude', async ({ app, shell, avvisi, testServer }) => {
+  const id = await apriEAspetta(app, testServer.html('<title>Tenuta</title><p>tenuta'));
+  await bloccaDalMenu(app, shell, id);
+  const linguetta = shell.locator(`.tab[data-id="${id}"]`);
+
+  const vista = await (async () => { await linguetta.click({ button: 'middle' }); return avvisi(); })();
   const avviso = vista.locator('.shell-notif', { hasText: 'Scheda bloccata' });
   await expect(avviso).toBeVisible({ timeout: 8_000 });
   await avviso.screenshot({ path: 'tests/.shots/scheda-bloccata-avviso.png' });

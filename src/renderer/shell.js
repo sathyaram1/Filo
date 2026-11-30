@@ -1507,15 +1507,17 @@
     }
     if (p.permessi) disegnaSegni(p.permessi, d.permessi);
 
-    // #2086 — la bloccata ha il lucchetto al posto della X: il clic, come la X, dice che è bloccata e offre di chiuderla.
+    // La bloccata ha il lucchetto al posto della X (#2086), e il suo clic la sblocca (#2779): sotto il puntatore si apre.
     const bloccata = !!d.bloccata;
     if (p.close.classList.contains('bloccata') !== bloccata) {
       p.close.classList.toggle('bloccata', bloccata);
-      const icona = bloccata ? ICONS.lock : ICONS.close;
-      if (typeof icona === 'function') p.close.innerHTML = icona(12);
+      if (!bloccata) { if (typeof ICONS.close === 'function') p.close.innerHTML = ICONS.close(12); }
+      else if (typeof ICONS.lock === 'function' && typeof ICONS.lockOpen === 'function') {
+        p.close.innerHTML = `<span class="chiuso">${ICONS.lock(12)}</span><span class="aperto">${ICONS.lockOpen(12)}</span>`;
+      }
     }
     // La scorciatoia chiude la scheda attiva: sulle altre la croce non la promette.
-    p.close.dataset.tip = bloccata ? 'Bloccata' : d.attiva ? `Chiudi scheda (${tasto('Ctrl+W')})` : 'Chiudi scheda';
+    p.close.dataset.tip = bloccata ? 'Sblocca' : d.attiva ? `Chiudi scheda (${tasto('Ctrl+W')})` : 'Chiudi scheda';
   }
 
   // Prima si tolgono i nodi che non restano, poi si mettono in ordine: un nodo che resta non si stacca mai.
@@ -1615,6 +1617,20 @@
   // e la apriva invece di chiuderla (#2382). Vale il rilascio vicino alla X; più lontano il gesto è annullato.
   const MARGINE_CROCE = 8;
   let crocePremuta = null; // { id, r, gesto }
+  // Il lucchetto sbloccato lascia al suo posto la X (#2779): il secondo clic di un doppio clic non chiude la scheda.
+  const DOPPIO_CLIC_MS = 500;
+  let sbloccataOra = null; // { id, t }
+  function clicSullaCroce(id) {
+    const t = state.tabs.find((x) => x.id === id);
+    if (!t) return;
+    if (t.bloccata) {
+      sbloccataOra = { id, t: performance.now() };
+      api.tabs.blocca(id, false);
+      return;
+    }
+    if (sbloccataOra && sbloccataOra.id === id && performance.now() - sbloccataOra.t < DOPPIO_CLIC_MS) return;
+    api.tabs.close(id, 'pulsante_x');
+  }
   tabsEl.addEventListener('mousedown', (e) => {
     const s = schedaDellEvento(e);
     const x = s && e.button === 0 ? e.target.closest('.close') : null;
@@ -1628,12 +1644,12 @@
       const { r } = croce;
       const vicino = e.clientX >= r.left - MARGINE_CROCE && e.clientX <= r.right + MARGINE_CROCE
         && e.clientY >= r.top - MARGINE_CROCE && e.clientY <= r.bottom + MARGINE_CROCE;
-      if (vicino && state.tabs.some((t) => t.id === croce.id)) api.tabs.close(croce.id, 'pulsante_x');
+      if (vicino) clicSullaCroce(croce.id);
       return;
     }
     const s = schedaDellEvento(e);
     if (!s) return;
-    if (e.target.closest('.close')) { api.tabs.close(s.t.id, 'pulsante_x'); return; }
+    if (e.target.closest('.close')) { clicSullaCroce(s.t.id); return; }
     if (e.target.closest('.tab-alert')) { api.tabs.setMuted(s.t.id); return; }
     const zitto = clicZittito && clicZittito.gesto === gestoStriscia ? clicZittito : null;
     clicZittito = null;
