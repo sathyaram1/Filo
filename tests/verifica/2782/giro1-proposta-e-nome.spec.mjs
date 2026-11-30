@@ -106,6 +106,34 @@ for (const tema of ['light', 'dark']) {
   });
 }
 
+test('con più errori le icone stanno in righe piene e ognuna ha un disegno suo', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const page = await apri(app, openTab, testServer, {
+    errori: { ...ERRORI, 'quseta': ['questa', 'refuso'] },
+  });
+  await page.locator('#ta').click();
+  await batti(page, `${TESTO}e quseta `);
+  const segno = segniDi(page, '.sn-spell-overlay .sn-errore', { hasText: 'parti' });
+  await expect(segniDi(page, '.sn-spell-overlay .sn-errore')).toHaveCount(2, { timeout: 8000 });
+  await expect(segno).not.toHaveClass(/sn-dubbio/, { timeout: 8000 });
+  const menu = await tastoDestroSu(page, segno);
+  await expect(menu.primaCorrezione).toContainText('parte');
+  await page.waitForTimeout(600);
+  await menu.superficie.screenshot({ path: 'tests/.shots/2782-g1-piu-errori.png' }).catch(() => {});
+  const griglia = await menu.principale.evaluate((m) => {
+    const icone = [...m.querySelectorAll('.sn-menu-griglia .sn-menu-row-btn')].filter((b) => b.offsetParent);
+    const righe = {};
+    for (const b of icone) { const t = Math.round(b.getBoundingClientRect().top); righe[t] = (righe[t] || 0) + 1; }
+    const disegni = icone.map((b) => (b.querySelector('svg') || {}).innerHTML || '');
+    return { righe: Object.values(righe), nomi: icone.map((b) => b.getAttribute('aria-label')), doppi: disegni.length - new Set(disegni).size };
+  });
+  // Solo l'ultima riga può essere più corta della prima.
+  const [primaRiga, ...resto] = griglia.righe;
+  for (const n of resto.slice(0, -1)) expect(n, JSON.stringify(griglia)).toBe(primaRiga);
+  if (resto.length) expect(resto.at(-1), JSON.stringify(griglia)).toBeLessThanOrEqual(primaRiga);
+  expect(griglia.doppi, JSON.stringify(griglia.nomi)).toBe(0);
+});
+
 async function posizioni(menu) {
   return menu.principale.evaluate((m) => {
     const r = (e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; };
