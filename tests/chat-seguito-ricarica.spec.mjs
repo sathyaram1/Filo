@@ -279,9 +279,7 @@ test('formato vecchio: un seguito scritto mentre il modello scrive il comando se
       { testo: 'Timer messo, e sono le cinque.' },
     ]);
     const page = await openTab('filo://newtab/');
-    const chiamate = await timerConSeguito(app, page);
-    expect(chiamate[0]).not.toContain('e poi dimmi che ore sono');
-    expect(chiamate[1]).toContain('mentre lavoravi');
+    await timerConSeguito(app, page, { lettoPrima: false });
   } finally {
     await ripristina(app);
   }
