@@ -109,7 +109,7 @@
       case 'test': return { testo: 'un agente che collauda l\'app' };
       case 'filo_per_utente': {
         const auto = /^auto:/i.test(String((doc && doc.clientId) || ''));
-        return { testo: auto ? 'un rilievo automatico che l\'app apre per un utente' : 'Filo stesso, durante una chat con un utente' };
+        return { testo: auto ? 'un rilievo automatico dell\'app' : 'Filo stesso, durante una chat con un utente' };
       }
       default: return { testo: 'un utente' };
     }
