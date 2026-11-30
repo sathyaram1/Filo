@@ -1043,19 +1043,20 @@
     }, 0);
   }
 
-  // Al primo incontro (#1661) la griglia tiene solo le voci del computer, e il «+» non c'è.
+  // Al primo incontro (#1661) della griglia si vedono solo le voci del computer: le altre app e il «+» tengono il posto,
+  // invisibili.
   let ridotta = false;
   function disegnaAltro() {
     const l = layout || C.predefinita();
-    const celle = l.griglia.map((id) => (id ? appDi(id, ridotta) : null));
+    const celle = l.griglia.map((id) => (id ? appDi(id) : null));
     const sinistre = C.nascosteSinistra(datiSinistra(), layout).map((v) => ({
       id: v.chiave, titolo: v.tipo === 'crediti' ? 'Crediti' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell',
       url: v.tipo === 'crediti' ? URL_CREDITI : null, tolta: true, sinistra: true,
     }));
     const nascoste = Sistema() ? Sistema().nascoste() : [];
-    const fuori = ridotta ? [] : [
+    const fuori = [
       ...sinistre,
-      ...l.riposti.map((id) => appDi(id, false)).filter(Boolean).map((v) => ({ ...v, tolta: true })),
+      ...l.riposti.map(appDi).filter(Boolean).map((v) => ({ ...v, tolta: true })),
       ...nascoste.map((id) => ({ ...C.voceSistema(id), sistema: true, tolta: true })),
     ];
     const lettere = JSON.stringify((dati.impostazioni && dati.impostazioni.doppioTocco && dati.impostazioni.doppioTocco.lettere) || []);
