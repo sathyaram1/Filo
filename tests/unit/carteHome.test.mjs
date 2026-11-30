@@ -50,15 +50,23 @@ test('sposta su, giù, in cima e in fondo; ai bordi non si muove', () => {
   assert.equal(C.applica(p, { tipo: 'sposta', carta: 'rapide', verso: 'giu' }).cambiato, false);
 });
 
-test('togliere manda la carta in «altro», rimetterla la riporta (in fondo, in cima o davanti a una)', () => {
+test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in fondo, in cima o davanti a una)', () => {
   const tolta = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi' }).layout;
   assert.equal(ordine(tolta), 'editor,suggerimenti,rapide');
   assert.deepEqual(tolta.tolte, ['mazzi']);
-  assert.deepEqual(C.descrivi(tolta), {
-    destra: ['Editor', 'Filo ti suggerisce', 'Impostazioni rapide'],
-    tasti: ['Cerca nel filo', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca', 'Impostazioni'],
-    altro: ['Mazzi', 'Profilo'],
-  });
+  const d = C.descrivi(tolta);
+  assert.deepEqual(d.destra, ['Editor', 'Filo ti suggerisce', 'Impostazioni rapide']);
+  assert.deepEqual(d.griglia.filter(Boolean), ['Cerca nel filo', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca', 'Impostazioni',
+    'Profilo', 'Ora', 'Rete', 'Bluetooth', 'Volume', 'Batteria', 'Mazzi']);
+  assert.equal(d.griglia.length, C.CELLE);
+  assert.deepEqual(d.altro, []);
+  // Tolta nel posto dove la si lascia: chi c'era va nel primo posto libero.
+  const nelPosto = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi', cella: 0 }).layout;
+  assert.equal(nelPosto.griglia[0], 'mazzi');
+  assert.equal(nelPosto.griglia[12], 'cerca');
+  const nelPiu = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
+  assert.deepEqual(nelPiu.riposti, ['mazzi']);
+  assert.ok(!nelPiu.griglia.includes('mazzi'));
   assert.equal(ordine(C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi' }).layout), 'editor,suggerimenti,rapide,mazzi');
   assert.equal(ordine(C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi', verso: 'cima' }).layout), 'mazzi,editor,suggerimenti,rapide');
   const davanti = C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi', prima: 'rapide' }).layout;
