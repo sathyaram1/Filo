@@ -892,7 +892,7 @@ function numeriDelConto(c) {
   const elenco = (xs) => (xs.length ? ` (${xs.join('; ')})` : '');
   return `al lavoro ${n(c.alLavoro)}${elenco(chi)}; `
     + `fra due biglietti ${n(c.traBiglietti)}${Number(c.traBiglietti) ? ` (rilascio ${istanteIso(c.rilascioMs)})` : ''}; in viaggio ${n(c.inViaggio)}${elenco(attese)}; `
-    + `N ${n(c.n)}, posti di N ${n(c.postiN)} (priorità 3 pronte ${n(c.urgenti)}, al lavoro ${n(c.urgentiVive)})`
+    + `N ${n(c.n)}, posti di N ${n(c.postiN)} (priorità 3 pronte ${n(c.urgenti)}, passano N al lavoro o in viaggio ${n(c.urgentiVive)})`
     + `${c.postiNormali !== undefined ? `, la normale ne prende ${n(c.postiNormali)}` : ''}; tetto ${n(c.tetto)}`
     + `${Number(c.oltre) ? `; altre ${n(c.oltre)} non elencate` : ''}`;
 }
