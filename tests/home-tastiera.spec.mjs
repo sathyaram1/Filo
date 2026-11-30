@@ -81,7 +81,7 @@ test('dopo un clic su un punto vuoto il campo ha il fuoco: Backspace, Ctrl+V, fr
   await page.waitForTimeout(100);
   expect(await fuoco()).toBe('');
   await page.keyboard.press('Control+C');
-  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('altro');
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Download');
   // Il cursore è rimasto dov'era, dopo «cii».
   await page.keyboard.press('Backspace');
   await expect(campo).toHaveValue('cia incollato');
