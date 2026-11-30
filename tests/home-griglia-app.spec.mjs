@@ -107,7 +107,6 @@ test('trascino l\'ora in un posto vuoto: mentre la porto si vedono i posti, lasc
     durante = { trascina: await page.locator('#altro.trascina').count(), ombra: await ombra(15), bersaglio: await celle(page).nth(16).evaluate((n) => n.classList.contains('bersaglio')) };
     await page.screenshot({ path: join(SHOTS, '2781-griglia-trascino.png') });
   });
-  console.log('LARGO', JSON.stringify(durante.largo));
   expect(durante.trascina).toBe(1);
   expect(durante.ombra).not.toBe('none');
   expect(durante.bersaglio).toBe(true);
