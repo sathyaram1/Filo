@@ -63,6 +63,7 @@ test('tasto destro su un <audio>: «Trascrivi» scrive il parlato pezzo dopo pez
   await expect(menu.voce('Salva audio come')).toBeVisible();
   // Nella fila, non dietro il «+»: quello che si legge aprendo il menu.
   await expect(menu.principale).toContainText('Trascrivi', { useInnerText: true });
+  await menu.principale.screenshot({ path: join('tests', '.shots', 'trascrivi-audio-menu.png') });
   await menu.scegli('Trascrivi');
 
   // 70 s → tre pezzi di al più mezzo minuto che insieme fanno tutto l'audio: il testo li ha tutti, in ordine.
