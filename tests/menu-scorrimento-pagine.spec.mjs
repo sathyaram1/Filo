@@ -177,7 +177,7 @@ test('Home: il riquadro di una voce del sistema', async ({ app }) => {
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
   });
   const page = await home(app);
-  const voce = page.locator('#sistema .dash-sis-voce[data-voce="bluetooth"]');
+  const voce = page.locator('#altro .dash-sis-voce[data-voce="bluetooth"]');
   await expect(voce).toBeVisible({ timeout: 8_000 });
   await scorriEApri(page, voce);
   await restaPoiSiChiude(page, page.locator('.dash-sis-box'));
