@@ -234,7 +234,7 @@
     // ── home ──
     CARTA_HOME: {
       via: ['home', 'carta'],
-      description: 'togli|rimetti|sposta (verso su|giu|prima|dopo|cima|fondo, prima_di = al posto di, o posto 1-20 della griglia)|ripristina. Carte: editor, suggerimenti, rapide; griglia: cerca, impostazioni, ora, batteria…; sinistra: timer, avvisi…',
+      description: 'togli|rimetti|sposta (verso su|giu|prima|dopo|cima|fondo, prima_di, o posto 1-20)|ripristina. Destra: editor, rapide, cerca, ora…; sinistra: timer, avvisi…',
       properties: { operazione: S(), carta: S(), verso: S(), prima_di: S(), posto: I() }, required: ['operazione'],
     },
     BARRA_SITI: {
