@@ -17,7 +17,6 @@ async function modelloACopione(app, { passiPrimaDiRispondere = 0, strumento, chi
       if (n === 1 && strumento) call = strumento;
       else if (chiamataDopo) call = chiamataDopo(n, testi);
       else if (n <= passiPrimaDiRispondere) call = { name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'capacita', ids: ['save-for-later'] }) };
-      if (typeof call === 'string') call = (0, eval)(`(${call})`)(n, testi);
       if (!call) {
         try { onDelta && onDelta('Ecco quello che ho trovato.'); } catch (_) {}
         return { ...base, text: 'Ecco quello che ho trovato.', toolCalls: [], finishReason: 'stop' };
