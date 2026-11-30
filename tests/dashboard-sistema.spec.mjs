@@ -37,14 +37,15 @@ const PIENO = {
   bluetooth: { acceso: true, dispositivi: ['Cuffie'] },
 };
 
-const voce = (page, v) => page.locator(`#sistema .dash-sis-voce[data-voce="${v}"]`);
+// Le voci sono app della griglia della colonna destra (#2781).
+const voce = (page, v) => page.locator(`#altro .dash-sis-voce[data-voce="${v}"]`);
 
 test('la home mostra ora, batteria, rete e Bluetooth, e ognuna si aggiorna da sola entro pochi secondi', async ({ app }) => {
   await finto(app, PIENO);
   const page = await newtab(app);
 
-  await expect(page.locator('#sistema')).toBeVisible({ timeout: 8_000 });
-  const ora = await voce(page, 'ora').textContent();
+  await expect(voce(page, 'ora')).toBeVisible({ timeout: 8_000 });
+  const ora = await voce(page, 'ora').locator('.dash-sis-icona').textContent();
   const adesso = await page.evaluate(() => {
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
