@@ -361,17 +361,24 @@ test('«Salva audio come…» sui lettori disegnati dal sito salva i byte del vo
 test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe richieste» si riprova, la domanda riceve risposta', async ({ app, openTab, testServer }) => {
   test.setTimeout(150_000);
   await trascrittoreFinto(app);
-  // Due pezzi insieme: la seconda chiamata è il secondo pezzo, la terza il terzo (partito quando uno dei primi finisce);
-  // col guasto, dalla terza in poi falliscono tutte, anche i tentativi di riserva della catena.
+  // «troppe»: per il primo secondo ogni chiamata risponde 429, anche i tentativi di riserva della catena. «terzo»: due
+  // pezzi partono insieme, il terzo solo quando uno dei primi finisce; dalla terza chiamata in poi falliscono tutte.
   await app.evaluate(() => {
     const P = globalThis.SN_PROVIDER_OPENROUTER;
-    globalThis.__chiamate = 0;
-    globalThis.__guasto = 'troppe';
+    Object.assign(globalThis, { __chiamate: 0, __guasto: 'troppe', __in: 0, __maxDopo429: 0, __visti429: 0 });
     P.transcribe = async ({ audioBase64 }) => {
       const n = ++globalThis.__chiamate;
       const secondi = (Buffer.from(String(audioBase64 || ''), 'base64').length - 44) / 32000;
       if (globalThis.__guasto === 'terzo' && n >= 3) { const e = new Error('Servizio in panne'); e.status = 500; throw e; }
-      if (globalThis.__guasto === 'troppe' && n === 2) { const e = new Error('Too Many Requests'); e.status = 429; throw e; }
+      if (globalThis.__guasto === 'troppe' && !globalThis.__finoA) globalThis.__finoA = Date.now() + 1000;
+      if (globalThis.__guasto === 'troppe' && Date.now() < globalThis.__finoA) {
+        globalThis.__visti429++;
+        const e = new Error('Too Many Requests'); e.status = 429; throw e;
+      }
+      globalThis.__in++;
+      if (globalThis.__visti429) globalThis.__maxDopo429 = Math.max(globalThis.__maxDopo429, globalThis.__in);
+      await new Promise((r) => setTimeout(r, 300));
+      globalThis.__in--;
       return { text: ` PEZZO-${globalThis.__pezzi.push({ secondi })} `, usage: { seconds: secondi, costUsd: 0.0001 }, generationId: null };
     };
     P.streamComplete = async ({ onDelta }) => { onDelta('RISPOSTA-DOMANDA'); return { text: 'RISPOSTA-DOMANDA', usage: {} }; };
