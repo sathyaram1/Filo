@@ -1128,8 +1128,7 @@
           setMeta(popup, `${durata ? `${durata} • ` : ''}${m.fonte ? String(m.fonte)
             : `${I18n.t('popup_model')}: ${popup.model} • ${I18n.t('popup_estimated_cost')}: €${eur.toFixed(4)}`}`);
         });
-        // Le domande sulla trascrizione vanno a un modello che risponde, non di nuovo a quello che trascrive.
-        if (trascrizione) popup.action = ACTIONS.EXPLAIN_DEEP;
+        if (trascrizione) domandeSulTesto();
         // Salva la versione risolta in conversazione: i follow-up vedono i numeri,
         // non i marker, così l'LLM non si confonde nei turni successivi. Fermata prima del testo (#1302): la nota, perché
         // un turno del modello vuoto alcuni host lo rifiutano al «Continua». Col blocco riaperto, o il «Continua» dopo
