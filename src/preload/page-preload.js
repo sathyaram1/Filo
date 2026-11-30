@@ -1130,6 +1130,8 @@ function loadScripts() {
   });
   // #1660 — i tetti della trascrizione di un audio: «Trascrivi» li dice prima di mandare i byte al main.
   suRichiesta(['SN_TRASCRIVI_MEDIA'], () => { try { require(path.join(SHARED_DIR, 'trascriviMedia.js')); } catch (e) { console.error('[Filo CS] trascriviMedia', e); } });
+  // «Trascrivi» e i lettori disegnati dal sito: al primo tasto destro o al primo vocale suonato fuori dal documento.
+  suRichiesta(['SN_TRASCRIVI_MEDIA_PAGINA'], () => { try { require(path.join(CONTENT_DIR, 'trascriviMediaPagina.js')); } catch (e) { console.error('[Filo CS] trascriviMediaPagina', e); } });
   try { require(path.join(CONTENT_DIR, 'tts.js')); } catch (e) { console.error('[Filo CS] tts', e); }
   try { require(path.join(CONTENT_DIR, 'editBox.js')); } catch (e) { console.error('[Filo CS] editBox', e); }
   try { require(path.join(SHARED_DIR, 'trascrizioneRighe.js')); } catch (e) { console.error('[Filo CS] trascrizioneRighe', e); }
