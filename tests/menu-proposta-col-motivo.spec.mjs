@@ -11,6 +11,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const { MONDO } = createRequire(import.meta.url)('../src/preload/mondo-esente.js');
 const SHOTS = resolve(dirname(fileURLToPath(import.meta.url)), '.shots');
 mkdirSync(SHOTS, { recursive: true });
 
