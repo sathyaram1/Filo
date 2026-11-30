@@ -263,8 +263,42 @@ async function inStreaming({ payload, origin, signal, onDelta, onMeta }) {
 
 // ── La chat (#519) ───────────────────────────────────────────────────────────
 
-// Iniettabile nelle prove: quello vero rifiuta gli indirizzi della rete locale, compreso il mini server.
-const _dip = { scarica: safeFetch };
+// Iniettabili nelle prove: lo scaricatore vero rifiuta gli indirizzi della rete locale, compreso il mini server; yt-dlp
+// vero non gira nelle prove.
+const _dip = {
+  scarica: safeFetch,
+  audioInStreaming: (o) => require('./salvaVideoStreaming').audioDaTrascrivere(o),
+};
+
+// Un video in streaming non ha un file (#1815). Su YouTube ci sono i sottotitoli della pagina, gratis e subito: dalla
+// scheda coi suoi accessi, o dalla rete. → { testo, fonte } o null se non ci sono.
+async function sottotitoli(url, wc = null) {
+  const Yt = require('./trascrizioneYoutube');
+  if (!Yt.idVideo(url)) return null;
+  const scaricaGet = async (u) => {
+    const res = await _dip.scarica(u, { signal: AbortSignal.timeout(15000) });
+    const { testo } = await leggiTesto(res, 30 * 1024 * 1024);
+    return { ok: res.ok, stato: res.status, testo };
+  };
+  let e = null;
+  try { e = wc ? await Yt.perScheda(wc, url, { scaricaRete: scaricaGet }) : await Yt.dallaRete(url, scaricaGet); } catch (_) { e = null; }
+  return e && e.stato === 'ok' ? { testo: String(e.testo || ''), fonte: Yt.comeTrascrizione(e) } : null;
+}
+
+// Altrove l'audio lo prende yt-dlp, come «Salva audio come…». Se non si può, l'errore dice perché e cosa fare.
+async function audioDalloStreaming(url, { wc = null, signal = null, avanza = () => {} } = {}) {
+  const r = await _dip.audioInStreaming({ url, webContents: wc, signal, avanza });
+  if (r && r.byte) {
+    if (r.byte.length > T.MAX_BYTE) throw T.troppoGrande(r.byte.length);
+    return r.byte;
+  }
+  if (r && r.annullato) throw errore('ABORTED', 'Trascrizione fermata.');
+  const t = (k, ...a) => globalThis.SN_I18N.t(k, ...a);
+  const motivo = (r && r.motivo) || 'generico';
+  const perche = motivo === 'spento' ? t('transcribe_stream_off')
+    : t('transcribe_stream_failed', motivo === 'generico' ? '' : `${require('./salvaVideoStreaming').frase(motivo)}.`).trim();
+  throw errore('MEDIA_STREAMING', `${perche} ${t('transcribe_stream_alternative')}`);
+}
 
 function durata(s) {
   const t = Math.round(Number(s) || 0);
