@@ -1114,8 +1114,8 @@ test('#2774: lo stato dice i conti di ogni tratto da quando vale il perché, non
   assert.ok(da > 0, righe.join('\n'));
   assert.equal(righe[da + 1], '  (4 tratti più vecchi non tenuti dal server)');
   assert.equal(righe[da + 3], '  - 2026-11-29T02:25:00.000Z → 2026-11-29T03:35:00.000Z: al lavoro 1 (#2555 fixer); fra due biglietti 0; '
-    + 'in viaggio 1 (riservati accesa 2026-11-29T02:25:00.000Z); N 2, posti di N 0 (priorità 3 pronte 0, al lavoro 0); tetto 9');
-  assert.ok(righe.some((r) => r.startsWith('- server, i numeri del perché') && r.includes('posti di N 1 (priorità 3 pronte 0, al lavoro 0), la normale ne prende 1; tetto 9.')), righe.join('\n'));
+    + 'in viaggio 1 (riservati accesa 2026-11-29T02:25:00.000Z); N 2, posti di N 0 (priorità 3 pronte 0, passano N al lavoro o in viaggio 0); tetto 9');
+  assert.ok(righe.some((r) => r.startsWith('- server, i numeri del perché') && r.includes('posti di N 1 (priorità 3 pronte 0, passano N al lavoro o in viaggio 0), la normale ne prende 1; tetto 9.')), righe.join('\n'));
   assert.deepEqual(M.righeStoriaDellaVoce('server', undefined), [], 'un server che non la manda non ne inventa');
 });
 
