@@ -86,6 +86,41 @@ test('esplora un audio del computer aperto in una scheda si trascrive', async ({
   await expect.poll(() => testoDelRiquadro(app, page), { timeout: 30_000 }).toContain('PEZZO-1');
 });
 
+test('esplora in chat un audio del computer aperto in una scheda', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await trascrittoreFinto(app);
+  const dir = cartellaTemporanea('trascrivi-locale-chat-');
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, 'vocale.wav');
+  writeFileSync(file, wav(5));
+  const url = pathToFileURL(file).href;
+  await app.evaluate((_e, url) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url }, { confirmed: true, parole: `aprimi ${url}` }), url);
+  await expect.poll(() => app.windows().some((p) => p.url().startsWith('file:')), { timeout: 15_000 }).toBe(true);
+  await app.evaluate(async (_e, url) => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({ models: { ...globalThis.SN_TEST_MODELS.models, [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' } });
+    globalThis.SN_TRASCRIVI_MEDIA_MAIN._ricordate.clear();
+    globalThis.__esiti = [];
+    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts }) => ({ text: JSON.stringify({ text: '', actions: [] }), model: attempts[0].model, provider: attempts[0].provider, usage: {} });
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
+      const ultima = messages.map((m) => m.role).lastIndexOf('user');
+      const esiti = messages.slice(ultima + 1).filter((m) => m.role === 'tool').map((m) => String(m.content || ''));
+      if (!esiti.length) return { ...base, text: '', toolCalls: [{ id: `t${ultima}`, name: 'web', arguments: JSON.stringify({ azione: 'trascrivi', url }) }], finishReason: 'tool_calls' };
+      globalThis.__esiti.push(esiti.join('\n'));
+      try { onDelta && onDelta('FATTO'); } catch (_) {}
+      return { ...base, text: 'FATTO', toolCalls: [], finishReason: 'stop' };
+    };
+  }, url);
+  const chat = await openTab('filo://newtab/');
+  await chat.locator('#input').fill(`trascrivi ${url}`);
+  await chat.locator('#sendBtn').click();
+  await expect.poll(async () => (await app.evaluate(() => globalThis.__esiti)).length, { timeout: 60_000 }).toBe(1);
+  const esito = (await app.evaluate(() => globalThis.__esiti))[0];
+  console.log('ESITO-CHAT', esito);
+  expect(esito).toContain('PEZZO-1');
+});
+
 test('esplora un audio con la sorgente che non c\'è', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await trascrittoreFinto(app);
