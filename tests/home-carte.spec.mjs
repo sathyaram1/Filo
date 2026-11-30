@@ -169,7 +169,7 @@ test('a destra l’Editor mostra i documenti recenti e un clic ne apre uno', asy
   await expect.poll(() => ed.evaluate(() => window.__filoEditorVersions && window.__filoEditorVersions.activeId()), { timeout: 8_000 }).toBe('f-ieri');
 });
 
-test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono in «altro», da lì si rimettono, e tutto resta dopo il riavvio', async () => {
+test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono fra le app, da lì si rimettono, e tutto resta dopo il riavvio', async () => {
   test.setTimeout(90_000);
   const userData = cartellaTemporanea('filo-carte-');
   const lancia = () => electron.launch({
