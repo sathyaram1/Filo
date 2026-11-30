@@ -78,8 +78,6 @@ test('la colonna destra comincia con le app: venti posti e il «+», tre per rig
   await expect(cella(page, 'batteria')).toHaveText('87%');
   await expect(cella(page, 'rete')).toHaveText('Casa di Anna');
   // Una carta tolta diventa un'app col colore delle altre.
-  await page.locator('#tieni .dash-carta[data-chiave="mazzi"], #tieni .dash-carta[data-chiave="editor"]').first().waitFor();
-  await page.evaluate(() => window.SN_DASH_CARTE && 0);
   await page.locator('#tieni .dash-carta[data-chiave="editor"]').hover();
   await page.locator('#tieni .dash-carta[data-chiave="editor"] .dash-carta-togli').click();
   await expect(cella(page, 'editor')).toHaveCount(1);
