@@ -1817,8 +1817,7 @@
     // Il collegamento lo può dire il DOM (la copertina adottata sta dentro un
     // <a>) prima ancora della pila di strati.
     const linkUnder = linkEl ? null : findLinkUnder(view, target, mediaUnder || imgUnder);
-    // Un lettore disegnato dal sito (#1660): il media nascosto nel suo riquadro, o suonato fuori dal documento. Solo
-    // dove niente altro risponde, come ogni ripiego che sta sotto.
+    // Un lettore disegnato dal sito (#1660): solo dove niente altro risponde, come ogni ripiego.
     const delLettore = (mediaEl || mediaUnder || imgEl || linkEl || imgUnder || linkUnder) ? null : Actions.mediaDelLettore(target);
     return {
       linkEl,
