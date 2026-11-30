@@ -29,7 +29,7 @@ async function modelloACopione(app, { passiPrimaDiRispondere = 0, strumento, chi
   }, { passiPrimaDiRispondere, strumento, chiamataDopo: chiamataDopo ? String(chiamataDopo) : null });
 }
 
-test('r1 venticinque passi di strumenti dentro un turno: la risposta arriva, Filo non si ferma a 12', async ({ app, shell }) => {
+test('venticinque passi di strumenti dentro un turno: la risposta arriva, Filo non si ferma a 12', async ({ app, shell }) => {
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
