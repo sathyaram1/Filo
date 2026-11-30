@@ -91,3 +91,30 @@ test('r3 un documento di 45.000 token arriva a pagine: il modello legge la secon
   expect(calls[3].ultimo).toMatch(/pagina 3 di 3/);
   await app.evaluate(() => globalThis.__v_restore?.());
 });
+
+test('r4 le pagine di un esito letto in incognito se ne vanno con l\'incognito', async ({ app }) => {
+  test.setTimeout(60_000);
+  await configureModel(app);
+  await modelloACopione(app, { strumento: { name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'documento', doc: 'privacy-completa' }) } });
+  const esito = await app.evaluate(async ({ app: a }) => {
+    const rq = process.mainModule.require;
+    const p = rq('node:path');
+    const S = rq(p.join(a.getAppPath(), 'src', 'main', 'shim', 'storage.js'));
+    const E = rq(p.join(a.getAppPath(), 'src', 'main', 'services', 'esitiAPagine.js'));
+    await S.runIncognito(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'leggimi la privacy', threadHistory: [], chatId: 'c-incognito' }));
+    const m = /filo\(esito\) id "([^"]+)"/.exec(globalThis.__v_calls[1].ultimo);
+    const id = m && m[1];
+    const prima = id ? E.pagina(id, 2, { incognito: true }).ok : null;
+    // Quello che fa la chiusura dell'ultima finestra in incognito (window.js, 'closed').
+    try { S.resetIncognito(); } catch (_) {}
+    try { rq(p.join(a.getAppPath(), 'src', 'main', 'services', 'ilFilo.js')).resetIncognito(); } catch (_) {}
+    try { rq(p.join(a.getAppPath(), 'src', 'main', 'services', 'contestoFilo.js')).dimenticaIncognito(); } catch (_) {}
+    try { globalThis.SN_HISTORY.resetIncognito(); } catch (_) {}
+    const dopo = id ? E.pagina(id, 2, { incognito: true }) : null;
+    return { id, prima, dopo: dopo && { ok: dopo.ok, lunghezza: String(dopo.testo || '').length } };
+  });
+  expect(esito.id, 'l\'esito lungo arriva a pagine anche in incognito').toBeTruthy();
+  expect(esito.prima).toBe(true);
+  expect(esito.dopo, 'chiuso l\'incognito, il seguito del documento letto lì non resta in memoria').toMatchObject({ ok: false });
+  await app.evaluate(() => globalThis.__v_restore?.());
+});
