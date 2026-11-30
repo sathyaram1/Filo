@@ -381,7 +381,6 @@ body { container: dash-pagina / inline-size; }
 .dash-altro-app:focus-visible { background: var(--dash-line); color: var(--dash-ink); transform: translateY(-1px); outline: none; }
 .dash-altro-app .dash-carta-ico { color: inherit; }
 .dash-altro-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-altro-app[data-tolta="1"] .dash-carta-ico { color: var(--dash-accent); }
 .dash-altro-rimetti {
   position: absolute;
   top: 2px;
