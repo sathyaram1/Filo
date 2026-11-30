@@ -395,8 +395,8 @@ test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe r
   await clicca(app, page, '.sn-popup-close');
   await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
 
-  // Il terzo pezzo (gli ultimi dieci secondi) fallisce: i primi due restano, l'errore sta sotto.
-  await app.evaluate(() => { globalThis.__guasto = 'terzo'; globalThis.__pezzi = []; });
+  // Il terzo pezzo fallisce: i primi due restano, l'errore sta sotto.
+  await app.evaluate(() => { globalThis.__guasto = 'terzo'; globalThis.__pezzi = []; globalThis.__chiamate = 0; });
   menu = await apriMenu(page, '#a');
   await menu.scegli('Trascrivi');
   await expect.poll(() => conta(app, page, '.sn-popup .sn-msg-error'), { timeout: 60_000 }).toBe(1);
