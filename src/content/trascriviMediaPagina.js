@@ -127,5 +127,5 @@
     return null;
   }
 
-  global.SN_TRASCRIVI_MEDIA_PAGINA = { trascrivi, suonato, mediaDelLettore };
+  global.SN_TRASCRIVI_MEDIA_PAGINA = { trascrivi, suonato, mediaDelLettore, avanzamento };
 })(globalThis);
