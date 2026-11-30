@@ -324,9 +324,13 @@ test('col tasto del Profilo nel «+» o in vista c’è la foto dell’account, 
   }, foto);
   const page = await casa(app);
   const avatar = (sel) => sel.locator('img.account-avatar');
-  // All'apertura il Profilo sta nel «+», chiuso: la foto c'è già.
+  // All'apertura il Profilo sta nella griglia (#2781): la foto c'è già.
+  await expect(avatar(tasto(page, 'profilo'))).toHaveAttribute('src', foto);
+  await expect(tasto(page, 'profilo')).toHaveAttribute('aria-label', 'Profilo: Mario Rossi');
+  // Messo nel «+», il tasto ridisegnato ha la sua foto.
+  await tasto(page, 'profilo').click({ button: 'right' });
+  await menuDi(page).scegli('Metti nel «+»');
   await expect(avatar(fuori(page, 'profilo'))).toHaveAttribute('src', foto);
-  await expect(fuori(page, 'profilo')).toHaveAttribute('aria-label', 'Profilo: Mario Rossi');
   await apriPiu(page);
   await expect.poll(() => avatar(fuori(page, 'profilo')).evaluate((i) => i.naturalWidth)).toBe(1);
   // Rimesso in vista, il tasto ridisegnato ha la sua foto.
