@@ -70,18 +70,21 @@ test('dopo un clic su un punto vuoto il campo ha il fuoco: Backspace, Ctrl+V, fr
 
   // Il fuoco lasciato su un punto vuoto in altro modo (qui un blur da codice, con del testo selezionato nella pagina che
   // lo tiene lì): Ctrl+C copia la selezione, Backspace e Invio sono del campo, e Invio manda.
-  await page.evaluate(() => {
-    const t = document.querySelector('#tieni .dash-carta[data-chiave="editor"] .dash-carta-tit');
+  // Un testo della pagina che si seleziona (le carte e le app si trascinano, e lì il testo non si seleziona).
+  const scelto = await page.evaluate(() => {
+    const t = [...document.querySelectorAll('#homeMessage, #onbNotice, .dash-bubble')].find((n) => n.offsetParent && n.textContent.trim());
     const r = document.createRange();
-    r.selectNodeContents(t);
+    r.selectNodeContents(t.firstChild && t.firstChild.nodeType === 3 ? t : t.querySelector('*') || t);
     document.getSelection().removeAllRanges();
     document.getSelection().addRange(r);
     document.activeElement.blur();
+    return document.getSelection().toString();
   });
+  expect(scelto.trim().length).toBeGreaterThan(0);
   await page.waitForTimeout(100);
   expect(await fuoco()).toBe('');
   await page.keyboard.press('Control+C');
-  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Editor');
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(scelto);
   // Il cursore è rimasto dov'era, dopo «cii».
   await page.keyboard.press('Backspace');
   await expect(campo).toHaveValue('cia incollato');
