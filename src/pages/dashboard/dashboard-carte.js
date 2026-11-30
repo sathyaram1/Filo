@@ -1135,10 +1135,10 @@
     if (trascinando) { daRidisegnare = true; return; }
     disegnaColonna(accadeEl, carteSinistra(), 'sinistra');
     disegnaColonna(tieniEl, carteDestra(), 'destra');
+    ridotta = C.homeRidotta(primoIncontro, layout, !!suggerimentoCrediti());
+    if (ridotta) fuoriAperto = false;
     disegnaAltro();
-    const ridotta = C.homeRidotta(primoIncontro, layout, !!suggerimentoCrediti());
     tieniEl.hidden = ridotta;
-    altroEl.hidden = ridotta;
     accadeEl.dataset.suona = dati.timers.some((t) => t.ringing) ? '1' : '0';
   }
 
