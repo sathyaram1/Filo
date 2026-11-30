@@ -300,9 +300,9 @@ test('mouse o frecce su una pagina trovata aprono la sua riga di pagine; un altr
   await expect.poll(rigaAperta).toBe(false);
 });
 
-// #2372.1 — il tasto del Profilo porta la foto dell'account all'apertura della home, nel «+» e in vista, anche dopo
+// #2372.1 — il tasto del Profilo porta la foto dell'account all'apertura della home, in vista e nel «+», anche dopo
 // che i tasti si ridisegnano.
-test('col tasto del Profilo nel «+» o in vista c’è la foto dell’account, anche dopo un ridisegno dei tasti', async ({ app }) => {
+test('col tasto del Profilo in vista o nel «+» c’è la foto dell’account, anche dopo un ridisegno dei tasti', async ({ app }) => {
   test.setTimeout(60_000);
   const foto = await app.evaluate(() => globalThis.__filoCopieIcone.conserva(
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4YaMBAAL8AS3/gzpXAAAAAElFTkSuQmCC'));
