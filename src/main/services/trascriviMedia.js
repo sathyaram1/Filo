@@ -174,16 +174,31 @@ async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, on
       usciti++;
     }
   };
+  // Le chiamate in volo non superano `paralleli`, anche i tentativi dopo un 429: chi era già partito si mette in fila.
+  let inVolo = 0;
+  const inFila = [];
+  const entra = async () => {
+    while (inVolo >= paralleli) await new Promise((r) => inFila.push(r));
+    inVolo++;
+  };
+  const esce = () => {
+    inVolo--;
+    const r = inFila.shift();
+    if (r) r();
+  };
   const uno = async (i) => {
     const audioBase64 = await pezzo(i);
     for (let tentativo = 0; ; tentativo++) {
+      await entra();
       try {
         return await Modello.handleAIRequest({ action: A().TRANSCRIBE_AUDIO, payload: { audioBase64, format: 'wav' }, origin, signal });
       } catch (e) {
         if (!troppeRichieste(e) || tentativo >= RITENTA_429 || (signal && signal.aborted)) throw e;
         paralleli = 1;
-        await pausa(2000 * (tentativo + 1));
+      } finally {
+        esce();
       }
+      await pausa(2000 * (tentativo + 1));
     }
   };
   const lavoratore = async (k) => {
