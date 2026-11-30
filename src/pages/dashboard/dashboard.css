@@ -537,17 +537,24 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 /* Cercare nel filo (#2372): la colonna destra intera, il campo in cima e i risultati riassunti sotto. */
 .dash-cerca { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 2px; }
 .dash-cerca[hidden] { display: none; }
+.dash-cerca-riga { flex: none; display: flex; align-items: center; gap: 2px; }
 .dash-cerca-campo {
-  flex: none; display: flex; align-items: center; gap: 4px;
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px;
   padding: 3px 12px 3px 4px; border: 1px solid var(--dash-line-strong); border-radius: var(--dash-radius-pill);
   background: var(--dash-card); color: var(--dash-ink-soft); cursor: text;
 }
 .dash-cerca-lente {
-  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0;
-  border: none; border-radius: 50%; background: transparent; color: var(--dash-accent); cursor: pointer;
-  transition: background calc(0.14s * var(--sn-motion, 1)) ease;
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px;
+  color: var(--dash-accent);
 }
-.dash-cerca-lente:hover, .dash-cerca-lente:focus-visible { background: var(--dash-line); outline: none; }
+/* La X dei pannelli della colonna destra (#2780): la stessa per la ricerca e per i tasti fuori vista. */
+.dash-pannello-x {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0;
+  border: none; border-radius: 50%; background: transparent; color: var(--dash-ink-mute); cursor: pointer;
+  transition: background calc(0.14s * var(--sn-motion, 1)) ease, color calc(0.14s * var(--sn-motion, 1)) ease;
+}
+.dash-pannello-x:hover, .dash-pannello-x:focus-visible { background: var(--dash-line); color: var(--dash-ink); outline: none; }
+.dash-pannello-x svg { display: block; }
 .dash-cerca-input {
   flex: 1; min-width: 0; border: none; outline: none; background: transparent;
   font: inherit; font-size: 13px; color: var(--dash-ink);
