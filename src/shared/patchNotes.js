@@ -9,6 +9,13 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.2.314', date: '2026-11-30',
+      features: [],
+      fixes: [
+        { testo: 'Un clic sul lucchetto di una scheda bloccata la sblocca e le rimette la X. Nella home la ricerca e i tasti nascosti dietro il «+» hanno una X per chiuderli.', segnalazione: [2779, 2780] },
+      ],
+    },
+    {
       version: '0.2.313', date: '2026-11-29',
       features: [
         { testo: 'Se chiudi la finestrella di «Continua con Google» senza entrare, la scheda non si ricarica più. Se entri, la scheda si aggiorna anche sui siti che ti aprono una sessione appena arrivi, come molti negozi.', segnalazione: 1725 },
