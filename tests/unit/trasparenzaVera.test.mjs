@@ -63,6 +63,18 @@ test('del feedback restano in chiaro titolo della pagina e browser, e il documen
   legame(nomiChiari, privacy, 'lo pseudonimo e i nomi dei file allegati restano in chiaro', 'nomi dei file fra i punti deboli');
 });
 
+// Il riquadro del feedback non ha un'anteprima della foto: si scatta a Invia, coperta. Il documento non rimanda a
+// un'anteprima che l'utente non trova (#2116.2).
+test('lo screenshot del feedback si scatta a Invia con password e carta coperte, e il documento non promette un\'anteprima', () => {
+  const ui = leggi('src', 'content', 'feedback.js');
+  const scatti = ui.match(/await captureScreenshot\(/g) || [];
+  const allInvio = scatti.length === 1 && /const wantShot = shotArmed \|\| hasAnyDrawing\(\);[\s\S]*?await captureScreenshot\(\)/.test(ui);
+  legame(allInvio, privacy, 'com\'è quando premi Invia', 'foto scattata a Invia');
+  legame(!allInvio, privacy, 'controlla l\'anteprima', 'anteprima della foto nel riquadro');
+  const coperti = /if \(r\?\.code === 'coperture'\) return \{ segreti: true/.test(ui);
+  legame(coperti, privacy, 'I campi password e di carta escono coperti', 'password e carta coperte nella foto');
+});
+
 test('l\'installer non è firmato con un certificato, e il documento sulla sicurezza lo dice', () => {
   const build = JSON.parse(leggi('package.json')).build || {};
   const firmato = Boolean((build.win && (build.win.certificateFile || build.win.certificateSubjectName || build.win.azureSignOptions))
