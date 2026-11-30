@@ -71,7 +71,7 @@ test('dopo un clic su un punto vuoto il campo ha il fuoco: Backspace, Ctrl+V, fr
   // Il fuoco lasciato su un punto vuoto in altro modo (qui un blur da codice, con del testo selezionato nella pagina che
   // lo tiene lì): Ctrl+C copia la selezione, Backspace e Invio sono del campo, e Invio manda.
   await page.evaluate(() => {
-    const t = document.querySelector('#altro .dash-altro-app[data-id="scaricamenti"] .dash-altro-nome');
+    const t = document.querySelector('#tieni .dash-carta[data-chiave="editor"] .dash-carta-tit');
     const r = document.createRange();
     r.selectNodeContents(t);
     document.getSelection().removeAllRanges();
