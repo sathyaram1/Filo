@@ -633,10 +633,10 @@ test('una finestra incognito mostra le carte di destra come le ha disposte l’u
 
   const inc = await homeIncognito(app, shell, normale);
   await expect.poll(() => ordineDestra(inc)).toEqual(disposta);
-  await fuoriVista(inc);
   await expect(inc.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeVisible();
   // E quello che si muove lì resta lì.
-  await inc.locator('#altro .dash-altro-app[data-id="mazzi"] + .dash-altro-rimetti').click();
+  await inc.locator('#altro .dash-altro-app[data-id="mazzi"]').click({ button: 'right' });
+  await menuDi(inc).scegli('Rimetti nella home');
   await expect(inc.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(1);
   await normale.reload();
   await expect(normale.locator('#tieni .dash-carta').first()).toBeVisible({ timeout: 10_000 });
