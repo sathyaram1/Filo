@@ -1621,12 +1621,6 @@
     altro.hidden = true;
     keepPageFocus(altro);
     g.appendChild(altro);
-    const nome = document.createElement('div');
-    nome.className = 'sn-menu-nome sn-menu-nome-riposo';
-    nome.setAttribute('aria-live', 'polite');
-    nome.textContent = g.__snRiposo;
-    if (it.vuota) nome.hidden = true;
-    g.appendChild(nome);
     riempiGriglia(g, it);
     if (it.dropTarget) attachDropZone(row, { target: it.dropTarget, onDrop: it.onDrop });
     if (it.altro && it.altro.dropTarget) attachDropZone(altro, { target: it.altro.dropTarget, onDrop: it.altro.onDrop });
