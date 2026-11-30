@@ -580,9 +580,8 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
   }
   const url = n.url;
   const pericolo = (u) => {
-    const v = verdetto(u, analizza);
-    if (v && v.livello === 'pericoloso') return { ...vuoto, url: u, errore: 'pericoloso', dettaglio: 'sito segnalato come pericoloso', motivo: v.messaggio };
-    return null;
+    const p = pericoloso(u, analizza);
+    return p ? { ...vuoto, url: u, errore: 'pericoloso', dettaglio: 'sito segnalato come pericoloso', motivo: p.motivo } : null;
   };
   const primo = pericolo(url);
   if (primo) return primo;
