@@ -327,7 +327,10 @@ test('l’azione è di livello 1 e la descrizione usa il nome che l’utente ved
   const L = globalThis.SN_ACTION_LEVELS;
   assert.equal(L.costoFor({ type: 'CARTA_HOME', operazione: 'togli', carta: 'mazzi' }), 1);
   assert.equal(L.describe({ type: 'CARTA_HOME', operazione: 'togli', carta: 'mazzi' }), 'Togliere la carta «Mazzi» dalla home');
-  assert.match(L.describeDone({ type: 'CARTA_HOME', operazione: 'togli', carta: 'mazzi' }), /«Mazzi» tolta.*«altro»/);
+  assert.match(L.describeDone({ type: 'CARTA_HOME', operazione: 'togli', carta: 'mazzi' }), /«Mazzi» tolta.*fra le app/);
+  assert.equal(L.describeDone({ type: 'CARTA_HOME', operazione: 'togli', carta: 'batteria' }), 'Voce «Batteria» nascosta dalla home');
+  const R = globalThis.SN_RIGHE_ATTIVITA;
+  if (R && R.riga) assert.match(R.riga({ type: 'CARTA_HOME', operazione: 'togli', carta: 'batteria', _output: { destra: [] } }).text, /^Voce nascosta · Batteria/);
   assert.match(L.describeDone({ type: 'CARTA_HOME', operazione: 'rimetti', carta: 'suggerimenti' }), /«Filo ti suggerisce» rimessa/);
   // Con la chiave di una carta di sinistra la frase resta senza nome, non «Carta una carta».
   assert.equal(L.describeDone({ type: 'CARTA_HOME', operazione: 'togli', carta: 'avviso:n1' }), 'Carta tolta dalla home');
