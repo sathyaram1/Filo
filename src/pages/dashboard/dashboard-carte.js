@@ -1043,10 +1043,10 @@
     x.title = 'Chiudi';
     x.setAttribute('aria-label', 'Chiudi i tasti fuori vista');
     x.appendChild(icona('close', 14));
-    x.addEventListener('click', () => {
+    x.addEventListener('click', (e) => {
       fuoriAperto = false;
       disegnaAltro();
-      const p = document.getElementById('altroPiu');
+      const p = e.detail === 0 && document.getElementById('altroPiu');
       if (p) p.focus({ preventScroll: true });
     });
     testa.appendChild(x);
