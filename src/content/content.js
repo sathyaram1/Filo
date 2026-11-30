@@ -2855,7 +2855,6 @@
       const m = Actions.azioniDelMedia(contesto.media, contesto.link || null);
       // `azione`: quella del catalogo delle capacità, che il menu misura dal clic alla fine (#1461).
       const comandi = { azione: 'video-audio-controls' };
-      // Quali comandi del lettore ci sono lo decide azioniDelMedia (#1660): qui si mettono in fila quelli che dà.
       if (m.playPause) azioni.playPause = { label: m.playPause.label, nome: m.playPause.label, icona: m.playPause.icona, onClick: m.playPause.onClick, ...comandi };
       // Acceso o spento: l'icona dice com'è l'audio adesso, il nome cosa farà il clic.
       if (m.mute) azioni.mute = { label: m.mute.label, icona: contesto.media.muted ? 'volumeMute' : 'volume', acceso: !contesto.media.muted, onClick: m.mute.onClick, ...comandi };
