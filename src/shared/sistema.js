@@ -104,6 +104,8 @@
     return {
       testo: ore,
       hover: giorno,
+      // Sotto l'orologio della griglia (#2781): «dom 29».
+      breve: `${GIORNI[d.getDay()].slice(0, 3)} ${d.getDate()}`,
       icona: null,
       dettaglio: [`${giorno.charAt(0).toUpperCase()}${giorno.slice(1)} ${d.getFullYear()}`, `Ore ${ore}`],
       copia: `${giorno} ${d.getFullYear()}, ore ${ore}`,
