@@ -70,6 +70,20 @@
     });
   }
 
+  // La riga d'avanzamento del riquadro (popup.js): l'audio che scende dal sito (in percentuale solo se il peso è noto),
+  // poi «Trascrivo: 2 di 5» con la durata. → { durata, riga?, meta? }
+  function avanzamento(a, durata = '') {
+    if (typeof a.durata === 'string' && a.durata) durata = I18n.t('popup_transcribe_duration', a.durata);
+    if (a.fase === 'programma') return { durata, riga: I18n.t('streaming_fase_programma') };
+    if (a.fase === 'scarico') {
+      const pct = a.totale > 0 ? `${Math.min(100, Math.round((100 * (a.ricevuti || 0)) / a.totale))}%` : '';
+      return { durata, riga: I18n.t('popup_transcribe_fetching', pct).trim() };
+    }
+    if (!(Number.isFinite(a.totale) && a.totale > 0)) return { durata };
+    const riga = I18n.t('popup_transcribe_progress', String(a.fatti || 0), String(a.totale));
+    return { durata, riga, meta: durata ? `${riga} • ${durata}` : riga };
+  }
+
   // I lettori disegnati dal sito: il vocale di WhatsApp Web è un riquadro suo, con un <audio> nascosto o creato fuori dal
   // documento e suonato da lì. La sonda (preload/media-staccati.js) dice l'indirizzo di chi suona fuori dal documento;
   // il clic che l'ha fatto partire, entro CLIC_PRIMA_MS, dice a quale lettore appartiene.
