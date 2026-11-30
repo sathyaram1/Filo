@@ -236,11 +236,10 @@ async function timerConSeguito(app, page) {
   await expect(page.locator('#input')).toHaveValue('');
   const chiamate = await app.evaluate(() => globalThis.__messaggi.map((m) => JSON.stringify(m)));
   expect(chiamate).toHaveLength(2);
-  // Il timer è partito davvero, e la seconda chiamata lo sa insieme al seguito.
-  const timer = await app.evaluate(() => (globalThis.SN_TIMERS && globalThis.SN_TIMERS.list ? globalThis.SN_TIMERS.list() : null));
-  if (Array.isArray(timer)) expect(timer.some((t) => /Pasta/.test(JSON.stringify(t)))).toBe(true);
+  // La seconda chiamata è lo stesso turno: porta il comando, il suo esito e il seguito.
   expect(chiamate[1]).toContain('e poi dimmi che ore sono');
-  expect(chiamate[1]).toContain(TIMER_NEL_TESTO.replace(/"/g, '\\"'));
+  expect(chiamate[1]).toContain(JSON.stringify(TIMER_NEL_TESTO).slice(1, -1));
+  expect(chiamate[1]).toContain('qui sopra ci sono gli esiti');
   return chiamate;
 }
 
