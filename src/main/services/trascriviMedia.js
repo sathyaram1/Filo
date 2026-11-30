@@ -52,6 +52,9 @@ function prepara(msg, sender) {
     if (byte.length) voce = { byte };
   } else if (/^https?:\/\//i.test(String(m.url || '').trim()) && sender && sender.wc) {
     voce = { url: String(m.url).trim(), politiche: require('./handlers/misc').politicheDi(m), sender };
+  } else if (m.streaming === true && sender && sender.wc) {
+    const url = require('./salvaVideoStreaming').indirizzoPerScheda(sender, m.indirizzo);
+    if (url) voce = { streaming: url, sender };
   }
   if (!voce) return comeRisposta(errore('MEDIA_ILLEGGIBILE', 'Questo audio non si può leggere: la pagina non dà il file.'));
   const id = crypto.randomBytes(16).toString('hex');
