@@ -1114,7 +1114,7 @@
           }
           notaRipiego(bubble.text, m.keyFallback);
           notaInterrotta(bubble.text, m.finishReason, () => continuaRisposta(popup));
-          // I sottotitoli di YouTube (#1815) non li ha scritti un modello: la riga dice da dove vengono.
+          // I sottotitoli (#1815) non vengono da un modello.
           setMeta(popup, `${durata ? `${durata} • ` : ''}${m.fonte ? String(m.fonte)
             : `${I18n.t('popup_model')}: ${popup.model} • ${I18n.t('popup_estimated_cost')}: €${eur.toFixed(4)}`}`);
         });
