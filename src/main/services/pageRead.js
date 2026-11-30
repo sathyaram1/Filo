@@ -951,8 +951,7 @@ function moduloDiRicerca(html, home) {
 async function moduloDellaHome(home, { analizza = null } = {}) {
   const n = normalizzaUrl(home);
   if (n.errore) return null;
-  const v = verdetto(n.url, analizza);
-  if (v && v.livello === 'pericoloso') return null;
+  if (pericoloso(n.url, analizza)) return null;
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), TIMEOUT_MS);
   try {
