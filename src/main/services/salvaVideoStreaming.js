@@ -309,7 +309,6 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
 
   try {
     if (voce.cancelled()) return { ok: false, cancelled: true };
-
     const d = await chiedi();
     if (!d || d.cancelled || voce.cancelled()) { if (!voce.cancelled()) voce.cancel(); return { ok: false, cancelled: true }; }
     if (d.error || !d.filePath) return fallisci('generico', d.error || 'destinazione non disponibile');
