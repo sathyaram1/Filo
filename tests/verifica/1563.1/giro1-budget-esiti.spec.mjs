@@ -95,7 +95,7 @@ test('un documento di 45.000 token arriva a pagine: il modello legge la seconda 
   await app.evaluate(() => globalThis.__v_restore?.());
 });
 
-test('esplora: nel messaggio dopo, anche dopo un riavvio, l\'esito lungo resta a pagine e il seguito si legge', async ({ app, shell }) => {
+test('nel messaggio dopo l\'esito lungo resta a pagine e il seguito si legge', async ({ app, shell }) => {
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
