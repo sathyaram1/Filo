@@ -3,7 +3,7 @@
 // Ogni prova rifà un criterio del feedback coi gesti dell'utente e asserisce che la cosa voluta accade:
 // il timer chiesto in chat ha la sua carta che scade e riapre lo scambio, lo scaricamento mostra la
 // percentuale e poi «Apri», l'Editor mostra i documenti recenti e ne apre uno, i Mazzi si scambiano con
-// l'Editor e si tolgono e si rimettono da «altro» anche dopo il riavvio, i suggerimenti sono una carta
+// l'Editor e si tolgono e si rimettono dalla griglia delle app anche dopo il riavvio, i suggerimenti sono una carta
 // sola, senza chiave la prima carta porta ai Crediti, e la stessa mossa si chiede a Filo a parole.
 // Le foto (chiara, scura, col menu, in conversazione, stretta) vanno in tests/.shots/; FILO_TEST_SCALE=1.25 per la scala.
 
