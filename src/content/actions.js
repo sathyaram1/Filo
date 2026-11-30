@@ -1797,7 +1797,7 @@
   // «Trascrivi» (#1660) sta in content/trascriviMediaPagina.js, su richiesta; qui solo il clic che fa partire un vocale.
   const aiutiMedia = { isAudioEl, mediaSrc, politicheReferrer, ultimoMouse: () => deps.getLastMouseEvent() };
   const trascriviMedia = (el) => global.SN_TRASCRIVI_MEDIA_PAGINA.trascrivi(el, aiutiMedia);
-  const mediaDelLettore = (target) => global.SN_TRASCRIVI_MEDIA_PAGINA.mediaDelLettore(target, aiutiMedia);
+  const mediaDelLettore = (target) => global.SN_TRASCRIVI_MEDIA_PAGINA?.mediaDelLettore(target, aiutiMedia) || null;
   let ultimoClic = null;
   document.addEventListener('pointerdown', (e) => {
     if (e.isTrusted) ultimoClic = { el: (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target, t: Date.now() };
