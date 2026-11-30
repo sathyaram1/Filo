@@ -445,7 +445,8 @@
   font-weight: 400;
   color: var(--sn-muted);
 }
-/* La proposta e il suo perché sono una voce sola (#2782): il perché sotto, più tenue; il bordo ha il colore del segno. */
+/* La proposta e il suo perché sono una voce sola (#2782): il perché sotto, più tenue; il bordo ha il colore del segno,
+   la citazione è la prova di un suggerimento. I letterali sono i predefiniti dei token correttore.* (themeTokens.js). */
 .sn-menu-correction-errore,
 .sn-menu-correction-suggerimento {
   border-left: 3px solid var(--sn-spell-suggerimento, #b07a14);
