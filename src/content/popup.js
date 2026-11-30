@@ -1061,7 +1061,6 @@
     port.onMessage.addListener((m) => {
       if (m.type === 'reset' || m.type === 'done' || m.type === 'error') ridisegno.annulla();
       if (m.type === 'meta' && m.avanzamento && !m.model) {
-        // La riga la compone il modulo di «Trascrivi», caricato su richiesta.
         const r = global.SN_TRASCRIVI_MEDIA_PAGINA?.avanzamento(m.avanzamento, durata) || {};
         durata = r.durata || durata;
         if (r.meta) setMeta(popup, r.meta);
