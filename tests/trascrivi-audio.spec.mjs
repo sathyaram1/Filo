@@ -361,17 +361,16 @@ test('«Salva audio come…» sui lettori disegnati dal sito salva i byte del vo
 test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe richieste» si riprova, la domanda riceve risposta', async ({ app, openTab, testServer }) => {
   test.setTimeout(150_000);
   await trascrittoreFinto(app);
-  // Il terzo pezzo fallisce per sempre; il secondo risponde «troppe richieste» la prima volta.
+  // Due pezzi insieme: la seconda chiamata è il secondo pezzo, la terza il terzo (partito quando uno dei primi finisce).
   await app.evaluate(() => {
     const P = globalThis.SN_PROVIDER_OPENROUTER;
     globalThis.__chiamate = 0;
-    globalThis.__guasto = 'tutti';
+    globalThis.__guasto = 'troppe';
     P.transcribe = async ({ audioBase64 }) => {
       const n = ++globalThis.__chiamate;
       const secondi = (Buffer.from(String(audioBase64 || ''), 'base64').length - 44) / 32000;
-      const pezzo = Math.round(secondi) === 10 ? 3 : null;
-      if (globalThis.__guasto === 'terzo' && pezzo === 3) { const e = new Error('Servizio in panne'); e.status = 500; throw e; }
-      if (globalThis.__guasto === 'tutti' && n === 2) { const e = new Error('Too Many Requests'); e.status = 429; throw e; }
+      if (globalThis.__guasto === 'terzo' && n === 3) { const e = new Error('Servizio in panne'); e.status = 500; throw e; }
+      if (globalThis.__guasto === 'troppe' && n === 2) { const e = new Error('Too Many Requests'); e.status = 429; throw e; }
       return { text: ` PEZZO-${globalThis.__pezzi.push({ secondi })} `, usage: { seconds: secondi, costUsd: 0.0001 }, generationId: null };
     };
     P.streamComplete = async ({ onDelta }) => { onDelta('RISPOSTA-DOMANDA'); return { text: 'RISPOSTA-DOMANDA', usage: {} }; };
