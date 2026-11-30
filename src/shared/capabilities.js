@@ -63,9 +63,9 @@
     },
     {
       id: 'lock-tab', title: 'Blocca una scheda', category: 'navigation',
-      desc: 'Una scheda bloccata resta aperta: la pulizia delle schede (a tempo, alla riapertura o chiesta a Filo) non la tocca, il riordino per colore non la sposta, e chiudendo tutte le schede o quelle di un sito Filo la lascia e te lo dice. Al posto della X ha un lucchetto. Il blocco resta dopo un riavvio.',
-      invoke: 'Tasto destro sulla scheda → «Blocca» (su una bloccata «Sblocca»), oppure chiedilo a Filo in chat: «blocca questa scheda», «sblocca la terza».',
-      doesNot: 'Non la sposta e non la restringe. La X, il clic centrale e Ctrl+W (Cmd+W su Mac) non la chiudono: compare l’avviso «Scheda bloccata» con «Sblocca e chiudi», e nel tasto destro «Chiudi» diventa «Sblocca e chiudi». Chiesta a Filo per numero o per nome si chiude, ma prima di farlo te lo chiede; poi la ritrovi nel filo della home come le altre. Un duplicato nasce sbloccato. È diverso da «tieni sempre aperto», che vale per ogni scheda di un sito.',
+      desc: 'Una scheda bloccata resta aperta: la pulizia delle schede (a tempo, alla riapertura o chiesta a Filo) non la tocca, il riordino per colore non la sposta, e chiudendo tutte le schede o quelle di un sito Filo la lascia e te lo dice. Al posto della X ha un lucchetto: un clic lo apre e la scheda torna sbloccata, con la sua X. Il blocco resta dopo un riavvio.',
+      invoke: 'Tasto destro sulla scheda → «Blocca» (su una bloccata «Sblocca»), clic sul lucchetto per sbloccarla, oppure chiedilo a Filo in chat: «blocca questa scheda», «sblocca la terza».',
+      doesNot: 'Non la sposta e non la restringe. Il clic centrale e Ctrl+W (Cmd+W su Mac) non la chiudono, e un doppio clic sul lucchetto la sblocca soltanto: compare l’avviso «Scheda bloccata» con «Sblocca e chiudi», e nel tasto destro «Chiudi» diventa «Sblocca e chiudi». Chiesta a Filo per numero o per nome si chiude, ma prima di farlo te lo chiede; poi la ritrovi nel filo della home come le altre. Un duplicato nasce sbloccato. È diverso da «tieni sempre aperto», che vale per ogni scheda di un sito.',
     },
     {
       id: 'navigate-back-forward', title: 'Indietro / Avanti', category: 'navigation',
