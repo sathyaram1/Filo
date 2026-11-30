@@ -188,7 +188,7 @@ test('#2780 — il pannello del «+» ha la sua X: la chiude col mouse e da tast
   const x = page.locator('#altroFuori .dash-pannello-x');
   await expect(x).toBeVisible();
   await expect(x).toHaveAttribute('title', 'Chiudi');
-  await expect(fuori(page, 'profilo')).toBeVisible();
+  await expect(page.locator('#altroFuori .dash-altro-vuoto')).toBeVisible();
   await page.screenshot({ path: join(SHOTS, '2780-piu-x.png') });
   await x.click();
   await expect(page.locator('#altroFuori')).toBeHidden();
