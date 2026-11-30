@@ -83,7 +83,7 @@ test('tolta la carta dei Crediti torna la home intera, e dal «+» la si rimette
   await rimetti.click();
   await expect(crediti(page)).toBeVisible();
   await expect(page.locator('#tieni')).toBeHidden();
-  await expect(page.locator('#altro')).toBeHidden();
+  await expect(page.locator('#altroPiu')).toBeHidden();
 });
 
 test('arrivati i crediti l’intervista resta sola, e chiusa l’accoglienza compaiono le carte', async ({ app }) => {
