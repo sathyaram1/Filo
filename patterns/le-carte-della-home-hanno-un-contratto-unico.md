@@ -74,12 +74,17 @@ un file scaricato) viaggia con la sua provenienza, come l'esito di un comando.
   `broadcastToFiloPages` una funzione dell'ambito, non un messaggio unico.
 - **Una voce dentro una carta ha il suo tasto destro.** Un documento, un mazzo, un suggerimento: «Apri» quella
   voce e «Apri nel filo» con la sua frase; il menu della carta resta sul resto della carta.
-- **I tasti di «altro» si compongono, il «+» no (#2372).** Ricerca nel filo, app, Impostazioni e Profilo sono tasti
-  dello stesso catalogo (`TASTI`), con le stesse mosse delle carte: `togli` li mette nel «+», `aggiungi` li rimette
-  davanti a un altro tasto, `sposta` li riordina; la disposizione li tiene in `tasti` e `riposti`. Il «+» non è un
-  tasto: sta in fondo, non si trascina e non ha mosse, perché è la strada di ritorno garantita. Aperto, mostra tutto
-  quello che è fuori vista (tasti messi via, carte tolte, carte di sinistra nascoste). A parole un tasto si riconosce
-  solo dai suoi `nomi`, mai dal titolo: «Download» detto in chat è lo scaricamento a sinistra.
+- **La colonna destra comincia con la griglia delle app, il «+» non si muove (#2372, #2781).** Ricerca nel filo,
+  app, Impostazioni, Profilo, le voci del computer (ora, rete, Bluetooth, volume, batteria) e le carte tolte sono app
+  di una griglia sola, senza titolo e senza colori diversi: tre colonne per sette righe, venti posti (`griglia`,
+  null è un posto vuoto voluto) e il «+» nel ventunesimo. `sposta` porta un'app in un posto (`cella`, il posto di
+  `prima`, o un `verso` di una riga o di un posto) e chi c'era prende il posto lasciato, così nient'altro si muove;
+  `togli` la mette nel «+» (`riposti`), `aggiungi` nel primo posto libero. I posti si vedono, leggeri, solo mentre
+  si trascina qualcosa che ci può andare. Le voci del computer si mostrano e si nascondono con `homeSistema`, che
+  decide anche se il main le legge: messe nel «+» si nascondono, e il «+» le rimette (anche la chat, `CARTA_HOME`,
+  passa da lì). Il «+» non è un tasto: non si trascina e non ha mosse, perché è la strada di ritorno garantita.
+  Aperto, mostra tutto quello che è fuori vista. A parole un'app si riconosce solo dai suoi `nomi`, mai dal titolo
+  («Download» detto in chat è lo scaricamento a sinistra), e una voce del computer solo dal nome intero.
 - **La ricerca prende la colonna, non un livello sopra.** Il tasto della ricerca la ridisegna (campo in cima,
   risultati sotto) e la lente in cima è il tasto stesso che la chiude; il risultato scelto si mostra al centro, nel filo.
 - **Una carta nuova si aggiunge al catalogo.** `CARTE` e `APP` in `src/shared/carteHome.js`: chi aveva
