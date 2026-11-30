@@ -471,6 +471,7 @@
   word-break: break-word;
 }
 .sn-menu-correction .sn-menu-segno-solo { padding: 8px 12px 8px 10px; }
+.sn-menu-segno-citazione { margin-top: 4px; }
 
 .sn-menu-sub {
   min-width: 200px;
