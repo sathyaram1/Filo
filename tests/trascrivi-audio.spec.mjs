@@ -438,9 +438,6 @@ test('nessun fornitore sa trascrivere col modello scelto: l\'avviso manda dove i
   await app.evaluate(async () => {
     const s = await globalThis.SN_STORAGE.getSettings();
     await globalThis.SN_STORAGE.setSettings({ ...s, useDefaultModels: true });
-    const A = globalThis.SN_CONST.ACTIONS;
-    const D = globalThis.SN_DEFAULTS_MAIN || null;
-    globalThis.__modelloPredefinito = D && D.get ? (D.get().models || {})[A.TRANSCRIBE_AUDIO] : undefined;
   });
   expect(await avviso()).toMatch(/togli «Usa modelli predefiniti»/);
 });
