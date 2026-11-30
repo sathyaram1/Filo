@@ -68,7 +68,7 @@ test('al primo avvio senza crediti la home mostra solo la carta dei Crediti', as
   await expect(page.locator('#tieni')).toBeHidden();
 });
 
-test('tolta la carta dei Crediti torna la home intera, e da «altro» la si rimette', async ({ app }) => {
+test('tolta la carta dei Crediti torna la home intera, e dal «+» la si rimette', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
   await expect(crediti(page)).toBeVisible({ timeout: 15_000 });
