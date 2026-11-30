@@ -953,10 +953,14 @@ function trascrizioniForPrompt(actions) {
       blocks.push(`[Audio "${indirizzo}" trascritto (durata ${out.durata || '?'}): nell'audio non si sente parlato. Dillo all'utente.]`);
       continue;
     }
-    const dove = out.fonte === 'scheda' ? 'dalla scheda aperta' : out.fonte === 'pagina' ? 'dal media della pagina' : 'scaricato';
     const seguito = Number.isFinite(out.seguito)
       ? `\n[La trascrizione continua: il seguito con web(trascrivi), lo stesso url e da: ${out.seguito}.]` : '';
-    blocks.push(`[Trascrizione del parlato di un audio o un video (${dove}, durata ${out.durata || '?'}, ${out.pezzi || 1} pezzi)]\n`
+    // I sottotitoli di YouTube (#1815) li ha scritti chi carica il video, o YouTube: non c'è una durata né dei pezzi.
+    const come = out.fonte === 'sottotitoli'
+      ? `dai ${E.perCanaleSistema(String(out.sottotitoli || 'sottotitoli del video'))}, coi tempi fra quadre`
+      : `${out.fonte === 'scheda' ? 'dalla scheda aperta' : out.fonte === 'pagina' ? 'dal media della pagina' : 'scaricato'}, `
+        + `durata ${out.durata || '?'}, ${out.pezzi || 1} pezzi`;
+    blocks.push(`[Trascrizione del parlato di un audio o un video (${come})]\n`
       + E.imbustaCampi({ tipo: 'PAGINA_WEB', campi: { Indirizzo: indirizzo }, corpo: String(out.trascrizione), conIntestazione: true, max: PageRead.MAX_TEXT_CHARS + 4000 })
       + seguito);
   }
