@@ -17,6 +17,7 @@ test('r1 sul vocale disegnato dal sito «Trascrivi» si vede nella fila, accanto
     </script></body></html>`);
   await page.locator('#play').click();
   const menu = await apriMenu(page, '#onda');
-  await expect(menu.principale).toContainText('Salva audio come');
-  await expect(menu.principale).toContainText('Trascrivi');
+  // Quello che si legge, non il testo nascosto dietro il «+».
+  await expect(menu.principale).toContainText('Salva audio come', { useInnerText: true });
+  await expect(menu.principale).toContainText('Trascrivi', { useInnerText: true });
 });
