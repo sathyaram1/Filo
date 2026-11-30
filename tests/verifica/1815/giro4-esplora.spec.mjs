@@ -69,7 +69,6 @@ test('esplora un audio del computer aperto in una scheda si trascrive', async ({
   console.log('APRI', JSON.stringify(await app.evaluate((_e, url) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url }, { confirmed: true, parole: `aprimi ${url}` }), url)));
   let page = null;
   await expect.poll(async () => {
-    for (const ctx of [app.context ? app : null].filter(Boolean)) void ctx;
     page = app.windows().find((p) => p.url().startsWith('file:')) || null;
     return !!page;
   }, { timeout: 15_000 }).toBe(true);
