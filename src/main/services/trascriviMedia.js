@@ -293,11 +293,11 @@ async function audioDalloStreaming(url, { wc = null, signal = null, avanza = () 
     return r.byte;
   }
   if (r && r.annullato) throw errore('ABORTED', 'Trascrizione fermata.');
-  const t = (k, ...a) => globalThis.SN_I18N.t(k, ...a);
   const motivo = (r && r.motivo) || 'generico';
-  const perche = motivo === 'spento' ? t('transcribe_stream_off')
-    : t('transcribe_stream_failed', motivo === 'generico' ? '' : `${require('./salvaVideoStreaming').frase(motivo)}.`).trim();
-  const e = errore('MEDIA_STREAMING', `${perche} ${t('transcribe_stream_alternative')}`);
+  const perche = motivo === 'spento'
+    ? 'Questo video arriva a segmenti, e in questa versione di Filo il suo audio non si può prendere.'
+    : `Non ho potuto prendere l'audio di questo video.${motivo === 'generico' ? '' : ` ${require('./salvaVideoStreaming').frase(motivo)}.`}`;
+  const e = errore('MEDIA_STREAMING', `${perche} Se la pagina ha sottotitoli o una trascrizione scritta, chiedi a Filo di leggerla.`);
   e.perche = perche;
   throw e;
 }
