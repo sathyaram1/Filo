@@ -1330,7 +1330,7 @@
       const prima = b.prima ? b.prima.dataset.chiave : null;
       fineTrascinamento();
       if (colonna === 'altro' && sinistra) muovi({ tipo: 'mostra', chiave });
-      else if (colonna === 'altro') muovi({ tipo: 'aggiungi', carta: chiave, prima });
+      else if (colonna === 'altro' || colonna === 'tasti') muovi({ tipo: 'aggiungi', carta: chiave, prima });
       else ordinaColonna(colonna, chiave, prima);
     });
   }
