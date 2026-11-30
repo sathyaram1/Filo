@@ -368,7 +368,7 @@
 
   // `keep: true` = il menu è già a schermo e ha cambiato altezza: si parte dalla posa corrente, non
   // dal cursore.
-  // La riga del nome chiude la griglia con una riga sottile solo se sotto c'è qualcosa che si vede (una spiegazione).
+  // La griglia si chiude con una riga sottile solo se sotto c'è qualcosa che si vede (una spiegazione).
   function confineDellaGriglia(root) {
     const g = root.querySelector(':scope > .sn-menu-griglia');
     if (!g) return;
@@ -776,6 +776,29 @@
     wrap.classList.toggle('sn-menu-correction-loading', !!props.loading);
     wrap.classList.toggle('sn-disabled', !!props.disabled);
 
+    // Il perché sta sotto la proposta, nella stessa voce (#2782): `perche` = { segno, righe: [{ testo, citazione }] }.
+    const perche = props.perche && Array.isArray(props.perche.righe) ? props.perche : null;
+    wrap.classList.remove('sn-menu-correction-errore', 'sn-menu-correction-suggerimento');
+    if (perche) wrap.classList.add(perche.segno === 'errore' ? 'sn-menu-correction-errore' : 'sn-menu-correction-suggerimento');
+    const motivo = () => {
+      const el = document.createElement('div');
+      el.className = 'sn-menu-segno';
+      for (const r of perche.righe) {
+        if (!r || !r.testo || (r.testo === props.label && !r.citazione)) continue;
+        const riga = document.createElement('div');
+        if (r.citazione) riga.className = 'sn-menu-segno-citazione';
+        riga.textContent = r.testo;
+        el.appendChild(riga);
+      }
+      return el.childNodes.length ? el : null;
+    };
+    if (!props.label && perche) {
+      const solo = motivo();
+      if (solo) { solo.classList.add('sn-menu-segno-solo'); wrap.appendChild(solo); }
+      global.SN_FILO_UI?.soloGestiVeri(wrap);
+      return;
+    }
+
     const main = document.createElement('button');
     main.type = 'button';
     main.className = 'sn-menu-correction-main';
@@ -784,6 +807,8 @@
     lbl.className = 'sn-menu-label';
     lbl.textContent = props.label || '';
     main.appendChild(lbl);
+    const sotto = perche && motivo();
+    if (sotto) { main.classList.add('sn-menu-correction-con-motivo'); main.appendChild(sotto); }
     if (!props.loading && !props.disabled && typeof props.onClick === 'function') {
       main.addEventListener('click', () => {
         close();
@@ -1396,9 +1421,9 @@
     if (it) {
       riga.textContent = testoDelNome(it);
       riga.classList.remove('sn-menu-nome-riposo');
-      // Quello che chi sceglie deve sapere prima (un avvertimento): sotto il nome, per intero.
+      // La combinazione di tasti di sempre accanto al nome, sulla stessa riga: una riga in più spingerebbe il menu (#2782).
       if (it.nota) {
-        const n = document.createElement('div');
+        const n = document.createElement('span');
         n.className = 'sn-menu-nome-nota';
         n.textContent = String(it.nota);
         riga.appendChild(n);
@@ -1575,6 +1600,13 @@
     if (Number.isFinite(a.icona)) g.style.setProperty('--sn-icona', `${a.icona}px`);
     g.__snColonne = Number.isFinite(a.colonne) ? a.colonne : null;
     g.__snRiposo = String(it.oggetto || '');
+    // Il nome sta sopra le icone, sempre al suo posto (#2782): cambiare testo non sposta le icone né quello che segue.
+    const nome = document.createElement('div');
+    nome.className = 'sn-menu-nome sn-menu-nome-riposo';
+    nome.setAttribute('aria-live', 'polite');
+    nome.textContent = g.__snRiposo;
+    if (it.vuota) nome.hidden = true;
+    g.appendChild(nome);
     const row = document.createElement('div');
     row.className = 'sn-menu-row';
     row.setAttribute('role', 'group');
@@ -1589,12 +1621,6 @@
     altro.hidden = true;
     keepPageFocus(altro);
     g.appendChild(altro);
-    const nome = document.createElement('div');
-    nome.className = 'sn-menu-nome sn-menu-nome-riposo';
-    nome.setAttribute('aria-live', 'polite');
-    nome.textContent = g.__snRiposo;
-    if (it.vuota) nome.hidden = true;
-    g.appendChild(nome);
     riempiGriglia(g, it);
     if (it.dropTarget) attachDropZone(row, { target: it.dropTarget, onDrop: it.onDrop });
     if (it.altro && it.altro.dropTarget) attachDropZone(altro, { target: it.altro.dropTarget, onDrop: it.altro.onDrop });

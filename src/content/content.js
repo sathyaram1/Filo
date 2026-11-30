@@ -1995,27 +1995,9 @@
   // Una parola sola, senza spazi intorno: « il» ripetuto non è una parola da mettere nel dizionario.
   const unaParola = (s) => /^[^\s]+$/.test(String(s || ''));
 
-  // Il perché di un segno, col bordo del suo colore; per un suggerimento con la frase della pagina che lo motiva.
-  function rigaDelPerche(segno, cambia) {
-    return {
-      type: 'inline',
-      onMount(el) {
-        el.classList.add('sn-menu-segno', segno.segno === 'errore' ? 'sn-menu-segno-errore' : 'sn-menu-segno-suggerimento');
-        // Le righe le scrive il correttore: il fumetto del valore di un segnaposto dice le stesse (#1642).
-        const scrivi = (s) => {
-          el.textContent = '';
-          for (const r of SpellCheck.righeDelPerche(s)) {
-            const riga = document.createElement('div');
-            if (r.citazione) riga.className = 'sn-menu-segno-citazione';
-            riga.textContent = r.testo;
-            el.appendChild(riga);
-          }
-        };
-        scrivi(segno);
-        if (cambia) cambia(scrivi);
-      },
-    };
-  }
+  // Il perché di un segno, scritto sotto la sua proposta nella stessa voce (#2782), o da solo se non ne ha. Le righe le
+  // scrive il correttore: il fumetto del valore di un segnaposto dice le stesse (#1642).
+  const perche = (s) => ({ segno: s.segno === 'errore' ? 'errore' : 'suggerimento', righe: SpellCheck.righeDelPerche(s) });
 
   // Su un errore (#1446): la correzione in cima, un clic; il perché; «Ignora»; «Aggiungi al dizionario» per una parola.
   // Un candidato ancora da giudicare mostra la proposta del dizionario e chiede il controllo rapido, che quando risponde
@@ -2034,7 +2016,8 @@
     const riga = (s) => {
       const c = proposta(s);
       return {
-        hidden: c === undefined,
+        hidden: false,
+        perche: perche(s),
         label: c === undefined ? '' : etichetta(s, c),
         loading: false,
         onClick: c === undefined ? null : () => SpellCheck.correggi(editableEl, s, c),
@@ -2074,14 +2057,12 @@
           return () => { if (staccato) staccato(); if (stacca) stacca(); };
         },
       },
-      { type: 'separator', hidden: proposta(errore) === undefined },
-      rigaDelPerche(errore, errore.dubbio ? (scrivi) => { segui(scrivi); avvia(); } : null),
       { type: 'item', label: I18n.t('spell_ocra_ignora'), onClick: () => SpellCheck.ignora(editableEl, errore) },
     ];
     // Un errore fisso resta un errore anche nel dizionario (#1447): la voce non farebbe niente.
     if (unaParola(errore.segment) && errore.fonte !== 'fisso') {
       items.push({
-        type: 'item', label: I18n.t('spell_add_dict'),
+        type: 'item', label: I18n.t('spell_add_dict'), icona: 'dizionario',
         onClick: () => { SpellCheck.aggiungiAlDizionario(editableEl, errore); Popup.showToast(I18n.t('toast_added_to_dict')); },
       });
     }
@@ -2094,9 +2075,9 @@
   function vociSegnaposto(editableEl, sp) {
     if (!sp.dubbio) contaUsoDelCorrettore(ACTIONS.SPELLCHECK_CONTEXT);
     const riga = (s) => {
-      if (s.cercando) return { hidden: false, label: I18n.t('spell_segnaposto_cerco'), loading: true, onClick: null };
+      if (s.cercando) return { hidden: false, perche: perche(s), label: I18n.t('spell_segnaposto_cerco'), loading: true, onClick: null };
       const v = s.correzioni && s.correzioni[0];
-      return v ? { hidden: false, label: v, loading: false, onClick: () => SpellCheck.riempi(editableEl, s) } : { hidden: true, label: '', loading: false, onClick: null };
+      return { hidden: false, perche: perche(s), label: v || '', loading: false, onClick: v ? () => SpellCheck.riempi(editableEl, s) : null };
     };
     const ascolti = [];
     let staccato = null;
@@ -2112,7 +2093,6 @@
           return () => { if (staccato) staccato(); };
         },
       },
-      rigaDelPerche(sp, sp.cercando ? segui : null),
     ];
     if (sp.fonteDato && sp.fonteDato.url) {
       righe.push({ type: 'item', label: I18n.t('spell_segnaposto_apri_fonte'), onClick: () => Actions.apriInSchedaNuova(sp.fonteDato.url) });
@@ -2130,16 +2110,18 @@
   function vociSuggerimento(editableEl, sugg, valutaQui = null) {
     if (sugg.tipo === 'segnaposto') return vociSegnaposto(editableEl, sugg);
     if (!sugg.dubbio && (sugg.fonte === 'ragionato' || sugg.giudicatoDa === 'ragionato')) contaUsoDelCorrettore(ACTIONS.SPELLCHECK_CONTEXT);
-    const righe = [rigaDelPerche(sugg)];
-    for (const c of sugg.correzioni || []) {
+    const correzioni = sugg.correzioni || [];
+    const righe = correzioni.length ? [] : [{ type: 'correction', label: '', perche: perche(sugg), senzaFreccia: true }];
+    correzioni.forEach((c, i) => {
       righe.push({
         type: 'correction',
         label: c === '' ? I18n.t('spell_togli', sugg.segment.trim()) : c,
+        ...(i === 0 ? { perche: perche(sugg) } : {}),
         loading: false,
         onClick: () => SpellCheck.correggi(editableEl, sugg, c),
         senzaFreccia: true,
       });
-    }
+    });
     righe.push({ type: 'item', label: I18n.t('spell_ocra_ignora'), onClick: () => SpellCheck.ignora(editableEl, sugg) });
     if (valutaQui) righe.push(buildValutaItem(valutaQui));
     righe.push({ type: 'separator' });

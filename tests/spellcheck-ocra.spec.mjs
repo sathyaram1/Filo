@@ -160,8 +160,9 @@ test('data e giorno che non tornano si segnano senza modello; «Ignora» li togl
   await expect(ocra(page)).toHaveText(['mercoledì 9 ottobre 2026'], { timeout: 5000 });
 
   let menu = await tastoDestroSu(page, ocra(page).first());
-  await expect(menu.locator('.sn-menu-segno')).toHaveText('Il 9 ottobre 2026 è venerdì.');
-  await expect(menu.locator('.sn-menu-correction')).toHaveText(['venerdì 9 ottobre 2026', 'mercoledì 7 ottobre 2026']);
+  // Il perché sta sotto la prima proposta, nella stessa voce (#2782).
+  await expect(menu.locator('.sn-menu-correction').first().locator('.sn-menu-segno')).toHaveText('Il 9 ottobre 2026 è venerdì.');
+  await expect(menu.locator('.sn-menu-correction .sn-menu-label')).toHaveText(['venerdì 9 ottobre 2026', 'mercoledì 7 ottobre 2026']);
   await menu.locator('.sn-menu-item', { hasText: 'Ignora' }).click();
   await expect(ocra(page)).toHaveCount(0);
 

@@ -21,6 +21,13 @@ Gestione).
 - **Il nome sta in una riga del menu** («nome · oggetto · tasto»), senza ritardo: dentro il menu niente fumetto vicino
   al puntatore, coprirebbe le icone accanto (`filo_design.txt` § hover). Passando su un'icona l'oggetto su cui agirebbe
   si contorna nella pagina: è ciò che rende sicura l'icona unica.
+- **La riga del nome sta sopra le icone e non si muove** (#2782): una riga sola, sempre presente (a riposo dice di cosa
+  parla il menu), con la combinazione di tasti a menu chiuso accanto al nome, mai sotto. Un nome lungo allarga il menu;
+  passare su un'icona non sposta le icone né quello che segue. Vale anche nel menu della barra delle schede.
+- **Una proposta porta il suo perché sotto, nella stessa voce** (il correttore, #2782): la parola, e sotto, più tenue,
+  il motivo; un perché senza proposta è la stessa voce senza la parola. Un'icona non ripete il disegno di un'altra dello
+  stesso menu, il «+» compreso.
+- Prova: `tests/menu-proposta-col-motivo.spec.mjs`.
 - **Valori e stati.** Un'azione con un valore (velocità, dimensione della pagina) ha il valore come icona: il clic apre
   i valori, la rotella lo cambia. Acceso o spento (l'audio, ripeti) si vede sull'icona.
 - **Le voci scritte delle pagine di Filo** (`SN_VOCI_PAGINA`, i menu propri) passano da `SN_MENU_ICONS.apriVoci` o

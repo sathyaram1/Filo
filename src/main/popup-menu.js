@@ -616,7 +616,7 @@ const ESCAPE = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#
 const testoHTML = (v) => String(v == null ? '' : v).replace(/[<>&"']/g, (ch) => ESCAPE[ch]);
 
 // ── Il menu a icone (#2555): `{ type: 'griglia' }` in testa lo chiede. Le azioni sono icone, il nome sta in una riga
-// fissa sotto («nome · tasto»), e restano testo solo le righe che informano (`info: true`). Regole:
+// fissa sopra («nome · tasto», #2782), e restano testo solo le righe che informano (`info: true`). Regole:
 // patterns/il-tasto-destro-e-a-icone.md.
 const CELLA = 36;
 const COLONNE_MAX = 6;
@@ -658,7 +658,7 @@ function misuraGriglia(entries) {
 }
 function grigliaHTML(entries) {
   const { celle, info, righe, tasti, colonne } = partiDellaGriglia(entries);
-  let html = `<div class="griglia" style="grid-template-columns:repeat(${colonne},${CELLA - 2}px)">`;
+  let html = `<div class="nome" aria-live="polite"></div><div class="griglia" style="grid-template-columns:repeat(${colonne},${CELLA - 2}px)">`;
   celle.forEach((e, k) => {
     const nome = testoHTML(e.label || '');
     const detto = testoHTML(tasti[k] ? `${e.label} · ${tasti[k].toUpperCase()}` : e.label || '');
@@ -674,7 +674,7 @@ function grigliaHTML(entries) {
     html += `<button class="item cella${sub ? ' con-varianti' : ''}" data-v="${testoHTML(valore)}" aria-label="${nome}"` +
       ` data-nome="${detto}" data-tasto="${tasti[k]}"${sub}><span class="ico">${ico}</span>${lbl}</button>`;
   });
-  html += '</div><div class="nome" aria-live="polite"></div>';
+  html += '</div>';
   for (const e of info) html += `<div class="item disabled info">${testoHTML(e.label || '')}</div>`;
   for (const e of righe) {
     const ico = iconSvg(e.icon, 16);
@@ -773,14 +773,14 @@ html,body{background:transparent;overflow:hidden;height:100%}
   flex:0 0 30px;cursor:pointer;color:var(--muted);
 }
 .subarrow:hover{background:rgba(196,90,59,0.12);color:rgba(196,90,59,0.95)}
-.griglia{display:grid;gap:2px;padding:4px 8px 0}
+.griglia{display:grid;gap:2px;padding:0 8px 4px}
 .cella{width:${CELLA - 2}px;height:${CELLA - 2}px;padding:0;justify-content:center;border-radius:6px;position:relative}
 .cella .ico{width:18px;height:18px;flex:0 0 18px;color:var(--fg)}
 .cella.attiva .ico,.cella:hover .ico{color:rgba(196,90,59,0.95)}
 .cella.spenta{display:flex;align-items:center;opacity:.35;padding:0}
 .cella .lbl[hidden]{display:none}
 .cella.con-varianti::after{content:'';position:absolute;right:4px;bottom:4px;width:3px;height:3px;border-radius:50%;background:var(--muted)}
-.nome{padding:4px 12px 6px;min-height:${RIGA_NOME_H - 6}px;font-size:12px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nome{padding:6px 12px 4px;min-height:${RIGA_NOME_H - 6}px;font-size:12px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .info{padding:5px 14px;border-top:1px solid var(--border)}`;
 }
 

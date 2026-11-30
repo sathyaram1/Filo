@@ -13,6 +13,7 @@
       features: [],
       fixes: [
         { testo: 'Un clic sul lucchetto di una scheda bloccata la sblocca e le rimette la X. Nella home la ricerca e i tasti nascosti dietro il «+» hanno una X per chiuderli.', segnalazione: [2779, 2780] },
+        { testo: 'Nel tasto destro di una parola sbagliata la correzione ha il suo motivo scritto subito sotto, in grigio. Il nome delle icone compare sopra di loro, con la combinazione di tasti sulla stessa riga, e passandoci sopra non si sposta più niente. «Aggiungi al dizionario» ha un\'icona sua, che non si confonde col «+».', segnalazione: 2782 },
       ],
     },
     {
