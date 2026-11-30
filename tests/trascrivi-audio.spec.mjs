@@ -466,30 +466,31 @@ test('i tetti fermano davvero: un file oltre il tetto non va al modello, dal tas
     const src = testServer.asset(wav(40), 'audio/wav');
     const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
       <audio id="a" src="${src}" controls style="display:block;width:320px"></audio></body></html>`);
-    const menu = await apriMenu(page, '#a');
+    // I due tetti, dal tasto destro: i byte prima di scaricare, le ore (qui 36 secondi invece di tre ore) dopo la
+    // decodifica. Nessuno dei due arriva al modello.
+    const BYTE = () => { const T = globalThis.SN_TRASCRIVI_MEDIA; T.MAX_BYTE = 100_000; T.MAX_S = 3 * 3600; };
+    const ORE = () => { const T = globalThis.SN_TRASCRIVI_MEDIA; T.MAX_BYTE = 150 * 1024 * 1024; T.MAX_S = 36; };
+    let menu = await apriMenu(page, '#a');
     await menu.scegli('Trascrivi');
     await expect.poll(() => testoDelRiquadro(app, page), { timeout: 30_000 }).toMatch(/fino a \d+ MB/);
     expect(await app.evaluate(() => globalThis.__pezzi.length)).toBe(0);
+    await clicca(app, page, '.sn-popup-close');
+    await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
+    await app.evaluate(ORE);
+    menu = await apriMenu(page, '#a');
+    await menu.scegli('Trascrivi');
+    await expect.poll(() => testoDelRiquadro(app, page), { timeout: 30_000 }).toMatch(/fino a [\d,]+ ore alla volta/);
+    expect(await app.evaluate(() => globalThis.__pezzi.length)).toBe(0);
 
+    // Gli stessi dalla chat.
     const chat = await openTab('filo://newtab/');
+    await app.evaluate(BYTE);
     await chatConArgomenti(app, { url: src });
     const esito = await esitoDellaChat(app, chat, `trascrivi ${src}`);
     expect(esito).toMatch(/fino a \d+ MB/);
-    expect(await app.evaluate(() => globalThis.__pezzi.length)).toBe(0);
-
-    // Il tetto delle ore: quello vero è di tre, qui di 36 secondi; un audio di 40 si ferma dopo la decodifica, prima del
-    // modello, dal tasto destro e dalla chat.
-    await app.evaluate(() => { const T = globalThis.SN_TRASCRIVI_MEDIA; T.MAX_BYTE = 150 * 1024 * 1024; T.MAX_S = 36; });
-    await page.bringToFront();
-    await clicca(app, page, '.sn-popup-close');
-    await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
-    const menu2 = await apriMenu(page, '#a');
-    await menu2.scegli('Trascrivi');
-    await expect.poll(() => testoDelRiquadro(app, page), { timeout: 30_000 }).toMatch(/ore alla volta/);
-    expect(await app.evaluate(() => globalThis.__pezzi.length)).toBe(0);
-    await app.evaluate(() => globalThis.SN_TRASCRIVI_MEDIA_MAIN._ricordate.clear());
+    await app.evaluate(ORE);
     const lungo = await esitoDellaChat(app, chat, `trascrivi ${src}`);
-    expect(lungo).toMatch(/ore alla volta/);
+    expect(lungo).toMatch(/fino a [\d,]+ ore alla volta/);
     expect(await app.evaluate(() => globalThis.__pezzi.length)).toBe(0);
   } finally {
     await app.evaluate(() => { const T = globalThis.SN_TRASCRIVI_MEDIA; T.MAX_BYTE = 150 * 1024 * 1024; T.MAX_S = 3 * 3600; });
