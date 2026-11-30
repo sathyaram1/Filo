@@ -773,7 +773,7 @@ html,body{background:transparent;overflow:hidden;height:100%}
   flex:0 0 30px;cursor:pointer;color:var(--muted);
 }
 .subarrow:hover{background:rgba(196,90,59,0.12);color:rgba(196,90,59,0.95)}
-.griglia{display:grid;gap:2px;padding:4px 8px 0}
+.griglia{display:grid;gap:2px;padding:0 8px 4px}
 .cella{width:${CELLA - 2}px;height:${CELLA - 2}px;padding:0;justify-content:center;border-radius:6px;position:relative}
 .cella .ico{width:18px;height:18px;flex:0 0 18px;color:var(--fg)}
 .cella.attiva .ico,.cella:hover .ico{color:rgba(196,90,59,0.95)}
