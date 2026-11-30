@@ -33,7 +33,7 @@
     return { x: m.clientX, y: m.clientY, top: m.clientY, bottom: m.clientY };
   }
 
-  async function trascrivi(el, aiuti) {
+  async function trascrivi(el, aiuti, link = null) {
     const audio = aiuti.isAudioEl(el);
     const src = aiuti.mediaSrc(el);
     let richiesta = null;
@@ -43,11 +43,14 @@
         const r = await fetch(src);
         if (r.ok) blob = await r.blob();
       } catch (_) { blob = null; }
-      // Un blob: di MediaSource non è un file: arriva a segmenti, e non c'è niente da leggere.
-      if (!blob || !blob.size) { Popup.toastErrore('toast_media_transcribe_stream', { duration: 9000 }); return; }
-      const T = global.SN_TRASCRIVI_MEDIA;
-      if (T && blob.size > T.MAX_BYTE) { Popup.showToast(T.troppoGrande(blob.size).message, { duration: 9000 }); return; }
-      try { richiesta = { base64: await base64DelBlob(blob) }; } catch (_) { richiesta = null; }
+      if (blob && blob.size) {
+        const T = global.SN_TRASCRIVI_MEDIA;
+        if (T && blob.size > T.MAX_BYTE) { Popup.showToast(T.troppoGrande(blob.size).message, { duration: 9000 }); return; }
+        try { richiesta = { base64: await base64DelBlob(blob) }; } catch (_) { richiesta = null; }
+      } else if (/^blob:/i.test(src)) {
+        // Un blob: di MediaSource arriva a segmenti e non è un file: lo prende il main dalla pagina (sottotitoli o yt-dlp).
+        richiesta = { streaming: true, indirizzo: aiuti.indirizzoDelVideo(el, link) || '' };
+      }
     } else if (/^https?:/i.test(src)) {
       richiesta = { url: src, politiche: aiuti.politicheReferrer(el) };
     }
