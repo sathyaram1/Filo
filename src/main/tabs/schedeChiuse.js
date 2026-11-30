@@ -5,7 +5,8 @@
 // Le più vecchie oltre il tetto restano nell'archivio, e la discesa le ritrova nello stesso ordine.
 const TETTO = 500;
 
-const web = (url) => /^https?:\/\//i.test(String(url || ''));
+// Si riaprono le pagine web e i file del computer (#1905: tabs.js le riapre con la loro sessione).
+const riapribile = (url) => /^(?:https?:\/\/|file:)/i.test(String(url || ''));
 
 // Una home senza niente dietro né davanti, riaperta, non ridà niente: Chrome fa lo stesso con la sua.
 function daRicordare(url, storia) {
@@ -99,7 +100,7 @@ function crea({ tetto = TETTO } = {}) {
     let scelta = null;
     let quando = -Infinity;
     for (const v of Array.isArray(voci) ? voci : []) {
-      if (!v || typeof v.id !== 'string' || riaperte.has(v.id) || v.urlTagliato || !web(v.url)) continue;
+      if (!v || typeof v.id !== 'string' || riaperte.has(v.id) || v.urlTagliato || !riapribile(v.url)) continue;
       if (suonata && !(Date.parse(v.audioAt) > 0)) continue;
       const t = Date.parse(suonata ? v.audioAt : v.closedAt);
       const c = Number.isFinite(t) ? t : -Infinity;
@@ -111,7 +112,7 @@ function crea({ tetto = TETTO } = {}) {
   // La voce che ha suonato per ultima (#1397): «rimettimi la musica» con la scheda già chiusa.
   function ultimaCheSuonava() {
     let scelta = null;
-    for (const v of pila) if (!v.riaperta && v.audioAt > 0 && web(v.url) && (!scelta || v.audioAt > scelta.audioAt)) scelta = v;
+    for (const v of pila) if (!v.riaperta && v.audioAt > 0 && riapribile(v.url) && (!scelta || v.audioAt > scelta.audioAt)) scelta = v;
     return scelta;
   }
 

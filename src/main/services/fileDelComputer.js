@@ -28,8 +28,9 @@ const CSP_DOCUMENTO = [
   'connect-src data: blob:',
   "form-action 'none'",
 ].join('; ');
-// Niente `sandbox` per un'origine opaca che sporchi la tela: in un'origine opaca Chromium non mostra le immagini file:
-// (provato in #1905), e la pagina resterebbe vuota. Quello che la tela legge resta qui perché la rete non c'è.
+// Il contenuto dei file accanto resta chiuso come in un browser (tela sporca, regole CSS chiuse, errori senza testo)
+// col fusibile dei privilegi file:// spento (scripts/lib/fusibili-electron.js), non con `sandbox`, che in Chromium non
+// mostra più le immagini file:. `nosniff`: un .txt o un .json non gira come script né si applica come stile.
 const RETE = ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'];
 
 const fileDi = (input) => globalThis.SN_URL_NAV.fileDiQuestoComputer(input);
@@ -178,6 +179,7 @@ async function servi(partizione, req) {
   }
   const h = new Headers(r.headers);
   h.set('Content-Security-Policy', CSP_DOCUMENTO);
+  h.set('X-Content-Type-Options', 'nosniff');
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 }
 
@@ -223,5 +225,17 @@ function concessoDaLink(partizione, input) {
   return permesso(concessioni.get(partizione), percorsoDi(input));
 }
 
+// Un file chiesto da un clic dell'utente su una pagina di Filo (il collegamento in chat, il filo della home): si apre,
+// o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. { ok, motivo? }.
+async function apriDaUnClic(win, url) {
+  const g = await giudica(url);
+  if (!g.ok) {
+    const a = require('./indirizzoFermato').avvisoFileNonAperto(g);
+    try { win.webContents.send('shell:toast', { text: a.testo, opts: { unica: a.chiave, tipo: 'indirizzo_fermato' } }); } catch (_) {}
+    return { ok: false, motivo: g.motivo };
+  }
+  return { ok: !!win._filoTabs.openTab(g.url, { fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
+}
+
 module.exports = { PARTIZIONE, VISIBILI, percorsoDi, indirizzoDi, giudica, scrittoDallUtente, concedi, revoca, concessoDaLink, preparaSessione,
-  concessioneDi, permesso, inSessioneDiFile, CSP_DOCUMENTO };
+  concessioneDi, permesso, inSessioneDiFile, apriDaUnClic, CSP_DOCUMENTO };

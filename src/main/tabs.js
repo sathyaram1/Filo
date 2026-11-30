@@ -1580,7 +1580,10 @@ class TabManager {
       if (!Archive) return;
       const url = tab.url || '';
       if (!url || tab.isInternal || url.startsWith('filo://')) return;
-      if (!/^https?:\/\//i.test(url)) return;
+      // Un file del computer si archivia per tornare (Ctrl+Shift+T dopo un riavvio, «riaprimi il report»), ma il suo
+      // contenuto non va al modello che arricchisce l'archivio: lo legge solo chi lo chiede.
+      const file = FileDelComputer.inSessioneDiFile(tab.view && tab.view.webContents) && /^file:/i.test(url);
+      if (!file && !/^https?:\/\//i.test(url)) return;
       const coOpenUrls = this.tabs
         .filter((t) => t.id !== tab.id && t.url && /^https?:\/\//i.test(t.url))
         .map((t) => t.url);
@@ -1610,7 +1613,7 @@ class TabManager {
       ).then((entry) => {
         if (voce && this._pilaChiuse().archiviata(voce, entry) && entry) this._contaTornata(entry);
         // §3.1/§3.2 — in sottofondo: la chiusura non deve aspettare un LLM.
-        if (entry && entry.id) {
+        if (entry && entry.id && !file) {
           try { globalThis.SN_TAB_ENRICH && globalThis.SN_TAB_ENRICH(entry.id, enrichPayload); } catch (_) {}
         }
       }).catch(() => {});
@@ -2618,6 +2621,8 @@ class TabManager {
       apriComunque: this._siteAllowedIn(tab, tab.url),
       permessoRichieste: this._siteAllowedIn(tab, tab.url) && !!tab._permessoRichieste,
       bloccoInPagina: true,
+      // La copia di un file del computer, aperto dall'utente, ha la sua sessione e la stessa cartella.
+      fileDelComputer: FileDelComputer.inSessioneDiFile(tab.view && tab.view.webContents),
     });
   }
 

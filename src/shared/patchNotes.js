@@ -15,6 +15,8 @@
         { testo: 'Anche coi modelli che scrivono le azioni nel testo, una domanda aggiunta mentre Filo esegue un comando veloce, come un timer, riceve la sua risposta.', segnalazione: 2173 },
         { testo: 'Un clic sul lucchetto di una scheda bloccata la sblocca e le rimette la X. Nella home la ricerca e i tasti nascosti dietro il «+» hanno una X per chiuderli.', segnalazione: [2779, 2780] },
         { testo: 'Nel tasto destro di una parola sbagliata la correzione ha il suo motivo scritto subito sotto, in grigio. Il nome delle icone compare sopra di loro, con la combinazione di tasti sulla stessa riga, e passandoci sopra non si sposta più niente. «Aggiungi al dizionario» ha un\'icona sua, che non si confonde col «+».', segnalazione: 2782 },
+        { testo: 'Una pagina HTML aperta dal computer mostra le foto, gli stili e gli script che ha accanto ma, come in un browser, non ne legge il contenuto: non copia i pixel delle tue foto né il testo di un file di chiavi. Sempre come in un browser, gli script modulo e gli stili marcati crossorigin non partono da un file: un sito costruito con gli strumenti di oggi, aperto dal disco, può restare vuoto.', segnalazione: 1905 },
+        { testo: '«Duplica» sulla scheda di un file del computer apre la copia, e la scheda di un file chiusa torna con Ctrl+Shift+T anche dopo aver riaperto Filo.', segnalazione: 1905 },
       ],
     },
     {

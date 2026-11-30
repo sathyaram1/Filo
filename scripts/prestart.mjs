@@ -27,4 +27,6 @@ try {
   console.log(`[prestart] controllo dei pacchetti saltato: ${e && e.message ? e.message : e}`);
 }
 
+// Il fusibile file:// del motore lo spegne chi lancia (scripts/avvia-electron.mjs): da un clone senza moduli suoi
+// serve la copia nella cache, che vale solo per il processo che la riceve.
 process.exit(0);

@@ -57,6 +57,14 @@ const path = require('node:path');
 
 const SUFFISSO = '-bin';
 
+// Il programma che si avvia e quello vero, col suffisso: il lanciatore qui e il fusibile (lib/fusibili-electron.js)
+// li cercano con questo conto solo.
+function programmiDelPacchetto(context) {
+  const nome = context.packager.executableName || 'filo';
+  return { nome, programma: path.join(context.appOutDir, nome), vero: path.join(context.appOutDir, nome + SUFFISSO) };
+}
+exports.programmiDelPacchetto = programmiDelPacchetto;
+
 // `exec -a` tiene il nome originale come nome del processo: senza, la finestra
 // si presenterebbe al sistema come «Filo-bin» e non si aggancerebbe più alla
 // sua icona nella barra delle applicazioni (è la riga StartupWMClass della voce
@@ -95,9 +103,7 @@ exec -a "$QUI/${nome}" "$QUI/${nome}${SUFFISSO}" "\${SENZA_GABBIA[@]}" "\${PIATT
 exports.default = async function afterPackLinux(context) {
   if (context.electronPlatformName !== 'linux') return;
 
-  const nome = context.packager.executableName || 'filo';
-  const programma = path.join(context.appOutDir, nome);
-  const vero = path.join(context.appOutDir, nome + SUFFISSO);
+  const { nome, programma, vero } = programmiDelPacchetto(context);
 
   // Idempotente: se il lanciatore c'è già (una seconda passata sulla stessa
   // cartella), non si sposta niente una seconda volta.
