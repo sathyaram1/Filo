@@ -346,19 +346,21 @@ body { container: dash-pagina / inline-size; }
 .dash-carta-az.secondaria { border-color: transparent; color: var(--dash-ink-mute); padding: 3px 8px; }
 .dash-carta-az.secondaria:hover { background: var(--dash-line); color: var(--dash-ink); }
 
-/* «altro»: le app senza carta e le carte tolte, da cui si rimettono. */
-.dash-altro { flex: none; padding: 4px 2px 2px; border-radius: var(--dash-radius); transition: background calc(0.18s * var(--sn-motion, 1)) ease; }
+/* La griglia delle app (#2781): tasti, voci del computer e carte tolte, tutti uguali; tre per riga, sette righe. */
+.dash-altro { flex: none; padding: 2px; border-radius: var(--dash-radius); transition: background calc(0.18s * var(--sn-motion, 1)) ease; }
 .dash-altro.bersaglio { background: var(--dash-line); }
-.dash-altro-tit {
-  padding: 0 4px 4px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--dash-ink-mute);
+.dash-altro-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+.dash-altro-griglia.vista { grid-auto-rows: 58px; }
+.dash-altro-cella {
+  position: relative;
+  min-width: 0;
+  border-radius: 12px;
+  transition: background calc(0.18s * var(--sn-motion, 1)) ease, box-shadow calc(0.18s * var(--sn-motion, 1)) ease;
 }
-.dash-altro-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 2px; }
-.dash-altro-cella { position: relative; }
+.dash-altro-griglia.vista .dash-altro-app { height: 100%; justify-content: center; }
+/* I posti ci sono sempre ma si vedono, leggeri, solo mentre si porta qualcosa che ci può andare. */
+.dash-altro.trascina .dash-altro-griglia.vista > .dash-altro-cella { box-shadow: inset 0 0 0 1px var(--dash-line); }
+.dash-altro.trascina .dash-altro-griglia.vista > .dash-altro-cella.bersaglio { background: var(--dash-line); box-shadow: inset 0 0 0 1px var(--dash-line-strong); }
 .dash-altro-app {
   width: 100%;
   display: flex;
