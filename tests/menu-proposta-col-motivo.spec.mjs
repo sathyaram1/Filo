@@ -3,9 +3,10 @@
 // passarci sopra non sposta niente; «Aggiungi al dizionario» non ha la stessa icona del «+».
 
 import { test, expect } from './fixtures/electron.mjs';
-import { menuDi, nelMondoDelMenu } from './helpers/menuContestuale.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 import { riquadroDelSegno, segniDi } from './helpers/segniDelCorrettore.mjs';
 import { batti } from './helpers/tastiera.mjs';
+import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
