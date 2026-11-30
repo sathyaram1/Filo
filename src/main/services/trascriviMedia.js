@@ -297,7 +297,9 @@ async function audioDalloStreaming(url, { wc = null, signal = null, avanza = () 
   const motivo = (r && r.motivo) || 'generico';
   const perche = motivo === 'spento' ? t('transcribe_stream_off')
     : t('transcribe_stream_failed', motivo === 'generico' ? '' : `${require('./salvaVideoStreaming').frase(motivo)}.`).trim();
-  throw errore('MEDIA_STREAMING', `${perche} ${t('transcribe_stream_alternative')}`);
+  const e = errore('MEDIA_STREAMING', `${perche} ${t('transcribe_stream_alternative')}`);
+  e.perche = perche;
+  throw e;
 }
 
 function durata(s) {
