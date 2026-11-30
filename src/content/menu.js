@@ -368,7 +368,7 @@
 
   // `keep: true` = il menu è già a schermo e ha cambiato altezza: si parte dalla posa corrente, non
   // dal cursore.
-  // La riga del nome chiude la griglia con una riga sottile solo se sotto c'è qualcosa che si vede (una spiegazione).
+  // La griglia si chiude con una riga sottile solo se sotto c'è qualcosa che si vede (una spiegazione).
   function confineDellaGriglia(root) {
     const g = root.querySelector(':scope > .sn-menu-griglia');
     if (!g) return;
