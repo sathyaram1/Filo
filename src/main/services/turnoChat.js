@@ -867,6 +867,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // I seguiti (#1296) entrano prima di ogni chiamata al modello, dopo gli esiti del passo prima: sono parole
   // dell'utente come la domanda, e lo sanno le uscite (#810, #530, #868.6), l'archivio e la scheda.
   const seguitiLetti = [];
+  // I seguiti letti che hanno già avuto un giro dopo un passo con azioni: quelli oltre aspettano ancora la risposta.
+  let seguitiConGiro = 0;
   const testiDeiSeguiti = [];
   // Le chiavi nel filo dei seguiti: il turno li rimanda dentro il suo giro, e il tratto non li ripete.
   const seguitiNelFilo = [];
