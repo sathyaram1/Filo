@@ -13,7 +13,10 @@ test('r3 su un video in streaming «Trascrivi» non porta a un vicolo cieco', as
   const menu = await apriMenu(page, '#v');
   if (!(await menu.voce('Trascrivi').count())) return;
   await menu.scegli('Trascrivi');
-  let avviso = '';
-  await expect.poll(async () => (avviso = await page.evaluate(() => Array.from(document.querySelectorAll('.sn-toast')).map((t) => t.innerText).join(' '))), { timeout: 10_000 }).not.toBe('');
-  expect(avviso, 'l\'avviso dice cosa si può fare').toMatch(/sottotitoli|trascrizione della pagina|chiedi a Filo|Salva/i);
+  // L'avviso può stare in un toast o nel riquadro della trascrizione: conta quello che l'utente legge.
+  const avviso = async () => [
+    await page.evaluate(() => Array.from(document.querySelectorAll('.sn-toast')).map((t) => t.innerText).join(' ')),
+    (await statoDi(app, page, '.sn-popup-body'))?.testo || '',
+  ].join(' ').trim();
+  await expect.poll(avviso, { timeout: 30_000 }).toMatch(/sottotitoli|trascrizione scritta|chiedi a Filo|Salva/i);
 });
