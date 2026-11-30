@@ -1087,7 +1087,7 @@ test('#2770: accanto al perché di una voce lo stato dice i numeri che lo decido
   assert.equal(righe[da], 'Ultimo giro per voce: normale parallelismo_pieno dal 2026-11-28T11:13:00.000Z; server normal_work_first dal 2026-11-28T13:03:00.000Z.');
   assert.equal(righe[da + 1], '- normale, i numeri del perché dal 2026-11-28T13:24:00.000Z: '
     + 'al lavoro 1 (#2769 new-work, battito 2026-11-28T13:15:00.000Z); fra due biglietti 1 (rilascio 2026-11-28T13:24:00.000Z); '
-    + 'in viaggio 1 (server #2769 accesa 2026-11-28T12:50:00.000Z); N 2, posti di N 0 (priorità 3 pronte 0, al lavoro 0); tetto 9.');
+    + 'in viaggio 1 (server #2769 accesa 2026-11-28T12:50:00.000Z); N 2, posti di N 0 (priorità 3 pronte 0, passano N al lavoro o in viaggio 0); tetto 9.');
   assert.ok(!righe.some((r) => r.startsWith('- server, i numeri')), 'una voce senza numeri non ne inventa');
   // Senza N i posti di N non si sanno: trattino, non zero. Un testo del server con un a capo resta su una riga.
   const senzaN = M.rigaPostiDellaVoce('server', { alLavoro: 0, traBiglietti: 0, inViaggio: 0, n: null, postiN: null, tetto: 9, chi: [{ risorsa: 'probe:ab\n## x', ruolo: '' }], attese: [], oltre: 3 }, ms('13:00'));
