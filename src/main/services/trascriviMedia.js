@@ -308,18 +308,30 @@ function durata(s) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
-function suggerimentoStreaming(url) {
-  let host = '';
-  try { host = new URL(url).hostname; } catch (_) {}
-  const yt = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i.test(host);
-  return {
-    errore: 'streaming',
-    frase: `Il video di ${host || 'questa pagina'} arriva a segmenti o protetto: il file non si può scaricare, quindi non lo posso ascoltare.`,
-    alternativa: yt
-      ? 'Su YouTube la trascrizione della pagina, quando c\'è, la legge web(leggi) su questo indirizzo: proponila all\'utente.'
-      : 'Se la pagina ha sottotitoli o una trascrizione scritta, web(leggi) la può leggere: proponilo all\'utente.',
-  };
+// Un video in streaming per la chat: i sottotitoli di YouTube, o l'audio da yt-dlp; se non si può, il perché e
+// l'alternativa per il modello.
+async function dalloStreamingPerLaChat(url, wc = null) {
+  const s = await sottotitoli(url, wc);
+  if (s) return { sottotitoli: s };
+  await require('./chiamateModello').controllaTrascrizione();
+  try {
+    return { byte: await audioDalloStreaming(url, { wc }), da: wc ? 'scheda' : 'indirizzo' };
+  } catch (e) {
+    if (!e || e.code !== 'MEDIA_STREAMING') throw e;
+    return {
+      esito: {
+        errore: 'streaming',
+        frase: `Il video di ${url} arriva a segmenti, e il suo audio non si è potuto prendere: ${e.message}`,
+        alternativa: 'Se la pagina ha sottotitoli o una trascrizione scritta, web(leggi) la può leggere: proponilo all\'utente.',
+      },
+    };
+  }
 }
+
+const PERICOLOSO = (url, p) => ({
+  errore: 'pericoloso',
+  frase: `${url} è su un sito segnalato come pericoloso${p.motivo ? ` (${p.motivo})` : ''}: non l'ho scaricato.`,
+});
 
 const NON_MEDIA = (url) => ({
   errore: 'non_media',
