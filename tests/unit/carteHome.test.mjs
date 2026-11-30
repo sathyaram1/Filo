@@ -202,7 +202,7 @@ test('i tasti si nominano a parole; «impostazioni» è il tasto, le rapide sono
   assert.equal(C.risolvi('download', { esatto: true }), null);
   assert.equal(C.risolvi('scaricamenti', { esatto: true }), null);
   assert.equal(C.risolvi('il tasto dei download', { esatto: true }), 'scaricamenti');
-  assert.ok(!C.applica(C.predefinita(), { tipo: 'togli', carta: 'le memorie' }).layout.tasti.includes('cronologia'));
+  assert.ok(!C.applica(C.predefinita(), { tipo: 'togli', carta: 'le memorie' }).layout.griglia.includes('cronologia'));
 });
 
 test('a sinistra: le carte nuove vengono prima, quelle già disposte tengono il posto che ha dato l’utente', () => {
