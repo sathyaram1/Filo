@@ -186,6 +186,13 @@
     `<path d="M12 5v14"/>` +
     `<path d="M5 12h14"/>`;
 
+  // Aggiungi al dizionario: un libro chiuso col «+» sulla copertina, diverso dal «+» che apre le icone rare (#2782).
+  const dizionario =
+    `<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/>` +
+    `<path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/>` +
+    `<path d="M12 7v7"/>` +
+    `<path d="M8.5 10.5h7"/>`;
+
   // --- Minimize: una sola linea orizzontale in basso (Windows-like).
   const minimize =
     `<path d="M5 18h14"/>`;
