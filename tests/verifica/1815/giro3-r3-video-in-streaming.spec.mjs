@@ -2,7 +2,6 @@
 // dice cosa si può fare (la trascrizione della pagina, come in chat).
 
 import { test, expect } from '../../fixtures/electron.mjs';
-import { menuDi } from '../../helpers/menuContestuale.mjs';
 import { trascrittoreFinto, apriMenu } from './aiuti-giro3.mjs';
 
 test('r3 su un video in streaming «Trascrivi» non porta a un vicolo cieco', async ({ app, openTab, testServer }) => {
