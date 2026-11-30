@@ -2062,7 +2062,7 @@
     // Un errore fisso resta un errore anche nel dizionario (#1447): la voce non farebbe niente.
     if (unaParola(errore.segment) && errore.fonte !== 'fisso') {
       items.push({
-        type: 'item', label: I18n.t('spell_add_dict'),
+        type: 'item', label: I18n.t('spell_add_dict'), icona: 'dizionario',
         onClick: () => { SpellCheck.aggiungiAlDizionario(editableEl, errore); Popup.showToast(I18n.t('toast_added_to_dict')); },
       });
     }
