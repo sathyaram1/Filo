@@ -34,6 +34,7 @@ const {
   observationsForPrompt, interruptedActionsForPrompt, LEGACY_CONTINUE_NUDGE, toolResultText, maybeProposeFeedbackAction,
   maybeAutoFeedback, editorFileSummariesList,
 } = require('./osservazioniPerModello');
+const EsitiAPagine = require('./esitiAPagine');
 const {
   noteProvenienzaImmagini, ricordaOrigineInChat, origineGiaLettaInChat, buildMessages, handleAIRequest,
   memoriaPerModello, lezioniAutomaticheConsentite, maybeRunLessonAgent, compattaDaFermo, parteFissaChat, baseDellaChat,
@@ -455,8 +456,34 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   let fotoNelTratto = true;
   // Oltre il listino anche dopo la compattazione, gli esiti dei turni passati escono e restano fuori per il turno.
   let senzaEsitiVecchi = false;
+  // Un esito oltre il tetto arriva a pagine in ogni strada che lo manda al modello, turni passati compresi, col sospetto
+  // più alto delle azioni da cui nasce (SPEC-CONTESTO § Gli esiti degli strumenti).
+  const esitoNelTetto = (testo, azioni) => {
+    const lista = (Array.isArray(azioni) ? azioni : [azioni]).filter(Boolean);
+    if (!lista.length || lista.every((a) => String(a.type || '').toUpperCase() === 'LEGGI_ESITO')) return testo;
+    let fonte = null;
+    for (const a of lista) {
+      let f = null;
+      try { f = globalThis.SN_ACTION_LEVELS.fonteDi(a); } catch (_) { f = null; }
+      if (f && (!fonte || Number(f.classe) > Number(fonte.classe))) fonte = f;
+    }
+    let incognito = false;
+    try { incognito = !!require('../shim/storage').inIncognito(); } catch (_) {}
+    return EsitiAPagine.nelTetto(testo, { tetto: tettiChat ? tettiChat.esito : undefined, fonte, tipo: lista[0].type, incognito });
+  };
+  const testoDellEsito = (x, giro) => esitoNelTetto(toolResultText(x, giro), x.rendered || x.action);
+  // Gli esiti di più azioni scritti insieme: il tetto vale per ognuno. Sotto il tetto il blocco resta quello di sempre.
+  const esitiNelTetto = (azioni) => {
+    const testo = observationsForPrompt(azioni);
+    const tetto = tettiChat ? tettiChat.esito : undefined;
+    if (!Array.isArray(azioni) || azioni.length < 2 || globalThis.SN_FILO_CONTESTO.pagineDellEsito(testo, tetto).length <= 1) {
+      return esitoNelTetto(testo, azioni);
+    }
+    return azioni.map((a) => esitoNelTetto(observationsForPrompt([a]), a)).filter((t) => String(t || '').trim()).join('\n\n');
+  };
   const componiFilo = (tetti) => ContestoFilo.componi({
-    chatId, userMessage: internal ? null : String(userMessage || ''), storia: threadHistory, tetti, osserva: observationsForPrompt,
+    chatId, userMessage: internal ? null : String(userMessage || ''), storia: threadHistory, tetti,
+    osserva: esitiNelTetto,
     immagini: fotoNelTratto && !modelliSenzaFoto.has(modelloChat), senzaEsiti: senzaEsitiVecchi,
   });
   try {
@@ -805,8 +832,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   };
 
   // IL GIRO: il modello chiama le azioni, il main le esegue e gli rimanda gli esiti, finché
-  // risponde senza chiamare: quello è il testo. Il tetto ai giri è la rete contro i loop.
-  const MAX_ROUNDS = 12;
+  // risponde senza chiamare: quello è il testo. La rete contro i loop è il budget del turno, i token che le sue richieste
+  // mandano in tutto, non un numero di giri (SPEC-CONTESTO § Gli esiti degli strumenti).
+  let tokenDelTurno = 0;
+  const budgetDelTurno = () => (tettiChat ? tettiChat.budget : globalThis.SN_FILO_CONTESTO.TETTI_DI_SERIE.budget);
   const rawActions = [];
   // Le letture delle schede lasciate nel messaggio restano col turno: nei turni dopo il modello le ritrova come le sue.
   const renderedActions = [...lettureGettoni];
@@ -829,7 +858,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Un giro qualunque del turno servito dalla chiave personale dopo il rifiuto
   // della propria (#629): la scheda lo dice una volta, sotto la risposta.
   let keyFallback = null;
-  // Resta vero solo se il modello ha chiamato azioni fino al tetto senza mai
+  // Resta vero solo se il modello ha chiamato azioni fino al budget senza mai
   // rispondere: allora l'utente deve saperlo, non ricevere l'ultima nota di
   // lavoro spacciata per risposta.
   let exhausted = true;
@@ -906,11 +935,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const capRilettura = async () => {
     const FC = globalThis.SN_FILO_CONTESTO;
     const tetto = tettiChat ? tettiChat.token : FC.TETTI_DI_SERIE.token;
+    const esito = tettiChat ? tettiChat.esito : FC.TETTI_DI_SERIE.esito;
     const finestra = await finestraNota();
-    if (!finestra) return FC.capRilettura({ tetto });
+    if (!finestra) return FC.capRilettura({ tetto, esito });
     let caratteri = 0;
     try { caratteri = await caratteriRichiesta(); } catch (_) { caratteri = caratteriStrumenti(); }
-    return FC.capRilettura({ tetto, finestra, occupati: Math.ceil(caratteri / FC.CARATTERI_PER_TOKEN), risposta: tettoRispostaChat });
+    return FC.capRilettura({ tetto, esito, finestra, occupati: Math.ceil(caratteri / FC.CARATTERI_PER_TOKEN), risposta: tettoRispostaChat });
   };
   // Le riletture di questo turno fra i messaggi per il modello: { x, i (posto in threadMessages), giro, coda }.
   const riletture = [];
@@ -938,7 +968,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (nuova.transcript.length >= String(o.transcript || '').length) continue;
       delete o.intera;
       Object.assign(o, nuova);
-      threadMessages[y.i] = Tools.toolMessage(y.x.action._callId, `${toolResultText(y.x, y.giro)}${y.coda}`);
+      threadMessages[y.i] = Tools.toolMessage(y.x.action._callId, `${testoDellEsito(y.x, y.giro)}${y.coda}`);
       stretta = true;
     }
     return stretta;
@@ -972,7 +1002,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       const resta = tenere[k] ? visibile - (prima - tenere[k]) : 0;
       // Sotto il minimo un pezzo di pagina non serve al modello: resta il rimando.
       o.tenuti = resta >= globalThis.SN_FILO_CONTESTO.PAGINA_MIN / 2 ? resta : 0;
-      threadMessages[p.i] = Tools.toolMessage(p.x.action._callId, `${toolResultText(p.x, p.giro)}${p.coda}`);
+      threadMessages[p.i] = Tools.toolMessage(p.x.action._callId, `${testoDellEsito(p.x, p.giro)}${p.coda}`);
       stretta = true;
     });
     return stretta;
@@ -1094,11 +1124,15 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Il primo giro che risponde porta nella cronologia anche l'attesa prima del modello: chi aspetta la vive (#1097.1).
   let tempiPrima = { preparazioneMs: Date.now() - inizioTurno, ...(attesePrimaDelModello || {}) };
   try {
-    for (let round = 1; round <= MAX_ROUNDS; round++) {
+    for (let round = 1; ; round++) {
       if (turno.fermato) { fermato = true; break; }
       if (turno.seguiti.length) await leggiSeguiti();
       await compattaSeServe(round);
       if (pagineLette.length) await pagineNellaFinestra();
+      // Un giro che sforerebbe il budget non parte: il turno finisce col «Continua», che riparte con un budget nuovo.
+      const prossima = filo && tettiChat ? ultimaStima : await stimaRichiesta();
+      if (!globalThis.SN_FILO_CONTESTO.giroNelBudget({ spesi: tokenDelTurno, prossima, budget: budgetDelTurno(), primo: round === 1 })) break;
+      tokenDelTurno += Math.max(globalThis.SN_FILO_CONTESTO.GIRO_MIN, prossima || 0);
       // La scheda scrive la riga del ripiego sotto la risposta: niente avviso in più (#662).
       const giro = () => handleAIRequest({
         action: ACTIONS.FILO_CHAT,
@@ -1156,7 +1190,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (!actions.length) {
         // Muto, e l'ultima frase scritta precede un «non disponibile»: la risposta la riscrive il
         // modello sapendolo, una volta, perché quella frase poteva rispondere anche ad altro (#771).
-        if (!text.trim() && !sollecitato && round < MAX_ROUNDS && noteAlRifiuto >= 0 && notes.length <= noteAlRifiuto) {
+        if (!text.trim() && !sollecitato && noteAlRifiuto >= 0 && notes.length <= noteAlRifiuto) {
           sollecitato = true;
           conto.recupero('sollecito');
           threadMessages.push({ role: 'user', content: SOLLECITO_DOPO_RIFIUTO });
@@ -1263,7 +1297,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (chiude) {
         giroChiusura = [
           Tools.assistantMessage({ text, toolCalls, reasoningDetails: r.reasoningDetails }),
-          ...results.map((x) => Tools.toolMessage(x.action._callId, toolResultText(x, { risposta: diRisposta }))),
+          ...results.map((x) => Tools.toolMessage(x.action._callId, testoDellEsito(x, { risposta: diRisposta }))),
         ];
         exhausted = false;
         interrotta = globalThis.SN_CHAT_ERRORS.troncata(r.finishReason) ? r.finishReason : false;
@@ -1274,14 +1308,14 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         const obs = observationsForPrompt(roundRendered);
         if (!obs || roundRendered.some((x) => x._confirm)) { exhausted = false; break; }
         threadMessages.push({ role: 'assistant', content: r.text });
-        threadMessages.push({ role: 'user', content: `${obs}\n\n${LEGACY_CONTINUE_NUDGE}${fraLeNote ? `\n\n${RISPOSTA_FRA_LE_NOTE}` : ''}` });
+        threadMessages.push({ role: 'user', content: `${esitiNelTetto(roundRendered)}\n\n${LEGACY_CONTINUE_NUDGE}${fraLeNote ? `\n\n${RISPOSTA_FRA_LE_NOTE}` : ''}` });
         continue;
       }
       threadMessages.push(Tools.assistantMessage({ text, toolCalls, reasoningDetails: r.reasoningDetails }));
       results.forEach((x, i) => {
         const giro = { risposta: diRisposta };
         const coda = fraLeNote && i === results.length - 1 ? ` ${RISPOSTA_FRA_LE_NOTE}` : '';
-        threadMessages.push(Tools.toolMessage(x.action._callId, `${toolResultText(x, giro)}${coda}`));
+        threadMessages.push(Tools.toolMessage(x.action._callId, `${testoDellEsito(x, giro)}${coda}`));
         const o = x.res && x.res.output;
         if (o && o.chatRead && o.found && typeof o.transcript === 'string') riletture.push({ x, i: threadMessages.length - 1, giro, coda });
         if (o && 'pageRead' in o && o.ok && o.testo && String(x.action.type || '').toUpperCase() === 'LEGGI_PAGINA') {

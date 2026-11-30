@@ -330,12 +330,14 @@ test('D — un\'azione eseguita senza bottone in chat torna al modello come eseg
   await app.evaluate(() => { try { globalThis.__restoreProvider4?.(); } catch (_) {} });
 });
 
-test('E — un modello che chiama azioni senza mai rispondere viene fermato, la chat dice dopo quanti passi e «Continua» riparte da lì', async ({ app, shell }) => {
+test('E — un modello che chiama azioni senza mai rispondere viene fermato dal budget, la chat dice dopo quanti passi e «Continua» riparte da lì', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
   await expect(page.locator('#input')).toBeVisible();
   await configureModel(app);
+  // Il budget più piccolo che il campo ammette: pochi giri, e il turno si ferma prima di sforarlo (#1563.1).
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ contestoFilo: { budget: 100000 } }));
 
   await app.evaluate(async () => {
     const orig = globalThis.SN_PROVIDERS.streamCompleteWithFallback;
@@ -344,7 +346,7 @@ test('E — un modello che chiama azioni senza mai rispondere viene fermato, la 
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
       const n = globalThis.__calls5.push(messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n'));
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
-      if (n > 12) {
+      if (globalThis.__calls5[n - 1].includes('continuare il lavoro che si era fermato')) {
         try { onDelta && onDelta('Ecco quello che ho trovato.'); } catch (_) {}
         return { ...base, text: 'Ecco quello che ho trovato.', toolCalls: [], finishReason: 'stop' };
       }
@@ -360,8 +362,10 @@ test('E — un modello che chiama azioni senza mai rispondere viene fermato, la 
   await page.locator('#sendBtn').click();
   const bubble = page.locator('.dash-bubble-filo', { hasText: 'Mi sono fermato' });
   await expect(bubble).toBeVisible({ timeout: 30_000 });
-  await expect(bubble).toContainText('Mi sono fermato dopo 12 passi senza arrivare a una risposta.');
-  expect(await app.evaluate(() => globalThis.__calls5.length)).toBe(12);
+  const passi = await app.evaluate(() => globalThis.__calls5.length);
+  expect(passi).toBeGreaterThan(1);
+  expect(passi).toBeLessThan(12);
+  await expect(bubble).toContainText(`Mi sono fermato dopo ${passi} passi senza arrivare a una risposta.`);
   const continua = bubble.locator('.dash-continua');
   await expect(continua).toHaveText('Continua');
   // La stessa offerta di un turno fermato: il tasto d'invio riprende anche lui.
@@ -373,8 +377,8 @@ test('E — un modello che chiama azioni senza mai rispondere viene fermato, la 
   await expect(page.locator('.dash-continua')).toHaveCount(0);
   await expect(page.locator('#sendBtn')).toHaveAttribute('data-modo', 'invia');
   // Il giro riparte sapendo cosa ha già fatto, con la sua frase davanti.
-  const ultimo = await app.evaluate(() => globalThis.__calls5[12]);
-  expect(ultimo).toContain('Mi sono fermato dopo 12 passi');
+  const ultimo = await app.evaluate((_e, k) => globalThis.__calls5[k], passi);
+  expect(ultimo).toContain(`Mi sono fermato dopo ${passi} passi`);
   expect(ultimo).toContain('continuare il lavoro che si era fermato');
 
   await app.evaluate(() => { try { globalThis.__restoreProvider5?.(); } catch (_) {} });

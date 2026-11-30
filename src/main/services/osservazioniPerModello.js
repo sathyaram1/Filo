@@ -586,6 +586,20 @@ function espansioniForPrompt(actions) {
   return blocks.join('\n\n');
 }
 
+// filo(esito): la pagina porta già le marcature della busta e la riga del seguito (SN_FILO_CONTESTO.paginaDellEsito).
+function esitiLunghiForPrompt(actions) {
+  if (!Array.isArray(actions)) return '';
+  const blocks = [];
+  for (const a of actions) {
+    if (!a || String(a.type || '').toUpperCase() !== 'LEGGI_ESITO' || !a._output) continue;
+    const o = a._output;
+    if (o.error === 'fuori') blocks.push(`[Quell'esito ha ${o.pagine} pagine: chiedine una da 1 a ${o.pagine}.]`);
+    else if (o.error) blocks.push('[Quell\'esito non è più tenuto: se ti serve ancora, rifai l\'azione che l\'aveva dato.]');
+    else blocks.push(String(o.testo || ''));
+  }
+  return blocks.join('\n\n');
+}
+
 function chatSearchesForPrompt(actions) {
   if (!Array.isArray(actions)) return '';
   const E = globalThis.SN_ESTERNO;
@@ -1198,7 +1212,7 @@ function observationsForPrompt(tutte) {
     schedeChiuseForPrompt(actions), immaginiForPrompt(actions),
     vediSchermoForPrompt(actions),
     transparencyDocsForPrompt(actions),
-    chatSearchesForPrompt(actions), espansioniForPrompt(actions), confirmedActionsForPrompt(actions), rifiutateForPrompt(actions), proxyUnavailableForPrompt(actions),
+    chatSearchesForPrompt(actions), espansioniForPrompt(actions), esitiLunghiForPrompt(actions), confirmedActionsForPrompt(actions), rifiutateForPrompt(actions), proxyUnavailableForPrompt(actions),
     apertureFermateDopoForPrompt(actions),
     fermateForPrompt(actions), testiDiFuoriForPrompt(actions),
   ].filter(Boolean).join('\n\n');

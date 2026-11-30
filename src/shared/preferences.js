@@ -2471,6 +2471,22 @@
       build: cambioDelTetto('soglia', 'Soglia di compattazione della chat'),
     },
     {
+      scrive: ['contestoFilo.esito'],
+      aiuto: () => `token ${limitiDelTetto('esito')}, o "predefinito" (oltre questa misura l'esito di un'azione arriva al modello a pagine, e lui legge il seguito se gli serve)`,
+      keys: ['tetto_esito', 'tetto di un esito', 'tetto degli esiti', 'lunghezza massima di un esito', 'esiti a pagine', 'contestofilo.esito'],
+      costo: 2,
+      risk: 'Un tetto più alto fa leggere a Filo documenti e pagine lunghe in un colpo, e ogni messaggio dopo costa di più finché restano nella conversazione; uno più basso li legge a pagine, con qualche passo in più.',
+      build: cambioDelTetto('esito', 'Tetto di un esito della chat'),
+    },
+    {
+      scrive: ['contestoFilo.budget'],
+      aiuto: () => `token ${limitiDelTetto('budget')}, o "predefinito" (i token che le richieste di un messaggio possono mandare in tutto: oltre, Filo si ferma e lo dice, con «Continua»)`,
+      keys: ['budget_messaggio', 'budget di un messaggio', 'budget del turno', 'budget in token', 'passi di un messaggio', 'contestofilo.budget'],
+      costo: 2,
+      risk: 'Un budget più alto lascia lavorare Filo più a lungo su un compito, e un messaggio che gira a vuoto costa di più prima di fermarsi; uno più basso lo ferma prima, e i compiti lunghi chiedono «Continua».',
+      build: cambioDelTetto('budget', 'Budget in token di un messaggio della chat'),
+    },
+    {
       scrive: ['contestoFilo.cache'],
       aiuto: '"5 minuti", "un\'ora" o "predefinito" (quanto il modello tiene da parte le istruzioni fisse della chat; vale coi modelli Anthropic)',
       keys: ['durata_cache', 'durata della cache', 'cache della chat', 'durata della cache della chat', 'cache del prompt', 'contestofilo.cache'],

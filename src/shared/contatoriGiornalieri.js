@@ -337,7 +337,8 @@
   const AGENTI = Object.freeze(['filo-chat']);
   const ESITI_TURNO = Object.freeze(['risposta', 'tetto_giri', 'fermato', 'tagliato', 'muto_dopo_letture', 'non_disponibile',
     'vuoto', 'errore']);
-  // I giri di un turno: il dodicesimo è il tetto del ciclo. Un turno fermato o fallito prima del primo vale un giro.
+  // I giri di un turno. `tetto` è il nome di quando il ciclo si fermava a dodici e lo tengono le regole Firestore: oggi
+  // conta i turni da dodici giri in su. Un turno fermato o fallito prima del primo vale un giro.
   const GIRI = Object.freeze([['g1', 1], ['g2', 2], ['g3', 3], ['g4_6', 6], ['g7_11', 11], ['tetto', Infinity]]);
   const NOMI_GIRI = Object.freeze(GIRI.map(([k]) => k));
   // Le strade di riserva di un turno: ognuna dice una debolezza del modello scelto. Si conta il turno, non le volte.

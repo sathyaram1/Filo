@@ -302,10 +302,15 @@ e supera il guardiano, torna fidata dopo un'ora di pausa.
 
 - Tetto per un singolo esito: iniziale **20 000 token**. Oltre, l'esito dice
   quanto è lungo e come chiedere il pezzo dopo («pagina 1 di 4»). Il modello
-  sceglie se leggere il resto.
+  sceglie se leggere il resto, con `filo(esito)`. Le pagine stanno in memoria,
+  come il testo delle pagine lette, e ognuna porta il sospetto dell'esito
+  intero; una busta di testo di fuori tagliata a metà si chiude a fine pagina
+  e si riapre in testa alla dopo. Fatto con #1563.1.
 - Gli esiti restano nel tratto vivo finché la compattazione non lo chiude.
 - Dentro un turno non c'è più il tetto dei 12 giri: il limite è il budget in
-  token. Il modello lavora finché finisce.
+  token, i token che le richieste del turno mandano in tutto (iniziale
+  2 000 000). Il modello lavora finché finisce; un giro che sforerebbe il budget
+  non parte, e il turno finisce col «Continua». Fatto con #1563.1.
 
 ## Le costanti
 
@@ -316,13 +321,14 @@ misure:
 | Costante | Valore |
 |---|---|
 | Tetto della parte fissa | 8 000 token |
-| Tetto degli strumenti | 8 500 token (da 8 000 il 18/11: salva per dopo, Google Lens, scheda dopo e prima, #2371; da 8 200 il 19/11: blocca il computer, #2377, e immagini nelle risposte, cercate e disegnate, #2272; da 8 350 il 21/11: traduci la pagina, #504; da 8 450 il 28/11: blocca e sblocca una scheda, #2086) |
+| Tetto degli strumenti | 8 550 token (da 8 000 il 18/11: salva per dopo, Google Lens, scheda dopo e prima, #2371; da 8 200 il 19/11: blocca il computer, #2377, e immagini nelle risposte, cercate e disegnate, #2272; da 8 350 il 21/11: traduci la pagina, #504; da 8 450 il 28/11: blocca e sblocca una scheda, #2086; da 8 500 il 29/11: il seguito di un esito lungo, #1563.1) |
 | Tetto di chi è l'utente + preferenze | 3 000 token |
 | Tetto dell'indice delle memorie | 2 000 token |
 | Tetto del filo compattato (giorni + ore) | 7 000 token |
 | Soglia di compattazione | 70 000 token |
 | Grezzo che resta dopo la compattazione | 2 ore |
 | Tetto di un esito | 20 000 token |
+| Budget in token di un turno | 2 000 000 token |
 | Durata della cache dei blocchi 2 e 3 | un'ora |
 
 I tetti della parte fissa e degli strumenti valgono per chi scrive Filo: una
@@ -396,8 +402,8 @@ fanno ~5 $ al giorno, compattazioni comprese.
    quando l'inizio del tratto si sposta, a cache fredda o per un cambio che non
    si dice con un'aggiunta (una riga di memoria tolta, lo stile, le capacità).
    Le pagine visitate entrano ripiegate per sito (D-202, ripresa di #1562); il tetto
-   di un esito e il budget in token al posto dei 12 giri vanno con la soglia
-   della fase 4.
+   di un esito e il budget in token al posto dei 12 giri, che dovevano arrivare
+   con la soglia della fase 4, sono arrivati con #1563.1.
 4. **La compattazione** a livelli, con la soglia, la parte dell'utente
    fotografata e le regole del sospetto (§ Il sospetto non passa nel
    riassunto), la cui prova si accende qui. Fatta con #1563: il grezzo che

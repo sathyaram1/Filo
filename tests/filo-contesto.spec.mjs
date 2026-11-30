@@ -671,6 +671,8 @@ test('l\'esito di un comando dato in chat resta davanti alle altre schede col tr
 test('un messaggio lunghissimo incollato torna intero nei turni dopo e si rilegge intero; oltre il tetto, a pezzi', async ({ app }) => {
   test.setTimeout(120_000);
   await primaScheda(app);
+  // Il tetto di un esito al massimo: qui conta il tetto in token, che decide da solo quanto torna (#1563.1).
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ contestoFilo: { esito: 100000 } }));
   // Circa 56.000 token in tutto: dentro il tetto di serie, ben oltre i 20.000 del tetto basso.
   const lato = Math.round(28_000 * await app.evaluate(() => globalThis.SN_FILO_CONTESTO.CARATTERI_PER_TOKEN));
   const lungo = 'a'.repeat(lato) + ' SEGNO-DEL-MEZZO-77 ' + 'b'.repeat(lato);
@@ -1063,6 +1065,8 @@ test('con la finestra del modello nota dal listino, rileggere una conversazione 
 test('senza la finestra nota, il rifiuto accorcia la rilettura nello stesso turno: la risposta arriva al primo messaggio, e anche al secondo', async ({ app }) => {
   test.setTimeout(120_000);
   const page = await primaScheda(app);
+  // Il tetto di un esito al massimo: la rilettura la misura il rifiuto della finestra, come prima di lui (#1563.1).
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ contestoFilo: { esito: 100000 } }));
   await preparaModello(app, []);
   await seminaTrasloco(app);
   await finestraPiccola(app, { listino: false });

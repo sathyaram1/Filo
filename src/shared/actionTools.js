@@ -431,6 +431,11 @@
       description: 'il filo com\'era fra due istanti ISO (messaggi, pagine, azioni), sotto le righe del diario.',
       properties: { da: S(), a: S() }, required: ['da'],
     },
+    LEGGI_ESITO: {
+      via: ['filo', 'esito'], risultato: true,
+      description: 'la pagina da di un esito lungo, come lo dice l\'esito.',
+      properties: { id: S(), da: I() }, required: ['id'],
+    },
     TOGLI_CHAT: {
       via: ['filo', 'togli_chat'],
       description: 'nasconde una conversazione (senza id quella di adesso); per_sempre la cancella, solo se l\'utente dice «per sempre».',

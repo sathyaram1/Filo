@@ -8,9 +8,12 @@
   const ORA_MS = 60 * 60 * 1000;
   const GIORNO_MS = 24 * ORA_MS;
   // `soglia`: oltre questa stima una richiesta della chat parte solo dopo la compattazione (SPEC-CONTESTO § La compattazione).
-  const TETTI_DI_SERIE = Object.freeze({ giorni: 3, token: 100000, soglia: 70000, cache: '1h' });
+  // `esito`: oltre, un esito arriva al modello a pagine; `budget`: i token che le richieste di un turno possono mandare in
+  // tutto, la rete contro i giri senza fine al posto dei 12 giri (SPEC-CONTESTO § Gli esiti degli strumenti).
+  const TETTI_DI_SERIE = Object.freeze({ giorni: 3, token: 100000, soglia: 70000, esito: 20000, budget: 2000000, cache: '1h' });
   const LIMITI = Object.freeze({
     giorni: Object.freeze([0.5, 365]), token: Object.freeze([2000, 2000000]), soglia: Object.freeze([5000, 2000000]),
+    esito: Object.freeze([1000, 100000]), budget: Object.freeze([100000, 50000000]),
   });
   // Quanto vive la cache della parte fissa della chat (SPEC-CONTESTO § Le costanti): le sole due durate di Anthropic.
   const DURATE_CACHE = Object.freeze(['5m', '1h']);
@@ -48,7 +51,7 @@
 
   // I numeri dei tetti, uno per campo in Preferenze e nei Modelli predefiniti (`contestoGiorni`…): chi ne aggiunge uno
   // lo aggiunge qui, e calcolo, salvataggio e pagine lo seguono.
-  const NUMERI_DEI_TETTI = Object.freeze(['giorni', 'token', 'soglia']);
+  const NUMERI_DEI_TETTI = Object.freeze(['giorni', 'token', 'soglia', 'esito', 'budget']);
   const campoDelTetto = (k) => `contesto${k[0].toUpperCase()}${k.slice(1)}`;
   // Dentro i limiti, intero tranne i giorni (mezza giornata ha senso, mezzo token no). null se non è un numero.
   function numeroDelTetto(k, v) {
@@ -79,6 +82,14 @@
         uscita().textContent = r && r.ok ? r.testo : '';
       }, attesaMs);
     };
+  }
+  // La stima accanto al budget di un messaggio e al tetto di un esito, uguale nelle due pagine. `trova(id)`: il campo.
+  function stimatoreBudget({ trova, chiedi, attesaMs }) {
+    const valore = (id) => { const c = trova(id); return c ? c.value.trim() || c.placeholder : ''; };
+    return stimatoreSoglia({
+      campo: () => trova(campoDelTetto('budget')), uscita: () => trova('contestoBudgetStima'), attesaMs,
+      chiedi: (budget) => chiedi({ budget, esito: valore(campoDelTetto('esito')) }),
+    });
   }
   // L'utente vince sull'owner, l'owner sul codice. Un valore vuoto vuol dire «come i predefiniti».
   function tetti(utente, owner) {
@@ -733,14 +744,70 @@
   // Lo spazio della finestra che si lascia alla risposta prima di mandare: al più un quarto, perché un tetto largo non
   // tolga contesto alla chat; se testo più tetto sforano, il fornitore rifà la richiesta col tetto che ci sta (#1302).
   const riservaRisposta = (risposta, finestra) => Math.min(Math.max(0, Number(risposta) || 0), finestra / 4);
-  function capRilettura({ tetto = TETTI_DI_SERIE.token, finestra = null, occupati = 0, risposta = 0 } = {}) {
+  // Sta anche nel tetto di un esito (`esito`, in token), meno lo spazio delle righe intorno: il seguito lo dà la rilettura
+  // stessa col suo `da`, invece delle pagine generiche (pagineDellEsito).
+  const CORNICE_RILETTURA = 1000;
+  function capRilettura({ tetto = TETTI_DI_SERIE.token, finestra = null, occupati = 0, risposta = 0, esito = TETTI_DI_SERIE.esito } = {}) {
     let token = Number(tetto) > 0 ? Number(tetto) : TETTI_DI_SERIE.token;
     const f = Number(finestra);
     if (Number.isFinite(f) && f > 0) {
       const riserva = riservaRisposta(risposta, f);
       token = Math.min(token, f * MARGINE_FINESTRA - Math.max(0, Number(occupati) || 0) - riserva);
     }
-    return Math.max(RILETTURA_MIN, Math.floor(token * CARATTERI_PER_TOKEN));
+    const perEsito = (numeroDelTetto('esito', esito) ?? TETTI_DI_SERIE.esito) * CARATTERI_PER_TOKEN - CORNICE_RILETTURA;
+    return Math.max(RILETTURA_MIN, Math.floor(Math.min(token * CARATTERI_PER_TOKEN, perEsito)));
+  }
+
+  // Un esito oltre il tetto arriva a pagine (SPEC-CONTESTO § Gli esiti degli strumenti). Il taglio cade a un a capo vicino
+  // alla fine e mai dentro una marcatura; una busta aperta si chiude a fine pagina e si riapre in testa alla dopo, perché
+  // il testo di fuori resti dentro la sua cornice anche a pezzi (src/shared/contenutoEsterno.js).
+  const MARCATURA = /<<<(FINE_)?([A-Z][A-Z0-9_]*)>>>/g;
+  function pagineDellEsito(testo, tetto = TETTI_DI_SERIE.esito) {
+    const s = String(testo == null ? '' : testo);
+    const intero = Math.floor((numeroDelTetto('esito', tetto) ?? TETTI_DI_SERIE.esito) * CARATTERI_PER_TOKEN);
+    if (s.length <= intero) return [s];
+    // Il posto per le marcature riaperte e la riga del seguito: una pagina, con loro, sta nel tetto.
+    const max = intero - 400;
+    const pezzi = [];
+    for (let i = 0; i < s.length;) {
+      let fine = Math.min(s.length, i + max);
+      if (fine < s.length) {
+        const a = s.lastIndexOf('\n', fine - 1);
+        if (a >= i + max * 0.8) fine = a + 1;
+        const m = s.lastIndexOf('<<<', fine - 1);
+        if (m > i && m > fine - 80 && s.indexOf('>>>', m) + 3 > fine) fine = m;
+        const c = s.charCodeAt(fine - 1);
+        if (c >= 0xd800 && c <= 0xdbff) fine -= 1;
+      }
+      pezzi.push(s.slice(i, fine));
+      i = fine;
+    }
+    const aperte = [];
+    return pezzi.map((p) => {
+      const prima = aperte.map((t) => `<<<${t}>>>\n`).join('');
+      for (const [, fine, tipo] of p.matchAll(MARCATURA)) {
+        if (!fine) aperte.push(tipo);
+        else if (aperte.lastIndexOf(tipo) >= 0) aperte.splice(aperte.lastIndexOf(tipo), 1);
+      }
+      const dopo = [...aperte].reverse().map((t) => `\n<<<FINE_${t}>>>`).join('');
+      return `${prima}${p}${dopo}`;
+    });
+  }
+  // La pagina `k` (da 1) con la riga che dice quanto è lungo l'esito e come chiedere il seguito. `id`: dove il main la tiene.
+  function paginaDellEsito(pagine, k, id) {
+    const n = pagine.length;
+    if (n <= 1) return String(pagine[0] == null ? '' : pagine[0]);
+    const token = Math.ceil(pagine.reduce((t, p) => t + p.length, 0) / CARATTERI_PER_TOKEN);
+    const seguito = k < n ? ` Il seguito con filo(esito) id "${id}" e da ${k + 1}, se ti serve.` : ' È l\'ultima.';
+    return `${pagine[k - 1]}\n\n[Esito lungo circa ${token.toLocaleString('it-IT', { useGrouping: true })} token: pagina ${k} di ${n}.${seguito}]`;
+  }
+  // Il giro dopo parte se le richieste del turno, lui compreso, stanno nel budget; il primo parte sempre. Una stima
+  // mancata vale il minimo, così un turno non gira senza fine perché non si sa misurare.
+  const GIRO_MIN = 1000;
+  function giroNelBudget({ spesi = 0, prossima = 0, budget = TETTI_DI_SERIE.budget, primo = false } = {}) {
+    if (primo) return true;
+    const b = numeroDelTetto('budget', budget) ?? TETTI_DI_SERIE.budget;
+    return (Number(spesi) || 0) + Math.max(GIRO_MIN, Number(prossima) || 0) <= b;
   }
 
   // Dopo un rifiuto per finestra, i caratteri che restano alle riletture del turno (null se già al minimo). Con la finestra
@@ -987,9 +1054,9 @@
   }
 
   global.SN_FILO_CONTESTO = {
-    TETTI_DI_SERIE, LIMITI, DURATE_CACHE, durataIn, CARATTERI_PER_TOKEN, tettoDelTratto, MESSAGGI_CON_ESITI, MESSAGGI_DELLA_CHAT, QUOTA_RIPRESI, SOGLIA_RICORDO, MAX_RICORDI,
+    TETTI_DI_SERIE, LIMITI, DURATE_CACHE, durataIn, CARATTERI_PER_TOKEN, tettoDelTratto, pagineDellEsito, paginaDellEsito, giroNelBudget, GIRO_MIN, MESSAGGI_CON_ESITI, MESSAGGI_DELLA_CHAT, QUOTA_RIPRESI, SOGLIA_RICORDO, MAX_RICORDI,
     TOKEN_PER_IMMAGINE, MAX_IMMAGINI_RIMANDATE, MAX_CARATTERI_IMMAGINI, tokenDi, caratteriDi, numeroImmagini, notaImmagini, notaRisposta, conCitazioni,
-    tetti, numeroIn, NUMERI_DEI_TETTI, campoDelTetto, numeroDelTetto, limitiAiCampi, stimatoreSoglia, stimaToken, taglio, passoTaglio, etichettaChat, quando, intestazione, chiave,
+    tetti, numeroIn, NUMERI_DEI_TETTI, campoDelTetto, numeroDelTetto, limitiAiCampi, stimatoreSoglia, stimatoreBudget, stimaToken, taglio, passoTaglio, etichettaChat, quando, intestazione, chiave,
     ESTERNO_COMANDO, ESTERNO_RACCONTO, ESTERNO_AIUTO, letturaDaFuori, daFuoriDi, classeDelMessaggio, classeDelleRisposte, trattoComeAzione,
     provenienzaDellaChat, provenienzaDelFrammento, finestra, tratti, testoPerIndice, scegliRicordi, ricordiPerParole, testoRicordo,
     MARGINE_RICORDO, MIN_CONFRONTI_RICORDO, ricordiPerVicinanza, domandaConArgomento, rendiRicordi,

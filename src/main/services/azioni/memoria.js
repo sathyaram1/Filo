@@ -73,6 +73,14 @@ async function azioneEspandiFilo(action) {
     : { executed: true, kept: true, output: { espanso: true, ...r } };
 }
 
+async function azioneLeggiEsito(action) {
+  let incognito = false;
+  try { incognito = !!require('../../shim/storage').inIncognito(); } catch (_) {}
+  const r = require('../esitiAPagine').pagina(action.id, action.da, { incognito });
+  const { ok, ...resto } = r;
+  return { executed: ok, kept: true, output: { esitoLungo: String(action.id || '').trim(), ...resto, ...(ok ? {} : { error: r.motivo }) } };
+}
+
 async function azioneCercaChat(action, { chatId, nascostiDellaChat, capRilettura }) {
   // #525 — l'archivio delle chat passate, per «riprendi la discussione
   // di ieri sulla coscienza». Due passi come LEGGI_FILE: prima l'elenco
@@ -97,7 +105,8 @@ async function azioneCercaChat(action, { chatId, nascostiDellaChat, capRilettura
           const FC = globalThis.SN_FILO_CONTESTO;
           const s = await getEffectiveSettings();
           const finestra = finestreDeiModelli.get(String(modelForAction(s, ACTIONS.FILO_CHAT) || ''));
-          cap = FC.capRilettura({ tetto: Math.min(FC.tetti(s.contestoFilo, Defaults.get().contestoFilo).token, finestra ?? Infinity) });
+          const t = FC.tetti(s.contestoFilo, Defaults.get().contestoFilo);
+          cap = FC.capRilettura({ tetto: Math.min(t.token, finestra ?? Infinity), esito: t.esito });
         }
       } catch (_) {}
       return { executed: true, kept: true, output: rilettura(chat, { da: action.da, cap }) };
@@ -257,6 +266,7 @@ module.exports = {
   SALVA_APPUNTO: azioneSalvaAppunto,
   SALVA_LEZIONE: azioneSalvaLezione,
   ESPANDI_FILO: azioneEspandiFilo,
+  LEGGI_ESITO: azioneLeggiEsito,
   CERCA_CHAT: azioneCercaChat,
   CANCELLA_ARCHIVIO: azioneCancellaArchivio,
   CANCELLA_PAGINE: azioneCancellaPagine,

@@ -110,6 +110,8 @@
     $('l-contesto-giorni').textContent = I18n.t('admin_defaults_contesto_giorni');
     $('l-contesto-token').textContent = I18n.t('admin_defaults_contesto_token');
     $('l-contesto-soglia').textContent = I18n.t('admin_defaults_contesto_soglia');
+    $('l-contesto-esito').textContent = I18n.t('admin_defaults_contesto_esito');
+    $('l-contesto-budget').textContent = I18n.t('admin_defaults_contesto_budget');
     $('l-contesto-cache').textContent = I18n.t('admin_defaults_contesto_cache');
     $('contestoCache5m').textContent = I18n.t('admin_defaults_contesto_cache_5m');
     $('contestoCache1h').textContent = I18n.t('admin_defaults_contesto_cache_1h');
@@ -855,7 +857,10 @@
     }
     $('contestoCache').value = contestoCaricato.cache === '5m' || contestoCaricato.cache === '1h' ? contestoCaricato.cache : '';
     $('contestoSoglia').oninput = stimaSoglia;
+    $('contestoBudget').oninput = stimaBudget;
+    $('contestoEsito').oninput = stimaBudget;
     stimaSoglia();
+    stimaBudget();
     const serie = diSerie && diSerie.cache === '5m' ? 'admin_defaults_contesto_cache_5m' : 'admin_defaults_contesto_cache_1h';
     $('contestoCacheDiSerie').textContent = I18n.t('admin_defaults_contesto_cache_serie', I18n.t(serie));
   }
@@ -863,6 +868,9 @@
   const stimaSoglia = window.SN_FILO_CONTESTO.stimatoreSoglia({
     campo: () => $('contestoSoglia'), uscita: () => $('contestoSogliaStima'),
     chiedi: (soglia) => chrome.runtime.sendMessage({ type: MSG.FILO_STIMA_SOGLIA, soglia }),
+  });
+  const stimaBudget = window.SN_FILO_CONTESTO.stimatoreBudget({
+    trova: $, chiedi: (q) => chrome.runtime.sendMessage({ type: MSG.FILO_STIMA_SOGLIA, ...q }),
   });
   window.SN_FILO_CONTESTO.limitiAiCampi($);
   // Un campo vuoto non si salva: segue il codice. null = niente di cambiato.

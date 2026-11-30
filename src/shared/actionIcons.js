@@ -23,6 +23,7 @@
     // cronologia, che è esattamente quello che sta facendo.
     CERCA_CHAT: 'history',
     ESPANDI_FILO: 'history',
+    LEGGI_ESITO: 'history',
     CERCA_SALVATE: 'saveForLater',
     APRI_SALVATA: 'openTab',
     SCHEDE_CHIUSE: 'history',
