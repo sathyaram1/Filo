@@ -1431,7 +1431,7 @@ class TabManager {
     return v;
   }
 
-  // Un gesto di chiusura su una bloccata (X, clic centrale, Ctrl+W, la pagina, un'estensione): resta, e lo si dice.
+  // Un gesto di chiusura su una bloccata (clic centrale, Ctrl+W, la pagina, un'estensione): resta, e lo si dice.
   _avvisaBloccata(tab) {
     try {
       this.win.webContents.send('shell:toast', {
