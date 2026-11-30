@@ -7,7 +7,7 @@ import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 
 const chatCon = async (app, testo) => (await app.evaluate(() => globalThis.SN_FILO_CHATS.list())).find((c) => !c.app && c.messages.some((m) => m.text === testo)) || null;
 const mkdir = (id, dir, nome) => ({ id, name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: `mkdir "${join(dir, nome)}"`, spiegazione: `Creo la cartella ${nome}` }) });
-const TERMINALE = { id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: '{"preferenza":"terminal.enabled","valore":true}' };
+const TERMINALE = { id: 'p1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"modalita_terminale","valore":true}' };
 const stampa = (ch) => { for (const [i, c] of ch.entries()) console.log(`--- chiamata ${i}\n` + c.filter((m) => m.role !== 'system').map((m) => `[${m.role}] ${typeof m.content === 'string' ? m.content : JSON.stringify(m.content)}${m.tool_calls ? ' TOOLS ' + JSON.stringify(m.tool_calls) : ''}`).join('\n')); };
 
 test('sonda: si al bottone, stessa sessione', async ({ app }) => {
