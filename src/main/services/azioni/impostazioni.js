@@ -395,7 +395,7 @@ async function azioneCartaHome(action, { sender, chatId }) {
   if (CH.risolvi(action.carta) === 'mazzi' && !require('../inPausa').aperti().mazzi) {
     return { executed: false, kept: false, output: { error: 'carta sconosciuta', ...descriviCarte(await require('../carteHome').leggi()) } };
   }
-  const esito = await require('../carteHome').modifica({ tipo, carta: action.carta, verso, prima: action.prima_di ?? null });
+  const esito = await require('../carteHome').modifica({ tipo, carta: action.carta, verso, prima: action.prima_di ?? null, ...(cella != null ? { cella } : {}) });
   const dove = descriviCarte(esito.layout);
   if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, ...dove } };
   if (esito.cambiato) annunciaCarteHome(esito.layout, sender);
