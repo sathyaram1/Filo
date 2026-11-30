@@ -328,16 +328,19 @@
       if (toccate) nome = toccate.length === 1 ? corto(toccate[0].titolo) : `${toccate.length} carte`;
       else if (o.spostata) nome = corto(o.spostata);
       let tasto = false;
+      let voce = false;
       if (!toccate && !o.spostata && Array.isArray(o.destra) && !o.error && C) {
         const id = C.risolvi(a.carta);
-        const def = id ? C.carta(id) || C.tasto(id) : null;
+        const def = id ? C.carta(id) || C.tasto(id) || (C.voceSistema && C.voceSistema(id)) : null;
         nome = def ? def.titolo : '';
         tasto = !!(def && C.tasto(id));
+        voce = !!(def && !tasto && !C.carta(id));
       }
       const op = String(a.operazione || '').toLowerCase();
-      // Un tasto di «altro» (#2372) tolto va nel «+».
+      // Un tasto della griglia (#2372) tolto va nel «+»; una voce del computer (#2781) si nasconde.
       const cosa = (tasto ? { togli: 'Tasto messo nel «+»', rimetti: 'Tasto rimesso in vista', aggiungi: 'Tasto rimesso in vista', sposta: 'Tasto spostato' }
-        : { togli: 'Carta tolta', rimetti: 'Carta rimessa', aggiungi: 'Carta rimessa', sposta: 'Carta spostata' })[op];
+        : voce ? { togli: 'Voce nascosta', rimetti: 'Voce rimessa in vista', aggiungi: 'Voce rimessa in vista', sposta: 'Voce spostata' }
+          : { togli: 'Carta tolta', rimetti: 'Carta rimessa', aggiungi: 'Carta rimessa', sposta: 'Carta spostata' })[op];
       if (op === 'ripristina') return { icon: '🏠', text: 'Carte della home rimesse com\'erano' };
       return { icon: '🏠', text: `${cosa || 'Carta della home'}${nome ? ` · ${nome}` : ''}` };
     },
