@@ -138,6 +138,7 @@
     if (IDS.includes(s)) return s;
     for (const c of CARTE) if (senzaAccenti(c.titolo) === s || c.nomi.includes(s)) return c.id;
     for (const t of TASTI) if (t.nomi.includes(s) || t.nomi.includes(intero)) return t.id;
+    for (const v of SISTEMA) if (v.nomi.includes(s) || v.nomi.includes(intero)) return v.id;
     if (esatto) return null;
     for (const c of CARTE) if (c.nomi.some((n) => s.includes(n))) return c.id;
     for (const t of TASTI) if (t.nomi.some((n) => s.includes(n))) return t.id;
