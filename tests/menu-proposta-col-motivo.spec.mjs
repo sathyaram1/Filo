@@ -65,6 +65,8 @@ async function menuSullErrore(page, parola) {
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2, { button: 'right' });
   const menu = menuDi(page);
   await expect(menu.pannelli.first()).toBeVisible({ timeout: 5000 });
+  // Il menu entra scivolando di 2 px: le misure partono a menu fermo.
+  await menu.valuta(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
   return menu;
 }
 
