@@ -36,13 +36,13 @@ un file scaricato) viaggia con la sua provenienza, come l'esito di un comando.
   (`src/main/services/carteHome.js`), perché due schede della home e la chat possono muovere nello stesso
   momento ([Chi rilegge tutto e riscrive tutto mette le scritture in fila](chi-rilegge-tutto-e-riscrive-tutto-mette-le-scritture-in-fila.md)).
   La stessa mossa arriva dalla chat con l'azione `CARTA_HOME` («togli la carta dei mazzi»).
-- **Tolta non vuol dire persa.** Una carta di destra tolta diventa un'icona in «altro», da cui si rimette
-  col clic sul «+», col tasto destro o trascinandola nella colonna. Togliere una carta di sinistra toglie la
+- **Tolta non vuol dire persa.** Una carta di destra tolta diventa un'app della griglia, da cui si rimette col
+  tasto destro o trascinandola nella colonna. Togliere una carta di sinistra toglie la
   cosa che racconta (il timer, l'avviso) o, se è solo un ricordo (i Crediti, uno scaricamento finito), la nasconde:
-  finché la cosa c'è, la carta nascosta sta anch'essa in «altro» (`nascosteSinistra`) e si rimette da sola (mossa
+  finché la cosa c'è, la carta nascosta sta nel «+» (`nascosteSinistra`) e si rimette da sola (mossa
   `mostra`, anche a parole), senza passare da «come all'inizio», che disfa la disposizione dell'utente.
 - **Lasciata sopra una carta, ne prende il posto.** In qualunque metà la si lasci: chi scende le passa sotto, chi
-  sale o arriva da «altro» le passa sopra; la linea si disegna dove la carta andrà. I Crediti e ciò che suona stanno
+  sale o arriva dalla griglia le passa sopra; la linea si disegna dove la carta andrà. I Crediti e ciò che suona stanno
   in cima per regola (`fissa` in `SN_CARTE_HOME.sinistra`): non si spostano e non si scavalcano, e né il menu, né
   il trascinamento, né la chat lo offrono.
 - **Clic e Invio fanno la stessa cosa.** A sinistra aprono nel filo; a destra aprono l'app della carta
