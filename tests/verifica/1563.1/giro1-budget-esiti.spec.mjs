@@ -122,7 +122,7 @@ test('esplora: nel messaggio dopo, anche dopo un riavvio, l\'esito lungo resta a
   await app.evaluate(() => globalThis.__v_restore?.());
 });
 
-test('r4 le pagine di un esito letto in incognito se ne vanno con l\'incognito', async ({ app }) => {
+test('r1 le pagine di un esito letto in incognito se ne vanno con l\'incognito', async ({ app }) => {
   test.setTimeout(60_000);
   await configureModel(app);
   await modelloACopione(app, { strumento: { name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'documento', doc: 'privacy-completa' }) } });
