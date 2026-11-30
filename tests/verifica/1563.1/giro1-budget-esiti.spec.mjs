@@ -4,7 +4,8 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { newtabPage, configureModel } from '../../helpers/copione.mjs';
 
 async function modelloACopione(app, { passiPrimaDiRispondere = 0, strumento, chiamataDopo } = {}) {
-  await app.evaluate(async (_e, { passiPrimaDiRispondere, strumento, chiamataDopo }) => {
+  await app.evaluate(async (_e, { passiPrimaDiRispondere, strumento, chiamataDopo: dopoTesto }) => {
+    const chiamataDopo = dopoTesto ? (0, eval)(`(${dopoTesto})`) : null;
     const orig = globalThis.SN_PROVIDERS.streamCompleteWithFallback;
     globalThis.__v_restore = () => { globalThis.SN_PROVIDERS.streamCompleteWithFallback = orig; };
     globalThis.__v_calls = [];
