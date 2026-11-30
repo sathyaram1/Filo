@@ -1774,7 +1774,7 @@
   // (la finestra mobile dove il filmato non la permette).
   function azioniDelMedia(el, link = null) {
     const audio = isAudioEl(el);
-    const transcribe = { label: I18n.t('menu_transcribe'), onClick: () => trascriviMedia(el) };
+    const transcribe = { label: I18n.t('menu_transcribe'), onClick: () => trascriviMedia(el, link) };
     // Un media suonato fuori dal documento (il vocale di WhatsApp) è solo il suo indirizzo: niente comandi del lettore.
     const solo = el.staccato;
     return {
