@@ -2114,7 +2114,6 @@
           return () => { if (staccato) staccato(); };
         },
       },
-      rigaDelPerche(sp, sp.cercando ? segui : null),
     ];
     if (sp.fonteDato && sp.fonteDato.url) {
       righe.push({ type: 'item', label: I18n.t('spell_segnaposto_apri_fonte'), onClick: () => Actions.apriInSchedaNuova(sp.fonteDato.url) });
