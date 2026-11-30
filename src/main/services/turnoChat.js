@@ -1274,9 +1274,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (partite.fermato) { fermato = true; break; }
       // Un comando secco riuscito o fermo sulla conferma parla da sé (#1130): niente secondo giro. Solo al primo giro con
       // azioni: dopo una lettura il modello ha ancora da dire cosa ha trovato. L'intervista finisce ogni turno con una battuta.
-      // Un seguito già scritto (#1296) va letto al passo dopo, insieme all'esito: il turno resta uno. Anche quello letto
-      // prima della prima chiamata (un turno lento a partire, #2173): il comando secco non gli risponde.
-      const chiude = passi === 1 && !onbActive && !turno.seguiti.length && !seguitiLetti.length
+      // Un seguito (#1296) scritto durante il passo, o letto prima di una chiamata che ha risposto solo con azioni
+      // (#2173), vuole un giro dopo l'esito: il turno resta uno. Vale per gli strumenti e per il formato vecchio (#2173.1).
+      const seguitoSenzaRisposta = turno.seguiti.length > 0 || seguitiLetti.length > seguitiConGiro;
+      const chiude = passi === 1 && !onbActive && !seguitoSenzaRisposta
         && GiroAzioni.chiudeIlTurno(results, {
           testo: text, messaggio: internal ? '' : userMessage, daLeggere: (x) => !!observationsForPrompt([x.rendered]),
         });
