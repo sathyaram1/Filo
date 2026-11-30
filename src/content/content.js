@@ -1995,30 +1995,9 @@
   // Una parola sola, senza spazi intorno: « il» ripetuto non è una parola da mettere nel dizionario.
   const unaParola = (s) => /^[^\s]+$/.test(String(s || ''));
 
-  // Il perché di un segno, scritto sotto la sua proposta nella stessa voce (#2782); le righe le scrive il correttore.
+  // Il perché di un segno, scritto sotto la sua proposta nella stessa voce (#2782), o da solo se non ne ha. Le righe le
+  // scrive il correttore: il fumetto del valore di un segnaposto dice le stesse (#1642).
   const perche = (s) => ({ segno: s.segno === 'errore' ? 'errore' : 'suggerimento', righe: SpellCheck.righeDelPerche(s) });
-
-  // Il perché di un segno che non ha una proposta, col bordo del suo colore.
-  function rigaDelPerche(segno, cambia) {
-    return {
-      type: 'inline',
-      onMount(el) {
-        el.classList.add('sn-menu-segno', segno.segno === 'errore' ? 'sn-menu-segno-errore' : 'sn-menu-segno-suggerimento');
-        // Le righe le scrive il correttore: il fumetto del valore di un segnaposto dice le stesse (#1642).
-        const scrivi = (s) => {
-          el.textContent = '';
-          for (const r of SpellCheck.righeDelPerche(s)) {
-            const riga = document.createElement('div');
-            if (r.citazione) riga.className = 'sn-menu-segno-citazione';
-            riga.textContent = r.testo;
-            el.appendChild(riga);
-          }
-        };
-        scrivi(segno);
-        if (cambia) cambia(scrivi);
-      },
-    };
-  }
 
   // Su un errore (#1446): la correzione in cima, un clic; il perché; «Ignora»; «Aggiungi al dizionario» per una parola.
   // Un candidato ancora da giudicare mostra la proposta del dizionario e chiede il controllo rapido, che quando risponde
