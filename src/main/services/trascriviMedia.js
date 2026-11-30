@@ -363,18 +363,20 @@ async function trascriviIndirizzo(url, { origin, schede = [] } = {}) {
 }
 
 // L'azione TRASCRIVI_MEDIA: { url, da } → l'esito per il modello. Il testo lungo torna a tratti, come una pagina.
-async function perLaChat({ url, da = 0, origin = '' }) {
+// `schede`: quelle che la finestra di chi chiede può leggere; una trascrizione fatta in incognito non torna a una normale.
+async function perLaChat({ url, da = 0, origin = '', schede = [], incognito = false }) {
   const indirizzo = String(url || '').trim();
   if (!indirizzo) return { executed: false, kept: true, output: { errore: 'indirizzo', frase: 'Manca l\'indirizzo dell\'audio o del video da trascrivere.' } };
-  let r = RICORDATE.get(indirizzo);
+  const chiave = `${incognito ? 'incognito' : 'normale'}|${indirizzo}`;
+  let r = RICORDATE.get(chiave);
   if (!r) {
     try {
-      r = await trascriviIndirizzo(indirizzo, { origin });
+      r = await trascriviIndirizzo(indirizzo, { origin, schede });
     } catch (e) {
       return { executed: false, kept: true, output: { errore: (e && e.code) || 'trascrizione', frase: (e && e.message) || 'La trascrizione non è riuscita.' } };
     }
     if (r.errore) return { executed: false, kept: true, output: r };
-    RICORDATE.set(indirizzo, r);
+    RICORDATE.set(chiave, r);
     while (RICORDATE.size > RICORDATE_MAX) RICORDATE.delete(RICORDATE.keys().next().value);
   }
   const inizio = Math.max(0, Math.min(r.testo.length, Number(da) || 0));
