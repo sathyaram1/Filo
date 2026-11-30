@@ -218,6 +218,7 @@ test('menu della linguetta: il nome sopra le icone, le icone ferme sullo schermo
       altezzaPagina: document.documentElement.scrollHeight,
     };
   });
+  await new Promise((ok) => setTimeout(ok, 600));
   const prima = await misura();
   const n = prima.celle.length;
   for (let i = 0; i < n; i++) {
