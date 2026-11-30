@@ -398,11 +398,12 @@
     campo.setAttribute('aria-label', 'Cerca nel filo');
     campo.setAttribute('aria-expanded', 'false');
     box.append(ic, campo);
+    riga.append(box, x);
     pannello = el('div', 'dash-cerca-risultati');
     pannello.id = 'cercaRisultati';
     pannello.setAttribute('role', 'listbox');
     pannello.hidden = true;
-    host.append(box, pannello);
+    host.append(riga, pannello);
     campo.addEventListener('input', () => {
       ultimaBattuta = Date.now();
       clearTimeout(seguiTimer);
