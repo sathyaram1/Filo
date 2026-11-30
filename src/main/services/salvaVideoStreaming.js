@@ -156,6 +156,88 @@ function nomeSicuro(titolo, ext) {
   return `${pulito || 'video'}${ext}`;
 }
 
+// yt-dlp scarica `url` in una cartella di lavoro dentro `base()`: la strada di «Salva video come…» e di «Trascrivi» su un
+// video in streaming (#1815), con lo stesso proxy, gli stessi programmi e lo stesso aggiornamento. → { uscito, pulisci }
+// (la cartella la toglie chi chiama), { motivo, dettaglio } o { annullato }. `su`: fermato(), paese(p), programma(ricevuti,
+// totale) mentre scende il programma, tentativo() → (ev, lavoro) per le righe d'avanzamento di un tentativo.
+async function scaricaInLavoro({ url, audio, ses, paese, base, strumenti, uscita, su }) {
+  // La pagina esce da un proxy (la scheda, o la regola del sito): il programma esce dallo stesso, o non parte (#2301).
+  let rete;
+  try { rete = await uscita({ ses, url, paese }); } catch (_) { rete = { rifiuto: true, paese }; }
+  su.paese(rete && rete.paese);
+  if (!rete || rete.rifiuto) return { motivo: 'proxy' };
+  if (su.fermato()) return { annullato: true };
+
+  const prendi = async (forza) => {
+    const prova = comandoDiProva();
+    if (prova) return { comando: prova, ffmpeg: process.env.FILO_FFMPEG || '' };
+    const p = await strumenti().pronti({ forza, avanza: ({ ricevuti, totale }) => { if (!su.fermato()) su.programma(ricevuti, totale); } });
+    return { comando: [p.ytdlp], ffmpeg: p.ffmpeg };
+  };
+  let programmi;
+  try {
+    programmi = await prendi(false);
+  } catch (e) {
+    return { motivo: e && e.motivo ? e.motivo : 'programma', dettaglio: e && e.message };
+  }
+  if (su.fermato()) return { annullato: true };
+
+  let lavoro;
+  try {
+    lavoro = fs.mkdtempSync(path.join(base(), '.filo-video-'));
+  } catch (e) {
+    return { motivo: Y.motivoErrore(e && e.message) === 'spazio' ? 'spazio' : 'generico', dettaglio: e && e.message };
+  }
+  agganciaUscita();
+  lavori.set(lavoro, null);
+  scriviLavori();
+  const pulisci = () => { togli(lavoro); lavori.delete(lavoro); scriviLavori(); };
+
+  const tentativo = async () => {
+    const suRiga = su.tentativo();
+    let motivo = '';
+    let dettaglio = '';
+    const esito = await eseguiYtdlp(programmi.comando, Y.argomenti({
+      url, cartella: lavoro, audio, ffmpeg: programmi.ffmpeg, nodo: comandoDiProva() ? '' : process.execPath,
+    }), {
+      proxy: rete.proxy || '',
+      cartella: lavoro,
+      fermato: su.fermato,
+      suEvento: (ev, riga) => {
+        if (ev.tipo === 'errore') {
+          if (!motivo || motivo === 'generico') { motivo = ev.motivo; dettaglio = riga; }
+          return;
+        }
+        suRiga(ev, lavoro);
+      },
+    });
+    if (esito.avvio) return { motivo: 'programma', dettaglio: esito.avvio.message };
+    if (su.fermato()) return { annullato: true };
+    const uscito = fileUscito(lavoro);
+    if (esito.codice === 0 && uscito && !motivo) return { uscito };
+    return { motivo: motivo || 'generico', dettaglio: dettaglio || `codice ${esito.codice}` };
+  };
+
+  try {
+    let r = await tentativo();
+    // Un errore da programma vecchio: se ne cerca uno nuovo, e se c'è si riprova una volta sola.
+    if (r.motivo === 'aggiornare' && !comandoDiProva()) {
+      const prima = programmi.comando[0];
+      try { programmi = await prendi(true); } catch (_) {}
+      if (programmi.comando[0] !== prima && !su.fermato()) {
+        for (const n of fs.readdirSync(lavoro)) { try { fs.rmSync(path.join(lavoro, n), { force: true, recursive: true }); } catch (_) {} }
+        r = await tentativo();
+      }
+    }
+    if (r.uscito) return { uscito: r.uscito, pulisci };
+    pulisci();
+    return r;
+  } catch (e) {
+    pulisci();
+    throw e;
+  }
+}
+
 // `scegli(nome)` → { filePath } | { cancelled } | { error }: la domanda su dove salvare, come per gli altri file.
 // `sposta(da, a)`: la consegna nel posto scelto. `sessione` e `paese`: quelli del lavoro da rifare, per «Riprova».
 async function salva({ url, titolo = '', audio = false, scope = '', webContents = null, sessione = null, paese = null,
@@ -174,111 +256,59 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
     return { ok: false, motivo, frase: frase(motivo), annunciato: true };
   };
 
-  // La pagina esce da un proxy (la scheda, o la regola del sito): il programma esce dallo stesso, o non parte (#2301).
-  let rete;
-  try { rete = await uscita({ ses, url, paese }); } catch (_) { rete = { rifiuto: true, paese }; }
-  voce.paese(rete && rete.paese);
-  if (!rete || rete.rifiuto) return fallisci('proxy');
-  if (voce.cancelled()) return { ok: false, cancelled: true };
-
-  let programmi;
-  const prendi = async (forza) => {
-    const prova = comandoDiProva();
-    if (prova) return { comando: prova, ffmpeg: process.env.FILO_FFMPEG || '' };
-    const p = await strumenti().pronti({
-      forza,
-      avanza: ({ ricevuti, totale }) => {
-        if (voce.cancelled()) return;
-        if (!prendi.annunciato) { prendi.annunciato = true; voce.nota(t('streaming_fase_programma'), { azzera: true }); }
-        voce.progress(ricevuti, totale);
-      },
-    });
-    return { comando: [p.ytdlp], ffmpeg: p.ffmpeg };
-  };
-  try {
-    programmi = await prendi(false);
-  } catch (e) {
-    return fallisci(e && e.motivo ? e.motivo : 'programma', e && e.message);
-  }
-  if (voce.cancelled()) return { ok: false, cancelled: true };
-
-  // La cartella di lavoro sta accanto a dove finirà il file: la consegna è una rinomina, non la copia di un film.
-  let lavoro;
-  try {
-    lavoro = fs.mkdtempSync(path.join(voce.cartella(), '.filo-video-'));
-  } catch (e) {
-    return fallisci(Y.motivoErrore(e && e.message) === 'spazio' ? 'spazio' : 'generico', e && e.message);
-  }
-  agganciaUscita();
-  lavori.set(lavoro, null);
-  scriviLavori();
-  const pulisci = () => { togli(lavoro); lavori.delete(lavoro); scriviLavori(); };
-
   let destinazione = null;
   let noAlDialogo = false;
   let titoloVero = '';
+  let annunciato = false;
   const chiedi = () => {
     if (!destinazione) destinazione = scegli(nomeSicuro(titoloVero || Y.titoloDaPagina(titolo), ext));
     return destinazione;
   };
 
-  const tentativo = async () => {
-    const avanzamento = Y.creaAvanzamento();
-    let pezziLetti = false;
-    let motivo = '';
-    let dettaglio = '';
-    voce.nota(t('streaming_fase_leggo'), { azzera: true });
-    const esito = await eseguiYtdlp(programmi.comando, Y.argomenti({
-      url, cartella: lavoro, audio, ffmpeg: programmi.ffmpeg, nodo: comandoDiProva() ? '' : process.execPath,
-    }), {
-      proxy: rete.proxy || '',
-      cartella: lavoro,
+  // La cartella di lavoro sta accanto a dove finirà il file: la consegna è una rinomina, non la copia di un film.
+  const r = await scaricaInLavoro({
+    url, audio, ses, paese, base: () => voce.cartella(), strumenti, uscita,
+    su: {
       fermato: () => voce.cancelled() || noAlDialogo,
-      suEvento: (ev, riga) => {
-        if (ev.tipo === 'errore') {
-          if (!motivo || motivo === 'generico') { motivo = ev.motivo; dettaglio = riga; }
-          return;
-        }
-        if (ev.tipo === 'post') {
-          if (ev.stato === 'started' && /Merger/i.test(ev.chi)) voce.nota(t('streaming_fase_unisco'));
-          return;
-        }
-        // Il programma scrive i pezzi prima del primo byte: alla prima riga d'avanzamento ci sono già.
-        if (!pezziLetti) {
-          pezziLetti = true;
-          try { avanzamento.pezzi(Y.leggiPezzi(fs.readFileSync(path.join(lavoro, Y.FILE_PEZZI), 'utf8'))); } catch (_) {}
-        }
-        avanzamento.leggi(ev);
-        if (ev.titolo && ev.titolo !== titoloVero) { titoloVero = ev.titolo; voce.nomina(nomeSicuro(titoloVero, ext)); }
-        // I primi byte vogliono dire che il video c'è: da qui si chiede dove salvarlo, intanto continua a scendere.
-        if (!destinazione) {
-          voce.nota('');
-          chiedi().then((d) => { if (d && (d.cancelled || d.error)) { noAlDialogo = true; voce.cancel(); } });
-        }
-        const s = avanzamento.stato();
-        voce.progress(s.ricevuti, s.totale);
+      paese: (p) => voce.paese(p),
+      programma: (ricevuti, totale) => {
+        if (!annunciato) { annunciato = true; voce.nota(t('streaming_fase_programma'), { azzera: true }); }
+        voce.progress(ricevuti, totale);
       },
-    });
-    if (esito.avvio) return { motivo: 'programma', dettaglio: esito.avvio.message };
-    if (voce.cancelled()) return { annullato: true };
-    const uscito = fileUscito(lavoro);
-    if (esito.codice === 0 && uscito && !motivo) return { uscito };
-    return { motivo: motivo || 'generico', dettaglio: dettaglio || `codice ${esito.codice}` };
-  };
+      tentativo: () => {
+        const avanzamento = Y.creaAvanzamento();
+        let pezziLetti = false;
+        voce.nota(t('streaming_fase_leggo'), { azzera: true });
+        return (ev, lavoro) => {
+          if (ev.tipo === 'post') {
+            if (ev.stato === 'started' && /Merger/i.test(ev.chi)) voce.nota(t('streaming_fase_unisco'));
+            return;
+          }
+          // Il programma scrive i pezzi prima del primo byte: alla prima riga d'avanzamento ci sono già.
+          if (!pezziLetti) {
+            pezziLetti = true;
+            try { avanzamento.pezzi(Y.leggiPezzi(fs.readFileSync(path.join(lavoro, Y.FILE_PEZZI), 'utf8'))); } catch (_) {}
+          }
+          avanzamento.leggi(ev);
+          if (ev.titolo && ev.titolo !== titoloVero) { titoloVero = ev.titolo; voce.nomina(nomeSicuro(titoloVero, ext)); }
+          // I primi byte vogliono dire che il video c'è: da qui si chiede dove salvarlo, intanto continua a scendere.
+          if (!destinazione) {
+            voce.nota('');
+            chiedi().then((d) => { if (d && (d.cancelled || d.error)) { noAlDialogo = true; voce.cancel(); } });
+          }
+          const s = avanzamento.stato();
+          voce.progress(s.ricevuti, s.totale);
+        };
+      },
+    },
+  });
+  if (!r.uscito) {
+    if (r.annullato || voce.cancelled()) return { ok: false, cancelled: true };
+    return fallisci(r.motivo, r.dettaglio);
+  }
 
   try {
-    let r = await tentativo();
-    // Un errore da programma vecchio: se ne cerca uno nuovo, e se c'è si riprova una volta sola.
-    if (r.motivo === 'aggiornare' && !comandoDiProva()) {
-      const prima = programmi.comando[0];
-      try { programmi = await prendi(true); } catch (_) {}
-      if (programmi.comando[0] !== prima && !voce.cancelled()) {
-        for (const n of fs.readdirSync(lavoro)) { try { fs.rmSync(path.join(lavoro, n), { force: true, recursive: true }); } catch (_) {} }
-        r = await tentativo();
-      }
-    }
-    if (r.annullato || voce.cancelled()) return { ok: false, cancelled: true };
-    if (!r.uscito) return fallisci(r.motivo, r.dettaglio);
+    if (voce.cancelled()) return { ok: false, cancelled: true };
 
     const d = await chiedi();
     if (!d || d.cancelled || voce.cancelled()) { if (!voce.cancelled()) voce.cancel(); return { ok: false, cancelled: true }; }
