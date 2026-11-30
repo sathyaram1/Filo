@@ -1995,7 +1995,10 @@
   // Una parola sola, senza spazi intorno: « il» ripetuto non è una parola da mettere nel dizionario.
   const unaParola = (s) => /^[^\s]+$/.test(String(s || ''));
 
-  // Il perché di un segno, col bordo del suo colore; per un suggerimento con la frase della pagina che lo motiva.
+  // Il perché di un segno, scritto sotto la sua proposta nella stessa voce (#2782); le righe le scrive il correttore.
+  const perche = (s) => ({ segno: s.segno === 'errore' ? 'errore' : 'suggerimento', righe: SpellCheck.righeDelPerche(s) });
+
+  // Il perché di un segno che non ha una proposta, col bordo del suo colore.
   function rigaDelPerche(segno, cambia) {
     return {
       type: 'inline',
