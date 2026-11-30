@@ -135,16 +135,17 @@ function avvisiVolati(sender) {
   return a && typeof a.colonna === 'function' ? a : null;
 }
 
-// Dove stanno carte e tasti per il modello, come li vede la home: una funzione in pausa non si nomina (#1592), e la
-// Bacheca in pausa è il tasto delle Segnalazioni.
+// Dove stanno carte e app per il modello, come li vede la home: una funzione in pausa non si nomina (#1592), e la
+// Bacheca in pausa è il tasto delle Segnalazioni. Nella griglia il suo posto resta vuoto, così i numeri dei posti tornano.
 function descriviCarte(layout) {
   const CH = globalThis.SN_CARTE_HOME;
   const dove = CH.descrivi(layout);
   const aperti = require('./inPausa').aperti();
   const mazzi = aperti.mazzi ? null : CH.carta('mazzi').titolo;
   const bacheca = aperti.bacheca ? null : CH.tasto('bacheca').titolo;
-  const vista = (l) => l.filter((t) => t !== mazzi).map((t) => (t === bacheca ? CH.SEGNALAZIONI.titolo : t));
-  return { destra: vista(dove.destra), tasti: vista(dove.tasti), altro: vista(dove.altro) };
+  const nome = (t) => (t === bacheca ? CH.SEGNALAZIONI.titolo : t);
+  const vista = (l) => l.filter((t) => t !== mazzi).map(nome);
+  return { destra: vista(dove.destra), griglia: dove.griglia.map((t) => (t === mazzi ? null : t && nome(t))), altro: vista(dove.altro) };
 }
 
 // null se il nome non è di una carta di sinistra tolta: allora decide il resto di CARTA_HOME.
