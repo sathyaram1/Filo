@@ -362,6 +362,7 @@ body { container: dash-pagina / inline-size; }
 .dash-altro.trascina .dash-altro-griglia.vista > .dash-altro-cella { box-shadow: inset 0 0 0 1px var(--dash-line); }
 .dash-altro.trascina .dash-altro-griglia.vista > .dash-altro-cella.bersaglio { background: var(--dash-line); box-shadow: inset 0 0 0 1px var(--dash-line-strong); }
 .dash-altro-app {
+  box-sizing: border-box;
   width: 100%;
   display: flex;
   flex-direction: column;
