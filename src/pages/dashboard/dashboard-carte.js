@@ -870,8 +870,42 @@
   }
   const etichettaUso = (t) => (t.id === 'cerca' ? 'Cerca nel filo' : t.comando ? t.titolo : `Apri ${t.titolo}`);
 
-  function voceAltro(v, dove) {
+  // L'app di un posto come si vede adesso, o null se non si vede (una carta in pausa, una voce del computer senza dato o
+  // nascosta): il suo posto resta vuoto. `ridotta`: al primo incontro restano solo le voci del computer.
+  function appDi(id, ridotta) {
+    if (C.voceSistema(id)) return Sistema() && Sistema().mostrata(id) ? { ...C.voceSistema(id), sistema: true } : null;
+    if (ridotta) return null;
+    if (C.tasto(id)) return { ...tastoVisto(id), tasto: true };
+    if (C.carta(id) && !inPausa(id)) return { ...C.carta(id), tolta: true, carta: true };
+    return null;
+  }
+  // Fuori vista, «rimetti» la riporta fra le app, nel primo posto libero (una voce del computer nel suo); una carta di
+  // sinistra torna nella sua colonna.
+  function rimettiInVista(v) {
+    if (v.sinistra) return muovi({ tipo: 'mostra', chiave: v.id });
+    if (v.sistema) { Sistema().imposta(v.id, true); return Promise.resolve(true); }
+    const libero = (layout || C.predefinita()).griglia.indexOf(null);
+    if (libero < 0) { avviso('Fra le app non c\'è un posto libero: prima metti un\'app nel «+»'); return Promise.resolve(false); }
+    return muovi({ tipo: 'sposta', carta: v.id, cella: libero });
+  }
+  const rimettiCarta = (v) => muovi({ tipo: 'aggiungi', carta: v.id });
+  // Una carta tolta (o una di sinistra nascosta) torna carta; un tasto o una voce del computer torna fra le app.
+  const rimettiNome = (v) => (v.tasto || v.sistema ? 'Rimetti in vista' : 'Rimetti nella home');
+  const rimettiDefault = (v) => (v.tasto || v.sistema ? rimettiInVista(v) : v.sinistra ? rimettiInVista(v) : rimettiCarta(v));
+
+  // Chi si prende: dalla griglia (`tasti`), dal «+» aperto (`altro`) o una carta di destra (`destra`). I posti della
+  // griglia si vedono, leggeri, solo mentre si porta qualcosa che ci può andare.
+  function prendi(p) {
+    presa = p;
+    trascinando = true;
+    p.el.classList.add('presa');
+    if (entraInGriglia()) altroEl.classList.add('trascina');
+  }
+  const entraInGriglia = () => !!presa && (presa.colonna === 'tasti' || presa.colonna === 'destra' || (presa.colonna === 'altro' && !presa.sinistra));
+
+  function voceAltro(v, dove, posto) {
     const cella = el('div', 'dash-altro-cella');
+    if (posto != null) cella.dataset.cella = String(posto);
     const b = el('button', 'dash-altro-app');
     b.type = 'button';
     b.dataset.id = v.id;
@@ -881,10 +915,10 @@
     b.appendChild(ic);
     b.appendChild(el('span', 'dash-altro-nome', v.titolo));
     const l = v.tasto || v.url ? letteraDi(v.id) : null;
-    const uso = v.tasto ? etichettaUso(v) : v.url ? `Apri ${v.titolo}` : 'Rimetti nella home';
+    const uso = v.tasto ? etichettaUso(v) : v.url ? `Apri ${v.titolo}` : rimettiNome(v);
     b.title = l ? `${uso} · ${l.lettera}${l.lettera}` : uso;
     b.setAttribute('aria-label', v.titolo);
-    const rimetti = () => muovi(v.sinistra ? { tipo: 'mostra', chiave: v.id } : { tipo: 'aggiungi', carta: v.id });
+    const rimetti = () => rimettiDefault(v);
     b.addEventListener('click', () => {
       contaGesto('carta_home', { carta: v.id, colonna: 'altro', come: 'clic' });
       if (v.tasto) usaTasto(v.id, b);
@@ -894,22 +928,20 @@
     b.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       contaGesto('carta_home', { carta: v.id, colonna: 'altro', come: 'tasto_destro' });
-      apriMenu(e.clientX, e.clientY, vociAltro(v, dove, b, rimetti));
+      apriMenu(e.clientX, e.clientY, vociAltro(v, dove, b));
     });
     b.addEventListener('keydown', (e) => {
       if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
         e.preventDefault();
         const r = b.getBoundingClientRect();
-        apriMenu(r.left + 12, r.bottom, vociAltro(v, dove, b, rimetti));
+        apriMenu(r.left + 12, r.bottom, vociAltro(v, dove, b));
       } else if (e.key === 'Delete' && dove === 'vista') { e.preventDefault(); muovi({ tipo: 'togli', carta: v.id }); }
     });
     cella.appendChild(b);
     b.draggable = true;
     b.addEventListener('dragstart', (e) => {
       chiudiMenu();
-      presa = { chiave: v.id, colonna: dove === 'vista' ? 'tasti' : 'altro', sinistra: !!v.sinistra, tasto: !!v.tasto, el: b };
-      trascinando = true;
-      b.classList.add('presa');
+      prendi({ chiave: v.id, colonna: dove === 'vista' ? 'tasti' : 'altro', sinistra: !!v.sinistra, tasto: !!v.tasto, carta: !!v.carta, sistema: !!v.sistema, el: b });
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('application/x-filo-carta', v.id);
       e.dataTransfer.setData('text/plain', v.titolo);
@@ -919,8 +951,8 @@
     if (dove === 'fuori') {
       const piu = el('button', 'dash-altro-rimetti', '+');
       piu.type = 'button';
-      piu.title = v.tasto ? 'Rimetti in vista' : 'Rimetti nella home';
-      piu.setAttribute('aria-label', `Rimetti ${v.titolo} ${v.tasto ? 'in vista' : 'nella home'}`);
+      piu.title = rimettiNome(v);
+      piu.setAttribute('aria-label', `Rimetti ${v.titolo} ${v.tasto || v.sistema ? 'in vista' : 'nella home'}`);
       piu.addEventListener('click', (e) => { e.stopPropagation(); rimetti(); });
       cella.appendChild(piu);
     }
@@ -928,18 +960,39 @@
     return cella;
   }
 
-  function vociAltro(v, dove, b, rimetti) {
+  // Una voce del computer nel suo posto: il nodo è di dashboard-sistema.js (clic, riquadro, trascinamento in chat), qui
+  // si aggiunge solo lo spostamento nella griglia.
+  function cellaSistema(v, posto) {
+    const cella = el('div', 'dash-altro-cella');
+    cella.dataset.cella = String(posto);
+    const nodo = Sistema().voce(v.id);
+    cella.appendChild(nodo);
+    cella.addEventListener('dragstart', (e) => {
+      if (e.target !== nodo || e.defaultPrevented) return;
+      chiudiMenu();
+      prendi({ chiave: v.id, colonna: 'tasti', sistema: true, el: nodo });
+      // Il riquadro la offre da copiare in chat; qui si può anche spostare.
+      e.dataTransfer.effectAllowed = 'copyMove';
+      e.dataTransfer.setData('application/x-filo-carta', v.id);
+    });
+    cella.addEventListener('dragend', () => fineTrascinamento());
+    return cella;
+  }
+
+  function vociAltro(v, dove, b) {
     const menu = [];
     if (v.tasto) menu.push({ etichetta: etichettaUso(v), fai: () => usaTasto(v.id, b) });
     else if (v.url) menu.push({ etichetta: `Apri ${v.titolo}`, fai: () => apri(v.url) });
     if (dove === 'vista') {
-      const fratelli = [...altroEl.querySelectorAll('.dash-altro-griglia.vista .dash-altro-app[data-tasto="1"]')];
-      const at = fratelli.indexOf(b);
-      if (at > 0) menu.push({ etichetta: 'Sposta prima', fai: () => muovi({ tipo: 'sposta', carta: v.id, prima: fratelli[at - 1].dataset.id }) });
-      if (at >= 0 && at < fratelli.length - 1) menu.push({ etichetta: 'Sposta dopo', fai: () => muovi({ tipo: 'sposta', carta: v.id, prima: fratelli[at + 2] ? fratelli[at + 2].dataset.id : null }) });
+      const i = (layout || C.predefinita()).griglia.indexOf(v.id);
+      if (i > 0) menu.push({ etichetta: 'Sposta prima', fai: () => muovi({ tipo: 'sposta', carta: v.id, verso: 'prima' }) });
+      if (i >= 0 && i < C.CELLE - 1) menu.push({ etichetta: 'Sposta dopo', fai: () => muovi({ tipo: 'sposta', carta: v.id, verso: 'dopo' }) });
+      if (v.carta) menu.push({ etichetta: 'Rimetti nella home', fai: () => rimettiCarta(v) });
       menu.push({ etichetta: 'Metti nel «+»', fai: () => muovi({ tipo: 'togli', carta: v.id }) });
     } else {
-      menu.push({ etichetta: v.tasto ? 'Rimetti in vista' : 'Rimetti nella home', fai: rimetti });
+      menu.push({ etichetta: rimettiNome(v), fai: () => rimettiDefault(v) });
+      // Una carta tolta può tornare anche fra le app, come icona.
+      if (v.carta) menu.push({ etichetta: 'Rimetti fra le app', fai: () => rimettiInVista(v) });
     }
     const lettera = vociLettera(v.id, v.titolo);
     if (lettera.length) menu.push(null, ...lettera);
