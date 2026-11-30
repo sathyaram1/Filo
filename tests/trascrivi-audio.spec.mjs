@@ -370,7 +370,7 @@ test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe r
     P.transcribe = async ({ audioBase64 }) => {
       const n = ++globalThis.__chiamate;
       const secondi = (Buffer.from(String(audioBase64 || ''), 'base64').length - 44) / 32000;
-      if (globalThis.__guasto === 'terzo' && n === 3) { const e = new Error('Servizio in panne'); e.status = 500; throw e; }
+      if (globalThis.__guasto === 'terzo' && n >= 3) { const e = new Error('Servizio in panne'); e.status = 500; throw e; }
       if (globalThis.__guasto === 'troppe' && n === 2) { const e = new Error('Too Many Requests'); e.status = 429; throw e; }
       return { text: ` PEZZO-${globalThis.__pezzi.push({ secondi })} `, usage: { seconds: secondi, costUsd: 0.0001 }, generationId: null };
     };
