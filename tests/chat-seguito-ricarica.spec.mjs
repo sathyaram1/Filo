@@ -221,3 +221,66 @@ test('un seguito letto prima della prima chiamata riceve la sua risposta anche d
     await ripristina(app);
   }
 });
+
+// #2173.1 — La stessa regola per il modello che scrive le azioni nel testo (formato vecchio): il timer senza esito da
+// leggere non chiude il turno finché il seguito non ha avuto la sua chiamata.
+const TIMER_NEL_TESTO = JSON.stringify({ text: '', actions: [{ type: 'TIMER', secondi: 120, etichetta: 'Pasta' }] });
+
+async function timerConSeguito(app, page, { lettoPrima }) {
+  await page.locator('#input').fill('metti un timer di due minuti');
+  await page.locator('#input').press('Enter');
+  await expect(page.locator('#stopBtn')).toBeVisible({ timeout: 5_000 });
+  await page.locator('#input').fill('e poi dimmi che ore sono');
+  await page.locator('#input').press('Enter');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'sono le cinque' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#input')).toHaveValue('');
+  const chiamate = await app.evaluate(() => globalThis.__messaggi.map((m) => JSON.stringify(m)));
+  expect(chiamate).toHaveLength(2);
+  if (lettoPrima) expect(chiamate[0]).toContain('e poi dimmi che ore sono');
+  else expect(chiamate[0]).not.toContain('e poi dimmi che ore sono');
+  // La seconda chiamata è lo stesso turno: porta il comando, il suo esito e il seguito.
+  expect(chiamate[1]).toContain('e poi dimmi che ore sono');
+  expect(chiamate[1]).toContain(JSON.stringify(TIMER_NEL_TESTO).slice(1, -1));
+  expect(chiamate[1]).toContain('qui sopra ci sono gli esiti');
+  if (!lettoPrima) expect(chiamate[1]).toContain('mentre lavoravi');
+}
+
+test('formato vecchio: un seguito letto prima della prima chiamata riceve la risposta dopo un comando secco', async ({ app, shell, openTab }) => {
+  test.setTimeout(60_000);
+  try {
+    await app.evaluate(() => {
+      globalThis.__fetchPrimaDeiCambi = globalThis.fetch;
+      globalThis.fetch = async (url, init) => {
+        if (/frankfurter/.test(String(url))) {
+          await new Promise((ok) => setTimeout(ok, 1_500));
+          return new Response(JSON.stringify({ base: 'EUR', date: '2026-11-04', rates: { USD: 1.08 } }), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        return globalThis.__fetchPrimaDeiCambi(url, init);
+      };
+    });
+    await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+    await configureModel(app);
+    await copione(app, [{ testo: TIMER_NEL_TESTO }, { testo: 'Timer messo, e sono le cinque.' }]);
+    const page = await openTab('filo://newtab/');
+    await timerConSeguito(app, page, { lettoPrima: true });
+  } finally {
+    await app.evaluate(() => { if (globalThis.__fetchPrimaDeiCambi) globalThis.fetch = globalThis.__fetchPrimaDeiCambi; });
+    await ripristina(app);
+  }
+});
+
+test('formato vecchio: un seguito scritto mentre il modello scrive il comando secco riceve la risposta nello stesso turno', async ({ app, shell, openTab }) => {
+  test.setTimeout(60_000);
+  try {
+    await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+    await configureModel(app);
+    await copione(app, [
+      { pensa: ['Metto il timer. ', 'Ecco. '], ogni: 1_500, testo: TIMER_NEL_TESTO },
+      { testo: 'Timer messo, e sono le cinque.' },
+    ]);
+    const page = await openTab('filo://newtab/');
+    await timerConSeguito(app, page, { lettoPrima: false });
+  } finally {
+    await ripristina(app);
+  }
+});

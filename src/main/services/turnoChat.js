@@ -867,6 +867,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // I seguiti (#1296) entrano prima di ogni chiamata al modello, dopo gli esiti del passo prima: sono parole
   // dell'utente come la domanda, e lo sanno le uscite (#810, #530, #868.6), l'archivio e la scheda.
   const seguitiLetti = [];
+  // I seguiti letti che hanno già avuto un giro dopo un passo con azioni: quelli oltre aspettano ancora la risposta.
+  let seguitiConGiro = 0;
   const testiDeiSeguiti = [];
   // Le chiavi nel filo dei seguiti: il turno li rimanda dentro il suo giro, e il tratto non li ripete.
   const seguitiNelFilo = [];
@@ -1272,9 +1274,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (partite.fermato) { fermato = true; break; }
       // Un comando secco riuscito o fermo sulla conferma parla da sé (#1130): niente secondo giro. Solo al primo giro con
       // azioni: dopo una lettura il modello ha ancora da dire cosa ha trovato. L'intervista finisce ogni turno con una battuta.
-      // Un seguito già scritto (#1296) va letto al passo dopo, insieme all'esito: il turno resta uno. Anche quello letto
-      // prima della prima chiamata (un turno lento a partire, #2173): il comando secco non gli risponde.
-      const chiude = passi === 1 && !onbActive && !turno.seguiti.length && !seguitiLetti.length
+      // Un seguito (#1296) scritto durante il passo, o letto prima di una chiamata che ha risposto solo con azioni
+      // (#2173), vuole un giro dopo l'esito: il turno resta uno. Vale per gli strumenti e per il formato vecchio (#2173.1).
+      const seguitoSenzaRisposta = turno.seguiti.length > 0 || seguitiLetti.length > seguitiConGiro;
+      const chiude = passi === 1 && !onbActive && !seguitoSenzaRisposta
         && GiroAzioni.chiudeIlTurno(results, {
           testo: text, messaggio: internal ? '' : userMessage, daLeggere: (x) => !!observationsForPrompt([x.rendered]),
         });
@@ -1303,12 +1306,16 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         interrotta = globalThis.SN_CHAT_ERRORS.troncata(r.finishReason) ? r.finishReason : false;
         break;
       }
+      seguitiConGiro = seguitiLetti.length;
       if (legacy) {
-        // Formato vecchio: si prosegue solo se un esito deve tornare e niente attende conferma.
+        // Formato vecchio: si prosegue se un esito deve tornare e niente attende conferma, o se un seguito aspetta.
         const obs = observationsForPrompt(roundRendered);
-        if (!obs || roundRendered.some((x) => x._confirm)) { exhausted = false; break; }
+        const soloPerSeguito = !obs || roundRendered.some((x) => x._confirm);
+        if (soloPerSeguito && !seguitoSenzaRisposta) { exhausted = false; break; }
+        // Per il seguito anche l'esito senza dati torna, con la riga di ogni azione (fatta, in attesa di conferma…).
+        const esiti = soloPerSeguito ? results.map((x) => testoDellEsito(x, { risposta: diRisposta })).join('\n\n') : esitiNelTetto(roundRendered);
         threadMessages.push({ role: 'assistant', content: r.text });
-        threadMessages.push({ role: 'user', content: `${esitiNelTetto(roundRendered)}\n\n${LEGACY_CONTINUE_NUDGE}${fraLeNote ? `\n\n${RISPOSTA_FRA_LE_NOTE}` : ''}` });
+        threadMessages.push({ role: 'user', content: `${esiti}\n\n${LEGACY_CONTINUE_NUDGE}${fraLeNote ? `\n\n${RISPOSTA_FRA_LE_NOTE}` : ''}` });
         continue;
       }
       threadMessages.push(Tools.assistantMessage({ text, toolCalls, reasoningDetails: r.reasoningDetails }));
