@@ -1044,28 +1044,38 @@
     }, 0);
   }
 
+  // Al primo incontro (#1661) la griglia tiene solo le voci del computer, e il «+» non c'è.
+  let ridotta = false;
   function disegnaAltro() {
     const l = layout || C.predefinita();
-    const vista = l.tasti.map((id) => ({ ...tastoVisto(id), tasto: true }));
-    const tasti = l.riposti.map((id) => ({ ...tastoVisto(id), tasto: true, tolta: true }));
-    const tolte = (l.tolte || []).filter((id) => !inPausa(id)).map((id) => ({ ...C.carta(id), tolta: true }));
+    const celle = l.griglia.map((id) => (id ? appDi(id, ridotta) : null));
     const sinistre = C.nascosteSinistra(datiSinistra(), layout).map((v) => ({
       id: v.chiave, titolo: v.tipo === 'crediti' ? 'Crediti' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell',
       url: v.tipo === 'crediti' ? URL_CREDITI : null, tolta: true, sinistra: true,
     }));
-    const fuori = [...sinistre, ...tolte, ...tasti];
+    const nascoste = Sistema() ? Sistema().nascoste() : [];
+    const fuori = ridotta ? [] : [
+      ...sinistre,
+      ...l.riposti.map((id) => appDi(id, false)).filter(Boolean).map((v) => ({ ...v, tolta: true })),
+      ...nascoste.map((id) => ({ ...C.voceSistema(id), sistema: true, tolta: true })),
+    ];
     const lettere = JSON.stringify((dati.impostazioni && dati.impostazioni.doppioTocco && dati.impostazioni.doppioTocco.lettere) || []);
-    const f = [fuoriAperto, lettere, ...vista.map((v) => `${v.id}:${v.titolo}`), '|', ...fuori.map((v) => `${v.id}:${v.titolo}`)].join(',');
+    const f = [ridotta, fuoriAperto, lettere, ...celle.map((v) => (v ? `${v.id}:${v.titolo}` : '')), '|', ...fuori.map((v) => `${v.id}:${v.titolo}`)].join(',');
     if (f === formaAltro && altroEl.childElementCount) return;
     formaAltro = f;
     const fuoco = document.activeElement && altroEl.contains(document.activeElement)
       ? { id: document.activeElement.dataset.id, piu: document.activeElement.id === 'altroPiu' } : null;
     altroEl.replaceChildren();
-    altroEl.appendChild(el('div', 'dash-altro-tit', 'altro'));
     const griglia = el('div', 'dash-altro-griglia vista');
-    for (const v of vista) griglia.appendChild(voceAltro(v, 'vista'));
-    // Il «+» è fisso: non si trascina, non si toglie, e sta sempre in fondo.
+    celle.forEach((v, i) => {
+      if (v) { griglia.appendChild(v.sistema ? cellaSistema(v, i) : voceAltro(v, 'vista', i)); return; }
+      const vuota = el('div', 'dash-altro-cella vuota');
+      vuota.dataset.cella = String(i);
+      griglia.appendChild(vuota);
+    });
+    // Il «+» è fisso nell'ultimo posto: non si trascina e non si toglie.
     const cellaPiu = el('div', 'dash-altro-cella');
+    cellaPiu.hidden = ridotta;
     const piu = el('button', 'dash-altro-app dash-altro-piu');
     piu.type = 'button';
     piu.id = 'altroPiu';
