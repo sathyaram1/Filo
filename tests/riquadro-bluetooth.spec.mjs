@@ -81,7 +81,7 @@ test('Bluetooth spento, il lettore dorme, lo si accende da fuori: riaperta la ho
   await expect(voce(page, 'bluetooth')).toHaveAttribute('data-stato', 'leggendo', { timeout: 5_000 });
   await page.evaluate(() => {
     window.__visti = [];
-    const el = document.querySelector('#sistema .dash-sis-voce[data-voce="bluetooth"]');
+    const el = document.querySelector('#altro .dash-sis-voce[data-voce="bluetooth"]');
     let ultimo = el.dataset.stato;
     new MutationObserver(() => { if (el.dataset.stato !== ultimo) window.__visti.push((ultimo = el.dataset.stato)); })
       .observe(el, { attributes: true, attributeFilter: ['data-stato'] });
