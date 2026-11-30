@@ -144,6 +144,27 @@ test('il nome dell\'icona sta sopra le icone, in una riga con la combinazione: p
   }
 });
 
+test.describe('nello strato sopra la scheda', () => {
+  test.use({ stratoDelMenu: true });
+  test('la proposta col suo perché e il nome sopra le icone arrivano uguali nello strato', async ({ app, openTab, testServer }) => {
+    const page = await apri(app, openTab, testServer, { parti: ['parte', 'accordo tra soggetto e verbo'] });
+    await page.locator('#ta').click();
+    await batti(page, 'la barra a destra parti dal alto con le app ');
+    const menu = await menuSullErrore(page, 'parti');
+    expect(menu.superficie.url()).toMatch(/^filo:\/\/menu\//);
+    await expect(menu.primaCorrezione.locator('.sn-menu-label')).toHaveText('parte');
+    await expect(menu.primaCorrezione.locator('.sn-menu-correction-main .sn-menu-segno')).toHaveText('accordo tra soggetto e verbo');
+    const riposo = await pose(menu);
+    await menu.incolla.hover();
+    await expect(menu.locator('.sn-menu-nome .sn-menu-nome-nota')).toHaveText(/Ctrl\+V|⌘V|Cmd\+V/);
+    const sopra = await pose(menu);
+    expect(sopra.icone).toEqual(riposo.icone);
+    expect(sopra.altezza).toBe(riposo.altezza);
+    await menu.primaCorrezione.locator('.sn-menu-correction-main').click();
+    await expect(page.locator('#ta')).toHaveValue('la barra a destra parte dal alto con le app ');
+  });
+});
+
 test('«Aggiungi al dizionario» ha un\'icona sua, diversa dal «+» delle icone rare; in tema scuro il perché resta tenue', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, { parti: ['parte', 'accordo tra soggetto e verbo'] }, 'dark');
   await page.locator('#ta').click();
