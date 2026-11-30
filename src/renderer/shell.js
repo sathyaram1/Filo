@@ -1507,15 +1507,17 @@
     }
     if (p.permessi) disegnaSegni(p.permessi, d.permessi);
 
-    // #2086 — la bloccata ha il lucchetto al posto della X: il clic, come la X, dice che è bloccata e offre di chiuderla.
+    // La bloccata ha il lucchetto al posto della X (#2086), e il suo clic la sblocca (#2779): sotto il puntatore si apre.
     const bloccata = !!d.bloccata;
     if (p.close.classList.contains('bloccata') !== bloccata) {
       p.close.classList.toggle('bloccata', bloccata);
-      const icona = bloccata ? ICONS.lock : ICONS.close;
-      if (typeof icona === 'function') p.close.innerHTML = icona(12);
+      if (!bloccata) { if (typeof ICONS.close === 'function') p.close.innerHTML = ICONS.close(12); }
+      else if (typeof ICONS.lock === 'function' && typeof ICONS.lockOpen === 'function') {
+        p.close.innerHTML = `<span class="chiuso">${ICONS.lock(12)}</span><span class="aperto">${ICONS.lockOpen(12)}</span>`;
+      }
     }
     // La scorciatoia chiude la scheda attiva: sulle altre la croce non la promette.
-    p.close.dataset.tip = bloccata ? 'Bloccata' : d.attiva ? `Chiudi scheda (${tasto('Ctrl+W')})` : 'Chiudi scheda';
+    p.close.dataset.tip = bloccata ? 'Sblocca' : d.attiva ? `Chiudi scheda (${tasto('Ctrl+W')})` : 'Chiudi scheda';
   }
 
   // Prima si tolgono i nodi che non restano, poi si mettono in ordine: un nodo che resta non si stacca mai.
