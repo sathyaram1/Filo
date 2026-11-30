@@ -43,14 +43,14 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
   let app = await lancia();
   try {
     let page = await casa(app);
-    // Di serie: la ricerca e le impostazioni in vista, il profilo nel «+».
-    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni']);
-    await expect(fuori(page, 'profilo')).toHaveCount(1);
-    await expect(page.locator('#altroPiu')).toHaveText(/1/);
+    // Di serie (#2781) tutti i tasti sono nella griglia, profilo compreso, e il «+» è vuoto.
+    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni', 'profilo']);
+    await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
     await page.screenshot({ path: join(SHOTS, '2372-tasti-chiara.png') });
 
     await tasto(page, 'impostazioni').dragTo(page.locator('#altroPiu'));
-    await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca']);
+    await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'profilo']);
+    await expect(page.locator('#altroPiu')).toHaveText(/1/);
     await apriPiu(page);
     await expect(fuori(page, 'impostazioni')).toBeVisible();
     await page.screenshot({ path: join(SHOTS, '2372-piu-aperto.png') });
@@ -58,7 +58,7 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     // Il «+» non si trascina: lasciato sopra la ricerca non cambia niente, e resta l'ultimo.
     expect(await page.locator('#altroPiu').getAttribute('draggable')).toBe('false');
     await page.locator('#altroPiu').dragTo(tasto(page, 'cerca'));
-    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca']);
+    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'profilo']);
     await expect(page.locator('.dash-altro-griglia.vista > .dash-altro-cella').last().locator('#altroPiu')).toHaveCount(1);
     await page.locator('#altroPiu').click({ button: 'right' });
     expect(await menuDi(page).haVoce('Metti nel «+»')).toBe(false);
@@ -68,13 +68,13 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     app = await lancia();
     page = await home(app);
     await expect(page.locator('#altroPiu')).toBeVisible({ timeout: 10_000 });
-    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca']);
+    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'profilo']);
     await apriPiu(page);
-    // Dal «+» lo riporto in colonna, davanti alla ricerca.
-    await fuori(page, 'impostazioni').dragTo(tasto(page, 'cerca'), { targetPosition: { x: 6, y: 20 } });
-    await expect.poll(() => inVista(page)).toEqual(['impostazioni', 'cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca']);
+    // Dal «+» lo riporto sulla ricerca: prende il suo posto, e la ricerca va nel primo posto libero.
+    await fuori(page, 'impostazioni').dragTo(tasto(page, 'cerca'));
+    await expect.poll(() => inVista(page)).toEqual(['impostazioni', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'cerca', 'profilo']);
     await expect(fuori(page, 'impostazioni')).toHaveCount(0);
-    await expect(page.locator('#altroPiu')).toHaveText(/1/);
+    await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
   } finally {
     await chiudiApp(app);
     try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
