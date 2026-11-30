@@ -130,17 +130,16 @@ test('la disposizione di prima ritrova tutto nella griglia: i tasti in vista, po
   assert.equal(vecchia.versione, C.VERSIONE);
 });
 
-test('a griglia piena chi arriva da fuori manda chi c\'era nel «+», e «rimetti» lo dice invece di tagliare', () => {
-  // Venti posti pieni: tolgo le carte e riempio la griglia, poi ne arriva un'altra.
+test('tutte le app del catalogo, carte tolte comprese, stanno nei venti posti senza passare dal «+»', () => {
   let l = C.predefinita();
   for (const c of ['editor', 'mazzi', 'suggerimenti', 'rapide']) l = C.applica(l, { tipo: 'togli', carta: c }).layout;
-  assert.equal(l.griglia.filter(Boolean).length, 16);
-  l = C.applica(l, { tipo: 'togli', carta: 'profilo' }).layout;
-  assert.deepEqual(l.riposti, ['profilo']);
-  const piena = { ...l, griglia: l.griglia.map((x, i) => x || (i >= 15 ? null : x)) };
-  assert.ok(C.applica(piena, { tipo: 'aggiungi', carta: 'profilo' }).layout.griglia.includes('profilo'));
-  const tutta = C.normalizza({ ...l, griglia: [...l.griglia.filter(Boolean), 'x', 'x', 'x', 'x', 'x'] });
-  assert.equal(tutta.griglia.filter(Boolean).length, 15);
+  assert.equal(l.griglia.filter(Boolean).length, C.ID_TASTI.length + C.IDS.length + C.ID_SISTEMA.length);
+  assert.ok(l.griglia.filter(Boolean).length <= C.CELLE);
+  assert.deepEqual(l.riposti, []);
+  // Una griglia salvata più lunga o con nomi sconosciuti torna di venti posti, coi soli nomi del catalogo.
+  const lunga = C.normalizza({ ...l, griglia: [...l.griglia, 'cerca', 'x'] });
+  assert.equal(lunga.griglia.length, C.CELLE);
+  assert.ok(!lunga.griglia.includes('x'));
 });
 
 test('il nome come lo dice l’utente porta alla carta giusta', () => {
