@@ -300,7 +300,8 @@ async function azioneTrascriviMedia(action, { sender, schedeViste }) {
   }
   if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = PageRead.normalizzaUrl(url).url || url;
   const da = Number(action.da ?? action.offset ?? 0) || 0;
-  return require('../trascriviMedia').perLaChat({ url, da, origin: 'chat' });
+  const incognito = !!winOf(sender)?._filoTabs?.incognito;
+  return require('../trascriviMedia').perLaChat({ url, da, origin: 'chat', schede: schedeLeggibili(sender), incognito });
 }
 
 async function azionePulisciTab(action, { confirmed, sender, decisione, daChiedere, sospesa }) {
