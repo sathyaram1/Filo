@@ -795,6 +795,7 @@
     if (!props.label && perche) {
       const solo = motivo();
       if (solo) { solo.classList.add('sn-menu-segno-solo'); wrap.appendChild(solo); }
+      global.SN_FILO_UI?.soloGestiVeri(wrap);
       return;
     }
 
