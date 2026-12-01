@@ -557,7 +557,7 @@
   const STRUMENTI = {
     impostazioni: 'Impostazioni, aspetto e account di Filo.',
     scheda: 'Schede e finestra di Filo; una scheda è il suo numero in TAB APERTE.',
-    home: 'Home, barra laterale, fila del tasto destro, pannello delle app.',
+    home: 'Home, barra laterale, fila del tasto destro, pannello delle app, pagine nella risposta.',
     promemoria: 'Timer, sveglie, calendario.',
     file: 'File del computer (percorsi come in IL COMPUTER DELL\'UTENTE, o con ~) e dell\'Editor.',
     computer: 'Il computer dell\'utente.',
