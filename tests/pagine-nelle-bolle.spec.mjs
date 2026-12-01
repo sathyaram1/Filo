@@ -115,6 +115,23 @@ test('la pagina scritta dal modello sta nella bolla, alta quanto il contenuto, e
     await expect.poll(() => nellaPagina(app, id, 'document.getElementById("spiega").textContent')).toBe('Il nucleo custodisce il DNA.');
     console.log(`[misura] clic nella pagina → spiegazione: ${Date.now() - t0} ms`);
     await fotoComposta(app, 'pagine-nelle-bolle-cellula.png');
+    // Scorrendo la chat la pagina segue la bolla, e oltre il bordo della colonna è tagliata.
+    const cornice = () => app.evaluate(({ BrowserWindow }, i) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+      const v = w._filoTabs.pagineBolle.vive.get(i);
+      const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
+      const c = v.cornice.getBounds();
+      return { y: c.y - t.view.getBounds().y, altezza: c.height };
+    }, id);
+    const prima = await cornice();
+    const bollaPrima = (await posto.boundingBox()).y;
+    await page.locator('#bubbles').evaluate((el) => { el.style.paddingBottom = '2000px'; el.scrollTop += 120; });
+    await expect.poll(async () => (await posto.boundingBox()).y).toBeLessThan(bollaPrima - 60);
+    const spostata = (await posto.boundingBox()).y - bollaPrima;
+    await expect.poll(async () => Math.abs((await cornice()).y - (prima.y + spostata)), { timeout: 5000 }).toBeLessThan(3);
+    await page.locator('#bubbles').evaluate((el) => { el.scrollTop += 400; });
+    await expect.poll(async () => (await cornice()).y, { timeout: 5000 }).toBeGreaterThanOrEqual(Math.floor(colonna.y) - 1);
+    await expect.poll(async () => (await cornice()).altezza, { message: 'tagliata dal bordo alto della colonna' }).toBeLessThan(prima.altezza);
   } finally {
     await ripristina(app);
   }
