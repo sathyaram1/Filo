@@ -339,11 +339,9 @@
     // #2385 — la porta della pagina la descrive questa riga: il resto (rete chiusa, conferme) lo garantisce il codice.
     MOSTRA_PAGINA: {
       via: ['home', 'pagina'],
-      description: 'risponde con una pagina tua dentro la bolla (html: documento intero, CSS e JS in linea): schemi '
-        + 'cliccabili, grafici, piccoli strumenti. Niente rete: nessuna risorsa esterna, immagini e font come data:. Nel '
-        + 'suo JS: await filo.azione(strumento, argomenti) come una tua chiamata (es. "impostazioni", {azione:"aspetto",…}), '
-        + 'e await filo.chiedi(testo) che scrive in chat: partono solo dopo un clic dell\'utente, con le tue conferme; '
-        + 'await filo.leggi("tema"|"schede") senza clic.',
+      description: 'una pagina tua nella bolla (html intero, CSS e JS in linea, senza rete: risorse solo data:). Nel JS, '
+        + 'dopo un clic dell\'utente: await filo.azione(strumento, argomenti) come una tua chiamata, await filo.chiedi(testo) '
+        + 'in chat; senza clic: await filo.leggi("tema"|"schede").',
       properties: { html: S(), titolo: S() }, required: ['html'],
     },
     RINOMINA_FILE: {
