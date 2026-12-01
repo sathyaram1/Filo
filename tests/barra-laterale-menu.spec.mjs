@@ -151,7 +151,8 @@ test('tasto destro su Indietro e Avanti: le pagine della scheda dalla più vicin
   await barra.locator('#nav .ico[data-id="back"]').click({ button: 'right' });
   let menu = await menuAperto(app);
   expect(menu, 'il menu di Indietro non si è aperto').toBeTruthy();
-  expect(await vociDelMenu(menu)).toEqual(['Pagina Beta', 'Pagina Alfa', 'Sposta in «Altro…»']);
+  // A icone (#2555.2): l'icona Sposta in cima, le pagine scritte sotto, dalla più vicina.
+  expect(await vociDelMenu(menu)).toEqual(['Sposta in «Altro…»', 'Pagina Beta', 'Pagina Alfa']);
   await scegliNelMenu(menu, 'Pagina Alfa');
   await page.waitForURL(a);
 
