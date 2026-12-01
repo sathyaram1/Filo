@@ -634,10 +634,10 @@ function partiDellaGriglia(entries) {
   D.tastiUnici(voci);
   const m = misure();
   const n = Math.max(1, voci.length);
-  const colonne = Math.min(m.colonne, Math.ceil(n / Math.ceil(n / m.colonne)));
+  const colonne = D.colonneDelMenu(n, m.colonne);
   return { voci, info, righe, colonne, file: Math.ceil(n / colonne), m };
 }
-const dettoDi = (v) => [v.nome, v.oggetto, v.tasto ? v.tasto.toUpperCase() : ''].filter(Boolean).join(SEP_NOME);
+const dettoDi = (v) => disposizione().rigaDelNome(v);
 function misuraGriglia(entries) {
   const p = partiDellaGriglia(entries);
   // Larga quanto il nome più lungo nella sua riga («nome · oggetto · tasto»), o la riga che informa.
