@@ -740,6 +740,8 @@ test('#1685 il riordino: un no resta un no, e un riordino che non riesce lo sann
     await expect(page.locator('.dash-bubble-filo', { hasText: /NON RIUSCITO, riprova/ }), 'una bolla sola').toHaveCount(1);
     expect(ultimoMessaggio((await chiamateAlModello(app))[2])).toMatch(/NON riuscita: [^\n]*\(perché: Filo non è riuscito a valutare le schede/);
     await expect.poll(async () => (await esiti()).map((v) => v.esito), { timeout: 8_000 }).toEqual(['fallito']);
+    await expect(righeRiordino.filter({ hasText: /Filo non è riuscito a valutare le schede/ })).toHaveCount(1);
+    await expect(righeRiordino.filter({ hasText: 'detto no alla conferma' })).toHaveCount(0);
     const chat = await chatCon(app, 'riordina le schede');
     await dimenticaLaMemoria(app, chat.id);
     await riapri(app, page, chat.id);
