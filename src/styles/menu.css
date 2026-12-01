@@ -144,6 +144,28 @@
   color: var(--sn-muted);
 }
 .sn-menu-nome[hidden] { display: none; }
+/* L'avvertimento di una voce, a capo e intero, attaccato sotto il menu: fuori dal flusso, non sposta le icone. */
+.sn-menu-frase {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: -1px;
+  width: max(calc(100% + 2px), 300px);
+  box-sizing: border-box;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--sn-fg);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: var(--sn-overlay-bg);
+  border: 1px solid var(--sn-border);
+  border-radius: var(--sn-radius);
+  box-shadow: var(--sn-shadow);
+  pointer-events: none;
+}
+.sn-menu-frase.sn-menu-frase-sopra { top: auto; bottom: calc(100% + 4px); }
+.sn-menu-frase.sn-menu-frase-destra { left: auto; right: -1px; }
+.sn-menu-frase[hidden] { display: none; }
 .sn-menu-label-nascosta {
   position: absolute !important;
   width: 1px; height: 1px;
