@@ -97,7 +97,7 @@ test('le strade equivalenti: Invio sul «+» e la voce del tasto destro portano 
   await expect(page.locator('#altroFuori')).toBeHidden();
   await page.evaluate(() => { document.getElementById('right').scrollTop = 0; });
   await page.locator('#altroPiu').click({ button: 'right' });
-  await page.locator('.dash-menu .dash-menu-voce', { hasText: 'Mostra i tasti fuori vista' }).click();
+  await menuDi(page).scegli('Mostra i tasti fuori vista');
   await expect(page.locator('#altroFuori')).toBeVisible();
   await aspettaFermo(page);
   expect((await inVista(page)).filter((x) => !x.visto)).toEqual([]);
