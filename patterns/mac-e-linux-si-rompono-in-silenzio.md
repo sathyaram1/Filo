@@ -97,9 +97,13 @@ aggiunge lì.
   di serie dalla 23.10) ripiega su `chrome-sandbox`, che dentro un AppImage non può essere
   setuid, e non parte affatto («No usable sandbox!», sul terminale, dove nessuno lo
   legge). `scripts/after-pack-linux.js` mette al posto del programma un lanciatore che
-  guarda le tre manopole del kernel e aggiunge `--no-sandbox` SOLO dove dicono di no:
-  Filo è un browser, e dove la gabbia regge deve restare. Il lanciatore usa `exec -a` per
-  non cambiare il nome del processo, da cui viene l'aggancio dell'icona nella barra.
+  guarda le tre manopole del kernel e prova `unshare --user` (il no di un sistema
+  irrigidito o di un contenitore, che le manopole non dicono), e aggiunge `--no-sandbox`
+  SOLO dove uno dei due dice di no: Filo è un browser, e dove la gabbia regge deve
+  restare. Il `--no-sandbox` della voce di menu si scarta; quello scritto in un terminale
+  vale. L'ultima uscita, `ELECTRON_DISABLE_SANDBOX=1`, sta nel foglietto del download.
+  Il lanciatore usa `exec -a` per non cambiare il nome del processo, da cui viene
+  l'aggancio dell'icona nella barra.
 - **In una sessione Wayland Filo parte su X.** Da Electron 38 Chromium lì parte come
   programma Wayland, dove una finestra non sceglie dove aprirsi: i menu e le anteprime di
   Filo sono finestre a sé messe accanto al puntatore. Lo stesso lanciatore aggiunge

@@ -186,9 +186,13 @@ test('il lanciatore spegne la gabbia solo dove questo sistema la nega', { skip: 
   chmodSync(join(dove, 'filo'), 0o755);
 
   const manopola = (p) => { try { return leggi(p, 'utf8').trim(); } catch (_) { return null; } };
-  const negata = manopola('/proc/sys/kernel/apparmor_restrict_unprivileged_userns') === '1'
+  const provaDiretta = () => {
+    try { execFileSync('unshare', ['--user', 'true'], { stdio: 'ignore' }); return true; } catch (e) { return e.code === 'ENOENT'; }
+  };
+  const dalleManopole = manopola('/proc/sys/kernel/apparmor_restrict_unprivileged_userns') === '1'
     || manopola('/proc/sys/user/max_user_namespaces') === '0'
     || manopola('/proc/sys/kernel/unprivileged_userns_clone') === '0';
+  const negata = dalleManopole || !provaDiretta();
 
   const uscita = String(execFileSync(join(dove, 'filo'), ['ciao'], { encoding: 'utf8' })).trim();
   assert.ok(uscita.includes('ciao'), 'il lanciatore non passa al programma gli argomenti che ha ricevuto');
@@ -207,6 +211,34 @@ test('il lanciatore spegne la gabbia solo dove questo sistema la nega', { skip: 
     negata
       ? 'aperto dal menu delle applicazioni Filo non parte: la gabbia va spenta anche di lì'
       : 'aperto dal menu delle applicazioni Filo naviga senza gabbia su una macchina che la concede');
+
+  // Un sistema irrigidito (SELinux, seccomp, un contenitore) nega gli spazi dei nomi senza toccare le manopole
+  // (#528.2): qui lo fa un `unshare` finto che risponde no, e Filo deve partire lo stesso. Uno che risponde sì non
+  // spegne niente da sé.
+  const conUnshare = (esito) => {
+    const finti = cartellaTemporanea('filo-linux-unshare-');
+    writeFileSync(join(finti, 'unshare'), `#!/bin/sh\nexit ${esito}\n`, { mode: 0o755 });
+    return { ...process.env, PATH: `${finti}:${process.env.PATH}` };
+  };
+  const irrigidito = String(execFileSync(join(dove, 'filo'), ['ciao'], { encoding: 'utf8', env: conUnshare(1) })).trim();
+  assert.ok(irrigidito.includes('--no-sandbox') && irrigidito.includes('ciao'),
+    'il sistema nega gli spazi dei nomi per una strada che le manopole non dicono, e Filo muore senza disegnare niente');
+  const concesso = String(execFileSync(join(dove, 'filo'), ['ciao'], { encoding: 'utf8', env: conUnshare(0) })).trim();
+  assert.equal(concesso.includes('--no-sandbox'), dalleManopole,
+    'la prova diretta riesce e il lanciatore spegne la gabbia lo stesso');
+
+  // `--no-sandbox` scritto da una persona in un terminale è la mossa di chi vede Filo non partire: vale. `script`
+  // dà al lanciatore un ingresso da terminale, che la voce di menu non ha.
+  const conTerminale = (() => { try { execFileSync('script', ['-V'], { stdio: 'ignore' }); return true; } catch (_) { return false; } })();
+  if (conTerminale) {
+    const dalTerminale = (args) => String(execFileSync('script',
+      ['-qec', [join(dove, 'filo'), ...args].map((a) => `'${a}'`).join(' '), '/dev/null'],
+      { encoding: 'utf8', env: conUnshare(0) }));
+    assert.ok(dalTerminale(['--no-sandbox', 'ciao']).includes('--no-sandbox'),
+      'chi rilancia Filo da terminale con --no-sandbox se lo vede buttare via in silenzio');
+    assert.equal(dalTerminale(['ciao']).includes('--no-sandbox'), dalleManopole,
+      'da terminale, senza che nessuno l\'abbia chiesto, il lanciatore spegne la gabbia lo stesso');
+  }
 
   // Da Electron 38 una sessione Wayland fa partire Chromium su Wayland, dove i menu di Filo (finestre a sé) non
   // stanno più accanto al puntatore: con un X a disposizione si resta su X, e chi sceglie da sé viene ascoltato.
@@ -290,7 +322,7 @@ test('il pacchetto Linux viene allegato alla release, non solo costruito', () =>
 // il sito lo mette vicino al bottone "Scarica per Linux".
 const FOGLIETTO = 'Se-Filo-non-si-apre-Linux.txt';
 
-test('il foglietto del primo avvio su Linux esiste e dice le due cose che servono', () => {
+test('il foglietto del primo avvio su Linux esiste e dice le tre cose che servono', () => {
   const path = join(ROOT, 'build', FOGLIETTO);
   assert.ok(existsSync(path),
     `sparito ${FOGLIETTO}: chi scarica Filo su Linux resta davanti a un file che non parte, senza sapere perché`);
@@ -299,6 +331,10 @@ test('il foglietto del primo avvio su Linux esiste e dice le due cose che servon
     'il foglietto non spiega come dare al file il permesso di partire: è il muro che incontrano tutti');
   assert.match(testo, /libfuse/,
     'il foglietto non nomina libfuse2: su Ubuntu 22.04 e successive il doppio clic muore lì');
+  // Il terzo muro: un sistema che nega la gabbia di Chromium per una strada che il lanciatore non vede (#528.2).
+  // La variabile la legge Electron da sé, dopo qualunque lanciatore, quindi apre Filo da ogni strada.
+  assert.match(testo, /ELECTRON_DISABLE_SANDBOX=1 \.\/Filo-Linux\.AppImage/,
+    'il foglietto non dice come aprire Filo dove il sistema gli nega la gabbia: lì il doppio clic muore in silenzio');
 });
 
 // La terza cosa che su Linux si rompe in silenzio, e che su Windows e Mac non

@@ -2,7 +2,7 @@ SE FILO NON SI APRE (Linux)
 
 Hai scaricato Filo-Linux.AppImage, ci hai fatto doppio clic e non succede
 niente, oppure si apre un editor di testo. È normale e si risolve in un
-minuto. I motivi possibili sono due.
+minuto. I motivi possibili sono tre.
 
 
 1. IL FILE NON HA ANCORA IL PERMESSO DI PARTIRE
@@ -54,6 +54,26 @@ Puoi aprire Filo senza libfuse2 estraendo il pacchetto:
 
 Funziona, ma così Filo non si aggiorna più da solo: per passare a una versione
 nuova riscarichi il file e rifai l'estrazione.
+
+
+3. IL SISTEMA NON LASCIA A FILO IL SUO RECINTO DI SICUREZZA
+
+Filo apre ogni sito in un recinto che lo separa dal resto del computer, e
+per farlo chiede un permesso al sistema. Dove il permesso manca, Filo se ne
+accorge e parte senza recinto. Alcuni computer (quelli aziendali più chiusi,
+o un Linux dentro un contenitore) lo negano in un modo che Filo non sempre
+vede, e allora il doppio clic non apre niente anche dopo i due punti sopra.
+
+Da terminale, nella cartella dove l'hai scaricato:
+
+    ELECTRON_DISABLE_SANDBOX=1 ./Filo-Linux.AppImage
+
+Se hai estratto il pacchetto:
+
+    ELECTRON_DISABLE_SANDBOX=1 ./squashfs-root/AppRun
+
+Così Filo parte senza recinto, come fa da sé dove il permesso manca. Usalo
+solo se nient'altro lo apre: il recinto protegge il computer dai siti.
 
 
 IL LINK D'INVITO NON APRE FILO? È NORMALE
