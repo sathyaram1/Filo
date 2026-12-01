@@ -21,7 +21,7 @@ const O = globalThis.SN_ONBOARDING;
 const W = globalThis.SN_WALLET;
 
 // Le parole con cui un testo di benvenuto si rivolge all'utente dandogli un genere («il benvenuto» è il nome, non lui).
-const GENERATE = /(?<!\b(?:il|di|del|al|un)\s)\b(benvenut|bentornat|bentrovat|entrat|arrivat|pront|sicur|stanc|connes|accolt)[oa]\b/i;
+const GENERATE = /(?<!\b(?:il|di|del|al|un)\s)\b(benvenut|bentornat|bentrovat|entrat|arrivat|pront|sicur|stanc|conness|accolt)[oa]\b/i;
 
 test('la regola sul genere arriva alla chat (in fondo al CONTESTO), alle chat delle pagine e al messaggio della home', () => {
   assert.match(C.GENERE_UTENTE, /sono stanca/);
