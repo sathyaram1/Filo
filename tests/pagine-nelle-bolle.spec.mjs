@@ -583,7 +583,7 @@ test('riavviato Filo, una pagina riaperta dalla chat salvata ha codice e stato d
     env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', FILO_STRATO_MENU: '0', NODE_ENV: 'test' },
   });
   const COMANDI = `<!doctype html><body style="font:15px system-ui"><button id="comando">Comando</button>
-<script>window.__esiti = {}; document.getElementById('comando').onclick = async () => { window.__esiti.comando = await filo.azione('computer', { azione: 'comando', comando: 'echo prova' }); };</script></body>`;
+<script>window.__esiti = {}; document.getElementById('comando').onclick = async () => { window.__esiti.comando = await filo.azione('computer', { azione: 'comando', comando: 'echo prova > /tmp/filo-2385-prova.txt' }); };</script></body>`;
   let app = await launch();
   let chatId = '';
   let id = '';
