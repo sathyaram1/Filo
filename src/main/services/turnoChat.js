@@ -84,6 +84,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // #2984 — in un'app di messaggi, chi l'ha scritto e in quale chat.
   const doveOsservato = sitoOsservato && typeof osservataDove === 'string' ? osservataDove.trim().slice(0, 300) : '';
   if (sitoOsservato) daModello = true;
+  // Il messaggio di una pagina nella chat (#2385) l'ha scritto il suo codice: vale come quello di un modello, mai come
+  // parole dell'utente. Arriva già imbustato dalla porta (SN_PAGINE_BOLLE.perIlModello).
+  const daUnaPagina = dallaPagina === true && !internal;
+  if (daUnaPagina) daModello = true;
   const turnoDellUtente = !internal && !daModello;
   // #2085 — le schede lasciate nel campo: valgono solo quelle il cui gettone è ancora nel testo.
   const gettoni = internal || !globalThis.SN_SCHEDE_IN_CHAT ? []
