@@ -47,9 +47,37 @@
     return t.length > MAX_TITOLO ? `${t.slice(0, MAX_TITOLO - 1)}…` : (t || 'Pagina');
   }
 
-  // Lo stato del compito nel turno che ha scritto la pagina: le fonti lette e le parole dell'utente. Conta lui, non il
-  // contesto di adesso; il livello d'autonomia invece è sempre quello attuale (lo legge chi decide).
-  function statoDelTurno({ fonti = [], richiesta = '' } = {}) {
+  // Le azioni lette nel turno, coi loro esiti: la porta le rimette davanti al dispatch come il modello le aveva (regola
+  // dell'indirizzo scritto, dati letti che escono). Tagliarle può solo far chiedere di più: un testo accorciato o
+  // un'azione tolta lasciano un segno di testo di altri, così il turno non torna mai più pulito.
+  const MAX_AZIONI_LETTE = 300;
+  const MAX_TESTO_LETTO = 200000;
+  const SEGNO_TAGLIO = Object.freeze({ type: 'LETTURA_NON_CONSERVATA', _output: { daFuori: [{ testo: 'testo letto nel turno, non conservato per intero', fonte: 'dal turno che ha scritto la pagina' }] } });
+  function contestoDelTurno(azioni) {
+    let tagliato = false;
+    const copia = (x, fondo) => {
+      if (typeof x === 'string') {
+        if (x.length <= MAX_TESTO_LETTO) return x;
+        tagliato = true;
+        return x.slice(0, MAX_TESTO_LETTO);
+      }
+      if (x == null || typeof x === 'number' || typeof x === 'boolean') return x;
+      if (fondo > 12 || typeof x !== 'object') return null;
+      if (Array.isArray(x)) return x.map((y) => copia(y, fondo + 1));
+      const o = {};
+      for (const [k, v] of Object.entries(x)) if (typeof v !== 'function' && v !== undefined) o[k] = copia(v, fondo + 1);
+      return o;
+    };
+    let lista = (Array.isArray(azioni) ? azioni : []).filter((a) => a && typeof a === 'object' && a.type);
+    if (lista.length > MAX_AZIONI_LETTE) { tagliato = true; lista = lista.slice(-(MAX_AZIONI_LETTE - 1)); }
+    const out = lista.map((a) => copia(a, 0));
+    if (tagliato && !out.some((a) => a && a.type === SEGNO_TAGLIO.type)) out.push(copia(SEGNO_TAGLIO, 0));
+    return out;
+  }
+
+  // Lo stato del compito nel turno che ha scritto la pagina: le fonti lette, le azioni coi loro esiti, le parole
+  // dell'utente. Conta lui, non il contesto di adesso; il livello d'autonomia invece è sempre quello attuale.
+  function statoDelTurno({ fonti = [], richiesta = '', parole = null, contesto = [] } = {}) {
     const viste = new Set();
     const tenute = [];
     for (const f of Array.isArray(fonti) ? fonti : []) {
