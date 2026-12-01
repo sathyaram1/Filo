@@ -1814,17 +1814,20 @@
     const view = { stack: deepElementsFromPoint(x, y), x, y };
     const { mediaEl, mediaUnder } = findMedia(target, view);
     const imgUnder = imgEl ? null : findUnder(view, 'img', target);
+    // Il collegamento lo può dire il DOM (la copertina adottata sta dentro un
+    // <a>) prima ancora della pila di strati.
+    const linkUnder = linkEl ? null : findLinkUnder(view, target, mediaUnder || imgUnder);
+    // Un lettore disegnato dal sito (#1660): solo dove niente altro risponde, come ogni ripiego.
+    const delLettore = (mediaEl || mediaUnder || imgEl || linkEl || imgUnder || linkUnder) ? null : Actions.mediaDelLettore(target);
     return {
       linkEl,
       imgEl,
       mediaEl,
       // I tre `*Under` escono da qui GIÀ VAGLIATI: chi li legge a valle non deve rifare il
       // controllo, né può dimenticarselo.
-      mediaUnder,
+      mediaUnder: mediaUnder || delLettore,
       imgUnder,
-      // Il collegamento lo può dire il DOM (la copertina adottata sta dentro un
-      // <a>) prima ancora della pila di strati.
-      linkUnder: linkEl ? null : findLinkUnder(view, target, mediaUnder || imgUnder),
+      linkUnder,
       // Gli strati come li ha visti il freno: servono a valle per sapere se copertina e
       // collegamento sono la STESSA scheda, che i soli rettangoli sbagliano (#444).
       layers: view,
@@ -2851,13 +2854,14 @@
       const m = Actions.azioniDelMedia(contesto.media, contesto.link || null);
       // `azione`: quella del catalogo delle capacità, che il menu misura dal clic alla fine (#1461).
       const comandi = { azione: 'video-audio-controls' };
-      azioni.playPause = { label: m.playPause.label, nome: m.playPause.label, icona: m.playPause.icona, onClick: m.playPause.onClick, ...comandi };
+      if (m.playPause) azioni.playPause = { label: m.playPause.label, nome: m.playPause.label, icona: m.playPause.icona, onClick: m.playPause.onClick, ...comandi };
       // Acceso o spento: l'icona dice com'è l'audio adesso, il nome cosa farà il clic.
-      azioni.mute = { label: m.mute.label, icona: contesto.media.muted ? 'volumeMute' : 'volume', acceso: !contesto.media.muted, onClick: m.mute.onClick, ...comandi };
+      if (m.mute) azioni.mute = { label: m.mute.label, icona: contesto.media.muted ? 'volumeMute' : 'volume', acceso: !contesto.media.muted, onClick: m.mute.onClick, ...comandi };
       if (m.speed) azioni.speed = { label: m.speed.label, valore: m.speed.valore, onClick: m.speed.onClick, ...comandi };
-      azioni.loop = { label: m.loop.label, acceso: !!contesto.media.loop, onClick: m.loop.onClick, ...comandi };
+      if (m.loop) azioni.loop = { label: m.loop.label, acceso: !!contesto.media.loop, onClick: m.loop.onClick, ...comandi };
       if (m.pip) azioni.pip = { label: m.pip.label, acceso: !!m.pip.acceso, onClick: m.pip.onClick, azione: 'video-pip' };
-      azioni.controls = { label: m.controls.label, acceso: !!contesto.media.controls, onClick: m.controls.onClick, ...comandi };
+      if (m.controls) azioni.controls = { label: m.controls.label, acceso: !!contesto.media.controls, onClick: m.controls.onClick, ...comandi };
+      suOggetto(azioni, 'transcribe', 'media', { label: m.transcribe.label, onClick: m.transcribe.onClick, azione: 'transcribe-media' });
       suOggetto(azioni, 'save', 'media', { label: m.save.label, onClick: m.save.onClick, azione: 'copy-download-video' });
       suOggetto(azioni, 'copy', 'indirizzoMedia', { label: m.copyLink.label, onClick: m.copyLink.onClick, azione: 'copy-download-video' });
       if (contesto.link) azioniPerLink(contesto.link, azioni);

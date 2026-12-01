@@ -1,0 +1,636 @@
+// #1815 (#1660, #519): il parlato di un audio o di un video diventa testo. Dal tasto destro su un <audio>, su un lettore
+// disegnato dal sito (con l'audio nascosto o suonato fuori dal documento), e dalla chat con un indirizzo. Il modello della
+// dettatura è finto nel main: risponde col numero del pezzo, così si vede che i pezzi arrivano tutti e in ordine.
+
+import { test, expect } from './fixtures/electron.mjs';
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { statoDi, paginaDelloStrato, conta, scrivi, clicca } from './helpers/riquadri.mjs';
+
+// WAV vero (8 kHz, 16 bit): `secondi` di tono, che Chromium decodifica come un file qualunque.
+function wav(secondi) {
+  const sr = 8000;
+  const n = Math.round(sr * secondi);
+  const data = Buffer.alloc(n * 2);
+  for (let i = 0; i < n; i++) data.writeInt16LE(Math.round(8000 * Math.sin(i / 3)), i * 2);
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + data.length, 4); h.write('WAVE', 8);
+  h.write('fmt ', 12); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(sr, 24); h.writeUInt32LE(sr * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34);
+  h.write('data', 36); h.writeUInt32LE(data.length, 40);
+  return Buffer.concat([h, data]);
+}
+
+// Il modello della dettatura risponde «PEZZO-n» al pezzo n-esimo che riceve e tiene i secondi di ciascuno.
+async function trascrittoreFinto(app) {
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.setSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      modelRegistry: { ...globalThis.SN_TEST_MODELS.registry },
+      models: { ...globalThis.SN_TEST_MODELS.models },
+    });
+    globalThis.__pezzi = [];
+    globalThis.SN_PROVIDER_OPENROUTER.transcribe = async ({ audioBase64, format }) => {
+      const byte = Buffer.from(String(audioBase64 || ''), 'base64');
+      const secondi = (byte.length - 44) / 32000;
+      const n = globalThis.__pezzi.push({ format, secondi });
+      return { text: ` PEZZO-${n} `, usage: { seconds: secondi, costUsd: 0.0001 }, generationId: null };
+    };
+  });
+}
+
+async function apriMenu(page, selettore) {
+  await page.locator(selettore).click({ button: 'right', position: { x: 10, y: 10 } });
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  return menu;
+}
+
+const testoDelRiquadro = async (app, page) => (await statoDi(app, page, '.sn-popup-body'))?.testo || '';
+
+test('tasto destro su un <audio>: «Trascrivi» scrive il parlato pezzo dopo pezzo, «Salva audio come…» salva i byte', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  await trascrittoreFinto(app);
+  const audio = wav(70);
+  const src = testServer.asset(audio, 'audio/wav');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px;font:16px sans-serif">
+    <h1>Intervista</h1><audio id="a" src="${src}" controls style="display:block;width:320px"></audio></body></html>`);
+
+  let menu = await apriMenu(page, '#a');
+  await expect(menu.voce('Trascrivi')).toHaveCount(1);
+  await expect(menu.voce('Salva audio come')).toBeVisible();
+  // Nella fila, non dietro il «+»: quello che si legge aprendo il menu.
+  await expect(menu.principale).toContainText('Trascrivi', { useInnerText: true });
+  await menu.principale.screenshot({ path: join('tests', '.shots', 'trascrivi-audio-menu.png') });
+  await menu.scegli('Trascrivi');
+
+  // 70 s → tre pezzi di al più mezzo minuto che insieme fanno tutto l'audio: il testo li ha tutti, in ordine.
+  await expect.poll(() => testoDelRiquadro(app, page), { timeout: 60_000 }).toMatch(/PEZZO-\d[\s\S]*PEZZO-\d[\s\S]*PEZZO-\d/);
+  const pezzi = await app.evaluate(() => globalThis.__pezzi);
+  expect(pezzi.length).toBe(3);
+  expect(pezzi.every((p) => p.format === 'wav' && p.secondi <= 32)).toBe(true);
+  expect(Math.abs(pezzi.reduce((s, p) => s + p.secondi, 0) - 70)).toBeLessThan(0.1);
+  await expect.poll(async () => (await statoDi(app, page, '.sn-popup-meta'))?.testo || '', { timeout: 10_000 }).toMatch(/Durata 1:10/);
+  const strato = await paginaDelloStrato(app, page);
+  await expect(strato.locator('.sn-popup .sn-msg-copia')).toBeVisible();
+  await strato.screenshot({ path: join('tests', '.shots', 'trascrivi-audio-riquadro.png') });
+
+  // «Salva audio come…»: il file arriva negli scaricamenti coi byte giusti.
+  menu = await apriMenu(page, '#a');
+  await menu.voce('Salva audio come').click();
+  const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+  let nome = '';
+  await expect.poll(() => {
+    nome = existsSync(dir) ? readdirSync(dir).find((f) => !/\.(part|crdownload)$/.test(f) && readFileSync(join(dir, f)).length === audio.length) || '' : '';
+    return nome;
+  }, { timeout: 20_000 }).not.toBe('');
+  expect(readFileSync(join(dir, nome)).equals(audio)).toBe(true);
+});
+
+test('un lettore disegnato dal sito con l\'audio blob: nascosto, e uno che suona fuori dal documento: «Trascrivi» c\'è e trascrive', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  await trascrittoreFinto(app);
+  const b64 = wav(4).toString('base64');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px;font:16px sans-serif">
+    <div class="bolla" id="nascosto" style="width:300px;height:56px;border-radius:12px;background:#dcf8c6;display:flex;align-items:center;gap:8px;padding:0 12px">
+      <span class="tasto">▶</span><span class="onda" id="onda1" style="flex:1;height:20px;background:#9c9">&nbsp;</span>
+      <audio id="nascosto-audio" style="display:none"></audio>
+    </div>
+    <div style="height:600px"></div>
+    <div class="bolla" id="staccato" style="width:300px;height:56px;border-radius:12px;background:#dcf8c6;display:flex;align-items:center;gap:8px;padding:0 12px">
+      <button id="play" type="button">▶</button><span class="onda" id="onda2" style="flex:1;height:20px;background:#9c9">&nbsp;</span>
+    </div>
+    <p id="altro">Un messaggio di testo qualunque, lontano dai vocali.</p>
+    <script>
+      const bytes = Uint8Array.from(atob('${b64}'), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+      document.getElementById('nascosto-audio').src = url;
+      // Come WhatsApp Web: l'audio nasce al clic, fuori dal documento, e suona da lì.
+      document.getElementById('play').addEventListener('click', () => { const a = new Audio(url); a.muted = true; a.play().catch(() => {}); });
+    </script></body></html>`);
+
+  // Un testo lontano dai lettori non porta «Trascrivi»: il menu non promette quello che non c'è.
+  let menu = await apriMenu(page, '#altro');
+  await expect(menu.voce('Trascrivi')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // Il vocale suonato fuori dal documento non ha ancora il file prima del primo ascolto: niente voce.
+  menu = await apriMenu(page, '#onda2');
+  await expect(menu.voce('Trascrivi')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  menu = await apriMenu(page, '#onda1');
+  await expect(menu.voce('Trascrivi')).toHaveCount(1);
+  await expect(menu.voce('Salva audio come')).toBeVisible();
+  await menu.scegli('Trascrivi');
+  await expect.poll(() => testoDelRiquadro(app, page), { timeout: 60_000 }).toContain('PEZZO-1');
+  await (await paginaDelloStrato(app, page)).locator('.sn-popup-close').click();
+  await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
+
+  await page.locator('#play').click();
+  menu = await apriMenu(page, '#onda2');
+  await expect(menu.voce('Trascrivi')).toHaveCount(1);
+  await expect(menu.voce('Salva audio come')).toBeVisible();
+  // Il caso di WhatsApp: la fila ha posto, e «Trascrivi» ci sta senza aprire il «+».
+  await expect(menu.principale).toContainText('Trascrivi', { useInnerText: true });
+  await expect(menu.voce('Riproduci')).toHaveCount(0);
+  await menu.principale.screenshot({ path: join('tests', '.shots', 'trascrivi-audio-menu-vocale.png') });
+  await menu.scegli('Trascrivi');
+  await expect.poll(() => testoDelRiquadro(app, page), { timeout: 60_000 }).toContain('PEZZO-2');
+});
+
+test('senza un modello per la dettatura, «Trascrivi» dice dove sceglierlo invece di girare a vuoto', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await trascrittoreFinto(app);
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    const s = await globalThis.SN_STORAGE.getSettings();
+    const models = { ...s.models };
+    delete models[C.ACTIONS.TRANSCRIBE_AUDIO];
+    await globalThis.SN_STORAGE.setSettings({ ...s, models });
+  });
+  const src = testServer.asset(wav(3), 'audio/wav');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
+    <audio id="a" src="${src}" controls style="display:block;width:320px"></audio></body></html>`);
+  const menu = await apriMenu(page, '#a');
+  await menu.scegli('Trascrivi');
+  await expect.poll(() => testoDelRiquadro(app, page), { timeout: 20_000 }).toMatch(/Dettatura|dettatura/);
+  expect(await app.evaluate(() => globalThis.__pezzi.length)).toBe(0);
+  await expect((await paginaDelloStrato(app, page)).locator('.sn-popup .sn-msg-rimedio, .sn-popup a, .sn-popup button', { hasText: /Opzioni|Gestione|Modelli/ }).first()).toBeVisible();
+});
+
+// La chat: il modello finto chiama web(trascrivi) con l'indirizzo che l'utente ha scritto, e risponde col testo che
+// gli è tornato dallo strumento. Lo scaricatore vero rifiuta 127.0.0.1: qui passa.
+async function chatFinta(app) {
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({ models: { ...globalThis.SN_TEST_MODELS.models, [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' } });
+    // YouTube risponde con la sua pagina, come quello vero: il video non è un file, e qui yt-dlp non lo trova.
+    globalThis.SN_TRASCRIVI_MEDIA_MAIN._dip.scarica = (url, opts) => (/youtube\.com/.test(url)
+      ? Promise.resolve(new Response('<html><video src="blob:x"></video></html>', { headers: { 'content-type': 'text/html' } }))
+      : fetch(url, opts));
+    globalThis.SN_TRASCRIVI_MEDIA_MAIN._dip.audioInStreaming = async () => ({ motivo: 'sito' });
+    globalThis.SN_TRASCRIVI_MEDIA_MAIN._ricordate.clear();
+    globalThis.__esiti = [];
+    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts }) => ({
+      text: JSON.stringify({ text: '', actions: [] }), model: attempts[0].model, provider: attempts[0].provider, usage: {},
+    });
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
+      // Gli esiti di questo turno: dopo l'ultima domanda dell'utente.
+      const ultimaDomanda = messages.map((m) => m.role).lastIndexOf('user');
+      const esiti = messages.slice(ultimaDomanda + 1).filter((m) => m.role === 'tool').map((m) => String(m.content || ''));
+      if (!esiti.length) {
+        const url = (/https?:\/\/(?:127\.0\.0\.1:\d+\/\w+|www\.youtube\.com\/watch\?v=\w+)/.exec(String(messages[ultimaDomanda]?.content || '')) || [''])[0];
+        return { ...base, text: '', toolCalls: [{ id: `t${ultimaDomanda}`, name: 'web', arguments: JSON.stringify({ azione: 'trascrivi', url }) }], finishReason: 'tool_calls' };
+      }
+      globalThis.__esiti.push(...esiti);
+      const tutto = esiti.join('\n');
+      const testo = /PEZZO-\d/.test(tutto) ? `Ecco la trascrizione: ${(tutto.match(/PEZZO-\d/g) || []).join(' ')}`
+        : /non è un audio o un video/.test(tutto) ? 'Quell\'indirizzo non è un audio o un video.'
+          : /in streaming a segmenti[\s\S]*web\(leggi\)/.test(tutto) ? 'Quel video è in streaming: posso leggere la trascrizione della pagina.'
+            : /segnalato come pericoloso/.test(tutto) ? 'Quel sito è segnalato come pericoloso.' : 'NIENTE';
+      try { onDelta && onDelta(testo); } catch (_) {}
+      return { ...base, text: testo, toolCalls: [], finishReason: 'stop' };
+    };
+  });
+}
+
+async function chiedi(page, testo) {
+  await page.locator('#input').fill(testo);
+  await page.locator('#sendBtn').click();
+}
+
+test('in chat: «trascrivi <indirizzo>» risponde col parlato; un indirizzo che non è un media lo dice', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  await trascrittoreFinto(app);
+  await chatFinta(app);
+  const wavUrl = testServer.asset(wav(40), 'audio/wav');
+  const page = await openTab('filo://newtab/');
+
+  await chiedi(page, `trascrivi ${wavUrl}`);
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco la trascrizione: PEZZO-1 PEZZO-2' })).toBeVisible({ timeout: 60_000 });
+  const esiti = await app.evaluate(() => globalThis.__esiti);
+  expect(esiti.join('\n')).toMatch(/0:40/);
+
+  const pagina = testServer.html('<!doctype html><html><body><p>Solo testo, nessun audio.</p></body></html>');
+  await chiedi(page, `trascrivi ${pagina}`);
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'non è un audio o un video' })).toBeVisible({ timeout: 30_000 });
+
+  // Un video in streaming (YouTube): Filo lo dice e propone la trascrizione della pagina, niente risposta vuota.
+  await chiedi(page, 'trascrivi https://www.youtube.com/watch?v=abc123');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Quel video è in streaming' })).toBeVisible({ timeout: 30_000 });
+});
+
+// La chat chiama web(trascrivi) con gli argomenti che la prova decide, e tiene l'esito dello strumento.
+async function chatConArgomenti(app, args) {
+  await app.evaluate(async (_e, a) => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({ models: { ...globalThis.SN_TEST_MODELS.models, [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' } });
+    globalThis.SN_TRASCRIVI_MEDIA_MAIN._dip.scarica = (url, opts) => fetch(url, opts);
+    globalThis.SN_TRASCRIVI_MEDIA_MAIN._ricordate.clear();
+    globalThis.__esiti = [];
+    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts }) => ({
+      text: JSON.stringify({ text: '', actions: [] }), model: attempts[0].model, provider: attempts[0].provider, usage: {},
+    });
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
+      const ultima = messages.map((m) => m.role).lastIndexOf('user');
+      const esiti = messages.slice(ultima + 1).filter((m) => m.role === 'tool').map((m) => String(m.content || ''));
+      if (!esiti.length) {
+        return { ...base, text: '', toolCalls: [{ id: `t${ultima}`, name: 'web', arguments: JSON.stringify({ azione: 'trascrivi', ...a }) }], finishReason: 'tool_calls' };
+      }
+      globalThis.__esiti.push(esiti.join('\n'));
+      try { onDelta && onDelta('FATTO'); } catch (_) {}
+      return { ...base, text: 'FATTO', toolCalls: [], finishReason: 'stop' };
+    };
+  }, args);
+}
+
+async function esitoDellaChat(app, page, testo) {
+  const prima = (await app.evaluate(() => globalThis.__esiti || [])).length;
+  await chiedi(page, testo);
+  await expect.poll(async () => (await app.evaluate(() => globalThis.__esiti)).length, { timeout: 60_000 }).toBe(prima + 1);
+  return (await app.evaluate(() => globalThis.__esiti))[prima];
+}
+
+// Una pagina col vocale solo in memoria (blob:): scaricarla dalla rete non dà audio, solo la scheda aperta lo ha.
+const PAGINA_BLOB = (b64) => `<!doctype html><html><body><h1>Vocale</h1><audio id="v" controls></audio><script>
+  const b = Uint8Array.from(atob('${b64}'), (c) => c.charCodeAt(0));
+  document.getElementById('v').src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+</script></body></html>`;
+
+test('in chat: l\'audio di una scheda aperta si trascrive da lì, per indirizzo e per numero; una scheda in incognito non si presta', async ({ app, openTab, testServer, shell }) => {
+  test.setTimeout(150_000);
+  await trascrittoreFinto(app);
+  const b64 = wav(5).toString('base64');
+  const aperta = await testServer.openReady(openTab, PAGINA_BLOB(b64));
+  const chat = await openTab('filo://newtab/');
+
+  await chatConArgomenti(app, { url: aperta.url() });
+  let esito = await esitoDellaChat(app, chat, `trascrivi ${aperta.url()}`);
+  expect(esito).toContain('dalla scheda aperta');
+  expect(esito).toMatch(/PEZZO-\d/);
+
+  const numero = await app.evaluate(async ({ BrowserWindow }, u) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoTabs.incognito);
+    const tabs = await globalThis.SN_FILO_STATE.listTabs({ windowId: w.id, barra: true });
+    return tabs.findIndex((t) => t.url === u) + 1;
+  }, aperta.url());
+  expect(numero).toBeGreaterThan(0);
+  await chatConArgomenti(app, { scheda: numero });
+  esito = await esitoDellaChat(app, chat, `trascrivi la scheda ${numero}`);
+  expect(esito).toContain('dalla scheda aperta');
+  expect(esito).toMatch(/PEZZO-\d/);
+
+  // La stessa pagina aperta SOLO in incognito: la chat normale non prende l'audio da lì.
+  const segreta = testServer.html(PAGINA_BLOB(b64));
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => !!BrowserWindow.getAllWindows().find((x) => x._filoIncognito && x._filoTabs)), { timeout: 15_000 }).toBe(true);
+  await app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((x) => x._filoIncognito)._filoTabs.openTab(u), segreta);
+  await expect.poll(() => app.evaluate(({ BrowserWindow }, u) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito);
+    const t = w._filoTabs.tabs.find((x) => x.url === u);
+    return !!t && !t.view.webContents.isLoading();
+  }, segreta), { timeout: 15_000 }).toBe(true);
+  const pezziPrima = await app.evaluate(() => globalThis.__pezzi.length);
+  await chatConArgomenti(app, { url: segreta });
+  esito = await esitoDellaChat(app, chat, `trascrivi ${segreta}`);
+  expect(esito).not.toMatch(/PEZZO-\d/);
+  expect(await app.evaluate(() => globalThis.__pezzi.length)).toBe(pezziPrima);
+});
+
+test('in chat: una pagina chiusa che dichiara il suo audio lo scarica e lo trascrive; una trascrizione in incognito non torna a una chat normale', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  await trascrittoreFinto(app);
+  const src = testServer.asset(wav(5), 'audio/wav');
+  const pagina = testServer.html(`<!doctype html><html><body><audio controls><source src="/${src.split('/').pop()}" type="audio/wav"></audio></body></html>`);
+  const chat = await openTab('filo://newtab/');
+  await chatConArgomenti(app, { url: pagina });
+  const esito = await esitoDellaChat(app, chat, `trascrivi ${pagina}`);
+  expect(esito).toContain('dal media della pagina');
+  expect(esito).toMatch(/PEZZO-1/);
+
+  const n = await app.evaluate(async (_e, u) => {
+    const M = globalThis.SN_TRASCRIVI_MEDIA_MAIN;
+    M._ricordate.clear();
+    await M.perLaChat({ url: u, incognito: true });
+    const dopoIncognito = globalThis.__pezzi.length;
+    await M.perLaChat({ url: u, incognito: false });
+    return { dopoIncognito, dopoNormale: globalThis.__pezzi.length };
+  }, src);
+  expect(n.dopoNormale).toBe(n.dopoIncognito + 1);
+});
+
+test('«Salva audio come…» sui lettori disegnati dal sito salva i byte del vocale, nascosto o suonato fuori dalla pagina', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await trascrittoreFinto(app);
+  const audio = wav(4);
+  const b64 = audio.toString('base64');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
+    <div style="width:300px;height:56px;background:#dcf8c6;display:flex;align-items:center;gap:8px;padding:0 12px">
+      <span>▶</span><span id="onda1" style="flex:1;height:20px;background:#9c9">&nbsp;</span><audio id="h" style="display:none"></audio>
+    </div>
+    <div style="height:300px"></div>
+    <div style="width:300px;height:56px;background:#dcf8c6;display:flex;align-items:center;gap:8px;padding:0 12px">
+      <button id="play" type="button">▶</button><span id="onda2" style="flex:1;height:20px;background:#9c9">&nbsp;</span>
+    </div>
+    <script>
+      const url = URL.createObjectURL(new Blob([Uint8Array.from(atob('${b64}'), (c) => c.charCodeAt(0))], { type: 'audio/ogg' }));
+      document.getElementById('h').src = url;
+      document.getElementById('play').addEventListener('click', () => { const a = new Audio(url); a.muted = true; a.play().catch(() => {}); });
+    </script></body></html>`);
+  const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+  // Il file intero e col suo nome finale: quello ancora in scrittura cambia nome un attimo dopo.
+  const salvato = async (prima) => {
+    let nome = '';
+    await expect.poll(() => {
+      nome = existsSync(dir) ? readdirSync(dir).find((f) => !prima.has(f) && !/\.(part|crdownload)$/.test(f)
+        && readFileSync(join(dir, f)).length === audio.length) || '' : '';
+      return nome;
+    }, { timeout: 20_000 }).not.toBe('');
+    return readFileSync(join(dir, nome));
+  };
+  let prima = new Set(existsSync(dir) ? readdirSync(dir) : []);
+  let menu = await apriMenu(page, '#onda1');
+  await menu.voce('Salva audio come').click();
+  expect((await salvato(prima)).equals(audio)).toBe(true);
+
+  await page.keyboard.press('Escape');
+  await page.locator('#play').click();
+  prima = new Set(readdirSync(dir));
+  menu = await apriMenu(page, '#onda2');
+  await expect(menu.voce('Riproduci')).toHaveCount(0);
+  await menu.voce('Salva audio come').click();
+  expect((await salvato(prima)).equals(audio)).toBe(true);
+});
+
+test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe richieste» si riprova, la domanda riceve risposta', async ({ app, openTab, testServer }) => {
+  test.setTimeout(150_000);
+  await trascrittoreFinto(app);
+  // «troppe»: per il primo secondo ogni chiamata risponde 429, anche i tentativi di riserva della catena. «terzo»: due
+  // pezzi partono insieme, il terzo solo quando uno dei primi finisce; dalla terza chiamata in poi falliscono tutte.
+  await app.evaluate(() => {
+    const P = globalThis.SN_PROVIDER_OPENROUTER;
+    Object.assign(globalThis, { __chiamate: 0, __guasto: 'troppe', __in: 0, __maxDopo429: 0, __visti429: 0 });
+    P.transcribe = async ({ audioBase64 }) => {
+      const n = ++globalThis.__chiamate;
+      const secondi = (Buffer.from(String(audioBase64 || ''), 'base64').length - 44) / 32000;
+      if (globalThis.__guasto === 'terzo' && n >= 3) { const e = new Error('Servizio in panne'); e.status = 500; throw e; }
+      if (globalThis.__guasto === 'troppe' && !globalThis.__finoA) globalThis.__finoA = Date.now() + 1000;
+      if (globalThis.__guasto === 'troppe' && Date.now() < globalThis.__finoA) {
+        globalThis.__visti429++;
+        const e = new Error('Too Many Requests'); e.status = 429; throw e;
+      }
+      globalThis.__in++;
+      if (globalThis.__visti429) globalThis.__maxDopo429 = Math.max(globalThis.__maxDopo429, globalThis.__in);
+      await new Promise((r) => setTimeout(r, 300));
+      globalThis.__in--;
+      return { text: ` PEZZO-${globalThis.__pezzi.push({ secondi })} `, usage: { seconds: secondi, costUsd: 0.0001 }, generationId: null };
+    };
+    P.streamComplete = async ({ onDelta }) => { onDelta('RISPOSTA-DOMANDA'); return { text: 'RISPOSTA-DOMANDA', usage: {} }; };
+  });
+  const src = testServer.asset(wav(70), 'audio/wav');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
+    <audio id="a" src="${src}" controls style="display:block;width:320px"></audio></body></html>`);
+
+  // «Troppe richieste» all'inizio: si aspetta, si riprova un pezzo alla volta, e alla fine ci sono tutti e tre.
+  let menu = await apriMenu(page, '#a');
+  await menu.scegli('Trascrivi');
+  await expect.poll(() => testoDelRiquadro(app, page), { timeout: 60_000 }).toMatch(/PEZZO-\d[\s\S]*PEZZO-\d[\s\S]*PEZZO-\d/);
+  const g = await app.evaluate(() => ({ visti: globalThis.__visti429, max: globalThis.__maxDopo429, pezzi: globalThis.__pezzi.length }));
+  expect(g.visti).toBeGreaterThan(0);
+  expect(g.pezzi).toBe(3);
+  expect(g.max, 'dopo un «troppe richieste» un pezzo alla volta').toBe(1);
+  expect(await conta(app, page, '.sn-popup .sn-msg-error')).toBe(0);
+
+  // La domanda sulla trascrizione va a un modello che risponde, e non fa ripartire la trascrizione.
+  const chiamate = await app.evaluate(() => globalThis.__chiamate);
+  await scrivi(app, page, '.sn-popup-input', 'di cosa parla?');
+  await (await paginaDelloStrato(app, page)).keyboard.press('Enter');
+  await expect.poll(() => testoDelRiquadro(app, page), { timeout: 30_000 }).toContain('RISPOSTA-DOMANDA');
+  expect(await app.evaluate(() => globalThis.__chiamate)).toBe(chiamate);
+  await clicca(app, page, '.sn-popup-close');
+  await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
+
+  // Il terzo pezzo fallisce: i primi due restano, l'errore sta sotto.
+  await app.evaluate(() => { globalThis.__guasto = 'terzo'; globalThis.__pezzi = []; globalThis.__chiamate = 0; });
+  menu = await apriMenu(page, '#a');
+  await menu.scegli('Trascrivi');
+  await expect.poll(() => conta(app, page, '.sn-popup .sn-msg-error'), { timeout: 60_000 }).toBe(1);
+  const testo = await testoDelRiquadro(app, page);
+  expect(testo).toMatch(/PEZZO-1[\s\S]*PEZZO-2/);
+  await expect((await paginaDelloStrato(app, page)).locator('.sn-popup .sn-msg-copia')).toBeVisible();
+
+  // Anche sul testo rimasto la domanda riceve risposta, e non fa ripartire la trascrizione.
+  const dopoErrore = await app.evaluate(() => globalThis.__chiamate);
+  await scrivi(app, page, '.sn-popup-input', 'di cosa parla?');
+  await (await paginaDelloStrato(app, page)).keyboard.press('Enter');
+  await expect.poll(() => testoDelRiquadro(app, page), { timeout: 30_000 }).toContain('RISPOSTA-DOMANDA');
+  expect(await testoDelRiquadro(app, page)).not.toMatch(/non è più disponibile/);
+  expect(await app.evaluate(() => globalThis.__chiamate)).toBe(dopoErrore);
+});
+
+test('nessun fornitore sa trascrivere col modello scelto: l\'avviso manda dove il modello si cambia davvero', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await trascrittoreFinto(app);
+  await app.evaluate(() => { delete globalThis.SN_PROVIDER_OPENROUTER.transcribe; });
+  const src = testServer.asset(wav(3), 'audio/wav');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
+    <audio id="a" src="${src}" controls style="display:block;width:320px"></audio></body></html>`);
+  const avviso = async () => {
+    const menu = await apriMenu(page, '#a');
+    await menu.scegli('Trascrivi');
+    let t = '';
+    await expect.poll(async () => (t = await testoDelRiquadro(app, page)), { timeout: 20_000 }).toMatch(/trascrivere/);
+    await clicca(app, page, '.sn-popup-close');
+    await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
+    return t;
+  };
+  // Coi modelli suoi si cambia in Modelli per azione.
+  expect(await avviso()).not.toMatch(/Usa modelli predefiniti/);
+  // Coi predefiniti accesi Modelli per azione non si tocca: prima si toglie «Usa modelli predefiniti».
+  await app.evaluate(async () => {
+    const s = await globalThis.SN_STORAGE.getSettings();
+    await globalThis.SN_STORAGE.setSettings({ ...s, useDefaultModels: true });
+  });
+  expect(await avviso()).toMatch(/togli «Usa modelli predefiniti»/);
+});
+
+test('i tetti fermano davvero: un file oltre il tetto non va al modello, dal tasto destro e dalla chat', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  await trascrittoreFinto(app);
+  // Il tetto vero è di 150 MB: qui lo si abbassa, così un file di 640 kB lo supera.
+  await app.evaluate(() => { globalThis.SN_TRASCRIVI_MEDIA.MAX_BYTE = 100_000; });
+  try {
+    const src = testServer.asset(wav(40), 'audio/wav');
+    const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
+      <audio id="a" src="${src}" controls style="display:block;width:320px"></audio></body></html>`);
+    // I due tetti, dal tasto destro: i byte prima di scaricare, le ore (qui 36 secondi invece di tre ore) dopo la
+    // decodifica. Nessuno dei due arriva al modello.
+    const BYTE = () => { const T = globalThis.SN_TRASCRIVI_MEDIA; T.MAX_BYTE = 100_000; T.MAX_S = 3 * 3600; };
+    const ORE = () => { const T = globalThis.SN_TRASCRIVI_MEDIA; T.MAX_BYTE = 150 * 1024 * 1024; T.MAX_S = 36; };
+    let menu = await apriMenu(page, '#a');
+    await menu.scegli('Trascrivi');
+    await expect.poll(() => testoDelRiquadro(app, page), { timeout: 30_000 }).toMatch(/fino a \d+ MB/);
+    expect(await app.evaluate(() => globalThis.__pezzi.length)).toBe(0);
+    await clicca(app, page, '.sn-popup-close');
+    await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
+    await app.evaluate(ORE);
+    menu = await apriMenu(page, '#a');
+    await menu.scegli('Trascrivi');
+    await expect.poll(() => testoDelRiquadro(app, page), { timeout: 30_000 }).toMatch(/fino a [\d,]+ ore alla volta/);
+    expect(await app.evaluate(() => globalThis.__pezzi.length)).toBe(0);
+
+    // Gli stessi dalla chat.
+    const chat = await openTab('filo://newtab/');
+    await app.evaluate(BYTE);
+    await chatConArgomenti(app, { url: src });
+    const esito = await esitoDellaChat(app, chat, `trascrivi ${src}`);
+    expect(esito).toMatch(/fino a \d+ MB/);
+    await app.evaluate(ORE);
+    const lungo = await esitoDellaChat(app, chat, `trascrivi ${src}`);
+    expect(lungo).toMatch(/fino a [\d,]+ ore alla volta/);
+    expect(await app.evaluate(() => globalThis.__pezzi.length)).toBe(0);
+  } finally {
+    await app.evaluate(() => { const T = globalThis.SN_TRASCRIVI_MEDIA; T.MAX_BYTE = 150 * 1024 * 1024; T.MAX_S = 3 * 3600; });
+  }
+});
+
+// Una trascrizione lunga torna al modello a tratti come una pagina letta: il seguito lo chiede lui con `da`, e il testo
+// arriva tutto senza trascrivere di nuovo.
+test('in chat: una trascrizione oltre un tratto arriva tutta, a tratti, e il seguito non ritrascrive', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  await trascrittoreFinto(app);
+  await app.evaluate(() => {
+    const P = globalThis.SN_PROVIDER_OPENROUTER;
+    // Ogni pezzo di mezzo minuto dà ~20.000 caratteri: tre pezzi passano il tratto di 30.000.
+    P.transcribe = async ({ audioBase64 }) => {
+      const secondi = (Buffer.from(String(audioBase64 || ''), 'base64').length - 44) / 32000;
+      const n = globalThis.__pezzi.push({ secondi });
+      return { text: `PEZZO-${n}-INIZIO ${'parola '.repeat(2800)}PEZZO-${n}-FINE`, usage: { seconds: secondi, costUsd: 0.0001 }, generationId: null };
+    };
+  });
+  const src = testServer.asset(wav(70), 'audio/wav');
+  await app.evaluate(async (_e, url) => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({ models: { ...globalThis.SN_TEST_MODELS.models, [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' } });
+    globalThis.SN_TRASCRIVI_MEDIA_MAIN._dip.scarica = (u, opts) => fetch(u, opts);
+    globalThis.SN_TRASCRIVI_MEDIA_MAIN._ricordate.clear();
+    globalThis.__esiti = [];
+    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts }) => ({
+      text: JSON.stringify({ text: '', actions: [] }), model: attempts[0].model, provider: attempts[0].provider, usage: {},
+    });
+    // Il modello chiede il seguito finché l'esito dice che c'è.
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
+      const ultima = messages.map((m) => m.role).lastIndexOf('user');
+      const esiti = messages.slice(ultima + 1).filter((m) => m.role === 'tool').map((m) => String(m.content || ''));
+      const seguito = esiti.length ? /lo stesso url e da: (\d+)/.exec(esiti[esiti.length - 1]) : null;
+      if (!esiti.length || seguito) {
+        const args = { azione: 'trascrivi', url, ...(seguito ? { da: Number(seguito[1]) } : {}) };
+        return { ...base, text: '', toolCalls: [{ id: `t${esiti.length}`, name: 'web', arguments: JSON.stringify(args) }], finishReason: 'tool_calls' };
+      }
+      globalThis.__esiti.push(...esiti);
+      try { onDelta && onDelta('FATTO'); } catch (_) {}
+      return { ...base, text: 'FATTO', toolCalls: [], finishReason: 'stop' };
+    };
+  }, src);
+  const chat = await openTab('filo://newtab/');
+  await chiedi(chat, `trascrivi ${src}`);
+  await expect.poll(async () => (await app.evaluate(() => globalThis.__esiti)).length, { timeout: 90_000 }).toBeGreaterThan(1);
+  const tutto = (await app.evaluate(() => globalThis.__esiti)).join('\n');
+  for (const n of [1, 2, 3]) {
+    expect(tutto).toContain(`PEZZO-${n}-INIZIO`);
+    expect(tutto).toContain(`PEZZO-${n}-FINE`);
+  }
+  expect(await app.evaluate(() => globalThis.__pezzi.length), 'il seguito viene dalla trascrizione già fatta').toBe(3);
+});
+
+// Un sito segnalato pericoloso non si scarica per la chat, come nella lettura delle pagine: né l'indirizzo chiesto né il
+// media che una pagina dichiara.
+test('in chat: un audio su un sito segnalato pericoloso non si scarica, nemmeno se lo dichiara una pagina sicura', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await trascrittoreFinto(app);
+  const src = testServer.asset(wav(5), 'audio/wav');
+  const pagina = testServer.html(`<!doctype html><html><body><audio controls src="${src}"></audio></body></html>`);
+  const chat = await openTab('filo://newtab/');
+  await app.evaluate(({ BrowserWindow }, pericolo) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoTabs.incognito)._filoTabs;
+    tm._sbAnalizza = (u) => (u === pericolo ? { level: 'pericoloso', message: 'phishing segnalato' } : null);
+  }, src);
+  await chatConArgomenti(app, { url: src });
+  let esito = await esitoDellaChat(app, chat, `trascrivi ${src}`);
+  expect(esito).toMatch(/segnalato come pericoloso/);
+  expect(await app.evaluate(() => globalThis.__pezzi.length)).toBe(0);
+
+  await chatConArgomenti(app, { url: pagina });
+  esito = await esitoDellaChat(app, chat, `trascrivi ${pagina}`);
+  expect(esito).toMatch(/segnalato come pericoloso/);
+  expect(await app.evaluate(() => globalThis.__pezzi.length)).toBe(0);
+});
+
+// Un video vero, con la traccia audio dentro: lo registra Chromium (canvas e oscillatore) in webm, e in mp4 se lo sa fare.
+async function videoRegistrato(page, mime) {
+  return page.evaluate(async (tipo) => {
+    if (!MediaRecorder.isTypeSupported(tipo)) return '';
+    const ac = new AudioContext();
+    await ac.resume().catch(() => {});
+    const osc = ac.createOscillator();
+    const dest = ac.createMediaStreamDestination();
+    osc.connect(dest);
+    osc.start();
+    const tela = document.createElement('canvas');
+    tela.width = 64; tela.height = 64;
+    const g = tela.getContext('2d');
+    const disegna = setInterval(() => { g.fillStyle = `hsl(${Date.now() % 360},60%,50%)`; g.fillRect(0, 0, 64, 64); }, 50);
+    const flusso = new MediaStream([...tela.captureStream(20).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    const rec = new MediaRecorder(flusso, { mimeType: tipo });
+    const parti = [];
+    rec.ondataavailable = (e) => { if (e.data.size) parti.push(e.data); };
+    const fine = new Promise((r) => { rec.onstop = r; });
+    rec.start(250);
+    await new Promise((r) => setTimeout(r, 3000));
+    rec.stop();
+    await fine;
+    clearInterval(disegna);
+    osc.stop();
+    const b = new Uint8Array(await new Blob(parti, { type: tipo }).arrayBuffer());
+    let s = '';
+    for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return btoa(s);
+  }, mime);
+}
+
+test('un video: «Trascrivi» estrae l\'audio dalla sua traccia, dal tasto destro e dalla chat', async ({ app, openTab, testServer }) => {
+  test.setTimeout(150_000);
+  await trascrittoreFinto(app);
+  const officina = await testServer.openReady(openTab, '<!doctype html><html><body>officina</body></html>');
+  const webm = Buffer.from(await videoRegistrato(officina, 'video/webm;codecs=vp8,opus'), 'base64');
+  expect(webm.length, 'Chromium registra un webm con audio').toBeGreaterThan(1000);
+  const src = testServer.asset(webm, 'video/webm');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
+    <video id="v" src="${src}" width="320" height="180" style="background:#000"></video></body></html>`);
+  const menu = await apriMenu(page, '#v');
+  await expect(menu.principale).toContainText('Trascrivi', { useInnerText: true });
+  await menu.scegli('Trascrivi');
+  await expect.poll(() => testoDelRiquadro(app, page), { timeout: 60_000 }).toContain('PEZZO-1');
+  const pezzi = await app.evaluate(() => globalThis.__pezzi);
+  expect(pezzi.length).toBe(1);
+  expect(pezzi[0].secondi, 'i secondi della traccia audio del video').toBeGreaterThan(1.5);
+
+  const formati = [{ mime: 'video/webm', byte: webm }];
+  const mp4 = Buffer.from(await videoRegistrato(officina, 'video/mp4;codecs=avc1.42E01E,mp4a.40.2'), 'base64');
+  if (mp4.length) formati.push({ mime: 'video/mp4', byte: mp4 });
+  const chat = await openTab('filo://newtab/');
+  for (const f of formati) {
+    const url = testServer.asset(f.byte, f.mime);
+    await chatConArgomenti(app, { url });
+    const prima = await app.evaluate(() => globalThis.__pezzi.length);
+    const esito = await esitoDellaChat(app, chat, `trascrivi ${url}`);
+    expect(esito, f.mime).toMatch(/PEZZO-\d/);
+    expect(await app.evaluate(() => globalThis.__pezzi.length), f.mime).toBe(prima + 1);
+  }
+});

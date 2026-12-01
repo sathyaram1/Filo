@@ -392,6 +392,11 @@
       description: 'il testo di una pagina (url, o scheda aperta per numero), anche le parti chiuse; da: il seguito.',
       properties: { url: S(), scheda: I(), da: I(), cerca_nel_sito: S() }, required: [],
     },
+    TRASCRIVI_MEDIA: {
+      via: ['web', 'trascrivi'], risultato: true,
+      description: 'il parlato di un audio o video (file, pagina o scheda); da: il seguito.',
+      properties: { url: S(), scheda: I(), da: I() }, required: [],
+    },
 
     // ── memoria ──
     SALVA_LEZIONE: {

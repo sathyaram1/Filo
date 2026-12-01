@@ -275,11 +275,33 @@ function handleTranscription(args) {
   return unUsoContato(ACTIONS.TRANSCRIBE_AUDIO, () => trascrivi(args));
 }
 
-async function trascrivi({ settings, payload, origin, signal }) {
-  const p = payload || {};
+// I tentativi che sanno trascrivere, o l'errore che dice cosa manca: la trascrizione di un audio intero (#1815) lo
+// chiede prima di scaricare e decodificare, la dettatura a ogni spezzone.
+async function catenaDiTrascrizione(settings) {
   const model = modelForAction(settings, ACTIONS.TRANSCRIBE_AUDIO);
   const attempts = buildAttemptChain(settings, model, ACTIONS.TRANSCRIBE_AUDIO);
   await Gate.ensureUnderLimit(settings);
+  const utili = attempts.filter((a) => Gate.supports(a.provider, 'transcribe') && a.model);
+  if (!utili.length) {
+    // Il rimedio dipende da dove si sceglie il modello: coi predefiniti accesi, Modelli per azione non si cambia (#828).
+    const Eff = require('./impostazioniEffettive');
+    const e = new Error(globalThis.SN_CHAT_ERRORS.fraseNessunHost({
+      modello: model, funzione: Eff.funzioneDi(ACTIONS.TRANSCRIBE_AUDIO),
+      motivo: 'nessun fornitore ammesso sa trascrivere con lui', rimedio: Eff.rimedioDi(settings, ACTIONS.TRANSCRIBE_AUDIO),
+    }));
+    e.code = 'NO_TRANSCRIBE_HOST';
+    throw e;
+  }
+  return { attempts, model: utili[0].model, provider: utili[0].provider };
+}
+
+async function controllaTrascrizione() {
+  return catenaDiTrascrizione(await settingsForOwnerAction(await getEffectiveSettings(), ACTIONS.TRANSCRIBE_AUDIO));
+}
+
+async function trascrivi({ settings, payload, origin, signal }) {
+  const p = payload || {};
+  const { attempts } = await catenaDiTrascrizione(settings);
   ContatoriServizio.misura('catena', ACTIONS.TRANSCRIBE_AUDIO, attempts);
   let audioBase64 = typeof p.audioBase64 === 'string' ? p.audioBase64 : '';
   let format = typeof p.format === 'string' && p.format ? p.format : 'wav';
@@ -551,6 +573,8 @@ function ripiegoDaDire(kf) {
 // Il main side è in src/main/ipc.js, qui esponiamo handleStream.
 
 async function handleStream({ action, payload, origin, onDelta, onMeta, onReset, signal }) {
+  // «Trascrivi» su un audio (#1660): il riquadro della risposta riceve la trascrizione a pezzi, non una chat.
+  if (action === ACTIONS.TRANSCRIBE_AUDIO) return require('./trascriviMedia').inStreaming({ payload, origin, signal, onDelta, onMeta });
   const settings = await getEffectiveSettings();
   const model = modelForAction(settings, action);
   let messages = await buildMessages(action, payload);
@@ -833,6 +857,7 @@ module.exports = {
   buildMessages,
   handleAIRequest,
   handleStream,
+  controllaTrascrizione,
   extractJson,
   lessonsBufferText,
   memoriaPerModello,

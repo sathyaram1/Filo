@@ -337,6 +337,8 @@
     // decide il nome di ripiego e l'header Accept.
     // { url, kind:'video'|'audio' } → { ok, path?, filename? } | { ok:false, cancelled?, error? }
     DOWNLOAD_MEDIA: 'download_media',
+    // #1660 — la sorgente di «Trascrivi», tenuta dal main per il riquadro: { base64?, url?, politiche? } → { ok, id }
+    TRASCRIVI_MEDIA_PREPARA: 'trascrivi_media_prepara',
     // #1488 — «Salva video come…» su un video in streaming: lo scarica yt-dlp dall'indirizzo del riquadro che chiede, o
     // da `indirizzo` (quello del video cliccato) se è dello stesso sito.
     // { kind:'video'|'audio', titolo, indirizzo? } → { ok, path, filename } | { ok:false, cancelled? , motivo?, frase?, spento? }

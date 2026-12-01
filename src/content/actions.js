@@ -1710,6 +1710,7 @@
     const lettore = el.closest?.('.html5-video-player, #movie_player');
     const titolo = di(lettore && lettore.querySelector('a.ytp-title-link[href]'));
     if (titolo) return titolo;
+    if (el.staccato) return '';
     // Il post più piccolo che contiene il filmato e un solo permalink. Un contenitore con un altro filmato, o molto
     // più grande del filmato, è la pagina e non il post: il suo <time> può essere una data qualunque.
     const area = (x) => { const r = x.getBoundingClientRect(); return r.width * r.height; };
@@ -1773,7 +1774,12 @@
   // (la finestra mobile dove il filmato non la permette).
   function azioniDelMedia(el, link = null) {
     const audio = isAudioEl(el);
+    const transcribe = { label: I18n.t('menu_transcribe'), onClick: () => trascriviMedia(el, link) };
+    // Un media suonato fuori dal documento (il vocale di WhatsApp) è solo il suo indirizzo: niente comandi del lettore.
+    const solo = el.staccato;
     return {
+      transcribe,
+      ...(solo ? {} : {
       playPause: { label: I18n.t(el.paused ? 'menu_media_play' : 'menu_media_pause'), icona: el.paused ? 'play' : 'pause', onClick: () => toggleMediaPlay(el) },
       mute: { label: I18n.t(el.muted ? 'menu_media_unmute' : 'menu_media_mute'), icona: el.muted ? 'volume' : 'volumeMute', onClick: () => toggleMediaMute(el) },
       loop: { label: I18n.t(el.loop ? 'menu_media_loop_off' : 'menu_media_loop'), onClick: () => toggleMediaLoop(el) },
@@ -1782,9 +1788,22 @@
         : {}),
       speed: velocitaDelMedia(el),
       controls: { label: I18n.t(el.controls ? 'menu_media_hide_controls' : 'menu_media_show_controls'), onClick: () => toggleMediaControls(el) },
+      }),
       copyLink: { label: I18n.t(audio ? 'menu_copy_audio_link' : 'menu_copy_video_link'), onClick: () => copyMediaUrl(el) },
       save: { label: I18n.t(audio ? 'menu_save_audio_as' : 'menu_save_video_as'), onClick: () => downloadMedia(el, link) },
     };
+  }
+
+  // «Trascrivi» (#1660) sta in trascriviMediaPagina.js, su richiesta; qui il clic che fa partire un vocale.
+  const aiutiMedia = { isAudioEl, mediaSrc, politicheReferrer, indirizzoDelVideo, ultimoMouse: () => deps.getLastMouseEvent() };
+  const trascriviMedia = (el, link = null) => global.SN_TRASCRIVI_MEDIA_PAGINA.trascrivi(el, aiutiMedia, link);
+  const mediaDelLettore = (target) => global.SN_TRASCRIVI_MEDIA_PAGINA?.mediaDelLettore(target, aiutiMedia) || null;
+  let ultimoClic = null;
+  document.addEventListener('pointerdown', (e) => {
+    if (e.isTrusted) ultimoClic = { el: (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target, t: Date.now() };
+  }, true);
+  if (global.SN_MEDIA_STACCATI) {
+    window.addEventListener(global.SN_MEDIA_STACCATI, (e) => global.SN_TRASCRIVI_MEDIA_PAGINA?.suonato(e.detail, ultimoClic));
   }
 
   // Lens-style reverse search (più affidabile di searchbyimage)
@@ -2452,6 +2471,8 @@
 
   global.SN_ACTIONS = {
     init,
+    mediaDelLettore,
+    trascriviMedia,
     copyToClipboard,
     copySelection,
     testoCopiato,

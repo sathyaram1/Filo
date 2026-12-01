@@ -26,6 +26,8 @@ const SU_RICHIESTA = {
   'src/shared/dictationSegmenter.js': 'la dettatura',
   'src/shared/ascolto.js': 'la dettatura e il microfono delle chat',
   'src/shared/voceChat.js': 'il microfono delle chat',
+  'src/shared/trascriviMedia.js': 'i tetti di «Trascrivi» su un audio, letti al clic',
+  'src/content/trascriviMediaPagina.js': '«Trascrivi» e i lettori disegnati dal sito: al tasto destro o al primo vocale',
 };
 
 // Il peso dei moduli caricati subito, in byte di sorgente: misurato 2.05 MB a novembre 2026, 2.40 MB a dicembre (le

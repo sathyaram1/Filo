@@ -373,6 +373,13 @@ function verdetto(url, analizza = null) {
   } catch (_) { return null; }
 }
 
+// Un sito segnalato pericoloso non si scarica per il modello: la regola di ogni lettura per la chat, anche della
+// trascrizione di un audio (#1815). → { motivo } del rilevatore, o null se si può scaricare.
+function pericoloso(url, analizza = null) {
+  const v = verdetto(url, analizza);
+  return v && v.livello === 'pericoloso' ? { motivo: v.messaggio } : null;
+}
+
 function intestazioni() {
   let ua = '';
   let lingua = 'it-IT,it;q=0.9,en;q=0.8';
@@ -573,9 +580,8 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
   }
   const url = n.url;
   const pericolo = (u) => {
-    const v = verdetto(u, analizza);
-    if (v && v.livello === 'pericoloso') return { ...vuoto, url: u, errore: 'pericoloso', dettaglio: 'sito segnalato come pericoloso', motivo: v.messaggio };
-    return null;
+    const p = pericoloso(u, analizza);
+    return p ? { ...vuoto, url: u, errore: 'pericoloso', dettaglio: 'sito segnalato come pericoloso', motivo: p.motivo } : null;
   };
   const primo = pericolo(url);
   if (primo) return primo;
@@ -945,8 +951,7 @@ function moduloDiRicerca(html, home) {
 async function moduloDellaHome(home, { analizza = null } = {}) {
   const n = normalizzaUrl(home);
   if (n.errore) return null;
-  const v = verdetto(n.url, analizza);
-  if (v && v.livello === 'pericoloso') return null;
+  if (pericoloso(n.url, analizza)) return null;
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), TIMEOUT_MS);
   try {
@@ -986,6 +991,7 @@ const api = {
   materialeRiservato,
   estraiInDisparte,
   trovaScheda,
+  pericoloso,
   normalizzaUrl,
   chiaveConfronto,
   porzione,

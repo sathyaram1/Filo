@@ -73,7 +73,8 @@ async function unVideo(nome) {
     await attesa(pausa);
   }
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, Buffer.alloc(audioSolo ? audio : video + audio, 0x42));
+  // `caso.contenuto`: un file vero da consegnare (la trascrizione lo decodifica), al posto dei byte segnaposto.
+  writeFileSync(file, caso.contenuto ? readFileSync(caso.contenuto) : Buffer.alloc(audioSolo ? audio : video + audio, 0x42));
 }
 
 if (caso.errore) {

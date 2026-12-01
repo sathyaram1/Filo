@@ -237,6 +237,10 @@
     },
     LEGGI_TRASPARENZA: () => ({ icon: '📄', text: 'Rileggo la pagina di trasparenza' }),
     LEGGI_PAGINA: (a) => aPezzi('🌐', pezziLetturaPagina(a), { title: indirizzoLetto(a) }),
+    TRASCRIVI_MEDIA: (a) => {
+      const o = a._output || {};
+      return { icon: '🎧', text: o.durata ? `Trascritto un audio di ${o.durata}` : 'Trascritto un audio' };
+    },
     RINOMINA_FILE: (a) => ({ icon: '✎', text: testoRinominati(a._output) }),
     ELIMINA_FILE: (a) => aPezzi('🗑', pezziEliminati(a._output)),
     // Le azioni che non lasciano niente da cliccare in chat: prima sparivano
@@ -507,6 +511,7 @@
     CERCA_CHAT: 'Conversazione non ritrovata', ESPANDI_FILO: 'Filo di quelle ore non riletto', LEGGI_ESITO: 'Seguito non più disponibile',
     LEGGI_DOCUMENTO: 'Documento non letto', LEGGI_TRASPARENZA: 'Documento non disponibile',
     LEGGI_PAGINA: 'Pagina non letta',
+    TRASCRIVI_MEDIA: 'Audio non trascritto',
     VEDI_SCHERMO: 'Finestra non guardata',
     CERCA_DOCUMENTI: 'Ricerca nei documenti non riuscita', APRI_FILE: 'File non mostrato',
     CERCA_SALVATE: 'Ricerca fra le pagine salvate non riuscita',

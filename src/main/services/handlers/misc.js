@@ -393,6 +393,8 @@ module.exports = function register(on, ctx) {
 
   on(MSG.DOWNLOAD_IMAGE, handleDownload);
   on(MSG.DOWNLOAD_MEDIA, handleDownload);
+  const TrascriviMedia = require('../trascriviMedia');
+  on(MSG.TRASCRIVI_MEDIA_PREPARA, (msg, sender) => TrascriviMedia.prepara(msg, sender));
 
   // #1488 — un video in streaming non ha un file: lo salva yt-dlp dalla pagina. L'indirizzo è quello del riquadro
   // che chiede, o quello del video cliccato se è dello stesso sito; una build da negozio non ha la funzione
@@ -403,10 +405,8 @@ module.exports = function register(on, ctx) {
     if (!require('../funzioniBuild').salvaVideoInStreaming) return { ok: false, spento: true };
     const wc = sender && sender.wc;
     if (!wc || wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
-    let pagina = '';
-    try { pagina = String((sender.frame && sender.frame.url) || sender.url || ''); } catch (_) { pagina = String(sender.url || ''); }
-    if (!/^https?:\/\//i.test(pagina)) return { ok: false, motivo: 'sito', frase: Streaming.frase('sito') };
-    const url = Streaming.indirizzoDaSalvare(pagina, typeof msg.indirizzo === 'string' ? msg.indirizzo.slice(0, 4000) : '');
+    const url = Streaming.indirizzoPerScheda(sender, msg.indirizzo);
+    if (!url) return { ok: false, motivo: 'sito', frase: Streaming.frase('sito') };
     return Streaming.salva({
       url,
       titolo: typeof msg.titolo === 'string' ? msg.titolo.slice(0, 400) : '',
@@ -889,3 +889,7 @@ module.exports = function register(on, ctx) {
     }
   });
 };
+
+// La trascrizione di un audio della pagina (src/main/services/trascriviMedia.js) scarica come «Salva audio come».
+module.exports.fetchToFile = fetchToFile;
+module.exports.politicheDi = politicheDi;

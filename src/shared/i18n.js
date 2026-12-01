@@ -87,6 +87,7 @@
     toast_video_save_failed: 'Non sono riuscito a salvare il video',
     toast_audio_save_failed: 'Non sono riuscito a salvare l\'audio',
     toast_media_stream_only: 'Questo contenuto arriva in streaming: non c\'è un file da salvare',
+    toast_media_transcribe_failed: 'Non sono riuscito a leggere questo audio per trascriverlo',
     // #1488 — il video in streaming lo salva un programma (yt-dlp): le fasi sulla riga dei Download, e i perché di un no.
     toast_video_streaming_started: 'Salvo il video: l\'avanzamento è nei Download',
     toast_audio_streaming_started: 'Salvo l\'audio: l\'avanzamento è nei Download',
@@ -257,6 +258,15 @@
     popup_translate_title: 'Traduzione',
     popup_loading: 'Sto pensando…',
     popup_no_explanation: 'Nessuna spiegazione necessaria.',
+    // #1660 — la trascrizione di un audio o di un video nel riquadro della risposta.
+    popup_transcribe_audio_title: 'Trascrizione dell\'audio',
+    popup_transcribe_video_title: 'Trascrizione del video',
+    popup_transcribe_reading: 'Leggo l\'audio…',
+    popup_transcribe_progress: 'Trascrivo: %s di %s',
+    popup_transcribe_fetching: 'Prendo l\'audio dal sito… %s',
+    popup_transcribe_duration: 'Durata %s',
+    popup_transcribe_empty: 'Nell\'audio non si sente parlato.',
+    popup_transcribe_prompt: 'Questa è la trascrizione di un audio della pagina %s. Rispondi alle domande che seguono su di lei.',
     popup_close: 'Chiudi',
     popup_model: 'Modello',
     popup_estimated_cost: 'Costo stimato',

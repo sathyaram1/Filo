@@ -28,6 +28,7 @@
         { testo: 'Nel tasto destro di una parola sbagliata la correzione ha il suo motivo scritto subito sotto, in grigio. Il nome delle icone compare sopra di loro, con la combinazione di tasti sulla stessa riga, e passandoci sopra non si sposta più niente. «Aggiungi al dizionario» ha un\'icona sua, che non si confonde col «+».', segnalazione: 2782 },
         { testo: 'Una pagina HTML aperta dal computer mostra le foto, gli stili e gli script che ha accanto ma, come in un browser, non ne legge il contenuto: non copia i pixel delle tue foto né il testo di un file di chiavi. Sempre come in un browser, gli script modulo e gli stili marcati crossorigin non partono da un file: un sito costruito con gli strumenti di oggi, aperto dal disco, può restare vuoto.', segnalazione: 1905 },
         { testo: '«Duplica» sulla scheda di un file del computer apre la copia, e la scheda di un file chiusa torna con Ctrl+Shift+T anche dopo aver riaperto Filo.', segnalazione: 1905 },
+        { testo: 'Col tasto destro su un audio o un video, anche nei lettori disegnati dal sito, «Trascrivi» ti scrive quello che si dice, pezzo dopo pezzo, e «Salva audio come…» lo scarica. Vale anche per i video in streaming: su YouTube compaiono i sottotitoli. E puoi chiedere a Filo di trascrivere un audio o un video da un indirizzo.', segnalazione: [519, 1660] },
       ],
     },
     {

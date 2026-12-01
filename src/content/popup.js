@@ -1029,8 +1029,12 @@
     const bubble = appendBubble(popup, 'assistant');
     const loading = document.createElement('span');
     loading.className = 'sn-msg-loading';
-    loading.textContent = I18n.t('popup_loading');
+    // Trascrizione (#1660): le domande sul testo, anche fermato a metà, vanno a un modello che risponde.
+    const trascrizione = popup.action === ACTIONS.TRANSCRIBE_AUDIO;
+    const domandeSulTesto = () => { popup.action = ACTIONS.EXPLAIN_DEEP; };
+    loading.textContent = I18n.t(trascrizione ? 'popup_transcribe_reading' : 'popup_loading');
     bubble.text.appendChild(loading);
+    let durata = '';
 
     let port;
     try {
@@ -1055,7 +1059,12 @@
 
     port.onMessage.addListener((m) => {
       if (m.type === 'reset' || m.type === 'done' || m.type === 'error') ridisegno.annulla();
-      if (m.type === 'meta') {
+      if (m.type === 'meta' && m.avanzamento && !m.model) {
+        const r = global.SN_TRASCRIVI_MEDIA_PAGINA?.avanzamento(m.avanzamento, durata) || {};
+        durata = r.durata || durata;
+        if (r.meta) setMeta(popup, r.meta);
+        if (r.riga && firstDelta && loading.isConnected) loading.textContent = r.riga;
+      } else if (m.type === 'meta') {
         popup.model = m.model; popup.provider = m.provider;
         // Il prompt vero è quello composto dal main: le domande successive
         // devono ripartire da lì, non dalla copia locale senza cambi (#724).
@@ -1095,8 +1104,8 @@
           if (vuota) bubble.text.textContent = '';
           const daMostrare = conRecinto(popup.action === ACTIONS.EXPLAIN
             ? spiegazioneDaMostrare(resolved) : resolved);
-          if (popup.action === ACTIONS.EXPLAIN && !daMostrare) {
-            bubble.text.textContent = I18n.t('popup_no_explanation');
+          if ((popup.action === ACTIONS.EXPLAIN || trascrizione) && !String(daMostrare || '').trim()) {
+            bubble.text.textContent = I18n.t(trascrizione ? 'popup_transcribe_empty' : 'popup_no_explanation');
             bubble.wrap.classList.add('sn-msg-muted');
           } else {
             bubble.text.innerHTML = renderMarkdown(daMostrare);
@@ -1105,8 +1114,11 @@
           }
           notaRipiego(bubble.text, m.keyFallback);
           notaInterrotta(bubble.text, m.finishReason, () => continuaRisposta(popup));
-          setMeta(popup, `${I18n.t('popup_model')}: ${popup.model} • ${I18n.t('popup_estimated_cost')}: €${eur.toFixed(4)}`);
+          // I sottotitoli (#1815) non vengono da un modello.
+          setMeta(popup, `${durata ? `${durata} • ` : ''}${m.fonte ? String(m.fonte)
+            : `${I18n.t('popup_model')}: ${popup.model} • ${I18n.t('popup_estimated_cost')}: €${eur.toFixed(4)}`}`);
         });
+        if (trascrizione) domandeSulTesto();
         // Salva la versione risolta in conversazione: i follow-up vedono i numeri,
         // non i marker, così l'LLM non si confonde nei turni successivi. Fermata prima del testo (#1302): la nota, perché
         // un turno del modello vuoto alcuni host lo rifiutano al «Continua». Col blocco riaperto, o il «Continua» dopo
@@ -1119,10 +1131,14 @@
         // L'errore va LETTO: è l'unica cosa rimasta da leggere, la vista ci va.
         // E va letto in italiano: la riga grezza del servizio («OpenRouter 402:
         // {…}») non dice niente a chi ha finito i crediti (#663).
+        // Una trascrizione fermata a metà tiene il testo scritto, con l'errore sotto.
+        const resta = trascrizione && buf.trim();
         scrollaConservando(popup, () => {
-          scriviErrore(bubble.text, m);
-          bubble.wrap.classList.add('sn-msg-error');
+          if (resta) { bubble.text.innerHTML = renderMarkdown(buf); tastoCopia(bubble.wrap, buf); }
+          scriviErrore(resta ? bubble.wrap.appendChild(Object.assign(document.createElement('div'), { className: 'sn-key-fallback sn-msg-error' })) : bubble.text, m);
+          if (!resta) bubble.wrap.classList.add('sn-msg-error');
         }, true);
+        if (resta) { domandeSulTesto(); try { onAssistantDone && onAssistantDone(buf); } catch (_) {} }
         popup.activePort = null;
       }
     });
@@ -1203,6 +1219,7 @@
   // comunque, ma solo come storia da cui ripartono le domande successive
   // finché non torna quella vera. #724
   function payloadDaComporreNelMain(action, payload) {
+    if (action === ACTIONS.TRANSCRIBE_AUDIO) return { mediaId: String(payload?.mediaId || '') };
     if (action !== ACTIONS.EXPLAIN && action !== ACTIONS.EXPLAIN_DEEP) return null;
     const sel = payload?.selection || '';
     return { selection: sel, sentence: payload?.sentence || sel };
@@ -1214,6 +1231,7 @@
     if (action === ACTIONS.EXPLAIN) return PROMPTS.explain({ selection: sel, sentence: sent });
     if (action === ACTIONS.EXPLAIN_DEEP) return PROMPTS.explainDeep({ selection: sel, sentence: sent });
     if (action === ACTIONS.TRANSLATE_SELECTION) return PROMPTS.translateSelection({ selection: sel });
+    if (action === ACTIONS.TRANSCRIBE_AUDIO) return I18n.t('popup_transcribe_prompt', global.SN_PAGINA_SOTTO?.url || location.href);
     return sel || '';
   }
 
