@@ -865,6 +865,12 @@
   const checkAll =
     `<path d="M2.5 12.5l4.5 4.5 9-10"/>` +
     `<path d="M12 16l1 1 9-10"/>`;
+  const sidebar =
+    `<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>` +
+    `<path d="M9 4.5v15"/><path d="M5.75 8h1"/><path d="M5.75 11h1"/>`;
+  const sidebarOpen =
+    `<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>` +
+    `<path d="M9 4.5v15"/><path d="M12.5 12h5"/><path d="M15.5 9.5l2.5 2.5-2.5 2.5"/>`;
   const undoCorrection =
     `<path d="M4 9h10a4.5 4.5 0 0 1 0 9h-3"/>` +
     `<path d="M7.5 5.5L4 9l3.5 3.5"/>` +
