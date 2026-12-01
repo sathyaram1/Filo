@@ -52,7 +52,8 @@ Gestione).
   variabile («Solo ${nome}») ha il verbo nella parte scritta davanti, e la sentinella la legge.
 - **Una forma sola per i due menu a icone** (pagine e finestra): cella, righe pareggiate e riga del nome stanno in
   `cellaDelMenu`, `colonneDelMenu` e `rigaDelNome`; né `popup-menu.js` né `menu.js` né il CSS ne tengono una copia.
-  Prova: `tests/tasto-destro-verbi-dichiarati.spec.mjs`.
+  Anche nel menu della finestra due voci con lo stesso disegno sono un'icona sola, e le altre stanno nel suo menu
+  («Sblocca e chiudi» e «Chiudi» dell'avviso). Prova: `tests/tasto-destro-verbi-dichiarati.spec.mjs`.
 
 ## Dove sta
 
