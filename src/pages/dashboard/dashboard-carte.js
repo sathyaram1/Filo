@@ -215,7 +215,7 @@
       const pausa = r.canPause === false ? null : (fermo
         ? { etichetta: 'Riprendi', fai: cmdDownload(MSG.DOWNLOAD_RESUME, r) }
         : { etichetta: 'Pausa', fai: cmdDownload(MSG.DOWNLOAD_PAUSE, r) });
-      const annulla = { etichetta: 'Annulla', verbo: 'cancel', oggetto: 'lo scaricamento', fai: cmdDownload(MSG.DOWNLOAD_CANCEL, r) };
+      const annulla = { etichetta: 'Annulla', verbo: 'cancel', fai: cmdDownload(MSG.DOWNLOAD_CANCEL, r) };
       return {
         ...base,
         stato: fermo ? `in pausa · ${quanto}` : quanto,
