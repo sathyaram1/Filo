@@ -1186,10 +1186,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return verdetti;
     const cambi = successe.flatMap((x) => (x && Array.isArray(x._cambi) ? x._cambi.map((c) => c.id) : []));
     const classeLetta = await classeLettaDelCompito(sender, { contesto: azioniViste, fontiLette });
+    const pagine = pagineDelTurno(successe);
     const dopo = await appendToChatArchive(chatId, {
       role: 'filo', text: giaScritta, actions: successe, esiti: renderedActions, classeLetta, ...verdetti, ...(cambi.length ? { cambi } : {}),
       ...(citate.fonti.length ? { fonti: citate.fonti } : {}),
       ...(citate.immagini.length ? { immagini: citate.immagini } : {}),
+      ...(pagine.length ? { pagine } : {}),
     }, { onboarding: onbActive });
     const ultimo = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
     if (ultimo && ultimo.role === 'filo') ContestoFilo.ricordaEsiti(chatId, ultimo.ts, { azioni: successe });
