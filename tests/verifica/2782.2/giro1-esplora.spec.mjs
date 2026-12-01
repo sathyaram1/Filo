@@ -25,7 +25,7 @@ async function apri(app, openTab, testServer, { errori = {}, tema = 'light', mod
       models: { [C.ACTIONS.SPELLCHECK_SEMANTIC]: 'deepseek-flash', [C.ACTIONS.SPELLCHECK_CONTEXT]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
       featureFlags: { spellcheck: true, spellcheckContext: false },
-      correttore: { modelloErrori: true, ripetizioni: true, automatica: false },
+      correttore: { modelloErrori: modello, ripetizioni: true, automatica: false },
     });
     globalThis.__errori = errori;
     const finto = async ({ messages }) => {
