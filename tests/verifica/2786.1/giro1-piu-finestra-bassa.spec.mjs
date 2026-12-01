@@ -79,6 +79,17 @@ for (const alta of [800, 600]) {
   });
 }
 
+test('sette tasti nel «+», finestra alta 600: aperto, tutti i tasti del pannello in vista', async ({ app }) => {
+  const page = await casaConFuori(app, 600, ['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni', 'profilo']);
+  await page.locator('#altroPiu').click();
+  await aspettaFermo(page);
+  await page.screenshot({ path: join(SHOTS, '2786.1-giro1-sette-aperto.png') });
+  const v = await inVista(page);
+  expect(v).toHaveLength(7);
+  expect(v.filter((x) => !x.visto)).toEqual([]);
+  await expect(page.locator('#altroPiu')).toBeInViewport();
+});
+
 test('colonna già scorsa in fondo: il clic sul «+» mostra ancora i tasti fuori vista', async ({ app }) => {
   const page = await casaConFuori(app, 700, ['profilo', 'impostazioni']);
   await page.evaluate(() => { const c = document.getElementById('right'); c.scrollTop = c.scrollHeight; });
