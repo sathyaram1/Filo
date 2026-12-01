@@ -20,7 +20,8 @@ function laSessione() {
   const P = PB();
   const ses = session.fromPartition(P.PARTIZIONE, { cache: false });
   // Ogni connessione che sfuggisse a webRequest (preconnect, dns-prefetch, ICE) va a un proxy che non c'è: niente esce.
-  ses.setProxy({ proxyRules: 'socks5://127.0.0.1:9', proxyBypassRules: '<-loopback>' }).catch(() => {});
+  // Nessuna pagina si carica prima che il proxy valga: se non si applica, la pagina non si apre.
+  ses._filoPagineSenzaRete = Promise.resolve(ses.setProxy({ proxyRules: 'socks5://127.0.0.1:9', proxyBypassRules: '<-loopback>' }));
   const prefisso = `${P.SCHEMA}:`;
   ses.webRequest.onBeforeRequest((d, cb) => {
     const id = String(d.url || '').startsWith(prefisso) ? d.url.slice(prefisso.length) : '';
