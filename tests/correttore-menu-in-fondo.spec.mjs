@@ -32,7 +32,9 @@ async function sottoLaProposta(menu) {
     const dopo = [];
     for (let n = proposta.nextElementSibling; n; n = n.nextElementSibling) if (n.getClientRects().length) dopo.push(n.className);
     const separatori = [...m.querySelectorAll(':scope > .sn-menu-sep')].filter((s) => s.getClientRects().length).length;
-    return { dopo, separatori, fascia: Math.round(m.getBoundingClientRect().bottom - proposta.getBoundingClientRect().bottom) };
+    const st = getComputedStyle(m);
+    const bordo = parseFloat(st.paddingBottom) + parseFloat(st.borderBottomWidth);
+    return { dopo, separatori, fascia: Math.round(m.getBoundingClientRect().bottom - proposta.getBoundingClientRect().bottom - bordo) };
   });
 }
 
