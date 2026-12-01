@@ -622,7 +622,11 @@ function partiDellaGriglia(entries) {
   }
   const D = disposizione();
   const voci = celle.map((e) => {
-    const s = D.voceScritta({ label: e.label, verbo: e.verbo, oggetto: e.oggetto });
+    // Una voce col suo `nome` (le icone della barra, voceDellIcona) si dice da sé: niente verbo indovinato dall'etichetta.
+    const detta = typeof e.nome === 'string' && e.nome
+      ? { verbo: D.VERBI[e.verbo] ? e.verbo : '', nome: e.nome, oggetto: String(e.oggetto || ''), tasto: String(e.tasto || '') } : null;
+    const s = detta ? { ...detta, icona: detta.verbo ? D.VERBI[detta.verbo].icona : 'list' }
+      : D.voceScritta({ label: e.label, verbo: e.verbo, oggetto: e.oggetto });
     // `icon` di chi scrive dice uno stato (Sblocca, l'audio muto); senza, l'icona del verbo, e quella generica a chi non ne ha.
     return { e, icona: e.icon || (s ? s.icona : 'list'), nome: s ? s.nome : String(e.label || ''),
       oggetto: s ? s.oggetto : String(e.oggetto || ''), tasto: s ? s.tasto : '', disabled: !!e.disabled, verbo: s ? s.verbo : '' };
