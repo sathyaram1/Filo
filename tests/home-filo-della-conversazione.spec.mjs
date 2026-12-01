@@ -5,7 +5,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
 import { home, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { campoRicerca } from './helpers/tastiHome.mjs';
+import { campoRicerca, homeIntera } from './helpers/tastiHome.mjs';
 
 const SHOTS = 'tests/.shots';
 const GIA_QUI = [
