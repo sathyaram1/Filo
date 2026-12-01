@@ -229,4 +229,5 @@ test('la forma del menu a icone vive in un posto: cella, righe pareggiate e riga
     assert.doesNotMatch(testo, /join\(SEP_NOME\)|\]\.filter\(Boolean\)\.join\(' · '\)/, `${nome}: compone la riga del nome per conto suo`);
   }
   assert.doesNotMatch(css, /--sn-cella:\s*max\(/, 'menu.css: calcola la cella per conto suo');
+  assert.doesNotMatch(finestra, /cella - \d/, 'popup-menu.js: stringe la cella rispetto alle pagine');
 });
