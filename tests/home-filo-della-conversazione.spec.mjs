@@ -240,6 +240,86 @@ test('#974.1 la conversazione dell’Editor di dieci giorni fa, ritrovata con «
   await ripristina(app);
 });
 
+// Uscito di vista lo scambio (richiuso, /clear, «Chiudi la conversazione»), la conversazione nuova non se lo porta dietro.
+test('#974.1 la conversazione dell’Editor esce dal contesto quando lo scambio si richiude o la conversazione della home si chiude', async ({ app }) => {
+  test.setTimeout(120_000);
+  await homeIntera(app);
+  const page = await home(app);
+  const id = 'editor-uscita';
+  await chatDellEditor(app, {
+    id, ts: new Date(Date.now() - 10 * 86400000).toISOString(),
+    messaggi: [{ role: 'user', text: 'Cosa ne pensi del capitolo sui licheni?' }, { role: 'filo', text: 'Va accorciato di metà.' }],
+  });
+  await page.reload();
+  await expect(page.locator('#input')).toBeVisible();
+  const riga = page.locator(`#bubbles .dash-riga-app[data-chat="${id}"]`);
+  const testa = riga.locator('.dash-riga-app-testa');
+  // Il messaggio parte e arriva la risposta: torna la richiesta al modello che portava quella domanda.
+  const turno = async (domanda, giri, risposta) => {
+    await ripristina(app);
+    await modelloFinto(app, giri);
+    await chiedi(page, domanda);
+    await expect(page.locator('.dash-bubble-filo', { hasText: risposta })).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    return JSON.stringify((await chiamateAlModello(app)).filter((c) => JSON.stringify(c).includes(domanda)).at(-1) || []);
+  };
+
+  await testa.click();
+  await expect(riga).toHaveClass(/dash-riga-app-aperta/);
+  expect(await turno('riassumimi questa conversazione', [{ text: 'Parlavate dei licheni.' }], 'Parlavate dei licheni.'), 'aperta').toContain(id);
+  await testa.click();
+  await expect(riga).not.toHaveClass(/dash-riga-app-aperta/);
+  expect(await turno('e adesso di cosa parliamo?', [{ text: 'Di niente ancora.' }], 'Di niente ancora.'), 'richiusa').not.toContain(id);
+
+  await testa.click();
+  await expect(riga).toHaveClass(/dash-riga-app-aperta/);
+  await page.locator('#input').fill('/clear');
+  await page.locator('#input').press('Enter');
+  await expect(page.locator('#input')).toHaveValue('');
+  expect(await turno('parliamo di orche', [{ text: 'Volentieri.' }], 'Volentieri.'), 'dopo /clear').not.toContain(id);
+
+  await testa.click();
+  await testa.click();
+  await expect(riga).toHaveClass(/dash-riga-app-aperta/);
+  expect(await turno('portami alla home', GIA_QUI, 'Sei già qui'), 'riaperta').toContain(id);
+  await page.locator('.dash-action-btn', { hasText: 'Chiudi la conversazione' }).last().click();
+  await expect(page.locator('.dash-action-btn', { hasText: 'Conversazione chiusa' }).last()).toBeVisible();
+  expect(await turno('una domanda nuova sui muschi', [{ text: 'I muschi amano l’ombra.' }], 'I muschi amano'), 'dopo la chiusura').not.toContain(id);
+  await ripristina(app);
+});
+
+test('#869.2 «Copia il testo» di una conversazione nascosta copia il messaggio intero, dalla ricerca e dall’elenco', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  const lungo = ['Vorrei capire come si potano gli ulivi in un giardino piccolo.', ...Array.from({ length: 10 }, (_, k) => `Dettaglio ${k} sulla pianta, sul vento e sulla luce del pomeriggio.`), 'Alla fine chiedo anche della concimazione autunnale.'].join(' ');
+  await app.evaluate(async (_e, testo) => {
+    await globalThis.SN_FILO_CHATS.append('chat-ulivi', { role: 'user', text: testo });
+    await globalThis.SN_FILO_CHATS.append('chat-ulivi', { role: 'filo', text: 'Si potano a fine inverno.' });
+  }, lungo);
+  expect((await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'TOGLI_CHAT', id: 'chat-ulivi' }))).executed).toBe(true);
+  const appunti = () => app.evaluate(({ clipboard }) => clipboard.readText());
+  const copia = async (voce) => {
+    await app.evaluate(({ clipboard }) => clipboard.writeText(''));
+    await voce.click({ button: 'right' });
+    await menuDi(page).voce('Copia il testo').click();
+    await expect.poll(appunti).toBe(lungo);
+  };
+
+  const campo = await campoRicerca(page);
+  await campo.fill('concimazione');
+  const trovata = page.locator('#cercaRisultati .dash-cerca-nascosta').first();
+  await expect(trovata).toBeVisible({ timeout: 10_000 });
+  await copia(trovata);
+
+  await campo.fill('');
+  await campo.evaluate((el) => {
+    (window.SN_VOCI_PAGINA || []).flatMap((f) => f(el) || []).find((x) => x.label === 'Mostra le conversazioni nascoste').onClick();
+  });
+  const elencata = page.locator('#cercaRisultati .dash-cerca-nascosta').first();
+  await expect(page.locator('#cercaRisultati')).toContainText('Una conversazione nascosta', { timeout: 10_000 });
+  await copia(elencata);
+});
+
 test('#974.1 dopo /home la home mostra le stesse righe che mostra ricaricata', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
