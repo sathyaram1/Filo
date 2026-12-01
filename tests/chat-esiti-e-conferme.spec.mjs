@@ -727,6 +727,10 @@ test('#1685 il riordino: un no resta un no, e un riordino che non riesce lo sann
     await clickConfirm(page, 'cancel', { timeout: 10_000 });
     const esiti = async () => (await chatCon(app, 'riordina le schede'))?.messages.flatMap((m) => m.esiti || []);
     await expect.poll(async () => (await esiti()).map((v) => `${v.esito}:${v.motivo || ''}`), { timeout: 8_000 }).toEqual([`fallito:${'detto no alla conferma'}`]);
+    // Nel diario la domanda del pannello diventa il no, poi il guasto: una riga sola per il riordino (#2789).
+    const righeRiordino = page.locator('.dash-activity .dash-activity-row');
+    await expect(righeRiordino.filter({ hasText: 'detto no alla conferma' })).toHaveCount(1, { timeout: 5_000 });
+    await expect(righeRiordino.filter({ hasText: 'Conferma chiesta' })).toHaveCount(0);
     await page.waitForTimeout(800);
     expect((await chiamateAlModello(app)).length, 'un no non fa ripartire il lavoro').toBe(2);
     await btn.click();
