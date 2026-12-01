@@ -221,10 +221,10 @@ test('un ciclo infinito o la memoria piena fermano solo la pagina: la home rispo
     await expect(ferme).toHaveCount(2, { timeout: 40000 });
     await expect(ferme.first()).toContainText('La pagina non risponde.');
     expect(await aperte(app)).toHaveLength(0);
+    await fotoComposta(app, 'pagine-nelle-bolle-ferma.png');
     // «Riprova» la riapre da capo.
     await ferme.first().getByRole('button', { name: 'Riprova' }).click();
     await expect.poll(() => aperte(app), { timeout: 10000 }).toHaveLength(1);
-    await fotoComposta(app, 'pagine-nelle-bolle-ferma.png');
   } finally {
     await ripristina(app);
   }
