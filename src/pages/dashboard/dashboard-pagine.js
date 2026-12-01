@@ -114,12 +114,12 @@
     }
     elenco.sort((m, n) => m.distanza - n.distanza);
     const pagine = elenco.slice(0, PB.LIMITI.viveMax).map(({ distanza: _d, ...resto }) => resto);
+    // Una transizione che sposta la colonna senza scorrere né cambiare il DOM: un controllo lento finché ci sono pagine.
+    if (!posti.size && giro) { clearInterval(giro); giro = null; } else if (posti.size && !giro) giro = setInterval(pianifica, 400);
     const firma = JSON.stringify(pagine);
     if (firma === mandato) return;
     mandato = firma;
     Promise.resolve(send({ type: MSG.PAGINE_BOLLE_POSA, pagine })).catch(() => {});
-    if (!posti.size && giro) { clearInterval(giro); giro = null; }
-    else if (posti.size && !giro) giro = setInterval(pianifica, 400);
   }
 
   const osserva = typeof ResizeObserver === 'function' ? new ResizeObserver(() => pianifica()) : { observe() {}, unobserve() {} };
