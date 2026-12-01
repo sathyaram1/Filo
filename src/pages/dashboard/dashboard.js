@@ -47,13 +47,12 @@
   let chatId = null;
   // La conversazione riaperta apposta da qui (Cronologia, ?chat=): resta questa anche se altrove se ne scrive un'altra.
   let chatScelta = null;
-  // La conversazione di un'altra app (Editor, Mazzi, Aiuto) aperta per ultima nel filo di questa scheda (#974.1).
-  let chatAppInVista = null;
-  // Quelle uscite di vista (scambio richiuso, conversazione chiusa, /clear): il turno dopo le toglie dal tratto del modello.
-  const appFuoriVista = new Set();
+  // Le conversazioni di altre app (Editor, Mazzi, Aiuto) aperte adesso nel filo di questa scheda: ogni turno le manda
+  // tutte, e il modello ha davanti solo loro (#974.1). Una conversazione chiusa le toglie, finché non si riaprono.
+  const appInVista = new Set();
   function vistaApp(id, si = true) {
-    if (si) { chatAppInVista = id; appFuoriVista.delete(id); return; }
-    if (id && chatAppInVista === id) { chatAppInVista = null; appFuoriVista.add(id); }
+    if (!id) return;
+    if (si) appInVista.add(id); else appInVista.delete(id);
   }
   let sending = false;
   // L'utente ha scritto in questa scheda: da qui in poi c'è una conversazione da non interrompere (l'accoglienza aspetta).
