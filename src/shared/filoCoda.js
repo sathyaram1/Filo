@@ -55,6 +55,9 @@
     if (m.role === 'filo' && Array.isArray(m.fonti) && m.fonti.length) v.fonti = m.fonti.slice();
     // Le immagini della risposta (#2272): riaperta, la bolla le rimette al loro posto.
     if (m.role === 'filo' && Array.isArray(m.immagini) && m.immagini.length) v.immagini = m.immagini.slice();
+    // Le pagine della risposta (#2385): alla home basta quale, il codice lo prende il main dall'archivio.
+    if (m.role === 'filo' && Array.isArray(m.pagine) && m.pagine.length) v.pagine = m.pagine.map((p) => ({ id: p.id, titolo: p.titolo }));
+    if (m.role === 'user' && m.dallaPagina === true) v.dallaPagina = true;
     if (c.onboarding) v.onboarding = true;
     const disp = Array.isArray(c.dispositivi) ? c.dispositivi[i] : '';
     if (qui && disp && disp !== qui) v.altrove = true;
