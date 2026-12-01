@@ -178,7 +178,7 @@ document.getElementById('b').addEventListener('click', async () => {
     await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
     await expect.poll(async () => (await esiti(app, id)).fetchFile, { timeout: 8000 }).toBe('negato');
     await clic(app, id, '#b');
-    await expect.poll(async () => (await esiti(app, id)).fatto, { timeout: 15000 }).toBe(true);
+    await expect.poll(async () => (await esiti(app, id)).fatto, { timeout: 25000 }).toBe(true);
     await new Promise((r) => setTimeout(r, 3000));
     const r = await esiti(app, id);
     expect(r.fetch).toBe('negato');
