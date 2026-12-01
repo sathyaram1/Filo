@@ -76,8 +76,9 @@ async function fotoComposta(app, nome) {
         }
       }
     }
-    require('node:fs').writeFileSync(file, nativeImage.createFromBitmap(buf, { width: W, height: H }).toPNG());
-  }, join(SHOTS, nome));
+    return nativeImage.createFromBitmap(buf, { width: W, height: H }).toPNG().toString('base64');
+  });
+  writeFileSync(join(SHOTS, nome), Buffer.from(png, 'base64'));
 }
 
 const CELLULA = `<!doctype html><html><head><style>
