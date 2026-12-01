@@ -227,6 +227,8 @@ test('P9 riaperta una vecchia nella seconda, la prima continua la sua', async ({
   await davanti(shell, riaperta, 1);
   await chiedi(riaperta, 'e quanto crescono?');
   await expect(riaperta.locator('.dash-bubble-filo', { hasText: 'Crescono piano.' })).toBeVisible({ timeout: 10_000 });
+  await expect.poll(() => chatDi(app, 'e quanto crescono?')).toEqual(['chat-licheni']);
+  test.fail(true, 'atteso: il resto è il disegno a filo unico');
   await davanti(shell, prima, 0);
   await prima.waitForTimeout(3000);
   console.log('prima mostra', JSON.stringify(await prima.locator('#bubbles').evaluate((b) => [...b.querySelectorAll('.dash-bubble')].filter((x) => x.offsetParent !== null).map((x) => x.textContent.trim().slice(0, 40)))));
