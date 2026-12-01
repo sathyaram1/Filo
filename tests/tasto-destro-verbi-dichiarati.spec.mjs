@@ -61,13 +61,29 @@ test('«Scheda bloccata»: nel tasto destro dell\'avviso «Sblocca e chiudi» ha
   await expect(carta).toBeVisible({ timeout: 8_000 });
   await carta.click({ button: 'right' });
   await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Sblocca e chiudi'));
-  const menu = await menuAperto(app);
-  const avviso = (await celle(menu)).find((c) => c.label === 'Sblocca e chiudi');
+  let menu = await menuAperto(app);
+  const tutte = await celle(menu);
+  const avviso = tutte.find((c) => c.label === 'Sblocca e chiudi');
   expect(avviso.verbo).toBe('close');
   expect(avviso.nome).toBe('Sblocca e chiudi · C');
   expect(avviso.svg).toBe(linguetta.svg);
+  // Due X uguali non dicono quale chiude cosa: «Chiudi» l'avviso sta nel menu dell'icona, come nella home.
+  expect(new Set(tutte.map((c) => c.svg)).size).toBe(tutte.length);
+  expect(tutte.map((c) => c.label)).not.toContain('Chiudi');
   await fotoDelMenu(app, 'tests/.shots/verbi-dichiarati-scheda-bloccata.png');
-  await scegli(app, 'Sblocca e chiudi');
+  await menu.locator('.cella[aria-label="Sblocca e chiudi"]').click({ button: 'right' });
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Chiudi') && !v.some((x) => x.testo === 'Sblocca e chiudi'));
+  await scegli(app, 'Chiudi');
+  await expect(vista.locator('.shell-notif.show', { hasText: 'Scheda bloccata' })).toHaveCount(0, { timeout: 5_000 });
+  expect((await schede(app)).ids).toContain(id);
+
+  // Di nuovo l'avviso: il clic sull'icona sblocca e chiude la scheda.
+  await shell.locator(`.tab[data-id="${id}"]`).click({ button: 'middle' });
+  await expect(carta).toBeVisible({ timeout: 8_000 });
+  await carta.click({ button: 'right' });
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Sblocca e chiudi'));
+  menu = await menuAperto(app);
+  await menu.locator('.cella[aria-label="Sblocca e chiudi"]').click();
   await expect.poll(() => schede(app).then((s) => s.ids.includes(id)), { timeout: 8_000 }).toBe(false);
 });
 
