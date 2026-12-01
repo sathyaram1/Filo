@@ -104,6 +104,17 @@
     return s.slice(a + inizio.length, b).replace(/^\n/, '').replace(/\n$/, '');
   }
 
+  // Un valore che uscirebbe e non sta né nel codice che il modello ha scritto né nelle parole dell'utente di quel turno:
+  // l'ha digitato qualcuno nella pagina o l'ha calcolato il suo codice, e vale come scritto dal modello dal nulla.
+  function nataNellaPagina(valore, { html = '', richiesta = '' } = {}) {
+    const v = testo(valore).trim();
+    if (!v) return false;
+    const sorgente = testo(html).replace(/&amp;/gi, '&');
+    return !sorgente.includes(v) && !testo(richiesta).includes(v);
+  }
+  // Il turno che ha scritto la pagina aveva letto testo di altri: ogni indirizzo segue la regola di quello scritto.
+  const sporca = (fonti) => (Array.isArray(fonti) ? fonti : []).some((f) => f && Number(f.classe) >= 3);
+
   // Un gesto vero dell'utente nella pagina, dagli eventi d'ingresso che vede il main: clic, Invio o spazio.
   function eGesto(input) {
     const t = input && input.type;
