@@ -69,7 +69,7 @@ test('esplora 2', async ({ app }) => {
   log.push('dopo cronologia su chat ' + await mappa(page) + ' input=' + JSON.stringify(await page.locator('#input').inputValue().catch(() => '?')) + ' html=' + (await page.evaluate(() => (document.querySelector('#input')?.innerHTML || '').slice(0, 200))));
   await page.screenshot({ path: `${SHOTS}/v2781-chat.png` });
   // tema scuro durante il trascinamento
-  await app.evaluate(async () => { const s = await globalThis.SN_STORAGE.getSettings(); await globalThis.SN_STORAGE.saveSettings?.({ ...s, theme: 'dark' }); });
+  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }); });
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
   await expect(page.locator('#altroPiu')).toBeVisible({ timeout: 10_000 });
