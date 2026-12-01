@@ -43,7 +43,7 @@ test('A conversazione dell’Editor di dieci giorni fa ritrovata con «Cerca nel
   const trovato = page.locator('#cercaRisultati .dash-cerca-msg').first();
   await expect(trovato).toBeVisible({ timeout: 10_000 });
   await trovato.click();
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(2000);
   mkdirSync(SHOTS, { recursive: true });
   await page.screenshot({ path: `${SHOTS}/1692-g2-cercata.png` });
   // se la riga è chiusa la si apre come farebbe l'utente
