@@ -179,3 +179,58 @@ test('P11 dopo /clear la home mostra le stesse righe che mostra ricaricata', asy
   await ripristina(app);
 });
 
+const chatDi = (app, testo) => app.evaluate(async (_e, t) => (await globalThis.SN_IL_FILO.chats())
+  .filter((c) => !c.app && c.messages.some((m) => m.text === t)).map((c) => c.id), testo);
+
+test('P8 chiusa la conversazione nella prima home, la seconda non la continua', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const prima = await home(app);
+  const seconda = await openTab('filo://newtab/');
+  await expect(seconda.locator('#input')).toBeVisible();
+  await davanti(shell, prima, 0);
+  await modelloFinto(app, [...GIA_QUI, { text: 'Nuova risposta.' }]);
+  await chiedi(prima, 'portami alla home');
+  await expect(prima.locator('.dash-bubble-filo', { hasText: 'Sei già qui' })).toBeVisible({ timeout: 10_000 });
+  await prima.locator('.dash-action-btn', { hasText: 'Chiudi la conversazione' }).click();
+  await expect(prima.locator('.dash-action-btn', { hasText: 'Conversazione chiusa' })).toBeVisible();
+  const [chiusa] = await chatDi(app, 'portami alla home');
+  await davanti(shell, seconda, 1);
+  await seconda.waitForTimeout(1000);
+  await chiedi(seconda, 'domanda dopo la chiusura');
+  await expect(seconda.locator('.dash-bubble-filo', { hasText: 'Nuova risposta.' })).toBeVisible({ timeout: 10_000 });
+  const dove = await chatDi(app, 'domanda dopo la chiusura');
+  console.log('chiusa', chiusa, 'nuova in', JSON.stringify(dove));
+  expect(dove).not.toContain(chiusa);
+  await ripristina(app);
+});
+
+test('P9 riaperta una vecchia nella seconda, la prima continua la sua', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await app.evaluate(async () => {
+    await globalThis.SN_FILO_CHATS.append('chat-licheni', { role: 'user', text: 'parlami dei licheni' });
+    await globalThis.SN_FILO_CHATS.append('chat-licheni', { role: 'filo', text: 'Sono funghi e alghe insieme.' });
+  });
+  const prima = await home(app);
+  await modelloFinto(app, [{ text: 'Le orche cacciano in gruppo.' }, { text: 'Crescono piano.' }, { text: 'Anche i delfini.' }]);
+  await davanti(shell, prima, 0);
+  await chiedi(prima, 'come cacciano le orche?');
+  await expect(prima.locator('.dash-bubble-filo', { hasText: 'Le orche cacciano' })).toBeVisible({ timeout: 10_000 });
+  await expect(prima.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+  const [orche] = await chatDi(app, 'come cacciano le orche?');
+  const riaperta = await openTab('filo://newtab/?chat=chat-licheni');
+  await expect(riaperta.locator('#input')).toBeVisible();
+  await davanti(shell, riaperta, 1);
+  await chiedi(riaperta, 'e quanto crescono?');
+  await expect(riaperta.locator('.dash-bubble-filo', { hasText: 'Crescono piano.' })).toBeVisible({ timeout: 10_000 });
+  await davanti(shell, prima, 0);
+  await prima.waitForTimeout(1000);
+  await chiedi(prima, 'e i delfini?');
+  await expect(prima.locator('.dash-bubble-filo', { hasText: 'Anche i delfini' })).toBeVisible({ timeout: 10_000 });
+  const dove = await chatDi(app, 'e i delfini?');
+  console.log('orche', orche, 'delfini in', JSON.stringify(dove));
+  expect(dove).toEqual([orche]);
+  await ripristina(app);
+});
+
