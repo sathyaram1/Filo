@@ -1095,6 +1095,12 @@
     if (actions.some((a) => isType(a, 'ESEGUI_COMANDO') && a._primaVolta)) wrap.appendChild(notaPrimaVolta());
     let hasAck = false;
     for (const a of actions) {
+      // La pagina scritta dal modello (#2385) sta nella bolla, al suo posto: la posa SN_DASH_PAGINE.
+      const pagina = isType(a, 'MOSTRA_PAGINA') && a._executed !== false && a._output && a._output.pagina;
+      if (pagina && global.SN_DASH_PAGINE) {
+        wrap.appendChild(global.SN_DASH_PAGINE.segnaposto({ id: pagina.id, chatId: chat || chatAttuale() || '' }));
+        continue;
+      }
       const told = a && a._callId && shown && shown.has(a._callId);
       // La scelta fra riga e bottone sta in SN_RIGHE_ATTIVITA, la stessa della chat riaperta (#1685.5).
       const anche = RA.rigaEBottoneInsieme(a);
