@@ -13,6 +13,7 @@
       features: [
         { testo: 'Filo può osservare una scheda e fare da solo quello che ci arriva: col tasto destro sulla linguetta scegli «Osserva questa scheda», o chiediglielo, e in un gruppo di WhatsApp Web un amico può scrivere «metti Bohemian Rhapsody su YouTube» e la canzone parte. Quello che arriva e quello che Filo fa li trovi nella sua conversazione nella home; per smettere basta un clic sull\'occhio della linguetta.', segnalazione: 2876 },
         { testo: 'Quando Filo impara qualcosa di te lo vedi subito in chat, «Ho imparato: …», e con la × lo togli. Impara solo da quello che dici o fai tu, non da pagine, documenti o titoli delle schede.', segnalazione: [592, 1543] },
+        { testo: 'Filo può rispondere con una piccola pagina dentro la bolla: uno schema da cliccare, un grafico, uno strumento. I suoi bottoni fanno partire le cose che chiederesti a parole, con le stesse conferme, e non usa la rete.', segnalazione: 2385 },
       ],
       fixes: [
         { testo: 'Nel tasto destro di una scheda le icone non saltano più quando ci passi sopra.', segnalazione: 2782 },
