@@ -921,6 +921,7 @@
     activeMenu.subAnchor = anchorEl;
     activeMenu.subMode = 'anchor';
 
+    separatoriFraVoci(sub);
     placeSub(sub, anchorEl, 'anchor');
     sorveglia(sub);
     attachSubmenuHover(sub);
