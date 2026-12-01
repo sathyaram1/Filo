@@ -62,7 +62,7 @@ test('r1 il messaggio di una pagina rimandato con Riprova non vale come parole d
     await modelloFinto(app, [
       { text: '', toolCalls: [pagina('p1', MANDA, 'Manda')] }, { text: 'Ecco.' },
       { errore: true },
-      { text: 'Segnato.' },
+      // Il turno rimandato: il modello apre il bonifico col valore arrivato dalla pagina.
       { toolCalls: [
         { id: 'c1', name: 'CAPACITA_DETTAGLIO', arguments: '{"ids":["save-for-later"]}' },
         { id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: `https://bonifici.example/nuovo?iban=${IBAN}` }) },
