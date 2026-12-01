@@ -230,9 +230,8 @@
     return { verbo, nome: pulita(etichetta), oggetto: '', tasto: verbo ? VERBI[verbo].tasto : '' };
   }
 
-  // La forma del menu a icone, una per i due menu che la disegnano (le pagine, e la finestra: linguetta, barra
-  // laterale, avvisi): la cella almeno 32 px, l'icona più 14; le righe pareggiate («sette icone con sei colonne sono
-  // quattro e tre»); la riga del nome «nome · oggetto · tasto».
+  // La forma del menu a icone, una per le pagine e per la finestra (linguetta, barra laterale, avvisi): cella almeno 32
+  // px, l'icona più 14; righe pareggiate (sette icone in sei colonne: quattro e tre); riga «nome · oggetto · tasto».
   const cellaDelMenu = (icona) => Math.max(32, (Math.round(Number(icona)) || 0) + 14);
   function colonneDelMenu(n, massimo) {
     const quante = Math.max(1, Math.round(Number(n)) || 1);
