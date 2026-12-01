@@ -995,7 +995,9 @@ class BarraLaterale {
         voci.push({ label: `…e ${altre === 1 ? 'un\'altra pagina' : `altre ${altre} pagine`} ${id === 'back' ? 'più indietro' : 'più avanti'}`, disabled: true, info: true });
       }
       // L'icona stessa è la prima cella, col suo disegno; spenta, il perché sta scritto.
-      if (!pagine.length && !icona.spenta) voci.push({ label: icona.etichetta, icon: icona.icona, action: 'barra:esegui' });
+      if (!pagine.length && !icona.spenta) {
+        voci.push({ label: icona.etichetta, icon: icona.icona, action: 'barra:esegui', ...globalThis.SN_DISPOSIZIONE_ICONE.voceDellIcona(id, icona.etichetta) });
+      }
       else if (!pagine.length && icona.motivo) voci.push({ label: icona.motivo, disabled: true, info: true });
       voci.push(icona.riserva
         ? { label: 'Porta fra le icone in vista', verbo: 'move', action: 'barra:in-vista' }
