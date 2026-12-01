@@ -44,6 +44,34 @@ test('in uno stesso menu due azioni diverse non hanno la stessa icona né lo ste
   }
 });
 
+// #2555.2 — le voci scritte delle pagine e dei menu del main stanno nello stesso menu in combinazioni che nessuna tabella
+// elenca: un disegno vale un'azione sola in tutto l'elenco, e quello generico non è di nessuna.
+test('ogni azione dell\'elenco ha un disegno suo, diverso da tutte le altre', () => {
+  const di = new Map();
+  for (const [id, a] of Object.entries(D.VERBI)) {
+    assert.ok(!di.has(a.icona), `«${id}» e «${di.get(a.icona)}» hanno lo stesso disegno «${a.icona}»`);
+    di.set(a.icona, id);
+  }
+});
+
+test('la voce scritta tiene le sue parole nel nome, e il verbo dichiarato vince sull\'etichetta', () => {
+  assert.deepEqual(D.voceScritta({ label: 'Pausa' }), { verbo: 'pause', nome: 'Pausa', oggetto: '', icona: 'pause', tasto: 'p' });
+  const s = D.voceScritta({ label: 'Spegni: tema scuro' });
+  assert.deepEqual([s.verbo, s.nome, s.oggetto], ['switchOff', 'Spegni', 'tema scuro']);
+  assert.equal(D.voceScritta({ label: 'Annulla' }).verbo, 'undo');
+  const c = D.voceScritta({ label: 'Annulla', verbo: 'cancel' });
+  assert.deepEqual([c.verbo, c.nome, c.icona], ['cancel', 'Annulla', 'cancel']);
+  assert.deepEqual([D.voceScritta({ label: 'Esporta…' }).nome, D.voceScritta({ label: 'Esporta…' }).oggetto], ['Esporta', '']);
+  assert.equal(D.voceScritta({ label: 'Duplica', verbo: 'duplicate', oggetto: 'la scheda' }).oggetto, 'la scheda');
+  assert.equal(D.voceScritta({ label: 'Copiature' }), null);
+});
+
+test('un tasto per icona: quello del verbo, poi una lettera libera del nome; nessuno a chi è spenta', () => {
+  const v = D.tastiUnici([{ nome: 'Duplica', tasto: 'u' }, { nome: 'Blocca', tasto: 'u' }, { nome: 'Chiudi', tasto: 'c', disabled: true },
+    { kind: 'overflow', tasto: 'z' }]);
+  assert.deepEqual(v.map((x) => x.tasto), ['u', 'b', '', 'z']);
+});
+
 test('su un\'immagine dentro un collegamento: apri apre il collegamento, salva salva l\'immagine, copia copia l\'immagine', () => {
   const o = D.CONTESTI.immagine.oggetti;
   assert.deepEqual(o.openTab, ['link']);
