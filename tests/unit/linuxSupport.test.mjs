@@ -186,9 +186,13 @@ test('il lanciatore spegne la gabbia solo dove questo sistema la nega', { skip: 
   chmodSync(join(dove, 'filo'), 0o755);
 
   const manopola = (p) => { try { return leggi(p, 'utf8').trim(); } catch (_) { return null; } };
-  const negata = manopola('/proc/sys/kernel/apparmor_restrict_unprivileged_userns') === '1'
+  const provaDiretta = () => {
+    try { execFileSync('unshare', ['--user', 'true'], { stdio: 'ignore' }); return true; } catch (e) { return e.code === 'ENOENT'; }
+  };
+  const dalleManopole = manopola('/proc/sys/kernel/apparmor_restrict_unprivileged_userns') === '1'
     || manopola('/proc/sys/user/max_user_namespaces') === '0'
     || manopola('/proc/sys/kernel/unprivileged_userns_clone') === '0';
+  const negata = dalleManopole || !provaDiretta();
 
   const uscita = String(execFileSync(join(dove, 'filo'), ['ciao'], { encoding: 'utf8' })).trim();
   assert.ok(uscita.includes('ciao'), 'il lanciatore non passa al programma gli argomenti che ha ricevuto');
