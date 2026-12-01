@@ -95,7 +95,7 @@ class PagineNelleBolle {
   }
 
   _nuova(host, pagina) {
-    const v = { id: pagina.id, pagina, host, vista: null, cornice: null, wc: null, dove: null, ferma: false, fonti: [], gesti: PB().gesti(), battito: 0, altezza: 0 };
+    const v = { id: pagina.id, pagina, host, vista: null, cornice: null, wc: null, dove: null, ferma: false, fonti: [], letti: [], gesti: PB().gesti(), battito: 0, altezza: 0 };
     this.vive.set(v.id, v);
     if (!host._filoPagineSeguita) {
       host._filoPagineSeguita = true;
