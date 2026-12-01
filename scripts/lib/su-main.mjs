@@ -3,8 +3,11 @@
 // Test: tests/unit/suMain.test.mjs.
 
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { leggiTentativo, stampoDi, tentativiSuperati, viviInCima } from './tentativi.mjs';
-import '../../src/shared/verifierRound.js';
+
+// Caricata da chi incrocia, non all'import: dispatch importa questo file anche da una copia degli strumenti senza i moduli condivisi.
+const regoleDeiFile = () => { createRequire(import.meta.url)('../../src/shared/verifierRound.js'); return globalThis.SN_VERIFIER_ROUND; };
 
 const git = (root, args) => execFileSync('git', ['-C', root, '-c', 'core.quotepath=off', ...args], {
   encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
