@@ -157,7 +157,7 @@ test('la barra laterale: le sue icone, la striscia e l\'ora hanno il menu a icon
   await barra.locator('#fisse .ico[data-comando="history"]').click({ button: 'right' });
   menu = await menuAperto(app);
   expect(menu, 'il menu di Memorie non si è aperto').toBeTruthy();
-  let g = await grigliaDelMenu(menu);
+  g = await grigliaDelMenu(menu);
   expect(g.righe, 'voci scritte nel menu della barra laterale').toEqual([]);
   expect(g.celle.map((c) => c.label)).toEqual(['Apri il quaderno delle memorie', 'Cronologia AI']);
   expect(g.celle[0].nome).toBe('Apri · il quaderno delle memorie · A');
