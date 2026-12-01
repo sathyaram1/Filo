@@ -2004,6 +2004,7 @@
         btn.type = 'button';
         btn.className = 'shell-notif-action';
         btn.textContent = a.label;
+        if (typeof a.verbo === 'string' && /^[a-zA-Z]{1,30}$/.test(a.verbo)) btn.dataset.verbo = a.verbo;
         btn.addEventListener('click', () => {
           // Il bottone resta sotto il puntatore mentre la notifica sparisce: un doppio clic
           // ripeterebbe l'azione (due schede da «Apri comunque»).
