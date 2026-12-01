@@ -305,3 +305,19 @@ test('#2590: la consegna di un riallineamento per prove rosse non si annuncia pu
   assert.equal(liscio.riallineamento.giro, 'nessuno');
   assert.match(liscio.riga, /Riallineamento pulito/);
 });
+
+test('#2680.1: il manutentore incrocia con la regola del server, i file di servizio e le prove dei giri esclusi', () => {
+  const rami = [
+    { ramo: 'worker/a', repo: 'app', feedback: ['1'], file: ['src/shared/patchNotes.js', 'PATTERNS.md', 'src/shared/pavimento.js'], fileNuovi: ['tests/verifica/1/giro1-r1-x.spec.mjs', 'src/shared/nuovo.js'] },
+    { ramo: 'worker/s', repo: 'server', feedback: ['2'], file: ['functions/src/routine/incroci.js'], fileNuovi: ['functions/test/verifica-2-giro1-r1-x.test.js'] },
+  ];
+  assert.deepEqual(incroci(rami, ['src/shared/patchNotes.js', 'PATTERNS.md', 'tests/verifica/1/giro1-r1-x.spec.mjs']), [],
+    'il registro delle novità lo tocca ogni ramo e la fusione lo accorda: per il server non è un incrocio, nemmeno qui');
+  assert.deepEqual(incroci(rami, ['src/shared/']).map((r) => r.comuni), [['src/shared/pavimento.js']], 'il file nuovo resta fuori anche dalla cartella');
+  assert.deepEqual(incroci(rami, ['src/shared/nuovo.js', 'filo-security:functions/src/routine/']).map((r) => [r.ramo, r.comuni]),
+    [['worker/a', ['src/shared/nuovo.js']], ['worker/s', ['functions/src/routine/incroci.js']]]);
+  assert.deepEqual(incroci(rami, ['functions/test/verifica-2-giro1-r1-x.test.js']), []);
+  for (const voci of [['src/shared/pavimento.js'], ['src/'], ['filo-security:functions/src/routine/incroci.js']]) {
+    assert.deepEqual(incroci(rami, voci).map((r) => r.comuni), rami.map((r) => R.fileComuni(voci, r)).filter((c) => c.length), 'un conto solo');
+  }
+});
