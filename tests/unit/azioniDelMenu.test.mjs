@@ -189,6 +189,8 @@ test('una voce scritta prende il verbo che fa, non quello di una prima parola si
     'Preferenze': 'settings', 'Preferenze sugli aggiornamenti': 'settings', 'Apri la voce in Preferenze': 'settings',
     'Installa': 'install', 'Riavvia e aggiorna': 'install', 'Decidi': 'decide', 'Cartella': 'folder',
     'Assegna una lettera': 'shortcut', 'Cambia lettera (AA)': 'shortcut', 'Chiudi tutti': 'closeAll', 'Riduci': 'narrow',
+    // #2555.3: «Sblocca e chiudi» chiude (non blocca); le voci con una parte variabile hanno il loro verbo.
+    'Sblocca e chiudi': 'close', 'Sblocca': 'lock', 'Solo owner': 'only', 'Sostituisci con "Rampa"': 'replace',
   };
   for (const [etichetta, verbo] of Object.entries(ATTESI)) assert.equal(D.verboDellEtichetta(etichetta)?.verbo, verbo, etichetta);
 });
