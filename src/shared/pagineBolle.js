@@ -144,15 +144,14 @@
     const sorgente = testo(html).replace(/&amp;/gi, '&');
     return !sorgente.includes(v) && !testo(richiesta).includes(v);
   }
-  // Il turno che ha scritto la pagina aveva letto testo di altri: ogni indirizzo segue la regola di quello scritto.
-  const sporca = (fonti) => (Array.isArray(fonti) ? fonti : []).some((f) => f && Number(f.classe) >= 3);
-
-  // Un gesto vero dell'utente nella pagina, dagli eventi d'ingresso che vede il main: clic, Invio o spazio.
+  // Un gesto vero dell'utente nella pagina, dagli eventi d'ingresso che vede il main: 'clic' vale da sé; 'tasto' (Invio
+  // o spazio) vale solo se la porta conferma che il fuoco sta su un bottone o un link, non su un campo dove si scrive.
   function eGesto(input) {
     const t = input && input.type;
-    if (t === 'mouseDown') return !input.button || input.button === 'left';
-    if (t === 'keyDown' || t === 'rawKeyDown') return input.key === 'Enter' || input.key === ' ';
-    return false;
+    if (t === 'mouseDown') return !input.button || input.button === 'left' ? 'clic' : '';
+    if (t === 'gestureTap') return 'clic';
+    if (t === 'keyDown' || t === 'rawKeyDown') return input.key === 'Enter' || input.key === ' ' ? 'tasto' : '';
+    return '';
   }
   // Un clic vale un'azione: il gesto si consuma, e scade se nessuno lo usa.
   function gesti({ durataMs = LIMITI.gestoMs } = {}) {
