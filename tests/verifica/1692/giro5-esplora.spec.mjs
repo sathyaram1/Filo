@@ -41,6 +41,45 @@ test('chiusa in A con /clear: B scrive una nuova, A la raggiunge', async ({ app,
   console.log('delfini', delfini);
   expect(balene[0]).not.toBe(orche);
   expect(delfini).toEqual(balene);
+  // Ognuna vede anche lo scambio fatto nell'altra.
+  await expect(a.locator('#bubbles', { hasText: 'Le balene filtrano' })).toHaveCount(1, { timeout: 10_000 });
+  await davanti(shell, b, 1);
+  await expect(b.locator('#bubbles .dash-bubble-filo', { hasText: 'Anche i delfini' })).toBeVisible({ timeout: 10_000 });
+  await expect(b.locator('#bubbles .dash-bubble-user', { hasText: 'e i delfini?' })).toBeVisible({ timeout: 10_000 });
+  await ripristina(app);
+});
+
+test('due schede, filo condiviso: dopo l\'adozione ognuna vede le risposte date nell\'altra', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const a = await home(app);
+  const b = await openTab('filo://newtab/');
+  await expect(b.locator('#input')).toBeVisible();
+  await modelloFinto(app, [{ text: 'Le orche cacciano in gruppo.' }, { text: 'Le balene filtrano il krill.' }, { text: 'Anche i delfini.' }, { text: 'Gli squali no.' }]);
+  await davanti(shell, a, 0);
+  await chiedi(a, 'come cacciano le orche?');
+  await expect(a.locator('.dash-bubble-filo', { hasText: 'Le orche cacciano' })).toBeVisible({ timeout: 10_000 });
+  await expect(a.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+  await davanti(shell, b, 1);
+  await chiedi(b, 'e le balene?');
+  await expect(b.locator('.dash-bubble-filo', { hasText: 'Le balene filtrano' })).toBeVisible({ timeout: 10_000 });
+  await expect(b.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+  await davanti(shell, a, 0);
+  await expect(a.locator('#bubbles .dash-bubble-filo', { hasText: 'Le balene filtrano' })).toBeVisible({ timeout: 10_000 });
+  await chiedi(a, 'e i delfini?');
+  await expect(a.locator('.dash-bubble-filo', { hasText: 'Anche i delfini' })).toBeVisible({ timeout: 10_000 });
+  await expect(a.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+  await davanti(shell, b, 1);
+  await expect(b.locator('#bubbles .dash-bubble-user', { hasText: 'e i delfini?' })).toBeVisible({ timeout: 10_000 });
+  await expect(b.locator('#bubbles .dash-bubble-filo', { hasText: 'Anche i delfini' })).toBeVisible({ timeout: 10_000 });
+  await chiedi(b, 'e gli squali?');
+  await expect(b.locator('.dash-bubble-filo', { hasText: 'Gli squali no' })).toBeVisible({ timeout: 10_000 });
+  await davanti(shell, a, 0);
+  await expect(a.locator('#bubbles .dash-bubble-filo', { hasText: 'Gli squali no' })).toBeVisible({ timeout: 10_000 });
+  const testi = (p) => p.locator('#bubbles .dash-bubble-user, #bubbles .dash-bubble-filo').allInnerTexts();
+  console.log('A', JSON.stringify(await testi(a)));
+  console.log('B', JSON.stringify(await testi(b)));
+  await a.screenshot({ path: 'tests/.shots/1692-g5-adozione-a.png' });
   await ripristina(app);
 });
 
