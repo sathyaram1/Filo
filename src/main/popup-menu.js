@@ -640,8 +640,9 @@ function partiDellaGriglia(entries) {
 const dettoDi = (v) => disposizione().rigaDelNome(v);
 function misuraGriglia(entries) {
   const p = partiDellaGriglia(entries);
-  // Larga quanto il nome più lungo nella sua riga («nome · oggetto · tasto»), o la riga che informa.
-  const larghezza = Math.max(MENU_MIN_W, p.colonne * p.m.cella + 24,
+  // Larga quanto il nome più lungo nella sua riga («nome · oggetto · tasto»), o la riga che informa. Una cella porta
+  // con sé i 2 px di spazio fra le celle: la cella è quella delle pagine, intera (#2555.3).
+  const larghezza = Math.max(MENU_MIN_W, p.colonne * (p.m.cella + 2) + 24,
     ...p.voci.map((v) => 28 + Math.ceil(dettoDi(v).length * 7)),
     ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)),
     p.righe.length ? computeMenuWidth(p.righe) : 0);
