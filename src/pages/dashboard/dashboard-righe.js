@@ -308,6 +308,7 @@
           const via = m.cancellata || m.nascosta;
           // Nascosta altrove: al suo posto resta «Rimetti», come col tasto destro (#1295).
           if (m.nascosta && global.SN_DASH_CODA && global.SN_DASH_CODA.nascostaAltrove) global.SN_DASH_CODA.nascostaAltrove(via);
+          inVista(righe.get(via), false);
           righe.get(via).el.remove();
           righe.delete(via);
           vuoto();
