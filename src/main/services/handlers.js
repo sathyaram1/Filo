@@ -712,6 +712,7 @@ const AZIONI = Object.freeze(Object.assign(Object.create(null),
   require('./azioni/impostazioni'),
   require('./azioni/sistema'),
   require('./azioni/immagini'),
+  require('./azioni/pagine'),
 ));
 
 // Registro degli handler per dominio: ogni modulo sotto handlers/ registra i suoi tipi e
