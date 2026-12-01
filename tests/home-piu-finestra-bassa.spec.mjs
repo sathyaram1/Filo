@@ -71,6 +71,16 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
   await expect(page.locator('#altroFuori')).toBeHidden();
   await expect(piu).toHaveAttribute('aria-expanded', 'false');
   await page.locator('#right').evaluate((c) => { c.scrollTop = 0; });
+  await page.evaluate(() => {
+    window.__log = [];
+    const c = document.getElementById('right');
+    const sb = c.scrollBy.bind(c);
+    c.scrollBy = (o) => { window.__log.push(['scrollBy', JSON.stringify(o), c.scrollTop, performance.now() | 0]); sb(o); };
+    const si = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (o) { window.__log.push(['siv', this.id || this.className, JSON.stringify(o), new Error().stack.split('\n').slice(2, 5).join('|')]); return si.call(this, o); };
+    c.addEventListener('scroll', () => window.__log.push(['scroll', c.scrollTop, performance.now() | 0]));
+    for (const t of ['mousedown', 'mouseup', 'click', 'focusin']) document.addEventListener(t, (e) => window.__log.push([t, e.target.id || e.target.className, e.isTrusted, performance.now() | 0]), true);
+  });
   await piu.click({ button: 'right' });
   const menu = menuDi(page);
   await expect(menu.voce('Mostra i tasti fuori vista').first()).toBeVisible();
