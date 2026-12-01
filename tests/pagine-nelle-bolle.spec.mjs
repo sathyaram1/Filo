@@ -175,7 +175,7 @@ e('node', typeof require === 'undefined' && typeof process === 'undefined');
 e('porta', Object.keys(window.filo).sort().join(','));
 e('runtime', !(window.chrome && window.chrome.runtime && window.chrome.runtime.sendMessage));
 setTimeout(() => { try { document.getElementById('f').submit(); } catch (_) {} }, 300);
-setTimeout(() => { window.open('${u}/open'); location.href = '${u}/loc'; }, 600);
+setTimeout(() => { window.open('${u}/open'); location.href = '${u}/loc'; e('aperture', true); }, 600);
 document.getElementById('b').addEventListener('click', async () => {
   document.getElementById('dl').click();
   await no('geo', () => new Promise((ok, ko) => navigator.geolocation.getCurrentPosition(ok, ko)));
