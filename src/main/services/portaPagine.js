@@ -1,0 +1,180 @@
+// La porta delle pagine nelle bolle (#2385): l'archivio delle pagine scritte e quello che una pagina chiede a Filo.
+// Non apre né posa le pagine (src/main/pagineNelleBolle.js); le regole pure stanno in src/shared/pagineBolle.js e la
+// decisione su ogni azione resta del dispatch (eseguiAzioneFilo), col turno che ha scritto la pagina.
+
+const crypto = require('node:crypto');
+
+const PB = () => globalThis.SN_PAGINE_BOLLE;
+const MSG = () => globalThis.SN_MSG.MSG;
+
+// Le pagine scritte in questa sessione, anche in incognito dove l'archivio non scrive su disco; le altre si cercano
+// nella loro chat. Oltre il tetto si scordano le più vecchie: l'archivio le ha.
+const scritte = new Map();
+const SCRITTE_MAX = 500;
+
+function nuova({ html, titolo, stato, chatId = '' }) {
+  const p = { id: crypto.randomBytes(16).toString('hex'), titolo, html, stato, chatId };
+  scritte.set(p.id, p);
+  while (scritte.size > SCRITTE_MAX) scritte.delete(scritte.keys().next().value);
+  return p;
+}
+const daSalvare = (ids) => ids.map((id) => scritte.get(id)).filter(Boolean);
+
+// La pagina come l'ha scritta il turno: mai dalla home, che dice solo quale.
+async function trova(id, chatId) {
+  if (!PB().idValido(id)) return null;
+  if (scritte.has(id)) return scritte.get(id);
+  if (typeof chatId !== 'string' || !chatId) return null;
+  let c = null;
+  try { c = await globalThis.SN_FILO_CHATS.get(chatId); } catch (_) { c = null; }
+  for (const m of (c && Array.isArray(c.messages)) ? c.messages : []) {
+    const p = m && m.role === 'filo' && Array.isArray(m.pagine) ? m.pagine.find((x) => x && x.id === id) : null;
+    if (p) return { ...p, chatId };
+  }
+  return null;
+}
+
+// ── la porta ───────────────────────────────────────────────────────────────
+// `vivo` è la pagina aperta (src/main/pagineNelleBolle.js): `pagina`, `host` (la home), `fonti` (quello che ha letto da
+// quando è partita), `gesti`.
+
+const senzaSegniDelMain = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {})
+  .filter(([k]) => !k.startsWith('_') && k !== 'type'));
+
+// Lo strumento come lo chiama il modello ("impostazioni", { azione: "estetica", … }) o il tipo del registro.
+function azioneDa(tipo, parametri) {
+  const T = globalThis.SN_ACTION_TOOLS;
+  const L = globalThis.SN_ACTION_LEVELS;
+  const p = senzaSegniDelMain(parametri);
+  const nome = String(tipo || '').trim();
+  const viaStrumento = T && T.AZIONI[nome] && typeof p.azione === 'string' ? T.AZIONI[nome][p.azione] : '';
+  if (viaStrumento) {
+    const { azione: _a, ...resto } = p;
+    return { type: viaStrumento, ...resto };
+  }
+  const up = nome.toUpperCase();
+  return L && L.REGISTRY[up] ? { ...p, type: up } : null;
+}
+
+function nonPuo(errore) { return { ok: false, errore }; }
+
+async function contesto(vivo) {
+  const host = vivo.host;
+  if (!host || host.isDestroyed()) return null;
+  return require('../ipc').comeDallaPagina(host);
+}
+
+const FRASE_NATA = 'Il valore che uscirebbe non l\'hai scritto tu e non era nella pagina com\'è stata scritta: l\'ha digitato '
+  + 'qualcuno nella pagina o l\'ha calcolato il suo codice.';
+const CON_INDIRIZZO = new Set(['NAVIGA', 'LEGGI_PAGINA', 'ESEGUI_COMANDO']);
+
+async function azione(vivo, tipo, parametri) {
+  if (!vivo.gesti.consuma()) return nonPuo('Serve un clic nella pagina: un\'azione parte solo da un gesto dell\'utente.');
+  const action = azioneDa(tipo, parametri);
+  if (!action) return nonPuo('Azione sconosciuta.');
+  if (PB().TIPI_ESCLUSI.includes(action.type)) return nonPuo('Questa azione si chiede nella chat, non da una pagina.');
+  const ctx = await contesto(vivo);
+  if (!ctx) return nonPuo('La chat che contiene la pagina non è più aperta.');
+  const { pagina } = vivo;
+  const fontiLette = [...pagina.stato.fonti, ...vivo.fonti];
+  const richiesta = pagina.stato.richiesta;
+  // La regola sugli indirizzi (#553) e sui valori nati nella pagina: la calcola il main, mai la pagina.
+  const L = globalThis.SN_ACTION_LEVELS;
+  const esce = L.uscitaDi(action);
+  const valore = action.type === 'ESEGUI_COMANDO' ? String(action.comando ?? action.command ?? action.cmd ?? '') : esce;
+  const nata = !!esce && PB().nataNellaPagina(valore, { html: pagina.html, richiesta });
+  if (esce && CON_INDIRIZZO.has(action.type) && (nata || PB().sporca(fontiLette))) action._nonCompare = true;
+  const opzioni = {
+    sender: ctx.sender, contesto: [], fontiLette, parole: richiesta, richiesta, domanda: '', chatNelFilo: pagina.chatId || '',
+    origine: 'chat', chiesta: true, daPagina: true, confermaPerche: nata ? FRASE_NATA : '',
+  };
+  const { executeFiloAction } = require('./autonomiaFonti');
+  let r = await ctx.esegui(() => executeFiloAction({ ...action }, opzioni));
+  if (r && r.needsConfirm) {
+    const ok = await chiediConferma(vivo, r);
+    if (!ok) return { ok: false, rifiutata: true, errore: 'L\'utente ha detto no.' };
+    r = await ctx.esegui(() => executeFiloAction({ ...action }, { ...opzioni, confirmed: true }));
+  }
+  // Quello che entra dalla porta conta come una lettura del modello, per tutta la vita del processo.
+  const f = L.fonteDi({ ...action, _output: r && r.output });
+  if (f) segnaLettura(vivo, f);
+  if (!r || !r.executed) {
+    const out = r && r.output;
+    return nonPuo(String((out && (out.error || out.frase)) || (r && r.error) || 'L\'azione non è partita.'));
+  }
+  return { ok: true, esito: copiabile(r.output) };
+}
+
+function segnaLettura(vivo, f) {
+  const voce = { classe: f.classe, campo: f.campo || null, chiave: String(f.chiave || ''), motivo: String(f.motivo || '') };
+  if (!vivo.fonti.some((x) => x.chiave === voce.chiave && x.classe === voce.classe)) vivo.fonti.push(voce);
+}
+
+const copiabile = (x) => {
+  try { return x === undefined ? null : JSON.parse(JSON.stringify(x)); } catch (_) { return null; }
+};
+
+// La conferma la mostra la home, fuori dalla pagina, e dice da dove viene la richiesta.
+const attese = new Map(); // id → { host, risolvi }
+function chiediConferma(vivo, r) {
+  const host = vivo.host;
+  const id = crypto.randomBytes(8).toString('hex');
+  const da = `La richiesta viene dalla pagina «${vivo.pagina.titolo}» nella chat, non da un tuo messaggio.\n\n`;
+  return new Promise((risolvi) => {
+    const chiudi = (ok) => {
+      if (!attese.has(id)) return;
+      attese.delete(id);
+      try { host.removeListener('destroyed', via); host.removeListener('did-navigate', via); } catch (_) {}
+      risolvi(ok === true);
+    };
+    const via = () => chiudi(false);
+    attese.set(id, { host, chiudi });
+    try { host.once('destroyed', via); host.once('did-navigate', via); } catch (_) {}
+    try {
+      require('./impostazioniPerOrigine').spingiAllaScheda(host, {
+        type: MSG().PAGINE_BOLLE_CONFERMA, id, pagina: vivo.pagina.id, livello: r.needsConfirm,
+        testo: `${da}${r.describe || ''}`, parti: [da, ...(Array.isArray(r.parti) ? r.parti : [])], avviso: r.avviso || '',
+      });
+    } catch (_) { chiudi(false); }
+  });
+}
+// La risposta vale solo dalla home a cui è stata chiesta.
+function rispostaConferma(wc, id, ok) {
+  const a = attese.get(String(id || ''));
+  if (!a || a.host !== wc) return false;
+  a.chiudi(ok === true);
+  return true;
+}
+
+async function chiedi(vivo, t) {
+  if (!vivo.gesti.consuma()) return nonPuo('Serve un clic nella pagina: un messaggio parte solo da un gesto dell\'utente.');
+  const c = PB().controllaChiedi(t);
+  if (!c.ok) return nonPuo(c.errore);
+  const host = vivo.host;
+  if (!host || host.isDestroyed()) return nonPuo('La chat che contiene la pagina non è più aperta.');
+  require('./impostazioniPerOrigine').spingiAllaScheda(host, {
+    type: MSG().PAGINE_BOLLE_CHIEDI, id: vivo.pagina.id, chatId: vivo.pagina.chatId || '', testo: c.testo,
+    messaggio: PB().perIlModello(c.testo, vivo.pagina.titolo),
+  });
+  return { ok: true };
+}
+
+const FONTE_SCHEDE = Object.freeze({ classe: 3, campo: 'web', chiave: 'pagina:schede', motivo: 'la pagina ha letto i titoli delle schede aperte, scritti dai siti' });
+async function leggi(vivo, cosa) {
+  const k = String(cosa || '').trim().toLowerCase();
+  if (!PB().LETTURE.includes(k)) return nonPuo(`Si può leggere solo ${PB().LETTURE.join(' o ')}.`);
+  const ctx = await contesto(vivo);
+  if (!ctx) return nonPuo('La chat che contiene la pagina non è più aperta.');
+  if (k === 'tema') {
+    let s = {};
+    try { s = await ctx.esegui(() => globalThis.SN_STORAGE.getSettings()); } catch (_) {}
+    const { resolveTheme } = require('./impostazioniEffettive');
+    return { ok: true, esito: { scuro: resolveTheme(s) === 'dark', token: copiabile(s.themeTokens || {}) || {} } };
+  }
+  const tm = ctx.sender.win && ctx.sender.win._filoTabs;
+  const schede = tm ? tm.tabs.filter((t) => !t.isInternal).map((t) => ({ titolo: String(t.title || ''), url: String(t.url || '') })) : [];
+  if (schede.length) segnaLettura(vivo, FONTE_SCHEDE);
+  return { ok: true, esito: schede };
+}
+
+module.exports = { nuova, daSalvare, trova, azione, chiedi, leggi, rispostaConferma, azioneDa };
