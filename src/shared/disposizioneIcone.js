@@ -88,7 +88,7 @@
     apply: v('Applica', 'check', 'a', 'applicare', ['applica']),
     archive: v('Archivia', 'broom', 'v', 'archiviare', ['archivia']),
     trust: v('Fiducia', 'user', 'f', 'segnare fidato', ['segna fidata', 'segna fidato']),
-    narrow: v('Restringi', 'shrink', 'r', 'restringere', ['restringi']),
+    narrow: v('Restringi', 'shrink', 'r', 'restringere', ['restringi', 'riduci']),
     back: v('Torna', 'back', 'b', 'tornare', ['torna']),
     wait: v('Aspetta', 'hourglass', 'w', 'aspettare', ['aspetta']),
     discuss: v('Discuti', 'discuss', 'd', 'discutere', ['discutiamone', 'discuti']),
