@@ -297,7 +297,7 @@
     const inAltro = voci(altro);
     const scritte = unisci(vociScritte(aperta.scritte), inFila, inAltro);
     const griglia = [...scritte, ...inFila];
-    tastiUnici([...griglia, ...inAltro]);
+    Disp.tastiUnici([...griglia, ...inAltro]);
     const items = [...griglia, {
       kind: 'overflow',
       icon: global.SN_ICONS.plus(16),
