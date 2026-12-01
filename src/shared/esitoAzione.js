@@ -707,8 +707,10 @@
   // Un sì o un no dato al bottone dopo il turno prende il posto della voce aperta nella risposta che l'aveva proposta
   // (#1685): riaperta, chat e modello leggono com'è finita lì. Ritorna le voci rimaste senza la loro e gli indici toccati.
   const MOTIVO_NO = 'detto no alla conferma';
+  // La voce di un no dell'utente: viaggia con la ripresa accanto agli OK, ma da sola non la fa partire (#1685.4).
+  const soloNo = (v) => !!v && v.esito === FALLITO && v.motivo === MOTIVO_NO;
   const aperta = (w, type) => !!w && w.type === type
-    && (w.esito === CHIESTO || w.esito === PROPOSTO || (w.esito === FALLITO && (w.motivo === MOTIVO_NO || w.riprova === true)));
+    && (w.esito === CHIESTO || w.esito === PROPOSTO || soloNo(w) || (w.esito === FALLITO && w.riprova === true));
   function unisciDopo(messaggi, voci) {
     const resto = [];
     const toccati = [];
