@@ -96,8 +96,8 @@
     }
     gruppi.push(sito);
     gruppi.push([tab.bloccata
-      ? { label: 'Sblocca e chiudi', icon: 'close', action: 'tab-close-sblocca' }
-      : { label: 'Chiudi', icon: 'close', action: 'tab-close' }]);
+      ? { label: 'Sblocca e chiudi', verbo: 'close', oggetto: SCHEDA, action: 'tab-close-sblocca' }
+      : { label: 'Chiudi', verbo: 'close', oggetto: SCHEDA, action: 'tab-close' }]);
     const out = [];
     for (const g of gruppi) {
       if (!g.length) continue;
