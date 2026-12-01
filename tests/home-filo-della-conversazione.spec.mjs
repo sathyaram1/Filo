@@ -360,9 +360,8 @@ test('#974.1 uno scambio lungo dell’Editor aperto nella home vuota scorre con 
   // conto loro quando la finestra è bassa, e non contano.
   const annidati = () => riaperta.evaluate(() => {
     const scorre = (el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1 && el.offsetParent !== null;
-    return [...document.querySelectorAll('body *')].filter((el) => scorre(el) && el.parentElement && el.parentElement.closest('*')
-      && [...document.querySelectorAll('body *')].some((sopra) => sopra !== el && sopra.contains(el) && scorre(sopra)))
-      .map((el) => el.id || el.className);
+    const tutti = [...document.querySelectorAll('body *')].filter(scorre);
+    return tutti.filter((el) => tutti.some((sopra) => sopra !== el && sopra.contains(el))).map((el) => el.id || el.className);
   });
   expect(await riaperta.locator('#bubbles').evaluate((b) => b.scrollHeight > b.clientHeight + 1), 'lo scambio lungo scorre col filo').toBe(true);
   expect(await annidati()).toEqual([]);
