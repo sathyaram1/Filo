@@ -1,4 +1,4 @@
-// #2555.3 — Nel tasto destro a icone della finestra ogni voce fa quello che la sua icona dice: il verbo dichiarato da
+// #2555.3 — Nel tasto destro a icone della finestra ogni voce fa quello che dice la sua icona: il verbo dichiarato da
 // un avviso del main arriva all'angolo e alla carta volata nella home, le icone della barra tengono il loro nome, e la
 // cella ha la stessa misura del menu delle pagine anche dopo un riavvio con le Preferenze cambiate.
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
