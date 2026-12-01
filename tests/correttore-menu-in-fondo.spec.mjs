@@ -41,7 +41,7 @@ async function sottoLaProposta(menu) {
 test('il menu del correttore finisce con la proposta, senza linea né fascia vuota sotto', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   const { page, menu } = await menuSullaParola(app, openTab, testServer);
-  await expect.poll(() => sottoLaProposta(menu)).toEqual({ dopo: [], separatori: 0, fascia: 4 });
+  await expect.poll(() => sottoLaProposta(menu)).toEqual({ dopo: [], separatori: 0, fascia: 0 });
   await page.screenshot({ path: 'tests/.shots/correttore-menu-in-fondo.png' });
 });
 
@@ -53,7 +53,7 @@ test.describe('nello strato sopra la scheda', () => {
     const strato = await paginaDelloStrato(app);
     await expect.poll(async () => (await statoDelloStrato(app))?.pronta).toBe(true);
     const { menu } = await menuSullaParola(app, openTab, testServer);
-    await expect.poll(() => sottoLaProposta(menu)).toEqual({ dopo: [], separatori: 0, fascia: 4 });
+    await expect.poll(() => sottoLaProposta(menu)).toEqual({ dopo: [], separatori: 0, fascia: 0 });
     await strato.screenshot({ path: 'tests/.shots/correttore-menu-in-fondo-strato.png' });
   });
 });
