@@ -229,8 +229,7 @@ test('il lanciatore spegne la gabbia solo dove questo sistema la nega', { skip: 
 
   // `--no-sandbox` scritto da una persona in un terminale è la mossa di chi vede Filo non partire: vale. `script`
   // dà al lanciatore un ingresso da terminale, che la voce di menu non ha.
-  let conTerminale = null;
-  try { execFileSync('script', ['-V'], { stdio: 'ignore' }); conTerminale = true; } catch (_) { conTerminale = false; }
+  const conTerminale = (() => { try { execFileSync('script', ['-V'], { stdio: 'ignore' }); return true; } catch (_) { return false; } })();
   if (conTerminale) {
     const dalTerminale = (args) => String(execFileSync('script',
       ['-qec', [join(dove, 'filo'), ...args].map((a) => `'${a}'`).join(' '), '/dev/null'],
