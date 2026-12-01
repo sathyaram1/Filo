@@ -599,8 +599,12 @@
       // Finché Filo resta aperto le foto mandate stanno in memoria per il modello (#1166): tornano anche a schermo.
       const fotoViste = isUser && Array.isArray(m.fotoInMemoria) ? m.fotoInMemoria.filter((u) => typeof u === 'string' && /^data:image\//i.test(u)) : [];
       const immaginiRisposta = !isUser && Array.isArray(m.immagini) ? m.immagini : null;
-      if (text.trim() || fotoViste.length || archiviati.righe || (immaginiRisposta && immaginiRisposta.length)) {
+      // #2385 — le pagine della risposta, col loro codice salvato; riaperte ripartono da capo.
+      const pagine = !isUser && Array.isArray(m.pagine) ? m.pagine.filter((p) => p && typeof p.id === 'string') : [];
+      if (text.trim() || fotoViste.length || archiviati.righe || (immaginiRisposta && immaginiRisposta.length) || pagine.length) {
         const b = makeBubble({ role: isUser ? 'user' : 'filo', text, markdown: !isUser, fonti: isUser ? null : m.fonti, immagini: immaginiRisposta });
+        if (isUser && m.dallaPagina) Pagine.bollaDallaPagina(b, self.SN_PAGINE_BOLLE.testoDallaPagina(text) || text);
+        for (const p of pagine) b.appendChild(Pagine.segnaposto({ id: p.id, chatId: m.chat || chatId || '' }));
         if (isUser && Array.isArray(m.schede) && m.schede.length && window.SN_SCHEDE_IN_CHAT) {
           window.SN_SCHEDE_IN_CHAT.nellaBolla(b, testoSenzaRiferimenti(text), m.schede, azioniGettone);
           riferimentiNellaBolla(b, text);
