@@ -1110,7 +1110,7 @@
     gira = false;
     piu.appendChild(icona('plus', 20));
     piu.appendChild(el('span', 'dash-altro-nome', fuori.length ? String(fuori.length) : ' '));
-    piu.addEventListener('click', () => { fuoriAperto = !fuoriAperto; disegnaAltro(); });
+    piu.addEventListener('click', () => apriFuori(!fuoriAperto));
     piu.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       apriMenu(e.clientX, e.clientY, [
