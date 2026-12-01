@@ -460,6 +460,12 @@
       doesNot: 'Per una valuta che la Banca centrale europea non pubblica, Filo cerca il cambio sul web e ti dice da dove l\'ha preso.',
     },
     {
+      id: 'pagine-nelle-bolle', title: 'Risposte con una pagina da usare', category: 'assistant',
+      desc: 'Quando una risposta si capisce meglio vedendola o usandola, Filo la scrive come una piccola pagina dentro la sua bolla: lo schema di una cellula dove cliccando un organo compare la spiegazione, un grafico, un piccolo strumento, un bottone che cambia il tema. La pagina è larga quanto la chat e alta quanto il suo contenuto, fino all’altezza dello schermo; oltre scorre dentro. Un bottone della pagina può chiedere a Filo le stesse cose che gli chiedi a parole, o scrivergli in chat: il messaggio compare come «dalla pagina: …». Le pagine restano con la conversazione e si riaprono rileggendola.',
+      invoke: 'Chiediglielo a parole («fammi uno schema cliccabile della cellula», «un convertitore di unità qui in chat»), o lascia decidere a Filo.',
+      doesNot: 'Una pagina non usa la rete: niente immagini, caratteri o dati presi da internet, e non manda niente fuori da sola. Non fa niente senza un tuo clic: un clic fa partire una sola azione, con le stesse conferme che chiederebbe Filo nella conversazione in cui l’ha scritta, e la richiesta dice che viene dalla pagina. Quello che scrivi nei suoi campi non esce senza il tuo OK. Se la pagina si blocca o occupa troppa memoria, Filo la chiude e al suo posto scrive che non risponde, con «Riprova». Lontana dallo schermo, scorrendo la chat, si chiude e riparte da capo quando torna. Le pagine non si condividono con altre persone.',
+    },
+    {
       id: 'history', title: 'Cronologia delle richieste AI', category: 'save',
       desc: 'L’elenco di tutte le richieste fatte all’AI (spiegazioni, traduzioni, aiuto…), senza un limite che tolga le più vecchie, filtrabile e ricercabile, con il costo di ogni richiesta, chi l’ha servita e quanta parte del testo mandato al modello è stata riusata da una richiesta precedente invece di essere rielaborata. Una risposta arrivata da un fornitore che Filo esclude è segnata sulla sua voce, e te lo dice subito anche un avviso sulla pagina, col tasto «Segnala» che apre «Invia feedback» già scritto; cercando il nome di chi l’ha servita trovi le sue voci. Puoi rimuovere una singola voce oppure svuotarla del tutto.',
       invoke: 'Pagina filo://history/history.html. Passa il mouse su una voce e clicca «Rimuovi» per toglierla; «Cancella tutto» svuota l’intera cronologia.',
