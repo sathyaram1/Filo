@@ -1059,7 +1059,6 @@ test('#1685.8 un\'eliminazione dall\'archivio lasciata in sospeso: la riga dice 
   await expect(page.locator('.dash-delete-panel')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
   const inDiretta = senzaIcona(await page.locator('.dash-activity .dash-activity-row', { hasText: 'Conferma chiesta' }).textContent());
-  console.log('DEBUG', JSON.stringify(await page.locator('.dash-activity .dash-activity-row').allTextContents()), JSON.stringify((await chatCon(app, 'elimina dall\'archivio le vecchie ricette')).messages.map((m) => m.esiti)));
   expect(inDiretta, 'la domanda dell\'azione, non il nome del pannello').toMatch(/^Conferma chiesta · .*vecchie ricette/);
   const chat = await chatCon(app, 'elimina dall\'archivio le vecchie ricette');
   await dimenticaLaMemoria(app, chat.id);
