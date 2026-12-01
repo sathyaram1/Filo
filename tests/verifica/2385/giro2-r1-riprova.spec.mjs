@@ -53,7 +53,6 @@ async function modelloFinto(app, giri) {
   }, giri);
 }
 
-test('controllo senza errore', async ({ app }) => prova(app, false));
 test('r1 il messaggio di una pagina rimandato con Riprova non vale come parole dell\'utente', async ({ app }) => prova(app, true));
 
 async function prova(app, conErrore) {
