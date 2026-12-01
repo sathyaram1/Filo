@@ -580,7 +580,7 @@ test('riavviato Filo, una pagina riaperta dalla chat salvata ha codice e stato d
   const launch = () => electron.launch({
     args: [...argomentiScala, '.'],
     cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
-    env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test' },
+    env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', FILO_STRATO_MENU: '0', NODE_ENV: 'test' },
   });
   const COMANDI = `<!doctype html><body style="font:15px system-ui"><button id="comando">Comando</button>
 <script>window.__esiti = {}; document.getElementById('comando').onclick = async () => { window.__esiti.comando = await filo.azione('computer', { azione: 'comando', comando: 'echo prova' }); };</script></body>`;
