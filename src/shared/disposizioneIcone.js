@@ -222,6 +222,26 @@
     return { verbo: id, nome, oggetto: pulita(oggetto) || resto, icona: VERBI[id].icona, tasto: VERBI[id].tasto };
   }
 
+  // Un'icona della barra nel tasto destro (#2555.3): il suo nome intero, mai spezzato in verbo e oggetto («Salva per dopo»
+  // non è Salva), e il tasto del verbo che fa; senza verbo, il tasto lo sceglie tastiUnici dal nome.
+  function voceDellIcona(id, etichetta) {
+    const d = noto(id) ? ICONE[id] : null;
+    const verbo = d && d.verbo && tiene(VERBI, d.verbo) ? d.verbo : '';
+    return { verbo, nome: pulita(etichetta), oggetto: '', tasto: verbo ? VERBI[verbo].tasto : '' };
+  }
+
+  // La forma del menu a icone, una per i due menu che la disegnano (le pagine, e la finestra: linguetta, barra
+  // laterale, avvisi): la cella almeno 32 px, l'icona più 14; le righe pareggiate («sette icone con sei colonne sono
+  // quattro e tre»); la riga del nome «nome · oggetto · tasto».
+  const cellaDelMenu = (icona) => Math.max(32, (Math.round(Number(icona)) || 0) + 14);
+  function colonneDelMenu(n, massimo) {
+    const quante = Math.max(1, Math.round(Number(n)) || 1);
+    const max = Math.max(1, Math.round(Number(massimo)) || quante);
+    return Math.min(max, Math.ceil(quante / Math.ceil(quante / max)));
+  }
+  const rigaDelNome = ({ nome = '', oggetto = '', tasto = '' } = {}) =>
+    [nome, oggetto, tasto ? String(tasto).toUpperCase() : ''].filter(Boolean).join(' · ');
+
   // Un tasto per icona: quello del verbo, o se è già preso una lettera del suo nome ancora libera. Scrive `tasto`.
   function tastiUnici(voci) {
     const presi = new Set();
