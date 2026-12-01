@@ -122,14 +122,17 @@ test('parola sbagliata del dizionario (più proposte): niente linea né fascia v
   await expect(menu.primaCorrezione).toBeVisible();
   await controllaCoda(page, menu, 'dizionario');
   // Le altre proposte stanno nel pannello che apre la freccia della prima: anche lì niente coda vuota.
-  const freccia = menu.primaCorrezione.locator('.sn-menu-correction-more, [class*="more"], [aria-haspopup]').first();
-  if (await freccia.count()) {
-    await freccia.click();
-    await expect(menu.sottomenu.first()).toBeVisible({ timeout: 3000 });
-    await menu.valuta(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
-    await controllaCoda(page, menu, 'dizionario-altre', '.sn-menu-sub');
-  }
+  await codaDellaFreccia(page, menu, 'dizionario-altre');
 });
+
+async function codaDellaFreccia(page, menu, nome) {
+  const freccia = menu.primaCorrezione.locator('.sn-menu-correction-arrow');
+  if (!(await freccia.count())) return;
+  await freccia.click();
+  await expect(menu.sottomenu.first()).toBeVisible({ timeout: 3000 });
+  await menu.valuta(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+  await controllaCoda(page, menu, nome, '.sn-menu-sub');
+}
 
 test('parola sbagliata senza proposte: niente linea né fascia vuota in fondo', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
