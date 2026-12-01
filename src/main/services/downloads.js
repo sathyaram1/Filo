@@ -839,7 +839,7 @@ async function nominaDaSolo(rec) {
     tipo: 'download_nome_dato',
     indirizzo: rec.url,
     actions: [
-      { label: 'Annulla', rimettiNomeDownloadId: rec.id },
+      { label: 'Annulla', verbo: 'undo', rimettiNomeDownloadId: rec.id },
       { label: 'Apri file', openDownloadId: rec.id },
     ],
   }, '');

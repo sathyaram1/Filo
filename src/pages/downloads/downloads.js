@@ -221,7 +221,7 @@
         if (r.state === 'paused') acts.push(['Riprendi', () => resume(r)]);
         else acts.push(['Pausa', () => pause(r)]);
       }
-      acts.push(['Annulla', () => cancel(r)]);
+      acts.push(['Annulla', () => cancel(r), 'cancel']);
     } else if (r.state === 'completed') {
       // Senza il file «Apri file» non ha niente da aprire: restano la cartella e «Ri-scarica».
       if (!r.missing) acts.push(['Apri file', () => openFile(r)]);
@@ -244,7 +244,7 @@
     closeCtxMenu();
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = window.SN_MENU_ICONS;
-    if (I && I.apriVoci && I.apriVoci({ x, y, voci: menuActionsFor(r).map(([label, fn]) => ({ label, onClick: fn })) })) return;
+    if (I && I.apriVoci && I.apriVoci({ x, y, voci: menuActionsFor(r).map(([label, fn, verbo]) => ({ label, onClick: fn, verbo })) })) return;
     scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
     const menu = document.createElement('div');
     menu.className = 'sn-select-pop dl-ctxmenu';

@@ -48,9 +48,14 @@
     if (!/^https?:\/\//i.test(u)) return '';
     try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return ''; }
   }
-  function menu({ azioni = [], indirizzo = '', quante = 1 } = {}) {
+  // `verbi`: quello che ogni pulsante ha dichiarato (`verbo` dell'azione), per l'icona nel tasto destro (#2555.2).
+  function menu({ azioni = [], verbi = [], indirizzo = '', quante = 1 } = {}) {
     const voci = [];
-    (Array.isArray(azioni) ? azioni : []).forEach((etichetta, i) => { if (etichetta) voci.push({ etichetta: String(etichetta), azione: String(i) }); });
+    (Array.isArray(azioni) ? azioni : []).forEach((etichetta, i) => {
+      if (!etichetta) return;
+      const verbo = Array.isArray(verbi) && typeof verbi[i] === 'string' ? verbi[i] : '';
+      voci.push({ etichetta: String(etichetta), azione: String(i), ...(verbo ? { verbo } : {}) });
+    });
     const sito = sitoDi(indirizzo);
     if (sito) voci.push({ etichetta: `Apri ${sito}`, azione: 'apri' });
     if (voci.length) voci.push(null);

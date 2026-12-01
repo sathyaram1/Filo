@@ -23,11 +23,11 @@
     translate: v('Traduci', 'translate', 't', 'tradurre', ['traduci']),
     readAloud: v('Leggi', 'readAloud', 'l', 'leggere ad alta voce', ['leggi', 'ascolta']),
     dictate: v('Detta', 'mic', 'd', 'dettare', ['detta', 'parla']),
-    edit: v('Modifica', 'pencil', 'e', 'modificare', ['modifica', 'correggi', 'cambia']),
+    edit: v('Modifica', 'pencil', 'e', 'modificare', ['modifica', 'correggi', 'cambia', 'scrivi']),
     valuta: v('Valuta', 'checklist', 'r', 'valutare', ['valuta']),
-    correggiTutti: v('Correggi tutto', 'check', 'a', 'correggere', []),
+    correggiTutti: v('Correggi tutto', 'checkAll', 'a', 'correggere', []),
     controlla: v('Controlla', 'readDocument', 't', 'controllare', ['controlla']),
-    annullaCorrezione: v('Annulla', 'undo', 'z', 'annullare la correzione'),
+    annullaCorrezione: v('Annulla', 'undoCorrection', 'z', 'annullare la correzione'),
     bold: v('Grassetto', 'bold', 'b', 'mettere in grassetto'),
     italic: v('Corsivo', 'italic', 'i', 'mettere in corsivo'),
     underline: v('Sottolinea', 'underline', 'u', 'sottolineare', ['sottolinea']),
@@ -36,12 +36,12 @@
     strike: v('Barrato', 'strike', 'w', 'barrare', ['barra']),
     clear: v('Togli stile', 'eraser', 'y', 'togliere la formattazione'),
     save: v('Salva', 'download', 's', 'salvare', ['salva', 'scarica']),
-    openTab: v('Apri', 'openTab', 'a', 'aprire', ['apri', 'riapri', 'vai']),
+    openTab: v('Apri', 'openTab', 'a', 'aprire', ['apri', 'riapri la pagina', 'vai']),
     ask: v('Chiedi', 'sparkles', 'k', 'chiedere a Filo', ['chiedi', 'spiega', 'spiegami']),
     transcribe: v('Trascrivi', 'transcribe', 'r', 'trascrivere', ['trascrivi']),
     saveForLater: v('Per dopo', 'saveForLater', 'd', 'tenere per dopo'),
     share: v('Condividi', 'share', 'p', 'condividere', ['condividi', 'invia']),
-    redeemInvite: v('Invito', 'gift', 'u', 'usare l\'invito', ['usa']),
+    redeemInvite: v('Invito', 'ticket', 'u', 'usare l\'invito', ['usa']),
     playPause: v('Riproduci', 'play', 'k', 'riprodurre', ['riproduci']),
     mute: v('Audio', 'volume', 'm', 'accendere o spegnere l\'audio'),
     speed: v('Velocità', 'timer', 'e', 'cambiare la velocità'),
@@ -54,7 +54,7 @@
     zoom: v('Dimensione', 'zoomPagina', '0', 'cambiare la dimensione'),
     siteMenu: v('Menu del sito', 'list', 'n', 'aprire il menu del sito'),
     feedback: v('Feedback', 'feedback', 'j', 'mandare un feedback', ['segnala']),
-    filoOff: v('Spegni Filo', 'power', '8', 'spegnere Filo', ['spegni', 'accendi']),
+    filoOff: v('Spegni Filo', 'power', '8', 'spegnere Filo', ['spegni filo', 'accendi filo']),
     redteam: v('Red-team', 'redteam', '7', 'inviare un attacco'),
     cookie: v('Cookie', 'cookie', '6', 'decidere i cookie'),
     // Le voci delle pagine di Filo e dei loro menu: si riconoscono dalla prima parola dell'etichetta.
@@ -63,7 +63,7 @@
     undo: v('Annulla', 'undo', 'z', 'annullare', ['annulla']),
     redo: v('Rifai', 'redo', 'y', 'rifare', ['rifai']),
     hide: v('Nascondi', 'eyeOff', 'h', 'nascondere', ['nascondi', 'ripiega', 'chiudi lo', 'chiudi le']),
-    show: v('Mostra', 'eye', 'o', 'mostrare', ['mostra', 'srotola', 'riapri la chat', 'guarda']),
+    show: v('Mostra', 'eye', 'o', 'mostrare', ['mostra', 'srotola', 'riapri la chat', 'guarda', 'vedi']),
     remove: v('Togli', 'remove', 't', 'togliere', ['togli', 'rimuovi', 'non tenerla', 'non tenerlo', 'scollega', 'non scaricare',
       'non rispondere']),
     delete: v('Elimina', 'trash', 'x', 'eliminare', ['elimina', 'cancella', 'dimentica', 'svuota']),
@@ -72,29 +72,31 @@
     duplicate: v('Duplica', 'duplicate', 'u', 'duplicare', ['duplica']),
     move: v('Sposta', 'move', 'm', 'spostare', ['sposta', 'metti nel «+»']),
     export: v('Esporta', 'export', 'e', 'esportare', ['esporta']),
-    stop: v('Ferma', 'stop', 's', 'fermare', ['ferma', 'pausa', 'annulla invio', 'interrompi', 'non aspettare più']),
+    stop: v('Ferma', 'stop', 's', 'fermare', ['ferma', 'annulla invio', 'interrompi', 'non aspettare più']),
     run: v('Esegui', 'run', 'g', 'eseguire', ['esegui', 'avvia']),
     reload: v('Rileggi', 'reload', 'l', 'rileggere', ['rileggi', 'ricarica', 'rigenera', 'aggiorna']),
     keep: v('Tieni', 'pin', 'p', 'tenere', ['tieni', 'tienila']),
     add: v('Aggiungi', 'plus', 'w', 'aggiungere', ['aggiungi', 'nuovo', 'nuova']),
     // Verbi che una prima parola condivisa portava altrove («Riprendi» non è «Riproduci», «Regala» non è «Invito»):
     // la sentinella tiene la tabella di quale verbo vuole ogni etichetta scritta.
-    resume: v('Riprendi', 'play', 'p', 'riprendere', ['riprendi']),
-    retry: v('Riprova', 'reload', 'r', 'riprovare', ['riprova']),
-    redownload: v('Riscarica', 'download', 's', 'scaricare di nuovo', ['ri-scarica', 'riscarica']),
+    resume: v('Riprendi', 'resume', 'p', 'riprendere', ['riprendi']),
+    retry: v('Riprova', 'retry', 'r', 'riprovare', ['riprova']),
+    redownload: v('Riscarica', 'redownload', 's', 'scaricare di nuovo', ['ri-scarica', 'riscarica']),
     topUp: v('Ricarica conto', 'credits', 'c', 'ricaricare il conto', ['ricarica il conto']),
     setAs: v('Imposta', 'target', 'i', 'impostare', ['imposta come']),
     put: v('Metti', 'attach', 'm', 'mettere', ['metti']),
     apply: v('Applica', 'check', 'a', 'applicare', ['applica']),
     archive: v('Archivia', 'broom', 'v', 'archiviare', ['archivia']),
     trust: v('Fiducia', 'user', 'f', 'segnare fidato', ['segna fidata', 'segna fidato']),
-    narrow: v('Restringi', 'shrink', 'r', 'restringere', ['restringi']),
+    narrow: v('Restringi', 'shrink', 'r', 'restringere', ['restringi', 'riduci']),
     back: v('Torna', 'back', 'b', 'tornare', ['torna']),
-    wait: v('Aspetta', 'timer', 'w', 'aspettare', ['aspetta']),
-    discuss: v('Discuti', 'sparkles', 'd', 'discutere', ['discutiamone', 'discuti']),
+    wait: v('Aspetta', 'hourglass', 'w', 'aspettare', ['aspetta']),
+    discuss: v('Discuti', 'discuss', 'd', 'discutere', ['discutiamone', 'discuti']),
     close: v('Chiudi', 'close', 'c', 'chiudere', ['chiudi', 'salta']),
-    folder: v('Cartella', 'folder', 'f', 'aprire la cartella', ['mostra nella cartella', 'apri cartella', 'apri la cartella']),
-    settings: v('Regola', 'options', 'j', 'regolare', ['regola', 'impostazioni', 'impostazione']),
+    folder: v('Cartella', 'folder', 'f', 'aprire la cartella', ['mostra nella cartella', 'apri cartella', 'apri la cartella',
+      'cartella']),
+    settings: v('Regola', 'options', 'j', 'regolare', ['regola', 'impostazioni', 'impostazione', 'preferenze',
+      'apri la voce in preferenze']),
     lock: v('Blocca', 'lock', 'k', 'tenere aperto', ['tieni aperto', 'blocca', 'sblocca']),
     sendIt: v('Invia', 'mailSend', 'i', 'inviare da solo', ['✓ invia', 'invia da solo']),
     leaveText: v('Lascia', 'typeText', 'l', 'lasciare il testo', ['lascia']),
@@ -102,8 +104,26 @@
     gift: v('Regala', 'gift', 'g', 'regalare', ['regala']),
     ignore: v('Ignora', 'blocked', 'i', 'ignorare', ['ignora']),
     history: v('Storico', 'history', 'v', 'vedere le versioni', ['storico']),
-    bin: v('Cestino', 'folder', 'k', 'aprire il cestino', ['cestino']),
+    bin: v('Cestino', 'binOpen', 'k', 'aprire il cestino', ['cestino']),
+    // #2555.2: verbi che una prima parola portava su un'azione diversa (Pausa su Ferma, Accendi su Spegni Filo, Riapri
+    // su Apri). «Annulla» da solo è l'ultima azione: annullare uno scaricamento lo dice la voce con `verbo: 'cancel'`.
+    pause: v('Pausa', 'pause', 'p', 'mettere in pausa', ['pausa', 'metti in pausa']),
+    cancel: v('Annulla', 'cancel', 'x', 'annullare', ['annulla il compito', 'annulla lo scaricamento']),
+    reopen: v('Riapri', 'reopen', 'r', 'riaprire', ['riapri']),
+    switchOn: v('Accendi', 'toggleOn', 'a', 'accendere', ['accendi']),
+    switchOff: v('Spegni', 'toggleOff', 's', 'spegnere', ['spegni']),
+    install: v('Installa', 'install', 'i', 'installare', ['installa', 'riavvia e aggiorna']),
+    decide: v('Decidi', 'question', 'd', 'decidere', ['decidi']),
+    shortcut: v('Tasto', 'keycap', 'l', 'scegliere il tasto', ['assegna una lettera', 'cambia lettera', 'cambia la lettera',
+      'cambia la scorciatoia']),
+    country: v('Paese', 'globe', 'p', 'aprire da un altro paese', ['apri da un altro paese', 'cambia paese']),
+    stayLogged: v('Connesso', 'key', 'r', 'restare connesso', ['resta connesso', 'non restare connesso']),
+    openPanel: v('Apri', 'sidebarOpen', 'a', 'aprire la barra', ['apri la barra']),
+    closeAll: v('Chiudi tutti', 'closeAll', 'w', 'chiudere tutto', ['chiudi tutti', 'chiudi tutte', 'chiudi tutto']),
   });
+
+  // Le etichette che da sole nominano due azioni: chi le scrive dice quale con `verbo` (la sentinella lo pretende).
+  const AMBIGUE = Object.freeze(['annulla']);
 
   // Come si dice l'oggetto su cui agisce un'azione, nella riga del nome («Copia · il collegamento · C»).
   const OGGETTI = Object.freeze({
@@ -180,6 +200,41 @@
       return { verbo: id, oggetto: resto };
     }
     return null;
+  }
+
+  // La voce scritta pronta per il menu: verbo, icona, tasto, e per la riga del nome le parole che la voce stessa usa
+  // («Pausa», non il nome di un altro verbo), poi l'oggetto. `verbo` dichiarato da chi scrive vince sull'etichetta.
+  // `null` se nessun verbo la riconosce.
+  function voceScritta({ label, verbo = '', oggetto = '' } = {}) {
+    const t = pulita(label).replace(/^[^\p{L}\p{N}✓]+/u, '');
+    const r = verboDellEtichetta(t);
+    const id = verbo && VERBI[verbo] ? verbo : r ? r.verbo : '';
+    if (!id) return null;
+    let nome = t;
+    let resto = '';
+    if (r && r.verbo === id) {
+      resto = /[\p{L}\p{N}]/u.test(r.oggetto) ? r.oggetto : '';
+      nome = (resto ? t.slice(0, t.length - r.oggetto.length) : t).replace(/[\s·:,–—…-]+$/u, '');
+    }
+    return { verbo: id, nome, oggetto: pulita(oggetto) || resto, icona: VERBI[id].icona, tasto: VERBI[id].tasto };
+  }
+
+  // Un tasto per icona: quello del verbo, o se è già preso una lettera del suo nome ancora libera. Scrive `tasto`.
+  function tastiUnici(voci) {
+    const presi = new Set();
+    for (const v of voci) {
+      if (!v || v.kind === 'overflow') continue;
+      if (v.disabled) { v.tasto = ''; continue; }
+      const vuole = String(v.tasto || '').toLowerCase();
+      let t = vuole && !presi.has(vuole) ? vuole : '';
+      if (!t) {
+        const lettere = String(v.nome || v.label || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+        t = [...lettere].find((c) => !presi.has(c)) || '';
+      }
+      v.tasto = t;
+      if (t) presi.add(t);
+    }
+    return voci;
   }
 
   const zonaFila = (ctx) => `fila:${ctx}`;
@@ -472,7 +527,7 @@
 
   global.SN_DISPOSIZIONE_ICONE = {
     ZONE, ZONE_FILA, TUTTE, GLOBALI, ICONE, AZIONI, CONTESTI, DEFAULT, RITIRATE, AGGIUNTE, IN_CIMA, DOVE, VERBI, OGGETTI, COMUNI,
-    verboDellEtichetta,
+    AMBIGUE, verboDellEtichetta, voceScritta, tastiUnici,
     noto, esiste, descrizione, ammessa, nome, risolvi, nomeZona, parolaDove, zonaDaDove, zonaDellAzione, doveDaZona, contestoDiZona, zonaFila, zonaAltro, filaDi,
     valida, migra, applicaPosa, aspettoAiuto, posizione, spostate, posaPer,
   };

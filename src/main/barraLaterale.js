@@ -988,16 +988,18 @@ class BarraLaterale {
       const pagine = (id === 'back' || id === 'forward') && scheda && typeof this.tabs.vociCronologia === 'function'
         ? this.tabs.vociCronologia(id === 'back' ? 'indietro' : 'avanti', scheda.id) : [];
       for (const p of pagine.slice(0, PAGINE_NEL_MENU)) {
-        voci.push({ label: (p.titolo || p.url).slice(0, 200), action: `barra:voce:${p.indice}` });
+        voci.push({ label: (p.titolo || p.url).slice(0, 200), action: `barra:voce:${p.indice}`, dato: true });
       }
       if (pagine.length > PAGINE_NEL_MENU) {
         const altre = pagine.length - PAGINE_NEL_MENU;
-        voci.push({ label: `…e ${altre === 1 ? 'un\'altra pagina' : `altre ${altre} pagine`} ${id === 'back' ? 'più indietro' : 'più avanti'}`, disabled: true });
+        voci.push({ label: `…e ${altre === 1 ? 'un\'altra pagina' : `altre ${altre} pagine`} ${id === 'back' ? 'più indietro' : 'più avanti'}`, disabled: true, info: true });
       }
-      if (pagine.length) voci.push({ type: 'separator' });
-      else if (!icona.spenta) voci.push({ label: icona.etichetta, action: 'barra:esegui' });
-      else if (icona.motivo) voci.push({ label: icona.motivo, disabled: true });
-      voci.push(icona.riserva ? { label: 'Porta fra le icone in vista', action: 'barra:in-vista' } : { label: 'Sposta in «Altro…»', action: 'barra:in-altro' });
+      // L'icona stessa è la prima cella, col suo disegno; spenta, il perché sta scritto.
+      if (!pagine.length && !icona.spenta) voci.push({ label: icona.etichetta, icon: icona.icona, action: 'barra:esegui' });
+      else if (!pagine.length && icona.motivo) voci.push({ label: icona.motivo, disabled: true, info: true });
+      voci.push(icona.riserva
+        ? { label: 'Porta fra le icone in vista', verbo: 'move', action: 'barra:in-vista' }
+        : { label: 'Sposta in «Altro…»', verbo: 'move', action: 'barra:in-altro' });
       scegli = (a) => {
         if (a === 'barra:esegui') this.esegui(id, { daAltro: !!icona.riserva });
         else if (a === 'barra:in-altro') this._posa({ id, target: 'secondary', beforeId: null }, { via: 'rimessa_nel_menu' });
@@ -1029,9 +1031,10 @@ class BarraLaterale {
     this._apriMenu(voci, numero(d.x, 0, 10000), numero(d.y, 0, 10000), scegli);
   }
 
+  // A icone come il resto del tasto destro (#2555.2): i verbi dall'elenco unico, i dati e i perché restano scritti.
   _apriMenu(voci, x, y, scegli) {
     const { showPopupMenu } = require('./popup-menu');
-    showPopupMenu(this.win, voci, x, y, (scelta) => {
+    showPopupMenu(this.win, [{ type: 'griglia' }, ...voci], x, y, (scelta) => {
       const s = testo(scelta);
       if (s.startsWith('@action:')) { try { scegli(s.slice(8)); } catch (_) {} }
     });
@@ -1040,12 +1043,19 @@ class BarraLaterale {
   _vociDelBordo() {
     const o = this.opzioni;
     const voci = [
-      this.aperta ? { label: 'Chiudi la barra laterale', action: 'barra:chiudi' } : { label: 'Apri la barra laterale', action: 'barra:apri' },
-      { label: o.bloccata ? 'Sblocca la barra laterale' : 'Tieni aperta la barra laterale', action: 'barra:lucchetto' },
-      { type: 'separator' },
-      { label: o.striscia ? 'Nascondi la striscia sul bordo' : 'Mostra la striscia sul bordo', action: 'barra:striscia' },
-      { label: o.spinta ? 'Non aprirla spingendo sul bordo' : 'Aprila spingendo sul bordo', action: 'barra:spinta' },
-      { label: 'Regola la barra laterale…', action: 'barra:regola' },
+      this.aperta
+        ? { label: 'Chiudi la barra laterale', verbo: 'close', action: 'barra:chiudi' }
+        : { label: 'Apri la barra laterale', verbo: 'openPanel', action: 'barra:apri' },
+      o.bloccata
+        ? { label: 'Sblocca la barra laterale', verbo: 'lock', icon: 'lockOpen', action: 'barra:lucchetto' }
+        : { label: 'Tieni aperta la barra laterale', verbo: 'lock', action: 'barra:lucchetto' },
+      o.striscia
+        ? { label: 'Nascondi la striscia sul bordo', verbo: 'hide', action: 'barra:striscia' }
+        : { label: 'Mostra la striscia sul bordo', verbo: 'show', action: 'barra:striscia' },
+      o.spinta
+        ? { label: 'Non aprirla spingendo sul bordo', verbo: 'switchOff', action: 'barra:spinta' }
+        : { label: 'Aprila spingendo sul bordo', verbo: 'switchOn', action: 'barra:spinta' },
+      { label: 'Regola la barra laterale…', verbo: 'settings', icon: 'sidebar', action: 'barra:regola' },
     ];
     const scegli = (a) => {
       if (a === 'barra:apri') this.apri('clic');
@@ -1063,8 +1073,8 @@ class BarraLaterale {
     const data = ora.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const orario = ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     const voci = [
-      { label: `${data.charAt(0).toUpperCase()}${data.slice(1)}, ${orario}`, disabled: true },
-      { label: 'Copia data e ora', action: 'barra:copia-ora' },
+      { label: `${data.charAt(0).toUpperCase()}${data.slice(1)}, ${orario}`, disabled: true, info: true },
+      { label: 'Copia data e ora', verbo: 'copy', action: 'barra:copia-ora' },
     ];
     const scegli = (a) => {
       if (a === 'barra:copia-ora') {
@@ -1077,19 +1087,23 @@ class BarraLaterale {
   _vociFisse(comando, d) {
     const apriQui = { label: '', action: 'barra:sistema' };
     const voci = [];
+    // La prima cella è l'icona stessa, col suo disegno (#2555.2).
     if (comando === 'history') {
-      voci.push({ ...apriQui, label: 'Apri il quaderno delle memorie' }, { label: 'Cronologia AI', action: 'barra:pagina:ai' });
+      voci.push({ ...apriQui, label: 'Apri il quaderno delle memorie', icon: 'memory' },
+        { label: 'Cronologia AI', verbo: 'history', action: 'barra:pagina:ai' });
     } else if (comando === 'redteam') {
-      voci.push({ ...apriQui, label: 'Apri Red-team' });
+      voci.push({ ...apriQui, label: 'Apri Red-team', icon: 'redteam' });
     } else if (comando === 'apps') {
-      voci.push({ ...apriQui, label: 'Apri il menu App' });
+      voci.push({ ...apriQui, label: 'Apri il menu App', icon: 'apps' });
     } else if (comando === 'account') {
       const a = this.account;
-      if (a && a.dentro && a.etichetta) voci.push({ label: a.etichetta, disabled: true });
-      voci.push({ ...apriQui, label: a && a.dentro ? 'Apri il menu del profilo' : 'Accedi' });
+      if (a && a.dentro && a.etichetta) voci.push({ label: a.etichetta, disabled: true, info: true });
+      voci.push({ ...apriQui, label: a && a.dentro ? 'Apri il menu del profilo' : 'Accedi', verbo: 'openTab', icon: 'user' });
     } else if (comando === 'settings') {
-      voci.push({ ...apriQui, label: 'Apri il menu Impostazioni' }, { label: 'Preferenze', action: 'barra:pagina:preferenze' },
-        { label: 'Regola la barra laterale…', action: 'barra:pagina:regola' });
+      // L'ingranaggio è di Preferenze, come sulla home: il menu Impostazioni ha la freccia di un menu che si apre.
+      voci.push({ ...apriQui, label: 'Apri il menu Impostazioni', icon: 'caretDown' },
+        { label: 'Preferenze', verbo: 'settings', action: 'barra:pagina:preferenze' },
+        { label: 'Regola la barra laterale…', verbo: 'settings', icon: 'sidebar', action: 'barra:pagina:regola' });
     }
     const scegli = (a) => {
       if (a === 'barra:sistema') this.sistema(comando, { y: d.y });

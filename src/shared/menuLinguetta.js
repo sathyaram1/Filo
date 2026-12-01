@@ -43,27 +43,31 @@
   const ORDINE_PARTI = Object.keys(PARTI);
 
   // Blocca/Sblocca, Duplica, Muta | paese | cookie, Resta connesso, permessi | Chiudi (decisione dell'owner, #2087).
-  // `proxy`: lo stato del fornitore di rete; `permessi`: le scelte ricordate per il sito della scheda.
+  // `proxy`: lo stato del fornitore di rete; `permessi`: le scelte ricordate per il sito della scheda. Ogni azione
+  // nomina il suo verbo dell'elenco unico (#2555.2): da lì icona e tasto, come nel resto del tasto destro; `icon` solo
+  // per uno stato (Sblocca, l'audio già muto).
+  const SCHEDA = 'la scheda';
+  const SITO = 'il sito';
   function voci(t, { proxy = null, permessi = [] } = {}) {
     const tab = t || {};
     const gruppi = [];
     gruppi.push([
       tab.bloccata
-        ? { label: 'Sblocca', icon: 'lockOpen', action: 'tab-sblocca' }
-        : { label: 'Blocca', icon: 'lock', action: 'tab-blocca' },
-      { label: 'Duplica', icon: 'duplicate', action: 'tab-duplicate' },
+        ? { label: 'Sblocca', verbo: 'lock', icon: 'lockOpen', oggetto: SCHEDA, action: 'tab-sblocca' }
+        : { label: 'Blocca', verbo: 'lock', oggetto: SCHEDA, action: 'tab-blocca' },
+      { label: 'Duplica', verbo: 'duplicate', oggetto: SCHEDA, action: 'tab-duplicate' },
       tab.muted
-        ? { label: 'Riattiva audio', icon: 'mute', action: 'tab-mute' }
-        : { label: 'Muta', icon: 'sound', action: 'tab-mute' },
+        ? { label: 'Riattiva audio', verbo: 'mute', icon: 'volumeMute', oggetto: SCHEDA, action: 'tab-mute' }
+        : { label: 'Muta', verbo: 'mute', oggetto: SCHEDA, action: 'tab-mute' },
     ]);
     // Le voci del paese solo con un fornitore configurato: una voce che non può funzionare non compare.
     const paese = [];
     if (proxy && proxy.configured) {
       if (tab.proxy) {
-        paese.push({ label: 'Cambia paese', icon: 'globe', action: 'tab-proxy-pick' });
-        paese.push({ label: 'Torna in Italia', icon: 'back', action: 'tab-proxy-clear' });
+        paese.push({ label: 'Cambia paese', verbo: 'country', action: 'tab-proxy-pick' });
+        paese.push({ label: 'Torna in Italia', verbo: 'back', action: 'tab-proxy-clear' });
       } else {
-        paese.push({ label: 'Apri da un altro paese', icon: 'globe', action: 'tab-proxy-default', subAction: 'tab-proxy-pick' });
+        paese.push({ label: 'Apri da un altro paese', verbo: 'country', action: 'tab-proxy-default', subAction: 'tab-proxy-pick' });
       }
     }
     gruppi.push(paese);
@@ -71,17 +75,17 @@
     const sito = [];
     const ck = tab.cookies;
     if (ck && ck.shown) {
-      sito.push({ label: 'Rifiuta i cookie in automatico qui', icon: 'cookie', action: 'tab-cookies-auto' });
+      sito.push({ label: 'Rifiuta i cookie in automatico qui', verbo: 'cookie', action: 'tab-cookies-auto' });
     } else if (ck && (ck.rejected || ck.hidden)) {
       if (ck.rejected) sito.push({ label: 'Cookie non necessari rifiutati', icon: 'cookie', disabled: true, info: true });
       if (ck.hidden) sito.push({ label: 'Banner dei cookie nascosto', icon: 'cookie', disabled: true, info: true });
-      sito.push({ label: 'Mostra il banner dei cookie', icon: 'eye', action: 'tab-cookies-show' });
+      sito.push({ label: 'Mostra il banner dei cookie', verbo: 'show', action: 'tab-cookies-show' });
     }
     // #759 — con la privacy massima l'accesso al sito si perde alla chiusura, se non resta connesso.
     if (tab.connesso) {
       sito.push(tab.connesso.fidato
-        ? { label: 'Non restare connesso', icon: 'key', action: 'tab-connesso-no' }
-        : { label: 'Resta connesso qui', icon: 'key', action: 'tab-connesso-si' });
+        ? { label: 'Non restare connesso', verbo: 'stayLogged', oggetto: SITO, action: 'tab-connesso-no' }
+        : { label: 'Resta connesso qui', verbo: 'stayLogged', action: 'tab-connesso-si' });
     }
     const scelte = (Array.isArray(permessi) ? permessi : [])
       .filter((s) => s && typeof s.parte === 'string')
@@ -92,8 +96,8 @@
     }
     gruppi.push(sito);
     gruppi.push([tab.bloccata
-      ? { label: 'Sblocca e chiudi', icon: 'close', action: 'tab-close-sblocca' }
-      : { label: 'Chiudi', icon: 'close', action: 'tab-close' }]);
+      ? { label: 'Sblocca e chiudi', verbo: 'close', oggetto: SCHEDA, action: 'tab-close-sblocca' }
+      : { label: 'Chiudi', verbo: 'close', oggetto: SCHEDA, action: 'tab-close' }]);
     const out = [];
     for (const g of gruppi) {
       if (!g.length) continue;

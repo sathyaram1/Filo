@@ -11,8 +11,9 @@ const stati = new WeakMap();
 // Un menu solo in tutta l'app: aprirne uno in un'altra finestra chiude questo.
 let inVista = null;
 
-// Icone del menu: il popup è una finestra a sé e non carica src/shared/icons.js, quindi
-// queste ne sono una COPIA — una voce che sta in tutte e due deve disegnare lo stesso.
+// Icone dei menu a elenco: il popup è una finestra a sé e non carica src/shared/icons.js, quindi
+// queste ne sono una COPIA — una voce che sta in tutte e due deve disegnare lo stesso. Il menu a icone (griglia)
+// prende le sue da src/shared/icons.js nel main, e le manda già disegnate.
 const ICON_PATHS = {
   // `note` in src/shared/icons.js: gli appunti vivono nell'editor, stessa icona.
   editor:
@@ -34,9 +35,6 @@ const ICON_PATHS = {
   lock:
     '<rect x="5" y="11" width="14" height="9" rx="1.5"/>' +
     '<path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-  lockOpen:
-    '<rect x="5" y="11" width="14" height="9" rx="1.5"/>' +
-    '<path d="M8 11V8a4 4 0 0 1 7.6-1.7"/>',
 
   // Le righe dei permessi del sito nel menu della scheda (#2087): le icone dei segni sulla linguetta (SN_PERMESSI_SCHEDA).
   mic:
@@ -77,42 +75,15 @@ const ICON_PATHS = {
 
   close:
     '<path d="M6 6l12 12"/><path d="M18 6L6 18"/>',
-  // `undo` come in src/shared/icons.js: «Riapri scheda chiusa» sul «+» (#1695).
-  undo:
-    '<path d="M4 10h11a5 5 0 0 1 0 10h-4"/><path d="M8 6l-4 4 4 4"/>',
 
   // Freccia indietro: COPIA di `back` in src/shared/icons.js. Voce «Torna indietro» del menu dell'avviso del sito.
   back:
     '<path d="M19 12H5"/>' +
     '<path d="M11 6l-6 6 6 6"/>',
 
-  // Biscotto morsicato — righe del banner dei cookie nel menu della scheda (#754).
-  cookie:
-    '<path d="M12 3a9 9 0 1 0 9 9 3 3 0 0 1-3.6-3.4A3 3 0 0 1 14.4 5 3 3 0 0 1 12 3z"/>' +
-    '<path d="M8.5 9.5h.01"/><path d="M15.5 15h.01"/><path d="M9.5 15.5h.01"/><path d="M12.5 12h.01"/>',
-
-  // Chiave — «Resta connesso qui» / «Non restare connesso» (#759).
-  key:
-    '<circle cx="8" cy="15" r="4"/>' +
-    '<path d="M10.8 12.2L20 3"/><path d="M16.5 6.5l2.5 2.5"/><path d="M14 9l2 2"/>',
-
-  // Occhio — «Mostra il banner dei cookie».
-  eye:
-    '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/>' +
-    '<circle cx="12" cy="12" r="2.8"/>',
-
   duplicate:
     '<rect x="9" y="9" width="11" height="11" rx="2"/>' +
     '<path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
-
-  sound:
-    '<path d="M4 9v6h4l5 4V5L8 9z"/>' +
-    '<path d="M16.5 8.5a5 5 0 0 1 0 7"/>' +
-    '<path d="M19 6a8 8 0 0 1 0 12"/>',
-
-  mute:
-    '<path d="M4 9v6h4l5 4V5L8 9z"/>' +
-    '<path d="M17 9l4 6"/><path d="M21 9l-4 6"/>',
 
   help:
     '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' +
@@ -143,13 +114,6 @@ const ICON_PATHS = {
     '<path d="M11 6.7L6.5 16.3"/>' +
     '<path d="M13 6.7L17.5 16.3"/>' +
     '<path d="M7.5 18L16.5 18"/>',
-
-  // "Apri da un altro paese": un globo, mai un lucchetto — il tono è viaggio.
-  globe:
-    '<circle cx="12" cy="12" r="9"/>' +
-    '<path d="M3 12h18"/>' +
-    '<path d="M12 3a13.5 13.5 0 0 1 0 18"/>' +
-    '<path d="M12 3a13.5 13.5 0 0 0 0 18"/>',
 
   decks:
     '<rect x="8" y="5" width="10" height="14" rx="1.5"/>' +
@@ -615,14 +579,38 @@ const SCRIPT_MENU = `(() => {
 const ESCAPE = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' };
 const testoHTML = (v) => String(v == null ? '' : v).replace(/[<>&"']/g, (ch) => ESCAPE[ch]);
 
-// ── Il menu a icone (#2555): `{ type: 'griglia' }` in testa lo chiede. Le azioni sono icone, il nome sta in una riga
-// fissa sopra («nome · tasto», #2782), e restano testo solo le righe che informano (`info: true`). Regole:
-// patterns/il-tasto-destro-e-a-icone.md.
-const CELLA = 36;
-const COLONNE_MAX = 6;
+// ── Il menu a icone (#2555): `{ type: 'griglia' }` in testa lo chiede. Ogni cella si costruisce dall'elenco unico
+// delle azioni come il tasto destro delle pagine (#2555.2): icona e tasto dal verbo (`verbo`, o quello che l'etichetta
+// nomina), la riga del nome «nome · oggetto · tasto», grandezza e icone per riga dalle Preferenze. Restano testo le
+// righe che informano (`info: true`) e i dati (`dato: true`, o con `hint`). Regole: patterns/il-tasto-destro-e-a-icone.md.
 const RIGA_NOME_H = 28;
 const RIGA_INFO_H = 26;
+const SEP_NOME = ' · ';
+let aspetto = null;
+// Le Preferenze del tasto destro (grandezza delle icone, icone per riga): le segue a ogni cambio, come il movimento.
+function segui(settings) {
+  try { aspetto = globalThis.SN_CONST.opzioniMenuIcone(settings && settings.menuIcone); } catch (_) { aspetto = null; }
+}
+function misure() {
+  const a = aspetto || (globalThis.SN_CONST && globalThis.SN_CONST.opzioniMenuIcone ? globalThis.SN_CONST.opzioniMenuIcone({}) : null)
+    || { icona: 18, colonne: 6 };
+  // La cella come nel tasto destro delle pagine (src/styles/menu.css, --sn-cella): almeno 32 px, l'icona più 14.
+  return { icona: a.icona, colonne: a.colonne, cella: Math.max(32, a.icona + 14) };
+}
 const aGriglia = (entries) => !!(entries && entries[0] && entries[0].type === 'griglia');
+function iconaGriglia(nome, px) {
+  try {
+    if (!globalThis.SN_ICONS) require('../shared/icons.js');
+    const f = globalThis.SN_ICONS && Object.prototype.hasOwnProperty.call(globalThis.SN_ICONS, nome) ? globalThis.SN_ICONS[nome] : null;
+    const svg = typeof f === 'function' ? f(px) : '';
+    if (typeof svg === 'string' && svg.startsWith('<svg')) return svg;
+  } catch (_) {}
+  return iconSvg(nome, px);
+}
+function disposizione() {
+  if (!globalThis.SN_DISPOSIZIONE_ICONE) require('../shared/disposizioneIcone.js');
+  return globalThis.SN_DISPOSIZIONE_ICONE;
+}
 function partiDellaGriglia(entries) {
   const celle = [];
   const info = [];
@@ -630,49 +618,53 @@ function partiDellaGriglia(entries) {
   for (const e of entries || []) {
     if (!e || e.type === 'separator' || e.type === 'griglia') continue;
     if (e.info) info.push(e);
-    // Una voce con `hint` è un dato con la sua azione detta a parole (i permessi del sito, #2087): resta riga di testo.
-    else if (e.hint && !e.disabled) righe.push(e);
+    // Un dato con la sua azione detta a parole (i permessi del sito, #2087; le pagine di Indietro): resta riga di testo.
+    else if ((e.hint || e.dato) && !e.disabled) righe.push(e);
     else celle.push(e);
   }
-  // Un tasto per icona: la prima lettera del nome ancora libera.
-  const presi = new Set();
-  const tasti = celle.map((e) => {
-    const lettere = String(e.label || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
-    const t = e.disabled ? '' : ([...lettere].find((c) => !presi.has(c)) || '');
-    if (t) presi.add(t);
-    return t;
+  const D = disposizione();
+  const voci = celle.map((e) => {
+    const s = D.voceScritta({ label: e.label, verbo: e.verbo, oggetto: e.oggetto });
+    // `icon` di chi scrive dice uno stato (Sblocca, l'audio muto); senza, l'icona del verbo, e quella generica a chi non ne ha.
+    return { e, icona: e.icon || (s ? s.icona : 'list'), nome: s ? s.nome : String(e.label || ''),
+      oggetto: s ? s.oggetto : String(e.oggetto || ''), tasto: s ? s.tasto : '', disabled: !!e.disabled, verbo: s ? s.verbo : '' };
   });
-  const n = Math.max(1, celle.length);
-  const colonne = Math.ceil(n / Math.ceil(n / COLONNE_MAX));
-  return { celle, info, righe, tasti, colonne, file: Math.ceil(n / colonne) };
+  D.tastiUnici(voci);
+  const m = misure();
+  const n = Math.max(1, voci.length);
+  const colonne = Math.min(m.colonne, Math.ceil(n / Math.ceil(n / m.colonne)));
+  return { voci, info, righe, colonne, file: Math.ceil(n / colonne), m };
 }
+const dettoDi = (v) => [v.nome, v.oggetto, v.tasto ? v.tasto.toUpperCase() : ''].filter(Boolean).join(SEP_NOME);
 function misuraGriglia(entries) {
   const p = partiDellaGriglia(entries);
-  // Larga quanto il nome più lungo nella sua riga («nome · tasto»), o la riga che informa.
-  const larghezza = Math.max(MENU_MIN_W, p.colonne * CELLA + 24,
-    ...p.celle.map((e) => 28 + Math.ceil((String(e.label || '').length + 4) * 7)),
+  // Larga quanto il nome più lungo nella sua riga («nome · oggetto · tasto»), o la riga che informa.
+  const larghezza = Math.max(MENU_MIN_W, p.colonne * p.m.cella + 24,
+    ...p.voci.map((v) => 28 + Math.ceil(dettoDi(v).length * 7)),
     ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)),
     p.righe.length ? computeMenuWidth(p.righe) : 0);
   return { larghezza: Math.min(MENU_MAX_W, larghezza),
-    altezza: p.file * CELLA + RIGA_NOME_H + p.info.length * RIGA_INFO_H + p.righe.length * ITEM_H + 8 };
+    altezza: p.file * p.m.cella + RIGA_NOME_H + p.info.length * RIGA_INFO_H + p.righe.length * ITEM_H + 8 };
 }
 function grigliaHTML(entries) {
-  const { celle, info, righe, tasti, colonne } = partiDellaGriglia(entries);
-  let html = `<div class="nome" aria-live="polite"></div><div class="griglia" style="grid-template-columns:repeat(${colonne},${CELLA - 2}px)">`;
-  celle.forEach((e, k) => {
+  const { voci, info, righe, colonne, m } = partiDellaGriglia(entries);
+  let html = `<div class="nome" aria-live="polite"></div><div class="griglia" style="grid-template-columns:repeat(${colonne},${m.cella - 2}px);--cella:${m.cella - 2}px;--icona:${m.icona}px">`;
+  voci.forEach((v) => {
+    const e = v.e;
     const nome = testoHTML(e.label || '');
-    const detto = testoHTML(tasti[k] ? `${e.label} · ${tasti[k].toUpperCase()}` : e.label || '');
-    const ico = iconSvg(e.icon, 18) || iconSvg('options', 18);
+    const detto = testoHTML(dettoDi(v));
+    const verbo = v.verbo ? ` data-verbo="${testoHTML(v.verbo)}"` : '';
+    const ico = iconaGriglia(v.icona, m.icona) || iconaGriglia('list', m.icona);
     // Il nome resta nel documento ma non si disegna: lo dicono l'etichetta accessibile e la riga del nome.
     const lbl = `<span class="lbl" hidden>${nome}</span>`;
     if (e.disabled) {
-      html += `<div class="item disabled cella spenta" role="img" aria-label="${nome}" data-nome="${detto}"><span class="ico">${ico}</span>${lbl}</div>`;
+      html += `<div class="item disabled cella spenta" role="img" aria-label="${nome}" data-nome="${detto}"${verbo}><span class="ico">${ico}</span>${lbl}</div>`;
       return;
     }
     const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
     const sub = e.subAction ? ` data-sub="${testoHTML('@action:' + String(e.subAction))}"` : '';
     html += `<button class="item cella${sub ? ' con-varianti' : ''}" data-v="${testoHTML(valore)}" aria-label="${nome}"` +
-      ` data-nome="${detto}" data-tasto="${tasti[k]}"${sub}><span class="ico">${ico}</span>${lbl}</button>`;
+      ` data-nome="${detto}" data-tasto="${testoHTML(v.tasto)}"${verbo}${sub}><span class="ico">${ico}</span>${lbl}</button>`;
   });
   html += '</div>';
   for (const e of info) html += `<div class="item disabled info">${testoHTML(e.label || '')}</div>`;
@@ -680,7 +672,7 @@ function grigliaHTML(entries) {
     const ico = iconSvg(e.icon, 16);
     const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
     html += `<button class="item riga" data-v="${testoHTML(valore)}">${ico ? `<span class="ico">${ico}</span>` : ''}` +
-      `<span class="lbl">${testoHTML(e.label || '')}</span><span class="hint">${testoHTML(e.hint)}</span></button>`;
+      `<span class="lbl">${testoHTML(e.label || '')}</span>${e.hint ? `<span class="hint">${testoHTML(e.hint)}</span>` : ''}</button>`;
   }
   return html;
 }
@@ -774,8 +766,8 @@ html,body{background:transparent;overflow:hidden;height:100%}
 }
 .subarrow:hover{background:rgba(196,90,59,0.12);color:rgba(196,90,59,0.95)}
 .griglia{display:grid;gap:2px;padding:0 8px 4px}
-.cella{width:${CELLA - 2}px;height:${CELLA - 2}px;padding:0;justify-content:center;border-radius:6px;position:relative}
-.cella .ico{width:18px;height:18px;flex:0 0 18px;color:var(--fg)}
+.cella{width:var(--cella,34px);height:var(--cella,34px);padding:0;justify-content:center;border-radius:6px;position:relative}
+.cella .ico{width:var(--icona,18px);height:var(--icona,18px);flex:0 0 var(--icona,18px);color:var(--fg)}
 .cella.attiva .ico,.cella:hover .ico{color:rgba(196,90,59,0.95)}
 .cella.spenta{display:flex;align-items:center;opacity:.35;padding:0}
 .cella .lbl[hidden]{display:none}
@@ -791,4 +783,4 @@ function buildHTML(entries, isDark, margin = MARGIN) {
     `<body>${voci}<script>${SCRIPT_MENU}</script></body></html>`;
 }
 
-module.exports = { showPopupMenu, preparaMenu, buildHTML, computeMenuWidth, menuAperto, quandoChiuso };
+module.exports = { showPopupMenu, preparaMenu, buildHTML, computeMenuWidth, menuAperto, quandoChiuso, segui };

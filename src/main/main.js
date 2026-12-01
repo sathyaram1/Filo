@@ -247,6 +247,7 @@ app.whenReady().then(async () => {
   try {
     syncNativeTheme(s.theme);
     try { require('./movimento').segui(s); } catch (_) {}
+    try { require('./popup-menu').segui(s); } catch (_) {}
     // Gestione cookie: emetti GPC sulla sessione di default secondo la modalità.
     require('./services/cookies').configureFromSettings(s);
     // Cookie dei contenuti incorporati di terzi (#758): va agganciato prima della prima scheda, è lui che vede

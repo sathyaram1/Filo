@@ -25,6 +25,11 @@ function condiviso(nome, file) {
   if (!globalThis[nome]) require(path.join(__dirname, '..', 'shared', file));
   return globalThis[nome];
 }
+// Il verbo dichiarato da un'azione, se l'elenco unico lo conosce: decide la sua icona nel tasto destro (#2555.2).
+const verbi = (c) => (Array.isArray(c.verbi) ? c.verbi : []).slice(0, 20).map((v) => {
+  const V = condiviso('SN_DISPOSIZIONE_ICONE', 'disposizioneIcone.js').VERBI;
+  return Object.prototype.hasOwnProperty.call(V, testo(v)) ? testo(v) : '';
+});
 
 // L'SVG dell'icona lo scrive il main dalla libreria: la vista non carica script d'altre origini.
 function svgIcona(nome) {
@@ -46,6 +51,7 @@ function pulisci(stato) {
       id: testo(c.id),
       testo: testo(c.testo),
       azioni: (Array.isArray(c.azioni) ? c.azioni : []).map(testo),
+      verbi: verbi(c),
       chiusa: c.chiusa === true,
       indirizzo: sito(c.indirizzo),
       trascina: ID_SCARICAMENTO.test(testo(c.trascina)) ? testo(c.trascina) : '',
@@ -58,6 +64,7 @@ function pulisci(stato) {
       id: testo(c.id),
       testo: testo(c.testo),
       azioni: (Array.isArray(c.azioni) ? c.azioni : []).map(testo),
+      verbi: verbi(c),
       indirizzo: sito(c.indirizzo),
       icona: icona(c.icona),
       titolo: testo(c.titolo).slice(0, 80),
@@ -283,21 +290,20 @@ class AvvisiSopraPagina {
     let voci;
     if (pila) {
       voci = [this.stato.aperta
-        ? { label: 'Riduci', action: 'avvisi:riduci' }
-        : { label: 'Mostra tutti', action: 'avvisi:apri' }];
-      if (quante > 1) voci.push({ label: 'Chiudi tutti', action: 'avvisi:chiudi-tutti' });
+        ? { label: 'Riduci', verbo: 'narrow', action: 'avvisi:riduci' }
+        : { label: 'Mostra tutti', verbo: 'show', action: 'avvisi:apri' }];
+      if (quante > 1) voci.push({ label: 'Chiudi tutti', verbo: 'closeAll', action: 'avvisi:chiudi-tutti' });
     } else {
       // #2390 — le stesse voci della carta volata nella home: le decide il modulo condiviso.
-      voci = condiviso('SN_FORMA_AVVISO', 'formaAvviso.js').menu({ azioni: carta.azioni, indirizzo: carta.indirizzo, quante })
-        .map((v) => {
-          if (!v) return { type: 'separator' };
-          const action = v.azione === 'chiudi-tutti' ? 'avvisi:chiudi-tutti' : `avviso:${v.azione}`;
-          return v.icona ? { label: v.etichetta, icon: v.icona, action } : { label: v.etichetta, action };
-        });
+      voci = condiviso('SN_FORMA_AVVISO', 'formaAvviso.js').menu({ azioni: carta.azioni, verbi: carta.verbi, indirizzo: carta.indirizzo, quante })
+        .filter(Boolean)
+        .map((v) => ({ label: v.etichetta, action: v.azione === 'chiudi-tutti' ? 'avvisi:chiudi-tutti' : `avviso:${v.azione}`,
+          ...(v.verbo ? { verbo: v.verbo } : {}) }));
     }
     const b = this.vista.getBounds();
     const { showPopupMenu } = require('./popup-menu');
-    showPopupMenu(this.win, voci, b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
+    // A icone come il resto del tasto destro (#2555.2), coi verbi dall'elenco unico.
+    showPopupMenu(this.win, [{ type: 'griglia' }, ...voci], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
       if (this.win.isDestroyed()) return;
       const s = testo(scelta);
       const comando = /^@action:avvisi:([a-z-]+)$/.exec(s);

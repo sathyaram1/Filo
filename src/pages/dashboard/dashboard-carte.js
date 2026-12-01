@@ -215,7 +215,7 @@
       const pausa = r.canPause === false ? null : (fermo
         ? { etichetta: 'Riprendi', fai: cmdDownload(MSG.DOWNLOAD_RESUME, r) }
         : { etichetta: 'Pausa', fai: cmdDownload(MSG.DOWNLOAD_PAUSE, r) });
-      const annulla = { etichetta: 'Annulla', fai: cmdDownload(MSG.DOWNLOAD_CANCEL, r) };
+      const annulla = { etichetta: 'Annulla', verbo: 'cancel', fai: cmdDownload(MSG.DOWNLOAD_CANCEL, r) };
       return {
         ...base,
         stato: fermo ? `in pausa · ${quanto}` : quanto,
@@ -382,11 +382,13 @@
   function cartaCornice(a, volati) {
     const allaShell = (azione) => () => d.send({ type: MSG.AVVISI_COLONNA_AZIONE, id: a.id, azione });
     const chiudi = allaShell('chiudi');
-    const azioni = (a.azioni || []).map((etichetta, i) => ({ etichetta, fai: allaShell(String(i)) })).filter((x) => x.etichetta);
+    const verbi = Array.isArray(a.verbi) ? a.verbi : [];
+    const azioni = (a.azioni || []).map((etichetta, i) => ({ etichetta, fai: allaShell(String(i)), ...(verbi[i] ? { verbo: verbi[i] } : {}) }))
+      .filter((x) => x.etichetta);
     const chiudiTutti = () => { for (const x of volati) d.send({ type: MSG.AVVISI_COLONNA_AZIONE, id: x.id, azione: 'chiudi' }); };
     // Il tasto destro è quello dell'avviso nell'angolo: le voci le decide il modulo condiviso.
-    const menu = global.SN_FORMA_AVVISO.menu({ azioni: a.azioni, indirizzo: a.indirizzo, quante: volati.length })
-      .map((v) => v && { etichetta: v.etichetta, fai: v.azione === 'chiudi-tutti' ? chiudiTutti : allaShell(v.azione) });
+    const menu = global.SN_FORMA_AVVISO.menu({ azioni: a.azioni, verbi, indirizzo: a.indirizzo, quante: volati.length })
+      .map((v) => v && { etichetta: v.etichetta, verbo: v.verbo, fai: v.azione === 'chiudi-tutti' ? chiudiTutti : allaShell(v.azione) });
     return {
       chiave: `cornice:${a.id}`, tipo: 'cornice', icona: a.icona || 'bell',
       titolo: a.titolo || TITOLO_DA_ICONA[a.icona] || 'Filo', stato: a.testo, lungo: true,
@@ -1153,8 +1155,8 @@
     // Un avviso volato ha il menu che aveva nell'angolo; in più solo quello che ogni carta della home sa fare.
     if (c.menu) return [...c.menu, null, { etichetta: 'Apri nel filo', fai: () => apriNelFilo(art) }];
     const voci = [];
-    if (c.principale) voci.push({ etichetta: c.principale.etichetta, fai: () => c.principale.fai() });
-    if (c.secondaria) voci.push({ etichetta: c.secondaria.etichetta, fai: () => c.secondaria.fai() });
+    if (c.principale) voci.push({ ...c.principale, fai: () => c.principale.fai() });
+    if (c.secondaria) voci.push({ ...c.secondaria, fai: () => c.secondaria.fai() });
     for (const v of c.altreVoci || []) voci.push(v);
     if (voci.length) voci.push(null);
     voci.push({ etichetta: 'Apri nel filo', fai: () => apriNelFilo(art) });
@@ -1200,7 +1202,7 @@
     if (!voci.length) return;
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = global.SN_MENU_ICONS;
-    if (I && I.apriVoci && I.apriVoci({ x, y, voci: voci.filter(Boolean).map((v) => ({ label: v.etichetta, onClick: v.fai })) })) return;
+    if (I && I.apriVoci && I.apriVoci({ x, y, voci: voci.filter(Boolean).map((v) => ({ label: v.etichetta, onClick: v.fai, verbo: v.verbo })) })) return;
     const nodo = el('div', 'dash-menu');
     nodo.setAttribute('role', 'menu');
     for (const v of voci) {
