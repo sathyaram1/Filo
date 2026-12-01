@@ -40,6 +40,7 @@
     CAPACITA_DETTAGLIO: ['Verificato cosa so fare', (k) => `Verificato cosa so fare ${n(k)} volte`, 'capacità'],
     NAVIGA: ['Aperta una pagina', (k) => `Aperte ${n(k)} pagine`, 'pagina'],
     APRI_FILE: ['Mostrato un file', (k) => `Mostrati ${n(k)} file`, 'file'],
+    MOSTRA_PAGINA: ['Mostrata una pagina', (k) => `Mostrate ${n(k)} pagine`, 'pagina'],
     RINOMINA_FILE: ['Dato un nome ai file', (k) => `Dato un nome ai file ${n(k)} volte`, 'nomi dei file'],
     ELIMINA_FILE: ['Tolti dei file', (k) => `Tolti dei file ${n(k)} volte`, 'file tolti'],
     TIMER: ['Avviato un timer', (k) => `Avviati ${n(k)} timer`, 'timer'],
