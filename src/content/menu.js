@@ -1448,15 +1448,37 @@
     if (it) {
       riga.textContent = testoDelNome(it);
       riga.classList.remove('sn-menu-nome-riposo');
-      // La combinazione di tasti di sempre accanto al nome, sulla stessa riga: una riga in più spingerebbe il menu (#2782).
-      if (it.nota) {
+      // Accanto al nome solo la combinazione di tasti di sempre (`tasti`): una riga in più spingerebbe il menu (#2782).
+      if (it.tasti) {
         const n = document.createElement('span');
         n.className = 'sn-menu-nome-nota';
-        n.textContent = String(it.nota);
+        n.textContent = String(it.tasti);
         riga.appendChild(n);
       }
     }
     else { riga.textContent = griglia.__snRiposo || ''; riga.classList.add('sn-menu-nome-riposo'); }
+    fraseDellaVoce(griglia, it && it.nota);
+  }
+
+  // Una nota che è una frase (un avvertimento prima di scegliere) si legge intera, a capo, in un riquadro attaccato
+  // sotto il menu, o sopra se sotto non ci sta: dentro, il menu crescerebbe e scivolerebbe sotto il puntatore (#2782.1).
+  function fraseDellaVoce(griglia, testo) {
+    const t = String(testo || '').trim();
+    let f = griglia.querySelector(':scope > .sn-menu-frase');
+    if (!t) { if (f) f.hidden = true; return; }
+    if (!f) {
+      f = document.createElement('div');
+      f.className = 'sn-menu-frase';
+      f.setAttribute('role', 'note');
+      f.setAttribute('aria-live', 'polite');
+      griglia.appendChild(f);
+    }
+    f.textContent = t;
+    f.hidden = false;
+    f.classList.remove('sn-menu-frase-sopra', 'sn-menu-frase-destra');
+    const r = f.getBoundingClientRect();
+    if (r.right > window.innerWidth - 4) f.classList.add('sn-menu-frase-destra');
+    if (r.bottom > window.innerHeight - 4) f.classList.add('sn-menu-frase-sopra');
   }
 
   // Il menu dell'icona (#2555): le varianti dello stesso verbo su un altro oggetto, come testo. Non ha un livello sotto.
