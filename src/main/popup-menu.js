@@ -114,13 +114,6 @@ const ICON_PATHS = {
     '<path d="M13 6.7L17.5 16.3"/>' +
     '<path d="M7.5 18L16.5 18"/>',
 
-  // "Apri da un altro paese": un globo, mai un lucchetto — il tono è viaggio.
-  globe:
-    '<circle cx="12" cy="12" r="9"/>' +
-    '<path d="M3 12h18"/>' +
-    '<path d="M12 3a13.5 13.5 0 0 1 0 18"/>' +
-    '<path d="M12 3a13.5 13.5 0 0 0 0 18"/>',
-
   decks:
     '<rect x="8" y="5" width="10" height="14" rx="1.5"/>' +
     '<path d="M6.5 7.2l-2.9.8 3.1 11 3.4-.9"/>',
