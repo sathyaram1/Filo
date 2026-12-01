@@ -57,7 +57,9 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
   await expect(page.locator('#altroFuori .dash-pannello-x, #altroFuoriChiudi')).toHaveCount(0);
   const salto = await page.locator('#altroFuori').evaluate((p) => p.querySelector('.dash-altro-app').getBoundingClientRect().top - p.getBoundingClientRect().top);
   expect(salto).toBeLessThan(12);
-  // Il «+» aperto è la X: ruotato di 45 gradi, e il suo nome lo dice.
+  // Il «+» aperto è la X: ruotato di 45 gradi, e il suo nome lo dice (letto col puntatore fuori: sopra lo tiene
+  // l'etichetta di Filo).
+  await page.mouse.move(5, 5);
   await expect(piu).toHaveAttribute('title', 'Chiudi');
   await expect(piu).toHaveAttribute('aria-expanded', 'true');
   await expect.poll(() => piu.locator('.dash-carta-ico').evaluate((n) => getComputedStyle(n).transform)).toMatch(/^matrix\(0\.70\d+, 0\.70\d+, -0\.70\d+, 0\.70\d+/);
