@@ -615,14 +615,38 @@ const SCRIPT_MENU = `(() => {
 const ESCAPE = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' };
 const testoHTML = (v) => String(v == null ? '' : v).replace(/[<>&"']/g, (ch) => ESCAPE[ch]);
 
-// ── Il menu a icone (#2555): `{ type: 'griglia' }` in testa lo chiede. Le azioni sono icone, il nome sta in una riga
-// fissa sopra («nome · tasto», #2782), e restano testo solo le righe che informano (`info: true`). Regole:
-// patterns/il-tasto-destro-e-a-icone.md.
-const CELLA = 36;
-const COLONNE_MAX = 6;
+// ── Il menu a icone (#2555): `{ type: 'griglia' }` in testa lo chiede. Ogni cella si costruisce dall'elenco unico
+// delle azioni come il tasto destro delle pagine (#2555.2): icona e tasto dal verbo (`verbo`, o quello che l'etichetta
+// nomina), la riga del nome «nome · oggetto · tasto», grandezza e icone per riga dalle Preferenze. Restano testo le
+// righe che informano (`info: true`) e i dati (`dato: true`, o con `hint`). Regole: patterns/il-tasto-destro-e-a-icone.md.
 const RIGA_NOME_H = 28;
 const RIGA_INFO_H = 26;
+const SEP_NOME = ' · ';
+let aspetto = null;
+// Le Preferenze del tasto destro (grandezza delle icone, icone per riga): le segue a ogni cambio, come il movimento.
+function segui(settings) {
+  try { aspetto = globalThis.SN_CONST.opzioniMenuIcone(settings && settings.menuIcone); } catch (_) { aspetto = null; }
+}
+function misure() {
+  const a = aspetto || (globalThis.SN_CONST && globalThis.SN_CONST.opzioniMenuIcone ? globalThis.SN_CONST.opzioniMenuIcone({}) : null)
+    || { icona: 18, colonne: 6 };
+  // La cella come nel tasto destro delle pagine (src/styles/menu.css, --sn-cella): almeno 32 px, l'icona più 14.
+  return { icona: a.icona, colonne: a.colonne, cella: Math.max(32, a.icona + 14) };
+}
 const aGriglia = (entries) => !!(entries && entries[0] && entries[0].type === 'griglia');
+function iconaGriglia(nome, px) {
+  try {
+    if (!globalThis.SN_ICONS) require('../shared/icons.js');
+    const f = globalThis.SN_ICONS && Object.prototype.hasOwnProperty.call(globalThis.SN_ICONS, nome) ? globalThis.SN_ICONS[nome] : null;
+    const svg = typeof f === 'function' ? f(px) : '';
+    if (typeof svg === 'string' && svg.startsWith('<svg')) return svg;
+  } catch (_) {}
+  return iconSvg(nome, px);
+}
+function disposizione() {
+  if (!globalThis.SN_DISPOSIZIONE_ICONE) require('../shared/disposizioneIcone.js');
+  return globalThis.SN_DISPOSIZIONE_ICONE;
+}
 function partiDellaGriglia(entries) {
   const celle = [];
   const info = [];
@@ -630,39 +654,43 @@ function partiDellaGriglia(entries) {
   for (const e of entries || []) {
     if (!e || e.type === 'separator' || e.type === 'griglia') continue;
     if (e.info) info.push(e);
-    // Una voce con `hint` è un dato con la sua azione detta a parole (i permessi del sito, #2087): resta riga di testo.
-    else if (e.hint && !e.disabled) righe.push(e);
+    // Un dato con la sua azione detta a parole (i permessi del sito, #2087; le pagine di Indietro): resta riga di testo.
+    else if ((e.hint || e.dato) && !e.disabled) righe.push(e);
     else celle.push(e);
   }
-  // Un tasto per icona: la prima lettera del nome ancora libera.
-  const presi = new Set();
-  const tasti = celle.map((e) => {
-    const lettere = String(e.label || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
-    const t = e.disabled ? '' : ([...lettere].find((c) => !presi.has(c)) || '');
-    if (t) presi.add(t);
-    return t;
+  const D = disposizione();
+  const voci = celle.map((e) => {
+    const s = D.voceScritta({ label: e.label, verbo: e.verbo, oggetto: e.oggetto });
+    // `icon` di chi scrive dice uno stato (Sblocca, l'audio muto); senza, l'icona del verbo, e quella generica a chi non ne ha.
+    return { e, icona: e.icon || (s ? s.icona : 'list'), nome: s ? s.nome : String(e.label || ''),
+      oggetto: s ? s.oggetto : String(e.oggetto || ''), tasto: s ? s.tasto : '', disabled: !!e.disabled, verbo: s ? s.verbo : '' };
   });
-  const n = Math.max(1, celle.length);
-  const colonne = Math.ceil(n / Math.ceil(n / COLONNE_MAX));
-  return { celle, info, righe, tasti, colonne, file: Math.ceil(n / colonne) };
+  D.tastiUnici(voci);
+  const m = misure();
+  const n = Math.max(1, voci.length);
+  const colonne = Math.min(m.colonne, Math.ceil(n / Math.ceil(n / m.colonne)));
+  return { voci, info, righe, colonne, file: Math.ceil(n / colonne), m };
 }
+const dettoDi = (v) => [v.nome, v.oggetto, v.tasto ? v.tasto.toUpperCase() : ''].filter(Boolean).join(SEP_NOME);
 function misuraGriglia(entries) {
   const p = partiDellaGriglia(entries);
-  // Larga quanto il nome più lungo nella sua riga («nome · tasto»), o la riga che informa.
-  const larghezza = Math.max(MENU_MIN_W, p.colonne * CELLA + 24,
-    ...p.celle.map((e) => 28 + Math.ceil((String(e.label || '').length + 4) * 7)),
+  // Larga quanto il nome più lungo nella sua riga («nome · oggetto · tasto»), o la riga che informa.
+  const larghezza = Math.max(MENU_MIN_W, p.colonne * p.m.cella + 24,
+    ...p.voci.map((v) => 28 + Math.ceil(dettoDi(v).length * 7)),
     ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)),
     p.righe.length ? computeMenuWidth(p.righe) : 0);
   return { larghezza: Math.min(MENU_MAX_W, larghezza),
-    altezza: p.file * CELLA + RIGA_NOME_H + p.info.length * RIGA_INFO_H + p.righe.length * ITEM_H + 8 };
+    altezza: p.file * p.m.cella + RIGA_NOME_H + p.info.length * RIGA_INFO_H + p.righe.length * ITEM_H + 8 };
 }
 function grigliaHTML(entries) {
-  const { celle, info, righe, tasti, colonne } = partiDellaGriglia(entries);
-  let html = `<div class="nome" aria-live="polite"></div><div class="griglia" style="grid-template-columns:repeat(${colonne},${CELLA - 2}px)">`;
-  celle.forEach((e, k) => {
+  const { voci, info, righe, colonne, m } = partiDellaGriglia(entries);
+  let html = `<div class="nome" aria-live="polite"></div><div class="griglia" style="grid-template-columns:repeat(${colonne},${m.cella - 2}px);--cella:${m.cella - 2}px;--icona:${m.icona}px">`;
+  voci.forEach((v) => {
+    const e = v.e;
     const nome = testoHTML(e.label || '');
-    const detto = testoHTML(tasti[k] ? `${e.label} · ${tasti[k].toUpperCase()}` : e.label || '');
-    const ico = iconSvg(e.icon, 18) || iconSvg('options', 18);
+    const detto = testoHTML(dettoDi(v));
+    const verbo = v.verbo ? ` data-verbo="${testoHTML(v.verbo)}"` : '';
+    const ico = iconaGriglia(v.icona, m.icona) || iconaGriglia('list', m.icona);
     // Il nome resta nel documento ma non si disegna: lo dicono l'etichetta accessibile e la riga del nome.
     const lbl = `<span class="lbl" hidden>${nome}</span>`;
     if (e.disabled) {
