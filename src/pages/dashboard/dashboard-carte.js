@@ -1060,9 +1060,7 @@
     if (!pannello || !piu) return;
     const c = col.getBoundingClientRect();
     const sotto = pannello.getBoundingClientRect().bottom + 8 - c.bottom;
-    const di = Math.min(sotto, piu.getBoundingClientRect().top - c.top);
-    (global.__dbg = global.__dbg || []).push({ sotto, di, st: col.scrollTop, pb: pannello.getBoundingClientRect().bottom, cb: c.bottom, pt: piu.getBoundingClientRect().top });
-    if (di > 0) col.scrollBy({ top: di, behavior: movimentoRidotto() ? 'auto' : 'smooth' });
+    const di = Math.min(sotto, piu.getBoundingClientRect().top - c.top);    if (di > 0) col.scrollBy({ top: di, behavior: movimentoRidotto() ? 'auto' : 'smooth' });
   }
   function disegnaAltro() {
     const l = layout || C.predefinita();
