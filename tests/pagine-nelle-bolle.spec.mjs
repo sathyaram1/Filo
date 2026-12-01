@@ -324,7 +324,9 @@ document.getElementById('tema').onclick = async () => e('tema', await filo.azion
     await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
 
     await clic(app, id, '#comando');
-    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10000 });
+    // Se la conferma non arriva, il rosso dice cosa ha risposto la porta.
+    await expect.poll(async () => ((await page.locator(CONFIRM_HOST).count()) > 0 ? 'conferma'
+      : JSON.stringify((await esiti(app, id)).comando || null)), { timeout: 10000 }).toBe('conferma');
     const s = await confirmState(page);
     expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
     expect(s.text).toContain('dalla pagina «Comandi»');
