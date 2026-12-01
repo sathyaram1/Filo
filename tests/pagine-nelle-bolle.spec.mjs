@@ -63,7 +63,8 @@ async function fotoComposta(app, nome) {
       if (!v.cornice || !v.cornice.getVisible()) continue;
       const c = v.cornice.getBounds();
       const vb = v.vista.getBounds();
-      const img = await v.wc.capturePage();
+      let img = null;
+      try { img = await v.wc.capturePage(); } catch (_) { continue; }
       const s = img.getSize();
       const p = img.toBitmap();
       for (let y = 0; y < s.height; y++) {
