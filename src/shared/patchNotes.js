@@ -12,6 +12,7 @@
       version: '0.3.6', date: '2026-12-09',
       features: [
         { testo: 'Se sviluppi siti, accendi «Strumenti per sviluppatori sui siti» in Preferenze, nelle Impostazioni avanzate: F12, la scorciatoia dei browser e «Ispeziona» nel tasto destro aprono gli strumenti sui siti, mai sulle pagine di Filo.', segnalazione: 981 },
+        { testo: 'Filo può rispondere con una piccola pagina dentro la bolla: uno schema da cliccare, un grafico, uno strumento. I suoi bottoni fanno partire le cose che chiederesti a parole, con le stesse conferme, e non usa la rete.', segnalazione: 2385 },
       ],
       fixes: [
         { testo: 'Filo ti chiede meno spesso di confermare i comandi del terminale: una ricerca con «a|b» fra virgolette, rg e find valgono come le altre letture. Quando chiede, il riquadro ti dice perché.', segnalazione: 2986 },
