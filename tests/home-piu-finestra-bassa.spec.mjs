@@ -80,7 +80,11 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
     HTMLElement.prototype.focus = function (o) { window.__log.push(['focus', this.id || this.className, JSON.stringify(o), new Error().stack.split('\n').slice(2, 5).join('|')]); return f.call(this, o); };
     c.addEventListener('scroll', () => window.__log.push(['scroll', c.scrollTop]));
   });
+  await page.waitForTimeout(300);
+  console.log('PRIMA', await page.locator('#right').evaluate((c) => [c.scrollTop, c.scrollHeight, c.clientHeight]), await piu.boundingBox());
   await piu.click({ button: 'right' });
+  await page.waitForTimeout(300);
+  console.log('DOPO DESTRO', await page.locator('#right').evaluate((c) => c.scrollTop));
   await menuDi(page).scegli('Mostra i tasti fuori vista');
   await page.waitForTimeout(600);
   console.log('LOG', JSON.stringify(await page.evaluate(() => window.__log), null, 1));
