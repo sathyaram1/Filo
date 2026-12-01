@@ -85,6 +85,8 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
   await piu.click({ button: 'right' });
   await page.waitForTimeout(300);
   console.log('DOPO DESTRO', await page.locator('#right').evaluate((c) => c.scrollTop));
+  const vv = menuDi(page).voce('Mostra i tasti fuori vista').first();
+  console.log('VOCE', await vv.count(), await vv.isVisible(), await vv.boundingBox(), await page.locator('#right').evaluate((c) => c.scrollTop));
   await menuDi(page).scegli('Mostra i tasti fuori vista');
   await page.waitForTimeout(600);
   console.log('LOG', JSON.stringify(await page.evaluate(() => window.__log), null, 1));
