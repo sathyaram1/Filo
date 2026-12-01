@@ -13,6 +13,7 @@
       features: [
         { testo: 'I video del computer e i link a un file video si aprono nel lettore di Filo. Riparte da dove eri, ripete un pezzo quante volte vuoi, rallenta, copia un fotogramma, salva solo la parte che ti serve, e apre anche .mkv e .avi. Le stesse cose le chiedi a parole da «Chiedi a Filo», sotto il video.', segnalazione: 3491 },
         { testo: 'Puoi scegliere quali versioni di Filo ricevere. «Veloce» le prende appena escono, di solito una al giorno. «Stabile» ne prende una a settimana, il lunedì, e quella settimana la salta se c\'è un problema di sicurezza ancora aperto. Lo trovi in Preferenze, sotto Aggiornamenti, oppure chiedilo a Filo. Le novità delle versioni saltate le leggi tutte insieme quando arriva quella del lunedì.', segnalazione: 1160 },
+        { testo: 'Filo può rispondere con una piccola pagina dentro la bolla: uno schema da cliccare, un grafico, uno strumento. I suoi bottoni fanno partire le cose che chiederesti a parole, con le stesse conferme, e non usa la rete.', segnalazione: 2385 },
       ],
       fixes: [
         { testo: 'Il sì che dai a un programma scaricato da internet vale per chi l\'ha scritto: uno che arriva da un altro sito ti chiede di nuovo la parola «conferma».', segnalazione: [1908, 3782] },
