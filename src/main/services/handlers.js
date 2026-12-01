@@ -286,8 +286,9 @@ async function eseguiAzioneFilo(action, {
     if (u.datiReason) action._exfilReason = u.datiReason;
     // Prima del pannello il rifiuto torna al modello (#553): se trova l'indirizzo in un risultato o in una pagina,
     // lo apre come copiato e l'utente non vede niente. Il pannello arriva se insiste. Un comando va dritto al pannello:
-    // l'utente ce l'ha davanti intero, indirizzo compreso (#2293).
-    if (!confirmed && !u.insiste && !soloConferma && type !== 'ESEGUI_COMANDO') {
+    // l'utente ce l'ha davanti intero, indirizzo compreso (#2293). Da una pagina nella chat non c'è un modello che cerchi:
+    // il pannello subito (#2385).
+    if (!confirmed && !u.insiste && !soloConferma && type !== 'ESEGUI_COMANDO' && !daPagina) {
       return { executed: false, kept: false, rejected: true, nonCompare: true, error: rifiutoNonCompare(type), output: { nonCompare: true, url: globalThis.SN_ACTION_LEVELS.indirizzoDi(action) } };
     }
   }
