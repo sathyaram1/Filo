@@ -1607,10 +1607,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
     const cambi = renderedActions.flatMap((x) => (x && Array.isArray(x._cambi) ? x._cambi.map((c) => c.id) : []));
     const classeLetta = await classeLettaDelCompito(sender, { contesto: azioniViste, fontiLette });
+    const pagine = pagineDelTurno(successe);
     const dopo = await appendToChatArchive(
       chatId,
       {
         role: 'filo', text: textReply, actions: successe, esiti: renderedActions, classeLetta,
+        ...(pagine.length ? { pagine } : {}),
         ...(lettiRisposta.length ? { letti: lettiRisposta } : {}),
         ...(linkDaConfermare.length ? { linkDaConfermare } : {}),
         ...(senzaVerdetto ? { senzaVerdetto } : {}),
