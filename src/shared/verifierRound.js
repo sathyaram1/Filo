@@ -957,7 +957,7 @@
   function fileComuni(voci, l) {
     const server = !!l && l.repo === 'server';
     const elenco = (Array.isArray(voci) ? voci : []).map(percorsoPulito).filter((v) => v && contaPerIncrocio(v))
-      .filter((v) => server || !PREFISSO_SERVER.test(v)).map((v) => v.replace(PREFISSO_SERVER, ''));
+      .filter((v) => server || !delServer(v)).map(senzaRepo);
     const suoi = (k) => (l && Array.isArray(l[k]) ? l[k] : []).map(percorsoPulito).filter(contaPerIncrocio);
     const out = [...suoi('file').filter((f) => elenco.some((v) => toccaFile(v, f))), ...suoi('fileNuovi').filter((f) => elenco.indexOf(f) >= 0)];
     return out.filter((f, i) => out.indexOf(f) === i);
