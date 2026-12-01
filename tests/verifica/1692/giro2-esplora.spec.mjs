@@ -25,7 +25,12 @@ async function chatDellEditor(app, { id, ts, messaggi, soggetto = 'tesi' }) {
 
 test('A conversazione dell’Editor di dieci giorni fa ritrovata con «Cerca nel filo» e aperta: arriva al modello', async ({ app }) => {
   test.setTimeout(90_000);
+  await homeIntera(app);
+  await modelloFinto(app, [{ text: 'Ciao.' }, { text: 'Parlavate del capitolo.' }]);
   const page = await home(app);
+  await chiedi(page, 'ciao');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Ciao.' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
   const id = 'editor-cercata';
   await chatDellEditor(app, {
     id, ts: new Date(Date.now() - 10 * 86400000).toISOString(),
