@@ -930,8 +930,8 @@ test('#1685.3 riaperta la chat, «Aggiungi al calendario» mette nel calendario 
       await bottoni.first().click();
       await expect(bottoni).toHaveCount(n - 1, { timeout: 10_000 });
     }
-    const aperti = (await intervalli(app)).sort();
-    expect(aperti).toEqual([
+    // Il bottone sparisce prima che il calendario riceva l'ultimo file: si aspetta che arrivino tutti e tre.
+    await expect.poll(async () => (await intervalli(app)).sort(), { timeout: 10_000 }).toEqual([
       'SUMMARY:Corso DTSTART:20261202T100000 DTEND:20261202T133000',
       'SUMMARY:Ferie DTSTART;VALUE=DATE:20261210 DTEND;VALUE=DATE:20261216',
       'SUMMARY:Riunione DTSTART:20261201T100000 DTEND:20261201T120000',
