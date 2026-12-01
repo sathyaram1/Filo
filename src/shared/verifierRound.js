@@ -969,7 +969,7 @@
     livelloCheLoPaga, decideRound, RILIEVI_CHE_FERMANO, dueDaParteRiga, bilancioPagato, derivedGroups, groupLabel,
     findingTag, formatFinding, formatFindings, hasDecision, roundNote, domandeMancanti, titoloDelDerivato,
     FILE_DI_SERVIZIO, MOTIVI_CORRETTORE, FORMA_MOTIVO, leggiMotivoCorrettore, testoMotivo, giroDopoRiallineamento, riallineamentoPerProveRosse,
-    PROVE_GIRO, dentroProveGiro, dentroProveServer, contaPerIncrocio, fileComuni,
+    PROVE_GIRO, dentroProveGiro, dentroProveServer, contaPerIncrocio, toccaFile, fileComuni,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);
