@@ -148,7 +148,7 @@ function vociScritte() {
     // comincia dalla parte variabile è un dato.
     const conta = (etichetta, i) => {
       const scritta = etichetta.split('${')[0].trim();
-      if (/\p{L}/u.test(scritta) && !DATI.has(etichetta)) out.push({ f: f.slice(ROOT.length + 1), etichetta: scritta, riga: riga(i) });
+      if (/\p{L}/u.test(scritta) && !DATI.has(scritta)) out.push({ f: f.slice(ROOT.length + 1), etichetta: scritta, riga: riga(i) });
     };
     for (const re of FORME) for (const m of testo.matchAll(re)) conta(m[2], m.index + m[0].lastIndexOf(m[2]));
     for (const m of testo.matchAll(DUE)) { conta(m[2], m.index); conta(m[4], m.index); }
