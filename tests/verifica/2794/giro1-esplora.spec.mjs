@@ -177,7 +177,7 @@ test('e un no al bottone dato dopo il turno: il diario in diretta dice il no com
     const bottone = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Creo la cartella dieci' });
     await bottone.click();
     await clickConfirm(page, 'cancel', { timeout: 5_000 });
-    const righe = page.locator('.dash-bubble-filo .dash-activity-row');
+    const righe = page.locator('.dash-activity .dash-activity-row');
     await expect.poll(async () => (await chatCon(app, 'crea la cartella dieci'))?.messages.flatMap((m) => m.esiti || []).map((v) => v.motivo), { timeout: 8_000 })
       .toEqual(['detto no alla conferma']);
     await page.waitForTimeout(800);
