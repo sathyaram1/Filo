@@ -179,6 +179,7 @@
   Righe.init({
     // Le righe stanno sempre nel filo al centro (#869).
     send, bubblesEl, homeEl: $('righeApp'), inThread: () => true, chatId: () => chatId,
+    aperta: (id) => { chatAppInVista = id; },
   });
   // Copia e Rispondi sotto le risposte di Filo, Copia, Modifica e Cita sotto i messaggi dell'utente, e la citazione nel
   // campo e nella bolla che parte (#1620, #2096).
