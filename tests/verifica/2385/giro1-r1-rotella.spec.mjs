@@ -37,8 +37,13 @@ test('r1 la rotella sopra una pagina nella bolla fa scorrere la chat', async ({ 
     await page.locator('#bubbles').evaluate((el) => { el.style.paddingTop = '2000px'; el.style.paddingBottom = '2000px'; });
     await posto.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
-    // Quanto la chat è scorsa lo dice dove sta la bolla della pagina.
-    const scorrimento = () => posto.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    await expect(page.locator('.dash-bubble-filo').filter({ hasText: 'Ecco.' }).last()).toBeVisible({ timeout: 15000 });
+    // Quanto è scorsa la chat: il contenitore che scorre davvero, sopra la bolla della pagina.
+    const scorrimento = () => posto.evaluate((el) => {
+      let s = el.parentElement;
+      while (s && !(s.scrollHeight > s.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
+      return s ? Math.round(s.scrollTop) : -1;
+    });
 
     // Controllo: sopra la home, fuori dalla pagina, la rotella scorre la chat.
     const colonna = await page.locator('#bubbles').boundingBox();
