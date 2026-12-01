@@ -134,6 +134,28 @@ test('P4 «Copia il testo» di un messaggio dell’Editor trovato con la ricerca
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(lungo);
 });
 
+test('P6 «Copia il testo» su una conversazione nascosta copia il primo messaggio intero', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  const lungo = ['Inizio della domanda sulle orche.', ...Array.from({ length: 12 }, (_, k) => `Riga di mezzo ${k} sul branco.`), 'Fine con la parola zafferano.'].join(' ');
+  await app.evaluate(async (_e, t) => {
+    await globalThis.SN_FILO_CHATS.append('c-orche', { role: 'user', text: t });
+    await globalThis.SN_FILO_CHATS.append('c-orche', { role: 'filo', text: 'Risposta breve.' });
+    return globalThis.SN_EXECUTE_FILO_ACTION({ type: 'TOGLI_CHAT', id: 'c-orche' });
+  }, lungo);
+  const campo = await campoRicerca(page);
+  await expect(campo).toBeVisible({ timeout: 15_000 });
+  await campo.evaluate((el) => {
+    const v = (window.SN_VOCI_PAGINA || []).flatMap((f) => f(el) || []).find((x) => x.label === 'Mostra le conversazioni nascoste');
+    v.onClick();
+  });
+  const voce = page.locator('#cercaRisultati .dash-cerca-nascosta').first();
+  await expect(voce).toBeVisible({ timeout: 10_000 });
+  await voce.click({ button: 'right' });
+  await menuDi(page).voce('Copia il testo').click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(lungo);
+});
+
 test('P5 «Chiudi la conversazione» con la tastiera: la bozza resta e si scrive ancora nella casella', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
