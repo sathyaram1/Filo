@@ -28,8 +28,9 @@ const SU_RICHIESTA = {
   'src/shared/voceChat.js': 'il microfono delle chat',
 };
 
-// Il peso dei moduli caricati subito, in byte di sorgente: misurato 2.05 MB a novembre 2026, col margine per crescere.
-const TETTO_SUBITO = 2_400_000;
+// Il peso dei moduli caricati subito, in byte di sorgente: misurato 2.05 MB a novembre 2026, 2.40 MB a dicembre (le
+// icone del tasto destro, #2555.2), col margine per crescere.
+const TETTO_SUBITO = 2_500_000;
 
 function corpo(src, nome) {
   const i = src.indexOf(`function ${nome}() {`);
