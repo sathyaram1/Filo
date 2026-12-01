@@ -970,6 +970,120 @@ test('#1685.3 una conversazione riletta da un\'altra dice che il comando non era
   await ripristina(app);
 });
 
+const testoDi = (m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content || ''));
+const senzaIcona = (t) => String(t || '').replace(/^[^A-Za-zÀ-ÿ]+/, '').trim();
+
+test('#2789 un no al popup: nella stessa sessione il diario dice il no, con le parole della chat riaperta', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await terminaleSpento(app);
+  await modelloFinto(app, [{ text: '', toolCalls: [TERMINALE] }, { text: 'Va bene.' }]);
+  await chiedi(page, 'accendi il terminale');
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  await clickConfirm(page, 'cancel');
+  const righe = page.locator('.dash-activity .dash-activity-row');
+  await expect(righe.filter({ hasText: 'detto no alla conferma' }), 'in diretta la riga dice il no').toHaveCount(1, { timeout: 8_000 });
+  await expect(righe.filter({ hasText: 'Conferma chiesta' }), 'la domanda non resta aperta accanto al no').toHaveCount(0);
+  const inDiretta = senzaIcona(await righe.filter({ hasText: 'detto no alla conferma' }).textContent());
+  await page.locator('.dash-activity-head').first().click().catch(() => {});
+  await page.screenshot({ path: 'tests/.shots/chat-esiti-no-in-diretta.png' });
+  await expect.poll(async () => (await chatCon(app, 'accendi il terminale'))?.messages.flatMap((m) => m.esiti || []).map((v) => v.esito), { timeout: 8_000 })
+    .toEqual(['fallito']);
+  const chat = await chatCon(app, 'accendi il terminale');
+  await dimenticaLaMemoria(app, chat.id);
+  await riapri(app, page, chat.id);
+  const riaperta = page.locator('.dash-bubble-filo .dash-activity-row');
+  await expect(riaperta).toHaveCount(1, { timeout: 8_000 });
+  expect(senzaIcona(await riaperta.textContent()), 'riaperta, la stessa riga').toBe(inDiretta);
+  await ripristina(app);
+});
+
+// Il no di una conferma viaggia con la ripresa con le stesse parole della conversazione salvata, anche quando i bottoni
+// li ha ridati una chat riaperta (#1685.4): il modello che riparte non lo legge come una conferma «non ancora data».
+test('#1685.4 riaperta la chat, OK al primo bottone e no al secondo: la ripresa sa del no e non lo ripropone', async ({ app }) => {
+  test.setTimeout(60_000);
+  const dir = cartellaTemporanea('esiti-conferme-');
+  try {
+    const page = await home(app);
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } }));
+    await livelloAutonomia(app, 'conservativo');
+    await modelloFinto(app, [
+      { text: 'Creo le due cartelle.', toolCalls: [mkdir('c1', dir, 'sei'), mkdir('c2', dir, 'otto')] },
+      { text: 'Aspetto i tuoi OK.' },
+      { text: 'Fatta la sei, la otto no.' },
+    ]);
+    await chiedi(page, 'crea le cartelle sei e otto');
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Aspetto i tuoi OK' })).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    const chat = await chatCon(app, 'crea le cartelle sei e otto');
+    await dimenticaLaMemoria(app, chat.id);
+    await riapri(app, page, chat.id);
+    const bottoni = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: /Creo la cartella/ });
+    await expect(bottoni).toHaveCount(2, { timeout: 8_000 });
+    await okAlBottone(page, bottoni.filter({ hasText: 'sei' }));
+    await bottoni.filter({ hasText: 'otto' }).click();
+    await clickConfirm(page, 'cancel', { timeout: 5_000 });
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Fatta la sei, la otto no.' })).toBeVisible({ timeout: 10_000 });
+    const ch = await chiamateAlModello(app);
+    expect(ch, 'una ripresa sola').toHaveLength(3);
+    const ripresa = ch[2];
+    const ultimo = testoDi(ripresa[ripresa.length - 1]);
+    expect(ultimo, 'la ripresa porta l\'OK').toMatch(/fatta: Comando eseguito[^\n]*sei/);
+    expect(ultimo, 'e il no, con le parole della conversazione salvata')
+      .toMatch(/NON fatta, l'utente ha detto NO alla conferma \(non riproporla da te[^\n]*\): [^\n]*otto/);
+    expect(ripresa.map(testoDi).join('\n'), 'nessuna conferma «non ancora data» nella storia').not.toMatch(/non l'aveva ancora data/);
+    expect(existsSync(join(dir, 'otto'))).toBe(false);
+  } finally {
+    await ripristina(app);
+    togliCartella(dir);
+  }
+});
+
+// Il pannello dell'eliminazione dall'archivio ancora da confermare: la riga del diario è la stessa in diretta e riaperta.
+test('#1685.8 un\'eliminazione dall\'archivio lasciata in sospeso: la riga dice la stessa domanda in diretta e riaperta', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await app.evaluate(async () => {
+    for (const i of [1, 2]) await globalThis.SN_ARCHIVED_TABS.archive({ url: `https://ricetta-${i}.test/`, title: `Ricetta ${i}`, closedAt: new Date().toISOString() });
+  });
+  await modelloFinto(app, [{ toolCalls: [{ id: 'a1', name: 'CANCELLA_ARCHIVIO', arguments: '{"tutto":true}' }] }, { text: 'Ecco cosa toglierei.' }]);
+  await chiedi(page, 'svuota l\'archivio delle schede');
+  await expect(page.locator('.dash-delete-panel')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+  const inDiretta = senzaIcona(await page.locator('.dash-activity .dash-activity-row', { hasText: 'Conferma chiesta' }).textContent());
+  expect(inDiretta).toMatch(/^Conferma chiesta · Eliminare/);
+  const chat = await chatCon(app, 'svuota l\'archivio delle schede');
+  await dimenticaLaMemoria(app, chat.id);
+  await riapri(app, page, chat.id);
+  const riaperta = page.locator('.dash-bubble-filo .dash-activity-row', { hasText: 'Conferma chiesta' });
+  await expect(riaperta).toHaveCount(1, { timeout: 8_000 });
+  expect(senzaIcona(await riaperta.textContent())).toBe(inDiretta);
+  await ripristina(app);
+});
+
+test('#1685.4 un no dato dopo che la conversazione del bottone è stata cancellata non la fa rinascere', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await terminaleSpento(app);
+  await modelloFinto(app, [{ text: '', toolCalls: [TERMINALE] }, { text: 'Acceso.' }]);
+  await chiedi(page, 'accendi il terminale');
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  await clickConfirm(page, 'cancel');
+  await expect.poll(async () => (await chatCon(app, 'accendi il terminale'))?.messages.flatMap((m) => m.esiti || []).length, { timeout: 8_000 }).toBe(1);
+  const nata = await chatCon(app, 'accendi il terminale');
+  await page.locator('.dash-bubble-filo .dash-action-btn-primary').click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  await page.evaluate((id) => chrome.runtime.sendMessage({ type: 'filo_chat_delete', id }), nata.id);
+  await expect.poll(async () => (await chatsDellaHome(app)).some((c) => c.id === nata.id), { timeout: 5_000 }).toBe(false);
+  await clickConfirm(page, 'cancel');
+  await page.waitForTimeout(1500);
+  const chats = await chatsDellaHome(app);
+  expect(chats.some((c) => c.id === nata.id), 'la conversazione cancellata resta cancellata').toBe(false);
+  expect(chats.flatMap((c) => c.messages.flatMap((m) => m.esiti || [])), 'nessuna conversazione con dentro solo il no').toEqual([]);
+  expect(await app.evaluate(() => globalThis.SN_STORAGE.getSettings().then((s) => !!(s.terminal && s.terminal.enabled)))).toBe(false);
+  await ripristina(app);
+});
+
 test('#1685.3 un sì dato dopo che la conversazione del bottone è stata cancellata non la fa rinascere', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
