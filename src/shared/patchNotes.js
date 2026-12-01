@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.2.321', date: '2026-12-05',
+      fixes: [
+        { testo: 'Nel tasto destro di una scheda la riga in alto dice di quale scheda si tratta, e le icone non saltano più quando ci passi sopra.', segnalazione: 2782 },
+      ],
+    },
+    {
       version: '0.2.320', date: '2026-12-05',
       features: [
         { testo: 'Filo può guardare le sue pagine, come la home o una scheda aperta dietro, e capire com\'è disposta: chiedigli «com\'è fatta la home?» o un parere su una schermata, senza dover andare su quella scheda. Non serve accendere «Guardare lo schermo», che resta per le altre app; le pagine delicate come banca e posta non le guarda senza.', segnalazione: 2363 },
