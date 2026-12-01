@@ -1057,7 +1057,7 @@ test('#1685.8 un\'eliminazione dall\'archivio lasciata in sospeso: la riga dice 
   await expect(page.locator('.dash-delete-panel')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
   const inDiretta = senzaIcona(await page.locator('.dash-activity .dash-activity-row', { hasText: 'Conferma chiesta' }).textContent());
-  expect(inDiretta).toMatch(/^Conferma chiesta · Eliminare/);
+  expect(inDiretta, 'la domanda dell\'azione, non il nome del pannello').toMatch(/^Conferma chiesta · Svuotare l'archivio/);
   const chat = await chatCon(app, 'svuota l\'archivio delle schede');
   await dimenticaLaMemoria(app, chat.id);
   await riapri(app, page, chat.id);
