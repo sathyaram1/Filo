@@ -2087,7 +2087,7 @@
           btn.after(nota);
         }
         nota.textContent = e.motivo;
-        pannelloSenzaEsito(a, chat, { motivo: e.motivo, gruppo });
+        pannelloSenzaEsito(a, chat, { motivo: e.motivo, gruppo, activity });
         return;
       }
       if (nota) nota.remove();
