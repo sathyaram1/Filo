@@ -1783,10 +1783,13 @@
       const tutte = figli.filter((c) => luogo(c) === 'angolo');
       const testoDi = (c) => c.querySelector('.shell-notif-msg')?.textContent || '';
       const azioniDi = (c) => Array.from(c.querySelectorAll('.shell-notif-action')).map((b) => b.textContent || '');
+      // Il verbo che chi ha scritto l'azione ha dichiarato (#2555.2): il tasto destro della carta lo usa per l'icona.
+      const verbiDi = (c) => Array.from(c.querySelectorAll('.shell-notif-action')).map((b) => b.dataset.verbo || '');
       const carte = tutte.filter((c) => c.dataset.attesa !== '1').map((c) => ({
         id: c.dataset.nid || '',
         testo: testoDi(c),
         azioni: azioniDi(c),
+        verbi: verbiDi(c),
         chiusa: c.dataset.closing === '1',
         indirizzo: c.dataset.indirizzo || '',
         // #588.8 — lo scaricamento che la carta porta con sé quando la si trascina.
