@@ -190,6 +190,9 @@
   // #867 — il segno sulla bolla dell'utente per i cambi di stato che il suo messaggio ha chiesto.
   const Cambi = self.SN_DASH_CAMBI;
   Cambi.init({ send });
+  // #2385 — le pagine nelle bolle: il loro posto nella colonna, e il messaggio che una pagina manda alla chat.
+  const Pagine = self.SN_DASH_PAGINE;
+  Pagine.init({ send, area: bubblesEl, mandaInChat: (m) => inviaDallaPagina(m) });
   // Le conversazioni delle altre app, righe ripiegate del filo a schermo (#974).
   const Righe = self.SN_DASH_RIGHE;
   Righe.init({
