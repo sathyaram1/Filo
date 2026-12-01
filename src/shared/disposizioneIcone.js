@@ -92,7 +92,7 @@
     back: v('Torna', 'back', 'b', 'tornare', ['torna']),
     wait: v('Aspetta', 'hourglass', 'w', 'aspettare', ['aspetta']),
     discuss: v('Discuti', 'discuss', 'd', 'discutere', ['discutiamone', 'discuti']),
-    close: v('Chiudi', 'close', 'c', 'chiudere', ['chiudi', 'salta']),
+    close: v('Chiudi', 'close', 'c', 'chiudere', ['chiudi', 'salta', 'sblocca e chiudi']),
     folder: v('Cartella', 'folder', 'f', 'aprire la cartella', ['mostra nella cartella', 'apri cartella', 'apri la cartella',
       'cartella']),
     settings: v('Regola', 'options', 'j', 'regolare', ['regola', 'impostazioni', 'impostazione', 'preferenze',
