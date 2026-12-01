@@ -337,6 +337,14 @@ function entroIl(p, ms, ripiego) {
     .finally(() => clearTimeout(timer));
 }
 
+// Le pagine che il turno ha mostrato (#2385): codice e stato del turno si salvano col messaggio, che le riapre.
+function pagineDelTurno(azioni) {
+  const ids = (Array.isArray(azioni) ? azioni : [])
+    .filter((a) => a && String(a.type || '').toUpperCase() === 'MOSTRA_PAGINA' && a._output && a._output.pagina)
+    .map((a) => a._output.pagina.id);
+  return ids.length ? require('./portaPagine').daSalvare(ids) : [];
+}
+
 async function handleFiloChat(richiesta) {
   const reqId = richiesta && richiesta.reasoningReqId;
   // I contatori del turno (#1463): l'esito lo scrive il turno quando lo sa; un turno senza esito (il congedo
