@@ -516,11 +516,12 @@
     // davanti da ogni scheda, o il tratto si riscriverebbe a ogni cambio di scheda (#1562).
     const tieni = stessaAncora && inizio < n && lista[inizio].ts === ancora.ts && Array.isArray(ancora.riprese);
     const riprese = new Set(tieni ? ancora.riprese : []);
-    // Uscita di vista nella home (scambio richiuso, conversazione chiusa): esce dal tratto, anche a costo di riscriverlo.
-    if (Array.isArray(fuori)) for (const c of fuori) riprese.delete(c);
+    // Le conversazioni di un'altra app (#974.1) stanno davanti al modello solo se la scheda che scrive le ha aperte adesso
+    // (`inVista`, l'elenco intero a ogni turno): una regola sola per richiusa, conversazione chiusa, ricarica, altra scheda.
+    const vista = new Set((Array.isArray(inVista) ? inVista : [inVista]).filter((c) => typeof c === 'string' && c));
+    for (const m of lista) if (m.riga && !vista.has(m.chat)) riprese.delete(m.chat);
     if (chatCorrente) riprese.add(chatCorrente);
-    // La conversazione di un'altra app riaperta nella home (#974.1): la sua riga resta davanti a ogni età.
-    if (typeof inVista === 'string' && inVista) riprese.add(inVista);
+    for (const c of vista) riprese.add(c);
     const mie = [];
     for (let i = 0; i < n; i++) if (riprese.has(lista[i].chat) && !compattato(lista[i])) mie.push(i);
     let mieDavanti = 0;
