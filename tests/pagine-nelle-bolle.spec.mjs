@@ -313,6 +313,7 @@ document.getElementById('vai').onclick = async () => e('vai', await filo.azione(
       const utente = ultime.filter((m) => m.role === 'user').at(-1);
       return String((utente && (typeof utente.content === 'string' ? utente.content : JSON.stringify(utente.content))) || '');
     }, { timeout: 15000 }).toMatch(/<<<DALLA_PAGINA>>>[\s\S]*Spiegami il nucleo[\s\S]*<<<FINE_DALLA_PAGINA>>>/);
+    await fotoComposta(app, 'pagine-nelle-bolle-dalla-pagina.png');
 
     // Un link cliccato si apre come un link in chat.
     await expect(page.locator('.dash-bubble-filo').filter({ hasText: 'Ecco.' }).last()).toBeVisible({ timeout: 15000 });
