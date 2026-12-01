@@ -1109,4 +1109,15 @@ async function openInternalPage(name) {
   win._filoTabs.openTab(url);
 }
 
-module.exports = { registerIpcHandlers, openInternalPage };
+// Quello che una pagina nella chat chiede (#2385) parte come una richiesta della home che la contiene: la sua finestra,
+// il suo incognito, la sua provenienza nel registro dei cambi.
+function comeDallaPagina(host) {
+  const info = senderInfo({ sender: host, senderFrame: host.mainFrame });
+  const esegui = (fn) => {
+    const run = () => require('./services/registroCambi').con(provenienzaDi(info), fn);
+    return info.isIncognito ? DiskStorage.runIncognito(run) : run();
+  };
+  return { sender: info, esegui };
+}
+
+module.exports = { registerIpcHandlers, openInternalPage, comeDallaPagina };
