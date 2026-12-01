@@ -72,7 +72,7 @@
     duplicate: v('Duplica', 'duplicate', 'u', 'duplicare', ['duplica']),
     move: v('Sposta', 'move', 'm', 'spostare', ['sposta', 'metti nel «+»']),
     export: v('Esporta', 'export', 'e', 'esportare', ['esporta']),
-    stop: v('Ferma', 'stop', 's', 'fermare', ['ferma', 'pausa', 'annulla invio', 'interrompi', 'non aspettare più']),
+    stop: v('Ferma', 'stop', 's', 'fermare', ['ferma', 'annulla invio', 'interrompi', 'non aspettare più']),
     run: v('Esegui', 'run', 'g', 'eseguire', ['esegui', 'avvia']),
     reload: v('Rileggi', 'reload', 'l', 'rileggere', ['rileggi', 'ricarica', 'rigenera', 'aggiorna']),
     keep: v('Tieni', 'pin', 'p', 'tenere', ['tieni', 'tienila']),
