@@ -599,6 +599,10 @@
       const IR = global.SN_IMMAGINI_RISPOSTA;
       const immagini = IR ? IR.perIlDisco(turn.immagini, text) : [];
       if (immagini.length) out.immagini = immagini;
+      // Le pagine della risposta (#2385): codice e stato del turno che le ha scritte, che alla riapertura decide ancora.
+      const PB = global.SN_PAGINE_BOLLE;
+      const pagine = PB ? PB.perIlDisco(turn.pagine) : [];
+      if (pagine.length) out.pagine = pagine;
       if (fonti.length) out.fonti = fonti;
       // Com'è andata ogni azione del turno, comprese le fallite e quelle ferme sulla conferma (#1294, #1130.2): `actions`
       // resta il nome di quelle successe, per chi lo legge già così.
