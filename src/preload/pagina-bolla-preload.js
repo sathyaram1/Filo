@@ -12,13 +12,14 @@ contextBridge.exposeInMainWorld('filo', Object.freeze({
   leggi: (cosa) => chiama('leggi', String(cosa == null ? '' : cosa)),
 }));
 
-// L'altezza del contenuto, non della vista: il body cresce col contenuto, e quello che sborda lo dice scrollHeight.
+// L'altezza del contenuto, non della vista: <html> cresce col contenuto (margini compresi), e quello che sborda dal
+// body lo dice scrollHeight.
 function altezza() {
   const b = document.body;
   if (!b) return 0;
   const s = getComputedStyle(b);
   const margini = (parseFloat(s.marginTop) || 0) + (parseFloat(s.marginBottom) || 0);
-  return Math.ceil(Math.max(b.scrollHeight, b.getBoundingClientRect().height) + margini);
+  return Math.ceil(Math.max(document.documentElement.getBoundingClientRect().height, b.scrollHeight + margini));
 }
 let detta = -1;
 function dici() {
