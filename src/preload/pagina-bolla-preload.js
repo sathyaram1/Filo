@@ -1,5 +1,6 @@
 // La porta di una pagina nella chat (#2385): mondo isolato, in sandbox, nessun modulo di Filo. Espone solo azione,
-// chiedi e leggi, e dice al main quanto è alta e che è viva (un ciclo infinito ferma anche questo battito).
+// chiedi e leggi, e dice al main quanto è alta, che è viva (un ciclo infinito ferma anche questo battito), la rotella
+// che non usa e se un Invio cade su un bottone.
 // Regole della porta: src/main/services/portaPagine.js e src/shared/pagineBolle.js.
 
 const { contextBridge, ipcRenderer } = require('electron');
