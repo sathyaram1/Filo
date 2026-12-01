@@ -611,10 +611,6 @@ test('riavviato Filo, una pagina riaperta dalla chat salvata ha codice e stato d
   app = await launch();
   try {
     const page = await home(app);
-    console.log('[diag]', JSON.stringify(await app.evaluate(async (_e, c) => {
-      const ch = await globalThis.SN_FILO_CHATS.get(c);
-      return (ch && ch.messages || []).filter((m) => m.pagine).map((m) => m.pagine.map((p) => ({ id: p.id, fonti: p.stato && p.stato.fonti, n: p.stato && p.stato.contesto && p.stato.contesto.length })));
-    }, chatId)));
     await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(chatId)}`);
     await expect(page.locator('#input')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('.dash-pagina')).toHaveCount(1, { timeout: 15000 });
