@@ -50,6 +50,9 @@ test('linguetta: riga del nome a riposo dice la scheda, stessa altezza piena, ic
   }
   // Il puntatore esce dalle icone: torna il riposo.
   await w.mouse.move(2, 2);
+  await new Promise((res) => setTimeout(res, 300));
+  console.log('USCITA-LINGUETTA', JSON.stringify(await w.evaluate(() => ({ nome: document.querySelector('.nome').textContent,
+    attive: [...document.querySelectorAll('.cella.attiva')].map((c) => c.getAttribute('aria-label')), fuoco: document.activeElement && document.activeElement.getAttribute('aria-label') }))));
   await expect.poll(async () => (await statoShell(w)).nome).toBe('Uno');
   expect((await statoShell(w)).tops).toEqual(riposo.tops);
   await w.keyboard.press('Escape');
