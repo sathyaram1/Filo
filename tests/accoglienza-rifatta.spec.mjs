@@ -584,6 +584,9 @@ test.describe('utente nuovo', () => {
     const conDimenticata = () => app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => (l.find((c) => c.messages
       .some((m) => (m.esiti || []).some((v) => v.ridisegno && v.ridisegno.output && v.ridisegno.output.dimenticato === 'si'))) || {}).id || ''));
     await expect.poll(conDimenticata, { timeout: 10_000 }).not.toBe('');
+    // Finché il benvenuto è aperto la scheda ridisegna lui; chiuso, è una conversazione come le altre.
+    await page.getByRole('button', { name: 'Salta l’accoglienza' }).click();
+    await expect.poll(async () => (await onbState(app)).done, { timeout: 10_000 }).toBe(true);
     await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(await conDimenticata())}`);
     const riaperta = page.locator('.dash-lezione-accoglienza');
     await expect(riaperta).toContainText('Non me lo ricordo più.', { timeout: 15_000 });
