@@ -95,6 +95,65 @@ test('#1685.5 l\'«Annulla» premuto nella risposta in diretta: riaperta, la cha
   }
 });
 
+// #1685.8 — rinomina e cancellazione lasciate senza risposta: riaperta dopo un riavvio, l'OK al bottone fa quello che il
+// popup mostra, perché l'elenco del popup resta con la conferma salvata.
+async function lasciataInSospeso(app, page, chiamata, testo, nelPopup) {
+  await livelloAutonomia(app, 'conservativo');
+  await modelloFinto(app, [{ text: 'Te lo chiedo.', toolCalls: [chiamata] }, { text: '' }, { text: '' }]);
+  await chiedi(page, testo);
+  await expect.poll(() => confirmText(page), { timeout: 20_000 }).toContain(nelPopup);
+  await expect.poll(async () => (await chatCon(app, testo))?.messages.flatMap((m) => m.esiti || []).map((v) => v.esito), { timeout: 8_000 })
+    .toEqual(['chiesto']);
+  const chat = await chatCon(app, testo);
+  await dimenticaLaMemoria(app, chat.id);
+  await riapri(app, page, chat.id, testo);
+  const bottone = page.locator('.dash-bubble-filo .dash-action-btn-primary');
+  await expect(bottone, 'riaperta, la conferma ha il suo bottone').toHaveCount(1, { timeout: 8_000 });
+  await bottone.click();
+  await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain(nelPopup);
+  await clickConfirm(page, 'ok');
+  return bottone;
+}
+
+test('#1685.8 rinomina lasciata in sospeso: riaperta dopo un riavvio, l\'OK al bottone rinomina il file e si annulla', async ({ app }) => {
+  test.setTimeout(90_000);
+  const dir = cartellaInCasa('filo-sospesi-');
+  try {
+    const page = await home(app);
+    writeFileSync(join(dir, 'scan_00231.txt'), 'bolletta della luce marzo');
+    const chiamata = { id: 'r1', name: 'RINOMINA_FILE', arguments: JSON.stringify({ percorsi: [join(dir, 'scan_00231.txt')], nome: 'Bolletta luce marzo' }) };
+    const bottone = await lasciataInSospeso(app, page, chiamata, 'chiama quel file bolletta luce marzo', 'Bolletta luce marzo');
+    await expect.poll(() => readdirSync(dir), { timeout: 10_000 }).toEqual(['Bolletta luce marzo.txt']);
+    await expect(bottone).toHaveText(/^✓/, { timeout: 10_000 });
+    await expect(page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Annulla' }), 'e il nome di prima si rimette').toHaveCount(1);
+  } finally {
+    await ripristina(app);
+    togliCartella(dir);
+  }
+});
+
+test('#1685.8 cancellazione lasciata in sospeso: riaperta dopo un riavvio, l\'OK al bottone sposta il file nel cestino', async ({ app }) => {
+  test.setTimeout(90_000);
+  const dir = cartellaInCasa('filo-sospesi-');
+  const nome = `vecchio ${Date.now()}.txt`;
+  try {
+    const page = await home(app);
+    writeFileSync(join(dir, nome), 'da buttare');
+    const chiamata = { id: 'e1', name: 'ELIMINA_FILE', arguments: JSON.stringify({ percorsi: [join(dir, nome)] }) };
+    const bottone = await lasciataInSospeso(app, page, chiamata, 'butta via vecchio.txt', nome);
+    await expect.poll(() => readdirSync(dir), { timeout: 10_000 }).toEqual([]);
+    await expect(bottone).toHaveText(/^✓/, { timeout: 10_000 });
+  } finally {
+    await ripristina(app);
+    togliCartella(dir);
+    if (process.platform === 'linux') {
+      const cestino = join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'Trash');
+      rmSync(join(cestino, 'files', nome), { force: true, recursive: true });
+      rmSync(join(cestino, 'info', `${nome}.trashinfo`), { force: true });
+    }
+  }
+});
+
 test('#1685.5 colore cambiato dalla chat: riaperta, il riquadro per scegliere il colore esatto c\'è ancora', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
