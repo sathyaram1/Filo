@@ -1585,10 +1585,16 @@
           // messaggio dopo, per non riproporla (#1373). I contatori lo contano (#1461).
           a._rifiutata = true;
           try { Promise.resolve(send({ type: MSG.FILO_CONFIRM_RIFIUTATA, action: a })).catch(() => {}); } catch (_) {}
-          // Il no resta nella conversazione del bottone, al posto della domanda: riaperta, chat e modello lo sanno.
-          const no = voceDellaConferma(a);
-          if (no) try { archiviaAzione(type, [], a, { chat, voce: { ...no, proposta: primaRigaConferma(a) } }); } catch (_) {}
-          proseguiQuandoLibero(chat, null, gruppo, a);
+          // Il no resta nella conversazione del bottone e nel diario, al posto della domanda: riaperta, chat e modello lo
+          // sanno, e la riga in diretta è la sua (#2789).
+          let no = null;
+          try { no = global.SN_ESITO.voceArchivio(a); } catch (_) { no = null; }
+          if (no) {
+            a._voce = { ...no };
+            try { archiviaAzione(type, [], a, { chat, voce: { ...no, proposta: primaRigaConferma(a) } }); } catch (_) {}
+            rigaDellaRisposta(activity, a, no);
+          }
+          proseguiQuandoLibero(chat, no ? { ...no } : null, gruppo, a);
           return;
         }
         delete a._rifiutata;
