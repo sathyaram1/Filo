@@ -460,7 +460,7 @@ const tasto = (app, id, key) => app.evaluate(({ BrowserWindow }, [i, k]) => {
   wc.focus();
   const keyCode = k === ' ' ? 'Space' : k;
   wc.sendInputEvent({ type: 'keyDown', keyCode });
-  if (k === ' ') wc.sendInputEvent({ type: 'char', keyCode: ' ' });
+  wc.sendInputEvent({ type: 'char', keyCode: k === ' ' ? ' ' : '\r' });
   wc.sendInputEvent({ type: 'keyUp', keyCode });
 }, [id, key]);
 
