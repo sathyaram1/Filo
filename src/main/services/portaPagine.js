@@ -66,7 +66,24 @@ async function contesto(vivo) {
 
 const FRASE_NATA = 'Il valore che uscirebbe non l\'hai scritto tu e non era nella pagina com\'è stata scritta: l\'ha digitato '
   + 'qualcuno nella pagina o l\'ha calcolato il suo codice.';
-const CON_INDIRIZZO = new Set(['NAVIGA', 'LEGGI_PAGINA', 'ESEGUI_COMANDO']);
+// Quello che il turno aveva letto più quello che la pagina ha letto dalla porta, come il modello l'avrebbe davanti:
+// le azioni coi loro esiti e gli indirizzi che ne vengono (regola dell'indirizzo scritto, #553).
+function davanti(vivo) {
+  const { stato } = vivo.pagina;
+  const azioni = [...(Array.isArray(stato.contesto) ? stato.contesto : []), ...vivo.letti];
+  const parole = typeof stato.parole === 'string' ? stato.parole : String(stato.richiesta || '');
+  const PageRead = require('./pageRead');
+  const provenienza = PageRead.contestoChat();
+  PageRead.annotaLink(provenienza, parole);
+  for (const a of azioni) PageRead.annotaAzione(provenienza, a);
+  return { azioni, parole, provenienza };
+}
+
+const LETTE_MAX = 100;
+function ricordaLetta(vivo, a) {
+  vivo.letti.push(PB().contestoDelTurno([a])[0]);
+  if (vivo.letti.length > LETTE_MAX) vivo.letti.splice(0, vivo.letti.length - LETTE_MAX, PB().contestoDelTurno(new Array(PB().MAX_AZIONI_LETTE + 1).fill({ type: 'X' })).at(-1));
+}
 
 async function azione(vivo, tipo, parametri) {
   if (!vivo.gesti.consuma()) return nonPuo('Serve un clic nella pagina: un\'azione parte solo da un gesto dell\'utente.');
@@ -78,14 +95,16 @@ async function azione(vivo, tipo, parametri) {
   const { pagina } = vivo;
   const fontiLette = [...pagina.stato.fonti, ...vivo.fonti];
   const richiesta = pagina.stato.richiesta;
-  // La regola sugli indirizzi (#553) e sui valori nati nella pagina: la calcola il main, mai la pagina.
+  const { azioni, parole, provenienza } = davanti(vivo);
+  // Il resto lo giudica il dispatch come per il modello; qui solo la regola dei valori nati nella pagina, che il
+  // modello non ha: un valore che esce e non sta né nel codice né nelle parole dell'utente vale scritto dal nulla.
   const L = globalThis.SN_ACTION_LEVELS;
   const esce = L.uscitaDi(action);
   const valore = action.type === 'ESEGUI_COMANDO' ? String(action.comando ?? action.command ?? action.cmd ?? '') : esce;
-  const nata = !!esce && PB().nataNellaPagina(valore, { html: pagina.html, richiesta });
-  if (esce && CON_INDIRIZZO.has(action.type) && (nata || PB().sporca(fontiLette))) action._nonCompare = true;
+  const nata = !!esce && PB().nataNellaPagina(valore, { html: pagina.html, richiesta: parole });
+  if (nata) action._nonCompare = true;
   const opzioni = {
-    sender: ctx.sender, contesto: [], fontiLette, parole: richiesta, richiesta, domanda: '', chatNelFilo: pagina.chatId || '',
+    sender: ctx.sender, contesto: azioni, provenienza, fontiLette, parole, richiesta, domanda: '', chatNelFilo: pagina.chatId || '',
     origine: 'chat', chiesta: true, daPagina: true, confermaPerche: nata ? FRASE_NATA : '',
   };
   const { executeFiloAction } = require('./autonomiaFonti');
