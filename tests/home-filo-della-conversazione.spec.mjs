@@ -135,6 +135,31 @@ test('#869.2 due schede home continuano una conversazione sola, da tutte e due l
   await ripristina(app);
 });
 
+test('#869.2 una conversazione riaperta apposta in un’altra scheda continua lei, anche con un’altra viva nella prima', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await app.evaluate(async () => {
+    await globalThis.SN_FILO_CHATS.append('chat-licheni', { role: 'user', text: 'parlami dei licheni' });
+    await globalThis.SN_FILO_CHATS.append('chat-licheni', { role: 'filo', text: 'Sono funghi e alghe insieme.' });
+  });
+  const prima = await home(app);
+  await modelloFinto(app, [{ text: 'Le orche cacciano in gruppo.' }, { text: 'Crescono piano.' }]);
+  await davanti(shell, prima, 0);
+  await chiedi(prima, 'come cacciano le orche?');
+  await expect(prima.locator('.dash-bubble-filo', { hasText: 'Le orche cacciano' })).toBeVisible({ timeout: 10_000 });
+  await expect(prima.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+  const [orche] = await chatDi(app, 'come cacciano le orche?');
+
+  const riaperta = await openTab('filo://newtab/?chat=chat-licheni');
+  await expect(riaperta.locator('#input')).toBeVisible();
+  await davanti(shell, riaperta, 1);
+  await chiedi(riaperta, 'e quanto crescono?');
+  await expect(riaperta.locator('.dash-bubble-filo', { hasText: 'Crescono piano.' })).toBeVisible({ timeout: 10_000 });
+  await expect.poll(() => chatDi(app, 'e quanto crescono?')).toEqual(['chat-licheni']);
+  expect(await chatDi(app, 'come cacciano le orche?')).toEqual([orche]);
+  await ripristina(app);
+});
+
 test('#869.2 «Copia il testo» di un messaggio trovato copia il messaggio intero, non l’estratto', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
