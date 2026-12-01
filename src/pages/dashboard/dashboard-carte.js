@@ -1114,7 +1114,7 @@
     piu.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       apriMenu(e.clientX, e.clientY, [
-        { etichetta: fuoriAperto ? 'Chiudi i tasti fuori vista' : 'Mostra i tasti fuori vista', fai: () => { fuoriAperto = !fuoriAperto; disegnaAltro(); } },
+        { etichetta: fuoriAperto ? 'Chiudi i tasti fuori vista' : 'Mostra i tasti fuori vista', fai: () => apriFuori(!fuoriAperto) },
         { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
       ]);
     });
