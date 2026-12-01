@@ -1233,6 +1233,16 @@
     FILO_CONFIRM_ACTION: 'filo_confirm_action',
     // L'utente ha detto no alla stessa conferma: non parte niente, lo contano solo i contatori (#1461). { action }
     FILO_CONFIRM_RIFIUTATA: 'filo_confirm_rifiutata',
+    // Le pagine nelle bolle della chat (#2385), solo fra la home e il main. POSA home → { pagine: [{ id, chatId, x, y,
+    // larghezza, altezza, ritaglio, coperta }] }: le pagine in vista o vicine; le altre si chiudono. RIPROVA { id }.
+    // main → home: STATO { id, altezza?, ferma? }, CONFERMA { id, livello, testo, parti, avviso } (risposta con
+    // CONFERMA_ESITO { id, ok }), CHIEDI { id, chatId, testo, messaggio }.
+    PAGINE_BOLLE_POSA: 'pagine_bolle_posa',
+    PAGINE_BOLLE_RIPROVA: 'pagine_bolle_riprova',
+    PAGINE_BOLLE_STATO: 'pagine_bolle_stato',
+    PAGINE_BOLLE_CONFERMA: 'pagine_bolle_conferma',
+    PAGINE_BOLLE_CONFERMA_ESITO: 'pagine_bolle_conferma_esito',
+    PAGINE_BOLLE_CHIEDI: 'pagine_bolle_chiedi',
     // Le miniature di quello che una segnalazione della chat allegherebbe (#1668), prese dalla conversazione. Solo
     // pagine filo://. { action, chatId } → { allegati: [{ id, tipo, nome, anteprima?, problema? }], scartati, limiti }
     FILO_FEEDBACK_ALLEGATI: 'filo_feedback_allegati',
