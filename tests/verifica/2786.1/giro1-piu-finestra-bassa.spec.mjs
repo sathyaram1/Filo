@@ -59,6 +59,9 @@ for (const alta of [800, 600]) {
     await expect(page.locator('#altroFuori')).toBeVisible();
     await aspettaFermo(page);
     await page.screenshot({ path: join(SHOTS, `2786.1-giro1-${alta}-aperto.png`) });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.screenshot({ path: join(SHOTS, `2786.1-giro1-${alta}-aperto-scuro.png`) });
+    await page.emulateMedia({ colorScheme: 'light' });
     const v = await inVista(page);
     expect(v.map((x) => x.id).sort()).toEqual(['bacheca', 'impostazioni', 'profilo']);
     expect(v.filter((x) => !x.visto)).toEqual([]);
