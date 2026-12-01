@@ -171,3 +171,19 @@ test('P5 «Chiudi la conversazione» con la tastiera: la bozza resta e si scrive
   await expect(page.locator('#input')).toHaveValue('bozza e altro');
   await ripristina(app);
 });
+
+test('P7 la bozza tenuta dopo la chiusura, mandata, apre una conversazione nuova', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await modelloFinto(app, [...GIA_QUI, { text: 'Domani sole.' }]);
+  await chiedi(page, 'portami alla home');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Sei già qui' })).toBeVisible({ timeout: 10_000 });
+  await page.locator('#input').fill('e domani che tempo fa?');
+  await page.locator('.dash-action-btn', { hasText: 'Chiudi la conversazione' }).click();
+  await page.locator('#input').press('Enter');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Domani sole.' })).toBeVisible({ timeout: 10_000 });
+  const [chiusa] = await chatDi(app, 'portami alla home');
+  const [nuova] = await chatDi(app, 'e domani che tempo fa?');
+  expect(nuova.id).not.toBe(chiusa.id);
+  await ripristina(app);
+});
