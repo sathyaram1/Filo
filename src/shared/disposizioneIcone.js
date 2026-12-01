@@ -54,7 +54,7 @@
     zoom: v('Dimensione', 'zoomPagina', '0', 'cambiare la dimensione'),
     siteMenu: v('Menu del sito', 'list', 'n', 'aprire il menu del sito'),
     feedback: v('Feedback', 'feedback', 'j', 'mandare un feedback', ['segnala']),
-    filoOff: v('Spegni Filo', 'power', '8', 'spegnere Filo', ['spegni', 'accendi']),
+    filoOff: v('Spegni Filo', 'power', '8', 'spegnere Filo', ['spegni filo', 'accendi filo']),
     redteam: v('Red-team', 'redteam', '7', 'inviare un attacco'),
     cookie: v('Cookie', 'cookie', '6', 'decidere i cookie'),
     // Le voci delle pagine di Filo e dei loro menu: si riconoscono dalla prima parola dell'etichetta.
