@@ -464,7 +464,7 @@
       // Esito di un comando eseguito subito (livello 1): riga di comando e output, nel suo nodo.
       addCommand(out, spiegazione = '', a = null) {
         closeTurnReasoning();
-        contaAzione('ESEGUI_COMANDO', a, false);
+        const gia = contaAzione('ESEGUI_COMANDO', a, false);
         // Spiegazione e comando li ha scritti il modello: nel titolo del nodo stanno nel loro riquadro (#2648).
         const cosa = String(spiegazione || (out && out.command) || '').replace(/\s+/g, ' ').trim();
         const seg = registra({
