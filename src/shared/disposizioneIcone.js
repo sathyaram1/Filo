@@ -200,6 +200,41 @@
     return null;
   }
 
+  // La voce scritta pronta per il menu: verbo, icona, tasto, e per la riga del nome le parole che la voce stessa usa
+  // («Pausa», non il nome di un altro verbo), poi l'oggetto. `verbo` dichiarato da chi scrive vince sull'etichetta.
+  // `null` se nessun verbo la riconosce.
+  function voceScritta({ label, verbo = '', oggetto = '' } = {}) {
+    const t = pulita(label).replace(/^[^\p{L}\p{N}✓]+/u, '');
+    const r = verboDellEtichetta(t);
+    const id = verbo && VERBI[verbo] ? verbo : r ? r.verbo : '';
+    if (!id) return null;
+    let nome = t;
+    let resto = '';
+    if (r && r.verbo === id) {
+      resto = /[\p{L}\p{N}]/u.test(r.oggetto) ? r.oggetto : '';
+      nome = (resto ? t.slice(0, t.length - r.oggetto.length) : t).replace(/[\s·:,–—…-]+$/u, '');
+    }
+    return { verbo: id, nome, oggetto: pulita(oggetto) || resto, icona: VERBI[id].icona, tasto: VERBI[id].tasto };
+  }
+
+  // Un tasto per icona: quello del verbo, o se è già preso una lettera del suo nome ancora libera. Scrive `tasto`.
+  function tastiUnici(voci) {
+    const presi = new Set();
+    for (const v of voci) {
+      if (!v || v.kind === 'overflow') continue;
+      if (v.disabled) { v.tasto = ''; continue; }
+      const vuole = String(v.tasto || '').toLowerCase();
+      let t = vuole && !presi.has(vuole) ? vuole : '';
+      if (!t) {
+        const lettere = String(v.nome || v.label || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+        t = [...lettere].find((c) => !presi.has(c)) || '';
+      }
+      v.tasto = t;
+      if (t) presi.add(t);
+    }
+    return voci;
+  }
+
   const zonaFila = (ctx) => `fila:${ctx}`;
   const zonaAltro = (ctx) => `altro:${ctx}`;
   const ZONE_FILA = Object.freeze(Object.keys(CONTESTI).flatMap((ctx) => [zonaFila(ctx), zonaAltro(ctx)]));
