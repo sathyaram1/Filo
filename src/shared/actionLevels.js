@@ -514,6 +514,14 @@
         return f ? ['Mostrare in chat il file ', cit(f, true)] : 'Mostrare in chat un file';
       },
     },
+    // Una pagina scritta dal modello nella sua bolla (#2385): resta in chat, costo 0. Gira chiusa e senza rete; quello che
+    // chiede dopo passa dalla porta, giudicato col turno che l'ha scritta (src/main/services/portaPagine.js).
+    MOSTRA_PAGINA: {
+      costo: 0,
+      campo: null,
+      describe: (a) => ['Mostrare in chat la pagina ', cit(String((a && (a.titolo ?? a.title)) || 'senza titolo'))],
+      describeDone: (a) => ['Mostrata in chat la pagina ', cit(String((a && (a.titolo ?? a.title)) || 'senza titolo'))],
+    },
     TIMER: {
       costo: 1,
       campo: null,
