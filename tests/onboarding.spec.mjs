@@ -293,6 +293,9 @@ test('nel benvenuto lo stile si imposta subito, e Annulla lo toglie', async ({ a
   const conAnnullato = () => app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => (l.find((c) => c.messages
     .some((m) => (m.esiti || []).some((v) => v.ridisegno && v.ridisegno.output && v.ridisegno.output.annullato === true))) || {}).id || ''));
   await expect.poll(conAnnullato, { timeout: 10_000 }).not.toBe('');
+  // Finché il benvenuto è aperto la scheda ridisegna lui; chiuso, è una conversazione come le altre.
+  await page.getByRole('button', { name: 'Salta l’accoglienza' }).click();
+  await expect.poll(() => onbState(app).then((s) => s.done), { timeout: 10_000 }).toBe(true);
   await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(await conAnnullato())}`);
   const riaperta = page.locator('.dash-stile-accoglienza');
   await expect(riaperta).toContainText('Stile annullato: scrivo come prima.', { timeout: 15_000 });
