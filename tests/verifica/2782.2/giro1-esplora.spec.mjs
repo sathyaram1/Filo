@@ -15,8 +15,8 @@ const PAGINA = `<!doctype html><meta charset="utf-8">
 <div id="ce" contenteditable="true" lang="it" style="margin-top:20px;width:760px;min-height:60px;font:22px monospace;border:1px solid #888"></div>
 </body>`;
 
-async function apri(app, openTab, testServer, { errori = {}, tema = 'light' } = {}) {
-  await app.evaluate(async (_e, { errori, tema }) => {
+async function apri(app, openTab, testServer, { errori = {}, tema = 'light', modello = true } = {}) {
+  await app.evaluate(async (_e, { errori, tema, modello }) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       theme: tema,
