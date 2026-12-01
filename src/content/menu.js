@@ -1598,7 +1598,10 @@
     // Senza aspetto, quello di serie delle impostazioni (nello strato arriva sempre dalla scheda).
     const a = it.aspetto && typeof it.aspetto === 'object' && Number.isFinite(it.aspetto.colonne) ? it.aspetto
       : (global.SN_CONST?.opzioniMenuIcone?.({}) || {});
-    if (Number.isFinite(a.icona)) g.style.setProperty('--sn-icona', `${a.icona}px`);
+    if (Number.isFinite(a.icona)) {
+      g.style.setProperty('--sn-icona', `${a.icona}px`);
+      g.style.setProperty('--sn-cella', `${Forma().cellaDelMenu(a.icona)}px`);
+    }
     g.__snColonne = Number.isFinite(a.colonne) ? a.colonne : null;
     g.__snRiposo = String(it.oggetto || '');
     // Il nome sta sopra le icone, sempre al suo posto (#2782): cambiare testo non sposta le icone né quello che segue.
