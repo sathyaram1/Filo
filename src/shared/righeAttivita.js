@@ -603,7 +603,8 @@
     const intera = E.rigaDellaDomanda(domanda).riga;
     // Di una segnalazione l'hover dice già titolo e testo interi (testoSegnalazione).
     const title = intera && intera !== prima && !isType({ type }, 'INVIA_FEEDBACK') ? intera : '';
-    const text = `Conferma chiesta · ${prima || String(type || '').toLowerCase()}`;
+    const tipo = String(type || '').toUpperCase();
+    const text = `Conferma chiesta · ${prima || DOMANDE_PANNELLO[tipo] || tipo.toLowerCase()}`;
     return { icon: '❔', text, failed: true, ...(d.parti ? { parti: ['Conferma chiesta · ', ...d.parti] } : {}), ...(title ? { title } : {}) };
   }
   // `perche`: la frase o i suoi pezzi (SN_ESITO.motivoAPezzi).
