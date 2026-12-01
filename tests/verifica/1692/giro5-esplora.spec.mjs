@@ -110,6 +110,7 @@ test('due turni insieme da due schede', async ({ app, shell, openTab }) => {
   console.log(JSON.stringify(chats, null, 1));
   const calls = await chiamateAlModello(app);
   console.log('ultima chiamata, coda:', JSON.stringify(calls[calls.length - 1].slice(-3)).slice(0, 1500));
+  await expect(b.locator('#bubbles .dash-bubble-filo', { hasText: 'Le balene filtrano' })).toBeVisible({ timeout: 10_000 });
   await b.screenshot({ path: 'tests/.shots/1692-g5-concorrenti-b.png' });
   await a.screenshot({ path: 'tests/.shots/1692-g5-concorrenti-a.png' });
   await ripristina(app);
