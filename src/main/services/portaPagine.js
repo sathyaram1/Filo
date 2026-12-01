@@ -195,7 +195,11 @@ async function leggi(vivo, cosa) {
   }
   const tm = ctx.sender.win && ctx.sender.win._filoTabs;
   const schede = tm ? tm.tabs.filter((t) => !t.isInternal).map((t) => ({ titolo: String(t.title || ''), url: String(t.url || '') })) : [];
-  if (schede.length) segnaLettura(vivo, FONTE_SCHEDE);
+  if (schede.length) {
+    segnaLettura(vivo, FONTE_SCHEDE);
+    const testo = schede.map((s) => `${s.titolo}\n${s.url}`).join('\n');
+    ricordaLetta(vivo, { type: 'LEGGI_SCHEDE_PAGINA', _output: { daFuori: [{ testo, fonte: 'dai titoli delle schede aperte' }] } });
+  }
   return { ok: true, esito: schede };
 }
 
