@@ -81,21 +81,27 @@ const LANCIATORE = (nome) => `#!/bin/bash
 QUI="$(dirname "$(readlink -f "\${BASH_SOURCE[0]}")")"
 
 # La voce di menu del pacchetto chiede sempre --no-sandbox, senza guardare il
-# sistema: si scarta qui, così la gabbia la decide un posto solo. Per spegnerla
-# davvero resta ELECTRON_DISABLE_SANDBOX, che legge Electron.
+# sistema: da lì si scarta, così la gabbia la decide un posto solo. Scritto da
+# una persona in un terminale vale: è quello che prova chi vede Filo non partire.
+CHIESTA=0
 ARGOMENTI=()
-for a in "$@"; do [ "$a" = "--no-sandbox" ] || ARGOMENTI+=("$a"); done
+for a in "$@"; do
+  if [ "$a" = "--no-sandbox" ]; then [ -t 0 ] && CHIESTA=1; else ARGOMENTI+=("$a"); fi
+done
 
 # La gabbia di sicurezza di Chromium ha bisogno degli spazi dei nomi utente non
 # privilegiati. Dove il sistema li nega, Chromium non parte affatto: lì, e solo
-# lì, Filo si avvia senza la gabbia invece di non avviarsi.
+# lì, Filo si avvia senza la gabbia invece di non avviarsi. Le manopole dicono il
+# no di AppArmor; la prova diretta quello di chi nega per altra strada.
 manopola() { [ -r "$1" ] && cat "$1" 2>/dev/null; }
+negata() {
+  [ "$(manopola /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = "1" ] && return 0
+  [ "$(manopola /proc/sys/user/max_user_namespaces)" = "0" ] && return 0
+  [ "$(manopola /proc/sys/kernel/unprivileged_userns_clone)" = "0" ] && return 0
+  command -v unshare >/dev/null 2>&1 && ! unshare --user true >/dev/null 2>&1
+}
 SENZA_GABBIA=()
-if [ "$(manopola /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = "1" ] \\
-  || [ "$(manopola /proc/sys/user/max_user_namespaces)" = "0" ] \\
-  || [ "$(manopola /proc/sys/kernel/unprivileged_userns_clone)" = "0" ]; then
-  SENZA_GABBIA=(--no-sandbox)
-fi
+if [ "$CHIESTA" = 1 ] || negata; then SENZA_GABBIA=(--no-sandbox); fi
 
 # Da Electron 38, in una sessione Wayland, Chromium parte come programma Wayland: lì una finestra non sceglie dove
 # aprirsi, e i menu e le anteprime di Filo, finestre a sé messe accanto al puntatore, le piazzerebbe il sistema.
