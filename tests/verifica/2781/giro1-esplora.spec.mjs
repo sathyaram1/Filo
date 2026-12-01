@@ -52,8 +52,10 @@ test('esplora', async ({ app }) => {
   log.push('dopo ricarica ' + await mappa(page));
   await page.screenshot({ path: `${SHOTS}/v2781-dopo.png` });
   // tasto destro su un'app
-  const m = await menuDi(page, page.locator('#altro [data-id="bacheca"]')).catch((e) => 'errore menu ' + e.message);
-  log.push('menu bacheca: ' + (typeof m === 'string' ? m : JSON.stringify(m)));
+  await page.locator('#altro [data-id="bacheca"]').click({ button: 'right' });
+  await page.waitForTimeout(600);
+  const voci = await menuDi(page).locator('.sn-menu-item, .sn-menu-row-btn, .sn-menu-title, .sn-menu-row-label').evaluateAll((ns) => ns.map((n) => (n.getAttribute('aria-label') || n.title || n.textContent || '').trim()).filter(Boolean)).catch((e) => ['errore ' + e.message]);
+  log.push('menu bacheca: ' + voci.join(' | '));
   await page.screenshot({ path: `${SHOTS}/v2781-menu.png` });
   writeFileSync(`${SHOTS}/v2781-log.txt`, log.join('\n'));
 });
