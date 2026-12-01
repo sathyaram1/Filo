@@ -64,6 +64,7 @@ function pulisci(stato) {
       id: testo(c.id),
       testo: testo(c.testo),
       azioni: (Array.isArray(c.azioni) ? c.azioni : []).map(testo),
+      verbi: verbi(c),
       indirizzo: sito(c.indirizzo),
       icona: icona(c.icona),
       titolo: testo(c.titolo).slice(0, 80),
