@@ -31,6 +31,10 @@
         { testo: 'Una pagina HTML aperta dal computer mostra le foto, gli stili e gli script che ha accanto ma, come in un browser, non ne legge il contenuto: non copia i pixel delle tue foto né il testo di un file di chiavi. Sempre come in un browser, gli script modulo e gli stili marcati crossorigin non partono da un file: un sito costruito con gli strumenti di oggi, aperto dal disco, può restare vuoto.', segnalazione: 1905 },
         { testo: '«Duplica» sulla scheda di un file del computer apre la copia, e la scheda di un file chiusa torna con Ctrl+Shift+T anche dopo aver riaperto Filo.', segnalazione: 1905 },
         { testo: 'Col tasto destro su un audio o un video, anche nei lettori disegnati dal sito, «Trascrivi» ti scrive quello che si dice, pezzo dopo pezzo, e «Salva audio come…» lo scarica. Vale anche per i video in streaming: su YouTube compaiono i sottotitoli. E puoi chiedere a Filo di trascrivere un audio o un video da un indirizzo.', segnalazione: [519, 1660] },
+        { testo: 'Chiudere una conversazione nella home non cancella più quello che stavi scrivendo, e il cursore resta nella casella anche se clicchi di nuovo su «Conversazione chiusa».', segnalazione: [1204, 1115] },
+        { testo: 'Più schede con la home aperta continuano la stessa conversazione, e nella ricerca della home «Copia il testo» copia il messaggio intero, non solo il pezzo mostrato.', segnalazione: [869] },
+        { testo: 'Una conversazione dell\'Editor, dei Mazzi o dell\'Aiuto riaperta nella home arriva a Filo anche se ha più di tre giorni, e aperta scorre con una barra sola.', segnalazione: [974] },
+        { testo: 'Riscattato il codice d\'invito, la home si rifà subito invece di restare sulla risposta che chiedeva il codice.', segnalazione: [751] },
       ],
     },
     {
@@ -59,10 +63,6 @@
         { testo: 'Con il tasto destro su una scheda puoi bloccarla: Filo non la chiude nelle pulizie, e per chiuderla te lo chiede.', segnalazione: 2086 },
         { testo: 'Dal tasto destro di una scheda vedi i permessi dati al sito e li togli uno per uno.', segnalazione: 2087 },
         { testo: 'Il correttore capisce se scrivi in inglese, anche su un computer in italiano e nei messaggi di poche parole: segna solo le parole davvero sbagliate e le corregge in inglese, senza tradurle. Le parole inglesi dentro una frase italiana non sono più errori.', segnalazione: 2756 },
-        { testo: 'Chiudere una conversazione nella home non cancella più quello che stavi scrivendo, e il cursore resta nella casella anche se clicchi di nuovo su «Conversazione chiusa».', segnalazione: [1204, 1115] },
-        { testo: 'Più schede con la home aperta continuano la stessa conversazione, e nella ricerca della home «Copia il testo» copia il messaggio intero, non solo il pezzo mostrato.', segnalazione: [869] },
-        { testo: 'Una conversazione dell\'Editor, dei Mazzi o dell\'Aiuto riaperta nella home arriva a Filo anche se ha più di tre giorni, e aperta scorre con una barra sola.', segnalazione: [974] },
-        { testo: 'Riscattato il codice d\'invito, la home si rifà subito invece di restare sulla risposta che chiedeva il codice.', segnalazione: [751] },
       ],
     },
     {
