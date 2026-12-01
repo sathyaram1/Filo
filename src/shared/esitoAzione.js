@@ -91,9 +91,11 @@
       .filter((v) => v.type);
   }
 
-  // Un testo scritto dal modello o da un sito, in una riga: senza caratteri di controllo.
+  // Un testo scritto dal modello o da un sito, in una riga: senza caratteri di controllo. La riga a pezzi (`ripulite`)
+  // deve dire la stessa frase, quindi un filtro nuovo va in `inUnaRiga`, che usa anche lei.
+  const inUnaRiga = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ');
   function pulito(v) {
-    return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+    return inUnaRiga(v).trim();
   }
   const breve = (v, max) => {
     const s = pulito(v);
@@ -232,7 +234,6 @@
   // la mostra disegna il riquadro; ricomposta in una frase, il testo altrui si legge come parola di Filo. null se la
   // prima riga è tutta di Filo. Il suo testo piatto (`rigaDiParti`) è quello che leggono il modello e l'archivio.
   const riquadro = (p) => !!p && typeof p === 'object' && (Array.isArray(p.elenco) || typeof p.citazione === 'string');
-  const spazi = (s) => String(s).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ');
   function primaRigaParti(parti) {
     if (!Array.isArray(parti) || !parti.some(riquadro)) return null;
     const out = [];
@@ -247,17 +248,18 @@
     }
     return ripulite(out);
   }
-  // Spazi e caratteri di controllo come nella riga piatta (`pulito`), stringhe vicine unite, i due punti finali via.
+  // Le stesse pulizie della riga piatta: stringhe vicine unite PRIMA, se no fra due pezzi restano due spazi.
   function ripulite(parti) {
-    const out = [];
+    const unite = [];
     for (const p of parti) {
       if (typeof p === 'string') {
-        if (typeof out[out.length - 1] === 'string') out[out.length - 1] += spazi(p);
-        else out.push(spazi(p));
-      } else if (p && typeof p.citazione === 'string' && p.citazione.trim()) {
-        out.push({ citazione: spazi(p.citazione).trim(), ...(p.nuda === true ? { nuda: true } : {}) });
+        if (typeof unite[unite.length - 1] === 'string') unite[unite.length - 1] += p;
+        else unite.push(p);
+      } else if (p && typeof p.citazione === 'string' && pulito(p.citazione)) {
+        unite.push({ citazione: pulito(p.citazione), ...(p.nuda === true ? { nuda: true } : {}) });
       }
     }
+    const out = unite.map((p) => (typeof p === 'string' ? inUnaRiga(p) : p));
     if (typeof out[0] === 'string') out[0] = out[0].replace(/^\s+/, '');
     const u = out.length - 1;
     if (typeof out[u] === 'string') out[u] = out[u].replace(/\s*:?\s*$/, '');

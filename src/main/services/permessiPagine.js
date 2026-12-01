@@ -214,6 +214,14 @@ function segnaMenu(wc, frame) {
   wc._filoMenuAperto = { alle: Date.now(), nodo, origine };
 }
 
+// L'input l'ha dato l'utente: non un modificatore premuto da solo, non il clic che Filo dà da sé a una pagina (il
+// «Salta» delle pubblicità). La usa anche chi segue dove l'utente lavora (confermeSopraPagina.js, #2647.1).
+function inputDellUtente(wc, input) {
+  const type = String((input && input.type) || '');
+  if (/key|char/i.test(type)) return !TASTI_SENZA_GESTO.has(String(input.key || ''));
+  return !clicDiFiloInCorso(wc);
+}
+
 // Come in Chromium un modificatore da solo o una combinazione che il browser si tiene non attivano la pagina (#737.1).
 function tastoPerLaPagina(input) {
   const key = String((input && input.key) || '');
@@ -230,9 +238,7 @@ function seguiGesti(wc) {
   try {
     wc.on('input-event', (_e, input) => {
       const type = (input && input.type) || '';
-      if (!GESTI.has(type) || !tastoPerLaPagina(input)) return;
-      const mouse = !/key|char/i.test(type);
-      if (mouse && clicDiFiloInCorso(wc)) return;
+      if (!GESTI.has(type) || !inputDellUtente(wc, input) || !tastoPerLaPagina(input)) return;
       const avvio = AVVII_DI_UN_GESTO.has(type);
       if (avvio) wc._filoGestoDiFilo = false;
       else if (wc._filoGestoDiFilo) return;
@@ -1043,7 +1049,7 @@ module.exports = {
   installa, negaTutto, rispondi, scaricamentoSenzaGesto, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoEntro, gestoPer, gestoDellUtente, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
   carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo,
   gestoDiFilo, gestoSulloStrato, gestoNelloStrato, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
-  TIPI, SECONDO_L_ACCESSO, INNOCUI, NON_DISPONIBILI, GESTO_MS, TASTI_SENZA_GESTO, tastoPerLaPagina, _inAttesa: inAttesa,
+  TIPI, SECONDO_L_ACCESSO, INNOCUI, NON_DISPONIBILI, GESTO_MS, TASTI_SENZA_GESTO, tastoPerLaPagina, inputDellUtente,_inAttesa: inAttesa,
   _usaDisco: (d) => { disco = () => d; },
   _usaAnnuncio: (fn) => { annuncia = fn; },
   _usaFontiSchermo: (f) => { fontiDelloSchermo = f; },

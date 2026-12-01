@@ -88,7 +88,7 @@ function allineaFinestre() {
       nascoste.add(w);
       try { w.hide(); } catch (_) {}
       // Il testo finto è stato a schermo sopra la domanda: un clic partito leggendo quello non vale un sì.
-      for (const c of coperte) c.ridisegna();
+      for (const c of coperte) c.ridisegna(w);
     } else if (nascoste.has(w)) {
       nascoste.delete(w);
       try { w.showInactive(); } catch (_) {}
@@ -106,11 +106,15 @@ function finestraDi(wc) {
   }
   return null;
 }
+// Chi ha dato l'input lo dice la regola dei gesti delle pagine: il clic che Filo dà da sé non porta l'utente là.
+const dellUtente = (wc, input) => {
+  try { return require('./services/permessiPagine').inputDellUtente(wc, input); } catch (_) { return true; }
+};
 function seguiGesti(wc) {
   if (!wc || seguiti.has(wc)) return;
   seguiti.add(wc);
   wc.on('input-event', (_e, input) => {
-    if (!input || !GESTI.has(input.type)) return;
+    if (!input || !GESTI.has(input.type) || !dellUtente(wc, input)) return;
     const w = finestraDi(wc);
     if (!w) return;
     const casa = casaDi(w);
@@ -167,9 +171,11 @@ class ConfermeSopraPagina {
 
   // La domanda a schermo si ridisegna da capo, e col popup riparte il mezzo secondo prima che OK valga.
   // Con un numero nuovo: la vista chiude il popup vecchio, e la sua risposta (un Annulla) non vale per quello nuovo.
-  ridisegna() {
+  // Una volta per finestrella e per domanda: un sito che la fa andare e tornare non tiene OK spento per sempre.
+  ridisegna(da) {
     const voce = this.mostrata ? this.coda.find((v) => v.id === this.mostrata) : null;
-    if (!voce) return;
+    if (!voce || (voce.coperta ||= new WeakSet()).has(da)) return;
+    voce.coperta.add(da);
     voce.id = ++this.seq;
     this.mostrata = null;
     setImmediate(() => this.posa());
