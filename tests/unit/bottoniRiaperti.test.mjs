@@ -169,6 +169,57 @@ test('la riga di una conferma da dare e di un\'azione non riuscita è la stessa 
   }
 });
 
+// #1685.8 — all'OK il main agisce sull'elenco che il popup ha mostrato: riaperta, la conferma lo porta ancora.
+const RINOMINA_IN_SOSPESO = {
+  type: 'RINOMINA_FILE', percorsi: [PRIMA], nome: 'Bolletta luce marzo', _executed: false,
+  _proposte: [{ da: PRIMA, nome: 'Bolletta luce marzo.txt' }], _saltati: [],
+  _confirm: { level: 2, text: 'Rinominare questo file:\n• scan_00231.txt → Bolletta luce marzo.txt' },
+};
+test('una conferma rimasta da dare porta con sé l\'elenco mostrato dal popup, e il main lo legge da lì', () => {
+  const casi = [
+    [RINOMINA_IN_SOSPESO, '_proposte'],
+    [{ type: 'ELIMINA_FILE', percorsi: [PRIMA], _executed: false, _file: [{ percorso: PRIMA }], _confirm: { level: 2, text: 'Spostare nel cestino questo file:' } }, '_file'],
+    [{ type: 'CHIUDI_SCHEDE', tutte: true, _executed: false, _targetIds: ['t1', 't2'], _restano: [], _confirm: { level: 2, text: 'Chiudere 2 schede:' } }, '_targetIds'],
+    [{ type: 'DIMENTICA', testo: 'caffè', _executed: false, _righe: ['Non beve caffè'], _confirm: { level: 2, text: 'Dimenticare:' } }, '_righe'],
+  ];
+  for (const [a, campo] of casi) {
+    const r = E.azioneRiaperta(salvata(a));
+    assert.ok(r && r._confirm, `${a.type}: riaperta, il bottone torna`);
+    assert.deepEqual(r[campo], a[campo], `${a.type}: con l'elenco del popup`);
+    assert.deepEqual(E.mostratiDi(r), E.mostratiDi(a), `${a.type}: il main legge lo stesso elenco`);
+  }
+  // Salvata prima che l'elenco restasse: l'OK non farebbe niente, quindi resta la riga e il bottone non torna.
+  const vecchia = salvata(RINOMINA_IN_SOSPESO);
+  delete vecchia.azione._proposte;
+  assert.equal(E.azioneRiaperta(vecchia), null);
+  assert.match(E.rigaDellaVoce(vecchia).testo, /^Conferma chiesta · Rinominare/);
+  const porte = readFileSync(join(ROOT, 'src', 'main', 'services', 'porteUscita.js'), 'utf8');
+  assert.equal((porte.match(/SN_ESITO\.mostratiDi\(action\)/g) || []).length, 2, 'bersagliMostrati e la conferma registrata usano lo stesso elenco');
+  assert.doesNotMatch(porte, /action\._proposte/, 'l\'elenco dei campi vive in esitoAzione.js');
+});
+
+test('il pannello ancora da confermare ha la stessa riga in diretta e riaperta', () => {
+  for (const a of [
+    { type: 'CANCELLA_ARCHIVIO', query: 'vecchie ricette', _executed: false, _domanda: 'chiede' },
+    { type: 'PULISCI_TAB', _executed: false, _domanda: 'chiede' },
+  ]) {
+    const diretta = RA.riga(a);
+    const riaperta = E.rigaDellaVoce(salvata(a));
+    assert.equal(riaperta.testo, diretta.text, a.type);
+    assert.match(diretta.text, /^Conferma chiesta · /);
+    assert.equal(salvata(a).esito, E.CHIESTO);
+  }
+  assert.match(RA.riga({ type: 'CANCELLA_ARCHIVIO', query: 'vecchie ricette', _executed: false, _domanda: 'chiede' }).title || RA.riga({ type: 'CANCELLA_ARCHIVIO', query: 'vecchie ricette', _executed: false, _domanda: 'chiede' }).text, /vecchie ricette/);
+});
+
+test('un no viaggia con la ripresa ma da solo non la fa partire', () => {
+  const no = salvata({ type: 'ESEGUI_COMANDO', comando: 'mkdir otto', _confirm: { level: 2, text: 'Creo la cartella otto' }, _rifiutata: true });
+  assert.equal(E.soloNo(no), true);
+  assert.ok(E.perModello(E.vociArchivio([no])).includes(PREFISSO_NO), 'nella ripresa, le parole della conversazione salvata');
+  assert.equal(E.soloNo(salvata({ type: 'ESEGUI_COMANDO', comando: 'ls', _executed: true, _output: {} })), false);
+  assert.equal(E.soloNo(salvata({ type: 'ESEGUI_COMANDO', comando: 'ls', _executed: false, _output: { blocked: 'disabled' } })), false);
+});
+
 test('sentinella: la home sceglie i bottoni in diretta e riaperti con le stesse regole', () => {
   const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
   const corpo = (nome) => src.slice(src.indexOf(`function ${nome}(`), src.indexOf('\n  }\n', src.indexOf(`function ${nome}(`)));
