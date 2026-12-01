@@ -276,7 +276,7 @@
       for (const lista of [inFila, inAltro]) { const i = lista.indexOf(stessa); if (i >= 0) lista.splice(i, 1); }
       restano.push({
         ...stessa, ...scritta, ...(s.azione ? {} : { azione: undefined }), oggetto: s.oggetto || '', oggettoChiave: 'scritta',
-        disabled: !!s.disabled, tieneAperto: false, nota: s.nota || '', varianti: [generica, ...(stessa.varianti || []), ...(s.varianti || [])],
+        disabled: !!s.disabled, tieneAperto: false, tasti: s.tasti || '', nota: s.nota || '', varianti: [generica, ...(stessa.varianti || []), ...(s.varianti || [])],
       });
     }
     return restano;
