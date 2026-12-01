@@ -1,5 +1,6 @@
 // #2555 — il tasto destro su una linguetta è a icone come il resto del tasto destro di Filo: il nome sta nella riga
-// fissa sotto la griglia («nome · tasto»), il tasto singolo esegue l'icona, le righe di stato restano testo.
+// fissa («nome · oggetto · tasto»), il tasto singolo esegue l'icona, le righe di stato restano testo. #2555.2: icone e
+// tasti dall'elenco unico, grandezza e icone per riga dalle Preferenze.
 import { test, expect } from './fixtures/electron.mjs';
 import { tastoDestro, aspettaMenu, schede, apriEAspetta, fotoDelMenu } from './helpers/menuLinguetta.mjs';
 
