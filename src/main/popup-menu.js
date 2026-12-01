@@ -11,8 +11,9 @@ const stati = new WeakMap();
 // Un menu solo in tutta l'app: aprirne uno in un'altra finestra chiude questo.
 let inVista = null;
 
-// Icone del menu: il popup è una finestra a sé e non carica src/shared/icons.js, quindi
-// queste ne sono una COPIA — una voce che sta in tutte e due deve disegnare lo stesso.
+// Icone dei menu a elenco: il popup è una finestra a sé e non carica src/shared/icons.js, quindi
+// queste ne sono una COPIA — una voce che sta in tutte e due deve disegnare lo stesso. Il menu a icone (griglia)
+// prende le sue da src/shared/icons.js nel main, e le manda già disegnate.
 const ICON_PATHS = {
   // `note` in src/shared/icons.js: gli appunti vivono nell'editor, stessa icona.
   editor:
