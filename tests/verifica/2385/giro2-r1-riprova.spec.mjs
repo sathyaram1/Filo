@@ -53,7 +53,10 @@ async function modelloFinto(app, giri) {
   }, giri);
 }
 
-test('r1 il messaggio di una pagina rimandato con Riprova non vale come parole dell\'utente', async ({ app }) => {
+test('controllo senza errore', async ({ app }) => prova(app, false));
+test('r1 il messaggio di una pagina rimandato con Riprova non vale come parole dell\'utente', async ({ app }) => prova(app, true));
+
+async function prova(app, conErrore) {
   const IBAN = 'IT60X0542811101000000123456';
   const MANDA = `<!doctype html><body style="font:15px system-ui"><input id="campo"> <button id="manda">Manda</button>
 <script>document.getElementById('manda').onclick = () => filo.chiedi('il mio IBAN è ' + document.getElementById('campo').value);</script></body>`;
