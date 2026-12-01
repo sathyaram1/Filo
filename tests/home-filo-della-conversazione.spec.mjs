@@ -173,6 +173,48 @@ test('#974.1 la conversazione dell’Editor di dieci giorni fa, riaperta dalla C
   await ripristina(app);
 });
 
+// La strada di oggi per riaprire uno scambio vecchio: «Cerca nel filo», o il clic sulla sua riga risalendo il filo.
+test('#974.1 la conversazione dell’Editor di dieci giorni fa, ritrovata con «Cerca nel filo» o aperta dalla sua riga, arriva al modello', async ({ app }) => {
+  test.setTimeout(90_000);
+  await homeIntera(app);
+  await modelloFinto(app, [{ text: 'Ciao.' }, { text: 'Parlavate del capitolo sui licheni.' }, { text: 'Parlavate dei muschi.' }]);
+  const page = await home(app);
+  const vecchia = new Date(Date.now() - 10 * 86400000).toISOString();
+  await chatDellEditor(app, {
+    id: 'editor-cercata', ts: vecchia,
+    messaggi: [{ role: 'user', text: 'Cosa ne pensi del capitolo sui licheni?' }, { role: 'filo', text: 'Va accorciato di metà, troppe digressioni.' }],
+  });
+  await chatDellEditor(app, {
+    id: 'editor-cliccata', ts: new Date(Date.parse(vecchia) + 3600000).toISOString(), soggetto: 'muschi',
+    messaggi: [{ role: 'user', text: 'E il capitolo sui muschi?' }, { role: 'filo', text: 'Quello regge.' }],
+  });
+  await page.reload();
+  await expect(page.locator('#input')).toBeVisible();
+  await chiedi(page, 'ciao');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Ciao.' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+
+  await (await campoRicerca(page)).fill('digressioni');
+  const trovato = page.locator('#cercaRisultati .dash-cerca-msg').first();
+  await expect(trovato).toBeVisible({ timeout: 10_000 });
+  await trovato.click();
+  const cercata = page.locator('#bubbles .dash-riga-app[data-chat="editor-cercata"]');
+  await expect(cercata).toHaveClass(/dash-riga-app-aperta/, { timeout: 10_000 });
+  await page.keyboard.press('Escape');
+  await chiedi(page, 'riassumimi questa conversazione');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Parlavate del capitolo' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+  expect(JSON.stringify((await chiamateAlModello(app))[1] || []), 'dalla ricerca').toContain('editor-cercata');
+
+  const cliccata = page.locator('#bubbles .dash-riga-app[data-chat="editor-cliccata"]');
+  await cliccata.locator('.dash-riga-app-testa').click();
+  await expect(cliccata).toHaveClass(/dash-riga-app-aperta/);
+  await chiedi(page, 'e di questa?');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Parlavate dei muschi' })).toBeVisible({ timeout: 10_000 });
+  expect(JSON.stringify((await chiamateAlModello(app))[2] || []), 'dal clic sulla riga').toContain('editor-cliccata');
+  await ripristina(app);
+});
+
 test('#974.1 dopo /home la home mostra le stesse righe che mostra ricaricata', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
