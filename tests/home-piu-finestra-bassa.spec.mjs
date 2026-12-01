@@ -66,34 +66,28 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
   await fuori(page, 'profilo').hover();
   await page.screenshot({ path: join(SHOTS, '2786-1-piu-aperto-bassa-hover.png') });
 
-  // La X (il «+») chiude; riaperto col tasto destro, il pannello torna in vista lo stesso.
+  // La X (il «+») chiude, e il fuoco resta lì; da tastiera si riapre e il pannello torna in vista lo stesso.
   await piu.click();
   await expect(page.locator('#altroFuori')).toBeHidden();
   await expect(piu).toHaveAttribute('aria-expanded', 'false');
   await page.locator('#right').evaluate((c) => { c.scrollTop = 0; });
-  await page.evaluate(() => {
-    window.__log = [];
-    const c = document.getElementById('right');
-    const sb = c.scrollBy.bind(c);
-    c.scrollBy = (o) => { window.__log.push(['scrollBy', JSON.stringify(o), c.scrollTop, performance.now() | 0]); sb(o); };
-    const si = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function (o) { window.__log.push(['siv', this.id || this.className, JSON.stringify(o), new Error().stack.split('\n').slice(2, 5).join('|')]); return si.call(this, o); };
-    c.addEventListener('scroll', () => window.__log.push(['scroll', c.scrollTop, performance.now() | 0]));
-    for (const t of ['mousedown', 'mouseup', 'click', 'focusin']) document.addEventListener(t, (e) => window.__log.push([t, e.target.id || e.target.className, e.isTrusted, performance.now() | 0]), true);
-  });
+  await piu.evaluate((b) => b.focus({ preventScroll: true }));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#altroFuori')).toBeVisible();
+  await expect.poll(() => scoperto(fuori(page, 'profilo'))).toBe(true);
+  expect(await scoperto(piu)).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('altroPiu');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#altroFuori')).toBeHidden();
+
+  // Il tasto destro del «+» fa lo stesso.
   await piu.click({ button: 'right' });
   const menu = menuDi(page);
   await expect(menu.voce('Mostra i tasti fuori vista').first()).toBeVisible();
-  console.log('MENU', await menu.voce('Mostra i tasti fuori vista').first().evaluate((n) => { const out = []; let x = n; while (x) { const cs = x.nodeType === 1 ? getComputedStyle(x) : null; out.push((x.id || x.className || x.nodeName) + (cs ? ':' + cs.position + ':' + cs.overflowY : '')); x = x.parentNode || x.host; } return out.join(' < '); }));
   await menu.scegli('Mostra i tasti fuori vista');
   await expect(page.locator('#altroFuori')).toBeVisible();
   await expect.poll(() => scoperto(fuori(page, 'profilo'))).toBe(true);
-  // Sale quanto basta: il «+» non va oltre il bordo di sopra.
   expect(await scoperto(piu)).toBe(true);
-  const camp = [];
-  for (let i = 0; i < 20; i++) { camp.push(await page.locator('#right').evaluate((c) => c.scrollTop)); await page.waitForTimeout(100); }
-  console.log('CAMP', camp.join(','));
-  console.log('LOG', JSON.stringify((await page.evaluate(() => window.__log)).slice(0, 30)));
 
   // Tema scuro: la X ruotata e la linea si leggono anche lì.
   await page.evaluate(() => { document.documentElement.dataset.snTheme = 'dark'; });
