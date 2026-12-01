@@ -1011,6 +1011,22 @@
     expand:       (size) => wrap(expand, { size }),
     collapse:     (size) => wrap(collapse, { size }),
     target:       (size) => wrap(target, { size }),
+    cancel:       (size) => wrap(cancel, { size }),
+    reopen:       (size) => wrap(reopen, { size }),
+    toggleOn:     (size) => wrap(toggleOn, { size }),
+    toggleOff:    (size) => wrap(toggleOff, { size }),
+    install:      (size) => wrap(install, { size }),
+    keycap:       (size) => wrap(keycap, { size }),
+    key:          (size) => wrap(key, { size }),
+    resume:       (size) => wrap(resume, { size }),
+    retry:        (size) => wrap(retry, { size }),
+    redownload:   (size) => wrap(redownload, { size }),
+    hourglass:    (size) => wrap(hourglass, { size }),
+    discuss:      (size) => wrap(discuss, { size }),
+    ticket:       (size) => wrap(ticket, { size }),
+    binOpen:      (size) => wrap(binOpen, { size }),
+    checkAll:     (size) => wrap(checkAll, { size }),
+    undoCorrection: (size) => wrap(undoCorrection, { size }),
   };
 
   // Un'«icona» può anche essere un glifo testuale (emoji): qui si distingue dall'SVG.
