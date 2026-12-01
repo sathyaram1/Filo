@@ -89,7 +89,7 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
   console.log('VOCE', await vv.count(), await vv.isVisible(), await vv.boundingBox(), await page.locator('#right').evaluate((c) => c.scrollTop));
   await menuDi(page).scegli('Mostra i tasti fuori vista');
   await page.waitForTimeout(600);
-  console.log('LOG', JSON.stringify(await page.evaluate(() => window.__log), null, 1));
+  console.log('LOG', JSON.stringify(await page.evaluate(() => [window.__log, window.__dbg])));
   await expect(page.locator('#altroFuori')).toBeVisible();
   await expect.poll(() => scoperto(fuori(page, 'profilo'))).toBe(true);
   await page.waitForTimeout(600);
