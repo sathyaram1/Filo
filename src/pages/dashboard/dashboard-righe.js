@@ -183,6 +183,7 @@
     const ok = C ? await C.confirm({ title: 'Togliere la conversazione dal filo?', text: testo, parti, okLabel: 'Togli' }) : false;
     if (!ok) return;
     await d.send({ type: MSG.FILO_CHAT_DELETE, id: r.vista.id });
+    inVista(r, false);
     r.el.remove();
     righe.delete(r.vista.id);
     fisse.delete(r.vista.id);
