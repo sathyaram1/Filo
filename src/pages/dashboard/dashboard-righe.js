@@ -229,7 +229,7 @@
     for (const id of [...fisse]) if (!righe.has(id) || !righe.get(id).el.isConnected) fisse.delete(id);
     const ids = new Set(res.righe.map((v) => v.id));
     for (const [id, r] of righe) {
-      if (!ids.has(id) && !fisse.has(id)) { r.el.remove(); righe.delete(id); }
+      if (!ids.has(id) && !fisse.has(id)) { inVista(r, false); r.el.remove(); righe.delete(id); }
     }
     for (const v of res.righe) {
       let r = righe.get(v.id);
