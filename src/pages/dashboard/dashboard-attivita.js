@@ -41,23 +41,44 @@
   let vociDopoOk = [];
   // `gruppo`: i bottoni di conferma di una stessa risposta (#1685). Come negli harness di Anthropic, il lavoro riprende
   // quando ognuno ha avuto la sua risposta, con gli esiti di tutti; se sono stati solo no, non riprende.
+  // Il no viaggia con la ripresa accanto agli OK, con le parole della conversazione salvata, ma da solo non la fa partire
+  // (anche al bottone ridato di una chat riaperta): il modello va richiamato solo con un esito da portare (#1685.4).
+  const azioneDellaVoce = new WeakMap();
   function proseguiQuandoLibero(chat = '', voce = null, gruppo = null, a = null) {
+    const E = global.SN_ESITO;
     if (gruppo) {
-      if (a) gruppo.pendenti.delete(a);
-      if (voce) gruppo.voci.push(voce);
-      if (gruppo.pendenti.size || !gruppo.voci.length) return;
+      if (a) {
+        gruppo.pendenti.delete(a);
+        // Lo stesso bottone ripremuto (un no, poi un OK): conta l'ultima risposta.
+        gruppo.voci = gruppo.voci.filter((v) => azioneDellaVoce.get(v) !== a);
+      }
+      if (voce) { gruppo.voci.push(voce); if (a) azioneDellaVoce.set(voce, a); }
+      if (gruppo.pendenti.size || !gruppo.voci.some((v) => !E.soloNo(v))) return;
       vociDopoOk.push(...gruppo.voci);
       gruppo.voci = [];
-    } else if (voce) vociDopoOk.push(voce);
-    // Senza un esito da portare (un no, anche al bottone ridato di una chat riaperta) il lavoro non riparte.
+    } else if (voce && !E.soloNo(voce)) vociDopoOk.push(voce);
     else return;
     if (filaPopup > 0) riprendiDopoFila = { chat };
     else riprendiOra(chat);
   }
+  // Le scritture nell'archivio delle risposte ai bottoni ancora in volo: la ripresa le aspetta, o il modello rilegge la
+  // domanda «non ancora data» accanto all'esito che la chiude (#1685.4).
+  const inScrittura = new Set();
   function riprendiOra(chat) {
     const voci = vociDopoOk;
     vociDopoOk = [];
-    prosegui(chat, voci);
+    const attese = [...inScrittura];
+    if (!attese.length) { prosegui(chat, voci); return; }
+    Promise.allSettled(attese).then(() => prosegui(chat, voci));
+  }
+  function conAttesa(scrivi) {
+    return (...args) => {
+      let p;
+      try { p = Promise.resolve(scrivi(...args)).catch(() => {}); } catch (_) { p = Promise.resolve(); }
+      inScrittura.add(p);
+      p.finally(() => inScrittura.delete(p));
+      return p;
+    };
   }
   // La stessa voce che l'archivio ha appena scritto, se c'è: il modello che riparte legge la riga della chat riaperta.
   function voceDellaConferma(a) {
@@ -353,7 +374,7 @@
     }
     function esitoDi(a, failed, tipo) {
       if (String(tipo || '').toUpperCase() === 'FERMATA') return 'fallita';
-      if (a && a._confirm) return 'chiesta';
+      if (a && a._confirm && !a._rifiutata) return 'chiesta';
       return failed ? 'fallita' : 'ok';
     }
     function aggiungiEsito(seg, el) {
@@ -433,8 +454,9 @@
         const seg = registra({ tipo: type, testo: text, esito: esitoDi(a, failed, type), ...(parti ? { parti } : {}) }, a);
         const riga = makeActivityRow(rowIcon, parti || text, cambi, title);
         segnaSistema(riga, a);
-        // La proposta finita col bottone diventa il suo esito nella stessa riga: due frasi che si contraddicono no.
-        if (gia && gia.prima === global.SN_ESITO.PROPOSTO && gia.voce.riga && gia.voce.riga.isConnected) gia.voce.riga.replaceWith(riga);
+        // Un'azione, una riga: la domanda o la proposta diventa la sua risposta (OK, no, guasto) nello stesso posto, come
+        // nella chat riaperta. Due frasi che si contraddicono no (#2789).
+        if (gia && gia.voce.riga && gia.voce.riga.isConnected) gia.voce.riga.replaceWith(riga);
         else aggiungiEsito(seg, riga);
         if (a) (gia ? gia.voce : doneTypes[doneTypes.length - 1]).riga = riga;
         if (phase === 'done') rifaiTesta();
@@ -442,7 +464,7 @@
       // Esito di un comando eseguito subito (livello 1): riga di comando e output, nel suo nodo.
       addCommand(out, spiegazione = '', a = null) {
         closeTurnReasoning();
-        contaAzione('ESEGUI_COMANDO', a, false);
+        const gia = contaAzione('ESEGUI_COMANDO', a, false);
         // Spiegazione e comando li ha scritti il modello: nel titolo del nodo stanno nel loro riquadro (#2648).
         const cosa = String(spiegazione || (out && out.command) || '').replace(/\s+/g, ' ').trim();
         const seg = registra({
@@ -451,7 +473,9 @@
         }, a);
         const el = renderCommandResult(out, spiegazione);
         el.classList.add('dash-activity-cmd');
-        aggiungiEsito(seg, el);
+        if (gia && gia.voce.riga && gia.voce.riga.isConnected) gia.voce.riga.replaceWith(el);
+        else aggiungiEsito(seg, el);
+        if (a) (gia ? gia.voce : doneTypes[doneTypes.length - 1]).riga = el;
         if (phase === 'done') rifaiTesta();
       },
       // Un'azione che in chat è un bottone (un link aperto) o che il registro ha scartato: il nodo la conta e la
@@ -1564,10 +1588,16 @@
           // messaggio dopo, per non riproporla (#1373). I contatori lo contano (#1461).
           a._rifiutata = true;
           try { Promise.resolve(send({ type: MSG.FILO_CONFIRM_RIFIUTATA, action: a })).catch(() => {}); } catch (_) {}
-          // Il no resta nella conversazione del bottone, al posto della domanda: riaperta, chat e modello lo sanno.
-          const no = voceDellaConferma(a);
-          if (no) try { archiviaAzione(type, [], a, { chat, voce: { ...no, proposta: primaRigaConferma(a) } }); } catch (_) {}
-          proseguiQuandoLibero(chat, null, gruppo, a);
+          // Il no resta nella conversazione del bottone e nel diario, al posto della domanda: riaperta, chat e modello lo
+          // sanno, e la riga in diretta è la sua (#2789).
+          let no = null;
+          try { no = global.SN_ESITO.voceArchivio(a); } catch (_) { no = null; }
+          if (no) {
+            a._voce = { ...no };
+            try { archiviaAzione(type, [], a, { chat, voce: { ...no, proposta: primaRigaConferma(a) } }); } catch (_) {}
+            rigaDellaRisposta(activity, a, no);
+          }
+          proseguiQuandoLibero(chat, no ? { ...no } : null, gruppo, a);
           return;
         }
         delete a._rifiutata;
@@ -1956,6 +1986,13 @@
     try { archiviaAzione(voce.type, [], a, { chat, voce: { ...voce, alPostoDi: prima } }); } catch (_) {}
   }
 
+  // Un no o un guasto dopo la domanda: nel diario la riga che la chat riaperta dà alla stessa voce (#2789).
+  function rigaDellaRisposta(activity, a, voce) {
+    let r = null;
+    try { r = activity && voce ? global.SN_ESITO.rigaDellaVoce(voce) : null; } catch (_) { r = null; }
+    if (r) activity.addRow(a.type, r.icona, r.testo, true, null, a, r.title || r.fumetto || '', r.parti || null);
+  }
+
   // L'OK è arrivato ma non è successo niente: la riga «Conferma chiesta» diventa il perché, e il riassunto non la
   // conta.
   function nonRiuscita(a, r, activity, { chat = '', chiesta = '' } = {}) {
@@ -2034,7 +2071,7 @@
     btn.addEventListener('click', async () => {
       if (btn.disabled) return;
       if (!(await chiediSecondoRegola(a._domanda, { title: 'Riordino delle schede', text: TESTO_RIORDINO, okLabel: 'Procedi' }, a._perche, 'PULISCI_TAB'))) {
-        pannelloSenzaEsito(a, chat, { no: true, gruppo });
+        pannelloSenzaEsito(a, chat, { no: true, gruppo, activity });
         return;
       }
       btn.disabled = true;
@@ -2053,7 +2090,7 @@
           btn.after(nota);
         }
         nota.textContent = e.motivo;
-        pannelloSenzaEsito(a, chat, { motivo: e.motivo, gruppo });
+        pannelloSenzaEsito(a, chat, { motivo: e.motivo, gruppo, activity });
         return;
       }
       if (nota) nota.remove();
@@ -2067,21 +2104,22 @@
   // Un pannello (riordino, eliminazione dall'archivio) chiuso con un no o finito male: lo sanno la conversazione del
   // bottone e il modello, come per le altre conferme (#1373). Un no non fa ripartire il lavoro; un guasto sì. Il
   // bottone resta: un nuovo tentativo prende il posto di questa voce.
-  function pannelloSenzaEsito(a, chat, { no = false, motivo = '', gruppo = null } = {}) {
+  function pannelloSenzaEsito(a, chat, { no = false, motivo = '', gruppo = null, activity = null } = {}) {
     const E = global.SN_ESITO;
-    const L = global.SN_ACTION_LEVELS;
     const type = String((a && a.type) || '').toUpperCase();
-    let riga = '';
-    try { riga = L ? E.primaRigaConferma(L.describe(a)) : ''; } catch (_) { riga = ''; }
-    const voce = no
-      ? { type, esito: E.FALLITO, riga, motivo: E.MOTIVO_NO, no: true }
-      : { type, esito: E.FALLITO, riga, motivo: String(motivo || '').slice(0, 200), riprova: true };
+    let d = { riga: '', parti: null };
+    try { d = E.domandaDi({ ...a, _confirm: null }); } catch (_) { d = { riga: '', parti: null }; }
+    const voce = {
+      type, esito: E.FALLITO, riga: d.riga, ...(d.parti ? { parti: d.parti } : {}),
+      ...(no ? { motivo: E.MOTIVO_NO, no: true } : { motivo: String(motivo || '').slice(0, 200), riprova: true }),
+    };
     // Il no cambia il turno come al bottone: il modello della scheda lo legge, invece del pannello che aspetta (#1685.5).
     if (no) a._rifiutata = true;
     else delete a._rifiutata;
     a._voce = { ...voce };
     try { archiviaAzione(type, [], a, { chat, voce }); } catch (_) {}
-    proseguiQuandoLibero(chat, no ? null : { ...voce }, gruppo, a);
+    rigaDellaRisposta(activity, a, voce);
+    proseguiQuandoLibero(chat, { ...voce }, gruppo, a);
   }
 
   // Come chiedere lo dice la regola di autonomia del main (#530), mai il pannello. Senza risposta: la parola.
@@ -2229,7 +2267,7 @@
         const text = `Eliminare definitivamente ${quante(scelta.length)} dall’archivio.`;
         const ok = await chiediSecondoRegola(a._domanda, { title: 'Eliminazione definitiva', text, okLabel: 'Elimina' }, a._perche, 'CANCELLA_ARCHIVIO');
         if (del.disabled) return;
-        if (!ok) { pannelloSenzaEsito(a, chat, { no: true, gruppo }); return; }
+        if (!ok) { pannelloSenzaEsito(a, chat, { no: true, gruppo, activity }); return; }
         del.disabled = true;
         scelte.forEach((x) => { x.box.disabled = true; });
         del.textContent = 'Elimino…';
@@ -2238,7 +2276,7 @@
           scelte.forEach((x) => { x.box.disabled = false; });
           etichetta();
           note.textContent = 'Eliminazione non riuscita: l’archivio è com’era. Riprova.';
-          pannelloSenzaEsito(a, chat, { motivo: 'l’archivio è rimasto com’era', gruppo });
+          pannelloSenzaEsito(a, chat, { motivo: 'l’archivio è rimasto com’era', gruppo, activity });
           return;
         }
         const removed = res.removed || 0;
@@ -2263,7 +2301,7 @@
     if (deps.applyCommandCwd) applyCommandCwd = deps.applyCommandCwd;
     if (deps.paroleUtente) paroleUtente = deps.paroleUtente;
     if (deps.apriProposta) apriProposta = deps.apriProposta;
-    if (deps.archiviaAzione) archiviaAzione = deps.archiviaAzione;
+    if (deps.archiviaAzione) archiviaAzione = conAttesa(deps.archiviaAzione);
     if (deps.chatAttuale) chatAttuale = deps.chatAttuale;
     if (deps.sceltaAutonomia) sceltaAutonomiaEl = deps.sceltaAutonomia;
     if (deps.sceltaContatori) sceltaContatoriEl = deps.sceltaContatori;

@@ -140,14 +140,14 @@
       const riuscita = !voce || (voce.type !== 'FERMATA' && window.SN_ESITO.conta(voce.esito));
       // Di una finestra guardata resta il nome e basta (#778).
       const guardata = riuscita && type === 'VEDI_SCHERMO' && a && a._output && typeof a._output.finestra === 'string' ? a._output.finestra : '';
-      if (id) {
-        try {
-          send({
-            type: MSG.FILO_CHAT_NOTE, id, text: '', role: 'filo', actions: riuscita ? [type] : [],
-            ...(voce ? { esiti: [voce] } : {}), ...(ids.length ? { cambi: ids } : {}), ...(guardata ? { guardate: [guardata] } : {}),
-          }).then(() => Coda.allinea()).catch(() => {});
-        } catch (_) {}
-      }
+      if (!id) return null;
+      // La promessa dice quando la nota è scritta: la ripresa dopo i bottoni la aspetta (#1685.4).
+      try {
+        return send({
+          type: MSG.FILO_CHAT_NOTE, id, text: '', role: 'filo', actions: riuscita ? [type] : [],
+          ...(voce ? { esiti: [voce] } : {}), ...(ids.length ? { cambi: ids } : {}), ...(guardata ? { guardate: [guardata] } : {}),
+        }).then(() => Coda.allinea()).catch(() => {});
+      } catch (_) { return null; }
     },
     // #778, #1373 — dopo l'OK la richiesta riprende da sola: un turno interno, come «Riprendi». Solo nella conversazione
     // dove è nato il bottone, se è ancora quella di questa scheda.

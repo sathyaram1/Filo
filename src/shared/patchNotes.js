@@ -15,6 +15,7 @@
       ],
       fixes: [
         { testo: 'Nel tasto destro ogni azione ha il suo disegno e il suo nome: «Pausa» non si legge più «Ferma», la pastiglia del tema scuro non dice più «Spegni Filo». Anche la barra laterale e gli avvisi hanno il menu a icone, e il menu delle schede segue la grandezza delle icone scelta nelle Preferenze.', segnalazione: 2555 },
+        { testo: 'Quando dici no a una conferma, «Come ha lavorato» lo scrive subito al posto della domanda, e Filo non te la ripropone nemmeno se riapri la conversazione. Una rinomina o una cancellazione di file rimasta da confermare funziona anche dalla conversazione riaperta.', segnalazione: [1685, 2789] },
       ],
     },
     {

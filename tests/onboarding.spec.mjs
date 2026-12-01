@@ -288,6 +288,18 @@ test('nel benvenuto lo stile si imposta subito, e Annulla lo toglie', async ({ a
   await expect(riga).toContainText('Stile annullato: scrivo come prima.');
   await expect(riga.getByRole('button')).toBeHidden();
   await expect.poll(() => stileSalvato(app), { timeout: 10_000 }).toBe('');
+
+  // Riaperta dalle conversazioni, la chat del benvenuto ricorda l'Annulla già usato: niente tasto da ripremere (#1685.8).
+  const conAnnullato = () => app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => (l.find((c) => c.messages
+    .some((m) => (m.esiti || []).some((v) => v.ridisegno && v.ridisegno.output && v.ridisegno.output.annullato === true))) || {}).id || ''));
+  await expect.poll(conAnnullato, { timeout: 10_000 }).not.toBe('');
+  // Finché il benvenuto è aperto la scheda ridisegna lui; chiuso, è una conversazione come le altre.
+  await page.getByRole('button', { name: 'Salta l’accoglienza' }).click();
+  await expect.poll(() => onbState(app).then((s) => s.done), { timeout: 10_000 }).toBe(true);
+  await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(await conAnnullato())}`);
+  const riaperta = page.locator('.dash-stile-accoglienza');
+  await expect(riaperta).toContainText('Stile annullato: scrivo come prima.', { timeout: 15_000 });
+  await expect(riaperta.getByRole('button')).toBeHidden();
 });
 
 test('nel benvenuto, con un testo incollato lo stile torna a passare dal riquadro', async ({ app, shell }) => {

@@ -417,10 +417,24 @@
   // La conferma ancora da dare (#1685): riaperta, la chat ridisegna il suo bottone con l'azione e la domanda di allora.
   // Solo dati semplici e corti: quello che non ci sta non si ridisegna, e resta la riga.
   const MAX_AZIONE = 16000;
-  function azioneDi(x) {
+  // Quello che il popup ha mostrato e su cui si agisce all'OK (#592): il main lo calcola prima di chiedere, la pagina lo
+  // rimanda con l'azione (porteUscita.bersagliMostrati). Resta con la conferma salvata, o riaperta l'OK non fa niente (#1685.8).
+  const MOSTRATI = {
+    righe: '_righe', targetIds: '_targetIds', restano: '_restano', proposte: '_proposte',
+    nome: '_nomeSistema', indirizzo: '_indirizzoSistema', finestra: '_finestra', file: '_file',
+  };
+  const CAMPI_MOSTRATI = Object.values(MOSTRATI);
+  function mostratiDi(action) {
+    const a = action || {};
+    return Object.fromEntries(Object.entries(MOSTRATI).map(([k, campo]) => [k, a[campo]]));
+  }
+  // I tipi che all'OK agiscono solo sull'elenco mostrato: una conferma salvata senza (prima di #1685.8) non ridà il bottone.
+  const SENZA_ELENCO_NON_AGISCE = { RINOMINA_FILE: '_proposte', ELIMINA_FILE: '_file', CHIUDI_SCHEDE: '_targetIds', DIMENTICA: '_righe', CORREGGI_MEMORIA: '_righe' };
+  function azioneDi(x, { mostrati = false } = {}) {
     const out = {};
     for (const [k, v] of Object.entries(x || {})) {
-      if (k.startsWith('_') || k === 'type' || k === 'esito' || v == null) continue;
+      if (v == null || k === 'type' || k === 'esito') continue;
+      if (k.startsWith('_') && !(mostrati && CAMPI_MOSTRATI.includes(k))) continue;
       if (typeof v === 'function') return null;
       out[k] = v;
     }
@@ -454,7 +468,7 @@
   const SENZA_BOTTONE_RIAPERTA = ['CANCELLA_ARCHIVIO'];
   function bottoneDi(esito, type, azione, conferma, domanda) {
     if (esito !== CHIESTO || SENZA_BOTTONE_RIAPERTA.includes(type)) return {};
-    const a = azioneDi(azione);
+    const a = azioneDi(azione, { mostrati: true });
     const c = confermaDi(conferma, domanda);
     return a && c ? { azione: a, conferma: c } : {};
   }
@@ -530,6 +544,7 @@
     const type = v.type;
     const fatta = v.esito !== FALLITO && v.esito !== CHIESTO;
     if (v.esito === CHIESTO && v.azione && v.conferma) {
+      if (SENZA_ELENCO_NON_AGISCE[type] && !Array.isArray(v.azione[SENZA_ELENCO_NON_AGISCE[type]])) return null;
       return {
         ...v.azione, type, _executed: false,
         _confirm: { level: v.conferma.livello, text: v.conferma.testo, ...(v.conferma.parti ? { parti: v.conferma.parti } : {}) },
@@ -650,8 +665,9 @@
       ...(SENZA_TITOLO[type] || !x._confirm ? {} : bottoneDi(esito, type, x, x._confirm, x._domanda)),
     }), x);
   }
-  // La domanda di un'azione in una riga, piatta e a pezzi: quella del popup, o la sua spiegazione se non c'è.
-  function domandaDi(x, L) {
+  // La domanda di un'azione in una riga, piatta e a pezzi: quella del popup, o la sua spiegazione se non c'è (il
+  // pannello del riordino, dell'eliminazione dall'archivio). La usano il diario in diretta e la voce d'archivio (#1685.8).
+  function domandaDi(x, L = global.SN_ACTION_LEVELS) {
     const c = x && x._confirm;
     const d = c ? rigaDellaDomanda(c) : { riga: '', parti: null };
     if (d.riga || !L) return d;
@@ -691,8 +707,10 @@
   // Un sì o un no dato al bottone dopo il turno prende il posto della voce aperta nella risposta che l'aveva proposta
   // (#1685): riaperta, chat e modello leggono com'è finita lì. Ritorna le voci rimaste senza la loro e gli indici toccati.
   const MOTIVO_NO = 'detto no alla conferma';
+  // La voce di un no dell'utente: viaggia con la ripresa accanto agli OK, ma da sola non la fa partire (#1685.4).
+  const soloNo = (v) => !!v && v.esito === FALLITO && v.motivo === MOTIVO_NO;
   const aperta = (w, type) => !!w && w.type === type
-    && (w.esito === CHIESTO || w.esito === PROPOSTO || (w.esito === FALLITO && (w.motivo === MOTIVO_NO || w.riprova === true)));
+    && (w.esito === CHIESTO || w.esito === PROPOSTO || soloNo(w) || (w.esito === FALLITO && w.riprova === true));
   function unisciDopo(messaggi, voci) {
     const resto = [];
     const toccati = [];
@@ -833,7 +851,7 @@
   global.SN_ESITO = {
     daRaccontare,
     esitoAzione, senzaEffetto, nomiFatti, successa, partita, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
-    perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, firmaRidisegno,
+    perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, firmaRidisegno, domandaDi, mostratiDi, soloNo,
     unisciDopo, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
