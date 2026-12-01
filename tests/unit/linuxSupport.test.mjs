@@ -212,6 +212,35 @@ test('il lanciatore spegne la gabbia solo dove questo sistema la nega', { skip: 
       ? 'aperto dal menu delle applicazioni Filo non parte: la gabbia va spenta anche di lì'
       : 'aperto dal menu delle applicazioni Filo naviga senza gabbia su una macchina che la concede');
 
+  // Un sistema irrigidito (SELinux, seccomp, un contenitore) nega gli spazi dei nomi senza toccare le manopole
+  // (#528.2): qui lo fa un `unshare` finto che risponde no, e Filo deve partire lo stesso. Uno che risponde sì non
+  // spegne niente da sé.
+  const conUnshare = (esito) => {
+    const finti = cartellaTemporanea('filo-linux-unshare-');
+    writeFileSync(join(finti, 'unshare'), `#!/bin/sh\nexit ${esito}\n`, { mode: 0o755 });
+    return { ...process.env, PATH: `${finti}:${process.env.PATH}` };
+  };
+  const irrigidito = String(execFileSync(join(dove, 'filo'), ['ciao'], { encoding: 'utf8', env: conUnshare(1) })).trim();
+  assert.ok(irrigidito.includes('--no-sandbox') && irrigidito.includes('ciao'),
+    'il sistema nega gli spazi dei nomi per una strada che le manopole non dicono, e Filo muore senza disegnare niente');
+  const concesso = String(execFileSync(join(dove, 'filo'), ['ciao'], { encoding: 'utf8', env: conUnshare(0) })).trim();
+  assert.equal(concesso.includes('--no-sandbox'), dalleManopole,
+    'la prova diretta riesce e il lanciatore spegne la gabbia lo stesso');
+
+  // `--no-sandbox` scritto da una persona in un terminale è la mossa di chi vede Filo non partire: vale. `script`
+  // dà al lanciatore un ingresso da terminale, che la voce di menu non ha.
+  let conTerminale = null;
+  try { execFileSync('script', ['-V'], { stdio: 'ignore' }); conTerminale = true; } catch (_) { conTerminale = false; }
+  if (conTerminale) {
+    const dalTerminale = (args) => String(execFileSync('script',
+      ['-qec', [join(dove, 'filo'), ...args].map((a) => `'${a}'`).join(' '), '/dev/null'],
+      { encoding: 'utf8', env: conUnshare(0) }));
+    assert.ok(dalTerminale(['--no-sandbox', 'ciao']).includes('--no-sandbox'),
+      'chi rilancia Filo da terminale con --no-sandbox se lo vede buttare via in silenzio');
+    assert.equal(dalTerminale(['ciao']).includes('--no-sandbox'), dalleManopole,
+      'da terminale, senza che nessuno l\'abbia chiesto, il lanciatore spegne la gabbia lo stesso');
+  }
+
   // Da Electron 38 una sessione Wayland fa partire Chromium su Wayland, dove i menu di Filo (finestre a sé) non
   // stanno più accanto al puntatore: con un X a disposizione si resta su X, e chi sceglie da sé viene ascoltato.
   const lancia = (args, env) => String(execFileSync(join(dove, 'filo'), args, { encoding: 'utf8', env })).trim();
