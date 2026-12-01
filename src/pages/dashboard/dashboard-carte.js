@@ -1105,7 +1105,9 @@
     piu.setAttribute('aria-expanded', fuoriAperto ? 'true' : 'false');
     piu.setAttribute('aria-controls', 'altroFuori');
     piu.setAttribute('aria-label', 'Fuori vista');
-    piu.title = fuori.length ? `Fuori vista: ${fuori.map((v) => v.titolo).join(', ')}` : 'Fuori vista';
+    piu.title = fuoriAperto ? 'Chiudi' : fuori.length ? `Fuori vista: ${fuori.map((v) => v.titolo).join(', ')}` : 'Fuori vista';
+    if (gira) piu.classList.add('gira');
+    gira = false;
     piu.appendChild(icona('plus', 20));
     piu.appendChild(el('span', 'dash-altro-nome', fuori.length ? String(fuori.length) : ' '));
     piu.addEventListener('click', () => { fuoriAperto = !fuoriAperto; disegnaAltro(); });
