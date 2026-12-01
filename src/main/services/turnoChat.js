@@ -347,8 +347,12 @@ async function handleFiloChat(richiesta) {
   }
 }
 
-async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, chatId = null, rispostaA = null, schede = null, sender = null }, volo) {
+async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, dallaPagina = false, chatId = null, rispostaA = null, schede = null, sender = null }, volo) {
   const inizioTurno = Date.now();
+  // Il messaggio di una pagina nella chat (#2385) l'ha scritto il suo codice: vale come quello di un modello, mai come
+  // parole dell'utente. Arriva già imbustato dalla porta (SN_PAGINE_BOLLE.perIlModello).
+  const daUnaPagina = dallaPagina === true && !internal;
+  if (daUnaPagina) daModello = true;
   // #2085 — le schede lasciate nel campo: valgono solo quelle il cui gettone è ancora nel testo.
   const gettoni = internal || !globalThis.SN_SCHEDE_IN_CHAT ? []
     : globalThis.SN_SCHEDE_IN_CHAT.allinea(String(userMessage || ''), schede).filter(Boolean);
