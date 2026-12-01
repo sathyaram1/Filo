@@ -209,10 +209,13 @@ test('P9 riaperta una vecchia nella seconda, la prima continua la sua', async ({
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await app.evaluate(async () => {
-    await globalThis.SN_FILO_CHATS.append('chat-licheni', { role: 'user', text: 'parlami dei licheni' });
-    await globalThis.SN_FILO_CHATS.append('chat-licheni', { role: 'filo', text: 'Sono funghi e alghe insieme.' });
+    const v = Date.now() - 10 * 86400000;
+    await globalThis.SN_FILO_CHATS.append('chat-licheni', { role: 'user', text: 'parlami dei licheni', ts: new Date(v).toISOString() });
+    await globalThis.SN_FILO_CHATS.append('chat-licheni', { role: 'filo', text: 'Sono funghi e alghe insieme.', ts: new Date(v + 1000).toISOString() });
   });
   const prima = await home(app);
+  await prima.reload();
+  await expect(prima.locator('#input')).toBeVisible();
   await modelloFinto(app, [{ text: 'Le orche cacciano in gruppo.' }, { text: 'Crescono piano.' }, { text: 'Anche i delfini.' }]);
   await davanti(shell, prima, 0);
   await chiedi(prima, 'come cacciano le orche?');
