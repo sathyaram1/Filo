@@ -321,7 +321,7 @@ misure:
 | Costante | Valore |
 |---|---|
 | Tetto della parte fissa | 8 500 token (da 8 000 il 05/12: la mappa della home con cosa fa il clic, #2363) |
-| Tetto degli strumenti | 8 800 token (da 8 000 il 18/11: salva per dopo, Google Lens, scheda dopo e prima, #2371; da 8 200 il 19/11: blocca il computer, #2377, e immagini nelle risposte, cercate e disegnate, #2272; da 8 350 il 21/11: traduci la pagina, #504; da 8 450 il 28/11: blocca e sblocca una scheda, #2086; da 8 500 il 29/11: il seguito di un esito lungo, #1563.1; poi 8 750 senza nota qui; da 8 750 il 04/12: i modelli letti dalla chat e il modello di una funzione cambiato a parole, #1804) |
+| Tetto degli strumenti | 8 800 token (da 8 000 il 18/11: salva per dopo, Google Lens, scheda dopo e prima, #2371; da 8 200 il 19/11: blocca il computer, #2377, e immagini nelle risposte, cercate e disegnate, #2272; da 8 350 il 21/11: traduci la pagina, #504; da 8 450 il 28/11: blocca e sblocca una scheda, #2086; da 8 500 il 29/11: il seguito di un esito lungo, #1563.1; poi 8 750 senza nota qui; da 8 750 il 04/12: i modelli letti dalla chat e il modello di una funzione cambiato a parole, #1804; le pagine nelle bolle, #2385) |
 | Tetto di chi è l'utente + preferenze | 3 000 token |
 | Tetto dell'indice delle memorie | 2 000 token |
 | Tetto del filo compattato (giorni + ore) | 7 000 token |
