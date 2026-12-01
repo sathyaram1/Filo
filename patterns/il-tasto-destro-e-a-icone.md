@@ -61,7 +61,7 @@ Gestione).
   `info: true` tiene testo una riga di stato, `dato: true` una riga che è un dato (le pagine di Indietro); `subAction`
   è il menu dell'icona.
 - I valori della dimensione della pagina sono gli scatti di Ctrl +/− (`scatti` in `src/shared/zoomPagina.js`).
-- Prove: `tests/menu-a-icone.spec.mjs`, `tests/menu-linguetta-icone.spec.mjs`.
+- Prove: `tests/menu-a-icone.spec.mjs`, `tests/menu-linguetta-icone.spec.mjs`, `tests/menu-voci-scritte.spec.mjs`.
 
 ## Fuori
 
