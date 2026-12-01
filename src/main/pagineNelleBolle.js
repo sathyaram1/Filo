@@ -37,7 +37,13 @@ function laSessione() {
   require('./services/permessiPagine').negaTutto(ses);
   try { ses.setDevicePermissionHandler(() => false); } catch (_) {}
   for (const ev of ['select-hid-device', 'select-serial-port', 'select-usb-device']) {
-    try { ses.on(ev, (e, _x, cb) => { e.preventDefault(); if (typeof cb === 'function') cb(ev === 'select-serial-port' ? '' : null); }); } catch (_) {}
+    try {
+      ses.on(ev, (e, ...resto) => {
+        e.preventDefault();
+        const cb = resto.find((x) => typeof x === 'function');
+        if (cb) { if (ev === 'select-serial-port') cb(''); else cb(); }
+      });
+    } catch (_) {}
   }
   ses.on('will-download', (e, item) => { e.preventDefault(); try { item.cancel(); } catch (_) {} });
   sessione = ses;
