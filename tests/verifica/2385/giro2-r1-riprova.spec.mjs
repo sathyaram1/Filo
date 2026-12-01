@@ -64,7 +64,7 @@ async function prova(app, conErrore) {
   try {
     await modelloFinto(app, [
       { text: '', toolCalls: [pagina('p1', MANDA, 'Manda')] }, { text: 'Ecco.' },
-      { errore: true },
+      ...(conErrore ? [{ errore: true }] : []),
       // Il turno rimandato: il modello apre il bonifico col valore arrivato dalla pagina.
       { toolCalls: [
         { id: 'c1', name: 'CAPACITA_DETTAGLIO', arguments: '{"ids":["save-for-later"]}' },
