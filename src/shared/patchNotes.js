@@ -12,6 +12,7 @@
       version: '0.2.315', date: '2026-12-01',
       features: [
         { testo: 'Nella home la colonna destra comincia con le tue app, tutte uguali e senza scritte sopra. Ci trovi anche quelle che stavano dietro il «+», le carte che hai tolto, e l\'ora, la batteria, la rete, il Bluetooth e il volume. Le trascini nel posto che vuoi, anche lasciando dei buchi: mentre ne porti una vedi i posti liberi. Lo chiedi anche a Filo: «metti la batteria al primo posto».', segnalazione: 2781 },
+        { testo: 'Filo può rispondere con una piccola pagina dentro la bolla: uno schema da cliccare, un grafico, uno strumento. I suoi bottoni fanno partire le cose che chiederesti a parole, con le stesse conferme, e non usa la rete.', segnalazione: 2385 },
       ],
       fixes: [
         { testo: 'Nel tasto destro ogni azione ha il suo disegno e il suo nome: «Pausa» non si legge più «Ferma», la pastiglia del tema scuro non dice più «Spegni Filo». Anche la barra laterale e gli avvisi hanno il menu a icone, e il menu delle schede segue la grandezza delle icone scelta nelle Preferenze.', segnalazione: 2555 },
