@@ -261,6 +261,11 @@ class TabManager {
       scheda: (wc) => { const t = this.tabs.find((x) => x.view && x.view.webContents === wc); return t ? { id: t.id, url: t.url } : null; },
       barra: () => this.barra || null,
     });
+    // Le pagine nelle bolle della chat (#2385): subito sopra la home che le contiene, solo quando è lei davanti.
+    this.pagineBolle = new PagineNelleBolle(window, {
+      vistaDi: (wc) => { const t = this.tabs.find((x) => x.view && x.view.webContents === wc); return (t && t.view) || null; },
+      davanti: (wc) => { const t = schedaDavanti(); return !!t && !!t.view && t.view.webContents === wc && !this._attivaNascosta; },
+    });
     // I riquadri di Filo sopra un sito (#1509.1): subito sopra la loro scheda, sotto avvisi, conferme, barra e menu.
     this.riquadri = new StratoDeiRiquadri(window, {
       area: (wc) => {
