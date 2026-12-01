@@ -22,7 +22,7 @@ test('r2 una pagina che esce dalla vista e torna riparte, e non risulta ferma', 
     await page.locator('#bubbles').evaluate((el) => {
       el.style.paddingBottom = '6000px';
       let s = el;
-      while (s && s.scrollHeight <= s.clientHeight + 1) s = s.parentElement;
+      while (s && !(s.scrollHeight > s.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
       (s || document.scrollingElement).scrollTop = 1e9;
     });
     await expect.poll(() => posto.evaluate((el) => el.getBoundingClientRect().bottom), { timeout: 5000 }).toBeLessThan(-2000);
