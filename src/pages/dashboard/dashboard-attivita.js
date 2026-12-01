@@ -2101,21 +2101,22 @@
   // Un pannello (riordino, eliminazione dall'archivio) chiuso con un no o finito male: lo sanno la conversazione del
   // bottone e il modello, come per le altre conferme (#1373). Un no non fa ripartire il lavoro; un guasto sì. Il
   // bottone resta: un nuovo tentativo prende il posto di questa voce.
-  function pannelloSenzaEsito(a, chat, { no = false, motivo = '', gruppo = null } = {}) {
+  function pannelloSenzaEsito(a, chat, { no = false, motivo = '', gruppo = null, activity = null } = {}) {
     const E = global.SN_ESITO;
-    const L = global.SN_ACTION_LEVELS;
     const type = String((a && a.type) || '').toUpperCase();
-    let riga = '';
-    try { riga = L ? E.primaRigaConferma(L.describe(a)) : ''; } catch (_) { riga = ''; }
-    const voce = no
-      ? { type, esito: E.FALLITO, riga, motivo: E.MOTIVO_NO, no: true }
-      : { type, esito: E.FALLITO, riga, motivo: String(motivo || '').slice(0, 200), riprova: true };
+    let d = { riga: '', parti: null };
+    try { d = E.domandaDi({ ...a, _confirm: null }); } catch (_) { d = { riga: '', parti: null }; }
+    const voce = {
+      type, esito: E.FALLITO, riga: d.riga, ...(d.parti ? { parti: d.parti } : {}),
+      ...(no ? { motivo: E.MOTIVO_NO, no: true } : { motivo: String(motivo || '').slice(0, 200), riprova: true }),
+    };
     // Il no cambia il turno come al bottone: il modello della scheda lo legge, invece del pannello che aspetta (#1685.5).
     if (no) a._rifiutata = true;
     else delete a._rifiutata;
     a._voce = { ...voce };
     try { archiviaAzione(type, [], a, { chat, voce }); } catch (_) {}
-    proseguiQuandoLibero(chat, no ? null : { ...voce }, gruppo, a);
+    rigaDellaRisposta(activity, a, voce);
+    proseguiQuandoLibero(chat, { ...voce }, gruppo, a);
   }
 
   // Come chiedere lo dice la regola di autonomia del main (#530), mai il pannello. Senza risposta: la parola.
