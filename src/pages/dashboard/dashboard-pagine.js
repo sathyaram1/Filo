@@ -129,6 +129,7 @@
   // La bolla del messaggio che una pagina manda alla chat: si vede da dove viene.
   function bollaDallaPagina(bolla, testo) {
     bolla.classList.add('dash-bubble-dalla-pagina');
+    bolla.classList.remove('dash-bubble-actions-only');
     const da = document.createElement('span');
     da.className = 'dash-dalla-pagina';
     da.textContent = 'dalla pagina: ';
