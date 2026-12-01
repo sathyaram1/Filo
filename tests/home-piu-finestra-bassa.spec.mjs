@@ -71,29 +71,14 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
   await expect(page.locator('#altroFuori')).toBeHidden();
   await expect(piu).toHaveAttribute('aria-expanded', 'false');
   await page.locator('#right').evaluate((c) => { c.scrollTop = 0; });
-  await page.evaluate(() => {
-    window.__log = [];
-    const c = document.getElementById('right');
-    const sb = c.scrollBy.bind(c);
-    c.scrollBy = (o) => { window.__log.push(['scrollBy', JSON.stringify(o), c.scrollTop]); sb(o); };
-    const f = HTMLElement.prototype.focus;
-    HTMLElement.prototype.focus = function (o) { window.__log.push(['focus', this.id || this.className, JSON.stringify(o), new Error().stack.split('\n').slice(2, 5).join('|')]); return f.call(this, o); };
-    c.addEventListener('scroll', () => window.__log.push(['scroll', c.scrollTop]));
-  });
-  await page.waitForTimeout(300);
-  console.log('PRIMA', await page.locator('#right').evaluate((c) => [c.scrollTop, c.scrollHeight, c.clientHeight]), await piu.boundingBox());
   await piu.click({ button: 'right' });
-  await page.waitForTimeout(300);
-  console.log('DOPO DESTRO', await page.locator('#right').evaluate((c) => c.scrollTop));
-  const vv = menuDi(page).voce('Mostra i tasti fuori vista').first();
-  console.log('VOCE', await vv.count(), await vv.isVisible(), await vv.boundingBox(), await page.locator('#right').evaluate((c) => c.scrollTop));
-  await menuDi(page).scegli('Mostra i tasti fuori vista');
-  await page.waitForTimeout(600);
-  console.log('LOG', JSON.stringify(await page.evaluate(() => [window.__log, window.__dbg])));
+  const menu = menuDi(page);
+  await expect(menu.voce('Mostra i tasti fuori vista').first()).toBeVisible();
+  await menu.scegli('Mostra i tasti fuori vista');
   await expect(page.locator('#altroFuori')).toBeVisible();
   await expect.poll(() => scoperto(fuori(page, 'profilo'))).toBe(true);
-  await page.waitForTimeout(600);
-  console.log('DBG', await page.locator('#right').evaluate((c) => c.scrollTop), await piu.locator('.dash-carta-ico').evaluate((n) => getComputedStyle(n).transform), await page.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.className)));
+  // Sale quanto basta: il «+» non va oltre il bordo di sopra.
+  expect(await scoperto(piu)).toBe(true);
 
   // Tema scuro: la X ruotata e la linea si leggono anche lì.
   await page.evaluate(() => { document.documentElement.dataset.snTheme = 'dark'; });
