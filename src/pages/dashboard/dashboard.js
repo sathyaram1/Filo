@@ -1321,8 +1321,7 @@
       // La risposta di Filo che il messaggio cita (#1620): il main ne ritrova il posto nel filo.
       ...(rispostaA ? { rispostaA } : {}),
       // #974.1 — la conversazione di un'altra app riaperta qui: il modello ne ha davanti la riga a ogni età.
-      ...(chatAppInVista ? { inVista: chatAppInVista } : {}),
-      ...(appFuoriVista.size ? { fuoriVista: [...appFuoriVista] } : {}),
+      inVista: [...appInVista],
       // #2085 — le schede lasciate nel campo: il main ne legge le pagine.
       ...(composizione && composizione.schede && composizione.schede.length ? { schede: composizione.schede } : {}),
       // #525 — la chat si archivia nel main, mentre la si fa.
