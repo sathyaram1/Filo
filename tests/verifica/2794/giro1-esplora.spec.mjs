@@ -87,8 +87,8 @@ test('f in diretta, riordino e comando: OK al comando, no al riordino, la ripres
     await expect(page.locator('.dash-bubble-filo', { hasText: 'RIPRESO CON TUTTO' })).toBeVisible({ timeout: 10_000 });
     const ch = await chiamateAlModello(app);
     const ultimo = testoDi(ch[ch.length - 1][ch[ch.length - 1].length - 1]);
-    console.log('RIPRESA-F>>>', ultimo);
-    expect(ultimo).toMatch(new RegExp(`${NO.source}[^\\n]*Riordinare le schede`));
+    console.log('RIPRESA-F>>>', JSON.stringify(ch[ch.length - 1].slice(-4), null, 1).slice(-5000));
+    expect(ch[ch.length - 1].map(testoDi).join('\n')).toMatch(new RegExp(`${NO.source}[^\\n]*Riordinare le schede`));
   } finally {
     await ripristina(app);
     togliCartella(dir);
