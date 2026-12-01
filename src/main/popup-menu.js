@@ -486,6 +486,7 @@ const SCRIPT_MENU = `(() => {
     const detto = (el && el.dataset && el.dataset.nome) || '';
     riga.textContent = detto || riga.dataset.riposo || '';
     riga.classList.toggle('riposo', !detto);
+    riga.title = detto ? '' : (riga.dataset.riposo || '');
   };
   const segna = (n) => {
     const v = voci();
