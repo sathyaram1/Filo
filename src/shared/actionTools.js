@@ -341,7 +341,7 @@
       via: ['home', 'pagina'],
       description: 'risponde con una pagina tua dentro la bolla (html: documento intero, CSS e JS in linea): schemi '
         + 'cliccabili, grafici, piccoli strumenti. Niente rete: nessuna risorsa esterna, immagini e font come data:. Nel '
-        + 'suo JS: await filo.azione(strumento, argomenti) come una tua chiamata (es. "impostazioni", {azione:"estetica",…}), '
+        + 'suo JS: await filo.azione(strumento, argomenti) come una tua chiamata (es. "impostazioni", {azione:"aspetto",…}), '
         + 'e await filo.chiedi(testo) che scrive in chat: partono solo dopo un clic dell\'utente, con le tue conferme; '
         + 'await filo.leggi("tema"|"schede") senza clic.',
       properties: { html: S(), titolo: S() }, required: ['html'],
