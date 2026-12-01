@@ -13,6 +13,7 @@ require('../../src/shared/pagineBolle.js');
 require('../../src/shared/actionLevels.js');
 require('../../src/shared/actionTools.js');
 require('../../src/shared/chatArchive.js');
+require('../../src/shared/urlExfil.js');
 const PB = globalThis.SN_PAGINE_BOLLE;
 const E = globalThis.SN_ESTERNO;
 
