@@ -8,6 +8,7 @@
   const AZIONI = {
     NAVIGA: 'openTab',
     APRI_FILE: 'folder',
+    MOSTRA_PAGINA: 'windowFrame',
     RINOMINA_FILE: 'pencil',
     TIMER: 'timer',
     SVEGLIA: 'alarm',
