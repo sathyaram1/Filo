@@ -988,16 +988,18 @@ class BarraLaterale {
       const pagine = (id === 'back' || id === 'forward') && scheda && typeof this.tabs.vociCronologia === 'function'
         ? this.tabs.vociCronologia(id === 'back' ? 'indietro' : 'avanti', scheda.id) : [];
       for (const p of pagine.slice(0, PAGINE_NEL_MENU)) {
-        voci.push({ label: (p.titolo || p.url).slice(0, 200), action: `barra:voce:${p.indice}` });
+        voci.push({ label: (p.titolo || p.url).slice(0, 200), action: `barra:voce:${p.indice}`, dato: true });
       }
       if (pagine.length > PAGINE_NEL_MENU) {
         const altre = pagine.length - PAGINE_NEL_MENU;
-        voci.push({ label: `…e ${altre === 1 ? 'un\'altra pagina' : `altre ${altre} pagine`} ${id === 'back' ? 'più indietro' : 'più avanti'}`, disabled: true });
+        voci.push({ label: `…e ${altre === 1 ? 'un\'altra pagina' : `altre ${altre} pagine`} ${id === 'back' ? 'più indietro' : 'più avanti'}`, disabled: true, info: true });
       }
-      if (pagine.length) voci.push({ type: 'separator' });
-      else if (!icona.spenta) voci.push({ label: icona.etichetta, action: 'barra:esegui' });
-      else if (icona.motivo) voci.push({ label: icona.motivo, disabled: true });
-      voci.push(icona.riserva ? { label: 'Porta fra le icone in vista', action: 'barra:in-vista' } : { label: 'Sposta in «Altro…»', action: 'barra:in-altro' });
+      // L'icona stessa è la prima cella, col suo disegno; spenta, il perché sta scritto.
+      if (!pagine.length && !icona.spenta) voci.push({ label: icona.etichetta, icon: icona.icona, action: 'barra:esegui' });
+      else if (!pagine.length && icona.motivo) voci.push({ label: icona.motivo, disabled: true, info: true });
+      voci.push(icona.riserva
+        ? { label: 'Porta fra le icone in vista', verbo: 'move', action: 'barra:in-vista' }
+        : { label: 'Sposta in «Altro…»', verbo: 'move', action: 'barra:in-altro' });
       scegli = (a) => {
         if (a === 'barra:esegui') this.esegui(id, { daAltro: !!icona.riserva });
         else if (a === 'barra:in-altro') this._posa({ id, target: 'secondary', beforeId: null }, { via: 'rimessa_nel_menu' });
