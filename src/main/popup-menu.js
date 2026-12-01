@@ -34,9 +34,6 @@ const ICON_PATHS = {
   lock:
     '<rect x="5" y="11" width="14" height="9" rx="1.5"/>' +
     '<path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-  lockOpen:
-    '<rect x="5" y="11" width="14" height="9" rx="1.5"/>' +
-    '<path d="M8 11V8a4 4 0 0 1 7.6-1.7"/>',
 
   // Le righe dei permessi del sito nel menu della scheda (#2087): le icone dei segni sulla linguetta (SN_PERMESSI_SCHEDA).
   mic:
