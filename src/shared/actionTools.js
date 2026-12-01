@@ -336,6 +336,16 @@
       description: 'mette in chat il bottone di un file, che l\'utente apre con un clic.',
       properties: { percorso: S(), etichetta: S() }, required: ['percorso'],
     },
+    // #2385 — la porta della pagina la descrive questa riga: il resto (rete chiusa, conferme) lo garantisce il codice.
+    MOSTRA_PAGINA: {
+      via: ['home', 'pagina'],
+      description: 'risponde con una pagina tua dentro la bolla (html: documento intero, CSS e JS in linea): schemi '
+        + 'cliccabili, grafici, piccoli strumenti. Niente rete: nessuna risorsa esterna, immagini e font come data:. Nel '
+        + 'suo JS: await filo.azione(strumento, argomenti) come una tua chiamata (es. "impostazioni", {azione:"estetica",…}), '
+        + 'e await filo.chiedi(testo) che scrive in chat: partono solo dopo un clic dell\'utente, con le tue conferme; '
+        + 'await filo.leggi("tema"|"schede") senza clic.',
+      properties: { html: S(), titolo: S() }, required: ['html'],
+    },
     RINOMINA_FILE: {
       via: ['file', 'rinomina'], risultato: true,
       description: 'nomi sensati ai file (percorsi, o i nomi vuoti di una cartella; tutti: anche gli altri); nome: quello dell\'utente.',
