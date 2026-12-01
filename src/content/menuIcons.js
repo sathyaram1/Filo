@@ -286,22 +286,6 @@
     return restano;
   }
 
-  // Un tasto per icona: quello del verbo, o se è già preso una lettera del suo nome ancora libera.
-  function tastiUnici(voci) {
-    const presi = new Set();
-    for (const v of voci) {
-      if (!v || v.kind === 'overflow') continue;
-      const vuole = String(v.tasto || '').toLowerCase();
-      let t = vuole && !presi.has(vuole) ? vuole : '';
-      if (!t) {
-        const lettere = String(v.nome || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
-        t = [...lettere].find((c) => !presi.has(c)) || '';
-      }
-      v.tasto = t;
-      if (t) presi.add(t);
-    }
-  }
-
   function costruisci() {
     if (!aperta) return null;
     const { contesto, azioni } = aperta;
