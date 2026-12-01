@@ -437,6 +437,7 @@ function ingressiContati(ing, decisione, { origine, dentroPerimetro }) {
 const lettureGettoniAiuto = new WeakMap(); // webContents → indirizzo → lettura
 
 module.exports = {
+  fontiDelCompito,
   compitoSenzaTestoDiAltri,
   ricordaSegnalazione,
   segnalazioneConfermataPulita,
