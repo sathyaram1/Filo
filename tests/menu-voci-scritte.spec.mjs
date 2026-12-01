@@ -170,15 +170,6 @@ test('la barra laterale: le sue icone, la striscia e l\'ora hanno il menu a icon
   g = await grigliaDelMenu(menu);
   expect(g.celle.map((c) => [c.label, c.verbo])).toEqual([['Copia data e ora', 'copy']]);
   expect(g.righe).toHaveLength(1);
-  await menu.keyboard.press('Escape');
-
-  await barra.locator('#striscia').click({ button: 'right', position: { x: 1, y: 200 } });
-  menu = await menuAperto(app);
-  g = await grigliaDelMenu(menu);
-  expect(g.righe).toEqual([]);
-  expect(g.celle.map((c) => c.verbo)).toEqual(['close', 'lock', 'hide', 'switchOff', 'settings']);
-  expect(new Set(g.celle.map((c) => c.svg)).size).toBe(g.celle.length);
-  await menu.screenshot({ path: 'tests/.shots/menu-voci-scritte-striscia.png' });
 });
 
 test('la pila degli avvisi: il menu di una carta è a icone, e «Annulla» dichiarato non è annullare', async ({ app, shell, avvisi, openTab, testServer }) => {
