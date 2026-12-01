@@ -2,9 +2,12 @@
 // vuota, su ogni strada che apre quel menu.
 
 import { test, expect } from '../../fixtures/electron.mjs';
-import { menuDi, nelMondoDelMenu } from '../../helpers/menuContestuale.mjs';
+import { menuDi } from '../../helpers/menuContestuale.mjs';
 import { riquadroDelSegno, segniDi } from '../../helpers/segniDelCorrettore.mjs';
 import { batti } from '../../helpers/tastiera.mjs';
+import { createRequire } from 'node:module';
+
+const { MONDO } = createRequire(import.meta.url)('../../../src/preload/mondo-esente.js');
 
 const PAGINA = `<!doctype html><meta charset="utf-8">
 <body style="margin:0;padding:20px;font:16px sans-serif">
