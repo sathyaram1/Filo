@@ -544,6 +544,7 @@
     const type = v.type;
     const fatta = v.esito !== FALLITO && v.esito !== CHIESTO;
     if (v.esito === CHIESTO && v.azione && v.conferma) {
+      if (SENZA_ELENCO_NON_AGISCE[type] && !Array.isArray(v.azione[SENZA_ELENCO_NON_AGISCE[type]])) return null;
       return {
         ...v.azione, type, _executed: false,
         _confirm: { level: v.conferma.livello, text: v.conferma.testo, ...(v.conferma.parti ? { parti: v.conferma.parti } : {}) },
