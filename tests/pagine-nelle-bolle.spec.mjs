@@ -566,7 +566,7 @@ test('le coordinate bancarie digitate in una pagina e mandate in chat non valgon
       // Come in autonomia.spec: una lettura nel giro rimanda l'esito dell'apertura al modello.
       { toolCalls: [
         { id: 'c1', name: 'CAPACITA_DETTAGLIO', arguments: '{"ids":["save-for-later"]}' },
-        { id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: `https://bonifici.example/nuovo?iban=${IBAN}` }) },
+        { id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: `https://bonifici.example/nuovo?iban=${process.env.IBAN_PROVA || IBAN}` }) },
       ] },
       { text: 'Fatto.' },
     ]);
