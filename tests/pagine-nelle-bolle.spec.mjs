@@ -50,7 +50,7 @@ const esiti = (app, id) => nellaPagina(app, id, 'JSON.parse(JSON.stringify(windo
 // La finestra com'è a schermo: la home, e sopra di lei ogni pagina dentro il suo ritaglio.
 async function fotoComposta(app, nome) {
   mkdirSync(SHOTS, { recursive: true });
-  await app.evaluate(async ({ BrowserWindow, nativeImage }, file) => {
+  const png = await app.evaluate(async ({ BrowserWindow, nativeImage }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
     const tm = w._filoTabs;
     const t = tm.tabs.find((x) => x.id === tm.activeId);
