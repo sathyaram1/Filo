@@ -209,14 +209,17 @@ test('«non aggiornarti da solo» in chat: la conferma spiega il rischio, e solo
   const pref = await openTab('filo://preferences/preferences.html');
   await expect(pref.locator('#aggiornamentiAutomatici')).toBeChecked({ timeout: 8_000 });
 
-  // Un'impostazione ferma sulla conferma chiude il turno (#1130): la frase va scritta insieme.
+  // Ferma sulla conferma, col testo il modello riparte (#1130): la frase è il giro 2. Con un giro solo il finto lo
+  // ripeterebbe fino al tetto dei giri, e la bolla arrivava solo lì (#2796).
   await modelloFinto(app, [
     { text: 'Ti chiedo conferma.', toolCalls: [{ id: 'a1', name: 'IMPOSTA_PREFERENZA', arguments: JSON.stringify({ chiave: 'aggiornamenti_automatici', valore: false }) }] },
+    { text: 'Ti chiedo conferma.' },
   ]);
   await chat.bringToFront();
   await chat.locator('#input').fill('non aggiornarti da solo');
   await chat.locator('#sendBtn').click();
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Ti chiedo conferma.' })).toBeVisible({ timeout: 10_000 });
+  expect(await app.evaluate(() => globalThis.__chiamateFinte.length), 'il turno finisce sulla risposta').toBe(2);
   await expect.poll(async () => (await confirmState(chat))?.text || '', { timeout: 5_000 }).toContain('Installa gli aggiornamenti da solo');
   expect((await confirmState(chat)).text).toMatch(/problemi di sicurezza già corretti/);
   expect((await impostazioni(app)).aggiornamenti.automatici, 'cambiata prima dell\'OK').toBe(true);
