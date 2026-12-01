@@ -35,15 +35,37 @@ test('griglia di icone senza nomi disegnati; la riga del nome, le frecce e il ta
     expect(c.testo, c.nome).toBe('');
     expect(c.w).toBeGreaterThanOrEqual(32);
   }
-  // Le frecce accendono un'icona e il suo nome compare nella riga, col tasto.
+  // Le frecce accendono un'icona e il suo nome compare nella riga, con l'oggetto e il tasto dell'elenco unico: lo
+  // stesso di Duplica nel menu del titolo dell'Editor (U), non la prima lettera libera.
   // Blocca (da #2087) è la prima, col suo tasto; Duplica viene dopo.
   await tasto(app, 'Right');
-  await expect.poll(() => nelMenu(app, () => document.querySelector('.nome').textContent)).toMatch(/^Blocca · B$/);
+  await expect.poll(() => nelMenu(app, () => document.querySelector('.nome').textContent)).toMatch(/^Blocca · la scheda · K$/);
   await tasto(app, 'Right');
-  await expect.poll(() => nelMenu(app, () => document.querySelector('.nome').textContent)).toMatch(/^Duplica · D$/);
+  await expect.poll(() => nelMenu(app, () => document.querySelector('.nome').textContent)).toMatch(/^Duplica · la scheda · U$/);
   await fotoDelMenu(app, 'tests/.shots/menu-linguetta-icone.png');
-  // Il tasto singolo esegue l'icona: D duplica.
+  // Il tasto singolo esegue l'icona: U duplica.
   const prima = (await schede(app)).ids.length;
-  await tasto(app, 'D');
+  await tasto(app, 'U');
   await expect.poll(() => schede(app).then((s) => s.ids.length), { timeout: 8_000 }).toBe(prima + 1);
+});
+
+test('#2555.2 il menu della linguetta segue le Preferenze del tasto destro: icone da 28 pixel, tre per riga', async ({ app, shell, testServer }) => {
+  await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ menuIcone: { icona: 28, colonne: 3 } }));
+  const id = await apriEAspetta(app, testServer.html('<title>Uno</title><p>uno'));
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica'));
+  const m = await nelMenu(app, () => {
+    const g = document.querySelector('.griglia');
+    const svg = g.querySelector('.cella svg');
+    const celle = [...g.querySelectorAll('.cella')];
+    return {
+      icona: Math.round(svg.getBoundingClientRect().width),
+      colonne: getComputedStyle(g).gridTemplateColumns.split(' ').length,
+      // Ogni cella sta dentro il menu: la finestra si misura sulla cella più grande.
+      dentro: celle.every((c) => c.getBoundingClientRect().right <= document.querySelector('.menu').getBoundingClientRect().right),
+      disegni: new Set(celle.map((c) => c.querySelector('svg').innerHTML)).size === celle.length,
+    };
+  });
+  expect(m).toEqual({ icona: 28, colonne: 3, dentro: true, disegni: true });
+  await fotoDelMenu(app, 'tests/.shots/menu-linguetta-preferenze.png');
 });
