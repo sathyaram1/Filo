@@ -2284,7 +2284,7 @@
     if (deps.applyCommandCwd) applyCommandCwd = deps.applyCommandCwd;
     if (deps.paroleUtente) paroleUtente = deps.paroleUtente;
     if (deps.apriProposta) apriProposta = deps.apriProposta;
-    if (deps.archiviaAzione) archiviaAzione = deps.archiviaAzione;
+    if (deps.archiviaAzione) archiviaAzione = conAttesa(deps.archiviaAzione);
     if (deps.chatAttuale) chatAttuale = deps.chatAttuale;
     if (deps.sceltaAutonomia) sceltaAutonomiaEl = deps.sceltaAutonomia;
     if (deps.sceltaContatori) sceltaContatoriEl = deps.sceltaContatori;
