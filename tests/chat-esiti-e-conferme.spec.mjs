@@ -991,7 +991,9 @@ test('#2789 un no al popup: nella stessa sessione il diario dice il no, con le p
   await expect(righe.filter({ hasText: 'detto no alla conferma' }), 'in diretta la riga dice il no').toHaveCount(1, { timeout: 8_000 });
   await expect(righe.filter({ hasText: 'Conferma chiesta' }), 'la domanda non resta aperta accanto al no').toHaveCount(0);
   const inDiretta = senzaIcona(await righe.filter({ hasText: 'detto no alla conferma' }).textContent());
-  await page.locator('.dash-activity-head').first().click().catch(() => {});
+  const testa = page.locator('.dash-activity-head').first();
+  if ((await testa.getAttribute('aria-expanded')) !== 'true') await testa.click();
+  await page.waitForTimeout(800);
   await page.screenshot({ path: 'tests/.shots/chat-esiti-no-in-diretta.png' });
   await expect.poll(async () => (await chatCon(app, 'accendi il terminale'))?.messages.flatMap((m) => m.esiti || []).map((v) => v.esito), { timeout: 8_000 })
     .toEqual(['fallito']);
