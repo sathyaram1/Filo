@@ -592,9 +592,8 @@ function segui(settings) {
 }
 function misure() {
   const a = aspetto || (globalThis.SN_CONST && globalThis.SN_CONST.opzioniMenuIcone ? globalThis.SN_CONST.opzioniMenuIcone({}) : null)
-    || { icona: 18, colonne: 6 };
-  // La cella come nel tasto destro delle pagine (src/styles/menu.css, --sn-cella): almeno 32 px, l'icona più 14.
-  return { icona: a.icona, colonne: a.colonne, cella: Math.max(32, a.icona + 14) };
+    || { icona: 20, colonne: 6 };
+  return { icona: a.icona, colonne: a.colonne, cella: disposizione().cellaDelMenu(a.icona) };
 }
 const aGriglia = (entries) => !!(entries && entries[0] && entries[0].type === 'griglia');
 function iconaGriglia(nome, px) {
