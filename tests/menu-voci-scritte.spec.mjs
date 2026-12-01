@@ -171,15 +171,14 @@ test('la barra laterale: le sue icone, la striscia e l\'ora hanno il menu a icon
   await menu.screenshot({ path: 'tests/.shots/menu-voci-scritte-striscia.png' });
 });
 
-test('la pila degli avvisi: il menu di una carta e quello della pila sono a icone, e «Annulla» dichiarato non è annullare', async ({ app, shell }) => {
+test('la pila degli avvisi: il menu di una carta è a icone, e «Annulla» dichiarato non è annullare', async ({ app, shell, avvisi, openTab, testServer }) => {
+  await testServer.openReady(openTab, SITO);
   await shell.evaluate(() => {
     window.filoNotify('Primo avviso', { durationSec: 0 });
     window.filoNotify('Segnalazione automatica', { durationSec: 0, actions: [{ label: 'Annulla', verbo: 'cancel', onClick() {} }] });
   });
-  const vista = await expect.poll(() => app.windows().some((w) => { try { return w.url().includes('avvisi'); } catch (_) { return false; } }), { timeout: 8_000 }).toBe(true);
-  void vista;
-  const avvisi = app.windows().find((w) => { try { return w.url().includes('avvisi'); } catch (_) { return false; } });
-  const carta = avvisi.locator('.shell-notif', { hasText: 'Segnalazione automatica' });
+  const vista = await avvisi();
+  const carta = vista.locator('.shell-notif.show', { hasText: 'Segnalazione automatica' }).locator('.shell-notif-msg');
   await expect(carta).toBeVisible({ timeout: 8_000 });
   await carta.click({ button: 'right' });
   const menu = await menuAperto(app);
