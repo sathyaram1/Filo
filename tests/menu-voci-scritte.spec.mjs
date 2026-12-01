@@ -141,11 +141,21 @@ function grigliaDelMenu(menu) {
 test('la barra laterale: le sue icone, la striscia e l\'ora hanno il menu a icone con la riga del nome', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, SITO);
   const barra = await barraPage(app);
+
+  // La striscia a barra chiusa (aperta la copre il pannello).
+  await barra.locator('#striscia').click({ button: 'right', position: { x: 1, y: 200 } });
+  let menu = await menuAperto(app);
+  let g = await grigliaDelMenu(menu);
+  expect(g.righe).toEqual([]);
+  expect(g.celle.map((c) => c.verbo)).toEqual(['openPanel', 'lock', 'hide', 'switchOff', 'settings']);
+  expect(new Set(g.celle.map((c) => c.svg)).size).toBe(g.celle.length);
+  await menu.screenshot({ path: 'tests/.shots/menu-voci-scritte-striscia.png' });
+  await menu.keyboard.press('Escape');
+
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-
   await barra.locator('#fisse .ico[data-comando="history"]').click({ button: 'right' });
-  let menu = await menuAperto(app);
+  menu = await menuAperto(app);
   expect(menu, 'il menu di Memorie non si è aperto').toBeTruthy();
   let g = await grigliaDelMenu(menu);
   expect(g.righe, 'voci scritte nel menu della barra laterale').toEqual([]);
