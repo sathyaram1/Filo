@@ -600,6 +600,7 @@
                 }
               }
               renderCorrection(wrap, { ...it, ...newProps }, cleanups);
+              confini(root);
             };
             const cleanup = it.onMount(wrap, update);
             if (typeof cleanup === 'function') cleanups.push(cleanup);
