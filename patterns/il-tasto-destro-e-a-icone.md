@@ -38,6 +38,14 @@ Gestione).
   mai quella generica uguale per tutte. Se il verbo c'è già nella griglia
   (il collegamento di una pagina del filo, «Riapri la pagina» contro «Apri in nuova tab») la voce della pagina prende
   il clic, e l'azione generica passa nel menu dell'icona; con una selezione il clic resta alla selezione.
+- **Un disegno, un'azione, in tutto l'elenco** (#2555.2): le voci scritte finiscono insieme in menu che nessuna tabella
+  elenca, quindi due verbi non condividono mai l'icona (lo stato di un verbo, Sblocca o l'audio già muto, la cambia
+  con `icon`). La riga del nome usa le parole della voce («Pausa», «Spegni · tema scuro»), non il nome di un altro
+  verbo; icona e tasto vengono dal verbo (`voceScritta` e `tastiUnici`, una funzione sola per pagine e main).
+- **Un'etichetta che nomina due azioni porta il suo verbo** (`verbo: 'cancel'` su «Annulla» di uno scaricamento;
+  da solo «Annulla» è l'ultima azione): `AMBIGUE` le elenca, la sentinella vuole il verbo scritto accanto. Le voci che
+  il main compone (linguetta, barra laterale, avvisi) dicono sempre il loro `verbo`; un pulsante di un avviso lo
+  dichiara con `verbo` e arriva fino al tasto destro della carta, nell'angolo e nella home.
 
 ## Dove sta
 
