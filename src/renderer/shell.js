@@ -1107,8 +1107,8 @@
   }
 
   const vocePerRiaprire = (ci) => (ci
-    ? { label: 'Riapri scheda chiusa', icon: 'undo', action: 'reopen-closed-tab' }
-    : { label: 'Riapri scheda chiusa', icon: 'undo', disabled: true });
+    ? { label: 'Riapri scheda chiusa', verbo: 'reopen', action: 'reopen-closed-tab' }
+    : { label: 'Riapri scheda chiusa', verbo: 'reopen', disabled: true });
 
   // Il «+» ha il suo tasto destro (#1695): la scheda nuova e quella appena chiusa stanno nello stesso punto.
   async function openNewTabContextMenu(x, y) {
