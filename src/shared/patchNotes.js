@@ -14,6 +14,7 @@
         { testo: 'Nella home la colonna destra comincia con le tue app, tutte uguali e senza scritte sopra. Ci trovi anche quelle che stavano dietro il «+», le carte che hai tolto, e l\'ora, la batteria, la rete, il Bluetooth e il volume. Le trascini nel posto che vuoi, anche lasciando dei buchi: mentre ne porti una vedi i posti liberi. Lo chiedi anche a Filo: «metti la batteria al primo posto».', segnalazione: 2781 },
       ],
       fixes: [
+        { testo: 'Nel tasto destro di una scheda la riga in alto dice di quale scheda si tratta, e le icone non saltano più quando ci passi sopra.', segnalazione: 2782 },
         { testo: 'Nel tasto destro ogni azione ha il suo disegno e il suo nome: «Pausa» non si legge più «Ferma», la pastiglia del tema scuro non dice più «Spegni Filo». Anche la barra laterale e gli avvisi hanno il menu a icone, e il menu delle schede segue la grandezza delle icone scelta nelle Preferenze.', segnalazione: 2555 },
         { testo: 'Nella home, aperto il «+», i tasti che tiene si vedono subito anche su una finestra bassa, e il «+» stesso diventa la X che li richiude.', segnalazione: 2786 },
         { testo: 'Quando dici no a una conferma, «Come ha lavorato» lo scrive subito al posto della domanda, e Filo non te la ripropone nemmeno se riapri la conversazione. Una rinomina o una cancellazione di file rimasta da confermare funziona anche dalla conversazione riaperta.', segnalazione: [1685, 2789] },
