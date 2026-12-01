@@ -419,7 +419,15 @@ function showPopupMenu(parentWin, entries, x, y, onSelect) {
   const voci = (Array.isArray(entries) ? entries : []).filter((e) => e && typeof e === 'object');
   // Senza voci non c'è niente da mostrare: la pagina risponderebbe col vuoto e il menu resterebbe «aperto» senza comparire.
   if (!voci.length) return;
-  apri(parentWin, { voci, x: Number(x) || 0, y: Number(y) || 0, scelta: typeof onSelect === 'function' ? onSelect : null, ripresa: false });
+  const { voci: unite, gruppi } = aGriglia(voci) ? unDisegnoUnIcona(voci) : { voci, gruppi: [] };
+  const scelta = typeof onSelect === 'function' ? onSelect : null;
+  // Il menu dell'icona che ne raccoglie altre: le sue voci, nello stesso punto, con la stessa scelta.
+  const sceglie = scelta && gruppi.length ? (a) => {
+    const k = typeof a === 'string' && a.startsWith('@action:' + VARIANTI) ? Number(a.slice(8 + VARIANTI.length)) : -1;
+    if (gruppi[k]) showPopupMenu(parentWin, gruppi[k], x, y, onSelect);
+    else scelta(a);
+  } : scelta;
+  apri(parentWin, { voci: unite, x: Number(x) || 0, y: Number(y) || 0, scelta: sceglie, ripresa: false });
 }
 
 function apri(parentWin, r) {
