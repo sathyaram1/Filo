@@ -74,42 +74,15 @@ const ICON_PATHS = {
 
   close:
     '<path d="M6 6l12 12"/><path d="M18 6L6 18"/>',
-  // `undo` come in src/shared/icons.js: «Riapri scheda chiusa» sul «+» (#1695).
-  undo:
-    '<path d="M4 10h11a5 5 0 0 1 0 10h-4"/><path d="M8 6l-4 4 4 4"/>',
 
   // Freccia indietro: COPIA di `back` in src/shared/icons.js. Voce «Torna indietro» del menu dell'avviso del sito.
   back:
     '<path d="M19 12H5"/>' +
     '<path d="M11 6l-6 6 6 6"/>',
 
-  // Biscotto morsicato — righe del banner dei cookie nel menu della scheda (#754).
-  cookie:
-    '<path d="M12 3a9 9 0 1 0 9 9 3 3 0 0 1-3.6-3.4A3 3 0 0 1 14.4 5 3 3 0 0 1 12 3z"/>' +
-    '<path d="M8.5 9.5h.01"/><path d="M15.5 15h.01"/><path d="M9.5 15.5h.01"/><path d="M12.5 12h.01"/>',
-
-  // Chiave — «Resta connesso qui» / «Non restare connesso» (#759).
-  key:
-    '<circle cx="8" cy="15" r="4"/>' +
-    '<path d="M10.8 12.2L20 3"/><path d="M16.5 6.5l2.5 2.5"/><path d="M14 9l2 2"/>',
-
-  // Occhio — «Mostra il banner dei cookie».
-  eye:
-    '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/>' +
-    '<circle cx="12" cy="12" r="2.8"/>',
-
   duplicate:
     '<rect x="9" y="9" width="11" height="11" rx="2"/>' +
     '<path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
-
-  sound:
-    '<path d="M4 9v6h4l5 4V5L8 9z"/>' +
-    '<path d="M16.5 8.5a5 5 0 0 1 0 7"/>' +
-    '<path d="M19 6a8 8 0 0 1 0 12"/>',
-
-  mute:
-    '<path d="M4 9v6h4l5 4V5L8 9z"/>' +
-    '<path d="M17 9l4 6"/><path d="M21 9l-4 6"/>',
 
   help:
     '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' +
