@@ -177,6 +177,13 @@ test.describe('a intervista già fatta', () => {
     await expect.poll(() => { crediti = app.windows().find((w) => w.url().startsWith('filo://credits')); return !!crediti; }, { timeout: 15_000 }).toBe(true);
     await crediti.waitForLoadState('domcontentloaded');
     await expect(crediti.locator('#redeemForm')).toBeVisible({ timeout: 20_000 });
+    // La home che il modello scrive coi crediti appena arrivati (#751: «già rifatta col modello, resta nascosta dietro»).
+    await app.evaluate(async () => {
+      await globalThis.SN_FILO_MEMORY.setDashboardCache({
+        message: '',
+        suggestions: [{ icon: 'web', text: 'Riprendi la tesi', action: { type: 'NAVIGA', url: 'https://tesi.test/' }, importance: 3 }],
+      });
+    });
     await crediti.fill('#inviteCode', 'ABCD-EFGH');
     await crediti.click('#redeemBtn');
     await expect(crediti.locator('#redeemMsg')).toContainText('riscattato', { timeout: 20_000 });
