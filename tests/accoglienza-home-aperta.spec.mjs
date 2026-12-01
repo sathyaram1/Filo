@@ -186,6 +186,8 @@ test.describe('a intervista già fatta', () => {
     await expect(home.locator('body')).toHaveAttribute('data-state', 'home');
     await expect(home.locator('#homeMessage')).toBeHidden();
     await expect(home.locator('#bubbles')).not.toContainText('Ciao, sono Filo');
+    // Non solo lo schermo pulito: la home è rifatta col modello appena arrivato.
+    await expect.poll(() => app.evaluate(() => globalThis.__homeDalModello), { timeout: 20_000 }).toBeGreaterThan(0);
     await home.screenshot({ path: 'tests/.shots/751-home-dopo-il-riscatto.png' });
   });
 });
