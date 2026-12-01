@@ -66,6 +66,35 @@ test('a riaperta, no al primo bottone e OK al secondo: la ripresa porta il no co
   }
 });
 
+test('f in diretta, riordino e comando: OK al comando, no al riordino, la ripresa dice il no con la domanda', async ({ app }) => {
+  test.setTimeout(60_000);
+  const dir = cartellaTemporanea('verifica-2794-');
+  try {
+    const page = await home(app);
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } }));
+    await livelloAutonomia(app, 'conservativo');
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'i1', name: 'PULISCI_TAB', arguments: '{}' }, mkdir('c1', dir, 'undici')] },
+      { text: 'Ti chiedo due conferme.' }, { text: 'RIPRESO CON TUTTO' },
+    ]);
+    await chiedi(page, 'riordina le schede e crea la cartella undici');
+    const riordino = page.locator('.dash-action-btn', { hasText: 'Riordina e archivia' });
+    await expect(riordino).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    await okAlBottone(page, page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Creo la cartella undici' }));
+    await riordino.click();
+    await clickConfirm(page, 'cancel', { timeout: 10_000 });
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'RIPRESO CON TUTTO' })).toBeVisible({ timeout: 10_000 });
+    const ch = await chiamateAlModello(app);
+    const ultimo = testoDi(ch[ch.length - 1][ch[ch.length - 1].length - 1]);
+    console.log('RIPRESA-F>>>', ultimo);
+    expect(ultimo).toMatch(new RegExp(`${NO.source}[^\\n]*Riordinare le schede`));
+  } finally {
+    await ripristina(app);
+    togliCartella(dir);
+  }
+});
+
 test('b riaperta, riordino e comando: OK al comando, no al riordino, la ripresa porta il no', async ({ app }) => {
   test.setTimeout(60_000);
   const dir = cartellaTemporanea('verifica-2794-');
