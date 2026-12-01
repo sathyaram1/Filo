@@ -104,8 +104,24 @@
     gift: v('Regala', 'gift', 'g', 'regalare', ['regala']),
     ignore: v('Ignora', 'blocked', 'i', 'ignorare', ['ignora']),
     history: v('Storico', 'history', 'v', 'vedere le versioni', ['storico']),
-    bin: v('Cestino', 'folder', 'k', 'aprire il cestino', ['cestino']),
+    bin: v('Cestino', 'binOpen', 'k', 'aprire il cestino', ['cestino']),
+    // #2555.2: verbi che una prima parola portava su un'azione diversa (Pausa su Ferma, Accendi su Spegni Filo, Riapri
+    // su Apri). «Annulla» da solo è l'ultima azione: annullare uno scaricamento lo dice la voce con `verbo: 'cancel'`.
+    pause: v('Pausa', 'pause', 'p', 'mettere in pausa', ['pausa', 'metti in pausa']),
+    cancel: v('Annulla', 'cancel', 'x', 'annullare', ['annulla il compito', 'annulla lo scaricamento']),
+    reopen: v('Riapri', 'reopen', 'r', 'riaprire', ['riapri']),
+    switchOn: v('Accendi', 'toggleOn', 'a', 'accendere', ['accendi']),
+    switchOff: v('Spegni', 'toggleOff', 's', 'spegnere', ['spegni']),
+    install: v('Installa', 'install', 'i', 'installare', ['installa', 'riavvia e aggiorna']),
+    decide: v('Decidi', 'question', 'd', 'decidere', ['decidi']),
+    shortcut: v('Tasto', 'keycap', 't', 'scegliere il tasto', ['assegna una lettera', 'cambia lettera', 'cambia la lettera',
+      'cambia la scorciatoia']),
+    country: v('Paese', 'globe', 'p', 'aprire da un altro paese', ['apri da un altro paese', 'cambia paese']),
+    stayLogged: v('Connesso', 'key', 'r', 'restare connesso', ['resta connesso', 'non restare connesso']),
   });
+
+  // Le etichette che da sole nominano due azioni: chi le scrive dice quale con `verbo` (la sentinella lo pretende).
+  const AMBIGUE = Object.freeze(['annulla']);
 
   // Come si dice l'oggetto su cui agisce un'azione, nella riga del nome («Copia · il collegamento · C»).
   const OGGETTI = Object.freeze({
