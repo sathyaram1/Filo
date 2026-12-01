@@ -563,7 +563,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 }
 .dash-pannello-x:hover, .dash-pannello-x:focus-visible { background: var(--dash-line); color: var(--dash-ink); outline: none; }
 .dash-pannello-x svg { display: block; }
-.dash-pannello-x .dash-carta-ico { color: inherit; }
 .dash-cerca-input {
   flex: 1; min-width: 0; border: none; outline: none; background: transparent;
   font: inherit; font-size: 13px; color: var(--dash-ink);
