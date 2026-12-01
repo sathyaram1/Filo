@@ -623,6 +623,9 @@ async function eseguiAzioneFilo(action, {
     && (type !== 'ESEGUI_COMANDO' || Levels.costoFor({ ...action, _nonCompare: false, _exfil: false }) < 3)) {
     decisione = { ...decisione, digita: false };
   }
+  // Un valore nato in una pagina della chat che uscirebbe (#2385): mai senza un OK, a ogni livello.
+  if (confermaPerche && decisione.risposta === 'si') decisione = { ...decisione, risposta: 'chiede', digita: false, perche: confermaPerche };
+  else if (confermaPerche && decisione.risposta !== 'no' && !decisione.perche) decisione = { ...decisione, perche: confermaPerche };
   const perimetroDentro = dentroPerimetro && ing.dentroPerimetro;
   const contati = ingressiContati(ing, decisione, { origine, dentroPerimetro: perimetroDentro });
   if (decisione.risposta === 'no') {
