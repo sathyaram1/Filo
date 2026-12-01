@@ -288,6 +288,16 @@ test('nel benvenuto lo stile si imposta subito, e Annulla lo toglie', async ({ a
   await expect(riga).toContainText('Stile annullato: scrivo come prima.');
   await expect(riga.getByRole('button')).toBeHidden();
   await expect.poll(() => stileSalvato(app), { timeout: 10_000 }).toBe('');
+
+  // Riaperta, la conversazione ricorda l'Annulla già usato: niente tasto da ripremere (#1685.8).
+  await expect.poll(() => app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => l.some((c) => c.messages
+    .some((m) => (m.esiti || []).some((v) => v.ridisegno && v.ridisegno.output && v.ridisegno.output.annullato === true))))), { timeout: 10_000 })
+    .toBe(true);
+  await page.reload();
+  await page.waitForLoadState('domcontentloaded');
+  const riaperta = page.locator('.dash-stile-accoglienza');
+  await expect(riaperta).toContainText('Stile annullato: scrivo come prima.', { timeout: 15_000 });
+  await expect(riaperta.getByRole('button')).toBeHidden();
 });
 
 test('nel benvenuto, con un testo incollato lo stile torna a passare dal riquadro', async ({ app, shell }) => {
