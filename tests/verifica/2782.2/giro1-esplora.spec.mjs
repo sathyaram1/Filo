@@ -68,8 +68,8 @@ async function tastoDestroSulSegno(page, parola) {
 }
 
 // La coda del menu principale: l'ultimo pezzo a vista è una linea? quanto spazio vuoto resta sotto l'ultimo contenuto?
-const coda = (menu) => menu.valuta(() => {
-  const m = document.querySelector('.sn-menu:not(.sn-menu-sub)');
+const coda = (menu, sel = '.sn-menu:not(.sn-menu-sub)') => menu.valuta((sel) => {
+  const m = document.querySelector(sel);
   const aVista = (e) => e.getClientRects().length && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden';
   const linea = (e) => e.matches('.sn-menu-sep, hr, [role="separator"]');
   const figli = [...m.children].filter(aVista);
