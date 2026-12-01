@@ -174,7 +174,7 @@ class PagineNelleBolle {
   _link(v, url) {
     // Un collegamento nella pagina non apre niente da solo: dopo un clic è la stessa azione che apre un indirizzo in chat.
     if (!/^https?:\/\//i.test(String(url || ''))) return;
-    if (!v.gesti.c_e()) return;
+    if (!v.gesti.c_e() || Date.now() - (v.gestoAlle || 0) > PB().LIMITI.linkMs) return;
     require('./services/portaPagine').azione(v, 'NAVIGA', { url: String(url) }).catch(() => {});
   }
 
