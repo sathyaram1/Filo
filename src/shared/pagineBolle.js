@@ -1,0 +1,136 @@
+// Le pagine che il modello scrive nelle bolle della chat (#2385): limiti, regole della porta, stato del turno salvato,
+// busta del messaggio alla chat. Logica pura: il contenitore sta in src/main/pagineNelleBolle.js, la porta in
+// src/main/services/portaPagine.js. Regole: tests/unit/pagineBolle.test.mjs.
+
+(function (global) {
+  'use strict';
+
+  // Un modello scrive al più qualche centinaio di KB in un turno: il tetto non si tocca mai per caso, e chi lo passa
+  // riceve il rifiuto col numero (CLAUDE.md § Limiti).
+  const MAX_HTML = 1000000;
+  const MAX_TITOLO = 120;
+  const MAX_FONTI = 200;
+  const MAX_RICHIESTA = 20000;
+  const MAX_CHIEDI = 8000;
+  const MAX_PER_MESSAGGIO = 20;
+  const SCHEMA = 'filo-pagina';
+  // Senza «persist:» la partizione vive in memoria: niente di quello che una pagina salva sopravvive.
+  const PARTIZIONE = 'filo-pagine';
+  // La seconda rete: la prima è la partizione senza rete (webRequest, proxy verso il nulla, WebRTC chiuso).
+  const CSP = [
+    "default-src 'none'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline'", 'img-src data: blob:',
+    'font-src data:', 'media-src data: blob:', "connect-src 'none'", "frame-src 'none'", "worker-src 'none'",
+    "form-action 'none'", "base-uri 'none'", "manifest-src 'none'", "object-src 'none'",
+  ].join('; ');
+  // Una pagina che tace per `silenzioMs` (ciclo infinito) o passa `memoriaMB` si chiude: ferma solo sé stessa.
+  const LIMITI = Object.freeze({ silenzioMs: 5000, battitoMs: 1000, memoriaMB: 1024, viveMax: 8, gestoMs: 10000 });
+  // Dalla pagina non partono: una pagina nuova vuole un turno della chat, e i pannelli di riordino e archivio stanno solo lì.
+  const TIPI_ESCLUSI = Object.freeze(['MOSTRA_PAGINA', 'PULISCI_TAB', 'CANCELLA_ARCHIVIO']);
+  // Le letture locali che non costano crediti e partono senza clic.
+  const LETTURE = Object.freeze(['tema', 'schede']);
+
+  const testo = (v) => (v == null ? '' : String(v));
+  const idValido = (id) => typeof id === 'string' && /^[0-9a-f]{16,64}$/.test(id);
+
+  // L'azione MOSTRA_PAGINA come la scrive il modello: il codice e il titolo, o il rifiuto che gli torna da leggere.
+  function controllaPagina(a) {
+    const html = testo(a && (a.html ?? a.codice ?? a.contenuto ?? a.pagina));
+    if (!html.trim()) return { ok: false, errore: 'la pagina è vuota: manca il codice HTML' };
+    if (html.length > MAX_HTML) {
+      return { ok: false, errore: `la pagina è di ${html.length} caratteri, il massimo è ${MAX_HTML}: scrivila più corta` };
+    }
+    return { ok: true, html, titolo: titoloDi(a) };
+  }
+  function titoloDi(a) {
+    const t = testo(a && (a.titolo ?? a.title)).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+    return t.length > MAX_TITOLO ? `${t.slice(0, MAX_TITOLO - 1)}…` : (t || 'Pagina');
+  }
+
+  // Lo stato del compito nel turno che ha scritto la pagina: le fonti lette e le parole dell'utente. Conta lui, non il
+  // contesto di adesso; il livello d'autonomia invece è sempre quello attuale (lo legge chi decide).
+  function statoDelTurno({ fonti = [], richiesta = '' } = {}) {
+    const viste = new Set();
+    const tenute = [];
+    for (const f of Array.isArray(fonti) ? fonti : []) {
+      if (!f || !Number.isInteger(f.classe) || f.classe < 1 || f.classe > 5) continue;
+      const chiave = testo(f.chiave).slice(0, 200);
+      const k = `${f.classe}|${chiave}`;
+      if (viste.has(k)) continue;
+      viste.add(k);
+      tenute.push({ classe: f.classe, campo: f.campo ? testo(f.campo).slice(0, 40) : null, chiave, motivo: testo(f.motivo).slice(0, 300) });
+    }
+    // Oltre il tetto restano le più pesanti: una fonte tolta non può mai rendere più pulito il compito.
+    tenute.sort((x, y) => y.classe - x.classe);
+    const r = testo(richiesta);
+    return { fonti: tenute.slice(0, MAX_FONTI), richiesta: r.length > MAX_RICHIESTA ? r.slice(-MAX_RICHIESTA) : r };
+  }
+
+  // Le pagine di una risposta come stanno nell'archivio, insieme al messaggio: codice e stato del turno.
+  function perIlDisco(pagine) {
+    const out = [];
+    for (const p of Array.isArray(pagine) ? pagine : []) {
+      if (!p || !idValido(p.id) || typeof p.html !== 'string' || !p.html || p.html.length > MAX_HTML) continue;
+      out.push({ id: p.id, titolo: titoloDi(p), html: p.html, stato: statoDelTurno(p.stato || {}) });
+      if (out.length >= MAX_PER_MESSAGGIO) break;
+    }
+    return out;
+  }
+
+  // Il messaggio alla chat: vuoto o oltre il tetto si rifiuta col numero, mai tagliato.
+  function controllaChiedi(t) {
+    const s = testo(t).trim();
+    if (!s) return { ok: false, errore: 'Il messaggio è vuoto.' };
+    if (s.length > MAX_CHIEDI) return { ok: false, errore: `Il messaggio è di ${s.length} caratteri, il massimo è ${MAX_CHIEDI}.` };
+    return { ok: true, testo: s };
+  }
+
+  function esterno() {
+    if (!global.SN_ESTERNO && typeof require === 'function') require('./contenutoEsterno.js');
+    return global.SN_ESTERNO;
+  }
+  // Come il messaggio arriva al modello: imbustato, mai come parole dell'utente.
+  function perIlModello(t, titolo = '') {
+    const E = esterno();
+    const nome = E.neutralizza(titoloDi({ titolo }), { unaRiga: true });
+    return `Dalla pagina «${nome}»:\n${E.imbusta({ tipo: 'DALLA_PAGINA', testo: testo(t), conIntestazione: true })}`;
+  }
+  // Il testo dentro la busta, per la bolla («dalla pagina: …»); '' se il messaggio non è una busta della pagina.
+  function testoDallaPagina(t) {
+    const { inizio, fine } = esterno().marcature('DALLA_PAGINA');
+    const s = testo(t);
+    const a = s.indexOf(inizio);
+    const b = s.lastIndexOf(fine);
+    if (a < 0 || b <= a) return '';
+    return s.slice(a + inizio.length, b).replace(/^\n/, '').replace(/\n$/, '');
+  }
+
+  // Un gesto vero dell'utente nella pagina, dagli eventi d'ingresso che vede il main: clic, Invio o spazio.
+  function eGesto(input) {
+    const t = input && input.type;
+    if (t === 'mouseDown') return !input.button || input.button === 'left';
+    if (t === 'keyDown' || t === 'rawKeyDown') return input.key === 'Enter' || input.key === ' ';
+    return false;
+  }
+  // Un clic vale un'azione: il gesto si consuma, e scade se nessuno lo usa.
+  function gesti({ durataMs = LIMITI.gestoMs } = {}) {
+    let alle = 0;
+    return {
+      segna(adesso = Date.now()) { alle = adesso; },
+      consuma(adesso = Date.now()) {
+        const ok = alle > 0 && adesso - alle <= durataMs;
+        alle = 0;
+        return ok;
+      },
+      c_e(adesso = Date.now()) { return alle > 0 && adesso - alle <= durataMs; },
+    };
+  }
+
+  const api = {
+    MAX_HTML, MAX_TITOLO, MAX_FONTI, MAX_RICHIESTA, MAX_CHIEDI, MAX_PER_MESSAGGIO, SCHEMA, PARTIZIONE, CSP, LIMITI,
+    TIPI_ESCLUSI, LETTURE,
+    idValido, controllaPagina, titoloDi, statoDelTurno, perIlDisco, controllaChiedi, perIlModello, testoDallaPagina,
+    eGesto, gesti,
+  };
+  global.SN_PAGINE_BOLLE = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
