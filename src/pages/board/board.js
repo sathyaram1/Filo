@@ -134,7 +134,7 @@
     bdAuthLascia.hidden = !inCorso;
     bdAuthMsg.classList.toggle('bd-auth-ko', !!fallito);
     if (signedIn) {
-      bdAuthMsg.textContent = 'Sei connesso: vota i miglioramenti qui sotto.';
+      bdAuthMsg.textContent = 'Accesso fatto: vota i miglioramenti qui sotto.';
       bdSignIn.hidden = true;
       return;
     }
