@@ -49,6 +49,12 @@
   let chatScelta = null;
   // La conversazione di un'altra app (Editor, Mazzi, Aiuto) aperta per ultima nel filo di questa scheda (#974.1).
   let chatAppInVista = null;
+  // Quelle uscite di vista (scambio richiuso, conversazione chiusa, /clear): il turno dopo le toglie dal tratto del modello.
+  const appFuoriVista = new Set();
+  function vistaApp(id, si = true) {
+    if (si) { chatAppInVista = id; appFuoriVista.delete(id); return; }
+    if (id && chatAppInVista === id) { chatAppInVista = null; appFuoriVista.add(id); }
+  }
   let sending = false;
   // L'utente ha scritto in questa scheda: da qui in poi c'è una conversazione da non interrompere (l'accoglienza aspetta).
   let scrittoQui = false;
