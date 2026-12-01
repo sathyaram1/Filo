@@ -1054,6 +1054,8 @@ test('#1685.8 un\'eliminazione dall\'archivio lasciata in sospeso: la riga dice 
   await app.evaluate(async () => {
     for (const i of [1, 2]) await globalThis.SN_ARCHIVED_TABS.archive({ url: `https://ricetta-${i}.test/`, title: `Ricetta ${i}`, closedAt: new Date().toISOString() });
   });
+  // A Conservativo il pannello chiede col suo `_domanda`: la strada della segnalazione.
+  await livelloAutonomia(app, 'conservativo');
   await modelloFinto(app, [{ toolCalls: [{ id: 'a1', name: 'CANCELLA_ARCHIVIO', arguments: '{"query":"vecchie ricette"}' }] }, { text: 'Ecco cosa toglierei.' }]);
   await chiedi(page, 'elimina dall\'archivio le vecchie ricette');
   await expect(page.locator('.dash-delete-panel')).toBeVisible({ timeout: 10_000 });
