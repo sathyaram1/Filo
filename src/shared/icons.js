@@ -1033,6 +1033,8 @@
     binOpen:      (size) => wrap(binOpen, { size }),
     checkAll:     (size) => wrap(checkAll, { size }),
     undoCorrection: (size) => wrap(undoCorrection, { size }),
+    sidebar:      (size) => wrap(sidebar, { size }),
+    sidebarOpen:  (size) => wrap(sidebarOpen, { size }),
   };
 
   // Un'«icona» può anche essere un glifo testuale (emoji): qui si distingue dall'SVG.
