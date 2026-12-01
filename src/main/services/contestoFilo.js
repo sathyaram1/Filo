@@ -488,7 +488,6 @@ async function componi({ chatId = null, inVista = null, fuoriVista = null, userM
     ancora: ancore[lato],
     chatCorrente: chatId,
     inVista,
-    fuori: fuoriVista,
     esiti: (m) => {
       const k = FC().chiave(m);
       const s = dallaScheda.get(k);
