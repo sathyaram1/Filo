@@ -3554,6 +3554,7 @@ class TabManager {
       }
     }
     for (const r of riserveDi(this)) r.posa();
+    this.pagineBolle.posa();
     // L'ordine conta: l'avviso del sito sta sopra la scheda, gli avvisi della barra sopra di lui.
     this.avvisoSito.posa();
     this.riquadri.posa();
