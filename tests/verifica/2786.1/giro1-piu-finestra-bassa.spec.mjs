@@ -27,7 +27,7 @@ async function casaConFuori(app, alta, ids) {
   for (const id of ids) {
     const b = page.locator(`#altro .dash-altro-griglia.vista .dash-altro-app[data-id="${id}"]`);
     await b.click({ button: 'right' });
-    await page.locator('.dash-menu .dash-menu-voce', { hasText: 'Metti nel «+»' }).click();
+    await menuDi(page).scegli('Metti nel «+»');
     await expect(page.locator(`#altroFuori .dash-altro-app[data-id="${id}"]`)).toHaveCount(1);
   }
   return page;
