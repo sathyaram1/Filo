@@ -516,6 +516,8 @@
     // davanti da ogni scheda, o il tratto si riscriverebbe a ogni cambio di scheda (#1562).
     const tieni = stessaAncora && inizio < n && lista[inizio].ts === ancora.ts && Array.isArray(ancora.riprese);
     const riprese = new Set(tieni ? ancora.riprese : []);
+    // Uscita di vista nella home (scambio richiuso, conversazione chiusa): esce dal tratto, anche a costo di riscriverlo.
+    if (Array.isArray(fuori)) for (const c of fuori) riprese.delete(c);
     if (chatCorrente) riprese.add(chatCorrente);
     // La conversazione di un'altra app riaperta nella home (#974.1): la sua riga resta davanti a ogni età.
     if (typeof inVista === 'string' && inVista) riprese.add(inVista);
