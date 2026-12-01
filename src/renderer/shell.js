@@ -1116,7 +1116,7 @@
     const mio = ++ctxGiro;
     const chiuse = await senzaErrore(() => api.tabs.ciSonoChiuse());
     if (mio !== ctxGiro) return;
-    api.popupMenu([{ type: 'griglia' }, vocePerRiaprire(chiuse)], Math.round(x), Math.round(y));
+    api.popupMenu([{ type: 'griglia', oggetto: 'Nuova scheda' }, vocePerRiaprire(chiuse)], Math.round(x), Math.round(y));
   }
 
   // `sito`: la proposta dopo un accesso, che vale per il sito dove l'accesso è avvenuto anche se la scheda è andata altrove.
