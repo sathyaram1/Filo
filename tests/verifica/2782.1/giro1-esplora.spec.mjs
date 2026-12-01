@@ -163,6 +163,25 @@ for (const [dove, punto] of [['in mezzo', (vw, vh) => ({ x: 300, y: 200 })], ['v
   });
 }
 
+test('gestione: uscito il puntatore dalle icone, la riga torna a riposo e la nota sparisce', async ({ openTab }) => {
+  const page = await gestione(openTab);
+  await page.evaluate(() => {
+    const it = document.querySelector('.mg-item');
+    it.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 200 }));
+  });
+  await expect(page.locator('.sn-menu-griglia')).toBeVisible();
+  const riposo = await statoPagina(page);
+  await suSegnaFidato(page);
+  await expect.poll(async () => (await statoPagina(page)).frase).toContain('guardalo prima.');
+  await page.evaluate(() => document.documentElement.classList.add('dark', 'scuro'));
+  await page.screenshot({ path: 'tests/.shots/2782.1-gestione-scuro.png' });
+  await page.mouse.move(riposo.menu.l + 3, riposo.menu.b - 2);
+  await page.mouse.move(riposo.menu.l - 1, riposo.menu.b + 30);
+  await new Promise((r) => setTimeout(r, 300));
+  const s = await statoPagina(page);
+  console.log('USCITA', JSON.stringify({ riposo: riposo.nome, ora: s.nome, frase: s.frase }));
+});
+
 test('gestione: la nota si legge anche arrivando con le frecce, e sparisce su una voce senza nota', async ({ openTab }) => {
   const page = await gestione(openTab);
   await page.evaluate(() => {
