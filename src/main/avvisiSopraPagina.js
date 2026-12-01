@@ -25,6 +25,11 @@ function condiviso(nome, file) {
   if (!globalThis[nome]) require(path.join(__dirname, '..', 'shared', file));
   return globalThis[nome];
 }
+// Il verbo dichiarato da un'azione, se l'elenco unico lo conosce: decide la sua icona nel tasto destro (#2555.2).
+const verbi = (c) => (Array.isArray(c.verbi) ? c.verbi : []).slice(0, 20).map((v) => {
+  const V = condiviso('SN_DISPOSIZIONE_ICONE', 'disposizioneIcone.js').VERBI;
+  return Object.prototype.hasOwnProperty.call(V, testo(v)) ? testo(v) : '';
+});
 
 // L'SVG dell'icona lo scrive il main dalla libreria: la vista non carica script d'altre origini.
 function svgIcona(nome) {
