@@ -361,7 +361,11 @@ document.getElementById('tema').onclick = async () => e('tema', await filo.azion
 
     // Abbassata l'autonomia, la stessa pagina riaperta dalla chat chiede.
     await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' }, themeTokens: {} }));
-    await page.reload();
+    const chatId = await app.evaluate(async () => ((await globalThis.SN_FILO_CHATS.list())
+      .find((c) => c.messages.some((m) => Array.isArray(m.pagine) && m.pagine.length)) || {}).id);
+    expect(chatId, 'la pagina è salvata col messaggio').toBeTruthy();
+    await app.evaluate((_e, c) => globalThis.SN_CLOSE_FILO_CHAT(c), chatId);
+    await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(chatId)}`);
     await expect(page.locator('#input')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('.dash-pagina')).toHaveCount(1, { timeout: 15000 });
     await page.locator('.dash-pagina').scrollIntoViewIfNeeded();
