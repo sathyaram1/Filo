@@ -38,7 +38,8 @@ test('tasto destro su Memorie, sull\'ora e su Impostazioni: le loro scelte, e fa
   expect(menu, 'il menu dell\'ora non si è aperto').toBeTruthy();
   const voci = await vociDelMenu(menu);
   const anno = String(new Date().getFullYear());
-  expect(voci[0]).toContain(anno);
+  // A icone (#2555.2): l'icona Copia in cima, la data scritta sotto.
+  expect(voci[1]).toContain(anno);
   expect(voci).toContain('Copia data e ora');
   await scegliNelMenu(menu, 'Copia data e ora');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain(anno);
