@@ -387,8 +387,8 @@
       .filter((x) => x.etichetta);
     const chiudiTutti = () => { for (const x of volati) d.send({ type: MSG.AVVISI_COLONNA_AZIONE, id: x.id, azione: 'chiudi' }); };
     // Il tasto destro è quello dell'avviso nell'angolo: le voci le decide il modulo condiviso.
-    const menu = global.SN_FORMA_AVVISO.menu({ azioni: a.azioni, indirizzo: a.indirizzo, quante: volati.length })
-      .map((v) => v && { etichetta: v.etichetta, fai: v.azione === 'chiudi-tutti' ? chiudiTutti : allaShell(v.azione) });
+    const menu = global.SN_FORMA_AVVISO.menu({ azioni: a.azioni, verbi, indirizzo: a.indirizzo, quante: volati.length })
+      .map((v) => v && { etichetta: v.etichetta, verbo: v.verbo, fai: v.azione === 'chiudi-tutti' ? chiudiTutti : allaShell(v.azione) });
     return {
       chiave: `cornice:${a.id}`, tipo: 'cornice', icona: a.icona || 'bell',
       titolo: a.titolo || TITOLO_DA_ICONA[a.icona] || 'Filo', stato: a.testo, lungo: true,
