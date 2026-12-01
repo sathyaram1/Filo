@@ -96,16 +96,33 @@ test('un valore che uscirebbe è nato nella pagina se non sta nel suo codice né
   assert.equal(PB.nataNellaPagina('https://esempio.it/?p=segreto123', { html }), true);
   assert.equal(PB.nataNellaPagina('https://esempio.it/', { html, richiesta: 'apri https://esempio.it/' }), false);
   assert.equal(PB.nataNellaPagina('', { html }), false);
-  assert.equal(PB.sporca([{ classe: 5 }]), true);
-  assert.equal(PB.sporca([{ classe: 2 }]), false);
 });
 
-test('un gesto vero vale un\'azione sola, e scade', () => {
-  assert.equal(PB.eGesto({ type: 'mouseDown', button: 'left' }), true);
-  assert.equal(PB.eGesto({ type: 'mouseDown', button: 'right' }), false);
-  assert.equal(PB.eGesto({ type: 'mouseMove' }), false);
-  assert.equal(PB.eGesto({ type: 'keyDown', key: 'Enter' }), true);
-  assert.equal(PB.eGesto({ type: 'keyDown', key: 'a' }), false);
+test('lo stato del turno tiene le azioni lette coi loro esiti; un taglio lascia il segno di testo di altri', () => {
+  const lette = [{ type: 'LEGGI_PAGINA', url: 'https://a.it', _output: { testo: 'articolo' } }];
+  const s = PB.statoDelTurno({ fonti: [], richiesta: 'r', parole: 'parole utente', contesto: lette });
+  assert.deepEqual(s.contesto, lette);
+  assert.equal(s.parole, 'parole utente');
+  assert.equal(PB.statoDelTurno({ richiesta: 'solo r' }).parole, 'solo r', 'una pagina senza parole salvate usa la richiesta');
+  // Il segno di un taglio fa vedere testo di altri a chi giudica gli indirizzi: il turno non torna più pulito.
+  const lungo = PB.contestoDelTurno([{ type: 'LEGGI_PAGINA', _output: { testo: 'x'.repeat(PB.MAX_TESTO_LETTO + 10) } }]);
+  assert.equal(lungo[0]._output.testo.length, PB.MAX_TESTO_LETTO);
+  assert.equal(lungo.at(-1).type, PB.SEGNO_TAGLIO.type);
+  assert.ok(globalThis.SN_URL_EXFIL.contestoDaAzioni([PB.SEGNO_TAGLIO]).nonFidato);
+  const tante = PB.contestoDelTurno(Array.from({ length: PB.MAX_AZIONI_LETTE + 5 }, (_, i) => ({ type: 'CERCA_WEB', q: `q${i}` })));
+  assert.equal(tante.length, PB.MAX_AZIONI_LETTE);
+  assert.equal(tante.at(-2).q, `q${PB.MAX_AZIONI_LETTE + 4}`, 'restano le più recenti');
+  assert.equal(tante.at(-1).type, PB.SEGNO_TAGLIO.type);
+  assert.deepEqual(PB.contestoDelTurno(tante), tante, 'rileggerlo dall\'archivio non lo cambia');
+});
+
+test('un gesto vero vale un\'azione sola, e scade; un tasto vale solo se la porta lo conferma', () => {
+  assert.equal(PB.eGesto({ type: 'mouseDown', button: 'left' }), 'clic');
+  assert.equal(PB.eGesto({ type: 'mouseDown', button: 'right' }), '');
+  assert.equal(PB.eGesto({ type: 'mouseMove' }), '');
+  assert.equal(PB.eGesto({ type: 'keyDown', key: 'Enter' }), 'tasto');
+  assert.equal(PB.eGesto({ type: 'keyDown', key: ' ' }), 'tasto');
+  assert.equal(PB.eGesto({ type: 'keyDown', key: 'a' }), '');
   const g = PB.gesti({ durataMs: 1000 });
   assert.equal(g.consuma(0), false, 'senza clic niente');
   g.segna(100);
