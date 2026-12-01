@@ -1,7 +1,7 @@
 // MOSTRA_PAGINA (#2385): la pagina che il modello scrive nella sua bolla, salvata con lo stato del turno che l'ha scritta.
 // Non la apre: la posa la home (src/main/pagineNelleBolle.js) quando la bolla è in vista.
 
-async function azioneMostraPagina(action, { sender, contesto, fontiLette, assistente, richiesta, chatId }) {
+async function azioneMostraPagina(action, { sender, contesto, fontiLette, assistente, richiesta, parole, chatId }) {
   const PB = globalThis.SN_PAGINE_BOLLE;
   // L'Aiuto sopra un sito vive nel DOM del sito: le pagine stanno solo nella chat di Filo.
   if (assistente) return { executed: false, kept: false, output: { error: 'le pagine si mostrano solo nella chat di Filo nella home' } };
