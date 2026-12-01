@@ -629,7 +629,11 @@
     // Un segreto che sarebbe uscito (#810): cosa è stato fermato e da dove veniva, frase del main.
     const fermata = a._output && a._output.blocked === 'segreto' ? String(a._output.frase || '').trim() : '';
     if (fermata) return { icon: '🔒', text: fermata.charAt(0).toUpperCase() + fermata.slice(1), tipo: 'FERMATA' };
-    if (a._domanda) return { icon: '❔', text: `Conferma chiesta · ${DOMANDE_PANNELLO[type] || type.toLowerCase()}`, failed: true };
+    // Il pannello chiede con la domanda che la voce d'archivio salva: riaperta, la stessa riga (#1685.8).
+    if (a._domanda) {
+      const d = esito().domandaDi(a);
+      return rigaConfermaChiesta({ text: d.riga, parti: d.parti }, type);
+    }
     // Proposta (l'evento di calendario): il main non l'ha eseguita perché tocca
     // al bottone qui sotto, e raccontarla come fallita sarebbe falso.
     if (a._output && a._output.proposta) {
