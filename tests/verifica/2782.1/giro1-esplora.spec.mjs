@@ -149,6 +149,7 @@ for (const [dove, punto] of [['in mezzo', (vw, vh) => ({ x: 300, y: 200 })], ['v
       it.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
     }, p);
     await expect(page.locator('.sn-menu-griglia')).toBeVisible();
+    await new Promise((r) => setTimeout(r, 500));
     const riposo = await statoPagina(page);
     await suSegnaFidato(page);
     await expect.poll(async () => (await statoPagina(page)).frase).toContain('guardalo prima.');
