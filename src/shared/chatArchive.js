@@ -452,6 +452,8 @@
     if (rispostaA) out.rispostaA = rispostaA;
     // Scritto nell'Aiuto sopra un sito: riletto è testo da fuori (#1508, src/shared/filoContesto.js → daFuoriDi).
     if (role === 'user' && turn.daPagina === true) out.daPagina = true;
+    // Mandato da una pagina nella chat (#2385): il testo è la busta, e riletto non è voce dell'utente.
+    if (role === 'user' && turn.dallaPagina === true) out.dallaPagina = true;
     // Le schede lasciate nel messaggio (#2085): il filo ridisegna i gettoni anche a scheda chiusa.
     const G = global.SN_SCHEDE_IN_CHAT;
     if (role === 'user' && G && Array.isArray(turn.schede) && turn.schede.length) {
