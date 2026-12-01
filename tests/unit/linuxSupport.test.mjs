@@ -331,6 +331,10 @@ test('il foglietto del primo avvio su Linux esiste e dice le tre cose che servon
     'il foglietto non spiega come dare al file il permesso di partire: è il muro che incontrano tutti');
   assert.match(testo, /libfuse/,
     'il foglietto non nomina libfuse2: su Ubuntu 22.04 e successive il doppio clic muore lì');
+  // Il terzo muro: un sistema che nega la gabbia di Chromium per una strada che il lanciatore non vede (#528.2).
+  // La variabile la legge Electron da sé, dopo qualunque lanciatore, quindi apre Filo da ogni strada.
+  assert.match(testo, /ELECTRON_DISABLE_SANDBOX=1 \.\/Filo-Linux\.AppImage/,
+    'il foglietto non dice come aprire Filo dove il sistema gli nega la gabbia: lì il doppio clic muore in silenzio');
 });
 
 // La terza cosa che su Linux si rompe in silenzio, e che su Windows e Mac non
