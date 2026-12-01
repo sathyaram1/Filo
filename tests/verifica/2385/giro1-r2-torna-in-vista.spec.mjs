@@ -18,6 +18,8 @@ test('r2 una pagina che esce dalla vista e torna riparte, e non risulta ferma', 
     const posto = page.locator('.dash-bubble-filo .dash-pagina');
     await expect.poll(() => vive(app), { timeout: 15000 }).toHaveLength(1);
     const [id] = await vive(app);
+    await expect(page.locator('.dash-bubble-filo').filter({ hasText: 'Ecco.' }).last()).toBeVisible({ timeout: 15000 });
+    await new Promise((r) => setTimeout(r, 1500));
     // Una chat lunga: la pagina va a più di uno schermo di distanza, e si chiude.
     await page.locator('#bubbles').evaluate((el) => {
       const giu = document.createElement('div');
