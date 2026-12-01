@@ -665,8 +665,9 @@
       ...(SENZA_TITOLO[type] || !x._confirm ? {} : bottoneDi(esito, type, x, x._confirm, x._domanda)),
     }), x);
   }
-  // La domanda di un'azione in una riga, piatta e a pezzi: quella del popup, o la sua spiegazione se non c'è.
-  function domandaDi(x, L) {
+  // La domanda di un'azione in una riga, piatta e a pezzi: quella del popup, o la sua spiegazione se non c'è (il
+  // pannello del riordino, dell'eliminazione dall'archivio). La usano il diario in diretta e la voce d'archivio (#1685.8).
+  function domandaDi(x, L = global.SN_ACTION_LEVELS) {
     const c = x && x._confirm;
     const d = c ? rigaDellaDomanda(c) : { riga: '', parti: null };
     if (d.riga || !L) return d;
