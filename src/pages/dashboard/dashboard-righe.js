@@ -146,7 +146,13 @@
     r.testa.setAttribute('aria-expanded', aperta ? 'true' : 'false');
     r.testa.title = aperta ? 'Chiudi lo scambio' : 'Mostra lo scambio';
     r.corpo.hidden = !aperta;
-    if (aperta) await riempi(r);
+    if (aperta) { inVista(r); await riempi(r); }
+  }
+
+  // Ogni strada che apre uno scambio (clic sulla riga, «Cerca nel filo», Cronologia, ?chat=) lo mette davanti al
+  // modello a ogni età (#974.1): la regola sta qui, non in chi apre.
+  function inVista(r) {
+    if (d.aperta && r.vista) d.aperta(r.vista.id);
   }
 
   function apri(r) {
