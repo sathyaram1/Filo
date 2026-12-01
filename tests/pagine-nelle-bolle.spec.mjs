@@ -142,7 +142,8 @@ test('una pagina ostile non contatta niente fuori e non tocca Filo', async ({ ap
 <script>
 window.__esiti = {};
 const e = (k, v) => { window.__esiti[k] = v; };
-const no = (k, p) => Promise.resolve().then(() => p()).then(() => e(k, 'passato'), () => e(k, 'negato'));
+const no = (k, p) => Promise.race([Promise.resolve().then(() => p()).then(() => 'passato', () => 'negato'),
+  new Promise((ok) => setTimeout(() => ok('senza risposta'), 3000))]).then((v) => e(k, v));
 no('fetch', () => fetch('${u}/fetch'));
 no('fetchFilo', () => fetch('filo://shared/constants.js'));
 no('fetchFile', () => fetch('file:///etc/hostname'));
