@@ -923,6 +923,46 @@
     return !!(motivo && motivo.tipo === 'prove-rosse');
   }
 
+  // ── Gli incroci fra una richiesta e un lavoro vivo (#2680.1) ──
+  // Una regola sola per il server (le priorità 3 che si aspettano) e per il manutentore (`incroci`): due conti diversi
+  // lasciavano partire insieme sugli stessi file due lavori che l'altro teneva separati.
+  const PROVE_GIRO = 'tests/verifica/';
+  const PROVA_GIRO_SERVER = /^functions\/test\/verifica-\d+(?:[.-]\d+)?-giro\d+(?:-r[1-9]\d*)+(?:-[^/]*)?\.test\.js$/;
+  // Un file di filo-security nelle schede: `filo-security:functions/x.js`, o con la barra.
+  const delServer = (v) => v.startsWith('filo-security:') || v.startsWith('filo-security/');
+  const senzaRepo = (v) => (delServer(v) ? v.slice('filo-security:'.length) : v);
+  const percorsoPulito = (p) => String(p == null ? '' : p).replace(/\\/g, '/').replace(/^\.\//, '');
+
+  /** Le prove dei giri dell'app e del server: le scrive chi verifica e se ne vanno prima della fusione. PURA. */
+  function dentroProveGiro(p) {
+    const s = percorsoPulito(p);
+    return s.startsWith(PROVE_GIRO) && s.split('/').indexOf('..') < 0;
+  }
+  const dentroProveServer = (p) => PROVA_GIRO_SERVER.test(percorsoPulito(p));
+
+  /** I file di servizio li tocca ogni ramo e li accorda la fusione, le prove dei giri se ne vanno: non sono un incrocio. PURA. */
+  function contaPerIncrocio(f) {
+    const p = senzaRepo(percorsoPulito(f));
+    return !!p && FILE_DI_SERVIZIO.indexOf(p) < 0 && !dentroProveGiro(p) && !dentroProveServer(p);
+  }
+
+  /** Uguali, o una cartella («/» in fondo) che contiene l'altro. PURA. */
+  const toccaFile = (a, b) => a === b || (a.endsWith('/') && b.startsWith(a)) || (b.endsWith('/') && a.startsWith(b));
+
+  /**
+   * I file del lavoro `l` ({ repo: 'app' | 'server', file, fileNuovi }) che le voci di una richiesta toccano. Un file nuovo
+   * del ramo ha il nome scelto da chi lavora (#2337): conta solo uguale a una voce. Le voci col prefisso filo-security
+   * valgono solo per un lavoro del server, che prende anche quelle nude (le schede non sempre lo scrivono). PURA.
+   */
+  function fileComuni(voci, l) {
+    const server = !!l && l.repo === 'server';
+    const elenco = (Array.isArray(voci) ? voci : []).map(percorsoPulito).filter((v) => v && contaPerIncrocio(v))
+      .filter((v) => server || !delServer(v)).map(senzaRepo);
+    const suoi = (k) => (l && Array.isArray(l[k]) ? l[k] : []).map(percorsoPulito).filter(contaPerIncrocio);
+    const out = [...suoi('file').filter((f) => elenco.some((v) => toccaFile(v, f))), ...suoi('fileNuovi').filter((f) => elenco.indexOf(f) >= 0)];
+    return out.filter((f, i) => out.indexOf(f) === i);
+  }
+
   global.SN_VERIFIER_ROUND = {
     LEVELS, SEDI, SPIEGAZIONE_SEDE, SPIEGAZIONE_SEGNO, SPIEGAZIONE_ZERO, SPIEGAZIONE_VICINO, SPIEGAZIONE_ESTERNO, SPIEGAZIONE_INTERNO,
     MAX_FINDINGS, MAX_FINDING_TEXT, CAP_KEYS, CAP_MIN, CAP_MAX, TETTO_MIN, TETTO_MAX, TETTO_PARTENZA,
@@ -931,6 +971,7 @@
     livelloCheLoPaga, decideRound, RILIEVI_CHE_FERMANO, dueDaParteRiga, bilancioPagato, derivedGroups, groupLabel,
     findingTag, formatFinding, formatFindings, hasDecision, roundNote, domandeMancanti, titoloDelDerivato,
     FILE_DI_SERVIZIO, MOTIVI_CORRETTORE, FORMA_MOTIVO, leggiMotivoCorrettore, testoMotivo, giroDopoRiallineamento, riallineamentoPerProveRosse,
+    PROVE_GIRO, dentroProveGiro, dentroProveServer, contaPerIncrocio, toccaFile, fileComuni,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);

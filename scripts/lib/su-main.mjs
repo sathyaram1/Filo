@@ -3,7 +3,11 @@
 // Test: tests/unit/suMain.test.mjs.
 
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { leggiTentativo, stampoDi, tentativiSuperati, viviInCima } from './tentativi.mjs';
+
+// Caricata da chi incrocia, non all'import: dispatch importa questo file anche da una copia degli strumenti senza i moduli condivisi.
+const regoleDeiFile = () => { createRequire(import.meta.url)('../../src/shared/verifierRound.js'); return globalThis.SN_VERIFIER_ROUND; };
 
 const git = (root, args) => execFileSync('git', ['-C', root, '-c', 'core.quotepath=off', ...args], {
   encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
@@ -227,33 +231,20 @@ export function ramiInCorso(root, { base = 'origin/main', giorni = 30, adesso = 
   return rami.sort((a, b) => Date.parse(b.data) - Date.parse(a.data));
 }
 
-// Un file di filo-security nelle schede e negli elenchi: `filo-security:functions/x.js` (o con la barra); un ramo del
-// server (`repo: 'server'`) porta i suoi percorsi nudi, relativi al suo repo.
-const PREFISSO_SERVER = /^filo-security[:/]/;
-const percorso = (f) => String(f || '').replace(/\\/g, '/').replace(/^\.\//, '');
-
 /** Il file di un ramo come lo legge chi confronta repo diversi: quelli del server col prefisso. PURA. */
 export function fileConRepo(r, f) {
   return r && r.repo === 'server' ? `filo-security:${f}` : f;
 }
 
 /**
- * I rami che toccano uno dei file: uguale, o dentro una cartella dell'elenco (una voce che finisce con «/»). Un ramo
- * del server confronta le voci col prefisso filo-security e quelle nude (le schede non sempre lo scrivono); uno
- * dell'app solo quelle nude. PURA. → [{ ramo, repo, feedback, comuni }]
+ * I rami che toccano uno dei file della scheda, con la regola che usa anche il server per le priorità 3
+ * (SN_VERIFIER_ROUND.fileComuni). PURA. → [{ ramo, repo, feedback, comuni }]
  */
 export function incroci(rami, file) {
-  const voci = (Array.isArray(file) ? file : []).map(percorso).filter(Boolean);
-  const nude = voci.filter((v) => !PREFISSO_SERVER.test(v));
-  const delServer = voci.map((v) => v.replace(PREFISSO_SERVER, ''));
-  const tocca = (elenco) => (f) => elenco.some((v) => (v.endsWith('/') ? f.startsWith(v) : f === v));
+  const R = regoleDeiFile();
   return (Array.isArray(rami) ? rami : [])
-    // Un file nuovo del ramo ha il nome di chi lavora (#2337): conta solo uguale a uno della scheda, che lo ripete lei.
-    .map((r) => {
-      const elenco = r.repo === 'server' ? delServer : nude;
-      return { ramo: r.ramo, repo: r.repo || 'app', feedback: r.feedback || [],
-        comuni: [...(r.file || []).filter(tocca(elenco)), ...(r.fileNuovi || []).filter((f) => elenco.includes(f))] };
-    })
+    .map((r) => ({ ramo: r.ramo, repo: r.repo || 'app', feedback: r.feedback || [],
+      comuni: R.fileComuni(file, { repo: r.repo || 'app', file: r.file, fileNuovi: r.fileNuovi }) }))
     .filter((r) => r.comuni.length);
 }
 

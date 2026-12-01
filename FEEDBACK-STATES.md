@@ -277,7 +277,9 @@ all'owner, il freno.
 - **La scala.** 3 = urgentissimo, parte subito, fuori da ogni ordine e oltre N, salvo l'incrocio (#2680): una 3
   non ancora partita i cui file probabili (nominati nel testo, perizia, scheda fidata, i rami nei due repo) toccano
   quelli di un'altra 3 aperta, già partita o più vecchia e pronta a partire, la aspetta con un'attesa che il server scrive col segno `incrocio`. La scioglie la fusione;
-  se l'aspettata si chiude senza fondere, l'attesa cade senza fermare niente. Un fidato non aspetta un non fidato; 2 = importante; 1 = da
+  se l'aspettata si chiude senza fondere, l'attesa cade senza fermare niente, e cade anche quando, a un giro dopo,
+  l'aspettata non la tratterrebbe più (ferma prima di partire, non più una 3: #2680.1). Quali file si incrociano lo dice
+  la stessa regola del manutentore (`incroci`). Un fidato non aspetta un non fidato; 2 = importante; 1 = da
   fare; 0 = rimandato a lungo. A cominciare lo decide l'ordine del manutentore (#2269): dentro un primo lavoro parte
   a qualunque priorità da 0 a 2, fuori solo una 3; un ordine vuoto o senza lavori pronti vale come nessun ordine, e
   solo in quella coda per urgenza le 0 e le 1 restano chiuse fino all'ultimo giorno prima del rinnovo. L'ordine
@@ -645,8 +647,9 @@ Alla nascita (solo il trigger di creazione) L1 e L2 non girano se e solo se il f
     va all'owner (`attesa_chiusa`). Un esterno sta già su main e parte subito. Gli esterni di un giro che nominano
     gli stessi file nascono in un feedback solo, e quelli che non nominano file (la critica parla all'owner) uno solo
     per giro; da una fonte fidata entrano invece nel testo di un esterno non ancora partito che nomina uno di quei
-    file, o, senza file, di uno nato verificando lo stesso lavoro, e il giudice di priorità lo rilegge solo per alzarlo
-    (#2680). Per l'incrocio fra 3 un derivato senza file prende quelli del lavoro da cui viene. Vale anche per i derivati che
+    file, o, senza file, di uno nato verificando lo stesso lavoro o sui file che quel lavoro cambia, e il giudice di
+    priorità lo rilegge solo per alzarlo (#2680). Per l'incrocio fra 3 un derivato senza file usa quelli del lavoro da
+    cui viene, scritti alla nascita (`fileEreditati`): restano dopo la sua fusione (#2680.1). Vale anche per i derivati che
     l'orchestratore locale apre per un lavoro locale (`--aspetta`);
   - origine d'utente non ancora fusa → resta `unlabeled` (`statusReason: attesa_origine`); quando
     l'origine arriva a `done` → `todo`; se si blocca (`attack`, `spam`, `suspicious_file`, i
