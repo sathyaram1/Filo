@@ -171,7 +171,7 @@
   global.SN_PAGINE_BOLLE = Object.freeze({
     MAX_HTML, MAX_TITOLO, MAX_FONTI, MAX_RICHIESTA, MAX_CHIEDI, MAX_PER_MESSAGGIO, SCHEMA, PARTIZIONE, CSP, LIMITI,
     TIPI_ESCLUSI, LETTURE,
-    MAX_AZIONI_LETTE, MAX_TESTO_LETTO,
+    MAX_AZIONI_LETTE, MAX_TESTO_LETTO, SEGNO_TAGLIO,
     idValido, controllaPagina, titoloDi, statoDelTurno, contestoDelTurno, perIlDisco, controllaChiedi, perIlModello,
     testoDallaPagina, nataNellaPagina, eGesto, gesti,
   });
