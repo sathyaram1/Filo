@@ -75,9 +75,13 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
   await menuDi(page).scegli('Mostra i tasti fuori vista');
   await expect(page.locator('#altroFuori')).toBeVisible();
   await expect.poll(() => scoperto(fuori(page, 'profilo'))).toBe(true);
+  await page.waitForTimeout(600);
+  console.log('DBG', await page.locator('#right').evaluate((c) => c.scrollTop), await piu.locator('.dash-carta-ico').evaluate((n) => getComputedStyle(n).transform), await page.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.className)));
 
   // Tema scuro: la X ruotata e la linea si leggono anche lì.
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  await page.evaluate(() => { document.documentElement.dataset.snTheme = 'dark'; });
+  await page.mouse.move(10, 10);
+  await page.waitForTimeout(300);
   await page.screenshot({ path: join(SHOTS, '2786-1-piu-aperto-scura.png') });
 });
 
