@@ -4,6 +4,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { leggiTentativo, stampoDi, tentativiSuperati, viviInCima } from './tentativi.mjs';
+import '../../src/shared/verifierRound.js';
 
 const git = (root, args) => execFileSync('git', ['-C', root, '-c', 'core.quotepath=off', ...args], {
   encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
