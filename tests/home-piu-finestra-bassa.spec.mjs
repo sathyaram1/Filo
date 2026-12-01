@@ -84,6 +84,7 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
   await piu.click({ button: 'right' });
   const menu = menuDi(page);
   await expect(menu.voce('Mostra i tasti fuori vista').first()).toBeVisible();
+  console.log('MENU', await menu.voce('Mostra i tasti fuori vista').first().evaluate((n) => { const out = []; let x = n; while (x) { const cs = x.nodeType === 1 ? getComputedStyle(x) : null; out.push((x.id || x.className || x.nodeName) + (cs ? ':' + cs.position + ':' + cs.overflowY : '')); x = x.parentNode || x.host; } return out.join(' < '); }), JSON.stringify(document === undefined));
   await menu.scegli('Mostra i tasti fuori vista');
   await expect(page.locator('#altroFuori')).toBeVisible();
   await expect.poll(() => scoperto(fuori(page, 'profilo'))).toBe(true);
