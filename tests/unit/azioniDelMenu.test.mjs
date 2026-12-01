@@ -155,7 +155,7 @@ test('ogni voce che il codice scrive per un menu ha il suo verbo nell\'elenco', 
   const voci = vociScritte();
   assert.ok(voci.some((v) => v.etichetta === 'Preferenze sugli aggiornamenti'), 'le carte della home non si leggono più');
   assert.ok(voci.some((v) => v.etichetta === 'Apri cartella' && /shell\.js$/.test(v.f)), 'i pulsanti degli avvisi non si leggono più');
-  const ignote = voci.filter((v) => !D.verboDellEtichetta(v.etichetta)).map((v) => `${v.f}: «${v.etichetta}»`);
+  const ignote = voci.filter((v) => !D.verboDellEtichetta(v.etichetta) && !verboAccanto(v.riga)).map((v) => `${v.f}: «${v.etichetta}»`);
   assert.deepEqual([...new Set(ignote)], [], 'voci di menu senza un verbo dell\'elenco: avrebbero l\'icona generica');
 });
 
