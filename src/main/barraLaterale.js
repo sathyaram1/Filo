@@ -1073,8 +1073,8 @@ class BarraLaterale {
     const data = ora.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const orario = ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     const voci = [
-      { label: `${data.charAt(0).toUpperCase()}${data.slice(1)}, ${orario}`, disabled: true },
-      { label: 'Copia data e ora', action: 'barra:copia-ora' },
+      { label: `${data.charAt(0).toUpperCase()}${data.slice(1)}, ${orario}`, disabled: true, info: true },
+      { label: 'Copia data e ora', verbo: 'copy', action: 'barra:copia-ora' },
     ];
     const scegli = (a) => {
       if (a === 'barra:copia-ora') {
