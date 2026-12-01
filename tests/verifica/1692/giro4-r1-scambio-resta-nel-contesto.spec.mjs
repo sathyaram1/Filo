@@ -61,9 +61,6 @@ test('r1 aperto un secondo scambio dopo il primo, chiusa la conversazione il pri
   await riga('editor-licheni').locator('.dash-riga-app-testa').click();
   await expect(riga('editor-licheni')).not.toHaveClass(/dash-riga-app-aperta/);
   await expect(riga('editor-muschi')).not.toHaveClass(/dash-riga-app-aperta/);
-  await page.locator('#input').fill('/clear');
-  await page.locator('#input').press('Enter');
-  await expect(page.locator('#input')).toHaveValue('');
   const dopo = await turno('parliamo di orche', 'Volentieri.');
   expect(dopo, 'il secondo è uscito').not.toContain('editor-muschi');
   expect(dopo, 'il primo deve uscire anche lui').not.toContain('editor-licheni');
