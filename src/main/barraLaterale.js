@@ -1043,12 +1043,19 @@ class BarraLaterale {
   _vociDelBordo() {
     const o = this.opzioni;
     const voci = [
-      this.aperta ? { label: 'Chiudi la barra laterale', action: 'barra:chiudi' } : { label: 'Apri la barra laterale', action: 'barra:apri' },
-      { label: o.bloccata ? 'Sblocca la barra laterale' : 'Tieni aperta la barra laterale', action: 'barra:lucchetto' },
-      { type: 'separator' },
-      { label: o.striscia ? 'Nascondi la striscia sul bordo' : 'Mostra la striscia sul bordo', action: 'barra:striscia' },
-      { label: o.spinta ? 'Non aprirla spingendo sul bordo' : 'Aprila spingendo sul bordo', action: 'barra:spinta' },
-      { label: 'Regola la barra laterale…', action: 'barra:regola' },
+      this.aperta
+        ? { label: 'Chiudi la barra laterale', verbo: 'close', action: 'barra:chiudi' }
+        : { label: 'Apri la barra laterale', verbo: 'openPanel', action: 'barra:apri' },
+      o.bloccata
+        ? { label: 'Sblocca la barra laterale', verbo: 'lock', icon: 'lockOpen', action: 'barra:lucchetto' }
+        : { label: 'Tieni aperta la barra laterale', verbo: 'lock', action: 'barra:lucchetto' },
+      o.striscia
+        ? { label: 'Nascondi la striscia sul bordo', verbo: 'hide', action: 'barra:striscia' }
+        : { label: 'Mostra la striscia sul bordo', verbo: 'show', action: 'barra:striscia' },
+      o.spinta
+        ? { label: 'Non aprirla spingendo sul bordo', verbo: 'switchOff', action: 'barra:spinta' }
+        : { label: 'Aprila spingendo sul bordo', verbo: 'switchOn', action: 'barra:spinta' },
+      { label: 'Regola la barra laterale…', verbo: 'settings', icon: 'sidebar', action: 'barra:regola' },
     ];
     const scegli = (a) => {
       if (a === 'barra:apri') this.apri('clic');
