@@ -8,7 +8,7 @@ async function azioneMostraPagina(action, { sender, contesto, fontiLette, assist
   const c = PB.controllaPagina(action);
   if (!c.ok) return { executed: false, kept: false, output: { error: c.errore } };
   const { fontiDelCompito } = require('../autonomiaFonti');
-  const stato = PB.statoDelTurno({ fonti: fontiDelCompito(sender, contesto, fontiLette), richiesta });
+  const stato = PB.statoDelTurno({ fonti: fontiDelCompito(sender, contesto, fontiLette), richiesta, parole, contesto });
   const p = require('../portaPagine').nuova({ html: c.html, titolo: c.titolo, stato, chatId: typeof chatId === 'string' ? chatId : '' });
   return { executed: true, kept: true, output: { pagina: { id: p.id, titolo: p.titolo }, frase: 'La pagina è nella tua bolla, sotto il testo della risposta.' } };
 }
