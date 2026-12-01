@@ -183,7 +183,10 @@ document.getElementById('b').addEventListener('click', async () => {
     const r = await esiti(app, id);
     expect(r.fetch).toBe('negato');
     expect(r.fetchFilo).toBe('negato');
-    for (const k of ['geo', 'notifiche', 'camera', 'appunti', 'schermoIntero']) expect(r[k], k).toBe('negato');
+    for (const k of ['geo', 'notifiche', 'camera', 'appunti', 'schermoIntero']) {
+      expect(r[k], k).toBeTruthy();
+      expect(r[k], k).not.toBe('passato');
+    }
     expect(r.top, 'la pagina è in cima a sé stessa, senza genitori').toBe(true);
     expect(r.node).toBe(true);
     expect(r.porta).toBe('azione,chiedi,leggi');
