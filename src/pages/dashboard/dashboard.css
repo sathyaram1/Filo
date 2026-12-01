@@ -1401,6 +1401,30 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   border-color: transparent;
 }
 .dash-bubble.dash-bubble-actions-only .dash-bubble-actions { margin-top: 0; }
+/* #2385 — la pagina scritta dal modello: un foglio largo quanto la colonna, col bordo di Filo; la pagina vera la posa il
+   main sopra, dentro il bordo. Ferma, il foglio dice che non risponde e offre di riprovare. */
+.dash-bubble-filo:has(.dash-pagina) { max-width: 100%; align-self: stretch; }
+.dash-pagina {
+  box-sizing: border-box;
+  flex: 1 1 100%;
+  width: 100%;
+  margin-top: 10px;
+  border: 1px solid var(--dash-line);
+  border-radius: 10px;
+  background: #fff;
+}
+.dash-bubble-actions > .dash-pagina { margin-top: 0; }
+.dash-pagina.dash-pagina-ferma {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--dash-card);
+  color: var(--dash-ink-mute);
+  font-size: 13.5px;
+  white-space: normal;
+}
+.dash-dalla-pagina { font-style: italic; opacity: 0.7; }
 .dash-cmd-result {
   margin-top: 8px;
   width: 100%;
