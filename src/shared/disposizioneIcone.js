@@ -79,9 +79,9 @@
     add: v('Aggiungi', 'plus', 'w', 'aggiungere', ['aggiungi', 'nuovo', 'nuova']),
     // Verbi che una prima parola condivisa portava altrove («Riprendi» non è «Riproduci», «Regala» non è «Invito»):
     // la sentinella tiene la tabella di quale verbo vuole ogni etichetta scritta.
-    resume: v('Riprendi', 'play', 'p', 'riprendere', ['riprendi']),
-    retry: v('Riprova', 'reload', 'r', 'riprovare', ['riprova']),
-    redownload: v('Riscarica', 'download', 's', 'scaricare di nuovo', ['ri-scarica', 'riscarica']),
+    resume: v('Riprendi', 'resume', 'p', 'riprendere', ['riprendi']),
+    retry: v('Riprova', 'retry', 'r', 'riprovare', ['riprova']),
+    redownload: v('Riscarica', 'redownload', 's', 'scaricare di nuovo', ['ri-scarica', 'riscarica']),
     topUp: v('Ricarica conto', 'credits', 'c', 'ricaricare il conto', ['ricarica il conto']),
     setAs: v('Imposta', 'target', 'i', 'impostare', ['imposta come']),
     put: v('Metti', 'attach', 'm', 'mettere', ['metti']),
