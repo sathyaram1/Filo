@@ -99,12 +99,12 @@ test('un avvertimento di una voce si legge intero, a capo, fuori dalla riga del 
   const pagina = await openTab('filo://downloads/downloads.html');
   await pagina.waitForLoadState('domcontentloaded');
   const menu = await apriVoci(pagina, 120);
-  const riposo = await pose(pagina);
+  const riposo = await pose(menu);
   expect(riposo.frase, 'a riposo nessun riquadro').toBeNull();
 
   await menu.locator('.sn-menu-griglia .sn-menu-row-btn[data-sn-verbo="reopen"]').hover();
-  await expect.poll(async () => (await pose(pagina)).frase?.testo).toBe(AVVERTIMENTO);
-  const sopra = await pose(pagina);
+  await expect.poll(async () => (await pose(menu)).frase?.testo).toBe(AVVERTIMENTO);
+  const sopra = await pose(menu);
   await pagina.screenshot({ path: resolve(SHOTS, '2782.1-avvertimento-sotto.png') });
   expect(sopra.nome, 'nella riga del nome solo il nome').not.toContain('Attenzione');
   expect(sopra.menu, 'il menu non cresce e non si allarga').toEqual(riposo.menu);
@@ -118,7 +118,7 @@ test('un avvertimento di una voce si legge intero, a capo, fuori dalla riga del 
   // La combinazione resta accanto al nome, sulla stessa riga.
   await menu.locator('.sn-menu-griglia .sn-menu-row-btn[data-sn-verbo="openTab"]').hover();
   await expect(menu.locator('.sn-menu-nome .sn-menu-nome-nota')).toHaveText('Ctrl+O');
-  const conTasti = await pose(pagina);
+  const conTasti = await pose(menu);
   expect(conTasti.frase, 'una voce senza avvertimento non ne mostra').toBeNull();
   expect(conTasti.icone).toEqual(riposo.icone);
   await pagina.keyboard.press('Escape');
@@ -129,10 +129,10 @@ test('vicino al fondo della finestra l\'avvertimento sta sopra il menu, intero',
   await pagina.waitForLoadState('domcontentloaded');
   const alta = await pagina.evaluate(() => innerHeight);
   const menu = await apriVoci(pagina, alta - 20);
-  const riposo = await pose(pagina);
+  const riposo = await pose(menu);
   await menu.locator('.sn-menu-griglia .sn-menu-row-btn[data-sn-verbo="reopen"]').hover();
-  await expect.poll(async () => (await pose(pagina)).frase?.testo).toBe(AVVERTIMENTO);
-  const sopra = await pose(pagina);
+  await expect.poll(async () => (await pose(menu)).frase?.testo).toBe(AVVERTIMENTO);
+  const sopra = await pose(menu);
   await pagina.screenshot({ path: resolve(SHOTS, '2782.1-avvertimento-sopra.png') });
   expect(sopra.menu).toEqual(riposo.menu);
   expect(sopra.icone).toEqual(riposo.icone);
