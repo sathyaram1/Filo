@@ -928,7 +928,9 @@
   // lasciavano partire insieme sugli stessi file due lavori che l'altro teneva separati.
   const PROVE_GIRO = 'tests/verifica/';
   const PROVA_GIRO_SERVER = /^functions\/test\/verifica-\d+(?:[.-]\d+)?-giro\d+(?:-r[1-9]\d*)+(?:-[^/]*)?\.test\.js$/;
-  const PREFISSO_SERVER = /^filo-security[:/]/;
+  // Un file di filo-security nelle schede: `filo-security:functions/x.js`, o con la barra.
+  const delServer = (v) => v.startsWith('filo-security:') || v.startsWith('filo-security/');
+  const senzaRepo = (v) => (delServer(v) ? v.slice('filo-security:'.length) : v);
   const percorsoPulito = (p) => String(p == null ? '' : p).replace(/\\/g, '/').replace(/^\.\//, '');
 
   /** Le prove dei giri dell'app e del server: le scrive chi verifica e se ne vanno prima della fusione. PURA. */
