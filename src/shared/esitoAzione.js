@@ -468,7 +468,7 @@
   const SENZA_BOTTONE_RIAPERTA = ['CANCELLA_ARCHIVIO'];
   function bottoneDi(esito, type, azione, conferma, domanda) {
     if (esito !== CHIESTO || SENZA_BOTTONE_RIAPERTA.includes(type)) return {};
-    const a = azioneDi(azione);
+    const a = azioneDi(azione, { mostrati: true });
     const c = confermaDi(conferma, domanda);
     return a && c ? { azione: a, conferma: c } : {};
   }
