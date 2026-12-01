@@ -1300,6 +1300,7 @@
       ...(internal && Array.isArray(dopoOk) ? { dopoOk } : {}),
       ...(daModello ? { daModello: true } : {}),
       ...(daFuori ? { daFuori: true } : {}),
+      ...(dallaPagina ? { dallaPagina: true } : {}),
       // La risposta di Filo che il messaggio cita (#1620): il main ne ritrova il posto nel filo.
       ...(rispostaA ? { rispostaA } : {}),
       // #2085 — le schede lasciate nel campo: il main ne legge le pagine.
