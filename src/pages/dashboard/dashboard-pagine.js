@@ -154,7 +154,8 @@
       if (m.type === MSG.PAGINE_BOLLE_STATO) {
         const p = posti.get(m.id);
         if (!p) return;
-        if (m.ferma) ferma(p);
+        if (Number.isFinite(m.rotella)) area.scrollBy({ top: m.rotella, left: 0 });
+        else if (m.ferma) ferma(p);
         else if (Number.isFinite(m.altezza)) { p.altezza = m.altezza; altezzaDi(p); pianifica(); }
       } else if (m.type === MSG.PAGINE_BOLLE_CONFERMA) {
         conferma(m).catch(() => {});
