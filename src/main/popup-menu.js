@@ -802,8 +802,8 @@ html,body{background:transparent;overflow:hidden;height:100%}
 }
 .subarrow:hover{background:rgba(196,90,59,0.12);color:rgba(196,90,59,0.95)}
 .griglia{display:grid;gap:2px;padding:0 8px 4px}
-.cella{width:${CELLA - 2}px;height:${CELLA - 2}px;padding:0;justify-content:center;border-radius:6px;position:relative}
-.cella .ico{width:18px;height:18px;flex:0 0 18px;color:var(--fg)}
+.cella{width:var(--cella,34px);height:var(--cella,34px);padding:0;justify-content:center;border-radius:6px;position:relative}
+.cella .ico{width:var(--icona,18px);height:var(--icona,18px);flex:0 0 var(--icona,18px);color:var(--fg)}
 .cella.attiva .ico,.cella:hover .ico{color:rgba(196,90,59,0.95)}
 .cella.spenta{display:flex;align-items:center;opacity:.35;padding:0}
 .cella .lbl[hidden]{display:none}
