@@ -52,13 +52,23 @@ test('senza fornitore di rete niente voci del paese; su una scheda già instrada
   assert.deepEqual(v.slice(3, 7), ['|', 'Cambia paese', 'Torna in Italia', '|']);
 });
 
-test('ogni icona del menu esiste nel popup, e la shell compone il menu da qui', () => {
+test('le righe dei permessi hanno l\'icona nel popup; ogni azione nomina il suo verbo dell\'elenco unico (#2555.2)', () => {
+  globalThis.self = globalThis;
+  for (const m of ['icons', 'disposizioneIcone']) require(join(ROOT, 'src', 'shared', `${m}.js`));
+  const D = globalThis.SN_DISPOSIZIONE_ICONE;
   const popup = readFileSync(join(ROOT, 'src', 'main', 'popup-menu.js'), 'utf8');
-  const icone = new Set();
-  for (const p of Object.values(M.PARTI)) icone.add(p.icona);
-  for (const v of M.voci({ id: 1, bloccata: true })) if (v.icon) icone.add(v.icon);
-  for (const v of M.voci({ id: 1 })) if (v.icon) icone.add(v.icon);
-  for (const i of icone) assert.match(popup, new RegExp(`\\n  ${i}:\\n`), `manca l'icona ${i} nel popup`);
+  for (const p of Object.values(M.PARTI)) assert.match(popup, new RegExp(`\\n  ${p.icona}:\\n`), `manca l'icona ${p.icona} nel popup`);
+  const tutte = [{ id: 1, bloccata: true, muted: true, proxy: { country: 'us' }, cookies: { shown: true }, connesso: { fidato: true } },
+    { id: 1, cookies: { hidden: true }, connesso: { fidato: false } }]
+    .flatMap((t) => M.voci(t, { proxy: { configured: true } }))
+    .filter((v) => v.label && !v.info && !v.hint);
+  for (const v of tutte) {
+    assert.ok(D.VERBI[v.verbo], `«${v.label}» senza un verbo dell'elenco`);
+    if (v.icon) assert.equal(typeof globalThis.SN_ICONS[v.icon], 'function', `«${v.label}»: l'icona ${v.icon} non c'è`);
+  }
+  const unaScheda = M.voci({ id: 1 }).filter((v) => v.label);
+  assert.deepEqual(unaScheda.map((v) => D.voceScritta(v).nome + ' · ' + D.voceScritta(v).oggetto),
+    ['Blocca · la scheda', 'Duplica · la scheda', 'Muta · la scheda', 'Chiudi · la scheda']);
   const shell = readFileSync(join(ROOT, 'src', 'renderer', 'shell.js'), 'utf8');
   assert.match(shell, /SN_MENU_LINGUETTA\.voci\(/);
   assert.doesNotMatch(shell, /tab-help|tab-close-others|tab-permessi-azzera/);
