@@ -29,6 +29,40 @@ function dici() {
   ipcRenderer.send('pagina-bolla:altezza', h);
 }
 
+// Una rotella vera che niente nella pagina può scorrere in quel verso passa alla chat (scorre una sola cosa alla volta).
+function scorreIn(el, dy) {
+  for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+    const radice = n === document.documentElement || n === document.body;
+    const oy = getComputedStyle(n).overflowY;
+    if (!radice && oy !== 'auto' && oy !== 'scroll') continue;
+    const s = radice ? (document.scrollingElement || n) : n;
+    if (s.scrollHeight <= s.clientHeight + 1) continue;
+    if (dy < 0 ? s.scrollTop > 0 : s.scrollTop + s.clientHeight < s.scrollHeight - 1) return true;
+  }
+  return false;
+}
+window.addEventListener('wheel', (e) => {
+  if (!e.isTrusted || e.ctrlKey || !e.deltaY || scorreIn(e.target, e.deltaY)) return;
+  const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
+  setTimeout(() => { if (!e.defaultPrevented) ipcRenderer.send('pagina-bolla:rotella', { dy: e.deltaY * k }); }, 0);
+}, { capture: true, passive: true });
+
+// Invio o spazio su un bottone o un link valgono un clic; scritti in un campo no.
+const ATTIVABILI = new Set(['button', 'submit', 'reset', 'checkbox', 'radio', 'image', 'color', 'file']);
+const RUOLI = new Set(['button', 'link', 'checkbox', 'radio', 'switch', 'tab', 'menuitem', 'option']);
+function attivabile(el) {
+  if (!el || el.nodeType !== 1 || el.isContentEditable) return false;
+  const t = el.tagName;
+  if (t === 'BUTTON' || t === 'SUMMARY' || (t === 'A' && el.hasAttribute('href'))) return true;
+  if (t === 'INPUT') return ATTIVABILI.has(String(el.type || '').toLowerCase());
+  if (t === 'TEXTAREA' || t === 'SELECT') return false;
+  return RUOLI.has(String(el.getAttribute('role') || '').toLowerCase());
+}
+window.addEventListener('keydown', (e) => {
+  if (!e.isTrusted || (e.key !== 'Enter' && e.key !== ' ') || !attivabile(document.activeElement)) return;
+  ipcRenderer.send('pagina-bolla:tasto');
+}, true);
+
 setInterval(() => {
   ipcRenderer.send('pagina-bolla:battito');
   dici();
