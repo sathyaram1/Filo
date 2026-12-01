@@ -1087,19 +1087,23 @@ class BarraLaterale {
   _vociFisse(comando, d) {
     const apriQui = { label: '', action: 'barra:sistema' };
     const voci = [];
+    // La prima cella è l'icona stessa, col suo disegno (#2555.2).
     if (comando === 'history') {
-      voci.push({ ...apriQui, label: 'Apri il quaderno delle memorie' }, { label: 'Cronologia AI', action: 'barra:pagina:ai' });
+      voci.push({ ...apriQui, label: 'Apri il quaderno delle memorie', icon: 'memory' },
+        { label: 'Cronologia AI', verbo: 'history', action: 'barra:pagina:ai' });
     } else if (comando === 'redteam') {
-      voci.push({ ...apriQui, label: 'Apri Red-team' });
+      voci.push({ ...apriQui, label: 'Apri Red-team', icon: 'redteam' });
     } else if (comando === 'apps') {
-      voci.push({ ...apriQui, label: 'Apri il menu App' });
+      voci.push({ ...apriQui, label: 'Apri il menu App', icon: 'apps' });
     } else if (comando === 'account') {
       const a = this.account;
-      if (a && a.dentro && a.etichetta) voci.push({ label: a.etichetta, disabled: true });
-      voci.push({ ...apriQui, label: a && a.dentro ? 'Apri il menu del profilo' : 'Accedi' });
+      if (a && a.dentro && a.etichetta) voci.push({ label: a.etichetta, disabled: true, info: true });
+      voci.push({ ...apriQui, label: a && a.dentro ? 'Apri il menu del profilo' : 'Accedi', verbo: 'openTab', icon: 'user' });
     } else if (comando === 'settings') {
-      voci.push({ ...apriQui, label: 'Apri il menu Impostazioni' }, { label: 'Preferenze', action: 'barra:pagina:preferenze' },
-        { label: 'Regola la barra laterale…', action: 'barra:pagina:regola' });
+      // La rotella è di Preferenze, come sulla home: il menu Impostazioni si apre dalla sua freccia.
+      voci.push({ ...apriQui, label: 'Apri il menu Impostazioni', icon: 'caretDown' },
+        { label: 'Preferenze', verbo: 'settings', action: 'barra:pagina:preferenze' },
+        { label: 'Regola la barra laterale…', verbo: 'settings', icon: 'sidebar', action: 'barra:pagina:regola' });
     }
     const scegli = (a) => {
       if (a === 'barra:sistema') this.sistema(comando, { y: d.y });
