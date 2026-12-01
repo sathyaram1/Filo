@@ -1983,6 +1983,13 @@
     try { archiviaAzione(voce.type, [], a, { chat, voce: { ...voce, alPostoDi: prima } }); } catch (_) {}
   }
 
+  // Un no o un guasto dopo la domanda: nel diario la riga che la chat riaperta dà alla stessa voce (#2789).
+  function rigaDellaRisposta(activity, a, voce) {
+    let r = null;
+    try { r = activity && voce ? global.SN_ESITO.rigaDellaVoce(voce) : null; } catch (_) { r = null; }
+    if (r) activity.addRow(a.type, r.icona, r.testo, true, null, a, r.title || r.fumetto || '', r.parti || null);
+  }
+
   // L'OK è arrivato ma non è successo niente: la riga «Conferma chiesta» diventa il perché, e il riassunto non la
   // conta.
   function nonRiuscita(a, r, activity, { chat = '', chiesta = '' } = {}) {
