@@ -290,21 +290,20 @@ class AvvisiSopraPagina {
     let voci;
     if (pila) {
       voci = [this.stato.aperta
-        ? { label: 'Riduci', action: 'avvisi:riduci' }
-        : { label: 'Mostra tutti', action: 'avvisi:apri' }];
-      if (quante > 1) voci.push({ label: 'Chiudi tutti', action: 'avvisi:chiudi-tutti' });
+        ? { label: 'Riduci', verbo: 'narrow', action: 'avvisi:riduci' }
+        : { label: 'Mostra tutti', verbo: 'show', action: 'avvisi:apri' }];
+      if (quante > 1) voci.push({ label: 'Chiudi tutti', verbo: 'closeAll', action: 'avvisi:chiudi-tutti' });
     } else {
       // #2390 — le stesse voci della carta volata nella home: le decide il modulo condiviso.
-      voci = condiviso('SN_FORMA_AVVISO', 'formaAvviso.js').menu({ azioni: carta.azioni, indirizzo: carta.indirizzo, quante })
-        .map((v) => {
-          if (!v) return { type: 'separator' };
-          const action = v.azione === 'chiudi-tutti' ? 'avvisi:chiudi-tutti' : `avviso:${v.azione}`;
-          return v.icona ? { label: v.etichetta, icon: v.icona, action } : { label: v.etichetta, action };
-        });
+      voci = condiviso('SN_FORMA_AVVISO', 'formaAvviso.js').menu({ azioni: carta.azioni, verbi: carta.verbi, indirizzo: carta.indirizzo, quante })
+        .filter(Boolean)
+        .map((v) => ({ label: v.etichetta, action: v.azione === 'chiudi-tutti' ? 'avvisi:chiudi-tutti' : `avviso:${v.azione}`,
+          ...(v.verbo ? { verbo: v.verbo } : {}) }));
     }
     const b = this.vista.getBounds();
     const { showPopupMenu } = require('./popup-menu');
-    showPopupMenu(this.win, voci, b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
+    // A icone come il resto del tasto destro (#2555.2), coi verbi dall'elenco unico.
+    showPopupMenu(this.win, [{ type: 'griglia' }, ...voci], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
       if (this.win.isDestroyed()) return;
       const s = testo(scelta);
       const comando = /^@action:avvisi:([a-z-]+)$/.exec(s);
