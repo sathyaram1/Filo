@@ -454,8 +454,9 @@
         const seg = registra({ tipo: type, testo: text, esito: esitoDi(a, failed, type), ...(parti ? { parti } : {}) }, a);
         const riga = makeActivityRow(rowIcon, parti || text, cambi, title);
         segnaSistema(riga, a);
-        // La proposta finita col bottone diventa il suo esito nella stessa riga: due frasi che si contraddicono no.
-        if (gia && gia.prima === global.SN_ESITO.PROPOSTO && gia.voce.riga && gia.voce.riga.isConnected) gia.voce.riga.replaceWith(riga);
+        // Un'azione, una riga: la domanda o la proposta diventa la sua risposta (OK, no, guasto) nello stesso posto, come
+        // nella chat riaperta. Due frasi che si contraddicono no (#2789).
+        if (gia && gia.voce.riga && gia.voce.riga.isConnected) gia.voce.riga.replaceWith(riga);
         else aggiungiEsito(seg, riga);
         if (a) (gia ? gia.voce : doneTypes[doneTypes.length - 1]).riga = riga;
         if (phase === 'done') rifaiTesta();
