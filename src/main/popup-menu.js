@@ -651,7 +651,7 @@ function misuraGriglia(entries) {
 }
 function grigliaHTML(entries) {
   const { voci, info, righe, colonne, m } = partiDellaGriglia(entries);
-  let html = `<div class="nome" aria-live="polite"></div><div class="griglia" style="grid-template-columns:repeat(${colonne},${m.cella - 2}px);--cella:${m.cella - 2}px;--icona:${m.icona}px">`;
+  let html = `<div class="nome" aria-live="polite"></div><div class="griglia" style="grid-template-columns:repeat(${colonne},${m.cella}px);--cella:${m.cella}px;--icona:${m.icona}px">`;
   voci.forEach((v) => {
     const e = v.e;
     const nome = testoHTML(e.label || '');
