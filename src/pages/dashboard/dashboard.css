@@ -1424,7 +1424,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   font-size: 13.5px;
   white-space: normal;
 }
-.dash-dalla-pagina { font-style: italic; opacity: 0.7; }
+.dash-dalla-pagina { opacity: 0.7; }
 .dash-cmd-result {
   margin-top: 8px;
   width: 100%;
