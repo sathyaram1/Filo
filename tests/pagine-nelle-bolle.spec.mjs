@@ -306,7 +306,7 @@ test('il turno che ha scritto la pagina decide: dopo una lettura un comando vuol
 <script>
 window.__esiti = {};
 const e = (k, v) => { window.__esiti[k] = v; };
-document.getElementById('comando').onclick = async () => e('comando', await filo.azione('computer', { azione: 'comando', comando: 'rm /tmp/filo-2385-non-esiste.txt' }));
+document.getElementById('comando').onclick = async () => e('comando', await filo.azione('computer', { azione: 'comando', comando: 'echo prova > /tmp/filo-2385-prova.txt' }));
 document.getElementById('tema').onclick = async () => e('tema', await filo.azione('impostazioni', { azione: 'aspetto', token: 'background', valore: '#305070' }));
 </script></body>`;
   const page = await home(app);
