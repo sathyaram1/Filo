@@ -80,9 +80,11 @@ function davanti(vivo) {
 }
 
 const LETTE_MAX = 100;
+// Come per il turno: una lettura dimenticata lascia il segno di testo di altri, mai una pagina più pulita.
 function ricordaLetta(vivo, a) {
-  vivo.letti.push(PB().contestoDelTurno([a])[0]);
-  if (vivo.letti.length > LETTE_MAX) vivo.letti.splice(0, vivo.letti.length - LETTE_MAX, PB().contestoDelTurno(new Array(PB().MAX_AZIONI_LETTE + 1).fill({ type: 'X' })).at(-1));
+  const S = PB().SEGNO_TAGLIO;
+  vivo.letti.push(...PB().contestoDelTurno([a]));
+  if (vivo.letti.length > LETTE_MAX) vivo.letti = [S, ...vivo.letti.slice(-(LETTE_MAX - 1)).filter((x) => x.type !== S.type)];
 }
 
 async function azione(vivo, tipo, parametri) {
