@@ -1052,13 +1052,13 @@ test('#1685.8 un\'eliminazione dall\'archivio lasciata in sospeso: la riga dice 
   await app.evaluate(async () => {
     for (const i of [1, 2]) await globalThis.SN_ARCHIVED_TABS.archive({ url: `https://ricetta-${i}.test/`, title: `Ricetta ${i}`, closedAt: new Date().toISOString() });
   });
-  await modelloFinto(app, [{ toolCalls: [{ id: 'a1', name: 'CANCELLA_ARCHIVIO', arguments: '{"tutto":true}' }] }, { text: 'Ecco cosa toglierei.' }]);
-  await chiedi(page, 'svuota l\'archivio delle schede');
+  await modelloFinto(app, [{ toolCalls: [{ id: 'a1', name: 'CANCELLA_ARCHIVIO', arguments: '{"query":"vecchie ricette"}' }] }, { text: 'Ecco cosa toglierei.' }]);
+  await chiedi(page, 'elimina dall\'archivio le vecchie ricette');
   await expect(page.locator('.dash-delete-panel')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
   const inDiretta = senzaIcona(await page.locator('.dash-activity .dash-activity-row', { hasText: 'Conferma chiesta' }).textContent());
-  expect(inDiretta, 'la domanda dell\'azione, non il nome del pannello').toMatch(/^Conferma chiesta · Svuotare l'archivio/);
-  const chat = await chatCon(app, 'svuota l\'archivio delle schede');
+  expect(inDiretta, 'la domanda dell\'azione, non il nome del pannello').toMatch(/^Conferma chiesta · .*vecchie ricette/);
+  const chat = await chatCon(app, 'elimina dall\'archivio le vecchie ricette');
   await dimenticaLaMemoria(app, chat.id);
   await riapri(app, page, chat.id);
   const riaperta = page.locator('.dash-bubble-filo .dash-activity-row', { hasText: 'Conferma chiesta' });
