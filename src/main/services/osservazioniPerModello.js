@@ -1803,7 +1803,7 @@ async function maybeAutoFeedback({ textReply, rawActions, userMessage, sender, p
       win.webContents.send('shell:toast', {
         text: 'L\'ho segnalato a chi sviluppa Filo',
         // La shell traduce `cancelAutoFeedback`: Annulla la ferma, la chiusura dell'avviso la fa partire.
-        opts: { durationSec: 8, tipo: 'segnalazione_automatica', actions: [{ label: 'Annulla', cancelAutoFeedback: biglietto }] },
+        opts: { durationSec: 8, tipo: 'segnalazione_automatica', actions: [{ label: 'Annulla', verbo: 'cancel', cancelAutoFeedback: biglietto }] },
       });
     } catch (_) {
       // Nessun avviso a schermo: nessuno può dire no.
