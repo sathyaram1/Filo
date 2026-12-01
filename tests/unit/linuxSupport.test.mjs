@@ -322,7 +322,7 @@ test('il pacchetto Linux viene allegato alla release, non solo costruito', () =>
 // il sito lo mette vicino al bottone "Scarica per Linux".
 const FOGLIETTO = 'Se-Filo-non-si-apre-Linux.txt';
 
-test('il foglietto del primo avvio su Linux esiste e dice le due cose che servono', () => {
+test('il foglietto del primo avvio su Linux esiste e dice le tre cose che servono', () => {
   const path = join(ROOT, 'build', FOGLIETTO);
   assert.ok(existsSync(path),
     `sparito ${FOGLIETTO}: chi scarica Filo su Linux resta davanti a un file che non parte, senza sapere perché`);
