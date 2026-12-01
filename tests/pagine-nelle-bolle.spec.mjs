@@ -604,10 +604,6 @@ test('riavviato Filo, una pagina riaperta dalla chat salvata ha codice e stato d
         .find((c) => c.messages.some((m) => Array.isArray(m.pagine) && m.pagine.length)) || {}).id || '');
       return chatId;
     }, { timeout: 10000 }).not.toBe('');
-    console.log('[diag1]', JSON.stringify(await app.evaluate(async (_e, c) => {
-      const ch = await globalThis.SN_FILO_CHATS.get(c);
-      return (ch && ch.messages || []).filter((m) => m.pagine).map((m) => m.pagine.map((p) => ({ id: p.id, fonti: p.stato && p.stato.fonti })));
-    }, chatId)));
   } finally {
     await chiudiApp(app);
   }
