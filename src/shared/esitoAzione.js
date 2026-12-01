@@ -417,10 +417,24 @@
   // La conferma ancora da dare (#1685): riaperta, la chat ridisegna il suo bottone con l'azione e la domanda di allora.
   // Solo dati semplici e corti: quello che non ci sta non si ridisegna, e resta la riga.
   const MAX_AZIONE = 16000;
-  function azioneDi(x) {
+  // Quello che il popup ha mostrato e su cui si agisce all'OK (#592): il main lo calcola prima di chiedere, la pagina lo
+  // rimanda con l'azione (porteUscita.bersagliMostrati). Resta con la conferma salvata, o riaperta l'OK non fa niente (#1685.8).
+  const MOSTRATI = {
+    righe: '_righe', targetIds: '_targetIds', restano: '_restano', proposte: '_proposte',
+    nome: '_nomeSistema', indirizzo: '_indirizzoSistema', finestra: '_finestra', file: '_file',
+  };
+  const CAMPI_MOSTRATI = Object.values(MOSTRATI);
+  function mostratiDi(action) {
+    const a = action || {};
+    return Object.fromEntries(Object.entries(MOSTRATI).map(([k, campo]) => [k, a[campo]]));
+  }
+  // I tipi che all'OK agiscono solo sull'elenco mostrato: una conferma salvata senza (prima di #1685.8) non ridà il bottone.
+  const SENZA_ELENCO_NON_AGISCE = { RINOMINA_FILE: '_proposte', ELIMINA_FILE: '_file', CHIUDI_SCHEDE: '_targetIds', DIMENTICA: '_righe', CORREGGI_MEMORIA: '_righe' };
+  function azioneDi(x, { mostrati = false } = {}) {
     const out = {};
     for (const [k, v] of Object.entries(x || {})) {
-      if (k.startsWith('_') || k === 'type' || k === 'esito' || v == null) continue;
+      if (v == null || k === 'type' || k === 'esito') continue;
+      if (k.startsWith('_') && !(mostrati && CAMPI_MOSTRATI.includes(k))) continue;
       if (typeof v === 'function') return null;
       out[k] = v;
     }
