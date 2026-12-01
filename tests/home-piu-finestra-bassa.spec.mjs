@@ -79,6 +79,9 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
   await expect.poll(() => scoperto(fuori(page, 'profilo'))).toBe(true);
   // Sale quanto basta: il «+» non va oltre il bordo di sopra.
   expect(await scoperto(piu)).toBe(true);
+  const camp = [];
+  for (let i = 0; i < 20; i++) { camp.push(await page.locator('#right').evaluate((c) => c.scrollTop)); await page.waitForTimeout(100); }
+  console.log('CAMP', camp.join(','));
 
   // Tema scuro: la X ruotata e la linea si leggono anche lì.
   await page.evaluate(() => { document.documentElement.dataset.snTheme = 'dark'; });
