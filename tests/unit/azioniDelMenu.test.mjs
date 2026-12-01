@@ -116,33 +116,56 @@ test('le voci che le pagine di Filo scrivono per i loro menu si riconoscono, e d
   assert.deepEqual(ignote, [], 'voci senza un verbo dell\'elenco');
 });
 
-// Le voci che il codice delle pagine scrive davvero per un menu (le forme con cui le danno), lette dai sorgenti: una
-// voce nuova senza verbo prenderebbe l'icona generica, uguale a ogni altra (#2555 giro 1). Fuori: i valori di un elenco.
+// Le voci che il codice scrive davvero per un menu (le forme con cui le danno), lette dai sorgenti: una voce nuova senza
+// verbo prenderebbe l'icona generica, uguale a ogni altra (#2555 giro 1). Le carte della home (`etichetta`/`fai`) e i
+// pulsanti degli avvisi (`actions`/`azioni`) finiscono nel tasto destro come le altre (#2555.2). Fuori: i valori di un
+// elenco.
 const DATI = new Set(['(gruppo naturale)', 'per tipo', 'per tag', 'per costo di mana', 'per colore', 'Invitato da']);
+const S = String.raw`(['"\x60])((?:(?!\1).)+?)\1`;
 const FORME = [
-  /type:\s*'item'[^}\n]*?label:\s*(['"`])((?:(?!\1).)+?)\1/g,
-  /\b(?:acts|voci|items|azioni)\.push\(\[\s*(['"`])((?:(?!\1).)+?)\1/g,
-  /\bvoci\.push\(\{\s*testo:\s*(['"`])((?:(?!\1).)+?)\1/g,
-  /\{\s*label:\s*(['"`])((?:(?!\1).)+?)\1,\s*run:/g,
+  new RegExp(String.raw`type:\s*'item'[^}\n]*?label:\s*${S}`, 'g'),
+  new RegExp(String.raw`\b(?:acts|voci|items|azioni)\.push\(\[\s*${S}`, 'g'),
+  new RegExp(String.raw`\bvoci\.push\(\{\s*testo:\s*${S}`, 'g'),
+  new RegExp(String.raw`\{\s*label:\s*${S},\s*run:`, 'g'),
   /^\s*\[\s*(['"`])([^'"`\n]{2,60})\1,\s*[a-zA-Z_]+\s*\],?\s*$/gm,
+  new RegExp(String.raw`\{\s*etichetta:\s*${S},(?:\s*\w+:\s*[^,{}]+,)*?\s*fai:`, 'g'),
+  new RegExp(String.raw`\b(?:actions|azioni):\s*\[\s*\{\s*label:\s*${S}`, 'g'),
 ];
+// `etichetta: cond ? 'Riapri la chat' : 'Ripiega la chat'` con la sua azione sulla stessa riga: tutte e due le voci.
+const DUE = /\{\s*etichetta:\s*[^'"`{}\n]+\?\s*(['"`])((?:(?!\1).)+?)\1\s*:\s*(['"`])((?:(?!\3).)+?)\3,\s*fai:/g;
+const DOVE = ['pages', 'renderer', 'main', 'shared', 'content'].map((d) => join(ROOT, 'src', d));
 function sorgenti(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sorgenti(join(dir, e.name))
     : e.name.endsWith('.js') ? [join(dir, e.name)] : []));
 }
-test('ogni voce che una pagina di Filo scrive per un menu ha il suo verbo nell\'elenco', () => {
-  const ignote = [];
-  for (const f of sorgenti(join(ROOT, 'src', 'pages'))) {
+function vociScritte() {
+  const out = [];
+  for (const f of DOVE.flatMap(sorgenti)) {
     const testo = readFileSync(f, 'utf8');
-    for (const re of FORME) {
-      for (const m of testo.matchAll(re)) {
-        const etichetta = m[2];
-        if (etichetta.includes('${') || DATI.has(etichetta)) continue;
-        if (!D.verboDellEtichetta(etichetta)) ignote.push(`${f.slice(ROOT.length + 1)}: «${etichetta}»`);
-      }
-    }
+    const riga = (i) => testo.slice(testo.lastIndexOf('\n', i) + 1, (testo.indexOf('\n', i) + 1 || testo.length + 1) - 1);
+    const conta = (etichetta, i) => {
+      if (!etichetta.includes('${') && !DATI.has(etichetta)) out.push({ f: f.slice(ROOT.length + 1), etichetta, riga: riga(i) });
+    };
+    for (const re of FORME) for (const m of testo.matchAll(re)) conta(m[2], m.index);
+    for (const m of testo.matchAll(DUE)) { conta(m[2], m.index); conta(m[4], m.index); }
   }
+  return out;
+}
+test('ogni voce che il codice scrive per un menu ha il suo verbo nell\'elenco', () => {
+  const voci = vociScritte();
+  assert.ok(voci.some((v) => v.etichetta === 'Preferenze sugli aggiornamenti'), 'le carte della home non si leggono più');
+  assert.ok(voci.some((v) => v.etichetta === 'Apri cartella' && /shell\.js$/.test(v.f)), 'i pulsanti degli avvisi non si leggono più');
+  const ignote = voci.filter((v) => !D.verboDellEtichetta(v.etichetta)).map((v) => `${v.f}: «${v.etichetta}»`);
   assert.deepEqual([...new Set(ignote)], [], 'voci di menu senza un verbo dell\'elenco: avrebbero l\'icona generica');
+});
+
+test('un\'etichetta che nomina due azioni («Annulla») porta il suo verbo, scritto accanto', () => {
+  const senza = vociScritte().filter((v) => D.AMBIGUE.includes(v.etichetta.toLowerCase()))
+    .filter((v) => {
+      const m = /verbo:\s*'(\w+)'/.exec(v.riga) || /,\s*'(\w+)'\s*\]/.exec(v.riga);
+      return !(m && D.VERBI[m[1]]);
+    }).map((v) => `${v.f}: ${v.riga.trim()}`);
+  assert.deepEqual(senza, [], 'voci ambigue senza verbo: prenderebbero l\'azione sbagliata');
 });
 
 test('una voce scritta prende il verbo che fa, non quello di una prima parola simile', () => {
