@@ -288,6 +288,44 @@ test('#974.1 la conversazione dell’Editor esce dal contesto quando lo scambio 
   await ripristina(app);
 });
 
+// Il modello ha davanti tutti e soli gli scambi aperti adesso in questa scheda: due insieme, uno richiuso, la ricarica.
+test('#974.1 due scambi dell’Editor aperti insieme arrivano tutti e due, e richiuso uno esce solo lui', async ({ app }) => {
+  test.setTimeout(120_000);
+  await homeIntera(app);
+  const page = await home(app);
+  const vecchia = Date.now() - 10 * 86400000;
+  await chatDellEditor(app, { id: 'editor-licheni', ts: new Date(vecchia).toISOString(), messaggi: [{ role: 'user', text: 'E i licheni?' }, { role: 'filo', text: 'Da accorciare.' }] });
+  await chatDellEditor(app, { id: 'editor-muschi', ts: new Date(vecchia + 3600000).toISOString(), soggetto: 'muschi', messaggi: [{ role: 'user', text: 'E i muschi?' }, { role: 'filo', text: 'Reggono.' }] });
+  await page.reload();
+  await expect(page.locator('#input')).toBeVisible();
+  const testa = (id) => page.locator(`#bubbles .dash-riga-app[data-chat="${id}"] .dash-riga-app-testa`);
+  const turno = async (domanda, risposta) => {
+    await ripristina(app);
+    await modelloFinto(app, [{ text: risposta }]);
+    await chiedi(page, domanda);
+    await expect(page.locator('.dash-bubble-filo', { hasText: risposta })).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    return JSON.stringify((await chiamateAlModello(app)).filter((c) => JSON.stringify(c).includes(domanda)).at(-1) || []);
+  };
+
+  await testa('editor-licheni').click();
+  await testa('editor-muschi').click();
+  const insieme = await turno('confrontali', 'Uno si accorcia, l’altro regge.');
+  expect(insieme, 'aperti tutti e due').toContain('editor-licheni');
+  expect(insieme, 'aperti tutti e due').toContain('editor-muschi');
+
+  await testa('editor-licheni').click();
+  const richiuso = await turno('e adesso?', 'Restano i muschi.');
+  expect(richiuso, 'richiuso esce').not.toContain('editor-licheni');
+  expect(richiuso, 'l’altro resta').toContain('editor-muschi');
+
+  await page.reload();
+  await expect(page.locator('#input')).toBeVisible();
+  const ricaricata = await turno('di cosa parlavamo?', 'Di niente di aperto.');
+  expect(ricaricata, 'dopo la ricarica nessuno è aperto').not.toContain('editor-muschi');
+  await ripristina(app);
+});
+
 test('#869.2 «Copia il testo» di una conversazione nascosta copia il messaggio intero, dalla ricerca e dall’elenco', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
