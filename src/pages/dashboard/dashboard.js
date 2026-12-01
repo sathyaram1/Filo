@@ -1602,7 +1602,7 @@
     return true;
   }
   // `bolla`: quella del seguito che era in attesa, che diventa la bolla del messaggio.
-  async function inviaComposto(c, { daModello = false, bolla = null } = {}) {
+  async function inviaComposto(c, { daModello = false, bolla = null, dallaPagina = false } = {}) {
     sending = true;
     scrittoQui = true;
     BarraSiti.perInvio();
