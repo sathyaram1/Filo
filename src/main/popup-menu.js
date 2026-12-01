@@ -609,6 +609,44 @@ function disposizione() {
   if (!globalThis.SN_DISPOSIZIONE_ICONE) require('../shared/disposizioneIcone.js');
   return globalThis.SN_DISPOSIZIONE_ICONE;
 }
+// Un dato con la sua azione detta a parole (i permessi del sito, #2087; le pagine di Indietro) resta riga di testo.
+const eCella = (e) => !!e && e.type !== 'separator' && e.type !== 'griglia' && !e.info && !((e.hint || e.dato) && !e.disabled);
+function cellaDi(e, D) {
+  // Una voce col suo `nome` (le icone della barra, voceDellIcona) si dice da sé: niente verbo indovinato dall'etichetta.
+  const dichiarato = Object.prototype.hasOwnProperty.call(D.VERBI, e.verbo) ? e.verbo : '';
+  const s = typeof e.nome === 'string' && e.nome
+    ? { verbo: dichiarato, nome: e.nome, oggetto: String(e.oggetto || ''), tasto: String(e.tasto || ''), icona: dichiarato ? D.VERBI[dichiarato].icona : 'list' }
+    : D.voceScritta({ label: e.label, verbo: e.verbo, oggetto: e.oggetto });
+  // `icon` di chi scrive dice uno stato (Sblocca, l'audio muto); senza, l'icona del verbo, e quella generica a chi non ne ha.
+  return { e, icona: e.icon || (s ? s.icona : 'list'), nome: s ? s.nome : String(e.label || ''),
+    oggetto: s ? s.oggetto : String(e.oggetto || ''), tasto: s ? s.tasto : '', disabled: !!e.disabled, verbo: s ? s.verbo : '' };
+}
+
+// Un disegno, un'icona (#2555.3): le voci che avrebbero lo stesso disegno («Sblocca e chiudi» e «Chiudi» di un avviso)
+// sono un'icona sola, la prima; le altre stanno nel suo menu (tasto destro sull'icona), come nel tasto destro delle pagine.
+const VARIANTI = '__varianti:';
+function unDisegnoUnIcona(entries) {
+  const D = disposizione();
+  const primo = new Map();
+  const gruppi = [];
+  const voci = [];
+  for (const e of entries) {
+    const icona = eCella(e) && !e.disabled && !e.subAction ? cellaDi(e, D).icona : '';
+    if (!icona || icona === 'list' || !primo.has(icona)) {
+      if (icona && icona !== 'list') primo.set(icona, voci.length);
+      voci.push(e);
+      continue;
+    }
+    const i = primo.get(icona);
+    if (!voci[i].subAction) {
+      voci[i] = { ...voci[i], subAction: VARIANTI + gruppi.length };
+      gruppi.push([]);
+    }
+    gruppi[Number(voci[i].subAction.slice(VARIANTI.length))].push(e);
+  }
+  return { voci, gruppi };
+}
+
 function partiDellaGriglia(entries) {
   const celle = [];
   const info = [];
@@ -616,21 +654,11 @@ function partiDellaGriglia(entries) {
   for (const e of entries || []) {
     if (!e || e.type === 'separator' || e.type === 'griglia') continue;
     if (e.info) info.push(e);
-    // Un dato con la sua azione detta a parole (i permessi del sito, #2087; le pagine di Indietro): resta riga di testo.
-    else if ((e.hint || e.dato) && !e.disabled) righe.push(e);
+    else if (!eCella(e)) righe.push(e);
     else celle.push(e);
   }
   const D = disposizione();
-  const voci = celle.map((e) => {
-    // Una voce col suo `nome` (le icone della barra, voceDellIcona) si dice da sé: niente verbo indovinato dall'etichetta.
-    const detta = typeof e.nome === 'string' && e.nome
-      ? { verbo: D.VERBI[e.verbo] ? e.verbo : '', nome: e.nome, oggetto: String(e.oggetto || ''), tasto: String(e.tasto || '') } : null;
-    const s = detta ? { ...detta, icona: detta.verbo ? D.VERBI[detta.verbo].icona : 'list' }
-      : D.voceScritta({ label: e.label, verbo: e.verbo, oggetto: e.oggetto });
-    // `icon` di chi scrive dice uno stato (Sblocca, l'audio muto); senza, l'icona del verbo, e quella generica a chi non ne ha.
-    return { e, icona: e.icon || (s ? s.icona : 'list'), nome: s ? s.nome : String(e.label || ''),
-      oggetto: s ? s.oggetto : String(e.oggetto || ''), tasto: s ? s.tasto : '', disabled: !!e.disabled, verbo: s ? s.verbo : '' };
-  });
+  const voci = celle.map((e) => cellaDi(e, D));
   D.tastiUnici(voci);
   const m = misure();
   const n = Math.max(1, voci.length);
