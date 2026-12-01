@@ -86,13 +86,13 @@ const coda = (menu, sel = '.sn-menu:not(.sn-menu-sub)') => menu.valuta((sel) => 
     vuotoSotto: Math.round(fondo - ultimoPieno.getBoundingClientRect().bottom),
     ultimo: ultimoPieno.className,
   };
-});
+}, sel);
 
-async function controllaCoda(page, menu, nome) {
+async function controllaCoda(page, menu, nome, sel) {
   // Una parte del menu può arrivare dopo (spiegazioni, proposte tardive): si misura subito e dopo un attimo.
   for (const attesa of [0, 1500]) {
     if (attesa) await page.waitForTimeout(attesa);
-    const c = await coda(menu);
+    const c = await coda(menu, sel);
     await menu.superficie.screenshot({ path: `tests/.shots/2782.2-g1-${nome}-${attesa}.png` }).catch(() => {});
     expect(c.lineaDopoUltimo, `${nome}: linea sotto l'ultima voce ${JSON.stringify(c)}`).toBe(false);
     expect(c.vuotoSotto, `${nome}: fascia vuota in fondo ${JSON.stringify(c)}`).toBeLessThanOrEqual(4);
