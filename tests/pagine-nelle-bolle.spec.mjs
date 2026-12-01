@@ -129,7 +129,8 @@ test('la pagina scritta dal modello sta nella bolla, alta quanto il contenuto, e
     await expect.poll(async () => (await posto.boundingBox()).y).toBeLessThan(bollaPrima - 60);
     const spostata = (await posto.boundingBox()).y - bollaPrima;
     await expect.poll(async () => Math.abs((await cornice()).y - (prima.y + spostata)), { timeout: 5000 }).toBeLessThan(3);
-    await page.locator('#bubbles').evaluate((el) => { el.scrollTop += 400; });
+    const sopraIlBordo = Math.round((await posto.boundingBox()).y - colonna.y + 60);
+    await page.locator('#bubbles').evaluate((el, d) => { el.scrollTop += d; }, sopraIlBordo);
     await expect.poll(async () => (await cornice()).y, { timeout: 5000 }).toBeGreaterThanOrEqual(Math.floor(colonna.y) - 1);
     await expect.poll(async () => (await cornice()).altezza, { message: 'tagliata dal bordo alto della colonna' }).toBeLessThan(prima.altezza);
   } finally {
