@@ -81,7 +81,7 @@ async function apriVoci(pagina, y) {
   return menu;
 }
 
-const pose = (pagina) => pagina.evaluate(() => {
+const pose = (menu) => menu.valuta(() => {
   const r = (e) => { const b = e.getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) }; };
   const menu = document.querySelector('.sn-menu');
   const frase = menu.querySelector('.sn-menu-frase');
