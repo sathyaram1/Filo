@@ -2,12 +2,14 @@
 // si ferma da sola se si blocca, e quello che chiede passa dalla porta con le regole del turno che l'ha scritta.
 // Ogni prova guarda quello che arriva all'utente; la foto composta (home più pagine) va in tests/.shots/.
 
-import { test, expect } from './fixtures/electron.mjs';
+import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
+import { _electron as electron } from '@playwright/test';
 import { createServer } from 'node:http';
 import dgram from 'node:dgram';
-import { mkdirSync, existsSync, readdirSync, writeFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { mkdirSync, existsSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
+import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm } from './helpers/confirm.mjs';
 
