@@ -133,10 +133,23 @@ class PagineNelleBolle {
     wc.on('will-attach-webview', (e) => e.preventDefault());
     wc.on('select-bluetooth-device', (e, _elenco, cb) => { e.preventDefault(); cb(''); });
     wc.on('enter-html-full-screen', () => { try { wc.executeJavaScript('document.exitFullscreen().catch(()=>{})'); } catch (_) {} });
+    const segna = () => { v.gesti.segna(); v.gestoAlle = Date.now(); };
     wc.on('input-event', (_e, input) => {
-      if (!PB().eGesto(input)) return;
-      v.gesti.segna();
-      v.gestoAlle = Date.now();
+      const g = PB().eGesto(input);
+      if (g === 'clic') segna();
+      else if (g === 'tasto') v.tastoAlle = Date.now();
+    });
+    // Invio o spazio valgono un clic solo su un bottone o un link: lo dice la porta, e solo subito dopo il tasto vero.
+    wc.ipc.on('pagina-bolla:tasto', (e) => {
+      if (e.sender !== wc || !v.tastoAlle || Date.now() - v.tastoAlle > PB().LIMITI.tastoMs) return;
+      v.tastoAlle = 0;
+      segna();
+    });
+    // La rotella che la pagina non usa scorre la chat, come sopra ogni altra bolla.
+    wc.ipc.on('pagina-bolla:rotella', (e, d) => {
+      if (e.sender !== wc) return;
+      const dy = Math.max(-5000, Math.min(5000, Math.round(+(d && d.dy) || 0)));
+      if (dy) this._dici(v, { rotella: dy });
     });
     wc.on('render-process-gone', () => this._ferma(v));
     wc.on('unresponsive', () => this._ferma(v));
