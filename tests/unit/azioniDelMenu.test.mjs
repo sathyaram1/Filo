@@ -159,12 +159,14 @@ test('ogni voce che il codice scrive per un menu ha il suo verbo nell\'elenco', 
   assert.deepEqual([...new Set(ignote)], [], 'voci di menu senza un verbo dell\'elenco: avrebbero l\'icona generica');
 });
 
+// Il verbo dichiarato sulla riga della voce: `verbo: 'cancel'`, o il terzo posto di una voce `[etichetta, fai, verbo]`.
+function verboAccanto(riga) {
+  const m = /verbo:\s*'(\w+)'/.exec(riga) || /,\s*'(\w+)'\s*\]/.exec(riga);
+  return !!(m && D.VERBI[m[1]]);
+}
 test('un\'etichetta che nomina due azioni («Annulla») porta il suo verbo, scritto accanto', () => {
   const senza = vociScritte().filter((v) => D.AMBIGUE.includes(v.etichetta.toLowerCase()))
-    .filter((v) => {
-      const m = /verbo:\s*'(\w+)'/.exec(v.riga) || /,\s*'(\w+)'\s*\]/.exec(v.riga);
-      return !(m && D.VERBI[m[1]]);
-    }).map((v) => `${v.f}: ${v.riga.trim()}`);
+    .filter((v) => !verboAccanto(v.riga)).map((v) => `${v.f}: ${v.riga.trim()}`);
   assert.deepEqual(senza, [], 'voci ambigue senza verbo: prenderebbero l\'azione sbagliata');
 });
 
