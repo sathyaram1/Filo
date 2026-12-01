@@ -42,7 +42,7 @@ function scorreIn(el, dy) {
   return false;
 }
 window.addEventListener('wheel', (e) => {
-  if (!e.isTrusted || e.ctrlKey || !e.deltaY || scorreIn(e.target, e.deltaY)) return;
+  if (!e.isTrusted || e.ctrlKey || e.metaKey || !e.deltaY || scorreIn(e.target, e.deltaY)) return;
   const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
   setTimeout(() => { if (!e.defaultPrevented) ipcRenderer.send('pagina-bolla:rotella', { dy: e.deltaY * k }); }, 0);
 }, { capture: true, passive: true });
