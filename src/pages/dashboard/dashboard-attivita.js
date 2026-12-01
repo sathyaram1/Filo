@@ -473,7 +473,9 @@
         }, a);
         const el = renderCommandResult(out, spiegazione);
         el.classList.add('dash-activity-cmd');
-        aggiungiEsito(seg, el);
+        if (gia && gia.voce.riga && gia.voce.riga.isConnected) gia.voce.riga.replaceWith(el);
+        else aggiungiEsito(seg, el);
+        if (a) (gia ? gia.voce : doneTypes[doneTypes.length - 1]).riga = el;
         if (phase === 'done') rifaiTesta();
       },
       // Un'azione che in chat è un bottone (un link aperto) o che il registro ha scartato: il nodo la conta e la
