@@ -271,6 +271,7 @@
   function apriRiga(el) {
     const r = [...righe.values()].find((x) => x.el === el);
     if (r && !r.aperta) alterna(r, true).catch(() => {});
+    else if (r) inVista(r);
   }
 
   // Copia e Rispondi sotto ogni messaggio dello scambio aperto (#2096): Rispondi lo cita nel campo della home, col suo
