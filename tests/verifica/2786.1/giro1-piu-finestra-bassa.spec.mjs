@@ -111,5 +111,5 @@ test('apri e chiudi in fretta: il pannello finisce chiuso e il «+» resta un «
   await page.locator('#altroPiu').click();
   await expect(page.locator('#altroFuori')).toBeHidden();
   await expect(page.locator('#altroPiu')).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('#altroPiu')).toHaveAttribute('title', /Fuori vista/);
+  await expect.poll(() => page.locator('#altroPiu .dash-carta-ico').evaluate((n) => getComputedStyle(n).transform), { timeout: 3_000 }).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
 });
