@@ -653,8 +653,10 @@ function misuraGriglia(entries) {
     altezza: p.file * p.m.cella + RIGA_NOME_H + p.info.length * RIGA_INFO_H + p.righe.length * ITEM_H + 8 };
 }
 function grigliaHTML(entries) {
-  const { voci, info, righe, colonne, m } = partiDellaGriglia(entries);
-  let html = `<div class="nome" aria-live="polite"></div><div class="griglia" style="grid-template-columns:repeat(${colonne},${m.cella - 2}px);--cella:${m.cella - 2}px;--icona:${m.icona}px">`;
+  const { voci, info, righe, colonne, m, riposo } = partiDellaGriglia(entries);
+  // A riposo dice di cosa parla il menu (la scheda col suo titolo): un titolo tagliato si legge intero all'hover.
+  const r = testoHTML(riposo);
+  let html = `<div class="nome riposo" aria-live="polite" data-riposo="${r}"${r ? ` title="${r}"` : ''}>${r}</div><div class="griglia" style="grid-template-columns:repeat(${colonne},${m.cella - 2}px);--cella:${m.cella - 2}px;--icona:${m.icona}px">`;
   voci.forEach((v) => {
     const e = v.e;
     const nome = testoHTML(e.label || '');
