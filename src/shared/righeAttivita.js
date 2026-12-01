@@ -631,7 +631,6 @@
     if (fermata) return { icon: '🔒', text: fermata.charAt(0).toUpperCase() + fermata.slice(1), tipo: 'FERMATA' };
     // Il pannello chiede con la domanda che la voce d'archivio salva: riaperta, la stessa riga (#1685.8).
     if (a._domanda) {
-      if (globalThis.__provaVecchia !== false) return { icon: '❔', text: `Conferma chiesta · ${DOMANDE_PANNELLO[type] || type.toLowerCase()}`, failed: true };
       const d = esito().domandaDi(a);
       return rigaConfermaChiesta({ text: d.riga, parti: d.parti }, type);
     }
