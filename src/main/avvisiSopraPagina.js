@@ -51,6 +51,7 @@ function pulisci(stato) {
       id: testo(c.id),
       testo: testo(c.testo),
       azioni: (Array.isArray(c.azioni) ? c.azioni : []).map(testo),
+      verbi: verbi(c),
       chiusa: c.chiusa === true,
       indirizzo: sito(c.indirizzo),
       trascina: ID_SCARICAMENTO.test(testo(c.trascina)) ? testo(c.trascina) : '',
