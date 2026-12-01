@@ -125,12 +125,10 @@
     };
   }
 
-  const api = {
+  global.SN_PAGINE_BOLLE = Object.freeze({
     MAX_HTML, MAX_TITOLO, MAX_FONTI, MAX_RICHIESTA, MAX_CHIEDI, MAX_PER_MESSAGGIO, SCHEMA, PARTIZIONE, CSP, LIMITI,
     TIPI_ESCLUSI, LETTURE,
     idValido, controllaPagina, titoloDi, statoDelTurno, perIlDisco, controllaChiedi, perIlModello, testoDallaPagina,
     eGesto, gesti,
-  };
-  global.SN_PAGINE_BOLLE = api;
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this);
+  });
+})(typeof globalThis !== 'undefined' ? globalThis : self);
