@@ -4,8 +4,9 @@
 // riavvio. Modello finto.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { writeFileSync, readdirSync } from 'node:fs';
+import { writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { homedir } from 'node:os';
 import { cartellaInCasa, togliCartella } from './helpers/percorsi.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
