@@ -471,9 +471,13 @@ const SCRIPT_MENU = `(() => {
   let i = -1;
   const voci = () => [...document.querySelectorAll('button.item')];
   // Nel menu a icone il nome dell'icona sotto il puntatore o col fuoco sta nella riga fissa, subito.
+  // Senza un'icona la riga torna a dire di cosa parla il menu (data-riposo), più tenue.
   const nome = (el) => {
     const riga = document.querySelector('.nome');
-    if (riga) riga.textContent = (el && el.dataset && el.dataset.nome) || '';
+    if (!riga) return;
+    const detto = (el && el.dataset && el.dataset.nome) || '';
+    riga.textContent = detto || riga.dataset.riposo || '';
+    riga.classList.toggle('riposo', !detto);
   };
   const segna = (n) => {
     const v = voci();
