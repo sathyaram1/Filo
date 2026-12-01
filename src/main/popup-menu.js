@@ -694,13 +694,13 @@ function grigliaHTML(entries) {
     // Il nome resta nel documento ma non si disegna: lo dicono l'etichetta accessibile e la riga del nome.
     const lbl = `<span class="lbl" hidden>${nome}</span>`;
     if (e.disabled) {
-      html += `<div class="item disabled cella spenta" role="img" aria-label="${nome}" data-nome="${detto}"><span class="ico">${ico}</span>${lbl}</div>`;
+      html += `<div class="item disabled cella spenta" role="img" aria-label="${nome}" data-nome="${detto}"${verbo}><span class="ico">${ico}</span>${lbl}</div>`;
       return;
     }
     const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
     const sub = e.subAction ? ` data-sub="${testoHTML('@action:' + String(e.subAction))}"` : '';
     html += `<button class="item cella${sub ? ' con-varianti' : ''}" data-v="${testoHTML(valore)}" aria-label="${nome}"` +
-      ` data-nome="${detto}" data-tasto="${tasti[k]}"${sub}><span class="ico">${ico}</span>${lbl}</button>`;
+      ` data-nome="${detto}" data-tasto="${testoHTML(v.tasto)}"${verbo}${sub}><span class="ico">${ico}</span>${lbl}</button>`;
   });
   html += '</div>';
   for (const e of info) html += `<div class="item disabled info">${testoHTML(e.label || '')}</div>`;
@@ -708,7 +708,7 @@ function grigliaHTML(entries) {
     const ico = iconSvg(e.icon, 16);
     const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
     html += `<button class="item riga" data-v="${testoHTML(valore)}">${ico ? `<span class="ico">${ico}</span>` : ''}` +
-      `<span class="lbl">${testoHTML(e.label || '')}</span><span class="hint">${testoHTML(e.hint)}</span></button>`;
+      `<span class="lbl">${testoHTML(e.label || '')}</span>${e.hint ? `<span class="hint">${testoHTML(e.hint)}</span>` : ''}</button>`;
   }
   return html;
 }
