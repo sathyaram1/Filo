@@ -137,7 +137,7 @@ async function codaDellaFreccia(page, menu, nome) {
 
 test('parola sbagliata senza proposte: niente linea né fascia vuota in fondo', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
-  const page = await apri(app, openTab, testServer);
+  const page = await apri(app, openTab, testServer, { modello: false });
   await page.locator('#ta').click();
   await batti(page, 'oggi xqzwvkj casa ');
   const menu = await tastoDestroSulSegno(page, 'xqzwvkj');
