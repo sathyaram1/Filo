@@ -1031,9 +1031,10 @@ class BarraLaterale {
     this._apriMenu(voci, numero(d.x, 0, 10000), numero(d.y, 0, 10000), scegli);
   }
 
+  // A icone come il resto del tasto destro (#2555.2): i verbi dall'elenco unico, i dati e i perché restano scritti.
   _apriMenu(voci, x, y, scegli) {
     const { showPopupMenu } = require('./popup-menu');
-    showPopupMenu(this.win, voci, x, y, (scelta) => {
+    showPopupMenu(this.win, [{ type: 'griglia' }, ...voci], x, y, (scelta) => {
       const s = testo(scelta);
       if (s.startsWith('@action:')) { try { scegli(s.slice(8)); } catch (_) {} }
     });
