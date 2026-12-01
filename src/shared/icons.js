@@ -1047,6 +1047,8 @@
     sidebar:      (size) => wrap(sidebar, { size }),
     sidebarOpen:  (size) => wrap(sidebarOpen, { size }),
     closeAll:     (size) => wrap(closeAll, { size }),
+    filter:       (size) => wrap(filter, { size }),
+    replace:      (size) => wrap(replace, { size }),
   };
 
   // Un'«icona» può anche essere un glifo testuale (emoji): qui si distingue dall'SVG.
