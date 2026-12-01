@@ -116,7 +116,7 @@ class PagineNelleBolle {
     try { vista.setBorderRadius(8); } catch (_) {}
     const wc = vista.webContents;
     wc._filoPaginaBolla = true;
-    Object.assign(v, { vista, cornice, wc, fonti: [], gesti: PB().gesti(), battito: Date.now(), altezza: 0 });
+    Object.assign(v, { vista, cornice, wc, fonti: [], gesti: PB().gesti(), gestoAlle: 0, battito: Date.now(), altezza: 0 });
     try { wc.setWebRTCIPHandlingPolicy('disable_non_proxied_udp'); } catch (_) {}
     const link = (url) => { this._link(v, url); };
     wc.setWindowOpenHandler((d) => { link(d.url); return { action: 'deny' }; });
