@@ -125,7 +125,11 @@ class PagineNelleBolle {
     wc.on('will-redirect', (e) => e.preventDefault());
     wc.on('will-attach-webview', (e) => e.preventDefault());
     wc.on('enter-html-full-screen', () => { try { wc.executeJavaScript('document.exitFullscreen().catch(()=>{})'); } catch (_) {} });
-    wc.on('input-event', (_e, input) => { if (PB().eGesto(input)) v.gesti.segna(); });
+    wc.on('input-event', (_e, input) => {
+      if (!PB().eGesto(input)) return;
+      v.gesti.segna();
+      v.gestoAlle = Date.now();
+    });
     wc.on('render-process-gone', () => this._ferma(v));
     wc.on('unresponsive', () => this._ferma(v));
     try { require('./shortcuts').collegaScorciatoie(wc, this.win); } catch (_) {}
