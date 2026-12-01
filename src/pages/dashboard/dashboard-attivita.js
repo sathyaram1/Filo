@@ -41,23 +41,44 @@
   let vociDopoOk = [];
   // `gruppo`: i bottoni di conferma di una stessa risposta (#1685). Come negli harness di Anthropic, il lavoro riprende
   // quando ognuno ha avuto la sua risposta, con gli esiti di tutti; se sono stati solo no, non riprende.
+  // Il no viaggia con la ripresa accanto agli OK, con le parole della conversazione salvata, ma da solo non la fa partire
+  // (anche al bottone ridato di una chat riaperta): il modello va richiamato solo con un esito da portare (#1685.4).
+  const azioneDellaVoce = new WeakMap();
   function proseguiQuandoLibero(chat = '', voce = null, gruppo = null, a = null) {
+    const E = global.SN_ESITO;
     if (gruppo) {
-      if (a) gruppo.pendenti.delete(a);
-      if (voce) gruppo.voci.push(voce);
-      if (gruppo.pendenti.size || !gruppo.voci.length) return;
+      if (a) {
+        gruppo.pendenti.delete(a);
+        // Lo stesso bottone ripremuto (un no, poi un OK): conta l'ultima risposta.
+        gruppo.voci = gruppo.voci.filter((v) => azioneDellaVoce.get(v) !== a);
+      }
+      if (voce) { gruppo.voci.push(voce); if (a) azioneDellaVoce.set(voce, a); }
+      if (gruppo.pendenti.size || !gruppo.voci.some((v) => !E.soloNo(v))) return;
       vociDopoOk.push(...gruppo.voci);
       gruppo.voci = [];
-    } else if (voce) vociDopoOk.push(voce);
-    // Senza un esito da portare (un no, anche al bottone ridato di una chat riaperta) il lavoro non riparte.
+    } else if (voce && !E.soloNo(voce)) vociDopoOk.push(voce);
     else return;
     if (filaPopup > 0) riprendiDopoFila = { chat };
     else riprendiOra(chat);
   }
+  // Le scritture nell'archivio delle risposte ai bottoni ancora in volo: la ripresa le aspetta, o il modello rilegge la
+  // domanda «non ancora data» accanto all'esito che la chiude (#1685.4).
+  const inScrittura = new Set();
   function riprendiOra(chat) {
     const voci = vociDopoOk;
     vociDopoOk = [];
-    prosegui(chat, voci);
+    const attese = [...inScrittura];
+    if (!attese.length) { prosegui(chat, voci); return; }
+    Promise.allSettled(attese).then(() => prosegui(chat, voci));
+  }
+  function conAttesa(scrivi) {
+    return (...args) => {
+      let p;
+      try { p = Promise.resolve(scrivi(...args)).catch(() => {}); } catch (_) { p = Promise.resolve(); }
+      inScrittura.add(p);
+      p.finally(() => inScrittura.delete(p));
+      return p;
+    };
   }
   // La stessa voce che l'archivio ha appena scritto, se c'è: il modello che riparte legge la riga della chat riaperta.
   function voceDellaConferma(a) {
