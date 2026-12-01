@@ -34,6 +34,7 @@ const DOMINI = [
   () => require('./trascini'), // #2300 — il contenuto dei trascinamenti interni, dietro un gettone
   () => require('./barraSiti'), // #1803 — la barra dei siti della nuova scheda
   () => require('./chatPura'), // #1381 — la Chat pura: conversazioni isolate coi modelli scelti
+  () => require('./pagineBolle'), // #2385 — le pagine nelle bolle della chat
 ];
 
 module.exports = function registraDomini(on, handlerCtx) {
