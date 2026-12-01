@@ -247,6 +247,7 @@
         id: '', verbo: s ? s.verbo : '', icon: s ? I(disegno(a)) : iconaPropria(a),
         nome: s ? s.nome : a.label, oggetto: s ? s.oggetto : '', tasto: s ? s.tasto : '', label: a.label, onClick: a.onClick,
         disabled: !!a.disabled, bersaglio: a.bersaglio || null, draggable: false, ...misura(a),
+        ...(a.tasti ? { tasti: String(a.tasti) } : {}),
         ...(a.nota ? { nota: String(a.nota) } : {}),
         ...(altre.length ? { varianti: altre.map((x) => ({ label: x.label, onClick: x.onClick, bersaglio: x.bersaglio || null, disabled: !!x.disabled, ...misura(x) })) } : {}),
       };
