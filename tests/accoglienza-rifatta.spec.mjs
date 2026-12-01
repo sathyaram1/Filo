@@ -580,12 +580,11 @@ test.describe('utente nuovo', () => {
     const nascoste = await app.evaluate(() => globalThis.SN_FILO_MEMORY.quaderno().then((q) => q.nascoste.map((n) => n.testo)));
     expect(nascoste).toContain(ANNA);
 
-    // Riaperta, la conversazione ricorda l'Annulla già usato: niente tasto da ripremere (#1685.8).
-    await expect.poll(() => app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => l.some((c) => c.messages
-      .some((m) => (m.esiti || []).some((v) => v.ridisegno && v.ridisegno.output && v.ridisegno.output.dimenticato === 'si'))))), { timeout: 10_000 })
-      .toBe(true);
-    await page.reload();
-    await page.waitForLoadState('domcontentloaded');
+    // Riaperta dalle conversazioni, la chat del benvenuto ricorda l'Annulla già usato: niente tasto da ripremere (#1685.8).
+    const conDimenticata = () => app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => (l.find((c) => c.messages
+      .some((m) => (m.esiti || []).some((v) => v.ridisegno && v.ridisegno.output && v.ridisegno.output.dimenticato === 'si'))) || {}).id || ''));
+    await expect.poll(conDimenticata, { timeout: 10_000 }).not.toBe('');
+    await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(await conDimenticata())}`);
     const riaperta = page.locator('.dash-lezione-accoglienza');
     await expect(riaperta).toContainText('Non me lo ricordo più.', { timeout: 15_000 });
     await expect(riaperta.getByRole('button')).toBeHidden();
