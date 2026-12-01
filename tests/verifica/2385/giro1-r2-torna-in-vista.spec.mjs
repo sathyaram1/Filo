@@ -19,9 +19,13 @@ test('r2 una pagina che esce dalla vista e torna riparte, e non risulta ferma', 
     await expect.poll(() => vive(app), { timeout: 15000 }).toHaveLength(1);
     const [id] = await vive(app);
     // Una chat lunga: la pagina va a più di uno schermo di distanza, e si chiude.
-    await page.locator('#bubbles').evaluate((el) => { el.style.paddingBottom = '6000px'; el.scrollTop = el.scrollHeight; });
-    await new Promise((r) => setTimeout(r, 1000));
-    console.log('[diag]', JSON.stringify(await page.locator('#bubbles').evaluate((el) => ({ st: el.scrollTop, sh: el.scrollHeight, ch: el.clientHeight, p: document.querySelector('.dash-pagina').getBoundingClientRect().top, vh: innerHeight }))));
+    await page.locator('#bubbles').evaluate((el) => {
+      el.style.paddingBottom = '6000px';
+      let s = el;
+      while (s && s.scrollHeight <= s.clientHeight + 1) s = s.parentElement;
+      (s || document.scrollingElement).scrollTop = 1e9;
+    });
+    await expect.poll(() => posto.evaluate((el) => el.getBoundingClientRect().bottom), { timeout: 5000 }).toBeLessThan(-2000);
     await expect.poll(() => vive(app), { timeout: 10000 }).toEqual([]);
     await new Promise((r) => setTimeout(r, 1500));
     // Torna in vista: riparte da capo.
