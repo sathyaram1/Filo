@@ -236,21 +236,20 @@
     const perVerbo = new Map();
     for (const x of Array.isArray(lista) ? lista : []) {
       if (!x || typeof x.onClick !== 'function' || !x.label) continue;
-      const r = (x.verbo && Disp.VERBI[x.verbo] ? { verbo: x.verbo, oggetto: x.oggetto || '' } : null) || Disp.verboDellEtichetta(x.label);
-      const verbo = r ? r.verbo : `scritta:${x.label}`;
+      const s = Disp.voceScritta({ label: x.label, verbo: x.verbo, oggetto: x.oggetto });
+      const verbo = s ? s.verbo : `scritta:${x.label}`;
       if (!perVerbo.has(verbo)) perVerbo.set(verbo, []);
-      perVerbo.get(verbo).push({ ...x, oggettoScritto: r ? r.oggetto : '' });
+      perVerbo.get(verbo).push({ ...x, scritta: s });
     }
     return [...perVerbo.entries()].map(([verbo, voci]) => {
-      const d = Disp.VERBI[verbo] || null;
       // Il clic all'oggetto più stretto: l'etichetta di una fonte prima del messaggio che la contiene. Una voce che non
       // nomina il suo elemento viene dopo quelle che lo nominano.
       const [a, ...altre] = [...voci].sort((p, q) => (area(p.bersaglio) || Infinity) - (area(q.bersaglio) || Infinity) || 0);
-      const nome = d ? d.nome : a.label;
+      const s = a.scritta;
       const misura = (x) => (typeof x.azione === 'string' && x.azione ? { azione: x.azione } : {});
       return {
-        id: '', verbo: d ? verbo : '', icon: d ? I(a.icona && global.SN_ICONS[a.icona] ? a.icona : d.icona) : iconaPropria(a),
-        nome, oggetto: d ? a.oggettoScritto : '', tasto: d ? d.tasto : '', label: a.label, onClick: a.onClick,
+        id: '', verbo: s ? verbo : '', icon: s ? I(a.icona && global.SN_ICONS[a.icona] ? a.icona : s.icona) : iconaPropria(a),
+        nome: s ? s.nome : a.label, oggetto: s ? s.oggetto : '', tasto: s ? s.tasto : '', label: a.label, onClick: a.onClick,
         disabled: !!a.disabled, bersaglio: a.bersaglio || null, draggable: false, ...misura(a),
         ...(a.nota ? { nota: String(a.nota) } : {}),
         ...(altre.length ? { varianti: altre.map((x) => ({ label: x.label, onClick: x.onClick, bersaglio: x.bersaglio || null, disabled: !!x.disabled, ...misura(x) })) } : {}),
