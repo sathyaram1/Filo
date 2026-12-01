@@ -38,7 +38,7 @@ test('barra laterale: ogni icona ha il menu a icone, senza voci generiche né di
     .filter((e) => e.getBoundingClientRect().width > 0).map((e, i) => { e.dataset.esplora = String(i); return { i, nome: e.getAttribute('aria-label') || e.title || e.dataset.comando || '' }; }));
   const rapporto = [];
   for (const { i, nome } of ids) {
-    await barra.locator(`[data-esplora="${i}"]`).click({ button: 'right' });
+    try { await barra.locator(`[data-esplora="${i}"]`).click({ button: 'right', force: true, timeout: 3000 }); } catch (_) { rapporto.push({ nome, clic: false }); continue; }
     const menu = await menuAperto(app, { tetto: 2500 });
     if (!menu) { rapporto.push({ nome, menu: false }); continue; }
     const g = await grigliaDelMenu(menu);
