@@ -400,8 +400,9 @@ test('in una chat con dieci pagine restano vive solo quelle in vista o vicine', 
     expect(inFondo.length, `vive: ${inFondo.length}`).toBeLessThan(6);
     await page.locator('.dash-pagina').first().scrollIntoViewIfNeeded();
     await expect.poll(async () => (await aperte(app)).some((x) => !inFondo.includes(x)), { timeout: 10000 }).toBe(true);
+    // La posa arriva a ogni fotogramma dello scorrimento: si guarda quella finale, non una di passaggio.
+    await expect.poll(async () => (await aperte(app)).length, { timeout: 10000 }).toBeLessThan(6);
     const inCima = await aperte(app);
-    expect(inCima.length).toBeLessThan(6);
     expect(inCima.filter((x) => inFondo.includes(x)).length, 'quelle in fondo si sono chiuse').toBeLessThan(inFondo.length);
   } finally {
     await ripristina(app);
