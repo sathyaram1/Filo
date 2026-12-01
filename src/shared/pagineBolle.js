@@ -90,8 +90,11 @@
     }
     // Oltre il tetto restano le più pesanti: una fonte tolta non può mai rendere più pulito il compito.
     tenute.sort((x, y) => y.classe - x.classe);
-    const r = testo(richiesta);
-    return { fonti: tenute.slice(0, MAX_FONTI), richiesta: r.length > MAX_RICHIESTA ? r.slice(-MAX_RICHIESTA) : r };
+    const coda = (v) => { const s = testo(v); return s.length > MAX_RICHIESTA ? s.slice(-MAX_RICHIESTA) : s; };
+    return {
+      fonti: tenute.slice(0, MAX_FONTI), richiesta: coda(richiesta), parole: coda(parole == null ? richiesta : parole),
+      contesto: contestoDelTurno(contesto),
+    };
   }
 
   // Le pagine di una risposta come stanno nell'archivio, insieme al messaggio: codice e stato del turno.
