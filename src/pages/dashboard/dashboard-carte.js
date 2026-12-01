@@ -382,7 +382,9 @@
   function cartaCornice(a, volati) {
     const allaShell = (azione) => () => d.send({ type: MSG.AVVISI_COLONNA_AZIONE, id: a.id, azione });
     const chiudi = allaShell('chiudi');
-    const azioni = (a.azioni || []).map((etichetta, i) => ({ etichetta, fai: allaShell(String(i)) })).filter((x) => x.etichetta);
+    const verbi = Array.isArray(a.verbi) ? a.verbi : [];
+    const azioni = (a.azioni || []).map((etichetta, i) => ({ etichetta, fai: allaShell(String(i)), ...(verbi[i] ? { verbo: verbi[i] } : {}) }))
+      .filter((x) => x.etichetta);
     const chiudiTutti = () => { for (const x of volati) d.send({ type: MSG.AVVISI_COLONNA_AZIONE, id: x.id, azione: 'chiudi' }); };
     // Il tasto destro è quello dell'avviso nell'angolo: le voci le decide il modulo condiviso.
     const menu = global.SN_FORMA_AVVISO.menu({ azioni: a.azioni, indirizzo: a.indirizzo, quante: volati.length })
