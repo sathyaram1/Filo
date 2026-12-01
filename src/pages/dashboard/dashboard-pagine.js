@@ -49,19 +49,12 @@
       btn.disabled = true;
       const id = p.el.dataset.pagina;
       const r = await send({ type: MSG.PAGINE_BOLLE_RIPROVA, id });
-      if (r && r.ok) {
-        p.ferma = false;
-        p.el.classList.remove('dash-pagina-ferma');
-        p.el.replaceChildren();
-        pianifica();
-      } else {
-        // Uscita dalla vista nel frattempo: alla prossima posa riparte da sola.
-        p.ferma = false;
-        p.el.classList.remove('dash-pagina-ferma');
-        p.el.replaceChildren();
-        mandato = '';
-        pianifica();
-      }
+      // Senza esito (la pagina era uscita dalla vista e chiusa) la prossima posa la riapre da capo.
+      if (!r || !r.ok) mandato = '';
+      p.ferma = false;
+      p.el.classList.remove('dash-pagina-ferma');
+      p.el.replaceChildren();
+      pianifica();
     });
     p.el.replaceChildren(frase, btn);
     pianifica();
