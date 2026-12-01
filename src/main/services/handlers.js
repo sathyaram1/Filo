@@ -666,6 +666,7 @@ const AZIONI = Object.freeze(Object.assign(Object.create(null),
   require('./azioni/impostazioni'),
   require('./azioni/sistema'),
   require('./azioni/immagini'),
+  require('./azioni/pagine'),
 ));
 
 async function maybeCategorizeAsync(savedEntry, pageInput) {
