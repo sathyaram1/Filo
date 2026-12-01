@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.2.315', date: '2026-12-01',
+      features: [
+        { testo: 'Nella home la colonna destra comincia con le tue app, tutte uguali e senza scritte sopra. Ci trovi anche quelle che stavano dietro il «+», le carte che hai tolto, e l\'ora, la batteria, la rete, il Bluetooth e il volume. Le trascini nel posto che vuoi, anche lasciando dei buchi: mentre ne porti una vedi i posti liberi. Lo chiedi anche a Filo: «metti la batteria al primo posto».', segnalazione: 2781 },
+      ],
+    },
+    {
       version: '0.2.314', date: '2026-11-30',
       features: [],
       fixes: [

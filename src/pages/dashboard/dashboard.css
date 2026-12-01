@@ -346,20 +346,25 @@ body { container: dash-pagina / inline-size; }
 .dash-carta-az.secondaria { border-color: transparent; color: var(--dash-ink-mute); padding: 3px 8px; }
 .dash-carta-az.secondaria:hover { background: var(--dash-line); color: var(--dash-ink); }
 
-/* «altro»: le app senza carta e le carte tolte, da cui si rimettono. */
-.dash-altro { flex: none; padding: 4px 2px 2px; border-radius: var(--dash-radius); transition: background calc(0.18s * var(--sn-motion, 1)) ease; }
+/* La griglia delle app (#2781): tasti, voci del computer e carte tolte, tutti uguali; tre per riga, sette righe. */
+.dash-altro { flex: none; padding: 2px; border-radius: var(--dash-radius); transition: background calc(0.18s * var(--sn-motion, 1)) ease; }
 .dash-altro.bersaglio { background: var(--dash-line); }
-.dash-altro-tit {
-  padding: 0 4px 4px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--dash-ink-mute);
+.dash-altro-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+.dash-altro-griglia.vista { grid-auto-rows: 58px; }
+.dash-altro-cella {
+  position: relative;
+  min-width: 0;
+  border-radius: 12px;
+  transition: background calc(0.18s * var(--sn-motion, 1)) ease, box-shadow calc(0.18s * var(--sn-motion, 1)) ease;
 }
-.dash-altro-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 2px; }
-.dash-altro-cella { position: relative; }
+.dash-altro-griglia.vista .dash-altro-app { height: 100%; justify-content: center; }
+/* Al primo incontro (#1661) le app arrivano dopo l'accoglienza: intanto tengono il loro posto. */
+.dash-altro-cella.in-attesa { visibility: hidden; }
+/* I posti ci sono sempre ma si vedono, leggeri, solo mentre si porta qualcosa che ci può andare. */
+.dash-altro.trascina .dash-altro-griglia.vista > .dash-altro-cella { box-shadow: inset 0 0 0 1px var(--dash-line); }
+.dash-altro.trascina .dash-altro-griglia.vista > .dash-altro-cella.bersaglio { background: var(--dash-line); box-shadow: inset 0 0 0 1px var(--dash-line-strong); }
 .dash-altro-app {
+  box-sizing: border-box;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -379,7 +384,6 @@ body { container: dash-pagina / inline-size; }
 .dash-altro-app:focus-visible { background: var(--dash-line); color: var(--dash-ink); transform: translateY(-1px); outline: none; }
 .dash-altro-app .dash-carta-ico { color: inherit; }
 .dash-altro-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-altro-app[data-tolta="1"] .dash-carta-ico { color: var(--dash-accent); }
 .dash-altro-rimetti {
   position: absolute;
   top: 2px;
@@ -402,11 +406,8 @@ body { container: dash-pagina / inline-size; }
 .dash-altro-cella:focus-within .dash-altro-rimetti { opacity: 1; }
 .dash-altro-rimetti:hover { transform: scale(1.1); }
 .dash-altro-app.presa { opacity: 0.4; }
-/* La linea dove andrà il tasto lasciato: i tasti stanno in fila, quindi è verticale. */
-.dash-altro-app.sopra-prima { box-shadow: inset 2px 0 0 var(--dash-accent); }
-.dash-altro-app.sopra-dopo { box-shadow: inset -2px 0 0 var(--dash-accent); }
 .dash-altro-app .account-avatar { display: block; width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
-/* Il «+» (#2372): fisso in fondo ai tasti, apre quelli fuori vista; il numero dice quanti sono. */
+/* Il «+» (#2372): fisso nell'ultimo posto, apre quelli fuori vista; il numero dice quanti sono. */
 .dash-altro-piu { color: var(--dash-ink-mute); }
 .dash-altro-piu[aria-expanded="true"] { background: var(--dash-line); color: var(--dash-ink); }
 .dash-altro-piu.bersaglio { background: var(--dash-line-strong); color: var(--dash-accent); }
@@ -1784,92 +1785,19 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   scrollbar-color: transparent transparent;
 }
 .dash-right:hover { scrollbar-color: var(--dash-line-strong) transparent; }
-/* A destra scorre la colonna intera: le carte non si schiacciano sotto «altro» quando la finestra è bassa. */
+/* A destra scorre la colonna intera: le carte non si schiacciano sotto la griglia quando la finestra è bassa. */
 .dash-right > .dash-carte { flex: none; padding: 2px; }
 /* La ricerca nel filo (#2372) prende la colonna intera: il resto torna quando la si chiude. */
 .dash-right.in-ricerca > :not(.dash-cerca) { display: none; }
 
-/* Le voci del computer (#873) dove sul desktop sta l'orologio, allineate al testo delle carte; restano appoggiate
-   al bordo basso anche quando gli avvisi allungano la colonna. Colore solo per ciò che chiede attenzione. */
-.dash-sistema {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
-  padding: 8px 0 4px 14px;
-  background: var(--dash-paper);
-}
-/* Su una finestra bassa la colonna scorre sotto l'orologio: quello che resta sotto sfuma invece di uscire tagliato a
-   metà, e la sfumatura c'è solo finché sotto c'è altro (senza scorrimento la timeline è spenta e l'opacità resta 0). */
-.dash-sistema::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: 32px;
-  background: linear-gradient(to bottom, transparent, var(--dash-paper) 85%);
-  pointer-events: none;
-  opacity: 0;
-  animation: dash-sotto-c-e-altro linear both;
-  animation-timeline: scroll(nearest block);
-}
-@keyframes dash-sotto-c-e-altro {
-  0%, 92% { opacity: 1; }
-  100% { opacity: 0; }
-}
-.dash-sis-icone {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  max-width: 100%;
-}
-.dash-sis-voce {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  min-width: 0;
-  max-width: 100%;
-  padding: 0 8px;
-  border-radius: 10px;
-  color: var(--dash-ink-soft);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  user-select: none;
-  transition: background calc(0.12s * var(--sn-motion, 1)), color calc(0.12s * var(--sn-motion, 1));
-}
-.dash-sis-voce:hover,
-.dash-sis-voce:focus-visible {
-  background: var(--dash-card);
-  color: var(--dash-ink);
-  outline: none;
-}
+/* Le voci del computer (#873) sono app della griglia (#2781): l'orologio al posto del disegno, sotto il valore.
+   Colore solo per ciò che chiede attenzione. */
+.dash-sis-voce { font-variant-numeric: tabular-nums; user-select: none; }
 .dash-sis-voce:active { transform: translateY(0.5px); }
-.dash-sis-voce[data-voce="ora"] {
-  height: 38px;
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--dash-ink);
-}
-.dash-sis-icona { display: inline-flex; flex: none; }
+.dash-sis-icona { display: inline-flex; flex: none; height: 20px; align-items: center; }
 .dash-sis-icona:empty { display: none; }
 .dash-sis-icona svg { display: block; }
-.dash-sis-testo {
-  min-width: 0;
-  max-width: 104px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
+.dash-sis-voce[data-voce="ora"] .dash-sis-icona { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--dash-ink); }
 .dash-sis-voce[data-stato="bassa"],
 .dash-sis-voce[data-stato="offline"] { color: var(--dash-accent); }
 .dash-sis-voce[data-stato="spento"] .dash-sis-icona { opacity: 0.55; }

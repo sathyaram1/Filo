@@ -1,6 +1,6 @@
-// Ora, batteria, rete, Bluetooth e volume in fondo alla colonna destra della home (#873); dal loro riquadro si comandano (#874).
-// Non legge il computer e non lo comanda (lo fa il main, dalla stessa porta della chat) e non sceglie le parole
-// (src/shared/sistema.js): disegna, e si aggiorna senza rifare i nodi. Il DOM lo tocca init().
+// Ora, batteria, rete, Bluetooth e volume come app della griglia della home (#873, #2781); dal loro riquadro si comandano (#874).
+// Non legge il computer e non lo comanda (lo fa il main, dalla stessa porta della chat), non sceglie le parole
+// (src/shared/sistema.js) e non decide il posto (dashboard-carte.js): disegna le voci e le aggiorna senza rifare i nodi.
 (function (global) {
   'use strict';
 
@@ -10,13 +10,14 @@
   const NOMI = { ora: "l'ora", batteria: 'la batteria', rete: 'la rete', bluetooth: 'il Bluetooth', volume: 'il volume' };
   // Il main legge finché qualcuno chiede: una home in vista chiede più spesso di quanto il lettore si addormenti.
   const RICHIAMO_MS = 30 * 1000;
-  const ICONA_PX = 16;
+  const ICONA_PX = 20;
 
   let send = null;
   let MSG = null;
-  let host = null;
-  let riga = null;
   let ICONS = {};
+  // Chi tiene la griglia, da avvisare quando una voce compare o sparisce.
+  let cambiate = null;
+  let mostrateFirma = '';
   let stato = null;
   let visibili = { ora: true, batteria: true, rete: true, bluetooth: true, volume: true };
   const voci = {};
@@ -33,13 +34,9 @@
   function init(deps) {
     send = deps.send;
     MSG = deps.MSG;
-    host = deps.host;
     ICONS = deps.ICONS || {};
     global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
     if (!global.SN_VOCI_PAGINA.includes(vociMenu)) global.SN_VOCI_PAGINA.push(vociMenu);
-    // L'ora sopra, grande; sotto la riga delle icone, che in una colonna stretta va a capo da sola.
-    riga = document.createElement('div');
-    riga.className = 'dash-sis-icone';
     for (const v of ORDINE) voci[v] = creaVoce(v);
     disegna();
     // La prima richiesta aspetta le impostazioni: chi ha nascosto le tre voci non sveglia il lettore a ogni scheda.
@@ -129,10 +126,12 @@
   }
   const contaVoce = (voce, come) => contaGesto({ gesto: 'riquadro_sistema', voce, come });
 
+  // La voce ha la forma di un'app della griglia: il disegno (l'ora, per l'orologio) e sotto il valore.
   function creaVoce(v) {
     const el = document.createElement('div');
-    el.className = 'dash-sis-voce';
+    el.className = 'dash-altro-app dash-sis-voce';
     el.dataset.voce = v;
+    el.dataset.id = v;
     el.tabIndex = 0;
     el.setAttribute('role', 'button');
     el.draggable = true;
@@ -140,7 +139,7 @@
     const icona = document.createElement('span');
     icona.className = 'dash-sis-icona';
     const testo = document.createElement('span');
-    testo.className = 'dash-sis-testo';
+    testo.className = 'dash-sis-testo dash-altro-nome';
     el.append(icona, testo);
     el.addEventListener('click', () => { contaVoce(v, 'clic'); apriBox(v, el); });
     el.addEventListener('contextmenu', (e) => {
@@ -169,8 +168,6 @@
       if (ev) contaGesto(ev);
       else if (global.SN_GESTI) contaVoce(v, 'trascina_in_chat');
     });
-    if (v === 'ora') host.append(el, riga);
-    else riga.appendChild(el);
     return { el, icona, testo, chiaveIcona: null };
   }
 
@@ -180,32 +177,34 @@
     return d.icona === 'battery' ? f(px, d.livello) : f(px);
   }
 
+  const mostra = (v, d) => !!d[v] && visibili[v] !== false;
+
   function disegna() {
-    if (!host) return;
+    if (!send) return;
     const d = descrizione();
-    let qualcuna = false;
-    let icone = false;
     for (const v of ORDINE) {
       const x = d[v];
       const voce = voci[v];
-      const mostra = !!x && visibili[v] !== false;
-      if (voce.el.hidden !== !mostra) voce.el.hidden = !mostra;
-      if (!mostra) continue;
-      qualcuna = true;
-      if (v !== 'ora') icone = true;
-      const chiave = x.icona ? `${x.icona}:${x.livello == null ? '' : x.livello}` : '';
+      if (voce.el.hidden !== !mostra(v, d)) voce.el.hidden = !mostra(v, d);
+      if (!mostra(v, d)) continue;
+      // L'orologio è l'ora stessa; le altre voci hanno il loro disegno.
+      const chiave = v === 'ora' ? `ora:${x.testo}` : x.icona ? `${x.icona}:${x.livello == null ? '' : x.livello}` : '';
       if (voce.chiaveIcona !== chiave) {
-        voce.icona.innerHTML = x.icona ? svgDi(x) : '';
+        if (v === 'ora') voce.icona.textContent = x.testo;
+        else voce.icona.innerHTML = x.icona ? svgDi(x) : '';
         voce.chiaveIcona = chiave;
       }
-      if (voce.testo.textContent !== x.testo) voce.testo.textContent = x.testo;
-      voce.testo.hidden = !x.testo;
+      const nome = x.breve || x.testo || x.hover;
+      if (voce.testo.textContent !== nome) voce.testo.textContent = nome;
       voce.el.title = x.hover;
       voce.el.setAttribute('aria-label', x.dettaglio.join(', '));
       voce.el.dataset.stato = x.offline ? 'offline' : x.bassa ? 'bassa' : x.spento ? 'spento' : x.leggendo ? 'leggendo' : '';
     }
-    host.hidden = !qualcuna;
-    riga.hidden = !icone;
+    const firma = ORDINE.filter((v) => mostra(v, d)).join(',');
+    if (firma !== mostrateFirma) {
+      mostrateFirma = firma;
+      if (cambiate) cambiate();
+    }
     if (box) aggiornaBox(d);
   }
 
@@ -739,7 +738,7 @@
     }, 0);
   }
 
-  // Al clic il riquadro sale sopra la voce, che sta in fondo alla pagina; al tasto destro parte dal puntatore.
+  // Al clic il riquadro sta sopra la voce, o sotto se sopra non c'è posto; al tasto destro parte dal puntatore.
   function posiziona(el, ancora, punto) {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -759,5 +758,13 @@
     el.style.top = `${Math.max(4, Math.min(y, vh - h - 4))}px`;
   }
 
-  global.SN_DASH_SISTEMA = { init, aggiornato, applicaImpostazioni, chiudiBox, scrive, apri };
+  // Per la griglia: il nodo di ogni voce (resta lo stesso, la griglia lo sposta nel suo posto), quali si vedono e quali
+  // ha nascosto l'utente (stanno nel «+», da cui si rimettono con la stessa impostazione).
+  global.SN_DASH_SISTEMA = {
+    init, aggiornato, applicaImpostazioni, chiudiBox, scrive, apri, imposta,
+    voce: (v) => (voci[v] ? voci[v].el : null),
+    mostrata: (v) => ORDINE.includes(v) && mostra(v, descrizione()),
+    nascoste: () => { const d = descrizione(); return ORDINE.filter((v) => d[v] && visibili[v] === false); },
+    quandoCambia: (fn) => { cambiate = fn; },
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

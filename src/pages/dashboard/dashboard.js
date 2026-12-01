@@ -105,9 +105,9 @@
   //   SN_DASH_ONBOARDING  la micro-intervista di benvenuto (#524)
   //   SN_DASH_COMANDI     i comandi con lo slash e la colorazione dell'input
   //   SN_DASH_TERMINALE   cartella corrente, colori ANSI, comandi di shell
-  //   SN_DASH_CARTE       le carte ai lati e «altro» (#870)
+  //   SN_DASH_CARTE       le carte ai lati e la griglia delle app (#870, #2781)
   //   SN_DASH_BARRA_SITI  la barra dei siti e la chat ripiegata (#1803)
-  //   SN_DASH_SISTEMA     ora, batteria, rete e Bluetooth in fondo alla colonna destra (#873)
+  //   SN_DASH_SISTEMA     ora, batteria, rete e Bluetooth come app della griglia (#873)
   //   SN_DASH_TASTIERA    un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
   //
   // Lo stato che due parti condividono non si copia: si chiede a chi lo
@@ -250,7 +250,7 @@
   // basta: mostrarla riporterebbe l'utente dentro una chat che aveva chiuso.
   const inChatAperta = (chat) => !chat || chat === chatId;
 
-  Sistema.init({ send, MSG, host: $('sistema'), ICONS: self.SN_ICONS, bozza: () => !!($('input')?.value || '').trim() });
+  Sistema.init({ send, MSG, ICONS: self.SN_ICONS, bozza: () => !!($('input')?.value || '').trim() });
   Term.init({
     dashDir,
     inputEl,

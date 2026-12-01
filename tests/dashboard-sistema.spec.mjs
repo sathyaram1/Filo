@@ -37,14 +37,15 @@ const PIENO = {
   bluetooth: { acceso: true, dispositivi: ['Cuffie'] },
 };
 
-const voce = (page, v) => page.locator(`#sistema .dash-sis-voce[data-voce="${v}"]`);
+// Le voci sono app della griglia della colonna destra (#2781).
+const voce = (page, v) => page.locator(`#altro .dash-sis-voce[data-voce="${v}"]`);
 
 test('la home mostra ora, batteria, rete e Bluetooth, e ognuna si aggiorna da sola entro pochi secondi', async ({ app }) => {
   await finto(app, PIENO);
   const page = await newtab(app);
 
-  await expect(page.locator('#sistema')).toBeVisible({ timeout: 8_000 });
-  const ora = await voce(page, 'ora').textContent();
+  await expect(voce(page, 'ora')).toBeVisible({ timeout: 8_000 });
+  const ora = await voce(page, 'ora').locator('.dash-sis-icona').textContent();
   const adesso = await page.evaluate(() => {
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
@@ -56,7 +57,7 @@ test('la home mostra ora, batteria, rete e Bluetooth, e ognuna si aggiorna da so
   await expect(voce(page, 'batteria')).toHaveAttribute('title', 'A batteria');
   await expect(voce(page, 'rete')).toHaveText('Casa di Anna');
   await expect(voce(page, 'rete')).toHaveAttribute('title', 'Wi-Fi');
-  await expect(voce(page, 'bluetooth')).toHaveText('1');
+  await expect(voce(page, 'bluetooth')).toHaveText('1 collegato');
   await expect(voce(page, 'bluetooth')).toHaveAttribute('title', 'Bluetooth acceso');
 
   // Ogni icona ha il suo hover di una o due parole.
@@ -131,12 +132,13 @@ test('un nome di rete con dentro HTML resta testo, e uno lunghissimo non allarga
   await finto(app, { ...PIENO, rete: { online: true, tipo: 'wifi', nome } });
   const page = await newtab(app);
   await expect(voce(page, 'rete')).toBeVisible({ timeout: 8_000 });
-  await expect(page.locator('#sistema img')).toHaveCount(0);
+  await expect(page.locator('#altro .dash-sis-voce img')).toHaveCount(0);
   expect(await page.evaluate(() => document.body.dataset.preso || '')).toBe('');
   const larghezze = await page.evaluate(() => ({
-    riga: document.getElementById('sistema').getBoundingClientRect().width,
-    colonna: document.getElementById('right').getBoundingClientRect().width,
-    scroll: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    riga: document.querySelector('#altro .dash-sis-voce[data-voce="rete"]').closest('.dash-altro-cella').getBoundingClientRect().width,
+    colonna: document.getElementById('right').getBoundingClientRect().width / 3,
+    scroll: document.documentElement.scrollWidth > document.documentElement.clientWidth
+      || document.getElementById('right').scrollWidth > document.getElementById('right').clientWidth,
   }));
   expect(larghezze.riga).toBeLessThanOrEqual(larghezze.colonna + 1);
   expect(larghezze.scroll).toBe(false);
@@ -490,30 +492,20 @@ test('con batteria, rete, Bluetooth e volume nascoste la home non sveglia il let
   await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.veglia(0));
 });
 
-test('con la colonna destra più alta della finestra ora e batteria restano dentro la finestra', async ({ app }) => {
+test('su una finestra bassa ora e batteria si vedono appena aperta la home: stanno in cima alla colonna', async ({ app }) => {
   await finto(app, PIENO);
-  // Gli avvisi stanno nella colonna sinistra (#870): a destra la colonna si allunga solo se la finestra è bassa.
   // Prima la home: appena lanciata l'app la finestra può non esserci ancora, e il ridimensionamento cadrebbe nel vuoto.
   const page = await newtab(app);
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs).setSize(1280, 520); });
   await expect.poll(() => page.evaluate(() => window.innerHeight)).toBeLessThan(520);
   await expect(voce(page, 'batteria')).toHaveText('42%', { timeout: 8_000 });
-  const dentro = () => page.evaluate(() => {
-    const r = document.querySelector('#sistema .dash-sis-voce[data-voce="batteria"]').getBoundingClientRect();
-    return r.top >= 0 && r.bottom <= window.innerHeight;
-  });
-  await expect.poll(dentro).toBe(true);
-  // Scorrendo la colonna fino in fondo la riga resta lì, sopra le carte e non dietro.
-  await page.mouse.move(1100, 200);
-  await page.mouse.wheel(0, 3000);
-  await expect.poll(() => page.evaluate(() => Math.max(document.documentElement.scrollTop, document.body.scrollTop, document.getElementById('right').scrollTop))).toBeGreaterThan(0);
-  await expect.poll(dentro).toBe(true);
-  const sopra = await page.evaluate(() => {
-    const r = document.querySelector('#sistema .dash-sis-voce[data-voce="batteria"]').getBoundingClientRect();
+  const dentro = (v) => page.evaluate((x) => {
+    const r = document.querySelector(`#altro .dash-sis-voce[data-voce="${x}"]`).getBoundingClientRect();
     const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return !!(el && el.closest('#sistema'));
-  });
-  expect(sopra).toBe(true);
+    return r.top >= 0 && r.bottom <= window.innerHeight && !!(el && el.closest(`[data-voce="${x}"]`));
+  }, v);
+  await expect.poll(() => dentro('batteria')).toBe(true);
+  await expect.poll(() => dentro('ora')).toBe(true);
   await page.screenshot({ path: 'tests/.shots/873-colonna-lunga.png' }).catch(() => {});
 });
 

@@ -1,5 +1,6 @@
 // #1661 — al primo avvio la home mostra solo quello che serve per cominciare: la carta dei Crediti, poi l'intervista.
-// Le carte di destra e «altro» arrivano quando l'accoglienza si chiude, o se l'utente toglie la carta dei Crediti.
+// Le carte di destra e le app della griglia (tranne l'ora e le altre voci del computer, #2781) arrivano quando
+// l'accoglienza si chiude, o se l'utente toglie la carta dei Crediti.
 // Foto chiara e scura in tests/.shots/.
 
 import { test, expect } from './fixtures/electron.mjs';
@@ -21,6 +22,8 @@ async function home(app, tranne = null) {
 const manda = (page, msg) => page.evaluate((m) => new Promise((ok) => chrome.runtime.sendMessage(m, (r) => ok(r))), msg);
 const crediti = (page) => page.locator('#accade .dash-carta[data-chiave="crediti"]');
 const visibili = (page) => page.locator('.dash-carta:visible').evaluateAll((ns) => ns.map((n) => n.dataset.chiave));
+// Le app della griglia che si vedono: al primo incontro solo le voci del computer.
+const appVisibili = (page) => page.locator('#altro .dash-altro-app:visible').evaluateAll((ns) => ns.map((n) => n.dataset.id));
 
 async function stubModelli(app) {
   await app.evaluate(() => {
@@ -46,10 +49,13 @@ test('al primo avvio senza crediti la home mostra solo la carta dei Crediti', as
   const page = await home(app);
   await expect(crediti(page)).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#tieni')).toBeHidden();
-  await expect(page.locator('#altro')).toBeHidden();
+  await expect(page.locator('#altroPiu')).toBeHidden();
   expect(await visibili(page)).toEqual(['crediti']);
-  // L'orologio non è una carta: resta.
-  await expect(page.locator('#sistema')).toBeVisible();
+  // L'orologio non è una carta: resta, al suo posto nella griglia, con le altre voci del computer e nient'altro.
+  await expect(page.locator('#altro .dash-sis-voce[data-voce="ora"]')).toBeVisible();
+  const app0 = await appVisibili(page);
+  expect(app0).toContain('ora');
+  for (const id of app0) expect(['ora', 'rete', 'bluetooth', 'volume', 'batteria']).toContain(id);
   const m = await page.evaluate(() => window.SN_MSG.MSG);
   for (const tema of ['light', 'dark']) {
     await manda(page, { type: m.UPDATE_SETTINGS, settings: { theme: tema } });
@@ -62,7 +68,7 @@ test('al primo avvio senza crediti la home mostra solo la carta dei Crediti', as
   await expect(page.locator('#tieni')).toBeHidden();
 });
 
-test('tolta la carta dei Crediti torna la home intera, e da «altro» la si rimette', async ({ app }) => {
+test('tolta la carta dei Crediti torna la home intera, e dal «+» la si rimette', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
   await expect(crediti(page)).toBeVisible({ timeout: 15_000 });
@@ -77,7 +83,7 @@ test('tolta la carta dei Crediti torna la home intera, e da «altro» la si rime
   await rimetti.click();
   await expect(crediti(page)).toBeVisible();
   await expect(page.locator('#tieni')).toBeHidden();
-  await expect(page.locator('#altro')).toBeHidden();
+  await expect(page.locator('#altroPiu')).toBeHidden();
 });
 
 test('arrivati i crediti l’intervista resta sola, e chiusa l’accoglienza compaiono le carte', async ({ app }) => {
@@ -94,12 +100,12 @@ test('arrivati i crediti l’intervista resta sola, e chiusa l’accoglienza com
   await expect(page.locator('.dash-bubble-filo').first()).toContainText('Ciao, sono Filo', { timeout: 10_000 });
   await expect(crediti(page)).toHaveCount(0, { timeout: 10_000 });
   await expect(page.locator('#tieni')).toBeHidden();
-  await expect(page.locator('#altro')).toBeHidden();
+  await expect(page.locator('#altroPiu')).toBeHidden();
   await page.screenshot({ path: 'tests/.shots/1661-primo-incontro-intervista.png' });
 
   await page.locator('#skipOnboarding').click();
   await expect(page.locator('#tieni .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('#altro')).toBeVisible();
+  await expect(page.locator('#altroPiu')).toBeVisible();
   // Una scheda nuova, dopo, è la home di sempre.
   await page.reload();
   await expect(page.locator('#tieni .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 15_000 });

@@ -50,15 +50,23 @@ test('sposta su, giù, in cima e in fondo; ai bordi non si muove', () => {
   assert.equal(C.applica(p, { tipo: 'sposta', carta: 'rapide', verso: 'giu' }).cambiato, false);
 });
 
-test('togliere manda la carta in «altro», rimetterla la riporta (in fondo, in cima o davanti a una)', () => {
+test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in fondo, in cima o davanti a una)', () => {
   const tolta = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi' }).layout;
   assert.equal(ordine(tolta), 'editor,suggerimenti,rapide');
   assert.deepEqual(tolta.tolte, ['mazzi']);
-  assert.deepEqual(C.descrivi(tolta), {
-    destra: ['Editor', 'Filo ti suggerisce', 'Impostazioni rapide'],
-    tasti: ['Cerca nel filo', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca', 'Impostazioni'],
-    altro: ['Mazzi', 'Profilo'],
-  });
+  const d = C.descrivi(tolta);
+  assert.deepEqual(d.destra, ['Editor', 'Filo ti suggerisce', 'Impostazioni rapide']);
+  assert.deepEqual(d.griglia.filter(Boolean), ['Cerca nel filo', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca', 'Impostazioni',
+    'Profilo', 'Ora', 'Rete', 'Bluetooth', 'Volume', 'Batteria', 'Mazzi']);
+  assert.equal(d.griglia.length, C.CELLE);
+  assert.deepEqual(d.altro, []);
+  // Tolta nel posto dove la si lascia: chi c'era va nel primo posto libero.
+  const nelPosto = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi', cella: 0 }).layout;
+  assert.equal(nelPosto.griglia[0], 'mazzi');
+  assert.equal(nelPosto.griglia[12], 'cerca');
+  const nelPiu = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
+  assert.deepEqual(nelPiu.riposti, ['mazzi']);
+  assert.ok(!nelPiu.griglia.includes('mazzi'));
   assert.equal(ordine(C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi' }).layout), 'editor,suggerimenti,rapide,mazzi');
   assert.equal(ordine(C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi', verso: 'cima' }).layout), 'mazzi,editor,suggerimenti,rapide');
   const davanti = C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi', prima: 'rapide' }).layout;
@@ -75,9 +83,63 @@ test('una mossa impossibile lo dice e non cambia niente', () => {
     assert.equal(r.cambiato, false);
     assert.deepEqual(r.layout, p);
   }
-  const tolta = C.applica(p, { tipo: 'togli', carta: 'mazzi' }).layout;
+  const tolta = C.applica(p, { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
   assert.match(C.applica(tolta, { tipo: 'sposta', carta: 'mazzi', verso: 'su' }).errore, /rimessa/);
   assert.equal(C.applica(tolta, { tipo: 'togli', carta: 'mazzi' }).cambiato, false);
+});
+
+// #2781 — la griglia delle app: venti posti fissi, il ventunesimo è del «+». Un posto vuoto resta vuoto.
+test('nella griglia un\'app va nel posto dove la si lascia, anche vuoto; chi c\'era prende il posto lasciato', () => {
+  const p = C.predefinita();
+  assert.equal(C.CELLE, 20);
+  assert.equal(C.COLONNE, 3);
+  const lontano = C.applica(p, { tipo: 'sposta', carta: 'ora', cella: 19 }).layout;
+  assert.equal(lontano.griglia[19], 'ora');
+  assert.equal(lontano.griglia[7], null, 'il posto lasciato resta un buco');
+  assert.deepEqual(lontano.griglia.slice(8, 12), p.griglia.slice(8, 12), 'nient\'altro si muove');
+  const scambio = C.applica(p, { tipo: 'sposta', carta: 'impostazioni', cella: 0 }).layout;
+  assert.equal(scambio.griglia[0], 'impostazioni');
+  assert.equal(scambio.griglia[5], 'cerca');
+  // Il buco sopravvive al salvataggio e alla rilettura.
+  assert.deepEqual(C.normalizza(JSON.parse(JSON.stringify(lontano))).griglia, lontano.griglia);
+  // Su e giù sono una riga, prima e dopo un posto; al bordo non si va oltre.
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: 'cronologia', verso: 'su' }).layout.griglia[0], 'cronologia');
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: 'cerca', verso: 'dopo' }).layout.griglia[1], 'cerca');
+  assert.match(C.applica(p, { tipo: 'sposta', carta: 'cerca', verso: 'su' }).errore, /bordo/);
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: 'perDopo', prima: 'batteria' }).layout.griglia[11], 'perDopo');
+  for (const cella of [-1, 20, 1.5, '3']) assert.ok(C.applica(p, { tipo: 'sposta', carta: 'cerca', cella }).errore, String(cella));
+});
+
+test('le voci del computer sono app della griglia: si spostano, ma non vanno nel «+»', () => {
+  const p = C.predefinita();
+  assert.deepEqual(p.griglia.slice(7, 12), ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
+  assert.match(C.applica(p, { tipo: 'togli', carta: 'batteria' }).errore, /nascond/);
+  assert.equal(C.risolvi('la batteria', { esatto: true }), 'batteria');
+  assert.equal(C.risolvi('il wifi', { esatto: true }), 'rete');
+  assert.equal(C.risolvi("l'ora", { esatto: true }), 'ora');
+  // A parole una voce vale solo per nome intero: «lavora» o «ancora» non sono l'ora.
+  assert.equal(C.risolvi('la carta che lavora ancora'), null);
+});
+
+test('la disposizione di prima ritrova tutto nella griglia: i tasti in vista, poi quelli che stavano nel «+»', () => {
+  const vecchia = C.normalizza({ versione: 1, destra: ['editor'], tolte: ['mazzi', 'suggerimenti', 'rapide'],
+    tasti: ['impostazioni', 'cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca'], riposti: ['profilo'] });
+  assert.deepEqual(vecchia.griglia.filter(Boolean), ['impostazioni', 'cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca',
+    'profilo', 'mazzi', 'suggerimenti', 'rapide', 'ora', 'rete', 'bluetooth', 'volume', 'batteria']);
+  assert.deepEqual(vecchia.riposti, []);
+  assert.equal(vecchia.versione, C.VERSIONE);
+});
+
+test('tutte le app del catalogo, carte tolte comprese, stanno nei venti posti senza passare dal «+»', () => {
+  let l = C.predefinita();
+  for (const c of ['editor', 'mazzi', 'suggerimenti', 'rapide']) l = C.applica(l, { tipo: 'togli', carta: c }).layout;
+  assert.equal(l.griglia.filter(Boolean).length, C.ID_TASTI.length + C.IDS.length + C.ID_SISTEMA.length);
+  assert.ok(l.griglia.filter(Boolean).length <= C.CELLE);
+  assert.deepEqual(l.riposti, []);
+  // Una griglia salvata più lunga o con nomi sconosciuti torna di venti posti, coi soli nomi del catalogo.
+  const lunga = C.normalizza({ ...l, griglia: [...l.griglia, 'cerca', 'x'] });
+  assert.equal(lunga.griglia.length, C.CELLE);
+  assert.ok(!lunga.griglia.includes('x'));
 });
 
 test('il nome come lo dice l’utente porta alla carta giusta', () => {
@@ -91,39 +153,40 @@ test('il nome come lo dice l’utente porta alla carta giusta', () => {
   assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'togli', carta: 'i suggerimenti' }).layout), 'editor,mazzi,rapide');
 });
 
-// #2372 — i tasti di «altro»: la ricerca, le app, le impostazioni e il profilo si spostano e vanno nel «+».
-test('di serie in vista ci sono la ricerca e le impostazioni, il profilo sta nel «+»; chi aveva salvato prima ritrova le app', () => {
+// #2372, #2781 — i tasti della griglia: la ricerca, le app, le impostazioni e il profilo si spostano e vanno nel «+».
+test('di serie nella griglia c\'è tutto, profilo compreso, e il «+» è vuoto', () => {
   const l = C.predefinita();
-  assert.deepEqual(l.tasti, ['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni']);
-  assert.deepEqual(l.riposti, ['profilo']);
-  const vecchia = C.normalizza({ destra: ['editor'], tolte: ['mazzi'] });
-  assert.deepEqual(vecchia.tasti, l.tasti);
-  assert.deepEqual(vecchia.riposti, ['profilo']);
-  // Un tasto che il catalogo non conosce sparisce; uno che c'è in tutte e due le liste resta dove l'utente l'ha messo via.
-  const strana = C.normalizza({ tasti: ['impostazioni', 'boh', 'cerca'], riposti: ['cerca'] });
-  assert.deepEqual(strana.tasti.slice(0, 1), ['impostazioni']);
-  assert.ok(strana.riposti.includes('cerca') && !strana.tasti.includes('cerca'));
+  assert.deepEqual(l.griglia.slice(0, 7), ['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni', 'profilo']);
+  assert.deepEqual(l.riposti, []);
+  // Un'app che il catalogo non conosce sparisce; una che c'è in tutte e due le liste resta dove l'utente l'ha messa via.
+  const strana = C.normalizza({ griglia: ['impostazioni', 'boh', 'cerca'], riposti: ['cerca'] });
+  assert.equal(strana.griglia[0], 'impostazioni');
+  assert.equal(strana.griglia[1], 'perDopo', 'il posto di un\'app sconosciuta è libero per le nuove');
+  assert.ok(strana.riposti.includes('cerca') && !strana.griglia.includes('cerca'));
 });
 
-test('un tasto si mette nel «+», si rimette dove lo si lascia, si sposta; il «+» non è un tasto', () => {
+test('un tasto si mette nel «+», si rimette nel primo posto libero o dove lo si lascia; il «+» non è un tasto', () => {
   const via = C.applica(C.predefinita(), { tipo: 'togli', carta: 'impostazioni' });
   assert.equal(via.cambiato, true);
-  assert.ok(!via.layout.tasti.includes('impostazioni'));
-  assert.deepEqual(via.layout.riposti, ['profilo', 'impostazioni']);
-  const torna = C.applica(via.layout, { tipo: 'aggiungi', carta: 'impostazioni', prima: 'cerca' }).layout;
-  assert.deepEqual(torna.tasti.slice(0, 2), ['impostazioni', 'cerca']);
-  assert.deepEqual(torna.riposti, ['profilo']);
-  const profilo = C.applica(torna, { tipo: 'aggiungi', carta: 'profilo' }).layout;
-  assert.equal(profilo.tasti[profilo.tasti.length - 1], 'profilo');
-  assert.deepEqual(profilo.riposti, []);
-  assert.deepEqual(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'impostazioni', verso: 'cima' }).layout.tasti[0], 'impostazioni');
-  assert.match(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'profilo', verso: 'su' }).errore, /rimesso/);
+  assert.ok(!via.layout.griglia.includes('impostazioni'));
+  assert.equal(via.layout.griglia[5], null);
+  assert.deepEqual(via.layout.riposti, ['impostazioni']);
+  const torna = C.applica(via.layout, { tipo: 'aggiungi', carta: 'impostazioni' }).layout;
+  assert.equal(torna.griglia[5], 'impostazioni');
+  assert.deepEqual(torna.riposti, []);
+  const davanti = C.applica(via.layout, { tipo: 'aggiungi', carta: 'impostazioni', prima: 'cerca' }).layout;
+  assert.equal(davanti.griglia[0], 'impostazioni');
+  const dalPiu = C.applica(via.layout, { tipo: 'sposta', carta: 'impostazioni', cella: 17 }).layout;
+  assert.equal(dalPiu.griglia[17], 'impostazioni');
+  assert.deepEqual(dalPiu.riposti, []);
+  assert.equal(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'impostazioni', verso: 'cima' }).layout.griglia[0], 'impostazioni');
+  assert.match(C.applica(via.layout, { tipo: 'sposta', carta: 'impostazioni', verso: 'su' }).errore, /rimess/);
   for (const nome of ['+', 'piu', 'altro']) assert.ok(C.applica(C.predefinita(), { tipo: 'togli', carta: nome }).errore, nome);
-  // Le carte restano dove sono: un tasto non le scavalca e una carta non finisce fra i tasti.
+  // Le carte restano dove sono: un tasto non le scavalca e una carta rimessa lascia la griglia com'era.
   assert.equal(ordine(via.layout), 'editor,mazzi,suggerimenti,rapide');
-  assert.deepEqual(C.applica(C.predefinita(), { tipo: 'aggiungi', carta: 'mazzi', prima: 'cerca' }).layout.tasti, C.predefinita().tasti);
-  // «Come all'inizio» rimette anche i tasti.
-  assert.deepEqual(C.applica(via.layout, { tipo: 'ripristina' }).layout, C.predefinita());
+  assert.deepEqual(C.applica(C.predefinita(), { tipo: 'aggiungi', carta: 'mazzi', prima: 'cerca' }).layout.griglia, C.predefinita().griglia);
+  // «Come all'inizio» rimette anche la griglia.
+  assert.deepEqual(C.applica(dalPiu, { tipo: 'ripristina' }).layout, C.predefinita());
 });
 
 test('i tasti si nominano a parole; «impostazioni» è il tasto, le rapide sono la carta, «download» resta a sinistra', () => {
@@ -138,7 +201,7 @@ test('i tasti si nominano a parole; «impostazioni» è il tasto, le rapide sono
   assert.equal(C.risolvi('download', { esatto: true }), null);
   assert.equal(C.risolvi('scaricamenti', { esatto: true }), null);
   assert.equal(C.risolvi('il tasto dei download', { esatto: true }), 'scaricamenti');
-  assert.ok(!C.applica(C.predefinita(), { tipo: 'togli', carta: 'le memorie' }).layout.tasti.includes('cronologia'));
+  assert.ok(!C.applica(C.predefinita(), { tipo: 'togli', carta: 'le memorie' }).layout.griglia.includes('cronologia'));
 });
 
 test('a sinistra: le carte nuove vengono prima, quelle già disposte tengono il posto che ha dato l’utente', () => {
@@ -263,7 +326,11 @@ test('l’azione è di livello 1 e la descrizione usa il nome che l’utente ved
   const L = globalThis.SN_ACTION_LEVELS;
   assert.equal(L.costoFor({ type: 'CARTA_HOME', operazione: 'togli', carta: 'mazzi' }), 1);
   assert.equal(L.describe({ type: 'CARTA_HOME', operazione: 'togli', carta: 'mazzi' }), 'Togliere la carta «Mazzi» dalla home');
-  assert.match(L.describeDone({ type: 'CARTA_HOME', operazione: 'togli', carta: 'mazzi' }), /«Mazzi» tolta.*«altro»/);
+  assert.match(L.describeDone({ type: 'CARTA_HOME', operazione: 'togli', carta: 'mazzi' }), /«Mazzi» tolta.*fra le app/);
+  assert.equal(L.describeDone({ type: 'CARTA_HOME', operazione: 'togli', carta: 'batteria' }), 'Voce «Batteria» nascosta dalla home');
+  require(join(ROOT, 'src', 'shared', 'righeAttivita.js'));
+  const riga = globalThis.SN_RIGHE_ATTIVITA.riga({ type: 'CARTA_HOME', operazione: 'togli', carta: 'batteria', _output: { destra: [], voce: 'Batteria' } });
+  assert.equal(riga.text, 'Voce nascosta · Batteria');
   assert.match(L.describeDone({ type: 'CARTA_HOME', operazione: 'rimetti', carta: 'suggerimenti' }), /«Filo ti suggerisce» rimessa/);
   // Con la chiave di una carta di sinistra la frase resta senza nome, non «Carta una carta».
   assert.equal(L.describeDone({ type: 'CARTA_HOME', operazione: 'togli', carta: 'avviso:n1' }), 'Carta tolta dalla home');

@@ -104,6 +104,8 @@
     return {
       testo: ore,
       hover: giorno,
+      // Sotto l'orologio della griglia (#2781): «dom 29».
+      breve: `${GIORNI[d.getDay()].slice(0, 3)} ${d.getDate()}`,
       icona: null,
       dettaglio: [`${giorno.charAt(0).toUpperCase()}${giorno.slice(1)} ${d.getFullYear()}`, `Ore ${ore}`],
       copia: `${giorno} ${d.getFullYear()}, ore ${ore}`,
@@ -184,10 +186,10 @@
     if (!b) return null;
     if (vecchio || b.acceso === null) {
       const riga = vecchio ? 'Leggo lo stato del Bluetooth…' : 'Il sistema non dice se il Bluetooth è acceso';
-      return { testo: '', hover: vecchio ? 'Bluetooth: leggo lo stato' : 'Bluetooth', icona: 'bluetooth', spento: false, ignoto: true, leggendo: vecchio, dettaglio: [riga], copia: riga };
+      return { testo: '', hover: vecchio ? 'Bluetooth: leggo lo stato' : 'Bluetooth', breve: 'Bluetooth', icona: 'bluetooth', spento: false, ignoto: true, leggendo: vecchio, dettaglio: [riga], copia: riga };
     }
     if (!b.acceso) {
-      return { testo: '', hover: 'Bluetooth spento', icona: 'bluetoothOff', spento: true, dettaglio: ['Bluetooth spento'], copia: 'Bluetooth spento' };
+      return { testo: '', hover: 'Bluetooth spento', breve: 'Spento', icona: 'bluetoothOff', spento: true, dettaglio: ['Bluetooth spento'], copia: 'Bluetooth spento' };
     }
     const lista = b.dispositivi;
     let righe;
@@ -205,6 +207,7 @@
     return {
       testo: lista && lista.length ? String(lista.length) : '',
       hover: 'Bluetooth acceso',
+      breve: lista && lista.length ? `${lista.length} ${lista.length === 1 ? 'collegato' : 'collegati'}` : 'Acceso',
       icona: 'bluetooth',
       spento: false,
       dettaglio: righe,

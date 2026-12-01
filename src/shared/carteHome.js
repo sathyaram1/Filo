@@ -1,4 +1,4 @@
-// Le carte della home (#870): il catalogo di quelle che l'utente tiene a destra, le app di «altro» e le mosse
+// Le carte della home (#870): il catalogo di quelle che l'utente tiene a destra, la griglia delle app (#2781) e le mosse
 // che cambiano la disposizione. Logica pura: niente storage né DOM, salva il main e disegna la home.
 // Regole: patterns/le-carte-della-home-hanno-un-contratto-unico.md
 (function (global) {
@@ -36,16 +36,28 @@
   // Con la Bacheca in pausa (#1592) il suo tasto porta alle sole segnalazioni dell'utente: così lo vedono la home e
   // l'agente.
   const SEGNALAZIONI = { id: 'bacheca', titolo: 'Segnalazioni', icona: 'feedback', url: 'filo://board/board.html#segnalazioni' };
-  // I tasti di «altro» (#2372): le app, la ricerca nel filo e i comandi che stavano in alto a destra. Il «+» non è un
-  // tasto: è fisso e tiene quelli fuori vista. `fuori`: di serie sta nel «+».
+  // I tasti della griglia (#2372): le app, la ricerca nel filo e i comandi che stavano in alto a destra. Il «+» non è un
+  // tasto: è fisso nell'ultimo posto e tiene quelli fuori vista.
   const TASTI = [
     { id: 'cerca', titolo: 'Cerca nel filo', icona: 'search', nomi: ['cerca', 'cerca nel filo', 'ricerca', 'ricerca nel filo', 'lente'] },
     ...APP,
     { id: 'impostazioni', titolo: 'Impostazioni', icona: 'options', comando: 'settings', nomi: ['impostazioni', 'opzioni', 'ingranaggio', 'menu delle impostazioni'] },
-    { id: 'profilo', titolo: 'Profilo', icona: 'user', comando: 'account', fuori: true, nomi: ['profilo', 'account', 'accedi', 'avatar'] },
+    { id: 'profilo', titolo: 'Profilo', icona: 'user', comando: 'account', nomi: ['profilo', 'account', 'accedi', 'avatar'] },
   ];
+  // Le voci del computer (#873) sono app della griglia (#2781): si spostano come le altre, ma si mostrano e si nascondono
+  // con l'impostazione `homeSistema`, che decide anche se il main le legge. A parole valgono solo i nomi esatti.
+  const SISTEMA = [
+    { id: 'ora', titolo: 'Ora', icona: 'timer', nomi: ['ora', 'orologio', 'data e ora'] },
+    { id: 'rete', titolo: 'Rete', icona: 'wifi', nomi: ['rete', 'wifi', 'wi-fi', 'internet'] },
+    { id: 'bluetooth', titolo: 'Bluetooth', icona: 'bluetooth', nomi: ['bluetooth'] },
+    { id: 'volume', titolo: 'Volume', icona: 'volume', nomi: ['volume', 'audio'] },
+    { id: 'batteria', titolo: 'Batteria', icona: 'battery', nomi: ['batteria'] },
+  ];
+  // La griglia (#2781): tre colonne per sette righe, l'ultimo posto è del «+». Un posto vuoto è un buco voluto.
+  const COLONNE = 3;
+  const CELLE = 20;
 
-  const VERSIONE = 1;
+  const VERSIONE = 2;
   // Chiavi di carte di sinistra già passate (download di ieri, timer finiti): ordine e «tolta» sono solo
   // promemoria di com'erano, e oltre questi numeri cade il più vecchio.
   const TETTO_ORDINE = 200;
@@ -54,8 +66,11 @@
 
   const IDS = CARTE.map((c) => c.id);
   const ID_TASTI = TASTI.map((t) => t.id);
+  const ID_SISTEMA = SISTEMA.map((s) => s.id);
   const carta = (id) => CARTE.find((c) => c.id === id) || null;
   const tasto = (id) => TASTI.find((t) => t.id === id) || null;
+  const voceSistema = (id) => SISTEMA.find((s) => s.id === id) || null;
+  const titoloDi = (id) => (carta(id) || tasto(id) || voceSistema(id) || { titolo: id }).titolo;
   // Chi può avere una lettera del doppio tocco (#2372): i tasti, e le carte che aprono un'app («Filo ti suggerisce» non
   // ha dove portare). La chiedono il salvataggio, le Preferenze, il tasto destro e la home che la esegue.
   const conLettera = () => [...TASTI, ...CARTE.filter((c) => c.url)];
@@ -68,23 +83,40 @@
     return normalizza({});
   }
 
-  // Una carta o un tasto che il catalogo non conosceva quando l'utente ha salvato compare in fondo, o nel «+» se di
-  // serie sta lì: tolto è solo quello che l'utente ha tolto.
+  // Una carta o un'app che il catalogo non conosceva quando l'utente ha salvato prende il primo posto libero: tolto è
+  // solo quello che l'utente ha tolto. Nella griglia stanno i tasti, le voci del computer e le carte tolte; nel «+»
+  // (`riposti`) quello che l'utente ci ha messo, o che non ci sta più.
   function normalizza(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
     const tolte = unici(lista(r.tolte).filter((id) => IDS.includes(id)));
     const destra = unici(lista(r.destra).filter((id) => IDS.includes(id) && !tolte.includes(id)));
     for (const id of IDS) if (!destra.includes(id) && !tolte.includes(id)) destra.push(id);
-    const riposti = unici(lista(r.riposti).filter((id) => ID_TASTI.includes(id)));
-    const tasti = unici(lista(r.tasti).filter((id) => ID_TASTI.includes(id) && !riposti.includes(id)));
-    for (const t of TASTI) {
-      if (tasti.includes(t.id) || riposti.includes(t.id)) continue;
-      if (t.fuori) riposti.push(t.id);
-      else tasti.push(t.id);
+    const app = [...ID_TASTI, ...tolte, ...ID_SISTEMA];
+    const griglia = new Array(CELLE).fill(null);
+    let riposti;
+    if (Array.isArray(r.griglia)) {
+      riposti = unici(lista(r.riposti).filter((id) => app.includes(id)));
+      r.griglia.slice(0, CELLE).forEach((id, i) => {
+        if (app.includes(id) && !riposti.includes(id) && !griglia.includes(id)) griglia[i] = id;
+      });
+    } else {
+      // La disposizione di prima (#2781): i tasti in vista nel loro ordine, poi quello che stava nel «+», che adesso
+      // sta nella griglia.
+      riposti = [];
+      for (const id of unici([...lista(r.tasti), ...lista(r.riposti)])) {
+        const i = griglia.indexOf(null);
+        if (app.includes(id) && i >= 0) griglia[i] = id;
+      }
+    }
+    for (const id of app) {
+      if (griglia.includes(id) || riposti.includes(id)) continue;
+      const i = griglia.indexOf(null);
+      if (i >= 0) griglia[i] = id;
+      else riposti.push(id);
     }
     const sinistra = unici(lista(r.sinistra).filter(chiaveValida)).slice(0, TETTO_ORDINE);
     const nascoste = unici(lista(r.nascoste).filter(chiaveValida)).slice(-TETTO_NASCOSTE);
-    return { versione: VERSIONE, destra, tolte, tasti, riposti, sinistra, nascoste };
+    return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste };
   }
 
   function senzaAccenti(s) {
@@ -106,6 +138,7 @@
     if (IDS.includes(s)) return s;
     for (const c of CARTE) if (senzaAccenti(c.titolo) === s || c.nomi.includes(s)) return c.id;
     for (const t of TASTI) if (t.nomi.includes(s) || t.nomi.includes(intero)) return t.id;
+    for (const v of SISTEMA) if (v.nomi.includes(s) || v.nomi.includes(intero)) return v.id;
     if (esatto) return null;
     for (const c of CARTE) if (c.nomi.some((n) => s.includes(n))) return c.id;
     for (const t of TASTI) if (t.nomi.some((n) => s.includes(n))) return t.id;
@@ -260,21 +293,55 @@
 
   const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-  // Le stesse mosse delle carte, sui tasti di «altro»: «togli» lo mette nel «+», «aggiungi» lo rimette in vista.
+  const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
+  // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
+  const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
+
+  // `id` nel posto `cella`: chi ci stava prende il posto lasciato libero, così nient'altro si muove. Se `id` arriva da
+  // fuori della griglia chi ci stava va nel primo posto libero, o nel «+» se non ce n'è.
+  function posa(l, id, cella) {
+    const griglia = l.griglia.slice();
+    let riposti = l.riposti.filter((x) => x !== id);
+    const da = griglia.indexOf(id);
+    const chi = griglia[cella];
+    if (da >= 0) griglia[da] = null;
+    griglia[cella] = id;
+    if (chi && chi !== id) {
+      const libero = da >= 0 ? da : griglia.indexOf(null);
+      if (libero >= 0) griglia[libero] = chi;
+      else riposti = [...riposti, chi];
+    }
+    return { ...l, griglia, riposti };
+  }
+
+  // Le mosse sulle app della griglia (tasti, voci del computer, carte tolte): «togli» le mette nel «+», «aggiungi» le
+  // riporta nel primo posto libero, «sposta» le porta in un posto (`cella`, quello di `rif` o un `verso`).
   // → [layout, errore?]
-  function mossaTasto(l, tipo, id, verso, rif) {
-    if (tipo === 'togli') return [{ ...l, tasti: l.tasti.filter((x) => x !== id), riposti: [...l.riposti.filter((x) => x !== id), id] }];
-    if (tipo === 'aggiungi') {
-      const dove = verso === 'cima' ? l.tasti.filter((x) => x !== id)[0] ?? null : rif;
-      return [{ ...l, tasti: inserisci(l.tasti, id, dove), riposti: l.riposti.filter((x) => x !== id) }];
+  function mossaGriglia(l, tipo, id, m, rif) {
+    const dove = l.griglia.indexOf(id);
+    const cella = cellaValida(m.cella);
+    const suRif = rif && rif !== id && l.griglia.includes(rif) ? l.griglia.indexOf(rif) : null;
+    if (tipo === 'togli') {
+      if (ID_SISTEMA.includes(id)) return [l, 'le voci del computer non vanno nel «+»: si nascondono dalla loro impostazione'];
+      return [{ ...l, griglia: l.griglia.map((x) => (x === id ? null : x)), riposti: [...l.riposti.filter((x) => x !== id), id] }];
     }
-    if (tipo === 'sposta') {
-      if (!l.tasti.includes(id)) return [l, 'il tasto è nel «+»: prima va rimesso in vista'];
-      const dove = verso ? primaDa(l.tasti, id, verso) : rif;
-      if (dove === undefined) return [l, 'verso sconosciuto'];
-      return [{ ...l, tasti: inserisci(l.tasti, id, dove) }];
+    if (tipo !== 'aggiungi' && tipo !== 'sposta') return [l, 'mossa sconosciuta'];
+    if (tipo === 'aggiungi' && cella == null && suRif == null && !m.verso) {
+      if (dove >= 0) return [l];
+      const libero = l.griglia.indexOf(null);
+      if (libero < 0) return [l, 'la griglia è piena: prima metti un\'app nel «+»'];
+      return [posa(l, id, libero)];
     }
-    return [l, 'mossa sconosciuta'];
+    if (cella != null) return [posa(l, id, cella)];
+    if (suRif != null) return [posa(l, id, suRif)];
+    if (m.verso === 'cima') return [posa(l, id, 0)];
+    if (m.verso === 'fondo') return [posa(l, id, CELLE - 1)];
+    if (!m.verso) return [l, 'dove? serve un verso, un posto da 1 a 20 o un\'altra app della griglia'];
+    if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, 'verso sconosciuto'];
+    if (dove < 0) return [l, 'è nel «+»: prima va rimessa in vista'];
+    const meta = dove + PASSI[m.verso];
+    if (meta < 0 || meta >= CELLE) return [l, 'è già al bordo della griglia'];
+    return [posa(l, id, meta)];
   }
 
   // Una mossa → { layout, cambiato, errore? }. Una mossa che non si può fare dice perché e lascia tutto com'era.
@@ -301,13 +368,19 @@
       if (!ordine.length) return fine(prima, 'ordine vuoto');
       return fine({ ...prima, sinistra: unici([...ordine, ...prima.sinistra]) });
     }
-    const perId = (x) => ([...IDS, ...ID_TASTI].includes(x) ? x : risolvi(x));
+    const perId = (x) => ([...IDS, ...ID_TASTI, ...ID_SISTEMA].includes(x) ? x : risolvi(x));
     const id = perId(m.carta);
     if (!id) return fine(prima, 'carta sconosciuta');
     const rif = m.prima == null ? null : perId(m.prima);
-    if (ID_TASTI.includes(id)) return fine(...mossaTasto(prima, tipo, id, m.verso, ID_TASTI.includes(rif) ? rif : null));
-    if (tipo === 'togli') {
-      return fine({ ...prima, destra: prima.destra.filter((x) => x !== id), tolte: [...prima.tolte, id] });
+    // Una carta tolta diventa un'app della griglia, nel posto `cella` o nel primo libero; `nelPiu`: va nel «+».
+    if (tipo === 'togli' && prima.destra.includes(id)) {
+      const tolta = { ...prima, destra: prima.destra.filter((x) => x !== id), tolte: [...prima.tolte, id] };
+      if (m.nelPiu) return fine({ ...tolta, riposti: [...tolta.riposti, id] });
+      const cella = cellaValida(m.cella);
+      return fine(cella == null ? tolta : posa(tolta, id, cella));
+    }
+    if (!IDS.includes(id) || (prima.tolte.includes(id) && tipo !== 'aggiungi')) {
+      return fine(...mossaGriglia(prima, tipo, id, m, rif));
     }
     if (tipo === 'aggiungi') {
       const dove = m.verso === 'cima' ? prima.destra.filter((x) => x !== id)[0] ?? null : rif;
@@ -336,15 +409,17 @@
     const l = normalizza(raw);
     return {
       destra: l.destra.map((id) => carta(id).titolo),
-      tasti: l.tasti.map((id) => tasto(id).titolo),
-      // Nel «+»: le carte tolte e i tasti messi via.
-      altro: [...l.tolte.map((id) => carta(id).titolo), ...l.riposti.map((id) => tasto(id).titolo)],
+      // I posti della griglia dal primo, tre per riga: null è un posto vuoto.
+      griglia: l.griglia.map((id) => (id ? titoloDi(id) : null)),
+      // Nel «+»: quello che l'utente ci ha messo.
+      altro: l.riposti.map(titoloDi),
     };
   }
 
   global.SN_CARTE_HOME = {
-    CARTE, APP, TASTI, SEGNALAZIONI, IDS, ID_TASTI, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE, DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS,
-    carta, tasto, conLettera, prendeLettera, predefinita, normalizza, risolvi, applica, ordinaSinistra, descrivi,
+    CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
+    DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS,
+    carta, tasto, voceSistema, titoloDi, conLettera, prendeLettera, predefinita, normalizza, risolvi, applica, ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
     chiaveTimer, chiaveDownload, cartaDiAvviso,
   };

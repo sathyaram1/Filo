@@ -36,13 +36,13 @@ un file scaricato) viaggia con la sua provenienza, come l'esito di un comando.
   (`src/main/services/carteHome.js`), perché due schede della home e la chat possono muovere nello stesso
   momento ([Chi rilegge tutto e riscrive tutto mette le scritture in fila](chi-rilegge-tutto-e-riscrive-tutto-mette-le-scritture-in-fila.md)).
   La stessa mossa arriva dalla chat con l'azione `CARTA_HOME` («togli la carta dei mazzi»).
-- **Tolta non vuol dire persa.** Una carta di destra tolta diventa un'icona in «altro», da cui si rimette
-  col clic sul «+», col tasto destro o trascinandola nella colonna. Togliere una carta di sinistra toglie la
+- **Tolta non vuol dire persa.** Una carta di destra tolta diventa un'app della griglia, da cui si rimette col
+  tasto destro o trascinandola nella colonna. Togliere una carta di sinistra toglie la
   cosa che racconta (il timer, l'avviso) o, se è solo un ricordo (i Crediti, uno scaricamento finito), la nasconde:
-  finché la cosa c'è, la carta nascosta sta anch'essa in «altro» (`nascosteSinistra`) e si rimette da sola (mossa
+  finché la cosa c'è, la carta nascosta sta nel «+» (`nascosteSinistra`) e si rimette da sola (mossa
   `mostra`, anche a parole), senza passare da «come all'inizio», che disfa la disposizione dell'utente.
 - **Lasciata sopra una carta, ne prende il posto.** In qualunque metà la si lasci: chi scende le passa sotto, chi
-  sale o arriva da «altro» le passa sopra; la linea si disegna dove la carta andrà. I Crediti e ciò che suona stanno
+  sale o arriva dalla griglia le passa sopra; la linea si disegna dove la carta andrà. I Crediti e ciò che suona stanno
   in cima per regola (`fissa` in `SN_CARTE_HOME.sinistra`): non si spostano e non si scavalcano, e né il menu, né
   il trascinamento, né la chat lo offrono.
 - **Clic e Invio fanno la stessa cosa.** A sinistra aprono nel filo; a destra aprono l'app della carta
@@ -58,10 +58,11 @@ un file scaricato) viaggia con la sua provenienza, come l'esito di un comando.
   racconta (la riga di attività, l'esito per il modello) nomina la carta toccata davvero, dall'esito, mai dalle
   parole del modello; e l'esito che serve a riprovare arriva intero, con le chiavi e la destra com'è.
 - **Al primo incontro la home tiene solo la sinistra.** Finché l'accoglienza non si chiude e la strada per
-  cominciare è una (i Crediti, poi l'intervista), destra e «altro» non si vedono (#1661); con un modello da
+  cominciare è una (i Crediti, poi l'intervista), a destra restano solo le voci del computer, nei loro posti (#1661);
+  con un modello da
   scegliere restano, perché quella strada sta fra i suggerimenti. Lo decide il main (`primoIncontro`), che legge
   l'accoglienza dal disco anche per l'incognito, dove la pagina la vedrebbe da rifare. Tolta la carta dei Crediti
-  la home torna intera: è da «altro» che la si rimette.
+  la home torna intera: è dal «+» che la si rimette.
 - **Un lavoro lungo è una carta finché dura.** Il main tiene i lavori in corso (`lavoriInCorso.js`: un turno
   di Filo, un comando del terminale) e li annuncia; `lavoriAltrove` decide quali sono carte (dopo qualche
   secondo, mai quello della conversazione che guarda: per la chat la richiesta in corso non è una carta), e
@@ -73,12 +74,17 @@ un file scaricato) viaggia con la sua provenienza, come l'esito di un comando.
   `broadcastToFiloPages` una funzione dell'ambito, non un messaggio unico.
 - **Una voce dentro una carta ha il suo tasto destro.** Un documento, un mazzo, un suggerimento: «Apri» quella
   voce e «Apri nel filo» con la sua frase; il menu della carta resta sul resto della carta.
-- **I tasti di «altro» si compongono, il «+» no (#2372).** Ricerca nel filo, app, Impostazioni e Profilo sono tasti
-  dello stesso catalogo (`TASTI`), con le stesse mosse delle carte: `togli` li mette nel «+», `aggiungi` li rimette
-  davanti a un altro tasto, `sposta` li riordina; la disposizione li tiene in `tasti` e `riposti`. Il «+» non è un
-  tasto: sta in fondo, non si trascina e non ha mosse, perché è la strada di ritorno garantita. Aperto, mostra tutto
-  quello che è fuori vista (tasti messi via, carte tolte, carte di sinistra nascoste). A parole un tasto si riconosce
-  solo dai suoi `nomi`, mai dal titolo: «Download» detto in chat è lo scaricamento a sinistra.
+- **La colonna destra comincia con la griglia delle app, il «+» non si muove (#2372, #2781).** Ricerca nel filo,
+  app, Impostazioni, Profilo, le voci del computer (ora, rete, Bluetooth, volume, batteria) e le carte tolte sono app
+  di una griglia sola, senza titolo e senza colori diversi: tre colonne per sette righe, venti posti (`griglia`,
+  null è un posto vuoto voluto) e il «+» nel ventunesimo. `sposta` porta un'app in un posto (`cella`, il posto di
+  `prima`, o un `verso` di una riga o di un posto) e chi c'era prende il posto lasciato, così nient'altro si muove;
+  `togli` la mette nel «+» (`riposti`), `aggiungi` nel primo posto libero. I posti si vedono, leggeri, solo mentre
+  si trascina qualcosa che ci può andare. Le voci del computer si mostrano e si nascondono con `homeSistema`, che
+  decide anche se il main le legge: messe nel «+» si nascondono, e il «+» le rimette (anche la chat, `CARTA_HOME`,
+  passa da lì). Il «+» non è un tasto: non si trascina e non ha mosse, perché è la strada di ritorno garantita.
+  Aperto, mostra tutto quello che è fuori vista. A parole un'app si riconosce solo dai suoi `nomi`, mai dal titolo
+  («Download» detto in chat è lo scaricamento a sinistra), e una voce del computer solo dal nome intero.
 - **La ricerca prende la colonna, non un livello sopra.** Il tasto della ricerca la ridisegna (campo in cima,
   risultati sotto) e la lente in cima è il tasto stesso che la chiude; il risultato scelto si mostra al centro, nel filo.
 - **Una carta nuova si aggiunge al catalogo.** `CARTE` e `APP` in `src/shared/carteHome.js`: chi aveva

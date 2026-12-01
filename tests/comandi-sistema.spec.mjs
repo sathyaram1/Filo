@@ -76,7 +76,7 @@ const liberaLetture = (app) => app.evaluate(() => { for (const libera of globalT
 
 const computer = (app) => app.evaluate(() => JSON.parse(JSON.stringify(globalThis.__pc)));
 const chiamate = (app) => app.evaluate(() => globalThis.__pcChiamate);
-const voce = (page, v) => page.locator(`#sistema .dash-sis-voce[data-voce="${v}"]`);
+const voce = (page, v) => page.locator(`#altro .dash-sis-voce[data-voce="${v}"]`);
 const riquadro = (page) => page.locator('.dash-sis-box');
 const opzione = (page, testo) => riquadro(page).locator('.sn-select-option', { hasText: testo });
 
@@ -209,7 +209,7 @@ test('le cuffie abbinate si collegano dal riquadro del Bluetooth, e una rete con
   await page.screenshot({ path: 'tests/.shots/874-bluetooth-riquadro.png' }).catch(() => {});
   await collega.click();
   await expect(opzione(page, `Scollega ${nomeStrano}`)).toBeVisible({ timeout: 5_000 });
-  await expect(voce(page, 'bluetooth')).toHaveText('1', { timeout: 5_000 });
+  await expect(voce(page, 'bluetooth')).toHaveText('1 collegato', { timeout: 5_000 });
   await page.keyboard.press('Escape');
 
   await voce(page, 'rete').click();

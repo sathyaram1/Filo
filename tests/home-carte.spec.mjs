@@ -3,7 +3,7 @@
 // Ogni prova rifà un criterio del feedback coi gesti dell'utente e asserisce che la cosa voluta accade:
 // il timer chiesto in chat ha la sua carta che scade e riapre lo scambio, lo scaricamento mostra la
 // percentuale e poi «Apri», l'Editor mostra i documenti recenti e ne apre uno, i Mazzi si scambiano con
-// l'Editor e si tolgono e si rimettono da «altro» anche dopo il riavvio, i suggerimenti sono una carta
+// l'Editor e si tolgono e si rimettono dalla griglia delle app anche dopo il riavvio, i suggerimenti sono una carta
 // sola, senza chiave la prima carta porta ai Crediti, e la stessa mossa si chiede a Filo a parole.
 // Le foto (chiara, scura, col menu, in conversazione, stretta) vanno in tests/.shots/; FILO_TEST_SCALE=1.25 per la scala.
 
@@ -46,7 +46,7 @@ async function finestraCon(app, prefisso) {
 const manda = (page, msg) => page.evaluate((m) => new Promise((ok) => chrome.runtime.sendMessage(m, (r) => ok(r))), msg);
 const MSG = (page) => page.evaluate(() => window.SN_MSG.MSG);
 const ordineDestra = (page) => page.locator('#tieni > .dash-carta').evaluateAll((ns) => ns.map((n) => n.dataset.chiave));
-// Le carte tolte stanno nel «+» di «altro» (#2372): lo si apre come l'utente, se non è già aperto.
+// Le carte di sinistra tolte stanno nel «+» (#2372): lo si apre come l'utente, se non è già aperto.
 async function fuoriVista(page) {
   const piu = page.locator('#altroPiu');
   if ((await piu.getAttribute('aria-expanded')) !== 'true') await piu.click();
@@ -169,7 +169,7 @@ test('a destra l’Editor mostra i documenti recenti e un clic ne apre uno', asy
   await expect.poll(() => ed.evaluate(() => window.__filoEditorVersions && window.__filoEditorVersions.activeId()), { timeout: 8_000 }).toBe('f-ieri');
 });
 
-test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono in «altro», da lì si rimettono, e tutto resta dopo il riavvio', async () => {
+test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono fra le app, da lì si rimettono, e tutto resta dopo il riavvio', async () => {
   test.setTimeout(90_000);
   const userData = cartellaTemporanea('filo-carte-');
   const lancia = () => electron.launch({
@@ -185,17 +185,16 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono in «alt
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').dragTo(page.locator('#tieni .dash-carta[data-tipo="editor"]'), { targetPosition: { x: 60, y: 8 } });
     await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'editor', 'suggerimenti', 'rapide']);
 
-    // Tolgo i Mazzi dal tasto destro: diventano un'icona in «altro».
+    // Tolgo i Mazzi dal tasto destro: diventano un'app della griglia (#2781).
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
     await menuDi(page).scegli('Togli dalla home');
     await expect(page.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
-    const icona = page.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]');
-    await fuoriVista(page);
+    const icona = page.locator('#altro .dash-altro-griglia.vista .dash-altro-app[data-id="mazzi"][data-tolta="1"]');
     await expect(icona).toBeVisible();
 
-    // Dal «+» si rimettono, in fondo.
-    await icona.hover();
-    await page.locator('#altro .dash-altro-cella', { has: page.locator('.dash-altro-app[data-id="mazzi"]') }).locator('.dash-altro-rimetti').click();
+    // Dal suo tasto destro si rimettono, in fondo.
+    await icona.click({ button: 'right' });
+    await menuDi(page).scegli('Rimetti nella home');
     await expect.poll(() => ordineDestra(page)).toEqual(['editor', 'suggerimenti', 'rapide', 'mazzi']);
 
     // E si ritolgono, e l'Editor va in fondo: dopo il riavvio è tutto com'era.
@@ -208,10 +207,9 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono in «alt
     app = await lancia();
     page = await home(app);
     expect(await ordineDestra(page)).toEqual(['suggerimenti', 'editor', 'rapide']);
-    await fuoriVista(page);
     await expect(page.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeVisible();
 
-    // Trascinata da «altro» nella colonna, torna dove la lascio.
+    // Trascinata dalla griglia nella colonna, torna dove la lascio.
     await page.locator('#altro .dash-altro-app[data-id="mazzi"]').dragTo(page.locator('#tieni .dash-carta[data-tipo="suggerimenti"]'), { targetPosition: { x: 60, y: 6 } });
     await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'suggerimenti', 'editor', 'rapide']);
   } finally {
@@ -387,7 +385,8 @@ test('un lavoro lungo in un’altra scheda compare a sinistra; «Vai» porta lì
 
 test('sulle carte di destra il clic fa quello che fa Invio', async ({ app }) => {
   const page = await home(app);
-  await page.locator('#tieni .dash-carta[data-tipo="editor"]').click({ position: { x: 150, y: 20 } });
+  // Lontano da «apri nel filo», in alto a destra: con la griglia sopra (#2781) la colonna scorre ed è più stretta.
+  await page.locator('#tieni .dash-carta[data-tipo="editor"]').click({ position: { x: 60, y: 20 } });
   await finestraCon(app, 'filo://editor/editor.html');
 });
 
@@ -466,8 +465,9 @@ test('una carta di sinistra che non si trova: Filo riceve tutte le carte con la 
   expect(chiavi).toHaveLength(3);
   for (const k of chiavi) expect(esito).toContain(k);
   expect(esito).not.toContain('"lavoro');
-  // Nel «+» stanno anche i tasti fuori vista (#2372): di serie il Profilo.
-  expect(esito).toContain('"altro":["Mazzi","Profilo"]');
+  // La carta tolta è un'app della griglia (#2781), e il «+» di serie è vuoto.
+  expect(esito).toContain('"altro":[]');
+  expect(esito).toMatch(/"griglia":\[[^\]]*"Mazzi"/);
   expect(esito).not.toMatch(/destra[^\]]*Mazzi/);
 });
 
@@ -635,10 +635,10 @@ test('una finestra incognito mostra le carte di destra come le ha disposte l’u
 
   const inc = await homeIncognito(app, shell, normale);
   await expect.poll(() => ordineDestra(inc)).toEqual(disposta);
-  await fuoriVista(inc);
   await expect(inc.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeVisible();
   // E quello che si muove lì resta lì.
-  await inc.locator('#altro .dash-altro-app[data-id="mazzi"] + .dash-altro-rimetti').click();
+  await inc.locator('#altro .dash-altro-app[data-id="mazzi"]').click({ button: 'right' });
+  await menuDi(inc).scegli('Rimetti nella home');
   await expect(inc.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(1);
   await normale.reload();
   await expect(normale.locator('#tieni .dash-carta').first()).toBeVisible({ timeout: 10_000 });

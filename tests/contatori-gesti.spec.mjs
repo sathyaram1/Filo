@@ -165,7 +165,7 @@ test('le carte della home: l’uso per colonna e gesto, le mosse scritte dal mai
   await expect.poll(() => conto(app, 'carta_home', 'tutte', 'ripristina'), { timeout: 8_000 }).toBe(1);
   expect(await conto(app, 'ripristino', 'carte_home')).toBe(1);
 
-  const ora = home.locator('#sistema .dash-sis-voce[data-voce="ora"]');
+  const ora = home.locator('#altro .dash-sis-voce[data-voce="ora"]');
   await expect(ora).toBeVisible({ timeout: 10_000 });
   await ora.click();
   await expect.poll(() => conto(app, 'riquadro_sistema', 'ora', 'clic'), { timeout: 8_000 }).toBe(1);
@@ -194,7 +194,7 @@ test('i trascinamenti nella home: da dove a dove e se è servito, e quelli lasci
     carta.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt2 }));
     carta.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt2 }));
     // La voce dell'ora presa dalla chat: trascinata in chat, e posata lì.
-    const ora = document.querySelector('#sistema .dash-sis-voce[data-voce="ora"]');
+    const ora = document.querySelector('#altro .dash-sis-voce[data-voce="ora"]');
     const dt4 = new DataTransfer();
     ora.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt4 }));
     campo.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt4 }));

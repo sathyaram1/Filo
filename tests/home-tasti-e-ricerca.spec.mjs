@@ -1,6 +1,6 @@
-// #2372 — i tasti di «altro» si compongono (si spostano, vanno nel «+» fisso e ne tornano, anche dopo il riavvio e a
-// parole), e la ricerca nel filo è un tasto: prende la colonna, mostra al centro il risultato scelto, Esc la chiude e
-// il fuoco torna nella chat. Le foto (chiara, scura, col «+» aperto, con la ricerca) vanno in tests/.shots/.
+// #2372, #2781 — i tasti della griglia si compongono (si spostano, vanno nel «+» fisso e ne tornano, anche dopo il
+// riavvio e a parole), e la ricerca nel filo è un tasto: prende la colonna, mostra al centro il risultato scelto, Esc la
+// chiude e il fuoco torna nella chat. Le foto (chiara, scura, col «+» aperto, con la ricerca) vanno in tests/.shots/.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
 import { _electron as electron } from '@playwright/test';
@@ -43,14 +43,14 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
   let app = await lancia();
   try {
     let page = await casa(app);
-    // Di serie: la ricerca e le impostazioni in vista, il profilo nel «+».
-    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni']);
-    await expect(fuori(page, 'profilo')).toHaveCount(1);
-    await expect(page.locator('#altroPiu')).toHaveText(/1/);
+    // Di serie (#2781) tutti i tasti sono nella griglia, profilo compreso, e il «+» è vuoto.
+    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni', 'profilo']);
+    await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
     await page.screenshot({ path: join(SHOTS, '2372-tasti-chiara.png') });
 
     await tasto(page, 'impostazioni').dragTo(page.locator('#altroPiu'));
-    await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca']);
+    await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'profilo']);
+    await expect(page.locator('#altroPiu')).toHaveText(/1/);
     await apriPiu(page);
     await expect(fuori(page, 'impostazioni')).toBeVisible();
     await page.screenshot({ path: join(SHOTS, '2372-piu-aperto.png') });
@@ -58,7 +58,7 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     // Il «+» non si trascina: lasciato sopra la ricerca non cambia niente, e resta l'ultimo.
     expect(await page.locator('#altroPiu').getAttribute('draggable')).toBe('false');
     await page.locator('#altroPiu').dragTo(tasto(page, 'cerca'));
-    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca']);
+    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'profilo']);
     await expect(page.locator('.dash-altro-griglia.vista > .dash-altro-cella').last().locator('#altroPiu')).toHaveCount(1);
     await page.locator('#altroPiu').click({ button: 'right' });
     expect(await menuDi(page).haVoce('Metti nel «+»')).toBe(false);
@@ -68,13 +68,13 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     app = await lancia();
     page = await home(app);
     await expect(page.locator('#altroPiu')).toBeVisible({ timeout: 10_000 });
-    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca']);
+    expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'profilo']);
     await apriPiu(page);
-    // Dal «+» lo riporto in colonna, davanti alla ricerca.
-    await fuori(page, 'impostazioni').dragTo(tasto(page, 'cerca'), { targetPosition: { x: 6, y: 20 } });
-    await expect.poll(() => inVista(page)).toEqual(['impostazioni', 'cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca']);
+    // Dal «+» lo riporto sulla ricerca: prende il suo posto, e la ricerca va nel primo posto libero.
+    await fuori(page, 'impostazioni').dragTo(tasto(page, 'cerca'));
+    await expect.poll(() => inVista(page)).toEqual(['impostazioni', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'cerca', 'profilo']);
     await expect(fuori(page, 'impostazioni')).toHaveCount(0);
-    await expect(page.locator('#altroPiu')).toHaveText(/1/);
+    await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
   } finally {
     await chiudiApp(app);
     try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
@@ -90,7 +90,7 @@ test('tasto destro su un tasto: sposta, metti nel «+», rimetti in vista; e a p
   await expect(menu.principale).toBeVisible();
   expect(await menu.vociScritte()).toEqual(['Apri Memorie', 'Sposta prima', 'Sposta dopo', 'Metti nel «+»', 'Assegna una lettera']);
   await menu.scegli('Sposta prima');
-  await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'cronologia', 'scaricamenti', 'bacheca', 'impostazioni']);
+  await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'cronologia', 'scaricamenti', 'bacheca', 'impostazioni', 'profilo']);
   await tasto(page, 'cronologia').click({ button: 'right' });
   await menu.scegli('Metti nel «+»');
   await expect.poll(() => inVista(page)).not.toContain('cronologia');
@@ -188,7 +188,7 @@ test('#2780 — il pannello del «+» ha la sua X: la chiude col mouse e da tast
   const x = page.locator('#altroFuori .dash-pannello-x');
   await expect(x).toBeVisible();
   await expect(x).toHaveAttribute('title', 'Chiudi');
-  await expect(fuori(page, 'profilo')).toBeVisible();
+  await expect(page.locator('#altroFuori .dash-altro-vuoto')).toBeVisible();
   await page.screenshot({ path: join(SHOTS, '2780-piu-x.png') });
   await x.click();
   await expect(page.locator('#altroFuori')).toBeHidden();
@@ -300,9 +300,9 @@ test('mouse o frecce su una pagina trovata aprono la sua riga di pagine; un altr
   await expect.poll(rigaAperta).toBe(false);
 });
 
-// #2372.1 — il tasto del Profilo porta la foto dell'account all'apertura della home, nel «+» e in vista, anche dopo
+// #2372.1 — il tasto del Profilo porta la foto dell'account all'apertura della home, in vista e nel «+», anche dopo
 // che i tasti si ridisegnano.
-test('col tasto del Profilo nel «+» o in vista c’è la foto dell’account, anche dopo un ridisegno dei tasti', async ({ app }) => {
+test('col tasto del Profilo in vista o nel «+» c’è la foto dell’account, anche dopo un ridisegno dei tasti', async ({ app }) => {
   test.setTimeout(60_000);
   const foto = await app.evaluate(() => globalThis.__filoCopieIcone.conserva(
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4YaMBAAL8AS3/gzpXAAAAAElFTkSuQmCC'));
@@ -324,9 +324,13 @@ test('col tasto del Profilo nel «+» o in vista c’è la foto dell’account, 
   }, foto);
   const page = await casa(app);
   const avatar = (sel) => sel.locator('img.account-avatar');
-  // All'apertura il Profilo sta nel «+», chiuso: la foto c'è già.
+  // All'apertura il Profilo sta nella griglia (#2781): la foto c'è già.
+  await expect(avatar(tasto(page, 'profilo'))).toHaveAttribute('src', foto);
+  await expect(tasto(page, 'profilo')).toHaveAttribute('aria-label', 'Profilo: Mario Rossi');
+  // Messo nel «+», il tasto ridisegnato ha la sua foto.
+  await tasto(page, 'profilo').click({ button: 'right' });
+  await menuDi(page).scegli('Metti nel «+»');
   await expect(avatar(fuori(page, 'profilo'))).toHaveAttribute('src', foto);
-  await expect(fuori(page, 'profilo')).toHaveAttribute('aria-label', 'Profilo: Mario Rossi');
   await apriPiu(page);
   await expect.poll(() => avatar(fuori(page, 'profilo')).evaluate((i) => i.naturalWidth)).toBe(1);
   // Rimesso in vista, il tasto ridisegnato ha la sua foto.
