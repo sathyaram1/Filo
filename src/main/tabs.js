@@ -79,6 +79,7 @@ const { AvvisoSchermoPieno, partiDellAvviso } = require('./avvisoSchermoPieno');
 const { PropostaEmail } = require('./propostaEmail');
 const { StratoDeiRiquadri } = require('./stratoDeiRiquadri');
 const { StratoDelMenu } = require('./stratoDelMenu');
+const { PagineNelleBolle } = require('./pagineNelleBolle');
 const Storia = require('./tabs/storia');
 const Arrivo = require('./tabs/arrivoPagina');
 const SchedeChiuse = require('./tabs/schedeChiuse');
