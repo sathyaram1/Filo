@@ -146,7 +146,7 @@ function vociScritte() {
     const conta = (etichetta, i) => {
       if (!etichetta.includes('${') && !DATI.has(etichetta)) out.push({ f: f.slice(ROOT.length + 1), etichetta, riga: riga(i) });
     };
-    for (const re of FORME) for (const m of testo.matchAll(re)) conta(m[2], m.index);
+    for (const re of FORME) for (const m of testo.matchAll(re)) conta(m[2], m.index + m[0].lastIndexOf(m[2]));
     for (const m of testo.matchAll(DUE)) { conta(m[2], m.index); conta(m[4], m.index); }
   }
   return out;
