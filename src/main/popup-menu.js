@@ -585,7 +585,6 @@ const testoHTML = (v) => String(v == null ? '' : v).replace(/[<>&"']/g, (ch) => 
 // righe che informano (`info: true`) e i dati (`dato: true`, o con `hint`). Regole: patterns/il-tasto-destro-e-a-icone.md.
 const RIGA_NOME_H = 28;
 const RIGA_INFO_H = 26;
-const SEP_NOME = ' · ';
 let aspetto = null;
 // Le Preferenze del tasto destro (grandezza delle icone, icone per riga): le segue a ogni cambio, come il movimento.
 function segui(settings) {
