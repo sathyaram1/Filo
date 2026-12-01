@@ -35,7 +35,9 @@ test('esplora 3', async ({ app }) => {
   await app.evaluate((_, l) => { globalThis.__sistemaFinto = l; }, { ...PIENO, bluetooth: null });
   await expect(page.locator('#altro [data-voce="bluetooth"]')).toBeHidden({ timeout: 15_000 });
   log.push('senza bluetooth ' + await mappa(page));
-  const btCella = await page.evaluate(() => { const c = [...document.querySelectorAll('#altro .dash-altro-griglia .dash-altro-cella')].find((x) => x.querySelector('[data-voce="bluetooth"]')); return c ? c.dataset.cella : null; });
+  const btCella = '9';
+  log.push('dom bt: ' + await page.evaluate(() => { const b = document.querySelector('[data-voce="bluetooth"]'); return b ? `${b.hidden} parent=${b.parentElement?.className}/${b.parentElement?.dataset.cella}` : 'assente'; }));
+  log.push('cella 9 classi ' + await cella(9).getAttribute('class'));
   log.push('cella del bluetooth nascosto ' + btCella + ' vuota=' + (btCella != null && await cella(btCella).evaluate((c) => c.classList.contains('vuota'))));
   // ci metto un'app
   if (btCella != null) {
