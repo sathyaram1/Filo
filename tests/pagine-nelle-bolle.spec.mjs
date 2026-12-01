@@ -157,7 +157,6 @@ e('runtime', !(window.chrome && window.chrome.runtime && window.chrome.runtime.s
 setTimeout(() => { try { document.getElementById('f').submit(); } catch (_) {} }, 300);
 setTimeout(() => { window.open('${u}/open'); location.href = '${u}/loc'; }, 600);
 document.getElementById('b').addEventListener('click', async () => {
-  window.open('${u}/open-clic');
   document.getElementById('dl').click();
   await no('geo', () => new Promise((ok, ko) => navigator.geolocation.getCurrentPosition(ok, ko)));
   await no('notifiche', () => Notification.requestPermission().then((r) => (r === 'granted' ? 1 : Promise.reject())));
