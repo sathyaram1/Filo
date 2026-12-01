@@ -511,6 +511,8 @@ function registerIpcHandlers() {
   const dettagliDelTetto = (err) => globalThis.SN_CHAT_ERRORS.dettagliDelTetto(err);
 
   ipcMain.handle('filo:message', async (event, msg) => {
+    // Una pagina nella chat (#2385) parla solo dalla sua porta, mai da qui.
+    if (event.sender && event.sender._filoPaginaBolla) return { ok: false, code: 'forbidden', error: 'forbidden' };
     const info = senderInfo(event);
     // In incognito avvolgiamo l'handler in runIncognito(): ogni lettura/scrittura
     // dello storage che ne discende (anche dopo await) finisce nell'overlay in
