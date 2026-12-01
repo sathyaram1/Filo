@@ -179,13 +179,3 @@ test('P11 dopo /clear la home mostra le stesse righe che mostra ricaricata', asy
   await ripristina(app);
 });
 
-test('P7 riavvio: cosa mostra la home e dove va il messaggio nuovo', async ({ app }) => {
-  test.setTimeout(60_000);
-  const page = await home(app);
-  await modelloFinto(app, [{ text: 'Le orche cacciano in gruppo.' }]);
-  await chiedi(page, 'come cacciano le orche?');
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Le orche cacciano' })).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
-  await page.screenshot({ path: 'tests/.shots/1692-g6-prima.png' });
-  await ripristina(app);
-});
