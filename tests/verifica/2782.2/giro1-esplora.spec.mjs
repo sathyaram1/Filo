@@ -41,7 +41,15 @@ async function apri(app, openTab, testServer, { errori = {}, tema = 'light' } = 
   }, { errori, tema });
   const page = await testServer.openReady(openTab, PAGINA, { pubblico: true });
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
-  await expect.poll(() => nelMondoDelMenu(app, page, 'globalThis.SN_DIZIONARIO.sbagliata("quseta")'), { timeout: 20_000 }).toBe(true);
+  // Il dizionario si chiede alla scheda: con lo strato acceso il mondo del menu è un altro documento.
+  const pronto = () => app.evaluate(({ BrowserWindow }, { u, mondo }) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      const tab = (win._filoTabs?.tabs || []).find((t) => { try { return t.view?.webContents?.getURL() === u; } catch (_) { return false; } });
+      if (tab) return tab.view.webContents.executeJavaScriptInIsolatedWorld(mondo, [{ code: '!!globalThis.SN_DIZIONARIO?.sbagliata("quseta")' }]);
+    }
+    return false;
+  }, { u: page.url(), mondo: MONDO });
+  await expect.poll(pronto, { timeout: 20_000 }).toBe(true);
   return page;
 }
 
