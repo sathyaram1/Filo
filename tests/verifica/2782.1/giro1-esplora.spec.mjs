@@ -71,7 +71,7 @@ test('linguetta col titolo lunghissimo: il menu non esce dalla finestra e il tit
 
 test('«+» della barra: a riposo «Nuova scheda», e la riga non cambia altezza', async ({ app, shell }) => {
   await shell.evaluate(() => {
-    const el = document.querySelector('#newTabBtn, .new-tab, [data-azione="nuova"], .tab-new') || document.querySelector('button[aria-label*="uova"]');
+    const el = document.getElementById('tab-new');
     const r = el.getBoundingClientRect();
     el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: Math.round(r.left + 3), clientY: Math.round(r.top + 3) }));
   });
