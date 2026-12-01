@@ -1100,7 +1100,7 @@ class BarraLaterale {
       if (a && a.dentro && a.etichetta) voci.push({ label: a.etichetta, disabled: true, info: true });
       voci.push({ ...apriQui, label: a && a.dentro ? 'Apri il menu del profilo' : 'Accedi', verbo: 'openTab', icon: 'user' });
     } else if (comando === 'settings') {
-      // La rotella è di Preferenze, come sulla home: il menu Impostazioni si apre dalla sua freccia.
+      // L'ingranaggio è di Preferenze, come sulla home: il menu Impostazioni ha la freccia di un menu che si apre.
       voci.push({ ...apriQui, label: 'Apri il menu Impostazioni', icon: 'caretDown' },
         { label: 'Preferenze', verbo: 'settings', action: 'barra:pagina:preferenze' },
         { label: 'Regola la barra laterale…', verbo: 'settings', icon: 'sidebar', action: 'barra:pagina:regola' });
