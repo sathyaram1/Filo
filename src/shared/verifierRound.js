@@ -942,7 +942,7 @@
 
   /** I file di servizio li tocca ogni ramo e li accorda la fusione, le prove dei giri se ne vanno: non sono un incrocio. PURA. */
   function contaPerIncrocio(f) {
-    const p = percorsoPulito(f).replace(PREFISSO_SERVER, '');
+    const p = senzaRepo(percorsoPulito(f));
     return !!p && FILE_DI_SERVIZIO.indexOf(p) < 0 && !dentroProveGiro(p) && !dentroProveServer(p);
   }
 
