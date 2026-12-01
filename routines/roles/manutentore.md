@@ -206,8 +206,7 @@ Gestione → Automazioni.
    chiude con la prova. Un doppione di un lavoro non iniziato si unisce con lui in un pacchetto; un pacchetto già aperto
    non si allarga, ma uno nuovo può assorbire il vecchio (se non è iniziato) e il doppione.
 4. **La classe è il primo criterio, non un filtro.** Scegli prima per classe, poi guarda i rami vivi: un lavoro che
-   tocca i file probabili di un ramo vivo (`incroci <N>`, la stessa regola con cui il server fa aspettare le 3: i file
-   di servizio e le prove dei giri non contano) aspetta, in attesa di quel ramo o dopo nell'ordine, e intanto
+   tocca i file probabili di un ramo vivo (`incroci <N>`) aspetta, in attesa di quel ramo o dopo nell'ordine, e intanto
    entra uno di classe più bassa in un'area libera. `rami` e `incroci` leggono anche i rami di filo-security dal suo
    clone, che aggiornano da sé in sola lettura; se il clone manca o non si aggiorna lo dicono: allora i lavori del
    server li decidi alla cieca. Un compito può stare davanti a un feedback. **Un lavoro già iniziato non si mette in
