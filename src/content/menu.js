@@ -377,8 +377,34 @@
     g.classList.toggle('sn-menu-griglia-con-seguito', seguito);
   }
 
-  function place(root, x, y, opts) {
+  // Un separatore si vede solo fra due voci visibili (#2782.2): in fondo, in cima, sotto la riga della griglia o dopo un
+  // altro separatore resterebbe una linea su una fascia vuota. Si ricalcola a ogni posa: le righe compaiono dopo.
+  function separatoriFraVoci(root) {
+    let prima = null;
+    let inSospeso = null;
+    for (const n of root.children) {
+      if (n.classList.contains('sn-menu-sep')) {
+        n.classList.remove('sn-menu-sep-a-vuoto');
+        if (n.style.display === 'none') continue;
+        if (prima !== 'voce') { n.classList.add('sn-menu-sep-a-vuoto'); continue; }
+        prima = 'sep';
+        inSospeso = n;
+        continue;
+      }
+      if (n.getClientRects().length === 0) continue;
+      prima = n.classList.contains('sn-menu-griglia') ? null : 'voce';
+      inSospeso = null;
+    }
+    if (inSospeso) inSospeso.classList.add('sn-menu-sep-a-vuoto');
+  }
+
+  function confini(root) {
+    separatoriFraVoci(root);
     confineDellaGriglia(root);
+  }
+
+  function place(root, x, y, opts) {
+    confini(root);
     const keep = !!(opts && opts.keep);
     const { scale } = Place.applyCap(root);
     const vw = window.innerWidth, vh = window.innerHeight;
@@ -574,6 +600,7 @@
                 }
               }
               renderCorrection(wrap, { ...it, ...newProps }, cleanups);
+              confini(root);
             };
             const cleanup = it.onMount(wrap, update);
             if (typeof cleanup === 'function') cleanups.push(cleanup);
@@ -894,6 +921,7 @@
     activeMenu.subAnchor = anchorEl;
     activeMenu.subMode = 'anchor';
 
+    separatoriFraVoci(sub);
     placeSub(sub, anchorEl, 'anchor');
     sorveglia(sub);
     attachSubmenuHover(sub);
