@@ -47,11 +47,15 @@
 //   difesa per il problema di una parte. Quindi il lanciatore guarda prima le
 //   manopole del kernel che decidono la faccenda, e aggiunge `--no-sandbox`
 //   SOLO dove dicono di no. Su Ubuntu 22.04, su Fedora, su Arch, su Debian,
-//   Filo parte protetto come prima. Le manopole sono tre e sono tutte quelle
-//   che portano a «No usable sandbox!»:
+//   Filo parte protetto come prima. Le manopole sono tre:
 //     · apparmor_restrict_unprivileged_userns, la restrizione di Ubuntu 23.10+;
 //     · user/max_user_namespaces a zero;
 //     · unprivileged_userns_clone a zero, la forma vecchia di Debian e Arch.
+//   Un sistema irrigidito (SELinux, seccomp, un contenitore) nega lo stesso
+//   permesso senza toccarle: lì decide la prova diretta, `unshare --user`, che
+//   chiede al kernel proprio lo spazio dei nomi che chiederà Chromium. Sotto
+//   AppArmor la prova riesce e la gabbia muore dopo: per questo le manopole
+//   restano, e basta un no dei due per partire senza gabbia.
 //   Se un giorno Filo per Linux uscirà anche in un formato che si installa
 //   davvero (un .deb), lì la gabbia regge sempre e il lanciatore non serve.
 
