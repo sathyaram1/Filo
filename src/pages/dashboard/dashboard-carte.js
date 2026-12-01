@@ -1048,6 +1048,21 @@
   // Al primo incontro (#1661) della griglia si vedono solo le voci del computer: le altre app e il «+» tengono il posto,
   // invisibili.
   let ridotta = false;
+  let gira = false;
+  // Aperto, il pannello sale in vista nella colonna che scorre, ma non oltre il «+», che è la sua X (#2786.1).
+  function apriFuori(aperto) {
+    fuoriAperto = aperto;
+    gira = true;
+    disegnaAltro();
+    const col = aperto && altroEl.closest('.dash-right');
+    const pannello = col && altroEl.querySelector('#altroFuori');
+    const piu = col && altroEl.querySelector('#altroPiu');
+    if (!pannello || !piu) return;
+    const c = col.getBoundingClientRect();
+    const sotto = pannello.getBoundingClientRect().bottom + 8 - c.bottom;
+    const di = Math.min(sotto, piu.getBoundingClientRect().top - c.top);
+    if (di > 0) col.scrollBy({ top: di, behavior: movimentoRidotto() ? 'auto' : 'smooth' });
+  }
   function disegnaAltro() {
     const l = layout || C.predefinita();
     const celle = l.griglia.map((id) => (id ? appDi(id) : null));
@@ -1090,14 +1105,16 @@
     piu.setAttribute('aria-expanded', fuoriAperto ? 'true' : 'false');
     piu.setAttribute('aria-controls', 'altroFuori');
     piu.setAttribute('aria-label', 'Fuori vista');
-    piu.title = fuori.length ? `Fuori vista: ${fuori.map((v) => v.titolo).join(', ')}` : 'Fuori vista';
+    piu.title = fuoriAperto ? 'Chiudi' : fuori.length ? `Fuori vista: ${fuori.map((v) => v.titolo).join(', ')}` : 'Fuori vista';
+    if (gira) piu.classList.add('gira');
+    gira = false;
     piu.appendChild(icona('plus', 20));
     piu.appendChild(el('span', 'dash-altro-nome', fuori.length ? String(fuori.length) : ' '));
-    piu.addEventListener('click', () => { fuoriAperto = !fuoriAperto; disegnaAltro(); });
+    piu.addEventListener('click', () => apriFuori(!fuoriAperto));
     piu.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       apriMenu(e.clientX, e.clientY, [
-        { etichetta: fuoriAperto ? 'Chiudi i tasti fuori vista' : 'Mostra i tasti fuori vista', fai: () => { fuoriAperto = !fuoriAperto; disegnaAltro(); } },
+        { etichetta: fuoriAperto ? 'Chiudi i tasti fuori vista' : 'Mostra i tasti fuori vista', fai: () => apriFuori(!fuoriAperto) },
         { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
       ]);
     });
@@ -1107,22 +1124,6 @@
     const pannello = el('div', 'dash-altro-fuori');
     pannello.id = 'altroFuori';
     pannello.hidden = !fuoriAperto;
-    // La X chiude il pannello come il «+» (#2780); il fuoco torna sul «+», che lo riapre.
-    const testa = el('div', 'dash-altro-fuori-testa');
-    const x = el('button', 'dash-pannello-x');
-    x.type = 'button';
-    x.id = 'altroFuoriChiudi';
-    x.title = 'Chiudi';
-    x.setAttribute('aria-label', 'Chiudi i tasti fuori vista');
-    x.appendChild(icona('close', 14));
-    x.addEventListener('click', (e) => {
-      fuoriAperto = false;
-      disegnaAltro();
-      const p = e.detail === 0 && document.getElementById('altroPiu');
-      if (p) p.focus({ preventScroll: true });
-    });
-    testa.appendChild(x);
-    pannello.appendChild(testa);
     if (fuori.length) {
       const g = el('div', 'dash-altro-griglia');
       for (const v of fuori) g.appendChild(voceAltro(v, 'fuori'));

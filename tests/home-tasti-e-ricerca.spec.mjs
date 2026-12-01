@@ -182,11 +182,14 @@ test('la ricerca è un tasto: prende la colonna, le frecce mostrano il risultato
   await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('input');
 });
 
+// La X è il «+» aperto, ruotato (#2786.1): una riga sola per un'icona sola costava spazio su una finestra bassa.
 test('#2780 — il pannello del «+» ha la sua X: la chiude col mouse e da tastiera, e il «+» la riapre', async ({ app }) => {
   const page = await casa(app);
   await apriPiu(page);
-  const x = page.locator('#altroFuori .dash-pannello-x');
+  const x = page.locator('#altroPiu');
   await expect(x).toBeVisible();
+  // Col puntatore sopra il title lo tiene l'etichetta di Filo: si legge da fuori.
+  await page.mouse.move(5, 5);
   await expect(x).toHaveAttribute('title', 'Chiudi');
   await expect(page.locator('#altroFuori .dash-altro-vuoto')).toBeVisible();
   await page.screenshot({ path: join(SHOTS, '2780-piu-x.png') });
@@ -195,7 +198,7 @@ test('#2780 — il pannello del «+» ha la sua X: la chiude col mouse e da tast
   await expect(page.locator('#altroPiu')).toHaveAttribute('aria-expanded', 'false');
 
   await apriPiu(page);
-  await page.locator('#altroFuori .dash-pannello-x').focus();
+  await page.locator('#altroPiu').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#altroFuori')).toBeHidden();
   await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('altroPiu');

@@ -407,13 +407,18 @@ body { container: dash-pagina / inline-size; }
 .dash-altro-rimetti:hover { transform: scale(1.1); }
 .dash-altro-app.presa { opacity: 0.4; }
 .dash-altro-app .account-avatar { display: block; width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
-/* Il «+» (#2372): fisso nell'ultimo posto, apre quelli fuori vista; il numero dice quanti sono. */
+/* Il «+» (#2372): fisso nell'ultimo posto, apre quelli fuori vista; il numero dice quanti sono. Aperto, ruota e
+   diventa la X che li chiude (#2780): nessuna riga in più per un'icona sola (#2786.1). */
 .dash-altro-piu { color: var(--dash-ink-mute); }
 .dash-altro-piu[aria-expanded="true"] { background: var(--dash-line); color: var(--dash-ink); }
+.dash-altro-piu[aria-expanded="true"] .dash-carta-ico { transform: rotate(45deg); }
+.dash-altro-piu.gira .dash-carta-ico { animation: dash-piu-apre calc(0.18s * var(--sn-motion, 1)) ease; }
+.dash-altro-piu.gira[aria-expanded="false"] .dash-carta-ico { animation-name: dash-piu-chiude; }
+@keyframes dash-piu-apre { from { transform: rotate(0deg); } to { transform: rotate(45deg); } }
+@keyframes dash-piu-chiude { from { transform: rotate(45deg); } to { transform: rotate(0deg); } }
+@media (prefers-reduced-motion: reduce) { .dash-altro-piu.gira .dash-carta-ico { animation: none; } }
 .dash-altro-piu.bersaglio { background: var(--dash-line-strong); color: var(--dash-accent); }
-.dash-altro-fuori { margin-top: 2px; }
-.dash-altro-fuori-testa { display: flex; align-items: center; gap: 2px; }
-.dash-altro-fuori-testa::before { content: ""; flex: 1; height: 1px; background: var(--dash-line); }
+.dash-altro-fuori { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--dash-line); }
 .dash-altro-vuoto { padding: 6px 4px; font-size: 11.5px; color: var(--dash-ink-mute); }
 
 /* Menu del tasto destro sulle carte: stesse voci, stessa animazione al passaggio del puntatore. */
@@ -550,7 +555,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px;
   color: var(--dash-accent);
 }
-/* La X dei pannelli della colonna destra (#2780): la stessa per la ricerca e per i tasti fuori vista. */
+/* La X della ricerca (#2780); quella dei tasti fuori vista è il «+» stesso, ruotato. */
 .dash-pannello-x {
   display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0;
   border: none; border-radius: 50%; background: transparent; color: var(--dash-ink-mute); cursor: pointer;
@@ -558,7 +563,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 }
 .dash-pannello-x:hover, .dash-pannello-x:focus-visible { background: var(--dash-line); color: var(--dash-ink); outline: none; }
 .dash-pannello-x svg { display: block; }
-.dash-pannello-x .dash-carta-ico { color: inherit; }
 .dash-cerca-input {
   flex: 1; min-width: 0; border: none; outline: none; background: transparent;
   font: inherit; font-size: 13px; color: var(--dash-ink);
