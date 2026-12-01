@@ -110,6 +110,7 @@ for (const tema of ['light', 'dark']) {
     const menu = await tastoDestroSulSegno(page, 'parti');
     await expect(menu.primaCorrezione).toContainText('parte');
     await controllaCoda(page, menu, `rapido-${tema}`);
+    await codaDellaFreccia(page, menu, `rapido-${tema}-freccia`);
   });
 }
 
