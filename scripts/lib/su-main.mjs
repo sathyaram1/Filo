@@ -241,9 +241,10 @@ export function fileConRepo(r, f) {
  * (SN_VERIFIER_ROUND.fileComuni). PURA. → [{ ramo, repo, feedback, comuni }]
  */
 export function incroci(rami, file) {
+  const R = regoleDeiFile();
   return (Array.isArray(rami) ? rami : [])
     .map((r) => ({ ramo: r.ramo, repo: r.repo || 'app', feedback: r.feedback || [],
-      comuni: globalThis.SN_VERIFIER_ROUND.fileComuni(file, { repo: r.repo || 'app', file: r.file, fileNuovi: r.fileNuovi }) }))
+      comuni: R.fileComuni(file, { repo: r.repo || 'app', file: r.file, fileNuovi: r.fileNuovi }) }))
     .filter((r) => r.comuni.length);
 }
 
