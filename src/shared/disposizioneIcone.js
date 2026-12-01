@@ -41,7 +41,7 @@
     transcribe: v('Trascrivi', 'transcribe', 'r', 'trascrivere', ['trascrivi']),
     saveForLater: v('Per dopo', 'saveForLater', 'd', 'tenere per dopo'),
     share: v('Condividi', 'share', 'p', 'condividere', ['condividi', 'invia']),
-    redeemInvite: v('Invito', 'gift', 'u', 'usare l\'invito', ['usa']),
+    redeemInvite: v('Invito', 'ticket', 'u', 'usare l\'invito', ['usa']),
     playPause: v('Riproduci', 'play', 'k', 'riprodurre', ['riproduci']),
     mute: v('Audio', 'volume', 'm', 'accendere o spegnere l\'audio'),
     speed: v('Velocità', 'timer', 'e', 'cambiare la velocità'),
