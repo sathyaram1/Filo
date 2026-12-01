@@ -356,11 +356,16 @@ test('#974.1 uno scambio lungo dell’Editor aperto nella home vuota scorre con 
   });
   const riaperta = await openTab(`filo://dashboard/dashboard.html?chat=${id}`);
   await expect(riaperta.locator('.dash-riga-app-msg').first()).toBeVisible({ timeout: 10_000 });
-  const scorrono = () => riaperta.evaluate(() => [...document.querySelectorAll('body *')].filter((el) => {
-    const s = getComputedStyle(el);
-    return /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1 && el.offsetParent !== null;
-  }).map((el) => el.id || el.className));
-  expect(await scorrono()).toHaveLength(1);
+  // Due barre affiancate vuol dire un riquadro che scorre dentro un altro che scorre: le colonne ai lati scorrono per
+  // conto loro quando la finestra è bassa, e non contano.
+  const annidati = () => riaperta.evaluate(() => {
+    const scorre = (el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1 && el.offsetParent !== null;
+    return [...document.querySelectorAll('body *')].filter((el) => scorre(el) && el.parentElement && el.parentElement.closest('*')
+      && [...document.querySelectorAll('body *')].some((sopra) => sopra !== el && sopra.contains(el) && scorre(sopra)))
+      .map((el) => el.id || el.className);
+  });
+  expect(await riaperta.locator('#bubbles').evaluate((b) => b.scrollHeight > b.clientHeight + 1), 'lo scambio lungo scorre col filo').toBe(true);
+  expect(await annidati()).toEqual([]);
   mkdirSync(SHOTS, { recursive: true });
   await riaperta.screenshot({ path: `${SHOTS}/1692-scambio-lungo.png` });
 });
