@@ -221,7 +221,7 @@
         if (r.state === 'paused') acts.push(['Riprendi', () => resume(r)]);
         else acts.push(['Pausa', () => pause(r)]);
       }
-      acts.push(['Annulla', () => cancel(r)]);
+      acts.push(['Annulla', () => cancel(r), 'cancel']);
     } else if (r.state === 'completed') {
       // Senza il file «Apri file» non ha niente da aprire: restano la cartella e «Ri-scarica».
       if (!r.missing) acts.push(['Apri file', () => openFile(r)]);
