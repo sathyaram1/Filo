@@ -255,22 +255,23 @@
 
   // `tipo`: chi esegue. 'finestra' la fa il main, 'pagina' il content script della scheda, 'aiuto' il pannello
   // Aiuto della scheda, con l'aspetto che dice cosa farà il clic (aspettoAiuto).
-  // Le etichette sono quelle del registro della pagina (menuIcons.js): la sentinella le tiene uguali.
+  // Le etichette sono quelle del registro della pagina (menuIcons.js): la sentinella le tiene uguali. `verbo`: l'azione
+  // dell'elenco unico che l'icona fa, che le dà il tasto nel tasto destro (voceDellIcona).
   const ICONE = Object.freeze({
-    help: { icona: 'help', etichetta: 'menu_help', tipo: 'aiuto' },
-    translate: { icona: 'translate', etichetta: 'menu_global_translate', tipo: 'pagina' },
+    help: { icona: 'help', etichetta: 'menu_help', tipo: 'aiuto', verbo: 'help' },
+    translate: { icona: 'translate', etichetta: 'menu_global_translate', tipo: 'pagina', verbo: 'translate' },
     screenshot: { icona: 'screenshot', etichetta: 'menu_screenshot', tipo: 'pagina' },
     screenshotCrop: { icona: 'screenshotCrop', etichetta: 'menu_screenshot_crop', tipo: 'pagina' },
-    transcribe: { icona: 'transcribe', etichetta: 'menu_transcribe', tipo: 'pagina' },
-    share: { icona: 'share', etichetta: 'menu_share', tipo: 'pagina' },
-    saveForLater: { icona: 'saveForLater', etichetta: 'menu_save_for_later', tipo: 'pagina' },
+    transcribe: { icona: 'transcribe', etichetta: 'menu_transcribe', tipo: 'pagina', verbo: 'transcribe' },
+    share: { icona: 'share', etichetta: 'menu_share', tipo: 'pagina', verbo: 'share' },
+    saveForLater: { icona: 'saveForLater', etichetta: 'menu_save_for_later', tipo: 'pagina', verbo: 'saveForLater' },
     qrCode: { icona: 'qrCode', etichetta: 'menu_qr_code', tipo: 'pagina' },
     colorPicker: { icona: 'colorPicker', etichetta: 'menu_color_picker', tipo: 'pagina' },
     fullscreen: { icona: 'zoom', etichetta: 'menu_fullscreen', tipo: 'finestra' },
-    back: { icona: 'back', etichetta: 'menu_back', tipo: 'finestra' },
+    back: { icona: 'back', etichetta: 'menu_back', tipo: 'finestra', verbo: 'back' },
     forward: { icona: 'forward', etichetta: 'menu_forward', tipo: 'finestra' },
-    reload: { icona: 'reload', etichetta: 'menu_reload', tipo: 'finestra' },
-    closeTab: { icona: 'close', etichetta: 'menu_close_tab', tipo: 'finestra' },
+    reload: { icona: 'reload', etichetta: 'menu_reload', tipo: 'finestra', verbo: 'reload' },
+    closeTab: { icona: 'close', etichetta: 'menu_close_tab', tipo: 'finestra', verbo: 'close' },
     newTab: { icona: 'filoLogo', etichetta: 'menu_new_tab', tipo: 'finestra' },
     incognito: { icona: 'incognito', etichetta: 'menu_incognito', tipo: 'finestra' },
     openOptions: { icona: 'models', etichetta: 'menu_open_options', tipo: 'finestra' },
