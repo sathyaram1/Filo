@@ -100,9 +100,9 @@
 }
 
 /* Il menu a icone (#2555): una griglia sola, il «+» in fondo che apre le rare sotto, nello stesso menu, e la riga del
-   nome. Bersaglio di ogni icona almeno 32 px; dimensione e colonne da Preferenze (--sn-icona, --sn-colonne). */
+   nome. Dimensione e colonne da Preferenze (--sn-icona, --sn-colonne); la cella (--sn-cella) la calcola la forma unica
+   del menu a icone (disposizioneIcone.js), la stessa del menu della finestra: 34px è quella dell'icona di serie. */
 .sn-menu-griglia {
-  --sn-cella: max(32px, calc(var(--sn-icona, 20px) + 14px));
   padding: 2px 6px 0;
   margin-bottom: 4px;
 }
