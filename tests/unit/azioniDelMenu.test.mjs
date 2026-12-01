@@ -193,4 +193,40 @@ test('una voce scritta prende il verbo che fa, non quello di una prima parola si
     'Sblocca e chiudi': 'close', 'Sblocca': 'lock', 'Solo owner': 'only', 'Sostituisci con "Rampa"': 'replace',
   };
   for (const [etichetta, verbo] of Object.entries(ATTESI)) assert.equal(D.verboDellEtichetta(etichetta)?.verbo, verbo, etichetta);
+  assert.deepEqual(D.voceScritta({ label: 'Sblocca e chiudi' }), { verbo: 'close', nome: 'Sblocca e chiudi', oggetto: '', icona: 'close', tasto: 'c' });
+});
+
+test('un\'icona della barra nel tasto destro tiene il suo nome intero e prende il tasto del verbo che fa (#2555.3)', () => {
+  const I18n = globalThis.SN_I18N;
+  const di = (id) => D.voceDellIcona(id, I18n.t(D.ICONE[id].etichetta));
+  assert.deepEqual(di('saveForLater'), { verbo: 'saveForLater', nome: 'Salva per dopo', oggetto: '', tasto: 'd' });
+  assert.deepEqual(di('newTab'), { verbo: '', nome: 'Nuova scheda', oggetto: '', tasto: '' });
+  assert.equal(di('closeTab').tasto, D.VERBI.close.tasto);
+  for (const [id, d] of Object.entries(D.ICONE)) if (d.verbo) assert.ok(D.VERBI[d.verbo], `${id}: il verbo «${d.verbo}» non è nell'elenco`);
+  // La barra laterale e il menu delle pagine la chiedono qui, senza farla indovinare all'etichetta.
+  assert.match(readFileSync(join(ROOT, 'src', 'main', 'barraLaterale.js'), 'utf8'), /barra:esegui', \.\.\.globalThis\.SN_DISPOSIZIONE_ICONE\.voceDellIcona\(id,/);
+  assert.match(readFileSync(join(ROOT, 'src', 'content', 'menuIcons.js'), 'utf8'), /Disp\.voceDellIcona\(id, r\.label\)/);
+});
+
+test('la forma del menu a icone vive in un posto: cella, righe pareggiate e riga del nome (#2555.3)', () => {
+  assert.equal(D.cellaDelMenu(14), 32);
+  assert.equal(D.cellaDelMenu(20), 34);
+  assert.equal(D.cellaDelMenu(28), 42);
+  assert.equal(D.colonneDelMenu(7, 6), 4);
+  assert.equal(D.colonneDelMenu(12, 6), 6);
+  assert.equal(D.colonneDelMenu(2, 6), 2);
+  assert.equal(D.colonneDelMenu(5, 3), 3);
+  assert.equal(D.rigaDelNome({ nome: 'Duplica', oggetto: 'la scheda', tasto: 'u' }), 'Duplica · la scheda · U');
+  assert.equal(D.rigaDelNome({ nome: 'Nuova scheda', tasto: '' }), 'Nuova scheda');
+  // I due menu che la disegnano (le pagine e la finestra) la chiedono qui e non ne tengono una copia.
+  const finestra = readFileSync(join(ROOT, 'src', 'main', 'popup-menu.js'), 'utf8');
+  const pagine = readFileSync(join(ROOT, 'src', 'content', 'menu.js'), 'utf8');
+  const css = readFileSync(join(ROOT, 'src', 'styles', 'menu.css'), 'utf8');
+  for (const [nome, testo] of [['popup-menu.js', finestra], ['menu.js', pagine]]) {
+    for (const f of ['cellaDelMenu', 'colonneDelMenu', 'rigaDelNome']) assert.match(testo, new RegExp(`\\.${f}\\(`), `${nome}: non chiede ${f}`);
+    assert.doesNotMatch(testo, /Math\.ceil\(\w+ \/ Math\.ceil\(/, `${nome}: pareggia le righe per conto suo`);
+    assert.doesNotMatch(testo, /Math\.max\(32,|\+ 14\)/, `${nome}: calcola la cella per conto suo`);
+    assert.doesNotMatch(testo, /join\(SEP_NOME\)|\]\.filter\(Boolean\)\.join\(' · '\)/, `${nome}: compone la riga del nome per conto suo`);
+  }
+  assert.doesNotMatch(css, /--sn-cella:\s*max\(/, 'menu.css: calcola la cella per conto suo');
 });
