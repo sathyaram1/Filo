@@ -637,7 +637,8 @@ function partiDellaGriglia(entries) {
   const m = misure();
   const n = Math.max(1, voci.length);
   const colonne = Math.min(m.colonne, Math.ceil(n / Math.ceil(n / m.colonne)));
-  return { voci, info, righe, colonne, file: Math.ceil(n / colonne), m };
+  const riposo = String((entries && entries[0] && entries[0].oggetto) || '').replace(/\s+/g, ' ').trim();
+  return { voci, info, righe, colonne, file: Math.ceil(n / colonne), m, riposo };
 }
 const dettoDi = (v) => [v.nome, v.oggetto, v.tasto ? v.tasto.toUpperCase() : ''].filter(Boolean).join(SEP_NOME);
 function misuraGriglia(entries) {
