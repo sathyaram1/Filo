@@ -55,9 +55,11 @@ Gestione).
   px e fa Incolla dal main).
 - Le azioni di ogni contesto e chi le esegue: `azioniDelContesto` in `src/content/content.js`.
 - Grandezza delle icone e colonne: `menuIcone` nelle impostazioni (Preferenze → Avanzate → Tasto destro, e a parole).
-- Il tasto destro della barra delle schede (linguetta e «+») sta nella finestra del menu della shell
-  (`src/main/popup-menu.js`): `{ type: 'griglia' }` in testa alle voci lo fa a icone, con la riga del nome, le frecce e
-  il tasto singolo; `info: true` tiene testo una riga di stato; `subAction` è il menu dell'icona.
+- Il tasto destro della barra delle schede (linguetta e «+»), della barra laterale e degli avvisi sta nella finestra
+  del menu della shell (`src/main/popup-menu.js`): `{ type: 'griglia' }` in testa alle voci lo fa a icone dall'elenco
+  unico, con la riga del nome, le frecce, il tasto singolo e la grandezza e le colonne delle Preferenze (`segui`);
+  `info: true` tiene testo una riga di stato, `dato: true` una riga che è un dato (le pagine di Indietro); `subAction`
+  è il menu dell'icona.
 - I valori della dimensione della pagina sono gli scatti di Ctrl +/− (`scatti` in `src/shared/zoomPagina.js`).
 - Prove: `tests/menu-a-icone.spec.mjs`, `tests/menu-linguetta-icone.spec.mjs`.
 
