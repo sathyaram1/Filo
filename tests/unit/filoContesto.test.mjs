@@ -518,3 +518,20 @@ test('#974.1 la riga di una conversazione di un\'altra app riaperta nella home r
   assert.doesNotMatch(testi(FC.finestra(filo, { ora: ORA, ...TETTI, chatCorrente: 'oggi-b' })), /editor-vecchia/, 'senza riaprirla resta fuori');
   assert.match(testi(FC.finestra(filo, { ora: ORA, ...TETTI, chatCorrente: 'oggi-b', inVista: 'editor-vecchia' })), /editor-vecchia/);
 });
+
+test('#974.1 uscita di vista, la conversazione di un\'altra app lascia il tratto anche se l\'ancora la teneva', () => {
+  const riga = { chat: 'editor-vecchia', role: 'user', riga: true, text: '(conversazione nell\'Editor su «tesi»: si rilegge con filo(cerca) e id "editor-vecchia")', ts: fa(24 * 10), actions: [] };
+  const filo = [riga, ...filoDiProva()];
+  const testi = (f) => f.messaggi.map((x) => JSON.stringify(x.content)).join('\n');
+  const aperta = FC.finestra(filo, { ora: ORA, ...TETTI, chatCorrente: 'oggi-b', inVista: 'editor-vecchia' });
+  assert.deepEqual(aperta.ancora.riprese, ['editor-vecchia']);
+  const tenuta = FC.finestra(filo, { ora: ORA, ...TETTI, ancora: aperta.ancora, chatCorrente: 'nuova' });
+  assert.match(testi(tenuta), /editor-vecchia/, 'finché nessuno la toglie l\'ancora la tiene, come ogni ripresa');
+  const tolta = FC.finestra(filo, { ora: ORA, ...TETTI, ancora: aperta.ancora, chatCorrente: 'nuova', fuori: ['editor-vecchia'] });
+  assert.doesNotMatch(testi(tolta), /editor-vecchia/);
+  assert.equal(tolta.ancora.riprese, undefined);
+  const dopo = FC.finestra(filo, { ora: ORA, ...TETTI, ancora: tolta.ancora, chatCorrente: 'nuova' });
+  assert.doesNotMatch(testi(dopo), /editor-vecchia/, 'il turno dopo non la rimette');
+  // Riaperta in un'altra scheda, quella scheda la rimette davanti.
+  assert.match(testi(FC.finestra(filo, { ora: ORA, ...TETTI, ancora: tolta.ancora, chatCorrente: 'nuova', fuori: ['editor-vecchia'], inVista: 'editor-vecchia' })), /editor-vecchia/);
+});
