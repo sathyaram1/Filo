@@ -2309,6 +2309,9 @@
             return { label: a.label, onClick: () => api.tabs.open(`filo://downloads/downloads.html?rinomina=${encodeURIComponent(id)}`) };
           }
           return a;
+        }).map((t, i) => {
+          const v = opts.actions[i] && opts.actions[i].verbo;
+          return t && v && !t.verbo ? { ...t, verbo: v } : t;
         }),
       };
       if (allaChiusura) opts.alChiudere = allaChiusura;
