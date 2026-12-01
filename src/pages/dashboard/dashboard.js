@@ -498,6 +498,7 @@
   // Il centro è sempre il filo (#869): «home» vuol dire tornare in fondo, col campo pronto. `ricarica`: la vista è stata
   // ridisegnata da altri (l'accoglienza che finisce) e il filo si rilegge da capo.
   function goHome({ ricarica = false, nuova = false } = {}) {
+    if (nuova || ricarica) vistaApp(chatAppInVista, false);
     if (nuova && !ricarica) {
       closeCurrentChat({ fine: true });
       Term.nuovaChat(false);
