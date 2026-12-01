@@ -374,7 +374,7 @@
     }
     function esitoDi(a, failed, tipo) {
       if (String(tipo || '').toUpperCase() === 'FERMATA') return 'fallita';
-      if (a && a._confirm) return 'chiesta';
+      if (a && a._confirm && !a._rifiutata) return 'chiesta';
       return failed ? 'fallita' : 'ok';
     }
     function aggiungiEsito(seg, el) {
