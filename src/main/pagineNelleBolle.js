@@ -131,6 +131,7 @@ class PagineNelleBolle {
     wc.on('will-frame-navigate', (e) => { if (!e.isMainFrame) e.preventDefault(); });
     wc.on('will-redirect', (e) => e.preventDefault());
     wc.on('will-attach-webview', (e) => e.preventDefault());
+    wc.on('select-bluetooth-device', (e, _elenco, cb) => { e.preventDefault(); cb(''); });
     wc.on('enter-html-full-screen', () => { try { wc.executeJavaScript('document.exitFullscreen().catch(()=>{})'); } catch (_) {} });
     wc.on('input-event', (_e, input) => {
       if (!PB().eGesto(input)) return;
