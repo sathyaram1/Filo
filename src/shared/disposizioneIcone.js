@@ -114,7 +114,7 @@
     switchOff: v('Spegni', 'toggleOff', 's', 'spegnere', ['spegni']),
     install: v('Installa', 'install', 'i', 'installare', ['installa', 'riavvia e aggiorna']),
     decide: v('Decidi', 'question', 'd', 'decidere', ['decidi']),
-    shortcut: v('Tasto', 'keycap', 't', 'scegliere il tasto', ['assegna una lettera', 'cambia lettera', 'cambia la lettera',
+    shortcut: v('Tasto', 'keycap', 'l', 'scegliere il tasto', ['assegna una lettera', 'cambia lettera', 'cambia la lettera',
       'cambia la scorciatoia']),
     country: v('Paese', 'globe', 'p', 'aprire da un altro paese', ['apri da un altro paese', 'cambia paese']),
     stayLogged: v('Connesso', 'key', 'r', 'restare connesso', ['resta connesso', 'non restare connesso']),
