@@ -49,11 +49,10 @@ test('A conversazione dell’Editor di dieci giorni fa ritrovata con «Cerca nel
   console.log('riga trovata/aperta:', aperta);
   if (aperta === false) await riga.locator('.dash-riga-app-testa, [aria-expanded]').first().click();
   await page.screenshot({ path: `${SHOTS}/1692-g2-cercata-aperta.png` });
-  await modelloFinto(app, [{ text: 'Parlavate del capitolo.' }]);
   await page.keyboard.press('Escape');
   await chiedi(page, 'riassumimi questa conversazione');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Parlavate del capitolo' })).toBeVisible({ timeout: 10_000 });
-  const mandato = JSON.stringify((await chiamateAlModello(app))[0] || []);
+  const mandato = JSON.stringify((await chiamateAlModello(app))[1] || []);
   console.log('contiene id:', mandato.includes(id), 'contiene testo:', mandato.includes('digressioni'));
   expect(mandato.includes(id) || mandato.includes('digressioni')).toBe(true);
   await ripristina(app);
