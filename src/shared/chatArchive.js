@@ -615,6 +615,10 @@
       const IR = global.SN_IMMAGINI_RISPOSTA;
       const immagini = IR ? IR.perIlDisco(turn.immagini, text) : [];
       if (immagini.length) out.immagini = immagini;
+      // Le pagine della risposta (#2385): codice e stato del turno che le ha scritte, che alla riapertura decide ancora.
+      const PB = global.SN_PAGINE_BOLLE;
+      const pagine = PB ? PB.perIlDisco(turn.pagine) : [];
+      if (pagine.length) out.pagine = pagine;
       if (fonti.length) out.fonti = fonti;
       // Sotto un rifiuto del modello (#2923): le parole dell'utente, da cui chi disegna rifà riga e bottone.
       const uscita = global.SN_RIFIUTO_MODELLO ? global.SN_RIFIUTO_MODELLO.perIlDisco(turn.uscitaRifiuto) : null;
