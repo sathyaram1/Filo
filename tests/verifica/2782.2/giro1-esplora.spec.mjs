@@ -41,7 +41,7 @@ async function apri(app, openTab, testServer, { errori = {}, tema = 'light', mod
     };
     globalThis.SN_PROVIDERS.completeWithFallback = finto;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = finto;
-  }, { errori, tema });
+  }, { errori, tema, modello });
   const page = await testServer.openReady(openTab, PAGINA, { pubblico: true });
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   // Il dizionario si chiede alla scheda: con lo strato acceso il mondo del menu è un altro documento.
