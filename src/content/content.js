@@ -2291,8 +2291,8 @@
     const a = {};
     if (aiutoAcceso()) {
       a.help = {
-        // La scorciatoia di sempre, a menu chiuso, sotto il nome: il menu la insegna.
-        label: I18n.t('menu_help'), nota: Tasti.etichettaFilo(Tasti.scorciatoiaFilo('open-help-sidebar')),
+        // La scorciatoia di sempre, a menu chiuso, accanto al nome: il menu la insegna.
+        label: I18n.t('menu_help'), tasti: Tasti.etichettaFilo(Tasti.scorciatoiaFilo('open-help-sidebar')),
         onClick: () => { Popup.conta({ misura: 'strada', id: 'help', via: 'tasto_destro_altro' }); openSurface('help', () => openHelpSidebar()); },
       };
     }
