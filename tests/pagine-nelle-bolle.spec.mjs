@@ -434,11 +434,20 @@ test('la rotella sopra una pagina che non ha niente da scorrere fa scorrere la c
       while (s && !(s.scrollHeight > s.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
       return s ? Math.round(s.scrollTop) : -1;
     });
+    // La stessa rotella sopra la home, fuori dalla pagina, dice in che verso scorre la chat.
+    const colonna = await page.locator('#bubbles').boundingBox();
+    const b0 = await posto.boundingBox();
+    const s0 = await scorrimento();
+    await rotella(app, null, { x: Math.round(colonna.x + colonna.width / 2), y: Math.round(Math.max(colonna.y + 10, b0.y - 40)) });
+    await expect.poll(scorrimento, { timeout: 5000 }).not.toBe(s0);
+    const verso = Math.sign((await scorrimento()) - s0);
+    await posto.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
     const b = await posto.boundingBox();
     const s1 = await scorrimento();
     const t0 = Date.now();
     await rotella(app, id, { x: Math.round(b.width / 2), y: Math.round(Math.min(100, b.height / 2)) });
-    await expect.poll(scorrimento, { timeout: 5000, message: 'con il puntatore sopra la pagina la chat scorre' }).toBeLessThan(s1);
+    await expect.poll(async () => Math.sign((await scorrimento()) - s1), { timeout: 5000, message: 'con il puntatore sopra la pagina la chat scorre, nello stesso verso' }).toBe(verso);
     console.log(`[misura] rotella sopra la pagina → chat scorsa: ${Date.now() - t0} ms`);
   } finally {
     await ripristina(app);
