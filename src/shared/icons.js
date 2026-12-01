@@ -810,6 +810,65 @@
   const target =
     `<circle cx="12" cy="12" r="8.5"/>` +
     `<circle cx="12" cy="12" r="3"/>`;
+  // Le azioni del tasto destro hanno un disegno ciascuna (#2555.2): queste separano verbi che ne condividevano uno.
+  const cancel =
+    `<circle cx="12" cy="12" r="8.5"/>` +
+    `<path d="M9 9l6 6"/><path d="M15 9l-6 6"/>`;
+  const reopen =
+    `<path d="M4 13v6h16v-6"/>` +
+    `<path d="M12 15V4"/>` +
+    `<path d="M8 8l4-4 4 4"/>`;
+  const toggleOn =
+    `<rect x="2.5" y="7" width="19" height="10" rx="5"/>` +
+    `<circle cx="16.5" cy="12" r="2.5"/>`;
+  const toggleOff =
+    `<rect x="2.5" y="7" width="19" height="10" rx="5"/>` +
+    `<circle cx="7.5" cy="12" r="2.5"/>`;
+  const install =
+    `<path d="M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14"/>` +
+    `<path d="M12 3.5v11"/>` +
+    `<path d="M8 10.5l4 4 4-4"/>` +
+    `<path d="M8 17h8"/>`;
+  const keycap =
+    `<rect x="3.5" y="3.5" width="17" height="17" rx="3"/>` +
+    `<path d="M9 8v8"/><path d="M9 12l5-4"/><path d="M11 10.5L15 16"/>`;
+  const key =
+    `<circle cx="8" cy="15" r="4"/>` +
+    `<path d="M10.8 12.2L20 3"/><path d="M16.5 6.5l2.5 2.5"/><path d="M14 9l2 2"/>`;
+  const resume =
+    `<path d="M6 5.5v13"/>` +
+    `<path d="M10 5.5v13l9-6.5z"/>`;
+  const retry =
+    `<path d="M4 8.5A8 8 0 1 1 4 15.5"/>` +
+    `<path d="M4 4v5h5"/>` +
+    `<path d="M12 9v3.5"/><path d="M12 15.5h.01"/>`;
+  const redownload =
+    `<path d="M12 3v9"/>` +
+    `<path d="M8.5 8.5l3.5 3.5 3.5-3.5"/>` +
+    `<path d="M5 15a7 7 0 0 0 13.5 2.5"/>` +
+    `<path d="M19 21v-3.5h-3.5"/>`;
+  const hourglass =
+    `<path d="M6.5 3.5h11"/><path d="M6.5 20.5h11"/>` +
+    `<path d="M7.5 3.5c0 4.5 4.5 5.5 4.5 8.5s-4.5 4-4.5 8.5"/>` +
+    `<path d="M16.5 3.5c0 4.5-4.5 5.5-4.5 8.5s4.5 4 4.5 8.5"/>`;
+  const discuss =
+    `<path d="M14.5 10.5a1.5 1.5 0 0 1-1.5 1.5H7l-3.5 3V5A1.5 1.5 0 0 1 5 3.5h8A1.5 1.5 0 0 1 14.5 5z"/>` +
+    `<path d="M17.5 8.5H19A1.5 1.5 0 0 1 20.5 10v10l-3.5-3H11a1.5 1.5 0 0 1-1.5-1.5V15"/>`;
+  const ticket =
+    `<path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h14a1.5 1.5 0 0 1 1.5 1.5V10a2 2 0 0 0 0 4v2.5A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5V14a2 2 0 0 0 0-4z"/>` +
+    `<path d="M14 6v2"/><path d="M14 11v2"/><path d="M14 16v2"/>`;
+  const binOpen =
+    `<path d="M6 9l1 11h10l1-11"/>` +
+    `<path d="M3.5 6.5l15-3"/>` +
+    `<path d="M9.5 5.2l-.4-1.7 4.9-1 .4 1.7"/>` +
+    `<path d="M12 18v-5"/><path d="M9.8 15l2.2-2.2 2.2 2.2"/>`;
+  const checkAll =
+    `<path d="M2.5 12.5l4.5 4.5 9-10"/>` +
+    `<path d="M12 16l1 1 9-10"/>`;
+  const undoCorrection =
+    `<path d="M4 9h10a4.5 4.5 0 0 1 0 9h-3"/>` +
+    `<path d="M7.5 5.5L4 9l3.5 3.5"/>` +
+    `<path d="M3.5 21l2-1.5 2 1.5 2-1.5 2 1.5"/>`;
 
   // Ogni icona è una FUNZIONE (size) => stringa SVG: i consumer chiedono taglie diverse
   // (16 per la riga, 20 per la griglia) senza rifare il wrapper a mano.
