@@ -71,8 +71,7 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
   await expect(piu).toHaveAttribute('aria-expanded', 'false');
   await page.locator('#right').evaluate((c) => { c.scrollTop = 0; });
   await piu.click({ button: 'right' });
-  await page.locator('.sn-ctx-panel, .dash-menu').first().waitFor({ state: 'visible', timeout: 5_000 }).catch(() => {});
-  await page.getByText('Mostra i tasti fuori vista', { exact: true }).first().click();
+  await menuDi(page).scegli('Mostra i tasti fuori vista');
   await expect(page.locator('#altroFuori')).toBeVisible();
   await expect.poll(() => scoperto(fuori(page, 'profilo'))).toBe(true);
 
