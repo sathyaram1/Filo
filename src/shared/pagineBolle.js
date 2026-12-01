@@ -140,6 +140,6 @@
     MAX_HTML, MAX_TITOLO, MAX_FONTI, MAX_RICHIESTA, MAX_CHIEDI, MAX_PER_MESSAGGIO, SCHEMA, PARTIZIONE, CSP, LIMITI,
     TIPI_ESCLUSI, LETTURE,
     idValido, controllaPagina, titoloDi, statoDelTurno, perIlDisco, controllaChiedi, perIlModello, testoDallaPagina,
-    eGesto, gesti,
+    nataNellaPagina, sporca, eGesto, gesti,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
