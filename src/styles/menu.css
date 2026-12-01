@@ -98,6 +98,7 @@
   background: var(--sn-border);
   margin: 4px 0;
 }
+.sn-menu-sep.sn-menu-sep-a-vuoto { display: none !important; }
 
 /* Il menu a icone (#2555): una griglia sola, il «+» in fondo che apre le rare sotto, nello stesso menu, e la riga del
    nome. Bersaglio di ogni icona almeno 32 px; dimensione e colonne da Preferenze (--sn-icona, --sn-colonne). */
