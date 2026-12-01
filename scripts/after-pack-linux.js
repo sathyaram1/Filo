@@ -26,8 +26,11 @@
 //   non guarda niente, quindi chi ha integrato Filo naviga senza gabbia pure
 //   sulle macchine che la gabbia la concedono. Il lanciatore lo scarta e
 //   ridecide, così la gabbia si decide in un posto solo da qualunque strada si
-//   apra Filo. Chi ha davvero bisogno di spegnerla ha ancora la variabile
-//   d'ambiente ELECTRON_DISABLE_SANDBOX, che Electron legge da sé.
+//   apra Filo. Lo ascolta solo quando l'ha scritto una persona in un terminale
+//   (ingresso collegato a un terminale, che la voce di menu non ha): è la mossa
+//   che chiunque prova quando Filo non parte (#528.2). La variabile d'ambiente
+//   ELECTRON_DISABLE_SANDBOX, che Electron legge da sé, vale da ogni strada, e
+//   il foglietto del download la insegna.
 //
 // COSA FA
 //   Sposta il programma vero accanto, col suffisso `-bin`, e mette al suo posto
