@@ -160,7 +160,7 @@ test('tasto destro su Indietro e Avanti: le pagine della scheda dalla più vicin
   await pannelloFermo(barra);
   await barra.locator('#nav .ico[data-id="forward"]').click({ button: 'right' });
   menu = await menuAperto(app);
-  expect(await vociDelMenu(menu)).toEqual(['Pagina Beta', 'Pagina Gamma', 'Sposta in «Altro…»']);
+  expect(await vociDelMenu(menu)).toEqual(['Sposta in «Altro…»', 'Pagina Beta', 'Pagina Gamma']);
   await scegliNelMenu(menu, 'Pagina Gamma');
   await page.waitForURL(c);
 });
