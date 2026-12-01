@@ -579,6 +579,16 @@ test.describe('utente nuovo', () => {
     // Tolta come «dimentica»: resta fra le nascoste del quaderno, da dove si rimette.
     const nascoste = await app.evaluate(() => globalThis.SN_FILO_MEMORY.quaderno().then((q) => q.nascoste.map((n) => n.testo)));
     expect(nascoste).toContain(ANNA);
+
+    // Riaperta, la conversazione ricorda l'Annulla già usato: niente tasto da ripremere (#1685.8).
+    await expect.poll(() => app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => l.some((c) => c.messages
+      .some((m) => (m.esiti || []).some((v) => v.ridisegno && v.ridisegno.output && v.ridisegno.output.dimenticato === 'si'))))), { timeout: 10_000 })
+      .toBe(true);
+    await page.reload();
+    await page.waitForLoadState('domcontentloaded');
+    const riaperta = page.locator('.dash-lezione-accoglienza');
+    await expect(riaperta).toContainText('Non me lo ricordo più.', { timeout: 15_000 });
+    await expect(riaperta.getByRole('button')).toBeHidden();
   });
 
   test('con un testo incollato davanti torna il riquadro coi rischi', async ({ app, shell }) => {
