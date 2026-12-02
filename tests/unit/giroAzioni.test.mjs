@@ -97,10 +97,11 @@ test('una proposta già in attesa non riparte, anche se la copia arriva nello st
   const P = require(join(ROOT, 'src', 'main', 'services', 'giroAzioni.js'));
   const proposte = P.proposteInAttesa((a) => JSON.stringify([a.type, a.chiave, a.valore]));
   const partite = [];
-  const giro = async (azioni) => {
+  // `insieme`: partono tutte prima di ogni esito, come le letture di fila.
+  const giro = async (azioni, { insieme = false } = {}) => {
     const esiti = [];
     await eseguiGiro(azioni, {
-      ...opzioni(),
+      ...opzioni(insieme ? { lettura: () => true } : {}),
       contesto: [],
       avvia: async (a) => {
         if (proposte.giaInAttesa(a)) return P.RIPETUTA;
