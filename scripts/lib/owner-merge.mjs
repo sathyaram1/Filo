@@ -113,7 +113,7 @@ export function classifyOwnerMerge(status, body) {
   if (status === 200 && r.ok === false) {
     const reason = String(r.reason || '');
     if (reason === 'github_no_token') return { outcome: 'no_credential', reason };
-    if (reason === 'github_unreachable' || /^github_5/.test(reason)) return { outcome: 'unreachable', reason };
+    if (githubNonRisponde(reason)) return { outcome: 'unreachable', reason };
     return { outcome: 'fault', reason: reason || 'guasto senza motivo' };
   }
   // Una chiamata che non esiste (ancora) è il caso più probabile di tutti finché
