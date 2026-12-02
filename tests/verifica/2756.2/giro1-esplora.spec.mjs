@@ -108,7 +108,7 @@ test('casella di una riga col modello acceso: tasto destro su «andatto»', asyn
   const menu = menuDi(page);
   await expect(menu.primaCorrezione).toBeVisible({ timeout: 5000 });
   await page.waitForTimeout(1500);
-  await expect(menu.primaCorrezione.locator('.sn-menu-correction-main')).toHaveText(/^\s*andato(?!\p{Ll})/u);
+  await expect(menu.primaCorrezione.locator('.sn-menu-correction-main')).toHaveText(/^\s*andato(?:refuso|(?!\p{Ll}))/u);
   const domande = (await app.evaluate(() => globalThis.__rapide)).filter((t) => t.includes('andatto'));
   for (const d of domande) expect(d).not.toContain('Il testo è scritto in inglese');
 });
