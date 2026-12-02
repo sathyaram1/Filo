@@ -3518,10 +3518,14 @@ class TabManager {
     // Un invito chiesto da un riquadro della pagina (un pulsante che lo apre in un iframe nascosto) segue la regola della pagina intera (#664).
     wc.on('will-frame-navigate', (event) => fermaInvitoNelRiquadro(event, { win: this.win, wc }));
     wc.on('will-navigate', (event, url) => {
+      const fraFile = this._fileDaFile(tab, url);
       // «Riprova» della pagina «File non trovato» di questa scheda torna al suo file (#1905.3).
-      const daErrore = fileDellErrore(String(wc.getURL() || ''), wc);
-      const riprovaFile = !!daErrore && FileDelComputer.percorsoDi(daErrore) === FileDelComputer.percorsoDi(url);
-      const fraFile = this._fileDaFile(tab, url) || (riprovaFile && FileDelComputer.concessoDaLink(tab._fileConcesso, url));
+      const riprovaFile = FileDelComputer.riprovaDellErrore(String(wc.getURL() || ''), url, wc);
+      if (riprovaFile) {
+        event.preventDefault();
+        try { wc.loadURL(riprovaFile); } catch (_) {}
+        return;
+      }
       // Una pagina del computer non porta sul web quello che ha letto, nemmeno nell'indirizzo di un salto (#1905).
       if (!fraFile && FileDelComputer.inSessioneDiFile(wc) && WEB.test(String(url || ''))) {
         event.preventDefault();
