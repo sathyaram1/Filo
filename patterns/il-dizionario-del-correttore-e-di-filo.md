@@ -27,7 +27,8 @@ caricamento, più il delta che Chromium aggiunge al suo `.bdic`), l'inglese dai 
 `dictionary-en-gb`. Le lingue di serie le sceglie `spellLanguages.js` come per il browser: l'italiano sempre, l'inglese
 se è la lingua del sistema. L'inglese però si carica sempre (#2756). Una parola è sbagliata se nessuna lingua caricata
 la conosce: «feature» in una frase italiana è un prestito, non un errore. La lingua conta per le proposte e per il
-modello: la pagina la riconosce per riga (`lingueDelTesto` in `src/content/correttoreRegole.js`) dalle parole
+modello: la pagina la riconosce per frase (`lingueDelTesto` in `src/content/correttoreRegole.js`; #2756.2: in una
+riga italiana e inglese, «andatto» riceveva «mandatory») dalle parole grammaticali della frase, poi della riga, poi
 grammaticali, poi dal dizionario chiesto lingua per lingua (le risposte brevi: «great video! loved the ending»), poi
 dal testo intero e dalla lingua dichiarata dalla pagina; le lingue di serie valgono quando niente lo dice. La calcola un
 posto solo (`lingueDelCampo` in `src/content/spellcheck.js`) per dizionario, menu, modello e ciò che Filo impara. Una
