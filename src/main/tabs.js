@@ -27,6 +27,7 @@ const Permessi = require('./services/permessiPagine');
 const Downloads = require('./services/downloads');
 const ReteDiCasa = require('./services/homeNetwork');
 const FileDelComputer = require('./services/fileDelComputer');
+const { fileDellErrore } = FileDelComputer;
 const { avvisoIndirizzoFermato, avvisoSenzaRete } = require('./services/indirizzoFermato');
 const WEB = /^(?:https?|wss?):/i;
 const { navigazioneVersoFilo, paginaDeiBloccati } = require('./services/navigazioneVersoFilo');
@@ -3106,9 +3107,9 @@ class TabManager {
   }
 
   // ── la cronologia oltre la vista (src/main/tabs/storia.js) ──
-  _urlUtente(raw) {
+  _urlUtente(raw, wc = null) {
     const NE = globalThis.SN_NET_ERROR;
-    return (NE && NE.targetOf(raw)) || raw;
+    return (NE && NE.targetOf(raw)) || fileDellErrore(raw, wc) || raw;
   }
 
   // La pagina che la vista appena nata sta ancora caricando: fino al primo commit la sua cronologia è vuota.
@@ -3123,7 +3124,7 @@ class TabManager {
       const h = tab.view.webContents.navigationHistory;
       const entries = [];
       for (let i = 0; i < h.length(); i++) entries.push(h.getEntryAtIndex(i) || {});
-      return Storia.vociDellaVista(entries, h.getActiveIndex(), (u) => this._urlUtente(u), inArrivo);
+      return Storia.vociDellaVista(entries, h.getActiveIndex(), (u) => this._urlUtente(u, tab.view.webContents), inArrivo);
     } catch (_) { return Storia.vociDellaVista([], 0, (u) => u, inArrivo); }
   }
 
@@ -3204,6 +3205,11 @@ class TabManager {
     if (target) {
       this._segnaRiprova(tab, current);
       try { tab.view.webContents.loadURL(target); } catch (_) {}
+      return;
+    }
+    const file = fileDellErrore(current, tab.view.webContents);
+    if (file) {
+      try { tab.view.webContents.loadURL(file); } catch (_) {}
       return;
     }
     tab.view.webContents.reload();
@@ -3513,6 +3519,13 @@ class TabManager {
     wc.on('will-frame-navigate', (event) => fermaInvitoNelRiquadro(event, { win: this.win, wc }));
     wc.on('will-navigate', (event, url) => {
       const fraFile = this._fileDaFile(tab, url);
+      // «Riprova» della pagina «File non trovato» di questa scheda torna al suo file (#1905.3).
+      const riprovaFile = FileDelComputer.riprovaDellErrore(String(wc.getURL() || ''), url, wc);
+      if (riprovaFile) {
+        event.preventDefault();
+        try { wc.loadURL(riprovaFile); } catch (_) {}
+        return;
+      }
       // Una pagina del computer non porta sul web quello che ha letto, nemmeno nell'indirizzo di un salto (#1905).
       if (!fraFile && FileDelComputer.inSessioneDiFile(wc) && WEB.test(String(url || ''))) {
         event.preventDefault();
@@ -3611,6 +3624,14 @@ class TabManager {
       const NE = globalThis.SN_NET_ERROR;
       if (!NE) return;
       const failed = failedUrl || tab.url || '';
+      // Un file del computer che non si carica: collegamento a un file che non c'è, ricarica dopo averlo spostato,
+      // sessione riaperta. Una pagina bianca non dice niente (#1905.3).
+      if (isMainFrame && code !== -3 && /^file:/i.test(failed) && FileDelComputer.inSessioneDiFile(wc)) {
+        tab.url = failed;
+        const c = FileDelComputer.motivoDelFileNonCaricato(failed);
+        try { if (!wc.isDestroyed()) wc.loadURL(NE.buildUrl(failed, NE.FILE_CODE, c)); } catch (_) {}
+        return;
+      }
       if (!NE.shouldShowErrorPage({ code, failedUrl: failed, isMainFrame })) {
         // Fermato (Esc) o diventato uno scaricamento: quel «Riprova» non ha un esito da contare.
         if (isMainFrame && tab._riprova && tab._riprova.wc === wc) tab._riprova = null;
@@ -3723,11 +3744,7 @@ class TabManager {
 
     // #327 — l'URL che l'utente vede: con la pagina d'errore davanti, la scheda
     // è ancora "sul" sito fallito per titolo, sessione salvata e ricarica.
-    const userUrl = (raw) => {
-      const NE = globalThis.SN_NET_ERROR;
-      const target = NE && NE.targetOf(raw);
-      return target || raw;
-    };
+    const userUrl = (raw) => this._urlUtente(raw, wc);
     wc.on('did-start-loading', () => update({ loading: true }));
     wc.on('did-stop-loading', () => {
       update({
@@ -4874,7 +4891,7 @@ class TabManager {
       const h = wc.navigationHistory;
       for (let i = h.getActiveIndex(); i >= 1; i--) {
         const prima = (h.getEntryAtIndex(i - 1) || {}).url || '';
-        const gemelle = (NE.isErrorPageUrl(url) || NE.isErrorPageUrl(prima)) && this._urlUtente(prima) === this._urlUtente(url);
+        const gemelle = (NE.isErrorPageUrl(url) || NE.isErrorPageUrl(prima)) && this._urlUtente(prima, wc) === this._urlUtente(url, wc);
         if (!gemelle) return;
         h.removeEntryAtIndex(i - 1);
       }

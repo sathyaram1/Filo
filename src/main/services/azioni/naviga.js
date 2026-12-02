@@ -5,7 +5,7 @@ const PageRead = require('../pageRead');
 const { daFilo, origineDi, paginaNonDiFilo } = require('../handlers/origine');
 const SempreAperte = require('../sempreAperte');
 const FiloMem = globalThis.SN_FILO_MEMORY;
-const { winOf, targetWebTab, nomeDellaScheda, schedeLeggibili } = require('../handlersComuni');
+const { winOf, targetWebTab, nomeDellaScheda, schedeLeggibili, schedaDiFile } = require('../handlersComuni');
 const { chiediAllaPagina } = require('../domandaAllaPagina');
 const { getEffectiveSettings } = require('../impostazioniEffettive');
 const { contaZoomDallaChat, contaPaginaDallaChat, dallaChat } = require('../autonomiaFonti');
@@ -227,6 +227,7 @@ async function azioneSalvaPerDopo(action, { sender, schedeViste }) {
     tab = b.tab;
   } else tab = targetWebTab(sender).tab;
   if (!tab || tab.isInternal || !/^https?:\/\//i.test(tab.url || '')) {
+    if (schedaDiFile(tab)) return { executed: false, kept: true, output: { error: 'è un file del computer: «salva per dopo» vale per le pagine web, il file resta dov\'è' } };
     return { executed: false, kept: true, output: { error: 'nessuna pagina web da salvare: le schermate di Filo non si salvano per dopo' } };
   }
   const titolo = (await nomeDellaScheda())(tab);

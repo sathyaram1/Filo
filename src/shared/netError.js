@@ -15,6 +15,9 @@
   // «Apri comunque» al posto di «Riprova». `desc` dice chi lo ferma: 'blacklist' o 'lists'.
   const BLOCKED_CODE = 'blocked';
 
+  // Un file del computer che la sua scheda non trova (#1905.3). `desc`: 'assente' o 'illeggibile'.
+  const FILE_CODE = 'file';
+
   // Schemi che la pagina d'errore può ri-tentare ("Riprova"). Mai altro:
   // l'URL bersaglio arriva da query string e NON va navigato alla cieca
   // (filo://error?url=javascript:… non deve poter eseguire nulla).
@@ -49,9 +52,12 @@
     let params;
     try { params = new URL(String(url)).searchParams; } catch (_) { return null; }
     const rawTarget = params.get('url') || '';
+    const code = params.get('code') || '';
     return {
       target: isRetriableTarget(rawTarget) ? rawTarget : null,
-      code: params.get('code') || '',
+      // Mai in `target`: un file si riprova solo dentro la sessione del suo file, e lo decide il main (tabs.js).
+      file: code === FILE_CODE && /^file:/i.test(rawTarget) ? rawTarget : null,
+      code,
       desc: params.get('desc') || '',
       altroPaese: params.get('via') === 'paese',
     };
@@ -118,6 +124,11 @@
   // dettaglio tecnico che la pagina mostra in piccolo.
   function describe(code, desc, { altroPaese } = {}) {
     if (String(code) === CRASH_CODE) return { ...CRASH_INFO, offline: false };
+    if (String(code) === FILE_CODE) {
+      return desc === 'illeggibile'
+        ? { title: 'Il file non si apre', hint: 'Il file c’è, ma Filo non riesce a leggerlo: forse è aperto da un altro programma o non hai il permesso di leggerlo.', offline: false, file: true }
+        : { title: 'File non trovato', hint: 'Forse è stato spostato, rinominato o cancellato. Se lo rimetti al suo posto, «Riprova» lo riapre.', offline: false, file: true };
+    }
     if (String(code) === BLOCKED_CODE) {
       return {
         title: 'Sito bloccato',
@@ -142,6 +153,7 @@
     ERROR_PAGE_URL,
     CRASH_CODE,
     BLOCKED_CODE,
+    FILE_CODE,
     isErrorPageUrl,
     isBlockedPageUrl,
     isRetriableTarget,

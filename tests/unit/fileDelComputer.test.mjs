@@ -71,6 +71,35 @@ test('aprire un file di questo computer non manda fuori dati: niente avviso «po
   assert.equal(rete.exfil, true, 'un indirizzo web con gli stessi dati resta un\'uscita');
 });
 
+test('una scheda che non carica il suo file dice se manca o se c\'è ma non si apre; il confronto dei percorsi è uno', () => {
+  const dir = cartellaTemporanea('caricato-');
+  const c = join(dir, 'c.html');
+  writeFileSync(c, 'x');
+  assert.equal(F.motivoDelFileNonCaricato(N.fileDiQuestoComputer(c)), 'illeggibile');
+  assert.equal(F.motivoDelFileNonCaricato(N.fileDiQuestoComputer(join(dir, 'manca.html'))), 'assente');
+  const PR = require('../../src/main/services/pageRead.js');
+  const scheda = { wc: { getURL: () => N.fileDiQuestoComputer(c) }, url: N.fileDiQuestoComputer(c), file: true };
+  const maiuscole = join(dir, 'C.HTML');
+  const atteso = F.chiave(c) === F.chiave(maiuscole) ? scheda : null;
+  assert.equal(PR.trovaScheda(N.fileDiQuestoComputer(maiuscole), [scheda]), atteso, 'la lettura ritrova la scheda come la concessione confronta i percorsi');
+});
+
+test('la trascrizione di audio e video non prende i contenuti dalla scheda di un file del computer', () => {
+  const T = require('../../src/main/services/trascriviMedia.js');
+  const url = 'file:///tmp/Report/video.html';
+  const wc = { getURL: () => url, isDestroyed: () => false };
+  assert.equal(T.schedaConIndirizzo(url, [{ wc, url, file: true }]), null);
+});
+
+test('la pagina «File non trovato» col suo file e il suo «Riprova» valgono solo nella sessione di un file', () => {
+  require('../../src/shared/netError.js');
+  const NE = globalThis.SN_NET_ERROR;
+  const pagina = NE.buildUrl('file:///tmp/r.html', NE.FILE_CODE, 'assente');
+  const riprova = `${pagina}&riprova=1`;
+  assert.equal(F.fileDellErrore(pagina, {}), null, 'una scheda che non è della sessione di un file non torna al file');
+  assert.equal(F.riprovaDellErrore(pagina, riprova, {}), null);
+});
+
 test('un file che non si apre dice il suo perché, non «bloccato per sicurezza»', () => {
   const { avvisoFileNonAperto } = require('../../src/main/services/indirizzoFermato.js');
   assert.equal(avvisoFileNonAperto({ motivo: 'assente', percorso: '/home/u/r.html' }).testo, 'File non trovato: /home/u/r.html');

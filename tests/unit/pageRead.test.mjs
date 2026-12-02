@@ -65,7 +65,8 @@ test('senza sostituzione, un indirizzo della rete locale non si scarica, e lo di
 });
 
 test('schemi che non sono pagine web e indirizzi senza senso si rifiutano prima di partire', async () => {
-  for (const [u, errore] of [['file:///etc/passwd', 'schema'], ['javascript:alert(1)', 'schema'], ['filo://dashboard/', 'schema'],
+  // Un file non aperto in una scheda ha il suo motivo (#1905.3): si legge coi documenti del computer.
+  for (const [u, errore] of [['file:///etc/passwd', 'file'], ['javascript:alert(1)', 'schema'], ['filo://dashboard/', 'schema'],
     ['', 'indirizzo'], ['   ', 'indirizzo'], ['non è un indirizzo', 'indirizzo']]) {
     const r = await PR.leggiPagina(u);
     assert.equal(r.ok, false, u);
@@ -194,6 +195,26 @@ test('una scheda aperta da Filo si ritrova con l\'indirizzo chiesto anche dopo u
   assert.equal(PR.trovaScheda('https://sito.example/listino', [scheda]), scheda);
   wc.url = 'https://altro.example/';
   assert.equal(PR.trovaScheda('https://sito.example/listino', [scheda]), null, 'se l\'utente è andato altrove non è più lei');
+});
+
+// #1905.3 — un file del computer si legge solo dalla scheda che lo mostra, mai dal disco né dalla rete.
+test('un file del computer aperto in una scheda si ritrova per percorso; non aperto, la lettura lo dice e non scarica niente', async () => {
+  require(join(ROOT, 'src', 'shared', 'urlNav.js'));
+  const url = 'file:///tmp/Report%20vendite/indice.html';
+  const wc = { getURL: () => `${url}#capitolo` };
+  const scheda = { wc, url, file: true };
+  assert.equal(PR.trovaScheda('file:///tmp/Report vendite/indice.html', [scheda]), scheda, 'stesso file, scritto con lo spazio e senza frammento');
+  assert.equal(PR.trovaScheda('file:///tmp/Report%20vendite/altro.html', [scheda]), null);
+  let scaricate = 0;
+  PR._dip.scarica = async () => { scaricate += 1; throw new Error('non si scarica'); };
+  try {
+    const r = await PR.leggiPagina('file:///tmp/Report%20vendite/indice.html', { schede: [{ ...scheda, file: false }] });
+    assert.equal(r.ok, false);
+    assert.equal(r.errore, 'file', 'una scheda che non è della sessione di un file non conta');
+    const nudo = await PR.leggiPagina('/tmp/Report vendite/indice.html?d=dato', { schede: [] });
+    assert.equal(nudo.errore, 'file', 'il percorso nudo è un file, non un sito da scaricare');
+    assert.equal(scaricate, 0);
+  } finally { PR._dip.scarica = safeFetch; }
 });
 
 test('il freno conosce i codici letti dove l\'utente ha fatto l\'accesso, non le parole, e lascia seguire i link di quella pagina', () => {

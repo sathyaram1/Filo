@@ -78,6 +78,22 @@ il percorso scritto dall'utente in chat, un suo clic su una pagina di Filo, la s
 chiuse (pila, archivio, «Riapri» della pulizia) o la copia di una sua scheda di file (Duplica). Un percorso che l'utente non ha scritto passa dal suo OK (costo 2 di NAVIGA). Il percorso di rete lo ferma
 `concedi`, la porta comune di tutte le strade.
 
+## Un file che non c'è ha la sua pagina d'errore
+
+Un file che manca (collegamento a un capitolo che non c'è, ricarica dopo averlo spostato, sessione riaperta) fa fallire
+il caricamento in `servi`, e `did-fail-load` mostra `filo://error` col codice `file` (#1905.3). Il file sta nel campo
+`file` della pagina, mai in `target`: vale solo dentro la sessione di un file (`fileDellErrore`), perché la pagina
+d'errore si apre anche altrove con un indirizzo qualunque. Chromium non lascia andare da `filo:` a `file:`: «Riprova»
+chiede la pagina stessa con `riprova=1` e il main carica il file (`riprovaDellErrore`). La scheda resta sul file per
+barra, sessione salvata e ricarica.
+
+## La pagina del computer si legge dalla sua scheda
+
+Per la chat una scheda di file vale come un sito (`schedaDiFile` in `handlersComuni.js`): la lettura la trova per
+percorso e la legge dal DOM, testo degli script compreso; un file non aperto non si legge così (né dal disco né dalla
+rete), ma coi documenti. Le azioni solo web (proxy, salva per dopo, cerca immagine) la rifiutano invece di ripiegare
+sull'ultimo sito.
+
 ## Una pagina del computer chiede come un sito
 
 Aperta, la pagina locale esegue script e ha il preload delle pagine, Aiuto compreso: per il main è un sito. I cancelli

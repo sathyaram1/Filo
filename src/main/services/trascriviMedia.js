@@ -361,8 +361,9 @@ function mediaNellaPagina(html, base) {
 
 // La scheda aperta su quell'indirizzo, con la regola della lettura delle pagine: le schede sono quelle che la finestra di
 // chi chiede può leggere (mai l'incognito per una normale, né il contrario), e lo stesso indirizzo a meno di www.
+// Le schede di un file del computer restano fuori (#1905.3): la loro pagina non legge i propri file.
 function schedaConIndirizzo(url, schede) {
-  const s = require('./pageRead').trovaScheda(url, schede);
+  const s = require('./pageRead').trovaScheda(url, (schede || []).filter((x) => x && !x.file));
   if (!s || !s.wc || s.wc.isDestroyed()) return null;
   const { BrowserWindow } = require('electron');
   const win = BrowserWindow.getAllWindows().find((w) => (w._filoTabs?.tabs || []).some((t) => t && t.view && t.view.webContents === s.wc));
@@ -489,6 +490,6 @@ async function perLaChat({ url, da = 0, origin = '', schede = [], incognito = fa
   return { executed: true, kept: true, output };
 }
 
-const API = { prepara, inStreaming, perLaChat, trascriviPezzi, mediaNellaPagina, _dip, _media: MEDIA, _ricordate: RICORDATE };
+const API = { prepara, inStreaming, perLaChat, trascriviPezzi, mediaNellaPagina, schedaConIndirizzo, _dip, _media: MEDIA, _ricordate: RICORDATE };
 globalThis.SN_TRASCRIVI_MEDIA_MAIN = API;
 module.exports = API;

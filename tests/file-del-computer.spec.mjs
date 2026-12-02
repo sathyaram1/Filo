@@ -914,3 +914,180 @@ test('chiusa, la scheda del file torna col clic sulla sua pagina nel filo della 
   await riga.locator('.dash-pagina', { hasText: 'Report locale' }).first().click();
   await siVede(app, '2026-10-30-riquadro.html');
 });
+
+// #1905.3 — col report locale davanti, «riassumi questa pagina» legge la scheda com'è, testo scritto dagli script
+// compreso; e «questa pagina» è lui, non l'ultimo sito guardato.
+test('aperto un report locale che scrive i numeri con uno script, Filo lo legge dalla scheda come la vede l\'utente', async ({ app, testServer }) => {
+  test.setTimeout(60_000);
+  const { dir } = preparaReport();
+  const file = join(dir, 'vendite.html');
+  writeFileSync(file, `<!doctype html><meta charset="utf-8"><title>Vendite</title><h1>Vendite di novembre</h1><p id="n">calcolo…</p>
+<script>document.getElementById('n').textContent = 'Fatturato totale ' + (4000 + 217) + ' euro';</script>`);
+  const page = await home(app);
+  // Un sito guardato prima: la chat non deve ripiegare su di lui.
+  const sito = await app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u, { activate: true }), testServer.html('<title>Sito di prima</title><p>sito</p>'));
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `aprimi ${file}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, 'vendite.html')), { timeout: 10_000 }).toBeTruthy();
+  await expect.poll(() => titoloDellaScheda(app, id), { timeout: 10_000 }).toBe('Vendite');
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    tm.activate(tm.tabs.find((t) => String(t.url).startsWith('filo://newtab')).id);
+  });
+
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'l1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url: pathToFileURL(file).href }) }] },
+    { text: 'Il fatturato è di 4217 euro.' },
+  ]);
+  await chiedi(page, 'riassumimi la pagina che ho aperto');
+  await expect.poll(async () => JSON.stringify(await chiamateAlModello(app)), { timeout: 15_000, message: 'il modello riceve il testo che lo script ha scritto' }).toContain('Fatturato totale 4217 euro');
+  await ripristina(app);
+
+  // Per numero, come la vede il modello in TAB APERTE.
+  const numero = await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.findIndex((t) => t.id === i) + 1, id);
+  const perNumero = await execAction(app, { type: 'LEGGI_PAGINA', scheda: numero }, { parole: 'cosa dice la pagina che ho aperto?' });
+  expect(perNumero.output).toMatchObject({ ok: true, fonte: 'scheda', titolo: 'Vendite' });
+  expect(perNumero.output.testo).toContain('Fatturato totale 4217 euro');
+
+  // «Salvala per dopo» col report davanti non salva e chiude il sito guardato prima.
+  const salva = await execAction(app, { type: 'SALVA_PER_DOPO' }, { parole: 'salvala per dopo' });
+  expect(salva.executed).toBeFalsy();
+  expect(salva.output.error).toMatch(/file del computer/);
+  expect(await app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.some((t) => t.id === s), sito), 'il sito resta aperto').toBe(true);
+
+  // Un file che non è aperto in una scheda non si legge così: niente disco, niente rete.
+  const nonAperto = await execAction(app, { type: 'LEGGI_PAGINA', url: pathToFileURL(join(dir, 'pagina2.html')).href }, { parole: 'leggi' });
+  expect(nonAperto.output).toMatchObject({ ok: false, errore: 'file' });
+});
+
+// #1905.3 — un file che non c'è non lascia la scheda bianca: la pagina d'errore lo dice, la scheda resta sul file, e
+// rimesso il file «Riprova» o la ricarica lo riaprono.
+const urlDellaScheda = (app, id) => app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.id === i)?.url, id);
+const titoloDellaScheda = (app, id) => app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.id === i)?.title, id);
+async function fileNonTrovato(app, id, nome) {
+  let pagina = null;
+  await expect.poll(async () => Boolean(pagina = await paginaDellaScheda(app, id, (p) => p.url().startsWith('filo://error'))), { timeout: 10_000, message: 'la scheda mostra la pagina d\'errore' }).toBe(true);
+  await expect(pagina.locator('#err-title')).toHaveText('File non trovato');
+  await expect(pagina.locator('#err-host')).toContainText(nome);
+  await expect(pagina.locator('#err-retry')).toBeVisible();
+  await expect.poll(() => urlDellaScheda(app, id), { message: 'per l\'utente la scheda resta sul file' }).toMatch(new RegExp(`^file:.*${nome.replace('.', '\\.')}$`));
+  await expect.poll(() => titoloDellaScheda(app, id), { message: 'la linguetta dice il nome del file' }).toBe(nome);
+  return pagina;
+}
+
+test('un collegamento a un capitolo che non c\'è mostra «File non trovato», e rimesso il file «Riprova» lo apre', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { dir } = preparaReport();
+  const indice = join(dir, 'indice.html');
+  writeFileSync(indice, '<!doctype html><meta charset="utf-8"><title>Indice</title><a id="c3" href="capitolo3.html">Capitolo tre</a>');
+  await home(app);
+  expect((await execAction(app, { type: 'NAVIGA', url: indice }, { parole: `aprimi ${indice}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, 'indice.html')), { timeout: 10_000 }).toBeTruthy();
+  await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activate(i), id);
+  const pagina = await paginaDellaScheda(app, id, (p) => p.url().startsWith('file:'));
+  await expect(pagina).toHaveTitle('Indice');
+  await pagina.locator('#c3').click();
+  const errore = await fileNonTrovato(app, id, 'capitolo3.html');
+  mkdirSync(SHOTS, { recursive: true });
+  await errore.screenshot({ path: join(SHOTS, 'file-del-computer-non-trovato.png') });
+
+  writeFileSync(join(dir, 'capitolo3.html'), '<!doctype html><meta charset="utf-8"><title>Capitolo tre</title><p>tre</p>');
+  await errore.locator('#err-retry').click();
+  await expect.poll(async () => { const p = await paginaDellaScheda(app, id, (x) => x.url().startsWith('file:')); return p ? p.title() : ''; }, { timeout: 10_000 }).toBe('Capitolo tre');
+});
+
+test('un file cancellato e poi ricaricato mostra «File non trovato», e rimesso al suo posto la ricarica lo riapre', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { file } = preparaReport();
+  const testo = (await import('node:fs')).readFileSync(file, 'utf8');
+  await home(app);
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `aprimi ${file}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, '2026-10-30-riquadro.html')), { timeout: 10_000 }).toBeTruthy();
+  await expect.poll(() => titoloDellaScheda(app, id), { timeout: 10_000 }).toBe('Report locale');
+  rmSync(file);
+  await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.reload(i), id);
+  await fileNonTrovato(app, id, '2026-10-30-riquadro.html');
+
+  writeFileSync(file, testo);
+  await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.reload(i), id);
+  await expect.poll(() => titoloDellaScheda(app, id), { timeout: 10_000, message: 'la ricarica riapre il file' }).toBe('Report locale');
+});
+
+test('riaperto Filo, la scheda di un file spostato dice «File non trovato» col suo nome, e resta sul file', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { file, dir } = preparaReport();
+  await home(app);
+  const spostato = join(dir, '..', 'spostato.html');
+  copyFileSync(file, spostato);
+  rmSync(file);
+  await app.evaluate(async ({ BrowserWindow }, u) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    await globalThis.SN_STORAGE.setRaw(tm._sessionKey(), { tabs: ['filo://newtab/', u], activeIndex: 1 });
+    await tm.restoreSession();
+  }, pathToFileURL(file).href);
+  let id = null;
+  await expect.poll(async () => (id = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+    .find((t) => /2026-10-30-riquadro\.html$/.test(t.url || ''))?.id || null)), { timeout: 10_000 }).toBeTruthy();
+  await fileNonTrovato(app, id, '2026-10-30-riquadro.html');
+  // La sessione salvata tiene il file, non la pagina d'errore: rimesso al suo posto, torna al prossimo avvio.
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    return tm.tabs.map((t) => t.url).filter((u) => /^filo:\/\/error/.test(u)).length;
+  })).toBe(0);
+});
+
+// #1905.3 — un PDF aperto in una scheda si legge come il report accanto: il visore non dà testo, il suo file sì.
+test('aperto un PDF del computer, «riassumimi il PDF che ho aperto» riceve il suo testo, non una scheda vuota', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { dir } = preparaReport();
+  const pdf = join(dir, 'estratto conto.pdf');
+  copyFileSync(join(process.cwd(), 'tests', 'fixtures', 'documenti', 'documento-con-testo.pdf'), pdf);
+  await home(app);
+  expect((await execAction(app, { type: 'NAVIGA', url: pdf }, { parole: `aprimi ${pdf}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, 'estratto%20conto.pdf')), { timeout: 10_000 }).toBeTruthy();
+  const numero = await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.findIndex((t) => t.id === i) + 1, id);
+  let letto = null;
+  await expect.poll(async () => {
+    letto = await execAction(app, { type: 'LEGGI_PAGINA', scheda: numero }, { parole: 'riassumimi il PDF che ho aperto' });
+    return letto.output.testo || '';
+  }, { timeout: 10_000, message: 'il modello riceve il testo del PDF' }).toContain('Giacenza media: 1.234,56 euro');
+  expect(letto.output).toMatchObject({ ok: true, fonte: 'scheda', tipo: 'pdf' });
+});
+
+// #1905.3 — il percorso com'era incollato porta alla scheda aperta, senza l'OK dei dati verso un sito.
+test('aperto un report col percorso incollato, la lettura con lo stesso percorso legge la scheda senza chiedere niente', async ({ app }) => {
+  const { dir } = preparaReport();
+  const file = join(dir, 'vendite.html');
+  writeFileSync(file, '<!doctype html><meta charset="utf-8"><title>Vendite</title><p id="n">x</p><script>document.getElementById("n").textContent = "Totale " + (4000 + 217);</script>');
+  await home(app);
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `aprimi ${file}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, 'vendite.html')), { timeout: 10_000 }).toBeTruthy();
+  await expect.poll(() => titoloDellaScheda(app, id), { timeout: 10_000 }).toBe('Vendite');
+  const r = await execAction(app, { type: 'LEGGI_PAGINA', url: file }, { parole: `aprimi ${file} e dimmi cosa dice` });
+  expect(r.needsConfirm, 'nessun OK sui dati verso un sito').toBeFalsy();
+  expect(r.output).toMatchObject({ ok: true, fonte: 'scheda' });
+  expect(r.output.testo).toContain('Totale 4217');
+});
+
+// #1905.3 — col file davanti «fammi uscire da un altro paese» non cade sull'ultimo sito guardato.
+test('col report locale davanti, «apri da un altro paese» non tocca il sito guardato prima', async ({ app, testServer }) => {
+  const { file } = preparaReport();
+  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ proxy: { datacenter: 'socks5://127.0.0.1:9', bypass: '<-loopback>' } }));
+  await home(app);
+  const sito = await app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u, { activate: true }), testServer.html('<title>Sito di prima</title><p>sito</p>'));
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `aprimi ${file}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, '2026-10-30-riquadro.html')), { timeout: 10_000 }).toBeTruthy();
+  await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activate(i), id);
+  const r = await execAction(app, { type: 'PROXY_TAB', country: 'fr' }, { parole: 'aprila dalla Francia' });
+  expect(r.executed).toBeFalsy();
+  expect(r.output).toMatchObject({ proxy: 'no_web_tab' });
+  const conProxy = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+    .filter((t) => t.proxyCountry || t.proxy).map((t) => t.id));
+  expect(conProxy, 'né il file né il sito di prima escono da un altro paese').not.toContain(sito);
+  expect(conProxy).not.toContain(id);
+});

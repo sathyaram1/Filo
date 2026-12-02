@@ -185,8 +185,9 @@ function concessioneDi(percorso) {
 async function servi(partizione, req) {
   if (!permesso(concessioni.get(partizione), percorsoDi(req.url))) return new Response('', { status: 403 });
   let r;
+  // Un file che non c'è fa fallire il caricamento, non una pagina bianca: la scheda mostra «File non trovato» (#1905.3).
   try { r = await require('electron').net.fetch(req, { bypassCustomProtocolHandlers: true }); } catch (_) {
-    return new Response('', { status: 404 });
+    return Response.error();
   }
   const h = new Headers(r.headers);
   h.set('Content-Security-Policy', CSP_DOCUMENTO);
@@ -214,6 +215,29 @@ function preparaSessione(partizione = PARTIZIONE) {
 // esce per UDP senza passare né dalla CSP né dal proxy (_applySecurity in tabs.js lo manda solo al proxy).
 function inSessioneDiFile(wc) {
   try { return Boolean(wc && [...sessioni.values()].includes(wc.session)); } catch (_) { return false; }
+}
+
+// Il file della pagina «File non trovato» mostrata in `wc`, o null: vale solo nella sessione di un file, perché la
+// pagina d'errore si può aprire anche altrove con un indirizzo qualunque (#1905.3).
+function fileDellErrore(raw, wc) {
+  const NE = globalThis.SN_NET_ERROR;
+  if (!NE || !NE.isErrorPageUrl(raw) || !inSessioneDiFile(wc)) return null;
+  const p = NE.parse(raw);
+  return (p && p.file) || null;
+}
+
+// «Riprova» della pagina «File non trovato»: Chromium non lascia andare da filo: a file:, quindi la pagina chiede sé
+// stessa con `riprova=1` e il main carica il file (tabs.js, will-navigate). → il file da caricare, o null.
+function riprovaDellErrore(corrente, url, wc) {
+  const file = fileDellErrore(corrente, wc);
+  if (!file || fileDellErrore(url, wc) !== file) return null;
+  try { return new URL(url).searchParams.get('riprova') === '1' ? file : null; } catch (_) { return null; }
+}
+
+// Perché la scheda non ha caricato il suo file: 'assente' (spostato, cancellato) o 'illeggibile' (c'è, ma non si apre).
+function motivoDelFileNonCaricato(url) {
+  const p = percorsoDi(url);
+  return p && fs.existsSync(p) ? 'illeggibile' : 'assente';
 }
 
 // Da chiamare prima di caricare il file, da ogni strada che lo apre: dà la partizione della scheda nuova, o null.
@@ -252,4 +276,4 @@ async function apriDaUnClic(win, url) {
 }
 
 module.exports = { PARTIZIONE, VISIBILI, percorsoDi, indirizzoDi, giudica, scrittoDallUtente, concedi, revoca, concessoDaLink, preparaSessione,
-  concessioneDi, permesso, inSessioneDiFile, apriDaUnClic, CSP_DOCUMENTO };
+  concessioneDi, permesso, inSessioneDiFile, fileDellErrore, riprovaDellErrore, motivoDelFileNonCaricato, apriDaUnClic, chiave, CSP_DOCUMENTO };

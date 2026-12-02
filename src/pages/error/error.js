@@ -16,33 +16,49 @@
   // Host del bersaglio, per titolo scheda + riga sotto al titolo. textContent
   // ovunque: l'URL arriva dalla query string, mai iniettarlo come HTML.
   const host = target ? ((window.SN_NOMI_SITO && window.SN_NOMI_SITO.sitoDi(target)) || target) : '';
+  // Un file del computer si dice col suo percorso; la linguetta col nome del file.
+  const file = (info && info.file) || null;
+  let percorso = '';
+  try { percorso = file ? decodeURIComponent(new URL(file).pathname) : ''; } catch (_) { percorso = file || ''; }
+  // Un disco di Windows si scrive come lo scrive Windows: C:\Utenti\…
+  if (/^\/[a-z]:\//i.test(percorso)) percorso = percorso.slice(1).replace(/\//g, '\\');
+  const nomeFile = percorso.split(/[\\/]/).pop();
 
   document.getElementById('err-title').textContent = msg.title;
-  document.getElementById('err-host').textContent = host ? host : '';
+  document.getElementById('err-host').textContent = percorso || host || '';
   document.getElementById('err-hint').textContent = msg.hint || '';
 
   // Dettaglio tecnico in piccolo: utile a chi cerca aiuto o segnala, rumore per gli altri.
   const detailBits = [];
   if (desc) detailBits.push(desc);
   if (code && String(code) !== (NE && NE.CRASH_CODE)) detailBits.push(`(${code})`);
-  document.getElementById('err-detail').textContent = msg.blocked ? '' : detailBits.join(' ');
+  document.getElementById('err-detail').textContent = msg.blocked || msg.file ? '' : detailBits.join(' ');
   if (msg.blocked) document.getElementById('page').classList.add('err-blocked');
+  if (msg.file) document.getElementById('page').classList.add('err-file');
 
   // Il titolo del documento è quello della scheda: il sito fallito, non «Nuova scheda».
-  document.title = host || msg.title;
+  document.title = nomeFile || host || msg.title;
 
   const retryBtn = document.getElementById('err-retry');
   // Sul sito bloccato il bottone è «Apri comunque»: il main riconosce il salto da qui al bersaglio.
   if (msg.blocked) retryBtn.textContent = 'Apri comunque';
   // Per togliere il sito dalla lista per sempre: la scheda resta qui, e torna sul sito appena esce dalla lista.
   if (msg.blocked) document.getElementById('err-lista').hidden = false;
+  // Verso un file Chromium non lascia andare: la pagina chiede sé stessa con `riprova=1` e il file lo carica il main,
+  // solo nella scheda di quel file (fileDelComputer.js, riprovaDellErrore).
+  let bersaglio = target;
+  if (!bersaglio && file) {
+    const u = new URL(window.location.href);
+    u.searchParams.set('riprova', '1');
+    bersaglio = u.href;
+  }
   function retry() {
-    if (!target) return;
+    if (!bersaglio) return;
     // replace(): il tentativo non lascia una voce di cronologia sopra la pagina d'errore.
     // `target` è già validato altrove: solo http/https/filo.
-    try { window.location.replace(target); } catch (_) {}
+    try { window.location.replace(bersaglio); } catch (_) {}
   }
-  if (target) {
+  if (bersaglio) {
     retryBtn.addEventListener('click', retry);
   } else {
     retryBtn.style.display = 'none';
