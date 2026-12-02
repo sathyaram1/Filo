@@ -191,7 +191,8 @@ function ricordaSuoi() {
   let cambiato = false;
   for (const t of testi) {
     let trovati = [];
-    try { trovati = G.segretiNelTesto(t.replace(/\u0001/g, '\n')); } catch (_) {}
+    // Quanto copre la regola della sessione: anche la password scritta nuda, che il sito rimette con l'etichetta (#810.28).
+    try { trovati = G.segretiPossibili(t.replace(/\u0001/g, '\n')); } catch (_) {}
     for (const x of trovati) {
       const v = compatto(x && x.valore);
       if (!v) continue;
