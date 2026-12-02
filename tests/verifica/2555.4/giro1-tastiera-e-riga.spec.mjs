@@ -84,7 +84,7 @@ test('pannello degli scaricamenti: la riga del nome segue il puntatore e il tast
 
     await riga.click({ button: 'right' });
     const celle = await aspettaGriglia(app, ['Rimuovi']);
-    for (let i = 0; i < celle.length; i++) expect(await rigaSopraCella(app, i)).toBe(celle[i].detto);
+    for (let i = 0; i < celle.length; i++) await rigaSopraCella(app, i, celle[i].detto);
     const rimuovi = celle.find((c) => c.nome === 'Rimuovi');
     await tastoNelMenu(app, tastoDi(rimuovi.detto));
     await expect.poll(() => menuInVista(app)).toBe(false);
