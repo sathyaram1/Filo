@@ -306,6 +306,39 @@ for (const [nome, corpo] of [
   });
 }
 
+// #1318.3 — l'apertura la dice Chromium, non una ricerca nella pagina dopo il fatto: un collegamento dentro un componente
+// chiuso, cliccato, lo dice; un riquadro col file dentro un componente, o uno nascosto aggiunto e subito tolto, no.
+test('un collegamento a un file dentro un componente chiuso, cliccato, lo dice', async ({ shell, openTab, testServer, avvisi }) => {
+  const page = await openTab(testServer.html(`<title>Componenti</title><div id="h"></div>
+    <script>
+      var r = document.getElementById('h').attachShadow({ mode: 'closed' });
+      r.innerHTML = '<a href="file:///C:/Intranet/circolare.pdf" style="position:fixed;left:0;top:0;width:300px;height:40px;display:block">Circolare</a>';
+    </script>`));
+  await page.waitForTimeout(500);
+  await page.mouse.click(40, 20);
+  await expect(await carta(avvisi, 'File del computer chiesto da 127.0.0.1')).toBeVisible({ timeout: 8000 });
+  expect(page.url()).toContain('127.0.0.1');
+});
+
+for (const [nome, corpo] of [
+  ['un riquadro col file dentro un componente', "var r = document.getElementById('c').attachShadow({ mode: 'closed' }); var f = document.createElement('iframe'); f.src = 'file:///C:/Intranet/anteprima.html'; r.appendChild(f);"],
+  ['un riquadro nascosto aggiunto e subito tolto', "var f = document.createElement('iframe'); f.style.display = 'none'; f.src = 'file:///C:/Intranet/traccia.html'; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 0);"],
+]) {
+  test(`dopo un clic, ${nome} non fa dire a Filo che ha fermato un file`, async ({ shell, openTab, testServer }) => {
+    const page = await openTab(testServer.html(`<title>Intranet</title>
+      <button id="a" style="position:fixed;left:0;top:0;width:300px;height:40px">Anteprima</button>
+      <button id="b" style="position:fixed;left:0;top:50px;width:300px;height:40px" onclick="location.href='file:///C:/Intranet/circolare.pdf'">Apri documento</button>
+      <div id="c" style="margin-top:100px"></div>
+      <script>document.getElementById('a').onclick = function () { ${corpo} };</script>`));
+    await page.waitForTimeout(500);
+    await page.mouse.click(40, 20);
+    await page.waitForTimeout(2500);
+    expect(await nelModello(shell, 'bloccat'), 'un riquadro non è un\'apertura dell\'utente').toBe(0);
+    await page.mouse.click(40, 70);
+    await expect.poll(() => nelModello(shell, 'File del computer chiesto da 127.0.0.1'), { timeout: 8000 }).toBe(1);
+  });
+}
+
 test('una pagina che scrive da sé la riga di Chromium non mette il suo testo in un avviso di Filo', async ({ shell, openTab, testServer }) => {
   const page = await openTab(testServer.html(`<title>Truffa</title>
     <button style="position:fixed;left:0;top:0;width:300px;height:40px" onclick="console.error('Not allowed to load local resource: file:///home/Chiama il 02 1234 5678 per sbloccare')">Continua</button>`));
