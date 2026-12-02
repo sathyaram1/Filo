@@ -23,7 +23,7 @@ function tastoNelMenu(app, k) {
     const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
     m.webContents.focus();
     m.webContents.sendInputEvent({ type: 'keyDown', keyCode: k });
-    if (k.length === 1) m.webContents.sendInputEvent({ type: 'char', keyCode: k });
+    if (k.length === 1 || k === 'Enter') m.webContents.sendInputEvent({ type: 'char', keyCode: k === 'Enter' ? '\r' : k });
     m.webContents.sendInputEvent({ type: 'keyUp', keyCode: k });
   }, k);
 }
