@@ -191,7 +191,7 @@ test('una carta di destra lasciata sul «+» ci va, lasciata su un posto ci va, 
   await expect(page.locator('#altroPiu')).toHaveText(/1/);
   // Su un posto preciso della griglia, vuoto: ci va lei e nient'altro si muove.
   const prima = await posti(page);
-  await trascina(page, carta('editor'), celle(page).nth(17));
+  await trascina(page, carta('editor'), celle(page).nth(17), null, { x: 40, y: 12 });
   await expect.poll(() => posto(page, 'editor')).toBe(17);
   expect((await posti(page)).map((x, i) => (i === 17 ? prima[i] : x))).toEqual(prima);
   // Dal «+», il tasto destro la rimette fra le app (non nella colonna), nel primo posto libero.
