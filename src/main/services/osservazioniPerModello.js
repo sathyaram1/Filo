@@ -1487,7 +1487,14 @@ function toolResultText({ action, res, rendered }, giro = null) {
       assistente: 'l\'assistente sopra una pagina web non apre i file del computer: l\'utente può chiederlo dalla chat della home',
       rete: 'un percorso su un altro computer della rete non si apre in una scheda',
     }[o.motivo] || 'non si apre in una scheda';
-    return `File NON aperto${o.percorso ? ` (${o.percorso})` : ''}: ${perche}. Diglielo in una riga. Non riprovare con lo stesso percorso.`;
+    // Più file dal nome quasi uguale: la frase è quella della lettura dei documenti, coi nomi fra cui scegliere.
+    const quali = o.motivo === 'assente' && Array.isArray(o.ambigui) && o.ambigui.length > 1
+      ? `${require('./documentRead').dettaglioNonTrovato(o.ambigui, o.tipoAmbigui)}. Chiedi all'utente quale aprire` : perche;
+    return `File NON aperto${o.percorso ? ` (${o.percorso})` : ''}: ${quali}. Diglielo in una riga. Non riprovare con lo stesso percorso.`;
+  }
+  if (type === 'NAVIGA' && res.executed && res.output && res.output.richiesto) {
+    return `Aperto in una scheda il file ${res.output.file}: a ${res.output.richiesto} non c'era niente, e questo è l'unico `
+      + 'file col nome quasi uguale. Di\' all\'utente in una riga quale file hai aperto.';
   }
   if (type === 'PULISCI_TAB' && res.executed && res.output) {
     const n = Number(res.output.archived) || 0;
