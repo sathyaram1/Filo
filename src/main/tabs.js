@@ -1140,6 +1140,7 @@ class TabManager {
       // Da quando c'è la pagina in vista: dopo un collegamento seguito nella stessa scheda non è più l'apertura (#826).
       paginaDal: null,
       _paginaUrl: senzaAncora(url),
+      _salvataPer: url,
       // §2.1 segnali per la decisione di auto-archiviazione (popolati a runtime).
       lastActiveAt: activate ? Date.now() : null,
       lastInteractionAt: activate ? Date.now() : null,
