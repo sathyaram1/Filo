@@ -207,10 +207,11 @@
     return u.hostname && u.hostname !== 'localhost' ? `\\\\${u.hostname}${p.replace(/\//g, '\\')}` : p;
   }
 
-  // Il percorso nudo, comunque sia stato incollato: fra virgolette o apici inversi, come indirizzo file://, col prefisso
-  // \\?\ dei percorsi lunghi di Windows. Una funzione sola per la barra e per la lettura dei documenti (#1318).
+  // Il percorso nudo, comunque sia stato incollato: fra virgolette o apici inversi, con un segno di citazione spaiato in
+  // testa o in coda (#1499), come indirizzo file://, col prefisso \\?\ dei percorsi lunghi di Windows. Una funzione sola
+  // per la barra, per chi misura il perimetro e per chi legge il disco (#1318): ognuno vedrebbe un altro file.
   function pulisciPercorso(input) {
-    let s = senzaIncarti(input);
+    let s = senzaIncarti(input).replace(/^["'«“‘‹]+|["'»”’›]+$/g, '').trim();
     if (/^file:/i.test(s)) s = percorsoDiFile(s);
     return s.replace(/^\\\\[?.]\\UNC\\/i, '\\\\').replace(/^\\\\[?.]\\(?=[a-z]:)/i, '');
   }
