@@ -19,7 +19,9 @@
   // Un file del computer si dice col suo percorso; la linguetta col nome del file.
   const file = (info && info.file) || null;
   let percorso = '';
-  try { percorso = file ? decodeURIComponent(new URL(file).pathname).replace(/^\/([a-z]:)/i, '$1') : ''; } catch (_) { percorso = file || ''; }
+  try { percorso = file ? decodeURIComponent(new URL(file).pathname) : ''; } catch (_) { percorso = file || ''; }
+  // Un disco di Windows si scrive come lo scrive Windows: C:\Utenti\…
+  if (/^\/[a-z]:\//i.test(percorso)) percorso = percorso.slice(1).replace(/\//g, '\\');
   const nomeFile = percorso.split(/[\\/]/).pop();
 
   document.getElementById('err-title').textContent = msg.title;
