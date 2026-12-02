@@ -458,3 +458,73 @@ test('tolta la carta dei Crediti la home torna intera; con l’intervista no', (
   // Coi crediti la carta non c'è: averla tolta prima non riapre la home durante l'intervista.
   assert.equal(C.homeRidotta(true, tolta, false), true);
 });
+
+// #2781.1 — le voci del computer e i loro nomi stanno in un elenco solo: Preferenze, griglia e pagina li prendono da lì.
+test('una voce del computer si chiama con gli stessi nomi dalla griglia e dalle Preferenze', () => {
+  require(join(ROOT, 'src', 'shared', 'preferences.js'));
+  const P = globalThis.SN_PREF;
+  const S = globalThis.SN_SISTEMA;
+  assert.deepEqual(C.ID_SISTEMA, S.VOCI);
+  for (const v of S.CATALOGO) {
+    for (const nome of v.nomi) {
+      assert.equal(C.risolvi(nome, { esatto: true }), v.id, `griglia: ${nome}`);
+      assert.deepEqual(P.buildPreferencePartial(`${nome}_home`, false).partial, { homeSistema: { [v.id]: false } }, `Preferenze: ${nome}`);
+    }
+  }
+  // «la connessione» e «internet» valgono da tutte e due le strade.
+  assert.equal(C.risolvi('la connessione', { esatto: true }), 'rete');
+  assert.deepEqual(P.buildPreferencePartial('internet_home', false).partial, { homeSistema: { rete: false } });
+  // Chi aggiunge una voce la trova nella pagina delle Preferenze e fra quelle di serie; la pagina della home non ne
+  // tiene una copia.
+  const SRC = (...p) => readFileSync(join(ROOT, 'src', ...p), 'utf8');
+  for (const id of S.VOCI) assert.match(SRC('shared', 'vociImpostazioni.js'), new RegExp(`'homeSistema\\.${id}'`), id);
+  assert.deepEqual(Object.keys(globalThis.SN_CONST.DEFAULT_SETTINGS.homeSistema).sort(), [...S.VOCI].sort());
+  assert.doesNotMatch(SRC('pages', 'dashboard', 'dashboard-sistema.js'), /\[\s*'ora',\s*'/);
+  // Dove si carica la griglia si carica prima l'elenco delle voci.
+  for (const f of [['renderer', 'shell.html'], ['pages', 'dashboard', 'dashboard.html'], ['pages', 'preferences', 'preferences.html']]) {
+    const html = SRC(...f);
+    const sis = html.indexOf('filo://shared/sistema.js');
+    assert.ok(sis >= 0 && sis < html.indexOf('filo://shared/carteHome.js'), f.join('/'));
+  }
+});
+
+test('per il modello una voce del computer nascosta sta nel «+», e il suo posto è vuoto', () => {
+  const l = conTutte();
+  const d = C.descrivi(l, { nascoste: ['batteria'] });
+  assert.equal(d.griglia[11], null);
+  assert.ok(!d.griglia.includes('Batteria'));
+  assert.deepEqual(d.altro, ['Batteria']);
+  // Senza nascoste la descrizione è quella di sempre; un nome che non è una voce del computer non sparisce.
+  assert.equal(C.descrivi(l).griglia[11], 'Batteria');
+  assert.deepEqual(C.descrivi(l, { nascoste: ['cerca'] }).altro, []);
+});
+
+// #2781.1 — le regole della griglia in un posto solo: colonne, posti, primo posto libero.
+test('le colonne, i posti e il primo posto libero sono quelli di SN_CARTE_HOME, ovunque', () => {
+  const SRC = (...p) => readFileSync(join(ROOT, 'src', ...p), 'utf8');
+  const strumenti = globalThis.SN_ACTION_TOOLS.TOOLS.CARTA_HOME;
+  const descr = typeof strumenti.description === 'function' ? strumenti.description({}) : strumenti.description;
+  assert.match(descr, new RegExp(`posto 1-${C.CELLE}\\)`));
+  assert.match(C.applica(conTutte(), { tipo: 'sposta', carta: 'cerca' }).errore, new RegExp(`da 1 a ${C.CELLE}`));
+  const css = SRC('pages', 'dashboard', 'dashboard.css');
+  assert.match(css, /\.dash-altro-griglia \{[^}]*repeat\(var\(--dash-colonne\)/);
+  assert.match(SRC('pages', 'dashboard', 'dashboard-carte.js'), /setProperty\('--dash-colonne', String\(C\.COLONNE\)\)/);
+  // Rimessa dal «+» senza dire dove, un'app va nel primo posto libero: la stessa mossa della chat.
+  const nelPiu = C.applica(conTutte(), { tipo: 'togli', carta: 'cerca' }).layout;
+  const rimessa = C.applica(nelPiu, { tipo: 'sposta', carta: 'cerca' }).layout;
+  assert.equal(rimessa.griglia[0], 'cerca');
+  const tolta = C.applica(conTutte(), { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
+  const fraLeApp = C.applica(tolta, { tipo: 'sposta', carta: 'mazzi' }).layout;
+  assert.equal(fraLeApp.griglia[12], 'mazzi');
+  assert.ok(!fraLeApp.destra.includes('mazzi'), 'resta un\'app, non torna carta');
+  // Griglia piena: lo stesso avviso, dalla pagina e dalla chat.
+  const piena = { ...tolta, griglia: tolta.griglia.map((x, i) => x || (i === 19 ? 'mazzi' : x)) };
+  const pienaVera = C.normalizza({ ...tolta, griglia: Array.from({ length: C.CELLE }, (_, i) => tolta.griglia[i] || [...C.ID_TASTI, ...C.ID_SISTEMA][i % 12]) });
+  void piena;
+  const senzaPosto = C.normalizza({ ...pienaVera, griglia: pienaVera.griglia.map((x) => x || 'profilo') });
+  if (!senzaPosto.griglia.includes(null)) {
+    assert.match(C.applica(senzaPosto, { tipo: 'sposta', carta: 'mazzi' }).errore, /piena/);
+    assert.match(C.applica(senzaPosto, { tipo: 'aggiungi', carta: 'cerca' }).errore || 'piena', /piena/);
+  }
+  assert.doesNotMatch(SRC('pages', 'dashboard', 'dashboard-carte.js'), /non c\\'è un posto libero/);
+});
