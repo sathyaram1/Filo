@@ -29,6 +29,31 @@ async function azioneNaviga(action, { sender, assistente, parole }) {
   if (file) {
     if (typeof action._fileDelComputer !== 'string' || !action._fileDelComputer) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'non_giudicato' } };
     url = require('../fileDelComputer').indirizzoDi(action._fileDelComputer);
+  } else {
+    // Si apre quello che diventa caricandolo, come dalla barra («localhost:3000» è una pagina), e mai una ricerca data per
+    // pagina aperta: un percorso di cui Filo non sa la cartella (relativo, un nome di file) lo si dice al modello (#1318).
+    url = U.indirizzoChiesto(scritto);
+    if (!url) {
+      const percorso = U.percorsoChiesto(scritto);
+      if (percorso) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'incompleto', percorso } };
+      return { executed: false, kept: true, output: { blocked: 'indirizzo', avviso: require('../indirizzoFermato').avvisoNonIndirizzo(scritto) } };
+    }
+    let proto = '';
+    try { proto = new URL(url).protocol.toLowerCase(); } catch (_) { /* lo dice openTab */ }
+    // Posta, telefono e SMS vanno al loro programma come cliccati su una pagina: la porta delle uscite l'hanno già passata.
+    if (['mailto:', 'tel:', 'sms:'].includes(proto)) {
+      const tm = winOf(sender)?._filoTabs;
+      if (!tm || typeof tm.apriDaCollegamento !== 'function') return { executed: false, kept: false };
+      const consegnato = tm.apriDaCollegamento(url) === true;
+      return { executed: consegnato, kept: consegnato, output: { esterno: proto, indirizzo: url } };
+    }
+    // SICUREZZA: oltre al file giudicato qui sopra, l'agente non apre schemi non-web. Una pagina ostile può iniettare
+    // istruzioni nel modello per fargli aprire un file://attacker (hash NTLM su Windows) o data:/javascript:, e NAVIGA
+    // non chiede conferma: il filtro è qui.
+    if (proto && !['http:', 'https:', 'filo:'].includes(proto)) {
+      const avviso = require('../indirizzoFermato').avvisoIndirizzoFermato(url);
+      return { executed: false, kept: true, output: { blocked: 'scheme', ...(avviso ? { avviso: avviso.testo } : {}) } };
+    }
   }
   // SICUREZZA: oltre al file giudicato qui sopra, l'agente non apre schemi non-web. Una pagina ostile può
   // iniettare istruzioni nel modello (prompt injection) per fargli aprire
