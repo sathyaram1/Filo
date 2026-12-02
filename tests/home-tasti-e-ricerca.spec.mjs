@@ -237,26 +237,22 @@ test('un risultato scelto prima della pausa resta al centro: la pausa che scade 
   const PAUSA = 2500;
   await app.evaluate((_e, ms) => globalThis.SN_STORAGE.updateSettings({ ricercaFilo: { pausaMs: ms } }), PAUSA);
   const page = await casa(app);
+  const bollaDi = (testo) => page.locator('.dash-bubble-user').filter({ hasText: new RegExp(`^\\s*${testo}\\s*$`) });
   await tasto(page, 'cerca').click();
-  await page.locator('#cercaInput').fill('pesano balene');
-  const scelto = page.locator('#cercaRisultati .dash-cerca-msg', { hasText: 'quanto pesano le balene?' });
-  await expect(scelto).toBeVisible();
   const t0 = Date.now();
-  await page.locator('#cercaInput').fill('orche balene');
+  await page.locator('#cercaInput').fill('riempitivo');
   const voci = page.locator('#cercaRisultati .dash-cerca-msg');
-  await expect(voci.filter({ hasText: 'balene' })).toBeVisible();
-  await expect(voci.filter({ hasText: 'orche' })).toBeVisible();
-  const primo = (await voci.first().locator('.dash-cerca-titolo').textContent()).trim();
-  const ultimo = voci.filter({ hasNotText: primo }).first();
-  const testoScelto = (await ultimo.locator('.dash-cerca-titolo').textContent()).trim();
-  await ultimo.click();
+  await expect(voci.nth(4)).toBeVisible();
+  const titoli = (await voci.locator('.dash-cerca-titolo').allTextContents()).map((t) => t.trim());
+  const [primo, scelto] = [titoli[0], titoli[titoli.length - 1]];
+  await voci.filter({ hasText: scelto }).last().click();
   expect(Date.now() - t0, 'la scelta arriva prima che scada la pausa').toBeLessThan(PAUSA);
-  const bollaScelta = page.locator('.dash-bubble-user, .dash-bubble-filo', { hasText: testoScelto }).first();
-  await expect(bollaScelta).toHaveClass(/dash-trovato/);
+  await expect(bollaDi(scelto)).toHaveClass(/dash-trovato/);
+  await expect(bollaDi(scelto)).toBeInViewport();
   await page.mouse.move(5, 5);
   await page.waitForTimeout(PAUSA + 600);
-  await expect(bollaScelta).toBeInViewport();
-  await expect(page.locator('.dash-bubble-user, .dash-bubble-filo', { hasText: primo }).first()).not.toHaveClass(/dash-trovato/);
+  await expect(bollaDi(scelto)).toBeInViewport();
+  await expect(bollaDi(primo)).not.toHaveClass(/dash-trovato/);
 });
 
 test('«cerca nel filo orche» scritto nella chat apre la stessa ricerca, senza chiedere al modello', async ({ app }) => {
