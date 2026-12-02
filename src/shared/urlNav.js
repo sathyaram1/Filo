@@ -256,8 +256,7 @@
   function indirizzoChiesto(input) {
     const scritto = String(input == null ? '' : input).trim();
     if (schemaVero(scritto)) return scritto;
-    // Il punto finale di una frase («apri conto.pdf.») non è dell'indirizzo (#1318.3).
-    const s = scritto.replace(/[.,;!?]+$/, '');
+    const s = senzaPuntoFinale(scritto);
     if (sembraPercorso(s)) {
       const file = normalizeUrl(s);
       return /^file:/i.test(file) ? file : '';
