@@ -763,13 +763,15 @@
     el.style.top = `${Math.max(4, Math.min(y, vh - h - 4))}px`;
   }
 
-  // Per la griglia: il nodo di ogni voce (resta lo stesso, la griglia lo sposta nel suo posto), quali si vedono e quali
-  // ha nascosto l'utente (stanno nel «+», da cui si rimettono con la stessa impostazione).
+  // Per la griglia: il nodo di ogni voce (resta lo stesso, la griglia lo sposta nel suo posto), quali si vedono, quali
+  // dice il computer (`letta`: c'è una lettura) e quali tiene l'utente. Quali nascoste stanno nel «+» lo dice la griglia.
   global.SN_DASH_SISTEMA = {
     init, aggiornato, applicaImpostazioni, chiudiBox, scrive, apri, imposta,
     voce: (v) => (voci[v] ? voci[v].el : null),
     mostrata: (v) => ORDINE.includes(v) && mostra(v, descrizione()),
-    nascoste: () => { const d = descrizione(); return ORDINE.filter((v) => d[v] && visibili[v] === false); },
-    quandoCambia: (fn) => { cambiate = fn; },
+    letta: () => !!stato,
+    dice: (v) => !!descrizione()[v],
+    visibili: () => ({ ...visibili }),
+    quandoCambia: (fn, piu) => { cambiate = fn; if (piu) nelPiu = piu; },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
