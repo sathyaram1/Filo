@@ -264,9 +264,9 @@
     // Token `motion`: ogni tempo del filo si moltiplica; a 0 il filo sta fermo come col movimento ridotto.
     const motion = () => (global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.motionFactor(document) : 1);
     const durata = (nome, base) => {
-      let v = base;
-      try { v = ms(getComputedStyle(wrap).getPropertyValue(nome), base); } catch (_) {}
-      return Math.round(v * motion());
+      let v = '';
+      try { v = getComputedStyle(wrap).getPropertyValue(nome); } catch (_) {}
+      return global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.durataAnimazione(v, base, document) : base;
     };
 
     const nodi = [];
