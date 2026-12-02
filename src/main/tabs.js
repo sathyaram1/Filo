@@ -3430,6 +3430,19 @@ class TabManager {
         this._zoomCambiato(tab, d.dopo);
       });
     } catch (_) {}
+    // Il livello che il preload ha appena scritto, da qualunque strada (tasti, rotella, chat, tasto destro, annulla):
+    // è quello che il sito ritrova in una scheda nuova. Solo dal frame principale, e solo per i siti.
+    try {
+      wc.ipc.on('filo:zoom-livello', (e, livello) => {
+        if (e.senderFrame && wc.mainFrame && e.senderFrame !== wc.mainFrame) return;
+        let url = '';
+        try { url = wc.getURL(); } catch (_) {}
+        const n = Number(livello);
+        if (!/^https?:\/\//i.test(url) || !Number.isFinite(n)) return;
+        const Z = globalThis.SN_ZOOM;
+        this._zoomPerSito.ricorda(ospiteDelloZoom(url), Z ? Z.limita(n) : n);
+      });
+    } catch (_) {}
     // In modalità "contenuto a tutto schermo" la pagina copre la barra, quindi
     // Esc deve riportare la shell. Intercettiamo il tasto prima che la pagina lo
     // gestisca (vale anche per i siti esterni, senza dipendere dai content script).
