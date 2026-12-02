@@ -408,16 +408,20 @@
       if (!chiaveValida(m.chiave)) return fine(prima, 'chiave della carta mancante');
       return fine({ ...prima, nascoste: prima.nascoste.filter((k) => k !== m.chiave) });
     }
-    // Le voci del computer che il computer dice adesso (`voci`, mandate dalla home): chi non ha ancora un posto prende il
-    // primo libero, nell'ordine del catalogo. Le altre restano dove sono.
+    // Dalla home, dopo una lettura del computer: `voci` sono quelle da mostrare, e chi non ha ancora un posto prende il
+    // primo libero, nell'ordine del catalogo; `assenti` quelle che il computer non dice.
     if (tipo === 'colloca') {
-      const voci = lista(m.voci);
-      let l = prima;
-      for (const id of ID_SISTEMA) {
-        if (!voci.includes(id) || l.griglia.includes(id) || l.riposti.includes(id)) continue;
-        const libero = l.griglia.indexOf(null);
-        if (libero >= 0) l = posa(l, id, libero);
-      }
+      const assenti = Array.isArray(m.assenti) ? DAL_COMPUTER.filter((id) => m.assenti.includes(id)) : prima.assenti;
+      const voci = lista(m.voci).filter((id) => !assenti.includes(id));
+      const [l] = inVista({ ...prima, assenti }, (v) => {
+        let x = v;
+        for (const id of ID_SISTEMA) {
+          if (!voci.includes(id) || x.griglia.includes(id) || x.riposti.includes(id)) continue;
+          const libero = x.griglia.indexOf(null);
+          if (libero >= 0) x = posa(x, id, libero);
+        }
+        return [x];
+      });
       return fine(l);
     }
     if (tipo === 'ordina-sinistra') {
