@@ -1,5 +1,6 @@
 // La riga da ricopiare dentro `--guasto "…"` (#2810.1): una regola sola, e nessuna copia negli strumenti.
 
+import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
