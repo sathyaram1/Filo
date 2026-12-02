@@ -550,7 +550,7 @@ test('in Automatico niente proposta; la voce del menu protegge il sito incorpora
     await chiudiScheda(app, shell, sito.a);
     expect(await declassato()).toBe(true);
 
-    // Un sito dove Filo ti ha visto entrare è già connesso: la voce dice «Non restare connesso» e lo toglie da lì.
+    // Un sito dove Filo ti ha visto entrare è già connesso: la voce dice «Non tenere l'accesso» e lo toglie da lì.
     await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { cookies: { loggedSites: ['127.0.0.1'] } } }));
     await apri(app, shell, `${sito.a}/home`);
     await expect.poll(voce).toEqual({ sito: '127.0.0.1', fidato: true });
