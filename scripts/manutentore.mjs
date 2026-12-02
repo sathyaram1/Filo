@@ -1712,7 +1712,7 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       }
       // Le righe del commit che la pubblicazione costruirà: con quelle di un main più avanti la riscrittura verrebbe scartata.
       const sha = consegna && typeof consegna.commit === 'string' && /^[0-9a-f]{7,40}$/.test(consegna.commit) ? consegna.commit : '';
-      const [bl, sc, st] = [await bloccoDaRiscrivere(root, sha), await tutteLeSchede(cred), await chiama(cred, 'stato')];
+      const [bl, sc, st] = [await bloccoDaRiscrivere(root, sha), await tutteLeSchede(cred, { deposito: true }), await chiama(cred, 'stato')];
       if (sc.ok === false) return esito(sc);
       if (st.ok === false) return esito(st);
       const ordine = st.ordine || [];
