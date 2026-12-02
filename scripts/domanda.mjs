@@ -774,8 +774,8 @@ export async function esegui(argv, io = {}) {
       for (const k of ['chiave', 'titolo', 'resoconto', 'richiesta', 'scelta', 'principio', 'di']) if (a[k] !== undefined) data[k] = a[k];
       if (a.testo !== undefined) data.testo = a.testo === '-' ? await stdin() : a.testo;
       if (data.testo !== undefined && !String(data.testo).trim()) { errore(`RIFIUTATO: smista ${a.op} vuole un testo che non sia vuoto. Non ho mandato niente.`); return 1; }
-      if (typeof data.testo === 'string' && data.testo.length > TETTI_SMISTA.testo) {
-        errore(`RIFIUTATO: il testo è lungo ${data.testo.length} caratteri, il massimo è ${TETTI_SMISTA.testo}. Non ho mandato niente.`); return 1;
+      if (typeof data.testo === 'string' && data.testo.length > tettoSmista(a.op, 'testo')) {
+        errore(`RIFIUTATO: il testo è lungo ${data.testo.length} caratteri, il massimo è ${tettoSmista(a.op, 'testo')}. Non ho mandato niente.`); return 1;
       }
       const r = await smistamento(t, data);
       if (r.outcome === 'ok') { scrivi(a.op === 'mostra' ? formattaFascicoloSmistamento(r.reply) : testoDelloSmistamento(a.op, r.reply || {})); return 0; }
