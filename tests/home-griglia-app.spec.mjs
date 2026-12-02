@@ -48,12 +48,15 @@ const posti = (page) => page.evaluate(() => [...document.querySelectorAll('#altr
   .map((c) => { const a = c.querySelector(':scope > [data-id]'); return a ? a.dataset.id : null; }));
 
 // Trascina col mouse, fermandosi a metà strada per guardare i posti.
-async function trascina(page, da, a, aMeta) {
+// `presa`: il punto da cui la si prende, dall'angolo in alto a sinistra (di serie il centro).
+async function trascina(page, da, a, aMeta, presa) {
   const s = await da.boundingBox();
   const t = await a.boundingBox();
-  await page.mouse.move(s.x + s.width / 2, s.y + s.height / 2);
+  const x0 = s.x + (presa ? presa.x : s.width / 2);
+  const y0 = s.y + (presa ? presa.y : s.height / 2);
+  await page.mouse.move(x0, y0);
   await page.mouse.down();
-  for (let i = 1; i <= 8; i++) await page.mouse.move(s.x + s.width / 2 + ((t.x + t.width / 2) - (s.x + s.width / 2)) * i / 8, s.y + s.height / 2 + ((t.y + t.height / 2) - (s.y + s.height / 2)) * i / 8);
+  for (let i = 1; i <= 8; i++) await page.mouse.move(x0 + ((t.x + t.width / 2) - x0) * i / 8, y0 + ((t.y + t.height / 2) - y0) * i / 8);
   if (aMeta) await aMeta();
   await page.mouse.up();
 }
