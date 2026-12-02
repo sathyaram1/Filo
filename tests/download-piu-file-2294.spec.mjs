@@ -88,7 +88,7 @@ test('cinque file senza un clic: il primo arriva, gli altri aspettano la domanda
       const rq = process.mainModule.require;
       return rq(rq('node:path').join(process.cwd(), 'src/main/services/permessiPagine.js')).righeRicordate();
     });
-    expect(ricordate.some((r) => /più file senza un tuo clic: consentito/.test(r)), JSON.stringify(ricordate)).toBe(true);
+    expect(ricordate.some((r) => /Più file senza un tuo clic: consentiti/.test(r)), JSON.stringify(ricordate)).toBe(true);
   } finally {
     await srv.close();
   }
