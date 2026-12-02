@@ -1,39 +1,18 @@
-// Le voci del tasto destro sulla linguetta di una scheda (#2086, #2087) e i nomi dei permessi del sito: logica pura,
-// la shell la chiama a ogni apertura del menu. Ordine e condizioni: tests/unit/menuLinguetta.test.mjs.
+// Le voci del tasto destro sulla linguetta di una scheda (#2086, #2087): logica pura, la shell la chiama a ogni
+// apertura del menu. I nomi dei permessi li dà SN_NOMI_PERMESSI. Ordine e condizioni: tests/unit/menuLinguetta.test.mjs.
 
 (function (global) {
   'use strict';
 
-  // Le parti dei permessi come le scrive src/main/services/permessiPagine.js: icona del segno sulla linguetta, nome,
-  // genere e numero per accordare «consentito» e «negato».
-  const PARTI = Object.freeze({
-    schermo: { icona: 'windowFrame', nome: 'Schermo', g: 'ms' },
-    video: { icona: 'camera', nome: 'Fotocamera', g: 'fs' },
-    audio: { icona: 'mic', nome: 'Microfono', g: 'ms' },
-    posizione: { icona: 'location', nome: 'Posizione', g: 'fs' },
-    notifiche: { icona: 'bell', nome: 'Notifiche', g: 'fp' },
-    appunti: { icona: 'clipboard', nome: 'Appunti', g: 'mp' },
-    schermi: { icona: 'windowFrame', nome: 'Schermi', g: 'mp' },
-    presenza: { icona: 'user', nome: 'Presenza al computer', g: 'fs' },
-    strumenti: { icona: 'readAloud', nome: 'Strumenti musicali', g: 'mp' },
-    rete: { icona: 'wifi', nome: 'Rete locale', g: 'fs' },
-    file: { icona: 'pencil', nome: 'Modifica dei file', g: 'fs' },
-    scaricamenti: { icona: 'download', nome: 'Scaricamenti senza un tuo clic', g: 'mp' },
-  });
-  const FINE = { ms: 'o', fs: 'a', mp: 'i', fp: 'e' };
-
-  // «consentito», «negate»…; una parte sconosciuta si dice al maschile singolare.
-  function esito(parte, si) {
-    const p = PARTI[parte];
-    return (si ? 'consentit' : 'negat') + FINE[(p && p.g) || 'ms'];
-  }
+  const N = global.SN_NOMI_PERMESSI || (typeof require === 'function' ? require('./nomiPermessi.js') : null);
+  const { PARTI, esito } = N;
 
   // «Microfono: consentito». Una parte che Filo non conosce non ha riga: non saprebbe dirne il nome.
   function rigaPermesso(scelta) {
     const p = scelta && PARTI[scelta.parte];
     if (!p) return null;
     return {
-      label: `${p.nome}: ${esito(scelta.parte, scelta.si === true)}`,
+      label: N.etichetta(scelta),
       icon: p.icona,
       hint: 'Togli',
       action: `tab-permesso-togli:${scelta.parte}`,
