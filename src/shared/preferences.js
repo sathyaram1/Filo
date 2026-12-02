@@ -2334,7 +2334,7 @@
       nome: 'Siti dove hai fatto l’accesso',
       aiuto: 'siti dove Filo ha visto un tuo accesso: i loro cookie restano anche nei contenuti incorporati altrove',
       risk: 'Cambia i siti i cui contenuti incorporati in altre pagine tengono i loro cookie: togliere un sito da qui '
-        + 'fa durare i suoi cookie solo per la visita, aggiungerlo glieli fa tenere come a un sito dove sei entrato.',
+        + 'fa durare i suoi cookie solo per la visita, aggiungerlo glieli fa tenere come a un sito dove hai fatto l’accesso.',
     }),
     elenco({
       keys: ['contenuti_incorporati_cookie', 'cookie dei contenuti incorporati', 'cookie dei riquadri', 'riquadri con i cookie', 'cookie riattivati'],
