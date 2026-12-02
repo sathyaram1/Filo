@@ -21,7 +21,7 @@
   let cambiate = null;
   let mostrateFirma = '';
   let stato = null;
-  let visibili = { ora: true, batteria: true, rete: true, bluetooth: true, volume: true };
+  let visibili = Object.fromEntries(ORDINE.map((v) => [v, true]));
   const voci = {};
   let box = null;
   let richiamo = null;
