@@ -38,6 +38,9 @@ test('la stessa proposta ripetuta a ogni giro: due chiamate, un pulsante, la fra
   // L'OK sull'unico pulsante spegne davvero l'impostazione.
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   await page.screenshot({ path: 'tests/.shots/chat-proposta-ripetuta.png' });
+  await aspettaConfermaPronta(page);
+  await scrollConfirmToEnd(page);
+  if ((await confirmState(page)).hasInput) await fillConfirmInput(page, 'conferma');
   await clickConfirm(page, 'ok');
   await expect.poll(() => automatici(app), { timeout: 10_000 }).toBe(false);
 });
