@@ -135,6 +135,7 @@ test('#2798 — DIAG tasto destro sul «+»', async ({ app }) => {
   console.log('PRIMA', JSON.stringify(prima));
   await page.evaluate(() => { for (const t of ['pointerdown', 'mousedown', 'mouseup', 'pointermove', 'mousemove']) document.addEventListener(t, (e) => window.__st.push(t + ' ' + e.clientX + ',' + e.clientY + ' st=' + document.getElementById('right').scrollTop + ' t=' + performance.now()), true); });
   console.log('COL', JSON.stringify(await page.locator('#right').evaluate((c) => c.getBoundingClientRect().toJSON())));
+  console.log('HIT', await page.evaluate(() => { const r = document.getElementById('altroPiu').getBoundingClientRect(); const n = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return n && (n.outerHTML.slice(0, 300) + ' par=' + (n.parentElement && n.parentElement.className) + ' ' + JSON.stringify(n.getBoundingClientRect())); }));
   if (process.env.SIV) { await page.locator('#altroPiu').scrollIntoViewIfNeeded(); console.log('SIV st', await page.locator('#right').evaluate((c) => c.scrollTop)); return; }
   if (process.env.KEY) { await page.keyboard.press(process.env.KEY); await page.waitForTimeout(300); console.log('KEY st', await page.locator('#right').evaluate((c) => c.scrollTop), await page.evaluate(() => !!document.querySelector('.sn-menu'))); return; }
   if (process.env.MOUSE) { const r = prima.piu; await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await page.mouse.down({ button: 'right' }); await page.mouse.up({ button: 'right' }); }
