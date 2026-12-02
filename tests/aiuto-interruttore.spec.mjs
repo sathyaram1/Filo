@@ -1,6 +1,6 @@
-// #841 — chiedere a Filo di spegnere l'Aiuto lo spegne davvero: la voce sparisce dal tasto destro sulla pagina e
-// sulla linguetta, Alt+H non apre il pannello (e dice perché); riacceso, tutto torna. Lo stesso interruttore, con
-// quelli del correttore e delle categorie, sta in Preferenze. Un file di dati vecchio (spento di serie) lo trova acceso.
+// #841 — chiedere a Filo di spegnere l'Aiuto lo spegne davvero: la voce sparisce dal tasto destro sulla pagina e dal
+// menu dell'app, Alt+H non apre il pannello (e dice perché); riacceso, tutto torna. Sulla linguetta l'Aiuto non c'è
+// più (#2087, sentinella in tests/unit/menuLinguetta.test.mjs). Interruttori in Preferenze; dati vecchi lo trovano acceso.
 
 import { test as base, expect, chiudiApp, argomentiScala } from './fixtures/electron.mjs';
 import { _electron as electron } from '@playwright/test';
