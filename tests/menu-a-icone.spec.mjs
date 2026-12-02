@@ -4,7 +4,7 @@
 // chat e il menu proprio di una pagina di Filo.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { menuDi, nelMondoDelMenu } from './helpers/menuContestuale.mjs';
+import { menuDi, nelMondoDelMenu, quandoConta } from './helpers/menuContestuale.mjs';
 import { home, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
