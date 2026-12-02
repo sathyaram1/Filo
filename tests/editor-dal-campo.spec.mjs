@@ -62,7 +62,8 @@ test('la bozza del campo diventa un documento nuovo, il campo si svuota e l\'Aiu
   });
   await expect.poll(() => h.evaluate(() => !document.querySelector('.dash-velo-editor'))).toBe(true);
   const prima = await documenti(ed);
-  await h.fill('#input', 'Seconda lettera\n\nCon due paragrafi');
+  // Righe rientrate: i paragrafi li fa la stessa regola degli appunti che Filo scrive nell'Editor.
+  await h.fill('#input', '  Seconda lettera\n\n\tCon due paragrafi');
   // Dalla tastiera, Invio sulla carta: la stessa strada del bottone.
   await h.locator('#tieni .dash-carta[data-tipo="editor"]').focus();
   await h.keyboard.press('Enter');
