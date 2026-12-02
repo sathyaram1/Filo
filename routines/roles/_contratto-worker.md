@@ -168,6 +168,11 @@ toccate, più qualche minuto di unit: un ramo largo passa l'ora; la durata
 prevista la stampa prima di partire, e in sottofondo gli dai il tetto più
 largo), l'installazione di Electron.
 
+Un ramo largo non sta in un lancio solo: `finish:check` si ferma da sé prima
+del tetto di due ore, fra un lotto di spec e l'altro, ed esce con 40 e «Controlli
+a metà». Non è un guasto: rilancialo subito, in sottofondo e senza cambiare il
+ramo, e riprende dagli spec non ancora verdi.
+
 Dopo un'uscita 137 (processo ucciso) lancia `aspetta`: se `finish:check` si è
 interrotto a metà, ti dice cosa fare. Un `finish:check` che hai fermato tu
 perché non ti serve più non è un guasto.
