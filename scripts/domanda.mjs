@@ -737,7 +737,7 @@ export async function esegui(argv, io = {}) {
       const r = await risposta(t, data);
       if (r.outcome === 'ok') { scrivi(a.delCompito ? formattaFascicolo(r.reply) : testoDelCompito(a.cmd, r.reply || {})); return 0; }
       if (r.outcome === 'refused') { errore(`RIFIUTATO dal server: ${visibile(r.reason)}${r.detail ? `: ${visibile(r.detail)}` : ''}`); return 1; }
-      errore(`guasto del canale delle routine (${visibile(r.reason)}): non è arrivato niente.`); return 3;
+      errore(await guastoDelCanale(r, `guasto del canale delle routine (${r.reason}): non è arrivato niente.`)); return 3;
     }
     // Il compito che smista una domanda appena nata (#1790): come quello della risposta, la domanda la dice il biglietto.
     if (a.cmd === 'smista') {
