@@ -60,6 +60,21 @@ test('r1 chiusa Filo subito dopo l’ultimo tasto, la password scritta nuda non 
   }
 });
 
+test('controllo: senza scrivere è letta', async () => {
+  test.setTimeout(90_000);
+  const A = await ambiente();
+  let app = await A.launch();
+  try {
+    await A.apri(app);
+    await chiudiApp(app);
+    app = await A.launch();
+    expect(await A.letta(app)).toContain(PASSWORD);
+  } finally {
+    await chiudiApp(app);
+    await A.chiudi();
+  }
+});
+
 test('r1 chiusa la scheda subito dopo l’ultimo tasto, la password scritta resta dell’utente', async () => {
   test.setTimeout(90_000);
   const A = await ambiente();
