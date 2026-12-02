@@ -1037,3 +1037,77 @@ test('riaperto Filo, la scheda di un file spostato dice «File non trovato» col
     return tm.tabs.map((t) => t.url).filter((u) => /^filo:\/\/error/.test(u)).length;
   })).toBe(0);
 });
+
+// #1905.3 — un PDF aperto in una scheda si legge come il report accanto: il visore non dà testo, il suo file sì.
+test('aperto un PDF del computer, «riassumimi il PDF che ho aperto» riceve il suo testo, non una scheda vuota', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { dir } = preparaReport();
+  const pdf = join(dir, 'estratto conto.pdf');
+  copyFileSync(join(process.cwd(), 'tests', 'fixtures', 'documenti', 'documento-con-testo.pdf'), pdf);
+  await home(app);
+  expect((await execAction(app, { type: 'NAVIGA', url: pdf }, { parole: `aprimi ${pdf}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, 'estratto%20conto.pdf')), { timeout: 10_000 }).toBeTruthy();
+  const numero = await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.findIndex((t) => t.id === i) + 1, id);
+  let letto = null;
+  await expect.poll(async () => {
+    letto = await execAction(app, { type: 'LEGGI_PAGINA', scheda: numero }, { parole: 'riassumimi il PDF che ho aperto' });
+    return letto.output.testo || '';
+  }, { timeout: 10_000, message: 'il modello riceve il testo del PDF' }).toContain('Giacenza media: 1.234,56 euro');
+  expect(letto.output).toMatchObject({ ok: true, fonte: 'scheda', tipo: 'pdf' });
+});
+
+// #1905.3 — il percorso com'era incollato porta alla scheda aperta, senza l'OK dei dati verso un sito.
+test('aperto un report col percorso incollato, la lettura con lo stesso percorso legge la scheda senza chiedere niente', async ({ app }) => {
+  const { dir } = preparaReport();
+  const file = join(dir, 'vendite.html');
+  writeFileSync(file, '<!doctype html><meta charset="utf-8"><title>Vendite</title><p id="n">x</p><script>document.getElementById("n").textContent = "Totale " + (4000 + 217);</script>');
+  await home(app);
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `aprimi ${file}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, 'vendite.html')), { timeout: 10_000 }).toBeTruthy();
+  await expect.poll(() => titoloDellaScheda(app, id), { timeout: 10_000 }).toBe('Vendite');
+  const r = await execAction(app, { type: 'LEGGI_PAGINA', url: file }, { parole: `aprimi ${file} e dimmi cosa dice` });
+  expect(r.needsConfirm, 'nessun OK sui dati verso un sito').toBeFalsy();
+  expect(r.output).toMatchObject({ ok: true, fonte: 'scheda' });
+  expect(r.output.testo).toContain('Totale 4217');
+});
+
+// #1905.3 — con due file quasi uguali «aprimelo» fa chiedere quale, come «leggimelo».
+test('due file col nome uguale a meno del trattino: aprire col trattino corto fa chiedere quale dei due', async ({ app }) => {
+  const { dir } = preparaReport();
+  writeFileSync(join(dir, 'Piano – uno.html'), '<!doctype html><title>Uno</title>');
+  writeFileSync(join(dir, 'Piano — uno.html'), '<!doctype html><title>Due</title>');
+  await home(app);
+  const scritto = join(dir, 'Piano - uno.html');
+  const action = { type: 'NAVIGA', url: scritto };
+  const res = await execAction(app, action, { parole: `aprimi ${scritto}` });
+  expect(res.executed).toBeFalsy();
+  const alModello = await app.evaluate((_e, { action, res }) => {
+    const rq = process.mainModule.require;
+    return rq(rq('node:path').join(process.cwd(), 'src/main/services/osservazioniPerModello.js')).toolResultText({ action, res, rendered: null });
+  }, { action, res });
+  expect(alModello).toContain('Piano – uno.html');
+  expect(alModello).toContain('Piano — uno.html');
+  expect(alModello).toMatch(/chiedi all'utente quale/);
+  expect(await schedeFile(app)).toBe(0);
+});
+
+// #1905.3 — col file davanti «fammi uscire da un altro paese» non cade sull'ultimo sito guardato.
+test('col report locale davanti, «apri da un altro paese» non tocca il sito guardato prima', async ({ app, testServer }) => {
+  const { file } = preparaReport();
+  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ proxy: { datacenter: 'socks5://127.0.0.1:9', bypass: '<-loopback>' } }));
+  await home(app);
+  const sito = await app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u, { activate: true }), testServer.html('<title>Sito di prima</title><p>sito</p>'));
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `aprimi ${file}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, '2026-10-30-riquadro.html')), { timeout: 10_000 }).toBeTruthy();
+  await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activate(i), id);
+  const r = await execAction(app, { type: 'PROXY_TAB', country: 'fr' }, { parole: 'aprila dalla Francia' });
+  expect(r.executed).toBeFalsy();
+  expect(r.output).toMatchObject({ proxy: 'no_web_tab' });
+  const conProxy = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+    .filter((t) => t.proxyCountry || t.proxy).map((t) => t.id));
+  expect(conProxy, 'né il file né il sito di prima escono da un altro paese').not.toContain(sito);
+  expect(conProxy).not.toContain(id);
+});
