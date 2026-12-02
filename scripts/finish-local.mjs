@@ -933,6 +933,10 @@ async function main() {
     process.exit(1);
   }
   const checkOnly = argv.includes('--check');
+  const inizio = Date.now();
+  const tettoLetto = minutiDelTetto(process.env);
+  if (tettoLetto.errore) { console.error(tettoLetto.errore); process.exit(1); }
+  const tetto = apriTetto(tettoLetto.minuti, { inizio });
   // Un numero sbagliato si scopre adesso, non dopo i controlli.
   const pratica = checkOnly ? null : await praticaDelLavoro(opzFeedback.valore);
   const senza = senzaPraticaStop({ checkOnly, pratica });
