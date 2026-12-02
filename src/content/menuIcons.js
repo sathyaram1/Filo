@@ -372,16 +372,8 @@
   // ── Ogni menu del tasto destro è a icone (#2555) ────────────────────────────────────────────────────────────────
   // Una voce scritta rimasta fuori dalla griglia (il menu di un avviso, di un file trovato dall'Aiuto, il correttore)
   // ci entra per il suo verbo; restano testo solo le spiegazioni, le proposte e i dati (`dato: true`).
+  // I separatori rimasti senza voce accanto li nasconde il menu disegnato (separatoriFraVoci in menu.js), non questo elenco.
   const azioneScritta = (x) => !!x && (x.type === 'item' || !x.type) && !!x.label && typeof x.onClick === 'function' && !x.dato;
-  function senzaSeparatoriVuoti(lista) {
-    const out = [];
-    for (const x of lista) {
-      if (x && x.type === 'separator' && (!out.length || out[out.length - 1].type === 'separator' || out[out.length - 1].type === 'row')) continue;
-      out.push(x);
-    }
-    while (out.length && out[out.length - 1] && out[out.length - 1].type === 'separator') out.pop();
-    return out;
-  }
   function aIcone(items) {
     const lista = Array.isArray(items) ? items.filter(Boolean) : [];
     const scritte = lista.filter(azioneScritta);
@@ -392,9 +384,9 @@
       aperta.scritte = [...aperta.scritte, ...scritte];
       const c = costruisci();
       Object.assign(riga, { items: c.items, altro: { ...(riga.altro || {}), items: c.inAltro }, vuota: c.vuota });
-      return senzaSeparatoriVuoti(resto);
+      return resto;
     }
-    return senzaSeparatoriVuoti([fila('pagina', {}, { scritte, soloScritte: true, aspetto: deps.aspetto?.() || {} }), ...resto]);
+    return [fila('pagina', {}, { scritte, soloScritte: true, aspetto: deps.aspetto?.() || {} }), ...resto];
   }
 
   // Il menu proprio di una pagina di Filo, a icone come quello del tasto destro (#2555): `voci` [{ label, onClick,

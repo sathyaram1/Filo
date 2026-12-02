@@ -377,8 +377,8 @@
     g.classList.toggle('sn-menu-griglia-con-seguito', seguito);
   }
 
-  // Un separatore si vede solo fra due voci visibili (#2782.2): in fondo, in cima, sotto la riga della griglia o dopo un
-  // altro separatore resterebbe una linea su una fascia vuota. Si ricalcola a ogni posa: le righe compaiono dopo.
+  // Un separatore si vede solo fra due voci visibili (#2782.2), e la regola vive solo qui, sulle voci disegnate in ordine
+  // vero (#2782.3): l'elenco passa i separatori com'è. Si ricalcola a ogni posa, perché le righe compaiono dopo.
   function separatoriFraVoci(root) {
     let prima = null;
     let inSospeso = null;
@@ -587,6 +587,7 @@
                 const next = wrap.nextElementSibling;
                 if (next?.classList.contains('sn-menu-sep')) next.remove();
                 wrap.remove();
+                confini(root);
                 return;
               }
               if (Object.prototype.hasOwnProperty.call(newProps, 'hidden')) {
