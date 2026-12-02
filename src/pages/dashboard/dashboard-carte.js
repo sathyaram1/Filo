@@ -1138,11 +1138,14 @@
     }
   }
 
-  // Una voce del computer prende un posto quando il computer la dice: prima non lascia un buco (#2781.1).
+  const vociNelPiu = () => (Sistema() ? C.vociNelPiu(layout || C.predefinita(), Sistema().visibili()) : []);
+
+  // Una voce del computer prende un posto quando il computer la dice, e quando smette di dirla non lascia un buco
+  // (#2781.1, #2781.2): lo registra la disposizione, così la vede anche Filo. Senza una lettura non si sa niente.
   let collocando = false;
   function colloca() {
-    if (collocando || !Sistema()) return false;
-    const mossa = { tipo: 'colloca', voci: C.ID_SISTEMA.filter((id) => Sistema().mostrata(id)) };
+    if (collocando || !Sistema() || !Sistema().letta()) return false;
+    const mossa = { tipo: 'colloca', voci: C.ID_SISTEMA.filter((id) => Sistema().mostrata(id)), assenti: C.ID_SISTEMA.filter((id) => !Sistema().dice(id)) };
     if (!C.applica(layout, mossa).cambiato) return false;
     collocando = true;
     muovi(mossa).finally(() => { collocando = false; });
