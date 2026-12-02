@@ -136,7 +136,11 @@ test('il velo finisce dove l\'editor disegna il testo, e alla chiusura torna nel
   await expect.poll(() => davanti(app)).toMatch(/^filo:\/\/newtab/);
   await expect.poll(() => h.evaluate(() => !document.querySelector('.dash-velo-editor'))).toBe(true);
   const ritorno = await h.evaluate(() => window.__veli);
-  expect(ritorno.some((v) => v.stato && v.stato.stato === 'chiude')).toBe(true);
+  const primoRitorno = ritorno.find((v) => v.stato && v.stato.stato === 'chiude');
+  expect(primoRitorno).toBeTruthy();
+  // Il ritorno parte da dove l'editor disegnava: nessun salto al primo fotogramma.
+  expect(Math.abs(primoRitorno.box.width - ultimo.box.width)).toBeLessThan(ultimo.box.width * 0.1);
+  expect(Math.abs(primoRitorno.box.left - ultimo.box.left)).toBeLessThan(20);
   const fine = ritorno[ritorno.length - 1];
   expect(fine.box.width).toBeLessThan(campo.width + 30);
   await expect(h.locator('#input')).toHaveValue('');
