@@ -990,13 +990,8 @@ const PAROLE_PARTE = {
 };
 // I nomi che la chat riconosce, come li legge il modello nello strumento: una sentinella li confronta.
 const PERMESSI_DA_CHAT = Object.freeze(['microfono', 'fotocamera', 'appunti', 'posizione', 'notifiche', 'schermi', 'presenza', 'strumenti', 'rete', 'file', 'scaricamenti']);
-function nomeParte(parte) {
-  const S = (globalThis.SN_I18N && globalThis.SN_I18N.STRINGS) || {};
-  const t = S[`options_site_perms_part_${parte}`];
-  return t ? t.toLowerCase() : parte;
-}
 function rigaScelta(s) {
-  return `${s.sotto ? `${s.sotto}.` : ''}${s.dominio} · ${nomeParte(s.parte)}: ${s.si ? 'consentito' : 'negato'}`;
+  return `${s.sotto ? `${s.sotto}.` : ''}${s.dominio} · ${NomiPermessi.etichetta(s)}`;
 }
 function righeRicordate() {
   return scelteRicordate().map(rigaScelta);
