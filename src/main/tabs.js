@@ -3345,18 +3345,16 @@ class TabManager {
     return esito;
   }
 
-  // Lo zoom che Chromium ricorda per sito, ritrovato entrando in un sito (#1473): Filo l'ha rimesso da sé, e riportarlo
-  // al 100% prima di averlo toccato lo disfa. Una pagina dello stesso sito nella stessa scheda è la stessa visita.
+  // Lo zoom ritrovato entrando in un sito (#1473): Filo l'ha rimesso da sé, e riportarlo al 100% prima di averlo toccato
+  // lo disfa. Una pagina dello stesso sito nella stessa scheda è la stessa visita.
   _zoomDellaVisita(tab, wc, url) {
     const ospite = /^https?:\/\//i.test(String(url || '')) ? ospiteDelloZoom(url) : '';
+    const livello = this._zoomDelSito(wc, ospite);
     const prima = tab._ospiteVisita;
     tab._ospiteVisita = ospite;
     if (ospite && ospite === prima) return;
     tab._zoomRicordato = false;
-    if (!ospite) return;
-    let f = 1;
-    try { f = wc.getZoomFactor(); } catch (_) { f = 1; }
-    if (!(Math.abs(f - 1) > 0.001)) return;
+    if (!ospite || !(Math.abs(livello) > 0.005)) return;
     tab._zoomRicordato = true;
     ContatoriHomePagina.misura('fatto', 'zoom_ricordato', { incognito: !!this.incognito });
   }
