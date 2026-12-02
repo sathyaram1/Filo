@@ -6,6 +6,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { captureCompositeElectron } from './agent/driver.mjs';
+import { aspettaGriglia, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
 
 const CHIEDE = "document.getElementById('vai').addEventListener('click', () => document.documentElement.requestFullscreen().catch(() => {}));";
 const PAGINA = `<html><body style="margin:0;background:#16324f;color:#fff;font:16px sans-serif">
