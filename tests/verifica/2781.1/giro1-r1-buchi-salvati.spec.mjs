@@ -1,7 +1,7 @@
 // Verifica #2781.1 giro 1, rilievo 1: una disposizione salvata dalla versione che ha portato la griglia (ogni voce del
 // computer col suo posto) su un computer fisso senza Bluetooth e senza batteria: le app devono stare una dopo l'altra.
 import { test, expect } from '../../fixtures/electron.mjs';
-import { home } from '../../helpers/chatFinta.mjs';
+import { home, modelloFinto, chiamateAlModello } from '../../helpers/chatFinta.mjs';
 import { homeIntera } from '../../helpers/tastiHome.mjs';
 
 const FISSO = { batteria: null, rete: { online: true, tipo: 'wifi', nome: 'Casa' }, bluetooth: null, volume: { livello: 40, muto: false } };
