@@ -333,8 +333,9 @@ test('la lettura salvata resta della sua pagina: su un’altra non va né al giu
   tm.tabs[1].url = 'https://altro.example/pagina';
   tm.tabs[2].url = 'https://rosso.example/altra';
   assert.deepEqual(tm.sessionState().letture, [null, null, null]);
+  // La riaperta col riavvio non sa fin dove; l'altra dice la posizione vera della pagina nuova.
   const giudizio = await tm._gatherTriageInput(tm.tabs.slice(1));
-  assert.deepEqual(giudizio.map((g) => g.scrollPct), [null, null]);
+  assert.deepEqual(giudizio.map((g) => g.scrollPct), [null, 0]);
   // Tornata sulla pagina su cui era stata misurata, senza essere toccata, la lettura è di nuovo quella.
   tm.tabs[1].url = 'https://verde.example';
   assert.equal(tm.sessionState().letture[1], 47);
