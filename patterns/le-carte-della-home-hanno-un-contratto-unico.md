@@ -83,9 +83,11 @@ un file scaricato) viaggia con la sua provenienza, come l'esito di un comando.
   e posti sono `COLONNE` e `CELLE`: il CSS e lo strumento del modello li leggono da lì. I posti si vedono, leggeri, solo
   mentre si trascina qualcosa che ci può andare. Le voci del computer si mostrano e si nascondono con `homeSistema`,
   che decide anche se il main le legge: messe nel «+» si nascondono, e il «+» le rimette (anche la chat, `CARTA_HOME`,
-  passa da lì); spostate in un posto, anche a parole, tornano a vedersi. Nascoste, per il modello stanno nel «+» col
-  posto vuoto (`descrivi` con `nascoste`). Quelle che legge il computer prendono un posto solo quando il computer le
-  dice (mossa `colloca`, dalla home): una che manca non lascia un buco fra le altre (#2781.1). Il «+» non è un tasto:
+  passa da lì); spostate in un posto, anche a parole, tornano a vedersi. Nascoste, stanno nel «+» col posto vuoto se il
+  computer le dice: lo decide `vociNelPiu`, per la home e per il modello. Quelle che legge il computer prendono un posto
+  solo quando il computer le dice (mossa `colloca`, dalla home), e quella che smette di dirle la registra la stessa
+  mossa (`assenti`): la voce tiene il suo posto nella griglia salvata ma non lascia un buco, perché la home, le mosse e
+  il modello contano i posti di `vista`, la griglia senza le assenti (#2781.1, #2781.2). Il «+» non è un tasto:
   non si trascina e non ha mosse, perché è la strada di ritorno garantita. Aperto, mostra tutto quello che è fuori
   vista. A parole un'app si riconosce solo dai suoi `nomi`, mai dal titolo («Download» detto in chat è lo
   scaricamento a sinistra), e una voce del computer solo dal nome intero. Voci e nomi stanno in `SN_SISTEMA.CATALOGO`
