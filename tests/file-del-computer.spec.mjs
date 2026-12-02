@@ -767,7 +767,11 @@ test('da un file aperto un capitolo della stessa cartella si apre anche in una s
   await expect.poll(async () => Boolean(indice = await paginaDellaScheda(app, id, (p) => p.url().endsWith('indice.html'))), { timeout: 10_000 }).toBe(true);
   await expect(indice).toHaveTitle('Indice', { timeout: 10_000 });
   const tasto = process.platform === 'darwin' ? 'Meta' : 'Control';
-  const bloccati = async () => (await avvisi()).locator('.shell-notif.show', { hasText: /bloccat/ }).count();
+  // La vista degli avvisi nasce al primo avviso: senza, nessun avviso.
+  const bloccati = async () => {
+    const v = app.windows().find((w) => w.url().startsWith('filo://shell/avvisi.html'));
+    return v ? v.locator('.shell-notif.show', { hasText: /bloccat/ }).count() : 0;
+  };
 
   // Il capitolo nasce in una scheda sua, vede la foto della cartella dell'indice e ci torna col suo collegamento.
   const strade = [
