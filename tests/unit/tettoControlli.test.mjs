@@ -162,11 +162,17 @@ test('finish:check passa il tetto a ogni lancio di spec ed esce a metà prima de
   const lanci = main.split('\n').filter((r) => r.includes('runSpecsALotti('));
   assert.equal(lanci.length, 2);
   for (const l of lanci) assert.match(l, /, corsa\.fase, tetto\)/, l.trim());
-  const ferma = main.indexOf('process.exit(USCITA_A_META)');
+  const ferma = main.indexOf('process.exit(fine.codice)');
   assert.ok(ferma > main.lastIndexOf('runSpecsALotti('), 'dopo i rossi noti');
   assert.ok(ferma < main.indexOf("'Prove importanti'"), 'le prove importanti girano solo a spec finiti');
   assert.ok(ferma < main.indexOf('Controlli passati'), 'un lancio a metà non dice mai «passati»');
-  assert.match(main, /stimaDurataControlli\(qui\.length, tetto \? tetto\.minuti : 0\)/);
+  assert.match(main, /uscitaAlTetto\(\{[^}]*unitRossi \}\)/, 'la fermata sa se i controlli di logica sono già rossi');
+  assert.doesNotMatch(main, /process\.exit\(USCITA_A_META\)/, 'nessuna strada esce a metà senza passare dalla regola');
+  assert.match(main, /stimaDurataControlli\(\[blocking\.length, informative\.length\], tetto \? tetto\.minuti : 0\)/);
+  // La stima e la fermata dividono gli spec con la stessa regola.
+  const lotti = src.slice(src.indexOf('export function runSpecsALotti('), src.indexOf('export { leggiSpecVerdi'));
+  assert.match(lotti, /aLotti\(restano\)/);
+  assert.match(lotti, /tetto\.corre\(/);
 });
 
 test('l\'orchestratore rilancia un finish fermato a metà invece di fermarsi', () => {
