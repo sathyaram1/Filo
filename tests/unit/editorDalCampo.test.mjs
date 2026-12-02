@@ -116,7 +116,7 @@ test('in TabManager nessuna proprietà prende il nome di un metodo', () => {
   const PAROLE = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return']);
   const metodi = new Set([...s.matchAll(/^ {2}(?:async |static |get |set )?([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{/gm)].map((m) => m[1]).filter((n) => !PAROLE.has(n)));
   const scritte = [...s.matchAll(/this\.([A-Za-z_$][\w$]*)\s*=(?!=)/g)].map((m) => m[1]);
-  assert.ok(metodi.has('_inArrivo') && metodi.size > 50, 'la lettura dei metodi non trova più niente');
+  assert.ok(metodi.has('closeTab') && metodi.has('activate') && metodi.size > 50, 'la lettura dei metodi non trova più niente');
   assert.deepEqual([...new Set(scritte.filter((n) => metodi.has(n)))], []);
 });
 
