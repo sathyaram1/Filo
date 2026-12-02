@@ -308,7 +308,7 @@ test('fin dove è arrivato il video va nella sessione e al giudizio, e resta del
   delete tm._gatherTriageInput;
   tm.setTabActivity('blu', { mediaPct: 41.6 });
   // Riaperta: la pagina riparte senza suonare, e un clic non azzera quello che era stato visto.
-  Object.assign(tm.tabs[1], { _mediaSalvata: 70, _salvataPer: tm.tabs[1].url });
+  Object.assign(tm.tabs[1], { _mediaSalvata: 70 });
   tm.setTabActivity('verde', { lastInteractionAt: Date.now() });
   tm.setTabActivity('rosso', { mediaPct: 0 });
   assert.deepEqual(tm.sessionState().visioni, [42, 70, null]);
