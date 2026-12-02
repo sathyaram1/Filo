@@ -131,6 +131,14 @@ test('il motivo per ogni esito: crediti, token, rete, giro nato morto, codici sc
   assert.equal(RS.motivoPausa('<b>x</b>'), 'accensione non riuscita', 'un esito sconosciuto non arriva sullo schermo');
 });
 
+test('la pausa presa da un\'altra voce dello stesso account a settimana finita dice quale e perché (#2807)', () => {
+  const p = RS.pausaInParole('Account B', { finoMs: ORA + ORE, perche: 'quota_account', da: 'riservatiB', strikes: 1, oggi: 2 }, ORA);
+  assert.match(p.testo, /^Account B in pausa fino alle .*: settimana dell'account finita\.$/);
+  assert.match(p.dettaglio, /^Si è accesa la routine riservati dello stesso account/);
+  assert.doesNotMatch(p.dettaglio, /raddoppia/);
+  assert.match(RS.pausaInParole('La routine server B', { finoMs: ORA + ORE, perche: 'quota_account', da: 'B' }, ORA).dettaglio, /la routine normale/);
+});
+
 test('pause lunghe: domani, o la data; scadute o sporche non diventano una riga', () => {
   const sera = new Date(2026, 9, 17, 22, 0).getTime();
   assert.match(RS.pausaInParole('Account A', { finoMs: sera + 12 * ORE, perche: 'dead_round', strikes: 3 }, sera).testo,
