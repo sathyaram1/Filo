@@ -321,6 +321,25 @@ test('fin dove è arrivato il video va nella sessione e al giudizio, e resta del
   assert.deepEqual(giudizio.map((g) => g.mediaPct), [null, null]);
 });
 
+// #349.4 — portata su un'altra pagina senza toccarla, la scheda riaperta salvava la pagina nuova come letta fin lì.
+test('la lettura salvata resta della sua pagina: su un’altra non va né al giudizio né nella sessione', async () => {
+  const tm = gestore();
+  delete tm._gatherTriageInput;
+  Object.assign(tm.tabs[1], { scrollPct: 0, _scrollIgnoto: true, _letturaSalvata: 47 });
+  // Da un archivio o da una copia: la posizione da rimettere a fine caricamento è la lettura finché la pagina non arriva.
+  Object.assign(tm.tabs[2], { scrollPct: 0, restoreScrollPct: 63 });
+  tm.tabs[1].url = 'https://verde.example/#commenti';
+  assert.deepEqual(tm.sessionState().letture, [null, 47, 63], 'l’ancora non cambia pagina');
+  tm.tabs[1].url = 'https://altro.example/pagina';
+  tm.tabs[2].url = 'https://rosso.example/altra';
+  assert.deepEqual(tm.sessionState().letture, [null, null, null]);
+  const giudizio = await tm._gatherTriageInput(tm.tabs.slice(1));
+  assert.deepEqual(giudizio.map((g) => g.scrollPct), [null, null]);
+  // Tornata sulla pagina su cui era stata misurata, senza essere toccata, la lettura è di nuovo quella.
+  tm.tabs[1].url = 'https://verde.example';
+  assert.equal(tm.sessionState().letture[1], 47);
+});
+
 test('un’ora d’uso nel futuro mandata dalla pagina non resta sulla scheda', () => {
   const tm = gestore();
   tm._lastAppInteractionAt = 0;
