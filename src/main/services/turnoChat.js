@@ -1226,7 +1226,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       const dopo = async (a, esito) => {
         rawActions.push(a);
         const res = proposte.ripetuta(a, esito) ? GiroAzioni.RIPETUTA : esito;
-        conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res.ripetuta ? { needsConfirm: 2 } : res));
+        // Una copia non è un'azione nuova: i contatori la contano una volta, con l'esito della prima.
+        if (!res.ripetuta) conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res));
         // Fermata (#810): l'archivio la salva come tale.
         if (res.output && res.output.blocked === 'segreto') a._output = res.output;
         // Contengono la home con il nome utente: servono solo al gate, non alla chat.
