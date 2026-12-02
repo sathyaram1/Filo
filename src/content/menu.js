@@ -378,7 +378,8 @@
   }
 
   // Un separatore si vede solo fra due voci visibili (#2782.2): in fondo, in cima, sotto la riga della griglia o dopo un
-  // altro separatore resterebbe una linea su una fascia vuota. Si ricalcola a ogni posa: le righe compaiono dopo.
+  // altro separatore resterebbe una linea su una fascia vuota. Si ricalcola a ogni posa: le righe compaiono dopo. È
+  // l'unico posto della regola, per il menu e i sottomenu: l'elenco delle voci passa i separatori così come sono (#2782.3).
   function separatoriFraVoci(root) {
     let prima = null;
     let inSospeso = null;
