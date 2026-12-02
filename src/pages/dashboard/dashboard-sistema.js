@@ -16,8 +16,9 @@
   let send = null;
   let MSG = null;
   let ICONS = {};
-  // Chi tiene la griglia, da avvisare quando una voce compare o sparisce.
+  // Chi tiene la griglia, da avvisare quando una voce compare o sparisce; e quali voci nascoste stanno nel suo «+».
   let cambiate = null;
+  let nelPiu = () => [];
   let mostrateFirma = '';
   let stato = null;
   // Senza scelta una voce si vede.
