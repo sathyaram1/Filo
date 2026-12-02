@@ -117,7 +117,8 @@
     shortcut: v('Tasto', 'keycap', 'l', 'scegliere il tasto', ['assegna una lettera', 'cambia lettera', 'cambia la lettera',
       'cambia la scorciatoia']),
     country: v('Paese', 'globe', 'p', 'aprire da un altro paese', ['apri da un altro paese', 'cambia paese']),
-    stayLogged: v('Connesso', 'key', 'r', 'restare connesso', ['resta connesso', 'non restare connesso']),
+    stayLogged: v('Accesso', 'key', 'r', 'tenere l\'accesso', ['tieni l\'accesso', 'non tenere l\'accesso', 'resta connesso',
+      'non restare connesso']),
     openPanel: v('Apri', 'sidebarOpen', 'a', 'aprire la barra', ['apri la barra']),
     closeAll: v('Chiudi tutti', 'closeAll', 'w', 'chiudere tutto', ['chiudi tutti', 'chiudi tutte', 'chiudi tutto']),
     // #2555.3: le voci con una parte variabile («Solo ${nome}», «Sostituisci con "${tag}"») e «Sblocca e chiudi» (chiude).
