@@ -33,7 +33,7 @@ const ISTANZA_COMPITI = {
 };
 
 // Un main finto con lo stato del server: `salva`, `togli` e `avvia` lo cambiano come ownerCompiti.
-async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISIONE, POTATURA], approvati = {}, rifiutaAmbito = {} } = {}) {
+async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISIONE, POTATURA], approvati = {}, rifiutaAmbito = {}, scala = null } = {}) {
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.filo && window.SN_RICORRENTI && window.SN_AMBITI && window.__mgRicorrenti);
   await page.evaluate(() => window.__mgTest.whenReady());
