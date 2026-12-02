@@ -631,7 +631,7 @@ test('pannello degli scaricamenti: tasto destro → «Dai un nome sensato» port
     await apriPannelloSu(app, shell, rec);
     const rinominata = shell.locator('#dl-panel .dl-row', { hasText: NOME_NUOVO });
     await expect(rinominata).toBeVisible({ timeout: 10000 });
-    await sceltaDalPannello(shell, rinominata, 'Rimetti il nome di prima');
+    await sceltaDalPannello(app, rinominata, 'Rimetti il nome di prima');
     await expect.poll(() => existsSync(rec.savePath) && !existsSync(nuovo), { timeout: 10000 }).toBe(true);
     await expect(shell.locator('#dl-panel .dl-row', { hasText: 'Nome di prima rimesso: scan_00231.pdf' })).toBeVisible({ timeout: 10000 });
   } finally { await chiudi(); }
