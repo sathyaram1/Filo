@@ -110,7 +110,7 @@ test('i testi fissi dell\'accesso ai siti non danno un genere all\'utente (#2817
     metti(`preferenza ${k}`, b.label);
   }
   assert.ok(testi.length > 500, `letti solo ${testi.length} testi`);
-  const sbagliati = testi.filter(([, t]) => AL_TU.test(t)).map(([d, t]) => `${d}: «${t.match(AL_TU)[0]}»`);
+  const sbagliati = testi.filter(([, t]) => GENERATE.test(t)).map(([d, t]) => `${d}: «${t.match(GENERATE)[0]}»`);
   assert.deepEqual(sbagliati, []);
   // La regola prende davvero le frasi di prima.
   for (const t of ['Siti dove sei entrato', 'In questa tab non sarai loggato.', 'Resti connesso a x.', 'Vuoi restare connesso?',
