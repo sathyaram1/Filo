@@ -21,6 +21,7 @@
         { testo: 'Nella home le app non hanno più buchi in mezzo quando il computer non ha il Bluetooth, la batteria o il volume. Chiedere a Filo di togliere o rimettere la connessione funziona con qualunque nome, e una voce del computer nascosta che gli chiedi di spostare torna a vedersi.', segnalazione: 2781 },
         { testo: 'Se togli le animazioni nelle Preferenze o nel sistema, le pagine di Filo saltano subito al punto giusto invece di scorrere piano, anche nella home quando apri il «+».', segnalazione: 2786 },
         { testo: 'Riaperta una conversazione, «Aggiungi al calendario» mette nel calendario le note dell\'evento intere, con gli a capo, come le aveva proposte Filo. Quando dici no al riordino delle schede o all\'eliminazione dall\'archivio, Filo riparte sapendo esattamente cosa hai rifiutato.', segnalazione: 2794 },
+        { testo: 'Quando Filo aspetta il tuo OK per una modifica e torna a proporla uguale, si ferma subito: in chat trovi una richiesta sola, invece di decine di passi pagati e della stessa riga ripetuta.', segnalazione: 2796 },
       ],
     },
     {
