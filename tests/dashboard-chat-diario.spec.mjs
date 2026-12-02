@@ -138,6 +138,8 @@ test('A — appunto e lezione hanno la loro riga nel diario, e il riassunto le c
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'ok');
   await expect(host).toHaveCount(0, { timeout: 5_000 });
+  // Senza quest'attesa il diario si guarda mentre la ripresa ha ancora il suo blocco vuoto a schermo (#2830).
+  await ripresaChiusa(app, page, '__fake', 2);
 
   // Il blocco c'è (prima: nessun blocco, nessuna traccia) e il riassunto dice
   // l'appunto.
