@@ -1492,6 +1492,7 @@
     accadeEl = deps.accadeEl;
     tieniEl = deps.tieniEl;
     altroEl = deps.altroEl;
+    altroEl.style.setProperty('--dash-colonne', String(C.COLONNE));
     agganciaColonna(accadeEl);
     agganciaColonna(tieniEl);
     agganciaAltro();
