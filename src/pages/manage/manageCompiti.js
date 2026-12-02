@@ -289,6 +289,7 @@
       stato.ambiti = r.ambiti;
       riempiAmbiti();
     }
+    if (el.urgenza && el.urgenza.parentElement) el.urgenza.parentElement.title = K.urgenzaAiuto(r.scala);
     const primaPagina = Array.isArray(r.storico) ? r.storico : [];
     // Le pagine più vecchie già chieste restano: la prima pagina si aggiorna, il resto non sparisce.
     const giaOltre = stato.storico.length > primaPagina.length;
