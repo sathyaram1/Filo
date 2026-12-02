@@ -38,6 +38,7 @@
 
 import { findAdminRefreshToken, mintIdToken } from './firestore-auth.mjs';
 import { fetchRitentato, descriviErroreDiRete } from './rete.mjs';
+import { githubNonRisponde } from './motivi-del-server.mjs';
 
 // Dove vive il server. `FILO_ROUTINE_API` esiste per i test e per un eventuale
 // ambiente di prova: NON è un segreto, è solo un indirizzo.
