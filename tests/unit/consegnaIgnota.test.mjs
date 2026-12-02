@@ -160,7 +160,7 @@ function casaSulRamo() {
 const ENV = (casa, port) => ({
   FILO_ROUTINE_API: `http://127.0.0.1:${port}`, FILO_REPO_ROOT: casa, FILO_DISPATCH_STATE_DIR: resolve(casa, 'stato'),
   FILO_ROUTINES_ENABLED: '1', FILO_ROUTINE_TICKET: 'biglietto-di-prova', FILO_ROUTINE_ROLE: 'verifier', FILO_NO_BEAT: '1',
-  FILO_ROUTINE_ATTESE_MS: '0,0,0', FILO_CONSEGNA_DIR: resolve(casa, 'consegna'),
+  FILO_ROUTINE_ATTESE_MS: '0,0,0',
 });
 const CRITICA = 'Provato: aperta la pagina, salvato col titolo vuoto, trascinato in un\'altra finestra. Regge.';
 const critica = (casa, port) => new Promise((ok) => {
