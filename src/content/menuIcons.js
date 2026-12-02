@@ -384,9 +384,9 @@
       aperta.scritte = [...aperta.scritte, ...scritte];
       const c = costruisci();
       Object.assign(riga, { items: c.items, altro: { ...(riga.altro || {}), items: c.inAltro }, vuota: c.vuota });
-      return senzaSeparatoriVuoti(resto);
+      return resto;
     }
-    return senzaSeparatoriVuoti([fila('pagina', {}, { scritte, soloScritte: true, aspetto: deps.aspetto?.() || {} }), ...resto]);
+    return [fila('pagina', {}, { scritte, soloScritte: true, aspetto: deps.aspetto?.() || {} }), ...resto];
   }
 
   // Il menu proprio di una pagina di Filo, a icone come quello del tasto destro (#2555): `voci` [{ label, onClick,
