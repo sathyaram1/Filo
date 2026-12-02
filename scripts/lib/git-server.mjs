@@ -4,6 +4,7 @@
 
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { homedir } from 'node:os';
+import { sessioneCloud } from './sessione-cloud.mjs';
 
 export const URL_SERVER = 'https://github.com/sathyaram1/filo-security.git';
 const URL_NUDO = URL_SERVER.replace(/\.git$/, '');
