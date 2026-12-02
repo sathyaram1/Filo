@@ -372,7 +372,7 @@ const restaConnessoMethods = {
           sound: false,
           key: `resta-connesso:${sito}`,
           tipo: 'resta_connesso_proposta',
-          actions: [{ label: 'Resta connesso', restaConnesso: sito }],
+          actions: [{ label: 'Tieni l\'accesso', restaConnesso: sito }],
         },
       });
     } catch (_) {}
