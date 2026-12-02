@@ -29,7 +29,7 @@ export function scriviRispostaCritica(root, { id = '', ramo = '', sha = '', test
 export function leggiRispostaCritica(root, { id = '', ramo = '', dir = '' } = {}) {
   const f = fileRispostaCritica(root, { dir });
   if (!existsSync(f)) {
-    return { errore: `Nessuna risposta a una critica da ristampare (la cerco in ${f}): la scrive --record-verifier quando il server accetta la critica, e la consegna del lavoro dopo la cancella. Se la critica non è stata registrata, registrala.` };
+    return { errore: `Nessuna risposta a una critica da ristampare (la cerco in ${f}): la scrive --record-verifier quando il server accetta la critica, e la consegna del lavoro dopo la cancella. Se la critica non è stata registrata, registrala. Se è uscita con «ESITO IGNOTO», rilancia lo stesso --record-verifier identico: se il server l'aveva registrata ti ridà la sua risposta, e la scrive qui.` };
   }
   let grezzo;
   try { grezzo = readFileSync(f, 'utf8'); } catch (e) { return { errore: `La risposta salvata in ${f} non si legge (${e.message}).` }; }
