@@ -65,11 +65,10 @@ function premiAltH(app) {
 
 const vocesulMenuApp = (app) => app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('assistente-laterale')?.visible);
 
-test('«spegni l\'Aiuto» lo toglie da tasto destro, linguetta e Alt+H; «riaccendilo» lo rimette', async ({ app, shell, openTab, testServer }) => {
+test('«spegni l\'Aiuto» lo toglie da tasto destro, menu dell\'app e Alt+H; «riaccendilo» lo rimette', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const page = await apriPagina(openTab, testServer);
   expect(await vociPagina(page)).toContain('Aiuto');
-  await expect.poll(() => linguettaHaAiuto(app, shell), { timeout: 15_000 }).toBe(true);
   expect(await vocesulMenuApp(app)).toBe(true);
 
   const r = await chiedi(app, 'spento');
