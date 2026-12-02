@@ -2647,16 +2647,13 @@
     }
 
     // #950 — il tasto destro su un file del pannello: le azioni della pagina Scaricamenti, compreso il nome
-    // sensato. Il menu si apre DENTRO la riga: fuori dal pannello lo coprirebbe la pagina, che sta sopra la barra.
+    // sensato, a icone nel menu di Filo come il resto del tasto destro (#2555.4): è una finestra sopra la pagina.
     // «Dai un nome sensato» porta alla pagina col riquadro aperto: nel pannello non c'è posto per casella ed esito.
-    const menuRiga = { id: '', voci: [] };
-    function chiudiMenuRiga() {
-      if (!menuRiga.id) return;
-      menuRiga.id = '';
+    // `giro` scarta la scelta di un menu di prima, e quella di un tasto destro superato mentre si chiedeva lo stato.
+    const menuRiga = { giro: 0, voci: [] };
+    async function apriMenuRiga(riga, x, y) {
+      const giro = ++menuRiga.giro;
       menuRiga.voci = [];
-      if (panelOpen) renderPanel();
-    }
-    async function apriMenuRiga(riga) {
       // La riga resta in pagina mentre il record cambia (nome nuovo, file sparito): conta quello di adesso.
       const r = dls.get(riga.id) || riga;
       const voci = [];
