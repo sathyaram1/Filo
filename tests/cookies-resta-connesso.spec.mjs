@@ -301,7 +301,7 @@ test('dopo l\'accesso Filo propone di restare connessi; accettata, il sito ricon
     expect(prima).toMatch(/^scuro-/);
     const vista = await vistaAvvisi(app);
     await accetta(await proposta(vista, '127.0.0.1'));
-    await expect(vista.locator('.shell-notif.show', { hasText: 'Resti connesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
+    await expect(vista.locator('.shell-notif.show', { hasText: 'Filo tiene il tuo accesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
 
     await expect.poll(() => fidati(app)).toEqual(['127.0.0.1']);
     // La scheda è già nel posto che resta, con l'accesso e la memoria della pagina di prima.
@@ -489,7 +489,7 @@ test('tasto destro sulla scheda: «Resta connesso qui» porta l\'accesso nel pos
     await expect.poll(() => partizioneDi(app, `${sito.a}/`)).toBe('persist:filo-priv-127.0.0.1');
     await dentro(app, `${sito.a}/home`);
     expect(await cookieNelJar(app, 'persist:filo-priv-127.0.0.1')).toContain('sid');
-    await expect(vista.locator('.shell-notif.show', { hasText: 'Resti connesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
+    await expect(vista.locator('.shell-notif.show', { hasText: 'Filo tiene il tuo accesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
     await cliccaNelSito(app, sito.a);
 
     await scegliNelMenu(app, shell, 'Non tenere l\'accesso', async () => (await fidati(app)).length === 0);
@@ -536,7 +536,7 @@ test('in Automatico niente proposta; la voce del menu protegge il sito incorpora
 
     await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
     const vista = await avvisi();
-    await expect(vista.locator('.shell-notif.show', { hasText: 'Resti connesso a 127.0.0.1 anche nei suoi contenuti dentro altri siti' })).toBeVisible({ timeout: 10_000 });
+    await expect(vista.locator('.shell-notif.show', { hasText: 'Filo tiene il tuo accesso a 127.0.0.1 anche nei suoi contenuti dentro altri siti' })).toBeVisible({ timeout: 10_000 });
     // In Automatico il sito resta nel posto di sempre: nessun jar suo, nessun ricaricamento.
     expect(await partizioneDi(app, `${sito.a}/`)).toBe(null);
     await expect.poll(voce).toEqual({ sito: '127.0.0.1', fidato: true });
@@ -859,7 +859,7 @@ test('«Resta connesso qui» porta con sé il database del sito; quando non si p
     await expect.poll(() => partizioneDi(app, `${sito.a}/`)).toBe('persist:filo-priv-127.0.0.1');
     await dentro(app, `${sito.a}/db`);
     const vista = await avvisi();
-    await expect(vista.locator('.shell-notif.show', { hasText: 'Resti connesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
+    await expect(vista.locator('.shell-notif.show', { hasText: 'Filo tiene il tuo accesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
     expect(await vista.locator('.shell-notif', { hasText: 'Rientra una volta' }).count()).toBe(0);
 
     // Una chiave crittografica non esce dalla pagina: il database resta indietro e Filo lo dice, invece di tacere.
