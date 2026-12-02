@@ -210,3 +210,100 @@ test('un audio o un video ascoltato a metà arriva al giudizio della riapertura 
     rmSync(userData, { recursive: true, force: true });
   }
 });
+
+// #349.4 — la scheda riaperta portata su un'altra pagina senza toccarla salvava la pagina nuova come letta fin lì, e al
+// riavvio dopo la pagina nuova saltava a metà.
+test('una pagina nuova nella scheda riaperta non eredita la lettura di quella di prima', async ({ testServer }) => {
+  test.setTimeout(180_000);
+  const [primo, secondo, nuova, altra] = ['Primo', 'Secondo', 'Nuova', 'Altra'].map((t) => testServer.html(ARTICOLO.replace('Articolo lungo', t)));
+  const userData = cartellaTemporanea('filo-lettura-altrove-');
+  let app;
+  try {
+    app = await lancia(userData);
+    const shell = await primaFinestra(app);
+    await primaSessione(app);
+    const letta = await leggiAMeta(app, shell, primo);
+    await leggiAMeta(app, shell, secondo);
+    app = await riavvia(app, userData, shell);
+
+    // Riaperta e tornata al punto, poi un altro indirizzo scritto nella barra: niente gesti nella pagina.
+    const { id: idPrimo } = await schedaPer(app, primo);
+    await app.evaluate(({ BrowserWindow }, id) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activate(id), idPrimo);
+    await tutteAl(app, primo, letta);
+    await app.evaluate(({ BrowserWindow }, [id, u]) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.navigate(id, u), [idPrimo, nuova]);
+    await inCima(app, nuova);
+    expect((await schedaPer(app, nuova)).scrollPct, 'della pagina nuova non si sa fin dove è letta').toBeNull();
+    // Ancora in attesa di caricarsi, portata altrove: la pagina che arriva non salta al punto di quella salvata.
+    const { id: idSecondo } = await schedaPer(app, secondo);
+    await app.evaluate(({ BrowserWindow }, [id, u]) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.navigate(id, u), [idSecondo, altra]);
+    await inCima(app, altra);
+    expect((await schedaPer(app, altra)).scrollPct).toBeNull();
+
+    app = await riavvia(app, userData, await primaFinestra(app));
+    await expect.poll(() => schedaPer(app, nuova), { timeout: 30_000 }).not.toBeNull();
+    expect((await schedaPer(app, nuova)).scrollPct, 'la pulizia non la deve credere letta a metà').toBeNull();
+    expect((await schedaPer(app, altra)).scrollPct).toBeNull();
+    const { id: idNuova } = await schedaPer(app, nuova);
+    await app.evaluate(({ BrowserWindow }, id) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activate(id), idNuova);
+    await inCima(app, nuova);
+  } finally {
+    if (app) await chiudiApp(app);
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
+
+// #349.4 — le strade che dopo la riapertura riusano la lettura salvata: se una tornasse alla posizione della pagina
+// ricaricata (in cima, o ancora da caricare) l'articolo ripartirebbe dall'inizio.
+test('chiusa, archiviata dalla pulizia o duplicata mentre si carica, la scheda riaperta riparte dal punto', async ({ testServer }) => {
+  test.setTimeout(180_000);
+  const [chiusa, archiviata, copiata] = ['Chiusa', 'Archiviata', 'Copiata'].map((t) => testServer.html(ARTICOLO.replace('Articolo lungo', t)));
+  const userData = cartellaTemporanea('filo-lettura-strade-');
+  let app;
+  try {
+    app = await lancia(userData);
+    const shell = await primaFinestra(app);
+    await primaSessione(app);
+    const lette = {};
+    for (const u of [chiusa, archiviata, copiata]) lette[u] = await leggiAMeta(app, shell, u);
+    app = await riavvia(app, userData, shell);
+    await expect.poll(() => schedaPer(app, copiata), { timeout: 30_000 }).not.toBeNull();
+
+    // La pulizia della riapertura archivia l'articolo senza che sia stato toccato; riaperto dall'archivio torna al punto.
+    const archiviate = await app.evaluate(async ({ BrowserWindow }, u) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      globalThis.SN_TAB_TRIAGE_DECIDE = async ({ tabs }) => ({
+        decisions: tabs.map((t, i) => ({ i, action: t.url === u ? 'archive' : 'keep', reason: 'test' })),
+      });
+      return (await tm.runAutoTriage({ trigger: 'reopen' })).archived;
+    }, archiviata);
+    expect(archiviate).toBe(1);
+    expect(await schedaPer(app, archiviata)).toBeNull();
+    await app.evaluate(async ({ BrowserWindow }, u) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      const e = (await globalThis.SN_ARCHIVED_TABS.list()).find((x) => x.url === u);
+      return tm.riapriDallArchivio(e);
+    }, archiviata);
+    await tutteAl(app, archiviata, lette[archiviata]);
+
+    // Chiusa prima di essere aperta e riaperta con «Riapri scheda chiusa».
+    const { id: idChiusa } = await schedaPer(app, chiusa);
+    await app.evaluate(async ({ BrowserWindow }, id) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      tm.closeTab(id);
+      return tm.riapriChiusa();
+    }, idChiusa);
+    await tutteAl(app, chiusa, lette[chiusa]);
+
+    // Aperta e duplicata subito, mentre la pagina si sta ancora caricando: la copia parte dallo stesso punto.
+    const { id: idCopiata } = await schedaPer(app, copiata);
+    await app.evaluate(async ({ BrowserWindow }, id) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      tm.activate(id);
+      return tm.duplicateTab(id);
+    }, idCopiata);
+    await tutteAl(app, copiata, lette[copiata], 2);
+  } finally {
+    if (app) await chiudiApp(app);
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
