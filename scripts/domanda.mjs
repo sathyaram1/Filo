@@ -801,7 +801,7 @@ export async function esegui(argv, io = {}) {
         const r = await registroCanale(t, { parole: a.parole });
         if (r.outcome === 'ok') { scrivi(formattaRegistro(r.reply, { titolo: `Principi per «${visibile(a.parole)}»`, vuoto: 'nessun principio copre queste parole' })); return 0; }
         if (r.outcome === 'refused') { errore(`RIFIUTATO dal server: ${visibile(r.reason)}${r.detail ? `: ${visibile(r.detail)}` : ''}`); return 1; }
-        errore(`guasto del canale delle routine (${visibile(r.reason)}): non è arrivato niente.`); return 3;
+        errore(await guastoDelCanale(r, `guasto del canale delle routine (${r.reason}): non è arrivato niente.`)); return 3;
       }
       if (!(await conCredenziale())) return 1;
       const r = conChiave() ? await registroChiave(cred.passphrase, a.parole) : await lettura({ op: 'registro', parole: a.parole });
