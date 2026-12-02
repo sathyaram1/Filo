@@ -42,7 +42,8 @@ test('la stessa proposta ripetuta a ogni giro: due chiamate, un pulsante, la fra
   await page.screenshot({ path: 'tests/.shots/chat-proposta-ripetuta.png' });
   await aspettaConfermaPronta(page);
   await scrollConfirmToEnd(page);
-  if ((await confirmState(page)).hasInput) await fillConfirmInput(page, 'conferma');
-  await clickConfirm(page, 'ok');
+  // Abbassa una difesa: si scrive «conferma» e il tasto è quello rosso.
+  await fillConfirmInput(page, 'conferma');
+  await clickConfirm(page, 'danger');
   await expect.poll(() => automatici(app), { timeout: 10_000 }).toBe(false);
 });
