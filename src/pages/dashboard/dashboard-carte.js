@@ -987,7 +987,7 @@
     if (v.tasto) menu.push({ etichetta: etichettaUso(v), fai: () => usaTasto(v.id, b) });
     else if (v.url) menu.push({ etichetta: `Apri ${v.titolo}`, fai: () => apri(v.url) });
     if (dove === 'vista') {
-      const i = (layout || C.predefinita()).griglia.indexOf(v.id);
+      const i = C.vista(layout || C.predefinita()).indexOf(v.id);
       if (i > 0) menu.push({ etichetta: 'Sposta prima', fai: () => muovi({ tipo: 'sposta', carta: v.id, verso: 'prima' }) });
       if (i >= 0 && i < C.CELLE - 1) menu.push({ etichetta: 'Sposta dopo', fai: () => muovi({ tipo: 'sposta', carta: v.id, verso: 'dopo' }) });
       if (v.carta) menu.push({ etichetta: 'Rimetti nella home', fai: () => rimettiCarta(v) });
