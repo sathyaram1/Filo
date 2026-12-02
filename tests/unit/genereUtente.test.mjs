@@ -21,7 +21,7 @@ const O = globalThis.SN_ONBOARDING;
 const W = globalThis.SN_WALLET;
 
 // Le parole con cui un testo di benvenuto si rivolge all'utente dandogli un genere («il benvenuto» è il nome, non lui).
-const GENERATE = /(?<!\b(?:il|di|del|al|un)\s)\b(benvenut|bentornat|bentrovat|entrat|arrivat|pront|sicur|stanc|connes|accolt)[oa]\b/i;
+const GENERATE = /(?<!\b(?:il|di|del|al|un)\s)\b(benvenut|bentornat|bentrovat|entrat|arrivat|pront|sicur|stanc|conness|accolt)[oa]\b/i;
 
 test('la regola sul genere arriva alla chat (in fondo al CONTESTO), alle chat delle pagine e al messaggio della home', () => {
   assert.match(C.GENERE_UTENTE, /sono stanca/);
@@ -59,4 +59,11 @@ test('i testi fissi di benvenuto non danno un genere all\'utente', () => {
   const titoli = [...home.matchAll(/title:\s*entrato\s*\?\s*'([^']+)'/g)].map((m) => m[1]);
   assert.equal(titoli.length, 1);
   assert.doesNotMatch(titoli[0], GENERATE);
+});
+
+test('la bacheca non dà un genere a chi ha fatto l\'accesso (#2778)', () => {
+  const bacheca = ['board.js', 'board.html'].map((f) => readFileSync(join(ROOT, 'src', 'pages', 'board', f), 'utf8')).join('\n');
+  const testi = [...bacheca.matchAll(/'((?:[^'\\\n]|\\.)*)'|"([^"\n]*)"|>([^<>\n]+)</g)].map((m) => m[1] ?? m[2] ?? m[3]);
+  assert.ok(testi.some((t) => /vota i miglioramenti qui sotto/.test(t)), 'il messaggio dopo l\'accesso non c\'è più');
+  for (const t of testi) assert.doesNotMatch(t, GENERATE, `«${t}»`);
 });

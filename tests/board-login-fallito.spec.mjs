@@ -85,7 +85,7 @@ test('voto da anonimo, accesso senza rete: la scheda dice perché il voto non è
   await page.evaluate(() => window.__chiudiAccesso({ ok: true }));
   await expect.poll(() => page.evaluate(() => window.__gesti.length)).toBe(1);
   await expect(card(page).locator('.bd-card-msg')).toHaveCount(0);
-  await expect(page.locator('#bdAuthMsg')).toHaveText(/Sei connesso/);
+  await expect(page.locator('#bdAuthMsg')).toHaveText(/Accesso fatto/);
 });
 
 test('«Ancora rotto?» da anonimo, il canale dell\'accesso cade: frase sulla scheda, form chiuso', async ({ openTab }) => {
@@ -114,7 +114,7 @@ test('«Accedi» in testa: un accesso annullato lo dice in testa e offre «Ripro
 
   await page.locator('#bdSignIn').click();
   await page.evaluate(() => window.__chiudiAccesso({ ok: true }));
-  await expect(page.locator('#bdAuthMsg')).toHaveText(/Sei connesso/);
+  await expect(page.locator('#bdAuthMsg')).toHaveText(/Accesso fatto/);
   await expect(page.locator('#bdAuthMsg')).not.toHaveClass(/bd-auth-ko/);
 });
 

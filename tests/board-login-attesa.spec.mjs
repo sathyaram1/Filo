@@ -109,7 +109,7 @@ test('voti su due schede durante l\'attesa: ad accesso fatto partono tutti e due
   expect(await app.evaluate(() => globalThis.__richieste)).toBe(1);
   await app.evaluate(() => globalThis.__faiEntrare());
   await expect.poll(() => page.evaluate(() => window.__voti.slice().sort())).toEqual(['fb-a:works', 'fb-b:broken']);
-  await expect(page.locator('#bdAuthMsg')).toContainText('Sei connesso');
+  await expect(page.locator('#bdAuthMsg')).toContainText('Accesso fatto');
 });
 
 test('stessa scheda, pollice e «Ancora rotto?» durante l\'attesa: ad accesso fatto parte il voto e si apre il modulo', async ({ app, openTab, testServer }) => {
@@ -121,7 +121,7 @@ test('stessa scheda, pollice e «Ancora rotto?» durante l\'attesa: ad accesso f
   await expect(card.locator('.bd-card-msg')).toContainText('il voto parte da solo');
   await expect(card.locator('.bd-card-msg')).toContainText('scrivi qui cosa non va');
   await app.evaluate(() => globalThis.__faiEntrare());
-  await expect(page.locator('#bdAuthMsg')).toContainText('Sei connesso');
+  await expect(page.locator('#bdAuthMsg')).toContainText('Accesso fatto');
   await expect.poll(() => page.evaluate(() => window.__voti.slice())).toEqual(['fb-a:broken']);
   await expect(card.locator('textarea')).toBeVisible();
 });
@@ -130,7 +130,7 @@ test('accesso fatto dal menu account a bacheca aperta: la bacheca lo vede e il v
   const page = await apriBacheca(app, openTab, testServer);
   await accessoFinto(app, { subito: true });
   expect((await shell.evaluate(() => window.filoShell.auth.signIn())).ok).toBe(true);
-  await expect(page.locator('#bdAuthMsg')).toContainText('Sei connesso');
+  await expect(page.locator('#bdAuthMsg')).toContainText('Accesso fatto');
   await scheda(page, 'fb-a').locator('.bd-vote-works').click();
   await expect.poll(() => page.evaluate(() => window.__voti.slice())).toEqual(['fb-a:works']);
   expect(await app.evaluate(() => globalThis.__richieste)).toBe(1);
@@ -148,7 +148,7 @@ test('voto in attesa e accesso completato dal menu account: niente errore, il vo
   await expect(card.locator('.bd-card-msg')).toContainText('Completa');
   await accessoFinto(app, { subito: true });
   expect((await shell.evaluate(() => window.filoShell.auth.signIn())).ok).toBe(true);
-  await expect(page.locator('#bdAuthMsg')).toContainText('Sei connesso');
+  await expect(page.locator('#bdAuthMsg')).toContainText('Accesso fatto');
   await expect.poll(() => page.evaluate(() => window.__voti.slice())).toEqual(['fb-a:works']);
   await expect(card.locator('.bd-card-msg')).toHaveCount(0);
 });
@@ -221,7 +221,7 @@ test('chi aveva già votato e ripreme lo stesso pollice da non connesso: dopo l\
   const card = scheda(page, 'fb-a');
   await card.locator('.bd-vote-works').click();
   await app.evaluate(() => globalThis.__faiEntrare());
-  await expect(page.locator('#bdAuthMsg')).toContainText('Sei connesso');
+  await expect(page.locator('#bdAuthMsg')).toContainText('Accesso fatto');
   await expect(card.locator('.bd-vote-works')).toHaveAttribute('aria-pressed', 'true');
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => window.__voti.slice())).toEqual([]);
