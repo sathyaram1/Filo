@@ -226,6 +226,14 @@ function fileDellErrore(raw, wc) {
   return (p && p.file) || null;
 }
 
+// «Riprova» della pagina «File non trovato»: Chromium non lascia andare da filo: a file:, quindi la pagina chiede sé
+// stessa con `riprova=1` e il main carica il file (tabs.js, will-navigate). → il file da caricare, o null.
+function riprovaDellErrore(corrente, url, wc) {
+  const file = fileDellErrore(corrente, wc);
+  if (!file || fileDellErrore(url, wc) !== file) return null;
+  try { return new URL(url).searchParams.get('riprova') === '1' ? file : null; } catch (_) { return null; }
+}
+
 // Da chiamare prima di caricare il file, da ogni strada che lo apre: dà la partizione della scheda nuova, o null.
 // `come`: la partizione della scheda da cui viene (collegamento, copia); se quella legge il file, la nuova legge lo stesso.
 function concedi(input, { come = null } = {}) {
