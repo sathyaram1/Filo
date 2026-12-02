@@ -1,5 +1,6 @@
 // GitHub che non risponde al server, dai motivi del server (#2810.1): una regola sola per la consegna e la fusione.
 
+import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
