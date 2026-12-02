@@ -267,6 +267,7 @@ test('annulla dal filo uno zoom di un sito chiuso: la scheda nuova torna al 100%
   await righe.hover();
   await righe.locator('.dash-cambio-annulla', { hasText: 'annulla' }).click();
   await casa.waitForTimeout(800);
+  await casa.screenshot({ path: 'tests/.shots/2815-annulla-sito-chiuso.png' });
   const classi = await righe.getAttribute('class');
   console.log('riga dopo annulla', classi, await righe.innerText());
 
