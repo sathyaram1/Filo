@@ -123,6 +123,7 @@
     // #2555.3: le voci con una parte variabile («Solo ${nome}», «Sostituisci con "${tag}"») e «Sblocca e chiudi» (chiude).
     only: v('Solo', 'filter', 's', 'tenere solo', ['solo']),
     replace: v('Sostituisci', 'replace', 's', 'sostituire', ['sostituisci']),
+    insertEmail: v('Inserisci', 'mailOpen', 'i', 'inserire l\'email', ['inserisci l\'email']),
   });
 
   // Le etichette che da sole nominano due azioni: chi le scrive dice quale con `verbo` (la sentinella lo pretende).
