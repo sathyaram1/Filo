@@ -18,6 +18,8 @@ test('il PC dell\'owner è dove non gira una routine né GitHub Actions; la vari
   assert.equal(unitLontane('/x', { env: {}, routine: no }), true);
   assert.equal(unitLontane('/x', { env: {}, routine: si }), false);
   assert.equal(unitLontane('/x', { env: { GITHUB_ACTIONS: 'true' }, routine: no }), false);
+  assert.equal(unitLontane('/x', { env: { CLAUDE_CODE_REMOTE: 'true' }, routine: no }), false);
+  assert.equal(unitLontane('/x', { env: { CLAUDE_CODE_REMOTE: 'false' }, routine: no }), true);
   assert.equal(unitLontane('/x', { env: { FILO_UNIT_LONTANE: '1', GITHUB_ACTIONS: 'true' }, routine: si }), true);
   assert.equal(unitLontane('/x', { env: { FILO_UNIT_LONTANE: '0' }, routine: no }), false);
 });
