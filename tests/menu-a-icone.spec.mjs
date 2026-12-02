@@ -344,7 +344,7 @@ test('la dimensione della pagina: valori e rotella seguono gli scatti di Ctrl +/
       if (t) t.view.webContents.setZoomFactor(2.5);
     }
   }, page.url());
-  // Un clic più svelto di una mano sul «+» appena comparso, o sull'icona che il «+» ha appena scoperto, si perderebbe.
+  // Un clic più svelto di una mano sul «+» appena comparso, o sull'icona appena scoperta, si perderebbe.
   const apri = async () => {
     await page.mouse.click(30, 30, { button: 'right' });
     await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
