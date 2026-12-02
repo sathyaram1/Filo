@@ -162,7 +162,7 @@ function onTrustChange(sito, fidato) {
 
 function testoRientro(nome, fidato) {
   return fidato
-    ? `${nome} tiene l'accesso in un archivio che Filo non riesce a spostare: rientra una volta, poi resti connesso.`
+    ? `${nome} tiene l'accesso in un archivio che Filo non riesce a spostare: rientra una volta, poi l'accesso resta.`
     : `${nome} tiene l'accesso in un archivio che Filo non riesce a spostare: per continuare devi rientrare.`;
 }
 
