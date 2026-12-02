@@ -116,7 +116,7 @@ test('i testi fissi dell\'accesso ai siti non danno un genere all\'utente (#2817
   for (const t of ['Siti dove sei entrato', 'In questa tab non sarai loggato.', 'Resti connesso a x.', 'Vuoi restare connesso?',
     'sei passato a un\'altra conversazione', 'una pagina che vedi solo da loggato', 'non sa dirti se sei libero',
     'sa fin dove eri arrivato', 'Bentornato!', 'Pronto a cominciare?']) {
-    assert.match(t, AL_TU);
+    assert.match(t, GENERATE);
   }
 });
 
