@@ -107,6 +107,27 @@ test('un lotto con un rosso tiene il suo verde, e il rilancio rifà solo il ross
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('al suo tetto il lancio si ferma fra due lotti, e il rilancio corre solo gli spec rimasti', async () => {
+  test.setTimeout(240_000);
+  const { dir, g } = alberoConDueSpec('verde');
+  try {
+    const lancio = () => execFileSync(process.execPath, [scriptLancio(dir, { tetto: true })], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 150_000 });
+    const primo = lancio();
+    expect(primo).toContain('ESITO verde');
+    expect(primo, 'il secondo lotto non è partito').toContain('RIMASTI tests/b-altro');
+    expect(existsSync(join(dir, 'a-fatto'))).toBe(true);
+    expect(existsSync(join(dir, 'b-fatto'))).toBe(false);
+    expect([...(await verdiDopo(dir, g))]).toEqual(['tests/a-verde']);
+
+    rmSync(join(dir, 'a-fatto'));
+    const secondo = lancio();
+    expect(secondo, 'il rilancio arriva in fondo').toMatch(/RIMASTI \n/);
+    expect(existsSync(join(dir, 'a-fatto')), 'il verde del primo lancio non si rifà').toBe(false);
+    expect(existsSync(join(dir, 'b-fatto'))).toBe(true);
+    expect([...(await verdiDopo(dir, g))].sort()).toEqual(['tests/a-verde', 'tests/b-altro']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('un lotto ucciso a metà dal tetto del comando tiene gli spec già passati', async () => {
   test.setTimeout(240_000);
   const { dir, g } = alberoConDueSpec('lento');
