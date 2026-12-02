@@ -779,7 +779,7 @@
       'Come l\'Automatico, ma ogni sito vive in uno spazio separato e usa-e-getta, così i siti non possono mettersi ' +
       'd\'accordo per riconoscerti. Qualche minuto dopo che chiudi l\'ultima scheda di un sito, Filo butta via tutto ' +
       'quello che il sito aveva salvato, accessi compresi. Fanno eccezione i "siti fidati" qui sotto.',
-    options_cookies_whitelist_title: 'Siti fidati: resta connesso',
+    options_cookies_whitelist_title: 'Siti fidati: l\'accesso resta',
     options_cookies_whitelist_desc:
       'I siti che aggiungi qui restano connessi: in "Privacy massima" vivono in uno spazio isolato ma persistente, ' +
       'e in "Automatico" tengono i loro cookie anche quando un loro contenuto compare dentro un\'altra pagina. ' +
