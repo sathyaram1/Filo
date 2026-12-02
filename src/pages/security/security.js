@@ -465,8 +465,7 @@
       const sito = document.createElement('strong');
       sito.textContent = (s.sotto ? s.sotto + '.' : '') + s.dominio;
       sito.title = s.origine;
-      const cosa = I18n.STRINGS['options_site_perms_part_' + s.parte] || s.parte;
-      testo.append(sito, ' · ', `${cosa}: ${I18n.t(s.si ? 'options_site_perms_yes' : 'options_site_perms_no')}`);
+      testo.append(sito, ' · ', globalThis.SN_NOMI_PERMESSI.etichetta(s));
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'sn-btn-secondary';
