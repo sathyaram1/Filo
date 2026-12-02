@@ -1282,10 +1282,11 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       // Un seguito (#1296) scritto durante il passo, o letto prima di una chiamata che ha risposto solo con azioni
       // (#2173), vuole un giro dopo l'esito: il turno resta uno. Vale per gli strumenti e per il formato vecchio (#2173.1).
       const seguitoSenzaRisposta = turno.seguiti.length > 0 || seguitiLetti.length > seguitiConGiro;
-      const chiude = passi === 1 && !onbActive && !seguitoSenzaRisposta
+      // A qualunque giro, uno di sole proposte già in attesa chiude: il testo l'ha scritto sapendo che aspettano l'OK.
+      const chiude = !seguitoSenzaRisposta && (GiroAzioni.soloRipetute(results) || (passi === 1 && !onbActive
         && GiroAzioni.chiudeIlTurno(results, {
           testo: text, messaggio: internal ? '' : userMessage, daLeggere: (x) => !!observationsForPrompt([x.rendered]),
-        });
+        })));
       // Il testo scritto in un giro con azioni è una nota di lavoro («cerco il
       // meteo…»), non la risposta: la scheda lo sposta nel blocco di attività.
       // Quello di un giro di soli bottoni, o dell'ultimo, invece resta nella bolla.
