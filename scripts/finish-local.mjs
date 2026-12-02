@@ -615,15 +615,16 @@ export function specDaRilanciare({ checkOnly, ok, sha, tollerato }) {
 export { SECONDI_PER_SPEC, MINUTI_UNIT };
 
 /**
- * La durata prevista dei controlli, da quanti spec lanceranno: la si stampa prima di partire. Oltre `tettoMin` dice
- * anche quanti lanci serviranno (#2777). PURA.
+ * La durata prevista dei controlli, da quanti spec lanceranno (un numero, o uno per gruppo come li lancia
+ * runSpecsALotti): la si stampa prima di partire. Oltre `tettoMin` dice anche quanti lanci serviranno (#2777). PURA.
  */
 export function stimaDurataControlli(nSpec, tettoMin = 0) {
-  const n = Math.max(0, Math.floor(Number(nSpec) || 0));
+  const gruppi = (Array.isArray(nSpec) ? nSpec : [nSpec]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
+  const n = gruppi.reduce((s, g) => s + g, 0);
   const da = MINUTI_UNIT[0] + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
   const a = MINUTI_UNIT[1] + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
   const cosa = n ? `unit più ${n} spec, circa mezzo minuto l'uno con un worker` : 'solo unit, nessuno spec scelto';
-  const lanci = tettoMin > 0 && a + MINUTI_DOPO_GLI_SPEC > tettoMin ? lanciPrevisti(n, tettoMin) : 1;
+  const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin) : 1;
   const oltre = lanci > 1
     ? `\n  Più del tetto di un lancio (${tettoMin} minuti): mi fermo fra un lotto e l'altro, e il rilancio sullo stesso commit riprende dai verdi. Servono fino a ${lanci} lanci.`
     : '';
