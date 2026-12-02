@@ -1195,26 +1195,39 @@ export function spedisciPuntaConsegnata(data, opts = {}) {
  * correggere, la fase 2. Per le altre consegne non c'è.
  * La stessa consegna porta la stessa impronta, anche rilanciando il comando: il server ridà la risposta di una già
  * registrata invece di applicarla due volte (functions/src/routine/consegnaRipetibile.js di filo-security).
+ * Una richiesta che può essere arrivata lascia l'esito ignoto finché una risposta non dice com'è andata la stessa
+ * consegna (una riuscita): un no o un collegamento mai partito dopo non lo dicono (#2810.1).
  * @returns {{ outcome:'ok'|'refused'|'fault', reason?, id?, num?, reply?, ripetuta?, esitoIgnoto?, guastoGithub? }}
  */
 export async function deliver(t, intent, data, opts) {
   const o = opts || {};
+  const entro = Date.now() + (Number.isFinite(o.tettoConsegnaMs) ? o.tettoConsegnaMs : TETTO_CONSEGNA_MS);
   const consegna = improntaConsegna(t, intent, data || {});
   // Prima delle spinte dichiarate: il pre-push di questa spedizione accoda i commit che conSpinteDichiarate manda.
   const spedita = spedisciPuntaConsegnata(data || {}, opts);
   if (spedita) console.error(spedita);
   const corpo = await conSpinteDichiarate(intent, data || {}, opts);
   const richiesta = { ticket: t, intent, data: corpo, consegna };
-  let { status, body } = await call('routineDeliver', richiesta, opts);
+  let { status, body, forseArrivata, durataMs } = await call('routineDeliver', richiesta, { ...o, entro });
+  let ignoto = forseArrivata;
   let attesa = esitoDaAspettare(status, body);
+  let aspettatoMs = 0;
   const attese = Array.isArray(o.atteseConsegna) ? o.atteseConsegna : atteseDallAmbiente(process.env.FILO_ROUTINE_ATTESE_MS);
-  for (let i = 0; attesa && i < attese.length; i++) {
-    console.error(rigaDellAttesa(attesa, body, attese[i]));
-    await (o.sleep || defaultSleep)(attese[i]);
-    ({ status, body } = await call('routineDeliver', richiesta, { ...o, attempts: 1 }));
+  for (let i = 0; i < attese.length; i++) {
+    // Dopo una richiesta forse arrivata, anche un canale caduto si richiede: la risposta di allora può ancora tornare.
+    if (!attesa && !(ignoto && classifyReply(status, body) === 'fault')) break;
+    const pausa = pausaNelTetto(attese[i], durataMs, entro - Date.now());
+    if (pausa < 0) break;
+    console.error(rigaDellAttesa(attesa || 'ignoto', body, pausa));
+    await (o.sleep || defaultSleep)(pausa);
+    aspettatoMs += pausa;
+    ({ status, body, forseArrivata, durataMs } = await call('routineDeliver', richiesta, { ...o, attempts: 1, entro }));
+    ignoto = ignoto || forseArrivata;
     attesa = esitoDaAspettare(status, body);
   }
-  const outcome = classifyReply(status, body);
+  const risposta = classifyReply(status, body);
+  const sospesa = risposta === 'ok' ? '' : ignoto ? 'ignoto' : attesa;
+  const outcome = sospesa === 'ignoto' ? 'fault' : risposta;
   if (outcome === 'ok' && body.ripetuta) console.error('Il server aveva già registrato questa stessa consegna: la risposta è quella di allora, niente è stato registrato due volte.');
   return {
     outcome,
