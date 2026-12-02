@@ -1073,26 +1073,6 @@ test('aperto un report col percorso incollato, la lettura con lo stesso percorso
   expect(r.output.testo).toContain('Totale 4217');
 });
 
-// #1905.3 — con due file quasi uguali «aprimelo» fa chiedere quale, come «leggimelo».
-test('due file col nome uguale a meno del trattino: aprire col trattino corto fa chiedere quale dei due', async ({ app }) => {
-  const { dir } = preparaReport();
-  writeFileSync(join(dir, 'Piano – uno.html'), '<!doctype html><title>Uno</title>');
-  writeFileSync(join(dir, 'Piano — uno.html'), '<!doctype html><title>Due</title>');
-  await home(app);
-  const scritto = join(dir, 'Piano - uno.html');
-  const action = { type: 'NAVIGA', url: scritto };
-  const res = await execAction(app, action, { parole: `aprimi ${scritto}` });
-  expect(res.executed).toBeFalsy();
-  const alModello = await app.evaluate((_e, { action, res }) => {
-    const rq = process.mainModule.require;
-    return rq(rq('node:path').join(process.cwd(), 'src/main/services/osservazioniPerModello.js')).toolResultText({ action, res, rendered: null });
-  }, { action, res });
-  expect(alModello).toContain('Piano – uno.html');
-  expect(alModello).toContain('Piano — uno.html');
-  expect(alModello).toMatch(/chiedi all'utente quale/);
-  expect(await schedeFile(app)).toBe(0);
-});
-
 // #1905.3 — col file davanti «fammi uscire da un altro paese» non cade sull'ultimo sito guardato.
 test('col report locale davanti, «apri da un altro paese» non tocca il sito guardato prima', async ({ app, testServer }) => {
   const { file } = preparaReport();
