@@ -240,13 +240,6 @@ module.exports = function register(on, ctx) {
   on(MSG.OPEN_NEW_TAB, async (msg, sender, origin) => {
     const win = winOf(sender);
     if (filoNegatoAllaPagina(msg.url, sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
-<<<<<<< origin/main
-    if (win?._filoTabs) {
-      // Dal tasto destro sulla pagina di un file, un collegamento che la sua scheda legge si apre come col Ctrl+clic.
-      if (msg.url && sender?.tab?.id && win._filoTabs.apriFileDallaScheda(sender.tab.id, String(msg.url))) return { ok: true };
-      const apri = () => win._filoTabs.openTab(msg.url || 'filo://newtab/');
-      if (msg.url) apri(); else contata('new-tab', apri);
-=======
     if (!win?._filoTabs) return { ok: true };
     // Dal tasto destro sulla pagina di un file, un collegamento che la sua scheda legge si apre come col Ctrl+clic.
     if (msg.url && sender?.tab?.id && win._filoTabs.apriFileDallaScheda(sender.tab.id, String(msg.url))) return { ok: true };
