@@ -280,6 +280,8 @@ test('chiusa, archiviata dalla pulizia o duplicata mentre si carica, la scheda r
     }, archiviata);
     expect(await schedaPer(app, archiviata)).toBeNull();
     expect(await schedaPer(app, chiusa)).not.toBeNull();
+    const nellArchivio = () => app.evaluate(async (_, u) => (await globalThis.SN_ARCHIVED_TABS.list()).find((x) => x.url === u)?.scrollPosition ?? null, archiviata);
+    await expect.poll(nellArchivio, { message: 'l’archivio tiene fin dove era arrivata la lettura' }).toBe(lette[archiviata]);
     await app.evaluate(async ({ BrowserWindow }, u) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
       const e = (await globalThis.SN_ARCHIVED_TABS.list()).find((x) => x.url === u);
