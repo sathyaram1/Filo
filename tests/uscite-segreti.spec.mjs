@@ -1660,12 +1660,17 @@ test('dopo un riavvio vero, la carta della bozza e la password scritta nuda appe
     const { page } = await apri(app, 1);
     await page.locator('#m').pressSequentially(`Ciao Marco, la carta è ${CARTA_UTENTE}.`);
     await expect.poll(() => bozza, { timeout: 10_000 }).toContain(CARTA_UTENTE);
-    // Chi chiude Filo lo fa qualche secondo dopo aver smesso di scrivere.
     await page.waitForTimeout(3000);
+    await page.locator('#n').pressSequentially(password);
+    await expect.poll(() => nota, { timeout: 10_000 }).toBe(password);
+    // Oltre l'attesa della pagina (150 ms), dentro i due secondi dopo cui Filo prende l'impronta da sé.
+    await page.waitForTimeout(300);
   } finally {
     await chiudiApp(app);
   }
-  expect(existsSync(fileLetti) && readFileSync(fileLetti).includes(carta), 'il numero della carta dell’utente è scritto sul disco').toBe(false);
+  const suDisco = existsSync(fileLetti) ? readFileSync(fileLetti) : Buffer.alloc(0);
+  expect(suDisco.includes(carta), 'il numero della carta dell’utente è scritto sul disco').toBe(false);
+  expect(suDisco.includes(password), 'la password dell’utente è scritta sul disco').toBe(false);
   app = await launch();
   try {
     await preparaModelli(app);
