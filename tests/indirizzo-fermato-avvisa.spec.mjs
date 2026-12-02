@@ -18,6 +18,12 @@ const intercettaEsterni = (app) => app.evaluate(({ shell }) => {
 const nelModello = (shell, testo) => shell.evaluate((t) => [...document.querySelectorAll('#shell-notifs > .shell-notif')]
   .filter((c) => c.dataset.closing !== '1' && c.textContent.includes(t)).length, testo);
 const carta = async (avvisi, testo) => (await avvisi()).locator('.shell-notif.show', { hasText: testo });
+// Come un utente: il puntatore arriva sulla pagina prima del clic, e Filo comincia a seguirne i rifiuti (aperturaRifiutata.js).
+const clic = async (page, x, y, opzioni) => {
+  await page.mouse.move(x, y);
+  await page.waitForTimeout(200);
+  await page.mouse.click(x, y, opzioni);
+};
 
 // La home dell'avvio nasce dopo la shell: un elenco delle schede letto prima di lei la conta come scheda aperta dalla
 // prova (#2597), e `tabs[0]` può non esserci ancora. `shell` c'è perché la finestra esista già.
