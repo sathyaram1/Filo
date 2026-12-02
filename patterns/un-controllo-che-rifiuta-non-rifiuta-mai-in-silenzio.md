@@ -27,16 +27,20 @@ restava rosso e muto).
   (`fermaNavigazione` in `src/main/tabs.js`, testo in
   `src/main/services/indirizzoFermato.js`). Dove a rifiutare è Chromium prima di
   Filo (un `file:` o un `data:` che una pagina web apre da collegamento, script o
-  finestra nuova) resta solo la sua riga in console: la legge il main
-  (`_seguiRifiutiDiChromium` in `tabs.js`), solo dopo un input vero e una volta per
-  gesto; quello che la pagina tenta da sola resta muto (#1318). Quella riga la
-  pagina la può imitare, e lo stesso vale per l'indirizzo di un suo collegamento:
-  l'avviso di un indirizzo scritto da una pagina web nomina il sito e il tipo, mai
-  il percorso; un'immagine o un riquadro della pagina che Chromium rifiuta non è
-  un'apertura e tace. Prova `tests/indirizzo-fermato-avvisa.spec.mjs`.
-- **Quello che l'assistente chiede di aprire non diventa mai una ricerca**: un
-  percorso è un file fermato e detto, la posta senza `mailto:` va al programma di
-  posta, il resto torna al modello come «non è un indirizzo» (`indirizzoChiesto`).
+  finestra nuova) resta solo la sua riga nel registro: la legge il main
+  (`src/main/services/aperturaRifiutata.js`), solo dopo un input vero e una volta per
+  gesto; quello che la pagina tenta da sola resta muto (#1318). Se era un'apertura lo
+  dicono i segnali di Chromium (navigazione della pagina intera, riquadro nato, clic
+  vero su un collegamento), mai una ricerca nella pagina dopo il fatto, che non vede i
+  componenti chiusi né quello che la pagina ha già tolto (#1318.3): un riquadro,
+  un'immagine, un suono tacciono. L'indirizzo di una pagina web la pagina lo sceglie:
+  l'avviso nomina il sito e il tipo, mai il percorso. Prova
+  `tests/indirizzo-fermato-avvisa.spec.mjs`.
+- **Quello che l'assistente chiede di aprire non diventa mai una ricerca né un sito
+  inventato**: un percorso è un file (#1905 lo apre se è intero, altrimenti torna al
+  modello come file di cui non si sa la cartella), un nome è un sito solo col dominio
+  di primo livello vero, la posta senza `mailto:` va al programma di posta, il resto
+  torna al modello come «non è un indirizzo» (`indirizzoChiesto`, `percorsoChiesto`).
 - **Prima di rifiutare un indirizzo, leggilo come la barra** (#1318): un indirizzo
   scritto da un modello o da Filo (`localhost:3000`, un percorso fra virgolette) si
   giudica per quello che diventa caricandolo, con `indirizzoDaCaricare` di
