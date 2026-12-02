@@ -88,6 +88,27 @@ test('la chiusura di un\'altra scheda non tocca l\'editor che arriva', () => {
   pulisci();
 });
 
+// #2389.1 — la durata del velo arriva a 10 s dalle Preferenze: la rete di sicurezza non porta l'editor davanti a metà.
+test('un velo lungo non viene interrotto dalla rete di sicurezza', (c) => {
+  c.mock.timers.enable({ apis: ['setTimeout'] });
+  const { t, home } = schede();
+  const r = D.consegna({ tabs: t, homeTab: home, homeWc: home.view.webContents, testo: 'x', velo: 8000 });
+  const editor = t.tabs.find((x) => x.url.startsWith('filo://editor/'));
+  D.prendi(r.id, editor);
+  D.editorPronto(r.id, editor, null);
+  c.mock.timers.tick(7900);
+  assert.deepEqual(t.attivate, [], 'il velo corre ancora');
+  D.veloPronto(r.id, home.view.webContents);
+  assert.deepEqual(t.attivate, [editor.id]);
+  const r2 = D.consegna({ tabs: t, homeTab: home, homeWc: home.view.webContents, testo: 'y', velo: 'tanto' });
+  D.prendi(r2.id, editor);
+  t.activeId = 'h';
+  D.editorPronto(r2.id, editor, null);
+  assert.deepEqual(t.attivate, [editor.id, editor.id], 'un velo non valido vale nessun velo');
+  c.mock.timers.reset();
+  pulisci();
+});
+
 // Una proprietà col nome di un metodo lo oscura: col solo `_inArrivo` assegnato da #2389 la cronologia delle schede
 // si rompeva dopo il primo editor nato dal campo.
 test('in TabManager nessuna proprietà prende il nome di un metodo', () => {
