@@ -1116,3 +1116,206 @@ test('#1685.3 un sì dato dopo che la conversazione del bottone è stata cancell
   expect(chats.flatMap((c) => c.messages.flatMap((m) => m.esiti || [])), 'nessuna conversazione con dentro solo la conferma').toEqual([]);
   await ripristina(app);
 });
+
+// #2794.1 — il no a un pannello arriva alla ripresa con le parole della conversazione salvata, non col nome interno
+// dell'azione: in diretta, nella chat riaperta, e per il pannello dell'eliminazione dall'archivio.
+const NO_A = (domanda) => new RegExp(`NON fatta, l'utente ha detto NO alla conferma \\(non riproporla da te[^\\n]*\\): ${domanda}`);
+const PULISCI = { id: 'i1', name: 'PULISCI_TAB', arguments: '{}' };
+async function ripresaDopo(app, page, testo) {
+  await expect(page.locator('.dash-bubble-filo', { hasText: testo })).toBeVisible({ timeout: 10_000 });
+  const ch = await chiamateAlModello(app);
+  const ripresa = ch[ch.length - 1];
+  return testoDi(ripresa[ripresa.length - 1]);
+}
+const vociDel = async (app, testo, type) => ((await chatCon(app, testo))?.messages || []).flatMap((m) => m.esiti || []).filter((v) => v.type === type);
+
+test('#2794.1 OK al comando e no al riordino: la ripresa dice il no con la domanda della conversazione salvata', async ({ app }) => {
+  test.setTimeout(60_000);
+  const dir = cartellaTemporanea('esiti-conferme-');
+  try {
+    const page = await home(app);
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } }));
+    await livelloAutonomia(app, 'conservativo');
+    await modelloFinto(app, [{ toolCalls: [PULISCI, mkdir('c1', dir, 'undici')] }, { text: 'Ti chiedo due conferme.' }, { text: 'RIPRESO CON TUTTO' }]);
+    await chiedi(page, 'riordina le schede e crea la cartella undici');
+    const riordino = page.locator('.dash-action-btn', { hasText: 'Riordina e archivia' });
+    await expect(riordino).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    await okAlBottone(page, page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Creo la cartella undici' }));
+    await riordino.click();
+    await clickConfirm(page, 'cancel', { timeout: 10_000 });
+    const ultimo = await ripresaDopo(app, page, 'RIPRESO CON TUTTO');
+    expect(ultimo, 'la ripresa porta l\'OK').toMatch(/fatta: Comando eseguito[^\n]*undici/);
+    expect(ultimo, 'e il no, con la domanda del pannello').toMatch(NO_A('Riordinare le schede e archiviare quelle non più utili'));
+    expect(ultimo).not.toMatch(/PULISCI_TAB/);
+    await expect.poll(async () => (await vociDel(app, 'riordina le schede e crea la cartella undici', 'PULISCI_TAB')).map((v) => `${v.motivo}|${v.riga}`), { timeout: 8_000 })
+      .toEqual(['detto no alla conferma|Riordinare le schede e archiviare quelle non più utili.']);
+  } finally {
+    await ripristina(app);
+    togliCartella(dir);
+  }
+});
+
+test('#2794.1 riaperta la chat, OK al comando e no al riordino: la ripresa dice il no con la domanda', async ({ app }) => {
+  test.setTimeout(60_000);
+  const dir = cartellaTemporanea('esiti-conferme-');
+  try {
+    const page = await home(app);
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } }));
+    await livelloAutonomia(app, 'conservativo');
+    await modelloFinto(app, [{ toolCalls: [PULISCI, mkdir('c1', dir, 'dodici')] }, { text: 'Ti chiedo due conferme.' }, { text: 'RIPRESO DA RIAPERTA' }]);
+    await chiedi(page, 'riordina le schede e crea la cartella dodici');
+    await expect(page.locator('.dash-action-btn', { hasText: 'Riordina e archivia' })).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    const chat = await chatCon(app, 'riordina le schede e crea la cartella dodici');
+    await dimenticaLaMemoria(app, chat.id);
+    await riapri(app, page, chat.id);
+    const riordino = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Riordina e archivia' });
+    await expect(riordino, 'riaperta, il riordino si chiede ancora').toHaveCount(1, { timeout: 8_000 });
+    await okAlBottone(page, page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Creo la cartella dodici' }));
+    await riordino.click();
+    await clickConfirm(page, 'cancel', { timeout: 10_000 });
+    const ultimo = await ripresaDopo(app, page, 'RIPRESO DA RIAPERTA');
+    expect(ultimo).toMatch(/fatta: Comando eseguito[^\n]*dodici/);
+    expect(ultimo).toMatch(NO_A('Riordinare le schede e archiviare quelle non più utili'));
+    expect(ultimo).not.toMatch(/PULISCI_TAB/);
+  } finally {
+    await ripristina(app);
+    togliCartella(dir);
+  }
+});
+
+test('#2794.1 OK al comando e no all\'eliminazione dall\'archivio: la ripresa dice il no con la domanda', async ({ app }) => {
+  test.setTimeout(60_000);
+  const dir = cartellaTemporanea('esiti-conferme-');
+  try {
+    const page = await home(app);
+    await app.evaluate(async () => {
+      await globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } });
+      for (const i of [1, 2]) await globalThis.SN_ARCHIVED_TABS.archive({ url: `https://vecchia-${i}.test/`, title: `Vecchia ${i}`, closedAt: new Date().toISOString() });
+    });
+    await livelloAutonomia(app, 'conservativo');
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'a1', name: 'CANCELLA_ARCHIVIO', arguments: '{"tutto":true}' }, mkdir('c1', dir, 'tredici')] },
+      { text: 'Ti chiedo due conferme.' }, { text: 'RIPRESO DOPO L\'ARCHIVIO' },
+    ]);
+    await chiedi(page, 'svuota l\'archivio e crea la cartella tredici');
+    const elimina = page.locator('.dash-delete-panel .dash-action-btn-danger');
+    await expect(elimina).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    await okAlBottone(page, page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Creo la cartella tredici' }));
+    await elimina.click();
+    await clickConfirm(page, 'cancel', { timeout: 5_000 });
+    const ultimo = await ripresaDopo(app, page, 'RIPRESO DOPO L\'ARCHIVIO');
+    expect(ultimo).toMatch(/fatta: Comando eseguito[^\n]*tredici/);
+    expect(ultimo).toMatch(NO_A('Svuotare l\'archivio'));
+    expect(ultimo).not.toMatch(/CANCELLA_ARCHIVIO/);
+    expect(await app.evaluate(async () => (await globalThis.SN_ARCHIVED_TABS.list()).length), 'il no non ha eliminato niente').toBe(2);
+  } finally {
+    await ripristina(app);
+    togliCartella(dir);
+  }
+});
+
+// Un'azione, una riga: dopo l'OK la domanda nel diario in diretta diventa il suo esito, per un comando e per le altre.
+test('#2794.1 dopo un OK il diario in diretta non tiene più la riga «Conferma chiesta»', async ({ app }) => {
+  test.setTimeout(60_000);
+  const dir = cartellaTemporanea('esiti-conferme-');
+  try {
+    const page = await home(app);
+    await terminaleSpento(app);
+    await modelloFinto(app, [{ text: '', toolCalls: [TERMINALE] }, { text: '' }]);
+    await chiedi(page, 'accendi il terminale');
+    const righe = page.locator('.dash-activity .dash-activity-row');
+    await expect(righe.filter({ hasText: 'Conferma chiesta' }), 'prima dell\'OK la domanda c\'è').toHaveCount(1, { timeout: 10_000 });
+    await confermaScritta(page);
+    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 8_000 }).toBe(2);
+    await expect(righe.filter({ hasText: /terminale/i }).filter({ hasNotText: 'Conferma chiesta' }), 'l\'esito c\'è').toHaveCount(1, { timeout: 8_000 });
+    await expect(righe.filter({ hasText: 'Conferma chiesta' }), 'la domanda ha lasciato il posto all\'esito').toHaveCount(0);
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+
+    await livelloAutonomia(app, 'conservativo');
+    await modelloFinto(app, [{ text: 'Creo la cartella.', toolCalls: [mkdir('c1', dir, 'quattordici')] }, { text: 'Aspetto il tuo OK.' }, { text: 'CARTELLA FATTA' }]);
+    await chiedi(page, 'crea la cartella quattordici');
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    const diario = page.locator('.dash-activity').last();
+    await expect(diario.locator('.dash-activity-row', { hasText: 'Conferma chiesta' }), 'prima dell\'OK la domanda c\'è').toHaveCount(1, { timeout: 10_000 });
+    await okAlBottone(page, page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Creo la cartella quattordici' }));
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'CARTELLA FATTA' })).toBeVisible({ timeout: 10_000 });
+    await expect(diario.locator('.dash-activity-cmd'), 'l\'esito del comando c\'è').toHaveCount(1);
+    await expect(diario.locator('.dash-activity-row', { hasText: 'Conferma chiesta' }), 'la domanda ha lasciato il posto all\'esito').toHaveCount(0);
+  } finally {
+    await ripristina(app);
+    togliCartella(dir);
+  }
+});
+
+// Con più bottoni nella stessa risposta conta l'ultima risposta data a ciascuno: un no e poi un OK allo stesso bottone
+// portano alla ripresa solo l'OK.
+test('#2794.1 no e poi OK allo stesso bottone di un gruppo: la ripresa porta solo l\'OK', async ({ app }) => {
+  test.setTimeout(60_000);
+  const dir = cartellaTemporanea('esiti-conferme-');
+  try {
+    const page = await home(app);
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } }));
+    await livelloAutonomia(app, 'conservativo');
+    await modelloFinto(app, [
+      { text: 'Creo le due cartelle.', toolCalls: [mkdir('c1', dir, 'quindici'), mkdir('c2', dir, 'sedici')] },
+      { text: 'Aspetto i tuoi OK.' }, { text: 'FATTE TUTTE E DUE' },
+    ]);
+    await chiedi(page, 'crea le cartelle quindici e sedici');
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    const bottoni = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: /Creo la cartella/ });
+    const quindici = bottoni.filter({ hasText: 'quindici' });
+    await quindici.click();
+    await clickConfirm(page, 'cancel', { timeout: 5_000 });
+    await okAlBottone(page, quindici);
+    await page.waitForTimeout(1000);
+    expect((await chiamateAlModello(app)).length, 'la sedici aspetta ancora la sua risposta').toBe(2);
+    await okAlBottone(page, bottoni.filter({ hasText: 'sedici' }));
+    const ultimo = await ripresaDopo(app, page, 'FATTE TUTTE E DUE');
+    expect(await chiamateAlModello(app)).toHaveLength(3);
+    expect(ultimo).toMatch(/fatta: Comando eseguito[^\n]*quindici/);
+    expect(ultimo).toMatch(/fatta: Comando eseguito[^\n]*sedici/);
+    expect(ultimo, 'il no superato dall\'OK non arriva al modello').not.toMatch(/NO alla conferma/);
+    expect(existsSync(join(dir, 'quindici'))).toBe(true);
+  } finally {
+    await ripristina(app);
+    togliCartella(dir);
+  }
+});
+
+// Riaperta, «Aggiungi al calendario» mette nel calendario le note come le aveva la proposta: a capo compresi, senza taglio.
+const descrizioni = async (app) => (await app.evaluate(() => globalThis.__icsAperti || [])).map((f) => {
+  const testo = readFileSync(f, 'utf8').replace(/\r?\n[ \t]/g, '');
+  return ((testo.match(/^DESCRIPTION:(.*)$/m) || [])[1] || '').trim();
+});
+test('#2794.1 riaperta la chat, l\'evento aggiunto al calendario ha le note intere, a capo compresi', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await app.evaluate(({ shell }) => {
+    globalThis.__openPathVero = shell.openPath;
+    globalThis.__icsAperti = [];
+    shell.openPath = async (f) => { globalThis.__icsAperti.push(f); return ''; };
+  });
+  const coda = 'Fine delle note.';
+  const dettagli = `Portare:\n- tessera sanitaria\n- impegnativa\n${'Ricordarsi di arrivare dieci minuti prima. '.repeat(14)}${coda}`;
+  try {
+    await modelloFinto(app, [{ text: 'Ecco la visita.', toolCalls: [{ id: 'e1', name: 'EVENTO_CALENDARIO', arguments: JSON.stringify({ data: '2026-12-10', ora: '10:00', titolo: 'Visita', dettagli }) }] }, { text: '' }]);
+    await chiedi(page, 'visita il 10 alle 10, porta tessera e impegnativa');
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    const chat = await chatCon(app, 'visita il 10 alle 10, porta tessera e impegnativa');
+    await dimenticaLaMemoria(app, chat.id);
+    await riapri(app, page, chat.id);
+    const bottone = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Aggiungi al calendario' });
+    await expect(bottone).toHaveCount(1, { timeout: 8_000 });
+    await bottone.click();
+    await expect.poll(async () => (await descrizioni(app)).length, { timeout: 10_000 }).toBe(1);
+    const [d] = await descrizioni(app);
+    expect(d, 'gli a capo delle note restano').toContain('Portare:\\n- tessera sanitaria\\n- impegnativa\\n');
+    expect(d, 'le note non si tagliano').toContain(coda);
+  } finally {
+    await app.evaluate(({ shell }) => { if (globalThis.__openPathVero) shell.openPath = globalThis.__openPathVero; });
+    await ripristina(app);
+  }
+});
