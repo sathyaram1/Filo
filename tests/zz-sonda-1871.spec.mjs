@@ -4,12 +4,14 @@ import fs from 'node:fs';
 
 const B = '<button id="b" style="position:fixed;left:0;top:0;width:200px;height:40px">b</button>';
 const CASI = {
-  link: `<a id="b" href="file:///tmp/a.pdf" style="position:fixed;left:0;top:0;width:200px;height:40px;display:block">a</a>`,
-  suono: `${B}<script>b.onclick=()=>{new Audio('file:///tmp/h.wav').play().catch(()=>{})}</script>`,
-  video: `${B}<video id="v"></video><script>b.onclick=()=>{v.src='file:///tmp/v.mp4'}</script>`,
-  finestra: `${B}<script>b.onclick=()=>{window.open('file:///tmp/d.pdf')}</script>`,
-  riquadro: `${B}<script>b.onclick=()=>{var f=document.createElement('iframe');f.src='file:///tmp/f2.html';document.body.appendChild(f)}</script>`,
-  embed: `${B}<script>b.onclick=()=>{var f=document.createElement('embed');f.src='file:///tmp/f3.pdf';document.body.appendChild(f)}</script>`,
+  script: `${B}<script>b.onclick=()=>{location.href='file:///tmp/c.pdf'}</script>`,
+  modulo: `${B}<form id="f" action="file:///tmp/k.pdf"></form><script>b.onclick=()=>{f.submit()}</script>`,
+  dati: `<a id="b" href="data:text/html,ciao" style="position:fixed;left:0;top:0;width:200px;height:40px;display:block">a</a>`,
+  finestraDati: `${B}<script>b.onclick=()=>{window.open('data:text/html,ciao')}</script>`,
+  linkBlank: `<a id="b" target="_blank" href="file:///tmp/n.pdf" style="position:fixed;left:0;top:0;width:200px;height:40px;display:block">a</a>`,
+  riquadroTop: `<iframe style="position:fixed;left:0;top:0;width:300px;height:60px;border:0" srcdoc="<a target=_top href='file:///tmp/m.pdf' style='display:block;width:200px;height:40px'>m</a>"></iframe>`,
+  riquadroDentro: `<iframe style="position:fixed;left:0;top:0;width:300px;height:60px;border:0" srcdoc="<a href='file:///tmp/l.pdf' style='display:block;width:200px;height:40px'>l</a>"></iframe>`,
+  riquadroSrc: `${B}<iframe id="q"></iframe><script>b.onclick=()=>{q.src='file:///tmp/q.html'}</script>`,
 };
 
 test('sonda', async ({ app, openTab, testServer }) => {
