@@ -138,6 +138,6 @@ test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia no
   await piu.evaluate((b) => b.focus({ preventScroll: true }));
   await fermo(destro(piu), 'Mostra i tasti fuori vista');
   await fermo(async () => { await piu.evaluate((b) => b.focus({ preventScroll: true })); await page.keyboard.press('Shift+F10'); }, 'Mostra i tasti fuori vista');
-  await fermo(destro(ultimo), 'Metti nel «+»');
+  await fermo(destro(ultimo));
   await expect(page.locator('#altroFuori')).toBeHidden();
 });
