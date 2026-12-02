@@ -54,30 +54,6 @@ async function vociPagina(page) {
   return voci;
 }
 
-// Il menu della linguetta aperto col tasto destro sulla scheda attiva: c'è la voce Aiuto? null finché il riquadro
-// del menu non si legge. Il riquadro si riusa, quindi chi aspetta un cambio ripete finché la lettura lo mostra.
-async function linguettaHaAiuto(app, shell) {
-  await shell.evaluate(() => {
-    const el = document.querySelector('.tab.active');
-    const r = el.getBoundingClientRect();
-    el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
-  });
-  await new Promise((r) => setTimeout(r, 250));
-  for (const w of app.windows()) {
-    try {
-      const voci = await w.evaluate(() => {
-        if (!document.body || !document.body.textContent.includes('Duplica')) return null;
-        const v = [...document.querySelectorAll('.item, .cella')]
-          .map((b) => b.getAttribute('aria-label') || (b.querySelector('.lbl') || b).textContent.trim());
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        return v;
-      });
-      if (voci) return voci.includes('Aiuto');
-    } catch (_) {}
-  }
-  return null;
-}
-
 function premiAltH(app) {
   return app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
