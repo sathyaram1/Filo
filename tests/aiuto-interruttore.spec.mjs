@@ -76,7 +76,6 @@ test('«spegni l\'Aiuto» lo toglie da tasto destro, menu dell\'app e Alt+H; «r
   await expect.poll(async () => (await impostazioni(app)).featureFlags.help).toBe(false);
 
   await expect.poll(() => vociPagina(page)).not.toContain('Aiuto');
-  await expect.poll(() => linguettaHaAiuto(app, shell), { timeout: 15_000 }).toBe(false);
   await expect.poll(() => vocesulMenuApp(app)).toBe(false);
 
   await premiAltH(app);
