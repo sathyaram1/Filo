@@ -177,7 +177,7 @@ async function cartaSinistraDaChat({ tipo, verso, action, sx, trovate, sender })
   const CH = globalThis.SN_CARTE_HOME;
   const Carte = require('./carteHome');
   const elenco = (voci) => voci.map((v) => ({ carta: v.chiave, tipo: v.tipo, titolo: v.titolo }));
-  const destra = descriviCarte(await Carte.leggi());
+  const destra = await descriviCarte(await Carte.leggi());
   const no = (error) => ({ executed: false, kept: false, output: { error, sinistra: elenco(sx), ...destra } });
   const voci = trovate.voci;
   if (!voci.length) return no('carta sconosciuta: scegli fra queste (carta = la chiave)');
