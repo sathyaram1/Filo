@@ -3489,16 +3489,11 @@ class TabManager {
       });
     } catch (_) {}
     // Il livello che il preload ha appena scritto, da qualunque strada (tasti, rotella, chat, tasto destro, annulla):
-    // è quello che il sito ritrova in una scheda nuova. Solo dal frame principale, e solo per i siti.
+    // è quello del sito, per le altre schede e per quelle nuove. Solo dal frame principale.
     try {
       wc.ipc.on('filo:zoom-livello', (e, livello) => {
         if (e.senderFrame && wc.mainFrame && e.senderFrame !== wc.mainFrame) return;
-        let url = '';
-        try { url = wc.getURL(); } catch (_) {}
-        const n = Number(livello);
-        if (!/^https?:\/\//i.test(url) || !Number.isFinite(n)) return;
-        const Z = globalThis.SN_ZOOM;
-        this._zoomPerSito.ricorda(ospiteDelloZoom(url), Z ? Z.limita(n) : n);
+        this._zoomDatoAlSito(wc, livello);
       });
     } catch (_) {}
     // In modalità "contenuto a tutto schermo" la pagina copre la barra, quindi
