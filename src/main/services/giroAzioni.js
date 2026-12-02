@@ -43,9 +43,31 @@ function chiudeIlTurno(esiti, { daLeggere = () => false, testo = '', messaggio =
   return esiti.every((e) => {
     const res = e && e.res;
     if (!res || res.rejected || res.no || res.domanda || (res.output && res.output.blocked) || daLeggere(e)) return false;
-    return !!res.needsConfirm || L.parlaDaSe(e.action && e.action.type, res);
+    return !!res.needsConfirm || !!res.ripetuta || L.parlaDaSe(e.action && e.action.type, res);
   });
 }
+
+// Una proposta uguale (stessa `firma`) a una che in questo turno aspetta già l'OK non aggiunge niente (#2796.1): non
+// riparte, non si rimostra, e un giro fatto solo di queste chiude il turno, o il modello la riproporrebbe fino al budget.
+const RIPETUTA = Object.freeze({ executed: false, kept: false, ripetuta: true });
+function proposteInAttesa(firma) {
+  const inAttesa = new Set();
+  const firme = new Map();
+  const firmaDi = (a) => (firme.has(a) ? firme.get(a) : firma(a));
+  return {
+    // Prima di eseguirla: la firma si prende dall'azione com'è arrivata, prima che l'esecuzione la tocchi.
+    giaInAttesa(a) { const f = firma(a); firme.set(a, f); return inAttesa.has(f); },
+    // Dopo l'esito: la seconda copia partita nello stesso giro della prima.
+    ripetuta(a, res) {
+      if (!res || !res.needsConfirm) return false;
+      const f = firmaDi(a);
+      if (inAttesa.has(f)) return true;
+      inAttesa.add(f);
+      return false;
+    },
+  };
+}
+const soloRipetute = (esiti) => Array.isArray(esiti) && esiti.length > 0 && esiti.every((e) => !!(e && e.res && e.res.ripetuta));
 
 // La risposta scritta insieme alle azioni, finita fra le note e non riscritta dall'ultimo giro (#1921.1): GLM a volte
 // chiude con la sola battuta che segue («Torniamo a noi: chi sei?»). Misurato con GLM: le riscritte stavano sopra il
