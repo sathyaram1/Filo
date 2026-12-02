@@ -270,4 +270,4 @@ async function apriDaUnClic(win, url) {
 }
 
 module.exports = { PARTIZIONE, VISIBILI, percorsoDi, indirizzoDi, giudica, scrittoDallUtente, concedi, revoca, concessoDaLink, preparaSessione,
-  concessioneDi, permesso, inSessioneDiFile, fileDellErrore, apriDaUnClic, CSP_DOCUMENTO };
+  concessioneDi, permesso, inSessioneDiFile, fileDellErrore, riprovaDellErrore, apriDaUnClic, CSP_DOCUMENTO };
