@@ -240,7 +240,7 @@ export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fe
     forseArrivata = forseArrivata || esitoDaAspettare(last.status, last.body) === 'ignoto';
     // `fault_declared` viaggia come 5xx, ma è una RISPOSTA deterministica, non un'interruzione che
     // può passare da sola: ritentarla darebbe tre volte lo stesso no.
-    const passaDaSola = last.status === 0 || (last.status >= 500 && last.body.reason !== 'fault_declared');
+    const passaDaSola = last.status === 0 || (last.status >= 500 && (last.body && last.body.reason) !== 'fault_declared');
     if (!passaDaSola || i >= attempts) break;
     if (entro && Date.now() + baseDelayMs * i + durataMs > entro) break;
     await sleep(baseDelayMs * i);
