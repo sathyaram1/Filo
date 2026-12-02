@@ -198,9 +198,9 @@ test('il tasto destro su una parola di una casella di una riga propone nella lin
   const b = await page.locator('#riga').boundingBox();
   await page.mouse.click(b.x + 5 + x, b.y + b.height / 2, { button: 'right' });
   const menu = menuDi(page);
-  await expect(menu.primaVoce).toHaveClass(/sn-menu-correction/, { timeout: 5000 });
-  await expect(menu.primaVoce).not.toHaveText(/ginseng/i);
-  await expect(menu.primaVoce).not.toBeEmpty();
+  await expect(menu.primaCorrezione).toBeVisible({ timeout: 5000 });
+  await expect(menu.primaCorrezione).not.toHaveText(/ginseng/i);
+  await expect(menu.primaCorrezione).not.toBeEmpty();
 });
 
 test('il controllo ragionato riceve la lingua del testo', async ({ app, openTab, testServer }) => {
