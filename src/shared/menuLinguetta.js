@@ -81,11 +81,11 @@
       if (ck.hidden) sito.push({ label: 'Banner dei cookie nascosto', icon: 'cookie', disabled: true, info: true });
       sito.push({ label: 'Mostra il banner dei cookie', verbo: 'show', action: 'tab-cookies-show' });
     }
-    // #759 — con la privacy massima l'accesso al sito si perde alla chiusura, se non resta connesso.
+    // #759 — con la privacy massima l'accesso al sito si perde alla chiusura, se Filo non lo tiene.
     if (tab.connesso) {
       sito.push(tab.connesso.fidato
-        ? { label: 'Non restare connesso', verbo: 'stayLogged', oggetto: SITO, action: 'tab-connesso-no' }
-        : { label: 'Resta connesso qui', verbo: 'stayLogged', action: 'tab-connesso-si' });
+        ? { label: 'Non tenere l\'accesso', verbo: 'stayLogged', oggetto: SITO, action: 'tab-connesso-no' }
+        : { label: 'Tieni l\'accesso qui', verbo: 'stayLogged', action: 'tab-connesso-si' });
     }
     const scelte = (Array.isArray(permessi) ? permessi : [])
       .filter((s) => s && typeof s.parte === 'string')

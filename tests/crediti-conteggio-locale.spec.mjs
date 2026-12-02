@@ -129,9 +129,12 @@ test('chiave propria: Crediti e chat dicono che paga la chiave e che il conteggi
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
   }, OWN_KEY);
-  const locale = await app.evaluate(async () => (await globalThis.SN_CREDITS.getPublic()).balance);
 
   const page = await openTab('filo://credits/credits.html');
+  // Il conteggio letto dalla strada della pagina e della chat: la prima lettura ci aggiunge il premio del giorno per le
+  // segnalazioni automatiche, che il magazzino letto direttamente non ha ancora (rosso a caso secondo chi legge prima).
+  const locale = await page.evaluate(async () => (await chrome.runtime.sendMessage({ type: 'get_credits' }))?.credits?.balance);
+  expect(typeof locale).toBe('number');
   await expect(page.locator('#hero')).toBeVisible({ timeout: 15_000 });
   const riga = page.locator('#refillHint');
   await expect(riga).toBeVisible();
@@ -199,6 +202,10 @@ test.describe('chiave di fabbrica', () => {
     const out = await app.evaluate(() => globalThis.SN_WALLET_MAIN.redeemFromInvite('ABCD-EFGH'));
     expect(out.ok, JSON.stringify(out)).toBe(true);
     const page = await openTab('filo://credits/credits.html');
-    await expect(page.locator('#walletNote')).toHaveText(`Sei entrato con un invito: hai 5.000 crediti. ${FRASE}`, { timeout: 15_000 });
+    // La frase d'ingresso la scrive il modulo (#1593.1): qui si controlla che arrivi intera, numero e conteggio compresi.
+    const attesa = await app.evaluate(() => globalThis.SN_WALLET.entryNoticeText({ credits: 5000, conteggioLocale: true }));
+    expect(attesa).toContain('5.000 crediti');
+    expect(attesa).toContain(FRASE);
+    await expect(page.locator('#walletNote')).toHaveText(attesa, { timeout: 15_000 });
   });
 });

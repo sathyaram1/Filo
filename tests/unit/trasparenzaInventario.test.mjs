@@ -92,7 +92,7 @@ const COLLEZIONI = {
   '/contatori-servizio/{docId}': { frase: 'Come vanno i modelli, i crediti, l\'accesso e le segnalazioni automatiche' },
   '/contatori-strade/{docId}': { frase: 'Da quale strada parti per fare le cose' },
   '/wallet-accounts/{uid}': { frase: 'tiene un documento con il tuo pseudonimo' },
-  '/wallet-invites/{code}': { frase: 'il codice d\'invito con cui sei entrato' },
+  '/wallet-invites/{code}': { frase: 'il codice d\'invito che hai usato' },
   '/wallet-state/{doc}': { perche: 'l\'esito dell\'ultimo confronto fra registro d\'uso e consumo di OpenRouter' },
   '/wallet-redeem-nets/{hash}': { frase: 'il server segna l\'ora dell\'ingresso sotto un\'impronta della tua connessione' },
   '/wallet-google-invites/{hash}': { frase: 'serve a dare un solo giro di inviti per account Google' },

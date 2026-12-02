@@ -270,7 +270,7 @@ async function proposta(vista, sito) {
 }
 
 async function accetta(carta) {
-  const sì = carta.locator('.shell-notif-action', { hasText: 'Resta connesso' });
+  const sì = carta.locator('.shell-notif-action', { hasText: 'Tieni l\'accesso' });
   await expect(sì).toBeEnabled({ timeout: 4000 });
   await sì.click();
 }
@@ -301,7 +301,7 @@ test('dopo l\'accesso Filo propone di restare connessi; accettata, il sito ricon
     expect(prima).toMatch(/^scuro-/);
     const vista = await vistaAvvisi(app);
     await accetta(await proposta(vista, '127.0.0.1'));
-    await expect(vista.locator('.shell-notif.show', { hasText: 'Resti connesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
+    await expect(vista.locator('.shell-notif.show', { hasText: 'Filo tiene il tuo accesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
 
     await expect.poll(() => fidati(app)).toEqual(['127.0.0.1']);
     // La scheda è già nel posto che resta, con l'accesso e la memoria della pagina di prima.
@@ -475,7 +475,7 @@ test('tasto destro sulla scheda: «Resta connesso qui» porta l\'accesso nel pos
     await expect.poll(async () => {
       for (const w of app.windows()) {
         try {
-          if (await w.evaluate(() => !!document.body && document.body.textContent.includes('Resta connesso qui'))) {
+          if (await w.evaluate(() => !!document.body && document.body.textContent.includes('Tieni l\'accesso qui'))) {
             mkdirSync(SHOTS, { recursive: true });
             await w.screenshot({ path: join(SHOTS, 'resta-connesso-menu-scheda.png') });
             return true;
@@ -485,14 +485,14 @@ test('tasto destro sulla scheda: «Resta connesso qui» porta l\'accesso nel pos
       return false;
     }, { timeout: 10_000 }).toBe(true);
     await shell.keyboard.press('Escape').catch(() => {});
-    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
     await expect.poll(() => partizioneDi(app, `${sito.a}/`)).toBe('persist:filo-priv-127.0.0.1');
     await dentro(app, `${sito.a}/home`);
     expect(await cookieNelJar(app, 'persist:filo-priv-127.0.0.1')).toContain('sid');
-    await expect(vista.locator('.shell-notif.show', { hasText: 'Resti connesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
+    await expect(vista.locator('.shell-notif.show', { hasText: 'Filo tiene il tuo accesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
     await cliccaNelSito(app, sito.a);
 
-    await scegliNelMenu(app, shell, 'Non restare connesso', async () => (await fidati(app)).length === 0);
+    await scegliNelMenu(app, shell, 'Non tenere l\'accesso', async () => (await fidati(app)).length === 0);
     await expect.poll(() => partizioneDi(app, `${sito.a}/`)).toMatch(/^filo-priv-127\.0\.0\.1(~\d+)?$/);
     await expect(vista.locator('.shell-notif.show', { hasText: 'l\'accesso finisce qualche minuto dopo' })).toBeVisible({ timeout: 10_000 });
     let snap = await shell.evaluate(() => window.filoShell.tabs.snapshot());
@@ -534,9 +534,9 @@ test('in Automatico niente proposta; la voce del menu protegge il sito incorpora
     await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { cookies: { loggedSites: [] } } }));
     await expect.poll(voce).toEqual({ sito: '127.0.0.1', fidato: false });
 
-    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
     const vista = await avvisi();
-    await expect(vista.locator('.shell-notif.show', { hasText: 'Resti connesso a 127.0.0.1 anche nei suoi contenuti dentro altri siti' })).toBeVisible({ timeout: 10_000 });
+    await expect(vista.locator('.shell-notif.show', { hasText: 'Filo tiene il tuo accesso a 127.0.0.1 anche nei suoi contenuti dentro altri siti' })).toBeVisible({ timeout: 10_000 });
     // In Automatico il sito resta nel posto di sempre: nessun jar suo, nessun ricaricamento.
     expect(await partizioneDi(app, `${sito.a}/`)).toBe(null);
     await expect.poll(voce).toEqual({ sito: '127.0.0.1', fidato: true });
@@ -545,16 +545,16 @@ test('in Automatico niente proposta; la voce del menu protegge il sito incorpora
 
     await apri(app, shell, `${sito.a}/home`);
     await dentro(app, `${sito.a}/home`);
-    await scegliNelMenu(app, shell, 'Non restare connesso', async () => (await fidati(app)).length === 0);
+    await scegliNelMenu(app, shell, 'Non tenere l\'accesso', async () => (await fidati(app)).length === 0);
     await expect(vista.locator('.shell-notif.show', { hasText: 'tengono i cookie solo per la visita' })).toBeVisible({ timeout: 10_000 });
     await chiudiScheda(app, shell, sito.a);
     expect(await declassato()).toBe(true);
 
-    // Un sito dove Filo ti ha visto entrare è già connesso: la voce dice «Non restare connesso» e lo toglie da lì.
+    // Un sito dove Filo ti ha visto entrare è già connesso: la voce dice «Non tenere l'accesso» e lo toglie da lì.
     await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { cookies: { loggedSites: ['127.0.0.1'] } } }));
     await apri(app, shell, `${sito.a}/home`);
     await expect.poll(voce).toEqual({ sito: '127.0.0.1', fidato: true });
-    await scegliNelMenu(app, shell, 'Non restare connesso', async () => (await entrati()).length === 0);
+    await scegliNelMenu(app, shell, 'Non tenere l\'accesso', async () => (await entrati()).length === 0);
     expect(await fidati(app)).toEqual([]);
     await expect.poll(voce).toEqual({ sito: '127.0.0.1', fidato: false });
     await chiudiScheda(app, shell, sito.a);
@@ -838,7 +838,7 @@ test('«Resta connesso qui» su un sito che tiene l\'accesso nella memoria della
     await page.locator('#pw').fill('x');
     await page.locator('#entra').click();
     await dentro(app, `${sito.a}/app`);
-    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
     await expect.poll(() => partizioneDi(app, `${sito.a}/`)).toBe('persist:filo-priv-127.0.0.1');
     await dentro(app, `${sito.a}/app`);
   } finally {
@@ -855,11 +855,11 @@ test('«Resta connesso qui» porta con sé il database del sito; quando non si p
     await page.locator('#pw').fill('x');
     await page.locator('#entra').click();
     await dentro(app, `${sito.a}/db`);
-    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
     await expect.poll(() => partizioneDi(app, `${sito.a}/`)).toBe('persist:filo-priv-127.0.0.1');
     await dentro(app, `${sito.a}/db`);
     const vista = await avvisi();
-    await expect(vista.locator('.shell-notif.show', { hasText: 'Resti connesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
+    await expect(vista.locator('.shell-notif.show', { hasText: 'Filo tiene il tuo accesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
     expect(await vista.locator('.shell-notif', { hasText: 'Rientra una volta' }).count()).toBe(0);
 
     // Una chiave crittografica non esce dalla pagina: il database resta indietro e Filo lo dice, invece di tacere.
@@ -870,7 +870,7 @@ test('«Resta connesso qui» porta con sé il database del sito; quando non si p
     await dentro(app, `${b}/db?chiave=1`);
     const id = (await shell.evaluate(() => window.filoShell.tabs.snapshot())).tabs.find((t) => String(t.url).startsWith(b)).id;
     await shell.evaluate((i) => window.filoShell.tabs.activate(i), id);
-    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('localhost'));
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('localhost'));
     await expect(vista.locator('.shell-notif.show', { hasText: 'Rientra una volta' })).toBeVisible({ timeout: 10_000 });
   } finally {
     await sito.chiudi();
@@ -939,7 +939,7 @@ test('«Resta connesso qui» dal menu della scheda: la scheda dove stai scrivend
     await dentro(app, `${sito.a}/home`);
     await segna(await pagina(app, `${sito.a}/home`));
     await dueSchedeUnaScritta(app, shell, sito.a);
-    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
     expect(await segnata(app, `${sito.a}/home`)).not.toBe(true);
     await laScrittaAspettaIlCambioDiPagina(app, sito.a, '127.0.0.1', 'persist:filo-priv-127.0.0.1');
     await dentro(app, `${sito.a}/home`);
@@ -1130,7 +1130,7 @@ test('«Resta connesso» con la scheda dove stai scrivendo: i cookie che il sito
     await accedi(await apri(app, shell, `${sito.a}/login`));
     await dentro(app, `${sito.a}/home`);
     await dueSchedeUnaScritta(app, shell, sito.a);
-    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
     await expect.poll(() => partizioneDi(app, `${sito.a}/home`), { timeout: 15_000 }).toBe('persist:filo-priv-127.0.0.1');
     expect(await partizioneDi(app, `${sito.a}/modulo`)).not.toBe('persist:filo-priv-127.0.0.1');
 
@@ -1338,7 +1338,7 @@ test('un «no» alla proposta resta dopo il riavvio, senza scrivere il sito sul 
     // Il «no» non chiude la strada: dal menu della scheda si resta connessi, e il «no» se ne va.
     const id = (await schedaSu(shell, `${sito.a}/home`)).id;
     await shell.evaluate((i) => window.filoShell.tabs.activate(i), id);
-    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
     await expect.poll(impronte, { timeout: 10_000 }).toBe(1);
   } finally {
     await chiudiApp(app);

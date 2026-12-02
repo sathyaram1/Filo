@@ -141,7 +141,7 @@ test('(b) login attivo → niente retry silenzioso, proposta inline; accettando 
     const vista = await confermaSopraPagina(app, { timeout: 10_000 });
     const s = await confirmState(vista);
     expect(s).toMatchObject({ okLabel: 'Apri da Stati Uniti', cancelLabel: 'No' });
-    expect(s.text).toContain('In questa tab non sarai loggato.');
+    expect(s.text).toContain('In questa tab dovrai rifare l\'accesso.');
     await expect(page.locator('#filo-geoproposal-host')).toHaveCount(0);
 
     // Invariante forte (b): a sessione attiva NON si riprova mai in silenzio.

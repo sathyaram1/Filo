@@ -847,7 +847,7 @@
     SITI_FIDATI_IMPOSTA: 'siti_fidati_imposta', // { fidato, indirizzo? | voci?, avvisa? }
 
     // Geo-block, proposta inline: un contenuto bloccato in Italia su un tab con login attivo non
-    // si riprova in silenzio, si propone — «In questa tab non sarai loggato», con Apri/No.
+    // si riprova in silenzio, si propone — «In questa tab dovrai rifare l'accesso», con Apri/No.
     GEO_PROPOSE: 'geo_propose',                     // → { url, country, countryLabel }
     // Cosa fanno le due risposte alla proposta: regola in src/main/tabs/tabGeoBlock.js.
     GEO_PROPOSE_ACCEPT: 'geo_propose_accept',       // { url, country } → { ok, country }

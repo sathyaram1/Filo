@@ -31,7 +31,7 @@
     aperta = ritiro;
     Ui.confirm({
       title: 'Questo contenuto è bloccato in Italia',
-      text: `Lo apro da ${label}? In questa tab non sarai loggato.`,
+      text: `Lo apro da ${label}? In questa tab dovrai rifare l'accesso.`,
       okLabel: `Apri da ${label}`,
       cancelLabel: 'No',
       segnale: ritiro.signal,

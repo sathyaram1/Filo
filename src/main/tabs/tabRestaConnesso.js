@@ -162,7 +162,7 @@ function onTrustChange(sito, fidato) {
 
 function testoRientro(nome, fidato) {
   return fidato
-    ? `${nome} tiene l'accesso in un archivio che Filo non riesce a spostare: rientra una volta, poi resti connesso.`
+    ? `${nome} tiene l'accesso in un archivio che Filo non riesce a spostare: rientra una volta, poi l'accesso resta.`
     : `${nome} tiene l'accesso in un archivio che Filo non riesce a spostare: per continuare devi rientrare.`;
 }
 
@@ -366,13 +366,13 @@ const restaConnessoMethods = {
     ricordaNo().segna(chiaveNo(sito)).catch(() => {});
     try {
       this.win.webContents.send('shell:toast', {
-        text: `Hai fatto l'accesso a ${nomeLeggibile(sito)}. Vuoi restare connesso anche quando chiudi la scheda o riapri Filo?`,
+        text: `Hai fatto l'accesso a ${nomeLeggibile(sito)}. Lo tengo anche quando chiudi la scheda o riapri Filo?`,
         opts: {
           durationSec: 15,
           sound: false,
           key: `resta-connesso:${sito}`,
           tipo: 'resta_connesso_proposta',
-          actions: [{ label: 'Resta connesso', restaConnesso: sito }],
+          actions: [{ label: 'Tieni l\'accesso', restaConnesso: sito }],
         },
       });
     } catch (_) {}

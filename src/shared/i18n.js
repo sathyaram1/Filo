@@ -771,7 +771,7 @@
     options_cookies_mode_default_desc:
       'Filo blocca a monte i tracker noti (Google Analytics, reti pubblicitarie, pixel dei social): lo script non ' +
       'si carica nemmeno. Rifiuta da solo i banner dei cookie, nasconde quelli che non hanno un «rifiuta», dice ai siti che non vuoi essere profilato ' +
-      'e carica i video YouTube senza cookie. I cookie dei contenuti incorporati di siti dove non sei entrato durano ' +
+      'e carica i video YouTube senza cookie. I cookie dei contenuti incorporati di siti dove non hai fatto l\'accesso durano ' +
       'solo la visita. I cookie utili a te (accessi, preferenze, le tue scelte sui siti) ' +
       'restano: non perdi quello che hai impostato.',
     options_cookies_mode_privacy: 'Privacy massima',
@@ -779,7 +779,7 @@
       'Come l\'Automatico, ma ogni sito vive in uno spazio separato e usa-e-getta, così i siti non possono mettersi ' +
       'd\'accordo per riconoscerti. Qualche minuto dopo che chiudi l\'ultima scheda di un sito, Filo butta via tutto ' +
       'quello che il sito aveva salvato, accessi compresi. Fanno eccezione i "siti fidati" qui sotto.',
-    options_cookies_whitelist_title: 'Siti fidati: resta connesso',
+    options_cookies_whitelist_title: 'Siti fidati: l\'accesso resta',
     options_cookies_whitelist_desc:
       'I siti che aggiungi qui restano connessi: in "Privacy massima" vivono in uno spazio isolato ma persistente, ' +
       'e in "Automatico" tengono i loro cookie anche quando un loro contenuto compare dentro un\'altra pagina. ' +
@@ -799,8 +799,8 @@
     options_cookies_whitelist_dup: '"%s" è già nell\'elenco dei siti fidati.',
     options_cookies_trusted_note_other:
       'In "Automatico" i tuoi accessi restano salvati comunque. Qui serve aggiungere un sito solo se ne vedi i ' +
-      'contenuti dentro altre pagine e vuoi che restino connessi prima che tu ci sia entrato da Filo.',
-    options_cookies_accessi_title: 'Siti dove sei entrato',
+      'contenuti dentro altre pagine e vuoi che restino connessi prima che tu ci abbia fatto l\'accesso da Filo.',
+    options_cookies_accessi_title: 'Siti dove hai fatto l\'accesso',
     options_cookies_accessi_desc:
       'Quando un contenuto di questi siti compare dentro un\'altra pagina (un post, un video, una mappa), i suoi '
       + 'cookie restano, così non esci dai siti dove hai fatto l\'accesso. Degli altri siti, i cookie messi da un '

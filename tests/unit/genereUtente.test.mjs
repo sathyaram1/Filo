@@ -20,8 +20,18 @@ const P = C.PROMPTS;
 const O = globalThis.SN_ONBOARDING;
 const W = globalThis.SN_WALLET;
 
-// Le parole con cui un testo di benvenuto si rivolge all'utente dandogli un genere («il benvenuto» è il nome, non lui).
-const GENERATE = /(?<!\b(?:il|di|del|al|un)\s)\b(benvenut|bentornat|bentrovat|entrat|arrivat|pront|sicur|stanc|conness|accolt)[oa]\b/i;
+// La regola sola per ogni testo fisso rivolto all'utente (#1593, #2817): il saluto («il benvenuto» è il nome, non lui),
+// un aggettivo che apre la frase, il tu con un participio o un aggettivo («sei entrato», «eri arrivato», «sei libero»),
+// «resta/restare/essere» coi participi dell'accesso (un soggetto davanti, «il sito resta connesso», non è l'utente),
+// «da loggato».
+const AGG = 'pront|sicur|stanc|liber|sol|conness|accolt|entrat|arrivat';
+const GENERATE = new RegExp([
+  String.raw`(?<!\b(?:[Ii]l|[Dd]i|[Dd]el|[Aa]l|[Uu]n)\s)\b(?:[Bb]envenut|[Bb]entornat|[Bb]entrovat)[oa]\b`,
+  String.raw`(?:^|[.!?]\s+)(?:Pront|Sicur|Stanc|Entrat|Arrivat|Accolt|Conness)[oa]\b`,
+  String.raw`\b(?:[Ss]ei|[Ee]ri|[Ss]arai|[Rr]esti|[Rr]imani)\s+(?:già\s+)?(?:[a-zàèéìòù]+(?:at|it|ut)|${AGG})[oa]\b`,
+  String.raw`(?<!\b(?:Google|sito|siti|servizio|account)\s)\b(?:[Rr]esta|[Rr]estare|[Ee]ssere)\s+(?:entrat|uscit|conness|loggat|sloggat|collegat|tornat|arrivat)[oa]\b`,
+  String.raw`\bda\s+(?:loggat|sloggat)[oa]\b`,
+].join('|'));
 
 test('la regola sul genere arriva alla chat (in fondo al CONTESTO), alle chat delle pagine e al messaggio della home', () => {
   assert.match(C.GENERE_UTENTE, /sono stanca/);
@@ -66,4 +76,63 @@ test('la bacheca non dà un genere a chi ha fatto l\'accesso (#2778)', () => {
   const testi = [...bacheca.matchAll(/'((?:[^'\\\n]|\\.)*)'|"([^"\n]*)"|>([^<>\n]+)</g)].map((m) => m[1] ?? m[2] ?? m[3]);
   assert.ok(testi.some((t) => /vota i miglioramenti qui sotto/.test(t)), 'il messaggio dopo l\'accesso non c\'è più');
   for (const t of testi) assert.doesNotMatch(t, GENERATE, `«${t}»`);
+});
+
+// Fra «» scrive l'utente: lì il genere è il suo.
+const senzaCitate = (t) => String(t || '').replace(/«[^»]*»/g, '«»');
+const letterali = (s) => [...s.matchAll(/'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`|"([^"\n]*)"/g)].map((m) => m[1] ?? m[2] ?? m[3]);
+
+test('i testi fissi dell\'accesso ai siti non danno un genere all\'utente (#2817)', () => {
+  for (const f of ['i18n.js', 'preferences.js', 'cambi.js', 'menuLinguetta.js', 'disposizioneIcone.js', 'capabilities.js']) {
+    require(join(ROOT, 'src', 'shared', f));
+  }
+  const testi = [];
+  const metti = (dove, t) => { if (typeof t === 'string') testi.push([dove, senzaCitate(t)]); };
+  for (const [k, t] of Object.entries(globalThis.SN_I18N.STRINGS)) metti(`i18n ${k}`, t);
+  for (const [k, x] of Object.entries(globalThis.SN_CAMBI.VOCI)) metti(`cambi ${k}`, x && x.nome);
+  for (const s of globalThis.SN_PREF.PREF_SETTERS) { metti(`preferenza ${s.keys[0]}`, s.aiuto); metti(`preferenza ${s.keys[0]}`, s.risk); }
+  for (const [k, x] of Object.entries(globalThis.SN_DISPOSIZIONE_ICONE.VERBI)) { metti(`verbo ${k}`, x.nome); metti(`verbo ${k}`, x.verbo); }
+  for (const c of globalThis.SN_CAPABILITIES.all()) for (const p of ['title', 'desc', 'invoke', 'doesNot']) metti(`capacità ${c.id}`, c[p]);
+  for (const fidato of [true, false]) {
+    for (const g of globalThis.SN_MENU_LINGUETTA.voci({ id: 1, connesso: { fidato } })) {
+      for (const v of Array.isArray(g) ? g : [g]) metti('menu della scheda', v && v.label);
+    }
+  }
+  for (const f of ['src/content/geoProposal.js', 'src/main/tabs/tabRestaConnesso.js', 'src/renderer/shell.js', 'src/pages/security/security.js']) {
+    for (const t of letterali(readFileSync(join(ROOT, f), 'utf8'))) metti(f, t);
+  }
+  for (const f of ['privacy-completa.md']) {
+    for (const t of readFileSync(join(ROOT, 'transparency', f), 'utf8').split('\n')) metti(f, t);
+  }
+  const P = globalThis.SN_PREF;
+  for (const k of ['siti_fidati_cookie', 'siti_con_accesso']) {
+    const b = P.buildPreferencePartial(k, 'aggiungi esempio.it');
+    metti(`preferenza ${k}`, b.label);
+  }
+  assert.ok(testi.length > 500, `letti solo ${testi.length} testi`);
+  const sbagliati = testi.filter(([, t]) => GENERATE.test(t)).map(([d, t]) => `${d}: «${t.match(GENERATE)[0]}»`);
+  assert.deepEqual(sbagliati, []);
+  // La regola prende davvero le frasi di prima.
+  for (const t of ['Siti dove sei entrato', 'In questa tab non sarai loggato.', 'Resti connesso a x.', 'Vuoi restare connesso?',
+    'sei passato a un\'altra conversazione', 'una pagina che vedi solo da loggato', 'non sa dirti se sei libero',
+    'sa fin dove eri arrivato', 'Bentornato!', 'Pronto a cominciare?']) {
+    assert.match(t, GENERATE);
+  }
+});
+
+test('la funzione ha un nome senza genere e la richiesta di prima vale ancora, anche al femminile (#2802)', () => {
+  const P = globalThis.SN_PREF;
+  const voci = (k) => (P.buildPreferencePartial(k, 'aggiungi esempio.it').elenco || {});
+  for (const k of ['tieni l\'accesso su', 'resta connesso su', 'resta connessa su', 'siti connessi']) {
+    assert.equal(voci(k).percorso, 'security.cookies.trustedSites', k);
+    assert.deepEqual(voci(k).voci, ['esempio.it'], k);
+  }
+  for (const k of ['non tenere l\'accesso', 'non restare connesso', 'non restare connessa']) {
+    assert.equal((P.buildPreferencePartial(k, 'togli esempio.it').elenco || {}).percorso, 'security.cookies.trustedSites', k);
+  }
+  assert.equal((P.buildPreferencePartial('siti dove sono entrata', 'togli esempio.it').elenco || {}).percorso, 'security.cookies.loggedSites');
+  const etichette = [true, false].map((fidato) => globalThis.SN_MENU_LINGUETTA.voci({ id: 1, connesso: { fidato } })
+    .flat().map((v) => v && v.label).filter((l) => /accesso/i.test(l || '')));
+  assert.deepEqual(etichette, [['Non tenere l\'accesso'], ['Tieni l\'accesso qui']]);
+  assert.ok(globalThis.SN_DISPOSIZIONE_ICONE.VERBI.stayLogged.parole.includes('resta connesso'));
 });

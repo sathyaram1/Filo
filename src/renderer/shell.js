@@ -1129,8 +1129,8 @@
     const rientra = r.rientra ? (r.fidato ? ' Rientra una volta: il sito tiene l\'accesso in un archivio che Filo non riesce a spostare.'
       : ' Per continuare devi rientrare: il sito tiene l\'accesso in un archivio che Filo non riesce a spostare.') : '';
     showToast((r.fidato
-      ? (automatico ? `Resti connesso a ${r.nome} anche nei suoi contenuti dentro altri siti.`
-        : `Resti connesso a ${r.nome} anche quando chiudi la scheda o riapri Filo.`)
+      ? (automatico ? `Filo tiene il tuo accesso a ${r.nome} anche nei suoi contenuti dentro altri siti.`
+        : `Filo tiene il tuo accesso a ${r.nome} anche quando chiudi la scheda o riapri Filo.`)
       : (automatico ? `Dentro altri siti i contenuti di ${r.nome} tengono i cookie solo per la visita.`
         : `Su ${r.nome} l'accesso finisce qualche minuto dopo che ne chiudi l'ultima scheda.`)) + rientra, 'resta_connesso_scelta');
   }

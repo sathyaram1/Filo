@@ -2301,15 +2301,18 @@
         + 'e si apre senza domande.',
     }),
     elenco({
-      keys: ['siti_fidati_cookie', 'siti fidati cookie', 'siti fidati per i cookie', 'resta connesso', 'siti dove resto connesso',
-        'siti connessi', 'resta connesso su', 'resta connesso qui', 'non restare connesso'],
+      keys: ['siti_fidati_cookie', 'siti fidati cookie', 'siti fidati per i cookie', 'tieni l\'accesso', 'tieni l\'accesso su',
+        'tieni l\'accesso qui', 'non tenere l\'accesso', 'siti dove l\'accesso resta', 'resta connesso', 'resta connessa',
+        'siti dove resto connesso', 'siti dove resto connessa', 'siti connessi', 'resta connesso su', 'resta connessa su',
+        'resta connesso qui', 'non restare connesso', 'non restare connessa'],
       percorso: 'security.cookies.trustedSites',
       allentaSe: 'aggiungi',
-      nome: 'Siti fidati dove resti connesso',
-      aiuto: 'siti dove si resta connessi anche con la privacy massima dei cookie, e i cui contenuti incorporati in '
-        + 'Automatico tengono i cookie: «resta connesso su X» è aggiungi X, «togli X dai siti connessi» è togli X',
+      nome: 'Siti fidati dove Filo tiene l’accesso',
+      aiuto: 'siti dove l’accesso resta anche con la privacy massima dei cookie, e i cui contenuti incorporati in '
+        + 'Automatico tengono i cookie: «tieni l’accesso su X» o «resta connesso su X» è aggiungi X, «togli X dai siti '
+        + 'connessi» è togli X',
       risk: 'Cambia i siti che fanno eccezione alla privacy massima dei cookie: lì i dati restano fra una visita e '
-        + 'l’altra, così resti connesso, e il sito ti riconosce.',
+        + 'l’altra, così l’accesso resta, e il sito ti riconosce.',
     }),
     elenco({
       keys: ['siti_con_banner', 'siti con banner', 'banner visibili', 'siti dove vedo i banner', 'mostra i banner dei cookie',
@@ -2324,13 +2327,14 @@
         + 'sbagliata sul banner fa accettare i cookie di tracciamento.',
     }),
     elenco({
-      keys: ['siti_con_accesso', 'siti con accesso', 'siti dove sono entrato', 'siti dove ho un account', 'siti con account'],
+      keys: ['siti_con_accesso', 'siti con accesso', 'siti dove ho fatto l\'accesso', 'siti dove sono entrato',
+        'siti dove sono entrata', 'siti dove ho un account', 'siti con account'],
       percorso: 'security.cookies.loggedSites',
       allentaSe: 'aggiungi',
-      nome: 'Siti dove sei entrato',
+      nome: 'Siti dove hai fatto l’accesso',
       aiuto: 'siti dove Filo ha visto un tuo accesso: i loro cookie restano anche nei contenuti incorporati altrove',
       risk: 'Cambia i siti i cui contenuti incorporati in altre pagine tengono i loro cookie: togliere un sito da qui '
-        + 'fa durare i suoi cookie solo per la visita, aggiungerlo glieli fa tenere come a un sito dove sei entrato.',
+        + 'fa durare i suoi cookie solo per la visita, aggiungerlo glieli fa tenere come a un sito dove hai fatto l’accesso.',
     }),
     elenco({
       keys: ['contenuti_incorporati_cookie', 'cookie dei contenuti incorporati', 'cookie dei riquadri', 'riquadri con i cookie', 'cookie riattivati'],
