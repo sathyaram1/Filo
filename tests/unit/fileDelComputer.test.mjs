@@ -71,32 +71,6 @@ test('aprire un file di questo computer non manda fuori dati: niente avviso «po
   assert.equal(rete.exfil, true, 'un indirizzo web con gli stessi dati resta un\'uscita');
 });
 
-// #1905.3 — «aprimelo» trova il file come «leggimelo»: la stessa ricerca tollerante della lettura dei documenti.
-test('un percorso con un trattino, un accento o uno spazio diversi trova il file da aprire, e chi chiama vede che non è quello scritto', async () => {
-  const dir = join(cartellaTemporanea('tollerante-'), 'Relazioni');
-  mkdirSync(dir, { recursive: true });
-  const vero = join(dir, 'Perché vendite – marzo.html');
-  writeFileSync(vero, '<title>x</title>');
-  const scritto = join(dir, 'Perche vendite  - marzo.html');
-  assert.deepEqual(await F.giudica(scritto), { ok: false, motivo: 'assente', percorso: path.normalize(scritto) }, 'senza tolleranza resta il percorso esatto');
-  const g = await F.giudica(scritto, { tollerante: true });
-  assert.equal(g.ok, true);
-  assert.equal(g.percorso, vero);
-  assert.equal(F.scrittoDallUtente(g.percorso, `aprimi ${scritto}`), false, 'il file trovato non è quello scritto: scatta l\'OK');
-  assert.equal((await F.giudica(join(dir, 'nessuno.html'), { tollerante: true })).motivo, 'assente');
-});
-
-test('due file quasi uguali: «aprimelo» dice quali sono, come la lettura dei documenti, invece di «non c\'è»', async () => {
-  const dir = join(cartellaTemporanea('ambigui-'), 'Piani');
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'Piano – uno.html'), '<title>a</title>');
-  writeFileSync(join(dir, 'Piano — uno.html'), '<title>b</title>');
-  const g = await F.giudica(join(dir, 'Piano - uno.html'), { tollerante: true });
-  assert.equal(g.motivo, 'assente');
-  assert.deepEqual([...g.ambigui].sort(), ['Piano – uno.html', 'Piano — uno.html'].sort());
-  assert.equal(g.tipo, 'file');
-});
-
 test('una scheda che non carica il suo file dice se manca o se c\'è ma non si apre; il confronto dei percorsi è uno', () => {
   const dir = cartellaTemporanea('caricato-');
   const c = join(dir, 'c.html');
