@@ -1090,7 +1090,7 @@ async function main() {
     }
     // Fermarsi da sé fra due lotti batte la morte al tetto del comando: il rilancio riparte dai verdi (#2777).
     if (tetto && tetto.rimasti.length) {
-      console.log(`\n${testoAMeta({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: memoria ? memoria.verdi.size : 0 })}`);
+      console.log(`\n${testoAMeta({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: memoria ? leggiSpecVerdi(memoria.file, memoria.chiave).size : 0 })}`);
       if (unitRossi) console.error('  Rossi anche i controlli di logica, più sopra.');
       process.exit(USCITA_A_META);
     }
