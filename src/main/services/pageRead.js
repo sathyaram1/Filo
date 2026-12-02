@@ -61,12 +61,13 @@ function normalizzaUrl(input) {
   return { url: u.href };
 }
 
-// Un file del computer si ritrova per percorso, a meno di frammento e (dove il disco non li distingue) maiuscole.
+// Un file del computer si ritrova per percorso, a meno di frammento, con lo stesso confronto delle concessioni.
 function chiaveDelFile(url) {
-  let p = '';
-  try { p = require('./fileDelComputer').percorsoDi(url) || ''; } catch (_) { return ''; }
-  if (!p) return '';
-  return `file:${process.platform === 'win32' || process.platform === 'darwin' ? p.toLowerCase() : p}`;
+  try {
+    const F = require('./fileDelComputer');
+    const p = F.percorsoDi(url);
+    return p ? `file:${F.chiave(p)}` : '';
+  } catch (_) { return ''; }
 }
 
 // Stessa pagina a meno di www, barra finale e frammento: è così che un indirizzo dei risultati ritrova la sua scheda.
