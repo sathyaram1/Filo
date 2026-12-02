@@ -115,6 +115,7 @@ module.exports = {
   winOf,
   schedeLeggibili,
   targetWebTab,
+  schedaDiFile,
   bannerDellaScheda,
   nomeDellaScheda,
   refreshProxyRulesAllWindows,
