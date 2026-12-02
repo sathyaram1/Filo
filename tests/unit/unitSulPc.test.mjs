@@ -4,11 +4,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { unitLontane, soloDelRamo, unitDelRamo, testoSulPc } from '../../scripts/lib/unit-sul-pc.mjs';
+import { stradaGitServer } from '../../scripts/lib/git-server.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -18,6 +19,10 @@ test('il PC dell\'owner è dove non gira una routine né GitHub Actions; la vari
   assert.equal(unitLontane('/x', { env: {}, routine: no }), true);
   assert.equal(unitLontane('/x', { env: {}, routine: si }), false);
   assert.equal(unitLontane('/x', { env: { GITHUB_ACTIONS: 'true' }, routine: no }), false);
+  assert.equal(unitLontane('/x', { env: { CLAUDE_CODE_REMOTE: 'true' }, routine: no }), false);
+  assert.equal(unitLontane('/x', { env: { CLAUDE_CODE_REMOTE: 'false' }, routine: no }), true);
+  assert.equal(unitLontane('/x', { env: { GH_TOKEN: 'proxy-injected' }, routine: no }), false);
+  assert.equal(unitLontane('/x', { env: { GH_TOKEN: 'ghp_un-token-vero' }, routine: no }), true);
   assert.equal(unitLontane('/x', { env: { FILO_UNIT_LONTANE: '1', GITHUB_ACTIONS: 'true' }, routine: si }), true);
   assert.equal(unitLontane('/x', { env: { FILO_UNIT_LONTANE: '0' }, routine: no }), false);
 });
@@ -44,7 +49,7 @@ function repo() {
   mkdirSync(senzaHook);
   execFileSync('git', ['init', '-q', '--bare', '--initial-branch=main', origin]);
   for (const f of ['scripts/run-unit-tests.mjs', 'scripts/lib/riga-di-comando.mjs', 'scripts/lib/riepilogo-unit.mjs', 'scripts/lib/avanzamento-unit.mjs',
-    'scripts/lib/unit-sul-pc.mjs', 'scripts/lib/routine-role.mjs', 'scripts/lib/routine-ticket.mjs', 'scripts/lib/tools-pin.mjs', 'scripts/lib/git-main.mjs']) {
+    'scripts/lib/unit-sul-pc.mjs', 'scripts/lib/routine-role.mjs', 'scripts/lib/routine-ticket.mjs', 'scripts/lib/tools-pin.mjs', 'scripts/lib/git-main.mjs', 'scripts/lib/sessione-cloud.mjs']) {
     mkdirSync(dirname(join(lavoro, f)), { recursive: true });
     copyFileSync(join(ROOT, f), join(lavoro, f));
   }
@@ -124,7 +129,7 @@ test('npm run test:unit sul PC dell\'owner: gira la prova del ramo, non quella a
 // Il PC vero: nessuna variabile che forzi la regola o dica routine.
 const ambienteDelPc = () => {
   const env = { ...process.env };
-  for (const k of Object.keys(env)) if (k === 'GITHUB_ACTIONS' || /^FILO_(ROUTINE$|ROUTINE_TICKET|ROUTINE_ROLE|TOOLS_ROOT|UNIT_LONTANE)/.test(k)) delete env[k];
+  for (const k of Object.keys(env)) if (k === 'GITHUB_ACTIONS' || k === 'CLAUDE_CODE_REMOTE' || k === 'GH_TOKEN' || /^FILO_(ROUTINE$|ROUTINE_TICKET|ROUTINE_ROLE|TOOLS_ROOT|UNIT_LONTANE)/.test(k)) delete env[k];
   return env;
 };
 
@@ -149,6 +154,26 @@ test('#1737 giro 3: i segni di routine che il repo porta da main non fanno crede
     r.git('rm', '-q', '--cached', '.claude/routine-ticket.json');
     r.scrivi('.claude/routine-ticket.json', biglietto);
     assert.equal(unitLontane(r.lavoro, { env: ambienteDelPc() }), false);
+  } finally {
+    togliCartella(r.casa);
+  }
+});
+
+test('#2813: un clone usa-e-getta nel contenitore cloud, senza export né marcatori di routine, non è il PC dell\'owner', () => {
+  const r = repo();
+  try {
+    // È la regola che decide se finish:check spedisce il ramo su origin per la corsa di GitHub. Il contenitore si
+    // riconosce da uno qualunque dei suoi due segni, gli stessi della strada verso il server.
+    for (const segni of [{ CLAUDE_CODE_REMOTE: 'true' }, { GH_TOKEN: 'proxy-injected' }]) {
+      const cloud = { ...ambienteDelPc(), ...segni };
+      assert.equal(unitLontane(r.lavoro, { env: cloud }), false, JSON.stringify(segni));
+      assert.equal(stradaGitServer(cloud), 'proxy', JSON.stringify(segni));
+      rmSync(r.segno, { force: true });
+      const p = lancia(r, [], cloud, { intero: true });
+      assert.equal(p.status, 0, p.stdout + p.stderr);
+      assert.ok(existsSync(r.segno), `nel contenitore cloud (${JSON.stringify(segni)}) gli unit arrivati da main devono girare qui:\n${p.stderr}`);
+      assert.doesNotMatch(p.stderr, /solo gli unit che il ramo cambia/);
+    }
   } finally {
     togliCartella(r.casa);
   }

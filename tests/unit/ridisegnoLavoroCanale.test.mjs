@@ -232,7 +232,7 @@ test('il preflight di una sessione accesa per un feedback consegna il ruolo dell
   const env = {
     FILO_ROUTINE_API: `http://127.0.0.1:${srv.address().port}`,
     FILO_ROUTINE_CONFIG_URL: `http://127.0.0.1:${srv.address().port}/config`,
-    FILO_ROUTINES_ENABLED: '1', FILO_PREFLIGHT_ANY_BRANCH: '1', FILO_TOOLS_DIR: dove, CLAUDE_CODE_REMOTE: '',
+    FILO_ROUTINES_ENABLED: '1', FILO_PREFLIGHT_ANY_BRANCH: '1', FILO_TOOLS_DIR: dove, CLAUDE_CODE_REMOTE: '', GH_TOKEN: '',
   };
   const r = await esegui('dispatch.mjs', ['--preflight', '--feedback', '#1680'], env, REPO);
   assert.equal(r.code, 0, r.se.slice(-400));
