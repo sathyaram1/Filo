@@ -1677,14 +1677,17 @@ test('dopo un riavvio vero, la carta della bozza e la password scritta nuda appe
     await modelloFinto(app, { aiuto: '{"text":"Ho corretto il messaggio.","status":"done"}' });
     const { shell, page } = await apri(app, 2);
     await expect(page.locator('#m'), 'il sito non ha rimesso la bozza').toHaveValue(`Ciao Marco, la carta è ${CARTA_UTENTE}.`);
+    await expect(page.getByText(`Password: ${password}`), 'il sito non ha rimesso la nota con l’etichetta').toBeVisible();
     const aiuto = await apriAiuto(app, shell, page);
     await scriviAllAiuto(aiuto, 'correggi il messaggio');
     await expect(aiuto.locator('.sn-sidebar').getByText('Ho corretto il messaggio.')).toBeVisible({ timeout: 20_000 });
     await expect.poll(() => lettiSalvati(app), { timeout: 10_000 }).toContain('264087');
     expect(await lettiSalvati(app), 'la carta della bozza è fra i segreti letti').not.toContain(carta);
+    expect(await lettiSalvati(app), 'la password della nota è fra i segreti letti').not.toContain(password);
     const dopo = await lettiDopoUnRiavvio(app);
     expect(dopo).toContain('264087');
     expect(dopo, 'la carta della bozza è rimasta nel file dei segreti letti').not.toContain(carta);
+    expect(dopo, 'la password della nota è rimasta nel file dei segreti letti').not.toContain(password);
     await page.screenshot({ path: 'tests/.shots/uscite-segreti-bozza-dopo-riavvio.png' });
   } finally {
     await chiudiApp(app);
