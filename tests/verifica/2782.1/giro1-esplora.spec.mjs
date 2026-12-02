@@ -159,6 +159,7 @@ async function fraseDiFidato(page, { x, y, tastiera = false }) {
   const prima = await menu.principale.evaluate((m) => [...m.querySelectorAll('.sn-menu-griglia .sn-menu-row-btn')].map((b) => {
     const r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)];
   }));
+  console.log('RIPOSO-GESTIONE', JSON.stringify(await menu.nome.first().textContent()));
   if (tastiera) {
     const n = await menu.locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia .sn-menu-row-btn').evaluateAll((els) => els.findIndex((e) => /Segna fidato/.test(e.getAttribute('aria-label'))));
     for (let i = 0; i <= n; i++) await page.keyboard.press('ArrowRight');
