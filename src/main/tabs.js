@@ -4796,19 +4796,16 @@ class TabManager {
   }
 
   // Un file: o un data: che Chromium rifiuta alla pagina prima che Filo lo veda (collegamento, script, finestra nuova):
-  // dopo un clic o un tasto veri dell'utente si dice, uno per gesto; quello che la pagina tenta da sola resta muto (#1318).
-  // Chromium scrive la stessa riga per quello che la pagina carica: solo un'apertura dell'utente fa nascere l'avviso.
+  // dopo un clic o un tasto veri dell'utente si dice, uno per gesto; quello che la pagina tenta da sola resta muto, e
+  // quello che carica (riquadri, immagini, suoni) non è un'apertura (#1318, aperturaRifiutata.js).
   _seguiRifiutiDiChromium(wc) {
-    if (!wc || wc._filoRifiutiSeguiti) return;
-    wc._filoRifiutiSeguiti = true;
-    wc.on('console-message', (e) => {
-      if (!e || e.level !== 'error') return;
-      const url = indirizzoRifiutatoDaChromium(e.message);
-      if (!url || !Permessi.gestoEntro(wc, Permessi.GESTO_MS)) return;
-      aperturaDellUtente(wc, e.frame || wc.mainFrame, url, e.message).then((apertura) => {
-        if (!apertura || wc.isDestroyed() || !Permessi.gestoPerUnAvviso(wc)) return;
-        avvisaIndirizzoFermato(url, this.win, urlDellaPagina(wc));
-      }, () => {});
+    AperturaRifiutata.segui(wc, {
+      paginaWeb: (w) => /^https?:/i.test(urlDellaPagina(w)),
+      gestoDa: (w) => (Permessi.gestoEntro(w, Permessi.GESTO_MS) ? w._filoGestoAlle : 0),
+      suApertura: (w, url) => {
+        if (!Permessi.gestoPerUnAvviso(w)) return;
+        avvisaIndirizzoFermato(url, this.win, urlDellaPagina(w));
+      },
     });
   }
 
