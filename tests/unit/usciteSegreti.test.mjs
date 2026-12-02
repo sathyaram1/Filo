@@ -1510,6 +1510,36 @@ test('i segreti scritti dall’utente restano suoi dopo un riavvio, e sul disco 
   SL.usaDeposito(null);
 });
 
+// #810.28 — «l'ha scritto l'utente» si decide allo stesso modo nella sessione e dopo un riavvio: la password, il codice o
+// il token scritti nudi in un campo, che il sito rimette in pagina con la sua etichetta, restano suoi anche dopo.
+for (const [nome, scritto, pagina, valore] of [
+  ['la password', 'Zq7#mR42kLp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp'],
+  ['la password fra parentesi', 'nota (Zq7#mR42kLp).', 'La tua password: Zq7#mR42kLp', 'Zq7#mR42kLp'],
+  ['il codice', '583920', 'Il tuo codice di verifica è 583920', '583920'],
+  ['il token', 'ghx8Kq2LmPz7Rt4WvB9n', 'Authorization: Bearer ghx8Kq2LmPz7Rt4WvB9n', 'ghx8Kq2LmPz7Rt4WvB9n'],
+]) {
+  test(`${nome} scritto nudo resta dell’utente nella sessione e dopo un riavvio, quando il sito lo rimette con l’etichetta`, () => {
+    const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
+    const router = X.fonteDallaPagina('router.example');
+    const letto = () => SL.tutti().map((x) => x.valore.toLowerCase()).includes(valore.toLowerCase());
+    assert.ok(G.segretiNelTesto(pagina).some((x) => x.valore === valore), 'la pagina di prova non presenta il valore come segreto');
+
+    SL.usaDeposito(d);
+    SL.immessoDallUtente('1:1-1:1:7', scritto, Date.now());
+    SL.ricorda(pagina, router);
+    assert.equal(letto(), false, 'nella sessione è diventato un segreto letto');
+
+    SL.svuota();
+    assert.ok(d.testo && !d.testo.toLowerCase().includes(valore.toLowerCase()), 'il valore scritto dall’utente è sul disco');
+    SL.usaDeposito(d);
+    SL.ricorda(pagina, router);
+    assert.equal(letto(), false, 'dopo il riavvio è diventato un segreto letto');
+    SL.ricorda(pagina.replace(valore, `${valore.slice(0, -2)}x9`), router);
+    assert.ok(SL.tutti().some((x) => x.valore.endsWith('x9')), 'un valore che l’utente non ha scritto non è più letto');
+    SL.usaDeposito(null);
+  });
+}
+
 // #2641 — un invio dallo strato (l'Aiuto, un Accetta) la pagina non lo vede: prima di leggere una scheda il main chiede
 // a ogni suo frame quello che l'utente ha appena immesso, e chi legge lo fa prima di leggere.
 test('prima di leggere una scheda il main chiede a ogni frame quello che l’utente ha appena immesso', () => {
