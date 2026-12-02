@@ -2622,8 +2622,9 @@ class TabManager {
       apriComunque: this._siteAllowedIn(tab, tab.url),
       permessoRichieste: this._siteAllowedIn(tab, tab.url) && !!tab._permessoRichieste,
       bloccoInPagina: true,
-      // La copia di un file del computer, aperto dall'utente, ha la sua sessione e la stessa cartella.
+      // La copia di un file del computer, aperto dall'utente, ha la sua sessione e legge quello che leggeva lui.
       fileDelComputer: FileDelComputer.inSessioneDiFile(tab.view && tab.view.webContents),
+      fileCome: tab._fileConcesso || null,
     });
   }
 
