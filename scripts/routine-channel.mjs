@@ -1240,14 +1240,29 @@ export async function deliver(t, intent, data, opts) {
     reply: body && typeof body.reply === 'object' ? body.reply : undefined,
     prova: body && body.prova && typeof body.prova === 'object' ? body.prova : undefined,
     ...(outcome === 'ok' && body.ripetuta ? { ripetuta: true } : {}),
-    ...(attesa === 'ignoto' ? { esitoIgnoto: true } : attesa === 'github' ? { guastoGithub: true } : {}),
-    ...(attesa ? { attesaS: Math.round(attese.reduce((a, b) => a + b, 0) / 1000) } : {}),
+    ...(sospesa === 'ignoto' ? { esitoIgnoto: true } : sospesa === 'github' ? { guastoGithub: true } : {}),
+    // L'ultima risposta dice qualcosa (un no, un collegamento mai partito), ma non com'è andata la richiesta di prima.
+    ...(sospesa === 'ignoto' && esitoDaAspettare(status, body) !== 'ignoto' ? { ultimaNonDice: true } : {}),
+    ...(sospesa ? { attesaS: Math.round(aspettatoMs / 1000) } : {}),
   };
 }
 
 // Dopo i ritentativi lampo di call(), una consegna dall'esito ignoto o fermata da GitHub si richiede con queste pause
-// (#2806.1, #2809): un minuto e mezzo in tutto, perché il comando stia nei due minuti di una chiamata in primo piano.
+// (#2806.1, #2809), accorciate dal tetto della consegna.
 export const ATTESE_CONSEGNA_MS = [15000, 30000, 45000];
+
+// Tutta la consegna, spedizione del ramo compresa, sta in un minuto e mezzo: il comando che la lancia deve finire
+// dentro i due minuti di una chiamata in primo piano, avvio e controlli di dispatch compresi (#2810.1).
+export const TETTO_CONSEGNA_MS = 90 * 1000;
+
+/**
+ * La pausa prima di richiedere una consegna: quella prevista, accorciata perché pausa e richiesta (lunga come l'ultima)
+ * stiano nel tempo che resta; negativa se non ci stanno. PURA.
+ */
+export function pausaNelTetto(previstaMs, ultimaMs, restaMs) {
+  const spazio = restaMs - Math.max(0, ultimaMs || 0);
+  return spazio < 0 ? -1 : Math.min(previstaMs, spazio);
+}
 
 /** Le pause da `FILO_ROUTINE_ATTESE_MS` («0,0,0»: le prove che lanciano il comando vero), o quelle di sempre. PURA. */
 export function atteseDallAmbiente(v) {
