@@ -20,7 +20,8 @@
   let cambiate = null;
   let mostrateFirma = '';
   let stato = null;
-  let visibili = Object.fromEntries(ORDINE.map((v) => [v, true]));
+  // Senza scelta una voce si vede.
+  let visibili = {};
   const voci = {};
   let box = null;
   let richiamo = null;
