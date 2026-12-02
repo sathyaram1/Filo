@@ -420,7 +420,7 @@ export function classifyServerMerge(status, body) {
   if (status === 200 && r.ok === true) return { outcome: 'fault', reason: `risposta inattesa: ${String(r.result || '')}` };
   if (status === 200) {
     const reason = String(r.reason || '');
-    if (reason === 'github_unreachable' || /^github_5/.test(reason)) return { outcome: 'unreachable', reason };
+    if (githubNonRisponde(reason)) return { outcome: 'unreachable', reason };
     return { outcome: 'fault', reason: `${reason || 'guasto senza motivo'}${r.detail ? `: ${String(r.detail).slice(0, 200)}` : ''}` };
   }
   if (status === 404) return { outcome: 'not_deployed', reason: errMsg };
