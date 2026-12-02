@@ -62,8 +62,8 @@ const DELLO_SMISTAMENTO = Object.freeze({
   pubblica: { ammesse: [], servono: [] },
 });
 const RICHIESTE = Object.freeze(['fiducia', 'permesso']);
-// Tetti dei campi del compito: oltre si rifiuta col numero (CLAUDE.md § Limiti); il testo lungo va da stdin.
-const TETTI_SMISTA = Object.freeze({ chiave: 300, titolo: 200, resoconto: 1000, testo: 20000 });
+// I tetti dei campi del compito sono quelli del server (D.TETTI_SMISTAMENTO): oltre si rifiuta col numero; il testo lungo va da stdin.
+const tettoSmista = (op, k) => (k === 'testo' ? D.tettoTestoSmistamento(op) : D.TETTI_SMISTAMENTO[k]);
 export const MAX_PAROLE_REGISTRO = 200;
 
 /** Le parole della riga di comando. PURA. @returns {{ cmd, … } | { errore }} */
