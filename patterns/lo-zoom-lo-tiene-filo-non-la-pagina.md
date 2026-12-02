@@ -55,8 +55,10 @@ dove il sito non arriva, o ci arriva solo per chiedere:
   senza contarlo come un cambio dell'utente. Le schede già aperte non si muovono.
   Le finestre normali ne condividono una, ogni incognito ha la sua; dura finché
   Filo resta aperto, come promette la voce `page-zoom` delle capacità. Non si
-  scrive lo zoom dal main con `wc.setZoomLevel`: su un documento senza zoom
-  temporaneo cambia la memoria di Chromium e muove tutte le schede del sito.
+  scrive lo zoom dal main con `wc.setZoomLevel`, nemmeno per la scheda
+  duplicata o riaperta (anche lei passa da `filo:zoom-ricordato`): su un
+  documento senza zoom temporaneo cambia la memoria di Chromium e muove tutte
+  le schede del sito.
 - **Il campo della percentuale** vale i tasti battuti dopo un clic vero nel
   campo, mai il `value` che ha nel documento: il sito lo scrive anche col
   comando di inserimento testo del browser, che conta come battuto. Si applica
