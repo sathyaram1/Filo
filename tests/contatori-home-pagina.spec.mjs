@@ -137,6 +137,7 @@ test('la ricerca nel filo conta risultati, cosa si apre, a che posto e dopo quan
     await page.evaluate(() => document.querySelector('.dash-risali-btn').click());
     await expect(risali).toBeEnabled({ timeout: 8_000 });
   }
+  await page.waitForTimeout(Math.max(0, battuta + PAUSA + 500 - Date.now()));
   expect((await homePagina(app)).risali || {}).toEqual({});
   await page.locator('#input').fill('/help');
   await page.locator('#input').press('Enter');
