@@ -114,12 +114,13 @@ test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia no
   await nelPiu(page, ['bacheca', 'impostazioni', 'profilo', 'cronologia']);
   const col = page.locator('#right');
   const menu = menuDi(page);
-  const ultimo = page.locator('.dash-altro-griglia.vista .dash-altro-app[data-tasto="1"]').last();
+  // Il tasto accanto al «+», nell'ultima riga della griglia: il più in basso dopo di lui.
+  const ultimo = page.locator('.dash-altro-griglia.vista .dash-altro-app:not(#altroPiu)').last();
   const fermo = async (apri, voce) => {
     await page.keyboard.press('Escape');
     await col.evaluate((c) => { c.scrollTop = 0; });
     await apri();
-    await expect(menu.voce(voce).first()).toBeVisible();
+    await expect(voce ? menu.voce(voce).first() : menu.pannelli.first()).toBeVisible();
     // Il difetto segnalato arrivava entro 300 ms dall'apertura.
     await page.waitForTimeout(300);
     expect(await col.evaluate((c) => c.scrollTop)).toBe(0);
@@ -137,6 +138,6 @@ test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia no
   await piu.evaluate((b) => b.focus({ preventScroll: true }));
   await fermo(destro(piu), 'Mostra i tasti fuori vista');
   await fermo(async () => { await piu.evaluate((b) => b.focus({ preventScroll: true })); await page.keyboard.press('Shift+F10'); }, 'Mostra i tasti fuori vista');
-  await fermo(destro(ultimo), 'Togli dalla vista');
+  await fermo(destro(ultimo), 'Metti nel «+»');
   await expect(page.locator('#altroFuori')).toBeHidden();
 });
