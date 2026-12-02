@@ -29,7 +29,7 @@ function tastoNelMenu(app, k) {
 }
 
 // Il puntatore sopra la cella n: la riga del nome dice quello che dice la cella.
-async function rigaSopraCella(app, n) {
+async function rigaSopraCella(app, n, atteso) {
   const c = JSON.parse(await nelMenu(app, `JSON.stringify((() => { const r = document.querySelectorAll('.griglia .cella')[${n}].getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })())`));
   await app.evaluate(({ BrowserWindow }, c) => {
     const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
