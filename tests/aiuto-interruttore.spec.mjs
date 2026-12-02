@@ -80,7 +80,7 @@ test('«spegni l\'Aiuto» lo toglie da tasto destro, menu dell\'app e Alt+H; «r
 
   await premiAltH(app);
   await expect.poll(async () => (await statoDi(app, page, '.sn-toast'))?.testo || '').toContain('L\'Aiuto è spento');
-  // Nemmeno la strada della linguetta (un menu rimasto aperto da prima) apre il pannello.
+  // Nemmeno il canale della scheda, che le versioni di prima chiamavano dalla linguetta, apre il pannello.
   const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
   await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
   await page.waitForTimeout(600);
