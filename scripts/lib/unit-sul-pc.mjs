@@ -35,7 +35,7 @@ export function unitLontane(root, { env = process.env, routine = isRoutineInstan
   if (forzata === '1') return true;
   if (forzata === '0') return false;
   if (String(env.GITHUB_ACTIONS || '') === 'true') return false;
-  if (String(env.CLAUDE_CODE_REMOTE || '') === 'true') return false;
+  if (sessioneCloud(env)) return false;
   return !routine(root, { env, conta });
 }
 
