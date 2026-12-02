@@ -1691,15 +1691,18 @@ export function derivatiAperti(derived) {
     const numero = (v) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
     const priorita = numero(f.priority) ?? numero(f.level);
     const gia = num ? perNumero.get(num) : null;
+    // Aperto da un tentativo prima della stessa critica (#2814): il server lo ritrova, non lo riapre.
+    const giaNato = rilievi.every((x) => x.giaNato === true) && f.giaNato !== false;
     if (gia) {
       gia.rilievi.push(...rilievi);
       if (priorita != null && (gia.priority == null || priorita > gia.priority)) gia.priority = priorita;
+      if (!giaNato) gia.giaNato = false;
       continue;
     }
     const primo = rilievi[0] || {};
     const tipo = ['esterno', 'decisione', 'rimasti'].includes(f.tipo) ? f.tipo
       : primo.sede === 'e' ? 'esterno' : primo.decision === true ? 'decisione' : 'rimasti';
-    const voce = { rilievi, num, priority: priorita, tipo, esterno: tipo === 'esterno', frase: frase(primo) };
+    const voce = { rilievi, num, priority: priorita, tipo, esterno: tipo === 'esterno', frase: frase(primo), giaNato: giaNato && rilievi.length > 0 };
     voci.push(voce);
     if (num) perNumero.set(num, voce);
   }
