@@ -15,6 +15,9 @@
   // «Apri comunque» al posto di «Riprova». `desc` dice chi lo ferma: 'blacklist' o 'lists'.
   const BLOCKED_CODE = 'blocked';
 
+  // Un file del computer che la sua scheda non trova (#1905.3). `desc`: 'assente' o 'illeggibile'.
+  const FILE_CODE = 'file';
+
   // Schemi che la pagina d'errore può ri-tentare ("Riprova"). Mai altro:
   // l'URL bersaglio arriva da query string e NON va navigato alla cieca
   // (filo://error?url=javascript:… non deve poter eseguire nulla).
