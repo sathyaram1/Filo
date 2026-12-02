@@ -1,6 +1,6 @@
-// #841 — chiedere a Filo di spegnere l'Aiuto lo spegne davvero: la voce sparisce dal tasto destro sulla pagina e
-// sulla linguetta, Alt+H non apre il pannello (e dice perché); riacceso, tutto torna. Lo stesso interruttore, con
-// quelli del correttore e delle categorie, sta in Preferenze. Un file di dati vecchio (spento di serie) lo trova acceso.
+// #841 — chiedere a Filo di spegnere l'Aiuto lo spegne davvero: la voce sparisce dal tasto destro sulla pagina e dal
+// menu dell'app, Alt+H non apre il pannello (e dice perché); riacceso, tutto torna. Sulla linguetta l'Aiuto non c'è
+// più (#2087, sentinella in tests/unit/menuLinguetta.test.mjs). Interruttori in Preferenze; dati vecchi lo trovano acceso.
 
 import { test as base, expect, chiudiApp, argomentiScala } from './fixtures/electron.mjs';
 import { _electron as electron } from '@playwright/test';
@@ -54,30 +54,6 @@ async function vociPagina(page) {
   return voci;
 }
 
-// Il menu della linguetta aperto col tasto destro sulla scheda attiva: c'è la voce Aiuto? null finché il riquadro
-// del menu non si legge. Il riquadro si riusa, quindi chi aspetta un cambio ripete finché la lettura lo mostra.
-async function linguettaHaAiuto(app, shell) {
-  await shell.evaluate(() => {
-    const el = document.querySelector('.tab.active');
-    const r = el.getBoundingClientRect();
-    el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
-  });
-  await new Promise((r) => setTimeout(r, 250));
-  for (const w of app.windows()) {
-    try {
-      const voci = await w.evaluate(() => {
-        if (!document.body || !document.body.textContent.includes('Duplica')) return null;
-        const v = [...document.querySelectorAll('.item, .cella')]
-          .map((b) => b.getAttribute('aria-label') || (b.querySelector('.lbl') || b).textContent.trim());
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        return v;
-      });
-      if (voci) return voci.includes('Aiuto');
-    } catch (_) {}
-  }
-  return null;
-}
-
 function premiAltH(app) {
   return app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
@@ -89,11 +65,10 @@ function premiAltH(app) {
 
 const vocesulMenuApp = (app) => app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('assistente-laterale')?.visible);
 
-test('«spegni l\'Aiuto» lo toglie da tasto destro, linguetta e Alt+H; «riaccendilo» lo rimette', async ({ app, shell, openTab, testServer }) => {
+test('«spegni l\'Aiuto» lo toglie da tasto destro, menu dell\'app e Alt+H; «riaccendilo» lo rimette', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const page = await apriPagina(openTab, testServer);
   expect(await vociPagina(page)).toContain('Aiuto');
-  await expect.poll(() => linguettaHaAiuto(app, shell), { timeout: 15_000 }).toBe(true);
   expect(await vocesulMenuApp(app)).toBe(true);
 
   const r = await chiedi(app, 'spento');
@@ -101,12 +76,11 @@ test('«spegni l\'Aiuto» lo toglie da tasto destro, linguetta e Alt+H; «riacce
   await expect.poll(async () => (await impostazioni(app)).featureFlags.help).toBe(false);
 
   await expect.poll(() => vociPagina(page)).not.toContain('Aiuto');
-  await expect.poll(() => linguettaHaAiuto(app, shell), { timeout: 15_000 }).toBe(false);
   await expect.poll(() => vocesulMenuApp(app)).toBe(false);
 
   await premiAltH(app);
   await expect.poll(async () => (await statoDi(app, page, '.sn-toast'))?.testo || '').toContain('L\'Aiuto è spento');
-  // Nemmeno la strada della linguetta (un menu rimasto aperto da prima) apre il pannello.
+  // Nemmeno il canale della scheda, che le versioni di prima chiamavano dalla linguetta, apre il pannello.
   const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
   await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
   await page.waitForTimeout(600);
@@ -115,7 +89,6 @@ test('«spegni l\'Aiuto» lo toglie da tasto destro, linguetta e Alt+H; «riacce
 
   expect((await chiedi(app, 'acceso')).executed).toBe(true);
   await expect.poll(() => vociPagina(page)).toContain('Aiuto');
-  await expect.poll(() => linguettaHaAiuto(app, shell), { timeout: 15_000 }).toBe(true);
   await expect.poll(() => vocesulMenuApp(app)).toBe(true);
   await premiAltH(app);
   await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000 }).toBe(true);
