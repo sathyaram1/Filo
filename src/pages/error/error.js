@@ -16,20 +16,26 @@
   // Host del bersaglio, per titolo scheda + riga sotto al titolo. textContent
   // ovunque: l'URL arriva dalla query string, mai iniettarlo come HTML.
   const host = target ? ((window.SN_NOMI_SITO && window.SN_NOMI_SITO.sitoDi(target)) || target) : '';
+  // Un file del computer si dice col suo percorso; la linguetta col nome del file.
+  const file = (info && info.file) || null;
+  let percorso = '';
+  try { percorso = file ? decodeURIComponent(new URL(file).pathname).replace(/^\/([a-z]:)/i, '$1') : ''; } catch (_) { percorso = file || ''; }
+  const nomeFile = percorso.split(/[\\/]/).pop();
 
   document.getElementById('err-title').textContent = msg.title;
-  document.getElementById('err-host').textContent = host ? host : '';
+  document.getElementById('err-host').textContent = percorso || host || '';
   document.getElementById('err-hint').textContent = msg.hint || '';
 
   // Dettaglio tecnico in piccolo: utile a chi cerca aiuto o segnala, rumore per gli altri.
   const detailBits = [];
   if (desc) detailBits.push(desc);
   if (code && String(code) !== (NE && NE.CRASH_CODE)) detailBits.push(`(${code})`);
-  document.getElementById('err-detail').textContent = msg.blocked ? '' : detailBits.join(' ');
+  document.getElementById('err-detail').textContent = msg.blocked || msg.file ? '' : detailBits.join(' ');
   if (msg.blocked) document.getElementById('page').classList.add('err-blocked');
+  if (msg.file) document.getElementById('page').classList.add('err-file');
 
   // Il titolo del documento è quello della scheda: il sito fallito, non «Nuova scheda».
-  document.title = host || msg.title;
+  document.title = nomeFile || host || msg.title;
 
   const retryBtn = document.getElementById('err-retry');
   // Sul sito bloccato il bottone è «Apri comunque»: il main riconosce il salto da qui al bersaglio.
