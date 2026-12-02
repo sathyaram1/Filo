@@ -201,7 +201,7 @@ test('clic centrale e Ctrl+W non chiudono la bloccata: l\'avviso offre «Sblocca
 });
 
 // #2092.1 — il cammino più comune per sbloccare: il tasto destro sulla linguetta.
-test('dal tasto destro di una bloccata «Sblocca» la sblocca e la lascia aperta; «Sblocca e chiudi» la chiude', async ({ app, shell, avvisi, testServer }) => {
+test('dal tasto destro di una bloccata «Sblocca» la sblocca e la lascia aperta; «Sblocca e chiudi» la chiude', async ({ app, shell, testServer }) => {
   const id = await apriEAspetta(app, testServer.html('<title>Tenuta</title><p>tenuta'));
   const linguetta = shell.locator(`.tab[data-id="${id}"]`);
   const menu = async () => {
