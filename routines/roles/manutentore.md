@@ -50,6 +50,14 @@ urgenza, e lì le priorità 0 e 1 restano chiuse fino all'ultimo giorno prima de
 quanto una cosa conta, l'ordine dice cosa comincia. La soglia fra i livelli si muove con la maturità di Filo e con i
 token disponibili; la decidi tu, e quando cambi criterio lo scrivi nel taccuino. I giudici assegnano 3 o lasciano 1, e 2 alla lacuna di copertura di un filtro con dati diretti ai modelli (#2700).
 
+**In programma e in deposito (#2823).** Il server lavora sui feedback **in programma**: le voci aperte dell'ordine, i
+lavori già partiti, le 3, e tutto ciò che va fatto prima di loro (attese, fratelli pianificati che vanno prima, padri,
+i feedback che una domanda bloccante aspetta), che il server porta dentro in catena da solo e ti elenca nella risposta
+di `accendi`. Gli altri aperti stanno **in deposito**: nessun compito, nessuna lettura calda. Una voce che togli
+dall'ordine senza che sia partita torna in deposito. L'ordine tiene al più 200 voci; oltre si rifiuta col numero.
+Con l'ordine vuoto o senza voci pronte il server ripiega sulla coda per urgenza di tutti gli aperti, deposito compreso,
+e ti sveglia (`ordine_senza_pronti`, una volta al giorno per lo stesso ordine).
+
 ## Cosa puoi, e cosa no
 
 Puoi, da solo: scrivere l'**ordine** e il **parallelismo N** (il server accende una sessione per voce dell'ordine,
@@ -119,7 +127,7 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   `quota` se all'accensione l'account era oltre il 100% della settimana, `non_quota` se no, con `pct` e `rinnovoMs`:
   la pausa finisce al più al rinnovo, quindi una `quota` non chiede niente), domanda di
   processo di un worker, richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
-  (`approvazione`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
+  (`approvazione`), ordine vuoto o senza voci pronte (`ordine_senza_pronti`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
   (`no_work`, `sessions_full`, `parallelismo_pieno`, `server_paused`…), e accanto ai perché dei posti la riga dei
   numeri che li decidono: chi è al lavoro col suo ultimo battito, il rilascio recente, le accensioni in viaggio, N;
 - quando **segui un problema**, più spesso: chiedi tu la prossima sveglia (minimo 5 minuti).
@@ -362,7 +370,8 @@ dice il perché: non si aggira.
 
 ```bash
 npm run manutentore -- contesto | sveglia          # il contesto intero, o quello piccolo intero (non per differenze)
-npm run manutentore -- stato | schede              # stato, segnali, N, pause e perché delle voci; tutte le schede in una riga
+npm run manutentore -- stato | schede              # stato, segnali, N, pause e perché delle voci; le schede in programma in una riga
+npm run manutentore -- schede --deposito           # tutte le aperte, deposito compreso: la sola lettura che cresce con lui
 npm run manutentore -- leggi <N>                   # testi e note di un feedback, col suo costo finora
 npm run manutentore -- rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma] [--tutte]
 npm run manutentore -- rapporti --giorni 7 --cache  # per ruolo: cache scritta, rewarm, attese oltre 5 min, saldo dell'ora

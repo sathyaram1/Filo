@@ -1,6 +1,6 @@
-// Sentinella #1515: `inCoda` è il segno su cui la coda delle routine sceglie i feedback da servire. Lo scrive solo il
-// server (Admin SDK) a ogni cambio di stato: nessun ramo delle regole lo ammette, nemmeno l'admin, che è anche ogni
-// sessione locale. Prova col motore vero: feedbackAllegati.motore-vero.mjs, accanto.
+// Sentinella dei segni che la coda delle routine legge e scrive solo il server (Admin SDK): `inCoda` (#1515) e
+// `programma` (#2823, i feedback che la coda calda legge). Nessun ramo delle regole li ammette, nemmeno l'admin, che è
+// anche ogni sessione locale. Prova col motore vero: feedbackAllegati.motore-vero.mjs, accanto.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RULES = readFileSync(join(ROOT, 'firestore.rules'), 'utf8').replace(/\/\/[^\n]*/g, '');
-const CAMPO = 'inCoda';
+const CAMPI = ['inCoda', 'programma'];
 
 function scritture() {
   const da = RULES.indexOf('match /feedback/{');
@@ -29,19 +29,21 @@ function scritture() {
 const liste = (cond) => [...cond.matchAll(/hasOnly\(\s*\[([^\]]*)\]\s*\)/g)]
   .map((m) => [...m[1].matchAll(/'([A-Za-z_]\w*)'/g)].map((q) => q[1]));
 
-test('la create admin, senza hasOnly, vieta inCoda per nome', () => {
-  const admin = scritture().filter((s) => s.verbi.includes('create') && /^isAdmin\(\)/.test(s.cond));
-  assert.equal(admin.length, 1, 'attesa una sola create admin');
-  const m = admin[0].cond.match(/!request\.resource\.data\.keys\(\)\.hasAny\(\[([^\]]*)\]\)/);
-  assert.ok(m, 'la create admin non ha la lista dei campi vietati');
-  assert.ok(m[1].includes(`'${CAMPO}'`), 'la create admin ammette inCoda: una sessione locale metterebbe in coda un feedback');
-});
+for (const CAMPO of CAMPI) {
+  test(`la create admin, senza hasOnly, vieta ${CAMPO} per nome`, () => {
+    const admin = scritture().filter((s) => s.verbi.includes('create') && /^isAdmin\(\)/.test(s.cond));
+    assert.equal(admin.length, 1, 'attesa una sola create admin');
+    const m = admin[0].cond.match(/!request\.resource\.data\.keys\(\)\.hasAny\(\[([^\]]*)\]\)/);
+    assert.ok(m, 'la create admin non ha la lista dei campi vietati');
+    assert.ok(m[1].includes(`'${CAMPO}'`), `la create admin ammette ${CAMPO}: una sessione locale metterebbe in coda un feedback`);
+  });
 
-test('nessun altro ramo di scrittura ammette inCoda', () => {
-  for (const s of scritture()) {
-    if (s.verbi.includes('create') && /^isAdmin\(\)/.test(s.cond)) continue;
-    const l = liste(s.cond);
-    assert.ok(l.length > 0, `ramo senza hasOnly (potrebbe scrivere qualunque campo): ${s.cond.slice(0, 120)}`);
-    assert.ok(!l.flat().includes(CAMPO), `un ramo ammette inCoda: ${s.cond.slice(0, 120)}`);
-  }
-});
+  test(`nessun altro ramo di scrittura ammette ${CAMPO}`, () => {
+    for (const s of scritture()) {
+      if (s.verbi.includes('create') && /^isAdmin\(\)/.test(s.cond)) continue;
+      const l = liste(s.cond);
+      assert.ok(l.length > 0, `ramo senza hasOnly (potrebbe scrivere qualunque campo): ${s.cond.slice(0, 120)}`);
+      assert.ok(!l.flat().includes(CAMPO), `un ramo ammette ${CAMPO}: ${s.cond.slice(0, 120)}`);
+    }
+  });
+}

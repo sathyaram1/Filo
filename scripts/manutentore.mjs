@@ -30,8 +30,8 @@ const QUI = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Dalla copia fissata degli strumenti git e i marcatori del giro stanno nel progetto che la copia ricorda (#2340.2).
 const ROOT = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : (pinnedRepoRoot() || QUI);
 
-// Lo stesso tetto del server (functions/src/routine/accensioni.js, ORDINE_MAX): oltre si rifiuta col numero.
-export const ORDINE_MAX = 2000;
+// Lo stesso tetto del server (functions/src/routine/manutentoreRegole.js, ORDINE_MAX, #2823): oltre si rifiuta col numero.
+export const ORDINE_MAX = 200;
 
 /**
  * «812, #815,C-12,815.2» → { ok, numeri } senza doppioni nell'ordine dato, o { ok:false, motivo }: numeri di feedback e,
@@ -251,6 +251,29 @@ export function rigaOrdine(numeri, indice, pronti = undefined) {
     `Ordine da accendere (${numeri.length}): ${numeri.map(voce).join(', ')}. Il pacemaker accende una sessione per ciascuno che può partire, a qualunque priorità, una priorità 3 fuori ordine davanti; fuori dall'ordine non comincia nient'altro. Un ordine senza lavori pronti vale come nessun ordine: la coda per urgenza.${coda}`.trim(),
     ...(pronti === undefined ? [] : [rigaPronti(pronti)]),
   ].join('\n');
+}
+
+const PERCHE_PROGRAMMA = Object.freeze({
+  ordine: 'nell\'ordine', partito: 'partito', priorita_3: 'priorità 3',
+  attesa: 'lo aspetta', fratello: 'fratello che va prima di', padre: 'padre di', domanda: 'lo aspetta una domanda di',
+});
+
+/**
+ * Chi il cambio d'ordine ha portato in programma (#2823), col perché, e chi è tornato in deposito: la risposta
+ * `programma` del server ({ entrati, usciti, rinviato }). PURA. → righe
+ */
+export function righeProgramma(p) {
+  if (!p || typeof p !== 'object') return [];
+  const entrati = Array.isArray(p.entrati) ? p.entrati : [];
+  const voce = (e) => {
+    const perche = PERCHE_PROGRAMMA[e.perche] || String(e.perche || '');
+    return e.di ? `${e.numero} (${perche} ${e.di})` : `${e.numero} (${perche})`;
+  };
+  return [
+    ...(entrati.length ? [`Entrati in programma (${entrati.length}): ${entrati.map(voce).join(', ')}.`] : []),
+    ...(Array.isArray(p.usciti) && p.usciti.length ? [`Tornati in deposito (${p.usciti.length}): ${p.usciti.join(', ')}.`] : []),
+    ...(p.rinviato ? [`Programma non aggiornato adesso (${p.rinviato}): le voci nuove e i loro parenti entrano al prossimo giro del pacemaker.`] : []),
+  ];
 }
 
 /**
@@ -997,12 +1020,15 @@ export function testoPiccolo({ ruolo, stato, taccuino, schede, rami = [] }) {
   return { ok: true, testo, token };
 }
 
-/** Tutte le schede del server, a pagine. */
-async function tutteLeSchede(cred) {
+/**
+ * Tutte le schede del server, a pagine: quelle in programma, o con `deposito` anche quelle in deposito (#2823), la sola
+ * lettura del server che cresce col deposito, da chiedere quando serve davvero.
+ */
+async function tutteLeSchede(cred, { deposito = false } = {}) {
   const out = [];
   let dopo = 0;
   for (let i = 0; i < 20; i++) {
-    const r = await chiama(cred, 'schede', dopo ? { dopo } : {});
+    const r = await chiama(cred, 'schede', Object.assign(dopo ? { dopo } : {}, deposito ? { deposito: true } : {}));
     if (r.ok === false) return r;
     out.push(...(r.schede || []));
     if (!r.altre) break;
@@ -1021,7 +1047,7 @@ export function controlloPriorita(attuale, nuova) {
 
 /** Le priorità di adesso dei feedback `nums` fra le schede del server, nello stesso ordine; null se non si legge o non c'è. */
 async function prioritaAttuali(cred, ...nums) {
-  const sc = await tutteLeSchede(cred);
+  const sc = await tutteLeSchede(cred, { deposito: true });
   return nums.map((num) => {
     const s = sc.ok === false ? null : sc.schede.find((x) => String(x.num) === String(num));
     return s ? s.priorita : null;
@@ -1496,7 +1522,11 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
   };
   switch (cmd) {
     case 'stato': { const r = await chiama(cred, 'stato'); return esito(r, (x) => righeStato(x).join('\n')); }
-    case 'schede': { const r = await tutteLeSchede(cred); return esito(r, (x) => x.schede.map((s) => rigaSchedaServer(s)).join('\n') || 'Nessuna scheda aperta.'); }
+    case 'schede': {
+      const deposito = argv.includes('--deposito');
+      const r = await tutteLeSchede(cred, { deposito });
+      return esito(r, (x) => x.schede.map((s) => rigaSchedaServer(s)).join('\n') || (deposito ? 'Nessuna scheda aperta.' : 'Nessuna scheda in programma (--deposito per tutte le aperte).'));
+    }
     case 'leggi': { const r = await chiama(cred, 'leggi', { numero: numeroDi(arg) }); if (r.ok === false) return esito(r); stampaJson(r); return 0; }
     case 'rapporti': {
       const q = richiestaRapporti(argv);
@@ -1520,7 +1550,8 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       return 0;
     }
     case 'contesto': case 'sveglia': case 'chat': {
-      const [st, tac, sc] = await Promise.all([chiama(cred, 'stato', { pronti: true }), chiama(cred, 'taccuino'), tutteLeSchede(cred)]);
+      // Il contesto intero (mattino, chat) sfoglia anche il deposito (#2823); la sveglia guarda il programma.
+      const [st, tac, sc] = await Promise.all([chiama(cred, 'stato', { pronti: true }), chiama(cred, 'taccuino'), tutteLeSchede(cred, { deposito: cmd !== 'sveglia' })]);
       if (sc.ok === false) return esito(sc);
       const r = await leggiRami(indiceDalServer(sc.schede));
       const lista = r.lista;
@@ -1564,7 +1595,7 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       let numeri = [];
       if (arg !== '--niente') numeri = leggiOrdine(numeriDiAccendi(argv.slice(1)).join(',')).numeri;
       const r = await chiama(cred, 'ordine', { ordine: numeri });
-      return esito(r, (x) => `${rigaOrdine(x.ordine || numeri, [], x.pronti)}\nVale un parallelismo di ${x.parallelismoEffettivo}.`);
+      return esito(r, (x) => [rigaOrdine(x.ordine || numeri, [], x.pronti), ...righeProgramma(x.programma), `Vale un parallelismo di ${x.parallelismoEffettivo}.`].join('\n'));
     }
     case 'parallelo': { const r = await chiama(cred, 'ordine', { parallelismo: Number(arg) }); return esito(r, (x) => `Parallelismo ${x.parallelismo}: ne valgono ${x.parallelismoEffettivo}, sotto il freno dell'owner.`); }
     case 'priorita': {
@@ -1681,7 +1712,7 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       }
       // Le righe del commit che la pubblicazione costruirà: con quelle di un main più avanti la riscrittura verrebbe scartata.
       const sha = consegna && typeof consegna.commit === 'string' && /^[0-9a-f]{7,40}$/.test(consegna.commit) ? consegna.commit : '';
-      const [bl, sc, st] = [await bloccoDaRiscrivere(root, sha), await tutteLeSchede(cred), await chiama(cred, 'stato')];
+      const [bl, sc, st] = [await bloccoDaRiscrivere(root, sha), await tutteLeSchede(cred, { deposito: true }), await chiama(cred, 'stato')];
       if (sc.ok === false) return esito(sc);
       if (st.ok === false) return esito(st);
       const ordine = st.ordine || [];

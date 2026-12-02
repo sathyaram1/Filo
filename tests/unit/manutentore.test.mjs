@@ -414,6 +414,23 @@ test('l\'ordine da accendere: numeri nell\'ordine dato, senza doppioni, col rifi
   assert.match(M.leggiOrdine('812,C-12', { compiti: false }).motivo, /non sono numeri di feedback: C-12/);
   const tanti = Array.from({ length: M.ORDINE_MAX + 1 }, (_, i) => String(i + 1)).join(',');
   assert.match(M.leggiOrdine(tanti).motivo, /il massimo è/, 'oltre il tetto si rifiuta col numero, non si taglia');
+  // #2823: il tetto del server è 200, e qui è lo stesso.
+  assert.equal(M.ORDINE_MAX, 200);
+  assert.match(M.leggiOrdine(Array.from({ length: 201 }, (_, i) => String(i + 1)).join(',')).motivo, /^201 numeri, il massimo è 200$/);
+  assert.equal(M.leggiOrdine(Array.from({ length: 200 }, (_, i) => String(i + 1)).join(',')).ok, true);
+});
+
+test('#2823: la risposta dell\'ordine dice chi è entrato in programma col perché e chi è tornato in deposito', () => {
+  assert.deepEqual(M.righeProgramma({
+    entrati: [{ numero: '#10', perche: 'ordine' }, { numero: '#20', perche: 'attesa', di: '#10' }, { numero: '#50.1', perche: 'fratello', di: '#50.2' }],
+    usciti: ['#11'],
+  }), [
+    'Entrati in programma (3): #10 (nell\'ordine), #20 (lo aspetta #10), #50.1 (fratello che va prima di #50.2).',
+    'Tornati in deposito (1): #11.',
+  ]);
+  assert.deepEqual(M.righeProgramma({ entrati: [], usciti: [] }), []);
+  assert.deepEqual(M.righeProgramma(undefined), [], 'un server vecchio non la manda');
+  assert.match(M.righeProgramma({ entrati: [], usciti: [], rinviato: 'migrazione' })[0], /prossimo giro del pacemaker/);
 });
 
 test('una scheda di cui non fidarsi lo dice nella sua riga: non buona, vecchia, o un «toglie lavoro» non riletto', () => {
