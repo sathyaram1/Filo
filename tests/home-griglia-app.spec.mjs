@@ -184,7 +184,8 @@ test('una carta di destra lasciata sul «+» ci va, lasciata su un posto ci va, 
   const page = await casa(app);
   const carta = (id) => page.locator(`#tieni .dash-carta[data-chiave="${id}"]`);
   // Sul «+»: non diventa un'app della griglia, sta fra quelle fuori vista.
-  await trascina(page, carta('rapide'), page.locator('#altroPiu'));
+  // Presa dal titolo: il resto della carta delle Impostazioni rapide sono i suoi interruttori.
+  await trascina(page, carta('rapide'), page.locator('#altroPiu'), null, { x: 40, y: 12 });
   await expect(carta('rapide')).toHaveCount(0);
   await expect(cella(page, 'rapide')).toHaveCount(0);
   await expect(page.locator('#altroPiu')).toHaveText(/1/);
