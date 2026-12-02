@@ -185,8 +185,9 @@ function concessioneDi(percorso) {
 async function servi(partizione, req) {
   if (!permesso(concessioni.get(partizione), percorsoDi(req.url))) return new Response('', { status: 403 });
   let r;
+  // Un file che non c'è fa fallire il caricamento, non una pagina bianca: la scheda mostra «File non trovato» (#1905.3).
   try { r = await require('electron').net.fetch(req, { bypassCustomProtocolHandlers: true }); } catch (_) {
-    return new Response('', { status: 404 });
+    return Response.error();
   }
   const h = new Headers(r.headers);
   h.set('Content-Security-Policy', CSP_DOCUMENTO);
