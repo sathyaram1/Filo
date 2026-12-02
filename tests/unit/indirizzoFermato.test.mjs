@@ -58,6 +58,14 @@ test('un percorso nella cartella di casa si mostra con la tilde, come è stato s
   assert.equal(testo('file:///~/Scaricati/x.pdf'), 'File del computer bloccato per sicurezza: ~/Scaricati/x.pdf');
 });
 
+test('una pagina del computer che chiede il web dice che si mostra senza rete, col sito e senza il resto dell\'indirizzo', () => {
+  const { avvisoSenzaRete } = require('../../src/main/services/indirizzoFermato.js');
+  assert.equal(avvisoSenzaRete('https://raccolta.example/p?dati=SEGRETO').testo,
+    'Le pagine aperte dal computer si mostrano senza rete: raccolta.example resta fuori');
+  assert.equal(avvisoSenzaRete('').testo, 'Le pagine aperte dal computer si mostrano senza rete');
+  assert.equal(avvisoSenzaRete('wss://a.example/').chiave, avvisoSenzaRete('https://b.example/').chiave);
+});
+
 // #1318 — un file: o un data: aperto da script dopo un clic Chromium lo rifiuta prima di Filo: resta la sua riga in console.
 test('dalla riga di Chromium che rifiuta si ricava l\'indirizzo; da ogni altra riga niente', () => {
   assert.equal(indirizzoRifiutatoDaChromium('Not allowed to load local resource: file:///tmp/conto.pdf'), 'file:///tmp/conto.pdf');
@@ -79,8 +87,7 @@ test('quello che una pagina web si vede rifiutare nomina il sito, non il percors
   assert.equal(avvisoDallaPagina('zoommtg://x', 'intranet.it'), null);
 });
 
-test('un percorso che Filo non sa dove porta si dice com\'è scritto; un testo qualunque non è un indirizzo', () => {
-  const { avvisoPercorsoScritto, avvisoNonIndirizzo } = require('../../src/main/services/indirizzoFermato.js');
-  assert.equal(avvisoPercorsoScritto('%USERPROFILE%\\Desktop\\conto.pdf'), 'File del computer bloccato per sicurezza: %USERPROFILE%/Desktop/conto.pdf');
+test('un testo qualunque non è un indirizzo, e lo si dice con le sue parole', () => {
+  const { avvisoNonIndirizzo } = require('../../src/main/services/indirizzoFermato.js');
   assert.equal(avvisoNonIndirizzo('ricetta carbonara'), '«ricetta carbonara» non è un indirizzo');
 });

@@ -313,10 +313,15 @@
 
   // Un file di QUESTO computer (indirizzo file: o percorso scritto com'è), come indirizzo file:; '' per tutto il resto,
   // compresa una cartella di rete (file://nas/…, \\nas\…), che aprendosi consegna l'hash NTLM (#1905).
+  // Fra virgolette o apici inversi è lo stesso file che scritto nudo, come nella barra (#1318).
   function fileDiQuestoComputer(input) {
+<<<<<<< origin/main
     const raw = pulisciPercorso(input);
+=======
+    const raw = senzaIncarti(input);
+>>>>>>> 3aa969ae55
     if (!raw) return '';
-    const url = /^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^[a-z]:[\\/]/i.test(raw) ? raw : (percorsoDelComputer(raw) || '');
+    const url = /^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^[a-z]:[\\/]/i.test(raw) ? raw : (percorsoDelComputer(pulisciPercorso(raw)) || '');
     let u;
     try { u = new URL(url); } catch (_) { return ''; }
     if (u.protocol !== 'file:' || (u.hostname && u.hostname.toLowerCase() !== 'localhost')) return '';
@@ -443,8 +448,12 @@
   global.SN_URL_NAV = {
     isLocalHost, questoComputer, restaSulComputer, isHomeNetworkUrl, isHomeNetworkHost, isLanAddress, noteHostAddress, forgetHostAddress,
     noteHostPending, homeNetworkPending, isLocalNetworkName, isIpv4,
+<<<<<<< origin/main
+    normalizeUrl, looksLikeAddress, canonicalizeFiloUrl, fileDiQuestoComputer, pulisciPercorso, isShareableAddress, collegamentoScritto, ricercaDi, eRicercaDi,
+=======
     normalizeUrl, indirizzoDaCaricare, indirizzoChiesto, percorsoChiesto, sembraPercorso, pulisciPercorso, looksLikeAddress, canonicalizeFiloUrl,
     fileDiQuestoComputer, isShareableAddress, collegamentoScritto, ricercaDi, eRicercaDi,
+>>>>>>> 3aa969ae55
     indirizzoRicerca, indirizzoRicercaImmagine, invioRicercaImmagine, LENS_CARICA,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
