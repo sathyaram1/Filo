@@ -736,7 +736,7 @@ function preparaIndice() {
   mkdirSync(join(dir, 'capitoli'), { recursive: true });
   mkdirSync(fuori, { recursive: true });
   copyFileSync(FOTO, join(dir, 'foto.png'));
-  for (let n = 1; n <= 5; n++) {
+  for (let n = 1; n <= 6; n++) {
     writeFileSync(join(dir, 'capitoli', `cap${n}.html`), `<!doctype html><meta charset="utf-8"><title>Capitolo ${n}</title>
       <img id="i" src="../foto.png" width="40"><p><a id="su" href="../indice.html">indice</a></p>`);
   }
