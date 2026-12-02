@@ -298,10 +298,10 @@ for (const [nome, corpo] of [
       <div id="m" style="margin-top:100px"></div>
       <script>document.getElementById('a').onclick = function () { ${corpo} };</script>`));
     await page.waitForTimeout(800);
-    await page.mouse.click(40, 20);
+    await clic(page,40, 20);
     await page.waitForTimeout(2500);
     expect(await nelModello(shell, 'bloccat'), 'un caricamento della pagina non è un\'apertura dell\'utente').toBe(0);
-    await page.mouse.click(40, 70);
+    await clic(page,40, 70);
     await expect.poll(() => nelModello(shell, 'File del computer chiesto da 127.0.0.1'), { timeout: 8000 }).toBe(1);
   });
 }
@@ -331,10 +331,10 @@ for (const [nome, corpo] of [
       <div id="c" style="margin-top:100px"></div>
       <script>document.getElementById('a').onclick = function () { ${corpo} };</script>`));
     await page.waitForTimeout(500);
-    await page.mouse.click(40, 20);
+    await clic(page,40, 20);
     await page.waitForTimeout(2500);
     expect(await nelModello(shell, 'bloccat'), 'un riquadro non è un\'apertura dell\'utente').toBe(0);
-    await page.mouse.click(40, 70);
+    await clic(page,40, 70);
     await expect.poll(() => nelModello(shell, 'File del computer chiesto da 127.0.0.1'), { timeout: 8000 }).toBe(1);
   });
 }
