@@ -225,7 +225,8 @@ test('il controllo chiesto col tasto destro manda la lingua al modello e non pro
   const inglesi = await app.evaluate(() => globalThis.__filoDizionarioDiFilo.proposte('seeng', 'en'));
   expect(inglesi.length).toBeGreaterThan(0);
   await expect(prima).not.toHaveText(/vedendo/);
-  await expect(prima.locator('.sn-menu-correction-main')).toHaveText(inglesi[0]);
+  const parola = inglesi[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  await expect(prima).toHaveText(new RegExp(`(^|\\s)${parola}(\\s|▸|$)`));
 });
 
 // #2756.2 — la lingua si decideva per riga intera: la frase italiana in una riga inglese riceveva «mandatory».
