@@ -133,7 +133,9 @@ test('#2798 — DIAG tasto destro sul «+»', async ({ app }) => {
   await page.locator('#right').evaluate((c) => { c.scrollTop = 0; window.__log = []; c.addEventListener('scroll', () => window.__log.push([c.scrollTop, document.activeElement && (document.activeElement.id || document.activeElement.className), performance.now()])); });
   const prima = await page.locator('#right').evaluate((c) => ({ st: c.scrollTop, sh: c.scrollHeight, ch: c.clientHeight, piu: document.getElementById('altroPiu').getBoundingClientRect().toJSON() }));
   console.log('PRIMA', JSON.stringify(prima));
-  await page.locator('#altroPiu').click({ button: 'right' });
+  await page.evaluate(() => { for (const t of ['pointerdown', 'mousedown', 'mouseup', 'pointermove', 'mousemove']) document.addEventListener(t, (e) => window.__st.push(t + ' ' + e.clientX + ',' + e.clientY + ' st=' + document.getElementById('right').scrollTop + ' t=' + performance.now()), true); });
+  if (process.env.MOUSE) { const r = prima.piu; await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await page.mouse.down({ button: 'right' }); await page.mouse.up({ button: 'right' }); }
+  else await page.locator('#altroPiu').click({ button: 'right' });
   await page.waitForTimeout(300);
   const dopo = await page.evaluate(() => ({ st: document.getElementById('right').scrollTop, act: document.activeElement && (document.activeElement.id || document.activeElement.className), log: window.__log, menu: !!document.querySelector('.sn-menu'), menuPar: document.querySelector('.sn-menu') && document.querySelector('.sn-menu').parentElement.tagName, menuRect: document.querySelector('.sn-menu') && document.querySelector('.sn-menu').getBoundingClientRect().toJSON() }));
   console.log('DOPO', JSON.stringify(dopo));
