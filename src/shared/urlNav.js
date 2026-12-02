@@ -207,7 +207,7 @@
   // Un file di QUESTO computer (indirizzo file: o percorso scritto com'è), come indirizzo file:; '' per tutto il resto,
   // compresa una cartella di rete (file://nas/…, \\nas\…), che aprendosi consegna l'hash NTLM (#1905).
   function fileDiQuestoComputer(input) {
-    const raw = String(input || '').trim();
+    const raw = pulisciPercorso(input);
     if (!raw) return '';
     const url = /^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^[a-z]:[\\/]/i.test(raw) ? raw : (percorsoDelComputer(raw) || '');
     let u;
