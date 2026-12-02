@@ -2679,37 +2679,20 @@
         }).catch(() => {})]);
       }
       voci.push(['Rimuovi', () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {})]);
-      menuRiga.id = r.id;
+      if (giro !== menuRiga.giro || !panelOpen) return;
       menuRiga.voci = voci;
-      if (panelOpen) renderPanel();
-      const primo = panel && panel.querySelector('.dl-row-menu-voce');
-      if (primo) try { primo.focus({ preventScroll: false }); } catch (_) {}
+      api.popupMenu([{ type: 'griglia' }, ...voci.map(([label], i) => ({ label, action: `dl-riga:${giro}:${i}` }))],
+        Math.round(x), Math.round(y));
     }
-    function costruisciMenuRiga() {
-      const m = document.createElement('div');
-      m.className = 'dl-row-menu';
-      m.setAttribute('role', 'menu');
-      for (const [label, fn] of menuRiga.voci) {
-        const v = document.createElement('div');
-        v.className = 'dl-row-menu-voce';
-        v.setAttribute('role', 'menuitem');
-        v.tabIndex = 0;
-        v.textContent = label;
-        const scegli = () => { chiudiMenuRiga(); fn(); };
-        v.addEventListener('click', (e) => { e.stopPropagation(); scegli(); });
-        v.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scegli(); }
-        });
-        m.appendChild(v);
-      }
-      return m;
+    if (api.onMenuAction) {
+      api.onMenuAction((action) => {
+        const m = /^dl-riga:(\d+):(\d+)$/.exec(String(action || ''));
+        if (!m || Number(m[1]) !== menuRiga.giro) return;
+        const voce = menuRiga.voci[Number(m[2])];
+        menuRiga.voci = [];
+        if (voce) voce[1]();
+      });
     }
-    document.addEventListener('mousedown', (e) => {
-      if (menuRiga.id && !(e.target.closest && e.target.closest('.dl-row-menu'))) chiudiMenuRiga();
-    }, true);
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && menuRiga.id) { e.stopImmediatePropagation(); chiudiMenuRiga(); }
-    }, true);
 
     // reserveTop = altezza del pannello (capped) così la view della pagina
     // scende e il pannello non finisce sotto di essa. Vedi setTopInset in tabs.js.
