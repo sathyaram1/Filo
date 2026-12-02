@@ -154,10 +154,10 @@
     return classifyDetail(cmd, ctx).level;
   }
 
-  // Un percorso scritto da un modello, senza i segni di citazione in testa e in coda, anche spaiati: la stessa pulizia
-  // per chi misura il perimetro e per chi tocca il disco, o uno dei due vede un altro percorso (#1499).
+  // La pulizia vive in urlNav.js, dove la usa anche chi apre il file in una scheda.
+  if (!global.SN_URL_NAV && typeof require === 'function') require('./urlNav.js');
   function pulisciPercorso(percorso) {
-    return String(percorso == null ? '' : percorso).trim().replace(/^["'«“‘‹]+|["'»”’›]+$/g, '').trim();
+    return global.SN_URL_NAV.pulisciPercorso(percorso);
   }
 
   // Un percorso singolo (LEGGI_DOCUMENTO): '' se sta nel perimetro, altrimenti il motivo.
