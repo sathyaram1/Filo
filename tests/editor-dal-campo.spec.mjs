@@ -337,20 +337,18 @@ test('nell\'editor l\'Aiuto vede la selezione e «riscrivilo più breve» cambia
 // La finestra a schermo: i fotogrammi sono quelli che compone X, la cosa che vede l'utente.
 test.describe('a schermo', () => {
   test.use({ envInPiu: { FILO_HIDE_WINDOW: '0' } });
-test('fotogrammi dell\'apertura: nessun fotogramma bianco fra la home e l\'editor', async ({ app }) => {
-  test.skip(process.platform !== 'linux' || !process.env.DISPLAY || spawnSync('ffmpeg', ['-version']).status !== 0, 'fotogrammi solo con ffmpeg su X');
-  test.setTimeout(60_000);
-  const h = await home(app);
+// 2,2 secondi della pagina a 30 fotogrammi, con `azione` lanciata dopo 300 ms; torna i fotogrammi «bianchi», quelli con
+// più di un terzo dell'area pagina in bianco pieno: lo sfondo di Filo non lo è mai.
+async function fotogrammiBianchi(app, nome, azione) {
   const area = await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
     const c = win.getContentBounds();
     const a = win._filoTabs._areaPagina();
     return { x: c.x + a.x, y: c.y + a.y, w: a.width, h: a.height };
   });
-  const cartella = join(SHOTS, 'fotogrammi');
+  const cartella = join(SHOTS, 'fotogrammi', nome);
   rmSync(cartella, { recursive: true, force: true });
   mkdirSync(cartella, { recursive: true });
-  await h.fill('#input', 'Caro condominio,\nvi scrivo per la riunione di giovedì.');
   const w = area.w - (area.w % 2);
   const hh = area.h - (area.h % 2);
   const rec = spawn('ffmpeg', ['-loglevel', 'error', '-f', 'x11grab', '-framerate', '30', '-video_size', `${w}x${hh}`,
@@ -359,22 +357,36 @@ test('fotogrammi dell\'apertura: nessun fotogramma bianco fra la home e l\'edito
   rec.stderr.on('data', (b) => { errore += b; });
   const finito = new Promise((ok) => rec.on('exit', ok));
   await new Promise((r) => setTimeout(r, 300));
-  await h.locator('#tieni .dash-carta[data-tipo="editor"] .dash-carta-az.principale').click();
+  await azione();
   await finito;
   const file = readdirSync(cartella).filter((f) => f.endsWith('.png')).sort();
   expect(file.length, `ffmpeg: ${errore} area ${JSON.stringify(area)}`).toBeGreaterThan(20);
-  // Un fotogramma «bianco» ha più di un terzo dell'area pagina in bianco pieno: lo sfondo di Filo non lo è mai.
-  const bianchi = await app.evaluate(async ({ nativeImage }, percorsi) => {
+  return app.evaluate(async ({ nativeImage }, percorsi) => {
     const out = [];
     for (const n of percorsi) {
-      const img = nativeImage.createFromPath(n);
-      const buf = img.toBitmap();
+      const buf = nativeImage.createFromPath(n).toBitmap();
       let bianco = 0;
       for (let i = 0; i < buf.length; i += 16) if (buf[i] > 250 && buf[i + 1] > 250 && buf[i + 2] > 250) bianco++;
       if (bianco / (buf.length / 16) > 0.33) out.push(n);
     }
     return out;
   }, file.map((f) => join(process.cwd(), cartella, f)));
-  expect(bianchi).toEqual([]);
+}
+
+test('fotogrammi dell\'apertura e della chiusura: nessun fotogramma bianco fra la home e l\'editor', async ({ app }) => {
+  test.skip(process.platform !== 'linux' || !process.env.DISPLAY || spawnSync('ffmpeg', ['-version']).status !== 0, 'fotogrammi solo con ffmpeg su X');
+  test.setTimeout(60_000);
+  const h = await home(app);
+  await h.fill('#input', 'Caro condominio,\nvi scrivo per la riunione di giovedì.');
+  const apertura = await fotogrammiBianchi(app, 'apertura', () => h.locator('#tieni .dash-carta[data-tipo="editor"] .dash-carta-az.principale').click());
+  expect(apertura).toEqual([]);
+  await expect.poll(() => davanti(app), { timeout: 10_000 }).toMatch(/^filo:\/\/editor\//);
+  // #2389.1 — il ritorno: la home, rimasta nascosta, torna a disegnarsi col velo a tutta finestra.
+  const chiusura = await fotogrammiBianchi(app, 'chiusura', () => app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    tm.closeTab(tm.tabs.find((x) => x.url.startsWith('filo://editor/')).id);
+  }));
+  expect(chiusura).toEqual([]);
+  await expect(h.locator('.dash-velo-editor')).toHaveCount(0);
 });
 });
