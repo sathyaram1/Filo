@@ -253,6 +253,29 @@ export function rigaOrdine(numeri, indice, pronti = undefined) {
   ].join('\n');
 }
 
+const PERCHE_PROGRAMMA = Object.freeze({
+  ordine: 'nell\'ordine', partito: 'partito', priorita_3: 'priorità 3', numero_chiesto: 'chiesto per numero',
+  attesa: 'lo aspetta', fratello: 'fratello che va prima di', padre: 'padre di', domanda: 'lo aspetta una domanda di',
+});
+
+/**
+ * Chi il cambio d'ordine ha portato in programma (#2823), col perché, e chi è tornato in deposito: la risposta
+ * `programma` del server ({ entrati, usciti, rinviato }). PURA. → righe
+ */
+export function righeProgramma(p) {
+  if (!p || typeof p !== 'object') return [];
+  const entrati = Array.isArray(p.entrati) ? p.entrati : [];
+  const voce = (e) => {
+    const perche = PERCHE_PROGRAMMA[e.perche] || String(e.perche || '');
+    return e.di ? `${e.numero} (${perche} ${e.di})` : `${e.numero} (${perche})`;
+  };
+  return [
+    ...(entrati.length ? [`Entrati in programma (${entrati.length}): ${entrati.map(voce).join(', ')}.`] : []),
+    ...(Array.isArray(p.usciti) && p.usciti.length ? [`Tornati in deposito (${p.usciti.length}): ${p.usciti.join(', ')}.`] : []),
+    ...(p.rinviato ? [`Programma non aggiornato adesso (${p.rinviato}): lo corregge il prossimo giro del pacemaker.`] : []),
+  ];
+}
+
 /**
  * I lavori dell'ordine che possono partire subito contro i 2×N che il ruolo chiede a ogni accensione (#2269), come li
  * conta il server: chi aspetta, è fermo, resta locale o è già preso non conta. PURA.
