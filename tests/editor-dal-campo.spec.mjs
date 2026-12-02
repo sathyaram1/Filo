@@ -334,6 +334,91 @@ test('nell\'editor l\'Aiuto vede la selezione e «riscrivilo più breve» cambia
   expect(ultimo).toContain('digli di selezionarla');
 });
 
+// #2389.1 — le strade di «riscrivi» oltre il paragrafo che diventa un paragrafo: blocchi fusi e ricreati senza
+// mescolare né perdere il testo intorno, e una selezione oltre il tetto che il modello ha visto a metà non si tocca.
+test('«riscrivi» su più paragrafi tiene il testo intorno, e una selezione troppo lunga non si riscrive', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false, apiKeys: { openrouter: 'k-test' },
+      models: { ...globalThis.SN_TEST_MODELS.models, [C.ACTIONS.HELP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.__aiutoVisto = [];
+    const risponde = async ({ attempts, messages }) => {
+      const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
+      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, finishReason: 'stop' };
+      if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: 'ok' };
+      globalThis.__aiutoVisto.push(sistema);
+      return { ...base, text: JSON.stringify({ text: 'Fatto.', formatta: [{ op: 'riscrivi', target: 'selection', testo: globalThis.__riscritto }] }) };
+    };
+    globalThis.SN_PROVIDERS.completeWithFallback = risponde;
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = risponde;
+  });
+  const ed = await openTab('filo://editor/editor.html');
+  await ed.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1' && typeof window.SN_SIDEBAR?.open === 'function');
+  await ed.evaluate(() => window.SN_SIDEBAR.open());
+  await expect(ed.locator('.sn-sidebar')).toBeVisible();
+  const foglio = (html) => ed.evaluate((h) => {
+    const doc = document.getElementById('doc');
+    doc.innerHTML = h;
+    doc.dispatchEvent(new Event('input', { bubbles: true }));
+  }, html);
+  // Seleziona da `da` (paragrafo, carattere) ad `a`, come un trascinamento del mouse.
+  const seleziona = async (da, a) => {
+    await ed.evaluate(([x, y]) => {
+      const ps = document.querySelectorAll('#doc p');
+      const r = document.createRange();
+      r.setStart(ps[x[0]].firstChild, x[1] === -1 ? ps[x[0]].firstChild.length : x[1]);
+      r.setEnd(ps[y[0]].firstChild, y[1] === -1 ? ps[y[0]].firstChild.length : y[1]);
+      const s = getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+    }, [da, a]);
+    await ed.waitForTimeout(50);
+  };
+  const chiedi = async (domanda, riscritto) => {
+    const prima = await ed.locator('.sn-sidebar-msg-assistant').count();
+    await app.evaluate((_e, t) => { globalThis.__riscritto = t; }, riscritto);
+    await ed.fill('.sn-sidebar-input textarea', domanda);
+    await ed.press('.sn-sidebar-input textarea', 'Enter');
+    await expect(ed.locator('.sn-sidebar-msg-assistant')).toHaveCount(prima + 1);
+    return ed.locator('.sn-sidebar-msg-assistant').last();
+  };
+  const TRE = '<p>Caro condominio,</p><p>vi scrivo per la riunione di giovedì.</p><p>Saluti</p>';
+
+  // Due paragrafi selezionati per intero diventano uno.
+  await foglio(TRE);
+  await seleziona([0, 0], [1, -1]);
+  await chiedi('riscrivili in uno', 'Caro condominio, ci vediamo giovedì.');
+  await expect(ed.locator('#doc p')).toHaveText(['Caro condominio, ci vediamo giovedì.', 'Saluti']);
+
+  // Una selezione a cavallo di due paragrafi, con un testo nuovo di due: l'inizio del primo e la fine del secondo restano.
+  await foglio(TRE);
+  await seleziona([0, 5], [1, 9]);
+  await chiedi('riscrivi questo pezzo', 'gentili vicini,\nvi aspetto');
+  await expect(ed.locator('#doc p')).toHaveText(['Caro gentili vicini,', 'vi aspetto per la riunione di giovedì.', 'Saluti']);
+
+  // Un paragrafo che diventa tre, fra due che non si toccano.
+  await foglio(TRE);
+  await seleziona([1, 0], [1, -1]);
+  await chiedi('dividilo', 'Uno.\nDue.\nTre.');
+  await expect(ed.locator('#doc p')).toHaveText(['Caro condominio,', 'Uno.', 'Due.', 'Tre.', 'Saluti']);
+
+  // Oltre i centomila caratteri il modello ne vede solo l'inizio: la riscrittura non si fa, niente sparisce.
+  const lungo = 'parola '.repeat(16_000).trim();
+  await foglio(`<p>Inizio</p><p>${lungo}</p><p>Fine</p>`);
+  await seleziona([1, 0], [1, -1]);
+  const risposta = await chiedi('riscrivilo più breve', 'Breve.');
+  await expect(risposta).toContainText('Non ho cambiato il testo');
+  await expect(ed.locator('#doc p')).toHaveCount(3);
+  expect(await ed.locator('#doc p').nth(1).evaluate((p) => p.textContent.length)).toBe(lungo.length);
+  const visto = await app.evaluate(() => globalThis.__aiutoVisto[globalThis.__aiutoVisto.length - 1]);
+  expect(visto).toContain('È troppo lunga');
+  expect(visto).toContain('digli di selezionarla');
+});
+
 // La finestra a schermo: i fotogrammi sono quelli che compone X, la cosa che vede l'utente.
 test.describe('a schermo', () => {
   test.use({ envInPiu: { FILO_HIDE_WINDOW: '0' } });
