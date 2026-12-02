@@ -471,11 +471,23 @@ function ultimoSuono(tab) {
   return tab.audible && tab._suonaOra ? Date.now() : (tab.audioAt || 0);
 }
 
+// Lettura e visione portate da prima (sessione, archivio, copia) valgono solo sulla pagina per cui la scheda è nata:
+// portata altrove senza un gesto nella pagina, quella nuova non risulta letta fin lì (#349.4). L'ancora non cambia pagina.
+function sullaPaginaNata(tab) {
+  return typeof tab._salvataPer === 'string' && senzaAncora(indirizzoCanonico(tab._salvataPer)) === senzaAncora(indirizzoCanonico(tab.url));
+}
+// La lettura salvata, o ancora da rimettere a fine caricamento, o null: finché c'è, la posizione della pagina non conta.
+function letturaInSospeso(tab) {
+  if (!tab || !sullaPaginaNata(tab)) return null;
+  if (typeof tab._letturaSalvata === 'number') return tab._letturaSalvata;
+  return typeof tab.restoreScrollPct === 'number' ? tab.restoreScrollPct : null;
+}
 // Fin dove l'utente aveva letto, o null se non si sa. Una scheda riaperta col riavvio tiene quella salvata finché lui
 // non la tocca: la pagina riparte dall'inizio, o non torna al punto se è cambiata (#349.1).
 function letturaNota(tab) {
   if (!tab) return null;
-  if (typeof tab._letturaSalvata === 'number') return tab._letturaSalvata;
+  const sospesa = letturaInSospeso(tab);
+  if (sospesa != null) return sospesa;
   return typeof tab.scrollPct === 'number' && !tab._scrollIgnoto ? tab.scrollPct : null;
 }
 // Fin dove è arrivato il video o l'audio lungo della pagina, o null. Vale per la pagina su cui è stato misurato: quella
@@ -483,7 +495,7 @@ function letturaNota(tab) {
 function visioneNota(tab) {
   if (!tab) return null;
   if (typeof tab.mediaPct === 'number' && tab._mediaPer === tab.url) return tab.mediaPct;
-  return typeof tab._mediaSalvata === 'number' && tab._salvataPer === tab.url ? tab._mediaSalvata : null;
+  return typeof tab._mediaSalvata === 'number' && sullaPaginaNata(tab) ? tab._mediaSalvata : null;
 }
 function letturaValida(v) {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100 ? Math.round(v) : null;
