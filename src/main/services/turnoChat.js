@@ -1232,8 +1232,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         // Contengono la home con il nome utente: servono solo al gate, non alla chat.
         delete a._perimetro;
         delete a._cartella;
-        // Al modello torna che aspetta già l'OK; in chat e nel diario resta la prima.
-        if (res.ripetuta) { results.push({ action: a, res, rendered: { ...a } }); return; }
+        // Al modello torna che aspetta già l'OK; in chat e nel diario resta la prima, e il nodo aperto in diretta non l'aspetta più.
+        if (res.ripetuta) {
+          results.push({ action: a, res, rendered: { ...a } });
+          push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
+          return;
+        }
         const rendered = { ...a };
         delete rendered._argsError;
         // Azione sospesa in attesa di conferma (#146.2): il client renderizza il
