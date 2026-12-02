@@ -92,7 +92,7 @@ test('linguetta col titolo lunghissimo, con markup ed emoji: riga tagliata a vis
 
 test('menu del tasto «nuova scheda»: a riposo la riga non è vuota e il nome non sposta niente', async ({ app, shell }) => {
   await shell.evaluate(() => {
-    const el = document.querySelector('#newTab, .new-tab, [data-role="new-tab"], #newBtn, #new-tab');
+    const el = document.getElementById('tab-new');
     const r = el.getBoundingClientRect();
     el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: Math.round(r.left + 5), clientY: Math.round(r.top + 5) }));
   });
