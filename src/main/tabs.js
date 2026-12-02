@@ -3617,6 +3617,15 @@ class TabManager {
       const NE = globalThis.SN_NET_ERROR;
       if (!NE) return;
       const failed = failedUrl || tab.url || '';
+      // Un file del computer che non si carica: collegamento a un file che non c'è, ricarica dopo averlo spostato,
+      // sessione riaperta. Una pagina bianca non dice niente (#1905.3).
+      if (isMainFrame && code !== -3 && /^file:/i.test(failed) && FileDelComputer.inSessioneDiFile(wc)) {
+        tab.url = failed;
+        const p = FileDelComputer.percorsoDi(failed);
+        const c = p && require('node:fs').existsSync(p) ? 'illeggibile' : 'assente';
+        try { if (!wc.isDestroyed()) wc.loadURL(NE.buildUrl(failed, NE.FILE_CODE, c)); } catch (_) {}
+        return;
+      }
       if (!NE.shouldShowErrorPage({ code, failedUrl: failed, isMainFrame })) {
         // Fermato (Esc) o diventato uno scaricamento: quel «Riprova» non ha un esito da contare.
         if (isMainFrame && tab._riprova && tab._riprova.wc === wc) tab._riprova = null;
