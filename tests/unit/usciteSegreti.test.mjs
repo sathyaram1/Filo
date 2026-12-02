@@ -1512,13 +1512,13 @@ test('i segreti scritti dall’utente restano suoi dopo un riavvio, e sul disco 
 
 // #810.28 — «l'ha scritto l'utente» si decide allo stesso modo nella sessione e dopo un riavvio: la password, il codice o
 // il token scritti nudi in un campo, che il sito rimette in pagina con la sua etichetta, restano suoi anche dopo.
-for (const [nome, scritto, pagina, valore] of [
-  ['la password', 'Zq7#mR42kLp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp'],
-  ['la password fra parentesi', 'nota (Zq7#mR42kLp).', 'La tua password: Zq7#mR42kLp', 'Zq7#mR42kLp'],
-  ['il codice', '583920', 'Il tuo codice di verifica è 583920', '583920'],
-  ['il token', 'ghx8Kq2LmPz7Rt4WvB9n', 'Authorization: Bearer ghx8Kq2LmPz7Rt4WvB9n', 'ghx8Kq2LmPz7Rt4WvB9n'],
+for (const [nome, scritto, pagina, valore, altro] of [
+  ['una password', 'Zq7#mR42kLp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  ['una password fra parentesi', 'nota (Zq7#mR42kLp).', 'La tua password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  ['un codice', '583920', 'Il tuo codice di verifica è 583920', '583920', '583917'],
+  ['un token', 'ghx8Kq2LmPz7Rt4WvB9n', 'Authorization: Bearer ghx8Kq2LmPz7Rt4WvB9n', 'ghx8Kq2LmPz7Rt4WvB9n', 'ghx8Kq2LmPz7Rt4WvBx9'],
 ]) {
-  test(`${nome} scritto nudo resta dell’utente nella sessione e dopo un riavvio, quando il sito lo rimette con l’etichetta`, () => {
+  test(`scritto nudo dall’utente, resta suo nella sessione e dopo un riavvio quando il sito lo rimette con l’etichetta: ${nome}`, () => {
     const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
     const router = X.fonteDallaPagina('router.example');
     const letto = () => SL.tutti().map((x) => x.valore.toLowerCase()).includes(valore.toLowerCase());
