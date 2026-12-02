@@ -28,7 +28,10 @@
     gruppo: 100,
     collegamenti: 20,
     idCollegamento: 200,
-    testoTurno: 10000,
+    testoTurno: TESTO_TURNO,
+    // Le parole d'agente che il server chiude in un turno con una cornice sua (doppione, Ricevuti, risposta col
+    // principio): alla cornice restano 500 caratteri, così il tetto dichiarato è quello che vale (#2783.2).
+    paroleNelTurno: TESTO_TURNO - 500,
     conversazioneByte: 300 * 1024,
     aperteBiglietto: 20,
     principio: 2000,
