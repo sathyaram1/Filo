@@ -1071,8 +1071,9 @@ async function main() {
     //    Actions, a ogni fusione su main: qui serve il segnale rapido.
     const memoria = memoriaSpecVerdi(ROOT, shaProvato);
     if (blocking.length) {
-      if (!runSpecsALotti(blocking, `Spec delle aree toccate (${blocking.length})`, albero, memoria, corsa.fase)) {
+      if (!runSpecsALotti(blocking, `Spec delle aree toccate (${blocking.length})`, albero, memoria, corsa.fase, tetto)) {
         console.error('\n✗ Spec rossi: non pubblico. Sistema e rilancia.');
+        if (tetto && tetto.rimasti.length) console.error(`  Al tetto del lancio (${tetto.minuti} minuti) restavano ancora ${tetto.rimasti.length} spec da correre.`);
         if (unitRossi) console.error('  Rossi anche i controlli di logica, più sopra.');
         process.exit(1);
       }
@@ -1080,10 +1081,18 @@ async function main() {
     if (informative.length) {
       // Rossi noti su questa macchina (tests/rossi-noti.json): si vedono, non
       // fermano. Se uno diventa verde, è ora di toglierlo dall'elenco.
-      const ok = runSpecsALotti(informative, `Spec fra i rossi noti (${informative.length}, non bloccano; feedback #563)`, albero, memoria, corsa.fase);
-      console.log(ok
-        ? '\n(i rossi noti toccati sono verdi qui: valuta se toglierli da tests/rossi-noti.json)'
-        : '\n(rossi noti anche su main su questa macchina: non fermano la pubblicazione)');
+      const ok = runSpecsALotti(informative, `Spec fra i rossi noti (${informative.length}, non bloccano; feedback #563)`, albero, memoria, corsa.fase, tetto);
+      if (!tetto || !tetto.rimasti.length) {
+        console.log(ok
+          ? '\n(i rossi noti toccati sono verdi qui: valuta se toglierli da tests/rossi-noti.json)'
+          : '\n(rossi noti anche su main su questa macchina: non fermano la pubblicazione)');
+      }
+    }
+    // Fermarsi da sé fra due lotti batte la morte al tetto del comando: il rilancio riparte dai verdi (#2777).
+    if (tetto && tetto.rimasti.length) {
+      console.log(`\n${testoAMeta({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: memoria ? memoria.verdi.size : 0 })}`);
+      if (unitRossi) console.error('  Rossi anche i controlli di logica, più sopra.');
+      process.exit(USCITA_A_META);
     }
     // 2b. Le prove importanti (#2501), su ogni ramo: decidono la pubblicazione, col loro tetto di durata.
     const importanti = join(albero.dir, 'scripts', 'test-importanti.mjs');
