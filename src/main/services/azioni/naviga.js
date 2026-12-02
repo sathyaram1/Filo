@@ -98,7 +98,9 @@ async function azioneNaviga(action, { sender, assistente, parole }) {
   }
   // In secondo piano l'apertura è quasi invisibile: al client va l'id della scheda, così il
   // chip in chat ci porta invece di aprirne una seconda.
-  const output = (opened && background) ? { background: true, tabId } : null;
+  // Un file dal nome quasi giusto: il modello deve sapere che ne ha aperto un altro, e dirlo (#1905.2).
+  const quasi = opened && file && action._fileRichiesto ? { richiesto: action._fileRichiesto, file: action._fileDelComputer } : null;
+  const output = (opened && (background || quasi)) ? { ...(background ? { background: true, tabId } : {}), ...quasi } : null;
   return { executed: opened, kept: true, opened, background, ...(output ? { output } : {}) };
 }
 
