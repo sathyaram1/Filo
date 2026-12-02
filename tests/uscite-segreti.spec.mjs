@@ -1611,23 +1611,30 @@ for (const [nome, nuova] of [['una chat nuova', true], ['lo scambio che la home 
 
 // #810.24 — la bozza che il sito tiene sul suo server torna nel messaggio dopo un riavvio: la carta che l'utente ci aveva
 // scritto non diventa un segreto letto quando l'assistente legge la pagina, e sul disco non c'è; il codice del sito sì.
-test('dopo un riavvio vero, la carta che l’utente aveva scritto nella bozza non diventa un segreto letto', async () => {
+// #810.28 — la password scritta nuda in un campo, che il sito rimette con l'etichetta, resta dell'utente come nella
+// sessione; e Filo si chiude prima che passino i due secondi dopo l'ultimo tasto: la conserva l'ultimo passaggio all'uscita.
+test('dopo un riavvio vero, la carta della bozza e la password scritta nuda appena prima di chiudere non diventano segreti letti', async () => {
   test.setTimeout(150_000);
   let bozza = '';
+  let nota = '';
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const server = createServer((req, res) => {
     if (req.method === 'POST') {
       let corpo = '';
       req.on('data', (c) => { corpo += c; });
-      req.on('end', () => { bozza = corpo; res.end('ok'); });
+      req.on('end', () => { if (req.url === '/nota') nota = corpo; else bozza = corpo; res.end('ok'); });
       return;
     }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(`<!doctype html><html><head><title>Posta</title></head><body style="padding:40px;font:16px sans-serif">
       <h1>Nuovo messaggio</h1>${campoDelSito('264087')}<br><label for="m">Messaggio</label>
-      <textarea id="m" rows="4" cols="60">${bozza.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</textarea>
-      <script>document.getElementById('m').addEventListener('input', (e) => fetch('/bozza', { method: 'POST', body: e.target.value }));</script>
+      <textarea id="m" rows="4" cols="60">${esc(bozza)}</textarea><br><label for="n">Nota per il wifi</label>
+      <input id="n" value="${esc(nota)}">${nota ? `<p>Password: ${esc(nota)}</p>` : ''}
+      <script>document.getElementById('m').addEventListener('input', (e) => fetch('/bozza', { method: 'POST', body: e.target.value }));
+      document.getElementById('n').addEventListener('input', (e) => fetch('/nota', { method: 'POST', body: e.target.value }));</script>
       </body></html>`);
   });
+  const password = 'Zq7#mR42kLp';
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/posta`;
   const userData = cartellaTemporanea('filo-bozza-');
