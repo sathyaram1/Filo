@@ -205,14 +205,6 @@ function schedaPerPermessi(wc) {
 // pagina filo:// NON singleton è la nuova scheda (`filo://newtab/`): di quella
 // se ne vogliono quante se ne aprono. La chiave d'identità è host+path (query
 // e hash esclusi: un ?highlight non rende la pagina "un'altra pagina").
-// Chromium tiene lo zoom per sito: la chiave del suo evento è l'host, e per le pagine di Filo il loro indirizzo.
-function ospiteDelloZoom(url) {
-  try {
-    const u = new URL(String(url || ''));
-    return u.protocol === 'filo:' ? `filo://${u.hostname}` : u.hostname.replace(/^www\./, '');
-  } catch (_) { return ''; }
-}
-
 function filoSingletonKey(url) {
   const s = String(url || '');
   if (!s.startsWith('filo://')) return null;
