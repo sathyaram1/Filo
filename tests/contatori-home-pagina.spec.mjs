@@ -198,9 +198,13 @@ test('lo zoom che Filo ritrova su un sito si conta quando torna, e riportato al 
   test.setTimeout(60_000);
   const siti = await dueSiti();
   try {
-    await openTab(`${siti.a}/uno`);
+    const pagina = await openTab(`${siti.a}/uno`);
     expect(await voce(app, 'automatismo_fatto', 'zoom_ricordato'), 'la prima visita non ha uno zoom da ritrovare').toBe(0);
-    await schedaWeb(app, 'tab.view.webContents.setZoomLevel(2);');
+    // Coi tasti, come l'utente: lo zoom torna dalla memoria di Filo, non da quella di Chromium (#2815.2).
+    await pagina.bringToFront();
+    await pagina.locator('body').click();
+    await pagina.keyboard.press('Control+=');
+    await expect.poll(() => schedaWeb(app, 'return tab.view.webContents.getZoomLevel();')).toBeGreaterThan(0);
     await schedaWeb(app, 'tm.navigate(tab.id, a);', `${siti.b}/due`);
     await expect.poll(() => schedaWeb(app, 'return tab.view.webContents.getURL();')).toContain('sito-pubblico.test');
     // Un'altra pagina dello stesso sito, nella stessa visita, non è uno zoom ritrovato.
