@@ -2112,19 +2112,26 @@
   function pannelloSenzaEsito(a, chat, { no = false, motivo = '', gruppo = null, activity = null } = {}) {
     const E = global.SN_ESITO;
     const type = String((a && a.type) || '').toUpperCase();
-    let d = { riga: '', parti: null };
-    try { d = E.domandaDi({ ...a, _confirm: null }); } catch (_) { d = { riga: '', parti: null }; }
-    const voce = {
-      type, esito: E.FALLITO, riga: d.riga, ...(d.parti ? { parti: d.parti } : {}),
-      ...(no ? { motivo: E.MOTIVO_NO, no: true } : { motivo: String(motivo || '').slice(0, 200), riprova: true }),
-    };
     // Il no cambia il turno come al bottone: il modello della scheda lo legge, invece del pannello che aspetta (#1685.5).
     if (no) a._rifiutata = true;
     else delete a._rifiutata;
-    a._voce = { ...voce };
-    try { archiviaAzione(type, [], a, { chat, voce }); } catch (_) {}
-    rigaDellaRisposta(activity, a, voce);
-    proseguiQuandoLibero(chat, { ...voce }, gruppo, a);
+    // La domanda è quella del popup che il main ha preparato (`_confirm`): la pagina non ha le parole delle azioni, e
+    // senza la ripresa diceva il nome interno invece della domanda della conversazione salvata (#2794.1).
+    let voce = null;
+    if (no) {
+      // Il no si scrive come al bottone, con la stessa voce.
+      try { voce = E.voceArchivio(a); } catch (_) { voce = null; }
+    } else {
+      let d = { riga: '', parti: null };
+      try { d = E.domandaDi(a); } catch (_) { d = { riga: '', parti: null }; }
+      voce = { type, esito: E.FALLITO, riga: d.riga, ...(d.parti ? { parti: d.parti } : {}), motivo: String(motivo || '').slice(0, 200), riprova: true };
+    }
+    if (voce) {
+      a._voce = { ...voce };
+      try { archiviaAzione(type, [], a, { chat, voce: { ...voce, proposta: primaRigaConferma(a) } }); } catch (_) {}
+      rigaDellaRisposta(activity, a, voce);
+    }
+    proseguiQuandoLibero(chat, voce ? { ...voce } : null, gruppo, a);
   }
 
   // Come chiedere lo dice la regola di autonomia del main (#530), mai il pannello. Senza risposta: la parola.
