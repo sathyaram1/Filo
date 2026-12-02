@@ -4802,7 +4802,8 @@ class TabManager {
   _seguiRifiutiDiChromium(wc) {
     AperturaRifiutata.segui(wc, {
       paginaWeb: (w) => /^https?:/i.test(urlDellaPagina(w)),
-      gestoDa: (w) => (Permessi.gestoEntro(w, Permessi.GESTO_MS) ? w._filoGestoAlle : 0),
+      // L'inizio del gesto (il tasto o il pulsante premuto): quello che il gesto fa accadere viene dopo.
+      gestoDa: (w) => (Permessi.gestoEntro(w, Permessi.GESTO_MS) ? Math.min(w._filoGestoVeroAlle || Infinity, w._filoGestoAlle) : 0),
       suApertura: (w, url) => {
         if (!Permessi.gestoPerUnAvviso(w)) return;
         avvisaIndirizzoFermato(url, this.win, urlDellaPagina(w));
