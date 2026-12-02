@@ -158,7 +158,6 @@
   // disco devono vedere lo stesso file (#1499).
   function pulisciPercorso(percorso) {
     if (!global.SN_URL_NAV && typeof require === 'function') require('./urlNav.js');
->>>>>>> 3aa969ae55
     return global.SN_URL_NAV.pulisciPercorso(percorso);
   }
 
