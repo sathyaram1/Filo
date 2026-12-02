@@ -4005,6 +4005,12 @@ class TabManager {
         this._senzaRete(tab, url);
         return { action: 'deny' };
       }
+      if (this._fileDaFile(tab, url)) {
+        // Senza un clic la pagina non apre schede, come i siti: «Apri» sull'avviso la apre (openBlockedPopup).
+        if (this.security.blockPopups && !Permessi.perUnaFinestra(wc, url, referrer)) this._notifyPopupBlocked(tab.id, url, wc);
+        else this._apriFileDaFile(tab, url, { activate: disposition !== 'background-tab' });
+        return { action: 'deny' };
+      }
       // SICUREZZA: nega l'apertura (window.open / target=_blank) verso schemi
       // non-web — stessa difesa di will-navigate (file:// → leak NTLM, ecc.).
       // mailto:/tel:/sms: vengono consegnati all'OS invece di essere ignorati.
