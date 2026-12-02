@@ -236,7 +236,7 @@ test('la conferma prima della lettura giudica il percorso pulito come lo legge l
   for (const s of ['`\\\\server-esterno\\condivisa\\conto.pdf`', '«\\\\server-esterno\\condivisa\\conto.pdf»', '“\\\\server-esterno\\condivisa\\conto.pdf”',
     '<\\\\server-esterno\\condivisa\\conto.pdf>', 'file://server-esterno/condivisa/conto.pdf', '"file://server-esterno/condivisa/conto.pdf"']) {
     assert.deepEqual(giudizio(s), rete, s);
-    assert.equal(DR.percorsoDelFile(s), null, `la lettura non contatta il server: ${s}`);
+    assert.equal(DR.percorsoDelFile(s, { win: true, reti: () => [] }), null, `la lettura non contatta il server: ${s}`);
   }
 });
 
