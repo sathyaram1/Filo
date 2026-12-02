@@ -206,11 +206,13 @@ test('una carta di destra lasciata sul «+» ci va, lasciata su un posto ci va, 
 test('a parole una voce del computer si nasconde e si rimette; nascosta, per Filo sta nel «+», e spostata torna a vedersi', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await casa(app);
+  // L'esito che il modello legge dopo la mossa: «Eseguita: {…}».
   const esito = async () => {
     const chiamate = await chiamateAlModello(app);
     const msgs = chiamate[chiamate.length - 1] || [];
     const t = [...msgs].reverse().find((m) => m.role === 'tool');
-    return t ? JSON.parse(t.content) : null;
+    const testo = t ? String(t.content) : '';
+    return JSON.parse(testo.slice(testo.indexOf('{'), testo.lastIndexOf('}') + 1));
   };
   const visibile = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).homeSistema.batteria);
   const scambio = async (argomenti, testo) => {
