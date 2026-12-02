@@ -360,7 +360,7 @@
   // una fine persa fa entrare nel calendario un evento più corto. Sentinella: tests/unit/esitiInArchivio.test.mjs.
   const CAMPI_EVENTO = ['data', 'ora', 'titolo', 'dettagli', 'luogo', 'dataFine', 'oraFine', 'durataMin', 'quando',
     'durata_min', 'data_fine', 'ora_fine'];
-  // Le note restano come le ha la proposta, a capo compresi: il tetto è largo sopra quello del calendario, che vale.
+  // Le note restano come le ha la proposta, a capo compresi (#2794.1): il tetto che conta è del calendario (verifica).
   const noteEvento = (s) => {
     const t = s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim();
     return t.length > MAX_AZIONE ? `${t.slice(0, MAX_AZIONE - 1)}…` : t;
