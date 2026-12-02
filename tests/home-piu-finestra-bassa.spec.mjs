@@ -107,6 +107,73 @@ test('#2786.1 — con la finestra alta il «+» aperto non fa scorrere la colonn
   expect(await page.locator('#right').evaluate((c) => c.scrollTop)).toBe(0);
 });
 
+// #2786.2 — con tutti i tasti nel «+» il pannello aperto più il «+» non entrano nella colonna: la salita si ferma al «+»,
+// che è la X, e la X resta in vista anche se l'ultima riga del pannello resta sotto il bordo.
+test('#2786.2 — su una finestra bassa con tanti tasti nel «+» la colonna sale solo fino al «+»', async ({ app }) => {
+  const page = await casaBassa(app, 520);
+  const ids = await page.locator('.dash-altro-griglia.vista .dash-altro-app[data-id]:not(#altroPiu)')
+    .evaluateAll((bs) => bs.map((b) => b.dataset.id));
+  for (const id of ids) {
+    await page.locator(`.dash-altro-griglia.vista .dash-altro-app[data-id="${id}"]`).first().focus();
+    await page.keyboard.press('Delete');
+    await expect(page.locator(`.dash-altro-griglia.vista .dash-altro-app[data-id="${id}"]`)).toHaveCount(0);
+  }
+  const piu = page.locator('#altroPiu');
+  await expect(piu).toHaveText(new RegExp(String(ids.length)));
+  await piu.click();
+  await expect(page.locator('#altroFuori')).toBeVisible();
+  const misura = () => page.evaluate(() => {
+    const c = document.getElementById('right').getBoundingClientRect();
+    return {
+      piu: document.getElementById('altroPiu').getBoundingClientRect().top - c.top,
+      oltre: document.getElementById('altroFuori').getBoundingClientRect().bottom - c.bottom,
+    };
+  });
+  // Il tetto scatta davvero: il pannello non entra tutto, e la colonna si ferma col «+» al bordo in alto.
+  await expect.poll(async () => Math.round((await misura()).piu)).toBe(0);
+  expect((await misura()).oltre).toBeGreaterThan(0);
+  expect(await scoperto(piu)).toBe(true);
+  await page.screenshot({ path: join(SHOTS, '2786-2-piu-pieno-bassa.png') });
+  // La X è lì: un clic la chiude.
+  await piu.click();
+  await expect(page.locator('#altroFuori')).toBeHidden();
+});
+
+// #2786.2 — la salita segue le animazioni come il resto di Filo: tolte nelle Preferenze, o nel sistema, è immediata.
+test('#2786.2 — senza animazioni (Preferenze o sistema) la colonna sale di colpo all’apertura del «+»', async ({ app }) => {
+  const page = await casaBassa(app, 520);
+  await nelPiu(page, ['bacheca', 'impostazioni', 'profilo', 'cronologia']);
+  // Nello stesso istante del clic: con lo scorrimento morbido la colonna sarebbe ancora ferma.
+  const salitaAlClic = () => page.evaluate(() => {
+    const col = document.getElementById('right');
+    col.scrollTop = 0;
+    const p = document.getElementById('altroPiu');
+    if (p.getAttribute('aria-expanded') === 'true') p.click();
+    p.click();
+    return col.scrollTop;
+  });
+  const prefs = (motion) => app.evaluate(async (_, m) => globalThis.__filoHandlers.handleMessage(
+    { type: globalThis.SN_MSG.MSG.UPDATE_SETTINGS, settings: { themeTokens: { motion: m } } },
+    { url: 'filo://preferences/preferences.html' },
+  ), motion);
+  const motion = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--sn-motion').trim());
+
+  // Con le animazioni la salita è morbida: al clic la colonna è ancora ferma, poi arriva.
+  expect(await salitaAlClic()).toBe(0);
+  await expect.poll(() => scoperto(fuori(page, 'profilo'))).toBe(true);
+
+  await prefs('0');
+  await expect.poll(motion, { timeout: 5_000 }).toBe('0');
+  expect(await salitaAlClic()).toBeGreaterThan(0);
+  expect(await scoperto(fuori(page, 'profilo'))).toBe(true);
+
+  await prefs(null);
+  await expect.poll(motion, { timeout: 5_000 }).not.toBe('0');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await salitaAlClic()).toBeGreaterThan(0);
+  expect(await scoperto(fuori(page, 'profilo'))).toBe(true);
+});
+
 // #2798 — il tasto destro su un tasto della griglia apre il menu e la colonna resta dov'è. Il gesto si fa col mouse vero:
 // `locator.click` su un tasto che si sta muovendo (la sua transizione al fuoco) riprova scorrendo la colonna da sé.
 test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia non fa scorrere la colonna', async ({ app }) => {
