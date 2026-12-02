@@ -638,6 +638,7 @@
     durataMs,
     motionFactor,
     motionMs,
+    durataAnimazione,
     scrollBehavior,
     FACTOR_MAX,
     sanitize,
