@@ -33,3 +33,22 @@ test('le finestre normali ne condividono una, ogni incognito ne ha una sua', () 
   assert.equal(incognito.livello('condiviso.it'), null);
   assert.equal(ZoomPerSito.crea().livello('condiviso.it'), null);
 });
+
+// #2815.2 — Chi annota e chi rimette chiedono tutti e due qui: le due strade non possono divergere.
+test('hanno la memoria solo i siti, con la stessa chiave del registro dei cambi', () => {
+  const { ospiteDelSito, ospiteDelloZoom } = ZoomPerSito;
+  assert.equal(ospiteDelSito('https://www.esempio.it/a?b=1'), 'esempio.it');
+  assert.equal(ospiteDelSito('HTTP://esempio.it:8080/'), 'esempio.it');
+  assert.equal(ospiteDelSito('https://www.esempio.it/'), ospiteDelloZoom('https://www.esempio.it/x'));
+  for (const url of ['filo://newtab/', 'file:///tmp/a.html', 'data:text/html,ciao', 'about:blank', '', null, 'non un indirizzo']) {
+    assert.equal(ospiteDelSito(url), '', String(url));
+  }
+  assert.equal(ospiteDelloZoom('filo://preferences/preferences.html'), 'filo://preferences');
+});
+
+test('tabs.js non decide da sé quali pagine hanno la memoria dello zoom', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const sorgente = await readFile(new URL('../../src/main/tabs.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(sorgente, /\? *ospiteDelloZoom\(/, 'il filtro dei siti sta in ospiteDelSito');
+  assert.doesNotMatch(sorgente, /function ospiteDelloZoom/);
+});
