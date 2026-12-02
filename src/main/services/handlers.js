@@ -806,12 +806,16 @@ Registro.collega({
   // Lo zoom di un sito vale per la sua sessione: un annullo dell'incognito non tocca le finestre normali.
   zoomSu: async (host, percentuale) => {
     const incognito = require('../shim/storage').inIncognito();
-    for (const w of BrowserWindow.getAllWindows()) {
-      const tm = w._filoTabs;
-      if (!tm || typeof tm.zoomSulSito !== 'function' || !!w._filoIncognito !== incognito) continue;
+    const finestre = BrowserWindow.getAllWindows()
+      .map((w) => (!!w._filoIncognito === incognito ? w._filoTabs : null))
+      .filter((tm) => tm && typeof tm.zoomSulSito === 'function');
+    for (const tm of finestre) {
       if (await tm.zoomSulSito(host, percentuale)) return true;
     }
-    return false;
+    // Nessuna scheda del sito aperta: lo zoom vive nella memoria, e l'annullo rimette quella (#2815.2).
+    let fatto = false;
+    for (const tm of finestre) if (tm.zoomRicordatoSulSito(host, percentuale)) fatto = true;
+    return fatto;
   },
   disposizioneIcone: (cambia, { mossa } = {}) => require('./layoutIcone').riscrivi(cambia, { incognito: require('../shim/storage').inIncognito(), mossa }),
   annuncia: (ids) => broadcastToFiloPages({ type: MSG.CAMBI_AGGIORNATI, ids }),
