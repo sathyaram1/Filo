@@ -492,7 +492,7 @@ test('tasto destro sulla scheda: «Resta connesso qui» porta l\'accesso nel pos
     await expect(vista.locator('.shell-notif.show', { hasText: 'Resti connesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
     await cliccaNelSito(app, sito.a);
 
-    await scegliNelMenu(app, shell, 'Non restare connesso', async () => (await fidati(app)).length === 0);
+    await scegliNelMenu(app, shell, 'Non tenere l\'accesso', async () => (await fidati(app)).length === 0);
     await expect.poll(() => partizioneDi(app, `${sito.a}/`)).toMatch(/^filo-priv-127\.0\.0\.1(~\d+)?$/);
     await expect(vista.locator('.shell-notif.show', { hasText: 'l\'accesso finisce qualche minuto dopo' })).toBeVisible({ timeout: 10_000 });
     let snap = await shell.evaluate(() => window.filoShell.tabs.snapshot());
@@ -545,7 +545,7 @@ test('in Automatico niente proposta; la voce del menu protegge il sito incorpora
 
     await apri(app, shell, `${sito.a}/home`);
     await dentro(app, `${sito.a}/home`);
-    await scegliNelMenu(app, shell, 'Non restare connesso', async () => (await fidati(app)).length === 0);
+    await scegliNelMenu(app, shell, 'Non tenere l\'accesso', async () => (await fidati(app)).length === 0);
     await expect(vista.locator('.shell-notif.show', { hasText: 'tengono i cookie solo per la visita' })).toBeVisible({ timeout: 10_000 });
     await chiudiScheda(app, shell, sito.a);
     expect(await declassato()).toBe(true);
@@ -554,7 +554,7 @@ test('in Automatico niente proposta; la voce del menu protegge il sito incorpora
     await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { cookies: { loggedSites: ['127.0.0.1'] } } }));
     await apri(app, shell, `${sito.a}/home`);
     await expect.poll(voce).toEqual({ sito: '127.0.0.1', fidato: true });
-    await scegliNelMenu(app, shell, 'Non restare connesso', async () => (await entrati()).length === 0);
+    await scegliNelMenu(app, shell, 'Non tenere l\'accesso', async () => (await entrati()).length === 0);
     expect(await fidati(app)).toEqual([]);
     await expect.poll(voce).toEqual({ sito: '127.0.0.1', fidato: false });
     await chiudiScheda(app, shell, sito.a);
