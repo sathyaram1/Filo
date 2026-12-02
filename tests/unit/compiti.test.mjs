@@ -259,12 +259,12 @@ const PULITO = { nome: 'Revisione delle domande', testo: 'Leggi le domande.', gi
 
 test('ricorrenti: l\'elenco va a ownerCompiti e torna coi ricorrenti, gli ambiti e l\'ora del server', async () => {
   const ambiti = A.elenco();
-  rispondi = () => ({ status: 200, body: { result: { ok: true, adesso: 7, ricorrenti: [{ id: 'r1', nome: 'x' }], ambiti } } });
+  rispondi = () => ({ status: 200, body: { result: { ok: true, adesso: 7, ricorrenti: [{ id: 'r1', nome: 'x' }], ambiti, scala: SCALA } } });
   const r = await chiama({ type: MSG.RICORRENTI_ELENCO });
   assert.deepEqual(ricevute.map((x) => [x.path, x.data]), [['/ownerCompiti', { op: 'ricorrenti' }]]);
-  assert.deepEqual(r, { ok: true, adesso: 7, ricorrenti: [{ id: 'r1', nome: 'x' }], ambiti });
+  assert.deepEqual(r, { ok: true, adesso: 7, ricorrenti: [{ id: 'r1', nome: 'x' }], ambiti, scala: SCALA });
   rispondi = () => ({ status: 200, body: { result: { ok: true } } });
-  assert.deepEqual(await chiama({ type: MSG.RICORRENTI_ELENCO }), { ok: true, adesso: 0, ricorrenti: [], ambiti: [] }, 'una risposta monca non diventa un errore della pagina');
+  assert.deepEqual(await chiama({ type: MSG.RICORRENTI_ELENCO }), { ok: true, adesso: 0, ricorrenti: [], ambiti: [], scala: null }, 'una risposta monca non diventa un errore della pagina');
 });
 
 test('ricorrenti: il salvataggio rifiuta prima del server quello che il server rifiuterebbe; il resto passa ripulito', async () => {
