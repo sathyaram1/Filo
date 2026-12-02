@@ -117,7 +117,48 @@
     }
     const sinistra = unici(lista(r.sinistra).filter(chiaveValida)).slice(0, TETTO_ORDINE);
     const nascoste = unici(lista(r.nascoste).filter(chiaveValida)).slice(-TETTO_NASCOSTE);
-    return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste };
+    const assenti = unici(lista(r.assenti).filter((id) => DAL_COMPUTER.includes(id)));
+    return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste, assenti };
+  }
+
+  // Le voci che il computer non dice (`assenti`, scritte dalla home a ogni lettura) tengono il loro posto nella griglia
+  // salvata ma non si vedono e non lasciano un buco (#2781.2): la home, le mosse e Filo contano i posti di questa.
+  function vistaDi(l) {
+    const g = l.griglia.filter((id) => !l.assenti.includes(id));
+    return [...g, ...new Array(CELLE - g.length).fill(null)];
+  }
+  const vista = (raw) => vistaDi(normalizza(raw));
+
+  // Dopo una mossa la griglia vista torna salvata: ogni voce assente rientra nel suo posto della vista di prima, e per
+  // farle spazio cade un posto vuoto dal fondo. Tornata, la voce riprende quel posto e chi la seguiva scala di uno.
+  function salvataDa(vistaNuova, l) {
+    const rientri = [];
+    let p = 0;
+    for (const id of l.griglia) {
+      if (id && l.assenti.includes(id)) rientri.push([p, id]);
+      else p += 1;
+    }
+    const g = [];
+    vistaNuova.forEach((id, i) => {
+      for (const [q, v] of rientri) if (q === i) g.push(v);
+      g.push(id);
+    });
+    for (const [q, v] of rientri) if (q >= vistaNuova.length) g.push(v);
+    while (g.length > CELLE && g.includes(null)) g.splice(g.lastIndexOf(null), 1);
+    return g;
+  }
+  // Una mossa sulla griglia si fa su quella che si vede. → [layout, errore?]
+  function inVista(l, fai) {
+    const [n, errore] = fai({ ...l, griglia: vistaDi(l) });
+    return errore ? [l, errore] : [{ ...n, griglia: salvataDa(n.griglia, l) }];
+  }
+
+  // Le voci del computer nascoste che stanno nel «+», per la home e per Filo: quelle che il computer dice, secondo
+  // l'ultima lettura registrata. `visibili`: SN_SISTEMA.vociVisibili.
+  function vociNelPiu(raw, visibili) {
+    const l = normalizza(raw);
+    const v = visibili && typeof visibili === 'object' ? visibili : {};
+    return ID_SISTEMA.filter((id) => v[id] === false && !l.assenti.includes(id));
   }
 
   function senzaAccenti(s) {
