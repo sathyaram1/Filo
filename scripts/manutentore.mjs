@@ -254,7 +254,7 @@ export function rigaOrdine(numeri, indice, pronti = undefined) {
 }
 
 const PERCHE_PROGRAMMA = Object.freeze({
-  ordine: 'nell\'ordine', partito: 'partito', priorita_3: 'priorità 3', numero_chiesto: 'chiesto per numero',
+  ordine: 'nell\'ordine', partito: 'partito', priorita_3: 'priorità 3',
   attesa: 'lo aspetta', fratello: 'fratello che va prima di', padre: 'padre di', domanda: 'lo aspetta una domanda di',
 });
 
