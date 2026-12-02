@@ -17,6 +17,7 @@
         { testo: 'Nel tasto destro dell\'avviso «Scheda bloccata», «Sblocca e chiudi» ha la X come sulla linguetta. Nella barra laterale «Salva per dopo» e «Nuova scheda» si leggono col loro nome intero, e nei Mazzi «Sostituisci con…» ha il suo disegno.', segnalazione: 2555 },
         { testo: 'Un file del computer aperto in una scheda che non c\'è più, perché spostato o cancellato, ora dice «File non trovato» invece di restare bianco, e «Riprova» lo riapre appena lo rimetti al suo posto. Col file aperto davanti puoi chiedere a Filo cosa dice, che sia un PDF o una pagina coi numeri scritti da uno script.', segnalazione: 1905 },
         { testo: 'Hanno il menu a icone anche il tasto destro sull\'avviso di un sito pericoloso, sulla scritta che compare quando un sito va a schermo intero, sulla proposta della tua email in un campo di accesso e su un file del pannello dei download.', segnalazione: 2555 },
+        { testo: 'Nella home le app non hanno più buchi in mezzo quando il computer non ha il Bluetooth, la batteria o il volume. Chiedere a Filo di togliere o rimettere la connessione funziona con qualunque nome, e una voce del computer nascosta che gli chiedi di spostare torna a vedersi.', segnalazione: 2781 },
       ],
     },
     {

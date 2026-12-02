@@ -79,12 +79,17 @@ un file scaricato) viaggia con la sua provenienza, come l'esito di un comando.
   di una griglia sola, senza titolo e senza colori diversi: tre colonne per sette righe, venti posti (`griglia`,
   null è un posto vuoto voluto) e il «+» nel ventunesimo. `sposta` porta un'app in un posto (`cella`, il posto di
   `prima`, o un `verso` di una riga o di un posto) e chi c'era prende il posto lasciato, così nient'altro si muove;
-  `togli` la mette nel «+» (`riposti`), `aggiungi` nel primo posto libero. I posti si vedono, leggeri, solo mentre
-  si trascina qualcosa che ci può andare. Le voci del computer si mostrano e si nascondono con `homeSistema`, che
-  decide anche se il main le legge: messe nel «+» si nascondono, e il «+» le rimette (anche la chat, `CARTA_HOME`,
-  passa da lì). Il «+» non è un tasto: non si trascina e non ha mosse, perché è la strada di ritorno garantita.
-  Aperto, mostra tutto quello che è fuori vista. A parole un'app si riconosce solo dai suoi `nomi`, mai dal titolo
-  («Download» detto in chat è lo scaricamento a sinistra), e una voce del computer solo dal nome intero.
+  `togli` la mette nel «+» (`riposti`), `aggiungi` (o `sposta` senza posto, da fuori) nel primo posto libero. Colonne
+  e posti sono `COLONNE` e `CELLE`: il CSS e lo strumento del modello li leggono da lì. I posti si vedono, leggeri, solo
+  mentre si trascina qualcosa che ci può andare. Le voci del computer si mostrano e si nascondono con `homeSistema`,
+  che decide anche se il main le legge: messe nel «+» si nascondono, e il «+» le rimette (anche la chat, `CARTA_HOME`,
+  passa da lì); spostate in un posto, anche a parole, tornano a vedersi. Nascoste, per il modello stanno nel «+» col
+  posto vuoto (`descrivi` con `nascoste`). Quelle che legge il computer prendono un posto solo quando il computer le
+  dice (mossa `colloca`, dalla home): una che manca non lascia un buco fra le altre (#2781.1). Il «+» non è un tasto:
+  non si trascina e non ha mosse, perché è la strada di ritorno garantita. Aperto, mostra tutto quello che è fuori
+  vista. A parole un'app si riconosce solo dai suoi `nomi`, mai dal titolo («Download» detto in chat è lo
+  scaricamento a sinistra), e una voce del computer solo dal nome intero. Voci e nomi stanno in `SN_SISTEMA.CATALOGO`
+  (`src/shared/sistema.js`): griglia, Preferenze e pagina li prendono da lì.
 - **La ricerca prende la colonna, non un livello sopra.** Il tasto della ricerca la ridisegna (campo in cima,
   risultati sotto) e la lente in cima è il tasto stesso che la chiude; il risultato scelto si mostra al centro, nel filo.
 - **Una carta nuova si aggiunge al catalogo.** `CARTE` e `APP` in `src/shared/carteHome.js`: chi aveva

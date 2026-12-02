@@ -7,8 +7,9 @@ import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { home, modelloFinto } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(ROOT, 'tests', '.shots');
@@ -47,12 +48,15 @@ const posti = (page) => page.evaluate(() => [...document.querySelectorAll('#altr
   .map((c) => { const a = c.querySelector(':scope > [data-id]'); return a ? a.dataset.id : null; }));
 
 // Trascina col mouse, fermandosi a metà strada per guardare i posti.
-async function trascina(page, da, a, aMeta) {
+// `presa`: il punto da cui la si prende, dall'angolo in alto a sinistra (di serie il centro).
+async function trascina(page, da, a, aMeta, presa) {
   const s = await da.boundingBox();
   const t = await a.boundingBox();
-  await page.mouse.move(s.x + s.width / 2, s.y + s.height / 2);
+  const x0 = s.x + (presa ? presa.x : s.width / 2);
+  const y0 = s.y + (presa ? presa.y : s.height / 2);
+  await page.mouse.move(x0, y0);
   await page.mouse.down();
-  for (let i = 1; i <= 8; i++) await page.mouse.move(s.x + s.width / 2 + ((t.x + t.width / 2) - (s.x + s.width / 2)) * i / 8, s.y + s.height / 2 + ((t.y + t.height / 2) - (s.y + s.height / 2)) * i / 8);
+  for (let i = 1; i <= 8; i++) await page.mouse.move(x0 + ((t.x + t.width / 2) - x0) * i / 8, y0 + ((t.y + t.height / 2) - y0) * i / 8);
   if (aMeta) await aMeta();
   await page.mouse.up();
 }
@@ -148,4 +152,101 @@ test('una voce del computer messa nel «+» si nasconde e da lì torna al suo po
   await page.locator('#sendBtn').click();
   await expect.poll(() => posto(page, 'batteria'), { timeout: 15_000 }).toBe(0);
   expect(await posto(page, 'cerca')).toBe(11);
+});
+
+// #2781.1 — una voce che il computer non dice non tiene un posto: alla prima apertura le altre stanno una dopo l'altra.
+const FISSO = { batteria: null, rete: { online: true, tipo: 'wifi', nome: 'Casa' }, bluetooth: null, volume: { livello: 40, muto: false } };
+const SENZA_VOLUME = { batteria: { livello: 42, inCarica: false, collegata: false }, rete: { online: true, tipo: 'wifi', nome: 'Casa' }, bluetooth: { acceso: true, dispositivi: ['Cuffie'] } };
+for (const [nome, lettura, ultima, attese] of [
+  ['un computer fisso senza Bluetooth', FISSO, 'volume', ['ora', 'rete', 'volume']],
+  ['un portatile che non dice il volume', SENZA_VOLUME, 'batteria', ['ora', 'rete', 'bluetooth', 'batteria']],
+]) {
+  test(`su ${nome} alla prima apertura le app stanno una dopo l'altra, senza buchi`, async ({ app }) => {
+    test.setTimeout(60_000);
+    await app.evaluate(async (_, l) => {
+      globalThis.__sistemaFinto = l;
+      await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
+    }, lettura);
+    await homeIntera(app);
+    const page = await home(app);
+    await page.reload();
+    await page.waitForLoadState('domcontentloaded');
+    await expect(cella(page, ultima)).toHaveCount(1, { timeout: 15_000 });
+    await page.screenshot({ path: join(SHOTS, `2781-1-senza-buchi-${ultima}.png`) });
+    const p = await posti(page);
+    expect(p.slice(7, 7 + attese.length + 1)).toEqual([...attese, null]);
+    expect(p.filter(Boolean)).toEqual(p.slice(0, p.filter(Boolean).length));
+  });
+}
+
+test('una carta di destra lasciata sul «+» ci va, lasciata su un posto ci va, e dal «+» torna fra le app col tasto destro', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await casa(app);
+  const carta = (id) => page.locator(`#tieni .dash-carta[data-chiave="${id}"]`);
+  // Sul «+»: non diventa un'app della griglia, sta fra quelle fuori vista.
+  // Presa dal titolo: il resto della carta delle Impostazioni rapide sono i suoi interruttori.
+  await trascina(page, carta('rapide'), page.locator('#altroPiu'), null, { x: 40, y: 12 });
+  await expect(carta('rapide')).toHaveCount(0);
+  await expect(cella(page, 'rapide')).toHaveCount(0);
+  await expect(page.locator('#altroPiu')).toHaveText(/1/);
+  // Su un posto preciso della griglia, vuoto: ci va lei e nient'altro si muove.
+  const prima = await posti(page);
+  await trascina(page, carta('editor'), celle(page).nth(17), null, { x: 40, y: 12 });
+  await expect.poll(() => posto(page, 'editor')).toBe(17);
+  expect((await posti(page)).map((x, i) => (i === 17 ? prima[i] : x))).toEqual(prima);
+  // Dal «+», il tasto destro la rimette fra le app (non nella colonna), nel primo posto libero.
+  await page.locator('#altroPiu').click();
+  await page.locator('#altroFuori .dash-altro-app[data-id="rapide"]').click({ button: 'right' });
+  await menuDi(page).scegli('Rimetti fra le app');
+  await expect.poll(() => posto(page, 'rapide')).toBe(12);
+  await expect(carta('rapide')).toHaveCount(0);
+  await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
+});
+
+test('a parole una voce del computer si nasconde e si rimette; nascosta, per Filo sta nel «+», e spostata torna a vedersi', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await casa(app);
+  // L'esito che il modello legge dopo la mossa. Dove sta ogni app glielo dice l'esito di una mossa da riprovare: lo si
+  // chiede con un nome che non c'è.
+  const esito = async () => {
+    const chiamate = await chiamateAlModello(app);
+    const msgs = chiamate[chiamate.length - 1] || [];
+    const t = [...msgs].reverse().find((m) => m.role === 'tool');
+    return t ? String(t.content) : '';
+  };
+  const visibile = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).homeSistema.batteria);
+  const scambio = async (argomenti, testo) => {
+    await modelloFinto(app, [{ toolCalls: [{ id: 'c1', name: 'CARTA_HOME', arguments: JSON.stringify(argomenti) }] }, { text: 'Fatto.' }]);
+    await page.locator('#input').fill(testo);
+    await page.locator('#sendBtn').click();
+    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBe(2);
+  };
+  const disposizione = async () => {
+    await scambio({ operazione: 'sposta', carta: 'la carta del gelato', posto: 3 }, 'sposta la carta del gelato');
+    return esito();
+  };
+
+  await scambio({ operazione: 'togli', carta: 'batteria' }, 'togli la batteria dalla home');
+  await expect(cella(page, 'batteria')).toHaveCount(0);
+  expect(await visibile()).toBe(false);
+  await expect(page.locator('#altroPiu')).toHaveText(/1/);
+  const nascosta = await disposizione();
+  expect(nascosta).toMatch(/"altro":\["Batteria"\]/);
+  expect(nascosta).toMatch(/"griglia":\[/);
+  expect(nascosta).not.toMatch(/"griglia":\[[^\]]*"Batteria"/);
+
+  await scambio({ operazione: 'rimetti', carta: 'batteria' }, 'rimetti la batteria');
+  await expect.poll(() => posto(page, 'batteria')).toBe(11);
+  expect(await visibile()).toBe(true);
+
+  // Nascosta di nuovo e poi spostata a parole: torna a vedersi nel posto chiesto, come trascinata dal «+».
+  await scambio({ operazione: 'togli', carta: 'batteria' }, 'togli la batteria');
+  await expect(cella(page, 'batteria')).toHaveCount(0);
+  await scambio({ operazione: 'sposta', carta: 'batteria', posto: 1 }, 'metti la batteria al primo posto');
+  await expect.poll(() => posto(page, 'batteria'), { timeout: 15_000 }).toBe(0);
+  expect(await visibile()).toBe(true);
+  await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
+  const spostata = await disposizione();
+  expect(spostata).toMatch(/"griglia":\["Batteria"/);
+  expect(spostata).toMatch(/"altro":\[\]/);
 });

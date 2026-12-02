@@ -234,7 +234,11 @@
     // ── home ──
     CARTA_HOME: {
       via: ['home', 'carta'],
-      description: 'togli|rimetti|sposta (verso su|giu|cima|fondo, prima_di o posto 1-20)|ripristina. Destra: editor, suggerimenti, rapide, ora…; sinistra: timer, avvisi…',
+      // I posti sono quelli della griglia: una copia a mano proporrebbe al modello posti che non esistono.
+      description: () => {
+        const H = modulo('SN_CARTE_HOME', './carteHome.js');
+        return `togli|rimetti|sposta (verso su|giu|cima|fondo, prima_di o posto 1-${H ? H.CELLE : ''})|ripristina. Destra: editor, suggerimenti, rapide, ora…; sinistra: timer, avvisi…`;
+      },
       properties: { operazione: S(), carta: S(), verso: S(), prima_di: S(), posto: I() }, required: ['operazione'],
     },
     BARRA_SITI: {

@@ -5,7 +5,16 @@
 (function (global) {
   'use strict';
 
-  const VOCI = ['ora', 'batteria', 'rete', 'bluetooth', 'volume'];
+  // Le voci del computer nella home, l'unico elenco (#2781.1): la griglia, le Preferenze, la pagina e la chat le prendono
+  // da qui, nomi a parole compresi. L'ordine è quello in cui prendono posto nella griglia. `dalComputer`: la legge il main.
+  const CATALOGO = Object.freeze([
+    { id: 'ora', titolo: 'Ora', detto: "l'ora", icona: 'timer', dalComputer: false, nomi: ['ora', 'orologio', 'data e ora'] },
+    { id: 'rete', titolo: 'Rete', detto: 'la rete', icona: 'wifi', dalComputer: true, nomi: ['rete', 'wifi', 'wi-fi', 'internet', 'connessione'] },
+    { id: 'bluetooth', titolo: 'Bluetooth', detto: 'il Bluetooth', icona: 'bluetooth', dalComputer: true, nomi: ['bluetooth'] },
+    { id: 'volume', titolo: 'Volume', detto: 'il volume', icona: 'volume', dalComputer: true, nomi: ['volume', 'audio'] },
+    { id: 'batteria', titolo: 'Batteria', detto: 'la batteria', icona: 'battery', dalComputer: true, nomi: ['batteria'] },
+  ].map((v) => Object.freeze({ ...v, nomi: Object.freeze(v.nomi) })));
+  const VOCI = Object.freeze(CATALOGO.map((v) => v.id));
   // Un SSID sta in 32 byte; un nome Bluetooth arriva a 248. Oltre, il taglio si vede.
   const NOME_MAX = 64;
   const DISPOSITIVI_MAX = 30;
@@ -286,5 +295,5 @@
       .filter((n) => typeof n === 'string' && n.trim());
   }
 
-  global.SN_SISTEMA = { VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti };
+  global.SN_SISTEMA = { CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

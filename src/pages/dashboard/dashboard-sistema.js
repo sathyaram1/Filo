@@ -4,10 +4,11 @@
 (function (global) {
   'use strict';
 
-  const ORDINE = ['ora', 'batteria', 'rete', 'bluetooth', 'volume'];
+  // Le voci e i loro nomi sono quelli di src/shared/sistema.js: li prende init(), il caricamento non tocca niente.
+  let ORDINE = [];
   // L'ora la sa la pagina; le altre le legge il main, e solo per loro la home tiene sveglio il lettore.
-  const DAL_COMPUTER = ['batteria', 'rete', 'bluetooth', 'volume'];
-  const NOMI = { ora: "l'ora", batteria: 'la batteria', rete: 'la rete', bluetooth: 'il Bluetooth', volume: 'il volume' };
+  let DAL_COMPUTER = [];
+  let NOMI = {};
   // Il main legge finché qualcuno chiede: una home in vista chiede più spesso di quanto il lettore si addormenti.
   const RICHIAMO_MS = 30 * 1000;
   const ICONA_PX = 20;
@@ -19,7 +20,8 @@
   let cambiate = null;
   let mostrateFirma = '';
   let stato = null;
-  let visibili = { ora: true, batteria: true, rete: true, bluetooth: true, volume: true };
+  // Senza scelta una voce si vede.
+  let visibili = {};
   const voci = {};
   let box = null;
   let richiamo = null;
@@ -32,6 +34,10 @@
   const descrizione = () => Sis().descrivi(stato, new Date());
 
   function init(deps) {
+    const catalogo = Sis().CATALOGO;
+    ORDINE = catalogo.map((v) => v.id);
+    DAL_COMPUTER = catalogo.filter((v) => v.dalComputer).map((v) => v.id);
+    NOMI = Object.fromEntries(catalogo.map((v) => [v.id, v.detto]));
     send = deps.send;
     MSG = deps.MSG;
     ICONS = deps.ICONS || {};

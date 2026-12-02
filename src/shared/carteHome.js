@@ -46,13 +46,12 @@
   ];
   // Le voci del computer (#873) sono app della griglia (#2781): si spostano come le altre, ma si mostrano e si nascondono
   // con l'impostazione `homeSistema`, che decide anche se il main le legge. A parole valgono solo i nomi esatti.
-  const SISTEMA = [
-    { id: 'ora', titolo: 'Ora', icona: 'timer', nomi: ['ora', 'orologio', 'data e ora'] },
-    { id: 'rete', titolo: 'Rete', icona: 'wifi', nomi: ['rete', 'wifi', 'wi-fi', 'internet'] },
-    { id: 'bluetooth', titolo: 'Bluetooth', icona: 'bluetooth', nomi: ['bluetooth'] },
-    { id: 'volume', titolo: 'Volume', icona: 'volume', nomi: ['volume', 'audio'] },
-    { id: 'batteria', titolo: 'Batteria', icona: 'battery', nomi: ['batteria'] },
-  ];
+  // L'elenco è quello di src/shared/sistema.js, che nelle pagine si carica prima di questo file.
+  if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
+  const SISTEMA = global.SN_SISTEMA.CATALOGO;
+  // Quelle che legge il computer prendono un posto solo quando il computer le dice (mossa `colloca`): una che non c'è
+  // non lascia un buco fra le altre. L'ora c'è sempre.
+  const SISTEMA_SEMPRE = SISTEMA.filter((s) => !s.dalComputer).map((s) => s.id);
   // La griglia (#2781): tre colonne per sette righe, l'ultimo posto è del «+». Un posto vuoto è un buco voluto.
   const COLONNE = 3;
   const CELLE = 20;
@@ -92,6 +91,7 @@
     const destra = unici(lista(r.destra).filter((id) => IDS.includes(id) && !tolte.includes(id)));
     for (const id of IDS) if (!destra.includes(id) && !tolte.includes(id)) destra.push(id);
     const app = [...ID_TASTI, ...tolte, ...ID_SISTEMA];
+    const daPosare = [...ID_TASTI, ...tolte, ...SISTEMA_SEMPRE];
     const griglia = new Array(CELLE).fill(null);
     let riposti;
     if (Array.isArray(r.griglia)) {
@@ -108,7 +108,7 @@
         if (app.includes(id) && i >= 0) griglia[i] = id;
       }
     }
-    for (const id of app) {
+    for (const id of daPosare) {
       if (griglia.includes(id) || riposti.includes(id)) continue;
       const i = griglia.indexOf(null);
       if (i >= 0) griglia[i] = id;
@@ -293,6 +293,7 @@
 
   const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+  const GRIGLIA_PIENA = 'la griglia è piena: prima metti un\'app nel «+»';
   const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
   // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
   const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
@@ -315,7 +316,8 @@
   }
 
   // Le mosse sulle app della griglia (tasti, voci del computer, carte tolte): «togli» le mette nel «+», «aggiungi» le
-  // riporta nel primo posto libero, «sposta» le porta in un posto (`cella`, quello di `rif` o un `verso`).
+  // riporta nel primo posto libero, «sposta» le porta in un posto (`cella`, quello di `rif` o un `verso`); senza un posto,
+  // chi è fuori dalla griglia va nel primo libero.
   // → [layout, errore?]
   function mossaGriglia(l, tipo, id, m, rif) {
     const dove = l.griglia.indexOf(id);
@@ -326,17 +328,17 @@
       return [{ ...l, griglia: l.griglia.map((x) => (x === id ? null : x)), riposti: [...l.riposti.filter((x) => x !== id), id] }];
     }
     if (tipo !== 'aggiungi' && tipo !== 'sposta') return [l, 'mossa sconosciuta'];
-    if (tipo === 'aggiungi' && cella == null && suRif == null && !m.verso) {
+    if ((tipo === 'aggiungi' || dove < 0) && cella == null && suRif == null && !m.verso) {
       if (dove >= 0) return [l];
       const libero = l.griglia.indexOf(null);
-      if (libero < 0) return [l, 'la griglia è piena: prima metti un\'app nel «+»'];
+      if (libero < 0) return [l, GRIGLIA_PIENA];
       return [posa(l, id, libero)];
     }
     if (cella != null) return [posa(l, id, cella)];
     if (suRif != null) return [posa(l, id, suRif)];
     if (m.verso === 'cima') return [posa(l, id, 0)];
     if (m.verso === 'fondo') return [posa(l, id, CELLE - 1)];
-    if (!m.verso) return [l, 'dove? serve un verso, un posto da 1 a 20 o un\'altra app della griglia'];
+    if (!m.verso) return [l, `dove? serve un verso, un posto da 1 a ${CELLE} o un'altra app della griglia`];
     if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, 'verso sconosciuto'];
     if (dove < 0) return [l, 'è nel «+»: prima va rimessa in vista'];
     const meta = dove + PASSI[m.verso];
@@ -362,6 +364,18 @@
     if (tipo === 'mostra') {
       if (!chiaveValida(m.chiave)) return fine(prima, 'chiave della carta mancante');
       return fine({ ...prima, nascoste: prima.nascoste.filter((k) => k !== m.chiave) });
+    }
+    // Le voci del computer che il computer dice adesso (`voci`, mandate dalla home): chi non ha ancora un posto prende il
+    // primo libero, nell'ordine del catalogo. Le altre restano dove sono.
+    if (tipo === 'colloca') {
+      const voci = lista(m.voci);
+      let l = prima;
+      for (const id of ID_SISTEMA) {
+        if (!voci.includes(id) || l.griglia.includes(id) || l.riposti.includes(id)) continue;
+        const libero = l.griglia.indexOf(null);
+        if (libero >= 0) l = posa(l, id, libero);
+      }
+      return fine(l);
     }
     if (tipo === 'ordina-sinistra') {
       const ordine = lista(m.ordine).filter(chiaveValida);
@@ -404,15 +418,17 @@
     return [...nuove, ...note];
   }
 
-  // Per il modello e per chi legge un esito: dove sta ogni carta, coi nomi che vede l'utente.
-  function descrivi(raw) {
+  // Per il modello e per chi legge un esito: dove sta ogni carta, coi nomi che vede l'utente. `nascoste`: le voci del
+  // computer che l'utente ha nascosto, che la home mostra nel «+» lasciando vuoto il loro posto.
+  function descrivi(raw, { nascoste = [] } = {}) {
     const l = normalizza(raw);
+    const via = lista(nascoste).filter((id) => ID_SISTEMA.includes(id));
     return {
       destra: l.destra.map((id) => carta(id).titolo),
       // I posti della griglia dal primo, tre per riga: null è un posto vuoto.
-      griglia: l.griglia.map((id) => (id ? titoloDi(id) : null)),
+      griglia: l.griglia.map((id) => (id && !via.includes(id) ? titoloDi(id) : null)),
       // Nel «+»: quello che l'utente ci ha messo.
-      altro: l.riposti.map(titoloDi),
+      altro: unici([...l.riposti, ...via]).map(titoloDi),
     };
   }
 

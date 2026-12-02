@@ -885,9 +885,10 @@
   function rimettiInVista(v) {
     if (v.sinistra) return muovi({ tipo: 'mostra', chiave: v.id });
     if (v.sistema) { Sistema().imposta(v.id, true); return Promise.resolve(true); }
-    const libero = (layout || C.predefinita()).griglia.indexOf(null);
-    if (libero < 0) { avviso('Fra le app non c\'è un posto libero: prima metti un\'app nel «+»'); return Promise.resolve(false); }
-    return muovi({ tipo: 'sposta', carta: v.id, cella: libero });
+    const mossa = { tipo: 'sposta', carta: v.id };
+    const { errore } = C.applica(layout || C.predefinita(), mossa);
+    if (errore) { avviso(errore.charAt(0).toUpperCase() + errore.slice(1)); return Promise.resolve(false); }
+    return muovi(mossa);
   }
   const rimettiCarta = (v) => muovi({ tipo: 'aggiungi', carta: v.id });
   // Una carta tolta (o una di sinistra nascosta) torna carta; un tasto o una voce del computer torna fra le app.
@@ -1136,11 +1137,24 @@
     }
   }
 
+  // Una voce del computer prende un posto quando il computer la dice: prima non lascia un buco (#2781.1).
+  let collocando = false;
+  function colloca() {
+    if (collocando || !Sistema()) return false;
+    const mossa = { tipo: 'colloca', voci: C.ID_SISTEMA.filter((id) => Sistema().mostrata(id)) };
+    if (!C.applica(layout, mossa).cambiato) return false;
+    collocando = true;
+    muovi(mossa).finally(() => { collocando = false; });
+    return true;
+  }
+
   let trascinando = false;
   let daRidisegnare = false;
   function disegna() {
     if (!layout || !accadeEl) return;
     if (trascinando) { daRidisegnare = true; return; }
+    // muovi ridisegna con la voce già al suo posto.
+    if (colloca()) return;
     disegnaColonna(accadeEl, carteSinistra(), 'sinistra');
     disegnaColonna(tieniEl, carteDestra(), 'destra');
     ridotta = C.homeRidotta(primoIncontro, layout, !!suggerimentoCrediti());
@@ -1478,6 +1492,7 @@
     accadeEl = deps.accadeEl;
     tieniEl = deps.tieniEl;
     altroEl = deps.altroEl;
+    altroEl.style.setProperty('--dash-colonne', String(C.COLONNE));
     agganciaColonna(accadeEl);
     agganciaColonna(tieniEl);
     agganciaAltro();

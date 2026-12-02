@@ -17,6 +17,8 @@ require(join(ROOT, 'src', 'shared', 'actionLevels.js'));
 
 const C = globalThis.SN_CARTE_HOME;
 const ordine = (l) => l.destra.join(',');
+// La home di un computer che dice tutte le voci, dopo la prima lettura.
+const conTutte = (l = C.predefinita()) => C.applica(l, { tipo: 'colloca', voci: C.ID_SISTEMA }).layout;
 
 test('chi non ha ancora spostato niente vede tutte le carte, Editor sopra i Mazzi', () => {
   const l = C.normalizza(null);
@@ -51,7 +53,7 @@ test('sposta su, giù, in cima e in fondo; ai bordi non si muove', () => {
 });
 
 test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in fondo, in cima o davanti a una)', () => {
-  const tolta = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi' }).layout;
+  const tolta = C.applica(conTutte(), { tipo: 'togli', carta: 'mazzi' }).layout;
   assert.equal(ordine(tolta), 'editor,suggerimenti,rapide');
   assert.deepEqual(tolta.tolte, ['mazzi']);
   const d = C.descrivi(tolta);
@@ -61,7 +63,7 @@ test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in f
   assert.equal(d.griglia.length, C.CELLE);
   assert.deepEqual(d.altro, []);
   // Tolta nel posto dove la si lascia: chi c'era va nel primo posto libero.
-  const nelPosto = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi', cella: 0 }).layout;
+  const nelPosto = C.applica(conTutte(), { tipo: 'togli', carta: 'mazzi', cella: 0 }).layout;
   assert.equal(nelPosto.griglia[0], 'mazzi');
   assert.equal(nelPosto.griglia[12], 'cerca');
   const nelPiu = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
@@ -90,7 +92,7 @@ test('una mossa impossibile lo dice e non cambia niente', () => {
 
 // #2781 — la griglia delle app: venti posti fissi, il ventunesimo è del «+». Un posto vuoto resta vuoto.
 test('nella griglia un\'app va nel posto dove la si lascia, anche vuoto; chi c\'era prende il posto lasciato', () => {
-  const p = C.predefinita();
+  const p = conTutte();
   assert.equal(C.CELLE, 20);
   assert.equal(C.COLONNE, 3);
   const lontano = C.applica(p, { tipo: 'sposta', carta: 'ora', cella: 19 }).layout;
@@ -111,7 +113,7 @@ test('nella griglia un\'app va nel posto dove la si lascia, anche vuoto; chi c\'
 });
 
 test('le voci del computer sono app della griglia: si spostano, ma non vanno nel «+»', () => {
-  const p = C.predefinita();
+  const p = conTutte();
   assert.deepEqual(p.griglia.slice(7, 12), ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
   assert.match(C.applica(p, { tipo: 'togli', carta: 'batteria' }).errore, /nascond/);
   assert.equal(C.risolvi('la batteria', { esatto: true }), 'batteria');
@@ -121,17 +123,36 @@ test('le voci del computer sono app della griglia: si spostano, ma non vanno nel
   assert.equal(C.risolvi('la carta che lavora ancora'), null);
 });
 
+// #2781.1 — una voce che il computer non dice non tiene un posto: le altre stanno una dopo l'altra.
+test('alla prima apertura le voci che il computer dice stanno una dopo l\'altra, senza buchi', () => {
+  const p = C.predefinita();
+  assert.deepEqual(p.griglia.slice(7, 9), ['ora', null], 'prima della lettura c\'è solo l\'ora');
+  const fisso = C.applica(p, { tipo: 'colloca', voci: ['ora', 'rete', 'volume'] }).layout;
+  assert.deepEqual(fisso.griglia.slice(7, 11), ['ora', 'rete', 'volume', null]);
+  const portatile = C.applica(p, { tipo: 'colloca', voci: ['ora', 'rete', 'bluetooth', 'batteria'] }).layout;
+  assert.deepEqual(portatile.griglia.slice(7, 12), ['ora', 'rete', 'bluetooth', 'batteria', null]);
+  // Una voce che arriva dopo prende il primo posto libero; chi ha già un posto non si muove, e la mossa si ripete senza effetto.
+  const dopo = C.applica(C.applica(fisso, { tipo: 'sposta', carta: 'rete', cella: 15 }).layout, { tipo: 'colloca', voci: C.ID_SISTEMA });
+  assert.deepEqual(dopo.layout.griglia.slice(7, 12), ['ora', 'bluetooth', 'volume', 'batteria', null]);
+  assert.equal(dopo.layout.griglia[15], 'rete');
+  assert.equal(C.applica(dopo.layout, { tipo: 'colloca', voci: C.ID_SISTEMA }).cambiato, false);
+  // Solo voci del computer: un nome qualunque non entra.
+  assert.equal(C.applica(p, { tipo: 'colloca', voci: ['boh', 'editor'] }).cambiato, false);
+  // «Come all'inizio» le riporta alla regola: tornano quando il computer le dice.
+  assert.deepEqual(C.applica(dopo.layout, { tipo: 'ripristina' }).layout.griglia, p.griglia);
+});
+
 test('la disposizione di prima ritrova tutto nella griglia: i tasti in vista, poi quelli che stavano nel «+»', () => {
   const vecchia = C.normalizza({ versione: 1, destra: ['editor'], tolte: ['mazzi', 'suggerimenti', 'rapide'],
     tasti: ['impostazioni', 'cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca'], riposti: ['profilo'] });
   assert.deepEqual(vecchia.griglia.filter(Boolean), ['impostazioni', 'cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca',
-    'profilo', 'mazzi', 'suggerimenti', 'rapide', 'ora', 'rete', 'bluetooth', 'volume', 'batteria']);
+    'profilo', 'mazzi', 'suggerimenti', 'rapide', 'ora']);
   assert.deepEqual(vecchia.riposti, []);
   assert.equal(vecchia.versione, C.VERSIONE);
 });
 
 test('tutte le app del catalogo, carte tolte comprese, stanno nei venti posti senza passare dal «+»', () => {
-  let l = C.predefinita();
+  let l = conTutte();
   for (const c of ['editor', 'mazzi', 'suggerimenti', 'rapide']) l = C.applica(l, { tipo: 'togli', carta: c }).layout;
   assert.equal(l.griglia.filter(Boolean).length, C.ID_TASTI.length + C.IDS.length + C.ID_SISTEMA.length);
   assert.ok(l.griglia.filter(Boolean).length <= C.CELLE);
@@ -436,4 +457,68 @@ test('tolta la carta dei Crediti la home torna intera; con l’intervista no', (
   assert.equal(C.homeRidotta(true, tolta, true), false);
   // Coi crediti la carta non c'è: averla tolta prima non riapre la home durante l'intervista.
   assert.equal(C.homeRidotta(true, tolta, false), true);
+});
+
+// #2781.1 — le voci del computer e i loro nomi stanno in un elenco solo: Preferenze, griglia e pagina li prendono da lì.
+test('una voce del computer si chiama con gli stessi nomi dalla griglia e dalle Preferenze', () => {
+  require(join(ROOT, 'src', 'shared', 'preferences.js'));
+  const P = globalThis.SN_PREF;
+  const S = globalThis.SN_SISTEMA;
+  assert.deepEqual(C.ID_SISTEMA, S.VOCI);
+  for (const v of S.CATALOGO) {
+    for (const nome of v.nomi) {
+      assert.equal(C.risolvi(nome, { esatto: true }), v.id, `griglia: ${nome}`);
+      assert.deepEqual(P.buildPreferencePartial(`${nome}_home`, false).partial, { homeSistema: { [v.id]: false } }, `Preferenze: ${nome}`);
+    }
+  }
+  // «la connessione» e «internet» valgono da tutte e due le strade.
+  assert.equal(C.risolvi('la connessione', { esatto: true }), 'rete');
+  assert.deepEqual(P.buildPreferencePartial('internet_home', false).partial, { homeSistema: { rete: false } });
+  // Chi aggiunge una voce la trova nella pagina delle Preferenze e fra quelle di serie; la pagina della home non ne
+  // tiene una copia.
+  const SRC = (...p) => readFileSync(join(ROOT, 'src', ...p), 'utf8');
+  for (const id of S.VOCI) assert.match(SRC('shared', 'vociImpostazioni.js'), new RegExp(`'homeSistema\\.${id}'`), id);
+  assert.deepEqual(Object.keys(globalThis.SN_CONST.DEFAULT_SETTINGS.homeSistema).sort(), [...S.VOCI].sort());
+  assert.doesNotMatch(SRC('pages', 'dashboard', 'dashboard-sistema.js'), /\[\s*'ora',\s*'/);
+  // Dove si carica la griglia si carica prima l'elenco delle voci.
+  for (const f of [['renderer', 'shell.html'], ['pages', 'dashboard', 'dashboard.html'], ['pages', 'preferences', 'preferences.html']]) {
+    const html = SRC(...f);
+    const sis = html.indexOf('filo://shared/sistema.js');
+    assert.ok(sis >= 0 && sis < html.indexOf('filo://shared/carteHome.js'), f.join('/'));
+  }
+});
+
+test('per il modello una voce del computer nascosta sta nel «+», e il suo posto è vuoto', () => {
+  const l = conTutte();
+  const d = C.descrivi(l, { nascoste: ['batteria'] });
+  assert.equal(d.griglia[11], null);
+  assert.ok(!d.griglia.includes('Batteria'));
+  assert.deepEqual(d.altro, ['Batteria']);
+  // Senza nascoste la descrizione è quella di sempre; un nome che non è una voce del computer non sparisce.
+  assert.equal(C.descrivi(l).griglia[11], 'Batteria');
+  assert.deepEqual(C.descrivi(l, { nascoste: ['cerca'] }).altro, []);
+});
+
+// #2781.1 — le regole della griglia in un posto solo: colonne, posti, primo posto libero.
+test('le colonne, i posti e il primo posto libero sono quelli di SN_CARTE_HOME, ovunque', () => {
+  const SRC = (...p) => readFileSync(join(ROOT, 'src', ...p), 'utf8');
+  const strumenti = globalThis.SN_ACTION_TOOLS.TOOLS.CARTA_HOME;
+  const descr = typeof strumenti.description === 'function' ? strumenti.description({}) : strumenti.description;
+  assert.match(descr, new RegExp(`posto 1-${C.CELLE}\\)`));
+  assert.match(C.applica(conTutte(), { tipo: 'sposta', carta: 'cerca' }).errore, new RegExp(`da 1 a ${C.CELLE}`));
+  const css = SRC('pages', 'dashboard', 'dashboard.css');
+  assert.match(css, /\.dash-altro-griglia \{[^}]*repeat\(var\(--dash-colonne\)/);
+  assert.match(SRC('pages', 'dashboard', 'dashboard-carte.js'), /setProperty\('--dash-colonne', String\(C\.COLONNE\)\)/);
+  // Rimessa dal «+» senza dire dove, un'app va nel primo posto libero: la stessa mossa della chat.
+  const nelPiu = C.applica(conTutte(), { tipo: 'togli', carta: 'cerca' }).layout;
+  const rimessa = C.applica(nelPiu, { tipo: 'sposta', carta: 'cerca' }).layout;
+  assert.equal(rimessa.griglia[0], 'cerca');
+  const tolta = C.applica(conTutte(), { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
+  const fraLeApp = C.applica(tolta, { tipo: 'sposta', carta: 'mazzi' }).layout;
+  assert.equal(fraLeApp.griglia[12], 'mazzi');
+  assert.ok(!fraLeApp.destra.includes('mazzi'), 'resta un\'app, non torna carta');
+  // La pagina chiede la stessa mossa e mostra il suo rifiuto, senza un primo posto libero suo.
+  const pagina = SRC('pages', 'dashboard', 'dashboard-carte.js');
+  assert.match(pagina, /function rimettiInVista[\s\S]*?const mossa = \{ tipo: 'sposta', carta: v\.id \};[\s\S]*?avviso\(errore/);
+  assert.doesNotMatch(pagina, /griglia\.indexOf\(null\)/);
 });
