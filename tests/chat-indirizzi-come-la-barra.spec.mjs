@@ -68,7 +68,7 @@ test('«scrivi una mail a Mario»: si apre il programma di posta e il modello sa
   await chiedi(page, 'scrivi una mail a mario.rossi@esempio.it per la cena di sabato');
 
   await expect.poll(() => app.evaluate(() => globalThis.__esterni), { timeout: 15_000 }).toEqual([posta]);
-  expect(await app.evaluate(() => globalThis.__strumenti)).toContain('apre la bozza nel programma di posta e la manda l\'utente');
+  expect(await app.evaluate(() => globalThis.__strumenti)).toContain('Mail: mailto:a?subject=…&body=…, la manda l\'utente');
   await page.waitForTimeout(500);
   expect(await schede(app), 'la posta non apre schede').toEqual(prima);
   expect(await avvisiBloccati(shell)).toBe(0);
