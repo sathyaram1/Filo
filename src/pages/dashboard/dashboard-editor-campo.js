@@ -17,13 +17,10 @@
 
   function durata() {
     try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 0; } catch (_) {}
-    let base = 450;
-    try {
-      const m = getComputedStyle(document.documentElement).getPropertyValue('--dash-editor-campo').trim().match(/^(\d+(?:\.\d+)?)(ms|s)$/);
-      if (m) base = Number(m[1]) * (m[2] === 's' ? 1000 : 1);
-    } catch (_) {}
-    const f = global.SN_THEME_TOKENS && global.SN_THEME_TOKENS.motionFactor ? global.SN_THEME_TOKENS.motionFactor(document) : 1;
-    return Math.max(0, Math.min(10000, Math.round(base * (Number.isFinite(f) ? f : 1))));
+    const T = global.SN_THEME_TOKENS;
+    let v = '';
+    try { v = getComputedStyle(document.documentElement).getPropertyValue('--dash-editor-campo'); } catch (_) {}
+    return T ? T.durataAnimazione(v, 450, document) : 450;
   }
 
   // Un colore CSS (anche una variabile) come [r, g, b, a].
