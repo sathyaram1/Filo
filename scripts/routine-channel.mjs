@@ -153,6 +153,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { pinnedRepoRoot, absolutizeOutput, segnaLavoroPreso } from './lib/tools-pin.mjs';
 import { sessioneDaChiudere } from './lib/strumenti-vecchi.mjs';
+import { rigaPerGuasto } from './lib/riga-del-guasto.mjs';
+import { githubNonRisponde } from './lib/motivi-del-server.mjs';
 import {
   isProtectedBranch, headSha, guardiaConsegna, azzeraRifiuti, escalationNote, IDENTITY_REJECT_LIMIT, lavoroVivo, testoLavoroVivo,
   USCITA_LAVORO_VIVO, SEGNI_RILASCIO_WORKER, cartelleDelLavoro,
