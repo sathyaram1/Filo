@@ -43,6 +43,9 @@ test('la bozza del campo diventa un documento nuovo, il campo si svuota e l\'Aiu
   const ed = await finestraCon(app, (u) => u.startsWith('filo://editor/'));
   await expect(ed.locator('#doc p').first()).toHaveText('Caro condominio,');
   await expect(h.locator('#input')).toHaveValue('');
+  // Profilo nuovo: la bozza prende il posto del foglio bianco, niente «Documento senza titolo» vuoto accanto (#2389.1).
+  await expect.poll(() => ed.evaluate(() => JSON.parse(localStorage.getItem('filo.editor.collection')).files
+    .map((f) => JSON.stringify(f.content).includes('Caro condominio,')))).toEqual([true]);
   await expect(ed.locator('html > .sn-sidebar')).toBeVisible();
   await expect(ed.locator('.sn-sidebar-input textarea')).toHaveAttribute('placeholder', 'Chiedi al documento…');
   // Il cursore è nel documento, in fondo: si continua a scrivere.
