@@ -607,14 +607,20 @@ test('pannello degli scaricamenti: tasto destro → «Dai un nome sensato» port
     await apriPannelloSu(app, shell, rec);
     const riga = shell.locator('#dl-panel .dl-row', { hasText: 'scan_00231.pdf' });
     await expect(riga).toBeVisible();
-    // Esc chiude il menu della riga, non il pannello.
+    // Il menu della riga è a icone, coi verbi e i tasti dell'elenco unico; Esc lo chiude, non il pannello.
     await riga.click({ button: 'right' });
-    await expect(shell.locator('#dl-panel .dl-row-menu')).toBeVisible();
-    await shell.locator('#dl-panel').screenshot({ path: join(SHOTS, 'rinomina-pannello-menu.png') });
-    await shell.keyboard.press('Escape');
-    await expect(shell.locator('#dl-panel .dl-row-menu')).toHaveCount(0);
+    const celle = await aspettaGriglia(app, ['Apri file', 'Rimuovi']);
+    expect(celle.map((c) => c.detto)).toEqual(['Apri · file · A', 'Apri cartella · F', 'Dai un nome · sensato · N', 'Rimuovi · T']);
+    await fotoDelMenu(app, join(SHOTS, 'rinomina-pannello-menu.png'));
+    await app.evaluate(({ BrowserWindow }) => {
+      const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+      m.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+      m.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+    });
+    await expect.poll(() => menuInVista(app)).toBe(false);
     await expect(shell.locator('#dl-panel')).toBeVisible();
-    await sceltaDalPannello(shell, riga, 'Dai un nome sensato');
+    // Il tasto singolo esegue l'icona come col clic: R non è di nessuna, T toglierebbe; qui si sceglie col clic.
+    await sceltaDalPannello(app, riga, 'Dai un nome sensato');
     await expect.poll(() => app.windows().some((w) => w.url().startsWith('filo://downloads/')), { timeout: 10000 }).toBe(true);
     const dl = app.windows().find((w) => w.url().startsWith('filo://downloads/'));
     await expect(dl.locator('.sn-rinomina-campo')).toHaveValue('Bolletta luce Enel Marzo 2026', { timeout: 15000 });
