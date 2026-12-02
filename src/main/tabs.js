@@ -21,7 +21,14 @@ const { installZoom, zoomDaTasto } = require('./tabs/tabZoom');
 const { installCookies } = require('./tabs/tabCookies');
 const { installRestaConnesso } = require('./tabs/tabRestaConnesso');
 const Permessi = require('./services/permessiPagine');
-const { avvisoIndirizzoFermato, avvisoDallaPagina, indirizzoRifiutatoDaChromium } = require('./services/indirizzoFermato');
+// Caricati qui e non alla prima vista (#2136): una valutazione dell'ispettore (le prove) entra anche a metà del codice
+// sincrono, e un modulo caricato dentro `_makeView` lì si trova ancora senza esportazioni.
+const Downloads = require('./services/downloads');
+const ReteDiCasa = require('./services/homeNetwork');
+const FileDelComputer = require('./services/fileDelComputer');
+const { avvisoIndirizzoFermato, avvisoSenzaRete, avvisoDallaPagina } = require('./services/indirizzoFermato');
+const AperturaRifiutata = require('./services/aperturaRifiutata');
+const WEB = /^(?:https?|wss?):/i;
 const { navigazioneVersoFilo, paginaDeiBloccati } = require('./services/navigazioneVersoFilo');
 const { paginaNonDiFilo } = require('./services/handlers/origine');
 const MenuDiRiserva = require('./menuDiRiserva');
