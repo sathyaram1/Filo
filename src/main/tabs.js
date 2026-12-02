@@ -3239,8 +3239,7 @@ class TabManager {
   }
 
   // #2389 — l'editor che nasce dal campo si disegna sotto la scheda davanti, a misura piena: quando viene davanti è
-  // già pronto, senza lampo né salto. Regia: services/editorDalCampo.js. Non si chiama `_inArrivo`: è un metodo, e la
-  // proprietà lo oscurava rompendo la cronologia delle schede (#2389.1).
+  // già pronto, senza lampo né salto. Regia: services/editorDalCampo.js.
   arrivoSotto(id) {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab || id === this.activeId) return false;
