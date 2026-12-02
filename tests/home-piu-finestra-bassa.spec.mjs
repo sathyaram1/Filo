@@ -114,8 +114,7 @@ test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia no
   await nelPiu(page, ['bacheca', 'impostazioni', 'profilo', 'cronologia']);
   const col = page.locator('#right');
   const menu = menuDi(page);
-  // Il tasto accanto al «+», nell'ultima riga della griglia: il più in basso dopo di lui.
-  const ultimo = page.locator('.dash-altro-griglia.vista .dash-altro-app:not(#altroPiu)').last();
+  const ultimo = page.locator('.dash-altro-griglia.vista .dash-altro-app[data-tasto="1"]').last();
   const fermo = async (apri, voce) => {
     await page.keyboard.press('Escape');
     await col.evaluate((c) => { c.scrollTop = 0; });
