@@ -43,6 +43,22 @@ test('una lingua per riga: la riga che non decide prende quella del testo intero
   assert.equal(R.linguaIn([], 3), null);
 });
 
+// #2756.2 — la riga intera era inglese, e «andatto» riceveva «mandatory».
+test('in una riga con frasi di lingue diverse ogni frase ha la sua; quella senza parole grammaticali prende la riga', () => {
+  const riga = 'ieri sono andatto al cinema. The ending was great but the middle was really slow and I think they could have cut it';
+  const tratti = R.lingueDelTesto(riga);
+  assert.equal(R.linguaIn(tratti, riga.indexOf('andatto')), 'it');
+  assert.equal(R.linguaIn(tratti, riga.indexOf('ending')), 'en');
+  assert.equal(R.linguaIn(tratti, riga.indexOf('The')), 'en', 'la prima parola della frase dopo il punto');
+  assert.equal(R.linguaFra(tratti, riga.indexOf('andatto'), riga.indexOf('andatto') + 7), 'it');
+  assert.equal(R.linguaFra(tratti, 0, riga.length), null, 'un pezzo con le due frasi non ha una lingua sola');
+  // Le frasi della stessa lingua restano un tratto solo; «Bello.» non ha parole grammaticali e prende la riga.
+  assert.deepEqual(R.lingueDelTesto('The end was great. Bello. I think it was the best part of it.').map((t) => t.lingua), ['en']);
+  // Un punto senza spazio dopo (un numero, un indirizzo) non chiude la frase.
+  assert.deepEqual(R.lingueDelTesto('ho pagato 3.50 al bar. the cost of it was fine and the coffee was great').map((t) => t.lingua), ['it', 'en']);
+  assert.equal(R.linguaIn(R.lingueDelTesto(`${ITALIANO}\nok. The cat is on the table and it is fine`), ITALIANO.length + 1), 'en', 'la frase corta prende la riga');
+});
+
 // Un dizionario finto: le parole che ciascuna lingua conosce.
 const NOTE = {
   it: new Set(['video', 'ciao', 'mare', 'sono', 'andato', 'file', 'pizza']),
