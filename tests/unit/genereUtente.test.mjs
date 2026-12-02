@@ -69,8 +69,8 @@ test('la bacheca non dà un genere a chi ha fatto l\'accesso (#2778)', () => {
 });
 
 // #2817 (#1593.1, #2802): il tu con un participio al maschile («sei entrato», «resti connesso», «sarai loggato»).
-// Un soggetto col nome davanti («Google resta collegato») non è l'utente; fra «» stanno frasi che l'utente scrive.
-const AL_TU = /(?<!\b[A-Z][\w.]*\s)\b([Ss]ei|[Rr]esti|[Rr]esta|[Rr]estare|[Ss]arai|[Rr]imani|[Ee]ssere)\s+(entrat|uscit|conness|loggat|sloggat|collegat|tornat|arrivat)[oa]\b/;
+// Un soggetto davanti («Google resta collegato», «il sito resta connesso») non è l'utente; fra «» scrive l'utente.
+const AL_TU = /(?<!\b(?:Google|sito|siti|servizio|account)\s)\b([Ss]ei|[Rr]esti|[Rr]esta|[Rr]estare|[Ss]arai|[Rr]imani|[Ee]ssere)\s+(entrat|uscit|conness|loggat|sloggat|collegat|tornat|arrivat)[oa]\b/;
 const senzaCitate = (t) => String(t || '').replace(/«[^»]*»/g, '«»');
 const letterali = (s) => [...s.matchAll(/'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`|"([^"\n]*)"/g)].map((m) => m[1] ?? m[2] ?? m[3]);
 
