@@ -100,10 +100,9 @@
 }
 .sn-menu-sep.sn-menu-sep-a-vuoto { display: none !important; }
 
-/* Il menu a icone (#2555): una griglia sola, il «+» in fondo che apre le rare sotto, nello stesso menu, e la riga del
-   nome. Bersaglio di ogni icona almeno 32 px; dimensione e colonne da Preferenze (--sn-icona, --sn-colonne). */
+/* Il menu a icone (#2555): griglia, «+» che apre le rare sotto e riga del nome. Icona e colonne dalle Preferenze; la
+   cella (--sn-cella) dalla forma unica in disposizioneIcone.js, come nella finestra (34px: l'icona di serie). */
 .sn-menu-griglia {
-  --sn-cella: max(32px, calc(var(--sn-icona, 20px) + 14px));
   padding: 2px 6px 0;
   margin-bottom: 4px;
 }

@@ -92,7 +92,7 @@
     back: v('Torna', 'back', 'b', 'tornare', ['torna']),
     wait: v('Aspetta', 'hourglass', 'w', 'aspettare', ['aspetta']),
     discuss: v('Discuti', 'discuss', 'd', 'discutere', ['discutiamone', 'discuti']),
-    close: v('Chiudi', 'close', 'c', 'chiudere', ['chiudi', 'salta']),
+    close: v('Chiudi', 'close', 'c', 'chiudere', ['chiudi', 'salta', 'sblocca e chiudi']),
     folder: v('Cartella', 'folder', 'f', 'aprire la cartella', ['mostra nella cartella', 'apri cartella', 'apri la cartella',
       'cartella']),
     settings: v('Regola', 'options', 'j', 'regolare', ['regola', 'impostazioni', 'impostazione', 'preferenze',
@@ -120,6 +120,9 @@
     stayLogged: v('Connesso', 'key', 'r', 'restare connesso', ['resta connesso', 'non restare connesso']),
     openPanel: v('Apri', 'sidebarOpen', 'a', 'aprire la barra', ['apri la barra']),
     closeAll: v('Chiudi tutti', 'closeAll', 'w', 'chiudere tutto', ['chiudi tutti', 'chiudi tutte', 'chiudi tutto']),
+    // #2555.3: le voci con una parte variabile («Solo ${nome}», «Sostituisci con "${tag}"») e «Sblocca e chiudi» (chiude).
+    only: v('Solo', 'filter', 's', 'tenere solo', ['solo']),
+    replace: v('Sostituisci', 'replace', 's', 'sostituire', ['sostituisci']),
   });
 
   // Le etichette che da sole nominano due azioni: chi le scrive dice quale con `verbo` (la sentinella lo pretende).
@@ -219,6 +222,25 @@
     return { verbo: id, nome, oggetto: pulita(oggetto) || resto, icona: VERBI[id].icona, tasto: VERBI[id].tasto };
   }
 
+  // Un'icona della barra nel tasto destro (#2555.3): il suo nome intero, mai spezzato in verbo e oggetto («Salva per dopo»
+  // non è Salva), e il tasto del verbo che fa; senza verbo, il tasto lo sceglie tastiUnici dal nome.
+  function voceDellIcona(id, etichetta) {
+    const d = noto(id) ? ICONE[id] : null;
+    const verbo = d && d.verbo && tiene(VERBI, d.verbo) ? d.verbo : '';
+    return { verbo, nome: pulita(etichetta), oggetto: '', tasto: verbo ? VERBI[verbo].tasto : '' };
+  }
+
+  // La forma del menu a icone, una per le pagine e per la finestra (linguetta, barra laterale, avvisi): cella almeno 32
+  // px, l'icona più 14; righe pareggiate (sette icone in sei colonne: quattro e tre); riga «nome · oggetto · tasto».
+  const cellaDelMenu = (icona) => Math.max(32, (Math.round(Number(icona)) || 0) + 14);
+  function colonneDelMenu(n, massimo) {
+    const quante = Math.max(1, Math.round(Number(n)) || 1);
+    const max = Math.max(1, Math.round(Number(massimo)) || quante);
+    return Math.min(max, Math.ceil(quante / Math.ceil(quante / max)));
+  }
+  const rigaDelNome = ({ nome = '', oggetto = '', tasto = '' } = {}) =>
+    [nome, oggetto, tasto ? String(tasto).toUpperCase() : ''].filter(Boolean).join(' · ');
+
   // Un tasto per icona: quello del verbo, o se è già preso una lettera del suo nome ancora libera. Scrive `tasto`.
   function tastiUnici(voci) {
     const presi = new Set();
@@ -252,22 +274,23 @@
 
   // `tipo`: chi esegue. 'finestra' la fa il main, 'pagina' il content script della scheda, 'aiuto' il pannello
   // Aiuto della scheda, con l'aspetto che dice cosa farà il clic (aspettoAiuto).
-  // Le etichette sono quelle del registro della pagina (menuIcons.js): la sentinella le tiene uguali.
+  // Le etichette sono quelle del registro della pagina (menuIcons.js): la sentinella le tiene uguali. `verbo`: l'azione
+  // dell'elenco unico che l'icona fa, che le dà il tasto nel tasto destro (voceDellIcona).
   const ICONE = Object.freeze({
-    help: { icona: 'help', etichetta: 'menu_help', tipo: 'aiuto' },
-    translate: { icona: 'translate', etichetta: 'menu_global_translate', tipo: 'pagina' },
+    help: { icona: 'help', etichetta: 'menu_help', tipo: 'aiuto', verbo: 'help' },
+    translate: { icona: 'translate', etichetta: 'menu_global_translate', tipo: 'pagina', verbo: 'translate' },
     screenshot: { icona: 'screenshot', etichetta: 'menu_screenshot', tipo: 'pagina' },
     screenshotCrop: { icona: 'screenshotCrop', etichetta: 'menu_screenshot_crop', tipo: 'pagina' },
-    transcribe: { icona: 'transcribe', etichetta: 'menu_transcribe', tipo: 'pagina' },
-    share: { icona: 'share', etichetta: 'menu_share', tipo: 'pagina' },
-    saveForLater: { icona: 'saveForLater', etichetta: 'menu_save_for_later', tipo: 'pagina' },
+    transcribe: { icona: 'transcribe', etichetta: 'menu_transcribe', tipo: 'pagina', verbo: 'transcribe' },
+    share: { icona: 'share', etichetta: 'menu_share', tipo: 'pagina', verbo: 'share' },
+    saveForLater: { icona: 'saveForLater', etichetta: 'menu_save_for_later', tipo: 'pagina', verbo: 'saveForLater' },
     qrCode: { icona: 'qrCode', etichetta: 'menu_qr_code', tipo: 'pagina' },
     colorPicker: { icona: 'colorPicker', etichetta: 'menu_color_picker', tipo: 'pagina' },
     fullscreen: { icona: 'zoom', etichetta: 'menu_fullscreen', tipo: 'finestra' },
-    back: { icona: 'back', etichetta: 'menu_back', tipo: 'finestra' },
+    back: { icona: 'back', etichetta: 'menu_back', tipo: 'finestra', verbo: 'back' },
     forward: { icona: 'forward', etichetta: 'menu_forward', tipo: 'finestra' },
-    reload: { icona: 'reload', etichetta: 'menu_reload', tipo: 'finestra' },
-    closeTab: { icona: 'close', etichetta: 'menu_close_tab', tipo: 'finestra' },
+    reload: { icona: 'reload', etichetta: 'menu_reload', tipo: 'finestra', verbo: 'reload' },
+    closeTab: { icona: 'close', etichetta: 'menu_close_tab', tipo: 'finestra', verbo: 'close' },
     newTab: { icona: 'filoLogo', etichetta: 'menu_new_tab', tipo: 'finestra' },
     incognito: { icona: 'incognito', etichetta: 'menu_incognito', tipo: 'finestra' },
     openOptions: { icona: 'models', etichetta: 'menu_open_options', tipo: 'finestra' },
@@ -527,7 +550,7 @@
 
   global.SN_DISPOSIZIONE_ICONE = {
     ZONE, ZONE_FILA, TUTTE, GLOBALI, ICONE, AZIONI, CONTESTI, DEFAULT, RITIRATE, AGGIUNTE, IN_CIMA, DOVE, VERBI, OGGETTI, COMUNI,
-    AMBIGUE, verboDellEtichetta, voceScritta, tastiUnici,
+    AMBIGUE, verboDellEtichetta, voceScritta, tastiUnici, voceDellIcona, cellaDelMenu, colonneDelMenu, rigaDelNome,
     noto, esiste, descrizione, ammessa, nome, risolvi, nomeZona, parolaDove, zonaDaDove, zonaDellAzione, doveDaZona, contestoDiZona, zonaFila, zonaAltro, filaDi,
     valida, migra, applicaPosa, aspettoAiuto, posizione, spostate, posaPer,
   };

@@ -1415,9 +1415,10 @@
   // Una griglia sola: le azioni comuni, il «+» in fondo che apre le rare nello stesso menu, e la riga del nome che dice
   // «nome · oggetto · tasto» dell'icona sotto il puntatore o col fuoco. Il contorno dell'oggetto su cui agirebbe
   // l'icona si disegna sulla pagina mentre ci si passa sopra: è ciò che rende sicura un'icona sola per più oggetti.
-  const SEP_NOME = ' · ';
+  // Cella, righe e riga del nome le dà la forma unica del menu a icone (disposizioneIcone.js), uguale nella finestra.
+  const Forma = () => global.SN_DISPOSIZIONE_ICONE;
   function testoDelNome(it) {
-    return [it.nome || it.label || '', it.oggetto || '', it.tasto ? String(it.tasto).toUpperCase() : ''].filter(Boolean).join(SEP_NOME);
+    return Forma().rigaDelNome({ nome: it.nome || it.label || '', oggetto: it.oggetto || '', tasto: it.tasto });
   }
 
   let bersagli = [];
@@ -1625,7 +1626,10 @@
     // Senza aspetto, quello di serie delle impostazioni (nello strato arriva sempre dalla scheda).
     const a = it.aspetto && typeof it.aspetto === 'object' && Number.isFinite(it.aspetto.colonne) ? it.aspetto
       : (global.SN_CONST?.opzioniMenuIcone?.({}) || {});
-    if (Number.isFinite(a.icona)) g.style.setProperty('--sn-icona', `${a.icona}px`);
+    if (Number.isFinite(a.icona)) {
+      g.style.setProperty('--sn-icona', `${a.icona}px`);
+      g.style.setProperty('--sn-cella', `${Forma().cellaDelMenu(a.icona)}px`);
+    }
     g.__snColonne = Number.isFinite(a.colonne) ? a.colonne : null;
     g.__snRiposo = String(it.oggetto || '');
     // Il nome sta sopra le icone, sempre al suo posto (#2782): cambiare testo non sposta le icone né quello che segue.
@@ -1664,10 +1668,8 @@
     // Il «+» c'è se ha qualcosa dietro, o durante un trascinamento (posa un'icona fra le rare).
     const piu = row.querySelector('.sn-menu-row-overflow');
     if (piu && !rare.length && !esterno) piu.hidden = true;
-    // Righe piene alla pari: sette icone con sei colonne sono quattro e tre, non sei e una sola.
     const n = Math.max(1, [...row.children].filter((b) => !b.hidden).length);
-    const max = Math.max(1, Number(g.__snColonne) || n);
-    g.style.setProperty('--sn-colonne', String(Math.min(max, Math.ceil(n / Math.ceil(n / max)))));
+    g.style.setProperty('--sn-colonne', String(Forma().colonneDelMenu(n, Number(g.__snColonne) || n)));
   }
 
   // Ridisegna sul posto, senza chiudere il menu: chi riordina continua a riordinare.

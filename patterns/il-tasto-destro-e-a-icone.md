@@ -46,6 +46,14 @@ Gestione).
   da solo «Annulla» è l'ultima azione): `AMBIGUE` le elenca, la sentinella vuole il verbo scritto accanto. Le voci che
   il main compone (linguetta, barra laterale, avvisi) dicono sempre il loro `verbo`; un pulsante di un avviso lo
   dichiara con `verbo` e arriva fino al tasto destro della carta, nell'angolo e nella home.
+- **Un'icona della barra è un nome, non un'etichetta da leggere** (#2555.3): «Salva per dopo» non è Salva, «Nuova
+  scheda» non è Aggiungi. Nel tasto destro (barra laterale, griglia delle pagine) tiene il nome intero e il tasto del
+  verbo che fa, se ne fa uno (`voceDellIcona`, il `verbo` scritto nel catalogo `ICONE`). Una voce con una parte
+  variabile («Solo ${nome}») ha il verbo nella parte scritta davanti, e la sentinella la legge.
+- **Una forma sola per i due menu a icone** (pagine e finestra): cella, righe pareggiate e riga del nome stanno in
+  `cellaDelMenu`, `colonneDelMenu` e `rigaDelNome`; né `popup-menu.js` né `menu.js` né il CSS ne tengono una copia.
+  Anche nel menu della finestra due voci con lo stesso disegno sono un'icona sola, e le altre stanno nel suo menu
+  («Sblocca e chiudi» e «Chiudi» dell'avviso). Prova: `tests/tasto-destro-verbi-dichiarati.spec.mjs`.
 
 ## Dove sta
 

@@ -213,7 +213,8 @@
     if (IS_SUBFRAME) return null;
     const r = d.tipo === 'pagina' ? regPagina[id] : regFinestra[id];
     if (!r) return null;
-    return { ...r, nome: r.label, tasto: '', draggable: true };
+    const { nome, tasto } = Disp.voceDellIcona(id, r.label);
+    return { ...r, nome, tasto, draggable: true };
   }
 
   const bersaglioDi = (oggetto) => (aperta && aperta.bersagli && aperta.bersagli[oggetto]) || null;

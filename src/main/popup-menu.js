@@ -419,7 +419,15 @@ function showPopupMenu(parentWin, entries, x, y, onSelect) {
   const voci = (Array.isArray(entries) ? entries : []).filter((e) => e && typeof e === 'object');
   // Senza voci non c'è niente da mostrare: la pagina risponderebbe col vuoto e il menu resterebbe «aperto» senza comparire.
   if (!voci.length) return;
-  apri(parentWin, { voci, x: Number(x) || 0, y: Number(y) || 0, scelta: typeof onSelect === 'function' ? onSelect : null, ripresa: false });
+  const { voci: unite, gruppi } = aGriglia(voci) ? unDisegnoUnIcona(voci) : { voci, gruppi: [] };
+  const scelta = typeof onSelect === 'function' ? onSelect : null;
+  // Il menu dell'icona che ne raccoglie altre: le sue voci, nello stesso punto, con la stessa scelta.
+  const sceglie = scelta && gruppi.length ? (a) => {
+    const k = typeof a === 'string' && a.startsWith('@action:' + VARIANTI) ? Number(a.slice(8 + VARIANTI.length)) : -1;
+    if (gruppi[k]) showPopupMenu(parentWin, gruppi[k], x, y, onSelect);
+    else scelta(a);
+  } : scelta;
+  apri(parentWin, { voci: unite, x: Number(x) || 0, y: Number(y) || 0, scelta: sceglie, ripresa: false });
 }
 
 function apri(parentWin, r) {
@@ -585,7 +593,6 @@ const testoHTML = (v) => String(v == null ? '' : v).replace(/[<>&"']/g, (ch) => 
 // righe che informano (`info: true`) e i dati (`dato: true`, o con `hint`). Regole: patterns/il-tasto-destro-e-a-icone.md.
 const RIGA_NOME_H = 28;
 const RIGA_INFO_H = 26;
-const SEP_NOME = ' · ';
 let aspetto = null;
 // Le Preferenze del tasto destro (grandezza delle icone, icone per riga): le segue a ogni cambio, come il movimento.
 function segui(settings) {
@@ -593,9 +600,8 @@ function segui(settings) {
 }
 function misure() {
   const a = aspetto || (globalThis.SN_CONST && globalThis.SN_CONST.opzioniMenuIcone ? globalThis.SN_CONST.opzioniMenuIcone({}) : null)
-    || { icona: 18, colonne: 6 };
-  // La cella come nel tasto destro delle pagine (src/styles/menu.css, --sn-cella): almeno 32 px, l'icona più 14.
-  return { icona: a.icona, colonne: a.colonne, cella: Math.max(32, a.icona + 14) };
+    || { icona: 20, colonne: 6 };
+  return { icona: a.icona, colonne: a.colonne, cella: disposizione().cellaDelMenu(a.icona) };
 }
 const aGriglia = (entries) => !!(entries && entries[0] && entries[0].type === 'griglia');
 function iconaGriglia(nome, px) {
@@ -611,6 +617,44 @@ function disposizione() {
   if (!globalThis.SN_DISPOSIZIONE_ICONE) require('../shared/disposizioneIcone.js');
   return globalThis.SN_DISPOSIZIONE_ICONE;
 }
+// Un dato con la sua azione detta a parole (i permessi del sito, #2087; le pagine di Indietro) resta riga di testo.
+const eCella = (e) => !!e && e.type !== 'separator' && e.type !== 'griglia' && !e.info && !((e.hint || e.dato) && !e.disabled);
+function cellaDi(e, D) {
+  // Una voce col suo `nome` (le icone della barra, voceDellIcona) si dice da sé: niente verbo indovinato dall'etichetta.
+  const dichiarato = Object.prototype.hasOwnProperty.call(D.VERBI, e.verbo) ? e.verbo : '';
+  const s = typeof e.nome === 'string' && e.nome
+    ? { verbo: dichiarato, nome: e.nome, oggetto: String(e.oggetto || ''), tasto: String(e.tasto || ''), icona: dichiarato ? D.VERBI[dichiarato].icona : 'list' }
+    : D.voceScritta({ label: e.label, verbo: e.verbo, oggetto: e.oggetto });
+  // `icon` di chi scrive dice uno stato (Sblocca, l'audio muto); senza, l'icona del verbo, e quella generica a chi non ne ha.
+  return { e, icona: e.icon || (s ? s.icona : 'list'), nome: s ? s.nome : String(e.label || ''),
+    oggetto: s ? s.oggetto : String(e.oggetto || ''), tasto: s ? s.tasto : '', disabled: !!e.disabled, verbo: s ? s.verbo : '' };
+}
+
+// Un disegno, un'icona (#2555.3): le voci che avrebbero lo stesso disegno («Sblocca e chiudi» e «Chiudi» di un avviso)
+// sono un'icona sola, la prima; le altre stanno nel suo menu (tasto destro sull'icona), come nel tasto destro delle pagine.
+const VARIANTI = '__varianti:';
+function unDisegnoUnIcona(entries) {
+  const D = disposizione();
+  const primo = new Map();
+  const gruppi = [];
+  const voci = [];
+  for (const e of entries) {
+    const icona = eCella(e) && !e.disabled && !e.subAction ? cellaDi(e, D).icona : '';
+    if (!icona || icona === 'list' || !primo.has(icona)) {
+      if (icona && icona !== 'list') primo.set(icona, voci.length);
+      voci.push(e);
+      continue;
+    }
+    const i = primo.get(icona);
+    if (!voci[i].subAction) {
+      voci[i] = { ...voci[i], subAction: VARIANTI + gruppi.length };
+      gruppi.push([]);
+    }
+    gruppi[Number(voci[i].subAction.slice(VARIANTI.length))].push(e);
+  }
+  return { voci, gruppi };
+}
+
 function partiDellaGriglia(entries) {
   const celle = [];
   const info = [];
@@ -618,37 +662,32 @@ function partiDellaGriglia(entries) {
   for (const e of entries || []) {
     if (!e || e.type === 'separator' || e.type === 'griglia') continue;
     if (e.info) info.push(e);
-    // Un dato con la sua azione detta a parole (i permessi del sito, #2087; le pagine di Indietro): resta riga di testo.
-    else if ((e.hint || e.dato) && !e.disabled) righe.push(e);
+    else if (!eCella(e)) righe.push(e);
     else celle.push(e);
   }
   const D = disposizione();
-  const voci = celle.map((e) => {
-    const s = D.voceScritta({ label: e.label, verbo: e.verbo, oggetto: e.oggetto });
-    // `icon` di chi scrive dice uno stato (Sblocca, l'audio muto); senza, l'icona del verbo, e quella generica a chi non ne ha.
-    return { e, icona: e.icon || (s ? s.icona : 'list'), nome: s ? s.nome : String(e.label || ''),
-      oggetto: s ? s.oggetto : String(e.oggetto || ''), tasto: s ? s.tasto : '', disabled: !!e.disabled, verbo: s ? s.verbo : '' };
-  });
+  const voci = celle.map((e) => cellaDi(e, D));
   D.tastiUnici(voci);
   const m = misure();
   const n = Math.max(1, voci.length);
-  const colonne = Math.min(m.colonne, Math.ceil(n / Math.ceil(n / m.colonne)));
+  const colonne = D.colonneDelMenu(n, m.colonne);
   return { voci, info, righe, colonne, file: Math.ceil(n / colonne), m };
 }
-const dettoDi = (v) => [v.nome, v.oggetto, v.tasto ? v.tasto.toUpperCase() : ''].filter(Boolean).join(SEP_NOME);
+const dettoDi = (v) => disposizione().rigaDelNome(v);
 function misuraGriglia(entries) {
   const p = partiDellaGriglia(entries);
-  // Larga quanto il nome più lungo nella sua riga («nome · oggetto · tasto»), o la riga che informa.
-  const larghezza = Math.max(MENU_MIN_W, p.colonne * p.m.cella + 24,
+  // Larga quanto il nome più lungo nella sua riga («nome · oggetto · tasto»), o la riga che informa. Una cella porta
+  // con sé i 2 px di spazio fra le celle: la cella è quella delle pagine, intera (#2555.3).
+  const larghezza = Math.max(MENU_MIN_W, p.colonne * (p.m.cella + 2) + 24,
     ...p.voci.map((v) => 28 + Math.ceil(dettoDi(v).length * 7)),
     ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)),
     p.righe.length ? computeMenuWidth(p.righe) : 0);
   return { larghezza: Math.min(MENU_MAX_W, larghezza),
-    altezza: p.file * p.m.cella + RIGA_NOME_H + p.info.length * RIGA_INFO_H + p.righe.length * ITEM_H + 8 };
+    altezza: p.file * (p.m.cella + 2) + RIGA_NOME_H + p.info.length * RIGA_INFO_H + p.righe.length * ITEM_H + 8 };
 }
 function grigliaHTML(entries) {
   const { voci, info, righe, colonne, m } = partiDellaGriglia(entries);
-  let html = `<div class="nome" aria-live="polite"></div><div class="griglia" style="grid-template-columns:repeat(${colonne},${m.cella - 2}px);--cella:${m.cella - 2}px;--icona:${m.icona}px">`;
+  let html = `<div class="nome" aria-live="polite"></div><div class="griglia" style="grid-template-columns:repeat(${colonne},${m.cella}px);--cella:${m.cella}px;--icona:${m.icona}px">`;
   voci.forEach((v) => {
     const e = v.e;
     const nome = testoHTML(e.label || '');
