@@ -606,28 +606,10 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
   let schedaNonRisponde = false;
   const scheda = trovaScheda(url, schede);
   if (scheda) {
-    const chiave = `${scheda.wc.id}|${url}`;
-    const ricordata = Number(da) > 0 ? schedeLette.get(chiave) : null;
-    if (ricordata && Date.now() - ricordata.t <= SCHEDA_TTL_MS) {
-      esito = ricordata.esito;
-      fonte = 'scheda';
-    } else {
-      try {
-        const r = await leggiDallaScheda(scheda.wc);
-        if (r) {
-          const e = await estraiInDisparte(r.html, r.url || url);
-          let letto = { ok: true, url: r.url || url, titolo: e.titolo, testo: e.testo, soloJavaScript: false, lettaInParte: !!r.tagliata };
-          if (e.testo.trim()) {
-            letto = await conTrascrizione(letto, scheda.wc);
-            esito = letto;
-            fonte = 'scheda';
-            schedeLette.set(chiave, { t: Date.now(), esito: letto });
-            while (schedeLette.size > CACHE_MAX) schedeLette.delete(schedeLette.keys().next().value);
-            ricordaLetturaRiservata(letto.testo, letto.url);
-          } else schedaVuota = letto;
-        }
-      } catch (_) { esito = null; schedaNonRisponde = true; }
-    }
+    try {
+      const l = await leggiLaScheda(scheda.wc, `${scheda.wc.id}|${url}`, url, da, (x) => conTrascrizione(x, scheda.wc));
+      if (l && l.esito) { esito = l.esito; fonte = 'scheda'; } else if (l) schedaVuota = l.vuota;
+    } catch (_) { esito = null; schedaNonRisponde = true; }
   }
   if (!esito) {
     // La copia tenuta da parte serve al seguito di una pagina lunga; una lettura da capo è fresca, come dalla scheda.
