@@ -286,7 +286,7 @@ test('la sessione riaperta rimette a ogni scheda la sua lettura, e la pagina rip
       codaRiapertura: { accoda() {}, avanti() {}, finita: () => new Promise(() => {}) },
       activate() {}, _persistSession() {}, _maybeTriageOnReopen() {},
       openTab(url, opz) {
-        const t = { id: `t${viste.length}`, url, view: { webContents: {} }, scrollPct: 0, restoreScrollPct: opz.restoreScrollPct ?? null };
+        const t = { id: `t${viste.length}`, url, _salvataPer: url, view: { webContents: {} }, scrollPct: 0, restoreScrollPct: opz.restoreScrollPct ?? null };
         viste.push(opz.restoreScrollPct ?? null);
         tm.tabs.push(t);
         return t.id;
