@@ -91,6 +91,7 @@
     const destra = unici(lista(r.destra).filter((id) => IDS.includes(id) && !tolte.includes(id)));
     for (const id of IDS) if (!destra.includes(id) && !tolte.includes(id)) destra.push(id);
     const app = [...ID_TASTI, ...tolte, ...ID_SISTEMA];
+    const daPosare = [...ID_TASTI, ...tolte, ...SISTEMA_SEMPRE];
     const griglia = new Array(CELLE).fill(null);
     let riposti;
     if (Array.isArray(r.griglia)) {
