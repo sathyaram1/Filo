@@ -231,7 +231,7 @@ test('#1318.3 un nome da solo è un sito solo col dominio di primo livello vero,
     assert.equal(percorsoChiesto(s), s.replace(/[.!]$/, ''), s);
   }
   for (const [s, u] of [['obsidian.md', 'https://obsidian.md'], ['bun.sh', 'https://bun.sh'], ['docs.rs', 'https://docs.rs'],
-    ['sito.it.', 'https://sito.it'], ['nas.lan', 'http://nas.lan'], ['fritz.box', 'https://fritz.box'], ['192.168.1.1', 'http://192.168.1.1'],
+    ['sito.it.', 'https://sito.it'], ['nas.lan', 'http://nas.lan'], ['fritz.box', 'http://fritz.box'], ['192.168.1.1', 'http://192.168.1.1'],
     ['localhost', 'http://localhost']]) {
     assert.equal(indirizzoChiesto(s), u, s);
     assert.equal(percorsoChiesto(s), '', s);
