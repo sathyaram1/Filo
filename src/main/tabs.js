@@ -4821,10 +4821,11 @@ class TabManager {
       gestoDa: (w) => (Permessi.gestoEntro(w, Permessi.GESTO_MS) ? Math.min(w._filoGestoVeroAlle || Infinity, w._filoGestoAlle) : 0),
       suApertura: (w, url) => {
         if (!Permessi.gestoPerUnAvviso(w)) return;
+        // Da un file aperto, uno che la sua scheda legge non è rifiutato: si segue, qui o in una scheda nuova (#1905.2).
+        if (this._fileDaFile(this.tabs.find((t) => t.view && t.view.webContents === w), url)) return;
         avvisaIndirizzoFermato(url, this.win, urlDellaPagina(w));
       },
     });
->>>>>>> 3aa969ae55
   }
 
   // Da un file aperto un collegamento a un altro che la sua scheda legge si segue, da ogni strada: nella stessa scheda,
