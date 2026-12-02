@@ -806,13 +806,17 @@ test('Normale dopo una ricerca: il riordino chiede, e il popup dice perché', as
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Ecco.' })).toBeVisible({ timeout: 15000 });
     const btn = page.locator('button', { hasText: 'Riordina e archivia le schede' });
     await expect(btn).toBeVisible({ timeout: 5000 });
+    // Finché la domanda è aperta il diario la dice; il no la sostituisce, senza lasciarla accanto (#2789).
+    const righe = page.locator('.dash-activity .dash-activity-row');
+    await expect(righe.filter({ hasText: 'Conferma chiesta · Riordinare le schede' })).toHaveCount(1);
     await btn.click();
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
     const testo = await confirmText(page);
     await page.screenshot({ path: join(SHOTS, 'autonomia-riordino-chiede.png') });
     await clickConfirm(page, 'cancel');
     expect(testo).toContain('Te lo chiedo perché in questo compito ho fatto una ricerca sul web.');
-    await expect(page.locator('body')).toContainText('Conferma chiesta · Riordinare le schede');
+    await expect(righe.filter({ hasText: 'detto no alla conferma' })).toHaveCount(1, { timeout: 5000 });
+    await expect(righe.filter({ hasText: 'Conferma chiesta' })).toHaveCount(0);
   } finally {
     await ripristina(app);
   }
