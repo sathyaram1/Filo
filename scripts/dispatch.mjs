@@ -1618,7 +1618,7 @@ async function recordVerifier(id, critiqueText, domande = []) {
     // Il server non risponde. Non c'è più una seconda strada su cui posare la
     // critica: dirlo è l'unica cosa onesta, perché una critica che nessuno ha
     // registrato ma che il ramo dà per data è peggio di una mancante.
-    return { rejected: true, serverDown: true, message: `critica non registrata: il server non risponde (${sent.reason})` };
+    return { rejected: true, serverDown: true, message: testoGuasto('critica non registrata', sent) };
   }
   const reply = numeraRisposta(sent.reply && typeof sent.reply === 'object' ? sent.reply : {}, parsed.findings);
   // Un «ok» senza esito non è un pass: l'esito lo calcola il server, e se non
