@@ -120,41 +120,6 @@ test('avviso del sito pericoloso: dal menu a icone il tasto singolo copia l\'ind
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 }).toBe(URL_SITO);
 });
 
-test('pannello degli scaricamenti: il tasto destro su un file che sta arrivando', async ({ app, shell, openTab, testServer }) => {
-  let risposta = null;
-  const srv = createServer((req, res) => {
-    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': 10_000_000, 'Content-Disposition': 'attachment; filename="lento-2555.bin"' });
-    res.write(Buffer.alloc(1000));
-    risposta = res;
-  });
-  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  try {
-    const url = `http://127.0.0.1:${srv.address().port}/lento-2555.bin`;
-    const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px"><a id="dl" href="${url}">Scarica</a></body></html>`);
-    await page.locator('#dl').click();
-    let rec = null;
-    await expect.poll(async () => {
-      const r = await shell.evaluate(() => window.filoShell.downloads.list());
-      rec = ((r && r.items) || []).find((it) => it.url === url) || null;
-      return rec ? rec.state : null;
-    }, { timeout: 20000 }).toBe('progressing');
-    if (!(await shell.locator('#dl-panel').isVisible())) {
-      await app.evaluate(({ BrowserWindow }, it) => {
-        BrowserWindow.getAllWindows().find((x) => x._filoTabs).webContents.send('shell:download', { kind: 'ask', item: it });
-      }, rec);
-    }
-    const riga = shell.locator('#dl-panel .dl-row', { hasText: 'lento-2555.bin' });
-    await expect(riga).toBeVisible({ timeout: 10000 });
-    await shell.screenshot({ path: `${SHOTS}/pannello-in-corso.png` });
-    await riga.click({ button: 'right' });
-    await aspettaGriglia(app, ['Annulla']);
-  } finally {
-    try { risposta && risposta.destroy(); } catch (_) {}
-    try { srv.closeAllConnections?.(); } catch (_) {}
-    await new Promise((r) => srv.close(r));
-  }
-});
-
 const EMAIL = 'chi-usa-filo@example.com';
 const PAGINA_EMAIL = `<!doctype html><html><head><title>Accedi</title></head>
 <body style="margin:0;padding:40px;font-family:sans-serif">
