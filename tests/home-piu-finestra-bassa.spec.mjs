@@ -110,6 +110,15 @@ test('#2786.1 — con la finestra alta il «+» aperto non fa scorrere la colonn
 test('#2798 — DIAG tasto destro sul «+»', async ({ app }) => {
   const page = await casaBassa(app, 520);
   await nelPiu(page, ['bacheca', 'impostazioni', 'profilo', 'cronologia']);
+  const piu = page.locator('#altroPiu');
+  if (process.env.VAR === 'a') await piu.evaluate((b) => b.focus({ preventScroll: true }));
+  if (process.env.VAR === 'b') {
+    await piu.click(); await expect(page.locator('#altroFuori')).toBeVisible(); await piu.click(); await expect(page.locator('#altroFuori')).toBeHidden();
+    await page.locator('#right').evaluate((c) => { c.scrollTop = 0; });
+    await piu.evaluate((b) => b.focus({ preventScroll: true }));
+    await page.keyboard.press('Enter'); await expect(page.locator('#altroFuori')).toBeVisible();
+    await page.keyboard.press('Enter'); await expect(page.locator('#altroFuori')).toBeHidden();
+  }
   await page.locator('#right').evaluate((c) => { c.scrollTop = 0; window.__log = []; c.addEventListener('scroll', () => window.__log.push([c.scrollTop, document.activeElement && (document.activeElement.id || document.activeElement.className), performance.now()])); });
   const prima = await page.locator('#right').evaluate((c) => ({ st: c.scrollTop, sh: c.scrollHeight, ch: c.clientHeight, piu: document.getElementById('altroPiu').getBoundingClientRect().toJSON() }));
   console.log('PRIMA', JSON.stringify(prima));
