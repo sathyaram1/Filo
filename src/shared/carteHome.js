@@ -365,6 +365,18 @@
       if (!chiaveValida(m.chiave)) return fine(prima, 'chiave della carta mancante');
       return fine({ ...prima, nascoste: prima.nascoste.filter((k) => k !== m.chiave) });
     }
+    // Le voci del computer che il computer dice adesso (`voci`, mandate dalla home): chi non ha ancora un posto prende il
+    // primo libero, nell'ordine del catalogo. Le altre restano dove sono.
+    if (tipo === 'colloca') {
+      const voci = lista(m.voci);
+      let l = prima;
+      for (const id of ID_SISTEMA) {
+        if (!voci.includes(id) || l.griglia.includes(id) || l.riposti.includes(id)) continue;
+        const libero = l.griglia.indexOf(null);
+        if (libero >= 0) l = posa(l, id, libero);
+      }
+      return fine(l);
+    }
     if (tipo === 'ordina-sinistra') {
       const ordine = lista(m.ordine).filter(chiaveValida);
       if (!ordine.length) return fine(prima, 'ordine vuoto');
