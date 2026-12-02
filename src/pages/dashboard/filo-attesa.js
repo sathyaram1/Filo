@@ -219,14 +219,6 @@
     return Math.hypot(p[0], p[1] / 0.86);
   }
 
-  function ms(v, base) {
-    const t = String(v || '').trim();
-    const m = t.match(/^(\d+(?:\.\d+)?)(ms|s)$/);
-    if (!m) return base;
-    const x = Number(m[1]) * (m[2] === 's' ? 1000 : 1);
-    return Number.isFinite(x) ? Math.min(10000, Math.max(0, x)) : base;
-  }
-
   // Un titolo a pezzi: le parole di Filo come testo, il testo altrui nel suo riquadro (lo stile sta in dashboard.css).
   function scriviAPezzi(el, parti) {
     el.replaceChildren();
