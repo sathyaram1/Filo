@@ -4,6 +4,7 @@
 
 import { createRequire } from 'node:module';
 import { codiceNuovo, inBusta } from './busta.mjs';
+import { USCITA_A_META } from './tetto-controlli.mjs';
 
 // Le regole del giro come le legge verify-local: moduli condivisi che si registrano su globalThis.
 const require = createRequire(import.meta.url);
@@ -207,6 +208,7 @@ export function decidiDopoVerifica(v, p) {
 /** L'esito di npm run finish dal codice d'uscita (scripts/lib/owner-merge.mjs) e dall'uscita. PURA. */
 export function classificaFinish({ code, out = '' }) {
   if (code === 0) return 'fuso';
+  if (code === USCITA_A_META) return 'a-meta';
   if (code === 10) return 'attesa-owner';
   if (/conflitt/i.test(out) && (code === 20 || code === 1)) return 'conflitto';
   if (code === 30) return 'superato';
@@ -636,6 +638,8 @@ export function creaMotore(dep, opzioni = {}) {
       const r = await node(wt, ['scripts/finish-local.mjs', '--feedback', String(p.num)], 4 * 60 * 60_000);
       const k = classificaFinish(r);
       if (k === 'fuso') return 'ok';
+      // Fermato dal suo tetto: ogni lancio corre almeno un lotto, quindi il rilancio avanza sempre (#2777).
+      if (k === 'a-meta') { dep.log(`#${p.num} finish a metà: rilancio dai verdi`); t -= 1; continue; }
       if (k === 'conflitto') return riallinea(p, 'finish trova un conflitto con main');
       if (k === 'attesa-owner' && p.risposta) {
         dep.log(`#${p.num} fusione non approvata: applico la tua risposta`);

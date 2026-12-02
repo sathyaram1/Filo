@@ -83,6 +83,7 @@ import { avviaProvaRemota, attendiProvaRemota, provaRemota } from './lib/prova-r
 import { cartellaDelServer } from './server-fondi-pratica.mjs';
 import { copieDaSpedire, avvisoSpedizione, installaControlloSpedizione } from './lib/copie-di-dati.mjs';
 import { apriCorsa, corsaInterrotta, guastoDellaCorsa, PREFISSO_CORSA } from './lib/corsa-controlli.mjs';
+import { SECONDI_PER_SPEC, MINUTI_UNIT, MINUTI_DOPO_GLI_SPEC, TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO, apriTetto, lanciPrevisti, minutiDelTetto, testoAMeta } from './lib/tetto-controlli.mjs';
 import { letturaMemoria, testoMemoria } from './lib/memoria-contenitore.mjs';
 import mergeApprovalSignal from '../src/main/services/mergeApprovalSignal.js';
 
@@ -611,16 +612,22 @@ export function specDaRilanciare({ checkOnly, ok, sha, tollerato }) {
 
 // Un worker solo: le parti della suite su GitHub vanno a 20-28 s per spec, e un ramo largo ne sceglie quasi duecento
 // (#2178): una durata fissa promessa nei ruoli faceva uccidere i controlli a metà da chi li aspettava.
-export const SECONDI_PER_SPEC = [20, 30];
-export const MINUTI_UNIT = [4, 8];
+export { SECONDI_PER_SPEC, MINUTI_UNIT };
 
-/** La durata prevista dei controlli, da quanti spec lanceranno: la si stampa prima di partire. PURA. */
-export function stimaDurataControlli(nSpec) {
+/**
+ * La durata prevista dei controlli, da quanti spec lanceranno: la si stampa prima di partire. Oltre `tettoMin` dice
+ * anche quanti lanci serviranno (#2777). PURA.
+ */
+export function stimaDurataControlli(nSpec, tettoMin = 0) {
   const n = Math.max(0, Math.floor(Number(nSpec) || 0));
   const da = MINUTI_UNIT[0] + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
   const a = MINUTI_UNIT[1] + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
   const cosa = n ? `unit più ${n} spec, circa mezzo minuto l'uno con un worker` : 'solo unit, nessuno spec scelto';
-  return { da, a, testo: `▸ Durata prevista: da ${da} a ${a} minuti (${cosa}).` };
+  const lanci = tettoMin > 0 && a + MINUTI_DOPO_GLI_SPEC > tettoMin ? lanciPrevisti(n, tettoMin) : 1;
+  const oltre = lanci > 1
+    ? `\n  Più del tetto di un lancio (${tettoMin} minuti): mi fermo fra un lotto e l'altro, e il rilancio sullo stesso commit riprende dai verdi. Servono fino a ${lanci} lanci.`
+    : '';
+  return { da, a, lanci, testo: `▸ Durata prevista: da ${da} a ${a} minuti (${cosa}).${oltre}` };
 }
 
 // Con tutto `src` toccato gli spec mirati sono stati 245: in una riga sola `npx` (cmd.exe) moriva prima di partire.
@@ -632,20 +639,29 @@ const REPORTER_VERDI = join(ROOT, 'scripts', 'lib', 'reporter-spec-verdi.mjs');
  * Lancia gli spec a lotti (vedi lottiPerRigaDiComando); tutti i lotti girano, l'esito è l'AND. Nella cartella della
  * prova Playwright si chiama dal node_modules collegato: `npx` lì non lo trova e lo scaricherebbe. Con la memoria, ogni
  * spec si segna verde appena passa (reporter-spec-verdi): un lotto rosso o ucciso a metà tiene i suoi verdi.
+ * Col `tetto` (lib/tetto-controlli) i lotti sono corti, e quelli che non finirebbero in tempo restano in `tetto.rimasti`.
  */
-export function runSpecsALotti(specs, label, albero, memoria = null, fase = () => {}) {
+export function runSpecsALotti(specs, label, albero, memoria = null, fase = () => {}, tetto = null) {
   if (!albero.moduli) { console.error(`\n✗ ${label}: node_modules manca, lancia npm install.`); return false; }
   const { restano, saltati } = memoria ? specDaRiprendere(specs, memoria.verdi) : { restano: specs, saltati: [] };
   if (saltati.length) {
     console.log(`\n▸ ${label}: ${saltati.length} già verdi su questo contenuto in un lancio precedente, non li rifaccio; ne restano ${restano.length}.`);
   }
-  const lotti = lottiPerRigaDiComando(restano.map((s) => `${s}.spec.mjs`));
+  const passi = [];
+  if (tetto) for (let i = 0; i < restano.length; i += tetto.specPerLotto) passi.push(restano.slice(i, i + tetto.specPerLotto));
+  else passi.push(restano);
+  const lotti = passi.flatMap((p) => lottiPerRigaDiComando(p.map((s) => `${s}.spec.mjs`)));
   // Percorso relativo: Playwright lo risolve dalla cartella della prova, senza i guai di un assoluto Windows in import.
   const daAlbero = relative(albero.dir, REPORTER_VERDI).split(sep).join('/');
   const reporter = memoria ? [`--reporter=list,${daAlbero.startsWith('.') || isAbsolute(daAlbero) ? daAlbero : `./${daAlbero}`}`] : [];
   const env = (base) => (memoria ? { ...(base || process.env), FILO_SPEC_VERDI_FILE: memoria.file, FILO_SPEC_VERDI_CHIAVE: memoria.chiave, FILO_SPEC_VERDI_RADICE: albero.dir } : base);
   let ok = true;
   lotti.forEach((lotto, i) => {
+    if (tetto && (tetto.rimasti.length || !tetto.cePosto(lotto.length))) {
+      tetto.rimasti.push(...lotto.map((f) => f.replace(/\.spec\.mjs$/, '')));
+      return;
+    }
+    if (tetto) tetto.lottoCorso();
     const suffisso = lotti.length > 1 ? ` — lotto ${i + 1}/${lotti.length}, ${lotto.length} spec` : '';
     fase(`${label}${suffisso}`);
     console.log(`\n▸ ${testoMemoria(letturaMemoria())}`);
@@ -875,6 +891,9 @@ async function main() {
     '                       Su un feedback di un utente la frase per lui la scrive la sessione:',
     '                       npm run feedback -- <N> --frase "…" (vale anche a pratica chiusa)',
     '  --help               questa schermata',
+    '',
+    `Dentro Claude Code un lancio si ferma da sé dopo ${TETTO_LANCIO_MIN} minuti, fra un lotto di spec e l'altro, ed esce`,
+    `con ${USCITA_A_META}: rilanciato sullo stesso commit riprende dai verdi. ${VAR_TETTO}=<minuti> cambia il tetto, 0 lo toglie.`,
   ].join('\n');
   if (argv.includes('--help') || argv.includes('-h')) { console.log(AIUTO); return; }
   // Un argomento che non conosciamo NON fa partire la chiusura: prima faceva
@@ -917,6 +936,10 @@ async function main() {
     process.exit(1);
   }
   const checkOnly = argv.includes('--check');
+  const inizio = Date.now();
+  const tettoLetto = minutiDelTetto(process.env);
+  if (tettoLetto.errore) { console.error(tettoLetto.errore); process.exit(1); }
+  const tetto = apriTetto(tettoLetto.minuti, { inizio });
   // Un numero sbagliato si scopre adesso, non dopo i controlli.
   const pratica = checkOnly ? null : await praticaDelLavoro(opzFeedback.valore);
   const senza = senzaPraticaStop({ checkOnly, pratica });
@@ -1023,7 +1046,7 @@ async function main() {
     } else if (specRemoti.length) {
       console.log(`\n▸ Spec delle aree toccate che il ramo non cambia (${specRemoti.length}): sul tuo PC non li giro, li prova GitHub quando chiudi il lavoro.`);
     }
-    console.log(`\n${stimaDurataControlli(qui.length).testo}`);
+    console.log(`\n${stimaDurataControlli(qui.length, tetto ? tetto.minuti : 0).testo}`);
     if (qui.length) {
       const schermo = preparaLancioElectron('npx', []);
       if (!schermo.ok) { console.error(`\n✗ ${schermo.motivo}`); process.exit(1); }
@@ -1051,8 +1074,9 @@ async function main() {
     //    Actions, a ogni fusione su main: qui serve il segnale rapido.
     const memoria = memoriaSpecVerdi(ROOT, shaProvato);
     if (blocking.length) {
-      if (!runSpecsALotti(blocking, `Spec delle aree toccate (${blocking.length})`, albero, memoria, corsa.fase)) {
+      if (!runSpecsALotti(blocking, `Spec delle aree toccate (${blocking.length})`, albero, memoria, corsa.fase, tetto)) {
         console.error('\n✗ Spec rossi: non pubblico. Sistema e rilancia.');
+        if (tetto && tetto.rimasti.length) console.error(`  Al tetto del lancio (${tetto.minuti} minuti) restavano ancora ${tetto.rimasti.length} spec da correre.`);
         if (unitRossi) console.error('  Rossi anche i controlli di logica, più sopra.');
         process.exit(1);
       }
@@ -1060,10 +1084,18 @@ async function main() {
     if (informative.length) {
       // Rossi noti su questa macchina (tests/rossi-noti.json): si vedono, non
       // fermano. Se uno diventa verde, è ora di toglierlo dall'elenco.
-      const ok = runSpecsALotti(informative, `Spec fra i rossi noti (${informative.length}, non bloccano; feedback #563)`, albero, memoria, corsa.fase);
-      console.log(ok
-        ? '\n(i rossi noti toccati sono verdi qui: valuta se toglierli da tests/rossi-noti.json)'
-        : '\n(rossi noti anche su main su questa macchina: non fermano la pubblicazione)');
+      const ok = runSpecsALotti(informative, `Spec fra i rossi noti (${informative.length}, non bloccano; feedback #563)`, albero, memoria, corsa.fase, tetto);
+      if (!tetto || !tetto.rimasti.length) {
+        console.log(ok
+          ? '\n(i rossi noti toccati sono verdi qui: valuta se toglierli da tests/rossi-noti.json)'
+          : '\n(rossi noti anche su main su questa macchina: non fermano la pubblicazione)');
+      }
+    }
+    // Fermarsi da sé fra due lotti batte la morte al tetto del comando: il rilancio riparte dai verdi (#2777).
+    if (tetto && tetto.rimasti.length) {
+      console.log(`\n${testoAMeta({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: memoria ? leggiSpecVerdi(memoria.file, memoria.chiave).size : 0 })}`);
+      if (unitRossi) console.error('  Rossi anche i controlli di logica, più sopra.');
+      process.exit(USCITA_A_META);
     }
     // 2b. Le prove importanti (#2501), su ogni ramo: decidono la pubblicazione, col loro tetto di durata.
     const importanti = join(albero.dir, 'scripts', 'test-importanti.mjs');

@@ -193,7 +193,7 @@ describe('il segno della corsa di finish:check', () => {
     assert.ok(sorgente.indexOf('corsaInterrotta(ROOT)') < apre, 'il lancio precedente si legge prima di essere sovrascritto');
     const lanci = sorgente.split('\n').filter((r) => r.includes('runSpecsALotti(') && !/function runSpecsALotti\(/.test(r));
     assert.ok(lanci.length >= 2);
-    for (const l of lanci) assert.match(l, /, corsa\.fase\)/, `lotto senza fase: ${l.trim()}`);
+    for (const l of lanci) assert.match(l, /, corsa\.fase[,)]/, `lotto senza fase: ${l.trim()}`);
   });
 
   test('il segno sta nella cartella git, fuori dall\'albero: niente da committare', () => {

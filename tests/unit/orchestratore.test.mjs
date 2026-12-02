@@ -420,6 +420,12 @@ test('finish: conflitto → riallineamento e nuova verifica; rosso transitorio �
   assert.match(p.fermo.motivo, /npm run finish non ha fuso \(rosso\)/);
   assert.equal(classificaFinish({ code: 10, out: '' }), 'attesa-owner');
   assert.equal(classificaFinish({ code: 30, out: '' }), 'superato');
+
+  // #2777: fermato dal suo tetto a metà degli spec, si rilancia senza consumare i tentativi.
+  let k = 0;
+  const a = banco({ server: false, opz: { ritenta: 0 }, risposte: [[/finish-local/, () => (k++ < 2 ? { code: 40, out: 'Controlli a metà' } : { code: 0, out: '' })]] });
+  assert.equal((await a.motore.avvia()).pratiche[7].fase, 'fuso');
+  assert.equal(k, 3);
 });
 
 test('fuso a metà (app sì, server no) e ripreso: non rifonde l’app, e il fermo dice che l’app è già su main', async () => {
