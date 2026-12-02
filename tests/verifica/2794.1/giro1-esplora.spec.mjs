@@ -110,14 +110,20 @@ test('l\'evento aggiunto dalla chat riaperta ha il luogo come in diretta', async
   });
   const luogo = 'Ospedale San Paolo\nPadiglione B, secondo piano';
   try {
-    await modelloFinto(app, [{ text: 'Ecco la visita.', toolCalls: [{ id: 'e1', name: 'EVENTO_CALENDARIO', arguments: JSON.stringify({ data: '2026-12-10', ora: '10:00', titolo: 'Visita', luogo }) }] }, { text: '' }]);
+    const evento = { id: 'e1', name: 'EVENTO_CALENDARIO', arguments: JSON.stringify({ data: '2026-12-10', ora: '10:00', titolo: 'Visita', luogo }) };
+    await modelloFinto(app, [{ text: 'Ecco la visita.', toolCalls: [evento] }, { text: '' }]);
     await chiedi(page, 'visita il 10 alle 10 al San Paolo, padiglione B');
     await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
     const bottone = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Aggiungi al calendario' });
     await expect(bottone).toHaveCount(1, { timeout: 8_000 });
     await bottone.click();
     await expect.poll(async () => (await app.evaluate(() => globalThis.__icsAperti.length)), { timeout: 10_000 }).toBe(1);
-    const chat = await chatCon(app, 'visita il 10 alle 10 al San Paolo, padiglione B');
+    await page.goto('filo://dashboard/dashboard.html');
+    await modelloFinto(app, [{ text: 'Ecco di nuovo la visita.', toolCalls: [evento] }, { text: '' }]);
+    await chiedi(page, 'segna la visita al San Paolo, padiglione B');
+    await expect(page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Aggiungi al calendario' })).toHaveCount(1, { timeout: 10_000 });
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    const chat = await chatCon(app, 'segna la visita al San Paolo, padiglione B');
     await dimenticaLaMemoria(app, chat.id);
     await riapri(app, page, chat.id);
     const riaperto = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Aggiungi al calendario' });
