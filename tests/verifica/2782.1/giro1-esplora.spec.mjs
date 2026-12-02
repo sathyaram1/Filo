@@ -132,6 +132,7 @@ async function fraseDiFidato(page, { x, y, tastiera = false }) {
   const menu = menuDi(page);
   await expect(menu.pannelli.first()).toBeVisible({ timeout: 5000 });
   await page.waitForTimeout(500);
+  await page.screenshot({ path: `tests/.shots/2782.1-gestione-aperto-${x}-${y}.png` }).catch(() => {});
   const fid = menu.locator('.sn-menu-griglia .sn-menu-row-btn[aria-label*="Segna fidato"]');
   await expect(fid).toHaveCount(1);
   const prima = await menu.principale.evaluate((m) => [...m.querySelectorAll('.sn-menu-griglia .sn-menu-row-btn')].map((b) => {
