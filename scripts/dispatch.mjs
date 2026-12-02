@@ -1456,7 +1456,7 @@ export function motivoRifiuto(r) {
  */
 export function esitoDellaPresa(presa, { branch = '', ripresa = false } = {}) {
   if (!presa || presa.outcome !== 'refused') return { azione: 'lavora' };
-  const motivo = unaRiga(motivoRifiuto(presa)).replace(/["`$\\]/g, "'");
+  const motivo = rigaPerGuasto(motivoRifiuto(presa));
   if (presa.reason === 'branch_mismatch') {
     return { azione: 'ferma', messaggio: `il server ha legato questo biglietto a un altro ramo e rifiuta la presa in carico su ${branch} (${motivo}): la consegna da qui verrebbe rifiutata, non si lavora` };
   }
