@@ -79,9 +79,10 @@ const schedaPer = (app, url) => app.evaluate(async ({ BrowserWindow }, u) => {
 }, url);
 
 // Ogni pagina aperta su quell'indirizzo arriva al punto atteso (una copia e l'originale sono due pagine).
+const pagineSu = (app, url) => app.windows().filter((w) => !w.isClosed() && w.url() === url);
 async function tutteAl(app, url, atteso, quante = 1) {
-  await expect.poll(() => app.windows().filter((w) => w.url() === url).length, { message: `${quante} pagine su ${url}` }).toBe(quante);
-  for (const w of app.windows().filter((x) => x.url() === url)) {
+  await expect.poll(() => pagineSu(app, url).length, { message: `${quante} pagine su ${url}` }).toBe(quante);
+  for (const w of pagineSu(app, url)) {
     await w.waitForLoadState('load');
     await expect.poll(() => posizione(w), { message: `la pagina deve ripartire da ${atteso}%` }).toBeGreaterThanOrEqual(atteso - 3);
     expect(await posizione(w)).toBeLessThanOrEqual(atteso + 3);
