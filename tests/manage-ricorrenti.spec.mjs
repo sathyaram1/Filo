@@ -33,12 +33,12 @@ const ISTANZA_COMPITI = {
 };
 
 // Un main finto con lo stato del server: `salva`, `togli` e `avvia` lo cambiano come ownerCompiti.
-async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISIONE, POTATURA], approvati = {}, rifiutaAmbito = {} } = {}) {
+async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISIONE, POTATURA], approvati = {}, rifiutaAmbito = {}, scala = null } = {}) {
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.filo && window.SN_RICORRENTI && window.SN_AMBITI && window.__mgRicorrenti);
   await page.evaluate(() => window.__mgTest.whenReady());
-  await page.evaluate(({ owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza, lunedi }) => {
-    window.__rc = { ricorrenti, inviati: [], letture: 0, rifiuta, compiti: [], approvati, rifiutaAmbito };
+  await page.evaluate(({ owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza, lunedi, scala }) => {
+    window.__rc = { ricorrenti, inviati: [], letture: 0, rifiuta, compiti: [], approvati, rifiutaAmbito, scala };
     const orig = window.filo.message.bind(window.filo);
     const copia = (x) => JSON.parse(JSON.stringify(x));
     window.filo.message = async (msg) => {
@@ -46,7 +46,7 @@ async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISI
       if (msg && msg.type === 'auth_status') return { ok: true, isAdmin: owner, signedIn: true };
       if (msg && msg.type === 'ricorrenti_elenco') {
         rc.letture += 1;
-        return { ok: true, adesso: Date.now(), ricorrenti: copia(rc.ricorrenti), ambiti: window.SN_AMBITI.elenco(rc.approvati) };
+        return { ok: true, adesso: Date.now(), ricorrenti: copia(rc.ricorrenti), ambiti: window.SN_AMBITI.elenco(rc.approvati), scala: rc.scala };
       }
       if (msg && msg.type === 'ambito_togli') {
         rc.inviati.push(copia(msg));
@@ -76,10 +76,10 @@ async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISI
         rc.compiti = [istanza];
         return { ok: true, id: msg.id, compitoId: 'C-20' };
       }
-      if (msg && msg.type === 'compiti_elenco') return { ok: true, aperti: copia(rc.compiti), storico: [], altri: false, adesso: Date.now(), ambiti: window.SN_AMBITI.elenco() };
+      if (msg && msg.type === 'compiti_elenco') return { ok: true, aperti: copia(rc.compiti), storico: [], altri: false, adesso: Date.now(), ambiti: window.SN_AMBITI.elenco(), scala: rc.scala };
       return orig(msg);
     };
-  }, { owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza: ISTANZA_COMPITI, lunedi: LUNEDI_6 });
+  }, { owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza: ISTANZA_COMPITI, lunedi: LUNEDI_6, scala });
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await apriScheda(page, 'ricorrenti');
   await expect(page.locator('#panel-ricorrenti')).toHaveClass(/mg-panel--active/);
@@ -453,4 +453,30 @@ test('un ambito approvato si toglie con la conferma sul posto; gli iniziali no; 
   await expect(n.locator('[data-azione="togli-ambito"]')).toBeFocused();
   await page.evaluate(() => document.documentElement.setAttribute('data-sn-theme', 'dark'));
   await fotoAmbiti(page, 'tests/.shots/manage-ricorrenti-ambiti-scuro.png');
+});
+
+test('l’aiuto dell’Urgenza dice i numeri della tabella del server, e li segue quando cambia (#2702.3)', async ({ openTab }) => {
+  const page = await apri(openTab, { scala: { priorita3: { da: 50, a: 63 }, risposta: 65, smistamento: 66 } });
+  const r = riga(page, 'rev-domande');
+  await r.getByRole('button', { name: 'Modifica' }).click();
+  const aiuto = r.locator('label.mg-cp-scelta:has([data-campo="urgenza"])');
+  await expect(aiuto).toHaveAttribute('title', 'Più alta passa prima. I feedback a priorità 3 stanno da 50 a 63, «Gestisci la risposta» a 65 e «Gestisci la domanda» a 66.');
+
+  // La tabella cambia sul server mentre il modulo è aperto: la frase segue, il modulo resta.
+  await r.locator('[data-campo="testo"]').fill('Bozza');
+  await page.evaluate(() => { window.__rc.scala = { priorita3: { da: 52, a: 70 }, risposta: 75, smistamento: 76 }; });
+  await page.evaluate(() => window.__mgRicorrenti.carica());
+  await expect(aiuto).toHaveAttribute('title', 'Più alta passa prima. I feedback a priorità 3 stanno da 52 a 70, «Gestisci la risposta» a 75 e «Gestisci la domanda» a 76.');
+  await expect(r.locator('[data-campo="testo"]')).toHaveValue('Bozza');
+
+  // Il modulo di un compito a mano chiede la stessa scala.
+  await apriScheda(page, 'compiti');
+  await page.locator('#mgCpNuovoApri').click();
+  await expect(page.locator('label.mg-cp-scelta:has(#mgCpUrgenza)')).toHaveAttribute('title', /da 52 a 70, «Gestisci la risposta» a 75 e «Gestisci la domanda» a 76\.$/);
+
+  // Un server che la scala non la manda ancora: nessun numero inventato.
+  await page.evaluate(() => { window.__rc.scala = null; });
+  await apriScheda(page, 'ricorrenti');
+  await page.evaluate(() => window.__mgRicorrenti.carica());
+  await expect(aiuto).toHaveAttribute('title', 'Più alta passa prima');
 });

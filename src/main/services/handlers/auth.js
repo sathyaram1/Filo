@@ -1781,11 +1781,13 @@ module.exports = function register(on, ctx) {
   // cambiati e li fonde nella sua copia, così la pagina riceve sempre l'elenco intero. Ogni tanto si rilegge tutto:
   // gli ambienti dei riservati cambiano il segno anche dei compiti non toccati.
   const COMPITI_RILETTURA_MS = 10 * 60 * 1000;
-  let compitiInMano = null;   // { chi, storico, intera, adesso, aperti: Map, chiusi, nChiusi, altri, ambiti }
+  let compitiInMano = null;   // { chi, storico, intera, adesso, aperti: Map, chiusi, nChiusi, altri, ambiti, scala }
+  // I numeri di confronto del campo Urgenza: un server che non li manda ancora lascia l'aiuto senza numeri (SN_COMPITI.urgenzaAiuto).
+  const scalaDi = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
   const perUrgenza = (a, b) => (Number(b.urgenza) - Number(a.urgenza)) || ((Number(a.creatoIl) || 0) - (Number(b.creatoIl) || 0))
     || ((Number(a.numero) || 0) - (Number(b.numero) || 0));
   function rispostaCompiti(m) {
-    return { ok: true, aperti: [...m.aperti.values()], storico: m.chiusi.slice(), altri: m.altri, adesso: m.adesso, ambiti: m.ambiti.slice() };
+    return { ok: true, aperti: [...m.aperti.values()], storico: m.chiusi.slice(), altri: m.altri, adesso: m.adesso, ambiti: m.ambiti.slice(), scala: m.scala };
   }
   function fondiCompiti(m, r, n) {
     for (const c of (Array.isArray(r.aperti) ? r.aperti : [])) if (c && c.id) m.aperti.set(String(c.id), c);
@@ -1799,6 +1801,7 @@ module.exports = function register(on, ctx) {
     if (m.chiusi.length > n) { m.chiusi = m.chiusi.slice(0, n); m.altri = true; }
     m.adesso = Number(r.adesso) || m.adesso;
     if (Array.isArray(r.ambiti)) m.ambiti = r.ambiti;
+    if (scalaDi(r.scala)) m.scala = r.scala;
   }
   on(MSG.COMPITI_ELENCO, ownerOnly(async (msg) => {
     const data = { op: 'elenco' };
@@ -1825,12 +1828,13 @@ module.exports = function register(on, ctx) {
       altri: r.altri === true,
       adesso: Number(r.adesso) || 0,
       ambiti: Array.isArray(r.ambiti) ? r.ambiti : [],
+      scala: scalaDi(r.scala),
     };
     // Solo la prima pagina fa da copia: quelle dei più vecchi (`prima`) sono un'altra vista.
     if (!data.prima) {
       compitiInMano = {
         chi, storico: data.storico || 0, intera: Date.now(), adesso: out.adesso,
-        aperti: new Map(out.aperti.filter((c) => c && c.id).map((c) => [String(c.id), c])), chiusi: out.storico.slice(), nChiusi: out.storico.length, altri: out.altri, ambiti: out.ambiti,
+        aperti: new Map(out.aperti.filter((c) => c && c.id).map((c) => [String(c.id), c])), chiusi: out.storico.slice(), nChiusi: out.storico.length, altri: out.altri, ambiti: out.ambiti, scala: out.scala,
       };
     }
     return out;
@@ -1865,6 +1869,7 @@ module.exports = function register(on, ctx) {
       adesso: Number(r.adesso) || 0,
       ricorrenti: Array.isArray(r.ricorrenti) ? r.ricorrenti : [],
       ambiti: Array.isArray(r.ambiti) ? r.ambiti : [],
+      scala: scalaDi(r.scala),
     };
   }));
   on(MSG.RICORRENTE_SALVA, ownerOnly(async (msg) => {

@@ -87,6 +87,20 @@
     return `Urgenza ${c.urgenza}: priorità ${c.priorita}, ${NOME_FASE[c.fase] || c.fase}, ${prov}`;
   }
 
+  /** L'aiuto del campo Urgenza: i numeri di confronto li manda il server (`scala`), mai scritti qui, che resterebbero indietro (#2702.3). */
+  function urgenzaAiuto(scala) {
+    const s = scala && typeof scala === 'object' ? scala : {};
+    const n = (x) => Number.isInteger(x) && x >= URGENZA.min && x <= URGENZA.max;
+    const p = s.priorita3 && typeof s.priorita3 === 'object' ? s.priorita3 : {};
+    const parti = [];
+    if (n(p.da) && n(p.a)) parti.push(`I feedback a priorità 3 stanno da ${p.da} a ${p.a}`);
+    if (n(s.risposta)) parti.push(`«Gestisci la risposta» a ${s.risposta}`);
+    if (n(s.smistamento)) parti.push(`«Gestisci la domanda» a ${s.smistamento}`);
+    if (!parti.length) return 'Più alta passa prima';
+    const elenco = parti.length > 1 ? `${parti.slice(0, -1).join(', ')} e ${parti[parti.length - 1]}` : parti[0];
+    return `Più alta passa prima. ${elenco}.`;
+  }
+
   /** Divide l'elenco del server nelle tre parti della scheda; gli aperti restano nell'ordine del server. */
   function dividi(r) {
     const aperti = Array.isArray(r && r.aperti) ? r.aperti : [];
@@ -174,7 +188,7 @@
 
   global.SN_COMPITI = Object.freeze({
     NOME_FASE, NOME_STATO, MODELLI, SFORZI, AMBITI, TETTI, URGENZA,
-    etichetta, nomeStato, modelloTesto, costoTotale, costoParziale, costoTesto, durataTesto, urgenzaTesto, dividi,
+    etichetta, nomeStato, modelloTesto, costoTotale, costoParziale, costoTesto, durataTesto, urgenzaTesto, urgenzaAiuto, dividi,
     ambitiAttivi, frase, validaScelte, validaNuovo, attesaTesto,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

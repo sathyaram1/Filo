@@ -233,6 +233,35 @@ test('elenco a delta (#2468): dopo la prima lettura il main chiede solo i cambia
   assert.equal('dopo' in ricevute[0].data, false);
 });
 
+const SCALA = { priorita3: { da: 50, a: 63 }, risposta: 65, smistamento: 66 };
+
+test('la scala dell’urgenza arriva dal server alla pagina, anche quando il main risponde a delta (#2702.3)', async () => {
+  rispondi = (data) => ({ status: 200, body: { result: Number(data.dopo) > 0
+    ? { ok: true, delta: true, aperti: [], storico: [], adesso: 3000 }
+    : { ok: true, aperti: [], storico: [], altri: false, adesso: 2500, ambiti: [], scala: SCALA } } });
+  assert.deepEqual((await chiama({ type: MSG.COMPITI_ELENCO, storico: 31 })).scala, SCALA);
+  const delta = await chiama({ type: MSG.COMPITI_ELENCO, storico: 31 });
+  assert.equal(ricevute[0].data.dopo, 2500, 'la seconda è a delta');
+  assert.deepEqual(delta.scala, SCALA, 'il delta senza scala tiene quella della lettura intera');
+});
+
+test('l’aiuto del campo Urgenza scrive i numeri del server, e senza numeri non ne inventa (#2702.3)', () => {
+  assert.equal(K.urgenzaAiuto(SCALA), 'Più alta passa prima. I feedback a priorità 3 stanno da 50 a 63, «Gestisci la risposta» a 65 e «Gestisci la domanda» a 66.');
+  assert.equal(K.urgenzaAiuto({ priorita3: { da: 52, a: 70 }, risposta: 75, smistamento: 76 }),
+    'Più alta passa prima. I feedback a priorità 3 stanno da 52 a 70, «Gestisci la risposta» a 75 e «Gestisci la domanda» a 76.', 'una tabella cambiata sul server cambia la frase');
+  for (const v of [null, undefined, {}, 'x', [], { priorita3: { da: '50', a: 63 }, risposta: 4.5, smistamento: 120 }]) {
+    assert.equal(K.urgenzaAiuto(v), 'Più alta passa prima', JSON.stringify(v));
+  }
+  assert.equal(K.urgenzaAiuto({ risposta: 65 }), 'Più alta passa prima. «Gestisci la risposta» a 65.');
+});
+
+test('nessuna pagina copia i numeri della tabella dell’urgenza: li chiede al server (#2702.3)', () => {
+  for (const f of ['manage.html', 'manageRicorrenti.js', 'manageCompiti.js']) {
+    const s = readFileSync(join(ROOT, 'src', 'pages', 'manage', f), 'utf8');
+    assert.doesNotMatch(s, /priorità 3 stanno da \d|«Gestisci la (risposta|domanda)» a \d/, f);
+  }
+});
+
 test('crea: il main rifiuta prima del server quello che il server rifiuterebbe; il resto passa ripulito', async () => {
   rispondi = () => ({ status: 200, body: { result: { ok: true, id: 'C-9', numero: 9 } } });
   const no = await chiama({ type: MSG.COMPITO_CREA, compito: { titolo: '', urgenza: 5 } });
@@ -259,12 +288,12 @@ const PULITO = { nome: 'Revisione delle domande', testo: 'Leggi le domande.', gi
 
 test('ricorrenti: l\'elenco va a ownerCompiti e torna coi ricorrenti, gli ambiti e l\'ora del server', async () => {
   const ambiti = A.elenco();
-  rispondi = () => ({ status: 200, body: { result: { ok: true, adesso: 7, ricorrenti: [{ id: 'r1', nome: 'x' }], ambiti } } });
+  rispondi = () => ({ status: 200, body: { result: { ok: true, adesso: 7, ricorrenti: [{ id: 'r1', nome: 'x' }], ambiti, scala: SCALA } } });
   const r = await chiama({ type: MSG.RICORRENTI_ELENCO });
   assert.deepEqual(ricevute.map((x) => [x.path, x.data]), [['/ownerCompiti', { op: 'ricorrenti' }]]);
-  assert.deepEqual(r, { ok: true, adesso: 7, ricorrenti: [{ id: 'r1', nome: 'x' }], ambiti });
+  assert.deepEqual(r, { ok: true, adesso: 7, ricorrenti: [{ id: 'r1', nome: 'x' }], ambiti, scala: SCALA });
   rispondi = () => ({ status: 200, body: { result: { ok: true } } });
-  assert.deepEqual(await chiama({ type: MSG.RICORRENTI_ELENCO }), { ok: true, adesso: 0, ricorrenti: [], ambiti: [] }, 'una risposta monca non diventa un errore della pagina');
+  assert.deepEqual(await chiama({ type: MSG.RICORRENTI_ELENCO }), { ok: true, adesso: 0, ricorrenti: [], ambiti: [], scala: null }, 'una risposta monca non diventa un errore della pagina');
 });
 
 test('ricorrenti: il salvataggio rifiuta prima del server quello che il server rifiuterebbe; il resto passa ripulito', async () => {
