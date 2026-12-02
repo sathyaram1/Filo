@@ -619,7 +619,6 @@ test('pannello degli scaricamenti: tasto destro → «Dai un nome sensato» port
     });
     await expect.poll(() => menuInVista(app)).toBe(false);
     await expect(shell.locator('#dl-panel')).toBeVisible();
-    // Il tasto singolo esegue l'icona come col clic: R non è di nessuna, T toglierebbe; qui si sceglie col clic.
     await sceltaDalPannello(app, riga, 'Dai un nome sensato');
     await expect.poll(() => app.windows().some((w) => w.url().startsWith('filo://downloads/')), { timeout: 10000 }).toBe(true);
     const dl = app.windows().find((w) => w.url().startsWith('filo://downloads/'));
