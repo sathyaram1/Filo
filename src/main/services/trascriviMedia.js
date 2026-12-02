@@ -361,8 +361,7 @@ function mediaNellaPagina(html, base) {
 
 // La scheda aperta su quell'indirizzo, con la regola della lettura delle pagine: le schede sono quelle che la finestra di
 // chi chiede può leggere (mai l'incognito per una normale, né il contrario), e lo stesso indirizzo a meno di www.
-// Le schede di un file del computer no: la loro pagina non ha rete né legge i suoi file, e il media lo prende la
-// trascrizione dei file.
+// Le schede di un file del computer restano fuori (#1905.3): la loro pagina non legge i propri file.
 function schedaConIndirizzo(url, schede) {
   const s = require('./pageRead').trovaScheda(url, (schede || []).filter((x) => x && !x.file));
   if (!s || !s.wc || s.wc.isDestroyed()) return null;
