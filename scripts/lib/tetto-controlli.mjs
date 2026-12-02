@@ -30,17 +30,42 @@ export function minutiDelTetto(env = {}) {
   return { minuti: env && env.CLAUDECODE === '1' ? TETTO_LANCIO_MIN : 0 };
 }
 
-/** Quanti lanci servono, al caso peggiore, per `nSpec` spec con un tetto di `minuti`. PURA. */
-export function lanciPrevisti(nSpec, minuti) {
-  const n = Math.max(0, Math.floor(Number(nSpec) || 0));
-  if (!(minuti > 0) || !n) return 1;
-  const perLancio = Math.max(1, Math.floor(((minuti - MINUTI_UNIT[1] - MINUTI_DOPO_GLI_SPEC) * 60) / SECONDI_PER_SPEC[1]));
-  return Math.ceil(n / perLancio);
+/** I lotti a tempo di un gruppo di spec, quelli fra cui il lancio decide se fermarsi. PURA. */
+export function aLotti(lista) {
+  const passi = [];
+  for (let i = 0; i < lista.length; i += SPEC_PER_LOTTO) passi.push(lista.slice(i, i + SPEC_PER_LOTTO));
+  return passi;
 }
 
 /**
- * Il tetto di questo lancio: `cePosto(n)` dice se un lotto di n spec finisce in tempo (il primo parte sempre, se no
- * un lancio lento non andrebbe mai avanti), `lottoCorso()` lo conta, `rimasti` raccoglie gli spec non corsi.
+ * Quanti lanci servono, al caso peggiore, per i gruppi di spec (un numero, o uno per gruppo: aree toccate, rossi
+ * noti) con un tetto di `minuti`. Simula i lanci con la stessa fermata a lotti interi del lancio vero (#2777.1):
+ * un conto a parte per spec prometteva meno lanci, perché la coda del lancio dove un lotto non sta resta vuota. PURA.
+ */
+export function lanciPrevisti(gruppi, minuti) {
+  const resti = (Array.isArray(gruppi) ? gruppi : [gruppi]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
+  if (!(minuti > 0) || !resti.some(Boolean)) return 1;
+  let lanci = 0;
+  while (resti.some(Boolean)) {
+    lanci += 1;
+    // Gli unit girano a ogni lancio, al loro tetto.
+    let min = MINUTI_UNIT[1];
+    const tetto = apriTetto(minuti, { inizio: 0, ora: () => min * 60000 });
+    resti.forEach((n, g) => {
+      for (const lotto of aLotti(new Array(n).fill(g))) {
+        if (!tetto.corre(lotto)) continue;
+        min += (lotto.length * SECONDI_PER_SPEC[1]) / 60;
+        resti[g] -= lotto.length;
+      }
+    });
+  }
+  return lanci;
+}
+
+/**
+ * Il tetto di questo lancio: `corre(lotto)` dice se il lotto parte, e se no lo mette fra i `rimasti` insieme a tutti
+ * quelli dopo. `cePosto(n)`: un lotto di n spec finisce in tempo (il primo parte sempre, se no un lancio lento non
+ * andrebbe mai avanti).
  */
 export function apriTetto(minuti, { inizio = Date.now(), ora = () => Date.now() } = {}) {
   if (!(minuti > 0)) return null;
@@ -55,6 +80,11 @@ export function apriTetto(minuti, { inizio = Date.now(), ora = () => Date.now() 
       return this.trascorsiMin() + (nSpec * SECONDI_PER_SPEC[1]) / 60 + MINUTI_DOPO_GLI_SPEC <= minuti;
     },
     lottoCorso() { lotti += 1; },
+    corre(lotto) {
+      if (this.rimasti.length || !this.cePosto(lotto.length)) { this.rimasti.push(...lotto); return false; }
+      this.lottoCorso();
+      return true;
+    },
   };
 }
 
@@ -63,4 +93,17 @@ export function testoAMeta({ minuti, rimasti, verdi = 0 }) {
   const n = (rimasti || []).length;
   return `⏸ Controlli a metà, non ancora passati: questo lancio ha un tetto di ${minuti} minuti (un comando in sottofondo di Claude Code muore a ${TETTO_COMANDO_MIN}) e restano ${n} spec da correre${verdi ? `, ${verdi} sono già verdi su questo contenuto` : ''}.\n`
     + '  Rilancia lo stesso comando, in sottofondo e senza cambiare il ramo: riprende dagli spec non ancora verdi. Non è un guasto.';
+}
+
+/**
+ * Come esce un lancio fermato dal tetto. Con i controlli di logica già rossi l'esito finale è rosso comunque: rilanciare
+ * uguale costerebbe un altro lancio intero per arrivarci (#2777.1), quindi esce rosso e chiede di sistemare. PURA.
+ */
+export function uscitaAlTetto({ minuti, rimasti, verdi = 0, unitRossi = false }) {
+  if (!unitRossi) return { codice: USCITA_A_META, testo: testoAMeta({ minuti, rimasti, verdi }) };
+  const n = (rimasti || []).length;
+  return {
+    codice: 1,
+    testo: `✗ Controlli di logica rossi, più sopra: non pubblico. Sistema e rilancia.\n  Al tetto del lancio (${minuti} minuti) restavano ancora ${n} spec da correre: non rilancio uguale, l'esito sarebbe rosso comunque.`,
+  };
 }
