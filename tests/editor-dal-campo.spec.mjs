@@ -205,6 +205,7 @@ async function durataNellePreferenze(app, openTab, valore) {
   await app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
     tm.closeTab(tm.tabs.find((x) => x.url.startsWith('filo://preferences')).id);
+    tm.activate(tm.tabs.find((x) => x.url.startsWith('filo://newtab')).id);
   });
   await expect.poll(() => davanti(app)).toMatch(/^filo:\/\/newtab/);
   const h = await home(app);
