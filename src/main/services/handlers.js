@@ -225,7 +225,7 @@ async function eseguiAzioneFilo(action, {
       if (assistente) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'assistente', percorso: FileDelComputer.percorsoDi(indirizzo) || indirizzo } };
       const g = await FileDelComputer.giudica(indirizzo);
       if (!g.ok) {
-        const altri = g.ambigui ? { ambigui: g.ambigui } : {};
+        const altri = g.ambigui ? { ambigui: g.ambigui, tipoAmbigui: g.tipoAmbigui } : {};
         return { executed: false, kept: true, output: { blocked: 'file', motivo: g.motivo, percorso: g.percorso, ...altri } };
       }
       action._fileDelComputer = g.percorso;
