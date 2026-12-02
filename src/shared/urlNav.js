@@ -271,7 +271,7 @@
   // della rete di casa; altrimenti è un file (index.html, app.js, conto.pdf) (#1318.3). Elenco dei domini: la Public
   // Suffix List di stessoSito.js, non un elenco di estensioni. zip e mov sono domini veri ma quasi sempre file.
   const TLD_DA_FILE = new Set(['zip', 'mov']);
-  const NOME_CON_ESTENSIONE = /^[^/\\:?#@<>"|*\s]+\.([a-z][a-z0-9-]{0,62})$/i;
+  const NOME_CON_ESTENSIONE = /^[^/\\:?#@<>"|*\r\n]+\.([a-z][a-z0-9-]{0,62})$/i;
   function primoLivelloVero(etichetta) {
     let S = global.SN_STESSO_SITO;
     if (!S && typeof require === 'function') { try { S = require('./stessoSito.js'); } catch (_) { S = null; } }
