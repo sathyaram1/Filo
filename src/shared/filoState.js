@@ -402,7 +402,7 @@
         const elenco = [];
         top.forEach((t, i) => {
           const audio = t.suona ? '[SUONA] ' : (t.audioAt ? '[AUDIO FERMO] ' : '');
-          const focus = `${t.active ? '[FOCUS] ' : ''}${t.chat ? '[QUESTA CHAT] ' : ''}${audio}`;
+          const focus = `${t.active ? '[FOCUS] ' : ''}${t.chat ? '[QUESTA CHAT] ' : ''}${t.bloccata ? '[BLOCCATA] ' : ''}${audio}`;
           // Alla chat l'ordine è quello della barra: «l'ultima che ho usato» si legge dall'ora, che non scade ogni minuto.
           const rel = !t.lastAccessed ? ''
             : !perChat ? ` (ultima attività: ${formatRelativeTime(new Date(t.lastAccessed))})`
