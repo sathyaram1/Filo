@@ -1287,7 +1287,7 @@ export function esitoDaAspettare(status, body) {
   const b = body || {};
   if (status === 200 && b.ok) return '';
   const reason = String(b.reason || '');
-  if (reason === 'github_unreachable' || /^github_5/.test(reason)) return 'github';
+  if (githubNonRisponde(reason)) return 'github';
   if (reason === 'network') return MAI_PARTITA.has(String(b.code || '')) ? '' : 'ignoto';
   if (reason === 'malformed_response' || reason === 'server_error' || reason === 'consegna_in_corso') return 'ignoto';
   return status >= 500 && !reason ? 'ignoto' : '';
