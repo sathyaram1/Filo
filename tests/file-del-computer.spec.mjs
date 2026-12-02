@@ -468,7 +468,9 @@ test('«Duplica» dal tasto destro sulla linguetta del file apre la copia, con l
     return t ? { id: t.id, attiva: tm.activeId === t.id } : null;
   }, id);
   expect(copia, 'la copia è una scheda nuova, davanti').toMatchObject({ attiva: true });
-  const pagina = await paginaDellaScheda(app, copia.id, (p) => p.url().startsWith('file:'));
+  // La scheda copia c'è subito, la sua Page arriva a Playwright quando la vista ha cominciato a caricare il file.
+  let pagina = null;
+  await expect.poll(async () => Boolean(pagina = await paginaDellaScheda(app, copia.id, (p) => p.url().startsWith('file:'))), { timeout: 10_000, message: 'la copia mostra il file' }).toBe(true);
   await expect(pagina).toHaveTitle('Report locale', { timeout: 10_000 });
   await expect.poll(() => pagina.evaluate(() => document.getElementById('i').naturalWidth), { message: 'la copia vede le immagini della sua cartella' }).toBeGreaterThan(0);
 });
