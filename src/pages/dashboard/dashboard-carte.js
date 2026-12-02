@@ -1137,11 +1137,24 @@
     }
   }
 
+  // Una voce del computer prende un posto quando il computer la dice: prima non lascia un buco (#2781.1).
+  let collocando = false;
+  function colloca() {
+    if (collocando || !Sistema()) return false;
+    const voci = C.ID_SISTEMA.filter((id) => Sistema().mostrata(id));
+    if (!voci.some((id) => !layout.griglia.includes(id) && !layout.riposti.includes(id))) return false;
+    collocando = true;
+    muovi({ tipo: 'colloca', voci }).finally(() => { collocando = false; });
+    return true;
+  }
+
   let trascinando = false;
   let daRidisegnare = false;
   function disegna() {
     if (!layout || !accadeEl) return;
     if (trascinando) { daRidisegnare = true; return; }
+    // muovi ridisegna con la voce già al suo posto.
+    if (colloca()) return;
     disegnaColonna(accadeEl, carteSinistra(), 'sinistra');
     disegnaColonna(tieniEl, carteDestra(), 'destra');
     ridotta = C.homeRidotta(primoIncontro, layout, !!suggerimentoCrediti());
