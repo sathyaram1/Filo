@@ -3,6 +3,8 @@
 import { test, expect, aspettaFinestra } from '../../fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { aspettaGriglia, fotoDelMenu } from '../../helpers/menuLinguetta.mjs';
+import { vistaAvviso } from '../../helpers/avvisoSito.mjs';
+import { chiudiLaRete } from '../../helpers/reteChiusa.mjs';
 
 const SHOTS = 'tests/.shots/verifica-2555.4';
 
