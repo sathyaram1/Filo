@@ -110,7 +110,7 @@ function editorPronto(id, tab, geometria) {
   if (!a || !tab || tab.id !== a.tabId || a.testo != null) return { ok: false };
   if (!a.velo || !vivo(a.homeWc)) { davanti(a.id); return { ok: true }; }
   clearTimeout(a.timer);
-  a.timer = setTimeout(() => davanti(a.id), VELO_MS);
+  a.timer = setTimeout(() => davanti(a.id), VELO_MS + a.veloMs);
   manda(a.homeWc, { type: globalThis.SN_MSG.MSG.EDITOR_ARRIVO, id: a.id, geometria: geometriaPulita(geometria) });
   return { ok: true };
 }
