@@ -8,6 +8,9 @@
   let MSG = null;
   let velo = null;
   let inCorso = false;
+  // La bozza partita, finché il main non dice com'è finita: il campo la tiene fino all'editor davanti (#2389.1).
+  let attesa = null;
+  const ATTESA_MAX_MS = 15000;
   // Dove l'editor ha disegnato l'ultima volta, a questa misura di finestra: il velo ci va dritto, senza correzione.
   const ARRIVO_KEY = 'filo.home.editorArrivo';
   const CORREZIONE_MS = 160;
