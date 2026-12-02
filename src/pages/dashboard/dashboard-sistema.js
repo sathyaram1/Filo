@@ -4,12 +4,11 @@
 (function (global) {
   'use strict';
 
-  // Le voci e i loro nomi sono quelli di src/shared/sistema.js, caricato prima di questo file.
-  const CATALOGO = global.SN_SISTEMA.CATALOGO;
-  const ORDINE = CATALOGO.map((v) => v.id);
+  // Le voci e i loro nomi sono quelli di src/shared/sistema.js: li prende init(), il caricamento non tocca niente.
+  let ORDINE = [];
   // L'ora la sa la pagina; le altre le legge il main, e solo per loro la home tiene sveglio il lettore.
-  const DAL_COMPUTER = CATALOGO.filter((v) => v.dalComputer).map((v) => v.id);
-  const NOMI = Object.fromEntries(CATALOGO.map((v) => [v.id, v.detto]));
+  let DAL_COMPUTER = [];
+  let NOMI = {};
   // Il main legge finché qualcuno chiede: una home in vista chiede più spesso di quanto il lettore si addormenti.
   const RICHIAMO_MS = 30 * 1000;
   const ICONA_PX = 20;
