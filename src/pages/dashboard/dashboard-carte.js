@@ -1072,7 +1072,7 @@
       id: v.chiave, titolo: v.tipo === 'crediti' ? 'Crediti' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell',
       url: v.tipo === 'crediti' ? URL_CREDITI : null, tolta: true, sinistra: true,
     }));
-    const nascoste = Sistema() ? Sistema().nascoste() : [];
+    const nascoste = vociNelPiu();
     const fuori = [
       ...sinistre,
       ...l.riposti.map(appDi).filter(Boolean).map((v) => ({ ...v, tolta: true })),
