@@ -771,7 +771,7 @@
     options_cookies_mode_default_desc:
       'Filo blocca a monte i tracker noti (Google Analytics, reti pubblicitarie, pixel dei social): lo script non ' +
       'si carica nemmeno. Rifiuta da solo i banner dei cookie, nasconde quelli che non hanno un «rifiuta», dice ai siti che non vuoi essere profilato ' +
-      'e carica i video YouTube senza cookie. I cookie dei contenuti incorporati di siti dove non sei entrato durano ' +
+      'e carica i video YouTube senza cookie. I cookie dei contenuti incorporati di siti dove non hai fatto l\'accesso durano ' +
       'solo la visita. I cookie utili a te (accessi, preferenze, le tue scelte sui siti) ' +
       'restano: non perdi quello che hai impostato.',
     options_cookies_mode_privacy: 'Privacy massima',
