@@ -49,7 +49,53 @@ test('la bozza la prende una volta sola l\'editor preparato, poi l\'editor viene
   D.veloPronto(r.id, home.view.webContents);
   assert.deepEqual(t.attivate, [editor.id]);
   assert.equal(t.sotto, null);
+  // Il campo si svuota solo adesso, con l'editor davanti (#2389.1).
+  const esito = home.view.webContents.mandati.filter((m) => m.type === MSG.EDITOR_ARRIVO && 'davanti' in m);
+  assert.deepEqual(esito, [{ type: MSG.EDITOR_ARRIVO, id: r.id, davanti: true }]);
   pulisci();
+});
+
+// #2389.1 — la scheda Editor chiusa nel secondo in cui si prepara: la home lo sa subito, senza attendere i secondi di
+// sicurezza, e niente viene portato davanti.
+test('l\'editor chiuso mentre arriva: la home toglie il velo subito, e nessuna scheda viene davanti', () => {
+  for (const quando of ['prima di prendere la bozza', 'con la bozza presa', 'col velo in corsa']) {
+    const { t, home } = schede();
+    const r = D.consegna({ tabs: t, homeTab: home, homeWc: home.view.webContents, testo: 'Chiudo a metà', velo: true });
+    const editor = t.tabs.find((x) => x.url.startsWith('filo://editor/'));
+    if (quando !== 'prima di prendere la bozza') D.prendi(r.id, editor);
+    if (quando === 'col velo in corsa') D.editorPronto(r.id, editor, null);
+    t.tabs = t.tabs.filter((x) => x !== editor);
+    D.schedaChiusa(editor.id);
+    const ultimo = home.view.webContents.mandati.at(-1);
+    if (quando === 'prima di prendere la bozza') {
+      assert.deepEqual({ type: ultimo.type, testo: ultimo.testo }, { type: MSG.EDITOR_BOZZA_RESA, testo: 'Chiudo a metà' }, quando);
+    } else {
+      assert.deepEqual(ultimo, { type: MSG.EDITOR_ARRIVO, id: r.id, davanti: false }, quando);
+    }
+    assert.deepEqual(t.attivate, [], quando);
+    assert.equal(t.sotto, null, quando);
+    assert.equal(D._attese.size, 0, quando);
+  }
+  pulisci();
+});
+
+test('la chiusura di un\'altra scheda non tocca l\'editor che arriva', () => {
+  const { t, home } = schede();
+  const r = D.consegna({ tabs: t, homeTab: home, homeWc: home.view.webContents, testo: 'x', velo: true });
+  D.schedaChiusa('un-altra');
+  assert.equal(D._attese.has(r.id), true);
+  pulisci();
+});
+
+// Una proprietà col nome di un metodo lo oscura: col solo `_inArrivo` assegnato da #2389 la cronologia delle schede
+// si rompeva dopo il primo editor nato dal campo.
+test('in TabManager nessuna proprietà prende il nome di un metodo', () => {
+  const s = readFileSync(join(ROOT, 'src', 'main', 'tabs.js'), 'utf8');
+  const PAROLE = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return']);
+  const metodi = new Set([...s.matchAll(/^ {2}(?:async |static |get |set )?([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{/gm)].map((m) => m[1]).filter((n) => !PAROLE.has(n)));
+  const scritte = [...s.matchAll(/this\.([A-Za-z_$][\w$]*)\s*=(?!=)/g)].map((m) => m[1]);
+  assert.ok(metodi.has('_inArrivo') && metodi.size > 50, 'la lettura dei metodi non trova più niente');
+  assert.deepEqual([...new Set(scritte.filter((n) => metodi.has(n)))], []);
 });
 
 test('senza velo l\'editor viene davanti appena ha disegnato; un editor non ancora caricato si rinaviga', () => {
