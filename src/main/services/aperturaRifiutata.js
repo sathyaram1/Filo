@@ -51,7 +51,7 @@ function collegamentoCliccato(wc, url) {
   d.collegamenti.push({ url: s, t: Date.now() });
 }
 
-// `paginaWeb(wc)`: se la pagina è un sito; `gestoDa(wc)`: l'istante dell'ultimo gesto vero, o 0;
+// `paginaWeb(wc)`: se la pagina è un sito; `gestoDa(wc)`: l'istante in cui è cominciato l'ultimo gesto vero, o 0;
 // `suApertura(wc, url)`: chiamato per ogni rifiuto che era un'apertura dell'utente.
 function segui(wc, { paginaWeb, gestoDa, suApertura }) {
   if (!wc || wc._filoRifiutiSeguiti) return;
