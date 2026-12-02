@@ -3106,9 +3106,9 @@ class TabManager {
   }
 
   // ── la cronologia oltre la vista (src/main/tabs/storia.js) ──
-  _urlUtente(raw) {
+  _urlUtente(raw, wc = null) {
     const NE = globalThis.SN_NET_ERROR;
-    return (NE && NE.targetOf(raw)) || raw;
+    return (NE && NE.targetOf(raw)) || fileDellErrore(raw, wc) || raw;
   }
 
   // La pagina che la vista appena nata sta ancora caricando: fino al primo commit la sua cronologia è vuota.
