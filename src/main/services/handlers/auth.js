@@ -1801,6 +1801,7 @@ module.exports = function register(on, ctx) {
     if (m.chiusi.length > n) { m.chiusi = m.chiusi.slice(0, n); m.altri = true; }
     m.adesso = Number(r.adesso) || m.adesso;
     if (Array.isArray(r.ambiti)) m.ambiti = r.ambiti;
+    if (scalaDi(r.scala)) m.scala = r.scala;
   }
   on(MSG.COMPITI_ELENCO, ownerOnly(async (msg) => {
     const data = { op: 'elenco' };
