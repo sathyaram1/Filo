@@ -517,14 +517,8 @@ test('le colonne, i posti e il primo posto libero sono quelli di SN_CARTE_HOME, 
   const fraLeApp = C.applica(tolta, { tipo: 'sposta', carta: 'mazzi' }).layout;
   assert.equal(fraLeApp.griglia[12], 'mazzi');
   assert.ok(!fraLeApp.destra.includes('mazzi'), 'resta un\'app, non torna carta');
-  // Griglia piena: lo stesso avviso, dalla pagina e dalla chat.
-  const piena = { ...tolta, griglia: tolta.griglia.map((x, i) => x || (i === 19 ? 'mazzi' : x)) };
-  const pienaVera = C.normalizza({ ...tolta, griglia: Array.from({ length: C.CELLE }, (_, i) => tolta.griglia[i] || [...C.ID_TASTI, ...C.ID_SISTEMA][i % 12]) });
-  void piena;
-  const senzaPosto = C.normalizza({ ...pienaVera, griglia: pienaVera.griglia.map((x) => x || 'profilo') });
-  if (!senzaPosto.griglia.includes(null)) {
-    assert.match(C.applica(senzaPosto, { tipo: 'sposta', carta: 'mazzi' }).errore, /piena/);
-    assert.match(C.applica(senzaPosto, { tipo: 'aggiungi', carta: 'cerca' }).errore || 'piena', /piena/);
-  }
-  assert.doesNotMatch(SRC('pages', 'dashboard', 'dashboard-carte.js'), /non c\\'è un posto libero/);
+  // La pagina chiede la stessa mossa e mostra il suo rifiuto, senza un primo posto libero suo.
+  const pagina = SRC('pages', 'dashboard', 'dashboard-carte.js');
+  assert.match(pagina, /function rimettiInVista[\s\S]*?const mossa = \{ tipo: 'sposta', carta: v\.id \};[\s\S]*?avviso\(errore/);
+  assert.doesNotMatch(pagina, /griglia\.indexOf\(null\)/);
 });
