@@ -293,6 +293,7 @@
 
   const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+  const GRIGLIA_PIENA = 'la griglia è piena: prima metti un\'app nel «+»';
   const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
   // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
   const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
