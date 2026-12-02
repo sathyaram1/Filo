@@ -108,7 +108,7 @@
         if (app.includes(id) && i >= 0) griglia[i] = id;
       }
     }
-    for (const id of app) {
+    for (const id of daPosare) {
       if (griglia.includes(id) || riposti.includes(id)) continue;
       const i = griglia.indexOf(null);
       if (i >= 0) griglia[i] = id;
