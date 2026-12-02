@@ -26,7 +26,7 @@ test('la stessa proposta ripetuta a ogni giro: due chiamate, un pulsante, la fra
 
   const bolla = page.locator('.dash-bubble-filo', { hasText: FRASE }).last();
   await expect(bolla).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('#sendBtn')).not.toHaveClass(/stop|ferma/, { timeout: 30_000 });
+  await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 30_000 });
   console.log(`[misura] turno con la proposta ripetuta: ${Date.now() - inizio} ms`);
   expect((await chiamateAlModello(app)).length, 'il giro che la ripete chiude il turno').toBe(2);
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Mi sono fermato' })).toHaveCount(0);
