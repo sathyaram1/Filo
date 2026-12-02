@@ -5,6 +5,12 @@
 (function (global) {
   'use strict';
 
+  // Nel main il loader carica sistema.js prima; negli unit test che caricano solo questo file lo porta require.
+  function vociSistema() {
+    if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
+    return global.SN_SISTEMA.CATALOGO;
+  }
+
   // Interpreta un "sì/no" scritto in linguaggio naturale. true/false o null.
   function parsePrefBool(v) {
     if (typeof v === 'boolean') return v;
