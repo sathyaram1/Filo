@@ -136,4 +136,4 @@ function schedaDavanti(prima, ora) {
   manda(wc, { type: globalThis.SN_MSG.MSG.EDITOR_RIENTRO, daEditor: !!(prima && eEditor(prima.url)) });
 }
 
-module.exports = { consegna, prendi, editorPronto, veloPronto, schedaDavanti, geometriaPulita, eHome, eEditor, _attese: attese };
+module.exports = { consegna, prendi, editorPronto, veloPronto, schedaChiusa, schedaDavanti, geometriaPulita, eHome, eEditor, _attese: attese };
