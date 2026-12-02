@@ -48,6 +48,7 @@
         delicata: fuori(t.url || '') || null,
         suona: !!t.audible,
         audioAt: t.audioAt || null,
+        bloccata: !!t.bloccata,
       }));
     } catch (_) {
       return [];
