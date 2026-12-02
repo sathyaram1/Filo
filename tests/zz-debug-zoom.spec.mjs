@@ -69,8 +69,7 @@ test('diagnosi', async ({ app, openTab, testServer }) => {
   await segna('prima del clic');
   await menu.locator('[data-sn-verbo="zoom"]').click();
   await segna('dopo il clic');
-  const ok = await menu.locator('.sn-menu-sub .sn-menu-item').filter({ hasText: `✓ ${dopo}%` }).count().then((n) => n === 1).catch(() => false);
-  await page.waitForTimeout(800);
+  const ok = await expect(menu.locator('.sn-menu-sub .sn-menu-item').filter({ hasText: `✓ ${dopo}%` })).toHaveCount(1, { timeout: 3000 }).then(() => true, () => false);
   const ev = await page.evaluate(() => window.__ev);
   console.log(`ESITO ok=${ok}\n${ev.map((d) => JSON.stringify(d)).join('\n')}`);
 });
