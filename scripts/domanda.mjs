@@ -601,6 +601,12 @@ async function bigliettoDelGiro() {
   return readTicket(root);
 }
 
+/** La riga di un guasto del canale: l'esito ignoto e GitHub giù dicono la loro istruzione (#2809), gli altri `solita`. */
+async function guastoDelCanale(r, solita) {
+  const { testoConsegnaSospesa } = await import('./routine-channel.mjs');
+  return visibile(testoConsegnaSospesa(r) || solita);
+}
+
 async function consegnaDomanda(biglietto, domanda) {
   const { deliver } = await import('./routine-channel.mjs');
   return deliver(biglietto, 'domanda', { domanda });
