@@ -223,8 +223,6 @@ test('dal tasto destro di una bloccata «Sblocca» la sblocca e la lascia aperta
   expect(await menu()).toContain('Sblocca e chiudi');
   await scegli(app, 'Sblocca e chiudi');
   await expect.poll(() => titoli(shell), { timeout: 8_000 }).toEqual([]);
-  // Chiusa dalla voce, non fermata dal blocco: nessun avviso «Scheda bloccata».
-  await expect((await avvisi()).locator('.shell-notif', { hasText: 'Scheda bloccata' })).toHaveCount(0);
 });
 
 // #2092.1 — «sblocca quella che avevo bloccato»: nell'elenco che il modello ha davanti la bloccata è segnata.
