@@ -1495,6 +1495,18 @@ async function deliverToChannel(intent, data, { rifiutoAtteso = null } = {}) {
   }
 }
 
+/** La riga d'esito di una consegna di dispatch rimasta senza esito o fermata da GitHub. PURA. */
+export function rigaConsegnaSospesa(r) {
+  return r && r.guastoGithub
+    ? `GitHub non risponde al server (${motivoRifiuto(r)}): la decisione NON è stata registrata`
+    : `esito ignoto (${motivoRifiuto(r) || 'nessuna risposta'}): la decisione può essere registrata o no`;
+}
+
+/** Una consegna di `--record-*` non registrata per un guasto, con l'istruzione sola dei casi che ce l'hanno. PURA. */
+export function consegnaNonRegistrata(cosa, sent) {
+  return { rejected: true, serverDown: true, message: testoGuasto(cosa, sent), sospesa: (sent && sent.sospesa) || '' };
+}
+
 /**
  * C — ogni scrittura nella macchina a stati RICALCOLA l'identità della directory
  * e rifiuta la transizione se non corrisponde al branch assegnato. Non chiede
