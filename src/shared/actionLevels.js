@@ -1070,8 +1070,8 @@
         const R = global.SN_RESTANO_APERTE || (typeof require === 'function' ? require('./restanoAperte.js') : null);
         const resto = R && out ? R.frase(out) : '';
         if (!n) return `Nessuna scheda chiusa${resto ? `: ${resto}` : ''}`;
-        const b = Number(out && out.bloccate) || 0;
-        const bloccate = !b ? '' : n === 1 ? ' (era bloccata)' : ` (${b === 1 ? 'una era bloccata' : `${b} erano bloccate`})`;
+        const sblocco = R ? R.bloccateChiuse({ chiuse: n, bloccate: out && out.bloccate }) : '';
+        const bloccate = sblocco ? ` (${sblocco})` : '';
         const dove = a && a._inIncognito ? '' : (n === 1 ? ': resta nel filo della home' : ': restano nel filo della home');
         return `${n === 1 ? 'Chiusa una scheda' : `Chiuse ${n} schede`}${bloccate}${dove}${resto ? `; ${resto}` : ''}`;
       },
