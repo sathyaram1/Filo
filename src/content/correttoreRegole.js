@@ -166,7 +166,7 @@
     const out = [];
     let start = 0;
     righe.forEach((riga, i) => {
-      out.push({ start, end: start + riga.length, lingua: perRiga[i] || dalDizionario[i] || tutto });
+      out.push(...perFrase(riga, start, perRiga[i] || dalDizionario[i] || tutto));
       start += riga.length + 1;
     });
     return out;
