@@ -438,10 +438,11 @@
       const tolta = { ...prima, destra: prima.destra.filter((x) => x !== id), tolte: [...prima.tolte, id] };
       if (m.nelPiu) return fine({ ...tolta, riposti: [...tolta.riposti, id] });
       const cella = cellaValida(m.cella);
-      return fine(cella == null ? tolta : posa(tolta, id, cella));
+      return fine(cella == null ? tolta : inVista(tolta, (v) => [posa(v, id, cella)])[0]);
     }
+    if (prima.assenti.includes(id)) return fine(prima, 'il computer adesso non la dice: torna al suo posto quando la dirà');
     if (!IDS.includes(id) || (prima.tolte.includes(id) && tipo !== 'aggiungi')) {
-      return fine(...mossaGriglia(prima, tipo, id, m, rif));
+      return fine(...inVista(prima, (v) => mossaGriglia(v, tipo, id, m, rif)));
     }
     if (tipo === 'aggiungi') {
       const dove = m.verso === 'cima' ? prima.destra.filter((x) => x !== id)[0] ?? null : rif;
