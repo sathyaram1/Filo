@@ -2,7 +2,7 @@
 // frecce) e passando sopra un'icona la riga del nome la dice, come il resto del tasto destro.
 import { test, expect, aspettaFinestra } from '../../fixtures/electron.mjs';
 import { createServer } from 'node:http';
-import { aspettaGriglia, fotoDelMenu } from '../../helpers/menuLinguetta.mjs';
+import { aspettaGriglia, fotoDelMenu, scegli } from '../../helpers/menuLinguetta.mjs';
 import { vistaAvviso } from '../../helpers/avvisoSito.mjs';
 import { chiudiLaRete } from '../../helpers/reteChiusa.mjs';
 
