@@ -1306,11 +1306,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         interrotta = globalThis.SN_CHAT_ERRORS.troncata(r.finishReason) ? r.finishReason : false;
         break;
       }
+      seguitiConGiro = seguitiLetti.length;
       if (legacy) {
         // Formato vecchio: si prosegue se un esito deve tornare e niente attende conferma, o se un seguito aspetta.
         const obs = observationsForPrompt(roundRendered);
         const soloPerSeguito = !obs || roundRendered.some((x) => x._confirm);
-        if (soloPerSeguito && !seguitoSenzaRisposta) { exhausted = false; break; }
+        if (roundRendered.some((x) => x._confirm) || (soloPerSeguito && !seguitoSenzaRisposta)) { exhausted = false; break; }
         // Per il seguito anche l'esito senza dati torna, con la riga di ogni azione (fatta, in attesa di conferma…).
         const esiti = soloPerSeguito ? results.map((x) => testoDellEsito(x, { risposta: diRisposta })).join('\n\n') : esitiNelTetto(roundRendered);
         threadMessages.push({ role: 'assistant', content: r.text });
