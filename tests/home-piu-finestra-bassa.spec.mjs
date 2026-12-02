@@ -137,4 +137,5 @@ test('#2798 — DIAG tasto destro sul «+»', async ({ app }) => {
   await page.waitForTimeout(300);
   const dopo = await page.evaluate(() => ({ st: document.getElementById('right').scrollTop, act: document.activeElement && (document.activeElement.id || document.activeElement.className), log: window.__log, menu: !!document.querySelector('.sn-menu'), menuPar: document.querySelector('.sn-menu') && document.querySelector('.sn-menu').parentElement.tagName, menuRect: document.querySelector('.sn-menu') && document.querySelector('.sn-menu').getBoundingClientRect().toJSON() }));
   console.log('DOPO', JSON.stringify(dopo));
+  console.log('ST', (await page.evaluate(() => window.__st)).join('\n'));
 });
