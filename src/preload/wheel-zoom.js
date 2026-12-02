@@ -870,6 +870,15 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     });
   }
 
+  // Lo zoom che Filo ricorda per questo sito, mandato dal main all'arrivo del documento (#2767).
+  if (pageZoom) {
+    ipc.on('filo:zoom-ricordato', (_e, livello) => {
+      const n = Number(livello);
+      if (!Number.isFinite(n) || pageHandlesZoom()) return;
+      setLevel(n, { daMemoria: true });
+    });
+  }
+
   // Le cifre del campo, prese dal main prima di qualunque frame.
   ipc.on('filo:zoom-campo-tasto', (_e, t) => {
     if (!t || typeof t !== 'object') return;
