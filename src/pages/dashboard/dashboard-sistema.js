@@ -207,7 +207,8 @@
       voce.el.setAttribute('aria-label', x.dettaglio.join(', '));
       voce.el.dataset.stato = x.offline ? 'offline' : x.bassa ? 'bassa' : x.spento ? 'spento' : x.leggendo ? 'leggendo' : '';
     }
-    const firma = ORDINE.filter((v) => mostra(v, d)).join(',');
+    // Anche una voce nascosta che il computer smette di dire cambia la griglia: il «+» non la tiene più.
+    const firma = `${stato ? 'letta' : ''}:${ORDINE.map((v) => (mostra(v, d) ? 2 : d[v] ? 1 : 0)).join('')}`;
     if (firma !== mostrateFirma) {
       mostrateFirma = firma;
       if (cambiate) cambiate();
