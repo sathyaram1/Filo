@@ -344,11 +344,14 @@ test('la dimensione della pagina: valori e rotella seguono gli scatti di Ctrl +/
       if (t) t.view.webContents.setZoomFactor(2.5);
     }
   }, page.url());
+  // Un clic più svelto di una mano sul «+» appena comparso, o sull'icona che il «+» ha appena scoperto, si perderebbe.
   const apri = async () => {
     await page.mouse.click(30, 30, { button: 'right' });
     await expect(menu.locator('.sn-menu-griglia')).toBeVisible();
+    await quandoConta(app, page, '.sn-menu-row-overflow');
     await menu.locator('.sn-menu-row-overflow').click();
     await expect(menu.locator('[data-sn-verbo="zoom"]')).toBeVisible();
+    await quandoConta(app, page, '.sn-menu-griglia [data-sn-verbo="zoom"]');
   };
   await apri();
   await expect(menu.locator('[data-sn-verbo="zoom"] .sn-menu-valore')).toHaveText('250%');
@@ -356,9 +359,7 @@ test('la dimensione della pagina: valori e rotella seguono gli scatti di Ctrl +/
   await menu.locator('[data-sn-verbo="zoom"]').hover();
   await page.mouse.wheel(0, -100);
   await expect.poll(zoom).toBeGreaterThan(250);
-  // Lo zoom cambiato ridimensiona la vista un momento dopo, e il ridimensionamento chiude il menu: si riapre a vista ferma.
-  const larghezza = () => page.evaluate(() => window.innerWidth);
-  await expect.poll(async () => { const a = await larghezza(); await page.waitForTimeout(200); return a === await larghezza(); }).toBe(true);
+  await expect(menu.locator('[data-sn-verbo="zoom"] .sn-menu-valore')).toHaveText(`${await zoom()}%`);
   await page.keyboard.press('Escape');
   // Il clic apre i valori: quello di adesso col segno, e uno scelto si applica. Adesso è quello che l'icona dice.
   await apri();
