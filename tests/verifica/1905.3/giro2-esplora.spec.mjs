@@ -49,7 +49,7 @@ test('esplora: collegamenti a file fuori cartella, salti verso la pagina d\'erro
   for (const link of ['fuori', 'passwd']) {
     const p = await paginaDellaScheda(app, id, (x) => x.url().startsWith('file:') && x.url().endsWith('indice.html'));
     await expect(p).toHaveTitle('Indice', { timeout: 10_000 });
-    await p.locator(`#${link}`).click();
+    await p.locator(`#${link}`).click({ noWaitAfter: true });
     await p.waitForTimeout(2500).catch(() => {});
     const info = await infoScheda(app, id);
     const err = await paginaDellaScheda(app, id, (x) => x.url().startsWith('filo://error')).catch(() => null);
