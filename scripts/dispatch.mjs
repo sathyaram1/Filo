@@ -1726,7 +1726,7 @@ function derivatiRighe(list) {
     const gruppo = { tipo: d.tipo, priority: d.priority, decision: d.rilievi.some((f) => f.decision === true), findings: d.rilievi };
     const etichetta = d.priority != null ? `, priorità ${d.priority}, ${VERIFIER_ROUND.groupLabel(gruppo)}`
       : d.esterno ? `, ${VERIFIER_ROUND.groupLabel(gruppo)}, senza livello: lo classifica chi classifica ogni feedback` : '';
-    const dove = `feedback ${d.num || '(numero non comunicato)'}${etichetta}`;
+    const dove = `feedback ${d.num || '(numero non comunicato)'}${etichetta}${d.giaNato ? ', già aperto da un tentativo precedente di questa critica: non ne è nato un altro' : ''}`;
     const conTesto = d.rilievi.filter((f) => f.text);
     return conTesto.length ? `${conTesto.map((f) => rigaNumerata(f, VERIFIER_ROUND.formatFinding)).join('\n')}\n  → ${dove}` : `- ${dove}`;
   }).join('\n');
