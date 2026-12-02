@@ -131,13 +131,18 @@
 
   // Dopo una mossa la griglia vista torna salvata: ogni voce assente rientra nel suo posto della vista di prima, e per
   // farle spazio cade un posto vuoto dal fondo. Tornata, la voce riprende quel posto e chi la seguiva scala di uno.
+  // Con gli ultimi posti occupati dall'utente non c'è un vuoto da far cadere: la voce perde il posto e, tornata, prende
+  // il primo libero.
   function salvataDa(vistaNuova, l) {
+    let piena = vistaNuova.length;
+    while (piena > 0 && vistaNuova[piena - 1] == null) piena -= 1;
     const rientri = [];
     let p = 0;
     for (const id of l.griglia) {
       if (id && l.assenti.includes(id)) rientri.push([p, id]);
       else p += 1;
     }
+    rientri.splice(Math.max(0, CELLE - piena));
     const g = [];
     vistaNuova.forEach((id, i) => {
       for (const [q, v] of rientri) if (q === i) g.push(v);
