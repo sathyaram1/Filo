@@ -159,8 +159,9 @@
   // diventato ricerca, il percorso finiva su Google invece di essere fermato e detto come ogni file.
   const RADICI_DEL_COMPUTER = /^\/(?:home|Users|tmp|private|var|etc|opt|mnt|media|Volumes|root|srv|usr|Library|Applications|System)(?:\/|$)/;
   const pezzi = (s) => s.replace(/\\/g, '/').split('/').map((p) => encodeURIComponent(p)).join('/');
-  // L'unica pulizia di un percorso per tutto Filo (apertura in scheda, lettura dei documenti, comandi): le virgolette
-  // di «Copia come percorso» e quelle che il modello aggiunge non sono del nome (#1905.2).
+  // L'unica pulizia di un percorso (apertura in scheda, lettura dei documenti, perimetro dei comandi), o una strada vede
+  // un altro percorso (#1499): i segni di citazione in testa e in coda, anche spaiati, come li copia «Copia come
+  // percorso» o li aggiunge il modello (#1905.2).
   function pulisciPercorso(percorso) {
     return String(percorso == null ? '' : percorso).trim().replace(/^["'«“‘‹]+|["'»”’›]+$/g, '').trim();
   }
