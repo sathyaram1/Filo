@@ -227,6 +227,7 @@ test('una pagina nuova nella scheda riaperta non eredita la lettura di quella di
     app = await riavvia(app, userData, shell);
 
     // Riaperta e tornata al punto, poi un altro indirizzo scritto nella barra: niente gesti nella pagina.
+    await expect.poll(() => schedaPer(app, secondo), { timeout: 30_000 }).not.toBeNull();
     const { id: idPrimo } = await schedaPer(app, primo);
     await app.evaluate(({ BrowserWindow }, id) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activate(id), idPrimo);
     await tutteAl(app, primo, letta);
