@@ -30,7 +30,16 @@
     return parti.length ? parti.join(', ') : (r === 1 ? 'una resta aperta' : `${r} restano aperte`);
   }
 
-  const api = { conto, frase };
+  // Le bloccate fra le chiuse (`chiuse`, `bloccate`): «era bloccata», «una era bloccata», «2 erano bloccate», o '' se
+  // nessuna. Conferma, diario e risposta al modello la prendono da qui (#2092.1), senza maiuscola né punto.
+  function bloccateChiuse(o) {
+    const b = Number(o && o.bloccate) || 0;
+    if (!b) return '';
+    if ((Number(o && o.chiuse) || 0) === 1) return 'era bloccata';
+    return b === 1 ? 'una era bloccata' : `${b} erano bloccate`;
+  }
+
+  const api = { conto, frase, bloccateChiuse };
   global.SN_RESTANO_APERTE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
