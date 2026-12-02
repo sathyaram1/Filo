@@ -174,7 +174,7 @@ test('proposta dell\'email: dal menu a icone il tasto singolo inserisce l\'email
   const vista = await aspettaFinestra(app, (w) => w.url() === 'filo://shell/proposta-email.html', 'la vista della proposta non è nata');
   await vista.click('#voce', { button: 'right' });
   const celle = await aspettaGriglia(app, ['Inserisci l\'email']);
-  for (let i = 0; i < celle.length; i++) expect(await rigaSopraCella(app, i)).toBe(celle[i].detto);
+  for (let i = 0; i < celle.length; i++) await rigaSopraCella(app, i, celle[i].detto);
   await tastoNelMenu(app, tastoDi(celle.find((c) => c.nome === 'Inserisci l\'email').detto));
   await expect.poll(() => page.inputValue('#e'), { timeout: 8000 }).toBe(EMAIL);
 });
