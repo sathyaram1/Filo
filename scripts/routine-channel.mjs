@@ -230,7 +230,9 @@ export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fe
       }
       return { status: res.status, body };
     } catch (e) {
-      last = { status: 0, body: { ok: false, reason: 'network', detail: String((e && e.message) || e) } };
+      // Il codice della causa dice se la richiesta è partita: un collegamento rifiutato non è mai arrivato (#2809).
+      const codice = String((e && e.cause && e.cause.code) || (e && e.code) || '');
+      last = { status: 0, body: { ok: false, reason: 'network', detail: String((e && e.message) || e), ...(codice ? { code: codice } : {}) } };
       if (i < attempts) { await sleep(baseDelayMs * i); continue; }
     }
   }
