@@ -119,6 +119,17 @@ test('#2798 — DIAG tasto destro sul «+»', async ({ app }) => {
     await page.keyboard.press('Enter'); await expect(page.locator('#altroFuori')).toBeVisible();
     await page.keyboard.press('Enter'); await expect(page.locator('#altroFuori')).toBeHidden();
   }
+  await page.evaluate(() => {
+    window.__st = [];
+    for (const [o, k] of [[Element.prototype, 'scrollIntoView'], [Element.prototype, 'scrollBy'], [Element.prototype, 'scrollTo'], [HTMLElement.prototype, 'focus'], [window, 'scrollTo'], [window, 'scrollBy']]) {
+      const f = o[k]; o[k] = function (...a) { window.__st.push(k + ' ' + (this.id || this.className) + ' ' + JSON.stringify(a) + ' ' + new Error().stack.split('\n').slice(2, 5).join(' | ')); return f.apply(this, a); };
+    }
+    const d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+    Object.defineProperty(document.getElementById('right'), 'scrollTop', { get() { return d.get.call(this); }, set(v) { window.__st.push('set ' + v + new Error().stack.split('\n').slice(2, 4).join(' | ')); d.set.call(this, v); } });
+    new MutationObserver((m) => window.__st.push('mut ' + m.length + ' t=' + performance.now())).observe(document.getElementById('right'), { childList: true, subtree: true });
+    document.addEventListener('contextmenu', () => window.__st.push('ctx t=' + performance.now()), true);
+    document.addEventListener('focusin', (e) => window.__st.push('focusin ' + (e.target.id || e.target.className) + ' t=' + performance.now()), true);
+  });
   await page.locator('#right').evaluate((c) => { c.scrollTop = 0; window.__log = []; c.addEventListener('scroll', () => window.__log.push([c.scrollTop, document.activeElement && (document.activeElement.id || document.activeElement.className), performance.now()])); });
   const prima = await page.locator('#right').evaluate((c) => ({ st: c.scrollTop, sh: c.scrollHeight, ch: c.clientHeight, piu: document.getElementById('altroPiu').getBoundingClientRect().toJSON() }));
   console.log('PRIMA', JSON.stringify(prima));
