@@ -360,13 +360,19 @@
   // una fine persa fa entrare nel calendario un evento più corto. Sentinella: tests/unit/esitiInArchivio.test.mjs.
   const CAMPI_EVENTO = ['data', 'ora', 'titolo', 'dettagli', 'luogo', 'dataFine', 'oraFine', 'durataMin', 'quando',
     'durata_min', 'data_fine', 'ora_fine'];
+  // Le note restano come le ha la proposta, a capo compresi: il tetto è largo sopra quello del calendario, che vale.
+  const MAX_NOTE_EVENTO = MAX_AZIONE;
+  const noteEvento = (s) => {
+    const t = s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim();
+    return t.length > MAX_NOTE_EVENTO ? `${t.slice(0, MAX_NOTE_EVENTO - 1)}…` : t;
+  };
   function eventoDi(x) {
     const src = (x && x._output && x._output.evento) || (x && x.evento) || x || {};
     const ev = {};
     for (const k of CAMPI_EVENTO) {
       const val = src[k];
       if (typeof val === 'number' && Number.isFinite(val)) ev[k] = val;
-      else if (typeof val === 'string' && val.trim()) ev[k] = breve(val, 500);
+      else if (typeof val === 'string' && val.trim()) ev[k] = k === 'dettagli' ? noteEvento(val) : breve(val, 500);
     }
     return ev.data && ev.titolo ? ev : null;
   }
