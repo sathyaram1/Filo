@@ -275,3 +275,32 @@ test('annulla dal filo uno zoom di un sito chiuso: la scheda nuova torna al 100%
   await b.waitForTimeout(800);
   expect(await percentOf(app, b), 'lo zoom annullato dal filo è ancora ricordato').toBe(100);
 });
+
+test('in fretta: Ctrl+= e subito una scheda nuova sullo stesso sito', async ({ app, openTab, testServer }) => {
+  const a = await testServer.openReady(openTab, pagina(1));
+  await a.locator('h1').click();
+  await a.keyboard.press('Control+=');
+  await a.keyboard.press('Control+=');
+  await a.keyboard.press('Control+=');
+  const b = await testServer.openReady(openTab, pagina(2));
+  const z = await percentOf(app, a);
+  expect(z).toBeGreaterThan(100);
+  await expect.poll(() => percentOf(app, b)).toBe(z);
+});
+
+test('stessa scheda verso un sito mai zoomato: 100%; indietro: lo zoom di prima', async ({ app, openTab, testServer }) => {
+  const a = await testServer.openReady(openTab, pagina(1));
+  await execAction(app, { type: 'ZOOM_PAGINA', percentuale: 150 });
+  await expect.poll(() => percentOf(app, a)).toBe(150);
+  await a.goto(testServer.html(pagina(3), { pubblico: true }));
+  await pronta(a);
+  await a.waitForTimeout(600);
+  expect(await percentOf(app, a), 'il sito mai zoomato ha preso lo zoom del sito di prima').toBe(100);
+  await a.goBack();
+  await pronta(a);
+  await expect.poll(() => percentOf(app, a)).toBe(150);
+  await a.goForward();
+  await pronta(a);
+  await a.waitForTimeout(600);
+  expect(await percentOf(app, a)).toBe(100);
+});
