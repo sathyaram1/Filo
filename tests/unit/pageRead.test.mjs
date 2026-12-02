@@ -211,6 +211,8 @@ test('un file del computer aperto in una scheda si ritrova per percorso; non ape
     const r = await PR.leggiPagina('file:///tmp/Report%20vendite/indice.html', { schede: [{ ...scheda, file: false }] });
     assert.equal(r.ok, false);
     assert.equal(r.errore, 'file', 'una scheda che non è della sessione di un file non conta');
+    const nudo = await PR.leggiPagina('/tmp/Report vendite/indice.html?d=dato', { schede: [] });
+    assert.equal(nudo.errore, 'file', 'il percorso nudo è un file, non un sito da scaricare');
     assert.equal(scaricate, 0);
   } finally { PR._dip.scarica = safeFetch; }
 });
