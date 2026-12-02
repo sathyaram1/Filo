@@ -20,8 +20,18 @@ const P = C.PROMPTS;
 const O = globalThis.SN_ONBOARDING;
 const W = globalThis.SN_WALLET;
 
-// Le parole con cui un testo di benvenuto si rivolge all'utente dandogli un genere («il benvenuto» è il nome, non lui).
-const GENERATE = /(?<!\b(?:il|di|del|al|un)\s)\b(benvenut|bentornat|bentrovat|entrat|arrivat|pront|sicur|stanc|conness|accolt)[oa]\b/i;
+// La regola sola per ogni testo fisso rivolto all'utente (#1593, #2817): il saluto («il benvenuto» è il nome, non lui),
+// un aggettivo che apre la frase, il tu con un participio o un aggettivo («sei entrato», «eri arrivato», «sei libero»),
+// «resta/restare/essere» coi participi dell'accesso (un soggetto davanti, «il sito resta connesso», non è l'utente),
+// «da loggato».
+const AGG = 'pront|sicur|stanc|liber|sol|conness|accolt|entrat|arrivat';
+const GENERATE = new RegExp([
+  String.raw`(?<!\b(?:il|di|del|al|un)\s)\b(?:[Bb]envenut|[Bb]entornat|[Bb]entrovat)[oa]\b`,
+  String.raw`(?:^|[.!?]\s+)(?:Pront|Sicur|Stanc|Entrat|Arrivat|Accolt|Conness)[oa]\b`,
+  String.raw`\b(?:[Ss]ei|[Ee]ri|[Ss]arai|[Rr]esti|[Rr]imani)\s+(?:già\s+)?(?:[a-zàèéìòù]+(?:at|it|ut)|${AGG})[oa]\b`,
+  String.raw`(?<!\b(?:Google|sito|siti|servizio|account)\s)\b(?:[Rr]esta|[Rr]estare|[Ee]ssere)\s+(?:entrat|uscit|conness|loggat|sloggat|collegat|tornat|arrivat)[oa]\b`,
+  String.raw`\bda\s+(?:loggat|sloggat)[oa]\b`,
+].join('|'));
 
 test('la regola sul genere arriva alla chat (in fondo al CONTESTO), alle chat delle pagine e al messaggio della home', () => {
   assert.match(C.GENERE_UTENTE, /sono stanca/);
