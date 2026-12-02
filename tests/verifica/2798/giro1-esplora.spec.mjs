@@ -62,8 +62,11 @@ test('esplora — sequenza della segnalazione col mouse vero, subito dopo Invio 
   const prima = await scroll(page);
   console.log('scroll prima', prima, JSON.stringify(await centro(piu)));
   await destroVero(page, piu);
+  await page.waitForTimeout(800);
+  console.log('dopo destro: scroll', await scroll(page), 'pannelli', await menu.pannelli.count(),
+    'voci', JSON.stringify(await menu.locator('.sn-menu-item, .sn-menu-row-btn').allTextContents()),
+    'aperto', await page.locator('#altroFuori').isVisible(), 'fuoco', await page.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.className)));
   await expect(menu.voce('Mostra i tasti fuori vista').first()).toBeVisible();
-  await page.waitForTimeout(400);
   expect(await scroll(page)).toBe(prima);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
