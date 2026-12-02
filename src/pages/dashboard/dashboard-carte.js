@@ -1141,10 +1141,10 @@
   let collocando = false;
   function colloca() {
     if (collocando || !Sistema()) return false;
-    const voci = C.ID_SISTEMA.filter((id) => Sistema().mostrata(id));
-    if (!voci.some((id) => !layout.griglia.includes(id) && !layout.riposti.includes(id))) return false;
+    const mossa = { tipo: 'colloca', voci: C.ID_SISTEMA.filter((id) => Sistema().mostrata(id)) };
+    if (!C.applica(layout, mossa).cambiato) return false;
     collocando = true;
-    muovi({ tipo: 'colloca', voci }).finally(() => { collocando = false; });
+    muovi(mossa).finally(() => { collocando = false; });
     return true;
   }
 
