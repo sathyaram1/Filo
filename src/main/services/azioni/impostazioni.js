@@ -374,7 +374,7 @@ async function azioneCartaHome(action, { sender, chatId }) {
   const voce = CH.risolvi(action.carta, { esatto: true });
   if ((tipo === 'togli' || tipo === 'aggiungi') && CH.ID_SISTEMA.includes(voce)) {
     await applySettingsUpdate({ homeSistema: { [voce]: tipo === 'aggiungi' } });
-    return { executed: true, kept: true, output: { ...descriviCarte(await require('../carteHome').leggi()), voce: CH.titoloDi(voce), mostrata: tipo === 'aggiungi' } };
+    return { executed: true, kept: true, output: { ...await descriviCarte(await require('../carteHome').leggi()), voce: CH.titoloDi(voce), mostrata: tipo === 'aggiungi' } };
   }
   // Una carta di sinistra si cerca prima per chiave, poi un nome esatto di destra, poi per nome a sinistra:
   // «lo scaricamento del file» non deve finire sull'Editor, che fra i suoi nomi ha «file».
