@@ -106,8 +106,8 @@ test('«quali siti possono usare il microfono?» risponde il vero, «togli il mi
   await scrivi(chat, 'quali siti possono usare il microfono?');
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Ecco i permessi.' })).toBeVisible({ timeout: 10_000 });
   const letto = (await app.evaluate(() => globalThis.__perm_tool)).pop() || '';
-  expect(letto).toMatch(/^- permessi dei siti \(risposte ricordate\): 3 voci.*meet\.google\.com · microfono: consentito/m);
-  expect(letto).toContain('example.com · posizione: negato');
+  expect(letto).toMatch(/^- permessi dei siti \(risposte ricordate\): 3 voci.*meet\.google\.com · Microfono: consentito/m);
+  expect(letto).toContain('example.com · Posizione: negata');
 
   await modelloFinto([
     { toolCalls: [{ id: 't1', name: 'TOGLI_PERMESSO_SITO', arguments: JSON.stringify({ sito: 'meet.google.com', permesso: 'microfono' }) }] },
