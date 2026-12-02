@@ -468,7 +468,9 @@ test('«Duplica» dal tasto destro sulla linguetta del file apre la copia, con l
     return t ? { id: t.id, attiva: tm.activeId === t.id } : null;
   }, id);
   expect(copia, 'la copia è una scheda nuova, davanti').toMatchObject({ attiva: true });
-  const pagina = await paginaDellaScheda(app, copia.id, (p) => p.url().startsWith('file:'));
+  // La scheda copia c'è subito, la sua Page arriva a Playwright quando la vista ha cominciato a caricare il file.
+  let pagina = null;
+  await expect.poll(async () => Boolean(pagina = await paginaDellaScheda(app, copia.id, (p) => p.url().startsWith('file:'))), { timeout: 10_000, message: 'la copia mostra il file' }).toBe(true);
   await expect(pagina).toHaveTitle('Report locale', { timeout: 10_000 });
   await expect.poll(() => pagina.evaluate(() => document.getElementById('i').naturalWidth), { message: 'la copia vede le immagini della sua cartella' }).toBeGreaterThan(0);
 });
@@ -699,8 +701,11 @@ test('chiusa la scheda di un file, il titolo non va al modello dell\'archivio n�
       globalThis.__versoIlModello.push(...texts);
       return { vectors: texts.map(() => [0, 1]) };
     };
+    // La home si prepara quando vuole e vede le schede APERTE col titolo, file compreso (TAB APERTE): qui si prova
+    // la scheda chiusa, e l'elenco delle aperte si toglie. Se cambia forma il titolo resta, e la prova diventa rossa.
+    const senzaAperte = (s) => s.replace(/TAB APERTE\\n[^<]{0,400}<<<DATI_PAGINA>>>[\s\S]*?<<<FINE_DATI_PAGINA>>>/g, 'TAB APERTE');
     globalThis.SN_PROVIDERS.completeWithFallback = async (...a) => {
-      globalThis.__versoIlModello.push(JSON.stringify(a[0] && (a[0].messages || a[0].prompt || a[0])));
+      globalThis.__versoIlModello.push(senzaAperte(JSON.stringify(a[0] && (a[0].messages || a[0].prompt || a[0]))));
       return { text: '', provider: 'openrouter', model: 'stub', usage: {} };
     };
   });
