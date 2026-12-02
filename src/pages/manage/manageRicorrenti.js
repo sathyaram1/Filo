@@ -615,6 +615,7 @@
     stato.errore = '';
     stato.ricorrenti = (Array.isArray(r.ricorrenti) ? r.ricorrenti : []).filter((x) => x && typeof x.id === 'string' && x.id);
     stato.ambiti = Array.isArray(r.ambiti) && r.ambiti.length ? r.ambiti.filter((a) => a && typeof a.nome === 'string') : (A ? A.elenco() : []);
+    stato.scala = r.scala || null;
     // Una bozza di un ricorrente che non c'è più non ha dove stare.
     for (const id of [...stato.bozze.keys()]) {
       if (id !== NUOVO && !trova(id)) { stato.bozze.delete(id); stato.modifica.delete(id); }
