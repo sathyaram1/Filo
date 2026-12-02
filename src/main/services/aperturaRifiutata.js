@@ -38,7 +38,7 @@ function eApertura(rifiuto, segni = {}) {
 }
 
 function diario(wc) {
-  if (!wc._filoDiarioRifiuti) wc._filoDiarioRifiuti = { navigazioni: [], riquadri: [], collegamenti: [], radice: '', acceso: false, mio: false, spegni: null, da: 0 };
+  if (!wc._filoDiarioRifiuti) wc._filoDiarioRifiuti = { navigazioni: [], riquadri: [], collegamenti: [], radice: '', acceso: false, pronto: 0, mio: false, spegni: null, da: 0 };
   return wc._filoDiarioRifiuti;
 }
 
