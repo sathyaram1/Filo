@@ -1168,6 +1168,7 @@
     LAVORI_CAMBIATI: 'lavori_cambiati',           // broadcast { lavori }
     // I documenti dell'Editor dal più recente, per la sua carta nella home. Solo pagine filo://.
     EDITOR_RECENTI: 'editor_recenti',             // {} → { ok, totale, file: [{ id, titolo, modificato }] }
+    EDITOR_DOCUMENTI_CAMBIATI: 'editor_documenti_cambiati', // broadcast {}: la collezione è cambiata, si rilegge
     // L'Editor che nasce dal campo della home (#2389): la bozza passa dal main, che prepara l'editor sotto la home e lo
     // porta davanti quando ha disegnato. Regia: src/main/services/editorDalCampo.js.
     EDITOR_DAL_CAMPO: 'editor_dal_campo',         // home → { testo, sfondo, velo: ms } → { ok, id }
