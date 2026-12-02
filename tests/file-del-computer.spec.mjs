@@ -812,6 +812,17 @@ test('da un file aperto un capitolo della stessa cartella si apre anche in una s
   await expect((await avvisi()).locator('.shell-notif.show', { hasText: /File del computer bloccato per sicurezza: .*segreto\.html/ })).toBeVisible({ timeout: 8000 });
   expect(await schedeFile(app)).toBe(prima);
   expect(await schedaFile(app, 'segreto.html')).toBeNull();
+
+  // Senza un clic la pagina non apre schede, come un sito; «Apri» sull'avviso del popup sì, con la stessa concessione.
+  const sei = new URL('capitoli/cap6.html', indice.url()).href;
+  await indice.evaluate(() => { window.open('capitoli/cap6.html'); });
+  await new Promise((ok) => setTimeout(ok, 1000));
+  expect(await schedaFile(app, 'cap6.html'), 'senza clic non si apre').toBeNull();
+  await app.evaluate(({ BrowserWindow }, { u, i }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openBlockedPopup(u, { daScheda: i }), { u: sei, i: id });
+  let sesto = null;
+  await expect.poll(async () => (sesto = await schedaFile(app, 'cap6.html')), { timeout: 10_000, message: '«Apri» sull\'avviso apre il capitolo' }).toBeTruthy();
+  const cap6 = await paginaDellaScheda(app, sesto, (p) => p.url().startsWith('file:'));
+  await expect.poll(() => cap6.evaluate(() => document.getElementById('i').naturalWidth)).toBeGreaterThan(0);
   mkdirSync(SHOTS, { recursive: true });
   await indice.screenshot({ path: join(SHOTS, 'file-del-computer-indice.png') });
 });
