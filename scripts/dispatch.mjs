@@ -1962,7 +1962,7 @@ async function recordFixed(id, report = '', frase = '', ferma = false, domanda =
   }
 
   if (sent.outcome !== 'ok') {
-    return { rejected: true, serverDown: true, message: `consegna non registrata: il server non risponde (${sent.reason})` };
+    return { rejected: true, serverDown: true, message: testoGuasto('consegna non registrata', sent) };
   }
   // Il marcatore locale del ruolo dice chi sta consegnando; il server lo sa
   // dal biglietto, ed è lui che ha accettato o rifiutato.
