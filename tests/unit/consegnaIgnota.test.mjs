@@ -126,9 +126,12 @@ test('le pause: un minuto e mezzo in tutto, accorciabili solo con FILO_ROUTINE_A
 test('domanda chiedi col biglietto: un esito ignoto non si dice «la domanda non è partita»', async () => {
   const { esegui } = await import('../../scripts/domanda.mjs');
   const DOMANDA = {
-    titolo: 'Quale strada', priorita: 'importante', contesto: 'c', problema: 'p',
-    opzioni: [{ testo: 'a', pro: 'p', contro: 'c', azione: { tipo: 'nessuna' } }, { testo: 'b', pro: 'p', contro: 'c', azione: { tipo: 'nessuna' } }],
-    consiglio: { opzione: 0, perche: 'x' },
+    titolo: 'Archiviare il doppione?', priorita: 'importante', contesto: 'Due feedback uguali.',
+    opzioni: [
+      { testo: 'Archivia', pro: 'Un lavoro in meno.', contro: 'Si perde la nota.', azione: { tipo: 'archivia', feedbackId: 'f1' } },
+      { testo: 'Riprendi', pro: 'La nota resta.', contro: 'Un giro in più.', azione: { tipo: 'riprendi', feedbackId: 'f1' } },
+    ],
+    consiglio: { opzione: 0, perche: 'è un doppione' },
   };
   for (const [r, atteso, mai] of [
     [{ outcome: 'fault', reason: 'malformed_response', esitoIgnoto: true, attesaS: 90 }, /ESITO IGNOTO/, /non è partita/],
