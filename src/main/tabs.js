@@ -2618,9 +2618,10 @@ class TabManager {
     let zoomLevel = null;
     try { zoomLevel = tab.view.webContents.getZoomLevel(); } catch (_) {}
     // Si chiede la posizione ESATTA alla pagina: il valore già tracciato è
-    // arrotondato, e serve solo come ripiego se non risponde. Una scheda della sessione non ancora caricata non ha pagina.
+    // arrotondato, e serve solo come ripiego se non risponde. Con una lettura ancora in sospeso la pagina è in cima o
+    // non c'è ancora: vale quella.
     let scrollPct = letturaNota(tab);
-    if (!tab._rinviata) try {
+    if (!tab._rinviata && letturaInSospeso(tab) == null) try {
       const exact = await tab.view.webContents.executeJavaScript(
         '(()=>{try{const d=document.documentElement;const max=(d.scrollHeight||0)-window.innerHeight;return max>0?Math.max(0,Math.min(100,(window.scrollY||d.scrollTop||0)/max*100)):0;}catch(e){return null;}})()',
         false,
