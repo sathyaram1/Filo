@@ -648,7 +648,7 @@ export function runSpecsALotti(specs, label, albero, memoria = null, fase = () =
   if (saltati.length) {
     console.log(`\n▸ ${label}: ${saltati.length} già verdi su questo contenuto in un lancio precedente, non li rifaccio; ne restano ${restano.length}.`);
   }
-  const passi = tetto ? aLotti(restano) : [restano];
+  const passi = tetto ? aLotti(restano, tetto.specPerLotto) : [restano];
   const lotti = passi.flatMap((p) => lottiPerRigaDiComando(p.map((s) => `${s}.spec.mjs`)));
   // Percorso relativo: Playwright lo risolve dalla cartella della prova, senza i guai di un assoluto Windows in import.
   const daAlbero = relative(albero.dir, REPORTER_VERDI).split(sep).join('/');
