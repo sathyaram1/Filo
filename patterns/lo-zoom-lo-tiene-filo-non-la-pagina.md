@@ -52,8 +52,12 @@ dove il sito non arriva, o ci arriva solo per chiedere:
   porta unica scrive va al main (`filo:zoom-livello`), che lo ricorda per l'host
   della scheda, anche il 100%; a ogni documento nuovo (`did-navigate`) il main
   rimanda al preload il livello del sito (`filo:zoom-ricordato`), che lo applica
-  senza contarlo come un cambio dell'utente. Le schede già aperte non si muovono.
-  Le finestre normali ne condividono una, ogni incognito ha la sua; dura finché
+  senza contarlo come un cambio dell'utente. Le altre schede già aperte sul sito,
+  con la stessa memoria, lo ricevono subito per la stessa strada, come in Chrome
+  (#2815.2): rimaste indietro, ci saltavano al primo collegamento. Quali pagine
+  hanno la memoria (solo http e https) lo decide `ospiteDelSito`, per chi annota
+  e per chi rimette. L'annullo dal filo con le schede del sito chiuse rimette la
+  memoria. Le finestre normali ne condividono una, ogni incognito ha la sua; dura finché
   Filo resta aperto, come promette la voce `page-zoom` delle capacità. Non si
   scrive lo zoom dal main con `wc.setZoomLevel`, nemmeno per la scheda
   duplicata o riaperta (anche lei passa da `filo:zoom-ricordato`): su un
