@@ -109,8 +109,8 @@ test('un velo lungo non viene interrotto dalla rete di sicurezza', (c) => {
   pulisci();
 });
 
-// Una proprietà col nome di un metodo lo oscura: col solo `_inArrivo` assegnato da #2389 la cronologia delle schede
-// si rompeva dopo il primo editor nato dal campo.
+// Una proprietà col nome di un metodo lo oscura: con `this._inArrivo = id` (#2389) la cronologia delle schede si
+// rompeva dopo il primo editor nato dal campo.
 test('in TabManager nessuna proprietà prende il nome di un metodo', () => {
   const s = readFileSync(join(ROOT, 'src', 'main', 'tabs.js'), 'utf8');
   const PAROLE = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return']);
