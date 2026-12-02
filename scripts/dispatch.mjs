@@ -1475,7 +1475,10 @@ async function deliverToChannel(intent, data, { rifiutoAtteso = null } = {}) {
   try {
     const ch = await import('./routine-channel.mjs');
     const r = await ch.deliver(ticket, intent, data);
-    if (r.outcome === 'fault') {
+    // Esito ignoto e GitHub che non risponde al server hanno le loro righe, una istruzione sola (#2806.1, #2809).
+    const sospesa = ch.testoConsegnaSospesa(r);
+    if (sospesa) r.sospesa = sospesa;
+    else if (r.outcome === 'fault') {
       process.stderr.write(`[dispatch] canale non raggiungibile (${r.reason}): la decisione NON è stata registrata\n`);
     } else if (r.outcome === 'refused' && !(rifiutoAtteso && rifiutoAtteso(r))) {
       process.stderr.write(`[dispatch] consegna RIFIUTATA dal server (${motivoRifiuto(r)}): non ripiego, la decisione non viene registrata\n`);
