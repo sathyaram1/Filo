@@ -3510,8 +3510,7 @@ class TabManager {
     // Un invito chiesto da un riquadro della pagina (un pulsante che lo apre in un iframe nascosto) segue la regola della pagina intera (#664).
     wc.on('will-frame-navigate', (event) => fermaInvitoNelRiquadro(event, { win: this.win, wc }));
     wc.on('will-navigate', (event, url) => {
-      // Da un file aperto un collegamento a un altro della sua cartella si segue (#1905).
-      const fraFile = /^file:/i.test(String(wc.getURL() || '')) && FileDelComputer.concessoDaLink(tab._fileConcesso, url);
+      const fraFile = this._fileDaFile(tab, url);
       // Una pagina del computer non porta sul web quello che ha letto, nemmeno nell'indirizzo di un salto (#1905).
       if (!fraFile && FileDelComputer.inSessioneDiFile(wc) && WEB.test(String(url || ''))) {
         event.preventDefault();
