@@ -229,6 +229,9 @@
       if (seg.nodo) seg.nodo.titolo(t);
     }
     const completa = (seg) => seg.voci.length > 0 && seg.voci.length >= seg.attese.size;
+    // Niente da raccontare: nessuna azione attesa o arrivata, nessun ragionamento, nessuna nota.
+    const vuoto = (seg) => !seg.voci.length && !seg.attese.size && !seg.testo
+      && !seg.corpo.querySelector('.dash-activity-note') && !seg.esiti.childElementCount;
     // Tutti gli esiti del nodo sono arrivati (o il giro è finito): il titolo diventa quello vero e il nodo tiene
     // o cede. Cede solo se nessuna delle sue azioni è andata: il filo non mente sull'esito.
     function chiudiNodo(seg) {
