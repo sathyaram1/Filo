@@ -192,8 +192,8 @@ test('#2809 col comando vero: la critica registrata ma con la risposta persa esc
     assert.match(dopo.so, /esito=pass/);
     assert.equal(consegne[6].consegna, registrata, 'il comando rilanciato porta la stessa impronta');
     assert.equal(JSON.parse(readFileSync(resolve(casa, 'stato', 'fid-2810.json'), 'utf8')).verifierVerdict, 'pass');
-    assert.match(readFileSync(resolve(casa, 'consegna', 'risposta-critica.md'), 'utf8'), /esito=pass/, 'la risposta si rilegge');
-  } finally { srv.close(); togliCartella(casa); }
+    assert.match(readFileSync(fileRispostaCritica(casa), 'utf8'), /esito=pass/, 'la risposta si rilegge');
+  } finally { srv.close(); togliCartella(casa); togliCartella(cartellaConsegna(casa)); }
 });
 
 test('#2806.1 col comando vero: GitHub giù per tutta l\'attesa → exit 3 con la sola istruzione del guasto github', async () => {
