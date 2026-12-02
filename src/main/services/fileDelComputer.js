@@ -69,7 +69,7 @@ async function giudica(input) {
     if (alt.path && !DR.percorsoDiRete(alt.path)) {
       try { st = await fs.promises.stat(alt.path); percorso = alt.path; } catch (_) {}
     }
-    if (!st) return { ok: false, motivo: 'assente', percorso: scritto, ...(alt.ambigui.length > 1 ? { ambigui: alt.ambigui.slice(0, 5) } : {}) };
+    if (!st) return { ok: false, motivo: 'assente', percorso: scritto, ...(alt.ambigui.length > 1 ? { ambigui: alt.ambigui, tipoAmbigui: alt.tipo } : {}) };
   }
   const richiesto = percorso !== scritto ? { richiesto: scritto } : {};
   if (st.isDirectory()) return { ok: false, motivo: 'cartella', percorso, ...richiesto };
