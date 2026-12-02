@@ -14,6 +14,7 @@
   const COLLEGAMENTI = Object.freeze(['feedback', 'ramo', 'domanda']);
 
   // Tetti in caratteri, la conversazione in byte del chiaro: oltre si rifiuta col numero, mai un taglio (CLAUDE.md § Limiti).
+  const TESTO_TURNO = 10000;
   const TETTI = Object.freeze({
     titolo: 200,
     contesto: 6000,
