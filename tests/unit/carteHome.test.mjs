@@ -53,7 +53,7 @@ test('sposta su, giù, in cima e in fondo; ai bordi non si muove', () => {
 });
 
 test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in fondo, in cima o davanti a una)', () => {
-  const tolta = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi' }).layout;
+  const tolta = C.applica(conTutte(), { tipo: 'togli', carta: 'mazzi' }).layout;
   assert.equal(ordine(tolta), 'editor,suggerimenti,rapide');
   assert.deepEqual(tolta.tolte, ['mazzi']);
   const d = C.descrivi(tolta);
