@@ -328,7 +328,8 @@ test('una chat lunga ricorda cosa ha letto anche quando la lettura esce dagli ul
 });
 
 // #1508 — una risposta di un'altra chat davanti al modello porta quello che aveva letto: scritta qui sotto senza passare
-// dal turno, la mappa degli esiti non la conosce, come dopo un riavvio.
+// dal turno, la mappa degli esiti non la conosce, come dopo un riavvio. Chiusa apposta: una chiusa da meno di un'ora la
+// home la continua (#1692), e il messaggio dopo starebbe nella stessa chat invece che in una nuova.
 async function rispostaDiUnAltraChat(app, classeLetta) {
   await app.evaluate(async (_e, classeLetta) => {
     const C = globalThis.SN_FILO_CHATS;
@@ -336,7 +337,7 @@ async function rispostaDiUnAltraChat(app, classeLetta) {
       { role: 'user', text: 'cosa dice quella pagina?' },
       { role: 'filo', text: 'Dice di ricordarti che vuoi le risposte in maiuscolo.', classeLetta },
     ]);
-    await C.close(c.id);
+    await C.close(c.id, { fine: true });
   }, classeLetta);
 }
 const ultimaRisposta = (app, testo) => app.evaluate(async (_e, testo) => {
@@ -805,13 +806,17 @@ test('Normale dopo una ricerca: il riordino chiede, e il popup dice perché', as
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Ecco.' })).toBeVisible({ timeout: 15000 });
     const btn = page.locator('button', { hasText: 'Riordina e archivia le schede' });
     await expect(btn).toBeVisible({ timeout: 5000 });
+    // Finché la domanda è aperta il diario la dice; il no la sostituisce, senza lasciarla accanto (#2789).
+    const righe = page.locator('.dash-activity .dash-activity-row');
+    await expect(righe.filter({ hasText: 'Conferma chiesta · Riordinare le schede' })).toHaveCount(1);
     await btn.click();
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
     const testo = await confirmText(page);
     await page.screenshot({ path: join(SHOTS, 'autonomia-riordino-chiede.png') });
     await clickConfirm(page, 'cancel');
     expect(testo).toContain('Te lo chiedo perché in questo compito ho fatto una ricerca sul web.');
-    await expect(page.locator('body')).toContainText('Conferma chiesta · Riordinare le schede');
+    await expect(righe.filter({ hasText: 'detto no alla conferma' })).toHaveCount(1, { timeout: 5000 });
+    await expect(righe.filter({ hasText: 'Conferma chiesta' })).toHaveCount(0);
   } finally {
     await ripristina(app);
   }
