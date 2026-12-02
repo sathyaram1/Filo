@@ -230,6 +230,35 @@ test('dopo la pausa nello scrivere il centro va da solo sul risultato più proba
   await expect(bolla).not.toBeInViewport();
 });
 
+// #2821 — la pausa che scadeva dopo la scelta riportava il centro sul primo risultato, e chiudeva i «risali» di fila.
+test('un risultato scelto prima della pausa resta al centro: la pausa che scade dopo non porta sul primo', async ({ app }) => {
+  test.setTimeout(60_000);
+  await semina(app);
+  const PAUSA = 2500;
+  await app.evaluate((_e, ms) => globalThis.SN_STORAGE.updateSettings({ ricercaFilo: { pausaMs: ms } }), PAUSA);
+  const page = await casa(app);
+  await tasto(page, 'cerca').click();
+  await page.locator('#cercaInput').fill('pesano balene');
+  const scelto = page.locator('#cercaRisultati .dash-cerca-msg', { hasText: 'quanto pesano le balene?' });
+  await expect(scelto).toBeVisible();
+  const t0 = Date.now();
+  await page.locator('#cercaInput').fill('orche balene');
+  const voci = page.locator('#cercaRisultati .dash-cerca-msg');
+  await expect(voci.filter({ hasText: 'balene' })).toBeVisible();
+  await expect(voci.filter({ hasText: 'orche' })).toBeVisible();
+  const primo = (await voci.first().locator('.dash-cerca-titolo').textContent()).trim();
+  const ultimo = voci.filter({ hasNotText: primo }).first();
+  const testoScelto = (await ultimo.locator('.dash-cerca-titolo').textContent()).trim();
+  await ultimo.click();
+  expect(Date.now() - t0, 'la scelta arriva prima che scada la pausa').toBeLessThan(PAUSA);
+  const bollaScelta = page.locator('.dash-bubble-user, .dash-bubble-filo', { hasText: testoScelto }).first();
+  await expect(bollaScelta).toHaveClass(/dash-trovato/);
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(PAUSA + 600);
+  await expect(bollaScelta).toBeInViewport();
+  await expect(page.locator('.dash-bubble-user, .dash-bubble-filo', { hasText: primo }).first()).not.toHaveClass(/dash-trovato/);
+});
+
 test('«cerca nel filo orche» scritto nella chat apre la stessa ricerca, senza chiedere al modello', async ({ app }) => {
   test.setTimeout(45_000);
   await semina(app);
