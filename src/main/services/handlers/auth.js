@@ -1828,6 +1828,7 @@ module.exports = function register(on, ctx) {
       altri: r.altri === true,
       adesso: Number(r.adesso) || 0,
       ambiti: Array.isArray(r.ambiti) ? r.ambiti : [],
+      scala: scalaDi(r.scala),
     };
     // Solo la prima pagina fa da copia: quelle dei più vecchi (`prima`) sono un'altra vista.
     if (!data.prima) {
