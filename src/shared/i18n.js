@@ -799,8 +799,8 @@
     options_cookies_whitelist_dup: '"%s" è già nell\'elenco dei siti fidati.',
     options_cookies_trusted_note_other:
       'In "Automatico" i tuoi accessi restano salvati comunque. Qui serve aggiungere un sito solo se ne vedi i ' +
-      'contenuti dentro altre pagine e vuoi che restino connessi prima che tu ci sia entrato da Filo.',
-    options_cookies_accessi_title: 'Siti dove sei entrato',
+      'contenuti dentro altre pagine e vuoi che restino connessi prima che tu ci abbia fatto l\'accesso da Filo.',
+    options_cookies_accessi_title: 'Siti dove hai fatto l\'accesso',
     options_cookies_accessi_desc:
       'Quando un contenuto di questi siti compare dentro un\'altra pagina (un post, un video, una mappa), i suoi '
       + 'cookie restano, così non esci dai siti dove hai fatto l\'accesso. Degli altri siti, i cookie messi da un '
