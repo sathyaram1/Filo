@@ -107,19 +107,19 @@ test('#2786.1 — con la finestra alta il «+» aperto non fa scorrere la colonn
   expect(await page.locator('#right').evaluate((c) => c.scrollTop)).toBe(0);
 });
 
-// #2786.2 — con tutti i tasti nel «+» il pannello aperto più il «+» non entrano nella colonna: la salita si ferma al «+»,
-// che è la X, e la X resta in vista anche se l'ultima riga del pannello resta sotto il bordo.
+// #2786.2 — con tutti i tasti nel «+» e la home ingrandita, il pannello aperto più il «+» non entrano nella colonna: la
+// salita si ferma al «+», che è la X, e la X resta in vista anche se l'ultima riga del pannello resta sotto il bordo.
 test('#2786.2 — su una finestra bassa con tanti tasti nel «+» la colonna sale solo fino al «+»', async ({ app }) => {
   const page = await casaBassa(app, 520);
-  const ids = await page.locator('.dash-altro-griglia.vista .dash-altro-app[data-id]:not(#altroPiu)')
+  const ids = await page.locator('.dash-altro-griglia.vista .dash-altro-app[data-tasto="1"][data-id]')
     .evaluateAll((bs) => bs.map((b) => b.dataset.id));
-  for (const id of ids) {
-    await page.locator(`.dash-altro-griglia.vista .dash-altro-app[data-id="${id}"]`).first().focus();
-    await page.keyboard.press('Delete');
-    await expect(page.locator(`.dash-altro-griglia.vista .dash-altro-app[data-id="${id}"]`)).toHaveCount(0);
-  }
+  await nelPiu(page, ids);
   const piu = page.locator('#altroPiu');
   await expect(piu).toHaveText(new RegExp(String(ids.length)));
+  // La finestra non scende sotto i 500 pixel: la colonna si accorcia ingrandendo la home, come col Ctrl +.
+  await app.evaluate(({ webContents }, url) => webContents.getAllWebContents().find((w) => w.getURL() === url).setZoomFactor(2), page.url());
+  await expect.poll(() => page.evaluate(() => Math.round(window.devicePixelRatio / (window.__dpr0 ||= 1)))).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => document.getElementById('right').clientHeight)).toBeLessThan(300);
   await piu.click();
   await expect(page.locator('#altroFuori')).toBeVisible();
   const misura = () => page.evaluate(() => {
