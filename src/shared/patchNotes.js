@@ -13,6 +13,7 @@
       features: [],
       fixes: [
         { testo: 'In una pagina aperta dal computer, i collegamenti agli altri file della sua cartella si aprono anche in una scheda nuova. Il percorso di un file si apre anche fra virgolette, come lo copia «Copia come percorso», e con un nome quasi giusto. La scheda di un file chiusa torna anche dal filo della home.', segnalazione: 1905 },
+        { testo: 'Un file del computer aperto in una scheda che non c\'è più, perché spostato o cancellato, ora dice «File non trovato» invece di restare bianco, e «Riprova» lo riapre appena lo rimetti al suo posto. Col file aperto davanti puoi chiedere a Filo cosa dice, numeri scritti dalla pagina compresi, e «aprimi» trova il file anche con un accento o un trattino sbagliati, come «leggimi».', segnalazione: 1905 },
       ],
     },
     {
