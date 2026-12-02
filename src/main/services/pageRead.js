@@ -583,6 +583,7 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
     pageRead: richiesto, ok: false, url: '', titolo: '', testo: '', fonte: '', da: 0, fino: 0, totale: 0,
     troncata: false, soloJavaScript: false, sospetto: '', errore: null, dettaglio: '', stato: 0, schedaNonRisponde: false,
   };
+  if (/^[<"'«]*file:/i.test(richiesto)) return leggiSchedaDelFile(richiesto.replace(/^[<"'«]+|[>"'»]+$/g, ''), { da, schede, vuoto });
   const n = normalizzaUrl(richiesto);
   if (n.errore) {
     return { ...vuoto, errore: n.errore, dettaglio: n.errore === 'schema' ? 'non è una pagina web' : 'indirizzo non valido' };
