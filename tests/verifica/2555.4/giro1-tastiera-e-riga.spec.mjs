@@ -114,7 +114,7 @@ test('avviso del sito pericoloso: dal menu a icone il tasto singolo copia l\'ind
   await expect(avviso.getByText('Sito segnalato come pericoloso')).toBeVisible({ timeout: 10_000 });
   await avviso.locator('#titolo').click({ button: 'right' });
   const celle = await aspettaGriglia(app, ['Copia l\'indirizzo']);
-  for (let i = 0; i < celle.length; i++) expect(await rigaSopraCella(app, i)).toBe(celle[i].detto);
+  for (let i = 0; i < celle.length; i++) await rigaSopraCella(app, i, celle[i].detto);
   await app.evaluate(({ clipboard }) => clipboard.writeText('niente'));
   await tastoNelMenu(app, tastoDi(celle.find((c) => c.nome === 'Copia l\'indirizzo').detto));
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 }).toBe(URL_SITO);
