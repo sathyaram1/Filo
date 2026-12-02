@@ -35,6 +35,7 @@ import { resolve, sep } from 'node:path';
 import { installaControlloSpedizione } from './copie-di-dati.mjs';
 import { preparaCopia } from './prepara-copia.mjs';
 import { senzaToken, cartellaCloneServer } from './git-server.mjs';
+import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { cartellaDelServer } from './ramo-server.mjs';
 import { beatIsLive, pidAlive, readBeat, stessaCartella } from './routine-beat.mjs';
 import { bigliettoFinito, leggiMarcatoreBiglietto } from './routine-ticket.mjs';
