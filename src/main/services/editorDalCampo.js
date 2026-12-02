@@ -120,6 +120,15 @@ function veloPronto(id, wc) {
   return { ok: true };
 }
 
+// L'editor chiuso mentre arriva (#2389.1): la home non aspetta i secondi di sicurezza sotto un velo senza editor.
+function schedaChiusa(tabId) {
+  for (const a of [...attese.values()]) {
+    if (a.tabId !== tabId) continue;
+    a.chiuso = true;
+    davanti(a.id);
+  }
+}
+
 // Una home che torna davanti sa se arriva dall'editor: solo allora l'editor si restringe nel campo.
 function schedaDavanti(prima, ora) {
   if (!ora || !eHome(ora.url)) return;
