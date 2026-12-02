@@ -4,10 +4,12 @@
 (function (global) {
   'use strict';
 
-  const ORDINE = ['ora', 'batteria', 'rete', 'bluetooth', 'volume'];
+  // Le voci e i loro nomi sono quelli di src/shared/sistema.js, caricato prima di questo file.
+  const CATALOGO = global.SN_SISTEMA.CATALOGO;
+  const ORDINE = CATALOGO.map((v) => v.id);
   // L'ora la sa la pagina; le altre le legge il main, e solo per loro la home tiene sveglio il lettore.
-  const DAL_COMPUTER = ['batteria', 'rete', 'bluetooth', 'volume'];
-  const NOMI = { ora: "l'ora", batteria: 'la batteria', rete: 'la rete', bluetooth: 'il Bluetooth', volume: 'il volume' };
+  const DAL_COMPUTER = CATALOGO.filter((v) => v.dalComputer).map((v) => v.id);
+  const NOMI = Object.fromEntries(CATALOGO.map((v) => [v.id, v.detto]));
   // Il main legge finché qualcuno chiede: una home in vista chiede più spesso di quanto il lettore si addormenti.
   const RICHIAMO_MS = 30 * 1000;
   const ICONA_PX = 20;
