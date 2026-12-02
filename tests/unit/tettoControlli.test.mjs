@@ -171,7 +171,7 @@ test('finish:check passa il tetto a ogni lancio di spec ed esce a metà prima de
   assert.match(main, /stimaDurataControlli\(\[blocking\.length, informative\.length\], tetto \? tetto\.minuti : 0\)/);
   // La stima e la fermata dividono gli spec con la stessa regola.
   const lotti = src.slice(src.indexOf('export function runSpecsALotti('), src.indexOf('export { leggiSpecVerdi'));
-  assert.match(lotti, /aLotti\(restano\)/);
+  assert.match(lotti, /aLotti\(restano, tetto\.specPerLotto\)/);
   assert.match(lotti, /tetto\.corre\(/);
 });
 
