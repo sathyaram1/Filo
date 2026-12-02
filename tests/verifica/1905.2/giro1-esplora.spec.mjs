@@ -97,6 +97,29 @@ test('esplora: nomi con spazi e accenti, Maiusc+clic, catena da scheda nuova, ri
   void avvisi;
 });
 
+test.only('esplora: Ctrl+clic su un Word e trascinamento sulla barra delle schede', async ({ app }) => {
+  test.setTimeout(90_000);
+  const { file } = prepara();
+  const shellP = await home(app);
+  void shellP;
+  const { id, p } = await apriIndice(app, file);
+  const tasto = process.platform === 'darwin' ? 'Meta' : 'Control';
+  await p.locator('#doc').click({ modifiers: [tasto] });
+  await new Promise((ok) => setTimeout(ok, 2000));
+  const v2 = app.windows().find((w) => w.url().startsWith('filo://shell/avvisi.html'));
+  console.log('dopo docx ctrl:', v2 ? await v2.locator('.shell-notif.show').allTextContents() : [], await schede(app));
+  await attiva(app, id);
+  await p.locator('#doc').click();
+  await new Promise((ok) => setTimeout(ok, 2000));
+  const v3 = app.windows().find((w) => w.url().startsWith('filo://shell/avvisi.html'));
+  console.log('dopo docx clic:', v3 ? await v3.locator('.shell-notif.show').allTextContents() : [], await schede(app));
+  const scaricati = await app.evaluate(({ BrowserWindow }) => {
+    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    return Object.keys(t).filter((k) => /download|scaric/i.test(k));
+  });
+  console.log('chiavi', scaricati);
+});
+
 test('esplora: la scheda riaperta con Ctrl+Shift+T e la copia seguono ancora i collegamenti in una scheda nuova', async ({ app }) => {
   test.setTimeout(90_000);
   const { file } = prepara();
