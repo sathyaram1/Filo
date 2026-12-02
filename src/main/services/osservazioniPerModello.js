@@ -857,6 +857,8 @@ function consiglioPaginaNonLetta(out) {
       return 'Serve un indirizzo http o https preso dai risultati, dall\'utente o da una pagina letta, oppure il numero di una scheda web in TAB APERTE. Le pagine di Filo non si leggono così.';
     case 'scheda':
       return 'Controlla il numero nell\'elenco TAB APERTE dello STATO.';
+    case 'file':
+      return 'Un file del computer si legge così solo se è aperto in una scheda (il suo numero in TAB APERTE); altrimenti leggilo con file(leggi).';
     case 'http':
       if (stato === 404 || stato === 410) return 'Prova un altro risultato. Non inventare il contenuto.';
       if (stato === 401 || stato === 403 || stato === 429 || stato === 503) {
