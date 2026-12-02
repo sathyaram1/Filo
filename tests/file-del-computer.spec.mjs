@@ -925,7 +925,7 @@ test('aperto un report locale che scrive i numeri con uno script, Filo lo legge 
 <script>document.getElementById('n').textContent = 'Fatturato totale ' + (4000 + 217) + ' euro';</script>`);
   const page = await home(app);
   // Un sito guardato prima: la chat non deve ripiegare su di lui.
-  const sito = await app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u, { activate: true }), `${testServer.url}/`);
+  const sito = await app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u, { activate: true }), testServer.html('<title>Sito di prima</title><p>sito</p>'));
   expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `aprimi ${file}` })).executed).toBe(true);
   let id = null;
   await expect.poll(async () => (id = await schedaFile(app, 'vendite.html')), { timeout: 10_000 }).toBeTruthy();
