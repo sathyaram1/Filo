@@ -221,6 +221,7 @@ test('pillola dello schermo intero: frecce e Invio, e il tasto singolo, escono',
   await fotoDelMenu(app, `${SHOTS}/pillola.png`);
   await tastoNelMenu(app, tastoDi(celle.find((c) => c.nome === 'Esci dallo schermo intero').detto));
   await expect.poll(async () => (await stato()).pieno, { timeout: 8000 }).toBe(false);
+  await new Promise((r) => setTimeout(r, 1500));
 
   await aSchermoPieno();
   celle = await destro();
