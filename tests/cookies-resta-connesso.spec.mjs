@@ -475,7 +475,7 @@ test('tasto destro sulla scheda: «Resta connesso qui» porta l\'accesso nel pos
     await expect.poll(async () => {
       for (const w of app.windows()) {
         try {
-          if (await w.evaluate(() => !!document.body && document.body.textContent.includes('Resta connesso qui'))) {
+          if (await w.evaluate(() => !!document.body && document.body.textContent.includes('Tieni l\'accesso qui'))) {
             mkdirSync(SHOTS, { recursive: true });
             await w.screenshot({ path: join(SHOTS, 'resta-connesso-menu-scheda.png') });
             return true;
