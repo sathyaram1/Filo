@@ -250,7 +250,10 @@ test(T_MUTO, async ({ app, openTab }) => {
   await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
   await expect.poll(() => seen.pendings, { timeout: 40000 }).toBeGreaterThan(0);
   expect(seen.redeems, 'senza risposta non si riscatta niente').toEqual([]);
-  await expect(page.locator('#walletNote')).not.toContainText('Sei entrato');
+  // L'inizio comune delle frasi d'ingresso, letto dal modulo: cambiata la frase, il controllo la segue (#1593.1).
+  const ingresso = await app.evaluate(() => globalThis.SN_WALLET.entryNoticeText({}).split(':')[0]);
+  expect(ingresso).toBe(await app.evaluate(() => globalThis.SN_WALLET.entryNoticeText({ credits: 5000 }).split(':')[0]));
+  await expect(page.locator('#walletNote')).not.toContainText(ingresso);
   await expect(page.locator('body')).not.toContainText('fetch failed');
 });
 
