@@ -196,6 +196,24 @@ test('una scheda aperta da Filo si ritrova con l\'indirizzo chiesto anche dopo u
   assert.equal(PR.trovaScheda('https://sito.example/listino', [scheda]), null, 'se l\'utente è andato altrove non è più lei');
 });
 
+// #1905.3 — un file del computer si legge solo dalla scheda che lo mostra, mai dal disco né dalla rete.
+test('un file del computer aperto in una scheda si ritrova per percorso; non aperto, la lettura lo dice e non scarica niente', async () => {
+  require(join(ROOT, 'src', 'shared', 'urlNav.js'));
+  const url = 'file:///tmp/Report%20vendite/indice.html';
+  const wc = { getURL: () => `${url}#capitolo` };
+  const scheda = { wc, url, file: true };
+  assert.equal(PR.trovaScheda('file:///tmp/Report vendite/indice.html', [scheda]), scheda, 'stesso file, scritto con lo spazio e senza frammento');
+  assert.equal(PR.trovaScheda('file:///tmp/Report%20vendite/altro.html', [scheda]), null);
+  let scaricate = 0;
+  PR._dip.scarica = async () => { scaricate += 1; throw new Error('non si scarica'); };
+  try {
+    const r = await PR.leggiPagina('file:///tmp/Report%20vendite/indice.html', { schede: [{ ...scheda, file: false }] });
+    assert.equal(r.ok, false);
+    assert.equal(r.errore, 'file', 'una scheda che non è della sessione di un file non conta');
+    assert.equal(scaricate, 0);
+  } finally { PR._dip.scarica = safeFetch; }
+});
+
 test('il freno conosce i codici letti dove l\'utente ha fatto l\'accesso, non le parole, e lascia seguire i link di quella pagina', () => {
   PR._riservate.length = 0;
   PR.ricordaLetturaRiservata('Conto di Mario Rossi, IBAN IT60X0542811101000000123456, carta 4111 1111 1111 1111. '
