@@ -3252,8 +3252,8 @@ class TabManager {
   }
 
   fineArrivo(id) {
-    if (this._inArrivo !== id) return;
-    this._inArrivo = null;
+    if (this._editorSotto !== id) return;
+    this._editorSotto = null;
     for (const t of this.tabs) t.view.setVisible?.(this._visibile(t));
     this.layout();
   }
