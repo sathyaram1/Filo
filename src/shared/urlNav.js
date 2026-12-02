@@ -444,12 +444,8 @@
   global.SN_URL_NAV = {
     isLocalHost, questoComputer, restaSulComputer, isHomeNetworkUrl, isHomeNetworkHost, isLanAddress, noteHostAddress, forgetHostAddress,
     noteHostPending, homeNetworkPending, isLocalNetworkName, isIpv4,
-<<<<<<< origin/main
-    normalizeUrl, looksLikeAddress, canonicalizeFiloUrl, fileDiQuestoComputer, pulisciPercorso, isShareableAddress, collegamentoScritto, ricercaDi, eRicercaDi,
-=======
     normalizeUrl, indirizzoDaCaricare, indirizzoChiesto, percorsoChiesto, sembraPercorso, pulisciPercorso, looksLikeAddress, canonicalizeFiloUrl,
     fileDiQuestoComputer, isShareableAddress, collegamentoScritto, ricercaDi, eRicercaDi,
->>>>>>> 3aa969ae55
     indirizzoRicerca, indirizzoRicercaImmagine, invioRicercaImmagine, LENS_CARICA,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
