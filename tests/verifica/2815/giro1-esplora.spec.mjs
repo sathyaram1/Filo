@@ -195,6 +195,14 @@ test('editor: lo zoom del foglio non diventa zoom della finestra nella scheda nu
   expect(await percentOf(app, b)).toBe(100);
 });
 
+const idDellaScheda = (app, url) => app.evaluate(({ BrowserWindow }, u) => {
+  for (const w of BrowserWindow.getAllWindows()) {
+    const t = w._filoTabs?.tabs?.find((tt) => { try { return tt.view?.webContents?.getURL() === u; } catch (_) { return false; } });
+    if (t) return t.id;
+  }
+  return null;
+}, url);
+
 test('riapri la scheda chiusa: torna allo zoom del sito', async ({ app, openTab, testServer, shell }) => {
   const a = await testServer.openReady(openTab, pagina(1));
   await execAction(app, { type: 'ZOOM_PAGINA', percentuale: 150 });
@@ -202,19 +210,66 @@ test('riapri la scheda chiusa: torna allo zoom del sito', async ({ app, openTab,
   const b = await testServer.openReady(openTab, pagina(2));
   await expect.poll(() => percentOf(app, b)).toBe(150);
   const url = b.url();
-  await b.close().catch(() => {});
-  await app.evaluate(({ BrowserWindow }, u) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    const t = w._filoTabs.tabs.find((tt) => tt.view?.webContents?.getURL() === u);
-    if (t) w._filoTabs.close(t.id);
-  }, url);
+  await shell.evaluate((id) => window.filoShell.tabs.close(id), await idDellaScheda(app, url));
   await a.waitForTimeout(500);
-  await a.locator('h1').click();
-  await a.keyboard.press('Control+Shift+T');
+  await shell.evaluate(() => window.filoShell.tabs.riapriChiusa());
   let r = null;
   await expect.poll(async () => {
     r = app.windows().find((w) => { try { return w.url() === url; } catch (_) { return false; } });
     return !!r;
   }, { timeout: 10000 }).toBe(true);
   await expect.poll(() => percentOf(app, r)).toBe(150);
+});
+
+test('primo fotogramma: la scheda nuova non si disegna al 100%', async ({ app, openTab, testServer }) => {
+  const html = (n) => pagina(n).replace('</head>', `<script>requestAnimationFrame(() => { window.__dprFotogramma = window.devicePixelRatio; });
+document.addEventListener('DOMContentLoaded', () => { window.__dprDom = window.devicePixelRatio; });</script></head>`);
+  const a = await testServer.openReady(openTab, html(1));
+  const base = await a.evaluate(() => window.__dprFotogramma);
+  await execAction(app, { type: 'ZOOM_PAGINA', percentuale: 150 });
+  await expect.poll(() => percentOf(app, a)).toBe(150);
+  const b = await testServer.openReady(openTab, html(2));
+  await expect.poll(() => percentOf(app, b)).toBe(150);
+  const v = await b.evaluate(() => ({ dom: window.__dprDom, fotogramma: window.__dprFotogramma }));
+  console.log('dpr base', base, 'nuova', JSON.stringify(v));
+  expect(Math.round((v.fotogramma / base) * 100), 'primo fotogramma al 100%').toBe(150);
+});
+
+test('scheda già aperta sullo stesso sito: un link al suo interno salta allo zoom dell\'altra', async ({ app, openTab, testServer }) => {
+  const a = await testServer.openReady(openTab, pagina(1));
+  const b = await testServer.openReady(openTab, pagina(2));
+  expect(await percentOf(app, b)).toBe(100);
+  await a.bringToFront();
+  await execAction(app, { type: 'ZOOM_PAGINA', percentuale: 150 });
+  await expect.poll(() => percentOf(app, a)).toBe(150);
+  expect(await percentOf(app, b)).toBe(100);
+  await b.goto(testServer.html(pagina(3)));
+  await pronta(b);
+  await b.waitForTimeout(800);
+  console.log('b dopo un link sullo stesso sito', await percentOf(app, b));
+  expect(await percentOf(app, b), 'la scheda letta al 100% è saltata allo zoom dell\'altra').toBe(100);
+});
+
+test('annulla dal filo uno zoom di un sito chiuso: la scheda nuova torna al 100%', async ({ app, openTab, testServer, shell }) => {
+  test.setTimeout(60_000);
+  const a = await testServer.openReady(openTab, pagina(1));
+  await a.locator('h1').click();
+  for (let i = 0; i < 2; i++) await a.keyboard.press('Control+Equal');
+  await expect.poll(async () => (await app.evaluate(async () => globalThis.SN_REGISTRO_CAMBI.lista())).filter((e) => e.tipo === 'zoom').length, { timeout: 10_000 }).toBe(1);
+  const z = await percentOf(app, a);
+  expect(z).toBeGreaterThan(100);
+  await shell.evaluate((id) => window.filoShell.tabs.close(id), await idDellaScheda(app, a.url()));
+
+  const casa = await openTab('filo://newtab/');
+  const righe = casa.locator('.dash-cambio', { hasText: 'zoom di' });
+  await expect(righe).toHaveCount(1);
+  await righe.hover();
+  await righe.locator('.dash-cambio-annulla', { hasText: 'annulla' }).click();
+  await casa.waitForTimeout(800);
+  const classi = await righe.getAttribute('class');
+  console.log('riga dopo annulla', classi, await righe.innerText());
+
+  const b = await testServer.openReady(openTab, pagina(2));
+  await b.waitForTimeout(800);
+  expect(await percentOf(app, b), 'lo zoom annullato dal filo è ancora ricordato').toBe(100);
 });
