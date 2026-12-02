@@ -138,6 +138,12 @@ test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia no
   await piu.evaluate((b) => b.focus({ preventScroll: true }));
   await fermo(destro(piu), 'Mostra i tasti fuori vista');
   await fermo(async () => { await piu.evaluate((b) => b.focus({ preventScroll: true })); await page.keyboard.press('Shift+F10'); }, 'Mostra i tasti fuori vista');
+  console.log('ULT', await ultimo.evaluate((b) => b.outerHTML.slice(0, 200)), JSON.stringify(await ultimo.boundingBox()));
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { window.__ev = []; for (const t of ['mousedown', 'contextmenu']) document.addEventListener(t, (e) => window.__ev.push(t + ' ' + (e.target.id || e.target.className) + ' ' + e.defaultPrevented), true); });
+  await destro(ultimo)();
+  await page.waitForTimeout(500);
+  console.log('EV', JSON.stringify(await page.evaluate(() => window.__ev)), await menu.pannelli.count());
   await fermo(destro(ultimo));
   await expect(page.locator('#altroFuori')).toBeHidden();
 });
