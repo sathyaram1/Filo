@@ -65,7 +65,8 @@ test('senza sostituzione, un indirizzo della rete locale non si scarica, e lo di
 });
 
 test('schemi che non sono pagine web e indirizzi senza senso si rifiutano prima di partire', async () => {
-  for (const [u, errore] of [['file:///etc/passwd', 'schema'], ['javascript:alert(1)', 'schema'], ['filo://dashboard/', 'schema'],
+  // Un file non aperto in una scheda ha il suo motivo (#1905.3): si legge coi documenti del computer.
+  for (const [u, errore] of [['file:///etc/passwd', 'file'], ['javascript:alert(1)', 'schema'], ['filo://dashboard/', 'schema'],
     ['', 'indirizzo'], ['   ', 'indirizzo'], ['non è un indirizzo', 'indirizzo']]) {
     const r = await PR.leggiPagina(u);
     assert.equal(r.ok, false, u);
