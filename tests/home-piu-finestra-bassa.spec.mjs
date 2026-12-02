@@ -2,7 +2,7 @@
 // salgono in vista nella colonna invece di restare sotto il bordo.
 import { test, expect } from './fixtures/electron.mjs';
 import { join, resolve, dirname } from 'node:path';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { home } from './helpers/chatFinta.mjs';
 import { homeIntera, TASTO } from './helpers/tastiHome.mjs';
