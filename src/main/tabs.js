@@ -506,6 +506,7 @@ class TabManager {
     // Finché non ha letto la sessione salvata non la scrive: chiuso Filo all'avvio, le schede di ieri si perdevano.
     this._sessioneDaLeggere = !this.incognito;
     this.partition = partition || null;
+    this._zoomPerSito = this.incognito ? ZoomPerSito.crea() : ZoomPerSito.normale;
     this.tabs = []; // [{ id, view, title, url, favicon, loading, canBack, canFwd }]
     this.activeId = null;
     const schedaDavanti = () => this.tabs.find((x) => x.id === this.activeId) || null;
