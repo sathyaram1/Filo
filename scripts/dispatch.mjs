@@ -1431,6 +1431,15 @@ export async function withRetry(fn, label = 'operazione', { attempts = 3, baseDe
  * arrivava il solo codice e «leggi il motivo» era un invito a leggere niente
  * (verifica del giro 4 su #561). PURA.
  */
+/**
+ * La riga di una consegna non registrata per un guasto. Con la frase del server il guasto è suo e dice cosa fare
+ * (#2805: GitHub che non risponde non è «il server non risponde»). PURA.
+ */
+export function testoGuasto(cosa, sent) {
+  const detail = String((sent && sent.detail) || '').trim();
+  return detail ? `${cosa}: guasto che passa (${motivoRifiuto(sent)})` : `${cosa}: il server non risponde (${String((sent && sent.reason) || '')})`;
+}
+
 export function motivoRifiuto(r) {
   const reason = String((r && r.reason) || '');
   const detail = String((r && r.detail) || '').trim();
