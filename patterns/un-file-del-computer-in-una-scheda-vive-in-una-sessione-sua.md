@@ -12,6 +12,11 @@ Cosa si concede: la cartella del file, con le sottocartelle, senza file o cartel
 disco, solo il file e i file che nomina. Conta il percorso vero: un collegamento simbolico vale per il file a cui
 punta, e il nome e il file vero devono passare tutti e due.
 
+Un file che la concessione lascia leggere si segue da ogni strada, con una regola sola (`_fileDaFile` in `tabs.js`):
+nella stessa scheda, in una nuova (target, Ctrl/Cmd+clic, clic centrale, `window.open`, il tasto destro, l'«Apri» del
+popup bloccato), e lì la scheda nuova o la copia nasce con la stessa concessione di quella da cui viene, così un
+capitolo in una sottocartella vede ancora le immagini accanto all'indice (#1905.2).
+
 ## La pagina del computer non ha rete
 
 Quello che una pagina legge non deve avere dove andare. Tre strati, perché ognuno ha buchi che l'altro chiude:

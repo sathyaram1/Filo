@@ -159,7 +159,14 @@
   // diventato ricerca, il percorso finiva su Google invece di essere fermato e detto come ogni file.
   const RADICI_DEL_COMPUTER = /^\/(?:home|Users|tmp|private|var|etc|opt|mnt|media|Volumes|root|srv|usr|Library|Applications|System)(?:\/|$)/;
   const pezzi = (s) => s.replace(/\\/g, '/').split('/').map((p) => encodeURIComponent(p)).join('/');
-  function percorsoDelComputer(raw) {
+  // L'unica pulizia di un percorso (apertura in scheda, lettura dei documenti, perimetro dei comandi), o una strada vede
+  // un altro percorso (#1499): i segni di citazione in testa e in coda, anche spaiati, come li copia «Copia come
+  // percorso» o li aggiunge il modello (#1905.2).
+  function pulisciPercorso(percorso) {
+    return String(percorso == null ? '' : percorso).trim().replace(/^["'«“‘‹]+|["'»”’›]+$/g, '').trim();
+  }
+  function percorsoDelComputer(testo) {
+    const raw = pulisciPercorso(testo);
     let m = /^\\\\([^\\/\s?#]+)(?:[\\/](.*))?$/.exec(raw);
     if (m) return `file://${m[1]}/${pezzi(m[2] || '')}`;
     m = /^([a-z]):[\\/](.*)$/i.exec(raw);
@@ -201,7 +208,7 @@
   // Un file di QUESTO computer (indirizzo file: o percorso scritto com'è), come indirizzo file:; '' per tutto il resto,
   // compresa una cartella di rete (file://nas/…, \\nas\…), che aprendosi consegna l'hash NTLM (#1905).
   function fileDiQuestoComputer(input) {
-    const raw = String(input || '').trim();
+    const raw = pulisciPercorso(input);
     if (!raw) return '';
     const url = /^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^[a-z]:[\\/]/i.test(raw) ? raw : (percorsoDelComputer(raw) || '');
     let u;
@@ -330,7 +337,7 @@
   global.SN_URL_NAV = {
     isLocalHost, questoComputer, restaSulComputer, isHomeNetworkUrl, isHomeNetworkHost, isLanAddress, noteHostAddress, forgetHostAddress,
     noteHostPending, homeNetworkPending, isLocalNetworkName, isIpv4,
-    normalizeUrl, looksLikeAddress, canonicalizeFiloUrl, fileDiQuestoComputer, isShareableAddress, collegamentoScritto, ricercaDi, eRicercaDi,
+    normalizeUrl, looksLikeAddress, canonicalizeFiloUrl, fileDiQuestoComputer, pulisciPercorso, isShareableAddress, collegamentoScritto, ricercaDi, eRicercaDi,
     indirizzoRicerca, indirizzoRicercaImmagine, invioRicercaImmagine, LENS_CARICA,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -145,10 +145,12 @@
     try { return new URL(String(url)).hostname.replace(/^www\./, ''); } catch (_) { return String(url || ''); }
   }
 
-  // Cosa apre una pagina del filo: solo una pagina web, e un indirizzo tagliato alla misura (#1525) non come intero
-  // (porterebbe altrove), ma il suo sito. Null se non c'è niente da aprire.
+  // Cosa apre una pagina del filo: una pagina web, e un indirizzo tagliato alla misura (#1525) non come intero
+  // (porterebbe altrove), ma il suo sito. Un file di questo computer si riapre col clic, se c'è ancora (#1905.2); tagliato
+  // no, che un percorso a metà non ha un «sito». Null se non c'è niente da aprire.
   function daAprire(p) {
     const url = String((p && p.url) || '');
+    if (/^file:\/\/\//i.test(url)) return p.urlTagliato ? null : { url, sito: false };
     if (!/^https?:\/\//i.test(url)) return null;
     if (!p.urlTagliato) return { url, sito: false };
     try { return { url: new URL(url).origin + '/', sito: true }; } catch (_) { return null; }

@@ -8,7 +8,7 @@ import { createSocket } from 'node:dgram';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { cartellaTemporanea, collegaFile } from './helpers/percorsi.mjs';
-import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { paginaDellaScheda } from './helpers/schede.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
@@ -725,4 +725,192 @@ test('chiusa la scheda di un file, il titolo non va al modello dell\'archivio n�
   const r = await page.evaluate(async () => chrome.runtime.sendMessage({ type: 'search_archived_tabs', query: 'referto esami' }));
   expect((r.results || []).map((x) => x.title), 'la ricerca per parole la trova').toContain('Referto esami del sangue di Mario Rossi');
   expect(await app.evaluate(() => globalThis.__versoIlModello.join(' | ')), 'il riordino della ricerca non la manda al modello').not.toMatch(/Mario Rossi/);
+});
+
+// #1905.2 — Un indice coi capitoli in una sottocartella, che prendono la foto dalla cartella dell'indice, e un
+// collegamento a un file fuori di lì.
+function preparaIndice() {
+  const radice = cartellaTemporanea('indice-');
+  const dir = join(radice, 'libro');
+  const fuori = join(radice, 'altrove');
+  mkdirSync(join(dir, 'capitoli'), { recursive: true });
+  mkdirSync(fuori, { recursive: true });
+  copyFileSync(FOTO, join(dir, 'foto.png'));
+  for (let n = 1; n <= 6; n++) {
+    writeFileSync(join(dir, 'capitoli', `cap${n}.html`), `<!doctype html><meta charset="utf-8"><title>Capitolo ${n}</title>
+      <img id="i" src="../foto.png" width="40"><p><a id="su" href="../indice.html">indice</a></p>`);
+  }
+  writeFileSync(join(fuori, 'segreto.html'), '<!doctype html><title>Fuori</title><p>fuori</p>');
+  writeFileSync(join(dir, 'indice.html'), `<!doctype html><html><head><meta charset="utf-8"><title>Indice</title></head>
+    <body style="font:16px sans-serif;margin:24px">
+    <p><a id="nuova" href="capitoli/cap1.html" target="_blank">uno</a></p>
+    <p><a id="ctrl" href="capitoli/cap2.html">due</a></p>
+    <p><a id="centrale" href="capitoli/cap3.html">tre</a></p>
+    <p><button id="finestra" onclick="window.open('capitoli/cap4.html')">quattro</button></p>
+    <p><a id="destro" href="capitoli/cap5.html">cinque</a></p>
+    <p><a id="fuori" href="${pathToFileURL(join(fuori, 'segreto.html')).href}" target="_blank">fuori</a></p>
+    </body></html>`);
+  return { file: join(dir, 'indice.html') };
+}
+
+const attiva = (app, id) => app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activate(i), id);
+
+test('da un file aperto un capitolo della stessa cartella si apre anche in una scheda nuova, da ogni strada, e uno fuori no', async ({ app, avvisi }) => {
+  test.setTimeout(120_000);
+  const { file } = preparaIndice();
+  await home(app);
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `apri ${file}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, 'indice.html')), { timeout: 10_000 }).toBeTruthy();
+  await attiva(app, id);
+  let indice = null;
+  await expect.poll(async () => Boolean(indice = await paginaDellaScheda(app, id, (p) => p.url().endsWith('indice.html'))), { timeout: 10_000 }).toBe(true);
+  await expect(indice).toHaveTitle('Indice', { timeout: 10_000 });
+  const tasto = process.platform === 'darwin' ? 'Meta' : 'Control';
+  // La vista degli avvisi nasce al primo avviso: senza, nessun avviso.
+  const bloccati = async () => {
+    const v = app.windows().find((w) => w.url().startsWith('filo://shell/avvisi.html'));
+    return v ? v.locator('.shell-notif.show', { hasText: /bloccat/ }).count() : 0;
+  };
+
+  // Il capitolo nasce in una scheda sua, vede la foto della cartella dell'indice e ci torna col suo collegamento.
+  const strade = [
+    [1, 'target', () => indice.locator('#nuova').click()],
+    [2, `${tasto}+clic`, () => indice.locator('#ctrl').click({ modifiers: [tasto] })],
+    [3, 'clic centrale', () => indice.locator('#centrale').click({ button: 'middle' })],
+    [4, 'window.open', () => indice.locator('#finestra').click()],
+    [5, 'tasto destro', async () => {
+      await indice.locator('#destro').click({ button: 'right' });
+      await menuDi(indice).scegli('Apri in nuova tab');
+    }],
+  ];
+  for (const [n, strada, fai] of strade) {
+    await attiva(app, id);
+    const t0 = Date.now();
+    await fai();
+    let cid = null;
+    await expect.poll(async () => (cid = await schedaFile(app, `cap${n}.html`)), { timeout: 10_000, message: `${strada}: il capitolo non si è aperto` }).toBeTruthy();
+    expect(cid, `${strada}: una scheda nuova, l'indice resta`).not.toBe(id);
+    let cap = null;
+    await expect.poll(async () => Boolean(cap = await paginaDellaScheda(app, cid, (p) => p.url().startsWith('file:'))), { timeout: 10_000 }).toBe(true);
+    await expect(cap, strada).toHaveTitle(`Capitolo ${n}`, { timeout: 10_000 });
+    console.log(`${strada}: capitolo in ${Date.now() - t0} ms`);
+    await expect.poll(() => cap.evaluate(() => document.getElementById('i').naturalWidth), { message: `${strada}: la foto della cartella dell'indice si vede` }).toBeGreaterThan(0);
+    if (n === 1) {
+      await attiva(app, cid);
+      await cap.locator('#su').click();
+      await expect(cap, 'dalla scheda nuova il collegamento all\'indice si segue').toHaveTitle('Indice', { timeout: 8000 });
+    }
+  }
+  expect(await bloccati(), 'nessun «bloccato per sicurezza» sui collegamenti che si seguono').toBe(0);
+  expect(await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((t) => t.id === i).url, id)).toMatch(/indice\.html$/);
+
+  // Un file fuori dalla cartella resta chiuso, e lo dice.
+  await attiva(app, id);
+  const prima = await schedeFile(app);
+  await indice.locator('#fuori').click();
+  await expect((await avvisi()).locator('.shell-notif.show', { hasText: /File del computer bloccato per sicurezza: .*segreto\.html/ })).toBeVisible({ timeout: 8000 });
+  expect(await schedeFile(app)).toBe(prima);
+  expect(await schedaFile(app, 'segreto.html')).toBeNull();
+
+  // Senza un clic la pagina non apre schede, come un sito; «Apri» sull'avviso del popup sì, con la stessa concessione.
+  const sei = new URL('capitoli/cap6.html', indice.url()).href;
+  await indice.evaluate(() => { window.open('capitoli/cap6.html'); });
+  await new Promise((ok) => setTimeout(ok, 1000));
+  expect(await schedaFile(app, 'cap6.html'), 'senza clic non si apre').toBeNull();
+  await app.evaluate(({ BrowserWindow }, { u, i }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openBlockedPopup(u, { daScheda: i }), { u: sei, i: id });
+  let sesto = null;
+  await expect.poll(async () => (sesto = await schedaFile(app, 'cap6.html')), { timeout: 10_000, message: '«Apri» sull\'avviso apre il capitolo' }).toBeTruthy();
+  let cap6 = null;
+  await expect.poll(async () => Boolean(cap6 = await paginaDellaScheda(app, sesto, (p) => p.url().startsWith('file:'))), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => cap6.evaluate(() => document.getElementById('i').naturalWidth)).toBeGreaterThan(0);
+  mkdirSync(SHOTS, { recursive: true });
+  await indice.screenshot({ path: join(SHOTS, 'file-del-computer-indice.png') });
+});
+
+test('un percorso fra virgolette, come lo copia «Copia come percorso», si apre come senza e non diventa una ricerca', async ({ app }) => {
+  const { file } = preparaReport();
+  await home(app);
+  for (const scritto of [`"${file}"`, `'${file}'`, `“${file}”`]) {
+    const r = await execAction(app, { type: 'NAVIGA', url: scritto }, { parole: `aprimi ${scritto}` });
+    expect(r.executed, `${scritto}: ${JSON.stringify(r)}`).toBe(true);
+    expect(r.needsConfirm, scritto).toBeFalsy();
+  }
+  await expect.poll(() => schedeFile(app), { timeout: 10_000 }).toBe(3);
+  const cercate = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+    .map((t) => String(t.url || '')).filter((u) => /google\.|search/i.test(u)));
+  expect(cercate, 'il percorso non finisce in una ricerca').toEqual([]);
+});
+
+test('un nome quasi giusto apre l\'unico file che gli somiglia e il modello lo dice; due simili non aprono niente', async ({ app }) => {
+  test.setTimeout(60_000);
+  const dir = join(cartellaTemporanea('quasi-'), 'Documenti');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'Singolarità — appunti.html'), '<!doctype html><meta charset="utf-8"><title>Appunti</title><p>a</p>');
+  writeFileSync(join(dir, 'Città – mappa.html'), '<!doctype html><title>Mappa 1</title>');
+  writeFileSync(join(dir, 'Città — mappa.html'), '<!doctype html><title>Mappa 2</title>');
+  const scritto = join(dir, 'Singolarita - appunti.html');
+  const page = await home(app);
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'q1', name: 'NAVIGA', arguments: JSON.stringify({ url: scritto }) }] },
+    { text: 'Aperto.' },
+  ]);
+  await chiedi(page, `aprimi ${scritto}`);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, encodeURIComponent('Singolarità — appunti.html'))), { timeout: 15_000, message: 'il file dal nome quasi uguale si apre' }).toBeTruthy();
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
+  expect(JSON.stringify((await chiamateAlModello(app))[1]), 'il modello sa che ha aperto un altro nome').toContain('questo è l\'unico file col nome quasi uguale');
+  expect(await page.getByText('Potrebbe inviare tuoi dati').count()).toBe(0);
+  await ripristina(app);
+
+  const due = join(dir, 'Citta - mappa.html');
+  const r = await execAction(app, { type: 'NAVIGA', url: due }, { parole: `apri ${due}` });
+  expect(r.executed).toBeFalsy();
+  expect(r.output).toMatchObject({ blocked: 'file', motivo: 'assente' });
+  expect([...r.output.ambigui].sort()).toEqual(['Città – mappa.html', 'Città — mappa.html']);
+  expect(await schedaFile(app, 'mappa.html')).toBeNull();
+});
+
+test('quando un file non si apre, al modello arriva il perché da dire all\'utente', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { dir, file } = preparaReport();
+  const page = await home(app);
+  const percorsi = [join(dir, 'manca.html'), dir, join(dir, 'lettera.docx')];
+  await modelloFinto(app, [
+    { toolCalls: percorsi.map((p, i) => ({ id: `f${i}`, name: 'NAVIGA', arguments: JSON.stringify({ url: p }) })) },
+    { text: 'Non si aprono.' },
+  ]);
+  await chiedi(page, `aprimi ${percorsi.join(' e ')}`);
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+  const visto = JSON.stringify((await chiamateAlModello(app))[1]);
+  expect(visto).toContain('il file non esiste a quel percorso');
+  expect(visto).toContain('è una cartella, non un file');
+  expect(visto).toContain('una scheda mostra solo pagine HTML, PDF');
+  expect(await schedeFile(app)).toBe(0);
+  await ripristina(app);
+
+  // L'Aiuto sopra un sito: l'esito vero, nel testo che il turno della chat gli manda.
+  const action = { type: 'NAVIGA', url: file };
+  const res = await execAction(app, action, { assistente: true, parole: `apri ${file}` });
+  const testo = await app.evaluate((_e, x) => {
+    const rq = process.mainModule.require;
+    return rq(rq('node:path').join(process.cwd(), 'src/main/services/osservazioniPerModello.js')).toolResultText(x);
+  }, { action, res, rendered: { ...action, _output: res.output } });
+  expect(testo).toContain('l\'utente può chiederlo dalla chat della home');
+});
+
+test('chiusa, la scheda del file torna col clic sulla sua pagina nel filo della home', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { file } = preparaReport();
+  const page = await home(app);
+  await apriEChiudi(app, file);
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    tm.activate(tm.tabs.find((t) => String(t.url).startsWith('filo://newtab')).id);
+  });
+  const riga = page.locator('.dash-pagine', { hasText: 'Report locale' }).last();
+  await expect(riga).toBeVisible({ timeout: 10_000 });
+  await riga.locator('.dash-pagine-testa').click();
+  await riga.locator('.dash-pagina', { hasText: 'Report locale' }).first().click();
+  await siVede(app, '2026-10-30-riquadro.html');
 });

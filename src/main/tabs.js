@@ -1041,7 +1041,8 @@ class TabManager {
   // `rinvia`: la scheda dietro nasce senza caricarsi; la carica la coda della riapertura, o chi la apre (_caricaRinviata).
   // `idRimessa`: l'id che la scheda aveva prima di chiudere Filo, se nessuna lo porta già.
   // `fileDelComputer`: chi apre ha già deciso che il file locale l'ha chiesto l'utente (fileDelComputer.js).
-  openTab(url = 'filo://newtab/', { activate = true, restoreScrollPct = null, restoreZoomLevel = null, suppressAutoplay = false, allowDuplicate = false, openedByLink = false, apriComunque = false, permessoRichieste = false, bloccoInPagina = false, daGesto = false, adotta = null, rinvia = false, invio = null, origine = null, azioneMisurata = null, idRimessa = null, fileDelComputer = false } = {}) {
+  // `fileCome`: la concessione della scheda di un file da cui viene, se quella lo legge (FileDelComputer.concedi).
+  openTab(url = 'filo://newtab/', { activate = true, restoreScrollPct = null, restoreZoomLevel = null, suppressAutoplay = false, allowDuplicate = false, openedByLink = false, apriComunque = false, permessoRichieste = false, bloccoInPagina = false, daGesto = false, adotta = null, rinvia = false, invio = null, origine = null, azioneMisurata = null, idRimessa = null, fileDelComputer = false, fileCome = null } = {}) {
     // #252 — INDIRIZZO UNICO per le pagine interne: riporta l'eventuale forma
     // legacy `filo://src/pages/<page>/<file>` (dallo shim getURL) alla forma
     // canonica `filo://<page>/<file>` che usa il menu. Così tutti i punti di
@@ -1081,7 +1082,7 @@ class TabManager {
     }
     // SICUREZZA (#247) — un loadURL programmatico non emette will-navigate: qui convergono
     // TUTTI gli handler IPC che aprono una scheda, e il cammino IPC → file:// va tenuto chiuso.
-    const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url) : null;
+    const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome }) : null;
     if (!fileConcesso && isWebUnsafeNav(url)) {
       fermaNavigazione(url, { win: this.win }); // mailto:/tel:/sms: → consegnati all'OS, il resto bloccato
       return null;
@@ -2621,8 +2622,9 @@ class TabManager {
       apriComunque: this._siteAllowedIn(tab, tab.url),
       permessoRichieste: this._siteAllowedIn(tab, tab.url) && !!tab._permessoRichieste,
       bloccoInPagina: true,
-      // La copia di un file del computer, aperto dall'utente, ha la sua sessione e la stessa cartella.
+      // La copia di un file del computer, aperto dall'utente, ha la sua sessione e legge quello che leggeva lui.
       fileDelComputer: FileDelComputer.inSessioneDiFile(tab.view && tab.view.webContents),
+      fileCome: tab._fileConcesso || null,
     });
   }
 
@@ -3510,8 +3512,7 @@ class TabManager {
     // Un invito chiesto da un riquadro della pagina (un pulsante che lo apre in un iframe nascosto) segue la regola della pagina intera (#664).
     wc.on('will-frame-navigate', (event) => fermaInvitoNelRiquadro(event, { win: this.win, wc }));
     wc.on('will-navigate', (event, url) => {
-      // Da un file aperto un collegamento a un altro della sua cartella si segue (#1905).
-      const fraFile = /^file:/i.test(String(wc.getURL() || '')) && FileDelComputer.concessoDaLink(tab._fileConcesso, url);
+      const fraFile = this._fileDaFile(tab, url);
       // Una pagina del computer non porta sul web quello che ha letto, nemmeno nell'indirizzo di un salto (#1905).
       if (!fraFile && FileDelComputer.inSessioneDiFile(wc) && WEB.test(String(url || ''))) {
         event.preventDefault();
@@ -4006,6 +4007,12 @@ class TabManager {
         this._senzaRete(tab, url);
         return { action: 'deny' };
       }
+      if (this._fileDaFile(tab, url)) {
+        // Senza un clic la pagina non apre schede, come i siti: «Apri» sull'avviso la apre (openBlockedPopup).
+        if (this.security.blockPopups && !Permessi.perUnaFinestra(wc, url, referrer)) this._notifyPopupBlocked(tab.id, url, wc);
+        else this._apriFileDaFile(tab, url, { activate: disposition !== 'background-tab' });
+        return { action: 'deny' };
+      }
       // SICUREZZA: nega l'apertura (window.open / target=_blank) verso schemi
       // non-web — stessa difesa di will-navigate (file:// → leak NTLM, ecc.).
       // mailto:/tel:/sms: vengono consegnati all'OS invece di essere ignorati.
@@ -4422,7 +4429,34 @@ class TabManager {
   // la pagina non può fingere.
   indirizzoRifiutatoDallaPagina(wc, url) {
     if (!/^file:/i.test(String(url || '')) || !Permessi.gestoRecente(wc)) return;
+    // Da un file aperto, uno che la sua scheda legge non è rifiutato: si segue, qui o in una scheda nuova.
+    if (this._fileDaFile(this.tabs.find((t) => t.view && t.view.webContents === wc), url)) return;
     avvisaIndirizzoFermato(url, this.win);
+  }
+
+  // Da un file aperto un collegamento a un altro che la sua scheda legge si segue, da ogni strada: nella stessa scheda,
+  // in una nuova (target, Ctrl/Cmd+clic, clic centrale, window.open, il tasto destro), dall'«Apri» del popup (#1905.2).
+  _fileDaFile(tab, url) {
+    if (!tab || !tab._fileConcesso || !/^file:/i.test(String(url || ''))) return false;
+    let da = '';
+    try { da = String(tab.view.webContents.getURL() || ''); } catch (_) {}
+    return /^file:/i.test(da) && FileDelComputer.concessoDaLink(tab._fileConcesso, url);
+  }
+
+  // La scheda nuova legge quello che leggeva la sua: un collegamento vale come nella stessa scheda.
+  _apriFileDaFile(tab, url, { activate = true } = {}) {
+    let da = '';
+    try { da = tab._urlNavigato || tab.view.webContents.getURL(); } catch (_) {}
+    return this.openTab(url, {
+      activate, openedByLink: true, fileDelComputer: true, fileCome: tab._fileConcesso,
+      origine: { tipo: 'link', da, gesto: true, daScheda: tab.id },
+    });
+  }
+
+  // Il tasto destro «Apri in nuova tab» su un collegamento della pagina di un file: null se la scheda non lo legge.
+  apriFileDallaScheda(tabId, url) {
+    const tab = this.tabs.find((t) => t.id === tabId);
+    return this._fileDaFile(tab, url) ? this._apriFileDaFile(tab, url) : null;
   }
 
   // Il lasciapassare che «Apri» dà alla finestra di accesso che la pagina richiede su suo ordine: una volta, subito.
@@ -4440,6 +4474,7 @@ class TabManager {
   // `daScheda`: la scheda che aveva chiesto il popup, il cui «Apri comunque» vale anche per lui.
   openBlockedPopup(url, { apriComunque = false, daScheda = null } = {}) {
     const origine = daScheda ? this.tabs.find((t) => t.id === daScheda) : null;
+    if (this._fileDaFile(origine, url)) { this._apriFileDaFile(origine, url); return; }
     if (openExternalScheme(url)) return;
     if (this._riapriAccessoDallaPagina(origine, url)) return;
     const eredita = this._siteAllowedIn(origine, url);

@@ -51,19 +51,30 @@ function indirizzoDi(percorso) {
   return require('node:url').pathToFileURL(percorso).href;
 }
 
-// { ok: true, percorso, url } o { ok: false, motivo: 'rete'|'tipo'|'assente'|'cartella', percorso }.
+// { ok: true, percorso, url, richiesto? } o { ok: false, motivo: 'rete'|'tipo'|'assente'|'cartella', percorso, ambigui? }.
+// `richiesto`: il percorso scritto, quando non c'era e si è preso l'unico file dal nome quasi uguale.
 async function giudica(input) {
-  const percorso = percorsoDi(input);
-  if (!percorso) return { ok: false, motivo: 'rete', percorso: String(input || '') };
+  const scritto = percorsoDi(input);
+  if (!scritto) return { ok: false, motivo: 'rete', percorso: String(input || '') };
+  const DR = require('./documentRead');
   // Già lo stat contatterebbe l'altro computer (/net/<host> del Mac, unità di rete di Windows): la regola è quella di
   // comandi e documenti, non una copia.
-  if (require('./documentRead').percorsoDiRete(percorso)) return { ok: false, motivo: 'rete', percorso };
+  if (DR.percorsoDiRete(scritto)) return { ok: false, motivo: 'rete', percorso: scritto };
+  let percorso = scritto;
   let st = null;
   try { st = await fs.promises.stat(percorso); } catch (_) {}
-  if (!st) return { ok: false, motivo: 'assente', percorso };
-  if (st.isDirectory()) return { ok: false, motivo: 'cartella', percorso };
-  if (!VISIBILI.has(path.extname(percorso).slice(1).toLowerCase())) return { ok: false, motivo: 'tipo', percorso };
-  return { ok: true, percorso, url: indirizzoDi(percorso) };
+  if (!st) {
+    // Un trattino diverso, un accento o una maiuscola: la stessa ricerca tollerante della lettura dei documenti.
+    const alt = await DR.risolviTollerante(scritto);
+    if (alt.path && !DR.percorsoDiRete(alt.path)) {
+      try { st = await fs.promises.stat(alt.path); percorso = alt.path; } catch (_) {}
+    }
+    if (!st) return { ok: false, motivo: 'assente', percorso: scritto, ...(alt.ambigui.length > 1 ? { ambigui: alt.ambigui, tipoAmbigui: alt.tipo } : {}) };
+  }
+  const richiesto = percorso !== scritto ? { richiesto: scritto } : {};
+  if (st.isDirectory()) return { ok: false, motivo: 'cartella', percorso, ...richiesto };
+  if (!VISIBILI.has(path.extname(percorso).slice(1).toLowerCase())) return { ok: false, motivo: 'tipo', percorso, ...richiesto };
+  return { ok: true, percorso, url: indirizzoDi(percorso), ...richiesto };
 }
 
 // Il percorso compare in quello che l'utente ha scritto, con barre di qualunque verso, %20 o spazi, «~» per la casa.
@@ -206,12 +217,15 @@ function inSessioneDiFile(wc) {
 }
 
 // Da chiamare prima di caricare il file, da ogni strada che lo apre: dà la partizione della scheda nuova, o null.
-function concedi(input) {
+// `come`: la partizione della scheda da cui viene (collegamento, copia); se quella legge il file, la nuova legge lo stesso.
+function concedi(input, { come = null } = {}) {
   const percorso = percorsoDi(input);
   if (!percorso || require('./documentRead').percorsoDiRete(percorso)) return null;
+  const madre = come ? concessioni.get(come) : null;
   progressivo += 1;
   const partizione = `${PARTIZIONE}:${progressivo}`;
-  concessioni.set(partizione, concessioneDi(percorso));
+  concessioni.set(partizione, madre && permesso(madre, percorso)
+    ? { cartelle: [...madre.cartelle], file: new Set(madre.file) } : concessioneDi(percorso));
   preparaSessione(partizione);
   return partizione;
 }
