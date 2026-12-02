@@ -4427,7 +4427,34 @@ class TabManager {
   // la pagina non può fingere.
   indirizzoRifiutatoDallaPagina(wc, url) {
     if (!/^file:/i.test(String(url || '')) || !Permessi.gestoRecente(wc)) return;
+    // Da un file aperto, uno che la sua scheda legge non è rifiutato: si segue, qui o in una scheda nuova.
+    if (this._fileDaFile(this.tabs.find((t) => t.view && t.view.webContents === wc), url)) return;
     avvisaIndirizzoFermato(url, this.win);
+  }
+
+  // Da un file aperto un collegamento a un altro che la sua scheda legge si segue, da ogni strada: nella stessa scheda,
+  // in una nuova (target, Ctrl/Cmd+clic, clic centrale, window.open, il tasto destro), dall'«Apri» del popup (#1905.2).
+  _fileDaFile(tab, url) {
+    if (!tab || !tab._fileConcesso || !/^file:/i.test(String(url || ''))) return false;
+    let da = '';
+    try { da = String(tab.view.webContents.getURL() || ''); } catch (_) {}
+    return /^file:/i.test(da) && FileDelComputer.concessoDaLink(tab._fileConcesso, url);
+  }
+
+  // La scheda nuova legge quello che leggeva la sua: un collegamento vale come nella stessa scheda.
+  _apriFileDaFile(tab, url, { activate = true } = {}) {
+    let da = '';
+    try { da = tab._urlNavigato || tab.view.webContents.getURL(); } catch (_) {}
+    return this.openTab(url, {
+      activate, openedByLink: true, fileDelComputer: true, fileCome: tab._fileConcesso,
+      origine: { tipo: 'link', da, gesto: true, daScheda: tab.id },
+    });
+  }
+
+  // Il tasto destro «Apri in nuova tab» su un collegamento della pagina di un file: null se la scheda non lo legge.
+  apriFileDallaScheda(tabId, url) {
+    const tab = this.tabs.find((t) => t.id === tabId);
+    return this._fileDaFile(tab, url) ? this._apriFileDaFile(tab, url) : null;
   }
 
   // Il lasciapassare che «Apri» dà alla finestra di accesso che la pagina richiede su suo ordine: una volta, subito.
