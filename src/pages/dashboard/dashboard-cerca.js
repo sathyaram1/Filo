@@ -173,6 +173,10 @@
 
   async function usa(r) {
     if (r.k === 'significato') return significato(r);
+    // Una scelta (clic, Invio, menu) chiude il seguire: la pausa o il passaggio che scadono dopo riportavano il centro
+    // altrove, e chiudevano i «risali» di fila (#2821).
+    clearTimeout(seguiTimer);
+    clearTimeout(passaggio);
     const i = voci.findIndex((v) => v._risultato === r);
     if (sessione) {
       contaRicerca({ esito: 'scelta', attesaMs: Date.now() - sessione.t0, posizione: i >= 0 ? i + 1 : null });

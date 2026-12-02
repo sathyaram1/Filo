@@ -230,6 +230,31 @@ test('dopo la pausa nello scrivere il centro va da solo sul risultato più proba
   await expect(bolla).not.toBeInViewport();
 });
 
+// #2821 — la pausa che scadeva dopo la scelta riportava il centro sul primo risultato, e chiudeva i «risali» di fila.
+test('un risultato scelto prima della pausa resta al centro: la pausa che scade dopo non porta sul primo', async ({ app }) => {
+  test.setTimeout(60_000);
+  await semina(app);
+  const PAUSA = 2500;
+  await app.evaluate((_e, ms) => globalThis.SN_STORAGE.updateSettings({ ricercaFilo: { pausaMs: ms } }), PAUSA);
+  const page = await casa(app);
+  const bollaDi = (testo) => page.locator('.dash-bubble-user').filter({ hasText: new RegExp(`${testo}(?!\\d)`) });
+  await tasto(page, 'cerca').click();
+  const t0 = Date.now();
+  await page.locator('#cercaInput').fill('riempitivo');
+  const voci = page.locator('#cercaRisultati .dash-cerca-msg');
+  await expect(voci.nth(4)).toBeVisible();
+  const titoli = (await voci.locator('.dash-cerca-titolo').allTextContents()).map((t) => t.trim());
+  const [primo, scelto] = [titoli[0], titoli[titoli.length - 1]];
+  await voci.nth(titoli.length - 1).click();
+  expect(Date.now() - t0, 'la scelta arriva prima che scada la pausa').toBeLessThan(PAUSA);
+  await expect(bollaDi(scelto)).toHaveClass(/dash-trovato/);
+  await expect(bollaDi(scelto)).toBeInViewport();
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(PAUSA + 600);
+  await expect(bollaDi(scelto)).toBeInViewport();
+  await expect(bollaDi(primo)).not.toHaveClass(/dash-trovato/);
+});
+
 test('«cerca nel filo orche» scritto nella chat apre la stessa ricerca, senza chiedere al modello', async ({ app }) => {
   test.setTimeout(45_000);
   await semina(app);
