@@ -153,6 +153,7 @@
     ERROR_PAGE_URL,
     CRASH_CODE,
     BLOCKED_CODE,
+    FILE_CODE,
     isErrorPageUrl,
     isBlockedPageUrl,
     isRetriableTarget,
