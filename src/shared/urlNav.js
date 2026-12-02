@@ -159,7 +159,13 @@
   // diventato ricerca, il percorso finiva su Google invece di essere fermato e detto come ogni file.
   const RADICI_DEL_COMPUTER = /^\/(?:home|Users|tmp|private|var|etc|opt|mnt|media|Volumes|root|srv|usr|Library|Applications|System)(?:\/|$)/;
   const pezzi = (s) => s.replace(/\\/g, '/').split('/').map((p) => encodeURIComponent(p)).join('/');
-  function percorsoDelComputer(raw) {
+  // L'unica pulizia di un percorso per tutto Filo (apertura in scheda, lettura dei documenti, comandi): le virgolette
+  // di «Copia come percorso» e quelle che il modello aggiunge non sono del nome (#1905.2).
+  function pulisciPercorso(percorso) {
+    return String(percorso == null ? '' : percorso).trim().replace(/^["'«“‘‹]+|["'»”’›]+$/g, '').trim();
+  }
+  function percorsoDelComputer(testo) {
+    const raw = pulisciPercorso(testo);
     let m = /^\\\\([^\\/\s?#]+)(?:[\\/](.*))?$/.exec(raw);
     if (m) return `file://${m[1]}/${pezzi(m[2] || '')}`;
     m = /^([a-z]):[\\/](.*)$/i.exec(raw);
