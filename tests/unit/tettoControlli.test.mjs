@@ -9,8 +9,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  MINUTI_DOPO_GLI_SPEC, SECONDI_PER_SPEC, SPEC_PER_LOTTO, TETTO_COMANDO_MIN, TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO,
-  apriTetto, lanciPrevisti, minutiDelTetto, testoAMeta,
+  MINUTI_DOPO_GLI_SPEC, MINUTI_UNIT, SECONDI_PER_SPEC, SPEC_PER_LOTTO, TETTO_COMANDO_MIN, TETTO_LANCIO_MIN, USCITA_A_META,
+  VAR_TETTO, apriTetto, lanciPrevisti, minutiDelTetto, testoAMeta, uscitaAlTetto,
 } from '../../scripts/lib/tetto-controlli.mjs';
 import { stimaDurataControlli } from '../../scripts/finish-local.mjs';
 import { exitCodeForOwnerMerge } from '../../scripts/lib/owner-merge.mjs';
