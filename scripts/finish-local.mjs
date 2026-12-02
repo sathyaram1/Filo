@@ -655,11 +655,7 @@ export function runSpecsALotti(specs, label, albero, memoria = null, fase = () =
   const env = (base) => (memoria ? { ...(base || process.env), FILO_SPEC_VERDI_FILE: memoria.file, FILO_SPEC_VERDI_CHIAVE: memoria.chiave, FILO_SPEC_VERDI_RADICE: albero.dir } : base);
   let ok = true;
   lotti.forEach((lotto, i) => {
-    if (tetto && (tetto.rimasti.length || !tetto.cePosto(lotto.length))) {
-      tetto.rimasti.push(...lotto.map((f) => f.replace(/\.spec\.mjs$/, '')));
-      return;
-    }
-    if (tetto) tetto.lottoCorso();
+    if (tetto && !tetto.corre(lotto.map((f) => f.replace(/\.spec\.mjs$/, '')))) return;
     const suffisso = lotti.length > 1 ? ` — lotto ${i + 1}/${lotti.length}, ${lotto.length} spec` : '';
     fase(`${label}${suffisso}`);
     console.log(`\n▸ ${testoMemoria(letturaMemoria())}`);
