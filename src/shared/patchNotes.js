@@ -13,6 +13,7 @@
       features: [],
       fixes: [
         { testo: 'Nella ricerca della home un risultato scelto subito resta al centro: Filo non ti riporta più da solo sul primo risultato un attimo dopo.', segnalazione: 2821 },
+        { testo: 'Il correttore capisce la lingua frase per frase: una frase italiana accanto a frasi inglesi riceve di nuovo le correzioni in italiano.', segnalazione: 2756 },
         { testo: 'Filo ricorda lo zoom di ogni sito: un\'altra pagina dello stesso sito, anche in una scheda nuova, si apre già alla dimensione che gli avevi dato, coi tasti, con la rotella o chiedendolo a Filo. In incognito la memoria è a parte.', segnalazione: [2763, 2767] },
         { testo: 'In una pagina aperta dal computer, i collegamenti agli altri file della sua cartella si aprono anche in una scheda nuova. Il percorso di un file si apre anche fra virgolette, come lo copia «Copia come percorso», e con un nome quasi giusto. La scheda di un file chiusa torna anche dal filo della home.', segnalazione: 1905 },
         { testo: 'Nel tasto destro dell\'avviso «Scheda bloccata», «Sblocca e chiudi» ha la X come sulla linguetta. Nella barra laterale «Salva per dopo» e «Nuova scheda» si leggono col loro nome intero, e nei Mazzi «Sostituisci con…» ha il suo disegno.', segnalazione: 2555 },
