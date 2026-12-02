@@ -16,10 +16,11 @@ const PAGINA = `<!doctype html><meta charset="utf-8">
 </body>`;
 const INGLESE = 'seeng the current rate of improvemnts i honestly think the best comparison is agriculture. ';
 
-// `modello`: il controllo rapido finto, che segna «seeng» e «selfei» e tiene i messaggi che riceve; `ragionato`: acceso,
-// con i messaggi in `__ragionate`; `serie`: le lingue di serie del sistema.
-async function apri(app, testServer, openTab, { modello = false, ragionato = false, html = PAGINA, serie = ['it-IT'] } = {}) {
-  await app.evaluate(async (_e, { modello, ragionato }) => {
+// `modello`: il controllo rapido finto, che segna «seeng» e «selfei» e tiene i messaggi che riceve; `traduce`: corregge
+// «seeng» in «vedendo» anche sapendo la lingua; `ragionato`: acceso, con i messaggi in `__ragionate`; `serie`: le lingue
+// di serie del sistema.
+async function apri(app, testServer, openTab, { modello = false, traduce = false, ragionato = false, html = PAGINA, serie = ['it-IT'] } = {}) {
+  await app.evaluate(async (_e, { modello, traduce, ragionato }) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
