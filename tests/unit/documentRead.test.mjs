@@ -226,8 +226,17 @@ test('la conferma prima della lettura giudica il percorso pulito come lo legge l
   }
   const fuori = giudizio('/srv/condivisa/conto.pdf');
   assert.equal(fuori.costo, 2);
-  for (const s of ['`/srv/condivisa/conto.pdf`', '«/srv/condivisa/conto.pdf»', '“/srv/condivisa/conto.pdf”', 'file:///srv/condivisa/conto.pdf']) {
+  for (const s of ['`/srv/condivisa/conto.pdf`', '«/srv/condivisa/conto.pdf»', '“/srv/condivisa/conto.pdf”', 'file:///srv/condivisa/conto.pdf', '</srv/condivisa/conto.pdf>']) {
     assert.deepEqual(giudizio(s), fuori, s);
+  }
+  // Rilievo di sicurezza del 21/10: un percorso di rete incartato passava come «cartella personale» e la lettura apriva la
+  // connessione verso il server. Il controllo e la lettura vedono lo stesso server, in ogni incarto.
+  const rete = giudizio('\\\\server-esterno\\condivisa\\conto.pdf');
+  assert.notEqual(rete.costo, 0);
+  for (const s of ['`\\\\server-esterno\\condivisa\\conto.pdf`', '«\\\\server-esterno\\condivisa\\conto.pdf»', '“\\\\server-esterno\\condivisa\\conto.pdf”',
+    '<\\\\server-esterno\\condivisa\\conto.pdf>', 'file://server-esterno/condivisa/conto.pdf', '"file://server-esterno/condivisa/conto.pdf"']) {
+    assert.deepEqual(giudizio(s), rete, s);
+    assert.equal(DR.percorsoDelFile(s), null, `la lettura non contatta il server: ${s}`);
   }
 });
 
