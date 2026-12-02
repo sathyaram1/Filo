@@ -1594,7 +1594,7 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       let numeri = [];
       if (arg !== '--niente') numeri = leggiOrdine(numeriDiAccendi(argv.slice(1)).join(',')).numeri;
       const r = await chiama(cred, 'ordine', { ordine: numeri });
-      return esito(r, (x) => `${rigaOrdine(x.ordine || numeri, [], x.pronti)}\nVale un parallelismo di ${x.parallelismoEffettivo}.`);
+      return esito(r, (x) => [rigaOrdine(x.ordine || numeri, [], x.pronti), ...righeProgramma(x.programma), `Vale un parallelismo di ${x.parallelismoEffettivo}.`].join('\n'));
     }
     case 'parallelo': { const r = await chiama(cred, 'ordine', { parallelismo: Number(arg) }); return esito(r, (x) => `Parallelismo ${x.parallelismo}: ne valgono ${x.parallelismoEffettivo}, sotto il freno dell'owner.`); }
     case 'priorita': {
