@@ -360,13 +360,18 @@
   // una fine persa fa entrare nel calendario un evento più corto. Sentinella: tests/unit/esitiInArchivio.test.mjs.
   const CAMPI_EVENTO = ['data', 'ora', 'titolo', 'dettagli', 'luogo', 'dataFine', 'oraFine', 'durataMin', 'quando',
     'durata_min', 'data_fine', 'ora_fine'];
+  // Le note restano come le ha la proposta, a capo compresi (#2794.1): il tetto che conta è del calendario (verifica).
+  const noteEvento = (s) => {
+    const t = s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim();
+    return t.length > MAX_AZIONE ? `${t.slice(0, MAX_AZIONE - 1)}…` : t;
+  };
   function eventoDi(x) {
     const src = (x && x._output && x._output.evento) || (x && x.evento) || x || {};
     const ev = {};
     for (const k of CAMPI_EVENTO) {
       const val = src[k];
       if (typeof val === 'number' && Number.isFinite(val)) ev[k] = val;
-      else if (typeof val === 'string' && val.trim()) ev[k] = breve(val, 500);
+      else if (typeof val === 'string' && val.trim()) ev[k] = k === 'dettagli' ? noteEvento(val) : breve(val, 500);
     }
     return ev.data && ev.titolo ? ev : null;
   }
@@ -709,7 +714,8 @@
   // Un sì o un no dato al bottone dopo il turno prende il posto della voce aperta nella risposta che l'aveva proposta
   // (#1685): riaperta, chat e modello leggono com'è finita lì. Ritorna le voci rimaste senza la loro e gli indici toccati.
   const MOTIVO_NO = 'detto no alla conferma';
-  // La voce di un no dell'utente: viaggia con la ripresa accanto agli OK, ma da sola non la fa partire (#1685.4).
+  // La voce di un no dell'utente, riconosciuta solo qui (la ripresa, il testo per il modello, la riga riaperta): viaggia
+  // con la ripresa accanto agli OK, ma da sola non la fa partire (#1685.4). Sentinella: tests/unit/bottoniRiaperti.test.mjs.
   const soloNo = (v) => !!v && v.esito === FALLITO && v.motivo === MOTIVO_NO;
   const aperta = (w, type) => !!w && w.type === type
     && (w.esito === CHIESTO || w.esito === PROPOSTO || soloNo(w) || (w.esito === FALLITO && w.riprova === true));
@@ -779,7 +785,8 @@
     if (v.esito === FALLITO) {
       const perche = pulito(v.motivo);
       const pezziPerche = perche ? partiDellaRiga(v.motivoParti, perche) : null;
-      const no = v.no === true || v.motivo === MOTIVO_NO;
+      // `no` da solo è anche il no della regola di autonomia («Non dimenticato»): stessa etichetta, non un no dell'utente.
+      const no = v.no === true || soloNo(v);
       return R ? comeNelDiario(R.rigaNonRiuscita(v.type, { no, partita: v.partita === true, perche: pezziPerche || perche })) : null;
     }
     if (!riga) return null;
@@ -822,7 +829,7 @@
       if (v.type === 'FERMATA') return `- NON fatta, fermata da Filo (un segreto non esce): ${cosa}`;
       if (v.esito === CHIESTO) return `- NON fatta: chiesta la conferma all'utente, che allora non l'aveva ancora data: ${cosa}${segnalazione(v)}`;
       if (v.esito === FALLITO && v.senzaEffetto === true) return `- NON fatta, non ha cambiato niente: ${cosa}${v.motivo ? ` (perché: ${campo(v.motivo)})` : ''}`;
-      if (v.esito === FALLITO && v.motivo === MOTIVO_NO) return `${rigaDelNo(cosa)}${segnalazione(v)}`;
+      if (soloNo(v)) return `${rigaDelNo(cosa)}${segnalazione(v)}`;
       if (v.esito === FALLITO) return `- NON riuscita: ${cosa}${v.motivo ? ` (perché: ${campo(v.motivo)})` : ''}${segnalazione(v)}`;
       if (v.esito === PROPOSTO) return `- proposta col bottone sotto la risposta: ${cosa}${segnalazione(v)}`;
       return `- fatta: ${cosa}${segnalazione(v)}`;

@@ -220,6 +220,62 @@ test('un no viaggia con la ripresa ma da solo non la fa partire', () => {
   assert.equal(E.soloNo(salvata({ type: 'ESEGUI_COMANDO', comando: 'ls', _executed: false, _output: { blocked: 'disabled' } })), false);
 });
 
+// #2794.1 — la home non ha le parole delle azioni (SN_ACTION_LEVELS sta nel main): il no al pannello si scrive con la
+// domanda del popup che il main ha preparato, la stessa che la conversazione salvata tiene.
+test('un no al pannello del riordino dice la domanda anche nella home, come la conversazione salvata', () => {
+  const pannello = () => ({
+    type: 'PULISCI_TAB', _executed: false, _domanda: 'chiede',
+    _confirm: { level: 2, text: 'Riordinare le schede e archiviare quelle non più utili.\nLe schede archiviate restano nel filo della home.' },
+  });
+  const nelMain = salvata(pannello());
+  const L = globalThis.SN_ACTION_LEVELS;
+  delete globalThis.SN_ACTION_LEVELS;
+  let noNellaHome;
+  try { noNellaHome = E.voceArchivio({ ...pannello(), _rifiutata: true }); } finally { globalThis.SN_ACTION_LEVELS = L; }
+  assert.equal(noNellaHome.riga, nelMain.riga);
+  assert.match(noNellaHome.riga, /^Riordinare le schede/);
+  const perModello = E.perModello([noNellaHome]);
+  assert.ok(perModello.includes(E.rigaDelNo(nelMain.riga)), 'la ripresa ha la domanda, non il nome interno');
+  assert.doesNotMatch(perModello, /PULISCI_TAB/);
+  const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
+  const corpo = src.slice(src.indexOf('function pannelloSenzaEsito('), src.indexOf('\n  }\n', src.indexOf('function pannelloSenzaEsito(')));
+  assert.match(corpo, /E\.voceArchivio\(a\)/, 'il no del pannello si scrive come quello del bottone');
+  assert.doesNotMatch(corpo, /_confirm: null/, 'senza la domanda del popup la home non sa dire cosa chiedeva');
+});
+
+test('un no dell\'utente si riconosce in un posto solo: ripresa, testo per il modello e riga riaperta dicono lo stesso', () => {
+  const no = salvata({ type: 'DIMENTICA', testo: 'caffè', _righe: ['Non beve caffè'], _confirm: { level: 2, text: 'Dimenticare: Non beve caffè' }, _rifiutata: true });
+  assert.equal(E.soloNo(no), true);
+  assert.ok(E.perModello([no]).includes(E.rigaDelNo(no.riga)));
+  assert.match(E.rigaDellaVoce(no).testo, new RegExp(`^${RA.NO_LABELS.DIMENTICA}`));
+  // Il no della regola di autonomia ha la stessa etichetta, ma l'utente non ha detto niente.
+  const regola = { type: 'DIMENTICA', esito: E.FALLITO, riga: 'Dimenticare: Non beve caffè', motivo: 'la regola non lo permette', no: true };
+  assert.equal(E.soloNo(regola), false);
+  assert.doesNotMatch(E.perModello([regola]), /NO alla conferma/);
+  assert.match(E.rigaDellaVoce(regola).testo, new RegExp(`^${RA.NO_LABELS.DIMENTICA}`));
+  const esito = readFileSync(join(ROOT, 'src', 'shared', 'esitoAzione.js'), 'utf8');
+  assert.equal((esito.match(/=== MOTIVO_NO/g) || []).length, 1, 'il confronto col motivo del no sta solo in soloNo');
+  for (const f of ['dashboard-attivita.js', 'dashboard.js']) {
+    assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'pages', 'dashboard', f), 'utf8'), /=== E\.MOTIVO_NO|MOTIVO_NO\s*===/, `${f} chiede a SN_ESITO.soloNo`);
+  }
+});
+
+// #2794.1 — riaperta, «Aggiungi al calendario» manda le note come le aveva la proposta: a capo compresi, senza taglio.
+test('le note di un evento proposto restano intere nella conversazione salvata', () => {
+  require(join(ROOT, 'src', 'shared', 'calendarEvent.js'));
+  const coda = 'Fine delle note.';
+  const dettagli = `Portare:\n- tessera sanitaria\n- impegnativa\n${'Arrivare dieci minuti prima. '.repeat(40)}${coda}`;
+  const ev = globalThis.SN_CALENDAR.normalize({ data: '2026-12-10', ora: '10:00', titolo: 'Visita', dettagli });
+  assert.ok(ev.dettagli.length > 1000);
+  const voce = salvata({ type: 'EVENTO_CALENDARIO', _executed: false, _output: { proposta: true, evento: ev } });
+  assert.equal(voce.evento.dettagli, ev.dettagli, 'le note della proposta');
+  assert.ok(voce.evento.dettagli.startsWith('Portare:\n- tessera sanitaria\n- impegnativa\n'));
+  assert.ok(voce.evento.dettagli.endsWith(coda));
+  assert.equal(E.azioneRiaperta(voce)._output.evento.dettagli, ev.dettagli, 'il bottone riaperto le passa al calendario');
+  const sporche = salvata({ type: 'EVENTO_CALENDARIO', _executed: false, _output: { proposta: true, evento: { ...ev, dettagli: 'a\u0000b\r\nc' } } });
+  assert.equal(sporche.evento.dettagli, 'a b\nc');
+});
+
 test('sentinella: la home sceglie i bottoni in diretta e riaperti con le stesse regole', () => {
   const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
   const corpo = (nome) => src.slice(src.indexOf(`function ${nome}(`), src.indexOf('\n  }\n', src.indexOf(`function ${nome}(`)));
