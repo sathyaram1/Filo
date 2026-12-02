@@ -195,9 +195,12 @@ stesso comando.
   detto no. La decisione NON è registrata da nessuna parte, e non c'è un altro
   posto dove depositarla. Leggi il motivo, correggi se puoi, altrimenti
   fermati. Non insistere e non aggirare.
-- **exit 3 — canale non raggiungibile**: lo script ha GIÀ ritentato da solo, e
-  il canale è giù davvero. Non ritentare a mano in loop: fermati, il lavoro
-  riprende quando il canale torna.
+- **exit 3 — canale non raggiungibile**: lo script ha GIÀ ritentato e
+  aspettato da solo. Non ritentare a mano in loop: fermati, il lavoro riprende
+  quando il canale torna. Due casi hanno la loro ultima riga, e vale quella:
+  «ESITO IGNOTO» (rilancia lo stesso comando identico, una volta: il server ridà
+  la risposta di una consegna già registrata) e «GITHUB NON RISPONDE AL SERVER»
+  (dichiara il guasto `guasto: github` nel rilascio).
 - **exit 1 con "NESSUN BIGLIETTO"**: il server non è stato nemmeno chiamato, si
   è perso il promemoria del biglietto: non è un guasto né un rifiuto. Ripeti lo
   stesso comando con `--ticket <codice>` (il codice è nelle istruzioni con cui

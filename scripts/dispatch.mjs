@@ -1475,7 +1475,10 @@ async function deliverToChannel(intent, data, { rifiutoAtteso = null } = {}) {
   try {
     const ch = await import('./routine-channel.mjs');
     const r = await ch.deliver(ticket, intent, data);
-    if (r.outcome === 'fault') {
+    // Esito ignoto e GitHub che non risponde al server hanno le loro righe, una istruzione sola (#2806.1, #2809).
+    const sospesa = ch.testoConsegnaSospesa(r);
+    if (sospesa) r.sospesa = sospesa;
+    else if (r.outcome === 'fault') {
       process.stderr.write(`[dispatch] canale non raggiungibile (${r.reason}): la decisione NON è stata registrata\n`);
     } else if (r.outcome === 'refused' && !(rifiutoAtteso && rifiutoAtteso(r))) {
       process.stderr.write(`[dispatch] consegna RIFIUTATA dal server (${motivoRifiuto(r)}): non ripiego, la decisione non viene registrata\n`);
@@ -1618,7 +1621,7 @@ async function recordVerifier(id, critiqueText, domande = []) {
     // Il server non risponde. Non c'è più una seconda strada su cui posare la
     // critica: dirlo è l'unica cosa onesta, perché una critica che nessuno ha
     // registrato ma che il ramo dà per data è peggio di una mancante.
-    return { rejected: true, serverDown: true, message: testoGuasto('critica non registrata', sent) };
+    return { rejected: true, serverDown: true, message: testoGuasto('critica non registrata', sent), sospesa: sent.sospesa || '' };
   }
   const reply = numeraRisposta(sent.reply && typeof sent.reply === 'object' ? sent.reply : {}, parsed.findings);
   // Un «ok» senza esito non è un pass: l'esito lo calcola il server, e se non
@@ -1962,7 +1965,7 @@ async function recordFixed(id, report = '', frase = '', ferma = false, domanda =
   }
 
   if (sent.outcome !== 'ok') {
-    return { rejected: true, serverDown: true, message: testoGuasto('consegna non registrata', sent) };
+    return { rejected: true, serverDown: true, message: testoGuasto('consegna non registrata', sent), sospesa: sent.sospesa || '' };
   }
   // Il marcatore locale del ruolo dice chi sta consegnando; il server lo sa
   // dal biglietto, ed è lui che ha accettato o rifiutato.
@@ -2037,7 +2040,7 @@ async function recordSecaudit(id, verdict, testo = '') {
     // legge il verdetto REGISTRATO, quindi un secaudit "sigillato ma non
     // consegnato" bloccherebbe comunque la fusione, solo più tardi e senza dire
     // perché.
-    return { rejected: true, serverDown: true, message: testoGuasto('verdetto non registrato', sent) };
+    return { rejected: true, serverDown: true, message: testoGuasto('verdetto non registrato', sent), sospesa: sent.sospesa || '' };
   }
 
   sealTransition(next, `secaudit:${verdict}`);
@@ -2959,7 +2962,7 @@ if (isMainModule) {
     if (s.rebase) { console.error(rebaseRejectionText(s.message)); process.exit(1); }
     if (s.nonSpedito) { console.error(`[dispatch] ${s.message}`); process.exit(1); }
     if (s.altrove) { console.error(lavoroAltroveText(s.message)); process.exit(1); }
-    if (s.serverDown) { console.error(serverDownText(s.message)); process.exit(3); }
+    if (s.serverDown) { console.error(s.sospesa ? `[dispatch] ${s.sospesa}` : serverDownText(s.message)); process.exit(3); }
     console.error(s.fromChannel ? channelRejectionText(s.message) : rejectionText(s.message));
     process.exit(s.fromChannel ? 4 : 3);
   };

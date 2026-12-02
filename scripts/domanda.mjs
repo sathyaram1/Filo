@@ -601,6 +601,12 @@ async function bigliettoDelGiro() {
   return readTicket(root);
 }
 
+/** La riga di un guasto del canale: l'esito ignoto e GitHub giù dicono la loro istruzione (#2809), gli altri `solita`. */
+async function guastoDelCanale(r, solita) {
+  const { testoConsegnaSospesa } = await import('./routine-channel.mjs');
+  return visibile(testoConsegnaSospesa(r) || solita);
+}
+
 async function consegnaDomanda(biglietto, domanda) {
   const { deliver } = await import('./routine-channel.mjs');
   return deliver(biglietto, 'domanda', { domanda });
@@ -708,7 +714,7 @@ export async function esegui(argv, io = {}) {
         const r = await consegna(t, letta.domanda);
         if (r.outcome === 'ok') { scrivi(`OK: domanda ${visibile(r.num || r.id || '')} aperta${inSmistamento(r.reply)}.`); return 0; }
         if (r.outcome === 'refused') { errore(`RIFIUTATO dal server: ${visibile(r.reason)}${r.detail ? `: ${visibile(r.detail)}` : ''}`); return 1; }
-        errore(`guasto del canale delle routine (${visibile(r.reason)}): la domanda non è partita.`); return 3;
+        errore(await guastoDelCanale(r, `guasto del canale delle routine (${r.reason}): la domanda non è partita.`)); return 3;
       }
       if (!(await conCredenziale())) return 1;
       const segreto = await bigliettoLocale();
@@ -731,7 +737,7 @@ export async function esegui(argv, io = {}) {
       const r = await risposta(t, data);
       if (r.outcome === 'ok') { scrivi(a.delCompito ? formattaFascicolo(r.reply) : testoDelCompito(a.cmd, r.reply || {})); return 0; }
       if (r.outcome === 'refused') { errore(`RIFIUTATO dal server: ${visibile(r.reason)}${r.detail ? `: ${visibile(r.detail)}` : ''}`); return 1; }
-      errore(`guasto del canale delle routine (${visibile(r.reason)}): non è arrivato niente.`); return 3;
+      errore(await guastoDelCanale(r, `guasto del canale delle routine (${r.reason}): non è arrivato niente.`)); return 3;
     }
     // Il compito che smista una domanda appena nata (#1790): come quello della risposta, la domanda la dice il biglietto.
     if (a.cmd === 'smista') {
@@ -780,7 +786,7 @@ export async function esegui(argv, io = {}) {
       const r = await smistamento(t, data);
       if (r.outcome === 'ok') { scrivi(a.op === 'mostra' ? formattaFascicoloSmistamento(r.reply) : testoDelloSmistamento(a.op, r.reply || {})); return 0; }
       if (r.outcome === 'refused') { errore(`RIFIUTATO dal server: ${visibile(r.reason)}${r.detail ? `: ${visibile(r.detail)}` : ''}`); return 1; }
-      errore(`guasto del canale delle routine (${visibile(r.reason)}): non è arrivato niente.`); return 3;
+      errore(await guastoDelCanale(r, `guasto del canale delle routine (${r.reason}): non è arrivato niente.`)); return 3;
     }
     // Il registro (§3.6): col biglietto delle routine passa dal canale, che lo dà solo a chi lo può leggere.
     // Ogni lettura porta il biglietto della sessione: col token dell'owner è così che il server la riconosce, e le dà
@@ -795,7 +801,7 @@ export async function esegui(argv, io = {}) {
         const r = await registroCanale(t, { parole: a.parole });
         if (r.outcome === 'ok') { scrivi(formattaRegistro(r.reply, { titolo: `Principi per «${visibile(a.parole)}»`, vuoto: 'nessun principio copre queste parole' })); return 0; }
         if (r.outcome === 'refused') { errore(`RIFIUTATO dal server: ${visibile(r.reason)}${r.detail ? `: ${visibile(r.detail)}` : ''}`); return 1; }
-        errore(`guasto del canale delle routine (${visibile(r.reason)}): non è arrivato niente.`); return 3;
+        errore(await guastoDelCanale(r, `guasto del canale delle routine (${r.reason}): non è arrivato niente.`)); return 3;
       }
       if (!(await conCredenziale())) return 1;
       const r = conChiave() ? await registroChiave(cred.passphrase, a.parole) : await lettura({ op: 'registro', parole: a.parole });
