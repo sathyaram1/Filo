@@ -1702,7 +1702,7 @@ export function derivatiAperti(derived) {
     const primo = rilievi[0] || {};
     const tipo = ['esterno', 'decisione', 'rimasti'].includes(f.tipo) ? f.tipo
       : primo.sede === 'e' ? 'esterno' : primo.decision === true ? 'decisione' : 'rimasti';
-    const voce = { rilievi, num, priority: priorita, tipo, esterno: tipo === 'esterno', frase: frase(primo), giaNato: giaNato && rilievi.length > 0 };
+    const voce = { rilievi, num, priority: priorita, tipo, esterno: tipo === 'esterno', frase: frase(primo), giaNato };
     voci.push(voce);
     if (num) perNumero.set(num, voce);
   }
