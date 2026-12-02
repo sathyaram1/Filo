@@ -784,7 +784,8 @@
     if (v.esito === FALLITO) {
       const perche = pulito(v.motivo);
       const pezziPerche = perche ? partiDellaRiga(v.motivoParti, perche) : null;
-      const no = v.no === true || v.motivo === MOTIVO_NO;
+      // `no` da solo è anche il no della regola di autonomia («Non dimenticato»): stessa etichetta, non un no dell'utente.
+      const no = v.no === true || soloNo(v);
       return R ? comeNelDiario(R.rigaNonRiuscita(v.type, { no, partita: v.partita === true, perche: pezziPerche || perche })) : null;
     }
     if (!riga) return null;
