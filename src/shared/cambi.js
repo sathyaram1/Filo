@@ -233,7 +233,7 @@
     'security.safeBrowse.sandbox': { nome: 'link sospetti in una finestra isolata', valore: sino('sì', 'no'), livello: 2 },
     'security.safeBrowse.trustedSites': { nome: 'siti di cui ti fidi', elenco: true, livello: 2 },
     'security.cookies.mode': { nome: 'gestione dei cookie', valori: { manual: 'manuale', default: 'automatica', privacy: 'privacy massima' }, livello: 2 },
-    'security.cookies.trustedSites': { nome: 'siti fidati dove resti connesso', elenco: true, livello: 2 },
+    'security.cookies.trustedSites': { nome: 'siti fidati dove Filo tiene l’accesso', elenco: true, livello: 2 },
     'security.cookies.bannerSites': { nome: 'siti dove vedi i banner dei cookie', elenco: true, livello: 2 },
     'security.cookies.loggedSites': { nome: 'siti dove sei entrato', elenco: true, livello: 2 },
     'security.cookies.embedSites': { nome: 'contenuti incorporati con i cookie riattivati', elenco: true, livello: 2 },
