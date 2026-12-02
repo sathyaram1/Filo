@@ -12,7 +12,8 @@ async function azioneProxyTab(action, { sender }) {
   // quindi kept:false e nella bolla non resta nessuna azione.
   const { tm, tab } = targetWebTab(sender);
   if (tm && !(await tm.proxyAvailable())) return { executed: false, kept: false, output: proxyNonDisponibile() };
-  if (!tm || !tab) return { executed: false, kept: false, output: { proxy: 'no_web_tab' } };
+  // Una pagina del computer non ha rete: niente da far uscire da un altro paese.
+  if (!tm || !tab || schedaDiFile(tab)) return { executed: false, kept: false, output: { proxy: 'no_web_tab' } };
   const r = await tm.setTabProxy(tab.id, action.country ?? action.paese ?? action.codicePaese ?? action.location);
   if (r && r.error === 'not_configured') return { executed: false, kept: false, output: proxyNonDisponibile() };
   return {
