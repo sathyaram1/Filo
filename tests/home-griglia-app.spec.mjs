@@ -246,7 +246,7 @@ test('a parole una voce del computer si nasconde e si rimette; nascosta, per Fil
   await expect.poll(() => posto(page, 'batteria'), { timeout: 15_000 }).toBe(0);
   expect(await visibile()).toBe(true);
   await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
-  const spostata = await esito();
-  expect(spostata.griglia[0]).toBe('Batteria');
-  expect(spostata.altro).toEqual([]);
+  const spostata = await disposizione();
+  expect(spostata).toMatch(/"griglia":\["Batteria"/);
+  expect(spostata).toMatch(/"altro":\[\]/);
 });
