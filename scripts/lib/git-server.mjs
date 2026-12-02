@@ -11,7 +11,7 @@ export const AZIONI_GIT_SERVER = ['clone', 'ls-remote', 'fetch', 'push'];
 
 /** 'proxy' nelle sessioni cloud, dove una credenziale nostra non è detto che passi il proxy (#1519); 'token' altrove. PURA. */
 export function stradaGitServer(env = {}) {
-  return env.CLAUDE_CODE_REMOTE === 'true' || env.GH_TOKEN === 'proxy-injected' ? 'proxy' : 'token';
+  return sessioneCloud(env) ? 'proxy' : 'token';
 }
 
 /** L'ambiente del git figlio sulla strada del proxy: quello della sessione, aiutanti compresi, senza prompt. PURA. */
