@@ -1515,7 +1515,7 @@ test('i segreti scritti dall’utente restano suoi dopo un riavvio, e sul disco 
 for (const [nome, scritto, pagina, valore, altro] of [
   ['una password', 'Zq7#mR42kLp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
   ['una password fra parentesi', 'nota (Zq7#mR42kLp).', 'La tua password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
-  ['un codice', '583920', 'Il tuo codice di verifica è 583920', '583920', '583917'],
+  ['un codice', '583920', 'Il tuo codice monouso è 583920', '583920', '583917'],
   ['un token', 'ghx8Kq2LmPz7Rt4WvB9n', 'Authorization: Bearer ghx8Kq2LmPz7Rt4WvB9n', 'ghx8Kq2LmPz7Rt4WvB9n', 'ghx8Kq2LmPz7Rt4WvBx9'],
 ]) {
   test(`scritto nudo dall’utente, resta suo nella sessione e dopo un riavvio quando il sito lo rimette con l’etichetta: ${nome}`, () => {
