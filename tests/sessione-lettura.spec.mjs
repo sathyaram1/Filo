@@ -289,11 +289,9 @@ test('chiusa, archiviata dalla pulizia o duplicata mentre si carica, la scheda r
 
     // Chiusa prima di essere aperta e riaperta con «Riapri scheda chiusa».
     const { id: idChiusa } = await schedaPer(app, chiusa);
-    await app.evaluate(async ({ BrowserWindow }, id) => {
-      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-      tm.closeTab(id);
-      return tm.riapriChiusa();
-    }, idChiusa);
+    await app.evaluate(({ BrowserWindow }, id) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.closeTab(id), idChiusa);
+    await expect.poll(() => pagineSu(app, chiusa).length, { message: 'la scheda chiusa se ne va' }).toBe(0);
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.riapriChiusa());
     await tutteAl(app, chiusa, lette[chiusa]);
 
     // Aperta e duplicata subito, mentre la pagina si sta ancora caricando: la copia parte dallo stesso punto.
