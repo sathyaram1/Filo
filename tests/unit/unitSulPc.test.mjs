@@ -161,13 +161,18 @@ test('#1737 giro 3: i segni di routine che il repo porta da main non fanno crede
 test('#2813: un clone usa-e-getta nel contenitore cloud, senza export né marcatori di routine, non è il PC dell\'owner', () => {
   const r = repo();
   try {
-    const cloud = { ...ambienteDelPc(), CLAUDE_CODE_REMOTE: 'true' };
-    // È la regola che decide se finish:check spedisce il ramo su origin per la corsa di GitHub.
-    assert.equal(unitLontane(r.lavoro, { env: cloud }), false);
-    const p = lancia(r, [], cloud, { intero: true });
-    assert.equal(p.status, 0, p.stdout + p.stderr);
-    assert.ok(existsSync(r.segno), `nel contenitore cloud gli unit arrivati da main devono girare qui:\n${p.stderr}`);
-    assert.doesNotMatch(p.stderr, /solo gli unit che il ramo cambia/);
+    // È la regola che decide se finish:check spedisce il ramo su origin per la corsa di GitHub. Il contenitore si
+    // riconosce da uno qualunque dei suoi due segni, gli stessi della strada verso il server.
+    for (const segni of [{ CLAUDE_CODE_REMOTE: 'true' }, { GH_TOKEN: 'proxy-injected' }]) {
+      const cloud = { ...ambienteDelPc(), ...segni };
+      assert.equal(unitLontane(r.lavoro, { env: cloud }), false, JSON.stringify(segni));
+      assert.equal(stradaGitServer(cloud), 'proxy', JSON.stringify(segni));
+      rmSync(r.segno, { force: true });
+      const p = lancia(r, [], cloud, { intero: true });
+      assert.equal(p.status, 0, p.stdout + p.stderr);
+      assert.ok(existsSync(r.segno), `nel contenitore cloud (${JSON.stringify(segni)}) gli unit arrivati da main devono girare qui:\n${p.stderr}`);
+      assert.doesNotMatch(p.stderr, /solo gli unit che il ramo cambia/);
+    }
   } finally {
     togliCartella(r.casa);
   }
