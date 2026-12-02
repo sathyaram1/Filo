@@ -13,6 +13,7 @@
       features: [],
       fixes: [
         { testo: 'Una password o un codice che hai scritto da solo in un campo, senza etichetta, resta tuo anche dopo aver chiuso e riaperto Filo: se il sito te lo rimostra come «Password: …», Filo non lo tratta più come un segreto letto dalla pagina. La pagina della privacy dice per intero cosa resta sul disco di quello che scrivi.', segnalazione: 810 },
+        { testo: 'In chat Filo sa quali schede hai bloccato: «quali schede ho bloccato?» e «sblocca quella che avevo bloccato» trovano quella giusta. I permessi di un sito hanno lo stesso nome nel tasto destro della scheda e nella pagina Sicurezza.', segnalazione: [2086, 2087] },
         { testo: 'Nella ricerca della home un risultato scelto subito resta al centro: Filo non ti riporta più da solo sul primo risultato un attimo dopo.', segnalazione: 2821 },
         { testo: 'Il correttore capisce la lingua frase per frase: una frase italiana accanto a frasi inglesi riceve di nuovo le correzioni in italiano.', segnalazione: 2756 },
         { testo: 'Filo ricorda lo zoom di ogni sito: un\'altra pagina dello stesso sito, anche in una scheda nuova, si apre già alla dimensione che gli avevi dato, coi tasti, con la rotella o chiedendolo a Filo. In incognito la memoria è a parte.', segnalazione: [2763, 2767] },
