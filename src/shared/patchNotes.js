@@ -9,6 +9,13 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.2.316', date: '2026-12-02',
+      features: [],
+      fixes: [
+        { testo: 'In una pagina aperta dal computer, i collegamenti agli altri file della sua cartella si aprono anche in una scheda nuova. Il percorso di un file si apre anche fra virgolette, come lo copia «Copia come percorso», e con un nome quasi giusto. La scheda di un file chiusa torna anche dal filo della home.', segnalazione: 1905 },
+      ],
+    },
+    {
       version: '0.2.315', date: '2026-12-01',
       features: [
         { testo: 'Nella home la colonna destra comincia con le tue app, tutte uguali e senza scritte sopra. Ci trovi anche quelle che stavano dietro il «+», le carte che hai tolto, e l\'ora, la batteria, la rete, il Bluetooth e il volume. Le trascini nel posto che vuoi, anche lasciando dei buchi: mentre ne porti una vedi i posti liberi. Lo chiedi anche a Filo: «metti la batteria al primo posto».', segnalazione: 2781 },
