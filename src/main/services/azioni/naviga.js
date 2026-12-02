@@ -227,6 +227,7 @@ async function azioneSalvaPerDopo(action, { sender, schedeViste }) {
     tab = b.tab;
   } else tab = targetWebTab(sender).tab;
   if (!tab || tab.isInternal || !/^https?:\/\//i.test(tab.url || '')) {
+    if (schedaDiFile(tab)) return { executed: false, kept: true, output: { error: 'è un file del computer: «salva per dopo» vale per le pagine web, il file resta dov\'è' } };
     return { executed: false, kept: true, output: { error: 'nessuna pagina web da salvare: le schermate di Filo non si salvano per dopo' } };
   }
   const titolo = (await nomeDellaScheda())(tab);
