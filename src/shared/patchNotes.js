@@ -14,6 +14,7 @@
       fixes: [
         { testo: 'In una pagina aperta dal computer, i collegamenti agli altri file della sua cartella si aprono anche in una scheda nuova. Il percorso di un file si apre anche fra virgolette, come lo copia «Copia come percorso», e con un nome quasi giusto. La scheda di un file chiusa torna anche dal filo della home.', segnalazione: 1905 },
         'Se un sito apre un file del computer da un pulsante invece che da un link, Filo adesso ti dice che l\'ha fermato. Prima il clic non faceva niente. Se chiedi a Filo di aprire un indirizzo come localhost:3000, la pagina si apre come dalla barra, e se gli chiedi di scrivere una mail parte il tuo programma di posta. Un percorso del computer, anche fra virgolette o sulla chiavetta USB, non finisce più in una ricerca su Google.',
+        { testo: 'Quando chiedi a Filo di aprire localhost:3000, un file o una mail, fa la cosa giusta invece di cercarlo su Google: la pagina si apre come dalla barra, la mail parte nel tuo programma di posta, e di un file senza cartella, come index.html, ti dice che non sa dove sta. Se un sito apre un file del computer da un pulsante, Filo ti dice che l\'ha fermato.', segnalazione: 1318 },
       ],
     },
     {
