@@ -1,5 +1,5 @@
 // Perché qualche scheda resta aperta dopo una chiusura in blocco chiesta in chat (#413, #2086): il conto per motivo e la
-// frase del diario. Logica pura. Regole: tests/unit/restanoAperte.test.mjs.
+// frase del diario, e quella delle bloccate chiuse. Logica pura. Regole: tests/unit/restanoAperte.test.mjs.
 
 (function (global) {
   'use strict';
