@@ -491,6 +491,10 @@ test('col tasto destro sulla proposta si inserisce l\'email o la si spegne', asy
   let menu = await menuAperto(app);
   expect(menu).not.toBeNull();
   expect(await vociDelMenu(menu)).toEqual(['Inserisci l\'email', 'Non propormela più']);
+  // A icone come il resto del tasto destro (#2555.4), coi verbi e i tasti dell'elenco unico.
+  const celle = await aspettaGriglia(app, ['Inserisci l\'email', 'Non propormela più']);
+  expect(celle.map((c) => c.detto)).toEqual(['Inserisci l\'email · I', 'Non propormela più · S']);
+  await fotoDelMenu(app, 'tests/.shots/menu-proposta-email.png');
   await scegliNelMenu(menu, 'Inserisci');
   await expect.poll(() => page.inputValue('#e')).toBe(EMAIL);
 
