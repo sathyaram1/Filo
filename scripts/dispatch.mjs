@@ -1431,6 +1431,15 @@ export async function withRetry(fn, label = 'operazione', { attempts = 3, baseDe
  * arrivava il solo codice e «leggi il motivo» era un invito a leggere niente
  * (verifica del giro 4 su #561). PURA.
  */
+/**
+ * La riga di una consegna non registrata per un guasto. Con la frase del server il guasto è suo e dice cosa fare
+ * (#2805: GitHub che non risponde non è «il server non risponde»). PURA.
+ */
+export function testoGuasto(cosa, sent) {
+  const detail = String((sent && sent.detail) || '').trim();
+  return detail ? `${cosa}: guasto che passa (${motivoRifiuto(sent)})` : `${cosa}: il server non risponde (${String((sent && sent.reason) || '')})`;
+}
+
 export function motivoRifiuto(r) {
   const reason = String((r && r.reason) || '');
   const detail = String((r && r.detail) || '').trim();
@@ -1609,7 +1618,7 @@ async function recordVerifier(id, critiqueText, domande = []) {
     // Il server non risponde. Non c'è più una seconda strada su cui posare la
     // critica: dirlo è l'unica cosa onesta, perché una critica che nessuno ha
     // registrato ma che il ramo dà per data è peggio di una mancante.
-    return { rejected: true, serverDown: true, message: `critica non registrata: il server non risponde (${sent.reason})` };
+    return { rejected: true, serverDown: true, message: testoGuasto('critica non registrata', sent) };
   }
   const reply = numeraRisposta(sent.reply && typeof sent.reply === 'object' ? sent.reply : {}, parsed.findings);
   // Un «ok» senza esito non è un pass: l'esito lo calcola il server, e se non
@@ -1953,7 +1962,7 @@ async function recordFixed(id, report = '', frase = '', ferma = false, domanda =
   }
 
   if (sent.outcome !== 'ok') {
-    return { rejected: true, serverDown: true, message: `consegna non registrata: il server non risponde (${sent.reason})` };
+    return { rejected: true, serverDown: true, message: testoGuasto('consegna non registrata', sent) };
   }
   // Il marcatore locale del ruolo dice chi sta consegnando; il server lo sa
   // dal biglietto, ed è lui che ha accettato o rifiutato.
@@ -2028,7 +2037,7 @@ async function recordSecaudit(id, verdict, testo = '') {
     // legge il verdetto REGISTRATO, quindi un secaudit "sigillato ma non
     // consegnato" bloccherebbe comunque la fusione, solo più tardi e senza dire
     // perché.
-    return { rejected: true, serverDown: true, message: `verdetto non registrato: il server non risponde (${sent.reason})` };
+    return { rejected: true, serverDown: true, message: testoGuasto('verdetto non registrato', sent) };
   }
 
   sealTransition(next, `secaudit:${verdict}`);
