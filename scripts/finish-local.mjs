@@ -1087,9 +1087,9 @@ async function main() {
     }
     // Fermarsi da sé fra due lotti batte la morte al tetto del comando: il rilancio riparte dai verdi (#2777).
     if (tetto && tetto.rimasti.length) {
-      console.log(`\n${testoAMeta({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: memoria ? leggiSpecVerdi(memoria.file, memoria.chiave).size : 0 })}`);
-      if (unitRossi) console.error('  Rossi anche i controlli di logica, più sopra.');
-      process.exit(USCITA_A_META);
+      const fine = uscitaAlTetto({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: memoria ? leggiSpecVerdi(memoria.file, memoria.chiave).size : 0, unitRossi });
+      (fine.codice === USCITA_A_META ? console.log : console.error)(`\n${fine.testo}`);
+      process.exit(fine.codice);
     }
     // 2b. Le prove importanti (#2501), su ogni ramo: decidono la pubblicazione, col loro tetto di durata.
     const importanti = join(albero.dir, 'scripts', 'test-importanti.mjs');
