@@ -716,7 +716,7 @@ test('dalla chat la risposta sulla modifica dei file si toglie come le altre', a
   const wc = wcFinto('https://www.carica-foto.example/');
   chiedi(disco, wc, 'fileSystem', cartella('writable'));
   Permessi.rispondi(disco.avvisi.at(-1).dati.id, false);
-  assert.ok(Permessi.righeRicordate().some((r) => /carica-foto\.example · modifica dei file: negato|carica-foto\.example · file: negato/.test(r)));
+  assert.ok(Permessi.righeRicordate().some((r) => /carica-foto\.example · Modifica dei file: negata/.test(r)));
   const r = Permessi.togliPerChat('carica-foto.example', 'cartelle');
   assert.equal(r.tolte.length, 1);
   assert.deepEqual(chiedi(disco, wc, 'fileSystem', cartella('writable')), [], 'tolta: si richiede');
