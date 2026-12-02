@@ -124,7 +124,7 @@ test('npm run test:unit sul PC dell\'owner: gira la prova del ramo, non quella a
 // Il PC vero: nessuna variabile che forzi la regola o dica routine.
 const ambienteDelPc = () => {
   const env = { ...process.env };
-  for (const k of Object.keys(env)) if (k === 'GITHUB_ACTIONS' || /^FILO_(ROUTINE$|ROUTINE_TICKET|ROUTINE_ROLE|TOOLS_ROOT|UNIT_LONTANE)/.test(k)) delete env[k];
+  for (const k of Object.keys(env)) if (k === 'GITHUB_ACTIONS' || k === 'CLAUDE_CODE_REMOTE' || /^FILO_(ROUTINE$|ROUTINE_TICKET|ROUTINE_ROLE|TOOLS_ROOT|UNIT_LONTANE)/.test(k)) delete env[k];
   return env;
 };
 
