@@ -30,7 +30,7 @@ const ROSSO = 'rgb(200, 40, 40)';
 // Aperte blu → verde → rosso: per tinta l'ordine giusto è rosso → verde → blu. L'attiva è la blu, mai candidata.
 function gestore() {
   const tm = Object.create(TabManager.prototype);
-  const scheda = (id, url, identityColor) => ({ id, url, title: id, identityColor, scrollPct: 0, formDirty: false, view: {}, _dallaSessione: true });
+  const scheda = (id, url, identityColor) => ({ id, url, _salvataPer: url, title: id, identityColor, scrollPct: 0, formDirty: false, view: {}, _dallaSessione: true });
   tm.tabs = [scheda('blu', 'https://blu.example/', BLU), scheda('verde', 'https://verde.example/', VERDE), scheda('rosso', 'https://rosso.example/', ROSSO)];
   tm.activeId = 'blu';
   tm._riapertaAlle = Date.now() - 1000;
