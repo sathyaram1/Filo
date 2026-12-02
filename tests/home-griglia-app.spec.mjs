@@ -194,7 +194,8 @@ async function dovePerFilo(app, page) {
   await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(prima + 2);
   const chiamate = await chiamateAlModello(app);
   const t = [...(chiamate[chiamate.length - 1] || [])].reverse().find((m) => m.role === 'tool');
-  return JSON.parse(String(t.content).match(/\{[\s\S]*\}/)[0]);
+  const campo = (nome) => JSON.parse(String(t && t.content).match(new RegExp(`"${nome}":(\\[[^\\]]*\\])`))[1]);
+  return { griglia: campo('griglia'), altro: campo('altro') };
 }
 
 test('una griglia salvata con un posto per ogni voce, su un computer fisso: niente buchi, e per Filo i posti e il «+» sono quelli dello schermo', async ({ app }) => {
