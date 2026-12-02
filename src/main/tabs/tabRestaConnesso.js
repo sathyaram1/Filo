@@ -366,7 +366,7 @@ const restaConnessoMethods = {
     ricordaNo().segna(chiaveNo(sito)).catch(() => {});
     try {
       this.win.webContents.send('shell:toast', {
-        text: `Hai fatto l'accesso a ${nomeLeggibile(sito)}. Vuoi restare connesso anche quando chiudi la scheda o riapri Filo?`,
+        text: `Hai fatto l'accesso a ${nomeLeggibile(sito)}. Lo tengo anche quando chiudi la scheda o riapri Filo?`,
         opts: {
           durationSec: 15,
           sound: false,
