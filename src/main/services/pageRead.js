@@ -668,6 +668,40 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
   return letta;
 }
 
+// Una pagina del computer si legge solo dalla sua scheda, com'è davanti all'utente, testo scritto dagli script compreso
+// (#1905.3). Mai dal disco né dalla rete: un file non aperto è della lettura dei documenti.
+async function leggiSchedaDelFile(richiesto, { da = 0, schede = [], vuoto }) {
+  const scheda = trovaScheda(richiesto, (Array.isArray(schede) ? schede : []).filter((s) => s && s.file));
+  if (!scheda) return { ...vuoto, url: richiesto, errore: 'file', dettaglio: 'file del computer non aperto in una scheda' };
+  const chiave = `${scheda.wc.id}|${chiaveConfronto(richiesto)}`;
+  const ricordata = Number(da) > 0 ? schedeLette.get(chiave) : null;
+  let esito = ricordata && Date.now() - ricordata.t <= SCHEDA_TTL_MS ? ricordata.esito : null;
+  if (!esito) {
+    let r = null;
+    try { r = await leggiDallaScheda(scheda.wc); } catch (_) {
+      return { ...vuoto, url: richiesto, errore: 'tempo', dettaglio: 'la scheda non ha risposto in tempo', schedaNonRisponde: true };
+    }
+    if (!r) return { ...vuoto, url: richiesto, errore: 'scheda', dettaglio: 'la scheda si è chiusa' };
+    const e = await estraiInDisparte(r.html, r.url || richiesto);
+    esito = { ok: true, url: r.url || richiesto, titolo: e.titolo, testo: e.testo, lettaInParte: !!r.tagliata };
+    schedeLette.set(chiave, { t: Date.now(), esito });
+    while (schedeLette.size > CACHE_MAX) schedeLette.delete(schedeLette.keys().next().value);
+    ricordaLetturaRiservata(esito.testo, esito.url);
+  }
+  const letta = {
+    ...vuoto,
+    ok: true,
+    url: esito.url,
+    titolo: String(esito.titolo || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim(),
+    fonte: 'scheda',
+    lettaInParte: !!esito.lettaInParte,
+    ...porzione(String(esito.testo || ''), Number(da)),
+  };
+  Object.defineProperty(letta, 'testoIntero', { value: String(esito.testo || ''), enumerable: false });
+  Object.defineProperty(letta, 'lettaIl', { value: new Date().toISOString(), enumerable: false });
+  return letta;
+}
+
 // #1977 — della pagina di un video di YouTube si legge anche la trascrizione: dalla scheda coi suoi accessi, o dalla rete.
 async function conTrascrizione(letto, wc) {
   if (!letto || !letto.ok || !Trascrizione.idVideo(letto.url)) return letto;
