@@ -1185,7 +1185,7 @@ export async function deliver(t, intent, data, opts) {
   const richiesta = { ticket: t, intent, data: corpo, consegna };
   let { status, body } = await call('routineDeliver', richiesta, opts);
   let attesa = esitoDaAspettare(status, body);
-  const attese = Array.isArray(o.atteseConsegna) ? o.atteseConsegna : ATTESE_CONSEGNA_MS;
+  const attese = Array.isArray(o.atteseConsegna) ? o.atteseConsegna : atteseDallAmbiente(process.env.FILO_ROUTINE_ATTESE_MS);
   for (let i = 0; attesa && i < attese.length; i++) {
     console.error(rigaDellAttesa(attesa, body, attese[i]));
     await (o.sleep || defaultSleep)(attese[i]);
