@@ -9,6 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { unitLontane, soloDelRamo, unitDelRamo, testoSulPc } from '../../scripts/lib/unit-sul-pc.mjs';
+import { stradaGitServer } from '../../scripts/lib/git-server.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
