@@ -3123,7 +3123,7 @@ class TabManager {
       const h = tab.view.webContents.navigationHistory;
       const entries = [];
       for (let i = 0; i < h.length(); i++) entries.push(h.getEntryAtIndex(i) || {});
-      return Storia.vociDellaVista(entries, h.getActiveIndex(), (u) => this._urlUtente(u), inArrivo);
+      return Storia.vociDellaVista(entries, h.getActiveIndex(), (u) => this._urlUtente(u, tab.view.webContents), inArrivo);
     } catch (_) { return Storia.vociDellaVista([], 0, (u) => u, inArrivo); }
   }
 
