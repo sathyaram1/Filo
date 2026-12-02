@@ -131,10 +131,10 @@ test('togliere un permesso dalla chat: per sito e sottodomini, per permesso o tu
   } }), set: async (o) => { salvato = o; } };
   Perm._usaDisco(disco);
   await Perm.carica();
-  assert.deepEqual(Perm.righeRicordate(), ['altro.it · notifiche: consentito', 'www.example.com · posizione: negato',
-    'meet.google.com · microfono: consentito', 'meet.google.com · fotocamera: consentito']);
+  assert.deepEqual(Perm.righeRicordate(), ['altro.it · Notifiche: consentite', 'www.example.com · Posizione: negata',
+    'meet.google.com · Microfono: consentito', 'meet.google.com · Fotocamera: consentita']);
   const r = Perm.togliPerChat('https://meet.google.com/abc-def', 'microfono');
-  assert.deepEqual(r.tolte, ['meet.google.com · microfono: consentito']);
+  assert.deepEqual(r.tolte, ['meet.google.com · Microfono: consentito']);
   assert.ok(Object.keys(salvato.sitePermissions).includes('https://meet.google.com|video'));
   assert.ok(!Object.keys(salvato.sitePermissions).includes('https://meet.google.com|audio'));
   assert.deepEqual(Perm.togliPerChat('example.com', '').tolte, ['www.example.com · posizione: negato']);
