@@ -69,7 +69,10 @@ test('pannello degli scaricamenti: la riga del nome segue il puntatore e il tast
     await expect(riga).toBeVisible();
 
     for (const tema of ['light', 'dark']) {
-      await app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ theme: t }), tema);
+      await app.evaluate(async (_e, t) => {
+        const M = process.getBuiltinModule('module');
+        await M._cache[Object.keys(M._cache).find((x) => /services[\\/]handlers\.js$/.test(x))].exports.applySettingsUpdate({ theme: t });
+      }, tema);
       await new Promise((r) => setTimeout(r, 300));
       await riga.click({ button: 'right' });
       await aspettaGriglia(app, ['Rimuovi']);
