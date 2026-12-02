@@ -1223,9 +1223,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
           }) : null,
           segnale: turno.ctrl.signal,
         }));
-      const dopo = async (a, res) => {
+      const dopo = async (a, esito) => {
         rawActions.push(a);
-        conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res));
+        const res = proposte.ripetuta(a, esito) ? GiroAzioni.RIPETUTA : esito;
+        conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res.ripetuta ? { needsConfirm: 2 } : res));
+        // Al modello torna che aspetta già l'OK; in chat e nel diario resta la prima.
+        if (res.ripetuta) { results.push({ action: a, res, rendered: { ...a } }); return; }
         // Fermata (#810): l'archivio la salva come tale.
         if (res.output && res.output.blocked === 'segreto') a._output = res.output;
         // Contengono la home con il nome utente: servono solo al gate, non alla chat.
