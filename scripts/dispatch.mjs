@@ -2962,7 +2962,7 @@ if (isMainModule) {
     if (s.rebase) { console.error(rebaseRejectionText(s.message)); process.exit(1); }
     if (s.nonSpedito) { console.error(`[dispatch] ${s.message}`); process.exit(1); }
     if (s.altrove) { console.error(lavoroAltroveText(s.message)); process.exit(1); }
-    if (s.serverDown) { console.error(serverDownText(s.message)); process.exit(3); }
+    if (s.serverDown) { console.error(s.sospesa ? `[dispatch] ${s.sospesa}` : serverDownText(s.message)); process.exit(3); }
     console.error(s.fromChannel ? channelRejectionText(s.message) : rejectionText(s.message));
     process.exit(s.fromChannel ? 4 : 3);
   };
