@@ -24,7 +24,7 @@ const VOCI = `[
 ]`;
 
 // Quello che si vede nel pannello, dall'alto: «linea» per un separatore, «icone» per la griglia, il testo per il resto.
-const aVista = (pannello) => pannello.evaluate((p) => [...p.children].filter((n) => n.getClientRects().length).map((n) => {
+const aVista = (menu, pannello) => menu[pannello].evaluate((p) => [...p.children].filter((n) => n.getClientRects().length).map((n) => {
   if (n.classList.contains('sn-menu-sep')) return 'linea';
   if (n.classList.contains('sn-menu-griglia')) return 'icone';
   return (n.querySelector('.sn-menu-label') || n).textContent.trim();
