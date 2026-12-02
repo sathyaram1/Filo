@@ -34,9 +34,10 @@
       && (!Array.isArray(node.content) || node.content.length === 0);
   }
 
-  // Testo multi-riga → paragrafi nel formato dell'editor (ProseMirror leggero).
+  // Testo multi-riga → paragrafi nel formato dell'editor (ProseMirror leggero). È la regola anche della bozza che
+  // diventa un documento dal campo della home (#2389): un a capo di qualunque sistema, un paragrafo.
   function textToParagraphs(text) {
-    const lines = String(text == null ? '' : text).split(/\r?\n/);
+    const lines = String(text == null ? '' : text).split(/\r\n?|\n/);
     const paras = lines.map((ln) => {
       const t = ln.trim();
       return t
