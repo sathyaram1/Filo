@@ -249,7 +249,6 @@ module.exports = function register(on, ctx) {
     if (/^https?:/i.test(pagina) && msg.url && require('../../tabs').isWebUnsafeNav(String(msg.url))) {
       win._filoTabs.apriDaCollegamento(String(msg.url), { fromUrl: pagina });
       return { ok: true };
->>>>>>> 3aa969ae55
     }
     const apri = () => win._filoTabs.openTab(msg.url || 'filo://newtab/');
     if (msg.url) apri(); else contata('new-tab', apri);
