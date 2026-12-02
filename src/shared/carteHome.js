@@ -52,6 +52,7 @@
   // Quelle che legge il computer prendono un posto solo quando il computer le dice (mossa `colloca`): una che non c'è
   // non lascia un buco fra le altre. L'ora c'è sempre.
   const SISTEMA_SEMPRE = SISTEMA.filter((s) => !s.dalComputer).map((s) => s.id);
+  const DAL_COMPUTER = SISTEMA.filter((s) => s.dalComputer).map((s) => s.id);
   // La griglia (#2781): tre colonne per sette righe, l'ultimo posto è del «+». Un posto vuoto è un buco voluto.
   const COLONNE = 3;
   const CELLE = 20;
