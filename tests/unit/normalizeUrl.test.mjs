@@ -222,3 +222,35 @@ test('#1318 giro 5 indirizzoChiesto: un percorso relativo o un nome di file non 
   assert.equal(indirizzoChiesto('"file:///C:/x/conto.pdf"'), 'file:///C:/x/conto.pdf');
   assert.equal(indirizzoChiesto('/run/media/mario/CHIAVETTA/conto.pdf'), 'file:///run/media/mario/CHIAVETTA/conto.pdf');
 });
+
+// #1318.3 — un nome è un sito solo se finisce con un dominio di primo livello vero; il punto della frase non conta.
+test('#1318.3 un nome da solo è un sito solo col dominio di primo livello vero, e il punto finale si toglie', () => {
+  const { indirizzoChiesto, percorsoChiesto } = globalThis.SN_URL_NAV;
+  for (const s of ['index.html', 'pagina.htm', 'app.js', 'stile.css', 'conto.pdf.', 'dati.json', 'archivio.zip', 'video.mov', 'note.txt!']) {
+    assert.equal(indirizzoChiesto(s), '', s);
+    assert.equal(percorsoChiesto(s), s.replace(/[.!]$/, ''), s);
+  }
+  for (const [s, u] of [['obsidian.md', 'https://obsidian.md'], ['bun.sh', 'https://bun.sh'], ['docs.rs', 'https://docs.rs'],
+    ['sito.it.', 'https://sito.it'], ['nas.lan', 'http://nas.lan'], ['fritz.box', 'https://fritz.box'], ['192.168.1.1', 'http://192.168.1.1'],
+    ['localhost', 'http://localhost']]) {
+    assert.equal(indirizzoChiesto(s), u, s);
+    assert.equal(percorsoChiesto(s), '', s);
+  }
+  // Uno schema vero resta com'è, anche col punto esclamativo di un oggetto di posta.
+  assert.equal(indirizzoChiesto('mailto:a@b.it?subject=Ciao!'), 'mailto:a@b.it?subject=Ciao!');
+  assert.equal(percorsoChiesto('ricetta carbonara'), '');
+  assert.equal(percorsoChiesto('"./conto marzo.pdf".'), './conto marzo.pdf');
+});
+
+// #1318 — una funzione sola pulisce i percorsi: la barra, il perimetro e il disco vedono lo stesso file (#1499).
+test('#1318 pulisciPercorso toglie anche il segno di citazione spaiato, ed è la stessa del perimetro', () => {
+  const { pulisciPercorso } = globalThis.SN_URL_NAV;
+  assert.equal(pulisciPercorso('"C:\\Users\\a.pdf'), 'C:\\Users\\a.pdf');
+  assert.equal(pulisciPercorso('/home/u/a.pdf»'), '/home/u/a.pdf');
+  assert.equal(pulisciPercorso('“file:///home/u/a%20b.txt'), '/home/u/a b.txt');
+  require(join(__dirname, '..', '..', 'src', 'shared', 'cmdClassify.js'));
+  const C = globalThis.SN_CMD_CLASSIFY;
+  for (const s of ['"C:\\Users\\a.pdf', '`\\\\server\\x\\y.pdf`', '«/home/u/a.pdf»', '<file://nas/x/y.pdf>', 'file:///home/u/a.pdf', '“~/a.pdf”']) {
+    assert.equal(C.pulisciPercorso(s), pulisciPercorso(s), s);
+  }
+});
