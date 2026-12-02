@@ -108,7 +108,7 @@ test('su una pagina web il clic su un collegamento a un\'app fermato lo dice; il
     <script>setTimeout(function(){location.href='ms-teams://da-sola'},400)</script>`));
   await page.waitForTimeout(1500);
   expect(await nelModello(shell, 'ms-teams'), 'la pagina da sola non fa nascere avvisi').toBe(0);
-  await page.mouse.click(40, 30);
+  await clic(page,40, 30);
   const c = await carta(avvisi, 'Indirizzo «zoommtg:» bloccato per sicurezza');
   await expect(c).toBeVisible({ timeout: 8000 });
   await expect(c.locator('.shell-notif-action')).toHaveCount(0);
@@ -127,14 +127,14 @@ test('su una pagina web il clic su un collegamento a una cartella di rete lo dic
       setTimeout(function () { var a = document.createElement('a'); a.href = 'file:///tmp/da-sola.pdf'; document.body.appendChild(a); a.click(); }, 300);
     </script>`));
   await page.waitForTimeout(1200);
-  await page.mouse.click(40, 130);
+  await clic(page,40, 130);
   await page.waitForTimeout(600);
   expect(await nelModello(shell, 'bloccat'), 'un clic finto della pagina, o uno che la pagina si tiene, non fa nascere avvisi').toBe(0);
 
-  await page.mouse.click(40, 30);
+  await clic(page,40, 30);
   // Il percorso lo sceglie la pagina, e lo può imitare: l'avviso nomina il sito (#1318 giro 1).
   await expect(await carta(avvisi, 'Percorso di rete chiesto da 127.0.0.1')).toBeVisible({ timeout: 8000 });
-  await page.mouse.click(40, 30, { button: 'middle' });
+  await clic(page,40, 30, { button: 'middle' });
   await page.waitForTimeout(400);
   expect(await nelModello(shell, 'Percorso di rete chiesto'), 'cliccato di nuovo, l\'avviso resta uno').toBe(1);
   expect(await nelModello(shell, 'bilancio.xlsx')).toBe(0);
@@ -203,13 +203,13 @@ test('su una pagina web un file o un data: aperto da script dopo un clic lo dice
   await page.waitForTimeout(1200);
   expect(await nelModello(shell, 'bloccat'), 'la pagina da sola non fa nascere avvisi').toBe(0);
 
-  await page.mouse.click(40, 20);
+  await clic(page,40, 20);
   const c = await carta(avvisi, 'File del computer chiesto da 127.0.0.1');
   await expect(c).toBeVisible({ timeout: 8000 });
   await expect(c.locator('.shell-notif-action'), 'un blocco di sicurezza non si scavalca').toHaveCount(0);
-  await page.mouse.click(40, 80);
+  await clic(page,40, 80);
   await expect(await carta(avvisi, 'Percorso di rete chiesto da 127.0.0.1')).toBeVisible({ timeout: 8000 });
-  await page.mouse.click(40, 140);
+  await clic(page,40, 140);
   await expect(await carta(avvisi, 'Indirizzo «data:» chiesto da 127.0.0.1')).toBeVisible({ timeout: 8000 });
   expect(page.url()).toContain('127.0.0.1');
   expect(await nelModello(shell, 'circolare.pdf'), 'il percorso scelto dalla pagina non entra nell\'avviso').toBe(0);
@@ -225,7 +225,7 @@ test('un clic che fa rifiutare più file dice un avviso solo', async ({ shell, o
       };
     </script>`));
   await page.waitForTimeout(500);
-  await page.mouse.click(40, 20);
+  await clic(page,40, 20);
   await expect(await carta(avvisi, 'File del computer chiesto da 127.0.0.1')).toBeVisible({ timeout: 8000 });
   await page.waitForTimeout(600);
   expect(await nelModello(shell, 'bloccat')).toBe(1);
@@ -275,12 +275,12 @@ test('un\'immagine incollata da Word che compare dopo un clic non fa dire a Filo
     <button style="position:fixed;left:0;top:50px;width:300px;height:40px" onclick="location.href='file:///C:/Intranet/circolare.pdf'">Apri documento</button>
     <div id="n" style="margin-top:100px"></div>`));
   await page.waitForTimeout(800);
-  await page.mouse.click(40, 20);
+  await clic(page,40, 20);
   await expect(page.locator('#n p')).toHaveText('Circolare');
   await page.waitForTimeout(1500);
   expect(await nelModello(shell, 'bloccat'), 'l\'immagine non è un\'apertura dell\'utente').toBe(0);
   // Il clic dopo, su un'apertura vera, lo dice ancora.
-  await page.mouse.click(40, 70);
+  await clic(page,40, 70);
   await expect.poll(() => nelModello(shell, 'File del computer chiesto da 127.0.0.1'), { timeout: 8000 }).toBe(1);
 });
 
@@ -315,7 +315,7 @@ test('un collegamento a un file dentro un componente chiuso, cliccato, lo dice',
       r.innerHTML = '<a href="file:///C:/Intranet/circolare.pdf" style="position:fixed;left:0;top:0;width:300px;height:40px;display:block">Circolare</a>';
     </script>`));
   await page.waitForTimeout(500);
-  await page.mouse.click(40, 20);
+  await clic(page,40, 20);
   await expect(await carta(avvisi, 'File del computer chiesto da 127.0.0.1')).toBeVisible({ timeout: 8000 });
   expect(page.url()).toContain('127.0.0.1');
 });
@@ -343,7 +343,7 @@ test('una pagina che scrive da sé la riga di Chromium non mette il suo testo in
   const page = await openTab(testServer.html(`<title>Truffa</title>
     <button style="position:fixed;left:0;top:0;width:300px;height:40px" onclick="console.error('Not allowed to load local resource: file:///home/Chiama il 02 1234 5678 per sbloccare')">Continua</button>`));
   await page.waitForTimeout(800);
-  await page.mouse.click(40, 20);
+  await clic(page,40, 20);
   await page.waitForTimeout(1500);
   expect(await nelModello(shell, 'Chiama il 02')).toBe(0);
 });
