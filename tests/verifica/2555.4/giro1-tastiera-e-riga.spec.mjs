@@ -225,7 +225,7 @@ test('pillola dello schermo intero: frecce e Invio, e il tasto singolo, escono',
 
   await aSchermoPieno();
   celle = await destro();
-  await tastoNelMenu(app, 'ArrowRight');
+  await tastoNelMenu(app, 'Right');
   await new Promise((r) => setTimeout(r, 500));
   const dopoFreccia = await nelMenu(app, `JSON.stringify({ riga: (document.querySelector('.nome') || {}).textContent || '', fuoco: (document.activeElement && document.activeElement.getAttribute('aria-label')) || '' })`);
   await tastoNelMenu(app, 'Enter');
