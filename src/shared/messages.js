@@ -1170,7 +1170,7 @@
     EDITOR_RECENTI: 'editor_recenti',             // {} → { ok, totale, file: [{ id, titolo, modificato }] }
     // L'Editor che nasce dal campo della home (#2389): la bozza passa dal main, che prepara l'editor sotto la home e lo
     // porta davanti quando ha disegnato. Regia: src/main/services/editorDalCampo.js.
-    EDITOR_DAL_CAMPO: 'editor_dal_campo',         // home → { testo, sfondo, velo } → { ok, id }
+    EDITOR_DAL_CAMPO: 'editor_dal_campo',         // home → { testo, sfondo, velo: ms } → { ok, id }
     EDITOR_BOZZA: 'editor_bozza',                 // editor → { id } → { ok, testo } (una volta sola)
     EDITOR_BOZZA_PRONTA: 'editor_bozza_pronta',   // editor → { id, geometria }: ha disegnato il documento
     EDITOR_ARRIVO: 'editor_arrivo',               // main → home { id, geometria }: dove finisce il velo; { id, davanti }: com'è finita
