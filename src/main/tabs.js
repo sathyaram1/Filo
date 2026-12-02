@@ -3729,11 +3729,7 @@ class TabManager {
 
     // #327 — l'URL che l'utente vede: con la pagina d'errore davanti, la scheda
     // è ancora "sul" sito fallito per titolo, sessione salvata e ricarica.
-    const userUrl = (raw) => {
-      const NE = globalThis.SN_NET_ERROR;
-      const target = NE && NE.targetOf(raw);
-      return target || raw;
-    };
+    const userUrl = (raw) => this._urlUtente(raw, wc);
     wc.on('did-start-loading', () => update({ loading: true }));
     wc.on('did-stop-loading', () => {
       update({
