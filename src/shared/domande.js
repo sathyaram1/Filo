@@ -42,6 +42,11 @@
     opzioniDaFare: 2,
   });
 
+  // I campi del compito che smista (§3.5), per lo strumento e per il server. Il `testo` del guasto apre un feedback,
+  // quello delle altre operazioni sta nel turno della domanda.
+  const TETTI_SMISTAMENTO = Object.freeze({ chiave: 300, titolo: 200, resoconto: 1000, testo: 20000 });
+  function tettoTestoSmistamento(op) { return op === 'guasto' ? TETTI_SMISTAMENTO.testo : TETTI.paroleNelTurno; }
+
   // `da_fare`: un passo che solo l'owner può fare, nella stessa lista delle domande (#2229). Assente = da decidere.
   const TIPI_DOMANDA = Object.freeze(['da_decidere', 'da_fare']);
   // Il nome del pulsante di un «da fare» lo dà la posizione dell'opzione, mai il testo di chi chiede (§3.3).
