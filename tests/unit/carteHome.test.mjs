@@ -17,6 +17,8 @@ require(join(ROOT, 'src', 'shared', 'actionLevels.js'));
 
 const C = globalThis.SN_CARTE_HOME;
 const ordine = (l) => l.destra.join(',');
+// La home di un computer che dice tutte le voci, dopo la prima lettura.
+const conTutte = (l = C.predefinita()) => C.applica(l, { tipo: 'colloca', voci: C.ID_SISTEMA }).layout;
 
 test('chi non ha ancora spostato niente vede tutte le carte, Editor sopra i Mazzi', () => {
   const l = C.normalizza(null);
