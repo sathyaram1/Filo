@@ -46,7 +46,7 @@ async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISI
       if (msg && msg.type === 'auth_status') return { ok: true, isAdmin: owner, signedIn: true };
       if (msg && msg.type === 'ricorrenti_elenco') {
         rc.letture += 1;
-        return { ok: true, adesso: Date.now(), ricorrenti: copia(rc.ricorrenti), ambiti: window.SN_AMBITI.elenco(rc.approvati) };
+        return { ok: true, adesso: Date.now(), ricorrenti: copia(rc.ricorrenti), ambiti: window.SN_AMBITI.elenco(rc.approvati), scala: rc.scala };
       }
       if (msg && msg.type === 'ambito_togli') {
         rc.inviati.push(copia(msg));
