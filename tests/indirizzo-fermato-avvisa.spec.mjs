@@ -315,23 +315,29 @@ test('una pagina che scrive da sé la riga di Chromium non mette il suo testo in
   expect(await nelModello(shell, 'Chiama il 02')).toBe(0);
 });
 
-// #1318 giro 1 — quello che l'assistente chiede di aprire non diventa mai una ricerca data per pagina aperta.
-for (const [scritto, avviso] of [
-  ['/data/progetti/conto.pdf', 'File del computer bloccato per sicurezza: /data/progetti/conto.pdf'],
-  ['Documenti\\conto.pdf', 'File del computer bloccato per sicurezza: Documenti/conto.pdf'],
-  ['%USERPROFILE%\\Desktop\\conto.pdf', 'File del computer bloccato per sicurezza: %USERPROFILE%/Desktop/conto.pdf'],
-  ['"C:\\Users\\agenti AI\\Documenti\\conto.pdf".', 'File del computer bloccato per sicurezza: C:/Users/agenti AI/Documenti/conto.pdf'],
-  // #1318 giro 5 — un percorso relativo o un nome di file non è un sito inventato dato per aperto.
-  ['../Documenti/conto.pdf', 'File del computer bloccato per sicurezza: ../Documenti/conto.pdf'],
-  ['conto.pdf', 'File del computer bloccato per sicurezza: conto.pdf'],
-  ['ricetta carbonara', '«ricetta carbonara» non è un indirizzo'],
+// #1318 giro 1 — quello che l'assistente chiede di aprire non diventa mai una ricerca data per pagina aperta. Un file di
+// questo computer col percorso intero lo giudica #1905 (qui non esiste); uno di cui Filo non sa la cartella è un file
+// «incompleto», mai un sito inventato dato per aperto (#1318 giro 5, #1318.3: anche index.html, app.js, il punto finale).
+for (const [scritto, atteso] of [
+  ['/data/progetti/conto.pdf', { blocked: 'file', motivo: 'assente', percorso: '/data/progetti/conto.pdf' }],
+  ['"C:\\Users\\agenti AI\\Documenti\\conto.pdf".', { blocked: 'file' }],
+  ['Documenti\\conto.pdf', { blocked: 'file', motivo: 'incompleto', percorso: 'Documenti\\conto.pdf' }],
+  ['%USERPROFILE%\\Desktop\\conto.pdf', { blocked: 'file', motivo: 'incompleto', percorso: '%USERPROFILE%\\Desktop\\conto.pdf' }],
+  ['../Documenti/conto.pdf', { blocked: 'file', motivo: 'incompleto', percorso: '../Documenti/conto.pdf' }],
+  ['./conto.pdf', { blocked: 'file', motivo: 'incompleto', percorso: './conto.pdf' }],
+  ['conto.pdf', { blocked: 'file', motivo: 'incompleto', percorso: 'conto.pdf' }],
+  ['conto.pdf.', { blocked: 'file', motivo: 'incompleto', percorso: 'conto.pdf' }],
+  ['index.html', { blocked: 'file', motivo: 'incompleto', percorso: 'index.html' }],
+  ['pagina.htm', { blocked: 'file', motivo: 'incompleto', percorso: 'pagina.htm' }],
+  ['app.js', { blocked: 'file', motivo: 'incompleto', percorso: 'app.js' }],
+  ['ricetta carbonara', { blocked: 'indirizzo', avviso: '«ricetta carbonara» non è un indirizzo' }],
 ]) {
-  test(`l'assistente non trasforma «${scritto}» in una ricerca: lo ferma e sa perché`, async ({ app, shell }) => {
+  test(`l'assistente non trasforma «${scritto}» in una ricerca né in un sito: lo ferma e sa perché`, async ({ app, shell }) => {
     const home = await homeDiFilo(app, shell);
     const prima = await schede(app);
     const r = await naviga(home, scritto);
     expect(r && r.executed, 'non è una pagina aperta').toBeFalsy();
-    expect(r.output && r.output.avviso).toBe(avviso);
+    expect(r.output, 'l\'assistente sa cosa è successo').toMatchObject(atteso);
     await shell.waitForTimeout(500);
     expect(await schede(app)).toEqual(prima);
     expect(await cercheGoogle(app)).toEqual([]);
