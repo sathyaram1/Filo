@@ -638,6 +638,8 @@ export function creaMotore(dep, opzioni = {}) {
       const r = await node(wt, ['scripts/finish-local.mjs', '--feedback', String(p.num)], 4 * 60 * 60_000);
       const k = classificaFinish(r);
       if (k === 'fuso') return 'ok';
+      // Fermato dal suo tetto: ogni lancio corre almeno un lotto, quindi il rilancio avanza sempre (#2777).
+      if (k === 'a-meta') { dep.log(`#${p.num} finish a metà: rilancio dai verdi`); t -= 1; continue; }
       if (k === 'conflitto') return riallinea(p, 'finish trova un conflitto con main');
       if (k === 'attesa-owner' && p.risposta) {
         dep.log(`#${p.num} fusione non approvata: applico la tua risposta`);
