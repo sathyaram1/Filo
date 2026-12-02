@@ -1869,6 +1869,7 @@ module.exports = function register(on, ctx) {
       adesso: Number(r.adesso) || 0,
       ricorrenti: Array.isArray(r.ricorrenti) ? r.ricorrenti : [],
       ambiti: Array.isArray(r.ambiti) ? r.ambiti : [],
+      scala: scalaDi(r.scala),
     };
   }));
   on(MSG.RICORRENTE_SALVA, ownerOnly(async (msg) => {
