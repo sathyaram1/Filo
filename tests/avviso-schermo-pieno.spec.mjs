@@ -257,16 +257,8 @@ test('dal tasto destro della pillola si arriva alla durata in Preferenze, e lì 
     v.sendInputEvent({ type: 'mouseDown', x: c.x, y: c.y, button: 'right', clickCount: 1 });
     v.sendInputEvent({ type: 'mouseUp', x: c.x, y: c.y, button: 'right', clickCount: 1 });
   }, { x: Math.round(b.width / 2), y: Math.round(b.height / 2) - 6 });
-  let menu = null;
-  await expect.poll(async () => {
-    for (const w of app.windows()) {
-      if (!w.url().startsWith('data:text/html')) continue;
-      const t = await w.locator('.menu').innerText().catch(() => '');
-      if (t.includes('Quanto resta questo avviso')) { menu = w; return true; }
-    }
-    return false;
-  }, { timeout: 5000 }).toBe(true);
-  await menu.getByText('Quanto resta questo avviso').click();
+  await aspettaGriglia(app, ['Quanto resta questo avviso…']);
+  await scegli(app, 'Quanto resta questo avviso…');
   await expect.poll(async () => (await stato(app)).contentFullscreen, { timeout: 8000 }).toBe(false);
   let prefs = null;
   await expect.poll(() => {
