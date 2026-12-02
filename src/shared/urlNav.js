@@ -254,8 +254,10 @@
   // anche dove la barra vedrebbe un sito («./conto.pdf», «conto.pdf»), mai un sito inventato dato per aperto.
   const POSTA_NUDA = /^[^\s@<>()"'`,;:\\/]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/i;
   function indirizzoChiesto(input) {
-    const s = String(input == null ? '' : input).trim();
-    if (schemaVero(s)) return s;
+    const scritto = String(input == null ? '' : input).trim();
+    if (schemaVero(scritto)) return scritto;
+    // Il punto finale di una frase («apri conto.pdf.») non è dell'indirizzo (#1318.3).
+    const s = scritto.replace(/[.,;!?]+$/, '');
     if (sembraPercorso(s)) {
       const file = normalizeUrl(s);
       return /^file:/i.test(file) ? file : '';
