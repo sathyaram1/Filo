@@ -821,7 +821,8 @@ test('da un file aperto un capitolo della stessa cartella si apre anche in una s
   await app.evaluate(({ BrowserWindow }, { u, i }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openBlockedPopup(u, { daScheda: i }), { u: sei, i: id });
   let sesto = null;
   await expect.poll(async () => (sesto = await schedaFile(app, 'cap6.html')), { timeout: 10_000, message: '«Apri» sull\'avviso apre il capitolo' }).toBeTruthy();
-  const cap6 = await paginaDellaScheda(app, sesto, (p) => p.url().startsWith('file:'));
+  let cap6 = null;
+  await expect.poll(async () => Boolean(cap6 = await paginaDellaScheda(app, sesto, (p) => p.url().startsWith('file:'))), { timeout: 10_000 }).toBe(true);
   await expect.poll(() => cap6.evaluate(() => document.getElementById('i').naturalWidth)).toBeGreaterThan(0);
   mkdirSync(SHOTS, { recursive: true });
   await indice.screenshot({ path: join(SHOTS, 'file-del-computer-indice.png') });
