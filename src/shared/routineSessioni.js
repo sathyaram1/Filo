@@ -122,7 +122,17 @@
     http_404: 'claude.ai non trova la routine',
     network: 'claude.ai non raggiungibile',
     dead_round: 'accesa, ma la sessione non è partita',
+    quota_account: 'settimana dell\'account finita',
   });
+
+  // La voce morta a settimana finita che ha fermato le altre dello stesso account (pauseDa del server, `da`, #2807).
+  function routineDi(da) {
+    const d = typeof da === 'string' ? da : '';
+    if (d.startsWith('server')) return 'la routine server';
+    if (d.startsWith('riservati')) return 'la routine riservati';
+    if (d === 'reteAperta') return 'la routine a rete aperta';
+    return d === 'A' || d === 'B' ? 'la routine normale' : 'un\'altra sua routine';
+  }
 
   function motivoPausa(perche) {
     const p = typeof perche === 'string' ? perche : '';
