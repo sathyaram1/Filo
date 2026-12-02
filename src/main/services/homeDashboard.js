@@ -137,9 +137,15 @@ function avvisiVolati(sender) {
 
 // Dove stanno carte e app per il modello, come li vede la home: una funzione in pausa non si nomina (#1592), e la
 // Bacheca in pausa è il tasto delle Segnalazioni. Nella griglia il suo posto resta vuoto, così i numeri dei posti tornano.
-function descriviCarte(layout) {
+// Una voce del computer nascosta sta nel «+», come la mostra la home, se il computer la dice o non è ancora stato letto.
+async function descriviCarte(layout) {
   const CH = globalThis.SN_CARTE_HOME;
-  const dove = CH.descrivi(layout);
+  const S = globalThis.SN_SISTEMA;
+  let visibili = {};
+  try { visibili = S.vociVisibili(await getEffectiveSettings()); } catch (_) {}
+  const letto = globalThis.SN_SISTEMA_MAIN && globalThis.SN_SISTEMA_MAIN.stato();
+  const c = letto ? S.descrivi(letto, new Date()) : null;
+  const dove = CH.descrivi(layout, { nascoste: CH.ID_SISTEMA.filter((v) => visibili[v] === false && (!c || c[v])) });
   const aperti = require('./inPausa').aperti();
   const mazzi = aperti.mazzi ? null : CH.carta('mazzi').titolo;
   const bacheca = aperti.bacheca ? null : CH.tasto('bacheca').titolo;
