@@ -239,9 +239,10 @@ test('scheda già aperta sullo stesso sito: un link al suo interno salta allo zo
   const a = await testServer.openReady(openTab, pagina(1));
   const b = await testServer.openReady(openTab, pagina(2));
   expect(await percentOf(app, b)).toBe(100);
-  await a.bringToFront();
-  await execAction(app, { type: 'ZOOM_PAGINA', percentuale: 150 });
-  await expect.poll(() => percentOf(app, a)).toBe(150);
+  await a.locator('h1').click();
+  await a.keyboard.press('Control+=');
+  await expect.poll(() => percentOf(app, a)).toBeGreaterThan(100);
+  await a.waitForTimeout(800);
   expect(await percentOf(app, b)).toBe(100);
   await b.goto(testServer.html(pagina(3)));
   await pronta(b);
