@@ -315,7 +315,8 @@
   }
 
   // Le mosse sulle app della griglia (tasti, voci del computer, carte tolte): «togli» le mette nel «+», «aggiungi» le
-  // riporta nel primo posto libero, «sposta» le porta in un posto (`cella`, quello di `rif` o un `verso`).
+  // riporta nel primo posto libero, «sposta» le porta in un posto (`cella`, quello di `rif` o un `verso`); senza un posto,
+  // chi è fuori dalla griglia va nel primo libero.
   // → [layout, errore?]
   function mossaGriglia(l, tipo, id, m, rif) {
     const dove = l.griglia.indexOf(id);
@@ -326,17 +327,17 @@
       return [{ ...l, griglia: l.griglia.map((x) => (x === id ? null : x)), riposti: [...l.riposti.filter((x) => x !== id), id] }];
     }
     if (tipo !== 'aggiungi' && tipo !== 'sposta') return [l, 'mossa sconosciuta'];
-    if (tipo === 'aggiungi' && cella == null && suRif == null && !m.verso) {
+    if ((tipo === 'aggiungi' || dove < 0) && cella == null && suRif == null && !m.verso) {
       if (dove >= 0) return [l];
       const libero = l.griglia.indexOf(null);
-      if (libero < 0) return [l, 'la griglia è piena: prima metti un\'app nel «+»'];
+      if (libero < 0) return [l, GRIGLIA_PIENA];
       return [posa(l, id, libero)];
     }
     if (cella != null) return [posa(l, id, cella)];
     if (suRif != null) return [posa(l, id, suRif)];
     if (m.verso === 'cima') return [posa(l, id, 0)];
     if (m.verso === 'fondo') return [posa(l, id, CELLE - 1)];
-    if (!m.verso) return [l, 'dove? serve un verso, un posto da 1 a 20 o un\'altra app della griglia'];
+    if (!m.verso) return [l, `dove? serve un verso, un posto da 1 a ${CELLE} o un'altra app della griglia`];
     if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, 'verso sconosciuto'];
     if (dove < 0) return [l, 'è nel «+»: prima va rimessa in vista'];
     const meta = dove + PASSI[m.verso];
