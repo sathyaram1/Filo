@@ -25,12 +25,16 @@ export function nonTracciato(file) {
   return r.status !== 0;
 }
 
-/** Siamo sul PC dell'owner? Una routine e GitHub Actions no: lì non ci sono le sue credenziali. */
+/**
+ * Siamo sul PC dell'owner? Una routine, un contenitore cloud e GitHub Actions no: lì non ci sono le sue credenziali.
+ * Il contenitore conta anche senza segni di routine: un clone usa-e-getta, senza export né marcatori, spediva il ramo (#2813).
+ */
 export function unitLontane(root, { env = process.env, routine = isRoutineInstance, conta = nonTracciato } = {}) {
   const forzata = String(env[VAR_LONTANE] || '');
   if (forzata === '1') return true;
   if (forzata === '0') return false;
   if (String(env.GITHUB_ACTIONS || '') === 'true') return false;
+  if (String(env.CLAUDE_CODE_REMOTE || '') === 'true') return false;
   return !routine(root, { env, conta });
 }
 
