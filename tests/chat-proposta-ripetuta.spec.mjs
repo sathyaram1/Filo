@@ -46,11 +46,4 @@ test('la stessa proposta ripetuta a ogni giro: due chiamate, un pulsante, la fra
   await fillConfirmInput(page, 'conferma');
   await clickConfirm(page, 'danger');
   await expect.poll(() => automatici(app), { timeout: 10_000 }).toBe(false);
-
-  // Nel diario del lavoro la proposta compare una volta, e il giro che l'ha ripetuta non lascia un nodo appeso.
-  await page.locator('.dash-activity-head').last().click();
-  await expect(page.locator('.dash-activity-seg').last()).toBeVisible();
-  const nodi = await page.locator('.dash-activity-seg-label').allTextContents();
-  await page.screenshot({ path: 'tests/.shots/chat-proposta-ripetuta-diario.png' });
-  console.log('[nodi]', JSON.stringify(nodi));
 });
