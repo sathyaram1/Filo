@@ -122,7 +122,7 @@ test('esplora: percorso tollerante, spazi doppi, cartella sbagliata, due candida
     const parole = `aprimi ${scritto}`;
     const r = await execAction(app, { type: 'NAVIGA', url: scritto }, { parole });
     const motivo = await app.evaluate((_e, o) => { try { return globalThis.SN_ESITO.motivo({ type: 'NAVIGA', _output: o }); } catch (e) { return String(e); } }, r.output);
-    const lettura = await execAction(app, { type: 'LEGGI_DOCUMENTO', path: scritto.startsWith('file:') ? decodeURIComponent(new URL(scritto).pathname) : scritto }, { parole });
+    const lettura = await execAction(app, { type: 'LEGGI_DOCUMENTO', percorso:scritto.startsWith('file:') ? decodeURIComponent(new URL(scritto).pathname) : scritto }, { parole });
     console.log('ESPLORA toll', scritto, JSON.stringify({ ex: r.executed, nc: r.needsConfirm, out: r.output, desc: JSON.stringify(r.describe || '').slice(0, 200), motivo }),
       'LETTURA', JSON.stringify({ ex: lettura.executed, out: JSON.stringify(lettura.output || {}).slice(0, 250) }));
   }
