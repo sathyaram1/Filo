@@ -910,7 +910,7 @@ module.exports = function register(on, ctx) {
     if (!DalCampo.eHome(origin) || !sender || !sender.tab) return vietato;
     return DalCampo.consegna({
       tabs: sender.win && sender.win._filoTabs, homeTab: sender.tab, homeWc: sender.wc,
-      testo: msg && msg.testo, sfondo: msg && msg.sfondo, velo: !!(msg && msg.velo),
+      testo: msg && msg.testo, sfondo: msg && msg.sfondo, velo: msg && msg.velo,
     });
   });
   on(MSG.EDITOR_BOZZA, async (msg, sender, origin) => (
