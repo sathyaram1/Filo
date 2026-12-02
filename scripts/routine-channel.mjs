@@ -1270,7 +1270,7 @@ export function testoConsegnaSospesa(r) {
   return '';
 }
 
-function unaRigaSola(s) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 400); }
+function unaRigaSola(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
 
 export async function compare(t, mine, opts) {
   const { status, body } = await call('routineCompare', { ticket: t, mine }, opts);
