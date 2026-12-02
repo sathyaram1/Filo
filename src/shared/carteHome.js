@@ -418,15 +418,17 @@
     return [...nuove, ...note];
   }
 
-  // Per il modello e per chi legge un esito: dove sta ogni carta, coi nomi che vede l'utente.
-  function descrivi(raw) {
+  // Per il modello e per chi legge un esito: dove sta ogni carta, coi nomi che vede l'utente. `nascoste`: le voci del
+  // computer che l'utente ha nascosto, che la home mostra nel «+» lasciando vuoto il loro posto.
+  function descrivi(raw, { nascoste = [] } = {}) {
     const l = normalizza(raw);
+    const via = lista(nascoste).filter((id) => ID_SISTEMA.includes(id));
     return {
       destra: l.destra.map((id) => carta(id).titolo),
       // I posti della griglia dal primo, tre per riga: null è un posto vuoto.
-      griglia: l.griglia.map((id) => (id ? titoloDi(id) : null)),
+      griglia: l.griglia.map((id) => (id && !via.includes(id) ? titoloDi(id) : null)),
       // Nel «+»: quello che l'utente ci ha messo.
-      altro: l.riposti.map(titoloDi),
+      altro: unici([...l.riposti, ...via]).map(titoloDi),
     };
   }
 
