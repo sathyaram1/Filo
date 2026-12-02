@@ -347,7 +347,7 @@ async function handleFiloChat(richiesta) {
   }
 }
 
-async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, chatId = null, rispostaA = null, schede = null, sender = null }, volo) {
+async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, chatId = null, inVista = null, rispostaA = null, schede = null, sender = null }, volo) {
   const inizioTurno = Date.now();
   // #2085 — le schede lasciate nel campo: valgono solo quelle il cui gettone è ancora nel testo.
   const gettoni = internal || !globalThis.SN_SCHEDE_IN_CHAT ? []
@@ -482,7 +482,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     return azioni.map((a) => esitoNelTetto(observationsForPrompt([a]), a)).filter((t) => String(t || '').trim()).join('\n\n');
   };
   const componiFilo = (tetti) => ContestoFilo.componi({
-    chatId, userMessage: internal ? null : String(userMessage || ''), storia: threadHistory, tetti,
+    chatId, inVista, userMessage: internal ? null : String(userMessage || ''), storia: threadHistory, tetti,
     osserva: esitiNelTetto,
     immagini: fotoNelTratto && !modelliSenzaFoto.has(modelloChat), senzaEsiti: senzaEsitiVecchi,
   });

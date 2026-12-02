@@ -146,7 +146,13 @@
     r.testa.setAttribute('aria-expanded', aperta ? 'true' : 'false');
     r.testa.title = aperta ? 'Chiudi lo scambio' : 'Mostra lo scambio';
     r.corpo.hidden = !aperta;
-    if (aperta) await riempi(r);
+    if (aperta) { inVista(r); await riempi(r); } else inVista(r, false);
+  }
+
+  // Ogni strada che apre uno scambio (clic sulla riga, «Cerca nel filo», Cronologia, ?chat=) lo mette davanti al
+  // modello a ogni età (#974.1), e richiuderlo lo toglie: la regola sta qui, non in chi apre.
+  function inVista(r, si = true) {
+    if (d.aperta && r.vista) d.aperta(r.vista.id, si);
   }
 
   function apri(r) {
@@ -177,6 +183,7 @@
     const ok = C ? await C.confirm({ title: 'Togliere la conversazione dal filo?', text: testo, parti, okLabel: 'Togli' }) : false;
     if (!ok) return;
     await d.send({ type: MSG.FILO_CHAT_DELETE, id: r.vista.id });
+    inVista(r, false);
     r.el.remove();
     righe.delete(r.vista.id);
     fisse.delete(r.vista.id);
@@ -223,7 +230,7 @@
     for (const id of [...fisse]) if (!righe.has(id) || !righe.get(id).el.isConnected) fisse.delete(id);
     const ids = new Set(res.righe.map((v) => v.id));
     for (const [id, r] of righe) {
-      if (!ids.has(id) && !fisse.has(id)) { r.el.remove(); righe.delete(id); }
+      if (!ids.has(id) && !fisse.has(id)) { inVista(r, false); r.el.remove(); righe.delete(id); }
     }
     for (const v of res.righe) {
       let r = righe.get(v.id);
@@ -265,6 +272,7 @@
   function apriRiga(el) {
     const r = [...righe.values()].find((x) => x.el === el);
     if (r && !r.aperta) alterna(r, true).catch(() => {});
+    else if (r) inVista(r);
   }
 
   // Copia e Rispondi sotto ogni messaggio dello scambio aperto (#2096): Rispondi lo cita nel campo della home, col suo
@@ -301,6 +309,7 @@
           const via = m.cancellata || m.nascosta;
           // Nascosta altrove: al suo posto resta «Rimetti», come col tasto destro (#1295).
           if (m.nascosta && global.SN_DASH_CODA && global.SN_DASH_CODA.nascostaAltrove) global.SN_DASH_CODA.nascostaAltrove(via);
+          inVista(righe.get(via), false);
           righe.get(via).el.remove();
           righe.delete(via);
           vuoto();

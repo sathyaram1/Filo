@@ -45,6 +45,15 @@
   // sopravvive anche se questa scheda muore a metà. Torna null quando la chat
   // si chiude (ritorno alla home, chat nuova), e il messaggio dopo ne apre una.
   let chatId = null;
+  // La conversazione riaperta apposta da qui (Cronologia, ?chat=): resta questa anche se altrove se ne scrive un'altra.
+  let chatScelta = null;
+  // Le conversazioni di altre app (Editor, Mazzi, Aiuto) aperte adesso nel filo di questa scheda: ogni turno le manda
+  // tutte, e il modello ha davanti solo loro (#974.1). Una conversazione chiusa le toglie, finché non si riaprono.
+  const appInVista = new Set();
+  function vistaApp(id, si = true) {
+    if (!id) return;
+    if (si) appInVista.add(id); else appInVista.delete(id);
+  }
   let sending = false;
   // L'utente ha scritto in questa scheda: da qui in poi c'è una conversazione da non interrompere (l'accoglienza aspetta).
   let scrittoQui = false;
@@ -175,6 +184,7 @@
   Righe.init({
     // Le righe stanno sempre nel filo al centro (#869).
     send, bubblesEl, homeEl: $('righeApp'), inThread: () => true, chatId: () => chatId,
+    aperta: vistaApp,
   });
   // Copia e Rispondi sotto le risposte di Filo, Copia, Modifica e Cita sotto i messaggi dell'utente, e la citazione nel
   // campo e nella bolla che parte (#1620, #2096).
@@ -487,6 +497,7 @@
   // Il centro è sempre il filo (#869): «home» vuol dire tornare in fondo, col campo pronto. `ricarica`: la vista è stata
   // ridisegnata da altri (l'accoglienza che finisce) e il filo si rilegge da capo.
   function goHome({ ricarica = false, nuova = false } = {}) {
+    if (nuova || ricarica) appInVista.clear();
     if (nuova && !ricarica) {
       closeCurrentChat({ fine: true });
       Term.nuovaChat(false);
@@ -506,12 +517,8 @@
       bubblesEl.scrollTop = bubblesEl.scrollHeight;
     }
     body.dataset.state = 'home';
-    // Ridisegnata da altri (l'accoglienza che finisce) la vista cambia, la casella no: dentro può esserci un seguito
-    // tornato lì perché il turno ha chiuso l'accoglienza (#1296), o quello che l'utente scriveva intanto.
-    if (!ricarica) {
-      inputEl.value = '';
-      autoGrowInput();
-    }
+    // La casella non si tocca mai: chiudere o tornare non butta la bozza (#1204.6), e un comando scritto lì (/home,
+    // /clear) lo toglie chi lo esegue. Dopo l'accoglienza dentro può esserci un seguito tornato lì (#1296).
     inputEl.focus();
   }
 
@@ -725,6 +732,7 @@
       if (chatId) closeCurrentChat({ via: 'home' });
       await adotta(chat.id);
     }
+    if (riprendi && chatId === chat.id) chatScelta = chat.id;
     inputEl.focus();
     return true;
   }
@@ -1146,6 +1154,19 @@
     threadHistory = [];
   }
 
+  // Il filo è uno fra le schede (#869.2): chi scrive continua la conversazione che la home continua adesso, anche se
+  // l'ha cominciata un'altra scheda. Restano com'erano la conversazione riaperta apposta da qui e l'accoglienza.
+  async function prendiIlFilo() {
+    if (Accoglienza.isActive() || (chatScelta && chatId === chatScelta)) return;
+    let r = null;
+    try { r = await send({ type: MSG.FILO_CHAT_CORRENTE }); } catch (_) { return; }
+    const id = r && r.ok ? r.id : null;
+    if (!id || id === chatId) return;
+    const prima = chatId;
+    if (!(await adotta(id).catch(() => false))) return;
+    if (prima) { try { send({ type: MSG.FILO_CHAT_CLOSE, id: prima, via: 'home' }); } catch (_) {} }
+  }
+
   function historyWithout(userMessage) {
     const h = threadHistory.slice();
     const last = h[h.length - 1];
@@ -1299,6 +1320,8 @@
       ...(daFuori ? { daFuori: true } : {}),
       // La risposta di Filo che il messaggio cita (#1620): il main ne ritrova il posto nel filo.
       ...(rispostaA ? { rispostaA } : {}),
+      // #974.1 — la conversazione di un'altra app riaperta qui: il modello ne ha davanti la riga a ogni età.
+      inVista: [...appInVista],
       // #2085 — le schede lasciate nel campo: il main ne legge le pagine.
       ...(composizione && composizione.schede && composizione.schede.length ? { schede: composizione.schede } : {}),
       // #525 — la chat si archivia nel main, mentre la si fa.
@@ -1615,16 +1638,18 @@
     const domanda = domandaDi(c);
     const rispostaA = Rispondi.perIlMain(c.citata);
     const nelloStorico = Rispondi.perLoStorico(c.citata);
-    threadHistory.push({
+    const riga = {
       role: 'user', text: domanda,
       ...(c.immagini.length ? { images: c.immagini.length } : {}),
       ...(daModello ? { daModello: true } : {}), ...(c.daFuori ? { daFuori: true } : {}),
       ...(nelloStorico ? { rispostaA: nelloStorico } : {}),
       ...(c.schede && c.schede.length ? { schede: c.schede } : {}),
-    });
+    };
     if (!bolla) bubblesEl.appendChild(bollaUtente(c));
     Coda.segnaGiorni();
     bubblesEl.scrollTop = bubblesEl.scrollHeight;
+    await prendiIlFilo();
+    threadHistory.push(riga);
 
     await runTurnAndContinue({ userMessage: domanda, images: c.immagini, daModello, daFuori: c.daFuori, ...(rispostaA ? { rispostaA } : {}), composizione: c });
   }

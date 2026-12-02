@@ -510,3 +510,32 @@ test('il rifiuto delle immagini si riconosce; quello per la finestra o per i cre
   assert.equal(FC.rifiutaImmagini({ status: 402, message: 'Insufficient credits for image input' }), false);
   assert.equal(FC.rifiutaImmagini({ status: 404, message: 'No endpoints found for moonshotai/kimi' }), false);
 });
+
+test('#974.1 la riga di una conversazione di un\'altra app riaperta nella home resta davanti oltre i tre giorni', () => {
+  const riga = { chat: 'editor-vecchia', role: 'user', riga: true, text: '(conversazione nell\'Editor su «tesi»: si rilegge con filo(cerca) e id "editor-vecchia")', ts: fa(24 * 10), actions: [] };
+  const filo = [riga, ...filoDiProva()];
+  const testi = (f) => f.messaggi.map((x) => JSON.stringify(x.content)).join('\n');
+  assert.doesNotMatch(testi(FC.finestra(filo, { ora: ORA, ...TETTI, chatCorrente: 'oggi-b' })), /editor-vecchia/, 'senza riaprirla resta fuori');
+  assert.match(testi(FC.finestra(filo, { ora: ORA, ...TETTI, chatCorrente: 'oggi-b', inVista: 'editor-vecchia' })), /editor-vecchia/);
+});
+
+test('#974.1 le conversazioni di altre app davanti al modello sono quelle che la scheda dice aperte adesso, né più né meno', () => {
+  const riga = (id, sogg, ore) => ({ chat: id, role: 'user', riga: true, text: `(conversazione nell'Editor su «${sogg}»: si rilegge con filo(cerca) e id "${id}")`, ts: fa(ore), actions: [] });
+  const filo = [riga('editor-licheni', 'licheni', 24 * 10), riga('editor-muschi', 'muschi', 24 * 9), ...filoDiProva()];
+  const testi = (f) => f.messaggi.map((x) => JSON.stringify(x.content)).join('\n');
+  // Aperte tutte e due prima di scrivere: tutte e due davanti.
+  const due = FC.finestra(filo, { ora: ORA, ...TETTI, chatCorrente: 'oggi-b', inVista: ['editor-licheni', 'editor-muschi'] });
+  assert.match(testi(due), /editor-licheni/);
+  assert.match(testi(due), /editor-muschi/);
+  // Richiusa quella sui licheni: esce lei, l'altra resta, anche se l'ancora le teneva tutte e due.
+  const una = FC.finestra(filo, { ora: ORA, ...TETTI, ancora: due.ancora, chatCorrente: 'oggi-b', inVista: ['editor-muschi'] });
+  assert.doesNotMatch(testi(una), /editor-licheni/);
+  assert.match(testi(una), /editor-muschi/);
+  // Conversazione chiusa, pagina ricaricata, un'altra scheda che non le ha aperte: elenco vuoto, nessuna davanti.
+  for (const inVista of [[], null]) {
+    const nessuna = FC.finestra(filo, { ora: ORA, ...TETTI, ancora: due.ancora, chatCorrente: 'nuova', inVista });
+    assert.doesNotMatch(testi(nessuna), /editor-licheni|editor-muschi/, `inVista ${JSON.stringify(inVista)}`);
+  }
+  // Riaperta, torna davanti.
+  assert.match(testi(FC.finestra(filo, { ora: ORA, ...TETTI, ancora: una.ancora, chatCorrente: 'nuova', inVista: ['editor-licheni'] })), /editor-licheni/);
+});

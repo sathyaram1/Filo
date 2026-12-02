@@ -411,7 +411,7 @@
   // ripresa, li dicono le righe delle ore. `senzaEsiti`: oltre il listino di Haiku gli esiti dei turni passati escono per primi, e la risposta lo dice.
   // `fissi`: i token che la richiesta porta oltre al tratto (tettoDelTratto); l'ancora resta legata a `token`.
   function finestra(messaggi, {
-    ora = Date.now(), giorni, token, fissi = 0, ancora = null, chatCorrente = null, esiti = null, osserva = null, immagini = null,
+    ora = Date.now(), giorni, token, fissi = 0, ancora = null, chatCorrente = null, inVista = null, esiti = null, osserva = null, immagini = null,
     preambolo = null, note = null, giro = null, salta = null, intero = null, dopo = null, senzaEsiti = false,
   } = {}) {
     const tettoTratto = tettoDelTratto(token, fissi);
@@ -516,7 +516,12 @@
     // davanti da ogni scheda, o il tratto si riscriverebbe a ogni cambio di scheda (#1562).
     const tieni = stessaAncora && inizio < n && lista[inizio].ts === ancora.ts && Array.isArray(ancora.riprese);
     const riprese = new Set(tieni ? ancora.riprese : []);
+    // Le conversazioni di un'altra app (#974.1) stanno davanti al modello solo se la scheda che scrive le ha aperte adesso
+    // (`inVista`, l'elenco intero a ogni turno): una regola sola per richiusa, conversazione chiusa, ricarica, altra scheda.
+    const vista = new Set((Array.isArray(inVista) ? inVista : [inVista]).filter((c) => typeof c === 'string' && c));
+    for (const m of lista) if (m.riga && !vista.has(m.chat)) riprese.delete(m.chat);
     if (chatCorrente) riprese.add(chatCorrente);
+    for (const c of vista) riprese.add(c);
     const mie = [];
     for (let i = 0; i < n; i++) if (riprese.has(lista[i].chat) && !compattato(lista[i])) mie.push(i);
     let mieDavanti = 0;
