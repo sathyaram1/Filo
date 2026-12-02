@@ -11,6 +11,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { fileRispostaCritica } from '../../scripts/lib/risposta-critica.mjs';
+import { cartellaConsegna } from '../../scripts/lib/consegna-file.mjs';
 import {
   deliver, esitoDaAspettare, improntaConsegna, testoConsegnaSospesa, atteseDallAmbiente, ATTESE_CONSEGNA_MS,
 } from '../../scripts/routine-channel.mjs';
