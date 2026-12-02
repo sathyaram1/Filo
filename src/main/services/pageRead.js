@@ -627,12 +627,7 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
   const dopo = pericolo(esito.url);
   if (dopo) return dopo;
   const v = verdetto(esito.url, analizza);
-  const p = porzione(String(esito.testo || ''), Number(da));
-  const letta = {
-    ...vuoto,
-    ok: true,
-    url: esito.url,
-    titolo: String(esito.titolo || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim(),
+  return letturaCompiuta(vuoto, esito, da, {
     fonte,
     tipo: esito.tipo || '',
     pagine: esito.pagine || 0,
@@ -642,47 +637,79 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
     soloJavaScript: !!esito.soloJavaScript,
     sospetto: v && v.livello === 'sospetto' ? (v.messaggio || 'sito sospetto') : '',
     video: esito.video || null,
-    ...p,
-  };
-  // La citazione di una risposta si controlla sulla pagina intera, anche sulla parte che la finestra non ha (#2383).
-  // Non enumerabili: non escono verso la scheda né verso l'archivio della chat.
-  Object.defineProperty(letta, 'testoIntero', { value: String(esito.testo || ''), enumerable: false });
-  Object.defineProperty(letta, 'lettaIl', { value: new Date().toISOString(), enumerable: false });
-  return letta;
+  });
 }
 
-// Una pagina del computer si legge solo dalla sua scheda, com'è davanti all'utente, testo scritto dagli script compreso
-// (#1905.3). Mai dal disco né dalla rete: un file non aperto è della lettura dei documenti.
-async function leggiSchedaDelFile(richiesto, { da = 0, schede = [], vuoto }) {
-  const scheda = trovaScheda(richiesto, (Array.isArray(schede) ? schede : []).filter((s) => s && s.file));
-  if (!scheda) return { ...vuoto, url: richiesto, errore: 'file', dettaglio: 'file del computer non aperto in una scheda' };
-  const chiave = `${scheda.wc.id}|${chiaveConfronto(richiesto)}`;
+// La lettura di una scheda aperta, la stessa per un sito e per un file: la copia tenuta per il seguito e il freno sui
+// dati letti dove l'utente ha l'accesso. → { esito } col testo, { vuota } senza, null a scheda chiusa; lancia se tace.
+async function leggiLaScheda(wc, chiave, url, da, completa = async (x) => x) {
   const ricordata = Number(da) > 0 ? schedeLette.get(chiave) : null;
-  let esito = ricordata && Date.now() - ricordata.t <= SCHEDA_TTL_MS ? ricordata.esito : null;
-  if (!esito) {
-    let r = null;
-    try { r = await leggiDallaScheda(scheda.wc); } catch (_) {
-      return { ...vuoto, url: richiesto, errore: 'tempo', dettaglio: 'la scheda non ha risposto in tempo', schedaNonRisponde: true };
-    }
-    if (!r) return { ...vuoto, url: richiesto, errore: 'scheda', dettaglio: 'la scheda si è chiusa' };
-    const e = await estraiInDisparte(r.html, r.url || richiesto);
-    esito = { ok: true, url: r.url || richiesto, titolo: e.titolo, testo: e.testo, lettaInParte: !!r.tagliata };
-    schedeLette.set(chiave, { t: Date.now(), esito });
-    while (schedeLette.size > CACHE_MAX) schedeLette.delete(schedeLette.keys().next().value);
-    ricordaLetturaRiservata(esito.testo, esito.url);
-  }
+  if (ricordata && Date.now() - ricordata.t <= SCHEDA_TTL_MS) return { esito: ricordata.esito };
+  const r = await leggiDallaScheda(wc);
+  if (!r) return null;
+  const e = await estraiInDisparte(r.html, r.url || url);
+  const letto = { ok: true, url: r.url || url, titolo: e.titolo, testo: e.testo, soloJavaScript: false, lettaInParte: !!r.tagliata };
+  if (!e.testo.trim()) return { vuota: letto };
+  return { esito: ricordaLaScheda(chiave, await completa(letto)) };
+}
+
+function ricordaLaScheda(chiave, esito) {
+  schedeLette.set(chiave, { t: Date.now(), esito });
+  while (schedeLette.size > CACHE_MAX) schedeLette.delete(schedeLette.keys().next().value);
+  ricordaLetturaRiservata(esito.testo, esito.url);
+  return esito;
+}
+
+// L'esito nella forma di ogni lettura riuscita: titolo ripulito, il pezzo da `da`, e la pagina intera su cui si controlla
+// la citazione di una risposta (#2383), non enumerabile: non esce verso la scheda né verso l'archivio della chat.
+function letturaCompiuta(vuoto, esito, da, campi) {
   const letta = {
     ...vuoto,
     ok: true,
     url: esito.url,
     titolo: String(esito.titolo || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim(),
-    fonte: 'scheda',
-    lettaInParte: !!esito.lettaInParte,
+    ...campi,
     ...porzione(String(esito.testo || ''), Number(da)),
   };
   Object.defineProperty(letta, 'testoIntero', { value: String(esito.testo || ''), enumerable: false });
   Object.defineProperty(letta, 'lettaIl', { value: new Date().toISOString(), enumerable: false });
   return letta;
+}
+
+// Una pagina del computer si legge dalla sua scheda, com'è davanti all'utente, testo scritto dagli script compreso
+// (#1905.3). Un file non aperto in una scheda è della lettura dei documenti, mai di questa.
+async function leggiSchedaDelFile(richiesto, { da = 0, schede = [], vuoto }) {
+  const scheda = trovaScheda(richiesto, (Array.isArray(schede) ? schede : []).filter((s) => s && s.file));
+  if (!scheda) return { ...vuoto, url: richiesto, errore: 'file', dettaglio: 'file del computer non aperto in una scheda' };
+  const chiave = `${scheda.wc.id}|${chiaveConfronto(richiesto)}`;
+  let l = null;
+  try { l = await leggiLaScheda(scheda.wc, chiave, richiesto, da); } catch (_) {
+    return { ...vuoto, url: richiesto, errore: 'tempo', dettaglio: 'la scheda non ha risposto in tempo', schedaNonRisponde: true };
+  }
+  if (!l) return { ...vuoto, url: richiesto, errore: 'scheda', dettaglio: 'la scheda si è chiusa' };
+  // Il visore di un PDF non dà testo alla pagina: come il PDF di un sito si scarica, quello della scheda si legge dal
+  // suo file, lo stesso che l'utente ha davanti.
+  const esito = l.esito || (await dalFileDellaScheda(scheda, chiave, l.vuota)) || l.vuota;
+  return letturaCompiuta(vuoto, esito, da, {
+    fonte: 'scheda',
+    tipo: esito.tipo || '',
+    pagine: esito.pagine || 0,
+    scaricataInParte: !!esito.scaricataInParte,
+    lettaInParte: !!esito.lettaInParte,
+  });
+}
+
+async function dalFileDellaScheda(scheda, chiave, vuota) {
+  let doc = null;
+  try {
+    const percorso = require('./fileDelComputer').percorsoDi(scheda.url);
+    doc = percorso ? await require('./documentRead').readDocument(percorso) : null;
+  } catch (_) { return null; }
+  if (!doc || !doc.ok || !String(doc.text || '').trim()) return null;
+  return ricordaLaScheda(chiave, {
+    ok: true, url: vuota.url, titolo: vuota.titolo || doc.name, testo: doc.text,
+    tipo: doc.kind, pagine: doc.pages || 0, scaricataInParte: !!doc.truncated,
+  });
 }
 
 // #1977 — della pagina di un video di YouTube si legge anche la trascrizione: dalla scheda coi suoi accessi, o dalla rete.
