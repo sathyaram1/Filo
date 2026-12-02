@@ -766,7 +766,7 @@ export function rigaDiErrore(testo, riserva = '') {
   const righe = String(testo || '').split('\n').map((r) => r.trim()).filter(Boolean)
     .filter((r) => !/--negotiate-only|push negotiation failed/.test(r));
   const riga = senzaToken(righe.find((r) => /^(fatal|error):/.test(r)) || righe[0] || riserva);
-  return riga.replace(/\\/g, '/').replace(/["`$]/g, "'").slice(0, 300);
+  return rigaPerGuasto(riga, 300);
 }
 
 function antenato(g, a, b) {
