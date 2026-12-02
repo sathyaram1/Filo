@@ -88,6 +88,8 @@ test('«chiudile tutte» in chat lascia la bloccata e lo dice; chiesta per numer
   await expect.poll(() => titoli(shell), { timeout: 10_000 }).toEqual(['Beta']);
   await expect(page.locator('.dash-bubble-filo', { hasText: 'una era bloccata' }).first()).toBeVisible({ timeout: 10_000 });
   // Dato l'OK il lavoro riprende col suo esito (#1685): la seconda chiamata sa cosa è rimasto e perché.
+  // La riga del diario può arrivare nella bolla prima della seconda chiamata: si aspetta la chiamata.
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBeGreaterThan(1);
   const esito = JSON.stringify((await chiamateAlModello(app))[1]);
   expect(esito).toContain('Chiuse 2 schede');
   expect(esito).toContain('una era bloccata e l\'ho lasciata');
