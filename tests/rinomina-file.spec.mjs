@@ -588,12 +588,15 @@ async function apriPannelloSu(app, shell, item) {
   await expect(shell.locator('#dl-panel')).toBeVisible({ timeout: 10000 });
 }
 
-async function sceltaDalPannello(shell, riga, testo) {
+// Il menu della riga è quello a icone di Filo, in una finestra sopra la pagina (#2555.4).
+const menuInVista = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+  .some((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html')));
+
+async function sceltaDalPannello(app, riga, testo) {
   await riga.click({ button: 'right' });
-  const voce = shell.locator('#dl-panel .dl-row-menu .dl-row-menu-voce', { hasText: testo });
-  await expect(voce).toBeVisible({ timeout: 5000 });
-  await voce.click();
-  await expect(shell.locator('#dl-panel .dl-row-menu')).toHaveCount(0);
+  await aspettaGriglia(app, [testo]);
+  await scegli(app, testo);
+  await expect.poll(() => menuInVista(app)).toBe(false);
 }
 
 test('pannello degli scaricamenti: tasto destro → «Dai un nome sensato» porta al riquadro, poi «Rimetti il nome di prima»', async ({ app, shell, openTab, testServer }) => {
