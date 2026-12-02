@@ -2766,12 +2766,12 @@ async function finalizeBucket(bucket, fromServer) {
       if (pos.kind === 'permanent') {
         // Riprovare ogni 6h all'infinito è inutile: il feedback esce dal giro
         // automatico e compare in dashboard, dove l'owner può decidere.
-        await deliverToChannel('status', {
+        const inDesign = await deliverToChannel('status', {
           status: 'design', reason: 'branch',
           notes: "La lavorazione automatica non può proseguire: il ramo di lavoro di questa modifica non esiste più, quindi non c'è nulla su cui continuare. Serve una tua decisione (rimetterlo in coda per rifarlo da capo, oppure archiviarlo).",
         });
         clearState(bucket.id);
-        process.stderr.write(`[dispatch] ${bucket.id}: ${pos.message} → design\n`);
+        process.stderr.write(`[dispatch] ${bucket.id}: ${pos.message} ${esitoDelPassaggio(inDesign, 'design')}\n`);
         // Non si ripiega su un altro lavoro: il biglietto vale per QUESTO
         // feedback e per nessun altro, e mettersi a fare altro tenendoselo in
         // mano lascerebbe il semaforo preso su un lavoro che nessuno sta
