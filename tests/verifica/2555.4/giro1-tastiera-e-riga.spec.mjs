@@ -90,6 +90,65 @@ test('pannello degli scaricamenti: la riga del nome segue il puntatore e il tast
   }
 });
 
+test('avviso del sito pericoloso: dal menu a icone il tasto singolo copia l\'indirizzo', async ({ app, shell }) => {
+  await chiudiLaRete(app);
+  const URL_SITO = 'https://conto-verifica.com/login';
+  await app.evaluate(async ({ session }, html) => {
+    const risposta = (req) => (new URL(req.url).hostname === 'conto-verifica.com'
+      ? new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }) : globalThis.__reteChiusa.resto(req));
+    for (const s of ['http', 'https']) {
+      try { session.defaultSession.protocol.unhandle(s); } catch (_) {}
+      session.defaultSession.protocol.handle(s, risposta);
+    }
+    globalThis.SN_SAFEBROWSE.setProviders({ gsb: async () => ({ listed: true, category: 'phishing' }), rdap: null, ct: null, sandbox: null,
+      llm: async () => ({ suspicious: false, reason: null }) });
+  }, '<title>Accedi</title><form><input name="email"><input type="password" name="pw"><button>Accedi</button></form>');
+  await shell.evaluate((u) => window.filoShell.tabs.open(u), URL_SITO);
+  const avviso = await vistaAvviso(app);
+  await expect(avviso.getByText('Sito segnalato come pericoloso')).toBeVisible({ timeout: 10_000 });
+  await avviso.locator('#titolo').click({ button: 'right' });
+  const celle = await aspettaGriglia(app, ['Copia l\'indirizzo']);
+  for (let i = 0; i < celle.length; i++) expect(await rigaSopraCella(app, i)).toBe(celle[i].detto);
+  await app.evaluate(({ clipboard }) => clipboard.writeText('niente'));
+  await tastoNelMenu(app, tastoDi(celle.find((c) => c.nome === 'Copia l\'indirizzo').detto));
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8000 }).toBe(URL_SITO);
+});
+
+test('pannello degli scaricamenti: il tasto destro su un file che sta arrivando', async ({ app, shell, openTab, testServer }) => {
+  let risposta = null;
+  const srv = createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': 10_000_000, 'Content-Disposition': 'attachment; filename="lento-2555.bin"' });
+    res.write(Buffer.alloc(1000));
+    risposta = res;
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  try {
+    const url = `http://127.0.0.1:${srv.address().port}/lento-2555.bin`;
+    const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px"><a id="dl" href="${url}">Scarica</a></body></html>`);
+    await page.locator('#dl').click();
+    let rec = null;
+    await expect.poll(async () => {
+      const r = await shell.evaluate(() => window.filoShell.downloads.list());
+      rec = ((r && r.items) || []).find((it) => it.url === url) || null;
+      return rec ? rec.state : null;
+    }, { timeout: 20000 }).toBe('progressing');
+    if (!(await shell.locator('#dl-panel').isVisible())) {
+      await app.evaluate(({ BrowserWindow }, it) => {
+        BrowserWindow.getAllWindows().find((x) => x._filoTabs).webContents.send('shell:download', { kind: 'ask', item: it });
+      }, rec);
+    }
+    const riga = shell.locator('#dl-panel .dl-row', { hasText: 'lento-2555.bin' });
+    await expect(riga).toBeVisible({ timeout: 10000 });
+    await shell.screenshot({ path: `${SHOTS}/pannello-in-corso.png` });
+    await riga.click({ button: 'right' });
+    await aspettaGriglia(app, ['Annulla']);
+  } finally {
+    try { risposta && risposta.destroy(); } catch (_) {}
+    try { srv.closeAllConnections?.(); } catch (_) {}
+    await new Promise((r) => srv.close(r));
+  }
+});
+
 const EMAIL = 'chi-usa-filo@example.com';
 const PAGINA_EMAIL = `<!doctype html><html><head><title>Accedi</title></head>
 <body style="margin:0;padding:40px;font-family:sans-serif">
