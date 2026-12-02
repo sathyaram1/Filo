@@ -110,6 +110,9 @@ test('la ricerca nel filo conta risultati, cosa si apre, a che posto e dopo quan
     chats.push({ id: `c${i}`, ts: new Date(Date.now() - (200 - i) * 3600000).toISOString(), text: i === 150 ? 'come cacciano le orche?' : `domanda numero ${i}` });
   }
   await semina(app, chats);
+  // La pausa della ricerca scade a «risali» già cominciati: non deve chiuderne la serie (#2821).
+  const PAUSA = 3000;
+  await app.evaluate((_e, ms) => globalThis.SN_STORAGE.updateSettings({ ricercaFilo: { pausaMs: ms } }), PAUSA);
   const page = await openTab('filo://newtab/');
   const campo = (await campoRicerca(page));
   await campo.fill('zzqqxx');
