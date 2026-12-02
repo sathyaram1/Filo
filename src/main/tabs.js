@@ -3235,15 +3235,16 @@ class TabManager {
 
   // Solo la scheda davanti si vede; una aperta dietro resta «visibile» a 0×0 finché non ha l'anteprima (#430).
   _visibile(t) {
-    return t.id === this.activeId || this.anteprime.tieneSveglia(t) || t.id === this._inArrivo;
+    return t.id === this.activeId || this.anteprime.tieneSveglia(t) || t.id === this._editorSotto;
   }
 
   // #2389 — l'editor che nasce dal campo si disegna sotto la scheda davanti, a misura piena: quando viene davanti è
-  // già pronto, senza lampo né salto. Regia: services/editorDalCampo.js.
+  // già pronto, senza lampo né salto. Regia: services/editorDalCampo.js. Non si chiama `_inArrivo`: è un metodo, e la
+  // proprietà lo oscurava rompendo la cronologia delle schede (#2389.1).
   arrivoSotto(id) {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab || id === this.activeId) return false;
-    this._inArrivo = id;
+    this._editorSotto = id;
     try { this.win.contentView.addChildView(tab.view, 0); } catch (_) {}
     try { tab.view.setVisible?.(true); } catch (_) {}
     this.layout();
