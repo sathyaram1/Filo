@@ -1024,7 +1024,7 @@ export function controlloPriorita(attuale, nuova) {
 
 /** Le priorità di adesso dei feedback `nums` fra le schede del server, nello stesso ordine; null se non si legge o non c'è. */
 async function prioritaAttuali(cred, ...nums) {
-  const sc = await tutteLeSchede(cred);
+  const sc = await tutteLeSchede(cred, { deposito: true });
   return nums.map((num) => {
     const s = sc.ok === false ? null : sc.schede.find((x) => String(x.num) === String(num));
     return s ? s.priorita : null;
