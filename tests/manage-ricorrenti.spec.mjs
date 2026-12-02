@@ -454,3 +454,29 @@ test('un ambito approvato si toglie con la conferma sul posto; gli iniziali no; 
   await page.evaluate(() => document.documentElement.setAttribute('data-sn-theme', 'dark'));
   await fotoAmbiti(page, 'tests/.shots/manage-ricorrenti-ambiti-scuro.png');
 });
+
+test('l’aiuto dell’Urgenza dice i numeri della tabella del server, e li segue quando cambia (#2702.3)', async ({ openTab }) => {
+  const page = await apri(openTab, { scala: { priorita3: { da: 50, a: 63 }, risposta: 65, smistamento: 66 } });
+  const r = riga(page, 'rev-domande');
+  await r.getByRole('button', { name: 'Modifica' }).click();
+  const aiuto = r.locator('label.mg-cp-scelta:has([data-campo="urgenza"])');
+  await expect(aiuto).toHaveAttribute('title', 'Più alta passa prima. I feedback a priorità 3 stanno da 50 a 63, «Gestisci la risposta» a 65 e «Gestisci la domanda» a 66.');
+
+  // La tabella cambia sul server mentre il modulo è aperto: la frase segue, il modulo resta.
+  await r.locator('[data-campo="testo"]').fill('Bozza');
+  await page.evaluate(() => { window.__rc.scala = { priorita3: { da: 52, a: 70 }, risposta: 75, smistamento: 76 }; });
+  await page.evaluate(() => window.__mgRicorrenti.carica());
+  await expect(aiuto).toHaveAttribute('title', 'Più alta passa prima. I feedback a priorità 3 stanno da 52 a 70, «Gestisci la risposta» a 75 e «Gestisci la domanda» a 76.');
+  await expect(r.locator('[data-campo="testo"]')).toHaveValue('Bozza');
+
+  // Il modulo di un compito a mano chiede la stessa scala.
+  await apriScheda(page, 'compiti');
+  await page.locator('#mgCpNuovoApri').click();
+  await expect(page.locator('label.mg-cp-scelta:has(#mgCpUrgenza)')).toHaveAttribute('title', /da 52 a 70, «Gestisci la risposta» a 75 e «Gestisci la domanda» a 76\.$/);
+
+  // Un server che la scala non la manda ancora: nessun numero inventato.
+  await page.evaluate(() => { window.__rc.scala = null; });
+  await apriScheda(page, 'ricorrenti');
+  await page.evaluate(() => window.__mgRicorrenti.carica());
+  await expect(aiuto).toHaveAttribute('title', 'Più alta passa prima');
+});
