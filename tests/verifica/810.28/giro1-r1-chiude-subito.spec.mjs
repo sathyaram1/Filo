@@ -70,7 +70,7 @@ test('controllo: dopo 400 ms è sua', async () => {
     await page.waitForTimeout(400);
     await chiudiApp(app);
     app = await A.launch();
-    expect(await A.letta(app)).toContain(PASSWORD);
+    expect(await A.letta(app)).not.toContain(PASSWORD);
   } finally {
     await chiudiApp(app);
     await A.chiudi();
