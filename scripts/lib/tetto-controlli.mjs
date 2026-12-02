@@ -52,7 +52,7 @@ export function lanciPrevisti(gruppi, minuti) {
     let min = MINUTI_UNIT[1];
     const tetto = apriTetto(minuti, { inizio: 0, ora: () => min * 60000 });
     resti.forEach((n, g) => {
-      for (const lotto of aLotti(new Array(n).fill(g))) {
+      for (const lotto of aLotti(new Array(n).fill(g), tetto.specPerLotto)) {
         if (!tetto.corre(lotto)) continue;
         min += (lotto.length * SECONDI_PER_SPEC[1]) / 60;
         resti[g] -= lotto.length;
