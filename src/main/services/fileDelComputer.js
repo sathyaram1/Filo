@@ -234,6 +234,12 @@ function riprovaDellErrore(corrente, url, wc) {
   try { return new URL(url).searchParams.get('riprova') === '1' ? file : null; } catch (_) { return null; }
 }
 
+// Perché la scheda non ha caricato il suo file: 'assente' (spostato, cancellato) o 'illeggibile' (c'è, ma non si apre).
+function perchéNonSiCarica(url) {
+  const p = percorsoDi(url);
+  return p && fs.existsSync(p) ? 'illeggibile' : 'assente';
+}
+
 // Da chiamare prima di caricare il file, da ogni strada che lo apre: dà la partizione della scheda nuova, o null.
 // `come`: la partizione della scheda da cui viene (collegamento, copia); se quella legge il file, la nuova legge lo stesso.
 function concedi(input, { come = null } = {}) {
