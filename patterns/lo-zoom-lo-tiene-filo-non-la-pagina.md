@@ -46,6 +46,17 @@ dove il sito non arriva, o ci arriva solo per chiedere:
   Link e campi si leggono da tutto il percorso dell'evento: dentro un componente
   della pagina il bersaglio è solo il guscio (#686.1 giro 9). Il clic che chiude
   la modalità su un campo ci mette anche il cursore.
+- **La memoria per sito la tiene Filo** (`src/main/tabs/zoomPerSito.js`):
+  `webFrame.setZoomLevel` in Electron è uno zoom temporaneo della sola scheda,
+  e la memoria per host di Chromium non si accende (#2767). Ogni livello che la
+  porta unica scrive va al main (`filo:zoom-livello`), che lo ricorda per l'host
+  della scheda, anche il 100%; a ogni documento nuovo (`did-navigate`) il main
+  rimanda al preload il livello del sito (`filo:zoom-ricordato`), che lo applica
+  senza contarlo come un cambio dell'utente. Le schede già aperte non si muovono.
+  Le finestre normali ne condividono una, ogni incognito ha la sua; dura finché
+  Filo resta aperto, come promette la voce `page-zoom` delle capacità. Non si
+  scrive lo zoom dal main con `wc.setZoomLevel`: su un documento senza zoom
+  temporaneo cambia la memoria di Chromium e muove tutte le schede del sito.
 - **Il campo della percentuale** vale i tasti battuti dopo un clic vero nel
   campo, mai il `value` che ha nel documento: il sito lo scrive anche col
   comando di inserimento testo del browser, che conta come battuto. Si applica
