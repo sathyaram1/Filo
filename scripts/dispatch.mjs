@@ -2323,7 +2323,7 @@ function emitHalt(kind, message, { vivo = false } = {}) {
 
 /** Il motivo di un errore imprevisto, da ricopiare dentro `--guasto "…"`: una riga, senza virgolette né `$`. PURA. */
 export function motivoFatale(e) {
-  const testo = unaRiga((e && e.message) || e || 'errore senza messaggio').replace(/\\/g, '/').replace(/["`$]/g, "'").slice(0, 300);
+  const testo = rigaPerGuasto((e && e.message) || e || 'errore senza messaggio', 300);
   return `errore imprevisto di dispatch: ${testo}`;
 }
 
