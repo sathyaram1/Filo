@@ -39,7 +39,8 @@ function alberoConDueSpec(secondo) {
     `test('verde', () => { writeFileSync(${JSON.stringify(join(dir, 'a-fatto'))}, '1'); });`,
   ].join('\n'));
   const corpi = {
-    rosso: ["import { test, expect } from '@playwright/test';", "test('rosso', () => { expect(1).toBe(2); });"],
+    verde: ["import { test } from '@playwright/test';", "import { writeFileSync } from 'node:fs';", `test('verde anche lui', () => { writeFileSync(${JSON.stringify(join(dir, 'b-fatto'))}, '1'); });`],
+    rosso:["import { test, expect } from '@playwright/test';", "test('rosso', () => { expect(1).toBe(2); });"],
     lento: ["import { test } from '@playwright/test';", "test('lento', async () => { await new Promise((r) => setTimeout(r, 120_000)); });"],
     // Il test passa, il lancio è rosso: l'errore arriva fuori da ogni test.
     chiusura: [
