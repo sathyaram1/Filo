@@ -1884,7 +1884,8 @@
   const senza = (...campi) => (r) => fatta(r) && !campi.some((c) => r.output && r.output[c]);
   const accesaOSpenta = (r) => fatta(r) && !!r.output && typeof r.output.acceso === 'boolean' && !Array.isArray(r.output.elenco);
   const TERMINALI = Object.freeze({
-    NAVIGA: fatta,
+    // Aperto un file dal nome quasi uguale a quello chiesto: il modello deve dire quale (#1905.2).
+    NAVIGA: senza('richiesto'),
     TIMER: fatta,
     SVEGLIA: fatta,
     CANCELLA_SVEGLIA: fatta,
