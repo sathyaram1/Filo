@@ -39,7 +39,7 @@ async function apri(app, testServer, openTab, { modello = false, traduce = false
       const fine = (text) => ({ text, model: 'finto', provider: 'openrouter', costEur: 0, usage: {} });
       if (sistema.includes('proponi SUGGERIMENTI')) { globalThis.__ragionate.push(t); return fine('[][][][nessuno]'); }
       globalThis.__rapide.push(t);
-      const corretta = t.includes('Il testo è scritto in inglese') ? 'seeing' : 'vedendo';
+      const corretta = t.includes('Il testo è scritto in inglese') && !traduce ? 'seeing' : 'vedendo';
       if (t.includes('seeng')) return fine(`[seeng][${corretta}][refuso][errore]`);
       return fine(t.includes('selfei') ? '[selfei][selfie][refuso][errore]' : 'NIENTE');
     };
