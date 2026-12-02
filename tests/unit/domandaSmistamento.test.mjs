@@ -65,6 +65,26 @@ test('smista: operazioni e campi controllati prima del canale', () => {
   assert.match(leggiArgomenti(['smista', 'doppione', '--di', 'D-2']).errore, /smista doppione vuole --testo/);
 });
 
+test('smista: il testo che finisce nel turno della domanda ha il tetto del server, quello del guasto no (#2783.2)', async () => {
+  const D = globalThis.SN_DOMANDE;
+  const nelTurno = D.TETTI.paroleNelTurno;
+  assert.ok(nelTurno < D.TETTI.testoTurno, 'alla cornice del server resta posto nel turno');
+  const argomenti = {
+    ricevuti: ['--richiesta', 'permesso'], doppione: ['--di', 'D-2'], automatica: ['--scelta', '1', '--principio', 'D-4'],
+  };
+  for (const [op, resto] of Object.entries(argomenti)) {
+    assert.equal(leggiArgomenti(['smista', op, ...resto, '--testo', 'x'.repeat(nelTurno)]).errore, undefined, `${op}: il tetto vale`);
+    assert.match(leggiArgomenti(['smista', op, ...resto, '--testo', 'x'.repeat(nelTurno + 1)]).errore, new RegExp(`il massimo è ${nelTurno}`), op);
+    const f = finto({ stdin: 'x'.repeat(nelTurno + 1) });
+    assert.equal(await esegui(['smista', op, ...resto, '--testo', '-'], f.io), 1, `${op} da stdin`);
+    assert.equal(f.canale.length, 0, `${op}: non parte`);
+    assert.match(f.err.join('\n'), new RegExp(`il massimo è ${nelTurno}\\.`));
+  }
+  const guasto = ['smista', 'guasto', '--chiave', 'k', '--titolo', 't', '--resoconto', 'r', '--testo'];
+  assert.equal(leggiArgomenti([...guasto, 'x'.repeat(D.TETTI_SMISTAMENTO.testo)]).errore, undefined, 'il testo del guasto apre un feedback, non un turno');
+  assert.match(leggiArgomenti([...guasto, 'x'.repeat(D.TETTI_SMISTAMENTO.testo + 1)]).errore, /il massimo è 20000/);
+});
+
 test('smista pubblica: la riscrittura passa la forma comune e quella corta per l\'owner, o non parte', async () => {
   const ok = finto({ file: { 'r.json': JSON.stringify(RISCRITTA) }, smistamento: { outcome: 'ok', reply: { id: 'D-12' } } });
   assert.equal(await esegui(['smista', 'pubblica', 'r.json'], ok.io), 0);

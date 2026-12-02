@@ -62,8 +62,8 @@ const DELLO_SMISTAMENTO = Object.freeze({
   pubblica: { ammesse: [], servono: [] },
 });
 const RICHIESTE = Object.freeze(['fiducia', 'permesso']);
-// Tetti dei campi del compito: oltre si rifiuta col numero (CLAUDE.md § Limiti); il testo lungo va da stdin.
-const TETTI_SMISTA = Object.freeze({ chiave: 300, titolo: 200, resoconto: 1000, testo: 20000 });
+// I tetti dei campi del compito sono quelli del server (D.TETTI_SMISTAMENTO): oltre si rifiuta col numero; il testo lungo va da stdin.
+const tettoSmista = (op, k) => (k === 'testo' ? D.tettoTestoSmistamento(op) : D.TETTI_SMISTAMENTO[k]);
 export const MAX_PAROLE_REGISTRO = 200;
 
 /** Le parole della riga di comando. PURA. @returns {{ cmd, … } | { errore }} */
@@ -170,7 +170,8 @@ function argomentiDelloSmistamento(resto) {
   if (mancano.length) return { errore: `smista ${op} vuole ${mancano.map((k) => `--${k}`).join(', ')}.\n${USO}` };
   const daStdin = Object.keys(out).filter((k) => out[k] === '-');
   if (daStdin.some((k) => k !== 'testo')) return { errore: 'da stdin arriva solo --testo: gli altri campi si scrivono sulla riga.' };
-  for (const [k, max] of Object.entries(TETTI_SMISTA)) {
+  for (const k of Object.keys(D.TETTI_SMISTAMENTO)) {
+    const max = tettoSmista(op, k);
     if (typeof out[k] === 'string' && out[k] !== '-' && out[k].length > max) return { errore: `--${k} è lungo ${out[k].length} caratteri, il massimo è ${max}.` };
   }
   if (op === 'ricevuti' && !RICHIESTE.includes(out.richiesta)) return { errore: `--richiesta è ${RICHIESTE.join(' o ')}: la fiducia da dare al lavoro, o un permesso (anche una chiave) che solo l'owner scrive.` };
@@ -773,8 +774,8 @@ export async function esegui(argv, io = {}) {
       for (const k of ['chiave', 'titolo', 'resoconto', 'richiesta', 'scelta', 'principio', 'di']) if (a[k] !== undefined) data[k] = a[k];
       if (a.testo !== undefined) data.testo = a.testo === '-' ? await stdin() : a.testo;
       if (data.testo !== undefined && !String(data.testo).trim()) { errore(`RIFIUTATO: smista ${a.op} vuole un testo che non sia vuoto. Non ho mandato niente.`); return 1; }
-      if (typeof data.testo === 'string' && data.testo.length > TETTI_SMISTA.testo) {
-        errore(`RIFIUTATO: il testo è lungo ${data.testo.length} caratteri, il massimo è ${TETTI_SMISTA.testo}. Non ho mandato niente.`); return 1;
+      if (typeof data.testo === 'string' && data.testo.length > tettoSmista(a.op, 'testo')) {
+        errore(`RIFIUTATO: il testo è lungo ${data.testo.length} caratteri, il massimo è ${tettoSmista(a.op, 'testo')}. Non ho mandato niente.`); return 1;
       }
       const r = await smistamento(t, data);
       if (r.outcome === 'ok') { scrivi(a.op === 'mostra' ? formattaFascicoloSmistamento(r.reply) : testoDelloSmistamento(a.op, r.reply || {})); return 0; }

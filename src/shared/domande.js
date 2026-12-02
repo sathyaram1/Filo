@@ -14,6 +14,7 @@
   const COLLEGAMENTI = Object.freeze(['feedback', 'ramo', 'domanda']);
 
   // Tetti in caratteri, la conversazione in byte del chiaro: oltre si rifiuta col numero, mai un taglio (CLAUDE.md § Limiti).
+  const TESTO_TURNO = 10000;
   const TETTI = Object.freeze({
     titolo: 200,
     contesto: 6000,
@@ -27,7 +28,10 @@
     gruppo: 100,
     collegamenti: 20,
     idCollegamento: 200,
-    testoTurno: 10000,
+    testoTurno: TESTO_TURNO,
+    // Le parole d'agente che il server chiude in un turno con una cornice sua (doppione, Ricevuti, risposta col
+    // principio): alla cornice restano 500 caratteri, così il tetto dichiarato è quello che vale (#2783.2).
+    paroleNelTurno: TESTO_TURNO - 500,
     conversazioneByte: 300 * 1024,
     aperteBiglietto: 20,
     principio: 2000,
@@ -37,6 +41,11 @@
     // Un «da fare» (#2229): «Fatto», e facoltativo «Non lo faccio».
     opzioniDaFare: 2,
   });
+
+  // I campi del compito che smista (§3.5), per lo strumento e per il server. Il `testo` del guasto apre un feedback,
+  // quello delle altre operazioni sta nel turno della domanda.
+  const TETTI_SMISTAMENTO = Object.freeze({ chiave: 300, titolo: 200, resoconto: 1000, testo: 20000 });
+  function tettoTestoSmistamento(op) { return op === 'guasto' ? TETTI_SMISTAMENTO.testo : TETTI.paroleNelTurno; }
 
   // `da_fare`: un passo che solo l'owner può fare, nella stessa lista delle domande (#2229). Assente = da decidere.
   const TIPI_DOMANDA = Object.freeze(['da_decidere', 'da_fare']);
@@ -677,7 +686,7 @@
   }
 
   global.SN_DOMANDE = {
-    PRIORITA, STATI, SCHEDE, FIDUCIA, ORIGINI, COLLEGAMENTI, TETTI, FORMA_OWNER, CHIAVI_AUTOMAZIONE, TIPI, CAMPI_DOMANDA, CAMPI_DEL_SERVER, ID_RE,
+    PRIORITA, STATI, SCHEDE, FIDUCIA, ORIGINI, COLLEGAMENTI, TETTI, TETTI_SMISTAMENTO, tettoTestoSmistamento, FORMA_OWNER, CHIAVI_AUTOMAZIONE, TIPI, CAMPI_DOMANDA, CAMPI_DEL_SERVER, ID_RE,
     TIPI_DOMANDA, PULSANTI_DA_FARE, daFare, etichettaOpzione, numeroScritto, numeriDaTradurre, traduciNumeri,
     validaAzione, validaDomanda, controllaTestoOwner, controllaFormaOwner, paroleDi, etichettaAzione, ordina, raggruppa, schedaDi, assorbitaIn, idDi, numeroDi, riprende, controllaBlocca, testiVisibili,
     AZIONI_CHE_RIPRENDONO, riprendeIlLavoro, DEL_COMPITO, vietataAlCompito, mittenteRisposta, rigaDiscuti, testoDiscuti, ETICHETTA_PAROLA, ETICHETTA_PAROLA_RE,
