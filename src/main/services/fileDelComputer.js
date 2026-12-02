@@ -235,7 +235,7 @@ function riprovaDellErrore(corrente, url, wc) {
 }
 
 // Perché la scheda non ha caricato il suo file: 'assente' (spostato, cancellato) o 'illeggibile' (c'è, ma non si apre).
-function perchéNonSiCarica(url) {
+function motivoDelFileNonCaricato(url) {
   const p = percorsoDi(url);
   return p && fs.existsSync(p) ? 'illeggibile' : 'assente';
 }
