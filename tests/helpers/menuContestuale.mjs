@@ -165,8 +165,8 @@ export function statoCronologia(app, scheda) {
   return nelMondoDelMenu(app, scheda, 'globalThis.SN_MENU?._test?.cronologia() ?? null');
 }
 
-// Aspetta che un clic sulla voce del menu (`selettore`) conti: una voce appena comparsa (il menu appena aperto, il «+» appena premuto) per
-// qualche decina di millisecondi non ha ancora la risposta del browser sulla sua visibilità, e un clic lì si perde (#2801).
+// Aspetta che un clic sulla voce del menu (`selettore`) conti: una voce appena comparsa (menu appena aperto, «+» appena
+// premuto) per qualche decina di ms non ha la risposta del browser sulla sua visibilità, e un clic lì si perde (#2801).
 export async function quandoConta(app, scheda, selettore) {
   const { expect } = await import('@playwright/test');
   const codice = `(() => {
