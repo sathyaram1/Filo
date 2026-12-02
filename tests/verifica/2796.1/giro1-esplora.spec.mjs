@@ -32,6 +32,24 @@ test('identica a ogni giro: due chiamate, una richiesta', async ({ app }) => {
   expect(r.chiamate).toBeLessThanOrEqual(2);
 });
 
+test('foto e turno dopo: la stessa proposta ancora in attesa', async ({ app }) => {
+  test.setTimeout(120_000);
+  const { mkdirSync } = await import('node:fs');
+  mkdirSync('tests/.shots', { recursive: true });
+  const r = await giroSu(app, [{ text: 'Ti chiedo conferma.', toolCalls: [proposta('d1', { chiave: 'aggiornamenti_automatici', valore: false })] }]);
+  await r.chat.screenshot({ path: 'tests/.shots/2796.1-dopo-ripetuta.png' });
+  // Chiude il popup se aperto, la proposta resta come pulsante.
+  await r.chat.evaluate(() => { try { window.SN_CONFIRM_UI?._test?.click('cancel'); } catch (_) {} });
+  await r.chat.waitForTimeout(500);
+  const btnPrima = await r.chat.locator('.dash-action-btn-primary').count();
+  const r2 = await giroSu(app, [{ text: 'Ti chiedo conferma.', toolCalls: [proposta('d2', { chiave: 'aggiornamenti_automatici', valore: false })] }]);
+  await r2.chat.evaluate(() => { try { window.SN_CONFIRM_UI?._test?.click('cancel'); } catch (_) {} });
+  await r2.chat.waitForTimeout(500);
+  const btnDopo = await r2.chat.locator('.dash-action-btn-primary').count();
+  await r2.chat.screenshot({ path: 'tests/.shots/2796.1-turno-dopo.png' });
+  console.log('turno-dopo', JSON.stringify({ btnPrima, btnDopo, chiamate: r2.chiamate, righe: r2.righe }));
+});
+
 test('stessa modifica, valore scritto in altre forme', async ({ app }) => {
   test.setTimeout(120_000);
   const g = [false, 'false', 'spento', 'off'].map((v, i) => ({ text: 'Ti chiedo conferma.', toolCalls: [proposta(`b${i}`, { chiave: 'aggiornamenti_automatici', valore: v })] }));
