@@ -36,7 +36,7 @@ async function rigaSopraCella(app, n, atteso) {
     m.webContents.sendInputEvent({ type: 'mouseMove', x: c.x, y: c.y });
   }, c);
   let riga = '';
-  await expect.poll(async () => { riga = await nelMenu(app, `(document.querySelector('.nome') || {}).textContent || ''`); return riga; }, { timeout: 3000 }).not.toBe('');
+  await expect.poll(async () => { riga = await nelMenu(app, `(document.querySelector('.nome') || {}).textContent || ''`); return riga; }, { timeout: 3000 }).toBe(atteso);
   return riga;
 }
 
