@@ -338,6 +338,10 @@ function registerIpcHandlers() {
     require('./services/permessiPagine').aperturaScelta(event.sender, url, azione);
     event.returnValue = true;
   });
+  ipcMain.on('filo:collegamento-a-file', (event, url) => {
+    try { require('./services/aperturaRifiutata').collegamentoCliccato(event.sender, url); } catch (_) {}
+    event.returnValue = true;
+  });
   // #965 — il clic su un link «scarica» verso un file da avviso: vero se l'avviso lo ferma prima che parta.
   ipcMain.on('filo:scaricamento-scelto', (event, url, nome) => {
     let fermo = false;
