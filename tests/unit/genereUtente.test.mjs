@@ -26,7 +26,7 @@ const W = globalThis.SN_WALLET;
 // «da loggato».
 const AGG = 'pront|sicur|stanc|liber|sol|conness|accolt|entrat|arrivat';
 const GENERATE = new RegExp([
-  String.raw`(?<!\b(?:il|di|del|al|un)\s)\b(?:[Bb]envenut|[Bb]entornat|[Bb]entrovat)[oa]\b`,
+  String.raw`(?<!\b(?:[Ii]l|[Dd]i|[Dd]el|[Aa]l|[Uu]n)\s)\b(?:[Bb]envenut|[Bb]entornat|[Bb]entrovat)[oa]\b`,
   String.raw`(?:^|[.!?]\s+)(?:Pront|Sicur|Stanc|Entrat|Arrivat|Accolt|Conness)[oa]\b`,
   String.raw`\b(?:[Ss]ei|[Ee]ri|[Ss]arai|[Rr]esti|[Rr]imani)\s+(?:già\s+)?(?:[a-zàèéìòù]+(?:at|it|ut)|${AGG})[oa]\b`,
   String.raw`(?<!\b(?:Google|sito|siti|servizio|account)\s)\b(?:[Rr]esta|[Rr]estare|[Ee]ssere)\s+(?:entrat|uscit|conness|loggat|sloggat|collegat|tornat|arrivat)[oa]\b`,
