@@ -45,7 +45,7 @@ async function apri(app, testServer, openTab, { modello = false, traduce = false
     };
     globalThis.SN_PROVIDERS.completeWithFallback = finto;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = finto;
-  }, { modello, ragionato });
+  }, { modello, traduce, ragionato });
   await expect.poll(() => app.evaluate(() => globalThis.__filoDizionarioDiFilo.stato().fase), { timeout: 20_000 }).toBe('pronto');
   // Il sistema è davvero quello voluto: su uno italiano di serie il dizionario aveva solo l'italiano.
   expect(await app.evaluate(({ app: a }) => globalThis.__filoDizionarioDiFilo.scegli(a.getLocale()))).toEqual(serie);
