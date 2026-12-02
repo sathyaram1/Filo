@@ -288,6 +288,15 @@
     const s = pulisciPercorso(input);
     return /\\/.test(s) || /^(?:\.{1,2}[\\/]|[/~]|%[^%\s]+%|\$[a-z_]+)/i.test(s) || nomeDiFile(s);
   }
+  // Il punto finale di una frase («apri conto.pdf.») non è dell'indirizzo (#1318.3).
+  function senzaPuntoFinale(s) {
+    return String(s == null ? '' : s).trim().replace(/[.,;!?]+$/, '');
+  }
+  // Il percorso pulito di ciò che l'assistente chiede di aprire, se è un percorso; '' per tutto il resto.
+  function percorsoChiesto(input) {
+    const s = senzaPuntoFinale(input);
+    return sembraPercorso(s) ? pulisciPercorso(s) : '';
+  }
 
   // Quello che diventa un indirizzo scritto da un modello o dall'interfaccia di Filo: con uno schema vero si carica com'è,
   // il resto come lo legge la barra. «localhost:3000» e «nas.lan:5000» sembrano uno schema ma sono host e porta, e un
