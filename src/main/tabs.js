@@ -3364,7 +3364,7 @@ class TabManager {
   // Lo zoom ritrovato entrando in un sito (#1473): Filo l'ha rimesso da sé, e riportarlo al 100% prima di averlo toccato
   // lo disfa. Una pagina dello stesso sito nella stessa scheda è la stessa visita.
   _zoomDellaVisita(tab, wc, url) {
-    const ospite = /^https?:\/\//i.test(String(url || '')) ? ospiteDelloZoom(url) : '';
+    const ospite = ospiteDelSito(url);
     const livello = this._zoomDelSito(wc, ospite);
     const prima = tab._ospiteVisita;
     tab._ospiteVisita = ospite;
