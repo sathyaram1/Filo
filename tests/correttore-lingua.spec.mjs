@@ -185,23 +185,58 @@ test('«Ignora» su un refuso inglese non lo impara: è il refuso di una parola 
 });
 
 // Nelle caselle di una riga Filo non disegna segni: il tasto destro chiede al dizionario, nella lingua del testo.
-test('il tasto destro su una parola di una casella di una riga propone nella lingua del testo', async ({ app, openTab, testServer }) => {
-  const html = PAGINA.replace('</body>', '<input id="riga" style="display:block;width:900px;font:20px monospace;padding:0 4px;border:1px solid #888"></body>');
-  const page = await apri(app, testServer, openTab, { html });
-  const testo = 'i honestly think the rate is seeng a slowdown';
+const CASELLA = PAGINA.replace('</body>', '<input id="riga" style="display:block;width:900px;font:20px monospace;padding:0 4px;border:1px solid #888"></body>');
+const RIGA = 'i honestly think the rate is seeng a slowdown';
+
+async function tastoDestroSuSeeng(page) {
   await page.locator('#riga').click();
-  await batti(page, testo);
+  await batti(page, RIGA);
   const x = await page.evaluate((t) => {
     const c = document.createElement('canvas').getContext('2d');
     c.font = '20px monospace';
     return c.measureText(t.slice(0, t.indexOf('seeng') + 2)).width;
-  }, testo);
+  }, RIGA);
   const b = await page.locator('#riga').boundingBox();
   await page.mouse.click(b.x + 5 + x, b.y + b.height / 2, { button: 'right' });
   const menu = menuDi(page);
   await expect(menu.primaCorrezione).toBeVisible({ timeout: 5000 });
-  await expect(menu.primaCorrezione).not.toHaveText(/ginseng/i);
-  await expect(menu.primaCorrezione).not.toBeEmpty();
+  return menu.primaCorrezione;
+}
+
+test('il tasto destro su una parola di una casella di una riga propone nella lingua del testo', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, testServer, openTab, { html: CASELLA });
+  const prima = await tastoDestroSuSeeng(page);
+  await expect(prima).not.toHaveText(/ginseng/i);
+  await expect(prima).not.toBeEmpty();
+});
+
+// #2756.2 — col modello acceso il tasto destro chiede al modello: la lingua parte con la domanda, e una correzione
+// tradotta lo stesso non arriva nel menu.
+test('il controllo chiesto col tasto destro manda la lingua al modello e non propone la sua traduzione', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, testServer, openTab, { html: CASELLA, modello: true, traduce: true });
+  const inizio = Date.now();
+  const prima = await tastoDestroSuSeeng(page);
+  const chiesta = () => app.evaluate(() => globalThis.__rapide.find((t) => t.includes('chiesta col tasto destro')) || '');
+  await expect.poll(chiesta, { timeout: 8000 }).toContain('[seeng]');
+  console.log(`[misura] risposta del modello ${Date.now() - inizio} ms dopo l'inizio della scrittura`);
+  expect(await chiesta()).toContain('Il testo è scritto in inglese');
+  // Il menu si aggiorna appena arriva la risposta: si lascia il tempo di farlo.
+  await page.waitForTimeout(1000);
+  const inglesi = await app.evaluate(() => globalThis.__filoDizionarioDiFilo.proposte('seeng', 'en'));
+  expect(inglesi.length).toBeGreaterThan(0);
+  await expect(prima).not.toHaveText(/vedendo/);
+  await expect(prima.locator('.sn-menu-correction-main')).toHaveText(inglesi[0]);
+});
+
+// #2756.2 — la lingua si decideva per riga intera: la frase italiana in una riga inglese riceveva «mandatory».
+test('il refuso di una frase italiana in una riga con frasi inglesi riceve proposte italiane', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, testServer, openTab);
+  await page.locator('#it').click();
+  await batti(page, 'ieri sono andatto al cinema. The ending was great but the middle was really slow and I think they could have cut it ');
+  const segno = segniDi(page, '.sn-spell-overlay .sn-errore', { hasText: 'andatto' });
+  await expect(segno).toHaveCount(1, { timeout: 8000 });
+  // «mandatory» contiene «andato»: si guarda la parola intera.
+  await expect(await primaProposta(page, segno)).toHaveText(/(^|\s)andato(\s|▸|$)/);
 });
 
 test('il controllo ragionato riceve la lingua del testo', async ({ app, openTab, testServer }) => {
