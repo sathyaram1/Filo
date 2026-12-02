@@ -30,8 +30,8 @@ const QUI = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Dalla copia fissata degli strumenti git e i marcatori del giro stanno nel progetto che la copia ricorda (#2340.2).
 const ROOT = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : (pinnedRepoRoot() || QUI);
 
-// Lo stesso tetto del server (functions/src/routine/accensioni.js, ORDINE_MAX): oltre si rifiuta col numero.
-export const ORDINE_MAX = 2000;
+// Lo stesso tetto del server (functions/src/routine/manutentoreRegole.js, ORDINE_MAX, #2823): oltre si rifiuta col numero.
+export const ORDINE_MAX = 200;
 
 /**
  * «812, #815,C-12,815.2» → { ok, numeri } senza doppioni nell'ordine dato, o { ok:false, motivo }: numeri di feedback e,
