@@ -113,7 +113,7 @@ test('una proposta già in attesa non riparte, anche se la copia arriva nello st
     return esiti;
   };
   const spegni = (id) => ({ id, type: 'IMPOSTA_PREFERENZA', chiave: 'aggiornamenti_automatici', valore: 'spento', _callId: id });
-  const primo = await giro([spegni('a1'), spegni('a2')]);
+  const primo = await giro([spegni('a1'), spegni('a2')], { insieme: true });
   assert.deepEqual(primo.map((e) => !!e.res.ripetuta), [false, true], 'la copia nello stesso giro è riconosciuta dopo l\'esito');
   assert.equal(P.soloRipetute(primo), false);
   assert.equal(P.chiudeIlTurno(primo), true, 'una proposta e la sua copia: il turno non ha niente da aggiungere');
