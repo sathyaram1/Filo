@@ -1502,6 +1502,13 @@ export function rigaConsegnaSospesa(r) {
     : `esito ignoto (${motivoRifiuto(r) || 'nessuna risposta'}): la decisione può essere registrata o no`;
 }
 
+/** Come chiude la riga di un passaggio di stato chiesto da dispatch: avvenuto solo se il server l'ha registrato. PURA. */
+export function esitoDelPassaggio(r, stato) {
+  if (r && r.outcome === 'ok') return `→ ${stato}`;
+  if (r && (r.esitoIgnoto || r.guastoGithub)) return `→ ${stato} non confermato: ${rigaConsegnaSospesa(r)}`;
+  return `→ ${stato} NON registrato (${(r && motivoRifiuto(r)) || 'nessuna risposta'})`;
+}
+
 /** Una consegna di `--record-*` non registrata per un guasto, con l'istruzione sola dei casi che ce l'hanno. PURA. */
 export function consegnaNonRegistrata(cosa, sent) {
   return { rejected: true, serverDown: true, message: testoGuasto(cosa, sent), sospesa: (sent && sent.sospesa) || '' };
