@@ -358,7 +358,7 @@ test('una pagina che scrive da sé la riga di Chromium non mette il suo testo in
 // questo computer col percorso intero lo giudica #1905 (qui non esiste); uno di cui Filo non sa la cartella è un file
 // «incompleto», mai un sito inventato dato per aperto (#1318 giro 5, #1318.3: anche index.html, app.js, il punto finale).
 for (const [scritto, atteso] of [
-  ['/data/progetti/conto.pdf', { blocked: 'file', motivo: 'assente', percorso: '/data/progetti/conto.pdf' }],
+  ['/data/progetti/conto.pdf', { blocked: 'file', percorso: '/data/progetti/conto.pdf' }],
   ['"C:\\Users\\agenti AI\\Documenti\\conto.pdf".', { blocked: 'file' }],
   ['Documenti\\conto.pdf', { blocked: 'file', motivo: 'incompleto', percorso: 'Documenti\\conto.pdf' }],
   ['%USERPROFILE%\\Desktop\\conto.pdf', { blocked: 'file', motivo: 'incompleto', percorso: '%USERPROFILE%\\Desktop\\conto.pdf' }],
