@@ -79,7 +79,7 @@ test('l\'incognito ha una memoria sua: non prende lo zoom delle finestre normali
   await expect.poll(() => app.evaluate(({ BrowserWindow }) =>
     !!BrowserWindow.getAllWindows().find((w) => w._filoIncognito && w._filoTabs)), { timeout: 10_000 }).toBe(true);
   const apriInIncognito = (url) => app.evaluate(({ BrowserWindow }, u) =>
-    BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.openTab(u, { activate: true }).then(() => true), url);
+    Promise.resolve(BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.openTab(u, { activate: true })).then(() => true), url);
 
   const i1 = testServer.html(PAGINA(7));
   await apriInIncognito(i1);
