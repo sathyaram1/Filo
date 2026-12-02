@@ -217,12 +217,15 @@ function inSessioneDiFile(wc) {
 }
 
 // Da chiamare prima di caricare il file, da ogni strada che lo apre: dà la partizione della scheda nuova, o null.
-function concedi(input) {
+// `come`: la partizione della scheda da cui viene (collegamento, copia); se quella legge il file, la nuova legge lo stesso.
+function concedi(input, { come = null } = {}) {
   const percorso = percorsoDi(input);
   if (!percorso || require('./documentRead').percorsoDiRete(percorso)) return null;
+  const madre = come ? concessioni.get(come) : null;
   progressivo += 1;
   const partizione = `${PARTIZIONE}:${progressivo}`;
-  concessioni.set(partizione, concessioneDi(percorso));
+  concessioni.set(partizione, madre && permesso(madre, percorso)
+    ? { cartelle: [...madre.cartelle], file: new Set(madre.file) } : concessioneDi(percorso));
   preparaSessione(partizione);
   return partizione;
 }
