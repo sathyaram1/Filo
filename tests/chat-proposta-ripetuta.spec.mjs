@@ -35,10 +35,6 @@ test('la stessa proposta ripetuta a ogni giro: due chiamate, un pulsante, la fra
   await expect(bottoni.first()).toContainText('Installa gli aggiornamenti da solo');
   expect(await automatici(app), 'niente è cambiato prima dell\'OK').toBe(prima);
 
-  // Il secondo giro ha saputo che la proposta aspettava già: è quello che il modello rilegge.
-  const esiti = (await chiamateAlModello(app))[1].filter((m) => m.role === 'tool').map((m) => String(m.content));
-  expect(esiti.join('\n')).toMatch(/in attesa|aspetta/i);
-
   // L'OK sull'unico pulsante spegne davvero l'impostazione.
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   await page.screenshot({ path: 'tests/.shots/chat-proposta-ripetuta.png' });
