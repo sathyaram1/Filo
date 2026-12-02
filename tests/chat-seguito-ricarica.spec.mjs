@@ -245,26 +245,96 @@ async function timerConSeguito(app, page, { lettoPrima }) {
   if (!lettoPrima) expect(chiamate[1]).toContain('mentre lavoravi');
 }
 
+// I cambi chiesti alla rete prima del modello, rallentati: il seguito entra già nella prima chiamata.
+async function cambiLenti(app) {
+  await app.evaluate(() => {
+    globalThis.__fetchPrimaDeiCambi = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      if (/frankfurter/.test(String(url))) {
+        await new Promise((ok) => setTimeout(ok, 1_500));
+        return new Response(JSON.stringify({ base: 'EUR', date: '2026-11-04', rates: { USD: 1.08 } }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      return globalThis.__fetchPrimaDeiCambi(url, init);
+    };
+  });
+}
+const reteDiPrima = (app) => app.evaluate(() => { if (globalThis.__fetchPrimaDeiCambi) globalThis.fetch = globalThis.__fetchPrimaDeiCambi; });
+
+async function domandaESeguito(page, domanda) {
+  await page.locator('#input').fill(domanda);
+  await page.locator('#input').press('Enter');
+  await expect(page.locator('#stopBtn')).toBeVisible({ timeout: 5_000 });
+  await page.locator('#input').fill('e poi dimmi che ore sono');
+  await page.locator('#input').press('Enter');
+}
+
 test('formato vecchio: un seguito letto prima della prima chiamata riceve la risposta dopo un comando secco', async ({ app, shell, openTab }) => {
   test.setTimeout(60_000);
   try {
-    await app.evaluate(() => {
-      globalThis.__fetchPrimaDeiCambi = globalThis.fetch;
-      globalThis.fetch = async (url, init) => {
-        if (/frankfurter/.test(String(url))) {
-          await new Promise((ok) => setTimeout(ok, 1_500));
-          return new Response(JSON.stringify({ base: 'EUR', date: '2026-11-04', rates: { USD: 1.08 } }), { status: 200, headers: { 'content-type': 'application/json' } });
-        }
-        return globalThis.__fetchPrimaDeiCambi(url, init);
-      };
-    });
+    await cambiLenti(app);
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
     await configureModel(app);
     await copione(app, [{ testo: TIMER_NEL_TESTO }, { testo: 'Timer messo, e sono le cinque.' }]);
     const page = await openTab('filo://newtab/');
     await timerConSeguito(app, page, { lettoPrima: true });
   } finally {
-    await app.evaluate(() => { if (globalThis.__fetchPrimaDeiCambi) globalThis.fetch = globalThis.__fetchPrimaDeiCambi; });
+    await reteDiPrima(app);
+    await ripristina(app);
+  }
+});
+
+// #2173.2 — Il seguito ha un giro solo: un modello che riscrive le azioni nel testo anche dopo averlo letto non fa
+// ripartire il turno (e il timer) fino al tetto dei giri.
+test('formato vecchio: il modello che riscrive il comando anche al secondo passo chiude il turno lì', async ({ app, shell, openTab }) => {
+  test.setTimeout(60_000);
+  try {
+    await cambiLenti(app);
+    await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+    await configureModel(app);
+    const timerDiNuovo = JSON.stringify({ text: 'Timer messo, e sono le cinque.', actions: [{ type: 'TIMER', secondi: 120, etichetta: 'Pasta' }] });
+    // L'ultimo passo del copione si ripete: senza il freno ogni chiamata rifarebbe il timer.
+    await copione(app, [{ testo: TIMER_NEL_TESTO }, { testo: timerDiNuovo }]);
+    const page = await openTab('filo://newtab/');
+    await domandaESeguito(page, 'metti un timer di due minuti');
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'sono le cinque' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 10_000 });
+    const chiamate = await app.evaluate(() => globalThis.__messaggi.map((m) => JSON.stringify(m)));
+    expect(chiamate).toHaveLength(2);
+    expect(chiamate[0]).toContain('e poi dimmi che ore sono');
+    await page.waitForTimeout(1_500);
+    expect(await app.evaluate(() => globalThis.__messaggi.length)).toBe(2);
+  } finally {
+    await reteDiPrima(app);
+    await ripristina(app);
+  }
+});
+
+// #2173.2 — Un'azione che aspetta la conferma non chiude il turno se il seguito non ha ancora avuto risposta: la
+// seconda chiamata sa che la conferma è in corso, e l'azione resta da confermare.
+test('formato vecchio: un comando da confermare seguito da «e poi dimmi che ore sono» riceve la risposta al seguito', async ({ app, shell, openTab }) => {
+  test.setTimeout(60_000);
+  try {
+    await cambiLenti(app);
+    await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+    await configureModel(app);
+    // A Conservativo un cambio di impostazione chiede l'OK.
+    await livelloAutonomia(app, 'conservativo');
+    const stileNelTesto = JSON.stringify({ text: '', actions: [{ type: 'IMPOSTA_PREFERENZA', chiave: 'stile_agente', valore: 'Rispondi in breve.' }] });
+    await copione(app, [{ testo: stileNelTesto }, { testo: 'Te lo chiedo, e sono le cinque.' }]);
+    const page = await openTab('filo://newtab/');
+    await domandaESeguito(page, 'rispondimi in breve da ora in poi');
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'sono le cinque' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 10_000 });
+    const chiamate = await app.evaluate(() => globalThis.__messaggi.map((m) => JSON.stringify(m)));
+    expect(chiamate).toHaveLength(2);
+    expect(chiamate[0]).toContain('e poi dimmi che ore sono');
+    expect(chiamate[1]).toContain('e poi dimmi che ore sono');
+    expect(chiamate[1]).toContain('In attesa della conferma');
+    await expect(page.locator('.dash-bubble-filo .dash-action-btn-primary').first()).toBeVisible();
+    expect(await app.evaluate(() => globalThis.SN_STORAGE.getSettings().then((s) => s.agentStyle || ''))).toBe('');
+    await page.screenshot({ path: 'tests/.shots/chat-seguito-conferma.png' });
+  } finally {
+    await reteDiPrima(app);
     await ripristina(app);
   }
 });
