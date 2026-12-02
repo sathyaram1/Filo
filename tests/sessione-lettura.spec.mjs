@@ -69,6 +69,53 @@ async function primaSessione(app) {
 
 const posizione = (pagina) => pagina.evaluate(() => Math.round(scrollY / (document.documentElement.scrollHeight - innerHeight) * 100));
 
+// Le pagine del server di prova hanno tutte lo stesso host: qui la scheda si cerca per indirizzo.
+const schedaPer = (app, url) => app.evaluate(async ({ BrowserWindow }, u) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)?._filoTabs;
+  const t = tm && tm.tabs.find((x) => x.url === u);
+  if (!t) return null;
+  const [giudizio] = await tm._gatherTriageInput([t]);
+  return { id: t.id, scrollPct: giudizio.scrollPct };
+}, url);
+
+// Ogni pagina aperta su quell'indirizzo arriva al punto atteso (una copia e l'originale sono due pagine).
+async function tutteAl(app, url, atteso, quante = 1) {
+  await expect.poll(() => app.windows().filter((w) => w.url() === url).length, { message: `${quante} pagine su ${url}` }).toBe(quante);
+  for (const w of app.windows().filter((x) => x.url() === url)) {
+    await w.waitForLoadState('load');
+    await expect.poll(() => posizione(w), { message: `la pagina deve ripartire da ${atteso}%` }).toBeGreaterThanOrEqual(atteso - 3);
+    expect(await posizione(w)).toBeLessThanOrEqual(atteso + 3);
+  }
+}
+
+// Ferma in cima: aspetta anche il secondo tentativo del ritorno al punto, mezzo secondo dopo il caricamento.
+async function inCima(app, url) {
+  const w = await aspettaFinestra(app, (x) => x.url() === url, `la pagina ${url}`);
+  await w.waitForLoadState('load');
+  await new Promise((r) => setTimeout(r, 1500));
+  expect(await posizione(w), 'la pagina nuova non deve saltare al punto della pagina di prima').toBe(0);
+}
+
+// Apre l'articolo e lo porta a metà, come una lettura; torna fin dove Filo sa che è arrivata.
+async function leggiAMeta(app, shell, url) {
+  await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
+  const pagina = await aspettaFinestra(app, (w) => w.url() === url, 'l’articolo');
+  await pagina.waitForLoadState('load');
+  await pagina.evaluate(() => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) / 2));
+  await expect.poll(async () => (await schedaPer(app, url))?.scrollPct, { message: 'Filo deve sapere che è a metà' })
+    .toBeGreaterThanOrEqual(40);
+  return (await schedaPer(app, url)).scrollPct;
+}
+
+async function riavvia(app, userData, shell) {
+  await shell.evaluate(() => window.filoShell.tabs.open('filo://newtab/'));
+  await new Promise((r) => setTimeout(r, 1000));
+  await chiudiApp(app);
+  const nuova = await lancia(userData);
+  await primaFinestra(nuova);
+  return nuova;
+}
+
 test('un articolo letto a metà riparte da lì dopo il riavvio, e la pulizia lo sa', async ({ testServer }) => {
   test.setTimeout(120_000);
   const url = testServer.html(ARTICOLO);
