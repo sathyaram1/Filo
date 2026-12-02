@@ -267,14 +267,27 @@
     const posta = senzaIncarti(s);
     return POSTA_NUDA.test(posta) ? `mailto:${posta}` : '';
   }
-  // Un nome di file da solo: estensioni di documenti, che non sono domini che si visitano. Fuori quelle che sono anche
-  // siti veri (obsidian.md, bun.sh, docs.rs).
-  const NOME_DI_FILE = /^[^/\\:?#@<>"|*]+\.(?:pdf|docx?|docm|xlsx?|xlsm|pptx?|od[tspg]|rtf|txt|csv|tsv|json|xml|ya?ml|ini|log|jpe?g|png|gif|webp|heic|bmp|tiff?|svg|psd|mp3|wav|flac|m4a|ogg|mp4|mov|avi|mkv|webm|zip|rar|7z|tar|gz|exe|msi|dmg|apk|iso|epub)$/i;
+  // Un nome da solo è un sito se finisce con un dominio di primo livello vero (obsidian.md, bun.sh, docs.rs) o è un nome
+  // della rete di casa; altrimenti è un file (index.html, app.js, conto.pdf) (#1318.3). Elenco dei domini: la Public
+  // Suffix List di stessoSito.js, non un elenco di estensioni. zip e mov sono domini veri ma quasi sempre file.
+  const TLD_DA_FILE = new Set(['zip', 'mov']);
+  const NOME_CON_ESTENSIONE = /^[^/\\:?#@<>"|*\s]+\.([a-z][a-z0-9-]{0,62})$/i;
+  function primoLivelloVero(etichetta) {
+    let S = global.SN_STESSO_SITO;
+    if (!S && typeof require === 'function') { try { S = require('./stessoSito.js'); } catch (_) { S = null; } }
+    return !!(S && S.dominioDiPrimoLivello && S.dominioDiPrimoLivello(etichetta));
+  }
+  function nomeDiFile(s) {
+    const m = NOME_CON_ESTENSIONE.exec(s);
+    if (!m || isLocalHost(s)) return false;
+    const fine = m[1].toLowerCase();
+    return TLD_DA_FILE.has(fine) || !primoLivelloVero(fine);
+  }
   // Ha la forma di un percorso anche dove Filo non sa dove porta: relativo, con una variabile, con le barre di Windows,
   // o un nome di file da solo.
   function sembraPercorso(input) {
     const s = pulisciPercorso(input);
-    return /\\/.test(s) || /^(?:\.{1,2}[\\/]|[/~]|%[^%\s]+%|\$[a-z_]+)/i.test(s) || NOME_DI_FILE.test(s);
+    return /\\/.test(s) || /^(?:\.{1,2}[\\/]|[/~]|%[^%\s]+%|\$[a-z_]+)/i.test(s) || nomeDiFile(s);
   }
 
   // Quello che diventa un indirizzo scritto da un modello o dall'interfaccia di Filo: con uno schema vero si carica com'è,
