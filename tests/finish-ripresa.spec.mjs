@@ -68,15 +68,19 @@ function alberoConDueSpec(secondo) {
 }
 
 // Lo stesso lancio del controllo: spec a lotti, memoria dei verdi sulla punta della cartella.
-function scriptLancio(dir) {
+// `tetto`: il tetto del lancio (#2777) scaduto appena parte, a lotti di uno spec: corre il primo lotto e si ferma.
+function scriptLancio(dir, { tetto = false } = {}) {
   const s = join(dir, 'lancia.mjs');
   writeFileSync(s, [
     `import { runSpecsALotti, memoriaSpecVerdi } from ${JSON.stringify(pathToFileURL(FINISH).href)};`,
+    `import { apriTetto } from ${JSON.stringify(pathToFileURL(TETTO).href)};`,
     "import { execFileSync } from 'node:child_process';",
     `const dir = ${JSON.stringify(dir)};`,
     "const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).trim();",
-    `const ok = runSpecsALotti(['tests/a-verde', 'tests/b-altro'], 'prova', { dir, moduli: ${JSON.stringify(MODULI)} }, memoriaSpecVerdi(dir, sha));`,
+    `const tetto = ${tetto ? 'Object.assign(apriTetto(0.001), { specPerLotto: 1 })' : 'null'};`,
+    `const ok = runSpecsALotti(['tests/a-verde', 'tests/b-altro'], 'prova', { dir, moduli: ${JSON.stringify(MODULI)} }, memoriaSpecVerdi(dir, sha), () => {}, tetto);`,
     'process.stdout.write(`ESITO ${ok ? "verde" : "rosso"}\\n`);',
+    'if (tetto) process.stdout.write(`RIMASTI ${tetto.rimasti.join(",")}\\n`);',
   ].join('\n'));
   return s;
 }
