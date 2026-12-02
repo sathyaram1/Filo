@@ -66,6 +66,19 @@ test('nella stessa scheda: andato su un altro sito e tornato, lo zoom del sito t
   await expect.poll(() => percentualeSu(app, ritorno)).toBe(150);
 });
 
+test('una scheda riaperta o duplicata col suo zoom non muove le altre schede dello stesso sito', async ({ app, openTab, testServer }) => {
+  const d = await apri(openTab, testServer, 1, { pubblico: true });
+  expect(await percentualeSu(app, d.url)).toBe(100);
+  // La strada di «Duplica» e della scheda riaperta: lo zoom arriva con la scheda, non dalla memoria del sito.
+  const copia = testServer.html(PAGINA(2), { pubblico: true });
+  await app.evaluate(({ BrowserWindow }, u) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    return Promise.resolve(tm.openTab(u, { activate: true, restoreZoomLevel: 2, allowDuplicate: true })).then(() => true);
+  }, copia);
+  await expect.poll(() => percentualeSu(app, copia), { timeout: 10_000 }).toBe(144);
+  expect(await percentualeSu(app, d.url)).toBe(100);
+});
+
 test('l\'incognito ha una memoria sua: non prende lo zoom delle finestre normali e non lo lascia a loro', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const a = await apri(openTab, testServer, 1);
