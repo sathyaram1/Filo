@@ -206,13 +206,13 @@ test('una carta di destra lasciata sul «+» ci va, lasciata su un posto ci va, 
 test('a parole una voce del computer si nasconde e si rimette; nascosta, per Filo sta nel «+», e spostata torna a vedersi', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await casa(app);
-  // L'esito che il modello legge dopo la mossa: «Eseguita: {…}».
+  // L'esito che il modello legge dopo la mossa. Dove sta ogni app glielo dice l'esito di una mossa da riprovare: lo si
+  // chiede con un nome che non c'è.
   const esito = async () => {
     const chiamate = await chiamateAlModello(app);
     const msgs = chiamate[chiamate.length - 1] || [];
     const t = [...msgs].reverse().find((m) => m.role === 'tool');
-    const testo = t ? String(t.content) : '';
-    return JSON.parse(testo.slice(testo.indexOf('{'), testo.lastIndexOf('}') + 1));
+    return t ? String(t.content) : '';
   };
   const visibile = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).homeSistema.batteria);
   const scambio = async (argomenti, testo) => {
@@ -221,13 +221,18 @@ test('a parole una voce del computer si nasconde e si rimette; nascosta, per Fil
     await page.locator('#sendBtn').click();
     await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBe(2);
   };
+  const disposizione = async () => {
+    await scambio({ operazione: 'sposta', carta: 'la carta del gelato', posto: 3 }, 'sposta la carta del gelato');
+    return esito();
+  };
 
   await scambio({ operazione: 'togli', carta: 'batteria' }, 'togli la batteria dalla home');
   await expect(cella(page, 'batteria')).toHaveCount(0);
   expect(await visibile()).toBe(false);
   await expect(page.locator('#altroPiu')).toHaveText(/1/);
-  const nascosta = JSON.stringify(await esito());
+  const nascosta = await disposizione();
   expect(nascosta).toMatch(/"altro":\["Batteria"\]/);
+  expect(nascosta).toMatch(/"griglia":\[/);
   expect(nascosta).not.toMatch(/"griglia":\[[^\]]*"Batteria"/);
 
   await scambio({ operazione: 'rimetti', carta: 'batteria' }, 'rimetti la batteria');
