@@ -92,8 +92,7 @@ barra, sessione salvata e ricarica.
 Per la chat una scheda di file vale come un sito (`schedaDiFile` in `handlersComuni.js`): la lettura la trova per
 percorso e la legge dal DOM, testo degli script compreso; un file non aperto non si legge così (né dal disco né dalla
 rete), ma coi documenti. Le azioni solo web (proxy, salva per dopo, cerca immagine) la rifiutano invece di ripiegare
-sull'ultimo sito. L'apertura dalla chat cerca il percorso con la stessa tolleranza della lettura dei documenti
-(`giudica(..., { tollerante: true })`): un file trovato con un altro nome non è scritto dall'utente e chiede l'OK.
+sull'ultimo sito.
 
 ## Una pagina del computer chiede come un sito
 
