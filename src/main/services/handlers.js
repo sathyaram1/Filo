@@ -212,19 +212,26 @@ async function eseguiAzioneFilo(action, {
   }
 
   // Un file del computer (#1905): si sa prima del gate se si apre, e col percorso non scritto dall'utente chiede il
-  // suo OK. `_fileDelComputer` e `_fileNonScritto` li scrive solo questo punto, mai l'LLM.
+  // suo OK. `_fileDelComputer`, `_fileRichiesto` e `_fileNonScritto` li scrive solo questo punto, mai l'LLM.
   if (type === 'NAVIGA') {
     delete action._fileDelComputer;
+    delete action._fileRichiesto;
     delete action._fileNonScritto;
     const indirizzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
     if (globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) {
       const FileDelComputer = require('./fileDelComputer');
+      // L'assistente sopra una pagina vive nel DOM del sito, che può scrivergli le parole e premergli i bottoni: non
+      // tocca nemmeno il disco per guardare.
+      if (assistente) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'assistente', percorso: FileDelComputer.percorsoDi(indirizzo) || indirizzo } };
       const g = await FileDelComputer.giudica(indirizzo);
-      // L'assistente sopra una pagina vive nel DOM del sito, che può scrivergli le parole e premergli i bottoni.
-      if (assistente) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'assistente', percorso: g.percorso } };
-      if (!g.ok) return { executed: false, kept: true, output: { blocked: 'file', motivo: g.motivo, percorso: g.percorso } };
+      if (!g.ok) {
+        const altri = g.ambigui ? { ambigui: g.ambigui } : {};
+        return { executed: false, kept: true, output: { blocked: 'file', motivo: g.motivo, percorso: g.percorso, ...altri } };
+      }
       action._fileDelComputer = g.percorso;
-      if (!FileDelComputer.scrittoDallUtente(g.percorso, parole)) action._fileNonScritto = true;
+      if (g.richiesto) action._fileRichiesto = g.richiesto;
+      // Il nome quasi giusto l'ha scritto l'utente se ha scritto quello chiesto: il file preso è l'unico che gli somiglia.
+      if (!FileDelComputer.scrittoDallUtente(g.richiesto || g.percorso, parole)) action._fileNonScritto = true;
     }
   }
 
