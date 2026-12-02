@@ -212,11 +212,12 @@
   }
 
   // Clic su Editor: con una bozza nel campo, la bozza diventa un documento nuovo e il campo si svuota; senza, falso
-  // (l'Editor si apre come sempre). Il testo lascia il campo solo quando il main l'ha preso.
+  // (l'Editor si apre come sempre). Il testo lascia il campo quando l'editor che lo mostra viene davanti: prima non si
+  // vedrebbe da nessuna parte.
   function apri() {
     const testo = d.input.value;
     if (!testo.trim()) return false;
-    if (inCorso) return true;
+    if (inCorso || attesa) return true;
     inCorso = true;
     const ms = durata();
     const da = nelCampo();
@@ -224,10 +225,35 @@
     Promise.resolve(d.send({ type: MSG.EDITOR_DAL_CAMPO, testo, sfondo, velo: ms > 0 })).then((r) => {
       inCorso = false;
       if (!r || !r.ok) { d.apriEditor(); return; }
-      if (d.input.value === testo) d.svuota();
+      const a = { id: r.id, testo };
+      a.timer = setTimeout(() => { if (attesa === a) attesa = null; }, ATTESA_MAX_MS);
+      attesa = a;
       if (ms > 0) cresce(r.id, testo, da);
     }, () => { inCorso = false; d.apriEditor(); });
     return true;
+  }
+
+  function finita(id) {
+    if (!attesa || attesa.id !== id) return null;
+    const a = attesa;
+    clearTimeout(a.timer);
+    attesa = null;
+    return a;
+  }
+
+  // Il testo è nel documento: lascia il campo. Senza editor davanti (chiuso mentre arrivava, o l'utente è andato
+  // altrove) il velo non ha dove finire, e si toglie.
+  function esito(id, avanti) {
+    const a = finita(id);
+    if (a && d.input.value === a.testo) d.svuota();
+    if (!avanti && velo && velo.id === id) togli();
+  }
+
+  // L'editor non l'ha presa: torna nel campo, se non c'è già.
+  function resa(id, testo) {
+    const a = finita(id);
+    if (velo && velo.id === id) togli();
+    if (!a || d.input.value !== a.testo) d.riempi(testo);
   }
 
   function riceviGeometria(id, g) {
