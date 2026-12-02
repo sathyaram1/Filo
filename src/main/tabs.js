@@ -3768,6 +3768,8 @@ class TabManager {
       if (typeof tab.restoreScrollPct !== 'number') return;
       const pct = Math.max(0, Math.min(100, tab.restoreScrollPct));
       tab.restoreScrollPct = null; // applica una volta sola
+      // Un'altra pagina arrivata prima che finisse quella da rimettere non salta al punto di quella (#349.4).
+      if (!sullaPaginaNata(tab)) return;
       const js = `(()=>{try{const d=document.documentElement;const max=(d.scrollHeight||0)-window.innerHeight;if(max>0)window.scrollTo(0,max*${pct}/100);}catch(e){}})()`;
       const run = () => { try { wc.executeJavaScript(js, false).catch(() => {}); } catch (_) {} };
       run();
