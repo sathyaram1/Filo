@@ -109,8 +109,9 @@ test.only('esplora: Ctrl+clic su un Word e trascinamento sulla barra delle sched
   const v2 = app.windows().find((w) => w.url().startsWith('filo://shell/avvisi.html'));
   console.log('dopo docx ctrl:', v2 ? await v2.locator('.shell-notif.show').allTextContents() : [], await schede(app));
   await attiva(app, id);
-  await p.locator('#doc').click();
-  await new Promise((ok) => setTimeout(ok, 2000));
+  await p.locator('#doc').click({ noWaitAfter: true });
+  await new Promise((ok) => setTimeout(ok, 4000));
+  console.log('url indice dopo clic:', p.url());
   const v3 = app.windows().find((w) => w.url().startsWith('filo://shell/avvisi.html'));
   console.log('dopo docx clic:', v3 ? await v3.locator('.shell-notif.show').allTextContents() : [], await schede(app));
   const scaricati = await app.evaluate(({ BrowserWindow }) => {
