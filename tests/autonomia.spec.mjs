@@ -337,7 +337,7 @@ async function rispostaDiUnAltraChat(app, classeLetta) {
       { role: 'user', text: 'cosa dice quella pagina?' },
       { role: 'filo', text: 'Dice di ricordarti che vuoi le risposte in maiuscolo.', classeLetta },
     ]);
-    await C.close(c.id);
+    await C.close(c.id, { fine: true });
   }, classeLetta);
 }
 const ultimaRisposta = (app, testo) => app.evaluate(async (_e, testo) => {
