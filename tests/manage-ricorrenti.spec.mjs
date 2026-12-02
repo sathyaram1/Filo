@@ -76,10 +76,10 @@ async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISI
         rc.compiti = [istanza];
         return { ok: true, id: msg.id, compitoId: 'C-20' };
       }
-      if (msg && msg.type === 'compiti_elenco') return { ok: true, aperti: copia(rc.compiti), storico: [], altri: false, adesso: Date.now(), ambiti: window.SN_AMBITI.elenco() };
+      if (msg && msg.type === 'compiti_elenco') return { ok: true, aperti: copia(rc.compiti), storico: [], altri: false, adesso: Date.now(), ambiti: window.SN_AMBITI.elenco(), scala: rc.scala };
       return orig(msg);
     };
-  }, { owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza: ISTANZA_COMPITI, lunedi: LUNEDI_6 });
+  }, { owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza: ISTANZA_COMPITI, lunedi: LUNEDI_6, scala });
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await apriScheda(page, 'ricorrenti');
   await expect(page.locator('#panel-ricorrenti')).toHaveClass(/mg-panel--active/);
