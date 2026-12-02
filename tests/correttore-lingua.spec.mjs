@@ -235,8 +235,8 @@ test('il refuso di una frase italiana in una riga con frasi inglesi riceve propo
   await batti(page, 'ieri sono andatto al cinema. The ending was great but the middle was really slow and I think they could have cut it ');
   const segno = segniDi(page, '.sn-spell-overlay .sn-errore', { hasText: 'andatto' });
   await expect(segno).toHaveCount(1, { timeout: 8000 });
-  // «mandatory» contiene «andato»: si guarda la parola intera.
-  await expect((await primaProposta(page, segno)).locator('.sn-menu-correction-main')).toHaveText('andato');
+  // «mandatory» contiene «andato»: si guarda la parola intera, seguita dal suo motivo («Il dizionario…»).
+  await expect((await primaProposta(page, segno)).locator('.sn-menu-correction-main')).toHaveText(/^\s*andato(?!\p{Ll})/u);
 });
 
 test('il controllo ragionato riceve la lingua del testo', async ({ app, openTab, testServer }) => {
