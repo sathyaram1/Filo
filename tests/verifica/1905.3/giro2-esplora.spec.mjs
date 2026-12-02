@@ -169,8 +169,10 @@ test('esplora: percorsi con sviste, apertura contro lettura', async ({ app }) =>
   for (const scritto of casi) {
     const parole = `aprimi ${scritto}`;
     const r = await execAction(app, { type: 'NAVIGA', url: scritto }, { parole });
-    const lettura = await execAction(app, { type: 'LEGGI_DOCUMENTO', percorso: scritto.startsWith('file:') ? decodeURIComponent(new URL(scritto).pathname) : scritto }, { parole: `leggimi ${scritto}` });
-    log('toll', scritto, { ex: r.executed, nc: r.needsConfirm, out: r.output, desc: JSON.stringify(r.describe || '').slice(0, 160) },
+    const lettura = await execAction(app, { type: 'LEGGI_DOCUMENTO', percorso: scritto.startsWith('file:') ? decodeURIComponent(new URL(scritto).pathname) : scritto }, { parole: `leggimi ${scritto}`, confirmed: true });
+    const aperte = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+      .filter((t) => /^file:/.test(t.url || '')).map((t) => decodeURIComponent(t.url.split('/').pop()) + ' -> ' + t.view.webContents.getURL().slice(0, 40)));
+    log('toll', scritto, { ex: r.executed, nc: r.needsConfirm, out: r.output, desc: JSON.stringify(r.describe || '').slice(0, 160), aperte },
       'LETTURA', { ex: lettura.executed, nc: lettura.needsConfirm, out: JSON.stringify(lettura.output || {}).slice(0, 200) });
   }
 });
