@@ -169,8 +169,9 @@ async function azioneRiprendiAudio(action, { sender, schedeViste }) {
   if (b.nessuna) return { executed: false, kept: true, output: { nessuna: true } };
   const id = b.tab ? b.tab.id : await tm.riapriCheSuonava(b.chiusa);
   if (!id) return { executed: false, kept: true, output: { nessuna: true } };
-  const titolo = nome(b.tab || { url: b.chiusa.url, title: b.chiusa.titolo });
   const esito = await tm.riprendiAudio(id);
+  // Il nome si legge a musica ripartita: una scheda appena riaperta porta ancora l'indirizzo al posto del titolo (#2797).
+  const titolo = nome(b.tab ? tm.tabs.find((t) => t.id === id) || b.tab : { url: b.chiusa.url, title: b.chiusa.titolo });
   if (action.vai === true) tm.activate(id);
   const numero = tm.tabs.findIndex((t) => t.id === id) + 1;
   return {
