@@ -762,6 +762,11 @@ try {
     const percorso = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
     const a = percorso.find((n) => n && (n.localName === 'a' || n.localName === 'area') && n.href);
     const url = a ? String(a.href) : indirizzoDelModulo(percorso);
+    // Un collegamento a un file che Chromium poi rifiuta senza dire niente: il main sa che era un clic vero (#1318).
+    if (/^(?:file|data):/i.test(url) && e.eventPhase === Event.CAPTURING_PHASE) {
+      try { ipcRenderer.sendSync('filo:collegamento-a-file', url.slice(0, 65536)); } catch (_) {}
+      return;
+    }
     if (!SCHEMI_APRIBILI.test(url)) return;
     try { ipcRenderer.sendSync('filo:apertura-scelta', url); } catch (_) {}
   };
