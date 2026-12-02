@@ -120,7 +120,8 @@ test('la ricerca nel filo conta risultati, cosa si apre, a che posto e dopo quan
   await expect.poll(() => voce(app, 'ricerca_home', 'risultati:r0'), { timeout: 8_000 }).toBe(1);
   // Entro dieci secondi un'altra ricerca: chi non ha trovato niente riprova.
   await campo.fill('orche');
-  const msg = page.locator('#cercaRisultati .dash-cerca-msg', { hasText: 'come cacciano le orche?' });
+  const battuta = Date.now();
+  const msg =page.locator('#cercaRisultati .dash-cerca-msg', { hasText: 'come cacciano le orche?' });
   await expect(msg).toBeVisible({ timeout: 8_000 });
   await msg.click();
   await expect.poll(() => conInizio(app, 'ricerca_home', 'aperto:messaggio:p1:')).toBe(1);
