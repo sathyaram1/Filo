@@ -217,9 +217,9 @@ test('Gestione: con la tastiera la frase compare come col puntatore', async ({ o
 
 test('Gestione in una finestra stretta: la frase resta intera e dentro', async ({ openTab }) => {
   const page = await apriGestione(openTab, { w: 640, h: 420 });
-  const b = await page.locator('.mg-item[data-id="riga-spam"]').boundingBox();
   const vp = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
-  const e = await fraseDiFidato(page, { x: Math.min(vp.w - 6, b.x + b.width - 10), y: b.y + b.height / 2 });
+  await sottoIlPunto(page, vp.w - 6, vp.h - 6);
+  const e = await fraseDiFidato(page, { x: vp.w - 6, y: vp.h - 6 });
   await page.screenshot({ path: 'tests/.shots/2782.1-gestione-stretta.png' }).catch(() => {});
   controllaFrase(e);
 });
