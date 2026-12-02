@@ -42,11 +42,18 @@
   if (msg.blocked) retryBtn.textContent = 'Apri comunque';
   // Per togliere il sito dalla lista per sempre: la scheda resta qui, e torna sul sito appena esce dalla lista.
   if (msg.blocked) document.getElementById('err-lista').hidden = false;
-  const bersaglio = target || file;
+  // Verso un file Chromium non lascia andare: la pagina chiede sé stessa con `riprova=1` e il file lo carica il main,
+  // solo nella scheda di quel file (fileDelComputer.js, riprovaDellErrore).
+  let bersaglio = target;
+  if (!bersaglio && file) {
+    const u = new URL(window.location.href);
+    u.searchParams.set('riprova', '1');
+    bersaglio = u.href;
+  }
   function retry() {
     if (!bersaglio) return;
     // replace(): il tentativo non lascia una voce di cronologia sopra la pagina d'errore.
-    // `target` è già validato altrove: solo http/https/filo; un file lo lascia passare il main solo nella sua scheda.
+    // `target` è già validato altrove: solo http/https/filo.
     try { window.location.replace(bersaglio); } catch (_) {}
   }
   if (bersaglio) {
