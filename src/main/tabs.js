@@ -3207,6 +3207,11 @@ class TabManager {
       try { tab.view.webContents.loadURL(target); } catch (_) {}
       return;
     }
+    const file = fileDellErrore(current, tab.view.webContents);
+    if (file) {
+      try { tab.view.webContents.loadURL(file); } catch (_) {}
+      return;
+    }
     tab.view.webContents.reload();
   }
 
