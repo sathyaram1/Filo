@@ -421,7 +421,7 @@
   function fattiNotare(chiave) {
     const art = [...accadeEl.querySelectorAll(':scope > .dash-carta')].find((n) => n.dataset.chiave === chiave);
     if (!art) return;
-    try { art.scrollIntoView({ block: 'nearest', behavior: movimentoRidotto() ? 'auto' : 'smooth' }); } catch (_) {}
+    try { art.scrollIntoView({ block: 'nearest', behavior: scorrimento() }); } catch (_) {}
     art.classList.remove('dash-notare');
     // eslint-disable-next-line no-unused-expressions
     art.offsetWidth;
