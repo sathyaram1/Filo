@@ -52,9 +52,12 @@
     let params;
     try { params = new URL(String(url)).searchParams; } catch (_) { return null; }
     const rawTarget = params.get('url') || '';
+    const code = params.get('code') || '';
     return {
       target: isRetriableTarget(rawTarget) ? rawTarget : null,
-      code: params.get('code') || '',
+      // Mai in `target`: un file si riprova solo dentro la sessione del suo file, e lo decide il main (tabs.js).
+      file: code === FILE_CODE && /^file:/i.test(rawTarget) ? rawTarget : null,
+      code,
       desc: params.get('desc') || '',
       altroPaese: params.get('via') === 'paese',
     };
