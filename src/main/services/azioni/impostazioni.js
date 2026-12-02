@@ -393,13 +393,17 @@ async function azioneCartaHome(action, { sender, chatId }) {
   }
   // Il Deck builder in pausa (#1592) non ha una carta da rimettere o spostare: per chi chiede non esiste.
   if (CH.risolvi(action.carta) === 'mazzi' && !require('../inPausa').aperti().mazzi) {
-    return { executed: false, kept: false, output: { error: 'carta sconosciuta', ...descriviCarte(await require('../carteHome').leggi()) } };
+    return { executed: false, kept: false, output: { error: 'carta sconosciuta', ...await descriviCarte(await require('../carteHome').leggi()) } };
   }
   const esito = await require('../carteHome').modifica({ tipo, carta: action.carta, verso, prima: action.prima_di ?? null, ...(cella != null ? { cella } : {}) });
-  const dove = descriviCarte(esito.layout);
-  if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, ...dove } };
+  if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, ...await descriviCarte(esito.layout) } };
   if (esito.cambiato) annunciaCarteHome(esito.layout, sender);
-  return { executed: true, kept: true, output: dove };
+  // Portata in un posto, una voce del computer nascosta torna a vedersi: come trascinata dal «+».
+  const rimostrata = tipo === 'sposta' && CH.ID_SISTEMA.includes(voce)
+    && globalThis.SN_SISTEMA.vociVisibili(await getEffectiveSettings())[voce] === false;
+  if (rimostrata) await applySettingsUpdate({ homeSistema: { [voce]: true } });
+  const dove = await descriviCarte(esito.layout);
+  return { executed: true, kept: true, output: rimostrata ? { ...dove, voce: CH.titoloDi(voce), mostrata: true } : dove };
 }
 
 // #1803 — la barra dei siti: la stessa mossa dei gesti della home, dallo stesso servizio.
