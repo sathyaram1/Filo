@@ -191,7 +191,7 @@ test('clic centrale e Ctrl+W non chiudono la bloccata: l\'avviso offre «Sblocca
   // Nel menu della bloccata «Chiudi» è «Sblocca e chiudi».
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   const voci = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica'));
-  const testi = voci.map((x) => x.testo).filter((t) => !/^(Resta connesso qui|Non restare connesso)$/.test(t));
+  const testi = voci.map((x) => x.testo).filter((t) => !/^(Tieni l'accesso qui|Non tenere l'accesso)$/.test(t));
   expect(testi).toEqual(['Sblocca', 'Duplica', 'Muta', 'Sblocca e chiudi']);
   await fotoDelMenu(app, 'tests/.shots/menu-linguetta-bloccata.png');
   await shell.keyboard.press('Escape').catch(() => {});
