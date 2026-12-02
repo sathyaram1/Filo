@@ -40,7 +40,7 @@ test('le righe dei permessi: nome accordato, icona del segno, hover «Togli», a
   assert.deepEqual(M.rigaPermesso({ parte: 'audio', si: true }),
     { label: 'Microfono: consentito', icon: 'mic', hint: 'Togli', action: 'tab-permesso-togli:audio' });
   const casi = [['video', true, 'Fotocamera: consentita'], ['notifiche', false, 'Notifiche: negate'],
-    ['appunti', false, 'Appunti: negati'], ['posizione', false, 'Posizione: negata'], ['scaricamenti', true, 'Scaricamenti senza un tuo clic: consentiti']];
+    ['appunti', false, 'Appunti: negati'], ['posizione', false, 'Posizione: negata'], ['scaricamenti', true, 'Più file senza un tuo clic: consentiti']];
   for (const [parte, si, testo] of casi) assert.equal(M.rigaPermesso({ parte, si }).label, testo);
   assert.equal(M.rigaPermesso({ parte: 'sconosciuta', si: true }), null);
   assert.deepEqual(etichette(M.voci({ id: 1 }, { permessi: [{ parte: 'sconosciuta', si: true }] })), ['Blocca', 'Duplica', 'Muta', '|', 'Chiudi']);
