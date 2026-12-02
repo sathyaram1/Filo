@@ -245,7 +245,7 @@ test('un risultato scelto prima della pausa resta al centro: la pausa che scade 
   await expect(voci.nth(4)).toBeVisible();
   const titoli = (await voci.locator('.dash-cerca-titolo').allTextContents()).map((t) => t.trim());
   const [primo, scelto] = [titoli[0], titoli[titoli.length - 1]];
-  await voci.filter({ hasText: scelto }).last().click();
+  await voci.nth(titoli.length - 1).click();
   expect(Date.now() - t0, 'la scelta arriva prima che scada la pausa').toBeLessThan(PAUSA);
   await expect(bollaDi(scelto)).toHaveClass(/dash-trovato/);
   await expect(bollaDi(scelto)).toBeInViewport();
