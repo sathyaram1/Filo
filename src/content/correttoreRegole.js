@@ -171,7 +171,7 @@
     });
     return out;
   }
-  // La lingua comune alle righe fra `start` e `end`; `null` se cambia o non si sa.
+  // La lingua comune alle frasi fra `start` e `end`; `null` se cambia o non si sa.
   function linguaFra(tratti, start, end) {
     const toccati = (Array.isArray(tratti) ? tratti : []).filter((x) => x.end >= start && x.start <= end && (x.start < end || start === end));
     const lingue = new Set(toccati.map((x) => x.lingua));
