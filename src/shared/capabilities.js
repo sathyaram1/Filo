@@ -593,7 +593,7 @@
       id: 'filo-calendar-event', title: 'Eventi nel tuo calendario', category: 'assistant',
       desc: 'Chiedi a Filo un appuntamento ("segna la riunione di giovedì alle 15") e lui te lo prepara: sotto la risposta compare il bottone «Aggiungi al calendario», che apre l’evento — con titolo, giorno, ora, durata e note — nel programma di calendario del tuo computer, dove lo salvi. Senza un’ora (un compleanno, una scadenza) l’evento occupa tutto il giorno, o più giorni di fila, come le ferie.',
       invoke: 'Chiedilo a parole all’assistente della nuova scheda; poi clicca «Aggiungi al calendario».',
-      doesNot: 'Filo non ha un calendario suo e non entra nel tuo: prepara l’evento e lo passa al programma che usi. Non legge gli appuntamenti che hai già, quindi non sa dirti se sei libero, e non modifica né cancella quelli esistenti. Se il computer non ha nessun calendario, Filo ti dice dov’è il file dell’evento.',
+      doesNot: 'Filo non ha un calendario suo e non entra nel tuo: prepara l’evento e lo passa al programma che usi. Non legge gli appuntamenti che hai già, quindi non sa dirti se hai tempo libero, e non modifica né cancella quelli esistenti. Se il computer non ha nessun calendario, Filo ti dice dov’è il file dell’evento.',
     },
     {
       id: 'filo-notifications', title: 'Avvisi di Filo', category: 'assistant',
