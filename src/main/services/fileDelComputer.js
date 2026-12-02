@@ -217,6 +217,15 @@ function inSessioneDiFile(wc) {
   try { return Boolean(wc && [...sessioni.values()].includes(wc.session)); } catch (_) { return false; }
 }
 
+// Il file della pagina «File non trovato» mostrata in `wc`, o null: vale solo nella sessione di un file, perché la
+// pagina d'errore si può aprire anche altrove con un indirizzo qualunque (#1905.3).
+function fileDellErrore(raw, wc) {
+  const NE = globalThis.SN_NET_ERROR;
+  if (!NE || !NE.isErrorPageUrl(raw) || !inSessioneDiFile(wc)) return null;
+  const p = NE.parse(raw);
+  return (p && p.file) || null;
+}
+
 // Da chiamare prima di caricare il file, da ogni strada che lo apre: dà la partizione della scheda nuova, o null.
 // `come`: la partizione della scheda da cui viene (collegamento, copia); se quella legge il file, la nuova legge lo stesso.
 function concedi(input, { come = null } = {}) {
