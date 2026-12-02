@@ -1,7 +1,7 @@
 // Le azioni di Filo sul proxy per paese delle schede e dei domini.
 // Nata da handlers.js: esporta la tabella tipo -> funzione che eseguiAzioneFilo consulta dopo il preambolo.
 
-const { winOf, targetWebTab, refreshProxyRulesAllWindows } = require('../handlersComuni');
+const { winOf, targetWebTab, schedaDiFile, refreshProxyRulesAllWindows } = require('../handlersComuni');
 const { proxyNonDisponibile } = require('../osservazioniPerModello');
 
 // ── proxy per-tab via linguaggio naturale (#152) ───────────────────────
