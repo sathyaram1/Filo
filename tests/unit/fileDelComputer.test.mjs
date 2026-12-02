@@ -86,6 +86,37 @@ test('un percorso con un trattino, un accento o uno spazio diversi trova il file
   assert.equal((await F.giudica(join(dir, 'nessuno.html'), { tollerante: true })).motivo, 'assente');
 });
 
+test('due file quasi uguali: «aprimelo» dice quali sono, come la lettura dei documenti, invece di «non c\'è»', async () => {
+  const dir = join(cartellaTemporanea('ambigui-'), 'Piani');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'Piano – uno.html'), '<title>a</title>');
+  writeFileSync(join(dir, 'Piano — uno.html'), '<title>b</title>');
+  const g = await F.giudica(join(dir, 'Piano - uno.html'), { tollerante: true });
+  assert.equal(g.motivo, 'assente');
+  assert.deepEqual([...g.ambigui].sort(), ['Piano – uno.html', 'Piano — uno.html'].sort());
+  assert.equal(g.tipo, 'file');
+});
+
+test('una scheda che non carica il suo file dice se manca o se c\'è ma non si apre; il confronto dei percorsi è uno', () => {
+  const dir = cartellaTemporanea('caricato-');
+  const c = join(dir, 'c.html');
+  writeFileSync(c, 'x');
+  assert.equal(F.motivoDelFileNonCaricato(N.fileDiQuestoComputer(c)), 'illeggibile');
+  assert.equal(F.motivoDelFileNonCaricato(N.fileDiQuestoComputer(join(dir, 'manca.html'))), 'assente');
+  const PR = require('../../src/main/services/pageRead.js');
+  const scheda = { wc: { getURL: () => N.fileDiQuestoComputer(c) }, url: N.fileDiQuestoComputer(c), file: true };
+  const maiuscole = join(dir, 'C.HTML');
+  const atteso = F.chiave(c) === F.chiave(maiuscole) ? scheda : null;
+  assert.equal(PR.trovaScheda(N.fileDiQuestoComputer(maiuscole), [scheda]), atteso, 'la lettura ritrova la scheda come la concessione confronta i percorsi');
+});
+
+test('la trascrizione di audio e video non prende i contenuti dalla scheda di un file del computer', () => {
+  const T = require('../../src/main/services/trascriviMedia.js');
+  const url = 'file:///tmp/Report/video.html';
+  const wc = { getURL: () => url, isDestroyed: () => false };
+  assert.equal(T.schedaConIndirizzo(url, [{ wc, url, file: true }]), null);
+});
+
 test('la pagina «File non trovato» col suo file e il suo «Riprova» valgono solo nella sessione di un file', () => {
   require('../../src/shared/netError.js');
   const NE = globalThis.SN_NET_ERROR;
