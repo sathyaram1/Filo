@@ -1016,17 +1016,12 @@
       },
     },
     // Ora, batteria, rete, Bluetooth e volume nella home (#873, #874): una voce per chiave, le altre restano come sono.
-    ...[
-      ['ora', "l'ora", ['orologio']],
-      ['batteria', 'la batteria', []],
-      ['rete', 'la rete', ['wifi', 'wi-fi', 'connessione']],
-      ['bluetooth', 'il Bluetooth', []],
-      ['volume', 'il volume', ['audio']],
-    ].map(([voce, nome, sinonimi]) => ({
+    // Voci e nomi sono quelli della griglia (src/shared/sistema.js): «la connessione» vale qui come in CARTA_HOME.
+    ...vociSistema().map(({ id: voce, detto: nome, nomi }) => ({
       scrive: [`homeSistema.${voce}`],
       aiuto: `true | false (${nome} nella colonna destra della home)`,
       costo: 1,
-      keys: [`${voce}_home`, `${voce} nella home`, `${voce} home`, ...sinonimi.map((x) => `${x}_home`)],
+      keys: [`${voce}_home`, `${voce} nella home`, `${voce} home`, ...nomi.filter((x) => x !== voce).map((x) => `${x}_home`)],
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
