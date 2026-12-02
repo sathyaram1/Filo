@@ -7,7 +7,8 @@ gli spec delle aree toccate dal ramo: mezzo minuto a spec, un ramo largo passa
 l'ora; la durata prevista la stampa prima di partire) e
 lavora mentre gira: aspettarlo alla fine vorrebbe dire ripagare tutto il
 contesto. L'esito lo leggi prima di registrare, e il rilascio aspetta che
-sia finito. Se si ferma al tetto di un comando in sottofondo, rilancialo: riparte
+sia finito. Se esce «a metà» (uscita 40: si è fermato da sé prima del tetto di
+due ore) o lo ferma il tetto di un comando in sottofondo, rilancialo: riparte
 dagli spec non ancora verdi, anche se nel frattempo hai committato le prove del
 giro (un cambio al codice invece li rifà tutti). Lancialo senza filtri
 (`| tail`, `| head`): un filtro trattiene l'uscita fino alla fine e
