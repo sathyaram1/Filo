@@ -59,9 +59,20 @@ test('esplora — sequenza della segnalazione col mouse vero, subito dopo Invio 
   await expect(page.locator('#altroFuori')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.locator('#altroFuori')).toBeHidden();
+  await page.evaluate(() => {
+    const c = document.getElementById('right');
+    window.__traccia = [];
+    const t0 = performance.now();
+    const giro = () => { const v = c.scrollTop; const l = window.__traccia; if (!l.length || l[l.length - 1][1] !== v) l.push([Math.round(performance.now() - t0), v]); requestAnimationFrame(giro); };
+    giro();
+    for (const ev of ['pointerdown', 'mousedown', 'contextmenu', 'focus', 'scroll']) document.addEventListener(ev, (e) => window.__traccia.push([Math.round(performance.now() - t0), ev, e.target && (e.target.id || e.target.className)]), true);
+  });
+  await page.waitForTimeout(Number(process.env.ATTESA_2798 || 0));
   const prima = await scroll(page);
   console.log('scroll prima', prima, JSON.stringify(await centro(piu)));
   await destroVero(page, piu);
+  await page.waitForTimeout(800);
+  console.log('traccia', JSON.stringify(await page.evaluate(() => window.__traccia)));
   await page.waitForTimeout(800);
   console.log('dopo destro: scroll', await scroll(page), 'pannelli', await menu.pannelli.count(),
     'voci', JSON.stringify(await menu.locator('.sn-menu-item, .sn-menu-row-btn').allTextContents()),
