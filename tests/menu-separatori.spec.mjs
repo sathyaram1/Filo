@@ -32,7 +32,7 @@ const aVista = (menu, pannello) => menu[pannello].evaluate((p) => [...p.children
 
 async function provaIlMenu(menu) {
   await expect(menu.principale).toBeVisible();
-  await expect.poll(() => aVista(menu.principale)).toEqual(['icone', 'Primo', 'linea', 'Secondo', 'linea', 'Varianti']);
+  await expect.poll(() => aVista(menu, 'principale')).toEqual(['icone', 'Primo', 'linea', 'Secondo', 'linea', 'Varianti']);
   await menu.locator('.sn-menu-split-arrow').click();
   await expect(menu.sottomenu).toBeVisible();
   await expect.poll(() => aVista(menu.sottomenu)).toEqual(['Uno', 'linea', 'Due']);
