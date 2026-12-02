@@ -132,7 +132,9 @@ test('#2786.2 — su una finestra bassa con tanti tasti nel «+» la colonna sal
   await expect.poll(async () => Math.round((await misura()).piu)).toBe(0);
   expect((await misura()).oltre).toBeGreaterThan(0);
   expect(await scoperto(piu)).toBe(true);
-  await page.screenshot({ path: join(SHOTS, '2786-2-piu-pieno-bassa.png') });
+  // Lo scatto di Playwright non tiene conto dell'ingrandimento: la fotografia la fa la pagina stessa.
+  const png = await app.evaluate(async ({ webContents }, url) => (await webContents.getAllWebContents().find((w) => w.getURL() === url).capturePage()).toPNG().toString('base64'), page.url());
+  writeFileSync(join(SHOTS, '2786-2-piu-pieno-bassa.png'), Buffer.from(png, 'base64'));
   // La X è lì: un clic la chiude.
   await piu.click();
   await expect(page.locator('#altroFuori')).toBeHidden();
