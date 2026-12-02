@@ -96,7 +96,7 @@ test('finish:check passa il tetto a ogni lancio di spec ed esce a metà prima de
 test('l\'orchestratore rilancia un finish fermato a metà invece di fermarsi', () => {
   assert.equal(classificaFinish({ code: USCITA_A_META, out: 'Controlli a metà' }), 'a-meta');
   const src = senzaCommenti('scripts/lib/orchestratore.mjs');
-  assert.match(src, /if \(k === 'a-meta'\) \{[^}]*continue; \}/);
+  assert.match(src, /if \(k === 'a-meta'\) \{.*continue; \}/);
 });
 
 test('i ruoli dicono di rilanciare un finish:check fermato a metà', () => {
