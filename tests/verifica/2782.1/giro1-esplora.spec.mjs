@@ -173,6 +173,14 @@ async function fraseDiFidato(page, { x, y, tastiera = false }) {
   return { ...esito, fermo: JSON.stringify(prima) === JSON.stringify(dopo), menu };
 }
 
+// Il punto deve stare sulla riga per aprire il suo menu: si porta la riga sotto il punto, non il clic fuori.
+function sottoIlPunto(page, x, y) {
+  return page.evaluate(({ x, y }) => {
+    const el = document.querySelector('.mg-item[data-id="riga-spam"]');
+    Object.assign(el.style, { position: 'fixed', left: `${x - 150}px`, top: `${y - 20}px`, width: '155px', height: '25px', zIndex: 50 });
+  }, { x, y });
+}
+
 function controllaFrase(e) {
   expect(e.nomeAvvertimento, `accanto al nome niente avvertimento: ${e.nomeTesto}`).toBe(false);
   expect(e.larghezzaMenu).toBeLessThan(500);
