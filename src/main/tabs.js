@@ -5232,7 +5232,6 @@ class TabManager {
         nata._scrollIgnoto = true;
         nata._letturaSalvata = letture[i];
         nata._mediaSalvata = visioni[i];
-        nata._salvataPer = url;
         nata._dallaSessione = true;
         nata.paginaDal = pagine[i] || null;
         nata.bloccata = bloccate[i];
