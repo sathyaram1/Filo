@@ -42,13 +42,14 @@
   if (msg.blocked) retryBtn.textContent = 'Apri comunque';
   // Per togliere il sito dalla lista per sempre: la scheda resta qui, e torna sul sito appena esce dalla lista.
   if (msg.blocked) document.getElementById('err-lista').hidden = false;
+  const bersaglio = target || file;
   function retry() {
-    if (!target) return;
+    if (!bersaglio) return;
     // replace(): il tentativo non lascia una voce di cronologia sopra la pagina d'errore.
-    // `target` è già validato altrove: solo http/https/filo.
-    try { window.location.replace(target); } catch (_) {}
+    // `target` è già validato altrove: solo http/https/filo; un file lo lascia passare il main solo nella sua scheda.
+    try { window.location.replace(bersaglio); } catch (_) {}
   }
-  if (target) {
+  if (bersaglio) {
     retryBtn.addEventListener('click', retry);
   } else {
     retryBtn.style.display = 'none';
