@@ -51,16 +51,19 @@ function chiudi(id) {
 }
 
 // L'editor viene davanti, se la home che l'ha chiesto è ancora davanti: chi nel frattempo è andato altrove non viene
-// strappato via. Una bozza mai presa torna nel campo.
+// strappato via. Una bozza mai presa torna nel campo. La home sa sempre com'è finita: svuota il campo solo ora che il
+// testo sta nel documento, e un velo senza editor davanti non resta sopra di lei.
 function davanti(id) {
   const a = chiudi(id);
   if (!a) return;
   const tabs = a.tabs;
   try { tabs.fineArrivo(a.tabId); } catch (_) {}
   if (a.testo != null) { manda(a.homeWc, { type: globalThis.SN_MSG.MSG.EDITOR_BOZZA_RESA, id, testo: a.testo }); return; }
-  const editor = tabs.tabs.find((t) => t.id === a.tabId);
+  const editor = a.chiuso ? null : tabs.tabs.find((t) => t.id === a.tabId);
+  const avanti = !!editor && tabs.activeId === a.homeTabId;
+  if (avanti) tabs.activate(a.tabId);
+  manda(a.homeWc, { type: globalThis.SN_MSG.MSG.EDITOR_ARRIVO, id, davanti: avanti });
   if (!editor) return;
-  if (tabs.activeId === a.homeTabId) tabs.activate(a.tabId);
   manda(editor.view && editor.view.webContents, { type: globalThis.SN_MSG.MSG.EDITOR_ARRIVO, id, davanti: true });
 }
 
