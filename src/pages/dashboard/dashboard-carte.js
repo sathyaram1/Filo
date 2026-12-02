@@ -885,9 +885,10 @@
   function rimettiInVista(v) {
     if (v.sinistra) return muovi({ tipo: 'mostra', chiave: v.id });
     if (v.sistema) { Sistema().imposta(v.id, true); return Promise.resolve(true); }
-    const libero = (layout || C.predefinita()).griglia.indexOf(null);
-    if (libero < 0) { avviso('Fra le app non c\'è un posto libero: prima metti un\'app nel «+»'); return Promise.resolve(false); }
-    return muovi({ tipo: 'sposta', carta: v.id, cella: libero });
+    const mossa = { tipo: 'sposta', carta: v.id };
+    const { errore } = C.applica(layout || C.predefinita(), mossa);
+    if (errore) { avviso(errore.charAt(0).toUpperCase() + errore.slice(1)); return Promise.resolve(false); }
+    return muovi(mossa);
   }
   const rimettiCarta = (v) => muovi({ tipo: 'aggiungi', carta: v.id });
   // Una carta tolta (o una di sinistra nascosta) torna carta; un tasto o una voce del computer torna fra le app.
