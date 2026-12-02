@@ -237,7 +237,7 @@ test('un risultato scelto prima della pausa resta al centro: la pausa che scade 
   const PAUSA = 2500;
   await app.evaluate((_e, ms) => globalThis.SN_STORAGE.updateSettings({ ricercaFilo: { pausaMs: ms } }), PAUSA);
   const page = await casa(app);
-  const bollaDi = (testo) => page.locator('.dash-bubble-user').filter({ hasText: new RegExp(`^\\s*${testo}\\s*$`) });
+  const bollaDi = (testo) => page.locator('.dash-bubble-user').filter({ hasText: new RegExp(`${testo}(?!\\d)`) });
   await tasto(page, 'cerca').click();
   const t0 = Date.now();
   await page.locator('#cercaInput').fill('riempitivo');
