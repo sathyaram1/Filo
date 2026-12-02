@@ -1,4 +1,4 @@
-// Verifica #2813, giro 1, rilievo 1: il ramo di prova rimasto su GitHub va cancellato. Lo chiede la segnalazione;
+// Verifica #2813, giro 2, rilievo 1 (dal giro 1): il ramo di prova rimasto su GitHub va cancellato. Lo chiede la segnalazione;
 // la correzione della causa non lo toglie da sola. Serve la rete verso origin: senza, la prova è rossa, non verde.
 import { test, expect } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
