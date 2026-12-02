@@ -50,6 +50,14 @@ urgenza, e lì le priorità 0 e 1 restano chiuse fino all'ultimo giorno prima de
 quanto una cosa conta, l'ordine dice cosa comincia. La soglia fra i livelli si muove con la maturità di Filo e con i
 token disponibili; la decidi tu, e quando cambi criterio lo scrivi nel taccuino. I giudici assegnano 3 o lasciano 1, e 2 alla lacuna di copertura di un filtro con dati diretti ai modelli (#2700).
 
+**In programma e in deposito (#2823).** Il server lavora sui feedback **in programma**: le voci aperte dell'ordine, i
+lavori già partiti, le 3, e tutto ciò che va fatto prima di loro (attese, fratelli pianificati che vanno prima, padri,
+i feedback che una domanda bloccante aspetta), che il server porta dentro in catena da solo e ti elenca nella risposta
+di `accendi`. Gli altri aperti stanno **in deposito**: nessun compito, nessuna lettura calda. Una voce che togli
+dall'ordine senza che sia partita torna in deposito. L'ordine tiene al più 200 voci; oltre si rifiuta col numero.
+Con l'ordine vuoto o senza voci pronte il server ripiega sulla coda per urgenza di tutti gli aperti, deposito compreso,
+e ti sveglia (`ordine_senza_pronti`, una volta al giorno per lo stesso ordine).
+
 ## Cosa puoi, e cosa no
 
 Puoi, da solo: scrivere l'**ordine** e il **parallelismo N** (il server accende una sessione per voce dell'ordine,
