@@ -1171,15 +1171,29 @@ export function spedisciPuntaConsegnata(data, opts = {}) {
  * `reply` è ciò che il server ha da dire a chi ha consegnato: per la critica
  * del verificatore (feedback #561) porta l'esito calcolato e, se c'è da
  * correggere, la fase 2. Per le altre consegne non c'è.
- * @returns {{ outcome:'ok'|'refused'|'fault', reason?, id?, num?, reply? }}
+ * La stessa consegna porta la stessa impronta, anche rilanciando il comando: il server ridà la risposta di una già
+ * registrata invece di applicarla due volte (functions/src/routine/consegnaRipetibile.js di filo-security).
+ * @returns {{ outcome:'ok'|'refused'|'fault', reason?, id?, num?, reply?, ripetuta?, esitoIgnoto?, guastoGithub? }}
  */
 export async function deliver(t, intent, data, opts) {
+  const o = opts || {};
+  const consegna = improntaConsegna(t, intent, data || {});
   // Prima delle spinte dichiarate: il pre-push di questa spedizione accoda i commit che conSpinteDichiarate manda.
   const spedita = spedisciPuntaConsegnata(data || {}, opts);
   if (spedita) console.error(spedita);
   const corpo = await conSpinteDichiarate(intent, data || {}, opts);
-  const { status, body } = await call('routineDeliver', { ticket: t, intent, data: corpo }, opts);
+  const richiesta = { ticket: t, intent, data: corpo, consegna };
+  let { status, body } = await call('routineDeliver', richiesta, opts);
+  let attesa = esitoDaAspettare(status, body);
+  const attese = Array.isArray(o.atteseConsegna) ? o.atteseConsegna : ATTESE_CONSEGNA_MS;
+  for (let i = 0; attesa && i < attese.length; i++) {
+    console.error(rigaDellAttesa(attesa, body, attese[i]));
+    await (o.sleep || defaultSleep)(attese[i]);
+    ({ status, body } = await call('routineDeliver', richiesta, { ...o, attempts: 1 }));
+    attesa = esitoDaAspettare(status, body);
+  }
   const outcome = classifyReply(status, body);
+  if (outcome === 'ok' && body.ripetuta) console.error('Il server aveva già registrato questa stessa consegna: la risposta è quella di allora, niente è stato registrato due volte.');
   return {
     outcome,
     reason: String((body && body.reason) || (outcome === 'ok' ? '' : `http_${status}`)),
@@ -1190,8 +1204,73 @@ export async function deliver(t, intent, data, opts) {
     num: body && body.num,
     reply: body && typeof body.reply === 'object' ? body.reply : undefined,
     prova: body && body.prova && typeof body.prova === 'object' ? body.prova : undefined,
+    ...(outcome === 'ok' && body.ripetuta ? { ripetuta: true } : {}),
+    ...(attesa === 'ignoto' ? { esitoIgnoto: true } : attesa === 'github' ? { guastoGithub: true } : {}),
+    ...(attesa ? { attesaS: Math.round(attese.reduce((a, b) => a + b, 0) / 1000) } : {}),
   };
 }
+
+// Dopo i ritentativi lampo di call(), una consegna dall'esito ignoto o fermata da GitHub si richiede con queste pause
+// (#2806.1, #2809): un minuto e mezzo in tutto, perché il comando stia nei due minuti di una chiamata in primo piano.
+export const ATTESE_CONSEGNA_MS = [15000, 30000, 45000];
+
+// I collegamenti che non sono mai partiti: lì la consegna non è arrivata, e il canale è giù e basta.
+const MAI_PARTITA = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH']);
+
+/** L'impronta della consegna: biglietto, intento e dati, come li ha scritti chi consegna. PURA. */
+export function improntaConsegna(ticket, intent, data) {
+  return createHash('sha256').update(JSON.stringify([String(ticket || ''), String(intent || ''), data || {}])).digest('hex').slice(0, 32);
+}
+
+/**
+ * Cosa aspettare dopo una risposta del canale. PURA.
+ * 'github': il server dice che GitHub non gli risponde (niente registrato, passa da sé); 'ignoto': nessuna risposta
+ * leggibile, o la stessa consegna ancora al lavoro sul server (può essere registrata); '': l'esito si sa.
+ */
+export function esitoDaAspettare(status, body) {
+  const b = body || {};
+  if (status === 200 && b.ok) return '';
+  const reason = String(b.reason || '');
+  if (reason === 'github_unreachable' || /^github_5/.test(reason)) return 'github';
+  if (reason === 'network') return MAI_PARTITA.has(String(b.code || '')) ? '' : 'ignoto';
+  if (reason === 'malformed_response' || reason === 'server_error' || reason === 'consegna_in_corso') return 'ignoto';
+  return status >= 500 && !reason ? 'ignoto' : '';
+}
+
+/** La riga stampata prima di ogni pausa. PURA. */
+export function rigaDellAttesa(attesa, body, ms) {
+  const s = Math.round(ms / 1000);
+  const motivo = String((body && body.reason) || 'nessuna risposta');
+  return attesa === 'github'
+    ? `GitHub non risponde al server (${motivo}): la consegna non è registrata. Riprovo da solo fra ${s} s, non interrompere.`
+    : `Il server non ha dato una risposta leggibile (${motivo}): la consegna può essere arrivata. La richiedo uguale fra ${s} s, non interrompere: se era registrata il server ridà la sua risposta.`;
+}
+
+/**
+ * Le righe finali di una consegna rimasta senza esito o fermata da GitHub, una istruzione sola e quella del contratto
+ * dei worker (#2806.1, #2809); '' per gli altri esiti. La usano dispatch e `deliver`. PURA.
+ */
+export function testoConsegnaSospesa(r) {
+  if (!r) return '';
+  const dopo = r.attesaS ? ` per ${r.attesaS} s` : '';
+  if (r.guastoGithub) {
+    const motivo = unaRigaSola([r.reason, r.detail].filter(Boolean).join(': '));
+    return [
+      `GITHUB NON RISPONDE AL SERVER: ${motivo}`,
+      `Ho riprovato da solo${dopo}. La consegna NON è registrata, e il tuo commit non c'entra.`,
+      `Fermati e dichiara il guasto nel rilascio: --guasto "guasto: github: ${motivo.replace(/["`$\\]/g, "'")}". Il lavoro riprende quando GitHub torna.`,
+    ].join('\n');
+  }
+  if (r.esitoIgnoto) {
+    return [
+      `ESITO IGNOTO: il server non ha dato una risposta leggibile (${unaRigaSola(r.reason || 'nessuna risposta')}), e la consegna può essere già registrata.`,
+      `L'ho richiesta uguale${dopo} senza saperlo. Rilancia lo stesso comando identico una volta, prima del rilascio: se era registrata il server ti ridà la sua risposta senza registrarla due volte, se no la registra adesso. Se torna questo messaggio, fermati: il lavoro riprende quando il canale torna.`,
+    ].join('\n');
+  }
+  return '';
+}
+
+function unaRigaSola(s) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 400); }
 
 export async function compare(t, mine, opts) {
   const { status, body } = await call('routineCompare', { ticket: t, mine }, opts);
