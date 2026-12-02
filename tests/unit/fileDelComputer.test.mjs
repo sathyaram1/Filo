@@ -169,6 +169,54 @@ test('la CSP dei file non lascia uscite verso la rete né letture di file come d
   assert.deepEqual(dir['form-action'], ["'none'"]);
 });
 
+// #1905.2 — Apertura in scheda e lettura dei documenti riconoscono lo stesso percorso: una pulizia, una ricerca tollerante.
+test('un percorso fra virgolette o apici, come lo copia «Copia come percorso», è lo stesso file, non una ricerca', () => {
+  for (const q of [['"', '"'], ['\'', '\''], ['“', '”'], ['«', '»']]) {
+    assert.equal(N.fileDiQuestoComputer(`${q[0]}C:\\Users\\agenti AI\\Desktop\\r.html${q[1]}`), 'file:///C:/Users/agenti%20AI/Desktop/r.html', q[0]);
+    assert.equal(N.fileDiQuestoComputer(` ${q[0]}/home/utente/r.pdf${q[1]} `), 'file:///home/utente/r.pdf', q[0]);
+    assert.equal(N.normalizeUrl(`${q[0]}/home/utente/r.pdf${q[1]}`), 'file:///home/utente/r.pdf', 'non una ricerca col percorso dentro');
+  }
+  assert.equal(N.fileDiQuestoComputer('"file:///tmp/x.png"'), 'file:///tmp/x.png');
+  assert.equal(N.normalizeUrl('"ricetta della pasta"'), `https://www.google.com/search?q=${encodeURIComponent('"ricetta della pasta"')}`, 'una ricerca fra virgolette resta com\'è');
+});
+
+test('la pulizia del percorso è una sola: comandi, documenti e schede usano quella di urlNav', () => {
+  require('../../src/shared/cmdClassify.js');
+  const C = globalThis.SN_CMD_CLASSIFY;
+  for (const s of ['"C:\\a b\\c.txt"', '\'~/x\'', '«/tmp/y»', '  “/home/u/z.html”  ', 'nudo']) assert.equal(C.pulisciPercorso(s), N.pulisciPercorso(s), s);
+  const sorgente = require('node:fs').readFileSync(new URL('../../src/shared/cmdClassify.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(sorgente, /replace\(\/\^\["'/, 'cmdClassify non tiene una sua copia della pulizia');
+});
+
+test('un nome quasi giusto apre l\'unico file che gli somiglia; due simili non aprono niente e si elencano', async () => {
+  const dir = join(cartellaTemporanea('quasi-'), 'Documenti');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'Singolarità — appunti.html'), '<p>a</p>');
+  writeFileSync(join(dir, 'Città – mappa.html'), '<p>1</p>');
+  writeFileSync(join(dir, 'Città — mappa.html'), '<p>2</p>');
+  const vero = join(dir, 'Singolarità — appunti.html');
+  const scritto = join(dir, 'Singolarita - appunti.html');
+  assert.deepEqual(await F.giudica(scritto), { ok: true, percorso: vero, url: require('node:url').pathToFileURL(vero).href, richiesto: scritto });
+  const { readDocument } = require('../../src/main/services/documentRead.js');
+  assert.equal((await readDocument(scritto)).path, vero, 'la lettura dei documenti trova lo stesso file');
+  assert.equal((await F.giudica(`"${scritto}"`)).percorso, vero, 'anche fra virgolette');
+  const esatto = await F.giudica(vero);
+  assert.equal(esatto.richiesto, undefined, 'col nome giusto niente «richiesto»');
+  const due = await F.giudica(join(dir, 'Citta - mappa.html'));
+  assert.equal(due.ok, false);
+  assert.equal(due.motivo, 'assente');
+  assert.deepEqual([...due.ambigui].sort(), ['Città – mappa.html', 'Città — mappa.html']);
+  assert.equal((await F.giudica(join(dir, 'Niente di simile.html'))).ambigui, undefined);
+});
+
+test('il filo della home riapre una pagina del computer come una del web; un percorso tagliato o di rete no', () => {
+  require('../../src/shared/filoCoda.js');
+  const Q = globalThis.SN_FILO_CODA;
+  assert.deepEqual(Q.daAprire({ url: 'file:///home/u/r.html' }), { url: 'file:///home/u/r.html', sito: false });
+  assert.equal(Q.daAprire({ url: 'file:///home/u/r.html', urlTagliato: true }), null);
+  assert.equal(Q.daAprire({ url: 'file://nas/x.html' }), null);
+});
+
 test('un file col percorso non scritto dall\'utente chiede il suo OK, e la conferma dice quale file', () => {
   const L = globalThis.SN_ACTION_LEVELS;
   const a = { type: 'NAVIGA', url: 'file:///home/u/r.html', _fileDelComputer: '/home/u/r.html' };
