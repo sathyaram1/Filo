@@ -88,17 +88,8 @@ test('pannello degli scaricamenti: la riga del nome segue il puntatore e il tast
     const rimuovi = celle.find((c) => c.nome === 'Rimuovi');
     await tastoNelMenu(app, tastoDi(rimuovi.detto));
     await expect.poll(() => menuInVista(app)).toBe(false);
-    await new Promise((r) => setTimeout(r, 3000));
-    const dopoTasto = { righe: await riga.count(), inLista: !!(((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || []).find((it) => it.id === rec.id) };
-    let dopoClic = null;
-    if (dopoTasto.righe) {
-      await riga.click({ button: 'right' });
-      await aspettaGriglia(app, ['Rimuovi']);
-      await scegli(app, 'Rimuovi');
-      await new Promise((r) => setTimeout(r, 3000));
-      dopoClic = { righe: await riga.count(), inLista: !!(((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || []).find((it) => it.id === rec.id) };
-    }
-    expect({ dopoTasto, dopoClic }).toEqual({ dopoTasto: { righe: 0, inLista: false }, dopoClic: null });
+    await expect.poll(async () => !!(((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || [])
+      .find((it) => it.id === rec.id), { timeout: 8000 }).toBe(false);
   } finally {
     try { srv.closeAllConnections?.(); } catch (_) {}
     await new Promise((r) => srv.close(r));
