@@ -1,4 +1,5 @@
-// #810.28 giro 1 — chi chiude appena ha finito di scrivere: quello che ha scritto resta suo, chiudendo Filo o la scheda.
+// #810.28 giro 1 — chi chiude Filo appena ha finito di scrivere: quello che ha scritto resta suo dopo la riapertura.
+// Chiusa dopo 400 ms la password resta sua; chiusa subito (entro l'attesa della pagina) diventa letta.
 import { test, expect, argomentiScala, chiudiApp } from '../../fixtures/electron.mjs';
 import { _electron as electron } from '@playwright/test';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
