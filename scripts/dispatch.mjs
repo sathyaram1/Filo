@@ -2040,7 +2040,7 @@ async function recordSecaudit(id, verdict, testo = '') {
     // legge il verdetto REGISTRATO, quindi un secaudit "sigillato ma non
     // consegnato" bloccherebbe comunque la fusione, solo più tardi e senza dire
     // perché.
-    return { rejected: true, serverDown: true, message: testoGuasto('verdetto non registrato', sent) };
+    return { rejected: true, serverDown: true, message: testoGuasto('verdetto non registrato', sent), sospesa: sent.sospesa || '' };
   }
 
   sealTransition(next, `secaudit:${verdict}`);
