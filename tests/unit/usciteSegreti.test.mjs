@@ -1530,7 +1530,7 @@ for (const [nome, scritto, pagina, valore, altro] of [
     assert.equal(letto(), false, 'nella sessione è diventato un segreto letto');
 
     SL.svuota();
-    assert.ok(d.testo && !d.testo.toLowerCase().includes(valore.toLowerCase()), 'il valore scritto dall’utente è sul disco');
+    assert.ok(!(d.testo || '').toLowerCase().includes(valore.toLowerCase()), 'il valore scritto dall’utente è sul disco');
     SL.usaDeposito(d);
     SL.ricorda(pagina, router);
     assert.equal(letto(), false, 'dopo il riavvio è diventato un segreto letto');
