@@ -32,7 +32,7 @@ test('ordine completo: paese, poi cookie, Resta connesso e i permessi, poi Chiud
     { proxy: { configured: true }, permessi: [{ parte: 'notifiche', si: false }, { parte: 'audio', si: true }] },
   );
   assert.deepEqual(etichette(v), ['Blocca', 'Duplica', 'Muta', '|', 'Apri da un altro paese', '|',
-    'Cookie non necessari rifiutati', 'Mostra il banner dei cookie', 'Resta connesso qui',
+    'Cookie non necessari rifiutati', 'Mostra il banner dei cookie', 'Tieni l\'accesso qui',
     'Microfono: consentito', 'Notifiche: negate', '|', 'Chiudi']);
 });
 
