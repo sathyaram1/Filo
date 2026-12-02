@@ -4,7 +4,9 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
-import { CONFIRM_HOST, clickConfirm } from './helpers/confirm.mjs';
+import {
+  CONFIRM_HOST, clickConfirm, confirmState, aspettaConfermaPronta, scrollConfirmToEnd, fillConfirmInput,
+} from './helpers/confirm.mjs';
 
 const FRASE = 'Vuoi che spenga l\'installazione automatica degli aggiornamenti?';
 const spegni = (n) => ({
