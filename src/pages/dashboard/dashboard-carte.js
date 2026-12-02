@@ -413,6 +413,7 @@
     }
   }
   const movimentoRidotto = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+  const scorrimento = () => (global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.scrollBehavior(document) : 'auto');
   function durataMoto(ms) {
     const m = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sn-motion'));
     return Math.round(ms * (Number.isFinite(m) ? m : 1));
