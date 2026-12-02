@@ -210,35 +210,55 @@ const RETRY_EVERY_MS = 2 * 60 * 1000;
  * Una chiamata al canale. Ritenta solo sui guasti che possono passare da soli
  * (rete, 5xx): un rifiuto è una risposta, non un guasto, e ritentarlo
  * significherebbe solo consumare il tetto.
+ * `entro` (un istante in ms) è il tetto di chi consegna (#2810.1): un tentativo che non ci starebbe non parte, e una
+ * richiesta non aspetta oltre, salvo un minimo. `forseArrivata`: un tentativo può essere arrivato senza dire com'è andata.
  *
- * @returns {Promise<{ status: number, body: object }>}
+ * @returns {Promise<{ status: number, body: object, forseArrivata: boolean, durataMs: number }>}
  */
-export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fetchImpl = fetch, sleep = defaultSleep } = {}) {
-  let last = null;
+export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fetchImpl = fetch, sleep = defaultSleep, entro = 0 } = {}) {
+  let last = { status: 0, body: { ok: false, reason: 'network' } };
+  let forseArrivata = false;
+  let durataMs = 0;
   for (let i = 1; i <= attempts; i++) {
+    const inizio = Date.now();
     try {
       const res = await fetchImpl(`${BASE}/${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload || {}),
+        ...(entro ? { signal: AbortSignal.timeout(Math.max(entro - inizio, MINIMO_RICHIESTA_MS)) } : {}),
       });
       const text = await res.text();
       let body = {};
       try { body = text ? JSON.parse(text) : {}; } catch (_) { body = { ok: false, reason: 'malformed_response' }; }
-      // `fault_declared` viaggia come 5xx, ma è una RISPOSTA deterministica, non un'interruzione che
-      // può passare da sola: ritentarla darebbe tre volte lo stesso no.
-      if (res.status >= 500 && i < attempts && (body && body.reason) !== 'fault_declared') {
-        last = { status: res.status, body }; await sleep(baseDelayMs * i); continue;
-      }
-      return { status: res.status, body };
+      last = { status: res.status, body };
     } catch (e) {
-      // Il codice della causa dice se la richiesta è partita: un collegamento rifiutato non è mai arrivato (#2809).
-      const codice = String((e && e.cause && e.cause.code) || (e && e.code) || '');
+      const codice = codiceDelCollegamento(e);
       last = { status: 0, body: { ok: false, reason: 'network', detail: String((e && e.message) || e), ...(codice ? { code: codice } : {}) } };
-      if (i < attempts) { await sleep(baseDelayMs * i); continue; }
     }
+    durataMs = Date.now() - inizio;
+    forseArrivata = forseArrivata || esitoDaAspettare(last.status, last.body) === 'ignoto';
+    // `fault_declared` viaggia come 5xx, ma è una RISPOSTA deterministica, non un'interruzione che
+    // può passare da sola: ritentarla darebbe tre volte lo stesso no.
+    const passaDaSola = last.status === 0 || (last.status >= 500 && last.body.reason !== 'fault_declared');
+    if (!passaDaSola || i >= attempts) break;
+    if (entro && Date.now() + baseDelayMs * i + durataMs > entro) break;
+    await sleep(baseDelayMs * i);
   }
-  return last || { status: 0, body: { ok: false, reason: 'network' } };
+  return { ...last, forseArrivata, durataMs };
+}
+
+// Una richiesta vicina al tetto ha comunque questo tempo per rispondere: tagliata prima, non direbbe niente.
+const MINIMO_RICHIESTA_MS = 15000;
+
+/**
+ * Il codice di un collegamento fallito: dice se la richiesta è partita (un collegamento rifiutato non è mai arrivato,
+ * #2809). Una richiesta interrotta dal tetto è TIMEOUT: può essere arrivata. PURA.
+ */
+export function codiceDelCollegamento(e) {
+  const c = (e && e.cause && e.cause.code) || (e && typeof e.code === 'string' && e.code) || '';
+  if (c) return String(c);
+  return e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'TIMEOUT' : '';
 }
 
 function defaultSleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
