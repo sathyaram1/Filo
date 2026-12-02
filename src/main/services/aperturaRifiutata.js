@@ -95,6 +95,7 @@ function segui(wc, { paginaWeb, gestoDa, suApertura }) {
     d.spegni = null;
     if (!d.acceso || wc.isDestroyed()) return;
     d.acceso = false;
+    d.pronto = 0;
     try { dbg.removeListener('message', su); } catch (_) {}
     try {
       dbg.sendCommand('Page.disable').catch(() => {});
