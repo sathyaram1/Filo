@@ -4,6 +4,7 @@
 
 import { createRequire } from 'node:module';
 import { codiceNuovo, inBusta } from './busta.mjs';
+import { USCITA_A_META } from './tetto-controlli.mjs';
 
 // Le regole del giro come le legge verify-local: moduli condivisi che si registrano su globalThis.
 const require = createRequire(import.meta.url);
