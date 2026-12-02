@@ -98,7 +98,7 @@ test('esplora: lettura di una scheda PDF, di testo e di una con file sparito', a
   }
   // Il percorso nudo, come lo scriverebbe il modello copiandolo dall'utente.
   const perPercorso = await execAction(app, { type: 'LEGGI_PAGINA', url: txt }, { parole: `leggi ${txt}` });
-  console.log('ESPLORA leggi percorso nudo', JSON.stringify(perPercorso.output).slice(0, 300));
+  console.log('ESPLORA leggi percorso nudo', JSON.stringify(perPercorso).slice(0, 400));
 });
 
 test('esplora: percorso tollerante, spazi doppi, cartella sbagliata, due candidati, maiuscole', async ({ app }) => {
