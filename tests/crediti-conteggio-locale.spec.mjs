@@ -129,9 +129,12 @@ test('chiave propria: Crediti e chat dicono che paga la chiave e che il conteggi
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
   }, OWN_KEY);
-  const locale = await app.evaluate(async () => (await globalThis.SN_CREDITS.getPublic()).balance);
 
   const page = await openTab('filo://credits/credits.html');
+  // Il conteggio letto dalla strada della pagina e della chat: la prima lettura ci aggiunge il premio del giorno per le
+  // segnalazioni automatiche, che il magazzino letto direttamente non ha ancora (rosso a caso secondo chi legge prima).
+  const locale = await page.evaluate(async () => (await chrome.runtime.sendMessage({ type: 'get_credits' }))?.credits?.balance);
+  expect(typeof locale).toBe('number');
   await expect(page.locator('#hero')).toBeVisible({ timeout: 15_000 });
   const riga = page.locator('#refillHint');
   await expect(riga).toBeVisible();
