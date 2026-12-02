@@ -270,7 +270,7 @@ async function proposta(vista, sito) {
 }
 
 async function accetta(carta) {
-  const sì = carta.locator('.shell-notif-action', { hasText: 'Resta connesso' });
+  const sì = carta.locator('.shell-notif-action', { hasText: 'Tieni l\'accesso' });
   await expect(sì).toBeEnabled({ timeout: 4000 });
   await sì.click();
 }
