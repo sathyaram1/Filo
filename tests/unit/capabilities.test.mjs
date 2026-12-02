@@ -513,7 +513,8 @@ function menuVoiceLabels() {
   // prendiamo tutte, sono tutte voci che l'utente può vedersi davanti.
   for (const riga of (content + pages).split('\n')) {
     if (!/\blabel:/.test(riga)) continue;
-    for (const m of riga.slice(riga.indexOf('label:')).matchAll(/'([^']+)'/g)) labels.add(m[1]);
+    // Un apostrofo scritto \' sta dentro l'etichetta («Tieni l'accesso qui»), non la chiude.
+    for (const m of riga.slice(riga.indexOf('label:')).matchAll(/'((?:[^'\\]|\\.)+)'/g)) labels.add(m[1].replace(/\\'/g, '\''));
   }
   return labels;
 }
