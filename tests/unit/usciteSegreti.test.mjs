@@ -1534,8 +1534,8 @@ for (const [nome, scritto, pagina, valore, altro] of [
     SL.usaDeposito(d);
     SL.ricorda(pagina, router);
     assert.equal(letto(), false, 'dopo il riavvio è diventato un segreto letto');
-    SL.ricorda(pagina.replace(valore, `${valore.slice(0, -2)}x9`), router);
-    assert.ok(SL.tutti().some((x) => x.valore.endsWith('x9')), 'un valore che l’utente non ha scritto non è più letto');
+    SL.ricorda(pagina.replace(valore, altro), router);
+    assert.ok(SL.tutti().some((x) => x.valore === altro), 'un valore che l’utente non ha scritto non è più letto');
     SL.usaDeposito(null);
   });
 }
