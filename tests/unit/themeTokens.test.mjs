@@ -340,6 +340,20 @@ test('motionFactor legge --sn-motion dal documento, con 1 se manca e un tetto', 
   assert.equal(TT.motionFactor(null), 1);
 });
 
+test('#2786.2 — scrollBehavior è immediato con le animazioni tolte nelle Preferenze o nel sistema', () => {
+  const doc = (v, ridotto) => ({ documentElement: { v }, defaultView: { matchMedia: () => ({ matches: ridotto }) } });
+  const prima = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = (el) => ({ getPropertyValue: () => el.v });
+  try {
+    assert.equal(TT.scrollBehavior(doc('1', false)), 'smooth');
+    assert.equal(TT.scrollBehavior(doc('0', false)), 'auto');
+    assert.equal(TT.scrollBehavior(doc('1', true)), 'auto');
+    assert.equal(TT.scrollBehavior(doc('0', true)), 'auto');
+  } finally {
+    globalThis.getComputedStyle = prima;
+  }
+});
+
 test('#1493 — tab.larghezza: pixel interi fra 110 e 1000, scritti anche senza unità, rifiutati col numero', () => {
   assert.equal(TT.get('tab.larghezza').type, 'pixel');
   assert.equal(TT.defaultValue('tab.larghezza', 'dark'), '240px');

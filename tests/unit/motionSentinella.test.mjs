@@ -108,13 +108,27 @@ test('la sentinella riconosce le durate nude e lascia passare quelle avvolte', (
     .d { animation: nodo 0s; } /* transition: opacity 2s */`), []);
 });
 
+// Morbido o immediato lo decide solo lei: una copia locale che legge il sistema e non le Preferenze (#2786.2), o il
+// contrario, scrive 'smooth' a mano anche dentro una condizione.
+export const scorrimentoAMano = (riga) => !/scrollBehavior\(/.test(riga)
+  && (/['"`]smooth['"`]/.test(riga) || /scroll-behavior\s*:\s*smooth/.test(riga));
+
 test('lo scorrimento morbido passa da SN_THEME_TOKENS.scrollBehavior (a motion 0 si salta)', () => {
   const rossi = [];
   for (const p of fileSotto(SRC)) {
     const rel = relative(ROOT, p).split('\\').join('/');
+    if (rel === 'src/shared/themeTokens.js') continue;
     readFileSync(p, 'utf8').split('\n').forEach((riga, i) => {
-      if (/behavior\s*:\s*['"`]smooth/.test(riga) || /scroll-behavior\s*:\s*smooth/.test(riga)) rossi.push(`${rel}:${i + 1}`);
+      if (scorrimentoAMano(riga)) rossi.push(`${rel}:${i + 1}`);
     });
   }
   assert.deepEqual(rossi, []);
+});
+
+test('la sentinella dello scorrimento vede anche la scelta scritta in una condizione', () => {
+  assert.ok(scorrimentoAMano("col.scrollBy({ top: 4, behavior: ridotto() ? 'auto' : 'smooth' });"));
+  assert.ok(scorrimentoAMano("el.scrollIntoView({ behavior: 'smooth' });"));
+  assert.ok(scorrimentoAMano('.a { scroll-behavior: smooth; }'));
+  assert.ok(!scorrimentoAMano("el.scrollIntoView({ behavior: window.SN_THEME_TOKENS?.scrollBehavior(document) || 'smooth' });"));
+  assert.ok(!scorrimentoAMano('col.scrollBy({ top: 4, behavior: scorrimento() });'));
 });

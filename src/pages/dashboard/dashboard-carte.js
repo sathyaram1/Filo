@@ -413,6 +413,7 @@
     }
   }
   const movimentoRidotto = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+  const scorrimento = () => (global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.scrollBehavior(document) : 'auto');
   function durataMoto(ms) {
     const m = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sn-motion'));
     return Math.round(ms * (Number.isFinite(m) ? m : 1));
@@ -420,7 +421,7 @@
   function fattiNotare(chiave) {
     const art = [...accadeEl.querySelectorAll(':scope > .dash-carta')].find((n) => n.dataset.chiave === chiave);
     if (!art) return;
-    try { art.scrollIntoView({ block: 'nearest', behavior: movimentoRidotto() ? 'auto' : 'smooth' }); } catch (_) {}
+    try { art.scrollIntoView({ block: 'nearest', behavior: scorrimento() }); } catch (_) {}
     art.classList.remove('dash-notare');
     // eslint-disable-next-line no-unused-expressions
     art.offsetWidth;
@@ -1062,7 +1063,7 @@
     const c = col.getBoundingClientRect();
     const sotto = pannello.getBoundingClientRect().bottom + 8 - c.bottom;
     const di = Math.min(sotto, piu.getBoundingClientRect().top - c.top);
-    if (di > 0) col.scrollBy({ top: di, behavior: movimentoRidotto() ? 'auto' : 'smooth' });
+    if (di > 0) col.scrollBy({ top: di, behavior: scorrimento() });
   }
   function disegnaAltro() {
     const l = layout || C.predefinita();
