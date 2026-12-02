@@ -108,6 +108,7 @@ import { sembraOpzioneNelReport } from './lib/argomenti.mjs';
 import { dentroLaBusta } from './lib/busta.mjs';
 import { assicuraStoria, TETTO_STORIA_MS, refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { cartellaCloneServer, cloneDentroIlRepo } from './lib/git-server.mjs';
+import { sessioneCloud } from './lib/sessione-cloud.mjs';
 import { letturaMancante, ramoCorrente, richiestaDalPayload, scriviRichiesta } from './lib/lettura-diff.mjs';
 import { leggiRispostaCritica, scriviRispostaCritica } from './lib/risposta-critica.mjs';
 
