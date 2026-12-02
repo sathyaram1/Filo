@@ -65,6 +65,7 @@ function normalizzaUrl(input) {
 function chiaveConfronto(url) {
   try {
     const u = new URL(url);
+    if (u.protocol === 'file:') return chiaveDelFile(u.href);
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
     const host = u.hostname.toLowerCase().replace(/^www\./, '');
     return `${host}${u.port ? `:${u.port}` : ''}${u.pathname.replace(/\/+$/, '')}${u.search}`;
