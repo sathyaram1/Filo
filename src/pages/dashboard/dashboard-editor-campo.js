@@ -222,7 +222,7 @@
     const ms = durata();
     const da = nelCampo();
     const sfondo = css(rgba('var(--sn-bg, #f8f6f0)'));
-    Promise.resolve(d.send({ type: MSG.EDITOR_DAL_CAMPO, testo, sfondo, velo: ms > 0 })).then((r) => {
+    Promise.resolve(d.send({ type: MSG.EDITOR_DAL_CAMPO, testo, sfondo, velo: ms })).then((r) => {
       inCorso = false;
       if (!r || !r.ok) { d.apriEditor(); return; }
       const a = { id: r.id, testo };
