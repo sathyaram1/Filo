@@ -77,6 +77,7 @@ const { StratoDeiRiquadri } = require('./stratoDeiRiquadri');
 const { StratoDelMenu } = require('./stratoDelMenu');
 const Storia = require('./tabs/storia');
 const SchedeChiuse = require('./tabs/schedeChiuse');
+const ZoomPerSito = require('./tabs/zoomPerSito');
 
 // Le finestre normali ne hanno una sola, come Chrome: una scheda chiusa in una finestra si riapre da un'altra.
 // L'incognito ne tiene una per finestra, che muore con lei; quella normale dimentica ciò che l'archivio cancella.
@@ -507,6 +508,7 @@ class TabManager {
     // Finché non ha letto la sessione salvata non la scrive: chiuso Filo all'avvio, le schede di ieri si perdevano.
     this._sessioneDaLeggere = !this.incognito;
     this.partition = partition || null;
+    this._zoomPerSito = this.incognito ? ZoomPerSito.crea() : ZoomPerSito.normale;
     this.tabs = []; // [{ id, view, title, url, favicon, loading, canBack, canFwd }]
     this.activeId = null;
     const schedaDavanti = () => this.tabs.find((x) => x.id === this.activeId) || null;
@@ -3351,20 +3353,28 @@ class TabManager {
     return esito;
   }
 
-  // Lo zoom che Chromium ricorda per sito, ritrovato entrando in un sito (#1473): Filo l'ha rimesso da sé, e riportarlo
-  // al 100% prima di averlo toccato lo disfa. Una pagina dello stesso sito nella stessa scheda è la stessa visita.
+  // Lo zoom ritrovato entrando in un sito (#1473): Filo l'ha rimesso da sé, e riportarlo al 100% prima di averlo toccato
+  // lo disfa. Una pagina dello stesso sito nella stessa scheda è la stessa visita.
   _zoomDellaVisita(tab, wc, url) {
     const ospite = /^https?:\/\//i.test(String(url || '')) ? ospiteDelloZoom(url) : '';
+    const livello = this._zoomDelSito(wc, ospite);
     const prima = tab._ospiteVisita;
     tab._ospiteVisita = ospite;
     if (ospite && ospite === prima) return;
     tab._zoomRicordato = false;
-    if (!ospite) return;
-    let f = 1;
-    try { f = wc.getZoomFactor(); } catch (_) { f = 1; }
-    if (!(Math.abs(f - 1) > 0.001)) return;
+    if (!ospite || !(Math.abs(livello) > 0.005)) return;
     tab._zoomRicordato = true;
     ContatoriHomePagina.misura('fatto', 'zoom_ricordato', { incognito: !!this.incognito });
+  }
+  // Ogni documento di un sito si apre al livello che Filo ricorda per lui, anche in una scheda nuova (#2767): lo zoom
+  // del webFrame vale per la sola scheda, e la memoria per sito di Chromium non si accende. Ritorna il livello di adesso.
+  _zoomDelSito(wc, ospite) {
+    let ora = 0;
+    try { ora = wc.getZoomLevel() || 0; } catch (_) { ora = 0; }
+    const ricordato = ospite ? this._zoomPerSito.livello(ospite) : null;
+    if (ricordato == null || Math.abs(ricordato - ora) < 1e-6) return ora;
+    try { wc.send('filo:zoom-ricordato', ricordato); } catch (_) {}
+    return ricordato;
   }
   _zoomCambiato(tab, dopo) {
     if (!tab || !tab._zoomRicordato) return;
@@ -3426,6 +3436,19 @@ class TabManager {
         // Una raffica di zoom è un'azione contata (#1461): dal menu, dai tasti o dalla rotella, a effetto immediato.
         AzioniContate.azione('page-zoom', () => {}, { incognito: !!this.incognito });
         this._zoomCambiato(tab, d.dopo);
+      });
+    } catch (_) {}
+    // Il livello che il preload ha appena scritto, da qualunque strada (tasti, rotella, chat, tasto destro, annulla):
+    // è quello che il sito ritrova in una scheda nuova. Solo dal frame principale, e solo per i siti.
+    try {
+      wc.ipc.on('filo:zoom-livello', (e, livello) => {
+        if (e.senderFrame && wc.mainFrame && e.senderFrame !== wc.mainFrame) return;
+        let url = '';
+        try { url = wc.getURL(); } catch (_) {}
+        const n = Number(livello);
+        if (!/^https?:\/\//i.test(url) || !Number.isFinite(n)) return;
+        const Z = globalThis.SN_ZOOM;
+        this._zoomPerSito.ricorda(ospiteDelloZoom(url), Z ? Z.limita(n) : n);
       });
     } catch (_) {}
     // In modalità "contenuto a tutto schermo" la pagina copre la barra, quindi
@@ -3724,7 +3747,8 @@ class TabManager {
       if (typeof tab.restoreZoomLevel === 'number') {
         const z = tab.restoreZoomLevel;
         tab.restoreZoomLevel = null;
-        try { wc.setZoomLevel(z); } catch (_) {}
+        // Dal preload, come ogni zoom: `wc.setZoomLevel` accenderebbe la memoria di Chromium e muoverebbe le altre schede del sito.
+        try { wc.send('filo:zoom-ricordato', z); } catch (_) {}
       }
       if (typeof tab.restoreScrollPct !== 'number') return;
       const pct = Math.max(0, Math.min(100, tab.restoreScrollPct));

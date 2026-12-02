@@ -12,6 +12,7 @@
       version: '0.2.316', date: '2026-12-02',
       features: [],
       fixes: [
+        { testo: 'Filo ricorda lo zoom di ogni sito: un\'altra pagina dello stesso sito, anche in una scheda nuova, si apre già alla dimensione che gli avevi dato, coi tasti, con la rotella o chiedendolo a Filo. In incognito la memoria è a parte.', segnalazione: [2763, 2767] },
         { testo: 'In una pagina aperta dal computer, i collegamenti agli altri file della sua cartella si aprono anche in una scheda nuova. Il percorso di un file si apre anche fra virgolette, come lo copia «Copia come percorso», e con un nome quasi giusto. La scheda di un file chiusa torna anche dal filo della home.', segnalazione: 1905 },
         { testo: 'Nel tasto destro dell\'avviso «Scheda bloccata», «Sblocca e chiudi» ha la X come sulla linguetta. Nella barra laterale «Salva per dopo» e «Nuova scheda» si leggono col loro nome intero, e nei Mazzi «Sostituisci con…» ha il suo disegno.', segnalazione: 2555 },
         { testo: 'Un file del computer aperto in una scheda che non c\'è più, perché spostato o cancellato, ora dice «File non trovato» invece di restare bianco, e «Riprova» lo riapre appena lo rimetti al suo posto. Col file aperto davanti puoi chiedere a Filo cosa dice, che sia un PDF o una pagina coi numeri scritti da uno script.', segnalazione: 1905 },

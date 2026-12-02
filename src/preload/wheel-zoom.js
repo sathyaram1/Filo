@@ -346,12 +346,15 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     }, 800);
   }
 
-  // Unico punto che scrive lo zoom del webFrame, dentro i limiti condivisi.
-  function setLevel(level, { daRichiesta = false } = {}) {
+  // Unico punto che scrive lo zoom del webFrame, dentro i limiti condivisi. Il livello va al main, che lo ricorda per
+  // il sito (src/main/tabs/zoomPerSito.js); quello rimesso dalla memoria non è un cambio dell'utente.
+  function setLevel(level, { daRichiesta = false, daMemoria = false } = {}) {
     const prima = currentPercent();
     const clamped = Z ? Z.limita(level) : Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, level));
     try { webFrame.setZoomLevel(clamped); } catch (_) {}
     refreshPercent();
+    if (daMemoria) return;
+    if (ipc && typeof ipc.send === 'function') { try { ipc.send('filo:zoom-livello', clamped); } catch (_) {} }
     if (!daRichiesta) annotaZoom(prima);
   }
 
@@ -864,6 +867,15 @@ module.exports = function setupWheelZoom(webFrame, opts) {
       if (ora - prima < 1000 || ora - ultimaSegnalazione < 30) return;
       ultimaSegnalazione = ora;
       setTimeout(() => { if (rotellaPresa === prima) eseguiZoom({ verso }); }, 80);
+    });
+  }
+
+  // Lo zoom che Filo ricorda per questo sito, mandato dal main all'arrivo del documento (#2767).
+  if (pageZoom) {
+    ipc.on('filo:zoom-ricordato', (_e, livello) => {
+      const n = Number(livello);
+      if (!Number.isFinite(n) || pageHandlesZoom()) return;
+      setLevel(n, { daMemoria: true });
     });
   }
 
