@@ -997,12 +997,15 @@ export function testoPiccolo({ ruolo, stato, taccuino, schede, rami = [] }) {
   return { ok: true, testo, token };
 }
 
-/** Tutte le schede del server, a pagine. */
-async function tutteLeSchede(cred) {
+/**
+ * Tutte le schede del server, a pagine: quelle in programma, o con `deposito` anche quelle in deposito (#2823), la sola
+ * lettura del server che cresce col deposito, da chiedere quando serve davvero.
+ */
+async function tutteLeSchede(cred, { deposito = false } = {}) {
   const out = [];
   let dopo = 0;
   for (let i = 0; i < 20; i++) {
-    const r = await chiama(cred, 'schede', dopo ? { dopo } : {});
+    const r = await chiama(cred, 'schede', Object.assign(dopo ? { dopo } : {}, deposito ? { deposito: true } : {}));
     if (r.ok === false) return r;
     out.push(...(r.schede || []));
     if (!r.altre) break;
