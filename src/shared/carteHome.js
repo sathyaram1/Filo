@@ -46,13 +46,12 @@
   ];
   // Le voci del computer (#873) sono app della griglia (#2781): si spostano come le altre, ma si mostrano e si nascondono
   // con l'impostazione `homeSistema`, che decide anche se il main le legge. A parole valgono solo i nomi esatti.
-  const SISTEMA = [
-    { id: 'ora', titolo: 'Ora', icona: 'timer', nomi: ['ora', 'orologio', 'data e ora'] },
-    { id: 'rete', titolo: 'Rete', icona: 'wifi', nomi: ['rete', 'wifi', 'wi-fi', 'internet'] },
-    { id: 'bluetooth', titolo: 'Bluetooth', icona: 'bluetooth', nomi: ['bluetooth'] },
-    { id: 'volume', titolo: 'Volume', icona: 'volume', nomi: ['volume', 'audio'] },
-    { id: 'batteria', titolo: 'Batteria', icona: 'battery', nomi: ['batteria'] },
-  ];
+  // L'elenco è quello di src/shared/sistema.js, che nelle pagine si carica prima di questo file.
+  if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
+  const SISTEMA = global.SN_SISTEMA.CATALOGO;
+  // Quelle che legge il computer prendono un posto solo quando il computer le dice (mossa `colloca`): una che non c'è
+  // non lascia un buco fra le altre. L'ora c'è sempre.
+  const SISTEMA_SEMPRE = SISTEMA.filter((s) => !s.dalComputer).map((s) => s.id);
   // La griglia (#2781): tre colonne per sette righe, l'ultimo posto è del «+». Un posto vuoto è un buco voluto.
   const COLONNE = 3;
   const CELLE = 20;
