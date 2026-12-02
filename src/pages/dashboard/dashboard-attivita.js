@@ -9,7 +9,7 @@
 // `create` appende il blocco al container che gli si dà e ritorna l'oggetto
 // `activity` che il turno di Filo si passa di mano in mano (pushReasoning,
 // working, addRow, addCommand, azioneSenzaRiga, absorbBubble, aggiungiNota, dropNote,
-// fineGiro, fineDiretta, endTurn, taglia, finish, remove). Il filo che lo
+// ritira, fineGiro, fineDiretta, endTurn, taglia, finish, remove). Il filo che lo
 // disegna sta in filo-attesa.js. Il container è esplicito apposta: chi disegna un blocco decide
 // dove, invece di scoprire a posteriori che finisce sempre nelle bolle.
 //
@@ -229,6 +229,9 @@
       if (seg.nodo) seg.nodo.titolo(t);
     }
     const completa = (seg) => seg.voci.length > 0 && seg.voci.length >= seg.attese.size;
+    // Niente da raccontare: nessuna azione attesa o arrivata, nessun ragionamento, nessuna nota.
+    const vuoto = (seg) => !seg.voci.length && !seg.attese.size && !seg.testo
+      && !seg.corpo.querySelector('.dash-activity-note') && !seg.esiti.childElementCount;
     // Tutti gli esiti del nodo sono arrivati (o il giro è finito): il titolo diventa quello vero e il nodo tiene
     // o cede. Cede solo se nessuna delle sue azioni è andata: il filo non mente sull'esito.
     function chiudiNodo(seg) {
@@ -440,6 +443,11 @@
         filo.agisce();
         followThread();
       },
+      // Una chiamata che il main non ha fatto partire perché ripeteva una proposta che aspetta già l'OK (#2796.1): il nodo
+      // non l'aspetta più, e se resta vuoto se ne va invece di dire «Non partita».
+      ritira(callId) {
+        for (const s of [...segs]) if (s.attese.delete(callId) && vuoto(s)) togliSeg(s);
+      },
       // Fine di un giro con azioni: il nodo si chiude anche se qualche esito non è arrivato.
       fineGiro() {
         if (viva && viva.stato === 'agisce') chiudiNodo(viva);
@@ -562,7 +570,7 @@
           if (s.voci.length) { chiudiNodo(s); continue; }
           // #1188 — senza un'azione nominata non c'è niente che non sia partito: era il posto di una nota, poi
           // diventata la risposta. Vuota se ne va, con una nota resta com'è.
-          if (!s.attese.size) { if (!s.testo && !s.corpo.querySelector('.dash-activity-note') && !s.esiti.childElementCount) togliSeg(s); continue; }
+          if (!s.attese.size) { if (vuoto(s)) togliSeg(s); continue; }
           // Nominata ma mai partita (fermata prima, o persa per strada): il nodo non tiene e la riga lo dice.
           scrivi(s, fermato ? global.SN_CHAT_ERRORS.FERMATO_QUI : 'Non partita');
           if (s.nodo && !s.esito) { s.esito = 'cede'; s.nodo.cede(); }

@@ -1281,6 +1281,8 @@
           fineDellaDiretta();
         } else if (data.kind === 'start') {
           pending.working(startLabelFor(data.type), String(data.callId || ''));
+        } else if (data.kind === 'ritirata') {
+          pending.ritira(String(data.callId || ''));
         } else if (data.kind === 'progress') {
           pending.working(progressLabelFor(data.type, data.fatti, data.totali, data.dettaglio));
         } else if (data.kind === 'done') {

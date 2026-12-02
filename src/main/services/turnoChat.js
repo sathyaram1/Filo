@@ -24,7 +24,7 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliAperti, broadcastToTabs } = require('./broadcast');
 const { Schermo, unUsoContato, contaSe, winOf } = require('./handlersComuni');
 const { getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
-const { chiaveSchermo, ricordaLettoInChat, testoDiAltriNelleAzioni, linkCheChiedonoOk } = require('./porteUscita');
+const { chiaveSchermo, ricordaLettoInChat, testoDiAltriNelleAzioni, linkCheChiedonoOk, actionSignature } = require('./porteUscita');
 const {
   fontiDellaChat, segnaFonteLetta, segnaFonte, classeLettaDelCompito, LETTURE_DI_UNA_NUOVA, executeFiloAction,
 } = require('./autonomiaFonti');
@@ -864,6 +864,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   let exhausted = true;
   // I giri con azioni: i «passi» della frase che dice che Filo si è fermato senza risposta.
   let passi = 0;
+  const proposte = GiroAzioni.proposteInAttesa(actionSignature);
   // I seguiti (#1296) entrano prima di ogni chiamata al modello, dopo gli esiti del passo prima: sono parole
   // dell'utente come la domanda, e lo sanno le uscite (#810, #530, #868.6), l'archivio e la scheda.
   const seguitiLetti = [];
@@ -1212,6 +1213,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       // Aperture di pagina e letture di fila partono insieme; il resto in ordine (regole in giroAzioni.js).
       const avvia = (a, { contesto, fonti }) => (a._argsError
         ? Promise.resolve({ executed: false, kept: false, rejected: true, error: a._argsError })
+        : proposte.giaInAttesa(a) ? Promise.resolve(GiroAzioni.RIPETUTA)
         : executeFiloAction(a, {
           sender, contesto, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette: fonti, richiesta, accoglienza, intervista: onbActive, nascostiDellaChat, capRilettura, schedeViste,
           // Le azioni lunghe dicono a che punto sono: la riga d'attesa le conta.
@@ -1221,14 +1223,22 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
           }) : null,
           segnale: turno.ctrl.signal,
         }));
-      const dopo = async (a, res) => {
+      const dopo = async (a, esito) => {
         rawActions.push(a);
-        conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res));
+        const res = proposte.ripetuta(a, esito) ? GiroAzioni.RIPETUTA : esito;
+        // Una copia non è un'azione nuova: i contatori la contano una volta, con l'esito della prima.
+        if (!res.ripetuta) conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res));
         // Fermata (#810): l'archivio la salva come tale.
         if (res.output && res.output.blocked === 'segreto') a._output = res.output;
         // Contengono la home con il nome utente: servono solo al gate, non alla chat.
         delete a._perimetro;
         delete a._cartella;
+        // Al modello torna che aspetta già l'OK; in chat e nel diario resta la prima, e il nodo aperto in diretta non l'aspetta più.
+        if (res.ripetuta) {
+          results.push({ action: a, res, rendered: { ...a } });
+          push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
+          return;
+        }
         const rendered = { ...a };
         delete rendered._argsError;
         // Azione sospesa in attesa di conferma (#146.2): il client renderizza il
@@ -1277,10 +1287,11 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       // Un seguito (#1296) scritto durante il passo, o letto prima di una chiamata che ha risposto solo con azioni
       // (#2173), vuole un giro dopo l'esito: il turno resta uno. Vale per gli strumenti e per il formato vecchio (#2173.1).
       const seguitoSenzaRisposta = turno.seguiti.length > 0 || seguitiLetti.length > seguitiConGiro;
-      const chiude = passi === 1 && !onbActive && !seguitoSenzaRisposta
+      // A qualunque giro, uno di sole proposte già in attesa chiude: il testo l'ha scritto sapendo che aspettano l'OK.
+      const chiude = !seguitoSenzaRisposta && (GiroAzioni.soloRipetute(results) || (passi === 1 && !onbActive
         && GiroAzioni.chiudeIlTurno(results, {
           testo: text, messaggio: internal ? '' : userMessage, daLeggere: (x) => !!observationsForPrompt([x.rendered]),
-        });
+        })));
       // Il testo scritto in un giro con azioni è una nota di lavoro («cerco il
       // meteo…»), non la risposta: la scheda lo sposta nel blocco di attività.
       // Quello di un giro di soli bottoni, o dell'ultimo, invece resta nella bolla.

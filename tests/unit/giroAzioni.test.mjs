@@ -92,6 +92,39 @@ test('fermato dall\'utente: le azioni non ancora partite non partono, quelle par
   assert.ok(!diario.includes('parte imposta'));
 });
 
+// #2796.1 — la stessa proposta riproposta mentre aspetta l'OK non riparte e non si rimostra; un giro di sole copie chiude.
+test('una proposta già in attesa non riparte, anche se la copia arriva nello stesso giro, e un giro di sole copie chiude', async () => {
+  const P = require(join(ROOT, 'src', 'main', 'services', 'giroAzioni.js'));
+  const proposte = P.proposteInAttesa((a) => JSON.stringify([a.type, a.chiave, a.valore]));
+  const partite = [];
+  // `insieme`: partono tutte prima di ogni esito, come le letture di fila.
+  const giro = async (azioni, { insieme = false } = {}) => {
+    const esiti = [];
+    await eseguiGiro(azioni, {
+      ...opzioni(insieme ? { lettura: () => true } : {}),
+      contesto: [],
+      avvia: async (a) => {
+        if (proposte.giaInAttesa(a)) return P.RIPETUTA;
+        partite.push(a.id);
+        return { executed: false, kept: true, needsConfirm: 2 };
+      },
+      dopo: async (a, esito) => { esiti.push({ action: a, res: proposte.ripetuta(a, esito) ? P.RIPETUTA : esito }); },
+    });
+    return esiti;
+  };
+  const spegni = (id) => ({ id, type: 'IMPOSTA_PREFERENZA', chiave: 'aggiornamenti_automatici', valore: 'spento', _callId: id });
+  const primo = await giro([spegni('a1'), spegni('a2')], { insieme: true });
+  assert.deepEqual(primo.map((e) => !!e.res.ripetuta), [false, true], 'la copia nello stesso giro è riconosciuta dopo l\'esito');
+  assert.equal(P.soloRipetute(primo), false);
+  assert.equal(P.chiudeIlTurno(primo), true, 'una proposta e la sua copia: il turno non ha niente da aggiungere');
+  const secondo = await giro([spegni('b1')]);
+  assert.equal(P.soloRipetute(secondo), true);
+  const misto = await giro([spegni('c1'), { ...spegni('c2'), valore: 'acceso' }]);
+  assert.equal(P.soloRipetute(misto), false, 'una proposta diversa è nuova');
+  assert.deepEqual(partite, ['a1', 'a2', 'c2'], 'le copie viste prima di partire non partono');
+  assert.equal(P.soloRipetute([]), false);
+});
+
 test('le letture del giro sono quelle del registro', () => {
   for (const t of L.LETTURE) {
     assert.ok(L.REGISTRY[t], `${t} sta nel registro`);

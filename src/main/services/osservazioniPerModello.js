@@ -1396,6 +1396,10 @@ function toolResultText({ action, res, rendered }, giro = null) {
   // una spunta dell'accoglienza): l'esito lo dice `executed`.
   if (res && (res.nonCompare || res.senzaModulo)) return res.error;
   const nome = chiamataPerModello(type);
+  if (res && res.ripetuta) {
+    return `Azione ${nome} NON ripetuta: la stessa proposta aspetta già l'OK dell'utente, col suo pulsante in chat. Non `
+      + 'riproporla: se non hai altro da fare, chiudi senza scrivere altro.';
+  }
   if (res && res.no) return `Azione ${nome} NON fatta: ${res.error}.`;
   if (!res || res.rejected) {
     const why = (res && res.error) || 'azione non registrata o parametri non validi';

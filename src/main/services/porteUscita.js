@@ -925,6 +925,7 @@ module.exports = {
   setAssistantCwd,
   cartellaDelComando,
   displayCwd,
+  actionSignature,
   pendingConfirmKey,
   recordPendingConfirm,
   consumePendingConfirm,
