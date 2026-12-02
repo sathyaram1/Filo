@@ -1314,12 +1314,16 @@ export function testoConsegnaSospesa(r) {
     return [
       `GITHUB NON RISPONDE AL SERVER: ${motivo}`,
       `Ho riprovato da solo${dopo}. La consegna NON è registrata, e il tuo commit non c'entra.`,
-      `Fermati e dichiara il guasto nel rilascio: --guasto "guasto: github: ${motivo.replace(/["`$\\]/g, "'")}". Il lavoro riprende quando GitHub torna.`,
+      `Fermati e dichiara il guasto nel rilascio: --guasto "guasto: github: ${rigaPerGuasto(motivo, 300)}". Il lavoro riprende quando GitHub torna.`,
     ].join('\n');
   }
   if (r.esitoIgnoto) {
+    const ultima = unaRigaSola([r.reason, r.detail].filter(Boolean).join(': ')) || 'nessuna risposta';
+    const perche = r.ultimaNonDice
+      ? `una richiesta è rimasta senza una risposta leggibile, e l'ultima (${ultima}) non dice com'è andata quella`
+      : `il server non ha dato una risposta leggibile (${unaRigaSola(r.reason || 'nessuna risposta')})`;
     return [
-      `ESITO IGNOTO: il server non ha dato una risposta leggibile (${unaRigaSola(r.reason || 'nessuna risposta')}), e la consegna può essere già registrata.`,
+      `ESITO IGNOTO: ${perche}, e la consegna può essere già registrata.`,
       `L'ho richiesta uguale${dopo} senza saperlo. Rilancia lo stesso comando identico una volta, prima del rilascio: se era registrata il server ti ridà la sua risposta senza registrarla due volte, se no la registra adesso. Se torna questo messaggio, fermati: il lavoro riprende quando il canale torna.`,
     ].join('\n');
   }
