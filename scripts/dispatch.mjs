@@ -1692,7 +1692,7 @@ export function derivatiAperti(derived) {
     const priorita = numero(f.priority) ?? numero(f.level);
     const gia = num ? perNumero.get(num) : null;
     // Aperto da un tentativo prima della stessa critica (#2814): il server lo ritrova, non lo riapre.
-    const giaNato = rilievi.every((x) => x.giaNato === true) && f.giaNato !== false;
+    const giaNato = rilievi.length > 0 && rilievi.every((x) => x.giaNato === true);
     if (gia) {
       gia.rilievi.push(...rilievi);
       if (priorita != null && (gia.priority == null || priorita > gia.priority)) gia.priority = priorita;
