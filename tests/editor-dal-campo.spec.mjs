@@ -147,13 +147,39 @@ test('il velo finisce dove l\'editor disegna il testo, e alla chiusura torna nel
   await expect(h.locator('#input')).toBeFocused();
 });
 
-test('con la riduzione del movimento l\'editor si apre senza animazione', async ({ app }) => {
+// L'ora in cui il campo si svuota (dalla pagina, non a campionamento: una home nascosta ha i timer rallentati) e quella
+// in cui l'editor viene davanti (dal main), sullo stesso orologio.
+async function orologi(app, h) {
+  await h.evaluate(() => {
+    window.__vuotoAlle = null;
+    const input = document.getElementById('input');
+    const p = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    Object.defineProperty(input, 'value', {
+      configurable: true, get() { return p.get.call(this); },
+      set(v) { if (v === '' && window.__vuotoAlle == null) window.__vuotoAlle = Date.now(); p.set.call(this, v); },
+    });
+  });
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    const attiva = tm.activate.bind(tm);
+    globalThis.__editorDavantiAlle = null;
+    tm.activate = (id, ...resto) => {
+      const t = tm.tabs.find((x) => x.id === id);
+      if (t && t.url.startsWith('filo://editor/') && globalThis.__editorDavantiAlle == null) globalThis.__editorDavantiAlle = Date.now();
+      return attiva(id, ...resto);
+    };
+  });
+  return async () => ({ vuoto: await h.evaluate(() => window.__vuotoAlle), davanti: await app.evaluate(() => globalThis.__editorDavantiAlle) });
+}
+
+test('con la riduzione del movimento l\'editor si apre senza animazione, e il testo resta nel campo finché non è davanti', async ({ app }) => {
   const h = await home(app);
   await h.emulateMedia({ reducedMotion: 'reduce' });
   await h.evaluate(() => {
     window.__velo = false;
     new MutationObserver(() => { if (document.querySelector('.dash-velo-editor')) window.__velo = true; }).observe(document.body, { childList: true });
   });
+  const ore = await orologi(app, h);
   await h.fill('#input', 'Caro condominio,');
   await h.locator('#tieni .dash-carta[data-tipo="editor"] .dash-carta-az.principale').click();
   await expect.poll(() => davanti(app), { timeout: 10_000 }).toMatch(/^filo:\/\/editor\//);
@@ -161,6 +187,96 @@ test('con la riduzione del movimento l\'editor si apre senza animazione', async 
   await expect(ed.locator('#doc p').first()).toHaveText('Caro condominio,');
   expect(await h.evaluate(() => window.__velo)).toBe(false);
   await expect(h.locator('#input')).toHaveValue('');
+  // #2389.1 — prima il testo era sparito dal campo quasi un secondo prima dell'editor: non si vedeva da nessuna parte.
+  const { vuoto, davanti: avanti } = await ore();
+  expect(vuoto).not.toBeNull();
+  expect(vuoto).toBeGreaterThanOrEqual(avanti - 5);
+  expect(vuoto - avanti).toBeLessThan(300);
+});
+
+// #2389.1 — la voce «Durata del campo che diventa l'Editor» in Preferenze, Avanzate, arriva al velo della home.
+async function durataNellePreferenze(app, openTab, valore) {
+  const pref = await openTab('filo://preferences/preferences.html');
+  const riga = pref.locator('.sn-token-row[data-token="editor.campo.durata"]');
+  await riga.locator('input').first().fill(valore);
+  await riga.locator('input').first().blur();
+  await expect(riga.locator('.sn-token-error')).toBeHidden();
+  await expect.poll(() => app.evaluate(async () => ((await globalThis.SN_STORAGE.getSettings()).themeTokens || {})['editor.campo.durata'])).toBe(valore);
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    tm.closeTab(tm.tabs.find((x) => x.url.startsWith('filo://preferences')).id);
+  });
+  await expect.poll(() => davanti(app)).toMatch(/^filo:\/\/newtab/);
+  const h = await home(app);
+  await expect.poll(() => h.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--dash-editor-campo').trim())).toBe(valore);
+  return h;
+}
+
+test('la durata scelta nelle Preferenze allunga il velo, e a zero l\'editor si apre senza', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  let h = await durataNellePreferenze(app, openTab, '1.5s');
+  await h.evaluate(() => {
+    window.__veli = [];
+    const guarda = () => {
+      const v = document.querySelector('.dash-velo-editor');
+      const s = window.SN_DASH_EDITOR_CAMPO._stato();
+      if (v && s && s.stato === 'apre') window.__veli.push({ t: performance.now(), w: v.getBoundingClientRect().width });
+      requestAnimationFrame(guarda);
+    };
+    requestAnimationFrame(guarda);
+  });
+  await h.fill('#input', 'Piano piano');
+  await h.locator('#tieni .dash-carta[data-tipo="editor"] .dash-carta-az.principale').click();
+  await expect.poll(() => davanti(app), { timeout: 15_000 }).toMatch(/^filo:\/\/editor\//);
+  const veli = await h.evaluate(() => ({ f: window.__veli, vw: window.innerWidth }));
+  const pieno = veli.f.find((v) => v.w >= veli.vw - 1);
+  expect(pieno, 'il velo non arriva a tutta la finestra').toBeTruthy();
+  const crescita = pieno.t - veli.f[0].t;
+  expect(crescita).toBeGreaterThan(1200);
+  expect(crescita).toBeLessThan(2500);
+
+  h = await durataNellePreferenze(app, openTab, '0ms');
+  await h.evaluate(() => {
+    window.__velo = false;
+    new MutationObserver(() => { if (document.querySelector('.dash-velo-editor')) window.__velo = true; }).observe(document.body, { childList: true });
+  });
+  await h.fill('#input', 'Subito');
+  await h.locator('#tieni .dash-carta[data-tipo="editor"] .dash-carta-az.principale').click();
+  await expect.poll(() => davanti(app), { timeout: 10_000 }).toMatch(/^filo:\/\/editor\//);
+  const ed = await finestraCon(app, (u) => u.startsWith('filo://editor/'));
+  await expect(ed.locator('#doc p').first()).toHaveText('Subito');
+  expect(await h.evaluate(() => window.__velo)).toBe(false);
+  await expect(h.locator('#input')).toHaveValue('');
+});
+
+// #2389.1 — la scheda Editor compare subito nella barra: chiusa mentre l'editor si prepara, la home torna com'era.
+test('l\'editor chiuso mentre arriva: la home non resta sotto il velo, e il testo è nel documento', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  // Un velo lungo: la chiusura cade di sicuro mentre l'editor si prepara sotto la home.
+  const h = await durataNellePreferenze(app, openTab, '4s');
+  await h.fill('#input', 'Chiudo a metà');
+  await h.locator('#tieni .dash-carta[data-tipo="editor"] .dash-carta-az.principale').click();
+  const ed = await finestraCon(app, (u) => u.startsWith('filo://editor/'));
+  await expect.poll(() => ed.locator('#doc').innerText(), { timeout: 8000, intervals: [20] }).toContain('Chiudo a metà');
+  expect(await davanti(app)).toMatch(/^filo:\/\/newtab/);
+  await expect(h.locator('.dash-velo-editor')).toHaveCount(1);
+  const chiusa = Date.now();
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    tm.closeTab(tm.tabs.find((x) => x.url.startsWith('filo://editor/')).id);
+  });
+  await expect(h.locator('.dash-velo-editor')).toHaveCount(0, { timeout: 1500 });
+  expect(Date.now() - chiusa).toBeLessThan(1500);
+  expect(await davanti(app)).toMatch(/^filo:\/\/newtab/);
+  // Il campo risponde, ed è vuoto: il testo sta nel documento, che l'Editor riaperto mostra.
+  await h.locator('#input').click({ timeout: 3000 });
+  await h.keyboard.type('ok');
+  await expect(h.locator('#input')).toHaveValue('ok');
+  mkdirSync(SHOTS, { recursive: true });
+  await h.screenshot({ path: `${SHOTS}/chiuso-mentre-arriva.png` });
+  const ed2 = await openTab('filo://editor/editor.html');
+  await expect.poll(() => ed2.evaluate(() => JSON.parse(localStorage.getItem('filo.editor.collection')).files
+    .some((f) => JSON.stringify(f.content).includes('Chiudo a metà')))).toBe(true);
 });
 
 test('nell\'editor l\'Aiuto vede la selezione e «riscrivilo più breve» cambia solo quel paragrafo', async ({ app, openTab }) => {
