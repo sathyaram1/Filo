@@ -4874,7 +4874,7 @@ class TabManager {
       const h = wc.navigationHistory;
       for (let i = h.getActiveIndex(); i >= 1; i--) {
         const prima = (h.getEntryAtIndex(i - 1) || {}).url || '';
-        const gemelle = (NE.isErrorPageUrl(url) || NE.isErrorPageUrl(prima)) && this._urlUtente(prima) === this._urlUtente(url);
+        const gemelle = (NE.isErrorPageUrl(url) || NE.isErrorPageUrl(prima)) && this._urlUtente(prima, wc) === this._urlUtente(url, wc);
         if (!gemelle) return;
         h.removeEntryAtIndex(i - 1);
       }
