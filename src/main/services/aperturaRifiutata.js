@@ -77,7 +77,8 @@ function segui(wc, { paginaWeb, gestoDa, suApertura }) {
   };
   const giudica = (rifiuto) => {
     const gesto = gestoDa(wc);
-    if (!gesto) return;
+    // Un diario acceso dopo l'inizio del gesto può aver perso il riquadro nato col clic: meglio tacere che un avviso falso.
+    if (!gesto || !d.pronto || d.pronto > gesto) return;
     setTimeout(() => {
       if (wc.isDestroyed()) return;
       const dopo = (t) => t >= gesto - 5;
