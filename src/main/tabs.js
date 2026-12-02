@@ -3628,8 +3628,7 @@ class TabManager {
       // sessione riaperta. Una pagina bianca non dice niente (#1905.3).
       if (isMainFrame && code !== -3 && /^file:/i.test(failed) && FileDelComputer.inSessioneDiFile(wc)) {
         tab.url = failed;
-        const p = FileDelComputer.percorsoDi(failed);
-        const c = p && require('node:fs').existsSync(p) ? 'illeggibile' : 'assente';
+        const c = FileDelComputer.motivoDelFileNonCaricato(failed);
         try { if (!wc.isDestroyed()) wc.loadURL(NE.buildUrl(failed, NE.FILE_CODE, c)); } catch (_) {}
         return;
       }
