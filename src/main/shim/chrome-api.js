@@ -104,6 +104,8 @@ const chromeShim = {
         // #1397 — chi suona e chi ha suonato: «rimettimi la musica» riprende quella, non ne cerca una nuova.
         audible: !!t.audible,
         audioAt: t.audioAt || null,
+        // #2092.1 — «sblocca quella che avevo bloccato» trova la scheda solo se la chat sa quali sono bloccate.
+        bloccata: !!t.bloccata,
       }));
     },
     async remove(id) {
