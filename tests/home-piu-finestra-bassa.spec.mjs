@@ -134,6 +134,9 @@ test('#2798 — DIAG tasto destro sul «+»', async ({ app }) => {
   const prima = await page.locator('#right').evaluate((c) => ({ st: c.scrollTop, sh: c.scrollHeight, ch: c.clientHeight, piu: document.getElementById('altroPiu').getBoundingClientRect().toJSON() }));
   console.log('PRIMA', JSON.stringify(prima));
   await page.evaluate(() => { for (const t of ['pointerdown', 'mousedown', 'mouseup', 'pointermove', 'mousemove']) document.addEventListener(t, (e) => window.__st.push(t + ' ' + e.clientX + ',' + e.clientY + ' st=' + document.getElementById('right').scrollTop + ' t=' + performance.now()), true); });
+  console.log('COL', JSON.stringify(await page.locator('#right').evaluate((c) => c.getBoundingClientRect().toJSON())));
+  if (process.env.SIV) { await page.locator('#altroPiu').scrollIntoViewIfNeeded(); console.log('SIV st', await page.locator('#right').evaluate((c) => c.scrollTop)); return; }
+  if (process.env.KEY) { await page.keyboard.press(process.env.KEY); await page.waitForTimeout(300); console.log('KEY st', await page.locator('#right').evaluate((c) => c.scrollTop), await page.evaluate(() => !!document.querySelector('.sn-menu'))); return; }
   if (process.env.MOUSE) { const r = prima.piu; await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await page.mouse.down({ button: 'right' }); await page.mouse.up({ button: 'right' }); }
   else await page.locator('#altroPiu').click({ button: 'right' });
   await page.waitForTimeout(300);
