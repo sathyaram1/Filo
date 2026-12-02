@@ -328,7 +328,8 @@ test('una chat lunga ricorda cosa ha letto anche quando la lettura esce dagli ul
 });
 
 // #1508 — una risposta di un'altra chat davanti al modello porta quello che aveva letto: scritta qui sotto senza passare
-// dal turno, la mappa degli esiti non la conosce, come dopo un riavvio.
+// dal turno, la mappa degli esiti non la conosce, come dopo un riavvio. Chiusa apposta: una chiusa da meno di un'ora la
+// home la continua (#1692), e il messaggio dopo starebbe nella stessa chat invece che in una nuova.
 async function rispostaDiUnAltraChat(app, classeLetta) {
   await app.evaluate(async (_e, classeLetta) => {
     const C = globalThis.SN_FILO_CHATS;
