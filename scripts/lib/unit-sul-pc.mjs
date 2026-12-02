@@ -5,6 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { basename, dirname, relative, sep } from 'node:path';
 import { isRoutineInstance } from './routine-role.mjs';
+import { sessioneCloud } from './sessione-cloud.mjs';
 // Da git-main e non da unit-sulla-fusione: run-unit-tests gira coi segreti e non deve caricare chi maneggia le novità.
 import { gitIn, refspecMain } from './git-main.mjs';
 
