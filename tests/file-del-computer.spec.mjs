@@ -914,3 +914,81 @@ test('chiusa, la scheda del file torna col clic sulla sua pagina nel filo della 
   await riga.locator('.dash-pagina', { hasText: 'Report locale' }).first().click();
   await siVede(app, '2026-10-30-riquadro.html');
 });
+
+// #1905.3 — un file che non c'è non lascia la scheda bianca: la pagina d'errore lo dice, la scheda resta sul file, e
+// rimesso il file «Riprova» o la ricarica lo riaprono.
+const urlDellaScheda = (app, id) => app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.id === i)?.url, id);
+const titoloDellaScheda = (app, id) => app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.id === i)?.title, id);
+async function fileNonTrovato(app, id, nome) {
+  let pagina = null;
+  await expect.poll(async () => Boolean(pagina = await paginaDellaScheda(app, id, (p) => p.url().startsWith('filo://error'))), { timeout: 10_000, message: 'la scheda mostra la pagina d\'errore' }).toBe(true);
+  await expect(pagina.locator('#err-title')).toHaveText('File non trovato');
+  await expect(pagina.locator('#err-host')).toContainText(nome);
+  await expect(pagina.locator('#err-retry')).toBeVisible();
+  await expect.poll(() => urlDellaScheda(app, id), { message: 'per l\'utente la scheda resta sul file' }).toMatch(new RegExp(`^file:.*${nome.replace('.', '\\.')}$`));
+  await expect.poll(() => titoloDellaScheda(app, id), { message: 'la linguetta dice il nome del file' }).toBe(nome);
+  return pagina;
+}
+
+test('un collegamento a un capitolo che non c\'è mostra «File non trovato», e rimesso il file «Riprova» lo apre', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { dir } = preparaReport();
+  const indice = join(dir, 'indice.html');
+  writeFileSync(indice, '<!doctype html><meta charset="utf-8"><title>Indice</title><a id="c3" href="capitolo3.html">Capitolo tre</a>');
+  await home(app);
+  expect((await execAction(app, { type: 'NAVIGA', url: indice }, { parole: `aprimi ${indice}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, 'indice.html')), { timeout: 10_000 }).toBeTruthy();
+  await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activate(i), id);
+  const pagina = await paginaDellaScheda(app, id, (p) => p.url().startsWith('file:'));
+  await expect(pagina).toHaveTitle('Indice');
+  await pagina.locator('#c3').click();
+  const errore = await fileNonTrovato(app, id, 'capitolo3.html');
+  mkdirSync(SHOTS, { recursive: true });
+  await errore.screenshot({ path: join(SHOTS, 'file-del-computer-non-trovato.png') });
+
+  writeFileSync(join(dir, 'capitolo3.html'), '<!doctype html><meta charset="utf-8"><title>Capitolo tre</title><p>tre</p>');
+  await errore.locator('#err-retry').click();
+  await expect.poll(async () => { const p = await paginaDellaScheda(app, id, (x) => x.url().startsWith('file:')); return p ? p.title() : ''; }, { timeout: 10_000 }).toBe('Capitolo tre');
+});
+
+test('un file cancellato e poi ricaricato mostra «File non trovato», e rimesso al suo posto la ricarica lo riapre', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { file } = preparaReport();
+  const testo = (await import('node:fs')).readFileSync(file, 'utf8');
+  await home(app);
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `aprimi ${file}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, '2026-10-30-riquadro.html')), { timeout: 10_000 }).toBeTruthy();
+  await expect.poll(() => titoloDellaScheda(app, id), { timeout: 10_000 }).toBe('Report locale');
+  rmSync(file);
+  await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.reload(i), id);
+  await fileNonTrovato(app, id, '2026-10-30-riquadro.html');
+
+  writeFileSync(file, testo);
+  await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.reload(i), id);
+  await expect.poll(() => titoloDellaScheda(app, id), { timeout: 10_000, message: 'la ricarica riapre il file' }).toBe('Report locale');
+});
+
+test('riaperto Filo, la scheda di un file spostato dice «File non trovato» col suo nome, e resta sul file', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { file, dir } = preparaReport();
+  await home(app);
+  const spostato = join(dir, '..', 'spostato.html');
+  copyFileSync(file, spostato);
+  rmSync(file);
+  await app.evaluate(async ({ BrowserWindow }, u) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    await globalThis.SN_STORAGE.setRaw(tm._sessionKey(), { tabs: ['filo://newtab/', u], activeIndex: 1 });
+    await tm.restoreSession();
+  }, pathToFileURL(file).href);
+  let id = null;
+  await expect.poll(async () => (id = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+    .find((t) => /2026-10-30-riquadro\.html$/.test(t.url || ''))?.id || null)), { timeout: 10_000 }).toBeTruthy();
+  await fileNonTrovato(app, id, '2026-10-30-riquadro.html');
+  // La sessione salvata tiene il file, non la pagina d'errore: rimesso al suo posto, torna al prossimo avvio.
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    return tm.tabs.map((t) => t.url).filter((u) => /^filo:\/\/error/.test(u)).length;
+  })).toBe(0);
+});
