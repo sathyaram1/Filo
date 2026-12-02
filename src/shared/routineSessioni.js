@@ -122,7 +122,17 @@
     http_404: 'claude.ai non trova la routine',
     network: 'claude.ai non raggiungibile',
     dead_round: 'accesa, ma la sessione non è partita',
+    quota_account: 'settimana dell\'account finita',
   });
+
+  // La voce morta a settimana finita che ha fermato le altre dello stesso account (pauseDa del server, `da`, #2807).
+  function routineDi(da) {
+    const d = typeof da === 'string' ? da : '';
+    if (d.startsWith('server')) return 'la routine server';
+    if (d.startsWith('riservati')) return 'la routine riservati';
+    if (d === 'reteAperta') return 'la routine a rete aperta';
+    return d === 'A' || d === 'B' ? 'la routine normale' : 'un\'altra sua routine';
+  }
 
   function motivoPausa(perche) {
     const p = typeof perche === 'string' ? perche : '';
@@ -156,8 +166,10 @@
     // Un giro nato morto non è un rifiuto di claude.ai: l'accensione era passata.
     const [tanti, uno] = v.perche === 'dead_round' ? ['accensioni di fila senza sessione', 'fallimento'] : ['rifiuti di fila', 'rifiuto'];
     const righe = [
-      strikes > 1 ? `${strikes} ${tanti}: la pausa raddoppia a ogni ${uno}, fino a un giorno.`
-        : `La pausa raddoppia a ogni ${uno} di fila, fino a un giorno.`,
+      v.perche === 'quota_account'
+        ? `Si è accesa ${routineDi(v.da)} dello stesso account e la sessione non è partita: senza crediti della settimana si fermano tutte fino allo stesso momento.`
+        : strikes > 1 ? `${strikes} ${tanti}: la pausa raddoppia a ogni ${uno}, fino a un giorno.`
+          : `La pausa raddoppia a ogni ${uno} di fila, fino a un giorno.`,
     ];
     // La routine server senza un account noto non ha un conto del giorno da dire.
     if (contoDi === 'routine') righe.push(`Accensioni di oggi di questa routine: ${oggi}.`);
