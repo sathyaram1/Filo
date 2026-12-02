@@ -37,8 +37,8 @@ async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISI
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.filo && window.SN_RICORRENTI && window.SN_AMBITI && window.__mgRicorrenti);
   await page.evaluate(() => window.__mgTest.whenReady());
-  await page.evaluate(({ owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza, lunedi }) => {
-    window.__rc = { ricorrenti, inviati: [], letture: 0, rifiuta, compiti: [], approvati, rifiutaAmbito };
+  await page.evaluate(({ owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza, lunedi, scala }) => {
+    window.__rc = { ricorrenti, inviati: [], letture: 0, rifiuta, compiti: [], approvati, rifiutaAmbito, scala };
     const orig = window.filo.message.bind(window.filo);
     const copia = (x) => JSON.parse(JSON.stringify(x));
     window.filo.message = async (msg) => {
