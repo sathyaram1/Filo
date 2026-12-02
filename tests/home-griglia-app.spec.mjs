@@ -179,6 +179,68 @@ for (const [nome, lettura, ultima, attese] of [
   });
 }
 
+// #2781.2 — anche con un posto già salvato, una voce che il computer non dice non lascia un buco, e Filo conta i posti
+// che si vedono. L'esito che il modello legge lo si chiede con un nome che non c'è.
+const SALVATA_IERI = {
+  versione: 2, destra: ['editor', 'mazzi', 'suggerimenti', 'rapide'], tolte: [], riposti: [], sinistra: [], nascoste: [],
+  griglia: ['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni', 'profilo', 'ora',
+    'rete', 'bluetooth', 'volume', 'batteria', null, null, null, null, null, null, null, null],
+};
+async function dovePerFilo(app, page) {
+  const prima = (await chiamateAlModello(app)).length;
+  await modelloFinto(app, [{ toolCalls: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"sposta","carta":"la carta del gelato","posto":3}' }] }, { text: 'Fatto.' }]);
+  await page.locator('#input').fill('sposta la carta del gelato');
+  await page.locator('#sendBtn').click();
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(prima + 2);
+  const chiamate = await chiamateAlModello(app);
+  const t = [...(chiamate[chiamate.length - 1] || [])].reverse().find((m) => m.role === 'tool');
+  return JSON.parse(String(t.content).match(/\{[\s\S]*\}/)[0]);
+}
+
+test('una griglia salvata con un posto per ogni voce, su un computer fisso: niente buchi, e per Filo i posti e il «+» sono quelli dello schermo', async ({ app }) => {
+  test.setTimeout(90_000);
+  await app.evaluate(async (_, { l, salvata }) => {
+    globalThis.__sistemaFinto = l;
+    await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
+    await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME]: salvata });
+  }, { l: FISSO, salvata: SALVATA_IERI });
+  await homeIntera(app);
+  const page = await home(app);
+  // La batteria nascosta: su un computer che non ce l'ha non sta nemmeno nel «+».
+  await page.evaluate(() => window.filo.message({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { homeSistema: { batteria: false } } }));
+  await page.reload();
+  await page.waitForLoadState('domcontentloaded');
+  await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
+  await page.screenshot({ path: join(SHOTS, '2781-2-fisso-salvato.png') });
+  const p = await posti(page);
+  expect(p.slice(7, 11)).toEqual(['ora', 'rete', 'volume', null]);
+  expect(p.filter(Boolean)).toEqual(p.slice(0, p.filter(Boolean).length));
+  await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
+  const dove = await dovePerFilo(app, page);
+  expect(dove.griglia.slice(7, 11)).toEqual(['Ora', 'Rete', 'Volume', null]);
+  expect(dove.griglia).not.toContain('Bluetooth');
+  expect(dove.altro).toEqual([]);
+  // Riaperta, la home non si muove: quello che il computer non dice è già nella disposizione.
+  await page.reload();
+  await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
+  expect(await posti(page)).toEqual(p);
+});
+
+test('un adattatore Bluetooth staccato non lascia il suo posto vuoto, e riattaccato lo riprende', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await casa(app);
+  const leggi = (l) => app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, l);
+  await leggi({ ...PIENO, bluetooth: null });
+  await expect(cella(page, 'bluetooth')).toHaveCount(0);
+  await expect.poll(async () => (await posti(page)).slice(7, 12)).toEqual(['ora', 'rete', 'volume', 'batteria', null]);
+  // Sposto il profilo dove stava il Bluetooth: i posti sono quelli che si vedono.
+  await trascina(page, cella(page, 'profilo').locator('button'), celle(page).nth(9));
+  await expect.poll(() => posto(page, 'profilo')).toBe(9);
+  await leggi(PIENO);
+  await expect(cella(page, 'bluetooth')).toHaveCount(1);
+  await expect.poll(async () => (await posti(page)).slice(6, 12)).toEqual(['volume', 'ora', 'rete', 'bluetooth', 'profilo', 'batteria']);
+});
+
 test('una carta di destra lasciata sul «+» ci va, lasciata su un posto ci va, e dal «+» torna fra le app col tasto destro', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await casa(app);
