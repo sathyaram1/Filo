@@ -87,7 +87,9 @@ function consegna({ tabs, homeTab, homeWc, testo, sfondo, velo }) {
   if (!editor) return { ok: false, error: 'editor non aperto' };
   const bg = colore(sfondo);
   if (bg) { try { editor.view.setBackgroundColor(bg); } catch (_) {} }
-  const a = { id, testo: t, tabs, tabId: editor.id, homeTabId: homeTab.id, homeWc, velo: !!velo, timer: null };
+  // `velo`: la durata del velo in ms (le Preferenze arrivano a 10 s), e la rete di sicurezza la aspetta tutta.
+  const veloMs = Math.max(0, Math.min(10000, Number(velo) || 0));
+  const a = { id, testo: t, tabs, tabId: editor.id, homeTabId: homeTab.id, homeWc, velo: velo === true || veloMs > 0, veloMs, timer: null };
   a.timer = setTimeout(() => davanti(id), PRONTO_MS);
   attese.set(id, a);
   try { tabs.arrivoSotto(editor.id); } catch (_) {}
