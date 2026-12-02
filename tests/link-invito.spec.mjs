@@ -243,7 +243,7 @@ test(T_PRIMO_AVVIO, async ({ app, openTab }) => {
   await expect(page.locator('#walletNote')).not.toContainText('invito ha funzionato');
 });
 
-test(T_MUTO, async ({ openTab }) => {
+test(T_MUTO, async ({ app, openTab }) => {
   const page = await openTab('filo://credits/credits.html');
   // Filo parte, la pagina risponde, e resta quello che un utente senza
   // portafoglio deve vedere: il campo dell'invito.
