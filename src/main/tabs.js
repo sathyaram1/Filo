@@ -2658,7 +2658,7 @@ class TabManager {
     if (cambiata) this.anteprime.congeda(this.tabs.find((t) => t.id === this.activeId));
     this.anteprime.mostrata(tab);
     this.activeId = id;
-    if (this._inArrivo === id) this._inArrivo = null;
+    if (this._editorSotto === id) this._editorSotto = null;
     if (cambiata && !this._restoring) this._nelFilo('schedaDavanti', tab);
     // Prima di renderla visibile: la home che torna dall'editor deve saperlo al suo primo fotogramma (#2389).
     if (cambiata) EditorDalCampo.schedaDavanti(prima, tab);
