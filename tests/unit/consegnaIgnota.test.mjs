@@ -324,7 +324,7 @@ test('#2810.1 la pausa nel tetto: si accorcia perché pausa e richiesta ci stian
 });
 
 const fixed = (casa, port) => new Promise((ok) => {
-  execFile(process.execPath, [resolve(REPO, 'scripts', 'dispatch.mjs'), '--record-fixed', 'fid-2810', 'Corretto il salvataggio col titolo vuoto e la prova che lo tiene chiuso.'], { env: { ...process.env, ...ENV(casa, port) } },
+  execFile(process.execPath, [resolve(REPO, 'scripts', 'dispatch.mjs'), '--record-fixed', 'fid-2810', 'Corretto il salvataggio col titolo vuoto, con la prova che lo tiene chiuso; lasciato com\'era il resto della pagina.'], { env: { ...process.env, ...ENV(casa, port) } },
     (err, so, se) => ok({ code: err ? (err.code ?? 1) : 0, so: String(so || ''), se: String(se || '') }));
 });
 const secaudit = (casa, port, nota) => new Promise((ok) => {
