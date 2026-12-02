@@ -92,7 +92,7 @@ test('una mossa impossibile lo dice e non cambia niente', () => {
 
 // #2781 — la griglia delle app: venti posti fissi, il ventunesimo è del «+». Un posto vuoto resta vuoto.
 test('nella griglia un\'app va nel posto dove la si lascia, anche vuoto; chi c\'era prende il posto lasciato', () => {
-  const p = C.predefinita();
+  const p = conTutte();
   assert.equal(C.CELLE, 20);
   assert.equal(C.COLONNE, 3);
   const lontano = C.applica(p, { tipo: 'sposta', carta: 'ora', cella: 19 }).layout;
