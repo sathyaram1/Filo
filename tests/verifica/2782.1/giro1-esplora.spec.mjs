@@ -191,10 +191,7 @@ test('Gestione: «Segna fidato» su uno spam, la frase intera, a capo, dentro lo
   const vp = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
   const punti = { mezzo: [b.x + 20, b.y + b.height / 2], destra: [vp.w - 6, b.y + b.height / 2], basso: [b.x + 20, vp.h - 6], angolo: [vp.w - 6, vp.h - 6] };
   for (const [nome, [x, y]] of Object.entries(punti)) {
-    // Il punto deve stare sulla riga per aprire il suo menu: in basso e nell'angolo si sposta la riga, non il clic.
-    if (nome === 'basso' || nome === 'angolo') {
-      await page.evaluate((y) => { const el = document.querySelector('.mg-item[data-id="riga-spam"]'); el.style.position = 'fixed'; el.style.top = `${y - 20}px`; el.style.left = '0'; el.style.right = '0'; el.style.zIndex = 5; }, y);
-    }
+    if (nome !== 'mezzo') await sottoIlPunto(page, x, y);
     const e = await fraseDiFidato(page, { x, y });
     await page.screenshot({ path: `tests/.shots/2782.1-gestione-${nome}.png` }).catch(() => {});
     controllaFrase(e, nome);
