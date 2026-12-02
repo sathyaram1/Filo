@@ -1214,6 +1214,12 @@ export async function deliver(t, intent, data, opts) {
 // (#2806.1, #2809): un minuto e mezzo in tutto, perché il comando stia nei due minuti di una chiamata in primo piano.
 export const ATTESE_CONSEGNA_MS = [15000, 30000, 45000];
 
+/** Le pause da `FILO_ROUTINE_ATTESE_MS` («0,0,0»: le prove che lanciano il comando vero), o quelle di sempre. PURA. */
+export function atteseDallAmbiente(v) {
+  const n = String(v || '').split(',').map((x) => x.trim()).filter(Boolean).map(Number);
+  return n.length && n.every((x) => Number.isFinite(x) && x >= 0) ? n : ATTESE_CONSEGNA_MS;
+}
+
 // I collegamenti che non sono mai partiti: lì la consegna non è arrivata, e il canale è giù e basta.
 const MAI_PARTITA = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH']);
 
