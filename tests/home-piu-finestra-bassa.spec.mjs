@@ -107,41 +107,36 @@ test('#2786.1 — con la finestra alta il «+» aperto non fa scorrere la colonn
   expect(await page.locator('#right').evaluate((c) => c.scrollTop)).toBe(0);
 });
 
-test('#2798 — DIAG tasto destro sul «+»', async ({ app }) => {
+// #2798 — il tasto destro su un tasto della griglia apre il menu e la colonna resta dov'è. Il gesto si fa col mouse vero:
+// `locator.click` su un tasto che si sta muovendo (la sua transizione al fuoco) riprova scorrendo la colonna da sé.
+test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia non fa scorrere la colonna', async ({ app }) => {
   const page = await casaBassa(app, 520);
   await nelPiu(page, ['bacheca', 'impostazioni', 'profilo', 'cronologia']);
+  const col = page.locator('#right');
+  const menu = menuDi(page);
+  const ultimo = page.locator('.dash-altro-griglia.vista .dash-altro-app[data-tasto="1"]').last();
+  const fermo = async (apri, voce) => {
+    await page.keyboard.press('Escape');
+    await col.evaluate((c) => { c.scrollTop = 0; });
+    await apri();
+    await expect(menu.voce(voce).first()).toBeVisible();
+    // Il difetto segnalato arrivava entro 300 ms dall'apertura.
+    await page.waitForTimeout(300);
+    expect(await col.evaluate((c) => c.scrollTop)).toBe(0);
+  };
+  const destro = (loc) => async () => {
+    const r = await loc.boundingBox();
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2, { button: 'right' });
+  };
   const piu = page.locator('#altroPiu');
-  if (process.env.VAR === 'a') await piu.evaluate((b) => b.focus({ preventScroll: true }));
-  if (process.env.VAR === 'b') {
-    await piu.click(); await expect(page.locator('#altroFuori')).toBeVisible(); await piu.click(); await expect(page.locator('#altroFuori')).toBeHidden();
-    await page.locator('#right').evaluate((c) => { c.scrollTop = 0; });
-    await piu.evaluate((b) => b.focus({ preventScroll: true }));
-    await page.keyboard.press('Enter'); await expect(page.locator('#altroFuori')).toBeVisible();
-    await page.keyboard.press('Enter'); await expect(page.locator('#altroFuori')).toBeHidden();
-  }
-  await page.evaluate(() => {
-    window.__st = [];
-    for (const [o, k] of [[Element.prototype, 'scrollIntoView'], [Element.prototype, 'scrollBy'], [Element.prototype, 'scrollTo'], [HTMLElement.prototype, 'focus'], [window, 'scrollTo'], [window, 'scrollBy']]) {
-      const f = o[k]; o[k] = function (...a) { window.__st.push(k + ' ' + (this.id || this.className) + ' ' + JSON.stringify(a) + ' ' + new Error().stack.split('\n').slice(2, 5).join(' | ')); return f.apply(this, a); };
-    }
-    const d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
-    Object.defineProperty(document.getElementById('right'), 'scrollTop', { get() { return d.get.call(this); }, set(v) { window.__st.push('set ' + v + new Error().stack.split('\n').slice(2, 4).join(' | ')); d.set.call(this, v); } });
-    new MutationObserver((m) => window.__st.push('mut ' + m.length + ' t=' + performance.now())).observe(document.getElementById('right'), { childList: true, subtree: true });
-    document.addEventListener('contextmenu', () => window.__st.push('ctx t=' + performance.now()), true);
-    document.addEventListener('focusin', (e) => window.__st.push('focusin ' + (e.target.id || e.target.className) + ' t=' + performance.now()), true);
-  });
-  await page.locator('#right').evaluate((c) => { c.scrollTop = 0; window.__log = []; c.addEventListener('scroll', () => window.__log.push([c.scrollTop, document.activeElement && (document.activeElement.id || document.activeElement.className), performance.now()])); });
-  const prima = await page.locator('#right').evaluate((c) => ({ st: c.scrollTop, sh: c.scrollHeight, ch: c.clientHeight, piu: document.getElementById('altroPiu').getBoundingClientRect().toJSON() }));
-  console.log('PRIMA', JSON.stringify(prima));
-  await page.evaluate(() => { for (const t of ['pointerdown', 'mousedown', 'mouseup', 'pointermove', 'mousemove']) document.addEventListener(t, (e) => window.__st.push(t + ' ' + e.clientX + ',' + e.clientY + ' st=' + document.getElementById('right').scrollTop + ' t=' + performance.now()), true); });
-  console.log('COL', JSON.stringify(await page.locator('#right').evaluate((c) => c.getBoundingClientRect().toJSON())));
-  console.log('HIT', await page.evaluate(() => { const r = document.getElementById('altroPiu').getBoundingClientRect(); const n = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return n && (n.outerHTML.slice(0, 300) + ' par=' + (n.parentElement && n.parentElement.className) + ' ' + JSON.stringify(n.getBoundingClientRect())); }));
-  if (process.env.SIV) { await page.locator('#altroPiu').scrollIntoViewIfNeeded(); console.log('SIV st', await page.locator('#right').evaluate((c) => c.scrollTop)); return; }
-  if (process.env.KEY) { await page.keyboard.press(process.env.KEY); await page.waitForTimeout(300); console.log('KEY st', await page.locator('#right').evaluate((c) => c.scrollTop), await page.evaluate(() => !!document.querySelector('.sn-menu'))); return; }
-  if (process.env.MOUSE) { const r = prima.piu; await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await page.mouse.down({ button: 'right' }); await page.mouse.up({ button: 'right' }); }
-  else await page.locator('#altroPiu').click({ button: 'right' });
-  await page.waitForTimeout(300);
-  const dopo = await page.evaluate(() => ({ st: document.getElementById('right').scrollTop, act: document.activeElement && (document.activeElement.id || document.activeElement.className), log: window.__log, menu: !!document.querySelector('.sn-menu'), menuPar: document.querySelector('.sn-menu') && document.querySelector('.sn-menu').parentElement.tagName, menuRect: document.querySelector('.sn-menu') && document.querySelector('.sn-menu').getBoundingClientRect().toJSON() }));
-  console.log('DOPO', JSON.stringify(dopo));
-  console.log('ST', (await page.evaluate(() => window.__st)).join('\n'));
+  expect(await col.evaluate((c) => c.scrollHeight > c.clientHeight)).toBe(true);
+
+  await fermo(destro(piu), 'Mostra i tasti fuori vista');
+  // Col fuoco già sul «+», come dopo averlo chiuso con Invio.
+  await piu.evaluate((b) => b.focus({ preventScroll: true }));
+  await fermo(destro(piu), 'Mostra i tasti fuori vista');
+  await fermo(async () => { await piu.evaluate((b) => b.focus({ preventScroll: true })); await page.keyboard.press('Shift+F10'); }, 'Mostra i tasti fuori vista');
+  await fermo(destro(ultimo), 'Togli dalla vista');
+  await expect(page.locator('#altroFuori')).toBeHidden();
 });
