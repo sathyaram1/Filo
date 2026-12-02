@@ -222,6 +222,34 @@ test('le parole di un campo si chiedono al dizionario tutte in un viaggio, e una
   assert.deepEqual(conLeParole(prima).map((v) => [v.lingua, [...v]]), [[undefined, ['nuova']], ['it', ['nuova']], ['en', ['nuova']]]);
 });
 
+// #2756.2 — una scheda aperta nei primi secondi dopo l'avvio: risponde il browser di un sistema italiano, che non sa le
+// lingue chieste e dà sbagliata ogni parola inglese. Ricordata, resterebbe sbagliata anche col dizionario di Filo pronto.
+test('le risposte del browser, date finché il dizionario di Filo non è pronto, non si ricordano', async () => {
+  const c = correttore({ impostazioni: { correttore: { modelloErrori: false } } });
+  const conosce = {
+    it: new Set(['ciao', 'mare', 'video']),
+    en: new Set(['great', 'video', 'loved', 'the', 'ending', 'really']),
+  };
+  let pronto = false;
+  const giusta = (w, lingua) => (lingua ? [lingua] : Object.keys(conosce)).some((l) => conosce[l].has(w.toLowerCase()));
+  c.sb.SN_DIZIONARIO = {
+    sbagliate: (ws, lingua) => ws.map((w) => w === 'qzxwvkjh' || !giusta(w, pronto ? lingua : 'it')),
+    sbagliata(w, lingua) { return this.sbagliate([w], lingua)[0]; },
+    proposte: () => [],
+    diFilo: () => pronto,
+  };
+  const el = c.campo();
+  c.entra(el);
+  c.scrive(el, 'great video! loved the ending ');
+  await c.passa(1);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['great', 'loved', 'the', 'ending'], 'il browser di un sistema italiano');
+  pronto = true;
+  c.scrive(el, 'great video! loved the ending really ');
+  await c.passa(1);
+  assert.deepEqual(c.segni('sn-errore'), [], 'col dizionario di Filo pronto le parole si richiedono');
+  assert.equal(c.sb.SN_SPELLCHECK.linguaNelCampo(el, 0), 'en', 'e la riga si riconosce inglese');
+});
+
 test('un candidato giudicato giusto sparisce, e la stessa parola più avanti non è più un candidato', async () => {
   const c = correttore({ sbagliate: ['Zanzottera'] });
   const el = c.campo();

@@ -242,7 +242,7 @@
     };
   }
 
-  // La lingua di ogni riga di un testo, calcolata qui sola per il dizionario, il menu, il modello e ciò che Filo impara
+  // La lingua di ogni frase di un testo, calcolata qui sola per il dizionario, il menu, il modello e ciò che Filo impara
   // (#2756): le righe che le parole grammaticali non decidono le decide il dizionario, poi la lingua della pagina.
   let ultimeLingue = { testo: null, tratti: [] };
   function lingueDelCampo(testo) {
@@ -2183,7 +2183,7 @@
     ];
   }
 
-  // Una correzione che è una parola di un'altra lingua, in una riga di lingua nota, è una traduzione («seeng» → «vedendo»,
+  // Una correzione che è una parola di un'altra lingua, in una frase di lingua nota, è una traduzione («seeng» → «vedendo»,
   // #2756): non si propone, e al suo posto vanno le proposte del dizionario in quella lingua. Resta quella a una lettera
   // o due dalla parola scritta, il refuso di un prestito («selfei» → «selfie»), e i nomi che nessun dizionario conosce.
   const refusoDi = (scritta, c) => {
@@ -2325,8 +2325,8 @@
 
   const sopraIlCampo = (el) => contestoDelCampo(el, { soloPrima: CONVERSAZIONE_MAX }).prima;
 
-  // La lingua delle righe del pezzo che parte, la stessa del dizionario: il modello corregge in quella lingua e non
-  // traduce (#2756). Un pezzo con righe di lingue diverse parte senza, e il modello corregge ogni parola nella sua.
+  // La lingua delle frasi del pezzo che parte, la stessa del dizionario: il modello corregge in quella lingua e non
+  // traduce (#2756). Un pezzo con frasi di lingue diverse parte senza, e il modello corregge ogni parola nella sua.
   function linguaDelPezzo(testo, start, end) {
     return R().linguaFra(lingueDelCampo(testo), start, end) || undefined;
   }

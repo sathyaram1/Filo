@@ -139,9 +139,23 @@
       return vince(conta, 1);
     });
   }
-  // Una lingua per riga, perché una citazione può stare in un'altra: le parole grammaticali della riga, poi il dizionario,
-  // poi la lingua del testo intero e infine quella dichiarata dalla pagina (`pagina`, come «en-US»). `null` vuol dire le
-  // lingue di serie del dizionario.
+  // Dentro una riga, la frase con parole grammaticali sue tiene la sua lingua: «ieri sono andatto al cinema. The ending
+  // was great…» è una frase italiana e una inglese (#2756.2). Le altre prendono quella della riga.
+  function perFrase(riga, start, lingua) {
+    const out = [];
+    let a = 0;
+    for (const f of [...finiDiFrase(riga).filter((x) => x < riga.length), riga.length]) {
+      const l = linguaDi(riga.slice(a, f)) || lingua;
+      const prima = out[out.length - 1];
+      if (prima && prima.lingua === l) prima.end = start + f;
+      else out.push({ start: start + a, end: start + f, lingua: l });
+      a = f;
+    }
+    return out;
+  }
+  // Una lingua per frase, perché una citazione può stare in un'altra: le parole grammaticali della frase, poi quelle della
+  // riga, poi il dizionario, poi la lingua del testo intero e infine quella dichiarata dalla pagina (`pagina`, come
+  // «en-US»). `null` vuol dire le lingue di serie del dizionario.
   function lingueDelTesto(testo, { sbagliate = null, pagina = null } = {}) {
     const s = String(testo ?? '');
     const righe = s.split('\n');
@@ -152,12 +166,12 @@
     const out = [];
     let start = 0;
     righe.forEach((riga, i) => {
-      out.push({ start, end: start + riga.length, lingua: perRiga[i] || dalDizionario[i] || tutto });
+      out.push(...perFrase(riga, start, perRiga[i] || dalDizionario[i] || tutto));
       start += riga.length + 1;
     });
     return out;
   }
-  // La lingua comune alle righe fra `start` e `end`; `null` se cambia o non si sa.
+  // La lingua comune alle frasi fra `start` e `end`; `null` se cambia o non si sa.
   function linguaFra(tratti, start, end) {
     const toccati = (Array.isArray(tratti) ? tratti : []).filter((x) => x.end >= start && x.start <= end && (x.start < end || start === end));
     const lingue = new Set(toccati.map((x) => x.lingua));
