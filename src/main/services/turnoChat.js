@@ -1306,7 +1306,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         interrotta = globalThis.SN_CHAT_ERRORS.troncata(r.finishReason) ? r.finishReason : false;
         break;
       }
-      seguitiConGiro = seguitiLetti.length;
       if (legacy) {
         // Formato vecchio: si prosegue se un esito deve tornare e niente attende conferma, o se un seguito aspetta.
         const obs = observationsForPrompt(roundRendered);
