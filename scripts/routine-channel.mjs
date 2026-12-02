@@ -153,6 +153,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { pinnedRepoRoot, absolutizeOutput, segnaLavoroPreso } from './lib/tools-pin.mjs';
 import { sessioneDaChiudere } from './lib/strumenti-vecchi.mjs';
+import { rigaPerGuasto } from './lib/riga-del-guasto.mjs';
+import { githubNonRisponde } from './lib/motivi-del-server.mjs';
 import {
   isProtectedBranch, headSha, guardiaConsegna, azzeraRifiuti, escalationNote, IDENTITY_REJECT_LIMIT, lavoroVivo, testoLavoroVivo,
   USCITA_LAVORO_VIVO, SEGNI_RILASCIO_WORKER, cartelleDelLavoro,
@@ -208,35 +210,55 @@ const RETRY_EVERY_MS = 2 * 60 * 1000;
  * Una chiamata al canale. Ritenta solo sui guasti che possono passare da soli
  * (rete, 5xx): un rifiuto è una risposta, non un guasto, e ritentarlo
  * significherebbe solo consumare il tetto.
+ * `entro` (un istante in ms) è il tetto di chi consegna (#2810.1): un tentativo che non ci starebbe non parte, e una
+ * richiesta non aspetta oltre, salvo un minimo. `forseArrivata`: un tentativo può essere arrivato senza dire com'è andata.
  *
- * @returns {Promise<{ status: number, body: object }>}
+ * @returns {Promise<{ status: number, body: object, forseArrivata: boolean, durataMs: number }>}
  */
-export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fetchImpl = fetch, sleep = defaultSleep } = {}) {
-  let last = null;
+export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fetchImpl = fetch, sleep = defaultSleep, entro = 0 } = {}) {
+  let last = { status: 0, body: { ok: false, reason: 'network' } };
+  let forseArrivata = false;
+  let durataMs = 0;
   for (let i = 1; i <= attempts; i++) {
+    const inizio = Date.now();
     try {
       const res = await fetchImpl(`${BASE}/${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload || {}),
+        ...(entro ? { signal: AbortSignal.timeout(Math.max(entro - inizio, MINIMO_RICHIESTA_MS)) } : {}),
       });
       const text = await res.text();
       let body = {};
       try { body = text ? JSON.parse(text) : {}; } catch (_) { body = { ok: false, reason: 'malformed_response' }; }
-      // `fault_declared` viaggia come 5xx, ma è una RISPOSTA deterministica, non un'interruzione che
-      // può passare da sola: ritentarla darebbe tre volte lo stesso no.
-      if (res.status >= 500 && i < attempts && (body && body.reason) !== 'fault_declared') {
-        last = { status: res.status, body }; await sleep(baseDelayMs * i); continue;
-      }
-      return { status: res.status, body };
+      last = { status: res.status, body };
     } catch (e) {
-      // Il codice della causa dice se la richiesta è partita: un collegamento rifiutato non è mai arrivato (#2809).
-      const codice = String((e && e.cause && e.cause.code) || (e && e.code) || '');
+      const codice = codiceDelCollegamento(e);
       last = { status: 0, body: { ok: false, reason: 'network', detail: String((e && e.message) || e), ...(codice ? { code: codice } : {}) } };
-      if (i < attempts) { await sleep(baseDelayMs * i); continue; }
     }
+    durataMs = Date.now() - inizio;
+    forseArrivata = forseArrivata || esitoDaAspettare(last.status, last.body) === 'ignoto';
+    // `fault_declared` viaggia come 5xx, ma è una RISPOSTA deterministica, non un'interruzione che
+    // può passare da sola: ritentarla darebbe tre volte lo stesso no.
+    const passaDaSola = last.status === 0 || (last.status >= 500 && (last.body && last.body.reason) !== 'fault_declared');
+    if (!passaDaSola || i >= attempts) break;
+    if (entro && Date.now() + baseDelayMs * i + durataMs > entro) break;
+    await sleep(baseDelayMs * i);
   }
-  return last || { status: 0, body: { ok: false, reason: 'network' } };
+  return { ...last, forseArrivata, durataMs };
+}
+
+// Una richiesta vicina al tetto ha comunque questo tempo per rispondere: tagliata prima, non direbbe niente.
+const MINIMO_RICHIESTA_MS = 15000;
+
+/**
+ * Il codice di un collegamento fallito: dice se la richiesta è partita (un collegamento rifiutato non è mai arrivato,
+ * #2809). Una richiesta interrotta dal tetto è TIMEOUT: può essere arrivata. PURA.
+ */
+export function codiceDelCollegamento(e) {
+  const c = (e && e.cause && e.cause.code) || (e && typeof e.code === 'string' && e.code) || '';
+  if (c) return String(c);
+  return e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'TIMEOUT' : '';
 }
 
 function defaultSleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
@@ -1173,26 +1195,39 @@ export function spedisciPuntaConsegnata(data, opts = {}) {
  * correggere, la fase 2. Per le altre consegne non c'è.
  * La stessa consegna porta la stessa impronta, anche rilanciando il comando: il server ridà la risposta di una già
  * registrata invece di applicarla due volte (functions/src/routine/consegnaRipetibile.js di filo-security).
+ * Una richiesta che può essere arrivata lascia l'esito ignoto finché una risposta non dice com'è andata la stessa
+ * consegna (una riuscita): un no o un collegamento mai partito dopo non lo dicono (#2810.1).
  * @returns {{ outcome:'ok'|'refused'|'fault', reason?, id?, num?, reply?, ripetuta?, esitoIgnoto?, guastoGithub? }}
  */
 export async function deliver(t, intent, data, opts) {
   const o = opts || {};
+  const entro = Date.now() + (Number.isFinite(o.tettoConsegnaMs) ? o.tettoConsegnaMs : TETTO_CONSEGNA_MS);
   const consegna = improntaConsegna(t, intent, data || {});
   // Prima delle spinte dichiarate: il pre-push di questa spedizione accoda i commit che conSpinteDichiarate manda.
   const spedita = spedisciPuntaConsegnata(data || {}, opts);
   if (spedita) console.error(spedita);
   const corpo = await conSpinteDichiarate(intent, data || {}, opts);
   const richiesta = { ticket: t, intent, data: corpo, consegna };
-  let { status, body } = await call('routineDeliver', richiesta, opts);
+  let { status, body, forseArrivata, durataMs } = await call('routineDeliver', richiesta, { ...o, entro });
+  let ignoto = forseArrivata;
   let attesa = esitoDaAspettare(status, body);
+  let aspettatoMs = 0;
   const attese = Array.isArray(o.atteseConsegna) ? o.atteseConsegna : atteseDallAmbiente(process.env.FILO_ROUTINE_ATTESE_MS);
-  for (let i = 0; attesa && i < attese.length; i++) {
-    console.error(rigaDellAttesa(attesa, body, attese[i]));
-    await (o.sleep || defaultSleep)(attese[i]);
-    ({ status, body } = await call('routineDeliver', richiesta, { ...o, attempts: 1 }));
+  for (let i = 0; i < attese.length; i++) {
+    // Dopo una richiesta forse arrivata, anche un canale caduto si richiede: la risposta di allora può ancora tornare.
+    if (!attesa && !(ignoto && classifyReply(status, body) === 'fault')) break;
+    const pausa = pausaNelTetto(attese[i], durataMs, entro - Date.now());
+    if (pausa < 0) break;
+    console.error(rigaDellAttesa(attesa || 'ignoto', body, pausa));
+    await (o.sleep || defaultSleep)(pausa);
+    aspettatoMs += pausa;
+    ({ status, body, forseArrivata, durataMs } = await call('routineDeliver', richiesta, { ...o, attempts: 1, entro }));
+    ignoto = ignoto || forseArrivata;
     attesa = esitoDaAspettare(status, body);
   }
-  const outcome = classifyReply(status, body);
+  const risposta = classifyReply(status, body);
+  const sospesa = risposta === 'ok' ? '' : ignoto ? 'ignoto' : attesa;
+  const outcome = sospesa === 'ignoto' ? 'fault' : risposta;
   if (outcome === 'ok' && body.ripetuta) console.error('Il server aveva già registrato questa stessa consegna: la risposta è quella di allora, niente è stato registrato due volte.');
   return {
     outcome,
@@ -1205,14 +1240,29 @@ export async function deliver(t, intent, data, opts) {
     reply: body && typeof body.reply === 'object' ? body.reply : undefined,
     prova: body && body.prova && typeof body.prova === 'object' ? body.prova : undefined,
     ...(outcome === 'ok' && body.ripetuta ? { ripetuta: true } : {}),
-    ...(attesa === 'ignoto' ? { esitoIgnoto: true } : attesa === 'github' ? { guastoGithub: true } : {}),
-    ...(attesa ? { attesaS: Math.round(attese.reduce((a, b) => a + b, 0) / 1000) } : {}),
+    ...(sospesa === 'ignoto' ? { esitoIgnoto: true } : sospesa === 'github' ? { guastoGithub: true } : {}),
+    // L'ultima risposta dice qualcosa (un no, un collegamento mai partito), ma non com'è andata la richiesta di prima.
+    ...(sospesa === 'ignoto' && esitoDaAspettare(status, body) !== 'ignoto' ? { ultimaNonDice: true } : {}),
+    ...(sospesa ? { attesaS: Math.round(aspettatoMs / 1000) } : {}),
   };
 }
 
 // Dopo i ritentativi lampo di call(), una consegna dall'esito ignoto o fermata da GitHub si richiede con queste pause
-// (#2806.1, #2809): un minuto e mezzo in tutto, perché il comando stia nei due minuti di una chiamata in primo piano.
+// (#2806.1, #2809), accorciate dal tetto della consegna.
 export const ATTESE_CONSEGNA_MS = [15000, 30000, 45000];
+
+// Tutta la consegna, spedizione del ramo compresa, sta in un minuto e mezzo: il comando che la lancia deve finire
+// dentro i due minuti di una chiamata in primo piano, avvio e controlli di dispatch compresi (#2810.1).
+export const TETTO_CONSEGNA_MS = 90 * 1000;
+
+/**
+ * La pausa prima di richiedere una consegna: quella prevista, accorciata perché pausa e richiesta (lunga come l'ultima)
+ * stiano nel tempo che resta; negativa se non ci stanno. PURA.
+ */
+export function pausaNelTetto(previstaMs, ultimaMs, restaMs) {
+  const spazio = restaMs - Math.max(0, ultimaMs || 0);
+  return spazio < 0 ? -1 : Math.min(previstaMs, spazio);
+}
 
 /** Le pause da `FILO_ROUTINE_ATTESE_MS` («0,0,0»: le prove che lanciano il comando vero), o quelle di sempre. PURA. */
 export function atteseDallAmbiente(v) {
@@ -1237,7 +1287,7 @@ export function esitoDaAspettare(status, body) {
   const b = body || {};
   if (status === 200 && b.ok) return '';
   const reason = String(b.reason || '');
-  if (reason === 'github_unreachable' || /^github_5/.test(reason)) return 'github';
+  if (githubNonRisponde(reason)) return 'github';
   if (reason === 'network') return MAI_PARTITA.has(String(b.code || '')) ? '' : 'ignoto';
   if (reason === 'malformed_response' || reason === 'server_error' || reason === 'consegna_in_corso') return 'ignoto';
   return status >= 500 && !reason ? 'ignoto' : '';
@@ -1264,12 +1314,16 @@ export function testoConsegnaSospesa(r) {
     return [
       `GITHUB NON RISPONDE AL SERVER: ${motivo}`,
       `Ho riprovato da solo${dopo}. La consegna NON è registrata, e il tuo commit non c'entra.`,
-      `Fermati e dichiara il guasto nel rilascio: --guasto "guasto: github: ${motivo.replace(/["`$\\]/g, "'")}". Il lavoro riprende quando GitHub torna.`,
+      `Fermati e dichiara il guasto nel rilascio: --guasto "guasto: github: ${rigaPerGuasto(motivo, 300)}". Il lavoro riprende quando GitHub torna.`,
     ].join('\n');
   }
   if (r.esitoIgnoto) {
+    const ultima = unaRigaSola([r.reason, r.detail].filter(Boolean).join(': ')) || 'nessuna risposta';
+    const perche = r.ultimaNonDice
+      ? `una richiesta è rimasta senza una risposta leggibile, e l'ultima (${ultima}) non dice com'è andata quella`
+      : `il server non ha dato una risposta leggibile (${unaRigaSola(r.reason || 'nessuna risposta')})`;
     return [
-      `ESITO IGNOTO: il server non ha dato una risposta leggibile (${unaRigaSola(r.reason || 'nessuna risposta')}), e la consegna può essere già registrata.`,
+      `ESITO IGNOTO: ${perche}, e la consegna può essere già registrata.`,
       `L'ho richiesta uguale${dopo} senza saperlo. Rilancia lo stesso comando identico una volta, prima del rilascio: se era registrata il server ti ridà la sua risposta senza registrarla due volte, se no la registra adesso. Se torna questo messaggio, fermati: il lavoro riprende quando il canale torna.`,
     ].join('\n');
   }

@@ -236,3 +236,139 @@ test('#2806.1 col comando vero: GitHub giù per tutta l\'attesa → exit 3 con l
     assert.equal(consegne.length, 6, 'ritentata da sola dopo i lampo di call()');
   } finally { srv.close(); togliCartella(casa); }
 });
+
+// ── #2810.1: l'esito ignoto non si dimentica, il tetto dei due minuti, le altre consegne ─────────────────────────────
+
+const GIA_SUPERATA = { status: 401, body: { ok: false, reason: 'illegal_transition', detail: 'la verifica è già superata e il lavoro aspetta il controllo di sicurezza' } };
+
+test('#2810.1 una richiesta forse arrivata e poi un no: resta esito ignoto, col no detto, e non si insiste', async () => {
+  pause.length = 0;
+  const f = fetchFinto([PAGINA, PAGINA, PAGINA, GIA_SUPERATA, { status: 200, body: { ok: true } }]);
+  const r = await deliver('biglietto', 'verdict', { critique: 'x' }, opts(f));
+  assert.deepEqual([r.outcome, r.esitoIgnoto, r.ultimaNonDice], ['fault', true, true], JSON.stringify(r));
+  assert.equal(f.corpi.length, 4, 'dopo il no non si richiede: ridarebbe lo stesso no');
+  const t = testoConsegnaSospesa(r);
+  assert.match(t, /^ESITO IGNOTO: una richiesta è rimasta senza una risposta leggibile, e l'ultima \(illegal_transition: la verifica è già superata[^)]*\) non dice/);
+  assert.match(t, /Rilancia lo stesso comando identico una volta/);
+  assert.doesNotMatch(t, /NON è (stata )?registrata|RIFIUTAT/);
+  // Lo stesso no subito, senza una richiesta forse arrivata prima, è un rifiuto e basta.
+  const subito = await deliver('biglietto', 'verdict', { critique: 'x' }, opts(fetchFinto([GIA_SUPERATA])));
+  assert.deepEqual([subito.outcome, subito.esitoIgnoto], ['refused', undefined]);
+});
+
+test('#2810.1 un collegamento interrotto e poi uno mai partito: resta esito ignoto, e il canale si richiede finché torna', async () => {
+  for (const codice of ['ECONNREFUSED', 'EAI_AGAIN', 'ENOTFOUND']) {
+    pause.length = 0;
+    const f = fetchFinto([rifiutato('ECONNRESET'), rifiutato(codice)]);
+    const r = await deliver('biglietto', 'verdict', { critique: 'x' }, opts(f));
+    assert.deepEqual([r.outcome, r.esitoIgnoto, r.reason], ['fault', true, 'network'], `${codice}: ${JSON.stringify(r)}`);
+    assert.equal(f.corpi.length, 6, `${codice}: richiesta anche col canale caduto, la risposta di allora può tornare`);
+    assert.match(testoConsegnaSospesa(r), /^ESITO IGNOTO: /);
+  }
+  // Tornato il canale, la consegna registrata la prima volta riceve la sua risposta.
+  const f = fetchFinto([rifiutato('ECONNRESET'), rifiutato('ECONNREFUSED'), rifiutato('ECONNREFUSED'), { status: 200, body: { ok: true, ripetuta: true, reply: { outcome: 'pass' } } }]);
+  const r = await deliver('biglietto', 'verdict', { critique: 'x' }, opts(f));
+  assert.deepEqual([r.outcome, r.ripetuta, r.esitoIgnoto], ['ok', true, undefined]);
+  // GitHub giù dopo una richiesta forse arrivata non dice niente di quella: vale l'esito ignoto.
+  const g = await deliver('biglietto', 'verdict', { critique: 'x' }, opts(fetchFinto([PAGINA, { status: 503, body: GITHUB }])));
+  assert.deepEqual([g.esitoIgnoto, g.guastoGithub], [true, undefined]);
+});
+
+/** Un orologio finto: Date.now lo legge, le pause e le richieste lo spostano. */
+async function conOrologio(fn) {
+  const orologio = { ms: Date.parse('2026-12-02T12:00:00Z') };
+  const vero = Date.now;
+  Date.now = () => orologio.ms;
+  try { return { r: await fn(orologio), durataS: (orologio.ms - Date.parse('2026-12-02T12:00:00Z')) / 1000 }; } finally { Date.now = vero; }
+}
+function lento(risposta, ms, orologio, conti = { n: 0 }) {
+  return async () => {
+    conti.n++;
+    orologio.ms += ms;
+    if (risposta instanceof Error) throw risposta;
+    return { status: risposta.status, text: async () => (typeof risposta.body === 'string' ? risposta.body : JSON.stringify(risposta.body)) };
+  };
+}
+
+test('#2810.1 il tetto: col gateway che risponde con una pagina dopo 25 s, o GitHub che rifiuta subito, la consegna finisce entro il minuto e mezzo', async () => {
+  for (const [risposta, ms, atteso] of [[PAGINA, 25000, 'esitoIgnoto'], [{ status: 503, body: GITHUB }, 300, 'guastoGithub'], [PAGINA, 0, 'esitoIgnoto'], [rifiutato('ECONNRESET'), 40000, 'esitoIgnoto']]) {
+    const conti = { n: 0 };
+    const { r, durataS } = await conOrologio((orologio) => deliver('biglietto', 'verdict', { critique: 'x' }, {
+      fetchImpl: lento(risposta, ms, orologio, conti), sleep: async (p) => { orologio.ms += p; },
+    }));
+    assert.equal(r[atteso], true, `${ms} ms: ${JSON.stringify(r)}`);
+    assert.ok(durataS <= 90, `${ms} ms a richiesta: la consegna dura ${durataS} s`);
+    assert.ok(conti.n >= 2, `${ms} ms a richiesta: almeno un ritentativo (${conti.n})`);
+    assert.match(testoConsegnaSospesa(r), /^(ESITO IGNOTO|GITHUB NON RISPONDE AL SERVER)/);
+  }
+});
+
+test('#2810.1 la pausa nel tetto: si accorcia perché pausa e richiesta ci stiano, e salta se non ci stanno', async () => {
+  const { pausaNelTetto, codiceDelCollegamento, call, TETTO_CONSEGNA_MS } = await import('../../scripts/routine-channel.mjs');
+  assert.ok(TETTO_CONSEGNA_MS <= 90000, 'il comando che consegna sta nei due minuti di una chiamata in primo piano');
+  assert.equal(pausaNelTetto(15000, 1000, 60000), 15000);
+  assert.equal(pausaNelTetto(45000, 25000, 40000), 15000);
+  assert.equal(pausaNelTetto(15000, 25000, 20000), -1);
+  // Una richiesta interrotta dal tetto può essere arrivata; un collegamento rifiutato no.
+  const scaduta = Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError', code: 23 });
+  assert.equal(codiceDelCollegamento(scaduta), 'TIMEOUT');
+  assert.equal(esitoDaAspettare(0, { ok: false, reason: 'network', code: codiceDelCollegamento(scaduta) }), 'ignoto');
+  assert.equal(codiceDelCollegamento(rifiutato('ECONNREFUSED')), 'ECONNREFUSED');
+  // Col tetto la richiesta porta il suo segnale di scadenza; senza (le altre chiamate) no.
+  const segnali = [];
+  const f = async (_u, init) => { segnali.push(init.signal); return { status: 200, text: async () => '{"ok":true}' }; };
+  await call('routineDeliver', {}, { fetchImpl: f, entro: Date.now() + 60000 });
+  await call('routineHeartbeat', {}, { fetchImpl: f });
+  assert.equal(segnali[0] instanceof AbortSignal, true);
+  assert.equal(segnali[1], undefined);
+});
+
+const fixed = (casa, port) => new Promise((ok) => {
+  execFile(process.execPath, [resolve(REPO, 'scripts', 'dispatch.mjs'), '--record-fixed', 'fid-2810', 'Corretto il salvataggio col titolo vuoto, con la prova che lo tiene chiuso; lasciato com\'era il resto della pagina.'], { env: { ...process.env, ...ENV(casa, port) } },
+    (err, so, se) => ok({ code: err ? (err.code ?? 1) : 0, so: String(so || ''), se: String(se || '') }));
+});
+const secaudit = (casa, port, nota) => new Promise((ok) => {
+  execFile(process.execPath, [resolve(REPO, 'scripts', 'dispatch.mjs'), '--record-secaudit', 'fid-2810', 'pass', '--nota', nota], { env: { ...process.env, ...ENV(casa, port), FILO_ROUTINE_ROLE: 'secaudit' } },
+    (err, so, se) => ok({ code: err ? (err.code ?? 1) : 0, so: String(so || ''), se: String(se || '') }));
+});
+const ultimaRiga = (s) => s.trim().split('\n').filter((r) => r.trim()).slice(-3).join('\n');
+
+test('#2810.1 col comando vero, la consegna di una correzione e il verdetto di sicurezza: esito ignoto e GitHub giù finiscono con la loro istruzione', async () => {
+  const fuori = cartellaTemporanea('filo-nota-2810-');
+  const nota = resolve(fuori, 'nota.md');
+  writeFileSync(nota, 'Letto il diff: niente input mostrato come markup, nessun canale nuovo, nessun indirizzo esterno.\n', 'utf8');
+  try {
+    for (const [nome, lancia] of [['fixed', fixed], ['secaudit', (c, p) => secaudit(c, p, nota)]]) {
+      for (const [risposta, istruzione, riga] of [
+        [PAGINA, /ESITO IGNOTO[^\n]*\n[^\n]*Rilancia lo stesso comando identico una volta/, /\[dispatch\] esito ignoto \(/],
+        [{ status: 503, body: GITHUB }, /GITHUB NON RISPONDE AL SERVER[^\n]*\n[^\n]*\n[^\n]*--guasto "guasto: github: /, /\[dispatch\] GitHub non risponde al server \(/],
+      ]) {
+        const casa = casaSulRamo();
+        const { srv, port } = await fintoServer(() => risposta);
+        try {
+          const r = await lancia(casa, port);
+          assert.equal(r.code, 3, `${nome}: ${r.se}`);
+          assert.match(ultimaRiga(r.se), istruzione, `${nome}: l'istruzione è in fondo\n${r.se}`);
+          assert.match(r.se, riga, `${nome}: la riga dell'esito`);
+          assert.doesNotMatch(r.se, /CANALE NON RAGGIUNGIBILE|canale non raggiungibile/i, nome);
+        } finally { srv.close(); togliCartella(casa); }
+      }
+    }
+  } finally { togliCartella(fuori); }
+});
+
+test('#2810.1 i passaggi di stato chiesti da dispatch dicono il loro esito: riuscito, non confermato o non registrato', async () => {
+  const { esitoDelPassaggio, rigaConsegnaSospesa, consegnaNonRegistrata } = await import('../../scripts/dispatch.mjs');
+  assert.equal(esitoDelPassaggio({ outcome: 'ok' }, 'design'), '→ design');
+  const ignoto = { outcome: 'fault', reason: 'malformed_response', esitoIgnoto: true };
+  assert.match(esitoDelPassaggio(ignoto, 'design'), /^→ design non confermato: esito ignoto \(malformed_response\): la decisione può essere registrata o no$/);
+  const giu = { outcome: 'fault', reason: 'github_unreachable', detail: 'GitHub non ha risposto', guastoGithub: true };
+  assert.match(esitoDelPassaggio(giu, 'design'), /non confermato: GitHub non risponde al server \(github_unreachable: GitHub non ha risposto\): la decisione NON è stata registrata/);
+  assert.match(esitoDelPassaggio({ outcome: 'refused', reason: 'illegal_transition' }, 'design'), /^→ design NON registrato \(illegal_transition\)$/);
+  assert.match(esitoDelPassaggio({ outcome: 'fault', reason: 'network' }, 'design'), /NON registrato \(network\)/);
+  assert.match(rigaConsegnaSospesa(ignoto), /^esito ignoto/);
+  // Le tre consegne di --record-* portano la stessa istruzione: una regola sola.
+  const sent = { ...giu, sospesa: testoConsegnaSospesa(giu) };
+  assert.deepEqual(consegnaNonRegistrata('verdetto non registrato', sent).sospesa, sent.sospesa);
+  assert.equal(consegnaNonRegistrata('x', { outcome: 'fault', reason: 'network' }).sospesa, '');
+});

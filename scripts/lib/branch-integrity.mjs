@@ -35,6 +35,7 @@ import { resolve, sep } from 'node:path';
 import { installaControlloSpedizione } from './copie-di-dati.mjs';
 import { preparaCopia } from './prepara-copia.mjs';
 import { senzaToken, cartellaCloneServer } from './git-server.mjs';
+import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { cartellaDelServer } from './ramo-server.mjs';
 import { beatIsLive, pidAlive, readBeat, stessaCartella } from './routine-beat.mjs';
 import { bigliettoFinito, leggiMarcatoreBiglietto } from './routine-ticket.mjs';
@@ -765,7 +766,7 @@ export function rigaDiErrore(testo, riserva = '') {
   const righe = String(testo || '').split('\n').map((r) => r.trim()).filter(Boolean)
     .filter((r) => !/--negotiate-only|push negotiation failed/.test(r));
   const riga = senzaToken(righe.find((r) => /^(fatal|error):/.test(r)) || righe[0] || riserva);
-  return riga.replace(/\\/g, '/').replace(/["`$]/g, "'").slice(0, 300);
+  return rigaPerGuasto(riga, 300);
 }
 
 function antenato(g, a, b) {
@@ -1177,6 +1178,6 @@ export function testoLavoroVivo(esito, azione) {
   if (processi.length > MOSTRATI) righe.push(`e altri ${processi.length - MOSTRATI} processi`);
   const c = esito && esito.commit;
   const commit = c ? ` Ultimo commit della cartella: ${c.sha} (${c.quando}) «${c.titolo}»${c.ramo ? ` sul ramo ${c.ramo}` : ''}.` : '';
-  // Il testo finisce anche dentro un `--guasto "…"` copiato a mano: niente virgolette doppie, apici inversi, dollari.
-  return `lavoro ancora vivo nella cartella: non ho ${azione}. ${righe.join('; ')}.${commit}`.replace(/\\/g, '/').replace(/["`$]/g, "'");
+  // Il testo finisce anche dentro un `--guasto "…"` copiato a mano.
+  return rigaPerGuasto(`lavoro ancora vivo nella cartella: non ho ${azione}. ${righe.join('; ')}.${commit}`);
 }

@@ -91,6 +91,7 @@ import { espandiInclusioni } from './lib/role-text.mjs';
 import { avvisoForzatura, installa as installaCecita } from './lib/orchestratore-cieco.mjs';
 import { accendi as accendiClone, cloneDelGiro, preparaIntestazione, preparaPerIlGiro, rilancia } from './lib/worker-nel-clone.mjs';
 import { VERIFIER_SCOPE_FILE, verifierScope, unaRiga, perimetroNote as perimetroNoteBase } from './lib/verifier-scope.mjs';
+import { rigaPerGuasto } from './lib/riga-del-guasto.mjs';
 import {
   readTicket as readRoutineTicket, writeTicket as writeRoutineTicket, clearTicket as clearRoutineTicket, looksLikeTicket,
   leggiBigliettoAMano, leggiMarcatoreBiglietto, bigliettoFinito, annotaTetto,
@@ -1455,7 +1456,7 @@ export function motivoRifiuto(r) {
  */
 export function esitoDellaPresa(presa, { branch = '', ripresa = false } = {}) {
   if (!presa || presa.outcome !== 'refused') return { azione: 'lavora' };
-  const motivo = unaRiga(motivoRifiuto(presa)).replace(/["`$\\]/g, "'");
+  const motivo = rigaPerGuasto(motivoRifiuto(presa));
   if (presa.reason === 'branch_mismatch') {
     return { azione: 'ferma', messaggio: `il server ha legato questo biglietto a un altro ramo e rifiuta la presa in carico su ${branch} (${motivo}): la consegna da qui verrebbe rifiutata, non si lavora` };
   }
@@ -1476,10 +1477,13 @@ async function deliverToChannel(intent, data, { rifiutoAtteso = null } = {}) {
   try {
     const ch = await import('./routine-channel.mjs');
     const r = await ch.deliver(ticket, intent, data);
-    // Esito ignoto e GitHub che non risponde al server hanno le loro righe, una istruzione sola (#2806.1, #2809).
+    // Esito ignoto e GitHub che non risponde al server: la riga dell'esito vale per ogni consegna, anche quelle di
+    // stato; l'istruzione sola (#2806.1, #2809) la stampa per ultima chi esce con la consegna non registrata.
     const sospesa = ch.testoConsegnaSospesa(r);
-    if (sospesa) r.sospesa = sospesa;
-    else if (r.outcome === 'fault') {
+    if (sospesa) {
+      r.sospesa = sospesa;
+      process.stderr.write(`[dispatch] ${rigaConsegnaSospesa(r)}\n`);
+    } else if (r.outcome === 'fault') {
       process.stderr.write(`[dispatch] canale non raggiungibile (${r.reason}): la decisione NON è stata registrata\n`);
     } else if (r.outcome === 'refused' && !(rifiutoAtteso && rifiutoAtteso(r))) {
       process.stderr.write(`[dispatch] consegna RIFIUTATA dal server (${motivoRifiuto(r)}): non ripiego, la decisione non viene registrata\n`);
@@ -1489,6 +1493,25 @@ async function deliverToChannel(intent, data, { rifiutoAtteso = null } = {}) {
     process.stderr.write(`[dispatch] canale non utilizzabile (${e?.message || e}): la decisione NON è stata registrata\n`);
     return { outcome: 'fault', reason: String(e?.message || e) };
   }
+}
+
+/** La riga d'esito di una consegna di dispatch rimasta senza esito o fermata da GitHub. PURA. */
+export function rigaConsegnaSospesa(r) {
+  return r && r.guastoGithub
+    ? `GitHub non risponde al server (${motivoRifiuto(r)}): la decisione NON è stata registrata`
+    : `esito ignoto (${motivoRifiuto(r) || 'nessuna risposta'}): la decisione può essere registrata o no`;
+}
+
+/** Come chiude la riga di un passaggio di stato chiesto da dispatch: avvenuto solo se il server l'ha registrato. PURA. */
+export function esitoDelPassaggio(r, stato) {
+  if (r && r.outcome === 'ok') return `→ ${stato}`;
+  if (r && (r.esitoIgnoto || r.guastoGithub)) return `→ ${stato} non confermato: ${rigaConsegnaSospesa(r)}`;
+  return `→ ${stato} NON registrato (${(r && motivoRifiuto(r)) || 'nessuna risposta'})`;
+}
+
+/** Una consegna di `--record-*` non registrata per un guasto, con l'istruzione sola dei casi che ce l'hanno. PURA. */
+export function consegnaNonRegistrata(cosa, sent) {
+  return { rejected: true, serverDown: true, message: testoGuasto(cosa, sent), sospesa: (sent && sent.sospesa) || '' };
 }
 
 /**
@@ -1622,7 +1645,7 @@ async function recordVerifier(id, critiqueText, domande = []) {
     // Il server non risponde. Non c'è più una seconda strada su cui posare la
     // critica: dirlo è l'unica cosa onesta, perché una critica che nessuno ha
     // registrato ma che il ramo dà per data è peggio di una mancante.
-    return { rejected: true, serverDown: true, message: testoGuasto('critica non registrata', sent), sospesa: sent.sospesa || '' };
+    return consegnaNonRegistrata('critica non registrata', sent);
   }
   const reply = numeraRisposta(sent.reply && typeof sent.reply === 'object' ? sent.reply : {}, parsed.findings);
   // Un «ok» senza esito non è un pass: l'esito lo calcola il server, e se non
@@ -1969,7 +1992,7 @@ async function recordFixed(id, report = '', frase = '', ferma = false, domanda =
   }
 
   if (sent.outcome !== 'ok') {
-    return { rejected: true, serverDown: true, message: testoGuasto('consegna non registrata', sent), sospesa: sent.sospesa || '' };
+    return consegnaNonRegistrata('consegna non registrata', sent);
   }
   // Il marcatore locale del ruolo dice chi sta consegnando; il server lo sa
   // dal biglietto, ed è lui che ha accettato o rifiutato.
@@ -2044,7 +2067,7 @@ async function recordSecaudit(id, verdict, testo = '') {
     // legge il verdetto REGISTRATO, quindi un secaudit "sigillato ma non
     // consegnato" bloccherebbe comunque la fusione, solo più tardi e senza dire
     // perché.
-    return { rejected: true, serverDown: true, message: testoGuasto('verdetto non registrato', sent), sospesa: sent.sospesa || '' };
+    return consegnaNonRegistrata('verdetto non registrato', sent);
   }
 
   sealTransition(next, `secaudit:${verdict}`);
@@ -2307,7 +2330,7 @@ function emitHalt(kind, message, { vivo = false } = {}) {
 
 /** Il motivo di un errore imprevisto, da ricopiare dentro `--guasto "…"`: una riga, senza virgolette né `$`. PURA. */
 export function motivoFatale(e) {
-  const testo = unaRiga((e && e.message) || e || 'errore senza messaggio').replace(/\\/g, '/').replace(/["`$]/g, "'").slice(0, 300);
+  const testo = rigaPerGuasto((e && e.message) || e || 'errore senza messaggio', 300);
   return `errore imprevisto di dispatch: ${testo}`;
 }
 
@@ -2750,12 +2773,12 @@ async function finalizeBucket(bucket, fromServer) {
       if (pos.kind === 'permanent') {
         // Riprovare ogni 6h all'infinito è inutile: il feedback esce dal giro
         // automatico e compare in dashboard, dove l'owner può decidere.
-        await deliverToChannel('status', {
+        const inDesign = await deliverToChannel('status', {
           status: 'design', reason: 'branch',
           notes: "La lavorazione automatica non può proseguire: il ramo di lavoro di questa modifica non esiste più, quindi non c'è nulla su cui continuare. Serve una tua decisione (rimetterlo in coda per rifarlo da capo, oppure archiviarlo).",
         });
         clearState(bucket.id);
-        process.stderr.write(`[dispatch] ${bucket.id}: ${pos.message} → design\n`);
+        process.stderr.write(`[dispatch] ${bucket.id}: ${pos.message} ${esitoDelPassaggio(inDesign, 'design')}\n`);
         // Non si ripiega su un altro lavoro: il biglietto vale per QUESTO
         // feedback e per nessun altro, e mettersi a fare altro tenendoselo in
         // mano lascerebbe il semaforo preso su un lavoro che nessuno sta

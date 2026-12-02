@@ -38,6 +38,7 @@
 
 import { findAdminRefreshToken, mintIdToken } from './firestore-auth.mjs';
 import { fetchRitentato, descriviErroreDiRete } from './rete.mjs';
+import { githubNonRisponde } from './motivi-del-server.mjs';
 
 // Dove vive il server. `FILO_ROUTINE_API` esiste per i test e per un eventuale
 // ambiente di prova: NON è un segreto, è solo un indirizzo.
@@ -112,7 +113,7 @@ export function classifyOwnerMerge(status, body) {
   if (status === 200 && r.ok === false) {
     const reason = String(r.reason || '');
     if (reason === 'github_no_token') return { outcome: 'no_credential', reason };
-    if (reason === 'github_unreachable' || /^github_5/.test(reason)) return { outcome: 'unreachable', reason };
+    if (githubNonRisponde(reason)) return { outcome: 'unreachable', reason };
     return { outcome: 'fault', reason: reason || 'guasto senza motivo' };
   }
   // Una chiamata che non esiste (ancora) è il caso più probabile di tutti finché
@@ -419,7 +420,7 @@ export function classifyServerMerge(status, body) {
   if (status === 200 && r.ok === true) return { outcome: 'fault', reason: `risposta inattesa: ${String(r.result || '')}` };
   if (status === 200) {
     const reason = String(r.reason || '');
-    if (reason === 'github_unreachable' || /^github_5/.test(reason)) return { outcome: 'unreachable', reason };
+    if (githubNonRisponde(reason)) return { outcome: 'unreachable', reason };
     return { outcome: 'fault', reason: `${reason || 'guasto senza motivo'}${r.detail ? `: ${String(r.detail).slice(0, 200)}` : ''}` };
   }
   if (status === 404) return { outcome: 'not_deployed', reason: errMsg };

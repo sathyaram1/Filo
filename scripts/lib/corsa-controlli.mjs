@@ -6,12 +6,12 @@ import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { gitIn } from './branch-integrity.mjs';
 import { leggiFile, letturaMemoria, ripartito, testoMemoria, uccisiPerMemoria } from './memoria-contenitore.mjs';
+import { rigaPerGuasto } from './riga-del-guasto.mjs';
 
 export const FILE_CORSA = 'filo-controlli-in-corso.json';
 
-// Un guasto finisce fra virgolette doppie in una riga di comando e nelle note: una riga, senza virgolette, apici
-// inversi, dollari. Lo usano anche i testi della veglia: una copia sola.
-export const pulito = (t) => String(t || '').replace(/\\/g, '/').replace(/["`$]/g, "'").replace(/\s+/g, ' ').trim();
+// Un guasto finisce fra virgolette doppie in una riga di comando e nelle note; lo usano anche i testi della veglia.
+export const pulito = (t) => rigaPerGuasto(t);
 /** Un'ora del guasto, da millisecondi o da una data ISO: sempre nella stessa forma. PURA. */
 export const oraUtc = (t) => {
   const ms = typeof t === 'number' ? t : Date.parse(String(t || ''));
