@@ -106,3 +106,37 @@ test('#2786.1 — con la finestra alta il «+» aperto non fa scorrere la colonn
   expect(await scoperto(fuori(page, 'profilo'))).toBe(true);
   expect(await page.locator('#right').evaluate((c) => c.scrollTop)).toBe(0);
 });
+
+// #2798 — il tasto destro su un tasto della griglia apre il menu e la colonna resta dov'è. Il gesto si fa col mouse vero:
+// `locator.click` su un tasto che si sta muovendo (la sua transizione al fuoco) riprova scorrendo la colonna da sé.
+test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia non fa scorrere la colonna', async ({ app }) => {
+  const page = await casaBassa(app, 520);
+  await nelPiu(page, ['bacheca', 'impostazioni', 'profilo', 'cronologia']);
+  const col = page.locator('#right');
+  const menu = menuDi(page);
+  const ultimo = page.locator('.dash-altro-griglia.vista .dash-altro-app[data-tasto="1"]').last();
+  const fermo = async (apri, voce) => {
+    await page.keyboard.press('Escape');
+    await col.evaluate((c) => { c.scrollTop = 0; });
+    await apri();
+    await expect(voce ? menu.voce(voce).first() : menu.pannelli.first()).toBeVisible();
+    // Il difetto segnalato arrivava entro 300 ms dall'apertura.
+    await page.waitForTimeout(300);
+    expect(await col.evaluate((c) => c.scrollTop)).toBe(0);
+  };
+  const destro = (loc) => async () => {
+    const r = await loc.boundingBox();
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2, { button: 'right' });
+  };
+  const piu = page.locator('#altroPiu');
+  expect(await col.evaluate((c) => c.scrollHeight > c.clientHeight)).toBe(true);
+
+  await fermo(destro(piu), 'Mostra i tasti fuori vista');
+  // Col fuoco già sul «+», come dopo averlo chiuso con Invio.
+  await piu.evaluate((b) => b.focus({ preventScroll: true }));
+  await fermo(destro(piu), 'Mostra i tasti fuori vista');
+  await fermo(async () => { await piu.evaluate((b) => b.focus({ preventScroll: true })); await page.keyboard.press('Shift+F10'); }, 'Mostra i tasti fuori vista');
+  await fermo(destro(ultimo));
+  await expect(page.locator('#altroFuori')).toBeHidden();
+});
