@@ -60,12 +60,14 @@ test('r1 chiusa Filo subito dopo l’ultimo tasto, la password scritta nuda non 
   }
 });
 
-test('controllo: senza scrivere è letta', async () => {
+test('controllo: dopo 400 ms è sua', async () => {
   test.setTimeout(90_000);
   const A = await ambiente();
   let app = await A.launch();
   try {
-    await A.apri(app);
+    const { page } = await A.apri(app);
+    await page.locator('#n').pressSequentially(PASSWORD);
+    await page.waitForTimeout(400);
     await chiudiApp(app);
     app = await A.launch();
     expect(await A.letta(app)).toContain(PASSWORD);
