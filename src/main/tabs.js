@@ -11,7 +11,8 @@ const Sito = require('../shared/stessoSito');
 const { spingiAllaScheda } = require('./services/impostazioniPerOrigine');
 const { testoDellaRichiesta, corpoDa, LIMITE_CORPO } = require('./services/testoInviato');
 const ProxyTab = require('./services/proxyTab');
-const { riquadroArrivato } = require('./services/riquadroArrivato');
+const EditorDalCampo = require('./services/editorDalCampo');
+const TrascrizioneYoutube = require('./services/trascrizioneYoutube');
 const { registerFiloProtocolForSession } = require('./protocol');
 const GeoBlock = require('./services/geoBlock');
 const GeoBlockRules = require('./services/geoBlockRules');
@@ -4363,7 +4364,7 @@ class TabManager {
         // «localhost:3000» scritto da un modello è la pagina, come dalla barra (#1318): la porta giudica quella.
         const indirizzo = indirizzoDaCaricare(url);
         globalThis.SN_USCITA_DA_FILO(indirizzo, wc, () => {
-          this.apriDaCollegamento(indirizzo, { sfondo: disposition === 'background-tab', daScheda: this.tabs.includes(tab) ? tab : null, gesto });
+          this.apriDaCollegamento(indirizzo, { sfondo: disposition === 'background-tab', daScheda: this.tabs.includes(tab) ? tab : null, gesto, azioneMisurata });
         }).catch(() => {});
         return { action: 'deny' };
       }
@@ -4796,6 +4797,20 @@ class TabManager {
     openExternalScheme(url);
   }
 
+  // Una pagina del computer che cerca il web lo trova chiuso (fileDelComputer.js): lo dice una volta per pagina, sulla
+  // scheda davanti; per una dietro, quando passa davanti.
+  _senzaRete(tab, url) {
+    if (!tab || !this.tabs.includes(tab)) return;
+    let pagina = '';
+    try { pagina = String(tab.view.webContents.getURL() || '').split('#')[0]; } catch (_) {}
+    if (tab._senzaReteDetto === pagina) return;
+    if (this.activeId !== tab.id) { tab._senzaReteInAttesa = url; return; }
+    tab._senzaReteDetto = pagina;
+    tab._senzaReteInAttesa = null;
+    const a = avvisoSenzaRete(url);
+    try { this.win.webContents.send('shell:toast', { text: a.testo, opts: { unica: `${a.chiave}:${tab.id}`, tipo: 'indirizzo_fermato' } }); } catch (_) {}
+  }
+
   // Un file: o un data: che Chromium rifiuta alla pagina prima che Filo lo veda (collegamento, script, finestra nuova):
   // dopo un clic o un tasto veri dell'utente si dice, uno per gesto; quello che la pagina tenta da sola resta muto, e
   // quello che carica (riquadri, immagini, suoni) non è un'apertura (#1318, aperturaRifiutata.js).
@@ -4809,6 +4824,7 @@ class TabManager {
         avvisaIndirizzoFermato(url, this.win, urlDellaPagina(w));
       },
     });
+>>>>>>> 3aa969ae55
   }
 
   // Da un file aperto un collegamento a un altro che la sua scheda legge si segue, da ogni strada: nella stessa scheda,
@@ -4973,7 +4989,7 @@ class TabManager {
   // `fromUrl`: la pagina web che ha messo il collegamento davanti; per il giudizio sui siti arriva da lei, non da Filo.
   // `daScheda`: la pagina dove l'utente ha scelto il link (menu di riserva, una pagina di Filo, l'assistente sopra una
   // pagina), dove compare l'avviso che lo precede (#965).
-  apriDaCollegamento(url, { sfondo = false, daScheda = null, gesto = false, fromUrl = '' } = {}) {
+  apriDaCollegamento(url, { sfondo = false, daScheda = null, gesto = false, fromUrl = '', azioneMisurata = null } = {}) {
     if (isWebUnsafeNav(url)) {
       const pagina = fromUrl || (daScheda && !daScheda.isInternal ? urlDellaPagina(daScheda.view && daScheda.view.webContents) : '');
       return fermaNavigazione(url, { win: this.win, pagina });

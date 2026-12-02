@@ -808,111 +808,6 @@
     const ids = (Array.isArray(a._cambi) ? a._cambi : []).map((c) => (typeof c === 'string' ? c : c && c.id)).filter(Boolean);
     return ids.length ? { ...row, cambi: ids } : row;
   }
-  function rigaAttivita(a) {
-    if (!a) return null;
-    // In attesa di conferma: il bottone lo mostra la chat, ma nel diario resta
-    // la traccia che Filo l'ha CHIESTO — se no un turno fatto di sola richiesta
-    // di conferma non lascia nessun blocco, e alla conferma non c'è più dove
-    // scrivere che è stata data.
-    if (a._confirm) {
-      // Due parole, non l'intera spiegazione: quella sta nel popup, che è
-      // aperto davanti all'utente proprio in quel momento.
-      let prima = String(a._confirm.text || '').split('\n')[0].replace(/\s*:\s*$/, '').trim();
-      if (prima.length > 60) prima = `${prima.slice(0, 57)}…`;
-      return { icon: '❔', text: `Conferma chiesta · ${prima || String(a.type || '').toLowerCase()}`, failed: true };
-    }
-    const type = String(a.type || '').toUpperCase();
-    // Un segreto che sarebbe uscito (#810): cosa è stato fermato e da dove veniva, frase del main.
-    const fermata = a._output && a._output.blocked === 'segreto' ? String(a._output.frase || '').trim() : '';
-    if (fermata) return { icon: '🔒', text: fermata.charAt(0).toUpperCase() + fermata.slice(1), tipo: 'FERMATA' };
-    if (a._domanda) return { icon: '❔', text: `Conferma chiesta · ${DOMANDE_PANNELLO[type] || type.toLowerCase()}`, failed: true };
-    // Proposta (l'evento di calendario): il main non l'ha eseguita perché tocca
-    // al bottone qui sotto, e raccontarla come fallita sarebbe falso.
-    if (a._output && a._output.proposta) {
-      const fn = ACTIVITY_ROWS[type];
-      return fn ? fn(a) : { icon: '•', text: `Proposto · ${type.toLowerCase().replace(/_/g, ' ')}` };
-    }
-    // Non riuscita: la riga lo DICE, invece di raccontare un successo che non
-    // c'è stato (un documento inesistente diceva «Leggo il documento…»).
-    if (a._executed === false) {
-      const perche = motivoFallimento(a);
-      // Un no della regola di autonomia non è un'azione andata a vuoto: «Niente da dimenticare» con le righe lì è falso.
-      const cosa = rifiutataDallaRegola(a)
-        ? (NO_LABELS[type] || FAILED_LABELS[type] || 'Non fatto')
-        : (FAILED_LABELS[type] || 'Azione non riuscita');
-      return { icon: '⚠', text: `${cosa}${perche ? ` · ${perche}` : ''}`, failed: true };
-    }
-    const fn = ACTIVITY_ROWS[type];
-    if (fn) return fn(a);
-    if (SOLO_BOTTONE.includes(type)) return null;
-    // Rete di sicurezza per un'azione che la tabella non copre: una riga
-    // generica invece del silenzio, e mai il nome interno dell'azione.
-    if (a._traccia || a._executed) return { icon: '•', text: 'Azione eseguita' };
-    return null;
-  }
-  // «Leggo la pagina: <titolo>». Il titolo lo scrive il sito: una riga sola e corta, e senza titolo si nomina il sito.
-  // Il titolo se lo scrive il sito, quindi da solo non dice dove è andato Filo: accanto il sito, e se la pagina era
-  // la scheda dell'utente (dentro il suo accesso) lo si dice. L'indirizzo intero sta sotto il puntatore.
-  function rigaLetturaPagina(a) {
-    const o = (a && a._output) || {};
-    let titolo = String(o.titolo || '').replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
-    if (titolo.length > 60) titolo = `${titolo.slice(0, 57)}…`;
-    let sito = '';
-    try { sito = new URL(o.url || a.url || '').hostname.replace(/^www\./, ''); } catch (_) { sito = ''; }
-    const seguito = Number(o.da || a.da || 0) > 0;
-    const verbo = seguito ? 'Leggo il seguito della pagina' : 'Leggo la pagina';
-    const parti = [titolo, sito !== titolo ? sito : '', o.fonte === 'scheda' ? 'dalla tua scheda' : ''].filter(Boolean);
-    return parti.length ? `${verbo}: ${parti.join(' · ')}` : verbo;
-  }
-  function indirizzoLetto(a) {
-    const o = (a && a._output) || {};
-    return String(o.url || (a && a.url) || '').slice(0, 300);
-  }
-  // Il main ha detto no prima di toccare niente (#530): l'azione non è partita, e il diario non la racconta come fatta.
-  function rifiutataDallaRegola(a) {
-    return !!(a && a._output && a._output.no);
-  }
-  // L'esito di un comando che è partito davvero: un comando bloccato o rifiutato si racconta come riga.
-  function esitoDiComando(a) {
-    return isType(a, 'ESEGUI_COMANDO') && !a._confirm && !!a._output && !a._output.blocked && !rifiutataDallaRegola(a);
-  }
-  // La ragione del fallimento, quando il main la conosce.
-  function motivoFallimento(a) {
-    const o = a && a._output;
-    if (!o) return '';
-    if (o.blocked === 'disabled') return 'la modalità terminale è spenta';
-    if (o.blocked === 'empty') return 'comando vuoto';
-    if (o.event === 'invalid') return o.error ? pulito(o.error) : 'data o ora non valide';
-    if (isType(a, 'VEDI_SCHERMO')) {
-      if (o.spenta) return 'è spento in Preferenze';
-      if (o.permesso === 'mac') return 'serve il permesso «Registrazione schermo»';
-      if (o.nessuna) return `nessuna finestra «${pulito(o.richiesta)}»`;
-      if (o.errore) return `${o.finestra ? `«${pulito(o.finestra)}»: ` : ''}${pulito(o.errore)}`;
-    }
-    if (o.blocked === 'scheme' || o.blocked === 'indirizzo') return o.avviso ? pulito(o.avviso) : 'indirizzo non ammesso';
-    if (o.cartellaDiRete) return 'la cartella sta su un altro computer della rete';
-    if (o.errore === 'fuori_perimetro') return 'la cartella sta fuori dalla tua cartella personale';
-    if (o.blocked === 'site') {
-      const quali = o.reason === 'lists' ? 'di pubblicità e tracciamento' : 'bloccati';
-      return `${o.host || 'il sito'} è fra i siti ${quali}`;
-    }
-    if (o.restyle === 'no-page') return 'nessuna pagina web aperta';
-    if (o.proxy === 'non_disponibile') return 'non ancora disponibile';
-    if (o.proxy === 'no_web_tab') return 'nessuna pagina web aperta';
-    if (o.found === false) return 'non trovato';
-    if (o.ok === false && o.errore && o.frase) return String(o.frase);
-    if (o.ok === false && o.detail) return String(o.detail);
-    if (o.ok === false && o.dettaglio) return String(o.dettaglio);
-    if (isType(a, 'CHIUDI_SCHEDE')) {
-      if (o.error) return 'schede non riconosciute';
-      if (o.restano) return restanoAperte(o);
-      if (o.nessuna === 'sito') return 'nessuna di quel sito';
-      if (o.nessuna === 'niente') return 'c\'è solo questa';
-    }
-    if (o.error) return String(o.error);
-    return '';
-  }
-
   // Una riga o un esito di comando nel blocco di attività, per un'azione già
   // eseguita dal main. Ritorna true se l'azione è stata raccontata così (e
   // quindi non è un bottone). Serve sia in diretta (evento 'done' mentre il
@@ -1932,12 +1827,12 @@
       // apre la scheda). Questo chip resta come riferimento per RIAPRIRLO, ma deve
       // SEMPRE avere un'etichetta leggibile: il favicon da solo, senza testo, era
       // il bottone "misterioso" del feedback. Mostriamo favicon + nome del sito.
-      // L'indirizzo che il main ha aperto, letto come lo legge lui: «localhost:3000» o la posta senza «mailto:» scritti
-      // così come href non riaprono niente, o portano a una ricerca (#1318).
-      const url = self.SN_URL_NAV && a.url ? self.SN_URL_NAV.indirizzoChiesto(a.url) : String(a.url || '');
       let label = String(a.label || a.etichetta || '').trim();
       // Un file del computer (#1905) si chiama col suo nome; il link nudo lo rifiuterebbe Chromium, lo riapre il main.
       const file = window.SN_URL_NAV && window.SN_URL_NAV.fileDiQuestoComputer ? window.SN_URL_NAV.fileDiQuestoComputer(a.url) : '';
+      // L'indirizzo che il main ha aperto, letto come lo legge lui: «localhost:3000» o la posta senza «mailto:» scritti
+      // così come href non riaprono niente, o portano a una ricerca (#1318).
+      const url = file || (window.SN_URL_NAV && a.url ? window.SN_URL_NAV.indirizzoChiesto(a.url) : String(a.url || ''));
       if (!label && file) {
         try { label = decodeURIComponent(new URL(file).pathname.split('/').pop()); } catch (_) { label = 'file'; }
       }
@@ -1946,7 +1841,7 @@
           const u = new URL(url);
           label = u.protocol === 'mailto:' ? decodeURIComponent(u.pathname) : u.hostname.replace(/^www\./, '');
         } catch (_) { label = ''; }
-        label = label || url || 'Apri';
+        label = label || String(a.url || '') || 'Apri';
       }
       // #376 — aperto in SECONDO PIANO: la scheda esiste già e sta suonando
       // dietro. Il chip allora non è più "riapri" ma "portami lì": attiva
@@ -1994,8 +1889,8 @@
     if (sceltaContatori(a)) return sceltaContatoriEl(a);
     if (type === 'APRI_FILE') {
       // Fra virgolette («Copia come percorso» di Windows), fra apici inversi o come file:// è lo stesso file (#1318).
-      const pulito = self.SN_URL_NAV ? self.SN_URL_NAV.pulisciPercorso(a.percorso || a.path) : String(a.percorso || a.path || '');
-      if (fileDelBottone({ ...a, percorso: pulito })) { a.percorso = pulito; return bottoneFile(a, chat); }
+      const nudo = self.SN_URL_NAV ? self.SN_URL_NAV.pulisciPercorso(a.percorso || a.path) : String(a.percorso || a.path || '');
+      if (fileDelBottone({ ...a, percorso: nudo })) { a.percorso = nudo; return bottoneFile(a, chat); }
     }
     if (type === 'APRI_FILE') {
       const btn = document.createElement('a');

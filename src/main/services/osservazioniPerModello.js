@@ -1573,8 +1573,18 @@ function toolResultText({ action, res, rendered }, giro = null) {
     return `Pagina NON aperta: ${sito} ${chi}. Diglielo in una riga: se vuole aprirla lo stesso, sotto la tua risposta c'è «Apri comunque». Non riprovare e non cercare un altro indirizzo per arrivarci.`;
   }
   if (type === 'NAVIGA' && res.output && res.output.blocked === 'scheme') {
-    // #482 — un indirizzo fermato non resta muto: è il modello a dirlo, col perché.
-    return 'Pagina NON aperta: per sicurezza Filo non apre in una scheda le cartelle di rete e gli indirizzi che non sono pagine web o file di questo computer. Diglielo in una riga. Non riprovare con lo stesso indirizzo.';
+    // #482 — un indirizzo fermato non resta muto: è il modello a dirlo, col perché e con la cosa vera che è (#1318).
+    const cosa = typeof res.output.avviso === 'string' && res.output.avviso ? ` (${res.output.avviso})` : '';
+    return `Pagina NON aperta${cosa}: per sicurezza Filo non apre in una scheda le cartelle di rete e gli indirizzi che non sono pagine web o file di questo computer. Diglielo in una riga. Non riprovare con lo stesso indirizzo e non cercarlo sul web.`;
+  }
+  if (type === 'NAVIGA' && res.output && res.output.blocked === 'indirizzo') {
+    return `Pagina NON aperta: ${res.output.avviso || 'non è un indirizzo'}. Per cercarlo sul web usa web(cerca); per aprire una pagina serve il suo indirizzo. Non dire che è aperta.`;
+  }
+  if (type === 'NAVIGA' && res.output && res.output.esterno) {
+    const programma = { 'mailto:': 'di posta', 'tel:': 'delle chiamate', 'sms:': 'degli SMS' }[res.output.esterno] || 'del sistema';
+    if (!res.executed) return `NON aperto: il programma ${programma} non è partito. Dillo all'utente in una riga.`;
+    // Una bozza aperta non è un messaggio mandato: lo manda l'utente da lì.
+    return `Passato al programma ${programma} del computer, che si apre col messaggio da completare: lo manda o lo chiama l'utente da lì. Non dire che è già stato inviato.`;
   }
   if (type === 'NAVIGA' && res.output && res.output.blocked === 'file') {
     const o = res.output;
@@ -1584,6 +1594,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
       tipo: 'una scheda mostra solo pagine HTML, PDF, immagini, testo, audio e video. Per leggerlo usa file(leggi); per farlo aprire col suo programma, file(mostra)',
       assistente: 'l\'assistente sopra una pagina web non apre i file del computer: l\'utente può chiederlo dalla chat della home',
       rete: 'un percorso su un altro computer della rete non si apre in una scheda',
+      incompleto: 'Filo non sa in quale cartella sta (manca il percorso intero). Trovalo con file(cerca) e riaprilo col percorso intero, o chiedilo all\'utente; non è un sito e non va cercato sul web',
     }[o.motivo] || 'non si apre in una scheda';
     // Più file dal nome quasi uguale: la frase è quella della lettura dei documenti, coi nomi fra cui scegliere.
     const quali = o.motivo === 'assente' && Array.isArray(o.ambigui) && o.ambigui.length > 1

@@ -22,10 +22,12 @@ async function azioneNaviga(action, { sender, assistente, parole }) {
   // aprire → vuole arrivarci) — a meno che l'azione chieda il SECONDO
   // PIANO (#376, vedi sotto). La bolla conserva comunque un riferimento
   // cliccabile per riaprirlo (kept:true).
-  let url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
-  if (!url) return { executed: false, kept: false };
+  const scritto = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
+  if (!scritto) return { executed: false, kept: false };
+  const U = globalThis.SN_URL_NAV;
   // Un file del computer passa solo col giudizio scritto prima del gate (handlers.js, #1905): lì si apre com'è sul disco.
-  const file = globalThis.SN_URL_NAV.fileDiQuestoComputer(url);
+  const file = U.fileDiQuestoComputer(scritto);
+  let url;
   if (file) {
     if (typeof action._fileDelComputer !== 'string' || !action._fileDelComputer) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'non_giudicato' } };
     url = require('../fileDelComputer').indirizzoDi(action._fileDelComputer);
@@ -55,20 +57,6 @@ async function azioneNaviga(action, { sender, assistente, parole }) {
       return { executed: false, kept: true, output: { blocked: 'scheme', ...(avviso ? { avviso: avviso.testo } : {}) } };
     }
   }
-  // SICUREZZA: oltre al file giudicato qui sopra, l'agente non apre schemi non-web. Una pagina ostile può
-  // iniettare istruzioni nel modello (prompt injection) per fargli aprire
-  // un file://attacker (leak hash NTLM su Windows) o data:/javascript:.
-  // NAVIGA è livello 1 (nessuna conferma), quindi il filtro è qui. Un URL
-  // "nudo" (es. "example.com") non parsa e prosegue: openTab → normalizeUrl
-  // gli antepone https://.
-  // Si giudica quello che diventerà caricandolo: un percorso del computer scritto com'è è un file (#482 giro 2).
-  const caricato = /^[a-z][a-z0-9+.-]*:/i.test(url) ? url : (globalThis.SN_URL_NAV?.normalizeUrl?.(url) || url);
-  try {
-    const proto = new URL(caricato).protocol.toLowerCase();
-    if (!file && !['http:', 'https:', 'filo:'].includes(proto)) {
-      return { executed: false, kept: true, output: { blocked: 'scheme' } };
-    }
-  } catch (_) { /* URL non assoluto: lo normalizza openTab */ }
   // Apertura in SECONDO PIANO quando ciò che Filo apre non va guardato adesso: la scheda
   // nasce senza rubare il primo piano. Il flag accetta anche «true» stringa, dai più piccoli.
   const truthy = (v) => v === true || v === 1 || /^(true|1|si|sì|yes)$/i.test(String(v ?? ''));
@@ -97,10 +85,9 @@ async function azioneNaviga(action, { sender, assistente, parole }) {
         return { executed: false, kept: true, output: { blocked: 'site', host: host || '', reason: reason || '', url: target } };
       };
       if (!tabId) {
-        const assoluto = /^[a-z][a-z0-9+.-]*:/i.test(url) ? url : `https://${url}`;
         let d = null;
-        try { d = require('../siteBlock').shouldBlockNavigation(assoluto); } catch (_) {}
-        return fermata(d && d.host, d && d.reason, assoluto);
+        try { d = require('../siteBlock').shouldBlockNavigation(url); } catch (_) {}
+        return fermata(d && d.host, d && d.reason, url);
       }
       // Un blocco che la pagina provoca dopo l'attesa qui sotto arriva lo stesso a chi l'ha chiesta:
       // la chat della home o l'assistente sulla pagina.
