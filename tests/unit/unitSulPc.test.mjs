@@ -156,6 +156,21 @@ test('#1737 giro 3: i segni di routine che il repo porta da main non fanno crede
   }
 });
 
+test('#2813: un clone usa-e-getta nel contenitore cloud, senza export né marcatori di routine, non è il PC dell\'owner', () => {
+  const r = repo();
+  try {
+    const cloud = { ...ambienteDelPc(), CLAUDE_CODE_REMOTE: 'true' };
+    // È la regola che decide se finish:check spedisce il ramo su origin per la corsa di GitHub.
+    assert.equal(unitLontane(r.lavoro, { env: cloud }), false);
+    const p = lancia(r, [], cloud, { intero: true });
+    assert.equal(p.status, 0, p.stdout + p.stderr);
+    assert.ok(existsSync(r.segno), `nel contenitore cloud gli unit arrivati da main devono girare qui:\n${p.stderr}`);
+    assert.doesNotMatch(p.stderr, /solo gli unit che il ramo cambia/);
+  } finally {
+    togliCartella(r.casa);
+  }
+});
+
 test('#1737 giro 3: gli spec sul PC si scelgono col conto degli unit; senza main fresco nessuno', async () => {
   const { specDelPc } = await import('../../scripts/finish-local.mjs');
   const r = repo();
