@@ -36,6 +36,30 @@ export async function aspettaMenu(app, vale, message = 'il menu non si è aperto
   return voci;
 }
 
+// Il menu in vista è a icone (#2555.4): ogni voce è una cella con il disegno e senza testo disegnato, e passandoci
+// sopra la riga del nome dice «nome · oggetto · tasto». Torna le celle in ordine: [{ nome, detto, icona }].
+export async function aspettaGriglia(app, nomi) {
+  let g = null;
+  await expect.poll(async () => {
+    const s = await nelMenu(app, `JSON.stringify({
+      celle: [...document.querySelectorAll('.griglia .cella')].map((c) => ({ nome: c.getAttribute('aria-label'),
+        detto: c.dataset.nome || '', icona: (c.querySelector('svg') || {}).innerHTML || '', testo: c.innerText.trim() })),
+      scritte: [...document.querySelectorAll('.item:not(.cella)')].map((e) => e.textContent.trim()),
+      riga: !!document.querySelector('.nome'),
+    })`);
+    g = s ? JSON.parse(s) : null;
+    return !!g && nomi.every((n) => g.celle.some((c) => c.nome === n));
+  }, { timeout: 8_000, message: `menu a icone con ${nomi.join(', ')}` }).toBe(true);
+  expect(g.riga, 'la riga del nome').toBe(true);
+  expect(g.scritte, 'voci scritte rimaste fuori dalla griglia').toEqual([]);
+  for (const c of g.celle) {
+    expect(c.icona, `${c.nome}: senza disegno`).not.toBe('');
+    expect(c.testo, `${c.nome}: il nome è disegnato nella cella`).toBe('');
+  }
+  expect(new Set(g.celle.map((c) => c.icona)).size, 'due voci con lo stesso disegno').toBe(g.celle.length);
+  return g.celle.map(({ nome, detto, icona }) => ({ nome, detto, icona }));
+}
+
 export async function scegli(app, testo) {
   const ok = await nelMenu(app, `(() => {
     const b = [...document.querySelectorAll('button.item')].find((x) => (x.querySelector('.lbl') || x).textContent.trim() === ${JSON.stringify(testo)});
