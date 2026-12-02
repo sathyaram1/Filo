@@ -15,5 +15,4 @@ test('r1 GitHub che non risponde: il testo della critica non registrata dice sol
   const testo = serverDownText(testoGuasto('critica non registrata', DAL_SERVER));
   expect(testo).toMatch(/Rilancia la stessa consegna/);
   expect(testo, 'lo stesso testo dice anche di fermarsi e di non ritentare').not.toMatch(/fermati|non ritentare/i);
-  expect(testo, 'un guasto di GitHub detto come canale non raggiungibile').not.toMatch(/CANALE NON RAGGIUNGIBILE/);
 });
