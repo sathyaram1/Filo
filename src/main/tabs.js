@@ -3384,6 +3384,48 @@ class TabManager {
     try { wc.send('filo:zoom-ricordato', ricordato); } catch (_) {}
     return ricordato;
   }
+  // Il livello che l'utente ha dato a una scheda di un sito: lo ricorda la memoria, e le altre schede aperte su quel
+  // sito con la stessa memoria lo seguono subito, come in Chrome (#2815.2): rimaste indietro, ci saltavano di colpo al
+  // primo collegamento seguito. Il livello rimesso dalla memoria non è un ritrovato: lì l'ha scelto l'utente adesso.
+  _zoomDatoAlSito(origine, livello) {
+    let url = '';
+    try { url = origine.getURL(); } catch (_) {}
+    const ospite = ospiteDelSito(url);
+    const n = Number(livello);
+    if (!ospite || !Number.isFinite(n)) return;
+    const Z = globalThis.SN_ZOOM;
+    this._zoomPerSito.ricorda(ospite, Z ? Z.limita(n) : n);
+    for (const w of BrowserWindow.getAllWindows()) {
+      const tm = w._filoTabs;
+      if (!tm || tm._zoomPerSito !== this._zoomPerSito || !Array.isArray(tm.tabs)) continue;
+      for (const t of tm.tabs) {
+        const wc = t && t.view && t.view.webContents;
+        if (!wc || wc === origine || wc.isDestroyed()) continue;
+        let qui = '';
+        try { qui = wc.getURL(); } catch (_) {}
+        if (ospiteDelSito(qui) !== ospite) continue;
+        t._zoomRicordato = false;
+        tm._zoomDelSito(wc, ospite);
+      }
+    }
+  }
+  // «Rimetti com'era» uno zoom senza schede del sito aperte: si rimette la memoria, da cui il sito ripartirà (#2815.2).
+  // Un sito che la memoria non conosce si riapre al 100%. true = adesso il sito riparte da `percentuale`.
+  zoomRicordatoSulSito(host, percentuale) {
+    const Z = globalThis.SN_ZOOM;
+    const voluta = Math.round(Number(percentuale));
+    if (!Z || !host || !Number.isFinite(voluta)) return false;
+    const ricordato = this._zoomPerSito.livello(host);
+    const ora = Z.percentuale(ricordato || 0);
+    if (ora === voluta) return true;
+    // Solo un host che la memoria conosce: ci arriva soltanto da ospiteDelSito, quindi è un sito.
+    if (ricordato == null) return false;
+    this._zoomPerSito.ricorda(host, Z.limita(Z.livello(voluta)));
+    try {
+      require('./services/registroCambi').registraZoom({ host, prima: ora, dopo: voluta }, { incognito: !!this.incognito });
+    } catch (_) {}
+    return true;
+  }
   _zoomCambiato(tab, dopo) {
     if (!tab || !tab._zoomRicordato) return;
     tab._zoomRicordato = false;
