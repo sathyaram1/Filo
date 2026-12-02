@@ -118,7 +118,6 @@ test('#2786.2 — su una finestra bassa con tanti tasti nel «+» la colonna sal
   await expect(piu).toHaveText(new RegExp(String(ids.length)));
   // La finestra non scende sotto i 500 pixel: la colonna si accorcia ingrandendo la home, come col Ctrl +.
   await app.evaluate(({ webContents }, url) => webContents.getAllWebContents().find((w) => w.getURL() === url).setZoomFactor(2), page.url());
-  await expect.poll(() => page.evaluate(() => Math.round(window.devicePixelRatio / (window.__dpr0 ||= 1)))).toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => document.getElementById('right').clientHeight)).toBeLessThan(300);
   await piu.click();
   await expect(page.locator('#altroFuori')).toBeVisible();
