@@ -93,7 +93,9 @@ test('la posta chiesta senza «mailto:»: il bottone in chat la riapre, non una 
   expect(await cerche(app)).toEqual([]);
 });
 
-test('un percorso fra virgolette o sulla chiavetta non diventa una ricerca: è fermato, e il modello sa quale file', async ({ app }) => {
+// Un file di questo computer col percorso intero lo apre #1905 anche fra virgolette, come scritto nudo; uno che non c'è
+// o di cui Filo non sa la cartella (#1318.1, #1318.3) torna al modello come file non aperto, mai come pagina o ricerca.
+test('un percorso fra virgolette, sulla chiavetta o senza cartella non diventa una ricerca né un sito: il modello sa cosa è successo', async ({ app }) => {
   test.setTimeout(90_000);
   const dir = join(await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR), 'Banca');
   mkdirSync(dir, { recursive: true });
@@ -101,19 +103,25 @@ test('un percorso fra virgolette o sulla chiavetta non diventa una ricerca: è f
   writeFileSync(file, '%PDF-1.4');
   await modelloFinto(app, [
     { toolCalls: [
-      naviga('w1', '"C:\\Users\\agenti AI\\Documenti\\conto.pdf"'),
+      naviga('w1', `"${file}"`),
       naviga('l1', '/run/media/utente/CHIAVETTA/conto.pdf'),
+      naviga('r1', './conto.pdf'),
+      naviga('r2', 'index.html'),
       { id: 'f1', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: `"${file}"` }) },
     ] },
-    { text: 'Non posso aprirli in una scheda.' },
+    { text: 'Ecco cosa ho potuto aprire.' },
   ]);
   const page = await home(app);
-  await chiedi(page, 'apri questi file');
+  await chiedi(page, `apri "${file}" e poi /run/media/utente/CHIAVETTA/conto.pdf, ./conto.pdf e index.html`);
 
-  await expect.poll(() => esitoPerIlModello(app, 'w1'), { timeout: 15_000 })
-    .toContain('Pagina NON aperta (File del computer bloccato per sicurezza: C:/Users/agenti AI/Documenti/conto.pdf)');
-  expect(await esitoPerIlModello(app, 'w1')).toContain('non cercarlo sul web');
-  expect(await esitoPerIlModello(app, 'l1')).toContain('Pagina NON aperta (File del computer bloccato per sicurezza: /run/media/utente/CHIAVETTA/conto.pdf)');
+  const indirizzoDelFile = `file://${file.startsWith('/') ? '' : '/'}${file.replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/')}`;
+  await expect.poll(async () => (await schede(app)).some((u) => decodeURIComponent(u) === decodeURIComponent(indirizzoDelFile)), { timeout: 15_000 })
+    .toBe(true);
+  await expect.poll(() => esitoPerIlModello(app, 'l1'), { timeout: 15_000 }).toContain('File NON aperto (/run/media/utente/CHIAVETTA/conto.pdf)');
+  expect(await esitoPerIlModello(app, 'r1')).toContain('File NON aperto (./conto.pdf): Filo non sa in quale cartella sta');
+  expect(await esitoPerIlModello(app, 'r1')).toContain('non va cercato sul web');
+  expect(await esitoPerIlModello(app, 'r2')).toContain('File NON aperto (index.html)');
+  expect((await schede(app)).filter((u) => /^https?:\/\/(?:index\.html|\.)/.test(u)), 'nessuna scheda su un sito inventato').toEqual([]);
   expect(await cerche(app), 'nessuna ricerca di un percorso').toEqual([]);
 
   // Lo stesso percorso fra virgolette, come bottone del file, è il file vero.
@@ -121,11 +129,13 @@ test('un percorso fra virgolette o sulla chiavetta non diventa una ricerca: è f
   await expect(bottone).toHaveCount(1, { timeout: 15_000 });
   await expect(bottone.locator('.dash-file-btn-nome')).toHaveText('conto marzo.pdf');
   await expect(bottone).toHaveAttribute('data-percorso', file);
+  // Nessun bottone di collegamento per quello che non si è aperto: un «.» o un «Apri» che non porta da nessuna parte.
+  await expect(page.locator('a.dash-action-link-chip', { hasText: /^↗ (?:\.|Apri|index\.html)$/ })).toHaveCount(0);
   await page.locator('.dash-activity-head').first().click();
   await page.waitForTimeout(400);
   await page.locator('.dash-activity-seg-head').first().click({ force: true });
   await page.waitForTimeout(600);
-  // Anche il diario della risposta dice quale file è stato fermato.
-  await expect(page.locator('.dash-activity').first()).toContainText('Link non aperto · File del computer bloccato per sicurezza: /run/media/utente/CHIAVETTA/conto.pdf');
+  // Anche il diario della risposta dice quale file non si è aperto e perché.
+  await expect(page.locator('.dash-activity').first()).toContainText('non si sa in che cartella sta');
   await page.screenshot({ path: 'tests/.shots/chat-indirizzi-percorsi.png' });
 });
