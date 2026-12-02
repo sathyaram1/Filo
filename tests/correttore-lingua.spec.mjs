@@ -58,8 +58,8 @@ async function primaProposta(page, segno) {
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2, { button: 'right' });
   const menu = menuDi(page);
   await expect(menu.pannelli.first()).toBeVisible({ timeout: 5000 });
-  await expect(menu.primaVoce).toHaveClass(/sn-menu-correction/);
-  return menu.primaVoce;
+  await expect(menu.primaCorrezione).toBeVisible();
+  return menu.primaCorrezione;
 }
 
 test('su un sistema italiano un testo inglese ha segni e proposte inglesi, e uno italiano accanto resta italiano', async ({ app, openTab, testServer }) => {
