@@ -714,7 +714,7 @@ export async function esegui(argv, io = {}) {
         const r = await consegna(t, letta.domanda);
         if (r.outcome === 'ok') { scrivi(`OK: domanda ${visibile(r.num || r.id || '')} aperta${inSmistamento(r.reply)}.`); return 0; }
         if (r.outcome === 'refused') { errore(`RIFIUTATO dal server: ${visibile(r.reason)}${r.detail ? `: ${visibile(r.detail)}` : ''}`); return 1; }
-        errore(`guasto del canale delle routine (${visibile(r.reason)}): la domanda non è partita.`); return 3;
+        errore(await guastoDelCanale(r, `guasto del canale delle routine (${r.reason}): la domanda non è partita.`)); return 3;
       }
       if (!(await conCredenziale())) return 1;
       const segreto = await bigliettoLocale();
