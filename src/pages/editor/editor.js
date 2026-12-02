@@ -3435,6 +3435,10 @@
       const prec = fine.previousElementSibling;
       if (!dentro.toString() && prec) { r.setEnd(prec, prec.childNodes.length); fine = prec; }
     }
+    // Il punto dove scrivere si fissa prima: su più blocchi deleteContents lascia il range FRA i blocchi, e il testo
+    // nuovo finiva fuori da ogni paragrafo (#2389.1).
+    const punto = r.cloneRange();
+    punto.collapse(true);
     r.deleteContents();
     if (fine !== inizio && fine.isConnected) {
       while (fine.firstChild) inizio.appendChild(fine.firstChild);
@@ -3442,7 +3446,7 @@
     }
     const righe = nuovo.replace(/\r\n?/g, '\n').split(/\n+/);
     const primo = document.createTextNode(righe[0]);
-    r.insertNode(primo);
+    punto.insertNode(primo);
     let ultimo = primo;
     if (righe.length > 1) {
       const resto = document.createRange();
