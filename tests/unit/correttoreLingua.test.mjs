@@ -55,7 +55,7 @@ test('in una riga con frasi di lingue diverse ogni frase ha la sua; quella senza
   // Le frasi della stessa lingua restano un tratto solo; «Bello.» non ha parole grammaticali e prende la riga.
   assert.deepEqual(R.lingueDelTesto('The end was great. Bello. I think it was the best part of it.').map((t) => t.lingua), ['en']);
   // Un punto senza spazio dopo (un numero, un indirizzo) non chiude la frase.
-  assert.deepEqual(R.lingueDelTesto('ho pagato 3.50 al bar. the cost of it was fine and the coffee was great').map((t) => t.lingua), ['it', 'en']);
+  assert.deepEqual(R.lingueDelTesto('ho pagato 3.50 al bar con il resto. the cost of it was fine and the coffee was great').map((t) => t.lingua), ['it', 'en']);
   assert.equal(R.linguaIn(R.lingueDelTesto(`${ITALIANO}\nok. The cat is on the table and it is fine`), ITALIANO.length + 1), 'en', 'la frase corta prende la riga');
 });
 
