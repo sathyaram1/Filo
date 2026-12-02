@@ -79,7 +79,6 @@ test('la bacheca non dà un genere a chi ha fatto l\'accesso (#2778)', () => {
 });
 
 // Fra «» scrive l'utente: lì il genere è il suo.
-const AL_TU = GENERATE;
 const senzaCitate = (t) => String(t || '').replace(/«[^»]*»/g, '«»');
 const letterali = (s) => [...s.matchAll(/'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`|"([^"\n]*)"/g)].map((m) => m[1] ?? m[2] ?? m[3]);
 
