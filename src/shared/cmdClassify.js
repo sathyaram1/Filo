@@ -154,13 +154,11 @@
     return classifyDetail(cmd, ctx).level;
   }
 
-  // Un percorso scritto da un modello, sciolto dagli incarti come nella barra (apici inversi, «file://», #1318) e senza i
-  // segni di citazione in testa e in coda, anche spaiati: la stessa pulizia per chi misura il perimetro e per chi tocca
-  // il disco, o uno dei due vede un altro percorso (#1499).
+  // La pulizia dei percorsi è una sola, quella della barra (urlNav.js, #1318): chi misura il perimetro e chi tocca il
+  // disco devono vedere lo stesso file (#1499).
   function pulisciPercorso(percorso) {
-    const U = global.SN_URL_NAV;
-    const s = U && U.pulisciPercorso ? U.pulisciPercorso(percorso) : String(percorso == null ? '' : percorso);
-    return s.trim().replace(/^["'«“‘‹]+|["'»”’›]+$/g, '').trim();
+    if (!global.SN_URL_NAV && typeof require === 'function') require('./urlNav.js');
+    return global.SN_URL_NAV.pulisciPercorso(percorso);
   }
 
   // Un percorso singolo (LEGGI_DOCUMENTO): '' se sta nel perimetro, altrimenti il motivo.
