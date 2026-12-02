@@ -109,6 +109,27 @@ test('menu del tasto «nuova scheda»: a riposo la riga non è vuota e il nome n
   }
 });
 
+test('barra laterale, tasto destro sull\'ora e sulla striscia: a riposo la riga del nome non è una fascia vuota', async ({ app, openTab, testServer }) => {
+  const { barraPage, comandaBarra, pannelloFermo } = await import('../../helpers/barra.mjs');
+  await testServer.openReady(openTab, '<!doctype html><p>uno');
+  const barra = await barraPage(app);
+  await comandaBarra(app, 'clic');
+  await pannelloFermo(barra);
+  await barra.locator('#ora').click({ button: 'right' });
+  await expect.poll(() => misura(app).then((m) => m && m.celle.length), { timeout: 8000 }).toBeGreaterThan(0);
+  await new Promise((r) => setTimeout(r, 500));
+  const ora = await misura(app);
+  await fotoDelMenu(app, 'tests/.shots/2782.1-barra-ora.png');
+  const esiti = { ora: ora.nome && ora.nome.testo };
+  await tasto(app, 'Escape');
+  await barra.locator('#striscia').click({ button: 'right', position: { x: 1, y: 200 } }).catch(() => {});
+  await new Promise((r) => setTimeout(r, 800));
+  const s = await misura(app);
+  if (s && s.nome) { esiti.striscia = s.nome.testo; await fotoDelMenu(app, 'tests/.shots/2782.1-barra-striscia.png'); }
+  expect(esiti.ora && esiti.ora.trim(), JSON.stringify(esiti)).toBeTruthy();
+  if ('striscia' in esiti) expect(esiti.striscia.trim(), JSON.stringify(esiti)).toBeTruthy();
+});
+
 // ── Gestione: la nota che è una frase ──────────────────────────────────────────────────────────────────────────────
 const SPAM = { _id: 'riga-spam', text: 'Testo.', name: 'Prova', seq: 12, subSeq: 0, createdAt: '2026-06-22T10:00:00Z', images: [],
   status: 'spam', clientId: 'tester@example.com' };
