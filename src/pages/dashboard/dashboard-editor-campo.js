@@ -268,12 +268,10 @@
     MSG = global.SN_MSG.MSG;
     chrome.runtime.onMessage.addListener((m) => {
       if (!m) return;
-      if (m.type === MSG.EDITOR_ARRIVO) riceviGeometria(m.id, m.geometria);
+      if (m.type === MSG.EDITOR_ARRIVO && typeof m.davanti === 'boolean') esito(m.id, m.davanti);
+      else if (m.type === MSG.EDITOR_ARRIVO) riceviGeometria(m.id, m.geometria);
       else if (m.type === MSG.EDITOR_RIENTRO && velo) { if (m.daEditor && velo.stato !== 'apre') chiude(); else if (!m.daEditor) togli(); }
-      else if (m.type === MSG.EDITOR_BOZZA_RESA && typeof m.testo === 'string') {
-        if (velo && velo.id === m.id) togli();
-        d.riempi(m.testo);
-      }
+      else if (m.type === MSG.EDITOR_BOZZA_RESA && typeof m.testo === 'string') resa(m.id, m.testo);
     });
     // Tornata davanti senza che il main l'abbia detto (non dovrebbe succedere): il velo non resta sopra la home.
     document.addEventListener('visibilitychange', () => {
