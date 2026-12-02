@@ -124,6 +124,11 @@
   // dettaglio tecnico che la pagina mostra in piccolo.
   function describe(code, desc, { altroPaese } = {}) {
     if (String(code) === CRASH_CODE) return { ...CRASH_INFO, offline: false };
+    if (String(code) === FILE_CODE) {
+      return desc === 'illeggibile'
+        ? { title: 'Il file non si apre', hint: 'Il file c’è, ma Filo non riesce a leggerlo: forse è aperto da un altro programma o non hai il permesso di leggerlo.', offline: false, file: true }
+        : { title: 'File non trovato', hint: 'Forse è stato spostato, rinominato o cancellato. Se lo rimetti al suo posto, «Riprova» lo riapre.', offline: false, file: true };
+    }
     if (String(code) === BLOCKED_CODE) {
       return {
         title: 'Sito bloccato',
