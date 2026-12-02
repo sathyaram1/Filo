@@ -165,6 +165,20 @@ export function statoCronologia(app, scheda) {
   return nelMondoDelMenu(app, scheda, 'globalThis.SN_MENU?._test?.cronologia() ?? null');
 }
 
+// Aspetta che un clic sulla voce del menu (`selettore`) conti: una voce appena comparsa (menu appena aperto, «+» appena
+// premuto) per qualche decina di ms non ha la risposta del browser sulla sua visibilità, e un clic lì si perde (#2801).
+export async function quandoConta(app, scheda, selettore) {
+  const { expect } = await import('@playwright/test');
+  const codice = `(() => {
+    const T = globalThis.SN_FILO_UI && globalThis.SN_FILO_UI._test;
+    const sel = ${JSON.stringify(selettore)};
+    const el = T ? T.trova(sel) : document.querySelector(sel);
+    if (!el) return false;
+    return !globalThis.SN_VISTO || globalThis.SN_VISTO._test.pronta(el);
+  })()`;
+  await expect.poll(() => nelMondoDelMenu(app, scheda, codice), { message: `il clic su ${selettore} non conterebbe` }).toBe(true);
+}
+
 /** Il font-family calcolato delle voci della cronologia aperta (#1342), null a pannello chiuso. */
 export function carattereCronologia(app, scheda) {
   return nelMondoDelMenu(app, scheda, `(() => {
