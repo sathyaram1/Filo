@@ -2183,7 +2183,7 @@
     ];
   }
 
-  // Una correzione che è una parola di un'altra lingua, in una riga di lingua nota, è una traduzione («seeng» → «vedendo»,
+  // Una correzione che è una parola di un'altra lingua, in una frase di lingua nota, è una traduzione («seeng» → «vedendo»,
   // #2756): non si propone, e al suo posto vanno le proposte del dizionario in quella lingua. Resta quella a una lettera
   // o due dalla parola scritta, il refuso di un prestito («selfei» → «selfie»), e i nomi che nessun dizionario conosce.
   const refusoDi = (scritta, c) => {
