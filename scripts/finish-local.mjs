@@ -611,16 +611,22 @@ export function specDaRilanciare({ checkOnly, ok, sha, tollerato }) {
 
 // Un worker solo: le parti della suite su GitHub vanno a 20-28 s per spec, e un ramo largo ne sceglie quasi duecento
 // (#2178): una durata fissa promessa nei ruoli faceva uccidere i controlli a metà da chi li aspettava.
-export const SECONDI_PER_SPEC = [20, 30];
-export const MINUTI_UNIT = [4, 8];
+export { SECONDI_PER_SPEC, MINUTI_UNIT };
 
-/** La durata prevista dei controlli, da quanti spec lanceranno: la si stampa prima di partire. PURA. */
-export function stimaDurataControlli(nSpec) {
+/**
+ * La durata prevista dei controlli, da quanti spec lanceranno: la si stampa prima di partire. Oltre `tettoMin` dice
+ * anche quanti lanci serviranno (#2777). PURA.
+ */
+export function stimaDurataControlli(nSpec, tettoMin = 0) {
   const n = Math.max(0, Math.floor(Number(nSpec) || 0));
   const da = MINUTI_UNIT[0] + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
   const a = MINUTI_UNIT[1] + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
   const cosa = n ? `unit più ${n} spec, circa mezzo minuto l'uno con un worker` : 'solo unit, nessuno spec scelto';
-  return { da, a, testo: `▸ Durata prevista: da ${da} a ${a} minuti (${cosa}).` };
+  const lanci = tettoMin > 0 && a + MINUTI_DOPO_GLI_SPEC > tettoMin ? lanciPrevisti(n, tettoMin) : 1;
+  const oltre = lanci > 1
+    ? `\n  Più del tetto di un lancio (${tettoMin} minuti): mi fermo fra un lotto e l'altro, e il rilancio sullo stesso commit riprende dai verdi. Servono fino a ${lanci} lanci.`
+    : '';
+  return { da, a, lanci, testo: `▸ Durata prevista: da ${da} a ${a} minuti (${cosa}).${oltre}` };
 }
 
 // Con tutto `src` toccato gli spec mirati sono stati 245: in una riga sola `npx` (cmd.exe) moriva prima di partire.
