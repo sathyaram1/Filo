@@ -34,6 +34,10 @@
   const descrizione = () => Sis().descrivi(stato, new Date());
 
   function init(deps) {
+    const catalogo = Sis().CATALOGO;
+    ORDINE = catalogo.map((v) => v.id);
+    DAL_COMPUTER = catalogo.filter((v) => v.dalComputer).map((v) => v.id);
+    NOMI = Object.fromEntries(catalogo.map((v) => [v.id, v.detto]));
     send = deps.send;
     MSG = deps.MSG;
     ICONS = deps.ICONS || {};
