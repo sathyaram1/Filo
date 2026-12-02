@@ -269,15 +269,15 @@ test('chiusa, archiviata dalla pulizia o duplicata mentre si carica, la scheda r
     await expect.poll(() => schedaPer(app, copiata), { timeout: 30_000 }).not.toBeNull();
 
     // La pulizia della riapertura archivia l'articolo senza che sia stato toccato; riaperto dall'archivio torna al punto.
-    const archiviate = await app.evaluate(async ({ BrowserWindow }, u) => {
+    await app.evaluate(async ({ BrowserWindow }, u) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
       globalThis.SN_TAB_TRIAGE_DECIDE = async ({ tabs }) => ({
         decisions: tabs.map((t, i) => ({ i, action: t.url === u ? 'archive' : 'keep', reason: 'test' })),
       });
-      return (await tm.runAutoTriage({ trigger: 'reopen' })).archived;
+      return tm.runAutoTriage({ trigger: 'reopen' });
     }, archiviata);
-    expect(archiviate).toBe(1);
     expect(await schedaPer(app, archiviata)).toBeNull();
+    expect(await schedaPer(app, chiusa)).not.toBeNull();
     await app.evaluate(async ({ BrowserWindow }, u) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
       const e = (await globalThis.SN_ARCHIVED_TABS.list()).find((x) => x.url === u);
