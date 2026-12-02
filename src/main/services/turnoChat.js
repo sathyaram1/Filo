@@ -1227,13 +1227,13 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         rawActions.push(a);
         const res = proposte.ripetuta(a, esito) ? GiroAzioni.RIPETUTA : esito;
         conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res.ripetuta ? { needsConfirm: 2 } : res));
-        // Al modello torna che aspetta già l'OK; in chat e nel diario resta la prima.
-        if (res.ripetuta) { results.push({ action: a, res, rendered: { ...a } }); return; }
         // Fermata (#810): l'archivio la salva come tale.
         if (res.output && res.output.blocked === 'segreto') a._output = res.output;
         // Contengono la home con il nome utente: servono solo al gate, non alla chat.
         delete a._perimetro;
         delete a._cartella;
+        // Al modello torna che aspetta già l'OK; in chat e nel diario resta la prima.
+        if (res.ripetuta) { results.push({ action: a, res, rendered: { ...a } }); return; }
         const rendered = { ...a };
         delete rendered._argsError;
         // Azione sospesa in attesa di conferma (#146.2): il client renderizza il
