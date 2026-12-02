@@ -31,9 +31,9 @@ export function minutiDelTetto(env = {}) {
 }
 
 /** I lotti a tempo di un gruppo di spec, quelli fra cui il lancio decide se fermarsi. PURA. */
-export function aLotti(lista) {
+export function aLotti(lista, perLotto = SPEC_PER_LOTTO) {
   const passi = [];
-  for (let i = 0; i < lista.length; i += SPEC_PER_LOTTO) passi.push(lista.slice(i, i + SPEC_PER_LOTTO));
+  for (let i = 0; i < lista.length; i += perLotto) passi.push(lista.slice(i, i + perLotto));
   return passi;
 }
 
