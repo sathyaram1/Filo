@@ -35,7 +35,7 @@ async function provaIlMenu(menu) {
   await expect.poll(() => aVista(menu, 'principale')).toEqual(['icone', 'Primo', 'linea', 'Secondo', 'linea', 'Varianti']);
   await menu.locator('.sn-menu-split-arrow').click();
   await expect(menu.sottomenu).toBeVisible();
-  await expect.poll(() => aVista(menu.sottomenu)).toEqual(['Uno', 'linea', 'Due']);
+  await expect.poll(() => aVista(menu, 'sottomenu')).toEqual(['Uno', 'linea', 'Due']);
 }
 
 test('nel documento di una pagina di Filo le linee restano solo fra due voci, anche nel sottomenu', async ({ openTab }) => {
