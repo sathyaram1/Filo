@@ -36,9 +36,10 @@ test('la stessa proposta ripetuta a ogni giro: due chiamate, un pulsante, la fra
   await expect(bottoni).toHaveCount(1);
   await expect(bottoni.first()).toContainText('Installa gli aggiornamenti da solo');
   expect(await automatici(app), 'niente è cambiato prima dell\'OK').toBe(prima);
-  console.log('[nodi]', JSON.stringify(await page.locator('.dash-activity-seg-label').allTextContents()),
-    JSON.stringify(await page.locator('.dash-activity-label').allTextContents()),
-    JSON.stringify(await page.locator('.dash-activity-row').allTextContents()));
+  // Nel diario un nodo solo, la proposta: il giro che l'ha ripetuta non lascia un «Non partita».
+  const nodi = page.locator('.dash-activity-seg-label');
+  await expect(nodi).toHaveCount(1);
+  await expect(nodi.first()).toContainText('Conferma chiesta');
 
   // L'OK sull'unico pulsante spegne davvero l'impostazione.
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
