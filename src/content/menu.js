@@ -588,6 +588,7 @@
                 const next = wrap.nextElementSibling;
                 if (next?.classList.contains('sn-menu-sep')) next.remove();
                 wrap.remove();
+                confini(root);
                 return;
               }
               if (Object.prototype.hasOwnProperty.call(newProps, 'hidden')) {
