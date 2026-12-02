@@ -71,6 +71,30 @@ test('aprire un file di questo computer non manda fuori dati: niente avviso «po
   assert.equal(rete.exfil, true, 'un indirizzo web con gli stessi dati resta un\'uscita');
 });
 
+// #1905.3 — «aprimelo» trova il file come «leggimelo»: la stessa ricerca tollerante della lettura dei documenti.
+test('un percorso con un trattino, un accento o uno spazio diversi trova il file da aprire, e chi chiama vede che non è quello scritto', async () => {
+  const dir = join(cartellaTemporanea('tollerante-'), 'Relazioni');
+  mkdirSync(dir, { recursive: true });
+  const vero = join(dir, 'Perché vendite – marzo.html');
+  writeFileSync(vero, '<title>x</title>');
+  const scritto = join(dir, 'Perche vendite  - marzo.html');
+  assert.deepEqual(await F.giudica(scritto), { ok: false, motivo: 'assente', percorso: path.normalize(scritto) }, 'senza tolleranza resta il percorso esatto');
+  const g = await F.giudica(scritto, { tollerante: true });
+  assert.equal(g.ok, true);
+  assert.equal(g.percorso, vero);
+  assert.equal(F.scrittoDallUtente(g.percorso, `aprimi ${scritto}`), false, 'il file trovato non è quello scritto: scatta l\'OK');
+  assert.equal((await F.giudica(join(dir, 'nessuno.html'), { tollerante: true })).motivo, 'assente');
+});
+
+test('la pagina «File non trovato» col suo file e il suo «Riprova» valgono solo nella sessione di un file', () => {
+  require('../../src/shared/netError.js');
+  const NE = globalThis.SN_NET_ERROR;
+  const pagina = NE.buildUrl('file:///tmp/r.html', NE.FILE_CODE, 'assente');
+  const riprova = `${pagina}&riprova=1`;
+  assert.equal(F.fileDellErrore(pagina, {}), null, 'una scheda che non è della sessione di un file non torna al file');
+  assert.equal(F.riprovaDellErrore(pagina, riprova, {}), null);
+});
+
 test('un file che non si apre dice il suo perché, non «bloccato per sicurezza»', () => {
   const { avvisoFileNonAperto } = require('../../src/main/services/indirizzoFermato.js');
   assert.equal(avvisoFileNonAperto({ motivo: 'assente', percorso: '/home/u/r.html' }).testo, 'File non trovato: /home/u/r.html');
