@@ -167,8 +167,8 @@ test('#2786.2 — senza animazioni (Preferenze o sistema) la colonna sale di col
   expect(await salitaAlClic()).toBeGreaterThan(0);
   expect(await scoperto(fuori(page, 'profilo'))).toBe(true);
 
-  await prefs(null);
-  await expect.poll(motion, { timeout: 5_000 }).not.toBe('0');
+  await prefs('1');
+  await expect.poll(motion, { timeout: 5_000 }).toBe('1');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await salitaAlClic()).toBeGreaterThan(0);
   expect(await scoperto(fuori(page, 'profilo'))).toBe(true);
