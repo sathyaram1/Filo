@@ -325,7 +325,9 @@ test('i tipi dei moduli dell’Editor sono quelli che i contatori conoscono', ()
   assert.ok(strumenti.length >= 10, 'il catalogo dell’Editor si legge');
   for (const id of strumenti) assert.ok(C.MODULI_EDITOR.includes(id), `«${id}» non è in SN_CONTATORI.MODULI_EDITOR`);
   assert.doesNotMatch(leggi('src/pages/editor/editor.js'), /contaGesto\(\{[^}]*(colonne|impostazioni):/, 'la griglia non si misura più');
-  assert.deepEqual([...C.VOCI_SISTEMA], JSON.parse(/const ORDINE = (\[[^\]]*\]);/.exec(leggi('src/pages/dashboard/dashboard-sistema.js'))[1].replace(/'/g, '"')));
+  // Le voci del computer contate sono quelle dell'elenco unico (#2781.1).
+  require(join(ROOT, 'src', 'shared', 'sistema.js'));
+  assert.deepEqual([...C.VOCI_SISTEMA].sort(), [...globalThis.SN_SISTEMA.VOCI].sort());
   assert.deepEqual([...C.VOCI_BARRA].sort(), ['account', 'apps', 'history', 'redteam', 'settings']);
 });
 
