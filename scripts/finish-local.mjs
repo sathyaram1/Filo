@@ -639,14 +639,18 @@ const REPORTER_VERDI = join(ROOT, 'scripts', 'lib', 'reporter-spec-verdi.mjs');
  * Lancia gli spec a lotti (vedi lottiPerRigaDiComando); tutti i lotti girano, l'esito è l'AND. Nella cartella della
  * prova Playwright si chiama dal node_modules collegato: `npx` lì non lo trova e lo scaricherebbe. Con la memoria, ogni
  * spec si segna verde appena passa (reporter-spec-verdi): un lotto rosso o ucciso a metà tiene i suoi verdi.
+ * Col `tetto` (lib/tetto-controlli) i lotti sono corti, e quelli che non finirebbero in tempo restano in `tetto.rimasti`.
  */
-export function runSpecsALotti(specs, label, albero, memoria = null, fase = () => {}) {
+export function runSpecsALotti(specs, label, albero, memoria = null, fase = () => {}, tetto = null) {
   if (!albero.moduli) { console.error(`\n✗ ${label}: node_modules manca, lancia npm install.`); return false; }
   const { restano, saltati } = memoria ? specDaRiprendere(specs, memoria.verdi) : { restano: specs, saltati: [] };
   if (saltati.length) {
     console.log(`\n▸ ${label}: ${saltati.length} già verdi su questo contenuto in un lancio precedente, non li rifaccio; ne restano ${restano.length}.`);
   }
-  const lotti = lottiPerRigaDiComando(restano.map((s) => `${s}.spec.mjs`));
+  const passi = [];
+  if (tetto) for (let i = 0; i < restano.length; i += tetto.specPerLotto) passi.push(restano.slice(i, i + tetto.specPerLotto));
+  else passi.push(restano);
+  const lotti = passi.flatMap((p) => lottiPerRigaDiComando(p.map((s) => `${s}.spec.mjs`)));
   // Percorso relativo: Playwright lo risolve dalla cartella della prova, senza i guai di un assoluto Windows in import.
   const daAlbero = relative(albero.dir, REPORTER_VERDI).split(sep).join('/');
   const reporter = memoria ? [`--reporter=list,${daAlbero.startsWith('.') || isAbsolute(daAlbero) ? daAlbero : `./${daAlbero}`}`] : [];
