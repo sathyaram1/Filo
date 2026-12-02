@@ -443,6 +443,11 @@
         filo.agisce();
         followThread();
       },
+      // Una chiamata che il main non ha fatto partire perché ripeteva una proposta che aspetta già l'OK (#2796.1): il nodo
+      // non l'aspetta più, e se resta vuoto se ne va invece di dire «Non partita».
+      ritira(callId) {
+        for (const s of [...segs]) if (s.attese.delete(callId) && vuoto(s)) togliSeg(s);
+      },
       // Fine di un giro con azioni: il nodo si chiude anche se qualche esito non è arrivato.
       fineGiro() {
         if (viva && viva.stato === 'agisce') chiudiNodo(viva);
