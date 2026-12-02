@@ -207,6 +207,7 @@ export function decidiDopoVerifica(v, p) {
 /** L'esito di npm run finish dal codice d'uscita (scripts/lib/owner-merge.mjs) e dall'uscita. PURA. */
 export function classificaFinish({ code, out = '' }) {
   if (code === 0) return 'fuso';
+  if (code === USCITA_A_META) return 'a-meta';
   if (code === 10) return 'attesa-owner';
   if (/conflitt/i.test(out) && (code === 20 || code === 1)) return 'conflitto';
   if (code === 30) return 'superato';
