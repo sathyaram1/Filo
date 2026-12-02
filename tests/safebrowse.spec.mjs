@@ -19,6 +19,7 @@ import { createRequire } from 'node:module';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 import { vistaAvviso, copertura, scriviDallaTastiera, COPERTA } from './helpers/avvisoSito.mjs';
 import { serviSiti, chiudiLaRete } from './helpers/reteChiusa.mjs';
+import { aspettaGriglia, fotoDelMenu } from './helpers/menuLinguetta.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -856,8 +857,11 @@ test('tasto destro sull\'avviso: il menu di Filo sta sopra e porta alla segnalaz
   await expect.poll(() => copertura(app)).toEqual(COPERTA);
 
   let menu = await menuDellAvviso(app, avviso);
-  expect(await menu.evaluate(() => [...document.querySelectorAll('button.item')].map((b) => b.textContent.trim())))
-    .toEqual(['Chiedi a Filo di questo sito', 'Segnala un falso allarme', 'Copia l\'indirizzo', 'Torna indietro']);
+  // A icone come il resto del tasto destro (#2555.4), coi verbi e i tasti dell'elenco unico.
+  const celle = await aspettaGriglia(app, ['Chiedi a Filo di questo sito']);
+  expect(celle.map((c) => c.detto)).toEqual(['Chiedi · a Filo di questo sito · K', 'Segnala · un falso allarme · J',
+    'Copia · l\'indirizzo · C', 'Torna · indietro · B']);
+  await fotoDelMenu(app, 'tests/.shots/menu-avviso-sito.png');
   // Il menu è una finestra figlia, visibile, sopra la vista dell'avviso.
   expect(await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);

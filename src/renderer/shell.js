@@ -2641,26 +2641,19 @@
         });
       }
       if (r.state === 'completed' && !apri) {
-        row.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenuRiga(r); });
-        if (menuRiga.id === r.id && menuRiga.voci.length) {
-          row.classList.add('dl-row-con-menu');
-          row.appendChild(costruisciMenuRiga(r));
-        }
+        row.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenuRiga(r, e.clientX, e.clientY); });
       }
       return row;
     }
 
     // #950 — il tasto destro su un file del pannello: le azioni della pagina Scaricamenti, compreso il nome
-    // sensato. Il menu si apre DENTRO la riga: fuori dal pannello lo coprirebbe la pagina, che sta sopra la barra.
+    // sensato, a icone nel menu di Filo come il resto del tasto destro (#2555.4): è una finestra sopra la pagina.
     // «Dai un nome sensato» porta alla pagina col riquadro aperto: nel pannello non c'è posto per casella ed esito.
-    const menuRiga = { id: '', voci: [] };
-    function chiudiMenuRiga() {
-      if (!menuRiga.id) return;
-      menuRiga.id = '';
+    // `giro` scarta la scelta di un menu di prima, e quella di un tasto destro superato mentre si chiedeva lo stato.
+    const menuRiga = { giro: 0, voci: [] };
+    async function apriMenuRiga(riga, x, y) {
+      const giro = ++menuRiga.giro;
       menuRiga.voci = [];
-      if (panelOpen) renderPanel();
-    }
-    async function apriMenuRiga(riga) {
       // La riga resta in pagina mentre il record cambia (nome nuovo, file sparito): conta quello di adesso.
       const r = dls.get(riga.id) || riga;
       const voci = [];
@@ -2686,37 +2679,20 @@
         }).catch(() => {})]);
       }
       voci.push(['Rimuovi', () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {})]);
-      menuRiga.id = r.id;
+      if (giro !== menuRiga.giro || !panelOpen) return;
       menuRiga.voci = voci;
-      if (panelOpen) renderPanel();
-      const primo = panel && panel.querySelector('.dl-row-menu-voce');
-      if (primo) try { primo.focus({ preventScroll: false }); } catch (_) {}
+      api.popupMenu([{ type: 'griglia' }, ...voci.map(([label], i) => ({ label, action: `dl-riga:${giro}:${i}` }))],
+        Math.round(x), Math.round(y));
     }
-    function costruisciMenuRiga() {
-      const m = document.createElement('div');
-      m.className = 'dl-row-menu';
-      m.setAttribute('role', 'menu');
-      for (const [label, fn] of menuRiga.voci) {
-        const v = document.createElement('div');
-        v.className = 'dl-row-menu-voce';
-        v.setAttribute('role', 'menuitem');
-        v.tabIndex = 0;
-        v.textContent = label;
-        const scegli = () => { chiudiMenuRiga(); fn(); };
-        v.addEventListener('click', (e) => { e.stopPropagation(); scegli(); });
-        v.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scegli(); }
-        });
-        m.appendChild(v);
-      }
-      return m;
+    if (api.onMenuAction) {
+      api.onMenuAction((action) => {
+        const m = /^dl-riga:(\d+):(\d+)$/.exec(String(action || ''));
+        if (!m || Number(m[1]) !== menuRiga.giro) return;
+        const voce = menuRiga.voci[Number(m[2])];
+        menuRiga.voci = [];
+        if (voce) voce[1]();
+      });
     }
-    document.addEventListener('mousedown', (e) => {
-      if (menuRiga.id && !(e.target.closest && e.target.closest('.dl-row-menu'))) chiudiMenuRiga();
-    }, true);
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && menuRiga.id) { e.stopImmediatePropagation(); chiudiMenuRiga(); }
-    }, true);
 
     // reserveTop = altezza del pannello (capped) così la view della pagina
     // scende e il pannello non finisce sotto di essa. Vedi setTopInset in tabs.js.

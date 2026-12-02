@@ -231,3 +231,24 @@ test('la forma del menu a icone vive in un posto: cella, righe pareggiate e riga
   assert.doesNotMatch(css, /--sn-cella:\s*max\(/, 'menu.css: calcola la cella per conto suo');
   assert.doesNotMatch(finestra, /cella - \d/, 'popup-menu.js: stringe la cella rispetto alle pagine');
 });
+
+// #2555.4 — ogni menu che il main compone sopra una vista (avvisi, pillola dello schermo intero, proposta dell'email,
+// barra laterale) è a icone. Fuori: chi passa le voci della barra (`ipc.js`, le decide la shell) e il menu di riserva,
+// che dà le azioni del browser quando quello di Filo non parte.
+test('i menu che il main compone sono a icone', () => {
+  const FUORI = new Set(['popup-menu.js', 'ipc.js', 'menuDiRiserva.js']);
+  const dir = join(ROOT, 'src', 'main');
+  const chi = sorgenti(dir).filter((f) => /\bshowPopupMenu\(/.test(readFileSync(f, 'utf8')))
+    .filter((f) => !FUORI.has(f.slice(dir.length + 1).replace(/\\/g, '/')));
+  assert.ok(chi.length >= 5, `chiamanti trovati: ${chi.length}`);
+  const testo = chi.filter((f) => !/\{\s*type:\s*'griglia'\s*\}/.test(readFileSync(f, 'utf8'))).map((f) => f.slice(ROOT.length + 1));
+  assert.deepEqual(testo, [], 'menu ancora a voci scritte');
+});
+
+test('le voci dei menu del main a icone prendono il verbo dichiarato, coi disegni dell\'elenco', () => {
+  assert.deepEqual(D.voceScritta({ label: 'Inserisci l\'email', verbo: 'insertEmail' }),
+    { verbo: 'insertEmail', nome: 'Inserisci l\'email', oggetto: '', icona: 'mailOpen', tasto: 'i' });
+  // Uscire dallo schermo intero ha il disegno che la barra laterale mostra a schermo intero.
+  assert.equal(D.voceScritta({ label: 'Esci dallo schermo intero', verbo: 'narrow' }).icona, 'shrink');
+  assert.equal(D.voceScritta({ label: 'Non aprire', verbo: 'back' }).nome, 'Non aprire');
+});

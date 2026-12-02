@@ -800,11 +800,10 @@ const safebrowseMethods = {
   _sbVociMenu(tab) {
     const prima = !!(tab && tab.sbAvviso && tab.sbAvviso.prima);
     return [
-      { label: 'Chiedi a Filo di questo sito', icon: 'help', action: 'avviso-sito:chiedi' },
-      { label: 'Segnala un falso allarme', icon: 'feedback', action: 'avviso-sito:segnala' },
-      { type: 'separator' },
-      { label: 'Copia l\'indirizzo', icon: 'duplicate', action: 'avviso-sito:copia' },
-      { label: prima ? 'Non aprire' : 'Torna indietro', icon: 'back', action: 'avviso-sito:indietro' },
+      { label: 'Chiedi a Filo di questo sito', verbo: 'ask', action: 'avviso-sito:chiedi' },
+      { label: 'Segnala un falso allarme', verbo: 'feedback', action: 'avviso-sito:segnala' },
+      { label: 'Copia l\'indirizzo', verbo: 'copy', action: 'avviso-sito:copia' },
+      { label: prima ? 'Non aprire' : 'Torna indietro', verbo: 'back', action: 'avviso-sito:indietro' },
     ];
   },
 
