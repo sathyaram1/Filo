@@ -123,6 +123,29 @@ test('le pause: un minuto e mezzo in tutto, accorciabili solo con FILO_ROUTINE_A
   assert.deepEqual(atteseDallAmbiente('-1'), ATTESE_CONSEGNA_MS);
 });
 
+test('domanda chiedi col biglietto: un esito ignoto non si dice «la domanda non è partita»', async () => {
+  const { esegui } = await import('../../scripts/domanda.mjs');
+  const DOMANDA = {
+    titolo: 'Quale strada', priorita: 'importante', contesto: 'c', problema: 'p',
+    opzioni: [{ testo: 'a', pro: 'p', contro: 'c', azione: { tipo: 'nessuna' } }, { testo: 'b', pro: 'p', contro: 'c', azione: { tipo: 'nessuna' } }],
+    consiglio: { opzione: 0, perche: 'x' },
+  };
+  for (const [r, atteso, mai] of [
+    [{ outcome: 'fault', reason: 'malformed_response', esitoIgnoto: true, attesaS: 90 }, /ESITO IGNOTO/, /non è partita/],
+    [{ outcome: 'fault', reason: 'github_unreachable', detail: 'GitHub non ha risposto', guastoGithub: true, attesaS: 90 }, /guasto: github/, /non è partita/],
+    [{ outcome: 'fault', reason: 'network' }, /guasto del canale delle routine \(network\): la domanda non è partita/, /ESITO IGNOTO/],
+  ]) {
+    const err = [];
+    const io = {
+      consegna: async () => r, biglietto: async () => 'b', leggiFile: () => JSON.stringify(DOMANDA),
+      scrivi: () => {}, errore: (s) => err.push(String(s)), stdin: async () => '',
+    };
+    assert.equal(await esegui(['chiedi', 'd.json'], io), 3);
+    assert.match(err.join('\n'), atteso);
+    assert.doesNotMatch(err.join('\n'), mai);
+  }
+});
+
 // ── Il comando vero: dispatch --record-verifier contro un server finto ─────────
 
 /** Server finto: `risposta(n, corpo)` decide la risposta alla n-esima consegna. */
