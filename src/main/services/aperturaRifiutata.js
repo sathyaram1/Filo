@@ -112,11 +112,12 @@ function segui(wc, { paginaWeb, gestoDa, suApertura }) {
     } catch (_) { return; }
     d.acceso = true;
     d.da = Date.now();
+    d.pronto = 0;
     dbg.on('message', su);
-    dbg.sendCommand('Page.enable').then(() => dbg.sendCommand('Page.getFrameTree')).then((r) => {
+    const pagina = dbg.sendCommand('Page.enable').then(() => dbg.sendCommand('Page.getFrameTree')).then((r) => {
       if (r && r.frameTree && r.frameTree.frame) d.radice = String(r.frameTree.frame.id || '');
-    }).catch(() => {});
-    dbg.sendCommand('Log.enable').catch(() => {});
+    });
+    Promise.all([pagina, dbg.sendCommand('Log.enable')]).then(() => { if (d.acceso) d.pronto = Date.now(); }, () => {});
   };
   wc.on('input-event', (_e, input) => {
     if (input && INPUT_CHE_ACCENDONO.has(input.type) && paginaWeb(wc)) accendi();
