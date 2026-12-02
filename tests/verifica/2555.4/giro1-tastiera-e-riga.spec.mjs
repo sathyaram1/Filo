@@ -234,7 +234,10 @@ test('pillola dello schermo intero: frecce e Invio, e il tasto singolo, escono',
   await aSchermoPieno();
   celle = await destro();
   await tastoNelMenu(app, 'ArrowRight');
-  await expect.poll(() => nelMenu(app, `(document.querySelector('.nome') || {}).textContent || ''`), { timeout: 3000 }).toBe(celle[0].detto);
+  await new Promise((r) => setTimeout(r, 500));
+  const dopoFreccia = await nelMenu(app, `JSON.stringify({ riga: (document.querySelector('.nome') || {}).textContent || '', fuoco: (document.activeElement && document.activeElement.getAttribute('aria-label')) || '' })`);
   await tastoNelMenu(app, 'Enter');
-  await expect.poll(async () => (await stato()).pieno, { timeout: 8000 }).toBe(false);
+  await new Promise((r) => setTimeout(r, 1500));
+  expect({ dopoFreccia: JSON.parse(dopoFreccia || 'null'), pieno: (await stato()).pieno })
+    .toEqual({ dopoFreccia: { riga: celle[0].detto, fuoco: celle[0].nome }, pieno: false });
 });
