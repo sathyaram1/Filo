@@ -2641,11 +2641,7 @@
         });
       }
       if (r.state === 'completed' && !apri) {
-        row.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenuRiga(r); });
-        if (menuRiga.id === r.id && menuRiga.voci.length) {
-          row.classList.add('dl-row-con-menu');
-          row.appendChild(costruisciMenuRiga(r));
-        }
+        row.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenuRiga(r, e.clientX, e.clientY); });
       }
       return row;
     }
