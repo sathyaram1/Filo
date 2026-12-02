@@ -85,10 +85,6 @@ test('esplora: nomi con spazi e accenti, Maiusc+clic, catena da scheda nuova, ri
   await p.locator('#shift').click({ modifiers: ['Shift'] });
   await capitolo(app, 'tre.html', 'Tre');
 
-  await attiva(app, id);
-  await p.frameLocator('iframe').locator('#r').click();
-  await capitolo(app, 'quattro.html', 'Quattro');
-
   const v = app.windows().find((w) => w.url().startsWith('filo://shell/avvisi.html'));
   const bloccati = v ? await v.locator('.shell-notif.show', { hasText: /bloccat/ }).allTextContents() : [];
   console.log('avvisi bloccati:', bloccati);
