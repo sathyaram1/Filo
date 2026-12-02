@@ -1178,6 +1178,6 @@ export function testoLavoroVivo(esito, azione) {
   if (processi.length > MOSTRATI) righe.push(`e altri ${processi.length - MOSTRATI} processi`);
   const c = esito && esito.commit;
   const commit = c ? ` Ultimo commit della cartella: ${c.sha} (${c.quando}) «${c.titolo}»${c.ramo ? ` sul ramo ${c.ramo}` : ''}.` : '';
-  // Il testo finisce anche dentro un `--guasto "…"` copiato a mano: niente virgolette doppie, apici inversi, dollari.
-  return `lavoro ancora vivo nella cartella: non ho ${azione}. ${righe.join('; ')}.${commit}`.replace(/\\/g, '/').replace(/["`$]/g, "'");
+  // Il testo finisce anche dentro un `--guasto "…"` copiato a mano.
+  return rigaPerGuasto(`lavoro ancora vivo nella cartella: non ho ${azione}. ${righe.join('; ')}.${commit}`);
 }
