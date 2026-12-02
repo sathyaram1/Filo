@@ -219,14 +219,6 @@
     return Math.hypot(p[0], p[1] / 0.86);
   }
 
-  function ms(v, base) {
-    const t = String(v || '').trim();
-    const m = t.match(/^(\d+(?:\.\d+)?)(ms|s)$/);
-    if (!m) return base;
-    const x = Number(m[1]) * (m[2] === 's' ? 1000 : 1);
-    return Number.isFinite(x) ? Math.min(10000, Math.max(0, x)) : base;
-  }
-
   // Un titolo a pezzi: le parole di Filo come testo, il testo altrui nel suo riquadro (lo stile sta in dashboard.css).
   function scriviAPezzi(el, parti) {
     el.replaceChildren();
@@ -272,9 +264,9 @@
     // Token `motion`: ogni tempo del filo si moltiplica; a 0 il filo sta fermo come col movimento ridotto.
     const motion = () => (global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.motionFactor(document) : 1);
     const durata = (nome, base) => {
-      let v = base;
-      try { v = ms(getComputedStyle(wrap).getPropertyValue(nome), base); } catch (_) {}
-      return Math.round(v * motion());
+      let v = '';
+      try { v = getComputedStyle(wrap).getPropertyValue(nome); } catch (_) {}
+      return global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.durataAnimazione(v, base, document) : base;
     };
 
     const nodi = [];
@@ -503,5 +495,5 @@
     };
   }
 
-  global.SN_FILO_ATTESA = { titoloNodo, dettaglioDi, scriviAPezzi, TITOLI, crea, raggioGomitolo, puntoSpirale, SPIRALE_MAX, ms };
+  global.SN_FILO_ATTESA = { titoloNodo, dettaglioDi, scriviAPezzi, TITOLI, crea, raggioGomitolo, puntoSpirale, SPIRALE_MAX };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

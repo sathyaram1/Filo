@@ -8,19 +8,19 @@
   let MSG = null;
   let velo = null;
   let inCorso = false;
+  // La bozza partita, finché il main non dice com'è finita: il campo la tiene fino all'editor davanti (#2389.1).
+  let attesa = null;
+  const ATTESA_MAX_MS = 15000;
   // Dove l'editor ha disegnato l'ultima volta, a questa misura di finestra: il velo ci va dritto, senza correzione.
   const ARRIVO_KEY = 'filo.home.editorArrivo';
   const CORREZIONE_MS = 160;
 
   function durata() {
     try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 0; } catch (_) {}
-    let base = 450;
-    try {
-      const m = getComputedStyle(document.documentElement).getPropertyValue('--dash-editor-campo').trim().match(/^(\d+(?:\.\d+)?)(ms|s)$/);
-      if (m) base = Number(m[1]) * (m[2] === 's' ? 1000 : 1);
-    } catch (_) {}
-    const f = global.SN_THEME_TOKENS && global.SN_THEME_TOKENS.motionFactor ? global.SN_THEME_TOKENS.motionFactor(document) : 1;
-    return Math.max(0, Math.min(10000, Math.round(base * (Number.isFinite(f) ? f : 1))));
+    const T = global.SN_THEME_TOKENS;
+    let v = '';
+    try { v = getComputedStyle(document.documentElement).getPropertyValue('--dash-editor-campo'); } catch (_) {}
+    return T ? T.durataAnimazione(v, 450, document) : 450;
   }
 
   // Un colore CSS (anche una variabile) come [r, g, b, a].
@@ -212,22 +212,48 @@
   }
 
   // Clic su Editor: con una bozza nel campo, la bozza diventa un documento nuovo e il campo si svuota; senza, falso
-  // (l'Editor si apre come sempre). Il testo lascia il campo solo quando il main l'ha preso.
+  // (l'Editor si apre come sempre). Il testo lascia il campo quando l'editor che lo mostra viene davanti: prima non si
+  // vedrebbe da nessuna parte.
   function apri() {
     const testo = d.input.value;
     if (!testo.trim()) return false;
-    if (inCorso) return true;
+    if (inCorso || attesa) return true;
     inCorso = true;
     const ms = durata();
     const da = nelCampo();
     const sfondo = css(rgba('var(--sn-bg, #f8f6f0)'));
-    Promise.resolve(d.send({ type: MSG.EDITOR_DAL_CAMPO, testo, sfondo, velo: ms > 0 })).then((r) => {
+    Promise.resolve(d.send({ type: MSG.EDITOR_DAL_CAMPO, testo, sfondo, velo: ms })).then((r) => {
       inCorso = false;
       if (!r || !r.ok) { d.apriEditor(); return; }
-      if (d.input.value === testo) d.svuota();
+      const a = { id: r.id, testo };
+      a.timer = setTimeout(() => { if (attesa === a) attesa = null; }, ATTESA_MAX_MS);
+      attesa = a;
       if (ms > 0) cresce(r.id, testo, da);
     }, () => { inCorso = false; d.apriEditor(); });
     return true;
+  }
+
+  function finita(id) {
+    if (!attesa || attesa.id !== id) return null;
+    const a = attesa;
+    clearTimeout(a.timer);
+    attesa = null;
+    return a;
+  }
+
+  // Il testo è nel documento: lascia il campo. Senza editor davanti (chiuso mentre arrivava, o l'utente è andato
+  // altrove) il velo non ha dove finire, e si toglie.
+  function esito(id, avanti) {
+    const a = finita(id);
+    if (a && d.input.value === a.testo) d.svuota();
+    if (!avanti && velo && velo.id === id) togli();
+  }
+
+  // L'editor non l'ha presa: torna nel campo, se non c'è già.
+  function resa(id, testo) {
+    const a = finita(id);
+    if (velo && velo.id === id) togli();
+    if (!a || d.input.value !== a.testo) d.riempi(testo);
   }
 
   function riceviGeometria(id, g) {
@@ -242,12 +268,10 @@
     MSG = global.SN_MSG.MSG;
     chrome.runtime.onMessage.addListener((m) => {
       if (!m) return;
-      if (m.type === MSG.EDITOR_ARRIVO) riceviGeometria(m.id, m.geometria);
+      if (m.type === MSG.EDITOR_ARRIVO && typeof m.davanti === 'boolean') esito(m.id, m.davanti);
+      else if (m.type === MSG.EDITOR_ARRIVO) riceviGeometria(m.id, m.geometria);
       else if (m.type === MSG.EDITOR_RIENTRO && velo) { if (m.daEditor && velo.stato !== 'apre') chiude(); else if (!m.daEditor) togli(); }
-      else if (m.type === MSG.EDITOR_BOZZA_RESA && typeof m.testo === 'string') {
-        if (velo && velo.id === m.id) togli();
-        d.riempi(m.testo);
-      }
+      else if (m.type === MSG.EDITOR_BOZZA_RESA && typeof m.testo === 'string') resa(m.id, m.testo);
     });
     // Tornata davanti senza che il main l'abbia detto (non dovrebbe succedere): il velo non resta sopra la home.
     document.addEventListener('visibilitychange', () => {

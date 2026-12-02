@@ -23,6 +23,7 @@
         { testo: 'Riaperta una conversazione, «Aggiungi al calendario» mette nel calendario le note dell\'evento intere, con gli a capo, come le aveva proposte Filo. Quando dici no al riordino delle schede o all\'eliminazione dall\'archivio, Filo riparte sapendo esattamente cosa hai rifiutato.', segnalazione: 2794 },
         { testo: 'Filo non ti dà più del maschile quando parla dei siti dove hai fatto l\'accesso: «Resta connesso» ora si chiama «Tieni l\'accesso», e in chat funzionano tutte e due le frasi, anche al femminile.', segnalazione: [1593, 2802] },
         { testo: 'Quando Filo aspetta il tuo OK per una modifica e torna a proporla uguale, si ferma subito: in chat trovi una richiesta sola, invece di decine di passi pagati e della stessa riga ripetuta.', segnalazione: 2796 },
+        { testo: 'Il testo che porti dalla home all\'Editor resta nel campo finché l\'Editor non lo mostra, la prima volta diventa un documento solo, e se chiudi l\'Editor mentre si apre la home torna subito usabile.', segnalazione: 2389 },
       ],
     },
     {

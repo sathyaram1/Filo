@@ -615,21 +615,33 @@
     closeDocPop();
   }
 
-  // Il documento che nasce dal campo della home (#2389): la bozza la tiene il main, una volta sola; una riga del campo,
-  // un paragrafo. L'editor si prepara sotto la home e dice dove ha disegnato testo e Aiuto: lì finisce il velo della
-  // home. Regia: src/main/services/editorDalCampo.js.
+  // Il documento che nasce dal campo della home (#2389): la bozza la tiene il main, una volta sola; i paragrafi li fa
+  // la regola degli appunti di Filo. L'editor si prepara sotto la home e dice dove ha disegnato testo e Aiuto: lì
+  // finisce il velo della home. Regia: src/main/services/editorDalCampo.js.
   function fileDalTesto(testo) {
     const f = blankFileSerialized();
-    const righe = String(testo).replace(/\r\n?/g, '\n').split('\n');
-    f.content = { type: 'doc', content: righe.map((r) => ({ type: 'paragraph', content: r ? [{ type: 'text', text: r }] : [] })) };
+    f.content = { type: 'doc', content: window.SN_EDITOR_NOTES.textToParagraphs(testo) };
     return f;
   }
+  // Il foglio bianco che l'editor apre da sé (primo avvio, ultimo documento cancellato) non resta accanto alla bozza
+  // come un documento vuoto in più (#2389.1): la bozza ne prende il posto.
+  function foglioBianco() {
+    if (!doc || docPlainText().trim() || (doc.comments || []).length) return false;
+    const t = doc.meta && doc.meta.title;
+    if (t && t !== STORE.DEFAULT_TITLE) return false;
+    return !(VERS && VERS.listFor(versions, doc.id).length);
+  }
   async function nasceDalCampo(id) {
+    await Promise.resolve(versionsReady).catch(() => {});
     const r = await sendMessage({ type: MSG.EDITOR_BOZZA, id });
     const testo = r && r.ok && typeof r.testo === 'string' ? r.testo : '';
     if (testo) {
-      if (doc) { maybeRecordManualVersion(); syncActiveIntoCollection(); }
-      activateFile(STORE.addFile(collection, fileDalTesto(testo), () => newId('file')));
+      const nuovo = fileDalTesto(testo);
+      if (foglioBianco()) activateFile(STORE.replaceFile(collection, doc.id, { ...nuovo, id: doc.id }));
+      else {
+        if (doc) { maybeRecordManualVersion(); syncActiveIntoCollection(); }
+        activateFile(STORE.addFile(collection, nuovo, () => newId('file')));
+      }
       writeCollection();
       segnaAperto();
     }
@@ -3423,6 +3435,10 @@
       const prec = fine.previousElementSibling;
       if (!dentro.toString() && prec) { r.setEnd(prec, prec.childNodes.length); fine = prec; }
     }
+    // Il punto dove scrivere si fissa prima: su più blocchi deleteContents lascia il range FRA i blocchi, e il testo
+    // nuovo finiva fuori da ogni paragrafo (#2389.1).
+    const punto = r.cloneRange();
+    punto.collapse(true);
     r.deleteContents();
     if (fine !== inizio && fine.isConnected) {
       while (fine.firstChild) inizio.appendChild(fine.firstChild);
@@ -3430,7 +3446,7 @@
     }
     const righe = nuovo.replace(/\r\n?/g, '\n').split(/\n+/);
     const primo = document.createTextNode(righe[0]);
-    r.insertNode(primo);
+    punto.insertNode(primo);
     let ultimo = primo;
     if (righe.length > 1) {
       const resto = document.createRange();

@@ -1452,6 +1452,7 @@ class TabManager {
     this._avvisaSorvegliante(tab, 'chiusa');
     ContatoriHomePagina.misura('proposteVia', tab._proposte);
     this._nelFilo('schedaChiusa', tab);
+    EditorDalCampo.schedaChiusa(id);
     // Se la scheda che se ne va è quella che aveva chiesto il fullscreen al
     // sito (Ctrl+W funziona anche a tutto schermo), lo schermo intero resterebbe
     // acceso con la deroga dell'Esc appesa a una pagina che non esiste più:
@@ -2657,7 +2658,7 @@ class TabManager {
     if (cambiata) this.anteprime.congeda(this.tabs.find((t) => t.id === this.activeId));
     this.anteprime.mostrata(tab);
     this.activeId = id;
-    if (this._inArrivo === id) this._inArrivo = null;
+    if (this._editorSotto === id) this._editorSotto = null;
     if (cambiata && !this._restoring) this._nelFilo('schedaDavanti', tab);
     // Prima di renderla visibile: la home che torna dall'editor deve saperlo al suo primo fotogramma (#2389).
     if (cambiata) EditorDalCampo.schedaDavanti(prima, tab);
@@ -3234,7 +3235,7 @@ class TabManager {
 
   // Solo la scheda davanti si vede; una aperta dietro resta «visibile» a 0×0 finché non ha l'anteprima (#430).
   _visibile(t) {
-    return t.id === this.activeId || this.anteprime.tieneSveglia(t) || t.id === this._inArrivo;
+    return t.id === this.activeId || this.anteprime.tieneSveglia(t) || t.id === this._editorSotto;
   }
 
   // #2389 — l'editor che nasce dal campo si disegna sotto la scheda davanti, a misura piena: quando viene davanti è
@@ -3242,7 +3243,7 @@ class TabManager {
   arrivoSotto(id) {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab || id === this.activeId) return false;
-    this._inArrivo = id;
+    this._editorSotto = id;
     try { this.win.contentView.addChildView(tab.view, 0); } catch (_) {}
     try { tab.view.setVisible?.(true); } catch (_) {}
     this.layout();
@@ -3250,8 +3251,8 @@ class TabManager {
   }
 
   fineArrivo(id) {
-    if (this._inArrivo !== id) return;
-    this._inArrivo = null;
+    if (this._editorSotto !== id) return;
+    this._editorSotto = null;
     for (const t of this.tabs) t.view.setVisible?.(this._visibile(t));
     this.layout();
   }
@@ -3283,7 +3284,7 @@ class TabManager {
         if (process.env.FILO_SMOKE) {
           console.log(`[layout] tab ${tab.id.slice(0, 6)} active bounds`, JSON.stringify(b), 'win', w, 'x', h);
         }
-      } else if (this.anteprime.inCattura(tab) || tab.id === this._inArrivo) {
+      } else if (this.anteprime.inCattura(tab) || tab.id === this._editorSotto) {
         tab.view.setBounds(this._areaPagina());
       } else {
         tab.view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
