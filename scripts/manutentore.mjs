@@ -1499,7 +1499,11 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
   };
   switch (cmd) {
     case 'stato': { const r = await chiama(cred, 'stato'); return esito(r, (x) => righeStato(x).join('\n')); }
-    case 'schede': { const r = await tutteLeSchede(cred); return esito(r, (x) => x.schede.map((s) => rigaSchedaServer(s)).join('\n') || 'Nessuna scheda aperta.'); }
+    case 'schede': {
+      const deposito = argv.includes('--deposito');
+      const r = await tutteLeSchede(cred, { deposito });
+      return esito(r, (x) => x.schede.map((s) => rigaSchedaServer(s)).join('\n') || (deposito ? 'Nessuna scheda aperta.' : 'Nessuna scheda in programma (--deposito per tutte le aperte).'));
+    }
     case 'leggi': { const r = await chiama(cred, 'leggi', { numero: numeroDi(arg) }); if (r.ok === false) return esito(r); stampaJson(r); return 0; }
     case 'rapporti': {
       const q = richiestaRapporti(argv);
