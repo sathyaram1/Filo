@@ -86,7 +86,8 @@ test('refuso inglese dopo una frase italiana lunga', async ({ app, openTab, test
 test('modello acceso: la domanda sul refuso italiano non dice che il testo è inglese', async ({ app, openTab, testServer }) => {
   const page = await apri(app, testServer, openTab, { modello: true });
   const p = await propostaSu(page, '#t', `ieri sono andatto al cinema. ${FINE_EN}`);
-  await expect(p).toHaveText(/^\s*andato(?!\p{Ll})/u);
+  // Il motivo del modello finto, «refuso», segue la proposta nella stessa voce.
+  await expect(p).toHaveText(/^\s*andato(?:refuso)?\s*$/u);
   const domande = (await app.evaluate(() => globalThis.__rapide)).filter((t) => t.includes('andatto'));
   expect(domande.length).toBeGreaterThan(0);
   for (const d of domande) expect(d).not.toContain('Il testo è scritto in inglese');
