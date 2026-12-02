@@ -188,7 +188,7 @@
 
   global.SN_COMPITI = Object.freeze({
     NOME_FASE, NOME_STATO, MODELLI, SFORZI, AMBITI, TETTI, URGENZA,
-    etichetta, nomeStato, modelloTesto, costoTotale, costoParziale, costoTesto, durataTesto, urgenzaTesto, dividi,
+    etichetta, nomeStato, modelloTesto, costoTotale, costoParziale, costoTesto, durataTesto, urgenzaTesto, urgenzaAiuto, dividi,
     ambitiAttivi, frase, validaScelte, validaNuovo, attesaTesto,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
