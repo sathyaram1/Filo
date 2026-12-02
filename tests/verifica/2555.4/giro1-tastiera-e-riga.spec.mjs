@@ -201,7 +201,8 @@ test('pillola dello schermo intero: frecce e Invio, e il tasto singolo, escono',
       wc.sendInputEvent({ type: 'mouseDown', x: 120, y: 80, button: 'left', clickCount: 1 });
       wc.sendInputEvent({ type: 'mouseUp', x: 120, y: 80, button: 'left', clickCount: 1 });
     });
-    await expect.poll(async () => { const s = await stato(); return s.pieno && !!s.b; }, { timeout: 8000 }).toBe(true);
+    await expect.poll(async () => { const s = await stato(); return JSON.stringify({ pieno: s.pieno, pillola: !!s.b }); }, { timeout: 8000 })
+      .toBe(JSON.stringify({ pieno: true, pillola: true }));
   };
   const destro = async () => {
     const { b } = await stato();
