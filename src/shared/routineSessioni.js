@@ -166,8 +166,10 @@
     // Un giro nato morto non è un rifiuto di claude.ai: l'accensione era passata.
     const [tanti, uno] = v.perche === 'dead_round' ? ['accensioni di fila senza sessione', 'fallimento'] : ['rifiuti di fila', 'rifiuto'];
     const righe = [
-      strikes > 1 ? `${strikes} ${tanti}: la pausa raddoppia a ogni ${uno}, fino a un giorno.`
-        : `La pausa raddoppia a ogni ${uno} di fila, fino a un giorno.`,
+      v.perche === 'quota_account'
+        ? `Si è accesa ${routineDi(v.da)} dello stesso account e la sessione non è partita: senza crediti della settimana si fermano tutte fino allo stesso momento.`
+        : strikes > 1 ? `${strikes} ${tanti}: la pausa raddoppia a ogni ${uno}, fino a un giorno.`
+          : `La pausa raddoppia a ogni ${uno} di fila, fino a un giorno.`,
     ];
     // La routine server senza un account noto non ha un conto del giorno da dire.
     if (contoDi === 'routine') righe.push(`Accensioni di oggi di questa routine: ${oggi}.`);
