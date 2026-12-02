@@ -152,6 +152,8 @@ test('l\'incognito ha una memoria sua: non prende lo zoom delle finestre normali
     return tm.applicaZoom({ percentuale: 200 }, tm.tabs.find((t) => t.view && t.view.webContents.getURL() === u));
   }, i1);
   await expect.poll(() => percentualeSu(app, i1)).toBe(200);
+  // La scheda normale aperta sullo stesso sito non segue una memoria che non è la sua.
+  expect(await percentualeSu(app, a.url)).toBe(150);
   const i2 = testServer.html(PAGINA(8));
   await apriInIncognito(i2);
   await expect.poll(() => percentualeSu(app, i2), { timeout: 10_000 }).toBe(200);
