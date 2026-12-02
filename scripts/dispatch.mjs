@@ -1692,15 +1692,18 @@ export function derivatiAperti(derived) {
     const numero = (v) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
     const priorita = numero(f.priority) ?? numero(f.level);
     const gia = num ? perNumero.get(num) : null;
+    // Aperto da un tentativo prima della stessa critica (#2814): il server lo ritrova, non lo riapre.
+    const giaNato = rilievi.length > 0 && rilievi.every((x) => x.giaNato === true);
     if (gia) {
       gia.rilievi.push(...rilievi);
       if (priorita != null && (gia.priority == null || priorita > gia.priority)) gia.priority = priorita;
+      if (!giaNato) gia.giaNato = false;
       continue;
     }
     const primo = rilievi[0] || {};
     const tipo = ['esterno', 'decisione', 'rimasti'].includes(f.tipo) ? f.tipo
       : primo.sede === 'e' ? 'esterno' : primo.decision === true ? 'decisione' : 'rimasti';
-    const voce = { rilievi, num, priority: priorita, tipo, esterno: tipo === 'esterno', frase: frase(primo) };
+    const voce = { rilievi, num, priority: priorita, tipo, esterno: tipo === 'esterno', frase: frase(primo), giaNato };
     voci.push(voce);
     if (num) perNumero.set(num, voce);
   }
@@ -1724,7 +1727,7 @@ function derivatiRighe(list) {
     const gruppo = { tipo: d.tipo, priority: d.priority, decision: d.rilievi.some((f) => f.decision === true), findings: d.rilievi };
     const etichetta = d.priority != null ? `, priorità ${d.priority}, ${VERIFIER_ROUND.groupLabel(gruppo)}`
       : d.esterno ? `, ${VERIFIER_ROUND.groupLabel(gruppo)}, senza livello: lo classifica chi classifica ogni feedback` : '';
-    const dove = `feedback ${d.num || '(numero non comunicato)'}${etichetta}`;
+    const dove = `feedback ${d.num || '(numero non comunicato)'}${etichetta}${d.giaNato ? ', già aperto da un tentativo precedente di questa critica: non ne è nato un altro' : ''}`;
     const conTesto = d.rilievi.filter((f) => f.text);
     return conTesto.length ? `${conTesto.map((f) => rigaNumerata(f, VERIFIER_ROUND.formatFinding)).join('\n')}\n  → ${dove}` : `- ${dove}`;
   }).join('\n');
