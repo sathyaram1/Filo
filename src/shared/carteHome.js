@@ -184,6 +184,7 @@
   // delle carte o dei tasti, o null. `esatto`: niente nomi contenuti nella frase («il file scaricato» non è l'Editor).
   // Un tasto si riconosce solo dai suoi nomi: il titolo «Download» a parole è lo scaricamento a sinistra.
   function risolvi(nome, { esatto = false } = {}) {
+    if (collegamento(String(nome == null ? '' : nome).trim())) return String(nome).trim();
     const intero = pulisciNome(nome);
     const s = intero.replace(/^tasto\s+(de(i|gli|ll[ae']?|l)\s*)?/, '').trim();
     if (!s) return null;
