@@ -227,9 +227,8 @@ function gestiDiUnRiquadro(Z, s) {
       return;
     }
     if (!(e.ctrlKey || e.metaKey) || !s.ctrlRotella()) return;
-    e.preventDefault();
-    e.stopPropagation();
-    s.manda({ tipo: 'ctrl', dy: e.deltaY });
+    const dy = Z ? Z.scattoRotella(e, s.fattore()) : e.deltaY;
+    dopoIlSito(e, () => s.manda({ tipo: 'ctrl', dy }));
   }
 
   // Col campo della percentuale aperto il tasto è del campo, anche se il fuoco
