@@ -93,6 +93,69 @@ test('rinomina, elimina e «Rimetti» riportano il collegamento al suo posto', a
   expect(await di.locator('xpath=..').getAttribute('data-cella')).toBe(posto);
 });
 
+test('esplora: posto vuoto scelto, indirizzo sbagliato, griglia piena, trascinato nella chat', async ({ app, shell }) => {
+  const page = await nuovaHome(app, shell);
+  await expect(griglia(page)).toBeVisible();
+  // Nel posto vuoto cliccato.
+  const vuote = griglia(page).locator('.dash-altro-cella.vuota');
+  const scelta = vuote.nth(2);
+  const posto = await scelta.getAttribute('data-cella');
+  await scelta.click({ button: 'right' });
+  await voceMenu(page, 'Aggiungi sito').click();
+  await page.locator('.dash-collegamento-campo input').fill('wikipedia.org');
+  await page.locator('.dash-collegamento-campo input').press('Enter');
+  await expect(griglia(page).locator(`.dash-altro-cella[data-cella="${posto}"] .dash-altro-app[data-collegamento]`)).toHaveCount(1);
+
+  // Un indirizzo sbagliato: un avviso, nessuna voce.
+  await vuote.first().click({ button: 'right' });
+  await voceMenu(page, 'Aggiungi sito').click();
+  await page.locator('.dash-collegamento-campo input').fill('ciao mondo <b>');
+  await page.locator('.dash-collegamento-campo input').press('Enter');
+  await page.waitForTimeout(800);
+  console.log('avviso dopo indirizzo sbagliato:', JSON.stringify(await page.evaluate(() => document.body.innerText.match(/non è l'indirizzo[^\n]*/)?.[0] || '')));
+  await expect(collegamenti(page)).toHaveCount(1);
+
+  // Trascinato nella chat: il campo riceve l'indirizzo.
+  const c = collegamenti(page).first();
+  const scritto = await page.evaluate(() => {
+    const b = document.querySelector('#altro .dash-altro-app[data-collegamento]');
+    const ta = document.querySelector('textarea');
+    const dt = new DataTransfer();
+    b.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    const r = ta.getBoundingClientRect();
+    const o = { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + 20, clientY: r.top + 10 };
+    ta.dispatchEvent(new DragEvent('dragenter', o));
+    ta.dispatchEvent(new DragEvent('dragover', o));
+    ta.dispatchEvent(new DragEvent('drop', o));
+    b.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt }));
+    return { tipi: [...dt.types], campo: ta.value };
+  });
+  console.log('trascinato nella chat:', JSON.stringify(scritto));
+  await expect(c).toBeVisible();
+
+  // Griglia piena: chi aggiunge un sito deve vederlo.
+  const piene = await vuote.count();
+  await app.evaluate(async (_, n) => {
+    const rq = process.mainModule.require;
+    const A = rq(rq('node:path').join(process.cwd(), 'src/main/services/azioni/impostazioni.js'));
+    for (let i = 0; i < n; i++) await A.BARRA_SITI({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: `sito${i}.example.org` }, { sender: null });
+  }, piene);
+  await expect(griglia(page).locator('.dash-altro-cella.vuota')).toHaveCount(0);
+  await page.locator('#altroPiu').click({ button: 'right' });
+  await voceMenu(page, 'Aggiungi sito').click();
+  await page.locator('.dash-collegamento-campo input').fill('youtube.com');
+  await page.locator('.dash-collegamento-campo input').press('Enter');
+  await page.waitForTimeout(1200);
+  mkdirSync(SHOTS, { recursive: true });
+  await page.screenshot({ path: resolve(SHOTS, '2711-giro1-griglia-piena.png') });
+  const visto = await page.evaluate(() => {
+    const yt = [...document.querySelectorAll('#altro .dash-altro-app[data-collegamento]')].find((b) => b.getAttribute('aria-label') === 'youtube.com');
+    const r = yt && yt.getBoundingClientRect();
+    return { c: !!yt, visibile: !!(r && r.width && r.height && !yt.closest('[hidden]')), testo: document.body.innerText.match(/youtube[^\n]*/gi) };
+  });
+  console.log('griglia piena, aggiunto youtube:', JSON.stringify(visto));
+});
+
 test('dalla chat: aggiungere e togliere un sito cambia la griglia della home aperta', async ({ app, shell }) => {
   const page = await nuovaHome(app, shell);
   await expect(griglia(page)).toBeVisible();
