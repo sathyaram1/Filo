@@ -444,53 +444,6 @@ html, body {
   flex-wrap: wrap;
 }
 
-.sn-cat-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.sn-cat-tile {
-  position: relative;
-  cursor: pointer;
-  border: 1px solid var(--sn-border);
-  border-radius: var(--sn-radius);
-  overflow: hidden;
-  background: var(--sn-bg);
-  display: flex;
-  flex-direction: column;
-  transition: transform calc(100ms * var(--sn-motion, 1)) ease, box-shadow calc(100ms * var(--sn-motion, 1)) ease;
-}
-.sn-cat-tile:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-shadow);
-}
-.sn-cat-tile-thumb {
-  aspect-ratio: 4 / 3;
-  background: var(--sn-hover);
-  background-size: cover;
-  background-position: center;
-}
-.sn-cat-tile-body {
-  padding: 10px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.sn-cat-tile-name {
-  font-weight: 600;
-  font-size: 13px;
-}
-.sn-cat-tile-count {
-  font-size: 11px;
-  color: var(--sn-muted);
-  background: var(--sn-hover);
-  padding: 2px 6px;
-  border-radius: 10px;
-}
-
 .sn-back-btn {
   all: unset;
   cursor: pointer;
