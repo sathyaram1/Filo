@@ -131,7 +131,7 @@ function carica() {
   caricato = true;
   if (deposito === undefined) {
     deposito = depositoDiSistema();
-    if (deposito) process.once('exit', () => { ricordaSuoi(); if (inAttesa) salvaOra(); });
+    if (deposito) process.once('exit', () => { ricordaSuoi(true); if (inAttesa) salvaOra(); });
   }
   if (!deposito) return;
   let lista = null;
