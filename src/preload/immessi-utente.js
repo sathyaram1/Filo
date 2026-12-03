@@ -355,7 +355,7 @@ function ascoltaIn(w, invia, attesa) {
       if (!cw || cw.SN_IMMESSI || !cw.document) return;
       const prima = seguiti.get(cw);
       if (prima && prima.vivo()) return;
-      const nuovo = ascoltaIn(cw, invia);
+      const nuovo = ascoltaIn(cw, invia, attesa);
       seguiti.set(cw, nuovo);
       if (prima) figli.delete(prima);
       figli.add(nuovo);
