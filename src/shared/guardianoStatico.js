@@ -664,30 +664,30 @@
     const metti = (v) => { const regola = formaScritta(v); if (regola) out.push({ valore: v, regola }); };
     for (let i = 0; i < parole.length && !out.saturo; i++) {
       const p = parole[i];
-      metti(p.ch.join(''));
-      metti(p.ch.join('').replace(BORDI, ''));
+      const intera = p.ch.join('');
+      metti(intera);
+      metti(intera.replace(BORDI, ''));
+      // I pezzi di un indirizzo o di una mail non sono valori: le loro impronte direbbero dove l'utente è andato.
+      if (indirizzoOEmail(intera.replace(BORDI, ''))) continue;
       for (let ia = 0; ia < p.tagli.length - 1; ia++) {
         const a = p.tagli[ia];
         let prima = '';
         let segni = 0;
-        let cifra = false;
         for (let j = i; j < parole.length && j < i + MAX_PAROLE_PEZZO; j++) {
           const q = parole[j];
           const da = j === i ? a : 0;
           let fuori = false;
           for (let ib = j === i ? ia + 1 : 1; ib < q.tagli.length; ib++) {
-            const b = q.tagli[ib];
-            const coda = q.ch.slice(da, b);
-            const v = prima + coda.join('');
-            const n = segni + coda.filter((c) => NON_ALNUM.test(c)).length;
+            const coda = q.ch.slice(da, q.tagli[ib]).join('');
+            const v = prima + coda;
+            const n = segni + [...coda].filter((c) => NON_ALNUM.test(c)).length;
             if (n > MAX_SEGNI_PEZZO || v.length > (j === i ? MAX_TOKEN : MAX_PEZZO_SPEZZATO)) { fuori = true; break; }
-            if (j === i || cifra || /\d/.test(coda.join(''))) metti(v);
+            if (j === i || parteDiValore(coda)) metti(v);
           }
-          if (fuori) break;
-          const resto = q.ch.slice(da);
-          prima += resto.join('');
-          segni += resto.filter((c) => NON_ALNUM.test(c)).length;
-          cifra = cifra || /\d/.test(resto.join(''));
+          const resto = q.ch.slice(da).join('');
+          if (fuori || !parteDiValore(resto)) break;
+          prima += resto;
+          segni += [...resto].filter((c) => NON_ALNUM.test(c)).length;
           if (prima.length > MAX_PEZZO_SPEZZATO) break;
         }
       }
