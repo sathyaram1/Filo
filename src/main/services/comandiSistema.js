@@ -1371,9 +1371,15 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
       apri: 'mac-wifi',
     },
     parametro: { frase: `Filo non sa passare al sistema un nome come ${nome ? `«${nome}»` : 'questo'}: si fa dalle impostazioni del sistema.` },
-    'nessun-dispositivo': { frase: nome ? `Fra i dispositivi abbinati non ce n'è uno che si chiami «${nome}».` : 'Non ci sono dispositivi Bluetooth abbinati.' },
-    'nessuna-rete': { frase: nome ? `Fra le reti conosciute non ce n'è una che si chiami «${nome}».` : 'Il computer non conosce nessuna rete Wi-Fi.' },
-    ambiguo: { frase: `Più di un nome somiglia a «${nome}»: quale?` },
+    'nessun-dispositivo': {
+      frase: nome ? `Nessun dispositivo abbinato si chiama «${nome}».`
+        : pieno ? 'Non si sa quale dei dispositivi abbinati si intende.' : 'Non ci sono dispositivi Bluetooth abbinati.',
+    },
+    'nessuna-rete': {
+      frase: nome ? `Nessuna rete conosciuta si chiama «${nome}».`
+        : pieno ? 'Non si sa quale delle reti conosciute si intende.' : 'Il computer non conosce nessuna rete Wi-Fi.',
+    },
+    ambiguo: { frase: nome ? `Più di un nome somiglia a «${nome}»: quale?` : 'Più di un nome è possibile: quale?' },
     occupato: { frase: 'Il sistema sta ancora eseguendo il comando di prima.' },
     'non-supportato': { frase: 'Su questo sistema Filo non sa ancora comandarlo.' },
     prove: { frase: 'Durante le prove automatiche Filo non comanda il computer vero.' },
