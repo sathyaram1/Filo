@@ -320,7 +320,7 @@
     const titolo = n.action && typeof n.action.titolo === 'string' && n.action.titolo.trim();
     // Una versione pronta perché l'utente l'ha chiesta: chiuderla non la ferma, «Annulla» sì (#786.1).
     const annulla = (pronto || tipo === 'aggiornamento-disponibile') && n.aggiornamento && n.aggiornamento.annullabile
-      ? { etichetta: 'Annulla', fai: annullaAggiornamento } : null;
+      ? { etichetta: 'Annulla', verbo: 'cancel', fai: annullaAggiornamento } : null;
     const carta = {
       chiave: `avviso:${n.id}`, tipo: 'avviso', icona: pronto ? 'download' : allarme ? 'warning' : 'bell',
       titolo: titolo || (allarme ? 'Avviso' : 'Filo'), stato: n.text, lungo: true,
