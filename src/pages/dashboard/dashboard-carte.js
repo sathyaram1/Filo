@@ -884,6 +884,10 @@
   // L'app di un posto come si vede adesso, o null se non si vede (una carta in pausa, una voce del computer senza dato o
   // nascosta): il suo posto resta vuoto.
   function appDi(id) {
+    if (C.collegamento(id)) {
+      const v = Coll() && Coll().voce(id);
+      return v ? { id, titolo: v.nome, collegamento: v } : null;
+    }
     if (C.voceSistema(id)) return Sistema() && Sistema().mostrata(id) ? { ...C.voceSistema(id), sistema: true } : null;
     if (C.tasto(id)) return { ...tastoVisto(id), tasto: true };
     if (C.carta(id) && !inPausa(id)) return { ...C.carta(id), tolta: true, carta: true };
