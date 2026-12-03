@@ -3155,6 +3155,12 @@
       ? `La richiesta non è stata accettata: le prossime domande partono senza le ${quante(n)} immagini.`
       : 'La richiesta non è stata accettata: le prossime domande partono senza l’immagine.'),
     fraseIlleggibili: (n) => (quante(n) > 1 ? `${quante(n)} immagini non si sono aperte.` : 'L’immagine non si è aperta.'),
+    // #1623.1 — un'immagine presa da una pagina che non si è potuta scaricare: il motivo, e come riprovare.
+    fraseNonScaricate: (n, motivo = '') => {
+      const perche = String(motivo || '').trim();
+      const testa = quante(n) > 1 ? `${quante(n)} immagini non si sono scaricate` : 'L’immagine non si è scaricata';
+      return `${testa}${perche ? `: ${perche}` : ''}. Puoi riprovare, o salvarla e trascinarla dal computer.`;
+    },
     fraseNonImmaginiAiuto: (n) => (quante(n) > 1
       ? `${quante(n)} file non sono immagini e non sono entrati: all’Aiuto si danno solo immagini.`
       : 'Un file non è un’immagine e non è entrato: all’Aiuto si danno solo immagini.'),
