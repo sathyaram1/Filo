@@ -85,7 +85,7 @@ test('lo scorrimento col dito sulla chat chiude il menu', async ({ app }) => {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + i * 20 }] });
     }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    expect(await page.locator('#bubbles').evaluate((b) => b.scrollTop)).toBeLessThan(prima);
+    await expect.poll(() => page.locator('#bubbles').evaluate((b) => b.scrollTop)).toBeLessThan(prima);
     await expect(menu.principale).toBeHidden();
   } finally {
     await ripristina(app);
