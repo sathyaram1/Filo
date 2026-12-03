@@ -176,6 +176,7 @@
     }
     try { stackEntry?.unregister?.(); } catch (_) {}
     stackEntry = null;
+    togliAdattaCasella();
     try { root._filoSpiegazioni?.(); } catch (_) {}
     root.remove();
     root = null;
