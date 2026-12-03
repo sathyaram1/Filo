@@ -425,8 +425,8 @@
       el: piano,
       sveglia,
       // Mentre il modello ragiona il filo ondeggia pieno; mentre uno strumento lavora si tende, il lavoro è altrove.
-      pensa() { onda.ampA = calmo || !motion() ? 0 : 3.2; onda.velA = 0.065; sveglia(); },
-      agisce() { onda.ampA = calmo || !motion() ? 0 : 0.3; onda.velA = 0.014; sveglia(); },
+      pensa() { onda.ampA = 3.2; onda.velA = 0.065; sveglia(); },
+      agisce() { onda.ampA = 0.3; onda.velA = 0.014; sveglia(); },
       // Fermato dall'utente: il filo si taglia e la punta si affloscia di lato.
       taglia() { onda.tagliato = true; onda.ampA = 0; onda.coda = 2; finito = true; sveglia(); },
       // Lavoro chiuso: quello che è già successo sta fermo.
