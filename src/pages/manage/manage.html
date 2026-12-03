@@ -1259,7 +1259,7 @@
       background: var(--sn-surface-2, rgba(127,127,127,.08));
       cursor: default;
     }
-    .mg-bubble-imgs img.mg-img-loading { animation: mgImgPulse calc(1.2s * var(--sn-motion, 1)) ease-in-out infinite; }
+    .mg-bubble-imgs img.mg-img-loading { animation: mgImgPulse calc(1.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite; }
     .mg-bubble-imgs img.mg-img-failed {
       display: inline-flex; align-items: center; justify-content: center;
       font-size: 11px; color: var(--sn-text-dim, #999);
