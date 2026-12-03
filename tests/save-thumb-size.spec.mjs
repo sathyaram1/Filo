@@ -401,8 +401,9 @@ test('Alt+S su una pagina che non si carica salva l\'indirizzo del sito, non que
   expect(salvate).toEqual([{ url, favicon: '' }]);
 });
 
-// Per tre secondi e mezzo una pagina che non risponde non mostra niente: chi preme di nuovo Alt+S non deve avere due conferme.
-test('un secondo Alt+S su una pagina che non risponde non fa un secondo salvataggio con la sua conferma', async ({ app, openTab, testServer }) => {
+// Per tre secondi e mezzo una pagina che non risponde non mostra niente: chi preme di nuovo Alt+S non la salva due volte.
+// Il secondo tasto vale come in ogni raffica (#1283, #1719): aspetta la risposta e salva la scheda che resta davanti.
+test('un secondo Alt+S su una pagina che non risponde non la salva due volte: vale per la scheda dopo', async ({ app, openTab, testServer }) => {
   const davanti = await testServer.openReady(openTab, PAGINA_RICCA('Resto davanti'), { pubblico: true });
   const url = testServer.html(PAGINA_RICCA('Bloccata due volte'));
   const page = await openTab(url);
