@@ -76,10 +76,14 @@ test('animazioni tolte: la rotella del rinomina gira, il pallino che mostra la v
   const home = await openTab('filo://newtab/');
   await home.waitForSelector('.dash-carta');
   await finto(home, '<span class="sn-rinomina-rotella"></span><span class="sn-refine-sample-dot"></span>'
-    + '<div class="dash-carta-avanza indeterminato"><i></i></div>');
+    + '<div class="dash-carta-avanza indeterminato"><i></i></div>'
+    + '<button class="dash-send" data-modo="aspetta"></button>');
   await azione(app, { token: 'motion', valore: '0' });
   await expect.poll(() => stile(home, '.prova-attesa .sn-rinomina-rotella', 'animationDuration')).toBe('2s');
   expect(await gira(home, '.prova-attesa .sn-rinomina-rotella')).toBe(true);
+  // Invio premuto con le immagini ancora in preparazione: il tasto gira lento come le altre rotelle.
+  expect(await home.evaluate(() => getComputedStyle(document.querySelector('.prova-attesa .dash-send'), '::before')
+    .animationDuration)).toBe('2s');
   expect(await stile(home, '.prova-attesa .sn-refine-sample-dot', 'animationDuration'), 'decorativa: ferma').toBe('0s');
 
   await home.emulateMedia({ reducedMotion: 'reduce' });
