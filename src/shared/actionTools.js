@@ -243,7 +243,7 @@
     },
     BARRA_SITI: {
       via: ['home', 'barra_siti'],
-      description: 'elenca|aggiungi (sito|programma)|togli|rinomina|sposta (verso|prima_di)|ripiega|riapri la chat',
+      description: 'i collegamenti dell\'utente, app della griglia della home: elenca|aggiungi (sito|programma)|togli (lo elimina)|rinomina|sposta (verso|prima_di, come CARTA_HOME)|ripiega|riapri la chat',
       properties: { operazione: S(), elemento: S(), nome: S() },
       required: ['operazione'],
       risultato: true,
