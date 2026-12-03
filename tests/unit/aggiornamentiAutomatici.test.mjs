@@ -166,7 +166,7 @@ perOgniSistema('«Installa» scarica, la carta mostra a che punto è e poi quand
   assert.equal(u.installata, s.allaChiusura, s.allaChiusura ? 'premuto «Installa», alla chiusura non si è installata'
     : 'su Windows di serie si è installata alla chiusura invece che all\'apertura dopo');
   assert.ok(stati.some((x) => x && x.percento === 42), `la carta non ha mai mostrato lo scaricamento: ${JSON.stringify(stati)}`);
-  assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, pronta(s), 'la carta non dice quando si installa');
+  assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, prontaChiesta(s), 'la carta non dice quando si installa');
   // Premere due volte non scarica due volte.
   await U.installaAggiornamento();
   await calma();
