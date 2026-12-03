@@ -403,16 +403,14 @@
     impostazioni: () => impostazioniHome,
     usa: (id) => Carte.usa(id),
   });
-  // La barra dei siti e la freccia che ripiega la chat (#1803).
+  // I collegamenti dell'utente, app della griglia (#2711), e la freccia che ripiega la chat (#1803).
   const BarraSiti = self.SN_DASH_BARRA_SITI;
   BarraSiti.init({
     send,
     dash: $('dash'),
-    riga: $('barraRiga'),
-    barra: $('barraSiti'),
+    griglia: $('altro'),
     freccia: $('ripiegaChat'),
     bubbles: $('bubbles'),
-    inputForm,
     iconaDelSito: (url) => iconaDelSito(url),
   });
   // La riga del ripiego conta come detta solo con la home davanti (#662.2): arrivata con la home dietro, si ridice
