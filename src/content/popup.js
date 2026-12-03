@@ -1304,7 +1304,7 @@
   // stanno sopra («copre»: lì la pila si nasconde e aspetta), la riga per scrivere la spinge in su («spinge»). Le zone
   // le manda il documento principale al main (src/main/avvisiSopraPagina.js), che sposta la vista.
   const riquadriAperti = new Set();
-  let ultimeZone = '';
+  let ultimeZone = '[]';
   let seguiFino = 0;
   let giroZone = 0;
   function zoneDiFilo() {
