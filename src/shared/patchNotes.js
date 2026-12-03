@@ -14,6 +14,7 @@
         { testo: 'Spiega, Traduci, Salva per dopo, Aiuto e gli strumenti dell\'Editor accettano un tasto funzione da solo, come F1 per l\'Aiuto. Quelli che i browser usano già, come F5, vengono rifiutati dicendo a cosa servono.', segnalazione: 1265 },
       ],
       fixes: [
+        { testo: 'I conti in chat escono leggibili e capiscono i numeri scritti all\'italiana e le percentuali; i cambi del giorno valgono anche nell\'Editor e nell\'Aiuto, e se non sono aggiornati Filo lo dice accanto alla conversione.', segnalazione: [1260, 724] },
         { testo: 'Quando rimetti le scorciatoie di serie, Filo dice per ognuna se è tornata com\'era o perché resta dov\'è. Nelle Preferenze il primo clic su un\'altra scorciatoia funziona subito, e Ctrl+Invio resta all\'invio dei messaggi nelle pagine di Filo.', segnalazione: 1265 },
         { testo: 'Cercando o riprendendo una chat vecchia con una parola corta come Mac, C o Ben trovi quella che ne parla, non una con «macchina» o «bene». Filo si ricorda da solo di una conversazione vecchia anche quando l’argomento torna in più chat. Una conversazione nascosta si cancella per sempre dal suo tasto destro, e la voce che cancella ora si chiama «Cancella la conversazione per sempre».', segnalazione: [1295, 1301] },
       ],
