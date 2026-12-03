@@ -153,6 +153,22 @@
       etichettaTogli: sveglia ? 'Togli la sveglia' : 'Togli il timer',
     };
     if (t.ringing) {
+      // Calmata la suoneria (#1267) la carta resta e dice da quando aspetta: smette solo di pulsare.
+      const ST = global.SN_SUONERIA_TEMPI;
+      const ora = Date.now();
+      const da = ST.scadutoDa(t, ora);
+      const calmata = ST.fase(da, ora, ST.durate(dati.impostazioni)).fase !== 'suona';
+      const alle = hhmm(new Date(da));
+      if (calmata) {
+        return {
+          ...base,
+          suona: false,
+          stato: sveglia ? `suonata alle ${alle}, non fermata` : `scaduto alle ${alle}, non fermato`,
+          grande: true,
+          principale: { etichetta: 'Ferma', forte: true, fai: timerMsg(MSG.FILO_STOP_TIMER_ALARM, t.id) },
+          filo: sveglia ? `La sveglia «${nome}» ha suonato alle ${alle} e nessuno l'ha fermata.` : `Il timer «${nome}» è scaduto alle ${alle} e nessuno l'ha fermato.`,
+        };
+      }
       return {
         ...base,
         stato: sveglia ? (rep ? `suona · ${rep}` : 'suona adesso') : 'scaduto',
