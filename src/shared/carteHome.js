@@ -411,9 +411,17 @@
   }
 
   // Una mossa → { layout, cambiato, errore? }. Una mossa che non si può fare dice perché e lascia tutto com'era.
+  // Le parole di un verso, per ogni strada che sposta (la chat delle carte, quella dei collegamenti, i gesti).
+  const SINONIMI_VERSO = { 'giù': 'giu', inizio: 'cima', primo: 'cima', fine: 'fondo', ultima: 'fondo', ultimo: 'fondo' };
+  function versoDi(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    return SINONIMI_VERSO[s] || s || undefined;
+  }
+
   function applica(raw, mossa) {
     const prima = normalizza(raw);
-    const m = mossa && typeof mossa === 'object' ? mossa : {};
+    const m0 = mossa && typeof mossa === 'object' ? mossa : {};
+    const m = m0.verso == null ? m0 : { ...m0, verso: versoDi(m0.verso) };
     const tipo = String(m.tipo || '');
     const fine = (layout, errore) => {
       const n = normalizza(layout);
