@@ -485,13 +485,20 @@ test('con tante reti conosciute il riquadro scorre, con la rotella e con le frec
     spazio.style.cssText = 'height:4000px;flex:0 0 4000px';
     (chi === document.scrollingElement ? document.body : chi).appendChild(spazio);
   });
-  // La rotella vera sulla voce, fuori dal riquadro, come l'utente: lo scorrimento senza gesto non chiude (#2798.1).
-  const v = await voce(page, 'rete').boundingBox();
-  await page.mouse.move(v.x + v.width / 2, v.y + v.height / 2);
-  console.log('DBG', await page.evaluate(([x, y]) => { const n = document.elementFromPoint(x, y); const s = document.getElementById('spazio-prova').parentElement; return [n && (n.id || n.className), s.id || s.className, s.scrollTop]; }, [v.x + v.width / 2, v.y + v.height / 2]));
+  // La rotella vera sulla colonna, fuori dal riquadro, come l'utente: lo scorrimento senza gesto non chiude (#2798.1).
+  const punto = await page.evaluate(() => {
+    const chi = document.getElementById('spazio-prova').parentElement;
+    const r = chi === document.body ? { left: 0, top: 0, right: innerWidth, bottom: innerHeight } : chi.getBoundingClientRect();
+    for (let y = Math.max(0, r.top) + 10; y < Math.min(innerHeight, r.bottom) - 5; y += 20) {
+      for (let x = Math.max(0, r.left) + 10; x < Math.min(innerWidth, r.right) - 5; x += 30) {
+        const n = document.elementFromPoint(x, y);
+        if (n && chi.contains(n) && !n.closest('.sn-select-pop, .dash-sis-box')) return { x, y };
+      }
+    }
+    return null;
+  });
+  await page.mouse.move(punto.x, punto.y);
   await page.mouse.wheel(0, 200);
-  await page.waitForTimeout(300);
-  console.log('DBG2', await page.evaluate(() => { const s = document.getElementById('spazio-prova').parentElement; return [s.scrollTop, document.scrollingElement.scrollTop]; }));
   await expect(riquadro(page)).toHaveCount(0);
   await page.evaluate(() => document.getElementById('spazio-prova').remove());
 
