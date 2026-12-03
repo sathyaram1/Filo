@@ -79,7 +79,7 @@
     },
     INSTALLA_AGGIORNAMENTO: {
       via: ['impostazioni', 'aggiorna'], risultato: true,
-      description: 'aggiorna Filo stesso alla versione nuova (non la pagina). annulla: true per «non installare l\'aggiornamento»: ferma lo scaricamento chiesto e toglie la richiesta.',
+      description: 'aggiorna Filo stesso (non la pagina); annulla:true = «non installarlo».',
       properties: { annulla: B() }, required: [],
     },
     RIMEDIO_CREDITI: {
