@@ -171,6 +171,8 @@
   // Lo strato chiuso e i suoi fogli (tutti quelli degli strati), coi soli caratteri generici sui siti, li fa SN_FILO_UI.
   let fogliRiquadro = null;
   function riquadro(contenuto) {
+    riquadriAperti.add(contenuto);
+    segnalaZone();
     if (inPaginaDiFilo) return contenuto;
     const UI = global.SN_FILO_UI;
     const stile = 'all:initial!important;display:contents!important;';
