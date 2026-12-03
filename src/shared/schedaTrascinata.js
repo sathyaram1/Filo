@@ -162,8 +162,9 @@
     rt.onMessage.addListener((msg) => { if (msg && msg.type === tipo) ricevi(msg); });
   }
 
-  // `area`: l'elemento che prende il rilascio (il campo della chat o il suo modulo); `prendi(scheda)` lo riceve.
-  // `ogniScheda`: riceve anche le schede che non sono un sito (la barra dei siti accetta le pagine di Filo, #1803.1).
+  // `area`: l'elemento che prende il rilascio (il campo della chat o il suo modulo); `prendi(scheda, { x, y })` lo
+  // riceve, col punto del rilascio. `ogniScheda`: riceve anche le schede che non sono un sito (le app della home
+  // accettano le pagine di Filo, #1803.1).
   function registraChat(area, prendi, { ogniScheda = false } = {}) {
     if (!area || typeof prendi !== 'function') return () => {};
     const voce = { area, prendi, ogniScheda: !!ogniScheda };
