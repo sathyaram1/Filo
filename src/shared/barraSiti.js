@@ -136,7 +136,7 @@
       return esito(dopo, true, { voce: nuova });
     }
     const v = m.id ? voci.find((x) => x.id === m.id) : trova(voci, m.voce);
-    if (!v) return errore(voci, voci.length ? 'nella barra non c\'è questa voce' : 'la barra dei siti è vuota');
+    if (!v) return errore(voci, voci.length ? 'fra le app della home non c\'è questo collegamento' : 'non hai ancora collegamenti fra le app della home');
     if (tipo === 'togli') return esito(voci.filter((x) => x !== v), true, { voce: v });
     if (tipo === 'rinomina') {
       const nome = nomeLeggibile(m.nome);
