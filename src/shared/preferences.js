@@ -2179,6 +2179,22 @@
         return { partial: { notifications }, label: `Volume delle notifiche → ${vol}%` };
       },
     },
+    // #1289 — conferme brevi e avvisi con un pulsante: una durata propria, o di nuovo in proporzione agli avvisi.
+    setterDurataPropria('breviSec', 'delle conferme brevi (come «Copiato»)', 'Conferme brevi',
+      ['durata_conferme_brevi', 'durata conferme brevi', 'durata delle conferme brevi', 'conferme brevi', 'durata conferme',
+        'durata delle conferme', 'durata copiato', 'notifications.brevisec']),
+    setterDurataPropria('pulsanteSec', 'degli avvisi con un pulsante (come «Annulla»)', 'Avvisi con un pulsante',
+      ['durata_avvisi_con_pulsante', 'durata avvisi con pulsante', 'durata degli avvisi con un pulsante', 'avvisi con un pulsante',
+        'avvisi con pulsante', 'durata annulla', 'notifications.pulsantesec']),
+    // #1267 — la suoneria si calma da sola: quanto suona, e per quanto poi un bip al minuto.
+    setterDurataSuoneria('minuti', 'minuti 1-120 (quanto suona la suoneria di timer e sveglie prima di passare ai bip)',
+      ['durata_suoneria', 'durata suoneria', 'durata della suoneria', 'minuti di suoneria', 'quanto suona la suoneria',
+        'quanto suona la sveglia', 'suoneriadurata.minuti'],
+      (n) => `Suoneria di timer e sveglie → ${cifre(n)} min`),
+    setterDurataSuoneria('bipMinuti', 'minuti 0-600 (dopo la suoneria, per quanto un bip al minuto ricorda timer e sveglie non fermati; 0 = niente bip)',
+      ['durata_bip', 'durata bip', 'durata dei bip', 'minuti di bip', 'bip della suoneria', 'bip della sveglia', 'bip dopo la suoneria',
+        'suoneriadurata.bipminuti'],
+      (n) => (n ? `Bip dopo la suoneria → ${cifre(n)} min` : 'Bip dopo la suoneria → niente')),
 
     // ── Anteprima delle schede (#430) — reversibile, innocua → costo 1 ──
     {
