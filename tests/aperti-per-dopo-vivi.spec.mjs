@@ -183,6 +183,39 @@ test('le tolte di recente: tasto destro, rimetti in lista, togli per sempre, e l
   expect(await titoli(home)).toEqual(['Pagina B', 'Pagina C']);
 });
 
+// Le tolte vanno nel backup con la loro icona come immagine, come le salvate: il rimando alla copia di questo computer
+// su un altro non porta a niente.
+test('nel backup le tolte di recente portano l\'icona come immagine, come le pagine salvate', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const cartella = cartellaTemporanea('filo-tolte-backup-');
+  const zip = join(cartella, 'backup.zip');
+  try {
+    const id = await app.evaluate(async ({ dialog }, { png, z }) => {
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath: z });
+      await globalThis.chrome.storage.local.set({ savedPages: [], savedPagesTolte: [] });
+      const tenuta = await globalThis.SN_SAVED_PAGES.save({ url: 'https://tenuta.example/', title: 'Tenuta', favicon: png });
+      const tolta = await globalThis.SN_SAVED_PAGES.save({ url: 'https://tolta.example/', title: 'Tolta', favicon: png });
+      await globalThis.SN_SAVED_PAGES.remove(tolta.id);
+      return { tenuta: tenuta.favicon, tolta: (await globalThis.SN_SAVED_PAGES.listaTolte())[0].favicon };
+    }, { png: PNG, z: zip });
+    // Sul computer la voce tiene il rimando alla copia, non l'immagine.
+    expect(id.tolta).toMatch(/^filo:\/\/icone\//);
+
+    const sicurezza = await openTab('filo://security/');
+    await sicurezza.locator('#sec-export-btn').click();
+    await expect.poll(() => existsSync(zip), { timeout: 10_000 }).toBe(true);
+    const dati = JSON.parse(execFileSync('unzip', ['-p', zip, 'data.json'], { encoding: 'utf8' }));
+    const [salvata] = dati.savedPages;
+    const [tolta] = dati.savedPagesTolte;
+    expect(tolta.title).toBe('Tolta');
+    expect(salvata.favicon).toMatch(/^images\//);
+    expect(tolta.favicon).toMatch(/^images\//);
+  } finally {
+    rmSync(cartella, { recursive: true, force: true });
+  }
+});
+
 // Il criterio di #844.1: tolta, avviso scaduto, pagina ricaricata, Filo riavviato. La si ritrova e la si rimette.
 testSenzaFixture('una pagina tolta si ritrova fra le tolte dopo l\'avviso scaduto, la ricarica e il riavvio di Filo', async () => {
   testSenzaFixture.setTimeout(150_000);
