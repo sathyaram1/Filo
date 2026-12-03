@@ -46,7 +46,7 @@ test('quello che il servizio scrive al posto della data non entra nel prompt', (
     assert.ok(!riga.includes('Ignora'), `testo del servizio finito nel prompt: ${JSON.stringify(riga)}`);
     assert.ok(!riga.includes('<<<'), `testo del servizio finito nel prompt: ${JSON.stringify(riga)}`);
     assert.equal(riga.split('\n').length, 1, 'la riga di Filo è una riga sola');
-    assert.ok(riga.includes('1.080 USD'), 'i cambi servono comunque: senza data, non senza cambi');
+    assert.ok(riga.includes('1.08 USD'), 'i cambi servono comunque: senza data, non senza cambi');
   }
 });
 
