@@ -665,8 +665,8 @@
       const p = parole[i];
       metti(p.ch.join(''));
       metti(p.ch.join('').replace(BORDI, ''));
-      for (const a of p.tagli) {
-        if (a >= p.ch.length) continue;
+      for (let ia = 0; ia < p.tagli.length - 1; ia++) {
+        const a = p.tagli[ia];
         let prima = '';
         let segni = 0;
         let cifra = false;
@@ -674,8 +674,8 @@
           const q = parole[j];
           const da = j === i ? a : 0;
           let fuori = false;
-          for (const b of q.tagli) {
-            if (b <= da) continue;
+          for (let ib = j === i ? ia + 1 : 1; ib < q.tagli.length; ib++) {
+            const b = q.tagli[ib];
             const coda = q.ch.slice(da, b);
             const v = prima + coda.join('');
             const n = segni + coda.filter((c) => NON_ALNUM.test(c)).length;
