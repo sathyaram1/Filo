@@ -1448,6 +1448,9 @@ export function motivoRifiuto(r) {
   return detail ? `${reason}: ${detail}` : reason;
 }
 
+// I no che parlano del biglietto o dello stato vero, non della richiesta: un tetto o una forma no.
+const NO_CHE_RISPONDONO = new Set(['branch_mismatch', 'illegal_transition', 'bad_ticket', 'dead_ticket', 'bad_passphrase', 'role_forbids', 'routines_off']);
+
 /**
  * Cosa fa dispatch dopo la presa in carico (#2674): un no del server vuol dire che il ruolo non regge lo stato vero, e
  * non si consegna. L'eccezione è la ripresa di un lavoro in verifica (rossi del ramo, risposta di processo, ramo vecchio
