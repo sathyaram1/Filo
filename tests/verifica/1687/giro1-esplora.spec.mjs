@@ -53,6 +53,28 @@ test('gettone: il testo disegnato segue la casella quando cresce e quando i tast
   expect(Math.abs(s.fondo.y - s.ta.y)).toBeLessThanOrEqual(1);
 });
 
+test('gettone: un testo lungo incollato in un colpo solo', async ({ app, openTab }) => {
+  const page = await apri(app, openTab, 1280, 800);
+  await page.locator(CASELLA).focus();
+  await page.evaluate(() => document.querySelector('.sn-sidebar-input textarea')._snGettoni
+    ?.aggiungi({ url: 'https://example.com/a', titolo: 'Articolo sulla Tesla' }));
+  await expect(page.locator('.sn-gettoni-fondo .sn-gettone')).toHaveCount(1);
+  await page.locator(CASELLA).press('End');
+  await page.keyboard.insertText(' ' + LUNGA + ' ' + LUNGA + ' ' + LUNGA);
+  await page.waitForTimeout(300);
+  const s = await stato(page);
+  mkdirSync(SHOTS, { recursive: true });
+  await page.locator('.sn-sidebar-input').screenshot({ path: `${SHOTS}/v1687-gettone-incolla.png` });
+  console.log('INCOLLA', JSON.stringify(s));
+  expect(Math.abs(s.fondo.w - s.ta.w)).toBeLessThanOrEqual(1);
+  expect(Math.abs(s.fondo.h - s.ta.h)).toBeLessThanOrEqual(1);
+  // tolto il testo in un colpo: la casella torna piccola, il disegno pure
+  await page.locator(CASELLA).press('Control+a');
+  await page.keyboard.press('Backspace');
+  await page.waitForTimeout(300);
+  console.log('SVUOTATA', JSON.stringify(await stato(page)));
+});
+
 test('misure a varie finestre e tempo per tasto', async ({ app, openTab }) => {
   const page = await apri(app, openTab, 1280, 800);
   for (const [w, h] of [[1024, 700], [900, 700], [700, 700], [500, 700]]) {
