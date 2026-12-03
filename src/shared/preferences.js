@@ -2268,10 +2268,21 @@
           const size = MISURE[s];
           return { partial: { tabPreview: { enabled: true, size } }, label: `Anteprima delle schede → ${size}` };
         }
+        // «300 ms», «mezzo secondo» detti alla voce generale sono l'attesa, non un sì/no («0» la spegnerebbe).
+        if (/\d/.test(s) && /\bms\b|millisecond|\bs(ec|econd[oi])?\b/.test(s)) return ritardoAnteprima(v);
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { tabPreview: { enabled: b } }, label: `Anteprima delle schede → ${b ? 'accesa' : 'spenta'}` };
       },
+    },
+    {
+      scrive: ['tabPreview.ritardoMs'],
+      costo: 1,
+      aiuto: 'millisecondi 0-3000 (quanto aspetta la prima carta d\'anteprima di una scheda prima di comparire; 0 = subito)',
+      keys: ['ritardo_anteprima', 'ritardo anteprima', 'ritardo dell\'anteprima', 'ritardo anteprima delle schede',
+        'ritardo dell\'anteprima delle schede', 'attesa anteprima', 'attesa dell\'anteprima', 'attesa anteprima delle schede',
+        'attesa dell\'anteprima delle schede', 'attesa della carta dell\'anteprima', 'tabpreview delay'],
+      build: (v) => ritardoAnteprima(v),
     },
 
     // ── #949: le voci che mancavano. In fondo, così una chiave vaga resta di chi la prendeva prima ──
