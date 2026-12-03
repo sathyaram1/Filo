@@ -1103,6 +1103,11 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   ipc.on('filo:zoom-gesto', (_e, g) => applicaGesto(g));
 
   ipc.on('filo:zoom-medio', (_e, p) => medioDalMain(p && typeof p === 'object' ? p : {}));
+  ipc.on('filo:zoom-destro', () => {
+    if (!passaggio) return;
+    if (inModifica) applicaCampo();
+    nascondiPassaggio();
+  });
 
   // La durata del riquadro di passaggio la normalizza il main; la si richiede quando le impostazioni cambiano.
   ipc.on('filo:zoom-durata', (_e, ms) => {
