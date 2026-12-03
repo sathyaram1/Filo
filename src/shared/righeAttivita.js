@@ -355,7 +355,7 @@
       // L'operazione e i suoi sinonimi li riconosce solo src/shared/barraSiti.js, caricato anche nella home.
       if (!global.SN_BARRA_SITI && typeof require === 'function') { try { require('./barraSiti.js'); } catch (_) {} }
       const op = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.operazione(a) : '';
-      if (op === 'elenca') return { icon: '📌', text: 'Letta la barra dei siti' };
+      if (op === 'elenca') return { icon: '📌', text: 'Letti i collegamenti della home' };
       if (op === 'ripiega' || op === 'riapri') return { icon: '📌', text: op === 'ripiega' ? 'Chat della home ripiegata' : 'Chat della home riaperta' };
       // Una mossa che ha lasciato la barra com'era non si racconta come fatta: come «Sei già nella home», non conta.
       const gia = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.giaCosi(op, o) : '';
