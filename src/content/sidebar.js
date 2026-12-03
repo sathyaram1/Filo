@@ -320,10 +320,13 @@
     let testoDiAltri = false;
     const altri = global.SN_TESTO_DI_ALTRI ? global.SN_TESTO_DI_ALTRI.crea() : { dopoInput: (_t, v) => !!v };
     ta.addEventListener('input', (e) => { testoDiAltri = altri.dopoInput(e.inputType, ta.value, testoDiAltri); });
-    // Parte solo da un tasto o un clic veri: l'invio del modulo lo fa anche il codice del sito (#592.6).
+    // Parte solo da un tasto o un clic veri: l'invio del modulo lo fa anche il codice del sito (#592.6). Con immagini
+    // ancora in preparazione aspetta che siano pronte e parte con tutte (#1623.4): mai una parte sì e una no.
     const invia = () => {
       const text = ta.value.trim();
-      if (!text && !allegati.immagini.length && !allegati.riferimenti.length) return;
+      if (!text && !allegati.immagini.length && !allegati.riferimenti.length) { aspettaInvio = false; aggiornaTasto(); return; }
+      if (inPreparazione()) { aspettaInvio = true; aggiornaTasto(); return; }
+      aspettaInvio = false;
       const { immagini, riferimenti } = allegati;
       const schede = gettoni ? gettoni.schede() : [];
       // Un riferimento trascinato porta il testo intero dell'elemento, che può citare altri: conta come incollato.
