@@ -1092,6 +1092,7 @@ module.exports = {
   installaAllAvvioSeServe,
   seguiImpostazioni,
   installaAggiornamento,
+  annullaInstallazione,
   conStatoAggiornamento,
   avvisaVersioneNuova,
   togliAvvisiSuperati,
