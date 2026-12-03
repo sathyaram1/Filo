@@ -91,6 +91,33 @@ test('C mentre una riga ascolta, il primo clic su «Ripristina i tasti di serie�
   await expect(tasti(page, 'translate-selection')).toHaveText('Alt+T');
 });
 
+test('E il ↺ della riga stessa che ascolta', async ({ app, openTab }) => {
+  expect((await chiedi(app, 'Traduci: Alt+Shift+T')).executed).toBe(true);
+  const page = await openTab(PREFERENZE);
+  await expect(tasti(page, 'translate-selection')).toHaveText('Alt+Shift+T');
+  const box = async () => JSON.stringify(await rip(page, 'translate-selection').boundingBox());
+  const prima = await box();
+  await tasti(page, 'translate-selection').click();
+  await expect(riga(page, 'translate-selection')).toHaveClass(/sc-registra/);
+  const durante = await box();
+  const visibile = await rip(page, 'translate-selection').isVisible();
+  await page.locator('#sec-scorciatoie').screenshot({ path: join(SHOTS, 'verifica-1265-E.png') });
+  // mousedown da solo: cosa succede alla riga
+  const b = await rip(page, 'translate-selection').boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  const dopoDown = await box();
+  const sottoIlMouse = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.className, [b.x + b.width / 2, b.y + b.height / 2]);
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  const testo = await tasti(page, 'translate-selection').textContent();
+  console.log(JSON.stringify({ prima, durante, visibile, dopoDown, sottoIlMouse, testo }));
+  await rip(page, 'translate-selection').click();
+  const testo2 = await tasti(page, 'translate-selection').textContent();
+  console.log('dopo il secondo clic', testo2);
+  await expect(tasti(page, 'translate-selection')).toHaveText('Alt+T');
+});
+
 test('D tasti funzione: uno strumento dell\'Editor su F2 ferma «Aiuto: F2», e l\'Aiuto su F8 ferma lo strumento su F8', async ({ app, openTab }) => {
   const page = await openTab(EDITOR);
   await apriDocConStrumenti(app, page, ['word-count']);
