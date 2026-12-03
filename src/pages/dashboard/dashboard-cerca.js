@@ -336,6 +336,7 @@
     contaCorrente();
     corrente = null;
     const tutte = Array.isArray(res.nascoste) ? res.nascoste : [];
+    traLeNascoste = true;
     pannello.replaceChildren();
     voci = [];
     scelta = -1;
