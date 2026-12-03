@@ -3,7 +3,13 @@
 // dell'utente, il main si interroga soltanto. I casi coperti li elenca patterns/l-anteprima-di-una-scheda-si-scatta-prima-che-serva.md.
 
 import { createServer } from 'node:http';
-import { test, expect } from './fixtures/electron.mjs';
+import { rmSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { _electron as electron } from '@playwright/test';
+import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { primaFinestra } from './helpers/primaFinestra.mjs';
 
 const pagina = (colore, titolo, corpo = '') => `<!doctype html><title>${titolo}</title>
 <style>html,body{margin:0;height:100%;background:${colore}}a{display:block;font:30px sans-serif;padding:20px}</style>
