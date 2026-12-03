@@ -221,7 +221,8 @@ function gestiDiUnRiquadro(Z, s) {
       s.manda({ tipo: 'medio' });
       return;
     }
-    if (!s.modalita()) return;
+    // Il numero aperto nel riquadro di passaggio si applica con un clic altrove, anche qui dentro.
+    if (!s.modalita()) { if (s.campoAperto()) s.manda({ tipo: 'esci' }); return; }
     if (e.button === 2) suppressContextMenu = true;
     if (e.button !== 0 || !scrivibile(e)) {
       e.preventDefault();
