@@ -336,6 +336,8 @@ function ascoltaIn(w, invia, attesa) {
   function diSubito() { if (daDire.size || fila.testo !== fila.detto) { if (timer) clearTimeout(timer); di(); } }
   function subito(e) { if (e.isTrusted) diSubito(); }
   w.addEventListener('pointerdown', subito, true);
+  // Chi lascia la pagina subito dopo l'ultimo tasto: il documento se ne va prima che l'attesa finisca.
+  w.addEventListener('pagehide', () => diTutto(), true);
   // Un invio dallo strato sopra la scheda (l'Aiuto, un Accetta) la pagina non lo vede: chi legge lo chiede prima (#2641).
   const figli = new Set();
   function diTutto() {
