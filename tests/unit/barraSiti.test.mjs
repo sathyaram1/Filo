@@ -351,23 +351,24 @@ test('#1803.2 a parole, una mossa che lascia la barra com\'era non si racconta c
   const riga = async (a) => { const r = await S.daChat(a); return { r, testo: R.riga({ ...a, _output: r.output }).text }; };
   const metti = { type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com', nome: 'YouTube' };
   let x = await riga(metti);
-  assert.equal(x.testo, 'Messo nella barra dei siti · YouTube');
+  assert.equal(x.testo, 'Messo fra le app della home · YouTube');
   assert.equal(x.r.output.invariata, undefined);
   x = await riga(metti);
-  assert.equal(x.testo, 'È già nella barra dei siti · YouTube');
+  assert.equal(x.testo, 'È già fra le app della home · YouTube');
   assert.equal(x.r.output.invariata, true, 'il modello legge che non è cambiato niente');
   assert.equal(x.r.cambiate, undefined);
   x = await riga({ type: 'BARRA_SITI', operazione: 'rinomina', elemento: 'YouTube', nome: 'YouTube' });
-  assert.equal(x.testo, 'Ha già quel nome nella barra dei siti · YouTube');
+  assert.equal(x.testo, 'Ha già quel nome fra le app della home · YouTube');
   x = await riga({ type: 'BARRA_SITI', operazione: 'sposta', elemento: 'YouTube', verso: 'cima' });
-  assert.equal(x.testo, 'È già a quel posto nella barra dei siti · YouTube');
-  // Quando la barra cambia, la riga resta quella di prima.
+  assert.equal(x.testo, 'Spostato fra le app della home · YouTube');
+  x = await riga({ type: 'BARRA_SITI', operazione: 'sposta', elemento: 'YouTube', verso: 'cima' });
+  assert.equal(x.testo, 'È già a quel posto fra le app della home · YouTube');
+  assert.equal(x.r.carte, undefined, 'niente da annunciare');
+  // Quando le voci cambiano, la riga resta quella di prima.
   await S.daChat({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'wikipedia.org', nome: 'Wikipedia' });
-  x = await riga({ type: 'BARRA_SITI', operazione: 'sposta', elemento: 'Wikipedia', verso: 'cima' });
-  assert.equal(x.testo, 'Spostato nella barra dei siti · Wikipedia');
   x = await riga({ type: 'BARRA_SITI', operazione: 'rinomina', elemento: 'Wikipedia', nome: 'Enciclopedia' });
-  assert.equal(x.testo, 'Rinominato nella barra dei siti · Enciclopedia');
-  assert.equal(nomi(await S.leggi()), 'Enciclopedia,YouTube');
+  assert.equal(x.testo, 'Rinominato fra le app della home · Enciclopedia');
+  assert.equal(nomi(await S.leggi()), 'YouTube,Enciclopedia');
 });
 
 test('#1803.2 una mossa che lascia la barra com\'era: il pulsante dopo l\'OK e il filo leggono l\'esito, e la mossa non si conta come fatta', async () => {
