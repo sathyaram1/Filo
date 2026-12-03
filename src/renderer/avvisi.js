@@ -286,7 +286,9 @@
     sopra = ora;
     api.sopra(ora);
   }
-  pila.addEventListener('mouseover', (e) => { if (cartaSotto(e)) segnaSopra(true); });
+  // Ferma il puntatore che si muove sulla carta, non la carta che compare sotto il puntatore fermo (#1288, la regola
+  // di #954 in avvisiTempo.js): un avviso nato lì sotto scadrebbe mai.
+  pila.addEventListener('mousemove', (e) => { if (e.isTrusted && cartaSotto(e)) segnaSopra(true); });
   document.addEventListener('mouseout', (e) => {
     const r = e.relatedTarget;
     if (!(r && r.closest && r.closest(SOPRA))) segnaSopra(false);
