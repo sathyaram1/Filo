@@ -1,6 +1,6 @@
-// La barra dei siti della nuova scheda (#1803): la legge e la scrive solo da qui, una mossa alla volta, per i gesti
-// della home e per la chat. Avvia solo un programma che è già una voce della barra, cercato per id: mai un percorso
-// arrivato con la richiesta di avvio. Mosse in src/shared/barraSiti.js; regole in tests/unit/barraSiti.test.mjs.
+// I collegamenti dell'utente, app della griglia della home (#1803, #2711): li legge e li scrive solo da qui, una mossa
+// alla volta, per i gesti e per la chat. Avvia solo un programma che è già un collegamento, cercato per id: mai un
+// percorso arrivato con la richiesta di avvio. Mosse in src/shared/barraSiti.js; regole in tests/unit/barraSiti.test.mjs.
 
 const fs = require('fs');
 const path = require('path');
