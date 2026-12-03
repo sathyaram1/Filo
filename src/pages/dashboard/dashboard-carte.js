@@ -907,7 +907,7 @@
   }
   const rimettiCarta = (v) => muovi({ tipo: 'aggiungi', carta: v.id });
   // Una carta tolta (o una di sinistra nascosta) torna carta; un tasto o una voce del computer torna fra le app.
-  const rimettiNome = (v) => (v.tasto || v.sistema ? 'Rimetti in vista' : 'Rimetti nella home');
+  const rimettiNome = (v) => (v.tasto || v.sistema || v.collegamento ? 'Rimetti in vista' : 'Rimetti nella home');
   const rimettiDefault = (v) => (v.carta ? rimettiCarta(v) : rimettiInVista(v));
 
   // Chi si prende: dalla griglia (`tasti`), dal «+» aperto (`altro`) o una carta di destra (`destra`). I posti della
