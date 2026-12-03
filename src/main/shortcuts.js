@@ -278,7 +278,9 @@ async function salvaPerDopo(win, tab, { raffica = false } = {}) {
   const title = tab.title;
   // L'icona già scaricata con la sessione della scheda (proxy compreso): la voce ne tiene la copia (#1273).
   const favicon = tab.favicon || '';
-  if (await consegnaConRicevuta(tab, 'save-for-later')) return null;
+  const presa = await consegnaConRicevuta(tab, 'save-for-later', ATTESA_RICEVUTA_MS, raffica ? { raffica: true } : undefined);
+  if (presa === AVANTI) return AVANTI;
+  if (presa) return null;
   // Pagina che non l'ha presa (ancora in caricamento, bloccata): si salva comunque, prima della miniatura.
   const entry = await comeLaFinestra(win, async () => {
     const res = await handleMessage({ type: MSG.SAVE_PAGE, page: { url, title, favicon }, proxy: tab.proxy || null });
