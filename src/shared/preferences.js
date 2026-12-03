@@ -282,16 +282,17 @@
     const combo = testo.slice(sep + 1).replace(/^>/, '').trim();
     if (DI_SERIE.test(pianoChiave(combo)) || VOCE_AUTOMATICA.test(pianoChiave(combo))) {
       const serie = T.AZIONI_FILO.find((a) => a.id === id).serie;
-      const presa = T.rifiutoScorciatoiaFilo(id, serie);
-      if (presa) return { rifiuto: T.testoRifiutoFilo(presa) };
-      return { partial: { scorciatoie: { [id]: '' } }, label: `Scorciatoia di «${nomeDi(id)}» → ${T.etichettaFilo(serie)}, quella di serie` };
+      const esito = T.applicaScorciatoieFilo({ [id]: '' });
+      if (esito.rifiutate.length) return { rifiuto: T.testoRifiutoFilo(esito.rifiutate[0][1]) };
+      return { partial: { scorciatoie: esito.valori }, label: `Scorciatoia di «${nomeDi(id)}» → ${T.etichettaFilo(serie)}, quella di serie` };
     }
     const d = T.scorciatoiaDaScritta(combo);
     if (!d) return null;
-    const no = d.rifiuto || T.rifiutoScorciatoiaFilo(id, d.accel);
-    if (no) return { rifiuto: T.testoRifiutoFilo(no) };
+    if (d.rifiuto) return { rifiuto: T.testoRifiutoFilo(d.rifiuto) };
+    const esito = T.applicaScorciatoieFilo({ [id]: d.accel });
+    if (esito.rifiutate.length) return { rifiuto: T.testoRifiutoFilo(esito.rifiutate[0][1]) };
     return {
-      partial: { scorciatoie: { [id]: T.valoreDaSalvare(id, d.accel) } },
+      partial: { scorciatoie: esito.valori },
       label: `Scorciatoia di «${nomeDi(id)}» → ${T.etichettaFilo(d.accel)}`,
     };
   }
