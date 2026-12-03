@@ -56,21 +56,61 @@ test('a schermo intero la conferma di Alt+S si vede sopra il lettore', async ({ 
   try { await page.screenshot({ path: 'tests/.shots/salva-per-dopo-schermo-intero.png' }); } catch (_) {}
 });
 
-// Un <video> non disegna figli: la pila sale nello strato alto del browser, dopo il video. Chromium lì la disegna ma non
-// le dà i clic (fuori dall'elemento pieno), quindi si prova che si vede: nello strato alto, dentro lo schermo.
-test('col <video> stesso a schermo intero (tasto del lettore) la conferma si vede sopra', async ({ app, openTab, testServer }) => {
+// Un <video> o un <iframe> non disegnano figli, e fuori dall'elemento pieno il browser non dà i clic (#1719): la conferma
+// si vede E risponde, e il clic apre la lista invece di andare al video.
+const apertaLaLista = (app) => expect.poll(() => app.windows().some((w) => { try { return /highlight=/.test(w.url()); } catch (_) { return false; } }),
+  { timeout: 8000, message: 'il clic sulla conferma non apre la lista' }).toBe(true);
+async function clicNelCentro(page) {
+  const r = await page.locator('.sn-save-confirm').boundingBox();
+  await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+}
+
+test('col <video> stesso a schermo intero (tasto del lettore) la conferma si vede sopra e risponde al clic', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA_VIDEO('Solo video'));
   await entraASchermoIntero(app, page, 'player');
   await dispatchAltS(app);
-  const pill = page.locator('.sn-save-confirm');
-  await expect(pill, 'la conferma di «Salva per dopo» non è comparsa').toBeVisible({ timeout: 8000 });
-  const stato = await pill.evaluate((el) => {
-    const host = el.parentElement;
-    const r = el.getBoundingClientRect();
-    return { strato: host.matches(':popover-open'), dentro: r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && r.width > 0 };
-  });
-  expect(stato).toEqual({ strato: true, dentro: true });
+  await confermaInCima(page);
   try { await page.screenshot({ path: 'tests/.shots/salva-per-dopo-video-intero.png' }); } catch (_) {}
+  await clicNelCentro(page);
+  await apertaLaLista(app);
+});
+
+test('con un <iframe> a schermo intero (video incorporato) la conferma si vede sopra e risponde al clic', async ({ app, openTab, testServer }) => {
+  const dentro = testServer.html('<!doctype html><html><body style="margin:0;background:#000"></body></html>');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Incorporato</title></head><body style="margin:0"><iframe id="f" src="${dentro}" allowfullscreen width="480" height="270"></iframe></body></html>`);
+  await entraASchermoIntero(app, page, 'f');
+  await dispatchAltS(app);
+  await confermaInCima(page);
+  await clicNelCentro(page);
+  await apertaLaLista(app);
+});
+
+test('col video a schermo intero un avviso qualunque non ferma il video: solo la conferma che chiude la scheda prende i clic', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, PAGINA_VIDEO('Avviso sul video'));
+  await entraASchermoIntero(app, page, 'player');
+  await app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
+    const tab = win._filoTabs.tabs.find((t) => t.id === win._filoTabs.activeId);
+    return tab.view.webContents.executeJavaScript('true', true);
+  });
+  const inerte = () => page.evaluate(() => {
+    const v = document.getElementById('player');
+    const r = v.getBoundingClientRect();
+    return document.elementFromPoint(r.left + 20, r.top + 20) !== v;
+  });
+  expect(await inerte(), 'senza avvisi il video prende i clic').toBe(false);
+  await dispatchAltS(app);
+  await confermaInCima(page);
+  await page.locator('.sn-save-confirm').evaluate((el) => el.querySelector('.sn-toast-x')?.click());
+  await expect.poll(inerte, { timeout: 3000, message: 'chiusa la conferma, il video resta senza clic' }).toBe(false);
+});
+
+test('con una finestra modale del sito aperta la conferma di Alt+S sta sopra e risponde al clic', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Modale</title></head><body style="margin:0;height:100vh"><dialog id="m" style="width:300px;height:100px">Accetta i cookie</dialog><script>document.getElementById("m").showModal()</script></body></html>');
+  await dispatchAltS(app);
+  await confermaInCima(page);
+  await clicNelCentro(page);
+  await apertaLaLista(app);
 });
 
 test('a schermo intero la voce «Salva per dopo» del menu mostra la conferma sopra', async ({ app, openTab, testServer }) => {
