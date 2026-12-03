@@ -1117,8 +1117,13 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
   test('un suggerimento della home va in chat come testo di un modello', () => {
     const dash = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard.js'), 'utf8');
     const clic = corpo(dash, 'async function onSuggestionClick(');
-    assert.ok(!/dispatchEvent|inputEl\.value =|handleSlashCommand/.test(clic), 'il suggerimento passa dalla casella come se l\'avesse scritto l\'utente');
-    assert.equal((clic.match(/submitMessage\(.*\{ daModello: true \}\)/g) || []).length, 2);
+    // #592.12: il clic non spedisce niente, la richiesta aspetta l'Invio nel campo e parte col segno del modello.
+    assert.ok(!/submitMessage|dispatchEvent|handleSlashCommand/.test(clic), 'il clic spedisce in chat senza che l\'utente veda cosa');
+    assert.match(clic, /richiestaNelCampo\(/);
+    assert.match(corpo(dash, 'function richiestaNelCampo('), /testoDelModello = true/);
+    assert.match(dash, /if \(!testoDelModello && await comandoLocale\(/, 'la richiesta di un suggerimento non diventa un comando con la barra');
+    assert.match(corpo(dash, 'function prendiComposizione('), /const daModello = testoDelModello;/);
+    assert.match(corpo(dash, 'async function inviaComposto('), /daModello = daModello \|\| !!c\.daModello/);
     assert.match(corpo(dash, 'function paroleUtente('), /!m\.daModello/);
     const handlers = sorgenteHandlers();
     assert.match(handlers, /(?:const|let) paroleUtente = \[\.\.\.vistiDalFilo, \.\.\.codaScheda\]\.filter\(\(m\) => m && m\.role !== 'filo' && !m\.daModello && !m\.riga && !m\.daPagina\)/,
