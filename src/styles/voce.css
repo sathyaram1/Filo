@@ -77,7 +77,7 @@
 }
 @keyframes sn-voce-attesa { to { stroke-dashoffset: 100; } }
 /* Finita l'attesa ma la chat sta ancora rispondendo: l'arco gira finché la richiesta può partire. */
-.sn-voce-btn[data-stato="attesa"][data-occupato] .sn-voce-anello { animation: sn-voce-giro calc(0.9s * var(--sn-motion, 1)) linear infinite; }
+.sn-voce-btn[data-stato="attesa"][data-occupato] .sn-voce-anello { animation: sn-voce-giro calc(0.9s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite; }
 .sn-voce-btn[data-stato="attesa"][data-occupato] .sn-voce-anello circle { stroke-dasharray: 28 72; animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
