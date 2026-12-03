@@ -666,18 +666,26 @@ try {
 // Prima degli script della pagina: un'immagine lasciata dove la pagina non la vuole va all'Aiuto (#1623). Il pannello
 // vive nel frame principale: da un riquadro, che Filo forse non l'ha ancora montato, le immagini lette passano dal main.
 try {
+  require(path.join(SHARED_DIR, 'tipiImmagine.js'));
   const leggi = (f) => new Promise((ok) => {
     const r = new FileReader();
     r.onload = () => ok(typeof r.result === 'string' ? r.result : '');
     r.onerror = () => ok('');
     r.readAsDataURL(f);
   });
+  // #1623.1 — un'immagine della pagina che parte verso una chat di Filo si scarica per conto di questa scheda.
+  window.addEventListener('dragstart', (e) => {
+    const t = e.isTrusted && typeof e.composedPath === 'function' ? e.composedPath()[0] : null;
+    if (!t || t.localName !== 'img') return;
+    const url = String(t.currentSrc || t.src || '');
+    if (/^https?:\/\//i.test(url)) { try { ipcRenderer.send('filo:trascino-immagine', url); } catch (_) {} }
+  }, true);
   require('./rilascio-file.js')(window, IS_SUBFRAME ? {
     pronta: () => true,
     consegna: async (files) => {
       const voci = [];
       for (const f of files) {
-        if (!/^image\//i.test(f.type || '')) { voci.push({ nome: f.name || '', altro: true }); continue; }
+        if (!globalThis.SN_TIPI_IMMAGINE.eImmagine(f)) { voci.push({ nome: f.name || '', altro: true }); continue; }
         const dataUrl = await leggi(f);
         if (dataUrl) voci.push({ nome: f.name || '', dataUrl });
       }
