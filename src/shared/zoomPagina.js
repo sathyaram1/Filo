@@ -149,10 +149,14 @@
   // Ctrl+rotella e pizzico in «unità di scatto»: 100 vale un passo di Ctrl +/−. Uno scatto della rotella
   // (wheelDeltaY multiplo di 120) è un passo esatto; i delta continui del pizzico sono in px CSS, che col livello
   // cambiano misura: si riportano allo schermo col fattore, se no ogni scatto in giù valeva più del prima (#686.7).
+  // Il verso lo dà deltaY: in un evento scritto da una pagina wheelDeltaY può avere il segno sbagliato.
   function scattoRotella(e, fattore) {
     const tick = Number(e && e.wheelDeltaY);
-    if (Number.isFinite(tick) && tick !== 0 && tick % 120 === 0) return -tick / 120 * 100;
     const dy = Number(e && e.deltaY);
+    if (Number.isFinite(tick) && tick !== 0 && tick % 120 === 0) {
+      const verso = Number.isFinite(dy) && dy !== 0 ? Math.sign(dy) : -Math.sign(tick);
+      return verso * Math.abs(tick) / 120 * 100;
+    }
     const f = Number(fattore) > 0 ? Number(fattore) : 1;
     return Number.isFinite(dy) ? dy * f : 0;
   }
