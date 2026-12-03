@@ -663,7 +663,9 @@
   // Un esito riuscito dice che è andata e poi lascia il posto; un errore resta finché non si rifà qualcosa.
   function esitoBreve(id, e) {
     stato.esito.set(id, e);
-    setTimeout(() => { if (stato.esito.get(id) === e) { stato.esito.delete(id); disegna(); } }, 8000);
+    // Quanto resta lo dice la durata degli avvisi delle Preferenze (#1289); a 0 resta finché non si rifà qualcosa.
+    const ms = window.SN_AVVISI.durata(8000);
+    if (ms > 0) setTimeout(() => { if (stato.esito.get(id) === e) { stato.esito.delete(id); disegna(); } }, ms);
   }
 
   async function scrivi(id, azione, msg) {
