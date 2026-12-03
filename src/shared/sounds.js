@@ -24,8 +24,17 @@
     chime: 'Carillon',
     bell: 'Campanello',
   };
-  // [rapporto di frequenza, peso, coda in secondi]: i pesi sommano 1, così il picco resta quello delle altre.
-  const CAMPANA = [[1, 0.62, 2.2], [2.756, 0.26, 0.9], [5.404, 0.12, 0.4]];
+  // Le armoniche della campana (fondamentale, 2ª, 3ª…): poche e basse, perché suoni caldo e non elettronico.
+  const CAMPANA = [0, 1, 0.45, 0.2, 0.1, 0.05];
+  const _onde = new WeakMap();
+  function onda(c, timbro) {
+    if (timbro !== 'campana' || typeof c.createPeriodicWave !== 'function') return null;
+    if (!_onde.has(c)) {
+      const reale = new Float32Array(CAMPANA.length);
+      _onde.set(c, c.createPeriodicWave(reale, Float32Array.from(CAMPANA)));
+    }
+    return _onde.get(c);
+  }
 
   // Volume come percentuale 0-100 (100 = il livello di sempre), scelto
   // dall'utente in Preferenze. A 0 la suoneria resta muta di proposito.
