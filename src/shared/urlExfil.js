@@ -962,8 +962,10 @@
     if (!verbo || (tipo === 'APRI_FILE' && !puntaFuori(action))) return niente;
     // Una scheda salvata per dopo non porta fuori niente; un link sì, solo il suo indirizzo (il titolo resta qui).
     if (tipo === 'SALVA_PER_DOPO') {
-      if (!String(action.url || '').trim()) return niente;
-      action = { type: tipo, url: String(action.url) };
+      const L = global.SN_ACTION_LEVELS;
+      const link = L && L.indirizzoDi ? L.indirizzoDi(action) : String(action.url || '').trim();
+      if (!link) return niente;
+      action = { type: tipo, url: link };
     }
     // Aprire un file di questo computer, o leggerne la scheda, non manda niente a nessuno (#1905): il percorso non esce.
     const N = global.SN_URL_NAV;
