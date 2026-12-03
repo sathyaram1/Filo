@@ -333,7 +333,7 @@
   // numero, e la nota va dopo la valuta che lo segue. Se il modello l'ha già detto, la nota non si ripete.
   const SEGNO = '';
   const SEGNO_RE = new RegExp(`${SEGNO}((?:[ \\t\\u00A0]*${ORPELLI}[\\s\\u00A0]*${VALUTA})?)`, 'g');
-  const NOTA_STIMA = ' (circa, cambio non aggiornato)';
+  const NOTA_STIMA = ' (stima, cambio non aggiornato)';
   const GIA_DETTO_RE = /cambi[oi]\s+non\s+(?:è\s+|sono\s+)?aggiornat/i;
 
   // `cambiStimati`: le istruzioni che il modello ha letto avevano i cambi di riserva, non quelli del giorno.
