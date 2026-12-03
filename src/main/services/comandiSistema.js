@@ -1675,7 +1675,7 @@ async function bluetooth(q) {
     const s = q.nome ? scegliNome(q.nome, nomi) : {};
     if (!s.scelto) {
       const errore = s.candidati ? 'ambiguo' : elenco.parziale ? 'elenco-parziale' : 'nessun-dispositivo';
-      return { ...fallito(errore, { ...q, nome: q.nome }), candidati: s.candidati || nomi };
+      return { ...fallito(errore, { ...q, nome: q.nome, nomi }), candidati: s.candidati || nomi, chiesto: q.nome || '' };
     }
     d = elenco.dispositivi.find((x) => x.nome === s.scelto);
   }
