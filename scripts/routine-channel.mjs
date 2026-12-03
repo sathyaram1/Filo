@@ -1337,6 +1337,16 @@ export function testoConsegnaSospesa(r) {
       `Fermati e dichiara il guasto nel rilascio: --guasto "guasto: github: ${rigaPerGuasto(motivo, 300)}". Il lavoro riprende quando GitHub torna.`,
     ].join('\n');
   }
+  if (r.esitoIgnoto && r.daFermare) {
+    const ultima = unaRigaSola([r.reason, r.detail].filter(Boolean).join(': ')) || 'nessuna risposta';
+    const perche = esitoPersoSulServer(r)
+      ? `il server ha visto partire questa stessa consegna senza che lasciasse il suo esito (${ultima})`
+      : `questa stessa consegna era rimasta senza esito al lancio di prima, e la risposta di adesso (${ultima}) può venire proprio da lei, registrata`;
+    return [
+      `ESITO IGNOTO: ${perche}.`,
+      'Non rilanciarla ancora: darebbe la stessa risposta. Fermati e rilascia il biglietto: lo stato vero lo tiene il server, e chi riprende il lavoro parte da lì.',
+    ].join('\n');
+  }
   if (r.esitoIgnoto) {
     const ultima = unaRigaSola([r.reason, r.detail].filter(Boolean).join(': ')) || 'nessuna risposta';
     const perche = r.ultimaNonDice
