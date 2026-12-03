@@ -1082,8 +1082,10 @@
     const nome = dato || etichettaScritta(nomeTastoFisico(tasto, layout), esplicita);
     const sistema = PRESI_DAL_SISTEMA[piattaforma(esplicita)] || PRESI_DAL_SISTEMA.linux;
     if (ev.code === 'PrintScreen' || sistema.some((a) => premutoCome(ev, a))) return { tipo: 'sistema', nome };
-    const preso = [...presi(esplicita), ...USATI_NELLE_CHAT].find(([a]) => premutoCome(ev, a));
-    return preso ? { tipo: 'presa', nome, cosa: preso[1] } : null;
+    const preso = [...presi(esplicita), ...USATI_IN_OGNI_PAGINA].find(([a]) => premutoCome(ev, a));
+    if (preso) return { tipo: 'presa', nome, cosa: preso[1] };
+    const delBrowser = USATI_DAI_BROWSER.find(([a]) => premutoCome(ev, a));
+    return delBrowser ? { tipo: 'browser', nome, cosa: delBrowser[1] } : null;
   }
 
   global.SN_TASTI = {
