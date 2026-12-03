@@ -758,25 +758,40 @@
       const id = bolla.dataset.chat;
       return [
         { type: 'item', icon: icona('eyeOff', 16), label: 'Nascondi la conversazione', azione: 'chat-archive', onClick: () => { nascondiConversazione(id).catch(() => {}); } },
-        { type: 'item', icon: icona('trash', 16), label: 'Togli la conversazione dal filo', azione: 'chat-archive', onClick: () => { togliConversazione(id).catch(() => {}); } },
+        { type: 'item', icon: icona('trash', 16), label: VOCE_CANCELLA, azione: 'chat-archive', onClick: () => { cancellaConversazione(id).catch(() => {}); } },
       ];
     }
     const nascosta = e.closest('.dash-nascosta');
     if (nascosta && nascosta.dataset.nascosta) {
-      return [{ type: 'item', icon: icona('restore', 16), label: 'Rimetti la conversazione nel filo', azione: 'chat-archive', onClick: () => { nascosta.querySelector('button').click(); } }];
+      const id = nascosta.dataset.nascosta;
+      return [
+        { type: 'item', icon: icona('restore', 16), label: 'Rimetti la conversazione nel filo', azione: 'chat-archive', onClick: () => { nascosta.querySelector('button').click(); } },
+        { type: 'item', icon: icona('trash', 16), label: VOCE_CANCELLA, azione: 'chat-archive', onClick: () => { cancellaConversazione(id).catch(() => {}); } },
+      ];
     }
     return [];
   }
 
-  async function togliConversazione(id) {
+  // «Togli», a parole, nasconde (#1295.1): la voce che cancella dice che cancella. Una sola conferma per la conversazione
+  // visibile e per quella nascosta, dalla home o dalla ricerca. Vero se l'ha cancellata.
+  const VOCE_CANCELLA = 'Cancella la conversazione per sempre';
+  async function cancellaConversazione(id) {
     const C = global.SN_CONFIRM_UI;
     const ok = C ? await C.confirm({
-      title: 'Togliere la conversazione dal filo?',
+      title: 'Cancellare la conversazione per sempre?',
       text: 'Tutti i suoi messaggi spariscono dal filo e dal computer, e Filo non la ritrova più cercando.',
-      okLabel: 'Togli',
+      okLabel: 'Cancella',
     }) : false;
-    if (!ok) return;
-    await d.send({ type: MSG.FILO_CHAT_DELETE, id });
+    if (!ok) return false;
+    const res = await d.send({ type: MSG.FILO_CHAT_DELETE, id });
+    if (!res || !res.ok) return false;
+    cancellata(id);
+    return true;
+  }
+
+  // Cancellata (da qui o altrove): non resta nemmeno la riga «Conversazione nascosta».
+  function cancellata(id) {
+    for (const n of [...d.bubblesEl.querySelectorAll('.dash-nascosta')]) if (n.dataset.nascosta === id) n.remove();
     togliChat(id);
   }
 
