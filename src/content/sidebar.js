@@ -360,11 +360,13 @@
       e.preventDefault();
       allega([e.detail.blob]);
     });
-    const conImmagini = (e) => Array.from(e.dataTransfer?.items || []).some((it) => it.kind === 'file' && /^image\//i.test(it.type || ''));
+    const conImmagini = (e) => !!global.SN_TIPI_IMMAGINE?.inArrivo(e.dataTransfer);
     const conRiferimento = (e) => riferimentiAmmessi() && conTipoRiferimento(e.dataTransfer);
+    // Sulla casella un indirizzo che non è un'immagine lo scrive il browser: il passaggio si accetta uguale.
+    const daPagina = (e) => !!global.SN_INDIRIZZI_TRASCINATI?.forseImmagine(e.dataTransfer);
     for (const tipo of ['dragenter', 'dragover']) {
       root.addEventListener(tipo, (e) => {
-        if (!e.isTrusted || !(conImmagini(e) || conRiferimento(e))) return;
+        if (!e.isTrusted || !(conImmagini(e) || conRiferimento(e) || daPagina(e))) return;
         e.preventDefault();
         e.stopPropagation();
         try { e.dataTransfer.dropEffect = 'copy'; } catch (_) {}
