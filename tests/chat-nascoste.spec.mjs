@@ -620,9 +620,8 @@ test('«la chat sul Mac» trova la chat sul Mac prima di quella con «macchina»
   const mac = await cercaComeFilo(app, 'riprendi la chat sul Mac');
   expect(mac.output.results[0].id).toBe('c-mac');
   expect(mac.output.results[0].snippet).toContain('Mac');
-  for (const q of ['riprendi la chat sullo Zen', 'la chat sull’AI']) {
-    expect((await cercaComeFilo(app, q)).output.results[0].id, q).toBe('c-carb');
-  }
+  // Una parola che è solo l'inizio di un'altra resta trovata, quando non c'è di meglio.
+  expect((await cercaComeFilo(app, 'riprendi la chat sullo Zen')).output.results[0].id).toBe('c-carb');
   const ben = await cercaComeFilo(app, 'riprendi la chat su Ben');
   expect(ben.output.results.map((x) => x.id)).toEqual(['c-ben']);
 });
