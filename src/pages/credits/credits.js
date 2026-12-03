@@ -383,13 +383,11 @@
     if (!btn.classList.contains('is-copied')) btn.style.minWidth = `${btn.offsetWidth}px`;
     btn.textContent = ok ? 'Copiato' : 'Non copiato';
     btn.classList.add('is-copied');
-    if (pseudonimoAttesa) clearTimeout(pseudonimoAttesa);
-    pseudonimoAttesa = setTimeout(() => {
-      pseudonimoAttesa = null;
+    window.SN_AVVISI.aTempo(btn, 1200, () => {
       btn.classList.remove('is-copied');
       btn.style.minWidth = '';
       btn.textContent = btn.dataset.pseudonym || '';
-    }, 1200);
+    }, { etichetta: true });
   }
 
   // Menu proprio della pagina (pattern «menu contestuale proprio nelle pagine
