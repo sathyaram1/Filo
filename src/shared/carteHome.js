@@ -410,7 +410,19 @@
     };
     // «Come all'inizio» vale per tutta la home: anche le carte di sinistra solo nascoste tornano a vedersi.
     // Quello che il computer dice non è una scelta dell'utente: resta.
-    if (tipo === 'ripristina') return fine({ ...predefinita(), assenti: prima.assenti });
+    // I collegamenti sono dati dell'utente: tornano nei primi posti liberi.
+    if (tipo === 'ripristina') {
+      const suoi = unici([...prima.griglia, ...prima.riposti].filter(collegamento));
+      return fine(inVista({ ...predefinita(), assenti: prima.assenti }, (v) => [posaCollegamenti(v, suoi)])[0]);
+    }
+    // Dal main, a ogni cambio dei collegamenti (#2711): `ids` sono quelli che esistono. Un nuovo prende il primo posto
+    // libero, o il «+» se la griglia è piena; uno che non esiste più lascia il suo posto vuoto.
+    if (tipo === 'collegamenti') {
+      const ids = unici(lista(m.ids).filter(collegamento));
+      const via = (id) => collegamento(id) && !ids.includes(id);
+      const pulita = { ...prima, griglia: prima.griglia.map((id) => (via(id) ? null : id)), riposti: prima.riposti.filter((id) => !via(id)) };
+      return fine(inVista(pulita, (v) => [posaCollegamenti(v, ids)])[0]);
+    }
     if (tipo === 'nascondi') {
       if (!chiaveValida(m.chiave)) return fine(prima, 'chiave della carta mancante');
       return fine({ ...prima, nascoste: [...prima.nascoste.filter((k) => k !== m.chiave), m.chiave] });
