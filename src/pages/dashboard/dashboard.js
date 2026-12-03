@@ -1607,7 +1607,10 @@
   }
   function bollaUtente(c) {
     const userBubble = makeBubble({ role: 'user', text: c.text });
-    if (c.schede && c.schede.length) window.SN_SCHEDE_IN_CHAT.nellaBolla(userBubble, c.text, c.schede, azioniGettone);
+    if (c.schede && c.schede.length) {
+      window.SN_SCHEDE_IN_CHAT.nellaBolla(userBubble, testoSenzaRiferimenti(c.text), c.schede, azioniGettone);
+      riferimentiNellaBolla(userBubble, c.text);
+    }
     // Mostra TUTTE le immagini inviate nella bolla, ognuna ingrandibile al click.
     c.immagini.forEach((src, i) => {
       const img = document.createElement('img');
