@@ -722,7 +722,8 @@ class BarraLaterale {
     if (d.tipo === 'aiuto') return this._iconaAiuto(id, nav.aiuto);
     let icona = d.icona;
     let chiave = d.etichetta;
-    if (id === 'fullscreen' && nav.schermoIntero) { icona = 'shrink'; chiave = 'menu_exit_fullscreen'; }
+    // A schermo intero l'icona fa uscire: disegno e nome dall'azione dichiarata, gli stessi della pillola (#2555.6).
+    if (d.uscita && nav.schermoIntero) { icona = D.VERBI[d.uscita.verbo].icona; chiave = d.uscita.etichetta; }
     let etichetta = I18n ? I18n.t(chiave) : id;
     const sp = dallaPagina && dallaPagina[id];
     if (sp) { icona = sp.icona; if (sp.etichetta) etichetta = sp.etichetta; }
