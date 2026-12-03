@@ -1614,7 +1614,8 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       const nome = (v) => globalThis.SN_FB_ATTESE.etichetta({ num: v });
       const r = await chiama(cred, togli ? 'attesa.togli' : 'attesa', { numero: numeroDi(arg), aspetta: atteso });
       return esito(r, (x) => (togli ? `#${x.numero} non aspetta più ${nome(x.tolta)}.` : x.gia ? `#${numeroDi(arg)} aspettava già ${nome(atteso)}.`
-        : `#${x.numero} aspetta ${nome(x.aspetta)}${x.sbloccato ? ': il lavoro fermo riparte quando arriva' : eCompito(x.aspetta) ? ': parte quando il compito chiude' : ''}.`));
+        : [`#${x.numero} aspetta ${nome(x.aspetta)}${x.sbloccato ? ': il lavoro fermo riparte quando arriva' : eCompito(x.aspetta) ? ': parte quando il compito chiude' : ''}.`,
+          ...righeProgramma(x.programma)].join('\n')));
     }
     case 'compito': {
       const istruzioni = (await leggiStdin()).trim();
