@@ -46,12 +46,12 @@ test('Aiuto e correttore della frase non entrano in cache, né ci leggono', asyn
 
 test('una funzione dalle domande sempre nuove non butta fuori le spiegazioni già pagate', async () => {
   for (let i = 0; i < 5; i++) await metti(ACTIONS.EXPLAIN, i);
-  for (let i = 0; i < TETTO + 30; i++) await metti(ACTIONS.CATEGORIZE, i);
+  for (let i = 0; i < TETTO + 30; i++) await metti(ACTIONS.TRANSLATE_SELECTION, i);
   for (let i = 0; i < 5; i++) assert.equal((await leggi(ACTIONS.EXPLAIN, i))?.text, `r${i}`, `spiegazione ${i}`);
-  assert.equal(voci().filter((e) => e.action === ACTIONS.CATEGORIZE).length, TETTO);
+  assert.equal(voci().filter((e) => e.action === ACTIONS.TRANSLATE_SELECTION).length, TETTO);
   // Dentro la stessa funzione esce la più vecchia.
-  assert.equal(await leggi(ACTIONS.CATEGORIZE, 0), null);
-  assert.ok(await leggi(ACTIONS.CATEGORIZE, TETTO + 29));
+  assert.equal(await leggi(ACTIONS.TRANSLATE_SELECTION, 0), null);
+  assert.ok(await leggi(ACTIONS.TRANSLATE_SELECTION, TETTO + 29));
 });
 
 test('una lettura non riscrive la mappa, ma l\'uso recente salva la voce alla scrittura dopo', async () => {
