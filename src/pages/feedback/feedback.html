@@ -124,7 +124,7 @@
     .fb-act--busy { position: relative; }
     .fb-act--busy::after {
       content: '…'; margin-left: 6px;
-      animation: fb-pulse calc(900ms * var(--sn-motion, 1)) ease-in-out infinite;
+      animation: fb-pulse calc(900ms * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
     }
     @keyframes fb-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
     .fb-card--decisa { opacity: 0.55; }
