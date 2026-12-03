@@ -1060,8 +1060,7 @@
     } finally {
       btn.disabled = false;
       save._inCorso = false;
-      clearTimeout(save._t);
-      save._t = setTimeout(() => { status.textContent = ''; status.classList.remove('sn-error'); }, 4000);
+      window.SN_AVVISI.aTempo(status, 4000, () => { status.textContent = ''; status.classList.remove('sn-error'); });
     }
   }
 
