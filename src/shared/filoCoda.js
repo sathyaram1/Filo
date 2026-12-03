@@ -311,10 +311,10 @@
     for (const s of Array.isArray(schede) ? schede : []) {
       if (!s || !s.url) continue;
       const dentro = `${s.summary || ''} ${s.snippet || ''}`;
-      if (!contiene(`${s.title || ''} ${s.url} ${dentro}`, ts, largo)) continue;
+      if (!contiene(`${s.title || ''} ${s.url} ${dentro}`)) continue;
       const ts0 = s.closedAt || s.openedAt || '';
       const prima = perUrl.get(s.url);
-      const nelContenuto = !contiene(`${s.title || ''} ${s.url}`, ts, largo);
+      const nelContenuto = !contiene(`${s.title || ''} ${s.url}`);
       const voce = {
         k: 'pagina', url: s.url, titolo: String(s.title || ''), ts: prima && ms(prima.ts) > ms(ts0) ? prima.ts : ts0,
         ...(prima && prima.id ? { id: prima.id } : {}),
