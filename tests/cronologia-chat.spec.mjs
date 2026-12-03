@@ -240,7 +240,7 @@ test('input limite: messaggi enormi, soli spazi e caratteri strani non rompono n
 // Il tasto destro su una bolla del filo, dal #872 (prima stava nella Cronologia).
 async function togliDalFilo(page, chat) {
   await page.locator(`.dash-bubble[data-chat="${chat}"]`).first().evaluate((el) => {
-    const v = (window.SN_VOCI_PAGINA || []).flatMap((f) => f(el) || []).find((x) => x.label === 'Togli la conversazione dal filo');
+    const v = (window.SN_VOCI_PAGINA || []).flatMap((f) => f(el) || []).find((x) => x.label === 'Cancella la conversazione per sempre');
     v.onClick();
   });
 }
