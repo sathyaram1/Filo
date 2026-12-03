@@ -6603,6 +6603,7 @@
       reindexByClient();
       domandeRileggonoLista();
       renderList();
+      caricaLocali();
       if (opts && opts.dalVivo) {
         live.segnaRiuscito();
         startLive();
