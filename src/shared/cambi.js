@@ -69,6 +69,10 @@
   // Un numero di token che può tornare ai predefiniti: tetti del contesto e lunghezze delle risposte lo dicono uguale.
   const tokenOPredefiniti = (v) => (v == null || v === '' ? 'come i predefiniti' : `${Math.round(Number(v)).toLocaleString('it-IT', { useGrouping: true })} token`);
 
+  // I motivi di SN_SOUNDS (sounds.js) come li legge l'utente.
+  const NOMI_TONI = { default: 'standard', gentle: 'delicata', urgent: 'urgente', chime: 'carillon', bell: 'campanello' };
+  const inProporzione = (v) => (v == null || v === '' ? 'in proporzione agli avvisi' : Number(v) ? `${String(Number(v)).replace('.', ',')} s` : 'finché non la chiudi');
+
   const VOCI = {
     theme: { nome: 'tema', valori: { light: 'chiaro', dark: 'scuro', system: 'come il sistema' }, livello: 1 },
     textScale: { nome: 'dimensione del testo', valore: percento, livello: 1 },
