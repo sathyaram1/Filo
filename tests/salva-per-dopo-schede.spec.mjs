@@ -52,7 +52,9 @@ async function confermaInCima(page) {
   console.log('DEBUG', await pill.evaluate((el) => {
     const h = el.parentNode; const r = el.getBoundingClientRect();
     const s = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return JSON.stringify({ parent: h.parentNode && h.parentNode.tagName, pop: h.getAttribute('popover'), open: h.matches(':popover-open'), r: [r.left, r.top, r.width, r.height], sopra: s && (s.tagName + '.' + s.className), fs: document.fullscreenElement && document.fullscreenElement.tagName, w: innerWidth, hh: innerHeight, hr: JSON.stringify(h.getBoundingClientRect()) });
+    h.hidePopover(); h.showPopover();
+    const s2 = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return JSON.stringify({ s2: s2 && s2.tagName, top: [...document.querySelectorAll(':modal, :popover-open, :fullscreen')].map((e) => e.tagName), parent: h.parentNode && h.parentNode.tagName, pop: h.getAttribute('popover'), open: h.matches(':popover-open'), r: [r.left, r.top, r.width, r.height], sopra: s && (s.tagName + '.' + s.className), fs: document.fullscreenElement && document.fullscreenElement.tagName, w: innerWidth, hh: innerHeight, hr: JSON.stringify(h.getBoundingClientRect()) });
   }));
   await expect.poll(() => pill.evaluate((el) => {
     const r = el.getBoundingClientRect();
