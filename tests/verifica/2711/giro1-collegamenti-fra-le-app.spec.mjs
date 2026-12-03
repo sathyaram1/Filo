@@ -3,6 +3,7 @@
 // spostano come le altre app.
 
 import { test, expect } from '../../fixtures/electron.mjs';
+import { menuDi } from '../../helpers/menuContestuale.mjs';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
