@@ -295,7 +295,13 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   const MAX_LEVEL = Z ? Z.MAX_LIVELLO : 5;
 
   let zoomMode = false;
+  // Il riquadro mostrato di passaggio da un gesto che non è la modalità (Ctrl +/−, Ctrl+rotella, pizzico, chat):
+  // sparisce da solo dopo `durataPassaggio`, regolabile dall'utente (#1284).
+  let passaggio = false;
+  let timerPassaggio = null;
+  let durataPassaggio = 2000;
   let badge = null;
+  let coda = null;
   let percentInput = null;
   let suppressContextMenu = false;
   // Il rilascio di un clic centrale preso dallo zoom: su Linux incollerebbe la
