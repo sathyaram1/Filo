@@ -640,13 +640,16 @@
   // Oltre, il pezzo dentro una parola sola resta l'intera parola: tiene limitato il conto su un testo pieno di segni.
   const MAX_SEGNI_PEZZO = 8;
   const NON_ALNUM = /[^\p{L}\p{N}]/u;
-  const parteDiValore = (s) => /\d/.test(s) || NON_ALNUM.test(s.slice(1, -1));
+  // Una parte di una o due lettere è il resto di una password spezzata dove capita («Zq7#m R42k Lp»), come le cifre.
+  const parteDiValore = (s) => /\d/.test(s) || NON_ALNUM.test(s.slice(1, -1)) || [...s].length <= 2;
+  // Anche la forma del codice che si legge (PEZZO_CODICE): «4829 13» rimostrato come «482913» (#810.29 giro 1).
   function formaScritta(v) {
     if (v.length < 4) return '';
     if (sembraPassword(v)) return 'password';
     if (FORMA_TOKEN.test(v) && tokenCasuale(v)) return 'chiave';
     if (/\d/.test(v) && cartaValida(v)) return 'carta';
     if (/\d/.test(v) && /^[A-Za-z]{2}\d/.test(v) && ibanValido(v)) return 'iban';
+    if (/\d/.test(v) && PEZZO_CODICE.test(v)) return 'codice';
     return '';
   }
   // Per ogni parola i conti progressivi (segni, lettere latine, cifre, caratteri che una carta non ha): il conto di un
