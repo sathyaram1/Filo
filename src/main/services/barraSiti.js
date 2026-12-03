@@ -143,7 +143,7 @@ function lancia(percorso, piattaforma = process.platform, dip = {}) {
 // Il clic su una voce-programma: il percorso viene dalla barra salvata, l'id dalla pagina.
 async function avvia(id, { lanciatore = lancia, piattaforma = process.platform } = {}) {
   const voce = (await leggi()).find((v) => v.id === String(id || ''));
-  if (!voce || voce.tipo !== 'app') return { ok: false, error: 'questa voce non è un programma della barra' };
+  if (!voce || voce.tipo !== 'app') return { ok: false, error: 'questo collegamento non è un programma' };
   const c = controllaProgramma(voce.percorso, piattaforma);
   if (c.errore) return { ok: false, error: c.errore };
   const e = await lanciatore(voce.percorso, piattaforma);
