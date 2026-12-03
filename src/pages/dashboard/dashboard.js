@@ -103,6 +103,8 @@
   let impostazioniHome = null;
   // Nel campo è entrato testo incollato o trascinato: il main lo tratta come testo di altri (#592.2).
   let testoDaFuori = false;
+  // #592.12 — nel campo c'è la richiesta di un suggerimento: all'Invio parte come testo del modello, mai come comando.
+  let testoDelModello = false;
   // #892.5 — svuotato e riportato con Annulla, un testo incollato lo resta: la regola è dell'Aiuto e della home insieme.
   const testiDiAltri = self.SN_TESTO_DI_ALTRI.crea();
   const ricordaDaFuori = (s) => testiDiAltri.ricorda(s);
