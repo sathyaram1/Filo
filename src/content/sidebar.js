@@ -2211,16 +2211,17 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   function aggiornaTasto() {
     const b = root && root.querySelector('.sn-sidebar-input button[type="submit"]');
     if (!b) return;
-    const modo = lavora() ? 'ferma' : 'invia';
+    const modo = lavora() ? 'ferma' : aspettaInvio ? 'aspetta' : 'invia';
     if (b.dataset.modo === modo) return;
     b.dataset.modo = modo;
     if (modo === 'ferma') {
       b.dataset.comparso = String(Date.now());
       b.style.setProperty('--sn-pausa-quadrato', `${global.SN_CONST.PAUSA_QUADRATO_MS}ms`);
     }
-    b.textContent = modo === 'ferma' ? '' : '↵';
-    b.setAttribute('aria-label', modo === 'ferma' ? 'Ferma' : 'Invia');
-    b.title = modo === 'ferma' ? 'Ferma' : I18n.t('popup_send');
+    b.textContent = modo === 'invia' ? '↵' : '';
+    const nome = { ferma: 'Ferma', aspetta: 'Parte appena le immagini sono pronte' }[modo];
+    b.setAttribute('aria-label', nome || 'Invia');
+    b.title = modo === 'aspetta' ? `${nome}: clic per annullare` : nome || I18n.t('popup_send');
   }
   // Il tasto destro sul quadrato e sull'attesa che lavora: «Ferma», subito, come nella home (letto da content.js).
   function vociAttesa(target) {
