@@ -673,6 +673,7 @@
         const a = p.tagli[ia];
         let prima = '';
         let segni = 0;
+        let diValore = true;
         for (let j = i; j < parole.length && j < i + MAX_PAROLE_PEZZO; j++) {
           const q = parole[j];
           const da = j === i ? a : 0;
@@ -682,10 +683,12 @@
             const v = prima + coda;
             const n = segni + [...coda].filter((c) => NON_ALNUM.test(c)).length;
             if (n > MAX_SEGNI_PEZZO || v.length > (j === i ? MAX_TOKEN : MAX_PEZZO_SPEZZATO)) { fuori = true; break; }
-            if (j === i || parteDiValore(coda)) metti(v);
+            // Due parti bastano con una cifra (la password spezzata dove capita); da tre, ogni parte è un gruppo.
+            if (j === i || (j === i + 1 && /\d/.test(v)) || (diValore && parteDiValore(coda))) metti(v);
           }
           const resto = q.ch.slice(da).join('');
-          if (fuori || !parteDiValore(resto)) break;
+          diValore = diValore && parteDiValore(resto);
+          if (fuori || (j > i && !diValore)) break;
           prima += resto;
           segni += [...resto].filter((c) => NON_ALNUM.test(c)).length;
           if (prima.length > MAX_PEZZO_SPEZZATO) break;
