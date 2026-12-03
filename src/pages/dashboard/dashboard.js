@@ -2945,7 +2945,7 @@
     span.dataset.label = prev;
     span.textContent = 'Copiato!';
     btn.classList.add('is-copied');
-    global.SN_AVVISI.aTempo(btn, 1600, () => { span.textContent = prev; btn.classList.remove('is-copied'); }, { etichetta: true });
+    window.SN_AVVISI.aTempo(btn, 1600, () => { span.textContent = prev; btn.classList.remove('is-copied'); }, { etichetta: true });
   }
 
   async function shareRecap(btn, data) {
