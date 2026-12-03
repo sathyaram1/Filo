@@ -18,23 +18,30 @@ require(join(ROOT, 'src', 'shared', 'eseguibili.js'));
 require(join(ROOT, 'src', 'shared', 'righeAttivita.js'));
 require(join(ROOT, 'src', 'shared', 'actionTools.js'));
 require(join(ROOT, 'src', 'shared', 'actionLevels.js'));
+require(join(ROOT, 'src', 'shared', 'carteHome.js'));
 
 const B = globalThis.SN_BARRA_SITI;
 const nomi = (voci) => voci.map((v) => v.nome).join(',');
 
+// `salvato`: le voci sul disco; `disco`: tutte le chiavi, anche la disposizione della griglia della home.
 let salvato;
+let disco;
 function storageFinto() {
   salvato = undefined;
+  disco = {};
+  const K = globalThis.SN_CONST.STORAGE_KEYS;
   const attesa = () => new Promise((r) => setTimeout(r, 3));
+  const copia = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
   globalThis.chrome = {
     storage: {
       local: {
-        async get(k) { await attesa(); return { [k]: salvato === undefined ? undefined : JSON.parse(JSON.stringify(salvato)) }; },
-        async set(o) { await attesa(); salvato = Object.values(o)[0]; },
+        async get(k) { await attesa(); return { [k]: copia(disco[k]) }; },
+        async set(o) { await attesa(); Object.assign(disco, copia(o)); salvato = disco[K.FILO_BARRA_SITI]; },
       },
     },
   };
 }
+const griglia = () => globalThis.SN_CARTE_HOME.normalizza(disco[globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME]).griglia;
 const Servizio = () => require(join(ROOT, 'src', 'main', 'services', 'barraSiti.js'));
 
 test('un indirizzo scritto a mano diventa un sito; uno che non si apre in una scheda no', () => {
