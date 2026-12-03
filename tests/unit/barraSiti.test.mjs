@@ -200,7 +200,7 @@ test('la chat e i gesti passano dallo stesso salvataggio: aggiungi e togli dalla
   assert.equal(elenco.cambiate, undefined);
   const no = await S.daChat({ type: 'BARRA_SITI', operazione: 'togli', elemento: 'twitch' });
   assert.equal(no.executed, false);
-  assert.match(no.output.error, /non c'è questa voce/);
+  assert.match(no.output.error, /non c'è questo collegamento/);
   assert.equal((await S.daChat({ type: 'BARRA_SITI', operazione: 'balla' })).output.error, 'operazione sconosciuta');
   // Ripiegare a parole scrive l'impostazione della freccia, e non tocca la barra.
   assert.deepEqual((await S.daChat({ type: 'BARRA_SITI', operazione: 'ripiega' })).impostazioni, { chatRipiegata: true });
