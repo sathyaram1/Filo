@@ -198,6 +198,7 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'campiSegreti.js')); } catch (e) { console.error('[Filo riquadri] campiSegreti.js', e); }
   try { require(path.join(CONTENT_DIR, 'extractContext.js')); } catch (e) { console.error('[Filo riquadri] extractContext.js', e); }
   try { require(path.join(CONTENT_DIR, 'gesto.js')); } catch (e) { console.error('[Filo riquadri] gesto.js', e); }
+  try { require(path.join(CONTENT_DIR, 'gestoDiScorrimento.js')); } catch (e) { console.error('[Filo riquadri] gestoDiScorrimento.js', e); }
   try { require(path.join(SHARED_DIR, 'avvisiTempo.js')); } catch (e) { console.error('[Filo riquadri] avvisiTempo.js', e); }
   try { require(path.join(SHARED_DIR, 'azioniMessaggio.js')); } catch (e) { console.error('[Filo riquadri] azioniMessaggio.js', e); }
   try { require(path.join(CONTENT_DIR, 'popup.js')); } catch (e) { console.error('[Filo riquadri] popup.js', e); }
