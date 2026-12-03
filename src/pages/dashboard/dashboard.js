@@ -1624,7 +1624,7 @@
   // La forma di un messaggio, in un posto solo: la barra la riempie, «Spiegami di più» (#2388) la manda col solo testo.
   function composizione(text, parti = {}) {
     const t = String(text || '');
-    return { text: t, immagini: [], daFuori: false, scritto: t, incollato: false, file: [], percorsi: new Map(), citata: null, schede: [], riferimenti: [], ...parti };
+    return { text: t, immagini: [], daFuori: false, daModello: false, scritto: t, incollato: false, file: [], percorsi: new Map(), citata: null, schede: [], riferimenti: [], ...parti };
   }
   function bollaUtente(c) {
     const userBubble = makeBubble({ role: 'user', text: c.text });
