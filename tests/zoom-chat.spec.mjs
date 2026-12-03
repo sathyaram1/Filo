@@ -275,7 +275,8 @@ test('un sito non muove lo zoom fingendo i gesti dell\'utente', async ({ app, op
   });
   await page.waitForTimeout(400);
   expect(await percentOf(app, page)).toBe(200);
-  expect(await page.locator('#__filo-zoom-badge').count()).toBe(0);
+  // La percentuale data dalla chat si mostra di passaggio (#1284): conta che la modalità non si sia aperta.
+  expect(await page.evaluate(() => document.documentElement.dataset.filoZoomMode || '')).toBe('');
 
   // I gesti veri continuano a funzionare: il freno è sul finto, non su tutti.
   await page.locator('h1').click();
