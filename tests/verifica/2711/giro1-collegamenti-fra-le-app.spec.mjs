@@ -109,6 +109,8 @@ test('esplora: posto vuoto scelto, indirizzo sbagliato, griglia piena, trascinat
   await expect(collegamenti(page)).toHaveCount(1);
   await page.waitForTimeout(1000);
   console.log('posto chiesto', posto, 'posto avuto', await collegamenti(page).first().locator('xpath=..').getAttribute('data-cella'));
+  console.log('dopo', await mappa());
+  console.log('salvata', JSON.stringify(await app.evaluate(async () => (await chrome.storage.local.get('filo_carte_home')).filo_carte_home)));
   await expect(griglia(page).locator(`.dash-altro-cella[data-cella="${posto}"] .dash-altro-app[data-collegamento]`)).toHaveCount(1);
 
   // Un indirizzo sbagliato: un avviso, nessuna voce.
