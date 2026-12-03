@@ -151,6 +151,15 @@ export function esitoProveTolte({
   ] : [];
   if (!proprie.length) return { ferma: true, testo: [...casiRestati, ...lasciate, ...segno].join('\n') };
   const supporto = proprie.some((f) => usa(f));
+  // Una rossa per un difetto della prova (una corsa, #2798.1) ha la sua strada: la riparazione (#2838).
+  const rip = riparabili && typeof riparabili === 'object' ? proprie.filter((f) => riparabili[f]) : [];
+  const riparazione = rip.length ? [
+    'Se il rosso è un difetto della prova e non del codice (una corsa, un\'attesa sbagliata), la prova non si toglie: si',
+    `ripara al suo posto, coi titoli dei casi com'erano, e porta una riga «${SEGNO_RIPARATA} <cosa aveva di sbagliato>».`,
+    'La consegna la accetta se com\'è adesso passa sul codice nuovo e, su quello della critica, è rossa su tutti i casi che',
+    'lì erano rossi com\'era; chi verifica dopo legge la riga e giudica il cambio. Qui non lo è ancora:',
+    rip.map((f) => `  · ${f}: ${riparabili[f]}`).join('\n'),
+  ] : [];
   // Senza pulizia registrata, e senza i numeri, una rossa può essere di un rilievo messo da parte: quello aspetta l'owner.
   const perche = conPulizia ? [
     'Le prove dei rilievi messi da parte sono uscite prima, nel commit della pulizia: ognuna di queste riproduce',
