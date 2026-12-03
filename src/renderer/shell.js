@@ -100,6 +100,8 @@
       sound: typeof notifications.sound === 'string' ? notifications.sound : 'default',
       soundVolume: volumeValido(notifications.soundVolume),
     };
+    // Le durate proprie delle conferme brevi e degli avvisi con un pulsante (#1289) le tiene SN_AVVISI.
+    try { window.SN_AVVISI.imposta(notifications); } catch (_) {}
   }
   // #430 — carta con l'anteprima della scheda al passaggio del puntatore: accesa e misura dalle Preferenze.
   let anteprimaSchede = { enabled: true, size: 'media' };
