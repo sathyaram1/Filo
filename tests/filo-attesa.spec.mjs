@@ -364,7 +364,7 @@ test('G — il tasto destro sul blocco che lavora offre «Ferma», poi «Riprend
   await ripristina(app);
 });
 
-test('H — con meno movimento il filo non ondeggia e il gomitolo compare già fatto', async ({ app, shell }) => {
+test('H — con meno movimento il filo ondeggia piano (dice ancora «sto lavorando») e il gomitolo compare già fatto', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
