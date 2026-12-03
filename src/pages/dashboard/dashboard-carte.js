@@ -562,6 +562,7 @@
     return {
       stato: e ? (file.length ? plurale(file.length, 'documento', 'documenti') : 'nessun documento') : '…',
       voci,
+      dettaglio: file.map((f) => { const q = quando(f.modificato); return `- «${f.titolo}»${q ? ` (ultima modifica: ${q})` : ''}`; }),
       principale: { etichetta: file.length ? 'Apri l’Editor' : 'Scrivi', fai: apriEditor },
       apri: apriEditor,
       filo: file.length
