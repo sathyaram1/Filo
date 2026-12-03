@@ -117,13 +117,8 @@
     if (caselle.aggiornata('blocklist', biglietto)) mostraSalvato();
   }
 
-  // Domini esclusi e nomi delle categorie non hanno un «Salva», e chiudere la scheda non avvisa la pagina (#590.5).
-  // Il nome svuotato può essere già partito col fuoco uscito dalla finestra: all'uscita vera la casella lo ridice.
-  const caselleCategorie = new Map();
+  // I domini esclusi non hanno un «Salva», e chiudere la scheda non avvisa la pagina (#590.5).
   const caselle = window.SN_CASELLE.crea({
-    uscita() {
-      for (const [input, cat] of caselleCategorie) if (!input.value.trim()) input.value = cat.name;
-    },
     spegni: () => $('savedHint').classList.remove('sn-show'),
   });
   caselle.registra('blocklist', (avvisi) => save({ riscrivi: avvisi === true }));
