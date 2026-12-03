@@ -209,7 +209,6 @@ require(path.join(SVC, 'scryfall.js'));    // dipende da SN_SCRYFALL_Q (shared/s
 require(path.join(SVC, 'deckOpinions.js')); // dipende da SN_DECK_OPINIONS + SN_SCRYFALL_Q
 require(path.join(SVC, 'deckChats.js'));   // dipende da SN_DECK_CHAT + SN_DECK_STORE
 require(path.join(SVC, 'aiCache.js'));
-require(path.join(SVC, 'categorizer.js'));
 require(path.join(SVC, 'pathsCollector.js'));
 require(path.join(SVC, 'llmsTxt.js'));
 require(path.join(SVC, 'webSearch.js'));
