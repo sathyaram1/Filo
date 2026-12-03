@@ -1588,6 +1588,31 @@ test('quello che l’utente ha scritto è suo allo stesso modo nella sessione e 
   SL.usaDeposito(null);
 });
 
+// #810.29 giro 1 — il conto di quello che l'utente scrive gira nel processo che muove l'app: scritti 40 mila caratteri a
+// poco a poco, una lettura conta solo attorno a quello che è cambiato, e la password scritta all'inizio resta sua.
+test('una lettura dopo un testo lungo scritto a poco a poco conta solo quello che è cambiato', () => {
+  const router = X.fonteDallaPagina('router.example');
+  SL.usaDeposito(null);
+  const righe = 'const a=b.c(d,e)[f]?.g||h;if(x.y===z){w(q,r);}else{t=u.v(1,2,3);} // a-b/c.d:e=f\n'.repeat(20);
+  let testo = 'wifi:Zq7#mR42kLp\n';
+  while (testo.length < 40_000) {
+    testo += righe;
+    SL.immessoDallUtente('1:1-1:1:5', testo, Date.now());
+    SL.ricorda('Password: Kd8%vB31nXw', router);
+  }
+  SL.immessoDallUtente('1:1-1:1:5', `${testo}wifi ospiti Xp4$tN83wQzk`, Date.now());
+  const t0 = performance.now();
+  SL.ricorda('Password: Xp4$tN83wQzk', router);
+  const ms = performance.now() - t0;
+  SL.ricorda('Password: Zq7#mR42kLp', router);
+  const valori = SL.tutti().map((x) => x.valore);
+  assert.ok(valori.includes('Kd8%vB31nXw'), 'la password che l’utente non ha scritto non è letta');
+  assert.ok(!valori.includes('Xp4$tN83wQzk'), 'la password scritta in fondo è fra i segreti letti');
+  assert.ok(!valori.includes('Zq7#mR42kLp'), 'la password scritta all’inizio è fra i segreti letti');
+  assert.ok(ms < 50, `la lettura ha contato di nuovo tutto il testo: ${Math.round(ms)} ms`);
+  SL.usaDeposito(null);
+});
+
 // La carta scritta di fila in quattro caselle, che il sito mostra a gruppi: i gruppi e le loro coppie, letti insieme alla
 // carta, sono suoi come lei, nella sessione e dopo un riavvio.
 test('i pezzi della carta scritta di fila, letti insieme a lei, restano dell’utente', () => {
