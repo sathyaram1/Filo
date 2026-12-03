@@ -475,7 +475,8 @@ body { container: dash-pagina / inline-size; }
 .dash-flash.vista { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 
 @media (prefers-reduced-motion: reduce) {
-  .dash-carta[data-suona="1"], .dash-carta-avanza.indeterminato > i { animation: none; }
+  .dash-carta[data-suona="1"] { animation: none; }
+  .dash-carta-avanza.indeterminato > i { animation-duration: calc(3.5s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
 }
 
 .dash-center {
