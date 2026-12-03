@@ -230,10 +230,9 @@ test('#1623.4 A home: le foto in preparazione hanno il loro posto, e Invio aspet
     await expect(casa.locator('#imgPreviews .dash-img-attesa')).toHaveCount(3, { timeout: 2_000 });
     await casa.screenshot({ path: `${SHOTS}/trascina-home-segnaposti.png` });
     await casa.locator('#input').press('Enter');
-    if (await casa.locator('#imgPreviews .dash-img-attesa').count()) {
-      await expect(casa.locator('#sendBtn')).toHaveAttribute('data-modo', 'aspetta');
-      await casa.screenshot({ path: `${SHOTS}/trascina-home-invio-aspetta.png` });
-    }
+    await expect(casa.locator('#sendBtn')).toHaveAttribute('data-modo', 'aspetta');
+    expect((await chiamateAlModello(app)).length).toBe(0);
+    await casa.screenshot({ path: `${SHOTS}/trascina-home-invio-aspetta.png` });
     await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 30_000 }).toBeGreaterThan(0);
     const m = ultimaDomanda(await chiamateAlModello(app));
     expect(immaginiDi(m)).toHaveLength(3);
