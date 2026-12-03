@@ -258,7 +258,16 @@ async function saveForLater(win, tab, { attendiConferma = true, raffica = false 
   let entry = null;
   try { entry = await salvaPerDopo(win, tab, { raffica }); } finally { salvataggiInCorso.delete(tab.id); }
   if (entry === AVANTI) {
-    if (await quandoChiusa(win, tab)) await dispatchOra('save-for-later', win);
+    passate.add(tab.id);
+    let chiusa = false;
+    try { chiusa = await quandoChiusa(win, tab); } finally { passate.delete(tab.id); }
+    if (!chiusa) { rafficaInCoda.delete(win); return true; }
+    await dispatchOra('save-for-later', win);
+    // Gli Alt+S arrivati mentre si chiudeva: uno per volta, ognuno sulla scheda davanti in quel momento.
+    while ((rafficaInCoda.get(win) || 0) > 0) {
+      rafficaInCoda.set(win, rafficaInCoda.get(win) - 1);
+      await dispatchOra('save-for-later', win);
+    }
     return true;
   }
   if (entry && attendiConferma) await confermaSullaSchedaDavanti(win, entry);
