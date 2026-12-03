@@ -79,6 +79,6 @@ module.exports = function register(on, ctx) {
     const wc = sender?.wc;
     const avvisi = sender?.win?._filoTabs?.avvisi;
     if (!wc || !avvisi || !sender.tab || (sender.frame && wc.mainFrame && sender.frame.frameTreeNodeId !== wc.mainFrame.frameTreeNodeId)) return { ok: false };
-    return { ok: avvisi.zoneDellaPagina(wc, msg && msg.zone) };
+    return { ok: avvisi.zoneDellaPagina(wc, msg && msg.zone, sender.strato || null) };
   });
 };
