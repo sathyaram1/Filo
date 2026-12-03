@@ -72,6 +72,16 @@ Quello che la **shell** deve mostrare nell'area della pagina e che deve restarci
   pausa, perché la vista che sparisce non riceve l'uscita del puntatore. Il DOM della shell diventa un modello
   **nascosto** (`visibility: hidden`): un test che ne chiede la visibilità o ci
   clicca sopra fallisce, invece di dire verde su una cosa che nessuno vede.
+- **Quello di Filo dove l'utente agisce** la pila non lo copre (#1288). Il
+  documento della scheda manda al main le sue zone (`AVVISI_ZONE`, da
+  `src/content/popup.js`): il menu aperto e i riquadri «coprono» (la pila si
+  nasconde e i suoi tempi aspettano), un elemento con
+  `data-filo-sopra-avvisi="spinge"` (la riga per scrivere della home) la spinge
+  sopra di sé. Un elemento nuovo di quel genere si segna lì, non si sposta la
+  pila a mano. Nel vuoto i tasti laterali del mouse non passano alla pagina;
+  i pulsanti si spengono solo se compaiono o si spostano sotto il puntatore; la
+  pausa la dà il puntatore che si muove (`mousemove`), non la carta che gli nasce
+  sotto.
 - **Il tema** della shell (token dell'utente, incognito) la vista non ce l'ha: la
   shell glielo manda insieme allo stato, come valori calcolati delle variabili, e
   lo rimanda quando cambia.
