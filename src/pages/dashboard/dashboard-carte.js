@@ -96,7 +96,8 @@
     const ev = global.SN_GESTI && global.SN_GESTI.rilascio(e.dataTransfer, dove);
     if (ev) try { Promise.resolve(d.send({ type: MSG.CONTATORI_EVENTO, ...ev })).catch(() => {}); } catch (_) {}
   }
-  function avviso(testo) {
+  // `azione`: { etichetta, fai, durata } per un avviso che si può disfare (un collegamento eliminato, #2711).
+  function avviso(testo, azione) {
     let n = document.getElementById('dashFlash');
     if (!n) {
       n = el('div', 'dash-flash');
@@ -105,9 +106,16 @@
       document.body.appendChild(n);
     }
     n.textContent = testo;
+    n.classList.toggle('con-azione', !!azione);
+    if (azione) {
+      const b = el('button', 'dash-flash-azione', azione.etichetta);
+      b.type = 'button';
+      b.addEventListener('click', () => { n.classList.remove('vista'); clearTimeout(avvisoTimer); azione.fai(); }, { once: true });
+      n.appendChild(b);
+    }
     n.classList.add('vista');
     clearTimeout(avvisoTimer);
-    avvisoTimer = setTimeout(() => n.classList.remove('vista'), 2600);
+    avvisoTimer = setTimeout(() => n.classList.remove('vista'), (azione && azione.durata) || 2600);
   }
 
   // ===== Sveglie e timer =====
