@@ -1307,7 +1307,8 @@
       const c = art._carta;
       e.dataTransfer.effectAllowed = 'copyMove';
       e.dataTransfer.setData('application/x-filo-carta', art.dataset.chiave);
-      // Nel campo di scrittura del filo arriva quello che la carta dice.
+      // #870.1 — in una chat di Filo arriva come riferimento, col contenuto intero; altrove quello che la carta dice.
+      global.SN_TRASCINO_INTERNO?.parte(e.dataTransfer, 'riferimento', { titolo: c.titolo, testo: contenutoCarta(c), carta: art.dataset.chiave });
       e.dataTransfer.setData('text/plain', c.stato ? `${c.titolo}: ${c.stato}` : c.titolo);
       global.SN_GESTI?.marca(e.dataTransfer, 'carta_home');
     });
