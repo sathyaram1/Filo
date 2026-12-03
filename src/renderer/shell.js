@@ -701,7 +701,8 @@
       // l'attesa della stessa scheda non riparte, o con un titolo che cambia spesso la carta non arriverebbe mai.
       if (timer && attesaDi === id) return;
       if (timer) { clearTimeout(timer); timer = null; attesaDi = null; }
-      if (aperta || Date.now() - spentaAlle < CALDA) { invia(id); return; }
+      const ritardo = anteprimaSchede.ritardoMs === null ? RITARDO : anteprimaSchede.ritardoMs;
+      if (aperta || ritardo <= 0 || Date.now() - spentaAlle < CALDA) { invia(id); return; }
       attesaDi = id;
       timer = setTimeout(() => {
         timer = null;
