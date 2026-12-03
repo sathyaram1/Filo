@@ -356,10 +356,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   // proprio contenuto il numero è il suo, non il 100% fermo della finestra.
   try {
     globalThis.SN_ZOOM_PAGINA = {
-      percentuale: () => {
-        const p = percentualePropria();
-        return p == null ? currentPercent() : p;
-      },
+      percentuale: () => percentualeVista(),
       azzera: () => { eseguiZoom({ verso: 'reset' }); },
       // I valori dell'icona della dimensione nel tasto destro a icone (#2555).
       imposta: (p) => { eseguiZoom({ percentuale: p }); },
