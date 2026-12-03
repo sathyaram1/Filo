@@ -303,7 +303,8 @@
   const SENZA_FIGLI = /^(VIDEO|AUDIO|IFRAME|CANVAS|IMG|EMBED|OBJECT)$/;
   function dialogoModale() {
     let modali = [];
-    try { modali = [...document.querySelectorAll('dialog[open]')].filter((d) => d.matches(':modal')); } catch (_) {}
+    // La nostra (la pila sopra un video a schermo intero) non è del sito: dentro di lei non si monta altro.
+    try { modali = [...document.querySelectorAll('dialog[open]')].filter((d) => d.matches(':modal') && !is(d)); } catch (_) {}
     if (!modali.length) return null;
     const attivo = document.activeElement;
     return modali.find((d) => d.contains(attivo)) || modali[modali.length - 1];
