@@ -20,6 +20,8 @@
        coordinate del clic come quello della Cronologia. */
     .home-ctxmenu { position: fixed; right: auto; top: auto; min-width: 180px; max-width: min(320px, calc(100vw - 8px)); }
     .home-ctxmenu:focus { outline: none; }
+    /* .sn-btn fissa display, che vincerebbe sull'attributo hidden. */
+    #openTolte[hidden] { display: none; }
     .home-ctxmenu .sn-select-option:hover,
     .home-ctxmenu .sn-select-option:focus {
       background-color: rgba(var(--sn-accent-rgb), 0.18);
