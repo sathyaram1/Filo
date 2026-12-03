@@ -27,7 +27,6 @@ function premi(app, keyCode, modifiers) {
     t.view.webContents.sendInputEvent({ type: 'keyDown', keyCode, modifiers });
   }, { keyCode, modifiers });
 }
-const chiudi = (app) => premi(app, 'W', ['control']);
 const riapri = (app) => premi(app, 'T', ['control', 'shift']);
 
 function apriEAspetta(app, url) {
