@@ -484,10 +484,11 @@ test('con tante reti conosciute il riquadro scorre, con la rotella e con le frec
     spazio.id = 'spazio-prova';
     spazio.style.cssText = 'height:4000px;flex:0 0 4000px';
     (chi === document.scrollingElement ? document.body : chi).appendChild(spazio);
-    // Con la rotella davanti, come l'utente: lo scorrimento senza gesto non chiude (#2798.1).
-    (chi === document.scrollingElement ? document.body : chi).dispatchEvent(new WheelEvent('wheel', { deltaY: 200, bubbles: true }));
-    chi.scrollBy({ top: 200, behavior: 'instant' });
   });
+  // La rotella vera sulla voce, fuori dal riquadro, come l'utente: lo scorrimento senza gesto non chiude (#2798.1).
+  const v = await voce(page, 'rete').boundingBox();
+  await page.mouse.move(v.x + v.width / 2, v.y + v.height / 2);
+  await page.mouse.wheel(0, 200);
   await expect(riquadro(page)).toHaveCount(0);
   await page.evaluate(() => document.getElementById('spazio-prova').remove());
 
