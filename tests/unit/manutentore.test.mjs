@@ -714,6 +714,49 @@ test('un feedback a priorità 3 non si archivia come doppione, se non di un\'alt
   assert.deepEqual(s.corpi.filter((c) => c.op === 'archivia').map((c) => c.dati), [{ numero: '815', doppioneDi: '700' }, { numero: '812', doppioneDi: '701' }]);
 });
 
+// #2823.1: il server finto risponde secondo la richiesta. Le schede in programma non hanno #2900, che sta in deposito.
+const schedeDelServer = (b) => {
+  const tutte = [schedaServer(10, 2), schedaServer(2900, 3)];
+  if (Array.isArray(b.dati.numeri)) return [200, { ok: true, schede: tutte.filter((s) => b.dati.numeri.includes(s.num)) }];
+  return [200, { ok: true, schede: b.dati.deposito === true ? tutte : tutte.slice(0, 1), ...(b.dati.deposito === true ? {} : { soloProgramma: true }) }];
+};
+
+test('#2823.1: priorità e doppione chiedono le schede dei soli numeri che servono, e vedono anche quelli del deposito', async (t) => {
+  const s = serverFinto(t, {
+    schede: schedeDelServer,
+    priorita: (b) => [200, { ok: true, numero: b.dati.numero, da: 3, a: b.dati.priorita }],
+    archivia: (b) => [200, { ok: true, numero: b.dati.numero, doppioneDi: b.dati.doppioneDi }],
+  });
+  assert.equal(await M.main(['priorita', '2900', '1'], CHIAVE), 1, 'la 3 del deposito non si abbassa');
+  assert.match(s.err.join('\n'), /#2900: una priorità 3 non si abbassa/);
+  assert.equal(await M.main(['archivia', '2900', '10'], CHIAVE), 1, 'né si archivia come doppione di una 2');
+  assert.equal(await M.main(['priorita', '10', '1'], CHIAVE), 0);
+  assert.deepEqual(s.corpi.filter((c) => c.op === 'schede').map((c) => c.dati), [{ numeri: ['2900'] }, { numeri: ['2900', '10'] }, { numeri: ['10'] }],
+    'nessuna richiesta sfoglia il deposito');
+});
+
+test('#2823.1: il contesto del mattino, la chat e le novità sfogliano il deposito; la sveglia e l\'ordine guardano il programma', async (t) => {
+  const s = serverFinto(t, {
+    schede: schedeDelServer,
+    stato: [200, { ok: true, segnali: [], ordine: ['10'], parallelismo: 1, parallelismoEffettivo: 1, freno: 1 }],
+    taccuino: [200, { ok: true, testo: 'Il taccuino.', versione: 1 }],
+    spesa: [200, { ok: true }],
+  });
+  const opz = ['--senza-fetch', '--giorni', '0', '--clone-server', join(cartellaTemporanea('manutentore-2823-1'), 'nessun-clone')];
+  const corsa = async (argv) => {
+    const n = s.corpi.length;
+    const esito = await M.main([...argv, ...opz], CHIAVE);
+    return { esito, deposito: s.corpi.slice(n).filter((c) => c.op === 'schede').map((c) => c.dati.deposito === true) };
+  };
+  const contesto = await corsa(['contesto']);
+  assert.deepEqual(contesto, { esito: 0, deposito: [true] });
+  assert.match(s.out.join('\n'), /2900/, 'il mattino vede l\'aperto del deposito');
+  assert.deepEqual(await corsa(['chat', '--stampa']), { esito: 0, deposito: [true] });
+  assert.deepEqual((await corsa(['novita'])).deposito, [true], 'le novità leggono le schede di tutti gli aperti');
+  assert.deepEqual(await corsa(['sveglia']), { esito: 0, deposito: [false] });
+  assert.deepEqual(await corsa(['ordine']), { esito: 0, deposito: [false] });
+});
+
 test('#2338: l5, l4, bilanci e passa chiamano le operazioni del server coi campi loro, e gli storti non partono', async (t) => {
   const s = serverFinto(t, {
     'l5.elenco': [200, { ok: true, richieste: [{ id: 'r1', numero: '#900', repo: 'server', ramo: 'worker/x', sha: 'a'.repeat(40), controlli: ['guard_the_guards'], file: ['functions/src/routine/deliver.js'], allOwner: ['.github/workflows/deploy.yml (le automazioni di filo-security)'] }], nonFidate: 2 }],
