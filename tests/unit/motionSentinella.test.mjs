@@ -145,7 +145,7 @@ export function animazioniInfinite(css) {
 export function attesaFermataNelRidotto(css) {
   const pulito = senzaCommentiCss(css);
   const sel = (s) => s.split(',').map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean);
-  const regole = [...pulito.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ da: m.index, selettori: sel(m[1]), corpo: m[2] }));
+  const regole = [...pulito.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ da: m.index + m[1].length - m[1].trimStart().length, selettori: sel(m[1]), corpo: m[2] }));
   const ridotti = [];
   for (const m of pulito.matchAll(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{/g)) {
     let livello = 1;
