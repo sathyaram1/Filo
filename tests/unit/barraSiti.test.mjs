@@ -174,9 +174,21 @@ test('la chat e i gesti passano dallo stesso salvataggio: aggiungi e togli dalla
   assert.equal(r.output.voce, 'YouTube');
   assert.equal(nomi(r.cambiate), 'Wikipedia,YouTube', 'chi esegue riceve le voci da annunciare alle home');
   assert.equal(nomi(salvato), 'Wikipedia,YouTube', 'scritto dove scrivono i gesti');
+  // #2711: ogni collegamento è un'app della griglia, e chi esegue riceve la disposizione da annunciare.
+  const [wiki, yt] = salvato.map((v) => `sito:${v.id}`);
+  assert.deepEqual(griglia().slice(-2), [null, null]);
+  assert.ok(griglia().includes(wiki) && griglia().includes(yt));
+  assert.ok(r.carte && r.carte.griglia.includes(yt));
+  // Spostare a parole è spostare nella griglia, come CARTA_HOME.
   const sposta = await S.daChat({ type: 'BARRA_SITI', operazione: 'sposta', elemento: 'YouTube', verso: 'cima' });
   assert.equal(sposta.executed, true);
-  assert.equal(nomi(await S.leggi()), 'YouTube,Wikipedia');
+  assert.equal(griglia()[0], yt);
+  assert.ok(sposta.carte && sposta.carte.griglia[0] === yt);
+  assert.equal(sposta.cambiate, undefined, 'le voci non cambiano');
+  const accanto = await S.daChat({ type: 'BARRA_SITI', operazione: 'sposta', elemento: 'Wikipedia', prima_di: 'YouTube' });
+  assert.equal(accanto.executed, true);
+  assert.equal(griglia()[0], wiki);
+  assert.match((await S.daChat({ type: 'BARRA_SITI', operazione: 'sposta', elemento: 'YouTube' })).output.error, /dove\?/);
   const rinomina = await S.daChat({ type: 'BARRA_SITI', operazione: 'rinomina', elemento: 'wikipedia.org', nome: 'Enciclopedia' });
   assert.equal(rinomina.output.voce, 'Enciclopedia');
   const tolta = await S.daChat({ type: 'BARRA_SITI', operazione: 'togli', elemento: 'enciclopedia' });
