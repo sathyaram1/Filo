@@ -460,17 +460,14 @@
   // più finché non si riapriva la pagina (terzo giro di verifica del #651).
   function copiaCon(btn, testo) {
     const etichetta = btn.textContent;
-    let attesa = null;
     btn.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(testo); } catch (_) {}
       btn.textContent = 'Copiato';
       btn.classList.add('is-copied');
-      if (attesa) clearTimeout(attesa);
-      attesa = setTimeout(() => {
-        attesa = null;
+      window.SN_AVVISI.aTempo(btn, 1200, () => {
         btn.textContent = etichetta;
         btn.classList.remove('is-copied');
-      }, 1200);
+      }, { etichetta: true });
     });
   }
 
