@@ -172,5 +172,39 @@
     return null;
   }
 
-  global.SN_AVVISI = { STANDARD_SEC, RIPRESA_MS, imposta, durata, orologio, chiudibile, avvisoSotto };
+  // Un avviso disegnato da una pagina fuori da una pila (Scaricamenti, Novità, la home…) segue la stessa regola
+  // (#1289): durata delle Preferenze per la sua classe, fermo col puntatore sopra, e con la durata 0 si chiude
+  // con un clic o dal tasto destro. Rimostrato, lo stesso elemento riparte da capo.
+  let orologioPagina = null;
+  function aTempo(el, ms, chiudi, { pulsante = false } = {}) {
+    if (!el || typeof chiudi !== 'function') return { annulla() {} };
+    if (!orologioPagina) orologioPagina = orologio();
+    const o = orologioPagina;
+    if (el.__snATempo) el.__snATempo.annulla();
+    const fine = () => {
+      if (el.__snATempo) el.__snATempo.annulla();
+      el.__snATempo = null;
+      o.lascia(el);
+      chiudi();
+    };
+    el.__snChiudiATempo = fine;
+    if (!el.__snATempoClic) {
+      el.__snATempoClic = true;
+      el.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea')) return;
+        if (el.__snChiudiATempo) el.__snChiudiATempo();
+      });
+    }
+    chiudibile(el, fine);
+    o.segui(el);
+    const t = durata(ms, { pulsante });
+    const h = t > 0 ? o.avvia(t, fine) : { annulla() {} };
+    el.__snATempo = h;
+    return { annulla: () => { h.annulla(); o.lascia(el); }, chiudi: fine };
+  }
+
+  global.SN_AVVISI = {
+    STANDARD_SEC, RIPRESA_MS, ESEMPIO_BREVE_MS, ESEMPIO_PULSANTE_MS,
+    imposta, durata, classe, esempi, orologio, chiudibile, avvisoSotto, aTempo,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
