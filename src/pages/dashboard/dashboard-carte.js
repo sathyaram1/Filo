@@ -75,7 +75,6 @@
     return `${dt.getDate()} ${MESI[dt.getMonth()]}`;
   }
   function plurale(n, uno, tanti) { return n === 1 ? `1 ${uno}` : `${n} ${tanti}`; }
-  let avvisoTimer = null;
   // Un errore letto sulle carte si conta come nella barra delle schede, per chiave dell'elenco chiuso (#1461).
   function avvisoErrore(testo, chiave) {
     try { Promise.resolve(d.send({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave })).catch(() => {}); } catch (_) {}
