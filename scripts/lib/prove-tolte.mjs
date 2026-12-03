@@ -684,7 +684,7 @@ function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, pr
       copia = copiaConAiutiDi(codice, [], root, codice);
       base = join(copia, 'albero');
     } else if (fuori.length) {
-      copia = copiaConAiutiDi(sha, fuori, root);
+      copia = copiaConAiutiDi(aiutiDi, fuori, root);
       base = join(copia, 'albero');
       log(`Gli aiuti comuni dei test cambiati dopo la critica si rimettono com'erano, in una copia del ramo a parte: ${fuori.join(', ')}.`);
     }
