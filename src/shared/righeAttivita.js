@@ -746,7 +746,7 @@
     const breve = suo(q.length > 60 ? `${q.slice(0, 59)}…` : q);
     const n = Number.isInteger(o.trovate) ? o.trovate : (Array.isArray(o.pagine) ? o.pagine.length : null);
     const quante = n == null ? '' : (n ? ` · ${n === 1 ? 'una trovata' : `${n} trovate`}` : ' · nessuna trovata');
-    return ['Cercato fra le pagine salvate', ...(breve ? [' · ', breve] : []), quante];
+    return [o.tolte ? 'Cercato fra le pagine tolte di recente' : 'Cercato fra le pagine salvate', ...(breve ? [' · ', breve] : []), quante];
   }
   const testoRicercaSalvate = (a) => piatto(pezziRicercaSalvate(a));
 
