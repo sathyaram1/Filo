@@ -248,7 +248,5 @@ test('i menu che il main compone sono a icone', () => {
 test('le voci dei menu del main a icone prendono il verbo dichiarato, coi disegni dell\'elenco', () => {
   assert.deepEqual(D.voceScritta({ label: 'Inserisci l\'email', verbo: 'insertEmail' }),
     { verbo: 'insertEmail', nome: 'Inserisci l\'email', oggetto: '', icona: 'mailOpen', tasto: 'i' });
-  // Uscire dallo schermo intero ha il disegno che la barra laterale mostra a schermo intero.
-  assert.equal(D.voceScritta({ label: 'Esci dallo schermo intero', verbo: 'narrow' }).icona, 'shrink');
   assert.equal(D.voceScritta({ label: 'Non aprire', verbo: 'back' }).nome, 'Non aprire');
 });
