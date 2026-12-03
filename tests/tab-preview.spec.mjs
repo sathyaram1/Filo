@@ -241,7 +241,7 @@ test('con l\'anteprima spenta Filo non fotografa le schede né le segue, butta l
   await shell.locator(`.tab[data-id="${blu}"]`).click();
   await expect.poll(async () => (await schede(app)).attiva, { timeout: 5000 }).toBe(blu);
   await new Promise((r) => setTimeout(r, 1500));
-  expect(await memoria(app)).toEqual({ foto: 0, chiuse: 0, nellaCarta: 0 });
+  expect(await memoria(app)).toEqual({ foto: 0, chiuse: 0 });
 
   // Riaccesa: la scheda lasciata da adesso ha di nuovo la sua foto, e la carta la mostra.
   await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { tabPreview: { enabled: true } } }));
