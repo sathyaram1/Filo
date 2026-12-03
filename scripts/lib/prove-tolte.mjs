@@ -1052,10 +1052,18 @@ export function controllaProveTolte({
     log, fuori: dal.fuori || [], versioni, ...(lancia ? { lancia } : {}), ...(prepara ? { prepara } : {}),
   });
   if (r.motivo) return { ferma: true, testo: `Consegna respinta: ${r.motivo}` };
-  const vecchie = Array.isArray(numeri) && r.rosse.length ? proveVecchie(r.rosse, avvio, String(shaCritica || shaPrima), root) : null;
-  return esitoProveTolte({
-    rosse: r.rosse.filter((f) => prove.includes(f)), dallaPulizia: r.rosse.filter((f) => accorciate.includes(f)),
+  // Solo una prova cambiata essa stessa può essere riparata: indebolire un file di supporto resta la porta di #746.
+  const candidate = r.rosse.filter((f) => prove.includes(f) && !(f in (dal.via || {})) && !versioni[f]);
+  const rip = candidate.length
+    ? provaRiparazioni(candidate, shaPrima, root, { log, ...(lancia ? { lancia } : {}), ...(prepara ? { prepara } : {}) })
+    : { riparate: {}, perche: {} };
+  const rosse = r.rosse.filter((f) => !(f in rip.riparate));
+  const vecchie = Array.isArray(numeri) && rosse.length ? proveVecchie(rosse, avvio, String(shaCritica || shaPrima), root) : null;
+  const esito = esitoProveTolte({
+    rosse: rosse.filter((f) => prove.includes(f)), dallaPulizia: rosse.filter((f) => accorciate.includes(f)),
     shaPrima, conPulizia, messi, via: { ...(pulite ? pulite.via : {}), ...dal.via },
-    numeri, casi: r.casi, vecchie: vecchie || [], comando, segnate: r.segnate,
+    numeri, casi: r.casi, vecchie: vecchie || [], comando, segnate: r.segnate, riparabili: rip.perche,
   });
+  const avviso = testoRiparate(rip.riparate);
+  return avviso ? { ferma: esito.ferma, testo: [esito.testo, avviso].filter(Boolean).join('\n') } : esito;
 }
