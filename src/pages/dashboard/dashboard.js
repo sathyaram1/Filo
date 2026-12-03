@@ -2240,8 +2240,8 @@
   function handleImageFile(file, percorso = '', { posto = null, prendi = null } = {}) {
     if (!prendi && (!file || !window.SN_TIPI_IMMAGINE?.eImmagine(file))) { if (posto) togliPosto(posto); return; }
     const A = self.SN_CONST.ALLEGATI_CHAT;
-    if (file && file.size > A.tettoImmagineByte && percorso) { if (posto) togliPosto(posto); addPendingFile(percorso); return; }
-    if (file && file.size > A.tettoLetturaByte) { if (posto) togliPosto(posto); avvisaNonEntrate('grandi'); return; }
+    if (file && file.size > A.tettoImmagineByte && percorso) { addPendingFile(percorso); if (posto) togliPosto(posto); return; }
+    if (file && file.size > A.tettoLetturaByte) { avvisaNonEntrate('grandi'); if (posto) togliPosto(posto); return; }
     const s = posto || nuovoPosto(file && file.name);
     renderImagePreviews();
     let motivo = null;
