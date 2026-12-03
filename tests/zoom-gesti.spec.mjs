@@ -78,6 +78,30 @@ test('quanto resta la percentuale si regola, e un clic sul numero lo apre per sc
   await expect(badge(page)).toHaveCount(0, { timeout: 9000 });
 });
 
+test('Preferenze → Avanzate: la durata cambiata vale subito anche per la scheda già aperta', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, PAGINA);
+  const prefs = await openTab('filo://preferences/preferences.html#sec-zoom-pagina');
+  const durata = prefs.locator('#zoomRiquadroDurata');
+  await expect(durata).toHaveValue('2000');
+  await durata.fill('7000');
+  await durata.dispatchEvent('change');
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).zoomPagina), { timeout: 5000 })
+    .toEqual({ riquadroMs: 7000 });
+  await durata.fill('50');
+  await durata.dispatchEvent('change');
+  await durata.blur();
+  await expect(durata).toHaveValue('500');
+  await durata.fill('7000');
+  await durata.dispatchEvent('change');
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).zoomPagina), { timeout: 5000 })
+    .toEqual({ riquadroMs: 7000 });
+
+  await page.keyboard.press('Control+Equal');
+  await expect(campo(page)).toHaveValue('110');
+  await page.waitForTimeout(4000);
+  await expect(badge(page)).toBeVisible();
+});
+
 test('il campo segue lo zoom fatto dopo il clic: alla chiusura resta l\'ultima azione', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA);
   await page.mouse.click(300, 400, { button: 'middle' });
