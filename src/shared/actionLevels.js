@@ -792,7 +792,8 @@
         : null),
       describe: (a) => {
         const q = String((a && (a.cerca ?? a.query ?? a.testo)) || '').replace(/\s+/g, ' ').trim();
-        return q ? ['Cercare fra le pagine salvate per dopo ', cit(q.slice(0, 60))] : 'Guardare le pagine salvate per dopo';
+        const quali = a && a.tolte === true ? 'le pagine tolte di recente da «Aperti per dopo»' : 'le pagine salvate per dopo';
+        return q ? [`Cercare fra ${quali} `, cit(q.slice(0, 60))] : `Guardare ${quali}`;
       },
     },
     // Come il clic sulla lista: apre la pagina e la toglie, che si rimette salvandola di nuovo → costo 1.
