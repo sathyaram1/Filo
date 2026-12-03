@@ -2300,6 +2300,23 @@
     $('timerRingtoneVolume').addEventListener('input', () => mostraVolume('timerRingtoneVolume'));
     $('timerRingtoneVolume').addEventListener('change', persist);
     $('timerRingtonePreview').addEventListener('click', previewRingtone);
+    // #1289, #1267 — le durate di Avanzate: vuoto vale «in proporzione», fuori scala torna al limite all'uscita.
+    for (const id of ['notifBreviSec', 'notifPulsanteSec']) {
+      $(id).addEventListener('input', (e) => { esempiDaiCampi(); caselle.cambiato('pref', e); });
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => {
+        const v = window.SN_AVVISI.secondiPropri($(id).value);
+        $(id).value = v === null ? '' : String(v);
+      });
+    }
+    $('notifDuration').addEventListener('input', esempiDaiCampi);
+    for (const [id, campo] of [['suoneriaMinuti', 'minuti'], ['suoneriaBipMinuti', 'bipMinuti']]) {
+      $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => {
+        $(id).value = String(SuoneriaTempi.durate({ suoneriaDurata: { [campo]: $(id).value } })[campo]);
+      });
+    }
 
     // Scrivere a mano riallinea la select su «Personalizzato».
     $('agentStylePreset').addEventListener('change', () => {
