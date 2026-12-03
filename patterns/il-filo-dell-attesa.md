@@ -136,8 +136,9 @@ filo, i nodi, il gomitolo e i titoli); cosa succede lo decide il blocco
   tasto destro sono scelte deliberate e valgono subito. Lo stesso per i
   riquadri di conferma: il clic fuori nel primo mezzo secondo non annulla, Esc
   e Annulla sì (prova C).
-- **Preferenze.** Con `prefers-reduced-motion` il filo non ondeggia, niente si
-  anima e il gomitolo compare già fatto. Opacità della trama e durate del
+- **Preferenze.** Con `prefers-reduced-motion`, o le animazioni tolte, il filo
+  ondeggia 2,5 volte più lento (dice «sto lavorando», come le rotelle: #1270),
+  nodi e cappi si stringono subito e il gomitolo compare già fatto. Opacità della trama e durate del
   cappio e dell'avvolgimento sono token estetici (`filo.trama.opacity`,
   `filo.nodo.durata`, `filo.gomitolo.durata`): nelle impostazioni avanzate e
   chiedendolo a Filo.
