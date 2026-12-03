@@ -782,6 +782,36 @@
     }
   }
   const SUONERIA_DI_SERIE = window.SN_CONST.DEFAULT_SETTINGS.timerRingtone;
+  const SuoneriaTempi = window.SN_SUONERIA_TEMPI;
+  const secondiScritti = (ms) => `${cifre(Math.round(ms / 100) / 10)} s`;
+  const minutiScritti = (n) => (n === 60 ? 'un\'ora' : n === 1 ? 'un minuto' : `${cifre(n)} minuti`);
+
+  // Il campo della durata dice quanto restano davvero «Copiato» e un avviso con «Annulla» (#1289).
+  function mostraEsempiAvvisi(notif) {
+    const el = $('notifDurataEsempi');
+    if (!el) return;
+    const e = window.SN_AVVISI.esempi(notif);
+    el.textContent = e.breve === 0 && e.pulsante === 0
+      ? 'Vale anche per le conferme brevi e per gli avvisi con un pulsante.'
+      : `Le conferme brevi restano meno, gli avvisi con un pulsante di più: «Copiato» ${e.breve ? secondiScritti(e.breve) : 'resta'}, un avviso con «Annulla» ${e.pulsante ? secondiScritti(e.pulsante) : 'resta'}.`;
+    $('notifBreviSec').placeholder = String(Math.round(e.inProporzione.breve / 100) / 10).replace('.', ',');
+    $('notifPulsanteSec').placeholder = String(Math.round(e.inProporzione.pulsante / 100) / 10).replace('.', ',');
+  }
+  function mostraDurataSuoneria(s) {
+    const el = $('suoneriaDurataTesto');
+    if (!el) return;
+    const d = SuoneriaTempi.durate(s);
+    const poi = d.bipMinuti ? `, poi un bip al minuto per ${minutiScritti(d.bipMinuti)}` : '';
+    el.textContent = `Alla scadenza di timer e sveglie suona per ${minutiScritti(d.minuti)}${poi}, finché non premi «Ferma».`;
+  }
+  // Mentre si scrive, il testo segue i campi; salvato, segue la memoria.
+  function esempiDaiCampi() {
+    mostraEsempiAvvisi({
+      durationSec: clampNotifDurationSec(parseInt($('notifDuration').value, 10)),
+      breviSec: window.SN_AVVISI.secondiPropri($('notifBreviSec').value),
+      pulsanteSec: window.SN_AVVISI.secondiPropri($('notifPulsanteSec').value),
+    });
+  }
 
   // Il volume si giudica a orecchio: l'anteprima usa quello scelto adesso, o
   // la manopola si regolerebbe alla cieca.
