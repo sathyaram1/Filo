@@ -335,7 +335,7 @@
     const sito = corto(a && (a.indirizzo ?? a.url ?? detto));
     const voce = corto(detto ?? (a && a.indirizzo));
     const frase = (parti) => (fatto ? piatto(parti) : parti);
-    if (op === 'elenca') return fatto ? 'Letta la barra dei siti' : 'Leggere la barra dei siti';
+    if (op === 'elenca') return fatto ? 'Letti i collegamenti della home' : 'Leggere i collegamenti della home';
     if (op === 'ripiega') return fatto ? 'Chat della home ripiegata' : 'Ripiegare la chat della home';
     if (op === 'riapri') return fatto ? 'Chat della home riaperta' : 'Riaprire la chat della home';
     // Dell'esito si leggono solo i segni: il nome resta quello detto nella richiesta.
