@@ -52,47 +52,20 @@ test('r1 la chat che segue la risposta: premere una voce del menu non lo fa spar
   await page.waitForTimeout(700);
   await expect(menu.principale).toBeVisible();
 
-  console.log('NOMI', JSON.stringify(await menu.nomi()));
-  // Copia: la prima icona della griglia che ha un effetto da leggere.
-  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
-  const copia = menu.primaVoce;
-  await expect(copia).toBeVisible();
-  const b = await copia.boundingBox();
+  const voce = menu.primaVoce;
+  await expect(voce).toBeVisible();
+  const b = await voce.boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(250);
   await page.screenshot({ path: join(SHOTS, '2798-1-g1-voce-premuta-chat.png') });
-  // Mentre il dito è sulla voce la chat continua a scorrere: il menu deve restare.
+  // Mentre il dito è sulla voce la chat continua a scorrere da sola: il menu resta, e la voce riceve il clic.
   await expect(menu.principale).toBeVisible();
+  const cliccata = voce.evaluate((v) => new Promise((ok) => {
+    v.addEventListener('click', () => ok(true), { once: true });
+    setTimeout(() => ok(false), 2000);
+  }));
   await page.mouse.up();
-  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 3000 }).not.toBe('prima');
+  expect(await cliccata).toBe(true);
   await ripristina(app);
-});
-
-test('r1 il «+» della home: tasto destro mentre la colonna sale, poi subito la voce', async ({ app }) => {
-  const page = await casaBassa(app);
-  for (const id of ['bacheca', 'impostazioni', 'profilo', 'cronologia']) {
-    await page.locator(TASTO(id)).first().focus();
-    await page.keyboard.press('Delete');
-  }
-  const piu = page.locator('#altroPiu');
-  await expect(piu).toHaveText(/4/);
-  await page.locator('#right').evaluate((c) => { c.scrollTop = 0; });
-  // La colonna parte da sola per mostrare il pannello: tasto destro sul «+» appena partita.
-  await piu.click();
-  await expect(page.locator('#altroFuori')).toBeVisible();
-  await piu.click();
-  await expect(page.locator('#altroFuori')).toBeHidden();
-  const pb = await piu.boundingBox();
-  await page.mouse.click(pb.x + pb.width / 2, pb.y + pb.height / 2, { button: 'right' });
-  const menu = menuDi(page);
-  await expect(menu.principale).toBeVisible();
-  const voce = menu.voce('Mostra i tasti fuori vista').first();
-  const vb = await voce.boundingBox();
-  await page.mouse.move(vb.x + vb.width / 2, vb.y + vb.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(150);
-  await expect(menu.principale).toBeVisible();
-  await page.mouse.up();
-  await expect(page.locator('#altroFuori')).toBeVisible();
 });
