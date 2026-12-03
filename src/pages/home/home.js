@@ -88,6 +88,8 @@
     disegnati = firma(allPages) + '\u0003' + firma(tolte);
 
     if (!fuoco && !fuocoSu) return;
+    // Chi aveva il fuoco su una scheda rimasta lo tiene dov'era, anche sul suo pulsante.
+    if (!fuocoSu && grid.contains(attiva)) return;
     const voci = [...grid.children];
     const stessa = fuocoId && voci.find((el) => el.dataset.pageId === fuocoId);
     const dopo = stessa || voci[Math.min(Math.max(fuocoIdx, 0), voci.length - 1)];
