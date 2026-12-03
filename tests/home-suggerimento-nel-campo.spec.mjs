@@ -97,16 +97,32 @@ test('un suggerimento senza richiesta porta nel campo la sua etichetta, e la boz
   expect(await chiamateChat(app)).toBe(0);
 });
 
-test('svuotato il campo, quello che l\'utente scrive dopo parte come suo, anche un comando con la barra', async ({ app }) => {
+// «cerca nel filo» è un comando della barra: scritto dal modello va al modello come suo testo, scritto dall'utente apre
+// la ricerca senza chiamare nessuno.
+test('la richiesta di un suggerimento non diventa un comando della barra, nemmeno riportata con Annulla', async ({ app }) => {
   const { page, carta } = await suggerimenti(app);
   const campo = page.locator('#input');
-  await carta.locator('.dash-carta-voce', { hasText: ETICHETTA }).click();
-  await expect(campo).toHaveValue(RICHIESTA);
+  await carta.locator('.dash-carta-voce', { hasText: CERCA }).click();
+  await expect(campo).toHaveValue(CERCA_RICHIESTA);
   await campo.press('ControlOrMeta+a');
   await campo.press('Backspace');
   await expect(campo).toHaveValue('');
-  // «cerca nel filo» è un comando della barra: col segno del modello andrebbe al modello invece di aprire la ricerca.
-  await campo.pressSequentially('cerca nel filo pane');
+  await campo.press('ControlOrMeta+z');
+  await expect(campo).toHaveValue(CERCA_RICHIESTA);
+  await campo.press('Enter');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Eccomi.' })).toBeVisible({ timeout: 15_000 });
+  expect(await chiamateChat(app)).toBe(1);
+});
+
+test('svuotato il campo, quello che l\'utente scrive dopo è suo: un comando con la barra fa la sua cosa', async ({ app }) => {
+  const { page, carta } = await suggerimenti(app);
+  const campo = page.locator('#input');
+  await carta.locator('.dash-carta-voce', { hasText: CERCA }).click();
+  await expect(campo).toHaveValue(CERCA_RICHIESTA);
+  await campo.press('ControlOrMeta+a');
+  await campo.press('Backspace');
+  await expect(campo).toHaveValue('');
+  await campo.pressSequentially(CERCA_RICHIESTA);
   await campo.press('Enter');
   await expect(campo).toHaveValue('');
   await page.waitForTimeout(800);
