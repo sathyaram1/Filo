@@ -742,10 +742,17 @@ test('#2823.1: il contesto del mattino, la chat e le novità sfogliano il deposi
     taccuino: [200, { ok: true, testo: 'Il taccuino.', versione: 1 }],
     spesa: [200, { ok: true }],
   });
-  const opz = ['--senza-fetch', '--giorni', '0', '--clone-server', join(cartellaTemporanea('manutentore-2823-1'), 'nessun-clone')];
+  // Un repo piccolo coi soli file che le novità leggono: i rami del repo vero sono centinaia.
+  const repo = repoConRami([], cartellaTemporanea('manutentore-2823-1'));
+  t.after(() => togliCartella(repo));
+  for (const f of ['patchNotes.js', 'capabilities.js']) {
+    mkdirSync(join(repo, 'src', 'shared'), { recursive: true });
+    writeFileSync(join(repo, 'src', 'shared', f), readFileSync(join(RADICE, 'src', 'shared', f)));
+  }
+  const opz = ['--senza-fetch', '--giorni', '0', '--clone-server', join(repo, 'nessun-clone')];
   const corsa = async (argv) => {
     const n = s.corpi.length;
-    const esito = await M.main([...argv, ...opz], CHIAVE);
+    const esito = await M.main([...argv, ...opz], { env: CHIAVE.env, root: repo });
     return { esito, deposito: s.corpi.slice(n).filter((c) => c.op === 'schede').map((c) => c.dati.deposito === true) };
   };
   const contesto = await corsa(['contesto']);
