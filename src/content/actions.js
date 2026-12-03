@@ -1347,45 +1347,55 @@
       confermeMostrate.add(conferma);
     }
 
-    const pill = document.createElement('div');
-    pill.className = 'sn-save-confirm';
-    pill.setAttribute('role', 'button');
-    pill.tabIndex = 0;
-    const text = document.createElement('span');
-    text.className = 'sn-save-confirm-text';
-    text.textContent = I18n.t('toast_saved');
-    const cta = document.createElement('span');
-    cta.className = 'sn-save-confirm-cta';
-    cta.textContent = I18n.t('toast_saved_open');
-    pill.appendChild(text);
-    pill.appendChild(cta);
-    // Nello stack degli avvisi in pagina (#409). `sticky`: porta l'unica strada
-    // verso la lista "Aperti per dopo", un toast in arrivo non deve sfrattarla.
-    Popup.mountToast(pill, {
-      sticky: true,
-      chiudi: () => finish(false),
-      azioni: [{ label: I18n.t('toast_saved_open'), fn: () => finish(true) }],
-    });
-    requestAnimationFrame(() => pill.classList.add('sn-save-confirm-visible'));
-
     const finish = (openList) => {
       if (done) return;
       done = true;
       if (chiudiScheda) { salvataggioInCorso = null; confermaPropria = null; }
       if (timer) { timer.annulla(); timer = null; }
-      pill.dataset.snClosing = '1';
-      pill.classList.remove('sn-save-confirm-visible');
-      setTimeout(() => { try { Popup.unmountToast(pill); } catch (_) {} }, self.SN_THEME_TOKENS?.motionMs(220) ?? 220);
+      if (pill) {
+        pill.dataset.snClosing = '1';
+        pill.classList.remove('sn-save-confirm-visible');
+        setTimeout(() => { try { Popup.unmountToast(pill); } catch (_) {} }, self.SN_THEME_TOKENS?.motionMs(220) ?? 220);
+      }
       if (openList && entry && entry.id) {
         chrome.runtime.sendMessage({ type: MSG.OPEN_HOME, highlight: entry.id }).catch(() => {});
       }
       if (chiudiScheda) chrome.runtime.sendMessage({ type: MSG.CLOSE_TAB, via: 'salva_per_dopo' }).catch(() => {});
     };
 
-    pill.addEventListener('click', (e) => { if (gestoVero(e)) finish(true); });
-    pill.addEventListener('keydown', (e) => {
-      if ((e.key === 'Enter' || e.key === ' ') && gestoVero(e)) { e.preventDefault(); finish(true); }
-    });
+    // Un <video> o un riquadro a schermo intero lasciano vedere la pila ma non le danno i clic (#1719): la conferma la
+    // mostra la pila della finestra, sopra la scheda; qui restano il tempo e la chiusura.
+    let pill = null;
+    if (Popup.pilaInerte && Popup.pilaInerte()) {
+      chrome.runtime.sendMessage({
+        type: MSG.CONFERMA_SALVATA_IN_FINESTRA, entry: { id: entry && entry.id, category: (entry && entry.category) || null },
+      }).catch(() => {});
+    } else {
+      pill = document.createElement('div');
+      pill.className = 'sn-save-confirm';
+      pill.setAttribute('role', 'button');
+      pill.tabIndex = 0;
+      const text = document.createElement('span');
+      text.className = 'sn-save-confirm-text';
+      text.textContent = I18n.t('toast_saved');
+      const cta = document.createElement('span');
+      cta.className = 'sn-save-confirm-cta';
+      cta.textContent = I18n.t('toast_saved_open');
+      pill.appendChild(text);
+      pill.appendChild(cta);
+      // Nello stack degli avvisi in pagina (#409). `sticky`: porta l'unica strada
+      // verso la lista "Aperti per dopo", un toast in arrivo non deve sfrattarla.
+      Popup.mountToast(pill, {
+        sticky: true,
+        chiudi: () => finish(false),
+        azioni: [{ label: I18n.t('toast_saved_open'), fn: () => finish(true) }],
+      });
+      requestAnimationFrame(() => pill.classList.add('sn-save-confirm-visible'));
+      pill.addEventListener('click', (e) => { if (gestoVero(e)) finish(true); });
+      pill.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && gestoVero(e)) { e.preventDefault(); finish(true); }
+      });
+    }
     if (chiudiScheda) confermaPropria = finish;
     // Nella pila: col puntatore sopra aspetta, come gli altri avvisi (la scheda si chiude dopo).
     timer = Popup.tempoAvviso(AUTO_CLOSE_MS, () => finish(false), { deveScadere: true });
