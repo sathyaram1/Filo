@@ -145,7 +145,6 @@
     [A.TRANSLATE_SELECTION]: 'deepseek-flash, gemma-lite',
     [A.TRANSLATE_PAGE]: 'deepseek-flash, gemma-lite',
     [A.HELP]: 'deepseek, gemma',
-    [A.CATEGORIZE]: 'deepseek-flash, gemma-lite',
     [A.DESCRIBE_IMAGE]: 'gemma, glm',
     [A.TRANSCRIBE_IMAGE]: 'gemma, glm',
     [A.TRANSCRIBE_AUDIO]: 'whisper, nemotron-asr',
