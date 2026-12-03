@@ -478,7 +478,7 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
     console.log('[updater] già aggiornato');
     if (stato.chiesta) dimenticaRichiesta();
   });
-  au.on('update-downloaded', quandoScaricato);
+  au.on('update-downloaded', (info) => { if (!stato.annullato) quandoScaricato(info); });
   au.on('appimage-filename-updated', (p) => { percorsoAppImageNuovo = p || null; });
   // Un errore PRIMA di aver trovato un aggiornamento (rete assente) non riguarda l'utente: lo filtra l'avviso.
   au.on('error', (err) => {
