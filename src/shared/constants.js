@@ -387,7 +387,6 @@
     [ACTIONS.TRANSLATE_SELECTION]: 'Traduci selezione',
     [ACTIONS.TRANSLATE_PAGE]: 'Traduci pagina',
     [ACTIONS.HELP]: 'Aiuto',
-    [ACTIONS.CATEGORIZE]: 'Categorizza',
     [ACTIONS.DESCRIBE_IMAGE]: 'Descrivi immagine',
     [ACTIONS.TRANSCRIBE_IMAGE]: 'Trascrivi immagine (OCR)',
     [ACTIONS.TRANSCRIBE_AUDIO]: 'Dettatura',
