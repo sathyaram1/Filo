@@ -144,6 +144,27 @@ test('lavagna che spegne le pressioni: la rotella premuta su un campo incolla e 
   await expect(badge(page)).toHaveCount(0);
 });
 
+test('gesti in fila: la percentuale resta finché si continua, e il tasto destro la mostra', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, PAGINA);
+  await page.keyboard.press('Control+Equal');
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('Control+Equal');
+  await page.waitForTimeout(1200);
+  await expect(badge(page)).toBeVisible();
+  await expect(campo(page)).toHaveValue('120');
+  await expect(badge(page)).toHaveCount(0, { timeout: 5000 });
+  await page.locator('h1').click({ button: 'right' });
+  const { menuDi } = await import('../../helpers/menuContestuale.mjs');
+  const m = menuDi(page);
+  const icona = m.voce('Dimensione reale (ora 120%)').first();
+  await expect(icona).toHaveCount(1);
+  await m.scegli(icona);
+  await m.locator('.sn-menu-sub .sn-menu-item', { hasText: 'Dimensione reale' }).click();
+  await expect.poll(() => percentuale(app, page)).toBe(100);
+  await expect(badge(page)).toBeVisible();
+  await expect(campo(page)).toHaveValue('100');
+});
+
 test('aspetto: la percentuale di passaggio, chiaro e scuro', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA);
   await page.keyboard.press('Control+Minus');
