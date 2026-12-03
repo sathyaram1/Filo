@@ -53,7 +53,9 @@ function registraTasti(wc, attivo) {
 // Su Mac la barra dei menu cambia mentre qualcuno registra (src/main/menu.js), e torna com'era anche se la pagina
 // che registrava se ne va senza dirlo.
 function avvisaLaBarra() {
-  for (const wc of chiRegistra) if (!staRegistrandoTasti(wc)) chiRegistra.delete(wc);
+  for (const wc of chiRegistra) {
+    if (!staRegistrandoTasti(wc) || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) chiRegistra.delete(wc);
+  }
   clearTimeout(scadenzaAscolto);
   if (chiRegistra.size) {
     scadenzaAscolto = setTimeout(avvisaLaBarra, REGISTRA_PER_MS + 1000);
