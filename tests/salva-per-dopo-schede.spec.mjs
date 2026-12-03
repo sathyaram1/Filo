@@ -161,3 +161,25 @@ test(`tre Alt+S ${nome} salvano e chiudono tre schede`, async ({ app, openTab, t
   await expect.poll(async () => (await schede(app)).filter((u) => indirizzi.includes(u)), { timeout: 15_000 }).toEqual([]);
 });
 }
+
+// #1719 — la scheda davanti non risponde (bloccata, o ancora in caricamento): gli Alt+S arrivati mentre Filo la aspetta
+// non si perdono, valgono dopo la sua risposta per le schede che restano davanti.
+test('tre Alt+S partendo da una scheda che non risponde salvano e chiudono tre schede', async ({ app, openTab, testServer }) => {
+  const indirizzi = [];
+  for (const t of ['Prima', 'Seconda', 'Bloccata']) {
+    indirizzi.push(testServer.html(`<!doctype html><html><head><title>${t}</title></head><body style="margin:0;height:100vh"><h1>${t}</h1></body></html>`));
+  }
+  let ultima = null;
+  for (const u of indirizzi) {
+    ultima = await openTab(u);
+    await ultima.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
+  }
+  await ultima.evaluate(() => { setTimeout(() => { const t = Date.now(); while (Date.now() - t < 6000) { /* occupata */ } }, 50); });
+  await ultima.waitForTimeout(200);
+  for (let i = 0; i < 3; i += 1) {
+    await dispatchAltS(app);
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  await expect.poll(async () => (await salvate(app)).sort(), { timeout: 25_000 }).toEqual([...indirizzi].sort());
+  await expect.poll(async () => (await schede(app)).filter((u) => indirizzi.includes(u)), { timeout: 15_000 }).toEqual([]);
+});
