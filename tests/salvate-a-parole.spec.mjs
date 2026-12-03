@@ -235,6 +235,66 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
   }
 });
 
+// L'«Annulla» rimasto sotto una risposta trova la pagina già rimessa a parole: è riuscito, non «non riuscito: riprova».
+test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta dice che è già in lista', async ({ app, rete }) => {
+  test.setTimeout(90_000);
+  const { SALVATE } = pagineDi(rete);
+  await semina(app, SALVATE);
+  await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
+      { toolCalls: [{ id: 't2', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2', rimetti: true }) }] },
+      { text: 'Rimessa.' },
+      // Rimetterla di nuovo a parole: è già in lista, e il modello lo sa.
+      { toolCalls: [{ id: 't3', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2', rimetti: true }) }] },
+      { text: 'C\'è già.' },
+    ]);
+    const page = await home(app);
+    await chiedi(page, 'togli dalle salvate quella del campeggio');
+    const annulla = page.locator('.dash-action-btn', { hasText: 'Annulla' });
+    await expect(annulla).toHaveCount(1, { timeout: 20_000 });
+    expect(await salvate(app)).toEqual(['p1', 'p3']);
+
+    await chiedi(page, 'no, rimettila');
+    await expect.poll(() => salvate(app), { timeout: 20_000 }).toEqual(['p1', 'p2', 'p3']);
+
+    await annulla.first().click();
+    await expect(page.locator('.dash-action-btn', { hasText: 'Rimessa in lista' })).toHaveCount(1, { timeout: 5000 });
+    await expect(page.locator('.dash-action-btn', { hasText: 'non riuscito' })).toHaveCount(0);
+    expect(await salvate(app)).toEqual(['p1', 'p2', 'p3']);
+
+    await chiedi(page, 'rimettila');
+    await expect(page.locator('.dash-bubble').filter({ hasText: 'C\'è già.' })).toBeVisible({ timeout: 20_000 });
+    expect(await salvate(app)).toEqual(['p1', 'p2', 'p3']);
+    await expect(page.locator('.dash-activity-row', { hasText: 'non rimessa' })).toHaveCount(0);
+  } finally {
+    await ripristina(app);
+  }
+});
+
+// Un link si scrive quasi sempre senza «https://»: si completa come per aprirlo, e va in lista com'è.
+test('dalla chat: «salvami per dopo» un link scritto senza https lo mette in lista completo', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  await semina(app, []);
+  const LINK = rete.pagina('guide.test', '/sentieri/anello-del-cucco', '<title>Anello</title><p>ok</p>');
+  const senza = LINK.replace(/^https?:\/\//, '');
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'l1', name: 'SALVA_PER_DOPO', arguments: JSON.stringify({ url: senza }) }] },
+      { text: 'Salvato.' },
+    ]);
+    const page = await home(app);
+    await chiedi(page, `salvami per dopo ${senza}`);
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).map((p) => p.url)), { timeout: 20_000 })
+      .toEqual([expect.stringMatching(new RegExp(`^https?://${senza.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}$`))]);
+    expect(await schedaAperta(shell, LINK)).toBe(false);
+    await expect(page.locator('.dash-activity-row', { hasText: 'Salvata per dopo' })).toHaveCount(1, { timeout: 10_000 });
+  } finally {
+    await ripristina(app);
+  }
+});
+
 test('dalla chat: «salvami per dopo https://…» mette il link in lista senza aprirlo; la ricetta salvata si ritrova', async ({ app, shell, rete }) => {
   test.setTimeout(90_000);
   const { SALVATE } = pagineDi(rete);
