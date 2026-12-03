@@ -95,6 +95,37 @@ test('chat: salvami per dopo un indirizzo non web non si salva', async ({ app })
   }
 });
 
+test('chat: «togli le due ricette» con due strumenti nello stesso turno le toglie tutte e due e le tiene fra le tolte', async ({ app }) => {
+  test.setTimeout(60_000);
+  await app.evaluate(async () => globalThis.chrome.storage.local.set({
+    savedPages: [
+      { id: 'p1', url: 'https://cucina.example/carbonara', title: 'Ricetta carbonara', favicon: '', thumbnail: '', savedAt: '2026-10-03T10:00:00.000Z' },
+      { id: 'p2', url: 'https://cucina.example/amatriciana', title: 'Ricetta amatriciana', favicon: '', thumbnail: '', savedAt: '2026-10-02T10:00:00.000Z' },
+      { id: 'p3', url: 'https://altro.example/', title: 'Altro', favicon: '', thumbnail: '', savedAt: '2026-10-01T10:00:00.000Z' },
+    ],
+    savedPagesTolte: [],
+  }));
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [
+        { id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p1' }) },
+        { id: 't2', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) },
+      ] },
+      { text: 'Tolte.' },
+    ]);
+    const page = await homeChat(app);
+    await chiedi(page, 'togli dalle salvate le due ricette');
+    await page.waitForTimeout(5000);
+    console.log('BOLLE2', JSON.stringify(await page.locator('.dash-bubble').allTextContents()).slice(-600));
+    await page.screenshot({ path: 'tests/.shots/giro2-chat-due.png' });
+    const s = await stato(app);
+    expect(s.lista).toEqual(['p3']);
+    expect(s.tolte.sort()).toEqual(['p1', 'p2']);
+  } finally {
+    await ripristina(app);
+  }
+});
+
 test('tolta, risalvata e ritolta: fra le tolte compare una volta sola', async ({ app, openTab }) => {
   const home = await openTab(HOME);
   await semina(home, []);
