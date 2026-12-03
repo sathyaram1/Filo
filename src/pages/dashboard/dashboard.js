@@ -1725,14 +1725,15 @@
   // Mentre Filo lavora il posto dell'invio lo prende un quadrato, e Invio da tastiera fa la stessa cosa. Fermato, lo
   // stesso posto offre di riprendere finché l'utente non scrive altro. Racconto: patterns/il-filo-dell-attesa.md.
   function aggiornaTasto() {
-    const vuoto = !inputEl.value.trim() && !pendingImages.length && !pendingFiles.length && !Rispondi.commenti();
+    const vuoto = !inputEl.value.trim() && !pendingImages.length && !pendingFiles.length && !inArrivo.length
+      && !riferimenti.length && !Rispondi.commenti();
     const quadrato = sending || (ripresa && vuoto && appenaFermato());
-    const modo = ripresa && vuoto && !quadrato ? 'riprendi' : 'invia';
+    const modo = aspettaInvio && !quadrato ? 'aspetta' : ripresa && vuoto && !quadrato ? 'riprendi' : 'invia';
     if (sendBtn.dataset.modo !== modo) {
       sendBtn.dataset.modo = modo;
-      sendBtn.innerHTML = modo === 'riprendi' ? GLIFO_RIPRENDI : GLIFO_INVIO;
-      sendBtn.setAttribute('aria-label', modo === 'riprendi' ? 'Riprendi' : 'Invia');
-      sendBtn.title = modo === 'riprendi' ? 'Riprendi da dove si era fermato' : 'Invia';
+      sendBtn.innerHTML = { riprendi: GLIFO_RIPRENDI, aspetta: '' }[modo] ?? GLIFO_INVIO;
+      sendBtn.setAttribute('aria-label', { riprendi: 'Riprendi', aspetta: 'Parte appena le immagini sono pronte' }[modo] || 'Invia');
+      sendBtn.title = { riprendi: 'Riprendi da dove si era fermato', aspetta: 'Parte appena le immagini sono pronte: clic per annullare' }[modo] || 'Invia';
     }
     sendBtn.disabled = quadrato;
     sendBtn.hidden = quadrato;
