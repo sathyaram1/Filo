@@ -2246,7 +2246,7 @@
       ['durata_suoneria', 'durata suoneria', 'durata della suoneria', 'minuti di suoneria', 'quanto suona la suoneria',
         'quanto suona la sveglia', 'suoneriadurata.minuti'],
       (n) => `Suoneria di timer e sveglie → ${cifre(n)} min`),
-    setterDurataSuoneria('bipMinuti', 'minuti 0-600 (dopo la suoneria, per quanto un bip al minuto ricorda timer e sveglie non fermati; 0 = niente bip)',
+    setterDurataSuoneria('bipMinuti', 'dopo la suoneria, per quanto un bip al minuto ricorda timer e sveglie non fermati; 0 = niente bip',
       ['durata_bip', 'durata bip', 'durata dei bip', 'minuti di bip', 'bip della suoneria', 'bip della sveglia', 'bip dopo la suoneria',
         'suoneriadurata.bipminuti'],
       (n) => (n ? `Bip dopo la suoneria → ${cifre(n)} min` : 'Bip dopo la suoneria → niente')),
