@@ -759,7 +759,8 @@
   // microfono e invio vanno sotto se accanto resterebbe stretta o nasconderebbe di più; a parità non si salta.
   const CASELLA_MIN_PX = 180;
   function adattaCasella(form, ta) {
-    if (!form || !ta || !ta.isConnected) return;
+    // Nascosta non si misura: larga zero, sembrerebbe stretta. Si rimisura quando torna (focus, input, resize).
+    if (!form || !ta || !ta.isConnected || !ta.getClientRects().length) return;
     const prova = (sotto) => {
       form.classList.toggle('sn-sidebar-sotto', sotto);
       Popup?.autoGrow?.(ta);
