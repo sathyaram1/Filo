@@ -102,13 +102,17 @@ test('due rimozioni annullate a rovescio tornano nel loro ordine', async () => {
   assert.deepEqual(await ids(), ['a', 'b', 'c', 'd']);
 });
 
-test('un secondo «Annulla» non fa doppioni; la pagina risalvata nel frattempo esce dalle tolte e resta una', async () => {
+test('un secondo «Annulla» non fa doppioni e dice che è già in lista; la pagina risalvata nel frattempo esce dalle tolte e resta una', async () => {
   semina();
   await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'c' });
   await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'c' });
+  // L'«Annulla» rimasto indietro (in chat, nell'altra finestra) trova la pagina già rimessa: è riuscito, non un errore.
   const diNuovo = await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'c' });
-  assert.equal(diNuovo.ok, false);
+  assert.equal(diNuovo.ok, true);
+  assert.equal(diNuovo.gia, true);
   assert.deepEqual(await ids(), ['a', 'b', 'c', 'd']);
+  // Una pagina che non c'è né in lista né fra le tolte non si rimette.
+  assert.equal((await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'zz' })).ok, false);
 
   await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'd' });
   await SP().save({ url: 'https://sito.example/d', title: 'Risalvata' });
