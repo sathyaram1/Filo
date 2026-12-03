@@ -212,6 +212,32 @@ test('scaduto, un timer o una sveglia segna da quando suona; quella di ogni gior
   assert.equal(ancora.suonaDa, stamattina, 'un giro dopo resta com\'è');
 });
 
+// #1877.6 — una sveglia che si ripete e suonava già all'aggiornamento non ha `suonaDa` e ha `endsAt` sulla volta
+// dopo: senza un inizio fissato una volta, «da adesso» si sposterebbe a ogni giro e la suoneria non si calmerebbe.
+test('una sveglia che suonava già prima dell’aggiornamento prende un inizio fisso, e un timer quello della scadenza', async () => {
+  stubChrome();
+  const K = globalThis.SN_CONST.STORAGE_KEYS.FILO_TIMERS;
+  const e = await M.addAlarm({ label: 'pillola', time: '08:00', repeat: 'ogni giorno', nowMs });
+  const domani = new Date(Date.now() + 86_400_000).toISOString();
+  const scaduto = new Date(Date.now() - 120_000).toISOString();
+  await globalThis.chrome.storage.local.set({ [K]: [
+    { ...e, ringing: true, endsAt: domani },
+    { id: 'vecchio', kind: 'timer', ringing: true, endsAt: scaduto },
+  ] });
+  const prima = Date.now();
+  const [s, t] = await M.gcTimers();
+  const inizio = Date.parse(s.suonaDa);
+  assert.ok(inizio >= prima - 5 && inizio <= Date.now(), 'la sveglia conta da quando Filo la trova che suona');
+  assert.equal(s.endsAt, domani, 'la volta dopo non si tocca');
+  assert.equal(t.suonaDa, scaduto, 'il timer conta dalla sua scadenza');
+  await new Promise((r) => setTimeout(r, 20));
+  const [ancora] = await M.gcTimers();
+  assert.equal(ancora.suonaDa, s.suonaDa, 'un giro dopo l’inizio non si sposta');
+  const S = globalThis.SN_SUONERIA_TEMPI || (require(join(ROOT, 'src', 'shared', 'suoneriaTempi.js')), globalThis.SN_SUONERIA_TEMPI);
+  const fra11 = inizio + 11 * 60_000;
+  assert.notEqual(S.faseDi([ancora], fra11).fase, 'suona', 'dopo dieci minuti la suoneria si calma');
+});
+
 test('"Ferma" su una sveglia NON ricorrente la toglie, come prima', async () => {
   stubChrome();
   const e = await M.addAlarm({ label: 'una volta', time: '18:30', nowMs });
