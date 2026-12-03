@@ -129,6 +129,100 @@ test('la sentinella riconosce le durate nude e lascia passare quelle avvolte', (
     .d { animation: nodo 0s; } /* transition: opacity 2s */`), []);
 });
 
+// Le animazioni senza fine di un testo CSS: [{ riga, nome, attesa }].
+export function animazioniInfinite(css) {
+  const pulito = senzaCommentiCss(css);
+  const out = [];
+  for (const m of pulito.matchAll(DECL)) {
+    if (!/^(?:-webkit-)?animation$/.test(m[1]) || !/\binfinite\b/.test(m[2])) continue;
+    out.push({ riga: pulito.slice(0, m.index).split('\n').length, nome: m[2].trim().split(/\s+/)[0], attesa: usaAttesa(m[2]) });
+  }
+  return out;
+}
+
+// Col movimento ridotto del sistema un indicatore d'attesa rallenta, non si ferma; e la durata che prende lì
+// resta da indicatore, se no a --sn-motion 0 si fermerebbe lo stesso: [{ riga, selettore, dichiarazione }].
+export function attesaFermataNelRidotto(css) {
+  const pulito = senzaCommentiCss(css);
+  const sel = (s) => s.split(',').map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean);
+  const regole = [...pulito.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ da: m.index, selettori: sel(m[1]), corpo: m[2] }));
+  const ridotti = [];
+  for (const m of pulito.matchAll(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{/g)) {
+    let livello = 1;
+    let i = m.index + m[0].length;
+    for (; i < pulito.length && livello; i++) livello += pulito[i] === '{' ? 1 : pulito[i] === '}' ? -1 : 0;
+    ridotti.push([m.index, i]);
+  }
+  const nelRidotto = (r) => ridotti.some(([a, b]) => r.da > a && r.da < b);
+  const attesa = new Set(regole
+    .filter((r) => !nelRidotto(r) && animazioniInfinite(`{${r.corpo}}`).some((a) => a.attesa))
+    .flatMap((r) => r.selettori));
+  const fuori = [];
+  for (const r of regole.filter(nelRidotto)) {
+    const colpiti = r.selettori.filter((s) => attesa.has(s));
+    if (!colpiti.length) continue;
+    for (const d of r.corpo.matchAll(DECL)) {
+      const ferma = /^(?:-webkit-)?animation(?:-name)?$/.test(d[1]) && /^\s*none\s*$/.test(d[2]);
+      const durata = /^(?:-webkit-)?animation(?:-duration)?$/.test(d[1]) && DURATA.test(d[2]) && !usaAttesa(d[2]);
+      DURATA.lastIndex = 0;
+      if (ferma || durata) {
+        fuori.push({ riga: pulito.slice(0, r.da).split('\n').length + 1, selettore: colpiti.join(', '), dichiarazione: `${d[1]}: ${d[2].trim()}` });
+      }
+    }
+  }
+  return fuori;
+}
+
+test('ogni animazione senza fine è un indicatore d\'attesa che con le animazioni tolte gira più lento, o è decorativa col perché', () => {
+  const rossi = [];
+  const viste = new Set();
+  let attese = 0;
+  for (const p of fileSotto(SRC)) {
+    const rel = relative(ROOT, p).split('\\').join('/');
+    for (const a of animazioniInfinite(cssDi(p))) {
+      const decorativa = DECORATIVE.find((d) => d.file === rel && d.nome === a.nome);
+      if (decorativa) viste.add(decorativa);
+      if (a.attesa) attese++;
+      if (a.attesa && decorativa) rossi.push(`${rel}:${a.riga}  ${a.nome} è nell'elenco delle decorative ma gira come un indicatore d'attesa`);
+      else if (!a.attesa && !decorativa) rossi.push(`${rel}:${a.riga}  ${a.nome}`);
+    }
+  }
+  assert.ok(attese > 25, `la sentinella vede solo ${attese} indicatori d'attesa: la ricerca si è rotta`);
+  assert.deepEqual(rossi, [], 'Animazione senza fine non classificata: se dice «sto lavorando» la durata è '
+    + 'calc(<durata> * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))), se no va in DECORATIVE col perché.\n'
+    + rossi.join('\n'));
+  assert.deepEqual(DECORATIVE.filter((d) => !viste.has(d)).map((d) => `${d.file} ${d.nome}`), [], 'decorative che non esistono più: si tolgono');
+});
+
+test('col movimento ridotto del sistema nessun indicatore d\'attesa si ferma', () => {
+  const rossi = [];
+  for (const p of fileSotto(SRC)) {
+    const rel = relative(ROOT, p).split('\\').join('/');
+    for (const f of attesaFermataNelRidotto(cssDi(p))) rossi.push(`${rel}:${f.riga}  ${f.selettore} { ${f.dichiarazione} }`);
+  }
+  assert.deepEqual(rossi, []);
+});
+
+test('la sentinella riconosce indicatori d\'attesa, decorative e fermate nel movimento ridotto', () => {
+  const css = `
+    .gira { animation: g calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite; }
+    .pulsa { animation: p calc(1s * var(--sn-motion, 1)) ease infinite; }
+    .una { animation: u calc(1s * var(--sn-motion, 1)) forwards; }
+    @media (prefers-reduced-motion: reduce) {
+      .gira, .pulsa { animation: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .gira { animation-duration: calc(2s * var(--sn-motion, 1)); } }`;
+  assert.deepEqual(animazioniInfinite(css).map((a) => [a.nome, a.attesa]), [['g', true], ['p', false]]);
+  assert.deepEqual(durateSenzaMotion(css), []);
+  assert.deepEqual(attesaFermataNelRidotto(css).map((f) => [f.riga, f.dichiarazione]), [
+    [6, 'animation: none'],
+    [8, 'animation-duration: calc(2s * var(--sn-motion, 1))'],
+  ]);
+  assert.deepEqual(attesaFermataNelRidotto(`
+    .gira { animation: g calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite; }
+    @media (prefers-reduced-motion: reduce) { .gira { animation-duration: calc(2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); } }`), []);
+});
+
 // Morbido o immediato lo decide solo lei: una copia locale che legge il sistema e non le Preferenze (#2786.2), o il
 // contrario, scrive 'smooth' a mano anche dentro una condizione.
 export const scorrimentoAMano = (riga) => !/scrollBehavior\(/.test(riga)
