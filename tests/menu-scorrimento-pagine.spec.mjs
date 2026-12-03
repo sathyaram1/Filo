@@ -64,11 +64,25 @@ const scorsa = (page) => page.evaluate(() => {
   const chi = document.querySelector('[data-scorre-prova]');
   return chi.scrollTop - Number(chi.dataset.scorreDa);
 });
-// Lo scorrimento dell'utente ha un gesto davanti, la rotella: quello senza gesto non chiude niente (#2798.1).
-const scorriAncora = (page) => page.evaluate(() => {
-  document.querySelector('[data-scorre-prova]').dispatchEvent(new WheelEvent('wheel', { deltaY: 200, bubbles: true }));
-  window.__scorri(200);
-});
+// Lo scorrimento dell'utente ha un gesto davanti (#2798.1): la rotella vera, sul contenitore e fuori dal menu.
+async function scorriAncora(page, menu) {
+  const fuori = await menu.boundingBox();
+  const p = await page.evaluate((fuori) => {
+    const chi = document.querySelector('[data-scorre-prova]');
+    const r = chi === document.scrollingElement ? { left: 0, top: 0, right: innerWidth, bottom: innerHeight } : chi.getBoundingClientRect();
+    const nelMenu = (x, y) => fuori && x >= fuori.x - 4 && x <= fuori.x + fuori.width + 4 && y >= fuori.y - 4 && y <= fuori.y + fuori.height + 4;
+    for (let y = Math.max(0, r.top) + 10; y < Math.min(innerHeight, r.bottom) - 5; y += 20) {
+      for (let x = Math.max(0, r.left) + 10; x < Math.min(innerWidth, r.right) - 5; x += 30) {
+        const n = document.elementFromPoint(x, y);
+        if (n && chi.contains(n) && !nelMenu(x, y)) return { x, y };
+      }
+    }
+    return null;
+  }, fuori);
+  expect(p, 'un punto del contenitore fuori dal menu').not.toBeNull();
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.wheel(0, 200);
+}
 
 // Il menu resta dopo lo scorrimento dell'apertura, e se ne va a quello dopo.
 async function restaPoiSiChiude(page, menu) {
@@ -77,7 +91,7 @@ async function restaPoiSiChiude(page, menu) {
   expect(await scorsa(page), 'la pagina è scorsa davvero all\'apertura').toBeGreaterThan(100);
   await attesa(page, 350);
   await expect(menu).toBeVisible();
-  await scorriAncora(page);
+  await scorriAncora(page, menu);
   await expect(menu).toBeHidden();
 }
 
