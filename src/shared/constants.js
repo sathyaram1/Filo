@@ -3439,8 +3439,10 @@
   }
 
   const SAVED_PAGES_LIMIT = 1000;
-  // Il nome di una categoria di «Aperti per dopo» scritto a mano: il campo lo ferma qui, il main rifiuta oltre.
-  const CATEGORY_NAME_MAX = 100;
+  // Le pagine tolte da «Aperti per dopo» che si ritrovano (#844.1): mesi di rimozioni, e chi esce lo si dice. La
+  // miniatura (fino a 60 KB) resta alle più recenti: centinaia peserebbero megabyte nel file dei dati.
+  const SAVED_PAGES_TOLTE_LIMIT = 500;
+  const SAVED_PAGES_TOLTE_MINIATURE = 50;
   // §3.2 ricerca semantica: dimensione del vettore di indicizzazione
   // (Matryoshka: 256 dim = buon compromesso qualità/peso), quantizzato a int8.
   // L'archivio delle schede non ha tetti (patterns/un-archivio-che-cresce-sta-in-file-suoi-a-sole-aggiunte.md).
