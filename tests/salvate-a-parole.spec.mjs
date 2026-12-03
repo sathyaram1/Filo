@@ -220,7 +220,7 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
     await chiedi(page, 'no, rimettila');
     await expect.poll(() => salvate(app), { timeout: 20_000 }).toEqual(['p1', 'p2', 'p3']);
     const chiamate = await chiamateAlModello(app);
-    const trovate = esitoDelloStrumento(chiamate[chiamate.length - 2]);
+    const trovate = esitoDelloStrumento(chiamate[chiamate.length - 1]);
     expect(trovate).toContain('tolte di recente');
     expect(trovate).toContain('[p1] Pasta alla carbonara classica romana');
     await expect(page.locator('.dash-activity-row', { hasText: 'Rimessa in «Aperti per dopo»' })).toHaveCount(1, { timeout: 10_000 });
