@@ -176,6 +176,7 @@
     }
     try { stackEntry?.unregister?.(); } catch (_) {}
     stackEntry = null;
+    togliAdattaCasella();
     try { root._filoSpiegazioni?.(); } catch (_) {}
     root.remove();
     root = null;
@@ -333,6 +334,7 @@
       }
       testoDiAltri = false;
       ta.value = '';
+      adattaCasella(form, ta);
       if (gettoni) gettoni.svuota();
       allegati = { immagini: [], riferimenti: [] };
       disegnaAllegati();
@@ -402,6 +404,12 @@
     ta.addEventListener('focus', () => { if (!ridottoDallUtente) expand({ ai: false }); });
     ta.addEventListener('pointerdown', (e) => { if (e.isTrusted && collapsed) expand({ ai: false }); });
     ta.addEventListener('input', (e) => { if (collapsed && (e.isTrusted || !ridottoDallUtente)) expand({ ai: false }); });
+    ta.addEventListener('input', () => adattaCasella(form, ta));
+    ta.addEventListener('focus', () => adattaCasella(form, ta));
+    togliAdattaCasella();
+    const suRidimensiona = () => { if (ta.isConnected) adattaCasella(form, ta); };
+    window.addEventListener('resize', suRidimensiona);
+    togliAdattaCasella = () => window.removeEventListener('resize', suRidimensiona);
 
     docClickHandler = (e) => {
       if (!root || collapsed || nascosto) return;
@@ -746,6 +754,40 @@
   let allegati = { immagini: [], riferimenti: [] };
   let gettoni = null;
   let togliRilascioScheda = () => {};
+  let togliAdattaCasella = () => {};
+
+  // La richiesta si legge mentre si scrive (#256.15, #933.3): la casella cresce fino al tetto del foglio di stile, e
+  // microfono e invio vanno sotto se accanto resterebbe stretta o nasconderebbe di più; a parità non si salta.
+  const CASELLA_MIN_PX = 180;
+  function adattaCasella(form, ta) {
+    // Nascosta non si misura: larga zero, sembrerebbe stretta. Si rimisura quando torna (focus, input, resize).
+    if (!form || !ta || !ta.isConnected || !ta.getClientRects().length) return;
+    const prova = (sotto) => {
+      form.classList.toggle('sn-sidebar-sotto', sotto);
+      // Misurata senza barra: con la barra accesa la riga è più corta, e l'altezza presa così lasciava una riga vuota.
+      ta.style.overflowY = 'hidden';
+      Popup?.autoGrow?.(ta);
+      ta.style.overflowY = '';
+      const cs = getComputedStyle(ta);
+      const testo = ta.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      return { stretta: testo < CASELLA_MIN_PX, nascosto: Math.max(0, ta.scrollHeight - ta.clientHeight) };
+    };
+    const scegli = () => {
+      const era = form.classList.contains('sn-sidebar-sotto');
+      const accanto = prova(false);
+      if (accanto.stretta) { prova(true); return; }
+      if (!accanto.nascosto) return;
+      const sotto = prova(true);
+      if (sotto.nascosto < accanto.nascosto) return;
+      if (sotto.nascosto === accanto.nascosto && era) return;
+      prova(false);
+    };
+    // La casella che cresce ruba spazio alla conversazione dal fondo: l'ultima risposta letta resta in vista.
+    const conv = root?.querySelector('.sn-sidebar-conv');
+    const inFondo = !!conv && conv.scrollHeight - conv.scrollTop - conv.clientHeight < 2;
+    scegli();
+    if (inFondo) conv.scrollTop = conv.scrollHeight;
+  }
   // Un elemento di Filo trascinato in chat (#1331, filo_design): titolo in grassetto, contenuto in hover e per il
   // modello. Lo scrive chi trascina (src/pages/manage/manageDomande.js), e il contenuto lo dà il main (#2300).
   const conTipoRiferimento = (dt) => !!global.SN_TRASCINO_INTERNO?.porta(dt, 'riferimento');
