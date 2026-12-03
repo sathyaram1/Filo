@@ -106,16 +106,17 @@
       document.body.appendChild(n);
     }
     n.textContent = testo;
+    n.title = testo;
     n.classList.toggle('con-azione', !!azione);
+    let tempo = null;
     if (azione) {
       const b = el('button', 'dash-flash-azione', azione.etichetta);
       b.type = 'button';
-      b.addEventListener('click', () => { n.classList.remove('vista'); clearTimeout(avvisoTimer); azione.fai(); }, { once: true });
+      b.addEventListener('click', () => { if (tempo) tempo.chiudi(); azione.fai(); }, { once: true });
       n.appendChild(b);
     }
     n.classList.add('vista');
-    clearTimeout(avvisoTimer);
-    avvisoTimer = setTimeout(() => n.classList.remove('vista'), (azione && azione.durata) || 2600);
+    tempo = global.SN_AVVISI.aTempo(n, (azione && azione.durata) || 2600, () => n.classList.remove('vista'), { pulsante: !!azione });
   }
 
   // ===== Sveglie e timer =====
