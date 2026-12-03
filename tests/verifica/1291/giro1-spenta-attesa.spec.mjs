@@ -117,7 +117,7 @@ test('r1 un\'attesa salvata fuori dai limiti vale quanto dicono le Preferenze, n
   await shell.locator(`.tab[data-id="${rossa}"]`).click();
   await expect.poll(async () => (await stato(app)).attiva, { timeout: 5000 }).toBe(rossa);
   await new Promise((r) => setTimeout(r, 400));
-  const blu = (await stato(app)).tabs.find((x) => x.url.startsWith('filo://preferences/')).id;
+  const blu = (await stato(app)).tabs.find((x) => /^http/.test(x.url) && x.id !== rossa).id;
   await shell.locator('#tab-new').hover();
   await new Promise((r) => setTimeout(r, 800));
   await shell.locator(`.tab[data-id="${blu}"]`).hover();
