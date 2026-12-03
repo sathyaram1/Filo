@@ -168,6 +168,8 @@ test('chiusura in blocco, riavvio, tre Ctrl+Shift+T: la fila torna X, Y, Z', asy
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.closeAllTabs());
     await expect.poll(() => app.evaluate(async () => (await globalThis.SN_ARCHIVED_TABS.list()).length), { timeout: 8_000 }).toBeGreaterThanOrEqual(3);
     app = await riavvia(app, userData);
+    await expect.poll(async () => (await info(app)).activeUrl, { timeout: 30_000 }).toContain('filo://newtab/');
+    await new Promise((r) => setTimeout(r, 1500));
     const web = (urls) => urls.filter((u) => [x, y, z].includes(u));
     for (let i = 1; i <= 3; i++) {
       await riapri(app);
