@@ -1262,6 +1262,17 @@
     return salvataggioInCorso;
   }
 
+  // Alt+S a raffica (#1283): un secondo tasto mentre questa scheda è salvata o la sta salvando la chiude subito, e il
+  // main salva quella che resta davanti. Torna false se qui non c'è un salvataggio da far passare.
+  let confermaPropria = null;
+  let chiudiSubito = false;
+  function passaAvanti() {
+    if (!salvataggioInCorso) return false;
+    if (confermaPropria) confermaPropria(false);
+    else chiudiSubito = true;
+    return true;
+  }
+
   // La miniatura è della pagina: l'Aiuto aperto sopra non ci finisce dentro.
   function nascondiPannelli() {
     const aperti = [...document.querySelectorAll('.sn-sidebar')].filter((el) => el.style.visibility !== 'hidden');
