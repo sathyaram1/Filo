@@ -190,3 +190,31 @@ test('scaduto da un pezzo: niente suoneria, un bip al minuto, la carta dice da q
   await expect(carta).toHaveCount(0, { timeout: 5_000 });
   await expect(shell.locator('#ring-indicator')).toBeHidden({ timeout: 5_000 });
 });
+
+// #1877 — i campi di Avanzate, non solo le parole: i minuti scritti lì arrivano alla frase e alla suoneria vera.
+test('i minuti scritti in Avanzate arrivano alla frase della suoneria e alla suoneria che suona', async ({ app, shell, openTab }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const pref = await openTab('filo://preferences/preferences.html');
+  await pref.waitForSelector('#suoneriaMinuti', { state: 'attached' });
+  await pref.locator('#suoneriaMinuti').scrollIntoViewIfNeeded();
+  await pref.fill('#suoneriaMinuti', '2');
+  await pref.locator('#suoneriaMinuti').dispatchEvent('change');
+  await pref.fill('#suoneriaBipMinuti', '0');
+  await pref.locator('#suoneriaBipMinuti').dispatchEvent('change');
+  await expect.poll(async () => (await impostazioni(app)).suoneriaDurata).toEqual({ minuti: 2, bipMinuti: 0 });
+  await expect(pref.locator('#suoneriaDurataTesto')).toContainText('2 minuti');
+  await expect(pref.locator('#suoneriaDurataTesto')).not.toContainText('bip al minuto per');
+
+  await registraSuoni(shell);
+  // Scaduto da 3 minuti: con 10 minuti di serie suonerebbe ancora, con i 2 scritti in Avanzate tace.
+  await app.evaluate(async () => {
+    const da = new Date(Date.now() - 3 * 60000).toISOString();
+    await globalThis.SN_STORAGE.setRaw('filo_timers', [{ id: 't-av', kind: 'timer', label: 'Pasta', createdAt: da, endsAt: da, ringing: true, suonaDa: da }]);
+  });
+  await expect(shell.locator('#ring-indicator')).toBeVisible({ timeout: 10_000 });
+  await shell.waitForTimeout(3000);
+  expect(await shell.evaluate(() => window.__suoni), 'calmata dai minuti di Avanzate: niente suoneria né bip').toEqual([]);
+  await shell.locator('#ring-indicator').click();
+  await expect(shell.locator('#ring-indicator')).toBeHidden({ timeout: 5_000 });
+});
