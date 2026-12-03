@@ -79,7 +79,8 @@ Gestione).
   pericoloso, la pillola dello schermo intero, la proposta dell'email, e dalla shell il file del pannello degli
   scaricamenti. La sentinella vuole la griglia in ogni chiamante di `showPopupMenu`; fuori solo il menu di riserva,
   che dà le azioni del browser quando quello di Filo non parte. Un menu della shell non si disegna nel pannello: la
-  finestra del menu sta sopra la pagina.
+  finestra del menu sta sopra la pagina. Lì il tasto destro risponde in ogni stato del file, con le azioni dei pulsanti
+  della riga (una lista sola, `azioniRiga`) e il nome sensato a file arrivato (#2555.7).
 - I valori della dimensione della pagina sono gli scatti di Ctrl +/− (`scatti` in `src/shared/zoomPagina.js`).
 - Prove: `tests/menu-a-icone.spec.mjs`, `tests/menu-linguetta-icone.spec.mjs`, `tests/menu-voci-scritte.spec.mjs`.
 
