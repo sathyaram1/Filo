@@ -147,13 +147,18 @@
     },
     CERCA_SALVATE: {
       via: ['scheda', 'salvate'], risultato: true,
-      description: 'cerca in «Aperti per dopo»; vuoto: tutte.',
-      properties: { cerca: S() }, required: [],
+      description: 'cerca in «Aperti per dopo»; vuoto: tutte. tolte: fra quelle tolte di recente.',
+      properties: { cerca: S(), tolte: B() }, required: [],
     },
     APRI_SALVATA: {
       via: ['scheda', 'apri_salvata'],
       description: 'apre una pagina salvata e la toglie dalla lista (tieni: resta).',
       properties: { id: S(), tieni: B() }, required: ['id'],
+    },
+    TOGLI_SALVATA: {
+      via: ['scheda', 'togli_salvata'],
+      description: 'toglie una pagina da «Aperti per dopo» (va fra le tolte di recente); rimetti: la rimette in lista.',
+      properties: { id: S(), rimetti: B() }, required: ['id'],
     },
     ZOOM_PAGINA: {
       via: ['scheda', 'zoom'],
