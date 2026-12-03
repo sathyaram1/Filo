@@ -96,6 +96,9 @@
   // pronta, e un invio chiesto intanto aspetta che lo siano tutte.
   let inArrivo = [];
   let aspettaInvio = false;
+  // #870.1 — le carte della home trascinate nel campo: `{ titolo, testo, carta }`, un gettone ciascuna accanto alle
+  // immagini. Il contenuto si rilegge dalla carta all'invio (src/shared/riferimentiChat.js per la forma).
+  let riferimenti = [];
   // Le impostazioni come le ha la home: la pausa della ricerca e le lettere del doppio tocco le leggono da qui.
   let impostazioniHome = null;
   // Nel campo è entrato testo incollato o trascinato: il main lo tratta come testo di altri (#592.2).
