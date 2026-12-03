@@ -437,6 +437,8 @@ try { $ingresso = New-Object System.IO.StreamReader([Console]::OpenStandardInput
 $ultimo = ''
 $btPrima = $null
 $nomiPrima = $null
+$fisiche = @{}
+$schedeViste = $null
 $giri = 0
 while ($true) {
   $giri += 1
