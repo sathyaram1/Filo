@@ -11,7 +11,7 @@ import { paginaDellAiuto, statoDi } from './helpers/riquadri.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { apriImpostazioni, strumentiSalvati } from './helpers/strumentiEditor.mjs';
+import { EDITOR, apriDocConStrumenti, apriImpostazioni, seminaStrumenti, strumentiSalvati } from './helpers/strumentiEditor.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(APP_ROOT, 'tests', '.shots');
@@ -270,4 +270,144 @@ test('una combinazione già data a uno strumento dell\'Editor si rifiuta per Tra
   const errore = pref.locator('#scorciatoieFilo .sc-riga[data-azione="translate-selection"] .sc-errore');
   await expect(errore).toContainText('fra gli strumenti dell\'Editor');
   expect((await scelte(app))['translate-selection'] || '').toBe('');
+});
+
+// #1265 — i sei difetti rimasti dopo #842.
+const erroreDellaRiga = (page, id) => page.locator(`#scorciatoieFilo .sc-riga[data-azione="${id}"] .sc-errore`);
+const ripristinaDellaRiga = (page, id) => page.locator(`#scorciatoieFilo .sc-riga[data-azione="${id}"] .sc-ripristina`);
+
+test('#1265: rimesse tutte di serie, quella il cui tasto lo tiene un\'azione rimasta lo dice, a parole e in Preferenze', async ({ app, openTab }) => {
+  expect((await chiedi(app, 'Spiega: Alt+Shift+E')).executed).toBe(true);
+  expect((await chiedi(app, 'Traduci: Alt+E')).executed).toBe(true);
+  await seminaStrumenti(app, ['word-count'], { 'word-count': { shortcut: 'Alt+T' } });
+  // Il main segue gli strumenti: Alt+T ora è dello strumento, e Traduci non ci può tornare.
+  await expect.poll(() => app.evaluate(() => globalThis.SN_TASTI.rifiutoScorciatoiaFilo('translate-selection', 'Alt+T')?.tipo || '')).toBe('presa');
+
+  const page = await openTab(PREFERENZE);
+  await expect(tastiDellaRiga(page, 'explain-selection')).toHaveText('Alt+Shift+E');
+  await page.locator('#scorciatoieRipristina').click();
+  await expect(erroreDellaRiga(page, 'translate-selection')).toContainText('strumenti dell\'Editor');
+  await expect(erroreDellaRiga(page, 'explain-selection')).toContainText('già la scorciatoia di «Traduci»');
+  await expect(tastiDellaRiga(page, 'explain-selection')).toHaveText('Alt+Shift+E');
+  // Niente è cambiato davvero: accanto al pulsante non compare «Salvato».
+  await expect(page.locator('#scorciatoieHint')).not.toHaveClass(/sn-show/);
+  mkdirSync(SHOTS, { recursive: true });
+  await page.locator('#sec-scorciatoie').screenshot({ path: join(SHOTS, 'scorciatoie-1265-ripristino.png') });
+
+  const r = await chiedi(app, 'tutte di serie');
+  expect(r.executed).toBe(true);
+  const detto = JSON.stringify(r.output);
+  expect(detto).toContain('«Spiega»: Alt+E è già la scorciatoia di «Traduci»');
+  expect(detto).toContain('«Traduci»: Alt+T è già in uso');
+  expect(await scelte(app)).toMatchObject({ 'explain-selection': 'Alt+Shift+E', 'translate-selection': 'Alt+E' });
+});
+
+test('#1265: mentre una riga aspetta i tasti, il primo clic su un\'altra riga o sul suo ↺ fa la sua cosa', async ({ app, openTab }) => {
+  expect((await chiedi(app, 'Spiega: Alt+Shift+E')).executed).toBe(true);
+  const page = await openTab(PREFERENZE);
+  await expect(tastiDellaRiga(page, 'explain-selection')).toHaveText('Alt+Shift+E');
+  const riga = (id) => page.locator(`#scorciatoieFilo .sc-riga[data-azione="${id}"]`);
+
+  await tastiDellaRiga(page, 'translate-selection').click();
+  await expect(riga('translate-selection')).toHaveClass(/sc-registra/);
+  await tastiDellaRiga(page, 'save-for-later').click();
+  await expect(riga('save-for-later')).toHaveClass(/sc-registra/);
+  await expect(riga('translate-selection')).not.toHaveClass(/sc-registra/);
+  await premi(app, 'U', ['control', 'shift']);
+  await expect(tastiDellaRiga(page, 'save-for-later')).toHaveText('Ctrl+Shift+U');
+  await expect.poll(async () => (await scelte(app))['save-for-later']).toBe('Ctrl+Shift+U');
+
+  await tastiDellaRiga(page, 'translate-selection').click();
+  await expect(riga('translate-selection')).toHaveClass(/sc-registra/);
+  await ripristinaDellaRiga(page, 'explain-selection').click();
+  await expect(tastiDellaRiga(page, 'explain-selection')).toHaveText('Alt+E');
+  await expect.poll(async () => (await scelte(app))['explain-selection'] || '').toBe('');
+});
+
+test('#1265: con un rifiuto sotto, il ↺ della riga resta in fila con gli altri; Ctrl+Invio si rifiuta col motivo', async ({ app, openTab }) => {
+  expect((await chiedi(app, 'Spiega: Alt+Shift+E')).executed).toBe(true);
+  expect((await chiedi(app, 'Traduci: Alt+Shift+T')).executed).toBe(true);
+  const page = await openTab(PREFERENZE);
+  await expect(tastiDellaRiga(page, 'translate-selection')).toHaveText('Alt+Shift+T');
+  const xDelRipristino = async (id) => (await ripristinaDellaRiga(page, id).boundingBox()).x;
+  const prima = await xDelRipristino('explain-selection');
+  expect(Math.abs(prima - await xDelRipristino('translate-selection'))).toBeLessThan(1);
+
+  await tastiDellaRiga(page, 'translate-selection').click();
+  await premi(app, 'T', ['control']);
+  await expect(erroreDellaRiga(page, 'translate-selection')).toContainText('apre una scheda nuova');
+  expect(Math.abs(await xDelRipristino('translate-selection') - await xDelRipristino('explain-selection'))).toBeLessThan(1);
+  expect(Math.abs(await xDelRipristino('explain-selection') - prima)).toBeLessThan(1);
+  // Il messaggio sta tutto nella pagina, a capo se serve.
+  const err = await erroreDellaRiga(page, 'translate-selection').boundingBox();
+  const lista = await page.locator('#scorciatoieFilo').boundingBox();
+  expect(err.x + err.width).toBeLessThanOrEqual(lista.x + lista.width + 1);
+  mkdirSync(SHOTS, { recursive: true });
+  await page.locator('#sec-scorciatoie').screenshot({ path: join(SHOTS, 'scorciatoie-1265-ripristino-in-fila.png') });
+
+  await premi(app, 'Enter', ['control']);
+  await expect(erroreDellaRiga(page, 'translate-selection')).toContainText('invia nelle pagine di Filo');
+  await page.keyboard.press('Escape');
+  const r = await chiedi(app, 'Traduci: Ctrl+Invio');
+  expect(r.executed).toBe(false);
+  expect(r.output.error).toContain('invia nelle pagine di Filo');
+  expect((await scelte(app))['translate-selection']).toBe('Alt+Shift+T');
+});
+
+test('#1265: F1 per l\'Aiuto si accetta e apre l\'Aiuto; F5 si rifiuta dicendo che ricarica nei browser', async ({ app, openTab, testServer }) => {
+  const pref = await openTab(PREFERENZE);
+  await tastiDellaRiga(pref, 'open-help-sidebar').click();
+  await premi(app, 'F5');
+  await expect(erroreDellaRiga(pref, 'open-help-sidebar')).toContainText('ricarica la pagina');
+  await expect(erroreDellaRiga(pref, 'open-help-sidebar')).not.toContainText('mentre scrivi');
+  await premi(app, 'F1');
+  await expect(tastiDellaRiga(pref, 'open-help-sidebar')).toHaveText('F1');
+  await expect.poll(async () => (await scelte(app))['open-help-sidebar']).toBe('F1');
+  mkdirSync(SHOTS, { recursive: true });
+  await pref.locator('#sec-scorciatoie').screenshot({ path: join(SHOTS, 'scorciatoie-1265-f1.png') });
+
+  const page = await testServer.openReady(openTab, TESTO);
+  await page.locator('#testo').click();
+  await premi(app, 'F1');
+  await expect((await paginaDellAiuto(app, page)).locator('.sn-sidebar')).toBeVisible({ timeout: 8000 });
+
+  const rifiutata = await chiedi(app, 'Spiega: F12');
+  expect(rifiutata.executed).toBe(false);
+  expect(rifiutata.output.error).toContain('strumenti per sviluppatori');
+  expect((await chiedi(app, 'Spiega: F8')).executed).toBe(true);
+  await expect.poll(async () => (await scelte(app))['explain-selection']).toBe('F8');
+});
+
+test('#1265: uno strumento dell\'Editor su F2, premuto o scritto, parte con F2; F5 si rifiuta col suo motivo', async ({ app, openTab }) => {
+  const page = await openTab(EDITOR);
+  await apriDocConStrumenti(app, page, ['word-count']);
+  await apriImpostazioni(page, 'word-count');
+  await page.locator('#cfgShortcut').focus();
+  await premi(app, 'F5');
+  await expect(page.locator('#cfgShortcutTaken')).toContainText('ricarica la pagina');
+  await expect(page.locator('#cfgShortcutHint')).toBeHidden();
+  await premi(app, 'F2');
+  await expect(page.locator('#cfgShortcut')).toHaveValue('F2');
+  await expect(page.locator('#cfgShortcutTaken')).toBeHidden();
+  await page.click('#cfgSave');
+  await expect(page.locator('#overlay')).toBeHidden();
+  await expect.poll(async () => ((await strumentiSalvati(app))?.config?.['word-count'] || {}).tasto).toBe('|F2');
+
+  await page.click('#doc');
+  await premi(app, 'F2');
+  await expect(page.locator('#overlay')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#overlay')).toBeHidden();
+
+  // Scritta a mano: la stessa regola.
+  await apriImpostazioni(page, 'word-count');
+  await page.fill('#cfgShortcut', 'F12');
+  await page.click('#cfgSave');
+  await expect(page.locator('#cfgShortcutTaken')).toContainText('strumenti per sviluppatori');
+  await page.fill('#cfgShortcut', 'F2');
+  await page.click('#cfgSave');
+  await expect(page.locator('#overlay')).toBeHidden();
+  await page.click('#doc');
+  await page.keyboard.press('F2');
+  await expect(page.locator('#overlay')).toBeVisible();
 });

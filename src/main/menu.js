@@ -320,7 +320,27 @@ async function ripeti() {
 
 // ─── la barra ───────────────────────────────────────────────────────────────
 
-function template(piattaforma) {
+// Su Mac le voci di sistema col loro role fanno la cosa da sé, senza un click da intercettare: mentre si registra una
+// combinazione (#1265) diventano voci normali che rigirano il tasto alla pagina, e fuori dall'ascolto fanno quello del role.
+const etichettaMac = (accel) => globalThis.SN_TASTI.acceleratoreElectron(accel, 'darwin');
+const RUOLI_COL_TASTO = {
+  quit: [etichettaMac('Ctrl+Q'), () => require('electron').app.quit()],
+  hide: [etichettaMac('Ctrl+H'), 'hide:'],
+  hideOthers: [etichettaMac('Ctrl+Alt+H'), 'hideOtherApplications:'],
+  cut: [etichettaMac('Ctrl+X'), 'cut:'],
+  copy: [etichettaMac('Ctrl+C'), 'copy:'],
+  paste: [etichettaMac('Ctrl+V'), 'paste:'],
+  pasteAndMatchStyle: [etichettaMac('Ctrl+Alt+Shift+V'), 'pasteAndMatchStyle:'],
+  selectAll: [etichettaMac('Ctrl+A'), 'selectAll:'],
+  minimize: [etichettaMac('Ctrl+M'), 'performMiniaturize:'],
+};
+function senzaRuolo(voce, aFuoco) {
+  const [accelerator, fa] = RUOLI_COL_TASTO[voce.role];
+  const azione = typeof fa === 'function' ? fa : () => require('electron').Menu.sendActionToFirstResponder(fa);
+  return { label: voce.label, accelerator, click: oRegistra(accelerator, azione, true, aFuoco) };
+}
+
+function template(piattaforma, { registrando = false, aFuoco = contenutoAFuoco } = {}) {
   // La piattaforma si può passare: così la sentinella legge la barra VERA del
   // Mac anche mentre gira su Windows o Linux, dove quelle voci non si vedono.
   const MAC = (piattaforma || process.platform) === 'darwin';
@@ -429,31 +449,50 @@ function template(piattaforma) {
 
   const barra = [menuFilo, menuSchede, menuModifica, menuVista, menuFinestra, menuAiuto];
   for (const m of barra) {
-    for (const v of m.submenu || []) if (v.accelerator && typeof v.click === 'function') v.click = oRegistra(v.accelerator, v.click, MAC);
+    for (const v of m.submenu || []) if (v.accelerator && typeof v.click === 'function') v.click = oRegistra(v.accelerator, v.click, MAC, aFuoco);
+    if (MAC && registrando) m.submenu = m.submenu.map((v) => (RUOLI_COL_TASTO[v.role] ? senzaRuolo(v, aFuoco) : v));
   }
   return barra;
 }
 
+// La barra giusta per il momento: su Mac, mentre una pagina di Filo registra una combinazione, quella senza role.
+let barraInAscolto = false;
+function installaBarra(registrando) {
+  const { Menu } = require('electron');
+  barraInAscolto = registrando;
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template(undefined, { registrando })));
+  seguiAiuto();
+}
+function registrazioneCambiata(registrando) {
+  if (process.platform !== 'darwin' || registrando === barraInAscolto) return;
+  try { installaBarra(registrando); } catch (e) { console.warn('[Filo] barra dei menu non rifatta', e && e.message); }
+}
+
+// L'Aiuto spento (#841) non resta nel menu: la voce segue l'interruttore, anche nella barra rifatta.
+let ultimeImpostazioni = null;
+function seguiAiuto(s = ultimeImpostazioni) {
+  ultimeImpostazioni = s;
+  if (!s) return;
+  const voce = require('electron').Menu.getApplicationMenu()?.getMenuItemById('assistente-laterale');
+  if (voce) voce.visible = require('./services/interruttoreAiuto').acceso(s);
+}
+
 // Da chiamare una volta sola, dopo `app.whenReady()`.
 function installaMenuApplicazione() {
-  const { Menu, app } = require('electron');
+  const { app } = require('electron');
   try {
     app.setAboutPanelOptions({ applicationName: 'Filo', applicationVersion: app.getVersion() });
   } catch (_) {}
   try {
-    Menu.setApplicationMenu(Menu.buildFromTemplate(template()));
+    installaBarra(false);
   } catch (e) {
     console.warn('[Filo] barra dei menu non installata', e && e.message);
   }
-  // L'Aiuto spento (#841) non resta nel menu: la voce segue l'interruttore.
   try {
-    const segui = (s) => {
-      const voce = Menu.getApplicationMenu()?.getMenuItemById('assistente-laterale');
-      if (voce) voce.visible = require('./services/interruttoreAiuto').acceso(s);
-    };
+    const segui = (s) => { try { seguiAiuto(s); } catch (_) {} };
     globalThis.SN_STORAGE.getSettings().then(segui, () => {});
     require('./shim/storage').onChanged((changes) => { if (changes && changes.settings) segui(changes.settings.newValue); });
   } catch (_) {}
 }
 
-module.exports = { installaMenuApplicazione, template, annulla, ripeti, staScrivendo, oRegistra };
+module.exports = { installaMenuApplicazione, template, annulla, ripeti, staScrivendo, oRegistra, registrazioneCambiata };

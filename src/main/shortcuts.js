@@ -42,9 +42,26 @@ function comandoDaTasto(input, piattaforma = process.platform) {
 // della pagina (le quattro, schede, zoom, barra) devono arrivarle, o Ctrl+T aprirebbe
 // una scheda invece di dire perché non si può. Lo chiede solo una pagina di Filo, e scade da sé.
 const REGISTRA_PER_MS = 60_000;
+const chiRegistra = new Set();
+let scadenzaAscolto = null;
 function registraTasti(wc, attivo) {
   if (!wc) return;
   wc._filoRegistraTastiFino = attivo ? Date.now() + REGISTRA_PER_MS : 0;
+  if (attivo) chiRegistra.add(wc);
+  avvisaLaBarra();
+}
+// Su Mac la barra dei menu cambia mentre qualcuno registra (src/main/menu.js), e torna com'era anche se la pagina
+// che registrava se ne va senza dirlo.
+function avvisaLaBarra() {
+  for (const wc of chiRegistra) {
+    if (!staRegistrandoTasti(wc) || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) chiRegistra.delete(wc);
+  }
+  clearTimeout(scadenzaAscolto);
+  if (chiRegistra.size) {
+    scadenzaAscolto = setTimeout(avvisaLaBarra, REGISTRA_PER_MS + 1000);
+    if (scadenzaAscolto.unref) scadenzaAscolto.unref();
+  }
+  try { require('./menu').registrazioneCambiata(chiRegistra.size > 0); } catch (_) {}
 }
 function staRegistrandoTasti(wc) {
   return !!(wc && wc._filoRegistraTastiFino && wc._filoRegistraTastiFino > Date.now());

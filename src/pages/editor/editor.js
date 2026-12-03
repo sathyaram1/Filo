@@ -3825,7 +3825,7 @@
     chiediTasti(false);
   }
   window.addEventListener('keydown', (e) => {
-    if (!ascolto || e.target !== ascolto.el || !(e.ctrlKey || e.metaKey || e.altKey)) return;
+    if (!ascolto || e.target !== ascolto.el || !(e.ctrlKey || e.metaKey || e.altKey || TASTI.tastoFunzione(e))) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.isComposing || e.repeat) return;
@@ -3929,6 +3929,7 @@
     }
     if (r.tipo === 'sistema') return `${r.nome} se la prende il sistema operativo e non arriverebbe mai a questo modulo: scegline un'altra${perEsempio}.`;
     if (r.tipo === 'altgr') return `${r.nome} su Windows è anche AltGr, che scrive caratteri come € e @: scegline un'altra${perEsempio}.`;
+    if (r.tipo === 'browser') return TASTI.testoRifiutoFilo(r, TASTI.piattaforma()).replace(/\.$/, `${perEsempio}.`);
     if (r.tipo === 'simbolo') {
       return r.modificatore === 'Shift'
         ? `Con Shift il simbolo cambia, quindi ${r.nome} scritta così non partirebbe mai: premi la combinazione invece di scriverla, o scegline un'altra${perEsempio}.`

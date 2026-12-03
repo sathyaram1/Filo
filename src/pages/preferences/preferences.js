@@ -1738,45 +1738,56 @@
     if (!box || !T) return;
     scorciatoieSalvate = { ...((mappa && typeof mappa === 'object') ? mappa : {}) };
     T.usaScorciatoieFilo(scorciatoieSalvate);
-    // La riga in ascolto non si ridisegna sotto le dita: lo fa chi chiude l'ascolto.
-    if (registrando) return;
-    box.textContent = '';
+    // Le righe nascono una volta e si aggiornano sul posto: ricreate sotto il mouse, il clic che chiudeva l'ascolto
+    // di un'altra riga andava perso (#1265). La riga in ascolto la ridisegna chi chiude l'ascolto.
     for (const s of T.scorciatoieFilo()) {
-      const riga = document.createElement('div');
-      riga.className = `sc-riga${s.diSerie ? '' : ' sc-cambiata'}`;
-      riga.dataset.azione = s.id;
-
-      const nome = document.createElement('span');
-      nome.className = 'sc-nome';
-      nome.textContent = s.nome;
-
-      const tasti = document.createElement('button');
-      tasti.type = 'button';
-      tasti.className = 'sc-tasti';
-      tasti.title = 'Cambia';
+      if (registrando && registrando.id === s.id) continue;
+      const riga = rigaScorciatoia(s.id) || creaRigaScorciatoia(box, s);
+      riga.classList.toggle('sc-cambiata', !s.diSerie);
+      riga.classList.remove('sc-registra');
+      const tasti = riga.querySelector('.sc-tasti');
       tasti.setAttribute('aria-label', `${s.nome}: ${s.etichetta}. Premi per cambiarla`);
-      mostraTasti(tasti, s.etichetta);
-      tasti.addEventListener('click', () => avviaRegistrazione(s.id));
-      tasti.addEventListener('blur', () => { if (registrando && registrando.id === s.id) fermaRegistrazione(); });
-
+      // Anche i tasti disegnati restano quelli: il clic può essere cominciato su uno di loro.
+      if (tasti.dataset.etichetta !== s.etichetta) { mostraTasti(tasti, s.etichetta); tasti.dataset.etichetta = s.etichetta; }
       const serie = T.etichettaFilo(s.serie);
-      const rip = document.createElement('button');
-      rip.type = 'button';
-      rip.className = 'sc-ripristina';
-      rip.textContent = '↺';
+      const rip = riga.querySelector('.sc-ripristina');
       rip.title = `Rimetti ${serie}`;
       rip.setAttribute('aria-label', `Rimetti ${serie} per ${s.nome}`);
       rip.hidden = s.diSerie;
-      rip.addEventListener('click', () => salvaScorciatoia(s.id, s.serie));
-
-      const err = document.createElement('span');
-      err.className = 'sc-errore';
-      err.setAttribute('role', 'alert');
-      err.hidden = true;
-
-      riga.append(nome, tasti, rip, err);
-      box.appendChild(riga);
+      mostraErroreScorciatoia(s.id, '');
     }
+  }
+
+  function creaRigaScorciatoia(box, s) {
+    const riga = document.createElement('div');
+    riga.className = 'sc-riga';
+    riga.dataset.azione = s.id;
+
+    const nome = document.createElement('span');
+    nome.className = 'sc-nome';
+    nome.textContent = s.nome;
+
+    const tasti = document.createElement('button');
+    tasti.type = 'button';
+    tasti.className = 'sc-tasti';
+    tasti.title = 'Cambia';
+    tasti.addEventListener('click', () => avviaRegistrazione(s.id));
+    tasti.addEventListener('blur', () => { if (registrando && registrando.id === s.id) fermaRegistrazione(); });
+
+    const rip = document.createElement('button');
+    rip.type = 'button';
+    rip.className = 'sc-ripristina';
+    rip.textContent = '↺';
+    rip.addEventListener('click', () => salvaScorciatoia(s.id, s.serie));
+
+    const err = document.createElement('span');
+    err.className = 'sc-errore';
+    err.setAttribute('role', 'alert');
+    err.hidden = true;
+
+    riga.append(nome, tasti, rip, err);
+    box.appendChild(riga);
+    return riga;
   }
 
   // Il main tiene l'ascolto al più un minuto: finché la riga ascolta lo si rinnova.
@@ -1804,6 +1815,7 @@
   function attesaTasti(mods) {
     if (!registrando) return;
     const el = registrando.tasti;
+    delete el.dataset.etichetta;
     if (mods && mods.length) { mostraTasti(el, [...mods, '…'].join('+')); return; }
     el.textContent = '';
     const s = document.createElement('span');
@@ -1858,29 +1870,23 @@
   }
 
   async function salvaScorciatoia(id, accel) {
-    const T = window.SN_TASTI;
-    const no = T.rifiutoScorciatoiaFilo(id, accel);
-    if (no) { mostraErroreScorciatoia(id, T.testoRifiutoFilo(no)); return; }
-    await salvaMappaScorciatoie({ [id]: T.valoreDaSalvare(id, accel) }, id);
+    await salvaMappaScorciatoie({ [id]: window.SN_TASTI.valoreDaSalvare(id, accel) }, id);
   }
 
   async function salvaMappaScorciatoie(richiesto, id) {
     const T = window.SN_TASTI;
     await caricaModuliEditor();
     // «Ripristina» ne tocca quattro: quella che non può tornare di serie resta com'è, col perché sulla sua riga.
-    const dopo = Object.fromEntries(T.AZIONI_FILO.map((a) => {
-      const v = Object.prototype.hasOwnProperty.call(richiesto, a.id) ? richiesto[a.id] : scorciatoieSalvate[a.id];
-      return [a.id, v || a.serie];
-    }));
-    const cambio = {};
-    const rifiutate = [];
-    for (const [x, v] of Object.entries(richiesto)) {
-      const no = T.rifiutoScorciatoiaFilo(x, v || T.AZIONI_FILO.find((a) => a.id === x).serie, undefined, dopo);
-      if (no) rifiutate.push([x, T.testoRifiutoFilo(no)]);
-      else cambio[x] = v;
-    }
+    const esito = T.applicaScorciatoieFilo(richiesto);
+    const cambio = esito.valori;
+    const rifiutate = esito.rifiutate.map(([x, no]) => [x, T.testoRifiutoFilo(no)]);
     const mostraRifiutate = () => { for (const [x, testo] of rifiutate) mostraErroreScorciatoia(x, testo); };
-    if (!Object.keys(cambio).length) { if (registrando) fermaRegistrazione(); mostraRifiutate(); return; }
+    // «Salvato» solo se qualcosa cambia davvero: rimettere di serie chi lo è già non è un salvataggio.
+    if (!Object.keys(cambio).some((x) => (scorciatoieSalvate[x] || '') !== cambio[x])) {
+      if (registrando) fermaRegistrazione();
+      mostraRifiutate();
+      return;
+    }
     scorciatoieSalvate = { ...scorciatoieSalvate, ...cambio };
     if (registrando) fermaRegistrazione();
     else disegnaScorciatoie(scorciatoieSalvate);

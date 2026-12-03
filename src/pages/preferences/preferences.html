@@ -41,13 +41,13 @@
   <script src="filo://shared/creditiAvviso.js"></script>
   <style>
     /* Le scorciatoie di Filo (#842): i tasti hanno la forma di tasti veri, e la riga in ascolto si accende. */
-    .sc-lista { display: flex; flex-direction: column; gap: 2px; max-width: 620px; }
+    /* Colonne comuni alle righe (#1265): i ↺ stanno in fila, e il rifiuto va a capo invece di allargare i tasti. */
+    .sc-lista { display: grid; grid-template-columns: 150px minmax(140px, max-content) 28px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; max-width: 620px; }
     .sc-riga {
       display: grid;
-      grid-template-columns: 150px auto 28px;
-      justify-content: start;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
       align-items: center;
-      column-gap: 10px;
       padding: 4px 0;
     }
     .sc-nome { color: var(--sn-fg); }
@@ -95,6 +95,7 @@
     }
     .sc-ripristina:hover { color: var(--sn-fg); background: var(--sn-hover); }
     .sc-errore { grid-column: 2 / -1; color: var(--sn-error); font-size: 12px; margin-top: 2px; }
+    .sc-ripristina { justify-self: start; }
     /* Rifare un'intervista di benvenuto non cancella quella di prima: restano qui, rileggibili. */
     .onb-archive { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
     .onb-conv > summary {
