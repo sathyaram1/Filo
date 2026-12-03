@@ -1426,7 +1426,9 @@
     global.SN_AVVISI.chiudibile(el, opts.chiudi || (() => unmountToast(el)), opts.azioni);
     aggiungiX(el);
     tempi().segui(el);
-    toastHost().appendChild(el);
+    const host = toastHost();
+    host.appendChild(el);
+    if (el.dataset.snModale) sopraLoSchermoIntero(host);
     tempi().ripulisci();
     enforceToastCap();
     syncToastOverflow();
