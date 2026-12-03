@@ -666,7 +666,7 @@ try {
 // Prima degli script della pagina: un'immagine lasciata dove la pagina non la vuole va all'Aiuto (#1623). Il pannello
 // vive nel frame principale: da un riquadro, che Filo forse non l'ha ancora montato, le immagini lette passano dal main.
 try {
-  require(path.join(SHARED_DIR, 'tipiImmagine.js'));
+  require(path.join(__dirname, '..', 'shared', 'tipiImmagine.js'));
   const leggi = (f) => new Promise((ok) => {
     const r = new FileReader();
     r.onload = () => ok(typeof r.result === 'string' ? r.result : '');
