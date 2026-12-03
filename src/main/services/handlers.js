@@ -730,7 +730,6 @@ const handlerCtx = {
   avvisiFuoriPolitica: AvvisiFuoriPolitica,
   modelGate: Gate,
   handleAIRequest,
-  maybeCategorizeAsync,
   apriPaginaSalvata,
   searchArchivedTabs,
   archivioDaCancellare,
