@@ -68,7 +68,7 @@ test('il menu di Rinomina appena aperto su una pagina scorsa resta, e si chiude 
   await expect(menu.voce(VOCE).first()).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 
-  await page.evaluate(() => window.scrollBy({ top: 200, behavior: 'instant' }));
+  await scorriDaUtente(page);
   await expect(menu.principale).toHaveCount(0);
 });
 
