@@ -799,12 +799,14 @@
       c.pastiglie.forEach((p, i) => {
         const b = el('button', `dash-pastiglia${p.acceso ? ' acceso' : ''}`, p.etichetta);
         b.type = 'button';
-        b.setAttribute('aria-pressed', p.acceso ? 'true' : 'false');
-        b.title = p.acceso ? `${p.etichetta}: acceso` : `${p.etichetta}: spento`;
+        if (p.sistema) b.dataset.sistema = p.sistema;
+        b.setAttribute('aria-pressed', p.acceso == null ? 'mixed' : p.acceso ? 'true' : 'false');
+        if (p.inVolo) b.setAttribute('aria-busy', 'true');
+        b.title = `${p.etichetta}: ${statoPastiglia(p)}`;
         b.addEventListener('click', (e) => {
           e.stopPropagation();
           const cur = art._carta.pastiglie && art._carta.pastiglie[i];
-          if (cur) scriviImpostazione(cur.scrivi());
+          if (cur) usaPastiglia(cur);
         });
         riga.appendChild(b);
       });
