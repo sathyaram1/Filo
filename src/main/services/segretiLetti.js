@@ -195,21 +195,15 @@ function impronta(v) {
 // Fuori dal giro dei tasti: cercare i segreti in un documento lungo costa decine di millisecondi.
 function ricordaSuoi() {
   if (ricordoInAttesa) { clearTimeout(ricordoInAttesa); ricordoInAttesa = null; }
-  const G = globalThis.SN_GUARDIANO_STATICO;
-  const testi = [...daRicordare.values()];
+  const voci = [...daRicordare.values()];
   daRicordare.clear();
-  if (!G || !testi.length) return;
+  if (!voci.length) return;
   carica();
   let giaLetti = null;
   const ora = Date.now();
   let cambiato = false;
-  for (const t of testi) {
-    let trovati = [];
-    // Quanto copre la regola della sessione: anche la password scritta nuda, che il sito rimette con l'etichetta (#810.28).
-    try { trovati = G.segretiPossibili(t.replace(/\u0001/g, '\n')); } catch (_) {}
-    for (const x of trovati) {
-      const v = compatto(x && x.valore);
-      if (!v) continue;
+  for (const voce of voci) {
+    for (const v of pezziDi(voce)) {
       // Un codice letto prima che l'utente lo scrivesse resta letto, anche dopo un riavvio.
       if (!giaLetti) giaLetti = new Set(letti.tutti().map((y) => compatto(y.valore)));
       if (giaLetti.has(v)) continue;
