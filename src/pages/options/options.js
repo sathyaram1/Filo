@@ -936,7 +936,8 @@
     hint.textContent = hasDiscarded ? I18n.t('options_model_row_not_saved') : I18n.t('options_saved');
     hint.classList.toggle('sn-hint-warn', !!hasDiscarded);
     hint.classList.add('sn-show');
-    setTimeout(() => hint.classList.remove('sn-show'), hasDiscarded ? 3000 : 1500);
+    // La durata delle Preferenze e il puntatore, come ogni avviso (#1289).
+    hint._avviso = window.SN_AVVISI.aTempo(hint, hasDiscarded ? 3000 : 1500, () => hint.classList.remove('sn-show'));
   }
 
   async function testProvider(providerId, statusEl, btn) {
