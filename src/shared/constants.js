@@ -1440,12 +1440,12 @@
   const FATTORI_UNITA = '1 mi = 1.609 km, 1 ft = 0.3048 m, 1 in = 2.54 cm, 1 yd = 0.9144 m, 1 mi² = 2.59 km², 1 acre = 4046.86 m², 1 lb = 0.4536 kg, 1 oz = 28.35 g, 1 gal (US) = 3.785 L, 1 fl oz (US) = 29.57 mL, °C = (°F-32)*5/9';
   // Come si scrivono i numeri nel marker (#1260): la calcolatrice legge «3.000» come tremila e non dà un numero
   // per «3,141», che vale tre o tremila (calcMarkers.js, leggiNumero).
-  const NUMERI_NEL_MARKER = 'Dentro il marker i numeri hanno il punto decimale e nessun separatore delle migliaia (3000, non 3.000 né 3,000; 3.5, non 3,5); le percentuali col segno (150*20%, 150+10%).';
+  const NUMERI_NEL_MARKER = 'punto decimale, senza separatore delle migliaia (3000, non 3.000), percentuali come 150*20%';
   // La regola dei conti delle chat (home, Aiuto della pagina, chat dell'editor: #724.1, #724.5); `cerca` dice come
-  // quella chat trova una valuta che non è fra i cambi.
+  // quella chat trova una valuta che non è fra i cambi. Sta nella parte fissa della home: ogni parola pesa sul tetto.
   const CONTI_IN_CHAT = (cerca) =>
-    `Conti: ogni numero che esce da un'operazione lo scrivi come [[calc: <espressione>]] e Filo lo sostituisce col risultato esatto (+ - * / ^, %, parentesi, sqrt, log, ln, exp, abs, round, pi, e; un'operazione per marker). ${NUMERI_NEL_MARKER} ` +
-    `Le valute solo coi cambi di CAMBI («1 EUR = <tasso> <SIGLA>»): in euro [[calc: X/<tasso> | eur]] €, da euro [[calc: X*<tasso> | valuta]] <SIGLA>, fra due valute [[calc: X/<tasso di A>*<tasso di B> | valuta]] <SIGLA di B>, e di' di che giorno è il cambio. ${cerca}`;
+    `Conti: ogni numero che esce da un'operazione lo scrivi come [[calc: <espressione>]] e Filo lo sostituisce col risultato esatto (+ - * / ^, parentesi, sqrt, log, ln, exp, abs, round, pi, e; ${NUMERI_NEL_MARKER}; un'operazione per marker). ` +
+    `Le valute solo coi cambi di CAMBI: in euro [[calc: X/<tasso> | eur]] €, da euro [[calc: X*<tasso> | valuta]] <SIGLA>, fra due valute [[calc: X/<tasso di A>*<tasso di B> | valuta]] <SIGLA di B>, e di' di che giorno è il cambio. ${cerca}`;
   // Per i due controlli del correttore (#1655): il nome dell'app, che a metà frase sembra il filo da cucire scritto maiuscolo.
   const NOME_DI_FILO = 'Filo è il nome del browser in cui la persona scrive, e filo.red il suo sito: «Filo» con la maiuscola e filo.red non sono errori.';
   // La lingua che la pagina ha riconosciuto nel testo (#2756): una parola inglese corretta in italiano è una traduzione.
