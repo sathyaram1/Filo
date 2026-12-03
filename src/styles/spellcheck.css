@@ -306,7 +306,7 @@ html[data-sn-correttore="senza-errori"] *::spelling-error {
 .sn-spell-valori .sn-spell-valore.sn-cercando::after {
   content: '•••';
   letter-spacing: 1px;
-  animation: sn-valore-cerca calc(1100ms * var(--sn-motion, 1)) ease-in-out infinite;
+  animation: sn-valore-cerca calc(1100ms * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
 }
 @keyframes sn-valore-arriva {
   from { opacity: 0; transform: translate(-50%, calc(var(--sn-valore-y) - var(--sn-valore-via) * 3px)); }
