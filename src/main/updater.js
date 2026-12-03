@@ -268,6 +268,7 @@ function scaricaVerificata(u) {
   let gettone;
   try { gettone = new (require('electron-updater').CancellationToken)(); } catch (_) { gettone = undefined; }
   stato.gettone = gettone || null;
+  stato.annullato = false;
   return u.downloadUpdate(gettone);
 }
 
