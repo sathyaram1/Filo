@@ -2270,6 +2270,55 @@
     if (window.SN_TIPI_IMMAGINE?.eImmagine(file)) handleImageFile(file, percorso);
     else if (percorso) addPendingFile(percorso);
   }
+  // #870.1 — il riferimento di una carta com'è adesso: un timer non arriva fermo al momento del rilascio.
+  function aggiornato(r) {
+    const ora = r.carta ? self.SN_DASH_CARTE?.riferimentoCarta?.(r.carta) : null;
+    return (ora && self.SN_RIFERIMENTI_CHAT.forma(ora)) || r;
+  }
+  // Il titolo in grassetto, il contenuto al passaggio o al fuoco; nella barra anche la × per toglierlo.
+  function gettoneRiferimento(r, { togli = false } = {}) {
+    const chip = document.createElement('div');
+    chip.className = 'dash-file-chip dash-rif';
+    chip.tabIndex = 0;
+    const b = document.createElement('b');
+    b.textContent = r.titolo;
+    const anteprima = document.createElement('div');
+    anteprima.className = 'dash-rif-anteprima';
+    anteprima.setAttribute('role', 'tooltip');
+    anteprima.textContent = r.testo;
+    const rinfresca = () => { if (togli) anteprima.textContent = aggiornato(r).testo; };
+    chip.addEventListener('mouseenter', rinfresca);
+    chip.addEventListener('focus', rinfresca);
+    chip.append(b, anteprima);
+    if (togli) {
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'dash-img-remove dash-file-chip-togli';
+      rm.textContent = '×';
+      rm.setAttribute('aria-label', 'Togli dal messaggio');
+      rm.title = 'Togli';
+      rm.addEventListener('click', () => { riferimenti = riferimenti.filter((x) => x !== r); renderImagePreviews(); inputEl.focus(); });
+      chip.appendChild(rm);
+    }
+    return chip;
+  }
+  function aggiungiRiferimento(v) {
+    const r = self.SN_RIFERIMENTI_CHAT.forma(v);
+    if (!r) return false;
+    const carta = v && typeof v.carta === 'string' ? v.carta.slice(0, 200) : '';
+    // La stessa carta lasciata due volte resta una: è la stessa cosa.
+    if (!riferimenti.some((x) => (carta && x.carta === carta) || (x.titolo === r.titolo && x.testo === r.testo))) riferimenti.push({ ...r, carta });
+    renderImagePreviews();
+    inputEl.focus();
+    return true;
+  }
+  // Un riferimento che il main non conosce l'ha scritto altri (una pagina web): entra il suo testo, a vista.
+  function riferimentoNelCampo(dt) {
+    if (!self.SN_TRASCINO_INTERNO?.porta(dt, 'riferimento')) return false;
+    const { aVista, dati } = self.SN_TRASCINO_INTERNO.arriva(dt, 'riferimento');
+    dati.then((v) => { if (!aggiungiRiferimento(v)) testoNelCampo(aVista); });
+    return true;
+  }
   // #1623.1 — un'immagine presa da una pagina porta solo il suo indirizzo: la scarica il main, per conto della scheda
   // da cui è partita.
   function immagineDaPagina(dt) {
