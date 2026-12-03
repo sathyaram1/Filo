@@ -357,10 +357,10 @@
       const op = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.operazione(a) : '';
       if (op === 'elenca') return { icon: '📌', text: 'Letti i collegamenti della home' };
       if (op === 'ripiega' || op === 'riapri') return { icon: '📌', text: op === 'ripiega' ? 'Chat della home ripiegata' : 'Chat della home riaperta' };
-      // Una mossa che ha lasciato la barra com'era non si racconta come fatta: come «Sei già nella home», non conta.
+      // Una mossa che ha lasciato le app com'erano non si racconta come fatta: come «Sei già nella home», non conta.
       const gia = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.giaCosi(op, o) : '';
-      const cosa = gia || { aggiungi: 'Messo nella barra dei siti', togli: 'Tolto dalla barra dei siti', rinomina: 'Rinominato nella barra dei siti', sposta: 'Spostato nella barra dei siti' }[op];
-      return aPezzi('📌', [cosa || 'Barra dei siti', ...(nome ? [' · ', suo(nome)] : [])], gia ? { failed: true } : {});
+      const cosa = gia || { aggiungi: 'Messo fra le app della home', togli: 'Tolto dalle app della home', rinomina: 'Rinominato fra le app della home', sposta: 'Spostato fra le app della home' }[op];
+      return aPezzi('📌', [cosa || 'App della home', ...(nome ? [' · ', suo(nome)] : [])], gia ? { failed: true } : {});
     },
     CANCELLA_PAGINE: (a) => {
       const n = Number(a._output && a._output.cancellate) || 0;
