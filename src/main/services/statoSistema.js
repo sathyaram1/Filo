@@ -90,27 +90,47 @@ function batteriaLinux(radice = '/') {
   return sintesiBatterie(batterie, corrente);
 }
 
-// L'interfaccia della rotta predefinita, IPv4 prima e IPv6 poi.
-function interfacciaVersoFuori(radice = '/') {
-  let scelta = null;
-  const v4 = leggiFile(radice, 'proc', 'net', 'route');
-  for (const riga of (v4 || '').split('\n').slice(1)) {
+// Le interfacce delle rotte predefinite, dalla metrica più bassa, IPv4 prima e IPv6 poi.
+function interfacceVersoFuori(radice = '/') {
+  const ordina = (v) => [...new Set(v.sort((a, b) => a.metrica - b.metrica).map((x) => x.nome))];
+  const v4 = [];
+  for (const riga of (leggiFile(radice, 'proc', 'net', 'route') || '').split('\n').slice(1)) {
     const c = riga.trim().split(/\s+/);
     if (c.length < 8 || c[1] !== '00000000' || c[7] !== '00000000') continue;
     if (!(parseInt(c[3], 16) & 1)) continue;
-    const metrica = Number(c[6]) || 0;
-    if (!scelta || metrica < scelta.metrica) scelta = { nome: c[0], metrica };
+    v4.push({ nome: c[0], metrica: Number(c[6]) || 0 });
   }
-  if (scelta) return scelta.nome;
-  const v6 = leggiFile(radice, 'proc', 'net', 'ipv6_route');
-  for (const riga of (v6 || '').split('\n')) {
+  if (v4.length) return ordina(v4);
+  const v6 = [];
+  for (const riga of (leggiFile(radice, 'proc', 'net', 'ipv6_route') || '').split('\n')) {
     const c = riga.trim().split(/\s+/);
     if (c.length < 10 || !/^0{32}$/.test(c[0]) || c[1] !== '00' || c[9] === 'lo') continue;
     if (!(parseInt(c[8], 16) & 1)) continue;
-    const metrica = parseInt(c[5], 16) || 0;
-    if (!scelta || metrica < scelta.metrica) scelta = { nome: c[9], metrica };
+    v6.push({ nome: c[9], metrica: parseInt(c[5], 16) || 0 });
   }
-  return scelta ? scelta.nome : null;
+  return ordina(v6);
+}
+const interfacciaVersoFuori = (radice = '/') => interfacceVersoFuori(radice)[0] || null;
+
+// Le interfacce con una rotta attraverso un gateway (quella verso il server di una VPN, per esempio).
+function interfacceConGateway(radice = '/') {
+  const fuori = [];
+  for (const riga of (leggiFile(radice, 'proc', 'net', 'route') || '').split('\n').slice(1)) {
+    const c = riga.trim().split(/\s+/);
+    if (c.length >= 8 && (parseInt(c[3], 16) & 3) === 3 && !fuori.includes(c[0])) fuori.push(c[0]);
+  }
+  return fuori;
+}
+
+// Un adattatore virtuale (una VPN, tun o tap) non dice come si esce: vince la scheda fisica sotto di lui (#1114.1).
+function sceltaLinux(radice) {
+  const predefinite = interfacceVersoFuori(radice);
+  if (!predefinite.length) return null;
+  for (const iface of [...predefinite, ...interfacceConGateway(radice)]) {
+    const tipo = tipoInterfacciaLinux(radice, iface);
+    if (tipo) return { iface, tipo };
+  }
+  return { iface: predefinite[0], tipo: null };
 }
 
 function tipoInterfacciaLinux(radice, iface) {
