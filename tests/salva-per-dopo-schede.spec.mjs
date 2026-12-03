@@ -75,6 +75,8 @@ test('col <video> stesso a schermo intero (tasto del lettore) la conferma si ved
   const page = await testServer.openReady(openTab, PAGINA_VIDEO('Solo video'));
   await entraASchermoIntero(app, page, 'player');
   await dispatchAltS(app);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'tests/.shots/debug-video.png' });
   await confermaInCima(page);
 });
 
