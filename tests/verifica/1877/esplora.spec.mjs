@@ -41,8 +41,10 @@ test('calmata del tutto: niente suoni, carta e Ferma restano; screenshot', async
     window.SN_SOUNDS.ring = (t, v) => { window.__suoni.push(['ring', t, v]); return true; };
     window.SN_SOUNDS.bip = (t, v) => { window.__suoni.push(['bip', t, v]); return true; };
   });
+  await chiedi(app, 'durata suoneria', '1');
+  await chiedi(app, 'durata bip', '1');
+  await shell.waitForTimeout(500);
   await app.evaluate(async () => {
-    await globalThis.SN_STORAGE.updateSettings({ suoneriaDurata: { minuti: 1, bipMinuti: 1 } });
     const da = new Date(Date.now() - 5 * 60000);
     await globalThis.SN_STORAGE.setRaw('filo_timers', [{ id: 's1', kind: 'alarm', label: 'Pane', createdAt: da.toISOString(), endsAt: da.toISOString(), ringing: true, suonaDa: da.toISOString() }]);
   });
