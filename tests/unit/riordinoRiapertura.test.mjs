@@ -30,7 +30,7 @@ const ROSSO = 'rgb(200, 40, 40)';
 // Aperte blu → verde → rosso: per tinta l'ordine giusto è rosso → verde → blu. L'attiva è la blu, mai candidata.
 function gestore() {
   const tm = Object.create(TabManager.prototype);
-  const scheda = (id, url, identityColor) => ({ id, url, title: id, identityColor, scrollPct: 0, formDirty: false, view: {}, _dallaSessione: true });
+  const scheda = (id, url, identityColor) => ({ id, url, _salvataPer: url, title: id, identityColor, scrollPct: 0, formDirty: false, view: {}, _dallaSessione: true });
   tm.tabs = [scheda('blu', 'https://blu.example/', BLU), scheda('verde', 'https://verde.example/', VERDE), scheda('rosso', 'https://rosso.example/', ROSSO)];
   tm.activeId = 'blu';
   tm._riapertaAlle = Date.now() - 1000;
@@ -286,7 +286,7 @@ test('la sessione riaperta rimette a ogni scheda la sua lettura, e la pagina rip
       codaRiapertura: { accoda() {}, avanti() {}, finita: () => new Promise(() => {}) },
       activate() {}, _persistSession() {}, _maybeTriageOnReopen() {},
       openTab(url, opz) {
-        const t = { id: `t${viste.length}`, url, view: { webContents: {} }, scrollPct: 0, restoreScrollPct: opz.restoreScrollPct ?? null };
+        const t = { id: `t${viste.length}`, url, _salvataPer: url, view: { webContents: {} }, scrollPct: 0, restoreScrollPct: opz.restoreScrollPct ?? null };
         viste.push(opz.restoreScrollPct ?? null);
         tm.tabs.push(t);
         return t.id;
@@ -308,7 +308,7 @@ test('fin dove è arrivato il video va nella sessione e al giudizio, e resta del
   delete tm._gatherTriageInput;
   tm.setTabActivity('blu', { mediaPct: 41.6 });
   // Riaperta: la pagina riparte senza suonare, e un clic non azzera quello che era stato visto.
-  Object.assign(tm.tabs[1], { _mediaSalvata: 70, _salvataPer: tm.tabs[1].url });
+  Object.assign(tm.tabs[1], { _mediaSalvata: 70 });
   tm.setTabActivity('verde', { lastInteractionAt: Date.now() });
   tm.setTabActivity('rosso', { mediaPct: 0 });
   assert.deepEqual(tm.sessionState().visioni, [42, 70, null]);
@@ -319,6 +319,26 @@ test('fin dove è arrivato il video va nella sessione e al giudizio, e resta del
   tm.tabs[1].url = 'https://verde.example/altra';
   giudizio = await tm._gatherTriageInput(tm.tabs.slice(0, 2));
   assert.deepEqual(giudizio.map((g) => g.mediaPct), [null, null]);
+});
+
+// #349.4 — portata su un'altra pagina senza toccarla, la scheda riaperta salvava la pagina nuova come letta fin lì.
+test('la lettura salvata resta della sua pagina: su un’altra non va né al giudizio né nella sessione', async () => {
+  const tm = gestore();
+  delete tm._gatherTriageInput;
+  Object.assign(tm.tabs[1], { scrollPct: 0, _scrollIgnoto: true, _letturaSalvata: 47 });
+  // Da un archivio o da una copia: la posizione da rimettere a fine caricamento è la lettura finché la pagina non arriva.
+  Object.assign(tm.tabs[2], { scrollPct: 0, restoreScrollPct: 63 });
+  tm.tabs[1].url = 'https://verde.example/#commenti';
+  assert.deepEqual(tm.sessionState().letture, [null, 47, 63], 'l’ancora non cambia pagina');
+  tm.tabs[1].url = 'https://altro.example/pagina';
+  tm.tabs[2].url = 'https://rosso.example/altra';
+  assert.deepEqual(tm.sessionState().letture, [null, null, null]);
+  // La riaperta col riavvio non sa fin dove; l'altra dice la posizione vera della pagina nuova.
+  const giudizio = await tm._gatherTriageInput(tm.tabs.slice(1));
+  assert.deepEqual(giudizio.map((g) => g.scrollPct), [null, 0]);
+  // Tornata sulla pagina su cui era stata misurata, senza essere toccata, la lettura è di nuovo quella.
+  tm.tabs[1].url = 'https://verde.example';
+  assert.equal(tm.sessionState().letture[1], 47);
 });
 
 test('un’ora d’uso nel futuro mandata dalla pagina non resta sulla scheda', () => {

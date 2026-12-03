@@ -471,11 +471,23 @@ function ultimoSuono(tab) {
   return tab.audible && tab._suonaOra ? Date.now() : (tab.audioAt || 0);
 }
 
+// Lettura e visione portate da prima (sessione, archivio, copia) valgono solo sulla pagina per cui la scheda è nata:
+// portata altrove senza un gesto nella pagina, quella nuova non risulta letta fin lì (#349.4). L'ancora non cambia pagina.
+function sullaPaginaNata(tab) {
+  return typeof tab._salvataPer === 'string' && senzaAncora(indirizzoCanonico(tab._salvataPer)) === senzaAncora(indirizzoCanonico(tab.url));
+}
+// La lettura salvata, o ancora da rimettere a fine caricamento, o null: finché c'è, la posizione della pagina non conta.
+function letturaInSospeso(tab) {
+  if (!tab || !sullaPaginaNata(tab)) return null;
+  if (typeof tab._letturaSalvata === 'number') return tab._letturaSalvata;
+  return typeof tab.restoreScrollPct === 'number' ? tab.restoreScrollPct : null;
+}
 // Fin dove l'utente aveva letto, o null se non si sa. Una scheda riaperta col riavvio tiene quella salvata finché lui
 // non la tocca: la pagina riparte dall'inizio, o non torna al punto se è cambiata (#349.1).
 function letturaNota(tab) {
   if (!tab) return null;
-  if (typeof tab._letturaSalvata === 'number') return tab._letturaSalvata;
+  const sospesa = letturaInSospeso(tab);
+  if (sospesa != null) return sospesa;
   return typeof tab.scrollPct === 'number' && !tab._scrollIgnoto ? tab.scrollPct : null;
 }
 // Fin dove è arrivato il video o l'audio lungo della pagina, o null. Vale per la pagina su cui è stato misurato: quella
@@ -483,7 +495,7 @@ function letturaNota(tab) {
 function visioneNota(tab) {
   if (!tab) return null;
   if (typeof tab.mediaPct === 'number' && tab._mediaPer === tab.url) return tab.mediaPct;
-  return typeof tab._mediaSalvata === 'number' && tab._salvataPer === tab.url ? tab._mediaSalvata : null;
+  return typeof tab._mediaSalvata === 'number' && sullaPaginaNata(tab) ? tab._mediaSalvata : null;
 }
 function letturaValida(v) {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100 ? Math.round(v) : null;
@@ -1128,6 +1140,7 @@ class TabManager {
       // Da quando c'è la pagina in vista: dopo un collegamento seguito nella stessa scheda non è più l'apertura (#826).
       paginaDal: null,
       _paginaUrl: senzaAncora(url),
+      _salvataPer: url,
       // §2.1 segnali per la decisione di auto-archiviazione (popolati a runtime).
       lastActiveAt: activate ? Date.now() : null,
       lastInteractionAt: activate ? Date.now() : null,
@@ -2605,9 +2618,10 @@ class TabManager {
     let zoomLevel = null;
     try { zoomLevel = tab.view.webContents.getZoomLevel(); } catch (_) {}
     // Si chiede la posizione ESATTA alla pagina: il valore già tracciato è
-    // arrotondato, e serve solo come ripiego se non risponde. Una scheda della sessione non ancora caricata non ha pagina.
+    // arrotondato, e serve solo come ripiego se non risponde. Con una lettura ancora in sospeso la pagina è in cima o
+    // non c'è ancora: vale quella.
     let scrollPct = letturaNota(tab);
-    if (!tab._rinviata) try {
+    if (!tab._rinviata && letturaInSospeso(tab) == null) try {
       const exact = await tab.view.webContents.executeJavaScript(
         '(()=>{try{const d=document.documentElement;const max=(d.scrollHeight||0)-window.innerHeight;return max>0?Math.max(0,Math.min(100,(window.scrollY||d.scrollTop||0)/max*100)):0;}catch(e){return null;}})()',
         false,
@@ -3755,7 +3769,8 @@ class TabManager {
       const pct = Math.max(0, Math.min(100, tab.restoreScrollPct));
       tab.restoreScrollPct = null; // applica una volta sola
       const js = `(()=>{try{const d=document.documentElement;const max=(d.scrollHeight||0)-window.innerHeight;if(max>0)window.scrollTo(0,max*${pct}/100);}catch(e){}})()`;
-      const run = () => { try { wc.executeJavaScript(js, false).catch(() => {}); } catch (_) {} };
+      // Un'altra pagina, arrivata prima del caricamento o prima del secondo tentativo, non salta al punto di questa (#349.4).
+      const run = () => { if (sullaPaginaNata(tab)) try { wc.executeJavaScript(js, false).catch(() => {}); } catch (_) {} };
       run();
       setTimeout(run, 500); // riprova dopo l'eventuale layout/lazy-load
     });
@@ -5219,7 +5234,6 @@ class TabManager {
         nata._scrollIgnoto = true;
         nata._letturaSalvata = letture[i];
         nata._mediaSalvata = visioni[i];
-        nata._salvataPer = url;
         nata._dallaSessione = true;
         nata.paginaDal = pagine[i] || null;
         nata.bloccata = bloccate[i];

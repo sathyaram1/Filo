@@ -28,6 +28,7 @@
         { testo: 'Quando Filo aspetta il tuo OK per una modifica e torna a proporla uguale, si ferma subito: in chat trovi una richiesta sola, invece di decine di passi pagati e della stessa riga ripetuta.', segnalazione: 2796 },
         { testo: 'Il testo che porti dalla home all\'Editor resta nel campo finché l\'Editor non lo mostra, la prima volta diventa un documento solo, e se chiudi l\'Editor mentre si apre la home torna subito usabile.', segnalazione: 2389 },
         { testo: 'La carta dell\'Editor nella home mostra subito i documenti nuovi o cambiati, anche quando la home resta davanti o aperta accanto all\'Editor.', segnalazione: 2820 },
+        { testo: 'Dopo aver riaperto Filo, se in una scheda tornata com\'era vai su un\'altra pagina, quella pagina non riparte più a metà e la pulizia delle schede non la crede letta fin lì.', segnalazione: 349 },
       ],
     },
     {
