@@ -657,8 +657,8 @@
   // Le parole di cortesia non sono mai l'argomento: rare finché sono state dette una volta sola, ripescherebbero quello
   // scambio a ogni «grazie mille». Fuori le parole che possono esserlo («chiaro» del tema, «accordo», «fine»).
   const MIN_PAROLE_RICORDO = 2;
-  // Due parole di una conversazione sola fanno 2; due che stanno ognuna in metà delle conversazioni stanno sotto.
-  const SOGLIA_PAROLE_RICORDO = 1.2;
+  // Due parole di una conversazione sola fanno 2; da dieci conversazioni in su, due che stanno ognuna in metà restano sotto.
+  const SOGLIA_PAROLE_RICORDO = 1;
   const PAROLE_DI_CORTESIA = new Set([
     'grazie', 'mille', 'tante', 'tantissimo', 'tantissime', 'infinite', 'ringrazio', 'ringraziamo', 'perfetto', 'perfetta',
     'perfetti', 'ottimo', 'ottima', 'benissimo', 'bene', 'okay', 'ciao', 'ciaociao', 'salve', 'prego', 'figurati',
