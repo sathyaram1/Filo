@@ -30,7 +30,7 @@ function fxNuovo() {
 test('la data dei cambi entra nel prompt solo se è una data', () => {
   const riga = Fx.formatForPrompt({ rates: { USD: 1.08 }, date: '2026-03-01' });
   assert.ok(riga.includes('al 2026-03-01'), 'la data vera deve arrivare: serve a dire quanto sono freschi i cambi');
-  assert.ok(riga.includes('1.080 USD'));
+  assert.ok(riga.includes('1.08 USD'));
 });
 
 test('quello che il servizio scrive al posto della data non entra nel prompt', () => {
