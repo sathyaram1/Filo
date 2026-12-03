@@ -22,6 +22,8 @@
   let passaggio = null;
   // La ricerca in corso, per i contatori (#1461): dall'apertura del pannello alla scelta, la posizione della voce, o niente.
   let sessione = null;
+  // Il pannello mostra «Mostra le conversazioni nascoste», non una ricerca.
+  let traLeNascoste = false;
   function contaRicerca(evento) {
     try { Promise.resolve(d.send({ type: MSG.CONTATORI_EVENTO, misura: 'ricerca', pannello: 'cerca-filo', ...evento })).catch(() => {}); } catch (_) {}
   }
