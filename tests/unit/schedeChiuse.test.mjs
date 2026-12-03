@@ -187,6 +187,57 @@ test('#1686: una riapertura segnata e non riuscita rende la voce di nuovo riapri
   assert.equal(p.eRiaperta('a'), false);
 });
 
+test('#1476.3: una voce d\'archivio col segno di tornata non torna, anche da una pila nuova (dopo un riavvio)', () => {
+  const segno = SchedeChiuse.segnoTornata(Date.parse('2026-10-22T11:00:00Z'));
+  assert.equal(segno.riapertaAt, '2026-10-22T11:00:00.000Z');
+  const voci = [
+    arch('a', 'https://a.example/', '2026-10-22T10:00:00Z'),
+    arch('b', 'https://b.example/', '2026-10-22T10:01:00Z', { ...segno, audioAt: '2026-10-22T10:00:30Z' }),
+  ];
+  const dopoIlRiavvio = SchedeChiuse.crea();
+  assert.equal(dopoIlRiavvio.dallArchivio(voci).id, 'a');
+  assert.equal(dopoIlRiavvio.dallArchivio(voci, { suonata: true }), null);
+  // Un segno illeggibile non nasconde la voce.
+  assert.equal(dopoIlRiavvio.dallArchivio([arch('c', 'https://c.example/', '2026-10-22T10:00:00Z', { riapertaAt: 'x' })]).id, 'c');
+});
+
+// Chiude in blocco `via` (nell'ordine della fila) e le riapre a ritroso come fa tabs.js: in fondo, poi al posto
+// ricordato, entro la fila.
+function chiudiERiapri(fila, via, { nuova = null } = {}) {
+  const uscita = new Set();
+  const pila = [];
+  for (const s of fila) {
+    if (!via.includes(s)) continue;
+    pila.push({ s, indice: SchedeChiuse.posto(fila, s, (t) => uscita.has(t)) });
+    uscita.add(s);
+  }
+  const resta = fila.filter((s) => !uscita.has(s));
+  if (!resta.length && nuova) resta.push(nuova);
+  while (pila.length) {
+    const { s, indice } = pila.pop();
+    resta.push(s);
+    const to = Math.max(0, Math.min(resta.length - 1, indice));
+    resta.splice(resta.length - 1, 1);
+    resta.splice(to, 0, s);
+  }
+  return resta;
+}
+
+test('#1476.4: dopo una chiusura in blocco, le riaperture a ritroso rimettono le schede nel loro ordine', () => {
+  // «Chiudi tutte» con la home in testa: tornano X, Y, Z (prima del fix X, Z, Y).
+  assert.deepEqual(chiudiERiapri(['H', 'X', 'Y', 'Z'], ['H', 'X', 'Y', 'Z'], { nuova: 'H2' }).filter((s) => s !== 'H2'), ['X', 'Y', 'Z']);
+  assert.deepEqual(chiudiERiapri(['X', 'Y', 'Z', 'H'], ['X', 'Y', 'Z', 'H'], { nuova: 'H2' }), ['X', 'Y', 'Z', 'H2']);
+  // In blocco ma non tutte (la chat, le bloccate che restano): ognuna fra le sue vicine.
+  assert.deepEqual(chiudiERiapri(['A', 'X', 'B', 'Y', 'C'], ['X', 'Y']), ['A', 'X', 'B', 'Y', 'C']);
+  assert.deepEqual(chiudiERiapri(['P', 'X', 'Y', 'Z'], ['X', 'Y', 'Z']), ['P', 'X', 'Y', 'Z']);
+});
+
+test('#1476.4: chiusa da sola, il posto è quello nella fila intera, come prima', () => {
+  const fila = ['A', 'B', 'C'];
+  assert.equal(SchedeChiuse.posto(fila, 'B', () => false), 1);
+  assert.equal(SchedeChiuse.posto(fila, 'D', () => false), -1);
+});
+
 test('Ctrl+Shift+T è descritto come «riapre l\'ultima scheda chiusa» su ogni sistema', () => {
   for (const [scritta, s] of [['Ctrl+Shift+T', 'win32'], ['Ctrl+Shift+T', 'linux'], ['Cmd+Shift+T', 'darwin']]) {
     assert.match(T.chiLaPrende(scritta, s), /riapre l'ultima scheda chiusa/, `${scritta} su ${s}`);
