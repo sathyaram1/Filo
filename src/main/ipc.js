@@ -268,6 +268,15 @@ function registerIpcHandlers() {
       require('./services/segretiLetti').immessoDallUtente(chiave, testo, desde);
     } catch (_) {}
   });
+  // #810.29 — il frame ha un testo dell'utente nell'attesa del preload: chi chiude la scheda, la finestra o Filo glielo
+  // chiede e aspetta che arrivi, come le caselle.
+  ipcMain.on('filo:immessi-in-attesa', (event, si) => {
+    try {
+      const f = event.senderFrame;
+      const motivo = `immessi:${f ? `${f.processId}-${f.routingId}` : '?'}`;
+      require('./tabs/chiusuraConCaselle').segna(event.sender, si === true, motivo, () => { f.send('filo:immessi-subito'); });
+    } catch (_) {}
+  });
 
   // Sincroni: devono arrivare prima della finestra che la pagina chiede nello stesso clic (#737.1 giri 6 e 7).
   ipcMain.on('filo:gesto-pagina', (event, tasto) => {
