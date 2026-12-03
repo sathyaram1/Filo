@@ -218,7 +218,6 @@
     TRANSLATE_SELECTION: 'translate_selection',
     TRANSLATE_PAGE: 'translate_page',
     HELP: 'help',
-    CATEGORIZE: 'categorize',
     DESCRIBE_IMAGE: 'describe_image',
     TRANSCRIBE_IMAGE: 'transcribe_image',
     // Serve un modello di TRASCRIZIONE, che ascolta e risponde col testo, non una chat.
