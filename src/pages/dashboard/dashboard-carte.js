@@ -1433,7 +1433,7 @@
       e.stopPropagation();
       const { cella } = cellaSotto(e);
       fineTrascinamento();
-      Coll().aggiungiDa(e.dataTransfer).then((v) => { if (v && cella != null) muovi({ tipo: 'sposta', carta: Coll().idGriglia(v), cella }); });
+      Coll().aggiungiDa(e.dataTransfer, cella);
     });
     // Dove va quello che si lascia qui: sul «+» o fra quelli fuori vista lo si mette via; in un posto della griglia ci va,
     // vuoto o no (chi c'era prende il posto lasciato); una carta lasciata altrove qui va nel primo posto libero.
