@@ -1173,7 +1173,7 @@ function salvateTrovateForPrompt(actions) {
       const tolta = p.toltaAt ? new Date(p.toltaAt).toLocaleDateString('it-IT') : '';
       return `- [${p.id}] ${E.neutralizza(p.title || '(senza titolo)', { unaRiga: true })}${quando ? ` · salvata il ${quando}` : ''}${tolta ? ` · tolta il ${tolta}` : ''}\n  ${p.url}`;
     });
-    const quali = cercato ? `che combaciano con "${cercato}"` : (o.tolte ? 'tolte di recente' : 'salvate');
+    const quali = cercato ? ` che combaciano con "${cercato}"` : (o.tolte ? '' : ' salvate');
     const oltre = o.trovate > pagine.length
       ? ` Ne combaciano ${o.trovate}: qui le ${pagine.length} più recenti, le altre si vedono in «Aperti per dopo» o cercando parole più precise.` : '';
     const largo = o.allargata && Array.isArray(o.cercatoCon) && o.cercatoCon.length
