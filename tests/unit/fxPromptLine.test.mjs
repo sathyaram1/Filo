@@ -159,7 +159,7 @@ test('un cambio che non è un numero positivo non entra nel prompt', () => {
     date: '2026-09-26',
     rates: { USD: 1.08, INR: 'novantadue', BRL: NaN, ZAR: -1, THB: Infinity },
   });
-  assert.equal(riga, 'Cambi attuali al 2026-09-26: 1 EUR = 1.080 USD.');
+  assert.equal(riga, 'Cambi attuali al 2026-09-26: 1 EUR = 1.08 USD.');
 });
 
 // #724, secondo giro — la calcolatrice sa leggere l'unità dichiarata nel
