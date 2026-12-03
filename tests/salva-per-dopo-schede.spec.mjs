@@ -133,8 +133,9 @@ test(`tre Alt+S ${nome} salvano e chiudono tre schede`, async ({ app, openTab, t
   }
   for (let i = 0; i < 3; i += 1) {
     await dispatchAltS(app);
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, passoMs));
   }
   await expect.poll(async () => (await salvate(app)).sort(), { timeout: 15_000 }).toEqual([...indirizzi].sort());
   await expect.poll(async () => (await schede(app)).filter((u) => indirizzi.includes(u)), { timeout: 15_000 }).toEqual([]);
 });
+}
