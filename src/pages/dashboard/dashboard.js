@@ -1017,9 +1017,22 @@
       // La riga «interrotta» la scrive il main dentro la risposta: si legge come nota, non come parole del modello.
       const ultimo = el.lastElementChild;
       if (ultimo && self.SN_CHAT_ERRORS?.eFraseInterrotta?.(ultimo.textContent)) ultimo.classList.add('dash-bubble-interrotta');
+    } else if (el.classList.contains('dash-bubble-user')) {
+      el.textContent = testoSenzaRiferimenti(text);
+      riferimentiNellaBolla(el, text);
     } else {
       el.textContent = text || '';
     }
+  }
+  // #870.1 — i riferimenti in coda al messaggio dell'utente si vedono come gettoni, col contenuto al passaggio.
+  const testoSenzaRiferimenti = (text) => self.SN_RIFERIMENTI_CHAT.separa(text).testo.replace(/\s+$/, '');
+  function riferimentiNellaBolla(el, text) {
+    const { riferimenti: rif } = self.SN_RIFERIMENTI_CHAT.separa(text);
+    if (!rif.length) return;
+    const riga = document.createElement('div');
+    riga.className = 'dash-bubble-rif';
+    for (const r of rif) riga.appendChild(gettoneRiferimento(r));
+    el.prepend(riga);
   }
 
   // La risposta mentre arriva si legge già formattata (#2388): un marcatore di spiegazione non si vede fra graffe.
