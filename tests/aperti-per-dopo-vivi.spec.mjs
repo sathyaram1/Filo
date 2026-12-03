@@ -201,7 +201,7 @@ test('nel backup le tolte di recente portano l\'icona come immagine, come le pag
       return { tenuta: tenuta.favicon, tolta: (await globalThis.SN_SAVED_PAGES.listaTolte())[0].favicon };
     }, { png: PNG, z: zip });
     // Sul computer la voce tiene il rimando alla copia, non l'immagine.
-    expect(id.tolta).toMatch(/^filo:\/\/icone\//);
+    expect(icone.tolta).toMatch(/^filo:\/\/icone\//);
 
     const sicurezza = await openTab('filo://security/');
     await sicurezza.locator('#sec-export-btn').click();
