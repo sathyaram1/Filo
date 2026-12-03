@@ -74,6 +74,7 @@ function nuovoStato() {
     agganciata: false,    // electron-updater la installerà alla chiusura (vedi regola)
     ancora: null,         // { versione, impronte } ancorate dal server per l'ultima versione passata dal cancello
     gettone: null,        // il CancellationToken dello scaricamento in corso
+    annullato: false,     // l'utente ha fermato lo scaricamento: il suo errore e gli ultimi progressi non contano
     errore: null,
     annuncia: () => {},
   };
