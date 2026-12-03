@@ -505,9 +505,7 @@
     const hint = $('sec-clip-hint');
     hint.textContent = text;
     hint.classList.toggle('sn-error', !!isError);
-    hint.classList.add('sn-show');
-    clearTimeout(showClipHint._t);
-    showClipHint._t = setTimeout(() => hint.classList.remove('sn-show'), 2500);
+    mostraAvviso(hint, 2500);
   }
 
   // Filtro di ricerca: la cronologia tiene fino a cinquanta voci e nel riquadro
