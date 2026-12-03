@@ -890,6 +890,7 @@
         if (!at) return t;
         const e = { ...t, endsAt: new Date(at).toISOString(), paused: false };
         delete e.ringing;
+        delete e.suonaDa;
         delete e.remainingMs;
         if (days.length) { e.repeat = days; e.atTime = fmtClock(clock); }
         else { delete e.repeat; delete e.atTime; }
