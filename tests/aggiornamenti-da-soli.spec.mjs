@@ -108,7 +108,8 @@ for (const s of SISTEMI) test(`spenta: la versione nuova non parte da sola; «In
   await carta.locator('.dash-carta-az.principale').click();
   await expect(carta.locator('.dash-carta-stato')).toHaveText('Scarico la versione 9.9.9: 37%', { timeout: 5_000 });
   await expect(carta.locator('.dash-carta-avanza')).toBeVisible();
-  await expect(carta.locator('.dash-carta-az.principale')).toHaveCount(0);
+  // Finché l'installazione non parte la richiesta si ritira (#786.1).
+  await expect(carta.locator('.dash-carta-az.principale')).toHaveText('Annulla');
   expect(await finto(app)).toEqual({ scaricamenti: 1, autoDownload: false, autoInstallOnAppQuit: s.allaChiusura });
   await home.screenshot({ path: foto('scarica') });
 
