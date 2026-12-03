@@ -3593,6 +3593,8 @@
     opzioniMenuIcone,
     AVVISO_SCHERMO_PIENO_LIMITI,
     opzioniAvvisoSchermoPieno,
+    ZOOM_PAGINA_LIMITI,
+    opzioniZoomPagina,
     RICERCA_FILO_LIMITI,
     opzioniRicercaFilo,
     FILO_PARLA_DOWNLOAD_MIN,
