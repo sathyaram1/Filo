@@ -1341,6 +1341,8 @@
     window.addEventListener('resize', segnalaZone);
     document.addEventListener('pointerup', segnalaZone, true);
     document.addEventListener('DOMContentLoaded', segnalaZone);
+    // Menu e riquadri si appendono a <html>: chiuderli li toglie da lì.
+    try { new MutationObserver(segnalaZone).observe(document.documentElement, { childList: true }); } catch (_) {}
     try {
       const ro = new ResizeObserver(segnalaZone);
       const osserva = () => { for (const el of document.querySelectorAll('[data-filo-sopra-avvisi]')) ro.observe(el); segnalaZone(); };
