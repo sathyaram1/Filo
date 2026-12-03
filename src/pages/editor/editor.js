@@ -3825,7 +3825,7 @@
     chiediTasti(false);
   }
   window.addEventListener('keydown', (e) => {
-    if (!ascolto || e.target !== ascolto.el || !(e.ctrlKey || e.metaKey || e.altKey)) return;
+    if (!ascolto || e.target !== ascolto.el || !(e.ctrlKey || e.metaKey || e.altKey || TASTI.tastoFunzione(e))) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.isComposing || e.repeat) return;
