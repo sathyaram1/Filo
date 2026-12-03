@@ -59,6 +59,13 @@ test('tasto vero: Alt+S col <video> a schermo intero mostra la conferma in cima,
   await expect.poll(() => app.windows().some((w) => { try { return /highlight=/.test(w.url()); } catch (_) { return false; } }), { timeout: 8000, message: 'il clic sulla conferma non apre la lista' }).toBe(true);
 });
 
+test('Alt+S con una finestra modale del sito aperta: la conferma è in cima', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Modale</title></head><body style="margin:0;height:100vh"><dialog id="m" style="width:300px;height:100px">Accetta i cookie</dialog><script>document.getElementById("m").showModal()</script></body></html>');
+  await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
+  await altS(app);
+  await inCima(page, 'modale');
+});
+
 test('diag div a schermo intero', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Div</title></head><body style="margin:0"><div id="d" style="background:#222;width:400px;height:300px"></div></body></html>');
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
