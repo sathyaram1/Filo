@@ -102,10 +102,13 @@ test('#1657 una scheda trascinata sulla griglia diventa un\'app: resta al riavvi
   test.setTimeout(90_000);
   const { page, url, sorgente } = await homeConScheda(app, shell, openTab, testServer, 'Ricette di casa');
 
-  // (1) Il rilascio sulla griglia: l'app col nome della scheda.
-  await lasciaSullaGriglia(app, shell, page, sorgente);
+  // (1) Il rilascio sulla griglia: l'app col nome della scheda, nel posto in cui la si lascia (non nel primo libero).
+  const vuote = page.locator(`${GRIGLIA} > .dash-altro-cella.vuota`);
+  const scelto = await vuote.nth(2).getAttribute('data-cella');
+  await lasciaSullaGriglia(app, shell, page, sorgente, `${GRIGLIA} > .dash-altro-cella[data-cella="${scelto}"]`);
   const voce = collegamento(page, 'Ricette di casa');
   await expect(voce).toHaveCount(1, { timeout: 5000 });
+  await expect.poll(() => postoDi(page, 'Ricette di casa')).toBe(Number(scelto));
   await expect(voce).toHaveAttribute('title', `Ricette di casa\n${url}`);
   expect((await salvate(app)).map((v) => v.url)).toEqual([url]);
   // Il campo della chat non ha ricevuto la scheda: è andata dove è stata lasciata.
