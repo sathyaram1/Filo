@@ -1604,7 +1604,9 @@
     // Un file allegato entra come percorso: quando Filo lo apre la lettura ha la classe del file, non quella di un incollato.
     // Un riferimento porta il testo intero della carta, che può citare altri (il titolo di un documento): come incollato.
     const daFuori = incollato || immagini.length > 0 || rif.length > 0;
+    const daModello = testoDelModello;
     testoDaFuori = false;
+    testoDelModello = false;
     const righeFile = [...file.map((f) => f.percorso), ...immagini.map((d) => percorsi.get(d))]
       .filter(Boolean).map((p) => `File: ${p}`);
     clearImagePreviews();
