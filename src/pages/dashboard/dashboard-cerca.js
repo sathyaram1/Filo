@@ -83,6 +83,7 @@
     if (sessione && !sessione.scelto) contaRicerca({ esito: 'vuota' });
     sessione = null;
     clearTimeout(seguiTimer);
+    traLeNascoste = false;
     pannello.hidden = true;
     pannello.replaceChildren();
     voci = [];
