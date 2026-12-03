@@ -727,6 +727,15 @@ async function setRoutineSessions(patch, idToken) {
   }
 }
 
+// I lavori server che restano locali (#2036), dall'indice che il server scrive fuori dalle schede (#2826).
+// → { lavori } ; `lavori` null se l'indice non c'è ancora. Throw se non si è potuto leggere.
+async function getRestaLocale(idToken) {
+  const r = await leggiDoc('routine-locali/indice', idToken);
+  if (!r.risposto || !r.doc) throw new Error('indice dei lavori locali non letto');
+  const lavori = r.doc.lavori;
+  return { lavori: lavori && typeof lavori === 'object' ? lavori : null };
+}
+
 // Modello e sforzo del worker per fase (config/routines, campo `roleModels`): li legge il server quando
 // consegna un biglietto. Regole in SN_ROUTINE_MODELLI; `null` dalla lettura è «non letto», come sopra.
 async function getRoutineRoleModels(idToken) {
@@ -932,6 +941,7 @@ module.exports = {
   setRoutineSessions,
   getRoutineRoleModels,
   setRoutineRoleModel,
+  getRestaLocale,
   getJudgeBudget,
   setJudgeBudget,
   getCreditsKnobs,

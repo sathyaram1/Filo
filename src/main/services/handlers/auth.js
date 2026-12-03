@@ -816,6 +816,17 @@ module.exports = function register(on, ctx) {
     }
   }));
 
+  // I lavori server che restano locali (#2826): un documento solo, letto col token dell'owner (regola: solo admin).
+  on(MSG.ROUTINE_LOCALI_GET, ownerOnly(async () => {
+    try {
+      const idToken = await auth.getIdToken();
+      if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
+      return Object.assign({ ok: true }, await Defaults.getRestaLocale(idToken));
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e) };
+    }
+  }));
+
   // Modello e sforzo del worker per fase (config/routines.roleModels). Owner-only. Le legge il server
   // quando consegna un biglietto: cambiarle qui vale dal prossimo.
   on(MSG.AUTOMATION_ROLE_MODELS_GET, ownerOnly(async () => {

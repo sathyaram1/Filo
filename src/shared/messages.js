@@ -729,6 +729,8 @@
     // l'ultima decisione del pacemaker sulla riservati (#2069): sola lettura, dal server (routineLog op:'pause').
     // Owner-only, solo pagine di Filo.
     AUTOMATION_PAUSE_GET: 'automation_pause_get', // → { ok, pause: { A?, B?, serverA?, serverB?, riservatiA?, riservatiB? }, voci: { riservati? }, oraMs } | { ok:false, error }
+    // I lavori server che restano locali, dall'indice che scrive il server (#2826). Owner-only, solo pagine di Filo.
+    ROUTINE_LOCALI_GET: 'routine_locali_get', // → { ok, lavori: { <id>: { motivi, ruolo, atMs, cause } } | null (indice assente) } | { ok:false, error }
     // Modello e sforzo del worker per fase (doc config/routines, campo
     // `roleModels` = { ruolo: { model?, effort? } }; regole in
     // src/shared/routineModelli.js). Una scrittura tocca UNA foglia; valore

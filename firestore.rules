@@ -222,6 +222,16 @@ service cloud.firestore {
     match /compiti-ricorrenti/{id} {
       allow read, write: if false;
     }
+    // I lavori server che restano locali, coi motivi (#2826, doc `indice`): li scrive solo il server, la Gestione
+    // dell'owner li legge. Fuori dalle schede dei feedback perché scriverli lì accendeva i trigger a ogni giro.
+    match /routine-locali/{doc} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    // Le ore dell'ultimo contatto del canale (#2826, doc `sistema`): solo il server.
+    match /routine-battiti/{doc} {
+      allow read, write: if false;
+    }
 
     // Allowlist routine. Gestita SOLO da console Firebase.
     match /routines/{email} {

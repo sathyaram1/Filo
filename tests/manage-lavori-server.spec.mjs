@@ -45,6 +45,18 @@ async function stubAutomazioni(page, { lavoriServer, rompi = false } = {}) {
   }, { lavoriServer, rompi });
 }
 
+// L'indice dei lavori che restano locali, come lo scrive il server (#2826): la Gestione lo chiede al main, non alle schede.
+async function stubLocali(page, lavori) {
+  await page.evaluate((l) => {
+    window.__locali = l;
+    const orig = window.filo.message.bind(window.filo);
+    window.filo.message = async (msg) => {
+      if (!msg || msg.type !== 'routine_locali_get') return orig(msg);
+      return { ok: true, lavori: window.__locali };
+    };
+  }, lavori);
+}
+
 async function apriAutomazioni(page, opts) {
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
@@ -153,12 +165,15 @@ test('#2036: un lavoro server che nessuna routine prende sta fermo sulla scheda,
   await page.evaluate(() => window.__mgTest.whenReady());
   await stubAutomazioni(page, { lavoriServer: true });
   await page.evaluate(() => window.__mgTest.loadAutoMode());
-  const fermo = fb({ _id: 'srv-6', seq: 1903, status: 'revision_security', branch: 'worker/srv-6-20261101T090000Z',
-    restaLocale: { motivi: ['ramo non pulito', '<b>ramo del server non pulito</b>'], ruolo: 'secaudit', atMs: Date.parse('2026-11-01T12:00:00Z'),
-      cause: ['ramo dell’app: il commit 1234abcd non l’ha dichiarato nessun biglietto pulito', 'la sanatoria della coda non lo toglie: <i>il commit 1234abcd è nato quando nessuna sessione pulita registrata sul ramo era viva</i>'] } });
-  const sanato = fb({ _id: 'srv-7', seq: 1904, status: 'revision_security', branch: 'worker/srv-7-20261101T090000Z', restaLocale: null });
-  const sporco = fb({ _id: 'srv-8', seq: 1905, status: 'revision_capability', branch: 'worker/srv-8-20261101T090000Z',
-    restaLocale: { motivi: ['contenuto scritto da un biglietto sporco'], ruolo: 'new-work', atMs: Date.parse('2026-11-01T12:00:00Z') } });
+  const fermo = fb({ _id: 'srv-6', seq: 1903, status: 'revision_security', branch: 'worker/srv-6-20261101T090000Z' });
+  const sanato = fb({ _id: 'srv-7', seq: 1904, status: 'revision_security', branch: 'worker/srv-7-20261101T090000Z' });
+  const sporco = fb({ _id: 'srv-8', seq: 1905, status: 'revision_capability', branch: 'worker/srv-8-20261101T090000Z' });
+  // I segni stanno nell'indice del server, non sulle schede (#2826).
+  await stubLocali(page, {
+    'srv-6': { motivi: ['ramo non pulito', '<b>ramo del server non pulito</b>'], ruolo: 'secaudit', atMs: Date.parse('2026-11-01T12:00:00Z'),
+      cause: ['ramo dell’app: il commit 1234abcd non l’ha dichiarato nessun biglietto pulito', 'la sanatoria della coda non lo toglie: <i>il commit 1234abcd è nato quando nessuna sessione pulita registrata sul ramo era viva</i>'] },
+    'srv-8': { motivi: ['contenuto scritto da un biglietto sporco'], ruolo: 'new-work', atMs: Date.parse('2026-11-01T12:00:00Z') },
+  });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [fermo, sanato, sporco]);
   await page.evaluate(() => window.__mgTest.setTab('queue'));
   const riga = page.locator('.mg-item[data-id="srv-6"] .mg-attesa-server');
@@ -181,6 +196,40 @@ test('#2036: un lavoro server che nessuna routine prende sta fermo sulla scheda,
   await expect(page.locator('.mg-item[data-id="srv-7"]')).toBeVisible();
   await expect(page.locator('.mg-item[data-id="srv-7"] .mg-attesa-server')).toHaveCount(0);
   await page.locator('.mg-item[data-id="srv-6"]').screenshot({ path: 'tests/.shots/manage-resta-locale-2036.png' });
+  // L'indice cambia senza che cambi una scheda (il giro del server l'ha sanato): al giro dopo della pagina il fermo sparisce.
+  await page.evaluate(() => {
+    window.__locali = Object.fromEntries(Object.entries(window.__locali).filter(([k]) => k !== 'srv-6'));
+    return window.__mgTest.caricaLocali();
+  });
+  await expect(page.locator('.mg-item[data-id="srv-6"] .mg-attesa-server')).toHaveCount(0);
+  await expect(rigaSporca).toHaveText('Fermo: resta locale');
+});
+
+test('#2826: senza l’indice dei locali (server di prima) vale il segno sulla scheda; una lettura fallita non toglie il fermo', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForFunction(() => window.__mgTest && window.filo);
+  await page.evaluate(() => window.__mgTest.whenReady());
+  await stubAutomazioni(page, { lavoriServer: true });
+  await page.evaluate(() => window.__mgTest.loadAutoMode());
+  await stubLocali(page, null);
+  const vecchio = fb({ _id: 'srv-10', seq: 1907, status: 'revision_security', branch: 'worker/srv-10-20261101T090000Z',
+    restaLocale: { motivi: ['ramo non pulito'], ruolo: 'secaudit', atMs: Date.parse('2026-11-01T12:00:00Z') } });
+  const nuovo = fb({ _id: 'srv-11', seq: 1908, status: 'revision_security', branch: 'worker/srv-11-20261101T090000Z' });
+  await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [vecchio, nuovo]);
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await expect(page.locator('.mg-item[data-id="srv-10"] .mg-attesa-server')).toHaveText('Fermo: resta locale');
+  // Il server nuovo scrive l'indice: vale lui, e il segno rimasto sulla scheda non conta più.
+  await page.evaluate(() => { window.__locali = { 'srv-11': { motivi: ['ramo non pulito'], ruolo: 'secaudit', atMs: 1 } }; return window.__mgTest.caricaLocali(); });
+  await expect(page.locator('.mg-item[data-id="srv-11"] .mg-attesa-server')).toHaveText('Fermo: resta locale');
+  await expect(page.locator('.mg-item[data-id="srv-10"] .mg-attesa-server')).toHaveCount(0);
+  // Una lettura che fallisce non fa sparire un fermo per un guasto di rete.
+  await page.evaluate(() => {
+    const orig = window.filo.message.bind(window.filo);
+    window.filo.message = async (msg) => (msg && msg.type === 'routine_locali_get' ? { ok: false, error: 'rete giù' } : orig(msg));
+    return window.__mgTest.caricaLocali();
+  });
+  await expect(page.locator('.mg-item[data-id="srv-11"] .mg-attesa-server')).toHaveText('Fermo: resta locale');
 });
 
 test('#2036.1: coi lavori server spenti il segno di fermo rimasto non copre la sessione locale', async ({ openTab }) => {
@@ -190,8 +239,8 @@ test('#2036.1: coi lavori server spenti il segno di fermo rimasto non copre la s
   await page.evaluate(() => window.__mgTest.whenReady());
   await stubAutomazioni(page, { lavoriServer: true });
   await page.evaluate(() => window.__mgTest.loadAutoMode());
-  const fermo = fb({ _id: 'srv-9', seq: 1906, status: 'revision_security', branch: 'worker/srv-9-20261101T090000Z',
-    restaLocale: { motivi: ['ramo non pulito'], ruolo: 'secaudit', atMs: Date.parse('2026-11-01T12:00:00Z') } });
+  const fermo = fb({ _id: 'srv-9', seq: 1906, status: 'revision_security', branch: 'worker/srv-9-20261101T090000Z' });
+  await stubLocali(page, { 'srv-9': { motivi: ['ramo non pulito'], ruolo: 'secaudit', atMs: Date.parse('2026-11-01T12:00:00Z') } });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [fermo]);
   await page.evaluate(() => window.__mgTest.setTab('queue'));
   const scheda = page.locator('.mg-item[data-id="srv-9"]');
@@ -257,10 +306,11 @@ async function apriFermo(page, opzioni) {
   await stubAutomazioni(page, { lavoriServer: true });
   await page.evaluate(() => window.__mgTest.loadAutoMode());
   await stubDichiara(page, opzioni);
-  const fermo = fb({ _id: 'srv-8', seq: 1160, status: 'todo', branch: 'worker/srv-8-20261029T090000Z',
-    restaLocale: { motivi: ['ramo non pulito', 'contenuto scritto da un biglietto sporco'], ruolo: 'new-work', atMs: Date.parse('2026-11-07T10:00:00Z') } });
+  const fermo = fb({ _id: 'srv-8', seq: 1160, status: 'todo', branch: 'worker/srv-8-20261029T090000Z' });
+  await stubLocali(page, { 'srv-8': { motivi: ['ramo non pulito', 'contenuto scritto da un biglietto sporco'], ruolo: 'new-work', atMs: Date.parse('2026-11-07T10:00:00Z') } });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [fermo]);
   await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await expect(page.locator('.mg-item[data-id="srv-8"] .mg-attesa-server')).toHaveText('Fermo: resta locale');
   await page.evaluate(() => window.__mgTest.openDetail('srv-8'));
 }
 

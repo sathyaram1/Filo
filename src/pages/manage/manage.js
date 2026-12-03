@@ -3037,6 +3037,30 @@
   }
 
   // ── Riga di stato della lavorazione (card pinnate + dettaglio) ────────────
+  // Il segno «resta locale» lo scrive il server nel suo indice, fuori dalle schede (#2826): si legge all'apertura e a
+  // ogni giro della lista, e si ridisegna solo se cambia. Senza indice (server di prima) vale il segno sulla scheda.
+  const LOCALI_GET = (window.SN_MSG?.MSG?.ROUTINE_LOCALI_GET) || 'routine_locali_get';
+  let localiLetti = null;
+  let localiTick = 0;
+  function conSegnoLocale(fb) {
+    if (!fb || !localiLetti) return fb;
+    return Object.assign({}, fb, { restaLocale: localiLetti[fb._id] || null });
+  }
+  async function caricaLocali() {
+    if (!isAdmin) return;
+    const nato = ++localiTick;
+    let r = null;
+    try { r = await sendToMain({ type: LOCALI_GET }); } catch (_) { return; }
+    // Una lettura fallita tiene quello che si sapeva: un fermo non sparisce per un guasto di rete.
+    if (nato !== localiTick || !r || !r.ok) return;
+    const nuovi = r.lavori && typeof r.lavori === 'object' ? r.lavori : null;
+    if (JSON.stringify(nuovi) === JSON.stringify(localiLetti)) return;
+    localiLetti = nuovi;
+    if (!dataLoaded) return;
+    renderList();
+    if (selectedId) openDetail(selectedId, { ridisegno: true });
+  }
+
   // Traduce l'avanzamento (MR.workProgress) in una riga leggibile: i tre
   // passaggi dell'iter come spunte (✓ fatto · ● in corso · ○ da fare) e se
   // un'istanza ci sta lavorando in questo momento.
@@ -3045,7 +3069,7 @@
   // Una regola sola per riga, dettaglio e «Dichiara fidato com'è» (#2258); un lavoro in coda non ha iter (progress null).
   function fermoRestaLocale(fb, progress = fb && statoLeggibile(fb) ? MR.workProgress(fb) : null) {
     if (!fb || (progress && progress.active)) return null;
-    const fermo = MR.restaLocale(fb, { lavoriServer: !!(mgLavoriServer && mgLavoriServer.checked) });
+    const fermo = MR.restaLocale(conSegnoLocale(fb), { lavoriServer: !!(mgLavoriServer && mgLavoriServer.checked) });
     if (!fermo || MR.domandeBloccantiDi(fb).includes(MR.aspettaDomanda(fb)) || (ATT && ATT.aspettaAncora(fb, trovaAtteso))) return null;
     return fermo;
   }
@@ -4051,6 +4075,7 @@
     }
     // Il server ha tolto il segno: la rilettura porterà lo stesso, intanto la pagina lo dice subito.
     if (fb) fb.restaLocale = null;
+    if (localiLetti && localiLetti[id]) localiLetti = Object.assign({}, localiLetti, { [id]: null });
     if (selectedId === id) openDetail(id, { ridisegno: true });
     renderList();
     updateTabCounts();
@@ -6278,6 +6303,7 @@
       if (testDataInjected) return;
       allFeedbacks = fresh;
       dataLoaded = true;
+      caricaLocali();
       loadFailed = false;
     } catch (err) {
       if (testDataInjected) return;
@@ -6364,8 +6390,11 @@
     ridisegna: ({ ids, righe, removed }) => {
       rerenderAfterLive(ids);
       fsSegueLive(righe, removed).catch(() => {});
+      caricaLocali();
     },
     senzaNovita: ({ giro }) => {
+      // L'indice dei locali cambia senza che cambi una scheda: si rilegge a ogni giro.
+      caricaLocali();
       // Niente di nuovo, ma una scheda sparita in un giro precedente (tenuta
       // aperta per una bozza) può chiudersi ora che la bozza non c'è più.
       closeDetailIfGone();
@@ -6577,11 +6606,14 @@
       reindexByClient();
       domandeRileggonoLista();
       renderList();
+      caricaLocali();
       if (opts && opts.dalVivo) {
         live.segnaRiuscito();
         startLive();
       }
     },
+    // Il giro della pagina rilegge l'indice dei locali: gli spec non aspettano il minuto.
+    caricaLocali: () => caricaLocali(),
     // Le soglie dell'orologio, accorciate: un giro vero ogni minuto farebbe
     // aspettare minuti a ogni spec.
     setLiveTiming(t) { live.tempi(t); if (t && t.pollMs) domandePollMs = t.pollMs; },
