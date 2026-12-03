@@ -12,6 +12,8 @@
   const STORAGE_KEYS = {
     SETTINGS: 'settings',
     SAVED_PAGES: 'savedPages',
+    // Le tolte di recente (#844.1): le voci com'erano, più `toltaAt`, dalla più recente; schema in services/savedPages.js.
+    SAVED_PAGES_TOLTE: 'savedPagesTolte',
     // Dove stava la cronologia AI prima di avere file propri: serve alla migrazione
     // e al backup, in services/historyStore.js. Nessuno la scrive in storage.json.
     HISTORY: 'aiHistory',
