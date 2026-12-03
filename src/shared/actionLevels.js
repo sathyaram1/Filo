@@ -1450,7 +1450,7 @@
       describe: (a) => descriviCarta(a, false),
       describeDone: (a) => descriviCarta(a, true),
     },
-    // #1803 — la barra dei siti della nuova scheda. Un sito si toglie con un gesto: costo 1. Un programma messo dalla
+    // #1803, #2711 — i collegamenti fra le app della home. Un sito si toglie con un gesto: costo 1. Un programma messo dalla
     // chat parte poi a un clic: costo 3, così lo conferma chi l'ha chiesto e mai solo un testo letto in una pagina.
     BARRA_SITI: {
       costo: (a) => {
