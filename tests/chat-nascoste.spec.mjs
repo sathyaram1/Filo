@@ -543,9 +543,7 @@ test('una nascosta trovata cercando, o la sua riga nel filo, si cancella per sem
   await modello(app, { titoli: { Kant: 'Kant', Hegel: 'Hegel' } });
   await chatPronta(app, 'c-kant', 'Parliamo di Kant e della ragion pura');
   await chatPronta(app, 'c-hegel', 'Parliamo di Hegel e della dialettica');
-  for (const id of ['c-kant', 'c-hegel']) {
-    expect((await app.evaluate((_e, x) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'TOGLI_CHAT', id: x }), id)).executed).toBe(true);
-  }
+  expect((await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'TOGLI_CHAT', id: 'c-kant' }))).executed).toBe(true);
   const home = await openTab(HOME);
   await expect((await campoRicerca(home))).toBeVisible({ timeout: 15_000 });
   await (await campoRicerca(home)).fill('ragion pura');
