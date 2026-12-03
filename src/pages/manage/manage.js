@@ -6303,6 +6303,7 @@
       if (testDataInjected) return;
       allFeedbacks = fresh;
       dataLoaded = true;
+      caricaLocali();
       loadFailed = false;
     } catch (err) {
       if (testDataInjected) return;
