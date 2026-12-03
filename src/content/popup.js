@@ -1495,6 +1495,7 @@
     renderMarkdown,
     resolveCalcMarkers,
     registerStack,
+    autoGrow,
     riquadro,
     togliRiquadro,
     apriCollegamento,
