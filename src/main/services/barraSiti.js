@@ -23,15 +23,15 @@ function controllaProgramma(percorso, piattaforma = process.platform) {
   const ext = Barra().estensione(p);
   if (piattaforma === 'win32') {
     if (st.isFile() && ['lnk', 'exe', 'url', 'appref-ms'].includes(ext)) return { ok: true };
-    return { errore: 'nella barra va un programma o un suo collegamento (.exe, .lnk, .url)' };
+    return { errore: 'fra le app va un programma o un suo collegamento (.exe, .lnk, .url)' };
   }
   if (piattaforma === 'darwin') {
     if (ext === 'app' && st.isDirectory()) return { ok: true };
     if (st.isFile() && (st.mode & 0o111)) return { ok: true };
-    return { errore: 'nella barra va un\'applicazione (.app)' };
+    return { errore: 'fra le app va un\'applicazione (.app)' };
   }
   if (st.isFile() && (ext === 'desktop' || (st.mode & 0o111))) return { ok: true };
-  return { errore: 'nella barra va un programma, un suo lanciatore (.desktop) o un file eseguibile' };
+  return { errore: 'fra le app va un programma, un suo lanciatore (.desktop) o un file eseguibile' };
 }
 
 async function iconaDelProgramma(percorso) {
