@@ -1,6 +1,6 @@
-// Pagina "Aperti per dopo": vista lista, o a riquadri per categoria con le categorie automatiche accese.
-// Ogni scheda ha il suo tasto destro (apri, apri e tieni, copia link, sposta, rimuovi con «Annulla»), anche da
-// tastiera; prova: tests/home-menu-scheda.spec.mjs.
+// Pagina "Aperti per dopo": la lista con la ricerca, e le «Tolte di recente» (#844.1) da cui una pagina rimossa si rimette.
+// Si aggiorna quando l'elenco cambia altrove (#839.3). Ogni scheda ha il suo tasto destro, anche da tastiera; prove:
+// tests/home-menu-scheda.spec.mjs e tests/aperti-per-dopo-vivi.spec.mjs.
 
 (function () {
   'use strict';
@@ -12,9 +12,9 @@
   function $(id) { return document.getElementById(id); }
 
   let allPages = [];
-  let categories = [];
-  let useCategoryView = false;
-  let currentCategoryId = null; // null = vista categorie; '' = "non categorizzate"; id = vista categoria
+  let tolte = [];
+  // Quale elenco si guarda: resta nell'indirizzo, così una ricarica torna lì.
+  let vistaTolte = location.hash === '#tolte';
   // Scheda da evidenziare al primo render: la conferma di «Salva per dopo» apre la pagina
   // con ?highlight=<id> per mostrare dove è finita. Si consuma dopo averla mostrata.
   let highlightId = null;
@@ -33,33 +33,36 @@
     const settings = await Storage.getSettings();
     window.SN_PAGE_THEME = settings.theme;
     window.SN_PAGE_BOOTSTRAP.applyTheme(settings.theme);
-    useCategoryView = !!settings.featureFlags?.categorize;
 
     document.title = I18n.t('home_title');
-    $('title').textContent = I18n.t('home_title');
     $('search').placeholder = I18n.t('home_search_placeholder');
-    $('empty').textContent = I18n.t('home_empty');
+    $('openTolte').textContent = I18n.t('home_tolte');
+    $('back').textContent = I18n.t('home_back_lista');
 
     await leggiElenco();
-
-    // Nella vista a tile la card non sarebbe visibile: con una scheda da evidenziare si apre
-    // direttamente dentro la sua categoria.
     highlightId = readHighlightId();
-    if (highlightId && useCategoryView) {
-      const target = allPages.find((p) => p.id === highlightId);
-      if (target) currentCategoryId = categoriaDi(target);
-    }
-
+    if (highlightId) vistaTolte = false;
     render();
   }
 
   async function leggiElenco() {
-    const [pagesRes, catsRes] = await Promise.all([
+    const [pagesRes, tolteRes] = await Promise.all([
       send({ type: MSG.GET_SAVED_PAGES }),
-      send({ type: MSG.GET_CATEGORIES }),
+      send({ type: MSG.GET_PAGINE_TOLTE }),
     ]);
     allPages = pagesRes?.pages || [];
-    categories = catsRes?.categories || [];
+    tolte = tolteRes?.tolte || [];
+  }
+
+  // Quello che la pagina mostra di una voce: se non cambia, la lista non si ridisegna sotto gli occhi.
+  const firma = (lista) => lista.map((p) => [p.id, p.title, p.url, p.savedAt, p.toltaAt, p.favicon, (p.thumbnail || '').length].join('\u0001')).join('\u0002');
+
+  function vai(tolteSi) {
+    vistaTolte = tolteSi;
+    try { history.replaceState(null, '', tolteSi ? '#tolte' : location.pathname + location.search); } catch (_) {}
+    $('search').value = '';
+    closeCtxMenu();
+    render();
   }
 
   // Ridisegnare rifà le schede: chi stava su una scheda col fuoco resta sulla stessa, o su quella che ne prende il
@@ -67,149 +70,35 @@
   function render({ fuocoSu = null } = {}) {
     const grid = $('grid');
     const attiva = document.activeElement;
-    const fuoco = attiva && grid.contains(attiva) ? attiva.closest('.sn-card, .sn-cat-tile') : null;
+    const fuoco = attiva && grid.contains(attiva) ? attiva.closest('.sn-card') : null;
     const fuocoIdx = fuoco ? [...grid.children].indexOf(fuoco) : -1;
     const fuocoId = fuocoSu || (fuoco && fuoco.dataset.pageId) || null;
 
-    // Una categoria svuotata (spostata o tolta l'ultima scheda) non ha più riquadro: si torna ai riquadri.
-    if (useCategoryView && currentCategoryId !== null && !filterByCurrentCategory().length) {
-      currentCategoryId = null;
-      $('search').value = '';
+    // Le tolte svuotate (rimesse tutte, anche da un'altra finestra) non hanno più niente da mostrare: si torna alla lista.
+    if (vistaTolte && !tolte.length) {
+      vistaTolte = false;
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
     }
-    if (useCategoryView && currentCategoryId === null) {
-      renderCategories();
-    } else {
-      renderList(useCategoryView ? filterByCurrentCategory() : allPages);
-    }
+    const titolo = I18n.t(vistaTolte ? 'home_tolte' : 'home_title');
+    $('title').textContent = titolo;
+    $('back').hidden = !vistaTolte;
+    // Il tasto c'è solo se c'è qualcosa da ritrovare (filo_design: una voce che non può funzionare non compare).
+    $('openTolte').hidden = vistaTolte || !tolte.length;
+    renderList(vistaTolte ? tolte : allPages);
+    disegnati = firma(allPages) + '\u0003' + firma(tolte);
 
     if (!fuoco && !fuocoSu) return;
     const voci = [...grid.children];
-    const rimessa = fuocoSu && allPages.find((p) => p.id === fuocoSu);
-    const stessa = (fuocoId && voci.find((el) => el.dataset.pageId === fuocoId))
-      || (rimessa && voci.find((el) => el.dataset.categoryId === categoriaDi(rimessa)));
+    const stessa = fuocoId && voci.find((el) => el.dataset.pageId === fuocoId);
     const dopo = stessa || voci[Math.min(Math.max(fuocoIdx, 0), voci.length - 1)];
-    const fallback = !$('search').hidden ? $('search') : null;
-    try { (dopo || fallback)?.focus(); } catch (_) {}
+    try { (dopo || $('search'))?.focus(); } catch (_) {}
   }
-
-  // Una pagina che punta a una categoria che non c'è più sta fra le non categorizzate: un gruppo senza categoria
-  // non ha riquadro, e lì la pagina non si vedrebbe da nessuna parte.
-  function categoriaDi(p) {
-    return p.categoryId && categories.some((c) => c.id === p.categoryId) ? p.categoryId : '';
-  }
-
-  function filterByCurrentCategory() {
-    return allPages.filter((p) => categoriaDi(p) === currentCategoryId);
-  }
-
-  function nomeCategoria(id) {
-    if (!id) return I18n.t('category_default');
-    return categories.find((c) => c.id === id)?.name || '';
-  }
-
-  function renderCategories() {
-    const grid = $('grid');
-    grid.innerHTML = '';
-    grid.className = 'sn-cat-grid';
-    $('back').hidden = true;
-    $('search').hidden = true;
-
-    const counts = new Map();
-    const lastSavedAt = new Map();
-    const lastThumb = new Map();
-    for (const p of allPages) {
-      const k = categoriaDi(p);
-      counts.set(k, (counts.get(k) || 0) + 1);
-      const t = p.savedAt || '';
-      if (!lastSavedAt.has(k) || t > lastSavedAt.get(k)) {
-        lastSavedAt.set(k, t);
-        lastThumb.set(k, p.thumbnail || '');
-      }
-    }
-
-    const tiles = [];
-    for (const c of categories) {
-      const n = counts.get(c.id) || 0;
-      if (!n) continue;
-      tiles.push({
-        id: c.id,
-        name: c.name,
-        count: n,
-        thumb: lastThumb.get(c.id) || c.thumbnailUrl || '',
-        recency: lastSavedAt.get(c.id) || '',
-      });
-    }
-    const uncatCount = counts.get('') || 0;
-    if (uncatCount) {
-      tiles.push({
-        id: '',
-        name: I18n.t('category_default'),
-        count: uncatCount,
-        thumb: lastThumb.get('') || '',
-        recency: lastSavedAt.get('') || '',
-      });
-    }
-
-    tiles.sort((a, b) => (b.recency || '').localeCompare(a.recency || ''));
-
-    if (!tiles.length) {
-      // Reset del testo: si può arrivare qui dopo un «nessun risultato».
-      $('empty').textContent = I18n.t('home_empty');
-      $('empty').hidden = false;
-      return;
-    }
-    $('empty').hidden = true;
-
-    for (const t of tiles) {
-      grid.appendChild(renderTile(t));
-    }
-  }
-
-  function renderTile(t) {
-    const tile = document.createElement('div');
-    tile.className = 'sn-cat-tile';
-    tile.dataset.categoryId = t.id;
-    // Le schede dentro una categoria si raggiungono da tastiera solo se ci si arriva anche al riquadro.
-    tile.tabIndex = 0;
-    tile.setAttribute('role', 'button');
-    const thumb = document.createElement('div');
-    thumb.className = 'sn-cat-tile-thumb';
-    if (t.thumb) thumb.style.backgroundImage = `url(${JSON.stringify(t.thumb)})`;
-    tile.appendChild(thumb);
-    const body = document.createElement('div');
-    body.className = 'sn-cat-tile-body';
-    const name = document.createElement('span');
-    name.className = 'sn-cat-tile-name';
-    name.textContent = t.name;
-    body.appendChild(name);
-    const count = document.createElement('span');
-    count.className = 'sn-cat-tile-count';
-    count.textContent = String(t.count);
-    body.appendChild(count);
-    tile.appendChild(body);
-    const entra = (daTastiera) => {
-      currentCategoryId = t.id;
-      render();
-      if (daTastiera) $('grid').querySelector('.sn-card')?.focus();
-    };
-    tile.addEventListener('click', () => entra(false));
-    tile.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); entra(true); }
-    });
-    return tile;
-  }
+  let disegnati = '';
 
   function renderList(pages) {
     const q = ($('search').value || '').trim().toLowerCase();
     const grid = $('grid');
     grid.innerHTML = '';
-    grid.className = 'sn-card-grid';
-    $('search').hidden = false;
-    $('back').hidden = !useCategoryView;
-
-    if (useCategoryView) {
-      $('back').textContent = `← ${nomeCategoria(currentCategoryId)}`;
-    }
 
     const filtered = q
       ? pages.filter((p) =>
@@ -222,7 +111,7 @@
       // durante un filtro sembra una lista cancellata.
       $('empty').textContent = q && pages.length
         ? I18n.t('home_no_results')
-        : I18n.t('home_empty');
+        : I18n.t(vistaTolte ? 'home_tolte_empty' : 'home_empty');
       $('empty').hidden = false;
       return;
     }
@@ -234,6 +123,7 @@
   }
 
   function renderCard(page) {
+    const tolta = vistaTolte;
     const card = document.createElement('div');
     card.className = 'sn-card';
     if (page.id) card.dataset.pageId = page.id;
@@ -243,7 +133,7 @@
 
     // Evidenziazione una tantum: l'id si consuma, così ricerche e re-render non la ripetono;
     // data-highlighted resta come traccia dopo l'animazione.
-    if (highlightId && page.id === highlightId) {
+    if (!tolta && highlightId && page.id === highlightId) {
       highlightId = null;
       card.dataset.highlighted = '1';
       card.classList.add('sn-card-highlight');
@@ -289,45 +179,41 @@
     dom.appendChild(span);
     const date = document.createElement('span');
     date.style.marginLeft = 'auto';
-    date.textContent = formatDate(page.savedAt);
+    // Fra le tolte conta quando è uscita: è il ricordo con cui la si cerca («quella che ho tolto ieri»).
+    date.textContent = formatDate(tolta ? page.toltaAt : page.savedAt);
     dom.appendChild(date);
     body.appendChild(dom);
-
-    if (useCategoryView && categoriaDi(page)) {
-      const tag = document.createElement('div');
-      tag.className = 'sn-muted';
-      tag.style.fontSize = '11px';
-      tag.textContent = nomeCategoria(categoriaDi(page));
-      body.appendChild(tag);
-    }
 
     card.appendChild(body);
 
     const actions = document.createElement('div');
     actions.className = 'sn-card-actions';
-    const removeBtn = document.createElement('button');
-    removeBtn.className = 'sn-card-action';
-    removeBtn.type = 'button';
-    removeBtn.textContent = I18n.t('home_remove');
-    removeBtn.addEventListener('click', (e) => {
+    const btn = document.createElement('button');
+    btn.className = 'sn-card-action';
+    btn.type = 'button';
+    btn.textContent = I18n.t(tolta ? 'home_rimetti' : 'home_remove');
+    btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      rimuovi(page, { daTastiera: e.detail === 0 });
+      if (tolta) rimettiTolta(page, { daTastiera: e.detail === 0 });
+      else rimuovi(page, { daTastiera: e.detail === 0 });
     });
-    actions.appendChild(removeBtn);
+    actions.appendChild(btn);
     card.appendChild(actions);
 
-    card.addEventListener('click', () => apri(page));
+    // Fra le tolte il clic apre e basta: la pagina resta lì finché non la rimetti.
+    const clic = () => apri(page, { tieni: tolta });
+    card.addEventListener('click', clic);
     card.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       apriMenuScheda(e.clientX, e.clientY, page);
     });
     // Parità con il mouse: Invio/Spazio aprono come il clic, Maiusc+F10 o il tasto Menu come il tasto destro.
-    // Solo sulla scheda: Invio sul suo «Rimuovi» è del pulsante.
+    // Solo sulla scheda: Invio sul suo pulsante è del pulsante.
     card.addEventListener('keydown', (e) => {
       if (e.target !== card) return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        apri(page);
+        clic();
       } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
         e.preventDefault();
         const r = card.getBoundingClientRect();
@@ -364,16 +250,47 @@
     try {
       const r = await send({ type: MSG.REMOVE_SAVED_PAGE, id: page.id });
       allPages = r?.pages || allPages.filter((p) => p.id !== page.id);
+      await rileggiTolte();
       render();
       offriAnnulla(page, { daTastiera });
     } finally { inCorso.delete(page.id); }
   }
 
+  async function rileggiTolte() {
+    try { tolte = (await send({ type: MSG.GET_PAGINE_TOLTE }))?.tolte || tolte; } catch (_) {}
+  }
+
   async function rimetti(page, { prendiFuoco = false } = {}) {
     const r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: page.id });
     if (r?.pages) allPages = r.pages;
+    await rileggiTolte();
     const ok = allPages.some((p) => p.id === page.id);
     render({ fuocoSu: prendiFuoco && ok ? page.id : null });
+    return r;
+  }
+
+  // Dalle tolte: torna in lista, e l'avviso dice dove è andata (la scheda sparisce da qui sotto gli occhi).
+  async function rimettiTolta(page, { daTastiera = false } = {}) {
+    if (inCorso.has(page.id)) return;
+    inCorso.add(page.id);
+    try {
+      const r = await rimetti(page);
+      const nome = corto(page.title || page.url || '');
+      if (!r?.ok) { avviso(I18n.t('home_rimetti_failed')); return; }
+      avviso(I18n.t(r.gia ? 'home_rimessa_gia' : 'home_rimessa', nome), 3000);
+      if (daTastiera && !$('grid').contains(document.activeElement)) $('grid').querySelector('.sn-card')?.focus();
+    } finally { inCorso.delete(page.id); }
+  }
+
+  // Per sempre lo chiede solo l'utente, dal menu della tolta: è l'unica strada che perde una pagina.
+  async function dimentica(page) {
+    if (inCorso.has(page.id)) return;
+    inCorso.add(page.id);
+    try {
+      const r = await send({ type: MSG.DIMENTICA_PAGINA_TOLTA, id: page.id });
+      tolte = r?.tolte || tolte.filter((p) => p.id !== page.id);
+      render();
+    } finally { inCorso.delete(page.id); }
   }
 
   async function copiaLink(page) {
@@ -385,17 +302,8 @@
     }
   }
 
-  // `dove`: { categoryId } per una categoria che c'è (null = fra le non categorizzate) o { nome } per una nuova.
-  async function sposta(page, dove) {
-    const r = await send({ type: MSG.MOVE_PAGE_CATEGORY, pageId: page.id, ...dove });
-    await leggiElenco();
-    render();
-    if (!r?.ok) { avviso(I18n.t('home_move_failed')); return; }
-    avviso(I18n.t('home_moved', nomeCategoria(r.page?.categoryId)));
-  }
-
   // L'«Annulla» resta più di un avviso semplice, si ferma col puntatore o col fuoco sopra e non lo sfratta un avviso
-  // nuovo: per quella scheda è l'unica strada per tornare indietro. Da tastiera il fuoco ci va da sé (in fondo ai Tab,
+  // nuovo. Scaduto, la pagina resta fra le «Tolte di recente». Da tastiera il fuoco ci va da sé (in fondo ai Tab,
   // dietro tutte le schede, non lo si raggiungerebbe in tempo); Esc lo riporta all'elenco.
   function offriAnnulla(page, { daTastiera = false } = {}) {
     const P = window.SN_POPUP;
@@ -467,56 +375,32 @@
   // clic, frecce/Tab/Home/Fine/lettera per muoversi, Invio per scegliere, Esc per chiudere e tornare alla scheda.
 
   function apriMenuScheda(x, y, page) {
-    const voci = [
-      { label: I18n.t('home_menu_open'), run: () => apri(page) },
-      { label: I18n.t('home_menu_open_keep'), run: () => apri(page, { tieni: true }) },
-      { label: I18n.t('home_menu_copy_link'), run: () => copiaLink(page) },
-    ];
-    if (categories.length) voci.push({ label: I18n.t('home_menu_move'), run: () => apriMenuSposta(x, y, page) });
-    voci.push({ label: I18n.t('home_remove'), run: (o) => rimuovi(page, o) });
-    // A icone come il tasto destro di Filo (#2555); «Sposta» apre poi l'elenco dei gruppi, che sono dati e restano testo.
-    // Una voce scelta coi tasti (Invio, il tasto singolo) porta il fuoco dove continua la tastiera, come prima.
+    const voci = vistaTolte
+      ? [
+        { label: I18n.t('home_rimetti'), run: (o) => rimettiTolta(page, o) },
+        { label: I18n.t('home_menu_open'), run: () => apri(page, { tieni: true }) },
+        { label: I18n.t('home_menu_copy_link'), run: () => copiaLink(page) },
+        { label: I18n.t('home_menu_dimentica'), run: () => dimentica(page) },
+      ]
+      : [
+        { label: I18n.t('home_menu_open'), run: () => apri(page) },
+        { label: I18n.t('home_menu_open_keep'), run: () => apri(page, { tieni: true }) },
+        { label: I18n.t('home_menu_copy_link'), run: () => copiaLink(page) },
+        { label: I18n.t('home_remove'), run: (o) => rimuovi(page, o) },
+      ];
+    // A icone come il tasto destro di Filo (#2555). Una voce scelta coi tasti (Invio, il tasto singolo) porta il fuoco
+    // dove continua la tastiera, come prima.
     const I = window.SN_MENU_ICONS;
+    menuDi = page.id;
     if (I && I.apriVoci && I.apriVoci({
       x, y, voci: voci.map((v) => ({ label: v.label, onClick: () => v.run({ daTastiera: Date.now() - ultimoTasto < 500 }) })),
     })) return;
     openMenuAt(x, y, voci);
   }
+  // La scheda del menu aperto: se sparisce per un cambio arrivato da altrove, il menu si chiude con lei.
+  let menuDi = null;
   let ultimoTasto = 0;
   document.addEventListener('keydown', (e) => { if (e.isTrusted) ultimoTasto = Date.now(); }, true);
-
-  // Il secondo livello si apre nello stesso punto, come «Sposta in gruppo…» dei Mazzi.
-  function apriMenuSposta(x, y, page) {
-    const altre = categories
-      .filter((c) => c.id !== categoriaDi(page))
-      .sort((a, b) => a.name.localeCompare(b.name, 'it', { sensitivity: 'base' }))
-      .map((c) => ({ label: c.name, run: () => sposta(page, { categoryId: c.id }) }));
-    // Da una categoria si torna anche fra le non categorizzate, che nei riquadri hanno il loro.
-    if (categoriaDi(page)) altre.push({ label: I18n.t('category_default'), run: () => sposta(page, { categoryId: null }) });
-    altre.push({ label: I18n.t('home_menu_new_category'), run: () => apriCampoCategoria(x, y, page) });
-    openMenuAt(x, y, altre);
-  }
-
-  function apriCampoCategoria(x, y, page) {
-    const campo = document.createElement('input');
-    campo.type = 'text';
-    campo.className = 'home-campo';
-    campo.maxLength = window.SN_CONST?.CATEGORY_NAME_MAX || 100;
-    campo.placeholder = I18n.t('home_new_category_placeholder');
-    campo.setAttribute('aria-label', I18n.t('home_new_category_placeholder'));
-    campo.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      const nome = campo.value.trim();
-      if (!nome) return;
-      closeCtxMenu();
-      // Il nome del gruppo delle non categorizzate porta lì: due riquadri con lo stesso nome non si distinguono.
-      const nonCategorizzate = nome.toLocaleLowerCase('it') === I18n.t('category_default').toLocaleLowerCase('it');
-      sposta(page, nonCategorizzate ? { categoryId: null } : { nome });
-    });
-    openMenuAt(x, y, [], { campo });
-    try { campo.focus(); } catch (_) {}
-  }
 
   let openMenu = null;
   let fuocoPrimaDelMenu = null;
@@ -524,6 +408,7 @@
   let scorsoDopo = () => true;
   function onMenuScroll(e) { if (scorsoDopo(e)) closeCtxMenu(); }
   function closeCtxMenu() {
+    try { window.SN_MENU_ICONS?.chiudi?.(); } catch (_) {}
     if (!openMenu) return;
     const eraDentro = openMenu.contains(document.activeElement);
     openMenu.remove();
@@ -550,11 +435,6 @@
   function onMenuKeydown(e) {
     if (!openMenu) return;
     if (e.key === 'Escape') { e.preventDefault(); closeCtxMenu(); return; }
-    // Nel campo del nome i tasti scrivono: Invio lo gestisce il campo, Tab non porta fuori dal riquadro.
-    if (openMenu.querySelector('.home-campo')) {
-      if (e.key === 'Tab') e.preventDefault();
-      return;
-    }
     const voci = vociMenu();
     const sopra = voci.includes(document.activeElement) ? document.activeElement : null;
     const giu = e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey);
@@ -574,13 +454,13 @@
       if (trovata) { e.preventDefault(); trovata.focus(); }
     }
   }
-  // `items`: [{ label, run }]; `campo`: un campo da scrivere al posto delle voci (il nome di una categoria nuova).
-  function openMenuAt(x, y, items, { campo = null } = {}) {
+  // `items`: [{ label, run }]. Il ripiego quando il menu a icone non c'è.
+  function openMenuAt(x, y, items) {
     closeCtxMenu();
     scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
     const menu = document.createElement('div');
     menu.className = 'sn-select-pop home-ctxmenu';
-    menu.setAttribute('role', campo ? 'dialog' : 'menu');
+    menu.setAttribute('role', 'menu');
 
     for (const it of items) {
       const opt = document.createElement('div');
@@ -588,13 +468,10 @@
       opt.setAttribute('role', 'menuitem');
       opt.tabIndex = -1;
       opt.textContent = it.label;
-      // I nomi delle categorie li sceglie un modello o chi scrive: lunghi si accorciano, e il nome intero resta qui.
-      opt.title = it.label;
       // detail 0: la voce l'ha scelta Invio o Spazio, non un clic.
       opt.addEventListener('click', (e) => { closeCtxMenu(); it.run({ daTastiera: e.detail === 0 }); });
       menu.appendChild(opt);
     }
-    if (campo) menu.appendChild(campo);
 
     document.body.appendChild(menu);
 
@@ -619,28 +496,35 @@
     }, 0);
   }
 
-  // La lista cambia anche da altre strade (la chat che apre o cerca una pagina, «Salva per dopo» in un'altra scheda):
-  // tornando su questa scheda si rilegge, così un clic non apre una pagina che non c'è più; dopo un'importazione subito.
-  async function rileggi() {
-    await leggiElenco();
-    closeCtxMenu();
-    render();
+  // L'elenco cambia anche da altre strade (un'altra scheda o finestra, la chat, un'importazione): il main lo annuncia e
+  // qui si rilegge. Si ridisegna solo se quello che si vede è cambiato, e il menu resta aperto se la sua scheda c'è ancora.
+  let rilettura = Promise.resolve();
+  function rileggi() {
+    rilettura = rilettura.then(async () => {
+      await leggiElenco();
+      const ora = firma(allPages) + '\u0003' + firma(tolte);
+      if (ora === disegnati) return;
+      const elenco = vistaTolte ? tolte : allPages;
+      if (menuDi && !elenco.some((p) => p.id === menuDi)) closeCtxMenu();
+      render();
+    }).catch(() => {});
+    return rilettura;
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rileggi(); });
   if (chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener((msg) => {
-      if (msg && ((msg.type === MSG.TAB_IN_VISTA && msg.inVista) || msg.type === MSG.DATI_IMPORTATI)) rileggi();
+      if (!msg) return;
+      if (msg.type === MSG.PAGINE_SALVATE_CAMBIATE || msg.type === MSG.DATI_IMPORTATI
+        || (msg.type === MSG.TAB_IN_VISTA && msg.inVista)) rileggi();
     });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     load();
     $('search').addEventListener('input', () => render());
-    $('back').addEventListener('click', () => {
-      currentCategoryId = null;
-      $('search').value = '';
-      render();
-    });
+    $('openTolte').addEventListener('click', () => vai(true));
+    $('back').addEventListener('click', () => vai(false));
+    window.addEventListener('hashchange', () => { if ((location.hash === '#tolte') !== vistaTolte) vai(location.hash === '#tolte'); });
     $('openHistory').addEventListener('click', () => {
       // #252 — indirizzo canonico: una sola scheda per "Cronologia AI".
       chrome.tabs.create({ url: 'filo://history/history.html' });
