@@ -135,9 +135,13 @@ function vegliaRiquadri(elenco, webFrame) {
   }
   // Un riquadro che carica il suo indirizzo non si tocca, né per nome né alla cieca: perderebbe il preload (#1560).
   const finestra = (el) => globalThis.SN_RIQUADRI_IN_ARRIVO?.finestra(el) || null;
+  const guardati = new WeakSet();
   function guarda(el) {
     try {
-      el.addEventListener('load', () => aggancia(finestra(el)));
+      if (!guardati.has(el)) {
+        guardati.add(el);
+        el.addEventListener('load', () => aggancia(finestra(el)));
+      }
       aggancia(finestra(el));
     } catch (_) {}
   }
