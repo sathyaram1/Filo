@@ -606,7 +606,7 @@ function reteDaWindows(r) {
     // 1 solo la rete locale, 2 Internet limitata (un portale da accettare), 3 Internet.
     if (!id || !(livello >= 1)) continue;
     if (livello < 2 && !esce(id)) continue;
-    daiProfili.push({ id, internet: livello === 3, tipo: TIPO_IANA[Number(p.iana)] || tipoDi(id), nome: p.nome });
+    daiProfili.push({ id, internet: livello === 3, tipo: TIPO_IANA[Number(p.iana)] || tipoDi(id), virtuale: virtuale(id), nome: p.nome });
   }
   const daiCollegamenti = [];
   for (const c of connessioni || []) {
