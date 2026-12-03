@@ -418,7 +418,7 @@ test('«Installa», scaricato, poi «Annulla»: niente si installa all\'apertura
   const r = await U.installaAggiornamento();
   assert.equal(r.stato, 'scarica');
   assert.equal(prova.registro.scaricamenti, 1);
-  assert.ok(prova.registro.gettone, 'lo scaricamento parte senza un gettone con cui fermarlo');
+  assert.equal(prova.registro.conGettone, true, 'lo scaricamento parte senza un gettone con cui fermarlo');
   await aspetta(20);
   assert.deepEqual(richiesta(), { versione: '0.2.234' });
   scaricato(prova);
