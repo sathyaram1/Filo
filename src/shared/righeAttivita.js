@@ -833,6 +833,8 @@
     if (ROW_AND_BUTTON.includes(type) && a._executed !== false) return true;
     if (type === 'ESEGUI_COMANDO' && o && o.blocked) return true;
     if (type === 'COMANDO_FINESTRA' && o && o.already) return true;
+    // #845.1 — una pagina tolta a parole ha il suo «Annulla», come «Rimuovi» nella lista.
+    if (type === 'TOGLI_SALVATA' && o && o.tolta && a._executed !== false) return true;
     // Una scheda riaperta la cui pagina non c'è più (#884): sotto resta il riassunto salvato.
     if (type === 'RIAPRI_SCHEDA' && o && (o.nonRaggiungibile || o.tagliato)) return true;
     // Ciò che Filo lascia finire all'utente (l'evento): senza il bottone non si raggiunge.
