@@ -228,6 +228,7 @@
     facciata.attiva = false;
     history = [];
     allegati = { immagini: [], riferimenti: [] };
+    aspettaInvio = false;
     documenti = null;
     ripiegoDetto = false;
     ripiegoDaDire = '';
