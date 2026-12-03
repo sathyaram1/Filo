@@ -313,4 +313,4 @@ class AvvisoSchermoPieno {
   }
 }
 
-module.exports = { AvvisoSchermoPieno, partiDellAvviso, nomeDi };
+module.exports = { AvvisoSchermoPieno, partiDellAvviso, nomeDi, vociDelMenu };
