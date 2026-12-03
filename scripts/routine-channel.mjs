@@ -1225,12 +1225,14 @@ export async function deliver(t, intent, data, opts) {
     await (o.sleep || defaultSleep)(pausa);
     aspettatoMs += pausa;
     ({ status, body, forseArrivata, durataMs } = await call('routineDeliver', richiesta, { ...o, attempts: 1, entro }));
-    ignoto = ignoto || forseArrivata;
+    ignoto = ignoto || forseArrivata || esitoPersoSulServer(body);
     attesa = esitoDaAspettare(status, body);
   }
   const risposta = classifyReply(status, body);
   const sospesa = risposta === 'ok' ? '' : ignoto ? 'ignoto' : attesa;
   const outcome = sospesa === 'ignoto' ? 'fault' : risposta;
+  if (sospesa === 'ignoto') ricordaConsegnaIgnota(memoria, consegna, intent);
+  else if (outcome === 'ok') dimenticaConsegnaIgnota(memoria, consegna);
   if (outcome === 'ok' && body.ripetuta) console.error('Il server aveva già registrato questa stessa consegna: la risposta è quella di allora, niente è stato registrato due volte.');
   return {
     outcome,
