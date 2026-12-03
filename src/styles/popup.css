@@ -394,7 +394,10 @@
 /* Sopra un <video> a schermo intero o in una finestra modale del sito la pila è un popover: si tolgono le regole del
    browser per i popover. Sul video sale sopra la barra dei comandi del lettore, che le starebbe sopra. */
 .sn-toasts[popover] { top: auto; left: auto; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; width: auto; height: auto; }
-.sn-toasts[popover].sn-toasts-sopra-lettore { bottom: 88px; }
+.sn-toasts.sn-toasts-sopra-lettore { bottom: 88px; }
+/* La finestra modale che porta la pila sopra un video a schermo intero: invisibile, solo il suo contenuto si vede. */
+.sn-toasts-modale { position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; pointer-events: none; }
+.sn-toasts-modale::backdrop { background: transparent; }
 /* Con `pointer-events: none` la scrollbar non si potrebbe afferrare: li
    riattiviamo solo quando lo stack scorre davvero. */
 .sn-toasts.scrolling { pointer-events: auto; padding-right: 4px; }
