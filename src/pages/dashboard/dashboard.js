@@ -1974,7 +1974,7 @@
     s.bolla.classList.remove('dash-bubble-attesa');
     s.bolla.removeAttribute('title');
     let bolla = s.bolla.isConnected ? s.bolla : null;
-    if (!s.c.immagini.length && !s.c.file.length && s.c.text.startsWith('/')) {
+    if (!s.c.immagini.length && !s.c.file.length && !s.c.daModello && s.c.text.startsWith('/')) {
       if (bolla) bolla.remove();
       bolla = null;
       // Il comando svuota la casella: quello che l'utente sta scrivendo intanto resta suo.
