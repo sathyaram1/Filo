@@ -61,14 +61,14 @@ const daSitoB = {
 const DA_FILO = { tab: { id: 1, url: 'filo://newtab/' }, url: 'filo://newtab/' };
 // Tutto ciò che un sito potrebbe mandare per far parlare un handler della voce A.
 const richiestaDelSito = {
-  id: 'a1', pageId: 'a1', categoryId: 'c2', fromId: 'c1', toId: 'c2', name: 'Svago', unisci: false,
+  id: 'a1', pageId: 'a1',
   page: { url: 'https://banca.example/conto', title: '' }, url: 'https://banca.example/conto', title: '',
 };
 
 test('nessun canale delle pagine salvate risponde a un sito con indirizzo, titolo o miniatura di una voce', async () => {
   const { registro } = montaHandler();
   const tipi = [...registro.keys()].filter((t) => t !== MSG.SHORTCUT_RECEIPT);
-  assert.ok(tipi.includes(MSG.GET_SAVED_PAGES) && tipi.includes(MSG.GET_CATEGORIES), 'il registro non ha montato gli handler');
+  assert.ok(tipi.includes(MSG.GET_SAVED_PAGES) && tipi.includes(MSG.GET_PAGINE_TOLTE), 'il registro non ha montato gli handler');
   for (const tipo of tipi) {
     const { registro: r } = montaHandler();
     const risposta = JSON.stringify(await r.get(tipo)({ type: tipo, ...richiestaDelSito }, daSitoB, SITO_B) ?? null);
