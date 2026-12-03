@@ -348,7 +348,7 @@ test('il menu di una conversazione del filo si apre con Shift+F10 e si usa tutto
   await home.screenshot({ path: 'tests/.shots/1295-menu-tastiera.png' });
   // Prima le azioni sul messaggio (#2096), poi quelle sulla conversazione: il fuoco parte dalla prima.
   const nomi = (await vociDelMenu(home)).map((v) => v.id);
-  const ordine = ['Modifica', 'Cita', 'Copia il messaggio', 'Nascondi la conversazione', 'Togli la conversazione dal filo'];
+  const ordine = ['Modifica', 'Cita', 'Copia il messaggio', 'Nascondi la conversazione', 'Cancella la conversazione per sempre'];
   expect(nomi.filter((n) => ordine.includes(n.replace(/^menu:/, '')))).toEqual(ordine.map((n) => `menu:${n}`));
   await provaMenu(home, 'Modifica', 'bolla:c-epicuro');
 
