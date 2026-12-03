@@ -1196,13 +1196,16 @@ export function spedisciPuntaConsegnata(data, opts = {}) {
  * La stessa consegna porta la stessa impronta, anche rilanciando il comando: il server ridà la risposta di una già
  * registrata invece di applicarla due volte (functions/src/routine/consegnaRipetibile.js di filo-security).
  * Una richiesta che può essere arrivata lascia l'esito ignoto finché una risposta non dice com'è andata la stessa
- * consegna (una riuscita): un no o un collegamento mai partito dopo non lo dicono (#2810.1).
+ * consegna (una riuscita): un no o un collegamento mai partito dopo non lo dicono (#2810.1). Vale anche fra un lancio e
+ * l'altro, e quando il server dice di averla vista partire senza esito (#2810.2): lì l'istruzione è fermarsi.
  * @returns {{ outcome:'ok'|'refused'|'fault', reason?, id?, num?, reply?, ripetuta?, esitoIgnoto?, guastoGithub? }}
  */
 export async function deliver(t, intent, data, opts) {
   const o = opts || {};
   const entro = Date.now() + (Number.isFinite(o.tettoConsegnaMs) ? o.tettoConsegnaMs : TETTO_CONSEGNA_MS);
   const consegna = improntaConsegna(t, intent, data || {});
+  const memoria = memoriaIgnote(o);
+  const ignotaPrima = !!consegnaIgnotaPrima(memoria, consegna);
   // Prima delle spinte dichiarate: il pre-push di questa spedizione accoda i commit che conSpinteDichiarate manda.
   const spedita = spedisciPuntaConsegnata(data || {}, opts);
   if (spedita) console.error(spedita);
