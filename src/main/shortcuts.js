@@ -160,6 +160,8 @@ function dispatchOra(command, window) {
   if (!active) return;
 
   if (command === 'save-for-later') {
+    // La scheda sta chiudendosi per un Alt+S di prima: questo tocca a quella dopo, in fila (#1283).
+    if (passate.has(active.id)) { rafficaInCoda.set(win, (rafficaInCoda.get(win) || 0) + 1); return; }
     // Una pagina filo:// non va salvata né chiusa, come la sua voce del menu che lì non compare; il tasto non resta
     // muto (#1283). La pagina d'errore non è interna: salva il sito che non si è caricato.
     if (isInternalTab(active)) {
