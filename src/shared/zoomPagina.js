@@ -96,6 +96,8 @@
   // Un riquadro incorporato non zooma da sé: passa il gesto al frame
   // principale attraverso il main, che lo lascia passare solo in questa forma.
   // `tasto` è una cifra per il campo aperto nel frame principale.
+  // `medio` con `lascia`: la pressione era su un link o un campo e resta al sito, ma conta come vista (la segnala
+  // anche il main, che non sa cosa c'è sotto).
   const GESTI = ['medio', 'rotella', 'ctrl', 'esci', 'reset', 'tasto'];
   function gestoValido(g) {
     if (!g || typeof g !== 'object' || !GESTI.includes(g.tipo)) return null;
@@ -103,6 +105,7 @@
       const key = typeof g.key === 'string' ? g.key : '';
       return key && key.length <= 20 ? { tipo: 'tasto', key } : null;
     }
+    if (g.tipo === 'medio') return g.lascia === true ? { tipo: 'medio', lascia: true } : { tipo: 'medio' };
     if (g.tipo !== 'rotella' && g.tipo !== 'ctrl') return { tipo: g.tipo };
     const dy = Number(g.dy);
     if (!Number.isFinite(dy) || dy === 0) return null;
