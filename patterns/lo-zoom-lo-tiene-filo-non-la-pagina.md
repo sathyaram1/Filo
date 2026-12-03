@@ -87,7 +87,16 @@ dove il sito non arriva, o ci arriva solo per chiedere:
   perché la può fare anche il sito a metà numero. Mentre il campo è aperto i
   tasti li prende il main prima di qualunque frame (`filo:zoom-campo`), e uno che
   arriva comunque a un riquadro incorporato viene girato al campo: il sito può
-  portare il fuoco anche dentro un suo riquadro (#686.1 giro 7).
+  portare il fuoco anche dentro un suo riquadro (#686.1 giro 7). Mentre è aperto
+  il campo segue lo zoom vero: uno zoom fatto dopo il clic (rotella, tasti) lo
+  riscrive, e alla chiusura vale l'ultima azione, non il numero di prima (#686.6).
+- **Il riquadro compare con ogni gesto** (#1284): nella modalità resta finché
+  non si esce, con Ctrl +/−, Ctrl+rotella, pizzico, chat o tasto destro si
+  mostra di passaggio, senza «rotella per zoomare», e se ne va dopo
+  `zoomPagina.riquadroMs` (Preferenze → Avanzate, o a parole). Un clic sul
+  numero lo apre per scriverci e ferma il conto finché si scrive. Sull'editor
+  mostra il numero del foglio, e anche la modalità rotella passa dalla porta
+  unica: scala il foglio, non la finestra (#686.2).
 - **Il riquadro con la percentuale** sta nello strato superiore del documento
   (popover), non nel corpo: sopra i frame di un frameset, un dialogo modale e il
   tutto schermo. Col dialogo modale aperto sta dentro il dialogo, perché il
