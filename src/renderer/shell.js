@@ -708,7 +708,7 @@
         timer = null;
         attesaDi = null;
         if (sottoIlPuntatore(id)) invia(id);
-      }, RITARDO);
+      }, ritardo);
     }
     // Croce, avviso audio e paese hanno il loro suggerimento, che cade dove sta la carta (#589.16): la carta gli
     // cede il posto quando lui compare, non prima, o attraversando la croce verso la scheda accanto lampeggerebbe.
