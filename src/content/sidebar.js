@@ -1192,8 +1192,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       return true;
     }
     if (!pannelloPerAllegati()) return false;
-    if (lot) rinnovaLotto(lot);
-    if (n && lot && !allegati.immagini.some((x) => x.lotto === lot)) for (let i = 0; i < n; i++) segnaposto('', lot);
+    if (lot && !lottiChiusi.has(lot)) rinnovaLotto(lot);
+    if (n && lot && !lottiChiusi.has(lot) && !allegati.immagini.some((x) => x.lotto === lot)) for (let i = 0; i < n; i++) segnaposto('', lot);
     const posti = buone.map((im) => [im, prendiPosto(lot, nome(im))]);
     disegnaAllegati();
     for (const [im, s] of posti) {
