@@ -1259,10 +1259,35 @@
   function ospite() {
     return global.SN_FILO_UI?.ospite?.() || { dentro: document.documentElement, strato: false, inerte: false };
   }
+  // Sopra un <video> o un riquadro a schermo intero lo strato alto si vede ma non riceve clic (#1719). Un avviso che deve
+  // rispondere e precede la chiusura della scheda (la conferma di «Salva per dopo») porta la pila in una nostra finestra
+  // modale, l'unica che lì il browser lascia cliccare; senza di lui la finestra si chiude e il video torna a rispondere.
+  let modaleEl = null;
+  function chiudiModale() {
+    try { if (modaleEl && modaleEl.open) modaleEl.close(); } catch (_) {}
+  }
+  function nellaModale(host) {
+    if (!modaleEl) {
+      modaleEl = document.createElement('dialog');
+      modaleEl.className = 'sn-toasts-modale';
+      global.SN_FILO_UI?.mark(modaleEl);
+      // Esc resta a chi esce dallo schermo intero: la finestra si chiude con l'ultimo avviso che la vuole.
+      modaleEl.addEventListener('cancel', (e) => e.preventDefault());
+    }
+    if (modaleEl.parentNode !== document.documentElement) document.documentElement.appendChild(modaleEl);
+    if (host.parentNode !== modaleEl) modaleEl.appendChild(host);
+    try {
+      if (host.matches(':popover-open')) host.hidePopover();
+      host.removeAttribute('popover');
+      if (!modaleEl.open) modaleEl.showModal();
+    } catch (_) {}
+  }
   function sopraLoSchermoIntero(host) {
     const { dentro, strato, inerte } = ospite();
-    if (host.parentNode !== dentro) dentro.appendChild(host);
     host.classList.toggle('sn-toasts-sopra-lettore', !!inerte);
+    if (inerte && host.querySelector('[data-sn-modale]:not([data-sn-closing])')) { nellaModale(host); return; }
+    chiudiModale();
+    if (host.parentNode !== dentro) dentro.appendChild(host);
     try {
       if (strato) {
         if (!host.hasAttribute('popover')) host.setAttribute('popover', 'manual');
