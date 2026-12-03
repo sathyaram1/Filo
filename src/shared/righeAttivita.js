@@ -444,6 +444,7 @@
     },
     INSTALLA_AGGIORNAMENTO: (a) => {
       const o = a._output || {};
+      if (o.aggiornamento === 'annullato') return { icon: '⬇', text: o.versione ? `Versione ${o.versione} non installata` : 'Aggiornamento annullato' };
       if (o.aggiornamento === 'aggiornato') return { icon: '⬇', text: 'Filo è già aggiornato' };
       if (o.aggiornamento === 'pronta') return { icon: '⬇', text: `Versione ${o.versione} pronta` };
       if (o.aggiornamento === 'scarica') return { icon: '⬇', text: `Scarico la versione ${o.versione}` };
