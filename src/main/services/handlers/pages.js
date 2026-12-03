@@ -81,4 +81,22 @@ module.exports = function register(on, ctx) {
     if (!wc || !avvisi || !sender.tab || (sender.frame && wc.mainFrame && sender.frame.frameTreeNodeId !== wc.mainFrame.frameTreeNodeId)) return { ok: false };
     return { ok: avvisi.zoneDellaPagina(wc, msg && msg.zone, sender.strato || null) };
   });
+
+  // Sopra un <video> o un riquadro a schermo intero la pagina mostra la pila ma non le dà i clic (#1719): la conferma va
+  // nella pila della finestra, sopra la scheda, con la stessa durata e la stessa strada verso la lista.
+  on(MSG.CONFERMA_SALVATA_IN_FINESTRA, async (msg, sender) => {
+    const win = sender?.win;
+    const e = msg && msg.entry;
+    const id = e && typeof e.id === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(e.id) ? e.id : null;
+    if (!win || win.isDestroyed() || !sender.tab || !id) return { ok: false };
+    const I18n = globalThis.SN_I18N;
+    const categoria = typeof e.category === 'string' && e.category.trim() ? e.category.trim().slice(0, 120) : I18n.t('category_default');
+    try {
+      win.webContents.send('shell:toast', {
+        text: I18n.t('toast_saved', categoria),
+        opts: { durationSec: 4, unica: 'salvata-per-dopo', tipo: 'salvata_per_dopo', actions: [{ label: I18n.t('toast_saved_open'), apriLista: id }] },
+      });
+    } catch (_) { return { ok: false }; }
+    return { ok: true };
+  });
 };
