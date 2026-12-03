@@ -570,7 +570,7 @@ async function eseguiAzioneFilo(action, {
     // «Annulla» arriva vero solo come booleano: una stringa del modello non toglie la richiesta.
     if (action.annulla !== true) delete action.annulla;
     let st = null;
-    try { st = await require('../updater').statoAggiornamento(); } catch (_) {}
+    if (!action.annulla) { try { st = await require('../updater').statoAggiornamento(); } catch (_) {} }
     action._riavvio = !!(st && st.riavvio);
     action._versione = action._riavvio ? st.versione : null;
     action._conBarra = action._riavvio && st.piattaforma === 'win32';
