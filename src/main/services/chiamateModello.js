@@ -151,7 +151,7 @@ async function buildMessages(action, payload, { sender = null } = {}) {
     const sys = { role: 'system', content: PROMPTS.help({
       url: payload.url, title: payload.title, outline: payload.outline,
       viewport: payload.viewport, siteKnowledge, knownPaths,
-      apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, adesso: Date.now(), documento: payload.documento || null,
+      apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, adesso: Date.now(), documento: payload.documento || null, cambi,
       valuta: payload.valuta === true ? await memoriaPerValuta() : null,
     }) };
     const parts = [];
