@@ -926,6 +926,104 @@ export function controllaCasiDellaPulizia({ shaCritica, sha, root, log = console
   return { ferma: !!testo, testo };
 }
 
+// La riga con cui chi corregge dichiara una prova del giro riparata invece che tolta (#2838): la legge chi verifica dopo.
+export const SEGNO_RIPARATA = '// prova riparata:';
+const RIGA_RIPARATA = /^[ \t]*\/\/[ \t]*prova riparata:[ \t]*(\S[^\r\n]*?)[ \t]*$/m;
+
+/** Il perché scritto nella riga della prova riparata, '' senza. PURA. */
+export function motivoRiparata(testo) {
+  const m = RIGA_RIPARATA.exec(String(testo || ''));
+  return m ? m[1] : '';
+}
+
+const rossoIn = (casi, t) => (t in casi ? casi[t] === false
+  : Object.keys(casi).some((k) => ultimo(k) === ultimo(t) && casi[k] === false));
+
+/**
+ * '' se la prova cambiata è riparata, altrimenti il perché: porta la riga, com'è adesso è verde sul codice nuovo e, sul
+ * codice della critica, è rossa su ogni caso che lì era rosso com'era (riproduce ancora il rilievo). Gli esiti sono
+ * quelli di corriCome: `nuovaDopo` com'è sul codice nuovo, `vecchiaPrima` e `nuovaPrima` com'era e com'è su quello della critica. PURA.
+ */
+export function esitoRiparazione({ motivo = '', nuovaDopo, vecchiaPrima, nuovaPrima } = {}) {
+  if (!motivo) return `non porta la riga «${SEGNO_RIPARATA} <cosa aveva di sbagliato>»`;
+  if (nuovaDopo && nuovaDopo.rossa) return 'com\'è adesso è rossa anche sul codice nuovo';
+  if (!nuovaDopo?.casi || !vecchiaPrima?.casi || !nuovaPrima?.casi) return 'Playwright non ha scritto l\'esito di ogni caso, e senza non so confrontarli';
+  const rossi = Object.keys(vecchiaPrima.casi).filter((t) => vecchiaPrima.casi[t] === false);
+  if (!rossi.length) return 'com\'era non era rossa nemmeno sul codice della critica: non riproduceva un rilievo';
+  const persi = rossi.filter((t) => !rossoIn(nuovaPrima.casi, t));
+  if (persi.length) return `sul codice della critica non è più rossa su ${persi.map((t) => `«${t}»`).join(', ')}: non riproduce più il rilievo (i titoli dei casi restano com'erano)`;
+  return '';
+}
+
+// Fra le rosse cambiate al loro posto, quelle riparate: `{ riparate: { prova: motivo }, perche: { prova: rifiuto } }`.
+// Si provano sul codice della critica solo quelle che portano la riga e sono verdi sul codice nuovo.
+function provaRiparazioni(candidate, shaPrima, root, opz) {
+  const riparate = {};
+  const perche = {};
+  const conSegno = new Map();
+  for (const f of candidate) {
+    if (!oggetto('HEAD', f, root)) { perche[f] = 'è stata tolta: una prova del giro con un difetto si ripara al suo posto'; continue; }
+    let m = '';
+    try { m = motivoRiparata(gitOut(['show', `HEAD:${f}`], root)); } catch (_) { /* resta senza riga */ }
+    if (m) conSegno.set(f, m); else perche[f] = esitoRiparazione({});
+  }
+  const lista = [...conSegno.keys()];
+  if (!lista.length) return { riparate, perche };
+  const corri = (prove, sha, etichetta, codice, titolo) => corriCome(prove, sha, root, { ...opz, perCaso: true, etichetta: `${process.pid}-${etichetta}`, codice, titolo });
+  const dopo = corri(lista, 'HEAD', 'riparata', '', 'Le prove del giro riparate, come sono adesso, sul codice nuovo:');
+  const verdi = dopo.motivo ? [] : lista.filter((f) => !dopo.esiti.get(f)?.rossa);
+  const vuoto = { esiti: new Map(), motivo: '' };
+  const prima = verdi.length ? corri(verdi, shaPrima, 'com-era', shaPrima, 'E sul codice della critica, com\'erano:') : vuoto;
+  const nuovaPrima = verdi.length && !prima.motivo ? corri(verdi, 'HEAD', 'com-e', shaPrima, 'E sul codice della critica, come sono adesso:') : vuoto;
+  for (const [f, motivo] of conSegno) {
+    const guasto = dopo.motivo || (verdi.includes(f) && (prima.motivo || nuovaPrima.motivo));
+    const no = guasto ? `non sono riuscito a provarla: ${guasto}` : esitoRiparazione({
+      motivo, nuovaDopo: dopo.esiti.get(f), vecchiaPrima: prima.esiti.get(f), nuovaPrima: nuovaPrima.esiti.get(f),
+    });
+    if (no) perche[f] = no; else riparate[f] = motivo;
+  }
+  return { riparate, perche };
+}
+
+/** L'avviso a chi consegna per le prove riparate accettate (`{ prova: motivo }`), '' senza. PURA. */
+export function testoRiparate(riparate) {
+  const l = Object.entries(riparate && typeof riparate === 'object' ? riparate : {});
+  if (!l.length) return '';
+  return [
+    `${l.length === 1 ? 'Questa prova del giro, com\'era, è rossa' : 'Queste prove del giro, com\'erano, sono rosse'} sul codice nuovo, ma ${l.length === 1 ? 'è riparata' : 'sono riparate'}: come ${l.length === 1 ? 'è' : 'sono'} adesso`,
+    'passa sul codice nuovo e, su quello della critica, è rossa sugli stessi casi. La giudica chi verifica dopo, dalla sua',
+    'riga; scrivilo anche nel report.',
+    ...l.map(([f, m]) => `  · ${f}: ${m}`),
+  ].join('\n');
+}
+
+/** Le prove riparate nella cartella del giro del feedback `num`, a HEAD: `[{ prova, motivo }]`, [] se git non risponde. */
+export function proveRiparateNelGiro(num, root) {
+  const n = String(num || '').trim().replace(/^#/, '');
+  if (!/^[\w.-]+$/.test(n) || /^\.+$/.test(n)) return [];
+  try {
+    const files = gitOut(['ls-tree', '-r', '-z', '--name-only', 'HEAD', '--', `${PROVE_GIRO}${n}/`], root).split('\0').filter(Boolean);
+    return proveTolte(files).map((prova) => ({ prova, motivo: motivoRiparata(gitOut(['show', `HEAD:${prova}`], root)) })).filter((x) => x.motivo);
+  } catch (_) { return []; }
+}
+
+/** Per chi verifica: le prove del giro che chi ha corretto ha riparato, da giudicare. '' senza. PURA. */
+export function testoRiparatePerChiVerifica(lista) {
+  const l = (Array.isArray(lista) ? lista : []).filter((x) => x && x.prova && x.motivo);
+  if (!l.length) return '';
+  return [
+    '## Prove del giro riparate da chi ha corretto',
+    '',
+    'Chi ha corretto ha cambiato queste prove del giro invece di toglierle, dichiarando un difetto della prova. La consegna',
+    'ha controllato che, come sono adesso, passino sul codice nuovo e siano rosse sugli stessi casi su quello della critica:',
+    ...l.map((x) => `  · ${x.prova}: ${x.motivo}`),
+    '',
+    'Quando le rilanci in partenza guarda anche il loro cambio (`git log -p -- <file>`): su questi file è l\'occhiata al',
+    'diff che ti spetta. Se la prova nuova non riproduce più il rilievo per cui era nata, quella porta è aperta: rilievo di',
+    `livello 2, interno. Giudicata, togli la riga «${SEGNO_RIPARATA}» nel commit della critica, o chi viene dopo la rigiudica.`,
+  ].join('\n');
+}
+
 /**
  * Tutto il controllo, per chi consegna: `{ ferma, testo }`. `shaPrima` è la base (baseDelConfronto).
  * Senza non si sa cosa è stato tolto: lo si dice e non si ferma (la verifica dopo rilancia la cartella).
