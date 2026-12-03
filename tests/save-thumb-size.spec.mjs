@@ -415,7 +415,9 @@ test('un secondo Alt+S su una pagina che non risponde non la salva due volte: va
   await dispatchAltS(app);
 
   await expect(davanti.locator('.sn-save-confirm').first()).toBeVisible({ timeout: 12000 });
-  await davanti.waitForTimeout(2500);
-  expect(await davanti.locator('.sn-save-confirm').count(), 'una conferma per una pagina salvata').toBe(1);
-  expect(await app.evaluate(async (_e, u) => (await globalThis.SN_SAVED_PAGES.list()).filter((p) => p.url === u).length, url)).toBe(1);
+  const quante = (u) => app.evaluate(async (_e, x) => (await globalThis.SN_SAVED_PAGES.list()).filter((p) => p.url === x).length, u);
+  await expect.poll(() => quante(davanti.url()), { timeout: 8000, message: 'il secondo Alt+S si è perso' }).toBe(1);
+  await davanti.waitForTimeout(1000);
+  expect(await quante(url), 'la pagina che non rispondeva salvata una volta sola').toBe(1);
+  expect(await quante(davanti.url())).toBe(1);
 });
