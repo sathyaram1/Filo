@@ -86,7 +86,7 @@ test('rinomina, elimina e «Rimetti» riportano il collegamento al suo posto', a
   await griglia(page).locator(`.dash-altro-app[data-id="${id}"]`).click({ button: 'right' });
   await voceMenu(page, 'Elimina').click();
   await expect(collegamenti(page)).toHaveCount(0);
-  await page.locator('button, [role="button"]', { hasText: 'Rimetti' }).first().click();
+  await page.locator('button:visible', { hasText: 'Rimetti' }).first().click();
   await expect(collegamenti(page)).toHaveCount(1);
   const di = collegamenti(page).first();
   await expect(di.locator('.dash-altro-nome')).toHaveText('Video 🎬 <b>x</b>');
