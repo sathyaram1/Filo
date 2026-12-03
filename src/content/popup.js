@@ -1069,6 +1069,8 @@
         // Il prompt vero è quello composto dal main: le domande successive
         // devono ripartire da lì, non dalla copia locale senza cambi (#724).
         if (Array.isArray(m.messages) && m.messages.length) popup.conversation = m.messages.slice();
+        // Il modello ha letto i cambi di riserva: la conversione lo dice (#1260).
+        popup.cambiStimati = m.cambiStimati === true;
         setMeta(popup, `${I18n.t('popup_model')}: ${popup.model}`);
       } else if (m.type === 'delta') {
         popup.primaRisposta = true;
