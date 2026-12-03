@@ -53,7 +53,13 @@ Gestione).
 - **Una forma sola per i due menu a icone** (pagine e finestra): cella, righe pareggiate e riga del nome stanno in
   `cellaDelMenu`, `colonneDelMenu` e `rigaDelNome`; né `popup-menu.js` né `menu.js` né il CSS ne tengono una copia.
   Anche nel menu della finestra due voci con lo stesso disegno sono un'icona sola, e le altre stanno nel suo menu
-  («Sblocca e chiudi» e «Chiudi» dell'avviso). Prova: `tests/tasto-destro-verbi-dichiarati.spec.mjs`.
+  («Sblocca e chiudi» e «Chiudi» dell'avviso). La regola è una per i due menu (#2555.5, `unDisegnoUnIcona`): si
+  raccoglie per il disegno che la voce avrà (un'icona di stato è un disegno suo), le spente comprese; il clic va a
+  un'accesa, poi all'oggetto più stretto, poi alla prima; il disegno generico raccoglie solo la stessa etichetta. Chi
+  chiama dice solo come disegna. Prove: `tests/tasto-destro-verbi-dichiarati.spec.mjs`,
+  `tests/unit/menuFinestraComeLePagine.test.mjs`.
+- **Ciò che un'icona diventa in uno stato si dichiara nel catalogo** (#2555.6): a schermo intero l'icona della barra
+  fa uscire (`ICONE.fullscreen.uscita`), e la pillola dello schermo intero prende lo stesso verbo da lì.
 
 ## Dove sta
 
