@@ -135,6 +135,10 @@
     selezione: 'la selezione', campo: 'il campo', immagine: 'l\'immagine', indirizzoImmagine: 'l\'indirizzo dell\'immagine',
     link: 'il collegamento', file: 'il file del collegamento', media: 'il filmato', indirizzoMedia: 'l\'indirizzo del filmato',
     pagina: 'la pagina', sito: 'il sito', lettura: 'la lettura', riquadro: 'il riquadro', elemento: 'l\'elemento',
+    // Di cosa parlano i menu a icone della finestra, nella riga del nome a riposo (#2555.7).
+    scheda: 'la scheda', schedaNuova: 'la scheda nuova', icona: 'l\'icona', barra: 'la barra laterale', ora: 'l\'ora',
+    avviso: 'l\'avviso', avvisi: 'gli avvisi', schermoIntero: 'lo schermo intero', email: 'l\'email proposta',
+    scaricamento: 'lo scaricamento',
   });
 
   // Su ogni elemento, quando possono servire: compaiono solo se qui si possono fare (Aiuto acceso, una lettura in corso…).
@@ -232,6 +236,26 @@
     return { verbo, nome: pulita(etichetta), oggetto: '', tasto: verbo ? VERBI[verbo].tasto : '' };
   }
 
+  // Un disegno, un'icona (#2555.3), la stessa regola per le pagine e per la finestra (#2555.5): le voci che si
+  // disegnerebbero uguali, spente comprese, sono un'icona sola; le altre stanno nel menu dell'icona. Il clic va a una
+  // accesa, poi all'oggetto più stretto (`area`; senza misura dopo), poi alla prima. Il disegno generico non raccoglie:
+  // lì vale l'etichetta. `disegno(x)`: il nome dell'icona che chi chiama le darebbe. Torna i gruppi: [{ prima, altre }].
+  function unDisegnoUnIcona(voci, { disegno, area = null } = {}) {
+    const gruppi = new Map();
+    for (const x of Array.isArray(voci) ? voci : []) {
+      if (!x || typeof x !== 'object') continue;
+      const d = String((typeof disegno === 'function' && disegno(x)) || '');
+      const k = d && d !== 'list' ? `disegno:${d}` : `scritta:${pulita(x.label)}`;
+      if (!gruppi.has(k)) gruppi.set(k, []);
+      gruppi.get(k).push(x);
+    }
+    const largo = (x) => (area && Number(area(x))) || Infinity;
+    return [...gruppi.values()].map((g) => {
+      const [prima, ...altre] = [...g].sort((p, q) => (!!p.disabled - !!q.disabled) || (largo(p) - largo(q)) || 0);
+      return { prima, altre };
+    });
+  }
+
   // La forma del menu a icone, una per le pagine e per la finestra (linguetta, barra laterale, avvisi): cella almeno 32
   // px, l'icona più 14; righe pareggiate (sette icone in sei colonne: quattro e tre); riga «nome · oggetto · tasto».
   const cellaDelMenu = (icona) => Math.max(32, (Math.round(Number(icona)) || 0) + 14);
@@ -288,7 +312,8 @@
     saveForLater: { icona: 'saveForLater', etichetta: 'menu_save_for_later', tipo: 'pagina', verbo: 'saveForLater' },
     qrCode: { icona: 'qrCode', etichetta: 'menu_qr_code', tipo: 'pagina' },
     colorPicker: { icona: 'colorPicker', etichetta: 'menu_color_picker', tipo: 'pagina' },
-    fullscreen: { icona: 'zoom', etichetta: 'menu_fullscreen', tipo: 'finestra' },
+    // `uscita`: quello che diventa a schermo intero, nella barra e nel tasto destro della pillola (#2555.6).
+    fullscreen: { icona: 'zoom', etichetta: 'menu_fullscreen', tipo: 'finestra', uscita: Object.freeze({ verbo: 'narrow', etichetta: 'menu_exit_fullscreen' }) },
     back: { icona: 'back', etichetta: 'menu_back', tipo: 'finestra', verbo: 'back' },
     forward: { icona: 'forward', etichetta: 'menu_forward', tipo: 'finestra' },
     reload: { icona: 'reload', etichetta: 'menu_reload', tipo: 'finestra', verbo: 'reload' },
@@ -552,7 +577,7 @@
 
   global.SN_DISPOSIZIONE_ICONE = {
     ZONE, ZONE_FILA, TUTTE, GLOBALI, ICONE, AZIONI, CONTESTI, DEFAULT, RITIRATE, AGGIUNTE, IN_CIMA, DOVE, VERBI, OGGETTI, COMUNI,
-    AMBIGUE, verboDellEtichetta, voceScritta, tastiUnici, voceDellIcona, cellaDelMenu, colonneDelMenu, rigaDelNome,
+    AMBIGUE, verboDellEtichetta, voceScritta, unDisegnoUnIcona, tastiUnici, voceDellIcona, cellaDelMenu, colonneDelMenu, rigaDelNome,
     noto, esiste, descrizione, ammessa, nome, risolvi, nomeZona, parolaDove, zonaDaDove, zonaDellAzione, doveDaZona, contestoDiZona, zonaFila, zonaAltro, filaDi,
     valida, migra, applicaPosa, aspettoAiuto, posizione, spostate, posaPer,
   };

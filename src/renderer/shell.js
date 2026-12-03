@@ -1103,7 +1103,7 @@
     const ora = (state.tabs || []).find((x) => x.id === t.id) || t;
     const scelte = permessi && Array.isArray(permessi.scelte) ? permessi.scelte : [];
     // A icone come il resto del tasto destro di Filo (#2555): le righe di stato restano testo (`info`).
-    api.popupMenu([{ type: 'griglia' }, ...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte })], ctxMenuPos.x, ctxMenuPos.y);
+    api.popupMenu([{ type: 'griglia', oggetto: 'scheda' }, ...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte })], ctxMenuPos.x, ctxMenuPos.y);
   }
 
   const vocePerRiaprire = (ci) => (ci
@@ -1115,7 +1115,7 @@
     const mio = ++ctxGiro;
     const chiuse = await senzaErrore(() => api.tabs.ciSonoChiuse());
     if (mio !== ctxGiro) return;
-    api.popupMenu([{ type: 'griglia' }, vocePerRiaprire(chiuse)], Math.round(x), Math.round(y));
+    api.popupMenu([{ type: 'griglia', oggetto: 'schedaNuova' }, vocePerRiaprire(chiuse)], Math.round(x), Math.round(y));
   }
 
   // `sito`: la proposta dopo un accesso, che vale per il sito dove l'accesso è avvenuto anche se la scheda è andata altrove.
@@ -2588,45 +2588,14 @@
 
       const actions = document.createElement('div');
       actions.className = 'dl-row-actions';
-      const addBtn = (label, fn, dice) => {
+      for (const a of azioniRiga(r, apri)) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'dl-row-btn';
-        b.textContent = label;
-        if (dice === 'si' && Date.now() - elencoFermoDa < ARMA_MS) b.disabled = true;
-        b.addEventListener('click', fn);
+        b.textContent = a.label;
+        if (a.si && !siArmato()) b.disabled = true;
+        b.addEventListener('click', a.fn);
         actions.appendChild(b);
-      };
-      if (r.state === 'pending') {
-        // Le stesse due risposte dell'avviso: chiuderlo non deve togliere la
-        // possibilità di rispondere (#588).
-        const rispondi = (allow) => api.downloads.confirm(r.id, allow).then((res) => {
-          if (res && res.ok === false) avvisiRiga.set(r.id, res.error || 'Risposta non registrata');
-          if (res && res.items) syncFromList(res);
-          else if (panelOpen) renderPanel();
-        }).catch(() => {});
-        addBtn('Scarica', () => rispondi(true), 'si');
-        addBtn('Non scaricare', () => rispondi(false));
-      } else if (isActive(r)) {
-        // Gli scaricamenti "a mano" (Salva immagine/video come…) non si mettono
-        // in pausa: meglio nessun pulsante che uno che non fa niente.
-        if (r.canPause !== false) {
-          if (r.state === 'paused') addBtn('Riprendi', () => api.downloads.resume(r.id).catch(() => {}));
-          else addBtn('Pausa', () => api.downloads.pause(r.id).catch(() => {}));
-        }
-        addBtn('Annulla', () => api.downloads.cancel(r.id).catch(() => {}));
-      } else if (apri) {
-        const rispondi = (fn) => { domandeApri.delete(r.id); if (fn) fn(); renderPanel(); };
-        addBtn('Apri comunque', () => rispondi(() => openDownloadFile(r.id, true)), 'si');
-        addBtn('Apri cartella', () => rispondi(() => openDownloadFolder(r.id)));
-        addBtn('Annulla', () => rispondi(null));
-      } else if (r.state === 'completed') {
-        if (!r.missing) addBtn('Apri file', () => openDownloadFile(r.id));
-        addBtn('Apri cartella', () => openDownloadFolder(r.id));
-        addBtn('Rimuovi', () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}));
-      } else {
-        if (r.state === 'interrupted' && /^https?:/i.test(String(r.url || ''))) addBtn('Riprova', () => riprovaDownload(r.id));
-        addBtn('Rimuovi', () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}));
       }
       row.appendChild(actions);
       // #588.8 — un file arrivato si trascina dalla sua riga: sul campo per caricare file di un sito, nella chat.
@@ -2640,49 +2609,91 @@
           }).catch(() => {});
         });
       }
-      if (r.state === 'completed' && !apri) {
-        row.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenuRiga(r, e.clientX, e.clientY); });
-      }
+      row.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenuRiga(r, e.clientX, e.clientY); });
       return row;
     }
 
-    // #950 — il tasto destro su un file del pannello: le azioni della pagina Scaricamenti, compreso il nome
-    // sensato, a icone nel menu di Filo come il resto del tasto destro (#2555.4): è una finestra sopra la pagina.
+    // Le azioni di una riga per il suo stato: i pulsanti e il tasto destro le prendono da qui (#2555.7). `si`: la
+    // risposta che si arma dopo un attimo, spenta finché non lo è anche nel menu. `apri`: la domanda su un programma.
+    function siArmato() { return Date.now() - elencoFermoDa >= ARMA_MS; }
+    function azioniRiga(r, apri) {
+      const rimuovi = { label: 'Rimuovi', fn: () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}) };
+      if (r.state === 'pending') {
+        // Le stesse due risposte dell'avviso: chiuderlo non deve togliere la possibilità di rispondere (#588).
+        const rispondi = (allow) => api.downloads.confirm(r.id, allow).then((res) => {
+          if (res && res.ok === false) avvisiRiga.set(r.id, res.error || 'Risposta non registrata');
+          if (res && res.items) syncFromList(res);
+          else if (panelOpen) renderPanel();
+        }).catch(() => {});
+        return [{ label: 'Scarica', fn: () => rispondi(true), si: true }, { label: 'Non scaricare', fn: () => rispondi(false) }];
+      }
+      if (isActive(r)) {
+        const a = [];
+        // Gli scaricamenti "a mano" (Salva immagine/video come…) non si mettono in pausa: meglio nessuna voce che una muta.
+        if (r.canPause !== false) {
+          a.push(r.state === 'paused'
+            ? { label: 'Riprendi', fn: () => api.downloads.resume(r.id).catch(() => {}) }
+            : { label: 'Pausa', fn: () => api.downloads.pause(r.id).catch(() => {}) });
+        }
+        a.push({ label: 'Annulla', verbo: 'cancel', fn: () => api.downloads.cancel(r.id).catch(() => {}) });
+        return a;
+      }
+      if (apri) {
+        const rispondi = (fn) => { domandeApri.delete(r.id); if (fn) fn(); renderPanel(); };
+        return [
+          { label: 'Apri comunque', fn: () => rispondi(() => openDownloadFile(r.id, true)), si: true },
+          { label: 'Apri cartella', fn: () => rispondi(() => openDownloadFolder(r.id)) },
+          // Chiude la domanda senza aprire niente.
+          { label: 'Annulla', verbo: 'close', fn: () => rispondi(null) },
+        ];
+      }
+      if (r.state === 'completed') {
+        return [...(r.missing ? [] : [{ label: 'Apri file', fn: () => openDownloadFile(r.id) }]),
+          { label: 'Apri cartella', fn: () => openDownloadFolder(r.id) }, rimuovi];
+      }
+      return [...(r.state === 'interrupted' && /^https?:/i.test(String(r.url || ''))
+        ? [{ label: 'Riprova', fn: () => riprovaDownload(r.id) }] : []), rimuovi];
+    }
+
+    // #950 — il tasto destro su un file del pannello: le azioni della sua riga in ogni stato (#2555.7) e, a file
+    // arrivato, il nome sensato, a icone nel menu di Filo (#2555.4): è una finestra sopra la pagina.
     // «Dai un nome sensato» porta alla pagina col riquadro aperto: nel pannello non c'è posto per casella ed esito.
     // `giro` scarta la scelta di un menu di prima, e quella di un tasto destro superato mentre si chiedeva lo stato.
     const menuRiga = { giro: 0, voci: [] };
     async function apriMenuRiga(riga, x, y) {
       const giro = ++menuRiga.giro;
       menuRiga.voci = [];
-      // La riga resta in pagina mentre il record cambia (nome nuovo, file sparito): conta quello di adesso.
+      // La riga resta in pagina mentre il record cambia (nome nuovo, file sparito, scaricamento finito): conta quello di adesso.
       const r = dls.get(riga.id) || riga;
-      const voci = [];
-      if (!r.missing) voci.push(['Apri file', () => openDownloadFile(r.id)]);
-      voci.push(['Apri cartella', () => openDownloadFolder(r.id)]);
+      const apri = r.state === 'completed' && !r.missing ? domandeApri.get(r.id) : null;
+      const voci = azioniRiga(r, apri);
+      const nome = [];
       const N = window.SN_NOMI_FILE;
-      if (!r.missing && !r.exe && N && N.tipoDi(r.filename)) {
+      if (r.state === 'completed' && !apri && !r.missing && !r.exe && N && N.tipoDi(r.filename)) {
         let disp = false;
         try { disp = !!((await api.message({ type: 'file_nome_stato' })) || {}).disponibile; } catch (_) { disp = false; }
         if (disp) {
-          voci.push(['Dai un nome sensato', () => {
+          nome.push({ label: 'Dai un nome sensato', fn: () => {
             api.tabs.open(`filo://downloads/downloads.html?rinomina=${encodeURIComponent(r.id)}`);
             closePanel();
-          }]);
+          } });
         }
       }
-      if (!r.missing && r.nomeOriginale) {
-        voci.push(['Rimetti il nome di prima', () => api.downloads.rimettiNome(r.id).then((res) => {
+      if (r.state === 'completed' && !apri && !r.missing && r.nomeOriginale) {
+        nome.push({ label: 'Rimetti il nome di prima', fn: () => api.downloads.rimettiNome(r.id).then((res) => {
           avvisiRiga.set(r.id, res && res.ok
             ? (res.cambiato ? `Il nome di prima era occupato: ora è «${res.nome}»` : `Nome di prima rimesso: ${res.nome}`)
             : ((res && res.frase) || 'Non sono riuscito a rimettere il nome di prima'));
           if (panelOpen) renderPanel();
-        }).catch(() => {})]);
+        }).catch(() => {}) });
       }
-      voci.push(['Rimuovi', () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {})]);
+      // Il nome prima di «Rimuovi», che resta in fondo.
+      if (nome.length) voci.splice(voci.length - 1, 0, ...nome);
       if (giro !== menuRiga.giro || !panelOpen) return;
       menuRiga.voci = voci;
-      api.popupMenu([{ type: 'griglia' }, ...voci.map(([label], i) => ({ label, action: `dl-riga:${giro}:${i}` }))],
-        Math.round(x), Math.round(y));
+      api.popupMenu([{ type: 'griglia', oggetto: 'scaricamento' }, ...voci.map((a, i) => ({
+        label: a.label, action: `dl-riga:${giro}:${i}`, ...(a.verbo ? { verbo: a.verbo } : {}), ...(a.si && !siArmato() ? { disabled: true } : {}),
+      }))], Math.round(x), Math.round(y));
     }
     if (api.onMenuAction) {
       api.onMenuAction((action) => {
@@ -2690,7 +2701,7 @@
         if (!m || Number(m[1]) !== menuRiga.giro) return;
         const voce = menuRiga.voci[Number(m[2])];
         menuRiga.voci = [];
-        if (voce) voce[1]();
+        if (voce) voce.fn();
       });
     }
 

@@ -149,7 +149,7 @@ class AvvisoSito {
     const b = this.vista.getBounds();
     const { showPopupMenu } = require('./popup-menu');
     // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico.
-    showPopupMenu(this.win, [{ type: 'griglia' }, ...voci], b.x + coord(d && d.x), b.y + coord(d && d.y), (scelta) => {
+    showPopupMenu(this.win, [{ type: 'griglia', oggetto: 'sito' }, ...voci], b.x + coord(d && d.x), b.y + coord(d && d.y), (scelta) => {
       const m = /^@action:avviso-sito:([a-z-]{1,20})$/.exec(testo(scelta));
       if (!m || this.su !== tab) return;
       this.scegli(tab, m[1], {});

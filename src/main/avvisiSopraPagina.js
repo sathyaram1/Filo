@@ -303,7 +303,7 @@ class AvvisiSopraPagina {
     const b = this.vista.getBounds();
     const { showPopupMenu } = require('./popup-menu');
     // A icone come il resto del tasto destro (#2555.2), coi verbi dall'elenco unico.
-    showPopupMenu(this.win, [{ type: 'griglia' }, ...voci], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
+    showPopupMenu(this.win, [{ type: 'griglia', oggetto: pila ? 'avvisi' : 'avviso' }, ...voci], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
       if (this.win.isDestroyed()) return;
       const s = testo(scelta);
       const comando = /^@action:avvisi:([a-z-]+)$/.exec(s);

@@ -60,6 +60,22 @@ export async function aspettaGriglia(app, nomi) {
   return g.celle.map(({ nome, detto, icona }) => ({ nome, detto, icona }));
 }
 
+// La riga del nome del menu a icone in vista: { testo, riposo } (a riposo dice di cosa parla il menu, #2555.7).
+// `passa`: prima ci si passa sopra con il puntatore (l'etichetta di una cella, o '' per la riga stessa).
+export async function rigaDelNome(app, passa = null) {
+  const s = await nelMenu(app, `(() => {
+    const riga = document.querySelector('.nome');
+    if (!riga) return null;
+    const passa = ${JSON.stringify(passa)};
+    if (passa !== null) {
+      const c = passa ? document.querySelector('.cella[aria-label=' + JSON.stringify(passa) + ']') : riga;
+      if (c) c.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    }
+    return JSON.stringify({ testo: riga.textContent, riposo: riga.classList.contains('riposo') });
+  })()`);
+  return s ? JSON.parse(s) : null;
+}
+
 export async function scegli(app, testo) {
   const ok = await nelMenu(app, `(() => {
     const b = [...document.querySelectorAll('button.item')].find((x) => (x.querySelector('.lbl') || x).textContent.trim() === ${JSON.stringify(testo)});

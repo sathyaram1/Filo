@@ -53,7 +53,13 @@ Gestione).
 - **Una forma sola per i due menu a icone** (pagine e finestra): cella, righe pareggiate e riga del nome stanno in
   `cellaDelMenu`, `colonneDelMenu` e `rigaDelNome`; né `popup-menu.js` né `menu.js` né il CSS ne tengono una copia.
   Anche nel menu della finestra due voci con lo stesso disegno sono un'icona sola, e le altre stanno nel suo menu
-  («Sblocca e chiudi» e «Chiudi» dell'avviso). Prova: `tests/tasto-destro-verbi-dichiarati.spec.mjs`.
+  («Sblocca e chiudi» e «Chiudi» dell'avviso). La regola è una per i due menu (#2555.5, `unDisegnoUnIcona`): si
+  raccoglie per il disegno che la voce avrà (un'icona di stato è un disegno suo), le spente comprese; il clic va a
+  un'accesa, poi all'oggetto più stretto, poi alla prima; il disegno generico raccoglie solo la stessa etichetta. Chi
+  chiama dice solo come disegna. Prove: `tests/tasto-destro-verbi-dichiarati.spec.mjs`,
+  `tests/unit/menuFinestraComeLePagine.test.mjs`.
+- **Ciò che un'icona diventa in uno stato si dichiara nel catalogo** (#2555.6): a schermo intero l'icona della barra
+  fa uscire (`ICONE.fullscreen.uscita`), e la pillola dello schermo intero prende lo stesso verbo da lì.
 
 ## Dove sta
 
@@ -67,12 +73,14 @@ Gestione).
   del menu della shell (`src/main/popup-menu.js`): `{ type: 'griglia' }` in testa alle voci lo fa a icone dall'elenco
   unico, con la riga del nome, le frecce, il tasto singolo e la grandezza e le colonne delle Preferenze (`segui`);
   `info: true` tiene testo una riga di stato, `dato: true` una riga che è un dato (le pagine di Indietro); `subAction`
-  è il menu dell'icona.
+  è il menu dell'icona. `oggetto` in testa (una chiave di `OGGETTI`, con `di` per il nome dell'elemento) è la riga del
+  nome a riposo, come nelle pagine (#2555.7): la sentinella la vuole in ogni chiamante.
 - Ogni menu che il main compone sopra una vista è a icone, coi verbi dichiarati (#2555.4): l'avviso del sito
   pericoloso, la pillola dello schermo intero, la proposta dell'email, e dalla shell il file del pannello degli
   scaricamenti. La sentinella vuole la griglia in ogni chiamante di `showPopupMenu`; fuori solo il menu di riserva,
   che dà le azioni del browser quando quello di Filo non parte. Un menu della shell non si disegna nel pannello: la
-  finestra del menu sta sopra la pagina.
+  finestra del menu sta sopra la pagina. Lì il tasto destro risponde in ogni stato del file, con le azioni dei pulsanti
+  della riga (una lista sola, `azioniRiga`) e il nome sensato a file arrivato (#2555.7).
 - I valori della dimensione della pagina sono gli scatti di Ctrl +/− (`scatti` in `src/shared/zoomPagina.js`).
 - Prove: `tests/menu-a-icone.spec.mjs`, `tests/menu-linguetta-icone.spec.mjs`, `tests/menu-voci-scritte.spec.mjs`.
 

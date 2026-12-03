@@ -32,6 +32,7 @@
         { testo: 'Dopo aver riaperto Filo, se in una scheda tornata com\'era vai su un\'altra pagina, quella pagina non riparte più a metà e la pulizia delle schede non la crede letta fin lì.', segnalazione: 349 },
         { testo: 'Lo zoom dato a un sito passa subito anche alle altre schede aperte su quel sito, invece di arrivarci di colpo al primo collegamento. «Annulla» sulla riga dello zoom nella home funziona anche col sito già chiuso.', segnalazione: 2815 },
         { testo: 'Il menu del tasto destro non si chiude più da solo mentre la pagina finisce di scorrere per conto suo, per esempio nella home subito dopo aver chiuso il «+»: si chiude quando scorri tu.', segnalazione: 2798 },
+        { testo: 'Nel pannello dei download il tasto destro risponde anche su un file che sta arrivando, in pausa o interrotto: pausa, riprendi, annulla e riprova si fanno anche da lì. Nei menu a icone delle schede, della barra laterale e degli avvisi la riga in alto dice di cosa parla il menu finché non passi su un\'icona.', segnalazione: 2555 },
       ],
     },
     {
