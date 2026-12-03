@@ -1328,7 +1328,7 @@
     pill.tabIndex = 0;
     const text = document.createElement('span');
     text.className = 'sn-save-confirm-text';
-    text.textContent = I18n.t('toast_saved', (entry && entry.category) || I18n.t('category_default'));
+    text.textContent = I18n.t('toast_saved');
     const cta = document.createElement('span');
     cta.className = 'sn-save-confirm-cta';
     cta.textContent = I18n.t('toast_saved_open');
