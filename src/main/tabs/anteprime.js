@@ -234,7 +234,7 @@ class AnteprimeSchede {
   tutte() { return [...this.foto.entries()]; }
 
   chiudi() {
-    this.spento = true;
+    this.chiusaFinestra = true;
     this.coda = [];
     this.sotto = null;
     if (this._giro) { clearInterval(this._giro); this._giro = null; }
