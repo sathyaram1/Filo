@@ -1486,7 +1486,7 @@
       `Quando devi includere il risultato di un'operazione aritmetica — sia esplicita nella selezione (es: "33*7+742/7+9", "347 per 55", "347 x 55") sia implicita dal contesto (es: l'utente ha selezionato "4,4m per 5,1m" in una frase su una stanza → probabilmente vuole l'area) — NON calcolare a mente. ` +
       `Scrivi al suo posto il marker \`[[calc: <espressione>]]\` con l'espressione in sintassi standard (+, -, *, /, ^, parentesi, funzioni sqrt/sin/cos/tan/log/ln/exp/abs, costanti pi/e). ` +
       `Il sistema sostituirà il marker col risultato esatto. Esempio: "L'area è [[calc: 4.4*5.1]] m²". ` +
-      `${NUMERI_NEL_MARKER} Una sola operazione per marker. ` +
+      `Dentro il marker ${NUMERI_NEL_MARKER}. Una sola operazione per marker. ` +
       `Per le espressioni puramente matematiche (es. l'utente seleziona "33*7+742/7+9"), la spiegazione è il risultato: rispondi solo con "[[calc: 33*7+742/7+9]]".` +
       `\n\nConversioni: se la selezione (o la frase) contiene importi in valute non-EUR o unità non metriche/non italiane, ` +
       `aggiungi tra parentesi l'equivalente in euro o in unità italiane usando il marker [[calc: ...]] con i tassi/fattori qui sotto. ` +
