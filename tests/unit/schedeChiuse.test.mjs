@@ -226,7 +226,7 @@ function chiudiERiapri(fila, via, { nuova = null } = {}) {
 
 test('#1476.4: dopo una chiusura in blocco, le riaperture a ritroso rimettono le schede nel loro ordine', () => {
   // «Chiudi tutte» con la home in testa: tornano X, Y, Z (prima del fix X, Z, Y).
-  assert.deepEqual(chiudiERiapri(['H', 'X', 'Y', 'Z'], ['H', 'X', 'Y', 'Z'], { nuova: 'H2' }).filter((s) => s !== 'H2'), ['X', 'Y', 'Z']);
+  assert.deepEqual(chiudiERiapri(['H', 'X', 'Y', 'Z'], ['H', 'X', 'Y', 'Z'], { nuova: 'H2' }), ['X', 'Y', 'Z', 'H2']);
   assert.deepEqual(chiudiERiapri(['X', 'Y', 'Z', 'H'], ['X', 'Y', 'Z', 'H'], { nuova: 'H2' }), ['X', 'Y', 'Z', 'H2']);
   // In blocco ma non tutte (la chat, le bloccate che restano): ognuna fra le sue vicine.
   assert.deepEqual(chiudiERiapri(['A', 'X', 'B', 'Y', 'C'], ['X', 'Y']), ['A', 'X', 'B', 'Y', 'C']);
