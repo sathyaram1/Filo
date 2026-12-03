@@ -1583,6 +1583,8 @@
     agganciaAltro();
     // Una voce del computer che arriva (la prima lettura) o che l'utente nasconde cambia i posti pieni della griglia.
     if (Sistema()) Sistema().quandoCambia(() => disegna(), vociNelPiu);
+    // Un collegamento aggiunto, rinominato o eliminato: la griglia lo mostra com'è.
+    if (Coll()) Coll().alCambio(() => { formaAltro = ''; disegna(); });
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg) return;
       if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) { layout = C.normalizza(msg.layout); disegna(); }
