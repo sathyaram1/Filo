@@ -1927,6 +1927,7 @@
     SBLOCCA_SCHEDA: fatta,
     RIAPRI_SCHEDA: senza('nonRaggiungibile'),
     SALVA_PER_DOPO: fatta,
+    TOGLI_SALVATA: fatta,
     CERCA_IMMAGINE: fatta,
     WIFI: accesaOSpenta,
     BLUETOOTH: accesaOSpenta,
