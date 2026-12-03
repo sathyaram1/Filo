@@ -330,9 +330,57 @@ test('nessun avviso disegnato a parte torna a un tempo fisso', () => {
     assert.match(corpo, /SN_AVVISI\.aTempo\(/, `${f}: l'avviso deve passare da SN_AVVISI.aTempo`);
     assert.doesNotMatch(corpo, /setTimeout\(/, `${f}: niente tempo fisso per l'avviso`);
   }
-  for (const p of ['downloads', 'novita', 'dashboard', 'quaderno', 'spellcheck', 'preferences', 'editor']) {
-    const html = leggi(`src/pages/${p}/${p}.html`);
-    const modulo = html.indexOf('filo://shared/avvisiTempo.js');
-    assert.ok(modulo > 0 && modulo < html.indexOf('filo://shared/pageBootstrap.js'), `${p}.html: avvisiTempo.js prima di pageBootstrap.js`);
+  // Ogni pagina che chiede la regola la carica prima di pageBootstrap, che le passa le Preferenze.
+  const cartelle = readdirSync(join(ROOT, 'src/pages'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+  for (const c of cartelle) {
+    for (const f of readdirSync(join(ROOT, 'src/pages', c)).filter((n) => n.endsWith('.html'))) {
+      const html = leggi(`src/pages/${c}/${f}`);
+      const locali = [...html.matchAll(/<script src="([\w.-]+\.js)"/g)].map((m) => `src/pages/${c}/${m[1]}`);
+      const usa = locali.some((js) => { try { return /SN_AVVISI\.aTempo\(/.test(leggi(js)); } catch (_) { return false; } });
+      if (!usa) continue;
+      const modulo = html.indexOf('filo://shared/avvisiTempo.js');
+      assert.ok(modulo > 0 && modulo < html.indexOf('filo://shared/pageBootstrap.js'), `${c}/${f}: avvisiTempo.js prima di pageBootstrap.js`);
+    }
+  }
+});
+
+// Tutte le pagine, non un elenco (#1877.1): un «Salvato» o un «Copiato» che torna via con un tempo scritto a mano
+// non segue la durata delle Preferenze e non aspetta il puntatore.
+test('nessuna pagina toglie un avviso o una conferma «Copiato» con un tempo fisso', () => {
+  const fissi = [
+    [/setTimeout\([^\n]{0,160}remove\('sn-show'\)/, 'un avviso «sn-show» tolto a tempo fisso'],
+    [/setTimeout\([\s\S]{0,200}?is-copied/, 'una conferma «Copiato» tolta a tempo fisso'],
+    [/textContent = '(Copiat[oa]|copiato)[^']*';\s*\n\s*setTimeout\(/, 'una conferma «Copiato» tolta a tempo fisso'],
+    [/textContent = [^;\n]*'(copiato|Copiato)'[^;\n]*;\s*\n\s*setTimeout\(/, 'una conferma «Copiato» tolta a tempo fisso'],
+    [/setTimeout\(\(\) => setSmStatus\('', ''\)/, 'un esito tolto a tempo fisso'],
+  ];
+  const visita = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? visita(join(dir, d.name)) : d.name.endsWith('.js') ? [join(dir, d.name)] : []));
+  const trovati = [];
+  for (const f of [...visita(join(ROOT, 'src/pages')), ...visita(join(ROOT, 'src/renderer'))]) {
+    const src = readFileSync(f, 'utf8');
+    for (const [re, cosa] of fissi) if (re.test(src)) trovati.push(`${f.slice(ROOT.length + 1)}: ${cosa}`);
+  }
+  assert.deepEqual(trovati, [], 'passa da SN_AVVISI.aTempo (con { etichetta: true } per un testo scritto su un pulsante)');
+});
+
+test('aTempo(): una conferma scritta su un pulsante torna anche con la durata 0, e chiusa lascia il tasto destro al pulsante', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  try {
+    A.imposta({ durationSec: 0 });
+    const btn = elemento();
+    let tornata = 0;
+    A.aTempo(btn, 1200, () => { tornata++; }, { etichetta: true });
+    assert.equal(A.avvisoSotto(btn).el, btn);
+    t.mock.timers.tick(1200);
+    assert.equal(tornata, 1, 'un pulsante non resta fermo su «Copiato»');
+    assert.equal(A.avvisoSotto(btn), null);
+    // Annullata, nemmeno: il pulsante non porta più il menu dell'avviso.
+    const h = A.aTempo(btn, 1200, () => { tornata++; }, { etichetta: true });
+    h.annulla();
+    assert.equal(A.avvisoSotto(btn), null);
+    t.mock.timers.tick(5000);
+    assert.equal(tornata, 1);
+  } finally {
+    A.imposta({ durationSec: 5 });
   }
 });
