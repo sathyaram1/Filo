@@ -96,6 +96,22 @@ test('col menu aperto vicino all’angolo l’avviso non gli copre le ultime voc
   await expect.poll(async () => (await carte(app, vista)).length, { timeout: 5000 }).toBe(1);
 });
 
+// Le zone le dicono solo le pagine di Filo e il menu che Filo ha disegnato: un sito non nasconde gli avvisi di Filo.
+test('un sito che si segna come zona di Filo non nasconde né sposta gli avvisi', async ({ app, shell, openTab, testServer, avvisi }) => {
+  await testServer.openReady(openTab, `<!doctype html><html><body style="margin:0;height:100vh">
+    <div data-filo-sopra-avvisi="copre" style="position:fixed;inset:0"></div>
+    <div data-filo-sopra-avvisi="spinge" class="sn-menu" data-sn-ui="1" style="position:fixed;left:0;right:0;bottom:0;height:500px"></div>
+    </body></html>`);
+  await shell.evaluate(() => window.filoNotify('Bloccato popup', { durationSec: 0, actions: [{ label: 'Apri', onClick: () => {} }] }));
+  const vista = await avvisi();
+  await expect(vista.locator('.shell-notif.show')).toHaveCount(1);
+  await expect.poll(async () => (await finestra(app)).visibile).toBe(true);
+  await vista.waitForTimeout(800);
+  const g = await finestra(app);
+  expect(g.visibile).toBe(true);
+  expect(g.vista.y + g.vista.height, 'la pila resta nell’angolo in basso').toBeGreaterThan(g.scheda.y + g.scheda.height - 4);
+});
+
 test('i tasti laterali del mouse nel vuoto attorno a un avviso non cliccano la pagina sotto', async ({ app, shell, openTab, testServer, avvisi }) => {
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="margin:0;height:100vh">
     <button id="elimina" style="position:fixed;right:0;bottom:0;width:600px;height:400px">Elimina</button>
