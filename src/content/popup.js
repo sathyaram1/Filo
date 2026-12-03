@@ -1438,7 +1438,7 @@
       if (durata) durata = Math.max(durata, DURATA_CON_RIMEDIO_MS);
     }
     global.SN_AVVISI.chiudibile(t, close, azioni);
-    tempo = tempoAvviso(durata, close);
+    tempo = tempoAvviso(durata, close, { pulsante: !!azioni });
     return { close, el: t };
   }
 
