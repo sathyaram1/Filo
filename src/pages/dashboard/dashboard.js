@@ -1977,13 +1977,18 @@
     // Gli allegati della bozza, come il suo testo, vanno dopo quelli che tornano.
     const bozzaImmagini = pendingImages.map((d) => [d, percorsiImmagini.get(d)]);
     const bozzaFile = pendingFiles.map((f) => f.percorso);
+    const bozzaRif = riferimenti.slice();
+    const bozzaInArrivo = inArrivo.slice();
     clearImagePreviews();
+    inArrivo = bozzaInArrivo;
     for (const c of tornati) {
       for (const d of c.immagini) addPendingImage(d, c.percorsi.get(d));
       for (const f of c.file) addPendingFile(f.percorso);
+      for (const r of c.riferimenti || []) aggiungiRiferimento(r);
     }
     for (const [d, p] of bozzaImmagini) addPendingImage(d, p);
     for (const p of bozzaFile) addPendingFile(p);
+    for (const r of bozzaRif) aggiungiRiferimento(r);
     autoGrowInput();
     Comandi.updateInputClass();
     aggiornaTasto();
