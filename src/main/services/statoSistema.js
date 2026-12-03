@@ -597,6 +597,8 @@ function reteDaWindows(r) {
   if (!profili && !connessioni) return null;
   const esce = (id) => !!(id && schede.get(id) && schede.get(id).gateway === true);
   const tipoDi = (id) => tipoSchedaWindows(id && schede.get(id) && schede.get(id).tipo);
+  // Una scheda virtuale (VPN su TAP, aziendali) si dice Ethernet: il suo tipo non conta nella scelta (#1114.1).
+  const virtuale = (id) => !!(id && schede.get(id) && schede.get(id).fisica === false);
   const daiProfili = [];
   for (const p of profili || []) {
     const id = guidWindows(p.id);
