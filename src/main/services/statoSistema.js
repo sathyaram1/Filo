@@ -345,9 +345,14 @@ async function leggiMac(esec = esegui) {
     dispositivoWifi ? esec('networksetup', ['-getairportpower', dispositivoWifi]) : Promise.resolve(null),
   ]);
   let rete = null;
-  const iface = interfacciaDaRoute(rotta);
+  let iface = interfacciaDaRoute(rotta);
   if (iface) {
-    const tipo = tipoDaPortaMac(portaDaNetworksetup(portePerMac.testo, iface));
+    let tipo = tipoDaPortaMac(portaDaNetworksetup(portePerMac.testo, iface));
+    // Una VPN (utun, tap) non è una porta del Mac: vince la porta fisica che il sistema mette prima (#1114.1).
+    if (!tipo) {
+      const fisica = portaFisicaMac(await esec('scutil', ['--nwi']), portePerMac.testo);
+      if (fisica) ({ iface, tipo } = fisica);
+    }
     const nome = tipo === 'wifi' ? ssidDaIpconfig(await esec('ipconfig', ['getsummary', iface])) : null;
     rete = { tipo, nome };
   } else if (rotta !== null) {
