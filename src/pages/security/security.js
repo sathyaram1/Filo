@@ -328,9 +328,7 @@
     const hint = $('sec-import-hint');
     hint.textContent = text;
     hint.classList.toggle('sn-error', !!isError);
-    hint.classList.add('sn-show');
-    clearTimeout(importData._t);
-    importData._t = setTimeout(() => hint.classList.remove('sn-show'), 4000);
+    mostraAvviso(hint, 4000);
   }
 
   async function importData() {
