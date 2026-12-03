@@ -21,32 +21,33 @@ const voceA = () => ({
 });
 
 function montaHandler() {
-  const stato = { pagine: [voceA()], categorie: [{ id: 'c1', name: 'Finanza', thumbnailUrl: MINIATURA_A }, { id: 'c2', name: 'Svago', thumbnailUrl: '' }] };
+  const stato = { pagine: [voceA()], tolte: [{ ...voceA(), id: 't1', toltaAt: '2026-10-04T10:00:00.000Z' }] };
   globalThis.SN_SAVED_PAGES = {
     list: async () => stato.pagine,
+    listaTolte: async () => stato.tolte,
     save: async (p) => {
       const ex = stato.pagine.find((x) => x.url === p.url);
       if (ex) { ex.title = p.title || ex.title; return ex; }
-      const e = { id: 'n' + stato.pagine.length, url: p.url, title: p.title || p.url, thumbnail: '', category: null };
+      const e = { id: 'n' + stato.pagine.length, url: p.url, title: p.title || p.url, thumbnail: '' };
       stato.pagine.unshift(e);
       return e;
     },
     setThumbnail: async (id, t) => { const e = stato.pagine.find((x) => x.id === id); if (e) e.thumbnail = t; return e || null; },
     remove: async (id) => (stato.pagine = stato.pagine.filter((x) => x.id !== id)),
+    rimetti: async (id) => {
+      const t = stato.tolte.find((x) => x.id === id);
+      if (!t) return { pages: stato.pagine, entry: null };
+      stato.tolte = stato.tolte.filter((x) => x.id !== id);
+      stato.pagine.unshift(t);
+      return { pages: stato.pagine, entry: t };
+    },
+    dimentica: async (id) => { stato.tolte = stato.tolte.filter((x) => x.id !== id); return { ok: true, tolte: stato.tolte }; },
     consume: async (id) => (stato.pagine = stato.pagine.filter((x) => x.id !== id)),
-  };
-  globalThis.SN_CATEGORIZER = {
-    listCategories: async () => stato.categorie,
-    findByName: (cats, n) => cats.find((c) => c.name === n) || null,
-    renameCategory: async (id, name) => { const c = stato.categorie.find((x) => x.id === id); if (c) c.name = name; return c; },
-    deleteCategory: async (id) => (stato.categorie = stato.categorie.filter((x) => x.id !== id)),
-    mergeCategories: async () => {},
-    movePageToCategory: async (pid) => stato.pagine.find((x) => x.id === pid) || null,
   };
   const registro = new Map();
   const percorso = join(ROOT, 'src', 'main', 'services', 'handlers', 'pages.js');
   delete require.cache[percorso];
-  require(percorso)((t, fn) => registro.set(t, fn), { MSG, maybeCategorizeAsync: async () => {} });
+  require(percorso)((t, fn) => registro.set(t, fn), { MSG });
   return { stato, registro };
 }
 
