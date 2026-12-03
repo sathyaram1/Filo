@@ -143,6 +143,8 @@ async function buildMessages(action, payload, { sender = null } = {}) {
       domain && payload.percorsiNoti !== false ? Paths.listByDomain(domain, { onlySuccess: true }).catch(() => []) : Promise.resolve([]),
       // #1977 — su un video di YouTube la trascrizione: l'indirizzo è quello della scheda, non quello che dice la pagina.
       Trascrizione.perLAiuto(sender && sender.wc).catch(() => ''),
+      // #724.5 — i cambi del giorno come nella chat della home, in parallelo al resto per non allungare l'attesa.
+      Fx.get().then((fx) => Fx.formatForPrompt(fx)).catch(() => ''),
     ]);
     const siteKnowledge = (llmsRes && llmsRes.present && llmsRes.text) ? llmsRes.text : '';
     const knownPaths = formatKnownPathsForPrompt(pathsRes || []);
