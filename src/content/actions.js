@@ -2530,6 +2530,7 @@
     buildSavePayload,
     savePage,
     paginaSalvabile,
+    passaAvanti,
     showSaveConfirm,
     saveLink,
     isDownloadableLink,
