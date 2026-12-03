@@ -996,16 +996,19 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     ...gesti,
     ['paste', onPaste, true],
     ['input', onInput, true],
-    ['fullscreenchange', () => { if (zoomMode) mettiInCima(); }, true],
+    ['fullscreenchange', () => { if (zoomMode || passaggio) mettiInCima(); }, true],
     ['pointerover', vegliaRiquadri(daiRiquadri.gesti, webFrame), true],
   ], () => {
     // Il documento vecchio se n'è andato col riquadro e i suoi ascoltatori.
     const eraAperta = zoomMode;
     zoomMode = false;
+    passaggio = false;
+    fermaTimerPassaggio();
     if (inModifica) avvisaCampo(false);
     inModifica = false;
     fermaGuardia();
     badge = null;
+    coda = null;
     percentInput = null;
     suppressContextMenu = false;
     centralePreso = false;
