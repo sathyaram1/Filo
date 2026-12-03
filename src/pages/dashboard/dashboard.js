@@ -1947,7 +1947,7 @@
   function affidaAlTurno(s, t) {
     const { c } = s;
     // Con una scheda lasciata nel testo parte da sé a turno finito: il passo dopo del turno non ne leggerebbe la pagina.
-    if (!t || t.fermato || c.immagini.length || c.file.length || c.daFuori || c.citata || (c.schede && c.schede.length)
+    if (!t || t.fermato || c.immagini.length || c.file.length || c.daFuori || c.daModello || c.citata || (c.schede && c.schede.length)
       || c.text.startsWith('/') || Accoglienza.isActive()) return;
     s.turno = t;
     send({ type: MSG.FILO_CHAT_SEGUITO, reqId: t.reqId, id: s.id, testo: c.text })
