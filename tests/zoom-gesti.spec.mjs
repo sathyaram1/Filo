@@ -257,6 +257,6 @@ test('lo zoom del sito torna con Indietro dopo un altro sito', async ({ app, ope
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
     tm.goBack(tm.activeId);
   });
-  await expect.poll(() => page.evaluate(() => location.hostname)).toBe('127.0.0.1');
-  await expect.poll(() => percentuale(app, page)).toBe(131);
+  await expect.poll(() => page.evaluate(() => location.hostname).catch(() => '')).toBe('127.0.0.1');
+  await expect.poll(() => percentuale(app, page).catch(() => null)).toBe(131);
 });
