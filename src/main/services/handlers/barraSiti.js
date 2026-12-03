@@ -12,6 +12,7 @@ module.exports = function register(on, ctx) {
     const esito = await Barra().modifica(msg && msg.mossa);
     if (esito.errore) return { ok: false, error: esito.errore, voci: esito.voci };
     if (esito.cambiato) ctx.annunciaBarraSiti(esito.voci, sender);
+    if (esito.carte) ctx.annunciaCarteHome(esito.carte, sender);
     return { ok: true, voci: esito.voci, voce: esito.voce || null, gia: !!esito.gia };
   }));
   on(MSG.BARRA_SITI_AVVIA, soloFilo(async (msg) => Barra().avvia(msg && msg.id)));
