@@ -13,7 +13,6 @@ const SavedPages = globalThis.SN_SAVED_PAGES;
 const ArchivedTabs = globalThis.SN_ARCHIVED_TABS;
 const FiloChats = globalThis.SN_FILO_CHATS;       // #525 — archivio delle chat con Filo
 const ChatArchive = globalThis.SN_CHAT_ARCHIVE;   // #525 — titoli, tipi, ricerca (logica pura)
-const Categorizer = globalThis.SN_CATEGORIZER;
 const FiloState = globalThis.SN_FILO_STATE;
 const { cancelliAperti } = require('./broadcast');
 const { winOf, schedeLeggibili } = require('./handlersComuni');
