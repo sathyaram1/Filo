@@ -2882,6 +2882,10 @@
       sound: 'default',
       // Volume in percentuale (0-100): 100 è il livello di sempre, 0 è muto.
       soundVolume: 100,
+      // #1289 — secondi propri delle conferme brevi e degli avvisi con un pulsante; null = in proporzione a durationSec
+      // (regola in src/shared/avvisiTempo.js).
+      breviSec: null,
+      pulsanteSec: null,
     },
     // protectIpLeak: WebRTC sulla sola interfaccia pubblica — niente IP di LAN ai siti, ma i
     // servizi P2P locali non vedono più nulla. blockPopups: window.open senza gesto dell'utente.
