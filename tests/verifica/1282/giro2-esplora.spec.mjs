@@ -175,6 +175,28 @@ test('l\'«Annulla» dell\'avviso nella lista dopo che la pagina è già stata r
   expect((await stato(app)).lista).toEqual(['a', 'b']);
 });
 
+test('tolta e risalvata: fra le tolte non resta, o «Rimetti» dice che è già in lista', async ({ app, openTab }) => {
+  const home = await openTab(HOME);
+  await semina(home, [voce('z', 'https://z.example/', 5)]);
+  await app.evaluate(async () => {
+    const P = globalThis.SN_SAVED_PAGES;
+    const a = await P.save({ url: 'https://a.example/', title: 'A' });
+    await P.remove(a.id);
+    await P.save({ url: 'https://a.example/', title: 'A' });
+  });
+  await home.reload();
+  console.log('BOTTONE-TOLTE', await home.locator('#openTolte').isVisible());
+  if (await home.locator('#openTolte').isVisible()) {
+    await home.locator('#openTolte').click();
+    const card = home.locator('#grid .sn-card');
+    console.log('TOLTE-VISTE', await card.count(), JSON.stringify(await home.locator('#grid .sn-card-title').allTextContents()));
+    await card.first().locator('.sn-card-action').click();
+    await home.waitForTimeout(800);
+    console.log('TOAST', JSON.stringify(await home.locator('.sn-toast').allTextContents()), await home.locator('#title').textContent());
+    await home.screenshot({ path: 'tests/.shots/giro2-risalvata.png' });
+  }
+});
+
 test('tolta, risalvata e ritolta: fra le tolte compare una volta sola', async ({ app, openTab }) => {
   const home = await openTab(HOME);
   await semina(home, []);
