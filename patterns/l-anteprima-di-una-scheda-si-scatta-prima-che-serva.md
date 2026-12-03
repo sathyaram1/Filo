@@ -72,7 +72,9 @@ chiede.
   la posizione del puntatore, perché una scheda appena rifatta non ha ancora
   `:hover`. L'attimo (200 ms di serie) è `tabPreview.ritardoMs`, da 0 a 3.000,
   in Preferenze → Impostazioni avanzate e a parole (#430.1): a zero compare
-  subito.
+  subito. I limiti li applica la lettura e la scrittura delle impostazioni,
+  per ogni strada (un backup scritto a mano compreso): la barra usa il valore
+  che riceve e, finché non l'ha ricevuto, non mostra carte.
   Sulla scheda davanti non c'è foto: la pagina si vede già.
 - **Le foto stanno in memoria**, mai su disco (anche in incognito), e se ne
   vanno con la scheda.
