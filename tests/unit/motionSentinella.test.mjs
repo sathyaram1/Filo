@@ -166,7 +166,7 @@ export function attesaFermataNelRidotto(css) {
       const durata = /^(?:-webkit-)?animation(?:-duration)?$/.test(d[1]) && DURATA.test(d[2]) && !usaAttesa(d[2]);
       DURATA.lastIndex = 0;
       if (ferma || durata) {
-        fuori.push({ riga: pulito.slice(0, r.da).split('\n').length + 1, selettore: colpiti.join(', '), dichiarazione: `${d[1]}: ${d[2].trim()}` });
+        fuori.push({ riga: pulito.slice(0, r.da).split('\n').length, selettore: colpiti.join(', '), dichiarazione: `${d[1]}: ${d[2].trim()}` });
       }
     }
   }
