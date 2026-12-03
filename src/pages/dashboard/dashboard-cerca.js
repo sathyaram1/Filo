@@ -273,6 +273,7 @@
   }
 
   function disegna(res, q) {
+    traLeNascoste = false;
     pannello.replaceChildren();
     const messaggi = Array.isArray(res.messaggi) ? res.messaggi : [];
     const pagine = Array.isArray(res.pagine) ? res.pagine : [];
