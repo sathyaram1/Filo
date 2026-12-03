@@ -214,10 +214,13 @@
   // titolo: «riprendi la discussione sulla coscienza» deve trovare la chat
   // anche se quella parola sta a metà conversazione. Senza accenti e senza
   // maiuscole, perché chi cerca scrive «perche» e «PERCHÉ» indifferentemente.
-  function normalizeForSearch(s) {
-    let out = String(s == null ? '' : s).toLowerCase();
+  function senzaAccenti(s) {
+    let out = String(s == null ? '' : s);
     try { out = out.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (_) {}
     return out;
+  }
+  function normalizeForSearch(s) {
+    return senzaAccenti(String(s == null ? '' : s).toLowerCase());
   }
 
   // Le parole di una richiesta senza la punteggiatura ai bordi: «Lisbona?» cerca «lisbona» (#868.8). Quella dentro la
