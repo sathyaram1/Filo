@@ -49,13 +49,6 @@ async function entraASchermoIntero(app, page, id) {
 async function confermaInCima(page) {
   const pill = page.locator('.sn-save-confirm');
   await expect(pill, 'la conferma di «Salva per dopo» non è comparsa').toBeVisible({ timeout: 8000 });
-  console.log('DEBUG', await pill.evaluate((el) => {
-    const h = el.parentNode; const r = el.getBoundingClientRect();
-    const s = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    h.hidePopover(); h.showPopover();
-    const s2 = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return JSON.stringify({ tutti: document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).map((e) => e.tagName + '.' + e.className), pe: getComputedStyle(el).pointerEvents, z: getComputedStyle(h).zIndex, s2: s2 && s2.tagName, top: [...document.querySelectorAll(':modal, :popover-open, :fullscreen')].map((e) => e.tagName), parent: h.parentNode && h.parentNode.tagName, pop: h.getAttribute('popover'), open: h.matches(':popover-open'), r: [r.left, r.top, r.width, r.height], sopra: s && (s.tagName + '.' + s.className), fs: document.fullscreenElement && document.fullscreenElement.tagName, w: innerWidth, hh: innerHeight, hr: JSON.stringify(h.getBoundingClientRect()) });
-  }));
   await expect.poll(() => pill.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const sopra = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
