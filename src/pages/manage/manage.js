@@ -4075,6 +4075,7 @@
     }
     // Il server ha tolto il segno: la rilettura porterà lo stesso, intanto la pagina lo dice subito.
     if (fb) fb.restaLocale = null;
+    if (localiLetti && localiLetti[id]) localiLetti = Object.assign({}, localiLetti, { [id]: null });
     if (selectedId === id) openDetail(id, { ridisegno: true });
     renderList();
     updateTabCounts();
