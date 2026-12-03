@@ -184,6 +184,7 @@ export function esitoProveTolte({
       ...perche,
       ...(supporto ? ['Un file di supporto, della cartella del giro o un aiuto comune dei test, si rimette com\'era allo stesso modo: indebolirlo spegne le prove che lo usano.'] : []),
       'Una prova, o un suo caso, si toglie solo verde, insieme alla prova durevole che la sostituisce.',
+      ...riparazione,
       ...casiRestati,
       ...lasciate,
       ...segno,
