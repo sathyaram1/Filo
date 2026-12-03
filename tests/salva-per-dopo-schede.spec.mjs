@@ -64,18 +64,21 @@ test('a schermo intero la conferma di Alt+S si vede sopra il lettore', async ({ 
   try { await page.screenshot({ path: 'tests/.shots/salva-per-dopo-schermo-intero.png' }); } catch (_) {}
 });
 
+// Un <video> non disegna figli: la pila sale nello strato alto del browser, dopo il video. Chromium lì la disegna ma non
+// le dà i clic (fuori dall'elemento pieno), quindi si prova che si vede: nello strato alto, dentro lo schermo.
 test('col <video> stesso a schermo intero (tasto del lettore) la conferma si vede sopra', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA_VIDEO('Solo video'));
   await entraASchermoIntero(app, page, 'player');
   await dispatchAltS(app);
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: 'tests/.shots/debug-video.png' });
-  await page.evaluate(() => { window.__t = []; for (const t of ['pointerdown', 'click']) document.addEventListener(t, (e) => window.__t.push(t + ':' + e.composedPath()[0].tagName + '.' + (e.composedPath()[0].className || '')), true); });
-  await page.mouse.click(300, 300);
-  await page.mouse.click(1100, 800);
-  await page.waitForTimeout(300);
-  console.log('DEBUG2', JSON.stringify(await page.evaluate(() => window.__t)));
-  await confermaInCima(page);
+  const pill = page.locator('.sn-save-confirm');
+  await expect(pill, 'la conferma di «Salva per dopo» non è comparsa').toBeVisible({ timeout: 8000 });
+  const stato = await pill.evaluate((el) => {
+    const host = el.parentElement;
+    const r = el.getBoundingClientRect();
+    return { strato: host.matches(':popover-open'), dentro: r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && r.width > 0 };
+  });
+  expect(stato).toEqual({ strato: true, dentro: true });
+  try { await page.screenshot({ path: 'tests/.shots/salva-per-dopo-video-intero.png' }); } catch (_) {}
 });
 
 test('a schermo intero la voce «Salva per dopo» del menu mostra la conferma sopra', async ({ app, openTab, testServer }) => {
