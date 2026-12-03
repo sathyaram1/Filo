@@ -180,7 +180,7 @@ function vegliaRiquadri(elenco, webFrame) {
 // I gesti di un documento che non è quello del riquadro con la percentuale (un
 // riquadro incorporato, o uno che la pagina riempie da sé) partono come gesti:
 // un punto di quel documento non si misura mai contro il riquadro (#686.1 giro 9).
-// `s`: modalita(), campoAperto(), ctrlRotella() (Ctrl+rotella è nostra), manda(gesto).
+// `s`: modalita(), campoAperto(), ctrlRotella() (Ctrl+rotella è nostra), fattore(), manda(gesto).
 function gestiDiUnRiquadro(Z, s) {
   let suppressContextMenu = false;
   let centralePreso = false;
@@ -188,7 +188,7 @@ function gestiDiUnRiquadro(Z, s) {
   function onMouseDown(e) {
     if (!gestoVero(e)) return;
     if (e.button === 1) {
-      if (!s.modalita() && (suUnLink(e) || incollaQui(e, Z))) return;
+      if (!s.modalita() && (suUnLink(e) || incollaQui(e, Z))) { s.manda({ tipo: 'medio', lascia: true }); return; }
       e.preventDefault();
       e.stopPropagation();
       centralePreso = true;
