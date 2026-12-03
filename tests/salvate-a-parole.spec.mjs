@@ -225,7 +225,8 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
     expect(trovate).toContain('[p1] Pasta alla carbonara classica romana');
     await expect(page.locator('.dash-activity-row', { hasText: 'Rimessa in «Aperti per dopo»' }).first()).toBeVisible({ timeout: 10_000 });
     expect(trovate).not.toContain('Pagina non tolta');
-    expect(esitoDelloStrumento(chiamate[1])).toContain('Tolta da «Aperti per dopo»: sta fra le «Tolte di recente»');
+    // Il turno dopo il modello sa che la carbonara è stata tolta, e come si rimette.
+    expect(trovate).toContain('Tolta da «Aperti per dopo»: sta fra le «Tolte di recente»');
   } finally {
     await ripristina(app);
   }
