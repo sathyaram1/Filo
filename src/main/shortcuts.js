@@ -248,6 +248,8 @@ const salvataggiInCorso = new Set();
 // Le schede che passano avanti, finché si chiudono, e gli Alt+S arrivati intanto per finestra.
 const passate = new Set();
 const rafficaInCoda = new WeakMap();
+// Gli Alt+S arrivati mentre la scheda non aveva ancora risposto al primo, per finestra.
+const tastiInAttesa = new WeakMap();
 
 // La scheda che passa avanti si chiude da sé; il tasto vale per quella che resta davanti solo dopo.
 async function quandoChiusa(win, tab, entroMs = 5000) {
