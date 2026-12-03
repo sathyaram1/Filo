@@ -107,7 +107,7 @@
     },
     SALVA_PER_DOPO: {
       via: ['scheda', 'salva'],
-      description: 'salva per dopo e chiude una pagina (senza scheda: la web davanti); url: salva quel link, senza chiudere niente.',
+      description: 'salva per dopo e chiude una pagina (senza scheda: la web davanti); url: solo quel link.',
       properties: { scheda: I(), url: S(), titolo: S() }, required: [],
     },
     CERCA_IMMAGINE: {
