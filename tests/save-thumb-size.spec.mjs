@@ -99,11 +99,7 @@ test('Alt+S fa quello che fa la barra laterale: conferma cliccabile, miniatura p
   await expect(pill).toBeVisible({ timeout: 5000 });
   await expect(page.locator('.sn-save-confirm-cta')).toHaveCount(1);
   try { await page.screenshot({ path: 'tests/.shots/save-839-alts-conferma.png' }); } catch (_) {}
-
-  // Un secondo Alt+S mentre la conferma è su non ne apre un'altra.
-  await dispatchAltS(app);
-  await page.waitForTimeout(400);
-  await expect(pill).toHaveCount(1);
+  // Un secondo Alt+S mentre la conferma è su passa alla scheda dopo (#1283): lo prova salva-per-dopo-schede.spec.mjs.
 
   const m = await attendiMiniatura(app, url);
   controllaPiccola(m, 'Alt+S');
