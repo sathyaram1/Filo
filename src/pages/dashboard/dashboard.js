@@ -2095,7 +2095,8 @@
   function renderImagePreviews() {
     aggiornaTasto();
     imgPreviewsEl.innerHTML = '';
-    imgPreviewsEl.hidden = pendingImages.length === 0 && pendingFiles.length === 0;
+    imgPreviewsEl.hidden = pendingImages.length === 0 && pendingFiles.length === 0 && inArrivo.length === 0 && riferimenti.length === 0;
+    for (const r of riferimenti) imgPreviewsEl.appendChild(gettoneRiferimento(r, { togli: true }));
     pendingImages.forEach((dataUrl, idx) => {
       const wrap = document.createElement('div');
       wrap.className = 'dash-img-preview';
