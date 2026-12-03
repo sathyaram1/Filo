@@ -303,10 +303,11 @@ async function apriFermo(page, opzioni) {
   await stubAutomazioni(page, { lavoriServer: true });
   await page.evaluate(() => window.__mgTest.loadAutoMode());
   await stubDichiara(page, opzioni);
-  const fermo = fb({ _id: 'srv-8', seq: 1160, status: 'todo', branch: 'worker/srv-8-20261029T090000Z',
-    restaLocale: { motivi: ['ramo non pulito', 'contenuto scritto da un biglietto sporco'], ruolo: 'new-work', atMs: Date.parse('2026-11-07T10:00:00Z') } });
+  const fermo = fb({ _id: 'srv-8', seq: 1160, status: 'todo', branch: 'worker/srv-8-20261029T090000Z' });
+  await stubLocali(page, { 'srv-8': { motivi: ['ramo non pulito', 'contenuto scritto da un biglietto sporco'], ruolo: 'new-work', atMs: Date.parse('2026-11-07T10:00:00Z') } });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [fermo]);
   await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await expect(page.locator('.mg-item[data-id="srv-8"] .mg-attesa-server')).toHaveText('Fermo: resta locale');
   await page.evaluate(() => window.__mgTest.openDetail('srv-8'));
 }
 
