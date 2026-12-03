@@ -77,6 +77,10 @@ test('col <video> stesso a schermo intero (tasto del lettore) la conferma si ved
   await dispatchAltS(app);
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'tests/.shots/debug-video.png' });
+  await page.evaluate(() => { window.__t = []; for (const t of ['pointerdown', 'click']) document.addEventListener(t, (e) => window.__t.push(t + ':' + e.composedPath()[0].tagName + '.' + (e.composedPath()[0].className || '')), true); });
+  await page.mouse.click(1100, 800);
+  await page.waitForTimeout(300);
+  console.log('DEBUG2', JSON.stringify(await page.evaluate(() => window.__t)));
   await confermaInCima(page);
 });
 
