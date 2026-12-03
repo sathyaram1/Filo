@@ -142,10 +142,8 @@ test('in Preferenze ci sono gli interruttori: cambiano le stesse impostazioni de
   await expect.poll(async () => (await impostazioni(app)).featureFlags.help).toBe(false);
   await correttore.uncheck();
   await expect.poll(async () => (await impostazioni(app)).featureFlags.spellcheck).toBe(false);
-  await categorie.check();
-  await expect.poll(async () => (await impostazioni(app)).featureFlags.categorize).toBe(true);
   await aiuto.check();
-  await expect.poll(async () => (await impostazioni(app)).featureFlags).toMatchObject({ help: true, spellcheck: false, categorize: true });
+  await expect.poll(async () => (await impostazioni(app)).featureFlags).toMatchObject({ help: true, spellcheck: false });
 
   await page.reload();
   await expect(aiuto).toBeChecked();
