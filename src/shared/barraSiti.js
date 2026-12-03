@@ -209,9 +209,9 @@
   // l'OK e l'esito che torna a Filo: tutti dall'esito della mossa, mai dalla richiesta.
   function giaCosi(op, esito) {
     const o = esito && typeof esito === 'object' ? esito : {};
-    if (o.gia) return 'È già nella barra dei siti';
+    if (o.gia) return 'È già fra le app della home';
     if (!o.invariata) return '';
-    return { rinomina: 'Ha già quel nome nella barra dei siti', sposta: 'È già a quel posto nella barra dei siti' }[op] || 'Barra dei siti già così';
+    return { rinomina: 'Ha già quel nome fra le app della home', sposta: 'È già a quel posto fra le app della home' }[op] || 'App della home già così';
   }
 
   global.SN_BARRA_SITI = { MAX_VOCI, MAX_NOME, ESTENSIONI_APP, estensione, nomeDelProgramma, normalizzaIndirizzo, normalizza, trova, applica, operazione, mossaDaChat, descrivi, giaCosi };
