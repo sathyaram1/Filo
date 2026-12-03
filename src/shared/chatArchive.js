@@ -230,12 +230,12 @@
     return normalizeForSearch(s).split(/\s+/).map((w) => w.replace(PUNTEGGIATURA_AI_BORDI, '')).filter(Boolean);
   }
 
-  function haystackOf(chat) {
+  function testoDellaChat(chat) {
     const messages = Array.isArray(chat && chat.messages) ? chat.messages : [];
-    return normalizeForSearch([
-      (chat && chat.title) || '',
-      ...messages.map((m) => (m && m.text) || ''),
-    ].join('\n'));
+    return [(chat && chat.title) || '', ...messages.map((m) => (m && m.text) || '')].join('\n');
+  }
+  function haystackOf(chat) {
+    return normalizeForSearch(testoDellaChat(chat));
   }
 
   // Tutti i termini della query devono comparire (AND), in qualsiasi ordine:
