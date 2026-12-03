@@ -237,7 +237,6 @@ test('dalla chat: «salvami per dopo https://…» mette il link in lista senza 
   try {
     await modelloFinto(app, [
       { toolCalls: [{ id: 'l1', name: 'SALVA_PER_DOPO', arguments: JSON.stringify({ url: LINK, titolo: 'Anello del monte Cucco' }) }] },
-      { text: 'Salvato.' },
       { toolCalls: [{ id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'ricetta' }) }] },
       { text: 'È «Pasta alla carbonara classica romana», salvata il 3 ottobre.' },
     ]);
