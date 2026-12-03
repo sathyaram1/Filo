@@ -321,12 +321,26 @@
   // Sostituisce i marker [[calc: <espressione>]] emessi dall'LLM
   // con il risultato calcolato in locale. I marker incompleti
   // (in streaming, "]]" non ancora arrivato) vengono nascosti con "…"
-  // per evitare flicker visivo. Marker invalidi restano visibili.
+  // per evitare flicker visivo.
   // ----------------------------------------------------------------
-  const CALC_MARKER_RE = /\[\[calc:\s*([^\[\]]+?)\s*\]\]/g;
+  const CALC_MARKER_RE = /\[\[\s*calc\s*:\s*([^\[\]]+?)\s*\]\]/gi;
+  // Un marker che Filo non sa calcolare (o che legge in due modi) non arriva mai com'è scritto, né come un
+  // numero che sembri un risultato: è un numero che non si conosce, e si scrive come trattino (#1260).
+  const IGNOTO = '—';
+  // Quel che resta di un marker dopo i conti: con parentesi annidate, chiuso male o tagliato in fondo.
+  const MARKER_ROTTO_RE = /\[\[\s*calc\s*:[^\n]*?(?:\]\]|\](?!\])|$)/gim;
+  // La conversione fatta coi cambi di riserva lo dice dov'è scritta (#1260): il segnaposto sta dopo il
+  // numero, e la nota va dopo la valuta che lo segue. Se il modello l'ha già detto, la nota non si ripete.
+  const SEGNO = '';
+  const SEGNO_RE = new RegExp(`${SEGNO}((?:[ \\t\\u00A0]*${ORPELLI}[\\s\\u00A0]*${VALUTA})?)`, 'g');
+  const NOTA_STIMA = ' (circa, cambio non aggiornato)';
+  const GIA_DETTO_RE = /cambi[oi]\s+non\s+(?:è\s+|sono\s+)?aggiornat/i;
+
+  // `cambiStimati`: le istruzioni che il modello ha letto avevano i cambi di riserva, non quelli del giorno.
   function resolveCalcMarkers(text, opts) {
     if (!text) return text;
     const streaming = !!(opts && opts.streaming);
+    const stimati = !!(opts && opts.cambiStimati);
     let out = text.replace(CALC_MARKER_RE, (m, raw, offset, full) => {
       const { espr, valuta: dichiarata } = separaUnita(raw);
       const dopo = full.slice(offset + m.length);
@@ -335,17 +349,28 @@
       // dodici cifre che un istante dopo diventa «27,45 €» è uno sfarfallio.
       // Se l'unità è dichiarata non c'è niente da aspettare.
       if (!dichiarata && streaming && SOLO_ORPELLI.test(dopo)) return '…';
-      const r = tryMathEval(espr);
-      if (!r.ok) return m;
+      const r = tryMathEval(espr, { ancheNumero: true });
+      if (!r.ok) return IGNOTO;
       // Il vicinato resta un RIPIEGO, per il modello che l'unità non la
       // dichiara: può solo aggiungere un prezzo, mai toglierne uno.
       const valuta = dichiarata
         || VALUTA_DOPO.test(dopo) || VALUTA_PRIMA.test(full.slice(0, offset));
-      return formatMathResult(r.value, { valuta });
+      // Un prezzo moltiplicato o diviso è una conversione; una somma di euro non usa cambi.
+      const conversione = stimati && valuta && /[*/]/.test(espr);
+      return formatMathResult(r.value, { valuta }) + (conversione ? SEGNO : '');
     });
     // Nasconde marker incompleti in coda durante lo streaming
     // (anche solo "[[", "[[c", "[[ca", ecc. mentre arrivano i delta)
-    out = out.replace(/\[\[(?:c(?:a(?:l(?:c(?::[^\]]*)?)?)?)?)?$/, '…');
+    if (streaming) out = out.replace(/\[\[\s*(?:c(?:a(?:l(?:c\s*(?::[^\]\n]*\]?)?)?)?)?)?$/i, '…');
+    out = out.replace(MARKER_ROTTO_RE, IGNOTO);
+    if (out.includes(SEGNO)) {
+      let daDire = !GIA_DETTO_RE.test(out);
+      out = out.replace(SEGNO_RE, (m, valuta) => {
+        const nota = daDire ? NOTA_STIMA : '';
+        daDire = false;
+        return valuta + nota;
+      });
+    }
     return out;
   }
 
