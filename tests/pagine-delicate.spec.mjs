@@ -644,7 +644,8 @@ test('salvata per dopo con l\'interruttore delle categorie rimasto acceso da pri
   const r = await salva({ url: 'https://it.wikipedia.org/wiki/Gatto', title: 'Gatto - Wikipedia', description: '', excerpt: 'Il gatto domestico' });
   expect(r.ok).toBe(true);
   await new Promise((x) => setTimeout(x, 2500));
-  expect((await mandato(app)).filter((m) => m.testo.includes('Gatto'))).toEqual([]);
+  // Il saluto della home elenca le pagine salvate per dopo, ed è il suo lavoro: qui conta che non parta la categoria.
+  expect((await mandato(app)).filter((m) => m.tipo !== 'home' && m.testo.includes('Gatto'))).toEqual([]);
 });
 
 async function scaricaDa(nome, corpo, { shell, openTab, testServer }) {
