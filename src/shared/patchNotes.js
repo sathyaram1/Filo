@@ -12,7 +12,7 @@
       version: '0.2.316', date: '2026-12-02',
       features: [],
       fixes: [
-        { testo: 'Nella chat dell\'Editor e nell\'Aiuto la casella si allunga mentre scrivi: la richiesta si legge intera a ogni dimensione della finestra, e se è lunghissima microfono e invio scendono sotto per lasciarle tutta la riga.', segnalazione: [256, 933] },
+        { testo: 'Nella chat dell\'Editor e nell\'Aiuto la casella si allunga mentre scrivi, così leggi tutta la richiesta a qualunque dimensione della finestra. Se è lunghissima, microfono e invio scendono sotto e le lasciano la riga intera.', segnalazione: [256, 933] },
         { testo: 'Una password o un codice che hai scritto da solo in un campo, senza etichetta, resta tuo anche dopo aver chiuso e riaperto Filo: se il sito te lo rimostra come «Password: …», Filo non lo tratta più come un segreto letto dalla pagina. La pagina della privacy dice per intero cosa resta sul disco di quello che scrivi.', segnalazione: 810 },
         { testo: 'In chat Filo sa quali schede hai bloccato: «quali schede ho bloccato?» e «sblocca quella che avevo bloccato» trovano quella giusta. I permessi di un sito hanno lo stesso nome nel tasto destro della scheda e nella pagina Sicurezza.', segnalazione: [2086, 2087] },
         { testo: 'Nella ricerca della home un risultato scelto subito resta al centro: Filo non ti riporta più da solo sul primo risultato un attimo dopo.', segnalazione: 2821 },
