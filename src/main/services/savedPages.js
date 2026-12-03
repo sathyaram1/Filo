@@ -118,7 +118,8 @@
     const testo = fuori.length === 1
       ? `${quali} sono al massimo ${tetto}. ${nome(fuori[0])}, la più vecchia, è uscita dall’elenco.`
       : `${quali} sono al massimo ${tetto}. Le ${fuori.length} più vecchie sono uscite dall’elenco.`;
-    try { require('./avvisoFinestra').avvisoNellaFinestra(testo, { chiave, tipo: chiave.replace(/-/g, '_') }); } catch (_) {}
+    // Un tipo solo per i due tetti: l'elenco dei tipi contati è chiuso anche sul server.
+    try { require('./avvisoFinestra').avvisoNellaFinestra(testo, { chiave, tipo: 'pagine_salvate_tetto' }); } catch (_) {}
   }
 
   // Aggiorna SOLO la miniatura di una scheda già salvata (per id). Serve al
