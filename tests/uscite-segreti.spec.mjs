@@ -1767,6 +1767,7 @@ test('dopo un riavvio vero, la password scritta appena prima di chiudere e quell
     expect(dopo).toContain('264087');
     expect(dopo, 'la password scritta appena prima di chiudere è rimasta nel file dei segreti letti').not.toContain(ultima);
     expect(dopo, 'la password attaccata all’etichetta è rimasta nel file dei segreti letti').not.toContain('Zq7#mR42kLp');
+    await page.screenshot({ path: 'tests/.shots/uscite-segreti-chiusa-subito.png' });
   } finally {
     await chiudiApp(app);
     server.closeAllConnections?.();
