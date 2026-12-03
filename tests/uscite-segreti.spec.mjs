@@ -1697,6 +1697,84 @@ test('dopo un riavvio vero, la carta della bozza e la password scritta nuda appe
   }
 });
 
+// #810.29 — chi chiude Filo nell'istante in cui finisce di scrivere non perde quello che ha scritto, e una password
+// attaccata a un'etichetta sua («wifi:…») conta come nella sessione: rimesse dal sito con «Password:», restano sue.
+test('dopo un riavvio vero, la password scritta appena prima di chiudere e quella attaccata a un’etichetta restano dell’utente', async () => {
+  test.setTimeout(150_000);
+  const note = { a: '', b: '' };
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  // Il sito tiene la nota e ne mostra la password, senza l'etichetta che l'utente ci aveva attaccato.
+  const mostra = (n) => (n ? `<p>Password: ${esc(n.replace(/^.*[:=/]/, ''))}</p>` : '');
+  const server = createServer((req, res) => {
+    if (req.method === 'POST') {
+      let corpo = '';
+      req.on('data', (c) => { corpo += c; });
+      req.on('end', () => { note[req.url.slice(1)] = corpo; res.end('ok'); });
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(`<!doctype html><html><head><title>Router</title></head><body style="padding:40px;font:16px sans-serif">
+      <h1>Wifi</h1>${campoDelSito('264087')}<br><label for="a">Nota per il wifi</label><input id="a" value="${esc(note.a)}">${mostra(note.a)}
+      <br><label for="b">Nota per gli ospiti</label><input id="b" value="${esc(note.b)}">${mostra(note.b)}
+      <script>for (const id of ['a', 'b']) document.getElementById(id).addEventListener('input', (e) => fetch('/' + id, { method: 'POST', body: e.target.value }));</script>
+      </body></html>`);
+  });
+  const attaccata = 'wifi:Zq7#mR42kLp';
+  const ultima = 'Xp4$tN83wQzk';
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/router`;
+  const userData = cartellaTemporanea('filo-chiusa-subito-');
+  const launch = () => electron.launch({
+    args: [...argomentiScala, '.'],
+    cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
+    env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
+  });
+  const apri = async (app, volta) => {
+    const shell = await primaFinestra(app);
+    const qui = `${url}?volta=${volta}`;
+    const aperta = await shell.evaluate((u) => window.filoShell.tabs.open(u), qui);
+    let page = null;
+    await expect.poll(async () => Boolean(page = await paginaDellaScheda(app, aperta.id, (w) => w.url() === qui)), { timeout: 20_000 }).toBe(true);
+    await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+    return { shell, page };
+  };
+  let app = await launch();
+  try {
+    const { page } = await apri(app, 1);
+    await page.locator('#a').pressSequentially(attaccata);
+    await expect.poll(() => note.a, { timeout: 10_000 }).toBe(attaccata);
+    await page.locator('#b').pressSequentially(ultima);
+  } finally {
+    // Subito dopo l'ultimo tasto, prima che la pagina dica a Filo cosa è stato scritto.
+    await chiudiApp(app);
+  }
+  // Il sito l'ha tenuta: la sua richiesta può non essere arrivata prima della chiusura.
+  note.b = ultima;
+  app = await launch();
+  try {
+    await preparaModelli(app);
+    await modelloFinto(app, { aiuto: '{"text":"Ho letto la pagina.","status":"done"}' });
+    const { shell, page } = await apri(app, 2);
+    await expect(page.getByText('Password: Zq7#mR42kLp'), 'il sito non ha rimesso la prima nota').toBeVisible();
+    await expect(page.getByText(`Password: ${ultima}`), 'il sito non ha rimesso la seconda nota').toBeVisible();
+    const aiuto = await apriAiuto(app, shell, page);
+    await scriviAllAiuto(aiuto, 'leggi la pagina');
+    await expect(aiuto.locator('.sn-sidebar').getByText('Ho letto la pagina.')).toBeVisible({ timeout: 20_000 });
+    await expect.poll(() => lettiSalvati(app), { timeout: 10_000 }).toContain('264087');
+    expect(await lettiSalvati(app), 'la password scritta appena prima di chiudere è fra i segreti letti').not.toContain(ultima);
+    expect(await lettiSalvati(app), 'la password attaccata all’etichetta è fra i segreti letti').not.toContain('Zq7#mR42kLp');
+    const dopo = await lettiDopoUnRiavvio(app);
+    expect(dopo).toContain('264087');
+    expect(dopo, 'la password scritta appena prima di chiudere è rimasta nel file dei segreti letti').not.toContain(ultima);
+    expect(dopo, 'la password attaccata all’etichetta è rimasta nel file dei segreti letti').not.toContain('Zq7#mR42kLp');
+  } finally {
+    await chiudiApp(app);
+    server.closeAllConnections?.();
+    await new Promise((r) => server.close(r));
+    try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+  }
+});
+
 // Dentro una pagina web i collegamenti scritti dall'assistente li apre il main, dopo la porta: con ogni gesto quello col
 // codice letto dalla pagina non esce, e la riga lo dice; quello che non porta niente si apre come prima.
 test('i collegamenti nella risposta dell’assistente di pagina col codice letto non si aprono con nessun gesto', async ({ app, shell, openTab, testServer }) => {
