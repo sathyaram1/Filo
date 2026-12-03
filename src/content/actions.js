@@ -1352,11 +1352,9 @@
       done = true;
       if (chiudiScheda) { salvataggioInCorso = null; confermaPropria = null; }
       if (timer) { timer.annulla(); timer = null; }
-      if (pill) {
-        pill.dataset.snClosing = '1';
-        pill.classList.remove('sn-save-confirm-visible');
-        setTimeout(() => { try { Popup.unmountToast(pill); } catch (_) {} }, self.SN_THEME_TOKENS?.motionMs(220) ?? 220);
-      }
+      pill.dataset.snClosing = '1';
+      pill.classList.remove('sn-save-confirm-visible');
+      setTimeout(() => { try { Popup.unmountToast(pill); } catch (_) {} }, self.SN_THEME_TOKENS?.motionMs(220) ?? 220);
       if (openList && entry && entry.id) {
         chrome.runtime.sendMessage({ type: MSG.OPEN_HOME, highlight: entry.id }).catch(() => {});
       }
