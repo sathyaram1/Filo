@@ -368,6 +368,17 @@
     return { ...l, griglia, riposti };
   }
 
+  // I collegamenti che non stanno né nella griglia né nel «+», nel primo posto libero, poi nel «+».
+  function posaCollegamenti(l, ids) {
+    let x = l;
+    for (const id of ids) {
+      if (x.griglia.includes(id) || x.riposti.includes(id)) continue;
+      const libero = x.griglia.indexOf(null);
+      x = libero >= 0 ? posa(x, id, libero) : { ...x, riposti: [...x.riposti, id] };
+    }
+    return x;
+  }
+
   // Le mosse sulle app della griglia (tasti, voci del computer, carte tolte): «togli» le mette nel «+», «aggiungi» le
   // riporta nel primo posto libero, «sposta» le porta in un posto (`cella`, quello di `rif` o un `verso`); senza un posto,
   // chi è fuori dalla griglia va nel primo libero.
