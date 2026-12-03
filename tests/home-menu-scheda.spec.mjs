@@ -105,7 +105,6 @@ test('da tastiera: Maiusc+F10 e il tasto Menu aprono il menu, le frecce scelgono
   await semina(home, { pagine: [voce('a', url.a, 1), voce('b', url.b, 2)], tema: 'dark' });
   await expect(home.locator('#grid .sn-card')).toHaveCount(2);
 
-  // Senza categorie «Sposta in…» non c'è.
   await scheda(home, 'a').focus();
   await home.keyboard.press('Shift+F10');
   await expect(menuDi(home).principale).toBeVisible();
