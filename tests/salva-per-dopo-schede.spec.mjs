@@ -34,7 +34,7 @@ async function entraASchermoIntero(app, page, id) {
     const tab = win._filoTabs.tabs.find((t) => t.id === win._filoTabs.activeId);
     return tab.view.webContents.executeJavaScript(`document.getElementById(${JSON.stringify(x)}).requestFullscreen().catch(()=>{}); true`, true);
   }, id);
-  await aSchermoIntero(page, id);
+  await page.waitForFunction((x) => document.fullscreenElement && document.fullscreenElement.id === x, id, { timeout: 8000 });
 }
 
 // Il centro della conferma è la conferma: niente le sta sopra, nemmeno l'elemento a schermo intero.
