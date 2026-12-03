@@ -220,7 +220,7 @@
   const bersaglioDi = (oggetto) => (aperta && aperta.bersagli && aperta.bersagli[oggetto]) || null;
 
   // Le voci date come testo da una pagina di Filo (il messaggio della chat, una riga della home): il verbo dalla loro
-  // etichetta, e quelle con lo stesso verbo diventano un'icona sola con le varianti. Una voce che nessun verbo riconosce
+  // etichetta, e quelle con lo stesso verbo un'icona sola (Disp.unVerboUnIcona, come la finestra). Una voce che nessun verbo riconosce
   // resta un'icona generica col suo nome: la sentinella tiene riconosciute quelle che il codice scrive.
   function vociScritte(lista) {
     const I = (name) => global.SN_ICONS[name](ICONA_PX());
