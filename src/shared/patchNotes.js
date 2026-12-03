@@ -12,6 +12,7 @@
       version: '0.2.316', date: '2026-12-02',
       features: [],
       fixes: [
+        { testo: 'I siti e i programmi che aggiungi alla home stanno fra le app in alto a destra, insieme a quelle di Filo: li sposti, li metti nel «+», li rinomini o li elimini come le altre, e ne aggiungi uno trascinandoci una scheda o col tasto destro sul «+». La fila di icone sopra la chat non c\'è più.', segnalazione: 2711 },
         { testo: 'Nella chat dell\'Editor e nell\'Aiuto la casella si allunga mentre scrivi, così leggi tutta la richiesta a qualunque dimensione della finestra. Se è lunghissima, microfono e invio scendono sotto e le lasciano la riga intera.', segnalazione: [256, 933] },
         { testo: 'Una password o un codice che hai scritto da solo in un campo, senza etichetta, resta tuo anche dopo aver chiuso e riaperto Filo: se il sito te lo rimostra come «Password: …», Filo non lo tratta più come un segreto letto dalla pagina. La pagina della privacy dice per intero cosa resta sul disco di quello che scrivi.', segnalazione: 810 },
         { testo: 'In chat Filo sa quali schede hai bloccato: «quali schede ho bloccato?» e «sblocca quella che avevo bloccato» trovano quella giusta. I permessi di un sito hanno lo stesso nome nel tasto destro della scheda e nella pagina Sicurezza.', segnalazione: [2086, 2087] },
