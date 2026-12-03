@@ -27,6 +27,7 @@ const ROOT = join(__dirname, '..', '..');
 // SN_MSG.MSG.SAVE_PAGE è letto a runtime da saveForLater: carichiamo il modulo
 // messaggi reale (IIFE su globalThis) così l'invariante resta vera.
 require(join(ROOT, 'src', 'shared', 'messages.js'));
+require(join(ROOT, 'src', 'shared', 'i18n.js'));
 
 // Registro delle chiamate che i vari stub raccolgono per gli assert.
 let saved; // payload di SAVE_PAGE, o null
