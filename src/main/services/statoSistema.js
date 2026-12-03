@@ -299,6 +299,16 @@ function tipoDaPortaMac(porta) {
   return null;
 }
 
+// `scutil --nwi` elenca le interfacce che portano fuori nell'ordine del sistema («Network interfaces: en0 utun3»).
+function portaFisicaMac(nwi, porte) {
+  const m = /^\s*Network interfaces:\s*(.*)$/m.exec(String(nwi || ''));
+  for (const iface of m ? m[1].trim().split(/\s+/) : []) {
+    const tipo = tipoDaPortaMac(portaDaNetworksetup(porte, iface));
+    if (tipo) return { iface, tipo };
+  }
+  return null;
+}
+
 // Da macOS 14.4 l'SSID senza il permesso della posizione esce «<redacted>»: allora si omette.
 function ssidDaIpconfig(testo) {
   const m = /^\s*SSID\s*:\s*(.+)$/m.exec(String(testo || ''));
