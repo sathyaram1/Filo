@@ -760,6 +760,11 @@
     chiedeLeNascoste,
     contieneTermine,
     posizioneTermine,
+    pagliaio,
+    trovaTermine,
+    pesiDelleParole,
+    punteggio,
+    ordinaPerPunteggio,
     snippetFor,
     toStoredMessage,
   };
