@@ -456,31 +456,6 @@ html, body {
 .sn-back-btn[hidden] { display: none; }
 .sn-back-btn:hover { color: var(--sn-fg); }
 
-.sn-cat-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-}
-.sn-cat-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border: 1px solid var(--sn-border);
-  border-radius: var(--sn-radius);
-}
-.sn-cat-row input[type="text"] {
-  flex: 1;
-}
-.sn-cat-row .sn-cat-meta {
-  font-size: 11px;
-  color: var(--sn-muted);
-  min-width: 60px;
-  text-align: right;
-}
-.sn-cat-row .sn-cat-meta.sn-cat-warn { color: var(--sn-error); }
-
 .sn-spell-table {
   display: flex;
   flex-direction: column;
