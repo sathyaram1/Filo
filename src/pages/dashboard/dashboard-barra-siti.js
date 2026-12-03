@@ -119,11 +119,13 @@
       i.select();
     });
   }
-  // → il collegamento aggiunto (o quello che c'era già), o null.
-  async function chiediSito(ancora) {
+  // `cella`: il posto della griglia in cui va, se l'utente l'ha scelto. → il collegamento aggiunto (o quello che c'era
+  // già), o null.
+  const nelPosto = (cella) => (Number.isInteger(cella) ? { cella } : {});
+  async function chiediSito(ancora, cella) {
     const testo = await chiediTesto({ ancora, segnaposto: 'youtube.com', etichetta: 'Indirizzo del sito da aggiungere' });
     if (!testo) return null;
-    const r = await muovi({ tipo: 'aggiungi', url: testo });
+    const r = await muovi({ tipo: 'aggiungi', url: testo, ...nelPosto(cella) });
     return r && r.ok && r.voce ? r.voce : null;
   }
   async function rinomina(v, ancora) {
