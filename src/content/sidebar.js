@@ -753,6 +753,29 @@
   let allegati = { immagini: [], riferimenti: [] };
   let gettoni = null;
   let togliRilascioScheda = () => {};
+  let togliAdattaCasella = () => {};
+
+  // La richiesta si legge mentre si scrive (#256.15, #933.3): la casella cresce fino al tetto del foglio di stile, e
+  // microfono e invio vanno sotto se accanto resterebbe stretta o nasconderebbe di più; a parità non si salta.
+  const CASELLA_MIN_PX = 180;
+  function adattaCasella(form, ta) {
+    if (!form || !ta || !ta.isConnected) return;
+    const prova = (sotto) => {
+      form.classList.toggle('sn-sidebar-sotto', sotto);
+      Popup?.autoGrow?.(ta);
+      const cs = getComputedStyle(ta);
+      const testo = ta.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      return { stretta: testo < CASELLA_MIN_PX, nascosto: Math.max(0, ta.scrollHeight - ta.clientHeight) };
+    };
+    const era = form.classList.contains('sn-sidebar-sotto');
+    const accanto = prova(false);
+    if (accanto.stretta) { prova(true); return; }
+    if (!accanto.nascosto) return;
+    const sotto = prova(true);
+    if (sotto.nascosto < accanto.nascosto) return;
+    if (sotto.nascosto === accanto.nascosto && era) return;
+    prova(false);
+  }
   // Un elemento di Filo trascinato in chat (#1331, filo_design): titolo in grassetto, contenuto in hover e per il
   // modello. Lo scrive chi trascina (src/pages/manage/manageDomande.js), e il contenuto lo dà il main (#2300).
   const conTipoRiferimento = (dt) => !!global.SN_TRASCINO_INTERNO?.porta(dt, 'riferimento');
