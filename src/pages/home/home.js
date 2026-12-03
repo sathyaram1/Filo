@@ -391,11 +391,10 @@
     // A icone come il tasto destro di Filo (#2555). Una voce scelta coi tasti (Invio, il tasto singolo) porta il fuoco
     // dove continua la tastiera, come prima.
     const I = window.SN_MENU_ICONS;
-    menuDi = page.id;
-    if (I && I.apriVoci && I.apriVoci({
+    if (!(I && I.apriVoci && I.apriVoci({
       x, y, voci: voci.map((v) => ({ label: v.label, onClick: () => v.run({ daTastiera: Date.now() - ultimoTasto < 500 }) })),
-    })) return;
-    openMenuAt(x, y, voci);
+    }))) openMenuAt(x, y, voci);
+    menuDi = page.id;
   }
   // La scheda del menu aperto: se sparisce per un cambio arrivato da altrove, il menu si chiude con lei.
   let menuDi = null;
