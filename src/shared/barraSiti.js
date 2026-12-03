@@ -108,7 +108,7 @@
   const esito = (voci, cambiato, extra = {}) => ({ voci, cambiato, ...extra });
   const errore = (voci, e) => ({ voci, cambiato: false, errore: e });
 
-  // mossa: { tipo: aggiungi | togli | sposta | rinomina | icona, … }. Torna { voci, cambiato, voce?, errore? }.
+  // mossa: { tipo: aggiungi | togli | rinomina | icona, … }. Torna { voci, cambiato, voce?, errore? }.
   function applica(prima, mossa) {
     const voci = normalizza(prima);
     const m = mossa && typeof mossa === 'object' ? mossa : {};
