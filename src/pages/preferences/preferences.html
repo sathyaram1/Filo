@@ -373,15 +373,10 @@
 
     <section>
       <h2>Suoneria del timer</h2>
-      <p class="sn-muted">Suono riprodotto alla scadenza del timer, finché non premi "Ferma". Generato dal browser (nessun file audio).</p>
+      <p class="sn-muted" id="suoneriaDurataTesto">Alla scadenza di timer e sveglie suona per 10 minuti, poi un bip al minuto per un'ora, finché non premi «Ferma».</p>
       <label for="timerRingtone" class="sn-muted" style="display:block;margin-bottom:4px;">Suoneria</label>
       <div class="sn-row" style="align-items:center;gap:10px;">
-        <select id="timerRingtone">
-          <option value="default">Standard</option>
-          <option value="gentle">Delicata</option>
-          <option value="urgent">Urgente</option>
-          <option value="chime">Carillon</option>
-        </select>
+        <select id="timerRingtone"></select>
         <button type="button" class="sn-btn sn-btn-secondary" id="timerRingtonePreview">Prova</button>
       </div>
       <label for="timerRingtoneVolume" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Volume</label>
