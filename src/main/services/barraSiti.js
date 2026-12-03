@@ -63,14 +63,17 @@ async function modifica(mossa, { piattaforma = process.platform } = {}) {
   // nuova è finita nel «+» chiuso perché la griglia è piena, e chi la mostra lo deve dire.
   if (esito.cambiato && (m.tipo === 'aggiungi' || m.tipo === 'togli')) {
     const CH = require('./carteHome');
-    let c = await CH.allineaCollegamenti(esito.voci).catch(() => null);
+    const c = await CH.allineaCollegamenti(esito.voci).catch(() => null);
+    let ora = c && c.layout;
+    let carte = c && c.cambiato ? c.layout : null;
     const id = m.tipo === 'aggiungi' && esito.voce ? globalThis.SN_CARTE_HOME.PREFISSO_COLLEGAMENTO + esito.voce.id : '';
     if (id && Number.isInteger(m.cella)) {
       const s = await CH.modifica({ tipo: 'sposta', carta: id, cella: m.cella }).catch(() => null);
-      if (s && s.cambiato) c = s;
+      if (s && s.layout) ora = s.layout;
+      if (s && s.cambiato) carte = s.layout;
     }
-    const nelPiu = !!(id && c && c.layout && c.layout.riposti.includes(id));
-    return { ...esito, ...(c && c.layout ? { carte: c.layout } : {}), ...(nelPiu ? { nelPiu } : {}) };
+    const nelPiu = !!(id && ora && ora.riposti.includes(id));
+    return { ...esito, ...(carte ? { carte } : {}), ...(nelPiu ? { nelPiu } : {}) };
   }
   return esito;
 }
