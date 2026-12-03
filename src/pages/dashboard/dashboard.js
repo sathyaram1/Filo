@@ -1211,8 +1211,10 @@
       const f = globalThis.SN_FONTI_CITATE ? globalThis.SN_FONTI_CITATE.nascondi(t) : String(t || '');
       return globalThis.SN_IMMAGINI_RISPOSTA ? globalThis.SN_IMMAGINI_RISPOSTA.nascondi(f) : f;
     };
+    // Coi cambi di riserva il main lo dice nei delta: la nota sulla conversione c'è già mentre scorre (#1260).
+    let cambiStimati = false;
     const testoGrezzoDelGiro = () => (globalThis.SN_CALC
-      ? globalThis.SN_CALC.resolveCalcMarkers(streamedText, { streaming: true })
+      ? globalThis.SN_CALC.resolveCalcMarkers(streamedText, { streaming: true, cambiStimati })
       : streamedText);
     const testoDelGiro = () => senzaMarcatori(testoGrezzoDelGiro());
     const bollaDellaRisposta = () => {
