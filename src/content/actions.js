@@ -1318,6 +1318,12 @@
     } catch (_) { /* miniatura opzionale */ }
     rimetti();
 
+    if (chiudiSubito) {
+      chiudiSubito = false;
+      salvataggioInCorso = null;
+      chrome.runtime.sendMessage({ type: MSG.CLOSE_TAB, via: 'salva_per_dopo' }).catch(() => {});
+      return entry;
+    }
     // Conferma CLICCABILE: porta alla lista dove la pagina è finita (#252).
     showSaveConfirm(entry);
     return entry;
