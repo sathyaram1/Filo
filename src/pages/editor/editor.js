@@ -4085,7 +4085,7 @@
     el.classList.add('show');
     syncEdToastOverflow();
     // Con un'azione lascio più tempo per cliccarla; col tasto per un'altra pagina ancora di più, come sulle pagine web.
-    const base = hasAction ? Math.max(7000, Number(action.durata) || 0) : 3400;
+    const base = hasAction ? Math.max(window.SN_AVVISI.ESEMPIO_PULSANTE_MS, Number(action.durata) || 0) : 3400;
     el._tempo = edToastTempi.avvia(window.SN_AVVISI.durata(base, { pulsante: hasAction }), () => removeEdToast(el));
     return el;
   }
