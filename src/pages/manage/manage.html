@@ -1018,10 +1018,10 @@
       0%, 80%, 100% { opacity: 0.3; transform: scale(0.7); }
       40%           { opacity: 1;   transform: scale(1); }
     }
-    /* Chi preferisce meno movimento non vede pulsazioni: restano i dot fissi come indicatore di stato. */
+    /* Chi preferisce meno movimento non vede pulsare il bordo; i pallini dicono che i giudici lavorano e vanno piano. */
     @media (prefers-reduced-motion: reduce) {
       .mg-item--evaluating { animation: none; }
-      .mg-eval-dots i { animation: none; opacity: 0.8; }
+      .mg-eval-dots i { animation-duration: calc(2.5s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
     }
     /* Icona d'autore (chi ha scritto il feedback): owner/utente/Claude/Filo. */
     .mg-item-author { flex: 0 0 auto; font-size: 13px; line-height: 1; align-self: center; }
