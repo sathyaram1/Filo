@@ -15,25 +15,65 @@
   // Uscito il puntatore, a chi era agli sgoccioli restano almeno questi ms per finire di leggere.
   const RIPRESA_MS = 2000;
 
+  // Gli esempi che le Preferenze mostrano accanto al campo: «Copiato» e l'avviso con «Annulla» dell'Editor.
+  const ESEMPIO_BREVE_MS = 2200;
+  const ESEMPIO_PULSANTE_MS = 7000;
+
   let preferenzaSec = STANDARD_SEC;
+  // Una durata propria per le conferme brevi o per gli avvisi con un pulsante (Avanzate, #1289): null = in proporzione.
+  let breviSec = null;
+  let pulsanteSec = null;
 
   function secondi(v) {
     const n = Number(v);
     return Number.isFinite(n) && n >= 0 ? n : STANDARD_SEC;
   }
+  function propri(v) {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  }
 
   function imposta(notifications) {
-    if (notifications && typeof notifications === 'object') preferenzaSec = secondi(notifications.durationSec);
+    if (!notifications || typeof notifications !== 'object') return;
+    preferenzaSec = secondi(notifications.durationSec);
+    breviSec = propri(notifications.breviSec);
+    pulsanteSec = propri(notifications.pulsanteSec);
+  }
+
+  // Chi ha un pulsante lo dice; senza, sotto la durata standard è una conferma breve.
+  function classe(ms, pulsante) {
+    if (pulsante) return 'pulsante';
+    const n = Number(ms);
+    return n > 0 && n < STANDARD_SEC * 1000 ? 'breve' : 'standard';
   }
 
   // `ms` è il tempo che chi mostra l'avviso sceglie con la durata standard. 0 = resta finché qualcuno
   // non lo chiude: lo chiede chi lo mostra (un lavoro in corso) o l'utente con la durata a 0.
-  function durata(ms, sec) {
+  // `opzioni`: i secondi della preferenza (chi la tiene da sé) o { sec, pulsante, brevi, conPulsante }, dove le
+  // ultime due sono le durate proprie delle Preferenze quando chi chiama non è passato da imposta().
+  function durata(ms, opzioni) {
     if (ms === 0) return 0;
+    const o = opzioni !== null && typeof opzioni === 'object' ? opzioni : { sec: opzioni };
     const base = Number(ms) > 0 ? Number(ms) : STANDARD_SEC * 1000;
-    const p = sec === undefined ? preferenzaSec : secondi(sec);
+    const c = classe(base, o.pulsante);
+    const propria = c === 'breve' ? ('brevi' in o ? propri(o.brevi) : breviSec)
+      : c === 'pulsante' ? ('conPulsante' in o ? propri(o.conPulsante) : pulsanteSec) : null;
+    if (propria !== null) return Math.round(propria * 1000);
+    const p = o.sec === undefined ? preferenzaSec : secondi(o.sec);
     if (p === 0) return 0;
     return Math.max(1, Math.round(base * p / STANDARD_SEC));
+  }
+
+  // Quanto restano «Copiato» e un avviso con «Annulla» con queste impostazioni: lo mostrano le Preferenze.
+  function esempi(notifications) {
+    const n = notifications && typeof notifications === 'object' ? notifications : {};
+    const o = { sec: secondi(n.durationSec), brevi: n.breviSec, conPulsante: n.pulsanteSec };
+    return {
+      breve: durata(ESEMPIO_BREVE_MS, o),
+      pulsante: durata(ESEMPIO_PULSANTE_MS, { ...o, pulsante: true }),
+      inProporzione: { breve: durata(ESEMPIO_BREVE_MS, { sec: o.sec, brevi: null }), pulsante: durata(ESEMPIO_PULSANTE_MS, { sec: o.sec, pulsante: true, conPulsante: null }) },
+    };
   }
 
   // I tempi di una pila aspettano tutti insieme finché il puntatore sta su uno dei suoi avvisi: uno
