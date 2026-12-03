@@ -1049,8 +1049,7 @@ function osservatoreInVista() {
 function aspettaRitorno() {
   if (ritorno) return;
   ritorno = setInterval(() => {
-    const c = correnteSenzaProcessi();
-    if (c !== null && stato && stato.batteria && c !== stato.batteria.collegata) correggiCorrente(c);
+    batteriaSenzaUtente();
     const presente = utenteCe();
     if (presente || !osservatoreInVista()) {
       clearInterval(ritorno);
