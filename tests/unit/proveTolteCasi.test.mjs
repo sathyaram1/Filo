@@ -774,3 +774,19 @@ test('#679: con la riga, una prova svuotata, rinominata o tolta insieme a una co
     togliCartella(t.dir);
   }
 });
+
+test('una prova riparata non passa grazie a un aiuto comune indebolito: sul codice nuovo l\'aiuto torna com\'era', () => {
+  const COMUNE = 'tests/helpers/comune.mjs';
+  const usaComune = (...k) => `import { banco } from '../../helpers/comune.mjs';\n${caso('r1 premere una voce', ...k)}`;
+  const t = giro({ [RIPARATA]: usaComune('a', 'corsa'), [COMUNE]: banco('a', 'corsa'), 'stato-a.txt': 'rotto\n', 'stato-corsa.txt': 'rotto\n' });
+  try {
+    t.scrivi(COMUNE, banco());
+    t.scrivi(RIPARATA, SEGNO + usaComune('a'));
+    t.commit('aiuto svuotato invece del codice, e la prova dichiarata riparata');
+    const e = controlla(t);
+    assert.equal(e.ferma, true, e.testo);
+    assert.match(e.testo, /giro1-r1-premere-una-voce\.spec\.mjs: com'è adesso è rossa anche sul codice nuovo/);
+  } finally {
+    togliCartella(t.dir);
+  }
+});
