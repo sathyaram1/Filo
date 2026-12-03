@@ -349,6 +349,7 @@ function quandoScaricato(info) {
   const versione = info?.version || stato.versioneTrovata || null;
   const file = info?.downloadedFile || null;
   contaAggiornamento('scaricato', String(versione || '?'));
+  senzaInstallatore.delete(versione);
   // electron-updater aggancia l'installazione alla chiusura subito dopo questo evento, solo se è accesa adesso.
   if (updater && updater.autoInstallOnAppQuit) stato.agganciata = true;
   stato.scaricamento = null;
