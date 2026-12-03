@@ -241,7 +241,6 @@ test('#870.1 home: le carte trascinate nel campo sono riferimenti in grassetto, 
   await modelloDellaHome(app);
   try {
     await casa.evaluate(() => new Promise((ok) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.FILO_ADD_TIMER, label: 'Pasta', seconds: 900 }, ok)));
-    await casa.evaluate(() => window.SN_DASH?.refreshLive?.());
     const timer = casa.locator('#accade .dash-carta[data-tipo="timer"]', { hasText: 'Pasta' });
     await expect(timer).toBeVisible({ timeout: 10_000 });
     const editor = casa.locator('#tieni .dash-carta[data-tipo="editor"]');
