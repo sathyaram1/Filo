@@ -389,6 +389,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     try { webFrame.setZoomLevel(clamped); } catch (_) {}
     refreshPercent();
     if (daMemoria) return;
+    mostraDiPassaggio();
     if (ipc && typeof ipc.send === 'function') { try { ipc.send('filo:zoom-livello', clamped); } catch (_) {} }
     if (!daRichiesta) annotaZoom(prima);
   }
