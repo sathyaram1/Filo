@@ -1289,6 +1289,25 @@
       .then(() => { const n = art.parentNode && art.parentNode.querySelector(`:scope > [data-chiave="${CSS.escape(art.dataset.chiave)}"]`); if (n) n.focus({ preventScroll: true }); });
   }
 
+  // #870.1 — quello che una carta dice per intero, per la chat in cui la si trascina: lo stato, il riassunto e quello
+  // che solo lei elenca (tutti i documenti dell'Editor, l'ora in cui scade un timer).
+  function contenutoCarta(c) {
+    if (!c) return '';
+    const righe = [];
+    if (c.stato && c.stato !== '…') righe.push(`${c.titolo}: ${c.stato}`);
+    if (c.filo) righe.push(c.filo);
+    const dettaglio = Array.isArray(c.dettaglio) ? c.dettaglio : [];
+    if (dettaglio.length) righe.push(...dettaglio);
+    else for (const v of c.voci || []) if (v && v.testo && !v.piano) righe.push(`- ${v.testo}${v.coda ? ` (${v.coda})` : ''}`);
+    return righe.join('\n');
+  }
+  // La carta com'è adesso: un timer trascinato un minuto fa arriva al modello col tempo di adesso. null se non c'è più.
+  function riferimentoCarta(chiave) {
+    const art = [...document.querySelectorAll('.dash-carta')].find((n) => n.dataset.chiave === String(chiave || ''));
+    const c = art && art._carta;
+    return c ? { titolo: c.titolo, testo: contenutoCarta(c) } : null;
+  }
+
   let presa = null;
   function fineTrascinamento() {
     if (presa && presa.el) presa.el.classList.remove('presa');
