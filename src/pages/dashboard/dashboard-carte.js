@@ -163,8 +163,11 @@
       };
     }
     const resta = restante(t);
+    const fine = !t.paused && t.endsAt ? new Date(t.endsAt) : null;
     return {
       ...base,
+      dettaglio: fine && !Number.isNaN(fine.getTime())
+        ? [`Scade alle ${fine.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.`] : [],
       stato: t.paused ? `${resta} · in pausa` : resta,
       grande: true,
       principale: t.paused
