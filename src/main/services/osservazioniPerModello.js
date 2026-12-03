@@ -1155,28 +1155,35 @@ function salvateTrovateForPrompt(actions) {
     const o = a._output;
     const cercato = o.cercato ? E.perCanaleSistema(o.cercato) : '';
     const pagine = Array.isArray(o.pagine) ? o.pagine : [];
+    const dove = o.tolte ? 'tolte di recente da «Aperti per dopo»' : 'di «Aperti per dopo»';
     if (o.errore) { blocks.push('[La lista «Aperti per dopo» non si è potuta leggere: dillo all\'utente in una riga.]'); continue; }
     if (!o.totale) {
-      blocks.push('[«Aperti per dopo» è vuota: l\'utente non ha ancora messo da parte nessuna pagina. Diglielo, e che una pagina si salva dal tasto destro → «Salva per dopo» o chiedendolo all\'Aiuto sopra la pagina.]');
+      blocks.push(o.tolte
+        ? '[Nessuna pagina è stata tolta di recente da «Aperti per dopo»: non c\'è niente da rimettere. Diglielo in una riga.]'
+        : '[«Aperti per dopo» è vuota: l\'utente non ha ancora messo da parte nessuna pagina. Diglielo, e che una pagina si salva dal tasto destro → «Salva per dopo» o chiedendolo all\'Aiuto sopra la pagina.]');
       continue;
     }
     if (!pagine.length) {
-      blocks.push(`[Nessuna delle ${o.totale} pagine di «Aperti per dopo» ha "${cercato}" nel titolo, nell'indirizzo o nella categoria. `
+      blocks.push(`[Nessuna delle ${o.totale} pagine ${dove} ha "${cercato}" nel titolo o nell'indirizzo. `
         + 'Riprova con la parola che conta (una o due, oppure vuoto per vederle tutte) prima di dire all\'utente che non c\'è.]');
       continue;
     }
     const righe = pagine.map((p) => {
       const quando = p.savedAt ? new Date(p.savedAt).toLocaleDateString('it-IT') : '';
-      return `- [${p.id}] ${E.neutralizza(p.title || '(senza titolo)', { unaRiga: true })}${p.categoria ? ` · categoria ${E.neutralizza(p.categoria, { unaRiga: true })}` : ''}${quando ? ` · salvata il ${quando}` : ''}\n  ${p.url}`;
+      const tolta = p.toltaAt ? new Date(p.toltaAt).toLocaleDateString('it-IT') : '';
+      return `- [${p.id}] ${E.neutralizza(p.title || '(senza titolo)', { unaRiga: true })}${quando ? ` · salvata il ${quando}` : ''}${tolta ? ` · tolta il ${tolta}` : ''}\n  ${p.url}`;
     });
-    const quali = cercato ? `che combaciano con "${cercato}"` : 'salvate';
+    const quali = cercato ? `che combaciano con "${cercato}"` : (o.tolte ? 'tolte di recente' : 'salvate');
     const oltre = o.trovate > pagine.length
       ? ` Ne combaciano ${o.trovate}: qui le ${pagine.length} più recenti, le altre si vedono in «Aperti per dopo» o cercando parole più precise.` : '';
     const largo = o.allargata && Array.isArray(o.cercatoCon) && o.cercatoCon.length
       ? ` Nessuna conteneva tutte le parole: queste arrivano cercando "${E.perCanaleSistema(o.cercatoCon.join(' '))}", controlla che siano quelle giuste.` : '';
-    blocks.push(`[Le pagine di «Aperti per dopo» ${quali} (${o.trovate} su ${o.totale}).${oltre}${largo} `
-      + 'Nella risposta nomina quelle giuste col titolo così com\'è: sotto la risposta diventano bottoni che le aprono. '
-      + 'Per aprirne una adesso usa scheda(apri_salvata) con l\'id.]\n'
+    const cosa = o.tolte
+      ? 'Per rimetterne una fra le salvate usa scheda(togli_salvata) con l\'id e rimetti true.]\n'
+      : 'Nella risposta nomina quelle giuste col titolo così com\'è: sotto la risposta diventano bottoni che le aprono. '
+        + 'Per aprirne una adesso usa scheda(apri_salvata) con l\'id; per toglierla dalla lista scheda(togli_salvata) con l\'id.]\n';
+    blocks.push(`[Le pagine ${o.tolte ? 'tolte di recente da «Aperti per dopo»' : 'di «Aperti per dopo»'} ${quali} (${o.trovate} su ${o.totale}).${oltre}${largo} `
+      + cosa
       + E.imbusta({ tipo: 'DATI_PAGINA', testo: righe.join('\n'), conIntestazione: true }));
   }
   return blocks.join('\n\n').trim();
