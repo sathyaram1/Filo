@@ -81,7 +81,7 @@ test('i contesti dei punti di rilascio caricano l\'elenco prima di chi lo usa', 
 
 test('la fila delle schede: una .jfif e una .ico dal disco entrano come immagini nell\'Aiuto', async () => {
   const { prepara } = require(join(RADICE, 'src', 'main', 'rilascioNellaChat.js'));
-  const dir = mkdtempSync(join(cartellaTemporanea(), 'filo-tipi-'));
+  const dir = cartellaTemporanea('filo-tipi-');
   try {
     const jfif = join(dir, 'foto.jfif');
     const ico = join(dir, 'icona.ico');
