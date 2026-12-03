@@ -79,21 +79,21 @@ test('nessun canale delle pagine salvate risponde a un sito con indirizzo, titol
   }
 });
 
-test('un sito non toglie, non sposta e non rinomina le voci salvate', async () => {
-  for (const tipo of [MSG.REMOVE_SAVED_PAGE, MSG.RESTORE_SAVED_PAGE, MSG.CONSUME_SAVED_PAGE, MSG.APRI_PAGINA_SALVATA, MSG.DELETE_CATEGORY, MSG.RENAME_CATEGORY, MSG.MOVE_PAGE_CATEGORY, MSG.MERGE_CATEGORIES]) {
+test('un sito non toglie, non rimette e non cancella le voci salvate né le tolte', async () => {
+  for (const tipo of [MSG.REMOVE_SAVED_PAGE, MSG.RESTORE_SAVED_PAGE, MSG.CONSUME_SAVED_PAGE, MSG.APRI_PAGINA_SALVATA, MSG.DIMENTICA_PAGINA_TOLTA]) {
     const { stato, registro } = montaHandler();
-    const r = await registro.get(tipo)({ type: tipo, ...richiestaDelSito }, daSitoB, SITO_B);
+    const r = await registro.get(tipo)({ type: tipo, ...richiestaDelSito, id: tipo === MSG.REMOVE_SAVED_PAGE ? 'a1' : 't1' }, daSitoB, SITO_B);
     assert.deepEqual(r, { ok: false, error: 'forbidden' }, tipo);
     assert.equal(stato.pagine.length, 1, tipo);
-    assert.deepEqual(stato.categorie.map((c) => c.name), ['Finanza', 'Svago'], tipo);
+    assert.equal(stato.tolte.length, 1, tipo);
   }
 });
 
-test('il salvataggio da un sito risponde con id e categoria, quello che la conferma e la miniatura usano', async () => {
+test('il salvataggio da un sito risponde col solo id, quello che la conferma e la miniatura usano', async () => {
   const { registro, stato } = montaHandler();
   const r = await registro.get(MSG.SAVE_PAGE)({ type: MSG.SAVE_PAGE, page: { url: SITO_B, title: 'Pagina B' } }, daSitoB, SITO_B);
   assert.equal(r.ok, true);
-  assert.deepEqual(Object.keys(r.entry).sort(), ['category', 'id']);
+  assert.deepEqual(Object.keys(r.entry).sort(), ['id']);
   const t = await registro.get(MSG.SET_SAVED_PAGE_THUMB)({ type: MSG.SET_SAVED_PAGE_THUMB, id: r.entry.id }, daSitoB, SITO_B);
   assert.equal(t.ok, true);
   assert.ok(stato.pagine.find((p) => p.id === r.entry.id).thumbnail.startsWith('data:image/jpeg;base64,'), 'la miniatura non è stata salvata');
