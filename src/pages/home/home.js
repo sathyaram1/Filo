@@ -95,16 +95,27 @@
   }
   let disegnati = '';
 
+  // Le schede si riconciliano, non si rifanno (patterns/una-lista-che-si-rilegge-da-sola-aggiorna-le-righe-al-loro-posto.md):
+  // quella con gli stessi dati resta lo stesso nodo, col suo fuoco e il puntatore sopra, mentre altrove cambia la lista.
   function renderList(pages) {
     const q = ($('search').value || '').trim().toLowerCase();
     const grid = $('grid');
-    grid.innerHTML = '';
 
     const filtered = q
       ? pages.filter((p) =>
           (p.title || '').toLowerCase().includes(q) ||
           (p.url || '').toLowerCase().includes(q))
       : pages;
+
+    const vecchie = new Map([...grid.children].map((el) => [el.dataset.firma, el]));
+    const righe = filtered.map((p) => {
+      const f = (vistaTolte ? 't' : 'l') + firma([p]);
+      return vecchie.get(f) || Object.assign(renderCard(p), { dataset: undefined }) && marcata(renderCard(p), f);
+    });
+    // Prima escono le schede che non ci sono più, poi le nuove entrano davanti a quelle rimaste: chi resta non si stacca.
+    const restano = new Set(righe);
+    for (const el of [...grid.children]) if (!restano.has(el)) el.remove();
+    righe.forEach((el, i) => { if (grid.children[i] !== el) grid.insertBefore(el, grid.children[i] || null); });
 
     if (!filtered.length) {
       // «Nessun risultato» solo se il vuoto dipende dalla ricerca: il testo di vuoto assoluto
@@ -116,11 +127,8 @@
       return;
     }
     $('empty').hidden = true;
-
-    for (const page of filtered) {
-      grid.appendChild(renderCard(page));
-    }
   }
+  const marcata = (el, f) => { el.dataset.firma = f; return el; };
 
   function renderCard(page) {
     const tolta = vistaTolte;
