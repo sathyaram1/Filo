@@ -2135,7 +2135,7 @@
 
     // ── Suoneria timer — reversibile, innocuo → costo 1 ──
     {
-      scrive: ['timerRingtone', 'timerRingtoneVolume'],
+      scrive: ['timerRingtone'],
       aiuto: '"campanello" | "standard" | "delicata" | "urgente" | "carillon" (col volume della suoneria a zero lo riporta udibile)',
       keys: ['suoneria_timer', 'suoneria timer', 'suoneria', 'ringtone', 'timer ringtone', 'suono timer', 'tono timer'],
       costo: 1,
