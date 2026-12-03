@@ -21,7 +21,7 @@ test('r1 la scheda riaperta dalla chat arriva al modello col suo titolo, non com
   await expect.poll(async () => (await schede(shell)).tabs.filter((t) => t.url === url).length, { timeout: 15_000 }).toBe(1);
   let esito = '';
   await chat.waitForTimeout(4000);
-  console.log('CHIAMATE', JSON.stringify(await chiamateAlModello(app)).slice(-3000));
+  console.log('CHIAMATE', (await chiamateAlModello(app)).length, 'CHIP', await chat.locator('.dash-activity').last().innerText().catch(() => '-'), 'BOLLA', await chat.locator('.dash-chat-msg').last().innerText().catch(() => '-'));
   await expect.poll(async () => {
     for (const msgs of await chiamateAlModello(app)) {
       const m = msgs.find((x) => x.role === 'tool' && x.tool_call_id === 'u1');
