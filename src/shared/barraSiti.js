@@ -153,29 +153,7 @@
       const nuova = { ...v, icona: i };
       return esito(voci.map((x) => (x === v ? nuova : x)), true, { voce: nuova });
     }
-    if (tipo === 'sposta') {
-      const resto = voci.filter((x) => x !== v);
-      const da = voci.indexOf(v);
-      let dove;
-      const verso = String(m.verso || '').toLowerCase().replace('giù', 'giu');
-      if (m.prima !== undefined || m.primaDi !== undefined) {
-        const chi = m.prima !== undefined ? m.prima : m.primaDi;
-        if (chi === null || chi === '') dove = resto.length;
-        else {
-          const rif = resto.find((x) => x.id === chi) || trova(resto, chi);
-          if (!rif) return errore(voci, 'non trovo la voce davanti a cui metterla');
-          dove = resto.indexOf(rif);
-        }
-      } else if (verso === 'cima' || verso === 'inizio' || verso === 'prima') dove = 0;
-      else if (verso === 'fondo' || verso === 'fine' || verso === 'ultima') dove = resto.length;
-      else if (verso === 'su' || verso === 'sinistra') dove = Math.max(0, da - 1);
-      else if (verso === 'giu' || verso === 'destra') dove = Math.min(resto.length, da + 1);
-      else return errore(voci, 'dove va? verso cima, fondo, sinistra, destra o prima di un\'altra voce');
-      const dopo = resto.slice();
-      dopo.splice(dove, 0, v);
-      const cambiato = dopo.some((x, i) => x !== voci[i]);
-      return esito(cambiato ? dopo : voci, cambiato, { voce: v });
-    }
+    // Il posto di una voce è quello nella griglia delle app: lo sposta src/main/services/barraSiti.js.
     return errore(voci, 'mossa sconosciuta');
   }
 
