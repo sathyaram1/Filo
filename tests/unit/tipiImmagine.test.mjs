@@ -72,7 +72,9 @@ test('i contesti dei punti di rilascio caricano l\'elenco prima di chi lo usa', 
   for (const p of ['src/preload/page-preload.js', 'src/preload/internal-preload.js', 'src/preload/riquadri-preload.js']) {
     for (const m of ['tipiImmagine.js', 'indirizziTrascinati.js', 'riferimentiChat.js']) {
       const s = leggi(p);
-      assert.ok(s.lastIndexOf(m) >= 0 && s.lastIndexOf(m) < s.indexOf('sidebar.js'), `${p}: ${m} prima di sidebar.js`);
+      const sidebar = s.search(/['"]sidebar\.js['"]\)/);
+      assert.ok(sidebar > 0, `${p}: sidebar.js non si carica`);
+      assert.ok(s.lastIndexOf(`'${m}'`) >= 0 && s.lastIndexOf(`'${m}'`) < sidebar, `${p}: ${m} prima di sidebar.js`);
     }
   }
 });
