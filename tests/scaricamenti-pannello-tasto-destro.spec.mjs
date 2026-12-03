@@ -79,9 +79,9 @@ test('pannello degli scaricamenti: tasto destro su un file in arrivo → Pausa, 
   } finally { await srv.close(); }
 });
 
-test('la riga del nome a riposo nel menu della linguetta dice «la scheda», e ci torna lasciando le icone', async ({ app, shell, openTab, testServer }) => {
-  await testServer.openReady(openTab, '<!doctype html><title>Una</title><body>una</body>');
-  await tastoDestro(shell, '.tab.active');
+test('la riga del nome a riposo nel menu della linguetta dice «la scheda», e ci torna lasciando le icone', async ({ app, shell, testServer }) => {
+  const id = await apriEAspetta(app, testServer.html('<title>Una</title><p>una'));
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
   await aspettaGriglia(app, ['Chiudi']);
   expect(await rigaDelNome(app)).toEqual({ testo: 'la scheda', riposo: true });
   await fotoDelMenu(app, join(SHOTS, 'linguetta-menu-riposo.png'));
