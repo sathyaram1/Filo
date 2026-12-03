@@ -423,13 +423,12 @@
     // Un evento lanciato da uno script della pagina non è un gesto (isTrusted falso).
     function onGesto(e) {
       if (!e || e.isTrusted !== true) return;
-      ultimoGesto = performance.now();
-      if (ultimoGesto - ultimaInterazione < INTERAZIONE_OGNI_MS) return;
+      if (performance.now() - ultimaInterazione < INTERAZIONE_OGNI_MS) return;
       send({}, true);
     }
 
     function onScroll() {
-      if (performance.now() - ultimoGesto <= SCORRE_DOPO_GESTO_MS) scrollDaGesto = true;
+      if (Scorrimento && Scorrimento.daGesto(document)) scrollDaGesto = true;
       if (pending) return;
       pending = true;
       setTimeout(() => {
