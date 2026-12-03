@@ -960,6 +960,11 @@
     const verbo = verboUscita(tipo);
     const niente = { blocca: false, exfil: false, frase: '', reason: '' };
     if (!verbo || (tipo === 'APRI_FILE' && !puntaFuori(action))) return niente;
+    // Una scheda salvata per dopo non porta fuori niente; un link sì, solo il suo indirizzo (il titolo resta qui).
+    if (tipo === 'SALVA_PER_DOPO') {
+      if (!String(action.url || '').trim()) return niente;
+      action = { type: tipo, url: String(action.url) };
+    }
     // Aprire un file di questo computer, o leggerne la scheda, non manda niente a nessuno (#1905): il percorso non esce.
     const N = global.SN_URL_NAV;
     if ((tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA') && N && N.fileDiQuestoComputer && N.fileDiQuestoComputer(global.SN_ACTION_LEVELS
