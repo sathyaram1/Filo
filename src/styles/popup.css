@@ -394,6 +394,8 @@
 /* Con `pointer-events: none` la scrollbar non si potrebbe afferrare: li
    riattiviamo solo quando lo stack scorre davvero. */
 .sn-toasts.scrolling { pointer-events: auto; padding-right: 4px; }
+/* Sopra un <video> a schermo intero la pila è un popover: si tolgono le regole del browser per i popover. */
+.sn-toasts[popover] { top: auto; left: auto; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; width: auto; height: auto; }
 /* Col menu del tasto destro aperto la pila scende sotto il suo piano (2147483646). */
 .sn-toasts.sn-toasts-sotto-menu { z-index: 2147483645; }
 .sn-toasts::-webkit-scrollbar { width: 6px; }
