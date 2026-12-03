@@ -78,7 +78,7 @@ module.exports = function register(on, ctx) {
   on(MSG.AVVISI_ZONE, async (msg, sender) => {
     const wc = sender?.wc;
     const avvisi = sender?.win?._filoTabs?.avvisi;
-    if (!wc || !avvisi || !sender.tab || (sender.frame && wc.mainFrame && sender.frame !== wc.mainFrame)) return { ok: false };
+    if (!wc || !avvisi || !sender.tab || (sender.frame && wc.mainFrame && sender.frame.frameTreeNodeId !== wc.mainFrame.frameTreeNodeId)) return { ok: false };
     return { ok: avvisi.zoneDellaPagina(wc, msg && msg.zone) };
   });
 };
