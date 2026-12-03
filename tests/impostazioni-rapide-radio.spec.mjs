@@ -110,9 +110,9 @@ test('un comando rifiutato dal sistema lo dice e lascia lo stato com\'era', asyn
 
 for (const tema of ['light', 'dark']) {
   test(`aspetto della carta con i tre interruttori, tema ${tema === 'dark' ? 'scuro' : 'chiaro'}`, async ({ app }) => {
-    await app.evaluate(async (_, t) => { await globalThis.SN_STORAGE.saveSettings({ ...(await globalThis.SN_STORAGE.getSettings()), theme: t }); }, tema);
     await computerFinto(app);
     const page = await home(app);
+    await page.evaluate((t) => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: t } }), tema);
     await expect(pastiglia(page, 'muto')).toBeVisible({ timeout: 10_000 });
     await pastiglia(page, 'bluetooth').click();
     await expect(pastiglia(page, 'bluetooth')).toHaveAttribute('aria-pressed', 'false');
