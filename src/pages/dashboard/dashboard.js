@@ -2348,10 +2348,14 @@
   // Fuori dal campo il rilascio va alla chat se nessun altro lo vuole (#1623), e finché si trascina il campo si accende:
   // si vede dove andrà a finire.
   const portaFile = (dt) => Array.from(dt?.types || []).includes('Files') || daChat(dt);
+  // Un indirizzo può essere un'immagine presa da una pagina (#1623.1) o un collegamento: lo dice solo il rilascio, e
+  // per un collegamento il campo non si accende.
+  const forseDaPagina = (dt) => !!self.SN_INDIRIZZI_TRASCINATI?.forseImmagine(dt);
   const spegniBersaglio = () => inputForm.classList.remove('dash-input-bersaglio');
   document.addEventListener('dragover', (e) => {
-    if (!portaFile(e.dataTransfer)) return;
-    inputForm.classList.add('dash-input-bersaglio');
+    const file = portaFile(e.dataTransfer);
+    if (!file && !forseDaPagina(e.dataTransfer)) return;
+    if (file) inputForm.classList.add('dash-input-bersaglio');
     if (e.defaultPrevented) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
