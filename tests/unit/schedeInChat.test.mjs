@@ -94,7 +94,7 @@ test('main: le schede del messaggio arrivano al modello come letture di pagina, 
   assert.match(turno, /azioniViste\.push\(\.\.\.lettureGettoni\)/);
   assert.match(turno, /renderedActions = \[\.\.\.lettureGettoni\]/);
   assert.match(turno, /notaDeiGettoni\(lettureGettoni\)/);
-  const aiuto = src.slice(src.indexOf('if (action === ACTIONS.HELP)'), src.indexOf('if (action === ACTIONS.CATEGORIZE)'));
+  const aiuto = src.slice(src.indexOf('if (action === ACTIONS.HELP)'), src.indexOf('if (action === ACTIONS.DESCRIBE_IMAGE)'));
   assert.match(aiuto, /notaDeiGettoni\(await lettureDellAiuto\(/);
   // Nell'Aiuto le stesse letture si segnano fra le fonti della sua conversazione: alzano la guardia sulle azioni come
   // una lettura chiesta da lui, anche su una pagina di Filo dove l'Aiuto non conta già un sito. E tornano coi messaggi
