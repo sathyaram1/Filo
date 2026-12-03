@@ -1468,6 +1468,9 @@ export function esitoDellaPresa(presa, { branch = '', ripresa = false } = {}) {
   return { azione: 'ferma', messaggio: `il server rifiuta la presa in carico (${motivo}): il ruolo che dispatch consegnerebbe non regge lo stato vero del feedback, non si lavora` };
 }
 
+// I no che parlano del biglietto o dello stato vero, non della richiesta: un tetto o una forma no.
+const NO_CHE_RISPONDONO = new Set(['branch_mismatch', 'illegal_transition', 'bad_ticket', 'dead_ticket', 'bad_passphrase', 'role_forbids', 'routines_off']);
+
 async function deliverToChannel(intent, data, { rifiutoAtteso = null } = {}) {
   const ticket = readRoutineTicket(ROOT);
   // Senza biglietto il server non viene nemmeno chiamato: dirlo con le parole
