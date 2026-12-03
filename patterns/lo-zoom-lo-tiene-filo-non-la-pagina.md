@@ -132,11 +132,11 @@ preload dello zoom non c'era, mentre dalla chat lo zoom lì funzionava.
 **Cosa resta.** Un sito che riscrive il proprio documento e ci mette dentro,
 nello stesso script, un suo ascoltatore sulla finestra arriva prima che gli
 ascoltatori di Filo siano rimessi (l'osservatore è un microtask): da lì si
-prende pizzico e clic centrale. Il main non può supplire: `input-event` non porta
-né il tasto del mouse né il verso della rotella (`before-mouse-event`, arrivato con
-la 44, porta il tasto e va provato). Il
-colpo di rotella con Ctrl lo recupera `zoom-changed`, i tasti restano
-all'utente comunque. Il riquadro con la percentuale sta ancora nel documento:
+prende la rotella nella modalità; il clic centrale lo vede il main
+(`before-mouse-event`), il colpo di rotella con Ctrl non annullato lo recupera
+`zoom-changed`, i tasti restano all'utente comunque. Un sito che annulla
+Ctrl+rotella o il pizzico se li prende per scelta (D65): lì la pagina si zooma
+coi tasti o a parole. Il riquadro con la percentuale sta ancora nel documento:
 un sito che lo cerca apposta può nasconderlo o toglierlo, non cambiare il numero
 che viene applicato né prenderne i tasti. Toglierlo del tutto dalla pagina vuol
 dire una vista di Filo sopra la scheda: l'owner, interpellato su #686.1, l'ha
