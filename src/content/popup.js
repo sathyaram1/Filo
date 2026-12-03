@@ -1315,8 +1315,10 @@
       if (r.width < 1 || r.height < 1 || r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) return;
       out.push({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), modo });
     };
-    for (const el of document.querySelectorAll('[data-filo-sopra-avvisi]')) aggiungi(el, el.dataset.filoSopraAvvisi === 'spinge' ? 'spinge' : 'copre');
-    if (pilaSottoMenu) for (const el of document.querySelectorAll('.sn-menu')) if (global.SN_FILO_UI?.inside(el)) aggiungi(el, 'copre');
+    // L'attributo vale solo sulle pagine di Filo, e il menu è quello che Filo ha marcato: un sito che se li scrive
+    // nasconderebbe gli avvisi di Filo.
+    if (inPaginaDiFilo) for (const el of document.querySelectorAll('[data-filo-sopra-avvisi]')) aggiungi(el, el.dataset.filoSopraAvvisi === 'spinge' ? 'spinge' : 'copre');
+    if (pilaSottoMenu) for (const el of global.SN_FILO_UI?.aperti?.() || []) if (el.classList && el.classList.contains('sn-menu')) aggiungi(el, 'copre');
     for (const el of riquadriAperti) { if (!el.isConnected) riquadriAperti.delete(el); else aggiungi(el, 'copre'); }
     return out;
   }
