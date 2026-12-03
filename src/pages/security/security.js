@@ -1571,7 +1571,7 @@
       setAnticipoError(parseBlacklist($('privacy-siti-anticipo').value).invalid);
       if (String($('cookie-wl-input').value || '').trim()) addWhitelistDomain({ fuoco: false });
     },
-    spegni: () => $('savedHint').classList.remove('sn-show'),
+    spegni: () => { const h = $('savedHint'); if (h._avviso) h._avviso.annulla(); h.classList.remove('sn-show'); },
   });
   caselle.registra('liste', (avvisi) => save({ avvisi }));
   caselle.registra('fidato', (avvisi) => spedisciFidato(avvisi));
