@@ -761,17 +761,96 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   // Il centrale apre e chiude la modalità (e ferma l'autoscroll nativo); sui
   // link, fuori dalla modalità, resta nativo. In modalità QUALSIASI clic fuori
   // dal riquadro la chiude; il clic nel campo apre la modifica del numero.
+  //
+  // Una pressione della rotella la vedono due: il documento (questo, un riquadro incorporato o uno agganciato), che
+  // sa se cade su un link o un campo, e il main, che la vede anche quando la pagina la spegne (#686.5, #686.8).
+  // Si appaiano: chi arriva prima decide, l'altro conta come la stessa pressione. Il main da solo aspetta un poco
+  // il documento, poi guarda cosa c'è sotto il punto.
+  const medi = { dom: [], main: [], attesa: null };
+  const ATTESA_DOCUMENTO_MS = 150;
+  function pota(lista) {
+    const ora = Date.now();
+    while (lista.length && ora - lista[0] > 1000) lista.shift();
+  }
+  function decidiMedio(lascia) {
+    if (!zoomMode && lascia) return;
+    toggle();
+  }
+  function medioDalDocumento(lascia) {
+    pota(medi.main);
+    if (medi.attesa) {
+      clearTimeout(medi.attesa);
+      medi.attesa = null;
+      decidiMedio(lascia);
+      return;
+    }
+    if (medi.main.length) { medi.main.shift(); return; }
+    medi.dom.push(Date.now());
+    decidiMedio(lascia);
+  }
+  function medioDalMain(p) {
+    pota(medi.dom);
+    if (medi.dom.length) { medi.dom.shift(); return; }
+    if (medi.attesa) {
+      clearTimeout(medi.attesa);
+      medi.attesa = null;
+      medi.main.push(Date.now());
+      decidiMedio(lasciaAlPunto(p));
+    }
+    medi.attesa = setTimeout(() => {
+      medi.attesa = null;
+      medi.main.push(Date.now());
+      decidiMedio(lasciaAlPunto(p));
+    }, ATTESA_DOCUMENTO_MS);
+  }
+
+  // Cosa c'è sotto la pressione che il documento non ha visto, anche dentro i riquadri e i componenti aperti.
+  function lasciaAlPunto(p) {
+    if (zoomMode) return false;
+    const f = fattore();
+    let x = Number(p && p.x) / f;
+    let y = Number(p && p.y) / f;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    let doc = document;
+    let el = null;
+    for (let i = 0; i < 8 && doc; i++) {
+      let qui = null;
+      try { qui = doc.elementFromPoint(x, y); } catch (_) {}
+      for (let j = 0; qui && qui.shadowRoot && j < 20; j++) {
+        let dentro = null;
+        try { dentro = qui.shadowRoot.elementFromPoint(x, y); } catch (_) {}
+        if (!dentro || dentro === qui) break;
+        qui = dentro;
+      }
+      if (!qui) break;
+      el = qui;
+      if (qui.tagName !== 'IFRAME' && qui.tagName !== 'FRAME') break;
+      let sotto = null;
+      try { sotto = qui.contentDocument; } catch (_) {}
+      if (!sotto) break;
+      try {
+        const r = qui.getBoundingClientRect();
+        x -= r.left + qui.clientLeft;
+        y -= r.top + qui.clientTop;
+      } catch (_) { break; }
+      doc = sotto;
+    }
+    return !!el && (nodoSuUnLink(el) || incollaSu(el, Z));
+  }
+
   function onMouseDown(e) {
     if (!gestoVero(e)) return;
     if (e.button === 1) {
-      if (!zoomMode && (suUnLink(e) || incollaQui(e, Z))) return;
-      e.preventDefault();
-      e.stopPropagation();
-      centralePreso = true;
-      toggle();
+      const lascia = !zoomMode && (suUnLink(e) || incollaQui(e, Z));
+      if (!lascia) {
+        e.preventDefault();
+        e.stopPropagation();
+        centralePreso = true;
+      }
+      medioDalDocumento(lascia);
       return;
     }
-    if (!zoomMode) return;
+    if (!zoomMode) { sulPassaggio(e); return; }
     ricontrollaPosto();
     const dentro = isInBadge(e.target);
     if (dentro || cadeSu(badge, e)) {
