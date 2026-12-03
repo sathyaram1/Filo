@@ -452,7 +452,7 @@
       if (!ordine.length) return fine(prima, 'ordine vuoto');
       return fine({ ...prima, sinistra: unici([...ordine, ...prima.sinistra]) });
     }
-    const perId = (x) => ([...IDS, ...ID_TASTI, ...ID_SISTEMA].includes(x) ? x : risolvi(x));
+    const perId = (x) => ([...IDS, ...ID_TASTI, ...ID_SISTEMA].includes(x) || collegamento(x) ? x : risolvi(x));
     const id = perId(m.carta);
     if (!id) return fine(prima, 'carta sconosciuta');
     const rif = m.prima == null ? null : perId(m.prima);
