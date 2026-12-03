@@ -2236,6 +2236,11 @@
               onClick: () => api.message({ type: 'menu_del_sito_imposta', sito, attivo: attivo === true, avvisa: attivo === true }).catch(() => {}),
             };
           }
+          // #1719 — «Apri la lista» della conferma di «Salva per dopo» che la pagina a schermo intero non poteva mostrare.
+          if (a && typeof a.apriLista === 'string' && !a.onClick) {
+            const highlight = a.apriLista;
+            return { label: a.label, onClick: () => api.message({ type: 'open_home', highlight }).catch(() => {}) };
+          }
           // #843 — «Annulla» dopo aver spento o riacceso Filo su un sito: rimette i siti di quel cambio.
           if (a && a.filoSpento && !a.onClick) {
             const { siti, spento } = a.filoSpento;
