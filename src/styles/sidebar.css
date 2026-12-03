@@ -431,6 +431,17 @@ html:has(> .sn-sidebar:not([data-spostata])) > .sn-toasts,
 @media (prefers-reduced-motion: reduce) {
   .sn-sidebar-input button[type="submit"][data-modo="ferma"] { animation-timing-function: step-end; }
 }
+/* Invio premuto con immagini ancora in preparazione (#1623.4): la domanda parte appena sono pronte, e il tasto gira. */
+.sn-sidebar-input button[type="submit"][data-modo="aspetta"]::before {
+  content: '';
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: sn-sidebar-gira calc(0.8s * var(--sn-motion, 1)) linear infinite;
+}
 
 /* L'attesa di un passo (#578.1): una rotella finché non c'è niente di vero, poi l'azione in corso o la trama del
    ragionamento, piccola e sfumata come nella home (patterns/il-filo-dell-attesa.md). Un clic la apre per intero. */

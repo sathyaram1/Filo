@@ -9,14 +9,13 @@ const path = require('path');
 
 const AS = () => globalThis.SN_ALLEGATI_SEGNALAZIONE;
 
-// Il tipo che dichiara un file letto dal disco: l'estensione è già passata da `classify`.
+// Il tipo che dichiara un file letto dal disco: l'estensione è già passata da `classify`. Quello delle immagini sta
+// nell'elenco unico (src/shared/tipiImmagine.js).
+require('../../shared/tipiImmagine.js');
 const MIME = Object.freeze({
-  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp',
   txt: 'text/plain', log: 'text/plain', md: 'text/markdown', markdown: 'text/markdown', csv: 'text/csv',
   tsv: 'text/tab-separated-values', json: 'application/json', yml: 'application/x-yaml', yaml: 'application/x-yaml',
   pdf: 'application/pdf',
-  avif: 'image/avif', jfif: 'image/jpeg', ico: 'image/x-icon', heic: 'image/heic', heif: 'image/heif',
-  tif: 'image/tiff', tiff: 'image/tiff',
 });
 const tettoLettura = () => (globalThis.SN_CONST && globalThis.SN_CONST.ALLEGATI_CHAT
   && globalThis.SN_CONST.ALLEGATI_CHAT.tettoLetturaByte) || 64 * 1024 * 1024;
@@ -41,7 +40,7 @@ async function leggiFile(v) {
     || (Tipi.NON_APRIBILI_EXT && Tipi.NON_APRIBILI_EXT.has(ext))));
   const genere = (Tipi ? Tipi.classify({ name: v.nome, type: '' }) : null) || (fuoriElenco ? 'image' : null);
   if (!genere) return { ...v, problema: 'tipo di file non ammesso' };
-  const type = MIME[ext] || 'application/octet-stream';
+  const type = (genere === 'image' && globalThis.SN_TIPI_IMMAGINE.mimeDi(v.nome)) || MIME[ext] || 'application/octet-stream';
   const tipo = genere === 'image' ? 'immagine' : 'file';
   if (!path.isAbsolute(v.percorso)) return { ...v, tipo, type, problema: 'non si trova più sul computer' };
   let st;

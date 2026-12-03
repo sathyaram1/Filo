@@ -323,6 +323,9 @@
     // come «Salva immagine come…», con Referer e cookie della scheda. Restituisce solo immagini.
     // { url } → { ok, dataUrl } | { ok:false, error, tooBig?, notImage? }
     IMAGE_BYTES: 'image_bytes',
+    // #1623.1 — un'immagine presa da una pagina e lasciata in una chat di Filo, per conto della scheda da cui è partita.
+    // { url } → { ok, dataUrl } | { ok:false, motivo }
+    IMMAGINE_TRASCINATA: 'immagine_trascinata',
     // #1307 — se Filo non contatterebbe il sito di un link (sospetto, o in lista), senza contattarlo.
     // { url } → { bloccato?: 'blacklist'|'lists', host?, sospetto? } | {}
     LINK_FERMATO: 'link_fermato',

@@ -326,6 +326,10 @@ function registerIpcHandlers() {
     const win = finestraDellaBarra(event.sender);
     if (win) RilascioNellaChat.consegna(win, voci).catch(() => {});
   });
+  // #1623.1 — una pagina ha cominciato a trascinare una sua immagine: chi la riceve in chat la scarica per conto suo.
+  ipcMain.on('filo:trascino-immagine', (event, url) => {
+    try { require('./immagineTrascinata').ricorda(senderInfo(event), url); } catch (_) {}
+  });
   // #2393 — un collegamento lasciato sulla fila delle schede: solo dalla barra della sua finestra.
   ipcMain.on('shell:link-su-scheda', (event, dati) => {
     const win = finestraDellaBarra(event.sender);

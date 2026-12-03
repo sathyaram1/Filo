@@ -4,9 +4,8 @@
 
 'use strict';
 
-const conImmagini = (dt) => {
-  try { return Array.from((dt && dt.items) || []).some((it) => it.kind === 'file' && /^image\//i.test(it.type || '')); } catch (_) { return false; }
-};
+// L'elenco dei tipi lo carica page-preload.js prima di questo file (src/shared/tipiImmagine.js).
+const conImmagini = (dt) => !!globalThis.SN_TIPI_IMMAGINE && globalThis.SN_TIPI_IMMAGINE.inArrivo(dt);
 
 const bersaglio = (e) => {
   const t = typeof e.composedPath === 'function' ? e.composedPath()[0] : e.target;

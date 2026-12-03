@@ -92,6 +92,13 @@
   // #950 — file trascinati dal disco: { percorso, nome }. Il percorso parte col messaggio, come se l'utente
   // l'avesse incollato; le immagini arrivate dal disco ricordano il loro.
   let pendingFiles = [];
+  // #1623.4 — le immagini ancora in preparazione, `{ nome, lotto, preso }`: ognuna ha il suo segnaposto finché non è
+  // pronta, e un invio chiesto intanto aspetta che lo siano tutte.
+  let inArrivo = [];
+  let aspettaInvio = false;
+  // #870.1 — le carte della home trascinate nel campo: `{ titolo, testo, carta }`, un gettone ciascuna accanto alle
+  // immagini. Il contenuto si rilegge dalla carta all'invio (src/shared/riferimentiChat.js per la forma).
+  let riferimenti = [];
   // Le impostazioni come le ha la home: la pausa della ricerca e le lettere del doppio tocco le leggono da qui.
   let impostazioniHome = null;
   // Nel campo è entrato testo incollato o trascinato: il main lo tratta come testo di altri (#592.2).
@@ -365,7 +372,7 @@
     loadDashboard: () => loadDashboard(),
     // Una bozza o un allegato in sospeso sono dell'utente: un clic su una scelta non li manda via con sé.
     rispondi: (testo) => {
-      if (sending || inputEl.value.trim() || pendingImages.length || pendingFiles.length || Rispondi.commenti()) return false;
+      if (sending || inputEl.value.trim() || pendingImages.length || pendingFiles.length || inArrivo.length || riferimenti.length || Rispondi.commenti()) return false;
       submitMessage(testo);
       return true;
     },
@@ -588,7 +595,8 @@
       if (text.trim() || fotoViste.length || archiviati.righe || (immaginiRisposta && immaginiRisposta.length)) {
         const b = makeBubble({ role: isUser ? 'user' : 'filo', text, markdown: !isUser, fonti: isUser ? null : m.fonti, immagini: immaginiRisposta });
         if (isUser && Array.isArray(m.schede) && m.schede.length && window.SN_SCHEDE_IN_CHAT) {
-          window.SN_SCHEDE_IN_CHAT.nellaBolla(b, text, m.schede, azioniGettone);
+          window.SN_SCHEDE_IN_CHAT.nellaBolla(b, testoSenzaRiferimenti(text), m.schede, azioniGettone);
+          riferimentiNellaBolla(b, text);
         }
         if (archiviati.righe) b.appendChild(archiviati.righe);
         if (m.spontaneo) b.dataset.spontaneo = '1';
@@ -1008,9 +1016,22 @@
       // La riga «interrotta» la scrive il main dentro la risposta: si legge come nota, non come parole del modello.
       const ultimo = el.lastElementChild;
       if (ultimo && self.SN_CHAT_ERRORS?.eFraseInterrotta?.(ultimo.textContent)) ultimo.classList.add('dash-bubble-interrotta');
+    } else if (el.classList.contains('dash-bubble-user')) {
+      el.textContent = testoSenzaRiferimenti(text);
+      riferimentiNellaBolla(el, text);
     } else {
       el.textContent = text || '';
     }
+  }
+  // #870.1 — i riferimenti in coda al messaggio dell'utente si vedono come gettoni, col contenuto al passaggio.
+  const testoSenzaRiferimenti = (text) => self.SN_RIFERIMENTI_CHAT.separa(text).testo.replace(/\s+$/, '');
+  function riferimentiNellaBolla(el, text) {
+    const { riferimenti: rif } = self.SN_RIFERIMENTI_CHAT.separa(text);
+    if (!rif.length) return;
+    const riga = document.createElement('div');
+    riga.className = 'dash-bubble-rif';
+    for (const r of rif) riga.appendChild(gettoneRiferimento(r));
+    el.prepend(riga);
   }
 
   // La risposta mentre arriva si legge già formattata (#2388): un marcatore di spiegazione non si vede fra graffe.
@@ -1539,7 +1560,7 @@
   // `daModello`: il testo viene da un suggerimento della home, non dalle dita dell'utente (#810).
   // `soloTesto`: parte solo `text`, e la bozza nella barra (testo, allegati, citazione) resta dov'è.
   async function submitMessage(text, { daModello = false, soloTesto = false } = {}) {
-    if ((!text && pendingImages.length === 0 && pendingFiles.length === 0 && (soloTesto || !Rispondi.commenti())) || sending) return;
+    if ((!text && pendingImages.length === 0 && pendingFiles.length === 0 && !riferimenti.length && (soloTesto || !Rispondi.commenti())) || sending) return;
     const c = soloTesto && text ? composizione(text) : prendiComposizione(text);
     await inviaComposto(c, { daModello });
   }
@@ -1557,30 +1578,37 @@
     const incollato = testoDaFuori || !!(conCitate && conCitate.daFuori);
     const immagini = pendingImages.slice();
     const file = pendingFiles.slice();
+    const rif = riferimenti.map((r) => ({ ...aggiornato(r), carta: r.carta }));
     const percorsi = new Map(immagini.filter((d) => percorsiImmagini.has(d)).map((d) => [d, percorsiImmagini.get(d)]));
     // Un file allegato entra come percorso: quando Filo lo apre la lettura ha la classe del file, non quella di un incollato.
-    const daFuori = incollato || immagini.length > 0;
+    // Un riferimento porta il testo intero della carta, che può citare altri (il titolo di un documento): come incollato.
+    const daFuori = incollato || immagini.length > 0 || rif.length > 0;
     testoDaFuori = false;
     const righeFile = [...file.map((f) => f.percorso), ...immagini.map((d) => percorsi.get(d))]
       .filter(Boolean).map((p) => `File: ${p}`);
     clearImagePreviews();
     if (righeFile.length) text = [text || (immagini.length ? DOMANDA_SOLO_IMMAGINI : ''), ...righeFile].filter(Boolean).join('\n');
+    // #870.1 — i riferimenti in coda al messaggio: il modello li legge interi anche nei turni dopo, la bolla li disegna.
+    if (rif.length) text = self.SN_RIFERIMENTI_CHAT.inCoda(text, rif);
     // Svuota subito la textarea: la bolla utente è già visibile, niente attesa.
     inputEl.value = '';
     autoGrowInput();
     const citata = conCitate ? conCitate.citate : null;
     const schede = Gettoni ? Gettoni.schede() : [];
     if (Gettoni) Gettoni.svuota();
-    return composizione(text, { immagini, daFuori, scritto, incollato, file, percorsi, citata, schede });
+    return composizione(text, { immagini, daFuori, scritto, incollato, file, percorsi, citata, schede, riferimenti: rif });
   }
   // La forma di un messaggio, in un posto solo: la barra la riempie, «Spiegami di più» (#2388) la manda col solo testo.
   function composizione(text, parti = {}) {
     const t = String(text || '');
-    return { text: t, immagini: [], daFuori: false, scritto: t, incollato: false, file: [], percorsi: new Map(), citata: null, schede: [], ...parti };
+    return { text: t, immagini: [], daFuori: false, scritto: t, incollato: false, file: [], percorsi: new Map(), citata: null, schede: [], riferimenti: [], ...parti };
   }
   function bollaUtente(c) {
     const userBubble = makeBubble({ role: 'user', text: c.text });
-    if (c.schede && c.schede.length) window.SN_SCHEDE_IN_CHAT.nellaBolla(userBubble, c.text, c.schede, azioniGettone);
+    if (c.schede && c.schede.length) {
+      window.SN_SCHEDE_IN_CHAT.nellaBolla(userBubble, testoSenzaRiferimenti(c.text), c.schede, azioniGettone);
+      riferimentiNellaBolla(userBubble, c.text);
+    }
     // Mostra TUTTE le immagini inviate nella bolla, ognuna ingrandibile al click.
     c.immagini.forEach((src, i) => {
       const img = document.createElement('img');
@@ -1597,17 +1625,18 @@
   const composizioni = new WeakMap();
   // Un messaggio riletto dal filo: i file stanno nel testo come righe «File: …» in coda, le foto ancora in memoria a parte.
   function composizioneDalFilo(m, foto) {
-    const righe = String(m.text || '').split('\n');
+    const conRif = self.SN_RIFERIMENTI_CHAT.separa(String(m.text || ''));
+    const righe = conRif.testo.split('\n');
     const file = [];
     while (righe.length && /^File: \S/.test(righe[righe.length - 1])) {
       const p = righe.pop().slice(6).trim();
       // Il percorso di una foto che torna già come immagine non diventa anche un documento.
-      if (!(foto.length && /\.(png|jpe?g|gif|webp|bmp)$/i.test(p))) file.unshift({ percorso: p, nome: nomeDaPercorso(p) });
+      if (!(foto.length && self.SN_TIPI_IMMAGINE?.mimeDi(p))) file.unshift({ percorso: p, nome: nomeDaPercorso(p) });
     }
     let scritto = righe.join('\n');
     if (foto.length && scritto.trim() === DOMANDA_SOLO_IMMAGINI) scritto = '';
     const citate = Rispondi.dalFilo(m.rispostaA).filter((c) => !c.manca);
-    return { scritto, incollato: false, immagini: foto.slice(), percorsi: new Map(), file, citata: citate.length ? citate : null };
+    return { scritto, incollato: false, immagini: foto.slice(), percorsi: new Map(), file, citata: citate.length ? citate : null, riferimenti: conRif.riferimenti };
   }
   // Il messaggio già nel campo (un secondo clic, un doppio clic) non si rimette una seconda volta: ci si torna sopra.
   let rimesso = null;
@@ -1719,14 +1748,15 @@
   // Mentre Filo lavora il posto dell'invio lo prende un quadrato, e Invio da tastiera fa la stessa cosa. Fermato, lo
   // stesso posto offre di riprendere finché l'utente non scrive altro. Racconto: patterns/il-filo-dell-attesa.md.
   function aggiornaTasto() {
-    const vuoto = !inputEl.value.trim() && !pendingImages.length && !pendingFiles.length && !Rispondi.commenti();
+    const vuoto = !inputEl.value.trim() && !pendingImages.length && !pendingFiles.length && !inArrivo.length
+      && !riferimenti.length && !Rispondi.commenti();
     const quadrato = sending || (ripresa && vuoto && appenaFermato());
-    const modo = ripresa && vuoto && !quadrato ? 'riprendi' : 'invia';
+    const modo = aspettaInvio && !quadrato ? 'aspetta' : ripresa && vuoto && !quadrato ? 'riprendi' : 'invia';
     if (sendBtn.dataset.modo !== modo) {
       sendBtn.dataset.modo = modo;
-      sendBtn.innerHTML = modo === 'riprendi' ? GLIFO_RIPRENDI : GLIFO_INVIO;
-      sendBtn.setAttribute('aria-label', modo === 'riprendi' ? 'Riprendi' : 'Invia');
-      sendBtn.title = modo === 'riprendi' ? 'Riprendi da dove si era fermato' : 'Invia';
+      sendBtn.innerHTML = { riprendi: GLIFO_RIPRENDI, aspetta: '' }[modo] ?? GLIFO_INVIO;
+      sendBtn.setAttribute('aria-label', { riprendi: 'Riprendi', aspetta: 'Parte appena le immagini sono pronte' }[modo] || 'Invia');
+      sendBtn.title = { riprendi: 'Riprendi da dove si era fermato', aspetta: 'Parte appena le immagini sono pronte: clic per annullare' }[modo] || 'Invia';
     }
     sendBtn.disabled = quadrato;
     sendBtn.hidden = quadrato;
@@ -1962,13 +1992,18 @@
     // Gli allegati della bozza, come il suo testo, vanno dopo quelli che tornano.
     const bozzaImmagini = pendingImages.map((d) => [d, percorsiImmagini.get(d)]);
     const bozzaFile = pendingFiles.map((f) => f.percorso);
+    const bozzaRif = riferimenti.slice();
+    const bozzaInArrivo = inArrivo.slice();
     clearImagePreviews();
+    inArrivo = bozzaInArrivo;
     for (const c of tornati) {
       for (const d of c.immagini) addPendingImage(d, c.percorsi.get(d));
       for (const f of c.file) addPendingFile(f.percorso);
+      for (const r of c.riferimenti || []) aggiungiRiferimento(r);
     }
     for (const [d, p] of bozzaImmagini) addPendingImage(d, p);
     for (const p of bozzaFile) addPendingFile(p);
+    for (const r of bozzaRif) aggiungiRiferimento(r);
     autoGrowInput();
     Comandi.updateInputClass();
     aggiornaTasto();
@@ -2089,7 +2124,8 @@
   function renderImagePreviews() {
     aggiornaTasto();
     imgPreviewsEl.innerHTML = '';
-    imgPreviewsEl.hidden = pendingImages.length === 0 && pendingFiles.length === 0;
+    imgPreviewsEl.hidden = pendingImages.length === 0 && pendingFiles.length === 0 && inArrivo.length === 0 && riferimenti.length === 0;
+    for (const r of riferimenti) imgPreviewsEl.appendChild(gettoneRiferimento(r, { togli: true }));
     pendingImages.forEach((dataUrl, idx) => {
       const wrap = document.createElement('div');
       wrap.className = 'dash-img-preview';
@@ -2123,6 +2159,26 @@
       }
       imgPreviewsEl.appendChild(wrap);
     });
+    for (const s of inArrivo) {
+      const wrap = document.createElement('div');
+      wrap.className = 'dash-img-preview dash-img-attesa';
+      wrap.setAttribute('role', 'img');
+      wrap.setAttribute('aria-busy', 'true');
+      wrap.setAttribute('aria-label', 'Immagine in preparazione');
+      wrap.title = s.nome ? `Preparo ${s.nome}…` : 'Preparo l’immagine…';
+      const rotella = document.createElement('span');
+      rotella.className = 'dash-sis-rotella';
+      rotella.setAttribute('aria-hidden', 'true');
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'dash-img-remove';
+      rm.textContent = '×';
+      rm.setAttribute('aria-label', 'Togli l’immagine');
+      rm.title = 'Togli';
+      rm.addEventListener('click', () => { togliPosto(s); inputEl.focus(); });
+      wrap.append(rotella, rm);
+      imgPreviewsEl.appendChild(wrap);
+    }
     for (const f of pendingFiles) {
       const chip = document.createElement('div');
       chip.className = 'dash-file-chip';
@@ -2161,14 +2217,18 @@
   function clearImagePreviews() {
     pendingImages = [];
     pendingFiles = [];
+    inArrivo = [];
+    riferimenti = [];
+    aspettaInvio = false;
     percorsiImmagini.clear();
     renderImagePreviews();
   }
   // Quello che non entra lo si dice, in un avviso per gesto (#1298).
-  const nonEntrate = { grandi: 0, rotte: 0 };
+  const nonEntrate = { grandi: 0, rotte: 0, nonScaricate: 0, motivo: '' };
   let avvisoInArrivo = false;
-  function avvisaNonEntrate(tipo, n = 1) {
+  function avvisaNonEntrate(tipo, n = 1, motivo = '') {
     nonEntrate[tipo] += n;
+    if (motivo && !nonEntrate.motivo) nonEntrate.motivo = String(motivo).slice(0, 200);
     if (avvisoInArrivo) return;
     avvisoInArrivo = true;
     setTimeout(() => {
@@ -2176,33 +2236,126 @@
       const frasi = [];
       if (nonEntrate.grandi) frasi.push(A.fraseTroppoGrandi(nonEntrate.grandi));
       if (nonEntrate.rotte) frasi.push(A.fraseIlleggibili(nonEntrate.rotte));
-      nonEntrate.grandi = 0;
-      nonEntrate.rotte = 0;
+      if (nonEntrate.nonScaricate) frasi.push(A.fraseNonScaricate(nonEntrate.nonScaricate, nonEntrate.motivo));
+      Object.assign(nonEntrate, { grandi: 0, rotte: 0, nonScaricate: 0, motivo: '' });
       avvisoInArrivo = false;
       try { window.SN_POPUP?.showToast?.(frasi.join(' ')); } catch (_) {}
     }, 250);
   }
+  // #1623.4 — il segnaposto c'è dal rilascio; se l'utente lo toglie, l'immagine che arriva dopo non entra.
+  function nuovoPosto(nome = '', lotto = '') {
+    const s = { nome: String(nome || '').slice(0, 260), lotto, preso: false };
+    inArrivo.push(s);
+    return s;
+  }
+  function togliPosto(s) {
+    const c = inArrivo.length;
+    inArrivo = inArrivo.filter((x) => x !== s);
+    if (c === inArrivo.length) return false;
+    renderImagePreviews();
+    if (aspettaInvio && !inArrivo.length) inviaAspettato();
+    return true;
+  }
+  function inviaAspettato() {
+    aspettaInvio = false;
+    aggiornaTasto();
+    try { inputForm.requestSubmit(); } catch (_) {}
+  }
   // Oltre il tetto un'immagine dal disco entra come file col suo percorso; senza percorso, o in un formato che il
   // modello non legge, si ridisegna come nell'Aiuto (#1623). In fila, così le anteprime tengono l'ordine del gesto.
+  // `prendi`: una promessa del Blob (un'immagine che si sta ancora scaricando), o di { motivo } se non è arrivata.
   let immaginiInFila = Promise.resolve();
-  function handleImageFile(file, percorso = '') {
-    if (!file || !String(file.type || '').startsWith('image/')) return;
+  function handleImageFile(file, percorso = '', { posto = null, prendi = null } = {}) {
+    if (!prendi && (!file || !window.SN_TIPI_IMMAGINE?.eImmagine(file))) { if (posto) togliPosto(posto); return; }
     const A = self.SN_CONST.ALLEGATI_CHAT;
-    if (file.size > A.tettoImmagineByte && percorso) { addPendingFile(percorso); return; }
-    if (file.size > A.tettoLetturaByte) { avvisaNonEntrate('grandi'); return; }
-    const pronta = Promise.resolve(window.SN_IMMAGINI_CHAT?.perLaChat(file)).catch(() => '');
+    if (file && file.size > A.tettoImmagineByte && percorso) { addPendingFile(percorso); if (posto) togliPosto(posto); return; }
+    if (file && file.size > A.tettoLetturaByte) { avvisaNonEntrate('grandi'); if (posto) togliPosto(posto); return; }
+    const s = posto || nuovoPosto(file && file.name);
+    renderImagePreviews();
+    let motivo = null;
+    const pronta = Promise.resolve(prendi || file).then((b) => {
+      if (b && !(b instanceof Blob)) { motivo = String(b.motivo || ''); return ''; }
+      return b ? window.SN_IMMAGINI_CHAT?.perLaChat(b) : '';
+    }).catch(() => '');
     immaginiInFila = immaginiInFila.then(() => pronta).then((url) => {
+      if (!inArrivo.includes(s)) return;
+      inArrivo = inArrivo.filter((x) => x !== s);
       if (url) addPendingImage(url, percorso);
       else if (percorso) addPendingFile(percorso);
+      else if (motivo !== null) avvisaNonEntrate('nonScaricate', 1, motivo);
       else avvisaNonEntrate('rotte');
+      renderImagePreviews();
+      if (aspettaInvio && !inArrivo.length) inviaAspettato();
     });
   }
   // Un file dal disco: le immagini si vedono (e il modello le guarda), gli altri entrano col loro percorso.
   function handleDroppedFile(file) {
     if (!file) return;
     const percorso = percorsoDelFile(file);
-    if (file.type && file.type.startsWith('image/')) handleImageFile(file, percorso);
+    if (window.SN_TIPI_IMMAGINE?.eImmagine(file)) handleImageFile(file, percorso);
     else if (percorso) addPendingFile(percorso);
+  }
+  // #870.1 — il riferimento di una carta com'è adesso: un timer non arriva fermo al momento del rilascio.
+  function aggiornato(r) {
+    const ora = r.carta ? self.SN_DASH_CARTE?.riferimentoCarta?.(r.carta) : null;
+    return (ora && self.SN_RIFERIMENTI_CHAT.forma(ora)) || r;
+  }
+  // Il titolo in grassetto, il contenuto al passaggio o al fuoco; nella barra anche la × per toglierlo.
+  function gettoneRiferimento(r, { togli = false } = {}) {
+    const chip = document.createElement('div');
+    chip.className = 'dash-file-chip dash-rif';
+    chip.tabIndex = 0;
+    const b = document.createElement('b');
+    b.textContent = r.titolo;
+    const anteprima = document.createElement('div');
+    anteprima.className = 'dash-rif-anteprima';
+    anteprima.setAttribute('role', 'tooltip');
+    anteprima.textContent = r.testo;
+    const rinfresca = () => { if (togli) anteprima.textContent = aggiornato(r).testo; };
+    chip.addEventListener('mouseenter', rinfresca);
+    chip.addEventListener('focus', rinfresca);
+    chip.append(b, anteprima);
+    if (togli) {
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'dash-img-remove dash-file-chip-togli';
+      rm.textContent = '×';
+      rm.setAttribute('aria-label', 'Togli dal messaggio');
+      rm.title = 'Togli';
+      rm.addEventListener('click', () => { riferimenti = riferimenti.filter((x) => x !== r); renderImagePreviews(); inputEl.focus(); });
+      chip.appendChild(rm);
+    }
+    return chip;
+  }
+  function aggiungiRiferimento(v) {
+    const r = self.SN_RIFERIMENTI_CHAT.forma(v);
+    if (!r) return false;
+    const carta = v && typeof v.carta === 'string' ? v.carta.slice(0, 200) : '';
+    // La stessa carta lasciata due volte resta una: è la stessa cosa.
+    if (!riferimenti.some((x) => (carta && x.carta === carta) || (x.titolo === r.titolo && x.testo === r.testo))) riferimenti.push({ ...r, carta });
+    renderImagePreviews();
+    inputEl.focus();
+    return true;
+  }
+  // Un riferimento che il main non conosce l'ha scritto altri (una pagina web): entra il suo testo, a vista.
+  function riferimentoNelCampo(dt) {
+    if (!self.SN_TRASCINO_INTERNO?.porta(dt, 'riferimento')) return false;
+    const { aVista, dati } = self.SN_TRASCINO_INTERNO.arriva(dt, 'riferimento');
+    dati.then((v) => { if (!aggiungiRiferimento(v)) testoNelCampo(aVista); });
+    return true;
+  }
+  // #1623.1 — un'immagine presa da una pagina porta solo il suo indirizzo: la scarica il main, per conto della scheda
+  // da cui è partita.
+  function immagineDaPagina(dt) {
+    const I = self.SN_INDIRIZZI_TRASCINATI;
+    const im = I && I.forseImmagine(dt) ? I.immagine(dt) : null;
+    if (!im) return false;
+    const prendi = /^data:/i.test(im.url) ? Promise.resolve(window.SN_IMMAGINI_CHAT?.blobDa(im.url) || null)
+      : send({ type: MSG.IMMAGINE_TRASCINATA, url: im.url }).then((r) => (r && r.ok && typeof r.dataUrl === 'string'
+        ? window.SN_IMMAGINI_CHAT?.blobDa(r.dataUrl) || null : { motivo: (r && r.motivo) || '' })).catch(() => ({ motivo: '' }));
+    handleImageFile(null, '', { posto: nuovoPosto(im.nome), prendi });
+    inputEl.focus();
+    return true;
   }
   inputForm.addEventListener('paste', (e) => {
     testoIncollato = e.target === inputEl ? (e.clipboardData?.getData('text/plain') ?? null) : null;
@@ -2247,7 +2400,7 @@
       dati.then((p) => { if (typeof p === 'string' && p) { addPendingFile(p); inputEl.focus(); } else testoNelCampo(aVista); });
       return true;
     }
-    if (!dt?.files || !dt.files.length) return false;
+    if (!dt?.files || !dt.files.length) return immagineDaPagina(dt);
     for (const f of dt.files) handleDroppedFile(f);
     inputEl.focus();
     return true;
@@ -2273,10 +2426,14 @@
   // Fuori dal campo il rilascio va alla chat se nessun altro lo vuole (#1623), e finché si trascina il campo si accende:
   // si vede dove andrà a finire.
   const portaFile = (dt) => Array.from(dt?.types || []).includes('Files') || daChat(dt);
+  // Un indirizzo può essere un'immagine presa da una pagina (#1623.1) o un collegamento: lo dice solo il rilascio, e
+  // per un collegamento il campo non si accende.
+  const forseDaPagina = (dt) => !!self.SN_INDIRIZZI_TRASCINATI?.forseImmagine(dt);
   const spegniBersaglio = () => inputForm.classList.remove('dash-input-bersaglio');
   document.addEventListener('dragover', (e) => {
-    if (!portaFile(e.dataTransfer)) return;
-    inputForm.classList.add('dash-input-bersaglio');
+    const file = portaFile(e.dataTransfer);
+    if (!file && !forseDaPagina(e.dataTransfer)) return;
+    if (file) inputForm.classList.add('dash-input-bersaglio');
     if (e.defaultPrevented) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
@@ -2285,7 +2442,11 @@
   document.addEventListener('dragend', spegniBersaglio);
   document.addEventListener('drop', (e) => {
     spegniBersaglio();
-    if (e.defaultPrevented || !portaFile(e.dataTransfer)) return;
+    if (e.defaultPrevented) return;
+    if (!portaFile(e.dataTransfer)) {
+      if (forseDaPagina(e.dataTransfer) && immagineDaPagina(e.dataTransfer)) { e.preventDefault(); contaNellaChat(e.dataTransfer, true); }
+      return;
+    }
     e.preventDefault();
     if (fileNelCampo(e.dataTransfer)) contaNellaChat(e.dataTransfer, true);
   });
@@ -2295,7 +2456,7 @@
   // trascinamento lo gestisce la pagina, e allora il campo non inserisce più niente da sé.
   inputForm.addEventListener('drop', (e) => {
     e.preventDefault();
-    if (fileNelCampo(e.dataTransfer)) { contaNellaChat(e.dataTransfer, true); return; }
+    if (riferimentoNelCampo(e.dataTransfer) || fileNelCampo(e.dataTransfer)) { contaNellaChat(e.dataTransfer, true); return; }
     const testo = e.dataTransfer?.getData('text/plain') || '';
     contaNellaChat(e.dataTransfer, !!testo);
     testoNelCampo(testo);
@@ -2352,16 +2513,27 @@
     }
   });
 
+  // Il tasto che aspetta le immagini (#1623.4): un clic annulla l'invio chiesto, e il messaggio resta nel campo.
+  sendBtn.addEventListener('click', (e) => {
+    if (sendBtn.dataset.modo !== 'aspetta') return;
+    e.preventDefault();
+    aspettaInvio = false;
+    aggiornaTasto();
+    inputEl.focus();
+  });
   inputForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     // Mentre Filo lavora l'invio non ha tasto (c'è il quadrato): arriva qui solo dal microfono, e fa quello di Invio.
     if (sending) {
-      if (inputEl.value.trim() || pendingImages.length || pendingFiles.length || Rispondi.commenti()) accodaSeguito();
+      if (inArrivo.length) { aspettaInvio = true; return; }
+      if (inputEl.value.trim() || pendingImages.length || pendingFiles.length || riferimenti.length || Rispondi.commenti()) accodaSeguito();
       return;
     }
     const text = inputEl.value.trim();
+    // Con immagini ancora in preparazione la domanda aspetta e parte con tutte (#1623.4): mai una parte sì e una no.
+    if (inArrivo.length) { aspettaInvio = true; aggiornaTasto(); return; }
     // Il secondo colpo di chi ha appena fermato (clic o Invio) non riprende: il menu, scelta deliberata, sì.
-    if (!text && pendingImages.length === 0 && pendingFiles.length === 0 && !Rispondi.commenti()) { if (!appenaFermato()) riprendi(); return; }
+    if (!text && pendingImages.length === 0 && pendingFiles.length === 0 && !riferimenti.length && !Rispondi.commenti()) { if (!appenaFermato()) riprendi(); return; }
     if (await comandoLocale(text, { incollato: testoDaFuori })) { if (!inputEl.value) testoDaFuori = false; return; }
     submitMessage(text);
   });
@@ -2402,7 +2574,8 @@
       if (e.repeat) return;
       // Mentre Filo lavora, con qualcosa nella casella Invio manda un seguito (#1296); a casella vuota è il quadrato.
       if (sending) {
-        if (inputEl.value.trim() || pendingImages.length || pendingFiles.length || Rispondi.commenti()) accodaSeguito();
+        if (inArrivo.length) aspettaInvio = true;
+        else if (inputEl.value.trim() || pendingImages.length || pendingFiles.length || riferimenti.length || Rispondi.commenti()) accodaSeguito();
         else if (!quadratoAppena()) fermaTurno();
         return;
       }
@@ -2525,14 +2698,34 @@
     if (msg?.type === MSG.CREDITS_WARNING && msg.id) {
       avvisoCrediti(String(msg.id)).catch(() => {});
     } else if (msg?.type === MSG.CHAT_ALLEGA && msg.dove === 'casa') {
-      // Le immagini lasciate sulla fila delle schede o sulla barra (#1623), già lette dal main.
+      // Le immagini lasciate sulla fila delle schede o sulla barra (#1623), già lette dal main. Un lotto arriva in due
+      // tempi (#1623.4): prima quante sono, che hanno subito il loro segnaposto, poi le immagini.
+      const lotto = typeof msg.lotto === 'string' ? msg.lotto.slice(0, 64) : '';
+      const attese = Math.min(200, Math.max(0, Math.floor(Number(msg.attese) || 0)));
+      if (lotto && attese && !msg.fine) {
+        if (!inArrivo.some((x) => x.lotto === lotto)) for (let i = 0; i < attese; i++) nuovoPosto('', lotto);
+        renderImagePreviews();
+        return;
+      }
+      const posto = (nome) => {
+        const s = lotto && inArrivo.find((x) => x.lotto === lotto && !x.preso);
+        if (s) { s.preso = true; s.nome = nome; return s; }
+        return null;
+      };
       for (const im of Array.isArray(msg.immagini) ? msg.immagini : []) {
         if (im && /^data:image\//i.test(String(im.dataUrl || ''))) {
-          handleImageFile(window.SN_IMMAGINI_CHAT?.blobDa(im.dataUrl), typeof im.percorso === 'string' ? im.percorso : '');
+          const nome = typeof im.nome === 'string' ? im.nome.slice(0, 260) : '';
+          handleImageFile(window.SN_IMMAGINI_CHAT?.blobDa(im.dataUrl), typeof im.percorso === 'string' ? im.percorso : '', { posto: posto(nome) });
         }
+      }
+      if (lotto) {
+        const resto = inArrivo.filter((x) => x.lotto === lotto && !x.preso);
+        if (resto.length) { inArrivo = inArrivo.filter((x) => !resto.includes(x)); renderImagePreviews(); }
+        if (aspettaInvio && !inArrivo.length) inviaAspettato();
       }
       for (const p of Array.isArray(msg.file) ? msg.file : []) if (typeof p === 'string') addPendingFile(p);
       if (Number(msg.grandi) > 0) avvisaNonEntrate('grandi', Math.floor(Number(msg.grandi)));
+      if (Number(msg.nonScaricate) > 0) avvisaNonEntrate('nonScaricate', Math.floor(Number(msg.nonScaricate)), typeof msg.motivo === 'string' ? msg.motivo : '');
       inputEl.focus();
     } else if (msg?.type === MSG.USCITA_FERMATA && msg.frase) {
       const vicino = ultimoTastoDestro && ultimoTastoDestro.isConnected ? ultimoTastoDestro : null;

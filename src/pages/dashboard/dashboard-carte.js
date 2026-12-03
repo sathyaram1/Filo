@@ -171,8 +171,11 @@
       };
     }
     const resta = restante(t);
+    const fine = !t.paused && t.endsAt ? new Date(t.endsAt) : null;
     return {
       ...base,
+      dettaglio: fine && !Number.isNaN(fine.getTime())
+        ? [`Scade alle ${fine.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.`] : [],
       stato: t.paused ? `${resta} · in pausa` : resta,
       grande: true,
       principale: t.paused
@@ -567,6 +570,7 @@
     return {
       stato: e ? (file.length ? plurale(file.length, 'documento', 'documenti') : 'nessun documento') : '…',
       voci,
+      dettaglio: file.map((f) => { const q = quando(f.modificato); return `- «${f.titolo}»${q ? ` (ultima modifica: ${q})` : ''}`; }),
       principale: { etichetta: file.length ? 'Apri l’Editor' : 'Scrivi', fai: apriEditor },
       apri: apriEditor,
       filo: file.length
@@ -602,6 +606,7 @@
     return {
       stato: m ? (mazzi.length ? plurale(mazzi.length, 'mazzo', 'mazzi') : 'nessun mazzo') : '…',
       voci,
+      dettaglio: mazzi.map((x) => { const q = quando(x.updated_at); return `- «${x.nome || 'Mazzo'}»${q ? ` (ultima modifica: ${q})` : ''}`; }),
       principale: mazzi.length ? { etichetta: 'Apri i Mazzi', fai: () => apri(URL_MAZZI) } : { etichetta: 'Nuovo mazzo', fai: nuovoMazzo },
       apri: () => apri(URL_MAZZI),
       filo: mazzi.length ? `Hai ${plurale(mazzi.length, 'mazzo', 'mazzi')}${nomi ? `: ${nomi}` : ''}.` : 'Non hai ancora nessun mazzo.',
@@ -1317,6 +1322,25 @@
       .then(() => { const n = art.parentNode && art.parentNode.querySelector(`:scope > [data-chiave="${CSS.escape(art.dataset.chiave)}"]`); if (n) n.focus({ preventScroll: true }); });
   }
 
+  // #870.1 — quello che una carta dice per intero, per la chat in cui la si trascina: lo stato, il riassunto e quello
+  // che solo lei elenca (tutti i documenti dell'Editor, l'ora in cui scade un timer).
+  function contenutoCarta(c) {
+    if (!c) return '';
+    const righe = [];
+    if (c.stato && c.stato !== '…') righe.push(`${c.titolo}: ${c.stato}`);
+    if (c.filo) righe.push(c.filo);
+    const dettaglio = Array.isArray(c.dettaglio) ? c.dettaglio : [];
+    if (dettaglio.length) righe.push(...dettaglio);
+    else for (const v of c.voci || []) if (v && v.testo && !v.piano) righe.push(`- ${v.testo}${v.coda ? ` (${v.coda})` : ''}`);
+    return righe.join('\n');
+  }
+  // La carta com'è adesso: un timer trascinato un minuto fa arriva al modello col tempo di adesso. null se non c'è più.
+  function riferimentoCarta(chiave) {
+    const art = [...document.querySelectorAll('.dash-carta')].find((n) => n.dataset.chiave === String(chiave || ''));
+    const c = art && art._carta;
+    return c ? { titolo: c.titolo, testo: contenutoCarta(c) } : null;
+  }
+
   let presa = null;
   function fineTrascinamento() {
     if (presa && presa.el) presa.el.classList.remove('presa');
@@ -1335,7 +1359,8 @@
       const c = art._carta;
       e.dataTransfer.effectAllowed = 'copyMove';
       e.dataTransfer.setData('application/x-filo-carta', art.dataset.chiave);
-      // Nel campo di scrittura del filo arriva quello che la carta dice.
+      // #870.1 — in una chat di Filo arriva come riferimento, col contenuto intero; altrove quello che la carta dice.
+      global.SN_TRASCINO_INTERNO?.parte(e.dataTransfer, 'riferimento', { titolo: c.titolo, testo: contenutoCarta(c), carta: art.dataset.chiave });
       e.dataTransfer.setData('text/plain', c.stato ? `${c.titolo}: ${c.stato}` : c.titolo);
       global.SN_GESTI?.marca(e.dataTransfer, 'carta_home');
     });
@@ -1605,6 +1630,7 @@
 
   global.SN_DASH_CARTE = {
     init,
+    riferimentoCarta,
     apriEditor: () => apri(URL_EDITOR),
     // Lo stesso menu e lo stesso avviso per le altre parti della home (i collegamenti, #1803).
     apriMenu,

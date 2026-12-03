@@ -5,8 +5,12 @@
 (function (g) {
   'use strict';
 
-  const immagine = (it) => it && it.kind === 'file' && /^image\//i.test(it.type || '');
-  const conImmagini = (dt) => { try { return Array.from((dt && dt.items) || []).some(immagine); } catch (_) { return false; } };
+  const Tipi = () => g.SN_TIPI_IMMAGINE;
+  const Indirizzi = () => g.SN_INDIRIZZI_TRASCINATI;
+  const conImmagini = (dt) => !!Tipi() && Tipi().inArrivo(dt);
+  // Un indirizzo lasciato su una casella (l'indirizzo della scheda) resta testo: lì la vista lo scrive da sé.
+  const scrivibile = (t) => !!t && t.nodeType === 1 && (/^(input|textarea)$/i.test(t.localName) || t.isContentEditable);
+  const forseDaPagina = (e) => !scrivibile(e.target) && !!Indirizzi() && Indirizzi().forseImmagine(e.dataTransfer);
   const leggi = (f) => new Promise((ok) => {
     try {
       const r = new FileReader();
@@ -24,7 +28,7 @@
       let percorso = '';
       try { percorso = percorsoDi(f) || ''; } catch (_) { percorso = ''; }
       if (percorso) out.push({ nome: f.name || '', percorso });
-      else if (!/^image\//i.test(f.type || '')) out.push({ nome: f.name || '', altro: true });
+      else if (!Tipi() || !Tipi().eImmagine(f)) out.push({ nome: f.name || '', altro: true });
       else {
         const dataUrl = await leggi(f);
         if (dataUrl) out.push({ nome: f.name || '', dataUrl });
@@ -36,16 +40,24 @@
   function ascolta(doc, { percorsoDi, manda }) {
     for (const tipo of ['dragenter', 'dragover']) {
       doc.addEventListener(tipo, (e) => {
-        if (!e.isTrusted || e.defaultPrevented || !conImmagini(e.dataTransfer)) return;
+        if (!e.isTrusted || e.defaultPrevented || !(conImmagini(e.dataTransfer) || forseDaPagina(e))) return;
         e.preventDefault();
         try { e.dataTransfer.dropEffect = 'copy'; } catch (_) {}
       });
     }
     doc.addEventListener('drop', async (e) => {
-      if (!e.isTrusted || e.defaultPrevented || !conImmagini(e.dataTransfer)) return;
+      if (!e.isTrusted || e.defaultPrevented) return;
+      if (conImmagini(e.dataTransfer)) {
+        e.preventDefault();
+        const lista = await voci(e.dataTransfer.files, percorsoDi);
+        if (lista.length) manda(lista);
+        return;
+      }
+      // #1623.1 — un'immagine presa da una pagina porta solo il suo indirizzo: la scarica il main.
+      const im = forseDaPagina(e) ? Indirizzi().immagine(e.dataTransfer) : null;
+      if (!im) return;
       e.preventDefault();
-      const lista = await voci(e.dataTransfer.files, percorsoDi);
-      if (lista.length) manda(lista);
+      manda([/^data:/i.test(im.url) ? { nome: im.nome, dataUrl: im.url } : { nome: im.nome, url: im.url }]);
     });
   }
 
