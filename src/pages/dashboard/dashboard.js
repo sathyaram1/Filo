@@ -2322,7 +2322,7 @@
       dati.then((p) => { if (typeof p === 'string' && p) { addPendingFile(p); inputEl.focus(); } else testoNelCampo(aVista); });
       return true;
     }
-    if (!dt?.files || !dt.files.length) return false;
+    if (!dt?.files || !dt.files.length) return immagineDaPagina(dt);
     for (const f of dt.files) handleDroppedFile(f);
     inputEl.focus();
     return true;
