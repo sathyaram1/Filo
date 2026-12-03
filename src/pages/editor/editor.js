@@ -3987,7 +3987,7 @@
   function flashOverlayMsg(text, ms) {
     openOverlay(`<div style="text-align:center;padding:8px 4px">${escapeHtml(text)}</div>`);
     const mio = overlayGen;
-    setTimeout(() => { if (overlayGen === mio && !overlay.hidden) closeOverlay(); }, ms || 1400);
+    window.SN_AVVISI.aTempo(overlayBox.firstElementChild, ms || 1400, () => { if (overlayGen === mio && !overlay.hidden) closeOverlay(); });
   }
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
 
