@@ -968,12 +968,6 @@
     // l'utente ha copiato viaggia verso schede che non l'hanno chiesto.
     CLIPBOARD_HISTORY_UPDATED: 'clipboard_history_updated',
 
-    GET_CATEGORIES: 'get_categories',
-    RENAME_CATEGORY: 'rename_category',         // { id, name, unisci? } — unisci:false non fonde con un'omonima
-    DELETE_CATEGORY: 'delete_category',         // { id }
-    MERGE_CATEGORIES: 'merge_categories',       // { fromId, toId }
-    MOVE_PAGE_CATEGORY: 'move_page_category',   // { pageId, categoryId } o { pageId, nome } per una categoria nuova
-
     // === Filo dashboard ===
     // Filo Chat: invio messaggio utente all'agente conversazionale
     // { userMessage, threadHistory: [{role, text, actions?}] }
