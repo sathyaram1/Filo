@@ -147,8 +147,12 @@ function fileDi(v) {
   const r = leggiRicordo();
   return r && r.versione === v && r.file ? r.file : null;
 }
+// Le versioni dimenticate in questa sessione: la loro carta resta nascosta anche prima che la fila la chiuda.
+const senzaInstallatore = new Set();
 function installatoreSparito(v) {
-  const f = v ? fileDi(v) : null;
+  if (!v) return false;
+  if (senzaInstallatore.has(v)) return true;
+  const f = fileDi(v);
   if (!f) return false;
   try { return !fs.statSync(f).isFile(); } catch (_) { return true; }
 }
@@ -156,7 +160,8 @@ function installatoreSparito(v) {
 // Una versione senza installatore non è più «pronta»: si dimentica, e la sua carta lascia il posto allo stato vero
 // (lo scaricamento della versione nuova, o nessuna carta). Una regola sola per la sessione, l'apertura e la carta.
 function dimenticaPronto(v) {
-  if (!v) return;
+  if (!v || senzaInstallatore.has(v)) return;
+  senzaInstallatore.add(v);
   const r = leggiRicordo();
   if (r && r.versione === v) scriviRicordo(null);
   if (stato.pronta === v) {
