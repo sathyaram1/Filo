@@ -1045,11 +1045,14 @@ export function controlloPriorita(attuale, nuova) {
   return c.ok ? c : { ok: false, motivo: c.motivo };
 }
 
-/** Le priorità di adesso dei feedback `nums` fra le schede del server, nello stesso ordine; null se non si legge o non c'è. */
+/**
+ * Le priorità di adesso dei feedback `nums`, nello stesso ordine; null se non si legge, è chiuso o non c'è. Si chiedono
+ * le loro schede soltanto (#2823.1): sfogliare il deposito per una priorità crescerebbe con lui.
+ */
 async function prioritaAttuali(cred, ...nums) {
-  const sc = await tutteLeSchede(cred, { deposito: true });
+  const sc = await chiama(cred, 'schede', { numeri: nums });
   return nums.map((num) => {
-    const s = sc.ok === false ? null : sc.schede.find((x) => String(x.num) === String(num));
+    const s = sc.ok === false ? null : (sc.schede || []).find((x) => String(x.num) === String(num));
     return s ? s.priorita : null;
   });
 }
