@@ -1045,6 +1045,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   function chiudiLotto(lotto) {
     clearTimeout(scadenzeLotti.get(lotto));
     scadenzeLotti.delete(lotto);
+    lottiChiusi.add(lotto);
+    if (lottiChiusi.size > 200) lottiChiusi.delete(lottiChiusi.values().next().value);
     const prima = allegati.immagini.length;
     allegati.immagini = allegati.immagini.filter((x) => !(x.attesa && x.lotto === lotto && !x.preso));
     return prima - allegati.immagini.length;
