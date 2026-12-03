@@ -144,7 +144,7 @@ test('chiudere una scheda archivia la sua copia; cancellarla dall’archivio tog
   await A.remove(t.id);
   await new Promise((r) => setTimeout(r, Copie.GRAZIA_MS + 300));
   assert.ok(existsSync(fileDi(t.favicon)), 'la pagina salvata usa ancora quell’icona');
-  await S.remove(salvata.id);
+  await S.consume(salvata.id);
   assert.ok(await aspetta(() => !existsSync(fileDi(t.favicon))));
 });
 
