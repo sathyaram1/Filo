@@ -210,12 +210,9 @@ test('nel backup le tolte di recente portano l\'icona come immagine, come le pag
     const [salvata] = dati.savedPages;
     const [tolta] = dati.savedPagesTolte;
     expect(tolta.title).toBe('Tolta');
-    for (const v of [salvata, tolta]) {
-      expect(v.favicon).toBeTruthy();
-      expect(v.favicon).not.toMatch(/^filo:\/\/icone\//);
-    }
-    expect(tolta.favicon.startsWith('images/') ? tolta.favicon.slice(0, 7) : tolta.favicon.slice(0, 11))
-      .toBe(salvata.favicon.startsWith('images/') ? 'images/' : 'data:image/');
+    const forma = (f) => (/^images\//.test(f || '') ? 'immagine nello zip' : /^data:image\//.test(f || '') ? 'immagine' : `rimando: ${f}`);
+    expect(forma(salvata.favicon)).not.toMatch(/^rimando/);
+    expect(forma(tolta.favicon)).toBe(forma(salvata.favicon));
   } finally {
     rmSync(cartella, { recursive: true, force: true });
   }
