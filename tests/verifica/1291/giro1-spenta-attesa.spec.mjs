@@ -110,7 +110,7 @@ test('r1 un\'attesa salvata fuori dai limiti vale quanto dicono le Preferenze, n
   await new Promise((r) => setTimeout(r, 400));
   await apri(app, shell, testServer.html(pagina('#1030e0', 'Blu')));
   await expect.poll(async () => (await stato(app)).tabs.find((x) => x.id === rossa)?.foto, { timeout: 10_000 }).toBe(true);
-  await shell.evaluate((ms) => window.filoShell.message({ type: 'update_settings', settings: { tabPreview: { ritardoMs: ms } } }), Number(process.env.SONDA_RITARDO || 60000));
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { tabPreview: { ritardoMs: 60000 } } }));
   const pref = await openTab('filo://preferences/preferences.html');
   await pref.waitForSelector('#tabPreviewRitardo', { timeout: 8000 });
   await expect(pref.locator('#tabPreviewRitardo')).toHaveValue('3000');
