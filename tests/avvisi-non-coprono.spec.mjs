@@ -98,6 +98,7 @@ test('col menu aperto vicino all’angolo l’avviso non gli copre le ultime voc
 
 // Le zone le dicono solo le pagine di Filo e il menu che Filo ha disegnato: un sito non nasconde gli avvisi di Filo.
 test('un sito che si segna come zona di Filo non nasconde né sposta gli avvisi', async ({ app, shell, openTab, testServer, avvisi }) => {
+  // menu-dal-sito: è il sito finto a travestirsi da menu di Filo, nessuno cerca il menu vero.
   await testServer.openReady(openTab, `<!doctype html><html><body style="margin:0;height:100vh">
     <div data-filo-sopra-avvisi="copre" style="position:fixed;inset:0"></div>
     <div data-filo-sopra-avvisi="spinge" class="sn-menu" data-sn-ui="1" style="position:fixed;left:0;right:0;bottom:0;height:500px"></div>
