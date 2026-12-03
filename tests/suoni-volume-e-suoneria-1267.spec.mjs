@@ -87,11 +87,12 @@ test('porta 1: «mettimi la suoneria delicata» col volume a zero la rende udibi
   await chat.bringToFront();
   await chat.locator('#input').fill('mettimi la suoneria delicata');
   await chat.locator('#sendBtn').click();
-  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Fatto.' })).toBeVisible({ timeout: 10_000 });
+  // La conferma nella chat dice anche del volume, e a lavoro finito il turno chiude muto (#1373).
+  await expect(chat.getByRole('button', { name: /Cambi fatti: .*standard → delicata.*volume della suoneria del timer: 0% → 100%/ }))
+    .toBeVisible({ timeout: 10_000 });
   const s = await impostazioni(app);
   expect(s.timerRingtone).toBe('gentle');
   expect(s.timerRingtoneVolume, 'il volume torna udibile').toBeGreaterThan(0);
-  expect((await app.evaluate(() => globalThis.__v_tool)).join('\n'), 'la conferma dice del volume').toContain('il volume era a zero, ora è al 100%');
   await shot(chat, 'suoni-1267-porta1-chat');
   await app.evaluate(() => { try { globalThis.__v_restore?.(); } catch (_) {} });
 
