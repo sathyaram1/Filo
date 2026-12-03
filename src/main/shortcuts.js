@@ -269,7 +269,7 @@ function comeLaFinestra(win, lavoro) {
   return win && win._filoIncognito ? require('./shim/storage').runIncognito(lavoro) : lavoro();
 }
 
-async function salvaPerDopo(win, tab) {
+async function salvaPerDopo(win, tab, { raffica = false } = {}) {
   const { handleMessage } = require('./services/handlers');
   const { dallaScheda } = require('./services/miniature');
   const { MSG } = globalThis.SN_MSG;
