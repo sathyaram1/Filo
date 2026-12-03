@@ -11,6 +11,7 @@
     {
       version: '0.2.317', date: '2026-12-03',
       features: [
+        { testo: 'Trascinare in chat funziona con tutto: una carta della home arriva come riferimento col suo contenuto, un\'immagine presa da un sito si allega con l\'anteprima, e le foto grandi mostrano subito che si stanno preparando. Se premi Invio intanto, la domanda parte con tutte appena sono pronte.', segnalazione: [870, 1623] },
         { testo: 'Spiega, Traduci, Salva per dopo, Aiuto e gli strumenti dell\'Editor accettano un tasto funzione da solo, come F1 per l\'Aiuto. Quelli che i browser usano già, come F5, vengono rifiutati dicendo a cosa servono.', segnalazione: 1265 },
       ],
       fixes: [
