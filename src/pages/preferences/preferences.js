@@ -35,13 +35,11 @@
   caselle.registra('tabColor', () => persistTabColor());
 
   // L'indicatore «Salvato» lampeggia sull'ancora più vicina al controllo toccato.
-  const _savedTimers = {};
   function flashSaved(id = 'savedHint') {
     const hint = $(id);
     if (!hint) return;
     hint.classList.add('sn-show');
-    clearTimeout(_savedTimers[id]);
-    _savedTimers[id] = setTimeout(() => hint.classList.remove('sn-show'), 1200);
+    window.SN_AVVISI.aTempo(hint, 1200, () => hint.classList.remove('sn-show'));
   }
 
   // Gli override dei token estetici vivono in una mappa piatta (REPLACE in storage): un token
