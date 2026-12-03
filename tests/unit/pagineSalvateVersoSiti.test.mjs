@@ -1,6 +1,6 @@
-// #589.12 — l'elenco «salva per dopo» (indirizzi, titoli, miniature, categorie) non esce verso un sito, da nessun
-// canale di handlers/pages.js né dal messaggio della home, dallo stato o dalla chat di Filo; le pagine di Filo lo leggono
-// intero. Ogni handler nuovo di pages.js passa da qui da solo: chi risponde a un sito con una voce intera diventa rosso.
+// #589.12 — l'elenco «salva per dopo» e le sue tolte di recente (indirizzi, titoli, miniature) non escono verso un sito,
+// da nessun canale di handlers/pages.js né dal messaggio della home, dallo stato o dalla chat di Filo; le pagine di Filo lo
+// leggono intero. Ogni handler nuovo di pages.js passa da qui da solo: chi risponde a un sito con una voce intera diventa rosso.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
