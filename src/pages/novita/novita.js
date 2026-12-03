@@ -21,7 +21,6 @@
     try { return Promise.resolve(chrome.runtime.sendMessage(msg)).catch(() => null); } catch (_) { return Promise.resolve(null); }
   }
 
-  let flashTimer = null;
   function flash(text) {
     let el = $('nv-flash');
     if (!el) {
@@ -34,9 +33,9 @@
       document.body.appendChild(el);
     }
     el.textContent = text;
+    el.style.pointerEvents = 'auto';
     requestAnimationFrame(() => { el.style.opacity = '1'; });
-    clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => { el.style.opacity = '0'; }, 1600);
+    window.SN_AVVISI.aTempo(el, 1600, () => { el.style.opacity = '0'; el.style.pointerEvents = 'none'; });
   }
 
   async function copia(testo, conferma) {
