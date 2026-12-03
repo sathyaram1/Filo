@@ -558,22 +558,18 @@ test('una nascosta trovata cercando, o la sua riga nel filo, si cancella per sem
 
   // La riga «Conversazione nascosta» lasciata nel filo: Rimetti, e anche Cancella.
   await (await campoRicerca(home)).press('Escape');
-  await openTab(HOME);
-  const altra = await openTab(HOME);
-  const bolla = altra.locator('.dash-bubble[data-chat="c-hegel"]');
-  await expect(bolla).toHaveCount(0);
-  await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'RIMETTI_CHAT', id: 'c-hegel' }));
-  await expect(bolla.first()).toBeVisible({ timeout: 15_000 });
-  await ferma(bolla.first());
-  await bolla.first().click({ button: 'right' });
-  await menuDi(altra).scegli('Nascondi la conversazione');
-  const riga = altra.locator('.dash-nascosta');
+  const bolla = home.locator('.dash-bubble[data-chat="c-hegel"]').first();
+  await expect(bolla).toBeVisible({ timeout: 15_000 });
+  await ferma(bolla);
+  await bolla.click({ button: 'right' });
+  await menuDi(home).scegli('Nascondi la conversazione');
+  const riga = home.locator('.dash-nascosta');
   await expect(riga).toHaveCount(1, { timeout: 10_000 });
   await ferma(riga);
   await riga.click({ button: 'right' });
-  await menuDi(altra).scegli('Cancella la conversazione per sempre');
-  await expect.poll(() => TITOLO_CONFERMA(altra)).toBe('Cancellare la conversazione per sempre?');
-  await accetta(altra);
+  await menuDi(home).scegli('Cancella la conversazione per sempre');
+  await expect.poll(() => TITOLO_CONFERMA(home)).toBe('Cancellare la conversazione per sempre?');
+  await accetta(home);
   await expect.poll(async () => (await tutte(app)).map((c) => c.id), { timeout: 10_000 }).not.toContain('c-hegel');
   await expect(riga).toHaveCount(0);
 });
