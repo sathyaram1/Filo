@@ -202,14 +202,15 @@ test('#1476.3: una voce d\'archivio col segno di tornata non torna, anche da una
 });
 
 // Chiude in blocco `via` (nell'ordine della fila) e le riapre a ritroso come fa tabs.js: in fondo, poi al posto
-// ricordato, entro la fila.
+// ricordato, entro la fila. Una home vuota (`H…`) esce senza voce, come in daRicordare.
 function chiudiERiapri(fila, via, { nuova = null } = {}) {
   const uscita = new Set();
   const pila = [];
   for (const s of fila) {
     if (!via.includes(s)) continue;
-    pila.push({ s, indice: SchedeChiuse.posto(fila, s, (t) => uscita.has(t)) });
+    const indice = SchedeChiuse.posto(fila, s, (t) => uscita.has(t));
     uscita.add(s);
+    if (!s.startsWith('H')) pila.push({ s, indice });
   }
   const resta = fila.filter((s) => !uscita.has(s));
   if (!resta.length && nuova) resta.push(nuova);
