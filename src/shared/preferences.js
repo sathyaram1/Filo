@@ -726,8 +726,9 @@
 
   // I minuti della suoneria che si calma (#1267): in minuti o in ore; fuori dai limiti è un rifiuto col numero.
   function setterDurataSuoneria(k, aiuto, keys, etichetta) {
+    const [primo, ultimo] = suoneriaTempi().LIMITI[k];
     return {
-      scrive: [`suoneriaDurata.${k}`], aiuto, keys, costo: 1,
+      scrive: [`suoneriaDurata.${k}`], aiuto: `minuti ${primo}-${ultimo} (${aiuto})`, keys, costo: 1,
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase();
         let n;
