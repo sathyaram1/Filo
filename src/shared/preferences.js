@@ -97,8 +97,12 @@
     const s = String(v == null ? '' : v).trim().toLowerCase().replace(/[.!]+$/, '');
     return VOCE_AUTOMATICA.test(s) || parsePrefBool(s) !== null;
   }
-  // Lo stesso tetto del campo nelle Preferenze.
-  const NOTIF_SEC_MAX = 120;
+  // Il tetto delle durate degli avvisi sta nella loro regola: lo stesso del campo nelle Preferenze.
+  function avvisiTempo() {
+    if (!global.SN_AVVISI && typeof require === 'function') require('./avvisiTempo.js');
+    return global.SN_AVVISI;
+  }
+  const NOTIF_SEC_MAX = avvisiTempo().MAX_SEC;
   const VOCE_MAX = 200;
 
   function tettoStile() {
