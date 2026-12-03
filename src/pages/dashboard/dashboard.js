@@ -597,7 +597,8 @@
       if (text.trim() || fotoViste.length || archiviati.righe || (immaginiRisposta && immaginiRisposta.length)) {
         const b = makeBubble({ role: isUser ? 'user' : 'filo', text, markdown: !isUser, fonti: isUser ? null : m.fonti, immagini: immaginiRisposta });
         if (isUser && Array.isArray(m.schede) && m.schede.length && window.SN_SCHEDE_IN_CHAT) {
-          window.SN_SCHEDE_IN_CHAT.nellaBolla(b, text, m.schede, azioniGettone);
+          window.SN_SCHEDE_IN_CHAT.nellaBolla(b, testoSenzaRiferimenti(text), m.schede, azioniGettone);
+          riferimentiNellaBolla(b, text);
         }
         if (archiviati.righe) b.appendChild(archiviati.righe);
         if (m.spontaneo) b.dataset.spontaneo = '1';
