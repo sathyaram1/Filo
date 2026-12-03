@@ -1452,10 +1452,13 @@ export function motivoRifiuto(r) {
  * Cosa fa dispatch dopo la presa in carico (#2674): un no del server vuol dire che il ruolo non regge lo stato vero, e
  * non si consegna. L'eccezione è la ripresa di un lavoro in verifica (rossi del ramo, risposta di processo, ramo vecchio
  * sbloccato): lì `working` non si raggiunge per tabella, e la consegna in revisione il server la accetta. PURA.
+ * Un no sul biglietto o sullo stato vero risponde anche dopo una richiesta forse arrivata (#2810.2): la presa ripetuta
+ * non lo produce da sé (working → working passa, e il ramo legato è lo stesso).
  * @returns {{ azione: 'lavora', statoVero?: string } | { azione: 'ferma', messaggio: string }}
  */
 export function esitoDellaPresa(presa, { branch = '', ripresa = false } = {}) {
-  if (!presa || presa.outcome !== 'refused') return { azione: 'lavora' };
+  const no = presa && (presa.outcome === 'refused' || (presa.esitoIgnoto && presa.ultimoNo && NO_CHE_RISPONDONO.has(String(presa.reason || ''))));
+  if (!no) return { azione: 'lavora' };
   const motivo = rigaPerGuasto(motivoRifiuto(presa));
   if (presa.reason === 'branch_mismatch') {
     return { azione: 'ferma', messaggio: `il server ha legato questo biglietto a un altro ramo e rifiuta la presa in carico su ${branch} (${motivo}): la consegna da qui verrebbe rifiutata, non si lavora` };
