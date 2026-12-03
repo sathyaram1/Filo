@@ -358,7 +358,7 @@
     const base = { ...carta, icona: 'download', titolo: 'Aggiornamento' };
     if (a.percento != null) {
       return {
-        ...base, stato: `Scarico la versione ${v}: ${a.percento}%`, avanza: a.percento, principale: null,
+        ...base, stato: `Scarico la versione ${v}: ${a.percento}%`, avanza: a.percento, principale: annulla, secondaria: null,
         filo: `Sto scaricando la versione ${v} di Filo (${a.percento}%). `
           + (a.allApertura ? 'Quando ho finito te lo dico, con «Riavvia e aggiorna».' : 'Si installa quando mi chiudi.'),
       };
