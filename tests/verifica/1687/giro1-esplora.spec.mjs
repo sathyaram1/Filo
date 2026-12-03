@@ -75,6 +75,29 @@ test('gettone: un testo lungo incollato in un colpo solo', async ({ app, openTab
   console.log('SVUOTATA', JSON.stringify(await stato(page)));
 });
 
+test('al confine fra le due disposizioni un tasto avanti e uno indietro', async ({ app, openTab }) => {
+  const page = await apri(app, openTab, 1280, 800);
+  const testo = Array.from({ length: 10 }, () => LUNGA).join(' ');
+  let lo = 0, hi = testo.length;
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1;
+    await page.fill(CASELLA, testo.slice(0, m));
+    if ((await stato(page)).sotto) hi = m; else lo = m;
+  }
+  console.log('CONFINE', lo, hi);
+  await page.fill(CASELLA, testo.slice(0, hi));
+  await page.locator(CASELLA).focus();
+  await page.locator(CASELLA).press('End');
+  const seq = [];
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Backspace');
+    seq.push((await stato(page)).sotto);
+    await page.keyboard.type(testo[hi - 1]);
+    seq.push((await stato(page)).sotto);
+  }
+  console.log('SALTI', JSON.stringify(seq));
+});
+
 test('misure a varie finestre e tempo per tasto', async ({ app, openTab }) => {
   const page = await apri(app, openTab, 1280, 800);
   for (const [w, h] of [[1024, 700], [900, 700], [700, 700], [500, 700]]) {
