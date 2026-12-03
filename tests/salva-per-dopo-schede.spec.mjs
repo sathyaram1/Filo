@@ -92,8 +92,9 @@ test('sull\'Editor la voce non c\'è e Alt+S avvisa senza salvare né chiudere',
 
   const editor = await openTab('filo://editor/editor.html');
   await editor.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 10_000 });
-  // Sulla barra in alto, fuori dal documento: è il menu della pagina, dove sta la voce.
-  await editor.locator('.ed-topbar').click({ button: 'right', position: { x: 5, y: 5 } });
+  // Nel documento, senza selezione: la fila di chi scrive, dove l'utente l'ha portata.
+  await mettiNellaBarra(app, ['saveForLater'], 'fila:cursore');
+  await editor.locator('#doc').click({ button: 'right' });
   const menu = menuDi(editor);
   await expect(menu.locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
   await expect(menu.locator(VOCE_SALVA)).toHaveCount(0);
