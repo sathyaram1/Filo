@@ -1266,9 +1266,10 @@
   // main salva quella che resta davanti. Torna false se qui non c'è un salvataggio da far passare.
   let confermaPropria = null;
   let chiudiSubito = false;
+  // La chiusura parte al giro dopo: prima deve uscire la risposta al main, che una scheda chiusa non manda più.
   function passaAvanti() {
     if (!salvataggioInCorso) return false;
-    if (confermaPropria) confermaPropria(false);
+    if (confermaPropria) { const chiudi = confermaPropria; setTimeout(() => chiudi(false), 0); }
     else chiudiSubito = true;
     return true;
   }
