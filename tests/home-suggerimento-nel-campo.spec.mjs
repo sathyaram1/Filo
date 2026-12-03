@@ -9,6 +9,8 @@ const SHOTS = join(process.cwd(), 'tests', '.shots');
 const ETICHETTA = 'Riprendi i tuoi appunti';
 const RICHIESTA = 'apri https://esempio.test/raccolta';
 const SENZA_AZIONE = 'Rileggi la ricetta della nonna';
+const CERCA = 'Ritrova la ricetta';
+const CERCA_RICHIESTA = 'cerca nel filo pane';
 
 // Senza strumenti risponde il modello della home, coi suggerimenti; con gli strumenti la chat, che si conta.
 async function modelli(app) {
