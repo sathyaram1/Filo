@@ -233,22 +233,22 @@
   function termini(q) {
     return [...new Set(norma(q).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 2))];
   }
-  // Nei passi allargati una parola corta vale dall'inizio di una parola: «iva» non trova «arrivano» (#1295).
-  const inizi = new Map();
-  function dove(n, w, aInizio) {
-    if (!aInizio || w.length > 3) return n.indexOf(w);
-    let re = inizi.get(w);
-    if (!re) { re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'u'); inizi.set(w, re); }
-    const m = re.exec(n);
-    return m ? m.index + m[0].length - w.length : -1;
+  // Le parole e il punteggio sono quelli della ricerca a parole (SN_CHAT_ARCHIVE, #1295.1): due strade, un conto solo.
+  function archivio() {
+    if (!global.SN_CHAT_ARCHIVE && typeof require === 'function') { try { require('./chatArchive.js'); } catch (_) {} }
+    return global.SN_CHAT_ARCHIVE;
   }
-  const contiene = (testo, ts, aInizio) => { const n = norma(testo); return ts.every((w) => dove(n, w, aInizio) >= 0); };
 
-  function estratto(testo, ts, largo = 70, aInizio = false) {
+  function estratto(testo, ts, largo = 70) {
     const t = String(testo || '').replace(/\s+/g, ' ').trim();
-    const n = norma(t);
+    const A = archivio();
+    const p = A.pagliaio(t);
     let at = -1;
-    for (const w of ts) { const i = dove(n, w, aInizio); if (i >= 0 && (at < 0 || i < at)) at = i; }
+    let forza = 0;
+    for (const w of ts) {
+      const r = A.trovaTermine(p, w);
+      if (r.at >= 0 && (r.forza > forza || (r.forza === forza && r.at < at))) { at = r.at; forza = r.forza; }
+    }
     if (at < 0 || t.length <= largo * 2) return t.length > largo * 2 ? `${t.slice(0, largo * 2)}…` : t;
     const da = Math.max(0, at - largo);
     const a = Math.min(t.length, at + largo);
@@ -257,28 +257,44 @@
 
   // Cerca nel filo senza passare dal modello: parole nei messaggi (anche delle altre app), nei titoli e negli indirizzi
   // delle pagine visitate, e nel contenuto delle schede chiuse (riassunto ed estratto che il loro archivio tiene).
-  // Tutte le parole devono esserci; dal più recente.
-  function cerca({ chats = [], pagine = [], schede = [] } = {}, q, { max = 40, largo = false } = {}) {
-    const ts = termini(q);
+  // Tutte le parole devono esserci; `largo`: solo quelle che distinguono, una parola corta da inizio parola (#1295);
+  // `una`: ne basta una. I messaggi dal più pertinente (#1295.1), a pari punti dal più recente; le pagine dalla più recente.
+  function cerca({ chats = [], pagine = [], schede = [] } = {}, q, { max = 40, largo = false, una = false } = {}) {
+    const A = archivio();
+    const forti = A.terminiCheDistinguono(A.paroleDi(q), q);
+    const ts = largo ? forti : termini(q);
     if (!ts.length) return { messaggi: [], pagine: [], termini: [] };
+    const contiene = (testo) => {
+      if (!largo) { const n = norma(testo); return ts.every((w) => n.includes(w)); }
+      const p = A.pagliaio(testo);
+      const trovata = (w) => A.contieneTermine(p, w);
+      return una ? ts.some(trovata) : ts.every(trovata);
+    };
+    const perPunti = forti.length ? forti : ts;
+    const lista = (Array.isArray(chats) ? chats : []).filter((c) => c && Array.isArray(c.messages));
+    // Il peso di ogni parola si misura sulle conversazioni intere, come nella ricerca a parole.
+    const pesi = perPunti.length > 1 ? A.pesiDelleParole(perPunti, lista.map((c) => A.pagliaio(
+      [c.title || '', ...c.messages.map((m) => (m && m.text) || '')].join('\n')))) : null;
     const messaggi = [];
-    for (const c of Array.isArray(chats) ? chats : []) {
-      if (!c || !Array.isArray(c.messages)) continue;
+    for (const c of lista) {
+      const titolo = c.title ? A.pagliaio(c.title) : null;
       c.messages.forEach((m, i) => {
         // Un gettone (#2085) nell'estratto si legge col suo titolo, senza i segni.
         const G = global.SN_SCHEDE_IN_CHAT;
         const grezzo = String((m && m.text) || '');
         const testo = G && G.RE ? grezzo.replace(G.RE, '$1') : grezzo;
-        if (!testo.trim() || !contiene(testo, ts, largo)) return;
+        if (!testo.trim() || !contiene(testo)) return;
         messaggi.push({
-          k: 'msg', chat: c.id, i, ts: m.ts, role: m.role === 'user' ? 'user' : 'filo', testo: estratto(testo, ts, 70, largo),
+          k: 'msg', chat: c.id, i, ts: m.ts, role: m.role === 'user' ? 'user' : 'filo', testo: estratto(testo, perPunti),
           // L'estratto è l'anteprima della riga; «Copia il testo» copia il messaggio intero (#869.2).
           intero: testo,
           ...(eApp(c) ? { app: c.app } : {}),
+          _punti: A.punteggio(A.pagliaio(testo), perPunti, { pesi, titolo }).punti,
         });
       });
     }
-    messaggi.sort((a, b) => (ms(b.ts) || 0) - (ms(a.ts) || 0));
+    messaggi.sort((a, b) => b._punti - a._punti || (ms(b.ts) || 0) - (ms(a.ts) || 0));
+    for (const m of messaggi) delete m._punti;
     const perUrl = new Map();
     for (const p of Array.isArray(pagine) ? pagine : []) {
       if (!p || !p.url || !contiene(`${p.titolo || ''} ${p.url}`, ts, largo)) continue;
