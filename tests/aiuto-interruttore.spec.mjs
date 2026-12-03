@@ -122,14 +122,14 @@ test('sotto l\'avviso del sito, da spento Alt+H e la linguetta dicono perché ne
   await expect.poll(avvisi, { timeout: 8000 }).toBe(1);
 });
 
-test('in Preferenze ci sono i tre interruttori: cambiano le stesse impostazioni della chat e seguono la chat', async ({ app, openTab }) => {
+test('in Preferenze ci sono gli interruttori: cambiano le stesse impostazioni della chat e seguono la chat', async ({ app, openTab }) => {
   const page = await openTab('filo://preferences/preferences.html');
   const aiuto = page.locator('#aiutoAcceso');
   const correttore = page.locator('#correttoreAcceso');
-  const categorie = page.locator('#categorieAutomatiche');
   await expect(aiuto).toBeChecked();
   await expect(correttore).toBeChecked();
-  await expect(categorie).not.toBeChecked();
+  // #979: le categorie automatiche non ci sono più.
+  await expect(page.locator('#categorieAutomatiche')).toHaveCount(0);
 
   // Dalla chat: la pagina aperta si aggiorna da sola.
   await chiedi(app, 'spento');
