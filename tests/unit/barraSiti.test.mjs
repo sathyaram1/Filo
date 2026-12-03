@@ -114,7 +114,7 @@ test('#1803.1 l\'estensione di un programma la riconosce la regola dei file che 
   assert.equal(B.applica(r.voci, { tipo: 'rinomina', voce: r.voci[0].id, nome: 'Gioco\u202Eexe.txt' }).voci[0].nome, 'Giocoexe.txt');
 });
 
-test('aggiungi, togli, rinomina e sposta: la barra cambia come chiede la mossa', () => {
+test('aggiungi, togli e rinomina: i collegamenti cambiano come chiede la mossa', () => {
   let r = B.applica([], { tipo: 'aggiungi', url: 'youtube.com', nome: 'YouTube' });
   assert.equal(r.cambiato, true);
   r = B.applica(r.voci, { tipo: 'aggiungi', url: 'https://example.org', icona: 'data:image/png;base64,AAA' });
