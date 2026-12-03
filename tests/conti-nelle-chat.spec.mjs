@@ -130,11 +130,10 @@ test('con la fonte dei cambi bloccata la spiegazione di «3000 rupie» dice che 
       models: { [C.ACTIONS.EXPLAIN]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
-    // La fonte dei cambi non risponde: la rete verso di lei è chiusa, e non c'è niente in memoria.
+    // La fonte dei cambi non risponde: la rete verso di lei è chiusa (la cartella dati è nuova: niente in memoria).
     const vera = globalThis.fetch;
     globalThis.fetch = (url, o) => (String(url).includes('frankfurter')
       ? Promise.reject(new Error('rete bloccata')) : vera(url, o));
-    await globalThis.SN_STORAGE.set?.({ sn_fx_rates: null });
     globalThis.__promptSpiega = '';
     const risposta = async ({ attempts, messages }) => {
       globalThis.__promptSpiega = messages.map((m) => String(m.content || '')).join('\n');
