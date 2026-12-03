@@ -186,7 +186,8 @@ async function eseguiAzioneFilo(action, {
     action.rimetti = action.rimetti === true || /^(true|1|si|sì|yes)$/i.test(String(action.rimetti ?? ''));
     let voce = null;
     try {
-      const elenco = action.rimetti ? await SavedPages.listaTolte() : await SavedPages.list();
+      // Da rimettere vale anche quella già tornata in lista per un'altra strada: l'esito è «già in lista», non «non trovata».
+      const elenco = action.rimetti ? [...await SavedPages.listaTolte(), ...await SavedPages.list()] : await SavedPages.list();
       voce = elenco.find((p) => p && p.id === String(action.id ?? '').trim()) || null;
     } catch (_) {}
     if (!voce) return { executed: false, kept: true, output: { [action.rimetti ? 'rimessa' : 'tolta']: false, trovata: false } };
