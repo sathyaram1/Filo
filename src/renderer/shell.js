@@ -104,15 +104,16 @@
     try { window.SN_AVVISI.imposta(notifications); } catch (_) {}
   }
   // #430 — carta con l'anteprima della scheda al passaggio del puntatore: accesa, misura e attesa dalle Preferenze.
-  // L'attesa arriva già nei limiti (src/shared/constants.js); qui si scarta solo un valore illeggibile.
-  let anteprimaSchede = { enabled: true, size: 'media', ritardoMs: null };
+  // L'attesa arriva già nei limiti (src/shared/storage.js). Finché le impostazioni non arrivano nessuna carta: chi
+  // l'ha spenta non la vede nemmeno al primo istante, e l'attesa di serie non ha una copia qui.
+  let anteprimaSchede = { enabled: false, size: 'media', ritardoMs: 0 };
   function applyTabPreview(tp) {
     if (!tp || typeof tp !== 'object') return;
     const r = Number(tp.ritardoMs);
     anteprimaSchede = {
       enabled: tp.enabled !== false,
       size: ['piccola', 'media', 'grande'].includes(tp.size) ? tp.size : 'media',
-      ritardoMs: Number.isFinite(r) && r >= 0 ? r : null,
+      ritardoMs: Number.isFinite(r) && r >= 0 ? r : anteprimaSchede.ritardoMs,
     };
     if (!anteprimaSchede.enabled) try { ANTEPRIMA.nascondi(); } catch (_) {}
   }
