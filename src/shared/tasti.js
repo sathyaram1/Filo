@@ -630,8 +630,10 @@
     if (conReale && soloModificatori(testo)) {
       return { tipo: 'senzaTasto', nome: etichettaScritta(testo.replace(/[+\s-]+$/, ''), esplicita) };
     }
-    // Senza Ctrl/Cmd/Alt la lettera scatterebbe mentre si scrive (Shift da solo scrive la maiuscola).
+    // Senza Ctrl/Cmd/Alt la lettera scatterebbe mentre si scrive (Shift da solo scrive la maiuscola); un tasto funzione
+    // non scrive, e F1 per l'Aiuto è la prima cosa che molti provano (#1265).
     const p = pressioneScritta(testo);
+    if (p && TASTO_FUNZIONE.test(p.key)) return ignoto ? { tipo: 'tasto', nome: ignoto.nome } : null;
     if (!p || !(p.ctrlKey || p.metaKey || p.altKey) || tipoModificatore(p.key)) return { tipo: 'senzaModificatore' };
     if (ignoto) return { tipo: 'tasto', nome: ignoto.nome };
     return null;
