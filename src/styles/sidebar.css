@@ -377,7 +377,11 @@ html:has(> .sn-sidebar:not([data-spostata])) > .sn-toasts,
   font-size: 13px;
   outline: none !important;
   box-shadow: none !important;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .sn-sidebar-input textarea::placeholder { color: var(--sn-muted); opacity: 1; }
