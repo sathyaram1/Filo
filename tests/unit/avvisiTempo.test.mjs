@@ -236,3 +236,102 @@ test('ogni cosa che entra nella pila degli avvisi della pagina ha il suo menu de
     }
   }
 });
+
+// #1289 — conferme brevi e avvisi con un pulsante: in proporzione finché l'utente non dà loro una durata propria.
+test('conferme brevi e avvisi con un pulsante restano in proporzione', () => {
+  assert.equal(A.classe(2200), 'breve');
+  assert.equal(A.classe(9000), 'standard');
+  assert.equal(A.classe(2200, true), 'pulsante');
+  assert.equal(A.durata(2200, { sec: 10 }), 4400);
+  assert.equal(A.durata(7000, { sec: 10, pulsante: true }), 14000);
+});
+
+test('le durate proprie spostano una classe sola, e la durata standard non le tocca', () => {
+  try {
+    A.imposta({ durationSec: 10, breviSec: 2, pulsanteSec: null });
+    assert.equal(A.durata(2200), 2000);
+    assert.equal(A.durata(1600), 2000, 'tutte le conferme brevi durano quanto scelto');
+    assert.equal(A.durata(7000, { pulsante: true }), 14000, 'gli avvisi con un pulsante restano in proporzione');
+    assert.equal(A.durata(9000), 18000);
+    A.imposta({ durationSec: 10, breviSec: null, pulsanteSec: 30 });
+    assert.equal(A.durata(2200), 4400);
+    assert.equal(A.durata(7000, { pulsante: true }), 30000);
+    A.imposta({ durationSec: 0, breviSec: 3, pulsanteSec: '' });
+    assert.equal(A.durata(2200), 3000, 'una durata propria vale anche con gli avvisi che restano');
+    assert.equal(A.durata(7000, { pulsante: true }), 0);
+    A.imposta({ durationSec: 5, breviSec: 0 });
+    assert.equal(A.durata(2200), 0, '0 = la conferma resta finché non la chiudi');
+  } finally {
+    A.imposta({ durationSec: 5, breviSec: null, pulsanteSec: null });
+  }
+});
+
+test('esempi(): quello che le Preferenze dicono accanto al campo', () => {
+  assert.deepEqual(A.esempi({ durationSec: 10 }), { breve: 4400, pulsante: 14000, inProporzione: { breve: 4400, pulsante: 14000 } });
+  const e = A.esempi({ durationSec: 10, breviSec: 1, pulsanteSec: 20 });
+  assert.equal(e.breve, 1000);
+  assert.equal(e.pulsante, 20000);
+  assert.deepEqual(e.inProporzione, { breve: 4400, pulsante: 14000 });
+});
+
+test('aTempo(): un avviso disegnato a parte scade con la durata delle Preferenze e aspetta il puntatore', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  try {
+    A.imposta({ durationSec: 20 });
+    const el = elemento();
+    let chiuso = 0;
+    A.aTempo(el, 1800, () => { chiuso++; });
+    t.mock.timers.tick(1800 * 4 - 1);
+    assert.equal(chiuso, 0, 'con 20 s la conferma da 1,8 s ne dura 7,2');
+    el.manda('mousemove');
+    t.mock.timers.tick(60000);
+    assert.equal(chiuso, 0, 'col puntatore sopra resta');
+    el.manda('mouseleave');
+    t.mock.timers.tick(A.RIPRESA_MS);
+    assert.equal(chiuso, 1);
+    // Rimostrato, riparte da capo e non si chiude due volte.
+    A.aTempo(el, 1800, () => { chiuso += 10; });
+    t.mock.timers.tick(1000);
+    A.aTempo(el, 1800, () => { chiuso += 100; });
+    t.mock.timers.tick(7200);
+    assert.equal(chiuso, 101);
+    // Con la durata 0 resta finché un clic non lo chiude.
+    A.imposta({ durationSec: 0 });
+    const fermo = elemento();
+    let via = 0;
+    A.aTempo(fermo, 1800, () => { via++; });
+    t.mock.timers.tick(600000);
+    assert.equal(via, 0);
+    fermo.manda('click');
+    assert.equal(via, 1);
+    assert.equal(A.avvisoSotto(fermo).el, fermo, 'il tasto destro lo riconosce e lo chiude');
+  } finally {
+    A.imposta({ durationSec: 5 });
+  }
+});
+
+test('nessun avviso disegnato a parte torna a un tempo fisso', () => {
+  const leggi = (f) => readFileSync(join(ROOT, f), 'utf8');
+  const pagine = {
+    'src/pages/downloads/downloads.js': 'function flash(',
+    'src/pages/novita/novita.js': 'function flash(',
+    'src/pages/dashboard/dashboard-carte.js': 'function avviso(',
+    'src/pages/quaderno/quaderno.js': 'function esito(',
+    'src/pages/spellcheck/spellcheck.js': 'function showInlineMessage(',
+    'src/pages/editor/editor.js': 'function flashOverlayMsg(',
+    'src/pages/preferences/preferences.js': 'function flashSaved(',
+  };
+  for (const [f, inizio] of Object.entries(pagine)) {
+    const src = leggi(f);
+    const i = src.indexOf(inizio);
+    assert.ok(i >= 0, `${f}: manca ${inizio}`);
+    const corpo = src.slice(i, src.indexOf('\n  }\n', i));
+    assert.match(corpo, /SN_AVVISI\.aTempo\(/, `${f}: l'avviso deve passare da SN_AVVISI.aTempo`);
+    assert.doesNotMatch(corpo, /setTimeout\(/, `${f}: niente tempo fisso per l'avviso`);
+  }
+  for (const p of ['downloads', 'novita', 'dashboard', 'quaderno', 'spellcheck', 'preferences', 'editor']) {
+    const html = leggi(`src/pages/${p}/${p}.html`);
+    const modulo = html.indexOf('filo://shared/avvisiTempo.js');
+    assert.ok(modulo > 0 && modulo < html.indexOf('filo://shared/pageBootstrap.js'), `${p}.html: avvisiTempo.js prima di pageBootstrap.js`);
+  }
+});
