@@ -1282,10 +1282,7 @@
       },
     };
     await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: partial });
-    const hint = $('savedHint');
-    hint.classList.add('sn-show');
-    clearTimeout(saveCookies._t);
-    saveCookies._t = setTimeout(() => hint.classList.remove('sn-show'), 1500);
+    mostraAvviso($('savedHint'), 1500);
   }
 
   // I sotto-controlli valgono solo quando il controllo principale è acceso.
