@@ -605,17 +605,59 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     veloTolto = null;
   }
 
+  function apriRiquadro() {
+    if (!badge) { badge = makeBadge(); scalaFatta = 0; }
+    scriviCoda();
+    scalaRiquadro();
+    togliVelo();
+    mettiInCima();
+    avviaGuardia();
+  }
+
+  function chiudiRiquadro() {
+    fermaGuardia();
+    try { if (badge && badge.parentNode) badge.parentNode.removeChild(badge); } catch (_) {}
+    rimettiVelo();
+  }
+
+  function fermaTimerPassaggio() {
+    if (timerPassaggio) { try { clearTimeout(timerPassaggio); } catch (_) {} }
+    timerPassaggio = null;
+  }
+
+  // Mentre si scrive il numero il riquadro resta; il conto riparte quando si smette.
+  function riarmaPassaggio() {
+    fermaTimerPassaggio();
+    if (!passaggio || inModifica) return;
+    try { timerPassaggio = setTimeout(nascondiPassaggio, durataPassaggio); } catch (_) {}
+  }
+
+  function mostraDiPassaggio() {
+    if (zoomMode) return;
+    const giaAperto = passaggio;
+    passaggio = true;
+    try {
+      if (!giaAperto) { apriRiquadro(); if (!inModifica) mostraPercentuale(); }
+    } catch (_) {}
+    riarmaPassaggio();
+  }
+
+  function nascondiPassaggio() {
+    fermaTimerPassaggio();
+    if (!passaggio || inModifica) return;
+    passaggio = false;
+    chiudiRiquadro();
+  }
+
   function enter() {
     if (zoomMode) return;
     zoomMode = true;
+    const daPassaggio = passaggio;
+    passaggio = false;
+    fermaTimerPassaggio();
     try {
-      if (!badge) { badge = makeBadge(); scalaFatta = 0; }
-      scalaRiquadro();
-      togliVelo();
-      mettiInCima();
-      avviaGuardia();
-      inModifica = false;
-      mostraPercentuale();
+      apriRiquadro();
+      if (!daPassaggio) { inModifica = false; mostraPercentuale(); }
       document.documentElement.style.cursor = 'zoom-in';
     } catch (_) {}
     try { document.documentElement.dataset.filoZoomMode = '1'; } catch (_) {}
@@ -628,9 +670,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     if (!zoomMode) return;
     applicaCampo();
     zoomMode = false;
-    fermaGuardia();
-    try { if (badge && badge.parentNode) badge.parentNode.removeChild(badge); } catch (_) {}
-    rimettiVelo();
+    chiudiRiquadro();
     try { document.documentElement.style.cursor = ''; } catch (_) {}
     try { delete document.documentElement.dataset.filoZoomMode; } catch (_) {}
     avvisaModalita();
