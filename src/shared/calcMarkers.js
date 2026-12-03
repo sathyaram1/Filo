@@ -13,7 +13,7 @@
   //   term   = power (('*'|'/'|'%') power)*
   //   power  = unary ('^' power)?              (^ destra-associativo, ** alias)
   //   unary  = ('+'|'-') unary | postfix
-  //   postfix= atom ('!')*
+  //   postfix= atom ('!' | '%' [di|of unary])*   (percentuale; '%' fra due operandi resta il resto)
   //   atom   = number | '(' expr ')' | ident ['(' expr ')'] | ident
   // ----------------------------------------------------------------
   const DUE_ARGOMENTI_RE = /\b(?:round|floor|ceil|log)\s*\(/gi;
@@ -32,10 +32,39 @@
     return c.join('');
   }
 
-  function tryMathEval(input) {
+  // Un numero del conto com'è scritto. Il prompt chiede punto decimale e niente migliaia; il resto arriva
+  // copiato dal testo dell'utente (#1260): «1.000.000», «1,000,000», «1.234,56» e «1,234.56» sono migliaia.
+  // Con UN solo gruppo di tre cifre «,000» e lo zero finale sono migliaia (un decimale non lo scrive nessuno),
+  // col punto il resto è un decimale come vuole il prompt, con la virgola è ambiguo: «3,141» è tre o tremila,
+  // e un numero sbagliato di mille volte non si dà come sicuro. `null`: non è un numero.
+  function leggiNumero(t) {
+    if (/^\d+$/.test(t)) return { valore: Number(t) };
+    if (/^\.\d+$/.test(t)) return { valore: Number(`0${t}`) };
+    const sep = t.match(/[.,]/g);
+    const gruppi = t.split(/[.,]/);
+    const testa = /^[1-9]\d{0,2}$/.test(gruppi[0]);
+    if (sep.length === 1) {
+      const [i, f] = gruppi;
+      if (f.length !== 3 || !testa) return { valore: Number(`${i}.${f}`) };
+      if (f.endsWith('0')) return { valore: Number(i + f) };
+      return sep[0] === '.' ? { valore: Number(`${i}.${f}`) } : { ambiguo: true };
+    }
+    const ultimo = sep[sep.length - 1];
+    if (!testa) return null;
+    if (sep.every((c) => c === sep[0])) {
+      return gruppi.slice(1).every((g) => g.length === 3) ? { valore: Number(gruppi.join('')) } : null;
+    }
+    const migliaia = sep.slice(0, -1);
+    if (migliaia.some((c) => c === ultimo) || !gruppi.slice(1, -1).every((g) => g.length === 3)) return null;
+    return { valore: Number(`${gruppi.slice(0, -1).join('')}.${gruppi[gruppi.length - 1]}`) };
+  }
+
+  // `ancheNumero`: un numero da solo è un conto finito (il marker [[calc: 42]]), non «non è matematica».
+  function tryMathEval(input, opzioni) {
     if (input == null) return { ok: false };
     let s = String(input).trim();
     if (!s) return { ok: false };
+    const ancheNumero = !!(opzioni && opzioni.ancheNumero);
 
     // Normalizza simboli matematici Unicode tipici
     s = s
@@ -54,46 +83,61 @@
     // argomenti (round(x, 2), log(x, 2)): il modello scrive così, e letta come
     // decimale italiana «round(3000/92,2)» diventava un altro conto (#724.1).
     s = proteggiSecondoArgomento(s);
-    // Decimali italiani: virgola tra cifre -> punto
-    s = s.replace(/(\d),(\d)/g, '$1.$2');
     // Separatori delle migliaia con spazi tra cifre: rimuovili
     s = s.replace(/(\d)\s+(?=\d)/g, '$1');
     // Rimuovi un eventuale segno '=' finale (es. "2+2=")
     s = s.replace(/=\s*$/, '').trim();
+    // Ogni numero diventa un segnaposto `#k` col valore letto da leggiNumero: le virgole che restano
+    // dopo non sono di un numero, e il conto non passa.
+    const numeri = [];
+    let ambiguo = false;
+    s = s.replace(/\d+(?:[.,]\d+)*|\.\d+/g, (t) => {
+      const n = leggiNumero(t);
+      if (!n || n.ambiguo) { if (n) ambiguo = true; return '@'; }
+      numeri.push(n.valore);
+      return `#${numeri.length - 1}`;
+    });
+    if (ambiguo) return { ok: false, ambiguo: true };
 
     // Whitelist caratteri ammessi (';' è solo il separatore messo qui sopra)
-    if (!/^[0-9+\-*/^%().;\s a-zA-Z!]+$/.test(s)) return { ok: false };
+    if (!/^[0-9#+\-*/^%();\s a-zA-Z!]+$/.test(s)) return { ok: false };
     // Deve "sembrare" matematica: almeno un operatore, fattoriale, funzione o costante
     const hasMathToken = /[+\-*/^%!]/.test(s)
       || /\b(sqrt|cbrt|sin|cos|tan|asin|acos|atan|log|ln|exp|abs|floor|ceil|round|pi|e)\b/i.test(s);
-    if (!hasMathToken) return { ok: false };
+    if (!hasMathToken && !(ancheNumero && /^#\d+$/.test(s))) return { ok: false };
 
     let i = 0;
     const skip = () => { while (i < s.length && /\s/.test(s[i])) i++; };
     const eat = (ch) => { skip(); if (s[i] === ch) { i++; return true; } return false; };
+    // Vero quando l'ultimo termine letto è una percentuale nuda: «150+10%» è 165, non 150,1 (#1260).
+    let percento = false;
 
     function parseExpr() {
       let v = parseTerm();
       while (true) {
-        if (eat('+')) v += parseTerm();
-        else if (eat('-')) v -= parseTerm();
+        if (eat('+')) { const t = parseTerm(); v = percento ? v * (1 + t) : v + t; }
+        else if (eat('-')) { const t = parseTerm(); v = percento ? v * (1 - t) : v - t; }
         else break;
       }
+      percento = false;
       return v;
     }
     function parseTerm() {
       let v = parsePower();
+      let p = percento;
       while (true) {
         if (eat('*')) v *= parsePower();
         else if (eat('/')) v /= parsePower();
         else if (eat('%')) v %= parsePower();
         else break;
+        p = false;
       }
+      percento = p;
       return v;
     }
     function parsePower() {
       let v = parseUnary();
-      if (eat('^')) v = Math.pow(v, parsePower());
+      if (eat('^')) { v = Math.pow(v, parsePower()); percento = false; }
       return v;
     }
     function parseUnary() {
@@ -102,16 +146,36 @@
       if (eat('-')) return -parseUnary();
       return parsePostfix();
     }
+    // Il «%» seguito da un numero, una parentesi o un nome è il resto della divisione (17 % 5); altrove è
+    // una percentuale, e «20% di 150» / «20% of 150» ne prende la parte.
+    function eUnaPercentuale() {
+      skip();
+      if (s[i] !== '%') return false;
+      const dopo = s.slice(i + 1).trimStart();
+      return !/^[#(a-zA-Z]/.test(dopo) || /^(?:di|of)\b/i.test(dopo);
+    }
     function parsePostfix() {
       let v = parseAtom();
-      while (eat('!')) v = factorial(v);
+      let p = false;
+      while (true) {
+        if (eat('!')) { v = factorial(v); p = false; }
+        else if (eUnaPercentuale()) {
+          i++;
+          v /= 100;
+          p = true;
+          skip();
+          const di = s.slice(i).match(/^(?:di|of)\b/i);
+          if (di) { i += di[0].length; v *= parseUnary(); p = false; }
+        } else break;
+      }
+      percento = p;
       return v;
     }
     function parseAtom() {
       skip();
       const rest = s.slice(i);
-      const numM = rest.match(/^(?:\d+(?:\.\d+)?|\.\d+)/);
-      if (numM) { i += numM[0].length; return parseFloat(numM[0]); }
+      const numM = rest.match(/^#(\d+)/);
+      if (numM) { i += numM[0].length; return numeri[Number(numM[1])]; }
       const idM = rest.match(/^[a-zA-Z]+/);
       if (idM) {
         const name = idM[0].toLowerCase();
@@ -196,8 +260,7 @@
     } else if (Number.isInteger(n)) {
       str = String(n);
     } else {
-      // Limita precisione per evitare 0.30000000000000004
-      str = String(parseFloat(n.toPrecision(12)));
+      str = leggibile(n);
     }
     if (str.includes('e') || str.includes('E')) return str.replace('.', ',');
     let [intero, decimali] = str.split('.');
@@ -207,6 +270,16 @@
     if (Math.abs(n) >= (valuta ? 1000 : 10000)) intero = raggruppaMigliaia(intero);
     // Notazione italiana: punto -> virgola decimale
     return decimali ? `${intero},${decimali}` : intero;
+  }
+
+  // Fuori dai prezzi poche cifre: «21,1111111111 °C» non lo legge nessuno (#1260). Un valore che ha già al più
+  // quattro decimali resta com'è (7,125, un round(x, 4)); gli altri si fermano a tre cifre significative, senza
+  // mai arrotondare la parte intera.
+  function leggibile(n) {
+    const pulito = String(parseFloat(n.toPrecision(12)));
+    if (!/e/i.test(pulito) && (pulito.split('.')[1] || '').length <= 4) return pulito;
+    const intere = Math.abs(n) >= 1 ? String(Math.trunc(Math.abs(n))).length : 0;
+    return String(parseFloat(intere ? n.toFixed(Math.max(0, 3 - intere)) : n.toPrecision(3)));
   }
 
   function raggruppaMigliaia(intero) {
@@ -248,12 +321,26 @@
   // Sostituisce i marker [[calc: <espressione>]] emessi dall'LLM
   // con il risultato calcolato in locale. I marker incompleti
   // (in streaming, "]]" non ancora arrivato) vengono nascosti con "…"
-  // per evitare flicker visivo. Marker invalidi restano visibili.
+  // per evitare flicker visivo.
   // ----------------------------------------------------------------
-  const CALC_MARKER_RE = /\[\[calc:\s*([^\[\]]+?)\s*\]\]/g;
+  const CALC_MARKER_RE = /\[\[\s*calc\s*:\s*([^\[\]]+?)\s*\]\]/gi;
+  // Un marker che Filo non sa calcolare (o che legge in due modi) non arriva mai com'è scritto, né come un
+  // numero che sembri un risultato: è un numero che non si conosce, e si scrive come trattino (#1260).
+  const IGNOTO = '—';
+  // Quel che resta di un marker dopo i conti: con parentesi annidate, chiuso male o tagliato in fondo.
+  const MARKER_ROTTO_RE = /\[\[\s*calc\s*:[^\n]*?(?:\]{2,}|\](?!\])|$)/gim;
+  // La conversione fatta coi cambi di riserva lo dice dov'è scritta (#1260): il segnaposto sta dopo il
+  // numero, e la nota va dopo la valuta che lo segue. Se il modello l'ha già detto, la nota non si ripete.
+  const SEGNO = '';
+  const SEGNO_RE = new RegExp(`${SEGNO}((?:[ \\t\\u00A0]*${ORPELLI}[\\s\\u00A0]*${VALUTA})?)`, 'g');
+  const NOTA_STIMA = ' (stima, cambio non aggiornato)';
+  const GIA_DETTO_RE = /cambi[oi]\s+non\s+(?:è\s+|sono\s+)?aggiornat/i;
+
+  // `cambiStimati`: le istruzioni che il modello ha letto avevano i cambi di riserva, non quelli del giorno.
   function resolveCalcMarkers(text, opts) {
     if (!text) return text;
     const streaming = !!(opts && opts.streaming);
+    const stimati = !!(opts && opts.cambiStimati);
     let out = text.replace(CALC_MARKER_RE, (m, raw, offset, full) => {
       const { espr, valuta: dichiarata } = separaUnita(raw);
       const dopo = full.slice(offset + m.length);
@@ -262,17 +349,28 @@
       // dodici cifre che un istante dopo diventa «27,45 €» è uno sfarfallio.
       // Se l'unità è dichiarata non c'è niente da aspettare.
       if (!dichiarata && streaming && SOLO_ORPELLI.test(dopo)) return '…';
-      const r = tryMathEval(espr);
-      if (!r.ok) return m;
+      const r = tryMathEval(espr, { ancheNumero: true });
+      if (!r.ok) return IGNOTO;
       // Il vicinato resta un RIPIEGO, per il modello che l'unità non la
       // dichiara: può solo aggiungere un prezzo, mai toglierne uno.
       const valuta = dichiarata
         || VALUTA_DOPO.test(dopo) || VALUTA_PRIMA.test(full.slice(0, offset));
-      return formatMathResult(r.value, { valuta });
+      // Un prezzo moltiplicato o diviso è una conversione; una somma di euro non usa cambi.
+      const conversione = stimati && valuta && /[*/]/.test(espr);
+      return formatMathResult(r.value, { valuta }) + (conversione ? SEGNO : '');
     });
     // Nasconde marker incompleti in coda durante lo streaming
     // (anche solo "[[", "[[c", "[[ca", ecc. mentre arrivano i delta)
-    out = out.replace(/\[\[(?:c(?:a(?:l(?:c(?::[^\]]*)?)?)?)?)?$/, '…');
+    if (streaming) out = out.replace(/\[\[\s*(?:c(?:a(?:l(?:c\s*(?::[^\]\n]*\]?)?)?)?)?)?$/i, '…');
+    out = out.replace(MARKER_ROTTO_RE, IGNOTO);
+    if (out.includes(SEGNO)) {
+      let daDire = !GIA_DETTO_RE.test(out);
+      out = out.replace(SEGNO_RE, (m, valuta) => {
+        const nota = daDire ? NOTA_STIMA : '';
+        daDire = false;
+        return valuta + nota;
+      });
+    }
     return out;
   }
 

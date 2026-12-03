@@ -1054,7 +1054,7 @@
     // La posa si rifà insieme al disegno, non al prossimo passo di rendering (#502); reset, fine ed errore lo annullano,
     // o un disegno in ritardo coprirebbe quello che hanno scritto loro.
     const ridisegno = unoPerFotogramma(() => scrollaConservando(popup, () => {
-      bubble.text.innerHTML = renderMarkdown(resolveCalcMarkers(conRecinto(buf), { streaming: true }));
+      bubble.text.innerHTML = renderMarkdown(resolveCalcMarkers(conRecinto(buf), { streaming: true, cambiStimati: popup.cambiStimati }));
     }));
 
     port.onMessage.addListener((m) => {
@@ -1069,6 +1069,8 @@
         // Il prompt vero è quello composto dal main: le domande successive
         // devono ripartire da lì, non dalla copia locale senza cambi (#724).
         if (Array.isArray(m.messages) && m.messages.length) popup.conversation = m.messages.slice();
+        // Il modello ha letto i cambi di riserva: la conversione lo dice (#1260).
+        popup.cambiStimati = m.cambiStimati === true;
         setMeta(popup, `${I18n.t('popup_model')}: ${popup.model}`);
       } else if (m.type === 'delta') {
         popup.primaRisposta = true;
@@ -1096,7 +1098,7 @@
       } else if (m.type === 'done') {
         popup.primaRisposta = true;
         const vuota = firstDelta;   // nessun delta arrivato (es. cache vuota errore)
-        const resolved = resolveCalcMarkers(buf);
+        const resolved = resolveCalcMarkers(buf, { cambiStimati: popup.cambiStimati });
         const eur = m.costEur || 0;
         // L'ultima riscrittura può ACCORCIARE il testo (markdown completo al posto del parziale):
         // senza rimettere la posizione, chi stava rileggendo viene sbalzato dal clamp del browser.

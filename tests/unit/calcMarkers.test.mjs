@@ -60,8 +60,8 @@ test('senza valuta accanto il risultato resta il numero di prima', () => {
   assert.equal(risolvi('[[calc: 33*7+742/7+9]]'), '346');
   assert.equal(risolvi('area [[calc: 4.4*5.1]] m²'), 'area 22,44 m²');
   assert.equal(risolvi('[[calc: 3*1.609]] km'), '4,827 km');
-  // Un quoziente periodico non è un prezzo: le cifre restano.
-  assert.ok(risolvi('[[calc: 1/3]]').startsWith('0,3333'));
+  // Un quoziente periodico si legge, non si srotola (#1260).
+  assert.equal(risolvi('[[calc: 1/3]]'), '0,333');
 });
 
 test('i numeri grandi si separano, gli anni no', () => {
@@ -77,14 +77,14 @@ test('in streaming il numero aspetta la valuta invece di sfarfallare', () => {
   assert.equal(risolvi('costa [[calc: 3000/109.3]]', { streaming: true }), 'costa …');
   assert.equal(risolvi('costa [[calc: 3000/109.3]] €', { streaming: true }), 'costa 27,45 €');
   // A risposta finita il numero c'è sempre, valuta o no.
-  assert.equal(risolvi('costa [[calc: 3000/109.3]]'), 'costa 27,4473924977');
+  assert.equal(risolvi('costa [[calc: 3000/109.3]]'), 'costa 27,4');
 });
 
-test('un marker che non è un conto resta visibile e non rompe il testo', () => {
-  assert.equal(risolvi('boh [[calc: nonsenso]] x'), 'boh [[calc: nonsenso]] x');
+test('un marker che non è un conto non arriva grezzo e non rompe il testo', () => {
+  assert.equal(risolvi('boh [[calc: nonsenso]] x'), 'boh — x');
   assert.equal(risolvi(''), '');
   assert.equal(risolvi('   '), '   ');
-  assert.equal(risolvi('[[calc: 1/0]] €'), '[[calc: 1/0]] €');
+  assert.equal(risolvi('[[calc: 1/0]] €'), '— €');
   assert.equal(risolvi('🙂 [[calc: 2+2]] €'), '🙂 4,00 €');
 });
 
@@ -102,12 +102,12 @@ test('l\'unità dichiarata nel marker vale comunque sia scritta la frase', () =>
 
 test('senza unità dichiarata il vicinato resta un ripiego, non sparisce', () => {
   assert.equal(risolvi('[[calc: 50/1.08]] €'), '46,30 €');
-  assert.equal(risolvi('[[calc: 1/3]]').startsWith('0,3333'), true);
+  assert.equal(risolvi('[[calc: 1/3]]'), '0,333');
 });
 
 test('un\'unità che Filo non conosce non toglie le cifre né rompe il conto', () => {
   assert.equal(risolvi('[[calc: 3*1.609 | km]] km'), '4,827 km');
-  assert.equal(risolvi('[[calc: nonsenso | eur]]'), '[[calc: nonsenso | eur]]');
+  assert.equal(risolvi('[[calc: nonsenso | eur]]'), '—');
 });
 
 test('col prezzo dichiarato in streaming non c\'è niente da aspettare', () => {
@@ -125,7 +125,98 @@ test('un arrotondamento con le cifre decimali è un conto, non un marker grezzo'
   // La virgola decimale italiana fuori da quelle funzioni resta un decimale.
   assert.equal(R('[[calc: sqrt(2,25)]]'), '1,5');
   assert.equal(R('[[calc: 3000/105,3 | eur]] €'), '28,49 €');
-  // Un secondo argomento che non ha senso lascia il marker visibile.
-  assert.equal(R('[[calc: sqrt(4, 2)]]'), '[[calc: sqrt(4, 2)]]');
-  assert.equal(R('[[calc: round(2.5, 0.5)]]'), '[[calc: round(2.5, 0.5)]]');
+  // Un secondo argomento che non ha senso non dà un numero.
+  assert.equal(R('[[calc: sqrt(4, 2)]]'), '—');
+  assert.equal(R('[[calc: round(2.5, 0.5)]]'), '—');
+});
+
+// #1260 — i difetti rimasti dopo #724: decimali illeggibili, migliaia all'italiana, percentuali, marker
+// grezzi e cambi di riserva presentati come veri.
+const cifreSignificative = (s) => s.replace(/[^\d]/g, '').replace(/^0+/, '').length;
+
+test('fuori dalle valute il risultato ha poche cifre significative', () => {
+  assert.equal(risolvi('70°F ([[calc: (70-32)*5/9]] °C)'), '70°F (21,1 °C)');
+  assert.equal(risolvi('area [[calc: pi*3^2]] m²'), 'area 28,3 m²');
+  for (const e of ['(70-32)*5/9', '100/7', '2/3', 'sqrt(2)', '10/3*7', '1/7']) {
+    const out = risolvi(`[[calc: ${e}]]`);
+    assert.ok(cifreSignificative(out) <= 4, `${e} → ${out}`);
+  }
+  // Un valore già corto resta com'è; uno intero non prende decimali; i grandi tengono la parte intera.
+  assert.equal(risolvi('[[calc: 57/8]]'), '7,125');
+  assert.equal(risolvi('[[calc: 0.1+0.2]]'), '0,3');
+  assert.equal(risolvi('[[calc: 123456.789*1.00001]]'), '123.458');
+  // Le valute restano a due decimali.
+  assert.equal(risolvi('[[calc: 3000/92.3 | eur]] €'), '32,50 €');
+  assert.equal(risolvi('[[calc: 100/3 | eur]]'), '33,33');
+});
+
+test('i numeri scritti all\'italiana e all\'inglese si leggono per quello che sono', () => {
+  const calc = (e) => globalThis.SN_CALC.tryMathEval(e, { ancheNumero: true });
+  assert.ok(Math.abs(calc('3.000/92.3').value - 32.5) < 0.01);
+  assert.equal(calc('1.000.000').value, 1000000);
+  assert.equal(calc('1,000,000').value, 1000000);
+  assert.equal(calc('1.234,5+0,5').value, 1235);
+  assert.equal(calc('1,234.5+0.5').value, 1235);
+  assert.equal(calc('3,5*2').value, 7);
+  assert.equal(calc('3.500*2').value, 7000);
+  assert.equal(calc('0,453*2').value, 0.906);
+  // Il punto decimale del prompt resta un decimale.
+  assert.equal(calc('3*1.609').value, 4.827);
+  assert.equal(risolvi('3.000 rupie sono [[calc: 3.000/92.3 | eur]] €'), '3.000 rupie sono 32,50 €');
+  assert.equal(risolvi('[[calc: 1,000,000/92.3 | eur]] euro'), '10.834,24 euro');
+});
+
+test('una forma che si legge in due modi lontani mille volte non dà un numero sicuro', () => {
+  // «3,141» è tre virgola uno o tremila: nessuno dei due si scrive come se fosse certo.
+  assert.equal(globalThis.SN_CALC.tryMathEval('3,141*2').ok, false);
+  assert.equal(risolvi('sono [[calc: 3,141/92.3 | eur]] €'), 'sono — €');
+});
+
+test('le percentuali si calcolano', () => {
+  assert.equal(risolvi('[[calc: 150*20%]]'), '30');
+  assert.equal(risolvi('[[calc: 20% di 150]]'), '30');
+  assert.equal(risolvi('[[calc: 20% of 150]]'), '30');
+  assert.equal(risolvi('[[calc: 150+10%]]'), '165');
+  assert.equal(risolvi('[[calc: 150 - 10 %]]'), '135');
+  assert.equal(risolvi('[[calc: 200/50%]]'), '400');
+  assert.equal(risolvi('[[calc: (150*20%) | eur]] €'), '30,00 €');
+  // Fra due numeri resta il resto della divisione.
+  assert.equal(risolvi('[[calc: 17 % 5]]'), '2');
+});
+
+test('un marker incalcolabile non lascia mai «[[calc:» nel testo', () => {
+  const finti = [
+    'x [[calc: boh]] y', 'x [[calc: a[1]]] y', 'x [[calc: 2+2] y', 'fine [[calc: 2+',
+    'x [[ CALC : foo ]] y', 'x [[calc: 1,000,000/92.3 € | eur]] y', 'riga [[calc: 3*\naltra riga',
+  ];
+  for (const t of finti) {
+    for (const streaming of [false, true]) {
+      const out = risolvi(t, { streaming });
+      assert.ok(!/\[\[\s*calc/i.test(out), `${JSON.stringify(t)} (streaming ${streaming}) → ${out}`);
+    }
+  }
+  // Niente che sembri un risultato: il posto del numero è un trattino.
+  assert.equal(risolvi('sono [[calc: boh | eur]] €'), 'sono — €');
+  // In streaming il marker che sta arrivando resta un «…», non un trattino.
+  assert.equal(risolvi('sono [[calc: 3000/9', { streaming: true }), 'sono …');
+  assert.equal(risolvi('sono [[calc: 3000/92 | eur]', { streaming: true }), 'sono …');
+});
+
+test('una conversione coi cambi di riserva lo dice accanto al risultato', () => {
+  const stima = { cambiStimati: true };
+  assert.equal(risolvi('3000 rupie sono [[calc: 3000/92 | eur]] €.', stima),
+    '3000 rupie sono 32,61 € (stima, cambio non aggiornato).');
+  // La nota una volta sola, e non se il modello l'ha già detto.
+  assert.equal(risolvi('[[calc: 3000/92 | eur]] € e [[calc: 5000/92 | eur]] €', stima),
+    '32,61 € (stima, cambio non aggiornato) e 54,35 €');
+  assert.equal(risolvi('circa [[calc: 3000/92 | eur]] € (il cambio non è aggiornato)', stima),
+    'circa 32,61 € (il cambio non è aggiornato)');
+  // Con la valuta davanti la nota sta dopo il numero; in streaming già mentre arriva.
+  assert.equal(risolvi('€[[calc: 50/1.08]]', stima), '€46,30 (stima, cambio non aggiornato)');
+  assert.equal(risolvi('sono **[[calc: 3000/92 | eur]]** €', { ...stima, streaming: true }),
+    'sono **32,61** € (stima, cambio non aggiornato)');
+  // Una somma di euro non usa cambi, e coi cambi del giorno non si dice niente.
+  assert.equal(risolvi('[[calc: 10+5 | eur]] €', stima), '15,00 €');
+  assert.equal(risolvi('[[calc: 3000/92 | eur]] €'), '32,61 €');
+  assert.ok(!risolvi('[[calc: 3*1.609]] km', stima).includes('cambio'));
 });

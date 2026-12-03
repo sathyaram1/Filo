@@ -31,6 +31,16 @@ function formatKnownPathsForPrompt(rawPaths) {
   return globalThis.SN_PATHS_SAFETY.formatKnownPathsForPrompt(rawPaths);
 }
 
+// Le risposte che non scorrono nella pagina (l'Aiuto, la chat dell'editor, «Spiega» senza stream) escono coi conti
+// fatti: la bolla e la cronologia che torna al modello leggono numeri, mai «[[calc: …]]» (#724.5, #1260).
+// Se il modello ha letto i cambi di riserva, la conversione lo dice.
+const CONTI_RISOLTI_QUI = new Set([ACTIONS.HELP, ACTIONS.EXPLAIN, ACTIONS.EXPLAIN_DEEP]);
+function conIContiFatti(action, messages, text) {
+  const Calc = globalThis.SN_CALC;
+  if (!Calc || !CONTI_RISOLTI_QUI.has(action) || typeof text !== 'string') return text;
+  return Calc.resolveCalcMarkers(text, { cambiStimati: Fx.stimatiIn(messages) });
+}
+
 // L'esito del controllo locale delle etichette di origine delle immagini allegate (#711).
 // La nota è voce di Filo, la frase del file viaggia imbustata: i nomi li scrive chi ha fatto l'immagine.
 async function noteProvenienzaImmagini(dataUrls) {
@@ -137,19 +147,21 @@ async function buildMessages(action, payload, { sender = null } = {}) {
       try { const u = new URL(payload.url || ''); return /^https?:$/.test(u.protocol) ? u.hostname.toLowerCase() : ''; }
       catch (_) { return ''; }
     })();
-    const [llmsRes, pathsRes, video] = await Promise.all([
+    const [llmsRes, pathsRes, video, cambi] = await Promise.all([
       domain ? LlmsTxt.get(domain, { sender }).catch(() => null) : Promise.resolve(null),
       // Dove il livello di privacy chiede prima (#1589) il sito non va al server.
       domain && payload.percorsiNoti !== false ? Paths.listByDomain(domain, { onlySuccess: true }).catch(() => []) : Promise.resolve([]),
       // #1977 — su un video di YouTube la trascrizione: l'indirizzo è quello della scheda, non quello che dice la pagina.
       Trascrizione.perLAiuto(sender && sender.wc).catch(() => ''),
+      // #724.5 — i cambi del giorno come nella chat della home, in parallelo al resto per non allungare l'attesa.
+      Fx.get().then((fx) => Fx.formatForPrompt(fx)).catch(() => ''),
     ]);
     const siteKnowledge = (llmsRes && llmsRes.present && llmsRes.text) ? llmsRes.text : '';
     const knownPaths = formatKnownPathsForPrompt(pathsRes || []);
     const sys = { role: 'system', content: PROMPTS.help({
       url: payload.url, title: payload.title, outline: payload.outline,
       viewport: payload.viewport, siteKnowledge, knownPaths,
-      apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, adesso: Date.now(), documento: payload.documento || null,
+      apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, adesso: Date.now(), documento: payload.documento || null, cambi,
       valuta: payload.valuta === true ? await memoriaPerValuta() : null,
     }) };
     const parts = [];
@@ -451,7 +463,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   const cached = (noCache || skipCache) ? null : await AICache.get({ provider: settings.provider, model, messages, action });
   if (cached) {
     try { globalThis.SN_CONTATORI_MAIN?.servitaDaCache(action); } catch (_) {}
-    return { text: cached.text, toolCalls: [], reasoningDetails: [], model, provider: settings.provider, costEur: 0, usage: cached.usage || {}, cached: true };
+    return { text: conIContiFatti(action, messages, cached.text), toolCalls: [], reasoningDetails: [], model, provider: settings.provider, costEur: 0, usage: cached.usage || {}, cached: true };
   }
 
   const attempts = buildAttemptChain(settings, model, configurata);
@@ -524,7 +536,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   // Una risposta tagliata (tetto o errore a metà flusso) non si rilegge dalla cache: chi riprova deve poterla avere intera (#1097.3).
   if (!skipCache && !globalThis.SN_CHAT_ERRORS.troncata(result.finishReason)) AICache.set({ provider: settings.provider, model, messages, text: result.text, usage: result.usage, action }).catch(() => {});
   return {
-    text: result.text, toolCalls, reasoningDetails, finishReason: result.finishReason || null,
+    text: conIContiFatti(action, messages, result.text), toolCalls, reasoningDetails, finishReason: result.finishReason || null,
     model: concreteModel, provider: usedProvider, costEur, usage: result.usage, timing,
     // La chiave propria è stata rifiutata e ha risposto la personale (#629):
     // chi mostra la risposta lo dice all'utente.
@@ -583,7 +595,9 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
   // grezzo, non i messaggi) glielo si restituisce: è l'unico che ha i cambi del
   // giorno, e le domande successive devono partire dallo stesso testo. #724
   const compostoQui = !(payload && Array.isArray(payload.messages) && payload.messages.length);
-  if (onMeta) onMeta({ model, provider: settings.provider, messages: compostoQui ? messages : null });
+  // `cambiStimati`: il riquadro risolve i marker da sé mentre il testo scorre, e la nota sui cambi di riserva la
+  // deve mettere anche lui (#1260); vale anche per le domande dopo, che rimandano gli stessi messaggi.
+  if (onMeta) onMeta({ model, provider: settings.provider, messages: compostoQui ? messages : null, cambiStimati: Fx.stimatiIn(messages) });
 
   const cached = await AICache.get({ provider: settings.provider, model, messages, action });
   if (cached) {

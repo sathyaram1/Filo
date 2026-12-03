@@ -437,8 +437,8 @@
     },
     {
       id: 'chat-conti-cambi', title: 'Conti e cambi nella chat', category: 'assistant',
-      desc: 'Chiedi a Filo "quanto fanno 3000 rupie in euro", "50 dollari in sterline" o "quanto fa il 22% di 1480": il conto lo fa Filo, non il modello, e le valute usano il cambio del giorno della Banca centrale europea, per tutte le valute che pubblica. Accanto al risultato trovi di che giorno è il cambio. Vale anche per miglia, libbre, galloni e gradi Fahrenheit.',
-      invoke: 'Chiediglielo a parole nella nuova scheda.',
+      desc: 'Chiedi a Filo "quanto fanno 3000 rupie in euro", "50 dollari in sterline" o "quanto fa il 22% di 1480": il conto lo fa Filo, non il modello, e le valute usano il cambio del giorno della Banca centrale europea, per tutte le valute che pubblica. Accanto al risultato trovi di che giorno è il cambio; se la fonte dei cambi non risponde Filo usa cambi indicativi e accanto alla conversione scrive che il cambio non è aggiornato. Vale anche per miglia, libbre, galloni e gradi Fahrenheit, e per i numeri scritti all\'italiana («3.000» è tremila). I risultati escono con poche cifre leggibili, i prezzi con due decimali; un conto che Filo non sa fare, o un numero che si legge in due modi («3,141»), compare come un trattino invece di un risultato inventato.',
+      invoke: 'Chiediglielo a parole nella nuova scheda, nella chat dell\'Editor o nell\'Aiuto di una pagina: tutte e tre hanno i cambi del giorno e la stessa calcolatrice.',
       doesNot: 'Per una valuta che la Banca centrale europea non pubblica, Filo cerca il cambio sul web e ti dice da dove l\'ha preso.',
     },
     {

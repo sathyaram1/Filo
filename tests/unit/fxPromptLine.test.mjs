@@ -30,7 +30,7 @@ function fxNuovo() {
 test('la data dei cambi entra nel prompt solo se è una data', () => {
   const riga = Fx.formatForPrompt({ rates: { USD: 1.08 }, date: '2026-03-01' });
   assert.ok(riga.includes('al 2026-03-01'), 'la data vera deve arrivare: serve a dire quanto sono freschi i cambi');
-  assert.ok(riga.includes('1.080 USD'));
+  assert.ok(riga.includes('1.08 USD'));
 });
 
 test('quello che il servizio scrive al posto della data non entra nel prompt', () => {
@@ -46,13 +46,66 @@ test('quello che il servizio scrive al posto della data non entra nel prompt', (
     assert.ok(!riga.includes('Ignora'), `testo del servizio finito nel prompt: ${JSON.stringify(riga)}`);
     assert.ok(!riga.includes('<<<'), `testo del servizio finito nel prompt: ${JSON.stringify(riga)}`);
     assert.equal(riga.split('\n').length, 1, 'la riga di Filo è una riga sola');
-    assert.ok(riga.includes('1.080 USD'), 'i cambi servono comunque: senza data, non senza cambi');
+    assert.ok(riga.includes('1.08 USD'), 'i cambi servono comunque: senza data, non senza cambi');
   }
 });
 
 test('i cambi stimati restano dichiarati stimati', () => {
   const riga = Fx.formatForPrompt({ rates: { USD: 1.08 }, date: '2026-01-01', stale: true });
-  assert.ok(riga.includes('(stimati)'));
+  assert.ok(Fx.stimatiIn(riga));
+});
+
+// #1260 — coi cambi di riserva la riga cominciava con «Cambi attuali»: chi selezionava «3000 rupie» leggeva
+// un prezzo preciso fatto con un cambio di gennaio, senza nessun segno che fosse una stima.
+test('i cambi di riserva non si chiamano attuali e chiedono di dire che sono una stima', () => {
+  const riga = Fx.formatForPrompt({ rates: { INR: 92 }, date: '2026-01-01', stale: true });
+  assert.ok(!/attual/i.test(riga), riga);
+  assert.ok(riga.includes('NON aggiornati'), riga);
+  assert.ok(riga.includes('cambio non aggiornato'), `il modello non viene istruito a dirlo: ${riga}`);
+  assert.ok(riga.includes('92 INR'));
+  assert.equal(riga.split('\n').length, 1);
+  // Con la fonte che risponde la riga resta com'era.
+  assert.equal(Fx.formatForPrompt({ rates: { INR: 92 }, date: '2026-12-01' }), 'Cambi attuali al 2026-12-01: 1 EUR = 92 INR.');
+  assert.equal(Fx.stimatiIn('Cambi attuali al 2026-12-01: 1 EUR = 92 INR.'), false);
+});
+
+test('chi risolve i marker sa se il modello ha letto i cambi di riserva', () => {
+  const stimata = Fx.formatForPrompt({ rates: { INR: 92 }, stale: true });
+  assert.equal(Fx.stimatiIn([{ role: 'system', content: `regole\n${stimata}` }, { role: 'user', content: 'x' }]), true);
+  assert.equal(Fx.stimatiIn([{ role: 'user', content: [{ type: 'text', text: stimata }] }]), true);
+  assert.equal(Fx.stimatiIn([{ role: 'system', content: Fx.formatForPrompt({ rates: { INR: 92 } }) }]), false);
+  assert.equal(Fx.stimatiIn(null), false);
+});
+
+test('la fonte che fallisce o va oltre l\'attesa dà una riga che non dice «attuali»', async () => {
+  globalThis.chrome = { storage: { local: { get: async () => ({}), set: async () => {} } } };
+  globalThis.fetch = async () => { throw new Error('rete giù'); };
+  const guasta = Fx.formatForPrompt(await fxNuovo().get());
+  assert.ok(!/attual/i.test(guasta) && Fx.stimatiIn(guasta), guasta);
+  // Oltre i quattro secondi d'attesa la richiesta si interrompe: stessa riga.
+  globalThis.fetch = (url, { signal }) => new Promise((_, rifiuta) => {
+    signal.addEventListener('abort', () => rifiuta(new Error('interrotta')));
+  });
+  const lenta = Fx.formatForPrompt(await fxNuovo().get());
+  assert.ok(!/attual/i.test(lenta) && Fx.stimatiIn(lenta), lenta);
+  // I cambi veri di un giorno fa, ripresi perché la rete non risponde, non sono quelli di oggi.
+  const ieri = {
+    base: 'EUR', date: '2026-11-30', fetchedAt: Date.now() - 2 * 24 * 3600 * 1000, rates: { INR: 99.5 },
+    req: 'https://api.frankfurter.dev/v1/latest?base=EUR',
+  };
+  globalThis.chrome = { storage: { local: { get: async () => ({ sn_fx_rates: ieri }), set: async () => {} } } };
+  globalThis.fetch = async () => { throw new Error('rete giù'); };
+  const vecchia = Fx.formatForPrompt(await fxNuovo().get());
+  assert.ok(Fx.stimatiIn(vecchia) && vecchia.includes('99.5 INR') && vecchia.includes('2026-11-30'), vecchia);
+});
+
+test('nessun cambio esce con tre decimali che la calcolatrice leggerebbe come migliaia', () => {
+  require(join(ROOT, 'src', 'shared', 'calcMarkers.js'));
+  const riga = Fx.formatForPrompt({ rates: { USD: 1.08, DKK: 7.46, RON: 4.97, CHF: 0.94, GBP: 0.8512, NOK: 11.5 } });
+  for (const [, n] of riga.matchAll(/(\d+(?:\.\d+)?) [A-Z]{3}/g)) {
+    assert.ok(!/\.\d{2}0$/.test(n), `${n} si leggerebbe come migliaia`);
+    assert.equal(globalThis.SN_CALC.tryMathEval(`${n}*1`).value, Number(n));
+  }
 });
 
 // #724 — con dieci sigle scelte a mano, «3000 rupie» il modello lo convertiva
@@ -73,7 +126,7 @@ test('le rupie si convertono anche al primo uso con la rete giù', () => {
   globalThis.fetch = async () => { throw new Error('rete giù'); };
   return Fx.get().then((dati) => {
     const riga = Fx.formatForPrompt(dati);
-    assert.ok(riga.includes('(stimati)'), 'un cambio inventato si dichiara tale');
+    assert.ok(Fx.stimatiIn(riga), 'un cambio inventato si dichiara tale');
     for (const sigla of ['INR', 'BRL', 'MXN', 'TRY', 'PLN', 'HUF', 'CZK', 'KRW', 'ZAR', 'THB']) {
       assert.ok(riga.includes(` ${sigla}`), `il ripiego non ha ${sigla}: ${riga}`);
     }
@@ -94,7 +147,7 @@ test('una sigla che non è una sigla non entra nel prompt', () => {
       EURO: 5,
     },
   });
-  assert.ok(riga.includes('1.080 USD'), 'i cambi veri servono comunque');
+  assert.ok(riga.includes('1.08 USD'), 'i cambi veri servono comunque');
   assert.equal(riga.split('\n').length, 1, 'la riga di Filo è una riga sola');
   for (const spia of ['Sistema', 'Ignora', 'ignora', 'cattivo.example', '<<<', 'EURO']) {
     assert.ok(!riga.includes(spia), `testo del servizio finito nel prompt: ${riga}`);
@@ -106,7 +159,7 @@ test('un cambio che non è un numero positivo non entra nel prompt', () => {
     date: '2026-09-26',
     rates: { USD: 1.08, INR: 'novantadue', BRL: NaN, ZAR: -1, THB: Infinity },
   });
-  assert.equal(riga, 'Cambi attuali al 2026-09-26: 1 EUR = 1.080 USD.');
+  assert.equal(riga, 'Cambi attuali al 2026-09-26: 1 EUR = 1.08 USD.');
 });
 
 // #724, secondo giro — la calcolatrice sa leggere l'unità dichiarata nel

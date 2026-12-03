@@ -1,0 +1,216 @@
+// #1801 (#1260, #724.5) — i conti in tutte le chat: l'Aiuto della pagina e la chat dell'editor ricevono i cambi del
+// giorno e mostrano il numero calcolato da Filo, non il marker; un marker che Filo non sa calcolare non arriva mai
+// grezzo; con la fonte dei cambi che non risponde la conversione dice che il cambio non è aggiornato. Modelli finti.
+
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test, expect } from './fixtures/electron.mjs';
+import { paginaDellAiuto } from './helpers/riquadri.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { apriAiuto, chiediAllAiuto } from './helpers/strumentiEditor.mjs';
+
+const SHOTS = join(resolve(dirname(fileURLToPath(import.meta.url))), '.shots');
+
+// Il modello finto dell'Aiuto converte solo se nelle istruzioni ha i cambi del giorno e la regola del marker:
+// senza, risponde a memoria come faceva prima.
+async function aiutoFinto(app) {
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.HELP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.SN_FX.get = async () => ({ base: 'EUR', date: '2026-12-02', rates: { INR: 100, USD: 1.1 } });
+    const risposta = async ({ attempts, messages, onDelta }) => {
+      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
+      const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
+      if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: '{}' };
+      const sa = sistema.includes('CAMBI:') && sistema.includes(' 100 INR') && sistema.includes('[[calc: X/<tasso> | eur]]');
+      const text = JSON.stringify({
+        text: sa ? '3000 rupie sono circa [[calc: 3000/100 | eur]] €, al cambio del 2 dicembre.' : '3000 rupie sono circa 33 euro, al cambio del 2 dicembre.',
+        status: 'done',
+      });
+      try { onDelta && onDelta(text); } catch (_) {}
+      return { ...base, text };
+    };
+    globalThis.SN_PROVIDERS.completeWithFallback = risposta;
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = risposta;
+  });
+}
+
+test('l\'Aiuto della pagina converte coi cambi del giorno e il conto lo fa Filo', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app);
+  const sito = await testServer.openReady(openTab, '<!doctype html><title>Negozio</title><h1>Tè, 3000 rupie</h1>');
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
+  const aiuto = await paginaDellAiuto(app, sito);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
+  const t0 = Date.now();
+  await aiuto.fill('.sn-sidebar-input textarea', 'quanto fanno 3000 rupie in euro?');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  const bolla = aiuto.locator('.sn-sidebar-msg-assistant', { hasText: 'al cambio del 2 dicembre' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  console.log(`[misura] Aiuto con i cambi: risposta in ${Date.now() - t0} ms`);
+  await expect(bolla).toContainText('3000 rupie sono circa 30,00 €');
+  await expect(aiuto.locator('.sn-sidebar')).not.toContainText('[[calc');
+  try { await aiuto.locator('.sn-sidebar').screenshot({ path: join(SHOTS, 'conti-aiuto-pagina.png') }); } catch (_) {}
+});
+
+test('la chat dell\'editor converte coi cambi del giorno e il conto lo fa Filo', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await aiutoFinto(app);
+  const editor = await openTab('filo://editor/editor.html');
+  await editor.waitForSelector('#doc');
+  await apriAiuto(app, editor);
+  await chiediAllAiuto(editor, 'quanto fanno 3000 rupie in euro?');
+  const bolla = editor.locator('.sn-sidebar-msg-assistant', { hasText: 'al cambio del 2 dicembre' });
+  await expect(bolla).toBeVisible({ timeout: 20_000 });
+  await expect(bolla).toContainText('3000 rupie sono circa 30,00 €');
+  await expect(editor.locator('.sn-sidebar')).not.toContainText('[[calc');
+  try { await editor.screenshot({ path: join(SHOTS, 'conti-chat-editor.png') }); } catch (_) {}
+});
+
+async function newtabPage(app) {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    const win = app.windows().find((w) => w.url().startsWith('filo://newtab'));
+    if (win) { await win.waitForLoadState('domcontentloaded'); return win; }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('newtab non trovata');
+}
+
+test('nella chat della home un marker che Filo non sa calcolare non arriva grezzo, e i cambi di riserva si dichiarano', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    // La fonte non risponde: i cambi sono quelli di riserva.
+    globalThis.SN_FX.get = async () => ({ base: 'EUR', date: '2026-01-01', rates: { INR: 92 }, stale: true });
+    globalThis.__vistoInStreaming = '';
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
+      const pezzi = ['Il conto strano fa [[calc: 3000 rupie / boh]] e ', '3000 rupie sono [[calc: 3000/92 | eur]] €', ' più o meno.'];
+      for (const p of pezzi) {
+        try { onDelta && onDelta(p); } catch (_) {}
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      return { text: pezzi.join(''), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+    };
+  });
+  await page.locator('#input').fill('quanto fanno 3000 rupie?');
+  await page.locator('#sendBtn').click();
+
+  // Mentre scorre la bolla non mostra mai il marker, e la nota sui cambi c'è già.
+  await expect.poll(() => page.evaluate(() => document.querySelector('.dash-bubble-streaming')?.textContent || ''),
+    { timeout: 8_000, intervals: [50] }).toContain('cambio non aggiornato');
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'più o meno' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toContainText('Il conto strano fa — e 3000 rupie sono 32,61 € (stima, cambio non aggiornato) più o meno.');
+  await expect(page.locator('.dash-bubbles, body').first()).not.toContainText('[[calc');
+});
+
+test('una risposta salvata prima, col marker rimasto grezzo, si rilegge col conto fatto', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const ora = new Date();
+  const ts = (min) => new Date(ora.getTime() - (10 - min) * 60_000).toISOString();
+  await app.evaluate(async (_e, ts) => {
+    const E = globalThis.SN_FILO_EVENTI;
+    const qui = await globalThis.SN_IL_FILO.dispositivo();
+    const ev = [
+      E.crea(E.TIPI.CHAT_APERTA, { chat: 'vecchia' }, { ts: ts[0], dispositivo: qui }),
+      E.crea(E.TIPI.MESSAGGIO, { chat: 'vecchia', msg: { role: 'user', text: 'un milione di rupie in euro?' } }, { ts: ts[0], dispositivo: qui, autore: 'utente' }),
+      E.crea(E.TIPI.MESSAGGIO, { chat: 'vecchia', msg: { role: 'filo', text: 'Sono [[calc: 1,000,000/92.3 | eur]] euro, e [[calc: boh]] di commissione.' } }, { ts: ts[1], dispositivo: qui, autore: 'filo' }),
+      E.crea(E.TIPI.CHAT_CHIUSA, { chat: 'vecchia' }, { ts: ts[1], dispositivo: qui }),
+    ];
+    await globalThis.SN_IL_FILO.importa(ev.map(E.riga).join(''));
+  }, [ts(0), ts(1)]);
+  const page = await openTab('filo://newtab/');
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'di commissione' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toHaveText('Sono 10.834,24 euro, e — di commissione.');
+});
+
+test('con la fonte dei cambi bloccata la spiegazione di «3000 rupie» dice che il cambio non è aggiornato', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.EXPLAIN]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    // La fonte dei cambi non risponde: la rete verso di lei è chiusa (la cartella dati è nuova: niente in memoria).
+    const vera = globalThis.fetch;
+    globalThis.fetch = (url, o) => (String(url).includes('frankfurter')
+      ? Promise.reject(new Error('rete bloccata')) : vera(url, o));
+    globalThis.__promptSpiega = '';
+    const risposta = async ({ attempts, messages }) => {
+      globalThis.__promptSpiega = messages.map((m) => String(m.content || '')).join('\n');
+      return { text: '3000 rupie = circa [[calc: 3000/92 | eur]] €', model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [] };
+    };
+    globalThis.SN_PROVIDERS.completeWithFallback = risposta;
+  });
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px;font:16px sans-serif">
+    <p id="p">Il biglietto costa 3000 rupie.</p></body></html>`);
+  await page.evaluate(() => {
+    const r = document.createRange();
+    r.selectNodeContents(document.querySelector('#p'));
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  });
+  await page.locator('#p').click({ button: 'right' });
+  const menu = menuDi(page).locator('.sn-menu');
+  await expect(menu).toContainText('32,61 € (stima, cambio non aggiornato)', { timeout: 30_000 });
+  await expect(menu).not.toContainText('[[calc');
+  const prompt = await app.evaluate(() => globalThis.__promptSpiega);
+  expect(prompt, 'i cambi di riserva arrivano al modello come «attuali»').not.toContain('Cambi attuali');
+  expect(prompt).toContain('NON aggiornati');
+  try { await menuDi(page).locator('.sn-menu').screenshot({ path: join(SHOTS, 'conti-spiega-cambio-vecchio.png') }); } catch (_) {}
+});
+
+test('«Approfondisci» coi cambi di riserva lo dice già mentre la risposta scorre', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const page = await openTab('filo://newtab/');
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.SN_FX.get = async () => ({ base: 'EUR', date: '2026-01-01', rates: { INR: 92 }, stale: true });
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta }) => {
+      const pezzi = ['3000 rupie indiane sono ', 'circa [[calc: 3000/92 | eur]]', ' € e il resto ', 'della spiegazione.'];
+      for (const p of pezzi) { try { onDelta && onDelta(p); } catch (_) {} await new Promise((r) => setTimeout(r, 400)); }
+      return { text: pezzi.join(''), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+    };
+  });
+  await page.waitForFunction(() => !!window.SN_POPUP?.openStreaming && !!window.SN_CONST, null, { timeout: 8000 });
+  await page.evaluate(() => {
+    window.SN_POPUP.openStreaming({
+      action: window.SN_CONST.ACTIONS.EXPLAIN_DEEP,
+      payload: { selection: '3000 rupie', sentence: 'Il biglietto costa 3000 rupie.' },
+      anchor: { x: 120, y: Math.round(window.innerHeight * 0.35) },
+      title: 'Approfondisci',
+    });
+  });
+  const corpo = page.locator('.sn-popup-body');
+  // A metà risposta, prima che arrivi la fine.
+  await expect.poll(async () => (await corpo.innerText().catch(() => '')), { timeout: 15_000, intervals: [50] })
+    .toMatch(/32,61 € \(stima, cambio non aggiornato\)(?![\s\S]*della spiegazione)/);
+  await expect(corpo).toContainText('della spiegazione.', { timeout: 15_000 });
+  await expect(corpo).toContainText('32,61 € (stima, cambio non aggiornato) e il resto');
+  await expect(corpo).not.toContainText('[[calc');
+});

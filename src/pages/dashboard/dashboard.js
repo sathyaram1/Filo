@@ -1011,7 +1011,9 @@
     Rispondi.ricorda(el, text);
     const conImmagini = Array.isArray(immagini) && immagini.length > 0;
     if (markdown && (text || conImmagini) && self.SN_MARKDOWN) {
-      el.innerHTML = self.SN_MARKDOWN.render(text, { fonti, immagini });
+      // Una risposta salvata prima di #1260 può avere ancora un marker che Filo non aveva saputo calcolare.
+      const conti = self.SN_CALC && text ? self.SN_CALC.resolveCalcMarkers(text) : text;
+      el.innerHTML = self.SN_MARKDOWN.render(conti, { fonti, immagini });
       el.classList.add('dash-bubble-md');
       // La riga «interrotta» la scrive il main dentro la risposta: si legge come nota, non come parole del modello.
       const ultimo = el.lastElementChild;
@@ -1230,8 +1232,10 @@
       const f = globalThis.SN_FONTI_CITATE ? globalThis.SN_FONTI_CITATE.nascondi(t) : String(t || '');
       return globalThis.SN_IMMAGINI_RISPOSTA ? globalThis.SN_IMMAGINI_RISPOSTA.nascondi(f) : f;
     };
+    // Coi cambi di riserva il main lo dice nei delta: la nota sulla conversione c'è già mentre scorre (#1260).
+    let cambiStimati = false;
     const testoGrezzoDelGiro = () => (globalThis.SN_CALC
-      ? globalThis.SN_CALC.resolveCalcMarkers(streamedText, { streaming: true })
+      ? globalThis.SN_CALC.resolveCalcMarkers(streamedText, { streaming: true, cambiStimati })
       : streamedText);
     const testoDelGiro = () => senzaMarcatori(testoGrezzoDelGiro());
     const bollaDellaRisposta = () => {
@@ -1257,6 +1261,7 @@
           if (streamBubble) scriviInDiretta(streamBubble, rispostaPrima);
           return;
         }
+        if (data.cambiStimati === true) cambiStimati = true;
         if (!data.delta || turno.fermato) return;
         turno.fase = 'durante_testo';
         if (!giroIniziato) {
