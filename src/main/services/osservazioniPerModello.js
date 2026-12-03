@@ -1182,7 +1182,7 @@ function salvateTrovateForPrompt(actions) {
       ? 'Per rimetterne una fra le salvate usa scheda(togli_salvata) con l\'id e rimetti true.]\n'
       : 'Nella risposta nomina quelle giuste col titolo così com\'è: sotto la risposta diventano bottoni che le aprono. '
         + 'Per aprirne una adesso usa scheda(apri_salvata) con l\'id; per toglierla dalla lista scheda(togli_salvata) con l\'id.]\n';
-    blocks.push(`[Le pagine ${o.tolte ? 'tolte di recente da «Aperti per dopo»' : 'di «Aperti per dopo»'} ${quali} (${o.trovate} su ${o.totale}).${oltre}${largo} `
+    blocks.push(`[Le pagine ${dove}${quali} (${o.trovate} su ${o.totale}).${oltre}${largo} `
       + cosa
       + E.imbusta({ tipo: 'DATI_PAGINA', testo: righe.join('\n'), conIntestazione: true }));
   }
