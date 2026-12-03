@@ -295,9 +295,7 @@
     const hint = $('sec-visite-hint');
     hint.textContent = text;
     hint.classList.toggle('sn-error', !!isError);
-    hint.classList.add('sn-show');
-    clearTimeout(showVisiteHint._t);
-    showVisiteHint._t = setTimeout(() => hint.classList.remove('sn-show'), 4000);
+    mostraAvviso(hint, 4000);
   }
 
   async function cancellaVisite(btn) {
