@@ -2813,6 +2813,8 @@
     // Quanto resta la pillola col sito che si è preso lo schermo pieno (#1526). Non si spegne: è l'unico segno che
     // quello che si vede non è più Filo. Preferenze → Avanzate e IMPOSTA_PREFERENZA.
     avvisoSchermoPieno: { durataMs: 3000 },
+    // Quanto resta il riquadro con la percentuale dopo Ctrl +/−, Ctrl+rotella, pizzico o la chat (#1284).
+    zoomPagina: { riquadroMs: 2000 },
     // La home (#2372): le lettere che col doppio tocco lanciano un'azione (di serie nessuna, src/shared/doppioTocco.js)
     // e la pausa nello scrivere prima che la ricerca nella colonna porti il filo sul risultato più probabile.
     doppioTocco: { sogliaMs: 350, lettere: [] },
