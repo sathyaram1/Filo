@@ -650,14 +650,15 @@
     return CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).some((p) => !diCortesia(p));
   }
 
-  // Senza vettori il ricordo va per parole, che è una prova debole: servono almeno due parole rare nelle conversazioni
-  // vecchie nello stesso scambio, e vincono gli scambi che ne hanno di più. Una parola che compare in molte
-  // conversazioni («grazie», «perfetto») non distingue niente; una che torna in tutta una conversazione sola (il suo
-  // argomento) sì. Pretenderle tutte no (#868.8): «chiamava», detta una volta in un'altra chat, bloccava il ricordo.
+  // Senza vettori il ricordo va per parole, che è una prova debole: servono almeno due parole della domanda nello stesso
+  // scambio, e un punteggio che le pesa col punteggio della ricerca (SN_CHAT_ARCHIVE.punteggio): una parola diffusa in
+  // molte conversazioni vale poco, ma non si scarta perché torna in una seconda (#1301.1: «il ristorante di Lisbona?»
+  // con un altro ristorante in archivio). Pretenderle tutte no (#868.8): «chiamava», detta in un'altra chat, bloccava.
   // Le parole di cortesia non sono mai l'argomento: rare finché sono state dette una volta sola, ripescherebbero quello
   // scambio a ogni «grazie mille». Fuori le parole che possono esserlo («chiaro» del tema, «accordo», «fine»).
   const MIN_PAROLE_RICORDO = 2;
-  const QUOTA_PAROLA_COMUNE = 0.05;
+  // Due parole di una conversazione sola fanno 2; due che stanno ognuna in metà delle conversazioni stanno sotto.
+  const SOGLIA_PAROLE_RICORDO = 1.2;
   const PAROLE_DI_CORTESIA = new Set([
     'grazie', 'mille', 'tante', 'tantissimo', 'tantissime', 'infinite', 'ringrazio', 'ringraziamo', 'perfetto', 'perfetta',
     'perfetti', 'ottimo', 'ottima', 'benissimo', 'bene', 'okay', 'ciao', 'ciaociao', 'salve', 'prego', 'figurati',
