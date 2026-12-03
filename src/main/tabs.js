@@ -1652,7 +1652,7 @@ class TabManager {
     try { zoom = tab.view.webContents.getZoomLevel() || null; } catch (_) {}
     return this._pilaChiuse().ricorda({
       url,
-      indice: this.tabs.indexOf(tab),
+      indice,
       storia,
       zoom,
       scroll: letturaNota(tab),
