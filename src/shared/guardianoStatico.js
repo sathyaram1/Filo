@@ -649,22 +649,36 @@
     if (/\d/.test(v) && /^[A-Za-z]{2}\d/.test(v) && ibanValido(v)) return 'iban';
     return '';
   }
-  function tagliDi(parola) {
+  // Per ogni parola i conti progressivi (segni, lettere latine, cifre, caratteri che una carta non ha): il conto di un
+  // pezzo è una sottrazione, e i pezzi che non possono avere nessuna forma non si costruiscono (#810.29 giro 1).
+  function misureDi(parola) {
     const ch = [...parola];
-    const tagli = new Set([0, ch.length]);
-    ch.forEach((c, k) => { if (NON_ALNUM.test(c)) { tagli.add(k); tagli.add(k + 1); } });
-    return { ch, tagli: [...tagli].sort((a, b) => a - b) };
+    const m = { w: parola, n: ch.length, off: [0], seg: [0], lat: [0], cif: [0], nc: [0], tagli: [0] };
+    ch.forEach((c, k) => {
+      const segno = NON_ALNUM.test(c);
+      if (segno && m.tagli[m.tagli.length - 1] !== k) m.tagli.push(k);
+      if (segno) m.tagli.push(k + 1);
+      m.off.push(m.off[k] + c.length);
+      m.seg.push(m.seg[k] + (segno ? 1 : 0));
+      m.lat.push(m.lat[k] + (/[A-Za-z]/.test(c) ? 1 : 0));
+      m.cif.push(m.cif[k] + (/\d/.test(c) ? 1 : 0));
+      m.nc.push(m.nc[k] + (/[\d\s-]/.test(c) ? 0 : 1));
+    });
+    if (m.tagli[m.tagli.length - 1] !== ch.length) m.tagli.push(ch.length);
+    return m;
   }
   function pezziScritti(testoScritto) {
     const s = testo(testoScritto);
     const out = raccolta();
     out.push(...segretiNelTesto(s));
     for (const c of candidatiDi(s)) for (const v of c.pezzi) out.push({ valore: v, regola: 'codice' });
-    const parole = [...s.matchAll(/\S+/g)].map((m) => tagliDi(m[0]));
+    const parole = [...s.matchAll(/\S+/g)].map((m) => misureDi(m[0]));
     const metti = (v) => { const regola = formaScritta(v); if (regola) out.push({ valore: v, regola }); };
+    // Ogni forma di formaScritta vuole una lettera latina, o soli cifre e trattini (carta, codice): gli altri si saltano.
+    const puoEssere = (lunghezza, lat, nc) => lunghezza >= 4 && (lat > 0 || nc === 0);
     for (let i = 0; i < parole.length && !out.saturo; i++) {
       const p = parole[i];
-      const intera = p.ch.join('');
+      const intera = p.w;
       metti(intera);
       metti(intera.replace(BORDI, ''));
       // I pezzi di un indirizzo o di una mail non sono valori: le loro impronte direbbero dove l'utente è andato.
@@ -673,24 +687,32 @@
         const a = p.tagli[ia];
         let prima = '';
         let segni = 0;
+        let lat = 0;
+        let cif = 0;
+        let nc = 0;
         let diValore = true;
         for (let j = i; j < parole.length && j < i + MAX_PAROLE_PEZZO; j++) {
           const q = parole[j];
           const da = j === i ? a : 0;
           let fuori = false;
           for (let ib = j === i ? ia + 1 : 1; ib < q.tagli.length; ib++) {
-            const coda = q.ch.slice(da, q.tagli[ib]).join('');
-            const v = prima + coda;
-            const n = segni + [...coda].filter((c) => NON_ALNUM.test(c)).length;
-            if (n > MAX_SEGNI_PEZZO || v.length > (j === i ? MAX_TOKEN : MAX_PEZZO_SPEZZATO)) { fuori = true; break; }
+            const b = q.tagli[ib];
+            const lunghezza = prima.length + q.off[b] - q.off[da];
+            const n = segni + q.seg[b] - q.seg[da];
+            if (n > MAX_SEGNI_PEZZO || lunghezza > (j === i ? MAX_TOKEN : MAX_PEZZO_SPEZZATO)) { fuori = true; break; }
+            if (!puoEssere(lunghezza, lat + q.lat[b] - q.lat[da], nc + q.nc[b] - q.nc[da])) continue;
             // Due parti bastano con una cifra (la password spezzata dove capita); da tre, ogni parte è un gruppo.
-            if (j === i || (j === i + 1 && /\d/.test(v)) || (diValore && parteDiValore(coda))) metti(v);
+            if (j === i || (j === i + 1 && cif + q.cif[b] - q.cif[da] > 0)
+              || (diValore && parteDiValore(q.w.slice(q.off[da], q.off[b])))) metti(prima + q.w.slice(q.off[da], q.off[b]));
           }
-          const resto = q.ch.slice(da).join('');
+          const resto = q.w.slice(q.off[da]);
           diValore = diValore && parteDiValore(resto);
           if (fuori || (j > i && !diValore)) break;
           prima += resto;
-          segni += [...resto].filter((c) => NON_ALNUM.test(c)).length;
+          segni += q.seg[q.n] - q.seg[da];
+          lat += q.lat[q.n] - q.lat[da];
+          cif += q.cif[q.n] - q.cif[da];
+          nc += q.nc[q.n] - q.nc[da];
           if (prima.length > MAX_PEZZO_SPEZZATO) break;
         }
       }
