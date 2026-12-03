@@ -10,7 +10,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 globalThis.self = globalThis;
 for (const f of ['constants.js', 'tasti.js', 'preferences.js']) require(join(ROOT, 'src', 'shared', f));
 
-test('un clic col mouse su «Copia» o «Esci da Filo» della barra, mentre una riga aspetta i tasti, fa la cosa della voce', () => {
+test('r2 un clic col mouse su «Copia» o «Esci da Filo» della barra, mentre una riga aspetta i tasti, fa la cosa della voce', () => {
   const { template } = require(join(ROOT, 'src', 'main', 'menu.js'));
   const { registraTasti } = require(join(ROOT, 'src', 'main', 'shortcuts.js'));
   const mandati = [];
