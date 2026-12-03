@@ -2501,6 +2501,7 @@
     // salva / condividi / cerca / immagini
     buildSavePayload,
     savePage,
+    paginaSalvabile,
     showSaveConfirm,
     saveLink,
     isDownloadableLink,
