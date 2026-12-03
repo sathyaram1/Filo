@@ -168,22 +168,15 @@ test('scaduto da un pezzo: niente suoneria, un bip al minuto, la carta dice da q
   const home = await homeDi(app);
   await registraSuoni(shell);
   // Un timer scaduto 15 minuti fa e mai fermato: oltre i 10 minuti di suoneria, dentro l'ora dei bip.
-  const alle = await app.evaluate(async () => {
+  // Il guardiano delle sveglie la vede al suo giro (5 s) e sveglia home e barra.
+  const ora = await app.evaluate(async () => {
     const da = new Date(Date.now() - 15 * 60000);
     await globalThis.SN_STORAGE.setRaw('filo_timers', [{
       id: 't-vecchio', kind: 'timer', label: 'Pasta', createdAt: da.toISOString(), endsAt: da.toISOString(),
       ringing: true, suonaDa: da.toISOString(),
     }]);
-    require('./handlers').broadcastLiveUpdate?.();
-    return `${String(da.getHours()).padStart(2, '0')}:${String(da.getMinutes()).padStart(2, '0')}`;
-  }).catch(async () => null);
-  const ora = alle || await app.evaluate(async () => {
-    const t = (await globalThis.SN_STORAGE.getRaw('filo_timers', []))[0];
-    const da = new Date(t.suonaDa);
     return `${String(da.getHours()).padStart(2, '0')}:${String(da.getMinutes()).padStart(2, '0')}`;
   });
-  await home.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.FILO_GET_TIMERS }));
-  await shell.evaluate(() => window.filoShell.message({ type: window.SN_MSG.MSG.FILO_GET_TIMERS }));
   const carta = home.locator('#accade .dash-carta[data-tipo="timer"]');
   await expect(carta).toContainText(`scaduto alle ${ora}, non fermato`, { timeout: 10_000 });
   await expect(carta, 'calmata, la carta non pulsa più').not.toHaveAttribute('data-suona', '1');
