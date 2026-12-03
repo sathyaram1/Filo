@@ -32,7 +32,7 @@
     const chiesto = detto(action && action.tono);
     const salvato = suoneria ? s.timerRingtone : n.sound;
     const tono = chiesto ? P.tonoDa(chiesto) : (P.TONI_ETICHETTE[salvato] ? salvato : 'default');
-    if (!tono) return { rifiuto: `il tono «${eco(chiesto)}» non c'è: si sceglie fra standard, delicata, urgente e carillon` };
+    if (!tono) return { rifiuto: `il tono «${eco(chiesto)}» non c'è: si sceglie fra ${Object.values(P.TONI_ETICHETTE).map((x) => x.toLowerCase()).join(', ')}` };
     const volume = volumeDa(suoneria ? s.timerRingtoneVolume : n.soundVolume);
     return { tono, volume, etichetta: P.TONI_ETICHETTE[tono], suoneria, acceso: suoneria || n.soundEnabled === true };
   }
