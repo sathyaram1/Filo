@@ -65,10 +65,11 @@ function daCattura(img) {
 
 class AnteprimeSchede {
   // manager: il TabManager della finestra. suNuova(id, dato): un'anteprima pronta, da portare alla carta.
-  constructor(manager, { suNuova = () => {}, suTolte = () => {}, ripresa = RIPRESA, segui = SEGUI, giro = GIRO, passo = PASSO, quiete = QUIETE, ritenta = RITENTA, tettoDisegno = TETTO_DISEGNO } = {}) {
+  constructor(manager, { suNuova = () => {}, suTolte = () => {}, suSvuotate = () => {}, ripresa = RIPRESA, segui = SEGUI, giro = GIRO, passo = PASSO, quiete = QUIETE, ritenta = RITENTA, tettoDisegno = TETTO_DISEGNO } = {}) {
     this.m = manager;
     this.suNuova = suNuova;
     this.suTolte = suTolte;
+    this.suSvuotate = suSvuotate;
     this.ripresa = ripresa;
     this.ritenta = ritenta;
     this.tettoDisegno = tettoDisegno;
