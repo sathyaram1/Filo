@@ -105,6 +105,8 @@
   let testoDaFuori = false;
   // #592.12 — nel campo c'è la richiesta di un suggerimento: all'Invio parte come testo del modello, mai come comando.
   let testoDelModello = false;
+  // Svuotato e riportato con Annulla, il campo torna del modello: si tengono le impronte, non i testi.
+  const richiesteDelModello = new Set();
   // #892.5 — svuotato e riportato con Annulla, un testo incollato lo resta: la regola è dell'Aiuto e della home insieme.
   const testiDiAltri = self.SN_TESTO_DI_ALTRI.crea();
   const ricordaDaFuori = (s) => testiDiAltri.ricorda(s);
