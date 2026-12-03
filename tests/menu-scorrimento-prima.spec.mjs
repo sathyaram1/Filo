@@ -37,7 +37,12 @@ test('una pagina di Filo appena scorsa: il menu aperto resta, e si chiude allo s
   await expect(menu.voce(VOCE).first()).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 
+  // La pagina che scorre da sola, senza un gesto dell'utente, lo lascia aperto (#2798.1).
   await page.evaluate(() => window.scrollBy({ top: 200, behavior: 'instant' }));
+  await fotogrammi(page);
+  await expect(menu.voce(VOCE).first()).toBeVisible();
+
+  await scorriDaUtente(page);
   await expect(menu.principale).toHaveCount(0);
 });
 
