@@ -415,10 +415,11 @@ async function azioneCartaHome(action, { sender, chatId }) {
   return { executed: true, kept: true, output: rimostrata ? { ...dove, voce: CH.titoloDi(voce), mostrata: true } : dove };
 }
 
-// #1803 — la barra dei siti: la stessa mossa dei gesti della home, dallo stesso servizio.
+// #1803, #2711 — i collegamenti della griglia delle app: la stessa mossa dei gesti della home, dallo stesso servizio.
 async function azioneBarraSiti(action, { sender }) {
-  const { cambiate, impostazioni, ...esito } = await require('../barraSiti').daChat(action);
+  const { cambiate, impostazioni, carte, ...esito } = await require('../barraSiti').daChat(action);
   if (cambiate) annunciaBarraSiti(cambiate, sender);
+  if (carte) annunciaCarteHome(carte, sender);
   if (impostazioni) await applySettingsUpdate(impostazioni);
   return esito;
 }
