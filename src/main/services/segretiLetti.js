@@ -330,6 +330,7 @@ function tieni(chiave, voce, desde = 0) {
   while (immessi.size > 1 && (immessi.size > MAX_IMMESSI || caratteriImmessi > MAX_CARATTERI_IMMESSI)) {
     const [k, v] = immessi.entries().next().value;
     immessi.delete(k);
+    calcolati.delete(k);
     caratteriImmessi -= v.testo.length;
   }
   // Quello che una lettura ha messo da parte mentre il testo era in viaggio si toglie adesso.
