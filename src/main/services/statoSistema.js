@@ -1216,6 +1216,7 @@ module.exports = {
   interfacciaDaRoute,
   portaDaNetworksetup,
   tipoDaPortaMac,
+  portaFisicaMac,
   ssidDaIpconfig,
   bluetoothDaDefaults,
   volumeDaOsascript,
