@@ -693,15 +693,19 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     } catch (_) { return false; }
   }
 
+  // Uno scatto, un passo dei tasti, per la porta unica: nell'editor scala il foglio, non la finestra (#686.2).
   function passoModalita(deltaY) {
-    const dir = deltaY < 0 ? 1 : -1; // rotella su = zoom in
-    setLevel(letturaLivello() + dir * ZOOM_STEP);
+    if (!deltaY) return;
+    eseguiZoom({ verso: deltaY < 0 ? 'in' : 'out' });
   }
 
-  // ~0.005/unità: un notch di rotella (deltaY≈100) vale un passo di Ctrl +/-,
-  // e il pinch del trackpad (delta piccoli) resta fluido.
-  function ctrlRotella(deltaY) {
-    setLevel(letturaLivello() - deltaY * 0.005);
+  // `scatto` in unità di scatto (src/shared/zoomPagina.js): 100 è un passo dei tasti.
+  function ctrlRotella(scatto) {
+    setLevel(Z ? Z.livelloDopoRotella(letturaLivello(), scatto) : letturaLivello() - scatto * ZOOM_STEP / 100);
+  }
+
+  function fattore() {
+    try { return webFrame.getZoomFactor(); } catch (_) { return 1; }
   }
 
   function pageHandlesZoom() {
