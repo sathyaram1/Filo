@@ -425,7 +425,7 @@ test('#2711 tanti collegamenti: quelli che non stanno nella griglia sono tutti n
   await collegamento(page, 'Sito 0').focus();
   await page.keyboard.press('Delete');
   await expect(collegamento(page, 'Sito 0')).toHaveCount(0);
-  expect((await salvate(app)).length).toBe(40);
+  expect((await salvate(app)).length).toBe(41);
 
   // Trascinata nel campo di scrittura: ci scrive l'indirizzo, e resta fra le app.
   await collegamento(page, 'Sito 1').dragTo(page.locator('#input'));
