@@ -299,7 +299,7 @@
     for (const m of messaggi) delete m._punti;
     const perUrl = new Map();
     for (const p of Array.isArray(pagine) ? pagine : []) {
-      if (!p || !p.url || !contiene(`${p.titolo || ''} ${p.url}`, ts, largo)) continue;
+      if (!p || !p.url || !contiene(`${p.titolo || ''} ${p.url}`)) continue;
       const prima = perUrl.get(p.url);
       if (!prima || ms(p.ts) > ms(prima.ts)) {
         perUrl.set(p.url, {
