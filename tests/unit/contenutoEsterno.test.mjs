@@ -223,7 +223,6 @@ test('la busta non sparisce quando il contenuto è vuoto', () => {
     explainDeep: PROMPTS.explainDeep({ selection: '', sentence: '' }),
     spellcheckErrori: PROMPTS.spellcheckErrori({}),
     spellcheckSuggerimenti: PROMPTS.spellcheckSuggerimenti({}),
-    categorize: PROMPTS.categorize({ url: '', title: '', description: '', excerpt: '', existing: [] }),
     explainLink: PROMPTS.explainLink({ url: '' }),
     turno: PROMPTS.turnoAutomaticoAiuto({ nota: 'ho fatto', dati: { elementoPagina: {} } }),
   };
