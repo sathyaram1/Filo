@@ -20,6 +20,11 @@ const SCORRI_AL_PROSSIMO_MENU = `(() => {
   SN_MENU.open = (o) => { SN_MENU.open = apri; window.scrollTo({ top: 400, behavior: 'instant' }); return apri(o); };
   return true;
 })()`;
+// Lo scorrimento dell'utente ha un gesto davanti (#2798.1): la rotella, poi la pagina che si sposta.
+const scorriDaUtente = (page) => page.evaluate(() => {
+  window.dispatchEvent(new WheelEvent('wheel', { deltaY: 200 }));
+  window.scrollBy({ top: 200, behavior: 'instant' });
+});
 
 test('una pagina di Filo appena scorsa: il menu aperto resta, e si chiude allo scorrimento dopo', async ({ openTab }) => {
   const page = await openTab('filo://preferences/preferences.html');
