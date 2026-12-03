@@ -94,6 +94,11 @@ test.describe('nello strato', () => {
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 
     await page.evaluate(() => window.scrollBy({ top: 200, behavior: 'instant' }));
+    await fotogrammi(page);
+    expect((await statoDelloStrato(app)).aperto, 'la pagina che scorre da sola non chiude il menu (#2798.1)').toBe(true);
+
+    await page.mouse.move(900, 500);
+    await page.mouse.wheel(0, 200);
     await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
   });
 });
