@@ -761,6 +761,14 @@ rispondere.
      lavoro. Le note di D-k oltre il loro tetto non si tagliano: il server
      rifiuta col numero. Davanti a ogni rifiuto lo smistamento pubblica
      (passo 4) nominando D-k.
+     D-k può stare anche su una sorella da decidere (#2814.2): ogni «?» di un
+     giro nasce col suo figlio, perché due scelte diverse non viaggino su un
+     lavoro solo, e la stessa scelta detta con altre parole da due critiche si
+     chiude qui. Allora il lavoro di questa non passa a D-k: il server lo
+     archivia (si ritrova, non si cancella), con la riga «D-n chiusa come
+     doppione di D-k, che sta su #N.k». Se quel figlio non si può archiviare
+     (un ramo, o uno stato da cui la routine non archivia) il server rifiuta, e
+     non si chiude niente.
   3. **Il registro risponde.** Se il principio di una domanda chiusa copre il
      caso, risponde lui: l'opzione che il principio indica, e un testo che
      cita il principio e la domanda da cui viene. La domanda si chiude con
