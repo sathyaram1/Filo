@@ -630,9 +630,9 @@
   }
 
   // Quello che l'utente ha scritto e che una pagina può rimettergli davanti come segreto con la sua etichetta («Password:
-  // …»): ogni pezzo da un taglio all'altro (l'inizio, la fine, i due lati di un segno che non è lettera o cifra), anche oltre
-  // gli spazi se ha una cifra (la carta a gruppi, la password spezzata), con la forma che segretiNelTesto legge. Una regola
-  // sola per la sessione e dopo un riavvio (src/main/services/segretiLetti.js, #810.29).
+  // …»): ogni pezzo da un taglio all'altro (l'inizio, la fine, i due lati di un segno che non è lettera o cifra), con la
+  // forma che segretiNelTesto legge. Oltre uno spazio solo fra parti con una cifra o un segno dentro (la carta a gruppi,
+  // la password spezzata), non fra parole. Una regola sola per la sessione e dopo un riavvio (segretiLetti.js, #810.29).
   const BORDI = /^["'«“‘„(]+|[.,;:!?)»”"']+$/g;
   // Un IBAN a gruppi di quattro ne ha nove; una password spezzata da uno spazio sta nella misura delle password.
   const MAX_PAROLE_PEZZO = 10;
@@ -640,6 +640,7 @@
   // Oltre, il pezzo dentro una parola sola resta l'intera parola: tiene limitato il conto su un testo pieno di segni.
   const MAX_SEGNI_PEZZO = 8;
   const NON_ALNUM = /[^\p{L}\p{N}]/u;
+  const parteDiValore = (s) => /\d/.test(s) || NON_ALNUM.test(s.slice(1, -1));
   function formaScritta(v) {
     if (v.length < 4) return '';
     if (sembraPassword(v)) return 'password';
