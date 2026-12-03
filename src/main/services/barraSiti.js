@@ -116,7 +116,7 @@ async function daChat(action) {
   return {
     executed: true,
     kept: true,
-    output: { voci, ...(esito.voce ? { voce: esito.voce.nome } : {}), ...(esito.gia ? { gia: true } : {}), ...(esito.cambiato ? {} : { invariata: true }) },
+    output: { voci, ...(esito.voce ? { voce: esito.voce.nome } : {}), ...(esito.gia ? { gia: true } : {}), ...(esito.nelPiu ? { nelPiu: true } : {}), ...(esito.cambiato ? {} : { invariata: true }) },
     ...(esito.cambiato && tipo !== 'sposta' ? { cambiate: esito.voci } : {}),
     ...(esito.carte ? { carte: esito.carte } : {}),
   };
