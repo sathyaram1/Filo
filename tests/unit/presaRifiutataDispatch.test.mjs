@@ -107,13 +107,14 @@ function giro(casa, port) {
   });
 }
 
-async function conServer(busta, da, prova) {
+async function conServer(busta, da, prova, extra = {}) {
   const base = cartellaTemporanea('filo-presa-rifiutata-');
-  const { srv, consegne, port } = await fintoServer({ busta, da });
+  const { srv, consegne, port } = await fintoServer({ busta, da, ...extra });
   try {
     await prova(await giro(scena(base), port), consegne);
   } finally {
     srv.close();
+    togliCartella(cartellaConsegna(resolve(base, 'casa')));
     togliCartella(base);
   }
 }
