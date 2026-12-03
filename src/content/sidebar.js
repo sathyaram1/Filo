@@ -405,6 +405,7 @@
     ta.addEventListener('pointerdown', (e) => { if (e.isTrusted && collapsed) expand({ ai: false }); });
     ta.addEventListener('input', (e) => { if (collapsed && (e.isTrusted || !ridottoDallUtente)) expand({ ai: false }); });
     ta.addEventListener('input', () => adattaCasella(form, ta));
+    ta.addEventListener('focus', () => adattaCasella(form, ta));
     togliAdattaCasella();
     const suRidimensiona = () => { if (ta.isConnected) adattaCasella(form, ta); };
     window.addEventListener('resize', suRidimensiona);
