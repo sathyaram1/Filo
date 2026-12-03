@@ -992,15 +992,28 @@ function correggiCorrente(collegata) {
   leggiUnaVolta();
 }
 
-// Linux non dà l'avviso del caricatore, ma la sua batteria si legge da file, senza processi.
-function correnteSenzaProcessi() {
-  if (lettoreProve) return null;
-  if (process.platform === 'linux') {
-    const b = batteriaLinux();
-    return b ? b.collegata : null;
+// Linux non dà l'avviso del caricatore, ma la sua batteria si legge da file, senza processi. Windows e macOS il
+// caricatore lo dicono coi loro avvisi (on-ac, on-battery): qui null.
+let batteriaDaFile = () => (lettoreProve || process.platform !== 'linux' ? null : batteriaLinux());
+
+// L'utente fermo davanti alla home vede la batteria scendere (#873.1): su Linux dal file letto a ogni giro dell'attesa,
+// altrove una lettura rada, solo a batteria (il colore della soglia vale solo lì). Gira dentro aspettaRitorno: è la
+// stessa regola che decide quando l'utente non c'è, non una seconda.
+const LETTURA_RADA_MS = 60 * 1000;
+let letturaRadaMs = LETTURA_RADA_MS;
+let ultimaRada = 0;
+function batteriaSenzaUtente() {
+  const prima = stato && stato.batteria;
+  if (!prima) return;
+  const b = batteriaDaFile();
+  if (b) {
+    if (b.collegata !== prima.collegata) correggiCorrente(b.collegata);
+    else if (b.livello !== prima.livello && !schermoBloccato()) ritocca({ ...stato, batteria: { ...prima, livello: b.livello, inCarica: b.inCarica } });
+    return;
   }
-  // Windows e macOS: lo dicono i loro avvisi (on-ac, on-battery).
-  return null;
+  if (prima.collegata || schermoBloccato() || letturaInCorso || Date.now() - ultimaRada < letturaRadaMs) return;
+  ultimaRada = Date.now();
+  letturaDiGuardia().catch(() => {});
 }
 
 function statoInattivita() {
