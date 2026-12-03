@@ -402,10 +402,10 @@
     return { punti, trovate, piene };
   }
 
-  // In testa chi ha il punteggio più alto; a pari punti resta l'ordine di prima.
-  function ordinaPerPunteggio(lista, termini, pagliaioDi, { titoloDi = null } = {}) {
+  // In testa chi ha il punteggio più alto; a pari punti resta l'ordine di prima. Senza `pesi`, misurati su `lista`.
+  function ordinaPerPunteggio(lista, termini, pagliaioDi, { titoloDi = null, pesi: dati = null } = {}) {
     const pagliai = lista.map(pagliaioDi);
-    const pesi = pesiDelleParole(termini, pagliai);
+    const pesi = dati || pesiDelleParole(termini, pagliai);
     return lista
       .map((x, i) => ({ x, i, p: punteggio(pagliai[i], termini, { pesi, titolo: titoloDi ? titoloDi(x) : null }).punti }))
       .sort((a, b) => b.p - a.p || a.i - b.i)
