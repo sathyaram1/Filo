@@ -192,6 +192,12 @@
       const o = a._output || {};
       return aPezzi('↗', ['Aperta ', fra(o.titolo) || '«una pagina salvata»', o.tolta ? ' · tolta da «Aperti per dopo»' : ' · resta in «Aperti per dopo»']);
     },
+    TOGLI_SALVATA: (a) => {
+      const o = a._output || {};
+      const quale = fra(o.titolo || a._titolo) || '«la pagina»';
+      if (o.rimessa) return aPezzi('↺', [o.gia ? 'Era già in «Aperti per dopo» ' : 'Rimessa in «Aperti per dopo» ', quale]);
+      return aPezzi('🔖', ['Tolta da «Aperti per dopo» ', quale]);
+    },
     SCHEDE_CHIUSE: (a) => {
       const o = a._output || {};
       const n = Array.isArray(o.schede) ? o.schede.length : 0;
