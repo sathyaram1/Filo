@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-for (const m of ['feedback', 'manageReview']) require(join(ROOT, 'src', 'shared', `${m}.js`));
+for (const m of ['feedbackStatus', 'feedbackThread', 'manageReview', 'feedback']) require(join(ROOT, 'src', 'shared', `${m}.js`));
 const Defaults = require(join(ROOT, 'src', 'main', 'services', 'defaultsStore.js'));
 const MR = globalThis.SN_MANAGE_REVIEW;
 
