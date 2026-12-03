@@ -233,7 +233,8 @@ test('una sveglia che suonava già prima dell’aggiornamento prende un inizio f
   await new Promise((r) => setTimeout(r, 20));
   const [ancora] = await M.gcTimers();
   assert.equal(ancora.suonaDa, s.suonaDa, 'un giro dopo l’inizio non si sposta');
-  const S = globalThis.SN_SUONERIA_TEMPI || (require(join(ROOT, 'src', 'shared', 'suoneriaTempi.js')), globalThis.SN_SUONERIA_TEMPI);
+  require(join(root, 'src', 'shared', 'suoneriaTempi.js'));
+  const S = globalThis.SN_SUONERIA_TEMPI;
   const fra11 = inizio + 11 * 60_000;
   assert.notEqual(S.faseDi([ancora], fra11).fase, 'suona', 'dopo dieci minuti la suoneria si calma');
 });
