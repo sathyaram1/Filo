@@ -632,62 +632,19 @@ test('spenta in Preferenze la descrizione di screenshot e immagini, lo screensho
   expect((await mandato(app)).filter((m) => m.testo.includes('image_url')).length).toBe(1);
 });
 
-// #1545, #1274.1 — due funzioni facoltative che partono da sole, la categoria delle pagine salvate e il nome dei file
-// scaricati: da una pagina delicata la prima manda solo il tipo, la seconda niente.
+// #1274.1 — il nome dei file scaricati, che parte da solo: da una pagina delicata niente. (La categoria delle pagine
+// salvate, l'altra funzione di #1545, non c'è più: #979.)
 const DALLE_PREFERENZE = { tab: { id: 5, url: 'filo://preferences/preferences.html' }, url: 'filo://preferences/preferences.html' };
 const impostaDaFilo = (app, settings) => app.evaluate(async ({}, { s, da }) => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: s }, da), { s: settings, da: DALLE_PREFERENZE });
-const categorizzazioni = async (app) => (await mandato(app)).filter((m) => m.testo.includes('Categorizza'));
 
-test('salvata per dopo con le categorie accese: di una pagina di posta al modello va il tipo, di una qualunque titolo e testo', async ({ app }) => {
+test('salvata per dopo con l\'interruttore delle categorie rimasto acceso da prima: al modello non parte niente', async ({ app }) => {
   await modelliFinti(app);
   await impostaDaFilo(app, { featureFlags: { categorize: true } });
-  await livelloPrivacy(app, 'delicate');
   const salva = (page) => app.evaluate(async ({}, p) => globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.SAVE_PAGE, page: p }), page);
-  await salva({ url: 'https://mail.google.com/mail/u/0/#inbox', title: 'Posta in arrivo (3) - mario.rossi@gmail.com', description: '', excerpt: SEGRETO });
-  await expect.poll(async () => (await categorizzazioni(app)).length, { timeout: 8000 }).toBe(1);
-  const [posta] = await categorizzazioni(app);
-  expect(posta.testo).toContain('posta');
-  for (const segreto of ['mail.google.com', 'mario.rossi', 'Posta in arrivo', '12.345,67']) expect(posta.testo).not.toContain(segreto);
-
-  await salva({ url: 'https://it.wikipedia.org/wiki/Gatto', title: 'Gatto - Wikipedia', description: '', excerpt: 'Il gatto domestico' });
-  await expect.poll(async () => (await categorizzazioni(app)).length, { timeout: 8000 }).toBe(2);
-  const normale = (await categorizzazioni(app))[1];
-  expect(normale.testo).toContain('Gatto - Wikipedia');
-  expect(normale.testo).toContain('Il gatto domestico');
-});
-
-// Il segno dell'incognito arriva davvero dalla finestra: lo stesso salvataggio, dal tasto destro della scheda, nelle due finestre.
-test('salvata per dopo da una finestra in incognito con le categorie accese, al modello non parte niente; da una normale sì', async ({ app, shell, testServer }) => {
-  await modelliFinti(app);
-  await impostaDaFilo(app, { featureFlags: { categorize: true } });
-  await shell.evaluate(() => window.filoShell.openIncognito());
-  await expect.poll(() => app.evaluate(({ BrowserWindow }) =>
-    !!BrowserWindow.getAllWindows().find((w) => w._filoIncognito && w._filoTabs)), { timeout: 15_000 }).toBe(true);
-  const url = testServer.html('<!doctype html><title>Ricetta del pane</title><body><p>Farina, acqua e lievito madre.</p></body>', { pubblico: true });
-  const salvaDa = (incognito) => app.evaluate(async ({ BrowserWindow }, { url, incognito }) => {
-    const tm = BrowserWindow.getAllWindows().find((w) => !!w._filoIncognito === incognito && w._filoTabs)._filoTabs;
-    const id = tm.openTab(url);
-    const t0 = Date.now();
-    let tab = null;
-    while (Date.now() - t0 < 10_000) {
-      tab = tm.tabs.find((t) => t.id === id);
-      const pronta = tab && tab.view && await tab.view.webContents.executeJavaScript(
-        'document.documentElement.dataset.filoContentReady === "1"').catch(() => false);
-      if (pronta) break;
-      await new Promise((r) => setTimeout(r, 100));
-    }
-    const code = `chrome.runtime.sendMessage({ type: 'save_page', page: { url: location.href, title: document.title, description: '', excerpt: document.body.innerText } })`;
-    const res = await tab.view.webContents.executeJavaScriptInIsolatedWorld(999, [{ code }], true);
-    return Boolean(res && res.ok);
-  }, { url, incognito });
-
-  expect(await salvaDa(true)).toBe(true);
-  await new Promise((r) => setTimeout(r, 2500));
-  expect(await categorizzazioni(app)).toEqual([]);
-
-  expect(await salvaDa(false)).toBe(true);
-  await expect.poll(async () => (await categorizzazioni(app)).length, { timeout: 8000 }).toBe(1);
-  expect((await categorizzazioni(app))[0].testo).toContain('lievito madre');
+  const r = await salva({ url: 'https://it.wikipedia.org/wiki/Gatto', title: 'Gatto - Wikipedia', description: '', excerpt: 'Il gatto domestico' });
+  expect(r.ok).toBe(true);
+  await new Promise((x) => setTimeout(x, 2500));
+  expect((await mandato(app)).filter((m) => m.testo.includes('Gatto'))).toEqual([]);
 });
 
 async function scaricaDa(nome, corpo, { shell, openTab, testServer }) {
