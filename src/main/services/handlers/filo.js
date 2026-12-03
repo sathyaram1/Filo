@@ -857,6 +857,7 @@ module.exports = function register(on, ctx) {
     ok: true, notifications: require('../../updater').conStatoAggiornamento(await FiloMem.listNotifications()),
   })));
   on(MSG.FILO_INSTALLA_AGGIORNAMENTO, soloFilo(async () => require('../../updater').installaAggiornamento()));
+  on(MSG.FILO_ANNULLA_AGGIORNAMENTO, soloFilo(async () => require('../../updater').annullaInstallazione()));
 
   on(MSG.FILO_DISMISS_NOTIFICATION, soloFilo(async (msg) => {
     const list = await FiloMem.dismissNotification(msg.id, { acted: !!msg.acted });
