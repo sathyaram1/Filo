@@ -1610,7 +1610,8 @@
   const composizioni = new WeakMap();
   // Un messaggio riletto dal filo: i file stanno nel testo come righe «File: …» in coda, le foto ancora in memoria a parte.
   function composizioneDalFilo(m, foto) {
-    const righe = String(m.text || '').split('\n');
+    const conRif = self.SN_RIFERIMENTI_CHAT.separa(String(m.text || ''));
+    const righe = conRif.testo.split('\n');
     const file = [];
     while (righe.length && /^File: \S/.test(righe[righe.length - 1])) {
       const p = righe.pop().slice(6).trim();
