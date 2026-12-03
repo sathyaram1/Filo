@@ -18,6 +18,8 @@ Nel payload:
 - `vive`: le altre domande vive (in smistamento, aperte, in lavorazione) su
   quel feedback, provvisorie comprese, ognuna con stato, titolo, problema,
   opzioni, consiglio, `blocca` e `provvisoria`, senza le note per gli agenti;
+  se il feedback è un figlio da decidere, anche quelle dei fratelli che
+  chiedono una decisione nello stesso giro, col loro numero in `sorella`;
   `viveAltre` quante ne restano fuori se sono troppe. Di una riservata, fuori
   dall'ambiente dei riservati, arrivano solo id, stato, `blocca` e
   `provvisoria`, col segno `riservata`: non sai che scelta chiede. Senza il
