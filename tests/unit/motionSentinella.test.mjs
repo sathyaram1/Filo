@@ -195,6 +195,42 @@ test('ogni animazione senza fine è un indicatore d\'attesa che con le animazion
   assert.deepEqual(DECORATIVE.filter((d) => !viste.has(d)).map((d) => `${d.file} ${d.nome}`), [], 'decorative che non esistono più: si tolgono');
 });
 
+// I giri disegnati dal codice (requestAnimationFrame che richiama la sua funzione) in un file che legge il moltiplicatore:
+// la ricerca nei fogli di stile non li vede (#1270). Uno d'attesa rallenta di 2,5 volte a 0 (`|| 2.5`), non si ferma.
+const GIRI_JS = [
+  { file: 'src/pages/dashboard/filo-attesa.js', nome: 'disegna', attesa: true, perche: 'il filo della chat che dice «Filo sta lavorando»' },
+];
+const SEGNO_ATTESA_JS = /\|\|\s*2\.5\b/;
+
+export function giriCheLeggonoIlMoto(js) {
+  if (!/motionFactor\(|prefers-reduced-motion|--sn-motion/.test(js)) return [];
+  const nomi = new Set([...js.matchAll(/requestAnimationFrame\(\s*([A-Za-z_$][\w$]*)\s*\)/g)].map((m) => m[1]));
+  return [...nomi].filter((n) => new RegExp(`function\\s+${n}\\s*\\(|(?:const|let)\\s+${n}\\s*=`).test(js));
+}
+
+test('ogni giro disegnato dal codice che legge il moltiplicatore è classificato, e quelli d\'attesa non si fermano a 0', () => {
+  const rossi = [];
+  const visti = new Set();
+  for (const p of fileSotto(SRC)) {
+    if (!/\.m?js$/.test(p)) continue;
+    const rel = relative(ROOT, p).split('\\').join('/');
+    const js = readFileSync(p, 'utf8');
+    for (const nome of giriCheLeggonoIlMoto(js)) {
+      const voce = GIRI_JS.find((g) => g.file === rel && g.nome === nome);
+      if (!voce) { rossi.push(`${rel}  ${nome}: non classificato`); continue; }
+      visti.add(voce);
+      if (voce.attesa && !SEGNO_ATTESA_JS.test(js)) rossi.push(`${rel}  ${nome}: d'attesa ma senza il rallentamento \`|| 2.5\``);
+    }
+  }
+  assert.deepEqual(rossi, [], 'Un giro che dice «sto lavorando» a 0 rallenta di 2,5 volte; gli altri vanno in GIRI_JS col perché.\n' + rossi.join('\n'));
+  assert.deepEqual(GIRI_JS.filter((g) => !visti.has(g)).map((g) => `${g.file} ${g.nome}`), [], 'giri che non esistono più: si tolgono');
+});
+
+test('la sentinella dei giri vede un giro che si richiama in un file che legge il moltiplicatore', () => {
+  assert.deepEqual(giriCheLeggonoIlMoto('const k = T.motionFactor(document); function gira() { requestAnimationFrame(gira); } requestAnimationFrame(gira);'), ['gira']);
+  assert.deepEqual(giriCheLeggonoIlMoto('function gira() { requestAnimationFrame(gira); }'), []);
+});
+
 test('col movimento ridotto del sistema nessun indicatore d\'attesa si ferma', () => {
   const rossi = [];
   for (const p of fileSotto(SRC)) {
