@@ -914,11 +914,24 @@
     } else if (type === 'APRI_FILE' && (a.path || a.url)) {
       const url = a.url || a.path;
       if (/^https?:/.test(url)) apriProposta(url, vicino, s.chiedeOk || '');
-    } else if (type === 'CHAT' && a.prompt) {
-      submitMessage(String(a.prompt), { daModello: true });
     } else {
-      submitMessage(String(s.text || ''), { daModello: true });
+      // #592.12 — dietro il bottone il modello può aver scritto altro: la richiesta si legge nel campo prima di partire.
+      richiestaNelCampo(String((type === 'CHAT' && a.prompt) || s.text || ''));
     }
+  }
+  function richiestaNelCampo(testo) {
+    const t = testo.trim();
+    if (!t) return;
+    // La bozza dell'utente resta; lo stesso suggerimento cliccato due volte non si ripete.
+    if (!inputEl.value.includes(t)) {
+      const fine = inputEl.value.length;
+      const spazio = inputEl.value && !/\s$/.test(inputEl.value) ? ' ' : '';
+      inputEl.setRangeText(`${spazio}${t}`, fine, fine, 'end');
+    }
+    testoDelModello = true;
+    inputEl.focus();
+    autoGrowInput();
+    aggiornaTasto();
   }
 
   // ===== Timer, sveglie e avvisi: carte a sinistra (#870) =====
