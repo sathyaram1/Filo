@@ -260,7 +260,7 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
     // In fila: ognuna riscrive l'elenco intero degli avvisi, e due insieme si cancellerebbero a vicenda.
     await tolti;
     if (sparita) await togliCarte((n) => n.action.versione === sparita, { tipi: [PRONTO.tipo] });
-    if (d.avvisa) await avvisaInstallazioneFallita(d.pronto.versione);
+    if (fallita) await avvisaInstallazioneFallita(fallita);
     await riscriviCartaPronto({ modo: base.modo, daSolo: base.automatici || base.chiesta === (base.pronto && base.pronto.versione) });
     return false;
   }
