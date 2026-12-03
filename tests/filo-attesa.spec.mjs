@@ -378,13 +378,40 @@ test('H — con meno movimento il filo ondeggia piano (dice ancora «sto lavoran
   await expect(blocco).toHaveAttribute('data-phase', 'reason', { timeout: 5_000 });
   await page.waitForTimeout(300);
   const d1 = await tratto.getAttribute('d');
-  await page.waitForTimeout(400);
-  expect(await tratto.getAttribute('d')).toBe(d1);
+  // Col movimento ridotto l'onda rallenta, non si ferma: una chat ferma sembrerebbe bloccata (#1270).
+  await expect.poll(() => tratto.getAttribute('d'), { timeout: 2_000 }).not.toBe(d1);
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Calmo.' })).toBeVisible({ timeout: 10_000 });
   // Niente avvolgimento animato: il gomitolo c'è già, e le righe sono già chiuse.
   await expect(blocco).toHaveAttribute('data-filo', 'gomitolo');
   expect(await blocco.locator('.dash-activity-body').evaluate((el) => el.hidden)).toBe(true);
   await ripristina(app);
+});
+
+test('H2 — con le animazioni tolte il filo ondeggia ancora, più lento, prima della prima parola e mentre ragiona; il gomitolo compare già fatto', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configureModel(app);
+  const estetica = (valore) => app.evaluate((_e, v) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_ESTETICA', token: 'motion', valore: v }), valore);
+  expect((await estetica('0')).executed).toBe(true);
+  try {
+    await copione(app, [{ prima: 3_000, pensa: ['Ci penso. ', 'Ancora un momento. ', 'Quasi. ', 'Ecco. '], ogni: 1_200, testo: 'Fermo no.' }]);
+    await page.locator('#input').fill('ciao');
+    await page.locator('#sendBtn').click();
+    const blocco = page.locator('.dash-activity');
+    const tratto = blocco.locator('.dash-activity-filo-tratto');
+    await expect(tratto).toHaveAttribute('d', /^M/, { timeout: 5_000 });
+    const prima = await tratto.getAttribute('d');
+    await expect.poll(() => tratto.getAttribute('d'), { timeout: 2_000 }).not.toBe(prima);
+    await expect(blocco).toHaveAttribute('data-phase', 'reason', { timeout: 8_000 });
+    const ragiona = await tratto.getAttribute('d');
+    await expect.poll(() => tratto.getAttribute('d'), { timeout: 2_000 }).not.toBe(ragiona);
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Fermo no.' })).toBeVisible({ timeout: 15_000 });
+    await expect(blocco).toHaveAttribute('data-filo', 'gomitolo');
+  } finally {
+    await estetica('predefinito');
+    await ripristina(app);
+  }
 });
 
 test('I — chi ferma insistendo (doppio clic, Invio ripetuto o tenuto) ferma e basta: riprendere resta un gesto nuovo', async ({ app, shell }) => {
