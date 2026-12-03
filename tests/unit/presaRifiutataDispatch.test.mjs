@@ -25,8 +25,11 @@ function commit(cwd, file, body) {
   git(cwd, 'commit', '-qm', `add ${file}`);
 }
 
-/** Il server finto: consegna il lavoro `busta` e rifiuta la presa in carico dallo stato `da`, come applyStatus. */
-function fintoServer({ busta, da }) {
+/**
+ * Il server finto: consegna il lavoro `busta` e rifiuta la presa in carico dallo stato `da`, come applyStatus.
+ * `primaPagina`: la prima presa riceve la pagina del gateway (forse arrivata); `no` sostituisce il rifiuto.
+ */
+function fintoServer({ busta, da, primaPagina = false, no = null }) {
   const consegne = [];
   const srv = createServer((req, res) => {
     let corpo = '';
@@ -38,6 +41,14 @@ function fintoServer({ busta, da }) {
       if (req.url.endsWith('/routineDeliver')) {
         const { data = {} } = JSON.parse(corpo || '{}');
         consegne.push(data.status);
+        if (primaPagina && consegne.length === 1) {
+          res.statusCode = 504;
+          return res.end('<html><body>upstream request timeout</body></html>');
+        }
+        if (data.status === 'working' && no) {
+          res.statusCode = 409;
+          return res.end(JSON.stringify({ ok: false, ...no }));
+        }
         if (data.status === 'working' && da !== 'todo') {
           res.statusCode = 409;
           return res.end(JSON.stringify({ ok: false, reason: 'illegal_transition', detail: `${da} → working` }));
