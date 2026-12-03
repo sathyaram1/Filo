@@ -48,10 +48,14 @@ const ultimaDellUtente = (app) => app.evaluate(() => {
 });
 
 async function suggerimenti(app) {
-  const page = await home(app);
+  const prima = await home(app);
   await modelli(app);
+  // Il modello della home scrive i suggerimenti; la home li mostra aprendosi, senza richiamarlo (#869).
+  const r = await prima.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_generate_dashboard', force: true }));
+  expect(r && r.suggestions && r.suggestions.length, 'il modello della home non ha dato suggerimenti').toBeGreaterThan(0);
+  await prima.reload();
+  const page = await home(app);
   const carta = page.locator('.dash-carta[data-tipo="suggerimenti"]');
-  await carta.getByRole('button', { name: 'Aggiorna' }).click();
   await expect(carta.locator('.dash-carta-voce', { hasText: ETICHETTA })).toBeVisible({ timeout: 15_000 });
   return { page, carta };
 }
