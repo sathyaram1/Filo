@@ -260,8 +260,7 @@
     } else if (Number.isInteger(n)) {
       str = String(n);
     } else {
-      // Limita precisione per evitare 0.30000000000000004
-      str = String(parseFloat(n.toPrecision(12)));
+      str = leggibile(n);
     }
     if (str.includes('e') || str.includes('E')) return str.replace('.', ',');
     let [intero, decimali] = str.split('.');
