@@ -1054,6 +1054,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   // Un lotto che smette di dare notizie (la pagina sotto ha cambiato indirizzo a metà) non tiene ferma la domanda.
   const LOTTO_SILENZIO_MS = 120000;
   const scadenzeLotti = new Map();
+  // Un lotto chiuso non riapre segnaposti, se un suo messaggio arriva in ritardo.
+  const lottiChiusi = new Set();
   function rinnovaLotto(lotto) {
     clearTimeout(scadenzeLotti.get(lotto));
     scadenzeLotti.set(lotto, setTimeout(() => {
