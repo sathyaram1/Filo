@@ -48,8 +48,9 @@ async function passata(incognito) {
   for (const id of visti) if (!ringingNow.has(id)) { visti.delete(id); ritiraAvviso(chiaveAvviso(id)); }
   // Vale finché QUALCOSA suona, non solo all'istante della scadenza: un tutto
   // schermo che arriva DOPO ricoprirebbe il pulsante e rimetterebbe il rumore
-  // senza interruttore.
-  if (ringingNow.size) {
+  // senza interruttore. Calmata la suoneria (#1267) il rumore non c'è più: niente finestra forzata né tutto
+  // schermo interrotto, mentre l'avviso e la carta nella home restano.
+  if (ringingNow.size && await siSente(list)) {
     // Con la sola incognito aperta, o su Mac a finestra chiusa (dove Filo resta
     // in funzione), non c'è nessuna finestra che la senta: gliene serve una.
     if (!incognito) { try { require('../window').assicuraFinestraNormale(); } catch (_) {} }
