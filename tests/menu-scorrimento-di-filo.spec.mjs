@@ -72,11 +72,14 @@ test('lo scorrimento col dito sulla chat chiude il menu', async ({ app }) => {
     await chiedi(page, 'scrivimi una risposta lunga');
     await expect(page.getByText('Riga 60 della risposta.')).toBeVisible({ timeout: 15_000 });
     await expect.poll(() => page.locator('#bubbles').evaluate((b) => b.scrollTop)).toBeGreaterThan(50);
-    const { menu, punto } = await tastoDestroNellaChat(page);
+    const { menu } = await tastoDestroNellaChat(page);
     await page.waitForTimeout(300);
     const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
     const prima = await page.locator('#bubbles').evaluate((b) => b.scrollTop);
-    await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(punto.x), y: Math.round(punto.y), yDistance: 200, gestureSourceType: 'touch', speed: 800 });
+    // Il dito sulla chat accanto al menu, che si apre a destra del punto del tasto destro.
+    const r = await page.locator('#bubbles').boundingBox();
+    await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(r.x + 30), y: Math.round(r.y + r.height / 2), yDistance: 200, gestureSourceType: 'touch', speed: 800 });
     expect(await page.locator('#bubbles').evaluate((b) => b.scrollTop)).toBeLessThan(prima);
     await expect(menu.principale).toBeHidden();
   } finally {
