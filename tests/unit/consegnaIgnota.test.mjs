@@ -372,3 +372,54 @@ test('#2810.1 i passaggi di stato chiesti da dispatch dicono il loro esito: rius
   assert.deepEqual(consegnaNonRegistrata('verdetto non registrato', sent).sospesa, sent.sospesa);
   assert.equal(consegnaNonRegistrata('x', { outcome: 'fault', reason: 'network' }).sospesa, '');
 });
+
+// ── #2810.2: la consegna ignota si ricorda fra un lancio e l'altro; il server che l'ha vista partire lo dice ─────────
+
+test('#2810.2 rilancio di una consegna rimasta ignota: un no resta esito ignoto con l\'istruzione di fermarsi, mai «non registrata»', async () => {
+  const fuori = cartellaTemporanea('filo-ignote-2810-2-');
+  const memoriaIgnote = resolve(fuori, 'consegne-ignote.json');
+  const o = (f) => ({ ...opts(f), memoriaIgnote });
+  try {
+    const prima = await deliver('biglietto', 'verdict', { critique: 'y' }, o(fetchFinto([PAGINA])));
+    assert.equal(prima.esitoIgnoto, true);
+    assert.match(testoConsegnaSospesa(prima), /Rilancia lo stesso comando identico una volta/);
+    const f = fetchFinto([GIA_SUPERATA]);
+    const dopo = await deliver('biglietto', 'verdict', { critique: 'y' }, o(f));
+    assert.deepEqual([dopo.outcome, dopo.esitoIgnoto, dopo.daFermare, dopo.ultimoNo], ['fault', true, true, true], JSON.stringify(dopo));
+    assert.equal(f.corpi.length, 1, 'il no non si richiede');
+    const t = testoConsegnaSospesa(dopo);
+    assert.match(t, /^ESITO IGNOTO: questa stessa consegna era rimasta senza esito al lancio di prima, e la risposta di adesso \(illegal_transition: la verifica è già superata/);
+    assert.match(t, /Non rilanciarla ancora[^\n]*Fermati e rilascia il biglietto/);
+    assert.doesNotMatch(t, /NON è (stata )?registrata|RIFIUTAT|Rilancia lo stesso/);
+    // Un'altra consegna non c'entra: il suo no è un rifiuto.
+    const altra = await deliver('biglietto', 'verdict', { critique: 'z' }, o(fetchFinto([GIA_SUPERATA])));
+    assert.equal(altra.outcome, 'refused');
+    // Arrivata la risposta, la consegna si dimentica: un no dopo è di nuovo un rifiuto.
+    assert.equal((await deliver('biglietto', 'verdict', { critique: 'y' }, o(fetchFinto([{ status: 200, body: { ok: true, ripetuta: true } }])))).outcome, 'ok');
+    assert.equal((await deliver('biglietto', 'verdict', { critique: 'y' }, o(fetchFinto([GIA_SUPERATA])))).outcome, 'refused');
+  } finally { togliCartella(fuori); }
+});
+
+test('#2810.2 il server ha visto partire la stessa consegna senza esito: esito ignoto con l\'istruzione di fermarsi, al primo lancio', async () => {
+  const PERSO = { status: 409, body: { ok: false, reason: 'consegna_esito_perso', detail: 'la stessa consegna era partita alle 12:00 UTC e non ha lasciato il suo esito; il no di adesso: illegal_transition: la verifica è già superata' } };
+  const f = fetchFinto([PERSO]);
+  const r = await deliver('biglietto', 'verdict', { critique: 'x' }, opts(f));
+  assert.deepEqual([r.outcome, r.esitoIgnoto, r.daFermare], ['fault', true, true], JSON.stringify(r));
+  assert.equal(f.corpi.length, 1);
+  assert.match(testoConsegnaSospesa(r), /^ESITO IGNOTO: il server ha visto partire questa stessa consegna senza che lasciasse il suo esito \(consegna_esito_perso: /);
+  assert.match(testoConsegnaSospesa(r), /Fermati e rilascia il biglietto/);
+});
+
+test('#2810.2 col comando vero: la critica registrata senza la sua risposta, rilanciata come chiede lo strumento, non esce «rifiutata»', async () => {
+  const casa = casaSulRamo();
+  const { srv, port } = await fintoServer((n) => (n === 1 ? PAGINA : GIA_SUPERATA));
+  try {
+    const prima = await critica(casa, port);
+    assert.match(prima.se, /ESITO IGNOTO/);
+    assert.match(prima.se, /Rilancia lo stesso comando identico/);
+    const dopo = await critica(casa, port);
+    assert.equal(dopo.code, 3, dopo.se);
+    assert.match(ultimaRiga(dopo.se), /ESITO IGNOTO: questa stessa consegna era rimasta senza esito[^\n]*\n[^\n]*Fermati e rilascia il biglietto/);
+    assert.doesNotMatch(dopo.se, /RIFIUTATA|non viene registrata|NON è stata registrata/);
+  } finally { srv.close(); togliCartella(casa); togliCartella(cartellaConsegna(casa)); }
+});

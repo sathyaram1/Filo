@@ -178,6 +178,7 @@ import { cloneDelBiglietto, rilancia } from './lib/worker-nel-clone.mjs';
 import { isRoutineInstance } from './lib/routine-role.mjs';
 import { leaseAtteso } from './lib/lease-atteso.mjs';
 import { letturaMemoria } from './lib/memoria-contenitore.mjs';
+import { consegnaIgnotaPrima, dimenticaConsegnaIgnota, fileConsegneIgnote, ricordaConsegnaIgnota } from './lib/consegne-ignote.mjs';
 
 // La radice del checkout, con lo stesso ripiego di dispatch: i marcatori del
 // giro (biglietto, battito) stanno lì dentro, e chi lavora in una cartella di
@@ -1196,20 +1197,23 @@ export function spedisciPuntaConsegnata(data, opts = {}) {
  * La stessa consegna porta la stessa impronta, anche rilanciando il comando: il server ridà la risposta di una già
  * registrata invece di applicarla due volte (functions/src/routine/consegnaRipetibile.js di filo-security).
  * Una richiesta che può essere arrivata lascia l'esito ignoto finché una risposta non dice com'è andata la stessa
- * consegna (una riuscita): un no o un collegamento mai partito dopo non lo dicono (#2810.1).
+ * consegna (una riuscita): un no o un collegamento mai partito dopo non lo dicono (#2810.1). Vale anche fra un lancio e
+ * l'altro, e quando il server dice di averla vista partire senza esito (#2810.2): lì l'istruzione è fermarsi.
  * @returns {{ outcome:'ok'|'refused'|'fault', reason?, id?, num?, reply?, ripetuta?, esitoIgnoto?, guastoGithub? }}
  */
 export async function deliver(t, intent, data, opts) {
   const o = opts || {};
   const entro = Date.now() + (Number.isFinite(o.tettoConsegnaMs) ? o.tettoConsegnaMs : TETTO_CONSEGNA_MS);
   const consegna = improntaConsegna(t, intent, data || {});
+  const memoria = memoriaIgnote(o);
+  const ignotaPrima = !!consegnaIgnotaPrima(memoria, consegna);
   // Prima delle spinte dichiarate: il pre-push di questa spedizione accoda i commit che conSpinteDichiarate manda.
   const spedita = spedisciPuntaConsegnata(data || {}, opts);
   if (spedita) console.error(spedita);
   const corpo = await conSpinteDichiarate(intent, data || {}, opts);
   const richiesta = { ticket: t, intent, data: corpo, consegna };
   let { status, body, forseArrivata, durataMs } = await call('routineDeliver', richiesta, { ...o, entro });
-  let ignoto = forseArrivata;
+  let ignoto = forseArrivata || ignotaPrima || esitoPersoSulServer(body);
   let attesa = esitoDaAspettare(status, body);
   let aspettatoMs = 0;
   const attese = Array.isArray(o.atteseConsegna) ? o.atteseConsegna : atteseDallAmbiente(process.env.FILO_ROUTINE_ATTESE_MS);
@@ -1222,12 +1226,14 @@ export async function deliver(t, intent, data, opts) {
     await (o.sleep || defaultSleep)(pausa);
     aspettatoMs += pausa;
     ({ status, body, forseArrivata, durataMs } = await call('routineDeliver', richiesta, { ...o, attempts: 1, entro }));
-    ignoto = ignoto || forseArrivata;
+    ignoto = ignoto || forseArrivata || esitoPersoSulServer(body);
     attesa = esitoDaAspettare(status, body);
   }
   const risposta = classifyReply(status, body);
   const sospesa = risposta === 'ok' ? '' : ignoto ? 'ignoto' : attesa;
   const outcome = sospesa === 'ignoto' ? 'fault' : risposta;
+  if (sospesa === 'ignoto') ricordaConsegnaIgnota(memoria, consegna, intent);
+  else if (outcome === 'ok') dimenticaConsegnaIgnota(memoria, consegna);
   if (outcome === 'ok' && body.ripetuta) console.error('Il server aveva già registrato questa stessa consegna: la risposta è quella di allora, niente è stato registrato due volte.');
   return {
     outcome,
@@ -1243,8 +1249,23 @@ export async function deliver(t, intent, data, opts) {
     ...(sospesa === 'ignoto' ? { esitoIgnoto: true } : sospesa === 'github' ? { guastoGithub: true } : {}),
     // L'ultima risposta dice qualcosa (un no, un collegamento mai partito), ma non com'è andata la richiesta di prima.
     ...(sospesa === 'ignoto' && esitoDaAspettare(status, body) !== 'ignoto' ? { ultimaNonDice: true } : {}),
+    // Il no arrivato dopo, che chi lo legge giudica da sé (la presa in carico di dispatch).
+    ...(sospesa === 'ignoto' && risposta === 'refused' ? { ultimoNo: true } : {}),
+    // Già il rilancio, o il server che l'ha vista partire senza esito: un altro lancio darebbe lo stesso.
+    ...(sospesa === 'ignoto' && (ignotaPrima || esitoPersoSulServer(body)) ? { daFermare: true } : {}),
     ...(sospesa ? { attesaS: Math.round(aspettatoMs / 1000) } : {}),
   };
+}
+
+// Il server ha visto partire la stessa consegna, senza che lasciasse il suo esito, e adesso dice no (#2810.2).
+const ESITO_PERSO = 'consegna_esito_perso';
+function esitoPersoSulServer(body) { return String((body && body.reason) || '') === ESITO_PERSO; }
+
+// Accanto ai pezzi della consegna. Nelle prove sul progetto stesso solo se data: due prove con la stessa impronta non
+// si toccano; il comando vero lanciato da una prova su una sua cartella la ha.
+function memoriaIgnote(o) {
+  if (o.memoriaIgnote !== undefined) return o.memoriaIgnote || '';
+  return process.env.NODE_TEST_CONTEXT && ROOT === resolve(fileURLToPath(new URL('..', import.meta.url))) ? '' : fileConsegneIgnote(ROOT);
 }
 
 // Dopo i ritentativi lampo di call(), una consegna dall'esito ignoto o fermata da GitHub si richiede con queste pause
@@ -1315,6 +1336,16 @@ export function testoConsegnaSospesa(r) {
       `GITHUB NON RISPONDE AL SERVER: ${motivo}`,
       `Ho riprovato da solo${dopo}. La consegna NON è registrata, e il tuo commit non c'entra.`,
       `Fermati e dichiara il guasto nel rilascio: --guasto "guasto: github: ${rigaPerGuasto(motivo, 300)}". Il lavoro riprende quando GitHub torna.`,
+    ].join('\n');
+  }
+  if (r.esitoIgnoto && r.daFermare) {
+    const ultima = unaRigaSola([r.reason, r.detail].filter(Boolean).join(': ')) || 'nessuna risposta';
+    const perche = esitoPersoSulServer(r)
+      ? `il server ha visto partire questa stessa consegna senza che lasciasse il suo esito (${ultima})`
+      : `questa stessa consegna era rimasta senza esito al lancio di prima, e la risposta di adesso (${ultima}) può venire proprio da lei, registrata`;
+    return [
+      `ESITO IGNOTO: ${perche}.`,
+      'Non rilanciarla ancora: darebbe la stessa risposta. Fermati e rilascia il biglietto: lo stato vero lo tiene il server, e chi riprende il lavoro parte da lì.',
     ].join('\n');
   }
   if (r.esitoIgnoto) {

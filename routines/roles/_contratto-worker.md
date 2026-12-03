@@ -199,7 +199,8 @@ stesso comando.
   aspettato da solo. Non ritentare a mano in loop: fermati, il lavoro riprende
   quando il canale torna. Due casi hanno la loro ultima riga, e vale quella:
   «ESITO IGNOTO» (rilancia lo stesso comando identico, una volta: il server ridà
-  la risposta di una consegna già registrata) e «GITHUB NON RISPONDE AL SERVER»
+  la risposta di una consegna già registrata; se al rilancio torna, l'ultima
+  riga dice di fermarti) e «GITHUB NON RISPONDE AL SERVER»
   (dichiara il guasto `guasto: github` nel rilascio).
 - **exit 1 con "NESSUN BIGLIETTO"**: il server non è stato nemmeno chiamato, si
   è perso il promemoria del biglietto: non è un guasto né un rifiuto. Ripeti lo
