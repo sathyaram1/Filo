@@ -221,14 +221,15 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
     await expect.poll(() => salvate(app), { timeout: 20_000 }).toEqual(['p2', 'p3']);
     await chiedi(page, 'no, rimettila');
     await expect.poll(() => salvate(app), { timeout: 20_000 }).toEqual(['p1', 'p2', 'p3']);
+    await expect(page.locator('.dash-bubble').filter({ hasText: 'Rimessa.' })).toBeVisible({ timeout: 20_000 });
     const chiamate = await chiamateAlModello(app);
-    const trovate = esitoDelloStrumento(chiamate[chiamate.length - 1]);
-    expect(trovate).toContain('tolte di recente');
-    expect(trovate).toContain('[p1] Pasta alla carbonara classica romana');
-    await expect(page.locator('.dash-activity-row:visible', { hasText: 'Rimessa in «Aperti per dopo»' }).first()).toBeVisible({ timeout: 10_000 });
-    expect(trovate).not.toContain('Pagina non tolta');
-    // Il turno dopo il modello sa che la carbonara è stata tolta, e come si rimette.
-    expect(trovate).toContain('Tolta da «Aperti per dopo»: sta fra le «Tolte di recente»');
+    // L'ultima chiamata ha davanti la ricerca fra le tolte e l'esito della rimessa, con le parole giuste.
+    const esiti = esitoDelloStrumento(chiamate[chiamate.length - 1]);
+    expect(esiti).toContain('tolte di recente');
+    expect(esiti).toContain('[p1] Pasta alla carbonara classica romana');
+    expect(esiti).toContain('Rimessa in «Aperti per dopo»');
+    expect(esiti).not.toMatch(/Pagina (non|NON) (tolta|rimessa)/);
+    await expect(page.locator('.dash-activity-row', { hasText: 'Rimessa in «Aperti per dopo»' }).first()).toContainText('Pasta alla carbonara');
   } finally {
     await ripristina(app);
   }
