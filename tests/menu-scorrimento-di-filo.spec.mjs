@@ -79,7 +79,15 @@ test('lo scorrimento col dito sulla chat chiude il menu', async ({ app }) => {
     const prima = await page.locator('#bubbles').evaluate((b) => b.scrollTop);
     // Il dito sulla chat accanto al menu, che si apre a destra del punto del tasto destro.
     const r = await page.locator('#bubbles').boundingBox();
-    await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(r.x + 30), y: Math.round(r.y + r.height / 2), yDistance: 200, gestureSourceType: 'touch', speed: 800 });
+    await page.evaluate(() => { window.__tocchi = []; for (const t of ['touchstart', 'touchmove', 'wheel', 'scroll']) window.addEventListener(t, (e) => window.__tocchi.push(t + ':' + e.isTrusted), true); });
+    const x = Math.round(r.x + 30), y0 = Math.round(r.y + r.height / 2);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+    for (let i = 1; i <= 10; i++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + i * 20 }] });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(300);
+    console.log('TOCCHI', JSON.stringify(await page.evaluate(() => window.__tocchi.slice(0, 20))), await page.locator('#bubbles').evaluate((b) => b.scrollTop));
     expect(await page.locator('#bubbles').evaluate((b) => b.scrollTop)).toBeLessThan(prima);
     await expect(menu.principale).toBeHidden();
   } finally {
