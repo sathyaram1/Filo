@@ -83,46 +83,61 @@
     // argomenti (round(x, 2), log(x, 2)): il modello scrive così, e letta come
     // decimale italiana «round(3000/92,2)» diventava un altro conto (#724.1).
     s = proteggiSecondoArgomento(s);
-    // Decimali italiani: virgola tra cifre -> punto
-    s = s.replace(/(\d),(\d)/g, '$1.$2');
     // Separatori delle migliaia con spazi tra cifre: rimuovili
     s = s.replace(/(\d)\s+(?=\d)/g, '$1');
     // Rimuovi un eventuale segno '=' finale (es. "2+2=")
     s = s.replace(/=\s*$/, '').trim();
+    // Ogni numero diventa un segnaposto `#k` col valore letto da leggiNumero: le virgole che restano
+    // dopo non sono di un numero, e il conto non passa.
+    const numeri = [];
+    let ambiguo = false;
+    s = s.replace(/\d+(?:[.,]\d+)*|\.\d+/g, (t) => {
+      const n = leggiNumero(t);
+      if (!n || n.ambiguo) { if (n) ambiguo = true; return '@'; }
+      numeri.push(n.valore);
+      return `#${numeri.length - 1}`;
+    });
+    if (ambiguo) return { ok: false, ambiguo: true };
 
     // Whitelist caratteri ammessi (';' è solo il separatore messo qui sopra)
-    if (!/^[0-9+\-*/^%().;\s a-zA-Z!]+$/.test(s)) return { ok: false };
+    if (!/^[0-9#+\-*/^%();\s a-zA-Z!]+$/.test(s)) return { ok: false };
     // Deve "sembrare" matematica: almeno un operatore, fattoriale, funzione o costante
     const hasMathToken = /[+\-*/^%!]/.test(s)
       || /\b(sqrt|cbrt|sin|cos|tan|asin|acos|atan|log|ln|exp|abs|floor|ceil|round|pi|e)\b/i.test(s);
-    if (!hasMathToken) return { ok: false };
+    if (!hasMathToken && !(ancheNumero && /^#\d+$/.test(s))) return { ok: false };
 
     let i = 0;
     const skip = () => { while (i < s.length && /\s/.test(s[i])) i++; };
     const eat = (ch) => { skip(); if (s[i] === ch) { i++; return true; } return false; };
+    // Vero quando l'ultimo termine letto è una percentuale nuda: «150+10%» è 165, non 150,1 (#1260).
+    let percento = false;
 
     function parseExpr() {
       let v = parseTerm();
       while (true) {
-        if (eat('+')) v += parseTerm();
-        else if (eat('-')) v -= parseTerm();
+        if (eat('+')) { const t = parseTerm(); v = percento ? v * (1 + t) : v + t; }
+        else if (eat('-')) { const t = parseTerm(); v = percento ? v * (1 - t) : v - t; }
         else break;
       }
+      percento = false;
       return v;
     }
     function parseTerm() {
       let v = parsePower();
+      let p = percento;
       while (true) {
         if (eat('*')) v *= parsePower();
         else if (eat('/')) v /= parsePower();
         else if (eat('%')) v %= parsePower();
         else break;
+        p = false;
       }
+      percento = p;
       return v;
     }
     function parsePower() {
       let v = parseUnary();
-      if (eat('^')) v = Math.pow(v, parsePower());
+      if (eat('^')) { v = Math.pow(v, parsePower()); percento = false; }
       return v;
     }
     function parseUnary() {
@@ -131,16 +146,36 @@
       if (eat('-')) return -parseUnary();
       return parsePostfix();
     }
+    // Il «%» seguito da un numero, una parentesi o un nome è il resto della divisione (17 % 5); altrove è
+    // una percentuale, e «20% di 150» / «20% of 150» ne prende la parte.
+    function eUnaPercentuale() {
+      skip();
+      if (s[i] !== '%') return false;
+      const dopo = s.slice(i + 1).trimStart();
+      return !/^[#(a-zA-Z]/.test(dopo) || /^(?:di|of)\b/i.test(dopo);
+    }
     function parsePostfix() {
       let v = parseAtom();
-      while (eat('!')) v = factorial(v);
+      let p = false;
+      while (true) {
+        if (eat('!')) { v = factorial(v); p = false; }
+        else if (eUnaPercentuale()) {
+          i++;
+          v /= 100;
+          p = true;
+          skip();
+          const di = s.slice(i).match(/^(?:di|of)\b/i);
+          if (di) { i += di[0].length; v *= parseUnary(); p = false; }
+        } else break;
+      }
+      percento = p;
       return v;
     }
     function parseAtom() {
       skip();
       const rest = s.slice(i);
-      const numM = rest.match(/^(?:\d+(?:\.\d+)?|\.\d+)/);
-      if (numM) { i += numM[0].length; return parseFloat(numM[0]); }
+      const numM = rest.match(/^#(\d+)/);
+      if (numM) { i += numM[0].length; return numeri[Number(numM[1])]; }
       const idM = rest.match(/^[a-zA-Z]+/);
       if (idM) {
         const name = idM[0].toLowerCase();
