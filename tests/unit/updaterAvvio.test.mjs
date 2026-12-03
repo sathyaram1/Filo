@@ -436,12 +436,10 @@ test('«Installa», scaricato, poi «Annulla»: niente si installa all\'apertura
   assert.equal(await U.installaAllAvvioSeServe(spento, { forza: true }), false);
   assert.equal(prova.registro.lanciati.length, 0, 'annullata, la versione si è installata all\'apertura');
   // Annullata a metà scaricamento: il gettone si ferma.
-  U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: cartellaTemporanea('filo-agg-annulla-'), avvisoVero: false });
-  U.seguiImpostazioni(spento);
+  memoriaFinta();
   const p2 = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: cartellaTemporanea('filo-agg-annulla-'), avvisoVero: false });
-  U.seguiImpostazioni({ aggiornamenti: { automatici: true } });
   U.seguiImpostazioni(spento);
-  p2.registro.risposta = { evento: 'update-available', dati: { version: '0.2.234', tag: 'v0.2.234' } };
+  p2.finto.emit('update-available', { version: '0.2.234', tag: 'v0.2.234' });
   await U.installaAggiornamento();
   await aspetta(10);
   assert.equal((await U.annullaInstallazione()).annullato, true);
