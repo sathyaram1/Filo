@@ -769,9 +769,43 @@
     el.style.top = `${Math.max(4, Math.min(y, vh - h - 4))}px`;
   }
 
+  // ── Bluetooth, Wi-Fi e muto come interruttori delle Impostazioni rapide (#874.3) ──
+  // Lo stato è quello letto per le voci, il comando passa dalla porta dei riquadri e della chat. `acceso: null`: il
+  // sistema non lo dice, o la lettura è vecchia. Una radio che il computer non ha non compare.
+  let firmaInterruttori = '';
+  let perInterruttori = null;
+  const inVolo = new Set();
+  function interruttori() {
+    if (!stato) return [];
+    const vecchie = Array.isArray(stato.vecchio) ? stato.vecchio : [];
+    const radio = (v) => (vecchie.includes(v) || typeof stato[v].acceso !== 'boolean' ? null : stato[v].acceso);
+    const fuori = [];
+    if (stato.bluetooth) fuori.push({ cosa: 'bluetooth', acceso: radio('bluetooth') });
+    if (stato.wifi) fuori.push({ cosa: 'wifi', acceso: radio('wifi') });
+    if (stato.volume) fuori.push({ cosa: 'muto', acceso: stato.volume.muto === true });
+    return fuori.map((x) => ({ ...x, inVolo: inVolo.has(x.cosa) }));
+  }
+  async function commuta(cosa) {
+    const x = interruttori().find((i) => i.cosa === cosa);
+    if (!x || x.inVolo) return null;
+    const richiesta = cosa === 'muto' ? { cosa: 'volume', muto: !x.acceso } : { cosa, acceso: x.acceso !== true };
+    inVolo.add(cosa);
+    disegna();
+    const r = await comanda(richiesta);
+    inVolo.delete(cosa);
+    disegna();
+    // Un rifiuto non è muto: la frase del main, e dove si rimedia.
+    if (!r.ok) {
+      try { global.SN_POPUP?.showToast?.([r.frase || NON_RISPOSTO, r.dove].filter(Boolean).join(' ')); } catch (_) {}
+    }
+    return r;
+  }
+
   // Per la griglia: il nodo di ogni voce (resta lo stesso, la griglia lo sposta nel suo posto), quali si vedono, quali
   // dice il computer (`letta`: c'è una lettura) e quali tiene l'utente. Quali nascoste stanno nel «+» lo dice la griglia.
   global.SN_DASH_SISTEMA = {
+    interruttori, commuta,
+    quandoInterruttori: (fn) => { perInterruttori = fn; },
     init, aggiornato, applicaImpostazioni, chiudiBox, scrive, apri, imposta,
     voce: (v) => (voci[v] ? voci[v].el : null),
     mostrata: (v) => ORDINE.includes(v) && mostra(v, descrizione()),
