@@ -241,7 +241,7 @@
   border: 2px solid var(--sn-border);
   border-top-color: var(--sn-accent);
   border-radius: 50%;
-  animation: sn-rinomina-gira calc(0.8s * var(--sn-motion, 1)) linear infinite;
+  animation: sn-rinomina-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 @keyframes sn-rinomina-gira { to { transform: rotate(360deg); } }
 
