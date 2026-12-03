@@ -33,7 +33,7 @@ try {
 try {
   const immessi = require('./immessi-utente.js')(
     (n, testo, desde) => ipcRenderer.send('filo:immesso-utente', n, testo, desde),
-    (si) => ipcRenderer.send('filo:immessi-in-attesa', si),
+    (si) => (process.env.FILO_PROVA_SENZA_ATTESA ? null : ipcRenderer.send('filo:immessi-in-attesa', si)),
   );
   // Il main lo chiede prima di leggere il frame: la risposta parte prima della lettura, sullo stesso canale (#2641).
   if (immessi) ipcRenderer.on('filo:immessi-subito', () => { try { immessi.diTutto(); } catch (_) {} });
