@@ -1362,6 +1362,8 @@ test('un suggerimento della home che comincia con la barra va al modello, non al
     ]) });
     const home = await apriHome(app, page, openTab);
     await home.locator('.dash-carta[data-tipo="suggerimenti"] .dash-carta-voce', { hasText: 'Prepara il file' }).click();
+    await expect(home.locator('#input')).toHaveValue(`/touch "${file}"`);
+    await home.locator('#input').press('Enter');
     await expect(home.locator('.dash-bubble-filo', { hasText: 'Fatto.' })).toBeVisible({ timeout: 20_000 });
     await home.waitForTimeout(1000);
     expect(existsSync(file), 'il clic ha lanciato nel terminale un comando scritto dal modello').toBe(false);
