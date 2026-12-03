@@ -356,10 +356,12 @@
     if (!b || !b._risultato) return [];
     const r = b._risultato;
     if (r.k === 'nascosta') {
-      return [
+      const voci = [
         { type: 'item', icon: icona('restore', 16), label: 'Rimetti la conversazione nel filo', azione: 'chat-archive', onClick: () => { usa(r).catch(() => {}); } },
         { type: 'item', icon: icona('copy', 16), label: 'Copia il testo', onClick: () => { copiaIntero(r); } },
       ];
+      if (d.coda.cancella) voci.push({ type: 'item', icon: icona('trash', 16), label: d.coda.VOCE_CANCELLA, azione: 'chat-archive', onClick: () => { cancella(r).catch(() => {}); } });
+      return voci;
     }
     if (r.k === 'pagina') {
       const dove = global.SN_FILO_CODA.daAprire(r);
