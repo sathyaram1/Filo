@@ -321,7 +321,7 @@ async function ripeti() {
 // ─── la barra ───────────────────────────────────────────────────────────────
 
 // Su Mac le voci di sistema col loro role fanno la cosa da sé, senza un click da intercettare: mentre si registra una
-// combinazione (#1265) diventano voci normali che il tasto lo rigirano alla pagina, e fuori dall'ascolto fanno lo stesso.
+// combinazione (#1265) diventano voci normali che rigirano il tasto alla pagina, e fuori dall'ascolto fanno quello del role.
 const etichettaMac = (accel) => globalThis.SN_TASTI.acceleratoreElectron(accel, 'darwin');
 const RUOLI_COL_TASTO = {
   quit: [etichettaMac('Ctrl+Q'), () => require('electron').app.quit()],
