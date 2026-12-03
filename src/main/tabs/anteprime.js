@@ -120,6 +120,7 @@ class AnteprimeSchede {
     if (this.chiuse) this.chiuse.clear();
     try { this.suSvuotate(); } catch (_) {}
   }
+
   chiusa(id) { return (this.chiuse && this.chiuse.get(id)) || null; }
 
   // Nata in secondo piano: resta «visibile» a 0×0 finché non ha la sua foto (nascosta non si disegna più).
