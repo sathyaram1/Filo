@@ -73,8 +73,24 @@ async function prepara(voci, { casa, scarica = null }) {
     if (byte > tettoLettura()) grandi += 1;
     else immagini.push({ dataUrl, nome, percorso: '' });
   }
-  return { immagini, file, grandi, altri };
+  return { immagini, file, grandi, altri, nonScaricate, motivo };
 }
+
+// Quante immagini sono in arrivo: la chat ne mostra subito i segnaposti, prima di leggere o scaricare (#1623.4).
+function inArrivo(voci, { casa }) {
+  let n = 0;
+  for (const v of Array.isArray(voci) ? voci : []) {
+    if (!v || v.altro === true) continue;
+    if (typeof v.percorso === 'string' && v.percorso) {
+      if (globalThis.SN_TIPI_IMMAGINE.mimeDi(v.percorso) && !casa) n += 1;
+      continue;
+    }
+    if (typeof v.url === 'string' || typeof v.dataUrl === 'string') n += 1;
+  }
+  return n;
+}
+
+let lotti = 0;
 
 // Torna se la scheda davanti ha ricevuto qualcosa.
 async function consegna(win, voci) {
