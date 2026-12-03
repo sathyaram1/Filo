@@ -334,22 +334,83 @@
     return /(?:^|[^\p{L}])(?:nascost|nascond|tolt|cancellat|eliminat)\p{L}*/u.test(normalizeForSearch(query));
   }
 
-  // Una parola corta vale dall'inizio di una parola: «iva» trova «IVA» e non «arrivano», «mac» non «tomaccio».
-  const CORTA = 3;
-  const inizi = new Map();
-  function posizioneTermine(hay, t) {
-    const s = String(hay || '');
-    const w = String(t || '');
-    if (w.length > CORTA) return s.indexOf(w);
-    let re = inizi.get(w);
-    if (!re) {
-      re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'u');
-      inizi.set(w, re);
-    }
-    const m = re.exec(s);
-    return m ? m.index + m[0].length - w.length : -1;
+  // ── Quanto vale una parola trovata (#1295.1, #1301.1) ────────────────────
+  // Una regola sola per la ricerca nel filo, il richiamo a parole e il ricordo senza vettori. La parola intera vale più
+  // di un pezzo; una parola di 2-4 lettere che è solo l'inizio di un'altra («Mac» in «macchina», «Zen» in «zenzero»)
+  // vale poco, e una di 3 o meno dentro un'altra niente («iva» in «arrivano»). Un nome o una sigla (nomiDi) vale solo intero.
+  const FORZA = Object.freeze({ intera: 1, inizioLunga: 0.8, dentroLunga: 0.5, inizioCorta: 0.25, dentroCorta: 0.1 });
+  const CORTA = 4;
+  const LETTERA = /[\p{L}\p{N}]/u;
+  // Il testo in cui si cerca: `basso` senza accenti né maiuscole, `alto` con le maiuscole per i nomi.
+  function pagliaio(testo) {
+    if (testo && typeof testo === 'object' && typeof testo.basso === 'string') return testo;
+    const t = String(testo == null ? '' : testo);
+    let alto = null;
+    return { basso: normalizeForSearch(t), get alto() { if (alto == null) alto = senzaAccenti(t); return alto; } };
   }
-  const contieneTermine = (hay, t) => posizioneTermine(hay, t) >= 0;
+  // La corrispondenza migliore di `t` in un pagliaio (o in un testo già normalizzato): { at, forza }, at -1 se non c'è.
+  function trovaTermine(p, t) {
+    const w = String(t == null ? '' : t);
+    const meglio = { at: -1, forza: 0 };
+    if (!w) return meglio;
+    const nome = /\p{Lu}/u.test(w);
+    const s = typeof p === 'string' ? (nome ? '' : p) : (nome ? (p && p.alto) || '' : (p && p.basso) || '');
+    for (let i = s.indexOf(w); i >= 0; i = s.indexOf(w, i + 1)) {
+      const inizio = i === 0 || !LETTERA.test(s[i - 1]);
+      const fine = i + w.length >= s.length || !LETTERA.test(s[i + w.length]);
+      const f = inizio && fine ? FORZA.intera
+        : nome ? 0
+          : inizio ? (w.length <= CORTA ? FORZA.inizioCorta : FORZA.inizioLunga)
+            : w.length < CORTA ? 0 : w.length === CORTA ? FORZA.dentroCorta : FORZA.dentroLunga;
+      if (f > meglio.forza) { meglio.at = i; meglio.forza = f; if (f === FORZA.intera) break; }
+    }
+    return meglio;
+  }
+  const posizioneTermine = (hay, t) => trovaTermine(hay, t).at;
+  const contieneTermine = (hay, t) => trovaTermine(hay, t).forza > 0;
+
+  // Il peso di ogni parola: più è diffusa fra le conversazioni, meno vale, ma non si scarta mai (#1301.1: con poche chat
+  // l'argomento torna proprio in più d'una). 1 per una parola in una conversazione sola. Le parole che non ci sono, fuori.
+  // `gruppoDi(i)`: la conversazione del pagliaio i.
+  function pesiDelleParole(termini, pagliai, gruppoDi = (i) => i) {
+    const lista = Array.isArray(pagliai) ? pagliai : [];
+    const tutti = new Set(lista.map((_p, i) => gruppoDi(i))).size;
+    const pesi = new Map();
+    for (const t of Array.isArray(termini) ? termini : []) {
+      const dove = new Set();
+      lista.forEach((p, i) => { if (trovaTermine(p, t).forza > 0) dove.add(gruppoDi(i)); });
+      if (dove.size) pesi.set(t, tutti > 1 ? Math.log(1 + tutti / dove.size) / Math.log(1 + tutti) : 1);
+    }
+    return pesi;
+  }
+
+  // Il punteggio di un testo: la somma delle parole trovate, ognuna per la sua forza e il suo peso; nel titolo vale doppio.
+  // `trovate`: le parole presenti; `piene`: quelle presenti intere o come pezzo di una parola lunga.
+  const PIENA = FORZA.dentroLunga;
+  function punteggio(p, termini, { pesi = null, titolo = null } = {}) {
+    let punti = 0;
+    let trovate = 0;
+    let piene = 0;
+    for (const t of Array.isArray(termini) ? termini : []) {
+      const f = trovaTermine(p, t).forza;
+      const ft = titolo ? trovaTermine(titolo, t).forza : 0;
+      if (!f && !ft) continue;
+      trovate++;
+      if (Math.max(f, ft) >= PIENA) piene++;
+      punti += (pesi ? pesi.get(t) || 0 : 1) * (f + ft);
+    }
+    return { punti, trovate, piene };
+  }
+
+  // In testa chi ha il punteggio più alto; a pari punti resta l'ordine di prima.
+  function ordinaPerPunteggio(lista, termini, pagliaioDi, { titoloDi = null } = {}) {
+    const pagliai = lista.map(pagliaioDi);
+    const pesi = pesiDelleParole(termini, pagliai);
+    return lista
+      .map((x, i) => ({ x, i, p: punteggio(pagliai[i], termini, { pesi, titolo: titoloDi ? titoloDi(x) : null }).punti }))
+      .sort((a, b) => b.p - a.p || a.i - b.i)
+      .map((v) => v.x);
+  }
 
   function filtraPerTipo(chats, o) {
     const kind = normalizeKindOrNull(o.kind);
