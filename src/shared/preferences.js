@@ -2085,14 +2085,18 @@
 
     // ── Suoneria timer — reversibile, innocuo → costo 1 ──
     {
-      scrive: ['timerRingtone'],
-      aiuto: '"standard" | "delicata" | "urgente" | "carillon"',
+      scrive: ['timerRingtone', 'timerRingtoneVolume'],
+      aiuto: '"campanello" | "standard" | "delicata" | "urgente" | "carillon" (col volume della suoneria a zero lo riporta udibile)',
       keys: ['suoneria_timer', 'suoneria timer', 'suoneria', 'ringtone', 'timer ringtone', 'suono timer', 'tono timer'],
       costo: 1,
-      build(v) {
+      build(v, attuali) {
         const tone = tonoDa(v);
         if (!tone) return null;
-        return { partial: { timerRingtone: tone }, label: `Suoneria timer → ${TONI_ETICHETTE[tone]}` };
+        const alza = volumeUdibile(attuali && attuali.timerRingtoneVolume, global.SN_CONST.DEFAULT_SETTINGS.timerRingtoneVolume);
+        return {
+          partial: { timerRingtone: tone, ...(alza ? { timerRingtoneVolume: alza.volume } : {}) },
+          label: `Suoneria timer → ${TONI_ETICHETTE[tone]}${alza ? alza.frase : ''}`,
+        };
       },
     },
 
