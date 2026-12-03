@@ -45,6 +45,18 @@ async function stubAutomazioni(page, { lavoriServer, rompi = false } = {}) {
   }, { lavoriServer, rompi });
 }
 
+// L'indice dei lavori che restano locali, come lo scrive il server (#2826): la Gestione lo chiede al main, non alle schede.
+async function stubLocali(page, lavori) {
+  await page.evaluate((l) => {
+    window.__locali = l;
+    const orig = window.filo.message.bind(window.filo);
+    window.filo.message = async (msg) => {
+      if (!msg || msg.type !== 'routine_locali_get') return orig(msg);
+      return { ok: true, lavori: window.__locali };
+    };
+  }, lavori);
+}
+
 async function apriAutomazioni(page, opts) {
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
