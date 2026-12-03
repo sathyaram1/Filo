@@ -32,10 +32,39 @@
     return c.join('');
   }
 
-  function tryMathEval(input) {
+  // Un numero del conto com'è scritto. Il prompt chiede punto decimale e niente migliaia; il resto arriva
+  // copiato dal testo dell'utente (#1260): «1.000.000», «1,000,000», «1.234,56» e «1,234.56» sono migliaia.
+  // Con UN solo gruppo di tre cifre «,000» e lo zero finale sono migliaia (un decimale non lo scrive nessuno),
+  // col punto il resto è un decimale come vuole il prompt, con la virgola è ambiguo: «3,141» è tre o tremila,
+  // e un numero sbagliato di mille volte non si dà come sicuro. `null`: non è un numero.
+  function leggiNumero(t) {
+    if (/^\d+$/.test(t)) return { valore: Number(t) };
+    if (/^\.\d+$/.test(t)) return { valore: Number(`0${t}`) };
+    const sep = t.match(/[.,]/g);
+    const gruppi = t.split(/[.,]/);
+    const testa = /^[1-9]\d{0,2}$/.test(gruppi[0]);
+    if (sep.length === 1) {
+      const [i, f] = gruppi;
+      if (f.length !== 3 || !testa) return { valore: Number(`${i}.${f}`) };
+      if (f.endsWith('0')) return { valore: Number(i + f) };
+      return sep[0] === '.' ? { valore: Number(`${i}.${f}`) } : { ambiguo: true };
+    }
+    const ultimo = sep[sep.length - 1];
+    if (!testa) return null;
+    if (sep.every((c) => c === sep[0])) {
+      return gruppi.slice(1).every((g) => g.length === 3) ? { valore: Number(gruppi.join('')) } : null;
+    }
+    const migliaia = sep.slice(0, -1);
+    if (migliaia.some((c) => c === ultimo) || !gruppi.slice(1, -1).every((g) => g.length === 3)) return null;
+    return { valore: Number(`${gruppi.slice(0, -1).join('')}.${gruppi[gruppi.length - 1]}`) };
+  }
+
+  // `ancheNumero`: un numero da solo è un conto finito (il marker [[calc: 42]]), non «non è matematica».
+  function tryMathEval(input, opzioni) {
     if (input == null) return { ok: false };
     let s = String(input).trim();
     if (!s) return { ok: false };
+    const ancheNumero = !!(opzioni && opzioni.ancheNumero);
 
     // Normalizza simboli matematici Unicode tipici
     s = s
