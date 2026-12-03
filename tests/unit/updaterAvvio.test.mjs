@@ -414,7 +414,7 @@ test('«Installa», scaricato, poi «Annulla»: niente si installa all\'apertura
   const prova = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
   const spento = { aggiornamenti: { automatici: false } };
   U.seguiImpostazioni(spento);
-  prova.registro.risposta = { evento: 'update-available', dati: { version: '0.2.234', tag: 'v0.2.234' } };
+  prova.finto.emit('update-available', { version: '0.2.234', tag: 'v0.2.234' });
   const r = await U.installaAggiornamento();
   assert.equal(r.stato, 'scarica');
   assert.equal(prova.registro.scaricamenti, 1);
