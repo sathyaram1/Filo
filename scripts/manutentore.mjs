@@ -272,7 +272,7 @@ export function righeProgramma(p) {
   return [
     ...(entrati.length ? [`Entrati in programma (${entrati.length}): ${entrati.map(voce).join(', ')}.`] : []),
     ...(Array.isArray(p.usciti) && p.usciti.length ? [`Tornati in deposito (${p.usciti.length}): ${p.usciti.join(', ')}.`] : []),
-    ...(p.rinviato ? [`Programma non aggiornato adesso (${p.rinviato}): le voci nuove e i loro parenti entrano al prossimo giro del pacemaker.`] : []),
+    ...(p.rinviato ? [`Programma non aggiornato adesso (${p.rinviato}): quello che va portato dentro entra al prossimo giro del pacemaker.`] : []),
   ];
 }
 
