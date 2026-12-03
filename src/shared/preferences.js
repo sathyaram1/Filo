@@ -1685,17 +1685,6 @@
       },
     },
     {
-      scrive: ['featureFlags.categorize'],
-      aiuto: 'true | false (categorie automatiche delle pagine)',
-      costo: 1,
-      keys: ['categorizzazione', 'categorie automatiche', 'categorizza', 'categorie'],
-      build(v) {
-        const b = parsePrefBool(v);
-        if (b === null) return null;
-        return { partial: { featureFlags: { categorize: b } }, label: `Categorizzazione automatica → ${b ? 'attiva' : 'disattivata'}` };
-      },
-    },
-    {
       scrive: ['autoArchive.onIdle'],
       aiuto: 'true | false (archivia quando Filo resta inattivo)',
       costo: 1,
