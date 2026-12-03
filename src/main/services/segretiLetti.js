@@ -301,7 +301,18 @@ function tutti() { carica(); return letti.tutti(); }
 function aggiungi(x, fonte) { carica(); if (dellUtente(x, fonte)) return; letti.aggiungi(x, fonte); }
 function aggiungiTutti(lista, fonte) {
   carica();
-  letti.aggiungiTutti((immessi.size || suoi.size) && Array.isArray(lista) ? lista.filter((x) => !dellUtente(x, fonte)) : lista, fonte);
+  if (!(immessi.size || suoi.size) || !Array.isArray(lista)) { letti.aggiungiTutti(lista, fonte); return; }
+  const interi = [];
+  const altri = [];
+  for (const x of lista) {
+    if (dellUtente(x, fonte)) interi.push(compatto(x && x.valore));
+    else altri.push(x);
+  }
+  // Un pezzo di un valore suo letto insieme a lui è suo: la carta scritta in quattro caselle che il sito mostra a gruppi
+  // si legge anche a coppie di gruppi, che non cominciano dove l'utente ha messo un segno.
+  const resto = altri.filter((x) => { const v = compatto(x && x.valore); return !v || !interi.some((u) => u.includes(v)); });
+  if (lista.saturo) Object.defineProperty(resto, 'saturo', { value: true });
+  letti.aggiungiTutti(resto, fonte);
 }
 // Come a un riavvio: la memoria si svuota e alla prossima lettura torna quello che era salvato.
 function svuota() { ricordaSuoi(); if (inAttesa) salvaOra(); letti.svuota(); suoi.clear(); sale = ''; caricato = false; }
