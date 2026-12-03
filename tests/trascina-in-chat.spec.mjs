@@ -215,6 +215,11 @@ test('#1623.4 A home: le foto in preparazione hanno il loro posto, e Invio aspet
   try {
     const grande = (await foto(app, { w: 2600, h: 1900, rumore: true })).toString('base64');
     await casa.locator('#input').fill('cosa sono?');
+    await casa.evaluate(() => {
+      const I = window.SN_IMMAGINI_CHAT;
+      const vero = I.perLaChat;
+      I.perLaChat = async (...a) => { await new Promise((ok) => setTimeout(ok, 1200)); return vero(...a); };
+    });
     await casa.evaluate((b64) => {
       const bin = atob(b64);
       const byte = Uint8Array.from(bin, (c) => c.charCodeAt(0));
