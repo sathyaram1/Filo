@@ -184,7 +184,8 @@ test('#1623.4 A Aiuto: tre foto grandi hanno subito il segnaposto, e Invio le ma
   await A.keyboard.type('cosa sono?');
   const prima = Date.now();
   await trascina(page, { x: 200, y: 200, files: tre });
-  await expect.poll(async () => (await statoAiuto(app, page)).inPreparazione, { timeout: 5_000, intervals: [20] }).toBeGreaterThan(0);
+  // Un segnaposto per foto, subito: prima che la prima sia pronta.
+  await expect.poll(async () => (await statoAiuto(app, page)).inPreparazione, { timeout: 5_000, intervals: [20] }).toBe(3);
   await A.screenshot({ path: `${SHOTS}/trascina-aiuto-segnaposti.png` });
   await A.click('.sn-sidebar-input textarea');
   await A.keyboard.press('Enter');
