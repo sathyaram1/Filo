@@ -25,7 +25,7 @@ const info = (app) => app.evaluate(({ BrowserWindow }) => {
 function premi(app, keyCode, modifiers) {
   return app.evaluate(({ BrowserWindow }, { keyCode, modifiers }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
-    const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
+    const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId) || w._filoTabs.tabs[0];
     t.view.webContents.sendInputEvent({ type: 'keyDown', keyCode, modifiers });
   }, { keyCode, modifiers });
 }
