@@ -80,7 +80,7 @@
 
   async function updateSettings(partial) {
     const current = await getSettings();
-    const merged = siti(deepMerge(current, partial));
+    const merged = regole(deepMerge(current, partial));
     await setSettings(merged);
     return merged;
   }
