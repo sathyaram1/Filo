@@ -4,7 +4,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
-import { aspettaGriglia, rigaDelNome, scegli, fotoDelMenu, tastoDestro } from './helpers/menuLinguetta.mjs';
+import { aspettaGriglia, rigaDelNome, scegli, fotoDelMenu, tastoDestro, apriEAspetta } from './helpers/menuLinguetta.mjs';
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 
