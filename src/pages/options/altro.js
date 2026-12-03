@@ -1,5 +1,5 @@
 // Logica pagina "Altro" — opzioni secondarie spostate qui da Opzioni: i siti dove Filo è spento (blocklist,
-// #843) e le categorie, più le scorciatoie alle app. Niente «Salva»: le caselle passano da SN_CASELLE.
+// #843), più le scorciatoie alle app. Niente «Salva»: le caselle passano da SN_CASELLE.
 
 (function () {
   'use strict';
