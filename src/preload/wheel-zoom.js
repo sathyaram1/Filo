@@ -989,6 +989,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     modalita: () => zoomMode,
     campoAperto: () => inModifica,
     ctrlRotella: () => pageZoom && !pageHandlesZoom(),
+    fattore,
     manda: applicaGesto,
   });
   tieniAscoltatori([
