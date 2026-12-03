@@ -47,7 +47,9 @@ test('sotto gli occhi: finita la suoneria la carta smette di pulsare, la barra t
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const home = await homeDi(app);
-  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ suoneriaDurata: { minuti: 1, bipMinuti: 60 } }));
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { suoneriaDurata: { minuti: 1, bipMinuti: 60 } } }));
+  await home.reload();
+  await home.waitForLoadState('domcontentloaded');
   await registraSuoni(shell);
   // Scaduto 50 s fa: un minuto di suoneria, quindi fra circa 10 s si passa ai bip.
   await app.evaluate(async () => {
