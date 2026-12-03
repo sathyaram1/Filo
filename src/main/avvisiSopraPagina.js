@@ -83,6 +83,19 @@ function pulisci(stato) {
   return { carte, altre, aperta, tema: { vars }, colonna };
 }
 
+// #1288 — fra la pila e la riga per scrivere che la spinge resta un respiro; sotto l'altezza di una carta la pila
+// spinta non si vede più e aspetta. Una pagina dice al massimo ZONE_MAX zone.
+const MARGINE_ZONE = 8;
+const CARTA_MINIMA = 72;
+const ZONE_MAX = 32;
+function zoneValide(zone) {
+  const n = (v) => Math.max(-100000, Math.min(100000, Math.round(Number(v) || 0)));
+  return (Array.isArray(zone) ? zone : []).slice(0, ZONE_MAX)
+    .filter((z) => z && typeof z === 'object')
+    .map((z) => ({ x: n(z.x), y: n(z.y), w: Math.max(0, n(z.w)), h: Math.max(0, n(z.h)), modo: z.modo === 'spinge' ? 'spinge' : 'copre' }))
+    .filter((z) => z.w > 0 && z.h > 0);
+}
+
 // Le home di questa finestra (anche quella tenuta pronta per la prossima scheda nuova).
 function homeDi(win) {
   const tm = win && !win.isDestroyed?.() ? win._filoTabs : null;
