@@ -138,7 +138,12 @@ prende la rotella nella modalità; il clic centrale lo vede il main
 (`before-mouse-event`), il colpo di rotella con Ctrl non annullato lo recupera
 `zoom-changed`, i tasti restano all'utente comunque. Un sito che annulla
 Ctrl+rotella o il pizzico se li prende per scelta (D65): lì la pagina si zooma
-coi tasti o a parole. Il riquadro con la percentuale sta ancora nel documento:
+coi tasti o a parole. Lo stesso vale, di fatto, per chi ne ferma la
+propagazione prima di Filo (`stopImmediatePropagation` sulla finestra di un
+suo riquadro): la rotella nel main non c'è (`before-mouse-event` non la porta),
+e `zoom-changed` non arriva per il pizzico, che non ha scatti. Nelle prove,
+Playwright manda tasti e rotella dritti alla pagina: `before-input-event` e
+`zoom-changed` non li vedono, e i tasti li prende il preload. Il riquadro con la percentuale sta ancora nel documento:
 un sito che lo cerca apposta può nasconderlo o toglierlo, non cambiare il numero
 che viene applicato né prenderne i tasti. Toglierlo del tutto dalla pagina vuol
 dire una vista di Filo sopra la scheda: l'owner, interpellato su #686.1, l'ha
