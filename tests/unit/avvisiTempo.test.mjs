@@ -302,9 +302,10 @@ test('aTempo(): un avviso disegnato a parte scade con la durata delle Preferenze
     A.aTempo(fermo, 1800, () => { via++; });
     t.mock.timers.tick(600000);
     assert.equal(via, 0);
+    assert.equal(A.avvisoSotto(fermo).el, fermo, 'il tasto destro lo riconosce e lo chiude');
     fermo.manda('click');
     assert.equal(via, 1);
-    assert.equal(A.avvisoSotto(fermo).el, fermo, 'il tasto destro lo riconosce e lo chiude');
+    assert.equal(A.avvisoSotto(fermo), null, 'chiuso, il tasto destro torna quello dell’elemento');
   } finally {
     A.imposta({ durationSec: 5 });
   }
