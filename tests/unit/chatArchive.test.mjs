@@ -473,6 +473,8 @@ test('una lettera sola o un nome corto con la maiuscola trova la sua chat, non q
   assert.deepEqual(CA.terminiCheDistinguono(CA.paroleDi('riprendi la chat su Ben'), 'riprendi la chat su Ben'), ['Ben']);
   // A inizio frase la maiuscola non fa il nome: «Ben fatto» resta l'avverbio.
   assert.deepEqual(CA.terminiCheDistinguono(CA.paroleDi('Ben fatto'), 'Ben fatto'), ['fatto']);
+  // Con tutte le iniziali maiuscole la maiuscola non dice niente: «La» e «Su» restano parole vuote.
+  assert.deepEqual(CA.terminiCheDistinguono(CA.paroleDi('La Chat Su Kant'), 'La Chat Su Kant'), ['kant']);
   assert.equal(CA.trovaTermine(CA.pagliaio('ho dormito ben poco'), 'Ben').forza, 0);
   assert.equal(CA.trovaTermine(CA.pagliaio('esco con Ben'), 'Ben').forza, 1);
 });
