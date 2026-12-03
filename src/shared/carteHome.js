@@ -52,6 +52,7 @@
   // Quelle che legge il computer prendono un posto solo quando il computer le dice (mossa `colloca`): una che non c'è
   // non lascia un buco fra le altre. L'ora c'è sempre.
   const SISTEMA_SEMPRE = SISTEMA.filter((s) => !s.dalComputer).map((s) => s.id);
+  const DAL_COMPUTER = SISTEMA.filter((s) => s.dalComputer).map((s) => s.id);
   // La griglia (#2781): tre colonne per sette righe, l'ultimo posto è del «+». Un posto vuoto è un buco voluto.
   const COLONNE = 3;
   const CELLE = 20;
@@ -116,7 +117,53 @@
     }
     const sinistra = unici(lista(r.sinistra).filter(chiaveValida)).slice(0, TETTO_ORDINE);
     const nascoste = unici(lista(r.nascoste).filter(chiaveValida)).slice(-TETTO_NASCOSTE);
-    return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste };
+    const assenti = unici(lista(r.assenti).filter((id) => DAL_COMPUTER.includes(id)));
+    return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste, assenti };
+  }
+
+  // Le voci che il computer non dice (`assenti`, scritte dalla home a ogni lettura) tengono il loro posto nella griglia
+  // salvata ma non si vedono e non lasciano un buco (#2781.2): la home, le mosse e Filo contano i posti di questa.
+  function vistaDi(l) {
+    const g = l.griglia.filter((id) => !l.assenti.includes(id));
+    return [...g, ...new Array(CELLE - g.length).fill(null)];
+  }
+  const vista = (raw) => vistaDi(normalizza(raw));
+
+  // Dopo una mossa la griglia vista torna salvata: ogni voce assente rientra nel suo posto della vista di prima, e per
+  // farle spazio cade un posto vuoto dal fondo. Tornata, la voce riprende quel posto e chi la seguiva scala di uno.
+  // Con gli ultimi posti occupati dall'utente non c'è un vuoto da far cadere: la voce perde il posto e, tornata, prende
+  // il primo libero.
+  function salvataDa(vistaNuova, l) {
+    let piena = vistaNuova.length;
+    while (piena > 0 && vistaNuova[piena - 1] == null) piena -= 1;
+    const rientri = [];
+    let p = 0;
+    for (const id of l.griglia) {
+      if (id && l.assenti.includes(id)) rientri.push([p, id]);
+      else p += 1;
+    }
+    rientri.splice(Math.max(0, CELLE - piena));
+    const g = [];
+    vistaNuova.forEach((id, i) => {
+      for (const [q, v] of rientri) if (q === i) g.push(v);
+      g.push(id);
+    });
+    for (const [q, v] of rientri) if (q >= vistaNuova.length) g.push(v);
+    while (g.length > CELLE && g.includes(null)) g.splice(g.lastIndexOf(null), 1);
+    return g;
+  }
+  // Una mossa sulla griglia si fa su quella che si vede. → [layout, errore?]
+  function inVista(l, fai) {
+    const [n, errore] = fai({ ...l, griglia: vistaDi(l) });
+    return errore ? [l, errore] : [{ ...n, griglia: salvataDa(n.griglia, l) }];
+  }
+
+  // Le voci del computer nascoste che stanno nel «+», per la home e per Filo: quelle che il computer dice, secondo
+  // l'ultima lettura registrata. `visibili`: SN_SISTEMA.vociVisibili.
+  function vociNelPiu(raw, visibili) {
+    const l = normalizza(raw);
+    const v = visibili && typeof visibili === 'object' ? visibili : {};
+    return ID_SISTEMA.filter((id) => v[id] === false && !l.assenti.includes(id));
   }
 
   function senzaAccenti(s) {
@@ -356,7 +403,8 @@
       return errore ? { layout: prima, cambiato: false, errore } : { layout: n, cambiato: !uguali(n, prima) };
     };
     // «Come all'inizio» vale per tutta la home: anche le carte di sinistra solo nascoste tornano a vedersi.
-    if (tipo === 'ripristina') return fine(predefinita());
+    // Quello che il computer dice non è una scelta dell'utente: resta.
+    if (tipo === 'ripristina') return fine({ ...predefinita(), assenti: prima.assenti });
     if (tipo === 'nascondi') {
       if (!chiaveValida(m.chiave)) return fine(prima, 'chiave della carta mancante');
       return fine({ ...prima, nascoste: [...prima.nascoste.filter((k) => k !== m.chiave), m.chiave] });
@@ -365,16 +413,20 @@
       if (!chiaveValida(m.chiave)) return fine(prima, 'chiave della carta mancante');
       return fine({ ...prima, nascoste: prima.nascoste.filter((k) => k !== m.chiave) });
     }
-    // Le voci del computer che il computer dice adesso (`voci`, mandate dalla home): chi non ha ancora un posto prende il
-    // primo libero, nell'ordine del catalogo. Le altre restano dove sono.
+    // Dalla home, dopo una lettura del computer: `voci` sono quelle da mostrare, e chi non ha ancora un posto prende il
+    // primo libero, nell'ordine del catalogo; `assenti` quelle che il computer non dice.
     if (tipo === 'colloca') {
-      const voci = lista(m.voci);
-      let l = prima;
-      for (const id of ID_SISTEMA) {
-        if (!voci.includes(id) || l.griglia.includes(id) || l.riposti.includes(id)) continue;
-        const libero = l.griglia.indexOf(null);
-        if (libero >= 0) l = posa(l, id, libero);
-      }
+      const assenti = Array.isArray(m.assenti) ? DAL_COMPUTER.filter((id) => m.assenti.includes(id)) : prima.assenti;
+      const voci = lista(m.voci).filter((id) => !assenti.includes(id));
+      const [l] = inVista({ ...prima, assenti }, (v) => {
+        let x = v;
+        for (const id of ID_SISTEMA) {
+          if (!voci.includes(id) || x.griglia.includes(id) || x.riposti.includes(id)) continue;
+          const libero = x.griglia.indexOf(null);
+          if (libero >= 0) x = posa(x, id, libero);
+        }
+        return [x];
+      });
       return fine(l);
     }
     if (tipo === 'ordina-sinistra') {
@@ -391,10 +443,11 @@
       const tolta = { ...prima, destra: prima.destra.filter((x) => x !== id), tolte: [...prima.tolte, id] };
       if (m.nelPiu) return fine({ ...tolta, riposti: [...tolta.riposti, id] });
       const cella = cellaValida(m.cella);
-      return fine(cella == null ? tolta : posa(tolta, id, cella));
+      return fine(cella == null ? tolta : inVista(tolta, (v) => [posa(v, id, cella)])[0]);
     }
+    if (prima.assenti.includes(id)) return fine(prima, 'il computer adesso non la dice: torna al suo posto quando la dirà');
     if (!IDS.includes(id) || (prima.tolte.includes(id) && tipo !== 'aggiungi')) {
-      return fine(...mossaGriglia(prima, tipo, id, m, rif));
+      return fine(...inVista(prima, (v) => mossaGriglia(v, tipo, id, m, rif)));
     }
     if (tipo === 'aggiungi') {
       const dove = m.verso === 'cima' ? prima.destra.filter((x) => x !== id)[0] ?? null : rif;
@@ -418,15 +471,15 @@
     return [...nuove, ...note];
   }
 
-  // Per il modello e per chi legge un esito: dove sta ogni carta, coi nomi che vede l'utente. `nascoste`: le voci del
-  // computer che l'utente ha nascosto, che la home mostra nel «+» lasciando vuoto il loro posto.
-  function descrivi(raw, { nascoste = [] } = {}) {
+  // Per il modello e per chi legge un esito: dove sta ogni carta, coi nomi che vede l'utente. `visibili`: le voci del
+  // computer che l'utente tiene; una nascosta la home la mostra nel «+» lasciando vuoto il suo posto.
+  function descrivi(raw, { visibili = {} } = {}) {
     const l = normalizza(raw);
-    const via = lista(nascoste).filter((id) => ID_SISTEMA.includes(id));
+    const via = vociNelPiu(l, visibili);
     return {
       destra: l.destra.map((id) => carta(id).titolo),
       // I posti della griglia dal primo, tre per riga: null è un posto vuoto.
-      griglia: l.griglia.map((id) => (id && !via.includes(id) ? titoloDi(id) : null)),
+      griglia: vistaDi(l).map((id) => (id && !via.includes(id) ? titoloDi(id) : null)),
       // Nel «+»: quello che l'utente ci ha messo.
       altro: unici([...l.riposti, ...via]).map(titoloDi),
     };
@@ -435,7 +488,8 @@
   global.SN_CARTE_HOME = {
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
     DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS,
-    carta, tasto, voceSistema, titoloDi, conLettera, prendeLettera, predefinita, normalizza, risolvi, applica, ordinaSinistra, descrivi,
+    carta, tasto, voceSistema, titoloDi, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica,
+    ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
     chiaveTimer, chiaveDownload, cartaDiAvviso,
   };

@@ -16,8 +16,9 @@
   let send = null;
   let MSG = null;
   let ICONS = {};
-  // Chi tiene la griglia, da avvisare quando una voce compare o sparisce.
+  // Chi tiene la griglia, da avvisare quando una voce compare o sparisce; e quali voci nascoste stanno nel suo «+».
   let cambiate = null;
+  let nelPiu = () => [];
   let mostrateFirma = '';
   let stato = null;
   // Senza scelta una voce si vede.
@@ -206,7 +207,8 @@
       voce.el.setAttribute('aria-label', x.dettaglio.join(', '));
       voce.el.dataset.stato = x.offline ? 'offline' : x.bassa ? 'bassa' : x.spento ? 'spento' : x.leggendo ? 'leggendo' : '';
     }
-    const firma = ORDINE.filter((v) => mostra(v, d)).join(',');
+    // Anche una voce nascosta che il computer smette di dire cambia la griglia: il «+» non la tiene più.
+    const firma = `${stato ? 'letta' : ''}:${ORDINE.map((v) => (mostra(v, d) ? 2 : d[v] ? 1 : 0)).join('')}`;
     if (firma !== mostrateFirma) {
       mostrateFirma = firma;
       if (cambiate) cambiate();
@@ -716,10 +718,8 @@
     if (comandi) { el.appendChild(comandi); questo.comandi = comandi; }
     // #2394 — niente «Copia» del riquadro: la frase la porta chi trascina la voce in chat, il nome lo copia il tasto destro.
     const azioni = [[`Nascondi ${NOMI[v]}`, () => { chiudiBox(); imposta(v, false); }]];
-    for (const altra of ORDINE) {
-      if (altra !== v && visibili[altra] === false && d[altra]) {
-        azioni.push([`Mostra ${NOMI[altra]}`, () => { chiudiBox(); imposta(altra, true); }]);
-      }
+    for (const altra of nelPiu()) {
+      if (altra !== v) azioni.push([`Mostra ${NOMI[altra]}`, () => { chiudiBox(); imposta(altra, true); }]);
     }
     const altre = document.createElement('div');
     altre.className = 'dash-sis-altre';
@@ -764,13 +764,15 @@
     el.style.top = `${Math.max(4, Math.min(y, vh - h - 4))}px`;
   }
 
-  // Per la griglia: il nodo di ogni voce (resta lo stesso, la griglia lo sposta nel suo posto), quali si vedono e quali
-  // ha nascosto l'utente (stanno nel «+», da cui si rimettono con la stessa impostazione).
+  // Per la griglia: il nodo di ogni voce (resta lo stesso, la griglia lo sposta nel suo posto), quali si vedono, quali
+  // dice il computer (`letta`: c'è una lettura) e quali tiene l'utente. Quali nascoste stanno nel «+» lo dice la griglia.
   global.SN_DASH_SISTEMA = {
     init, aggiornato, applicaImpostazioni, chiudiBox, scrive, apri, imposta,
     voce: (v) => (voci[v] ? voci[v].el : null),
     mostrata: (v) => ORDINE.includes(v) && mostra(v, descrizione()),
-    nascoste: () => { const d = descrizione(); return ORDINE.filter((v) => d[v] && visibili[v] === false); },
-    quandoCambia: (fn) => { cambiate = fn; },
+    letta: () => !!stato,
+    dice: (v) => !!descrizione()[v],
+    visibili: () => ({ ...visibili }),
+    quandoCambia: (fn, piu) => { cambiate = fn; if (piu) nelPiu = piu; },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -987,7 +987,7 @@
     if (v.tasto) menu.push({ etichetta: etichettaUso(v), fai: () => usaTasto(v.id, b) });
     else if (v.url) menu.push({ etichetta: `Apri ${v.titolo}`, fai: () => apri(v.url) });
     if (dove === 'vista') {
-      const i = (layout || C.predefinita()).griglia.indexOf(v.id);
+      const i = C.vista(layout || C.predefinita()).indexOf(v.id);
       if (i > 0) menu.push({ etichetta: 'Sposta prima', fai: () => muovi({ tipo: 'sposta', carta: v.id, verso: 'prima' }) });
       if (i >= 0 && i < C.CELLE - 1) menu.push({ etichetta: 'Sposta dopo', fai: () => muovi({ tipo: 'sposta', carta: v.id, verso: 'dopo' }) });
       if (v.carta) menu.push({ etichetta: 'Rimetti nella home', fai: () => rimettiCarta(v) });
@@ -1067,12 +1067,12 @@
   }
   function disegnaAltro() {
     const l = layout || C.predefinita();
-    const celle = l.griglia.map((id) => (id ? appDi(id) : null));
+    const celle = C.vista(l).map((id) => (id ? appDi(id) : null));
     const sinistre = C.nascosteSinistra(datiSinistra(), layout).map((v) => ({
       id: v.chiave, titolo: v.tipo === 'crediti' ? 'Crediti' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell',
       url: v.tipo === 'crediti' ? URL_CREDITI : null, tolta: true, sinistra: true,
     }));
-    const nascoste = Sistema() ? Sistema().nascoste() : [];
+    const nascoste = vociNelPiu();
     const fuori = [
       ...sinistre,
       ...l.riposti.map(appDi).filter(Boolean).map((v) => ({ ...v, tolta: true })),
@@ -1138,11 +1138,14 @@
     }
   }
 
-  // Una voce del computer prende un posto quando il computer la dice: prima non lascia un buco (#2781.1).
+  const vociNelPiu = () => (Sistema() ? C.vociNelPiu(layout || C.predefinita(), Sistema().visibili()) : []);
+
+  // Una voce del computer prende un posto quando il computer la dice, e quando smette di dirla non lascia un buco
+  // (#2781.1, #2781.2): lo registra la disposizione, così la vede anche Filo. Senza una lettura non si sa niente.
   let collocando = false;
   function colloca() {
-    if (collocando || !Sistema()) return false;
-    const mossa = { tipo: 'colloca', voci: C.ID_SISTEMA.filter((id) => Sistema().mostrata(id)) };
+    if (collocando || !Sistema() || !Sistema().letta()) return false;
+    const mossa = { tipo: 'colloca', voci: C.ID_SISTEMA.filter((id) => Sistema().mostrata(id)), assenti: C.ID_SISTEMA.filter((id) => !Sistema().dice(id)) };
     if (!C.applica(layout, mossa).cambiato) return false;
     collocando = true;
     muovi(mossa).finally(() => { collocando = false; });
@@ -1498,7 +1501,7 @@
     agganciaColonna(tieniEl);
     agganciaAltro();
     // Una voce del computer che arriva (la prima lettura) o che l'utente nasconde cambia i posti pieni della griglia.
-    if (Sistema()) Sistema().quandoCambia(() => disegna());
+    if (Sistema()) Sistema().quandoCambia(() => disegna(), vociNelPiu);
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg) return;
       if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) { layout = C.normalizza(msg.layout); disegna(); }
