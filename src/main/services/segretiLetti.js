@@ -227,28 +227,28 @@ function dellUtente(x, fonte) {
 }
 // `desde`: quando è partito il pezzo che l'utente ha appena immesso. Un codice letto prima resta letto: riscriverlo non
 // lo fa diventare suo (giri 5 e 6).
-function tieni(chiave, r, desde = 0) {
+function tieni(chiave, voce, desde = 0) {
   const prima = immessi.get(chiave);
-  if (prima === r) return;
-  if (prima !== undefined) { immessi.delete(chiave); caratteriImmessi -= prima.length; }
-  immessi.set(chiave, r);
-  caratteriImmessi += r.length;
+  if (prima && prima.testo === voce.testo) return prima;
+  if (prima !== undefined) { immessi.delete(chiave); caratteriImmessi -= prima.testo.length; }
+  immessi.set(chiave, voce);
+  caratteriImmessi += voce.testo.length;
   while (immessi.size > 1 && (immessi.size > MAX_IMMESSI || caratteriImmessi > MAX_CARATTERI_IMMESSI)) {
     const [k, v] = immessi.entries().next().value;
     immessi.delete(k);
-    caratteriImmessi -= v.length;
+    caratteriImmessi -= v.testo.length;
   }
   // Quello che una lettura ha messo da parte mentre il testo era in viaggio si toglie adesso.
   carica();
   const da = Number.isFinite(desde) ? desde : 0;
-  letti.togli((v) => daPagina(v.fonte) && (Number(v.at) || 0) >= da && copre(r, v));
+  letti.togli((v) => daPagina(v.fonte) && (Number(v.at) || 0) >= da && copre(voce, v));
+  return voce;
 }
 // `chiave` è l'elemento della pagina: il suo testo cresce mentre l'utente scrive, e sostituisce il precedente.
 function immessoDallUtente(chiave, testo, desde) {
-  const r = compatto(testo);
-  if (!r) return;
-  tieni(`immesso:${chiave}`, r, Number(desde));
-  daRicordare.set(chiave, String(testo));
+  if (!compatto(testo)) return;
+  const voce = tieni(`immesso:${chiave}`, { testo: String(testo), pezzi: null }, Number(desde));
+  daRicordare.set(chiave, voce);
   if (!ricordoInAttesa) {
     ricordoInAttesa = setTimeout(ricordaSuoi, ATTESA_SUOI_MS);
     if (typeof ricordoInAttesa.unref === 'function') ricordoInAttesa.unref();
