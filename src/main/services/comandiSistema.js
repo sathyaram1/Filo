@@ -1713,8 +1713,8 @@ async function wifi(q) {
   const nomi = elenco.reti.map((x) => x.nome);
   const s = scegliNome(q.nome, nomi);
   if (!s.scelto) {
-    const f = fallito(s.candidati ? 'ambiguo' : elenco.parziale ? 'elenco-parziale' : 'nessuna-rete', q);
-    return { ...f, candidati: s.candidati || nomi };
+    const f = fallito(s.candidati ? 'ambiguo' : elenco.parziale ? 'elenco-parziale' : 'nessuna-rete', { ...q, nomi });
+    return { ...f, candidati: s.candidati || nomi, chiesto: q.nome || '' };
   }
   const rete = elenco.reti.find((x) => x.nome === s.scelto);
   if (q.dimentica) {
