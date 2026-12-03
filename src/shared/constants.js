@@ -1509,7 +1509,7 @@
       `Limite tassativo: massimo 1000 caratteri totali. ` +
       `\n\nCalcolatrice: per qualunque risultato numerico di un'operazione aritmetica (esplicita o implicita dal contesto) NON calcolare a mente. ` +
       `Scrivi al suo posto il marker \`[[calc: <espressione>]]\` (operatori + - * / ^, parentesi, funzioni sqrt/sin/cos/tan/log/ln/exp/abs, costanti pi/e, punto decimale). ` +
-      `Il sistema sostituisce il marker col risultato. Esempio: "Il prodotto è [[calc: 347*55]], cioè circa [[calc: 347*55/1000]] migliaia."` +
+      `Il sistema sostituisce il marker col risultato. Esempio: "Il prodotto è [[calc: 347*55]], cioè circa [[calc: 347*55/1000]] migliaia." ${NUMERI_NEL_MARKER}` +
       `\n\nConversioni: se compaiono importi in valute non-EUR o unità non metriche/non italiane, aggiungi tra parentesi l'equivalente in EUR/unità italiane usando [[calc: ...]]. ` +
       `Fattori: 1 mi = 1.609 km, 1 ft = 0.3048 m, 1 in = 2.54 cm, 1 yd = 0.9144 m, 1 mi² = 2.59 km², 1 acre = 4046.86 m², 1 lb = 0.4536 kg, 1 oz = 28.35 g, 1 gal (US) = 3.785 L, °C = (°F-32)*5/9. ` +
       (fxLine ? fxLine + ' Per convertire X di una valuta in EUR usa [[calc: X/<tasso> | eur]]: la parte dopo la barra dice a Filo che quel risultato è un importo in euro e va scritto come un prezzo, mettila SEMPRE. Poi scrivi «€» subito dopo il marker. ' +
