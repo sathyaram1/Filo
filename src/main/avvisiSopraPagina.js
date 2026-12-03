@@ -356,9 +356,46 @@ class AvvisiSopraPagina {
   }
 
   // Il puntatore sopra le carte ferma i loro tempi: li tiene la shell.
+  // I tempi della pila aspettano col puntatore sopra una carta, e mentre la pila è nascosta sotto un menu o un riquadro
+  // di Filo (#1288): lì nessuno la può leggere. Solo il primo conta come lettura.
   _sopra(on) {
+    this.sopraVista = !!on;
+    this._pausa();
+  }
+
+  _nascostaDaFilo(on) {
+    this.nascosta = !!on;
+    this._pausa();
+  }
+
+  _pausa() {
+    const firma = `${!!this.sopraVista}:${!!this.nascosta}`;
+    if (firma === this.pausaInviata) return;
+    this.pausaInviata = firma;
     if (!this.win || this.win.isDestroyed()) return;
-    try { this.win.webContents.send('avvisi:sopra', { sopra: on }); } catch (_) {}
+    try { this.win.webContents.send('avvisi:sopra', { sopra: !!this.sopraVista, nascosta: !!this.nascosta }); } catch (_) {}
+  }
+
+  // Dove stanno, nella scheda, menu, riquadri e riga per scrivere di Filo (px della pagina): li manda il suo documento.
+  zoneDellaPagina(wc, zone) {
+    if (!wc || (wc.isDestroyed && wc.isDestroyed())) return false;
+    if (!this.zone.has(wc)) {
+      // Documento nuovo: le zone del vecchio non ci sono più.
+      try { wc.on('did-navigate', () => { this.zone.set(wc, []); if (this._wcAttiva() === wc) this.posa(); }); } catch (_) {}
+    }
+    this.zone.set(wc, zoneValide(zone));
+    if (this._wcAttiva() === wc) this.posa();
+    return true;
+  }
+
+  _zoneInFinestra() {
+    const v = this._schedaViva();
+    const lista = v ? this.zone.get(v.webContents) : null;
+    if (!lista || !lista.length) return [];
+    const b = v.getBounds();
+    let z = 1;
+    try { z = v.webContents.getZoomFactor() || 1; } catch (_) { z = 1; }
+    return lista.map((q) => ({ x: b.x + q.x * z, y: b.y + q.y * z, r: b.x + (q.x + q.w) * z, b: b.y + (q.y + q.h) * z, modo: q.modo }));
   }
 
   _mostraSuggerimento(dati) {
