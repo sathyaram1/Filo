@@ -630,28 +630,23 @@ function cellaDi(e, D) {
     oggetto: s ? s.oggetto : String(e.oggetto || ''), tasto: s ? s.tasto : '', disabled: !!e.disabled, verbo: s ? s.verbo : '' };
 }
 
-// Un disegno, un'icona (#2555.3): le voci che avrebbero lo stesso disegno («Sblocca e chiudi» e «Chiudi» di un avviso)
-// sono un'icona sola, la prima; le altre stanno nel suo menu (tasto destro sull'icona), come nel tasto destro delle pagine.
+// Le voci con lo stesso verbo («Sblocca e chiudi» e «Chiudi» di un avviso) sono un'icona sola: la regola è quella del
+// tasto destro delle pagine (D.unVerboUnIcona). Le altre stanno nel menu dell'icona; una voce col suo secondo livello
+// (`subAction`) non ne raccoglie altre, che lo coprirebbero.
 const VARIANTI = '__varianti:';
-function unDisegnoUnIcona(entries) {
+function conLeVarianti(entries) {
   const D = disposizione();
-  const primo = new Map();
+  const celle = entries.filter(eCella);
+  const capo = new Map();
+  const via = new Set();
   const gruppi = [];
-  const voci = [];
-  for (const e of entries) {
-    const icona = eCella(e) && !e.disabled && !e.subAction ? cellaDi(e, D).icona : '';
-    if (!icona || icona === 'list' || !primo.has(icona)) {
-      if (icona && icona !== 'list') primo.set(icona, voci.length);
-      voci.push(e);
-      continue;
-    }
-    const i = primo.get(icona);
-    if (!voci[i].subAction) {
-      voci[i] = { ...voci[i], subAction: VARIANTI + gruppi.length };
-      gruppi.push([]);
-    }
-    gruppi[Number(voci[i].subAction.slice(VARIANTI.length))].push(e);
+  for (const g of D.unVerboUnIcona(celle, { verbo: (e) => (e.subAction ? '' : cellaDi(e, D).verbo) })) {
+    if (!g.altre.length) continue;
+    capo.set(g.prima, VARIANTI + gruppi.length);
+    gruppi.push(g.altre);
+    for (const e of g.altre) via.add(e);
   }
+  const voci = entries.filter((e) => !via.has(e)).map((e) => (capo.has(e) ? { ...e, subAction: capo.get(e) } : e));
   return { voci, gruppi };
 }
 
