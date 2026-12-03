@@ -2188,14 +2188,18 @@
   function clearImagePreviews() {
     pendingImages = [];
     pendingFiles = [];
+    inArrivo = [];
+    riferimenti = [];
+    aspettaInvio = false;
     percorsiImmagini.clear();
     renderImagePreviews();
   }
   // Quello che non entra lo si dice, in un avviso per gesto (#1298).
-  const nonEntrate = { grandi: 0, rotte: 0 };
+  const nonEntrate = { grandi: 0, rotte: 0, nonScaricate: 0, motivo: '' };
   let avvisoInArrivo = false;
-  function avvisaNonEntrate(tipo, n = 1) {
+  function avvisaNonEntrate(tipo, n = 1, motivo = '') {
     nonEntrate[tipo] += n;
+    if (motivo && !nonEntrate.motivo) nonEntrate.motivo = String(motivo).slice(0, 200);
     if (avvisoInArrivo) return;
     avvisoInArrivo = true;
     setTimeout(() => {
@@ -2203,33 +2207,77 @@
       const frasi = [];
       if (nonEntrate.grandi) frasi.push(A.fraseTroppoGrandi(nonEntrate.grandi));
       if (nonEntrate.rotte) frasi.push(A.fraseIlleggibili(nonEntrate.rotte));
-      nonEntrate.grandi = 0;
-      nonEntrate.rotte = 0;
+      if (nonEntrate.nonScaricate) frasi.push(A.fraseNonScaricate(nonEntrate.nonScaricate, nonEntrate.motivo));
+      Object.assign(nonEntrate, { grandi: 0, rotte: 0, nonScaricate: 0, motivo: '' });
       avvisoInArrivo = false;
       try { window.SN_POPUP?.showToast?.(frasi.join(' ')); } catch (_) {}
     }, 250);
   }
+  // #1623.4 — il segnaposto c'è dal rilascio; se l'utente lo toglie, l'immagine che arriva dopo non entra.
+  function nuovoPosto(nome = '', lotto = '') {
+    const s = { nome: String(nome || '').slice(0, 260), lotto, preso: false };
+    inArrivo.push(s);
+    return s;
+  }
+  function togliPosto(s) {
+    const c = inArrivo.length;
+    inArrivo = inArrivo.filter((x) => x !== s);
+    if (c === inArrivo.length) return false;
+    renderImagePreviews();
+    if (aspettaInvio && !inArrivo.length) inviaAspettato();
+    return true;
+  }
+  function inviaAspettato() {
+    aspettaInvio = false;
+    aggiornaTasto();
+    try { inputForm.requestSubmit(); } catch (_) {}
+  }
   // Oltre il tetto un'immagine dal disco entra come file col suo percorso; senza percorso, o in un formato che il
   // modello non legge, si ridisegna come nell'Aiuto (#1623). In fila, così le anteprime tengono l'ordine del gesto.
+  // `prendi`: una promessa del Blob (un'immagine che si sta ancora scaricando), o di { motivo } se non è arrivata.
   let immaginiInFila = Promise.resolve();
-  function handleImageFile(file, percorso = '') {
-    if (!file || !String(file.type || '').startsWith('image/')) return;
+  function handleImageFile(file, percorso = '', { posto = null, prendi = null } = {}) {
+    if (!prendi && (!file || !window.SN_TIPI_IMMAGINE?.eImmagine(file))) { if (posto) togliPosto(posto); return; }
     const A = self.SN_CONST.ALLEGATI_CHAT;
-    if (file.size > A.tettoImmagineByte && percorso) { addPendingFile(percorso); return; }
-    if (file.size > A.tettoLetturaByte) { avvisaNonEntrate('grandi'); return; }
-    const pronta = Promise.resolve(window.SN_IMMAGINI_CHAT?.perLaChat(file)).catch(() => '');
+    if (file && file.size > A.tettoImmagineByte && percorso) { if (posto) togliPosto(posto); addPendingFile(percorso); return; }
+    if (file && file.size > A.tettoLetturaByte) { if (posto) togliPosto(posto); avvisaNonEntrate('grandi'); return; }
+    const s = posto || nuovoPosto(file && file.name);
+    renderImagePreviews();
+    let motivo = null;
+    const pronta = Promise.resolve(prendi || file).then((b) => {
+      if (b && !(b instanceof Blob)) { motivo = String(b.motivo || ''); return ''; }
+      return b ? window.SN_IMMAGINI_CHAT?.perLaChat(b) : '';
+    }).catch(() => '');
     immaginiInFila = immaginiInFila.then(() => pronta).then((url) => {
+      if (!inArrivo.includes(s)) return;
+      inArrivo = inArrivo.filter((x) => x !== s);
       if (url) addPendingImage(url, percorso);
       else if (percorso) addPendingFile(percorso);
+      else if (motivo !== null) avvisaNonEntrate('nonScaricate', 1, motivo);
       else avvisaNonEntrate('rotte');
+      renderImagePreviews();
+      if (aspettaInvio && !inArrivo.length) inviaAspettato();
     });
   }
   // Un file dal disco: le immagini si vedono (e il modello le guarda), gli altri entrano col loro percorso.
   function handleDroppedFile(file) {
     if (!file) return;
     const percorso = percorsoDelFile(file);
-    if (file.type && file.type.startsWith('image/')) handleImageFile(file, percorso);
+    if (window.SN_TIPI_IMMAGINE?.eImmagine(file)) handleImageFile(file, percorso);
     else if (percorso) addPendingFile(percorso);
+  }
+  // #1623.1 — un'immagine presa da una pagina porta solo il suo indirizzo: la scarica il main, per conto della scheda
+  // da cui è partita.
+  function immagineDaPagina(dt) {
+    const I = self.SN_INDIRIZZI_TRASCINATI;
+    const im = I && I.forseImmagine(dt) ? I.immagine(dt) : null;
+    if (!im) return false;
+    const prendi = /^data:/i.test(im.url) ? Promise.resolve(window.SN_IMMAGINI_CHAT?.blobDa(im.url) || null)
+      : send({ type: MSG.IMMAGINE_TRASCINATA, url: im.url }).then((r) => (r && r.ok && typeof r.dataUrl === 'string'
+        ? window.SN_IMMAGINI_CHAT?.blobDa(r.dataUrl) || null : { motivo: (r && r.motivo) || '' })).catch(() => ({ motivo: '' }));
+    handleImageFile(null, '', { posto: nuovoPosto(im.nome), prendi });
+    inputEl.focus();
+    return true;
   }
   inputForm.addEventListener('paste', (e) => {
     testoIncollato = e.target === inputEl ? (e.clipboardData?.getData('text/plain') ?? null) : null;
