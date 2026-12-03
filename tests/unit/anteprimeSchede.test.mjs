@@ -11,7 +11,7 @@ import { aspettaChe } from '../helpers/attese.mjs';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { AnteprimeSchede } = require(join(ROOT, 'src', 'main', 'tabs', 'anteprime.js'));
-globalThis.SN_CONST = globalThis.SN_CONST || { testoLeggibile: (v) => String(v || '') };
+require(join(ROOT, 'src', 'shared', 'constants.js'));
 require(join(ROOT, 'src', 'shared', 'preferences.js'));
 
 function immagine(vuota = false) {
