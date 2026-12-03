@@ -2563,8 +2563,8 @@
     // Uno scatto della rotella è un passo dei tasti (#686.7); il pinch del trackpad resta proporzionale al delta.
     e.preventDefault();
     const tick = Number(e.wheelDeltaY);
-    if (tick && tick % 120 === 0) {
-      zoomLevel += (tick / 120) * 0.1;
+    if (tick && tick % 120 === 0 && e.deltaY) {
+      zoomLevel -= Math.sign(e.deltaY) * (Math.abs(tick) / 120) * 0.1;
       applyZoom();
       return;
     }
