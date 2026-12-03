@@ -3125,6 +3125,11 @@
 
   function suSalvaPerDopo(msg, sendResponse) {
     if (IS_SUBFRAME) return;
+    // Alt+S a raffica: questa scheda si chiude subito e il main salva quella dopo (#1283).
+    if (msg.command === 'save-for-later' && msg.context && msg.context.raffica && Actions.passaAvanti()) {
+      sendResponse({ presa: true, avanti: true });
+      return;
+    }
     // Anche la conferma torna con la ricevuta: finché nessuna pagina la prende il main la riprova sulla scheda davanti.
     sendResponse({ presa: true });
     if (msg.command === 'save-for-later') {
