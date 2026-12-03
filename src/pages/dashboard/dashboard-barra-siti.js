@@ -235,9 +235,12 @@
     // Filo: quello che non entra lo dice il main, con l'avviso. Le pagine di Filo hanno tutte l'icona di Filo: la lettera
     // del nome le distingue.
     if (global.SN_SCHEDA_TRASCINATA && d.griglia) {
-      global.SN_SCHEDA_TRASCINATA.registraChat(d.griglia, (s) => {
+      global.SN_SCHEDA_TRASCINATA.registraChat(d.griglia, (s, punto) => {
         if (!s || !s.url) return false;
-        muovi({ tipo: 'aggiungi', url: s.url, nome: s.titolo, icona: /^filo:/i.test(s.url) ? '' : s.icona });
+        // Nel posto sotto il puntatore, come un indirizzo lasciato lì.
+        const sotto = punto && Number.isFinite(punto.x) ? document.elementFromPoint(punto.x, punto.y) : null;
+        const c = sotto && sotto.closest('.dash-altro-griglia.vista > .dash-altro-cella[data-cella]');
+        muovi({ tipo: 'aggiungi', url: s.url, nome: s.titolo, icona: /^filo:/i.test(s.url) ? '' : s.icona, ...nelPosto(c ? Number(c.dataset.cella) : null) });
         return true;
       }, { ogniScheda: true });
     }
