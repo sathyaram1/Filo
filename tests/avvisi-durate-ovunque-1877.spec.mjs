@@ -52,12 +52,12 @@ test('Sicurezza: con la durata a 20 «Salvato» resta oltre i suoi 1,5 s, e col 
   await notifiche(shell, { durationSec: 5, breviSec: null, pulsanteSec: null });
 });
 
-test('nell’angolo della finestra un avviso con un pulsante segue la sua durata di Avanzate, gli altri la loro', async ({ shell, avvisi, openTab, testServer }) => {
+test('nell’angolo della finestra un avviso con un pulsante segue la sua durata di Avanzate, gli altri la loro', async ({ app, shell, avvisi, openTab, testServer }) => {
   test.setTimeout(60_000);
   await testServer.openReady(openTab, '<h1>Una pagina</h1>');
   await notifiche(shell, { durationSec: 60, breviSec: null, pulsanteSec: 1 });
-  await expect.poll(async () => (await notificheSalvate(shell.context ? shell : shell))?.pulsanteSec ?? 1).toBe(1);
-  await shell.waitForTimeout(300);
+  await expect.poll(async () => (await notificheSalvate(app)).pulsanteSec).toBe(1);
+  await expect.poll(() => shell.evaluate(() => window.SN_AVVISI.durata(7000, { pulsante: true }))).toBe(1000);
   await shell.evaluate(() => window.filoNotify('Avviso con un pulsante', { actions: [{ label: 'Annulla', onClick() {} }] }));
   await shell.evaluate(() => window.filoNotify('Avviso semplice'));
   const vista = await avvisi();
