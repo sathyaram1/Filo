@@ -270,7 +270,7 @@
       dirty = false;
       saveStateEl.textContent = flash ? 'Salvato' : '';
       saveStateEl.classList.remove('dirty');
-      if (flash) setTimeout(() => { if (!dirty) saveStateEl.textContent = ''; }, 1500);
+      if (flash) window.SN_AVVISI.aTempo(saveStateEl, 1500, () => { if (!dirty && saveStateEl.textContent === 'Salvato') saveStateEl.textContent = ''; });
     } catch (e) {
       saveStateEl.textContent = 'Errore';
       contaErroreVisto({ misura: 'avviso', chiave: 'editor_non_salvato' });
