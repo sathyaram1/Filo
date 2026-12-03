@@ -381,7 +381,7 @@ test('#1265: su Mac, mentre si registra, Cmd+Q, H, M, C, V, A vanno alle Prefere
   registraTasti(wc, true);
   try {
     for (const [lettera, cosa] of [['Q', /chiude Filo/], ['H', /nasconde Filo/], ['M', /riduce a icona/], ['C', /copia/], ['V', /incolla/], ['A', /seleziona tutto/]]) {
-      const voce = voci.find((v) => v.accelerator === `CommandOrControl+${lettera}`);
+      const voce = voci.find((v) => v.accelerator === `Cmd+${lettera}`);
       assert.ok(voce && typeof voce.click === 'function', `Cmd+${lettera} non è nella barra rifatta`);
       mandati.length = 0;
       voce.click();
