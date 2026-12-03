@@ -199,6 +199,8 @@ test('ogni animazione senza fine è un indicatore d\'attesa che con le animazion
 // la ricerca nei fogli di stile non li vede (#1270). Uno d'attesa rallenta di 2,5 volte a 0 (`|| 2.5`), non si ferma.
 const GIRI_JS = [
   { file: 'src/pages/dashboard/filo-attesa.js', nome: 'disegna', attesa: true, perche: 'il filo della chat che dice «Filo sta lavorando»' },
+  { file: 'src/pages/dashboard/dashboard-editor-campo.js', nome: 'passo', attesa: false, perche: 'il velo del campo: una corsa che finisce, non un\'attesa' },
+  { file: 'src/shared/schedeInChat.js', nome: 'veglia', attesa: false, perche: 'controlla il testo scritto dal codice, non disegna movimento' },
 ];
 const SEGNO_ATTESA_JS = /\|\|\s*2\.5\b/;
 
