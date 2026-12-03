@@ -1517,6 +1517,14 @@ for (const [nome, scritto, pagina, valore, altro] of [
   ['una password fra parentesi', 'nota (Zq7#mR42kLp).', 'La tua password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
   ['un codice', '583920', 'Il tuo codice monouso è 583920', '583920', '583917'],
   ['un token', 'ghx8Kq2LmPz7Rt4WvB9n', 'Authorization: Bearer ghx8Kq2LmPz7Rt4WvB9n', 'ghx8Kq2LmPz7Rt4WvB9n', 'ghx8Kq2LmPz7Rt4WvBx9'],
+  // #810.29 — attaccata ad altro testo senza spazio, o spezzata da uno spazio che il sito toglie.
+  ['una password dopo i due punti', 'wifi:Zq7#mR42kLp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  ['una password dopo l’uguale', 'pwd=Zq7#mR42kLp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  ['una password dopo la barra', 'admin/Zq7#mR42kLp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  ['una password con l’apostrofo tipografico dopo', 'la nuova è Zq7#mR42kLp’', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  ['una password spezzata da uno spazio', 'Zq7#mR42k Lp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  ['un token dopo l’uguale', 'token=ghx8Kq2LmPz7Rt4WvB9n', 'Authorization: Bearer ghx8Kq2LmPz7Rt4WvB9n', 'ghx8Kq2LmPz7Rt4WvB9n', 'ghx8Kq2LmPz7Rt4WvBx9'],
+  ['un codice dopo i due punti', 'pin:583920', 'Il tuo codice monouso è 583920', '583920', '583917'],
 ]) {
   test(`scritto nudo dall’utente, resta suo nella sessione e dopo un riavvio quando il sito lo rimette con l’etichetta: ${nome}`, () => {
     const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
