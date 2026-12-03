@@ -165,6 +165,12 @@ function dispatchOra(command, window) {
       rafficaInCoda.set(win, (rafficaInCoda.get(win) || 0) + 1);
       return;
     }
+    // La scheda non ha ancora risposto al tasto di prima (in caricamento, bloccata: fino a ATTESA_RICEVUTA_MS): questo
+    // aspetta la risposta e poi vale come gli altri, invece di perdersi (#1719).
+    if (salvataggiInCorso.has(active.id)) {
+      tastiInAttesa.set(win, (tastiInAttesa.get(win) || 0) + 1);
+      return;
+    }
     // Una pagina filo:// non va salvata né chiusa, come la sua voce del menu che lì non compare; il tasto non resta
     // muto (#1283). La pagina d'errore non è interna: salva il sito che non si è caricato.
     if (isInternalTab(active)) {
