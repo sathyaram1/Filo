@@ -31,7 +31,8 @@ async function semina(home, pagine, { tema = 'light' } = {}) {
 const segna = (home) => home.evaluate(() => { window.__senzaRicaricare = true; });
 const nonRicaricata = (home) => home.evaluate(() => window.__senzaRicaricare === true);
 
-test('i passi di #839.3: con la lista aperta, «Salva per dopo» dal tasto destro di un\'altra scheda la fa comparire', async ({ openTab, testServer }) => {
+// «Salva per dopo» per la pagina intera sta nella barra laterale dal #2555: è la strada del menu di allora.
+test('i passi di #839.3: con la lista aperta, «Salva per dopo» da un\'altra scheda la fa comparire', async ({ app, openTab, testServer }) => {
   const home = await openTab(HOME);
   await semina(home, []);
   await expect(home.locator('#empty')).toBeVisible();
@@ -40,9 +41,8 @@ test('i passi di #839.3: con la lista aperta, «Salva per dopo» dal tasto destr
   const url = testServer.html('<!doctype html><title>Ricetta delle crespelle</title><body style="padding:40px"><p>Farina e uova.</p></body>');
   const page = await openTab(url);
   await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
-  await page.locator('p').click({ button: 'right' });
   const chiusa = page.waitForEvent('close', { timeout: 15_000 }).catch(() => {});
-  await menuDi(page).scegli('Salva per dopo');
+  await premiNellaBarra(app, 'saveForLater');
   await chiusa;
 
   await expect(home.locator('#grid .sn-card', { hasText: 'Ricetta delle crespelle' })).toHaveCount(1, { timeout: 8000 });
