@@ -54,6 +54,17 @@ accende. Il gesto voleva dire «guarda questa», e andava perso.
   dell'immagine, ma l'utente sta scegliendo dove aprirla, come in Chrome. Sulla parte vuota della fila l'immagine resta
   della chat.
 - **Nella home il campo si accende** mentre un file passa sopra la pagina: si vede dove andrà a finire.
+- **Un elenco solo dei tipi d'immagine** (#1623.4): `src/shared/tipiImmagine.js`, per tipo o, se il sistema non lo
+  dice, per estensione (.jfif, .ico, .apng…). Nessun punto di rilascio ne tiene uno suo: una lista locale tornava a
+  dire «non è un'immagine» a una .jfif che la pagina accoglieva.
+- **Un'immagine presa da una pagina** porta solo indirizzo e HTML (#1623.1): la riconosce
+  `SN_INDIRIZZI_TRASCINATI.immagine` (la sola `<img>`, o un indirizzo col nome d'immagine) e la scarica il main per
+  conto della scheda da cui è partita, che il preload segnala al dragstart (`src/main/immagineTrascinata.js`). Vale
+  sull'Aiuto, nella home, sulla parte vuota della fila e sulla barra; lasciata su un'altra pagina resta a quella
+  pagina, come in Chromium. Una che non si scarica lo dice col motivo.
+- **Il segnaposto c'è dal rilascio** (#1623.4): ogni immagine che va letta, rimpicciolita o scaricata ha subito il suo
+  posto con la rotella. Dal main e dalla pagina sotto lo strato arrivano a lotti: prima quante sono, poi una per
+  volta, poi la fine. Invio con immagini in preparazione aspetta e parte con tutte; il tasto gira, e un clic annulla.
 
-Prove: `tests/rilascio-nella-chat.spec.mjs` (trascinamento vero via DevTools, `Input.dispatchDragEvent`) e
-`tests/unit/allegatiChat.test.mjs`.
+Prove: `tests/rilascio-nella-chat.spec.mjs` e `tests/trascina-in-chat.spec.mjs` (trascinamento vero via DevTools,
+`Input.dispatchDragEvent`), `tests/unit/allegatiChat.test.mjs` e `tests/unit/tipiImmagine.test.mjs`.
