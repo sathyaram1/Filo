@@ -49,10 +49,12 @@ test('dalla chat: la ricetta salvata torna col suo bottone, che la apre e la tog
     await expect(bottone).toHaveAttribute('data-url', RICETTA);
     await expect(page.locator('.dash-bubble-actions .dash-salvata-btn', { hasText: 'sapone' })).toHaveCount(0);
 
-    // Al modello sono arrivate le due pagine che hanno «ricetta» nel titolo o nell'indirizzo, con id e categoria.
+    // Al modello sono arrivate le due pagine che hanno «ricetta» nel titolo o nell'indirizzo, con id e data; la
+    // categoria scritta prima di #979 non conta più.
     const esito = esitoDelloStrumento((await chiamateAlModello(app))[1]);
     expect(esito).toContain('[p1] Pasta alla carbonara classica romana');
-    expect(esito).toContain('categoria Cucina');
+    expect(esito).not.toContain('Cucina ·');
+    expect(esito).not.toContain('categoria');
     expect(esito).toContain(SAPONE);
     expect(esito).not.toContain('Bolsena');
     expect(esito).toContain('(2 su 3)');
