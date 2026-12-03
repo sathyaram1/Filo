@@ -2014,6 +2014,7 @@
     const bozza = inputEl.value.trim() ? [inputEl.value] : [];
     inputEl.value = [...testi, ...bozza].join('\n');
     if (tornati.some((c) => c.incollato)) { testoDaFuori = true; ricordaDaFuori(inputEl.value); }
+    if (tornati.some((c) => c.daModello)) testoDelModello = true;
     // Gli allegati della bozza, come il suo testo, vanno dopo quelli che tornano.
     const bozzaImmagini = pendingImages.map((d) => [d, percorsiImmagini.get(d)]);
     const bozzaFile = pendingFiles.map((f) => f.percorso);
