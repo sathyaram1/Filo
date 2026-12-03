@@ -1262,7 +1262,9 @@ const FRASE_RISERVA = 'Il sistema non ha eseguito il comando.';
 
 // Ogni codice d'errore ha la sua frase (cosa è successo, cosa può fare l'utente): la sentinella è in
 // tests/unit/comandiSistema.test.mjs. Il dettaglio tecnico va nel log (eseguiScript), non qui.
-function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenca = false } = {}) {
+// `nomi`: l'elenco letto, quando c'è; una frase non dice «nessuno» se l'elenco ha dei nomi (#874.2).
+function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenca = false, nomi = null } = {}) {
+  const pieno = Array.isArray(nomi) && nomi.length > 0;
   const radio = cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth';
   const Radio = cosa === 'wifi' ? 'Il Wi-Fi' : 'Il Bluetooth';
   const oggetto = cosa === 'volume' ? 'il volume' : radio;
