@@ -1854,7 +1854,11 @@ class TabManager {
     try { this.tornata(await A.ultimaPer(url)); } catch (_) {}
   }
 
+  // Ogni strada che riporta una voce d'archivio passa di qui: il segno sul disco tiene la scelta oltre il riavvio.
   _contaTornata(e) {
+    if (e && typeof e.id === 'string') {
+      try { Promise.resolve(globalThis.SN_ARCHIVED_TABS?.update(e.id, SchedeChiuse.segnoTornata())).catch(() => {}); } catch (_) {}
+    }
     ContatoriFinestra.misura('riapertaDallArchivio', e);
     try { globalThis.SN_CONTATORI_MAIN?.riaperta(e, { incognito: false }); } catch (_) {}
   }
