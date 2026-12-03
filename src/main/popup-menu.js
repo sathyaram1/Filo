@@ -643,7 +643,9 @@ function conLeVarianti(entries) {
   const alPosto = new Map();
   const via = new Set();
   const gruppi = [];
-  for (const g of D.unDisegnoUnIcona(celle, { disegno: (e) => (e.subAction ? '' : cellaDi(e, D).icona) })) {
+  // Un nome che la libreria non disegna è l'icona generica, come nelle pagine.
+  const disegno = (e) => { const i = e.subAction ? '' : cellaDi(e, D).icona; return i && iconaGriglia(i, 16) ? i : ''; };
+  for (const g of D.unDisegnoUnIcona(celle, { disegno })) {
     if (!g.altre.length) continue;
     const membri = new Set([g.prima, ...g.altre]);
     const primo = entries.find((e) => membri.has(e));
