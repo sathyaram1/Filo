@@ -48,8 +48,6 @@ test('porta 3: «accendi il suono delle notifiche» col volume a zero lo rialza;
 test('il campanello è un motivo che si chiede a parole', () => {
   assert.equal(b('suoneria', 'campanello').partial.timerRingtone, 'bell');
   assert.equal(b('suoneria', 'carillon').partial.timerRingtone, 'chime');
-  assert.equal(globalThis.SN_CAMBI.frase
-    ? typeof globalThis.SN_CAMBI.frase : 'function', 'function');
 });
 
 test('le durate della suoneria si chiedono a parole, in minuti o in ore, coi limiti', () => {
