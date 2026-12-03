@@ -681,7 +681,7 @@
       const r = CA.punteggio(p, presenti, { pesi });
       return r.piene >= MIN_PAROLE_RICORDO && r.punti >= SOGLIA_PAROLE_RICORDO ? r.punti : 0;
     });
-    const migliore = Math.max(0, ...punti);
+    const migliore = punti.reduce((m, n) => Math.max(m, n), 0);
     if (!migliore) return [];
     const presi = lista.filter((_t, i) => punti[i] >= migliore - 1e-9);
     return scegliRicordi(presi.slice(-MAX_RICORDI).map((t) => ({ tratto: t, score: 1 })));
