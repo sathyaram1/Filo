@@ -562,7 +562,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   }
 
   function ricontrollaPosto() {
-    if (!zoomMode || !badge) return;
+    if (!(zoomMode || passaggio) || !badge) return;
     scalaRiquadro();
     let fuori = !badge.isConnected || badge.parentNode !== ospite();
     try { if (!fuori && badge.showPopover && !badge.matches(':popover-open')) fuori = true; } catch (_) {}
