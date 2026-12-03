@@ -1254,15 +1254,14 @@
     return tempiPila;
   }
 
-  // A schermo intero il browser disegna solo l'elemento pieno e i suoi figli: la pila appesa a <html> resta dietro il
-  // video e la conferma di «Salva per dopo» scade senza essere vista (#1283). Un elemento che non disegna figli
-  // (<video> col tasto del lettore, <iframe>, <canvas>) si scavalca con lo strato alto del browser (popover).
-  const SENZA_FIGLI = /^(VIDEO|AUDIO|IFRAME|CANVAS|IMG|EMBED|OBJECT)$/;
+  // Schermo intero e finestre modali del sito lasciano disegnare e cliccare solo il loro contenuto: la pila va dove
+  // dice SN_FILO_UI.ospite(), la regola del menu, o la conferma di «Salva per dopo» scade dietro (#1283, #1719).
+  function ospite() {
+    return global.SN_FILO_UI?.ospite?.() || { dentro: document.documentElement, strato: false, inerte: false };
+  }
   function sopraLoSchermoIntero(host) {
-    const pieno = document.fullscreenElement;
-    const dentro = pieno && !SENZA_FIGLI.test(pieno.tagName) ? pieno : document.documentElement;
+    const { dentro, strato } = ospite();
     if (host.parentNode !== dentro) dentro.appendChild(host);
-    const strato = !!pieno && dentro !== pieno;
     try {
       if (strato) {
         if (!host.hasAttribute('popover')) host.setAttribute('popover', 'manual');
