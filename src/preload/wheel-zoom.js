@@ -172,6 +172,22 @@ function vegliaRiquadri(elenco, webFrame) {
   // componente l'evento arriva col suo ospite: il riquadro sta nel percorso
   // se il componente è aperto, altrimenti lo si cerca fra i frame figli.
   const riquadro = (t) => !!(t && (t.tagName === 'IFRAME' || t.tagName === 'FRAME'));
+
+  // Anche appena nato: un puntatore che c'era già sopra quando la pagina l'ha riempito non ci entra mai, e i
+  // suoi gesti restavano senza Filo (#686.8).
+  function guardaTutti(n) {
+    try {
+      if (riquadro(n)) { guarda(n); return; }
+      if (!n || typeof n.getElementsByTagName !== 'function' || (n !== document && !n.firstElementChild)) return;
+      for (const tag of ['iframe', 'frame']) for (const f of Array.from(n.getElementsByTagName(tag))) guarda(f);
+    } catch (_) {}
+  }
+  try {
+    new MutationObserver((lista) => {
+      for (const m of lista) for (const n of m.addedNodes) if (n.nodeType === 1) guardaTutti(n);
+    }).observe(document, { childList: true, subtree: true });
+  } catch (_) {}
+  guardaTutti(document);
   function sopra(e) {
     let t = e && e.target;
     if (!riquadro(t)) { try { t = e.composedPath()[0]; } catch (_) {} }
