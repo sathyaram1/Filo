@@ -31,8 +31,25 @@
   }
 
   async function list() {
-    const res = await chrome.storage.local.get(STORAGE_KEYS.SAVED_PAGES);
-    return (res[STORAGE_KEYS.SAVED_PAGES] || []).map(conIconaLocale);
+    const res = await chrome.storage.local.get(K);
+    return (res[K] || []).map(conIconaLocale);
+  }
+
+  async function listaTolte() {
+    const res = await chrome.storage.local.get(KT);
+    const v = res[KT];
+    return Array.isArray(v) ? v.filter((p) => p && p.id && p.url) : [];
+  }
+
+  // Ogni pagina di Filo aperta sull'elenco lo rilegge subito, anche in un'altra finestra; l'incognito, che scrive in
+  // memoria, lo dice solo alle sue finestre.
+  async function scrivi(obj) {
+    await chrome.storage.local.set(obj);
+    try {
+      const incognito = require('../shim/storage').inIncognito();
+      const messaggio = { type: global.SN_MSG.MSG.PAGINE_SALVATE_CAMBIATE };
+      require('./broadcast').broadcastToFiloPages((ambito) => (!!ambito === incognito ? messaggio : null));
+    } catch (_) {}
   }
 
   // `page.favicon`: il data: URL che la scheda ha già scaricato con la sua sessione; un indirizzo qui non si segue.
@@ -47,8 +64,7 @@
     const dalProxy = proxy && proxy.country ? { country: String(proxy.country), tier: proxy.tier || null } : null;
     const pages = await list();
 
-    // Ri-salvare una pagina già in elenco aggiorna la voce e la riporta in cima, senza
-    // doppioni: id e categoria già assegnati restano.
+    // Ri-salvare una pagina già in elenco aggiorna la voce e la riporta in cima, senza doppioni: l'id resta.
     const idx = pages.findIndex((p) => p.url === page.url);
     if (idx >= 0) {
       const existing = pages[idx];
@@ -60,7 +76,7 @@
       existing.savedAt = new Date().toISOString();
       pages.splice(idx, 1);
       pages.unshift(existing);
-      await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: pages });
+      await scrivi({ [K]: pages });
       if (vecchia !== existing.favicon) Copie.togliSeOrfane(vecchia);
       if (!existing.favicon) riordinaIcone();
       return existing;
@@ -74,8 +90,6 @@
       ...(dalProxy ? { proxy: dalProxy } : {}),
       thumbnail,
       savedAt: new Date().toISOString(),
-      category: page.category || null,
-      categoryConfidence: page.categoryConfidence || null,
     };
     pages.unshift(entry);
     await scriviNelTetto(pages);
@@ -88,23 +102,23 @@
     try { Vecchie().pianifica(); } catch (_) {}
   }
 
-  async function scriviNelTetto(pages) {
+  async function scriviNelTetto(pages, altro = {}) {
     const fuori = pages.length > SAVED_PAGES_LIMIT ? pages.splice(SAVED_PAGES_LIMIT) : [];
-    await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: pages });
+    await scrivi({ [K]: pages, ...altro });
     if (fuori.length) {
-      dichiaraUscite(fuori);
+      dichiaraUscite(fuori, SAVED_PAGES_LIMIT, 'Le pagine salvate per dopo', 'pagine-salvate-tetto');
       Copie.togliSeOrfane(fuori.map((p) => p.favicon));
     }
   }
 
   // L'elenco vive in storage.json, che si riscrive intero: il tetto resta, ma chi esce lo si dice (#1088).
   // In fondo stanno le più vecchie: save() mette in cima e l'importazione ordina per data.
-  function dichiaraUscite(fuori) {
+  function dichiaraUscite(fuori, tetto, quali, chiave) {
     const nome = (p) => `«${String((p && (p.title || p.url)) || '').slice(0, 80)}»`;
     const testo = fuori.length === 1
-      ? `Le pagine salvate per dopo sono al massimo ${SAVED_PAGES_LIMIT}. ${nome(fuori[0])}, la più vecchia, è uscita dall’elenco.`
-      : `Le pagine salvate per dopo sono al massimo ${SAVED_PAGES_LIMIT}. Le ${fuori.length} più vecchie sono uscite dall’elenco.`;
-    try { require('./avvisoFinestra').avvisoNellaFinestra(testo, { chiave: 'pagine-salvate-tetto', tipo: 'pagine_salvate_tetto' }); } catch (_) {}
+      ? `${quali} sono al massimo ${tetto}. ${nome(fuori[0])}, la più vecchia, è uscita dall’elenco.`
+      : `${quali} sono al massimo ${tetto}. Le ${fuori.length} più vecchie sono uscite dall’elenco.`;
+    try { require('./avvisoFinestra').avvisoNellaFinestra(testo, { chiave, tipo: chiave.replace(/-/g, '_') }); } catch (_) {}
   }
 
   // Aggiorna SOLO la miniatura di una scheda già salvata (per id). Serve al
@@ -118,61 +132,71 @@
     const entry = pages.find((p) => p.id === id);
     if (!entry) return null;
     entry.thumbnail = thumbnail;
-    await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: pages });
+    await scrivi({ [K]: pages });
     return entry;
   }
 
-  // Le voci appena tolte restano qui per l'«Annulla»: la pagina chiede solo l'id, e la voce (miniatura compresa)
-  // torna da qui, non da quello che manda la pagina (#839).
-  const rimosse = new Map();
-  const RIMOSSE_TETTO = 200;
-
-  async function remove(id) {
+  // Una voce tolta va fra le tolte di recente, com'era e con la sua icona: da lì si rimette anche dopo un riavvio, e
+  // l'«Annulla» dell'avviso è solo la strada corta. Aprirla (`consume`) non la mette lì: la ritrova la Cronologia.
+  async function remove(id, { traLeTolte = true } = {}) {
     const pages = await list();
     const indice = pages.findIndex((p) => p.id === id);
     if (indice < 0) return pages;
-    rimosse.delete(id);
-    const tolta = { entry: pages[indice], indice, icona: '' };
-    rimosse.set(id, tolta);
-    while (rimosse.size > RIMOSSE_TETTO) rimosse.delete(rimosse.keys().next().value);
+    const voce = pages[indice];
     const filtered = pages.filter((p) => p.id !== id);
-    await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: filtered });
-    // Il file dell'icona se ne va con la voce; per l'«Annulla» i suoi byte restano qui in memoria.
-    if (Copie.eCopia(tolta.entry.favicon)) {
-      tolta.icona = await Copie.comeDato(tolta.entry.favicon);
-      Copie.togliSeOrfane(tolta.entry.favicon);
+    if (!traLeTolte) {
+      await scrivi({ [K]: filtered });
+      Copie.togliSeOrfane(voce.favicon);
+      return filtered;
+    }
+    const tolte = (await listaTolte()).filter((p) => p.id !== id);
+    tolte.unshift({ ...voce, toltaAt: new Date().toISOString(), indice });
+    const fuori = tolte.length > SAVED_PAGES_TOLTE_LIMIT ? tolte.splice(SAVED_PAGES_TOLTE_LIMIT) : [];
+    tolte.forEach((p, i) => { if (i >= SAVED_PAGES_TOLTE_MINIATURE && p.thumbnail) delete p.thumbnail; });
+    await scrivi({ [K]: filtered, [KT]: tolte });
+    if (fuori.length) {
+      dichiaraUscite(fuori, SAVED_PAGES_TOLTE_LIMIT, 'Le pagine tolte di recente', 'pagine-tolte-tetto');
+      Copie.togliSeOrfane(fuori.map((p) => p.favicon));
     }
     return filtered;
   }
 
-  // Rimette una voce tolta dov'era, con la sua data e la sua categoria (se nel frattempo quella categoria è
-  // stata eliminata, la voce torna fra le non categorizzate invece di finire in un gruppo che non si vede).
-  async function rimetti(id, categorie) {
-    const tolta = rimosse.get(id);
-    const icona = tolta && tolta.icona ? await Copie.conserva(tolta.icona) : '';
+  // Rimette una voce tolta dov'era, con la sua data. `gia`: nel frattempo è stata risalvata, e resta quella più nuova.
+  async function rimetti(id) {
+    const tolte = await listaTolte();
+    const tolta = tolte.find((p) => p.id === id);
     const pages = await list();
     if (!tolta) return { pages, entry: null };
-    rimosse.delete(id);
-    // Risalvata nel frattempo: resta quella più nuova, senza doppioni.
-    if (pages.some((p) => p.id === id || p.url === tolta.entry.url)) return { pages, entry: null };
-    const entry = { ...tolta.entry, ...(tolta.icona ? { favicon: icona } : {}) };
-    if (entry.categoryId && Array.isArray(categorie)) {
-      const cat = categorie.find((c) => c.id === entry.categoryId);
-      entry.categoryId = cat ? cat.id : null;
-      entry.category = cat ? cat.name : null;
+    const restanti = tolte.filter((p) => p.id !== id);
+    if (pages.some((p) => p.id === id || p.url === tolta.url)) {
+      await scrivi({ [KT]: restanti });
+      return { pages, entry: null, gia: true };
     }
+    const { toltaAt, indice, ...entry } = tolta;
     // L'elenco va dal più recente: si rientra davanti alla prima più vecchia, così due «Annulla» di fila
     // rimettono anche l'ordine fra loro.
-    let i = entry.savedAt ? pages.findIndex((p) => (p.savedAt || '') < entry.savedAt) : Math.min(tolta.indice, pages.length);
+    let i = entry.savedAt ? pages.findIndex((p) => (p.savedAt || '') < entry.savedAt) : Math.min(indice || 0, pages.length);
     if (i < 0) i = pages.length;
     pages.splice(i, 0, entry);
-    await scriviNelTetto(pages);
+    await scriviNelTetto(pages, { [KT]: restanti });
+    if (!entry.favicon) riordinaIcone();
     return { pages, entry };
+  }
+
+  // Tolta per sempre da chi lo chiede: l'unica strada che perde una voce.
+  async function dimentica(id) {
+    const tolte = await listaTolte();
+    const voce = tolte.find((p) => p.id === id);
+    if (!voce) return { tolte, ok: false };
+    const restanti = tolte.filter((p) => p.id !== id);
+    await scrivi({ [KT]: restanti });
+    Copie.togliSeOrfane(voce.favicon);
+    return { tolte: restanti, ok: true };
   }
 
   // "Consuma": rimuove dalla lista. Usato quando l'utente apre una scheda.
   async function consume(id) {
-    return remove(id);
+    return remove(id, { traLeTolte: false });
   }
 
   // `esiti`: id → { prima, a } dal riordino delle icone (iconeVecchie.js); una voce cambiata nel frattempo resta com'è.
@@ -187,14 +211,15 @@
       if (!p.iconaMancante) delete p.iconaMancante;
       cambiate++;
     }
-    if (cambiate) await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: pages });
+    if (cambiate) await scrivi({ [K]: pages });
     return cambiate;
   }
 
   Copie.usaCopie('pagine-salvate', async () => (await list()).map((p) => p.favicon));
+  Copie.usaCopie('pagine-tolte', async () => (await listaTolte()).map((p) => p.favicon));
 
   global.SN_SAVED_PAGES = {
-    list, save, setThumbnail, remove, rimetti, consume, aggiornaIcone,
+    list, listaTolte, save, setThumbnail, remove, rimetti, dimentica, consume, aggiornaIcone,
     rimpicciolisciMiniature: require('./miniature').rimpicciolisciSalvate,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
