@@ -47,7 +47,7 @@ test('la prova di un tono: quello detto, o quello scelto, sempre col volume salv
 
 test('un tono che non c\'è è un rifiuto coi toni ammessi, e lo ripete corto', () => {
   const r = P.provaTono(azione('prova_suono', { tono: `x${'z'.repeat(200)}` }), diSerie());
-  assert.match(r.rifiuto, /standard, delicata, urgente e carillon/);
+  assert.match(r.rifiuto, /standard, delicata, urgente, carillon e campanello/);
   assert.ok(r.rifiuto.length < 160, r.rifiuto);
 });
 
