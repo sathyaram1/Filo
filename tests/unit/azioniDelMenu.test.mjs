@@ -241,7 +241,7 @@ test('i menu che il main compone sono a icone', () => {
   const chi = sorgenti(dir).filter((f) => /\bshowPopupMenu\(/.test(readFileSync(f, 'utf8')))
     .filter((f) => !FUORI.has(f.slice(dir.length + 1).replace(/\\/g, '/')));
   assert.ok(chi.length >= 5, `chiamanti trovati: ${chi.length}`);
-  const testo = chi.filter((f) => !/\{\s*type:\s*'griglia'\s*\}/.test(readFileSync(f, 'utf8'))).map((f) => f.slice(ROOT.length + 1));
+  const testo = chi.filter((f) => !/\{\s*type:\s*'griglia'/.test(readFileSync(f, 'utf8'))).map((f) => f.slice(ROOT.length + 1));
   assert.deepEqual(testo, [], 'menu ancora a voci scritte');
 });
 
