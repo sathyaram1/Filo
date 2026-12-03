@@ -1248,8 +1248,22 @@ export async function deliver(t, intent, data, opts) {
     ...(sospesa === 'ignoto' ? { esitoIgnoto: true } : sospesa === 'github' ? { guastoGithub: true } : {}),
     // L'ultima risposta dice qualcosa (un no, un collegamento mai partito), ma non com'è andata la richiesta di prima.
     ...(sospesa === 'ignoto' && esitoDaAspettare(status, body) !== 'ignoto' ? { ultimaNonDice: true } : {}),
+    // Il no arrivato dopo, che chi lo legge giudica da sé (la presa in carico di dispatch).
+    ...(sospesa === 'ignoto' && risposta === 'refused' ? { ultimoNo: true } : {}),
+    // Già il rilancio, o il server che l'ha vista partire senza esito: un altro lancio darebbe lo stesso.
+    ...(sospesa === 'ignoto' && (ignotaPrima || esitoPersoSulServer(body)) ? { daFermare: true } : {}),
     ...(sospesa ? { attesaS: Math.round(aspettatoMs / 1000) } : {}),
   };
+}
+
+// Il server ha visto partire la stessa consegna, senza che lasciasse il suo esito, e adesso dice no (#2810.2).
+const ESITO_PERSO = 'consegna_esito_perso';
+function esitoPersoSulServer(body) { return String((body && body.reason) || '') === ESITO_PERSO; }
+
+// Accanto ai pezzi della consegna; nelle prove in processo solo se data, che due prove con la stessa impronta non si tocchino.
+function memoriaIgnote(o) {
+  if (o.memoriaIgnote !== undefined) return o.memoriaIgnote || '';
+  return process.env.NODE_TEST_CONTEXT && !process.env.FILO_REPO_ROOT ? '' : fileConsegneIgnote(ROOT);
 }
 
 // Dopo i ritentativi lampo di call(), una consegna dall'esito ignoto o fermata da GitHub si richiede con queste pause
