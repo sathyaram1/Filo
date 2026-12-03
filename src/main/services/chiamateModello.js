@@ -187,9 +187,6 @@ async function buildMessages(action, payload, { sender = null } = {}) {
       : { role: 'user', content: parts };
     return [sys, ...await storiaAiutoConLetture(payload.history, sender), userMsg];
   }
-  if (action === ACTIONS.CATEGORIZE) {
-    return [{ role: 'user', content: PROMPTS.categorize(payload) }];
-  }
   if (action === ACTIONS.DESCRIBE_IMAGE) {
     return [{ role: 'user', content: [
       { type: 'text', text: PROMPTS.describeImage() },
