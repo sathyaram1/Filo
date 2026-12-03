@@ -180,14 +180,115 @@ test('dalle Preferenze l\'anteprima si spegne e torna il suggerimento col titolo
   await new Promise((r) => setTimeout(r, 800));
   expect((await carta(app)).visibile).toBe(false);
 
-  // Riaccesa, e più grande.
+  // Riaccesa, e più grande. La foto di prima è stata buttata spegnendo (#430.2): torna lasciando di nuovo la scheda.
   await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { tabPreview: { enabled: true, size: 'grande' } } }));
   await expect(shell.locator(`.tab[data-id="${a}"]`)).toHaveAttribute('data-anteprima', a, { timeout: 5000 });
   await shell.locator('#tab-new').hover();
   await shell.locator(`.tab[data-id="${a}"]`).hover();
   await expect.poll(async () => (await carta(app)).visibile, { timeout: 3000 }).toBe(true);
   expect(Math.round((await carta(app)).larghezza)).toBe(360);
-  expect(tinta((await carta(app)).colore)).toBe('rosso');
+  expect((await carta(app)).foto).toBeNull();
+});
+
+// Chi la conserva: le foto, le schede chiuse per il loro gettone, e quelle che la carta tiene già decodificate.
+async function memoria(app) {
+  return app.evaluate(async ({ BrowserWindow }) => {
+    const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
+    const c = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.webContents.getURL() === 'filo://shell/anteprima.html');
+    const nellaCarta = c ? await c.webContents.executeJavaScript('document.querySelectorAll("#foto img").length') : 0;
+    return { foto: t.anteprime.tutte().length, chiuse: t.anteprime.chiuse ? t.anteprime.chiuse.size : 0, nellaCarta };
+  });
+}
+
+// La spia che conta i cambi della pagina vive nel mondo isolato delle anteprime (src/main/tabs/anteprime.js).
+async function spiaIn(app, id) {
+  return app.evaluate(async ({ BrowserWindow }, id) => {
+    const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
+    const tab = t.tabs.find((x) => x.id === id);
+    const r = await tab.view.webContents.executeJavaScriptInIsolatedWorld(1430, [{ code: '!!window.__filoAnteprima' }]);
+    return { spia: r === true, sveglia: t.anteprime.tieneSveglia(tab) };
+  }, id);
+}
+
+// #430.2 — chi spegne l'anteprima non la vuole: niente foto (le pagine della banca), niente lavoro sotto (un PC lento).
+test('con l\'anteprima spenta Filo non fotografa le schede né le segue, butta le foto, e riaccesa riparte', async ({ app, shell, testServer }) => {
+  const dietroUrl = testServer.html(pagina('#10a020', 'Dietro'));
+  const rossa = await apri(app, shell, testServer.html(pagina('#e01010', 'Rossa')));
+  await guardata();
+  const bluUrl = testServer.html(pagina('#1030e0', 'Blu', `<a id="vai" href="${dietroUrl}">link</a>`));
+  const blu = await apri(app, shell, bluUrl);
+  await haFoto(app, rossa);
+  expect((await memoria(app)).foto).toBeGreaterThan(0);
+
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { tabPreview: { enabled: false } } }));
+  await expect.poll(async () => (await memoria(app)).foto, { timeout: 5000 }).toBe(0);
+  expect(await memoria(app)).toEqual({ foto: 0, chiuse: 0, nellaCarta: 0 });
+
+  // Un link aperto dietro col Ctrl: nessuna foto, nessuna spia nella pagina, non tenuta sveglia.
+  const page = app.windows().find((w) => w.url() === bluUrl);
+  await page.click('#vai', { modifiers: ['Control'] });
+  const dietro = await caricata(app, dietroUrl);
+  expect((await schede(app)).attiva).toBe(blu);
+  // Più del tempo in cui la scheda nata dietro avrebbe avuto la sua foto e la spia il suo primo giro.
+  await new Promise((r) => setTimeout(r, 4000));
+  expect(await spiaIn(app, dietro)).toEqual({ spia: false, sveglia: false });
+
+  // Cambiare scheda non lascia foto dietro.
+  await shell.locator(`.tab[data-id="${rossa}"]`).click();
+  await expect.poll(async () => (await schede(app)).attiva, { timeout: 5000 }).toBe(rossa);
+  await guardata();
+  await shell.locator(`.tab[data-id="${blu}"]`).click();
+  await expect.poll(async () => (await schede(app)).attiva, { timeout: 5000 }).toBe(blu);
+  await new Promise((r) => setTimeout(r, 1500));
+  expect(await memoria(app)).toEqual({ foto: 0, chiuse: 0, nellaCarta: 0 });
+
+  // Riaccesa: la scheda lasciata da adesso ha di nuovo la sua foto, e la carta la mostra.
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { tabPreview: { enabled: true } } }));
+  await expect(shell.locator(`.tab[data-id="${rossa}"]`)).toHaveAttribute('data-anteprima', rossa, { timeout: 5000 });
+  await shell.locator(`.tab[data-id="${rossa}"]`).click();
+  await expect.poll(async () => (await schede(app)).attiva, { timeout: 5000 }).toBe(rossa);
+  await guardata();
+  await shell.locator(`.tab[data-id="${blu}"]`).click();
+  await haFoto(app, rossa);
+  await shell.locator(`.tab[data-id="${rossa}"]`).hover();
+  await expect.poll(async () => tinta((await carta(app)).colore), { timeout: 3000 }).toBe('rosso');
+});
+
+// #430.1 — l'attesa della prima carta si regola: zero la mostra subito, un'attesa lunga la tiene ferma.
+test('l\'attesa della prima carta segue le Preferenze avanzate: con zero la carta compare subito', async ({ app, shell, testServer, openTab }) => {
+  const rossa = await apri(app, shell, testServer.html(pagina('#e01010', 'Rossa')));
+  await guardata();
+  await apri(app, shell, testServer.html(pagina('#1030e0', 'Blu')));
+  await haFoto(app, rossa);
+  const tab = shell.locator(`.tab[data-id="${rossa}"]`);
+
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { tabPreview: { ritardoMs: 3000 } } }));
+  await new Promise((r) => setTimeout(r, 300));
+  await tab.hover();
+  await new Promise((r) => setTimeout(r, 1200));
+  expect((await carta(app)).visibile).toBe(false);
+  // Fuori dalla barra più a lungo della «carta calda», così la prossima è di nuovo la prima.
+  await shell.locator('#tab-new').hover();
+  await shell.mouse.move(5, 300);
+  await new Promise((r) => setTimeout(r, 900));
+
+  // Dalla pagina delle Preferenze, come l'utente: zero.
+  const pref = await openTab('filo://preferences/preferences.html');
+  await pref.waitForSelector('#tabPreviewRitardo', { timeout: 8000 });
+  await expect(pref.locator('#tabPreviewRitardo')).toHaveValue('3000');
+  await pref.fill('#tabPreviewRitardo', '0');
+  await pref.locator('#tabPreviewRitardo').blur();
+  await expect.poll(() => shell.evaluate(async () => (await window.filoShell.message({ type: 'get_settings' }))?.settings?.tabPreview?.ritardoMs), { timeout: 5000 }).toBe(0);
+  await pref.locator('#sec-anteprima-attesa').screenshot({ path: 'tests/.shots/anteprima-attesa-preferenze.png' });
+
+  await shell.mouse.move(5, 300);
+  await new Promise((r) => setTimeout(r, 900));
+  const t0 = Date.now();
+  await tab.hover();
+  await expect.poll(async () => (await carta(app)).visibile, { timeout: 1000, intervals: [20] }).toBe(true);
+  const attesa = Date.now() - t0;
+  console.log(`[anteprima] attesa zero: carta in vista dopo ${attesa} ms`);
+  expect((await carta(app)).titolo).toBe('Rossa');
 });
 
 // Feed, posta, video: il contenuto arriva dopo il caricamento. La prima foto è ancora vuota, la seconda no.
