@@ -49,7 +49,10 @@ test('tasto vero: Alt+S col <video> a schermo intero mostra la conferma in cima,
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   await aSchermoIntero(app, page, 'document.getElementById("v").requestFullscreen().catch(()=>{}); true', () => document.fullscreenElement?.id === 'v');
   await altS(app);
-  const pill = await inCima(page, 'video');
+  const pill = page.locator('.sn-save-confirm');
+  await expect(pill).toBeVisible({ timeout: 8000 });
+  await page.waitForTimeout(600);
+  const pausa = await page.evaluate(() => document.getElementById('v').paused);
   try { await page.screenshot({ path: 'tests/.shots/v1719-video.png' }); } catch (_) {}
   const r = await pill.boundingBox();
   await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
