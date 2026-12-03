@@ -104,8 +104,8 @@ class AnteprimeSchede {
     const sotto = this.sotto;
     this.sotto = null;
     for (const tab of m.tabs) {
+      // Una foto del congedo ancora in volo non deve rientrare dopo lo spegnimento.
       tab._anteprimaSeq = ++this.seq;
-      tab._anteprimaArrivata = tab._anteprimaArrivata || 0;
       this._fineAttesa(tab);
       if (vivo(tab)) this._smetti(tab);
       else tab._anteprimaSegui = null;
