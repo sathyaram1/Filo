@@ -221,6 +221,7 @@ test('col fuoco nel riquadro, il tasto destro sul contenuto offre la dimensione 
   await expect(frame.locator('#c')).toBeVisible();
   await execAction(app, { type: 'ZOOM_PAGINA', percentuale: 150 });
   await expect.poll(async () => percentOf(app, page)).toBe(150);
+  await expect(page.locator('#__filo-zoom-badge')).toHaveCount(0, { timeout: 5000 });
 
   await frame.locator('#c').click({ button: 'right' });
   // A icone (#2555): l'icona col valore apre i valori, e fra loro «Dimensione reale».
