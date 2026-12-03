@@ -1092,11 +1092,11 @@
     }
     .mg-work-live i {
       width: 7px; height: 7px; border-radius: 50%; background: var(--sn-accent);
-      animation: mg-eval-bounce calc(1s * var(--sn-motion, 1)) ease-in-out infinite;
+      animation: mg-eval-bounce calc(1s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
     }
     .mg-work-idle { flex-basis: 100%; }
     @media (prefers-reduced-motion: reduce) {
-      .mg-work-live i { animation: none; }
+      .mg-work-live i { animation-duration: calc(2.5s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
     }
     .mg-work-state {
       padding: 8px 12px; border-bottom: 1px solid var(--sn-border);
