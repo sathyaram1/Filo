@@ -12,6 +12,7 @@
       version: '0.2.316', date: '2026-12-02',
       features: [],
       fixes: [
+        { testo: 'Il menu del tasto destro non si chiude più da solo mentre la pagina finisce di scorrere per conto suo, per esempio nella home subito dopo aver chiuso il «+»: si chiude quando scorri tu.', segnalazione: 2798 },
         { testo: 'Una password o un codice che hai scritto da solo in un campo, senza etichetta, resta tuo anche dopo aver chiuso e riaperto Filo: se il sito te lo rimostra come «Password: …», Filo non lo tratta più come un segreto letto dalla pagina. La pagina della privacy dice per intero cosa resta sul disco di quello che scrivi.', segnalazione: 810 },
         { testo: 'Nella ricerca della home un risultato scelto subito resta al centro: Filo non ti riporta più da solo sul primo risultato un attimo dopo.', segnalazione: 2821 },
         { testo: 'Il correttore capisce la lingua frase per frase: una frase italiana accanto a frasi inglesi riceve di nuovo le correzioni in italiano.', segnalazione: 2756 },
