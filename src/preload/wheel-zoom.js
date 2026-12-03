@@ -869,6 +869,25 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     exit();
   }
 
+  // Il riquadro di passaggio si tocca come quello della modalità: un clic sul numero lo apre per scriverci, un clic
+  // fuori applica quello che si è scritto. Fuori dal riquadro il clic resta della pagina.
+  function sulPassaggio(e) {
+    if (!passaggio || !badge) return;
+    ricontrollaPosto();
+    const dentro = isInBadge(e.target);
+    if (dentro || cadeSu(badge, e)) {
+      const sulCampo = e.target === percentInput || cadeSu(percentInput, e);
+      if (sulCampo && e.button === 0) {
+        e.preventDefault();
+        fermaTimerPassaggio();
+        iniziaModifica();
+      }
+      if (!dentro) { e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
+    if (inModifica) applicaCampo();
+  }
+
   function onContextMenu(e) {
     if (!suppressContextMenu) return;
     suppressContextMenu = false;
@@ -893,10 +912,9 @@ module.exports = function setupWheelZoom(webFrame, opts) {
       return;
     }
     if (!pageZoom || !(e.ctrlKey || e.metaKey) || pageHandlesZoom()) return;
-    e.preventDefault();
-    e.stopPropagation();
     rotellaPresa = Date.now();
-    ctrlRotella(e.deltaY);
+    const scatto = Z ? Z.scattoRotella(e, fattore()) : e.deltaY;
+    dopoIlSito(e, () => { rotellaPresa = Date.now(); ctrlRotella(scatto); });
   }
 
   function onKeyDown(e) {
