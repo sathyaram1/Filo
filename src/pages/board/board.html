@@ -53,10 +53,10 @@
     .bd-spinner {
       width: 16px; height: 16px; flex: 0 0 auto; border-radius: 50%;
       border: 2px solid var(--sn-border); border-top-color: var(--sn-accent);
-      animation: bdSpin calc(0.8s * var(--sn-motion, 1)) linear infinite;
+      animation: bdSpin calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
     }
     @keyframes bdSpin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .bd-spinner { animation-duration: calc(2s * var(--sn-motion, 1)); } }
+    @media (prefers-reduced-motion: reduce) { .bd-spinner { animation-duration: calc(2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); } }
 
     /* Se il caricamento fallisce la bacheca lo DICE e offre un modo per riprovare, invece di fingere che non
        ci sia nulla da votare. */
