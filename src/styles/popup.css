@@ -448,7 +448,7 @@
   cursor: pointer;
   transition: background calc(120ms * var(--sn-motion, 1)) ease, color calc(120ms * var(--sn-motion, 1)) ease;
 }
-.sn-toast-x::before { content: '×'; font-size: 16px; line-height: 1; }
+.sn-toast-x::before { content: '\D7'; font-size: 16px; line-height: 1; }
 .sn-toast-x:hover,
 .sn-toast-x:focus-visible { background: rgba(var(--sn-accent-rgb), 0.35); color: var(--sn-fg); }
 .sn-toast > .sn-toast-x { position: absolute; top: 7px; right: 7px; }
