@@ -689,8 +689,8 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   overflow: hidden;
 }
 
-/* ── La barra dei siti (#1803) ── */
-/* A chat aperta una fila sottile sopra il campo, della sua larghezza; ripiegata, prende il posto del filo. */
+/* ── La freccia che ripiega la chat (#1803) ── */
+/* Una fila sottile sopra il campo, della sua larghezza; a chat ripiegata resta lì, sopra il campo. */
 .dash-barra-riga {
   flex: none;
   display: flex;
