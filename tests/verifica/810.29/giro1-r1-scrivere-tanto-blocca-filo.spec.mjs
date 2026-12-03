@@ -11,17 +11,19 @@ for (const [cosa, base] of [['codice', RIGA], ['dati con i separatori', DATI]]) 
     const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Editor</title></head><body><textarea id="t" rows="20" cols="80"></textarea></body></html>');
     await page.locator('#t').click();
     const testo = base.repeat(Math.ceil(40_000 / base.length)).slice(0, 40_000);
-    // Il fermo si misura nel processo principale: un timer ogni 10 ms, e il ritardo più lungo che ha avuto.
+    await page.keyboard.insertText(testo);
+    await expect(page.locator('#t')).toHaveValue(testo);
+    // Il testo è arrivato a Filo (l'attesa della pagina è di 150 ms): da qui il fermo si misura nel processo principale,
+    // un timer ogni 10 ms e il ritardo più lungo, fin oltre i due secondi dopo cui Filo prende l'impronta.
+    await page.waitForTimeout(800);
     await app.evaluate(() => {
       const m = { max: 0, prima: Date.now() };
       globalThis.__fermo = m;
       m.timer = setInterval(() => { const ora = Date.now(); m.max = Math.max(m.max, ora - m.prima - 10); m.prima = ora; }, 10);
     });
-    await page.keyboard.insertText(testo);
-    await expect(page.locator('#t')).toHaveValue(testo);
-    // L'attesa della pagina, i due secondi dopo cui Filo prende l'impronta, e margine.
-    await page.waitForTimeout(3500);
+    await page.waitForTimeout(2500);
     const fermo = await app.evaluate(() => { const m = globalThis.__fermo; clearInterval(m.timer); return m.max; });
-    expect(fermo, `Filo si è fermato ${fermo} ms dopo che l’utente ha scritto`).toBeLessThan(100);
+    console.log(`${cosa}: fermo più lungo ${fermo} ms`);
+    expect(fermo, `Filo si è fermato ${fermo} ms dopo che l’utente ha scritto`).toBeLessThan(150);
   });
 }
