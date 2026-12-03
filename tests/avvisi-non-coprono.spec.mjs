@@ -86,14 +86,10 @@ test('col menu aperto vicino all’angolo l’avviso non gli copre le ultime voc
   const menu = menuDi(page);
   await expect(menu.locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
   await page.waitForTimeout(300);
-  const ultima = await page.evaluate(() => {
-    const voci = [...document.querySelectorAll('.sn-menu:not(.sn-menu-sub) .sn-menu-item, .sn-menu:not(.sn-menu-sub) .sn-menu-row-btn')];
-    const r = voci.map((v) => v.getBoundingClientRect()).sort((a, b) => b.bottom - a.bottom)[0];
-    const m = document.querySelector('.sn-menu').getBoundingClientRect();
-    return { voce: { x: r.left, y: r.top, r: r.right, b: r.bottom }, menu: { x: m.left, y: m.top, r: m.right, b: m.bottom } };
-  });
-  const inFinestra = (q) => ({ x: g.scheda.x + q.x * g.zoom, y: g.scheda.y + q.y * g.zoom, r: g.scheda.x + q.r * g.zoom, b: g.scheda.y + q.b * g.zoom });
-  await expect.poll(async () => (await carte(app, vista)).some((c) => interseca(c, inFinestra(ultima.menu))),
+  // Tutto il menu, ultime voci comprese, fuori dalla carta.
+  const m = await menu.locator('.sn-menu').first().boundingBox();
+  const sulMenu = { x: g.scheda.x + m.x * g.zoom, y: g.scheda.y + m.y * g.zoom, r: g.scheda.x + (m.x + m.width) * g.zoom, b: g.scheda.y + (m.y + m.height) * g.zoom };
+  await expect.poll(async () => (await carte(app, vista)).some((c) => interseca(c, sulMenu)),
     { timeout: 3000, message: 'l’avviso resta sopra il menu' }).toBe(false);
   // Chiuso il menu, l'avviso torna, e nel frattempo non è scaduto.
   await page.keyboard.press('Escape');
