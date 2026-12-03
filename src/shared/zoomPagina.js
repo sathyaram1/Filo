@@ -96,6 +96,8 @@
   // Un riquadro incorporato non zooma da sé: passa il gesto al frame
   // principale attraverso il main, che lo lascia passare solo in questa forma.
   // `tasto` è una cifra per il campo aperto nel frame principale.
+  // `medio` con `lascia`: la pressione era su un link o un campo e resta al sito, ma conta come vista (la segnala
+  // anche il main, che non sa cosa c'è sotto).
   const GESTI = ['medio', 'rotella', 'ctrl', 'esci', 'reset', 'tasto'];
   function gestoValido(g) {
     if (!g || typeof g !== 'object' || !GESTI.includes(g.tipo)) return null;
@@ -103,6 +105,7 @@
       const key = typeof g.key === 'string' ? g.key : '';
       return key && key.length <= 20 ? { tipo: 'tasto', key } : null;
     }
+    if (g.tipo === 'medio') return g.lascia === true ? { tipo: 'medio', lascia: true } : { tipo: 'medio' };
     if (g.tipo !== 'rotella' && g.tipo !== 'ctrl') return { tipo: g.tipo };
     const dy = Number(g.dy);
     if (!Number.isFinite(dy) || dy === 0) return null;
@@ -143,6 +146,26 @@
     return 'tasto';
   }
 
+  // Ctrl+rotella e pizzico in «unità di scatto»: 100 vale un passo di Ctrl +/−. Uno scatto della rotella
+  // (wheelDeltaY multiplo di 120) è un passo esatto; i delta continui del pizzico sono in px CSS, che col livello
+  // cambiano misura: si riportano allo schermo col fattore, se no ogni scatto in giù valeva più del prima (#686.7).
+  // Il verso lo dà deltaY: in un evento scritto da una pagina wheelDeltaY può avere il segno sbagliato.
+  function scattoRotella(e, fattore) {
+    const tick = Number(e && e.wheelDeltaY);
+    const dy = Number(e && e.deltaY);
+    if (Number.isFinite(tick) && tick !== 0 && tick % 120 === 0) {
+      const verso = Number.isFinite(dy) && dy !== 0 ? Math.sign(dy) : -Math.sign(tick);
+      return verso * Math.abs(tick) / 120 * 100;
+    }
+    const f = Number(fattore) > 0 ? Number(fattore) : 1;
+    return Number.isFinite(dy) ? dy * f : 0;
+  }
+
+  function livelloDopoRotella(corrente, scatto) {
+    const base = Number.isFinite(Number(corrente)) ? Number(corrente) : 0;
+    return limita(base - (Number(scatto) || 0) * PASSO / 100);
+  }
+
   // Fuori da Mac e Windows il clic centrale in un campo incolla la selezione
   // del sistema: lì la rotella premuta lo lascia al sistema, come sui link.
   function centraleIncolla(piattaforma) {
@@ -165,7 +188,7 @@
   global.SN_ZOOM = {
     BASE, PASSO, VERSI, GESTI, CIFRE_CAMPO,
     MIN_LIVELLO, MAX_LIVELLO, MIN_PERCENTUALE, MAX_PERCENTUALE,
-    percentuale, livello, limita, leggiPercentuale, risolvi, scatti,
+    percentuale, livello, limita, leggiPercentuale, risolvi, scatti, scattoRotella, livelloDopoRotella,
     tastoZoom, gestoValido, tastoCampo, tastoPerCampo, centraleIncolla,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

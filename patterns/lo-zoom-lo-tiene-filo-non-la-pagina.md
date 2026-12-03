@@ -10,18 +10,35 @@ dove il sito non arriva, o ci arriva solo per chiedere:
   li consegna al preload del frame principale su `filo:zoom-key`. Il preload
   ha una porta sola (`eseguiZoom`) per tasti, barra dei menu, chat e tasto
   destro, e lì sta l'eccezione dell'editor, che scala il foglio.
-- **Rotella e clic centrale** non avevano un gancio nel main fino a Electron 33 (la 44 ha
-  `before-mouse-event`, da provare prima di contarci), quindi
-  si ascoltano nel preload: solo eventi `isTrusted`, sulla finestra in cattura
-  (prima degli script della pagina), e **rimessi** quando il documento cambia
-  radice, perché `document.open` cancella gli ascoltatori della finestra
-  insieme ai suoi (la stessa regola, per tutto Filo:
-  [Un documento riscritto non spegne Filo](un-documento-riscritto-non-spegne-filo.md)). Quello che arriva comunque a Chromium senza che nessuno
-  l'abbia preso esce da `zoom-changed`, e il main lo gira al preload su un
-  canale suo (`filo:zoom-rotella`). Chromium lo segnala anche quando il preload
-  l'ha già preso, e a volte due volte nello stesso istante: il preload lo scarta
-  se ha preso una rotella nell'ultimo secondo, e ne tiene uno per scatto
-  (uno scatto valeva due passi, #686.1 giro 2).
+- **La rotella premuta la vede il main** (`before-mouse-event`, Electron 44: arriva
+  anche dai clic di Playwright, mentre la rotella non ci passa), prima della
+  pagina, e la gira al preload (`filo:zoom-medio`): un sito che annulla le
+  pressioni (`pointerdown`, e con lui `mousedown`) o che in un riquadro riempito
+  da lui ascolta prima di Filo non la spegne più (#686.5, #686.8). Se cade su un
+  link o un campo lo sa solo il documento, che la vede anche lui: le due
+  segnalazioni si appaiano (chi arriva prima decide, l'altra è la stessa
+  pressione), e quella del main da sola aspetta 150 ms e guarda cosa c'è sotto il
+  punto, anche dentro i riquadri. Un gesto `medio` con `lascia` è una pressione
+  vista e lasciata al sito: conta per l'appaiamento.
+- **Ctrl+rotella e pizzico vanno prima al sito, come in Chrome** (decisione
+  dell'owner D65). Filo non li annulla: finita la consegna, se nessuno l'ha
+  annullato (`defaultPrevented`) zooma lui; una mappa o una lavagna che lo
+  annulla se lo tiene. Ctrl +/−/0 e la chat restano sempre all'utente. Uno
+  scatto della rotella (`wheelDeltaY` multiplo di 120) è un passo dei tasti,
+  i delta continui del pizzico si misurano sullo schermo e non in px CSS, che
+  cambiano col livello (`scattoRotella`; prima in giù ogni scatto valeva di più,
+  #686.7). La rotella nella modalità e gli ascoltatori restano nel preload: solo
+  eventi `isTrusted`, sulla finestra in cattura (prima degli script della
+  pagina), e **rimessi** quando il documento cambia radice, perché
+  `document.open` cancella gli ascoltatori della finestra insieme ai suoi (la
+  stessa regola, per tutto Filo:
+  [Un documento riscritto non spegne Filo](un-documento-riscritto-non-spegne-filo.md)).
+  Il Ctrl+rotella che Filo non ha visto e il sito non ha annullato esce da
+  `zoom-changed`, e il main lo gira al preload su un canale suo
+  (`filo:zoom-rotella`). Chromium lo segnala anche quando il preload l'ha già
+  preso, e a volte due volte nello stesso istante: il preload lo scarta se ha
+  visto una rotella nell'ultimo secondo, e ne tiene uno per scatto (uno scatto
+  valeva due passi, #686.1 giro 2).
 - **Nei riquadri incorporati** il preload non zooma e non disegna: passa il
   gesto al main (`filo:zoom-gesto`), che accetta solo gesti di forma nota e
   solo da un sottoframe della stessa scheda, e li gira al frame principale. Lo
@@ -29,8 +46,10 @@ dove il sito non arriva, o ci arriva solo per chiedere:
   `framesInSubtree`), perché il riquadro deve fermare la rotella e i clic.
   Un riquadro che la pagina riempie da sé (about:blank scritto, come gli
   editor di testo ricco) un preload suo non ce l'ha: i suoi gesti li ascolta
-  il frame che lo contiene, agganciandolo quando il puntatore passa sul suo
-  elemento. Chi ha un preload suo lo dice con `__filoZoomQui` nel mondo
+  il frame che lo contiene, agganciandolo appena nasce (un osservatore sul
+  documento) e quando il puntatore passa sul suo elemento: un puntatore che
+  c'era già sopra non ci entra mai, e prima lì Ctrl+rotella e pizzico non
+  facevano niente (#686.8). Chi ha un preload suo lo dice con `__filoZoomQui` nel mondo
   isolato, e l'aggancio lo salta: un gesto vale una volta sola. Dentro un
   componente della pagina (shadow DOM) il puntatore arriva col suo ospite: se
   il componente è aperto il riquadro sta nel percorso dell'evento, se è chiuso
@@ -70,7 +89,16 @@ dove il sito non arriva, o ci arriva solo per chiedere:
   perché la può fare anche il sito a metà numero. Mentre il campo è aperto i
   tasti li prende il main prima di qualunque frame (`filo:zoom-campo`), e uno che
   arriva comunque a un riquadro incorporato viene girato al campo: il sito può
-  portare il fuoco anche dentro un suo riquadro (#686.1 giro 7).
+  portare il fuoco anche dentro un suo riquadro (#686.1 giro 7). Mentre è aperto
+  il campo segue lo zoom vero: uno zoom fatto dopo il clic (rotella, tasti) lo
+  riscrive, e alla chiusura vale l'ultima azione, non il numero di prima (#686.6).
+- **Il riquadro compare con ogni gesto** (#1284): nella modalità resta finché
+  non si esce, con Ctrl +/−, Ctrl+rotella, pizzico, chat o tasto destro si
+  mostra di passaggio, senza «rotella per zoomare», e se ne va dopo
+  `zoomPagina.riquadroMs` (Preferenze → Avanzate, o a parole). Un clic sul
+  numero lo apre per scriverci e ferma il conto finché si scrive. Sull'editor
+  mostra il numero del foglio, e anche la modalità rotella passa dalla porta
+  unica: scala il foglio, non la finestra (#686.2).
 - **Il riquadro con la percentuale** sta nello strato superiore del documento
   (popover), non nel corpo: sopra i frame di un frameset, un dialogo modale e il
   tutto schermo. Col dialogo modale aperto sta dentro il dialogo, perché il
@@ -106,11 +134,16 @@ preload dello zoom non c'era, mentre dalla chat lo zoom lì funzionava.
 **Cosa resta.** Un sito che riscrive il proprio documento e ci mette dentro,
 nello stesso script, un suo ascoltatore sulla finestra arriva prima che gli
 ascoltatori di Filo siano rimessi (l'osservatore è un microtask): da lì si
-prende pizzico e clic centrale. Il main non può supplire: `input-event` non porta
-né il tasto del mouse né il verso della rotella (`before-mouse-event`, arrivato con
-la 44, porta il tasto e va provato). Il
-colpo di rotella con Ctrl lo recupera `zoom-changed`, i tasti restano
-all'utente comunque. Il riquadro con la percentuale sta ancora nel documento:
+prende la rotella nella modalità; il clic centrale lo vede il main
+(`before-mouse-event`), il colpo di rotella con Ctrl non annullato lo recupera
+`zoom-changed`, i tasti restano all'utente comunque. Un sito che annulla
+Ctrl+rotella o il pizzico se li prende per scelta (D65): lì la pagina si zooma
+coi tasti o a parole. Lo stesso vale, di fatto, per chi ne ferma la
+propagazione prima di Filo (`stopImmediatePropagation` sulla finestra di un
+suo riquadro): la rotella nel main non c'è (`before-mouse-event` non la porta),
+e `zoom-changed` non arriva per il pizzico, che non ha scatti. Nelle prove,
+Playwright manda tasti e rotella dritti alla pagina: `before-input-event` e
+`zoom-changed` non li vedono, e i tasti li prende il preload. Il riquadro con la percentuale sta ancora nel documento:
 un sito che lo cerca apposta può nasconderlo o toglierlo, non cambiare il numero
 che viene applicato né prenderne i tasti. Toglierlo del tutto dalla pagina vuol
 dire una vista di Filo sopra la scheda: l'owner, interpellato su #686.1, l'ha
@@ -119,4 +152,4 @@ chiuso il percorso dell'evento si ferma al guscio: un link lì apre anche la
 modalità, e su Linux un campo lì non incolla. Limite accettato dall'owner
 (#686.1, ottobre 2026): sono rari, e la modalità si chiude con un clic.
 
-Prove: `tests/zoom-fuori-dalla-pagina.spec.mjs` (con i riquadri riempiti dalla pagina, il frameset, l'SVG, il dialogo modale anche dentro un componente, lo sfondo dei livelli in primo piano, il fuoco portato in un riquadro, la notifica arrivata dopo, lo stile del testo, i link dentro un componente e il clic nell'editor all'altezza del riquadro), `tests/zoom-per-sito.spec.mjs`, `tests/unit/zoomPagina.test.mjs`, `tests/unit/zoomPerSito.test.mjs`.
+Prove: `tests/zoom-fuori-dalla-pagina.spec.mjs` (con i riquadri riempiti dalla pagina, il frameset, l'SVG, il dialogo modale anche dentro un componente, lo sfondo dei livelli in primo piano, il fuoco portato in un riquadro, la notifica arrivata dopo, lo stile del testo, i link dentro un componente e il clic nell'editor all'altezza del riquadro), `tests/zoom-per-sito.spec.mjs`, `tests/zoom-gesti.spec.mjs` (riquadro di passaggio, campo che segue, passo unico, editor, D65, pressioni spente, Indietro), `tests/unit/zoomPagina.test.mjs`, `tests/unit/zoomGesti.test.mjs`, `tests/unit/zoomPerSito.test.mjs`.

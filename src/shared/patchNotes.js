@@ -13,6 +13,7 @@
       features: [
         { testo: 'Trascinare in chat funziona con tutto: una carta della home arriva come riferimento col suo contenuto, un\'immagine presa da un sito si allega con l\'anteprima, e le foto grandi mostrano subito che si stanno preparando. Se premi Invio intanto, la domanda parte con tutte appena sono pronte.', segnalazione: [870, 1623] },
         { testo: 'Spiega, Traduci, Salva per dopo, Aiuto e gli strumenti dell\'Editor accettano un tasto funzione da solo, come F1 per l\'Aiuto. Quelli che i browser usano già, come F5, vengono rifiutati dicendo a cosa servono.', segnalazione: 1265 },
+        { testo: 'Zoom più prevedibile: la percentuale compare a ogni cambio e si può riscrivere, uno scatto di Ctrl+rotella vale quanto Ctrl+ o Ctrl−, e nell\'Editor anche la rotella premuta ingrandisce il foglio. Mappe e lavagne ricevono Ctrl+rotella e pizzico, e la rotella premuta apre lo zoom anche sui siti che spengono i clic.', segnalazione: [1284, 1285, 1286, 1720] },
       ],
       fixes: [
         { testo: 'I conti in chat escono leggibili e capiscono i numeri scritti all\'italiana e le percentuali; i cambi del giorno valgono anche nell\'Editor e nell\'Aiuto, e se non sono aggiornati Filo lo dice accanto alla conversione.', segnalazione: [1260, 724] },

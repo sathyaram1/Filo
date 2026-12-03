@@ -159,6 +159,7 @@
     'pannelloDestro.uscitaMs': { nome: 'tempo prima che il pannello degli strumenti si chiuda', valore: millisecondi, livello: 1 },
     'pannelloDestro.bloccato': { nome: 'pannello degli strumenti bloccato aperto', valore: sino('bloccato', 'sopra la pagina'), livello: 1 },
     'avvisoSchermoPieno.durataMs': { nome: 'durata dell\'avviso del sito a schermo intero', valore: millisecondi, livello: 1 },
+    'zoomPagina.riquadroMs': { nome: 'tempo in vista della percentuale dello zoom', valore: millisecondi, livello: 1 },
     'doppioTocco.sogliaMs': { nome: 'tempo per il doppio tocco di una lettera', valore: millisecondi, livello: 1 },
     'doppioTocco.lettere': { nome: 'lettere col doppio tocco nella home', valore: lettereDoppie, livello: 1 },
     'doppioCtrl.acceso': { nome: 'doppio Ctrl con le lettere di Filo', valore: ATTIVO, livello: 1 },

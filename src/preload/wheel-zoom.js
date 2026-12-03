@@ -20,20 +20,37 @@ function percorso(e) {
   return e && e.target ? [e.target] : [];
 }
 
+const eLink = (n) => !!(n && n.nodeType === 1 && n.matches && n.matches('a[href], area[href]'));
 function suUnLink(e) {
-  return percorso(e).some((n) => !!(n && n.nodeType === 1 && n.matches && n.matches('a[href], area[href]')));
+  return percorso(e).some(eLink);
+}
+
+// Lo stesso, risalendo da un nodo anche oltre i componenti: per la pressione che solo il main ha visto.
+function nodoSuUnLink(n) {
+  for (let i = 0; n && i < 200; i++) {
+    if (eLink(n)) return true;
+    n = n.parentNode || n.host || null;
+  }
+  return false;
 }
 
 // Un campo in cui si scrive: lì il clic che chiude la modalità ci mette anche il
 // cursore, e dove il clic centrale incolla (src/shared/zoomPagina.js) resta del sistema.
 const SCRIVIBILI = /^(|text|search|url|tel|email|password|number)$/;
 function incollaQui(e, Z) {
+  return incollaSu(percorso(e)[0], Z);
+}
+
+function incollaSu(nodo, Z) {
   if (!Z || typeof Z.centraleIncolla !== 'function' || !Z.centraleIncolla(typeof process !== 'undefined' ? process.platform : '')) return false;
-  return scrivibile(e);
+  return scrivibileNodo(nodo);
 }
 
 function scrivibile(e) {
-  let t = percorso(e)[0];
+  return scrivibileNodo(percorso(e)[0]);
+}
+
+function scrivibileNodo(t) {
   if (t && t.nodeType === 3) t = t.parentElement;
   if (!t || t.nodeType !== 1) return false;
   try {
@@ -118,9 +135,13 @@ function vegliaRiquadri(elenco, webFrame) {
   }
   // Un riquadro che carica il suo indirizzo non si tocca, né per nome né alla cieca: perderebbe il preload (#1560).
   const finestra = (el) => globalThis.SN_RIQUADRI_IN_ARRIVO?.finestra(el) || null;
+  const guardati = new WeakSet();
   function guarda(el) {
     try {
-      el.addEventListener('load', () => aggancia(finestra(el)));
+      if (!guardati.has(el)) {
+        guardati.add(el);
+        el.addEventListener('load', () => aggancia(finestra(el)));
+      }
       aggancia(finestra(el));
     } catch (_) {}
   }
@@ -151,6 +172,22 @@ function vegliaRiquadri(elenco, webFrame) {
   // componente l'evento arriva col suo ospite: il riquadro sta nel percorso
   // se il componente è aperto, altrimenti lo si cerca fra i frame figli.
   const riquadro = (t) => !!(t && (t.tagName === 'IFRAME' || t.tagName === 'FRAME'));
+
+  // Anche appena nato: un puntatore che c'era già sopra quando la pagina l'ha riempito non ci entra mai, e i
+  // suoi gesti restavano senza Filo (#686.8).
+  function guardaTutti(n) {
+    try {
+      if (riquadro(n)) { guarda(n); return; }
+      if (!n || typeof n.getElementsByTagName !== 'function' || (n !== document && !n.firstElementChild)) return;
+      for (const tag of ['iframe', 'frame']) for (const f of Array.from(n.getElementsByTagName(tag))) guarda(f);
+    } catch (_) {}
+  }
+  try {
+    new MutationObserver((lista) => {
+      for (const m of lista) for (const n of m.addedNodes) if (n.nodeType === 1) guardaTutti(n);
+    }).observe(document, { childList: true, subtree: true });
+  } catch (_) {}
+  guardaTutti(document);
   function sopra(e) {
     let t = e && e.target;
     if (!riquadro(t)) { try { t = e.composedPath()[0]; } catch (_) {} }
@@ -160,10 +197,16 @@ function vegliaRiquadri(elenco, webFrame) {
   return sopra;
 }
 
+// Ctrl+rotella e pizzico vanno prima al sito, come in Chrome (D65): Filo zooma solo se, finita la consegna,
+// nessuno l'ha annullato. Il gesto non annullato Chromium lo segnala anche come zoom-changed: quello è l'eco.
+function dopoIlSito(e, fai) {
+  setTimeout(() => { if (!e.defaultPrevented) fai(); }, 0);
+}
+
 // I gesti di un documento che non è quello del riquadro con la percentuale (un
 // riquadro incorporato, o uno che la pagina riempie da sé) partono come gesti:
 // un punto di quel documento non si misura mai contro il riquadro (#686.1 giro 9).
-// `s`: modalita(), campoAperto(), ctrlRotella() (Ctrl+rotella è nostra), manda(gesto).
+// `s`: modalita(), campoAperto(), ctrlRotella() (Ctrl+rotella è nostra), fattore(), manda(gesto).
 function gestiDiUnRiquadro(Z, s) {
   let suppressContextMenu = false;
   let centralePreso = false;
@@ -171,14 +214,15 @@ function gestiDiUnRiquadro(Z, s) {
   function onMouseDown(e) {
     if (!gestoVero(e)) return;
     if (e.button === 1) {
-      if (!s.modalita() && (suUnLink(e) || incollaQui(e, Z))) return;
+      if (!s.modalita() && (suUnLink(e) || incollaQui(e, Z))) { s.manda({ tipo: 'medio', lascia: true }); return; }
       e.preventDefault();
       e.stopPropagation();
       centralePreso = true;
       s.manda({ tipo: 'medio' });
       return;
     }
-    if (!s.modalita()) return;
+    // Il numero aperto nel riquadro di passaggio si applica con un clic altrove, anche qui dentro.
+    if (!s.modalita()) { if (s.campoAperto()) s.manda({ tipo: 'esci' }); return; }
     if (e.button === 2) suppressContextMenu = true;
     if (e.button !== 0 || !scrivibile(e)) {
       e.preventDefault();
@@ -210,9 +254,8 @@ function gestiDiUnRiquadro(Z, s) {
       return;
     }
     if (!(e.ctrlKey || e.metaKey) || !s.ctrlRotella()) return;
-    e.preventDefault();
-    e.stopPropagation();
-    s.manda({ tipo: 'ctrl', dy: e.deltaY });
+    const dy = Z ? Z.scattoRotella(e, s.fattore()) : e.deltaY;
+    dopoIlSito(e, () => s.manda({ tipo: 'ctrl', dy }));
   }
 
   // Col campo della percentuale aperto il tasto è del campo, anche se il fuoco
@@ -273,7 +316,13 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   const MAX_LEVEL = Z ? Z.MAX_LIVELLO : 5;
 
   let zoomMode = false;
+  // Il riquadro mostrato di passaggio da un gesto che non è la modalità (Ctrl +/−, Ctrl+rotella, pizzico, chat):
+  // sparisce da solo dopo `durataPassaggio`, regolabile dall'utente (#1284).
+  let passaggio = false;
+  let timerPassaggio = null;
+  let durataPassaggio = 2000;
   let badge = null;
+  let coda = null;
   let percentInput = null;
   let suppressContextMenu = false;
   // Il rilascio di un clic centrale preso dallo zoom: su Linux incollerebbe la
@@ -302,14 +351,24 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     try { percentInput.setSelectionRange(campo.valore.length, campo.valore.length); } catch (_) {}
   }
 
+  // Il numero che l'utente vede: su una pagina che scala il proprio foglio (l'editor) è il suo.
+  function percentualeVista() {
+    const p = percentualePropria();
+    return p == null ? currentPercent() : p;
+  }
+
   function mostraPercentuale() {
-    campo.valore = String(currentPercent());
+    campo.valore = String(percentualeVista());
     campo.fresco = false;
     mostraCampo();
   }
 
+  // Il campo segue lo zoom vero anche mentre è aperto: vale l'ultima azione, e un numero battuto prima di
+  // uno zoom fatto dopo non lo annulla alla chiusura (#686.6). Il tasto dopo sostituisce, come dopo il clic.
   function refreshPercent() {
-    if (!inModifica) mostraPercentuale();
+    campo.valore = String(percentualeVista());
+    campo.fresco = inModifica;
+    mostraCampo();
     ricontrollaPosto();
   }
 
@@ -318,10 +377,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   // proprio contenuto il numero è il suo, non il 100% fermo della finestra.
   try {
     globalThis.SN_ZOOM_PAGINA = {
-      percentuale: () => {
-        const p = percentualePropria();
-        return p == null ? currentPercent() : p;
-      },
+      percentuale: () => percentualeVista(),
       azzera: () => { eseguiZoom({ verso: 'reset' }); },
       // I valori dell'icona della dimensione nel tasto destro a icone (#2555).
       imposta: (p) => { eseguiZoom({ percentuale: p }); },
@@ -354,6 +410,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     try { webFrame.setZoomLevel(clamped); } catch (_) {}
     refreshPercent();
     if (daMemoria) return;
+    mostraDiPassaggio();
     if (ipc && typeof ipc.send === 'function') { try { ipc.send('filo:zoom-livello', clamped); } catch (_) {} }
     if (!daRichiesta) annotaZoom(prima);
   }
@@ -376,6 +433,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     if (inModifica) avvisaCampo(false);
     inModifica = false;
     try { if (percentInput && document.activeElement === percentInput) percentInput.blur(); } catch (_) {}
+    riarmaPassaggio();
   }
 
   function battiNelCampo(key) {
@@ -401,8 +459,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     if (!inModifica) return;
     const battuto = campo.valore;
     chiudiModifica();
-    const esito = Z ? Z.risolvi(letturaLivello(), { percentuale: battuto }) : null;
-    if (esito) setLevel(esito.livello);
+    eseguiZoom({ percentuale: battuto });
     mostraPercentuale();
   }
 
@@ -450,8 +507,14 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     el.appendChild(input);
     percentInput = input;
 
-    el.appendChild(document.createTextNode('%, rotella per zoomare'));
+    coda = document.createTextNode('%');
+    el.appendChild(coda);
     return el;
+  }
+
+  // «rotella per zoomare» solo in modalità: di passaggio la rotella scorre la pagina.
+  function scriviCoda() {
+    if (coda) coda.data = zoomMode ? '%, rotella per zoomare' : '%';
   }
 
   // Il riquadro sta nello strato superiore del documento, sopra frameset, dialoghi e tutto schermo;
@@ -520,7 +583,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   }
 
   function ricontrollaPosto() {
-    if (!zoomMode || !badge) return;
+    if (!(zoomMode || passaggio) || !badge) return;
     scalaRiquadro();
     let fuori = !badge.isConnected || badge.parentNode !== ospite();
     try { if (!fuori && badge.showPopover && !badge.matches(':popover-open')) fuori = true; } catch (_) {}
@@ -563,17 +626,59 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     veloTolto = null;
   }
 
+  function apriRiquadro() {
+    if (!badge) { badge = makeBadge(); scalaFatta = 0; }
+    scriviCoda();
+    scalaRiquadro();
+    togliVelo();
+    mettiInCima();
+    avviaGuardia();
+  }
+
+  function chiudiRiquadro() {
+    fermaGuardia();
+    try { if (badge && badge.parentNode) badge.parentNode.removeChild(badge); } catch (_) {}
+    rimettiVelo();
+  }
+
+  function fermaTimerPassaggio() {
+    if (timerPassaggio) { try { clearTimeout(timerPassaggio); } catch (_) {} }
+    timerPassaggio = null;
+  }
+
+  // Mentre si scrive il numero il riquadro resta; il conto riparte quando si smette.
+  function riarmaPassaggio() {
+    fermaTimerPassaggio();
+    if (!passaggio || inModifica) return;
+    try { timerPassaggio = setTimeout(nascondiPassaggio, durataPassaggio); } catch (_) {}
+  }
+
+  function mostraDiPassaggio() {
+    if (zoomMode) return;
+    const giaAperto = passaggio;
+    passaggio = true;
+    try {
+      if (!giaAperto) { apriRiquadro(); if (!inModifica) mostraPercentuale(); }
+    } catch (_) {}
+    riarmaPassaggio();
+  }
+
+  function nascondiPassaggio() {
+    fermaTimerPassaggio();
+    if (!passaggio || inModifica) return;
+    passaggio = false;
+    chiudiRiquadro();
+  }
+
   function enter() {
     if (zoomMode) return;
     zoomMode = true;
+    const daPassaggio = passaggio;
+    passaggio = false;
+    fermaTimerPassaggio();
     try {
-      if (!badge) { badge = makeBadge(); scalaFatta = 0; }
-      scalaRiquadro();
-      togliVelo();
-      mettiInCima();
-      avviaGuardia();
-      inModifica = false;
-      mostraPercentuale();
+      apriRiquadro();
+      if (!daPassaggio) { inModifica = false; mostraPercentuale(); }
       document.documentElement.style.cursor = 'zoom-in';
     } catch (_) {}
     try { document.documentElement.dataset.filoZoomMode = '1'; } catch (_) {}
@@ -586,9 +691,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     if (!zoomMode) return;
     applicaCampo();
     zoomMode = false;
-    fermaGuardia();
-    try { if (badge && badge.parentNode) badge.parentNode.removeChild(badge); } catch (_) {}
-    rimettiVelo();
+    chiudiRiquadro();
     try { document.documentElement.style.cursor = ''; } catch (_) {}
     try { delete document.documentElement.dataset.filoZoomMode; } catch (_) {}
     avvisaModalita();
@@ -611,15 +714,19 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     } catch (_) { return false; }
   }
 
+  // Uno scatto, un passo dei tasti, per la porta unica: nell'editor scala il foglio, non la finestra (#686.2).
   function passoModalita(deltaY) {
-    const dir = deltaY < 0 ? 1 : -1; // rotella su = zoom in
-    setLevel(letturaLivello() + dir * ZOOM_STEP);
+    if (!deltaY) return;
+    eseguiZoom({ verso: deltaY < 0 ? 'in' : 'out' });
   }
 
-  // ~0.005/unità: un notch di rotella (deltaY≈100) vale un passo di Ctrl +/-,
-  // e il pinch del trackpad (delta piccoli) resta fluido.
-  function ctrlRotella(deltaY) {
-    setLevel(letturaLivello() - deltaY * 0.005);
+  // `scatto` in unità di scatto (src/shared/zoomPagina.js): 100 è un passo dei tasti.
+  function ctrlRotella(scatto) {
+    setLevel(Z ? Z.livelloDopoRotella(letturaLivello(), scatto) : letturaLivello() - scatto * ZOOM_STEP / 100);
+  }
+
+  function fattore() {
+    try { return webFrame.getZoomFactor(); } catch (_) { return 1; }
   }
 
   function pageHandlesZoom() {
@@ -675,17 +782,96 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   // Il centrale apre e chiude la modalità (e ferma l'autoscroll nativo); sui
   // link, fuori dalla modalità, resta nativo. In modalità QUALSIASI clic fuori
   // dal riquadro la chiude; il clic nel campo apre la modifica del numero.
+  //
+  // Una pressione della rotella la vedono due: il documento (questo, un riquadro incorporato o uno agganciato), che
+  // sa se cade su un link o un campo, e il main, che la vede anche quando la pagina la spegne (#686.5, #686.8).
+  // Si appaiano: chi arriva prima decide, l'altro conta come la stessa pressione. Il main da solo aspetta un poco
+  // il documento, poi guarda cosa c'è sotto il punto.
+  const medi = { dom: [], main: [], attesa: null };
+  const ATTESA_DOCUMENTO_MS = 150;
+  function pota(lista) {
+    const ora = Date.now();
+    while (lista.length && ora - lista[0] > 1000) lista.shift();
+  }
+  function decidiMedio(lascia) {
+    if (!zoomMode && lascia) return;
+    toggle();
+  }
+  function medioDalDocumento(lascia) {
+    pota(medi.main);
+    if (medi.attesa) {
+      clearTimeout(medi.attesa);
+      medi.attesa = null;
+      decidiMedio(lascia);
+      return;
+    }
+    if (medi.main.length) { medi.main.shift(); return; }
+    medi.dom.push(Date.now());
+    decidiMedio(lascia);
+  }
+  function medioDalMain(p) {
+    pota(medi.dom);
+    if (medi.dom.length) { medi.dom.shift(); return; }
+    if (medi.attesa) {
+      clearTimeout(medi.attesa);
+      medi.attesa = null;
+      medi.main.push(Date.now());
+      decidiMedio(lasciaAlPunto(p));
+    }
+    medi.attesa = setTimeout(() => {
+      medi.attesa = null;
+      medi.main.push(Date.now());
+      decidiMedio(lasciaAlPunto(p));
+    }, ATTESA_DOCUMENTO_MS);
+  }
+
+  // Cosa c'è sotto la pressione che il documento non ha visto, anche dentro i riquadri e i componenti aperti.
+  function lasciaAlPunto(p) {
+    if (zoomMode) return false;
+    const f = fattore();
+    let x = Number(p && p.x) / f;
+    let y = Number(p && p.y) / f;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    let doc = document;
+    let el = null;
+    for (let i = 0; i < 8 && doc; i++) {
+      let qui = null;
+      try { qui = doc.elementFromPoint(x, y); } catch (_) {}
+      for (let j = 0; qui && qui.shadowRoot && j < 20; j++) {
+        let dentro = null;
+        try { dentro = qui.shadowRoot.elementFromPoint(x, y); } catch (_) {}
+        if (!dentro || dentro === qui) break;
+        qui = dentro;
+      }
+      if (!qui) break;
+      el = qui;
+      if (qui.tagName !== 'IFRAME' && qui.tagName !== 'FRAME') break;
+      let sotto = null;
+      try { sotto = globalThis.SN_RIQUADRI_IN_ARRIVO?.documento(qui) || null; } catch (_) {}
+      if (!sotto) break;
+      try {
+        const r = qui.getBoundingClientRect();
+        x -= r.left + qui.clientLeft;
+        y -= r.top + qui.clientTop;
+      } catch (_) { break; }
+      doc = sotto;
+    }
+    return !!el && (nodoSuUnLink(el) || incollaSu(el, Z));
+  }
+
   function onMouseDown(e) {
     if (!gestoVero(e)) return;
     if (e.button === 1) {
-      if (!zoomMode && (suUnLink(e) || incollaQui(e, Z))) return;
-      e.preventDefault();
-      e.stopPropagation();
-      centralePreso = true;
-      toggle();
+      const lascia = !zoomMode && (suUnLink(e) || incollaQui(e, Z));
+      if (!lascia) {
+        e.preventDefault();
+        e.stopPropagation();
+        centralePreso = true;
+      }
+      medioDalDocumento(lascia);
       return;
     }
-    if (!zoomMode) return;
+    if (!zoomMode) { sulPassaggio(e); return; }
     ricontrollaPosto();
     const dentro = isInBadge(e.target);
     if (dentro || cadeSu(badge, e)) {
@@ -702,6 +888,25 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     e.preventDefault();
     e.stopPropagation();
     exit();
+  }
+
+  // Il riquadro di passaggio si tocca come quello della modalità: un clic sul numero lo apre per scriverci, un clic
+  // fuori applica quello che si è scritto. Fuori dal riquadro il clic resta della pagina.
+  function sulPassaggio(e) {
+    if (!passaggio || !badge) return;
+    ricontrollaPosto();
+    const dentro = isInBadge(e.target);
+    if (dentro || cadeSu(badge, e)) {
+      const sulCampo = e.target === percentInput || cadeSu(percentInput, e);
+      if (sulCampo && e.button === 0) {
+        e.preventDefault();
+        fermaTimerPassaggio();
+        iniziaModifica();
+      }
+      if (!dentro) { e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
+    if (inModifica) applicaCampo();
   }
 
   function onContextMenu(e) {
@@ -728,10 +933,9 @@ module.exports = function setupWheelZoom(webFrame, opts) {
       return;
     }
     if (!pageZoom || !(e.ctrlKey || e.metaKey) || pageHandlesZoom()) return;
-    e.preventDefault();
-    e.stopPropagation();
     rotellaPresa = Date.now();
-    ctrlRotella(e.deltaY);
+    const scatto = Z ? Z.scattoRotella(e, fattore()) : e.deltaY;
+    dopoIlSito(e, () => { rotellaPresa = Date.now(); ctrlRotella(scatto); });
   }
 
   function onKeyDown(e) {
@@ -744,6 +948,9 @@ module.exports = function setupWheelZoom(webFrame, opts) {
       // Ctrl+V incolla (lo prende onPaste); le altre combinazioni non scrivono.
       if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'v') return;
       e.preventDefault();
+      // Ctrl +/−/0 restano zoom anche col campo aperto, e il campo li segue (#686.6).
+      const versoCampo = pageZoom && Z ? Z.tastoZoom(e) : null;
+      if (versoCampo) { eseguiZoom({ verso: versoCampo }); return; }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       battiNelCampo(e.key);
       return;
@@ -786,8 +993,8 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     const gesto = Z ? Z.gestoValido(g) : null;
     if (!gesto) return;
     if (gesto.tipo === 'rotella' || gesto.tipo === 'ctrl') rotellaPresa = Date.now();
-    if (gesto.tipo === 'medio') toggle();
-    else if (gesto.tipo === 'esci') exit();
+    if (gesto.tipo === 'medio') medioDalDocumento(gesto.lascia === true);
+    else if (gesto.tipo === 'esci') { if (zoomMode) exit(); else applicaCampo(); }
     else if (gesto.tipo === 'rotella') { if (zoomMode) passoModalita(gesto.dy); }
     else if (gesto.tipo === 'ctrl') { if (pageZoom && !zoomMode && !pageHandlesZoom()) ctrlRotella(gesto.dy); }
     else if (gesto.tipo === 'reset') eseguiZoom({ verso: 'reset' });
@@ -806,22 +1013,26 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     modalita: () => zoomMode,
     campoAperto: () => inModifica,
     ctrlRotella: () => pageZoom && !pageHandlesZoom(),
+    fattore,
     manda: applicaGesto,
   });
   tieniAscoltatori([
     ...gesti,
     ['paste', onPaste, true],
     ['input', onInput, true],
-    ['fullscreenchange', () => { if (zoomMode) mettiInCima(); }, true],
+    ['fullscreenchange', () => { if (zoomMode || passaggio) mettiInCima(); }, true],
     ['pointerover', vegliaRiquadri(daiRiquadri.gesti, webFrame), true],
   ], () => {
     // Il documento vecchio se n'è andato col riquadro e i suoi ascoltatori.
     const eraAperta = zoomMode;
     zoomMode = false;
+    passaggio = false;
+    fermaTimerPassaggio();
     if (inModifica) avvisaCampo(false);
     inModifica = false;
     fermaGuardia();
     badge = null;
+    coda = null;
     percentInput = null;
     suppressContextMenu = false;
     centralePreso = false;
@@ -833,9 +1044,12 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   if (pageZoom && interna && ipc && typeof ipc.send === 'function') {
     // Il numero di una pagina che zooma da sé lo deve sapere anche il main,
     // che altrimenti riferirebbe in chat il 100% della finestra (#686).
+    // Il foglio lo scala solo un gesto dell'utente: la sua percentuale si mostra come quella della finestra.
     document.addEventListener('filo:zoom-proprio', () => {
       const p = percentualePropria();
       if (p != null) { try { ipc.send('filo:zoom-proprio', p); } catch (_) {} }
+      refreshPercent();
+      mostraDiPassaggio();
     });
   }
 
@@ -887,6 +1101,24 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   });
 
   ipc.on('filo:zoom-gesto', (_e, g) => applicaGesto(g));
+
+  ipc.on('filo:zoom-medio', (_e, p) => medioDalMain(p && typeof p === 'object' ? p : {}));
+  ipc.on('filo:zoom-destro', () => {
+    if (!passaggio) return;
+    if (inModifica) applicaCampo();
+    nascondiPassaggio();
+  });
+
+  // La durata del riquadro di passaggio la normalizza il main; la si richiede quando le impostazioni cambiano.
+  ipc.on('filo:zoom-durata', (_e, ms) => {
+    const n = Number(ms);
+    if (Number.isFinite(n) && n > 0) { durataPassaggio = n; riarmaPassaggio(); }
+  });
+  const chiediDurata = () => { try { ipc.send('filo:zoom-chiedi-durata'); } catch (_) {} };
+  ipc.on('filo:broadcast', (_e, msg) => {
+    if (msg && msg.type === 'settings_updated') chiediDurata();
+  });
+  chiediDurata();
 };
 
 // In un riquadro incorporato: niente zoom né riquadro propri (lo zoom è della
@@ -899,7 +1131,7 @@ module.exports.riquadro = function setupRiquadro(webFrame, opts) {
   let campoAperto = false;
   // Lo stato si aggiorna subito, senza aspettare il giro dal frame principale.
   const manda = (g) => {
-    if (g.tipo === 'medio') modalita = !modalita;
+    if (g.tipo === 'medio' && !g.lascia) modalita = !modalita;
     else if (g.tipo === 'esci') modalita = false;
     else if (g.tipo === 'tasto' && (g.key === 'Enter' || g.key === 'Tab' || g.key === 'Escape')) campoAperto = false;
     try { ipc.send('filo:zoom-gesto', g); } catch (_) {}
@@ -925,6 +1157,7 @@ module.exports.riquadro = function setupRiquadro(webFrame, opts) {
     modalita: () => modalita,
     campoAperto: () => campoAperto,
     ctrlRotella: () => true,
+    fattore: () => { try { return webFrame.getZoomFactor(); } catch (_) { return 1; } },
     manda,
   });
   try { globalThis.__filoZoomQui = true; } catch (_) {}

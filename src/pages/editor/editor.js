@@ -2560,9 +2560,11 @@
   });
   docWrap.addEventListener('wheel', (e) => {
     if (!(e.ctrlKey || e.metaKey)) return;
-    // Passo proporzionale al delta, così il pinch del trackpad resta fluido.
+    // Uno scatto della rotella è un passo dei tasti, il pinch resta proporzionale: la regola è di
+    // src/shared/zoomPagina.js (#686.7), qui solo il passo del foglio.
     e.preventDefault();
-    zoomLevel *= Math.exp(-e.deltaY * 0.0015);
+    const scatto = window.SN_ZOOM ? window.SN_ZOOM.scattoRotella(e, 1) : e.deltaY;
+    zoomLevel -= (scatto / 100) * 0.1;
     applyZoom();
   }, { passive: false });
 

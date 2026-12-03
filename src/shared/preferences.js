@@ -759,16 +759,23 @@
   }
 
   // Il minimo è un secondo: un numero sotto 100 senza unità sono secondi («mettilo a 5»).
-  function msAvvisoSchermoPieno(v) {
+  function msSecondiDentro(v, [min, max], fai) {
     const s = String(v == null ? '' : v).trim().toLowerCase();
     let n = parseItalianNumber(s.replace(/[^0-9.,-]/g, ''));
     if (!Number.isFinite(n)) return null;
     const ms = /\bms\b|millisecond/.test(s);
     if ((/\bs(ec|econd[oi])?\b/.test(s) && !ms) || (!ms && !/[a-z]/.test(s) && n > 0 && n < 100)) n *= 1000;
     n = Math.round(n);
-    const [min, max] = global.SN_CONST.AVVISO_SCHERMO_PIENO_LIMITI.durataMs;
     if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
-    return { partial: { avvisoSchermoPieno: { durataMs: n } }, label: `Avviso del sito a schermo intero → ${cifre(n)} ms` };
+    return fai(n);
+  }
+  function msAvvisoSchermoPieno(v) {
+    return msSecondiDentro(v, global.SN_CONST.AVVISO_SCHERMO_PIENO_LIMITI.durataMs,
+      (n) => ({ partial: { avvisoSchermoPieno: { durataMs: n } }, label: `Avviso del sito a schermo intero → ${cifre(n)} ms` }));
+  }
+  function msRiquadroZoom(v) {
+    return msSecondiDentro(v, global.SN_CONST.ZOOM_PAGINA_LIMITI.riquadroMs,
+      (n) => ({ partial: { zoomPagina: { riquadroMs: n } }, label: `Percentuale dello zoom in vista → ${cifre(n)} ms` }));
   }
 
   // Le lettere della home le riconosce src/shared/doppioTocco.js, che chiede i nomi dei tasti a carteHome.js.
@@ -1211,6 +1218,14 @@
       keys: ['avviso_schermo_pieno', 'avviso schermo pieno', 'avviso schermo intero', 'avviso a schermo intero',
         'durata avviso schermo intero', 'avviso del sito a schermo intero', 'esc per uscire'],
       build(v) { return msAvvisoSchermoPieno(v); },
+    },
+    {
+      scrive: ['zoomPagina.riquadroMs'],
+      costo: 1,
+      aiuto: 'millisecondi 500-10000 (quanto resta in vista la percentuale dello zoom dopo un cambio coi tasti, la rotella, il pizzico o una richiesta in chat)',
+      keys: ['riquadro_zoom', 'riquadro dello zoom', 'percentuale dello zoom', 'percentuale zoom', 'durata percentuale zoom',
+        'durata riquadro zoom', 'badge zoom'],
+      build(v) { return msRiquadroZoom(v); },
     },
     // #2372 — la home: le lettere del doppio tocco, la loro soglia e la pausa della ricerca nella colonna.
     {
