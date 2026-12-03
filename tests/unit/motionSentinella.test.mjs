@@ -1,6 +1,6 @@
 // Sentinella del token `motion` (#837): ogni durata di transition/animation scritta sotto src/ (CSS, <style>
-// delle pagine HTML, CSS dentro i .js) passa da calc(<durata> * var(--sn-motion, 1)), così «togli le
-// animazioni» arriva ovunque. Le durate delle .animate() e dei timer le scala SN_THEME_TOKENS.motionMs.
+// delle pagine HTML, CSS dentro i .js) passa da --sn-motion, così «togli le animazioni» arriva ovunque; gli
+// indicatori d'attesa restano in moto, più lenti (#1270). .animate() e timer li scala SN_THEME_TOKENS.motionMs.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
