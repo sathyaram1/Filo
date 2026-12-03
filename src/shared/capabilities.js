@@ -377,9 +377,9 @@
 
     {
       id: 'save-for-later', title: 'Salva la pagina per dopo', category: 'save',
-      desc: 'Mette da parte la pagina corrente (titolo, indirizzo, anteprima) e chiude la scheda, per riprenderla quando vuoi. Se salvi una pagina che avevi già messo da parte, aggiorna la voce esistente e la riporta in cima invece di crearne un doppione.',
+      desc: 'Mette da parte la pagina corrente (titolo, indirizzo, anteprima) e chiude la scheda, per riprenderla quando vuoi. Se salvi una pagina che avevi già messo da parte, aggiorna la voce esistente e la riporta in cima invece di crearne un doppione. La conferma si vede anche con un video a schermo intero. Premuto più volte di fila, mette da parte una scheda dopo l’altra: ogni pressione chiude subito quella che stava confermando e salva quella che resta davanti.',
       invoke: '{tasto:save-for-later}, oppure l\'icona «Salva per dopo» della barra laterale, oppure chiedendolo all’Aiuto sopra la pagina o alla chat di Filo («salvala per dopo», «salva per dopo la scheda di prima»): salva allo stesso modo e chiude la scheda.',
-      doesNot: 'Salva i riferimenti e un’anteprima, non lo stato della pagina (moduli compilati, sessione). Vale solo per le pagine web: sulle schermate interne di Filo non fa nulla. Ne tiene al massimo 1000: oltre, la più vecchia esce dall’elenco e un avviso nella finestra dice quale.',
+      doesNot: 'Salva i riferimenti e un’anteprima, non lo stato della pagina (moduli compilati, sessione). Vale solo per le pagine web: sulle schermate interne di Filo non salva, la voce non compare e il tasto avvisa che lì non c’è niente da mettere da parte (la pagina «sito non raggiungibile» invece mette da parte il sito che non si è caricato). Ne tiene al massimo 1000: oltre, la più vecchia esce dall’elenco e un avviso nella finestra dice quale.',
     },
     {
       id: 'open-for-later', title: 'Aperti per dopo', category: 'save',
