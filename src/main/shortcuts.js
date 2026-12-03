@@ -160,7 +160,6 @@ function dispatchOra(command, window) {
   if (!active) return;
 
   if (command === 'save-for-later') {
-    console.log('DBG altS', active.url, passate.has(active.id), rafficaInCoda.get(win), salvataggiInCorso.has(active.id));
     // La scheda sta chiudendosi per un Alt+S di prima: questo tocca a quella dopo, in fila (#1283).
     if (passate.has(active.id) || (rafficaInCoda.has(win) && salvataggiInCorso.has(active.id))) {
       rafficaInCoda.set(win, (rafficaInCoda.get(win) || 0) + 1);
