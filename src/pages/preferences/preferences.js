@@ -1010,6 +1010,7 @@
       case 'homeSistema.volume': return !(s.homeSistema && s.homeSistema.volume === false);
       case 'tabPreview.enabled': return !(s.tabPreview && s.tabPreview.enabled === false);
       case 'tabPreview.size': return misuraAnteprima(s.tabPreview && s.tabPreview.size);
+      case 'tabPreview.ritardoMs': return window.SN_CONST.ritardoAnteprimaSchede(s.tabPreview);
       case 'agentStyle': return String(s.agentStyle || '').trim();
       case 'timerRingtone': return s.timerRingtone || SUONERIA_DI_SERIE;
       case 'timerRingtoneVolume': return volumeSalvato(s.timerRingtoneVolume);
