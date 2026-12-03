@@ -471,7 +471,8 @@ body { container: dash-pagina / inline-size; }
   transform: translate(-50%, 6px);
   transition: opacity calc(0.18s * var(--sn-motion, 1)) ease, transform calc(0.18s * var(--sn-motion, 1)) ease;
 }
-.dash-flash.vista { opacity: 1; transform: translate(-50%, 0); }
+/* Visibile prende il puntatore: sopra resta fermo, come ogni avviso (#1289). */
+.dash-flash.vista { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .dash-carta[data-suona="1"], .dash-carta-avanza.indeterminato > i { animation: none; }
