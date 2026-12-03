@@ -279,13 +279,25 @@ test('l\'attesa della prima carta segue le Preferenze avanzate: con zero la cart
   await expect.poll(() => shell.evaluate(async () => (await window.filoShell.message({ type: 'get_settings' }))?.settings?.tabPreview?.ritardoMs), { timeout: 5000 }).toBe(0);
   await pref.locator('#sec-anteprima-attesa').screenshot({ path: 'tests/.shots/anteprima-attesa-preferenze.png' });
 
-  // Nessuna carta è stata aperta: questa è la prima, non una «calda» che passa subito comunque.
-  await shell.locator('#tab-new').hover();
-  const t0 = Date.now();
-  await tab.hover();
-  await expect.poll(async () => (await carta(app)).visibile, { timeout: 1000, intervals: [20] }).toBe(true);
-  const attesa = Date.now() - t0;
-  console.log(`[anteprima] attesa zero: carta in vista dopo ${attesa} ms`);
+  // Ogni volta la prima carta, non una «calda» che passa subito comunque. Zero deve battere l'attesa di serie
+  // (un quinto di secondo): la migliore di tre misure, così un attimo di macchina carica non decide.
+  const inVista = () => app.evaluate(async ({ BrowserWindow }) => {
+    const c = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.webContents.getURL() === 'filo://shell/anteprima.html');
+    return !!c && c.isVisible() && await c.webContents.executeJavaScript('!document.getElementById("carta").hidden');
+  });
+  const misure = [];
+  for (let i = 0; i < 3; i++) {
+    await shell.locator('#tab-new').hover();
+    await expect.poll(inVista, { timeout: 3000 }).toBe(false);
+    await new Promise((r) => setTimeout(r, 900));
+    const box = await tab.boundingBox();
+    const t0 = Date.now();
+    await shell.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect.poll(inVista, { timeout: 1000, intervals: [10] }).toBe(true);
+    misure.push(Date.now() - t0);
+  }
+  console.log(`[anteprima] attesa zero: carta in vista dopo ${misure.join(', ')} ms`);
+  expect(Math.min(...misure)).toBeLessThan(180);
   expect((await carta(app)).titolo).toBe('Rossa');
 });
 
