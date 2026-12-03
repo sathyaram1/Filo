@@ -194,6 +194,7 @@ test('la chat e i gesti passano dallo stesso salvataggio: aggiungi e togli dalla
   const tolta = await S.daChat({ type: 'BARRA_SITI', operazione: 'togli', elemento: 'enciclopedia' });
   assert.equal(tolta.executed, true);
   assert.equal(nomi(await S.leggi()), 'YouTube');
+  assert.ok(!griglia().includes(wiki), 'eliminato, lascia il suo posto');
   const elenco = await S.daChat({ type: 'BARRA_SITI', operazione: 'elenca' });
   assert.deepEqual(elenco.output.voci, [{ nome: 'YouTube', indirizzo: 'https://youtube.com/' }]);
   assert.equal(elenco.cambiate, undefined);
