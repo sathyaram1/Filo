@@ -92,6 +92,10 @@
   // #950 — file trascinati dal disco: { percorso, nome }. Il percorso parte col messaggio, come se l'utente
   // l'avesse incollato; le immagini arrivate dal disco ricordano il loro.
   let pendingFiles = [];
+  // #1623.4 — le immagini ancora in preparazione, `{ nome, lotto, preso }`: ognuna ha il suo segnaposto finché non è
+  // pronta, e un invio chiesto intanto aspetta che lo siano tutte.
+  let inArrivo = [];
+  let aspettaInvio = false;
   // Le impostazioni come le ha la home: la pausa della ricerca e le lettere del doppio tocco le leggono da qui.
   let impostazioniHome = null;
   // Nel campo è entrato testo incollato o trascinato: il main lo tratta come testo di altri (#592.2).
