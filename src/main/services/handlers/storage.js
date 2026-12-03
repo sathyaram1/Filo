@@ -119,8 +119,9 @@ module.exports = function register(on, ctx) {
       const Copie = require('../copieIcone');
       const conIcone = (voci) => Promise.all(voci.map(async (v) => (
         v && Copie.eCopia(v.favicon) ? { ...v, favicon: await Copie.comeDato(v.favicon) } : v)));
-      const SALVATE = SN_CONST.STORAGE_KEYS.SAVED_PAGES;
-      if (Array.isArray(allData[SALVATE])) allData[SALVATE] = await conIcone(allData[SALVATE]);
+      for (const k of [SN_CONST.STORAGE_KEYS.SAVED_PAGES, SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]) {
+        if (Array.isArray(allData[k])) allData[k] = await conIcone(allData[k]);
+      }
       // L'archivio delle schede ha file suoi: nel backup torna sotto la chiave di sempre.
       const archivio = await conIcone(await globalThis.SN_ARCHIVED_TABS.list());
       if (archivio.length) allData[ARCHIVE_KEY] = archivio;
