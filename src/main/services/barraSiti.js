@@ -1,6 +1,6 @@
-// La barra dei siti della nuova scheda (#1803): la legge e la scrive solo da qui, una mossa alla volta, per i gesti
-// della home e per la chat. Avvia solo un programma che è già una voce della barra, cercato per id: mai un percorso
-// arrivato con la richiesta di avvio. Mosse in src/shared/barraSiti.js; regole in tests/unit/barraSiti.test.mjs.
+// I collegamenti dell'utente, app della griglia della home (#1803, #2711): li legge e li scrive solo da qui, una mossa
+// alla volta, per i gesti e per la chat. Avvia solo un programma che è già un collegamento, cercato per id: mai un
+// percorso arrivato con la richiesta di avvio. Mosse in src/shared/barraSiti.js; regole in tests/unit/barraSiti.test.mjs.
 
 const fs = require('fs');
 const path = require('path');
@@ -23,15 +23,15 @@ function controllaProgramma(percorso, piattaforma = process.platform) {
   const ext = Barra().estensione(p);
   if (piattaforma === 'win32') {
     if (st.isFile() && ['lnk', 'exe', 'url', 'appref-ms'].includes(ext)) return { ok: true };
-    return { errore: 'nella barra va un programma o un suo collegamento (.exe, .lnk, .url)' };
+    return { errore: 'fra le app va un programma o un suo collegamento (.exe, .lnk, .url)' };
   }
   if (piattaforma === 'darwin') {
     if (ext === 'app' && st.isDirectory()) return { ok: true };
     if (st.isFile() && (st.mode & 0o111)) return { ok: true };
-    return { errore: 'nella barra va un\'applicazione (.app)' };
+    return { errore: 'fra le app va un\'applicazione (.app)' };
   }
   if (st.isFile() && (ext === 'desktop' || (st.mode & 0o111))) return { ok: true };
-  return { errore: 'nella barra va un programma, un suo lanciatore (.desktop) o un file eseguibile' };
+  return { errore: 'fra le app va un programma, un suo lanciatore (.desktop) o un file eseguibile' };
 }
 
 async function iconaDelProgramma(percorso) {
@@ -57,7 +57,42 @@ async function modifica(mossa, { piattaforma = process.platform } = {}) {
     return esito;
   });
   coda = giro.catch(() => {});
-  return giro;
+  const esito = await giro;
+  // Le voci stanno nella griglia delle app (#2711): una nuova prende il posto `cella` in cui l'ha lasciata l'utente, o
+  // il primo libero; una tolta lo lascia. `carte` è la disposizione da annunciare, se è cambiata; `nelPiu` dice che la
+  // nuova è finita nel «+» chiuso perché la griglia è piena, e chi la mostra lo deve dire.
+  if (esito.cambiato && (m.tipo === 'aggiungi' || m.tipo === 'togli')) {
+    const CH = require('./carteHome');
+    const c = await CH.allineaCollegamenti(esito.voci).catch(() => null);
+    let ora = c && c.layout;
+    let carte = c && c.cambiato ? c.layout : null;
+    const id = m.tipo === 'aggiungi' && esito.voce ? globalThis.SN_CARTE_HOME.PREFISSO_COLLEGAMENTO + esito.voce.id : '';
+    if (id && Number.isInteger(m.cella)) {
+      const s = await CH.modifica({ tipo: 'sposta', carta: id, cella: m.cella }).catch(() => null);
+      if (s && s.layout) ora = s.layout;
+      if (s && s.cambiato) carte = s.layout;
+    }
+    const nelPiu = !!(id && ora && ora.riposti.includes(id));
+    return { ...esito, ...(carte ? { carte } : {}), ...(nelPiu ? { nelPiu } : {}) };
+  }
+  return esito;
+}
+
+// Lo spostamento di una voce è uno spostamento nella griglia delle app (#2711): `voce` e `prima` si cercano fra le
+// voci, poi fra le app della griglia per nome.
+async function spostaNellaGriglia(m) {
+  const B = Barra();
+  const voci = await leggi();
+  const v = B.trova(voci, m.voce);
+  if (!v) return { voci, cambiato: false, errore: voci.length ? 'fra le app della home non c\'è questo collegamento' : 'non hai ancora collegamenti fra le app della home' };
+  const CH = globalThis.SN_CARTE_HOME;
+  const id = (x) => CH.PREFISSO_COLLEGAMENTO + x.id;
+  // Le parole del verso le capisce la mossa della griglia, la stessa della strada delle carte.
+  const verso = String(m.verso || '').trim() || undefined;
+  const rif = m.prima ? (B.trova(voci.filter((x) => x !== v), m.prima) || null) : null;
+  const esito = await require('./carteHome').modifica({ tipo: 'sposta', carta: id(v), ...(verso ? { verso } : {}), ...(m.prima ? { prima: rif ? id(rif) : m.prima } : {}) });
+  if (esito.errore) return { voci, cambiato: false, errore: esito.errore };
+  return { voci, cambiato: esito.cambiato, voce: v, ...(esito.cambiato ? { carte: esito.layout } : {}) };
 }
 
 // L'azione BARRA_SITI della chat: la stessa mossa dei gesti, dallo stesso `modifica`. Torna l'esito per il dispatch
@@ -74,14 +109,16 @@ async function daChat(action) {
     const ripiegata = tipo === 'ripiega';
     return { executed: true, kept: false, output: { chat: ripiegata ? 'ripiegata' : 'aperta' }, impostazioni: { chatRipiegata: ripiegata } };
   }
-  const esito = await modifica(B.mossaDaChat(a));
+  const mossa = B.mossaDaChat(a);
+  const esito = tipo === 'sposta' ? await spostaNellaGriglia(mossa) : await modifica(mossa);
   const voci = B.descrivi(esito.voci);
   if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, voci } };
   return {
     executed: true,
     kept: true,
-    output: { voci, ...(esito.voce ? { voce: esito.voce.nome } : {}), ...(esito.gia ? { gia: true } : {}), ...(esito.cambiato ? {} : { invariata: true }) },
-    ...(esito.cambiato ? { cambiate: esito.voci } : {}),
+    output: { voci, ...(esito.voce ? { voce: esito.voce.nome } : {}), ...(esito.gia ? { gia: true } : {}), ...(esito.nelPiu ? { nelPiu: true } : {}), ...(esito.cambiato ? {} : { invariata: true }) },
+    ...(esito.cambiato && tipo !== 'sposta' ? { cambiate: esito.voci } : {}),
+    ...(esito.carte ? { carte: esito.carte } : {}),
   };
 }
 
@@ -117,7 +154,7 @@ function lancia(percorso, piattaforma = process.platform, dip = {}) {
 // Il clic su una voce-programma: il percorso viene dalla barra salvata, l'id dalla pagina.
 async function avvia(id, { lanciatore = lancia, piattaforma = process.platform } = {}) {
   const voce = (await leggi()).find((v) => v.id === String(id || ''));
-  if (!voce || voce.tipo !== 'app') return { ok: false, error: 'questa voce non è un programma della barra' };
+  if (!voce || voce.tipo !== 'app') return { ok: false, error: 'questo collegamento non è un programma' };
   const c = controllaProgramma(voce.percorso, piattaforma);
   if (c.errore) return { ok: false, error: c.errore };
   const e = await lanciatore(voce.percorso, piattaforma);

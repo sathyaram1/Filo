@@ -67,10 +67,14 @@
   const IDS = CARTE.map((c) => c.id);
   const ID_TASTI = TASTI.map((t) => t.id);
   const ID_SISTEMA = SISTEMA.map((s) => s.id);
+  // I collegamenti dell'utente (siti e programmi, #2711) sono app della griglia come le altre: l'id è quello della voce
+  // in src/shared/barraSiti.js col prefisso. Quali esistono lo dice la mossa `collegamenti`, che scrive il main.
+  const PREFISSO_COLLEGAMENTO = 'sito:';
+  const collegamento = (id) => typeof id === 'string' && /^sito:\S{1,200}$/.test(id);
   const carta = (id) => CARTE.find((c) => c.id === id) || null;
   const tasto = (id) => TASTI.find((t) => t.id === id) || null;
   const voceSistema = (id) => SISTEMA.find((s) => s.id === id) || null;
-  const titoloDi = (id) => (carta(id) || tasto(id) || voceSistema(id) || { titolo: id }).titolo;
+  const titoloDi = (id, nomi = {}) => (collegamento(id) ? nomi[id] || 'collegamento' : (carta(id) || tasto(id) || voceSistema(id) || { titolo: id }).titolo);
   // Chi può avere una lettera del doppio tocco (#2372): i tasti, e le carte che aprono un'app («Filo ti suggerisce» non
   // ha dove portare). La chiedono il salvataggio, le Preferenze, il tasto destro e la home che la esegue.
   const conLettera = () => [...TASTI, ...CARTE.filter((c) => c.url)];
@@ -91,14 +95,15 @@
     const tolte = unici(lista(r.tolte).filter((id) => IDS.includes(id)));
     const destra = unici(lista(r.destra).filter((id) => IDS.includes(id) && !tolte.includes(id)));
     for (const id of IDS) if (!destra.includes(id) && !tolte.includes(id)) destra.push(id);
-    const app = [...ID_TASTI, ...tolte, ...ID_SISTEMA];
+    const catalogo = [...ID_TASTI, ...tolte, ...ID_SISTEMA];
+    const app = (id) => catalogo.includes(id) || collegamento(id);
     const daPosare = [...ID_TASTI, ...tolte, ...SISTEMA_SEMPRE];
     const griglia = new Array(CELLE).fill(null);
     let riposti;
     if (Array.isArray(r.griglia)) {
-      riposti = unici(lista(r.riposti).filter((id) => app.includes(id)));
+      riposti = unici(lista(r.riposti).filter(app));
       r.griglia.slice(0, CELLE).forEach((id, i) => {
-        if (app.includes(id) && !riposti.includes(id) && !griglia.includes(id)) griglia[i] = id;
+        if (app(id) && !riposti.includes(id) && !griglia.includes(id)) griglia[i] = id;
       });
     } else {
       // La disposizione di prima (#2781): i tasti in vista nel loro ordine, poi quello che stava nel «+», che adesso
@@ -106,7 +111,7 @@
       riposti = [];
       for (const id of unici([...lista(r.tasti), ...lista(r.riposti)])) {
         const i = griglia.indexOf(null);
-        if (app.includes(id) && i >= 0) griglia[i] = id;
+        if (catalogo.includes(id) && i >= 0) griglia[i] = id;
       }
     }
     for (const id of daPosare) {
@@ -179,6 +184,7 @@
   // delle carte o dei tasti, o null. `esatto`: niente nomi contenuti nella frase («il file scaricato» non è l'Editor).
   // Un tasto si riconosce solo dai suoi nomi: il titolo «Download» a parole è lo scaricamento a sinistra.
   function risolvi(nome, { esatto = false } = {}) {
+    if (collegamento(String(nome == null ? '' : nome).trim())) return String(nome).trim();
     const intero = pulisciNome(nome);
     const s = intero.replace(/^tasto\s+(de(i|gli|ll[ae']?|l)\s*)?/, '').trim();
     if (!s) return null;
@@ -362,6 +368,17 @@
     return { ...l, griglia, riposti };
   }
 
+  // I collegamenti che non stanno né nella griglia né nel «+», nel primo posto libero, poi nel «+».
+  function posaCollegamenti(l, ids) {
+    let x = l;
+    for (const id of ids) {
+      if (x.griglia.includes(id) || x.riposti.includes(id)) continue;
+      const libero = x.griglia.indexOf(null);
+      x = libero >= 0 ? posa(x, id, libero) : { ...x, riposti: [...x.riposti, id] };
+    }
+    return x;
+  }
+
   // Le mosse sulle app della griglia (tasti, voci del computer, carte tolte): «togli» le mette nel «+», «aggiungi» le
   // riporta nel primo posto libero, «sposta» le porta in un posto (`cella`, quello di `rif` o un `verso`); senza un posto,
   // chi è fuori dalla griglia va nel primo libero.
@@ -394,9 +411,17 @@
   }
 
   // Una mossa → { layout, cambiato, errore? }. Una mossa che non si può fare dice perché e lascia tutto com'era.
+  // Le parole di un verso, per ogni strada che sposta (la chat delle carte, quella dei collegamenti, i gesti).
+  const SINONIMI_VERSO = { 'giù': 'giu', inizio: 'cima', primo: 'cima', fine: 'fondo', ultima: 'fondo', ultimo: 'fondo' };
+  function versoDi(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    return SINONIMI_VERSO[s] || s || undefined;
+  }
+
   function applica(raw, mossa) {
     const prima = normalizza(raw);
-    const m = mossa && typeof mossa === 'object' ? mossa : {};
+    const m0 = mossa && typeof mossa === 'object' ? mossa : {};
+    const m = m0.verso == null ? m0 : { ...m0, verso: versoDi(m0.verso) };
     const tipo = String(m.tipo || '');
     const fine = (layout, errore) => {
       const n = normalizza(layout);
@@ -404,7 +429,19 @@
     };
     // «Come all'inizio» vale per tutta la home: anche le carte di sinistra solo nascoste tornano a vedersi.
     // Quello che il computer dice non è una scelta dell'utente: resta.
-    if (tipo === 'ripristina') return fine({ ...predefinita(), assenti: prima.assenti });
+    // I collegamenti sono dati dell'utente: tornano nei primi posti liberi.
+    if (tipo === 'ripristina') {
+      const suoi = unici([...prima.griglia, ...prima.riposti].filter(collegamento));
+      return fine(inVista({ ...predefinita(), assenti: prima.assenti }, (v) => [posaCollegamenti(v, suoi)])[0]);
+    }
+    // Dal main, a ogni cambio dei collegamenti (#2711): `ids` sono quelli che esistono. Un nuovo prende il primo posto
+    // libero, o il «+» se la griglia è piena; uno che non esiste più lascia il suo posto vuoto.
+    if (tipo === 'collegamenti') {
+      const ids = unici(lista(m.ids).filter(collegamento));
+      const via = (id) => collegamento(id) && !ids.includes(id);
+      const pulita = { ...prima, griglia: prima.griglia.map((id) => (via(id) ? null : id)), riposti: prima.riposti.filter((id) => !via(id)) };
+      return fine(inVista(pulita, (v) => [posaCollegamenti(v, ids)])[0]);
+    }
     if (tipo === 'nascondi') {
       if (!chiaveValida(m.chiave)) return fine(prima, 'chiave della carta mancante');
       return fine({ ...prima, nascoste: [...prima.nascoste.filter((k) => k !== m.chiave), m.chiave] });
@@ -434,7 +471,7 @@
       if (!ordine.length) return fine(prima, 'ordine vuoto');
       return fine({ ...prima, sinistra: unici([...ordine, ...prima.sinistra]) });
     }
-    const perId = (x) => ([...IDS, ...ID_TASTI, ...ID_SISTEMA].includes(x) ? x : risolvi(x));
+    const perId = (x) => ([...IDS, ...ID_TASTI, ...ID_SISTEMA].includes(x) || collegamento(x) ? x : risolvi(x));
     const id = perId(m.carta);
     if (!id) return fine(prima, 'carta sconosciuta');
     const rif = m.prima == null ? null : perId(m.prima);
@@ -472,23 +509,25 @@
   }
 
   // Per il modello e per chi legge un esito: dove sta ogni carta, coi nomi che vede l'utente. `visibili`: le voci del
-  // computer che l'utente tiene; una nascosta la home la mostra nel «+» lasciando vuoto il suo posto.
-  function descrivi(raw, { visibili = {} } = {}) {
+  // computer che l'utente tiene; una nascosta la home la mostra nel «+» lasciando vuoto il suo posto. `nomi`: il nome
+  // di ogni collegamento per id (`sito:…`).
+  function descrivi(raw, { visibili = {}, nomi = {} } = {}) {
     const l = normalizza(raw);
     const via = vociNelPiu(l, visibili);
+    const nome = (id) => titoloDi(id, nomi);
     return {
       destra: l.destra.map((id) => carta(id).titolo),
       // I posti della griglia dal primo, tre per riga: null è un posto vuoto.
-      griglia: vistaDi(l).map((id) => (id && !via.includes(id) ? titoloDi(id) : null)),
+      griglia: vistaDi(l).map((id) => (id && !via.includes(id) ? nome(id) : null)),
       // Nel «+»: quello che l'utente ci ha messo.
-      altro: unici([...l.riposti, ...via]).map(titoloDi),
+      altro: unici([...l.riposti, ...via]).map(nome),
     };
   }
 
   global.SN_CARTE_HOME = {
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
-    DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS,
-    carta, tasto, voceSistema, titoloDi, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica,
+    DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO,
+    carta, tasto, voceSistema, collegamento, titoloDi, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
     chiaveTimer, chiaveDownload, cartaDiAvviso,

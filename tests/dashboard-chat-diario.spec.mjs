@@ -596,7 +596,8 @@ test('F7 — una mossa senza effetto salvata dalla versione di prima, riaperta, 
   const viste = await righe.evaluateAll((rs) => rs.map((r) => [r.querySelector('.dash-activity-row-icon')?.textContent || '', r.textContent.replace(/\s+/g, ' ').trim()]));
   await riaperta.screenshot({ path: 'tests/.shots/diario-senza-effetto-salvate-prima.png' });
   expect(viste[0]).toEqual(['🏠', expect.stringMatching(/Sei già nella home$/)]);
-  expect(viste[1]).toEqual(['📌', expect.stringMatching(/È già nella barra dei siti · YouTube$/)]);
+  // La frase salvata prima che la barra diventasse le app della home (#2711) si legge con quella di oggi.
+  expect(viste[1]).toEqual(['📌', expect.stringMatching(/È già fra le app della home · YouTube$/)]);
   expect(viste[2]).toEqual(['👤', expect.stringMatching(/Eri già dentro Filo$/)]);
   for (const [, testo] of viste.slice(0, 3)) expect(testo).not.toMatch(/non eseguito|non cambiat|non riuscit|⚠/i);
   // Un guasto vero resta l'avviso.

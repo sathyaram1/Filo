@@ -141,7 +141,9 @@ async function descriviCarte(layout) {
   const CH = globalThis.SN_CARTE_HOME;
   let visibili = {};
   try { visibili = globalThis.SN_SISTEMA.vociVisibili(await getEffectiveSettings()); } catch (_) {}
-  const dove = CH.descrivi(layout, { visibili });
+  let nomi = {};
+  try { nomi = await require('./carteHome').nomiCollegamenti(); } catch (_) {}
+  const dove = CH.descrivi(layout, { visibili, nomi });
   const aperti = require('./inPausa').aperti();
   const mazzi = aperti.mazzi ? null : CH.carta('mazzi').titolo;
   const bacheca = aperti.bacheca ? null : CH.tasto('bacheca').titolo;

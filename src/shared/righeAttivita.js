@@ -340,8 +340,13 @@
         voce = !!(def && !tasto && !C.carta(id));
       }
       const op = String(a.operazione || '').toLowerCase();
+      // Un collegamento dell'utente (#2711): il nome glielo dà l'esito.
+      if (o.collegamento && !o.error) {
+        const fatto = { togli: 'Messo nel «+»', rimetti: 'Rimesso in vista', aggiungi: 'Rimesso in vista', sposta: 'Spostato fra le app della home' }[op] || 'App della home';
+        return aPezzi('📌', [fatto, ' · ', suo(corto(o.collegamento))]);
+      }
       // Un tasto della griglia (#2372) tolto va nel «+»; una voce del computer (#2781) si nasconde.
-      const cosa = (tasto ? { togli: 'Tasto messo nel «+»', rimetti: 'Tasto rimesso in vista', aggiungi: 'Tasto rimesso in vista', sposta: 'Tasto spostato' }
+      const cosa = (tasto ?{ togli: 'Tasto messo nel «+»', rimetti: 'Tasto rimesso in vista', aggiungi: 'Tasto rimesso in vista', sposta: 'Tasto spostato' }
         : voce ? { togli: 'Voce nascosta', rimetti: 'Voce rimessa in vista', aggiungi: 'Voce rimessa in vista', sposta: 'Voce spostata' }
           : { togli: 'Carta tolta', rimetti: 'Carta rimessa', aggiungi: 'Carta rimessa', sposta: 'Carta spostata' })[op];
       if (op === 'ripristina') return { icon: '🏠', text: 'Carte della home rimesse com\'erano' };
@@ -355,12 +360,14 @@
       // L'operazione e i suoi sinonimi li riconosce solo src/shared/barraSiti.js, caricato anche nella home.
       if (!global.SN_BARRA_SITI && typeof require === 'function') { try { require('./barraSiti.js'); } catch (_) {} }
       const op = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.operazione(a) : '';
-      if (op === 'elenca') return { icon: '📌', text: 'Letta la barra dei siti' };
+      if (op === 'elenca') return { icon: '📌', text: 'Letti i collegamenti della home' };
       if (op === 'ripiega' || op === 'riapri') return { icon: '📌', text: op === 'ripiega' ? 'Chat della home ripiegata' : 'Chat della home riaperta' };
-      // Una mossa che ha lasciato la barra com'era non si racconta come fatta: come «Sei già nella home», non conta.
+      // Una mossa che ha lasciato le app com'erano non si racconta come fatta: come «Sei già nella home», non conta.
       const gia = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.giaCosi(op, o) : '';
-      const cosa = gia || { aggiungi: 'Messo nella barra dei siti', togli: 'Tolto dalla barra dei siti', rinomina: 'Rinominato nella barra dei siti', sposta: 'Spostato nella barra dei siti' }[op];
-      return aPezzi('📌', [cosa || 'Barra dei siti', ...(nome ? [' · ', suo(nome)] : [])], gia ? { failed: true } : {});
+      // A griglia piena il nuovo va nel «+»: la riga dice dove, come l'avviso della home.
+      if (op === 'aggiungi' && o.nelPiu && !gia) return aPezzi('📌', ['Messo nel «+» delle app della home', ...(nome ? [' · ', suo(nome)] : [])]);
+      const cosa = gia || { aggiungi: 'Messo fra le app della home', togli: 'Tolto dalle app della home', rinomina: 'Rinominato fra le app della home', sposta: 'Spostato fra le app della home' }[op];
+      return aPezzi('📌', [cosa || 'App della home', ...(nome ? [' · ', suo(nome)] : [])], gia ? { failed: true } : {});
     },
     CANCELLA_PAGINE: (a) => {
       const n = Number(a._output && a._output.cancellate) || 0;
@@ -496,6 +503,28 @@
   function proveSenzaEffetto(type) {
     return (Object.hasOwn(PROVE_SENZA_EFFETTO, type) ? PROVE_SENZA_EFFETTO[type] : []).map((p) => ({ type, _executed: true, ...p }));
   }
+  // Le frasi di una mossa senza effetto com'erano scritte nelle chat salvate prima che cambiassero (la barra dei siti è
+  // diventata le app della home, #2711): riaperte, si riconoscono lo stesso. Quella di oggi la dà la mossa stessa.
+  const barraSiti = () => {
+    if (!global.SN_BARRA_SITI && typeof require === 'function') { try { require('./barraSiti.js'); } catch (_) {} }
+    return global.SN_BARRA_SITI || null;
+  };
+  const FRASI_DI_PRIMA = {
+    BARRA_SITI: [
+      ['È già a quel posto nella barra dei siti', () => barraSiti()?.giaCosi('sposta', { invariata: true })],
+      ['Ha già quel nome nella barra dei siti', () => barraSiti()?.giaCosi('rinomina', { invariata: true })],
+      ['È già nella barra dei siti', () => barraSiti()?.giaCosi('aggiungi', { gia: true })],
+      ['Barra dei siti già così', () => barraSiti()?.giaCosi('togli', { invariata: true })],
+    ],
+  };
+  function fraseDiOggi(type, frase) {
+    const s = String(frase || '');
+    for (const [prima, oggi] of (Object.hasOwn(FRASI_DI_PRIMA, type) ? FRASI_DI_PRIMA[type] : [])) {
+      const nuova = (s === prima || s.startsWith(`${prima} · `)) && oggi();
+      if (nuova) return nuova + s.slice(prima.length);
+    }
+    return s;
+  }
   // Che cosa NON è andato a buon fine, detto come lo direbbe l'utente: la riga
   // del diario resta (è successo qualcosa), ma non promette il contrario.
   const FAILED_LABELS = {
@@ -535,7 +564,7 @@
     RIMEDIO_CREDITI: 'Rimedio dei crediti non applicato',
     PULSANTE_PREFERENZE: 'Pulsante delle Preferenze non premuto',
     CARTA_HOME: 'Carta della home non cambiata',
-    BARRA_SITI: 'Barra dei siti non cambiata',
+    BARRA_SITI: 'App della home non cambiate',
     CANCELLA_PAGINE: 'Pagine non cancellate', ZOOM_PAGINA: 'Zoom non cambiato', TRADUCI_PAGINA: 'Traduzione non cambiata',
     EVENTO_CALENDARIO: 'Evento non proposto', ONBOARDING: 'Accoglienza non aggiornata',
     VOLUME: 'Volume non cambiato', BLUETOOTH: 'Bluetooth non cambiato', WIFI: 'Wi-Fi non cambiato',
@@ -826,7 +855,7 @@
   }
 
   global.SN_RIGHE_ATTIVITA = {
-    riga: rigaAttivita, rigaArchivio, proveSenzaEffetto, testoSegnalazione, pulito, FAILED_LABELS, etichettaFallita, etichettaNonFatta, NO_LABELS, SOLO_BOTTONE, DOMANDE_PANNELLO, rigaLetturaPagina, indirizzoLetto,
+    riga: rigaAttivita, rigaArchivio, proveSenzaEffetto, fraseDiOggi, testoSegnalazione, pulito, FAILED_LABELS, etichettaFallita, etichettaNonFatta, NO_LABELS, SOLO_BOTTONE, DOMANDE_PANNELLO, rigaLetturaPagina, indirizzoLetto,
     rifiutataDallaRegola, sceltaContatori, sceltaAutonomia, testoRicercaDocumenti, testoRicercaSalvate, testoRinominati, testoEliminati,
     rigaConfermaChiesta, rigaNonRiuscita,
     aspettaUtente, stileAccoglienza, lezioneAccoglienza, apribileComunque, permessoDaConcedere, salvateDaMostrare, rigaEBottone,

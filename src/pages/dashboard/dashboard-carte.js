@@ -96,7 +96,8 @@
     const ev = global.SN_GESTI && global.SN_GESTI.rilascio(e.dataTransfer, dove);
     if (ev) try { Promise.resolve(d.send({ type: MSG.CONTATORI_EVENTO, ...ev })).catch(() => {}); } catch (_) {}
   }
-  function avviso(testo) {
+  // `azione`: { etichetta, fai, durata } per un avviso che si può disfare (un collegamento eliminato, #2711).
+  function avviso(testo, azione) {
     let n = document.getElementById('dashFlash');
     if (!n) {
       n = el('div', 'dash-flash');
@@ -105,9 +106,16 @@
       document.body.appendChild(n);
     }
     n.textContent = testo;
+    n.classList.toggle('con-azione', !!azione);
+    if (azione) {
+      const b = el('button', 'dash-flash-azione', azione.etichetta);
+      b.type = 'button';
+      b.addEventListener('click', () => { n.classList.remove('vista'); clearTimeout(avvisoTimer); azione.fai(); }, { once: true });
+      n.appendChild(b);
+    }
     n.classList.add('vista');
     clearTimeout(avvisoTimer);
-    avvisoTimer = setTimeout(() => n.classList.remove('vista'), 2600);
+    avvisoTimer = setTimeout(() => n.classList.remove('vista'), (azione && azione.durata) || 2600);
   }
 
   // ===== Sveglie e timer =====
@@ -850,6 +858,8 @@
   let formaAltro = '';
   let fuoriAperto = false;
   const Sistema = () => global.SN_DASH_SISTEMA;
+  // I collegamenti dell'utente, siti e programmi (#2711): voci, icone e mosse in dashboard-barra-siti.js.
+  const Coll = () => global.SN_DASH_BARRA_SITI;
   const Tocco = () => global.SN_DOPPIO_TOCCO;
   const letteraDi = (id) => (Tocco() ? Tocco().diTasto(dati.impostazioni && dati.impostazioni.doppioTocco, id) : null);
   // Il tasto come si vede: la Bacheca in pausa porta alle Segnalazioni.
@@ -876,6 +886,10 @@
   // L'app di un posto come si vede adesso, o null se non si vede (una carta in pausa, una voce del computer senza dato o
   // nascosta): il suo posto resta vuoto.
   function appDi(id) {
+    if (C.collegamento(id)) {
+      const v = Coll() && Coll().voce(id);
+      return v ? { id, titolo: v.nome, collegamento: v } : null;
+    }
     if (C.voceSistema(id)) return Sistema() && Sistema().mostrata(id) ? { ...C.voceSistema(id), sistema: true } : null;
     if (C.tasto(id)) return { ...tastoVisto(id), tasto: true };
     if (C.carta(id) && !inPausa(id)) return { ...C.carta(id), tolta: true, carta: true };
@@ -893,7 +907,7 @@
   }
   const rimettiCarta = (v) => muovi({ tipo: 'aggiungi', carta: v.id });
   // Una carta tolta (o una di sinistra nascosta) torna carta; un tasto o una voce del computer torna fra le app.
-  const rimettiNome = (v) => (v.tasto || v.sistema ? 'Rimetti in vista' : 'Rimetti nella home');
+  const rimettiNome = (v) => (v.tasto || v.sistema || v.collegamento ? 'Rimetti in vista' : 'Rimetti nella home');
   const rimettiDefault = (v) => (v.carta ? rimettiCarta(v) : rimettiInVista(v));
 
   // Chi si prende: dalla griglia (`tasti`), dal «+» aperto (`altro`) o una carta di destra (`destra`). I posti della
@@ -914,20 +928,30 @@
     b.dataset.id = v.id;
     if (v.tolta) b.dataset.tolta = '1';
     if (v.tasto) b.dataset.tasto = '1';
-    const ic = icona(v.icona, 20);
+    const coll = v.collegamento || null;
+    let ic;
+    if (coll) {
+      b.dataset.collegamento = coll.tipo;
+      ic = el('span', 'dash-carta-ico dash-collegamento-icona');
+      ic.setAttribute('aria-hidden', 'true');
+      Coll().iconaIn(coll, ic);
+    } else ic = icona(v.icona, 20);
     b.appendChild(ic);
     b.appendChild(el('span', 'dash-altro-nome', v.titolo));
     const l = v.tasto || v.url ? letteraDi(v.id) : null;
     const uso = v.tasto ? etichettaUso(v) : v.url ? `Apri ${v.titolo}` : rimettiNome(v);
-    b.title = l ? `${uso} · ${l.lettera}${l.lettera}` : uso;
+    // Un collegamento dice dove porta: il suo indirizzo, o il programma che parte.
+    b.title = coll ? `${coll.nome}\n${coll.tipo === 'app' ? coll.percorso : coll.url}` : l ? `${uso} · ${l.lettera}${l.lettera}` : uso;
     b.setAttribute('aria-label', v.titolo);
     const rimetti = () => rimettiDefault(v);
     b.addEventListener('click', () => {
       contaGesto('carta_home', { carta: v.id, colonna: 'altro', come: 'clic' });
-      if (v.tasto) usaTasto(v.id, b);
+      if (coll) Coll().apri(coll);
+      else if (v.tasto) usaTasto(v.id, b);
       else if (v.url) apri(v.url);
       else rimetti();
     });
+    if (coll) b.addEventListener('auxclick', (e) => { if (e.button === 1) Coll().apri(coll); });
     b.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       contaGesto('carta_home', { carta: v.id, colonna: 'altro', come: 'tasto_destro' });
@@ -945,9 +969,11 @@
     b.addEventListener('dragstart', (e) => {
       chiudiMenu();
       prendi({ chiave: v.id, colonna: dove === 'vista' ? 'tasti' : 'altro', sinistra: !!v.sinistra, tasto: !!v.tasto, carta: !!v.carta, sistema: !!v.sistema, el: b });
-      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.effectAllowed = coll ? 'copyMove' : 'move';
       e.dataTransfer.setData('application/x-filo-carta', v.id);
-      e.dataTransfer.setData('text/plain', v.titolo);
+      // Un collegamento portato nella chat o in un altro posto porta il suo indirizzo.
+      e.dataTransfer.setData('text/plain', coll ? (coll.tipo === 'app' ? coll.percorso : coll.url) : v.titolo);
+      if (coll && coll.tipo === 'sito') e.dataTransfer.setData('text/uri-list', coll.url);
       global.SN_GESTI?.marca(e.dataTransfer, 'carta_home');
     });
     b.addEventListener('dragend', (e) => { contaFine(e); fineTrascinamento(); });
@@ -955,7 +981,7 @@
       const piu = el('button', 'dash-altro-rimetti', '+');
       piu.type = 'button';
       piu.title = rimettiNome(v);
-      piu.setAttribute('aria-label', `Rimetti ${v.titolo} ${v.tasto || v.sistema ? 'in vista' : 'nella home'}`);
+      piu.setAttribute('aria-label', `Rimetti ${v.titolo} ${v.tasto || v.sistema || v.collegamento ? 'in vista' : 'nella home'}`);
       piu.addEventListener('click', (e) => { e.stopPropagation(); rimetti(); });
       cella.appendChild(piu);
     }
@@ -982,12 +1008,17 @@
     return cella;
   }
 
+  // Un collegamento ha in più le voci sue (aprirlo, rinominarlo, copiarne l'indirizzo, eliminarlo): le mosse nella
+  // griglia sono le stesse di ogni app. Eliminato e rimesso dall'avviso, torna nel posto che aveva.
   function vociAltro(v, dove, b) {
-    const menu = [];
-    if (v.tasto) menu.push({ etichetta: etichettaUso(v), fai: () => usaTasto(v.id, b) });
-    else if (v.url) menu.push({ etichetta: `Apri ${v.titolo}`, fai: () => apri(v.url) });
+    const i = C.vista(layout || C.predefinita()).indexOf(v.id);
+    const suoi = v.collegamento
+      ? Coll().vociMenu(v.collegamento, b, (id) => muovi(i >= 0 ? { tipo: 'sposta', carta: id, cella: i } : { tipo: 'togli', carta: id }))
+      : null;
+    const menu = suoi ? [...suoi.prima] : [];
+    if (!suoi && v.tasto) menu.push({ etichetta: etichettaUso(v), fai: () => usaTasto(v.id, b) });
+    else if (!suoi && v.url) menu.push({ etichetta: `Apri ${v.titolo}`, fai: () => apri(v.url) });
     if (dove === 'vista') {
-      const i = C.vista(layout || C.predefinita()).indexOf(v.id);
       if (i > 0) menu.push({ etichetta: 'Sposta prima', fai: () => muovi({ tipo: 'sposta', carta: v.id, verso: 'prima' }) });
       if (i >= 0 && i < C.CELLE - 1) menu.push({ etichetta: 'Sposta dopo', fai: () => muovi({ tipo: 'sposta', carta: v.id, verso: 'dopo' }) });
       if (v.carta) menu.push({ etichetta: 'Rimetti nella home', fai: () => rimettiCarta(v) });
@@ -999,6 +1030,7 @@
     }
     const lettera = vociLettera(v.id, v.titolo);
     if (lettera.length) menu.push(null, ...lettera);
+    if (suoi) menu.push(null, suoi.ultima);
     return menu;
   }
 
@@ -1117,6 +1149,7 @@
       e.preventDefault();
       apriMenu(e.clientX, e.clientY, [
         { etichetta: fuoriAperto ? 'Chiudi i tasti fuori vista' : 'Mostra i tasti fuori vista', fai: () => apriFuori(!fuoriAperto) },
+        ...vociAggiungi(piu),
         { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
       ]);
     });
@@ -1360,12 +1393,47 @@
       else ordinaColonna(colonna, chiave, prima);
     });
   }
+  // Un collegamento nuovo (#2711) entra nel primo posto libero, o nel posto `cella` in cui l'utente l'ha chiesto.
+  function vociAggiungi(ancora, cella) {
+    if (!Coll()) return [];
+    return [{
+      etichetta: 'Aggiungi sito…',
+      fai: () => Coll().chiediSito(ancora, cella),
+    }];
+  }
   function agganciaAltro() {
-    // Fuori da un'icona, il tasto destro sulla griglia rimette la home com'era all'inizio.
+    // Fuori da un'icona, il tasto destro sulla griglia aggiunge un sito (in quel posto, se è vuoto) o rimette la home
+    // com'era all'inizio.
     altroEl.addEventListener('contextmenu', (e) => {
       if (e.target.closest('.dash-altro-app, .dash-altro-rimetti')) return;
       e.preventDefault();
-      apriMenu(e.clientX, e.clientY, [{ etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) }]);
+      const vuota = e.target.closest('.dash-altro-griglia.vista > .dash-altro-cella.vuota[data-cella]');
+      apriMenu(e.clientX, e.clientY, [
+        ...vociAggiungi(vuota || altroEl.querySelector('#altroPiu'), vuota ? Number(vuota.dataset.cella) : null),
+        { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
+      ]);
+    });
+    // Un indirizzo, un collegamento o un programma portati da fuori diventano un'app: nel posto in cui li si lascia.
+    const cellaSotto = (e) => {
+      const c = e.target && e.target.closest ? e.target.closest('.dash-altro-griglia.vista > .dash-altro-cella[data-cella]') : null;
+      return c ? { cella: Number(c.dataset.cella), el: c } : { cella: null, el: null };
+    };
+    altroEl.addEventListener('dragover', (e) => {
+      if (presa || !Coll() || !Coll().accetta(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'copy';
+      for (const n of altroEl.querySelectorAll('.bersaglio')) n.classList.remove('bersaglio');
+      altroEl.classList.add('trascina');
+      (cellaSotto(e).el || altroEl).classList.add('bersaglio');
+    });
+    altroEl.addEventListener('drop', (e) => {
+      if (presa || !Coll() || !Coll().accetta(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const { cella } = cellaSotto(e);
+      fineTrascinamento();
+      Coll().aggiungiDa(e.dataTransfer, cella);
     });
     // Dove va quello che si lascia qui: sul «+» o fra quelli fuori vista lo si mette via; in un posto della griglia ci va,
     // vuoto o no (chi c'era prende il posto lasciato); una carta lasciata altrove qui va nel primo posto libero.
@@ -1381,6 +1449,8 @@
     const pulisci = () => {
       for (const n of altroEl.querySelectorAll('.bersaglio')) n.classList.remove('bersaglio');
       altroEl.classList.remove('bersaglio');
+      // I posti di un trascinamento da fuori si vedono finché è sopra la griglia.
+      if (!presa) altroEl.classList.remove('trascina');
     };
     altroEl.addEventListener('dragover', (e) => {
       const b = dove(e);
@@ -1502,6 +1572,8 @@
     agganciaAltro();
     // Una voce del computer che arriva (la prima lettura) o che l'utente nasconde cambia i posti pieni della griglia.
     if (Sistema()) Sistema().quandoCambia(() => disegna(), vociNelPiu);
+    // Un collegamento aggiunto, rinominato o eliminato: la griglia lo mostra com'è.
+    if (Coll()) Coll().alCambio(() => { formaAltro = ''; disegna(); });
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg) return;
       if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) { layout = C.normalizza(msg.layout); disegna(); }
@@ -1534,7 +1606,7 @@
   global.SN_DASH_CARTE = {
     init,
     apriEditor: () => apri(URL_EDITOR),
-    // Lo stesso menu e lo stesso avviso per le altre parti della home (la barra dei siti, #1803).
+    // Lo stesso menu e lo stesso avviso per le altre parti della home (i collegamenti, #1803).
     apriMenu,
     avviso,
     aperta: (nome) => dati.aperte[nome] === true,

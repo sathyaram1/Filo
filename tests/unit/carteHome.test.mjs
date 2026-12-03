@@ -573,7 +573,7 @@ test('quali voci nascoste stanno nel «+» lo decide una regola sola, anche prim
   // La home e Filo la chiedono qui.
   const SRC = (...p) => readFileSync(join(ROOT, 'src', ...p), 'utf8');
   assert.match(SRC('pages', 'dashboard', 'dashboard-carte.js'), /C\.vociNelPiu\(/);
-  assert.match(SRC('main', 'services', 'homeDashboard.js'), /CH\.descrivi\(layout, \{ visibili \}\)/);
+  assert.match(SRC('main', 'services', 'homeDashboard.js'), /CH\.descrivi\(layout, \{ visibili, nomi \}\)/);
   assert.doesNotMatch(SRC('main', 'services', 'homeDashboard.js'), /SN_SISTEMA_MAIN/);
   assert.doesNotMatch(SRC('pages', 'dashboard', 'dashboard-sistema.js'), /visibili\[\w+\] === false && d\[/);
 });
@@ -600,4 +600,38 @@ test('le colonne, i posti e il primo posto libero sono quelli di SN_CARTE_HOME, 
   const pagina = SRC('pages', 'dashboard', 'dashboard-carte.js');
   assert.match(pagina, /function rimettiInVista[\s\S]*?const mossa = \{ tipo: 'sposta', carta: v\.id \};[\s\S]*?avviso\(errore/);
   assert.doesNotMatch(pagina, /griglia\.indexOf\(null\)/);
+});
+
+test('#2711 i collegamenti dell\'utente sono app della griglia: entrano nel primo posto libero, poi nel «+», ed escono quando non esistono più', () => {
+  const ids = Array.from({ length: 10 }, (_, i) => `sito:v${i}`);
+  const l = C.applica(conTutte(), { tipo: 'collegamenti', ids }).layout;
+  assert.deepEqual(l.griglia.slice(12), ids.slice(0, 8), 'gli otto posti liberi, nell\'ordine dei collegamenti');
+  assert.deepEqual(l.riposti, ids.slice(8), 'quelli che non ci stanno sono nel «+», non persi');
+  assert.equal(C.applica(l, { tipo: 'collegamenti', ids }).cambiato, false, 'gli stessi collegamenti non muovono niente');
+  // Spostato dall'utente, resta dov'è al giro dopo.
+  const spostato = C.applica(l, { tipo: 'sposta', carta: 'sito:v3', cella: 0 }).layout;
+  assert.equal(spostato.griglia[0], 'sito:v3');
+  assert.equal(C.applica(spostato, { tipo: 'collegamenti', ids }).cambiato, false);
+  // Uno che non esiste più lascia il suo posto vuoto; quello nel «+» esce anche da lì.
+  const meno = C.applica(spostato, { tipo: 'collegamenti', ids: ids.filter((id) => id !== 'sito:v3' && id !== 'sito:v9') }).layout;
+  assert.equal(meno.griglia[0], null);
+  assert.ok(!meno.riposti.includes('sito:v9'));
+  // Messo nel «+» e rimesso, come ogni app.
+  const via = C.applica(l, { tipo: 'togli', carta: 'sito:v0' }).layout;
+  assert.ok(via.riposti.includes('sito:v0') && !via.griglia.includes('sito:v0'));
+  assert.ok(C.applica(via, { tipo: 'sposta', carta: 'sito:v0' }).layout.griglia.includes('sito:v0'));
+  // Un id che non ha la forma di un collegamento non entra.
+  assert.equal(C.applica(conTutte(), { tipo: 'collegamenti', ids: ['javascript:x', 'sito:', 'sito:a b', `sito:${'x'.repeat(201)}`] }).cambiato, false);
+});
+
+test('#2711 «come all\'inizio» tiene i collegamenti; Filo li vede col loro nome e li riconosce per id', () => {
+  const l = C.applica(conTutte(), { tipo: 'collegamenti', ids: ['sito:yt', 'sito:wiki'] }).layout;
+  const nelPiu = C.applica(C.applica(l, { tipo: 'togli', carta: 'sito:wiki' }).layout, { tipo: 'togli', carta: 'cerca' }).layout;
+  const r = C.applica(nelPiu, { tipo: 'ripristina' }).layout;
+  assert.ok(r.griglia.includes('sito:yt') && r.griglia.includes('sito:wiki'), 'i collegamenti dell\'utente non spariscono');
+  assert.equal(r.griglia[0], 'cerca');
+  const dove = C.descrivi(l, { visibili: {}, nomi: { 'sito:yt': 'YouTube', 'sito:wiki': 'Wikipedia' } });
+  assert.deepEqual(dove.griglia.slice(12, 14), ['YouTube', 'Wikipedia']);
+  assert.equal(C.risolvi('sito:yt'), 'sito:yt');
+  assert.equal(C.risolvi('YouTube'), null, 'per nome un collegamento lo trova il main, dalla sua voce');
 });

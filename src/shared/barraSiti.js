@@ -1,5 +1,6 @@
-// La barra dei siti della nuova scheda (#1803): forma delle voci e mosse, logica pura. La scrive solo
-// src/main/services/barraSiti.js, che passa di qui per i gesti della home e per la chat; prove in tests/unit/barraSiti.test.mjs.
+// I collegamenti dell'utente, siti e programmi (#1803), che stanno fra le app della griglia della home (#2711): forma
+// delle voci e mosse, logica pura. Il posto nella griglia lo tiene src/shared/carteHome.js. Li scrive solo
+// src/main/services/barraSiti.js, per i gesti della home e per la chat; prove in tests/unit/barraSiti.test.mjs.
 
 (function (global) {
   'use strict';
@@ -52,7 +53,7 @@
   function perchéNonEntra(raw) {
     const t = testo(raw);
     if (!t) return 'manca l\'indirizzo del sito';
-    if (indirizzoNavigato(t).tipo === 'file') return 'un file non entra come sito: nella barra vanno siti, pagine di Filo e programmi, e un programma ci si trascina dalla sua cartella';
+    if (indirizzoNavigato(t).tipo === 'file') return 'un file non entra come sito: fra le app vanno siti, pagine di Filo e programmi, e un programma ci si trascina dalla sua cartella';
     return `«${t.slice(0, 80)}» non è l'indirizzo di un sito`;
   }
   // Il nome di partenza: il sito, o per una pagina di Filo la sua cartella («history»).
@@ -90,7 +91,8 @@
   const hostDi = (url) => { try { return new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch (_) { return ''; } };
 
   // La voce detta da chi chiede: l'id, poi l'indirizzo o il percorso, poi il nome esatto, il sito, un pezzo del nome.
-  function trova(voci, chi) {
+  // `esatto`: niente pezzi del nome («editor» non è il collegamento «Editor online»).
+  function trova(voci, chi, { esatto = false } = {}) {
     const s = testo(chi);
     if (!s) return null;
     const l = s.toLowerCase();
@@ -99,14 +101,14 @@
       || voci.find((v) => (v.tipo === 'app' ? v.percorso === s : (url && stessoSito(v.url, url))))
       || voci.find((v) => v.nome.toLowerCase() === l)
       || voci.find((v) => v.tipo === 'sito' && (hostDi(v.url) === l.replace(/^www\./, '') || hostDi(v.url).split('.')[0] === l))
-      || voci.find((v) => v.nome.toLowerCase().includes(l))
+      || (esatto ? null : voci.find((v) => v.nome.toLowerCase().includes(l)))
       || null;
   }
 
   const esito = (voci, cambiato, extra = {}) => ({ voci, cambiato, ...extra });
   const errore = (voci, e) => ({ voci, cambiato: false, errore: e });
 
-  // mossa: { tipo: aggiungi | togli | sposta | rinomina | icona, … }. Torna { voci, cambiato, voce?, errore? }.
+  // mossa: { tipo: aggiungi | togli | rinomina | icona, … }. Torna { voci, cambiato, voce?, errore? }.
   function applica(prima, mossa) {
     const voci = normalizza(prima);
     const m = mossa && typeof mossa === 'object' ? mossa : {};
@@ -127,7 +129,7 @@
         nuova = voceValida({ id: nuovoId(), tipo: 'sito', url, nome: m.nome, icona: m.icona });
       }
       if (!nuova) return errore(voci, 'voce non valida');
-      if (voci.length >= MAX_VOCI) return errore(voci, `la barra ha già ${voci.length} voci, il massimo è ${MAX_VOCI}: togline una prima`);
+      if (voci.length >= MAX_VOCI) return errore(voci, `hai già ${voci.length} collegamenti, il massimo è ${MAX_VOCI}: eliminane uno prima`);
       const rif = m.prima ? (voci.find((v) => v.id === m.prima) || trova(voci, m.prima)) : null;
       const dove = rif ? voci.indexOf(rif) : -1;
       const dopo = voci.slice();
@@ -135,7 +137,7 @@
       return esito(dopo, true, { voce: nuova });
     }
     const v = m.id ? voci.find((x) => x.id === m.id) : trova(voci, m.voce);
-    if (!v) return errore(voci, voci.length ? 'nella barra non c\'è questa voce' : 'la barra dei siti è vuota');
+    if (!v) return errore(voci, voci.length ? 'fra le app della home non c\'è questo collegamento' : 'non hai ancora collegamenti fra le app della home');
     if (tipo === 'togli') return esito(voci.filter((x) => x !== v), true, { voce: v });
     if (tipo === 'rinomina') {
       const nome = nomeLeggibile(m.nome);
@@ -151,29 +153,7 @@
       const nuova = { ...v, icona: i };
       return esito(voci.map((x) => (x === v ? nuova : x)), true, { voce: nuova });
     }
-    if (tipo === 'sposta') {
-      const resto = voci.filter((x) => x !== v);
-      const da = voci.indexOf(v);
-      let dove;
-      const verso = String(m.verso || '').toLowerCase().replace('giù', 'giu');
-      if (m.prima !== undefined || m.primaDi !== undefined) {
-        const chi = m.prima !== undefined ? m.prima : m.primaDi;
-        if (chi === null || chi === '') dove = resto.length;
-        else {
-          const rif = resto.find((x) => x.id === chi) || trova(resto, chi);
-          if (!rif) return errore(voci, 'non trovo la voce davanti a cui metterla');
-          dove = resto.indexOf(rif);
-        }
-      } else if (verso === 'cima' || verso === 'inizio' || verso === 'prima') dove = 0;
-      else if (verso === 'fondo' || verso === 'fine' || verso === 'ultima') dove = resto.length;
-      else if (verso === 'su' || verso === 'sinistra') dove = Math.max(0, da - 1);
-      else if (verso === 'giu' || verso === 'destra') dove = Math.min(resto.length, da + 1);
-      else return errore(voci, 'dove va? verso cima, fondo, sinistra, destra o prima di un\'altra voce');
-      const dopo = resto.slice();
-      dopo.splice(dove, 0, v);
-      const cambiato = dopo.some((x, i) => x !== voci[i]);
-      return esito(cambiato ? dopo : voci, cambiato, { voce: v });
-    }
+    // Il posto di una voce è quello nella griglia delle app: lo sposta src/main/services/barraSiti.js.
     return errore(voci, 'mossa sconosciuta');
   }
 
@@ -208,9 +188,9 @@
   // l'OK e l'esito che torna a Filo: tutti dall'esito della mossa, mai dalla richiesta.
   function giaCosi(op, esito) {
     const o = esito && typeof esito === 'object' ? esito : {};
-    if (o.gia) return 'È già nella barra dei siti';
+    if (o.gia) return 'È già fra le app della home';
     if (!o.invariata) return '';
-    return { rinomina: 'Ha già quel nome nella barra dei siti', sposta: 'È già a quel posto nella barra dei siti' }[op] || 'Barra dei siti già così';
+    return { rinomina: 'Ha già quel nome fra le app della home', sposta: 'È già a quel posto fra le app della home' }[op] || 'App della home già così';
   }
 
   global.SN_BARRA_SITI = { MAX_VOCI, MAX_NOME, ESTENSIONI_APP, estensione, nomeDelProgramma, normalizzaIndirizzo, normalizza, trova, applica, operazione, mossaDaChat, descrivi, giaCosi };

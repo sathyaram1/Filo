@@ -367,6 +367,15 @@ async function azioneCartaHome(action, { sender, chatId }) {
   if (!tipo) return { executed: false, kept: false, output: { error: 'operazione sconosciuta' } };
   const verso = String(action.verso ?? '').trim().toLowerCase().replace('giù', 'giu') || undefined;
   const CH = globalThis.SN_CARTE_HOME;
+  // Un collegamento dell'utente detto per nome è la sua app della griglia (#2711): lo trova la sua voce, solo per nome
+  // intero, indirizzo o sito, e dopo i nomi del catalogo.
+  const voci = await require('../barraSiti').leggi();
+  const perCollegamento = (x) => {
+    if (x == null || CH.risolvi(x, { esatto: true })) return x;
+    const v = globalThis.SN_BARRA_SITI.trova(voci, x, { esatto: true });
+    return v ? CH.PREFISSO_COLLEGAMENTO + v.id : x;
+  };
+  action = { ...action, carta: perCollegamento(action.carta), prima_di: perCollegamento(action.prima_di) };
   // Il posto nella griglia delle app (#2781), contato da 1 come lo dice l'utente.
   const posto = Number(action.posto);
   const cella = Number.isInteger(posto) && posto >= 1 && posto <= CH.CELLE ? posto - 1 : undefined;
@@ -403,13 +412,17 @@ async function azioneCartaHome(action, { sender, chatId }) {
     && globalThis.SN_SISTEMA.vociVisibili(await getEffectiveSettings())[voce] === false;
   if (rimostrata) await applySettingsUpdate({ homeSistema: { [voce]: true } });
   const dove = await descriviCarte(esito.layout);
+  // La riga della chat nomina il collegamento toccato col nome che l'utente vede, mai col suo id.
+  const coll = CH.collegamento(action.carta) ? voci.find((v) => CH.PREFISSO_COLLEGAMENTO + v.id === action.carta) : null;
+  if (coll) return { executed: true, kept: true, output: { ...dove, collegamento: coll.nome } };
   return { executed: true, kept: true, output: rimostrata ? { ...dove, voce: CH.titoloDi(voce), mostrata: true } : dove };
 }
 
-// #1803 — la barra dei siti: la stessa mossa dei gesti della home, dallo stesso servizio.
+// #1803, #2711 — i collegamenti della griglia delle app: la stessa mossa dei gesti della home, dallo stesso servizio.
 async function azioneBarraSiti(action, { sender }) {
-  const { cambiate, impostazioni, ...esito } = await require('../barraSiti').daChat(action);
+  const { cambiate, impostazioni, carte, ...esito } = await require('../barraSiti').daChat(action);
   if (cambiate) annunciaBarraSiti(cambiate, sender);
+  if (carte) annunciaCarteHome(carte, sender);
   if (impostazioni) await applySettingsUpdate(impostazioni);
   return esito;
 }

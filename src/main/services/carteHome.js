@@ -24,6 +24,19 @@ function modifica(mossa) {
   return giro;
 }
 
+// I collegamenti dell'utente (#2711) sono app della griglia: dopo ogni cambio delle voci, e alla lettura per chi le
+// aveva prima che ci stessero. `voci`: quelle di src/main/services/barraSiti.js, se chi chiama le ha già.
+async function allineaCollegamenti(voci) {
+  const elenco = Array.isArray(voci) ? voci : await require('./barraSiti').leggi();
+  return modifica({ tipo: 'collegamenti', ids: elenco.map((v) => Carte().PREFISSO_COLLEGAMENTO + v.id) });
+}
+// Il nome di ogni collegamento per id della griglia, per chi descrive la home al modello.
+async function nomiCollegamenti() {
+  const nomi = {};
+  for (const v of await require('./barraSiti').leggi()) nomi[Carte().PREFISSO_COLLEGAMENTO + v.id] = v.nome;
+  return nomi;
+}
+
 // Per i contatori (#1471): la mossa, e la carta che muove (del catalogo, o il tipo di una carta di sinistra).
 function contaMossa(mossa) {
   const K = globalThis.SN_CONTATORI_MAIN;
@@ -44,4 +57,4 @@ async function primoIncontro(settings) {
   } catch (_) { return false; }
 }
 
-module.exports = { leggi, modifica, primoIncontro };
+module.exports = { leggi, modifica, primoIncontro, allineaCollegamenti, nomiCollegamenti };

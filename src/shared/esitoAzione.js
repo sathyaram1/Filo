@@ -693,7 +693,7 @@
   function comeInDiretta(v) {
     if (!v || v.esito !== FALLITO || v.senzaEffetto === true || v.no === true || v.partita === true || v.riprova === true) return v;
     const R = global.SN_RIGHE_ATTIVITA;
-    const m = pulito(v.motivo);
+    const m = R && typeof R.fraseDiOggi === 'function' ? R.fraseDiOggi(v.type, pulito(v.motivo)) : pulito(v.motivo);
     if (!m || !R || typeof R.proveSenzaEffetto !== 'function') return v;
     for (const p of R.proveSenzaEffetto(String(v.type || ''))) {
       const d = rigaDelDiario(p);
