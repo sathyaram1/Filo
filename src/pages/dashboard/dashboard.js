@@ -1619,7 +1619,7 @@
     const citata = conCitate ? conCitate.citate : null;
     const schede = Gettoni ? Gettoni.schede() : [];
     if (Gettoni) Gettoni.svuota();
-    return composizione(text, { immagini, daFuori, scritto, incollato, file, percorsi, citata, schede, riferimenti: rif });
+    return composizione(text, { immagini, daFuori, daModello, scritto, incollato, file, percorsi, citata, schede, riferimenti: rif });
   }
   // La forma di un messaggio, in un posto solo: la barra la riempie, «Spiegami di più» (#2388) la manda col solo testo.
   function composizione(text, parti = {}) {
