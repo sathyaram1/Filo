@@ -110,7 +110,7 @@
     const vecchie = new Map([...grid.children].map((el) => [el.dataset.firma, el]));
     const righe = filtered.map((p) => {
       const f = (vistaTolte ? 't' : 'l') + firma([p]);
-      return vecchie.get(f) || Object.assign(renderCard(p), { dataset: undefined }) && marcata(renderCard(p), f);
+      return vecchie.get(f) || marcata(renderCard(p), f);
     });
     // Prima escono le schede che non ci sono più, poi le nuove entrano davanti a quelle rimaste: chi resta non si stacca.
     const restano = new Set(righe);
