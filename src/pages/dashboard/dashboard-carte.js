@@ -1558,6 +1558,7 @@
 
   global.SN_DASH_CARTE = {
     init,
+    riferimentoCarta,
     apriEditor: () => apri(URL_EDITOR),
     // Lo stesso menu e lo stesso avviso per le altre parti della home (la barra dei siti, #1803).
     apriMenu,
