@@ -573,7 +573,7 @@ test('quali voci nascoste stanno nel «+» lo decide una regola sola, anche prim
   // La home e Filo la chiedono qui.
   const SRC = (...p) => readFileSync(join(ROOT, 'src', ...p), 'utf8');
   assert.match(SRC('pages', 'dashboard', 'dashboard-carte.js'), /C\.vociNelPiu\(/);
-  assert.match(SRC('main', 'services', 'homeDashboard.js'), /CH\.descrivi\(layout, \{ visibili \}\)/);
+  assert.match(SRC('main', 'services', 'homeDashboard.js'), /CH\.descrivi\(layout, \{ visibili, nomi \}\)/);
   assert.doesNotMatch(SRC('main', 'services', 'homeDashboard.js'), /SN_SISTEMA_MAIN/);
   assert.doesNotMatch(SRC('pages', 'dashboard', 'dashboard-sistema.js'), /visibili\[\w+\] === false && d\[/);
 });
