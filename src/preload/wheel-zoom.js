@@ -330,14 +330,24 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     try { percentInput.setSelectionRange(campo.valore.length, campo.valore.length); } catch (_) {}
   }
 
+  // Il numero che l'utente vede: su una pagina che scala il proprio foglio (l'editor) è il suo.
+  function percentualeVista() {
+    const p = percentualePropria();
+    return p == null ? currentPercent() : p;
+  }
+
   function mostraPercentuale() {
-    campo.valore = String(currentPercent());
+    campo.valore = String(percentualeVista());
     campo.fresco = false;
     mostraCampo();
   }
 
+  // Il campo segue lo zoom vero anche mentre è aperto: vale l'ultima azione, e un numero battuto prima di
+  // uno zoom fatto dopo non lo annulla alla chiusura (#686.6). Il tasto dopo sostituisce, come dopo il clic.
   function refreshPercent() {
-    if (!inModifica) mostraPercentuale();
+    campo.valore = String(percentualeVista());
+    campo.fresco = inModifica;
+    mostraCampo();
     ricontrollaPosto();
   }
 
