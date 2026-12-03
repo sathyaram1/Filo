@@ -137,6 +137,21 @@ test('immagine da pagina sulla fila delle schede: sito davanti va all’Aiuto, h
   console.log('FILA', await shell.locator('.tab').count(), JSON.stringify(await statoAiuto(app, page)),
     await shell.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? `${e.localName}.${e.className}#${e.id}` : 'nulla'; }, [box.x + box.width + 260, box.y + box.height / 2]));
   await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 8_000 }).toBe(1);
+});
+
+test('immagine da pagina sulla barra laterale va all’Aiuto; sulla fila con la home davanti va alla home', async ({ app, shell, openTab, testServer }) => {
+  const src = testServer.asset(await foto(app), 'image/png');
+  const page = await testServer.openReady(openTab, SITO(src, testServer.html('x')));
+  const dati = await prendi(page, '#foto');
+  const barra = await barraPage(app);
+  await comandaBarra(app, 'clic');
+  await pannelloFermo(barra);
+  const pb = await barra.locator('#pannello').boundingBox();
+  await trascina(barra, { x: pb.x + pb.width / 2, y: pb.y + pb.height / 2, items: dati.items });
+  await new Promise((r) => setTimeout(r, 3000));
+  console.log('BARRA', await shell.locator('.tab').count(), JSON.stringify(await statoAiuto(app, page)));
+  await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 8_000 }).toBe(1);
+  await comandaBarra(app, 'chiudi');
 
   await shell.locator('.tab').first().click();
   const casa = await laHome(app);
