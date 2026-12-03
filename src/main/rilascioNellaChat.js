@@ -20,14 +20,30 @@ const byteDi = (dataUrl) => Math.floor((dataUrl.length - dataUrl.indexOf(',') - 
 // [{ nome, altro: true }] per un file che non è un'immagine e non ha percorso. Sopra il tetto un file entra col
 // percorso nella home, che lo sa aprire; all'Aiuto, o senza percorso, va l'immagine intera, e la chat la rimpicciolisce. Un file che non è
 // un'immagine nella home entra col percorso come lasciato lì; all'Aiuto si conta, e il conto diventa un avviso.
-async function prepara(voci, { casa }) {
+// [{ nome, url }] è un'immagine presa da una pagina (#1623.1): la scarica `scarica`, e chi non arriva porta il motivo.
+async function prepara(voci, { casa, scarica = null }) {
   const immagini = [];
   const file = [];
   let grandi = 0;
   let altri = 0;
-  for (const v of Array.isArray(voci) ? voci : []) {
+  let nonScaricate = 0;
+  let motivo = '';
+  const lista = Array.isArray(voci) ? voci : [];
+  // Gli scaricamenti partono insieme: l'attesa è quella del più lento, non la somma.
+  const scaricate = lista.map((v) => (v && typeof v.url === 'string' && !v.percorso && scarica
+    ? Promise.resolve(scarica(v.url)).catch(() => ({ ok: false })) : null));
+  for (const [i, v] of lista.entries()) {
     const nome = v && typeof v.nome === 'string' ? v.nome.slice(0, 260) : '';
     const percorso = v && typeof v.percorso === 'string' ? v.percorso : '';
+    if (scaricate[i]) {
+      const esito = await scaricate[i];
+      if (esito && esito.ok && IN_LINEA.test(String(esito.dataUrl || ''))) immagini.push({ dataUrl: esito.dataUrl, nome, percorso: '' });
+      else {
+        nonScaricate += 1;
+        motivo = motivo || String((esito && esito.motivo) || '');
+      }
+      continue;
+    }
     if (percorso) {
       if (!path.isAbsolute(percorso)) continue;
       const mime = globalThis.SN_TIPI_IMMAGINE.mimeDi(percorso);
