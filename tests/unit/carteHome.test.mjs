@@ -621,7 +621,7 @@ test('#2711 i collegamenti dell\'utente sono app della griglia: entrano nel prim
   assert.ok(via.riposti.includes('sito:v0') && !via.griglia.includes('sito:v0'));
   assert.ok(C.applica(via, { tipo: 'sposta', carta: 'sito:v0' }).layout.griglia.includes('sito:v0'));
   // Un id che non ha la forma di un collegamento non entra.
-  assert.equal(C.applica(conTutte(), { tipo: 'collegamenti', ids: ['javascript:x', 'sito:', 'sito:a b'] }).cambiato, false);
+  assert.equal(C.applica(conTutte(), { tipo: 'collegamenti', ids: ['javascript:x', 'sito:', 'sito:a b', `sito:${'x'.repeat(201)}`] }).cambiato, false);
 });
 
 test('#2711 «come all\'inizio» tiene i collegamenti; Filo li vede col loro nome e li riconosce per id', () => {
