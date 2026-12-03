@@ -372,3 +372,28 @@ test('a parole: si spegne, si riaccende a una misura, e le chiavi vaghe non pass
   assert.match(P.buildPreferencePartial('tab', 'vivaci').perModello, /colore_tab/);
   assert.match(P.buildPreferencePartial('schede', 'sì').perModello, /archiviazione_automatica/);
 });
+
+// Un'attesa scritta da una strada che non passa dal campo né dalla chat (un backup a mano) arriva alla barra nei
+// limiti, come la mostrano le Preferenze: la regola è una sola, nella lettura e nella scrittura delle impostazioni.
+test('l\'attesa salvata fuori dai limiti si legge e si riscrive nei limiti, per tutti', async () => {
+  require(join(ROOT, 'src', 'shared', 'storage.js'));
+  const S = globalThis.SN_STORAGE;
+  assert.equal(S.normalizza({ tabPreview: { ritardoMs: 60000 } }).tabPreview.ritardoMs, 3000);
+  assert.equal(S.normalizza({ tabPreview: { ritardoMs: -5 } }).tabPreview.ritardoMs, 0);
+  assert.equal(S.normalizza({ tabPreview: { ritardoMs: 'boh' } }).tabPreview.ritardoMs, 200);
+  assert.equal(S.normalizza({ tabPreview: { ritardoMs: 0, enabled: false } }).tabPreview.ritardoMs, 0);
+  assert.equal(S.normalizza({}).tabPreview.ritardoMs, 200);
+  const prima = globalThis.chrome;
+  let disco = {};
+  globalThis.chrome = { storage: { local: {
+    get: async (k) => ({ [k]: disco[k] }),
+    set: async (o) => { disco = { ...disco, ...o }; },
+  } } };
+  try {
+    const scritte = await S.updateSettings({ tabPreview: { ritardoMs: 99999 } });
+    assert.equal(scritte.tabPreview.ritardoMs, 3000);
+    assert.equal((await S.getSettings()).tabPreview.ritardoMs, 3000);
+  } finally {
+    globalThis.chrome = prima;
+  }
+});
