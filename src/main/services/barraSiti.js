@@ -58,11 +58,19 @@ async function modifica(mossa, { piattaforma = process.platform } = {}) {
   });
   coda = giro.catch(() => {});
   const esito = await giro;
-  // Le voci stanno nella griglia delle app (#2711): una nuova prende un posto, una tolta lo lascia. `carte` è la
-  // disposizione da annunciare, se è cambiata.
+  // Le voci stanno nella griglia delle app (#2711): una nuova prende il posto `cella` in cui l'ha lasciata l'utente, o
+  // il primo libero; una tolta lo lascia. `carte` è la disposizione da annunciare, se è cambiata; `nelPiu` dice che la
+  // nuova è finita nel «+» chiuso perché la griglia è piena, e chi la mostra lo deve dire.
   if (esito.cambiato && (m.tipo === 'aggiungi' || m.tipo === 'togli')) {
-    const c = await require('./carteHome').allineaCollegamenti(esito.voci).catch(() => null);
-    if (c && c.cambiato) return { ...esito, carte: c.layout };
+    const CH = require('./carteHome');
+    let c = await CH.allineaCollegamenti(esito.voci).catch(() => null);
+    const id = m.tipo === 'aggiungi' && esito.voce ? globalThis.SN_CARTE_HOME.PREFISSO_COLLEGAMENTO + esito.voce.id : '';
+    if (id && Number.isInteger(m.cella)) {
+      const s = await CH.modifica({ tipo: 'sposta', carta: id, cella: m.cella }).catch(() => null);
+      if (s && s.cambiato) c = s;
+    }
+    const nelPiu = !!(id && c && c.layout && c.layout.riposti.includes(id));
+    return { ...esito, ...(c && c.layout ? { carte: c.layout } : {}), ...(nelPiu ? { nelPiu } : {}) };
   }
   return esito;
 }
