@@ -1251,11 +1251,14 @@
       return Promise.resolve(null);
     }
     if (!salvataggioInCorso) {
+      // Un salvataggio fallito non lascia acceso il «chiudi appena hai finito» di un Alt+S di raffica: il prossimo, riuscito,
+      // chiuderebbe la scheda senza conferma (#1719). La scheda non salvata resta aperta.
       salvataggioInCorso = salva().then((entry) => {
-        if (!entry) salvataggioInCorso = null;
+        if (!entry) { salvataggioInCorso = null; chiudiSubito = false; }
         return entry;
       }, () => {
         salvataggioInCorso = null;
+        chiudiSubito = false;
         return null;
       });
     }
