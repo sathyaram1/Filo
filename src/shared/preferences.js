@@ -2242,7 +2242,7 @@
       ['durata_avvisi_con_pulsante', 'durata avvisi con pulsante', 'durata degli avvisi con un pulsante', 'avvisi con un pulsante',
         'avvisi con pulsante', 'durata annulla', 'notifications.pulsantesec']),
     // #1267 — la suoneria si calma da sola: quanto suona, e per quanto poi un bip al minuto.
-    setterDurataSuoneria('minuti', 'minuti 1-120 (quanto suona la suoneria di timer e sveglie prima di passare ai bip)',
+    setterDurataSuoneria('minuti', 'quanto suona la suoneria di timer e sveglie prima di passare ai bip',
       ['durata_suoneria', 'durata suoneria', 'durata della suoneria', 'minuti di suoneria', 'quanto suona la suoneria',
         'quanto suona la sveglia', 'suoneriadurata.minuti'],
       (n) => `Suoneria di timer e sveglie → ${cifre(n)} min`),
