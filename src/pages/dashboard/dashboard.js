@@ -2620,14 +2620,34 @@
     if (msg?.type === MSG.CREDITS_WARNING && msg.id) {
       avvisoCrediti(String(msg.id)).catch(() => {});
     } else if (msg?.type === MSG.CHAT_ALLEGA && msg.dove === 'casa') {
-      // Le immagini lasciate sulla fila delle schede o sulla barra (#1623), già lette dal main.
+      // Le immagini lasciate sulla fila delle schede o sulla barra (#1623), già lette dal main. Un lotto arriva in due
+      // tempi (#1623.4): prima quante sono, che hanno subito il loro segnaposto, poi le immagini.
+      const lotto = typeof msg.lotto === 'string' ? msg.lotto.slice(0, 64) : '';
+      const attese = Math.min(200, Math.max(0, Math.floor(Number(msg.attese) || 0)));
+      if (lotto && attese && !msg.fine) {
+        if (!inArrivo.some((x) => x.lotto === lotto)) for (let i = 0; i < attese; i++) nuovoPosto('', lotto);
+        renderImagePreviews();
+        return;
+      }
+      const posto = (nome) => {
+        const s = lotto && inArrivo.find((x) => x.lotto === lotto && !x.preso);
+        if (s) { s.preso = true; s.nome = nome; return s; }
+        return null;
+      };
       for (const im of Array.isArray(msg.immagini) ? msg.immagini : []) {
         if (im && /^data:image\//i.test(String(im.dataUrl || ''))) {
-          handleImageFile(window.SN_IMMAGINI_CHAT?.blobDa(im.dataUrl), typeof im.percorso === 'string' ? im.percorso : '');
+          const nome = typeof im.nome === 'string' ? im.nome.slice(0, 260) : '';
+          handleImageFile(window.SN_IMMAGINI_CHAT?.blobDa(im.dataUrl), typeof im.percorso === 'string' ? im.percorso : '', { posto: posto(nome) });
         }
+      }
+      if (lotto) {
+        const resto = inArrivo.filter((x) => x.lotto === lotto && !x.preso);
+        if (resto.length) { inArrivo = inArrivo.filter((x) => !resto.includes(x)); renderImagePreviews(); }
+        if (aspettaInvio && !inArrivo.length) inviaAspettato();
       }
       for (const p of Array.isArray(msg.file) ? msg.file : []) if (typeof p === 'string') addPendingFile(p);
       if (Number(msg.grandi) > 0) avvisaNonEntrate('grandi', Math.floor(Number(msg.grandi)));
+      if (Number(msg.nonScaricate) > 0) avvisaNonEntrate('nonScaricate', Math.floor(Number(msg.nonScaricate)), typeof msg.motivo === 'string' ? msg.motivo : '');
       inputEl.focus();
     } else if (msg?.type === MSG.USCITA_FERMATA && msg.frase) {
       const vicino = ultimoTastoDestro && ultimoTastoDestro.isConnected ? ultimoTastoDestro : null;
