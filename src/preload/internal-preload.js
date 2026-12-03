@@ -146,6 +146,7 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'campiSegreti.js'), 'SN_CAMPI_SEGRETI'); // #810.7 — campi che non vanno al modello: PRIMA di extractContext
   safe(path.join(CONTENT, 'extractContext.js'));
   safe(path.join(CONTENT, 'gesto.js')); // #1070 — «l'utente ha appena fatto qualcosa?»: PRIMA di spellcheck.js e actions.js
+  safe(path.join(CONTENT, 'gestoDiScorrimento.js')); // #2798.1 — PRIMA di menu.js e content.js
   safe(path.join(SHARED, 'avvisiTempo.js'), 'SN_AVVISI'); // tempi della pila degli avvisi: PRIMA di popup.js
   safe(path.join(SHARED, 'azioniMessaggio.js'), 'SN_AZIONI_MESSAGGIO'); // #2096 — Copia e Rispondi sui messaggi: PRIMA di popup.js e sidebar.js
   safe(path.join(CONTENT, 'popup.js'));
