@@ -192,7 +192,7 @@ test('nel backup le tolte di recente portano l\'icona come immagine, come le pag
   const cartella = cartellaTemporanea('filo-tolte-backup-');
   const zip = join(cartella, 'backup.zip');
   try {
-    const id = await app.evaluate(async ({ dialog }, { png, z }) => {
+    const icone = await app.evaluate(async ({ dialog }, { png, z }) => {
       dialog.showSaveDialog = async () => ({ canceled: false, filePath: z });
       await globalThis.chrome.storage.local.set({ savedPages: [], savedPagesTolte: [] });
       const tenuta = await globalThis.SN_SAVED_PAGES.save({ url: 'https://tenuta.example/', title: 'Tenuta', favicon: png });
