@@ -2436,16 +2436,26 @@
     }
   });
 
+  // Il tasto che aspetta le immagini (#1623.4): un clic annulla l'invio chiesto, e il messaggio resta nel campo.
+  sendBtn.addEventListener('click', (e) => {
+    if (sendBtn.dataset.modo !== 'aspetta') return;
+    e.preventDefault();
+    aspettaInvio = false;
+    aggiornaTasto();
+    inputEl.focus();
+  });
   inputForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     // Mentre Filo lavora l'invio non ha tasto (c'è il quadrato): arriva qui solo dal microfono, e fa quello di Invio.
     if (sending) {
-      if (inputEl.value.trim() || pendingImages.length || pendingFiles.length || Rispondi.commenti()) accodaSeguito();
+      if (inputEl.value.trim() || pendingImages.length || pendingFiles.length || riferimenti.length || Rispondi.commenti()) accodaSeguito();
       return;
     }
     const text = inputEl.value.trim();
+    // Con immagini ancora in preparazione la domanda aspetta e parte con tutte (#1623.4): mai una parte sì e una no.
+    if (inArrivo.length) { aspettaInvio = true; aggiornaTasto(); return; }
     // Il secondo colpo di chi ha appena fermato (clic o Invio) non riprende: il menu, scelta deliberata, sì.
-    if (!text && pendingImages.length === 0 && pendingFiles.length === 0 && !Rispondi.commenti()) { if (!appenaFermato()) riprendi(); return; }
+    if (!text && pendingImages.length === 0 && pendingFiles.length === 0 && !riferimenti.length && !Rispondi.commenti()) { if (!appenaFermato()) riprendi(); return; }
     if (await comandoLocale(text, { incollato: testoDaFuori })) { if (!inputEl.value) testoDaFuori = false; return; }
     submitMessage(text);
   });
