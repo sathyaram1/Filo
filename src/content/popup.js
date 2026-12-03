@@ -1261,8 +1261,8 @@
       toastHostEl.classList.toggle('sn-toasts-sotto-menu', pilaSottoMenu);
       toastHostEl.classList.toggle('sn-toasts-accanto-aiuto', pilaAccantoAiuto);
       global.SN_FILO_UI?.mark(toastHostEl);
-      document.documentElement.appendChild(toastHostEl);
     }
+    sopraLoSchermoIntero(toastHostEl);
     return toastHostEl;
   }
 
