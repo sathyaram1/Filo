@@ -146,6 +146,22 @@
     return 'tasto';
   }
 
+  // Ctrl+rotella e pizzico in «unità di scatto»: 100 vale un passo di Ctrl +/−. Uno scatto della rotella
+  // (wheelDeltaY multiplo di 120) è un passo esatto; i delta continui del pizzico sono in px CSS, che col livello
+  // cambiano misura: si riportano allo schermo col fattore, se no ogni scatto in giù valeva più del prima (#686.7).
+  function scattoRotella(e, fattore) {
+    const tick = Number(e && e.wheelDeltaY);
+    if (Number.isFinite(tick) && tick !== 0 && tick % 120 === 0) return -tick / 120 * 100;
+    const dy = Number(e && e.deltaY);
+    const f = Number(fattore) > 0 ? Number(fattore) : 1;
+    return Number.isFinite(dy) ? dy * f : 0;
+  }
+
+  function livelloDopoRotella(corrente, scatto) {
+    const base = Number.isFinite(Number(corrente)) ? Number(corrente) : 0;
+    return limita(base - (Number(scatto) || 0) * PASSO / 100);
+  }
+
   // Fuori da Mac e Windows il clic centrale in un campo incolla la selezione
   // del sistema: lì la rotella premuta lo lascia al sistema, come sui link.
   function centraleIncolla(piattaforma) {
