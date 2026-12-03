@@ -243,17 +243,16 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
     contaAggiornamento('installatore_non_valido', d.pronto.versione);
     d = R.decidiAllAvvio({ ...base, installatoreValido: false });
   }
-  // Senza il suo installatore la versione non è pronta, qualunque cosa si decida: si dimentica, con la sua carta (#1039.1).
-  let sparita = null;
-  if (d.azione !== 'installa' && d.pronto && d.pronto.file && !fs.existsSync(d.pronto.file)) {
-    sparita = d.pronto.versione;
-    d = { ...d, pronto: null };
-  }
   // Un tentativo contato e la versione ancora quella di prima: l'installazione della volta scorsa non è riuscita.
   if (d.pronto && base.pronto && d.pronto.falliti > (Number(base.pronto.falliti) || 0)) {
     contaAggiornamento('installazione_fallita', `${d.pronto.versione}#${d.pronto.falliti}`);
     if (d.avvisa) contaAggiornamento('installazione_fallita_secondo_avviso', d.pronto.versione);
   }
+  // Senza il suo installatore la versione non è pronta, qualunque cosa si decida: si dimentica, con la sua carta (#1039.1).
+  const sparita = d.azione !== 'installa' && base.pronto && base.pronto.file && !fs.existsSync(base.pronto.file)
+    ? base.pronto.versione : null;
+  const fallita = d.avvisa && d.pronto ? d.pronto.versione : null;
+  if (sparita) d = { ...d, pronto: null };
   if (JSON.stringify(d.pronto) !== JSON.stringify(base.pronto)) {
     if (!scriviRicordo(d.pronto) && d.azione === 'installa') return false;
   }
