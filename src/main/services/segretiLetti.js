@@ -165,14 +165,67 @@ const compatto = (t) => String(t || '').replace(/[\s-]/g, '').toLowerCase();
 const daPagina = (fonte) => !!globalThis.SN_URL_EXFIL?.fonteDiPagina?.(fonte);
 // Suo è un pezzo di quello che ha scritto (pezziScritti, src/shared/guardianoStatico.js): la stessa regola nella sessione
 // e, per impronta, dopo un riavvio (#810.29). Calcolati alla prima domanda, una volta per testo.
+// Il conto di un testo lungo ferma l'app: si rifà solo attorno a quello che è cambiato dall'ultimo testo contato dello
+// stesso elemento, e un testo nuovo si conta a finestre (#810.29 giro 1). I pezzi del testo tolto restano suoi.
+// MARGINE copre il contesto di un pezzo (dieci parole, l'etichetta prima del valore, l'elenco sotto il suo titolo); la
+// parola intera la danno i tagli agli spazi.
+const MARGINE = 600;
+const PASSO = 4000;
+const calcolati = new Map();
+function bordoIndietro(t, i) { while (i > 0 && !/\s/.test(t[i - 1])) i--; return i; }
+function bordoAvanti(t, i) { while (i < t.length && !/\s/.test(t[i])) i++; return i; }
+function regioniCambiate(a, b) {
+  const tratto = (x, y, o) => {
+    const max = Math.min(x.length, y.length);
+    let p = 0;
+    while (p < max && x.charCodeAt(p) === y.charCodeAt(p)) p++;
+    let q = 0;
+    while (q < max - p && x.charCodeAt(x.length - 1 - q) === y.charCodeAt(y.length - 1 - q)) q++;
+    return [o + p, o + y.length - q];
+  };
+  // Il preload unisce con \u0001 le parti di un elemento (la parte cambiata e i suoi tasti): crescono ognuna in fondo.
+  const pa = a.split('\u0001');
+  const pb = b.split('\u0001');
+  if (pa.length !== pb.length) return [tratto(a, b, 0)];
+  const out = [];
+  let o = 0;
+  pb.forEach((y, k) => { if (y !== pa[k]) out.push(tratto(pa[k], y, o)); o += y.length + 1; });
+  return out;
+}
+function finestre(t, regioni) {
+  const out = [];
+  for (const [da, a] of regioni) {
+    for (let x = da; ; x += PASSO) {
+      const fine = Math.min(a, x + PASSO);
+      out.push([bordoIndietro(t, Math.max(0, x - MARGINE)), bordoAvanti(t, Math.min(t.length, fine + MARGINE))]);
+      if (fine >= a) break;
+    }
+  }
+  return out;
+}
+function preparaConto(voce) {
+  // Fra le parti un a capo: una carta scritta in quattro caselle si legge intera.
+  const t = voce.testo.replace(/\u0001/g, '\n');
+  const prima = calcolati.get(voce.chiave);
+  const regioni = prima ? regioniCambiate(prima.testo, voce.testo) : [[0, t.length]];
+  return { t, prima, pezzi: new Set(prima ? prima.pezzi : []), finestre: finestre(t, regioni) };
+}
+function contaFinestra(conto, [da, a]) {
+  let trovati = [];
+  try { trovati = globalThis.SN_GUARDIANO_STATICO.pezziScritti(conto.t.slice(da, a)); } catch (_) {}
+  for (const x of trovati) { const v = compatto(x && x.valore); if (v) conto.pezzi.add(v); }
+}
+function chiudiConto(voce, conto) {
+  voce.pezzi = conto.pezzi;
+  if (immessi.has(voce.chiave) && calcolati.get(voce.chiave) === conto.prima) {
+    calcolati.set(voce.chiave, { testo: voce.testo, pezzi: conto.pezzi });
+  }
+}
 function pezziDi(voce) {
   if (!voce.pezzi) {
-    voce.pezzi = new Set();
-    const G = globalThis.SN_GUARDIANO_STATICO;
-    let trovati = [];
-    // Il preload unisce con \u0001 le parti di un elemento (la parte cambiata e i suoi tasti): fra le due c'è un confine.
-    try { trovati = G.pezziScritti(voce.testo.replace(/\u0001/g, '\n')); } catch (_) {}
-    for (const x of trovati) { const v = compatto(x && x.valore); if (v) voce.pezzi.add(v); }
+    const conto = preparaConto(voce);
+    for (const f of conto.finestre) contaFinestra(conto, f);
+    chiudiConto(voce, conto);
   }
   return voce.pezzi;
 }
