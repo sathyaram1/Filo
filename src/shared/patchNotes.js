@@ -11,8 +11,8 @@
     {
       version: '0.2.317', date: '2026-12-03',
       features: [
-        { testo: 'Zoom più prevedibile: la percentuale compare per un paio di secondi a ogni cambio, uno scatto di Ctrl+rotella vale quanto un Ctrl+ o Ctrl−, il numero che scrivi nel riquadro segue lo zoom fatto dopo, e nell\'Editor la rotella premuta ingrandisce il foglio come le altre strade. Mappe e lavagne ricevono Ctrl+rotella e pizzico, e la rotella premuta apre lo zoom anche sui siti che spengono i clic.', segnalazione: [1284, 1285, 1286, 1720] },
         { testo: 'Spiega, Traduci, Salva per dopo, Aiuto e gli strumenti dell\'Editor accettano un tasto funzione da solo, come F1 per l\'Aiuto. Quelli che i browser usano già, come F5, vengono rifiutati dicendo a cosa servono.', segnalazione: 1265 },
+        { testo: 'Zoom più prevedibile: la percentuale compare a ogni cambio e si può riscrivere, uno scatto di Ctrl+rotella vale quanto Ctrl+ o Ctrl−, e nell\'Editor anche la rotella premuta ingrandisce il foglio. Mappe e lavagne ricevono Ctrl+rotella e pizzico, e la rotella premuta apre lo zoom anche sui siti che spengono i clic.', segnalazione: [1284, 1285, 1286, 1720] },
       ],
       fixes: [
         { testo: 'Quando rimetti le scorciatoie di serie, Filo dice per ognuna se è tornata com\'era o perché resta dov\'è. Nelle Preferenze il primo clic su un\'altra scorciatoia funziona subito, e Ctrl+Invio resta all\'invio dei messaggi nelle pagine di Filo.', segnalazione: 1265 },
