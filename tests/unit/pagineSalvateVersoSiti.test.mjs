@@ -106,8 +106,8 @@ test('le pagine di Filo leggono l\'elenco intero, miniature comprese', async () 
   assert.equal(elenco.ok, true);
   assert.equal(elenco.pages[0].thumbnail, MINIATURA_A);
   assert.equal(elenco.pages[0].title, 'Conto della banca');
-  const cat = await registro.get(MSG.GET_CATEGORIES)({ type: MSG.GET_CATEGORIES }, DA_FILO, 'filo://options/options.html');
-  assert.equal(cat.categories[0].thumbnailUrl, MINIATURA_A);
+  const tolte = await registro.get(MSG.GET_PAGINE_TOLTE)({ type: MSG.GET_PAGINE_TOLTE }, DA_FILO, 'filo://home/home.html');
+  assert.equal(tolte.tolte[0].thumbnail, MINIATURA_A);
   const via = await registro.get(MSG.REMOVE_SAVED_PAGE)({ type: MSG.REMOVE_SAVED_PAGE, id: 'a1' }, DA_FILO, 'filo://newtab/');
   assert.deepEqual(via, { ok: true, pages: [] });
 });
