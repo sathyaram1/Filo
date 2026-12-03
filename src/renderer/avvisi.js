@@ -288,7 +288,14 @@
   }
   // Ferma il puntatore che si muove sulla carta, non la carta che compare sotto il puntatore fermo (#1288, la regola
   // di #954 in avvisiTempo.js): un avviso nato lì sotto scadrebbe mai.
-  pila.addEventListener('mousemove', (e) => { if (e.isTrusted && cartaSotto(e)) segnaSopra(true); });
+  // Il primo evento di una vista appena comparsa sotto il puntatore può essere un movimento finto, allo stesso punto.
+  let ultimoPunto = null;
+  pila.addEventListener('mousemove', (e) => {
+    const mosso = !!ultimoPunto && (ultimoPunto.x !== e.screenX || ultimoPunto.y !== e.screenY);
+    ultimoPunto = { x: e.screenX, y: e.screenY };
+    if (mosso && e.isTrusted && cartaSotto(e)) segnaSopra(true);
+  });
+  root.addEventListener('mouseleave', () => { ultimoPunto = null; });
   document.addEventListener('mouseout', (e) => {
     const r = e.relatedTarget;
     if (!(r && r.closest && r.closest(SOPRA))) segnaSopra(false);
