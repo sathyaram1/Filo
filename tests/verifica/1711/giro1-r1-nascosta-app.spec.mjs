@@ -28,7 +28,7 @@ const scegli = (loc, label) => loc.evaluate((el, l) => {
 }, label);
 const conferma = (page) => page.evaluate(() => {
   const s = window.SN_CONFIRM_UI._test.state();
-  return s ? JSON.stringify(s) : null;
+  return s ? `${s.title} | ${s.text}` : null;
 });
 const annulla = (page) => page.evaluate(() => window.SN_CONFIRM_UI._test.click('cancel'));
 
