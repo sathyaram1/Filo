@@ -481,32 +481,10 @@
   // L'evento «scroll» arriva al fotogramma dopo lo scorrimento: quello di uno scorrimento finito prima dell'apertura (la
   // pagina portata sotto il puntatore appena prima del tasto destro) non sposta niente sotto il menu, e non lo chiude (#2452).
   // Conta solo lo scorrimento che l'utente fa a menu aperto: quello che Filo o la pagina finiscono da soli (la colonna
-  // che sale dopo il «+», la chat che segue la risposta) non ha un gesto davanti, e il menu resta (#2798.1).
-  const GESTO_VALE_MS = 1000;
-  let ultimoGesto = -Infinity;
-  let gestiAscoltati = false;
-  const TASTI_CHE_SCORRONO = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Spacebar']);
-  function ascoltaIGesti() {
-    if (gestiAscoltati) return;
-    gestiAscoltati = true;
-    const segna = () => { ultimoGesto = performance.now(); };
-    const opz = { capture: true, passive: true };
-    global.addEventListener('wheel', segna, opz);
-    global.addEventListener('touchmove', segna, opz);
-    // Il tasto destro che apre il menu non è un gesto di scorrimento; la rotellina premuta e la barra trascinata sì.
-    global.addEventListener('mousedown', (e) => { if (e.button !== 2) segna(); }, opz);
-    global.addEventListener('mousemove', (e) => { if (e.buttons & 5) segna(); }, opz);
-    // In bolla: i tasti che il menu usa per muoversi fra le voci li ha già fermati lui, e un campo scrive.
-    global.addEventListener('keydown', (e) => {
-      if (e.defaultPrevented || !TASTI_CHE_SCORRONO.has(e.key)) return;
-      const t = e.target;
-      if (t && t.nodeType === 1 && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      segna();
-    }, { passive: true });
-  }
-
+  // che sale dopo il «+», la chat che segue la risposta) non ha un gesto davanti, e il menu resta; premere una voce non
+  // è un gesto di scorrimento (#2798.1). Quale gesto conta lo dice src/content/gestoDiScorrimento.js.
   function fotoDelloScorrimento(x, y) {
-    ascoltaIGesti();
+    const gesti = global.SN_SCORRIMENTO_DA_GESTO;
     const posa = (n) => (n && n.nodeType === 1 ? `${n.scrollLeft},${n.scrollTop}` : `${global.scrollX},${global.scrollY}`);
     const foto = new Map([[document, posa(document)]]);
     const scattata = performance.now();
@@ -514,9 +492,9 @@
       for (let n = document.elementFromPoint(x, y); n; n = n.parentElement) foto.set(n, posa(n));
     } catch (_) {}
     return function scorsoDopo(e) {
-      if (ultimoGesto <= scattata || performance.now() - ultimoGesto > GESTO_VALE_MS) return false;
       const t = e && e.target;
       const chi = t && t.nodeType === 1 && t !== document.documentElement && t !== document.scrollingElement ? t : document;
+      if (gesti && !gesti.daGesto(chi, scattata)) return false;
       return !foto.has(chi) || foto.get(chi) !== posa(chi);
     };
   }
