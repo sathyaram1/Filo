@@ -930,6 +930,7 @@
         // Sveglia RICORRENTE: suona e non si consuma, `endsAt` va già all'occorrenza dopo. Non fermata ieri, oggi
         // ricomincia da capo. Se non è calcolabile si comporta come una sveglia normale.
         const next = nextAlarmOccurrence(t, now);
+        if (!next && t.ringing) { result.push(t); continue; }
         const suonaDa = t.endsAt;
         result.push(next ? { ...t, ringing: true, suonaDa, endsAt: new Date(next).toISOString() } : { ...t, ringing: true, suonaDa });
         changed = true;
