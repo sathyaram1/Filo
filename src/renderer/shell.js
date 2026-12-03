@@ -2028,7 +2028,9 @@
       if (opts.key) dismissKey(opts.key, 'sostituita');
       // Una durata scelta da chi chiama vale per la durata standard: quella delle Preferenze la riporta in scala.
       const chiesta = opts.durationSec != null ? Number(opts.durationSec) : window.SN_AVVISI.STANDARD_SEC;
-      const durata = window.SN_AVVISI.durata(Number.isFinite(chiesta) && chiesta >= 0 ? chiesta * 1000 : undefined, notifConfig.durationSec);
+      const durata = window.SN_AVVISI.durata(Number.isFinite(chiesta) && chiesta >= 0 ? chiesta * 1000 : undefined, {
+        sec: notifConfig.durationSec, pulsante: Array.isArray(opts.actions) && opts.actions.length > 0,
+      });
 
       const chiave = opts.unica ? String(opts.unica) : '';
       const gemella = chiave && Array.from(hostEl().children)
