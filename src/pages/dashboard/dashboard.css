@@ -2088,8 +2088,14 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
 }
 .dash-rif:hover .dash-rif-anteprima, .dash-rif:focus-within .dash-rif-anteprima { display: block; }
-.dash-bubble-rif { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-.dash-bubble-rif .dash-file-chip { height: auto; padding: 4px 10px; }
+.dash-bubble-rif { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-bottom: 6px; }
+/* Nella bolla prendono i colori della bolla; il riquadro del contenuto si apre verso sinistra, dentro il filo. */
+.dash-bubble-rif .dash-file-chip {
+  height: auto; padding: 4px 10px; color: inherit; border-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.dash-bubble-rif .dash-file-chip:hover,
+.dash-bubble-rif .dash-file-chip:focus-visible { background: rgba(var(--sn-accent-rgb), 0.3); }
+.dash-bubble-rif .dash-rif-anteprima { left: auto; right: 0; }
 
 .dash-lightbox {
   position: fixed; inset: 0;
