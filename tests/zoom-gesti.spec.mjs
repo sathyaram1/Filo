@@ -65,6 +65,8 @@ test('quanto resta la percentuale si regola, e un clic sul numero lo apre per sc
   const page = await testServer.openReady(openTab, PAGINA);
   await page.keyboard.press('Control+Minus');
   await expect(campo(page)).toHaveValue('91');
+  // Sotto il 100%: la foto della pagina prende tutta la scheda (sopra, Playwright la taglia ai px CSS).
+  await page.screenshot({ path: 'tests/.shots/zoom-gesti-passaggio.png' });
   await page.waitForTimeout(3500);
   await expect(badge(page)).toBeVisible();
 
