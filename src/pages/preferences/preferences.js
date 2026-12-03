@@ -892,6 +892,7 @@
       case 'homeSistema.volume': return $('homeSisVolume').checked;
       case 'tabPreview.enabled': return $('tabPreviewEnabled').checked;
       case 'tabPreview.size': return misuraAnteprima($('tabPreviewSize').value);
+      case 'tabPreview.ritardoMs': return window.SN_CONST.ritardoAnteprimaSchede({ ritardoMs: $('tabPreviewRitardo').value });
       case 'agentStyle': return currentStyleText();
       case 'timerRingtone': return $('timerRingtone').value || SUONERIA_DI_SERIE;
       case 'timerRingtoneVolume': return volumeDa('timerRingtoneVolume');
