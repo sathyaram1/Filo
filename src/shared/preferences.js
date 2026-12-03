@@ -693,6 +693,56 @@
     return Math.min(100, Math.max(0, n));
   }
 
+  // La durata propria di una classe di avvisi (#1289): secondi, «resta», o di nuovo in proporzione agli avvisi.
+  // Oltre il tetto è un rifiuto col numero, come la durata degli avvisi.
+  function setterDurataPropria(k, di, etichetta, keys) {
+    return {
+      scrive: [`notifications.${k}`],
+      aiuto: `secondi 0-${NOTIF_SEC_MAX} (quanto restano gli avvisi ${di}; "in proporzione" li riporta alla proporzione con la durata degli avvisi; 0 = finché l'utente non li chiude)`,
+      keys,
+      costo: 1,
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase();
+        let n;
+        if (/\d/.test(s)) {
+          n = parseItalianNumber(s);
+          if (/min/.test(s)) n *= 60;
+        } else if (/(proporzion|automatic|predefinit|di serie|default|come gli altri|normale|null)/.test(s) || s === '') {
+          return { partial: { notifications: { [k]: null } }, label: `${etichetta} → in proporzione agli avvisi` };
+        } else if (/\bnon\s+rest/.test(s)) return null;
+        else if (/(sempre|infinit|finch[eé]|resta|non spar)/.test(s)) n = 0;
+        else return null;
+        if (!Number.isFinite(n) || n < 0) return null;
+        n = Math.round(n * 10) / 10;
+        if (n > NOTIF_SEC_MAX) return { rifiuto: `la durata massima è ${NOTIF_SEC_MAX} secondi; con 0 restano finché non li chiudi` };
+        return { partial: { notifications: { [k]: n } }, label: n === 0 ? `${etichetta} → restano finché non li chiudi` : `${etichetta} → ${conVirgola(n)} s` };
+      },
+    };
+  }
+
+  // I minuti della suoneria che si calma (#1267): in minuti o in ore; fuori dai limiti è un rifiuto col numero.
+  function setterDurataSuoneria(k, aiuto, keys, etichetta) {
+    return {
+      scrive: [`suoneriaDurata.${k}`], aiuto, keys, costo: 1,
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase();
+        let n;
+        if (/\d/.test(s)) {
+          n = parseItalianNumber(s);
+          if (/\bor[ae]\b|\bh\b/.test(s)) n *= 60;
+        } else if (/\b(un'ora|un ora|unora)\b/.test(s)) n = 60;
+        else if (k === 'bipMinuti' && (/^(niente|nessuno|no|mai|zero|spento|spenti)$/.test(s) || parsePrefBool(s) === false)) n = 0;
+        else if (/(predefinit|di serie|default|normale)/.test(s)) n = suoneriaTempi().durate(null)[k];
+        else return null;
+        if (!Number.isFinite(n)) return null;
+        n = Math.round(n);
+        const [min, max] = suoneriaTempi().LIMITI[k];
+        if (n < min || n > max) return { rifiuto: `${cifre(n)} minuti è fuori dai limiti: da ${cifre(min)} a ${cifre(max)}` };
+        return { partial: { suoneriaDurata: { [k]: n } }, label: etichetta(n) };
+      },
+    };
+  }
+
   // Una soglia dell'avviso dei crediti (#818): fuori dai limiti è un rifiuto col numero, mai un taglio.
   function setterSogliaCrediti(k, aiuto, keys, etichetta) {
     return {
