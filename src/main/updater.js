@@ -297,6 +297,8 @@ function scaricaVerificata(u) {
     return Promise.reject(new Error('versione rifiutata: il numero non è quello della sua etichetta'));
   }
   // Il gettone ferma lo scaricamento quando l'utente annulla il suo «Installa» (#786.1).
+  // Per scaricare una versione più nuova electron-updater toglie l'installatore di quella pronta (#1039.1).
+  if (stato.pronta && info && info.version && info.version !== stato.pronta) dimenticaPronto(stato.pronta);
   let gettone;
   try { gettone = new (require('electron-updater').CancellationToken)(); } catch (_) { gettone = undefined; }
   stato.gettone = gettone || null;
