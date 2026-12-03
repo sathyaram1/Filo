@@ -966,29 +966,94 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       riga.appendChild(v);
     }
     for (const im of allegati.immagini) {
-      const v = document.createElement('div');
-      v.className = 'voce';
-      if (im.nome) v.title = im.nome;
-      const img = document.createElement('img');
-      img.src = im.dataUrl;
-      img.alt = im.nome || 'Immagine allegata';
-      const togli = document.createElement('button');
-      togli.type = 'button';
-      togli.className = 'togli';
-      togli.textContent = '×';
-      togli.title = 'Togli';
-      togli.setAttribute('aria-label', 'Togli dal messaggio');
-      togli.addEventListener('click', (e) => {
-        if (!gestoVero(e)) return;
-        allegati.immagini = allegati.immagini.filter((x) => x !== im);
-        disegnaAllegati();
-        root?.querySelector('.sn-sidebar-input textarea')?.focus();
-      });
-      v.append(img, togli);
+      // Un'anteprima già disegnata resta lo stesso nodo: la riga non lampeggia a ogni immagine che arriva.
+      let v = nodiImmagini.get(im);
+      if (!v) {
+        v = document.createElement('div');
+        v.className = 'voce';
+        if (im.attesa) {
+          v.classList.add('attesa');
+          v.setAttribute('role', 'img');
+          v.setAttribute('aria-busy', 'true');
+          v.setAttribute('aria-label', 'Immagine in preparazione');
+          v.title = im.nome ? `Preparo ${im.nome}…` : 'Preparo l’immagine…';
+        } else {
+          if (im.nome) v.title = im.nome;
+          const img = document.createElement('img');
+          img.src = im.dataUrl;
+          img.alt = im.nome || 'Immagine allegata';
+          v.appendChild(img);
+        }
+        const togli = document.createElement('button');
+        togli.type = 'button';
+        togli.className = 'togli';
+        togli.textContent = '×';
+        togli.title = 'Togli';
+        togli.setAttribute('aria-label', 'Togli dal messaggio');
+        togli.addEventListener('click', (e) => {
+          if (!gestoVero(e)) return;
+          allegati.immagini = allegati.immagini.filter((x) => x !== im);
+          disegnaAllegati();
+          if (aspettaInvio && !inPreparazione()) inviaQuandoPronte();
+          root?.querySelector('.sn-sidebar-input textarea')?.focus();
+        });
+        v.appendChild(togli);
+        nodiImmagini.set(im, v);
+      }
       riga.appendChild(v);
     }
     o.appendChild(riga);
   }
+  const nodiImmagini = new WeakMap();
+
+  // ---------- Immagini in preparazione (#1623.4) ----------
+
+  function segnaposto(nome, lotto = '') {
+    const s = { attesa: true, nome: String(nome || '').slice(0, 260), lotto };
+    allegati.immagini.push(s);
+    return s;
+  }
+  // Il segnaposto prende l'immagine pronta, o se ne va se non è entrata (o l'utente l'ha tolto intanto).
+  function riempi(s, dataUrl) {
+    const i = allegati.immagini.indexOf(s);
+    if (i >= 0) {
+      if (dataUrl) allegati.immagini[i] = { dataUrl, nome: s.nome };
+      else allegati.immagini.splice(i, 1);
+    }
+    disegnaAllegati();
+    if (aspettaInvio && !inPreparazione()) inviaQuandoPronte();
+  }
+  // I segnaposti di un lotto che arriva da fuori (il main, o la pagina sotto lo strato): ognuno lo prende la prima
+  // immagine del lotto che arriva, quelli rimasti alla fine se ne vanno.
+  function prendiPosto(lotto, nome) {
+    const s = lotto && allegati.immagini.find((x) => x.attesa && x.lotto === lotto && !x.preso);
+    if (s) { s.preso = true; if (nome) s.nome = String(nome).slice(0, 260); return s; }
+    const nuovo = segnaposto(nome, lotto);
+    nuovo.preso = true;
+    return nuovo;
+  }
+  function chiudiLotto(lotto) {
+    clearTimeout(scadenzeLotti.get(lotto));
+    scadenzeLotti.delete(lotto);
+    const prima = allegati.immagini.length;
+    allegati.immagini = allegati.immagini.filter((x) => !(x.attesa && x.lotto === lotto && !x.preso));
+    return prima - allegati.immagini.length;
+  }
+  // Un lotto che smette di dare notizie (la pagina sotto ha cambiato indirizzo a metà) non tiene ferma la domanda.
+  const LOTTO_SILENZIO_MS = 120000;
+  const scadenzeLotti = new Map();
+  function rinnovaLotto(lotto) {
+    clearTimeout(scadenzeLotti.get(lotto));
+    scadenzeLotti.set(lotto, setTimeout(() => {
+      const perse = chiudiLotto(lotto);
+      if (!perse) return;
+      disegnaAllegati();
+      Popup?.showToast?.(Allegati.fraseIlleggibili(perse));
+      if (aspettaInvio && !inPreparazione()) inviaQuandoPronte();
+    }, LOTTO_SILENZIO_MS));
+  }
+  let lottiDati = 0;
+  const nuovoLotto = () => `p${Date.now().toString(36)}${(lottiDati += 1)}`;
 
   const Immagini = global.SN_IMMAGINI_CHAT;
 
