@@ -73,7 +73,8 @@ Gestione).
   del menu della shell (`src/main/popup-menu.js`): `{ type: 'griglia' }` in testa alle voci lo fa a icone dall'elenco
   unico, con la riga del nome, le frecce, il tasto singolo e la grandezza e le colonne delle Preferenze (`segui`);
   `info: true` tiene testo una riga di stato, `dato: true` una riga che è un dato (le pagine di Indietro); `subAction`
-  è il menu dell'icona.
+  è il menu dell'icona. `oggetto` in testa (una chiave di `OGGETTI`, con `di` per il nome dell'elemento) è la riga del
+  nome a riposo, come nelle pagine (#2555.7): la sentinella la vuole in ogni chiamante.
 - Ogni menu che il main compone sopra una vista è a icone, coi verbi dichiarati (#2555.4): l'avviso del sito
   pericoloso, la pillola dello schermo intero, la proposta dell'email, e dalla shell il file del pannello degli
   scaricamenti. La sentinella vuole la griglia in ogni chiamante di `showPopupMenu`; fuori solo il menu di riserva,
