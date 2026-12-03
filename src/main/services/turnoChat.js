@@ -276,12 +276,14 @@ function segnaSalvateNominate(textReply, azioni) {
   const piano = (s) => ChatArchive.normalizeForSearch(String(s || '')).replace(/[«»"“”‘’*_`]/g, ' ').replace(/\s+/g, ' ').trim();
   const testo = piano(textReply);
   const lista = Array.isArray(azioni) ? azioni : [];
-  const aperte = new Set(lista.filter((x) => x && String(x.type || '').toUpperCase() === 'APRI_SALVATA' && x._output && x._output.aperta)
-    .map((x) => x._output.id));
+  // Aperte o tolte nello stesso turno non sono più in lista: il loro bottone non aprirebbe niente.
+  const fuori = (x) => x && x._output && ((String(x.type || '').toUpperCase() === 'APRI_SALVATA' && x._output.aperta)
+    || (String(x.type || '').toUpperCase() === 'TOGLI_SALVATA' && x._output.tolta));
+  const aperte = new Set(lista.filter(fuori).map((x) => x._output.id));
   // Due ricerche nello stesso turno possono trovare la stessa pagina: il bottone è uno.
   const giaMostrate = new Set();
   for (const x of lista) {
-    if (!x || String(x.type || '').toUpperCase() !== 'CERCA_SALVATE' || !x._output || !Array.isArray(x._output.pagine)) continue;
+    if (!x || String(x.type || '').toUpperCase() !== 'CERCA_SALVATE' || !x._output || !Array.isArray(x._output.pagine) || x._output.tolte) continue;
     const trovate = [];
     const pagine = x._output.pagine.filter((p) => p && p.id);
     const cercate = (Array.isArray(x._output.cercatoCon) ? x._output.cercatoCon : String(x._output.cercato || '').split(/\s+/))
