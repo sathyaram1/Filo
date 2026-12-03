@@ -438,8 +438,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     if (!inModifica) return;
     const battuto = campo.valore;
     chiudiModifica();
-    const esito = Z ? Z.risolvi(letturaLivello(), { percentuale: battuto }) : null;
-    if (esito) setLevel(esito.livello);
+    eseguiZoom({ percentuale: battuto });
     mostraPercentuale();
   }
 
