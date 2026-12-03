@@ -30,7 +30,7 @@ async function prepara(voci, { casa }) {
     const percorso = v && typeof v.percorso === 'string' ? v.percorso : '';
     if (percorso) {
       if (!path.isAbsolute(percorso)) continue;
-      const mime = MIME[path.extname(percorso).toLowerCase()];
+      const mime = globalThis.SN_TIPI_IMMAGINE.mimeDi(percorso);
       const st = await fs.stat(percorso).catch(() => null);
       if (!st || !st.isFile()) continue;
       if (!mime) {
