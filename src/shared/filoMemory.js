@@ -923,7 +923,7 @@
       if (t.paused) { result.push(t); continue; }
       // Suonava già prima che `suonaDa` esistesse: una sveglia che si ripete ha `endsAt` sulla volta dopo, quindi
       // il suo inizio si fissa adesso, una volta sola, o la suoneria non si calmerebbe mai (#1877.6).
-      if (false && t.ringing && !t.suonaDa) {
+      if (t.ringing && !t.suonaDa) {
         result.push({ ...t, suonaDa: isRecurring(t) ? new Date(now).toISOString() : t.endsAt });
         changed = true;
         continue;
