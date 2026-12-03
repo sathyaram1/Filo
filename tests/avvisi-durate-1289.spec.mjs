@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 function shot(page, name) {
   try { mkdirSync('tests/.shots', { recursive: true }); } catch (_) {}
