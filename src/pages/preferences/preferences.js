@@ -1746,7 +1746,8 @@
       riga.classList.toggle('sc-cambiata', !s.diSerie);
       const tasti = riga.querySelector('.sc-tasti');
       tasti.setAttribute('aria-label', `${s.nome}: ${s.etichetta}. Premi per cambiarla`);
-      mostraTasti(tasti, s.etichetta);
+      // Anche i tasti disegnati restano quelli: il clic può essere cominciato su uno di loro.
+      if (tasti.dataset.etichetta !== s.etichetta) { mostraTasti(tasti, s.etichetta); tasti.dataset.etichetta = s.etichetta; }
       const serie = T.etichettaFilo(s.serie);
       const rip = riga.querySelector('.sc-ripristina');
       rip.title = `Rimetti ${serie}`;
