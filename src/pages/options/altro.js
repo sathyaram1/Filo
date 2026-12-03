@@ -23,7 +23,6 @@
     }
     $('h-blocklist').textContent = I18n.t('options_blocklist');
     $('blocklistDesc').textContent = I18n.t('options_blocklist_desc');
-    $('h-categories').textContent = I18n.t('options_categories');
     $('h-shortcuts').textContent = I18n.t('options_shortcuts');
     $('savedHint').textContent = I18n.t('options_saved');
     $('openHome').textContent = 'Aperti per dopo';
