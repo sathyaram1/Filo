@@ -199,7 +199,7 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
     const page = await home(app);
     await chiedi(page, 'togli dalle pagine salvate quella del campeggio');
     // La riga sta nel diario e accanto al suo «Annulla».
-    const riga = page.locator('.dash-activity-row', { hasText: 'Tolta da «Aperti per dopo»' }).first();
+    const riga = page.locator('.dash-activity-row:visible', { hasText: 'Tolta da «Aperti per dopo»' }).first();
     await expect(riga).toBeVisible({ timeout: 20_000 });
     await expect(riga).toContainText('Campeggio sul lago di Bolsena');
     expect(await salvate(app)).toEqual(['p1', 'p3']);
