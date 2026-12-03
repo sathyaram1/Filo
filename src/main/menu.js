@@ -320,7 +320,26 @@ async function ripeti() {
 
 // ─── la barra ───────────────────────────────────────────────────────────────
 
-function template(piattaforma) {
+// Su Mac le voci di sistema col loro role fanno la cosa da sé, senza un click da intercettare: mentre si registra una
+// combinazione (#1265) diventano voci normali che il tasto lo rigirano alla pagina, e fuori dall'ascolto fanno lo stesso.
+const RUOLI_COL_TASTO = {
+  quit: ['CommandOrControl+Q', () => require('electron').app.quit()],
+  hide: ['CommandOrControl+H', 'hide:'],
+  hideOthers: ['CommandOrControl+Alt+H', 'hideOtherApplications:'],
+  cut: ['CommandOrControl+X', 'cut:'],
+  copy: ['CommandOrControl+C', 'copy:'],
+  paste: ['CommandOrControl+V', 'paste:'],
+  pasteAndMatchStyle: ['CommandOrControl+Alt+Shift+V', 'pasteAndMatchStyle:'],
+  selectAll: ['CommandOrControl+A', 'selectAll:'],
+  minimize: ['CommandOrControl+M', 'performMiniaturize:'],
+};
+function senzaRuolo(voce, aFuoco) {
+  const [accelerator, fa] = RUOLI_COL_TASTO[voce.role];
+  const azione = typeof fa === 'function' ? fa : () => require('electron').Menu.sendActionToFirstResponder(fa);
+  return { label: voce.label, accelerator, click: oRegistra(accelerator, azione, true, aFuoco) };
+}
+
+function template(piattaforma, { registrando = false, aFuoco = contenutoAFuoco } = {}) {
   // La piattaforma si può passare: così la sentinella legge la barra VERA del
   // Mac anche mentre gira su Windows o Linux, dove quelle voci non si vedono.
   const MAC = (piattaforma || process.platform) === 'darwin';
