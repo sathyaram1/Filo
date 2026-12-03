@@ -239,6 +239,15 @@ async function riapriUltima(tm) {
 
 // «Salvala per dopo» (#2371): la stessa strada di Alt+S, sulla scheda col numero o su quella web davanti.
 async function azioneSalvaPerDopo(action, { sender, schedeViste }) {
+  // Un link scritto in chat (#845.1): come «Salva link per dopo» del menu del link, senza chiudere niente. L'indirizzo
+  // l'ha già completato e giudicato handlers.js, prima della porta delle uscite.
+  if (String(action.url || '').trim()) {
+    const url = String(action.url).trim();
+    if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { error: 'si salvano per dopo solo le pagine web (http o https)' } };
+    const titolo = String(action.titolo || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    const voce = await globalThis.SN_SAVED_PAGES.save({ url, title: titolo || url });
+    return { executed: true, kept: true, output: { salvata: true, link: true, id: voce.id, titolo: voce.title || url, url: voce.url } };
+  }
   const win = winOf(sender);
   const tm = win && win._filoTabs;
   if (!tm) return { executed: false, kept: true, output: { error: 'nessuna finestra con schede' } };
