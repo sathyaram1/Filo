@@ -941,6 +941,7 @@ module.exports = {
   setRoutineSessions,
   getRoutineRoleModels,
   setRoutineRoleModel,
+  getRestaLocale,
   getJudgeBudget,
   setJudgeBudget,
   getCreditsKnobs,
