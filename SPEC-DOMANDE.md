@@ -696,7 +696,10 @@ rispondere.
   `viveAltre` il numero di quelle rimaste fuori; ognuna con `id`, `stato`,
   `titolo`, `contesto`, `problema`, `opzioni`, `consiglio`, `blocca`,
   `provvisoria`, mai le note per gli agenti; senza feedback d'origine il campo
-  non c'è. Il testo di una viva riservata arriva solo nell'ambiente dei
+  non c'è. Se il feedback d'origine è un figlio da decidere, ci sono anche le
+  vive delle sue sorelle: gli altri figli aperti dello stesso lavoro che
+  chiedono una decisione, nati nello stesso giro e con lo stesso «in
+  correzione» (#2814.2), ognuna col numero della sorella in `sorella`. Il testo di una viva riservata arriva solo nell'ambiente dei
   riservati, e segna il biglietto (§ 5.1, #1928.2); fuori ne escono `id`,
   `stato`, `blocca` e `provvisoria`, col segno `riservata`. Il registro dei principi come per il compito della risposta (fuori
   dall'ambiente dei riservati è `assente`, e il passo 3 si salta). Il compito
