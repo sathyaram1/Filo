@@ -929,7 +929,8 @@
 
   function leggiTasto(tasto) {
     const m = TASTO_SALVATO.exec(String(tasto || ''));
-    if (!m || (m[1].includes('m') && !m[1].includes('c')) || !/[ca]/.test(m[1]) || codiceTasto({ code: m[2] }) !== m[2]) return null;
+    if (!m || (m[1].includes('m') && !m[1].includes('c')) || codiceTasto({ code: m[2] }) !== m[2]) return null;
+    if (!/[ca]/.test(m[1]) && !TASTO_FUNZIONE.test(m[2].toLowerCase())) return null;
     return { mod: m[1], code: m[2] };
   }
   function tastoValido(tasto) { return !!leggiTasto(tasto); }
