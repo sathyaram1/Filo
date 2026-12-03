@@ -1240,6 +1240,7 @@
           if (streamBubble) scriviInDiretta(streamBubble, rispostaPrima);
           return;
         }
+        if (data.cambiStimati === true) cambiStimati = true;
         if (!data.delta || turno.fermato) return;
         turno.fase = 'durante_testo';
         if (!giroIniziato) {
