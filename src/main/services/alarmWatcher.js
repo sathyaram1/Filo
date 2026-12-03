@@ -71,6 +71,15 @@ async function passata(incognito) {
   try { require('./handlers').broadcastLiveUpdate(); } catch (_) {}
 }
 
+async function siSente(list) {
+  const T = globalThis.SN_SUONERIA_TEMPI;
+  if (!T) return true;
+  let settings = null;
+  try { settings = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
+  const f = T.faseDi(list, Date.now(), T.durate(settings));
+  return !!f && f.fase !== 'quieta';
+}
+
 const chiaveAvviso = (id) => `timer:${id}`;
 function cartaDelTimer(id) {
   if (!globalThis.SN_CARTE_HOME) require('../../shared/carteHome.js');
