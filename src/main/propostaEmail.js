@@ -320,7 +320,7 @@ class PropostaEmail {
     this.menuPer = c;
     // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico.
     Menu.showPopupMenu(this.win, [
-      { type: 'griglia' },
+      { type: 'griglia', oggetto: 'email' },
       { label: 'Inserisci l\'email', verbo: 'insertEmail', action: 'proposta-email:inserisci' },
       { label: 'Non propormela più', verbo: 'switchOff', action: 'proposta-email:spegni' },
     ], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
