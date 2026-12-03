@@ -55,7 +55,7 @@ test('Alt+S con un <iframe> a schermo intero (video incorporato): la conferma è
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   await aSchermoIntero(app, page, 'document.getElementById("f").requestFullscreen().catch(()=>{}); true', () => document.fullscreenElement?.id === 'f');
   await altS(app);
-  await inCima(page);
+  await inCima(page, 'iframe');
 });
 
 test('tasto vero: Alt+S sulla pagina d\'errore mette da parte il sito che non si è caricato', async ({ app, shell }) => {
