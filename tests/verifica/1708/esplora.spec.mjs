@@ -127,7 +127,11 @@ test('immagine da pagina sulla fila delle schede: sito davanti va all’Aiuto, h
   const page = await testServer.openReady(openTab, SITO(src, testServer.html('x')));
   const dati = await prendi(page, '#foto');
   const box = await shell.locator('.tab').last().boundingBox();
+  console.log('DATI', JSON.stringify(dati.items.map((i) => [i.mimeType, i.data.slice(0, 120)])), JSON.stringify(box));
   await trascina(shell, { x: box.x + box.width + 260, y: box.y + box.height / 2, items: dati.items });
+  await new Promise((r) => setTimeout(r, 3000));
+  console.log('FILA', await shell.locator('.tab').count(), JSON.stringify(await statoAiuto(app, page)),
+    await shell.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? `${e.localName}.${e.className}#${e.id}` : 'nulla'; }, [box.x + box.width + 260, box.y + box.height / 2]));
   await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 8_000 }).toBe(1);
 
   await shell.locator('.tab').first().click();
