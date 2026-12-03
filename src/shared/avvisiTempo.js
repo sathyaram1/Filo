@@ -210,7 +210,7 @@
   }
 
   global.SN_AVVISI = {
-    STANDARD_SEC, RIPRESA_MS, ESEMPIO_BREVE_MS, ESEMPIO_PULSANTE_MS,
-    imposta, durata, classe, esempi, orologio, chiudibile, avvisoSotto, aTempo,
+    STANDARD_SEC, RIPRESA_MS, ESEMPIO_BREVE_MS, ESEMPIO_PULSANTE_MS, MAX_SEC,
+    imposta, durata, classe, esempi, secondiPropri, orologio, chiudibile, avvisoSotto, aTempo,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
