@@ -355,6 +355,8 @@ test('dall\'Aiuto «salvala per dopo» fa la voce del menu, senza l\'Aiuto nella
   await expect(aiuto.locator('.sn-sidebar-log').last()).toContainText('pagina salvata in «Aperti per dopo»: chiudo la scheda', { timeout: 15_000 });
   await expect(page.locator('.sn-save-confirm')).toBeVisible();
   await expect(page.locator('.sn-save-confirm-cta')).toHaveCount(1);
+  // Dice dove va davvero la pagina, non più la categoria di serie «Da vedere» (#979).
+  await expect(page.locator('.sn-save-confirm-text')).toHaveText('Salvata in Aperti per dopo');
   // La conferma sta a sinistra dell'Aiuto, non sopra la sua casella.
   await expect(page.locator('.sn-save-confirm.sn-save-confirm-visible')).toBeVisible();
   const conferma = await page.locator('.sn-save-confirm').boundingBox();
