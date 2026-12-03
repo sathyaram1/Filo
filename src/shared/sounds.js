@@ -74,25 +74,54 @@
     }
     let t = Math.max(c.currentTime, Number(daQuando) || 0);
     for (let i = 0; i < ripetizioni; i++) {
-      for (const [freq, durMs] of notes) {
+      for (const [freq, durMs, timbro] of notes) {
         if (freq > 0) {
-          const osc = c.createOscillator();
-          const gain = c.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(picco, t);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + durMs / 1000 - 0.01);
-          osc.connect(gain);
-          gain.connect(c.destination);
-          osc.start(t);
-          osc.stop(t + durMs / 1000);
-          _live.push(osc);
-          osc.onended = () => { const i2 = _live.indexOf(osc); if (i2 >= 0) _live.splice(i2, 1); };
+          if (timbro === 'campana') {
+            for (const [r, peso, coda] of CAMPANA) nota(c, freq * r, picco * peso, t, coda);
+          } else {
+            nota(c, freq, picco, t, durMs / 1000);
+          }
         }
         t += durMs / 1000;
       }
     }
     return t;
+  }
+
+  function nota(c, freq, picco, t, sec) {
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(picco, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + sec - 0.01);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(t);
+    osc.stop(t + sec);
+    _live.push(osc);
+    osc.onended = () => { const i2 = _live.indexOf(osc); if (i2 >= 0) _live.splice(i2, 1); };
+  }
+
+  // Un bip solo: la prima nota del motivo, per la suoneria che si è calmata (#1267). Non tocca la suoneria.
+  function bip(toneId, volume) {
+    const notes = TONES[toneId] || TONES.default;
+    const prima = notes.find((n) => n[0] > 0);
+    if (!prima) return false;
+    try {
+      const c = ctx();
+      if (!c) return false;
+      if (guadagno(volume) <= 0) return true;
+      const suona = () => {
+        if (prima[2] === 'campana') for (const [r, peso, coda] of CAMPANA) nota(c, prima[0] * r, guadagno(volume) * peso, c.currentTime, coda);
+        else nota(c, prima[0], guadagno(volume), c.currentTime, prima[1] / 1000);
+      };
+      if (c.state === 'suspended') c.resume().then(suona).catch(() => {});
+      else suona();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   // Riproduce un tono una volta. Non lancia mai (audio non disponibile/headless =
