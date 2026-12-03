@@ -261,6 +261,60 @@ test('con l\'anteprima spenta Filo non fotografa le schede né le segue, butta l
   await expect.poll(async () => tinta((await carta(app)).colore), { timeout: 3000 }).toBe('rosso');
 });
 
+// #430.2 — il caso più comune: spenta giorni fa, Filo si riapre con la sessione. Nessuna scheda riaperta si
+// fotografa né si segue, nemmeno passando dall'una all'altra.
+test('con l\'anteprima già spenta, Filo riaperto con la sessione non fotografa le schede riaperte', async ({ testServer }) => {
+  const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const userData = cartellaTemporanea('filo-anteprima-');
+  const avvia = () => electron.launch({
+    args: [...argomentiScala, '.'],
+    cwd: APP_ROOT,
+    env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
+  });
+  const urls = [pagina('#e01010', 'Uno'), pagina('#1030e0', 'Due'), pagina('#10a020', 'Tre')].map((p) => testServer.html(p));
+  let app = null;
+  try {
+    app = await avvia();
+    let shell = await primaFinestra(app);
+    await shell.waitForLoadState('domcontentloaded');
+    for (const u of urls) await apri(app, shell, u);
+    await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { tabPreview: { enabled: false } } }));
+    await expect.poll(() => shell.evaluate(async () => (await window.filoShell.message({ type: 'get_settings' }))?.settings?.tabPreview?.enabled), { timeout: 5000 }).toBe(false);
+    // Il salvataggio della sessione ha un suo attimo.
+    await new Promise((r) => setTimeout(r, 1300));
+    await chiudiApp(app);
+    app = null;
+
+    app = await avvia();
+    shell = await primaFinestra(app);
+    await shell.waitForLoadState('domcontentloaded');
+    const ids = [];
+    await expect.poll(async () => {
+      const s = await schede(app);
+      ids.length = 0;
+      for (const u of urls) { const t = s.tutte.find((x) => x.url === u); if (t) ids.push(t.id); }
+      return ids.length;
+    }, { timeout: 20_000 }).toBe(3);
+    // Più del tempo in cui le schede riaperte dietro avrebbero avuto la foto e la spia il suo primo giro.
+    await new Promise((r) => setTimeout(r, 4000));
+    expect(await memoria(app)).toEqual({ foto: 0, chiuse: 0 });
+
+    // Passare da una scheda all'altra non lascia foto dietro.
+    for (const id of [ids[0], ids[1], ids[2]]) {
+      await shell.locator(`.tab[data-id="${id}"]`).click();
+      await expect.poll(async () => (await schede(app)).attiva, { timeout: 5000 }).toBe(id);
+      await expect.poll(async () => (await schede(app)).tutte.find((x) => x.id === id)?.loading, { timeout: 15_000 }).toBe(false);
+      await guardata();
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(await memoria(app)).toEqual({ foto: 0, chiuse: 0 });
+    for (const id of ids.slice(0, 2)) expect(await spiaIn(app, id)).toEqual({ spia: false, sveglia: false });
+  } finally {
+    if (app) await chiudiApp(app);
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
+
 // #430.1 — l'attesa della prima carta si regola: zero la mostra subito, un'attesa lunga la tiene ferma.
 test('l\'attesa della prima carta segue le Preferenze avanzate: con zero la carta compare subito', async ({ app, shell, testServer, openTab }) => {
   const rossa = await apri(app, shell, testServer.html(pagina('#e01010', 'Rossa')));
