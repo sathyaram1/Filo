@@ -1016,8 +1016,8 @@
       ? Coll().vociMenu(v.collegamento, b, (id) => muovi(i >= 0 ? { tipo: 'sposta', carta: id, cella: i } : { tipo: 'togli', carta: id }))
       : null;
     const menu = suoi ? [...suoi.prima] : [];
-    if (suoi) { /* aprire è già fra le sue */ } else if (v.tasto) menu.push({ etichetta: etichettaUso(v), fai: () => usaTasto(v.id, b) });
-    else if (v.url) menu.push({ etichetta: `Apri ${v.titolo}`, fai: () => apri(v.url) });
+    if (!suoi && v.tasto) menu.push({ etichetta: etichettaUso(v), fai: () => usaTasto(v.id, b) });
+    else if (!suoi && v.url) menu.push({ etichetta: `Apri ${v.titolo}`, fai: () => apri(v.url) });
     if (dove === 'vista') {
       if (i > 0) menu.push({ etichetta: 'Sposta prima', fai: () => muovi({ tipo: 'sposta', carta: v.id, verso: 'prima' }) });
       if (i >= 0 && i < C.CELLE - 1) menu.push({ etichetta: 'Sposta dopo', fai: () => muovi({ tipo: 'sposta', carta: v.id, verso: 'dopo' }) });
