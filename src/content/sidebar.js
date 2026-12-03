@@ -806,15 +806,8 @@
   // Un elemento di Filo trascinato in chat (#1331, filo_design): titolo in grassetto, contenuto in hover e per il
   // modello. Lo scrive chi trascina (src/pages/manage/manageDomande.js), e il contenuto lo dà il main (#2300).
   const conTipoRiferimento = (dt) => !!global.SN_TRASCINO_INTERNO?.porta(dt, 'riferimento');
-  // Il riferimento è testo che l'utente porta lui, come uno incollato: oltre il tetto il taglio si scrive.
-  const RIFERIMENTO_MAX = 30000;
-  function formaRiferimento(v) {
-    const titolo = v && typeof v.titolo === 'string' ? v.titolo.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
-    let testo = v && typeof v.testo === 'string' ? v.testo : '';
-    if (!titolo && !testo.trim()) return null;
-    if (testo.length > RIFERIMENTO_MAX) testo = `${testo.slice(0, RIFERIMENTO_MAX)}\n[… tagliato qui: altri ${testo.length - RIFERIMENTO_MAX} caratteri]`;
-    return { titolo: titolo || 'Riferimento', testo };
-  }
+  // Forma, tetto e testo per il modello: src/shared/riferimentiChat.js, gli stessi della home.
+  const formaRiferimento = (v) => global.SN_RIFERIMENTI_CHAT.forma(v);
   // I riferimenti li scrivono solo le pagine di Filo. Lo strato è filo: ma serve sempre un sito: lì valgono come sul sito.
   function riferimentiAmmessi() {
     try { return !nelloStrato && location.protocol === 'filo:'; } catch (_) { return false; }
