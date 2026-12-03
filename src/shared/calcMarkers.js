@@ -328,7 +328,7 @@
   // numero che sembri un risultato: è un numero che non si conosce, e si scrive come trattino (#1260).
   const IGNOTO = '—';
   // Quel che resta di un marker dopo i conti: con parentesi annidate, chiuso male o tagliato in fondo.
-  const MARKER_ROTTO_RE = /\[\[\s*calc\s*:[^\n]*?(?:\]\]|\](?!\])|$)/gim;
+  const MARKER_ROTTO_RE = /\[\[\s*calc\s*:[^\n]*?(?:\]{2,}|\](?!\])|$)/gim;
   // La conversione fatta coi cambi di riserva lo dice dov'è scritta (#1260): il segnaposto sta dopo il
   // numero, e la nota va dopo la valuta che lo segue. Se il modello l'ha già detto, la nota non si ripete.
   const SEGNO = '';
