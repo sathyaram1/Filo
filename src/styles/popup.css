@@ -391,10 +391,11 @@
   /* Di base trasparente ai click: la pagina sotto resta usabile. */
   pointer-events: none;
 }
+/* Sopra un <video> a schermo intero la pila è un popover: si tolgono le regole del browser per i popover, e sale
+   sopra la barra dei comandi del lettore, che si prende i clic anche dove la pila la copre. */
+.sn-toasts[popover] { top: auto; left: auto; bottom: 88px; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; width: auto; height: auto; }
 /* Con `pointer-events: none` la scrollbar non si potrebbe afferrare: li
    riattiviamo solo quando lo stack scorre davvero. */
-/* Sopra un <video> a schermo intero la pila è un popover: si tolgono le regole del browser per i popover. */
-.sn-toasts[popover] { top: auto; left: auto; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; width: auto; height: auto; }
 .sn-toasts.scrolling { pointer-events: auto; padding-right: 4px; }
 /* Col menu del tasto destro aperto la pila scende sotto il suo piano (2147483646). */
 .sn-toasts.sn-toasts-sotto-menu { z-index: 2147483645; }
