@@ -639,8 +639,17 @@
     return null;
   }
 
-  // Tasti che Filo ascolta nelle chat di ogni pagina, sue o no: arrivano alla pagina, ma una scorciatoia lì sopra ne perde una delle due.
-  const USATI_NELLE_CHAT = [['Ctrl+Shift+Spazio', 'apre il microfono delle chat']];
+  // Tasti che Filo ascolta in ogni pagina, sua o no: arrivano alla pagina, ma una scorciatoia lì sopra ne perde una delle due.
+  const USATI_IN_OGNI_PAGINA = [
+    ['Ctrl+Shift+Spazio', 'apre il microfono delle chat'],
+    ['Shift+F10', 'apre il menu del tasto destro dalla tastiera'],
+  ];
+  // Tasti funzione che ogni browser usa: arrivano alla pagina, ma chi li preme si aspetta quello (#1265).
+  const USATI_DAI_BROWSER = [
+    ['F3', 'cerca il risultato successivo nella pagina'], ['F5', 'ricarica la pagina'],
+    ['F6', 'porta alla barra degli indirizzi'], ['F7', 'accende il cursore per muoversi nel testo'],
+    ['F10', 'porta al menu del browser'], ['F12', 'apre gli strumenti per sviluppatori'],
+  ];
 
   function rifiutoScritta(sc, esplicita, opzioni) {
     const testo = String(sc == null ? '' : sc).trim();
@@ -650,8 +659,10 @@
     const nome = etichettaScritta(testo, esplicita);
     if (delSistema(testo, esplicita)) return { tipo: 'sistema', nome };
     const f = forma(testo);
-    const cosa = chiLaPrende(testo, esplicita, opzioni) || (USATI_NELLE_CHAT.find(([x]) => forma(x) === f) || [])[1];
+    const cosa = chiLaPrende(testo, esplicita, opzioni) || (USATI_IN_OGNI_PAGINA.find(([x]) => forma(x) === f) || [])[1];
     if (cosa) return { tipo: 'presa', nome, cosa };
+    const delBrowser = USATI_DAI_BROWSER.find(([x]) => forma(x) === f);
+    if (delBrowser) return { tipo: 'browser', nome, cosa: delBrowser[1] };
     // Dopo i tasti presi: la pressione che il nome descrive non è quella vera.
     const cambia = modificatoreCheCambiaSimbolo(testo, esplicita);
     if (cambia) return { tipo: 'simbolo', nome, modificatore: cambia };
