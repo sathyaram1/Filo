@@ -594,8 +594,11 @@
 
   // Le credenziali riconosciute dal posto, di qualunque forma: il token dell'intestazione di autorizzazione, la password
   // dentro un indirizzo (utente:password@) e quella data con l'utente a un programma di rete (`curl -u`, `--user`).
+  // I caratteri del token: li legge l'intestazione e li riconosce pezziScritti, da qui soli (#810.29).
+  const CARATTERI_TOKEN = `[A-Za-z0-9._~+/=-]{8,${MAX_TOKEN}}`;
   const INTESTAZIONE = new RegExp('\\bAuthorization[ \\t]{0,8}:[ \\t]{0,8}(?:Bearer|Basic|Token|Digest)[ \\t]{1,8}'
-    + `([A-Za-z0-9._~+/=-]{8,${MAX_TOKEN}})`, 'gi');
+    + `(${CARATTERI_TOKEN})`, 'gi');
+  const FORMA_TOKEN = new RegExp(`^${CARATTERI_TOKEN}$`);
   const NELL_INDIRIZZO = /\b[a-z][a-z0-9+.-]{0,30}:\/\/[^\s/:@"'`]{1,256}:([^\s/@"'`]{4,256})@/gi;
   const OPZIONE_UTENTE = /(?:^|\s)(?:-u|--user|--proxy-user)(?:=|\s{1,8})["']?[^\s:"'/@]{1,256}:([^\s"']{4,256})/g;
   // Chi registra quello che ha letto scarta i segnaposto della documentazione («Bearer YOUR_TOKEN», «user:${PASSWORD}@»),
