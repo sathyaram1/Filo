@@ -281,7 +281,7 @@ test('#1265: rimesse tutte di serie, quella il cui tasto lo tiene un\'azione rim
   expect((await chiedi(app, 'Traduci: Alt+E')).executed).toBe(true);
   await seminaStrumenti(app, ['word-count'], { 'word-count': { shortcut: 'Alt+T' } });
   // Il main segue gli strumenti: Alt+T ora è dello strumento, e Traduci non ci può tornare.
-  await expect.poll(async () => (await chiedi(app, 'Traduci: di serie')).output?.error || '').toContain('strumenti dell\'Editor');
+  await expect.poll(() => app.evaluate(() => globalThis.SN_TASTI.rifiutoScorciatoiaFilo('translate-selection', 'Alt+T')?.tipo || '')).toBe('presa');
 
   const page = await openTab(PREFERENZE);
   await expect(tastiDellaRiga(page, 'explain-selection')).toHaveText('Alt+Shift+E');
