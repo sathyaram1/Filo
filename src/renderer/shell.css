@@ -368,7 +368,7 @@ html[data-schede-al-bordo] .tab-cima {
   border: 2px solid var(--border);
   border-top-color: var(--accent);
   border-radius: 50%;
-  animation: spin calc(0.6s * var(--sn-motion, 1)) linear infinite;
+  animation: spin calc(0.6s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
