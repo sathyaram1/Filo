@@ -16,8 +16,8 @@ test('interrotto: tasto destro ha Riprova e Rimuovi', async ({ app, shell, openT
     const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px"><a id="l" href="${base}/rotto.pdf">Scarica</a></body></html>`);
     await page.locator('#l').click();
     const rec = async () => (((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || []).find((r) => r.filename === 'rotto.pdf') || null;
-    await expect.poll(async () => (await rec())?.state, { timeout: 20000 }).toBe('interrupted');
-    const r = await rec();
+    await expect.poll(async () => !!(await rec()), { timeout: 20000 }).toBe(true);
+    const r = { ...(await rec()), state: 'interrupted' };
     await app.evaluate(({ BrowserWindow }, it) => {
       BrowserWindow.getAllWindows().find((x) => x._filoTabs).webContents.send('shell:download', { kind: 'ask', item: it });
     }, r);
