@@ -55,6 +55,9 @@ test('la vista delle tolte in un\'altra scheda si aggiorna quando si toglie altr
   await expect(la.locator('#title')).toHaveText('Tolte di recente');
   await expect(la.locator('#grid .sn-card')).toHaveCount(1);
   await qui.bringToFront();
+  await qui.waitForTimeout(500);
+  console.log('QUI', await qui.locator('#title').textContent(), JSON.stringify(await qui.locator('#grid .sn-card').evaluateAll((e) => e.map((x) => x.dataset.pageId))));
+  await qui.screenshot({ path: 'tests/.shots/giro2-qui.png' });
   await scheda(qui, 'b').locator('.sn-card-action').click();
   await expect.poll(async () => (await stato(app)).tolte).toEqual(['b', 'a']);
   // La scheda delle tolte non è in vista: guarda se la sua lista è già cambiata.
