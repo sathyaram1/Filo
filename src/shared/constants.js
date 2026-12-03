@@ -2151,29 +2151,6 @@
       `Inserisci la punteggiatura appropriata (virgole, punti, punti interrogativi) inferendola dall'intonazione. ` +
       `Se l'audio è silenzioso, incomprensibile o vuoto, rispondi con una stringa vuota.`,
 
-    // #593 — indirizzo, titolo, descrizione ed estratto li scrive chi possiede
-    // il sito: entravano grezzi in un prompt che poi chiede al modello di
-    // rispondere con un nome di categoria. Bastava una riga nell'estratto per
-    // dettargliela. Adesso entrano imbustati, come qualunque altro contenuto
-    // esterno.
-    // #1545 — di una pagina delicata arriva solo `tipo` («posta», «banca»), che lo scrive Filo: fuori dalla busta.
-    categorize: ({ url, title, description, excerpt, existing, tipo }) =>
-      (tipo
-        ? `Categorizza una pagina che l'utente ha salvato per dopo. È una pagina delicata: di lei Filo ti dice solo il tipo, ${tipo}.\n\n`
-        : `Categorizza la pagina descritta qui sotto.\n\n` +
-          esterno().imbustaCampi({
-            tipo: 'DATI_PAGINA',
-            campi: { URL: url, Titolo: title, Descrizione: description || '-' },
-            corpo: `Estratto:\n${excerpt || '-'}`,
-          }) + '\n\n') +
-      // Le categorie che l'utente ha già in casa sono roba sua, non del sito:
-      // restano fuori dalla busta, perché è su quelle che deve scegliere.
-      `Categorie esistenti (queste vengono da Filo, non dal sito): ${existing.length ? existing.map((c) => `"${c}"`).join(', ') : '(nessuna)'}.\n\n` +
-      `Rispondi SOLO con un JSON valido (nessun testo extra) nel formato:\n` +
-      `{ "category": "nome esatto di una categoria esistente OPPURE nome nuovo se nessuna calza", "confidence": 0.0-1.0, "isNew": true|false }\n\n` +
-      `Crea una categoria nuova solo se nessuna delle esistenti è realmente appropriata. ` +
-      `Le categorie devono essere nomi brevi e generici (2-4 parole), in italiano.`,
-
     // Il correttore (#1446): due controlli che rispondono una riga per segno, [pezzo][correzione][motivo][tipo], e il
     // client ritrova il pezzo nel testo di adesso (src/content/correttoreRegole.js), quindi la busta non deve cambiarlo.
     // Il system del rapido è il testo misurato sul banco del 19/10 (#1580, risposta dell'owner a D-109): si cambia solo
