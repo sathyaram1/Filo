@@ -190,6 +190,8 @@
     const fine = () => {
       if (el.__snATempo) el.__snATempo.annulla();
       el.__snATempo = null;
+      // Chiuso, l'elemento torna quello di prima: un pulsante che diceva «Copiato» riprende il suo tasto destro.
+      delete el[CHIUDI];
       o.lascia(el);
       chiudi();
     };
