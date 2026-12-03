@@ -1734,11 +1734,12 @@
     INSTALLA_AGGIORNAMENTO: {
       costo: (a) => (a && a._riavvio === true ? 3 : 1),
       campo: null,
-      describe: (a) => (a && a._riavvio === true
-        ? `Riavviare Filo per installare la versione ${a._versione || 'nuova'}.\n\n`
-          + (a._conBarra === true ? 'Ci vuole una decina di secondi, con la barra di avanzamento; poi ' : 'Ci vuole qualche secondo; poi ')
-          + 'Filo si riapre da solo con le schede di adesso. Le finestre in incognito si chiudono.'
-        : 'Cercare la versione nuova di Filo e scaricarla'),
+      describe: (a) => (a && a.annulla === true ? 'Non installare la versione nuova di Filo'
+        : a && a._riavvio === true
+          ? `Riavviare Filo per installare la versione ${a._versione || 'nuova'}.\n\n`
+            + (a._conBarra === true ? 'Ci vuole una decina di secondi, con la barra di avanzamento; poi ' : 'Ci vuole qualche secondo; poi ')
+            + 'Filo si riapre da solo con le schede di adesso. Le finestre in incognito si chiudono.'
+          : 'Cercare la versione nuova di Filo e scaricarla'),
     },
     // #818 — un rimedio dell'avviso dei crediti: lo stesso clic dei pulsanti, che si rimette com'era con un altro.
     RIMEDIO_CREDITI: {
