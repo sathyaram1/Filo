@@ -342,12 +342,10 @@ function tieni(chiave, voce, desde = 0) {
 // `chiave` è l'elemento della pagina: il suo testo cresce mentre l'utente scrive, e sostituisce il precedente.
 function immessoDallUtente(chiave, testo, desde) {
   if (!compatto(testo)) return;
-  const voce = tieni(`immesso:${chiave}`, { testo: String(testo), pezzi: null }, Number(desde));
+  const k = `immesso:${chiave}`;
+  const voce = tieni(k, { testo: String(testo), pezzi: null, chiave: k }, Number(desde));
   daRicordare.set(chiave, voce);
-  if (!ricordoInAttesa) {
-    ricordoInAttesa = setTimeout(ricordaSuoi, ATTESA_SUOI_MS);
-    if (typeof ricordoInAttesa.unref === 'function') ricordoInAttesa.unref();
-  }
+  ricordaPresto();
 }
 // Chi legge una scheda lo chiama prima: quello che l'utente ha appena immesso, fermo nell'attesa del preload, parte e
 // arriva qui prima della lettura, che viaggia dopo sullo stesso canale di ogni frame (#2641).
