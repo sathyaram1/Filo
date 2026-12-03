@@ -13,6 +13,21 @@ async function siMuove(page) {
   return (await tratto.getAttribute('d')) !== d1;
 }
 
+test('controllo di serie', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configureModel(app);
+  await copione(app, [{ prima: 4_000, pensa: ['Ci penso. ', 'Ancora un momento. ', 'Quasi. ', 'Ecco. '], ogni: 1_500, testo: 'Fatto.' }]);
+  await page.locator('#input').fill('ciao');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-activity')).toBeVisible({ timeout: 5_000 });
+  expect(await siMuove(page), 'prima').toBe(true);
+  await expect(page.locator('.dash-activity')).toHaveAttribute('data-phase', 'reason', { timeout: 8_000 });
+  expect(await siMuove(page), 'ragiona').toBe(true);
+  await ripristina(app);
+});
+
 test('r1 animazioni tolte: il filo della chat si muove ancora mentre Filo aspetta il modello e mentre ragiona', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
