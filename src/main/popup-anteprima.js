@@ -272,4 +272,4 @@ function indirizzoDi(url) {
   try { return new URL(u).hostname.replace(/^www\./i, ''); } catch (_) { return ''; }
 }
 
-module.exports = { precarica, prepara, dimentica, mostra, nascondi, quandoSparita };
+module.exports = { precarica, prepara, dimentica, svuota, mostra, nascondi, quandoSparita };
