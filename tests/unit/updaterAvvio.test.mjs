@@ -397,3 +397,97 @@ test('con «Installa gli aggiornamenti da solo» spento (#786) la versione scari
   assert.equal(r.esito, 'riavvio', r.frase);
   assert.equal(prova.registro.lanciati.length, 1);
 });
+
+// La richiesta di «Installa» salvata fra un avvio e l'altro, in una memoria finta.
+function storageFinto() {
+  require(join(ROOT, 'src', 'shared', 'constants.js'));
+  const m = new Map();
+  globalThis.SN_STORAGE = { getRaw: async (k, d) => (m.has(k) ? m.get(k) : d), setRaw: async (k, v) => { m.set(k, v); } };
+  return () => m.get(globalThis.SN_CONST.STORAGE_KEYS.AGGIORNAMENTO_CHIESTO) ?? null;
+}
+
+// #786.1 — «Annulla» finché l'installazione non parte: anche a versione già scaricata, che allora non si installa
+// all'apertura, e la carta pronta lascia il posto a «Installa».
+test('«Installa», scaricato, poi «Annulla»: niente si installa all\'apertura e la carta torna a «Installa»', async () => {
+  const richiesta = storageFinto();
+  preparaCache();
+  const prova = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
+  const spento = { aggiornamenti: { automatici: false } };
+  U.seguiImpostazioni(spento);
+  prova.registro.risposta = { evento: 'update-available', dati: { version: '0.2.234', tag: 'v0.2.234' } };
+  const r = await U.installaAggiornamento();
+  assert.equal(r.stato, 'scarica');
+  assert.equal(prova.registro.scaricamenti, 1);
+  assert.ok(prova.registro.gettone, 'lo scaricamento parte senza un gettone con cui fermarlo');
+  await aspetta(20);
+  assert.deepEqual(richiesta(), { versione: '0.2.234' });
+  scaricato(prova);
+  await aspettaCarte();
+  const pronte = U.conStatoAggiornamento(carteAttive('aggiornamento-pronto'));
+  assert.deepEqual(pronte.map((n) => n.aggiornamento), [{ annullabile: true }], 'la carta pronta di una versione chiesta non offre «Annulla»');
+
+  const a = await U.annullaInstallazione();
+  assert.deepEqual(a, { ok: true, annullato: true, versione: '0.2.234' });
+  await aspettaCarte();
+  assert.equal(richiesta(), null, 'la richiesta salvata resta e all\'apertura si installa');
+  assert.equal(carteAttive('aggiornamento-pronto').length, 0);
+  assert.deepEqual(carteAttive('aggiornamento-disponibile').map((n) => n.action.versione), ['0.2.234']);
+  assert.equal(prova.finto.autoInstallOnAppQuit, false);
+  assert.equal(await U.installaAllAvvioSeServe(spento, { forza: true }), false);
+  assert.equal(prova.registro.lanciati.length, 0, 'annullata, la versione si è installata all\'apertura');
+  // Annullata a metà scaricamento: il gettone si ferma.
+  U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: cartellaTemporanea('filo-agg-annulla-'), avvisoVero: false });
+  U.seguiImpostazioni(spento);
+  const p2 = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: cartellaTemporanea('filo-agg-annulla-'), avvisoVero: false });
+  U.seguiImpostazioni({ aggiornamenti: { automatici: true } });
+  U.seguiImpostazioni(spento);
+  p2.registro.risposta = { evento: 'update-available', dati: { version: '0.2.234', tag: 'v0.2.234' } };
+  await U.installaAggiornamento();
+  await aspetta(10);
+  assert.equal((await U.annullaInstallazione()).annullato, true);
+  assert.equal(p2.registro.annullati, 1, 'lo scaricamento non si è fermato');
+  assert.equal(U.conStatoAggiornamento(carteAttive('aggiornamento-disponibile'))[0]?.aggiornamento, undefined, 'la carta dice ancora che scarica');
+  // Con l'installazione automatica accesa non c'è una richiesta dell'utente da togliere.
+  U.seguiImpostazioni({ aggiornamenti: { automatici: true } });
+  assert.deepEqual(await U.annullaInstallazione(), { ok: true, annullato: false, stato: 'automatici' });
+});
+
+// #1039.1 — la versione pronta il cui installatore sparisce non promette più niente: né la carta né la chat.
+test('installatore della versione pronta sparito: la carta non dice più «pronto», in sessione e all\'apertura', async () => {
+  preparaCache();
+  const prova = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
+  U.seguiImpostazioni({ aggiornamenti: { automatici: false } });
+  scaricato(prova);
+  await aspettaCarte();
+  assert.equal(U.conStatoAggiornamento(carteAttive('aggiornamento-pronto')).length, 1);
+  require('node:fs').rmSync(installatore);
+  assert.equal(U.conStatoAggiornamento(carteAttive('aggiornamento-pronto')).length, 0, 'la carta promette una versione senza installatore');
+  await aspettaCarte();
+  assert.equal(carteAttive('aggiornamento-pronto').length, 0);
+  assert.equal(ricordo(), null);
+  assert.equal((await U.statoAggiornamento()).riavvio, false);
+
+  // Una versione più nuova da scaricare: electron-updater toglierà l'installatore di quella pronta, la carta va via subito.
+  preparaCache();
+  const p2 = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
+  scaricato(p2);
+  await aspettaCarte();
+  assert.equal(carteAttive('aggiornamento-pronto').filter((n) => n.action.versione === '0.2.234').length, 1);
+  p2.finto.emit('update-available', { version: '0.2.235', tag: 'v0.2.235' });
+  await aspettaCarte();
+  assert.equal(p2.registro.scaricamenti, 1);
+  assert.equal(carteAttive('aggiornamento-pronto').length, 0, 'la carta della 0.2.234 resta mentre si scarica la 0.2.235');
+  assert.equal(ricordo(), null);
+
+  // All'apertura, con la scelta «alla chiusura» (nessuna installazione all'avvio): la carta se ne va lo stesso.
+  memoriaFinta();
+  preparaCache();
+  const p3 = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
+  scaricato(p3);
+  await aspettaCarte();
+  require('node:fs').rmSync(installatore);
+  U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
+  assert.equal(await U.installaAllAvvioSeServe({ aggiornamenti: { installa: 'chiusura' } }, { forza: true }), false);
+  assert.equal(ricordo(), null);
+  assert.equal(carteAttive('aggiornamento-pronto').length, 0);
+});
