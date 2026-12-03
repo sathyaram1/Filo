@@ -767,19 +767,21 @@
   // shell e la suoneria di timer e sveglie devono suonare gli stessi.
   const Sounds = window.SN_SOUNDS;
 
-  // Stesse voci della suoneria: i due elenchi non devono divergere.
+  // Le due tendine (avvisi e suoneria) prendono gli stessi motivi da SN_SOUNDS: non devono divergere.
   function populateNotifSounds() {
-    const sel = $('notifSound');
-    if (!sel || sel.options.length) return;
     const labels = (Sounds && Sounds.TONE_LABELS) || { default: 'Standard' };
     const ids = (Sounds && Sounds.TONE_IDS) || ['default'];
-    for (const id of ids) {
-      const o = document.createElement('option');
-      o.value = id;
-      o.textContent = labels[id] || id;
-      sel.appendChild(o);
+    for (const sel of [$('notifSound'), $('timerRingtone')]) {
+      if (!sel || sel.options.length) continue;
+      for (const id of ids) {
+        const o = document.createElement('option');
+        o.value = id;
+        o.textContent = labels[id] || id;
+        sel.appendChild(o);
+      }
     }
   }
+  const SUONERIA_DI_SERIE = window.SN_CONST.DEFAULT_SETTINGS.timerRingtone;
 
   // Il volume si giudica a orecchio: l'anteprima usa quello scelto adesso, o
   // la manopola si regolerebbe alla cieca.
@@ -787,11 +789,21 @@
     const n = parseInt($(id).value, 10);
     return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 100;
   }
+  // A volume zero «Prova» non resta muto senza dirlo (#1267): dice perché non si sente.
+  function prova(tono, volumeId, hintId) {
+    if (!Sounds) return;
+    if (volumeDa(volumeId) > 0) { Sounds.play(tono, volumeDa(volumeId)); return; }
+    const hint = $(hintId);
+    if (!hint) return;
+    hint.textContent = 'Il volume è a zero: alzalo per sentirlo';
+    hint.classList.add('sn-show');
+    window.SN_AVVISI.aTempo(hint, 4000, () => hint.classList.remove('sn-show'));
+  }
   function previewRingtone() {
-    if (Sounds) Sounds.play($('timerRingtone').value, volumeDa('timerRingtoneVolume'));
+    prova($('timerRingtone').value, 'timerRingtoneVolume', 'timerRingtonePreviewHint');
   }
   function previewNotifSound() {
-    if (Sounds) Sounds.play($('notifSound').value, volumeDa('notifSoundVolume'));
+    prova($('notifSound').value, 'notifSoundVolume', 'notifSoundPreviewHint');
   }
   function mostraVolume(id) {
     const eco = $(id + 'Val');
