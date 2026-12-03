@@ -1404,12 +1404,47 @@
       else ordinaColonna(colonna, chiave, prima);
     });
   }
+  // Un collegamento nuovo (#2711) entra nel primo posto libero, o nel posto `cella` in cui l'utente l'ha chiesto.
+  function vociAggiungi(ancora, cella) {
+    if (!Coll()) return [];
+    return [{
+      etichetta: 'Aggiungi sito…',
+      fai: () => Coll().chiediSito(ancora).then((v) => { if (v && cella != null) muovi({ tipo: 'sposta', carta: Coll().idGriglia(v), cella }); }),
+    }];
+  }
   function agganciaAltro() {
-    // Fuori da un'icona, il tasto destro sulla griglia rimette la home com'era all'inizio.
+    // Fuori da un'icona, il tasto destro sulla griglia aggiunge un sito (in quel posto, se è vuoto) o rimette la home
+    // com'era all'inizio.
     altroEl.addEventListener('contextmenu', (e) => {
       if (e.target.closest('.dash-altro-app, .dash-altro-rimetti')) return;
       e.preventDefault();
-      apriMenu(e.clientX, e.clientY, [{ etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) }]);
+      const vuota = e.target.closest('.dash-altro-griglia.vista > .dash-altro-cella.vuota[data-cella]');
+      apriMenu(e.clientX, e.clientY, [
+        ...vociAggiungi(vuota || altroEl.querySelector('#altroPiu'), vuota ? Number(vuota.dataset.cella) : null),
+        { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
+      ]);
+    });
+    // Un indirizzo, un collegamento o un programma portati da fuori diventano un'app: nel posto in cui li si lascia.
+    const cellaSotto = (e) => {
+      const c = e.target && e.target.closest ? e.target.closest('.dash-altro-griglia.vista > .dash-altro-cella[data-cella]') : null;
+      return c ? { cella: Number(c.dataset.cella), el: c } : { cella: null, el: null };
+    };
+    altroEl.addEventListener('dragover', (e) => {
+      if (presa || !Coll() || !Coll().accetta(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'copy';
+      for (const n of altroEl.querySelectorAll('.bersaglio')) n.classList.remove('bersaglio');
+      altroEl.classList.add('trascina');
+      (cellaSotto(e).el || altroEl).classList.add('bersaglio');
+    });
+    altroEl.addEventListener('drop', (e) => {
+      if (presa || !Coll() || !Coll().accetta(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const { cella } = cellaSotto(e);
+      fineTrascinamento();
+      Coll().aggiungiDa(e.dataTransfer).then((v) => { if (v && cella != null) muovi({ tipo: 'sposta', carta: Coll().idGriglia(v), cella }); });
     });
     // Dove va quello che si lascia qui: sul «+» o fra quelli fuori vista lo si mette via; in un posto della griglia ci va,
     // vuoto o no (chi c'era prende il posto lasciato); una carta lasciata altrove qui va nel primo posto libero.
