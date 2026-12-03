@@ -1043,8 +1043,7 @@
       case 'correttore.riscrittePerImparare': return soglieCorrettore(s)[k.split('.')[1]];
       case 'featureFlags.help':
       case 'featureFlags.spellcheck':
-      case 'featureFlags.spellcheckContext':
-      case 'featureFlags.categorize': {
+      case 'featureFlags.spellcheckContext': {
         const [nome, , diSerie] = INTERRUTTORI.find(([n]) => k === `featureFlags.${n}`);
         return interruttore(s, nome, diSerie);
       }
