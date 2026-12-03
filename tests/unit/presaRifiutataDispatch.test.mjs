@@ -166,3 +166,40 @@ test('esitoDellaPresa: lavora solo con la presa accettata, o con la ripresa di u
   assert.equal(esitoDellaPresa(no('dead_ticket', ''), { ripresa: true }).azione, 'ferma');
   assert.match(esitoDellaPresa(no('branch_mismatch', 'a ≠ b'), { branch: 'a' }).messaggio, /legato questo biglietto a un altro ramo.*su a/);
 });
+
+// #2810.2: la prima presa riceve una pagina (forse arrivata), quella ripetuta un no sul biglietto o sullo stato vero.
+const bustaNuova = { role: 'new-work', branch: '', payload: { role: 'new-work', num: '#1905.1', feedback: { name: 'Il lavoro', text: 'Testo.', num: '#1905.1' } } };
+
+test('#2810.2 presa forse arrivata e poi il no dello stato vero: niente lavoratore, come col no subito', async () => {
+  await conServer(bustaNuova, 'revision_capability', async (r, consegne) => {
+    assert.equal(r.json && r.json.role, 'halt', `un primo lavoro su un feedback in verifica non parte: ${r.so.slice(0, 300)}\n${r.se}`);
+    assert.match(r.json.payload.message, /revision_capability → working/);
+    assert.ok(consegne.length >= 2, 'la presa si è richiesta dopo la pagina');
+  }, { primaPagina: true });
+});
+
+test('#2810.2 presa forse arrivata e poi il biglietto legato a un altro ramo: niente lavoratore', async () => {
+  await conServer(bustaNuova, 'todo', async (r) => {
+    assert.equal(r.json && r.json.role, 'halt', `${r.so.slice(0, 300)}\n${r.se}`);
+    assert.match(r.json.payload.message, /legato questo biglietto a un altro ramo/);
+  }, { primaPagina: true, no: { reason: 'branch_mismatch', detail: 'worker/x ≠ worker/y' } });
+});
+
+test('#2810.2 ripresa di un lavoro in verifica con la presa forse arrivata: lavora, con lo stato vero', async () => {
+  await conServer(bustaRipresa, 'revision_security', async (r) => {
+    assert.equal(r.json && r.json.role, 'fixer', `${r.so.slice(0, 300)}\n${r.se}`);
+    assert.equal(r.json.payload.ripresa.statoDelFeedback, 'revision_security');
+  }, { primaPagina: true });
+});
+
+test('#2810.2 esitoDellaPresa dopo una richiesta forse arrivata: un no sul biglietto o sullo stato risponde, gli altri no', () => {
+  const ignoto = (reason, detail, ultimoNo = true) => ({ outcome: 'fault', esitoIgnoto: true, ultimaNonDice: true, ultimoNo, reason, detail });
+  assert.equal(esitoDellaPresa(ignoto('illegal_transition', 'done → working')).azione, 'ferma');
+  assert.equal(esitoDellaPresa(ignoto('branch_mismatch', 'a ≠ b'), { branch: 'a' }).azione, 'ferma');
+  assert.equal(esitoDellaPresa(ignoto('dead_ticket', '')).azione, 'ferma');
+  assert.deepEqual(esitoDellaPresa(ignoto('illegal_transition', 'revision_capability → working'), { ripresa: true }), { azione: 'lavora', statoVero: 'revision_capability' });
+  // Un tetto o un collegamento mai partito non dicono niente dello stato: resta il guasto che la consegna dirà.
+  assert.equal(esitoDellaPresa(ignoto('rate_limited', '')).azione, 'lavora');
+  assert.equal(esitoDellaPresa(ignoto('network', '', false)).azione, 'lavora');
+  assert.equal(esitoDellaPresa({ outcome: 'fault', esitoIgnoto: true, reason: 'malformed_response' }).azione, 'lavora');
+});
