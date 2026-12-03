@@ -147,7 +147,7 @@
     },
     CERCA_SALVATE: {
       via: ['scheda', 'salvate'], risultato: true,
-      description: 'cerca in «Aperti per dopo»; vuoto: tutte. tolte: fra quelle tolte di recente.',
+      description: 'cerca in «Aperti per dopo» (tolte: fra le tolte); vuoto: tutte.',
       properties: { cerca: S(), tolte: B() }, required: [],
     },
     APRI_SALVATA: {
