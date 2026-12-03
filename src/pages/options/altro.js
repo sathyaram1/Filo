@@ -69,8 +69,7 @@
   function mostraSalvato() {
     const hint = $('savedHint');
     hint.classList.add('sn-show');
-    clearTimeout(mostraSalvato._t);
-    mostraSalvato._t = setTimeout(() => hint.classList.remove('sn-show'), 1500);
+    window.SN_AVVISI.aTempo(hint, 1500, () => hint.classList.remove('sn-show'));
   }
 
   // I due segni del correttore e i segnaposti (#1448) stanno insieme qui e nella chat (#1115): ognuno si spegne da solo.
