@@ -194,8 +194,22 @@ class AvvisiSopraPagina {
     if (!vista || vista.webContents.isDestroyed() || !this.win || this.win.isDestroyed()) return;
     const [W, H] = this.win.getContentSize();
     const w = Math.min(this.misura.w, W);
-    const h = Math.min(this.misura.h, Math.max(0, H - this.alto()));
-    if (!this.stato.carte.length || !w || !h) {
+    const alta = (fondo) => Math.min(this.misura.h, Math.max(0, fondo - this.alto()));
+    // #1288 — la riga per scrivere di Filo spinge la pila sopra di sé; menu e riquadri le stanno sopra: lì si nasconde.
+    const zone = this._zoneInFinestra();
+    const tocca = (z, fondo, h) => z.x < W && z.r > W - w && z.y < fondo && z.b > fondo - h;
+    let fondo = H;
+    for (let giro = 0; giro < 8; giro++) {
+      const sotto = zone.find((z) => z.modo === 'spinge' && tocca(z, fondo, alta(fondo)));
+      if (!sotto) break;
+      fondo = Math.floor(sotto.y) - MARGINE_ZONE;
+    }
+    const h = alta(fondo);
+    const coperta = zone.some((z) => z.modo === 'copre' && tocca(z, fondo, h));
+    // Spinta in su non ci sta più nemmeno una carta: aspetta nascosta, come sotto un menu.
+    const stretta = fondo < H && h < Math.min(this.misura.h, CARTA_MINIMA);
+    this._nascostaDaFilo(!!this.stato.carte.length && !!w && (coperta || stretta));
+    if (!this.stato.carte.length || !w || !h || coperta || stretta) {
       vista.setVisible(false);
       vista.setBounds({ x: 0, y: 0, width: 0, height: 0 });
       this._nascondiSuggerimento();
@@ -203,11 +217,11 @@ class AvvisiSopraPagina {
       this._riserva(0);
       return;
     }
-    vista.setBounds({ x: W - w, y: H - h, width: w, height: h });
+    vista.setBounds({ x: W - w, y: fondo - h, width: w, height: h });
     this._inCima();
     vista.setVisible(true);
     this.altezza = h;
-    this._riserva(h);
+    this._riserva(H - fondo + h);
     const sotto = this._sottoIlVuoto();
     if (sotto) this.vuoto.segui(sotto.webContents);
   }
