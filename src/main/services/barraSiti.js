@@ -87,8 +87,8 @@ async function spostaNellaGriglia(m) {
   if (!v) return { voci, cambiato: false, errore: voci.length ? 'fra le app della home non c\'è questo collegamento' : 'non hai ancora collegamenti fra le app della home' };
   const CH = globalThis.SN_CARTE_HOME;
   const id = (x) => CH.PREFISSO_COLLEGAMENTO + x.id;
-  const v0 = String(m.verso || '').trim().toLowerCase().replace('giù', 'giu');
-  const verso = { inizio: 'cima', fine: 'fondo', ultima: 'fondo' }[v0] || v0 || undefined;
+  // Le parole del verso le capisce la mossa della griglia, la stessa della strada delle carte.
+  const verso = String(m.verso || '').trim() || undefined;
   const rif = m.prima ? (B.trova(voci.filter((x) => x !== v), m.prima) || null) : null;
   const esito = await require('./carteHome').modifica({ tipo: 'sposta', carta: id(v), ...(verso ? { verso } : {}), ...(m.prima ? { prima: rif ? id(rif) : m.prima } : {}) });
   if (esito.errore) return { voci, cambiato: false, errore: esito.errore };
