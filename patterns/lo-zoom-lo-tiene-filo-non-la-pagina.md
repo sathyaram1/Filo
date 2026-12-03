@@ -10,18 +10,35 @@ dove il sito non arriva, o ci arriva solo per chiedere:
   li consegna al preload del frame principale su `filo:zoom-key`. Il preload
   ha una porta sola (`eseguiZoom`) per tasti, barra dei menu, chat e tasto
   destro, e lì sta l'eccezione dell'editor, che scala il foglio.
-- **Rotella e clic centrale** non avevano un gancio nel main fino a Electron 33 (la 44 ha
-  `before-mouse-event`, da provare prima di contarci), quindi
-  si ascoltano nel preload: solo eventi `isTrusted`, sulla finestra in cattura
-  (prima degli script della pagina), e **rimessi** quando il documento cambia
-  radice, perché `document.open` cancella gli ascoltatori della finestra
-  insieme ai suoi (la stessa regola, per tutto Filo:
-  [Un documento riscritto non spegne Filo](un-documento-riscritto-non-spegne-filo.md)). Quello che arriva comunque a Chromium senza che nessuno
-  l'abbia preso esce da `zoom-changed`, e il main lo gira al preload su un
-  canale suo (`filo:zoom-rotella`). Chromium lo segnala anche quando il preload
-  l'ha già preso, e a volte due volte nello stesso istante: il preload lo scarta
-  se ha preso una rotella nell'ultimo secondo, e ne tiene uno per scatto
-  (uno scatto valeva due passi, #686.1 giro 2).
+- **La rotella premuta la vede il main** (`before-mouse-event`, Electron 44: arriva
+  anche dai clic di Playwright, mentre la rotella non ci passa), prima della
+  pagina, e la gira al preload (`filo:zoom-medio`): un sito che annulla le
+  pressioni (`pointerdown`, e con lui `mousedown`) o che in un riquadro riempito
+  da lui ascolta prima di Filo non la spegne più (#686.5, #686.8). Se cade su un
+  link o un campo lo sa solo il documento, che la vede anche lui: le due
+  segnalazioni si appaiano (chi arriva prima decide, l'altra è la stessa
+  pressione), e quella del main da sola aspetta 150 ms e guarda cosa c'è sotto il
+  punto, anche dentro i riquadri. Un gesto `medio` con `lascia` è una pressione
+  vista e lasciata al sito: conta per l'appaiamento.
+- **Ctrl+rotella e pizzico vanno prima al sito, come in Chrome** (decisione
+  dell'owner D65). Filo non li annulla: finita la consegna, se nessuno l'ha
+  annullato (`defaultPrevented`) zooma lui; una mappa o una lavagna che lo
+  annulla se lo tiene. Ctrl +/−/0 e la chat restano sempre all'utente. Uno
+  scatto della rotella (`wheelDeltaY` multiplo di 120) è un passo dei tasti,
+  i delta continui del pizzico si misurano sullo schermo e non in px CSS, che
+  cambiano col livello (`scattoRotella`; prima in giù ogni scatto valeva di più,
+  #686.7). La rotella nella modalità e gli ascoltatori restano nel preload: solo
+  eventi `isTrusted`, sulla finestra in cattura (prima degli script della
+  pagina), e **rimessi** quando il documento cambia radice, perché
+  `document.open` cancella gli ascoltatori della finestra insieme ai suoi (la
+  stessa regola, per tutto Filo:
+  [Un documento riscritto non spegne Filo](un-documento-riscritto-non-spegne-filo.md)).
+  Il Ctrl+rotella che Filo non ha visto e il sito non ha annullato esce da
+  `zoom-changed`, e il main lo gira al preload su un canale suo
+  (`filo:zoom-rotella`). Chromium lo segnala anche quando il preload l'ha già
+  preso, e a volte due volte nello stesso istante: il preload lo scarta se ha
+  visto una rotella nell'ultimo secondo, e ne tiene uno per scatto (uno scatto
+  valeva due passi, #686.1 giro 2).
 - **Nei riquadri incorporati** il preload non zooma e non disegna: passa il
   gesto al main (`filo:zoom-gesto`), che accetta solo gesti di forma nota e
   solo da un sottoframe della stessa scheda, e li gira al frame principale. Lo
