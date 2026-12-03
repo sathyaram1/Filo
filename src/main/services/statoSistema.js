@@ -469,9 +469,9 @@ while ($true) {
     if ($chiavi -ne $schedeViste) {
       $schedeViste = $chiavi
       $fisiche = @{}
-      try { foreach ($a in @(Get-CimInstance -Namespace root/StandardCimv2 -ClassName MSFT_NetAdapter -ErrorAction Stop)) { $fisiche[([string]$a.InterfaceGuid).Trim('{}').ToLower()] = [bool]$a.HardwareInterface } } catch {}
+      try { foreach ($na in @(Get-CimInstance -Namespace root/StandardCimv2 -ClassName MSFT_NetAdapter -ErrorAction Stop)) { $fisiche[([string]$na.InterfaceGuid).Trim('{}').ToLower()] = [bool]$na.HardwareInterface } } catch {}
     }
-    foreach ($s in $schede) { if ($fisiche.ContainsKey($s.id)) { $s.fisica = $fisiche[$s.id] } }
+    foreach ($sk in $schede) { if ($fisiche.ContainsKey($sk.id)) { $sk.fisica = $fisiche[$sk.id] } }
     $rete.schede = $schede
   } catch {}
   if ($infoReti) {
