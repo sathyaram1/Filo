@@ -85,9 +85,14 @@ test('nell\'Editor sul testo selezionato la fila ha grassetto e corsivo, e il cl
   const ids = await iconeDellaFila(menu);
   expect(ids.slice(0, 2)).toEqual(['scrivibile:bold', 'scrivibile:italic']);
   expect(ids.every((id) => id.startsWith('scrivibile:')), 'nessuna azione della pagina intera di partenza').toBe(true);
-  // La fila sta in cima, sopra le voci di sempre, che restano: prima riga della griglia, che apre il menu (#2555).
-  expect(await menu.principale.evaluate((m) => m.firstElementChild.classList.contains('sn-menu-griglia')
-    && m.firstElementChild.firstElementChild.classList.contains('sn-menu-row'))).toBe(true);
+  // La fila sta in cima, sopra le voci di sempre, che restano: prima riga di icone della griglia, che apre il menu
+  // (#2555); sopra di lei solo la riga del nome (#2782).
+  expect(await menu.principale.evaluate((m) => {
+    const g = m.firstElementChild;
+    if (!g || !g.classList.contains('sn-menu-griglia')) return 'la griglia non apre il menu';
+    const prima = [...g.children].find((n) => !n.classList.contains('sn-menu-nome'));
+    return prima && prima.matches('.sn-menu-row:not(.sn-menu-altro)') ? 'fila' : prima && prima.className;
+  })).toBe('fila');
   await expect(menu.voce('Taglia')).toBeVisible();
   await expect(fila.locator('.sn-menu-row-overflow')).toBeVisible();
 
@@ -427,7 +432,7 @@ test('su un filmato e su un audio la fila ha le loro azioni, e in un campo col s
   for (const sel of ['#vid', '#aud']) {
     await page.locator(sel).click({ button: 'right' });
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
-    expect(await iconeDellaFila(menu)).toEqual(['media:playPause', 'media:mute', 'media:speed', 'media:save', 'media:copy', 'media:help']);
+    expect(await iconeDellaFila(menu)).toEqual(['media:playPause', 'media:mute', 'media:speed', 'media:transcribe', 'media:save', 'media:copy', 'media:help']);
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="media:playPause"]')).toHaveAttribute('aria-label', /Riproduci/);
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow')).toBeVisible();
     await page.keyboard.press('Escape');
