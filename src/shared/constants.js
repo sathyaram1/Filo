@@ -3605,6 +3605,8 @@
     opzioniZoomPagina,
     RICERCA_FILO_LIMITI,
     opzioniRicercaFilo,
+    ANTEPRIMA_SCHEDE_LIMITI,
+    ritardoAnteprimaSchede,
     FILO_PARLA_DOWNLOAD_MIN,
     minutiFraDownload,
     nomeRitmoDownload,
