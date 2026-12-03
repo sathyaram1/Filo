@@ -1460,6 +1460,8 @@
     const pulisci = () => {
       for (const n of altroEl.querySelectorAll('.bersaglio')) n.classList.remove('bersaglio');
       altroEl.classList.remove('bersaglio');
+      // I posti di un trascinamento da fuori si vedono finché è sopra la griglia.
+      if (!presa) altroEl.classList.remove('trascina');
     };
     altroEl.addEventListener('dragover', (e) => {
       const b = dove(e);
