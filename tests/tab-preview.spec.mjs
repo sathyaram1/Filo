@@ -279,8 +279,8 @@ test('l\'attesa della prima carta segue le Preferenze avanzate: con zero la cart
   await expect.poll(() => shell.evaluate(async () => (await window.filoShell.message({ type: 'get_settings' }))?.settings?.tabPreview?.ritardoMs), { timeout: 5000 }).toBe(0);
   await pref.locator('#sec-anteprima-attesa').screenshot({ path: 'tests/.shots/anteprima-attesa-preferenze.png' });
 
-  await shell.mouse.move(5, 300);
-  await new Promise((r) => setTimeout(r, 900));
+  // Nessuna carta è stata aperta: questa è la prima, non una «calda» che passa subito comunque.
+  await shell.locator('#tab-new').hover();
   const t0 = Date.now();
   await tab.hover();
   await expect.poll(async () => (await carta(app)).visibile, { timeout: 1000, intervals: [20] }).toBe(true);
