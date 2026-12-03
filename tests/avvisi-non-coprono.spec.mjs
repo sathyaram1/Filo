@@ -96,6 +96,35 @@ test('col menu aperto vicino all’angolo l’avviso non gli copre le ultime voc
   await expect.poll(async () => (await carte(app, vista)).length, { timeout: 5000 }).toBe(1);
 });
 
+// #1719 — nascosto sotto il menu, un avviso con la sua durata aspetta: chiuso il menu c'è ancora, e poi scade da sé.
+test('sotto il menu un avviso che scade aspetta, e chiuso il menu torna e poi scade', async ({ app, shell, openTab, testServer, avvisi }) => {
+  const page = await testServer.openReady(openTab, '<!doctype html><html><body style="margin:0;height:100vh"></body></html>');
+  const g = await finestra(app);
+  await page.mouse.click(Math.floor(g.scheda.width / g.zoom) - 30, Math.floor(g.scheda.height / g.zoom) - 30, { button: 'right' });
+  const menu = menuDi(page);
+  await expect(menu.locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
+  await page.waitForTimeout(300);
+  await shell.evaluate(() => window.filoNotify('Scaricato: report.pdf', { durationSec: 2 }));
+  const vista = await avvisi();
+  // Oltre il doppio della durata col menu aperto: nascosto, non scade.
+  await page.waitForTimeout(4500);
+  await expect(shell.locator('.shell-notif'), 'l’avviso è scaduto mentre il menu lo nascondeva').toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await carte(app, vista)).length, { timeout: 5000 }).toBe(1);
+  await expect(shell.locator('.shell-notif'), 'tornato visibile, l’avviso non scade più').toHaveCount(0, { timeout: 6000 });
+});
+
+// Il respiro sopra la riga per scrivere lo legge anche la home, per il volo delle carte: una fonte sola.
+test('la home legge il respiro della pila sopra la riga per scrivere dalla stessa fonte del main', async ({ app }) => {
+  let home = null;
+  await expect.poll(() => { home = app.windows().find((w) => { try { return w.url().startsWith('filo://newtab'); } catch (_) { return false; } }); return !!home; }, { timeout: 10_000 }).toBe(true);
+  await home.waitForLoadState('domcontentloaded');
+  const nellaHome = await home.evaluate(() => globalThis.SN_AVVISI && globalThis.SN_AVVISI.MARGINE_SOPRA_RIGA);
+  const nelMain = await app.evaluate(() => globalThis.SN_AVVISI && globalThis.SN_AVVISI.MARGINE_SOPRA_RIGA);
+  expect(Number.isFinite(nellaHome)).toBe(true);
+  expect(nellaHome).toBe(nelMain);
+});
+
 // Le zone le dicono solo le pagine di Filo e il menu che Filo ha disegnato: un sito non nasconde gli avvisi di Filo.
 test('un sito che si segna come zona di Filo non nasconde né sposta gli avvisi', async ({ app, shell, openTab, testServer, avvisi }) => {
   // menu-dal-sito: è il sito finto a travestirsi da menu di Filo, nessuno cerca il menu vero.
