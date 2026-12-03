@@ -128,6 +128,53 @@ test('chat: «togli le due ricette» con due strumenti nello stesso turno le tog
   }
 });
 
+test('l\'«Annulla» della chat dopo «Togli per sempre» non dice di riprovare', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await app.evaluate(async () => globalThis.chrome.storage.local.set({
+    savedPages: [
+      { id: 'p1', url: 'https://cucina.example/carbonara', title: 'Ricetta carbonara', favicon: '', thumbnail: '', savedAt: '2026-10-03T10:00:00.000Z' },
+      { id: 'p3', url: 'https://altro.example/', title: 'Altro', favicon: '', thumbnail: '', savedAt: '2026-10-01T10:00:00.000Z' },
+    ],
+    savedPagesTolte: [],
+  }));
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p1' }) }] },
+    ]);
+    const page = await homeChat(app);
+    await chiedi(page, 'togli la carbonara dalle salvate');
+    const annulla = page.locator('.dash-action-btn', { hasText: 'Annulla' });
+    await expect(annulla).toHaveCount(1, { timeout: 20_000 });
+    await app.evaluate(async () => globalThis.SN_SAVED_PAGES.dimentica('p1'));
+    await annulla.click();
+    await page.waitForTimeout(1500);
+    const testi = await page.locator('.dash-action-btn').allTextContents();
+    console.log('DOPO-DIMENTICA', JSON.stringify(testi));
+    await page.screenshot({ path: 'tests/.shots/giro2-annulla-dimenticata.png' });
+    expect(testi.join(' ')).not.toMatch(/riprova/i);
+  } finally {
+    await ripristina(app);
+  }
+});
+
+test('l\'«Annulla» dell\'avviso nella lista dopo che la pagina è già stata rimessa da un\'altra strada', async ({ app, openTab }) => {
+  const qui = await openTab(HOME);
+  await semina(qui, [voce('a', 'https://a.example/', 1), voce('b', 'https://b.example/', 2)]);
+  await scheda(qui, 'a').locator('.sn-card-action').click();
+  await expect(qui.locator('.home-annulla-btn')).toBeVisible();
+  await app.evaluate(async () => globalThis.SN_SAVED_PAGES.rimetti('a'));
+  await expect(scheda(qui, 'a')).toHaveCount(1, { timeout: 5000 });
+  if (await qui.locator('.home-annulla-btn').count()) {
+    await qui.locator('.home-annulla-btn').click();
+    await qui.waitForTimeout(1000);
+  }
+  const toast = await qui.locator('.sn-toast, .home-annulla').allTextContents();
+  console.log('TOAST-LISTA', JSON.stringify(toast));
+  await qui.screenshot({ path: 'tests/.shots/giro2-annulla-lista.png' });
+  expect(toast.join(' ')).not.toMatch(/riprova|non riuscit/i);
+  expect((await stato(app)).lista).toEqual(['a', 'b']);
+});
+
 test('tolta, risalvata e ritolta: fra le tolte compare una volta sola', async ({ app, openTab }) => {
   const home = await openTab(HOME);
   await semina(home, []);
