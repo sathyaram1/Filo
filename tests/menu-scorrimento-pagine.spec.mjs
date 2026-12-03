@@ -64,7 +64,11 @@ const scorsa = (page) => page.evaluate(() => {
   const chi = document.querySelector('[data-scorre-prova]');
   return chi.scrollTop - Number(chi.dataset.scorreDa);
 });
-const scorriAncora = (page) => page.evaluate(() => window.__scorri(200));
+// Lo scorrimento dell'utente ha un gesto davanti, la rotella: quello senza gesto non chiude niente (#2798.1).
+const scorriAncora = (page) => page.evaluate(() => {
+  document.querySelector('[data-scorre-prova]').dispatchEvent(new WheelEvent('wheel', { deltaY: 200, bubbles: true }));
+  window.__scorri(200);
+});
 
 // Il menu resta dopo lo scorrimento dell'apertura, e se ne va a quello dopo.
 async function restaPoiSiChiude(page, menu) {
