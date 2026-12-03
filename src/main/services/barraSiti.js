@@ -97,14 +97,16 @@ async function daChat(action) {
     const ripiegata = tipo === 'ripiega';
     return { executed: true, kept: false, output: { chat: ripiegata ? 'ripiegata' : 'aperta' }, impostazioni: { chatRipiegata: ripiegata } };
   }
-  const esito = await modifica(B.mossaDaChat(a));
+  const mossa = B.mossaDaChat(a);
+  const esito = tipo === 'sposta' ? await spostaNellaGriglia(mossa) : await modifica(mossa);
   const voci = B.descrivi(esito.voci);
   if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, voci } };
   return {
     executed: true,
     kept: true,
     output: { voci, ...(esito.voce ? { voce: esito.voce.nome } : {}), ...(esito.gia ? { gia: true } : {}), ...(esito.cambiato ? {} : { invariata: true }) },
-    ...(esito.cambiato ? { cambiate: esito.voci } : {}),
+    ...(esito.cambiato && tipo !== 'sposta' ? { cambiate: esito.voci } : {}),
+    ...(esito.carte ? { carte: esito.carte } : {}),
   };
 }
 
