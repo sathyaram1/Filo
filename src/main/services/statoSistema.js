@@ -464,6 +464,14 @@ while ($true) {
       try { $gw = @($n.GetIPProperties().GatewayAddresses | Where-Object { $_.Address -and -not $_.Address.Equals([System.Net.IPAddress]::Any) -and -not $_.Address.Equals([System.Net.IPAddress]::IPv6Any) }).Count } catch {}
       $null = $schede.Add([ordered]@{ id = ([string]$n.Id).Trim('{}').ToLower(); tipo = [string]$n.NetworkInterfaceType; gateway = ($gw -gt 0) })
     }
+    # Scheda fisica o virtuale (una VPN su TAP si dice Ethernet): lo dice MSFT_NetAdapter, riletto solo quando cambiano le schede.
+    $chiavi = (@($schede | ForEach-Object { $_.id }) | Sort-Object) -join ','
+    if ($chiavi -ne $schedeViste) {
+      $schedeViste = $chiavi
+      $fisiche = @{}
+      try { foreach ($a in @(Get-CimInstance -Namespace root/StandardCimv2 -ClassName MSFT_NetAdapter -ErrorAction Stop)) { $fisiche[([string]$a.InterfaceGuid).Trim('{}').ToLower()] = [bool]$a.HardwareInterface } } catch {}
+    }
+    foreach ($s in $schede) { if ($fisiche.ContainsKey($s.id)) { $s.fisica = $fisiche[$s.id] } }
     $rete.schede = $schede
   } catch {}
   if ($infoReti) {
