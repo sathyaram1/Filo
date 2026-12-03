@@ -1979,7 +1979,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-send[data-modo="aspetta"]::before {
   content: ''; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%;
   border: 2px solid color-mix(in srgb, currentColor 35%, transparent); border-top-color: currentColor;
-  animation: sn-rinomina-gira calc(0.8s * var(--sn-motion, 1)) linear infinite;
+  animation: sn-rinomina-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 /* #870.1 — una carta della home trascinata in chat: il titolo in grassetto, il contenuto al passaggio. */
 .dash-rif { position: relative; }
