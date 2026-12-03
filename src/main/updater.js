@@ -691,14 +691,18 @@ function scaricamentoFallito() {
 // La home disegna la carta «Installa» con quello che sta succedendo alla sua versione: lo stato vive qui.
 function conStatoAggiornamento(lista) {
   const allApertura = R.piano(dip.piattaforma(), stato.modo).allAvvio;
+  // «Annulla» finché l'installazione chiesta con «Installa» non è partita (#786.1).
+  const annulla = annullabile() ? { annullabile: true } : {};
   return (lista || []).map((n) => {
-    if (!n || !n.action || n.action.tipo !== TIPO_DISPONIBILE) return n;
+    if (!n || !n.action) return n;
     const v = n.action.versione;
+    if (n.action.tipo === PRONTO.tipo) return annulla.annullabile && v === (stato.pronta || stato.chiesta) ? { ...n, aggiornamento: annulla } : n;
+    if (n.action.tipo !== TIPO_DISPONIBILE) return n;
     // Spenta a metà di uno scaricamento partito da solo, la versione non si installa: la carta chiede «Installa».
     let aggiornamento = null;
     if (siInstalla() && stato.scaricamento && stato.scaricamento.versione === v) {
-      aggiornamento = { percento: stato.scaricamento.percento, ...(allApertura ? { allApertura: true } : {}) };
-    } else if (siInstalla() && stato.pronta === v) aggiornamento = { pronta: true, ...(allApertura ? { allApertura: true } : {}) };
+      aggiornamento = { percento: stato.scaricamento.percento, ...(allApertura ? { allApertura: true } : {}), ...annulla };
+    } else if (siInstalla() && stato.pronta === v) aggiornamento = { pronta: true, ...(allApertura ? { allApertura: true } : {}), ...annulla };
     else if (stato.errore) aggiornamento = { errore: stato.errore };
     return aggiornamento ? { ...n, aggiornamento } : n;
   });
