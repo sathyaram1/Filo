@@ -1261,10 +1261,11 @@ export async function deliver(t, intent, data, opts) {
 const ESITO_PERSO = 'consegna_esito_perso';
 function esitoPersoSulServer(body) { return String((body && body.reason) || '') === ESITO_PERSO; }
 
-// Accanto ai pezzi della consegna; nelle prove in processo solo se data, che due prove con la stessa impronta non si tocchino.
+// Accanto ai pezzi della consegna. Nelle prove sul progetto stesso solo se data: due prove con la stessa impronta non
+// si toccano; il comando vero lanciato da una prova su una sua cartella la ha.
 function memoriaIgnote(o) {
   if (o.memoriaIgnote !== undefined) return o.memoriaIgnote || '';
-  return process.env.NODE_TEST_CONTEXT && !process.env.FILO_REPO_ROOT ? '' : fileConsegneIgnote(ROOT);
+  return process.env.NODE_TEST_CONTEXT && ROOT === resolve(fileURLToPath(new URL('..', import.meta.url))) ? '' : fileConsegneIgnote(ROOT);
 }
 
 // Dopo i ritentativi lampo di call(), una consegna dall'esito ignoto o fermata da GitHub si richiede con queste pause
