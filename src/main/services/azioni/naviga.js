@@ -142,7 +142,7 @@ async function azioneTogliSalvata(action) {
   const SavedPages = globalThis.SN_SAVED_PAGES;
   const id = String(action.id ?? '').trim();
   if (siVero(action.rimetti)) {
-    const voce = (await SavedPages.listaTolte()).find((p) => p.id === id);
+    const voce = (await SavedPages.listaTolte()).find((p) => p.id === id) || (await SavedPages.list()).find((p) => p.id === id);
     if (!voce) return { executed: false, kept: true, output: { rimessa: false, trovata: false } };
     const r = await SavedPages.rimetti(id);
     const fatta = !!r.entry || !!r.gia;
