@@ -448,9 +448,32 @@ function template(piattaforma, { registrando = false, aFuoco = contenutoAFuoco }
 
   const barra = [menuFilo, menuSchede, menuModifica, menuVista, menuFinestra, menuAiuto];
   for (const m of barra) {
-    for (const v of m.submenu || []) if (v.accelerator && typeof v.click === 'function') v.click = oRegistra(v.accelerator, v.click, MAC);
+    for (const v of m.submenu || []) if (v.accelerator && typeof v.click === 'function') v.click = oRegistra(v.accelerator, v.click, MAC, aFuoco);
+    if (MAC && registrando) m.submenu = m.submenu.map((v) => (RUOLI_COL_TASTO[v.role] ? senzaRuolo(v, aFuoco) : v));
   }
   return barra;
+}
+
+// La barra giusta per il momento: su Mac, mentre una pagina di Filo registra una combinazione, quella senza role.
+let barraInAscolto = false;
+function installaBarra(registrando) {
+  const { Menu } = require('electron');
+  barraInAscolto = registrando;
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template(undefined, { registrando })));
+  seguiAiuto();
+}
+function registrazioneCambiata(registrando) {
+  if (process.platform !== 'darwin' || registrando === barraInAscolto) return;
+  try { installaBarra(registrando); } catch (e) { console.warn('[Filo] barra dei menu non rifatta', e && e.message); }
+}
+
+// L'Aiuto spento (#841) non resta nel menu: la voce segue l'interruttore, anche nella barra rifatta.
+let ultimeImpostazioni = null;
+function seguiAiuto(s = ultimeImpostazioni) {
+  ultimeImpostazioni = s;
+  if (!s) return;
+  const voce = require('electron').Menu.getApplicationMenu()?.getMenuItemById('assistente-laterale');
+  if (voce) voce.visible = require('./services/interruttoreAiuto').acceso(s);
 }
 
 // Da chiamare una volta sola, dopo `app.whenReady()`.
