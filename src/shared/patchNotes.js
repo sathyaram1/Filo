@@ -19,6 +19,7 @@
         { testo: 'Quando rimetti le scorciatoie di serie, Filo dice per ognuna se è tornata com\'era o perché resta dov\'è. Nelle Preferenze il primo clic su un\'altra scorciatoia funziona subito, e Ctrl+Invio resta all\'invio dei messaggi nelle pagine di Filo.', segnalazione: 1265 },
         { testo: 'Cercando o riprendendo una chat vecchia con una parola corta come Mac, C o Ben trovi quella che ne parla, non una con «macchina» o «bene». Filo si ricorda da solo di una conversazione vecchia anche quando l’argomento torna in più chat. Una conversazione nascosta si cancella per sempre dal suo tasto destro, e la voce che cancella ora si chiama «Cancella la conversazione per sempre».', segnalazione: [1295, 1301] },
         { testo: 'I siti e i programmi che aggiungi alla home stanno fra le app in alto a destra, insieme a quelle di Filo: li sposti, li metti nel «+», li rinomini o li elimini come le altre, e ne aggiungi uno trascinandoci una scheda o col tasto destro sul «+». La fila di icone sopra la chat non c\'è più.', segnalazione: 2711 },
+        { testo: 'Anche dopo aver chiuso e riaperto Filo, Ctrl+Shift+T ti ridà la scheda che hai perso, non una che è già tornata. Le schede chiuse tutte insieme tornano nel loro ordine.', segnalazione: 1476 },
       ],
     },
     {

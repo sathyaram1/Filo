@@ -29,6 +29,22 @@ function daArchivio(e) {
   };
 }
 
+// Il segno che una voce d'archivio è tornata, scritto sulla voce stessa: dopo un riavvio la discesa non la ridà
+// (#1476.3). Una nuova chiusura fa una voce nuova, senza segno.
+const segnoTornata = (adesso = Date.now()) => ({ riapertaAt: new Date(adesso).toISOString() });
+const tornataSulDisco = (v) => Date.parse(v && v.riapertaAt) > 0;
+
+// Il posto di una scheda che si chiude, contate solo quelle che restano: una chiusura in blocco ricorda i posti come
+// tante chiusure una alla volta, e le riaperture a ritroso rimettono la fila com'era (#1476.4).
+function posto(fila, scheda, inUscita) {
+  let n = 0;
+  for (const t of fila) {
+    if (t === scheda) return n;
+    if (!inUscita(t)) n += 1;
+  }
+  return -1;
+}
+
 function crea({ tetto = TETTO } = {}) {
   const pila = [];
   // Gli id d'archivio già riaperti, da qualunque porta: la discesa nell'archivio non li ripropone.
@@ -100,7 +116,7 @@ function crea({ tetto = TETTO } = {}) {
     let scelta = null;
     let quando = -Infinity;
     for (const v of Array.isArray(voci) ? voci : []) {
-      if (!v || typeof v.id !== 'string' || riaperte.has(v.id) || v.urlTagliato || !riapribile(v.url)) continue;
+      if (!v || typeof v.id !== 'string' || riaperte.has(v.id) || tornataSulDisco(v) || v.urlTagliato || !riapribile(v.url)) continue;
       if (suonata && !(Date.parse(v.audioAt) > 0)) continue;
       const t = Date.parse(suonata ? v.audioAt : v.closedAt);
       const c = Number.isFinite(t) ? t : -Infinity;
@@ -123,4 +139,4 @@ function crea({ tetto = TETTO } = {}) {
   };
 }
 
-module.exports = { crea, daRicordare, daArchivio, TETTO };
+module.exports = { crea, daRicordare, daArchivio, posto, segnoTornata, TETTO };

@@ -1640,7 +1640,10 @@ class TabManager {
 
   // Prima che la scheda esca dalla fila: il suo posto e la sua cronologia servono a riaprirla com'era.
   _ricordaChiusa(tab) {
-    if (!tab || tab._passaggio) return null;
+    if (!tab) return null;
+    const indice = SchedeChiuse.posto(this.tabs, tab, (t) => t._inUscita);
+    tab._inUscita = true;
+    if (tab._passaggio) return null;
     const url = typeof tab.url === 'string' ? tab.url : '';
     let storia = null;
     try { storia = Storia.conserva(tab.storia, this._vociDellaVista(tab), 'stessa', url); } catch (_) {}
@@ -1649,7 +1652,7 @@ class TabManager {
     try { zoom = tab.view.webContents.getZoomLevel() || null; } catch (_) {}
     return this._pilaChiuse().ricorda({
       url,
-      indice: this.tabs.indexOf(tab),
+      indice,
       storia,
       zoom,
       scroll: letturaNota(tab),
@@ -1851,7 +1854,11 @@ class TabManager {
     try { this.tornata(await A.ultimaPer(url)); } catch (_) {}
   }
 
+  // Ogni strada che riporta una voce d'archivio passa di qui: il segno sul disco tiene la scelta oltre il riavvio.
   _contaTornata(e) {
+    if (e && typeof e.id === 'string') {
+      try { Promise.resolve(globalThis.SN_ARCHIVED_TABS?.update(e.id, SchedeChiuse.segnoTornata())).catch(() => {}); } catch (_) {}
+    }
     ContatoriFinestra.misura('riapertaDallArchivio', e);
     try { globalThis.SN_CONTATORI_MAIN?.riaperta(e, { incognito: false }); } catch (_) {}
   }
