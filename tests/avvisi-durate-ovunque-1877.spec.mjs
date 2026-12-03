@@ -43,7 +43,7 @@ test('Sicurezza: con la durata a 20 «Salvato» resta oltre i suoi 1,5 s, e le c
   await page.waitForTimeout(3000);
   await expect(hint, 'con 20 s di durata «Salvato» c’è ancora dopo 3 s').toHaveClass(/sn-show/);
 
-  // Con le conferme brevi a 1 s se ne va subito, e col puntatore sopra resta.
+  // Con le conferme brevi a 1 s se ne va subito.
   await notifiche(shell, { durationSec: 20, breviSec: 1, pulsanteSec: null });
   await expect.poll(() => page.evaluate(() => window.SN_AVVISI.durata(1500))).toBe(1000);
   await page.locator(scelta === '#fp-mode-privacy' ? '#fp-mode-default' : '#fp-mode-privacy').check({ force: true });
