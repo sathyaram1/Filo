@@ -3045,7 +3045,7 @@
   // Una regola sola per riga, dettaglio e «Dichiara fidato com'è» (#2258); un lavoro in coda non ha iter (progress null).
   function fermoRestaLocale(fb, progress = fb && statoLeggibile(fb) ? MR.workProgress(fb) : null) {
     if (!fb || (progress && progress.active)) return null;
-    const fermo = MR.restaLocale(fb, { lavoriServer: !!(mgLavoriServer && mgLavoriServer.checked) });
+    const fermo = MR.restaLocale(conSegnoLocale(fb), { lavoriServer: !!(mgLavoriServer && mgLavoriServer.checked) });
     if (!fermo || MR.domandeBloccantiDi(fb).includes(MR.aspettaDomanda(fb)) || (ATT && ATT.aspettaAncora(fb, trovaAtteso))) return null;
     return fermo;
   }
