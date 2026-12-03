@@ -263,7 +263,11 @@ function scaricaVerificata(u) {
     rifiuta(info);
     return Promise.reject(new Error('versione rifiutata: il numero non è quello della sua etichetta'));
   }
-  return u.downloadUpdate();
+  // Il gettone ferma lo scaricamento quando l'utente annulla il suo «Installa» (#786.1).
+  let gettone;
+  try { gettone = new (require('electron-updater').CancellationToken)(); } catch (_) { gettone = undefined; }
+  stato.gettone = gettone || null;
+  return u.downloadUpdate(gettone);
 }
 
 // Oltre alla riga di log, il conto dei contatori anonimi (#1466): il solo segnale che arriva al server.
