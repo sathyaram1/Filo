@@ -1009,6 +1009,7 @@
   }
 
   function vociAltro(v, dove, b) {
+    if (v.collegamento) return vociCollegamento(v, dove, b);
     const menu = [];
     if (v.tasto) menu.push({ etichetta: etichettaUso(v), fai: () => usaTasto(v.id, b) });
     else if (v.url) menu.push({ etichetta: `Apri ${v.titolo}`, fai: () => apri(v.url) });
