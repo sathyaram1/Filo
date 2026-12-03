@@ -211,16 +211,19 @@ async function spiaIn(app, id) {
 // #430.2 — chi spegne l'anteprima non la vuole: niente foto (le pagine della banca), niente lavoro sotto (un PC lento).
 test('con l\'anteprima spenta Filo non fotografa le schede né le segue, butta le foto, e riaccesa riparte', async ({ app, shell, testServer }) => {
   const dietroUrl = testServer.html(pagina('#10a020', 'Dietro'));
+  const chiusa = await apri(app, shell, testServer.html(pagina('#e0c010', 'Chiusa')));
+  await guardata();
   const rossa = await apri(app, shell, testServer.html(pagina('#e01010', 'Rossa')));
+  await haFoto(app, chiusa);
+  await shell.evaluate((id) => window.filoShell.tabs.close(id), chiusa);
   await guardata();
   const bluUrl = testServer.html(pagina('#1030e0', 'Blu', `<a id="vai" href="${dietroUrl}">link</a>`));
   const blu = await apri(app, shell, bluUrl);
   await haFoto(app, rossa);
-  expect((await memoria(app)).foto).toBeGreaterThan(0);
+  await expect.poll(async () => (await memoria(app)).chiuse, { timeout: 5000 }).toBeGreaterThan(0);
 
   await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { tabPreview: { enabled: false } } }));
-  await expect.poll(async () => (await memoria(app)).foto, { timeout: 5000 }).toBe(0);
-  expect(await memoria(app)).toEqual({ foto: 0, chiuse: 0, nellaCarta: 0 });
+  await expect.poll(async () => memoria(app), { timeout: 5000 }).toEqual({ foto: 0, chiuse: 0 });
 
   // Un link aperto dietro col Ctrl: nessuna foto, nessuna spia nella pagina, non tenuta sveglia.
   const page = app.windows().find((w) => w.url() === bluUrl);
