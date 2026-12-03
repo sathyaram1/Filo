@@ -921,6 +921,13 @@
     const result = [];
     for (const t of list) {
       if (t.paused) { result.push(t); continue; }
+      // Suonava già prima che `suonaDa` esistesse: una sveglia che si ripete ha `endsAt` sulla volta dopo, quindi
+      // il suo inizio si fissa adesso, una volta sola, o la suoneria non si calmerebbe mai (#1877.6).
+      if (t.ringing && !t.suonaDa) {
+        result.push({ ...t, suonaDa: isRecurring(t) ? new Date(now).toISOString() : t.endsAt });
+        changed = true;
+        continue;
+      }
       const expired = new Date(t.endsAt).getTime() <= now;
       if (!expired) { result.push(t); continue; }
       // `suonaDa`: quando ha cominciato a suonare. Da lì la suoneria si calma (src/shared/suoneriaTempi.js), e una
