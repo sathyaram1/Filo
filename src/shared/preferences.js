@@ -2148,20 +2148,21 @@
       },
     },
     {
-      scrive: ['notifications.soundEnabled', 'notifications.sound'],
-      aiuto: 'true | false | "standard" | "delicata" | "urgente" | "carillon" (suono degli avvisi della barra; un tono lo accende con quel tono)',
+      scrive: ['notifications.soundEnabled', 'notifications.sound', 'notifications.soundVolume'],
+      aiuto: 'true | false | "standard" | "delicata" | "urgente" | "carillon" | "campanello" (suono degli avvisi della barra; un tono lo accende con quel tono; acceso col volume a zero lo riporta udibile)',
       costo: 1,
       keys: ['suono_notifiche', 'suono notifiche', 'suono delle notifiche', 'suono notifica', 'suono della notifica',
         'suono avvisi', 'suono degli avvisi', 'tono notifiche', 'notifications.sound'],
       // Un sì/no lo accende o lo spegne; un tono lo accende con quel tono.
-      build(v) {
+      build(v, attuali) {
         const tone = tonoDa(v);
-        if (tone) {
-          return { partial: { notifications: { soundEnabled: true, sound: tone } }, label: `Suono degli avvisi → ${TONI_ETICHETTE[tone]}` };
-        }
-        const b = parsePrefBool(v);
+        const b = tone ? true : parsePrefBool(v);
         if (b === null) return null;
-        return { partial: { notifications: { soundEnabled: b } }, label: `Suono degli avvisi → ${b ? 'acceso' : 'spento'}` };
+        const n = attuali && attuali.notifications;
+        const alza = b ? volumeUdibile(n && n.soundVolume, global.SN_CONST.DEFAULT_SETTINGS.notifications.soundVolume) : null;
+        const notifications = { soundEnabled: b, ...(tone ? { sound: tone } : {}), ...(alza ? { soundVolume: alza.volume } : {}) };
+        const cosa = tone ? TONI_ETICHETTE[tone] : (b ? 'acceso' : 'spento');
+        return { partial: { notifications }, label: `Suono degli avvisi → ${cosa}${alza ? alza.frase : ''}` };
       },
     },
     // Il suono degli avvisi nasce spento: un volume sopra zero senza accenderlo prometterebbe un suono che non si sente.
