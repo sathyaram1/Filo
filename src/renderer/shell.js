@@ -2655,43 +2655,45 @@
         ? [{ label: 'Riprova', fn: () => riprovaDownload(r.id) }] : []), rimuovi];
     }
 
-    // #950 — il tasto destro su un file del pannello: le azioni della pagina Scaricamenti, compreso il nome
-    // sensato, a icone nel menu di Filo come il resto del tasto destro (#2555.4): è una finestra sopra la pagina.
+    // #950 — il tasto destro su un file del pannello: le azioni della sua riga in ogni stato (#2555.7) e, a file
+    // arrivato, il nome sensato, a icone nel menu di Filo (#2555.4): è una finestra sopra la pagina.
     // «Dai un nome sensato» porta alla pagina col riquadro aperto: nel pannello non c'è posto per casella ed esito.
     // `giro` scarta la scelta di un menu di prima, e quella di un tasto destro superato mentre si chiedeva lo stato.
     const menuRiga = { giro: 0, voci: [] };
     async function apriMenuRiga(riga, x, y) {
       const giro = ++menuRiga.giro;
       menuRiga.voci = [];
-      // La riga resta in pagina mentre il record cambia (nome nuovo, file sparito): conta quello di adesso.
+      // La riga resta in pagina mentre il record cambia (nome nuovo, file sparito, scaricamento finito): conta quello di adesso.
       const r = dls.get(riga.id) || riga;
-      const voci = [];
-      if (!r.missing) voci.push(['Apri file', () => openDownloadFile(r.id)]);
-      voci.push(['Apri cartella', () => openDownloadFolder(r.id)]);
+      const apri = r.state === 'completed' && !r.missing ? domandeApri.get(r.id) : null;
+      const voci = azioniRiga(r, apri);
+      const nome = [];
       const N = window.SN_NOMI_FILE;
-      if (!r.missing && !r.exe && N && N.tipoDi(r.filename)) {
+      if (r.state === 'completed' && !apri && !r.missing && !r.exe && N && N.tipoDi(r.filename)) {
         let disp = false;
         try { disp = !!((await api.message({ type: 'file_nome_stato' })) || {}).disponibile; } catch (_) { disp = false; }
         if (disp) {
-          voci.push(['Dai un nome sensato', () => {
+          nome.push({ label: 'Dai un nome sensato', fn: () => {
             api.tabs.open(`filo://downloads/downloads.html?rinomina=${encodeURIComponent(r.id)}`);
             closePanel();
-          }]);
+          } });
         }
       }
-      if (!r.missing && r.nomeOriginale) {
-        voci.push(['Rimetti il nome di prima', () => api.downloads.rimettiNome(r.id).then((res) => {
+      if (r.state === 'completed' && !apri && !r.missing && r.nomeOriginale) {
+        nome.push({ label: 'Rimetti il nome di prima', fn: () => api.downloads.rimettiNome(r.id).then((res) => {
           avvisiRiga.set(r.id, res && res.ok
             ? (res.cambiato ? `Il nome di prima era occupato: ora è «${res.nome}»` : `Nome di prima rimesso: ${res.nome}`)
             : ((res && res.frase) || 'Non sono riuscito a rimettere il nome di prima'));
           if (panelOpen) renderPanel();
-        }).catch(() => {})]);
+        }).catch(() => {}) });
       }
-      voci.push(['Rimuovi', () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {})]);
+      // Il nome prima di «Rimuovi», che resta in fondo.
+      if (nome.length) voci.splice(voci.length - 1, 0, ...nome);
       if (giro !== menuRiga.giro || !panelOpen) return;
       menuRiga.voci = voci;
-      api.popupMenu([{ type: 'griglia' }, ...voci.map(([label], i) => ({ label, action: `dl-riga:${giro}:${i}` }))],
-        Math.round(x), Math.round(y));
+      api.popupMenu([{ type: 'griglia', oggetto: 'scaricamento' }, ...voci.map((a, i) => ({
+        label: a.label, action: `dl-riga:${giro}:${i}`, ...(a.verbo ? { verbo: a.verbo } : {}), ...(a.si && !siArmato() ? { disabled: true } : {}),
+      }))], Math.round(x), Math.round(y));
     }
     if (api.onMenuAction) {
       api.onMenuAction((action) => {
@@ -2699,7 +2701,7 @@
         if (!m || Number(m[1]) !== menuRiga.giro) return;
         const voce = menuRiga.voci[Number(m[2])];
         menuRiga.voci = [];
-        if (voce) voce[1]();
+        if (voce) voce.fn();
       });
     }
 
