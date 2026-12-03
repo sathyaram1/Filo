@@ -120,7 +120,8 @@ test('sulla pagina d\'errore la voce del menu mette da parte il sito non caricat
   expect(await salvate(app)).toEqual([url]);
 });
 
-test('tre Alt+S a mezzo secondo salvano e chiudono tre schede', async ({ app, openTab, testServer }) => {
+for (const [nome, passoMs] of [['a mezzo secondo', 500], ['quasi insieme', 120]]) {
+test(`tre Alt+S ${nome} salvano e chiudono tre schede`, async ({ app, openTab, testServer }) => {
   const indirizzi = [];
   for (const t of ['Uno', 'Due', 'Tre']) {
     const html = `<!doctype html><html><head><title>${t}</title></head><body style="margin:0;height:100vh"><h1>${t}</h1></body></html>`;
