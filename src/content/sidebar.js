@@ -867,9 +867,7 @@
       ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
   }
-  function testoRiferimenti(riferimenti) {
-    return riferimenti.map((r) => `Riferimento «${r.titolo}», trascinato dall'utente nella chat:\n${r.testo}`).join('\n\n');
-  }
+  const testoRiferimenti = (riferimenti) => global.SN_RIFERIMENTI_CHAT.perIlModello(riferimenti);
   // Il gettone del riferimento: il titolo in grassetto, e il contenuto in un riquadro all'hover o al fuoco.
   function gettoneRiferimento(r) {
     const v = document.createElement('span');
