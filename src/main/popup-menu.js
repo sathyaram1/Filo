@@ -823,6 +823,7 @@ html,body{background:transparent;overflow:hidden;height:100%}
 .cella .lbl[hidden]{display:none}
 .cella.con-varianti::after{content:'';position:absolute;right:4px;bottom:4px;width:3px;height:3px;border-radius:50%;background:var(--muted)}
 .nome{padding:6px 12px 4px;min-height:${RIGA_NOME_H - 6}px;font-size:12px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nome.riposo{color:var(--muted)}
 .info{padding:5px 14px;border-top:1px solid var(--border)}`;
 }
 
