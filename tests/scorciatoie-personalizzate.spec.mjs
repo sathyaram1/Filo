@@ -11,7 +11,7 @@ import { paginaDellAiuto, statoDi } from './helpers/riquadri.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { apriImpostazioni, strumentiSalvati } from './helpers/strumentiEditor.mjs';
+import { EDITOR, apriDocConStrumenti, apriImpostazioni, seminaStrumenti, strumentiSalvati } from './helpers/strumentiEditor.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(APP_ROOT, 'tests', '.shots');
