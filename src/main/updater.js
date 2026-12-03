@@ -563,6 +563,54 @@ async function installaAggiornamento() {
   return { ok: true, versione, stato: stato.pronta ? 'pronta' : 'scarica' };
 }
 
+// ── «Annulla» (#786.1): dalla carta e dalla chat, finché l'installazione non è partita ──
+
+// Si annulla solo un «Installa» dell'utente: con l'installazione automatica accesa non c'è una sua richiesta da togliere.
+function annullabile() {
+  return !stato.automatici && (stato.chiesto || !!stato.chiesta) && !riavvioInCorso;
+}
+
+// Ferma lo scaricamento, toglie la richiesta (anche quella salvata per i riavvii) e la carta torna a proporre «Installa».
+// Una versione già scaricata resta in cache: un «Installa» dopo non la riscarica.
+async function annullaInstallazione() {
+  if (!updater) return { ok: false, error: 'Questa copia di Filo non si aggiorna da sé: non c\'è niente da annullare.' };
+  if (!annullabile()) {
+    return { ok: true, annullato: false, stato: riavvioInCorso ? 'partita' : stato.automatici ? 'automatici' : 'niente' };
+  }
+  const versione = stato.versioneTrovata || stato.pronta || stato.chiesta;
+  stato.chiesto = false;
+  stato.errore = null;
+  const g = stato.gettone;
+  stato.gettone = null;
+  if (stato.scaricamento) {
+    stato.annullato = true;
+    try { if (g && typeof g.cancel === 'function') g.cancel(); } catch (_) {}
+    stato.scaricamento = null;
+    if (stato.fase === 'scarica') { stato.fase = 'fermo'; stato.percentuale = null; }
+  }
+  regola();
+  await dimenticaRichiesta();
+  await ripropostaInstalla(versione);
+  contaAggiornamento('installazione_annullata', String(versione || '?'));
+  stato.annuncia();
+  return { ok: true, annullato: true, versione: versione || null };
+}
+
+// La carta pronta di una versione chiesta lascia il posto alla carta «Installa» della stessa versione.
+function ripropostaInstalla(versione) {
+  if (!versione) return Promise.resolve();
+  return inFila(async () => {
+    const FiloMem = globalThis.SN_FILO_MEMORY;
+    if (!FiloMem?.listNotifications) return;
+    let disponibile = false;
+    for (const n of await FiloMem.listNotifications()) {
+      if (n.action?.tipo === PRONTO.tipo && n.action.versione === versione) await FiloMem.dismissNotification(n.id);
+      if (n.action?.tipo === TIPO_DISPONIBILE && n.action.versione === versione) disponibile = true;
+    }
+    if (!disponibile) await FiloMem.addNotification({ kind: 'info', action: { tipo: TIPO_DISPONIBILE, versione }, text: testoDisponibile(versione) });
+  });
+}
+
 // Dopo un riavvio la carta c'è ancora ma il controllo di questa sessione può non essere finito.
 async function trova() {
   if (stato.versioneTrovata || stato.pronta) return true;
