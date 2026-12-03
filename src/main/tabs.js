@@ -5193,6 +5193,7 @@ class TabManager {
   // una scheda vuota.
   async restoreSession() {
     if (this.incognito) return false; // incognito: nessuna sessione da ripristinare
+    await this._preferenzaAnteprime;
     const t0 = Date.now();
     const contatori = globalThis.SN_CONTATORI_MAIN;
     let letturaFallita = false;
