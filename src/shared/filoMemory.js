@@ -921,18 +921,21 @@
       if (t.paused) { result.push(t); continue; }
       const expired = new Date(t.endsAt).getTime() <= now;
       if (!expired) { result.push(t); continue; }
-      if (t.ringing) {
+      // `suonaDa`: quando ha cominciato a suonare. Da lì la suoneria si calma (src/shared/suoneriaTempi.js), e una
+      // sveglia che si ripete ha già `endsAt` sulla volta dopo.
+      if (t.ringing && !(isRecurring(t) && t.suonaDa)) {
         // Già ringing: resta in lista, e la cache non si invalida ogni secondo.
         result.push(t);
       } else if (isRecurring(t)) {
-        // Sveglia RICORRENTE: suona e non si consuma, `endsAt` va già all'occorrenza dopo.
-        // Se non è calcolabile si comporta come una sveglia normale.
+        // Sveglia RICORRENTE: suona e non si consuma, `endsAt` va già all'occorrenza dopo. Non fermata ieri, oggi
+        // ricomincia da capo. Se non è calcolabile si comporta come una sveglia normale.
         const next = nextAlarmOccurrence(t, now);
-        result.push(next ? { ...t, ringing: true, endsAt: new Date(next).toISOString() } : { ...t, ringing: true });
+        const suonaDa = t.endsAt;
+        result.push(next ? { ...t, ringing: true, suonaDa, endsAt: new Date(next).toISOString() } : { ...t, ringing: true, suonaDa });
         changed = true;
       } else {
         // Prima volta che scade: passa a ringing e invalida la cache.
-        result.push({ ...t, ringing: true });
+        result.push({ ...t, ringing: true, suonaDa: t.endsAt });
         changed = true;
       }
     }
