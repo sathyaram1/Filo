@@ -414,6 +414,13 @@ test('#2711 tanti collegamenti: quelli che non stanno nella griglia sono tutti n
   await expect(page.locator('#altroFuori .dash-altro-app[aria-label="Sito 39"]')).toBeVisible();
   await page.locator('#altroPiu').click();
 
+  // A griglia piena un sito nuovo va nel «+» chiuso: l'avviso dice dove, o il gesto sembrerebbe non riuscito.
+  await page.locator('#altroPiu').click({ button: 'right' });
+  await menuDi(page).scegli('Aggiungi sito');
+  await page.locator('.dash-collegamento-campo input').fill('youtube.com');
+  await page.locator('.dash-collegamento-campo input').press('Enter');
+  await expect(page.locator('#dashFlash')).toContainText('youtube.com è nel «+»');
+
   // Canc sull'app col fuoco la mette nel «+», come ogni app: non la cancella.
   await collegamento(page, 'Sito 0').focus();
   await page.keyboard.press('Delete');
