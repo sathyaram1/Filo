@@ -408,7 +408,7 @@
   let scorsoDopo = () => true;
   function onMenuScroll(e) { if (scorsoDopo(e)) closeCtxMenu(); }
   function closeCtxMenu() {
-    try { window.SN_MENU_ICONS?.chiudi?.(); } catch (_) {}
+    if (menuDi) { menuDi = null; try { window.SN_MENU?.close?.(); } catch (_) {} }
     if (!openMenu) return;
     const eraDentro = openMenu.contains(document.activeElement);
     openMenu.remove();
