@@ -20,20 +20,37 @@ function percorso(e) {
   return e && e.target ? [e.target] : [];
 }
 
+const eLink = (n) => !!(n && n.nodeType === 1 && n.matches && n.matches('a[href], area[href]'));
 function suUnLink(e) {
-  return percorso(e).some((n) => !!(n && n.nodeType === 1 && n.matches && n.matches('a[href], area[href]')));
+  return percorso(e).some(eLink);
+}
+
+// Lo stesso, risalendo da un nodo anche oltre i componenti: per la pressione che solo il main ha visto.
+function nodoSuUnLink(n) {
+  for (let i = 0; n && i < 200; i++) {
+    if (eLink(n)) return true;
+    n = n.parentNode || n.host || null;
+  }
+  return false;
 }
 
 // Un campo in cui si scrive: lì il clic che chiude la modalità ci mette anche il
 // cursore, e dove il clic centrale incolla (src/shared/zoomPagina.js) resta del sistema.
 const SCRIVIBILI = /^(|text|search|url|tel|email|password|number)$/;
 function incollaQui(e, Z) {
+  return incollaSu(percorso(e)[0], Z);
+}
+
+function incollaSu(nodo, Z) {
   if (!Z || typeof Z.centraleIncolla !== 'function' || !Z.centraleIncolla(typeof process !== 'undefined' ? process.platform : '')) return false;
-  return scrivibile(e);
+  return scrivibileNodo(nodo);
 }
 
 function scrivibile(e) {
-  let t = percorso(e)[0];
+  return scrivibileNodo(percorso(e)[0]);
+}
+
+function scrivibileNodo(t) {
   if (t && t.nodeType === 3) t = t.parentElement;
   if (!t || t.nodeType !== 1) return false;
   try {
