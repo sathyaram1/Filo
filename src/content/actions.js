@@ -1239,7 +1239,17 @@
   let salvataggioInCorso = null;
   const confermeMostrate = new Set();
 
+  // Le pagine di Filo non si mettono da parte, tranne quella d'errore, che salva il sito non caricato (#1283): una
+  // regola per menu, barra, tasto e Aiuto.
+  function paginaSalvabile() {
+    try { return location.protocol !== 'filo:' || paginaDErrore(); } catch (_) { return false; }
+  }
+
   function savePage() {
+    if (!paginaSalvabile()) {
+      Popup.showToast(I18n.t('toast_save_internal'));
+      return Promise.resolve(null);
+    }
     if (!salvataggioInCorso) {
       salvataggioInCorso = salva().then((entry) => {
         if (!entry) salvataggioInCorso = null;
