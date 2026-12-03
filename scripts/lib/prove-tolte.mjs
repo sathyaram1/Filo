@@ -1068,7 +1068,7 @@ export function controllaProveTolte({
   // Solo una prova cambiata essa stessa può essere riparata: indebolire un file di supporto resta la porta di #746.
   const candidate = r.rosse.filter((f) => prove.includes(f) && !(f in (dal.via || {})) && !versioni[f]);
   const rip = candidate.length
-    ? provaRiparazioni(candidate, shaPrima, root, { log, ...(lancia ? { lancia } : {}), ...(prepara ? { prepara } : {}) })
+    ? provaRiparazioni(candidate, shaPrima, root, { log, fuori: dal.fuori || [], ...(lancia ? { lancia } : {}), ...(prepara ? { prepara } : {}) })
     : { riparate: {}, perche: {} };
   const rosse = r.rosse.filter((f) => !(f in rip.riparate));
   const vecchie = Array.isArray(numeri) && rosse.length ? proveVecchie(rosse, avvio, String(shaCritica || shaPrima), root) : null;
