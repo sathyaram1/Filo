@@ -92,7 +92,9 @@ node scripts/domanda.mjs smista doppione --di D-<k> --testo "<perché è la stes
 
 Il server chiude questa e mette il testo intero di chi la chiedeva nelle note
 per gli agenti di D-k, così chi riprende dopo la risposta lo legge. Se questa
-fermava il lavoro e D-k no, il lavoro aspetta la risposta a D-k. D-k deve
+fermava il lavoro e D-k no, il lavoro aspetta la risposta a D-k. Se D-k ha
+`sorella`, il figlio di questa si archivia e il lavoro continua sulla sorella:
+quindi solo per la stessa scelta, mai per due scelte vicine. D-k deve
 stare fra le `vive`: una domanda di un altro feedback, o già chiusa, il server
 la rifiuta, e rifiuta anche una D-k che non può far aspettare il lavoro al
 posto di questa (già risposta, o senza un'opzione che lo riprende) o le cui
