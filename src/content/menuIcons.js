@@ -234,13 +234,15 @@
       if (!px) return s;
       return s.replace(/^<svg([^>]*)>/i, (m, attr) => `<svg${attr.replace(/\s(width|height)="[^"]*"/gi, '')} width="${px}" height="${px}">`);
     };
+    const scritta = (x) => Disp.voceScritta({ label: x.label, verbo: x.verbo, oggetto: x.oggetto });
+    const disegno = (x) => (x.icona && global.SN_ICONS[x.icona] ? x.icona : (scritta(x) || {}).icona || '');
     const valide = (Array.isArray(lista) ? lista : []).filter((x) => x && typeof x.onClick === 'function' && x.label);
     // Il clic all'oggetto più stretto: l'etichetta di una fonte prima del messaggio che la contiene.
-    return Disp.unVerboUnIcona(valide, { area: (x) => area(x.bersaglio) }).map(({ verbo, prima: a, altre }) => {
-      const s = Disp.voceScritta({ label: a.label, verbo: a.verbo, oggetto: a.oggetto });
+    return Disp.unDisegnoUnIcona(valide, { disegno, area: (x) => area(x.bersaglio) }).map(({ prima: a, altre }) => {
+      const s = scritta(a);
       const misura = (x) => (typeof x.azione === 'string' && x.azione ? { azione: x.azione } : {});
       return {
-        id: '', verbo: s ? verbo : '', icon: s ? I(a.icona && global.SN_ICONS[a.icona] ? a.icona : s.icona) : iconaPropria(a),
+        id: '', verbo: s ? s.verbo : '', icon: s ? I(disegno(a)) : iconaPropria(a),
         nome: s ? s.nome : a.label, oggetto: s ? s.oggetto : '', tasto: s ? s.tasto : '', label: a.label, onClick: a.onClick,
         disabled: !!a.disabled, bersaglio: a.bersaglio || null, draggable: false, ...misura(a),
         ...(a.nota ? { nota: String(a.nota) } : {}),
