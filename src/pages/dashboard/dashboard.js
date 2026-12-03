@@ -1005,7 +1005,9 @@
     Rispondi.ricorda(el, text);
     const conImmagini = Array.isArray(immagini) && immagini.length > 0;
     if (markdown && (text || conImmagini) && self.SN_MARKDOWN) {
-      el.innerHTML = self.SN_MARKDOWN.render(text, { fonti, immagini });
+      // Una risposta salvata prima di #1260 può avere ancora un marker che Filo non aveva saputo calcolare.
+      const conti = self.SN_CALC && text ? self.SN_CALC.resolveCalcMarkers(text) : text;
+      el.innerHTML = self.SN_MARKDOWN.render(conti, { fonti, immagini });
       el.classList.add('dash-bubble-md');
       // La riga «interrotta» la scrive il main dentro la risposta: si legge come nota, non come parole del modello.
       const ultimo = el.lastElementChild;
