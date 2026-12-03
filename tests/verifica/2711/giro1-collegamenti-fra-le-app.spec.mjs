@@ -96,11 +96,20 @@ test('rinomina, elimina e «Rimetti» riportano il collegamento al suo posto', a
 test('dalla chat: aggiungere e togliere un sito cambia la griglia della home aperta', async ({ app, shell }) => {
   const page = await nuovaHome(app, shell);
   await expect(griglia(page)).toBeVisible();
-  const esito = await app.evaluate(async () => {
-    const B = require(require('path').join(process.cwd(), 'src/main/services/barraSiti.js'));
-    return B.daChat({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'wikipedia.org' });
-  }).catch((e) => ({ errore: String(e) }));
-  console.log('esito chat aggiungi', JSON.stringify(esito).slice(0, 300));
+  const chat = (azione) => app.evaluate(async (_, a) => {
+    const rq = process.mainModule.require;
+    const A = rq(rq('node:path').join(process.cwd(), 'src/main/services/azioni/impostazioni.js'));
+    return A.BARRA_SITI({ type: 'BARRA_SITI', ...a }, { sender: null });
+  }, azione);
+  const e1 = await chat({ operazione: 'aggiungi', elemento: 'wikipedia.org' });
+  console.log('esito chat aggiungi', JSON.stringify(e1).slice(0, 300));
   await expect(collegamenti(page)).toHaveCount(1);
   await expect(collegamenti(page).first()).toHaveAttribute('aria-label', 'wikipedia.org');
+  // «Spostalo in cima»: il collegamento va nel primo posto della griglia, davanti alle app di Filo.
+  const e2 = await chat({ operazione: 'sposta', elemento: 'wikipedia', verso: 'inizio' });
+  console.log('esito chat sposta', JSON.stringify(e2).slice(0, 300));
+  await expect(griglia(page).locator('.dash-altro-cella[data-cella="0"] .dash-altro-app[data-collegamento]')).toHaveCount(1);
+  const e3 = await chat({ operazione: 'togli', elemento: 'wikipedia' });
+  console.log('esito chat togli', JSON.stringify(e3).slice(0, 300));
+  await expect(collegamenti(page)).toHaveCount(0);
 });
