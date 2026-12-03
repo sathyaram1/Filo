@@ -486,8 +486,14 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     el.appendChild(input);
     percentInput = input;
 
-    el.appendChild(document.createTextNode('%, rotella per zoomare'));
+    coda = document.createTextNode('%');
+    el.appendChild(coda);
     return el;
+  }
+
+  // «rotella per zoomare» solo in modalità: di passaggio la rotella scorre la pagina.
+  function scriviCoda() {
+    if (coda) coda.data = zoomMode ? '%, rotella per zoomare' : '%';
   }
 
   // Il riquadro sta nello strato superiore del documento, sopra frameset, dialoghi e tutto schermo;
