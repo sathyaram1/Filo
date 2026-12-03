@@ -696,7 +696,10 @@ rispondere.
   `viveAltre` il numero di quelle rimaste fuori; ognuna con `id`, `stato`,
   `titolo`, `contesto`, `problema`, `opzioni`, `consiglio`, `blocca`,
   `provvisoria`, mai le note per gli agenti; senza feedback d'origine il campo
-  non c'è. Il testo di una viva riservata arriva solo nell'ambiente dei
+  non c'è. Se il feedback d'origine è un figlio da decidere, ci sono anche le
+  vive delle sue sorelle: gli altri figli aperti dello stesso lavoro che
+  chiedono una decisione, nati nello stesso giro e con lo stesso «in
+  correzione» (#2814.2), ognuna col numero della sorella in `sorella`. Il testo di una viva riservata arriva solo nell'ambiente dei
   riservati, e segna il biglietto (§ 5.1, #1928.2); fuori ne escono `id`,
   `stato`, `blocca` e `provvisoria`, col segno `riservata`. Il registro dei principi come per il compito della risposta (fuori
   dall'ambiente dei riservati è `assente`, e il passo 3 si salta). Il compito
@@ -758,6 +761,14 @@ rispondere.
      lavoro. Le note di D-k oltre il loro tetto non si tagliano: il server
      rifiuta col numero. Davanti a ogni rifiuto lo smistamento pubblica
      (passo 4) nominando D-k.
+     D-k può stare anche su una sorella da decidere (#2814.2): ogni «?» di un
+     giro nasce col suo figlio, perché due scelte diverse non viaggino su un
+     lavoro solo, e la stessa scelta detta con altre parole da due critiche si
+     chiude qui. Allora il lavoro di questa non passa a D-k: il server lo
+     archivia (si ritrova, non si cancella), con la riga «D-n chiusa come
+     doppione di D-k, che sta su #N.k». Se quel figlio non si può archiviare
+     (un ramo, o uno stato da cui la routine non archivia) il server rifiuta, e
+     non si chiude niente.
   3. **Il registro risponde.** Se il principio di una domanda chiusa copre il
      caso, risponde lui: l'opzione che il principio indica, e un testo che
      cita il principio e la domanda da cui viene. La domanda si chiude con

@@ -437,6 +437,8 @@ export function formattaVive(vive, { altre = 0, conFeedback = true } = {}) {
     }
     const segni = [visibile(d.stato || '?'), d.blocca ? 'ferma il lavoro' : 'non ferma il lavoro'];
     if (Number.isInteger(d.provvisoria)) segni.push(`provvisoria: opzione ${d.provvisoria + 1}`);
+    // Sul figlio fratello dello stesso giro (#2814.2): il doppione lì archivia il figlio di questa.
+    if (d.sorella) segni.push(`sulla sorella ${visibile(d.sorella)}: un doppione archivia il figlio di questa`);
     // Il suo testo arriva solo nell'ambiente dei riservati (#1928.2): come la illeggibile, non è «senza titolo».
     if (d.riservata) {
       righe.push(`  ${visibile(d.id || '?')} [${segni.join(' · ')} · riservata: il testo arriva solo a chi gira nei riservati, non sai che scelta chiede]`);
