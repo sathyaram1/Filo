@@ -439,28 +439,29 @@
     if (!tutte.length) return { results: taglia(candidate), termini: [], allargata: false };
 
     // `o.testo(c)`: dove cercare quando i candidati non sono chat (le pagine del filo), con gli stessi tre passi.
-    const pagliaio = typeof o.testo === 'function' ? (c) => normalizeForSearch(o.testo(c)) : haystackOf;
-    const hays = new Map(candidate.map((c) => [c.id, pagliaio(c)]));
-    const conTutte = candidate.filter((c) => tutte.every((t) => hays.get(c.id).includes(t)));
-    if (conTutte.length) return { results: taglia(conTutte), termini: tutte, allargata: false };
-
+    const daTesto = typeof o.testo === 'function';
+    const hays = new Map(candidate.map((c) => [c.id, pagliaio(daTesto ? o.testo(c) : testoDellaChat(c))]));
+    const titoli = daTesto ? null : new Map(candidate.map((c) => [c.id, pagliaio(c.title || '')]));
     const forti = terminiCheDistinguono(tutte, query);
+    // In ogni passo prima la chat che ne parla davvero (#1295.1): «Mac» intero batte «macchina», il titolo conta di più.
+    const ordina = (lista, termini) => ordinaPerPunteggio(lista, termini, (c) => hays.get(c.id), {
+      titoloDi: titoli && ((c) => titoli.get(c.id)),
+      pesi: pesiDelleParole(termini, candidate.map((c) => hays.get(c.id))),
+    });
+    const conTutte = candidate.filter((c) => tutte.every((t) => hays.get(c.id).basso.includes(t)));
+    if (conTutte.length) return { results: taglia(ordina(conTutte, forti.length ? forti : tutte)), termini: tutte, allargata: false };
+
     // Nessuna parola restringe il campo (l'utente ha cercato «di ieri»):
     // allargare vorrebbe dire tirare fuori mezzo archivio spacciandolo per una
     // risposta. Meglio dire che non si è trovato niente.
     if (!forti.length) return { results: [], termini: tutte, allargata: false };
 
     const conForti = candidate.filter((c) => forti.every((t) => contieneTermine(hays.get(c.id), t)));
-    if (conForti.length) return { results: taglia(conForti), termini: forti, allargata: true };
+    if (conForti.length) return { results: taglia(ordina(conForti, forti)), termini: forti, allargata: true };
 
-    // Ultimo passo: almeno una parola che distingue. Ordinate per quante ne
-    // combaciano, così la chat più pertinente resta in cima.
-    const punteggi = candidate
-      .map((c) => ({ c, n: forti.filter((t) => contieneTermine(hays.get(c.id), t)).length }))
-      .filter((x) => x.n > 0)
-      .sort((a, b) => b.n - a.n);
-    if (!punteggi.length) return { results: [], termini: forti, allargata: true };
-    return { results: taglia(punteggi.map((x) => x.c)), termini: forti, allargata: true };
+    // Ultimo passo: almeno una parola che distingue, la chat più pertinente in cima.
+    const conUna = candidate.filter((c) => forti.some((t) => contieneTermine(hays.get(c.id), t)));
+    return { results: taglia(ordina(conUna, forti)), termini: forti, allargata: true };
   }
 
   // Un frammento della chat attorno alla prima occorrenza della ricerca: è
