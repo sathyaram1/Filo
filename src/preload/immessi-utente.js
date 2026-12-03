@@ -167,7 +167,7 @@ function ascoltaImmessi(invia, inAttesa = () => {}) {
 // dove il preload non gira. Li si segue da chi li ospita appena l'utente ci entra.
 function ascoltaIn(w, invia, attesa) {
   const testi = new WeakMap();
-  let fermo = false;
+  let daSpedire = false;
   const daDire = new Set();
   // Il numero di un elemento vale in questo documento: quello della pagina dopo, nella stessa scheda, non lo sostituisce.
   const documento = Math.random().toString(36).slice(2, 10);
