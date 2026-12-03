@@ -27,15 +27,7 @@ const PAGINA_VIDEO = (titolo) => `<!doctype html><html><head><title>${titolo}</t
     <video id="player" width="320" height="180" style="background:#111"></video>
   </div></body></html>`;
 
-async function aSchermoIntero(page, id) {
-  await page.evaluate((x) => { document.getElementById(x).requestFullscreen().catch(() => {}); }, id).catch(() => {});
-  // Senza gesto dell'utente la richiesta va dal main, come il tasto del lettore.
-  if (!(await page.evaluate(() => !!document.fullscreenElement))) {
-    await page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
-  }
-  await page.waitForFunction((x) => document.fullscreenElement && document.fullscreenElement.id === x, id, { timeout: 8000 });
-}
-
+// Con un gesto dell'utente, come il tasto del lettore.
 async function entraASchermoIntero(app, page, id) {
   await app.evaluate(({ BrowserWindow }, x) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
