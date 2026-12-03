@@ -966,8 +966,9 @@ export function esitoRiparazione({ motivo = '', nuovaDopo, vecchiaPrima, nuovaPr
 }
 
 // Fra le rosse cambiate al loro posto, quelle riparate: `{ riparate: { prova: motivo }, perche: { prova: rifiuto } }`.
-// Si provano sul codice della critica solo quelle che portano la riga e sono verdi sul codice nuovo.
-function provaRiparazioni(candidate, shaPrima, root, opz) {
+// Si provano sul codice della critica solo quelle che portano la riga e sono verdi sul codice nuovo, dove gli aiuti
+// comuni cambiati (`opz.fuori`) tornano com'erano: il verde deve venire dal codice, non da un aiuto indebolito.
+function provaRiparazioni(candidate, shaPrima, root, { fuori = [], ...opz } = {}) {
   const riparate = {};
   const perche = {};
   const conSegno = new Map();
