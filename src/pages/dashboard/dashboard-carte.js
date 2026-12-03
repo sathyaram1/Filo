@@ -366,7 +366,7 @@
     if (a.pronta) {
       return {
         ...base,
-        principale: annulla, secondaria: null,
+        principale: annulla || base.principale, secondaria: null,
         stato: `La versione ${v} è pronta. Si installa ${a.allApertura ? 'la prossima volta che apri Filo' : 'quando chiudi Filo'}.`,
         filo: `La versione ${v} di Filo è scaricata. Si installa ${a.allApertura ? 'la prossima volta che mi apri' : 'quando mi chiudi'}.`,
       };
