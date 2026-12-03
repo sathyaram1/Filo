@@ -208,3 +208,39 @@ test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia no
   await fermo(destro(ultimo));
   await expect(page.locator('#altroFuori')).toBeHidden();
 });
+
+// #2798.1 — il menu aperto mentre la colonna finisce uno scorrimento avviato da Filo resta: l'utente non ha scorso
+// niente. La rotella dopo l'apertura invece lo chiude, come prima.
+test('#2798.1 — il tasto destro sul «+» mentre la colonna sta ancora scorrendo apre il menu, e resta', async ({ app }) => {
+  const page = await casaBassa(app, 520);
+  await nelPiu(page, ['bacheca', 'impostazioni', 'profilo', 'cronologia']);
+  const col = page.locator('#right');
+  const piu = page.locator('#altroPiu');
+  const menu = menuDi(page);
+  const VOCE = 'Mostra i tasti fuori vista';
+  await col.evaluate((c) => { c.scrollTop = 0; });
+  await piu.evaluate((b) => b.focus({ preventScroll: true }));
+  // Apri e chiudi il «+» da tastiera, poi subito il tasto destro col mouse vero, mentre la colonna sale ancora.
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(40);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#altroFuori')).toBeHidden();
+  const r = await piu.boundingBox();
+  const primaDelMenu = await col.evaluate((c) => c.scrollTop);
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2, { button: 'right' });
+  await expect(menu.voce(VOCE).first()).toBeVisible();
+  const allApertura = await col.evaluate((c) => c.scrollTop);
+  await page.waitForTimeout(600);
+  const ferma = await col.evaluate((c) => c.scrollTop);
+  console.log('colonna', primaDelMenu, allApertura, ferma);
+  expect(ferma, 'la colonna stava ancora scorrendo da sé dopo l\'apertura del menu').not.toBe(allApertura);
+  await expect(menu.voce(VOCE).first(), 'il menu resta aperto mentre la colonna finisce di scorrere').toBeVisible();
+  await page.screenshot({ path: join(SHOTS, '2798-1-menu-dopo-lo-scorrimento.png') });
+
+  // La rotella dell'utente sulla colonna, fuori dal menu, lo chiude.
+  const c = await col.boundingBox();
+  await page.mouse.move(c.x + c.width - 10, c.y + 10);
+  await page.mouse.wheel(0, ferma > 0 ? -200 : 200);
+  await expect(menu.principale).toHaveCount(0);
+});
