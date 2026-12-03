@@ -501,16 +501,18 @@
   }
 
   // Per il modello e per chi legge un esito: dove sta ogni carta, coi nomi che vede l'utente. `visibili`: le voci del
-  // computer che l'utente tiene; una nascosta la home la mostra nel «+» lasciando vuoto il suo posto.
-  function descrivi(raw, { visibili = {} } = {}) {
+  // computer che l'utente tiene; una nascosta la home la mostra nel «+» lasciando vuoto il suo posto. `nomi`: il nome
+  // di ogni collegamento per id (`sito:…`).
+  function descrivi(raw, { visibili = {}, nomi = {} } = {}) {
     const l = normalizza(raw);
     const via = vociNelPiu(l, visibili);
+    const nome = (id) => titoloDi(id, nomi);
     return {
       destra: l.destra.map((id) => carta(id).titolo),
       // I posti della griglia dal primo, tre per riga: null è un posto vuoto.
-      griglia: vistaDi(l).map((id) => (id && !via.includes(id) ? titoloDi(id) : null)),
+      griglia: vistaDi(l).map((id) => (id && !via.includes(id) ? nome(id) : null)),
       // Nel «+»: quello che l'utente ci ha messo.
-      altro: unici([...l.riposti, ...via]).map(titoloDi),
+      altro: unici([...l.riposti, ...via]).map(nome),
     };
   }
 
