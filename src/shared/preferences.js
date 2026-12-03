@@ -73,11 +73,22 @@
     standard: 'default', default: 'default', normale: 'default',
     delicata: 'gentle', gentle: 'gentle', dolce: 'gentle', morbida: 'gentle',
     urgente: 'urgent', urgent: 'urgent', forte: 'urgent', acuto: 'urgent',
-    carillon: 'chime', chime: 'chime', campanello: 'chime', campana: 'chime',
+    carillon: 'chime', chime: 'chime',
+    campanello: 'bell', campana: 'bell', bell: 'bell', calda: 'bell', caldo: 'bell',
   };
-  const TONI_ETICHETTE = { default: 'Standard', gentle: 'Delicata', urgent: 'Urgente', chime: 'Carillon' };
+  const TONI_ETICHETTE = { default: 'Standard', gentle: 'Delicata', urgent: 'Urgente', chime: 'Carillon', bell: 'Campanello' };
   function tonoDa(v) {
     return TONI[String(v == null ? '' : v).trim().toLowerCase()] || null;
+  }
+  // Chiedere un suono vuol dire volerlo sentire (#1267): col suo volume a zero torna a quello di serie, e la
+  // conferma lo dice. `attuale`: il volume salvato di quel suono.
+  function volumeUdibile(attuale, diSerie) {
+    if (attuale === undefined || attuale === null || Number(attuale) !== 0) return null;
+    return { volume: diSerie, frase: `; il volume era a zero, ora è al ${diSerie}%` };
+  }
+  function suoneriaTempi() {
+    if (!global.SN_SUONERIA_TEMPI && typeof require === 'function') require('./suoneriaTempi.js');
+    return global.SN_SUONERIA_TEMPI;
   }
   // «Torna com'era di serie» detto per una voce: non è il nome di una voce, né lo è un sì/no.
   const VOCE_AUTOMATICA = /^(?:auto|automatic[ao]|nessun[ao]?|niente|default|predefinit[ao]|di serie|standard|originale|normale|quella di serie)$/;
@@ -86,8 +97,12 @@
     const s = String(v == null ? '' : v).trim().toLowerCase().replace(/[.!]+$/, '');
     return VOCE_AUTOMATICA.test(s) || parsePrefBool(s) !== null;
   }
-  // Lo stesso tetto del campo nelle Preferenze.
-  const NOTIF_SEC_MAX = 120;
+  // Il tetto delle durate degli avvisi sta nella loro regola: lo stesso del campo nelle Preferenze.
+  function avvisiTempo() {
+    if (!global.SN_AVVISI && typeof require === 'function') require('./avvisiTempo.js');
+    return global.SN_AVVISI;
+  }
+  const NOTIF_SEC_MAX = avvisiTempo().MAX_SEC;
   const VOCE_MAX = 200;
 
   function tettoStile() {
@@ -680,6 +695,57 @@
       : parseInt(s.replace('%', ''), 10);
     if (!Number.isFinite(n)) return null;
     return Math.min(100, Math.max(0, n));
+  }
+
+  // La durata propria di una classe di avvisi (#1289): secondi, «resta», o di nuovo in proporzione agli avvisi.
+  // Oltre il tetto è un rifiuto col numero, come la durata degli avvisi.
+  function setterDurataPropria(k, di, etichetta, keys) {
+    return {
+      scrive: [`notifications.${k}`],
+      aiuto: `secondi 0-${NOTIF_SEC_MAX} (quanto restano gli avvisi ${di}; "in proporzione" li riporta alla proporzione con la durata degli avvisi; 0 = finché l'utente non li chiude)`,
+      keys,
+      costo: 1,
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase();
+        let n;
+        if (/\d/.test(s)) {
+          n = parseItalianNumber(s);
+          if (/min/.test(s)) n *= 60;
+        } else if (/(proporzion|automatic|predefinit|di serie|default|come gli altri|normale|null)/.test(s) || s === '') {
+          return { partial: { notifications: { [k]: null } }, label: `${etichetta} → in proporzione agli avvisi` };
+        } else if (/\bnon\s+rest/.test(s)) return null;
+        else if (/(sempre|infinit|finch[eé]|resta|non spar)/.test(s)) n = 0;
+        else return null;
+        if (!Number.isFinite(n) || n < 0) return null;
+        n = Math.round(n * 10) / 10;
+        if (n > NOTIF_SEC_MAX) return { rifiuto: `la durata massima è ${NOTIF_SEC_MAX} secondi; con 0 restano finché non li chiudi` };
+        return { partial: { notifications: { [k]: n } }, label: n === 0 ? `${etichetta} → restano finché non li chiudi` : `${etichetta} → ${conVirgola(n)} s` };
+      },
+    };
+  }
+
+  // I minuti della suoneria che si calma (#1267): in minuti o in ore; fuori dai limiti è un rifiuto col numero.
+  function setterDurataSuoneria(k, aiuto, keys, etichetta) {
+    const [primo, ultimo] = suoneriaTempi().LIMITI[k];
+    return {
+      scrive: [`suoneriaDurata.${k}`], aiuto: `minuti ${primo}-${ultimo} (${aiuto})`, keys, costo: 1,
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase();
+        let n;
+        if (/\d/.test(s)) {
+          n = parseItalianNumber(s);
+          if (/\bor[ae]\b|\bh\b/.test(s)) n *= 60;
+        } else if (/\b(un'ora|un ora|unora)\b/.test(s)) n = 60;
+        else if (k === 'bipMinuti' && (/^(niente|nessuno|no|mai|zero|spento|spenti)$/.test(s) || parsePrefBool(s) === false)) n = 0;
+        else if (/(predefinit|di serie|default|normale)/.test(s)) n = suoneriaTempi().durate(null)[k];
+        else return null;
+        if (!Number.isFinite(n)) return null;
+        n = Math.round(n);
+        const [min, max] = suoneriaTempi().LIMITI[k];
+        if (n < min || n > max) return { rifiuto: `${cifre(n)} minuti è fuori dai limiti: da ${cifre(min)} a ${cifre(max)}` };
+        return { partial: { suoneriaDurata: { [k]: n } }, label: etichetta(n) };
+      },
+    };
   }
 
   // Una soglia dell'avviso dei crediti (#818): fuori dai limiti è un rifiuto col numero, mai un taglio.
@@ -2075,13 +2141,17 @@
     // ── Suoneria timer — reversibile, innocuo → costo 1 ──
     {
       scrive: ['timerRingtone'],
-      aiuto: '"standard" | "delicata" | "urgente" | "carillon"',
+      aiuto: '"campanello" | "standard" | "delicata" | "urgente" | "carillon" (col volume della suoneria a zero lo riporta udibile)',
       keys: ['suoneria_timer', 'suoneria timer', 'suoneria', 'ringtone', 'timer ringtone', 'suono timer', 'tono timer'],
       costo: 1,
-      build(v) {
+      build(v, attuali) {
         const tone = tonoDa(v);
         if (!tone) return null;
-        return { partial: { timerRingtone: tone }, label: `Suoneria timer → ${TONI_ETICHETTE[tone]}` };
+        const alza = volumeUdibile(attuali && attuali.timerRingtoneVolume, global.SN_CONST.DEFAULT_SETTINGS.timerRingtoneVolume);
+        return {
+          partial: { timerRingtone: tone, ...(alza ? { timerRingtoneVolume: alza.volume } : {}) },
+          label: `Suoneria timer → ${TONI_ETICHETTE[tone]}${alza ? alza.frase : ''}`,
+        };
       },
     },
 
@@ -2134,19 +2204,20 @@
     },
     {
       scrive: ['notifications.soundEnabled', 'notifications.sound'],
-      aiuto: 'true | false | "standard" | "delicata" | "urgente" | "carillon" (suono degli avvisi della barra; un tono lo accende con quel tono)',
+      aiuto: 'true | false | "standard" | "delicata" | "urgente" | "carillon" | "campanello" (suono degli avvisi della barra; un tono lo accende con quel tono; acceso col volume a zero lo riporta udibile)',
       costo: 1,
       keys: ['suono_notifiche', 'suono notifiche', 'suono delle notifiche', 'suono notifica', 'suono della notifica',
         'suono avvisi', 'suono degli avvisi', 'tono notifiche', 'notifications.sound'],
       // Un sì/no lo accende o lo spegne; un tono lo accende con quel tono.
-      build(v) {
+      build(v, attuali) {
         const tone = tonoDa(v);
-        if (tone) {
-          return { partial: { notifications: { soundEnabled: true, sound: tone } }, label: `Suono degli avvisi → ${TONI_ETICHETTE[tone]}` };
-        }
-        const b = parsePrefBool(v);
+        const b = tone ? true : parsePrefBool(v);
         if (b === null) return null;
-        return { partial: { notifications: { soundEnabled: b } }, label: `Suono degli avvisi → ${b ? 'acceso' : 'spento'}` };
+        const n = attuali && attuali.notifications;
+        const alza = b ? volumeUdibile(n && n.soundVolume, global.SN_CONST.DEFAULT_SETTINGS.notifications.soundVolume) : null;
+        const notifications = { soundEnabled: b, ...(tone ? { sound: tone } : {}), ...(alza ? { soundVolume: alza.volume } : {}) };
+        const cosa = tone ? TONI_ETICHETTE[tone] : (b ? 'acceso' : 'spento');
+        return { partial: { notifications }, label: `Suono degli avvisi → ${cosa}${alza ? alza.frase : ''}` };
       },
     },
     // Il suono degli avvisi nasce spento: un volume sopra zero senza accenderlo prometterebbe un suono che non si sente.
@@ -2163,6 +2234,22 @@
         return { partial: { notifications }, label: `Volume delle notifiche → ${vol}%` };
       },
     },
+    // #1289 — conferme brevi e avvisi con un pulsante: una durata propria, o di nuovo in proporzione agli avvisi.
+    setterDurataPropria('breviSec', 'delle conferme brevi (come «Copiato»)', 'Conferme brevi',
+      ['durata_conferme_brevi', 'durata conferme brevi', 'durata delle conferme brevi', 'conferme brevi', 'durata conferme',
+        'durata delle conferme', 'durata copiato', 'notifications.brevisec']),
+    setterDurataPropria('pulsanteSec', 'degli avvisi con un pulsante (come «Annulla»)', 'Avvisi con un pulsante',
+      ['durata_avvisi_con_pulsante', 'durata avvisi con pulsante', 'durata degli avvisi con un pulsante', 'avvisi con un pulsante',
+        'avvisi con pulsante', 'durata annulla', 'notifications.pulsantesec']),
+    // #1267 — la suoneria si calma da sola: quanto suona, e per quanto poi un bip al minuto.
+    setterDurataSuoneria('minuti', 'quanto suona la suoneria di timer e sveglie prima di passare ai bip',
+      ['durata_suoneria', 'durata suoneria', 'durata della suoneria', 'minuti di suoneria', 'quanto suona la suoneria',
+        'quanto suona la sveglia', 'suoneriadurata.minuti'],
+      (n) => `Suoneria di timer e sveglie → ${cifre(n)} min`),
+    setterDurataSuoneria('bipMinuti', 'dopo la suoneria, per quanto un bip al minuto ricorda timer e sveglie non fermati; 0 = niente bip',
+      ['durata_bip', 'durata bip', 'durata dei bip', 'minuti di bip', 'bip della suoneria', 'bip della sveglia', 'bip dopo la suoneria',
+        'suoneriadurata.bipminuti'],
+      (n) => (n ? `Bip dopo la suoneria → ${cifre(n)} min` : 'Bip dopo la suoneria → niente')),
 
     // ── Anteprima delle schede (#430) — reversibile, innocua → costo 1 ──
     {

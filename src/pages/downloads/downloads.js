@@ -49,17 +49,18 @@
     } catch (_) { return ''; }
   }
 
-  let flashTimer = null;
   // Un errore letto qui si conta come nella barra delle schede, per chiave dell'elenco chiuso (#1461): mai il testo.
   function flashErrore(text, chiave) {
     try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave })).catch(() => {}); } catch (_) {}
     flash(text);
   }
+  // Tempi e puntatore come ogni altro avviso (#1289): nascosto non prende il puntatore, visibile sì.
   function flash(text) {
     let el = $('dl-flash');
     if (!el) {
       el = document.createElement('div');
       el.id = 'dl-flash';
+      el.setAttribute('role', 'status');
       el.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);'
         + 'background:var(--sn-fg);color:var(--sn-bg);padding:8px 14px;border-radius:8px;'
         + 'font-size:13px;z-index:9999;opacity:0;transition:opacity calc(.15s * var(--sn-motion, 1)) ease;pointer-events:none;'
@@ -67,9 +68,15 @@
       document.body.appendChild(el);
     }
     el.textContent = text;
+    el.title = text;
+    el.dataset.visto = '1';
+    el.style.pointerEvents = 'auto';
     requestAnimationFrame(() => { el.style.opacity = '1'; });
-    clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => { el.style.opacity = '0'; }, 1800);
+    window.SN_AVVISI.aTempo(el, 1800, () => {
+      el.style.opacity = '0';
+      el.style.pointerEvents = 'none';
+      delete el.dataset.visto;
+    });
   }
 
   // Una sola implementazione delle azioni, condivisa da bottoni e menu.

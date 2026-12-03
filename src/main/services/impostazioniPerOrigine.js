@@ -34,8 +34,9 @@ const CAMPI_WEB = Object.freeze({
   // I tasti di Spiega e Aiuto scelti dall'utente (#842): il menu del tasto destro li scrive accanto alle voci.
   scorciatoie: true,
   tts: Object.freeze({ voice: true, rate: true, pitch: true }),
-  // Quanto restano gli avvisi di Filo dentro la pagina: la durata delle Preferenze vale anche lì.
-  notifications: Object.freeze({ durationSec: true }),
+  // Quanto restano gli avvisi di Filo dentro la pagina: la durata delle Preferenze vale anche lì, con quelle proprie
+  // delle conferme brevi e degli avvisi con un pulsante (#1289).
+  notifications: Object.freeze({ durationSec: true, breviSec: true, pulsanteSec: true }),
   // Il microfono dell'Aiuto su una pagina: finito di parlare, la richiesta parte da sola o resta da correggere.
   dictation: Object.freeze({ autoSend: true, silenceSec: true, cancelSec: true }),
   models: Object.freeze({ transcribe_audio: true }),

@@ -364,7 +364,6 @@
   // ── Il proprio pseudonimo (#895) ────────────────────────────────────────────
   // Si copia col clic o dal tasto destro. Cambia solo con un portafoglio nuovo,
   // e chi copia prende quello a schermo adesso, anche a metà dell'animazione.
-  let pseudonimoAttesa = null;
   function renderPseudonym(p) {
     const btn = $('pseudonym');
     $('pseudonymRow').hidden = !p;
@@ -383,13 +382,11 @@
     if (!btn.classList.contains('is-copied')) btn.style.minWidth = `${btn.offsetWidth}px`;
     btn.textContent = ok ? 'Copiato' : 'Non copiato';
     btn.classList.add('is-copied');
-    if (pseudonimoAttesa) clearTimeout(pseudonimoAttesa);
-    pseudonimoAttesa = setTimeout(() => {
-      pseudonimoAttesa = null;
+    window.SN_AVVISI.aTempo(btn, 1200, () => {
       btn.classList.remove('is-copied');
       btn.style.minWidth = '';
       btn.textContent = btn.dataset.pseudonym || '';
-    }, 1200);
+    }, { etichetta: true });
   }
 
   // Menu proprio della pagina (pattern «menu contestuale proprio nelle pagine
@@ -462,17 +459,14 @@
   // più finché non si riapriva la pagina (terzo giro di verifica del #651).
   function copiaCon(btn, testo) {
     const etichetta = btn.textContent;
-    let attesa = null;
     btn.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(testo); } catch (_) {}
       btn.textContent = 'Copiato';
       btn.classList.add('is-copied');
-      if (attesa) clearTimeout(attesa);
-      attesa = setTimeout(() => {
-        attesa = null;
+      window.SN_AVVISI.aTempo(btn, 1200, () => {
         btn.textContent = etichetta;
         btn.classList.remove('is-copied');
-      }, 1200);
+      }, { etichetta: true });
     });
   }
 

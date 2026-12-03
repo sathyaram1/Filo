@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -234,5 +234,180 @@ test('ogni cosa che entra nella pila degli avvisi della pagina ha il suo menu de
     for (const m of src.matchAll(/Popup\.mountToast\(pill,\s*\{([^)]*)\}\)/g)) {
       assert.match(m[1], /chiudi:/, `${f}: la pill nella pila deve dire come si chiude (fermarla, finire il salvataggio)`);
     }
+  }
+});
+
+// #1289 — conferme brevi e avvisi con un pulsante: in proporzione finché l'utente non dà loro una durata propria.
+test('conferme brevi e avvisi con un pulsante restano in proporzione', () => {
+  assert.equal(A.classe(2200), 'breve');
+  assert.equal(A.classe(9000), 'standard');
+  assert.equal(A.classe(2200, true), 'pulsante');
+  assert.equal(A.durata(2200, { sec: 10 }), 4400);
+  assert.equal(A.durata(7000, { sec: 10, pulsante: true }), 14000);
+});
+
+test('le durate proprie spostano una classe sola, e la durata standard non le tocca', () => {
+  try {
+    A.imposta({ durationSec: 10, breviSec: 2, pulsanteSec: null });
+    assert.equal(A.durata(2200), 2000);
+    assert.equal(A.durata(1600), 2000, 'tutte le conferme brevi durano quanto scelto');
+    assert.equal(A.durata(7000, { pulsante: true }), 14000, 'gli avvisi con un pulsante restano in proporzione');
+    assert.equal(A.durata(9000), 18000);
+    A.imposta({ durationSec: 10, breviSec: null, pulsanteSec: 30 });
+    assert.equal(A.durata(2200), 4400);
+    assert.equal(A.durata(7000, { pulsante: true }), 30000);
+    A.imposta({ durationSec: 0, breviSec: 3, pulsanteSec: '' });
+    assert.equal(A.durata(2200), 3000, 'una durata propria vale anche con gli avvisi che restano');
+    assert.equal(A.durata(7000, { pulsante: true }), 0);
+    A.imposta({ durationSec: 5, breviSec: 0 });
+    assert.equal(A.durata(2200), 0, '0 = la conferma resta finché non la chiudi');
+  } finally {
+    A.imposta({ durationSec: 5, breviSec: null, pulsanteSec: null });
+  }
+});
+
+test('esempi(): quello che le Preferenze dicono accanto al campo', () => {
+  assert.deepEqual(A.esempi({ durationSec: 10 }), { breve: 4400, pulsante: 14000, inProporzione: { breve: 4400, pulsante: 14000 } });
+  const e = A.esempi({ durationSec: 10, breviSec: 1, pulsanteSec: 20 });
+  assert.equal(e.breve, 1000);
+  assert.equal(e.pulsante, 20000);
+  assert.deepEqual(e.inProporzione, { breve: 4400, pulsante: 14000 });
+});
+
+test('aTempo(): un avviso disegnato a parte scade con la durata delle Preferenze e aspetta il puntatore', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  try {
+    A.imposta({ durationSec: 20 });
+    const el = elemento();
+    let chiuso = 0;
+    A.aTempo(el, 1800, () => { chiuso++; });
+    t.mock.timers.tick(1800 * 4 - 1);
+    assert.equal(chiuso, 0, 'con 20 s la conferma da 1,8 s ne dura 7,2');
+    el.manda('mousemove');
+    t.mock.timers.tick(60000);
+    assert.equal(chiuso, 0, 'col puntatore sopra resta');
+    el.manda('mouseleave');
+    t.mock.timers.tick(A.RIPRESA_MS);
+    assert.equal(chiuso, 1);
+    // Rimostrato, riparte da capo e non si chiude due volte.
+    A.aTempo(el, 1800, () => { chiuso += 10; });
+    t.mock.timers.tick(1000);
+    A.aTempo(el, 1800, () => { chiuso += 100; });
+    t.mock.timers.tick(7200);
+    assert.equal(chiuso, 101);
+    // Con la durata 0 resta finché un clic non lo chiude.
+    A.imposta({ durationSec: 0 });
+    const fermo = elemento();
+    let via = 0;
+    A.aTempo(fermo, 1800, () => { via++; });
+    t.mock.timers.tick(600000);
+    assert.equal(via, 0);
+    assert.equal(A.avvisoSotto(fermo).el, fermo, 'il tasto destro lo riconosce e lo chiude');
+    fermo.manda('click');
+    assert.equal(via, 1);
+    assert.equal(A.avvisoSotto(fermo), null, 'chiuso, il tasto destro torna quello dell’elemento');
+  } finally {
+    A.imposta({ durationSec: 5 });
+  }
+});
+
+test('nessun avviso disegnato a parte torna a un tempo fisso', () => {
+  const leggi = (f) => readFileSync(join(ROOT, f), 'utf8');
+  const pagine = {
+    'src/pages/downloads/downloads.js': 'function flash(',
+    'src/pages/novita/novita.js': 'function flash(',
+    'src/pages/dashboard/dashboard-carte.js': 'function avviso(',
+    'src/pages/quaderno/quaderno.js': 'function esito(',
+    'src/pages/spellcheck/spellcheck.js': 'function showInlineMessage(',
+    'src/pages/editor/editor.js': 'function flashOverlayMsg(',
+    'src/pages/preferences/preferences.js': 'function flashSaved(',
+  };
+  for (const [f, inizio] of Object.entries(pagine)) {
+    const src = leggi(f);
+    const i = src.indexOf(inizio);
+    assert.ok(i >= 0, `${f}: manca ${inizio}`);
+    const corpo = src.slice(i, src.indexOf('\n  }\n', i));
+    assert.match(corpo, /SN_AVVISI\.aTempo\(/, `${f}: l'avviso deve passare da SN_AVVISI.aTempo`);
+    assert.doesNotMatch(corpo, /setTimeout\(/, `${f}: niente tempo fisso per l'avviso`);
+  }
+  // Ogni pagina che chiede la regola la carica prima di pageBootstrap, che le passa le Preferenze.
+  const cartelle = readdirSync(join(ROOT, 'src/pages'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+  for (const c of cartelle) {
+    for (const f of readdirSync(join(ROOT, 'src/pages', c)).filter((n) => n.endsWith('.html'))) {
+      const html = leggi(`src/pages/${c}/${f}`);
+      const locali = [...html.matchAll(/<script src="([\w.-]+\.js)"/g)].map((m) => `src/pages/${c}/${m[1]}`);
+      const usa = locali.some((js) => { try { return /SN_AVVISI\.aTempo\(/.test(leggi(js)); } catch (_) { return false; } });
+      if (!usa) continue;
+      const modulo = html.indexOf('filo://shared/avvisiTempo.js');
+      assert.ok(modulo > 0 && modulo < html.indexOf('filo://shared/pageBootstrap.js'), `${c}/${f}: avvisiTempo.js prima di pageBootstrap.js`);
+    }
+  }
+});
+
+// Tutte le pagine, non un elenco (#1877.1): un «Salvato» o un «Copiato» che torna via con un tempo scritto a mano
+// non segue la durata delle Preferenze e non aspetta il puntatore.
+test('nessuna pagina toglie un avviso o una conferma «Copiato» con un tempo fisso', () => {
+  const fissi = [
+    [/setTimeout\([^\n]{0,160}remove\('sn-show'\)/, 'un avviso «sn-show» tolto a tempo fisso'],
+    [/setTimeout\([\s\S]{0,200}?is-copied/, 'una conferma «Copiato» tolta a tempo fisso'],
+    [/textContent = '(Copiat[oa]|copiato)[^']*';\s*\n\s*setTimeout\(/, 'una conferma «Copiato» tolta a tempo fisso'],
+    [/textContent = [^;\n]*'(copiato|Copiato)'[^;\n]*;\s*\n\s*setTimeout\(/, 'una conferma «Copiato» tolta a tempo fisso'],
+    [/setTimeout\(\(\) => setSmStatus\('', ''\)/, 'un esito tolto a tempo fisso'],
+  ];
+  const visita = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? visita(join(dir, d.name)) : d.name.endsWith('.js') ? [join(dir, d.name)] : []));
+  const trovati = [];
+  for (const f of [...visita(join(ROOT, 'src/pages')), ...visita(join(ROOT, 'src/renderer'))]) {
+    const src = readFileSync(f, 'utf8');
+    for (const [re, cosa] of fissi) if (re.test(src)) trovati.push(`${f.slice(ROOT.length + 1)}: ${cosa}`);
+  }
+  assert.deepEqual(trovati, [], 'passa da SN_AVVISI.aTempo (con { etichetta: true } per un testo scritto su un pulsante)');
+});
+
+// Le Preferenze promettono un tempo e un tetto: li devono prendere da dove nascono (#1877.4, #1877.3).
+test('gli esempi accanto alla durata sono i tempi veri, e i tetti scritti in Preferenze sono quelli dei moduli', () => {
+  const leggi = (f) => readFileSync(join(ROOT, f), 'utf8');
+  assert.match(leggi('src/content/popup.js'), /opts\.duration \|\| global\.SN_AVVISI\.ESEMPIO_BREVE_MS\)/, '«Copiato» delle pagine web dura l’esempio breve');
+  assert.match(leggi('src/pages/editor/editor.js'), /hasAction \? Math\.max\(window\.SN_AVVISI\.ESEMPIO_PULSANTE_MS,/, 'l’«Annulla» dell’Editor dura l’esempio con un pulsante');
+  assert.match(leggi('src/shared/preferences.js'), /const NOTIF_SEC_MAX = avvisiTempo\(\)\.MAX_SEC;/, 'il comando a parole usa il tetto della regola');
+
+  require(join(ROOT, 'src', 'shared', 'suoneriaTempi.js'));
+  const L = globalThis.SN_SUONERIA_TEMPI.LIMITI;
+  const html = leggi('src/pages/preferences/preferences.html');
+  const campo = (id) => {
+    const input = html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))[0];
+    const label = html.match(new RegExp(`<label for="${id}"[^>]*>([^<]*)</label>`))[1];
+    return { min: Number(input.match(/min="([\d.]+)"/)[1]), max: Number(input.match(/max="([\d.]+)"/)[1]), label };
+  };
+  for (const id of ['notifBreviSec', 'notifPulsanteSec']) {
+    const c = campo(id);
+    assert.equal(c.max, A.MAX_SEC, `${id}: max`);
+    assert.match(c.label, new RegExp(`da 0 a ${A.MAX_SEC}\\b`), `${id}: l’etichetta dice il tetto vero`);
+  }
+  for (const [id, k] of [['suoneriaMinuti', 'minuti'], ['suoneriaBipMinuti', 'bipMinuti']]) {
+    const c = campo(id);
+    assert.deepEqual([c.min, c.max], L[k], `${id}: min e max`);
+    assert.match(c.label, new RegExp(`da ${L[k][0]} a ${L[k][1]}\\b`), `${id}: l’etichetta dice i limiti veri`);
+  }
+});
+
+test('aTempo(): una conferma scritta su un pulsante torna anche con la durata 0, e chiusa lascia il tasto destro al pulsante', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  try {
+    A.imposta({ durationSec: 0 });
+    const btn = elemento();
+    let tornata = 0;
+    A.aTempo(btn, 1200, () => { tornata++; }, { etichetta: true });
+    assert.equal(A.avvisoSotto(btn).el, btn);
+    t.mock.timers.tick(1200);
+    assert.equal(tornata, 1, 'un pulsante non resta fermo su «Copiato»');
+    assert.equal(A.avvisoSotto(btn), null);
+    // Annullata, nemmeno: il pulsante non porta più il menu dell'avviso.
+    const h = A.aTempo(btn, 1200, () => { tornata++; }, { etichetta: true });
+    h.annulla();
+    assert.equal(A.avvisoSotto(btn), null);
+    t.mock.timers.tick(5000);
+    assert.equal(tornata, 1);
+  } finally {
+    A.imposta({ durationSec: 5 });
   }
 });

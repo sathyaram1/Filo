@@ -270,7 +270,7 @@
       dirty = false;
       saveStateEl.textContent = flash ? 'Salvato' : '';
       saveStateEl.classList.remove('dirty');
-      if (flash) setTimeout(() => { if (!dirty) saveStateEl.textContent = ''; }, 1500);
+      if (flash) window.SN_AVVISI.aTempo(saveStateEl, 1500, () => { if (!dirty && saveStateEl.textContent === 'Salvato') saveStateEl.textContent = ''; });
     } catch (e) {
       saveStateEl.textContent = 'Errore';
       contaErroreVisto({ misura: 'avviso', chiave: 'editor_non_salvato' });
@@ -3987,7 +3987,7 @@
   function flashOverlayMsg(text, ms) {
     openOverlay(`<div style="text-align:center;padding:8px 4px">${escapeHtml(text)}</div>`);
     const mio = overlayGen;
-    setTimeout(() => { if (overlayGen === mio && !overlay.hidden) closeOverlay(); }, ms || 1400);
+    window.SN_AVVISI.aTempo(overlayBox.firstElementChild, ms || 1400, () => { if (overlayGen === mio && !overlay.hidden) closeOverlay(); });
   }
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
 
@@ -4085,8 +4085,8 @@
     el.classList.add('show');
     syncEdToastOverflow();
     // Con un'azione lascio più tempo per cliccarla; col tasto per un'altra pagina ancora di più, come sulle pagine web.
-    const base = hasAction ? Math.max(7000, Number(action.durata) || 0) : 3400;
-    el._tempo = edToastTempi.avvia(window.SN_AVVISI.durata(base), () => removeEdToast(el));
+    const base = hasAction ? Math.max(window.SN_AVVISI.ESEMPIO_PULSANTE_MS, Number(action.durata) || 0) : 3400;
+    el._tempo = edToastTempi.avvia(window.SN_AVVISI.durata(base, { pulsante: hasAction }), () => removeEdToast(el));
     return el;
   }
 

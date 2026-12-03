@@ -980,7 +980,7 @@
     // un salvataggio che quella modifica non contiene.
     if (save._inCorso) { save._modificatoDurante = true; return; }
     const status = $('saveStatus');
-    clearTimeout(save._t);
+    if (save._avviso) save._avviso.annulla();
     status.classList.remove('sn-error');
     status.textContent = I18n.t('admin_defaults_unsaved');
   }
@@ -1060,8 +1060,7 @@
     } finally {
       btn.disabled = false;
       save._inCorso = false;
-      clearTimeout(save._t);
-      save._t = setTimeout(() => { status.textContent = ''; status.classList.remove('sn-error'); }, 4000);
+      save._avviso = window.SN_AVVISI.aTempo(status, 4000, () => { status.textContent = ''; status.classList.remove('sn-error'); });
     }
   }
 

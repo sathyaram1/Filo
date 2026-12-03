@@ -179,9 +179,15 @@
       hint.classList.add('sn-show', 'sn-error', 'sn-hint-warn');
     } finally {
       btn.disabled = false;
-      clearTimeout(hint._t);
-      if (!(resta && riuscito)) hint._t = setTimeout(() => hint.classList.remove('sn-show'), 2500);
+      if (resta && riuscito) { if (hint._avviso) hint._avviso.annulla(); hint._avviso = null; }
+      else if (hint.classList.contains('sn-show')) mostraAvviso(hint, 2500);
     }
+  }
+
+  // Ogni avviso della pagina segue la durata delle Preferenze e aspetta il puntatore (#1289).
+  function mostraAvviso(hint, ms) {
+    hint.classList.add('sn-show');
+    hint._avviso = window.SN_AVVISI.aTempo(hint, ms, () => hint.classList.remove('sn-show'));
   }
 
   // ── Cancella tutti i dati di Filo (#850) ────────────────────────────────
@@ -289,9 +295,7 @@
     const hint = $('sec-visite-hint');
     hint.textContent = text;
     hint.classList.toggle('sn-error', !!isError);
-    hint.classList.add('sn-show');
-    clearTimeout(showVisiteHint._t);
-    showVisiteHint._t = setTimeout(() => hint.classList.remove('sn-show'), 4000);
+    mostraAvviso(hint, 4000);
   }
 
   async function cancellaVisite(btn) {
@@ -324,9 +328,7 @@
     const hint = $('sec-import-hint');
     hint.textContent = text;
     hint.classList.toggle('sn-error', !!isError);
-    hint.classList.add('sn-show');
-    clearTimeout(importData._t);
-    importData._t = setTimeout(() => hint.classList.remove('sn-show'), 4000);
+    mostraAvviso(hint, 4000);
   }
 
   async function importData() {
@@ -503,9 +505,7 @@
     const hint = $('sec-clip-hint');
     hint.textContent = text;
     hint.classList.toggle('sn-error', !!isError);
-    hint.classList.add('sn-show');
-    clearTimeout(showClipHint._t);
-    showClipHint._t = setTimeout(() => hint.classList.remove('sn-show'), 2500);
+    mostraAvviso(hint, 2500);
   }
 
   // Filtro di ricerca: la cronologia tiene fino a cinquanta voci e nel riquadro
@@ -972,10 +972,7 @@
   async function saveFingerprint() {
     const partial = { security: { fingerprint: { mode: currentFpMode() } } };
     await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: partial });
-    const hint = $('savedHint');
-    hint.classList.add('sn-show');
-    clearTimeout(saveFingerprint._t);
-    saveFingerprint._t = setTimeout(() => hint.classList.remove('sn-show'), 1500);
+    mostraAvviso($('savedHint'), 1500);
   }
 
   let cookieWhitelist = [];
@@ -1175,10 +1172,7 @@
           } catch (_) {}
           return;
         }
-        const hint = $('savedHint');
-        hint.classList.add('sn-show');
-        clearTimeout(renderFidati._t);
-        renderFidati._t = setTimeout(() => hint.classList.remove('sn-show'), 1500);
+        mostraAvviso($('savedHint'), 1500);
       });
       li.appendChild(span);
       li.appendChild(btn);
@@ -1288,10 +1282,7 @@
       },
     };
     await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: partial });
-    const hint = $('savedHint');
-    hint.classList.add('sn-show');
-    clearTimeout(saveCookies._t);
-    saveCookies._t = setTimeout(() => hint.classList.remove('sn-show'), 1500);
+    mostraAvviso($('savedHint'), 1500);
   }
 
   // I sotto-controlli valgono solo quando il controllo principale è acceso.
@@ -1580,7 +1571,7 @@
       setAnticipoError(parseBlacklist($('privacy-siti-anticipo').value).invalid);
       if (String($('cookie-wl-input').value || '').trim()) addWhitelistDomain({ fuoco: false });
     },
-    spegni: () => $('savedHint').classList.remove('sn-show'),
+    spegni: () => { const h = $('savedHint'); if (h._avviso) h._avviso.annulla(); h.classList.remove('sn-show'); },
   });
   caselle.registra('liste', (avvisi) => save({ avvisi }));
   caselle.registra('fidato', (avvisi) => spedisciFidato(avvisi));
@@ -1687,10 +1678,7 @@
       await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { security: cambi }, mentreScrive: !!(opts && opts.avvisi === false) });
     }
     if (!caselle.aggiornata('liste', biglietto)) return;
-    const hint = $('savedHint');
-    hint.classList.add('sn-show');
-    clearTimeout(save._t);
-    save._t = setTimeout(() => hint.classList.remove('sn-show'), 1500);
+    mostraAvviso($('savedHint'), 1500);
   }
 
   // Un cambio arrivato da altrove (la chat, un'altra scheda): la pagina mostra il valore nuovo, tranne nei

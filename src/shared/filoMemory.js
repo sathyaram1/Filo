@@ -890,6 +890,7 @@
         if (!at) return t;
         const e = { ...t, endsAt: new Date(at).toISOString(), paused: false };
         delete e.ringing;
+        delete e.suonaDa;
         delete e.remainingMs;
         if (days.length) { e.repeat = days; e.atTime = fmtClock(clock); }
         else { delete e.repeat; delete e.atTime; }
@@ -900,6 +901,7 @@
       if (sec <= 0) return t;
       const e = { ...t, endsAt: new Date(now + sec * 1000).toISOString(), paused: false };
       delete e.ringing;
+      delete e.suonaDa;
       delete e.remainingMs;
       updated.push(e);
       return e;
@@ -919,20 +921,31 @@
     const result = [];
     for (const t of list) {
       if (t.paused) { result.push(t); continue; }
+      // Suonava già prima che `suonaDa` esistesse: una sveglia che si ripete ha `endsAt` sulla volta dopo, quindi
+      // il suo inizio si fissa adesso, una volta sola, o la suoneria non si calmerebbe mai (#1877.6).
+      if (t.ringing && !t.suonaDa) {
+        result.push({ ...t, suonaDa: isRecurring(t) ? new Date(now).toISOString() : t.endsAt });
+        changed = true;
+        continue;
+      }
       const expired = new Date(t.endsAt).getTime() <= now;
       if (!expired) { result.push(t); continue; }
-      if (t.ringing) {
+      // `suonaDa`: quando ha cominciato a suonare. Da lì la suoneria si calma (src/shared/suoneriaTempi.js), e una
+      // sveglia che si ripete ha già `endsAt` sulla volta dopo.
+      if (t.ringing && !(isRecurring(t) && t.suonaDa)) {
         // Già ringing: resta in lista, e la cache non si invalida ogni secondo.
         result.push(t);
       } else if (isRecurring(t)) {
-        // Sveglia RICORRENTE: suona e non si consuma, `endsAt` va già all'occorrenza dopo.
-        // Se non è calcolabile si comporta come una sveglia normale.
+        // Sveglia RICORRENTE: suona e non si consuma, `endsAt` va già all'occorrenza dopo. Non fermata ieri, oggi
+        // ricomincia da capo. Se non è calcolabile si comporta come una sveglia normale.
         const next = nextAlarmOccurrence(t, now);
-        result.push(next ? { ...t, ringing: true, endsAt: new Date(next).toISOString() } : { ...t, ringing: true });
+        if (!next && t.ringing) { result.push(t); continue; }
+        const suonaDa = t.endsAt;
+        result.push(next ? { ...t, ringing: true, suonaDa, endsAt: new Date(next).toISOString() } : { ...t, ringing: true, suonaDa });
         changed = true;
       } else {
         // Prima volta che scade: passa a ringing e invalida la cache.
-        result.push({ ...t, ringing: true });
+        result.push({ ...t, ringing: true, suonaDa: t.endsAt });
         changed = true;
       }
     }
@@ -956,6 +969,7 @@
       if (next) {
         const kept = list.slice();
         kept[idx] = { ...t, ringing: false, endsAt: new Date(next).toISOString() };
+        delete kept[idx].suonaDa;
         await setRaw(KEYS.FILO_TIMERS, kept);
         await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
         return kept;

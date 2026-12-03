@@ -69,6 +69,10 @@
   // Un numero di token che può tornare ai predefiniti: tetti del contesto e lunghezze delle risposte lo dicono uguale.
   const tokenOPredefiniti = (v) => (v == null || v === '' ? 'come i predefiniti' : `${Math.round(Number(v)).toLocaleString('it-IT', { useGrouping: true })} token`);
 
+  // I motivi di SN_SOUNDS (sounds.js) come li legge l'utente.
+  const NOMI_TONI = { default: 'standard', gentle: 'delicata', urgent: 'urgente', chime: 'carillon', bell: 'campanello' };
+  const inProporzione = (v) => (v == null || v === '' ? 'in proporzione agli avvisi' : Number(v) ? `${String(Number(v)).replace('.', ',')} s` : 'finché non la chiudi');
+
   const VOCI = {
     theme: { nome: 'tema', valori: { light: 'chiaro', dark: 'scuro', system: 'come il sistema' }, livello: 1 },
     textScale: { nome: 'dimensione del testo', valore: percento, livello: 1 },
@@ -80,8 +84,10 @@
     'tabColor.*': { nome: (k) => `colore delle tab, ${etichettaColoreTab(k)}`, valore: numero, livello: 1 },
     'themeTokens.*': { nome: (k) => `aspetto, ${etichettaToken(k)}`, valore: (v) => (v == null || v === '' ? 'predefinito' : String(v)), livello: 1 },
     agentStyle: { nome: 'stile dell\'agente', testo: true, livello: 2 },
-    timerRingtone: { nome: 'suoneria del timer', valori: { default: 'standard', gentle: 'delicata', urgent: 'urgente', chime: 'carillon' }, livello: 1 },
+    timerRingtone: { nome: 'suoneria del timer', valori: NOMI_TONI, livello: 1 },
     timerRingtoneVolume: { nome: 'volume della suoneria del timer', valore: (v) => `${numero(v)}%`, livello: 1 },
+    'suoneriaDurata.minuti': { nome: 'minuti di suoneria di timer e sveglie', valore: (v) => `${numero(v)} min`, livello: 1 },
+    'suoneriaDurata.bipMinuti': { nome: 'minuti di bip dopo la suoneria', valore: (v) => (Number(v) ? `${numero(v)} min` : 'niente bip'), livello: 1 },
     'terminal.enabled': { nome: 'modalità terminale', valore: ATTIVA, livello: 2 },
     'schermo.guarda': { nome: 'guardare lo schermo', valore: sino('acceso', 'spento'), livello: 2 },
     'nomiSensati.scaricamenti': { nome: 'nome sensato ai file scaricati', valore: ATTIVO, livello: 2 },
@@ -182,7 +188,9 @@
     'avvisoCrediti.percento': { nome: 'percentuale dell\'avviso dei crediti', valore: (v) => `${numero(v)}%`, livello: 1 },
     'notifications.durationSec': { nome: 'durata delle notifiche', valore: (v) => (Number(v) ? `${numero(v)} s` : 'finché non la chiudi'), livello: 1 },
     'notifications.soundEnabled': { nome: 'suono delle notifiche', valore: ATTIVO, livello: 1 },
-    'notifications.sound': { nome: 'suono scelto per le notifiche', valori: { default: 'standard', gentle: 'delicata', urgent: 'urgente', chime: 'carillon' }, livello: 1 },
+    'notifications.sound': { nome: 'suono scelto per le notifiche', valori: NOMI_TONI, livello: 1 },
+    'notifications.breviSec': { nome: 'durata delle conferme brevi', valore: inProporzione, livello: 1 },
+    'notifications.pulsanteSec': { nome: 'durata degli avvisi con un pulsante', valore: inProporzione, livello: 1 },
     'notifications.soundVolume': { nome: 'volume del suono delle notifiche', valore: (v) => `${numero(v)}%`, livello: 1 },
     'featureFlags.spellcheck': { nome: 'errori del correttore', valore: ATTIVI, livello: 1 },
     'featureFlags.spellcheckContext': { nome: 'suggerimenti del correttore', valore: ATTIVI, livello: 1 },

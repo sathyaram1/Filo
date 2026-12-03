@@ -7055,8 +7055,7 @@
       setSmStatus(e.message || 'Errore nel salvataggio', 'err');
     } finally {
       mgSmSaveBtn.disabled = false;
-      clearTimeout(saveSupportModels._t);
-      saveSupportModels._t = setTimeout(() => setSmStatus('', ''), 4000);
+      window.SN_AVVISI.aTempo(mgSmStatus, 4000, () => setSmStatus('', ''));
     }
   }
 

@@ -4,7 +4,8 @@
 (function (global) {
   'use strict';
 
-  // Sequenze [frequenzaHz, durataMs]; freq 0 = pausa.
+  // Sequenze [frequenzaHz, durataMs, timbro?]; freq 0 = pausa. Il timbro 'campana' (#1267) è il «din-don» di un
+  // campanello di casa: armoniche morbide in un oscillatore solo, che si spengono piano lungo tutta la nota.
   const TONES = {
     default: [[880, 150], [0, 80], [880, 150], [0, 80], [880, 150], [0, 400]],
     gentle:  [[523, 200], [0, 100], [659, 200], [0, 100], [784, 300], [0, 600]],
@@ -12,6 +13,7 @@
               [1047, 80], [0, 50], [1047, 80], [0, 300]],
     chime:   [[1046, 120], [0, 60], [1318, 120], [0, 60], [1568, 120], [0, 60],
               [2093, 200], [0, 700]],
+    bell:    [[659, 900, 'campana'], [523, 2600, 'campana']],
   };
   const TONE_IDS = Object.keys(TONES);
 
@@ -20,7 +22,19 @@
     gentle: 'Delicata',
     urgent: 'Urgente',
     chime: 'Carillon',
+    bell: 'Campanello',
   };
+  // Le armoniche della campana (fondamentale, 2ª, 3ª…): poche e basse, perché suoni caldo e non elettronico.
+  const CAMPANA = [0, 1, 0.45, 0.2, 0.1, 0.05];
+  const _onde = new WeakMap();
+  function onda(c, timbro) {
+    if (timbro !== 'campana' || typeof c.createPeriodicWave !== 'function') return null;
+    if (!_onde.has(c)) {
+      const reale = new Float32Array(CAMPANA.length);
+      _onde.set(c, c.createPeriodicWave(reale, Float32Array.from(CAMPANA)));
+    }
+    return _onde.get(c);
+  }
 
   // Volume come percentuale 0-100 (100 = il livello di sempre), scelto
   // dall'utente in Preferenze. A 0 la suoneria resta muta di proposito.
@@ -69,25 +83,46 @@
     }
     let t = Math.max(c.currentTime, Number(daQuando) || 0);
     for (let i = 0; i < ripetizioni; i++) {
-      for (const [freq, durMs] of notes) {
-        if (freq > 0) {
-          const osc = c.createOscillator();
-          const gain = c.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(picco, t);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + durMs / 1000 - 0.01);
-          osc.connect(gain);
-          gain.connect(c.destination);
-          osc.start(t);
-          osc.stop(t + durMs / 1000);
-          _live.push(osc);
-          osc.onended = () => { const i2 = _live.indexOf(osc); if (i2 >= 0) _live.splice(i2, 1); };
-        }
+      for (const [freq, durMs, timbro] of notes) {
+        if (freq > 0) nota(c, freq, picco, t, durMs / 1000, timbro);
         t += durMs / 1000;
       }
     }
     return t;
+  }
+
+  function nota(c, freq, picco, t, sec, timbro) {
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    const o = onda(c, timbro);
+    if (o) osc.setPeriodicWave(o); else osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(picco, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + sec - 0.01);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(t);
+    osc.stop(t + sec);
+    _live.push(osc);
+    osc.onended = () => { const i2 = _live.indexOf(osc); if (i2 >= 0) _live.splice(i2, 1); };
+  }
+
+  // Un bip solo: la prima nota del motivo, per la suoneria che si è calmata (#1267). Non tocca la suoneria.
+  function bip(toneId, volume) {
+    const notes = TONES[toneId] || TONES.default;
+    const prima = notes.find((n) => n[0] > 0);
+    if (!prima) return false;
+    try {
+      const c = ctx();
+      if (!c) return false;
+      if (guadagno(volume) <= 0) return true;
+      const suona = () => { nota(c, prima[0], guadagno(volume), c.currentTime, prima[1] / 1000, prima[2]); };
+      if (c.state === 'suspended') c.resume().then(suona).catch(() => {});
+      else suona();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   // Riproduce un tono una volta. Non lancia mai (audio non disponibile/headless =
@@ -159,6 +194,6 @@
   const isRinging = () => _ringTone !== null;
 
   global.SN_SOUNDS = {
-    TONES, TONE_IDS, TONE_LABELS, VOLUME_PIENO, play, ring, silence, isRinging, state,
+    TONES, TONE_IDS, TONE_LABELS, VOLUME_PIENO, play, bip, ring, silence, isRinging, state,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

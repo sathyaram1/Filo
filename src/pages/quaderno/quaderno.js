@@ -241,8 +241,7 @@
       e.append(' · ', b);
     }
     e.hidden = false;
-    clearTimeout(esito.t);
-    esito.t = setTimeout(() => { e.hidden = true; }, id ? 9000 : 4000);
+    window.SN_AVVISI.aTempo(e, id ? 9000 : 4000, () => { e.hidden = true; }, { pulsante: !!id });
   }
 
   async function decidi(it, tieni) {

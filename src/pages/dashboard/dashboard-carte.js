@@ -75,7 +75,6 @@
     return `${dt.getDate()} ${MESI[dt.getMonth()]}`;
   }
   function plurale(n, uno, tanti) { return n === 1 ? `1 ${uno}` : `${n} ${tanti}`; }
-  let avvisoTimer = null;
   // Un errore letto sulle carte si conta come nella barra delle schede, per chiave dell'elenco chiuso (#1461).
   function avvisoErrore(testo, chiave) {
     try { Promise.resolve(d.send({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave })).catch(() => {}); } catch (_) {}
@@ -106,16 +105,17 @@
       document.body.appendChild(n);
     }
     n.textContent = testo;
+    n.title = testo;
     n.classList.toggle('con-azione', !!azione);
+    let tempo = null;
     if (azione) {
       const b = el('button', 'dash-flash-azione', azione.etichetta);
       b.type = 'button';
-      b.addEventListener('click', () => { n.classList.remove('vista'); clearTimeout(avvisoTimer); azione.fai(); }, { once: true });
+      b.addEventListener('click', () => { if (tempo) tempo.chiudi(); azione.fai(); }, { once: true });
       n.appendChild(b);
     }
     n.classList.add('vista');
-    clearTimeout(avvisoTimer);
-    avvisoTimer = setTimeout(() => n.classList.remove('vista'), (azione && azione.durata) || 2600);
+    tempo = global.SN_AVVISI.aTempo(n, (azione && azione.durata) || 2600, () => n.classList.remove('vista'), { pulsante: !!azione });
   }
 
   // ===== Sveglie e timer =====
@@ -153,6 +153,22 @@
       etichettaTogli: sveglia ? 'Togli la sveglia' : 'Togli il timer',
     };
     if (t.ringing) {
+      // Calmata la suoneria (#1267) la carta resta e dice da quando aspetta: smette solo di pulsare.
+      const ST = global.SN_SUONERIA_TEMPI;
+      const ora = Date.now();
+      const da = ST.scadutoDa(t, ora);
+      const calmata = ST.fase(da, ora, ST.durate(dati.impostazioni)).fase !== 'suona';
+      const alle = hhmm(new Date(da));
+      if (calmata) {
+        return {
+          ...base,
+          suona: false,
+          stato: sveglia ? `suonata alle ${alle}, non fermata` : `scaduto alle ${alle}, non fermato`,
+          grande: true,
+          principale: { etichetta: 'Ferma', forte: true, fai: timerMsg(MSG.FILO_STOP_TIMER_ALARM, t.id) },
+          filo: sveglia ? `La sveglia «${nome}» ha suonato alle ${alle} e nessuno l'ha fermata.` : `Il timer «${nome}» è scaduto alle ${alle} e nessuno l'ha fermato.`,
+        };
+      }
       return {
         ...base,
         stato: sveglia ? (rep ? `suona · ${rep}` : 'suona adesso') : 'scaduto',

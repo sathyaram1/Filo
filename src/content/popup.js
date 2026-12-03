@@ -1364,8 +1364,8 @@
   // Il tempo di un avviso agganciato alla pila: in scala con la durata delle Preferenze, fermo col
   // puntatore sopra. `ms` è quello che vale con la durata standard; 0 = resta finché non lo si chiude.
   // `deveScadere`: alla scadenza succede qualcosa (si chiude la scheda), e la durata 0 non lo rimanda per sempre.
-  function tempoAvviso(ms, onScade, { deveScadere = false } = {}) {
-    const d = global.SN_AVVISI.durata(ms);
+  function tempoAvviso(ms, onScade, { deveScadere = false, pulsante = false } = {}) {
+    const d = global.SN_AVVISI.durata(ms, { pulsante });
     return tempi().avvia(d || (deveScadere ? ms : 0), onScade);
   }
 
@@ -1412,7 +1412,7 @@
       close();
     });
     let azioni;
-    let durata = opts.duration === 0 ? 0 : (opts.duration || 2200);
+    let durata = opts.duration === 0 ? 0 : (opts.duration || global.SN_AVVISI.ESEMPIO_BREVE_MS);
     if (pagina) {
       mostraRimedio(t, opts.rimedio, { dopo: close });
       // Dal tasto destro sull'avviso la stessa strada: il clic che il menu girerebbe al tasto non è vero.
@@ -1438,7 +1438,7 @@
       if (durata) durata = Math.max(durata, DURATA_CON_RIMEDIO_MS);
     }
     global.SN_AVVISI.chiudibile(t, close, azioni);
-    tempo = tempoAvviso(durata, close);
+    tempo = tempoAvviso(durata, close, { pulsante: !!azioni });
     return { close, el: t };
   }
 

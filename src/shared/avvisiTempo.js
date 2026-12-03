@@ -15,25 +15,72 @@
   // Uscito il puntatore, a chi era agli sgoccioli restano almeno questi ms per finire di leggere.
   const RIPRESA_MS = 2000;
 
+  // Gli esempi che le Preferenze mostrano accanto al campo sono i tempi veri: la conferma di serie delle pagine web
+  // («Copiato») e l'avviso con «Annulla» dell'Editor li prendono da qui.
+  const ESEMPIO_BREVE_MS = 2200;
+  const ESEMPIO_PULSANTE_MS = 7000;
+
   let preferenzaSec = STANDARD_SEC;
+  // Una durata propria per le conferme brevi o per gli avvisi con un pulsante (Avanzate, #1289): null = in proporzione.
+  let breviSec = null;
+  let pulsanteSec = null;
 
   function secondi(v) {
     const n = Number(v);
     return Number.isFinite(n) && n >= 0 ? n : STANDARD_SEC;
   }
+  function propri(v) {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  }
+  // Il valore di una durata propria come lo salvano le Preferenze e la chat: vuoto o storto = in proporzione.
+  const MAX_SEC = 120;
+  function secondiPropri(v) {
+    const n = propri(typeof v === 'string' ? v.replace(',', '.').trim() : v);
+    return n === null ? null : Math.min(MAX_SEC, Math.round(n * 10) / 10);
+  }
 
   function imposta(notifications) {
-    if (notifications && typeof notifications === 'object') preferenzaSec = secondi(notifications.durationSec);
+    if (!notifications || typeof notifications !== 'object') return;
+    preferenzaSec = secondi(notifications.durationSec);
+    breviSec = propri(notifications.breviSec);
+    pulsanteSec = propri(notifications.pulsanteSec);
+  }
+
+  // Chi ha un pulsante lo dice; senza, sotto la durata standard è una conferma breve.
+  function classe(ms, pulsante) {
+    if (pulsante) return 'pulsante';
+    const n = Number(ms);
+    return n > 0 && n < STANDARD_SEC * 1000 ? 'breve' : 'standard';
   }
 
   // `ms` è il tempo che chi mostra l'avviso sceglie con la durata standard. 0 = resta finché qualcuno
   // non lo chiude: lo chiede chi lo mostra (un lavoro in corso) o l'utente con la durata a 0.
-  function durata(ms, sec) {
+  // `opzioni`: i secondi della preferenza (chi la tiene da sé) o { sec, pulsante, brevi, conPulsante }, dove le
+  // ultime due sono le durate proprie delle Preferenze quando chi chiama non è passato da imposta().
+  function durata(ms, opzioni) {
     if (ms === 0) return 0;
+    const o = opzioni !== null && typeof opzioni === 'object' ? opzioni : { sec: opzioni };
     const base = Number(ms) > 0 ? Number(ms) : STANDARD_SEC * 1000;
-    const p = sec === undefined ? preferenzaSec : secondi(sec);
+    const c = classe(base, o.pulsante);
+    const propria = c === 'breve' ? ('brevi' in o ? propri(o.brevi) : breviSec)
+      : c === 'pulsante' ? ('conPulsante' in o ? propri(o.conPulsante) : pulsanteSec) : null;
+    if (propria !== null) return Math.round(propria * 1000);
+    const p = o.sec === undefined ? preferenzaSec : secondi(o.sec);
     if (p === 0) return 0;
     return Math.max(1, Math.round(base * p / STANDARD_SEC));
+  }
+
+  // Quanto restano «Copiato» e un avviso con «Annulla» con queste impostazioni: lo mostrano le Preferenze.
+  function esempi(notifications) {
+    const n = notifications && typeof notifications === 'object' ? notifications : {};
+    const o = { sec: secondi(n.durationSec), brevi: n.breviSec, conPulsante: n.pulsanteSec };
+    return {
+      breve: durata(ESEMPIO_BREVE_MS, o),
+      pulsante: durata(ESEMPIO_PULSANTE_MS, { ...o, pulsante: true }),
+      inProporzione: { breve: durata(ESEMPIO_BREVE_MS, { sec: o.sec, brevi: null }), pulsante: durata(ESEMPIO_PULSANTE_MS, { sec: o.sec, pulsante: true, conPulsante: null }) },
+    };
   }
 
   // I tempi di una pila aspettano tutti insieme finché il puntatore sta su uno dei suoi avvisi: uno
@@ -132,5 +179,54 @@
     return null;
   }
 
-  global.SN_AVVISI = { STANDARD_SEC, RIPRESA_MS, imposta, durata, orologio, chiudibile, avvisoSotto };
+  // Un avviso disegnato da una pagina fuori da una pila (Scaricamenti, Novità, la home…) segue la stessa regola
+  // (#1289): durata delle Preferenze per la sua classe, fermo col puntatore sopra, e con la durata 0 si chiude
+  // con un clic o dal tasto destro. Rimostrato, lo stesso elemento riparte da capo.
+  let orologioPagina = null;
+  // `etichetta`: la conferma è scritta al posto del testo di un pulsante o di una riga («Copiato»); con la durata 0
+  // tiene la sua di serie, perché un pulsante fermo su «Copiato» non direbbe più cosa fa.
+  function aTempo(el, ms, chiudi, { pulsante = false, etichetta = false } = {}) {
+    if (!el || typeof chiudi !== 'function') return { annulla() {} };
+    if (!orologioPagina) orologioPagina = orologio();
+    const o = orologioPagina;
+    if (el.__snATempo) el.__snATempo.annulla();
+    const fine = () => {
+      if (el.__snATempo) el.__snATempo.annulla();
+      el.__snATempo = null;
+      el.__snChiudiATempo = null;
+      // Chiuso, l'elemento torna quello di prima: un pulsante che diceva «Copiato» riprende il suo tasto destro.
+      delete el[CHIUDI];
+      o.lascia(el);
+      chiudi();
+    };
+    el.__snChiudiATempo = fine;
+    if (!el.__snATempoClic) {
+      el.__snATempoClic = true;
+      el.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea')) return;
+        if (el.__snChiudiATempo) el.__snChiudiATempo();
+      });
+    }
+    chiudibile(el, fine);
+    o.segui(el);
+    const t = durata(ms, { pulsante }) || (etichetta ? Number(ms) || 0 : 0);
+    const h = t > 0 ? o.avvia(t, fine) : { annulla() {} };
+    el.__snATempo = h;
+    return {
+      annulla: () => {
+        h.annulla();
+        if (el.__snATempo !== h) return;
+        el.__snATempo = null;
+        el.__snChiudiATempo = null;
+        delete el[CHIUDI];
+        o.lascia(el);
+      },
+      chiudi: fine,
+    };
+  }
+
+  global.SN_AVVISI = {
+    STANDARD_SEC, RIPRESA_MS, ESEMPIO_BREVE_MS, ESEMPIO_PULSANTE_MS, MAX_SEC,
+    imposta, durata, classe, esempi, secondiPropri, orologio, chiudibile, avvisoSotto, aTempo,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

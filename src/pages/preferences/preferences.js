@@ -35,13 +35,11 @@
   caselle.registra('tabColor', () => persistTabColor());
 
   // L'indicatore «Salvato» lampeggia sull'ancora più vicina al controllo toccato.
-  const _savedTimers = {};
   function flashSaved(id = 'savedHint') {
     const hint = $(id);
     if (!hint) return;
     hint.classList.add('sn-show');
-    clearTimeout(_savedTimers[id]);
-    _savedTimers[id] = setTimeout(() => hint.classList.remove('sn-show'), 1200);
+    window.SN_AVVISI.aTempo(hint, 1200, () => hint.classList.remove('sn-show'));
   }
 
   // Gli override dei token estetici vivono in una mappa piatta (REPLACE in storage): un token
@@ -769,18 +767,50 @@
   // shell e la suoneria di timer e sveglie devono suonare gli stessi.
   const Sounds = window.SN_SOUNDS;
 
-  // Stesse voci della suoneria: i due elenchi non devono divergere.
+  // Le due tendine (avvisi e suoneria) prendono gli stessi motivi da SN_SOUNDS: non devono divergere.
   function populateNotifSounds() {
-    const sel = $('notifSound');
-    if (!sel || sel.options.length) return;
     const labels = (Sounds && Sounds.TONE_LABELS) || { default: 'Standard' };
     const ids = (Sounds && Sounds.TONE_IDS) || ['default'];
-    for (const id of ids) {
-      const o = document.createElement('option');
-      o.value = id;
-      o.textContent = labels[id] || id;
-      sel.appendChild(o);
+    for (const sel of [$('notifSound'), $('timerRingtone')]) {
+      if (!sel || sel.options.length) continue;
+      for (const id of ids) {
+        const o = document.createElement('option');
+        o.value = id;
+        o.textContent = labels[id] || id;
+        sel.appendChild(o);
+      }
     }
+  }
+  const SUONERIA_DI_SERIE = window.SN_CONST.DEFAULT_SETTINGS.timerRingtone;
+  const SuoneriaTempi = window.SN_SUONERIA_TEMPI;
+  const secondiScritti = (ms) => `${cifre(Math.round(ms / 100) / 10)} s`;
+  const minutiScritti = (n) => (n === 60 ? 'un\'ora' : n === 1 ? 'un minuto' : `${cifre(n)} minuti`);
+
+  // Il campo della durata dice quanto restano davvero «Copiato» e un avviso con «Annulla» (#1289).
+  function mostraEsempiAvvisi(notif) {
+    const el = $('notifDurataEsempi');
+    if (!el) return;
+    const e = window.SN_AVVISI.esempi(notif);
+    el.textContent = e.breve === 0 && e.pulsante === 0
+      ? 'Vale anche per le conferme brevi e per gli avvisi con un pulsante.'
+      : `Le conferme brevi restano meno, gli avvisi con un pulsante di più: «Copiato» ${e.breve ? secondiScritti(e.breve) : 'resta'}, un avviso con «Annulla» ${e.pulsante ? secondiScritti(e.pulsante) : 'resta'}.`;
+    $('notifBreviSec').placeholder = String(Math.round(e.inProporzione.breve / 100) / 10).replace('.', ',');
+    $('notifPulsanteSec').placeholder = String(Math.round(e.inProporzione.pulsante / 100) / 10).replace('.', ',');
+  }
+  function mostraDurataSuoneria(s) {
+    const el = $('suoneriaDurataTesto');
+    if (!el) return;
+    const d = SuoneriaTempi.durate(s);
+    const poi = d.bipMinuti ? `, poi un bip al minuto per ${minutiScritti(d.bipMinuti)}` : '';
+    el.textContent = `Alla scadenza di timer e sveglie suona per ${minutiScritti(d.minuti)}${poi}, finché non premi «Ferma».`;
+  }
+  // Mentre si scrive, il testo segue i campi; salvato, segue la memoria.
+  function esempiDaiCampi() {
+    mostraEsempiAvvisi({
+      durationSec: clampNotifDurationSec(parseInt($('notifDuration').value, 10)),
+      breviSec: window.SN_AVVISI.secondiPropri($('notifBreviSec').value),
+      pulsanteSec: window.SN_AVVISI.secondiPropri($('notifPulsanteSec').value),
+    });
   }
 
   // Il volume si giudica a orecchio: l'anteprima usa quello scelto adesso, o
@@ -789,11 +819,21 @@
     const n = parseInt($(id).value, 10);
     return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 100;
   }
+  // A volume zero «Prova» non resta muto senza dirlo (#1267): dice perché non si sente.
+  function prova(tono, volumeId, hintId) {
+    if (!Sounds) return;
+    if (volumeDa(volumeId) > 0) { Sounds.play(tono, volumeDa(volumeId)); return; }
+    const hint = $(hintId);
+    if (!hint) return;
+    hint.textContent = 'Il volume è a zero: alzalo per sentirlo';
+    hint.classList.add('sn-show');
+    window.SN_AVVISI.aTempo(hint, 4000, () => hint.classList.remove('sn-show'));
+  }
   function previewRingtone() {
-    if (Sounds) Sounds.play($('timerRingtone').value, volumeDa('timerRingtoneVolume'));
+    prova($('timerRingtone').value, 'timerRingtoneVolume', 'timerRingtonePreviewHint');
   }
   function previewNotifSound() {
-    if (Sounds) Sounds.play($('notifSound').value, volumeDa('notifSoundVolume'));
+    prova($('notifSound').value, 'notifSoundVolume', 'notifSoundPreviewHint');
   }
   function mostraVolume(id) {
     const eco = $(id + 'Val');
@@ -853,8 +893,12 @@
       case 'tabPreview.enabled': return $('tabPreviewEnabled').checked;
       case 'tabPreview.size': return misuraAnteprima($('tabPreviewSize').value);
       case 'agentStyle': return currentStyleText();
-      case 'timerRingtone': return $('timerRingtone').value || 'default';
+      case 'timerRingtone': return $('timerRingtone').value || SUONERIA_DI_SERIE;
       case 'timerRingtoneVolume': return volumeDa('timerRingtoneVolume');
+      case 'suoneriaDurata.minuti': return SuoneriaTempi.durate({ suoneriaDurata: { minuti: $('suoneriaMinuti').value } }).minuti;
+      case 'suoneriaDurata.bipMinuti': return SuoneriaTempi.durate({ suoneriaDurata: { bipMinuti: $('suoneriaBipMinuti').value } }).bipMinuti;
+      case 'notifications.breviSec': return window.SN_AVVISI.secondiPropri($('notifBreviSec').value);
+      case 'notifications.pulsanteSec': return window.SN_AVVISI.secondiPropri($('notifPulsanteSec').value);
       case 'terminal.enabled': return $('terminalEnabled').checked;
       case 'schermo.guarda': return $('schermoGuarda').checked;
       case 'nomiSensati.scaricamenti': return $('nomiSensatiScaricamenti').checked;
@@ -966,8 +1010,12 @@
       case 'tabPreview.enabled': return !(s.tabPreview && s.tabPreview.enabled === false);
       case 'tabPreview.size': return misuraAnteprima(s.tabPreview && s.tabPreview.size);
       case 'agentStyle': return String(s.agentStyle || '').trim();
-      case 'timerRingtone': return s.timerRingtone || 'default';
+      case 'timerRingtone': return s.timerRingtone || SUONERIA_DI_SERIE;
       case 'timerRingtoneVolume': return volumeSalvato(s.timerRingtoneVolume);
+      case 'suoneriaDurata.minuti': return SuoneriaTempi.durate(s).minuti;
+      case 'suoneriaDurata.bipMinuti': return SuoneriaTempi.durate(s).bipMinuti;
+      case 'notifications.breviSec': return window.SN_AVVISI.secondiPropri(notif.breviSec);
+      case 'notifications.pulsanteSec': return window.SN_AVVISI.secondiPropri(notif.pulsanteSec);
       case 'terminal.enabled': return !!(s.terminal && s.terminal.enabled === true);
       case 'schermo.guarda': return !!(s.schermo && s.schermo.guarda === true);
       case 'nomiSensati.scaricamenti': return !!(s.nomiSensati && s.nomiSensati.scaricamenti === true);
@@ -1247,6 +1295,12 @@
       $('notifSound').value = nsOpt ? notifSound : 'default';
     }
     if (vuole('notifications.soundVolume')) caricaVolume('notifSoundVolume', notif.soundVolume);
+    for (const [k, id] of [['breviSec', 'notifBreviSec'], ['pulsanteSec', 'notifPulsanteSec']]) {
+      if (!vuole(`notifications.${k}`)) continue;
+      const v = window.SN_AVVISI.secondiPropri(notif[k]);
+      $(id).value = v === null ? '' : String(v);
+    }
+    mostraEsempiAvvisi(notif);
 
     if (vuole('dictation.autoSend')) {
       $('dictationAutoSend').value = settings.dictation && settings.dictation.autoSend === false ? 'no' : 'si';
@@ -1297,11 +1351,15 @@
     }
 
     if (vuole('timerRingtone')) {
-      const ringtone = settings.timerRingtone || 'default';
+      const ringtone = settings.timerRingtone || SUONERIA_DI_SERIE;
       const ringOpt = [...$('timerRingtone').options].find((o) => o.value === ringtone);
-      $('timerRingtone').value = ringOpt ? ringtone : 'default';
+      $('timerRingtone').value = ringOpt ? ringtone : SUONERIA_DI_SERIE;
     }
     if (vuole('timerRingtoneVolume')) caricaVolume('timerRingtoneVolume', settings.timerRingtoneVolume);
+    const durSuoneria = SuoneriaTempi.durate(settings);
+    if (vuole('suoneriaDurata.minuti')) $('suoneriaMinuti').value = String(durSuoneria.minuti);
+    if (vuole('suoneriaDurata.bipMinuti')) $('suoneriaBipMinuti').value = String(durSuoneria.bipMinuti);
+    mostraDurataSuoneria(settings);
 
     const tts = settings.tts || {};
     if (vuole('tts.modelVoice')) populateModelVoices(tts.modelVoice || '');
@@ -1675,8 +1733,7 @@
     if (!hint) return;
     hint.textContent = testo;
     hint.classList.add('sn-show');
-    clearTimeout(_savedTimers.doppioToccoHint);
-    _savedTimers.doppioToccoHint = setTimeout(() => { hint.classList.remove('sn-show'); hint.textContent = 'Salvato'; }, ms);
+    window.SN_AVVISI.aTempo(hint, ms, () => { hint.classList.remove('sn-show'); hint.textContent = 'Salvato'; });
   }
 
   async function salvaSitiMenu(nuovo) {
@@ -2243,6 +2300,23 @@
     $('timerRingtoneVolume').addEventListener('input', () => mostraVolume('timerRingtoneVolume'));
     $('timerRingtoneVolume').addEventListener('change', persist);
     $('timerRingtonePreview').addEventListener('click', previewRingtone);
+    // #1289, #1267 — le durate di Avanzate: vuoto vale «in proporzione», fuori scala torna al limite all'uscita.
+    for (const id of ['notifBreviSec', 'notifPulsanteSec']) {
+      $(id).addEventListener('input', (e) => { esempiDaiCampi(); caselle.cambiato('pref', e); });
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => {
+        const v = window.SN_AVVISI.secondiPropri($(id).value);
+        $(id).value = v === null ? '' : String(v);
+      });
+    }
+    $('notifDuration').addEventListener('input', esempiDaiCampi);
+    for (const [id, campo] of [['suoneriaMinuti', 'minuti'], ['suoneriaBipMinuti', 'bipMinuti']]) {
+      $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => {
+        $(id).value = String(SuoneriaTempi.durate({ suoneriaDurata: { [campo]: $(id).value } })[campo]);
+      });
+    }
 
     // Scrivere a mano riallinea la select su «Personalizzato».
     $('agentStylePreset').addEventListener('change', () => {

@@ -1676,9 +1676,11 @@
         try { document.execCommand('copy'); } catch (_) { /* copia manuale, il testo resta selezionato */ }
       }
       const btn = e.currentTarget;
-      const prev = btn.textContent;
+      // L'etichetta vera resta da parte: un secondo clic durante la conferma non la perde.
+      const prev = btn.dataset.etichetta || btn.textContent;
+      btn.dataset.etichetta = prev;
       btn.textContent = 'Copiata ✓';
-      setTimeout(() => { if (btn.isConnected) btn.textContent = prev; }, 1400);
+      window.SN_AVVISI.aTempo(btn, 1400, () => { if (btn.isConnected) btn.textContent = prev; }, { etichetta: true });
     });
   }
 

@@ -100,6 +100,8 @@
       sound: typeof notifications.sound === 'string' ? notifications.sound : 'default',
       soundVolume: volumeValido(notifications.soundVolume),
     };
+    // Le durate proprie delle conferme brevi e degli avvisi con un pulsante (#1289) le tiene SN_AVVISI.
+    try { window.SN_AVVISI.imposta(notifications); } catch (_) {}
   }
   // #430 — carta con l'anteprima della scheda al passaggio del puntatore: accesa e misura dalle Preferenze.
   let anteprimaSchede = { enabled: true, size: 'media' };
@@ -118,7 +120,7 @@
       applyTabColorParams(r?.settings?.tabColor);
       applyNotifConfig(r?.settings?.notifications);
       applyTabPreview(r?.settings?.tabPreview);
-      applyRingTone(r?.settings?.timerRingtone, r?.settings?.timerRingtoneVolume);
+      applyRingTone(r?.settings);
       refreshRinging();
       try { render({ forza: true }); } catch (_) {}
       try { NOTIFS.rispecchia(); } catch (_) {}
@@ -132,7 +134,7 @@
         applyTabColorParams(m.settings?.tabColor);
         applyNotifConfig(m.settings?.notifications);
         applyTabPreview(m.settings?.tabPreview);
-        applyRingTone(m.settings?.timerRingtone, m.settings?.timerRingtoneVolume);
+        applyRingTone(m.settings);
         // Il volume cambiato mentre suona deve sentirsi subito: senza questo si
         // sentirebbe solo alla scadenza dopo.
         refreshRinging();
@@ -161,15 +163,25 @@
   const ringBtn = document.getElementById('ring-indicator');
   const ringLabel = document.getElementById('ring-ind-label');
   setIcon(document.getElementById('ring-ind-icon'), 'alarm', 15);
-  let ringTone = 'default';
+  // Il tono arriva dalle impostazioni (già fuse coi valori di serie): prima, ring() usa il suo di riserva.
+  let ringTone = null;
   let ringVolume = 100;
+  let ringDurate = window.SN_SUONERIA_TEMPI.durate(null);
   let ringingIds = [];
   let ringWake = null;
+  // La suoneria si calma da sola (#1267): suona, poi un bip al minuto, poi tace finché qualcuno non preme Ferma.
+  const ringRegia = window.SN_SUONERIA_TEMPI.regia({
+    ring: (tono, vol) => window.SN_SOUNDS && window.SN_SOUNDS.ring(tono, vol),
+    bip: (tono, vol) => window.SN_SOUNDS && window.SN_SOUNDS.bip(tono, vol),
+    silenzio: () => window.SN_SOUNDS && window.SN_SOUNDS.silence(),
+  });
 
-  function applyRingTone(id, volume) {
+  function applyRingTone(settings) {
+    const s = settings || {};
     const tones = window.SN_SOUNDS && window.SN_SOUNDS.TONES;
-    if (typeof id === 'string' && tones && tones[id]) ringTone = id;
-    ringVolume = volumeValido(volume);
+    if (typeof s.timerRingtone === 'string' && tones && tones[s.timerRingtone]) ringTone = s.timerRingtone;
+    ringVolume = volumeValido(s.timerRingtoneVolume);
+    ringDurate = window.SN_SUONERIA_TEMPI.durate(s);
   }
 
   function testoSuoneria(list) {
@@ -204,9 +216,11 @@
     const acceso = list.length > 0;
     if (ringBtn) ringBtn.hidden = !acceso;
     if (acceso && ringLabel) ringLabel.textContent = testoSuoneria(list);
-    const S = window.SN_SOUNDS;
-    if (!S) return;
-    if (acceso && mio !== false) S.ring(ringTone, ringVolume); else S.silence();
+    const f = acceso && mio !== false ? window.SN_SUONERIA_TEMPI.faseDi(list, Date.now(), ringDurate) : null;
+    if (f) ringRegia.applica(f.scaduto, ringDurate, ringTone, ringVolume);
+    else ringRegia.applica(null);
+    // Zittire resta immediato anche se la regia non suonava (una suoneria partita prima di lei).
+    if (!f && window.SN_SOUNDS && window.SN_SOUNDS.isRinging()) window.SN_SOUNDS.silence();
   }
 
   // Ogni finestra chiede le SUE scadenze: quella incognito vede solo le proprie
@@ -2028,7 +2042,9 @@
       if (opts.key) dismissKey(opts.key, 'sostituita');
       // Una durata scelta da chi chiama vale per la durata standard: quella delle Preferenze la riporta in scala.
       const chiesta = opts.durationSec != null ? Number(opts.durationSec) : window.SN_AVVISI.STANDARD_SEC;
-      const durata = window.SN_AVVISI.durata(Number.isFinite(chiesta) && chiesta >= 0 ? chiesta * 1000 : undefined, notifConfig.durationSec);
+      const durata = window.SN_AVVISI.durata(Number.isFinite(chiesta) && chiesta >= 0 ? chiesta * 1000 : undefined, {
+        sec: notifConfig.durationSec, pulsante: Array.isArray(opts.actions) && opts.actions.length > 0,
+      });
 
       const chiave = opts.unica ? String(opts.unica) : '';
       const gemella = chiave && Array.from(hostEl().children)
