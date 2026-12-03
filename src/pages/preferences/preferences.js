@@ -1351,11 +1351,15 @@
     }
 
     if (vuole('timerRingtone')) {
-      const ringtone = settings.timerRingtone || 'default';
+      const ringtone = settings.timerRingtone || SUONERIA_DI_SERIE;
       const ringOpt = [...$('timerRingtone').options].find((o) => o.value === ringtone);
-      $('timerRingtone').value = ringOpt ? ringtone : 'default';
+      $('timerRingtone').value = ringOpt ? ringtone : SUONERIA_DI_SERIE;
     }
     if (vuole('timerRingtoneVolume')) caricaVolume('timerRingtoneVolume', settings.timerRingtoneVolume);
+    const durSuoneria = SuoneriaTempi.durate(settings);
+    if (vuole('suoneriaDurata.minuti')) $('suoneriaMinuti').value = String(durSuoneria.minuti);
+    if (vuole('suoneriaDurata.bipMinuti')) $('suoneriaBipMinuti').value = String(durSuoneria.bipMinuti);
+    mostraDurataSuoneria(settings);
 
     const tts = settings.tts || {};
     if (vuole('tts.modelVoice')) populateModelVoices(tts.modelVoice || '');
