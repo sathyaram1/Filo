@@ -56,12 +56,9 @@ test('la chat che segue la risposta: premere una voce del menu non lo fa sparire
     await page.waitForTimeout(250);
     // Mentre il dito è sulla voce la chat continua a scorrere da sola: il menu resta, e la voce riceve il clic.
     await expect(menu.principale).toBeVisible();
-    const cliccata = voce.evaluate((v) => new Promise((ok) => {
-      v.addEventListener('click', () => ok(true), { once: true });
-      setTimeout(() => ok(false), 2000);
-    }));
+    await voce.evaluate((v) => { window.__voceCliccata = false; v.addEventListener('click', () => { window.__voceCliccata = true; }, { once: true }); });
     await page.mouse.up();
-    expect(await cliccata).toBe(true);
+    await expect.poll(() => page.evaluate(() => window.__voceCliccata)).toBe(true);
   } finally {
     await ripristina(app);
   }
