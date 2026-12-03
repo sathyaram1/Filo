@@ -969,9 +969,11 @@
     b.addEventListener('dragstart', (e) => {
       chiudiMenu();
       prendi({ chiave: v.id, colonna: dove === 'vista' ? 'tasti' : 'altro', sinistra: !!v.sinistra, tasto: !!v.tasto, carta: !!v.carta, sistema: !!v.sistema, el: b });
-      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.effectAllowed = coll ? 'copyMove' : 'move';
       e.dataTransfer.setData('application/x-filo-carta', v.id);
-      e.dataTransfer.setData('text/plain', v.titolo);
+      // Un collegamento portato nella chat o in un altro posto porta il suo indirizzo.
+      e.dataTransfer.setData('text/plain', coll ? (coll.tipo === 'app' ? coll.percorso : coll.url) : v.titolo);
+      if (coll && coll.tipo === 'sito') e.dataTransfer.setData('text/uri-list', coll.url);
       global.SN_GESTI?.marca(e.dataTransfer, 'carta_home');
     });
     b.addEventListener('dragend', (e) => { contaFine(e); fineTrascinamento(); });
