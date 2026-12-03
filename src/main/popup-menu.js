@@ -419,7 +419,7 @@ function showPopupMenu(parentWin, entries, x, y, onSelect) {
   const voci = (Array.isArray(entries) ? entries : []).filter((e) => e && typeof e === 'object');
   // Senza voci non c'è niente da mostrare: la pagina risponderebbe col vuoto e il menu resterebbe «aperto» senza comparire.
   if (!voci.length) return;
-  const { voci: unite, gruppi } = aGriglia(voci) ? unDisegnoUnIcona(voci) : { voci, gruppi: [] };
+  const { voci: unite, gruppi } = aGriglia(voci) ? conLeVarianti(voci) : { voci, gruppi: [] };
   const scelta = typeof onSelect === 'function' ? onSelect : null;
   // Il menu dell'icona che ne raccoglie altre: le sue voci, nello stesso punto, con la stessa scelta.
   const sceglie = scelta && gruppi.length ? (a) => {
