@@ -629,20 +629,68 @@
     return raccogli(s, out, FORMA_LETTA);
   }
 
-  // Nel testo che l'utente scrive, anche quello che diventa segreto solo con l'etichetta che una pagina gli mette accanto
-  // («Password: …», «Codice: …»): la parola con la forma di una password o di un token, il candidato codice (#810.28).
+  // Quello che l'utente ha scritto e che una pagina può rimettergli davanti come segreto con la sua etichetta («Password:
+  // …»): ogni pezzo da un taglio all'altro (l'inizio, la fine, i due lati di un segno che non è lettera o cifra), anche oltre
+  // gli spazi se ha una cifra (la carta a gruppi, la password spezzata), con la forma che segretiNelTesto legge. Una regola
+  // sola per la sessione e dopo un riavvio (src/main/services/segretiLetti.js, #810.29).
   const BORDI = /^["'«“‘„(]+|[.,;:!?)»”"']+$/g;
-  function segretiPossibili(testoScritto) {
+  // Un IBAN a gruppi di quattro ne ha nove; una password spezzata da uno spazio sta nella misura delle password.
+  const MAX_PAROLE_PEZZO = 10;
+  const MAX_PEZZO_SPEZZATO = 64;
+  // Oltre, il pezzo dentro una parola sola resta l'intera parola: tiene limitato il conto su un testo pieno di segni.
+  const MAX_SEGNI_PEZZO = 8;
+  const NON_ALNUM = /[^\p{L}\p{N}]/u;
+  function formaScritta(v) {
+    if (v.length < 4) return '';
+    if (sembraPassword(v)) return 'password';
+    if (FORMA_TOKEN.test(v) && tokenCasuale(v)) return 'chiave';
+    if (/\d/.test(v) && cartaValida(v)) return 'carta';
+    if (/\d/.test(v) && /^[A-Za-z]{2}\d/.test(v) && ibanValido(v)) return 'iban';
+    return '';
+  }
+  function tagliDi(parola) {
+    const ch = [...parola];
+    const tagli = new Set([0, ch.length]);
+    ch.forEach((c, k) => { if (NON_ALNUM.test(c)) { tagli.add(k); tagli.add(k + 1); } });
+    return { ch, tagli: [...tagli].sort((a, b) => a - b) };
+  }
+  function pezziScritti(testoScritto) {
     const s = testo(testoScritto);
     const out = raccolta();
     out.push(...segretiNelTesto(s));
-    for (const m of s.matchAll(/\S+/g)) {
-      for (const v of new Set([m[0], m[0].replace(BORDI, '')])) {
-        if (sembraPassword(v)) out.push({ valore: v, regola: 'password' });
-        else if (v.length >= 8 && v.length <= MAX_TOKEN && /^[A-Za-z0-9._~+/=-]+$/.test(v) && tokenCasuale(v)) out.push({ valore: v, regola: 'chiave' });
+    for (const c of candidatiDi(s)) for (const v of c.pezzi) out.push({ valore: v, regola: 'codice' });
+    const parole = [...s.matchAll(/\S+/g)].map((m) => tagliDi(m[0]));
+    const metti = (v) => { const regola = formaScritta(v); if (regola) out.push({ valore: v, regola }); };
+    for (let i = 0; i < parole.length && !out.saturo; i++) {
+      const p = parole[i];
+      metti(p.ch.join(''));
+      metti(p.ch.join('').replace(BORDI, ''));
+      for (const a of p.tagli) {
+        if (a >= p.ch.length) continue;
+        let prima = '';
+        let segni = 0;
+        let cifra = false;
+        for (let j = i; j < parole.length && j < i + MAX_PAROLE_PEZZO; j++) {
+          const q = parole[j];
+          const da = j === i ? a : 0;
+          let fuori = false;
+          for (const b of q.tagli) {
+            if (b <= da) continue;
+            const coda = q.ch.slice(da, b);
+            const v = prima + coda.join('');
+            const n = segni + coda.filter((c) => NON_ALNUM.test(c)).length;
+            if (n > MAX_SEGNI_PEZZO || v.length > (j === i ? MAX_TOKEN : MAX_PEZZO_SPEZZATO)) { fuori = true; break; }
+            if (j === i || cifra || /\d/.test(coda.join(''))) metti(v);
+          }
+          if (fuori) break;
+          const resto = q.ch.slice(da);
+          prima += resto.join('');
+          segni += resto.filter((c) => NON_ALNUM.test(c)).length;
+          cifra = cifra || /\d/.test(resto.join(''));
+          if (prima.length > MAX_PEZZO_SPEZZATO) break;
+        }
       }
     }
-    for (const c of candidatiDi(s)) for (const v of c.pezzi) out.push({ valore: v, regola: 'codice' });
     return out.valori;
   }
 
