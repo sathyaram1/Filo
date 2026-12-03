@@ -124,10 +124,8 @@ test('Aperti per dopo: il menu di una scheda', async ({ openTab }) => {
   await page.evaluate(async () => {
     const ora = new Date().toISOString();
     await chrome.storage.local.set({
-      savedPages: [{ id: 'a', url: 'https://example.com/a', title: 'Pagina A', favicon: '', thumbnail: '', savedAt: ora, categoryId: null, category: null }],
-      categories: [],
+      savedPages: [{ id: 'a', url: 'https://example.com/a', title: 'Pagina A', favicon: '', thumbnail: '', savedAt: ora }],
     });
-    await window.SN_STORAGE.updateSettings({ featureFlags: { categorize: false } });
   });
   await page.reload();
   const scheda = page.locator('#grid .sn-card[data-page-id="a"]');
