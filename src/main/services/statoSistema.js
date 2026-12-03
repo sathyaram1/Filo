@@ -165,9 +165,9 @@ function connessioneDaNmcli(testo) {
 // `uscita: false`: le rotte si leggono e nessuna porta fuori. Chromium conta anche i ponti virtuali (Docker, macchine
 // virtuali) e direbbe online: è la piattaforma a sapere che fuori non si va.
 async function reteLinux(radice, esec) {
-  const iface = interfacciaVersoFuori(radice);
-  if (!iface) return leggiFile(radice, 'proc', 'net', 'route') !== null ? { uscita: false } : null;
-  const tipo = tipoInterfacciaLinux(radice, iface);
+  const scelta = sceltaLinux(radice);
+  if (!scelta) return leggiFile(radice, 'proc', 'net', 'route') !== null ? { uscita: false } : null;
+  const { iface, tipo } = scelta;
   let nome = null;
   if (tipo === 'wifi') {
     nome = ssidDaIw(await esec('iw', ['dev', iface, 'link']));
