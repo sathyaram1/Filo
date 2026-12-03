@@ -296,25 +296,34 @@
     'the', 'of', 'and', 'or', 'to', 'on', 'at', 'by', 'for', 'is', 'my', 'an',
   ]);
 
-  // Una sigla scritta in maiuscolo («AI», «PO») conta anche quando si scrive come una parola vuota («ai», «po»); non
-  // quando è maiuscola tutta la frase, che dice il tasto bloccato e non la sigla.
-  function sigleDi(originale) {
-    const s = String(originale == null ? '' : originale);
-    if (!/\p{Ll}/u.test(s)) return new Set();
-    return new Set((s.match(/[\p{L}\p{N}]+/gu) || [])
-      .filter((w) => w.length > 1 && /\p{Lu}/u.test(w) && !/\p{Ll}/u.test(w))
-      .map(normalizeForSearch));
+  // Una parola vuota o una lettera sola scritta in maiuscolo è una sigla o un nome («sull'AI», «il linguaggio C», «la chat
+  // su Ben», «il Po»): conta, nella sua forma, e vale solo intera e con la maiuscola, perché «ai» preposizione e «ben»
+  // avverbio non sono loro (#1295.1). Il nome non vale a inizio frase; niente vale se è maiuscola tutta la frase (il tasto bloccato).
+  function nomiDi(originale) {
+    const s = senzaAccenti(originale);
+    const nomi = new Map();
+    if (!/\p{Ll}/u.test(s)) return nomi;
+    for (const m of s.matchAll(/[\p{L}\p{N}]+/gu)) {
+      const w = m[0];
+      const basso = w.toLowerCase();
+      if (!/^\p{Lu}/u.test(w) || (w.length > 1 && !PAROLE_CHE_NON_DISTINGUONO.has(basso))) continue;
+      const sigla = w.length > 1 && !/\p{Ll}/u.test(w);
+      const nome = /^\p{Lu}\p{Ll}*$/u.test(w) && !/(?:^|[.!?…])[\s"'«“(]*$/u.test(s.slice(0, m.index));
+      if (sigla || nome) nomi.set(basso, w);
+    }
+    return nomi;
   }
 
   // Le parole della richiesta che davvero restringono il campo: le altre le
   // scrive chiunque, in qualunque chat. «sull'IVA» porta «iva»: l'apostrofo e la punteggiatura dividono.
-  // `originale`: la richiesta com'era scritta, per riconoscerne le sigle.
+  // `originale`: la richiesta com'era scritta, per riconoscerne sigle e nomi (nomiDi).
   function terminiCheDistinguono(terms, originale) {
-    const sigle = sigleDi(originale);
+    const nomi = nomiDi(originale);
     const out = [];
     for (const t of Array.isArray(terms) ? terms : []) {
       for (const w of String(t == null ? '' : t).split(/[^\p{L}\p{N}]+/u)) {
-        if (w.length > 1 && (sigle.has(w) || !PAROLE_CHE_NON_DISTINGUONO.has(w)) && !out.includes(w)) out.push(w);
+        const x = nomi.get(w) || (w.length > 1 && !PAROLE_CHE_NON_DISTINGUONO.has(w) ? w : '');
+        if (x && !out.includes(x)) out.push(x);
       }
     }
     return out;
