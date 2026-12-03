@@ -517,13 +517,6 @@
     options_chain_unknown_title: 'Questo modello non è fra quelli configurati qui sopra: la funzione non parte finché non ne scegli uno che esiste.',
     options_open_chrome_shortcuts: 'Modifica le scorciatoie nella pagina Chrome',
     options_feature_help: 'Aiuto (sidebar AI con visione)',
-    options_feature_categorize: 'Categorizzazione automatica',
-    options_categories_empty: 'Nessuna categoria. Salva qualche pagina con la categorizzazione attiva.',
-    options_category_rename: 'Rinomina',
-    options_category_delete: 'Elimina',
-    options_category_delete_confirm: 'Eliminare la categoria "%s"? Le schede diventeranno non categorizzate.',
-    options_category_pages: '%s schede',
-    options_category_name_taken: 'C\'è già «%s»: Rinomina le unisce',
 
     // Gestione → Impostazioni predefinite → "Modelli predefiniti" (config condivisa via Firestore)
     admin_defaults_intro:
