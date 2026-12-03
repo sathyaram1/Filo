@@ -1819,11 +1819,14 @@
         return t ? ['Sbloccare ', cit(t)] : 'Sbloccare questa scheda';
       },
     },
-    // Come Alt+S: la pagina resta in «Aperti per dopo», da dove si riapre con un clic. Costo 1.
+    // Come Alt+S: la pagina resta in «Aperti per dopo», da dove si riapre con un clic. Costo 1. Con `url` è
+    // «Salva link per dopo» del menu del link (#845.1): l'indirizzo passa prima dalla porta delle uscite.
     SALVA_PER_DOPO: {
       costo: 1,
       campo: null,
       describe: (a) => {
+        const link = String((a && a.url) || '').trim();
+        if (link) return ['Salvare per dopo il link ', cit(link.slice(0, 120))];
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         return t ? ['Salvare per dopo ', cit(t), ' e chiuderne la scheda'] : 'Salvare per dopo la pagina e chiuderne la scheda';
       },
