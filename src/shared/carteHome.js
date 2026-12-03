@@ -95,14 +95,15 @@
     const tolte = unici(lista(r.tolte).filter((id) => IDS.includes(id)));
     const destra = unici(lista(r.destra).filter((id) => IDS.includes(id) && !tolte.includes(id)));
     for (const id of IDS) if (!destra.includes(id) && !tolte.includes(id)) destra.push(id);
-    const app = [...ID_TASTI, ...tolte, ...ID_SISTEMA];
+    const catalogo = [...ID_TASTI, ...tolte, ...ID_SISTEMA];
+    const app = (id) => catalogo.includes(id) || collegamento(id);
     const daPosare = [...ID_TASTI, ...tolte, ...SISTEMA_SEMPRE];
     const griglia = new Array(CELLE).fill(null);
     let riposti;
     if (Array.isArray(r.griglia)) {
-      riposti = unici(lista(r.riposti).filter((id) => app.includes(id)));
+      riposti = unici(lista(r.riposti).filter(app));
       r.griglia.slice(0, CELLE).forEach((id, i) => {
-        if (app.includes(id) && !riposti.includes(id) && !griglia.includes(id)) griglia[i] = id;
+        if (app(id) && !riposti.includes(id) && !griglia.includes(id)) griglia[i] = id;
       });
     } else {
       // La disposizione di prima (#2781): i tasti in vista nel loro ordine, poi quello che stava nel «+», che adesso
