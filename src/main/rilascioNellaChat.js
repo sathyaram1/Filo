@@ -82,7 +82,7 @@ function inArrivo(voci, { casa }) {
   for (const v of Array.isArray(voci) ? voci : []) {
     if (!v || v.altro === true) continue;
     if (typeof v.percorso === 'string' && v.percorso) {
-      if (globalThis.SN_TIPI_IMMAGINE.mimeDi(v.percorso) && !casa) n += 1;
+      if (globalThis.SN_TIPI_IMMAGINE.mimeDi(v.percorso)) n += 1;
       continue;
     }
     if (typeof v.url === 'string' || typeof v.dataUrl === 'string') n += 1;
