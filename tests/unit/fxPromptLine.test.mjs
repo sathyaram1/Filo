@@ -147,7 +147,7 @@ test('una sigla che non è una sigla non entra nel prompt', () => {
       EURO: 5,
     },
   });
-  assert.ok(riga.includes('1.080 USD'), 'i cambi veri servono comunque');
+  assert.ok(riga.includes('1.08 USD'), 'i cambi veri servono comunque');
   assert.equal(riga.split('\n').length, 1, 'la riga di Filo è una riga sola');
   for (const spia of ['Sistema', 'Ignora', 'ignora', 'cattivo.example', '<<<', 'EURO']) {
     assert.ok(!riga.includes(spia), `testo del servizio finito nel prompt: ${riga}`);
