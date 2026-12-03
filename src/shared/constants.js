@@ -2754,12 +2754,11 @@
     // Siti dove il tasto destro apre il menu del sito e quello di Filo sta a Shift (#975).
     menuDelSito: { siti: [] },
     // Interruttori di funzione: Preferenze → Avanzate e IMPOSTA_PREFERENZA. Il vecchio `help: false` di serie dei file
-    // di dati lo riaccende src/main/services/interruttoreAiuto.js (#841). categorize: spenta di serie. Il correttore
+    // di dati lo riaccende src/main/services/interruttoreAiuto.js (#841). Il correttore
     // (#1446): spellcheck sono gli errori, spellcheckContext i suggerimenti; la migrazione da blu e ocra sta in
     // src/main/services/correttoreMigrazione.js.
     featureFlags: {
       help: true,
-      categorize: false,
       spellcheck: true,
       spellcheckContext: true,
     },
