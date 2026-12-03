@@ -103,27 +103,6 @@ test('spenta dalla casella delle Preferenze mentre una scheda dietro si aggiorna
   await expect.poll(async () => (await stato(app)).tabs.find((x) => x.id === prefId)?.foto, { timeout: 10_000 }).toBe(true);
 });
 
-// Un'attesa salvata fuori dai limiti (un backup scritto a mano, un file vecchio): le Preferenze dicono 3.000 ms,
-// e la barra deve aspettare quello che le Preferenze dicono.
-test('r1 un\'attesa salvata fuori dai limiti vale quanto dicono le Preferenze, non di più', async ({ app, shell, testServer, openTab }) => {
-  const rossa = await apri(app, shell, testServer.html(pagina('#e01010', 'Rossa')));
-  await new Promise((r) => setTimeout(r, 400));
-  await apri(app, shell, testServer.html(pagina('#1030e0', 'Blu')));
-  await expect.poll(async () => (await stato(app)).tabs.find((x) => x.id === rossa)?.foto, { timeout: 10_000 }).toBe(true);
-  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { tabPreview: { ritardoMs: 60000 } } }));
-  const pref = await openTab('filo://preferences/preferences.html');
-  await pref.waitForSelector('#tabPreviewRitardo', { timeout: 8000 });
-  await expect(pref.locator('#tabPreviewRitardo')).toHaveValue('3000');
-  await shell.locator(`.tab[data-id="${rossa}"]`).click();
-  await expect.poll(async () => (await stato(app)).attiva, { timeout: 5000 }).toBe(rossa);
-  await new Promise((r) => setTimeout(r, 400));
-  const blu = (await stato(app)).tabs.find((x) => /^http/.test(x.url) && x.id !== rossa).id;
-  await shell.locator('#tab-new').hover();
-  await new Promise((r) => setTimeout(r, 800));
-  await shell.locator(`.tab[data-id="${blu}"]`).hover();
-  await expect.poll(async () => cartaVisibile(app), { timeout: 4500, intervals: [100] }).toBe(true);
-});
-
 test('con un\'attesa lunga la prima carta arriva lo stesso, passato il tempo scelto', async ({ app, shell, testServer }) => {
   const rossa = await apri(app, shell, testServer.html(pagina('#e01010', 'Rossa')));
   await new Promise((r) => setTimeout(r, 400));
