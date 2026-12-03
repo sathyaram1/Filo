@@ -2615,7 +2615,7 @@
 
     // Le azioni di una riga per il suo stato: i pulsanti e il tasto destro le prendono da qui (#2555.7). `si`: la
     // risposta che si arma dopo un attimo, spenta finché non lo è anche nel menu. `apri`: la domanda su un programma.
-    const siArmato = () => Date.now() - elencoFermoDa >= ARMA_MS;
+    function siArmato() { return Date.now() - elencoFermoDa >= ARMA_MS; }
     function azioniRiga(r, apri) {
       const rimuovi = { label: 'Rimuovi', fn: () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}) };
       if (r.state === 'pending') {
