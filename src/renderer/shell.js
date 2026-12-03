@@ -103,13 +103,16 @@
     // Le durate proprie delle conferme brevi e degli avvisi con un pulsante (#1289) le tiene SN_AVVISI.
     try { window.SN_AVVISI.imposta(notifications); } catch (_) {}
   }
-  // #430 — carta con l'anteprima della scheda al passaggio del puntatore: accesa e misura dalle Preferenze.
-  let anteprimaSchede = { enabled: true, size: 'media' };
+  // #430 — carta con l'anteprima della scheda al passaggio del puntatore: accesa, misura e attesa dalle Preferenze.
+  // L'attesa arriva già nei limiti (src/shared/constants.js); qui si scarta solo un valore illeggibile.
+  let anteprimaSchede = { enabled: true, size: 'media', ritardoMs: null };
   function applyTabPreview(tp) {
     if (!tp || typeof tp !== 'object') return;
+    const r = Number(tp.ritardoMs);
     anteprimaSchede = {
       enabled: tp.enabled !== false,
       size: ['piccola', 'media', 'grande'].includes(tp.size) ? tp.size : 'media',
+      ritardoMs: Number.isFinite(r) && r >= 0 ? r : null,
     };
     if (!anteprimaSchede.enabled) try { ANTEPRIMA.nascondi(); } catch (_) {}
   }
