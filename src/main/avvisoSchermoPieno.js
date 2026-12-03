@@ -36,6 +36,18 @@ function stringa(chiave) {
   return (S && typeof S[chiave] === 'string' && S[chiave]) || chiave;
 }
 
+// Il tasto destro sulla pillola, a icone (#2555.4). Uscire è quello che l'icona dello schermo intero fa nella barra:
+// il verbo sta in un posto solo (#2555.6).
+function vociDelMenu() {
+  if (!globalThis.SN_DISPOSIZIONE_ICONE) require('../shared/disposizioneIcone.js');
+  const uscita = globalThis.SN_DISPOSIZIONE_ICONE.ICONE.fullscreen.uscita;
+  return [
+    { type: 'griglia', oggetto: 'schermoIntero' },
+    { label: stringa('schermo_pieno_menu_esci'), verbo: uscita.verbo, action: 'schermo-pieno:esci' },
+    { label: stringa('schermo_pieno_menu_regola'), verbo: 'settings', action: 'schermo-pieno:regola' },
+  ];
+}
+
 function pezzo(n) {
   if (n.host) return { t: n.host, sito: true };
   return { t: stringa(CHIAVE_TIPO[n.tipo] || 'schermo_pieno_senza_indirizzo') };
