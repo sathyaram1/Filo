@@ -91,15 +91,20 @@ function zonaValida(z) {
 }
 
 // Le immagini date all'Aiuto dalla pagina (#1623), già lette lì: solo immagini in data URL, coi conti di quelle che
-// non entrano, perché l'avviso le dica.
+// non entrano, perché l'avviso le dica. Arrivano a lotti (#1623.4): prima quante sono, poi una per volta, poi la fine.
 function allegatiPuliti(a) {
   if (!a || typeof a !== 'object') return null;
   const conta = (n) => Math.max(0, Math.min(1e6, Math.floor(Number(n) || 0)));
   const immagini = (Array.isArray(a.immagini) ? a.immagini : [])
     .filter((im) => im && typeof im.dataUrl === 'string' && /^data:image\//i.test(im.dataUrl))
     .map((im) => ({ dataUrl: im.dataUrl, nome: typeof im.nome === 'string' ? im.nome.slice(0, 500) : '' }));
-  const out = { immagini, grandi: conta(a.grandi), rotte: conta(a.rotte), altri: conta(a.altri) };
-  return immagini.length || out.grandi || out.rotte || out.altri ? out : null;
+  const lotto = typeof a.lotto === 'string' && /^[\w-]{1,64}$/.test(a.lotto) ? a.lotto : '';
+  const out = {
+    immagini, grandi: conta(a.grandi), rotte: conta(a.rotte), altri: conta(a.altri), nonScaricate: conta(a.nonScaricate),
+    motivo: typeof a.motivo === 'string' ? a.motivo.slice(0, 200) : '',
+    ...(lotto ? { lotto, attese: Math.min(200, conta(a.attese)), fine: a.fine === true } : {}),
+  };
+  return immagini.length || out.grandi || out.rotte || out.altri || out.nonScaricate || out.attese || out.fine ? out : null;
 }
 
 const SCATOLE_MAX = 50;
