@@ -598,6 +598,7 @@
     return {
       stato: m ? (mazzi.length ? plurale(mazzi.length, 'mazzo', 'mazzi') : 'nessun mazzo') : '…',
       voci,
+      dettaglio: mazzi.map((x) => { const q = quando(x.updated_at); return `- «${x.nome || 'Mazzo'}»${q ? ` (ultima modifica: ${q})` : ''}`; }),
       principale: mazzi.length ? { etichetta: 'Apri i Mazzi', fai: () => apri(URL_MAZZI) } : { etichetta: 'Nuovo mazzo', fai: nuovoMazzo },
       apri: () => apri(URL_MAZZI),
       filo: mazzi.length ? `Hai ${plurale(mazzi.length, 'mazzo', 'mazzi')}${nomi ? `: ${nomi}` : ''}.` : 'Non hai ancora nessun mazzo.',
