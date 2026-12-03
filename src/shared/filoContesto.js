@@ -672,18 +672,18 @@
     const CA = global.SN_CHAT_ARCHIVE;
     const lista = Array.isArray(tratti) ? tratti : [];
     if (!CA || !lista.length) return [];
-    const pagliai = lista.map((t) => CA.normalizeForSearch(`${t.titolo || ''} ${t.testo || ''}`));
-    const chat = new Set(lista.map((t) => t.chat)).size;
-    const comune = Math.max(1, Math.floor(chat * QUOTA_PAROLA_COMUNE));
-    const inQuante = (p) => new Set(lista.filter((_t, i) => CA.contieneTermine(pagliai[i], p)).map((t) => t.chat)).size;
-    const parole = [...new Set(CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda))]
-      .filter((p) => !diCortesia(p))
-      .filter((p) => { const n = inQuante(p); return n >= 1 && n <= comune; });
-    if (parole.length < MIN_PAROLE_RICORDO) return [];
-    const quante = pagliai.map((s) => parole.filter((p) => CA.contieneTermine(s, p)).length);
-    const migliore = quante.reduce((m, n) => Math.max(m, n), 0);
-    if (migliore < MIN_PAROLE_RICORDO) return [];
-    const presi = lista.filter((_t, i) => quante[i] === migliore);
+    const pagliai = lista.map((t) => CA.pagliaio(`${t.titolo || ''} ${t.testo || ''}`));
+    const parole = CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).filter((p) => !diCortesia(p));
+    const pesi = CA.pesiDelleParole(parole, pagliai, (i) => lista[i].chat);
+    if (pesi.size < MIN_PAROLE_RICORDO) return [];
+    const presenti = [...pesi.keys()];
+    const punti = pagliai.map((p) => {
+      const r = CA.punteggio(p, presenti, { pesi });
+      return r.piene >= MIN_PAROLE_RICORDO && r.punti >= SOGLIA_PAROLE_RICORDO ? r.punti : 0;
+    });
+    const migliore = Math.max(0, ...punti);
+    if (!migliore) return [];
+    const presi = lista.filter((_t, i) => punti[i] >= migliore - 1e-9);
     return scegliRicordi(presi.slice(-MAX_RICORDI).map((t) => ({ tratto: t, score: 1 })));
   }
 
