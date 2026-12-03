@@ -364,7 +364,6 @@
   // ── Il proprio pseudonimo (#895) ────────────────────────────────────────────
   // Si copia col clic o dal tasto destro. Cambia solo con un portafoglio nuovo,
   // e chi copia prende quello a schermo adesso, anche a metà dell'animazione.
-  let pseudonimoAttesa = null;
   function renderPseudonym(p) {
     const btn = $('pseudonym');
     $('pseudonymRow').hidden = !p;
