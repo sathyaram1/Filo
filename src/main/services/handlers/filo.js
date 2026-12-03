@@ -887,10 +887,13 @@ module.exports = function register(on, ctx) {
   }));
 
   // #870 — le carte della home. La stessa mossa arriva dalla chat (azione CARTA_HOME) e passa dallo stesso posto.
-  on(MSG.CARTE_HOME_GET, soloFilo(async () => {
+  on(MSG.CARTE_HOME_GET, soloFilo(async (_msg, sender) => {
     const Carte = require('../carteHome');
     // Chi aveva già dei collegamenti prima che fossero app della griglia (#2711) li trova qui, ognuno nel suo posto.
-    const allineata = Carte.allineaCollegamenti().then((e) => e.layout, () => Carte.leggi());
+    const allineata = Carte.allineaCollegamenti().then((e) => {
+      if (e.cambiato) ctx.annunciaCarteHome(e.layout, sender);
+      return e.layout;
+    }, () => Carte.leggi());
     const [layout, primoIncontro] = await Promise.all([allineata, ctx.getEffectiveSettings().then(Carte.primoIncontro).catch(() => false)]);
     return { ok: true, layout, primoIncontro };
   }));
