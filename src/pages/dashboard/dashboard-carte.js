@@ -1029,6 +1029,22 @@
     return menu;
   }
 
+  // Un collegamento ha le mosse di ogni app della griglia e le sue: rinominarlo, copiarne l'indirizzo, eliminarlo.
+  // Eliminato e rimesso dall'avviso, torna nel posto che aveva.
+  function vociCollegamento(v, dove, b) {
+    const posto = C.vista(layout || C.predefinita()).indexOf(v.id);
+    const rimesso = (id) => muovi(posto >= 0 ? { tipo: 'sposta', carta: id, cella: posto } : { tipo: 'togli', carta: id });
+    const suoi = Coll().vociMenu(v.collegamento, b, rimesso);
+    const menu = [...suoi.prima];
+    if (dove === 'vista') {
+      if (posto > 0) menu.push({ etichetta: 'Sposta prima', fai: () => muovi({ tipo: 'sposta', carta: v.id, verso: 'prima' }) });
+      if (posto >= 0 && posto < C.CELLE - 1) menu.push({ etichetta: 'Sposta dopo', fai: () => muovi({ tipo: 'sposta', carta: v.id, verso: 'dopo' }) });
+      menu.push({ etichetta: 'Metti nel «+»', fai: () => muovi({ tipo: 'togli', carta: v.id }) });
+    } else menu.push({ etichetta: 'Rimetti in vista', fai: () => rimettiInVista(v) });
+    menu.push(null, suoi.ultima);
+    return menu;
+  }
+
   // ===== Le lettere del doppio tocco, dal tasto destro di un tasto o di una carta =====
   function vociLettera(id, titolo) {
     if (!Tocco() || !C.prendeLettera(id)) return [];
