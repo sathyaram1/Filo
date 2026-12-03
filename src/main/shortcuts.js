@@ -265,6 +265,7 @@ async function saveForLater(win, tab, { attendiConferma = true, raffica = false 
   salvataggiInCorso.add(tab.id);
   let entry = null;
   try { entry = await salvaPerDopo(win, tab, { raffica }); } finally { salvataggiInCorso.delete(tab.id); }
+  console.log('DBG esito', tab.url, entry === AVANTI ? 'avanti' : (entry ? 'main' : 'pagina'));
   if (entry === AVANTI) {
     // La coda esiste finché la catena gira: chi arriva intanto ci si mette, e la catena lo consuma.
     const capo = !rafficaInCoda.has(win);
