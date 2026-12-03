@@ -13,7 +13,7 @@
 //  (E) Invio da tastiera ferma come il quadrato, e un'azione nominata dopo lo stop non parte;
 //  (F) l'opacità della trama è un token estetico che arriva fino alla chat;
 //  (G) il tasto destro sul blocco ferma, riprende e riavvolge come i tasti;
-//  (H) con meno movimento il filo sta fermo e il gomitolo compare già fatto;
+//  (H) con meno movimento, o le animazioni tolte, il filo ondeggia piano e il gomitolo compare già fatto (#1270);
 //  (I) chi ferma insistendo (doppio clic, Invio ripetuto o tenuto) non fa ripartire il lavoro;
 //  (J) un gomitolo grosso (lavoro lungo) lascia al riassunto la stessa aria di uno piccolo;
 //  (K) fermato mentre Filo prepara ancora la richiesta, il modello non parte e nessuna azione con lui;
