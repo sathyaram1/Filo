@@ -927,6 +927,9 @@ module.exports = function setupWheelZoom(webFrame, opts) {
       // Ctrl+V incolla (lo prende onPaste); le altre combinazioni non scrivono.
       if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'v') return;
       e.preventDefault();
+      // Ctrl +/−/0 restano zoom anche col campo aperto, e il campo li segue (#686.6).
+      const versoCampo = pageZoom && Z ? Z.tastoZoom(e) : null;
+      if (versoCampo) { eseguiZoom({ verso: versoCampo }); return; }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       battiNelCampo(e.key);
       return;
