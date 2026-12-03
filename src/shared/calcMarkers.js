@@ -13,7 +13,7 @@
   //   term   = power (('*'|'/'|'%') power)*
   //   power  = unary ('^' power)?              (^ destra-associativo, ** alias)
   //   unary  = ('+'|'-') unary | postfix
-  //   postfix= atom ('!')*
+  //   postfix= atom ('!' | '%' [di|of unary])*   (percentuale; '%' fra due operandi resta il resto)
   //   atom   = number | '(' expr ')' | ident ['(' expr ')'] | ident
   // ----------------------------------------------------------------
   const DUE_ARGOMENTI_RE = /\b(?:round|floor|ceil|log)\s*\(/gi;
