@@ -249,7 +249,7 @@ test('dalla chat: «salvami per dopo https://…» mette il link in lista senza 
     await chiedi(page, 'trovami la ricetta salvata la settimana scorsa');
     await expect(page.locator('.dash-bubble-actions .dash-salvata-btn')).toHaveCount(1, { timeout: 20_000 });
     await expect(page.locator('.dash-bubble-actions .dash-salvata-btn')).toContainText('Pasta alla carbonara classica romana');
-    expect(esitoDelloStrumento((await chiamateAlModello(app))[2])).toContain('salvata il 3/10/2026');
+    expect(esitoDelloStrumento((await chiamateAlModello(app))[2])).toContain('salvata il 03/10/2026');
   } finally {
     await ripristina(app);
   }
