@@ -731,7 +731,6 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     // l'unica strada del tasto). Il verso sta nel nome dell'evento, perché un
     // `detail` non passa fra i due mondi; la percentuale passa dal dataset.
     if (pageHandlesZoom()) {
-      gestoProprio = Date.now();
       const chiesto = Z ? Z.leggiPercentuale(spec && spec.percentuale) : null;
       try {
         if (chiesto != null) {
