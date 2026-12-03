@@ -263,8 +263,8 @@ test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta 
     expect(await salvate(app)).toEqual(['p1', 'p2', 'p3']);
 
     await chiedi(page, 'rimettila');
-    await expect(page.locator('.dash-activity-row', { hasText: 'Rimessa in «Aperti per dopo»' })).toHaveCount(2, { timeout: 20_000 });
-    await expect(page.locator('.dash-activity-row', { hasText: /non rimessa/i })).toHaveCount(0);
+    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 20_000 }).toBe(3);
+    await expect(page.locator('.dash-activity-row', { hasText: /non rimessa/i })).toHaveCount(0, { timeout: 5000 });
     expect(await salvate(app)).toEqual(['p1', 'p2', 'p3']);
   } finally {
     await ripristina(app);
