@@ -299,13 +299,13 @@
   // Una parola vuota o una lettera sola scritta in maiuscolo è una sigla o un nome («sull'AI», «il linguaggio C», «la chat
   // su Ben», «il Po»): conta, nella sua forma, e vale solo intera e con la maiuscola, perché «ai» preposizione e «ben»
   // avverbio non sono loro (#1295.1). Il nome non vale a inizio frase, salvo quando è la richiesta intera («Ben»); niente
-  // vale se è maiuscola tutta la frase (il tasto bloccato).
+  // vale se ogni parola comincia in maiuscolo (il tasto bloccato, O Tutte Le Iniziali), dove la maiuscola non dice niente.
   function nomiDi(originale) {
     const s = senzaAccenti(originale);
     const nomi = new Map();
     const parole = [...s.matchAll(/[\p{L}\p{N}]+/gu)];
     const sola = parole.length === 1;
-    if (!sola && !/\p{Ll}/u.test(s)) return nomi;
+    if (!sola && parole.every((m) => /^[\p{Lu}\p{N}]/u.test(m[0]))) return nomi;
     for (const m of parole) {
       const w = m[0];
       const basso = w.toLowerCase();
