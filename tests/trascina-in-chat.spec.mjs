@@ -190,7 +190,10 @@ test('#1623.4 A Aiuto: tre foto grandi hanno subito il segnaposto, e Invio le ma
   await A.click('.sn-sidebar-input textarea');
   await A.keyboard.press('Enter');
   const tasto = A.locator('.sn-sidebar-input button[type="submit"]');
-  if ((await statoAiuto(app, page)).inPreparazione > 0) await expect(tasto).toHaveAttribute('data-modo', /aspetta|ferma/);
+  if ((await statoAiuto(app, page)).inPreparazione > 0) {
+    await expect(tasto).toHaveAttribute('data-modo', /aspetta|ferma/);
+    await A.screenshot({ path: `${SHOTS}/trascina-aiuto-invio-aspetta.png` });
+  }
   await expect.poll(() => neiRiquadri(app, page, () => globalThis.__richieste.length), { timeout: 30_000 }).toBe(1);
   test.info().annotations.push({ type: 'attesa', description: `tre foto da ${(grande.length / 1048576).toFixed(1)} MB: domanda partita dopo ${Date.now() - prima} ms` });
   const [p] = await neiRiquadri(app, page, () => globalThis.__richieste);
