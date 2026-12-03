@@ -165,8 +165,9 @@ const compatto = (t) => String(t || '').replace(/[\s-]/g, '').toLowerCase();
 const daPagina = (fonte) => !!globalThis.SN_URL_EXFIL?.fonteDiPagina?.(fonte);
 const copre = (r, x) => { const v = compatto(x && x.valore); return !!v && r.includes(v); };
 
-// Dei segreti che l'utente ha immesso resta, fra un avvio e l'altro e quanto i letti, solo un'impronta col sale di
-// questa cartella dati: una bozza o un modulo che il sito gli rimette davanti dopo un riavvio non li fa letti (#810.24).
+// Dei segreti che l'utente ha immesso resta, fra un avvio e l'altro e quanto i letti, un'impronta col sale di questa
+// cartella dati: una bozza o un modulo che il sito gli rimette davanti dopo un riavvio non li fa letti (#810.24). Il sale
+// sta nello stesso file: un valore corto si ritrova provando, e la pagina della privacy lo dice (#810.28).
 const MAX_SUOI = 20000;
 const ATTESA_SUOI_MS = 2000;
 const suoi = new Map();
@@ -191,7 +192,8 @@ function ricordaSuoi() {
   let cambiato = false;
   for (const t of testi) {
     let trovati = [];
-    try { trovati = G.segretiNelTesto(t.replace(/\u0001/g, '\n')); } catch (_) {}
+    // Quanto copre la regola della sessione: anche la password scritta nuda, che il sito rimette con l'etichetta (#810.28).
+    try { trovati = G.segretiPossibili(t.replace(/\u0001/g, '\n')); } catch (_) {}
     for (const x of trovati) {
       const v = compatto(x && x.valore);
       if (!v) continue;

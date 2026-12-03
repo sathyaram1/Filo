@@ -626,6 +626,23 @@
     return raccogli(s, out, FORMA_LETTA);
   }
 
+  // Nel testo che l'utente scrive, anche quello che diventa segreto solo con l'etichetta che una pagina gli mette accanto
+  // («Password: …», «Codice: …»): la parola con la forma di una password o di un token, il candidato codice (#810.28).
+  const BORDI = /^["'«“‘„(]+|[.,;:!?)»”"']+$/g;
+  function segretiPossibili(testoScritto) {
+    const s = testo(testoScritto);
+    const out = raccolta();
+    out.push(...segretiNelTesto(s));
+    for (const m of s.matchAll(/\S+/g)) {
+      for (const v of new Set([m[0], m[0].replace(BORDI, '')])) {
+        if (sembraPassword(v)) out.push({ valore: v, regola: 'password' });
+        else if (v.length >= 8 && v.length <= MAX_TOKEN && /^[A-Za-z0-9._~+/=-]+$/.test(v) && tokenCasuale(v)) out.push({ valore: v, regola: 'chiave' });
+      }
+    }
+    for (const c of candidatiDi(s)) for (const v of c.pezzi) out.push({ valore: v, regola: 'codice' });
+    return out.valori;
+  }
+
   // Quello che un'azione porterebbe fuori (autonomia.js): le stesse forme di segretiNelTesto, anche percent-codificate, più
   // le parole che lo annunciano lette larghe («il pin è 4821», «password=Ciao2024»). Qui un falso allarme chiede
   // «conferma» o lascia fare a mano; nel registro dei letti fermerebbe per un mese ogni uscita con quel valore.
@@ -1042,7 +1059,7 @@
 
   global.SN_GUARDIANO_STATICO = {
     controlla, ibanValido, luhn, cartaValida, hostNominato, hostDi, stessoSito, linkNelTesto,
-    segretiNelTesto, segretiInUscita, codiciInElenco, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
+    segretiNelTesto, segretiPossibili, segretiInUscita, codiciInElenco, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
     sembraPassword, indirizzoOEmail, ANNUNCI, ANNUNCIO_LARGO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
     AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO,
     ELENCO: { SEPARA, CONGIUNZIONE },

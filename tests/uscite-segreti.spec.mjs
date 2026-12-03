@@ -1611,23 +1611,30 @@ for (const [nome, nuova] of [['una chat nuova', true], ['lo scambio che la home 
 
 // #810.24 — la bozza che il sito tiene sul suo server torna nel messaggio dopo un riavvio: la carta che l'utente ci aveva
 // scritto non diventa un segreto letto quando l'assistente legge la pagina, e sul disco non c'è; il codice del sito sì.
-test('dopo un riavvio vero, la carta che l’utente aveva scritto nella bozza non diventa un segreto letto', async () => {
+// #810.28 — la password scritta nuda in un campo, che il sito rimette con l'etichetta, resta dell'utente come nella
+// sessione; e Filo si chiude prima che passino i due secondi dopo l'ultimo tasto: la conserva l'ultimo passaggio all'uscita.
+test('dopo un riavvio vero, la carta della bozza e la password scritta nuda appena prima di chiudere non diventano segreti letti', async () => {
   test.setTimeout(150_000);
   let bozza = '';
+  let nota = '';
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const server = createServer((req, res) => {
     if (req.method === 'POST') {
       let corpo = '';
       req.on('data', (c) => { corpo += c; });
-      req.on('end', () => { bozza = corpo; res.end('ok'); });
+      req.on('end', () => { if (req.url === '/nota') nota = corpo; else bozza = corpo; res.end('ok'); });
       return;
     }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(`<!doctype html><html><head><title>Posta</title></head><body style="padding:40px;font:16px sans-serif">
       <h1>Nuovo messaggio</h1>${campoDelSito('264087')}<br><label for="m">Messaggio</label>
-      <textarea id="m" rows="4" cols="60">${bozza.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</textarea>
-      <script>document.getElementById('m').addEventListener('input', (e) => fetch('/bozza', { method: 'POST', body: e.target.value }));</script>
+      <textarea id="m" rows="4" cols="60">${esc(bozza)}</textarea><br><label for="n">Nota per il wifi</label>
+      <input id="n" value="${esc(nota)}">${nota ? `<p>Password: ${esc(nota)}</p>` : ''}
+      <script>document.getElementById('m').addEventListener('input', (e) => fetch('/bozza', { method: 'POST', body: e.target.value }));
+      document.getElementById('n').addEventListener('input', (e) => fetch('/nota', { method: 'POST', body: e.target.value }));</script>
       </body></html>`);
   });
+  const password = 'Zq7#mR42kLp';
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/posta`;
   const userData = cartellaTemporanea('filo-bozza-');
@@ -1653,26 +1660,34 @@ test('dopo un riavvio vero, la carta che l’utente aveva scritto nella bozza no
     const { page } = await apri(app, 1);
     await page.locator('#m').pressSequentially(`Ciao Marco, la carta è ${CARTA_UTENTE}.`);
     await expect.poll(() => bozza, { timeout: 10_000 }).toContain(CARTA_UTENTE);
-    // Chi chiude Filo lo fa qualche secondo dopo aver smesso di scrivere.
     await page.waitForTimeout(3000);
+    await page.locator('#n').pressSequentially(password);
+    await expect.poll(() => nota, { timeout: 10_000 }).toBe(password);
+    // Oltre l'attesa della pagina (150 ms), dentro i due secondi dopo cui Filo prende l'impronta da sé.
+    await page.waitForTimeout(300);
   } finally {
     await chiudiApp(app);
   }
-  expect(existsSync(fileLetti) && readFileSync(fileLetti).includes(carta), 'il numero della carta dell’utente è scritto sul disco').toBe(false);
+  const suDisco = existsSync(fileLetti) ? readFileSync(fileLetti) : Buffer.alloc(0);
+  expect(suDisco.includes(carta), 'il numero della carta dell’utente è scritto sul disco').toBe(false);
+  expect(suDisco.includes(password), 'la password dell’utente è scritta sul disco').toBe(false);
   app = await launch();
   try {
     await preparaModelli(app);
     await modelloFinto(app, { aiuto: '{"text":"Ho corretto il messaggio.","status":"done"}' });
     const { shell, page } = await apri(app, 2);
     await expect(page.locator('#m'), 'il sito non ha rimesso la bozza').toHaveValue(`Ciao Marco, la carta è ${CARTA_UTENTE}.`);
+    await expect(page.getByText(`Password: ${password}`), 'il sito non ha rimesso la nota con l’etichetta').toBeVisible();
     const aiuto = await apriAiuto(app, shell, page);
     await scriviAllAiuto(aiuto, 'correggi il messaggio');
     await expect(aiuto.locator('.sn-sidebar').getByText('Ho corretto il messaggio.')).toBeVisible({ timeout: 20_000 });
     await expect.poll(() => lettiSalvati(app), { timeout: 10_000 }).toContain('264087');
     expect(await lettiSalvati(app), 'la carta della bozza è fra i segreti letti').not.toContain(carta);
+    expect(await lettiSalvati(app), 'la password della nota è fra i segreti letti').not.toContain(password);
     const dopo = await lettiDopoUnRiavvio(app);
     expect(dopo).toContain('264087');
     expect(dopo, 'la carta della bozza è rimasta nel file dei segreti letti').not.toContain(carta);
+    expect(dopo, 'la password della nota è rimasta nel file dei segreti letti').not.toContain(password);
     await page.screenshot({ path: 'tests/.shots/uscite-segreti-bozza-dopo-riavvio.png' });
   } finally {
     await chiudiApp(app);
