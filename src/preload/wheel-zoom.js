@@ -969,7 +969,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     const gesto = Z ? Z.gestoValido(g) : null;
     if (!gesto) return;
     if (gesto.tipo === 'rotella' || gesto.tipo === 'ctrl') rotellaPresa = Date.now();
-    if (gesto.tipo === 'medio') toggle();
+    if (gesto.tipo === 'medio') medioDalDocumento(gesto.lascia === true);
     else if (gesto.tipo === 'esci') exit();
     else if (gesto.tipo === 'rotella') { if (zoomMode) passoModalita(gesto.dy); }
     else if (gesto.tipo === 'ctrl') { if (pageZoom && !zoomMode && !pageHandlesZoom()) ctrlRotella(gesto.dy); }
