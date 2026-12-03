@@ -649,7 +649,7 @@
     if (FORMA_TOKEN.test(v) && tokenCasuale(v)) return 'chiave';
     if (/\d/.test(v) && cartaValida(v)) return 'carta';
     if (/\d/.test(v) && /^[A-Za-z]{2}\d/.test(v) && ibanValido(v)) return 'iban';
-    if (false && /\d/.test(v) && PEZZO_CODICE.test(v)) return 'codice';
+    if (/\d/.test(v) && PEZZO_CODICE.test(v)) return 'codice';
     return '';
   }
   // Per ogni parola i conti progressivi (segni, lettere latine, cifre, caratteri che una carta non ha): il conto di un
