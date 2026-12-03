@@ -1738,45 +1738,54 @@
     if (!box || !T) return;
     scorciatoieSalvate = { ...((mappa && typeof mappa === 'object') ? mappa : {}) };
     T.usaScorciatoieFilo(scorciatoieSalvate);
-    // La riga in ascolto non si ridisegna sotto le dita: lo fa chi chiude l'ascolto.
-    if (registrando) return;
-    box.textContent = '';
+    // Le righe nascono una volta e si aggiornano sul posto: ricreate sotto il mouse, il clic che chiudeva l'ascolto
+    // di un'altra riga andava perso (#1265). La riga in ascolto la ridisegna chi chiude l'ascolto.
     for (const s of T.scorciatoieFilo()) {
-      const riga = document.createElement('div');
-      riga.className = `sc-riga${s.diSerie ? '' : ' sc-cambiata'}`;
-      riga.dataset.azione = s.id;
-
-      const nome = document.createElement('span');
-      nome.className = 'sc-nome';
-      nome.textContent = s.nome;
-
-      const tasti = document.createElement('button');
-      tasti.type = 'button';
-      tasti.className = 'sc-tasti';
-      tasti.title = 'Cambia';
+      if (registrando && registrando.id === s.id) continue;
+      const riga = rigaScorciatoia(s.id) || creaRigaScorciatoia(box, s);
+      riga.classList.toggle('sc-cambiata', !s.diSerie);
+      const tasti = riga.querySelector('.sc-tasti');
       tasti.setAttribute('aria-label', `${s.nome}: ${s.etichetta}. Premi per cambiarla`);
       mostraTasti(tasti, s.etichetta);
-      tasti.addEventListener('click', () => avviaRegistrazione(s.id));
-      tasti.addEventListener('blur', () => { if (registrando && registrando.id === s.id) fermaRegistrazione(); });
-
       const serie = T.etichettaFilo(s.serie);
-      const rip = document.createElement('button');
-      rip.type = 'button';
-      rip.className = 'sc-ripristina';
-      rip.textContent = '↺';
+      const rip = riga.querySelector('.sc-ripristina');
       rip.title = `Rimetti ${serie}`;
       rip.setAttribute('aria-label', `Rimetti ${serie} per ${s.nome}`);
       rip.hidden = s.diSerie;
-      rip.addEventListener('click', () => salvaScorciatoia(s.id, s.serie));
-
-      const err = document.createElement('span');
-      err.className = 'sc-errore';
-      err.setAttribute('role', 'alert');
-      err.hidden = true;
-
-      riga.append(nome, tasti, rip, err);
-      box.appendChild(riga);
+      mostraErroreScorciatoia(s.id, '');
     }
+  }
+
+  function creaRigaScorciatoia(box, s) {
+    const riga = document.createElement('div');
+    riga.className = 'sc-riga';
+    riga.dataset.azione = s.id;
+
+    const nome = document.createElement('span');
+    nome.className = 'sc-nome';
+    nome.textContent = s.nome;
+
+    const tasti = document.createElement('button');
+    tasti.type = 'button';
+    tasti.className = 'sc-tasti';
+    tasti.title = 'Cambia';
+    tasti.addEventListener('click', () => avviaRegistrazione(s.id));
+    tasti.addEventListener('blur', () => { if (registrando && registrando.id === s.id) fermaRegistrazione(); });
+
+    const rip = document.createElement('button');
+    rip.type = 'button';
+    rip.className = 'sc-ripristina';
+    rip.textContent = '↺';
+    rip.addEventListener('click', () => salvaScorciatoia(s.id, s.serie));
+
+    const err = document.createElement('span');
+    err.className = 'sc-errore';
+    err.setAttribute('role', 'alert');
+    err.hidden = true;
+
+    riga.append(nome, tasti, rip, err);
+    box.appendChild(riga);
+    return riga;
   }
 
   // Il main tiene l'ascolto al più un minuto: finché la riga ascolta lo si rinnova.
