@@ -15,7 +15,8 @@
   // Uscito il puntatore, a chi era agli sgoccioli restano almeno questi ms per finire di leggere.
   const RIPRESA_MS = 2000;
 
-  // Gli esempi che le Preferenze mostrano accanto al campo: «Copiato» e l'avviso con «Annulla» dell'Editor.
+  // Gli esempi che le Preferenze mostrano accanto al campo sono i tempi veri: la conferma di serie delle pagine web
+  // («Copiato») e l'avviso con «Annulla» dell'Editor li prendono da qui.
   const ESEMPIO_BREVE_MS = 2200;
   const ESEMPIO_PULSANTE_MS = 7000;
 
