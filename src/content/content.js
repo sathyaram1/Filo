@@ -393,12 +393,11 @@
   // Riporta al main quanto ha scrollato (0-100%) e, solo dopo un gesto fisico vero, l'ultima interazione: il
   // caricamento e lo scorrimento fatto dalla pagina (chat, feed, caroselli) non azzerano l'inattività (#1618).
   function startTabActivityReporter() {
-    // Uno scorrimento è dell'utente se parte entro questo tempo da un suo tasto, clic, rotella o dito.
-    const SCORRE_DOPO_GESTO_MS = 1000;
+    // Quale gesto fa dell'utente uno scorrimento lo dice src/content/gestoDiScorrimento.js, lo stesso del menu.
+    const Scorrimento = self.SN_SCORRIMENTO_DA_GESTO;
     const INTERAZIONE_OGNI_MS = 2000;
     let lastSentScroll = -1;
     let pending = false;
-    let ultimoGesto = -Infinity;
     let ultimaInterazione = -Infinity;
     let scrollDaGesto = false;
 
