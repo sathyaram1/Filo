@@ -112,6 +112,22 @@ test('#256.15 — mandata la richiesta la casella torna alta una riga', async ({
   expect(m.sotto).toBe(false);
 });
 
+test('#256.15 — la casella che cresce non copre la fine della conversazione', async ({ app, openTab }) => {
+  const page = await apri(app, openTab, 1280, 800);
+  await page.evaluate(() => {
+    const conv = document.querySelector('.sn-sidebar-conv');
+    for (let i = 0; i < 40; i++) { const d = document.createElement('div'); d.textContent = `risposta ${i}`; d.style.height = '40px'; conv.appendChild(d); }
+    conv.scrollTop = conv.scrollHeight;
+  });
+  await page.fill(CASELLA, FRASI[2]);
+  const ultima = await page.evaluate(() => {
+    const conv = document.querySelector('.sn-sidebar-conv');
+    const r = conv.lastElementChild.getBoundingClientRect();
+    return { fondo: r.bottom, conv: conv.getBoundingClientRect().bottom };
+  });
+  expect(ultima.fondo).toBeLessThanOrEqual(ultima.conv + 1);
+});
+
 for (const [w, h] of [[1000, 800], [960, 800]]) {
   test(`#933.3 — a ${w}x${h} la casella è larga, le parole intere e la domanda si legge tutta`, async ({ app, openTab }) => {
     const page = await apri(app, openTab, w, h);
