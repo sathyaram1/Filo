@@ -269,10 +269,14 @@ async function saveForLater(win, tab, { attendiConferma = true, raffica = false 
   if (salvataggiInCorso.has(tab.id)) return false;
   salvataggiInCorso.add(tab.id);
   let entry = null;
-  try { entry = await salvaPerDopo(win, tab, { raffica }); } finally { salvataggiInCorso.delete(tab.id); }  if (entry === AVANTI) {
+  try { entry = await salvaPerDopo(win, tab, { raffica }); } finally { salvataggiInCorso.delete(tab.id); }
+  const attesi = tastiInAttesa.get(win) || 0;
+  tastiInAttesa.delete(win);
+  if (entry === AVANTI) {
     // La coda esiste finché la catena gira: chi arriva intanto ci si mette, e la catena lo consuma.
     const capo = !rafficaInCoda.has(win);
     if (capo) rafficaInCoda.set(win, 0);
+    rafficaInCoda.set(win, rafficaInCoda.get(win) + attesi);
     passate.add(tab.id);
     let chiusa = false;
     try { chiusa = await quandoChiusa(win, tab); } finally { passate.delete(tab.id); }
