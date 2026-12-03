@@ -26,8 +26,8 @@ test('BACK button in home: all:unset annulla [hidden]{display:none} — il botto
   await page.screenshot({ path: 'tests/.shots/audit-back-btn-css.png', fullPage: false }).catch(() => {});
 
   expect(info.found).toBe(true);
-  // Con categorize disattivato (default) home.js imposta back.hidden = true.
-  expect(info.hiddenAttr, 'con categorize OFF il bottone deve avere hidden=true').toBe(true);
+  // Nella lista home.js imposta back.hidden = true.
+  expect(info.hiddenAttr, 'nella lista il bottone deve avere hidden=true').toBe(true);
   // E il display computed DEVE essere 'none': se è 'inline' (o altro) il bug è
   // confermato — all:unset nel CSS ha annullato [hidden]{display:none}.
   expect(
