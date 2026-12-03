@@ -2609,10 +2609,50 @@
           }).catch(() => {});
         });
       }
-      if (r.state === 'completed' && !apri) {
-        row.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenuRiga(r, e.clientX, e.clientY); });
-      }
+      row.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenuRiga(r, e.clientX, e.clientY); });
       return row;
+    }
+
+    // Le azioni di una riga per il suo stato: i pulsanti e il tasto destro le prendono da qui (#2555.7). `si`: la
+    // risposta che si arma dopo un attimo, spenta finché non lo è anche nel menu. `apri`: la domanda su un programma.
+    const siArmato = () => Date.now() - elencoFermoDa >= ARMA_MS;
+    function azioniRiga(r, apri) {
+      const rimuovi = { label: 'Rimuovi', fn: () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}) };
+      if (r.state === 'pending') {
+        // Le stesse due risposte dell'avviso: chiuderlo non deve togliere la possibilità di rispondere (#588).
+        const rispondi = (allow) => api.downloads.confirm(r.id, allow).then((res) => {
+          if (res && res.ok === false) avvisiRiga.set(r.id, res.error || 'Risposta non registrata');
+          if (res && res.items) syncFromList(res);
+          else if (panelOpen) renderPanel();
+        }).catch(() => {});
+        return [{ label: 'Scarica', fn: () => rispondi(true), si: true }, { label: 'Non scaricare', fn: () => rispondi(false) }];
+      }
+      if (isActive(r)) {
+        const a = [];
+        // Gli scaricamenti "a mano" (Salva immagine/video come…) non si mettono in pausa: meglio nessuna voce che una muta.
+        if (r.canPause !== false) {
+          a.push(r.state === 'paused'
+            ? { label: 'Riprendi', fn: () => api.downloads.resume(r.id).catch(() => {}) }
+            : { label: 'Pausa', fn: () => api.downloads.pause(r.id).catch(() => {}) });
+        }
+        a.push({ label: 'Annulla', verbo: 'cancel', fn: () => api.downloads.cancel(r.id).catch(() => {}) });
+        return a;
+      }
+      if (apri) {
+        const rispondi = (fn) => { domandeApri.delete(r.id); if (fn) fn(); renderPanel(); };
+        return [
+          { label: 'Apri comunque', fn: () => rispondi(() => openDownloadFile(r.id, true)), si: true },
+          { label: 'Apri cartella', fn: () => rispondi(() => openDownloadFolder(r.id)) },
+          // Chiude la domanda senza aprire niente.
+          { label: 'Annulla', verbo: 'close', fn: () => rispondi(null) },
+        ];
+      }
+      if (r.state === 'completed') {
+        return [...(r.missing ? [] : [{ label: 'Apri file', fn: () => openDownloadFile(r.id) }]),
+          { label: 'Apri cartella', fn: () => openDownloadFolder(r.id) }, rimuovi];
+      }
+      return [...(r.state === 'interrupted' && /^https?:/i.test(String(r.url || ''))
+        ? [{ label: 'Riprova', fn: () => riprovaDownload(r.id) }] : []), rimuovi];
     }
 
     // #950 — il tasto destro su un file del pannello: le azioni della pagina Scaricamenti, compreso il nome
