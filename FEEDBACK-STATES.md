@@ -304,8 +304,9 @@ all'owner, il freno.
   riprende legge; col manutentore spento resta nelle note e il lavoro non si ferma.
 - **Lavori server che restano locali (#2036).** Un lavoro server il cui biglietto nascerebbe non fidato (ramo non
   pulito, contenuto sporco…) non è lavoro pronto per nessuna voce: niente accensioni, niente posto nel sondaggio. Il
-  server scrive sul feedback `restaLocale { motivi, ruolo, atMs }`, che Gestione mostra come «Fermo: resta locale»
-  col motivo, e lo toglie (null) quando il giudizio torna pulito o il biglietto nasce. Le schede del manutentore lo
+  server scrive `{ motivi, ruolo, atMs, cause }` nell'indice `routine-locali/indice` (fuori dalle schede, #2826), che
+  Gestione mostra come «Fermo: resta locale» col motivo, e lo toglie quando il giudizio torna pulito o il biglietto
+  nasce. Le schede del manutentore lo
   mostrano come fermo `resta_locale`, e un lavoro fidato che ci resta più di un'ora lo sveglia (segnale
   `resta_locale`, #2215). Il contenuto scritto da un biglietto sporco conta solo per i ruoli che leggono le note: il
   controllo di sicurezza nasce pulito lo stesso. Quello che scrive il manutentore, note comprese, non sporca: un lavoro
