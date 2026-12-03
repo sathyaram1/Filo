@@ -933,7 +933,6 @@ module.exports = {
   broadcastToFiloPages,
   annunciaIconaScheda,
   handleAIRequest,
-  maybeCategorizeAsync,
   wireSafebrowse,
   runTabTriageDecision,
   executeFiloAction,
