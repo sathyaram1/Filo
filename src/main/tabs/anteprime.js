@@ -124,6 +124,7 @@ class AnteprimeSchede {
 
   // Nata in secondo piano: resta «visibile» a 0×0 finché non ha la sua foto (nascosta non si disegna più).
   nataDietro(tab) {
+    if (this.spento) return;
     tab._anteprimaAttesa = TENTATIVI;
     tab._anteprimaRipresa = false;
     tab._anteprimaPersa = false;
