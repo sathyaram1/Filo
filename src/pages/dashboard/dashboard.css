@@ -322,6 +322,9 @@ body { container: dash-pagina / inline-size; }
 }
 .dash-pastiglia:hover { border-color: var(--dash-ink); color: var(--dash-ink); }
 .dash-pastiglia.acceso { background: var(--dash-accent); border-color: var(--dash-accent); color: var(--dash-paper); }
+/* Un comando al computer in corso, o uno stato che il sistema non dice: tratteggiato, come una voce che legge. */
+.dash-pastiglia[aria-busy="true"] { cursor: progress; opacity: 0.6; }
+.dash-pastiglia[aria-pressed="mixed"] { border-style: dashed; }
 
 .dash-carta-piede { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px; }
 .dash-carta-az {
