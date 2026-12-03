@@ -56,6 +56,14 @@ test('tasto vero: Alt+S col <video> a schermo intero mostra la conferma in cima,
   await expect.poll(() => app.windows().some((w) => { try { return /highlight=/.test(w.url()); } catch (_) { return false; } }), { timeout: 8000, message: 'il clic sulla conferma non apre la lista' }).toBe(true);
 });
 
+test('diag div a schermo intero', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Div</title></head><body style="margin:0"><div id="d" style="background:#222;width:400px;height:300px"></div></body></html>');
+  await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
+  await aSchermoIntero(app, page, 'document.getElementById("d").requestFullscreen().catch(()=>{}); true', () => document.fullscreenElement?.id === 'd');
+  await altS(app);
+  await inCima(page, 'div');
+});
+
 test('Alt+S con un <iframe> a schermo intero (video incorporato): la conferma è in cima', async ({ app, openTab, testServer }) => {
   const dentro = testServer.html('<!doctype html><html><body style="margin:0;background:#000"></body></html>');
   const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Incorporato</title></head><body style="margin:0"><iframe id="f" src="${dentro}" allowfullscreen width="480" height="270"></iframe></body></html>`);
