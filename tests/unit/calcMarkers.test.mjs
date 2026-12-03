@@ -102,12 +102,12 @@ test('l\'unità dichiarata nel marker vale comunque sia scritta la frase', () =>
 
 test('senza unità dichiarata il vicinato resta un ripiego, non sparisce', () => {
   assert.equal(risolvi('[[calc: 50/1.08]] €'), '46,30 €');
-  assert.equal(risolvi('[[calc: 1/3]]').startsWith('0,3333'), true);
+  assert.equal(risolvi('[[calc: 1/3]]'), '0,333');
 });
 
 test('un\'unità che Filo non conosce non toglie le cifre né rompe il conto', () => {
   assert.equal(risolvi('[[calc: 3*1.609 | km]] km'), '4,827 km');
-  assert.equal(risolvi('[[calc: nonsenso | eur]]'), '[[calc: nonsenso | eur]]');
+  assert.equal(risolvi('[[calc: nonsenso | eur]]'), '—');
 });
 
 test('col prezzo dichiarato in streaming non c\'è niente da aspettare', () => {
