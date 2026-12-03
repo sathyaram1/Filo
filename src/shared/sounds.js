@@ -193,6 +193,6 @@
   const isRinging = () => _ringTone !== null;
 
   global.SN_SOUNDS = {
-    TONES, TONE_IDS, TONE_LABELS, VOLUME_PIENO, play, ring, silence, isRinging, state,
+    TONES, TONE_IDS, TONE_LABELS, VOLUME_PIENO, play, bip, ring, silence, isRinging, state,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
