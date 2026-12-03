@@ -107,7 +107,7 @@ export function soloDiMessiDaParte(prova, messi, rossi = null, vecchie = []) {
  */
 export function esitoProveTolte({
   rosse = [], dallaPulizia = [], shaPrima = '', conPulizia = true, messi = 0, via = {}, numeri, casi = {}, vecchie = [], comando = '',
-  segnate = [],
+  segnate = [], riparabili = {},
 } = {}) {
   if (!rosse.length && !dallaPulizia.length) return { ferma: false, testo: '' };
   // Senza questa riga chi vede «passed» su una prova segnata come rosso atteso crede che il rifiuto sbagli.
