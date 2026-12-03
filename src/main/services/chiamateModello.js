@@ -31,6 +31,16 @@ function formatKnownPathsForPrompt(rawPaths) {
   return globalThis.SN_PATHS_SAFETY.formatKnownPathsForPrompt(rawPaths);
 }
 
+// Le risposte che non scorrono nella pagina (l'Aiuto, la chat dell'editor, «Spiega» senza stream) escono coi conti
+// fatti: la bolla e la cronologia che torna al modello leggono numeri, mai «[[calc: …]]» (#724.5, #1260).
+// Se il modello ha letto i cambi di riserva, la conversione lo dice.
+const CONTI_RISOLTI_QUI = new Set([ACTIONS.HELP, ACTIONS.EXPLAIN, ACTIONS.EXPLAIN_DEEP]);
+function conIContiFatti(action, messages, text) {
+  const Calc = globalThis.SN_CALC;
+  if (!Calc || !CONTI_RISOLTI_QUI.has(action) || typeof text !== 'string') return text;
+  return Calc.resolveCalcMarkers(text, { cambiStimati: Fx.stimatiIn(messages) });
+}
+
 // L'esito del controllo locale delle etichette di origine delle immagini allegate (#711).
 // La nota è voce di Filo, la frase del file viaggia imbustata: i nomi li scrive chi ha fatto l'immagine.
 async function noteProvenienzaImmagini(dataUrls) {
