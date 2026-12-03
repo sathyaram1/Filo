@@ -921,7 +921,7 @@ module.exports.riquadro = function setupRiquadro(webFrame, opts) {
   let campoAperto = false;
   // Lo stato si aggiorna subito, senza aspettare il giro dal frame principale.
   const manda = (g) => {
-    if (g.tipo === 'medio') modalita = !modalita;
+    if (g.tipo === 'medio' && !g.lascia) modalita = !modalita;
     else if (g.tipo === 'esci') modalita = false;
     else if (g.tipo === 'tasto' && (g.key === 'Enter' || g.key === 'Tab' || g.key === 'Escape')) campoAperto = false;
     try { ipc.send('filo:zoom-gesto', g); } catch (_) {}
