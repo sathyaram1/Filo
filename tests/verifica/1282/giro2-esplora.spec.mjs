@@ -47,23 +47,23 @@ test('rimozioni insieme dal processo principale: nessuna tolta persa', async ({ 
 });
 
 test('la vista delle tolte in un\'altra scheda si aggiorna quando si toglie altrove', async ({ app, openTab }) => {
-  const qui = await openTab(HOME);
-  await semina(qui, [voce('a', 'https://a.example/', 1), voce('b', 'https://b.example/', 2)]);
-  await scheda(qui, 'a').locator('.sn-card-action').click();
-  await qui.evaluate(() => { window.__qui = true; });
   const la = await openTab(HOME);
-  console.log('STESSA', await la.evaluate(() => window.__qui === true), la === qui);
+  await semina(la, [voce('a', 'https://a.example/', 1), voce('b', 'https://b.example/', 2), voce('c', 'https://c.example/', 3)]);
+  await scheda(la, 'a').locator('.sn-card-action').click();
   await la.locator('#openTolte').click();
   await expect(la.locator('#title')).toHaveText('Tolte di recente');
   await expect(la.locator('#grid .sn-card')).toHaveCount(1);
-  await qui.bringToFront();
-  await qui.waitForTimeout(500);
-  console.log('QUI', await qui.locator('#title').textContent(), JSON.stringify(await qui.locator('#grid .sn-card').evaluateAll((e) => e.map((x) => x.dataset.pageId))));
-  await qui.screenshot({ path: 'tests/.shots/giro2-qui.png' });
-  await scheda(qui, 'b').locator('.sn-card-action').click();
-  await expect.poll(async () => (await stato(app)).tolte).toEqual(['b', 'a']);
-  // La scheda delle tolte non è in vista: guarda se la sua lista è già cambiata.
+  // Tolta altrove (la chat, un'altra finestra): compare fra le tolte.
+  await app.evaluate(async () => globalThis.SN_SAVED_PAGES.remove('b'));
   await expect(la.locator('#grid .sn-card')).toHaveCount(2, { timeout: 5000 });
+  // Rimessa altrove: sparisce dalle tolte.
+  await app.evaluate(async () => globalThis.SN_SAVED_PAGES.rimetti('a'));
+  await expect(scheda(la, 'a')).toHaveCount(0, { timeout: 5000 });
+  await app.evaluate(async () => globalThis.SN_SAVED_PAGES.rimetti('b'));
+  await la.waitForTimeout(1000);
+  console.log('VUOTA', await la.locator('#title').textContent(), await la.locator('#grid .sn-card').count(), await la.locator('#empty').isVisible());
+  await la.screenshot({ path: 'tests/.shots/giro2-tolte-svuotate.png' });
+  await expect(la.locator('#title')).toHaveText('Aperti per dopo');
 });
 
 test('chat: salvami per dopo un indirizzo non web non si salva', async ({ app }) => {
