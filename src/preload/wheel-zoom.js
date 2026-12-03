@@ -177,6 +177,12 @@ function vegliaRiquadri(elenco, webFrame) {
   return sopra;
 }
 
+// Ctrl+rotella e pizzico vanno prima al sito, come in Chrome (D65): Filo zooma solo se, finita la consegna,
+// nessuno l'ha annullato. Il gesto non annullato Chromium lo segnala anche come zoom-changed: quello è l'eco.
+function dopoIlSito(e, fai) {
+  setTimeout(() => { if (!e.defaultPrevented) fai(); }, 0);
+}
+
 // I gesti di un documento che non è quello del riquadro con la percentuale (un
 // riquadro incorporato, o uno che la pagina riempie da sé) partono come gesti:
 // un punto di quel documento non si misura mai contro il riquadro (#686.1 giro 9).
