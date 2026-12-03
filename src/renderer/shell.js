@@ -643,8 +643,9 @@
   let state = { activeId: null, tabs: [] };
 
   // #430 — la carta di anteprima. La prima compare dopo un attimo (attraversare la barra non deve accendere
-  // niente); da lì, finché si resta sulle schede, passa dall'una all'altra subito. Le foto sono già nella carta.
+  // niente; l'attimo è `tabPreview.ritardoMs`, zero compreso); da lì, finché si resta sulle schede, passa subito.
   const ANTEPRIMA = (() => {
+    // Solo finché le impostazioni non sono arrivate: il valore di serie sta in src/shared/constants.js.
     const RITARDO = 200;
     const CALDA = 600;
     const VAR_TEMA = ['--bg', '--fg', '--fg-soft', '--border', '--tab-active', '--accent', '--font', '--radius', '--sn-motion', '--sn-ombra'];
