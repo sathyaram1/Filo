@@ -167,15 +167,14 @@ test('Editor: la tendina dei font resta anche quando si scorre il suo elenco', a
   await expect(pop).toBeVisible();
   expect(await scorsa(page)).toBeGreaterThan(100);
 
-  await mod.locator('.ed-font-list').evaluate((l) => {
-    l.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true }));
-    l.scrollBy({ top: 120, behavior: 'instant' });
-  });
+  const lista = await mod.locator('.ed-font-list').boundingBox();
+  await page.mouse.move(lista.x + lista.width / 2, lista.y + lista.height / 2);
+  await page.mouse.wheel(0, 120);
   await fotogrammi(page);
   await expect(pop, 'scorrere fra i font non chiude la tendina').toBeVisible();
-  expect(await mod.locator('.ed-font-list').evaluate((l) => l.scrollTop)).toBeGreaterThan(0);
+  await expect.poll(() => mod.locator('.ed-font-list').evaluate((l) => l.scrollTop)).toBeGreaterThan(0);
 
-  await scorriAncora(page);
+  await scorriAncora(page, pop);
   await expect(pop).toBeHidden();
 });
 
