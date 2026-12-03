@@ -23,8 +23,7 @@ async function nuovaHome(app, shell) {
 
 const griglia = (page) => page.locator('#altro .dash-altro-griglia.vista');
 const collegamenti = (page) => griglia(page).locator('.dash-altro-app[data-collegamento]');
-const menu = (page) => page.locator('.dash-menu');
-const voceMenu = (page, t) => menu(page).locator('.dash-menu-voce', { hasText: t });
+const voceMenu = (page, t) => ({ click: () => menuDi(page).scegli(t) });
 
 test('chi aveva YouTube sopra la chat lo ritrova fra le app della home, e sopra la chat non c\'è più', async ({ app, shell }) => {
   // Com'era su main: la voce salvata nella barra dei siti, la disposizione delle carte senza collegamenti.
