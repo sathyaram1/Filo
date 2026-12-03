@@ -7,7 +7,7 @@ for (const [cosa, scritto, pagina, valore] of [
   ['un codice a coppie', 'il codice è 48 29 13', 'Il tuo codice monouso è 482913', '482913'],
   ['una password spezzata da due spazi', 'Zq7#m R42k Lp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp'],
 ]) {
-  test(`r2 ${cosa}, scritto dall’utente in una nota, non diventa un segreto letto quando il sito lo mostra intero`, async ({ app, openTab, testServer }) => {
+  test(`${cosa}, scritto dall’utente in una nota, non diventa un segreto letto quando il sito lo mostra intero`, async ({ app, openTab, testServer }) => {
     test.setTimeout(60_000);
     const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Nota</title></head><body><label for="n">Nota</label><input id="n"></body></html>');
     await page.locator('#n').pressSequentially(scritto);
