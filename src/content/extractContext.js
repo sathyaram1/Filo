@@ -1312,8 +1312,6 @@
     isHiddenFromUser,
     clippedExtent,
     isFiloOwnUi,
-    pageMeta,
-    pageExcerpt,
     extractInteractiveOutline,
     nomeElemento,
     campoSegreto,
