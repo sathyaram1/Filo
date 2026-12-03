@@ -292,6 +292,9 @@ async function saveForLater(win, tab, { attendiConferma = true, raffica = false 
   }
   if (entry && attendiConferma) await confermaSullaSchedaDavanti(win, entry);
   else if (entry) confermaSullaSchedaDavanti(win, entry).catch(() => {});
+  // Gli Alt+S arrivati prima della risposta, uno per volta sulla scheda davanti: la prima, se ha preso il tasto, è in
+  // conferma e passa avanti come in ogni raffica.
+  for (let i = 0; i < attesi; i += 1) await dispatchOra('save-for-later', win);
   return true;
 }
 
