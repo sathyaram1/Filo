@@ -139,6 +139,37 @@ async function installatoreValido(p) {
   }
 }
 
+// ── L'installatore sparito (#1039.1): electron-updater toglie quello vecchio prima di scaricare una versione più nuova ──
+
+// Il file della versione `v`, se si sa dov'era: questa sessione o il ricordo su disco. null: non si sa, non si giudica.
+function fileDi(v) {
+  if (stato.pronto && stato.pronto.versione === v && stato.pronto.file) return stato.pronto.file;
+  const r = leggiRicordo();
+  return r && r.versione === v && r.file ? r.file : null;
+}
+function installatoreSparito(v) {
+  const f = v ? fileDi(v) : null;
+  if (!f) return false;
+  try { return !fs.statSync(f).isFile(); } catch (_) { return true; }
+}
+
+// Una versione senza installatore non è più «pronta»: si dimentica, e la sua carta lascia il posto allo stato vero
+// (lo scaricamento della versione nuova, o nessuna carta). Una regola sola per la sessione, l'apertura e la carta.
+function dimenticaPronto(v) {
+  if (!v) return;
+  const r = leggiRicordo();
+  if (r && r.versione === v) scriviRicordo(null);
+  if (stato.pronta === v) {
+    stato.pronta = null;
+    stato.pronto = null;
+    stato.agganciata = false;
+    if (stato.fase === 'pronto') { stato.fase = stato.scaricamento ? 'scarica' : 'fermo'; stato.percentuale = stato.scaricamento ? stato.scaricamento.percento : null; }
+  }
+  if (stato.chiesta === v) dimenticaRichiesta();
+  togliCarte((n) => n.action.versione === v, { tipi: [PRONTO.tipo] });
+  stato.annuncia();
+}
+
 function avviaProcesso(cmd, argv) {
   return new Promise((resolve) => {
     try {
