@@ -215,7 +215,7 @@ perOgniSistema('spento a metà dello scaricamento dell\'avvio, «Installa» la i
   assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, undefined, 'spenta, la carta chiede ancora «Installa»');
   await U.installaAggiornamento();
   await calma();
-  assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, pronta(s));
+  assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, prontaChiesta(s));
   u.chiudi();
   assert.equal(u.installata, s.allaChiusura, s.allaChiusura ? 'la carta dice «pronta», ma alla chiusura non si è installata'
     : 'su Windows di serie si è installata alla chiusura invece che all\'apertura dopo');
