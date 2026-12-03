@@ -11,9 +11,15 @@ const schede = (app) => app.evaluate(({ BrowserWindow }) => {
 });
 const altS = (app) => premi(app, 'tab', 'S', ['alt']);
 
-async function inCima(page) {
+async function inCima(page, nome = 'x') {
   const pill = page.locator('.sn-save-confirm');
   await expect(pill, 'la conferma non è comparsa').toBeVisible({ timeout: 8000 });
+  try { await page.screenshot({ path: `tests/.shots/v1719-${nome}.png` }); } catch (_) {}
+  console.log('DIAG', nome, await pill.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const s = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return JSON.stringify({ r: [r.left, r.top, r.width, r.height], s: s && (s.tagName + '#' + s.id + '.' + s.className), host: el.parentElement.className, pop: el.parentElement.matches(':popover-open'), fs: document.fullscreenElement && document.fullscreenElement.tagName });
+  }));
   await expect.poll(() => pill.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const s = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
