@@ -50,7 +50,9 @@ test('la vista delle tolte in un\'altra scheda si aggiorna quando si toglie altr
   const qui = await openTab(HOME);
   await semina(qui, [voce('a', 'https://a.example/', 1), voce('b', 'https://b.example/', 2)]);
   await scheda(qui, 'a').locator('.sn-card-action').click();
+  await qui.evaluate(() => { window.__qui = true; });
   const la = await openTab(HOME);
+  console.log('STESSA', await la.evaluate(() => window.__qui === true), la === qui);
   await la.locator('#openTolte').click();
   await expect(la.locator('#title')).toHaveText('Tolte di recente');
   await expect(la.locator('#grid .sn-card')).toHaveCount(1);
