@@ -90,7 +90,7 @@ async function conPaginaIsolata(lavoro) {
 async function rimpicciolisciSalvate() {
   const { STORAGE_KEYS } = globalThis.SN_CONST;
   const store = globalThis.chrome.storage.local;
-  const campi = [[STORAGE_KEYS.SAVED_PAGES, 'thumbnail'], [STORAGE_KEYS.CATEGORIES, 'thumbnailUrl']];
+  const campi = [[STORAGE_KEYS.SAVED_PAGES, 'thumbnail'], [STORAGE_KEYS.SAVED_PAGES_TOLTE, 'thumbnail']];
   const daFare = new Set();
   for (const [chiave, campo] of campi) {
     const voci = (await store.get(chiave))[chiave];
