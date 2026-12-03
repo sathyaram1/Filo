@@ -148,11 +148,11 @@ test('un programma entra col suo percorso intero e il nome del file; un percorso
   assert.deepEqual(B.descrivi(r.voci)[0], { nome: 'Steam', programma: 'C:\\Users\\agenti AI\\Desktop\\Steam.lnk' });
 });
 
-test('una barra piena rifiuta col numero invece di perdere voci', () => {
+test('a collegamenti pieni si rifiuta col numero invece di perdere voci', () => {
   let voci = [];
   for (let i = 0; i < B.MAX_VOCI; i++) voci = B.applica(voci, { tipo: 'aggiungi', url: `sito${i}.it` }).voci;
   const r = B.applica(voci, { tipo: 'aggiungi', url: 'uno-di-troppo.it' });
-  assert.match(r.errore, new RegExp(`già ${B.MAX_VOCI} voci, il massimo è ${B.MAX_VOCI}`));
+  assert.match(r.errore, new RegExp(`già ${B.MAX_VOCI} collegamenti, il massimo è ${B.MAX_VOCI}`));
   assert.equal(r.voci.length, B.MAX_VOCI);
 });
 
