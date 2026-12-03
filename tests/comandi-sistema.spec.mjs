@@ -488,7 +488,10 @@ test('con tante reti conosciute il riquadro scorre, con la rotella e con le frec
   // La rotella vera sulla voce, fuori dal riquadro, come l'utente: lo scorrimento senza gesto non chiude (#2798.1).
   const v = await voce(page, 'rete').boundingBox();
   await page.mouse.move(v.x + v.width / 2, v.y + v.height / 2);
+  console.log('DBG', await page.evaluate(([x, y]) => { const n = document.elementFromPoint(x, y); const s = document.getElementById('spazio-prova').parentElement; return [n && (n.id || n.className), s.id || s.className, s.scrollTop]; }, [v.x + v.width / 2, v.y + v.height / 2]));
   await page.mouse.wheel(0, 200);
+  await page.waitForTimeout(300);
+  console.log('DBG2', await page.evaluate(() => { const s = document.getElementById('spazio-prova').parentElement; return [s.scrollTop, document.scrollingElement.scrollTop]; }));
   await expect(riquadro(page)).toHaveCount(0);
   await page.evaluate(() => document.getElementById('spazio-prova').remove());
 
