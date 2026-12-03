@@ -82,29 +82,18 @@ async function serveGiornata(opts) {
 
 // Una frase intera («la discussione di ieri sulla coscienza») non trova niente se pretende ogni parola: allora si cerca
 // con le parole che distinguono, come faceva la Cronologia, e la risposta lo dice (`allargata`).
+// Le parole e l'ordine sono quelli della ricerca a parole (filoCoda.cerca, #1295.1). Se le parole che distinguono sono
+// già tutte quelle della ricerca stretta, allargare non trova niente di nuovo.
 function cercaIn(fonti, q) {
   const r = C().cerca(fonti, q);
   if (r.messaggi.length || r.pagine.length) return r;
-  const CA = globalThis.SN_CHAT_ARCHIVE;
-  const forti = CA && CA.terminiCheDistinguono ? CA.terminiCheDistinguono(r.termini, q) : [];
-  if (!forti.length || forti.length >= r.termini.length) return r;
-  const largo = C().cerca(fonti, forti.join(' '), { largo: true });
+  const largo = C().cerca(fonti, q, { largo: true });
+  const forti = largo.termini;
+  if (!forti.length || (forti.length >= r.termini.length && forti.every((w) => r.termini.includes(w)))) return r;
   if (largo.messaggi.length || largo.pagine.length) return { ...largo, allargata: true };
-  // Ultimo passo: almeno una parola che distingue, prima chi ne ha di più.
-  const conti = new Map();
-  for (const w of forti) {
-    const uno = C().cerca(fonti, w, { largo: true });
-    for (const v of [...uno.messaggi, ...uno.pagine]) {
-      const k = v.k === 'msg' ? `m|${v.chat}|${v.i}` : `p|${v.url}`;
-      const c = conti.get(k);
-      if (c) c.n += 1; else conti.set(k, { v, n: 1 });
-    }
-  }
-  if (!conti.size) return r;
-  const ordine = [...conti.values()].sort((a, b) => b.n - a.n || (Date.parse(b.v.ts) || 0) - (Date.parse(a.v.ts) || 0)).map((x) => x.v);
-  const messaggi = ordine.filter((v) => v.k === 'msg');
-  const pagine = ordine.filter((v) => v.k !== 'msg');
-  return { messaggi: messaggi.slice(0, 40), pagine: pagine.slice(0, 40), termini: forti, tanti: ordine.length, allargata: true };
+  // Ultimo passo: almeno una parola che distingue, prima chi ne parla di più.
+  const una = C().cerca(fonti, q, { largo: true, una: true });
+  return una.messaggi.length || una.pagine.length ? { ...una, allargata: true } : r;
 }
 
 // Le conversazioni nascoste (#1295) non stanno fra i risultati: a parte, una riga per conversazione, per rimetterle.

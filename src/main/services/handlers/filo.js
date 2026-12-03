@@ -620,10 +620,9 @@ module.exports = function register(on, ctx) {
     });
     // L'estratto diventa il frammento attorno a ciò che si cercava: è quello
     // che spiega perché la chat è nel risultato.
-    const q = termini.join(' ');
     const chats = results.map((c) => {
       const entry = ChatArchive.toIndexEntry(c);
-      if (entry && q) entry.excerpt = ChatArchive.snippetFor(c, q);
+      if (entry && termini.length) entry.excerpt = ChatArchive.snippetFor(c, termini);
       return entry;
     }).filter(Boolean);
     return { ok: true, chats, termini, allargata };

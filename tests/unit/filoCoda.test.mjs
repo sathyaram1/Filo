@@ -166,6 +166,39 @@ test('nei passi allargati una parola corta vale da inizio parola (#1295)', () =>
   assert.deepEqual(C.cerca({ chats }, 'zen', { largo: true }).messaggi.map((x) => x.chat), ['z']);
 });
 
+test('cercare nel filo mette prima la chat che ne parla davvero: «Mac» intero prima di «macchina», come la ricerca a parole (#1295.1)', () => {
+  const chats = [
+    chat('mac', [m('user', 'Il mio Mac non si accende', fa(300))], { title: 'Il mio Mac non si accende' }),
+    chat('carb', [m('user', 'Aiutami con la carbonara: prendo la macchina e compro lo zenzero', fa(10))], { title: 'Carbonara' }),
+    chat('zen', [m('user', 'Parliamo di Zen e del respiro', fa(200))]),
+    chat('ai', [m('user', 'Cosa pensi dell’AI generativa?', fa(250))]),
+  ];
+  const primo = (q, o) => C.cerca({ chats }, q, o).messaggi[0].chat;
+  assert.equal(primo('mac'), 'mac');
+  assert.equal(primo('la chat sul Mac', { largo: true }), 'mac');
+  assert.equal(primo('zen'), 'zen');
+  assert.equal(primo('la chat sullo Zen', { largo: true }), 'zen');
+  assert.equal(primo('la chat sull’AI', { largo: true }), 'ai');
+  // L'ultimo passo, una parola che distingue basta: prima chi ne parla di più.
+  assert.equal(primo('Mac carbonara', { largo: true, una: true }), 'carb');
+  // La stessa chat in cima nelle due strade: la ricerca a parole (Filo) e il campo del filo.
+  for (const q of ['la chat sul Mac', 'la chat sullo Zen', 'la chat sull’AI']) {
+    assert.equal(CA.searchWide(chats, q).results[0].id, primo(q, { largo: true }), q);
+  }
+  // L'estratto sta sulla parola intera.
+  assert.match(C.cerca({ chats }, 'mac').messaggi[0].testo, /Mac/);
+});
+
+test('cercare nel filo un nome corto con la maiuscola trova il nome, non l’avverbio (#1295.1)', () => {
+  const chats = [
+    chat('ben', [m('user', 'Stasera esco a cena con Ben', fa(300))]),
+    chat('avv', [m('user', 'Ho dormito ben poco, sto bene però', fa(10))]),
+    chat('c', [m('user', 'Come funzionano i puntatori in C?', fa(200))]),
+  ];
+  assert.deepEqual(C.cerca({ chats }, 'Ben').messaggi.map((x) => x.chat), ['ben']);
+  assert.deepEqual(C.cerca({ chats }, 'linguaggio C', { largo: true, una: true }).messaggi.map((x) => x.chat), ['c']);
+});
+
 test('un messaggio di Filo che si fonde riscrive il suo di prima; senza il segno, o con l’utente in mezzo, restano due', () => {
   const st = E.nuovoStato();
   const scrivi = (msg, ts) => E.applica(st, E.crea(E.TIPI.MESSAGGIO, { chat: 'h', msg }, { ts, dispositivo: 'qui', autore: msg.role === 'user' ? 'utente' : 'filo' }));

@@ -102,7 +102,7 @@ test('le voci che le pagine di Filo scrivono per i loro menu si riconoscono, e d
   // Le etichette dei menu propri e delle voci date al tasto destro (dashboard, Mazzi, Editor, Scaricamenti, Gestione,
   // pannello di destra, correttore): un verbo nuovo va nell'elenco, o la voce avrebbe l'icona generica.
   const SCRITTE = ['Rispondi a questo passo', 'Copia il messaggio', 'Cita a questo passo', 'Nascondi la conversazione',
-    'Togli la conversazione dal filo', 'Annulla · tema scuro', 'Rifai · tema scuro', 'Salta l\'accoglienza', 'Riprendi dopo',
+    'Cancella la conversazione per sempre', 'Cancella dal filo per sempre', 'Annulla · tema scuro', 'Rifai · tema scuro', 'Salta l\'accoglienza', 'Riprendi dopo',
     'Rimetti nella casella', 'Ferma', 'Srotola', 'Riavvolgi', 'Annulla invio', '✓ Invia da solo', 'Lascia testo',
     'Riapri la pagina', 'Mostra le pagine', 'Chiudi lo scambio', 'Vai a questo punto del filo', 'Collega', 'Scollega',
     'Dimentica la rete', 'Togli la chiave', 'Rimetti di serie', 'Spiega cosa fa', 'Cambia la scorciatoia di «Cerca»',

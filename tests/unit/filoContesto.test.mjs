@@ -339,6 +339,28 @@ test('senza vettori il ricordo per parole ripesca davanti a una domanda scritta 
   assert.deepEqual(FC.ricordiPerParole('come si chiamava il film di De Niro?', conFilm).map((r) => r.tratto.chat), ['film']);
 });
 
+test('senza vettori l’argomento non si scarta perché torna in una seconda conversazione vecchia (#1301.1)', () => {
+  require(join(ROOT, 'src', 'shared', 'chatArchive.js'));
+  const viaggio = (t) => ({ ...t, titolo: t.chat === 'viaggio' ? 'Viaggio a Lisbona' : t.titolo });
+  const base = [
+    ...scambio('viaggio', 24 * 20, 'consigliami un ristorante di pesce a Lisbona', 'La Taberna da Rua das Flores.'),
+    ...scambio('mutuo', 24 * 8, 'quanto pago di rata del mutuo?', 'La rata è di 640 euro al mese.'),
+    ...scambio('medico', 24 * 9, 'ho la visita dal dermatologo martedì', 'Te lo ricordo.'),
+  ];
+  const porte = {
+    ristorante: scambio('romano', 24 * 12, 'un ristorante romano per sabato?', 'Da Felice a Testaccio.'),
+    Lisbona: scambio('voli', 24 * 15, 'voli per Lisbona a maggio', 'Da Milano partono ogni giorno.'),
+  };
+  for (const [porta, seconda] of [...Object.entries(porte), ['tutte e due', [...porte.ristorante, ...porte.Lisbona]]]) {
+    const tratti = FC.tratti([...base, ...seconda].sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts))).map(viaggio);
+    for (const q of ['il ristorante di Lisbona?', 'il ristorante di Lisbona', 'come si chiamava il ristorante di Lisbona?']) {
+      const presi = FC.ricordiPerParole(q, tratti);
+      assert.equal(presi[0] && presi[0].tratto.chat, 'viaggio', `${porta}: ${q}`);
+      assert.equal(presi[0].tratto.titolo, 'Viaggio a Lisbona');
+    }
+  }
+});
+
 test('una frase di cortesia detta una volta sola in una conversazione vecchia non la ripesca a ogni ripetizione', () => {
   require(join(ROOT, 'src', 'shared', 'chatArchive.js'));
   const vecchi = [

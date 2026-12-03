@@ -348,7 +348,7 @@ test('il menu di una conversazione del filo si apre con Shift+F10 e si usa tutto
   await home.screenshot({ path: 'tests/.shots/1295-menu-tastiera.png' });
   // Prima le azioni sul messaggio (#2096), poi quelle sulla conversazione: il fuoco parte dalla prima.
   const nomi = (await vociDelMenu(home)).map((v) => v.id);
-  const ordine = ['Modifica', 'Cita', 'Copia il messaggio', 'Nascondi la conversazione', 'Togli la conversazione dal filo'];
+  const ordine = ['Modifica', 'Cita', 'Copia il messaggio', 'Nascondi la conversazione', 'Cancella la conversazione per sempre'];
   expect(nomi.filter((n) => ordine.includes(n.replace(/^menu:/, '')))).toEqual(ordine.map((n) => `menu:${n}`));
   await provaMenu(home, 'Modifica', 'bolla:c-epicuro');
 
@@ -494,6 +494,136 @@ test('le nascoste si vedono tutte: Filo le elenca senza una loro parola, la home
   await voci.filter({ hasText: 'Kant' }).click();
   await expect.poll(async () => ((await tutte(app)).find((c) => c.id === 'c-kant') || {}).nascosta || false, { timeout: 10_000 }).toBe(false);
   await expect(home.locator('.dash-bubble[data-chat="c-kant"]').first()).toBeVisible({ timeout: 10_000 });
+});
+
+// ── #1295.1 — una nascosta si cancella da dove la si vede, e la voce che cancella lo dice ──
+const TITOLO_CONFERMA = (page) => page.evaluate(() => window.SN_CONFIRM_UI._test.state()?.title || null);
+const accetta = (page) => page.evaluate(() => window.SN_CONFIRM_UI._test.click('danger') || window.SN_CONFIRM_UI._test.click('ok'));
+
+test('una conversazione nascosta si cancella per sempre dalle nascoste, con la conferma delle visibili, e non c’è più da nessuna parte', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  await configura(app);
+  await modello(app, { titoli: { orto: 'L’orto', Kant: 'Kant' } });
+  await chatPronta(app, 'c-orto', 'Come pianto i pomodori nell’orto?');
+  await chatPronta(app, 'c-kant', 'Parliamo di Kant e della ragion pura');
+  const home = await openTab(HOME);
+  const bolla = home.locator('.dash-bubble[data-chat="c-orto"]').first();
+  await expect(bolla).toBeVisible({ timeout: 15_000 });
+  await ferma(bolla);
+  await bolla.click({ button: 'right' });
+  await menuDi(home).scegli('Nascondi la conversazione');
+  await expect(home.locator('.dash-nascosta')).toHaveCount(1, { timeout: 10_000 });
+
+  // Fra le nascoste (tasto destro sul campo): il tasto destro sulla voce la cancella, con la stessa conferma.
+  const campo = await campoRicerca(home);
+  await campo.click({ button: 'right' });
+  await menuDi(home).scegli('Mostra le conversazioni nascoste');
+  const voce = home.locator('#cercaRisultati .dash-cerca-nascosta');
+  await expect(voce).toHaveCount(1, { timeout: 10_000 });
+  await voce.click({ button: 'right' });
+  await expect.poll(() => menuDi(home).haVoce('Cancella la conversazione per sempre')).toBe(true);
+  await home.screenshot({ path: 'tests/.shots/1295-1-cancella-nascosta.png' });
+  await menuDi(home).scegli('Cancella la conversazione per sempre');
+  await expect.poll(() => TITOLO_CONFERMA(home)).toBe('Cancellare la conversazione per sempre?');
+  // Finché non si accetta resta nascosta.
+  expect((await tutte(app)).find((c) => c.id === 'c-orto').nascosta).toBe(true);
+  expect(await accetta(home)).toBe(true);
+
+  await expect.poll(async () => (await tutte(app)).map((c) => c.id), { timeout: 10_000 }).not.toContain('c-orto');
+  await expect(home.locator('#cercaRisultati')).toContainText('Nessuna conversazione nascosta', { timeout: 10_000 });
+  await expect(home.locator('.dash-nascosta'), 'nemmeno la riga «Conversazione nascosta» resta nel filo').toHaveCount(0);
+  const r = await cercaComeFilo(app, 'pomodori orto');
+  expect(JSON.stringify(r.output || {})).not.toContain('c-orto');
+  expect((await tutte(app)).map((c) => c.id)).toContain('c-kant');
+});
+
+test('una nascosta trovata cercando, o la sua riga nel filo, si cancella per sempre dal tasto destro', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  await configura(app);
+  await modello(app, { titoli: { Kant: 'Kant', Hegel: 'Hegel' } });
+  await chatPronta(app, 'c-kant', 'Parliamo di Kant e della ragion pura');
+  await chatPronta(app, 'c-hegel', 'Parliamo di Hegel e della dialettica');
+  expect((await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'TOGLI_CHAT', id: 'c-kant' }))).executed).toBe(true);
+  const home = await openTab(HOME);
+  await expect((await campoRicerca(home))).toBeVisible({ timeout: 15_000 });
+  await (await campoRicerca(home)).fill('ragion pura');
+  const voce = home.locator('#cercaRisultati .dash-cerca-nascosta');
+  await expect(voce).toHaveCount(1, { timeout: 10_000 });
+  await voce.click({ button: 'right' });
+  await menuDi(home).scegli('Cancella la conversazione per sempre');
+  await expect.poll(() => TITOLO_CONFERMA(home)).toBe('Cancellare la conversazione per sempre?');
+  await accetta(home);
+  await expect.poll(async () => (await tutte(app)).map((c) => c.id), { timeout: 10_000 }).not.toContain('c-kant');
+  await expect(voce).toHaveCount(0, { timeout: 10_000 });
+
+  // La riga «Conversazione nascosta» lasciata nel filo: Rimetti, e anche Cancella.
+  await (await campoRicerca(home)).press('Escape');
+  const bolla = home.locator('.dash-bubble[data-chat="c-hegel"]').first();
+  await expect(bolla).toBeVisible({ timeout: 15_000 });
+  await ferma(bolla);
+  await bolla.click({ button: 'right' });
+  await menuDi(home).scegli('Nascondi la conversazione');
+  const riga = home.locator('.dash-nascosta');
+  await expect(riga).toHaveCount(1, { timeout: 10_000 });
+  await ferma(riga);
+  await riga.click({ button: 'right' });
+  await menuDi(home).scegli('Cancella la conversazione per sempre');
+  await expect.poll(() => TITOLO_CONFERMA(home)).toBe('Cancellare la conversazione per sempre?');
+  await accetta(home);
+  await expect.poll(async () => (await tutte(app)).map((c) => c.id), { timeout: 10_000 }).not.toContain('c-hegel');
+  await expect(riga).toHaveCount(0);
+});
+
+test('nel menu di una bolla la voce che cancella dice che cancella: nessuna voce che cancella dice «Togli»', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  await configura(app);
+  await modello(app, { titoli: { Spinoza: 'Spinoza' } });
+  await chatPronta(app, 'c-spinoza', 'Parliamo di Spinoza e della sostanza');
+  const home = await openTab(HOME);
+  const bolla = home.locator('.dash-bubble[data-chat="c-spinoza"]').first();
+  await expect(bolla).toBeVisible({ timeout: 15_000 });
+  await ferma(bolla);
+  await bolla.click({ button: 'right' });
+  await expect(menuDi(home).pannelli.first()).toBeVisible({ timeout: 5_000 });
+  const voci = await menuDi(home).vociScritte();
+  expect(voci).toContain('Cancella la conversazione per sempre');
+  expect(voci).toContain('Nascondi la conversazione');
+  expect(voci.filter((v) => /togli/i.test(v)), 'il verbo «togli» resta a ciò che a parole nasconde').toEqual([]);
+  await menuDi(home).scegli('Cancella la conversazione per sempre');
+  await expect.poll(() => TITOLO_CONFERMA(home)).toBe('Cancellare la conversazione per sempre?');
+  await accetta(home);
+  await expect.poll(async () => (await tutte(app)).map((c) => c.id), { timeout: 10_000 }).not.toContain('c-spinoza');
+});
+
+// ── #1295.1 — una parola corta trova la chat che ne parla, nel campo e a parole ──
+test('«la chat sul Mac» trova la chat sul Mac prima di quella con «macchina», nel campo «Cerca nel filo» e a parole', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  await configura(app);
+  await modello(app, { titoli: { 'Mac non': 'Il mio Mac non si accende', carbonara: 'Carbonara', Stasera: 'Cena' } });
+  await chatPronta(app, 'c-mac', 'Il mio Mac non si accende');
+  await chatPronta(app, 'c-carb', 'Aiutami con la carbonara: prendo la macchina e compro lo zenzero');
+  await chatPronta(app, 'c-ben', 'Stasera esco a cena con Ben, dove lo porto?');
+
+  const home = await openTab(HOME);
+  await expect((await campoRicerca(home))).toBeVisible({ timeout: 15_000 });
+  const t0 = Date.now();
+  await (await campoRicerca(home)).fill('la chat sul Mac');
+  const prima = home.locator('#cercaRisultati .dash-cerca-voce').first();
+  await expect(prima).toContainText('Il mio Mac non si accende', { timeout: 10_000 });
+  // La risposta del campo si misura: è un'attesa dell'utente (filo_design.txt § L'attesa è attrito).
+  console.log(`[1295.1] prima riga del campo in ${Date.now() - t0} ms`);
+  await home.screenshot({ path: 'tests/.shots/1295-1-cerca-mac.png' });
+  // La chat con «macchina» resta, sotto.
+  await expect(home.locator('#cercaRisultati .dash-cerca-msg', { hasText: 'macchina' })).toHaveCount(1);
+
+  // A parole la stessa chat in cima, e un nome corto con la maiuscola trova il suo.
+  const mac = await cercaComeFilo(app, 'riprendi la chat sul Mac');
+  expect(mac.output.results[0].id).toBe('c-mac');
+  expect(mac.output.results[0].snippet).toContain('Mac');
+  // Una parola che è solo l'inizio di un'altra resta trovata, quando non c'è di meglio.
+  expect((await cercaComeFilo(app, 'riprendi la chat sullo Zen')).output.results[0].id).toBe('c-carb');
+  const ben = await cercaComeFilo(app, 'riprendi la chat su Ben');
+  expect(ben.output.results.map((x) => x.id)).toEqual(['c-ben']);
 });
 
 // La scheda non si porta dietro la chat di adesso cancellata per sempre a parole: al turno dopo il suo testo non torna

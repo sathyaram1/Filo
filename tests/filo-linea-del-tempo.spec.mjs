@@ -230,10 +230,10 @@ test('togliere una chat dal filo (tasto destro su una sua bolla) la toglie dal f
   const bolla = page.locator('.dash-bubble[data-chat="chat-da-cancellare"]', { hasText: 'Barocco ZXQ' });
   await expect(bolla).toBeVisible({ timeout: 10_000 });
   await bolla.evaluate((el) => {
-    const v = (window.SN_VOCI_PAGINA || []).flatMap((f) => f(el) || []).find((x) => x.label === 'Togli la conversazione dal filo');
+    const v = (window.SN_VOCI_PAGINA || []).flatMap((f) => f(el) || []).find((x) => x.label === 'Cancella la conversazione per sempre');
     v.onClick();
   });
-  await expect.poll(() => page.evaluate(() => window.SN_CONFIRM_UI._test.state()?.title || null)).toBe('Togliere la conversazione dal filo?');
+  await expect.poll(() => page.evaluate(() => window.SN_CONFIRM_UI._test.state()?.title || null)).toBe('Cancellare la conversazione per sempre?');
   await page.evaluate(() => window.SN_CONFIRM_UI._test.click('danger') || window.SN_CONFIRM_UI._test.click('ok'));
   await expect(page.locator('.dash-bubble', { hasText: 'Barocco ZXQ' })).toHaveCount(0);
   await expect.poll(() => leggiFilo(userData).includes('Barocco ZXQ'), { timeout: 10_000 }).toBe(false);

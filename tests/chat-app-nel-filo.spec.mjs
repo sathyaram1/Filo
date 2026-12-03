@@ -246,7 +246,7 @@ test('la riga si toglie dal filo col tasto destro, e la ricerca del filo la trov
   await expect(riga.locator('.dash-riga-app-ora')).toHaveText('copiato');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain('Tu: Mi riassumi i licheni?');
   await riga.locator('.dash-riga-app-testa').click({ button: 'right' });
-  await menu.getByText('Togli dal filo', { exact: true }).click();
+  await menu.getByText('Cancella dal filo per sempre', { exact: true }).click();
   await clickConfirm(casa, 'ok');
   await expect(riga).toHaveCount(0);
   await expect.poll(async () => (await righeFilo(app)).length).toBe(0);

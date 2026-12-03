@@ -22,6 +22,8 @@
   let passaggio = null;
   // La ricerca in corso, per i contatori (#1461): dall'apertura del pannello alla scelta, la posizione della voce, o niente.
   let sessione = null;
+  // Il pannello mostra «Mostra le conversazioni nascoste», non una ricerca.
+  let traLeNascoste = false;
   function contaRicerca(evento) {
     try { Promise.resolve(d.send({ type: MSG.CONTATORI_EVENTO, misura: 'ricerca', pannello: 'cerca-filo', ...evento })).catch(() => {}); } catch (_) {}
   }
@@ -81,6 +83,7 @@
     if (sessione && !sessione.scelto) contaRicerca({ esito: 'vuota' });
     sessione = null;
     clearTimeout(seguiTimer);
+    traLeNascoste = false;
     pannello.hidden = true;
     pannello.replaceChildren();
     voci = [];
@@ -212,6 +215,14 @@
     if (aperta && campo.value.trim().length >= 2) await cerca();
   }
 
+  // #1295.1 — una conversazione nascosta si cancella per sempre da dove la si vede, con la conferma della home; l'elenco
+  // si rifà, quello delle nascoste o i risultati della ricerca.
+  async function cancella(r) {
+    if (!(await d.coda.cancella(r.chat)) || pannello.hidden) return;
+    if (traLeNascoste) await mostraNascoste();
+    else if (campo.value.trim().length >= 2) await cerca();
+  }
+
   async function togli(r) {
     const res = await d.send({ type: MSG.FILO_CODA_TOGLI_PAGINE, url: r.url });
     if (!res || !res.ok) return;
@@ -262,6 +273,7 @@
   }
 
   function disegna(res, q) {
+    traLeNascoste = false;
     pannello.replaceChildren();
     const messaggi = Array.isArray(res.messaggi) ? res.messaggi : [];
     const pagine = Array.isArray(res.pagine) ? res.pagine : [];
@@ -324,6 +336,7 @@
     contaCorrente();
     corrente = null;
     const tutte = Array.isArray(res.nascoste) ? res.nascoste : [];
+    traLeNascoste = true;
     pannello.replaceChildren();
     voci = [];
     scelta = -1;
@@ -356,10 +369,12 @@
     if (!b || !b._risultato) return [];
     const r = b._risultato;
     if (r.k === 'nascosta') {
-      return [
+      const voci = [
         { type: 'item', icon: icona('restore', 16), label: 'Rimetti la conversazione nel filo', azione: 'chat-archive', onClick: () => { usa(r).catch(() => {}); } },
         { type: 'item', icon: icona('copy', 16), label: 'Copia il testo', onClick: () => { copiaIntero(r); } },
       ];
+      if (d.coda.cancella) voci.push({ type: 'item', icon: icona('trash', 16), label: d.coda.VOCE_CANCELLA, azione: 'chat-archive', onClick: () => { cancella(r).catch(() => {}); } });
+      return voci;
     }
     if (r.k === 'pagina') {
       const dove = global.SN_FILO_CODA.daAprire(r);

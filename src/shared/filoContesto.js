@@ -650,14 +650,15 @@
     return CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).some((p) => !diCortesia(p));
   }
 
-  // Senza vettori il ricordo va per parole, che è una prova debole: servono almeno due parole rare nelle conversazioni
-  // vecchie nello stesso scambio, e vincono gli scambi che ne hanno di più. Una parola che compare in molte
-  // conversazioni («grazie», «perfetto») non distingue niente; una che torna in tutta una conversazione sola (il suo
-  // argomento) sì. Pretenderle tutte no (#868.8): «chiamava», detta una volta in un'altra chat, bloccava il ricordo.
+  // Senza vettori il ricordo va per parole, che è una prova debole: servono almeno due parole della domanda nello stesso
+  // scambio, e un punteggio che le pesa col punteggio della ricerca (SN_CHAT_ARCHIVE.punteggio): una parola diffusa in
+  // molte conversazioni vale poco, ma non si scarta perché torna in una seconda (#1301.1: «il ristorante di Lisbona?»
+  // con un altro ristorante in archivio). Pretenderle tutte no (#868.8): «chiamava», detta in un'altra chat, bloccava.
   // Le parole di cortesia non sono mai l'argomento: rare finché sono state dette una volta sola, ripescherebbero quello
   // scambio a ogni «grazie mille». Fuori le parole che possono esserlo («chiaro» del tema, «accordo», «fine»).
   const MIN_PAROLE_RICORDO = 2;
-  const QUOTA_PAROLA_COMUNE = 0.05;
+  // Due parole di una conversazione sola fanno 2; da dieci conversazioni in su, due che stanno ognuna in metà restano sotto.
+  const SOGLIA_PAROLE_RICORDO = 1;
   const PAROLE_DI_CORTESIA = new Set([
     'grazie', 'mille', 'tante', 'tantissimo', 'tantissime', 'infinite', 'ringrazio', 'ringraziamo', 'perfetto', 'perfetta',
     'perfetti', 'ottimo', 'ottima', 'benissimo', 'bene', 'okay', 'ciao', 'ciaociao', 'salve', 'prego', 'figurati',
@@ -671,18 +672,18 @@
     const CA = global.SN_CHAT_ARCHIVE;
     const lista = Array.isArray(tratti) ? tratti : [];
     if (!CA || !lista.length) return [];
-    const pagliai = lista.map((t) => CA.normalizeForSearch(`${t.titolo || ''} ${t.testo || ''}`));
-    const chat = new Set(lista.map((t) => t.chat)).size;
-    const comune = Math.max(1, Math.floor(chat * QUOTA_PAROLA_COMUNE));
-    const inQuante = (p) => new Set(lista.filter((_t, i) => CA.contieneTermine(pagliai[i], p)).map((t) => t.chat)).size;
-    const parole = [...new Set(CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda))]
-      .filter((p) => !diCortesia(p))
-      .filter((p) => { const n = inQuante(p); return n >= 1 && n <= comune; });
-    if (parole.length < MIN_PAROLE_RICORDO) return [];
-    const quante = pagliai.map((s) => parole.filter((p) => CA.contieneTermine(s, p)).length);
-    const migliore = quante.reduce((m, n) => Math.max(m, n), 0);
-    if (migliore < MIN_PAROLE_RICORDO) return [];
-    const presi = lista.filter((_t, i) => quante[i] === migliore);
+    const pagliai = lista.map((t) => CA.pagliaio(`${t.titolo || ''} ${t.testo || ''}`));
+    const parole = CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).filter((p) => !diCortesia(p));
+    const pesi = CA.pesiDelleParole(parole, pagliai, (i) => lista[i].chat);
+    if (pesi.size < MIN_PAROLE_RICORDO) return [];
+    const presenti = [...pesi.keys()];
+    const punti = pagliai.map((p) => {
+      const r = CA.punteggio(p, presenti, { pesi });
+      return r.piene >= MIN_PAROLE_RICORDO && r.punti >= SOGLIA_PAROLE_RICORDO ? r.punti : 0;
+    });
+    const migliore = punti.reduce((m, n) => Math.max(m, n), 0);
+    if (!migliore) return [];
+    const presi = lista.filter((_t, i) => punti[i] >= migliore - 1e-9);
     return scegliRicordi(presi.slice(-MAX_RICORDI).map((t) => ({ tratto: t, score: 1 })));
   }
 

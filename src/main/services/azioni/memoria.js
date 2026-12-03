@@ -142,7 +142,7 @@ async function azioneCercaChat(action, { chatId, nascostiDellaChat, capRilettura
       title: c.title || ChatArchive.fallbackTitle(c.messages),
       date: c.closedAt || c.updatedAt || null,
       kind: c.kind || null,
-      snippet: ChatArchive.snippetFor(c, termini.join(' ')),
+      snippet: ChatArchive.snippetFor(c, termini),
     }));
     // Un frammento preso da un testo venuto da fuori (l'esito di un comando dato in chat, le parole scritte nell'Aiuto
     // sopra un sito) resta quella lettura; uno preso da una risposta di Filo porta la classe che lei aveva letto (#1508).

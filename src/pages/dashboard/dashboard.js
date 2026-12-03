@@ -2576,7 +2576,7 @@
         }
       }
     } else if (msg?.type === MSG.FILO_CHATS_UPDATED && msg.cancellata) {
-      Coda.togliChat(msg.cancellata);
+      Coda.cancellata(msg.cancellata);
       // #525 — qualcuno ha tolto dal filo (un'altra scheda, la chat) la conversazione che
       // sta ancora qui a schermo. Continuare a scriverci dentro la farebbe
       // rinascere con la stessa targa e i messaggi di prima persi: l'opposto
