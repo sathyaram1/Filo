@@ -412,6 +412,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     if (inModifica) avvisaCampo(false);
     inModifica = false;
     try { if (percentInput && document.activeElement === percentInput) percentInput.blur(); } catch (_) {}
+    riarmaPassaggio();
   }
 
   function battiNelCampo(key) {
