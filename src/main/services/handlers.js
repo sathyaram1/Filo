@@ -194,9 +194,9 @@ async function eseguiAzioneFilo(action, {
   }
   // Un link salvato per dopo dalla chat (#845.1): «example.com» si completa come per NAVIGA, prima che la porta delle
   // uscite giudichi l'indirizzo che resterà in elenco.
-  if (type === 'SALVA_PER_DOPO' && String(action.url ?? '').trim()) {
-    const scritto = String(action.url).trim();
-    action.url = /^[a-z][a-z0-9+.-]*:/i.test(scritto) ? scritto : (globalThis.SN_URL_NAV?.normalizeUrl?.(scritto) || scritto);
+  const linkDaSalvare = type === 'SALVA_PER_DOPO' ? globalThis.SN_ACTION_LEVELS.indirizzoDi(action) : '';
+  if (linkDaSalvare) {
+    action.url = /^[a-z][a-z0-9+.-]*:/i.test(linkDaSalvare) ? linkDaSalvare : (globalThis.SN_URL_NAV?.normalizeUrl?.(linkDaSalvare) || linkDaSalvare);
     action._titolo = String(action.titolo || '').trim() || action.url;
   }
 
