@@ -496,6 +496,23 @@
   function proveSenzaEffetto(type) {
     return (Object.hasOwn(PROVE_SENZA_EFFETTO, type) ? PROVE_SENZA_EFFETTO[type] : []).map((p) => ({ type, _executed: true, ...p }));
   }
+  // Le frasi di una mossa senza effetto com'erano scritte nelle chat salvate prima che cambiassero (la barra dei siti è
+  // diventata le app della home, #2711): riaperte, si riconoscono lo stesso.
+  const FRASI_DI_PRIMA = {
+    BARRA_SITI: [
+      ['È già a quel posto nella barra dei siti', 'È già a quel posto fra le app della home'],
+      ['Ha già quel nome nella barra dei siti', 'Ha già quel nome fra le app della home'],
+      ['È già nella barra dei siti', 'È già fra le app della home'],
+      ['Barra dei siti già così', 'App della home già così'],
+    ],
+  };
+  function fraseDiOggi(type, frase) {
+    const s = String(frase || '');
+    for (const [prima, oggi] of (Object.hasOwn(FRASI_DI_PRIMA, type) ? FRASI_DI_PRIMA[type] : [])) {
+      if (s === prima || s.startsWith(`${prima} · `)) return oggi + s.slice(prima.length);
+    }
+    return s;
+  }
   // Che cosa NON è andato a buon fine, detto come lo direbbe l'utente: la riga
   // del diario resta (è successo qualcosa), ma non promette il contrario.
   const FAILED_LABELS = {
