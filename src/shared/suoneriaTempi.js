@@ -62,56 +62,57 @@
 
   // Esegue le fasi con i suoni che riceve: `ring(tono, volume)` idempotente, `bip(tono, volume)`, `silenzio()`.
   // `applica` si chiama a ogni aggiornamento (anche ripetuto); null zittisce tutto.
+  // Un passo che arriva tardi (una pagina nascosta strozza i setTimeout a uno al minuto) suona ancora il bip
+  // caduto da meno di così; uno più vecchio si salta, e un bip non si ripete.
+  const BIP_IN_RITARDO_MS = 55000;
+
   function regia({ ring, bip, silenzio, setTimeout: st = global.setTimeout, clearTimeout: ct = global.clearTimeout, now = () => Date.now() }) {
     let attesa = null;
     let stato = null;
+    let suonando = false;
 
     function pulisci() {
       if (attesa) ct(attesa);
       attesa = null;
     }
+    function zitto() {
+      if (suonando) silenzio();
+      suonando = false;
+    }
 
     function passo() {
       attesa = null;
       if (!stato) return;
-      const f = fase(stato.scaduto, now(), stato.durate);
+      const ora = now();
+      const f = fase(stato.scaduto, ora, stato.durate);
+      stato.fase = f.fase;
       if (f.fase === 'suona') {
         ring(stato.tono, stato.volume);
-        attesa = st(passo, Math.max(50, f.cambio - now()));
+        suonando = true;
+        attesa = st(passo, Math.max(50, f.cambio - ora));
         return;
       }
-      if (stato.fase === 'suona' || stato.fase === null) silenzio();
-      if (f.fase === 'bip') {
-        // Il bip suona al minuto pieno: un passo arrivato in ritardo (pagina nascosta) non ne fa due di fila.
-        if (stato.ultimoBip !== null && now() >= stato.ultimoBip + MINUTO - 1000 && stato.fase === 'bip') {
-          bip(stato.tono, stato.volume);
-          stato.ultimoBip = f.bip - MINUTO;
-        } else if (stato.ultimoBip === null) {
-          stato.ultimoBip = f.bip - MINUTO;
-        }
-        stato.fase = 'bip';
-        attesa = st(passo, Math.max(50, f.bip - now()));
-        return;
-      }
-      stato.fase = 'quieta';
+      zitto();
+      if (f.fase !== 'bip') return;
+      if (stato.ultimoBip !== f.bip && ora - f.bip < BIP_IN_RITARDO_MS) bip(stato.tono, stato.volume);
+      stato.ultimoBip = f.bip;
+      const dopo = f.prossimo !== null ? f.prossimo : f.cambio;
+      attesa = st(passo, Math.max(50, dopo - ora));
     }
 
     function applica(scaduto, durate, tono, volume) {
       if (scaduto === null || scaduto === undefined) {
-        const c = stato !== null;
         stato = null;
         pulisci();
-        if (c) silenzio();
+        zitto();
         return;
       }
       const chiave = `${scaduto}|${durate.minuti}|${durate.bipMinuti}|${tono}|${volume}`;
       if (stato && stato.chiave === chiave) return;
-      const prima = stato;
+      // Stessa scadenza con tono o durate nuove: un bip già suonato non si ripete.
+      const ultimoBip = stato && stato.scaduto === scaduto ? stato.ultimoBip : null;
       pulisci();
-      stato = { chiave, scaduto, durate, tono, volume, fase: null, ultimoBip: null };
-      // Stessa scadenza con tono o durate nuove: la fase già raggiunta non riparte e i bip non si ripetono.
-      if (prima && prima.scaduto === scaduto) { stato.fase = prima.fase; stato.ultimoBip = prima.ultimoBip; }
-      if (prima && prima.fase === 'suona' && fase(scaduto, now(), durate).fase !== 'suona') silenzio();
+      stato = { chiave, scaduto, durate, tono, volume, fase: null, ultimoBip };
       passo();
     }
 
