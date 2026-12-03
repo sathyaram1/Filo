@@ -697,7 +697,7 @@
     [ACCEL_PANNELLO, 'apre e chiude il pannello degli strumenti nelle app di Filo'],
     ['Ctrl+Plus', 'ingrandisce la pagina'], ['Ctrl+-', 'rimpicciolisce la pagina'],
     ['Ctrl+_', 'rimpicciolisce la pagina'], ['Ctrl+0', 'riporta la pagina al 100%'],
-    ['Ctrl+Invio', 'invia un feedback e le risposte in Gestione'],
+    ['Ctrl+Invio', 'invia nelle pagine di Filo, come un feedback o una risposta in Gestione'],
   ];
 
   // I nomi con cui Filo SALVA un tasto: italiani, e riletti da `forma` come gli altri.
