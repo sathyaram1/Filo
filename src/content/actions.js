@@ -1226,14 +1226,11 @@
 
   function buildSavePayload() {
     // Del sito non raggiungibile si salva solo dove sta: il testo qui è quello dell'errore.
-    if (paginaDErrore()) return { url: indirizzoDellaPagina(), title: document.title, favicon: '', description: '', excerpt: '' };
-    const meta = Extract.pageMeta();
+    if (paginaDErrore()) return { url: indirizzoDellaPagina(), title: document.title, favicon: '' };
     return {
       url: location.href,
       title: document.title,
       favicon: document.querySelector('link[rel~="icon"]')?.href || '',
-      description: meta.description || '',
-      excerpt: Extract.pageExcerpt(500),
     };
   }
 
