@@ -849,19 +849,7 @@
     options_site_perms_title: 'Permessi dei siti',
     options_site_perms_empty: 'Nessuna risposta data a un sito.',
     options_site_perms_remove: 'Togli',
-    options_site_perms_yes: 'consentito',
-    options_site_perms_no: 'negato',
-    options_site_perms_part_audio: 'Microfono',
-    options_site_perms_part_video: 'Fotocamera',
-    options_site_perms_part_appunti: 'Appunti',
-    options_site_perms_part_posizione: 'Posizione',
-    options_site_perms_part_notifiche: 'Notifiche',
-    options_site_perms_part_schermi: 'Schermi',
-    options_site_perms_part_presenza: 'Presenza al computer',
-    options_site_perms_part_strumenti: 'Strumenti musicali',
-    options_site_perms_part_rete: 'Rete locale',
-    options_site_perms_part_file: 'Modifica dei file',
-    options_site_perms_part_scaricamenti: 'Più file senza un tuo clic',
+    // I nomi dei permessi e «consentito/negato» stanno in src/shared/nomiPermessi.js, uguali nel tasto destro (#2092.1).
     // Protezione anti-fingerprinting
     options_fp_title: 'Protezione fingerprinting',
     options_fp_desc:

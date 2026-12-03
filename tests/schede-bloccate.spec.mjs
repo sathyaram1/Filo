@@ -88,6 +88,8 @@ test('«chiudile tutte» in chat lascia la bloccata e lo dice; chiesta per numer
   await expect.poll(() => titoli(shell), { timeout: 10_000 }).toEqual(['Beta']);
   await expect(page.locator('.dash-bubble-filo', { hasText: 'una era bloccata' }).first()).toBeVisible({ timeout: 10_000 });
   // Dato l'OK il lavoro riprende col suo esito (#1685): la seconda chiamata sa cosa è rimasto e perché.
+  // La riga del diario può arrivare nella bolla prima della seconda chiamata: si aspetta la chiamata.
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBeGreaterThan(1);
   const esito = JSON.stringify((await chiamateAlModello(app))[1]);
   expect(esito).toContain('Chiuse 2 schede');
   expect(esito).toContain('una era bloccata e l\'ho lasciata');
@@ -198,6 +200,54 @@ test('clic centrale e Ctrl+W non chiudono la bloccata: l\'avviso offre «Sblocca
 
   await avviso.getByRole('button', { name: 'Sblocca e chiudi' }).click();
   await expect.poll(() => titoli(shell), { timeout: 8_000 }).toEqual([]);
+});
+
+// #2092.1 — il cammino più comune per sbloccare: il tasto destro sulla linguetta.
+test('dal tasto destro di una bloccata «Sblocca» la sblocca e la lascia aperta; «Sblocca e chiudi» la chiude', async ({ app, shell, testServer }) => {
+  const id = await apriEAspetta(app, testServer.html('<title>Tenuta</title><p>tenuta'));
+  const linguetta = shell.locator(`.tab[data-id="${id}"]`);
+  const menu = async () => {
+    await tastoDestro(shell, `.tab[data-id="${id}"]`);
+    return (await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica'))).map((x) => x.testo);
+  };
+  await bloccaDalMenu(app, shell, id);
+  expect(await menu()).toContain('Sblocca');
+  await scegli(app, 'Sblocca');
+  await expect.poll(async () => (await schede(shell)).find((t) => t.id === id)?.bloccata, { timeout: 8_000 }).toBe(false);
+  await expect(linguetta.locator('.close.bloccata')).toHaveCount(0);
+  expect(await titoli(shell)).toEqual(['Tenuta']);
+  const sbloccata = await menu();
+  expect(sbloccata[0]).toBe('Blocca');
+  expect(sbloccata).toContain('Chiudi');
+  await shell.keyboard.press('Escape').catch(() => {});
+
+  await bloccaDalMenu(app, shell, id);
+  expect(await menu()).toContain('Sblocca e chiudi');
+  await scegli(app, 'Sblocca e chiudi');
+  await expect.poll(() => titoli(shell), { timeout: 8_000 }).toEqual([]);
+});
+
+// #2092.1 — «sblocca quella che avevo bloccato»: nell'elenco che il modello ha davanti la bloccata è segnata.
+test('dalla chat il modello vede quale scheda è bloccata e la sblocca per numero', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await openTab(testServer.html('<title>Alfa</title><p>alfa'));
+  await openTab(testServer.html('<title>Beta</title><p>beta'));
+  const beta = (await schede(shell)).find((t) => t.title === 'Beta').id;
+  await bloccaDalMenu(app, shell, beta);
+  await tornaAllaHome(shell);
+
+  // Nella barra: 1 la home, 2 Alfa, 3 Beta (bloccata).
+  await modelloFinto(app, [
+    { text: '', toolCalls: [{ id: 's1', name: 'SBLOCCA_SCHEDA', arguments: JSON.stringify({ scheda: 3 }) }] },
+  ]);
+  await chiedi(page, 'sblocca la scheda che avevo bloccato');
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBeGreaterThan(0);
+  const tutto = JSON.stringify((await chiamateAlModello(app))[0]);
+  expect(tutto).toMatch(/3\. \[BLOCCATA\] Beta/);
+  expect(tutto).not.toMatch(/2\. [^\\]*BLOCCATA[^\\]*Alfa/);
+  await expect.poll(async () => (await schede(shell)).find((t) => t.id === beta)?.bloccata, { timeout: 10_000 }).toBe(false);
+  await ripristina(app);
 });
 
 test('dopo un riavvio la scheda è ancora bloccata, col lucchetto; il duplicato nasce sbloccato', async ({ testServer }) => {

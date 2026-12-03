@@ -49,3 +49,25 @@ test('la bloccata lasciata si dice: «una era bloccata e l\'ho lasciata»', () =
   assert.equal(L.describeDone({ type: 'CHIUDI_SCHEDE', _output: { chiuse: 1, bloccate: 1 } }),
     'Chiusa una scheda (era bloccata): resta nel filo della home');
 });
+
+// #2092.1 — «era bloccata» fra le chiuse: un conto solo per conferma, diario e risposta al modello.
+test('le bloccate chiuse si dicono con una frase sola, uguale in conferma, diario e risposta al modello', () => {
+  assert.equal(R.bloccateChiuse({ chiuse: 2 }), '');
+  assert.equal(R.bloccateChiuse({ chiuse: 1, bloccate: 1 }), 'era bloccata');
+  assert.equal(R.bloccateChiuse({ chiuse: 3, bloccate: 1 }), 'una era bloccata');
+  assert.equal(R.bloccateChiuse({ chiuse: 3, bloccate: 2 }), '2 erano bloccate');
+  require('../../src/shared/actionLevels.js');
+  require('../../src/shared/righeAttivita.js');
+  const L = globalThis.SN_ACTION_LEVELS;
+  for (const o of [{ chiuse: 1, bloccate: 1 }, { chiuse: 3, bloccate: 1 }, { chiuse: 3, bloccate: 2 }]) {
+    const frase = R.bloccateChiuse(o);
+    assert.ok(L.describeDone({ type: 'CHIUDI_SCHEDE', _output: o }).includes(`(${frase})`), `conferma ${JSON.stringify(o)}`);
+    assert.ok(globalThis.SN_RIGHE_ATTIVITA.riga({ type: 'CHIUDI_SCHEDE', _output: o }).text.includes(`· ${frase}`), `diario ${JSON.stringify(o)}`);
+  }
+  // La risposta al modello vive nel main: la prende dallo stesso modulo, e nessuno dei tre ne tiene una copia.
+  const modello = readFileSync(new URL('../../src/main/services/osservazioniPerModello.js', import.meta.url), 'utf8');
+  assert.match(modello, /restanoAperte\.js'\)\.bloccateChiuse\(o\)/);
+  for (const f of ['../../src/shared/actionLevels.js', '../../src/shared/righeAttivita.js', '../../src/main/services/osservazioniPerModello.js']) {
+    assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /erano bloccate`|una era bloccata'|era bloccata\)'/, f);
+  }
+});

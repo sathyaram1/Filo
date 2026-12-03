@@ -856,7 +856,7 @@ test('le risposte date restano dopo aver riaperto Filo, e dalla pagina Sicurezza
   await expect.poll(() => { sicurezza = app.windows().find((w) => w.url().startsWith('filo://security')); return Boolean(sicurezza); }, { timeout: 10_000 }).toBe(true);
   const righe = sicurezza.locator('#sec-perm-list li');
   await expect(righe).toHaveCount(2, { timeout: 10_000 });
-  await expect(righe.filter({ hasText: 'Notifiche: consentito' })).toContainText('127.0.0.1');
+  await expect(righe.filter({ hasText: 'Notifiche: consentite' })).toContainText('127.0.0.1');
   await expect(righe.filter({ hasText: 'Microfono: consentito' })).toHaveCount(1);
   await righe.filter({ hasText: 'Microfono' }).getByRole('button', { name: 'Togli' }).click();
   await expect(righe).toHaveCount(1);

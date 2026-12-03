@@ -107,6 +107,10 @@
     const R = global.SN_RESTANO_APERTE || (typeof require === 'function' ? require('./restanoAperte.js') : null);
     return R ? R.frase(o) : '';
   }
+  function bloccateChiuse(o) {
+    const R = global.SN_RESTANO_APERTE || (typeof require === 'function' ? require('./restanoAperte.js') : null);
+    return R ? R.bloccateChiuse(o) : '';
+  }
 
   // Il perché di un'azione non riuscita, quando Filo lo sa: lo dicono il diario in diretta e la chat riaperta.
   const motivo = (a) => { const m = motivoAPezzi(a); return Array.isArray(m) ? piatto(m) : m; };
@@ -859,7 +863,7 @@
 
   global.SN_ESITO = {
     daRaccontare,
-    esitoAzione, senzaEffetto, nomiFatti, successa, partita, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
+    esitoAzione, senzaEffetto, nomiFatti, successa, partita, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
     perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, firmaRidisegno, domandaDi, mostratiDi, soloNo,
     unisciDopo, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
   };
