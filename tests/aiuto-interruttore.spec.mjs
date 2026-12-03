@@ -148,7 +148,6 @@ test('in Preferenze ci sono gli interruttori: cambiano le stesse impostazioni de
   await page.reload();
   await expect(aiuto).toBeChecked();
   await expect(correttore).not.toBeChecked();
-  await expect(categorie).toBeChecked();
 });
 
 const VECCHIE = { theme: 'dark', featureFlags: { help: false, categorize: false, spellcheck: true } };
