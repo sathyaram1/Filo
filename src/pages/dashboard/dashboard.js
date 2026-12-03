@@ -2640,6 +2640,7 @@
   inputEl.addEventListener('input', (e) => {
     testoDaFuori = testiDiAltri.dopoInput(e.inputType, inputEl.value, testoDaFuori);
     if (!inputEl.value) testoDelModello = false;
+    else if (/^history(?:Undo|Redo)$/.test(e.inputType) && richiesteDelModello.has(self.SN_TESTO_DI_ALTRI.impronta(inputEl.value))) testoDelModello = true;
     Comandi.updateInputClass(); autoGrowInput(); Sistema.scrive(); preparaSaldo(); aggiornaTasto();
     // Ctrl+V porta il testo nell'evento `paste`, l'Incolla del menu di Filo in `data`.
     if (e.inputType === 'insertFromPaste') {
