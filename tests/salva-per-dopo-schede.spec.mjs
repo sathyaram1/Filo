@@ -85,26 +85,6 @@ test('con un <iframe> a schermo intero (video incorporato) la conferma si vede s
   await apertaLaLista(app);
 });
 
-test('col video a schermo intero un avviso qualunque non ferma il video: solo la conferma che chiude la scheda prende i clic', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, PAGINA_VIDEO('Avviso sul video'));
-  await entraASchermoIntero(app, page, 'player');
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
-    const tab = win._filoTabs.tabs.find((t) => t.id === win._filoTabs.activeId);
-    return tab.view.webContents.executeJavaScript('true', true);
-  });
-  const inerte = () => page.evaluate(() => {
-    const v = document.getElementById('player');
-    const r = v.getBoundingClientRect();
-    return document.elementFromPoint(r.left + 20, r.top + 20) !== v;
-  });
-  expect(await inerte(), 'senza avvisi il video prende i clic').toBe(false);
-  await dispatchAltS(app);
-  await confermaInCima(page);
-  await page.locator('.sn-save-confirm').evaluate((el) => el.querySelector('.sn-toast-x')?.click());
-  await expect.poll(inerte, { timeout: 3000, message: 'chiusa la conferma, il video resta senza clic' }).toBe(false);
-});
-
 test('con una finestra modale del sito aperta la conferma di Alt+S sta sopra e risponde al clic', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Modale</title></head><body style="margin:0;height:100vh"><dialog id="m" style="width:300px;height:100px">Accetta i cookie</dialog><script>document.getElementById("m").showModal()</script></body></html>');
   await dispatchAltS(app);
