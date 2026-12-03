@@ -183,6 +183,7 @@
     convFilo = '';
     history = [];
     allegati = { immagini: [], riferimenti: [] };
+    aspettaInvio = false;
     documenti = null;
     collapsed = false;
     aiPrefersOpen = false;
