@@ -1796,6 +1796,26 @@ test('la password scritta un attimo prima di chiudere la scheda resta dell’ute
   expect(await lettiSalvati(app), 'la password scritta prima di chiudere la scheda è fra i segreti letti').not.toContain(password);
 });
 
+// #810.29 giro 1 — la terza strada: la pagina lasciata per un'altra nella stessa scheda subito dopo l'ultimo tasto. Lì
+// nessuno chiede il testo in attesa: lo dice la pagina mentre se ne va.
+test('la password scritta un attimo prima di lasciare la pagina resta dell’utente quando la pagina dopo la mostra', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const password = 'Gy6%pD38sMw';
+  const router = testServer.html(`<!doctype html><html><head><title>Router</title></head><body style="padding:40px;font:16px sans-serif">
+    <h1>Wifi</h1>${campoDelSito('264087')}<p>Password: ${password}</p></body></html>`);
+  const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Nota</title></head><body><label for="n">Nota</label><input id="n"></body></html>');
+  await page.locator('#n').pressSequentially(password);
+  await page.goto(router);
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+  await preparaModelli(app);
+  await modelloFinto(app, { aiuto: '{"text":"Ho letto la pagina.","status":"done"}' });
+  const aiuto = await apriAiuto(app, shell, page);
+  await scriviAllAiuto(aiuto, 'leggi la pagina');
+  await expect(aiuto.locator('.sn-sidebar').getByText('Ho letto la pagina.')).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => lettiSalvati(app), { timeout: 10_000 }).toContain('264087');
+  expect(await lettiSalvati(app), 'la password scritta prima di lasciare la pagina è fra i segreti letti').not.toContain(password);
+});
+
 // Dentro una pagina web i collegamenti scritti dall'assistente li apre il main, dopo la porta: con ogni gesto quello col
 // codice letto dalla pagina non esce, e la riga lo dice; quello che non porta niente si apre come prima.
 test('i collegamenti nella risposta dell’assistente di pagina col codice letto non si aprono con nessun gesto', async ({ app, shell, openTab, testServer }) => {
