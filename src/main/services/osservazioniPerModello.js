@@ -1432,6 +1432,24 @@ function toolResultText({ action, res, rendered }, giro = null) {
     return `Aperta in una scheda nuova${o.tolta ? ' e tolta da «Aperti per dopo»' : ', ed è rimasta in «Aperti per dopo»'}:\n`
       + `${E.imbusta({ tipo: 'DATI_PAGINA', testo: `${E.neutralizza(o.titolo || '(senza titolo)', { unaRiga: true })}\n${o.url || ''}` })}\nDillo all'utente in una riga.`;
   }
+  // #845.1 — togliere, rimettere e salvare un link a parole: il titolo l'ha scritto il sito, e torna recintato.
+  if (type === 'TOGLI_SALVATA' && res.output && !res.needsConfirm) {
+    const o = res.output;
+    const rimetti = action.rimetti === true;
+    if (o.trovata === false) return `Nessuna pagina con quell'id ${rimetti ? 'fra le tolte di recente' : 'in «Aperti per dopo»'}. Se serve rifai scheda(salvate)${rimetti ? ' con tolte true' : ''} e usa un id preso da lì, mai inventato.`;
+    if (!o.tolta && !o.rimessa) return `Pagina NON ${rimetti ? 'rimessa' : 'tolta'}. Diglielo in una riga.`;
+    const E = globalThis.SN_ESTERNO;
+    const busta = E.imbusta({ tipo: 'DATI_PAGINA', testo: `${E.neutralizza(o.titolo || '(senza titolo)', { unaRiga: true })}\n${o.url || ''}` });
+    return o.rimessa
+      ? `${o.gia ? 'Era già di nuovo' : 'Rimessa'} in «Aperti per dopo»:\n${busta}`
+      : `Tolta da «Aperti per dopo»: sta fra le «Tolte di recente», e sotto la tua risposta l'utente ha «Annulla». Per rimetterla: scheda(togli_salvata) con lo stesso id e rimetti true.\n${busta}`;
+  }
+  if (type === 'SALVA_PER_DOPO' && res.executed && res.output && res.output.salvata) {
+    const o = res.output;
+    const E = globalThis.SN_ESTERNO;
+    const busta = E.imbusta({ tipo: 'DATI_PAGINA', testo: `${E.neutralizza(o.titolo || '(senza titolo)', { unaRiga: true })}${o.url ? `\n${o.url}` : ''}` });
+    return `Salvata in «Aperti per dopo»${o.link ? ', senza aprirla' : ', e la sua scheda si chiude'}:\n${busta}`;
+  }
   // #950 — i nomi vengono dal disco e da un modello che ha letto i file: tornano recintati.
   if (type === 'RINOMINA_FILE') {
     const E = globalThis.SN_ESTERNO;
