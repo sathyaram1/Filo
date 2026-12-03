@@ -1295,6 +1295,12 @@
       $('notifSound').value = nsOpt ? notifSound : 'default';
     }
     if (vuole('notifications.soundVolume')) caricaVolume('notifSoundVolume', notif.soundVolume);
+    for (const [k, id] of [['breviSec', 'notifBreviSec'], ['pulsanteSec', 'notifPulsanteSec']]) {
+      if (!vuole(`notifications.${k}`)) continue;
+      const v = window.SN_AVVISI.secondiPropri(notif[k]);
+      $(id).value = v === null ? '' : String(v);
+    }
+    mostraEsempiAvvisi(notif);
 
     if (vuole('dictation.autoSend')) {
       $('dictationAutoSend').value = settings.dictation && settings.dictation.autoSend === false ? 'no' : 'si';
