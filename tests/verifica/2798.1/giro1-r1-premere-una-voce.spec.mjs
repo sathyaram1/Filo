@@ -52,9 +52,10 @@ test('r1 la chat che segue la risposta: premere una voce del menu non lo fa spar
   await page.waitForTimeout(700);
   await expect(menu.principale).toBeVisible();
 
+  console.log('NOMI', JSON.stringify(await menu.nomi()));
   // Copia: la prima icona della griglia che ha un effetto da leggere.
   await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
-  const copia = menu.icona('copy').first();
+  const copia = menu.primaVoce;
   await expect(copia).toBeVisible();
   const b = await copia.boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
