@@ -51,7 +51,7 @@
     .fb-imgs img.fb-img-loading {
       width: 140px; height: 100px; object-fit: contain; cursor: default;
       background: var(--sn-surface-2, rgba(127,127,127,.08));
-      animation: fbImgPulse calc(1.2s * var(--sn-motion, 1)) ease-in-out infinite;
+      animation: fbImgPulse calc(1.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
     }
     @keyframes fbImgPulse { 0%,100% { opacity: .55; } 50% { opacity: .85; } }
     .fb-img-broken {
@@ -216,7 +216,7 @@
     .fb-attach-thumb img.fb-img-loading {
       object-fit: contain; cursor: default;
       background: var(--sn-surface-2, rgba(127,127,127,.08));
-      animation: fbImgPulse calc(1.2s * var(--sn-motion, 1)) ease-in-out infinite;
+      animation: fbImgPulse calc(1.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
     }
     .fb-attach-thumb .fb-img-broken {
       width: 64px; height: 64px; font-size: 10px; line-height: 1.2;
