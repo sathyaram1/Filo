@@ -232,23 +232,23 @@
     return { verbo, nome: pulita(etichetta), oggetto: '', tasto: verbo ? VERBI[verbo].tasto : '' };
   }
 
-  // Un verbo, un'icona (#2555.3), la stessa regola per le pagine e per la finestra (#2555.5): le voci con lo stesso verbo,
-  // spente comprese, sono un'icona sola; il clic va all'oggetto più stretto (`area`; senza misura dopo), a pari la prima, e
-  // le altre stanno nel menu dell'icona. Senza verbo riconosciuto si raccoglie solo con la stessa etichetta.
-  // `verbo(x)`: quando chi chiama lo sa meglio dell'etichetta. Torna i gruppi in ordine: [{ verbo, prima, altre }].
-  function unVerboUnIcona(voci, { verbo = null, area = null } = {}) {
+  // Un disegno, un'icona (#2555.3), la stessa regola per le pagine e per la finestra (#2555.5): le voci che si
+  // disegnerebbero uguali, spente comprese, sono un'icona sola; le altre stanno nel menu dell'icona. Il clic va a una
+  // accesa, poi all'oggetto più stretto (`area`; senza misura dopo), poi alla prima. Il disegno generico non raccoglie:
+  // lì vale l'etichetta. `disegno(x)`: il nome dell'icona che chi chiama le darebbe. Torna i gruppi: [{ prima, altre }].
+  function unDisegnoUnIcona(voci, { disegno, area = null } = {}) {
     const gruppi = new Map();
     for (const x of Array.isArray(voci) ? voci : []) {
       if (!x || typeof x !== 'object') continue;
-      const v = verbo ? String(verbo(x) || '') : ((voceScritta(x) || {}).verbo || '');
-      const k = v ? `verbo:${v}` : `scritta:${pulita(x.label)}`;
-      if (!gruppi.has(k)) gruppi.set(k, { verbo: v, voci: [] });
-      gruppi.get(k).voci.push(x);
+      const d = String((typeof disegno === 'function' && disegno(x)) || '');
+      const k = d && d !== 'list' ? `disegno:${d}` : `scritta:${pulita(x.label)}`;
+      if (!gruppi.has(k)) gruppi.set(k, []);
+      gruppi.get(k).push(x);
     }
     const largo = (x) => (area && Number(area(x))) || Infinity;
-    return [...gruppi.values()].map(({ verbo: v, voci: g }) => {
-      const [prima, ...altre] = [...g].sort((p, q) => (largo(p) - largo(q)) || 0);
-      return { verbo: v, prima, altre };
+    return [...gruppi.values()].map((g) => {
+      const [prima, ...altre] = [...g].sort((p, q) => (!!p.disabled - !!q.disabled) || (largo(p) - largo(q)) || 0);
+      return { prima, altre };
     });
   }
 
