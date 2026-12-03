@@ -134,16 +134,33 @@
       .map((s) => `${trimNum(data.rates[s])} ${s}`);
     if (!parts.length) return '';
     const date = DATA_RE.test(String(data.date || '')) ? String(data.date) : '';
-    const stale = data.stale ? ' (stimati)' : '';
-    return `Cambi attuali${date ? ` al ${date}` : ''}${stale}: 1 EUR = ${parts.join(', ')}.`;
+    const elenco = `1 EUR = ${parts.join(', ')}.`;
+    if (!data.stale) return `Cambi attuali${date ? ` al ${date}` : ''}: ${elenco}`;
+    // Cambi di riserva (#1260): non sono «attuali», e chi converte con questi lo deve dire.
+    return `${INIZIO_STIMATI}${date ? `, fermi al ${date}` : ''} (la fonte dei cambi non risponde): ${elenco} `
+      + 'Una conversione fatta con questi è una stima: scrivilo accanto al risultato («circa, cambio non aggiornato»).';
   }
 
+  // L'inizio della riga dei cambi di riserva: chi risolve i marker lo cerca nelle istruzioni che il modello
+  // ha letto davvero, così la nota «cambio non aggiornato» segue i cambi usati, anche in una domanda dopo.
+  const INIZIO_STIMATI = 'Cambi NON aggiornati, solo indicativi';
+  function stimatiIn(cosa) {
+    if (typeof cosa === 'string') return cosa.includes(INIZIO_STIMATI);
+    if (!Array.isArray(cosa)) return false;
+    return cosa.some((m) => {
+      const c = m && m.content;
+      if (typeof c === 'string') return c.includes(INIZIO_STIMATI);
+      return Array.isArray(c) && c.some((p) => p && typeof p.text === 'string' && p.text.includes(INIZIO_STIMATI));
+    });
+  }
+
+  // Mai tre decimali che finiscono per zero: «1.080» copiato nel conto la calcolatrice lo legge mille e ottanta
+  // (calcMarkers.js, leggiNumero); gli zeri in fondo non dicono niente e si tolgono.
   function trimNum(n) {
     if (!Number.isFinite(n)) return String(n);
-    if (n >= 100) return n.toFixed(1);
-    if (n >= 10) return n.toFixed(2);
-    return n.toFixed(3);
+    const cifre = n >= 100 ? 1 : (n >= 10 ? 2 : 4);
+    return String(parseFloat(n.toFixed(cifre)));
   }
 
-  global.SN_FX = { get, formatForPrompt };
+  global.SN_FX = { get, formatForPrompt, stimatiIn };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
