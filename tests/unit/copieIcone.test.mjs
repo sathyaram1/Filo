@@ -109,17 +109,31 @@ test('salva per dopo: l’icona è quella che la scheda ha scaricato, mai l’in
   assert.equal((await S.list()).find((p) => p.url === altra.url).favicon, '');
 });
 
-test('togliere la voce toglie il file; «Annulla» lo rimette', async () => {
+// #844.1 — una voce tolta resta fra le tolte di recente con la sua icona: il file se ne va solo quando nessuna delle
+// due liste la nomina più (aperta, o tolta per sempre).
+test('togliere la voce tiene il file per le tolte e «Annulla» la rimette con la stessa icona; per sempre, o aperta, il file va', async () => {
   // Un'icona che nessun'altra voce usa.
   const solo = await registro.get(MSG.SAVE_PAGE)({ type: MSG.SAVE_PAGE, page: { url: 'https://unico.test/', title: 'Unico' } },
     daScheda({ id: 9, url: 'https://unico.test/', favicon: dato(PNG2), _origineIcona: 'https://unico.test' }), 'https://unico.test/');
   const rif = (await S.list()).find((p) => p.url === 'https://unico.test/').favicon;
   assert.ok(existsSync(fileDi(rif)));
   await S.remove((await S.list()).find((p) => p.url === 'https://unico.test/').id);
-  assert.ok(await aspetta(() => !existsSync(fileDi(rif))), 'il file dell’icona resta dopo aver tolto la voce');
-  const { entry } = await S.rimetti(solo.entry.id, []);
+  await new Promise((r) => setTimeout(r, Copie.GRAZIA_MS + 300));
+  assert.ok(existsSync(fileDi(rif)), 'la tolta ha perso la sua icona');
+  const { entry } = await S.rimetti(solo.entry.id);
   assert.equal(entry.favicon, rif);
-  assert.ok(existsSync(fileDi(rif)), 'l’«Annulla» non rimette l’icona');
+  assert.ok(existsSync(fileDi(rif)));
+
+  const PNG3 = Buffer.concat([PNG2, Buffer.from('3')]);
+  for (const via of ['dimentica', 'consume']) {
+    const url = `https://${via}.test/`;
+    const r = await registro.get(MSG.SAVE_PAGE)({ type: MSG.SAVE_PAGE, page: { url, title: via } },
+      daScheda({ id: 10, url, favicon: dato(PNG3), _origineIcona: `https://${via}.test` }), url);
+    const suo = r.entry.favicon;
+    assert.ok(existsSync(fileDi(suo)));
+    if (via === 'dimentica') { await S.remove(r.entry.id); await S.dimentica(r.entry.id); } else await S.consume(r.entry.id);
+    assert.ok(await aspetta(() => !existsSync(fileDi(suo))), `${via}: il file dell’icona resta`);
+  }
 });
 
 test('chiudere una scheda archivia la sua copia; cancellarla dall’archivio toglie il file, se nessuno lo usa', async () => {
