@@ -4,7 +4,8 @@
 (function (global) {
   'use strict';
 
-  // Sequenze [frequenzaHz, durataMs]; freq 0 = pausa.
+  // Sequenze [frequenzaHz, durataMs, timbro?]; freq 0 = pausa. Il timbro 'campana' è una barra percossa (#1267):
+  // parziali non armoniche che si spengono piano e suonano oltre la nota, come un campanello di casa.
   const TONES = {
     default: [[880, 150], [0, 80], [880, 150], [0, 80], [880, 150], [0, 400]],
     gentle:  [[523, 200], [0, 100], [659, 200], [0, 100], [784, 300], [0, 600]],
@@ -12,6 +13,7 @@
               [1047, 80], [0, 50], [1047, 80], [0, 300]],
     chime:   [[1046, 120], [0, 60], [1318, 120], [0, 60], [1568, 120], [0, 60],
               [2093, 200], [0, 700]],
+    bell:    [[659, 650, 'campana'], [523, 1350, 'campana'], [0, 1600]],
   };
   const TONE_IDS = Object.keys(TONES);
 
@@ -20,7 +22,10 @@
     gentle: 'Delicata',
     urgent: 'Urgente',
     chime: 'Carillon',
+    bell: 'Campanello',
   };
+  // [rapporto di frequenza, peso, coda in secondi]: i pesi sommano 1, così il picco resta quello delle altre.
+  const CAMPANA = [[1, 0.62, 2.2], [2.756, 0.26, 0.9], [5.404, 0.12, 0.4]];
 
   // Volume come percentuale 0-100 (100 = il livello di sempre), scelto
   // dall'utente in Preferenze. A 0 la suoneria resta muta di proposito.
