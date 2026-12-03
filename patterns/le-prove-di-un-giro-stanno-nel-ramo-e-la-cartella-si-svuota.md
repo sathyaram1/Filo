@@ -69,6 +69,16 @@ la cartella.
   loro casi di rilievi messi da parte (niente righe di supporto), com'erano alla base, e un caso
   di un rilievo da correggere non esce nemmeno verde. Non sposta la base: la consegna non rilancia
   le prove che ha tolto per intero, e quelle a cui ha tolto un caso le rilancia com'erano dopo di lei.
+- **Una prova del giro con un difetto suo si ripara, non si toglie** (#2838: in #2798.1 una corsa
+  nel corpo della prova la teneva rossa anche sul codice corretto, e ogni consegna era respinta).
+  Chi corregge la cambia al suo posto, coi titoli dei casi com'erano, e le mette la riga
+  `// prova riparata: <cosa aveva di sbagliato>`. La consegna la accetta solo se, com'è adesso, passa
+  sul codice nuovo e, nella copia del ramo al commit della base, è rossa su ogni caso che lì era rosso
+  com'era: riproduce ancora il rilievo. Una prova tolta, svuotata, coi casi rinominati, o rossa solo
+  per un file di supporto cambiato, non lo è, e la porta di #679 resta chiusa. Il resto lo giudica una
+  persona: a chi verifica dopo dispatch elenca le prove riparate della cartella, lui guarda il loro
+  cambio, e se la prova nuova non riproduce più il rilievo scrive il rilievo; giudicata, toglie la riga
+  nel commit della critica.
 - **Un file di supporto della cartella** (un aiuto, una pagina, dei dati) non è una prova, ma
   le prove ne dipendono (#746): quale file carica una prova lo decide Playwright (un import
   senza estensione, una cartella col suo indice, un file nuovo che fa ombra), non il nome
