@@ -71,6 +71,6 @@ module.exports = function register(on, ctx) {
   });
 
   on(MSG.SHORTCUT_RECEIPT, async (msg, sender) => ({
-    ok: require('../../shortcuts').riceviRicevuta(msg.ricevuta, sender?.tab?.id, msg.presa),
+    ok: require('../../shortcuts').riceviRicevuta(msg.ricevuta, sender?.tab?.id, msg.presa, msg.avanti === true),
   }));
 };
