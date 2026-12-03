@@ -50,6 +50,20 @@ test('il campanello è un motivo che si chiede a parole', () => {
   assert.equal(b('suoneria', 'carillon').partial.timerRingtone, 'chime');
 });
 
+// I nomi dei motivi stanno in tre posti (i suoni, la chat, il registro dei cambi): un motivo nuovo li tocca tutti.
+test('ogni motivo di SN_SOUNDS ha lo stesso nome a parole e nel registro dei cambi', () => {
+  require(join(ROOT, 'src/shared/sounds.js'));
+  const S = globalThis.SN_SOUNDS;
+  assert.deepEqual(globalThis.SN_PREF.TONI_ETICHETTE, S.TONE_LABELS);
+  const nelRegistro = globalThis.SN_CAMBI.VOCI.timerRingtone.valori;
+  assert.deepEqual(Object.keys(nelRegistro).sort(), [...S.TONE_IDS].sort());
+  for (const id of S.TONE_IDS) {
+    assert.equal(nelRegistro[id], S.TONE_LABELS[id].toLowerCase());
+    assert.equal(globalThis.SN_PREF.tonoDa(S.TONE_LABELS[id]), id, `«${S.TONE_LABELS[id]}» a parole è ${id}`);
+  }
+  assert.ok(S.TONES[D.timerRingtone], 'la suoneria di serie è un motivo che esiste');
+});
+
 test('le durate della suoneria si chiedono a parole, in minuti o in ore, coi limiti', () => {
   assert.deepEqual(b('durata suoneria', '5 minuti').partial, { suoneriaDurata: { minuti: 5 } });
   assert.deepEqual(b('durata bip', "un'ora").partial, { suoneriaDurata: { bipMinuti: 60 } });
