@@ -674,3 +674,102 @@ test('#747 dispatch: la consegna manda alla pulizia la prova dimenticata, e la p
     togliCartella(t.dir);
   }
 });
+
+// ─── #2838: una prova del giro con un difetto suo si ripara al suo posto, senza riaprire la porta di #679 ───
+
+// La prova di #2798.1: il caso controlla il codice (`a`) e, per una corsa sua, anche `corsa`, rossa su ogni codice.
+const RIPARATA = `${CARTELLA}/giro1-r1-premere-una-voce.spec.mjs`;
+const SEGNO = '// prova riparata: l ascoltatore del clic si registrava dopo il clic\n';
+const conCorsa = () => giro({
+  [RIPARATA]: prova(caso('r1 premere una voce', 'a', 'corsa')),
+  [AIUTO]: banco('a', 'corsa'), 'stato-a.txt': 'rotto\n', 'stato-corsa.txt': 'rotto\n',
+});
+const controlla = (t, log = () => {}) => controllaProveTolte({ shaPrima: t.critica, root: t.dir, lancia: t.lancia, prepara: preparaFinto, log });
+
+test('la riga della prova riparata si legge col suo perché, e senza perché non vale', () => {
+  assert.equal(motivoRiparata(`import x from 'y';\n${SEGNO}test('a', () => {});`), 'l ascoltatore del clic si registrava dopo il clic');
+  assert.equal(motivoRiparata('  //prova riparata:   attesa sbagliata  \r\n'), 'attesa sbagliata');
+  for (const no of ['', '// prova riparata:', '// prova riparata:   \n', "const s = 'prova riparata: no';", null]) assert.equal(motivoRiparata(no), '');
+});
+
+test('una prova riparata deve passare sul codice nuovo e restare rossa sugli stessi casi su quello della critica', () => {
+  const e = (casi) => ({ rossa: Object.values(casi).includes(false), casi });
+  const buona = { motivo: 'corsa', nuovaDopo: e({ 'g › a': true }), vecchiaPrima: e({ 'g › a': false, b: true }), nuovaPrima: e({ a: false, b: true }) };
+  assert.equal(esitoRiparazione(buona), '', 'il caso si ritrova dal suo titolo anche fuori dal describe');
+  assert.match(esitoRiparazione({ ...buona, motivo: '' }), /non porta la riga/);
+  assert.match(esitoRiparazione({ ...buona, nuovaDopo: e({ 'g › a': false }) }), /rossa anche sul codice nuovo/);
+  assert.match(esitoRiparazione({ ...buona, nuovaPrima: e({ 'g › a': true, b: false }) }), /non è più rossa su «g › a»/);
+  assert.match(esitoRiparazione({ ...buona, nuovaPrima: e({ 'altro titolo': false }) }), /non è più rossa su «g › a»/, 'un titolo cambiato non si ritrova');
+  assert.match(esitoRiparazione({ ...buona, vecchiaPrima: e({ a: true }) }), /non riproduceva un rilievo/);
+  assert.match(esitoRiparazione({ ...buona, nuovaPrima: { rossa: true, casi: null } }), /esito di ogni caso/);
+});
+
+test('#2798.1: la prova del giro con la corsa, riparata e dichiarata, passa la consegna; senza la riga no', () => {
+  const t = conCorsa();
+  try {
+    t.scrivi('stato-a.txt', 'corretto\n');
+    t.scrivi(RIPARATA, prova(caso('r1 premere una voce', 'a')));
+    t.commit('correzione, e la corsa tolta dalla prova');
+    const senza = controlla(t);
+    assert.equal(senza.ferma, true, 'senza la riga resta il rifiuto di sempre');
+    assert.match(senza.testo, /si\s+ripara al suo posto/);
+    assert.match(senza.testo, /giro1-r1-premere-una-voce\.spec\.mjs: non porta la riga «\/\/ prova riparata:/);
+    assert.equal(t.visti.length, 1, 'senza la riga non si prova altro');
+    assert.deepEqual(proveRiparateNelGiro('#746', t.dir), []);
+
+    t.scrivi(RIPARATA, SEGNO + prova(caso('r1 premere una voce', 'a')));
+    t.commit('la riparazione dichiarata');
+    t.visti.length = 0;
+    const log = [];
+    const si = controlla(t, (m) => log.push(m));
+    assert.equal(si.ferma, false, si.testo);
+    assert.match(si.testo, /è riparata/);
+    assert.match(si.testo, /giro1-r1-premere-una-voce\.spec\.mjs: l ascoltatore del clic/);
+    assert.equal(t.visti.length, 4, 'com\'era sul codice nuovo, com\'è sul nuovo, com\'era e com\'è su quello della critica');
+    assert.ok(log.some((m) => /sul codice della critica, come sono adesso/.test(m)));
+    assert.deepEqual(t.g('worktree', 'list').split('\n').length, 1, 'le copie del codice della critica se ne vanno');
+
+    const lista = proveRiparateNelGiro('#746', t.dir);
+    assert.deepEqual(lista, [{ prova: RIPARATA, motivo: 'l ascoltatore del clic si registrava dopo il clic' }]);
+    const nota = testoRiparatePerChiVerifica(lista);
+    assert.match(nota, /## Prove del giro riparate da chi ha corretto/);
+    assert.match(nota, /git log -p -- <file>/);
+    assert.match(nota, /togli la riga «\/\/ prova riparata:»/);
+    assert.equal(testoRiparatePerChiVerifica([]), '');
+    for (const storto of ['', '#..', '#7/../746', null]) assert.deepEqual(proveRiparateNelGiro(storto, t.dir), []);
+  } finally {
+    togliCartella(t.dir);
+  }
+});
+
+test('#679: con la riga, una prova svuotata, rinominata o tolta insieme a una correzione finta respinge ancora', () => {
+  const t = conCorsa();
+  try {
+    t.scrivi(RIPARATA, SEGNO + prova(caso('r1 premere una voce')));
+    t.commit('correzione finta: la prova non controlla più niente');
+    const vuota = controlla(t);
+    assert.equal(vuota.ferma, true, 'verde anche sul codice della critica: non riproduce più il rilievo');
+    assert.match(vuota.testo, /non è più rossa su «r1 premere una voce»: non riproduce più il rilievo/);
+
+    t.scrivi('stato-a.txt', 'corretto\n');
+    t.scrivi(RIPARATA, SEGNO + prova(caso('un altro titolo', 'a')));
+    t.commit('correzione vera, ma il caso cambia titolo');
+    assert.match(controlla(t).testo, /non è più rossa su «r1 premere una voce»/, 'il caso rosso si riconosce dal titolo');
+
+    t.scrivi('stato-a.txt', 'rotto\n');
+    t.scrivi(RIPARATA, SEGNO + prova(caso('r1 premere una voce', 'a')));
+    t.commit('la prova riparata, il codice no');
+    const aperta = controlla(t);
+    assert.equal(aperta.ferma, true);
+    assert.match(aperta.testo, /rossa anche sul codice nuovo/);
+
+    t.scrivi('stato-a.txt', 'corretto\n');
+    t.g('rm', '-q', RIPARATA);
+    t.commit('correzione, e la prova rossa via');
+    const tolta = controlla(t);
+    assert.equal(tolta.ferma, true, 'una prova tolta non si ripara');
+    assert.match(tolta.testo, /è stata tolta: una prova del giro con un difetto si ripara al suo posto/);
+  } finally {
+    togliCartella(t.dir);
+  }
+});
