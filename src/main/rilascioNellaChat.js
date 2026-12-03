@@ -7,11 +7,8 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { IMMAGINE_IN_LINEA: IN_LINEA } = require('./services/storiaAiuto');
+require('../shared/tipiImmagine.js');
 
-const MIME = Object.freeze({
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
-  '.bmp': 'image/bmp', '.avif': 'image/avif', '.svg': 'image/svg+xml',
-});
 const CASA = /^filo:\/\/(newtab|dashboard)\b/i;
 
 const allegati = () => globalThis.SN_CONST?.ALLEGATI_CHAT || {};
