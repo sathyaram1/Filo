@@ -14,7 +14,7 @@ const CERCA_RICHIESTA = 'cerca nel filo pane';
 
 // Senza strumenti risponde il modello della home, coi suggerimenti; con gli strumenti la chat, che si conta.
 async function modelli(app) {
-  await app.evaluate(async (_e, { ETICHETTA, RICHIESTA, SENZA_AZIONE }) => {
+  await app.evaluate(async (_e, { ETICHETTA, RICHIESTA, SENZA_AZIONE, CERCA, CERCA_RICHIESTA }) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] });
     await globalThis.SN_STORAGE.updateSettings({
