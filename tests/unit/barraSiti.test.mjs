@@ -340,6 +340,9 @@ test('#1803.1 la riga della conversazione riconosce i sinonimi che la barra acce
     [{ type: 'BARRA_SITI', operazione: 'metti', elemento: 'youtube.com', _output: { voce: 'YouTube' } }, 'Messo fra le app della home · YouTube'],
     [{ type: 'BARRA_SITI', op: 'Rimuovi', elemento: 'YouTube' }, 'Tolto dalle app della home · YouTube'],
     [{ type: 'BARRA_SITI', operazione: 'leggi' }, 'Letti i collegamenti della home'],
+    // Spostato dalla porta delle carte: il nome viene dall'esito, non dall'id della griglia.
+    [{ type: 'CARTA_HOME', operazione: 'sposta', carta: 'YouTube', _output: { collegamento: 'YouTube', destra: [] } }, 'Spostato fra le app della home · YouTube'],
+    [{ type: 'CARTA_HOME', operazione: 'togli', carta: 'YouTube', _output: { collegamento: 'YouTube', destra: [] } }, 'Messo nel «+» · YouTube'],
   ];
   for (const [a, testo] of casi) assert.equal(riga(a).text, testo, JSON.stringify(a));
 });
