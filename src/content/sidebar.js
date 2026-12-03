@@ -2996,7 +2996,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     // `percorsoRaccoglibile`, ed è quella la porta che vale.
     renderFeedbackPrompt, percorsoRaccoglibile, puntoRisposta,
     // Le anteprime stanno in un'ombra chiusa: cosa c'è nella casella, e dove sta la × di una per un clic vero.
-    allegati: () => allegati.immagini.map((im) => ({ nome: im.nome, byte: im.dataUrl.length })),
+    allegati: () => allegati.immagini.filter((im) => !im.attesa).map((im) => ({ nome: im.nome, byte: im.dataUrl.length })),
+    inPreparazione: () => allegati.immagini.filter((im) => im.attesa).length,
     riferimenti: () => allegati.riferimenti.map((r) => ({ titolo: r.titolo, testo: r.testo })),
     // Il gettone i-esimo nella casella: dove sta, e se il riquadro col contenuto è aperto (all'hover o al fuoco).
     gettoneRiferimento: (i) => {
