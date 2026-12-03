@@ -35,19 +35,21 @@
     return Number.isFinite(da) ? Math.min(da, ora) : ora;
   }
 
-  // 'suona' finché dura la suoneria, 'bip' nell'ora dei bip, 'quieta' dopo. `cambio`: quando cambia la fase;
-  // `bip`: il prossimo bip.
+  // 'suona' finché dura la suoneria, 'bip' nell'ora dei bip, 'quieta' dopo. `cambio`: quando cambia la fase.
+  // I bip cadono a ogni minuto pieno dalla fine della suoneria, il primo subito: `bip` è l'ultimo già caduto,
+  // `prossimo` quello dopo (null se la fase finisce prima).
   function fase(scaduto, ora, d) {
     const dd = d || durate(null);
     const passati = Math.max(0, ora - scaduto);
     const fineSuona = dd.minuti * MINUTO;
     const fineBip = fineSuona + dd.bipMinuti * MINUTO;
-    if (passati < fineSuona) return { fase: 'suona', cambio: scaduto + fineSuona, bip: null };
+    if (passati < fineSuona) return { fase: 'suona', cambio: scaduto + fineSuona, bip: null, prossimo: null };
     if (passati < fineBip) {
-      const prossimo = scaduto + fineSuona + (Math.floor((passati - fineSuona) / MINUTO) + 1) * MINUTO;
-      return { fase: 'bip', cambio: scaduto + fineBip, bip: prossimo };
+      const bip = scaduto + fineSuona + Math.floor((passati - fineSuona) / MINUTO) * MINUTO;
+      const prossimo = bip + MINUTO < scaduto + fineBip ? bip + MINUTO : null;
+      return { fase: 'bip', cambio: scaduto + fineBip, bip, prossimo };
     }
-    return { fase: 'quieta', cambio: null, bip: null };
+    return { fase: 'quieta', cambio: null, bip: null, prossimo: null };
   }
 
   // La fase di quello che suona adesso: conta l'ultima scadenza, così un timer nuovo fa ripartire la suoneria intera.
