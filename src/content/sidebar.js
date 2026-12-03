@@ -388,6 +388,7 @@
     tasto.addEventListener('click', (e) => {
       e.preventDefault();
       if (tasto.dataset.modo === 'ferma') { if (!quadratoAppena(tasto)) fermaDallUtente(); ta.focus(); return; }
+      if (tasto.dataset.modo === 'aspetta') { if (gestoVero(e)) { aspettaInvio = false; aggiornaTasto(); } ta.focus(); return; }
       if (gestoVero(e)) invia();
     });
     ta.addEventListener('keydown', (e) => {
