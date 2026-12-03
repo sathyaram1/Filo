@@ -1295,6 +1295,55 @@
   function sottoIlMenu(on) {
     pilaSottoMenu = !!on;
     if (toastHostEl) toastHostEl.classList.toggle('sn-toasts-sotto-menu', pilaSottoMenu);
+    segnalaZone();
+  }
+
+  // La pila della barra sopra la pagina (#1288) non copre quello di Filo dove l'utente sta agendo: menu e riquadri le
+  // stanno sopra («copre»: lì la pila si nasconde e aspetta), la riga per scrivere la spinge in su («spinge»). Le zone
+  // le manda il documento principale al main (src/main/avvisiSopraPagina.js), che sposta la vista.
+  const riquadriAperti = new Set();
+  let ultimeZone = '';
+  let seguiFino = 0;
+  let giroZone = 0;
+  function zoneDiFilo() {
+    const out = [];
+    const aggiungi = (el, modo) => {
+      if (!el || !el.isConnected) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1 || r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) return;
+      out.push({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), modo });
+    };
+    for (const el of document.querySelectorAll('[data-filo-sopra-avvisi]')) aggiungi(el, el.dataset.filoSopraAvvisi === 'spinge' ? 'spinge' : 'copre');
+    if (pilaSottoMenu) for (const el of document.querySelectorAll('.sn-menu')) if (global.SN_FILO_UI?.inside(el)) aggiungi(el, 'copre');
+    for (const el of riquadriAperti) { if (!el.isConnected) riquadriAperti.delete(el); else aggiungi(el, 'copre'); }
+    return out;
+  }
+  // Menu e riquadri si posano e si spostano per qualche frame dopo l'apertura: le zone si seguono per mezzo secondo.
+  function segnalaZone() {
+    if (window.top !== window) return;
+    seguiFino = Date.now() + 500;
+    if (giroZone) return;
+    const giro = () => {
+      giroZone = 0;
+      const zone = zoneDiFilo();
+      const firma = JSON.stringify(zone);
+      if (firma !== ultimeZone) {
+        ultimeZone = firma;
+        try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.AVVISI_ZONE, zone })).catch(() => {}); } catch (_) {}
+      }
+      if (Date.now() < seguiFino) giroZone = requestAnimationFrame(giro);
+    };
+    giroZone = requestAnimationFrame(giro);
+  }
+  if (window.top === window) {
+    window.addEventListener('resize', segnalaZone);
+    document.addEventListener('pointerup', segnalaZone, true);
+    document.addEventListener('DOMContentLoaded', segnalaZone);
+    try {
+      const ro = new ResizeObserver(segnalaZone);
+      const osserva = () => { for (const el of document.querySelectorAll('[data-filo-sopra-avvisi]')) ro.observe(el); segnalaZone(); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', osserva); else osserva();
+    } catch (_) {}
   }
 
   // Su un sito l'Aiuto sta nello strato sopra la scheda (#1509.3) e la regola di sidebar.css non lo vede: è lui a dire
