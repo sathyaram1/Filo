@@ -507,6 +507,7 @@ module.exports = {
   NAVIGA: azioneNaviga,
   CERCA_WEB: azioneCercaWeb,
   CERCA_SALVATE: azioneCercaSalvate,
+  TOGLI_SALVATA: azioneTogliSalvata,
   SCHEDE_CHIUSE: azioneSchedeChiuse,
   RIAPRI_SCHEDA: azioneRiapriScheda,
   RIPRENDI_AUDIO: azioneRiprendiAudio,
