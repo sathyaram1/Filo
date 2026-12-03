@@ -931,6 +931,8 @@
       inputEl.setRangeText(`${spazio}${t}`, fine, fine, 'end');
     }
     testoDelModello = true;
+    if (richiesteDelModello.size > 200) richiesteDelModello.clear();
+    richiesteDelModello.add(self.SN_TESTO_DI_ALTRI.impronta(inputEl.value));
     inputEl.focus();
     autoGrowInput();
     aggiornaTasto();
