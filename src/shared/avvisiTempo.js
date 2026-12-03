@@ -208,7 +208,7 @@
     }
     chiudibile(el, fine);
     o.segui(el);
-    const t = durata(ms, { pulsante });
+    const t = durata(ms, { pulsante }) || (etichetta ? Number(ms) || 0 : 0);
     const h = t > 0 ? o.avvia(t, fine) : { annulla() {} };
     el.__snATempo = h;
     return { annulla: () => { h.annulla(); o.lascia(el); }, chiudi: fine };
