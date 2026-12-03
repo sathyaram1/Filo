@@ -448,7 +448,10 @@
       titoloDi: titoli && ((c) => titoli.get(c.id)),
       pesi: pesiDelleParole(termini, candidate.map((c) => hays.get(c.id))),
     });
-    const conTutte = candidate.filter((c) => tutte.every((t) => hays.get(c.id).basso.includes(t)));
+    // Un nome resta un nome anche qui: «C» o «Ben» da soli non trovano ogni chat con una «c» o con «bene».
+    const nomi = new Map(forti.filter((t) => /\p{Lu}/u.test(t)).map((t) => [t.toLowerCase(), t]));
+    const c1 = (h, t) => (nomi.has(t) ? contieneTermine(h, nomi.get(t)) : h.basso.includes(t));
+    const conTutte = candidate.filter((c) => tutte.every((t) => c1(hays.get(c.id), t)));
     if (conTutte.length) return { results: taglia(ordina(conTutte, forti.length ? forti : tutte)), termini: tutte, allargata: false };
 
     // Nessuna parola restringe il campo (l'utente ha cercato «di ieri»):
