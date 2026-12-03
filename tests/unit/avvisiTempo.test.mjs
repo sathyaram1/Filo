@@ -363,6 +363,33 @@ test('nessuna pagina toglie un avviso o una conferma «Copiato» con un tempo fi
   assert.deepEqual(trovati, [], 'passa da SN_AVVISI.aTempo (con { etichetta: true } per un testo scritto su un pulsante)');
 });
 
+// Le Preferenze promettono un tempo e un tetto: li devono prendere da dove nascono (#1877.4, #1877.3).
+test('gli esempi accanto alla durata sono i tempi veri, e i tetti scritti in Preferenze sono quelli dei moduli', () => {
+  const leggi = (f) => readFileSync(join(ROOT, f), 'utf8');
+  assert.match(leggi('src/content/popup.js'), /opts\.duration \|\| global\.SN_AVVISI\.ESEMPIO_BREVE_MS\)/, '«Copiato» delle pagine web dura l’esempio breve');
+  assert.match(leggi('src/pages/editor/editor.js'), /hasAction \? Math\.max\(window\.SN_AVVISI\.ESEMPIO_PULSANTE_MS,/, 'l’«Annulla» dell’Editor dura l’esempio con un pulsante');
+  assert.match(leggi('src/shared/preferences.js'), /const NOTIF_SEC_MAX = avvisiTempo\(\)\.MAX_SEC;/, 'il comando a parole usa il tetto della regola');
+
+  require(join(ROOT, 'src', 'shared', 'suoneriaTempi.js'));
+  const L = globalThis.SN_SUONERIA_TEMPI.LIMITI;
+  const html = leggi('src/pages/preferences/preferences.html');
+  const campo = (id) => {
+    const input = html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))[0];
+    const label = html.match(new RegExp(`<label for="${id}"[^>]*>([^<]*)</label>`))[1];
+    return { min: Number(input.match(/min="([\d.]+)"/)[1]), max: Number(input.match(/max="([\d.]+)"/)[1]), label };
+  };
+  for (const id of ['notifBreviSec', 'notifPulsanteSec']) {
+    const c = campo(id);
+    assert.equal(c.max, A.MAX_SEC, `${id}: max`);
+    assert.match(c.label, new RegExp(`da 0 a ${A.MAX_SEC}\\b`), `${id}: l’etichetta dice il tetto vero`);
+  }
+  for (const [id, k] of [['suoneriaMinuti', 'minuti'], ['suoneriaBipMinuti', 'bipMinuti']]) {
+    const c = campo(id);
+    assert.deepEqual([c.min, c.max], L[k], `${id}: min e max`);
+    assert.match(c.label, new RegExp(`da ${L[k][0]} a ${L[k][1]}\\b`), `${id}: l’etichetta dice i limiti veri`);
+  }
+});
+
 test('aTempo(): una conferma scritta su un pulsante torna anche con la durata 0, e chiusa lascia il tasto destro al pulsante', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   try {
