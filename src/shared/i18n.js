@@ -386,9 +386,6 @@
     clipboard_image_senza_descrizione: 'Immagine',
     clipboard_image_non_descritta: 'Immagine (descrizione non arrivata)',
 
-    // Categorie default
-    category_default: 'Da vedere',
-
     // Options page
     options_title: 'Filo — Opzioni',
     options_use_default_models: 'Usa modelli predefiniti',
