@@ -54,6 +54,11 @@ test('r1 la chat che segue la risposta: premere una voce del menu non lo fa spar
 
   const voce = menu.primaVoce;
   await expect(voce).toBeVisible();
+  // L'ascolto del clic si mette prima di premere: messo a tasto giù arrivava dopo il rilascio (giro 2).
+  await voce.evaluate((v) => {
+    window.__voceCliccata = false;
+    v.addEventListener('click', () => { window.__voceCliccata = true; }, { once: true });
+  });
   const b = await voce.boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await page.mouse.down();
@@ -61,11 +66,7 @@ test('r1 la chat che segue la risposta: premere una voce del menu non lo fa spar
   await page.screenshot({ path: join(SHOTS, '2798-1-g1-voce-premuta-chat.png') });
   // Mentre il dito è sulla voce la chat continua a scorrere da sola: il menu resta, e la voce riceve il clic.
   await expect(menu.principale).toBeVisible();
-  const cliccata = voce.evaluate((v) => new Promise((ok) => {
-    v.addEventListener('click', () => ok(true), { once: true });
-    setTimeout(() => ok(false), 2000);
-  }));
   await page.mouse.up();
-  expect(await cliccata).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__voceCliccata), { timeout: 2000 }).toBe(true);
   await ripristina(app);
 });
