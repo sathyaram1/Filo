@@ -90,7 +90,8 @@
   const hostDi = (url) => { try { return new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch (_) { return ''; } };
 
   // La voce detta da chi chiede: l'id, poi l'indirizzo o il percorso, poi il nome esatto, il sito, un pezzo del nome.
-  function trova(voci, chi) {
+  // `esatto`: niente pezzi del nome («editor» non è il collegamento «Editor online»).
+  function trova(voci, chi, { esatto = false } = {}) {
     const s = testo(chi);
     if (!s) return null;
     const l = s.toLowerCase();
@@ -99,7 +100,7 @@
       || voci.find((v) => (v.tipo === 'app' ? v.percorso === s : (url && stessoSito(v.url, url))))
       || voci.find((v) => v.nome.toLowerCase() === l)
       || voci.find((v) => v.tipo === 'sito' && (hostDi(v.url) === l.replace(/^www\./, '') || hostDi(v.url).split('.')[0] === l))
-      || voci.find((v) => v.nome.toLowerCase().includes(l))
+      || (esatto ? null : voci.find((v) => v.nome.toLowerCase().includes(l)))
       || null;
   }
 
