@@ -273,6 +273,10 @@ test('l\'editor chiuso mentre arriva: la home non resta sotto il velo, e il test
   await h.locator('#input').click({ timeout: 3000 });
   await h.keyboard.type('ok');
   await expect(h.locator('#input')).toHaveValue('ok');
+  // La carta dell'Editor lo sa senza che la home cambi scheda (#2820).
+  const carta = h.locator('#tieni .dash-carta[data-tipo="editor"]');
+  await expect(carta.locator('.dash-carta-stato')).toHaveText('1 documento', { timeout: 3000 });
+  await expect(carta.locator('.dash-carta-az.principale')).toHaveText('Apri l’Editor');
   mkdirSync(SHOTS, { recursive: true });
   await h.screenshot({ path: `${SHOTS}/chiuso-mentre-arriva.png` });
   const ed2 = await openTab('filo://editor/editor.html');

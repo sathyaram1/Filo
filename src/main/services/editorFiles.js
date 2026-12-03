@@ -168,4 +168,18 @@ async function recenti() {
   } catch (_) { return { ok: false, totale: 0, file: [] }; }
 }
 
-module.exports = { writeNote, migrateNotesToEditor, listFileSummaries, readFile, notesCorpusText, recenti };
+// Chi mostra i documenti li segue anche senza cambiare scheda (#2820: la home rimasta davanti mentre l'editor nato dal
+// campo salvava). Un annuncio per raffica di salvataggi: chi lo riceve rilegge, e trova anche quelli arrivati dopo.
+const ANNUNCIO_MS = 250;
+let seguito = null;
+function seguiCambi(annuncia, storage = globalThis.chrome.storage) {
+  if (seguito) return;
+  let timer = null;
+  seguito = (changes) => {
+    if (!changes || !changes[COLLECTION_KEY] || timer) return;
+    timer = setTimeout(() => { timer = null; try { annuncia(); } catch (_) {} }, ANNUNCIO_MS);
+  };
+  storage.onChanged.addListener(seguito);
+}
+
+module.exports = { writeNote, migrateNotesToEditor, listFileSummaries, readFile, notesCorpusText, recenti, seguiCambi };
