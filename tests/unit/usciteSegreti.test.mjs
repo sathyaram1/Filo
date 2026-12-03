@@ -1584,6 +1584,28 @@ test('quello che l’utente ha scritto è suo allo stesso modo nella sessione e 
   SL.usaDeposito(null);
 });
 
+// La carta scritta di fila in quattro caselle, che il sito mostra a gruppi: i gruppi e le loro coppie, letti insieme alla
+// carta, sono suoi come lei, nella sessione e dopo un riavvio.
+test('i pezzi della carta scritta di fila, letti insieme a lei, restano dell’utente', () => {
+  const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
+  const negozio = X.fonteDallaPagina('negozio.example');
+  const pagina = 'Codici di backup: 4532 0151 1283 0366';
+  const pezzi = G.segretiNelTesto(pagina).map((x) => x.valore.replace(/\s/g, ''));
+  assert.ok(pezzi.includes('45320151') && pezzi.includes('4532015112830366'), 'la pagina di prova non legge la carta e le coppie');
+  const letti = () => SL.tutti().map((x) => x.valore.replace(/\s/g, '')).filter((v) => pezzi.includes(v));
+  SL.usaDeposito(d);
+  SL.immessoDallUtente('1:1-1:1:0', '4532015112830366', Date.now());
+  SL.ricorda(pagina, negozio);
+  assert.deepEqual(letti(), [], 'nella sessione un pezzo della carta è letto');
+  SL.svuota();
+  SL.usaDeposito(d);
+  SL.ricorda(pagina, negozio);
+  assert.deepEqual(letti(), [], 'dopo il riavvio un pezzo della carta è letto');
+  SL.ricorda('Codici di backup: 7781 2290', negozio);
+  assert.ok(SL.tutti().some((x) => x.valore === '7781'), 'un codice che non è un pezzo della carta non è più letto');
+  SL.usaDeposito(null);
+});
+
 // La forma del token dopo «Authorization: Bearer» sta in un posto solo: chi riconosce quello che l'utente ha scritto la
 // chiede lì, e non resta indietro quando cambia (#810.29).
 test('la forma del token letto e di quello scritto dall’utente è una sola', () => {
