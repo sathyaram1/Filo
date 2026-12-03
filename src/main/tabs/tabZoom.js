@@ -72,7 +72,21 @@ function installZoom(wc) {
   // valeva due passi).
   wc.on('zoom-changed', (_e, dir) => rotellaZoom(wc, dir));
 
+  // La rotella premuta vista prima della pagina: un sito che annulla le pressioni, o che in un riquadro riempito da
+  // lui ascolta prima di Filo, non la spegne (#686.5, #686.8). Link e campi li decide il preload, che vede la pagina.
+  wc.on('before-mouse-event', (_e, m) => {
+    if (!m || m.type !== 'mouseDown' || m.button !== 'middle') return;
+    try { wc.send('filo:zoom-medio', { x: Number(m.x) || 0, y: Number(m.y) || 0 }); } catch (_) {}
+  });
+
   if (!wc.ipc || typeof wc.ipc.on !== 'function') return;
+  wc.ipc.on('filo:zoom-chiedi-durata', (e) => {
+    if (e.senderFrame !== wc.mainFrame) return;
+    Promise.resolve(globalThis.SN_STORAGE?.getSettings?.()).then((s) => s, () => null).then((s) => {
+      const ms = globalThis.SN_CONST?.opzioniZoomPagina?.(s && s.zoomPagina)?.riquadroMs;
+      if (Number.isFinite(ms)) { try { e.senderFrame.send('filo:zoom-durata', ms); } catch (_) {} }
+    });
+  });
   let modalita = false;
   const principale = (e) => { try { return e.senderFrame === wc.mainFrame; } catch (_) { return false; } };
 
