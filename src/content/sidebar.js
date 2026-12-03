@@ -764,7 +764,10 @@
     if (!form || !ta || !ta.isConnected || !ta.getClientRects().length) return;
     const prova = (sotto) => {
       form.classList.toggle('sn-sidebar-sotto', sotto);
+      // Misurata senza barra: con la barra accesa la riga è più corta, e l'altezza presa così lasciava una riga vuota.
+      ta.style.overflowY = 'hidden';
       Popup?.autoGrow?.(ta);
+      ta.style.overflowY = '';
       const cs = getComputedStyle(ta);
       const testo = ta.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
       return { stretta: testo < CASELLA_MIN_PX, nascosto: Math.max(0, ta.scrollHeight - ta.clientHeight) };
