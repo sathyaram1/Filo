@@ -256,7 +256,7 @@ test('una chat si cancella a mano, con la conferma delle cose irreversibili', as
   // niente si cancella.
   await expect.poll(
     () => page.evaluate(() => window.SN_CONFIRM_UI._test.state()?.title || null),
-  ).toBe('Togliere la conversazione dal filo?');
+  ).toBe('Cancellare la conversazione per sempre?');
   expect((await leggiArchivio(app)).length).toBe(2);
 
   // Prima si prova a rinunciare: annullare NON deve cancellare niente.
@@ -268,7 +268,7 @@ test('una chat si cancella a mano, con la conferma delle cose irreversibili', as
   await togliDalFilo(page, 'chat-discussione');
   await expect.poll(
     () => page.evaluate(() => window.SN_CONFIRM_UI._test.state()?.title || null),
-  ).toBe('Togliere la conversazione dal filo?');
+  ).toBe('Cancellare la conversazione per sempre?');
   expect(await page.evaluate(() => window.SN_CONFIRM_UI._test.click('danger') || window.SN_CONFIRM_UI._test.click('ok'))).toBe(true);
   await expect(page.locator('.dash-bubble[data-chat="chat-discussione"]')).toHaveCount(0);
   await expect.poll(async () => (await leggiArchivio(app)).length).toBe(1);
@@ -739,7 +739,7 @@ test('una chat cancellata non rinasce al messaggio dopo', async ({ app, openTab 
   const page = await openTab(HOME);
   await expect(page.locator(`.dash-bubble[data-chat="${cancellata}"]`).first()).toBeVisible();
   await togliDalFilo(page, cancellata);
-  await expect.poll(() => page.evaluate(() => window.SN_CONFIRM_UI._test.state()?.title || null)).toBe('Togliere la conversazione dal filo?');
+  await expect.poll(() => page.evaluate(() => window.SN_CONFIRM_UI._test.state()?.title || null)).toBe('Cancellare la conversazione per sempre?');
   await page.evaluate(() => window.SN_CONFIRM_UI._test.click('danger') || window.SN_CONFIRM_UI._test.click('ok'));
   await expect.poll(async () => (await leggiArchivio(app)).length).toBe(0);
 
