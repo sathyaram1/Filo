@@ -1796,7 +1796,7 @@ async function risolviNome(richiesta) {
     return { nome: s.scelto, gia, ...(q.cosa === 'bluetooth' && x.indirizzo ? { indirizzo: x.indirizzo } : {}) };
   }
   const errore = s.candidati ? 'ambiguo' : q.cosa === 'wifi' ? 'nessuna-rete' : 'nessun-dispositivo';
-  return { esito: { ...fallito(errore, q), candidati: s.candidati || nomi } };
+  return { esito: { ...fallito(errore, { ...q, nomi }), candidati: s.candidati || nomi, chiesto: q.nome } };
 }
 
 function uriImpostazioni(chiave) {
