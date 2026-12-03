@@ -92,9 +92,9 @@ test('il riquadro della voce e la carta sono lo stesso interruttore: acceso da u
   await page.keyboard.press('Escape');
   // Tasto destro sulla pastiglia: la sua azione, come per Tema scuro.
   await pastiglia(page, 'bluetooth').click({ button: 'right' });
-  const menu = page.locator('.sn-menu').last();
-  await expect(menu).toBeVisible();
-  await menu.locator('[data-sn-verbo="switchOn"]').click();
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  await menu.locator('.sn-menu-griglia [data-sn-verbo="switchOn"]').click();
   await expect(pastiglia(page, 'bluetooth')).toHaveAttribute('aria-pressed', 'true', { timeout: 5_000 });
   expect((await chiamate(app)).map((c) => c[1].acceso)).toEqual([false, true]);
 });
