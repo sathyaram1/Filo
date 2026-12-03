@@ -21,13 +21,34 @@ const ECCEZIONI = [
 const DECL = /(?:^|[\s;{])((?:-webkit-)?(?:transition|animation)(?:-duration|-delay)?)\s*:\s*([^;{}]*)/g;
 const AVVOLTA = /calc\(\s*(?:-?\d*\.?\d+m?s|var\(\s*--[\w-]+\s*(?:,(?:[^()]|\([^()]*\))*)?\))\s*\*\s*var\(\s*--sn-motion\s*(?:,\s*1\s*)?\)\s*\)/g;
 const DURATA = /(?<![\w.#-])-?\d*\.?\d+m?s(?![\w-])/g;
+// Un indicatore che dice «sto lavorando» (rotella, barra senza percentuale, segnaposto che pulsa) con le animazioni
+// tolte gira lo stesso, 2,5 volte più lento: a --sn-motion 0 il max() vale 2,5, da 0,001 in su vale --sn-motion.
+// Una pagina che carica non deve sembrare bloccata (#1270). Fattore e forma stanno solo qui.
+const ATTESA = /calc\(\s*\d*\.?\d+m?s\s*\*\s*max\(\s*var\(\s*--sn-motion\s*,\s*1\s*\)\s*,\s*2\.5\s*-\s*10000\s*\*\s*var\(\s*--sn-motion\s*,\s*1\s*\)\s*\)\s*\)/g;
+const usaAttesa = (valore) => new RegExp(ATTESA.source).test(valore);
+
+// Le animazioni senza fine che NON dicono «sto lavorando»: con le animazioni tolte si fermano.
+const DECORATIVE = [
+  { file: 'src/renderer/shell.css', nome: 'tab-glow-pulse', perche: 'la scheda che suona: lo dice già l\'icona dell\'audio' },
+  { file: 'src/renderer/shell.css', nome: 'ringPulse', perche: 'il timer che suona chiama l\'attenzione, non lavora' },
+  { file: 'src/pages/dashboard/dashboard.css', nome: 'dash-ring-pulse', perche: 'lo stesso timer che suona, sulla carta' },
+  { file: 'src/styles/popup.css', nome: 'sn-dictate-pulse', perche: 'il pallino rosso della dettatura resta acceso anche fermo' },
+  { file: 'src/styles/voce.css', nome: 'sn-voce-respiro', perche: 'il microfono che ascolta: aspetta l\'utente, non lavora' },
+  { file: 'src/main/boxDelleLettere.js', nome: 'attesa', perche: 'il tasto aspetta che l\'utente prema la lettera nuova' },
+  { file: 'src/styles/highlight.css', nome: 'sn-highlight-pulse', perche: 'la cornice dell\'Aiuto indica un punto, non un lavoro' },
+  { file: 'src/styles/highlight.css', nome: 'sn-highlight-shimmer', perche: 'il riflesso della stessa cornice' },
+  { file: 'src/pages/manage/manage.html', nome: 'mg-eval-pulse', perche: 'il bordo della carta: il lavoro lo dicono i pallini accanto' },
+  { file: 'src/pages/dashboard/dashboard.css', nome: 'sn-refine-va', perche: 'il pallino che mostra la velocità scelta: a 0 deve stare fermo' },
+];
+
+const senzaCommentiCss = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
 
 // Le durate scritte senza la variabile in un testo CSS: [{ riga, dichiarazione }].
 export function durateSenzaMotion(css) {
-  const senzaCommenti = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+  const senzaCommenti = senzaCommentiCss(css);
   const fuori = [];
   for (const m of senzaCommenti.matchAll(DECL)) {
-    const resto = m[2].replace(AVVOLTA, '');
+    const resto = m[2].replace(AVVOLTA, '').replace(ATTESA, '');
     const nude = (resto.match(DURATA) || []).filter((t) => parseFloat(t) !== 0);
     if (nude.length || /var\(\s*--(?!sn-motion\b)/.test(resto)) {
       const riga = senzaCommenti.slice(0, m.index).split('\n').length;
