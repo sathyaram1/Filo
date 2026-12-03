@@ -272,6 +272,16 @@
     return decimali ? `${intero},${decimali}` : intero;
   }
 
+  // Fuori dai prezzi poche cifre: «21,1111111111 °C» non lo legge nessuno (#1260). Un valore che ha già al più
+  // quattro decimali resta com'è (7,125, un round(x, 4)); gli altri si fermano a tre cifre significative, senza
+  // mai arrotondare la parte intera.
+  function leggibile(n) {
+    const pulito = String(parseFloat(n.toPrecision(12)));
+    if (!/e/i.test(pulito) && (pulito.split('.')[1] || '').length <= 4) return pulito;
+    const intere = Math.abs(n) >= 1 ? String(Math.trunc(Math.abs(n))).length : 0;
+    return String(parseFloat(intere ? n.toFixed(Math.max(0, 3 - intere)) : n.toPrecision(3)));
+  }
+
   function raggruppaMigliaia(intero) {
     return intero.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
