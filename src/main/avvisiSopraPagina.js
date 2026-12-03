@@ -380,26 +380,29 @@ class AvvisiSopraPagina {
     try { this.win.webContents.send('avvisi:sopra', { sopra: !!this.sopraVista, nascosta: !!this.nascosta }); } catch (_) {}
   }
 
-  // Dove stanno, nella scheda, menu, riquadri e riga per scrivere di Filo (px della pagina): li manda il suo documento.
-  zoneDellaPagina(wc, zone) {
+  // Dove stanno, nella scheda, menu, riquadri e riga per scrivere di Filo: li manda il suo documento, e lo strato dei
+  // riquadri sopra di lei (`da`, che copre la stessa area) per i suoi. In px della pagina, qui portati in px della vista.
+  zoneDellaPagina(wc, zone, da = null) {
     if (!wc || (wc.isDestroyed && wc.isDestroyed())) return false;
     if (!this.zone.has(wc)) {
+      this.zone.set(wc, { pagina: [], strato: [] });
       // Documento nuovo: le zone del vecchio non ci sono più.
-      try { wc.on('did-navigate', () => { this.zone.set(wc, []); if (this._wcAttiva() === wc) this.posa(); }); } catch (_) {}
+      try { wc.on('did-navigate', () => { this.zone.set(wc, { pagina: [], strato: [] }); if (this._wcAttiva() === wc) this.posa(); }); } catch (_) {}
     }
-    this.zone.set(wc, zoneValide(zone));
+    let z = 1;
+    try { z = (da || wc).getZoomFactor() || 1; } catch (_) { z = 1; }
+    const lista = zoneValide(zone).map((q) => ({ x: q.x * z, y: q.y * z, r: (q.x + q.w) * z, b: (q.y + q.h) * z, modo: q.modo }));
+    this.zone.get(wc)[da ? 'strato' : 'pagina'] = lista;
     if (this._wcAttiva() === wc) this.posa();
     return true;
   }
 
   _zoneInFinestra() {
     const v = this._schedaViva();
-    const lista = v ? this.zone.get(v.webContents) : null;
-    if (!lista || !lista.length) return [];
+    const tutte = v ? this.zone.get(v.webContents) : null;
+    if (!tutte) return [];
     const b = v.getBounds();
-    let z = 1;
-    try { z = v.webContents.getZoomFactor() || 1; } catch (_) { z = 1; }
-    return lista.map((q) => ({ x: b.x + q.x * z, y: b.y + q.y * z, r: b.x + (q.x + q.w) * z, b: b.y + (q.y + q.h) * z, modo: q.modo }));
+    return [...tutte.pagina, ...tutte.strato].map((q) => ({ x: b.x + q.x, y: b.y + q.y, r: b.x + q.r, b: b.y + q.b, modo: q.modo }));
   }
 
   _mostraSuggerimento(dati) {
