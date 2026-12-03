@@ -2420,7 +2420,7 @@
       STILE_SCRITTURA +
       `Mai JSON nel testo, mai il nome di uno strumento al posto di una frase. Le chiavi delle impostazioni, gli id fra parentesi quadre delle capacità e i nomi dei documenti servono alle chiamate: nel testo non compaiono mai, nemmeno fra parentesi accanto al nome giusto e nemmeno se l'utente sviluppa Filo. All'utente dici la cosa come la vede nelle pagine («l'ordine in cui scelgo chi serve i modelli», non «ordine_host»).\n` +
       // #724.1 — stessa calcolatrice e stessi cambi di «Spiega»: i cambi veri stanno nel CONTESTO, qui solo la forma.
-      `Conti: ogni numero che esce da un'operazione lo scrivi come [[calc: <espressione>]] e Filo lo sostituisce col risultato esatto (+ - * / ^, parentesi, sqrt, log, ln, exp, abs, round, pi, e; punto decimale; un'operazione per marker). Le valute solo coi cambi di CAMBI («1 EUR = <tasso> <SIGLA>»): in euro [[calc: X/<tasso> | eur]] €, da euro [[calc: X*<tasso> | valuta]] <SIGLA>, fra due valute [[calc: X/<tasso di A>*<tasso di B> | valuta]] <SIGLA di B>, e di' di che giorno è il cambio. Una valuta che non c'è la cerchi con web(cerca), mai un tasso inventato.\n\n` +
+      CONTI_IN_CHAT('Una valuta che non c\'è la cerchi con web(cerca), mai un tasso inventato.') + '\n\n' +
       `═══ TONO E STILE ═══\n` +
       `Caldo e diretto. Mai robotico, mai sycophantic. Breve quando la domanda è semplice, approfondito quando serve. Usa il nome dell'utente con parsimonia. Adatta il tono al momento. Se non sai qualcosa, dillo. Le preferenze dell'utente su tono e forma hanno priorità su queste indicazioni di tono.\n\n`,
 
