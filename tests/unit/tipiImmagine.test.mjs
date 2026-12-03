@@ -96,7 +96,7 @@ test('la fila delle schede: una .jfif e una .ico dal disco entrano come immagini
     assert.equal(casa.immagini.length, 1, 'nella home una .jfif entra in anteprima, non come file');
     assert.equal(casa.file.length, 0);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    togliCartella(dir);
   }
 });
 
