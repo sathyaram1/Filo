@@ -1077,6 +1077,19 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   });
 
   ipc.on('filo:zoom-gesto', (_e, g) => applicaGesto(g));
+
+  ipc.on('filo:zoom-medio', (_e, p) => medioDalMain(p && typeof p === 'object' ? p : {}));
+
+  // La durata del riquadro di passaggio la normalizza il main; la si richiede quando le impostazioni cambiano.
+  ipc.on('filo:zoom-durata', (_e, ms) => {
+    const n = Number(ms);
+    if (Number.isFinite(n) && n > 0) { durataPassaggio = n; riarmaPassaggio(); }
+  });
+  const chiediDurata = () => { try { ipc.send('filo:zoom-chiedi-durata'); } catch (_) {} };
+  ipc.on('filo:broadcast', (_e, msg) => {
+    if (msg && msg.type === 'settings_updated') chiediDurata();
+  });
+  chiediDurata();
 };
 
 // In un riquadro incorporato: niente zoom né riquadro propri (lo zoom è della
