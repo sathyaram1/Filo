@@ -2198,7 +2198,7 @@
       },
     },
     {
-      scrive: ['notifications.soundEnabled', 'notifications.sound', 'notifications.soundVolume'],
+      scrive: ['notifications.soundEnabled', 'notifications.sound'],
       aiuto: 'true | false | "standard" | "delicata" | "urgente" | "carillon" | "campanello" (suono degli avvisi della barra; un tono lo accende con quel tono; acceso col volume a zero lo riporta udibile)',
       costo: 1,
       keys: ['suono_notifiche', 'suono notifiche', 'suono delle notifiche', 'suono notifica', 'suono della notifica',
