@@ -41,7 +41,7 @@ async function modelli(app) {
     };
     P.completeWithFallback = rispondi;
     P.streamCompleteWithFallback = rispondi;
-  }, { ETICHETTA, RICHIESTA, SENZA_AZIONE });
+  }, { ETICHETTA, RICHIESTA, SENZA_AZIONE, CERCA, CERCA_RICHIESTA });
 }
 const chiamateChat = (app) => app.evaluate(() => globalThis.__chiamateChat.length);
 const ultimaDellUtente = (app) => app.evaluate(() => {
