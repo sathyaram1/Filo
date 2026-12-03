@@ -53,7 +53,6 @@
     $('addRifiutata').textContent = I18n.t('spell_page_add');
   }
 
-  const inlineTimers = Object.create(null);
   function showInlineMessage(id, anchorId, text) {
     let el = $(id);
     if (!el) {
