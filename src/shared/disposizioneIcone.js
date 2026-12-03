@@ -232,6 +232,26 @@
     return { verbo, nome: pulita(etichetta), oggetto: '', tasto: verbo ? VERBI[verbo].tasto : '' };
   }
 
+  // Un verbo, un'icona (#2555.3), la stessa regola per le pagine e per la finestra (#2555.5): le voci con lo stesso verbo,
+  // spente comprese, sono un'icona sola; il clic va all'oggetto più stretto (`area`; senza misura dopo), a pari la prima, e
+  // le altre stanno nel menu dell'icona. Senza verbo riconosciuto si raccoglie solo con la stessa etichetta.
+  // `verbo(x)`: quando chi chiama lo sa meglio dell'etichetta. Torna i gruppi in ordine: [{ verbo, prima, altre }].
+  function unVerboUnIcona(voci, { verbo = null, area = null } = {}) {
+    const gruppi = new Map();
+    for (const x of Array.isArray(voci) ? voci : []) {
+      if (!x || typeof x !== 'object') continue;
+      const v = verbo ? String(verbo(x) || '') : ((voceScritta(x) || {}).verbo || '');
+      const k = v ? `verbo:${v}` : `scritta:${pulita(x.label)}`;
+      if (!gruppi.has(k)) gruppi.set(k, { verbo: v, voci: [] });
+      gruppi.get(k).voci.push(x);
+    }
+    const largo = (x) => (area && Number(area(x))) || Infinity;
+    return [...gruppi.values()].map(({ verbo: v, voci: g }) => {
+      const [prima, ...altre] = [...g].sort((p, q) => (largo(p) - largo(q)) || 0);
+      return { verbo: v, prima, altre };
+    });
+  }
+
   // La forma del menu a icone, una per le pagine e per la finestra (linguetta, barra laterale, avvisi): cella almeno 32
   // px, l'icona più 14; righe pareggiate (sette icone in sei colonne: quattro e tre); riga «nome · oggetto · tasto».
   const cellaDelMenu = (icona) => Math.max(32, (Math.round(Number(icona)) || 0) + 14);
