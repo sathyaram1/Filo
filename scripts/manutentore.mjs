@@ -259,8 +259,8 @@ const PERCHE_PROGRAMMA = Object.freeze({
 });
 
 /**
- * Chi il cambio d'ordine ha portato in programma (#2823), col perché, e chi è tornato in deposito: la risposta
- * `programma` del server ({ entrati, usciti, rinviato }). PURA. → righe
+ * Chi il cambio d'ordine o un'attesa (#2823.1) ha portato in programma (#2823), col perché, e chi è tornato in deposito:
+ * la risposta `programma` del server ({ entrati, usciti, rinviato }). PURA. → righe
  */
 export function righeProgramma(p) {
   if (!p || typeof p !== 'object') return [];
