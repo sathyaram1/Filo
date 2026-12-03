@@ -1566,14 +1566,18 @@
     const incollato = testoDaFuori || !!(conCitate && conCitate.daFuori);
     const immagini = pendingImages.slice();
     const file = pendingFiles.slice();
+    const rif = riferimenti.map((r) => ({ ...aggiornato(r), carta: r.carta }));
     const percorsi = new Map(immagini.filter((d) => percorsiImmagini.has(d)).map((d) => [d, percorsiImmagini.get(d)]));
     // Un file allegato entra come percorso: quando Filo lo apre la lettura ha la classe del file, non quella di un incollato.
-    const daFuori = incollato || immagini.length > 0;
+    // Un riferimento porta il testo intero della carta, che può citare altri (il titolo di un documento): come incollato.
+    const daFuori = incollato || immagini.length > 0 || rif.length > 0;
     testoDaFuori = false;
     const righeFile = [...file.map((f) => f.percorso), ...immagini.map((d) => percorsi.get(d))]
       .filter(Boolean).map((p) => `File: ${p}`);
     clearImagePreviews();
     if (righeFile.length) text = [text || (immagini.length ? DOMANDA_SOLO_IMMAGINI : ''), ...righeFile].filter(Boolean).join('\n');
+    // #870.1 — i riferimenti in coda al messaggio: il modello li legge interi anche nei turni dopo, la bolla li disegna.
+    if (rif.length) text = self.SN_RIFERIMENTI_CHAT.inCoda(text, rif);
     // Svuota subito la textarea: la bolla utente è già visibile, niente attesa.
     inputEl.value = '';
     autoGrowInput();
