@@ -25,5 +25,5 @@ test('r1 a griglia piena, un indirizzo lasciato su Memorie non la fa sparire in 
   await expect(griglia(page).locator('.dash-altro-app[aria-label="example.net"]')).toBeVisible();
   // Successo per l'utente: Memorie resta in vista, oppure l'avviso gli dice che è andata nel «+».
   await expect.poll(async () => (await memorie.count()) > 0
-    || /Memorie/.test(await page.locator('#dashFlash').textContent().catch(() => '') || ''), { timeout: 5000 }).toBe(true);
+    || page.evaluate(() => /Memorie/.test(document.querySelector('#dashFlash')?.textContent || '')), { timeout: 5000 }).toBe(true);
 });
