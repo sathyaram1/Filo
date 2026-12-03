@@ -39,14 +39,63 @@ test('Ctrl + su un sito: una scheda nuova dello stesso sito nasce ingrandita, e 
   await expect.poll(() => percentualeSu(app, altro.url)).toBe(100);
   expect(await percentualeSu(app, b.url)).toBe(120);
 
-  // Riportato al 100% coi tasti, la scheda dopo nasce al 100%; quella già aperta non si muove sotto gli occhi.
+  // Riportato al 100% coi tasti, la scheda dopo nasce al 100%, e quella già aperta sul sito lo segue (#2815.2).
   await b.page.bringToFront();
   await b.page.locator('body').click();
   await b.page.keyboard.press('Control+0');
   await expect.poll(() => percentualeSu(app, b.url)).toBe(100);
   const c = await apri(openTab, testServer, 4);
   await expect.poll(() => percentualeSu(app, c.url)).toBe(100);
-  expect(await percentualeSu(app, a.url)).toBe(120);
+  await expect.poll(() => percentualeSu(app, a.url)).toBe(100);
+  expect(await percentualeSu(app, altro.url)).toBe(100);
+});
+
+// #2815.2 — Senza il fix la seconda scheda restava al 100% e saltava al 110% al primo collegamento seguito.
+test('due schede sullo stesso sito: lo zoom dato a una passa subito all\'altra, e un collegamento non la fa saltare', async ({ app, openTab, testServer }) => {
+  const a = await apri(openTab, testServer, 1);
+  const b = await apri(openTab, testServer, 2);
+  const altro = await apri(openTab, testServer, 3, { pubblico: true });
+  await a.page.bringToFront();
+  await a.page.locator('body').click();
+  const t0 = Date.now();
+  await a.page.keyboard.press('Control+=');
+  await expect.poll(() => percentualeSu(app, a.url)).toBe(110);
+  await expect.poll(() => percentualeSu(app, b.url), { timeout: 3_000 }).toBe(110);
+  // L'attesa si misura: la scheda accanto segue in un attimo, non al prossimo caricamento.
+  expect(Date.now() - t0).toBeLessThan(3_000);
+  expect(await percentualeSu(app, altro.url)).toBe(100);
+
+  const dopo = testServer.html(PAGINA(4));
+  await b.page.goto(dopo);
+  await expect(b.page.locator('#p4')).toBeVisible();
+  await b.page.waitForTimeout(500);
+  expect(await percentualeSu(app, dopo)).toBe(110);
+});
+
+// #2815.2 — Senza il fix l'annullo diceva «non riuscito» e la scheda nuova sul sito si riapriva al 120%.
+test('annullato dalla home con le schede del sito chiuse, il sito si riapre alla dimensione di prima', async ({ app, openTab, testServer, shell }) => {
+  test.setTimeout(60_000);
+  const a = await apri(openTab, testServer, 1);
+  await a.page.bringToFront();
+  await a.page.locator('body').click();
+  await a.page.keyboard.press('Control+=');
+  await a.page.keyboard.press('Control+=');
+  await expect.poll(() => percentualeSu(app, a.url)).toBe(120);
+  await expect.poll(async () => (await app.evaluate(() => globalThis.SN_REGISTRO_CAMBI.lista())).filter((e) => e.tipo === 'zoom').length, { timeout: 10_000 }).toBe(1);
+  const idA = await app.evaluate(({ BrowserWindow }, u) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    return tm.tabs.find((t) => t.view && t.view.webContents.getURL() === u).id;
+  }, a.url);
+  await shell.evaluate((id) => window.filoShell.tabs.close(id), idA);
+
+  const casa = await openTab('filo://newtab/');
+  const riga = casa.locator('.dash-cambio', { hasText: 'zoom di' }).first();
+  await riga.hover();
+  await riga.locator('.dash-cambio-annulla', { hasText: 'annulla' }).click();
+  await expect(riga).toHaveClass(/dash-cambi-annullato/);
+  const b = await apri(openTab, testServer, 2);
+  await b.page.waitForTimeout(500);
+  expect(await percentualeSu(app, b.url)).toBe(100);
 });
 
 test('nella stessa scheda: andato su un altro sito e tornato, lo zoom del sito torna', async ({ app, openTab, testServer }) => {
@@ -103,6 +152,8 @@ test('l\'incognito ha una memoria sua: non prende lo zoom delle finestre normali
     return tm.applicaZoom({ percentuale: 200 }, tm.tabs.find((t) => t.view && t.view.webContents.getURL() === u));
   }, i1);
   await expect.poll(() => percentualeSu(app, i1)).toBe(200);
+  // La scheda normale aperta sullo stesso sito non segue una memoria che non è la sua.
+  expect(await percentualeSu(app, a.url)).toBe(150);
   const i2 = testServer.html(PAGINA(8));
   await apriInIncognito(i2);
   await expect.poll(() => percentualeSu(app, i2), { timeout: 10_000 }).toBe(200);

@@ -2,6 +2,20 @@
 // Non zooma: il livello lo scrive il preload della scheda (src/preload/wheel-zoom.js), che è anche chi lo annota qui.
 // Regole: patterns/lo-zoom-lo-tiene-filo-non-la-pagina.md.
 
+// La chiave dello zoom di una pagina, anche per il registro dei cambi: l'host, e per le pagine di Filo il loro indirizzo.
+function ospiteDelloZoom(url) {
+  try {
+    const u = new URL(String(url || ''));
+    return u.protocol === 'filo:' ? `filo://${u.hostname}` : u.hostname.replace(/^www\./, '');
+  } catch (_) { return ''; }
+}
+
+// L'unico punto che decide quali pagine hanno la memoria (solo i siti): chi la annota e chi la rimette passano da qui,
+// se no una delle due strade annoterebbe livelli che l'altra non cerca mai (#2815.2).
+function ospiteDelSito(url) {
+  return /^https?:\/\//i.test(String(url || '')) ? ospiteDelloZoom(url) : '';
+}
+
 function crea() {
   const livelli = new Map();
   return {
@@ -20,4 +34,4 @@ function crea() {
 // Le finestre normali ne hanno una sola; ogni finestra incognito se ne crea una, che muore con lei.
 const normale = crea();
 
-module.exports = { crea, normale };
+module.exports = { crea, normale, ospiteDelloZoom, ospiteDelSito };
