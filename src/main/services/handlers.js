@@ -213,7 +213,7 @@ async function eseguiAzioneFilo(action, {
     const b = tm ? await bersaglioAudio(tm, action, schedeViste) : null;
     if (b && (b.tab || b.chiusa)) action._titolo = (await nomeDellaScheda())(b.tab || { url: b.chiusa.url, title: b.chiusa.titolo });
   }
-  if (type === 'PAUSA_AUDIO' || type === 'MOSTRA_SCHEDA' || (type === 'SALVA_PER_DOPO' && !String(action.url ?? '').trim())
+  if (type === 'PAUSA_AUDIO' || type === 'MOSTRA_SCHEDA' || (type === 'SALVA_PER_DOPO' && !linkDaSalvare)
     || type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA') {
     const tm = winOf(sender)?._filoTabs;
     const b = !tm ? null : type === 'PAUSA_AUDIO' ? await bersaglioPausa(tm, action, schedeViste)
