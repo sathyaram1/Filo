@@ -759,7 +759,12 @@
   // sito: anteprime e nomi in uno Shadow DOM chiuso. Oltre il tetto si rimpiccioliscono: l'Aiuto non apre file dal
   // disco, e un percorso lo leggerebbe il sito.
   const Allegati = global.SN_CONST.ALLEGATI_CHAT;
+  // Un'immagine in preparazione è un segnaposto `{ attesa: true, nome, lotto }` fra le altre (#1623.4): si vede subito,
+  // e quando è pronta diventa `{ dataUrl, nome }` al suo posto.
   let allegati = { immagini: [], riferimenti: [] };
+  let aspettaInvio = false;
+  let inviaQuandoPronte = () => {};
+  const inPreparazione = () => allegati.immagini.some((x) => x && x.attesa);
   let gettoni = null;
   let togliRilascioScheda = () => {};
   let togliAdattaCasella = () => {};
