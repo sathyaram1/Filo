@@ -1363,39 +1363,32 @@
       if (chiudiScheda) chrome.runtime.sendMessage({ type: MSG.CLOSE_TAB, via: 'salva_per_dopo' }).catch(() => {});
     };
 
-    // Un <video> o un riquadro a schermo intero lasciano vedere la pila ma non le danno i clic (#1719): la conferma la
-    // mostra la pila della finestra, sopra la scheda; qui restano il tempo e la chiusura.
-    let pill = null;
-    if (Popup.pilaInerte && Popup.pilaInerte()) {
-      chrome.runtime.sendMessage({
-        type: MSG.CONFERMA_SALVATA_IN_FINESTRA, entry: { id: entry && entry.id, category: (entry && entry.category) || null },
-      }).catch(() => {});
-    } else {
-      pill = document.createElement('div');
-      pill.className = 'sn-save-confirm';
-      pill.setAttribute('role', 'button');
-      pill.tabIndex = 0;
-      const text = document.createElement('span');
-      text.className = 'sn-save-confirm-text';
-      text.textContent = I18n.t('toast_saved');
-      const cta = document.createElement('span');
-      cta.className = 'sn-save-confirm-cta';
-      cta.textContent = I18n.t('toast_saved_open');
-      pill.appendChild(text);
-      pill.appendChild(cta);
-      // Nello stack degli avvisi in pagina (#409). `sticky`: porta l'unica strada
-      // verso la lista "Aperti per dopo", un toast in arrivo non deve sfrattarla.
-      Popup.mountToast(pill, {
-        sticky: true,
-        chiudi: () => finish(false),
-        azioni: [{ label: I18n.t('toast_saved_open'), fn: () => finish(true) }],
-      });
-      requestAnimationFrame(() => pill.classList.add('sn-save-confirm-visible'));
-      pill.addEventListener('click', (e) => { if (gestoVero(e)) finish(true); });
-      pill.addEventListener('keydown', (e) => {
-        if ((e.key === 'Enter' || e.key === ' ') && gestoVero(e)) { e.preventDefault(); finish(true); }
-      });
-    }
+    const pill = document.createElement('div');
+    pill.className = 'sn-save-confirm';
+    pill.setAttribute('role', 'button');
+    pill.tabIndex = 0;
+    // La scheda si chiude dopo: sopra un video a schermo intero la conferma può prendersi i clic della pagina (#1719).
+    if (chiudiScheda) pill.dataset.snModale = '1';
+    const text = document.createElement('span');
+    text.className = 'sn-save-confirm-text';
+    text.textContent = I18n.t('toast_saved');
+    const cta = document.createElement('span');
+    cta.className = 'sn-save-confirm-cta';
+    cta.textContent = I18n.t('toast_saved_open');
+    pill.appendChild(text);
+    pill.appendChild(cta);
+    // Nello stack degli avvisi in pagina (#409). `sticky`: porta l'unica strada
+    // verso la lista "Aperti per dopo", un toast in arrivo non deve sfrattarla.
+    Popup.mountToast(pill, {
+      sticky: true,
+      chiudi: () => finish(false),
+      azioni: [{ label: I18n.t('toast_saved_open'), fn: () => finish(true) }],
+    });
+    requestAnimationFrame(() => pill.classList.add('sn-save-confirm-visible'));
+    pill.addEventListener('click', (e) => { if (gestoVero(e)) finish(true); });
+    pill.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && gestoVero(e)) { e.preventDefault(); finish(true); }
+    });
     if (chiudiScheda) confermaPropria = finish;
     // Nella pila: col puntatore sopra aspetta, come gli altri avvisi (la scheda si chiude dopo).
     timer = Popup.tempoAvviso(AUTO_CLOSE_MS, () => finish(false), { deveScadere: true });
