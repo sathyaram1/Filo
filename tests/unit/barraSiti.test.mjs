@@ -425,3 +425,64 @@ test('i canali della barra rispondono solo alle pagine di Filo, e la chiave sta 
   }
   assert.match(readFileSync(join(ROOT, 'src', 'main', 'services', 'exportData.js'), 'utf8'), /FILO_BARRA_SITI: 'contenuto'/);
 });
+
+test('#2711 un collegamento aggiunto con un posto va proprio lì, da ogni gesto che lo dice', async () => {
+  storageFinto();
+  const S = Servizio();
+  const vista = () => globalThis.SN_CARTE_HOME.vista(disco[globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME]);
+  const r = await S.modifica({ tipo: 'aggiungi', url: 'youtube.com', nome: 'YouTube', cella: 12 });
+  assert.equal(r.cambiato, true);
+  assert.equal(vista()[12], `sito:${r.voce.id}`);
+  assert.equal(r.nelPiu, undefined);
+  assert.ok(r.carte && globalThis.SN_CARTE_HOME.vista(r.carte)[12] === `sito:${r.voce.id}`, 'la home riceve la disposizione col posto giusto');
+});
+
+test('#2711 a griglia piena il nuovo collegamento va nel «+», e chi lo mostra e la chat lo dicono', async () => {
+  storageFinto();
+  const S = Servizio();
+  let r;
+  for (let i = 0; i < globalThis.SN_CARTE_HOME.CELLE + 1; i++) {
+    r = await S.modifica({ tipo: 'aggiungi', url: `sito${i}.example.org` });
+    if (r.nelPiu) break;
+  }
+  assert.equal(r.nelPiu, true, 'riempita la griglia, il nuovo è nel «+»');
+  assert.ok(globalThis.SN_CARTE_HOME.normalizza(disco[globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME]).riposti.includes(`sito:${r.voce.id}`));
+  const a = { type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com', nome: 'YouTube' };
+  const c = await S.daChat(a);
+  assert.equal(c.output.nelPiu, true, 'il modello legge dove è finito');
+  assert.equal(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: c.output }).text, 'Messo nel «+» delle app della home · YouTube');
+  const home = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-barra-siti.js'), 'utf8');
+  assert.match(home, /r\.nelPiu[^\n]*avviso\(/, 'la home lo dice con un avviso');
+});
+
+test('#2711 le parole del verso valgono uguali per le carte e per i collegamenti', async () => {
+  const CH = globalThis.SN_CARTE_HOME;
+  const l0 = CH.predefinita();
+  for (const [verso, dove] of [['inizio', 0], ['primo', 0], ['cima', 0], ['fine', CH.CELLE - 1], ['ultima', CH.CELLE - 1], ['Fondo', CH.CELLE - 1]]) {
+    const e = CH.applica(l0, { tipo: 'sposta', carta: 'impostazioni', verso });
+    assert.equal(e.errore, undefined, verso);
+    assert.equal(CH.vista(e.layout)[dove], 'impostazioni', verso);
+  }
+  storageFinto();
+  const S = Servizio();
+  await S.daChat({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com', nome: 'YouTube' });
+  const r = await S.daChat({ type: 'BARRA_SITI', operazione: 'sposta', elemento: 'YouTube', verso: 'inizio' });
+  assert.equal(r.executed, true);
+  assert.equal(griglia()[0].startsWith('sito:'), true);
+});
+
+test('#2711 le frasi di una mossa senza effetto delle chat di prima diventano quelle di oggi, chieste alla mossa', () => {
+  const R = globalThis.SN_RIGHE_ATTIVITA;
+  assert.equal(R.fraseDiOggi('BARRA_SITI', 'È già nella barra dei siti · YouTube'), `${B.giaCosi('aggiungi', { gia: true })} · YouTube`);
+  assert.equal(R.fraseDiOggi('BARRA_SITI', 'È già a quel posto nella barra dei siti'), B.giaCosi('sposta', { invariata: true }));
+  assert.equal(R.fraseDiOggi('BARRA_SITI', 'Ha già quel nome nella barra dei siti · X'), `${B.giaCosi('rinomina', { invariata: true })} · X`);
+  assert.equal(R.fraseDiOggi('BARRA_SITI', 'Barra dei siti già così'), B.giaCosi('togli', { invariata: true }));
+  assert.equal(R.fraseDiOggi('BARRA_SITI', 'Messo fra le app della home'), 'Messo fra le app della home');
+});
+
+test('#2711 la riga d\'attesa della chat parla delle app della home, non della barra che non c\'è più', () => {
+  const home = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard.js'), 'utf8');
+  const riga = home.match(/BARRA_SITI:\s*'([^']*)'/);
+  assert.ok(riga, 'la riga d\'attesa dei collegamenti');
+  assert.doesNotMatch(riga[1], /barra/i);
+});
