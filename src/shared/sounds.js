@@ -4,8 +4,8 @@
 (function (global) {
   'use strict';
 
-  // Sequenze [frequenzaHz, durataMs, timbro?]; freq 0 = pausa. Il timbro 'campana' è una barra percossa (#1267):
-  // parziali non armoniche che si spengono piano e suonano oltre la nota, come un campanello di casa.
+  // Sequenze [frequenzaHz, durataMs, timbro?]; freq 0 = pausa. Il timbro 'campana' (#1267) è il «din-don» di un
+  // campanello di casa: armoniche morbide in un oscillatore solo, che si spengono piano lungo tutta la nota.
   const TONES = {
     default: [[880, 150], [0, 80], [880, 150], [0, 80], [880, 150], [0, 400]],
     gentle:  [[523, 200], [0, 100], [659, 200], [0, 100], [784, 300], [0, 600]],
@@ -13,7 +13,7 @@
               [1047, 80], [0, 50], [1047, 80], [0, 300]],
     chime:   [[1046, 120], [0, 60], [1318, 120], [0, 60], [1568, 120], [0, 60],
               [2093, 200], [0, 700]],
-    bell:    [[659, 650, 'campana'], [523, 1350, 'campana'], [0, 1600]],
+    bell:    [[659, 900, 'campana'], [523, 2600, 'campana']],
   };
   const TONE_IDS = Object.keys(TONES);
 
