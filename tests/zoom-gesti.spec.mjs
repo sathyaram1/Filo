@@ -49,6 +49,7 @@ test('Ctrl+più e Ctrl+rotella mostrano la percentuale, che poi se ne va da sola
   await expect(badge(page)).toBeVisible();
   await expect(campo(page)).toHaveValue('110');
   await expect(badge(page)).not.toContainText('rotella per zoomare');
+  await page.screenshot({ path: 'tests/.shots/zoom-gesti-passaggio.png' });
   // Di passaggio la rotella scorre la pagina: la pagina resta al 110%.
   expect(await percentuale(app, page)).toBe(110);
   await expect(badge(page)).toHaveCount(0, { timeout: 5000 });
