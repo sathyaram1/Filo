@@ -1116,7 +1116,7 @@ function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null
   // Un «Annulla» lo ferma col gettone, come electron-updater: la promessa si rompe e arriva l'errore.
   finto.downloadUpdate = (gettone) => {
     registro.scaricamenti++;
-    registro.gettone = gettone || null;
+    registro.conGettone = !!gettone;
     return new Promise((_, rifiuta) => {
       if (gettone && typeof gettone.onCancel === 'function') {
         gettone.onCancel(() => {
