@@ -488,6 +488,10 @@ test.describe('il menu nello strato', () => {
     await page.locator('#link').click({ button: 'right' });
     await apertoNelloStrato(app, page);
     await page.evaluate(() => window.scrollBy(0, 200));
+    await page.waitForTimeout(500);
+    expect((await statoDelloStrato(app)).aperto, 'la pagina che scorre da sola non chiude il menu').toBe(true);
+    await page.mouse.move(900, 500);
+    await page.mouse.wheel(0, 200);
     await chiusoLoStrato(app);
 
     await inCima(page);
