@@ -107,6 +107,44 @@ test('la scheda che si chiude mentre la finestra aspetta riceve un avviso solo',
   assert.equal(wc.chiusa, 1);
 });
 
+// #810.29 — un frame con un testo dell'utente fermo nell'attesa del preload: chi chiude glielo chiede e aspetta che
+// arrivi, insieme alle caselle; un frame andato via non trattiene la chiusura.
+test('il testo dell’utente in attesa si chiede e si aspetta, accanto alle caselle', async () => {
+  const wc = finta();
+  const chiesti = [];
+  C.segna(wc, true, 'immessi:1-2', () => chiesti.push('1-2'));
+  C.segna(wc, true, 'immessi:1-3', () => chiesti.push('1-3'));
+  C.segna(wc, true);
+  C.chiudi(wc);
+  assert.deepEqual(chiesti, ['1-2', '1-3']);
+  assert.deepEqual(wc.inviati, [['filo:broadcast', { type: 'tab_in_vista', inVista: false }]]);
+  C.segna(wc, false, 'immessi:1-2');
+  C.segna(wc, false);
+  assert.equal(wc.chiusa, 0, 'chiusa prima che il riquadro abbia detto quello che l’utente ha scritto');
+  C.segna(wc, false, 'immessi:1-3');
+  assert.equal(wc.chiusa, 1);
+
+  const finestra = finta();
+  C.segna(finestra, true, 'immessi:4-5', () => { throw new Error('frame andato'); });
+  const attesa = C.congedaSchede({ tabs: [{ view: { webContents: finestra } }] });
+  assert.ok(attesa);
+  await attesa;
+
+  const solo = finta();
+  C.segna(solo, true, 'immessi:6-7', () => chiesti.push('6-7'));
+  C.segna(solo, false, 'immessi:6-7');
+  C.chiudi(solo);
+  assert.equal(solo.chiusa, 1, 'una pagina che ha già detto tutto aspetta lo stesso');
+  assert.deepEqual(solo.inviati, []);
+});
+
+test('il preload dice al main quando ha un testo in attesa, e il main lo segna per chi chiude', async () => {
+  const { readFileSync } = await import('node:fs');
+  const leggi = (f) => readFileSync(new URL(`../../src/${f}`, import.meta.url), 'utf8');
+  assert.match(leggi('preload/page-preload.js'), /ipcRenderer\.send\('filo:immessi-in-attesa'/);
+  assert.match(leggi('main/ipc.js'), /on\('filo:immessi-in-attesa'[\s\S]{0,400}chiusuraConCaselle'\)\.segna\(/);
+});
+
 // Le tre uscite di una pagina interna passano tutte di qui: chiudere la scheda, chiudere la finestra, spegnere Filo.
 test('scheda, finestra e uscita da Filo chiedono tutte a chiusuraConCaselle', async () => {
   const { readFileSync } = await import('node:fs');
