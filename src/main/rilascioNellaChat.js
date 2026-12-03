@@ -106,19 +106,35 @@ function dalRiquadro(tab, voci) {
   return allaScheda(tab, lette);
 }
 
+// Per conto di chi scarica un'immagine presa da una pagina senza il segno del suo dragstart: la scheda davanti.
+function comeMittente(tab, wc) {
+  let url = '';
+  try { url = wc.getURL(); } catch (_) { url = ''; }
+  return { wc, frame: wc.mainFrame || null, url, tab: { id: tab.id, url: tab.url || url } };
+}
+
 async function allaScheda(tab, voci) {
   const wc = tab && tab.view && tab.view.webContents;
   if (!wc || wc.isDestroyed()) return false;
   let url = tab.url || '';
   try { url = wc.getURL() || url; } catch (_) {}
   const casa = CASA.test(url);
-  const cosa = await prepara(voci, { casa });
-  if (!cosa.immagini.length && !cosa.file.length && !cosa.grandi && !cosa.altri) return false;
-  if (wc.isDestroyed()) return false;
-  try { wc.focus(); } catch (_) {}
   const tipo = globalThis.SN_MSG?.MSG?.CHAT_ALLEGA || 'chat_allega';
-  try { wc.mainFrame.send('filo:broadcast', { type: tipo, dove: casa ? 'casa' : 'aiuto', ...cosa }); } catch (_) { return false; }
-  return true;
+  const dove = casa ? 'casa' : 'aiuto';
+  const manda = (dati) => { try { wc.mainFrame.send('filo:broadcast', { type: tipo, dove, ...dati }); return true; } catch (_) { return false; } };
+  lotti += 1;
+  const lotto = `m${lotti}`;
+  const attese = inArrivo(voci, { casa });
+  if (attese) manda({ lotto, attese });
+  const scarica = (u) => require('./immagineTrascinata').scarica(u, comeMittente(tab, wc));
+  const cosa = await prepara(voci, { casa, scarica });
+  if (wc.isDestroyed()) return false;
+  if (!cosa.immagini.length && !cosa.file.length && !cosa.grandi && !cosa.altri && !cosa.nonScaricate) {
+    if (attese) manda({ lotto, fine: true });
+    return false;
+  }
+  try { wc.focus(); } catch (_) {}
+  return manda({ ...cosa, lotto, fine: true });
 }
 
 module.exports = { consegna, dalRiquadro, prepara };
