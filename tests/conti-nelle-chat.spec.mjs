@@ -120,6 +120,27 @@ test('nella chat della home un marker che Filo non sa calcolare non arriva grezz
   await expect(page.locator('.dash-bubbles, body').first()).not.toContainText('[[calc');
 });
 
+test('una risposta salvata prima, col marker rimasto grezzo, si rilegge col conto fatto', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const ora = new Date();
+  const ts = (min) => new Date(ora.getTime() - (10 - min) * 60_000).toISOString();
+  await app.evaluate(async (_e, ts) => {
+    const E = globalThis.SN_FILO_EVENTI;
+    const qui = await globalThis.SN_IL_FILO.dispositivo();
+    const ev = [
+      E.crea(E.TIPI.CHAT_APERTA, { chat: 'vecchia' }, { ts: ts[0], dispositivo: qui }),
+      E.crea(E.TIPI.MESSAGGIO, { chat: 'vecchia', msg: { role: 'user', text: 'un milione di rupie in euro?' } }, { ts: ts[0], dispositivo: qui, autore: 'utente' }),
+      E.crea(E.TIPI.MESSAGGIO, { chat: 'vecchia', msg: { role: 'filo', text: 'Sono [[calc: 1,000,000/92.3 | eur]] euro, e [[calc: boh]] di commissione.' } }, { ts: ts[1], dispositivo: qui, autore: 'filo' }),
+      E.crea(E.TIPI.CHAT_CHIUSA, { chat: 'vecchia' }, { ts: ts[1], dispositivo: qui }),
+    ];
+    await globalThis.SN_IL_FILO.importa(ev.map(E.riga).join(''));
+  }, [ts(0), ts(1)]);
+  const page = await openTab('filo://newtab/');
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'di commissione' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await expect(bolla).toHaveText('Sono 10.834,24 euro, e — di commissione.');
+});
+
 test('con la fonte dei cambi bloccata la spiegazione di «3000 rupie» dice che il cambio non è aggiornato', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await app.evaluate(async () => {
