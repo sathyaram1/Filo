@@ -671,11 +671,20 @@ function partiDellaGriglia(entries) {
   return { voci, info, righe, colonne, file: Math.ceil(n / colonne), m };
 }
 const dettoDi = (v) => disposizione().rigaDelNome(v);
+// A riposo la riga del nome dice di cosa parla il menu, come nelle pagine (#2555.7): `oggetto` in testa è una chiave
+// delle frasi dell'elenco unico, `di` il nome dell'elemento («l'icona «Indietro»»).
+function aRiposo(entries) {
+  const g = aGriglia(entries) ? entries[0] : null;
+  const O = disposizione().OGGETTI;
+  const frase = g && typeof g.oggetto === 'string' && Object.prototype.hasOwnProperty.call(O, g.oggetto) ? O[g.oggetto] : '';
+  const di = frase && typeof g.di === 'string' ? g.di.replace(/\s+/g, ' ').trim() : '';
+  return di ? `${frase} «${di}»` : frase;
+}
 function misuraGriglia(entries) {
   const p = partiDellaGriglia(entries);
   // Larga quanto il nome più lungo nella sua riga («nome · oggetto · tasto»), o la riga che informa. Una cella porta
   // con sé i 2 px di spazio fra le celle: la cella è quella delle pagine, intera (#2555.3).
-  const larghezza = Math.max(MENU_MIN_W, p.colonne * (p.m.cella + 2) + 24,
+  const larghezza = Math.max(MENU_MIN_W, p.colonne * (p.m.cella + 2) + 24, 28 + Math.ceil(aRiposo(entries).length * 7),
     ...p.voci.map((v) => 28 + Math.ceil(dettoDi(v).length * 7)),
     ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)),
     p.righe.length ? computeMenuWidth(p.righe) : 0);
