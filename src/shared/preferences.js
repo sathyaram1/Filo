@@ -73,11 +73,22 @@
     standard: 'default', default: 'default', normale: 'default',
     delicata: 'gentle', gentle: 'gentle', dolce: 'gentle', morbida: 'gentle',
     urgente: 'urgent', urgent: 'urgent', forte: 'urgent', acuto: 'urgent',
-    carillon: 'chime', chime: 'chime', campanello: 'chime', campana: 'chime',
+    carillon: 'chime', chime: 'chime',
+    campanello: 'bell', campana: 'bell', bell: 'bell', calda: 'bell', caldo: 'bell',
   };
-  const TONI_ETICHETTE = { default: 'Standard', gentle: 'Delicata', urgent: 'Urgente', chime: 'Carillon' };
+  const TONI_ETICHETTE = { default: 'Standard', gentle: 'Delicata', urgent: 'Urgente', chime: 'Carillon', bell: 'Campanello' };
   function tonoDa(v) {
     return TONI[String(v == null ? '' : v).trim().toLowerCase()] || null;
+  }
+  // Chiedere un suono vuol dire volerlo sentire (#1267): col suo volume a zero torna a quello di serie, e la
+  // conferma lo dice. `attuale`: il volume salvato di quel suono.
+  function volumeUdibile(attuale, diSerie) {
+    if (attuale === undefined || attuale === null || Number(attuale) !== 0) return null;
+    return { volume: diSerie, frase: `; il volume era a zero, ora è al ${diSerie}%` };
+  }
+  function suoneriaTempi() {
+    if (!global.SN_SUONERIA_TEMPI && typeof require === 'function') require('./suoneriaTempi.js');
+    return global.SN_SUONERIA_TEMPI;
   }
   // «Torna com'era di serie» detto per una voce: non è il nome di una voce, né lo è un sì/no.
   const VOCE_AUTOMATICA = /^(?:auto|automatic[ao]|nessun[ao]?|niente|default|predefinit[ao]|di serie|standard|originale|normale|quella di serie)$/;
