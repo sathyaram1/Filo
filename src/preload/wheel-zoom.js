@@ -994,7 +994,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
     if (!gesto) return;
     if (gesto.tipo === 'rotella' || gesto.tipo === 'ctrl') rotellaPresa = Date.now();
     if (gesto.tipo === 'medio') medioDalDocumento(gesto.lascia === true);
-    else if (gesto.tipo === 'esci') exit();
+    else if (gesto.tipo === 'esci') { if (zoomMode) exit(); else applicaCampo(); }
     else if (gesto.tipo === 'rotella') { if (zoomMode) passoModalita(gesto.dy); }
     else if (gesto.tipo === 'ctrl') { if (pageZoom && !zoomMode && !pageHandlesZoom()) ctrlRotella(gesto.dy); }
     else if (gesto.tipo === 'reset') eseguiZoom({ verso: 'reset' });
