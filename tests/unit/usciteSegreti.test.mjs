@@ -1600,16 +1600,19 @@ test('una lettura dopo un testo lungo scritto a poco a poco conta solo quello ch
     SL.immessoDallUtente('1:1-1:1:5', testo, Date.now());
     SL.ricorda('Password: Kd8%vB31nXw', router);
   }
-  SL.immessoDallUtente('1:1-1:1:5', `${testo}wifi ospiti Xp4$tN83wQzk`, Date.now());
-  const t0 = performance.now();
-  SL.ricorda('Password: Xp4$tN83wQzk', router);
-  const ms = performance.now() - t0;
+  // Ogni giro con un testo nuovo: un testo già contato non si riconta.
+  let n = 0;
+  const intero = costoInUnita(() => G.pezziScritti(`${testo}${n++}`));
+  const lettura = costoInUnita(() => {
+    SL.immessoDallUtente('1:1-1:1:5', `${testo}wifi ospiti Xp4$tN83wQzk ${n++}`, Date.now());
+    SL.ricorda('Password: Xp4$tN83wQzk', router);
+  }, { tetto: intero.unita / 4 });
   SL.ricorda('Password: Zq7#mR42kLp', router);
   const valori = SL.tutti().map((x) => x.valore);
   assert.ok(valori.includes('Kd8%vB31nXw'), 'la password che l’utente non ha scritto non è letta');
   assert.ok(!valori.includes('Xp4$tN83wQzk'), 'la password scritta in fondo è fra i segreti letti');
   assert.ok(!valori.includes('Zq7#mR42kLp'), 'la password scritta all’inizio è fra i segreti letti');
-  assert.ok(ms < 50, `la lettura ha contato di nuovo tutto il testo: ${Math.round(ms)} ms`);
+  assert.ok(lettura.unita < intero.unita / 4, `la lettura ha contato di nuovo tutto il testo: ${lettura.unita.toFixed(2)} unità contro ${intero.unita.toFixed(2)}`);
   SL.usaDeposito(null);
 });
 
