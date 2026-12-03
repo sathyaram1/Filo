@@ -245,11 +245,52 @@ function impronta(v) {
   if (!sale) sale = crypto.randomBytes(16).toString('hex');
   return crypto.createHash('sha256').update(`${sale}\u0000${v}`).digest('hex').slice(0, 32);
 }
-// Fuori dal giro dei tasti: cercare i segreti in un documento lungo costa decine di millisecondi.
-function ricordaSuoi() {
+// Fuori dal giro dei tasti, e a passi di pochi millisecondi: il conto di un documento lungo fermerebbe l'app.
+// `subito`: all'uscita e a un riavvio, tutto adesso.
+const PASSO_MS = 12;
+let contoInCorso = null;
+function ricordaSuoi(subito = false) {
   if (ricordoInAttesa) { clearTimeout(ricordoInAttesa); ricordoInAttesa = null; }
-  const voci = [...daRicordare.values()];
-  daRicordare.clear();
+  if (subito) {
+    if (contoInCorso) { clearImmediate(contoInCorso.giro); contoInCorso = null; }
+    const voci = [...daRicordare.values()];
+    daRicordare.clear();
+    prendiImpronte(voci);
+    return;
+  }
+  if (contoInCorso || !daRicordare.size) return;
+  const voci = [...daRicordare.entries()];
+  const passi = (function* passi() {
+    for (const [, voce] of voci) {
+      if (voce.pezzi) continue;
+      const conto = preparaConto(voce);
+      for (const f of conto.finestre) { contaFinestra(conto, f); yield; if (voce.pezzi) break; }
+      if (!voce.pezzi) chiudiConto(voce, conto);
+    }
+  }());
+  const stato = { giro: null };
+  contoInCorso = stato;
+  const giro = () => {
+    if (contoInCorso !== stato) return;
+    const t0 = Date.now();
+    while (Date.now() - t0 < PASSO_MS) {
+      if (!passi.next().done) continue;
+      contoInCorso = null;
+      for (const [chiave, voce] of voci) if (daRicordare.get(chiave) === voce) daRicordare.delete(chiave);
+      prendiImpronte(voci.map(([, voce]) => voce));
+      if (daRicordare.size) ricordaPresto();
+      return;
+    }
+    stato.giro = setImmediate(giro);
+  };
+  stato.giro = setImmediate(giro);
+}
+function ricordaPresto() {
+  if (ricordoInAttesa) return;
+  ricordoInAttesa = setTimeout(ricordaSuoi, ATTESA_SUOI_MS);
+  if (typeof ricordoInAttesa.unref === 'function') ricordoInAttesa.unref();
+}
+function prendiImpronte(voci) {
   if (!voci.length) return;
   carica();
   let giaLetti = null;
