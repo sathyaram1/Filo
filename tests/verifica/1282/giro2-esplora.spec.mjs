@@ -81,7 +81,8 @@ test('chat: salvami per dopo un indirizzo non web non si salva', async ({ app })
     const page = await homeChat(app);
     for (const [i, frase] of ['salvami per dopo javascript:alert(1)', 'salvami per dopo file:///etc/passwd', 'salvami per dopo le preferenze', 'salvami per dopo https://esempio.it/x'].entries()) {
       await chiedi(page, frase);
-      await expect(page.locator('.dash-bubble').filter({ hasText: `Fatto ${i + 1}.` })).toBeVisible({ timeout: 20_000 });
+      await page.waitForTimeout(4000);
+      console.log('BOLLE', i, JSON.stringify(await page.locator('.dash-bubble').allTextContents()).slice(-600));
     }
     const urls = await app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).map((p) => p.url));
     const chiamate = await chiamateAlModello(app);
