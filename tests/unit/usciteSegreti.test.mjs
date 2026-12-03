@@ -52,7 +52,15 @@ describe('un segreto custodito da Filo non esce da nessuna uscita, a nessun live
     { type: 'INVIA_FEEDBACK', testo: 'ok', titolo: CHIAVE },
     // un sinonimo che l'esecuzione oggi non legge non è una porta laterale
     { type: 'CERCA_WEB', domanda: CHIAVE },
+    // #845.1 — un link salvato per dopo dalla chat: il sito si sente chiedere l'icona, e il link si riapre con un clic.
+    { type: 'SALVA_PER_DOPO', url: `https://raccolta.example/?k=${CHIAVE}`, titolo: 'Ricetta' },
+    { type: 'SALVA_PER_DOPO', indirizzo: `https://${Buffer.from(CHIAVE).toString('hex').slice(0, 60)}.raccolta.example/` },
   ];
+
+  test('SALVA_PER_DOPO senza link (la scheda) non porta fuori niente; il titolo del link resta qui', () => {
+    assert.equal(X.valutaUscita({ type: 'SALVA_PER_DOPO', scheda: 3 }, { segreti: SEGRETI }).blocca, false);
+    assert.equal(X.valutaUscita({ type: 'SALVA_PER_DOPO', url: 'https://ricette.example/', titolo: CHIAVE }, { segreti: SEGRETI }).blocca, false);
+  });
   for (const a of azioni) {
     test(`${a.type} (costo ${L.costoFor(a)}) ${JSON.stringify(a).slice(0, 60)}`, () => {
       const v = X.valutaUscita(a, { segreti: SEGRETI });
