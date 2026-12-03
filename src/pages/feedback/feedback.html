@@ -133,7 +133,7 @@
       font-size: 12px; color: var(--sn-muted);
       display: inline-flex; align-items: center; gap: 6px;
     }
-    @media (prefers-reduced-motion: reduce) { .fb-act--busy::after { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .fb-act--busy::after { animation-duration: calc(2.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); } }
     /* Le sezioni sono quattro ma gli stati dentro sono tanti: l'etichetta dello stato sta sulla card, come nella gemella. */
     .fb-state {
       display: inline-flex; align-items: center; gap: 5px;
