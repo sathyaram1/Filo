@@ -66,6 +66,16 @@ test('Alt+S con una finestra modale del sito aperta: la conferma è in cima', as
   await inCima(page, 'modale');
 });
 
+test('diag menu sul video a schermo intero', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Video</title></head><body style="margin:0"><video id="v" controls width="320" height="180" style="background:#111"></video></body></html>');
+  await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
+  await aSchermoIntero(app, page, 'document.getElementById("v").requestFullscreen().catch(()=>{}); true', () => document.fullscreenElement?.id === 'v');
+  await page.mouse.click(400, 300, { button: 'right' });
+  await page.waitForTimeout(1200);
+  try { await page.screenshot({ path: 'tests/.shots/v1719-menu-video.png' }); } catch (_) {}
+  console.log('DIAG menu', await page.evaluate(() => { const m = document.querySelector('.sn-menu'); if (!m) return 'nessun menu'; const r = m.getBoundingClientRect(); const s = document.elementFromPoint(r.left + 10, r.top + 10); return JSON.stringify({ parent: m.parentElement && m.parentElement.tagName, r: [r.left, r.top, r.width, r.height], s: s && s.tagName }); }));
+});
+
 test('diag div a schermo intero', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Div</title></head><body style="margin:0"><div id="d" style="background:#222;width:400px;height:300px"></div></body></html>');
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
