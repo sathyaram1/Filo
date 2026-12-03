@@ -1568,7 +1568,6 @@
     showToast,
     mountToast,
     unmountToast,
-    pilaInerte: () => !!ospite().inerte,
     sottoIlMenu,
     accantoAllAiuto,
     tempoAvviso,
