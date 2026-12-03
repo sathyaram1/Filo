@@ -340,8 +340,13 @@
         voce = !!(def && !tasto && !C.carta(id));
       }
       const op = String(a.operazione || '').toLowerCase();
+      // Un collegamento dell'utente (#2711): il nome glielo dà l'esito.
+      if (o.collegamento && !o.error) {
+        const fatto = { togli: 'Messo nel «+»', rimetti: 'Rimesso in vista', aggiungi: 'Rimesso in vista', sposta: 'Spostato fra le app della home' }[op] || 'App della home';
+        return aPezzi('📌', [fatto, ' · ', suo(corto(o.collegamento))]);
+      }
       // Un tasto della griglia (#2372) tolto va nel «+»; una voce del computer (#2781) si nasconde.
-      const cosa = (tasto ? { togli: 'Tasto messo nel «+»', rimetti: 'Tasto rimesso in vista', aggiungi: 'Tasto rimesso in vista', sposta: 'Tasto spostato' }
+      const cosa = (tasto ?{ togli: 'Tasto messo nel «+»', rimetti: 'Tasto rimesso in vista', aggiungi: 'Tasto rimesso in vista', sposta: 'Tasto spostato' }
         : voce ? { togli: 'Voce nascosta', rimetti: 'Voce rimessa in vista', aggiungi: 'Voce rimessa in vista', sposta: 'Voce spostata' }
           : { togli: 'Carta tolta', rimetti: 'Carta rimessa', aggiungi: 'Carta rimessa', sposta: 'Carta spostata' })[op];
       if (op === 'ripristina') return { icon: '🏠', text: 'Carte della home rimesse com\'erano' };
