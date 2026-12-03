@@ -409,10 +409,10 @@ test.describe('options-model-chain', () => {
     await expect(opts.locator('#blocklist')).toHaveCount(0);
   });
 
-  test('Pagina "Altro": contiene domini esclusi, categorie e il link di ritorno', async ({ openTab }) => {
+  test('Pagina "Altro": contiene domini esclusi e il link di ritorno, e niente categorie (#979)', async ({ openTab }) => {
     const altro = await openTab('filo://options/altro.html');
     await expect(altro.locator('#blocklist')).toBeAttached({ timeout: 8_000 });
-    await expect(altro.locator('#h-categories')).toBeAttached();
+    await expect(altro.locator('#h-categories')).toHaveCount(0);
     await expect(altro.locator('#backToModels')).toHaveAttribute('href', 'options.html');
   });
 });
