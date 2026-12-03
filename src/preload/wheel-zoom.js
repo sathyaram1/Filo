@@ -1020,9 +1020,12 @@ module.exports = function setupWheelZoom(webFrame, opts) {
   if (pageZoom && interna && ipc && typeof ipc.send === 'function') {
     // Il numero di una pagina che zooma da sé lo deve sapere anche il main,
     // che altrimenti riferirebbe in chat il 100% della finestra (#686).
+    // Il foglio lo scala solo un gesto dell'utente: la sua percentuale si mostra come quella della finestra.
     document.addEventListener('filo:zoom-proprio', () => {
       const p = percentualePropria();
       if (p != null) { try { ipc.send('filo:zoom-proprio', p); } catch (_) {} }
+      refreshPercent();
+      mostraDiPassaggio();
     });
   }
 
