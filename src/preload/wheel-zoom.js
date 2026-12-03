@@ -947,6 +947,7 @@ module.exports.riquadro = function setupRiquadro(webFrame, opts) {
     modalita: () => modalita,
     campoAperto: () => campoAperto,
     ctrlRotella: () => true,
+    fattore: () => { try { return webFrame.getZoomFactor(); } catch (_) { return 1; } },
     manda,
   });
   try { globalThis.__filoZoomQui = true; } catch (_) {}
