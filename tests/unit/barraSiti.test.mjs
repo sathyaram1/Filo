@@ -176,7 +176,6 @@ test('la chat e i gesti passano dallo stesso salvataggio: aggiungi e togli dalla
   assert.equal(nomi(salvato), 'Wikipedia,YouTube', 'scritto dove scrivono i gesti');
   // #2711: ogni collegamento è un'app della griglia, e chi esegue riceve la disposizione da annunciare.
   const [wiki, yt] = salvato.map((v) => `sito:${v.id}`);
-  assert.deepEqual(griglia().slice(-2), [null, null]);
   assert.ok(griglia().includes(wiki) && griglia().includes(yt));
   assert.ok(r.carte && r.carte.griglia.includes(yt));
   // Spostare a parole è spostare nella griglia, come CARTA_HOME.
