@@ -260,6 +260,79 @@ test('home: foto rovinata in preparazione con Invio: partono le buone e il tasto
   await expect(casa.locator('#imgPreviews .dash-img-attesa')).toHaveCount(0);
 });
 
+test('carta lasciata sulla conversazione, fuori dal campo', async ({ app }) => {
+  const casa = await laHome(app);
+  await casa.evaluate(() => new Promise((ok) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.FILO_ADD_TIMER, label: 'Pasta', seconds: 900 }, ok)));
+  const timer = casa.locator('#accade .dash-carta[data-tipo="timer"]', { hasText: 'Pasta' });
+  await expect(timer).toBeVisible({ timeout: 10_000 });
+  await timer.dragTo(casa.locator('body'), { targetPosition: { x: 640, y: 300 } });
+  await new Promise((r) => setTimeout(r, 1500));
+  console.log('FUORI', await casa.locator('#imgPreviews .dash-rif').count(), await casa.locator('#input').inputValue());
+});
+
+test('Aiuto: Invio due volte mentre le foto si preparano manda una domanda sola', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const page = await testServer.openReady(openTab, '<!doctype html><html><body style="margin:0;height:100vh"><p>Un sito.</p></body></html>');
+  const grande = await foto(app, { w: 2600, h: 1900, rumore: true });
+  const due = sulDisco(grande, ['uno.png', 'due.png']);
+  await nelMondoDiFilo(app, page, () => { globalThis.SN_SIDEBAR.open(); return 1; });
+  const A = await paginaDellAiuto(app, page);
+  await A.waitForSelector('.sn-sidebar-input textarea');
+  await neiRiquadri(app, page, AGENTE);
+  await nelMondoDiFilo(app, page, () => {
+    const I = globalThis.SN_IMMAGINI_CHAT;
+    const vero = I.perLaChat;
+    I.perLaChat = async (...a) => { await new Promise((ok) => setTimeout(ok, 1500)); return vero(...a); };
+    return 1;
+  });
+  await A.click('.sn-sidebar-input textarea');
+  await A.keyboard.type('cosa sono?');
+  await trascina(page, { x: 200, y: 200, files: due });
+  await A.click('.sn-sidebar-input textarea');
+  await A.keyboard.press('Enter');
+  await A.keyboard.press('Enter');
+  await new Promise((r) => setTimeout(r, 6000));
+  const n = await neiRiquadri(app, page, () => globalThis.__richieste.length);
+  console.log('DOPPIO INVIO', n);
+  expect(n).toBe(1);
+});
+
+test('home: Invio due volte mentre le foto si preparano manda un messaggio solo', async ({ app }) => {
+  test.setTimeout(90_000);
+  const casa = await laHome(app);
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await chrome.storage.local.set({ filo_onboarding: { done: true } });
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false, apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' }, modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.__chatFinta_calls = [];
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+      globalThis.__chatFinta_calls.push(JSON.parse(JSON.stringify(messages)));
+      try { onDelta && onDelta('Ricevuto.'); } catch (_) {}
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: 'Ricevuto.', toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
+    };
+  });
+  const grande = (await foto(app, { w: 2600, h: 1900, rumore: true })).toString('base64');
+  await casa.locator('#input').fill('cosa sono?');
+  await casa.evaluate(() => {
+    const I = window.SN_IMMAGINI_CHAT;
+    const vero = I.perLaChat;
+    I.perLaChat = async (...a) => { await new Promise((ok) => setTimeout(ok, 1500)); return vero(...a); };
+  });
+  await casa.evaluate((b64) => {
+    const byte = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    for (let i = 0; i < 2; i++) document.getElementById('inputForm').dispatchEvent(new CustomEvent('filo:paste-image', { bubbles: true, cancelable: true, detail: { blob: new Blob([byte], { type: 'image/png' }) } }));
+  }, grande);
+  await casa.locator('#input').press('Enter');
+  await casa.locator('#input').press('Enter');
+  await new Promise((r) => setTimeout(r, 6000));
+  const calls = await app.evaluate(() => globalThis.__chatFinta_calls.length);
+  console.log('HOME DOPPIO', calls, await casa.locator('.dash-bubble-user').count());
+  await expect(casa.locator('.dash-bubble-user')).toHaveCount(1);
+});
+
 test('carte: testo già scritto resta, e il riferimento sopravvive alla ricarica della home', async ({ app }) => {
   test.setTimeout(60_000);
   let casa = await laHome(app);
