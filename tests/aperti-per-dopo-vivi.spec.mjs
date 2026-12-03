@@ -98,6 +98,7 @@ test('con la lista in un\'altra finestra: una pagina tolta, rimessa, riaperta o 
   await expect(scheda(la, 'a')).toHaveCount(0, { timeout: 5000 });
   await expect(la.locator('#openTolte')).toBeVisible();
   await expect(la.locator('#openTolte')).toHaveText('Tolte di recente');
+  await la.screenshot({ path: 'tests/.shots/aperti-per-dopo-lista-con-tolte.png' });
 
   // «Annulla» qui: torna di là, al suo posto.
   await qui.locator('.home-annulla-btn').click();
