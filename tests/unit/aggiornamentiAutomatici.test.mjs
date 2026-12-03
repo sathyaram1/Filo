@@ -202,7 +202,7 @@ perOgniSistema('spento a sessione aperta: quello già scaricato non si installa 
   await calma();
   assert.equal(u.autoInstallOnAppQuit, s.allaChiusura);
   assert.equal(u.scaricamenti, 1, 'una versione già scaricata non si riscarica');
-  assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, pronta(s));
+  assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, prontaChiesta(s));
 });
 
 perOgniSistema('spento a metà dello scaricamento dell\'avvio, «Installa» la installa davvero', async (s) => {
