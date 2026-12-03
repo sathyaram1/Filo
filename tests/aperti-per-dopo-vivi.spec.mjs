@@ -108,12 +108,14 @@ test('con la lista in un\'altra finestra: una pagina tolta, rimessa, riaperta o 
   await scheda(qui, 'b').click();
   await expect(scheda(la, 'b')).toHaveCount(0, { timeout: 5000 });
 
-  // Salvata da una scheda di questa finestra: compare di là.
+  // Salvata con Alt+S da una scheda di questa finestra: compare di là.
   const nuova = testServer.html('<!doctype html><title>Sentiero del Cucco</title><body style="padding:40px"><p>Anello.</p></body>');
   const page = await openTab(nuova);
-  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
-  await page.locator('p').click({ button: 'right' });
-  await menuDi(page).scegli('Salva per dopo');
+  await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
+  await app.evaluate(({ BrowserWindow }, u) => {
+    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && w._filoTabs.tabs.some((t) => t.url === u));
+    globalThis.__filoShortcuts.dispatch('save-for-later', win);
+  }, nuova);
   await expect(la.locator('#grid .sn-card', { hasText: 'Sentiero del Cucco' })).toHaveCount(1, { timeout: 8000 });
   expect(await nonRicaricata(la)).toBe(true);
 
