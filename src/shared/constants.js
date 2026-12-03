@@ -3086,13 +3086,15 @@
     // #818 — l'avviso prima che i crediti finiscano: quando la proiezione dice che durano al più `giorni`, o il saldo
     // scende sotto `percento` dei crediti d'ingresso. Le soglie sono ipotesi della spec: si cambiano da qui.
     avvisoCrediti: { attivo: true, giorni: 2, percento: 10 },
-    // Suoneria del timer: suono riprodotto alla scadenza finché l'utente non
-    // preme "Ferma". Generato via WebAudio API (nessun file audio esterno).
-    // Valori: 'default' | 'gentle' | 'urgent' | 'chime'
-    timerRingtone: 'default',
+    // Suoneria di timer e sveglie, un id di SN_SOUNDS. Di serie una calda, che richiama un oggetto (#1267): chi
+    // ne ha salvata una la tiene, perché il valore salvato vince su questo.
+    timerRingtone: 'bell',
     // Volume della suoneria in percentuale (0-100): una sveglia al mattino e un
     // timer in cucina non vogliono la stessa voce. A 0 resta muta di proposito.
     timerRingtoneVolume: 100,
+    // #1267 — la suoneria suona `minuti`, poi un bip al minuto per `bipMinuti`, poi tace (l'avviso nella home resta).
+    // Limiti e fasi in src/shared/suoneriaTempi.js.
+    suoneriaDurata: { minuti: 10, bipMinuti: 60 },
   };
 
   // Tetto dello stile dell'agente, in caratteri visibili: oltre non si salva e
