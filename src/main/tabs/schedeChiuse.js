@@ -139,4 +139,4 @@ function crea({ tetto = TETTO } = {}) {
   };
 }
 
-module.exports = { crea, daRicordare, daArchivio, TETTO };
+module.exports = { crea, daRicordare, daArchivio, posto, segnoTornata, TETTO };
