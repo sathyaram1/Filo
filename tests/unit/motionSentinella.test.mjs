@@ -143,6 +143,7 @@ export function animazioniInfinite(css) {
 // Col movimento ridotto del sistema un indicatore d'attesa rallenta, non si ferma; e la durata che prende lì
 // resta da indicatore, se no a --sn-motion 0 si fermerebbe lo stesso: [{ riga, selettore, dichiarazione }].
 export function attesaFermataNelRidotto(css) {
+  if (!/prefers-reduced-motion/.test(css)) return [];
   const pulito = senzaCommentiCss(css);
   const sel = (s) => s.split(',').map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean);
   const regole = [...pulito.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ da: m.index + m[1].length - m[1].trimStart().length, selettori: sel(m[1]), corpo: m[2] }));
