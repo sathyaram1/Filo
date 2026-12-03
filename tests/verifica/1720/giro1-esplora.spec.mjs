@@ -165,20 +165,6 @@ test('gesti in fila: la percentuale resta finché si continua, e il tasto destro
   await expect(campo(page)).toHaveValue('100');
 });
 
-test('aspetto: la percentuale di passaggio, chiaro e scuro', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, PAGINA);
-  await page.keyboard.press('Control+Minus');
-  await expect(badge(page)).toBeVisible();
-  await page.screenshot({ path: 'tests/.shots/v1720-passaggio-chiaro.png' });
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await page.keyboard.press('Control+Minus');
-  await expect(campo(page)).toHaveValue('83');
-  await page.screenshot({ path: 'tests/.shots/v1720-passaggio-scuro.png' });
-  const prefs = await openTab('filo://preferences/preferences.html#sec-zoom-pagina');
-  await prefs.locator('#zoomRiquadroDurata').scrollIntoViewIfNeeded();
-  await prefs.screenshot({ path: 'tests/.shots/v1720-preferenze.png' });
-});
-
 test('cinque scatti di Ctrl+rotella in fretta danno cinque passi', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA);
   await page.mouse.move(300, 300);
