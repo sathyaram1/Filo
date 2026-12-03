@@ -134,7 +134,7 @@
         applyTabColorParams(m.settings?.tabColor);
         applyNotifConfig(m.settings?.notifications);
         applyTabPreview(m.settings?.tabPreview);
-        applyRingTone(m.settings?.timerRingtone, m.settings?.timerRingtoneVolume);
+        applyRingTone(m.settings);
         // Il volume cambiato mentre suona deve sentirsi subito: senza questo si
         // sentirebbe solo alla scadenza dopo.
         refreshRinging();
