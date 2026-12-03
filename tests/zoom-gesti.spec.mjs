@@ -94,15 +94,8 @@ test('il campo segue lo zoom fatto dopo il clic: alla chiusura resta l\'ultima a
   await page.mouse.click(300, 400, { button: 'middle' });
   await expect(badge(page)).toBeVisible();
   await campo(page).click();
-  await app.evaluate(({ webContents }) => {
-    globalThis.__bi = [];
-    for (const wc of webContents.getAllWebContents()) wc.on('before-input-event', (_e, i) => globalThis.__bi.push(`${i.type} ${i.key} ${i.control}`));
-  });
   await page.keyboard.press('Control+Equal');
   await page.keyboard.press('Control+Equal');
-  await page.waitForTimeout(500);
-  console.log('BI', await app.evaluate(() => globalThis.__bi));
-  console.log('PERC', await percentuale(app, page), await campo(page).inputValue());
   await expect(campo(page)).toHaveValue('120');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(300);
