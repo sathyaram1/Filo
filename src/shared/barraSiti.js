@@ -128,7 +128,7 @@
         nuova = voceValida({ id: nuovoId(), tipo: 'sito', url, nome: m.nome, icona: m.icona });
       }
       if (!nuova) return errore(voci, 'voce non valida');
-      if (voci.length >= MAX_VOCI) return errore(voci, `la barra ha già ${voci.length} voci, il massimo è ${MAX_VOCI}: togline una prima`);
+      if (voci.length >= MAX_VOCI) return errore(voci, `hai già ${voci.length} collegamenti, il massimo è ${MAX_VOCI}: eliminane uno prima`);
       const rif = m.prima ? (voci.find((v) => v.id === m.prima) || trova(voci, m.prima)) : null;
       const dove = rif ? voci.indexOf(rif) : -1;
       const dopo = voci.slice();
