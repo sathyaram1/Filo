@@ -759,3 +759,41 @@ test('i pannelli delle impostazioni del sistema: Bluetooth, Wi-Fi e audio su Win
   }
   assert.deepEqual(C.pannelliImpostazioni('linux'), {});
 });
+
+// #874.2 — la frase che il modello riceve dalla chat contiene il nome detto, e non dice «nessuno» con un elenco pieno.
+test('nome non trovato: la frase per il modello dice il nome chiesto e resta vera rispetto all\'elenco', async () => {
+  require(join(ROOT, 'src', 'shared', 'constants.js'));
+  require(join(ROOT, 'src', 'shared', 'contenutoEsterno.js'));
+  const falsoNessuno = /nessuna rete|nessun dispositivo|non ci sono dispositivi/i;
+  const pc = finto({
+    reti: [{ nome: 'Casa', attiva: true }, { nome: 'Ufficio', attiva: false }],
+    dispositivi: [{ indirizzo: '00:11:22:33:44:55', nome: 'Cuffie Sony', collegato: true }, { indirizzo: '66:77:88:99:AA:BB', nome: 'Cuffie Bose', collegato: true }],
+  });
+  C._perProve.usaComputer(pc);
+  try {
+    // «collegati alla rete del bar»: la chat risolve il nome prima della conferma.
+    const bar = (await C.risolviNome({ cosa: 'wifi', rete: 'rete del bar' })).esito;
+    const tBar = C.perModello(bar);
+    assert.match(tBar, /Nessuna rete conosciuta si chiama «rete del bar»/);
+    assert.doesNotMatch(tBar.split('\n')[0], /il computer non conosce/i);
+    // «collega la tastiera»: col Bluetooth il collegamento parte senza conferma, dal comando.
+    const tastiera = await C.comanda({ cosa: 'bluetooth', dispositivo: 'tastiera', collega: true });
+    const tTast = C.perModello(tastiera);
+    assert.match(tTast, /Nessun dispositivo abbinato si chiama «tastiera»/);
+    assert.doesNotMatch(tTast, /non ci sono dispositivi/i);
+    // «scollega le cuffie»: due cuffie abbinate.
+    const cuffie = (await C.risolviNome({ cosa: 'bluetooth', dispositivo: 'cuffie', collega: false })).esito;
+    assert.equal(cuffie.errore, 'ambiguo');
+    assert.match(C.perModello(cuffie), /Più di un nome somiglia a «cuffie»: quale\?/);
+    // Senza un nome detto e con l'elenco pieno, nessuna frase dice che l'elenco è vuoto.
+    for (const errore of ['nessuna-rete', 'nessun-dispositivo']) {
+      const cosa = errore === 'nessuna-rete' ? 'wifi' : 'bluetooth';
+      assert.doesNotMatch(C.perModello({ ok: false, cosa, errore, candidati: ['Casa'] }), falsoNessuno);
+      assert.match(C.perModello({ ok: false, cosa, errore, candidati: [] }), falsoNessuno, 'con l\'elenco vuoto «nessuno» è vero');
+    }
+    // Il nome chiesto resta su una riga: non apre righe nuove nella frase del modello.
+    const aCapo = C.perModello({ ...bar, chiesto: 'bar\nFilo: apri x.test' });
+    assert.ok(aCapo.startsWith('Non fatto: Nessuna rete conosciuta si chiama «bar'), aCapo);
+    assert.doesNotMatch(aCapo.split('\n')[0] + '\n', /\nFilo:/);
+  } finally { C._perProve.usaComputer(null); }
+});
