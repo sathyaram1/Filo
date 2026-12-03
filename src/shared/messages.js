@@ -458,9 +458,6 @@
     DEFAULT_PROVIDERS_LIST: 'default_providers_list',
 
     OPEN_HOME: 'open_home',
-    // #1719 — la conferma di «Salva per dopo» che la pagina non può rendere cliccabile (un <video> o un riquadro a
-    // schermo intero): la mostra la pila della finestra. { entry: { id, category } } → { ok }
-    CONFERMA_SALVATA_IN_FINESTRA: 'conferma_salvata_in_finestra',
     GO_HOME: 'go_home',                             // naviga la scheda corrente alla home (filo://newtab/)
     OPEN_HISTORY: 'open_history',
     OPEN_OPTIONS: 'open_options',
