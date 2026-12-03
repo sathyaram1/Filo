@@ -331,7 +331,16 @@
     };
     // #906 — i giudici fermi: la carta dice uno stato del server e se ne va da sola quando il server lo azzera.
     if (tipo === 'giudici-fermi') return { ...carta, secondaria: null, togli: null, etichettaTogli: null };
-    return n.action && n.action.tipo === 'aggiornamento-disponibile' ? cartaAggiornamento(n, carta, chiudi) : carta;
+    return n.action && n.action.tipo === 'aggiornamento-disponibile' ? cartaAggiornamento(n, carta, chiudi, annulla) : carta;
+  }
+  async function annullaAggiornamento(b) {
+    if (b) b.disabled = true;
+    const r = await d.send({ type: MSG.FILO_ANNULLA_AGGIORNAMENTO });
+    if (!r || r.ok === false) {
+      if (b) b.disabled = false;
+      avvisoErrore((r && r.error) || 'L’aggiornamento non si è fermato', 'aggiornamento_non_annullato');
+    }
+    d.refreshLive();
   }
   // #786 — la versione nuova che aspetta il «Installa» dell'utente; cosa le sta succedendo lo dice il main.
   function cartaAggiornamento(n, carta, chiudi) {
