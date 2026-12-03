@@ -1260,8 +1260,9 @@
     return global.SN_FILO_UI?.ospite?.() || { dentro: document.documentElement, strato: false, inerte: false };
   }
   function sopraLoSchermoIntero(host) {
-    const { dentro, strato } = ospite();
+    const { dentro, strato, inerte } = ospite();
     if (host.parentNode !== dentro) dentro.appendChild(host);
+    host.classList.toggle('sn-toasts-sopra-lettore', !!inerte);
     try {
       if (strato) {
         if (!host.hasAttribute('popover')) host.setAttribute('popover', 'manual');
