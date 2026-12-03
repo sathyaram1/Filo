@@ -31,6 +31,7 @@
         { testo: 'La carta dell\'Editor nella home mostra subito i documenti nuovi o cambiati, anche quando la home resta davanti o aperta accanto all\'Editor.', segnalazione: 2820 },
         { testo: 'Dopo aver riaperto Filo, se in una scheda tornata com\'era vai su un\'altra pagina, quella pagina non riparte più a metà e la pulizia delle schede non la crede letta fin lì.', segnalazione: 349 },
         { testo: 'Lo zoom dato a un sito passa subito anche alle altre schede aperte su quel sito, invece di arrivarci di colpo al primo collegamento. «Annulla» sulla riga dello zoom nella home funziona anche col sito già chiuso.', segnalazione: 2815 },
+        { testo: 'Il menu del tasto destro non si chiude più da solo mentre la pagina finisce di scorrere per conto suo, per esempio nella home subito dopo aver chiuso il «+»: si chiude quando scorri tu.', segnalazione: 2798 },
       ],
     },
     {

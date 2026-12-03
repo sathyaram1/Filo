@@ -468,7 +468,8 @@ test.describe('il menu nello strato', () => {
     }
   });
 
-  test('la pagina che scorre da tastiera o da sola chiude il menu normale, quello di una selezione resta', async ({ app, openTab, testServer }) => {
+  // La pagina che scorre da sola, senza un gesto dell'utente, non lo chiude (#2798.1): l'utente non ha fatto niente.
+  test('la pagina che scorre da tastiera o con la rotella chiude il menu normale, da sola no; quello di una selezione resta', async ({ app, openTab, testServer }) => {
     const inCima = (page) => expect.poll(() => page.evaluate(() => new Promise((ok) => {
       window.scrollTo({ top: 0, behavior: 'instant' });
       setTimeout(() => ok(window.scrollY), 250);
@@ -487,6 +488,10 @@ test.describe('il menu nello strato', () => {
     await page.locator('#link').click({ button: 'right' });
     await apertoNelloStrato(app, page);
     await page.evaluate(() => window.scrollBy(0, 200));
+    await page.waitForTimeout(500);
+    expect((await statoDelloStrato(app)).aperto, 'la pagina che scorre da sola non chiude il menu').toBe(true);
+    await page.mouse.move(900, 500);
+    await page.mouse.wheel(0, 200);
     await chiusoLoStrato(app);
 
     await inCima(page);

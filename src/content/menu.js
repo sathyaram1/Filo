@@ -480,15 +480,21 @@
 
   // L'evento «scroll» arriva al fotogramma dopo lo scorrimento: quello di uno scorrimento finito prima dell'apertura (la
   // pagina portata sotto il puntatore appena prima del tasto destro) non sposta niente sotto il menu, e non lo chiude (#2452).
+  // Conta solo lo scorrimento che l'utente fa a menu aperto: quello che Filo o la pagina finiscono da soli (la colonna
+  // che sale dopo il «+», la chat che segue la risposta) non ha un gesto davanti, e il menu resta; premere una voce non
+  // è un gesto di scorrimento (#2798.1). Quale gesto conta lo dice src/content/gestoDiScorrimento.js.
   function fotoDelloScorrimento(x, y) {
+    const gesti = global.SN_SCORRIMENTO_DA_GESTO;
     const posa = (n) => (n && n.nodeType === 1 ? `${n.scrollLeft},${n.scrollTop}` : `${global.scrollX},${global.scrollY}`);
     const foto = new Map([[document, posa(document)]]);
+    const scattata = performance.now();
     try {
       for (let n = document.elementFromPoint(x, y); n; n = n.parentElement) foto.set(n, posa(n));
     } catch (_) {}
     return function scorsoDopo(e) {
       const t = e && e.target;
       const chi = t && t.nodeType === 1 && t !== document.documentElement && t !== document.scrollingElement ? t : document;
+      if (gesti && !gesti.daGesto(chi, scattata)) return false;
       return !foto.has(chi) || foto.get(chi) !== posa(chi);
     };
   }

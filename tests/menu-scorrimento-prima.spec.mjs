@@ -20,6 +20,11 @@ const SCORRI_AL_PROSSIMO_MENU = `(() => {
   SN_MENU.open = (o) => { SN_MENU.open = apri; window.scrollTo({ top: 400, behavior: 'instant' }); return apri(o); };
   return true;
 })()`;
+// Lo scorrimento dell'utente ha un gesto davanti (#2798.1): la rotella vera, lontano dal menu aperto in 300, 300.
+const scorriDaUtente = async (page) => {
+  await page.mouse.move(900, 500);
+  await page.mouse.wheel(0, 200);
+};
 
 test('una pagina di Filo appena scorsa: il menu aperto resta, e si chiude allo scorrimento dopo', async ({ openTab }) => {
   const page = await openTab('filo://preferences/preferences.html');
@@ -32,7 +37,12 @@ test('una pagina di Filo appena scorsa: il menu aperto resta, e si chiude allo s
   await expect(menu.voce(VOCE).first()).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 
+  // La pagina che scorre da sola, senza un gesto dell'utente, lo lascia aperto (#2798.1).
   await page.evaluate(() => window.scrollBy({ top: 200, behavior: 'instant' }));
+  await fotogrammi(page);
+  await expect(menu.voce(VOCE).first()).toBeVisible();
+
+  await scorriDaUtente(page);
   await expect(menu.principale).toHaveCount(0);
 });
 
@@ -58,7 +68,7 @@ test('il menu di Rinomina appena aperto su una pagina scorsa resta, e si chiude 
   await expect(menu.voce(VOCE).first()).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 
-  await page.evaluate(() => window.scrollBy({ top: 200, behavior: 'instant' }));
+  await scorriDaUtente(page);
   await expect(menu.principale).toHaveCount(0);
 });
 
@@ -84,6 +94,11 @@ test.describe('nello strato', () => {
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 
     await page.evaluate(() => window.scrollBy({ top: 200, behavior: 'instant' }));
+    await fotogrammi(page);
+    expect((await statoDelloStrato(app)).aperto, 'la pagina che scorre da sola non chiude il menu (#2798.1)').toBe(true);
+
+    await page.mouse.move(900, 500);
+    await page.mouse.wheel(0, 200);
     await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
   });
 });
