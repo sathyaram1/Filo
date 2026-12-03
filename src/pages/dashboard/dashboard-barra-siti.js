@@ -163,22 +163,23 @@
     if (t.includes('Files')) return Array.from(dt.items || []).every((i) => i.kind === 'file' && !/^image\//i.test(i.type || ''));
     return t.includes('text/uri-list');
   }
-  // → il primo collegamento aggiunto, o null.
-  async function aggiungiDa(dt) {
+  // `cella`: il posto della griglia in cui è stato lasciato (il primo, se sono più programmi). → il primo collegamento
+  // aggiunto, o null.
+  async function aggiungiDa(dt, cella) {
     if (tipi(dt).includes('Files')) {
       const leggi = global.filo && global.filo.percorsoDelFile;
       const percorsi = Array.from(dt.files || []).map((f) => (leggi ? leggi(f) : '')).filter(Boolean);
       if (!percorsi.length) { avviso('Non riesco a leggere da dove viene questo file'); return null; }
       let primo = null;
       for (const percorso of percorsi) {
-        const r = await muovi({ tipo: 'aggiungi', percorso });
+        const r = await muovi({ tipo: 'aggiungi', percorso, ...(primo ? {} : nelPosto(cella)) });
         if (!primo && r && r.ok && r.voce && !r.gia) primo = r.voce;
       }
       return primo;
     }
     const url = global.SN_INDIRIZZI_TRASCINATI.primo(dt.getData('text/uri-list'));
     if (!url) return null;
-    const r = await muovi({ tipo: 'aggiungi', url });
+    const r = await muovi({ tipo: 'aggiungi', url, ...nelPosto(cella) });
     return r && r.ok && r.voce && !r.gia ? r.voce : null;
   }
 
