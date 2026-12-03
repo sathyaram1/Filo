@@ -424,6 +424,13 @@ test('#2711 tanti collegamenti: quelli che non stanno nella griglia sono tutti n
   await collegamento(page, 'Sito 1').dragTo(page.locator('#input'));
   await expect(page.locator('#input')).toHaveValue(/https:\/\/sito1\.example\.org\//);
   await expect(collegamento(page, 'Sito 1')).toHaveCount(1);
+
+  // A griglia piena un sito nuovo va nel «+» chiuso: l'avviso dice dove, o il gesto sembrerebbe non riuscito.
+  await page.locator('#altroPiu').click({ button: 'right' });
+  await menuDi(page).scegli('Aggiungi sito');
+  await page.locator('.dash-collegamento-campo input').fill('youtube.com');
+  await page.locator('.dash-collegamento-campo input').press('Enter');
+  await expect(page.locator('#dashFlash')).toContainText('youtube.com è nel «+»');
 });
 
 // Un file vero del disco, lasciato sulla griglia come lo lascia il desktop: il File arriva da un campo di scelta (lo
