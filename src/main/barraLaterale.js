@@ -1026,7 +1026,7 @@ class BarraLaterale {
     this._nascondiSuggerimento();
     this._ferma('uscita');
     this.dentro = true;
-    this._apriMenu(voci, b.x + numero(d.x, 0, 10000), b.y + numero(d.y, 0, 10000), scegli);
+    this._apriMenu(voci, b.x + numero(d.x, 0, 10000), b.y + numero(d.y, 0, 10000), scegli, riposo);
   }
 
   // Tasto destro sulla linguetta nella fila delle schede: le stesse scelte della striscia (coordinate della finestra).
@@ -1034,13 +1034,14 @@ class BarraLaterale {
     if (!this.win || this.win.isDestroyed()) return;
     const d = dati && typeof dati === 'object' ? dati : {};
     const { voci, scegli } = this._vociDelBordo();
-    this._apriMenu(voci, numero(d.x, 0, 10000), numero(d.y, 0, 10000), scegli);
+    this._apriMenu(voci, numero(d.x, 0, 10000), numero(d.y, 0, 10000), scegli, { oggetto: 'barra' });
   }
 
   // A icone come il resto del tasto destro (#2555.2): i verbi dall'elenco unico, i dati e i perché restano scritti.
-  _apriMenu(voci, x, y, scegli) {
+  // `riposo`: di cosa parla il menu, nella riga del nome ({ oggetto, di }, popup-menu.js).
+  _apriMenu(voci, x, y, scegli, riposo) {
     const { showPopupMenu } = require('./popup-menu');
-    showPopupMenu(this.win, [{ type: 'griglia' }, ...voci], x, y, (scelta) => {
+    showPopupMenu(this.win, [{ type: 'griglia', ...riposo }, ...voci], x, y, (scelta) => {
       const s = testo(scelta);
       if (s.startsWith('@action:')) { try { scegli(s.slice(8)); } catch (_) {} }
     });
