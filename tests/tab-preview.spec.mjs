@@ -190,13 +190,11 @@ test('dalle Preferenze l\'anteprima si spegne e torna il suggerimento col titolo
   expect((await carta(app)).foto).toBeNull();
 });
 
-// Chi la conserva: le foto, le schede chiuse per il loro gettone, e quelle che la carta tiene già decodificate.
+// Le foto in memoria: quelle delle schede aperte e quelle delle chiuse, tenute per il loro gettone in chat.
 async function memoria(app) {
-  return app.evaluate(async ({ BrowserWindow }) => {
+  return app.evaluate(({ BrowserWindow }) => {
     const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
-    const c = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.webContents.getURL() === 'filo://shell/anteprima.html');
-    const nellaCarta = c ? await c.webContents.executeJavaScript('document.querySelectorAll("#foto img").length') : 0;
-    return { foto: t.anteprime.tutte().length, chiuse: t.anteprime.chiuse ? t.anteprime.chiuse.size : 0, nellaCarta };
+    return { foto: t.anteprime.tutte().length, chiuse: t.anteprime.chiuse ? t.anteprime.chiuse.size : 0 };
   });
 }
 
