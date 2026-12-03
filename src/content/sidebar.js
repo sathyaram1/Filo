@@ -333,6 +333,7 @@
       }
       testoDiAltri = false;
       ta.value = '';
+      adattaCasella(form, ta);
       if (gettoni) gettoni.svuota();
       allegati = { immagini: [], riferimenti: [] };
       disegnaAllegati();
