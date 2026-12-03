@@ -928,20 +928,30 @@
     b.dataset.id = v.id;
     if (v.tolta) b.dataset.tolta = '1';
     if (v.tasto) b.dataset.tasto = '1';
-    const ic = icona(v.icona, 20);
+    const coll = v.collegamento || null;
+    let ic;
+    if (coll) {
+      b.dataset.collegamento = coll.tipo;
+      ic = el('span', 'dash-carta-ico dash-collegamento-icona');
+      ic.setAttribute('aria-hidden', 'true');
+      Coll().iconaIn(coll, ic);
+    } else ic = icona(v.icona, 20);
     b.appendChild(ic);
     b.appendChild(el('span', 'dash-altro-nome', v.titolo));
     const l = v.tasto || v.url ? letteraDi(v.id) : null;
     const uso = v.tasto ? etichettaUso(v) : v.url ? `Apri ${v.titolo}` : rimettiNome(v);
-    b.title = l ? `${uso} · ${l.lettera}${l.lettera}` : uso;
+    // Un collegamento dice dove porta: il suo indirizzo, o il programma che parte.
+    b.title = coll ? `${coll.nome}\n${coll.tipo === 'app' ? coll.percorso : coll.url}` : l ? `${uso} · ${l.lettera}${l.lettera}` : uso;
     b.setAttribute('aria-label', v.titolo);
     const rimetti = () => rimettiDefault(v);
     b.addEventListener('click', () => {
       contaGesto('carta_home', { carta: v.id, colonna: 'altro', come: 'clic' });
-      if (v.tasto) usaTasto(v.id, b);
+      if (coll) Coll().apri(coll);
+      else if (v.tasto) usaTasto(v.id, b);
       else if (v.url) apri(v.url);
       else rimetti();
     });
+    if (coll) b.addEventListener('auxclick', (e) => { if (e.button === 1) Coll().apri(coll); });
     b.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       contaGesto('carta_home', { carta: v.id, colonna: 'altro', come: 'tasto_destro' });
