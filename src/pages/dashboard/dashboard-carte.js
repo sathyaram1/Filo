@@ -1398,7 +1398,7 @@
     if (!Coll()) return [];
     return [{
       etichetta: 'Aggiungi sito…',
-      fai: () => Coll().chiediSito(ancora).then((v) => { if (v && cella != null) muovi({ tipo: 'sposta', carta: Coll().idGriglia(v), cella }); }),
+      fai: () => Coll().chiediSito(ancora, cella),
     }];
   }
   function agganciaAltro() {
