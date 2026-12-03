@@ -233,11 +233,12 @@ const RIQUADRO_DEL_SITO = `<!doctype html><html><head><meta charset="utf-8"><tit
 <style>html,body{margin:0;height:100%}iframe{position:absolute;left:0;top:0;width:600px;height:500px;border:0}</style></head>
 <body><iframe id="r"></iframe>
 <script>const r=document.getElementById('r');const d=r.contentDocument;d.open();d.write('<body style="margin:0;height:480px"><p>testo del riquadro</p></body>');d.close();
-const w=r.contentWindow;
+const w=r.contentWindow;window.__rotelle=0;
 for (const t of ['pointerdown','pointerup']) w.addEventListener(t, e => e.preventDefault(), true);
-for (const t of ['mousedown','wheel','pointerover']) w.addEventListener(t, e => e.stopImmediatePropagation(), { capture: true, passive: true });</script>
+w.addEventListener('wheel', () => { window.__rotelle++; }, { capture: true, passive: true });</script>
 </body></html>`;
 
+// Il puntatore parte già dentro il riquadro (in alto a sinistra): non ci «entra» mai dalla pagina.
 test('in un riquadro riempito dalla pagina che ascolta prima di Filo, rotella premuta e Ctrl+rotella funzionano', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, RIQUADRO_DEL_SITO);
   await page.mouse.move(300, 300);
@@ -247,14 +248,8 @@ test('in un riquadro riempito dalla pagina che ascolta prima di Filo, rotella pr
   await expect(badge(page)).toHaveCount(0);
 
   await page.waitForTimeout(1200);
-  await app.evaluate(({ webContents }) => {
-    globalThis.__zc = [];
-    for (const wc of webContents.getAllWebContents()) wc.on('zoom-changed', (_e, d) => globalThis.__zc.push(d + ' ' + wc.getURL()));
-  });
-  await ctrlRotella(page, 300, 300, -100);
-  await page.waitForTimeout(1000);
-  console.log('ZC', await app.evaluate(() => globalThis.__zc));
   await ctrlRotella(page, 300, 300, -100, () => expect.poll(() => percentuale(app, page)).toBe(110));
+  expect(await page.evaluate(() => window.__rotelle)).toBe(1);
 });
 
 // ── #1286 ──────────────────────────────────────────────────────────────────
