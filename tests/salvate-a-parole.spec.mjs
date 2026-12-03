@@ -191,13 +191,11 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
   try {
     await modelloFinto(app, [
       { toolCalls: [{ id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
+      // Togliere parla da sé (la riga col suo «Annulla»): il turno si chiude senza richiamare il modello.
       { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
-      { text: 'Tolta.' },
       { toolCalls: [{ id: 't2', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p1' }) }] },
-      { text: 'Tolta anche la carbonara.' },
       { toolCalls: [{ id: 's2', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'carbonara', tolte: 'true' }) }] },
       { toolCalls: [{ id: 't3', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p1', rimetti: true }) }] },
-      { text: 'Rimessa.' },
     ]);
     const page = await home(app);
     await chiedi(page, 'togli dalle pagine salvate quella del campeggio');
