@@ -181,6 +181,24 @@ async function eseguiAzioneFilo(action, {
     // I modelli piccoli a volte mandano "true" come stringa.
     action.tieni = action.tieni === true || /^(true|1|si|sì|yes)$/i.test(String(action.tieni ?? ''));
   }
+  // #845.1 — il popup nomina la pagina che si toglie (o si rimette) col titolo che ha in elenco.
+  if (type === 'TOGLI_SALVATA') {
+    action.rimetti = action.rimetti === true || /^(true|1|si|sì|yes)$/i.test(String(action.rimetti ?? ''));
+    let voce = null;
+    try {
+      const elenco = action.rimetti ? await SavedPages.listaTolte() : await SavedPages.list();
+      voce = elenco.find((p) => p && p.id === String(action.id ?? '').trim()) || null;
+    } catch (_) {}
+    if (!voce) return { executed: false, kept: true, output: { [action.rimetti ? 'rimessa' : 'tolta']: false, trovata: false } };
+    action._titolo = voce.title || '';
+  }
+  // Un link salvato per dopo dalla chat (#845.1): «example.com» si completa come per NAVIGA, prima che la porta delle
+  // uscite giudichi l'indirizzo che resterà in elenco.
+  if (type === 'SALVA_PER_DOPO' && String(action.url ?? '').trim()) {
+    const scritto = String(action.url).trim();
+    action.url = /^[a-z][a-z0-9+.-]*:/i.test(scritto) ? scritto : (globalThis.SN_URL_NAV?.normalizeUrl?.(scritto) || scritto);
+    action._titolo = String(action.titolo || '').trim() || action.url;
+  }
 
   // #884 — una scheda chiusa si riapre con l'indirizzo dell'archivio, mai con uno scritto dal modello: il popup la nomina.
   // Senza id è l'ultima chiusa, la stessa di Ctrl+Shift+T (#2371).
