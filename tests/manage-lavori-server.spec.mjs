@@ -236,8 +236,8 @@ test('#2036.1: coi lavori server spenti il segno di fermo rimasto non copre la s
   await page.evaluate(() => window.__mgTest.whenReady());
   await stubAutomazioni(page, { lavoriServer: true });
   await page.evaluate(() => window.__mgTest.loadAutoMode());
-  const fermo = fb({ _id: 'srv-9', seq: 1906, status: 'revision_security', branch: 'worker/srv-9-20261101T090000Z',
-    restaLocale: { motivi: ['ramo non pulito'], ruolo: 'secaudit', atMs: Date.parse('2026-11-01T12:00:00Z') } });
+  const fermo = fb({ _id: 'srv-9', seq: 1906, status: 'revision_security', branch: 'worker/srv-9-20261101T090000Z' });
+  await stubLocali(page, { 'srv-9': { motivi: ['ramo non pulito'], ruolo: 'secaudit', atMs: Date.parse('2026-11-01T12:00:00Z') } });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [fermo]);
   await page.evaluate(() => window.__mgTest.setTab('queue'));
   const scheda = page.locator('.mg-item[data-id="srv-9"]');
