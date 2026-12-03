@@ -126,6 +126,10 @@ class AvvisiSopraPagina {
     this.altezza = 0;
     this.larghezza = 0;
     this.riserve = new WeakMap();
+    this.zone = new WeakMap();
+    this.sopraVista = false;
+    this.nascosta = false;
+    this.pausaInviata = 'false:false';
     this.suggerimento = false;
     this.vuoto = new VuotoDellaVista({
       vista: () => this.vista,
