@@ -88,7 +88,7 @@ test('«non installare l\'aggiornamento» a parole fa lo stesso di «Annulla»',
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const home = await trovaHome(app);
   await installaPoiAnnulla(app, home, async () => {
-    const r = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'INSTALLA_AGGIORNAMENTO', annulla: true }, { sender: null }));
+    const r = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'INSTALLA_AGGIORNAMENTO', operazione: 'annulla' }, { sender: null }));
     expect(r.executed).toBe(true);
     expect(r.output.frase).toContain('9.9.9');
   });
