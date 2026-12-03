@@ -265,16 +265,20 @@ async function saveForLater(win, tab, { attendiConferma = true, raffica = false 
   let entry = null;
   try { entry = await salvaPerDopo(win, tab, { raffica }); } finally { salvataggiInCorso.delete(tab.id); }
   if (entry === AVANTI) {
+    // La coda esiste finché la catena gira: chi arriva intanto ci si mette, e la catena lo consuma.
+    const capo = !rafficaInCoda.has(win);
+    if (capo) rafficaInCoda.set(win, 0);
     passate.add(tab.id);
     let chiusa = false;
     try { chiusa = await quandoChiusa(win, tab); } finally { passate.delete(tab.id); }
-    if (!chiusa) { rafficaInCoda.delete(win); return true; }
-    await dispatchOra('save-for-later', win);
+    if (chiusa) await dispatchOra('save-for-later', win);
+    if (!capo) return true;
     // Gli Alt+S arrivati mentre si chiudeva: uno per volta, ognuno sulla scheda davanti in quel momento.
-    while ((rafficaInCoda.get(win) || 0) > 0) {
+    while (chiusa && (rafficaInCoda.get(win) || 0) > 0) {
       rafficaInCoda.set(win, rafficaInCoda.get(win) - 1);
       await dispatchOra('save-for-later', win);
     }
+    rafficaInCoda.delete(win);
     return true;
   }
   if (entry && attendiConferma) await confermaSullaSchedaDavanti(win, entry);
