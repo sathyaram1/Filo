@@ -1077,11 +1077,12 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     return true;
   }
   // Quello che non entra lo si dice, tutto in un avviso: nessun file lasciato sparisce in silenzio.
-  function allegatiArrivati({ grandi = 0, rotte = 0, altri = 0 } = {}) {
+  function allegatiArrivati({ grandi = 0, rotte = 0, altri = 0, nonScaricate = 0, motivo = '' } = {}) {
     disegnaAllegati();
     const frasi = [];
     if (grandi) frasi.push(Allegati.fraseTroppoGrandi(grandi));
     if (rotte) frasi.push(Allegati.fraseIlleggibili(rotte));
+    if (nonScaricate) frasi.push(Allegati.fraseNonScaricate(nonScaricate, motivo));
     if (altri) frasi.push(Allegati.fraseNonImmaginiAiuto(altri));
     if (frasi.length) Popup?.showToast?.(frasi.join(' '));
     try { root?.querySelector('.sn-sidebar-input textarea')?.focus(); } catch (_) {}
