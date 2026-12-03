@@ -228,6 +228,12 @@ test('smista mostra: una viva riservata senza testo dice perché, non «senza ti
   assert.ok(!testo.includes('non ferma il lavoro'));
 });
 
+test('smista mostra: una viva di una sorella da decidere dice su quale figlio sta e cosa fa il doppione (#2814.2)', () => {
+  const sorella = { id: 'D-300', stato: 'aperta', titolo: 'Riepilogo sopra o sotto?', blocca: true, provvisoria: null, opzioni: [], sorella: '#2814.2' };
+  const testo = formattaFascicoloSmistamento({ domanda: { id: 'D-301', opzioni: [] }, feedback: { num: '#2814.3' }, registro: { voci: [] }, vive: [sorella], viveAltre: 0 });
+  assert.match(testo, /D-300 Riepilogo sopra o sotto\? {2}\[aperta · ferma il lavoro · sulla sorella #2814\.2: un doppione archivia il figlio di questa\]/);
+});
+
 // #1928.5: fuori dai riservati il feedback d'origine riservato arriva senza testo, e chi smista deve saperlo.
 test('smista mostra: il feedback d\'origine riservato dice che il testo non è arrivato', () => {
   const fascicolo = { domanda: { id: 'D-9', opzioni: [] }, feedback: { num: '#1928', stato: 'todo', riservato: true, nome: '', testo: '', note: '' }, registro: { voci: [] } };
