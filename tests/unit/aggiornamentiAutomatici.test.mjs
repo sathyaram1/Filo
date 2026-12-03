@@ -301,7 +301,7 @@ perOgniSistema('spento, «Installa» e Filo chiuso a metà scaricamento: al riav
       }
       dopo.finisci();
       await calma();
-      if (via === 'carta') assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, pronta(s));
+      if (via === 'carta') assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, prontaChiesta(s));
       dopo.chiudi();
       assert.equal(dopo.installata, s.allaChiusura, `${via}: dopo il riavvio la versione chiesta non si installa quando deve`);
     });
