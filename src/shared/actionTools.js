@@ -157,7 +157,7 @@
     },
     TOGLI_SALVATA: {
       via: ['scheda', 'togli_salvata'],
-      description: 'toglie una pagina da «Aperti per dopo» (va fra le tolte di recente); rimetti: la rimette in lista.',
+      description: 'toglie una pagina salvata; rimetti: la rimette.',
       properties: { id: S(), rimetti: B() }, required: ['id'],
     },
     ZOOM_PAGINA: {
