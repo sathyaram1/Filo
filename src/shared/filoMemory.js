@@ -901,6 +901,7 @@
       if (sec <= 0) return t;
       const e = { ...t, endsAt: new Date(now + sec * 1000).toISOString(), paused: false };
       delete e.ringing;
+      delete e.suonaDa;
       delete e.remainingMs;
       updated.push(e);
       return e;
