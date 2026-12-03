@@ -240,6 +240,13 @@ test('in un riquadro riempito dalla pagina che ascolta prima di Filo, rotella pr
   await expect(badge(page)).toHaveCount(0);
 
   await page.waitForTimeout(1200);
+  await app.evaluate(({ webContents }) => {
+    globalThis.__zc = [];
+    for (const wc of webContents.getAllWebContents()) wc.on('zoom-changed', (_e, d) => globalThis.__zc.push(d + ' ' + wc.getURL()));
+  });
+  await ctrlRotella(page, 300, 300, -100);
+  await page.waitForTimeout(1000);
+  console.log('ZC', await app.evaluate(() => globalThis.__zc));
   await ctrlRotella(page, 300, 300, -100, () => expect.poll(() => percentuale(app, page)).toBe(110));
 });
 
