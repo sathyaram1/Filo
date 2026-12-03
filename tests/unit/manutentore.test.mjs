@@ -735,6 +735,14 @@ test('#2823.1: priorità e doppione chiedono le schede dei soli numeri che servo
     'nessuna richiesta sfoglia il deposito');
 });
 
+test('#2823.1: l\'attesa dice chi è entrato in programma con lei', async (t) => {
+  const s = serverFinto(t, {
+    attesa: (b) => [200, { ok: true, numero: b.dati.numero, aspetta: b.dati.aspetta, programma: { entrati: [{ numero: '#20', perche: 'attesa', di: '#10' }] } }],
+  });
+  assert.equal(await M.main(['attesa', '10', '20'], CHIAVE), 0);
+  assert.match(s.out.join('\n'), /^#10 aspetta #20\.\nEntrati in programma \(1\): #20 \(lo aspetta #10\)\.$/);
+});
+
 test('#2823.1: il contesto del mattino, la chat e le novità sfogliano il deposito; la sveglia e l\'ordine guardano il programma', async (t) => {
   const s = serverFinto(t, {
     schede: schedeDelServer,
