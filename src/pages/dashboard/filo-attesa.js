@@ -343,7 +343,7 @@
       const k = motion();
       onda.amp += (onda.ampA - onda.amp) * (calmo || !k ? 1 : 0.06);
       onda.vel += (onda.velA - onda.vel) * 0.08;
-      if (!calmo && k) onda.fase += onda.vel / k;
+      onda.fase += onda.vel / lentezzaOnda();
 
       if (avv.m !== avv.a) {
         const t = avv.durata > 0 && !calmo ? Math.min(1, (ora - avv.t0) / avv.durata) : 1;
