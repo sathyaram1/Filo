@@ -980,8 +980,12 @@
       case 'tabPreview.enabled': return !(s.tabPreview && s.tabPreview.enabled === false);
       case 'tabPreview.size': return misuraAnteprima(s.tabPreview && s.tabPreview.size);
       case 'agentStyle': return String(s.agentStyle || '').trim();
-      case 'timerRingtone': return s.timerRingtone || 'default';
+      case 'timerRingtone': return s.timerRingtone || SUONERIA_DI_SERIE;
       case 'timerRingtoneVolume': return volumeSalvato(s.timerRingtoneVolume);
+      case 'suoneriaDurata.minuti': return SuoneriaTempi.durate(s).minuti;
+      case 'suoneriaDurata.bipMinuti': return SuoneriaTempi.durate(s).bipMinuti;
+      case 'notifications.breviSec': return window.SN_AVVISI.secondiPropri(notif.breviSec);
+      case 'notifications.pulsanteSec': return window.SN_AVVISI.secondiPropri(notif.pulsanteSec);
       case 'terminal.enabled': return !!(s.terminal && s.terminal.enabled === true);
       case 'schermo.guarda': return !!(s.schermo && s.schermo.guarda === true);
       case 'nomiSensati.scaricamenti': return !!(s.nomiSensati && s.nomiSensati.scaricamenti === true);
