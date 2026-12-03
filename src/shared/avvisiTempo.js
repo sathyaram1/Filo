@@ -33,6 +33,12 @@
     const n = Number(v);
     return Number.isFinite(n) && n >= 0 ? n : null;
   }
+  // Il valore di una durata propria come lo salvano le Preferenze e la chat: vuoto o storto = in proporzione.
+  const MAX_SEC = 120;
+  function secondiPropri(v) {
+    const n = propri(typeof v === 'string' ? v.replace(',', '.').trim() : v);
+    return n === null ? null : Math.min(MAX_SEC, Math.round(n * 10) / 10);
+  }
 
   function imposta(notifications) {
     if (!notifications || typeof notifications !== 'object') return;
