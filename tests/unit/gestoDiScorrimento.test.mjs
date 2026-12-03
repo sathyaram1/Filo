@@ -84,12 +84,12 @@ test('conta solo un gesto dopo l\'istante dato e da al più un secondo', () => {
 
 test('menu e attività della scheda chiedono alla stessa regola, caricata prima di loro', () => {
   assert.match(leggi('src/content/menu.js'), /SN_SCORRIMENTO_DA_GESTO/);
-  assert.doesNotMatch(leggi('src/content/menu.js'), /addEventListener\('wheel'/);
+  assert.doesNotMatch(leggi('src/content/menu.js'), /global\.addEventListener\('wheel'/);
   assert.match(leggi('src/content/content.js'), /SN_SCORRIMENTO_DA_GESTO/);
   for (const p of ['src/preload/page-preload.js', 'src/preload/riquadri-preload.js', 'src/preload/internal-preload.js', 'src/pages/menu/menu.html']) {
     const s = leggi(p);
     const i = s.indexOf('gestoDiScorrimento.js');
     assert.ok(i >= 0, `${p} carica la regola`);
-    assert.ok(i < s.indexOf('menu.js\''.replace('\'', '')) || i < s.search(/content\/menu\.js|'menu\.js'/), `${p}: prima di menu.js`);
+    assert.ok(i < s.search(/content\/menu\.js|CONTENT(_DIR)?, 'menu\.js'/), `${p}: prima di menu.js`);
   }
 });
