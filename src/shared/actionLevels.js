@@ -345,12 +345,12 @@
       const chi = op === 'aggiungi' ? (percorso ? cit(percorso, true) : sito ? cit(sito) : '') : (voce ? cit(voce) : '');
       return frase(chi ? [`${gia} `, chi] : [gia]);
     }
-    if (op === 'aggiungi' && percorso) return frase([fatto ? 'Messo nella barra dei siti il programma ' : 'Mettere nella barra dei siti il programma ', cit(percorso, true)]);
-    if (op === 'aggiungi') return frase([fatto ? 'Messo nella barra dei siti ' : 'Mettere nella barra dei siti ', ...(sito ? [cit(sito)] : ['un sito'])]);
-    const chi = voce ? [cit(voce)] : ['una voce'];
-    if (op === 'togli') return frase([fatto ? 'Tolto dalla barra dei siti ' : 'Togliere dalla barra dei siti ', ...chi]);
-    if (op === 'rinomina') return frase([fatto ? 'Rinominato nella barra dei siti ' : 'Rinominare nella barra dei siti ', ...chi, ...(a && a.nome ? [' in ', cit(corto(a.nome))] : [])]);
-    return frase([fatto ? 'Spostato nella barra dei siti ' : 'Spostare nella barra dei siti ', ...chi]);
+    if (op === 'aggiungi' && percorso) return frase([fatto ? 'Messo fra le app della home il programma ' : 'Mettere fra le app della home il programma ', cit(percorso, true)]);
+    if (op === 'aggiungi') return frase([fatto ? 'Messo fra le app della home ' : 'Mettere fra le app della home ', ...(sito ? [cit(sito)] : ['un sito'])]);
+    const chi = voce ? [cit(voce)] : ['un collegamento'];
+    if (op === 'togli') return frase([fatto ? 'Tolto dalle app della home ' : 'Togliere dalle app della home ', ...chi]);
+    if (op === 'rinomina') return frase([fatto ? 'Rinominato fra le app della home ' : 'Rinominare fra le app della home ', ...chi, ...(a && a.nome ? [' in ', cit(corto(a.nome))] : [])]);
+    return frase([fatto ? 'Spostato fra le app della home ' : 'Spostare fra le app della home ', ...chi]);
   }
 
   // Perché la cartella di CERCA_DOCUMENTI esce dal perimetro ('' se ci sta, o se si cerca nelle cartelle di sempre).
