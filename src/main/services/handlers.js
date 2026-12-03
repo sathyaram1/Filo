@@ -673,17 +673,6 @@ const AZIONI = Object.freeze(Object.assign(Object.create(null),
   require('./azioni/immagini'),
 ));
 
-async function maybeCategorizeAsync(savedEntry, pageInput) {
-  const settings = await getEffectiveSettings();
-  if (!settings.featureFlags?.categorize) return;
-  if (await Costs.isOverLimit(settings.monthlyLimitEur)) return;
-  if (!SN_CONST.canServeAction(settings, ACTIONS.CATEGORIZE)) return;
-  await require('./categoriaSalvata').categorizza(savedEntry, pageInput, {
-    settings,
-    chiedi: ({ action, payload, origin }) => handleAIRequest({ action, payload, origin, intera: true }),
-  });
-}
-
 // Registro degli handler per dominio: ogni modulo sotto handlers/ registra i suoi tipi e
 // handleMessage fa lookup e fallback; le funzioni di supporto arrivano via ctx.
 
