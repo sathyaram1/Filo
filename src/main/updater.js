@@ -483,6 +483,8 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
   // Un errore PRIMA di aver trovato un aggiornamento (rete assente) non riguarda l'utente: lo filtra l'avviso.
   au.on('error', (err) => {
     console.error('[updater] errore', err ? (err.stack || err).toString() : 'sconosciuto');
+    // Lo scaricamento fermato da «Annulla» non è un guasto: la carta è già tornata a «Installa».
+    if (stato.annullato) return;
     if (err && err.rifiutata) {
       contaAggiornamento('versione_rifiutata', String(err.rifiutata));
       stato.rifiutata = err.rifiutata;
