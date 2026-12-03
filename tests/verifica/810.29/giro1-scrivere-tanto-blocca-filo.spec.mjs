@@ -1,4 +1,4 @@
-// #810.29 giro 1, rilievo 1 — chi scrive molto codice o molti dati in una pagina non deve sentire Filo fermarsi a scatti:
+// #810.29 giro 1, porta chiusa e ri-provata nel giro 2 — chi scrive molto codice o molti dati in una pagina non deve sentire Filo fermarsi a scatti:
 // il conto di quello che ha scritto gira nel processo che muove tutta l'app.
 import { test, expect } from '../../fixtures/electron.mjs';
 
