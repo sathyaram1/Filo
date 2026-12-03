@@ -1096,61 +1096,116 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     return n;
   }
 
-  // Ogni strada passa da qui: oltre il tetto o in un formato che il modello non legge, l'immagine si ridisegna.
-  async function allegaUna(blob, nome, conti) {
-    const dataUrl = blob && Immagini ? await Immagini.perLaChat(blob) : '';
-    if (dataUrl) allegati.immagini.push({ dataUrl, nome });
-    else conti.rotte += 1;
+  const contiVuoti = (altri = 0) => ({ grandi: 0, rotte: 0, altri, nonScaricate: 0, motivo: '' });
+
+  // Ogni strada passa da qui. `voci`: [{ nome, prendi }], `prendi()` dà il Blob, o { motivo } se non si è potuto
+  // scaricare. Oltre il tetto o in un formato che il modello non legge l'immagine si ridisegna.
+  async function leggiVoce(v, conti) {
+    let preso = null;
+    try { preso = await v.prendi(); } catch (_) { preso = null; }
+    if (preso && !(preso instanceof Blob)) {
+      conti.nonScaricate += 1;
+      conti.motivo = conti.motivo || String(preso.motivo || '');
+      return '';
+    }
+    const dataUrl = preso && Immagini ? await Immagini.perLaChat(preso) : '';
+    if (!dataUrl) conti.rotte += 1;
+    return dataUrl;
   }
 
-  // Tutti i file lasciati: le immagini entrano, degli altri si dice che all'Aiuto non vanno. Torna se l'Aiuto le ha
-  // prese (anche solo per dire perché non entrano).
-  async function allega(files) {
-    const tutti = Array.from(files || []).filter(Boolean);
-    const lista = tutti.filter((f) => /^image\//i.test(f.type || ''));
-    if (!tutti.length) return false;
+  // I segnaposti compaiono subito, ogni immagine prende il suo posto quando è pronta, e quello che non entra si dice
+  // tutto in un avviso. Torna se l'Aiuto le ha prese (anche solo per dire perché non entrano).
+  async function allegaVoci(voci, conti) {
     if (versoLoStrato()) {
       const perche = chiusoPerAllegati();
       if (perche !== true) return perche;
-      const conti = { grandi: 0, rotte: 0, altri: tutti.length - lista.length };
-      const buone = lista.filter((f) => f.size <= Allegati.tettoLetturaByte);
-      conti.grandi = lista.length - buone.length;
-      return mandaAlloStrato(await lette(buone.map((f) => ({ blob: f, nome: f.name || '' })), conti), conti);
+      const lotto = nuovoLotto();
+      if (voci.length) alloStrato({ lotto, attese: voci.length });
+      for (const v of voci) {
+        const dataUrl = await leggiVoce(v, conti);
+        if (dataUrl) alloStrato({ lotto, immagini: [{ dataUrl, nome: v.nome }] });
+      }
+      alloStrato({ lotto, fine: true, ...conti });
+      return true;
     }
     const pronto = pannelloPerAllegati();
     if (!pronto) return pronto === null;
-    const conti = { grandi: 0, rotte: 0, altri: tutti.length - lista.length };
-    for (const f of lista) {
-      if (f.size > Allegati.tettoLetturaByte) { conti.grandi += 1; continue; }
-      await allegaUna(f, f.name || '', conti);
+    const posti = voci.map((v) => [v, segnaposto(v.nome)]);
+    if (posti.length) disegnaAllegati();
+    for (const [v, s] of posti) {
+      const dataUrl = await leggiVoce(v, conti);
       if (!root) return true;
+      riempi(s, dataUrl);
     }
     allegatiArrivati(conti);
     return true;
   }
 
-  // Dal main (CHAT_ALLEGA): le immagini lasciate sulla fila delle schede, sulla barra o in un riquadro, già lette.
-  async function allegaDaFuori({ immagini = [], grandi = 0, rotte = 0, altri = 0 } = {}) {
+  // Tutti i file lasciati: le immagini entrano, degli altri si dice che all'Aiuto non vanno.
+  async function allega(files) {
+    const tutti = Array.from(files || []).filter(Boolean);
+    if (!tutti.length) return false;
+    const lista = tutti.filter((f) => global.SN_TIPI_IMMAGINE?.eImmagine(f));
+    const conti = contiVuoti(tutti.length - lista.length);
+    const buone = lista.filter((f) => f.size <= Allegati.tettoLetturaByte);
+    conti.grandi = lista.length - buone.length;
+    return allegaVoci(buone.map((f) => ({ nome: f.name || '', prendi: async () => f })), conti);
+  }
+
+  // #1623.1 — un'immagine presa da una pagina: un data: si legge qui, un indirizzo lo scarica il main per conto della
+  // scheda da cui è partita.
+  function allegaDaIndirizzo({ url, nome }) {
+    const prendi = async () => {
+      if (/^data:/i.test(url)) return Immagini?.blobDa(url) || null;
+      let r = null;
+      try { r = await chrome.runtime.sendMessage({ type: MSG.IMMAGINE_TRASCINATA, url }); } catch (_) { r = null; }
+      if (r && r.ok && typeof r.dataUrl === 'string') return Immagini?.blobDa(r.dataUrl) || null;
+      return { motivo: (r && r.motivo) || '' };
+    };
+    return allegaVoci([{ nome: nome || 'immagine', prendi }], contiVuoti());
+  }
+
+  // Dal main (CHAT_ALLEGA, un lotto alla volta: prima quante sono in arrivo, poi le immagini lette), o dalla pagina
+  // sotto lo strato.
+  async function allegaDaFuori({ lotto = '', attese = 0, fine = false, immagini = [], grandi = 0, rotte = 0, altri = 0, nonScaricate = 0, motivo = '' } = {}) {
     const buone = (Array.isArray(immagini) ? immagini : []).filter((im) => im && /^data:image\//i.test(String(im.dataUrl || '')));
-    const conti = { grandi: conta(grandi), rotte: conta(rotte), altri: conta(altri) };
-    if (!buone.length && !conti.grandi && !conti.rotte && !conti.altri) return false;
+    const conti = { grandi: conta(grandi), rotte: conta(rotte), altri: conta(altri), nonScaricate: conta(nonScaricate), motivo: String(motivo || '').slice(0, 200) };
+    const n = Math.min(conta(attese), 200);
+    const lot = typeof lotto === 'string' ? lotto.slice(0, 64) : '';
+    const chiude = !!fine || !lot;
+    const nome = (im) => (typeof im.nome === 'string' ? im.nome : '');
+    if (!buone.length && !n && !conti.grandi && !conti.rotte && !conti.altri && !conti.nonScaricate && !(lot && fine)) return false;
     if (versoLoStrato()) {
       if (chiusoPerAllegati() !== true) return false;
-      const voci = buone.map((im) => ({ blob: Immagini?.blobDa(im.dataUrl), nome: typeof im.nome === 'string' ? im.nome : '' }));
-      return mandaAlloStrato(await lette(voci, conti), conti);
+      const qui = lot || nuovoLotto();
+      if (n) alloStrato({ lotto: qui, attese: n });
+      for (const im of buone) {
+        const dataUrl = await leggiVoce({ prendi: async () => Immagini?.blobDa(im.dataUrl) || null }, conti);
+        if (dataUrl) alloStrato({ lotto: qui, immagini: [{ dataUrl, nome: nome(im) }] });
+      }
+      if (chiude) alloStrato({ lotto: qui, fine: true, ...conti });
+      return true;
     }
     if (!pannelloPerAllegati()) return false;
-    for (const im of buone) {
-      await allegaUna(Immagini?.blobDa(im.dataUrl), typeof im.nome === 'string' ? im.nome : '', conti);
+    if (lot) rinnovaLotto(lot);
+    if (n && lot && !allegati.immagini.some((x) => x.lotto === lot)) for (let i = 0; i < n; i++) segnaposto('', lot);
+    const posti = buone.map((im) => [im, prendiPosto(lot, nome(im))]);
+    disegnaAllegati();
+    for (const [im, s] of posti) {
+      const dataUrl = await leggiVoce({ prendi: async () => Immagini?.blobDa(im.dataUrl) || null }, conti);
       if (!root) return true;
+      riempi(s, dataUrl);
     }
-    allegatiArrivati(conti);
+    if (chiude) {
+      if (lot) chiudiLotto(lot);
+      allegatiArrivati(conti);
+      if (aspettaInvio && !inPreparazione()) inviaQuandoPronte();
+    }
     return true;
   }
 
-  // Su un sito il pannello sta nello strato (#1509.3): le immagini si leggono qui e gli arrivano a pezzi sotto il suo
-  // tetto, coi conti di quelle che non entrano sull'ultimo, perché l'avviso le dica una volta.
-  const PEZZO_ALLO_STRATO = 6 * 1024 * 1024;
+  // Su un sito il pannello sta nello strato (#1509.3): le immagini si leggono qui e gli arrivano una per volta, sotto
+  // il suo tetto, dopo i segnaposti; i conti di quelle che non entrano viaggiano con la fine, perché l'avviso le dica una volta.
   const versoLoStrato = () => !nelloStrato && !root && !!global.SN_RIQUADRI_SOPRA && location.protocol !== 'filo:';
   // true se il pannello le può prendere; false dove Filo è spento; con l'Aiuto spento lo si dice, e valgono prese.
   function chiusoPerAllegati() {
@@ -1159,37 +1214,14 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (perche === 'aiuto') { Popup?.showToast?.(I18n.t('help_disabled')); return null; }
     return true;
   }
-  async function lette(voci, conti) {
-    const out = [];
-    for (const v of voci) {
-      const dataUrl = v.blob && Immagini ? await Immagini.perLaChat(v.blob) : '';
-      if (dataUrl) out.push({ dataUrl, nome: v.nome });
-      else conti.rotte += 1;
-    }
-    return out;
-  }
-  function mandaAlloStrato(immagini, conti) {
-    const pezzi = [[]];
-    let peso = 0;
-    for (const im of immagini) {
-      const p = im.dataUrl.length + im.nome.length;
-      if (pezzi[pezzi.length - 1].length && peso + p > PEZZO_ALLO_STRATO) { pezzi.push([]); peso = 0; }
-      pezzi[pezzi.length - 1].push(im);
-      peso += p;
-    }
-    pezzi.forEach((pezzo, i) => {
-      const ultimo = i === pezzi.length - 1;
-      const dati = { immagini: pezzo, ...(ultimo ? conti : {}) };
-      // Senza strato il pannello si apre qui, con le stesse immagini.
-      const qui = () => {
-        apri();
-        allegati.immagini.push(...pezzo);
-        allegatiArrivati(ultimo ? conti : {});
-      };
-      if (global.SN_RIQUADRI_SOPRA.apri('aiuto', { invocazione: null, allegati: dati }, qui)) facciata.attiva = true;
-      else qui();
-    });
-    return true;
+  function alloStrato(dati) {
+    // Senza strato il pannello si apre qui, con lo stesso lotto.
+    const qui = () => {
+      apri();
+      Promise.resolve(allegaDaFuori(dati)).catch(() => {});
+    };
+    if (global.SN_RIQUADRI_SOPRA.apri('aiuto', { invocazione: null, allegati: dati }, qui)) facciata.attiva = true;
+    else qui();
   }
 
   function immaginiNellaBolla(msg, immagini, riferimenti = []) {
