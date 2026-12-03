@@ -46,9 +46,9 @@ async function puntoInPagina(app, page, selettore) {
   });
   return { x: (v.b.x + r.x * v.z) / v.zs, y: (v.b.y + r.y * v.z) / v.zs };
 }
-// Una scheda presa dalla fila col mouse vero e lasciata sulla griglia delle app della home.
-async function lasciaSullaGriglia(app, shell, page, idScheda) {
-  const verso = await puntoInPagina(app, page, '#altro');
+// Una scheda presa dalla fila col mouse vero e lasciata sulla griglia delle app della home (su `dove`, se c'è).
+async function lasciaSullaGriglia(app, shell, page, idScheda, dove = '#altro') {
+  const verso = await puntoInPagina(app, page, dove);
   const da = await linguetta(shell, idScheda);
   await shell.mouse.move(da.x, da.y);
   await shell.mouse.down();
