@@ -1,9 +1,12 @@
-// Persistenza schede "Salva per dopo".
+// Persistenza di «Aperti per dopo» e delle sue tolte di recente (#844.1). Chi scrive l'elenco passa da qui, così le
+// pagine aperte lo vedono cambiare (#839.3). Prove: tests/unit/savedPagesAnnulla.test.mjs.
 
 (function (global) {
   'use strict';
 
-  const { STORAGE_KEYS, SAVED_PAGES_LIMIT } = global.SN_CONST;
+  const { STORAGE_KEYS, SAVED_PAGES_LIMIT, SAVED_PAGES_TOLTE_LIMIT, SAVED_PAGES_TOLTE_MINIATURE } = global.SN_CONST;
+  const K = STORAGE_KEYS.SAVED_PAGES;
+  const KT = STORAGE_KEYS.SAVED_PAGES_TOLTE;
   // Nel file dei dati entra solo un'anteprima già piccola, da qualunque strada arrivi (#839).
   const { accettabile } = require('./miniature');
   const Copie = require('./copieIcone');
