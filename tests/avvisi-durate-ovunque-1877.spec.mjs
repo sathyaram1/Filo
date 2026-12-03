@@ -29,7 +29,7 @@ async function copiaUrl(page) {
   throw new Error('voce «Copia URL» non raggiungibile');
 }
 
-test('Sicurezza: con la durata a 20 «Salvato» resta oltre i suoi 1,5 s, e col puntatore sopra non se ne va', async ({ shell, openTab }) => {
+test('Sicurezza: con la durata a 20 «Salvato» resta oltre i suoi 1,5 s, e le conferme brevi di Avanzate lo accorciano', async ({ shell, openTab }) => {
   test.setTimeout(60_000);
   await notifiche(shell, { durationSec: 20, breviSec: null, pulsanteSec: null });
   const page = await openTab('filo://security/security.html');
