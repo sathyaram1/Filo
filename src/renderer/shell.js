@@ -2588,45 +2588,14 @@
 
       const actions = document.createElement('div');
       actions.className = 'dl-row-actions';
-      const addBtn = (label, fn, dice) => {
+      for (const a of azioniRiga(r, apri)) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'dl-row-btn';
-        b.textContent = label;
-        if (dice === 'si' && Date.now() - elencoFermoDa < ARMA_MS) b.disabled = true;
-        b.addEventListener('click', fn);
+        b.textContent = a.label;
+        if (a.si && !siArmato()) b.disabled = true;
+        b.addEventListener('click', a.fn);
         actions.appendChild(b);
-      };
-      if (r.state === 'pending') {
-        // Le stesse due risposte dell'avviso: chiuderlo non deve togliere la
-        // possibilità di rispondere (#588).
-        const rispondi = (allow) => api.downloads.confirm(r.id, allow).then((res) => {
-          if (res && res.ok === false) avvisiRiga.set(r.id, res.error || 'Risposta non registrata');
-          if (res && res.items) syncFromList(res);
-          else if (panelOpen) renderPanel();
-        }).catch(() => {});
-        addBtn('Scarica', () => rispondi(true), 'si');
-        addBtn('Non scaricare', () => rispondi(false));
-      } else if (isActive(r)) {
-        // Gli scaricamenti "a mano" (Salva immagine/video come…) non si mettono
-        // in pausa: meglio nessun pulsante che uno che non fa niente.
-        if (r.canPause !== false) {
-          if (r.state === 'paused') addBtn('Riprendi', () => api.downloads.resume(r.id).catch(() => {}));
-          else addBtn('Pausa', () => api.downloads.pause(r.id).catch(() => {}));
-        }
-        addBtn('Annulla', () => api.downloads.cancel(r.id).catch(() => {}));
-      } else if (apri) {
-        const rispondi = (fn) => { domandeApri.delete(r.id); if (fn) fn(); renderPanel(); };
-        addBtn('Apri comunque', () => rispondi(() => openDownloadFile(r.id, true)), 'si');
-        addBtn('Apri cartella', () => rispondi(() => openDownloadFolder(r.id)));
-        addBtn('Annulla', () => rispondi(null));
-      } else if (r.state === 'completed') {
-        if (!r.missing) addBtn('Apri file', () => openDownloadFile(r.id));
-        addBtn('Apri cartella', () => openDownloadFolder(r.id));
-        addBtn('Rimuovi', () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}));
-      } else {
-        if (r.state === 'interrupted' && /^https?:/i.test(String(r.url || ''))) addBtn('Riprova', () => riprovaDownload(r.id));
-        addBtn('Rimuovi', () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}));
       }
       row.appendChild(actions);
       // #588.8 — un file arrivato si trascina dalla sua riga: sul campo per caricare file di un sito, nella chat.
