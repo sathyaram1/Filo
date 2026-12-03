@@ -75,13 +75,15 @@ async function dueAvvii(prima, dopo) {
   }
 }
 
-// Chiude A poi B: B è la più recente.
+// Chiude A poi B: B è la più recente. Per id: appena avviato, il fuoco può non essere ancora sulla scheda aperta.
+const chiudiScheda = (app, id) => app.evaluate(({ BrowserWindow }, id) => {
+  BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.closeTab(id, { via: 'tasto' });
+}, id);
+
 async function chiudiAPoiB(app, a, b) {
-  await apriEAspetta(app, a);
-  await chiudi(app);
+  await chiudiScheda(app, await apriEAspetta(app, a));
   await expect.poll(() => urls(app).then((u) => u.includes(a)), { timeout: 10_000 }).toBe(false);
-  await apriEAspetta(app, b);
-  await chiudi(app);
+  await chiudiScheda(app, await apriEAspetta(app, b));
   await expect.poll(() => urls(app).then((u) => u.includes(b)), { timeout: 10_000 }).toBe(false);
   await archiviata(app, a);
   await archiviata(app, b);
