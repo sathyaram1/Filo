@@ -4,8 +4,9 @@
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
 import { _electron as electron, test as testSenzaFixture } from '@playwright/test';
-import { rmSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+import { rmSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
