@@ -14,8 +14,15 @@ const altS = (app) => premi(app, 'tab', 'S', ['alt']);
 async function inCima(page, nome = 'x') {
   const pill = page.locator('.sn-save-confirm');
   await expect(pill, 'la conferma non è comparsa').toBeVisible({ timeout: 8000 });
+  await page.waitForTimeout(800);
   try { await page.screenshot({ path: `tests/.shots/v1719-${nome}.png` }); } catch (_) {}
   console.log('DIAG', nome, await pill.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const h = el.parentElement; const cs = getComputedStyle(h);
+    console.log('x');
+    return JSON.stringify({ ov: cs.overflow, sh: [h.scrollHeight, h.clientHeight, h.scrollWidth, h.clientWidth], bg: cs.backgroundColor, bd: cs.border, pad: cs.padding, op: getComputedStyle(el).opacity, inert: h.closest('[inert]') ? 1 : 0 });
+  }));
+  console.log('DIAG2', nome, await pill.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const s = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return JSON.stringify({ r: [r.left, r.top, r.width, r.height], s: s && (s.tagName + '#' + s.id + '.' + s.className), host: el.parentElement.className, pop: el.parentElement.matches(':popover-open'), fs: document.fullscreenElement && document.fullscreenElement.tagName });
