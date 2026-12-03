@@ -163,7 +163,20 @@ let caratteriImmessi = 0;
 const compatto = (t) => String(t || '').replace(/[\s-]/g, '').toLowerCase();
 // Chi compone la provenienza di una pagina e chi la riconosce sono la stessa regola, in src/shared/urlExfil.js.
 const daPagina = (fonte) => !!globalThis.SN_URL_EXFIL?.fonteDiPagina?.(fonte);
-const copre = (r, x) => { const v = compatto(x && x.valore); return !!v && r.includes(v); };
+// Suo è un pezzo di quello che ha scritto (pezziScritti, src/shared/guardianoStatico.js): la stessa regola nella sessione
+// e, per impronta, dopo un riavvio (#810.29). Calcolati alla prima domanda, una volta per testo.
+function pezziDi(voce) {
+  if (!voce.pezzi) {
+    voce.pezzi = new Set();
+    const G = globalThis.SN_GUARDIANO_STATICO;
+    let trovati = [];
+    // Il preload unisce con \u0001 le parti di un elemento (la parte cambiata e i suoi tasti): fra le due c'è un confine.
+    try { trovati = G.pezziScritti(voce.testo.replace(/\u0001/g, '\n')); } catch (_) {}
+    for (const x of trovati) { const v = compatto(x && x.valore); if (v) voce.pezzi.add(v); }
+  }
+  return voce.pezzi;
+}
+const copre = (voce, x) => { const v = compatto(x && x.valore); return !!v && pezziDi(voce).has(v); };
 
 // Dei segreti che l'utente ha immesso resta, fra un avvio e l'altro e quanto i letti, un'impronta col sale di questa
 // cartella dati: una bozza o un modulo che il sito gli rimette davanti dopo un riavvio non li fa letti (#810.24). Il sale
