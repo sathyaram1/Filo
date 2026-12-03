@@ -1573,6 +1573,8 @@
       `  "status": "continue" | "done"\n` +
       `}\n` +
       `Il testo di "text" segue queste regole. ` + STILE_RISPOSTE + `\n` +
+      // #724.5 — la stessa calcolatrice e gli stessi cambi della chat della home: i cambi stanno nel contesto in fondo.
+      CONTI_IN_CHAT('Una valuta che non c\'è la cerchi con la ricerca web qui sotto, mai un tasso inventato.') + `\n\n` +
       `# Output alternativo: ricerca web\n` +
       `Se per rispondere ti serve davvero un'informazione che NON puoi dedurre da pagina, llms.txt o percorsi noti (es. il sito è cambiato e non sai più dove sta una funzione, oppure l'utente chiede una procedura su un servizio che conosci poco), puoi richiedere una ricerca web invece del JSON normale. Output speciale:\n` +
       `{ "action": "web_search", "query": "<query in inglese o italiano, max 200 caratteri>" }\n` +
