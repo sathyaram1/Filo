@@ -1744,6 +1744,7 @@
       if (registrando && registrando.id === s.id) continue;
       const riga = rigaScorciatoia(s.id) || creaRigaScorciatoia(box, s);
       riga.classList.toggle('sc-cambiata', !s.diSerie);
+      riga.classList.remove('sc-registra');
       const tasti = riga.querySelector('.sc-tasti');
       tasti.setAttribute('aria-label', `${s.nome}: ${s.etichetta}. Premi per cambiarla`);
       // Anche i tasti disegnati restano quelli: il clic può essere cominciato su uno di loro.
