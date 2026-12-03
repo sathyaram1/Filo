@@ -6,7 +6,7 @@ const RIGA = 'const a=b.c(d,e)[f]?.g||h;if(x.y===z){w(q,r);}else{t=u.v(1,2,3);} 
 const DATI = '12,34;56.78|90-11/22:33 ';
 
 for (const [cosa, base] of [['codice', RIGA], ['dati con i separatori', DATI]]) {
-  test(`r1 scritti 40 mila caratteri di ${cosa} in una pagina, Filo non si ferma per più di un decimo di secondo`, async ({ app, openTab, testServer }) => {
+  test(`scritti 40 mila caratteri di ${cosa} in una pagina, Filo non si ferma per più di un decimo di secondo`, async ({ app, openTab, testServer }) => {
     test.setTimeout(60_000);
     const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Editor</title></head><body><textarea id="t" rows="20" cols="80"></textarea></body></html>');
     await page.locator('#t').click();
