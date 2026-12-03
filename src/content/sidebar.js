@@ -341,8 +341,10 @@
       if (gettoni) gettoni.svuota();
       allegati = { immagini: [], riferimenti: [] };
       disegnaAllegati();
+      aggiornaTasto();
       submit({ userMessage: text, immagini, riferimenti, schede });
     };
+    inviaQuandoPronte = invia;
     // Ctrl+V di un'immagine e un'immagine lasciata sul pannello entrano come quelle lasciate sulla pagina: solo dall'utente.
     ta.addEventListener('paste', (e) => {
       if (!e.isTrusted) return;
