@@ -56,10 +56,10 @@ test('a griglia piena il sito chiesto in chat o lasciato sulla griglia si dice n
 test('nel tema scuro il collegamento sta fra le app con lo stesso aspetto delle altre', async ({ app, shell }) => {
   await app.evaluate(async () => {
     await chrome.storage.local.set({ filo_barra_siti: [{ id: 'yt', tipo: 'sito', url: 'https://www.youtube.com/', nome: 'YouTube con un nome lunghissimo 🎬', icona: '' }] });
-    const s = await globalThis.SN_STORAGE.getSettings();
-    await globalThis.SN_STORAGE.saveSettings({ ...s, theme: 'dark' });
   });
   const page = await nuovaHome(app, shell);
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }));
+  await page.waitForTimeout(800);
   await expect(collegamenti(page)).toHaveCount(1, { timeout: 8000 });
   const nome = collegamenti(page).first().locator('.dash-altro-nome');
   const larghezze = await page.evaluate(() => {
