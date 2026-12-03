@@ -88,7 +88,7 @@ test('la fila delle schede: una .jfif e una .ico dal disco entrano come immagini
     writeFileSync(ico, Buffer.from([0, 0, 1, 0, 1, 0]));
     writeFileSync(txt, 'ciao');
     const r = await prepara([{ nome: 'foto.jfif', percorso: jfif }, { nome: 'icona.ico', percorso: ico }, { nome: 'nota.txt', percorso: txt }], { casa: false });
-    assert.deepEqual(r.immagini.map((i) => i.dataUrl.slice(0, 22)), ['data:image/jpeg;base64', 'data:image/x-icon;base6']);
+    assert.deepEqual(r.immagini.map((i) => i.dataUrl.split(',')[0]), ['data:image/jpeg;base64', 'data:image/x-icon;base64']);
     assert.equal(r.altri, 1);
     const casa = await prepara([{ nome: 'foto.jfif', percorso: jfif }], { casa: true });
     assert.equal(casa.immagini.length, 1, 'nella home una .jfif entra in anteprima, non come file');
