@@ -863,8 +863,12 @@
       case 'tabPreview.enabled': return $('tabPreviewEnabled').checked;
       case 'tabPreview.size': return misuraAnteprima($('tabPreviewSize').value);
       case 'agentStyle': return currentStyleText();
-      case 'timerRingtone': return $('timerRingtone').value || 'default';
+      case 'timerRingtone': return $('timerRingtone').value || SUONERIA_DI_SERIE;
       case 'timerRingtoneVolume': return volumeDa('timerRingtoneVolume');
+      case 'suoneriaDurata.minuti': return SuoneriaTempi.durate({ suoneriaDurata: { minuti: $('suoneriaMinuti').value } }).minuti;
+      case 'suoneriaDurata.bipMinuti': return SuoneriaTempi.durate({ suoneriaDurata: { bipMinuti: $('suoneriaBipMinuti').value } }).bipMinuti;
+      case 'notifications.breviSec': return window.SN_AVVISI.secondiPropri($('notifBreviSec').value);
+      case 'notifications.pulsanteSec': return window.SN_AVVISI.secondiPropri($('notifPulsanteSec').value);
       case 'terminal.enabled': return $('terminalEnabled').checked;
       case 'schermo.guarda': return $('schermoGuarda').checked;
       case 'nomiSensati.scaricamenti': return $('nomiSensatiScaricamenti').checked;
