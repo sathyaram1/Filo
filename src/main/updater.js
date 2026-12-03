@@ -764,6 +764,7 @@ async function riavviaEAggiorna() {
 // L'unica risposta a «c'è una versione da installare adesso?» per carta, avviso e chat. Dopo un riavvio, finché
 // electron-updater non ridice «scaricato» (o senza rete non lo ridice affatto), vale il ricordo con l'installatore verificato.
 async function prontoDaInstallare() {
+  if (stato.fase === 'pronto' && stato.pronto && installatoreSparito(stato.pronto.versione)) dimenticaPronto(stato.pronto.versione);
   if (stato.fase === 'pronto' && stato.pronto) return stato.pronto;
   if (dip.piattaforma() !== 'win32') return null;
   const r = leggiRicordo();
