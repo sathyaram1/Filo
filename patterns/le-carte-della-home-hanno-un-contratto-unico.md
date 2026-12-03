@@ -92,6 +92,12 @@ un file scaricato) viaggia con la sua provenienza, come l'esito di un comando.
   vista. A parole un'app si riconosce solo dai suoi `nomi`, mai dal titolo («Download» detto in chat è lo
   scaricamento a sinistra), e una voce del computer solo dal nome intero. Voci e nomi stanno in `SN_SISTEMA.CATALOGO`
   (`src/shared/sistema.js`): griglia, Preferenze e pagina li prendono da lì.
+- **I siti e i programmi dell'utente sono app della griglia (#2711).** L'id è `sito:` più quello della voce
+  (`src/shared/barraSiti.js`, che tiene indirizzo, nome e icona); il posto lo tiene la disposizione. Quali esistono lo
+  dice il main con la mossa `collegamenti`, dopo ogni voce aggiunta o eliminata e alla lettura della disposizione: un
+  nuovo prende il primo posto libero (o il «+»), uno eliminato lascia il suo posto vuoto, e «come all'inizio» li tiene.
+  Metterlo nel «+» è una mossa della griglia, eliminarlo una delle voci (con «Rimetti» nell'avviso). A parole lo
+  sposta anche CARTA_HOME, col nome che l'utente vede: il main lo traduce nell'id dalla voce.
 - **La ricerca prende la colonna, non un livello sopra.** Il tasto della ricerca la ridisegna (campo in cima,
   risultati sotto) e la lente in cima è il tasto stesso che la chiude; il risultato scelto si mostra al centro, nel filo.
 - **Una carta nuova si aggiunge al catalogo.** `CARTE` e `APP` in `src/shared/carteHome.js`: chi aveva
