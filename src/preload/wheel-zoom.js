@@ -847,7 +847,7 @@ module.exports = function setupWheelZoom(webFrame, opts) {
       el = qui;
       if (qui.tagName !== 'IFRAME' && qui.tagName !== 'FRAME') break;
       let sotto = null;
-      try { sotto = qui.contentDocument; } catch (_) {}
+      try { sotto = globalThis.SN_RIQUADRI_IN_ARRIVO?.documento(qui) || null; } catch (_) {}
       if (!sotto) break;
       try {
         const r = qui.getBoundingClientRect();
