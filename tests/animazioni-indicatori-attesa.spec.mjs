@@ -77,13 +77,18 @@ test('animazioni tolte: la rotella del rinomina gira, il pallino che mostra la v
   await home.waitForSelector('.dash-carta');
   await finto(home, '<span class="sn-rinomina-rotella"></span><span class="sn-refine-sample-dot"></span>'
     + '<div class="dash-carta-avanza indeterminato"><i></i></div>'
-    + '<button class="dash-send" data-modo="aspetta"></button>');
+    + '<button class="dash-send" data-modo="aspetta"></button>'
+    + '<div class="sn-sidebar-input"><button type="submit" data-modo="aspetta"></button></div>');
   await azione(app, { token: 'motion', valore: '0' });
   await expect.poll(() => stile(home, '.prova-attesa .sn-rinomina-rotella', 'animationDuration')).toBe('2s');
   expect(await gira(home, '.prova-attesa .sn-rinomina-rotella')).toBe(true);
-  // Invio premuto con le immagini ancora in preparazione: il tasto gira lento come le altre rotelle.
-  expect(await home.evaluate(() => getComputedStyle(document.querySelector('.prova-attesa .dash-send'), '::before')
-    .animationDuration)).toBe('2s');
+  // Invio premuto con le immagini ancora in preparazione, nella home e nell'Aiuto: il tasto gira lento come le altre rotelle.
+  const prima = (s) => home.evaluate((x) => {
+    const st = getComputedStyle(document.querySelector(x), '::before');
+    return `${st.animationName} ${st.animationDuration}`;
+  }, s);
+  expect(await prima('.prova-attesa .dash-send')).toBe('sn-rinomina-gira 2s');
+  expect(await prima('.prova-attesa .sn-sidebar-input button')).toBe('sn-sidebar-gira 2s');
   expect(await stile(home, '.prova-attesa .sn-refine-sample-dot', 'animationDuration'), 'decorativa: ferma').toBe('0s');
 
   await home.emulateMedia({ reducedMotion: 'reduce' });
