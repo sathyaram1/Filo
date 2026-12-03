@@ -6390,8 +6390,11 @@
     ridisegna: ({ ids, righe, removed }) => {
       rerenderAfterLive(ids);
       fsSegueLive(righe, removed).catch(() => {});
+      caricaLocali();
     },
     senzaNovita: ({ giro }) => {
+      // L'indice dei locali cambia senza che cambi una scheda: si rilegge a ogni giro.
+      caricaLocali();
       // Niente di nuovo, ma una scheda sparita in un giro precedente (tenuta
       // aperta per una bozza) può chiudersi ora che la bozza non c'è più.
       closeDetailIfGone();
