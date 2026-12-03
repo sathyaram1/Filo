@@ -131,7 +131,7 @@ function carica() {
   caricato = true;
   if (deposito === undefined) {
     deposito = depositoDiSistema();
-    if (deposito) process.once('exit', () => { ricordaSuoi(); if (inAttesa) salvaOra(); });
+    if (deposito) process.once('exit', () => { ricordaSuoi(true); if (inAttesa) salvaOra(); });
   }
   if (!deposito) return;
   let lista = null;
@@ -163,7 +163,73 @@ let caratteriImmessi = 0;
 const compatto = (t) => String(t || '').replace(/[\s-]/g, '').toLowerCase();
 // Chi compone la provenienza di una pagina e chi la riconosce sono la stessa regola, in src/shared/urlExfil.js.
 const daPagina = (fonte) => !!globalThis.SN_URL_EXFIL?.fonteDiPagina?.(fonte);
-const copre = (r, x) => { const v = compatto(x && x.valore); return !!v && r.includes(v); };
+// Suo è un pezzo di quello che ha scritto (pezziScritti, src/shared/guardianoStatico.js): la stessa regola nella sessione
+// e, per impronta, dopo un riavvio (#810.29). Calcolati alla prima domanda, una volta per testo.
+// Il conto di un testo lungo ferma l'app: si rifà solo attorno a quello che è cambiato dall'ultimo testo contato dello
+// stesso elemento, e un testo nuovo si conta a finestre (#810.29 giro 1). I pezzi del testo tolto restano suoi.
+// MARGINE copre il contesto di un pezzo (dieci parole, l'etichetta prima del valore, l'elenco sotto il suo titolo); la
+// parola intera la danno i tagli agli spazi.
+const MARGINE = 600;
+const PASSO = 4000;
+const calcolati = new Map();
+function bordoIndietro(t, i) { while (i > 0 && !/\s/.test(t[i - 1])) i--; return i; }
+function bordoAvanti(t, i) { while (i < t.length && !/\s/.test(t[i])) i++; return i; }
+function regioniCambiate(a, b) {
+  const tratto = (x, y, o) => {
+    const max = Math.min(x.length, y.length);
+    let p = 0;
+    while (p < max && x.charCodeAt(p) === y.charCodeAt(p)) p++;
+    let q = 0;
+    while (q < max - p && x.charCodeAt(x.length - 1 - q) === y.charCodeAt(y.length - 1 - q)) q++;
+    return [o + p, o + y.length - q];
+  };
+  // Il preload unisce con \u0001 le parti di un elemento (la parte cambiata e i suoi tasti): crescono ognuna in fondo.
+  const pa = a.split('\u0001');
+  const pb = b.split('\u0001');
+  if (pa.length !== pb.length) return [tratto(a, b, 0)];
+  const out = [];
+  let o = 0;
+  pb.forEach((y, k) => { if (y !== pa[k]) out.push(tratto(pa[k], y, o)); o += y.length + 1; });
+  return out;
+}
+function finestre(t, regioni) {
+  const out = [];
+  for (const [da, a] of regioni) {
+    for (let x = da; ; x += PASSO) {
+      const fine = Math.min(a, x + PASSO);
+      out.push([bordoIndietro(t, Math.max(0, x - MARGINE)), bordoAvanti(t, Math.min(t.length, fine + MARGINE))]);
+      if (fine >= a) break;
+    }
+  }
+  return out;
+}
+function preparaConto(voce) {
+  // Fra le parti un a capo: una carta scritta in quattro caselle si legge intera.
+  const t = voce.testo.replace(/\u0001/g, '\n');
+  const prima = calcolati.get(voce.chiave);
+  const regioni = prima ? regioniCambiate(prima.testo, voce.testo) : [[0, t.length]];
+  return { t, prima, pezzi: new Set(prima ? prima.pezzi : []), finestre: finestre(t, regioni) };
+}
+function contaFinestra(conto, [da, a]) {
+  let trovati = [];
+  try { trovati = globalThis.SN_GUARDIANO_STATICO.pezziScritti(conto.t.slice(da, a)); } catch (_) {}
+  for (const x of trovati) { const v = compatto(x && x.valore); if (v) conto.pezzi.add(v); }
+}
+function chiudiConto(voce, conto) {
+  voce.pezzi = conto.pezzi;
+  if (immessi.has(voce.chiave) && calcolati.get(voce.chiave) === conto.prima) {
+    calcolati.set(voce.chiave, { testo: voce.testo, pezzi: conto.pezzi });
+  }
+}
+function pezziDi(voce) {
+  if (!voce.pezzi) {
+    const conto = preparaConto(voce);
+    for (const f of conto.finestre) contaFinestra(conto, f);
+    chiudiConto(voce, conto);
+  }
+  return voce.pezzi;
+}
+const copre = (voce, x) => { const v = compatto(x && x.valore); return !!v && pezziDi(voce).has(v); };
 
 // Dei segreti che l'utente ha immesso resta, fra un avvio e l'altro e quanto i letti, un'impronta col sale di questa
 // cartella dati: una bozza o un modulo che il sito gli rimette davanti dopo un riavvio non li fa letti (#810.24). Il sale
@@ -179,24 +245,59 @@ function impronta(v) {
   if (!sale) sale = crypto.randomBytes(16).toString('hex');
   return crypto.createHash('sha256').update(`${sale}\u0000${v}`).digest('hex').slice(0, 32);
 }
-// Fuori dal giro dei tasti: cercare i segreti in un documento lungo costa decine di millisecondi.
-function ricordaSuoi() {
+// Fuori dal giro dei tasti, e a passi di pochi millisecondi: il conto di un documento lungo fermerebbe l'app.
+// `subito`: all'uscita e a un riavvio, tutto adesso.
+const PASSO_MS = 12;
+let contoInCorso = null;
+function ricordaSuoi(subito = false) {
   if (ricordoInAttesa) { clearTimeout(ricordoInAttesa); ricordoInAttesa = null; }
-  const G = globalThis.SN_GUARDIANO_STATICO;
-  const testi = [...daRicordare.values()];
-  daRicordare.clear();
-  if (!G || !testi.length) return;
+  if (subito) {
+    if (contoInCorso) { clearImmediate(contoInCorso.giro); contoInCorso = null; }
+    const voci = [...daRicordare.values()];
+    daRicordare.clear();
+    prendiImpronte(voci);
+    return;
+  }
+  if (contoInCorso || !daRicordare.size) return;
+  const voci = [...daRicordare.entries()];
+  const passi = (function* passi() {
+    for (const [, voce] of voci) {
+      if (voce.pezzi) continue;
+      const conto = preparaConto(voce);
+      for (const f of conto.finestre) { contaFinestra(conto, f); yield; if (voce.pezzi) break; }
+      if (!voce.pezzi) chiudiConto(voce, conto);
+    }
+  }());
+  const stato = { giro: null };
+  contoInCorso = stato;
+  const giro = () => {
+    if (contoInCorso !== stato) return;
+    const t0 = Date.now();
+    while (Date.now() - t0 < PASSO_MS) {
+      if (!passi.next().done) continue;
+      contoInCorso = null;
+      for (const [chiave, voce] of voci) if (daRicordare.get(chiave) === voce) daRicordare.delete(chiave);
+      prendiImpronte(voci.map(([, voce]) => voce));
+      if (daRicordare.size) ricordaPresto();
+      return;
+    }
+    stato.giro = setImmediate(giro);
+  };
+  stato.giro = setImmediate(giro);
+}
+function ricordaPresto() {
+  if (ricordoInAttesa) return;
+  ricordoInAttesa = setTimeout(ricordaSuoi, ATTESA_SUOI_MS);
+  if (typeof ricordoInAttesa.unref === 'function') ricordoInAttesa.unref();
+}
+function prendiImpronte(voci) {
+  if (!voci.length) return;
   carica();
   let giaLetti = null;
   const ora = Date.now();
   let cambiato = false;
-  for (const t of testi) {
-    let trovati = [];
-    // Quanto copre la regola della sessione: anche la password scritta nuda, che il sito rimette con l'etichetta (#810.28).
-    try { trovati = G.segretiPossibili(t.replace(/\u0001/g, '\n')); } catch (_) {}
-    for (const x of trovati) {
-      const v = compatto(x && x.valore);
-      if (!v) continue;
+  for (const voce of voci) {
+    for (const v of pezziDi(voce)) {
       // Un codice letto prima che l'utente lo scrivesse resta letto, anche dopo un riavvio.
       if (!giaLetti) giaLetti = new Set(letti.tutti().map((y) => compatto(y.valore)));
       if (giaLetti.has(v)) continue;
@@ -220,32 +321,31 @@ function dellUtente(x, fonte) {
 }
 // `desde`: quando è partito il pezzo che l'utente ha appena immesso. Un codice letto prima resta letto: riscriverlo non
 // lo fa diventare suo (giri 5 e 6).
-function tieni(chiave, r, desde = 0) {
+function tieni(chiave, voce, desde = 0) {
   const prima = immessi.get(chiave);
-  if (prima === r) return;
-  if (prima !== undefined) { immessi.delete(chiave); caratteriImmessi -= prima.length; }
-  immessi.set(chiave, r);
-  caratteriImmessi += r.length;
+  if (prima && prima.testo === voce.testo) return prima;
+  if (prima !== undefined) { immessi.delete(chiave); caratteriImmessi -= prima.testo.length; }
+  immessi.set(chiave, voce);
+  caratteriImmessi += voce.testo.length;
   while (immessi.size > 1 && (immessi.size > MAX_IMMESSI || caratteriImmessi > MAX_CARATTERI_IMMESSI)) {
     const [k, v] = immessi.entries().next().value;
     immessi.delete(k);
-    caratteriImmessi -= v.length;
+    calcolati.delete(k);
+    caratteriImmessi -= v.testo.length;
   }
   // Quello che una lettura ha messo da parte mentre il testo era in viaggio si toglie adesso.
   carica();
   const da = Number.isFinite(desde) ? desde : 0;
-  letti.togli((v) => daPagina(v.fonte) && (Number(v.at) || 0) >= da && copre(r, v));
+  letti.togli((v) => daPagina(v.fonte) && (Number(v.at) || 0) >= da && copre(voce, v));
+  return voce;
 }
 // `chiave` è l'elemento della pagina: il suo testo cresce mentre l'utente scrive, e sostituisce il precedente.
 function immessoDallUtente(chiave, testo, desde) {
-  const r = compatto(testo);
-  if (!r) return;
-  tieni(`immesso:${chiave}`, r, Number(desde));
-  daRicordare.set(chiave, String(testo));
-  if (!ricordoInAttesa) {
-    ricordoInAttesa = setTimeout(ricordaSuoi, ATTESA_SUOI_MS);
-    if (typeof ricordoInAttesa.unref === 'function') ricordoInAttesa.unref();
-  }
+  if (!compatto(testo)) return;
+  const k = `immesso:${chiave}`;
+  const voce = tieni(k, { testo: String(testo), pezzi: null, chiave: k }, Number(desde));
+  daRicordare.set(chiave, voce);
+  ricordaPresto();
 }
 // Chi legge una scheda lo chiama prima: quello che l'utente ha appena immesso, fermo nell'attesa del preload, parte e
 // arriva qui prima della lettura, che viaggia dopo sullo stesso canale di ogni frame (#2641).
@@ -294,15 +394,27 @@ function tutti() { carica(); return letti.tutti(); }
 function aggiungi(x, fonte) { carica(); if (dellUtente(x, fonte)) return; letti.aggiungi(x, fonte); }
 function aggiungiTutti(lista, fonte) {
   carica();
-  letti.aggiungiTutti((immessi.size || suoi.size) && Array.isArray(lista) ? lista.filter((x) => !dellUtente(x, fonte)) : lista, fonte);
+  if (!(immessi.size || suoi.size) || !Array.isArray(lista)) { letti.aggiungiTutti(lista, fonte); return; }
+  const interi = [];
+  const altri = [];
+  for (const x of lista) {
+    if (dellUtente(x, fonte)) interi.push(compatto(x && x.valore));
+    else altri.push(x);
+  }
+  // Un pezzo di un valore suo letto insieme a lui è suo: la carta scritta in quattro caselle che il sito mostra a gruppi
+  // si legge anche a coppie di gruppi, che non cominciano dove l'utente ha messo un segno.
+  const resto = altri.filter((x) => { const v = compatto(x && x.valore); return !v || !interi.some((u) => u.includes(v)); });
+  if (lista.saturo) Object.defineProperty(resto, 'saturo', { value: true });
+  letti.aggiungiTutti(resto, fonte);
 }
 // Come a un riavvio: la memoria si svuota e alla prossima lettura torna quello che era salvato.
-function svuota() { ricordaSuoi(); if (inAttesa) salvaOra(); letti.svuota(); suoi.clear(); sale = ''; caricato = false; }
+function svuota() { ricordaSuoi(true); if (inAttesa) salvaOra(); letti.svuota(); suoi.clear(); sale = ''; caricato = false; }
 // Per gli unit test, come un avvio nuovo su un deposito finto (null = nessuno).
 function usaDeposito(d) {
   if (ricordoInAttesa) { clearTimeout(ricordoInAttesa); ricordoInAttesa = null; }
+  if (contoInCorso) { clearImmediate(contoInCorso.giro); contoInCorso = null; }
   deposito = d; caricato = false; letti.svuota(); immessi.clear(); caratteriImmessi = 0;
-  suoi.clear(); sale = ''; daRicordare.clear();
+  suoi.clear(); sale = ''; daRicordare.clear(); calcolati.clear();
 }
 
 module.exports = {

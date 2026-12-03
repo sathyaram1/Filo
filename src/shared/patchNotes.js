@@ -20,6 +20,7 @@
         { testo: 'Cercando o riprendendo una chat vecchia con una parola corta come Mac, C o Ben trovi quella che ne parla, non una con «macchina» o «bene». Filo si ricorda da solo di una conversazione vecchia anche quando l’argomento torna in più chat. Una conversazione nascosta si cancella per sempre dal suo tasto destro, e la voce che cancella ora si chiama «Cancella la conversazione per sempre».', segnalazione: [1295, 1301] },
         { testo: 'I siti e i programmi che aggiungi alla home stanno fra le app in alto a destra, insieme a quelle di Filo: li sposti, li metti nel «+», li rinomini o li elimini come le altre, e ne aggiungi uno trascinandoci una scheda o col tasto destro sul «+». La fila di icone sopra la chat non c\'è più.', segnalazione: 2711 },
         { testo: 'Anche dopo aver chiuso e riaperto Filo, Ctrl+Shift+T ti ridà la scheda che hai perso, non una che è già tornata. Le schede chiuse tutte insieme tornano nel loro ordine.', segnalazione: 1476 },
+        { testo: 'La password che scrivi attaccata ad altro testo, come «wifi:…», o spezzata dagli spazi, e un codice scritto a gruppi, restano tuoi anche dopo aver chiuso e riaperto Filo, e così quella scritta un attimo prima di chiuderlo: se il sito te la rimostra come «Password: …», Filo non la tiene fra i segreti letti dalla pagina.', segnalazione: 810 },
       ],
     },
     {

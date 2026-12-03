@@ -594,8 +594,11 @@
 
   // Le credenziali riconosciute dal posto, di qualunque forma: il token dell'intestazione di autorizzazione, la password
   // dentro un indirizzo (utente:password@) e quella data con l'utente a un programma di rete (`curl -u`, `--user`).
+  // I caratteri del token: li legge l'intestazione e li riconosce pezziScritti, da qui soli (#810.29).
+  const CARATTERI_TOKEN = `[A-Za-z0-9._~+/=-]{8,${MAX_TOKEN}}`;
   const INTESTAZIONE = new RegExp('\\bAuthorization[ \\t]{0,8}:[ \\t]{0,8}(?:Bearer|Basic|Token|Digest)[ \\t]{1,8}'
-    + `([A-Za-z0-9._~+/=-]{8,${MAX_TOKEN}})`, 'gi');
+    + `(${CARATTERI_TOKEN})`, 'gi');
+  const FORMA_TOKEN = new RegExp(`^${CARATTERI_TOKEN}$`);
   const NELL_INDIRIZZO = /\b[a-z][a-z0-9+.-]{0,30}:\/\/[^\s/:@"'`]{1,256}:([^\s/@"'`]{4,256})@/gi;
   const OPZIONE_UTENTE = /(?:^|\s)(?:-u|--user|--proxy-user)(?:=|\s{1,8})["']?[^\s:"'/@]{1,256}:([^\s"']{4,256})/g;
   // Chi registra quello che ha letto scarta i segnaposto della documentazione («Bearer YOUR_TOKEN», «user:${PASSWORD}@»),
@@ -626,20 +629,97 @@
     return raccogli(s, out, FORMA_LETTA);
   }
 
-  // Nel testo che l'utente scrive, anche quello che diventa segreto solo con l'etichetta che una pagina gli mette accanto
-  // («Password: …», «Codice: …»): la parola con la forma di una password o di un token, il candidato codice (#810.28).
+  // Quello che l'utente ha scritto e che una pagina può rimettergli davanti come segreto con la sua etichetta («Password:
+  // …»): ogni pezzo da un taglio all'altro (l'inizio, la fine, i due lati di un segno che non è lettera o cifra), con la
+  // forma che segretiNelTesto legge. Oltre gli spazi la password spezzata e i gruppi (carta, IBAN), non le parole di una
+  // frase. Una regola sola per la sessione e dopo un riavvio (segretiLetti.js, #810.29).
   const BORDI = /^["'«“‘„(]+|[.,;:!?)»”"']+$/g;
-  function segretiPossibili(testoScritto) {
+  // Un IBAN a gruppi di quattro ne ha nove; una password spezzata da uno spazio sta nella misura delle password.
+  const MAX_PAROLE_PEZZO = 10;
+  const MAX_PEZZO_SPEZZATO = 64;
+  // Oltre, il pezzo dentro una parola sola resta l'intera parola: tiene limitato il conto su un testo pieno di segni.
+  const MAX_SEGNI_PEZZO = 8;
+  const NON_ALNUM = /[^\p{L}\p{N}]/u;
+  // Una parte di una o due lettere è il resto di una password spezzata dove capita («Zq7#m R42k Lp»), come le cifre.
+  const parteDiValore = (s) => /\d/.test(s) || NON_ALNUM.test(s.slice(1, -1)) || [...s].length <= 2;
+  // Anche la forma del codice che si legge (PEZZO_CODICE): «4829 13» rimostrato come «482913» (#810.29 giro 1).
+  function formaScritta(v) {
+    if (v.length < 4) return '';
+    if (sembraPassword(v)) return 'password';
+    if (FORMA_TOKEN.test(v) && tokenCasuale(v)) return 'chiave';
+    if (/\d/.test(v) && cartaValida(v)) return 'carta';
+    if (/\d/.test(v) && /^[A-Za-z]{2}\d/.test(v) && ibanValido(v)) return 'iban';
+    if (/\d/.test(v) && PEZZO_CODICE.test(v)) return 'codice';
+    return '';
+  }
+  // Per ogni parola i conti progressivi (segni, lettere latine, cifre, caratteri che una carta non ha): il conto di un
+  // pezzo è una sottrazione, e i pezzi che non possono avere nessuna forma non si costruiscono (#810.29 giro 1).
+  function misureDi(parola) {
+    const ch = [...parola];
+    const m = { w: parola, n: ch.length, off: [0], seg: [0], lat: [0], cif: [0], nc: [0], tagli: [0] };
+    ch.forEach((c, k) => {
+      const segno = NON_ALNUM.test(c);
+      if (segno && m.tagli[m.tagli.length - 1] !== k) m.tagli.push(k);
+      if (segno) m.tagli.push(k + 1);
+      m.off.push(m.off[k] + c.length);
+      m.seg.push(m.seg[k] + (segno ? 1 : 0));
+      m.lat.push(m.lat[k] + (/[A-Za-z]/.test(c) ? 1 : 0));
+      m.cif.push(m.cif[k] + (/\d/.test(c) ? 1 : 0));
+      m.nc.push(m.nc[k] + (/[\d\s-]/.test(c) ? 0 : 1));
+    });
+    if (m.tagli[m.tagli.length - 1] !== ch.length) m.tagli.push(ch.length);
+    return m;
+  }
+  function pezziScritti(testoScritto) {
     const s = testo(testoScritto);
     const out = raccolta();
     out.push(...segretiNelTesto(s));
-    for (const m of s.matchAll(/\S+/g)) {
-      for (const v of new Set([m[0], m[0].replace(BORDI, '')])) {
-        if (sembraPassword(v)) out.push({ valore: v, regola: 'password' });
-        else if (v.length >= 8 && v.length <= MAX_TOKEN && /^[A-Za-z0-9._~+/=-]+$/.test(v) && tokenCasuale(v)) out.push({ valore: v, regola: 'chiave' });
+    for (const c of candidatiDi(s)) for (const v of c.pezzi) out.push({ valore: v, regola: 'codice' });
+    const parole = [...s.matchAll(/\S+/g)].map((m) => misureDi(m[0]));
+    const metti = (v) => { const regola = formaScritta(v); if (regola) out.push({ valore: v, regola }); };
+    // Ogni forma di formaScritta vuole una lettera latina, o soli cifre e trattini (carta, codice): gli altri si saltano.
+    const puoEssere = (lunghezza, lat, nc) => lunghezza >= 4 && (lat > 0 || nc === 0);
+    for (let i = 0; i < parole.length && !out.saturo; i++) {
+      const p = parole[i];
+      const intera = p.w;
+      metti(intera);
+      metti(intera.replace(BORDI, ''));
+      // I pezzi di un indirizzo o di una mail non sono valori: le loro impronte direbbero dove l'utente è andato.
+      if (indirizzoOEmail(intera.replace(BORDI, ''))) continue;
+      for (let ia = 0; ia < p.tagli.length - 1; ia++) {
+        const a = p.tagli[ia];
+        let prima = '';
+        let segni = 0;
+        let lat = 0;
+        let cif = 0;
+        let nc = 0;
+        let diValore = true;
+        for (let j = i; j < parole.length && j < i + MAX_PAROLE_PEZZO; j++) {
+          const q = parole[j];
+          const da = j === i ? a : 0;
+          let fuori = false;
+          for (let ib = j === i ? ia + 1 : 1; ib < q.tagli.length; ib++) {
+            const b = q.tagli[ib];
+            const lunghezza = prima.length + q.off[b] - q.off[da];
+            const n = segni + q.seg[b] - q.seg[da];
+            if (n > MAX_SEGNI_PEZZO || lunghezza > (j === i ? MAX_TOKEN : MAX_PEZZO_SPEZZATO)) { fuori = true; break; }
+            if (!puoEssere(lunghezza, lat + q.lat[b] - q.lat[da], nc + q.nc[b] - q.nc[da])) continue;
+            // Due parti bastano con una cifra (la password spezzata dove capita); da tre, ogni parte è un gruppo.
+            if (j === i || (j === i + 1 && cif + q.cif[b] - q.cif[da] > 0)
+              || (diValore && parteDiValore(q.w.slice(q.off[da], q.off[b])))) metti(prima + q.w.slice(q.off[da], q.off[b]));
+          }
+          const resto = q.w.slice(q.off[da]);
+          diValore = diValore && parteDiValore(resto);
+          if (fuori || (j > i && !diValore)) break;
+          prima += resto;
+          segni += q.seg[q.n] - q.seg[da];
+          lat += q.lat[q.n] - q.lat[da];
+          cif += q.cif[q.n] - q.cif[da];
+          nc += q.nc[q.n] - q.nc[da];
+          if (prima.length > MAX_PEZZO_SPEZZATO) break;
+        }
       }
     }
-    for (const c of candidatiDi(s)) for (const v of c.pezzi) out.push({ valore: v, regola: 'codice' });
     return out.valori;
   }
 
@@ -1059,7 +1139,7 @@
 
   global.SN_GUARDIANO_STATICO = {
     controlla, ibanValido, luhn, cartaValida, hostNominato, hostDi, stessoSito, linkNelTesto,
-    segretiNelTesto, segretiPossibili, segretiInUscita, codiciInElenco, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
+    segretiNelTesto, pezziScritti, segretiInUscita, codiciInElenco, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
     sembraPassword, indirizzoOEmail, ANNUNCI, ANNUNCIO_LARGO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
     AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO,
     ELENCO: { SEPARA, CONGIUNZIONE },

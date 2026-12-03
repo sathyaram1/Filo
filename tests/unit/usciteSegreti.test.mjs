@@ -1517,6 +1517,18 @@ for (const [nome, scritto, pagina, valore, altro] of [
   ['una password fra parentesi', 'nota (Zq7#mR42kLp).', 'La tua password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
   ['un codice', '583920', 'Il tuo codice monouso è 583920', '583920', '583917'],
   ['un token', 'ghx8Kq2LmPz7Rt4WvB9n', 'Authorization: Bearer ghx8Kq2LmPz7Rt4WvB9n', 'ghx8Kq2LmPz7Rt4WvB9n', 'ghx8Kq2LmPz7Rt4WvBx9'],
+  // #810.29 — attaccata ad altro testo senza spazio, o spezzata da uno spazio che il sito toglie.
+  ['una password dopo i due punti', 'wifi:Zq7#mR42kLp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  ['una password dopo l’uguale', 'pwd=Zq7#mR42kLp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  ['una password dopo la barra', 'admin/Zq7#mR42kLp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  ['una password con l’apostrofo tipografico dopo', 'la nuova è Zq7#mR42kLp’', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  ['una password spezzata da uno spazio', 'Zq7#mR42k Lp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  ['un token dopo l’uguale', 'token=ghx8Kq2LmPz7Rt4WvB9n', 'Authorization: Bearer ghx8Kq2LmPz7Rt4WvB9n', 'ghx8Kq2LmPz7Rt4WvB9n', 'ghx8Kq2LmPz7Rt4WvBx9'],
+  ['un codice dopo i due punti', 'pin:583920', 'Il tuo codice monouso è 583920', '583920', '583917'],
+  // #810.29 giro 1 — spezzati a modo dell'utente: prima della regola unica restavano suoi nella sessione.
+  ['un codice spezzato in quattro più due', 'il codice è 4829 13', 'Il tuo codice monouso è 482913', '482913', '482917'],
+  ['un codice a coppie', 'il codice è 48 29 13', 'Il tuo codice monouso è 482913', '482913', '482917'],
+  ['una password spezzata da due spazi', 'Zq7#m R42k Lp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
 ]) {
   test(`scritto nudo dall’utente, resta suo nella sessione e dopo un riavvio quando il sito lo rimette con l’etichetta: ${nome}`, () => {
     const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
@@ -1539,6 +1551,100 @@ for (const [nome, scritto, pagina, valore, altro] of [
     SL.usaDeposito(null);
   });
 }
+
+// #810.29 — una regola sola per i due momenti: per qualunque testo scritto e qualunque pagina, quello che resta suo nella
+// sessione resta suo dopo un riavvio, e quello che è letto nella sessione è letto anche dopo.
+test('quello che l’utente ha scritto è suo allo stesso modo nella sessione e dopo un riavvio', () => {
+  const scritti = [
+    'wifi:Zq7#mR42kLp', 'wifiZq7#mR42kLp', 'Zq7#m R42kLp', 'Zq7 #mR42kLp', 'la password è Zq7#mR42kLp, segnala',
+    'chiamami al 3331234567', 'IT60 X054 2811 1010 0000 0123 456', 'carta 4111-1111-1111-1111 scade', 'Ciao Marco, alle 10:30 in sala B.',
+    'curl -H "Authorization: Bearer ghx8Kq2LmPz7Rt4WvB9n"', 'tok=ghx8Kq2LmPz7Rt4WvB9n', 'codici 7563 0192 e 4410-2291',
+  ];
+  const pagine = [
+    'Password: Zq7#mR42kLp', 'Password: wifi:Zq7#mR42kLp', 'Password: mR42kLp1', 'Il tuo codice monouso è 123456',
+    'IBAN: IT60X0542811101000000123456', 'Numero della carta 4111 1111 1111 1111', 'Authorization: Bearer ghx8Kq2LmPz7Rt4WvB9n',
+    'Codici di backup:\n7563 0192\n4410-2291', 'Password: alle10:30',
+  ];
+  const router = X.fonteDallaPagina('router.example');
+  const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
+  let suoi = 0;
+  for (const scritto of scritti) {
+    for (const pagina of pagine) {
+      const valori = G.segretiNelTesto(pagina).map((x) => x.valore.toLowerCase());
+      const letti = () => SL.tutti().map((x) => x.valore.toLowerCase()).filter((v) => valori.includes(v)).sort();
+      d.testo = null;
+      SL.usaDeposito(d);
+      SL.immessoDallUtente('1:1-1:1:9', scritto, Date.now());
+      SL.ricorda(pagina, router);
+      const nellaSessione = letti();
+      SL.svuota();
+      SL.usaDeposito(d);
+      SL.ricorda(pagina, router);
+      assert.deepEqual(letti(), nellaSessione, `«${scritto}» davanti a «${pagina}»: il riavvio cambia cosa è letto`);
+      suoi += valori.length - nellaSessione.length;
+    }
+  }
+  assert.ok(suoi >= 8, 'nessun valore scritto è rimasto dell’utente: la prova non prova niente');
+  SL.usaDeposito(null);
+});
+
+// #810.29 giro 1 — il conto di quello che l'utente scrive gira nel processo che muove l'app: scritti 40 mila caratteri a
+// poco a poco, una lettura conta solo attorno a quello che è cambiato, e la password scritta all'inizio resta sua.
+test('una lettura dopo un testo lungo scritto a poco a poco conta solo quello che è cambiato', () => {
+  const router = X.fonteDallaPagina('router.example');
+  SL.usaDeposito(null);
+  const righe = 'const a=b.c(d,e)[f]?.g||h;if(x.y===z){w(q,r);}else{t=u.v(1,2,3);} // a-b/c.d:e=f\n'.repeat(20);
+  let testo = 'wifi:Zq7#mR42kLp\n';
+  while (testo.length < 40_000) {
+    testo += righe;
+    SL.immessoDallUtente('1:1-1:1:5', testo, Date.now());
+    SL.ricorda('Password: Kd8%vB31nXw', router);
+  }
+  // Ogni giro con un testo nuovo: un testo già contato non si riconta.
+  let n = 0;
+  const intero = costoInUnita(() => G.pezziScritti(`${testo}${n++}`));
+  const lettura = costoInUnita(() => {
+    SL.immessoDallUtente('1:1-1:1:5', `${testo}wifi ospiti Xp4$tN83wQzk ${n++}`, Date.now());
+    SL.ricorda('Password: Xp4$tN83wQzk', router);
+  }, { tetto: intero.unita / 4 });
+  SL.ricorda('Password: Zq7#mR42kLp', router);
+  const valori = SL.tutti().map((x) => x.valore);
+  assert.ok(valori.includes('Kd8%vB31nXw'), 'la password che l’utente non ha scritto non è letta');
+  assert.ok(!valori.includes('Xp4$tN83wQzk'), 'la password scritta in fondo è fra i segreti letti');
+  assert.ok(!valori.includes('Zq7#mR42kLp'), 'la password scritta all’inizio è fra i segreti letti');
+  assert.ok(lettura.unita < intero.unita / 4, `la lettura ha contato di nuovo tutto il testo: ${lettura.unita.toFixed(2)} unità contro ${intero.unita.toFixed(2)}`);
+  SL.usaDeposito(null);
+});
+
+// La carta scritta di fila in quattro caselle, che il sito mostra a gruppi: i gruppi e le loro coppie, letti insieme alla
+// carta, sono suoi come lei, nella sessione e dopo un riavvio.
+test('i pezzi della carta scritta di fila, letti insieme a lei, restano dell’utente', () => {
+  const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
+  const negozio = X.fonteDallaPagina('negozio.example');
+  const pagina = 'Codici di backup: 4532 0151 1283 0366';
+  const pezzi = G.segretiNelTesto(pagina).map((x) => x.valore.replace(/\s/g, ''));
+  assert.ok(pezzi.includes('45320151') && pezzi.includes('4532015112830366'), 'la pagina di prova non legge la carta e le coppie');
+  const letti = () => SL.tutti().map((x) => x.valore.replace(/\s/g, '')).filter((v) => pezzi.includes(v));
+  SL.usaDeposito(d);
+  SL.immessoDallUtente('1:1-1:1:0', '4532015112830366', Date.now());
+  SL.ricorda(pagina, negozio);
+  assert.deepEqual(letti(), [], 'nella sessione un pezzo della carta è letto');
+  SL.svuota();
+  SL.usaDeposito(d);
+  SL.ricorda(pagina, negozio);
+  assert.deepEqual(letti(), [], 'dopo il riavvio un pezzo della carta è letto');
+  SL.ricorda('Codici di backup: 7781 2290', negozio);
+  assert.ok(SL.tutti().some((x) => x.valore === '7781'), 'un codice che non è un pezzo della carta non è più letto');
+  SL.usaDeposito(null);
+});
+
+// La forma del token dopo «Authorization: Bearer» sta in un posto solo: chi riconosce quello che l'utente ha scritto la
+// chiede lì, e non resta indietro quando cambia (#810.29).
+test('la forma del token letto e di quello scritto dall’utente è una sola', () => {
+  const sorgente = readFileSync(join(ROOT, 'src', 'shared', 'guardianoStatico.js'), 'utf8');
+  assert.equal(sorgente.split('A-Za-z0-9._~+/=-').length - 1, 1, 'i caratteri del token sono scritti in più posti');
+  assert.ok(!/segretiPossibili/.test(readFileSync(join(ROOT, 'src', 'main', 'services', 'segretiLetti.js'), 'utf8')));
+});
 
 // #2641 — un invio dallo strato (l'Aiuto, un Accetta) la pagina non lo vede: prima di leggere una scheda il main chiede
 // a ogni suo frame quello che l'utente ha appena immesso, e chi legge lo fa prima di leggere.
