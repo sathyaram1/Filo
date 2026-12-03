@@ -111,7 +111,7 @@
       riposti = [];
       for (const id of unici([...lista(r.tasti), ...lista(r.riposti)])) {
         const i = griglia.indexOf(null);
-        if (app.includes(id) && i >= 0) griglia[i] = id;
+        if (catalogo.includes(id) && i >= 0) griglia[i] = id;
       }
     }
     for (const id of daPosare) {
