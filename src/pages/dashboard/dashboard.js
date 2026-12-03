@@ -2364,7 +2364,11 @@
   document.addEventListener('dragend', spegniBersaglio);
   document.addEventListener('drop', (e) => {
     spegniBersaglio();
-    if (e.defaultPrevented || !portaFile(e.dataTransfer)) return;
+    if (e.defaultPrevented) return;
+    if (!portaFile(e.dataTransfer)) {
+      if (forseDaPagina(e.dataTransfer) && immagineDaPagina(e.dataTransfer)) { e.preventDefault(); contaNellaChat(e.dataTransfer, true); }
+      return;
+    }
     e.preventDefault();
     if (fileNelCampo(e.dataTransfer)) contaNellaChat(e.dataTransfer, true);
   });
