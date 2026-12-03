@@ -45,7 +45,11 @@
     CLEAR_HISTORY: 'clear_history',
     GET_SAVED_PAGES: 'get_saved_pages',
     REMOVE_SAVED_PAGE: 'remove_saved_page',       // { id }
-    RESTORE_SAVED_PAGE: 'restore_saved_page',     // { id } — l'«Annulla» di una rimozione: la voce la tiene il main
+    RESTORE_SAVED_PAGE: 'restore_saved_page',     // { id } — rimette una tolta di recente (anche l'«Annulla»): la voce la tiene il main
+    GET_PAGINE_TOLTE: 'get_pagine_tolte',         // {} → { ok, tolte } — le tolte di recente (#844.1)
+    DIMENTICA_PAGINA_TOLTA: 'dimentica_pagina_tolta', // { id } — la toglie anche dalle tolte, per sempre
+    // broadcast alle pagine di Filo: l'elenco o le tolte sono cambiati, da qualunque strada (#839.3)
+    PAGINE_SALVATE_CAMBIATE: 'pagine_salvate_cambiate',
     CONSUME_SAVED_PAGE: 'consume_saved_page',     // { id }
     APRI_PAGINA_SALVATA: 'apri_pagina_salvata',   // { id, tieni } — dalla chat: apre con l'indirizzo in elenco e la toglie (#845)
     SET_SAVED_PAGE_THUMB: 'set_saved_page_thumb', // { id } — il main fotografa la scheda di chi chiede e ne fa la miniatura
