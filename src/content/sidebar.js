@@ -912,6 +912,16 @@
 .riga { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 10px 2px; }
 .voce { position: relative; display: inline-flex; }
 img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display: block; }
+.voce.attesa {
+  width: 48px; height: 48px; box-sizing: border-box; border-radius: 8px; border: 1px solid var(--sn-border);
+  background: var(--sn-bg); align-items: center; justify-content: center;
+}
+.voce.attesa::before {
+  content: ''; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid var(--sn-border); border-top-color: var(--sn-accent);
+  animation: gira calc(0.8s * var(--sn-motion, 1)) linear infinite;
+}
+@keyframes gira { to { transform: rotate(360deg); } }
 .rif {
   position: relative; display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
   padding: 4px 10px; border-radius: 8px; border: 1px solid var(--sn-border); background: var(--sn-bg); cursor: default;
