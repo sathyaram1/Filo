@@ -1673,8 +1673,7 @@
     if (!hint) return;
     hint.textContent = testo;
     hint.classList.add('sn-show');
-    clearTimeout(_savedTimers.doppioToccoHint);
-    _savedTimers.doppioToccoHint = setTimeout(() => { hint.classList.remove('sn-show'); hint.textContent = 'Salvato'; }, ms);
+    window.SN_AVVISI.aTempo(hint, ms, () => { hint.classList.remove('sn-show'); hint.textContent = 'Salvato'; });
   }
 
   async function salvaSitiMenu(nuovo) {
