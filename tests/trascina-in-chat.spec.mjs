@@ -182,6 +182,13 @@ test('#1623.4 A Aiuto: tre foto grandi hanno subito il segnaposto, e Invio le ma
   await neiRiquadri(app, page, AGENTE);
   await A.click('.sn-sidebar-input textarea');
   await A.keyboard.type('cosa sono?');
+  // Il rimpicciolimento di qui è veloce: rallentato, Invio cade di sicuro mentre le foto sono ancora in preparazione.
+  await nelMondoDiFilo(app, page, () => {
+    const I = globalThis.SN_IMMAGINI_CHAT;
+    const vero = I.perLaChat;
+    I.perLaChat = async (...a) => { await new Promise((ok) => setTimeout(ok, 1200)); return vero(...a); };
+    return 1;
+  });
   const prima = Date.now();
   await trascina(page, { x: 200, y: 200, files: tre });
   // Un segnaposto per foto, subito: prima che la prima sia pronta.
