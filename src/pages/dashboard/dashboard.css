@@ -2065,6 +2065,31 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-file-chip:focus-visible { background: rgba(var(--sn-accent-rgb), 0.12); outline: none; }
 .dash-file-chip-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-file-chip .dash-file-chip-togli { position: absolute; top: -6px; right: -6px; left: auto; }
+/* #1623.4 — un'immagine in preparazione: il suo posto c'è subito, con la rotella, finché non arriva l'anteprima. */
+.dash-img-attesa {
+  width: 48px; height: 48px; box-sizing: border-box; justify-content: center;
+  border: 1px solid var(--sn-border); border-radius: 8px;
+}
+.dash-img-attesa .dash-sis-rotella { width: 16px; height: 16px; margin: 0; }
+/* Invio premuto con immagini in preparazione: la domanda parte appena sono pronte, e il tasto gira. */
+.dash-send[data-modo="aspetta"]::before {
+  content: ''; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent); border-top-color: currentColor;
+  animation: sn-rinomina-gira calc(0.8s * var(--sn-motion, 1)) linear infinite;
+}
+/* #870.1 — una carta della home trascinata in chat: il titolo in grassetto, il contenuto al passaggio. */
+.dash-rif { position: relative; }
+.dash-rif b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-rif-anteprima {
+  display: none; position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 20;
+  width: min(340px, 80vw); max-height: 280px; overflow: auto; padding: 8px 10px; box-sizing: border-box;
+  border-radius: 8px; border: 1px solid var(--sn-border); background: var(--sn-bg); color: var(--sn-fg);
+  white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; font-weight: 400; line-height: 1.45;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.dash-rif:hover .dash-rif-anteprima, .dash-rif:focus-within .dash-rif-anteprima { display: block; }
+.dash-bubble-rif { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.dash-bubble-rif .dash-file-chip { height: auto; padding: 4px 10px; }
 
 .dash-lightbox {
   position: fixed; inset: 0;
