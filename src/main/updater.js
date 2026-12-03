@@ -1063,7 +1063,21 @@ function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null
   const finto = new EventEmitter();
   finto.install = () => { registro.installazioni++; return true; };
   // Resta a scaricare finché lo spec non emette «update-downloaded».
-  finto.downloadUpdate = () => { registro.scaricamenti++; return new Promise(() => {}); };
+  // Un «Annulla» lo ferma col gettone, come electron-updater: la promessa si rompe e arriva l'errore.
+  finto.downloadUpdate = (gettone) => {
+    registro.scaricamenti++;
+    registro.gettone = gettone || null;
+    return new Promise((_, rifiuta) => {
+      if (gettone && typeof gettone.onCancel === 'function') {
+        gettone.onCancel(() => {
+          registro.annullati = (registro.annullati || 0) + 1;
+          const e = Object.assign(new Error('cancelled'), { name: 'CancellationError' });
+          finto.emit('error', e);
+          rifiuta(e);
+        });
+      }
+    });
+  };
   finto.checkForUpdates = async () => {
     registro.controlli++;
     const r = registro.risposta;
