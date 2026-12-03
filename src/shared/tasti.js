@@ -986,7 +986,7 @@
     const [ctrl, meta, alt] = [!!ev.ctrlKey, !!ev.metaKey, !!ev.altKey];
     // Su Mac Control da solo, per `combacia`, è Cmd: salvato col nome di Cmd, non sarebbe il tasto premuto.
     if (suMac(esplicita) ? ctrl && !meta : meta) return { rifiuto: { tipo: suMac(esplicita) ? 'macControl' : 'win' } };
-    if (!ctrl && !meta && !alt) return { rifiuto: { tipo: 'senzaModificatore' } };
+    if (!ctrl && !meta && !alt && !TASTO_FUNZIONE.test(code.toLowerCase())) return { rifiuto: { tipo: 'senzaModificatore' } };
     const tasto = `${modificatoriDi(ev)}|${code}`;
     const scritto = [...key].length === 1 ? key : '';
     const base = scritto && !ev.shiftKey && !alt ? scritto : '';
