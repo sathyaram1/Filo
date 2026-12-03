@@ -2130,6 +2130,26 @@
       }
       imgPreviewsEl.appendChild(wrap);
     });
+    for (const s of inArrivo) {
+      const wrap = document.createElement('div');
+      wrap.className = 'dash-img-preview dash-img-attesa';
+      wrap.setAttribute('role', 'img');
+      wrap.setAttribute('aria-busy', 'true');
+      wrap.setAttribute('aria-label', 'Immagine in preparazione');
+      wrap.title = s.nome ? `Preparo ${s.nome}…` : 'Preparo l’immagine…';
+      const rotella = document.createElement('span');
+      rotella.className = 'dash-sis-rotella';
+      rotella.setAttribute('aria-hidden', 'true');
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'dash-img-remove';
+      rm.textContent = '×';
+      rm.setAttribute('aria-label', 'Togli l’immagine');
+      rm.title = 'Togli';
+      rm.addEventListener('click', () => { togliPosto(s); inputEl.focus(); });
+      wrap.append(rotella, rm);
+      imgPreviewsEl.appendChild(wrap);
+    }
     for (const f of pendingFiles) {
       const chip = document.createElement('div');
       chip.className = 'dash-file-chip';
