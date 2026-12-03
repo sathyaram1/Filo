@@ -829,6 +829,15 @@
   // dal preload, che sul pannello tiene il sito all'oscuro del rilascio (src/preload/rilascio-file.js).
   function rilascio(e, { conta = true } = {}) {
     if (!e || !e.isTrusted) return false;
+    // #1623.1 — un'immagine presa da una pagina porta solo indirizzo e HTML: la si scarica e si allega.
+    const daPagina = !conTipoRiferimento(e.dataTransfer) && global.SN_INDIRIZZI_TRASCINATI?.forseImmagine(e.dataTransfer)
+      ? global.SN_INDIRIZZI_TRASCINATI.immagine(e.dataTransfer) : null;
+    if (daPagina) {
+      e.preventDefault();
+      if (conta) { try { global.SN_POPUP?.conta?.(global.SN_GESTI?.rilascio(e.dataTransfer, 'chat_aiuto', true)); } catch (_) {} }
+      allegaDaIndirizzo(daPagina);
+      return true;
+    }
     // Su un sito il riferimento si ignora: chi lo trascina potrebbe essere il sito, e un testo nascosto dietro un titolo
     // arriverebbe al modello come parola dell'utente. Lì entra il suo testo, a vista nella casella.
     if (!riferimentiAmmessi() || !conTipoRiferimento(e.dataTransfer)) {
