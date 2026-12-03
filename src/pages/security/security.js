@@ -1678,10 +1678,7 @@
       await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { security: cambi }, mentreScrive: !!(opts && opts.avvisi === false) });
     }
     if (!caselle.aggiornata('liste', biglietto)) return;
-    const hint = $('savedHint');
-    hint.classList.add('sn-show');
-    clearTimeout(save._t);
-    save._t = setTimeout(() => hint.classList.remove('sn-show'), 1500);
+    mostraAvviso($('savedHint'), 1500);
   }
 
   // Un cambio arrivato da altrove (la chat, un'altra scheda): la pagina mostra il valore nuovo, tranne nei
