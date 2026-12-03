@@ -232,13 +232,7 @@ class AvvisoSchermoPieno {
 
   _menu(d) {
     if (!this.mostrata() || !this.win || this.win.isDestroyed()) return;
-    const T = (k) => stringa(k);
-    // A icone come il resto del tasto destro (#2555.4). Uscire riduce la pagina: lo stesso disegno della barra a schermo intero.
-    const voci = [
-      { type: 'griglia' },
-      { label: T('schermo_pieno_menu_esci'), verbo: 'narrow', action: 'schermo-pieno:esci' },
-      { label: T('schermo_pieno_menu_regola'), verbo: 'settings', action: 'schermo-pieno:regola' },
-    ];
+    const voci = vociDelMenu();
     const b = this.vista.getBounds();
     const { showPopupMenu } = require('./popup-menu');
     // Le voci valgono anche se intanto la pillola è scaduta: il menu è una finestra sua.
