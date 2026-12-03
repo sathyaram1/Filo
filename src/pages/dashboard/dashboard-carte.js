@@ -338,7 +338,7 @@
     const r = await d.send({ type: MSG.FILO_ANNULLA_AGGIORNAMENTO });
     if (!r || r.ok === false) {
       if (b) b.disabled = false;
-      avvisoErrore((r && r.error) || 'L’aggiornamento non si è fermato', 'aggiornamento_non_annullato');
+      avvisoErrore((r && r.error) || 'L’aggiornamento non si è fermato', 'aggiornamento_non_avviato');
     }
     d.refreshLive();
   }
