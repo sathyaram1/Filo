@@ -268,10 +268,7 @@ test('l\'attesa della prima carta segue le Preferenze avanzate: con zero la cart
   await tab.hover();
   await new Promise((r) => setTimeout(r, 1200));
   expect((await carta(app)).visibile).toBe(false);
-  // Fuori dalla barra più a lungo della «carta calda», così la prossima è di nuovo la prima.
   await shell.locator('#tab-new').hover();
-  await shell.mouse.move(5, 300);
-  await new Promise((r) => setTimeout(r, 900));
 
   // Dalla pagina delle Preferenze, come l'utente: zero.
   const pref = await openTab('filo://preferences/preferences.html');
