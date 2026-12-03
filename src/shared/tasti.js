@@ -866,6 +866,7 @@
       case 'tasto': return `Non riconosco il tasto «${r.nome}»: usa una lettera, una cifra o un tasto come Spazio, Invio, F1.`;
       case 'sistema': return `${r.nome} se la prende il sistema operativo: ${altra}.`;
       case 'presa': return `${r.nome} è già in uso (${r.cosa}): ${altra}.`;
+      case 'browser': return `${r.nome} nei browser ${r.cosa}, e chi lo preme si aspetta quello: ${altra}.`;
       case 'simbolo': return r.modificatore === 'Shift'
         ? `Con Shift quel simbolo diventa un altro, quindi ${r.nome} non partirebbe mai: ${altra}.`
         : `Con ${r.modificatore === 'Alt' ? 'Opzione' : etichetta(r.modificatore, esplicita)} quel simbolo diventa un altro, quindi ${r.nome} non partirebbe mai: ${altra}.`;
