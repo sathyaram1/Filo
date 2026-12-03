@@ -6612,6 +6612,8 @@
         startLive();
       }
     },
+    // Il giro della pagina rilegge l'indice dei locali: gli spec non aspettano il minuto.
+    caricaLocali: () => caricaLocali(),
     // Le soglie dell'orologio, accorciate: un giro vero ogni minuto farebbe
     // aspettare minuti a ogni spec.
     setLiveTiming(t) { live.tempi(t); if (t && t.pollMs) domandePollMs = t.pollMs; },
