@@ -837,6 +837,38 @@
     return null;
   }
 
+  // Il risultato vero di una richiesta su più azioni (id → combinazione, '' per quella di serie), per la chat e per le
+  // Preferenze: cambiano insieme quelle che non urtano niente; una che non può tiene il suo tasto, e quel tasto può
+  // fermarne un'altra, a catena (#1265). Torna { buone: [id], valori: id → da salvare, rifiutate: [[id, rifiuto]] }.
+  function applicaScorciatoieFilo(richiesto, esplicita) {
+    const voluto = {};
+    for (const a of AZIONI_FILO) {
+      if (!richiesto || !Object.prototype.hasOwnProperty.call(richiesto, a.id)) continue;
+      const v = richiesto[a.id];
+      voluto[a.id] = typeof v === 'string' && v.trim() ? v : a.serie;
+    }
+    // Quella che resta dov'è non urta niente di nuovo, anche se nel frattempo il suo tasto l'ha preso altro.
+    const ferma = (id) => forma(voluto[id]) === forma(scorciatoiaFilo(id));
+    const no = {};
+    let dentro = Object.keys(voluto);
+    for (;;) {
+      const dopo = Object.fromEntries(AZIONI_FILO.map((a) => [a.id, dentro.includes(a.id) ? voluto[a.id] : scorciatoiaFilo(a.id)]));
+      const fuori = dentro.filter((id) => !ferma(id) && (no[id] = rifiutoScorciatoiaFilo(id, voluto[id], esplicita, dopo)));
+      if (!fuori.length) break;
+      dentro = dentro.filter((id) => !fuori.includes(id));
+    }
+    return {
+      buone: dentro,
+      valori: Object.fromEntries(dentro.map((id) => [id, valoreDaSalvare(id, voluto[id])])),
+      rifiutate: Object.keys(voluto).filter((id) => !dentro.includes(id)).map((id) => [id, no[id]]),
+    };
+  }
+
+  // Un tasto funzione (evento del DOM): da solo non scrive, quindi chi ascolta una combinazione lo prende anche senza Ctrl o Alt.
+  function tastoFunzione(ev) {
+    return !!ev && (TASTO_FUNZIONE.test(String(ev.code || '').toLowerCase()) || TASTO_FUNZIONE.test(String(ev.key || '').toLowerCase()));
+  }
+
   // Le combinazioni date agli elementi dei pannelli delle app (#1433): le quattro le prenderebbero prima dell'elemento.
   // Chi controlla una delle quattro passa qui i pannelli salvati (sn_pannelli_app) e i loro cambi.
   let moduliPresi = [];
