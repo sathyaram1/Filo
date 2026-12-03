@@ -236,6 +236,10 @@ function riceviRicevuta(ricevuta, tabId, presa, avanti = false) {
 // Un secondo Alt+S sulla scheda che aspetta ancora la pagina o il ripiego non avvia un altro salvataggio con la sua conferma.
 const salvataggiInCorso = new Set();
 
+// Le schede che passano avanti, finché si chiudono, e gli Alt+S arrivati intanto per finestra.
+const passate = new Set();
+const rafficaInCoda = new WeakMap();
+
 // La scheda che passa avanti si chiude da sé; il tasto vale per quella che resta davanti solo dopo.
 async function quandoChiusa(win, tab, entroMs = 5000) {
   const fine = Date.now() + entroMs;
