@@ -162,7 +162,7 @@ test('Alt+S su una scheda in conferma: si chiude e il main salva quella che rest
     }, 1);
   };
   dispatch('save-for-later', win);
-  await scorri(200);
+  for (let i = 0; i < 10; i += 1) await scorri(25);
   assert.equal(prima.ricevuti[0].payload.context.raffica, true, 'il tasto chiede la raffica');
   assert.deepEqual(dopo.ricevuti.map((m) => [m.canale, m.payload.command, m.payload.context?.raffica]),
     [['shortcut:triggered', 'save-for-later', true]], 'la scheda rimasta davanti riceve il suo Alt+S');
