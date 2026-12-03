@@ -335,11 +335,11 @@ test('#1803.1 la riga della conversazione riconosce i sinonimi che la barra acce
   const R = globalThis.SN_RIGHE_ATTIVITA;
   const riga = (a) => R.riga(a);
   const casi = [
-    [{ type: 'BARRA_SITI', operazione: 'rimuovi', elemento: 'YouTube', _output: { voce: 'YouTube' } }, 'Tolto dalla barra dei siti · YouTube'],
-    [{ type: 'BARRA_SITI', operazione: 'togli', elemento: 'YouTube', _output: { voce: 'YouTube' } }, 'Tolto dalla barra dei siti · YouTube'],
-    [{ type: 'BARRA_SITI', operazione: 'metti', elemento: 'youtube.com', _output: { voce: 'YouTube' } }, 'Messo nella barra dei siti · YouTube'],
-    [{ type: 'BARRA_SITI', op: 'Rimuovi', elemento: 'YouTube' }, 'Tolto dalla barra dei siti · YouTube'],
-    [{ type: 'BARRA_SITI', operazione: 'leggi' }, 'Letta la barra dei siti'],
+    [{ type: 'BARRA_SITI', operazione: 'rimuovi', elemento: 'YouTube', _output: { voce: 'YouTube' } }, 'Tolto dalle app della home · YouTube'],
+    [{ type: 'BARRA_SITI', operazione: 'togli', elemento: 'YouTube', _output: { voce: 'YouTube' } }, 'Tolto dalle app della home · YouTube'],
+    [{ type: 'BARRA_SITI', operazione: 'metti', elemento: 'youtube.com', _output: { voce: 'YouTube' } }, 'Messo fra le app della home · YouTube'],
+    [{ type: 'BARRA_SITI', op: 'Rimuovi', elemento: 'YouTube' }, 'Tolto dalle app della home · YouTube'],
+    [{ type: 'BARRA_SITI', operazione: 'leggi' }, 'Letti i collegamenti della home'],
   ];
   for (const [a, testo] of casi) assert.equal(riga(a).text, testo, JSON.stringify(a));
 });
