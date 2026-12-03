@@ -132,15 +132,15 @@ for (const [w, h] of [[1000, 800], [960, 800]]) {
   test(`#933.3 — a ${w}x${h} la casella è larga, le parole intere e la domanda si legge tutta`, async ({ app, openTab }) => {
     const page = await apri(app, openTab, w, h);
     await page.locator(CASELLA).pressSequentially(DOMANDA_933);
+    if (w === 960) {
+      mkdirSync(SHOTS, { recursive: true });
+      await page.screenshot({ path: `${SHOTS}/editor-chat-casella-960.png` });
+    }
     const m = await misura(page);
     expect(m.riga).toBeGreaterThanOrEqual(180);
     expect(m.riga).toBeGreaterThanOrEqual(m.parolaPiuLunga);
     expect(m.spezza).toBe(false);
     expect(m.nascosto).toBeLessThanOrEqual(1);
-    if (w === 960) {
-      mkdirSync(SHOTS, { recursive: true });
-      await page.screenshot({ path: `${SHOTS}/editor-chat-casella-960.png` });
-    }
   });
 }
 
