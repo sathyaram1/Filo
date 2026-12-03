@@ -234,19 +234,10 @@
       if (!px) return s;
       return s.replace(/^<svg([^>]*)>/i, (m, attr) => `<svg${attr.replace(/\s(width|height)="[^"]*"/gi, '')} width="${px}" height="${px}">`);
     };
-    const perVerbo = new Map();
-    for (const x of Array.isArray(lista) ? lista : []) {
-      if (!x || typeof x.onClick !== 'function' || !x.label) continue;
-      const s = Disp.voceScritta({ label: x.label, verbo: x.verbo, oggetto: x.oggetto });
-      const verbo = s ? s.verbo : `scritta:${x.label}`;
-      if (!perVerbo.has(verbo)) perVerbo.set(verbo, []);
-      perVerbo.get(verbo).push({ ...x, scritta: s });
-    }
-    return [...perVerbo.entries()].map(([verbo, voci]) => {
-      // Il clic all'oggetto più stretto: l'etichetta di una fonte prima del messaggio che la contiene. Una voce che non
-      // nomina il suo elemento viene dopo quelle che lo nominano.
-      const [a, ...altre] = [...voci].sort((p, q) => (area(p.bersaglio) || Infinity) - (area(q.bersaglio) || Infinity) || 0);
-      const s = a.scritta;
+    const valide = (Array.isArray(lista) ? lista : []).filter((x) => x && typeof x.onClick === 'function' && x.label);
+    // Il clic all'oggetto più stretto: l'etichetta di una fonte prima del messaggio che la contiene.
+    return Disp.unVerboUnIcona(valide, { area: (x) => area(x.bersaglio) }).map(({ verbo, prima: a, altre }) => {
+      const s = Disp.voceScritta({ label: a.label, verbo: a.verbo, oggetto: a.oggetto });
       const misura = (x) => (typeof x.azione === 'string' && x.azione ? { azione: x.azione } : {});
       return {
         id: '', verbo: s ? verbo : '', icon: s ? I(a.icona && global.SN_ICONS[a.icona] ? a.icona : s.icona) : iconaPropria(a),
