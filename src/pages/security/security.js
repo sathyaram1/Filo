@@ -1172,10 +1172,7 @@
           } catch (_) {}
           return;
         }
-        const hint = $('savedHint');
-        hint.classList.add('sn-show');
-        clearTimeout(renderFidati._t);
-        renderFidati._t = setTimeout(() => hint.classList.remove('sn-show'), 1500);
+        mostraAvviso($('savedHint'), 1500);
       });
       li.appendChild(span);
       li.appendChild(btn);
