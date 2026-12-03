@@ -2149,7 +2149,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   height: 1em;
   background: var(--dash-line);
   border-radius: 4px;
-  animation: dash-pulse calc(1.4s * var(--sn-motion, 1)) ease-in-out infinite;
+  animation: dash-pulse calc(1.4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
 }
 @keyframes dash-pulse {
   0%, 100% { opacity: 0.5; }
