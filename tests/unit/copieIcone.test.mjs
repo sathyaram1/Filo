@@ -129,7 +129,8 @@ test('togliere la voce tiene il file per le tolte e «Annulla» la rimette con l
     const url = `https://${via}.test/`;
     const r = await registro.get(MSG.SAVE_PAGE)({ type: MSG.SAVE_PAGE, page: { url, title: via } },
       daScheda({ id: 10, url, favicon: dato(PNG3), _origineIcona: `https://${via}.test` }), url);
-    const suo = r.entry.favicon;
+    const suo = (await S.list()).find((p) => p.id === r.entry.id).favicon;
+    assert.match(suo, /^filo:\/\/icone\//);
     assert.ok(existsSync(fileDi(suo)));
     if (via === 'dimentica') { await S.remove(r.entry.id); await S.dimentica(r.entry.id); } else await S.consume(r.entry.id);
     assert.ok(await aspetta(() => !existsSync(fileDi(suo))), `${via}: il file dell’icona resta`);
