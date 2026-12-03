@@ -124,13 +124,34 @@ async function azioneCercaWeb(action) {
   }
 }
 
+// I modelli piccoli a volte mandano "true" come stringa.
+const siVero = (v) => v === true || /^(true|1|si|sì|yes)$/i.test(String(v ?? ''));
+
 async function azioneCercaSalvate(action) {
   const cercato = String(action.cerca ?? action.query ?? action.testo ?? '').trim();
   try {
-    return { executed: true, kept: true, output: await salvatePerChat(cercato) };
+    return { executed: true, kept: true, output: await salvatePerChat(cercato, { tolte: siVero(action.tolte) }) };
   } catch (e) {
     return { executed: false, kept: true, output: { cercato, pagine: [], errore: e?.message || String(e) } };
   }
+}
+
+// #845.1 — togliere a parole fa quello di «Rimuovi» nella lista: la voce va fra le tolte di recente, da dove la
+// rimette `rimetti` (anche l'«Annulla» della riga in chat). L'id è quello dell'elenco, mai un indirizzo del modello.
+async function azioneTogliSalvata(action) {
+  const SavedPages = globalThis.SN_SAVED_PAGES;
+  const id = String(action.id ?? '').trim();
+  if (siVero(action.rimetti)) {
+    const voce = (await SavedPages.listaTolte()).find((p) => p.id === id);
+    if (!voce) return { executed: false, kept: true, output: { rimessa: false, trovata: false } };
+    const r = await SavedPages.rimetti(id);
+    const fatta = !!r.entry || !!r.gia;
+    return { executed: fatta, kept: true, output: { rimessa: fatta, ...(r.gia ? { gia: true } : {}), id, titolo: voce.title || '', url: voce.url } };
+  }
+  const voce = (await SavedPages.list()).find((p) => p.id === id);
+  if (!voce) return { executed: false, kept: true, output: { tolta: false, trovata: false } };
+  await SavedPages.remove(id);
+  return { executed: true, kept: true, output: { tolta: true, id, titolo: voce.title || '', url: voce.url } };
 }
 
 async function azioneSchedeChiuse(action) {
