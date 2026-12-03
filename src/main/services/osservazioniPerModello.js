@@ -453,29 +453,28 @@ async function bersaglioAudio(tm, action, schedeViste) {
   return suona ? { giaSuona: suona } : { nessuna: true };
 }
 
-// #845 — «Aperti per dopo» per CERCA_SALVATE: per titolo, indirizzo e categoria, coi tre passi della ricerca nel filo.
-// Al modello vanno le più recenti fino al tetto, e il numero vero: le altre le dice, non le tace.
+// #845 — «Aperti per dopo» per CERCA_SALVATE: per titolo e indirizzo, coi tre passi della ricerca nel filo; `tolte`:
+// fra le tolte di recente (#844.1), da rimettere con TOGLI_SALVATA. Al modello vanno le più recenti fino al tetto, e il
+// numero vero: le altre le dice, non le tace.
 const MAX_SALVATE_CHAT = 30;
-async function salvatePerChat(query) {
+async function salvatePerChat(query, { tolte = false } = {}) {
   const CA = ChatArchive;
-  const pagine = (await SavedPages.list()).filter((p) => p && p.id && p.url);
-  let categorie = [];
-  try { categorie = await Categorizer.listCategories(); } catch (_) {}
-  const categoria = (p) => (p.categoryId && (categorie.find((c) => c.id === p.categoryId) || {}).name) || p.category || '';
+  const pagine = (tolte ? await SavedPages.listaTolte() : await SavedPages.list()).filter((p) => p && p.id && p.url);
   // «ricetta» deve trovare /ricette/ e «campeggio» i campeggi: le parole che contano si cercano senza la vocale finale.
   const radici = CA.paroleDi(query)
     .map((w) => (w.length >= 5 && CA.terminiCheDistinguono([w]).length ? w.replace(/[aeiou]$/, '') : w)).join(' ');
   const { results, termini, allargata } = CA.searchWide(pagine, radici, {
-    testo: (p) => `${p.title || ''} ${p.url} ${categoria(p)}`,
+    testo: (p) => `${p.title || ''} ${p.url}`,
   });
   return {
     cercato: query,
     cercatoCon: termini,
     allargata,
+    ...(tolte ? { tolte: true } : {}),
     totale: pagine.length,
     trovate: results.length,
     pagine: results.slice(0, MAX_SALVATE_CHAT).map((p) => ({
-      id: p.id, title: p.title || '', url: p.url, categoria: categoria(p), savedAt: p.savedAt || null,
+      id: p.id, title: p.title || '', url: p.url, savedAt: p.savedAt || null, ...(tolte ? { toltaAt: p.toltaAt || null } : {}),
     })),
   };
 }
