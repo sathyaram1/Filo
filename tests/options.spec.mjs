@@ -332,7 +332,7 @@ test.describe('options-model-chain-dropdown', () => {
 
 test.describe('options-model-chain', () => {
   // Feature: editor "a segmenti" della catena di fallback per azione, più la
-  // nuova pagina "Altro" (dove sono migrate blocklist e categorie).
+  // nuova pagina "Altro" (dove è migrata la blocklist).
   //
   // I test asseriscono il COMPORTAMENTO:
   //   1. Si possono inserire più modelli per un'azione (primario + fallback) con
