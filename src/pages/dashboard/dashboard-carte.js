@@ -1625,6 +1625,8 @@
     agganciaAltro();
     // Una voce del computer che arriva (la prima lettura) o che l'utente nasconde cambia i posti pieni della griglia.
     if (Sistema()) Sistema().quandoCambia(() => disegna(), vociNelPiu);
+    // Bluetooth, Wi-Fi e muto cambiati da un riquadro, dalla chat o dal computer: le Impostazioni rapide li seguono.
+    if (Sistema() && Sistema().quandoInterruttori) Sistema().quandoInterruttori(() => disegna());
     // Un collegamento aggiunto, rinominato o eliminato: la griglia lo mostra com'è.
     if (Coll()) Coll().alCambio(() => { formaAltro = ''; disegna(); });
     chrome.runtime.onMessage.addListener((msg) => {
