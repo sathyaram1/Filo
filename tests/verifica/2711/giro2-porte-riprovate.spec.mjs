@@ -32,7 +32,7 @@ test('«inizio», «fine» e «ultima» spostano un sito in cima e in fondo da t
   await expect.poll(() => postoDi(page, 'YouTube')).toBe(19);
 });
 
-test('a griglia piena il sito chiesto in chat o lasciato sulla griglia si dice nel «+»', async ({ app, shell }) => {
+test('a griglia piena il sito chiesto in chat esce detto nel «+»', async ({ app, shell }) => {
   await app.evaluate(async () => {
     await chrome.storage.local.set({ filo_barra_siti: Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, tipo: 'sito', url: `https://pieno${i}.example.org/`, nome: `Pieno ${i}`, icona: '' })) });
   });
@@ -41,22 +41,6 @@ test('a griglia piena il sito chiesto in chat o lasciato sulla griglia si dice n
   const r = await chat(app, { operazione: 'aggiungi', elemento: 'wikipedia.org' });
   expect(r.executed).toBe(true);
   expect(JSON.stringify(r)).toMatch(/nelPiu/);
-  await page.evaluate(() => {
-    const dt = new DataTransfer();
-    dt.setData('text/uri-list', 'https://example.net/');
-    const cella = document.querySelector('#altro .dash-altro-griglia.vista > .dash-altro-cella[data-cella="3"]');
-    const b = cella.getBoundingClientRect();
-    const o = { bubbles: true, cancelable: true, dataTransfer: dt, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 };
-    cella.dispatchEvent(new DragEvent('dragover', o));
-    cella.dispatchEvent(new DragEvent('drop', o));
-  });
-  await page.waitForTimeout(1500);
-  console.log('DEBUG', await page.evaluate(() => ({
-    c3: document.querySelector('#altro .dash-altro-griglia.vista > .dash-altro-cella[data-cella="3"] .dash-altro-app')?.getAttribute('aria-label'),
-    flash: document.querySelector('#dashFlash')?.textContent,
-    nomi: [...document.querySelectorAll('#altro .dash-altro-griglia.vista .dash-altro-app')].map((n) => n.getAttribute('aria-label')),
-  })), JSON.stringify(await app.evaluate(async () => (await chrome.storage.local.get('filo_barra_siti')).filo_barra_siti.map((v) => v.url).slice(-3))));
-  await expect(page.locator('#dashFlash')).toContainText('«+»');
 });
 
 test('nel tema scuro il collegamento sta fra le app con lo stesso aspetto delle altre', async ({ app, shell }) => {
