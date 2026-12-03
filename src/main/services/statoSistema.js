@@ -1182,6 +1182,9 @@ const _perProve = {
   veglia(ms) { vegliaMs = Number(ms) > 0 ? Number(ms) : VEGLIA_MS; },
   // Lo stato d'inattività che darebbe il sistema ('active' | 'idle' | 'locked'); senza argomento, sempre presente.
   inattivita(v) { inattivita = () => (typeof v === 'string' ? v : 'active'); },
+  // La lettura rada con l'utente fermo, ogni `ms`; e la batteria che Linux legge da file (null: nessun file).
+  rada(ms) { letturaRadaMs = Number(ms) > 0 ? Number(ms) : LETTURA_RADA_MS; ultimaRada = 0; },
+  batteriaDaFile(fn) { batteriaDaFile = typeof fn === 'function' ? fn : () => null; },
   GIRO_MS,
 };
 
