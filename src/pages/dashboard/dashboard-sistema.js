@@ -213,6 +213,11 @@
       mostrateFirma = firma;
       if (cambiate) cambiate();
     }
+    const firmaI = JSON.stringify(interruttori());
+    if (firmaI !== firmaInterruttori) {
+      firmaInterruttori = firmaI;
+      if (perInterruttori) perInterruttori();
+    }
     if (box) aggiornaBox(d);
   }
 
