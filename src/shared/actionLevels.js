@@ -816,6 +816,27 @@
         return `Aperta «${titolo || 'la pagina salvata'}»${o.tolta ? ' e tolta da «Aperti per dopo»' : ', ancora in «Aperti per dopo»'}`;
       },
     },
+    // #845.1 — come «Rimuovi» nella lista: va fra le tolte di recente, da dove si rimette (anche con l'Annulla della
+    // chat) → costo 1. La voce è quella in elenco per id, mai una scritta dal modello.
+    TOGLI_SALVATA: {
+      costo: 1,
+      campo: null,
+      fonte: (a, out) => (out.tolta || out.rimessa
+        ? { classe: 3, campo: 'web', chiave: 'salvate:titoli', motivo: 'ho letto il titolo di una pagina che hai salvato per dopo, scritto dal sito' }
+        : null),
+      describe: (a) => {
+        const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+        const quale = t ? cit(t) : 'una pagina salvata per dopo';
+        return a && a.rimetti === true ? ['Rimettere ', quale, ' in «Aperti per dopo»'] : ['Togliere ', quale, ' da «Aperti per dopo»'];
+      },
+      describeDone: (a) => {
+        const o = (a && a._output) || {};
+        const titolo = String(o.titolo || (a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'la pagina';
+        if (o.rimessa) return `Rimessa «${titolo}» in «Aperti per dopo»`;
+        if (o.tolta) return `Tolta «${titolo}» da «Aperti per dopo»`;
+        return a && a.rimetti === true ? 'Pagina non rimessa' : 'Pagina non tolta';
+      },
+    },
     // #884 — le schede chiuse: titoli e riassunti scritti dai siti (o da un modello che li ha letti).
     SCHEDE_CHIUSE: {
       costo: 0,
