@@ -84,23 +84,18 @@
     let t = Math.max(c.currentTime, Number(daQuando) || 0);
     for (let i = 0; i < ripetizioni; i++) {
       for (const [freq, durMs, timbro] of notes) {
-        if (freq > 0) {
-          if (timbro === 'campana') {
-            for (const [r, peso, coda] of CAMPANA) nota(c, freq * r, picco * peso, t, coda);
-          } else {
-            nota(c, freq, picco, t, durMs / 1000);
-          }
-        }
+        if (freq > 0) nota(c, freq, picco, t, durMs / 1000, timbro);
         t += durMs / 1000;
       }
     }
     return t;
   }
 
-  function nota(c, freq, picco, t, sec) {
+  function nota(c, freq, picco, t, sec, timbro) {
     const osc = c.createOscillator();
     const gain = c.createGain();
-    osc.type = 'sine';
+    const o = onda(c, timbro);
+    if (o) osc.setPeriodicWave(o); else osc.type = 'sine';
     osc.frequency.value = freq;
     gain.gain.setValueAtTime(picco, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + sec - 0.01);
