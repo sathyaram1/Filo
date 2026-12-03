@@ -1092,6 +1092,7 @@
     CERCA_DOCUMENTI: 'Cerco fra i tuoi documenti…',
     CERCA_SALVATE: 'Cerco fra le pagine salvate…',
     APRI_SALVATA: 'Apro la pagina salvata…',
+    TOGLI_SALVATA: 'Cambio «Aperti per dopo»…',
     SCHEDE_CHIUSE: 'Cerco fra le schede chiuse…',
     RIAPRI_SCHEDA: 'Riapro la scheda…',
     RIPRENDI_AUDIO: 'Faccio ripartire la musica…',
