@@ -49,13 +49,6 @@ test('Ctrl+più e Ctrl+rotella mostrano la percentuale, che poi se ne va da sola
   await expect(badge(page)).toBeVisible();
   await expect(campo(page)).toHaveValue('110');
   await expect(badge(page)).not.toContainText('rotella per zoomare');
-  await page.screenshot({ path: 'tests/.shots/zoom-gesti-passaggio.png' });
-  console.log('RECT', await page.evaluate(() => { const r = document.getElementById('__filo-zoom-badge').getBoundingClientRect(); return [r.left, r.right, r.width, innerWidth, document.documentElement.clientWidth, getComputedStyle(document.getElementById('__filo-zoom-badge')).zoom]; }));
-  await page.mouse.click(300, 400, { button: 'middle' });
-  await page.waitForTimeout(300);
-  console.log('RECT2', await page.evaluate(() => { const r = document.getElementById('__filo-zoom-badge').getBoundingClientRect(); return [r.left, r.right, r.width, innerWidth]; }));
-  await page.screenshot({ path: 'tests/.shots/zoom-gesti-modalita.png' });
-  await page.mouse.click(300, 400, { button: 'middle' });
   // Di passaggio la rotella scorre la pagina: la pagina resta al 110%.
   expect(await percentuale(app, page)).toBe(110);
   await expect(badge(page)).toHaveCount(0, { timeout: 5000 });
