@@ -343,7 +343,7 @@
     d.refreshLive();
   }
   // #786 — la versione nuova che aspetta il «Installa» dell'utente; cosa le sta succedendo lo dice il main.
-  function cartaAggiornamento(n, carta, chiudi) {
+  function cartaAggiornamento(n, carta, chiudi, annulla) {
     const v = String(n.action.versione || '');
     const a = n.aggiornamento || {};
     const installa = async (b) => {
