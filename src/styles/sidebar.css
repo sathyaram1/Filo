@@ -440,7 +440,7 @@ html:has(> .sn-sidebar:not([data-spostata])) > .sn-toasts,
   border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
   border-top-color: currentColor;
   border-radius: 50%;
-  animation: sn-sidebar-gira calc(0.8s * var(--sn-motion, 1)) linear infinite;
+  animation: sn-sidebar-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 
 /* L'attesa di un passo (#578.1): una rotella finché non c'è niente di vero, poi l'azione in corso o la trama del
@@ -475,7 +475,7 @@ html:has(> .sn-sidebar:not([data-spostata])) > .sn-toasts,
   border: 2px solid var(--sn-border);
   border-top-color: var(--sn-accent);
   border-radius: 50%;
-  animation: sn-sidebar-gira calc(0.8s * var(--sn-motion, 1)) linear infinite;
+  animation: sn-sidebar-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 .sn-sidebar-attesa[data-fase="fatto"] .sn-sidebar-rotella,
 .sn-sidebar-attesa[data-fase="fermato"] .sn-sidebar-rotella { display: none; }

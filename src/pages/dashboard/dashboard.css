@@ -258,7 +258,7 @@ body { container: dash-pagina / inline-size; }
 }
 .dash-carta-avanza.indeterminato > i {
   width: 30%;
-  animation: dash-avanza-vai calc(1.4s * var(--sn-motion, 1)) ease-in-out infinite;
+  animation: dash-avanza-vai calc(1.4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
 }
 @keyframes dash-avanza-vai {
   from { transform: translateX(-100%); }
@@ -475,7 +475,8 @@ body { container: dash-pagina / inline-size; }
 .dash-flash.vista { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 
 @media (prefers-reduced-motion: reduce) {
-  .dash-carta[data-suona="1"], .dash-carta-avanza.indeterminato > i { animation: none; }
+  .dash-carta[data-suona="1"] { animation: none; }
+  .dash-carta-avanza.indeterminato > i { animation-duration: calc(3.5s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
 }
 
 .dash-center {
@@ -932,7 +933,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   vertical-align: text-bottom;
   background: currentColor;
   opacity: 0.55;
-  animation: dash-caret-blink calc(1s * var(--sn-motion, 1)) steps(1) infinite;
+  animation: dash-caret-blink calc(1s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) steps(1) infinite;
 }
 @keyframes dash-caret-blink { 50% { opacity: 0; } }
 
@@ -1071,7 +1072,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 }
 .dash-citazione-togli:hover, .dash-citazione-togli:focus-visible { background: var(--dash-line); color: var(--dash-ink); outline: none; }
 @media (prefers-reduced-motion: reduce) {
-  .dash-bubble-filo.dash-bubble-streaming::after { animation: none; }
+  .dash-bubble-filo.dash-bubble-streaming::after { animation-duration: calc(2.5s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
 }
 
 /* Il retroscena del turno sta sopra la risposta, smorzato e senza cornice. A sinistra corre il filo (#578):
@@ -1537,10 +1538,10 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   border: 2px solid currentColor;
   border-top-color: transparent;
   opacity: 0.7;
-  animation: dash-activity-spin calc(0.9s * var(--sn-motion, 1)) linear infinite;
+  animation: dash-activity-spin calc(0.9s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .dash-delete-note[data-cerco="1"]::before { animation: none; border-top-color: currentColor; }
+  .dash-delete-note[data-cerco="1"]::before { animation-duration: calc(2.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
 }
 /* Selettore lungo quanto quello delle liste nel testo della bolla, che sennò rimette il rientro. */
 .dash-delete-panel ul.dash-delete-list {
@@ -1710,9 +1711,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-sis-voce[data-stato="offline"] { color: var(--dash-accent); }
 .dash-sis-voce[data-stato="spento"] .dash-sis-icona { opacity: 0.55; }
 /* #2394 — lo stato di prima di una pausa del lettore: la radio non si dice accesa né spenta finché non la rilegge. */
-.dash-sis-voce[data-stato="leggendo"] .dash-sis-icona { animation: dash-sis-respira calc(1.6s * var(--sn-motion, 1)) ease-in-out infinite; }
+.dash-sis-voce[data-stato="leggendo"] .dash-sis-icona { animation: dash-sis-respira calc(1.6s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite; }
 @keyframes dash-sis-respira { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.8; } }
-@media (prefers-reduced-motion: reduce) { .dash-sis-voce[data-stato="leggendo"] .dash-sis-icona { animation: none; opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .dash-sis-voce[data-stato="leggendo"] .dash-sis-icona { animation-duration: calc(4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); } }
 
 .dash-sis-box {
   position: fixed;
@@ -1781,14 +1782,14 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   border: 2px solid var(--sn-border);
   border-top-color: var(--sn-accent);
   border-radius: 50%;
-  animation: sn-rinomina-gira calc(0.8s * var(--sn-motion, 1)) linear infinite;
+  animation: sn-rinomina-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 .dash-sis-attesa .dash-sis-rotella { margin-right: 0; }
 /* #2394 — l'elenco di prima resta in vista mentre arriva quello nuovo: la rotellina accanto al titolo lo dice. */
 .dash-sis-titolo .dash-sis-aggiorno { width: 7px; height: 7px; margin: 0 0 0 6px; }
 .dash-sis-titolo .dash-sis-aggiorno[hidden] { display: none; }
 .dash-sis-errore.dash-sis-parziale { color: var(--sn-muted); }
-@media (prefers-reduced-motion: reduce) { .dash-sis-rotella { animation-duration: calc(2.4s * var(--sn-motion, 1)); } }
+@media (prefers-reduced-motion: reduce) { .dash-sis-rotella { animation-duration: calc(2.4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); } }
 .dash-sis-box .sn-select-option.dash-sis-occupato { color: var(--sn-muted); cursor: progress; }
 .dash-sis-box .sn-select-option.dash-sis-attuale { font-weight: 600; }
 .dash-sis-box .sn-select-option.dash-sis-attuale[aria-disabled="true"] { color: var(--sn-fg); cursor: default; }
@@ -1978,7 +1979,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-send[data-modo="aspetta"]::before {
   content: ''; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%;
   border: 2px solid color-mix(in srgb, currentColor 35%, transparent); border-top-color: currentColor;
-  animation: sn-rinomina-gira calc(0.8s * var(--sn-motion, 1)) linear infinite;
+  animation: sn-rinomina-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 /* #870.1 — una carta della home trascinata in chat: il titolo in grassetto, il contenuto al passaggio. */
 .dash-rif { position: relative; }
@@ -2148,7 +2149,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   height: 1em;
   background: var(--dash-line);
   border-radius: 4px;
-  animation: dash-pulse calc(1.4s * var(--sn-motion, 1)) ease-in-out infinite;
+  animation: dash-pulse calc(1.4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
 }
 @keyframes dash-pulse {
   0%, 100% { opacity: 0.5; }

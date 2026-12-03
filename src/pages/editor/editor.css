@@ -526,10 +526,10 @@ html.pd-aperto .ed-toasts { right: calc(18px + var(--pd-destra, 0px) + var(--pd-
 }
 
 /* Il titolo pulsa mentre si (ri)genera: è il riscontro che il lavoro è in corso. */
-.ed-doc-generating { opacity: 0.6; animation: ed-title-pulse calc(1s * var(--sn-motion, 1)) ease-in-out infinite; }
+.ed-doc-generating { opacity: 0.6; animation: ed-title-pulse calc(1s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite; }
 @keyframes ed-title-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.75; } }
 @media (prefers-reduced-motion: reduce) {
-  .ed-doc-generating { animation: none; }
+  .ed-doc-generating { animation-duration: calc(2.5s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
 }
 
 /* L'editor nato dal campo (#2389): il velo della home disegna foglio, testo e colonna dell'Aiuto; il resto entra piano

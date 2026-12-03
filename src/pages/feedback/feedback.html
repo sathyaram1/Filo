@@ -51,7 +51,7 @@
     .fb-imgs img.fb-img-loading {
       width: 140px; height: 100px; object-fit: contain; cursor: default;
       background: var(--sn-surface-2, rgba(127,127,127,.08));
-      animation: fbImgPulse calc(1.2s * var(--sn-motion, 1)) ease-in-out infinite;
+      animation: fbImgPulse calc(1.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
     }
     @keyframes fbImgPulse { 0%,100% { opacity: .55; } 50% { opacity: .85; } }
     .fb-img-broken {
@@ -124,7 +124,7 @@
     .fb-act--busy { position: relative; }
     .fb-act--busy::after {
       content: '…'; margin-left: 6px;
-      animation: fb-pulse calc(900ms * var(--sn-motion, 1)) ease-in-out infinite;
+      animation: fb-pulse calc(900ms * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
     }
     @keyframes fb-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
     .fb-card--decisa { opacity: 0.55; }
@@ -133,7 +133,7 @@
       font-size: 12px; color: var(--sn-muted);
       display: inline-flex; align-items: center; gap: 6px;
     }
-    @media (prefers-reduced-motion: reduce) { .fb-act--busy::after { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .fb-act--busy::after { animation-duration: calc(2.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); } }
     /* Le sezioni sono quattro ma gli stati dentro sono tanti: l'etichetta dello stato sta sulla card, come nella gemella. */
     .fb-state {
       display: inline-flex; align-items: center; gap: 5px;
@@ -216,7 +216,7 @@
     .fb-attach-thumb img.fb-img-loading {
       object-fit: contain; cursor: default;
       background: var(--sn-surface-2, rgba(127,127,127,.08));
-      animation: fbImgPulse calc(1.2s * var(--sn-motion, 1)) ease-in-out infinite;
+      animation: fbImgPulse calc(1.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
     }
     .fb-attach-thumb .fb-img-broken {
       width: 64px; height: 64px; font-size: 10px; line-height: 1.2;
@@ -370,12 +370,12 @@
     .fb-admin-spin {
       width: 14px; height: 14px; flex: 0 0 auto; border-radius: 50%;
       border: 2px solid var(--sn-border); border-top-color: var(--sn-accent);
-      animation: fbAdminSpin calc(0.8s * var(--sn-motion, 1)) linear infinite;
+      animation: fbAdminSpin calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
     }
     .fb-admin-spin[hidden], .fb-admin-banner button[hidden] { display: none; }
     .fb-admin-banner #adminSignIn + #adminLascia { margin-left: 0; }
     @keyframes fbAdminSpin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .fb-admin-spin { animation-duration: calc(2s * var(--sn-motion, 1)); } }
+    @media (prefers-reduced-motion: reduce) { .fb-admin-spin { animation-duration: calc(2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); } }
     /* Stesso contorno morbido del banner admin, così il box si legge come "zona proprietario". */
     .fb-automation {
       margin-bottom: 16px; padding: 4px 14px 12px;

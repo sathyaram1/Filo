@@ -112,7 +112,7 @@
       width: 0%; transition: width calc(0.2s * var(--sn-motion, 1)) ease;
     }
     .dl-bar.indeterminate .dl-fill {
-      width: 40%; animation: dl-indet calc(1.1s * var(--sn-motion, 1)) ease-in-out infinite;
+      width: 40%; animation: dl-indet calc(1.1s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
     }
     @keyframes dl-indet {
       0% { margin-left: -40%; } 100% { margin-left: 100%; }

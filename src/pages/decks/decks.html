@@ -503,11 +503,11 @@
       content: ''; display: inline-block; margin-left: 6px;
       width: 6px; height: 6px; border-radius: 50%;
       background: var(--sn-accent); vertical-align: middle;
-      animation: dk-prob-pulse calc(0.9s * var(--sn-motion, 1)) ease-in-out infinite;
+      animation: dk-prob-pulse calc(0.9s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
     }
     @keyframes dk-prob-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) {
-      .dk-prob-result.dk-prob-refining::after { animation: none; opacity: 0.6; }
+      .dk-prob-result.dk-prob-refining::after { animation-duration: calc(2.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
     }
 
     /* Il bottone "aggiungi tutte" affianca, non sostituisce, il toggle per riga già esistente. */

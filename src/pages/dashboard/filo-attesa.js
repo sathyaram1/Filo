@@ -262,8 +262,10 @@
     wrap.appendChild(piano);
 
     const calmo = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
-    // Token `motion`: ogni tempo del filo si moltiplica; a 0 il filo sta fermo come col movimento ridotto.
+    // Token `motion`: ogni tempo del filo si moltiplica; a 0 e col movimento ridotto nodi e gomitolo sono istantanei.
     const motion = () => (global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.motionFactor(document) : 1);
+    // L'onda dice «sto lavorando»: a 0 e col movimento ridotto rallenta di 2,5 volte come le rotelle, non si ferma (#1270).
+    const lentezzaOnda = () => (motion() || 2.5) * (calmo ? 2.5 : 1);
     const durata = (nome, base) => {
       let v = '';
       try { v = getComputedStyle(wrap).getPropertyValue(nome); } catch (_) {}
@@ -341,7 +343,7 @@
       const k = motion();
       onda.amp += (onda.ampA - onda.amp) * (calmo || !k ? 1 : 0.06);
       onda.vel += (onda.velA - onda.vel) * 0.08;
-      if (!calmo && k) onda.fase += onda.vel / k;
+      onda.fase += onda.vel / lentezzaOnda();
 
       if (avv.m !== avv.a) {
         const t = avv.durata > 0 && !calmo ? Math.min(1, (ora - avv.t0) / avv.durata) : 1;
@@ -423,8 +425,8 @@
       el: piano,
       sveglia,
       // Mentre il modello ragiona il filo ondeggia pieno; mentre uno strumento lavora si tende, il lavoro è altrove.
-      pensa() { onda.ampA = calmo || !motion() ? 0 : 3.2; onda.velA = 0.065; sveglia(); },
-      agisce() { onda.ampA = calmo || !motion() ? 0 : 0.3; onda.velA = 0.014; sveglia(); },
+      pensa() { onda.ampA = 3.2; onda.velA = 0.065; sveglia(); },
+      agisce() { onda.ampA = 0.3; onda.velA = 0.014; sveglia(); },
       // Fermato dall'utente: il filo si taglia e la punta si affloscia di lato.
       taglia() { onda.tagliato = true; onda.ampA = 0; onda.coda = 2; finito = true; sveglia(); },
       // Lavoro chiuso: quello che è già successo sta fermo.

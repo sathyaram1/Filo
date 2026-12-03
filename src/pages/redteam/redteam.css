@@ -436,11 +436,11 @@
   border-radius: 50%;
   border: 2px solid var(--sn-border);
   border-top-color: var(--sn-accent);
-  animation: rt-spin calc(800ms * var(--sn-motion, 1)) linear infinite;
+  animation: rt-spin calc(800ms * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 @keyframes rt-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .rt-slot-spinner { animation: none; }
+  .rt-slot-spinner { animation-duration: calc(2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
   .rt-slot--revealed { animation: none; }
 }
 .rt-reveal-summary {
