@@ -73,4 +73,12 @@ module.exports = function register(on, ctx) {
   on(MSG.SHORTCUT_RECEIPT, async (msg, sender) => ({
     ok: require('../../shortcuts').riceviRicevuta(msg.ricevuta, sender?.tab?.id, msg.presa, msg.avanti === true),
   }));
+
+  // Solo il documento principale di una scheda: un riquadro incorporato non decide dove sta la pila (#1288).
+  on(MSG.AVVISI_ZONE, async (msg, sender) => {
+    const wc = sender?.wc;
+    const avvisi = sender?.win?._filoTabs?.avvisi;
+    if (!wc || !avvisi || !sender.tab || (sender.frame && wc.mainFrame && sender.frame !== wc.mainFrame)) return { ok: false };
+    return { ok: avvisi.zoneDellaPagina(wc, msg && msg.zone) };
+  });
 };
