@@ -636,16 +636,19 @@ const VARIANTI = '__varianti:';
 function conLeVarianti(entries) {
   const D = disposizione();
   const celle = entries.filter(eCella);
-  const capo = new Map();
+  // L'icona del gruppo sta al posto della prima voce che ne fa parte, come nelle pagine.
+  const alPosto = new Map();
   const via = new Set();
   const gruppi = [];
   for (const g of D.unDisegnoUnIcona(celle, { disegno: (e) => (e.subAction ? '' : cellaDi(e, D).icona) })) {
     if (!g.altre.length) continue;
-    capo.set(g.prima, VARIANTI + gruppi.length);
+    const membri = new Set([g.prima, ...g.altre]);
+    const primo = entries.find((e) => membri.has(e));
+    alPosto.set(primo, { ...g.prima, subAction: VARIANTI + gruppi.length });
     gruppi.push(g.altre);
-    for (const e of g.altre) via.add(e);
+    for (const e of membri) if (e !== primo) via.add(e);
   }
-  const voci = entries.filter((e) => !via.has(e)).map((e) => (capo.has(e) ? { ...e, subAction: capo.get(e) } : e));
+  const voci = entries.filter((e) => !via.has(e)).map((e) => alPosto.get(e) || e);
   return { voci, gruppi };
 }
 
