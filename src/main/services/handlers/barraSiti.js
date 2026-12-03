@@ -1,5 +1,5 @@
-// La barra dei siti della nuova scheda (#1803): solo pagine di Filo. La stessa mossa arriva dalla chat (azione
-// BARRA_SITI) e passa dallo stesso servizio, src/main/services/barraSiti.js.
+// I collegamenti dell'utente, app della griglia della home (#1803, #2711): solo pagine di Filo. La stessa mossa arriva
+// dalla chat (azione BARRA_SITI) e passa dallo stesso servizio, src/main/services/barraSiti.js.
 
 const { soloFilo } = require('./origine');
 
