@@ -116,10 +116,7 @@
       const c = ctx();
       if (!c) return false;
       if (guadagno(volume) <= 0) return true;
-      const suona = () => {
-        if (prima[2] === 'campana') for (const [r, peso, coda] of CAMPANA) nota(c, prima[0] * r, guadagno(volume) * peso, c.currentTime, coda);
-        else nota(c, prima[0], guadagno(volume), c.currentTime, prima[1] / 1000);
-      };
+      const suona = () => { nota(c, prima[0], guadagno(volume), c.currentTime, prima[1] / 1000, prima[2]); };
       if (c.state === 'suspended') c.resume().then(suona).catch(() => {});
       else suona();
       return true;
