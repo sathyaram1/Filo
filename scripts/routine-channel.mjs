@@ -1212,7 +1212,7 @@ export async function deliver(t, intent, data, opts) {
   const corpo = await conSpinteDichiarate(intent, data || {}, opts);
   const richiesta = { ticket: t, intent, data: corpo, consegna };
   let { status, body, forseArrivata, durataMs } = await call('routineDeliver', richiesta, { ...o, entro });
-  let ignoto = forseArrivata;
+  let ignoto = forseArrivata || ignotaPrima || esitoPersoSulServer(body);
   let attesa = esitoDaAspettare(status, body);
   let aspettatoMs = 0;
   const attese = Array.isArray(o.atteseConsegna) ? o.atteseConsegna : atteseDallAmbiente(process.env.FILO_ROUTINE_ATTESE_MS);
