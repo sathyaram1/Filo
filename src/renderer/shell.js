@@ -120,7 +120,7 @@
       applyTabColorParams(r?.settings?.tabColor);
       applyNotifConfig(r?.settings?.notifications);
       applyTabPreview(r?.settings?.tabPreview);
-      applyRingTone(r?.settings?.timerRingtone, r?.settings?.timerRingtoneVolume);
+      applyRingTone(r?.settings);
       refreshRinging();
       try { render({ forza: true }); } catch (_) {}
       try { NOTIFS.rispecchia(); } catch (_) {}
