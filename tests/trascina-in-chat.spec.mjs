@@ -255,7 +255,7 @@ test('#870.1 home: le carte trascinate nel campo sono riferimenti in grassetto, 
     const rif = casa.locator('#imgPreviews .dash-rif');
     await expect(rif).toHaveCount(seconda !== editor ? 3 : 2, { timeout: 5_000 });
     await expect(rif.locator('b').first()).toHaveCSS('font-weight', '700');
-    await expect(rif.locator('b')).toContainText([await seconda.locator('.dash-carta-titolo').first().textContent().catch(() => ''), 'Pasta'].filter(Boolean).slice(0, 1));
+    expect(await rif.locator('b').allTextContents()).toEqual(expect.arrayContaining(['Pasta', 'Editor', ...(seconda !== editor ? ['Mazzi'] : [])]));
     expect(await casa.locator('#input').inputValue()).toBe('');
 
     const rifEditor = rif.filter({ hasText: 'Editor' });
