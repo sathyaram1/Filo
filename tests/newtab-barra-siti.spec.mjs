@@ -283,6 +283,7 @@ test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in u
     await page.locator('#sendBtn').click();
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Al quinto posto.' })).toBeVisible({ timeout: 10_000 });
     await expect.poll(() => postoDi(page, 'YouTube')).toBe(4);
+    await expect.poll(() => page.locator('#bubbles').innerText().then((t) => (t.match(/Spostato fra le app della home · YouTube/g) || []).length)).toBe(2);
     // Il modello vede il collegamento col suo nome, al suo posto.
     const viste = (await chiamateAlModello(app)).at(-1).filter((m) => m.role === 'tool').map((m) => String(m.content)).join('\n');
     expect(viste).toContain('YouTube');
