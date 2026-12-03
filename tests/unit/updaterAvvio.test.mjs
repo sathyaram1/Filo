@@ -466,6 +466,7 @@ test('installatore della versione pronta sparito: la carta non dice più «pront
   assert.equal((await U.statoAggiornamento()).riavvio, false);
 
   // Una versione più nuova da scaricare: electron-updater toglierà l'installatore di quella pronta, la carta va via subito.
+  memoriaFinta();
   preparaCache();
   const p2 = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
   scaricato(p2);
