@@ -1608,7 +1608,7 @@
     while (righe.length && /^File: \S/.test(righe[righe.length - 1])) {
       const p = righe.pop().slice(6).trim();
       // Il percorso di una foto che torna già come immagine non diventa anche un documento.
-      if (!(foto.length && /\.(png|jpe?g|gif|webp|bmp)$/i.test(p))) file.unshift({ percorso: p, nome: nomeDaPercorso(p) });
+      if (!(foto.length && self.SN_TIPI_IMMAGINE?.mimeDi(p))) file.unshift({ percorso: p, nome: nomeDaPercorso(p) });
     }
     let scritto = righe.join('\n');
     if (foto.length && scritto.trim() === DOMANDA_SOLO_IMMAGINI) scritto = '';
