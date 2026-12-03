@@ -910,7 +910,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 .voce.attesa::before {
   content: ''; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%;
   border: 2px solid var(--sn-border); border-top-color: var(--sn-accent);
-  animation: gira calc(0.8s * var(--sn-motion, 1)) linear infinite;
+  animation: gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 @keyframes gira { to { transform: rotate(360deg); } }
 .rif {
