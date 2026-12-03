@@ -163,15 +163,25 @@
   const ringBtn = document.getElementById('ring-indicator');
   const ringLabel = document.getElementById('ring-ind-label');
   setIcon(document.getElementById('ring-ind-icon'), 'alarm', 15);
-  let ringTone = 'default';
+  // Il tono arriva dalle impostazioni (già fuse coi valori di serie): prima, ring() usa il suo di riserva.
+  let ringTone = null;
   let ringVolume = 100;
+  let ringDurate = window.SN_SUONERIA_TEMPI.durate(null);
   let ringingIds = [];
   let ringWake = null;
+  // La suoneria si calma da sola (#1267): suona, poi un bip al minuto, poi tace finché qualcuno non preme Ferma.
+  const ringRegia = window.SN_SUONERIA_TEMPI.regia({
+    ring: (tono, vol) => window.SN_SOUNDS && window.SN_SOUNDS.ring(tono, vol),
+    bip: (tono, vol) => window.SN_SOUNDS && window.SN_SOUNDS.bip(tono, vol),
+    silenzio: () => window.SN_SOUNDS && window.SN_SOUNDS.silence(),
+  });
 
-  function applyRingTone(id, volume) {
+  function applyRingTone(settings) {
+    const s = settings || {};
     const tones = window.SN_SOUNDS && window.SN_SOUNDS.TONES;
-    if (typeof id === 'string' && tones && tones[id]) ringTone = id;
-    ringVolume = volumeValido(volume);
+    if (typeof s.timerRingtone === 'string' && tones && tones[s.timerRingtone]) ringTone = s.timerRingtone;
+    ringVolume = volumeValido(s.timerRingtoneVolume);
+    ringDurate = window.SN_SUONERIA_TEMPI.durate(s);
   }
 
   function testoSuoneria(list) {
