@@ -104,6 +104,9 @@ test('esplora: posto vuoto scelto, indirizzo sbagliato, griglia piena, trascinat
   await voceMenu(page, 'Aggiungi sito').click();
   await page.locator('.dash-collegamento-campo input').fill('wikipedia.org');
   await page.locator('.dash-collegamento-campo input').press('Enter');
+  await expect(collegamenti(page)).toHaveCount(1);
+  await page.waitForTimeout(1000);
+  console.log('posto chiesto', posto, 'posto avuto', await collegamenti(page).first().locator('xpath=..').getAttribute('data-cella'));
   await expect(griglia(page).locator(`.dash-altro-cella[data-cella="${posto}"] .dash-altro-app[data-collegamento]`)).toHaveCount(1);
 
   // Un indirizzo sbagliato: un avviso, nessuna voce.
