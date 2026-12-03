@@ -122,8 +122,9 @@ test('riaperta dal filo della home e poi riavvio: Ctrl+Shift+T dà quella prima'
 });
 
 for (const modo of ['closeAllTabs', 'chiudiSchede con una bloccata in mezzo', 'chiudiSchede con la home in mezzo']) {
-  test(`chiusura in blocco (${modo}): tre Ctrl+Shift+T rimettono la fila com'era`, async ({ app, testServer }) => {
+  test(`chiusura in blocco (${modo}): tre Ctrl+Shift+T rimettono la fila com'era`, async ({ app, shell, testServer }) => {
     test.setTimeout(90_000);
+    await shell.waitForLoadState('domcontentloaded');
     const x = testServer.html('<title>X</title><h1>x</h1>');
     const y = testServer.html('<title>Y</title><h1>y</h1>');
     const z = testServer.html('<title>Z</title><h1>z</h1>');
