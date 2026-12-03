@@ -221,8 +221,12 @@ function ascoltaIn(w, invia, attesa) {
     }
     fila.inViaggio = 0;
     if (fila.quanti) diCaselle();
+    if (fermo) { fermo = false; attesa(-1); }
   }
-  const presto = () => { if (!timer) timer = setTimeout(di, ATTESA_MS); };
+  const presto = () => {
+    if (!fermo) { fermo = true; attesa(1); }
+    if (!timer) timer = setTimeout(di, ATTESA_MS);
+  };
   const bersaglio = (e) => {
     const p = typeof e.composedPath === 'function' ? e.composedPath() : [];
     return p[0] || e.target;
