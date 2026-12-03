@@ -98,6 +98,25 @@ test('al confine fra le due disposizioni un tasto avanti e uno indietro', async 
   console.log('SALTI', JSON.stringify(seq));
 });
 
+test('Aiuto sopra un sito: stessa casella', async ({ app, shell, openTab, testServer }) => {
+  const { paginaDellAiuto } = await import('../../helpers/riquadri.mjs');
+  const sito = await openTab(testServer.html('<title>Un sito</title><p>un sito qualunque'));
+  await finestra(app, 1280, 800);
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await shell.evaluate((t) => window.filoShell.tabs.help(t), id);
+  const aiuto = await paginaDellAiuto(app, sito);
+  await aiuto.waitForSelector(CASELLA, { timeout: 8000 });
+  await aiuto.locator(CASELLA).fill(Array.from({ length: 4 }, () => LUNGA).join(' '));
+  const s = await aiuto.evaluate(() => {
+    const form = document.querySelector('.sn-sidebar-input');
+    const ta = form.querySelector('textarea');
+    return { sotto: form.classList.contains('sn-sidebar-sotto'), h: ta.getBoundingClientRect().height, nascosto: ta.scrollHeight - ta.clientHeight };
+  });
+  console.log('SITO', JSON.stringify(s));
+  mkdirSync(SHOTS, { recursive: true });
+  await aiuto.screenshot({ path: `${SHOTS}/v1687-sito.png` });
+});
+
 test('misure a varie finestre e tempo per tasto', async ({ app, openTab }) => {
   const page = await apri(app, openTab, 1280, 800);
   for (const [w, h] of [[1024, 700], [900, 700], [700, 700], [500, 700]]) {
