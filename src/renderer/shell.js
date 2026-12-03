@@ -216,9 +216,11 @@
     const acceso = list.length > 0;
     if (ringBtn) ringBtn.hidden = !acceso;
     if (acceso && ringLabel) ringLabel.textContent = testoSuoneria(list);
-    const S = window.SN_SOUNDS;
-    if (!S) return;
-    if (acceso && mio !== false) S.ring(ringTone, ringVolume); else S.silence();
+    const f = acceso && mio !== false ? window.SN_SUONERIA_TEMPI.faseDi(list, Date.now(), ringDurate) : null;
+    if (f) ringRegia.applica(f.scaduto, ringDurate, ringTone, ringVolume);
+    else ringRegia.applica(null);
+    // Zittire resta immediato anche se la regia non suonava (una suoneria partita prima di lei).
+    if (!f && window.SN_SOUNDS && window.SN_SOUNDS.isRinging()) window.SN_SOUNDS.silence();
   }
 
   // Ogni finestra chiede le SUE scadenze: quella incognito vede solo le proprie
