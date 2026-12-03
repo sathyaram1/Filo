@@ -136,13 +136,15 @@ test('installatore della versione pronta sparito: la carta smette di dire «pron
   // All'apertura con l'installatore assente: la carta «pronto» di prima se ne va, niente si lancia.
   const altro = cacheFinta();
   await app.evaluate((_e, c) => { globalThis.__prova = globalThis.__filoUpdater.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: c, avvisoVero: false }); }, altro.dati);
-  await app.evaluate((_e, f) => { globalThis.__prova.finto.emit('update-downloaded', { version: '0.2.234', downloadedFile: f }); }, altro.file);
-  await expect(pronta.locator('.dash-carta-az.principale')).toHaveText('Riavvia e aggiorna', { timeout: 10_000 });
+  await app.evaluate((_e, f) => { globalThis.__prova.finto.emit('update-downloaded', { version: '0.2.236', downloadedFile: f }); }, altro.file);
+  const seconda = home.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: '0.2.236' });
+  await expect(seconda.locator('.dash-carta-az.principale')).toHaveText('Riavvia e aggiorna', { timeout: 10_000 });
   rmSync(altro.file);
   await app.evaluate((_e, c) => { globalThis.__prova = globalThis.__filoUpdater.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: c, avvisoVero: false }); }, altro.dati);
   const partito = await app.evaluate(() => globalThis.__filoUpdater.installaAllAvvioSeServe({ aggiornamenti: { installa: 'chiusura' } }, { forza: true }));
   expect(partito).toBe(false);
   await home.reload();
-  await expect(home.locator('#accade .dash-carta', { hasText: '0.2.234' })).toHaveCount(0, { timeout: 5_000 });
+  await expect(home.locator('#accade .dash-carta', { hasText: '0.2.236' })).toHaveCount(0, { timeout: 5_000 });
+  expect(existsSync(join(altro.dati, 'aggiornamento-pronto.json'))).toBe(false);
   expect((await app.evaluate(() => globalThis.__prova.registro.lanciati.length))).toBe(0);
 });
