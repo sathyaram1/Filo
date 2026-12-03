@@ -221,10 +221,10 @@ function ascoltaIn(w, invia, attesa) {
     }
     fila.inViaggio = 0;
     if (fila.quanti) diCaselle();
-    if (fermo) { fermo = false; attesa(-1); }
+    if (daSpedire) { daSpedire = false; attesa(-1); }
   }
   const presto = () => {
-    if (!fermo) { fermo = true; attesa(1); }
+    if (!daSpedire) { daSpedire = true; attesa(1); }
     if (!timer) timer = setTimeout(di, ATTESA_MS);
   };
   const bersaglio = (e) => {
