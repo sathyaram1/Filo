@@ -618,7 +618,7 @@ function reteDaWindows(r) {
   const candidati = daiProfili.length ? daiProfili : daiCollegamenti;
   if (!candidati.length) return { uscita: false };
   const principale = guidWindows(r.principale);
-  const peso = (c) => (c.internet ? 4 : 0) + (c.tipo ? 2 : 0) + (c.id && c.id === principale ? 1 : 0);
+  const peso = (c) => (c.internet ? 4 : 0) + (c.tipo && !c.virtuale ? 2 : 0) + (c.id && c.id === principale ? 1 : 0);
   let scelta = candidati[0];
   for (const c of candidati) if (peso(c) > peso(scelta)) scelta = c;
   return { tipo: scelta.tipo, nome: scelta.tipo === 'wifi' ? nomeDaWindows(scelta, candidati, connessioni || []) : null };
