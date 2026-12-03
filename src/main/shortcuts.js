@@ -221,24 +221,44 @@ function consegnaConRicevuta(tab, command, attesaMs = ATTESA_RICEVUTA_MS, contex
   });
 }
 
-// La ricevuta vale solo dalla scheda a cui era stata consegnata.
-function riceviRicevuta(ricevuta, tabId, presa) {
+// La ricevuta vale solo dalla scheda a cui era stata consegnata. `avanti`: la pagina si chiude da sé e lascia al main la
+// scheda dopo (Alt+S a raffica, #1283).
+const AVANTI = 'avanti';
+function riceviRicevuta(ricevuta, tabId, presa, avanti = false) {
   const attesa = ricevuteInAttesa.get(ricevuta);
   if (!attesa || attesa.tabId !== tabId) return false;
-  attesa.chiudi(!!presa);
+  attesa.chiudi(presa ? (avanti ? AVANTI : true) : false);
   return true;
 }
 
 // Un secondo Alt+S sulla scheda che aspetta ancora la pagina o il ripiego non avvia un altro salvataggio con la sua conferma.
 const salvataggiInCorso = new Set();
 
+// La scheda che passa avanti si chiude da sé; il tasto vale per quella che resta davanti solo dopo.
+async function quandoChiusa(win, tab, entroMs = 5000) {
+  const fine = Date.now() + entroMs;
+  while (Date.now() < fine) {
+    const tm = win && !(win.isDestroyed && win.isDestroyed()) ? win._filoTabs : null;
+    if (!tm) return false;
+    if (!tm.tabs.some((t) => t.id === tab.id)) return true;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return false;
+}
+
 // Torna true a salvataggio fatto (anche dalla pagina), false se ne era già in corso uno. La chat (#2371) non aspetta la
 // conferma sulla scheda davanti: la risposta arriva subito e la conferma compare lo stesso.
-async function saveForLater(win, tab, { attendiConferma = true } = {}) {
+// `raffica`: solo il tasto. Un secondo Alt+S sulla scheda in conferma la chiude e salva la seguente (#1283); la chat che
+// nomina una scheda non deve salvarne un'altra.
+async function saveForLater(win, tab, { attendiConferma = true, raffica = false } = {}) {
   if (salvataggiInCorso.has(tab.id)) return false;
   salvataggiInCorso.add(tab.id);
   let entry = null;
-  try { entry = await salvaPerDopo(win, tab); } finally { salvataggiInCorso.delete(tab.id); }
+  try { entry = await salvaPerDopo(win, tab, { raffica }); } finally { salvataggiInCorso.delete(tab.id); }
+  if (entry === AVANTI) {
+    if (await quandoChiusa(win, tab)) await dispatchOra('save-for-later', win);
+    return true;
+  }
   if (entry && attendiConferma) await confermaSullaSchedaDavanti(win, entry);
   else if (entry) confermaSullaSchedaDavanti(win, entry).catch(() => {});
   return true;
