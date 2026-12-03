@@ -1548,6 +1548,50 @@ for (const [nome, scritto, pagina, valore, altro] of [
   });
 }
 
+// #810.29 — una regola sola per i due momenti: per qualunque testo scritto e qualunque pagina, quello che resta suo nella
+// sessione resta suo dopo un riavvio, e quello che è letto nella sessione è letto anche dopo.
+test('quello che l’utente ha scritto è suo allo stesso modo nella sessione e dopo un riavvio', () => {
+  const scritti = [
+    'wifi:Zq7#mR42kLp', 'wifiZq7#mR42kLp', 'Zq7#m R42kLp', 'Zq7 #mR42kLp', 'la password è Zq7#mR42kLp, segnala',
+    'chiamami al 3331234567', 'IT60 X054 2811 1010 0000 0123 456', 'carta 4111-1111-1111-1111 scade', 'Ciao Marco, alle 10:30 in sala B.',
+    'curl -H "Authorization: Bearer ghx8Kq2LmPz7Rt4WvB9n"', 'tok=ghx8Kq2LmPz7Rt4WvB9n', 'codici 7563 0192 e 4410-2291',
+  ];
+  const pagine = [
+    'Password: Zq7#mR42kLp', 'Password: wifi:Zq7#mR42kLp', 'Password: mR42kLp1', 'Il tuo codice monouso è 123456',
+    'IBAN: IT60X0542811101000000123456', 'Numero della carta 4111 1111 1111 1111', 'Authorization: Bearer ghx8Kq2LmPz7Rt4WvB9n',
+    'Codici di backup:\n7563 0192\n4410-2291', 'Password: alle10:30',
+  ];
+  const router = X.fonteDallaPagina('router.example');
+  const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
+  let suoi = 0;
+  for (const scritto of scritti) {
+    for (const pagina of pagine) {
+      const valori = G.segretiNelTesto(pagina).map((x) => x.valore.toLowerCase());
+      const letti = () => SL.tutti().map((x) => x.valore.toLowerCase()).filter((v) => valori.includes(v)).sort();
+      d.testo = null;
+      SL.usaDeposito(d);
+      SL.immessoDallUtente('1:1-1:1:9', scritto, Date.now());
+      SL.ricorda(pagina, router);
+      const nellaSessione = letti();
+      SL.svuota();
+      SL.usaDeposito(d);
+      SL.ricorda(pagina, router);
+      assert.deepEqual(letti(), nellaSessione, `«${scritto}» davanti a «${pagina}»: il riavvio cambia cosa è letto`);
+      suoi += valori.length - nellaSessione.length;
+    }
+  }
+  assert.ok(suoi >= 8, 'nessun valore scritto è rimasto dell’utente: la prova non prova niente');
+  SL.usaDeposito(null);
+});
+
+// La forma del token dopo «Authorization: Bearer» sta in un posto solo: chi riconosce quello che l'utente ha scritto la
+// chiede lì, e non resta indietro quando cambia (#810.29).
+test('la forma del token letto e di quello scritto dall’utente è una sola', () => {
+  const sorgente = readFileSync(join(ROOT, 'src', 'shared', 'guardianoStatico.js'), 'utf8');
+  assert.equal(sorgente.split('A-Za-z0-9._~+/=-').length - 1, 1, 'i caratteri del token sono scritti in più posti');
+  assert.ok(!/segretiPossibili/.test(readFileSync(join(ROOT, 'src', 'main', 'services', 'segretiLetti.js'), 'utf8')));
+});
+
 // #2641 — un invio dallo strato (l'Aiuto, un Accetta) la pagina non lo vede: prima di leggere una scheda il main chiede
 // a ogni suo frame quello che l'utente ha appena immesso, e chi legge lo fa prima di leggere.
 test('prima di leggere una scheda il main chiede a ogni frame quello che l’utente ha appena immesso', () => {
