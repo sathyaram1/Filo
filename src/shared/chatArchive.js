@@ -470,31 +470,36 @@
   // Un frammento della chat attorno alla prima occorrenza della ricerca: è
   // quello che fa capire PERCHÉ una chat è nel risultato. Senza, un elenco di
   // titoli obbliga ad aprirle una per una.
+  // `query`: la frase, o i termini con cui si è trovata la chat (così un nome resta un nome).
   function snippetFor(chat, query, radius) {
     const r = Number(radius) > 0 ? Number(radius) : 90;
     const messages = Array.isArray(chat && chat.messages) ? chat.messages : [];
-    const terms = paroleDi(query);
+    const terms = Array.isArray(query) ? query.filter(Boolean).map(String) : paroleDi(query);
     if (!terms.length) return excerptOf(messages);
-    // La parola da mostrare è la prima della richiesta che COMPARE davvero, non
+    // La parola da mostrare è quella della richiesta che COMPARE davvero, non
     // la prima scritta: cercando «la coscienza», un frammento costruito attorno
-    // a «la» non dice niente a chi legge l'elenco.
+    // a «la» non dice niente a chi legge l'elenco. Vince il messaggio dove compare
+    // meglio: «Mac» intero, non «macchina» in un messaggio di prima (#1295.1).
+    let scelto = null;
     for (const m of messages) {
       const text = String((m && m.text) || '');
       if (!text.trim()) continue;
-      const hay = normalizeForSearch(text);
-      let termine = '';
-      let at = -1;
+      const p = pagliaio(text);
       for (const t of terms) {
-        const i = posizioneTermine(hay, t);
-        if (i >= 0 && (at < 0 || t.length > termine.length)) { at = i; termine = t; }
+        const { at, forza } = trovaTermine(p, t);
+        if (at < 0) continue;
+        if (!scelto || forza > scelto.forza || (scelto.text === text && forza === scelto.forza && t.length > scelto.t.length)) {
+          scelto = { text, at, forza, t };
+        }
       }
-      if (at < 0) continue;
-      const from = Math.max(0, at - r);
-      const to = Math.min(text.length, at + termine.length + r);
-      const body = text.slice(from, to).replace(/\s+/g, ' ').trim();
-      return `${from > 0 ? '…' : ''}${body}${to < text.length ? '…' : ''}`;
+      if (scelto && scelto.forza === FORZA.intera) break;
     }
-    return excerptOf(messages);
+    if (!scelto) return excerptOf(messages);
+    const { text, at, t } = scelto;
+    const from = Math.max(0, at - r);
+    const to = Math.min(text.length, at + t.length + r);
+    const body = text.slice(from, to).replace(/\s+/g, ' ').trim();
+    return `${from > 0 ? '…' : ''}${body}${to < text.length ? '…' : ''}`;
   }
 
   // ── Turni → messaggi da salvare ──────────────────────────────────────────
