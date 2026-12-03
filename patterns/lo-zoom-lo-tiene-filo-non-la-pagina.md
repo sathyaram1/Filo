@@ -46,8 +46,10 @@ dove il sito non arriva, o ci arriva solo per chiedere:
   `framesInSubtree`), perché il riquadro deve fermare la rotella e i clic.
   Un riquadro che la pagina riempie da sé (about:blank scritto, come gli
   editor di testo ricco) un preload suo non ce l'ha: i suoi gesti li ascolta
-  il frame che lo contiene, agganciandolo quando il puntatore passa sul suo
-  elemento. Chi ha un preload suo lo dice con `__filoZoomQui` nel mondo
+  il frame che lo contiene, agganciandolo appena nasce (un osservatore sul
+  documento) e quando il puntatore passa sul suo elemento: un puntatore che
+  c'era già sopra non ci entra mai, e prima lì Ctrl+rotella e pizzico non
+  facevano niente (#686.8). Chi ha un preload suo lo dice con `__filoZoomQui` nel mondo
   isolato, e l'aggancio lo salta: un gesto vale una volta sola. Dentro un
   componente della pagina (shadow DOM) il puntatore arriva col suo ospite: se
   il componente è aperto il riquadro sta nel percorso dell'evento, se è chiuso
