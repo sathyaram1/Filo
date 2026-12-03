@@ -1860,7 +1860,7 @@ globalThis.SN_COMANDI_SISTEMA = api;
 module.exports = {
   ...api,
   PIATTAFORME, PASSO_VOLUME, NOME_MAX, SCRIPT, AMBIENTE, IMPOSTAZIONI, INDIRIZZO,
-  costruisci, parametri, nomeValido, leggiUscita, decodifica, spiega, scegliNome, piega, FRASE_RISERVA,
+  costruisci, parametri, nomeValido, leggiUscita, decodifica, spiega, perModello, scegliNome, piega, FRASE_RISERVA,
   interpretaVolume, interpretaRadio, interpretaBtElenco, interpretaBtCollega, interpretaWifiElenco, interpretaWifiCollega,
   interpretaBtDimentica, interpretaWifiDimentica, PANNELLI, elencoBtWindows, elencoWifiWindows, rifinisciDispositivi,
   campiNmcli, erroreWlan, eseguiScript,
