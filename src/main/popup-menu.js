@@ -630,9 +630,8 @@ function cellaDi(e, D) {
     oggetto: s ? s.oggetto : String(e.oggetto || ''), tasto: s ? s.tasto : '', disabled: !!e.disabled, verbo: s ? s.verbo : '' };
 }
 
-// Le voci con lo stesso verbo («Sblocca e chiudi» e «Chiudi» di un avviso) sono un'icona sola: la regola è quella del
-// tasto destro delle pagine (D.unVerboUnIcona). Le altre stanno nel menu dell'icona; una voce col suo secondo livello
-// (`subAction`) non ne raccoglie altre, che lo coprirebbero.
+// Le voci con lo stesso disegno («Sblocca e chiudi» e «Chiudi» di un avviso) sono un'icona sola, con la regola del tasto
+// destro delle pagine (D.unDisegnoUnIcona). Una voce col suo secondo livello (`subAction`) non ne raccoglie altre.
 const VARIANTI = '__varianti:';
 function conLeVarianti(entries) {
   const D = disposizione();
@@ -640,7 +639,7 @@ function conLeVarianti(entries) {
   const capo = new Map();
   const via = new Set();
   const gruppi = [];
-  for (const g of D.unVerboUnIcona(celle, { verbo: (e) => (e.subAction ? '' : cellaDi(e, D).verbo) })) {
+  for (const g of D.unDisegnoUnIcona(celle, { disegno: (e) => (e.subAction ? '' : cellaDi(e, D).icona) })) {
     if (!g.altre.length) continue;
     capo.set(g.prima, VARIANTI + gruppi.length);
     gruppi.push(g.altre);
