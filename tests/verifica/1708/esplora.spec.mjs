@@ -92,10 +92,12 @@ test('link di pagina sulla home e sull’Aiuto; immagine dentro un collegamento'
   const src = testServer.asset(await foto(app), 'image/png');
   const altra = testServer.html('<!doctype html><html><body>altra</body></html>');
   const page = await testServer.openReady(openTab, SITO(src, altra));
-  const link = await prendi(page, '#link');
-  console.log('preso link');
   const conLink = await prendi(page, '#fotolink');
   console.log('preso conlink');
+  const p2 = await testServer.openReady(openTab, SITO(src, altra));
+  const link = await prendi(p2, '#link');
+  console.log('preso link');
+  await shell.locator('.tab').nth(1).click();
   console.log('LINK', JSON.stringify(link.items.map((i) => [i.mimeType, i.data.slice(0, 160)])));
   console.log('CONLINK', JSON.stringify(conLink.items.map((i) => [i.mimeType, i.data.slice(0, 160)])));
 
