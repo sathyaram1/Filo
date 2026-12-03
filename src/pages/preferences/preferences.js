@@ -1867,10 +1867,7 @@
   }
 
   async function salvaScorciatoia(id, accel) {
-    const T = window.SN_TASTI;
-    const no = T.rifiutoScorciatoiaFilo(id, accel);
-    if (no) { mostraErroreScorciatoia(id, T.testoRifiutoFilo(no)); return; }
-    await salvaMappaScorciatoie({ [id]: T.valoreDaSalvare(id, accel) }, id);
+    await salvaMappaScorciatoie({ [id]: window.SN_TASTI.valoreDaSalvare(id, accel) }, id);
   }
 
   async function salvaMappaScorciatoie(richiesto, id) {
