@@ -1538,10 +1538,10 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   border: 2px solid currentColor;
   border-top-color: transparent;
   opacity: 0.7;
-  animation: dash-activity-spin calc(0.9s * var(--sn-motion, 1)) linear infinite;
+  animation: dash-activity-spin calc(0.9s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .dash-delete-note[data-cerco="1"]::before { animation: none; border-top-color: currentColor; }
+  .dash-delete-note[data-cerco="1"]::before { animation-duration: calc(2.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
 }
 /* Selettore lungo quanto quello delle liste nel testo della bolla, che sennò rimette il rientro. */
 .dash-delete-panel ul.dash-delete-list {
