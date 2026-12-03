@@ -179,9 +179,15 @@
       hint.classList.add('sn-show', 'sn-error', 'sn-hint-warn');
     } finally {
       btn.disabled = false;
-      clearTimeout(hint._t);
-      if (!(resta && riuscito)) hint._t = setTimeout(() => hint.classList.remove('sn-show'), 2500);
+      if (resta && riuscito) { if (hint._avviso) hint._avviso.annulla(); hint._avviso = null; }
+      else if (hint.classList.contains('sn-show')) mostraAvviso(hint, 2500);
     }
+  }
+
+  // Ogni avviso della pagina segue la durata delle Preferenze e aspetta il puntatore (#1289).
+  function mostraAvviso(hint, ms) {
+    hint.classList.add('sn-show');
+    hint._avviso = window.SN_AVVISI.aTempo(hint, ms, () => hint.classList.remove('sn-show'));
   }
 
   // ── Cancella tutti i dati di Filo (#850) ────────────────────────────────
