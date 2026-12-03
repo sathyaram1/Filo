@@ -732,13 +732,9 @@ function conStatoAggiornamento(lista) {
   // «Annulla» finché l'installazione chiesta con «Installa» non è partita (#786.1).
   const annulla = annullabile() ? { annullabile: true } : {};
   // Una carta «pronto» senza il suo installatore non si mostra, e la versione si dimentica (#1039.1).
-  const sparite = new Set();
-  for (const n of lista || []) {
-    const v = n && n.action && n.action.versione;
-    if (v && n.action.tipo === PRONTO.tipo && installatoreSparito(v)) sparite.add(v);
-  }
-  for (const v of sparite) dimenticaPronto(v);
-  return (lista || []).filter((n) => !(n && n.action && n.action.tipo === PRONTO.tipo && sparite.has(n.action.versione))).map((n) => {
+  const senza = (n) => !!(n && n.action && n.action.tipo === PRONTO.tipo && installatoreSparito(n.action.versione));
+  for (const n of lista || []) if (senza(n)) dimenticaPronto(n.action.versione);
+  return (lista || []).filter((n) => !senza(n)).map((n) => {
     if (!n || !n.action) return n;
     const v = n.action.versione;
     if (n.action.tipo === PRONTO.tipo) return annulla.annullabile && v === (stato.pronta || stato.chiesta) ? { ...n, aggiornamento: annulla } : n;
