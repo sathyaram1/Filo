@@ -464,6 +464,7 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
     }
   });
   au.on('download-progress', (p) => {
+    if (stato.annullato) return;
     const n = Number(p?.percent);
     if (stato.fase === 'scarica' && Number.isFinite(n)) stato.percentuale = Math.max(0, Math.min(99, Math.floor(n)));
     const percento = Math.max(0, Math.min(100, Math.floor(n) || 0));
