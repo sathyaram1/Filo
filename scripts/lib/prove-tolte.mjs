@@ -708,13 +708,13 @@ function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, pr
   }
 }
 
-// Una copia del ramo a HEAD con gli aiuti `fuori` com'erano a `sha`: rimetterli al loro posto lascerebbe, se il
+// Una copia del ramo a `rev` con gli aiuti `fuori` com'erano a `sha`: rimetterli al loro posto lascerebbe, se il
 // rilancio muore a metà, un aiuto vecchio che il salvataggio automatico committerebbe sopra la correzione.
-function copiaConAiutiDi(sha, fuori, root) {
+function copiaConAiutiDi(sha, fuori, root, rev = 'HEAD') {
   const dir = mkdtempSync(join(tmpdir(), 'filo-rilancio-'));
   const albero = join(dir, 'albero');
   mkdirSync(join(dir, 'ganci'));
-  gitOut(['-c', `core.hooksPath=${join(dir, 'ganci')}`, 'worktree', 'add', '-q', '--detach', albero, 'HEAD'], root);
+  gitOut(['-c', `core.hooksPath=${join(dir, 'ganci')}`, 'worktree', 'add', '-q', '--detach', albero, rev], root);
   if (existsSync(resolve(root, 'node_modules'))) symlinkSync(resolve(root, 'node_modules'), join(albero, 'node_modules'), 'junction');
   // I file generati che git ignora (le chiavi predefinite) servono all'app quanto i sorgenti.
   for (const f of gitOut(['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--', 'src'], root).split('\0').filter(Boolean)) {
