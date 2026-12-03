@@ -93,7 +93,8 @@
     // Se la rete non risponde si ripiega su quello che c'è, ma un elenco preso
     // con la richiesta di prima non copre le valute di adesso: meglio le stime,
     // che almeno le contengono tutte e si dichiarano stime.
-    const ripiego = () => (dellaRichiestaDiAdesso(cached) ? cached : FALLBACK);
+    // Anche i cambi veri di un altro giorno, qui, non sono quelli di oggi (#1260).
+    const ripiego = () => (dellaRichiestaDiAdesso(cached) ? { ...cached, stale: true } : FALLBACK);
     if (guastoAl && (now - guastoAl) < PAUSA_DOPO_GUASTO_MS) return ripiego();
     if (inflight) {
       try { return await inflight; } catch (_) { return ripiego(); }
