@@ -481,7 +481,10 @@ const SCRIPT_MENU = `(() => {
   // Nel menu a icone il nome dell'icona sotto il puntatore o col fuoco sta nella riga fissa, subito.
   const nome = (el) => {
     const riga = document.querySelector('.nome');
-    if (riga) riga.textContent = (el && el.dataset && el.dataset.nome) || '';
+    if (!riga) return;
+    const detto = (el && el.dataset && el.dataset.nome) || '';
+    riga.textContent = detto || riga.dataset.riposo || '';
+    riga.classList.toggle('riposo', !detto);
   };
   const segna = (n) => {
     const v = voci();
