@@ -67,10 +67,14 @@
   const IDS = CARTE.map((c) => c.id);
   const ID_TASTI = TASTI.map((t) => t.id);
   const ID_SISTEMA = SISTEMA.map((s) => s.id);
+  // I collegamenti dell'utente (siti e programmi, #2711) sono app della griglia come le altre: l'id è quello della voce
+  // in src/shared/barraSiti.js col prefisso. Quali esistono lo dice la mossa `collegamenti`, che scrive il main.
+  const PREFISSO_COLLEGAMENTO = 'sito:';
+  const collegamento = (id) => typeof id === 'string' && /^sito:[A-Za-z0-9_-]{1,80}$/.test(id);
   const carta = (id) => CARTE.find((c) => c.id === id) || null;
   const tasto = (id) => TASTI.find((t) => t.id === id) || null;
   const voceSistema = (id) => SISTEMA.find((s) => s.id === id) || null;
-  const titoloDi = (id) => (carta(id) || tasto(id) || voceSistema(id) || { titolo: id }).titolo;
+  const titoloDi = (id, nomi = {}) => (collegamento(id) ? nomi[id] || 'collegamento' : (carta(id) || tasto(id) || voceSistema(id) || { titolo: id }).titolo);
   // Chi può avere una lettera del doppio tocco (#2372): i tasti, e le carte che aprono un'app («Filo ti suggerisce» non
   // ha dove portare). La chiedono il salvataggio, le Preferenze, il tasto destro e la home che la esegue.
   const conLettera = () => [...TASTI, ...CARTE.filter((c) => c.url)];
