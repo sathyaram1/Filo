@@ -145,9 +145,16 @@ function caselleDellUtente(campi, conti, { toccato = () => false, prima = () => 
   return gruppi;
 }
 
-function ascoltaImmessi(invia) {
+// `inAttesa(si)`: il frame ha (true) o non ha più (false) un testo fermo nell'attesa; chi chiude la scheda o Filo lo chiede
+// e aspetta che arrivi, perché chiudere non dà alla pagina nessun evento (#810.29).
+function ascoltaImmessi(invia, inAttesa = () => {}) {
   if (typeof window === 'undefined' || typeof invia !== 'function') return;
-  const principale = ascoltaIn(window, invia);
+  let fermi = 0;
+  const attesa = (d) => {
+    fermi += d;
+    if ((d > 0 && fermi === 1) || (d < 0 && fermi === 0)) { try { inAttesa(fermi > 0); } catch (_) {} }
+  };
+  const principale = ascoltaIn(window, invia, attesa);
   // Quello che Filo mette nel campo per l'utente (incolla e cronologia degli appunti, dettatura, Accetta di una proposta)
   // la pagina non lo vede arrivare: lo dice chi lo inserisce, PRIMA di inserirlo. Sta nel mondo di Filo, il sito no.
   globalThis.SN_IMMESSI = Object.freeze({
