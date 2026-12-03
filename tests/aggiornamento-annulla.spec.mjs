@@ -93,7 +93,7 @@ test('«non installare l\'aggiornamento» a parole fa lo stesso di «Annulla»',
     expect(r.output.frase).toContain('9.9.9');
   });
   // Niente più da annullare: lo dice, senza far finta.
-  const di = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'INSTALLA_AGGIORNAMENTO', annulla: true }, { sender: null }));
+  const di = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'INSTALLA_AGGIORNAMENTO', operazione: 'annulla' }, { sender: null }));
   expect(di.executed).toBe(false);
   expect(di.output.frase).toBe('Non c\'è un aggiornamento chiesto da annullare.');
 });
