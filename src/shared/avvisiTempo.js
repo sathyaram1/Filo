@@ -182,7 +182,9 @@
   // (#1289): durata delle Preferenze per la sua classe, fermo col puntatore sopra, e con la durata 0 si chiude
   // con un clic o dal tasto destro. Rimostrato, lo stesso elemento riparte da capo.
   let orologioPagina = null;
-  function aTempo(el, ms, chiudi, { pulsante = false } = {}) {
+  // `etichetta`: la conferma è scritta al posto del testo di un pulsante o di una riga («Copiato»); con la durata 0
+  // tiene la sua di serie, perché un pulsante fermo su «Copiato» non direbbe più cosa fa.
+  function aTempo(el, ms, chiudi, { pulsante = false, etichetta = false } = {}) {
     if (!el || typeof chiudi !== 'function') return { annulla() {} };
     if (!orologioPagina) orologioPagina = orologio();
     const o = orologioPagina;
@@ -190,6 +192,7 @@
     const fine = () => {
       if (el.__snATempo) el.__snATempo.annulla();
       el.__snATempo = null;
+      el.__snChiudiATempo = null;
       // Chiuso, l'elemento torna quello di prima: un pulsante che diceva «Copiato» riprende il suo tasto destro.
       delete el[CHIUDI];
       o.lascia(el);
