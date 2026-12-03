@@ -1,8 +1,7 @@
-// AUDIT (routine): il bottone "← Tutte le categorie" nella pagina "Aperti per dopo"
+// AUDIT (routine): il bottone "← Aperti per dopo" della pagina "Aperti per dopo" (c'è solo fra le tolte di recente)
 // usa `all: unset` nel CSS, che annulla la regola del browser `[hidden] { display: none }`.
-// Risultato: quando il flag `categorize` è disattivato (default), il pulsante ha
-// l'attributo HTML `hidden` ma rimane nel layout con display="inline" — occupa spazio,
-// è cliccabile e fuorvia l'utente.
+// Il rischio: nella lista il pulsante ha l'attributo HTML `hidden` ma rimane nel layout con display="inline",
+// occupa spazio, è cliccabile e fuorvia l'utente.
 
 import { test, expect } from './fixtures/electron.mjs';
 
