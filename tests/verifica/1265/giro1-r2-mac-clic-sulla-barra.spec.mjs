@@ -1,4 +1,5 @@
-// Verifica #1265, giro 1: su Mac (simulato) la barra dei menu durante l'ascolto. Logica pura, senza aprire Filo.
+// Verifica #1265, giro 1, rilievo 2: su Mac (simulato) un clic col mouse sulla barra dei menu durante l'ascolto.
+// Logica pura, senza aprire Filo.
 import { test, expect } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
