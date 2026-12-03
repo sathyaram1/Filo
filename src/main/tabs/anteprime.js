@@ -80,10 +80,46 @@ class AnteprimeSchede {
     this.coda = [];
     this.sotto = null;
     this.lavorando = false;
-    this.spento = false;
+    this.chiusaFinestra = false;
+    this.accese = true;
   }
 
+  // Spenta dall'utente vale quanto la finestra chiusa: niente foto, niente spie, niente schede tenute sveglie (#430.2).
+  get spento() { return this.chiusaFinestra || !this.accese; }
+
   get(id) { return this.foto.get(id) || null; }
+
+  // La preferenza «Mostra l'anteprima al passaggio del mouse». Riaccesa riparte dalle schede lasciate da lì in poi.
+  impostazioni(tabPreview) {
+    const accese = !(tabPreview && tabPreview.enabled === false);
+    if (accese === this.accese) return;
+    this.accese = accese;
+    if (!accese) this._buttaTutto();
+  }
+
+  _buttaTutto() {
+    this.coda = [];
+    if (this._giro) { clearInterval(this._giro); this._giro = null; }
+    const m = this.m;
+    const sotto = this.sotto;
+    this.sotto = null;
+    for (const tab of m.tabs) {
+      tab._anteprimaSeq = ++this.seq;
+      tab._anteprimaArrivata = tab._anteprimaArrivata || 0;
+      this._fineAttesa(tab);
+      if (vivo(tab)) this._smetti(tab);
+      else tab._anteprimaSegui = null;
+    }
+    // Le schede che aspettavano la foto erano «visibili» a 0×0: chi decide la visibilità è il manager.
+    for (const tab of m.tabs) {
+      if (!vivo(tab)) continue;
+      try { tab.view.setVisible?.(typeof m._visibile === 'function' ? m._visibile(tab) : tab.id === m.activeId); } catch (_) {}
+    }
+    if (sotto) { try { m.layout(); } catch (_) {} }
+    this.foto.clear();
+    if (this.chiuse) this.chiuse.clear();
+    try { this.suSvuotate(); } catch (_) {}
+  }
   chiusa(id) { return (this.chiuse && this.chiuse.get(id)) || null; }
 
   // Nata in secondo piano: resta «visibile» a 0×0 finché non ha la sua foto (nascosta non si disegna più).
