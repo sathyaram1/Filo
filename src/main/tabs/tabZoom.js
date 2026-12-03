@@ -74,8 +74,12 @@ function installZoom(wc) {
 
   // La rotella premuta vista prima della pagina: un sito che annulla le pressioni, o che in un riquadro riempito da
   // lui ascolta prima di Filo, non la spegne (#686.5, #686.8). Link e campi li decide il preload, che vede la pagina.
+  // Il destro, ovunque nella scheda, toglie la percentuale di passaggio: sopra un riquadro di un altro sito lo
+  // copriva, e il menu del tasto destro lì dentro non si lasciava cliccare.
   wc.on('before-mouse-event', (_e, m) => {
-    if (!m || m.type !== 'mouseDown' || m.button !== 'middle') return;
+    if (!m || m.type !== 'mouseDown') return;
+    if (m.button === 'right') { try { wc.send('filo:zoom-destro'); } catch (_) {} return; }
+    if (m.button !== 'middle') return;
     try { wc.send('filo:zoom-medio', { x: Number(m.x) || 0, y: Number(m.y) || 0 }); } catch (_) {}
   });
 
