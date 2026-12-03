@@ -184,7 +184,7 @@
   global.SN_ZOOM = {
     BASE, PASSO, VERSI, GESTI, CIFRE_CAMPO,
     MIN_LIVELLO, MAX_LIVELLO, MIN_PERCENTUALE, MAX_PERCENTUALE,
-    percentuale, livello, limita, leggiPercentuale, risolvi, scatti,
+    percentuale, livello, limita, leggiPercentuale, risolvi, scatti, scattoRotella, livelloDopoRotella,
     tastoZoom, gestoValido, tastoCampo, tastoPerCampo, centraleIncolla,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
