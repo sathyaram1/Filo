@@ -312,7 +312,8 @@
     saveForLater: { icona: 'saveForLater', etichetta: 'menu_save_for_later', tipo: 'pagina', verbo: 'saveForLater' },
     qrCode: { icona: 'qrCode', etichetta: 'menu_qr_code', tipo: 'pagina' },
     colorPicker: { icona: 'colorPicker', etichetta: 'menu_color_picker', tipo: 'pagina' },
-    fullscreen: { icona: 'zoom', etichetta: 'menu_fullscreen', tipo: 'finestra' },
+    // `uscita`: quello che diventa a schermo intero, nella barra e nel tasto destro della pillola (#2555.6).
+    fullscreen: { icona: 'zoom', etichetta: 'menu_fullscreen', tipo: 'finestra', uscita: Object.freeze({ verbo: 'narrow', etichetta: 'menu_exit_fullscreen' }) },
     back: { icona: 'back', etichetta: 'menu_back', tipo: 'finestra', verbo: 'back' },
     forward: { icona: 'forward', etichetta: 'menu_forward', tipo: 'finestra' },
     reload: { icona: 'reload', etichetta: 'menu_reload', tipo: 'finestra', verbo: 'reload' },
