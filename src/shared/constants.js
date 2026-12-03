@@ -2814,8 +2814,9 @@
     // dispositivo cambia nome.
     bluetoothPreferiti: [],
     // Carta con l'anteprima della scheda al passaggio del puntatore sulla barra (#430). size: 'piccola' |
-    // 'media' | 'grande' (le larghezze stanno in src/main/popup-anteprima.js).
-    tabPreview: { enabled: true, size: 'media' },
+    // 'media' | 'grande' (le larghezze stanno in src/main/popup-anteprima.js). ritardoMs: l'attesa della prima carta,
+    // perché attraversare la barra non ne accenda una (#430.1); poi, finché si resta sulle schede, passa subito.
+    tabPreview: { enabled: true, size: 'media', ritardoMs: 200 },
     // #950 — nome sensato da solo agli scaricamenti col nome che non dice niente. Spento: il contenuto del file
     // andrebbe a un modello senza che l'utente l'abbia chiesto per quel file.
     nomiSensati: { scaricamenti: false },
