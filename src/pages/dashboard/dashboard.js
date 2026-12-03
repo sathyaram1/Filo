@@ -2448,6 +2448,7 @@
     e.preventDefault();
     // Mentre Filo lavora l'invio non ha tasto (c'è il quadrato): arriva qui solo dal microfono, e fa quello di Invio.
     if (sending) {
+      if (inArrivo.length) { aspettaInvio = true; return; }
       if (inputEl.value.trim() || pendingImages.length || pendingFiles.length || riferimenti.length || Rispondi.commenti()) accodaSeguito();
       return;
     }
