@@ -469,6 +469,11 @@ module.exports = function register(on, ctx) {
     if (!wc || wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
     return byteImmagineRemota({ sender, url, politiche: politicheDi(msg) });
   });
+  // #1623.1 — un'immagine presa da una pagina e lasciata in una chat: per conto della scheda da cui è partita.
+  on(MSG.IMMAGINE_TRASCINATA, async (msg, sender) => {
+    const url = String((msg && msg.url) || '').trim();
+    return require('../../immagineTrascinata').scarica(url, sender);
+  });
 
   // "Salva file" su un link a un file (#410.2). A differenza di
   // DOWNLOAD_IMAGE/MEDIA (byte scaricati a mano nel main), qui facciamo partire
