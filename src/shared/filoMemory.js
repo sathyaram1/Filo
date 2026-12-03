@@ -960,6 +960,7 @@
       if (next) {
         const kept = list.slice();
         kept[idx] = { ...t, ringing: false, endsAt: new Date(next).toISOString() };
+        delete kept[idx].suonaDa;
         await setRaw(KEYS.FILO_TIMERS, kept);
         await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
         return kept;
