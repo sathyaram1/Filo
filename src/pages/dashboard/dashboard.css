@@ -784,16 +784,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash[data-chat-ripiegata="1"] .dash-thread { display: none; }
 .dash[data-chat-ripiegata="1"] .dash-barra-riga { flex: 1; align-items: flex-end; }
 .dash[data-chat-ripiegata="1"] .dash-ripiega svg { transform: rotate(180deg); }
-.dash-collegamento-rimosso {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--dash-ink-soft);
-  font-size: 12.5px;
-}
-.dash[data-chat-ripiegata="1"] .dash-barra-cade { box-shadow: inset 3px 0 0 var(--dash-accent); }
 .dash-bubbles {
   --dash-filo-gap: 14px;
   flex: 1;
