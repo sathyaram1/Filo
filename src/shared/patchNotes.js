@@ -10,7 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.2.316', date: '2026-12-02',
-      features: [],
+      features: [
+        { testo: 'Spiega, Traduci, Salva per dopo, Aiuto e gli strumenti dell\'Editor accettano un tasto funzione da solo, come F1 per l\'Aiuto. Quelli che i browser usano già, come F5, vengono rifiutati dicendo a cosa servono.', segnalazione: 1265 },
+      ],
       fixes: [
         { testo: 'Nella chat dell\'Editor e nell\'Aiuto la casella si allunga mentre scrivi, così leggi tutta la richiesta a qualunque dimensione della finestra. Se è lunghissima, microfono e invio scendono sotto e le lasciano la riga intera.', segnalazione: [256, 933] },
         { testo: 'Una password o un codice che hai scritto da solo in un campo, senza etichetta, resta tuo anche dopo aver chiuso e riaperto Filo: se il sito te lo rimostra come «Password: …», Filo non lo tratta più come un segreto letto dalla pagina. La pagina della privacy dice per intero cosa resta sul disco di quello che scrivi.', segnalazione: 810 },
@@ -33,6 +35,7 @@
         { testo: 'Lo zoom dato a un sito passa subito anche alle altre schede aperte su quel sito, invece di arrivarci di colpo al primo collegamento. «Annulla» sulla riga dello zoom nella home funziona anche col sito già chiuso.', segnalazione: 2815 },
         { testo: 'Il menu del tasto destro non si chiude più da solo mentre la pagina finisce di scorrere per conto suo, per esempio nella home subito dopo aver chiuso il «+»: si chiude quando scorri tu.', segnalazione: 2798 },
         { testo: 'Nel pannello dei download il tasto destro risponde anche su un file che sta arrivando, in pausa o interrotto: pausa, riprendi, annulla e riprova si fanno anche da lì. Nei menu a icone delle schede, della barra laterale e degli avvisi la riga in alto dice di cosa parla il menu finché non passi su un\'icona.', segnalazione: 2555 },
+        { testo: 'Quando rimetti le scorciatoie di serie, Filo dice per ognuna se è tornata com\'era o perché resta dov\'è. Nelle Preferenze il primo clic su un\'altra scorciatoia funziona subito, e Ctrl+Invio resta all\'invio dei messaggi nelle pagine di Filo.', segnalazione: 1265 },
       ],
     },
     {
