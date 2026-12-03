@@ -1,5 +1,6 @@
-// La barra dei siti della nuova scheda (#1803): forma delle voci e mosse, logica pura. La scrive solo
-// src/main/services/barraSiti.js, che passa di qui per i gesti della home e per la chat; prove in tests/unit/barraSiti.test.mjs.
+// I collegamenti dell'utente, siti e programmi (#1803), che stanno fra le app della griglia della home (#2711): forma
+// delle voci e mosse, logica pura. Il posto nella griglia lo tiene src/shared/carteHome.js. Li scrive solo
+// src/main/services/barraSiti.js, per i gesti della home e per la chat; prove in tests/unit/barraSiti.test.mjs.
 
 (function (global) {
   'use strict';
