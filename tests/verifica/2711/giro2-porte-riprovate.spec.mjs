@@ -50,6 +50,12 @@ test('a griglia piena il sito chiesto in chat o lasciato sulla griglia si dice n
     cella.dispatchEvent(new DragEvent('dragover', o));
     cella.dispatchEvent(new DragEvent('drop', o));
   });
+  await page.waitForTimeout(1500);
+  console.log('DEBUG', await page.evaluate(() => ({
+    c3: document.querySelector('#altro .dash-altro-griglia.vista > .dash-altro-cella[data-cella="3"] .dash-altro-app')?.getAttribute('aria-label'),
+    flash: document.querySelector('#dashFlash')?.textContent,
+    nomi: [...document.querySelectorAll('#altro .dash-altro-griglia.vista .dash-altro-app')].map((n) => n.getAttribute('aria-label')),
+  })), JSON.stringify(await app.evaluate(async () => (await chrome.storage.local.get('filo_barra_siti')).filo_barra_siti.map((v) => v.url).slice(-3))));
   await expect(page.locator('#dashFlash')).toContainText('«+»');
 });
 
