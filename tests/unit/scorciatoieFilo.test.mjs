@@ -378,6 +378,18 @@ test('#1265: su Mac, mentre si registra, Cmd+Q, H, M, C, V, A vanno alle Prefere
   assert.ok(piatte(template('darwin')).some((v) => v.role === 'quit'));
   assert.ok(!piatte(template('darwin', { registrando: true })).some((v) => v.role === 'quit'));
   assert.ok(piatte(template('win32', { registrando: true })).some((v) => v.role === 'quit'), 'fuori dal Mac la barra non cambia');
+  // La barra si rifà quando comincia l'ascolto e torna com'era quando finisce.
+  const menu = require(join(ROOT, 'src', 'main', 'menu.js'));
+  const rifai = menu.registrazioneCambiata;
+  const barre = [];
+  menu.registrazioneCambiata = (r) => barre.push(r);
+  try {
+    registraTasti(wc, true);
+    registraTasti(wc, false);
+  } finally {
+    menu.registrazioneCambiata = rifai;
+  }
+  assert.deepEqual(barre, [true, false]);
   registraTasti(wc, true);
   try {
     for (const [lettera, cosa] of [['Q', /chiude Filo/], ['H', /nasconde Filo/], ['M', /riduce a icona/], ['C', /copia/], ['V', /incolla/], ['A', /seleziona tutto/]]) {
