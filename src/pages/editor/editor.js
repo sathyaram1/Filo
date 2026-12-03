@@ -2560,8 +2560,14 @@
   });
   docWrap.addEventListener('wheel', (e) => {
     if (!(e.ctrlKey || e.metaKey)) return;
-    // Passo proporzionale al delta, così il pinch del trackpad resta fluido.
+    // Uno scatto della rotella è un passo dei tasti (#686.7); il pinch del trackpad resta proporzionale al delta.
     e.preventDefault();
+    const tick = Number(e.wheelDeltaY);
+    if (tick && tick % 120 === 0) {
+      zoomLevel += (tick / 120) * 0.1;
+      applyZoom();
+      return;
+    }
     zoomLevel *= Math.exp(-e.deltaY * 0.0015);
     applyZoom();
   }, { passive: false });
