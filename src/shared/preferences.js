@@ -857,7 +857,7 @@
         aiuto: '"anticipo" (Tutto in anticipo) | "delicate" (Chiedi sulle delicate) | "sempre" (Chiedi sempre) | "meno" (un passo più '
           + 'stretto) | "più" (un passo più largo) | "tutto" (in anticipo anche la sanità e ogni categoria) | "di serie": quanto Filo '
           + 'manda ai modelli dalle pagine senza che l\'utente lo chieda (spiegazioni e descrizioni del tasto destro, correttore, '
-          + 'screenshot, riassunto e pulizia delle schede, nomi dei file scaricati, categorie delle pagine salvate). Password, carte '
+          + 'screenshot, riassunto e pulizia delle schede, nomi dei file scaricati). Password, carte '
           + 'e codici non escono a nessun livello',
         keys: ['livello_privacy', 'livello di privacy', 'privacy', 'quanto manda ai modelli', 'cosa manda ai modelli',
           'manda ai modelli', 'pagine delicate', 'pagine_delicate'],
@@ -1682,17 +1682,6 @@
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { featureFlags: { help: b } }, label: `Aiuto nelle pagine → ${b ? 'acceso' : 'spento'}` };
-      },
-    },
-    {
-      scrive: ['featureFlags.categorize'],
-      aiuto: 'true | false (categorie automatiche delle pagine)',
-      costo: 1,
-      keys: ['categorizzazione', 'categorie automatiche', 'categorizza', 'categorie'],
-      build(v) {
-        const b = parsePrefBool(v);
-        if (b === null) return null;
-        return { partial: { featureFlags: { categorize: b } }, label: `Categorizzazione automatica → ${b ? 'attiva' : 'disattivata'}` };
       },
     },
     {

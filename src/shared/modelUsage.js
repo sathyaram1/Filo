@@ -66,7 +66,6 @@
     user('translate-selection', 'Traduci la selezione', 'Pagine web', A.TRANSLATE_SELECTION),
     user('translate-page', 'Traduci la pagina', 'Pagine web', A.TRANSLATE_PAGE),
     user('edit-text', 'Riscrivi il testo selezionato', 'Pagine web', A.EDIT_TEXT),
-    user('categorize', 'Categorizza una pagina', 'Pagine web', A.CATEGORIZE),
     user('describe-image', 'Descrivi un\'immagine', 'Pagine web', A.DESCRIBE_IMAGE,
       'Lo stesso modello legge le finestre che Filo guarda quando glielo chiedi in chat.'),
     user('transcribe-image', 'Leggi il testo di un\'immagine', 'Pagine web', A.TRANSCRIBE_IMAGE),

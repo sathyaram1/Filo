@@ -718,17 +718,18 @@
         for (const p of schede) if (p.url) linkNoti.add(chiaveLink(p.url));
         const t = schede.map((p) => `${testo(p.titolo)}\n${testo(p.riassunto)}`).join('\n');
         if (t.trim()) { pezzi.push(t); daFuori(t, 'dalle schede chiuse'); }
-      } else if (type === 'CERCA_SALVATE' || type === 'APRI_SALVATA') {
+      } else if (type === 'CERCA_SALVATE' || type === 'APRI_SALVATA' || type === 'TOGLI_SALVATA') {
         // #845 — cosa ha salvato l'utente, con titoli scritti dai siti. Una pagina si riapre tale e quale, come i link di
         // una ricerca; i suoi pezzi dentro un altro indirizzo chiedono l'OK (`salvate`, in assess). Gli indirizzi non
         // vanno fra i testi di fuori: un codice nel loro indirizzo fermerebbe la pagina stessa, anche dalla lista.
         const pagine = type === 'APRI_SALVATA'
           ? (out.aperta ? [{ title: out.titolo, url: out.url }] : [])
-          : (Array.isArray(out.pagine) ? out.pagine : []).filter(Boolean);
+          : type === 'TOGLI_SALVATA' ? (out.url ? [{ title: out.titolo, url: out.url }] : [])
+            : (Array.isArray(out.pagine) ? out.pagine : []).filter(Boolean);
         if (pagine.length) nonFidato = true;
         for (const p of pagine) if (p.url) linkNoti.add(chiaveLink(p.url));
-        for (const p of pagine) salvate.push(`${testo(p.title)}\n${testo(p.url)}\n${testo(p.categoria)}`);
-        daFuori(pagine.map((p) => `${testo(p.title)}\n${testo(p.categoria)}`).join('\n'), 'dalle pagine salvate per dopo');
+        for (const p of pagine) salvate.push(`${testo(p.title)}\n${testo(p.url)}`);
+        daFuori(pagine.map((p) => testo(p.title)).join('\n'), 'dalle pagine salvate per dopo');
       } else if (type === 'CERCA_WEB') {
         const results = Array.isArray(out.results) ? out.results : [];
         if (results.length) nonFidato = true;
@@ -813,6 +814,8 @@
     INVIA_FEEDBACK: 'non ho inviato il feedback',
     APRI_FILE: 'non ho preparato il collegamento',
     APRI_SALVATA: 'non ho aperto la pagina salvata',
+    // Un link scritto in chat e salvato per dopo fa chiedere la sua icona al sito (#845.1): esce come un NAVIGA.
+    SALVA_PER_DOPO: 'non ho salvato il link',
     CERCA_DOCUMENTI: 'non ho cercato fra i documenti',
     CERCA_IMMAGINE: 'non ho cercato l\'immagine',
   });
@@ -957,6 +960,13 @@
     const verbo = verboUscita(tipo);
     const niente = { blocca: false, exfil: false, frase: '', reason: '' };
     if (!verbo || (tipo === 'APRI_FILE' && !puntaFuori(action))) return niente;
+    // Una scheda salvata per dopo non porta fuori niente; un link sì, solo il suo indirizzo (il titolo resta qui).
+    if (tipo === 'SALVA_PER_DOPO') {
+      const L = global.SN_ACTION_LEVELS;
+      const link = L && L.indirizzoDi ? L.indirizzoDi(action) : String(action.url || '').trim();
+      if (!link) return niente;
+      action = { type: tipo, url: link };
+    }
     // Aprire un file di questo computer, o leggerne la scheda, non manda niente a nessuno (#1905): il percorso non esce.
     const N = global.SN_URL_NAV;
     if ((tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA') && N && N.fileDiQuestoComputer && N.fileDiQuestoComputer(global.SN_ACTION_LEVELS
@@ -1122,7 +1132,7 @@
 
   // Il resto del verdetto è l'anti-esfiltrazione di #587: un OK in più, non un blocco.
   function valutaAvvisi(tipo, action, { memoria, azioni, daPagina, parole = '', domanda = '' }, niente) {
-    if (tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA') {
+    if (tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'SALVA_PER_DOPO') {
       const L = global.SN_ACTION_LEVELS;
       const url = L && L.indirizzoDi ? L.indirizzoDi(action) : String(action.url ?? action.href ?? action.link ?? '').trim();
       const v = url ? valutaNaviga(url, { memoria, azioni, daPagina, parole, domanda }) : null;

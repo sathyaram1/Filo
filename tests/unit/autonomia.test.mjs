@@ -417,6 +417,7 @@ test('ogni tipo che urlExfil.contestoDaAzioni tratta come non fidato ha una font
     TRASCRIVI_MEDIA: { url: 'https://x.example/a.mp3', _output: { trascritto: 'https://x.example/a.mp3', trascrizione: 'parlato' } },
     CERCA_SALVATE: { _output: { pagine: [{ url: 'https://x.example/', title: 'x' }] } },
     APRI_SALVATA: { _output: { aperta: true, titolo: 'x', url: 'https://x.example/' } },
+    TOGLI_SALVATA: { _output: { tolta: true, id: 'p1', titolo: 'x', url: 'https://x.example/' } },
     CERCA_WEB: { query: 'x', _output: { results: [{ url: 'https://x.example/', title: 'x' }] } },
     IMMAGINI_WEB: { query: 'x', _output: { immagini: [{ id: 'i1', src: 'filo://icone/x.png', titolo: 'x', pagina: 'https://x.example/' }] } },
     SCHEDE_CHIUSE: { _output: { schede: [{ id: 'a', url: 'https://x.example/', titolo: 'x', riassunto: 'y' }] } },

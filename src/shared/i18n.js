@@ -319,7 +319,7 @@
     err_model_where_default: 'Stai usando i modelli predefiniti: apri Opzioni, togli «Usa modelli predefiniti» e scegli il modello per questa funzione.',
     err_model_where_owner: 'Lo imposti in Gestione → Automazioni, fra i Modelli di supporto.',
 
-    toast_saved: 'Salvata in: %s',
+    toast_saved: 'Salvata in Aperti per dopo',
     toast_saved_open: 'Apri la lista',
     toast_save_failed: 'Salvataggio non riuscito',
     toast_link_saved: 'Link salvato',
@@ -386,9 +386,6 @@
     clipboard_image_senza_descrizione: 'Immagine',
     clipboard_image_non_descritta: 'Immagine (descrizione non arrivata)',
 
-    // Categorie default
-    category_default: 'Da vedere',
-
     // Options page
     options_title: 'Filo — Opzioni',
     options_use_default_models: 'Usa modelli predefiniti',
@@ -422,7 +419,6 @@
     options_blocklist: 'Siti dove Filo è spento',
     options_blocklist_desc: 'Lì Filo non mette il suo menu del tasto destro, il correttore né le sue azioni sulla pagina. Un sito per riga.',
     options_blocklist_invalid: 'Queste righe non sono siti e non spengono Filo da nessuna parte (scrivi il sito con la sua estensione, es. docs.google.com): %s',
-    options_categories: 'Categorie',
     options_features: 'Funzionalità sperimentali (Fase 2)',
     options_save: 'Salva',
     options_saved: 'Salvato',
@@ -438,7 +434,6 @@
     options_action_translate_sel: 'Traduci selezione',
     options_action_translate_page: 'Traduci pagina',
     options_action_help: 'Aiuto',
-    options_action_categorize: 'Categorizza',
     options_action_describe_image: 'Descrizione immagini (cronologia incolla, finestre guardate dalla chat)',
     options_action_transcribe_image: 'Trascrizione (OCR) di una regione dello schermo',
     options_action_transcribe_audio: 'Dettatura (trascrizione audio dal microfono)',
@@ -520,13 +515,6 @@
     options_chain_unknown_title: 'Questo modello non è fra quelli configurati qui sopra: la funzione non parte finché non ne scegli uno che esiste.',
     options_open_chrome_shortcuts: 'Modifica le scorciatoie nella pagina Chrome',
     options_feature_help: 'Aiuto (sidebar AI con visione)',
-    options_feature_categorize: 'Categorizzazione automatica',
-    options_categories_empty: 'Nessuna categoria. Salva qualche pagina con la categorizzazione attiva.',
-    options_category_rename: 'Rinomina',
-    options_category_delete: 'Elimina',
-    options_category_delete_confirm: 'Eliminare la categoria "%s"? Le schede diventeranno non categorizzate.',
-    options_category_pages: '%s schede',
-    options_category_name_taken: 'C\'è già «%s»: Rinomina le unisce',
 
     // Gestione → Impostazioni predefinite → "Modelli predefiniti" (config condivisa via Firestore)
     admin_defaults_intro:
@@ -1000,15 +988,19 @@
     home_menu_open: 'Apri',
     home_menu_open_keep: 'Apri e tienila in lista',
     home_menu_copy_link: 'Copia link',
-    home_menu_move: 'Sposta in…',
-    home_menu_new_category: 'Nuova categoria…',
-    home_new_category_placeholder: 'Nome della nuova categoria',
     home_removed: '«%s» rimossa.',
     home_undo: 'Annulla',
     home_link_copied: 'Link copiato',
     home_link_copy_failed: 'Il link non si è copiato: riprova.',
-    home_moved: 'Spostata in «%s»',
-    home_move_failed: 'Non si è spostata: nel frattempo l’elenco è cambiato. Riprova da qui.',
+    // #844.1 — le tolte di recente: si rimettono in lista anche dopo un riavvio.
+    home_tolte: 'Tolte di recente',
+    home_back_lista: '← Aperti per dopo',
+    home_tolte_empty: 'Nessuna pagina tolta di recente.',
+    home_rimetti: 'Rimetti in lista',
+    home_menu_dimentica: 'Togli per sempre',
+    home_rimessa: '«%s» è di nuovo in lista.',
+    home_rimessa_gia: '«%s» era già in lista.',
+    home_rimetti_failed: 'Non si è rimessa: riprova.',
 
     history_title: 'Cronologia AI',
     history_search_placeholder: 'Cerca…',

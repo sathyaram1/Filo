@@ -192,6 +192,12 @@
       const o = a._output || {};
       return aPezzi('↗', ['Aperta ', fra(o.titolo) || '«una pagina salvata»', o.tolta ? ' · tolta da «Aperti per dopo»' : ' · resta in «Aperti per dopo»']);
     },
+    TOGLI_SALVATA: (a) => {
+      const o = a._output || {};
+      const quale = fra(o.titolo || a._titolo) || '«la pagina»';
+      if (o.rimessa) return aPezzi('↺', [o.gia ? 'Era già in «Aperti per dopo» ' : 'Rimessa in «Aperti per dopo» ', quale]);
+      return aPezzi('🔖', ['Tolta da «Aperti per dopo» ', quale]);
+    },
     SCHEDE_CHIUSE: (a) => {
       const o = a._output || {};
       const n = Array.isArray(o.schede) ? o.schede.length : 0;
@@ -544,6 +550,7 @@
     CERCA_DOCUMENTI: 'Ricerca nei documenti non riuscita', APRI_FILE: 'File non mostrato',
     CERCA_SALVATE: 'Ricerca fra le pagine salvate non riuscita',
     APRI_SALVATA: 'Pagina salvata non aperta',
+    TOGLI_SALVATA: 'Pagina salvata non tolta',
     SCHEDE_CHIUSE: 'Ricerca fra le schede chiuse non riuscita', RIAPRI_SCHEDA: 'Scheda non riaperta',
     RIPRENDI_AUDIO: 'Musica non ripartita',
     PAUSA_AUDIO: 'Niente messo in pausa', MOSTRA_SCHEDA: 'Scheda non trovata',
@@ -740,7 +747,7 @@
     const breve = suo(q.length > 60 ? `${q.slice(0, 59)}…` : q);
     const n = Number.isInteger(o.trovate) ? o.trovate : (Array.isArray(o.pagine) ? o.pagine.length : null);
     const quante = n == null ? '' : (n ? ` · ${n === 1 ? 'una trovata' : `${n} trovate`}` : ' · nessuna trovata');
-    return ['Cercato fra le pagine salvate', ...(breve ? [' · ', breve] : []), quante];
+    return [o.tolte ? 'Cercato fra le pagine tolte di recente' : 'Cercato fra le pagine salvate', ...(breve ? [' · ', breve] : []), quante];
   }
   const testoRicercaSalvate = (a) => piatto(pezziRicercaSalvate(a));
 
@@ -826,6 +833,8 @@
     if (ROW_AND_BUTTON.includes(type) && a._executed !== false) return true;
     if (type === 'ESEGUI_COMANDO' && o && o.blocked) return true;
     if (type === 'COMANDO_FINESTRA' && o && o.already) return true;
+    // #845.1 — una pagina tolta a parole ha il suo «Annulla», come «Rimuovi» nella lista.
+    if (type === 'TOGLI_SALVATA' && o && o.tolta && a._executed !== false) return true;
     // Una scheda riaperta la cui pagina non c'è più (#884): sotto resta il riassunto salvato.
     if (type === 'RIAPRI_SCHEDA' && o && (o.nonRaggiungibile || o.tagliato)) return true;
     // Ciò che Filo lascia finire all'utente (l'evento): senza il bottone non si raggiunge.

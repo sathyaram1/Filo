@@ -24,6 +24,7 @@
     CERCA_DOCUMENTI: ['Cercato fra i documenti', (k) => `Fatte ${n(k)} ricerche fra i documenti`, 'documenti'],
     CERCA_SALVATE: ['Cercato fra le pagine salvate', (k) => `Fatte ${n(k)} ricerche fra le pagine salvate`, 'pagine salvate'],
     APRI_SALVATA: ['Aperta una pagina salvata', (k) => `Aperte ${n(k)} pagine salvate`, 'pagina salvata'],
+    TOGLI_SALVATA: ['Cambiata «Aperti per dopo»', (k) => `Cambiata ${n(k)} volte «Aperti per dopo»`, 'pagina salvata'],
     SCHEDE_CHIUSE: ['Cercato fra le schede chiuse', (k) => `Fatte ${n(k)} ricerche fra le schede chiuse`, 'schede chiuse'],
     RIAPRI_SCHEDA: ['Riaperta una scheda chiusa', (k) => `Riaperte ${n(k)} schede chiuse`, 'scheda chiusa'],
     RIPRENDI_AUDIO: ['Fatta ripartire la musica', (k) => `Fatta ripartire la musica ${n(k)} volte`, 'musica'],

@@ -19,7 +19,6 @@
       [A.TRANSLATE_SELECTION, 'options_action_translate_sel'],
       [A.TRANSLATE_PAGE, 'options_action_translate_page'],
       [A.HELP, 'options_action_help'],
-      [A.CATEGORIZE, 'options_action_categorize'],
       [A.DESCRIBE_IMAGE, 'options_action_describe_image'],
       [A.TRANSCRIBE_IMAGE, 'options_action_transcribe_image'],
       [A.TRANSCRIBE_AUDIO, 'options_action_transcribe_audio'],

@@ -1,8 +1,7 @@
-// AUDIT (routine): il bottone "← Tutte le categorie" nella pagina "Aperti per dopo"
+// AUDIT (routine): il bottone "← Aperti per dopo" della pagina "Aperti per dopo" (c'è solo fra le tolte di recente)
 // usa `all: unset` nel CSS, che annulla la regola del browser `[hidden] { display: none }`.
-// Risultato: quando il flag `categorize` è disattivato (default), il pulsante ha
-// l'attributo HTML `hidden` ma rimane nel layout con display="inline" — occupa spazio,
-// è cliccabile e fuorvia l'utente.
+// Il rischio: nella lista il pulsante ha l'attributo HTML `hidden` ma rimane nel layout con display="inline",
+// occupa spazio, è cliccabile e fuorvia l'utente.
 
 import { test, expect } from './fixtures/electron.mjs';
 
@@ -27,8 +26,8 @@ test('BACK button in home: all:unset annulla [hidden]{display:none} — il botto
   await page.screenshot({ path: 'tests/.shots/audit-back-btn-css.png', fullPage: false }).catch(() => {});
 
   expect(info.found).toBe(true);
-  // Con categorize disattivato (default) home.js imposta back.hidden = true.
-  expect(info.hiddenAttr, 'con categorize OFF il bottone deve avere hidden=true').toBe(true);
+  // Nella lista home.js imposta back.hidden = true.
+  expect(info.hiddenAttr, 'nella lista il bottone deve avere hidden=true').toBe(true);
   // E il display computed DEVE essere 'none': se è 'inline' (o altro) il bug è
   // confermato — all:unset nel CSS ha annullato [hidden]{display:none}.
   expect(

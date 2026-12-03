@@ -269,7 +269,7 @@ async function salvaPerDopo(win, tab) {
 // Gli avvisi della cornice finiscono sotto la pagina, per questo non passa di lì.
 async function confermaSullaSchedaDavanti(win, entry, { tentativoMs = 800, totaleMs = 10000 } = {}) {
   if (!entry?.id) return false;
-  const context = { entry: { id: entry.id, category: entry.category || null }, conferma: crypto.randomUUID() };
+  const context = { entry: { id: entry.id }, conferma: crypto.randomUUID() };
   const fine = Date.now() + totaleMs;
   while (Date.now() < fine) {
     const tm = win && !(win.isDestroyed && win.isDestroyed()) ? win._filoTabs : null;

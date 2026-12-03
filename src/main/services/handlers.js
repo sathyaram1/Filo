@@ -181,6 +181,25 @@ async function eseguiAzioneFilo(action, {
     // I modelli piccoli a volte mandano "true" come stringa.
     action.tieni = action.tieni === true || /^(true|1|si|sì|yes)$/i.test(String(action.tieni ?? ''));
   }
+  // #845.1 — il popup nomina la pagina che si toglie (o si rimette) col titolo che ha in elenco.
+  if (type === 'TOGLI_SALVATA') {
+    action.rimetti = action.rimetti === true || /^(true|1|si|sì|yes)$/i.test(String(action.rimetti ?? ''));
+    let voce = null;
+    try {
+      // Da rimettere vale anche quella già tornata in lista per un'altra strada: l'esito è «già in lista», non «non trovata».
+      const elenco = action.rimetti ? [...await SavedPages.listaTolte(), ...await SavedPages.list()] : await SavedPages.list();
+      voce = elenco.find((p) => p && p.id === String(action.id ?? '').trim()) || null;
+    } catch (_) {}
+    if (!voce) return { executed: false, kept: true, output: { [action.rimetti ? 'rimessa' : 'tolta']: false, trovata: false } };
+    action._titolo = voce.title || '';
+  }
+  // Un link salvato per dopo dalla chat (#845.1): «example.com» si completa come per NAVIGA, prima che la porta delle
+  // uscite giudichi l'indirizzo che resterà in elenco.
+  const linkDaSalvare = type === 'SALVA_PER_DOPO' ? globalThis.SN_ACTION_LEVELS.indirizzoDi(action) : '';
+  if (linkDaSalvare) {
+    action.url = /^[a-z][a-z0-9+.-]*:/i.test(linkDaSalvare) ? linkDaSalvare : (globalThis.SN_URL_NAV?.normalizeUrl?.(linkDaSalvare) || linkDaSalvare);
+    action._titolo = String(action.titolo || '').trim() || action.url;
+  }
 
   // #884 — una scheda chiusa si riapre con l'indirizzo dell'archivio, mai con uno scritto dal modello: il popup la nomina.
   // Senza id è l'ultima chiusa, la stessa di Ctrl+Shift+T (#2371).
@@ -195,7 +214,8 @@ async function eseguiAzioneFilo(action, {
     const b = tm ? await bersaglioAudio(tm, action, schedeViste) : null;
     if (b && (b.tab || b.chiusa)) action._titolo = (await nomeDellaScheda())(b.tab || { url: b.chiusa.url, title: b.chiusa.titolo });
   }
-  if (type === 'PAUSA_AUDIO' || type === 'MOSTRA_SCHEDA' || type === 'SALVA_PER_DOPO' || type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA') {
+  if (type === 'PAUSA_AUDIO' || type === 'MOSTRA_SCHEDA' || (type === 'SALVA_PER_DOPO' && !linkDaSalvare)
+    || type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA') {
     const tm = winOf(sender)?._filoTabs;
     const b = !tm ? null : type === 'PAUSA_AUDIO' ? await bersaglioPausa(tm, action, schedeViste)
       : type === 'MOSTRA_SCHEDA' ? await schedaDaMostrare(tm, action, schedeViste)
@@ -673,17 +693,6 @@ const AZIONI = Object.freeze(Object.assign(Object.create(null),
   require('./azioni/immagini'),
 ));
 
-async function maybeCategorizeAsync(savedEntry, pageInput) {
-  const settings = await getEffectiveSettings();
-  if (!settings.featureFlags?.categorize) return;
-  if (await Costs.isOverLimit(settings.monthlyLimitEur)) return;
-  if (!SN_CONST.canServeAction(settings, ACTIONS.CATEGORIZE)) return;
-  await require('./categoriaSalvata').categorizza(savedEntry, pageInput, {
-    settings,
-    chiedi: ({ action, payload, origin }) => handleAIRequest({ action, payload, origin, intera: true }),
-  });
-}
-
 // Registro degli handler per dominio: ogni modulo sotto handlers/ registra i suoi tipi e
 // handleMessage fa lookup e fallback; le funzioni di supporto arrivano via ctx.
 
@@ -741,7 +750,6 @@ const handlerCtx = {
   avvisiFuoriPolitica: AvvisiFuoriPolitica,
   modelGate: Gate,
   handleAIRequest,
-  maybeCategorizeAsync,
   apriPaginaSalvata,
   searchArchivedTabs,
   archivioDaCancellare,
@@ -945,7 +953,6 @@ module.exports = {
   broadcastToFiloPages,
   annunciaIconaScheda,
   handleAIRequest,
-  maybeCategorizeAsync,
   wireSafebrowse,
   runTabTriageDecision,
   executeFiloAction,

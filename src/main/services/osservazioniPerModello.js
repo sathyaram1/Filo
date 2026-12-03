@@ -13,7 +13,6 @@ const SavedPages = globalThis.SN_SAVED_PAGES;
 const ArchivedTabs = globalThis.SN_ARCHIVED_TABS;
 const FiloChats = globalThis.SN_FILO_CHATS;       // #525 — archivio delle chat con Filo
 const ChatArchive = globalThis.SN_CHAT_ARCHIVE;   // #525 — titoli, tipi, ricerca (logica pura)
-const Categorizer = globalThis.SN_CATEGORIZER;
 const FiloState = globalThis.SN_FILO_STATE;
 const { cancelliAperti } = require('./broadcast');
 const { winOf, schedeLeggibili } = require('./handlersComuni');
@@ -454,29 +453,28 @@ async function bersaglioAudio(tm, action, schedeViste) {
   return suona ? { giaSuona: suona } : { nessuna: true };
 }
 
-// #845 — «Aperti per dopo» per CERCA_SALVATE: per titolo, indirizzo e categoria, coi tre passi della ricerca nel filo.
-// Al modello vanno le più recenti fino al tetto, e il numero vero: le altre le dice, non le tace.
+// #845 — «Aperti per dopo» per CERCA_SALVATE: per titolo e indirizzo, coi tre passi della ricerca nel filo; `tolte`:
+// fra le tolte di recente (#844.1), da rimettere con TOGLI_SALVATA. Al modello vanno le più recenti fino al tetto, e il
+// numero vero: le altre le dice, non le tace.
 const MAX_SALVATE_CHAT = 30;
-async function salvatePerChat(query) {
+async function salvatePerChat(query, { tolte = false } = {}) {
   const CA = ChatArchive;
-  const pagine = (await SavedPages.list()).filter((p) => p && p.id && p.url);
-  let categorie = [];
-  try { categorie = await Categorizer.listCategories(); } catch (_) {}
-  const categoria = (p) => (p.categoryId && (categorie.find((c) => c.id === p.categoryId) || {}).name) || p.category || '';
+  const pagine = (tolte ? await SavedPages.listaTolte() : await SavedPages.list()).filter((p) => p && p.id && p.url);
   // «ricetta» deve trovare /ricette/ e «campeggio» i campeggi: le parole che contano si cercano senza la vocale finale.
   const radici = CA.paroleDi(query)
     .map((w) => (w.length >= 5 && CA.terminiCheDistinguono([w]).length ? w.replace(/[aeiou]$/, '') : w)).join(' ');
   const { results, termini, allargata } = CA.searchWide(pagine, radici, {
-    testo: (p) => `${p.title || ''} ${p.url} ${categoria(p)}`,
+    testo: (p) => `${p.title || ''} ${p.url}`,
   });
   return {
     cercato: query,
     cercatoCon: termini,
     allargata,
+    ...(tolte ? { tolte: true } : {}),
     totale: pagine.length,
     trovate: results.length,
     pagine: results.slice(0, MAX_SALVATE_CHAT).map((p) => ({
-      id: p.id, title: p.title || '', url: p.url, categoria: categoria(p), savedAt: p.savedAt || null,
+      id: p.id, title: p.title || '', url: p.url, savedAt: p.savedAt || null, ...(tolte ? { toltaAt: p.toltaAt || null } : {}),
     })),
   };
 }
@@ -1157,28 +1155,35 @@ function salvateTrovateForPrompt(actions) {
     const o = a._output;
     const cercato = o.cercato ? E.perCanaleSistema(o.cercato) : '';
     const pagine = Array.isArray(o.pagine) ? o.pagine : [];
+    const dove = o.tolte ? 'tolte di recente da «Aperti per dopo»' : 'di «Aperti per dopo»';
     if (o.errore) { blocks.push('[La lista «Aperti per dopo» non si è potuta leggere: dillo all\'utente in una riga.]'); continue; }
     if (!o.totale) {
-      blocks.push('[«Aperti per dopo» è vuota: l\'utente non ha ancora messo da parte nessuna pagina. Diglielo, e che una pagina si salva dal tasto destro → «Salva per dopo» o chiedendolo all\'Aiuto sopra la pagina.]');
+      blocks.push(o.tolte
+        ? '[Nessuna pagina è stata tolta di recente da «Aperti per dopo»: non c\'è niente da rimettere. Diglielo in una riga.]'
+        : '[«Aperti per dopo» è vuota: l\'utente non ha ancora messo da parte nessuna pagina. Diglielo, e che una pagina si salva dal tasto destro → «Salva per dopo» o chiedendolo all\'Aiuto sopra la pagina.]');
       continue;
     }
     if (!pagine.length) {
-      blocks.push(`[Nessuna delle ${o.totale} pagine di «Aperti per dopo» ha "${cercato}" nel titolo, nell'indirizzo o nella categoria. `
+      blocks.push(`[Nessuna delle ${o.totale} pagine ${dove} ha "${cercato}" nel titolo o nell'indirizzo. `
         + 'Riprova con la parola che conta (una o due, oppure vuoto per vederle tutte) prima di dire all\'utente che non c\'è.]');
       continue;
     }
     const righe = pagine.map((p) => {
       const quando = p.savedAt ? new Date(p.savedAt).toLocaleDateString('it-IT') : '';
-      return `- [${p.id}] ${E.neutralizza(p.title || '(senza titolo)', { unaRiga: true })}${p.categoria ? ` · categoria ${E.neutralizza(p.categoria, { unaRiga: true })}` : ''}${quando ? ` · salvata il ${quando}` : ''}\n  ${p.url}`;
+      const tolta = p.toltaAt ? new Date(p.toltaAt).toLocaleDateString('it-IT') : '';
+      return `- [${p.id}] ${E.neutralizza(p.title || '(senza titolo)', { unaRiga: true })}${quando ? ` · salvata il ${quando}` : ''}${tolta ? ` · tolta il ${tolta}` : ''}\n  ${p.url}`;
     });
-    const quali = cercato ? `che combaciano con "${cercato}"` : 'salvate';
+    const quali = cercato ? ` che combaciano con "${cercato}"` : (o.tolte ? '' : ' salvate');
     const oltre = o.trovate > pagine.length
       ? ` Ne combaciano ${o.trovate}: qui le ${pagine.length} più recenti, le altre si vedono in «Aperti per dopo» o cercando parole più precise.` : '';
     const largo = o.allargata && Array.isArray(o.cercatoCon) && o.cercatoCon.length
       ? ` Nessuna conteneva tutte le parole: queste arrivano cercando "${E.perCanaleSistema(o.cercatoCon.join(' '))}", controlla che siano quelle giuste.` : '';
-    blocks.push(`[Le pagine di «Aperti per dopo» ${quali} (${o.trovate} su ${o.totale}).${oltre}${largo} `
-      + 'Nella risposta nomina quelle giuste col titolo così com\'è: sotto la risposta diventano bottoni che le aprono. '
-      + 'Per aprirne una adesso usa scheda(apri_salvata) con l\'id.]\n'
+    const cosa = o.tolte
+      ? 'Per rimetterne una fra le salvate usa scheda(togli_salvata) con l\'id e rimetti true.]\n'
+      : 'Nella risposta nomina quelle giuste col titolo così com\'è: sotto la risposta diventano bottoni che le aprono. '
+        + 'Per aprirne una adesso usa scheda(apri_salvata) con l\'id; per toglierla dalla lista scheda(togli_salvata) con l\'id.]\n';
+    blocks.push(`[Le pagine ${dove}${quali} (${o.trovate} su ${o.totale}).${oltre}${largo} `
+      + cosa
       + E.imbusta({ tipo: 'DATI_PAGINA', testo: righe.join('\n'), conIntestazione: true }));
   }
   return blocks.join('\n\n').trim();
@@ -1426,6 +1431,24 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const E = globalThis.SN_ESTERNO;
     return `Aperta in una scheda nuova${o.tolta ? ' e tolta da «Aperti per dopo»' : ', ed è rimasta in «Aperti per dopo»'}:\n`
       + `${E.imbusta({ tipo: 'DATI_PAGINA', testo: `${E.neutralizza(o.titolo || '(senza titolo)', { unaRiga: true })}\n${o.url || ''}` })}\nDillo all'utente in una riga.`;
+  }
+  // #845.1 — togliere, rimettere e salvare un link a parole: il titolo l'ha scritto il sito, e torna recintato.
+  if (type === 'TOGLI_SALVATA' && res.output && !res.needsConfirm) {
+    const o = res.output;
+    const rimetti = action.rimetti === true;
+    if (o.trovata === false) return `Nessuna pagina con quell'id ${rimetti ? 'fra le tolte di recente' : 'in «Aperti per dopo»'}. Se serve rifai scheda(salvate)${rimetti ? ' con tolte true' : ''} e usa un id preso da lì, mai inventato.`;
+    if (!o.tolta && !o.rimessa) return `Pagina NON ${rimetti ? 'rimessa' : 'tolta'}. Diglielo in una riga.`;
+    const E = globalThis.SN_ESTERNO;
+    const busta = E.imbusta({ tipo: 'DATI_PAGINA', testo: `${E.neutralizza(o.titolo || '(senza titolo)', { unaRiga: true })}\n${o.url || ''}` });
+    return o.rimessa
+      ? `${o.gia ? 'Era già di nuovo' : 'Rimessa'} in «Aperti per dopo»:\n${busta}`
+      : `Tolta da «Aperti per dopo»: sta fra le «Tolte di recente», e sotto la tua risposta l'utente ha «Annulla». Per rimetterla: scheda(togli_salvata) con lo stesso id e rimetti true.\n${busta}`;
+  }
+  if (type === 'SALVA_PER_DOPO' && res.executed && res.output && res.output.salvata) {
+    const o = res.output;
+    const E = globalThis.SN_ESTERNO;
+    const busta = E.imbusta({ tipo: 'DATI_PAGINA', testo: `${E.neutralizza(o.titolo || '(senza titolo)', { unaRiga: true })}${o.url ? `\n${o.url}` : ''}` });
+    return `Salvata in «Aperti per dopo»${o.link ? ', senza aprirla' : ', e la sua scheda si chiude'}:\n${busta}`;
   }
   // #950 — i nomi vengono dal disco e da un modello che ha letto i file: tornano recintati.
   if (type === 'RINOMINA_FILE') {

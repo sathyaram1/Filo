@@ -30,7 +30,8 @@ test('preferenze estetiche/comportamentali → livello 1, partial giusto', () =>
   assert.equal(build('correttore', 'off').costo, 1);
   assert.deepEqual(build('correttore', 'off').partial, { featureFlags: { spellcheck: false } });
   assert.deepEqual(build('sidebar_aiuto', 'attiva').partial, { featureFlags: { help: true } });
-  assert.deepEqual(build('categorizzazione', 'sì').partial, { featureFlags: { categorize: true } });
+  // #979: le categorie automatiche non ci sono più, e a parole non si accendono.
+  assert.equal(build('categorizzazione', 'sì'), null);
   assert.deepEqual(build('archivia_se_inattivo', 'no').partial, { autoArchive: { onIdle: false } });
 });
 

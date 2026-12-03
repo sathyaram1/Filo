@@ -107,8 +107,8 @@
     },
     SALVA_PER_DOPO: {
       via: ['scheda', 'salva'],
-      description: 'salva per dopo e chiude una pagina (senza scheda: la web davanti).',
-      properties: { scheda: I() }, required: [],
+      description: 'salva per dopo e chiude una pagina (senza scheda: la web davanti); url: solo quel link.',
+      properties: { scheda: I(), url: S(), titolo: S() }, required: [],
     },
     CERCA_IMMAGINE: {
       via: ['scheda', 'lens'],
@@ -147,13 +147,18 @@
     },
     CERCA_SALVATE: {
       via: ['scheda', 'salvate'], risultato: true,
-      description: 'cerca in «Aperti per dopo»; vuoto: tutte.',
-      properties: { cerca: S() }, required: [],
+      description: 'cerca in «Aperti per dopo» (tolte: fra le tolte); vuoto: tutte.',
+      properties: { cerca: S(), tolte: B() }, required: [],
     },
     APRI_SALVATA: {
       via: ['scheda', 'apri_salvata'],
       description: 'apre una pagina salvata e la toglie dalla lista (tieni: resta).',
       properties: { id: S(), tieni: B() }, required: ['id'],
+    },
+    TOGLI_SALVATA: {
+      via: ['scheda', 'togli_salvata'],
+      description: 'toglie una pagina salvata; rimetti: la rimette.',
+      properties: { id: S(), rimetti: B() }, required: ['id'],
     },
     ZOOM_PAGINA: {
       via: ['scheda', 'zoom'],

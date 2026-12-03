@@ -26,6 +26,7 @@
     LEGGI_ESITO: 'history',
     CERCA_SALVATE: 'saveForLater',
     APRI_SALVATA: 'openTab',
+    TOGLI_SALVATA: 'saveForLater',
     SCHEDE_CHIUSE: 'history',
     RIAPRI_SCHEDA: 'restore',
     RIPRENDI_AUDIO: 'volume',

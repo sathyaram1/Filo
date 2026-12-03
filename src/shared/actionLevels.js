@@ -792,7 +792,8 @@
         : null),
       describe: (a) => {
         const q = String((a && (a.cerca ?? a.query ?? a.testo)) || '').replace(/\s+/g, ' ').trim();
-        return q ? ['Cercare fra le pagine salvate per dopo ', cit(q.slice(0, 60))] : 'Guardare le pagine salvate per dopo';
+        const quali = a && a.tolte === true ? 'le pagine tolte di recente da «Aperti per dopo»' : 'le pagine salvate per dopo';
+        return q ? [`Cercare fra ${quali} `, cit(q.slice(0, 60))] : `Guardare ${quali}`;
       },
     },
     // Come il clic sulla lista: apre la pagina e la toglie, che si rimette salvandola di nuovo → costo 1.
@@ -814,6 +815,27 @@
         const titolo = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         if (!o.aperta) return 'Pagina salvata non aperta';
         return `Aperta «${titolo || 'la pagina salvata'}»${o.tolta ? ' e tolta da «Aperti per dopo»' : ', ancora in «Aperti per dopo»'}`;
+      },
+    },
+    // #845.1 — come «Rimuovi» nella lista: va fra le tolte di recente, da dove si rimette (anche con l'Annulla della
+    // chat) → costo 1. La voce è quella in elenco per id, mai una scritta dal modello.
+    TOGLI_SALVATA: {
+      costo: 1,
+      campo: null,
+      fonte: (a, out) => (out.tolta || out.rimessa
+        ? { classe: 3, campo: 'web', chiave: 'salvate:titoli', motivo: 'ho letto il titolo di una pagina che hai salvato per dopo, scritto dal sito' }
+        : null),
+      describe: (a) => {
+        const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+        const quale = t ? cit(t) : 'una pagina salvata per dopo';
+        return a && a.rimetti === true ? ['Rimettere ', quale, ' in «Aperti per dopo»'] : ['Togliere ', quale, ' da «Aperti per dopo»'];
+      },
+      describeDone: (a) => {
+        const o = (a && a._output) || {};
+        const titolo = String(o.titolo || (a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'la pagina';
+        if (o.rimessa) return `Rimessa «${titolo}» in «Aperti per dopo»`;
+        if (o.tolta) return `Tolta «${titolo}» da «Aperti per dopo»`;
+        return a && a.rimetti === true ? 'Pagina non rimessa' : 'Pagina non tolta';
       },
     },
     // #884 — le schede chiuse: titoli e riassunti scritti dai siti (o da un modello che li ha letti).
@@ -1798,11 +1820,14 @@
         return t ? ['Sbloccare ', cit(t)] : 'Sbloccare questa scheda';
       },
     },
-    // Come Alt+S: la pagina resta in «Aperti per dopo», da dove si riapre con un clic. Costo 1.
+    // Come Alt+S: la pagina resta in «Aperti per dopo», da dove si riapre con un clic. Costo 1. Con `url` è
+    // «Salva link per dopo» del menu del link (#845.1): l'indirizzo passa prima dalla porta delle uscite.
     SALVA_PER_DOPO: {
       costo: 1,
       campo: null,
       describe: (a) => {
+        const link = String((a && a.url) || '').trim();
+        if (link) return ['Salvare per dopo il link ', cit(link.slice(0, 120))];
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         return t ? ['Salvare per dopo ', cit(t), ' e chiuderne la scheda'] : 'Salvare per dopo la pagina e chiuderne la scheda';
       },
@@ -1902,6 +1927,7 @@
     SBLOCCA_SCHEDA: fatta,
     RIAPRI_SCHEDA: senza('nonRaggiungibile'),
     SALVA_PER_DOPO: fatta,
+    TOGLI_SALVATA: fatta,
     CERCA_IMMAGINE: fatta,
     WIFI: accesaOSpenta,
     BLUETOOTH: accesaOSpenta,

@@ -637,6 +637,7 @@
     CERCA_DOCUMENTI: (n) => (n > 1 ? `cercato fra i tuoi documenti ${n} volte` : 'cercato fra i tuoi documenti'),
     CERCA_SALVATE: (n) => (n > 1 ? `cercato fra le pagine salvate ${n} volte` : 'cercato fra le pagine salvate'),
     APRI_SALVATA: (n) => (n > 1 ? `aperto ${n} pagine salvate` : 'aperto una pagina salvata'),
+    TOGLI_SALVATA: (n) => (n > 1 ? `cambiato ${n} volte «Aperti per dopo»` : 'cambiato «Aperti per dopo»'),
     SCHEDE_CHIUSE: (n) => (n > 1 ? `cercato fra le schede chiuse ${n} volte` : 'cercato fra le schede chiuse'),
     RIAPRI_SCHEDA: (n) => (n > 1 ? `riaperto ${n} schede chiuse` : 'riaperto una scheda chiusa'),
     RIPRENDI_AUDIO: () => 'fatto ripartire la musica',
@@ -1413,6 +1414,37 @@
     const f = o && Array.isArray(o.falliti) && o.falliti[0];
     return f && f.perche ? `Non rinominati: ${f.perche}` : 'Non rinominati';
   }
+  // «Annulla» dopo una pagina tolta a parole (#845.1): la rimette da dove la rimette la lista, le tolte di recente.
+  function bottoneRimettiSalvata(a, chat = '') {
+    const o = a && a._output;
+    if (!o || !o.tolta || !o.id) return null;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dash-action-btn';
+    const mostra = () => {
+      btn.textContent = o.rimessa ? '↺ Rimessa in lista' : '↺ Annulla';
+      btn.title = `Rimetti «${String(o.titolo || 'la pagina')}» in «Aperti per dopo»`;
+      btn.disabled = !!o.rimessa;
+    };
+    mostra();
+    btn.addEventListener('click', async () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      const prima = firmaDelBottone(a);
+      let r = null;
+      try { r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: o.id }); } catch (_) { r = null; }
+      if (r && r.ok) {
+        o.rimessa = true;
+        mostra();
+        ricordaIlBottone(a, chat, prima);
+        return;
+      }
+      btn.disabled = false;
+      btn.textContent = '↺ Annulla non riuscito: riprova';
+    });
+    return btn;
+  }
+
   // «Annulla» dopo una rinomina dalla chat: rimette i nomi di prima di TUTTI i file del lotto.
   function bottoneRimettiNomi(a, chat = '') {
     const o = a && a._output;
@@ -1784,6 +1816,7 @@
       return btn;
     }
     if (type === 'RINOMINA_FILE') return bottoneRimettiNomi(a, chat);
+    if (type === 'TOGLI_SALVATA') return bottoneRimettiSalvata(a, chat);
     if (type === 'CERCA_SALVATE') return bottoniSalvate(a);
     if (stileAccoglienza(a)) return rigaStileAccoglienza(a, chat);
     if (lezioneAccoglienza(a)) return rigaLezioneAccoglienza(a, chat);

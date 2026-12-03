@@ -234,7 +234,6 @@
       // Il correttore (#1446): spenta la parte del modello, gli errori restano quelli che Filo trova da sé.
       { id: 'correttore', percorso: 'correttore.modelloErrori', chiavi: [a.SPELLCHECK_SEMANTIC || 'spellcheck_semantic', 'spellcheck_word'], nome: 'il controllo degli errori col modello, nel correttore' },
       { id: 'suggerimenti', percorso: 'featureFlags.spellcheckContext', chiavi: [a.SPELLCHECK_CONTEXT || 'spellcheck_context'], nome: 'i suggerimenti del correttore' },
-      { id: 'categorie', percorso: 'featureFlags.categorize', chiavi: [a.CATEGORIZE || 'categorize'], nome: 'la categoria delle pagine' },
       { id: 'nomiFile', percorso: 'nomiSensati.scaricamenti', chiavi: [a.FILE_NAME || 'file_name'], nome: 'il nome sensato dei file scaricati' },
     ];
   }

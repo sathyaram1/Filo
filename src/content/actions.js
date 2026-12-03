@@ -1226,14 +1226,11 @@
 
   function buildSavePayload() {
     // Del sito non raggiungibile si salva solo dove sta: il testo qui è quello dell'errore.
-    if (paginaDErrore()) return { url: indirizzoDellaPagina(), title: document.title, favicon: '', description: '', excerpt: '' };
-    const meta = Extract.pageMeta();
+    if (paginaDErrore()) return { url: indirizzoDellaPagina(), title: document.title, favicon: '' };
     return {
       url: location.href,
       title: document.title,
       favicon: document.querySelector('link[rel~="icon"]')?.href || '',
-      description: meta.description || '',
-      excerpt: Extract.pageExcerpt(500),
     };
   }
 
@@ -1328,7 +1325,7 @@
     pill.tabIndex = 0;
     const text = document.createElement('span');
     text.className = 'sn-save-confirm-text';
-    text.textContent = I18n.t('toast_saved', (entry && entry.category) || I18n.t('category_default'));
+    text.textContent = I18n.t('toast_saved');
     const cta = document.createElement('span');
     cta.className = 'sn-save-confirm-cta';
     cta.textContent = I18n.t('toast_saved_open');

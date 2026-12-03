@@ -40,7 +40,7 @@
   const MOTIVI_AVVISO = Object.freeze(['proiezione', 'percento']);
   const RIMEDI = Object.freeze(['modello', 'automatiche', 'chiave']);
   const AUTOMATICHE = Object.freeze(['spiegaAnticipata', 'riassuntoSchede', 'riordinoSchede', 'correttore', 'suggerimenti',
-    'categorie', 'nomiFile']);
+    'nomiFile']);
   // Saldo dei crediti e spesa del mese, in fasce: l'ultima vista nell'ora.
   const FASCE_SALDO = Object.freeze([['c0', 0], ['c1', 1], ['c10', 10], ['c50', 50], ['c100', 100], ['c500', 500], ['oltre', Infinity]]);
   const FASCE_SPESA = Object.freeze([['e0', 0], ['e0_1', 0.1], ['e1', 1], ['e5', 5], ['e20', 20], ['oltre', Infinity]]);

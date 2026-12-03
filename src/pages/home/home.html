@@ -16,31 +16,17 @@
   <script src="filo://shared/storage.js"></script>
   <script src="filo://shared/icons.js"></script>
   <style>
-    /* Il menu della scheda: le classi .sn-select-pop del resto di Filo, fisso alle coordinate del clic come
-       quello della Cronologia; i nomi lunghi delle categorie si accorciano invece di allargarlo a tutta la finestra. */
+    /* Il menu della scheda quando quello a icone non c'è: le classi .sn-select-pop del resto di Filo, fisso alle
+       coordinate del clic come quello della Cronologia. */
     .home-ctxmenu { position: fixed; right: auto; top: auto; min-width: 180px; max-width: min(320px, calc(100vw - 8px)); }
     .home-ctxmenu:focus { outline: none; }
+    /* .sn-btn fissa display, che vincerebbe sull'attributo hidden. */
+    #openTolte[hidden] { display: none; }
     .home-ctxmenu .sn-select-option:hover,
     .home-ctxmenu .sn-select-option:focus {
       background-color: rgba(var(--sn-accent-rgb), 0.18);
       outline: none;
     }
-    .home-ctxmenu[role="dialog"] { padding: 6px; }
-    .home-campo {
-      box-sizing: border-box;
-      width: 240px;
-      max-width: 100%;
-      padding: 6px 8px;
-      font: inherit;
-      font-size: 13px;
-      color: var(--sn-fg);
-      background: var(--sn-bg);
-      border: 1px solid var(--sn-border);
-      border-radius: var(--sn-radius);
-      outline: none;
-      transition: border-color calc(120ms * var(--sn-motion, 1)) ease;
-    }
-    .home-campo:focus { border-color: var(--sn-accent); }
 
     /* L'avviso con «Annulla»: un toast di Filo con il comando in colore d'accento, come «Apri la lista» dopo
        «Salva per dopo». */
@@ -65,10 +51,11 @@
   <main class="sn-page">
     <h1 id="title"></h1>
 
-    <button class="sn-back-btn" id="back" hidden>← Tutte le categorie</button>
+    <button class="sn-back-btn" id="back" hidden></button>
 
     <div class="sn-toolbar">
       <input type="search" id="search" />
+      <button class="sn-btn sn-btn-secondary" id="openTolte" hidden></button>
       <button class="sn-btn sn-btn-secondary" id="openHistory">Cronologia AI</button>
       <button class="sn-btn sn-btn-secondary" id="openArchive">Memorie</button>
       <button class="sn-btn sn-btn-secondary" id="openOptions">Opzioni</button>

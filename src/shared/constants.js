@@ -12,6 +12,8 @@
   const STORAGE_KEYS = {
     SETTINGS: 'settings',
     SAVED_PAGES: 'savedPages',
+    // Le tolte di recente (#844.1): le voci com'erano, più `toltaAt`, dalla più recente; schema in services/savedPages.js.
+    SAVED_PAGES_TOLTE: 'savedPagesTolte',
     // Dove stava la cronologia AI prima di avere file propri: serve alla migrazione
     // e al backup, in services/historyStore.js. Nessuno la scrive in storage.json.
     HISTORY: 'aiHistory',
@@ -60,7 +62,6 @@
     // su domini diversi. Array di
     // { id, domain, initialUrl, intent, steps, success, accodatoIl, nonPrimaDi }.
     PATHS_OUTBOX: 'pathsOutbox',
-    CATEGORIES: 'categories',
     BLOCKLIST: 'blocklist',
     // #754 — cosa Filo ha fatto col banner dei cookie di ogni sito ({ sito → { rejected, hidden, at } }): il sito
     // si ricorda il rifiuto e non rimostra il banner, quindi il menu della scheda lo legge da qui. Vedi tabs/tabCookies.js.
@@ -218,7 +219,6 @@
     TRANSLATE_SELECTION: 'translate_selection',
     TRANSLATE_PAGE: 'translate_page',
     HELP: 'help',
-    CATEGORIZE: 'categorize',
     DESCRIBE_IMAGE: 'describe_image',
     TRANSCRIBE_IMAGE: 'transcribe_image',
     // Serve un modello di TRASCRIZIONE, che ascolta e risponde col testo, non una chat.
@@ -362,7 +362,6 @@
     [ACTIONS.HELP]: 'Aiuto',
     [ACTIONS.HELP_INTENT_GUESS]: 'Aiuto',
     [ACTIONS.HELP_INTENT_JUDGE]: 'Aiuto',
-    [ACTIONS.CATEGORIZE]: 'Categorizzazione',
     [ACTIONS.FILO_CHAT]: 'Chat con Filo',
     [ACTIONS.FILO_DASHBOARD]: 'Chat con Filo',
     [ACTIONS.FILO_LESSON]: 'Memoria di Filo',
@@ -389,7 +388,6 @@
     [ACTIONS.TRANSLATE_SELECTION]: 'Traduci selezione',
     [ACTIONS.TRANSLATE_PAGE]: 'Traduci pagina',
     [ACTIONS.HELP]: 'Aiuto',
-    [ACTIONS.CATEGORIZE]: 'Categorizza',
     [ACTIONS.DESCRIBE_IMAGE]: 'Descrivi immagine',
     [ACTIONS.TRANSCRIBE_IMAGE]: 'Trascrivi immagine (OCR)',
     [ACTIONS.TRANSCRIBE_AUDIO]: 'Dettatura',
@@ -447,7 +445,6 @@
     [ACTIONS.TRANSLATE_SELECTION]: '',
     [ACTIONS.TRANSLATE_PAGE]: '',
     [ACTIONS.HELP]: '',
-    [ACTIONS.CATEGORIZE]: '',
     [ACTIONS.DESCRIBE_IMAGE]: '',
     [ACTIONS.TRANSCRIBE_IMAGE]: '',
     [ACTIONS.TRANSCRIBE_AUDIO]: '',
@@ -2155,29 +2152,6 @@
       `Inserisci la punteggiatura appropriata (virgole, punti, punti interrogativi) inferendola dall'intonazione. ` +
       `Se l'audio è silenzioso, incomprensibile o vuoto, rispondi con una stringa vuota.`,
 
-    // #593 — indirizzo, titolo, descrizione ed estratto li scrive chi possiede
-    // il sito: entravano grezzi in un prompt che poi chiede al modello di
-    // rispondere con un nome di categoria. Bastava una riga nell'estratto per
-    // dettargliela. Adesso entrano imbustati, come qualunque altro contenuto
-    // esterno.
-    // #1545 — di una pagina delicata arriva solo `tipo` («posta», «banca»), che lo scrive Filo: fuori dalla busta.
-    categorize: ({ url, title, description, excerpt, existing, tipo }) =>
-      (tipo
-        ? `Categorizza una pagina che l'utente ha salvato per dopo. È una pagina delicata: di lei Filo ti dice solo il tipo, ${tipo}.\n\n`
-        : `Categorizza la pagina descritta qui sotto.\n\n` +
-          esterno().imbustaCampi({
-            tipo: 'DATI_PAGINA',
-            campi: { URL: url, Titolo: title, Descrizione: description || '-' },
-            corpo: `Estratto:\n${excerpt || '-'}`,
-          }) + '\n\n') +
-      // Le categorie che l'utente ha già in casa sono roba sua, non del sito:
-      // restano fuori dalla busta, perché è su quelle che deve scegliere.
-      `Categorie esistenti (queste vengono da Filo, non dal sito): ${existing.length ? existing.map((c) => `"${c}"`).join(', ') : '(nessuna)'}.\n\n` +
-      `Rispondi SOLO con un JSON valido (nessun testo extra) nel formato:\n` +
-      `{ "category": "nome esatto di una categoria esistente OPPURE nome nuovo se nessuna calza", "confidence": 0.0-1.0, "isNew": true|false }\n\n` +
-      `Crea una categoria nuova solo se nessuna delle esistenti è realmente appropriata. ` +
-      `Le categorie devono essere nomi brevi e generici (2-4 parole), in italiano.`,
-
     // Il correttore (#1446): due controlli che rispondono una riga per segno, [pezzo][correzione][motivo][tipo], e il
     // client ritrova il pezzo nel testo di adesso (src/content/correttoreRegole.js), quindi la busta non deve cambiarlo.
     // Il system del rapido è il testo misurato sul banco del 19/10 (#1580, risposta dell'owner a D-109): si cambia solo
@@ -2781,12 +2755,11 @@
     // Siti dove il tasto destro apre il menu del sito e quello di Filo sta a Shift (#975).
     menuDelSito: { siti: [] },
     // Interruttori di funzione: Preferenze → Avanzate e IMPOSTA_PREFERENZA. Il vecchio `help: false` di serie dei file
-    // di dati lo riaccende src/main/services/interruttoreAiuto.js (#841). categorize: spenta di serie. Il correttore
+    // di dati lo riaccende src/main/services/interruttoreAiuto.js (#841). Il correttore
     // (#1446): spellcheck sono gli errori, spellcheckContext i suggerimenti; la migrazione da blu e ocra sta in
     // src/main/services/correttoreMigrazione.js.
     featureFlags: {
       help: true,
-      categorize: false,
       spellcheck: true,
       spellcheckContext: true,
     },
@@ -3467,8 +3440,10 @@
   }
 
   const SAVED_PAGES_LIMIT = 1000;
-  // Il nome di una categoria di «Aperti per dopo» scritto a mano: il campo lo ferma qui, il main rifiuta oltre.
-  const CATEGORY_NAME_MAX = 100;
+  // Le pagine tolte da «Aperti per dopo» che si ritrovano (#844.1): mesi di rimozioni, e chi esce lo si dice. La
+  // miniatura (fino a 60 KB) resta alle più recenti: centinaia peserebbero megabyte nel file dei dati.
+  const SAVED_PAGES_TOLTE_LIMIT = 500;
+  const SAVED_PAGES_TOLTE_MINIATURE = 50;
   // §3.2 ricerca semantica: dimensione del vettore di indicizzazione
   // (Matryoshka: 256 dim = buon compromesso qualità/peso), quantizzato a int8.
   // L'archivio delle schede non ha tetti (patterns/un-archivio-che-cresce-sta-in-file-suoi-a-sole-aggiunte.md).
@@ -3643,7 +3618,8 @@
     PROMPTS,
     FILO_CHAT_TRIAGE_CHARS,
     SAVED_PAGES_LIMIT,
-    CATEGORY_NAME_MAX,
+    SAVED_PAGES_TOLTE_LIMIT,
+    SAVED_PAGES_TOLTE_MINIATURE,
     EMBED_DIM,
     AI_CACHE_MAX_PER_FUNZIONE,
     CLIPBOARD_HISTORY_MAX,

@@ -101,7 +101,6 @@
         correttoreAccetti: 'correttore.accettiPerImparare',
         correttoreAnnulli: 'correttore.annulliPerImparare',
         correttoreRiscritte: 'correttore.riscrittePerImparare',
-        categorieAutomatiche: 'featureFlags.categorize',
         doppioToccoSoglia: 'doppioTocco.sogliaMs',
         doppioCtrlAcceso: 'doppioCtrl.acceso',
         doppioCtrlSoglia: 'doppioCtrl.sogliaMs',
@@ -233,12 +232,6 @@
       },
       gruppi: {},
       fuori: {},
-      messaggi: {
-        GET_CATEGORIES: 'le categorie delle pagine salvate sono dati dell’utente, non impostazioni',
-        GET_SAVED_PAGES: 'le categorie delle pagine salvate sono dati dell’utente, non impostazioni',
-        RENAME_CATEGORY: 'le categorie delle pagine salvate sono dati dell’utente, non impostazioni',
-        DELETE_CATEGORY: 'le categorie delle pagine salvate sono dati dell’utente, non impostazioni',
-      },
     },
   };
 

@@ -1,5 +1,6 @@
-// #844 — «Rimuovi» in «Aperti per dopo» si annulla: la voce torna dov'era, con la sua data e la sua categoria, e
-// la tiene il main (la pagina manda solo l'id). «Sposta in» con un nome nuovo crea la categoria, o usa l'omonima.
+// #844 / #844.1 — «Rimuovi» in «Aperti per dopo» manda la voce fra le tolte di recente, nel file dei dati: l'«Annulla»
+// e la vista delle tolte la rimettono dov'era, anche dopo un riavvio. Aprirla no; «per sempre» sì. Ogni scrittura
+// lo annuncia alle pagine di Filo (#839.3). Le categorie di prima (#979, tolte) restano nei dati senza contare.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,9 +12,17 @@ import { dirname, join } from 'node:path';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
+const annunci = [];
+const avvisi = [];
+let incognito = false;
 const origLoad = Module._load;
 Module._load = function (request, parent, isMain) {
   if (request === 'electron') return { BrowserWindow: { getAllWindows: () => [] } };
+  if (request === './broadcast') {
+    return { broadcastToFiloPages: (m) => annunci.push({ normale: m(''), incognito: m('incognito') }) };
+  }
+  if (request === '../shim/storage') return { inIncognito: () => incognito };
+  if (request === './avvisoFinestra') return { avvisoNellaFinestra: (testo, o) => avvisi.push({ testo, ...o }) };
   return origLoad.call(this, request, parent, isMain);
 };
 
@@ -24,104 +33,153 @@ globalThis.chrome = { storage: { local: {
 } } };
 require(join(ROOT, 'src', 'shared', 'constants.js'));
 require(join(ROOT, 'src', 'shared', 'messages.js'));
-require(join(ROOT, 'src', 'main', 'services', 'savedPages.js'));
-require(join(ROOT, 'src', 'main', 'services', 'categorizer.js'));
-const SavedPages = globalThis.SN_SAVED_PAGES;
-const Categorizer = globalThis.SN_CATEGORIZER;
-const { STORAGE_KEYS } = globalThis.SN_CONST;
+const PERCORSO = join(ROOT, 'src', 'main', 'services', 'savedPages.js');
+require(PERCORSO);
+const { STORAGE_KEYS, SAVED_PAGES_TOLTE_LIMIT, SAVED_PAGES_TOLTE_MINIATURE } = globalThis.SN_CONST;
 const MSG = globalThis.SN_MSG.MSG;
+const SP = () => globalThis.SN_SAVED_PAGES;
 
 const registro = new Map();
-require(join(ROOT, 'src', 'main', 'services', 'handlers', 'pages.js'))((t, fn) => registro.set(t, fn), { MSG, maybeCategorizeAsync: async () => {} });
+require(join(ROOT, 'src', 'main', 'services', 'handlers', 'pages.js'))((t, fn) => registro.set(t, fn), { MSG });
 const DA_FILO = 'filo://home/home.html';
 const chiedi = (type, msg = {}) => registro.get(type)({ type, ...msg }, { tab: { id: 1, url: DA_FILO }, url: DA_FILO }, DA_FILO);
 
 function semina() {
-  archivio[STORAGE_KEYS.CATEGORIES] = [{ id: 'c1', name: 'Video da guardare' }, { id: 'c2', name: 'Ricette' }];
+  // Le categorie scritte prima di #979 restano nei dati: si ignorano senza rompere niente.
+  archivio.categories = [{ id: 'c1', name: 'Video da guardare' }];
   archivio[STORAGE_KEYS.SAVED_PAGES] = ['a', 'b', 'c', 'd'].map((x, i) => ({
     id: x, url: `https://sito.example/${x}`, title: `Pagina ${x}`, thumbnail: `data:image/jpeg;base64,${x}`,
     savedAt: new Date(Date.parse('2026-09-01T10:00:00Z') - i * 3600e3).toISOString(),
-    categoryId: x === 'b' ? 'c1' : null, category: x === 'b' ? 'Video da guardare' : null,
+    ...(x === 'b' ? { categoryId: 'c1', category: 'Video da guardare' } : {}),
   }));
+  archivio[STORAGE_KEYS.SAVED_PAGES_TOLTE] = [];
+  annunci.length = 0;
+  avvisi.length = 0;
 }
-const ids = async () => (await SavedPages.list()).map((p) => p.id);
+const ids = async () => (await SP().list()).map((p) => p.id);
+const idsTolte = async () => (await SP().listaTolte()).map((p) => p.id);
 
-test('«Annulla» rimette la voce dov\'era, con data, categoria e miniatura', async () => {
+// Un riavvio: il modulo riparte da zero, e quello che sa sta solo nel file dei dati.
+function riavvia() {
+  delete require.cache[require.resolve(PERCORSO)];
+  require(PERCORSO);
+}
+
+test('«Annulla» rimette la voce dov\'era, con data e miniatura', async () => {
   semina();
-  const prima = (await SavedPages.list()).find((p) => p.id === 'b');
+  const prima = (await SP().list()).find((p) => p.id === 'b');
   await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'b' });
   assert.deepEqual(await ids(), ['a', 'c', 'd']);
+  assert.deepEqual(await idsTolte(), ['b']);
   const r = await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'b' });
   assert.equal(r.ok, true);
   assert.deepEqual(r.pages.map((p) => p.id), ['a', 'b', 'c', 'd']);
-  assert.deepEqual((await SavedPages.list()).find((p) => p.id === 'b'), prima);
+  assert.deepEqual((await SP().list()).find((p) => p.id === 'b'), prima);
+  assert.deepEqual(await idsTolte(), []);
+});
+
+test('una pagina tolta si ritrova fra le tolte dopo un riavvio, e da lì si rimette in lista', async () => {
+  semina();
+  await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'c' });
+  riavvia();
+  const tolte = (await chiedi(MSG.GET_PAGINE_TOLTE)).tolte;
+  assert.equal(tolte.length, 1);
+  assert.equal(tolte[0].title, 'Pagina c');
+  assert.ok(Date.parse(tolte[0].toltaAt) > 0, 'la tolta porta quando è uscita');
+  const r = await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'c' });
+  assert.equal(r.ok, true);
+  assert.deepEqual(await ids(), ['a', 'b', 'c', 'd']);
+  assert.ok(!('toltaAt' in (await SP().list()).find((p) => p.id === 'c')), 'rimessa in lista non porta i segni delle tolte');
 });
 
 test('due rimozioni annullate a rovescio tornano nel loro ordine', async () => {
   semina();
   await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'a' });
   await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'b' });
+  assert.deepEqual(await idsTolte(), ['b', 'a'], 'la più recente in cima');
   await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'a' });
   await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'b' });
   assert.deepEqual(await ids(), ['a', 'b', 'c', 'd']);
 });
 
-test('un secondo «Annulla» non fa doppioni, e nemmeno la pagina risalvata nel frattempo', async () => {
+test('un secondo «Annulla» non fa doppioni e dice che è già in lista; la pagina risalvata nel frattempo esce dalle tolte e resta una', async () => {
   semina();
   await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'c' });
   await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'c' });
-  const di_nuovo = await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'c' });
-  assert.equal(di_nuovo.ok, false);
+  // L'«Annulla» rimasto indietro (in chat, nell'altra finestra) trova la pagina già rimessa: è riuscito, non un errore.
+  const diNuovo = await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'c' });
+  assert.equal(diNuovo.ok, true);
+  assert.equal(diNuovo.gia, true);
   assert.deepEqual(await ids(), ['a', 'b', 'c', 'd']);
+  // Una pagina che non c'è né in lista né fra le tolte non si rimette.
+  assert.equal((await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'zz' })).ok, false);
 
   await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'd' });
-  await SavedPages.save({ url: 'https://sito.example/d', title: 'Risalvata' });
-  await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'd' });
-  const lista = await SavedPages.list();
+  await SP().save({ url: 'https://sito.example/d', title: 'Risalvata' });
+  const r = await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'd' });
+  assert.equal(r.ok, true);
+  assert.equal(r.gia, true);
+  const lista = await SP().list();
   assert.equal(lista.filter((p) => p.url === 'https://sito.example/d').length, 1);
+  assert.deepEqual(await idsTolte(), []);
 });
 
-test('se la sua categoria è stata eliminata, la voce rimessa torna fra le non categorizzate', async () => {
+test('aprirla la toglie dalla lista ma non la mette fra le tolte; «per sempre» la toglie anche da lì', async () => {
+  semina();
+  await chiedi(MSG.CONSUME_SAVED_PAGE, { id: 'a' });
+  assert.deepEqual(await ids(), ['b', 'c', 'd']);
+  assert.deepEqual(await idsTolte(), []);
+  await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'b' });
+  const r = await chiedi(MSG.DIMENTICA_PAGINA_TOLTA, { id: 'b' });
+  assert.equal(r.ok, true);
+  assert.deepEqual(await idsTolte(), []);
+  assert.equal((await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'b' })).ok, false);
+});
+
+test('una pagina con la categoria di prima si toglie e si rimette senza perdere niente', async () => {
   semina();
   await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'b' });
-  await Categorizer.deleteCategory('c1');
-  await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'b' });
-  const b = (await SavedPages.list()).find((p) => p.id === 'b');
-  assert.equal(b.categoryId, null);
-  assert.equal(b.category, null);
-});
-
-test('«Sposta in» cambia categoria, e verso una che non c\'è più non nasconde la pagina', async () => {
-  semina();
-  const r = await chiedi(MSG.MOVE_PAGE_CATEGORY, { pageId: 'a', categoryId: 'c2' });
+  const r = await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'b' });
   assert.equal(r.ok, true);
-  assert.equal((await SavedPages.list()).find((p) => p.id === 'a').category, 'Ricette');
-  const via = await chiedi(MSG.MOVE_PAGE_CATEGORY, { pageId: 'a', categoryId: 'sparita' });
-  assert.equal(via.ok, false);
-  assert.equal((await SavedPages.list()).find((p) => p.id === 'a').categoryId, 'c2');
-  const fuori = await chiedi(MSG.MOVE_PAGE_CATEGORY, { pageId: 'a', categoryId: null });
-  assert.equal(fuori.ok, true);
-  assert.equal((await SavedPages.list()).find((p) => p.id === 'a').categoryId, null);
+  assert.equal((await SP().list()).find((p) => p.id === 'b').title, 'Pagina b');
+  const nuova = await SP().save({ url: 'https://altro.example/', title: 'Nuova' });
+  assert.ok(!('category' in nuova) && !('categoryId' in nuova), 'una voce nuova non porta categorie');
 });
 
-test('«Nuova categoria…» la crea una volta: lo stesso nome con altre maiuscole è la stessa', async () => {
+test('le tolte hanno un tetto largo: chi esce lo si dice, e la miniatura resta alle più recenti', async () => {
   semina();
-  const r = await chiedi(MSG.MOVE_PAGE_CATEGORY, { pageId: 'a', nome: '  Da leggere  ' });
-  assert.equal(r.ok, true);
-  assert.equal(r.page.category, 'Da leggere');
-  await chiedi(MSG.MOVE_PAGE_CATEGORY, { pageId: 'c', nome: 'da LEGGERE' });
-  const cats = await Categorizer.listCategories();
-  assert.equal(cats.filter((c) => c.name.toLowerCase() === 'da leggere').length, 1);
-  assert.equal((await SavedPages.list()).find((p) => p.id === 'c').categoryId, r.page.categoryId);
+  const molte = Array.from({ length: SAVED_PAGES_TOLTE_LIMIT }, (_, i) => ({
+    id: `t${i}`, url: `https://vecchia.example/${i}`, title: `Vecchia ${i}`, thumbnail: 'data:image/jpeg;base64,eA==',
+    toltaAt: new Date(Date.parse('2026-08-01T10:00:00Z') - i * 60e3).toISOString(),
+  }));
+  archivio[STORAGE_KEYS.SAVED_PAGES_TOLTE] = molte;
+  await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'a' });
+  const tolte = await SP().listaTolte();
+  assert.equal(tolte.length, SAVED_PAGES_TOLTE_LIMIT);
+  assert.equal(tolte[0].id, 'a');
+  assert.ok(!tolte.some((p) => p.id === `t${SAVED_PAGES_TOLTE_LIMIT - 1}`), 'esce la più vecchia');
+  assert.equal(avvisi.length, 1);
+  assert.match(avvisi[0].testo, new RegExp(`al massimo ${SAVED_PAGES_TOLTE_LIMIT}.*Vecchia ${SAVED_PAGES_TOLTE_LIMIT - 1}`));
+  assert.ok(tolte.slice(0, SAVED_PAGES_TOLTE_MINIATURE).every((p) => p.thumbnail));
+  assert.ok(tolte.slice(SAVED_PAGES_TOLTE_MINIATURE).every((p) => !p.thumbnail));
 });
 
-test('un nome vuoto, troppo lungo o per una pagina che non c\'è non crea categorie', async () => {
+test('ogni cambio dell\'elenco si annuncia alle pagine di Filo, l\'incognito solo alle sue finestre', async () => {
   semina();
-  const max = globalThis.SN_CONST.CATEGORY_NAME_MAX;
-  assert.equal((await chiedi(MSG.MOVE_PAGE_CATEGORY, { pageId: 'a', nome: '   ' })).error, 'empty_name');
-  const lungo = await chiedi(MSG.MOVE_PAGE_CATEGORY, { pageId: 'a', nome: 'x'.repeat(max + 1) });
-  assert.equal(lungo.error, 'name_too_long');
-  assert.equal(lungo.max, max);
-  assert.equal((await chiedi(MSG.MOVE_PAGE_CATEGORY, { pageId: 'nessuna', nome: 'Nuova' })).error, 'not_found');
-  assert.equal((await Categorizer.listCategories()).length, 2);
+  await SP().save({ url: 'https://nuova.example/', title: 'Nuova' });
+  await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'a' });
+  await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'a' });
+  await chiedi(MSG.CONSUME_SAVED_PAGE, { id: 'b' });
+  assert.equal(annunci.length, 4);
+  for (const a of annunci) {
+    assert.deepEqual(a.normale, { type: MSG.PAGINE_SALVATE_CAMBIATE });
+    assert.equal(a.incognito, null);
+  }
+  incognito = true;
+  try {
+    await SP().save({ url: 'https://privata.example/', title: 'Privata' });
+  } finally { incognito = false; }
+  const ultimo = annunci[annunci.length - 1];
+  assert.equal(ultimo.normale, null);
+  assert.deepEqual(ultimo.incognito, { type: MSG.PAGINE_SALVATE_CAMBIATE });
 });

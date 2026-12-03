@@ -209,7 +209,6 @@ require(path.join(SVC, 'scryfall.js'));    // dipende da SN_SCRYFALL_Q (shared/s
 require(path.join(SVC, 'deckOpinions.js')); // dipende da SN_DECK_OPINIONS + SN_SCRYFALL_Q
 require(path.join(SVC, 'deckChats.js'));   // dipende da SN_DECK_CHAT + SN_DECK_STORE
 require(path.join(SVC, 'aiCache.js'));
-require(path.join(SVC, 'categorizer.js'));
 require(path.join(SVC, 'pathsCollector.js'));
 require(path.join(SVC, 'llmsTxt.js'));
 require(path.join(SVC, 'webSearch.js'));
@@ -232,7 +231,6 @@ module.exports = {
   get SN_SAVED_PAGES() { return globalThis.SN_SAVED_PAGES; },
   get SN_HISTORY() { return globalThis.SN_HISTORY; },
   get SN_I18N() { return globalThis.SN_I18N; },
-  get SN_CATEGORIZER() { return globalThis.SN_CATEGORIZER; },
   get SN_AI_CACHE() { return globalThis.SN_AI_CACHE; },
   get SN_FX() { return globalThis.SN_FX; },
   get SN_PATHS_COLLECTOR() { return globalThis.SN_PATHS_COLLECTOR; },

@@ -111,7 +111,6 @@ test('IMPOSTA_PREFERENZA: costo per-preferenza, non unico', () => {
   // Estetica/comportamentali → costo 1: si applicano subito.
   assert.equal(AL.costoFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'tema', valore: 'scuro' }), 1);
   assert.equal(AL.costoFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'correttore', valore: 'off' }), 1);
-  assert.equal(AL.costoFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'categorizzazione', valore: 'on' }), 1);
   // Modalità terminale → dà a Filo accesso alla shell: toglie un freno, costo 4; spegnerla lo stringe, costo 1.
   assert.equal(AL.costoFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'terminale', valore: 'on' }), 4);
   assert.equal(AL.costoFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'terminale', valore: 'off' }), 1);

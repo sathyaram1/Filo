@@ -1,6 +1,6 @@
-// #589.12 — l'elenco «salva per dopo» (indirizzi, titoli, miniature, categorie) non esce verso un sito, da nessun
-// canale di handlers/pages.js né dal messaggio della home, dallo stato o dalla chat di Filo; le pagine di Filo lo leggono
-// intero. Ogni handler nuovo di pages.js passa da qui da solo: chi risponde a un sito con una voce intera diventa rosso.
+// #589.12 — l'elenco «salva per dopo» e le sue tolte di recente (indirizzi, titoli, miniature) non escono verso un sito,
+// da nessun canale di handlers/pages.js né dal messaggio della home, dallo stato o dalla chat di Filo; le pagine di Filo lo
+// leggono intero. Ogni handler nuovo di pages.js passa da qui da solo: chi risponde a un sito con una voce intera diventa rosso.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,32 +21,33 @@ const voceA = () => ({
 });
 
 function montaHandler() {
-  const stato = { pagine: [voceA()], categorie: [{ id: 'c1', name: 'Finanza', thumbnailUrl: MINIATURA_A }, { id: 'c2', name: 'Svago', thumbnailUrl: '' }] };
+  const stato = { pagine: [voceA()], tolte: [{ ...voceA(), id: 't1', toltaAt: '2026-10-04T10:00:00.000Z' }] };
   globalThis.SN_SAVED_PAGES = {
     list: async () => stato.pagine,
+    listaTolte: async () => stato.tolte,
     save: async (p) => {
       const ex = stato.pagine.find((x) => x.url === p.url);
       if (ex) { ex.title = p.title || ex.title; return ex; }
-      const e = { id: 'n' + stato.pagine.length, url: p.url, title: p.title || p.url, thumbnail: '', category: null };
+      const e = { id: 'n' + stato.pagine.length, url: p.url, title: p.title || p.url, thumbnail: '' };
       stato.pagine.unshift(e);
       return e;
     },
     setThumbnail: async (id, t) => { const e = stato.pagine.find((x) => x.id === id); if (e) e.thumbnail = t; return e || null; },
     remove: async (id) => (stato.pagine = stato.pagine.filter((x) => x.id !== id)),
+    rimetti: async (id) => {
+      const t = stato.tolte.find((x) => x.id === id);
+      if (!t) return { pages: stato.pagine, entry: null };
+      stato.tolte = stato.tolte.filter((x) => x.id !== id);
+      stato.pagine.unshift(t);
+      return { pages: stato.pagine, entry: t };
+    },
+    dimentica: async (id) => { stato.tolte = stato.tolte.filter((x) => x.id !== id); return { ok: true, tolte: stato.tolte }; },
     consume: async (id) => (stato.pagine = stato.pagine.filter((x) => x.id !== id)),
-  };
-  globalThis.SN_CATEGORIZER = {
-    listCategories: async () => stato.categorie,
-    findByName: (cats, n) => cats.find((c) => c.name === n) || null,
-    renameCategory: async (id, name) => { const c = stato.categorie.find((x) => x.id === id); if (c) c.name = name; return c; },
-    deleteCategory: async (id) => (stato.categorie = stato.categorie.filter((x) => x.id !== id)),
-    mergeCategories: async () => {},
-    movePageToCategory: async (pid) => stato.pagine.find((x) => x.id === pid) || null,
   };
   const registro = new Map();
   const percorso = join(ROOT, 'src', 'main', 'services', 'handlers', 'pages.js');
   delete require.cache[percorso];
-  require(percorso)((t, fn) => registro.set(t, fn), { MSG, maybeCategorizeAsync: async () => {} });
+  require(percorso)((t, fn) => registro.set(t, fn), { MSG });
   return { stato, registro };
 }
 
@@ -60,14 +61,14 @@ const daSitoB = {
 const DA_FILO = { tab: { id: 1, url: 'filo://newtab/' }, url: 'filo://newtab/' };
 // Tutto ciò che un sito potrebbe mandare per far parlare un handler della voce A.
 const richiestaDelSito = {
-  id: 'a1', pageId: 'a1', categoryId: 'c2', fromId: 'c1', toId: 'c2', name: 'Svago', unisci: false,
+  id: 'a1', pageId: 'a1',
   page: { url: 'https://banca.example/conto', title: '' }, url: 'https://banca.example/conto', title: '',
 };
 
 test('nessun canale delle pagine salvate risponde a un sito con indirizzo, titolo o miniatura di una voce', async () => {
   const { registro } = montaHandler();
   const tipi = [...registro.keys()].filter((t) => t !== MSG.SHORTCUT_RECEIPT);
-  assert.ok(tipi.includes(MSG.GET_SAVED_PAGES) && tipi.includes(MSG.GET_CATEGORIES), 'il registro non ha montato gli handler');
+  assert.ok(tipi.includes(MSG.GET_SAVED_PAGES) && tipi.includes(MSG.GET_PAGINE_TOLTE), 'il registro non ha montato gli handler');
   for (const tipo of tipi) {
     const { registro: r } = montaHandler();
     const risposta = JSON.stringify(await r.get(tipo)({ type: tipo, ...richiestaDelSito }, daSitoB, SITO_B) ?? null);
@@ -78,21 +79,21 @@ test('nessun canale delle pagine salvate risponde a un sito con indirizzo, titol
   }
 });
 
-test('un sito non toglie, non sposta e non rinomina le voci salvate', async () => {
-  for (const tipo of [MSG.REMOVE_SAVED_PAGE, MSG.RESTORE_SAVED_PAGE, MSG.CONSUME_SAVED_PAGE, MSG.APRI_PAGINA_SALVATA, MSG.DELETE_CATEGORY, MSG.RENAME_CATEGORY, MSG.MOVE_PAGE_CATEGORY, MSG.MERGE_CATEGORIES]) {
+test('un sito non toglie, non rimette e non cancella le voci salvate né le tolte', async () => {
+  for (const tipo of [MSG.REMOVE_SAVED_PAGE, MSG.RESTORE_SAVED_PAGE, MSG.CONSUME_SAVED_PAGE, MSG.APRI_PAGINA_SALVATA, MSG.DIMENTICA_PAGINA_TOLTA]) {
     const { stato, registro } = montaHandler();
-    const r = await registro.get(tipo)({ type: tipo, ...richiestaDelSito }, daSitoB, SITO_B);
+    const r = await registro.get(tipo)({ type: tipo, ...richiestaDelSito, id: tipo === MSG.REMOVE_SAVED_PAGE ? 'a1' : 't1' }, daSitoB, SITO_B);
     assert.deepEqual(r, { ok: false, error: 'forbidden' }, tipo);
     assert.equal(stato.pagine.length, 1, tipo);
-    assert.deepEqual(stato.categorie.map((c) => c.name), ['Finanza', 'Svago'], tipo);
+    assert.equal(stato.tolte.length, 1, tipo);
   }
 });
 
-test('il salvataggio da un sito risponde con id e categoria, quello che la conferma e la miniatura usano', async () => {
+test('il salvataggio da un sito risponde col solo id, quello che la conferma e la miniatura usano', async () => {
   const { registro, stato } = montaHandler();
   const r = await registro.get(MSG.SAVE_PAGE)({ type: MSG.SAVE_PAGE, page: { url: SITO_B, title: 'Pagina B' } }, daSitoB, SITO_B);
   assert.equal(r.ok, true);
-  assert.deepEqual(Object.keys(r.entry).sort(), ['category', 'id']);
+  assert.deepEqual(Object.keys(r.entry).sort(), ['id']);
   const t = await registro.get(MSG.SET_SAVED_PAGE_THUMB)({ type: MSG.SET_SAVED_PAGE_THUMB, id: r.entry.id }, daSitoB, SITO_B);
   assert.equal(t.ok, true);
   assert.ok(stato.pagine.find((p) => p.id === r.entry.id).thumbnail.startsWith('data:image/jpeg;base64,'), 'la miniatura non è stata salvata');
@@ -105,8 +106,8 @@ test('le pagine di Filo leggono l\'elenco intero, miniature comprese', async () 
   assert.equal(elenco.ok, true);
   assert.equal(elenco.pages[0].thumbnail, MINIATURA_A);
   assert.equal(elenco.pages[0].title, 'Conto della banca');
-  const cat = await registro.get(MSG.GET_CATEGORIES)({ type: MSG.GET_CATEGORIES }, DA_FILO, 'filo://options/options.html');
-  assert.equal(cat.categories[0].thumbnailUrl, MINIATURA_A);
+  const tolte = await registro.get(MSG.GET_PAGINE_TOLTE)({ type: MSG.GET_PAGINE_TOLTE }, DA_FILO, 'filo://home/home.html');
+  assert.equal(tolte.tolte[0].thumbnail, MINIATURA_A);
   const via = await registro.get(MSG.REMOVE_SAVED_PAGE)({ type: MSG.REMOVE_SAVED_PAGE, id: 'a1' }, DA_FILO, 'filo://newtab/');
   assert.deepEqual(via, { ok: true, pages: [] });
 });

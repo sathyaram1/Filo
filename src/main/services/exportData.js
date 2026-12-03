@@ -532,6 +532,7 @@ function mergeValue(local, imported) {
 const REGOLE_IMPORT = {
   SETTINGS: 'contenuto',
   SAVED_PAGES: 'pagine',
+  SAVED_PAGES_TOLTE: 'contenuto',
   HISTORY: 'contenuto',
   DOWNLOADS: 'download',
   ARCHIVED_TABS: 'contenuto',
@@ -550,7 +551,6 @@ const REGOLE_IMPORT = {
   FEEDBACK_OUTBOX: 'stato',
   FEEDBACK_SYNC_AT: 'stato',
   PATHS_OUTBOX: 'stato',
-  CATEGORIES: 'contenuto',
   BLOCKLIST: 'contenuto',
   // Dice cosa ricordano i cookie di QUESTO profilo, e i cookie non sono nel backup.
   COOKIE_SITES: 'stato',

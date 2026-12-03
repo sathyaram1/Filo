@@ -49,7 +49,6 @@
     [A.HELP_INTENT_JUDGE]: ['testo', U('controllo', 'controlli')],
     [A.FILO_TAB_SEARCH]: ['testo', U('ricerca', 'ricerche')],
     [A.MANAGE_SEARCH]: ['testo', U('ricerca', 'ricerche')],
-    [A.CATEGORIZE]: ['breve', U('pagina', 'pagine')],
     [A.FILO_CHAT_TRIAGE]: ['breve', U('chat', 'chat')],
     [A.EDITOR_TITLE]: ['breve', U('titolo', 'titoli')],
     [A.FEEDBACK_TITLE]: ['breve', U('segnalazione', 'segnalazioni')],

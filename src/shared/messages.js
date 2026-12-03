@@ -45,7 +45,11 @@
     CLEAR_HISTORY: 'clear_history',
     GET_SAVED_PAGES: 'get_saved_pages',
     REMOVE_SAVED_PAGE: 'remove_saved_page',       // { id }
-    RESTORE_SAVED_PAGE: 'restore_saved_page',     // { id } — l'«Annulla» di una rimozione: la voce la tiene il main
+    RESTORE_SAVED_PAGE: 'restore_saved_page',     // { id } — rimette una tolta di recente (anche l'«Annulla»): la voce la tiene il main
+    GET_PAGINE_TOLTE: 'get_pagine_tolte',         // {} → { ok, tolte } — le tolte di recente (#844.1)
+    DIMENTICA_PAGINA_TOLTA: 'dimentica_pagina_tolta', // { id } — la toglie anche dalle tolte, per sempre
+    // broadcast alle pagine di Filo: l'elenco o le tolte sono cambiati, da qualunque strada (#839.3)
+    PAGINE_SALVATE_CAMBIATE: 'pagine_salvate_cambiate',
     CONSUME_SAVED_PAGE: 'consume_saved_page',     // { id }
     APRI_PAGINA_SALVATA: 'apri_pagina_salvata',   // { id, tieni } — dalla chat: apre con l'indirizzo in elenco e la toglie (#845)
     SET_SAVED_PAGE_THUMB: 'set_saved_page_thumb', // { id } — il main fotografa la scheda di chi chiede e ne fa la miniatura
@@ -967,12 +971,6 @@
     // sicurezza non mostra più una lista vecchia, e nessun elenco di ciò che
     // l'utente ha copiato viaggia verso schede che non l'hanno chiesto.
     CLIPBOARD_HISTORY_UPDATED: 'clipboard_history_updated',
-
-    GET_CATEGORIES: 'get_categories',
-    RENAME_CATEGORY: 'rename_category',         // { id, name, unisci? } — unisci:false non fonde con un'omonima
-    DELETE_CATEGORY: 'delete_category',         // { id }
-    MERGE_CATEGORIES: 'merge_categories',       // { fromId, toId }
-    MOVE_PAGE_CATEGORY: 'move_page_category',   // { pageId, categoryId } o { pageId, nome } per una categoria nuova
 
     // === Filo dashboard ===
     // Filo Chat: invio messaggio utente all'agente conversazionale
