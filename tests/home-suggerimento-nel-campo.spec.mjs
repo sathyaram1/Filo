@@ -30,6 +30,7 @@ async function modelli(app) {
     const homeJson = JSON.stringify({ message: 'Bentornato.', suggestions: [
       { icon: 'note', text: ETICHETTA, importance: 5, action: { type: 'CHAT', prompt: RICHIESTA } },
       { icon: 'note', text: SENZA_AZIONE, importance: 4, action: { type: 'RICETTA' } },
+      { icon: 'note', text: CERCA, importance: 3, action: { type: 'CHAT', prompt: CERCA_RICHIESTA } },
     ] });
     const rispondi = async (o) => {
       const base = { model: o.attempts[0].model, provider: o.attempts[0].provider, usage: {}, reasoningDetails: [], toolCalls: [], finishReason: 'stop' };
