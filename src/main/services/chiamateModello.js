@@ -465,7 +465,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
 
   const attempts = buildAttemptChain(settings, model, configurata);
 
-  const inCronologia = action !== ACTIONS.TRANSLATE_PAGE && action !== ACTIONS.CATEGORIZE
+  const inCronologia = action !== ACTIONS.TRANSLATE_PAGE
     && action !== ACTIONS.SPELLCHECK_SEMANTIC && action !== ACTIONS.SPELLCHECK_CONTEXT
     && action !== ACTIONS.HELP_INTENT_GUESS && action !== ACTIONS.HELP_INTENT_JUDGE
     // Passaggio interno di una ricerca, non una richiesta dell'utente: fuori dalla cronologia.
