@@ -211,7 +211,17 @@
     const t = durata(ms, { pulsante }) || (etichetta ? Number(ms) || 0 : 0);
     const h = t > 0 ? o.avvia(t, fine) : { annulla() {} };
     el.__snATempo = h;
-    return { annulla: () => { h.annulla(); o.lascia(el); }, chiudi: fine };
+    return {
+      annulla: () => {
+        h.annulla();
+        if (el.__snATempo !== h) return;
+        el.__snATempo = null;
+        el.__snChiudiATempo = null;
+        delete el[CHIUDI];
+        o.lascia(el);
+      },
+      chiudi: fine,
+    };
   }
 
   global.SN_AVVISI = {
