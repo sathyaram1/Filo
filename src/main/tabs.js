@@ -1640,7 +1640,10 @@ class TabManager {
 
   // Prima che la scheda esca dalla fila: il suo posto e la sua cronologia servono a riaprirla com'era.
   _ricordaChiusa(tab) {
-    if (!tab || tab._passaggio) return null;
+    if (!tab) return null;
+    const indice = SchedeChiuse.posto(this.tabs, tab, (t) => t._inUscita);
+    tab._inUscita = true;
+    if (tab._passaggio) return null;
     const url = typeof tab.url === 'string' ? tab.url : '';
     let storia = null;
     try { storia = Storia.conserva(tab.storia, this._vociDellaVista(tab), 'stessa', url); } catch (_) {}
