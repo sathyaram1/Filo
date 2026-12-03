@@ -53,7 +53,7 @@ token disponibili; la decidi tu, e quando cambi criterio lo scrivi nel taccuino.
 **In programma e in deposito (#2823).** Il server lavora sui feedback **in programma**: le voci aperte dell'ordine, i
 lavori già partiti, le 3, e tutto ciò che va fatto prima di loro (attese, fratelli pianificati che vanno prima, padri,
 i feedback che una domanda bloccante aspetta), che il server porta dentro in catena da solo e ti elenca nella risposta
-di `accendi`. Gli altri aperti stanno **in deposito**: nessun compito, nessuna lettura calda. Una voce che togli
+di `accendi` e di `attesa`. Gli altri aperti stanno **in deposito**: nessun compito, nessuna lettura calda. Una voce che togli
 dall'ordine senza che sia partita torna in deposito. L'ordine tiene al più 200 voci; oltre si rifiuta col numero.
 Con l'ordine vuoto o senza voci pronte il server ripiega sulla coda per urgenza di tutti gli aperti, deposito compreso,
 e ti sveglia (`ordine_senza_pronti`, una volta al giorno per lo stesso ordine).

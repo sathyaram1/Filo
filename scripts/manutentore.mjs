@@ -259,8 +259,8 @@ const PERCHE_PROGRAMMA = Object.freeze({
 });
 
 /**
- * Chi il cambio d'ordine ha portato in programma (#2823), col perché, e chi è tornato in deposito: la risposta
- * `programma` del server ({ entrati, usciti, rinviato }). PURA. → righe
+ * Chi il cambio d'ordine o un'attesa (#2823.1) ha portato in programma (#2823), col perché, e chi è tornato in deposito:
+ * la risposta `programma` del server ({ entrati, usciti, rinviato }). PURA. → righe
  */
 export function righeProgramma(p) {
   if (!p || typeof p !== 'object') return [];
@@ -272,7 +272,7 @@ export function righeProgramma(p) {
   return [
     ...(entrati.length ? [`Entrati in programma (${entrati.length}): ${entrati.map(voce).join(', ')}.`] : []),
     ...(Array.isArray(p.usciti) && p.usciti.length ? [`Tornati in deposito (${p.usciti.length}): ${p.usciti.join(', ')}.`] : []),
-    ...(p.rinviato ? [`Programma non aggiornato adesso (${p.rinviato}): le voci nuove e i loro parenti entrano al prossimo giro del pacemaker.`] : []),
+    ...(p.rinviato ? [`Programma non aggiornato adesso (${p.rinviato}): quello che va portato dentro entra al prossimo giro del pacemaker.`] : []),
   ];
 }
 
@@ -1045,11 +1045,14 @@ export function controlloPriorita(attuale, nuova) {
   return c.ok ? c : { ok: false, motivo: c.motivo };
 }
 
-/** Le priorità di adesso dei feedback `nums` fra le schede del server, nello stesso ordine; null se non si legge o non c'è. */
+/**
+ * Le priorità di adesso dei feedback `nums`, nello stesso ordine; null se non si legge, è chiuso o non c'è. Si chiedono
+ * le loro schede soltanto (#2823.1): sfogliare il deposito per una priorità crescerebbe con lui.
+ */
 async function prioritaAttuali(cred, ...nums) {
-  const sc = await tutteLeSchede(cred, { deposito: true });
+  const sc = await chiama(cred, 'schede', { numeri: nums });
   return nums.map((num) => {
-    const s = sc.ok === false ? null : sc.schede.find((x) => String(x.num) === String(num));
+    const s = sc.ok === false ? null : (sc.schede || []).find((x) => String(x.num) === String(num));
     return s ? s.priorita : null;
   });
 }
@@ -1611,7 +1614,8 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       const nome = (v) => globalThis.SN_FB_ATTESE.etichetta({ num: v });
       const r = await chiama(cred, togli ? 'attesa.togli' : 'attesa', { numero: numeroDi(arg), aspetta: atteso });
       return esito(r, (x) => (togli ? `#${x.numero} non aspetta più ${nome(x.tolta)}.` : x.gia ? `#${numeroDi(arg)} aspettava già ${nome(atteso)}.`
-        : `#${x.numero} aspetta ${nome(x.aspetta)}${x.sbloccato ? ': il lavoro fermo riparte quando arriva' : eCompito(x.aspetta) ? ': parte quando il compito chiude' : ''}.`));
+        : [`#${x.numero} aspetta ${nome(x.aspetta)}${x.sbloccato ? ': il lavoro fermo riparte quando arriva' : eCompito(x.aspetta) ? ': parte quando il compito chiude' : ''}.`,
+          ...righeProgramma(x.programma)].join('\n')));
     }
     case 'compito': {
       const istruzioni = (await leggiStdin()).trim();
