@@ -971,10 +971,13 @@ class BarraLaterale {
     const d = dati && typeof dati === 'object' ? dati : {};
     let voci = null;
     let scegli = null;
+    let riposo = { oggetto: 'icona' };
     if (d.striscia || d.lucchetto) {
       ({ voci, scegli } = this._vociDelBordo());
+      riposo = { oggetto: 'barra' };
     } else if (d.ora) {
       ({ voci, scegli } = this._vociDellOra());
+      riposo = { oggetto: 'ora' };
     } else if (FISSE.has(testo(d.comando))) {
       if (testo(d.comando) === 'redteam' && !RedteamGate.visibile()) return;
       ({ voci, scegli } = this._vociFisse(testo(d.comando), d));
@@ -982,6 +985,7 @@ class BarraLaterale {
       const id = testo(d.id);
       const icona = this._icone().find((i) => i.id === id);
       if (!icona) return;
+      riposo = { oggetto: 'icona', di: icona.etichetta };
       voci = [];
       const scheda = this._attiva();
       // Indietro e Avanti: le pagine a cui si può andare, dalla più vicina, come in ogni browser.
