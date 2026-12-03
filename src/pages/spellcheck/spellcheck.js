@@ -65,8 +65,7 @@
     }
     el.textContent = text;
     el.hidden = false;
-    clearTimeout(inlineTimers[id]);
-    inlineTimers[id] = setTimeout(() => { el.hidden = true; }, 3500);
+    window.SN_AVVISI.aTempo(el, 3500, () => { el.hidden = true; });
   }
 
   function showConflictMessage(conflictKey) {
