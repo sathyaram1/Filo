@@ -58,6 +58,7 @@
       manda('mouseDown', e, { tasto: TASTO[e.button] || 'left', clic: e.detail });
     }, true);
     document.addEventListener('mouseup', (e) => {
+      if (laterale(e)) { e.preventDefault(); return; }
       if (!gestoDellaPagina) return;
       if (!e.buttons) gestoDellaPagina = false;
       e.preventDefault();
