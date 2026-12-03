@@ -77,14 +77,14 @@ test('in streaming il numero aspetta la valuta invece di sfarfallare', () => {
   assert.equal(risolvi('costa [[calc: 3000/109.3]]', { streaming: true }), 'costa …');
   assert.equal(risolvi('costa [[calc: 3000/109.3]] €', { streaming: true }), 'costa 27,45 €');
   // A risposta finita il numero c'è sempre, valuta o no.
-  assert.equal(risolvi('costa [[calc: 3000/109.3]]'), 'costa 27,4473924977');
+  assert.equal(risolvi('costa [[calc: 3000/109.3]]'), 'costa 27,4');
 });
 
-test('un marker che non è un conto resta visibile e non rompe il testo', () => {
-  assert.equal(risolvi('boh [[calc: nonsenso]] x'), 'boh [[calc: nonsenso]] x');
+test('un marker che non è un conto non arriva grezzo e non rompe il testo', () => {
+  assert.equal(risolvi('boh [[calc: nonsenso]] x'), 'boh — x');
   assert.equal(risolvi(''), '');
   assert.equal(risolvi('   '), '   ');
-  assert.equal(risolvi('[[calc: 1/0]] €'), '[[calc: 1/0]] €');
+  assert.equal(risolvi('[[calc: 1/0]] €'), '— €');
   assert.equal(risolvi('🙂 [[calc: 2+2]] €'), '🙂 4,00 €');
 });
 
