@@ -772,14 +772,21 @@
       const testo = ta.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
       return { stretta: testo < CASELLA_MIN_PX, nascosto: Math.max(0, ta.scrollHeight - ta.clientHeight) };
     };
-    const era = form.classList.contains('sn-sidebar-sotto');
-    const accanto = prova(false);
-    if (accanto.stretta) { prova(true); return; }
-    if (!accanto.nascosto) return;
-    const sotto = prova(true);
-    if (sotto.nascosto < accanto.nascosto) return;
-    if (sotto.nascosto === accanto.nascosto && era) return;
-    prova(false);
+    const scegli = () => {
+      const era = form.classList.contains('sn-sidebar-sotto');
+      const accanto = prova(false);
+      if (accanto.stretta) { prova(true); return; }
+      if (!accanto.nascosto) return;
+      const sotto = prova(true);
+      if (sotto.nascosto < accanto.nascosto) return;
+      if (sotto.nascosto === accanto.nascosto && era) return;
+      prova(false);
+    };
+    // La casella che cresce ruba spazio alla conversazione dal fondo: l'ultima risposta letta resta in vista.
+    const conv = root?.querySelector('.sn-sidebar-conv');
+    const inFondo = !!conv && conv.scrollHeight - conv.scrollTop - conv.clientHeight < 2;
+    scegli();
+    if (inFondo) conv.scrollTop = conv.scrollHeight;
   }
   // Un elemento di Filo trascinato in chat (#1331, filo_design): titolo in grassetto, contenuto in hover e per il
   // modello. Lo scrive chi trascina (src/pages/manage/manageDomande.js), e il contenuto lo dà il main (#2300).
