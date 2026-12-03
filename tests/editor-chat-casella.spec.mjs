@@ -79,12 +79,12 @@ for (const [w, h] of [[1280, 800], [1366, 768]]) {
 test('#256.15 — oltre il tetto i tasti vanno sotto, dove la casella nasconde meno; tolto il testo tornano accanto', async ({ app, openTab }) => {
   const page = await apri(app, openTab, 1280, 800);
   await page.fill(CASELLA, LUNGHISSIMA);
+  mkdirSync(SHOTS, { recursive: true });
+  await page.screenshot({ path: `${SHOTS}/editor-chat-casella-sotto.png` });
   const m = await misura(page);
   expect(m.sotto).toBe(true);
   expect(m.nascosto).toBeGreaterThan(0);
   expect(m.nascosto).toBeLessThan(await nascostoAccanto(page));
-  mkdirSync(SHOTS, { recursive: true });
-  await page.screenshot({ path: `${SHOTS}/editor-chat-casella-sotto.png` });
 
   // Un tasto in più o in meno non fa saltare la disposizione.
   await page.locator(CASELLA).press('End');
