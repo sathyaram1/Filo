@@ -658,8 +658,9 @@ export function rilanciaProveTolte(prove, shaPrima, root, opzioni = {}) {
 
 // Ogni prova nella sua cartella com'era a `sha`, col codice di adesso: `{ esiti: Map<prova, { rossa, casi, attesi }>, motivo }`.
 // Con `perCaso` anche l'esito di ogni caso (casiDalReport), null se Playwright non l'ha scritto. `versioni`: le prove
-// da prendere a un altro commit (quelle a cui una pulizia dopo le correzioni ha tolto un caso).
-function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, prepara = preparaLancioElectron, titolo = '', perCaso = false, etichetta = `${process.pid}`, fuori = [], versioni = {} } = {}) {
+// da prendere a un altro commit (quelle a cui una pulizia dopo le correzioni ha tolto un caso). `codice`: il commit
+// del codice su cui girano, in una copia a parte (vuoto: quello di adesso).
+function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, prepara = preparaLancioElectron, titolo = '', perCaso = false, etichetta = `${process.pid}`, fuori = [], versioni = {}, codice = '' } = {}) {
   const esiti = new Map();
   const schermo = prepara('npx', []);
   if (!schermo.ok) return { esiti, motivo: schermo.motivo };
@@ -669,7 +670,10 @@ function corriCome(prove, sha, root, { lancia = spawnSync, log = console.log, pr
   let base = root;
   try {
     if (perCaso) rapporti = mkdtempSync(join(tmpdir(), 'filo-casi-'));
-    if (fuori.length) {
+    if (codice) {
+      copia = copiaConAiutiDi(codice, [], root, codice);
+      base = join(copia, 'albero');
+    } else if (fuori.length) {
       copia = copiaConAiutiDi(sha, fuori, root);
       base = join(copia, 'albero');
       log(`Gli aiuti comuni dei test cambiati dopo la critica si rimettono com'erano, in una copia del ramo a parte: ${fuori.join(', ')}.`);
