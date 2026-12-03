@@ -3037,6 +3037,30 @@
   }
 
   // ── Riga di stato della lavorazione (card pinnate + dettaglio) ────────────
+  // Il segno «resta locale» lo scrive il server nel suo indice, fuori dalle schede (#2826): si legge all'apertura e a
+  // ogni giro della lista, e si ridisegna solo se cambia. Senza indice (server di prima) vale il segno sulla scheda.
+  const LOCALI_GET = (window.SN_MSG?.MSG?.ROUTINE_LOCALI_GET) || 'routine_locali_get';
+  let localiLetti = null;
+  let localiTick = 0;
+  function conSegnoLocale(fb) {
+    if (!fb || !localiLetti) return fb;
+    return Object.assign({}, fb, { restaLocale: localiLetti[fb._id] || null });
+  }
+  async function caricaLocali() {
+    if (!isAdmin) return;
+    const nato = ++localiTick;
+    let r = null;
+    try { r = await sendToMain({ type: LOCALI_GET }); } catch (_) { return; }
+    // Una lettura fallita tiene quello che si sapeva: un fermo non sparisce per un guasto di rete.
+    if (nato !== localiTick || !r || !r.ok) return;
+    const nuovi = r.lavori && typeof r.lavori === 'object' ? r.lavori : null;
+    if (JSON.stringify(nuovi) === JSON.stringify(localiLetti)) return;
+    localiLetti = nuovi;
+    if (!dataLoaded) return;
+    renderList();
+    if (selectedId) openDetail(selectedId, { ridisegno: true });
+  }
+
   // Traduce l'avanzamento (MR.workProgress) in una riga leggibile: i tre
   // passaggi dell'iter come spunte (✓ fatto · ● in corso · ○ da fare) e se
   // un'istanza ci sta lavorando in questo momento.
