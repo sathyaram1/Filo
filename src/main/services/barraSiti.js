@@ -57,7 +57,30 @@ async function modifica(mossa, { piattaforma = process.platform } = {}) {
     return esito;
   });
   coda = giro.catch(() => {});
-  return giro;
+  const esito = await giro;
+  // Le voci stanno nella griglia delle app (#2711): una nuova prende un posto, una tolta lo lascia. `carte` è la
+  // disposizione da annunciare, se è cambiata.
+  if (esito.cambiato && (m.tipo === 'aggiungi' || m.tipo === 'togli')) {
+    const c = await require('./carteHome').allineaCollegamenti(esito.voci).catch(() => null);
+    if (c && c.cambiato) return { ...esito, carte: c.layout };
+  }
+  return esito;
+}
+
+// Lo spostamento di una voce è uno spostamento nella griglia delle app (#2711): `voce` e `prima` si cercano fra le
+// voci, poi fra le app della griglia per nome.
+async function spostaNellaGriglia(m) {
+  const B = Barra();
+  const voci = await leggi();
+  const v = B.trova(voci, m.voce);
+  if (!v) return { voci, cambiato: false, errore: voci.length ? 'fra le app della home non c\'è questo collegamento' : 'non hai ancora collegamenti fra le app della home' };
+  const CH = globalThis.SN_CARTE_HOME;
+  const id = (x) => CH.PREFISSO_COLLEGAMENTO + x.id;
+  const verso = { su: 'prima', sinistra: 'prima', giu: 'dopo', destra: 'dopo', inizio: 'cima', fine: 'fondo', ultima: 'fondo' }[m.verso] || m.verso || undefined;
+  const rif = m.prima ? (B.trova(voci.filter((x) => x !== v), m.prima) || null) : null;
+  const esito = await require('./carteHome').modifica({ tipo: 'sposta', carta: id(v), ...(verso ? { verso } : {}), ...(m.prima ? { prima: rif ? id(rif) : m.prima } : {}) });
+  if (esito.errore) return { voci, cambiato: false, errore: esito.errore };
+  return { voci, cambiato: esito.cambiato, voce: v, ...(esito.cambiato ? { carte: esito.layout } : {}) };
 }
 
 // L'azione BARRA_SITI della chat: la stessa mossa dei gesti, dallo stesso `modifica`. Torna l'esito per il dispatch
