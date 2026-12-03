@@ -96,6 +96,8 @@ test('il campo segue lo zoom fatto dopo il clic: alla chiusura resta l\'ultima a
   await campo(page).click();
   await page.keyboard.press('Control+Equal');
   await page.keyboard.press('Control+Equal');
+  await page.waitForTimeout(500);
+  console.log('PERC', await percentuale(app, page), await campo(page).inputValue());
   await expect(campo(page)).toHaveValue('120');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(300);
