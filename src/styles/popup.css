@@ -530,7 +530,7 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.sn-save-confirm-cta::after { content: ' ›'; }
+.sn-save-confirm-cta::after { content: ' \203A'; }
 
 .sn-popup-body {
   scrollbar-width: thin;
