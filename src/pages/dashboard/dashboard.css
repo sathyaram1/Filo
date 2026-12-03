@@ -258,7 +258,7 @@ body { container: dash-pagina / inline-size; }
 }
 .dash-carta-avanza.indeterminato > i {
   width: 30%;
-  animation: dash-avanza-vai calc(1.4s * var(--sn-motion, 1)) ease-in-out infinite;
+  animation: dash-avanza-vai calc(1.4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
 }
 @keyframes dash-avanza-vai {
   from { transform: translateX(-100%); }
