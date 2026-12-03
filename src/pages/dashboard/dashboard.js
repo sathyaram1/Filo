@@ -2639,6 +2639,7 @@
   // azzurro = comando shell (solo in modalità terminale).
   inputEl.addEventListener('input', (e) => {
     testoDaFuori = testiDiAltri.dopoInput(e.inputType, inputEl.value, testoDaFuori);
+    if (!inputEl.value) testoDelModello = false;
     Comandi.updateInputClass(); autoGrowInput(); Sistema.scrive(); preparaSaldo(); aggiornaTasto();
     // Ctrl+V porta il testo nell'evento `paste`, l'Incolla del menu di Filo in `data`.
     if (e.inputType === 'insertFromPaste') {
