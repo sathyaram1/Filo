@@ -613,7 +613,7 @@ function reteDaWindows(r) {
     const id = guidWindows(c.id);
     const internet = c.internet === true;
     if (!internet && !esce(id)) continue;
-    daiCollegamenti.push({ id, internet, tipo: tipoDi(id) });
+    daiCollegamenti.push({ id, internet, tipo: tipoDi(id), virtuale: virtuale(id) });
   }
   const candidati = daiProfili.length ? daiProfili : daiCollegamenti;
   if (!candidati.length) return { uscita: false };
