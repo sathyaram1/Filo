@@ -116,7 +116,7 @@ function perOgniSistema(titolo, fn) {
 const impostazioni = (s, automatici) => ({ aggiornamenti: { automatici, ...(s.modo ? { installa: s.modo } : {}) } });
 const pronta = (s) => (s.allaChiusura ? { pronta: true } : { pronta: true, allApertura: true });
 // Chiesta con «Installa» da spento: finché non si installa, la carta ha «Annulla» (#786.1).
-const chiesta = (s) => ({ ...pronta(s), annullabile: true });
+const prontaChiesta = (s) => ({ ...pronta(s), annullabile: true });
 
 beforeEach(() => memoriaFinta());
 
