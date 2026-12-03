@@ -1219,6 +1219,14 @@
         'durata avviso schermo intero', 'avviso del sito a schermo intero', 'esc per uscire'],
       build(v) { return msAvvisoSchermoPieno(v); },
     },
+    {
+      scrive: ['zoomPagina.riquadroMs'],
+      costo: 1,
+      aiuto: 'millisecondi 500-10000 (quanto resta in vista la percentuale dello zoom dopo Ctrl +/−, Ctrl+rotella, il pizzico o una richiesta in chat)',
+      keys: ['riquadro_zoom', 'riquadro dello zoom', 'percentuale dello zoom', 'percentuale zoom', 'durata percentuale zoom',
+        'durata riquadro zoom', 'badge zoom'],
+      build(v) { return msRiquadroZoom(v); },
+    },
     // #2372 — la home: le lettere del doppio tocco, la loro soglia e la pausa della ricerca nella colonna.
     {
       scrive: ['doppioTocco.lettere'],
