@@ -920,7 +920,6 @@
       case 'featureFlags.help': return $('aiutoAcceso').checked;
       case 'featureFlags.spellcheck': return $('correttoreAcceso').checked;
       case 'featureFlags.spellcheckContext': return $('correttoreSuggerimenti').checked;
-      case 'featureFlags.categorize': return $('categorieAutomatiche').checked;
       case 'correttore.modelloErrori': return $('correttoreModello').checked;
       case 'correttore.ripetizioni': return $('correttoreRipetizioni').checked;
       case 'correttore.segnaposti': return $('correttoreSegnaposti').checked;
