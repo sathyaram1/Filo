@@ -532,6 +532,7 @@ function mergeValue(local, imported) {
 const REGOLE_IMPORT = {
   SETTINGS: 'contenuto',
   SAVED_PAGES: 'pagine',
+  SAVED_PAGES_TOLTE: 'contenuto',
   HISTORY: 'contenuto',
   DOWNLOADS: 'download',
   ARCHIVED_TABS: 'contenuto',
