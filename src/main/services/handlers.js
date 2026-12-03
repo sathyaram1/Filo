@@ -567,6 +567,8 @@ async function eseguiAzioneFilo(action, {
 
   // #1039 — «aggiornati» riavvia Filo solo se una versione è già pronta: lo dice l'updater, mai il modello.
   if (type === 'INSTALLA_AGGIORNAMENTO') {
+    // «Annulla» arriva vero solo come booleano: una stringa del modello non toglie la richiesta.
+    if (action.annulla !== true) delete action.annulla;
     let st = null;
     try { st = await require('../updater').statoAggiornamento(); } catch (_) {}
     action._riavvio = !!(st && st.riavvio);
