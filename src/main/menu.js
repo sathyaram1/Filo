@@ -478,7 +478,7 @@ function seguiAiuto(s = ultimeImpostazioni) {
 
 // Da chiamare una volta sola, dopo `app.whenReady()`.
 function installaMenuApplicazione() {
-  const { Menu, app } = require('electron');
+  const { app } = require('electron');
   try {
     app.setAboutPanelOptions({ applicationName: 'Filo', applicationVersion: app.getVersion() });
   } catch (_) {}
