@@ -83,9 +83,9 @@ function pulisci(stato) {
   return { carte, altre, aperta, tema: { vars }, colonna };
 }
 
-// #1288 — fra la pila e la riga per scrivere che la spinge resta un respiro; sotto l'altezza di una carta la pila
-// spinta non si vede più e aspetta. Una pagina dice al massimo ZONE_MAX zone.
-const MARGINE_ZONE = 8;
+// #1288 — fra la pila e la riga per scrivere che la spinge resta un respiro (uno solo, in SN_AVVISI: la home ci fa
+// partire il volo delle carte); sotto l'altezza di una carta la pila spinta non si vede più e aspetta. Una pagina dice al massimo ZONE_MAX zone.
+const MARGINE_ZONE = condiviso('SN_AVVISI', 'avvisiTempo.js').MARGINE_SOPRA_RIGA;
 const CARTA_MINIMA = 72;
 const ZONE_MAX = 32;
 function zoneValide(zone) {
