@@ -981,7 +981,7 @@
       const piu = el('button', 'dash-altro-rimetti', '+');
       piu.type = 'button';
       piu.title = rimettiNome(v);
-      piu.setAttribute('aria-label', `Rimetti ${v.titolo} ${v.tasto || v.sistema ? 'in vista' : 'nella home'}`);
+      piu.setAttribute('aria-label', `Rimetti ${v.titolo} ${v.tasto || v.sistema || v.collegamento ? 'in vista' : 'nella home'}`);
       piu.addEventListener('click', (e) => { e.stopPropagation(); rimetti(); });
       cella.appendChild(piu);
     }
