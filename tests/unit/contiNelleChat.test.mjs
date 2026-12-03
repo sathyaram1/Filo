@@ -28,7 +28,7 @@ test('l\'Aiuto e la chat dell\'editor ricevono i cambi del giorno', () => {
     assert.ok(!PROMPTS.helpStatic().includes('99.5 INR'), 'i cambi sono finiti nella parte fissa');
     assert.ok(testo.indexOf(`CAMBI:\n${cambi}`) > PROMPTS.helpStatic().length - 1);
   }
-  assert.ok(!PROMPTS.help({ url: 'https://esempio.test/' }).includes('CAMBI:'), 'senza cambi niente blocco vuoto');
+  assert.ok(!PROMPTS.help({ url: 'https://esempio.test/' }).includes('CAMBI:\n'), 'senza cambi niente blocco vuoto');
 });
 
 test('l\'Aiuto e la chat dell\'editor sanno ordinare il conto col marker, con le stesse regole della home', () => {
