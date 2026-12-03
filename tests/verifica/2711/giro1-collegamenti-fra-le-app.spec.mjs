@@ -100,6 +100,8 @@ test('esplora: posto vuoto scelto, indirizzo sbagliato, griglia piena, trascinat
   const vuote = griglia(page).locator('.dash-altro-cella.vuota');
   const scelta = vuote.nth(2);
   const posto = await scelta.getAttribute('data-cella');
+  const mappa = () => page.evaluate(() => [...document.querySelectorAll('#altro .dash-altro-griglia.vista > .dash-altro-cella')].map((c) => `${c.dataset.cella}:${c.querySelector('.dash-altro-app,.dash-sis-voce')?.getAttribute('aria-label') || c.querySelector('[data-voce]')?.dataset.voce || (c.classList.contains('vuota') ? '-' : '?')}`).join(' '));
+  console.log('prima', await mappa());
   await scelta.click({ button: 'right' });
   await voceMenu(page, 'Aggiungi sito').click();
   await page.locator('.dash-collegamento-campo input').fill('wikipedia.org');
