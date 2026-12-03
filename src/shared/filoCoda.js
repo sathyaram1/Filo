@@ -264,10 +264,12 @@
     const forti = A.terminiCheDistinguono(A.paroleDi(q), q);
     const ts = largo ? forti : termini(q);
     if (!ts.length) return { messaggi: [], pagine: [], termini: [] };
+    // Un nome resta un nome anche nella ricerca stretta: «Ben» non trova «bene» (come in searchWide).
+    const nomi = new Map(forti.filter((w) => /\p{Lu}/u.test(w)).map((w) => [w.toLowerCase(), w]));
     const contiene = (testo) => {
-      if (!largo) { const n = norma(testo); return ts.every((w) => n.includes(w)); }
       const p = A.pagliaio(testo);
-      const trovata = (w) => A.contieneTermine(p, w);
+      const trovata = largo ? (w) => A.contieneTermine(p, w)
+        : (w) => (nomi.has(w) ? A.contieneTermine(p, nomi.get(w)) : p.basso.includes(w));
       return una ? ts.some(trovata) : ts.every(trovata);
     };
     const perPunti = forti.length ? forti : ts;
