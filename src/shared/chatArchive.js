@@ -304,13 +304,14 @@
     const s = senzaAccenti(originale);
     const nomi = new Map();
     const parole = [...s.matchAll(/[\p{L}\p{N}]+/gu)];
-    if (!/\p{Ll}/u.test(s) && !(parole.length === 1 && parole[0][0].length === 1)) return nomi;
+    const sola = parole.length === 1;
+    if (!sola && !/\p{Ll}/u.test(s)) return nomi;
     for (const m of parole) {
       const w = m[0];
       const basso = w.toLowerCase();
       if (!/^\p{Lu}/u.test(w) || (w.length > 1 && !PAROLE_CHE_NON_DISTINGUONO.has(basso))) continue;
       const sigla = w.length > 1 && !/\p{Ll}/u.test(w);
-      const nome = /^\p{Lu}\p{Ll}*$/u.test(w) && !/(?:^|[.!?…])[\s"'«“(]*$/u.test(s.slice(0, m.index));
+      const nome = /^\p{Lu}\p{Ll}*$/u.test(w) && (sola || !/(?:^|[.!?…])[\s"'«“(]*$/u.test(s.slice(0, m.index)));
       if (sigla || nome) nomi.set(basso, w);
     }
     return nomi;
