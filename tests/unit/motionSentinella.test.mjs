@@ -29,7 +29,7 @@ const usaAttesa = (valore) => new RegExp(ATTESA.source).test(valore);
 
 // Le animazioni senza fine che NON dicono «sto lavorando»: con le animazioni tolte si fermano.
 const DECORATIVE = [
-  { file: 'src/renderer/shell.css', nome: 'tab-glow-pulse', perche: 'la scheda che suona: lo dice già l\'icona dell\'audio' },
+  { file: 'src/renderer/shell.css', nome: 'tab-glow-pulse', perche: 'la scheda che riproduce audio: lo dice già la sua icona' },
   { file: 'src/renderer/shell.css', nome: 'ringPulse', perche: 'il timer che suona chiama l\'attenzione, non lavora' },
   { file: 'src/pages/dashboard/dashboard.css', nome: 'dash-ring-pulse', perche: 'lo stesso timer che suona, sulla carta' },
   { file: 'src/styles/popup.css', nome: 'sn-dictate-pulse', perche: 'il pallino rosso della dettatura resta acceso anche fermo' },
