@@ -57,7 +57,7 @@ test('una funzione senza modello si ferma e lo dice; le altre continuano a funzi
         [C.ACTIONS.EXPLAIN]: 'mio',            // configurata bene
         [C.ACTIONS.TRANSLATE_SELECTION]: '',   // nessun modello impostato
         [C.ACTIONS.EXPLAIN_LINK]: 'fantasma',  // scorciatoia inesistente
-        [C.ACTIONS.CATEGORIZE]: 'mio, mio-2',  // catena di ripiego voluta
+        [C.ACTIONS.EXPLAIN_DEEP]: 'mio, mio-2',  // catena di ripiego voluta
       },
     });
 
