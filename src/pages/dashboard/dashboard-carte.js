@@ -858,6 +858,8 @@
   let formaAltro = '';
   let fuoriAperto = false;
   const Sistema = () => global.SN_DASH_SISTEMA;
+  // I collegamenti dell'utente, siti e programmi (#2711): voci, icone e mosse in dashboard-barra-siti.js.
+  const Coll = () => global.SN_DASH_BARRA_SITI;
   const Tocco = () => global.SN_DOPPIO_TOCCO;
   const letteraDi = (id) => (Tocco() ? Tocco().diTasto(dati.impostazioni && dati.impostazioni.doppioTocco, id) : null);
   // Il tasto come si vede: la Bacheca in pausa porta alle Segnalazioni.
