@@ -1,4 +1,4 @@
-// #810.29 giro 1, rilievo 2 — quello che l'utente ha scritto spezzato a modo suo resta suo nella sessione quando un sito
+// #810.29 giro 1, porta chiusa e ri-provata nel giro 2 — quello che l'utente ha scritto spezzato a modo suo resta suo nella sessione quando un sito
 // glielo rimostra intero, come prima della regola unica per la sessione e il riavvio.
 import { test, expect } from '../../fixtures/electron.mjs';
 
