@@ -766,8 +766,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   font-family: inherit;
   font-size: 13.5px;
 }
-/* Un avviso che si può disfare (un collegamento eliminato): il suo tasto si preme, il resto dell'avviso no. */
-.dash-flash.con-azione.vista { pointer-events: auto; }
 .dash-flash-azione {
   margin-left: 12px;
   padding: 0;
