@@ -212,7 +212,8 @@
     if (global.SN_DASH_CODA && global.SN_DASH_CODA.nascondi) {
       voci.push({ type: 'item', icon: icona('eyeOff', 16), label: 'Nascondi la conversazione', azione: 'chat-archive', onClick: () => { global.SN_DASH_CODA.nascondi(r.vista.id, { vicino: r.el }).catch(() => {}); } });
     }
-    const cancella = r.vista.app === 'aiuto' ? 'Cancella la conversazione per sempre' : 'Cancella dal filo per sempre';
+    const tieneCopia = !!(global.SN_FILO_APP && global.SN_FILO_APP.APP[r.vista.app]) && r.vista.app !== 'aiuto';
+    const cancella = tieneCopia ? 'Cancella dal filo per sempre' : 'Cancella la conversazione per sempre';
     voci.push({ type: 'item', icon: icona('trash', 16), label: cancella, azione: 'chat-archive', onClick: () => togli(r).catch(() => {}) });
     return voci;
   }
