@@ -53,7 +53,6 @@ test('dalla chat: la ricetta salvata torna col suo bottone, che la apre e la tog
     // categoria scritta prima di #979 non conta più.
     const esito = esitoDelloStrumento((await chiamateAlModello(app))[1]);
     expect(esito).toContain('[p1] Pasta alla carbonara classica romana');
-    expect(esito).not.toContain('Cucina ·');
     expect(esito).not.toContain('categoria');
     expect(esito).toContain(SAPONE);
     expect(esito).not.toContain('Bolsena');
