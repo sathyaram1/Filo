@@ -3271,13 +3271,20 @@
   }
 
   // Stessa regola della barra: fuori dai limiti torna dentro, illeggibile prende il predefinito.
+  function durataDentro(v, [min, max], predefinito) {
+    const n = Math.round(Number(v));
+    const buono = Number.isFinite(n) && v !== null && v !== '' && typeof v !== 'boolean';
+    return buono ? Math.max(min, Math.min(max, n)) : predefinito;
+  }
   const AVVISO_SCHERMO_PIENO_LIMITI = Object.freeze({ durataMs: Object.freeze([1000, 10000]) });
   function opzioniAvvisoSchermoPieno(v) {
     const o = v && typeof v === 'object' ? v : {};
-    const n = Math.round(Number(o.durataMs));
-    const [min, max] = AVVISO_SCHERMO_PIENO_LIMITI.durataMs;
-    const buono = Number.isFinite(n) && o.durataMs !== null && o.durataMs !== '' && typeof o.durataMs !== 'boolean';
-    return { durataMs: buono ? Math.max(min, Math.min(max, n)) : DEFAULT_SETTINGS.avvisoSchermoPieno.durataMs };
+    return { durataMs: durataDentro(o.durataMs, AVVISO_SCHERMO_PIENO_LIMITI.durataMs, DEFAULT_SETTINGS.avvisoSchermoPieno.durataMs) };
+  }
+  const ZOOM_PAGINA_LIMITI = Object.freeze({ riquadroMs: Object.freeze([500, 10000]) });
+  function opzioniZoomPagina(v) {
+    const o = v && typeof v === 'object' ? v : {};
+    return { riquadroMs: durataDentro(o.riquadroMs, ZOOM_PAGINA_LIMITI.riquadroMs, DEFAULT_SETTINGS.zoomPagina.riquadroMs) };
   }
   const RICERCA_FILO_LIMITI = Object.freeze({ pausaMs: Object.freeze([0, 3000]) });
   function opzioniRicercaFilo(v) {
