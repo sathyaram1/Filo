@@ -338,6 +338,16 @@
       dove: ['src/main/services/adblock.js'],
     },
     {
+      id: 'liste-categorie', nome: 'Gli elenchi per categoria di StevenBlack, per le categorie di siti bloccate',
+      base: ['https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/'],
+      quando: 'funzione',
+      occasione: 'solo con una categoria bloccata accesa che ha un elenco (siti per adulti, scommesse, social, notizie false): la prima volta, poi una volta alla settimana',
+      riceve: 'niente di tuo',
+      frase: 'da GitHub scarica anche il suo elenco',
+      // Lo scaricamento passa dalla funzione delle liste della pubblicità; l'indirizzo sta nel modulo delle categorie.
+      dove: ['src/main/services/categorieSiti.js', 'src/shared/categorieSiti.js'], prova: "require('./adblock').fetchList",
+    },
+    {
       id: 'liste-youtube', nome: 'Le liste di uBlock Origin, per togliere le pubblicità di YouTube',
       base: ['https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/'],
       quando: 'avvio',
