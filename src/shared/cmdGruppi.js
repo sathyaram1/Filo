@@ -409,7 +409,17 @@
       return j;
     };
     const sostituibili = ps ? variabiliSostituibili(s) : new Set();
+    const segnabili = ps && !IMPOSTA_VARIABILI_RE.test(s);
     const valori = new Map();
+    // Dopo un'istruzione, le variabili che ha assegnato senza un valore sostituibile valgono ciò che hanno ricevuto.
+    const segnaAssegnate = (fine) => {
+      if (!segnabili) return;
+      for (const m of s.slice(monte, fine).matchAll(ASSEGNAZIONI_RE)) {
+        const n = (m[1] || m[2] || m[3]).toLowerCase();
+        if (!riservata(n) && !valori.has(n)) valori.set(n, valoreDellaRiga(n));
+      }
+    };
+    const lunghezza = s.length;
     let dopoTubo = false;
     let monte = 0;
     let tubo = 0;
@@ -425,7 +435,10 @@
           if (f < 0) return TRE;
           const a = ASSEGNA_RE.exec(s.slice(i, f));
           const da = i + (a ? a[0].length : 0);
-          s = s.slice(0, da) + sostituisci(s.slice(da, f), valori) + s.slice(f);
+          const sostituita = sostituisci(s.slice(da, f), valori);
+          if (sostituita == null) return TRE;
+          s = s.slice(0, da) + sostituita + s.slice(f);
+          if (s.length > lunghezza + CRESCITA_MAX) return TRE;
         }
       }
       const resto = s.slice(i);
