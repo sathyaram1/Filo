@@ -47,6 +47,10 @@ function fintoServer({ busta, da, primaPagina = false, no = null, perso = null }
           res.statusCode = 504;
           return res.end('<html><body>upstream request timeout</body></html>');
         }
+        if (data.status === 'working' && perso) {
+          res.statusCode = 409;
+          return res.end(JSON.stringify(esitoPerso(perso)));
+        }
         if (data.status === 'working' && no) {
           res.statusCode = 409;
           return res.end(JSON.stringify({ ok: false, ...no }));
