@@ -1686,26 +1686,6 @@ class TabManager {
     } catch (_) { /* l'archiviazione non deve mai bloccare la chiusura */ }
   }
 
-  // La lettura del testo di questo caricamento (#1095): una sola, che il blocco geografico, l'archivio e la chiusura
-  // si dividono. `nuova` per il secondo campione del blocco geografico. Ridà `{ titolo, testo }` o null.
-  _testoDellaPagina(tab, { nuova = false } = {}) {
-    const wc = tab && tab.view && tab.view.webContents;
-    let url = '';
-    try { if (!wc || wc.isDestroyed()) return Promise.resolve(null); url = wc.getURL() || ''; } catch (_) { return Promise.resolve(null); }
-    if (!/^https?:\/\//i.test(url)) return Promise.resolve(null);
-    const gia = tab._letturaTesto;
-    if (!nuova && gia && gia.wc === wc && gia.url === url) return gia.p;
-    const p = TestoPagina.leggi(wc).then((r) => {
-      let ora = '';
-      try { ora = wc.isDestroyed() ? '' : wc.getURL(); } catch (_) {}
-      if (!r || ora !== url) return null;
-      if (r.testo && !tab.isInternal && tab.view && tab.view.webContents === wc) tab.contentExtract = r.testo;
-      return r;
-    });
-    tab._letturaTesto = { wc, url, p };
-    return p;
-  }
-
   // Una scheda chiusa appena caricata non ha ancora il suo testo (#1216.1): la vista si chiude quando la lettura è
   // finita (col tetto di ChiusuraConCaselle), così l'archivio non resta col solo titolo.
   _testoAllaChiusura(tab) {
