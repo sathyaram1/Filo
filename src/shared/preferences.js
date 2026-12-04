@@ -210,6 +210,7 @@
       return { action: e.ref, nome, nomi: [nome, e.label, e.id, e.ref].filter(Boolean) };
     });
   }
+  const TORNA_AL_PREDEFINITO = /^(?:(?:quello|il modello|il) )?(?:predefinit[oa]|di serie|default|standard|come (?:prima|gli altri|le altre))$/;
   const FUNZIONE_DETTA = { chat: 'filo_chat', 'chat con filo': 'filo_chat', 'chat di filo': 'filo_chat', 'chat della home': 'filo_chat' };
   function funzioneDetta(raw) {
     const pk = pianoChiave(raw);
