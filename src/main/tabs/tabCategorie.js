@@ -86,16 +86,12 @@ const metodi = {
     return this._catCopriPrima(tab, url, event);
   },
 
-  // L'inizio di ogni navigazione della scheda: chi l'ha decisa, e la finestra di un popup tenuta dalla pagina, che
-  // Chromium carica da sé, si copre qui finché il modello decide.
+  // L'inizio di ogni navigazione della scheda: chi l'ha decisa, per i rinvii che seguono.
   _catInizioNavigazione(tab, wc, details) {
     if (!details || details.isMainFrame === false || details.isSameDocument) return;
     const s = wc._catSalto;
     wc._catSalto = null;
     wc._catNav = { url: details.url, delSito: !!(s && s.delSito && s.url === canonico(details.url)) };
-    if (!tab._catAdotta || tab.view.webContents !== wc || /^about:blank/i.test(String(details.url || ''))) return;
-    tab._catAdotta = false;
-    if (!tab._catCopertura && /^https?:/i.test(String(details.url || ''))) this._catCopriFinestra(tab, details.url);
   },
 
   // La finestra tenuta dalla pagina non passa dalla pagina di copertura: una pagina di Filo nel mezzo taglierebbe il
