@@ -929,6 +929,34 @@
     return { partial: { tabPreview: { ritardoMs: n } }, label: `Attesa dell'anteprima delle schede → ${cifre(n)} ms` };
   }
 
+  // Control+Tab (#2376): il modo, a parole o col suo nome; un sì/no accende quello di serie o lo spegne.
+  const MODI_CTRL_TAB = {
+    recenti: 'recenti', recente: 'recenti', 'uso recente': 'recenti', 'per uso recente': 'recenti', 'come alt tab': 'recenti',
+    'usata prima': 'recenti', 'ultima usata': 'recenti', mru: 'recenti',
+    barra: 'barra', 'ordine della barra': 'barra', ordine: 'barra', 'scheda dopo': 'barra', 'come chrome': 'barra', posizione: 'barra',
+    spento: 'spento', spenta: 'spento', niente: 'spento', disattivato: 'spento', off: 'spento',
+  };
+  const NOMI_CTRL_TAB = { recenti: 'la scheda usata prima', barra: 'la scheda dopo nella barra', spento: 'spento' };
+  function modoCtrlTab(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    let modo = MODI_CTRL_TAB[s];
+    if (!modo) {
+      const b = parsePrefBool(v);
+      if (b === null) return null;
+      modo = b ? global.SN_CONST.DEFAULT_SETTINGS.ctrlTab.modo : 'spento';
+    }
+    return { partial: { ctrlTab: { modo } }, label: `Il tasto che cambia scheda → ${NOMI_CTRL_TAB[modo]}` };
+  }
+
+  function attesaElencoRecenti(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    const n = ['subito', 'zero', 'niente', 'nessuna', 'senza attesa', 'immediata'].includes(s) ? 0 : msDaTesto(v, 3);
+    if (n == null) return null;
+    const [min, max] = global.SN_CONST.CTRL_TAB_LIMITI.elencoMs;
+    if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
+    return { partial: { ctrlTab: { elencoMs: n } }, label: `Attesa dell'elenco delle schede recenti → ${cifre(n)} ms` };
+  }
+
   // Quanto stringe un modo: scendere di rigore abbassa una difesa. Il valore attuale ignoto vale il più stretto.
   const RIGORE_COOKIE = { manual: 0, default: 1, privacy: 2 };
   const RIGORE_IMPRONTA = { off: 0, default: 1, privacy: 2 };
