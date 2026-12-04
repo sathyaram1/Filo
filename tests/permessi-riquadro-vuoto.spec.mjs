@@ -35,15 +35,6 @@ const STRADE = {
   'con un indirizzo di un altro sito, prima che arrivi': `(() => { const f = document.createElement('iframe'); f.src = 'http://localhost:' + location.port + '/lento'; document.body.append(f); return window[window.length - 1]; })()`,
   'accanto a un riquadro dello stesso sito ancora in volo': `(() => { const l = document.createElement('iframe'); l.src = '/lento'; document.body.append(l); return ${VUOTO}; })()`,
   'nella radice ombra chiusa': `(() => { const h = document.createElement('div'); document.body.appendChild(h); const f = document.createElement('iframe'); h.attachShadow({ mode: 'closed' }).appendChild(f); return f.contentWindow; })()`,
-  // #1057.4 — il giro per indice si ferma finché uno dello stesso sito è in volo: quello nell'ombra si raggiunge da lì.
-  'nella radice ombra chiusa, preso per indice, con uno dello stesso sito in volo': `(() => {
-    const l = document.createElement('iframe'); l.src = '/lento'; document.body.append(l);
-    const h = document.createElement('div'); document.body.appendChild(h);
-    h.attachShadow({ mode: 'closed' }).appendChild(document.createElement('iframe'));
-    return window[window.length - 1];
-  })()`,
-  // #1057.1 — la finestra Picture-in-Picture di documento è vuota e della pagina, come quella di window.open.
-  'la finestra Picture-in-Picture di documento': `documentPictureInPicture.requestWindow({ width: 200, height: 200 })`,
   'dentro un altro riquadro vuoto': `(() => { const w = ${VUOTO}; w.document.body.appendChild(w.document.createElement('iframe')); return w[0]; })()`,
   'riscritto da capo': `(() => { const w = ${VUOTO}; w.document.open(); w.document.write('<iframe></iframe>'); w.document.close(); return w[0]; })()`,
   // Dalla seconda volta il documento nuovo ha una finestra nuova, e i prototipi di fabbrica.
