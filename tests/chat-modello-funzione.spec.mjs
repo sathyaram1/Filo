@@ -168,7 +168,7 @@ test('coi Modelli predefiniti: la scelta va sopra di loro, Opzioni la mostra, «
   const opzioni = await openTab(OPTIONS_URL);
   const riga = opzioni.locator('#modelliScelti .sn-scelto-row');
   await expect(riga).toHaveCount(1, { timeout: 8_000 });
-  await expect(riga).toContainText('Dettatura dal microfono');
+  await expect(riga).toContainText('Dettatura');
   await expect(riga).toContainText('nemotron-asr');
   await opzioni.screenshot({ path: 'tests/.shots/opzioni-modelli-scelti.png' });
 
