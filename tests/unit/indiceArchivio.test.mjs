@@ -126,3 +126,14 @@ test('un modello che non esiste più: avviso col suo motivo, una volta', async (
   await b.indice.indicizza();
   assert.deepEqual(b.avvisi, [{ motivo: 'modello', modello: 'emb-1' }]);
 });
+
+test('i motivi di un fermo: politica, limite di spesa, crediti; la rete e il server non fermano', () => {
+  const crediti = (e) => Number(e && e.status) === 402;
+  assert.equal(motivoFermo(Object.assign(errore(404), { code: 'NO_ALLOWED_HOST' })), 'politica');
+  assert.equal(motivoFermo(Object.assign(new Error('limite'), { code: 'LIMIT_REACHED' })), 'limite');
+  assert.equal(motivoFermo(errore(402), { crediti }), 'crediti');
+  assert.equal(tipoErrore(Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' })), 'passeggero');
+  assert.equal(tipoErrore(errore(502)), 'passeggero');
+  assert.equal(tipoErrore(errore(429)), 'lento');
+  assert.equal(tipoErrore(errore(402), { crediti }), 'fatale');
+});
