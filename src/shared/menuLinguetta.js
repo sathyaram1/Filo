@@ -21,7 +21,8 @@
 
   const ORDINE_PARTI = Object.keys(PARTI);
 
-  // Blocca/Sblocca, Duplica, Muta | paese | cookie, Resta connesso, permessi | Chiudi (decisione dell'owner, #2087).
+  // Blocca/Sblocca, Duplica, Muta | paese | cookie, Resta connesso, permessi, eccezioni del sito | Chiudi (decisione
+  // dell'owner, #2087; le eccezioni #1276, `eccezioni`: lo stato del sito della scheda che dice il main).
   // `proxy`: lo stato del fornitore di rete; `permessi`: le scelte ricordate per il sito della scheda. Ogni azione
   // nomina il suo verbo dell'elenco unico (#2555.2): da lì icona e tasto, come nel resto del tasto destro; `icon` solo
   // per uno stato (Sblocca, l'audio già muto).
