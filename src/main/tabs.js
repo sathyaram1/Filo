@@ -5053,7 +5053,7 @@ class TabManager {
     if (!tab._pagineBloccate) tab._pagineBloccate = new Set();
     tab._pagineBloccate.add(indirizzoCanonico(url));
     tab.url = url;
-    this._erroreVisto('rete:bloccato');
+    if (!bloccoSenzaTracce(decision)) this._erroreVisto('rete:bloccato');
     this._contaBloccato(decision);
     try { tab.view.webContents.loadURL(NE.buildUrl(url, NE.BLOCKED_CODE, decision.reason)); } catch (_) {}
   }
