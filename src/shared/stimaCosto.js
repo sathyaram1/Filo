@@ -362,6 +362,6 @@
   global.SN_STIMA_COSTO = {
     TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX,
     funzione, aConsumo, listinoDaCatalogo, prezzoDaCatalogo, prezzoDi, prezzoPer, aggiungiCampione, tokenTipici, costoUsd,
-    stima, soglia, avviso, voceDi, valuta, confronto,
+    stima, soglia, avviso, voceDi, valuta, confronto, alMese,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
