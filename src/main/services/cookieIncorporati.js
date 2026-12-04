@@ -639,9 +639,31 @@ function configureFromSettings(settings) {
   if (modo !== 'default') { attesa.clear(); siti.clear(); fermaGiro(); }
 }
 
+// Quelli rimasti da un'uscita brusca se ne vanno adesso, prima di ogni scheda; un sito diventato fidato o con accesso
+// nel frattempo li tiene. Torna quando sono andati.
+async function riprendiElenco(ses) {
+  const rimasti = leggiElenco();
+  if (!rimasti.length) return;
+  for (const [sito, nomi] of rimasti) {
+    const ora = partizionati.get(sito) || new Set();
+    for (const n of nomi) ora.add(n);
+    partizionati.set(sito, ora);
+  }
+  const prot = protetti();
+  for (const [sito] of rimasti) {
+    const nomi = partizionati.get(sito);
+    if (!nomi) continue;
+    partizionati.delete(sito);
+    if (!prot.has(sito)) { try { await togliPartizionati(ses, sito, nomi); } catch (_) {} }
+  }
+}
+
+let ripreso = null;
 function init(settings) {
   aggancia(session.defaultSession);
   configureFromSettings(settings);
+  ripreso = riprendiElenco(session.defaultSession).catch(() => {});
+  return ripreso;
 }
 
 module.exports = {
