@@ -438,6 +438,11 @@
         return { icon: '🎨', text: n ? `Aspetto di serie · ${n === 1 ? '1 valore cambiato' : `${n} valori cambiati`}` : 'Aspetto di serie' };
       }
       if (p === 'rifai_intervista') return { icon: '👋', text: 'Intervista di benvenuto ricominciata in una home nuova' };
+      if (p === 'esporta_dati') {
+        const nome = String(o.percorso || '').split(/[\\/]/).pop();
+        return { icon: '📦', text: nome ? `Dati esportati · ${nome}` : 'Dati esportati' };
+      }
+      if (p === 'importa_dati') return { icon: '📦', text: 'Scelta del file da importare aperta in Sicurezza' };
       if (p === 'ripristina_tutto') {
         const n = Number(o.ripristinate) || 0;
         return { icon: '↺', text: n ? `Impostazioni di serie · ${n === 1 ? '1 cambiata' : `${n} cambiate`}` : 'Impostazioni di serie' };
