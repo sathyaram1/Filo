@@ -295,11 +295,13 @@ const safebrowseMethods = {
   // Il verdetto di un link al clic: quello pronto dall'esame, o lo stesso esame adesso per un link nato dopo (o un
   // indirizzo scritto da uno script). Vale quello che l'utente ha già confermato o chiuso in questa scheda.
   // `nome`: il nome con cui arriva un file scaricato, che conta come il suo indirizzo.
-  _sbVerdettoLink(tab, url, nome = '') {
+  // Rifatto al clic anche se pronto: l'età del dominio chiesta dopo un clic di prima (#814.13) ora è in cache.
+  _sbVerdettoLink(tab, url, nome = '', scaricamento = false) {
     const SB = globalThis.SN_SAFEBROWSE;
     if (!SB || typeof SB.checkLink !== 'function') return null;
-    let v = (tab._sbLinkSegnalati && tab._sbLinkSegnalati.get(url)) || null;
-    if (!v) { try { v = SB.checkLink(url, nome); } catch (_) { v = null; } }
+    let v = null;
+    try { v = SB.checkLink(url, nome, scaricamento); } catch (_) { v = null; }
+    if (!v) v = (tab._sbLinkSegnalati && tab._sbLinkSegnalati.get(url)) || null;
     if (!v) return null;
     const a = this._sbApplyState(tab, v);
     return a && (a.level === 'pericoloso' || a.level === 'sospetto') ? a : null;
