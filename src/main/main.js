@@ -533,6 +533,16 @@ app.on('will-quit', () => {
 // Uscire distrugge le schede senza chiudere le loro pagine: chi aveva caselle da spedire perdeva l'ultima modifica.
 // Si aspetta come alla chiusura di una scheda (chiusuraConCaselle), una volta sola.
 let congedoUscitaFatto = false;
+// Il tetto è largo (una scrittura in coda dura millisecondi): passato, l'uscita prosegue e il log lo dice.
+const TETTO_FILO_MS = 10_000;
+function filoSulDisco() {
+  for (const w of BrowserWindow.getAllWindows()) { try { w._filoTabs?.visite?.scriviTutte(); } catch (_) {} }
+  const F = globalThis.SN_IL_FILO;
+  if (!F || typeof F.quandoFermo !== 'function') return Promise.resolve();
+  let timer;
+  const tetto = new Promise((r) => { timer = setTimeout(() => { console.warn(`[Filo] uscita: il filo non ha finito di scrivere in ${TETTO_FILO_MS} ms`); r(); }, TETTO_FILO_MS); });
+  return Promise.race([F.quandoFermo().catch(() => {}), tetto]).finally(() => clearTimeout(timer));
+}
 app.on('before-quit', (e) => {
   if (congedoUscitaFatto) return;
   congedoUscitaFatto = true;
