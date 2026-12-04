@@ -40,7 +40,7 @@ function ambiente() {
     fromFrameToken: (_pid, t) => frames.get(t) || null,
     fromId: (_pid, rid) => [...frames.values()].find((f) => f.routingId === rid) || null,
   };
-  R.installa({ app, ipcMain, webFrameMain, webContents: { getAllWebContents: () => [wc] } });
+  R.installa({ app, ipcMain, webFrameMain, webContents: { getAllWebContents: () => [] } });
   app.emit('web-contents-created', {}, wc);
   return { R, ipcMain, wc, pagina, figlio, altro, FrameFinto, dal: (frame) => ({ sender: wc, senderFrame: frame, processId: 7 }) };
 }
