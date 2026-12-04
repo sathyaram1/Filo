@@ -159,3 +159,56 @@ test('una richiesta per tempo e per argomento: il giudice vede la data di ogni s
   expect(visto).toMatch(/Adesso: /);
   expect(visto).toMatch(/Cucina oggi · cucina\.test · chiusa /);
 });
+
+test('3000 schede chiuse: nella home ce n\'è un primo schermo di righe, scorrendo arrivano le altre, la ricerca non le rifà', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const N = 3000;
+  await app.evaluate(async (_e, n) => {
+    const base = Date.now() - n * 60_000;
+    const voci = Array.from({ length: n }, (_, i) => ({
+      id: `tante-${i}`, url: `https://sito-${i}.test/pagina`, title: `Pagina ${i}`,
+      openedAt: new Date(base + i * 60_000 - 30_000).toISOString(), closedAt: new Date(base + i * 60_000).toISOString(),
+    }));
+    await globalThis.SN_ARCHIVED_TABS.importa(voci);
+    await globalThis.SN_SCHEDE_NEL_FILO({ unaVolta: false });
+  }, N);
+  const t0 = Date.now();
+  const home = await openTab('filo://newtab/');
+  await expect(home.locator('.dash-pagine').first()).toBeAttached({ timeout: 15_000 });
+  const aperturaMs = Date.now() - t0;
+  const conta = () => home.evaluate(() => ({
+    righe: document.querySelectorAll('.dash-pagina').length,
+    gruppi: document.querySelectorAll('.dash-pagine').length,
+  }));
+  const prima = await conta();
+  expect(prima.righe).toBeLessThanOrEqual(prima.gruppi * 60);
+  expect(prima.righe).toBeLessThan(400);
+
+  // Il gruppo più grande, aperto: un primo schermo di righe; in fondo all'elenco arrivano le altre.
+  const grande = await home.evaluate(() => {
+    const g = [...document.querySelectorAll('.dash-pagine')].sort((a, b) => b._gruppo.pagine.length - a._gruppo.pagine.length)[0];
+    g.dataset.prova = 'grande';
+    return g._gruppo.pagine.length;
+  });
+  const gruppo = home.locator('.dash-pagine[data-prova="grande"]');
+  await gruppo.locator('.dash-pagine-testa').click();
+  const righe = () => gruppo.locator('.dash-pagina').count();
+  expect(await righe()).toBe(Math.min(60, grande));
+  await home.screenshot({ path: 'tests/.shots/home-tante-schede-chiuse.png' });
+  if (grande > 60) {
+    await gruppo.locator('.dash-pagine-altre').scrollIntoViewIfNeeded();
+    await expect.poll(righe, { timeout: 5_000 }).toBeGreaterThan(60);
+  }
+
+  // Digitando nella ricerca le righe del filo restano gli stessi elementi, e i risultati arrivano in fretta.
+  await home.evaluate(() => { for (const a of document.querySelectorAll('.dash-pagina')) a._segnata = true; });
+  const campo = home.locator('#cercaInput');
+  const t1 = Date.now();
+  await campo.pressSequentially('pagina 29', { delay: 30 });
+  await expect(home.locator('#cercaRisultati .dash-cerca-voce').first()).toBeVisible({ timeout: 10_000 });
+  const ricercaMs = Date.now() - t1;
+  const dopo = await home.evaluate(() => [...document.querySelectorAll('.dash-pagina')].every((a) => a._segnata === true));
+  expect(dopo).toBe(true);
+  console.log(`[misura #1095] ${N} schede: home in ${aperturaMs} ms, righe ${prima.righe} in ${prima.gruppi} gruppi, gruppo più grande ${grande}, ricerca in ${ricercaMs} ms`);
+  expect(ricercaMs).toBeLessThan(5_000);
+});
