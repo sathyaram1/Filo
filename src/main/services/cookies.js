@@ -179,7 +179,7 @@ function sessioneEffimera(site) {
 const gpcState = new WeakMap(); // session → { enabled }
 
 // Le pagine di accesso dei provider noti (la lista dell'esenzione anti-fingerprint) non ricevono il GPC, né l'header
-// né la proprietà in tabs.js: con quel segnale Google respinge l'accesso in un profilo nuovo (#1616). Altrove resta.
+// né la proprietà (gpcPerPagina): con quel segnale Google respinge l'accesso in un profilo nuovo (#1616). Altrove resta.
 function senzaGpc(href) {
   try {
     require('../../shared/authPopup');
