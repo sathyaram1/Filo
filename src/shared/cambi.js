@@ -30,6 +30,10 @@
     return l ? l.nome.toLowerCase() : (v == null ? 'nessuno' : String(v));
   };
   const nomeCategoria = (c) => { const L = livelliPrivacy(); return L ? L.nomeCategoria(c) : String(c); };
+  const riquadroLeggibile = (x) => {
+    if (!global.SN_RIQUADRI_NASCOSTI && typeof require === 'function') require('./riquadriNascosti.js');
+    return global.SN_RIQUADRI_NASCOSTI ? global.SN_RIQUADRI_NASCOSTI.leggibile(x) : String(x);
+  };
   const millisecondi = (v) => `${intero(Math.round(Number(v)))} ms`;
   const lettereDoppie = (l) => {
     const D = global.SN_DOPPIO_TOCCO;
