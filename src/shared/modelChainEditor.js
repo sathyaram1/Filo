@@ -64,9 +64,10 @@
   function actionLabels() {
     const keys = new Map(labelKeys());
     const Usage = global.SN_MODEL_USAGE;
-    const actions = Usage && typeof Usage.userActions === 'function'
+    const nascoste = Usage && typeof Usage.funzioniNascoste === 'function' ? Usage.funzioniNascoste() : new Set();
+    const actions = (Usage && typeof Usage.userActions === 'function'
       ? Usage.userActions().filter(Boolean)
-      : [...keys.keys()];
+      : [...keys.keys()]).filter((a) => !nascoste.has(a));
     const labelOf = (action) => {
       if (keys.has(action)) return keys.get(action);
       // Senza chiave i18n vale il nome del censimento: `t()` su una stringa non tradotta la
