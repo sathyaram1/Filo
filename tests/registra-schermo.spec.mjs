@@ -13,6 +13,16 @@ mkdirSync(SHOTS, { recursive: true });
 
 test.use({ argomentiInPiu: ['--use-fake-device-for-media-stream'] });
 
+// Il modulo della registrazione e gli scaricamenti, presi dal main come li usa l'app.
+test.beforeEach(async ({ app }) => {
+  await app.evaluate(({ app: a }) => {
+    const rq = process.mainModule.require;
+    const p = rq('node:path');
+    globalThis.__reg = rq(p.join(a.getAppPath(), 'src', 'main', 'registrazione.js'));
+    globalThis.__dl = rq(p.join(a.getAppPath(), 'src', 'main', 'services', 'downloads.js'));
+  });
+});
+
 async function finestra(app) {
   let p = null;
   await expect.poll(() => { p = app.windows().find((w) => w.url().startsWith('filo://registra/')) || null; return !!p; },
