@@ -5258,16 +5258,17 @@ class TabManager {
     for (const tab of this.tabs) this._riquadriNascosti(tab);
   }
 
-  // Un foglio dell'utente nel documento principale: vince anche sulle regole della pagina con !important.
-  async _riquadriNascosti(tab) {
+  // Un foglio dell'utente nel documento principale: vince anche sulle regole della pagina con !important. `rifai`: una
+  // pagina nuova, dove il foglio di prima può esserci ancora o essere sparito.
+  async _riquadriNascosti(tab, { rifai = false } = {}) {
     if (tab.isInternal) return;
     let wc = null;
     try { wc = tab.view.webContents; if (wc.isDestroyed()) return; } catch (_) { return; }
     const css = require('./services/eccezioniSiti').cssRiquadri(wc.getURL());
     const prima = tab._riquadriCss;
-    if (prima && prima.wc === wc && prima.css === css) return;
+    if (!rifai && prima && prima.wc === wc && prima.css === css) return;
+    if (!css && !(prima && prima.wc === wc && prima.css)) { tab._riquadriCss = null; return; }
     const mio = { wc, css, chiave: null };
-    (globalThis.__rq = globalThis.__rq || []).push(['giro', wc.id, wc.getURL(), css, prima && prima.chiave]);
     tab._riquadriCss = mio;
     if (prima && prima.wc === wc && prima.chiave) { try { await wc.removeInsertedCSS(prima.chiave); } catch (_) {} }
     if (!css) return;
