@@ -147,6 +147,7 @@
       aggiornata,
       inAttesa: (nome) => (nome ? daSpedire.has(nome) : daSpedire.size > 0),
       subito,
+      scarta,
     };
   }
 
