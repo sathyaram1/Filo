@@ -97,7 +97,7 @@ test('la configurazione dei modelli arriva dopo l\'avvio: l\'indice parte lo ste
 });
 
 test('il server giù per un po\': l\'indice riprova con attese che crescono finché le schede hanno tutte il vettore', async () => {
-  const b = banco({ schede: 100, risposta: (n) => (n < 12 ? errore(503) : null) });
+  const b = banco({ schede: 100, attesa: () => 5, risposta: (n) => (n < 12 ? errore(503) : null) });
   b.indice.programma(0);
   await finché(() => b.conVettore('emb-1') === 100);
   assert.equal(b.indice.stato().ripreseFallite, 0);
