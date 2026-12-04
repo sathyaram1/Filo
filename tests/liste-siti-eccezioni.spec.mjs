@@ -118,6 +118,7 @@ test('#1276.4: «Blocca questo sito» dal menu della scheda lo mette in lista, l
   const id = await idAttiva(app);
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Blocca questo sito'));
+  await fotoDelMenu(app, 'tests/.shots/1813-menu-scheda.png');
   await scegli(app, 'Blocca questo sito');
   await expect.poll(async () => (await impostazioni(app)).siteBlock.blacklist, { timeout: 5000 }).toEqual(['sito.test']);
   const carta = (await avvisi()).locator('.shell-notif', { hasText: 'sito.test è fra i siti bloccati' }).first();
