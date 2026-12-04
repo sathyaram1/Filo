@@ -624,6 +624,30 @@
     return p.some((x) => typeof x !== 'string') ? p : null;
   }
 
+  // Le pagine di Filo per host, col nome che l'utente conosce e il suo articolo: «dalla home» e «zoom della home» (#867.3)
+  // vengono da qui. Un indirizzo filo:// non arriva mai in una frase.
+  const PAGINE_FILO = {
+    newtab: 'la home', dashboard: 'la home', preferences: 'le Preferenze', options: 'la pagina Modelli', altro: 'la pagina Altro',
+    security: 'la pagina Sicurezza', credits: 'la pagina Crediti', history: 'la Cronologia', downloads: 'i Download',
+    editor: 'l\'Editor', decks: 'il Deck builder', feedback: 'la pagina Feedback', board: 'le tue segnalazioni',
+    manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
+    quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
+    redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
+  };
+  const ARTICOLI = [['l\'', 'll\''], ['lo ', 'llo '], ['la ', 'lla '], ['le ', 'lle '], ['gli ', 'gli '], ['il ', 'l '], ['i ', 'i ']];
+  // «da»/«di» + «la home» → «dalla home»/«della home».
+  function articolata(prep, nome) {
+    const a = ARTICOLI.find(([art]) => nome.startsWith(art));
+    return a ? `${prep.charAt(0)}${prep === 'di' ? 'e' : 'a'}${a[1]}${nome.slice(a[0].length)}` : `${prep} ${nome}`;
+  }
+  // «della home» per filo://newtab (o newtab), «di example.com» per un sito.
+  function diPagina(host) {
+    const h = String(host || '');
+    const filo = /^filo:\/\//i.test(h) ? h.slice(7).toLowerCase() : (/^[a-z]+$/.test(h) && PAGINE_FILO[h] ? h : null);
+    if (filo !== null) return PAGINE_FILO[filo] ? articolata('di', PAGINE_FILO[filo]) : 'di una pagina di Filo';
+    const N = global.SN_NOMI_SITO;
+    return `di ${N && N.leggibile ? N.leggibile(h) : h}`;
+  }
   const DOVE = {
     ...Object.fromEntries(['preferences', 'options', 'altro', 'security', 'credits', 'newtab', 'dashboard']
       .map((p) => [p, articolata('da', PAGINE_FILO[p])])),
