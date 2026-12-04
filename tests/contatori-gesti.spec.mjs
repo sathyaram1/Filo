@@ -281,7 +281,6 @@ test('un’immagine dal disco lasciata su un sito, sulla casella dell’Aiuto o 
   await expect.poll(() => allegatiAiuto(app, page), { timeout: 8_000 }).toBe(3);
   await expect.poll(() => fileDalDisco(app), { timeout: 8_000 }).toEqual({ 'chat_aiuto|posato': 3 });
 
-  // Incollata non è un trascinamento: entra, e i rilasci restano tre.
   await new Promise((r) => setTimeout(r, 500));
   expect(await fileDalDisco(app)).toEqual({ 'chat_aiuto|posato': 3 });
   expect(JSON.stringify(await app.evaluate(async () => globalThis.SN_CONTATORI_MAIN.letto()))).not.toContain('foto.png');
