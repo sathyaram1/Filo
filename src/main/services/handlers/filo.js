@@ -712,6 +712,9 @@ module.exports = function register(on, ctx) {
     return { ok: true, n, schede, fatto: globalThis.SN_ACTION_LEVELS.contoCancellazione(n, schede, { fatto: true }) };
   }));
 
+  // Cancella dati di navigazione e porta a siti più lenti alla prima visita: solo un gesto su una pagina di Filo.
+  on(MSG.CACHE_SVUOTA, soloFilo(async () => ({ ok: await require('../cacheSiti').svuota() })));
+
   // ── Micro-intervista di benvenuto (#524) ─────────────────────────────────
   //
   // La dashboard chiede lo stato all'apertura: se l'intervista è aperta e non è
