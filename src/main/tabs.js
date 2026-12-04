@@ -1709,28 +1709,58 @@ class TabManager {
     if (Number.isInteger(voce.indice) && voce.indice >= 0) this.moveTab(id, voce.indice, { trascinata: false });
     // La scheda era instradata da un altro paese: rinasce passando dallo stesso.
     if (voce.proxy && voce.proxy.country) {
-      try { await this.setTabProxy(id, voce.proxy.country, { tier: voce.proxy.tier || undefined, conseguenza: true }); } catch (_) {}
+      if (tab._rinviata) tab._paeseInAttesa = { country: voce.proxy.country, tier: voce.proxy.tier || undefined };
+      else try { await this.setTabProxy(id, voce.proxy.country, { tier: voce.proxy.tier || undefined, conseguenza: true }); } catch (_) {}
     }
     return id;
   }
 
   // La più recente, poi quella prima; finita la pila di questa sessione si scende nell'archivio delle schede chiuse.
   // `tasto`: il tasto che l'ha chiesta (#1468), per sapere se la scheda riaperta era quella che si voleva.
+  // Torna l'id di quella davanti; tutte le strade (tasto, menu, chat, la Z del doppio Ctrl) passano di qui.
   async riapriChiusa({ tasto = '' } = {}) {
-    const attendi = async (p) => {
-      const id = await p;
-      if (tasto && id) Strade.misura('attesa', this.tabs.find((t) => t.id === id), tasto, { incognito: this.incognito });
-      return id;
-    };
+    return (await this.riapriChiuse({ tasto })).id;
+  }
+
+  // Come `riapriChiusa`, con tutte quelle tornate: un gruppo chiuso da un gesto solo torna intero (#2376). { id, ids }.
+  async riapriChiuse({ tasto = '' } = {}) {
     const pila = this._pilaChiuse();
-    const voce = pila.prendi();
-    if (voce) return attendi(this._riapriDallaPila(voce));
-    const e = await this._chiusaDallArchivio();
-    if (e) return attendi(this.riapriDallArchivio(e));
-    try {
-      this.win.webContents.send('shell:toast', { text: 'Nessuna scheda chiusa da riaprire', opts: { unica: 'nessuna-chiusa', tipo: 'nessuna_chiusa' } });
-    } catch (_) {}
-    return null;
+    const dallaPila = pila.prendiGruppo();
+    let voci = dallaPila;
+    if (!voci.length) {
+      const e = await this._chiusaDallArchivio();
+      voci = e ? this._gruppoDallArchivio(e) : [];
+      // La pila può essersi riempita mentre l'archivio rispondeva: quelle restano lì, al prossimo gesto.
+    }
+    if (!voci.length) {
+      try {
+        this.win.webContents.send('shell:toast', { text: 'Nessuna scheda chiusa da riaprire', opts: { unica: 'nessuna-chiusa', tipo: 'nessuna_chiusa' } });
+      } catch (_) {}
+      return { id: null, ids: [] };
+    }
+    const davanti = SchedeChiuse.davantiFra(voci);
+    const ids = [];
+    let idDavanti = null;
+    // Dalla chiusa per ultima: ognuna rientra al posto che aveva fra quelle rimaste, e la fila torna com'era.
+    for (const v of voci) {
+      const opts = v === davanti ? {} : { activate: false, rinvia: true };
+      const id = dallaPila.length ? await this._riapriDallaPila(v, opts) : await this.riapriDallArchivio(v, opts);
+      if (!id) continue;
+      ids.push(id);
+      if (v === davanti) idDavanti = id;
+    }
+    // Davanti quella guardata per ultima; se non è tornata, l'ultima riaperta.
+    const id = idDavanti || ids[ids.length - 1] || null;
+    if (id && id !== this.activeId && this.tabs.some((t) => t.id === id)) this.activate(id);
+    if (tasto && id) Strade.misura('attesa', this.tabs.find((t) => t.id === id), tasto, { incognito: this.incognito });
+    return { id, ids };
+  }
+
+  // Le sorelle d'archivio di `e` chiuse dallo stesso gesto, dalla chiusa per ultima.
+  async _gruppoDallArchivio(e) {
+    if (!SchedeChiuse.gruppoDi(e)) return [e];
+    const A = globalThis.SN_ARCHIVED_TABS;
+    try { return this._pilaChiuse().gruppoDallArchivio(await A.listMeta(), e); } catch (_) { return [e]; }
   }
 
   // Se `riapriChiusa` ridarebbe qualcosa adesso: la voce «Riapri scheda chiusa» è spenta senza (#1695).
