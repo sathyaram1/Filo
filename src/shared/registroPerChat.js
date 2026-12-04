@@ -14,7 +14,7 @@
     const stretto = P && Array.isArray(P.NARROW_MODEL_PRODUCERS)
       ? P.NARROW_MODEL_PRODUCERS.find((r) => model.toLowerCase().startsWith(r.prefix)) : null;
     if (stretto) return `${stretto.nome}, il produttore`;
-    return 'host indipendenti scelti da OpenRouter fra quelli che Filo ammette';
+    return 'host indipendenti ammessi da Filo';
   }
 
   // Perché un modello adesso non si può usare, o '' se si può: l'interruttore dei pesi aperti e, coi crediti, la regola
