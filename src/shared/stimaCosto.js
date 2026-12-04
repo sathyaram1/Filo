@@ -212,6 +212,19 @@
     return Math.floor(n / mag) * mag;
   }
 
+  // Coi crediti un modello fuori dalla loro regola non parte (#830.3): la stessa regola della chiamata e dell'avviso di voce
+  // e dettatura. Il catalogo dei pesi aperti arriva nel contesto (`catalogoPesi`), così la pagina giudica come il main.
+  let catalogoVisto = null;
+  function creditiNonPagano(entry, c) {
+    const C = global.SN_CONST;
+    if (c.modo !== 'crediti' || !C || typeof C.creditsAllowModel !== 'function') return false;
+    if (Array.isArray(c.catalogoPesi) && c.catalogoPesi !== catalogoVisto && typeof C.registraCatalogoPesi === 'function') {
+      C.registraCatalogoPesi(c.catalogoPesi);
+      catalogoVisto = c.catalogoPesi;
+    }
+    return !C.creditsAllowModel(entry.model, entry.weights);
+  }
+
   // ── La stima ─────────────────────────────────────────────────────────────
   // ctx: { modo: 'crediti'|'dollari', creditiPerDollaro, listino: {id: prezzo}|null, registro }
   // entry: la voce del registro dei modelli ({ provider, model }).
