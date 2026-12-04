@@ -842,10 +842,17 @@ async function giudicaBlocco(query, items) {
 // `avanzamento(fatte, totali)`: schede giudicate su quelle da giudicare. Il
 // totale cala quando la parte ordinata per somiglianza si ferma prima della fine.
 // `tutto`: «svuota l'archivio», detto dal modello (#1294): tutte, senza giudice e senza indovinarlo dalle parole.
-async function archivioDaCancellare(query, { avanzamento = () => {}, tutto = false } = {}) {
-  if (tutto) return { ok: true, tutto: true, results: (await ArchivedTabs.list()).map(({ embedding, ...meta }) => meta) };
+// `periodo` ({ da, a } ISO): la finestra di chiusura che la richiesta dice (#825.5). Fuori non si guarda niente; dentro,
+// senza altro da chiedere, sono tutte; con una richiesta, il giudice le guarda tutte, senza fermarsi al primo blocco vuoto.
+async function archivioDaCancellare(query, { avanzamento = () => {}, tutto = false, periodo = null } = {}) {
+  const senzaVettori = (lista) => lista.map(({ embedding, ...meta }) => meta);
+  if (tutto && !periodo) return { ok: true, tutto: true, results: senzaVettori(await ArchivedTabs.list()) };
+  const nelPeriodo = periodo ? (it) => CercaChiuse.filtra([it], { periodo }).length > 0 : () => true;
   const q = String(query == null ? '' : query).trim();
+  if (periodo && (tutto || !q)) return { ok: true, results: senzaVettori((await ArchivedTabs.list()).filter(nelPeriodo)) };
   if (!q) return { ok: true, results: [] };
+  // Una richiesta per tempo senza finestra: l'ordine per somiglianza non sa le date, si guardano tutte.
+  const tutteDaGiudicare = Boolean(periodo) || ContestoArchivio.parlaDiTempo(q);
   const settings = await getEffectiveSettings();
   let emb = null;
   try { emb = await embedTexts([q], settings); } catch (_) { emb = null; }
