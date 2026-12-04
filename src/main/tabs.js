@@ -1673,14 +1673,51 @@ class TabManager {
             ? { country: tab.proxy.country, tier: tab.proxy.tier || null }
             : null,
         }),
-      ).then((entry) => {
+      );
+      archiviata.then((entry) => {
         if (voce && this._pilaChiuse().archiviata(voce, entry) && entry) this._contaTornata(entry);
-        // §3.1/§3.2 — in sottofondo: la chiusura non deve aspettare un LLM.
-        if (entry && entry.id && !file) {
-          try { globalThis.SN_TAB_ENRICH && globalThis.SN_TAB_ENRICH(entry.id, enrichPayload); } catch (_) {}
-        }
+      }).catch(() => {});
+      const title = tab.title || '';
+      // §3.1/§3.2 — in sottofondo: la chiusura non deve aspettare un LLM.
+      Promise.all([archiviata, testo]).then(([entry, content]) => {
+        if (!entry || !entry.id || file) return;
+        try { globalThis.SN_TAB_ENRICH && globalThis.SN_TAB_ENRICH(entry.id, { title, content: content || '', url }); } catch (_) {}
       }).catch(() => {});
     } catch (_) { /* l'archiviazione non deve mai bloccare la chiusura */ }
+  }
+
+  // La lettura del testo di questo caricamento (#1095): una sola, che il blocco geografico, l'archivio e la chiusura
+  // si dividono. `nuova` per il secondo campione del blocco geografico. Ridà `{ titolo, testo }` o null.
+  _testoDellaPagina(tab, { nuova = false } = {}) {
+    const wc = tab && tab.view && tab.view.webContents;
+    let url = '';
+    try { if (!wc || wc.isDestroyed()) return Promise.resolve(null); url = wc.getURL() || ''; } catch (_) { return Promise.resolve(null); }
+    if (!/^https?:\/\//i.test(url)) return Promise.resolve(null);
+    const gia = tab._letturaTesto;
+    if (!nuova && gia && gia.wc === wc && gia.url === url) return gia.p;
+    const p = TestoPagina.leggi(wc).then((r) => {
+      let ora = '';
+      try { ora = wc.isDestroyed() ? '' : wc.getURL(); } catch (_) {}
+      if (!r || ora !== url) return null;
+      if (r.testo && !tab.isInternal && tab.view && tab.view.webContents === wc) tab.contentExtract = r.testo;
+      return r;
+    });
+    tab._letturaTesto = { wc, url, p };
+    return p;
+  }
+
+  // Una scheda chiusa appena caricata non ha ancora il suo testo (#1216.1): la vista si chiude quando la lettura è
+  // finita (col tetto di ChiusuraConCaselle), così l'archivio non resta col solo titolo.
+  _testoAllaChiusura(tab) {
+    if (tab.contentExtract) return Promise.resolve(tab.contentExtract);
+    const wc = tab.view && tab.view.webContents;
+    let url = '';
+    try { url = wc && !wc.isDestroyed() ? wc.getURL() || '' : ''; } catch (_) { url = ''; }
+    if (!wc || !/^https?:\/\//i.test(url)) return Promise.resolve('');
+    ChiusuraConCaselle.segna(wc, true, 'testo', () => {});
+    return this._testoDellaPagina(tab)
+      .then((r) => (r && r.testo) || tab.contentExtract || '', () => tab.contentExtract || '')
+      .finally(() => ChiusuraConCaselle.segna(wc, false, 'testo'));
   }
 
   // ─── riaprire le schede chiuse (Ctrl/Cmd+Shift+T, #1476) ─────────────────
