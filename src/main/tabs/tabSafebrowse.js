@@ -897,6 +897,20 @@ function sitoDellaPagina(url, note = [], origineDoc = null) {
   return origine + '/';
 }
 
+// Chiusure e conferme per dominio: i segnali degli avvisi chiusi (#1308), TUTTI per chi chiude senza un avviso davanti.
+const TUTTI = '*';
+function segnaliDi(verdict) {
+  return require('../services/safebrowse/engine').segnaliDi(verdict);
+}
+function chiudi(mappa, scope, segnali) {
+  if (!mappa.has(scope)) mappa.set(scope, new Set());
+  for (const s of (Array.isArray(segnali) && segnali.length ? segnali : [TUTTI])) mappa.get(scope).add(s);
+}
+function giaChiuso(mappa, scope, verdict) {
+  const chiusi = mappa.get(scope);
+  return !!chiusi && (chiusi.has(TUTTI) || segnaliDi(verdict).every((s) => chiusi.has(s)));
+}
+
 function hostDi(u) {
   const x = new URL(u);
   return x.protocol === 'blob:' ? new URL(x.pathname).host : x.host;
