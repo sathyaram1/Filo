@@ -1262,6 +1262,11 @@ export async function deliver(t, intent, data, opts) {
 // Il server ha visto partire la stessa consegna, senza che lasciasse il suo esito, e adesso dice no (#2810.2).
 const ESITO_PERSO = 'consegna_esito_perso';
 function esitoPersoSulServer(body) { return String((body && body.reason) || '') === ESITO_PERSO; }
+// Un server di prima di #2810.3 portava solo il motivo.
+function noDentroLEsitoPerso(body) {
+  const no = body.no && typeof body.no === 'object' ? body.no : { reason: body.motivo };
+  return { reason: String(no.reason || ''), detail: String(no.detail || '') };
+}
 
 // Accanto ai pezzi della consegna. Nelle prove sul progetto stesso solo se data: due prove con la stessa impronta non
 // si toccano; il comando vero lanciato da una prova su una sua cartella la ha.
