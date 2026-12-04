@@ -294,15 +294,15 @@
     return (t) => regole.some((r) => coperta(t, r));
   }
 
-  function senzaCache(urls) {
-    try { global.SN_CACHE_SITI?.togliOrigini(urls).catch(() => {}); } catch (_) {}
+  function senzaCache(urls, terzi = []) {
+    try { global.SN_CACHE_SITI?.togliOrigini(urls, terzi).catch(() => {}); } catch (_) {}
   }
 
   async function clear() {
     if (Disco.inIncognito()) return [];
     const d = await apri();
     const icone = d.tutti().map((t) => t.favicon);
-    senzaCache(d.tutti().map((t) => t.url));
+    senzaCache(d.tutti().map((t) => t.url), d.tutti().flatMap((t) => (Array.isArray(t.originiTerze) ? t.originiTerze : [])));
     d.svuota();
     uscita(null);
     Copie.togliSeOrfane(icone);
