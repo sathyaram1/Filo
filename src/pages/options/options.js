@@ -1135,6 +1135,7 @@
   const caselle = window.SN_CASELLE.crea({
     uscita() {
       if (modelChains) ModelChain.conferma(modelChains);
+      ModelChain.conferma(sceltaChains);
       const { missingNickRows, dupRows } = collectModelRegistry();
       markRegistryRowIssues(missingNickRows, dupRows);
     },
