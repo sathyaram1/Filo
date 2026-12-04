@@ -59,9 +59,10 @@ test('conferma in chat: «usa openai/gpt-5 per la chat» non promette crediti pe
   assert.match(catena, /^Il primo modello: non coi crediti; il secondo modello: circa [\d.,]+ crediti per messaggio/);
 });
 
-// I pesi dichiarati da una riga personale non contano: la chiamata li ignora se il registro condiviso non li conferma.
-test('il catalogo del router decide come per la chiamata, una dichiarazione della riga personale no', () => {
+// I pesi dichiarati da una riga contano solo se il registro condiviso li conferma, come per la chiamata.
+test('il catalogo del router e i pesi confermati dal registro condiviso decidono come per la chiamata', () => {
   assert.equal(S.valuta(A.FILO_CHAT, 'zefiroAperto', REG, ctx()).breve, 'non coi crediti');
+  assert.equal(S.valuta(A.FILO_CHAT, 'zefiroAperto', REG, ctx({ pesiCondivisi: { 'acme/zefiro-9b': 'open' } })).ok, true);
   assert.equal(S.valuta(A.FILO_CHAT, 'zefiro', REG, ctx()).breve, 'non coi crediti');
   const conCatalogo = ctx({ catalogoPesi: [{ id: 'acme/zefiro-9b', hugging_face_id: 'acme/zefiro-9b' }] });
   assert.equal(S.valuta(A.FILO_CHAT, 'zefiro', REG, conCatalogo).ok, true);
