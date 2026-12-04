@@ -1,0 +1,263 @@
+// #753 — ogni sessione che Filo crea passa dal punto di nascita (src/main/services/sessioni.js) e riceve le protezioni
+// registrate lì: GPC, tracker, pubblicità, gestore dei permessi. #777 — in incognito con Privacy massima ogni sito ha
+// il suo jar, della sola finestra.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import Module, { createRequire } from 'node:module';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join, relative } from 'node:path';
+
+const require = createRequire(import.meta.url);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+// Finto Electron: fromPartition emette session-created in modo sincrono e tiene in cache la sessione per nome, come
+// quello vero; ogni sessione tiene gli ascolti di rete che le vengono dati.
+function sessioneFinta(nome) {
+  const s = { nome, ascolti: {}, protocol: { isProtocolHandled: () => true, handle() {} }, on() {}, cookies: { on() {}, get: async () => [] } };
+  s.webRequest = new Proxy({}, { get: (_t, k) => (fn) => { s.ascolti[k] = fn; } });
+  s.setPermissionRequestHandler = (fn) => { s.permessi = fn; };
+  s.setPermissionCheckHandler = () => {};
+  s.setDisplayMediaRequestHandler = () => {};
+  return s;
+}
+function finto({ pronta = true } = {}) {
+  const app = new EventEmitter();
+  let risolvi;
+  const ready = new Promise((r) => { risolvi = r; });
+  app.isReady = () => pronta;
+  app.whenReady = () => (pronta ? Promise.resolve() : ready);
+  app.getPath = () => ROOT;
+  const cache = new Map();
+  const defaultSession = sessioneFinta('default');
+  const fromPartition = (nome) => {
+    if (cache.has(nome)) return cache.get(nome);
+    const s = sessioneFinta(nome);
+    cache.set(nome, s);
+    app.emit('session-created', s);
+    return s;
+  };
+  const diventaPronta = () => { pronta = true; risolvi(); };
+  return { app, defaultSession, fromPartition, diventaPronta, session: { defaultSession, fromPartition } };
+}
+
+const { creaNascita } = require(join(ROOT, 'src', 'main', 'services', 'sessioni.js'));
+
+test('ogni partizione creata riceve tutte le protezioni, una volta sola', () => {
+  const e = finto();
+  const n = creaNascita({ app: e.app, sessioneDefault: () => e.defaultSession });
+  const visti = [];
+  n.allaNascita('cookie', (s) => visti.push(`cookie:${s.nome}`));
+  n.allaNascita('permessi', (s) => visti.push(`permessi:${s.nome}`));
+  const incognito = e.fromPartition('filo-incognito-1');
+  e.fromPartition('proxy:7');
+  e.fromPartition('filo-priv-example.com');
+  e.fromPartition('filo-incognito-1');
+  e.app.emit('session-created', incognito);
+  assert.deepEqual(visti.sort(), [
+    'cookie:default', 'cookie:filo-incognito-1', 'cookie:filo-priv-example.com', 'cookie:proxy:7',
+    'permessi:default', 'permessi:filo-incognito-1', 'permessi:filo-priv-example.com', 'permessi:proxy:7',
+  ].sort());
+  assert.equal(n.nate().length, 4);
+});
+
+test('una protezione registrata dopo arriva anche alle sessioni già nate', () => {
+  const e = finto();
+  const n = creaNascita({ app: e.app, sessioneDefault: () => e.defaultSession });
+  n.installa();
+  e.fromPartition('filo-incognito-2');
+  const visti = [];
+  n.allaNascita('tardiva', (s) => visti.push(s.nome));
+  e.fromPartition('proxy:9');
+  assert.deepEqual(visti, ['default', 'filo-incognito-2', 'proxy:9']);
+});
+
+test('la sessione di default passa dal punto di nascita anche se l\'app non è ancora pronta', async () => {
+  const e = finto({ pronta: false });
+  const n = creaNascita({ app: e.app, sessioneDefault: () => e.defaultSession });
+  const visti = [];
+  n.allaNascita('cookie', (s) => visti.push(s.nome));
+  assert.deepEqual(visti, []);
+  e.diventaPronta();
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(visti, ['default']);
+});
+
+test('una protezione che fallisce non lascia scoperte le altre', () => {
+  const e = finto();
+  const n = creaNascita({ app: e.app, sessioneDefault: () => e.defaultSession });
+  const visti = [];
+  const errore = console.error;
+  console.error = () => {};
+  try {
+    n.allaNascita('rotta', () => { throw new Error('boom'); });
+    n.allaNascita('cookie', (s) => visti.push(s.nome));
+    e.fromPartition('proxy:1');
+  } finally { console.error = errore; }
+  assert.deepEqual(visti, ['default', 'proxy:1']);
+});
+
+test('servizio e incognito: il marchio è già lì quando le protezioni la leggono, e non si cambia dopo', () => {
+  const e = finto();
+  const n = creaNascita({ app: e.app, sessioneDefault: () => e.defaultSession });
+  const visti = [];
+  const tipo = (s) => (n.eDiServizio(s) ? 'servizio' : n.eDiIncognito(s) ? 'incognito' : 'utente');
+  n.allaNascita('cookie', (s) => visti.push(`${s.nome}:${tipo(s)}`));
+  const detonazione = n.diServizio(() => e.fromPartition('filo-detonate-1'));
+  const inc = n.diIncognito(() => e.fromPartition('filo-incognito-3'));
+  e.fromPartition('proxy:2');
+  assert.deepEqual(visti, ['default:utente', 'filo-detonate-1:servizio', 'filo-incognito-3:incognito', 'proxy:2:utente']);
+  assert.equal(n.eNata(detonazione), true);
+  assert.equal(n.eDiIncognito(inc), true);
+  assert.equal(n.eDiServizio(n.diServizio(() => e.fromPartition('proxy:2'))), false);
+  assert.equal(n.eDiIncognito(n.diIncognito(() => e.fromPartition('proxy:2'))), false);
+});
+
+// ─── cookies.js vero, sul finto Electron ─────────────────────────────────
+
+const E = finto();
+const caricaOriginale = Module._load;
+Module._load = function (request, parent, isMain) {
+  if (request === 'electron') return { app: E.app, session: E.session, protocol: { handle() {} }, net: {}, BrowserWindow: { getAllWindows: () => [] }, webContents: { getAllWebContents: () => [] } };
+  return caricaOriginale.call(this, request, parent, isMain);
+};
+const Sessioni = require(join(ROOT, 'src', 'main', 'services', 'sessioni.js'));
+Sessioni.installa();
+const Cookies = require(join(ROOT, 'src', 'main', 'services', 'cookies.js'));
+
+function gpc(ses, url = 'https://example.com/') {
+  let h = null;
+  ses.ascolti.onBeforeSendHeaders({ url, requestHeaders: {}, resourceType: 'mainFrame' }, (r) => { h = r.requestHeaders; });
+  return h && h['Sec-GPC'] === '1';
+}
+function bloccato(ses, url = 'https://www.google-analytics.com/collect', resourceType = 'script') {
+  let r = null;
+  ses.ascolti.onBeforeRequest({ url, resourceType }, (x) => { r = x; });
+  return !!(r && r.cancel);
+}
+const impostazioni = (mode) => ({ security: { cookies: { mode, trustedSites: [] } } });
+
+test('incognito, proxy e jar per sito nascono con GPC e tracker bloccati; Manuale li spegne anche già aperti', () => {
+  Cookies.configureFromSettings(impostazioni('default'));
+  const inc = Sessioni.diIncognito(() => E.fromPartition('filo-incognito-u1'));
+  const proxy = E.fromPartition('proxy:u1');
+  for (const s of [E.defaultSession, inc, proxy]) {
+    assert.equal(gpc(s), true, `${s.nome}: niente Sec-GPC`);
+    assert.equal(bloccato(s), true, `${s.nome}: tracker non bloccato`);
+    assert.equal(Cookies.gpcPerPagina(s, 'https://example.com/'), true, `${s.nome}: la proprietà non segue l'header`);
+  }
+  Cookies.configureFromSettings(impostazioni('manual'));
+  for (const s of [E.defaultSession, inc, proxy]) {
+    assert.equal(gpc(s), false, `${s.nome}: in Manuale il GPC resta`);
+    assert.equal(bloccato(s), false, `${s.nome}: in Manuale il tracker resta bloccato`);
+  }
+  Cookies.configureFromSettings(impostazioni('default'));
+  for (const s of [E.defaultSession, inc, proxy]) assert.equal(gpc(s), true, `${s.nome}: tornando ad Automatico il GPC non torna`);
+});
+
+test('l\'incognito segue le impostazioni cambiate da lui, il profilo normale le sue (#754)', () => {
+  Cookies.configureFromSettings(impostazioni('default'));
+  const inc = Sessioni.diIncognito(() => E.fromPartition('filo-incognito-u2'));
+  const storage = require(join(ROOT, 'src', 'main', 'shim', 'storage.js'));
+  const prima = storage.inIncognito;
+  storage.inIncognito = () => true;
+  try { Cookies.configureFromSettings(impostazioni('manual')); } finally { storage.inIncognito = prima; }
+  assert.equal(gpc(inc), false, 'l\'incognito in Manuale manda ancora il GPC');
+  assert.equal(gpc(E.defaultSession), true, 'il Manuale dell\'incognito ha spento il profilo normale');
+  Cookies.resetIncognito();
+  assert.equal(gpc(inc), true);
+});
+
+test('la finestra nascosta dei link sospetti segue i redirect anche attraverso un tracker, le risorse no', () => {
+  Cookies.configureFromSettings(impostazioni('default'));
+  const det = Sessioni.diServizio(() => E.fromPartition('filo-detonate-u1-0'));
+  assert.equal(gpc(det), true);
+  assert.equal(bloccato(det, 'https://ad.doubleclick.net/clk?x=1', 'mainFrame'), false, 'la navigazione della finestra si ferma');
+  assert.equal(bloccato(det, 'https://www.google-analytics.com/collect', 'script'), true, 'la risorsa del tracker passa');
+  assert.equal(bloccato(E.defaultSession, 'https://ad.doubleclick.net/clk?x=1', 'mainFrame'), true);
+});
+
+test('#777: in incognito con Privacy massima ogni sito ha il suo jar, della sola finestra, sempre effimero', () => {
+  const inc = (url, finestra, trusted = []) => Cookies.partitionForTab(url, { mode: 'privacy', incognito: true, finestra, trusted }).partition;
+  const a = inc('https://a.example/x', 'filo-incognito-f1');
+  const b = inc('https://www.b.example/', 'filo-incognito-f1');
+  assert.ok(a && b && a !== b, 'A e B stanno nello stesso jar');
+  assert.equal(inc('https://sub.a.example/', 'filo-incognito-f1'), a, 'lo stesso sito cambia jar');
+  assert.notEqual(inc('https://a.example/', 'filo-incognito-f2'), a, 'due finestre incognito condividono il jar di A');
+  const normale = Cookies.partitionForTab('https://a.example/', { mode: 'privacy', incognito: false, trusted: [] }).partition;
+  assert.notEqual(a, normale, 'l\'incognito usa il jar della finestra normale');
+  assert.ok(a.startsWith('filo-incognito-f1-priv-'), a);
+  const fidato = inc('https://a.example/', 'filo-incognito-f1', ['a.example']);
+  assert.equal(fidato, a, 'in incognito un fidato resta effimero');
+  assert.ok(!/^persist:/.test(fidato));
+  // I domini di Google stanno insieme come nelle finestre normali (#1123).
+  assert.equal(inc('https://www.youtube.com/', 'filo-incognito-f1'), inc('https://mail.google.com/', 'filo-incognito-f1'));
+  // La sessione del jar nasce marcata incognito: segue le impostazioni dell'incognito.
+  assert.equal(Sessioni.eDiIncognito(E.fromPartition(a)), true);
+  // Fuori da Privacy l'incognito resta com'è: la finestra tiene tutti i siti.
+  assert.equal(Cookies.partitionForTab('https://a.example/', { mode: 'default', incognito: true, finestra: 'filo-incognito-f1' }).partition, null);
+  assert.equal(Cookies.partitionForTab('filo://newtab/', { mode: 'privacy', incognito: true, finestra: 'filo-incognito-f1' }).partition, null);
+});
+
+// ─── sentinelle sul codice ───────────────────────────────────────────────
+
+function sorgenti(dir) {
+  const out = [];
+  for (const nome of readdirSync(dir)) {
+    const p = join(dir, nome);
+    if (statSync(p).isDirectory()) out.push(...sorgenti(p));
+    else if (nome.endsWith('.js')) out.push(p);
+  }
+  return out;
+}
+const MAIN = sorgenti(join(ROOT, 'src', 'main')).map((p) => ({
+  rel: relative(ROOT, p).split('\\').join('/'),
+  testo: readFileSync(p, 'utf8'),
+}));
+const file = (rel) => MAIN.find((f) => f.rel === rel).testo;
+
+test('GPC e blocchi si accendono solo dal punto di nascita, non da chi crea la sessione', () => {
+  const fuori = MAIN.filter((f) => f.rel !== 'src/main/services/cookies.js'
+    && /\b(applyGpc|applyTrackerBlocking|ensureHeaderHook|ensureRequestHook|coverAdblock)\s*\(/.test(f.testo));
+  assert.deepEqual(fuori.map((f) => f.rel), [],
+    'accendere la protezione a mano su una sessione vuol dire che le altre possono nascere senza: registrala con Sessioni.allaNascita');
+  const cookies = file('src/main/services/cookies.js');
+  assert.match(cookies, /Sessioni\.allaNascita\('cookie', proteggi\)/);
+  assert.match(cookies, /for \(const ses of Sessioni\.nate\(\)\) proteggi\(ses\)/, 'il cambio di modalità deve riallineare ogni sessione nata');
+});
+
+test('ogni gestore dei permessi si installa dal punto di nascita', () => {
+  const chiamano = MAIN.filter((f) => /\b(installaPermessi|Permessi\.installa|negaTutto)\s*\(/.test(f.testo)).map((f) => f.rel).sort();
+  assert.deepEqual(chiamano, ['src/main/services/permessiPagine.js', 'src/main/tabs.js']);
+  assert.match(file('src/main/tabs.js'), /Sessioni\.allaNascita\('permessi', installaPermessi\)/);
+  assert.equal((file('src/main/tabs.js').match(/installaPermessi\(/g) || []).length, 1, 'installaPermessi chiamato a mano su una sessione');
+  assert.match(file('src/main/services/permessiPagine.js'), /Sessioni\.allaNascita\('permessi di servizio'/);
+});
+
+test('ogni partizione di incognito nasce marcata, e solo il controllo profondo crea sessioni di servizio', () => {
+  for (const f of MAIN) {
+    if (!/fromPartition\(/.test(f.testo)) continue;
+    for (const riga of f.testo.split('\n')) {
+      if (/'filo-incognito-'|-priv-\$\{/.test(riga) && /fromPartition\(partition\)/.test(riga)) {
+        assert.match(riga, /diIncognito\(/, `${f.rel}: partizione incognito senza marchio: ${riga.trim()}`);
+      }
+    }
+  }
+  assert.match(file('src/main/window.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\)\)/);
+  assert.match(file('src/main/services/cookies.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\)\)/);
+  assert.match(file('src/main/tabs.js'), /this\.incognito \? Sessioni\.diIncognito\(crea\)/, 'il proxy di una finestra incognito segue il profilo normale');
+  const usano = MAIN.filter((f) => f.rel !== 'src/main/services/sessioni.js' && /diServizio\s*\(/.test(f.testo)).map((f) => f.rel);
+  assert.deepEqual(usano, ['src/main/services/safebrowse/sandbox.js'], 'una sessione di servizio è una scelta: va motivata e aggiunta qui');
+});
+
+test('il punto di nascita è installato prima di ogni sessione, e GPC non torna al dom-ready', () => {
+  const main = file('src/main/main.js');
+  const installa = main.indexOf("require('./services/sessioni').installa()");
+  assert.ok(installa > 0, 'main.js non installa il punto di nascita');
+  assert.ok(installa < main.indexOf('whenReady'), 'il punto di nascita va installato prima di whenReady');
+  assert.doesNotMatch(file('src/main/tabs.js'), /globalPrivacyControl/, 'GPC al dom-ready arriva tardi e solo nel frame principale');
+  const preload = readFileSync(join(ROOT, 'src', 'preload', 'page-preload.js'), 'utf8');
+  assert.match(preload, /buildGpcCorpo\(\)/, 'il preload non porta più GPC nel preambolo');
+});
