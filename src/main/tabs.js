@@ -4662,7 +4662,7 @@ class TabManager {
         return;
       }
       if (event.isMainFrame === false) return;
-      if (this._maybeBlockNavigation(origine, url)) ferma(event);
+      if (this._maybeBlockNavigation(origine, url)) ferma(event, true);
     });
     pwc.setWindowOpenHandler(({ url, referrer, features }) => {
       if (isWebUnsafeNav(url) || navigazioneVersoFilo(url, { finestrella: true })) {
