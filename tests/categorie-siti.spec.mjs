@@ -50,10 +50,10 @@ async function seguiHost(app, host) {
 }
 
 const pagineNelFilo = (app) => app.evaluate(async () => (await globalThis.SN_IL_FILO.pagine()).map((p) => p.url || ''));
-const finestraCon = (app, testo) => app.windows().find((w) => { try { return w.url().startsWith('http'); } catch (_) { return false; } })
-  && Promise.all(app.windows().map(async (w) => {
-    try { return (await w.evaluate((t) => document.body && document.body.innerText.includes(t), testo)) ? w : null; } catch (_) { return null; }
-  })).then((l) => l.find(Boolean) || null);
+// La finestra o scheda che mostra `testo`: il contenuto si legge davvero, non solo l'indirizzo.
+const finestraCon = (app, testo) => Promise.all(app.windows().map(async (w) => {
+  try { return (await w.evaluate((t) => !!document.body && document.body.innerText.includes(t), testo)) ? w : null; } catch (_) { return null; }
+})).then((l) => l.find(Boolean) || null);
 
 test('#984: un popup verso un sito di una categoria bloccata si ferma col messaggio, «Apri comunque» lo carica, e il filo non lo vede', async ({ app, shell, rete, avvisi }) => {
   test.setTimeout(60_000);
