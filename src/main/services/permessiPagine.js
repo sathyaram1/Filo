@@ -467,6 +467,7 @@ function gestoPerLaNavigazione(wc) {
   const t = (wc && wc._filoGestoNavigazione) || 0;
   if (!t || Date.now() - t >= GESTO_MS) return false;
   wc._filoGestoNavigazione = 0;
+  wc._filoGestoEreditatoAlle = 0;
   return true;
 }
 
