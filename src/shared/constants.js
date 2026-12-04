@@ -3742,6 +3742,7 @@
     minutiFraDownload,
     nomeRitmoDownload,
     minutiDaTesto,
+    durataDaTesto,
     testoLeggibile,
     LESSON_MAX,
     memoriaImbustata,
