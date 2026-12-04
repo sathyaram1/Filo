@@ -30,10 +30,13 @@ const scheda = (app) => app.evaluate(({ BrowserWindow }) => {
   return tm.activeId;
 });
 
-// Il modello registra il testo che riceve: la risposta è finta, nessuna rete.
+// Il modello registra il testo che riceve: la risposta è finta, nessuna rete. Senza la spiegazione preparata alla
+// selezione, che manderebbe da sé ogni testo scelto: qui conta solo quello che manda la scorciatoia.
 async function modelloCheRegistra(app) {
   await app.evaluate(async () => {
-    await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: 'k-test' }, modelRegistry: globalThis.SN_TEST_MODELS.registry });
+    await globalThis.SN_STORAGE.updateSettings({
+      apiKeys: { openrouter: 'k-test' }, modelRegistry: globalThis.SN_TEST_MODELS.registry, spiegaAnticipata: { enabled: false },
+    });
     globalThis.__testiAlModello = [];
     const P = globalThis.SN_PROVIDERS;
     const risposta = (attempts) => ({
