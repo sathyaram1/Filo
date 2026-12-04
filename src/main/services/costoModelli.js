@@ -164,7 +164,7 @@ async function verificaCambio({ action, actions, refs, diSerie, nome } = {}, { D
   try { settings = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
   let d = {};
   try { d = (Defaults && Defaults.get()) || {}; } catch (_) { d = {}; }
-  const predefiniti = C.doveModelloScelto(settings) === 'modelliScelti';
+  const predefiniti = globalThis.SN_PREF.doveModelloScelto(settings) === 'modelliScelti';
   const azioni = Array.isArray(actions) && actions.length ? actions : [action];
   let inUso = null;
   try { inUso = await require('./impostazioniEffettive').modelliInUso(); } catch (_) {}
