@@ -229,7 +229,7 @@ test('#866.1 #825.1 la pagina Sicurezza conta pagine e schede chiuse, e «Svuota
     expect(cookie).toContain('resta');
     // Anche a parole: la stessa porta.
     const chiesta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'SVUOTA_CACHE' }, { confirmed: true, richiesta: 'svuota la cache' }));
-    expect(chiesta.executed).toBe(true);
+    expect(chiesta.executed, JSON.stringify(chiesta)).toBe(true);
   } finally {
     await rete.chiudi();
   }
