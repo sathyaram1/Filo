@@ -213,7 +213,8 @@
   }
 
   // Coi crediti un modello fuori dalla loro regola non parte (#830.3): la stessa regola della chiamata e dell'avviso di voce
-  // e dettatura. Il catalogo dei pesi aperti arriva nel contesto (`catalogoPesi`), così la pagina giudica come il main.
+  // e dettatura. Dal contesto il catalogo dei pesi aperti (`catalogoPesi`) e i pesi del registro condiviso
+  // (`pesiCondivisi`): una dichiarazione della voce vale solo se lui la conferma, come in registroConPesiCondivisi.
   let catalogoVisto = null;
   function creditiNonPagano(entry, c) {
     const C = global.SN_CONST;
@@ -222,7 +223,10 @@
       C.registraCatalogoPesi(c.catalogoPesi);
       catalogoVisto = c.catalogoPesi;
     }
-    return !C.creditsAllowModel(entry.model, entry.weights);
+    const id = typeof C.idDiCatalogo === 'function' ? C.idDiCatalogo(entry.model) : entry.model;
+    const condivisi = c.pesiCondivisi || {};
+    const pesi = entry.weights != null && condivisi[id] === entry.weights ? entry.weights : undefined;
+    return !C.creditsAllowModel(entry.model, pesi);
   }
 
   // ── La stima ─────────────────────────────────────────────────────────────
