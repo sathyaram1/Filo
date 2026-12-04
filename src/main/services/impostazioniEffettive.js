@@ -356,7 +356,13 @@ async function avvisaSeLaProntezzaCambia() {
 // La configurazione condivisa si ascolta da subito, perché arriva mentre la
 // prima home è già aperta. Il portafoglio chiama da sé: sta sotto, e non può
 // richiedere questo modulo senza chiudere il cerchio.
-try { Defaults.onChanged(() => { avvisaSeLaProntezzaCambia().catch(() => {}); }); } catch (_) {}
+try {
+  Defaults.onChanged(() => {
+    avvisaSeLaProntezzaCambia().catch(() => {});
+    // La pagina Modelli ha già risposto con la copia in memoria: il dato nuovo arriva così (#1094).
+    try { require('./broadcast').broadcastToFiloPages({ type: MSG.DEFAULT_MODELS_CHANGED }); } catch (_) {}
+  });
+} catch (_) {}
 globalThis.SN_PRONTEZZA_CAMBIATA = () => { avvisaSeLaProntezzaCambia().catch(() => {}); };
 
 // `mentreScrive`: la lista dei bloccati arriva a metà riga, e le schede aperte aspettano che stia ferma (#590.2).
