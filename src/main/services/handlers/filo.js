@@ -250,7 +250,7 @@ module.exports = function register(on, ctx) {
   // Lo stato porta schede aperte, notifiche e il messaggio della home con le pagine salvate: a un sito non si dà (#589.12).
   on(MSG.FILO_GET_STATE, async (msg, sender, origin) => {
     if (!isFilo(origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    const { state, stateText } = await FiloState.assemble();
+    const { state, stateText } = await FiloState.assemble({ finestra: winOf(sender)?.id ?? null });
     return { ok: true, state, stateText };
   });
 
