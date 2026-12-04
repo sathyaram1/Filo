@@ -55,7 +55,7 @@
   const TIPI = {
     // I percorsi di navigazione condivisi da altri utenti (#585). Qui
     // l'intestazione è vuota: la scrive per esteso il prompt dell'Aiuto
-    // (`SN_CONST.PROMPTS.helpContext`), che ha spazio per spiegare anche a cosa
+    // (`SN_CONST.PROMPTS.helpDominio`), che ha spazio per spiegare anche a cosa
     // servono e perché vanno verificati nell'outline.
     PERCORSI_CONDIVISI: { intestazione: '' },
 
