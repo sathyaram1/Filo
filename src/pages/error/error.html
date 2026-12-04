@@ -31,7 +31,7 @@
     /* #985 — la pagina coperta mentre Filo la controlla: al posto del globo una rotella, la sola cosa che si muove. */
     .err-controllo .err-icon .err-icon-net { display: none; }
     .err-icon .err-icon-attesa { display: none; }
-    .err-controllo .err-icon .err-icon-attesa { display: block; animation: err-gira calc(1s * var(--sn-motion, 1)) linear infinite; }
+    .err-controllo .err-icon .err-icon-attesa { display: block; animation: err-gira calc(1s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite; }
     @keyframes err-gira { to { transform: rotate(360deg); } }
     .err-wrap h1 { font-size: 20px; margin: 0 0 10px; }
     .err-host {
