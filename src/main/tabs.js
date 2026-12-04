@@ -4620,17 +4620,28 @@ class TabManager {
     } catch (_) { /* policy non supportata in qualche build */ }
     if (origine && origine.siteBlockAllowed && origine._permessoRichieste) {
       const wcId = pwc.id;
-      permessiApriComunque.set(wcId, origine.siteBlockAllowed);
+      const sito = origine.siteBlockAllowed;
+      permessiApriComunque.set(wcId, sito);
       pwc.once('destroyed', () => permessiApriComunque.delete(wcId));
+      // Come nella scheda (#1277.3): fuori dal sito il permesso delle richieste finisce.
+      const lascia = (e, u, _inPagina, principale) => {
+        const url = typeof u === 'string' ? u : (e && e.url) || '';
+        const main = typeof principale === 'boolean' ? principale : !(e && e.isMainFrame === false);
+        const s = main && siteBlockSiteOf(url);
+        if (s && s !== sito) permessiApriComunque.delete(wcId);
+      };
+      pwc.on('did-start-navigation', lascia);
+      pwc.on('did-redirect-navigation', lascia);
     }
     let mostrata = false;
     pwc.on('did-navigate', () => { mostrata = true; });
     const seguita = origine ? this._finestrellaAperta(origine, win) : null;
     if (origine) win.once('closed', () => this._accessoDopoFinestrella(origine, seguita));
-    // Una finestrella fermata prima di mostrare qualcosa resterebbe vuota a schermo.
-    const ferma = (event) => {
+    // Una finestrella fermata prima di mostrare qualcosa resterebbe vuota a schermo; un rimbalzo del server fermato
+    // la lascia su una pagina che ha già passato la mano e non va più avanti (#1277.2): si chiude anche quella.
+    const ferma = (event, rimbalzo = false) => {
       event.preventDefault();
-      if (!mostrata) setImmediate(() => { try { win.close(); } catch (_) {} });
+      if (!mostrata || rimbalzo) setImmediate(() => { try { win.close(); } catch (_) {} });
     };
     pwc.on('will-frame-navigate', (event) => fermaInvitoNelRiquadro(event, { win: this.win, wc: pwc }));
     // Una pagina di Filo qui girerebbe col preload delle pagine web (#1506).
