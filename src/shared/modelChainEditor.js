@@ -393,7 +393,7 @@
 
     render();
     ricontrolla();
-    return { el, avviso, costoAvviso, getValue, conferma, ricontrolla, aggiornaCosti, imposta };
+    return { el, avviso, rifiuto, costoAvviso, getValue, conferma, ricontrolla, aggiornaCosti, imposta };
   }
 
   // Ritorna una mappa { action: chain } per leggere i valori dopo.
