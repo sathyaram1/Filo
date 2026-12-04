@@ -1,0 +1,124 @@
+// L'indice delle schede chiuse riparte da solo (#825.4): dopo un «troppe richieste» riprova con meno chiamate insieme,
+// si rifà quando cambia il modello predefinito, parte anche se la configurazione arriva tardi, e davanti a un errore
+// irrisolvibile si ferma e lo dice una volta. Il fornitore è finto, la coda è quella vera dell'app.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+require('../../src/shared/codaAdattiva.js');
+const { creaIndice } = require('../../src/main/services/indiceArchivio.js');
+
+const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
+async function finché(cond, ms = 5000) {
+  const t0 = Date.now();
+  while (!cond()) {
+    if (Date.now() - t0 > ms) throw new Error('tempo scaduto');
+    await dorme(5);
+  }
+}
+
+function banco({ schede = 300, modello = 'emb-1', risposta = null } = {}) {
+  const voci = Array.from({ length: schede }, (_, i) => ({ id: `s${i}`, title: `Scheda ${i}`, snippet: `testo ${i}` }));
+  const remoto = { modello };
+  const chiamate = [];
+  const avvisi = [];
+  let inVolo = 0;
+  const indice = creaIndice({
+    lista: async () => voci.map((v) => ({ ...v })),
+    aggiorna: async (id, patch) => { Object.assign(voci.find((v) => v.id === id), patch); },
+    impostazioni: async () => ({ modello: remoto.modello }),
+    tentativo: (s) => (s.modello ? { model: s.modello } : null),
+    acceso: () => true,
+    filtro: async () => null,
+    restaQui: () => false,
+    quantizza: (v) => v,
+    coda: globalThis.SN_CODA_ADATTIVA,
+    crediti: (e) => Number(e && e.status) === 402,
+    avvisa: (motivo, err, m) => avvisi.push({ motivo, modello: m }),
+    ripresaPrimaMs: 20,
+    ripresaMaxMs: 80,
+    embed: async (texts, settings) => {
+      const n = chiamate.length;
+      inVolo++;
+      chiamate.push({ t: Date.now(), inVolo, modello: settings.modello });
+      try {
+        await dorme(10);
+        const errore = risposta && risposta(n);
+        if (errore) throw errore;
+        return { vectors: texts.map(() => [1, 2, 3]), model: settings.modello };
+      } finally { inVolo--; }
+    },
+  });
+  const conVettore = (m) => voci.filter((v) => v.embedModel === m && Array.isArray(v.embedding)).length;
+  return { voci, remoto, chiamate, avvisi, indice, conVettore };
+}
+
+const errore = (status, extra = {}) => Object.assign(new Error(`OpenRouter ${status}`), { status, ...extra });
+
+test('300 schede e un «troppe richieste»: alla riprova tutte hanno il vettore, e dopo l\'errore le chiamate insieme sono meno', async () => {
+  const b = banco({ risposta: (n) => (n === 0 ? errore(429, { retryAfterMs: 30 }) : null) });
+  const t0 = Date.now();
+  await b.indice.indicizza();
+  await finché(() => b.conVettore('emb-1') === 300);
+  assert.ok(Date.now() - t0 < 3000, `ci ha messo ${Date.now() - t0} ms`);
+  const prima = b.chiamate.filter((c) => c.t < b.chiamate[0].t + 10);
+  assert.equal(Math.max(...prima.map((c) => c.inVolo)), 4);
+  const dopo = b.chiamate.slice(4);
+  assert.ok(dopo.length >= 2);
+  assert.ok(dopo[0].inVolo <= 2, `in volo alla prima dopo l'errore: ${dopo[0].inVolo}`);
+  assert.ok(Math.max(...dopo.map((c) => c.inVolo)) < 4);
+  assert.deepEqual(b.avvisi, []);
+});
+
+test('il modello predefinito cambia nella configurazione remota: tutte le schede si rifanno col modello nuovo', async () => {
+  const b = banco({ schede: 120 });
+  await b.indice.indicizza();
+  await finché(() => b.conVettore('emb-1') === 120);
+  b.remoto.modello = 'emb-2';
+  await b.indice.cambioConfigurazione(0);
+  await finché(() => b.conVettore('emb-2') === 120);
+  assert.ok(b.chiamate.some((c) => c.modello === 'emb-2'));
+});
+
+test('la configurazione dei modelli arriva dopo l\'avvio: l\'indice parte lo stesso', async () => {
+  const b = banco({ schede: 60, modello: null });
+  b.indice.programma(0);
+  await dorme(40);
+  assert.equal(b.chiamate.length, 0);
+  b.remoto.modello = 'emb-1';
+  await b.indice.cambioConfigurazione(0);
+  await finché(() => b.conVettore('emb-1') === 60);
+});
+
+test('il server giù per un po\': l\'indice riprova con attese che crescono finché le schede hanno tutte il vettore', async () => {
+  const b = banco({ schede: 100, risposta: (n) => (n < 12 ? errore(503) : null) });
+  b.indice.programma(0);
+  await finché(() => b.conVettore('emb-1') === 100);
+  assert.equal(b.indice.stato().ripreseFallite, 0);
+  assert.deepEqual(b.avvisi, []);
+});
+
+test('crediti finiti: niente ciclo, un avviso solo; riparte quando la configurazione cambia', async () => {
+  let crediti = false;
+  const b = banco({ schede: 100, risposta: () => (crediti ? null : errore(402)) });
+  await b.indice.indicizza();
+  await dorme(150);
+  const fatte = b.chiamate.length;
+  assert.ok(fatte <= 4, `chiamate: ${fatte}`);
+  b.indice.programma(0);
+  await dorme(60);
+  assert.equal(b.chiamate.length, fatte, 'fermo: non riprova da solo');
+  assert.deepEqual(b.avvisi, [{ motivo: 'crediti', modello: 'emb-1' }]);
+  crediti = true;
+  await b.indice.cambioConfigurazione(0);
+  await finché(() => b.conVettore('emb-1') === 100);
+});
+
+test('un modello che non esiste più: avviso col suo motivo, una volta', async () => {
+  const b = banco({ schede: 10, risposta: () => errore(404, { message: 'No endpoints found for emb-x' }) });
+  await b.indice.indicizza();
+  await b.indice.indicizza();
+  assert.deepEqual(b.avvisi, [{ motivo: 'modello', modello: 'emb-1' }]);
+});
