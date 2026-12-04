@@ -130,7 +130,7 @@ async function pronti(app, openTab, testServer) {
   // Il primo tocco monta Filo nel riquadro; poi si aspetta che il limite vecchio di mezzo secondo non c'entri.
   await page.frameLocator('#riq').locator('#suo').click();
   await expect.poll(() => frame.evaluate(() => document.documentElement.dataset.filoReady || ''), { timeout: 8000 }).toBe('1');
-  const posti = { nelRiquadro: await centro(page.frameLocator('#riq').locator('#suo')), nellaPagina: await centro(page.locator('#parola')) };
+  const posti = { nelRiquadro: await centro(page.frameLocator('#riq').locator('#sr')), nellaPagina: await centro(page.locator('#sp')) };
   await page.waitForTimeout(700);
   await page.evaluate(() => { window.__tocchi = []; });
   await frame.evaluate(() => { window.__tocchi = []; });
