@@ -140,7 +140,7 @@ test('sessione riaperta con home dietro: si contano quando passano davanti', asy
     await expect(shell.locator('.tab')).toHaveCount(3, { timeout: 8_000 });
     await app.evaluate(({ BrowserWindow }, u) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-      tm.createTab(u);
+      tm.openTab(u);
     }, sito);
     await expect(shell.locator('.tab')).toHaveCount(4, { timeout: 8_000 });
     await pausa(2500);
