@@ -270,6 +270,10 @@
     SAFEBROWSE_JUDGE: 'safebrowse_judge',
     // Classificatore della coda ambigua del rilevamento geo-block.
     GEOBLOCK_CLASSIFY: 'geoblock_classify',
+    // #984 — la categoria di siti scritta a parole che le parole chiave non riconoscono: a quale elenco noto corrisponde.
+    CATEGORIA_SITI: 'categoria_siti',
+    // #985 — una pagina che nessun elenco conosce: da indirizzo e inizio, è di una categoria bloccata?
+    CATEGORIA_PAGINA: 'categoria_pagina',
     // Titolo breve generato all'invio di un feedback.
     FEEDBACK_TITLE: 'feedback_title',
     // L0 (#1403): la rilettura del feedback prima dell'invio, il testo e le immagini (servono modelli che le leggono).
