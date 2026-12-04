@@ -1705,6 +1705,7 @@
         useAdblockLists: !!$('sec-siteblock-lists').checked,
         blacklist: blocco.valid,
         righeScartate: blocco.scartate,
+        categoriePagine: !!$('sec-cat-pagine').checked,
       },
       safeBrowse: {
         enabled: !!$('sec-safebrowse').checked,
