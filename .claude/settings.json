@@ -5,5 +5,9 @@
       "Bash(git rebase:*)",
       "Bash(git merge:*)"
     ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "node scripts/statusline.mjs"
   }
 }
