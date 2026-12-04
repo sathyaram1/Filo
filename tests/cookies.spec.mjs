@@ -278,10 +278,14 @@ test('privacy: siti diversi ottengono partizioni effimere isolate', async ({ app
   // Effimera: niente prefisso persist: → non sopravvive alla sessione.
   expect(res.a.startsWith('filo-priv-')).toBe(true);
   expect(res.a.startsWith('persist:')).toBe(false);
-  // Pagine interne, incognito e modalità non-privacy NON ricevono partizione per-sito.
+  // Pagine interne e modalità non-privacy NON ricevono partizione per-sito, nemmeno in incognito.
   expect(res.internal).toBeFalsy();
-  expect(res.incog).toBeFalsy();
   expect(res.def).toBeFalsy();
+  expect(res.incogDef).toBeFalsy();
+  // In incognito con Privacy massima ogni sito ha il suo jar, della sola finestra (#777), mai quello normale.
+  expect(res.incog).toMatch(/^filo-incognito-x-priv-/);
+  expect(res.incog).not.toBe(res.incogB);
+  expect(res.incog).not.toBe(res.a);
 });
 
 test('privacy: i siti fidati ottengono una partizione isolata ma PERSISTENTE', async ({ app }) => {
