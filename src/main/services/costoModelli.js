@@ -159,26 +159,33 @@ async function verificaCambio({ action, refs } = {}, { Defaults } = {}) {
   const Caps = globalThis.SN_MODEL_CAPS;
   let settings = {};
   try { settings = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
-  if (settings.useDefaultModels !== false) {
-    return {
-      rifiuto: 'stai usando i modelli predefiniti, e con loro il modello di ogni funzione lo sceglie Filo',
-      perModello: 'Dillo all\'utente: per scegliere lui il modello di una funzione serve spegnere «Usa modelli predefiniti» in Opzioni → Modelli e tenere lì i suoi modelli. Non spegnerlo tu se non te lo chiede.',
-    };
+  // Coi modelli predefiniti cambia solo questa funzione, sopra di loro (#1346): i nomi sono quelli del registro predefinito.
+  const predefiniti = settings.useDefaultModels !== false;
+  let d = {};
+  if (predefiniti) {
+    try { if (Defaults) { await (Defaults.getSubito || Defaults.refreshIfStale)().catch(() => {}); d = Defaults.get() || {}; } } catch (_) { d = {}; }
   }
-  const registry = settings.modelRegistry || {};
+  const registry = (predefiniti ? d.modelRegistry : settings.modelRegistry) || {};
+  const adesso = predefiniti
+    ? C.parseModelRefs(C.effectiveModels(d.models, settings.modelliScelti, registry)[action] || '')[0]
+    : C.parseModelRefs((settings.models || {})[action] || '')[0];
   const lista = (Array.isArray(refs) ? refs : []).map((r) => String(r || '').trim()).filter(Boolean);
+  if (predefiniti && !lista.length) {
+    const scelta = String(((settings.modelliScelti || {})[action]) || '').trim();
+    if (!scelta) return { rifiuto: 'questa funzione usa già il modello predefinito' };
+    return { costo: '' };
+  }
   const ignoti = lista.filter((r) => !S.voceDi(r, registry));
   if (ignoti.length) {
     const nomi = Object.keys(registry);
+    const dove = predefiniti ? 'fra i modelli predefiniti' : 'fra i tuoi modelli';
     return {
-      rifiuto: `${ignoti.map((r) => `«${r}»`).join(', ')} non ${ignoti.length > 1 ? 'sono fra i tuoi modelli' : 'è fra i tuoi modelli'}`,
+      rifiuto: `${ignoti.map((r) => `«${r}»`).join(', ')} non ${ignoti.length > 1 ? 'sono' : 'è'} ${dove}`,
       perModello: `I modelli del registro sono: ${nomi.length ? nomi.join(', ') : 'nessuno'}. Usa uno di questi, o un id di OpenRouter (con «/»), se è chiaro quale vuole l'utente; altrimenti chiediglielo.`,
     };
   }
   for (const r of lista) {
-    const voce = S.voceDi(r, registry);
-    const meta = registry[r] && C.entryModalities ? C.entryModalities(registry[r], r) : null;
-    const ok = Caps ? Caps.modelMatchesAction(voce.provider, voce.model, action, meta || undefined) : { ok: true };
+    const ok = Caps && Caps.verdettoRiferimento ? Caps.verdettoRiferimento(r, action, registry, C.entryModalities) : { ok: true };
     if (ok && ok.ok === false) return { rifiuto: `«${r}» non va bene per questa funzione: ${ok.reason || 'non sa fare quello che serve'}` };
   }
   const ctx = await Promise.race([
@@ -186,7 +193,9 @@ async function verificaCambio({ action, refs } = {}, { Defaults } = {}) {
     new Promise((res) => { const t = setTimeout(() => res(null), ATTESA_CHAT_MS); if (t.unref) t.unref(); }),
   ]);
   // Il listino in ritardo non è un costo zero: si dice, come la riga delle Opzioni, e lo scaricamento resta in volo.
-  return { costo: ctx ? fraseCosto(action, lista, registry, ctx) : LISTINO_IN_RITARDO };
+  if (!ctx) return { costo: LISTINO_IN_RITARDO };
+  const paragone = S.confronto(action, { ref: lista[0], registry }, adesso ? { ref: adesso, registry } : null, ctx);
+  return { costo: [paragone, fraseCosto(action, lista, registry, ctx)].filter(Boolean).join(' ') };
 }
 const LISTINO_IN_RITARDO = 'Il listino di OpenRouter non è arrivato in tempo: Filo non stima il costo senza. Lo trovi in Opzioni, accanto al modello.';
 
