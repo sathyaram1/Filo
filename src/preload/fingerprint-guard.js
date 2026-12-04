@@ -1,6 +1,6 @@
 // Sorgente del preambolo che il page-preload inietta nel main world prima degli script della pagina: oggi la guardia
-// anti-fingerprint, una parte fra quelle che il preambolo porta in ogni finestra della stessa origine (#798; #753 ci
-// aggiunge GPC). Non legge mai il master secret: riceve solo il seed per sito (HMAC in main).
+// anti-fingerprint, una parte fra quelle che il preambolo porta in ogni finestra della stessa origine (#798; GPC sta in
+// preload/gpc.js). Non legge mai il master secret: riceve solo il seed per sito (HMAC in main).
 
 // La guardia: rumore legato alla posizione del pixel nell'immagine, stesso pixel stesso rumore da ogni porta.
 // La parte che aggiunge a `parti` la monta nella finestra che riceve, sulle copie native di quella finestra.
