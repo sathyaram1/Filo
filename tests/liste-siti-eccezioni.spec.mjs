@@ -136,7 +136,7 @@ test('#1276.1: la pubblicità consentita dal tasto destro passa su quel sito e n
   const su = rete.pagina('sito.test', '/', `<h1 id="t">SITO</h1>${annuncio(1)}`);
   const altrove = rete.pagina('articolo.test', '/', `<h1>ARTICOLO</h1>${annuncio(2)}`);
   await apri(app, shell, su);
-  const tab = paginaSu(app, su);
+  const tab = await paginaSu(app, su);
   await tab.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   expect(rete.colpi('tracker.test', '/a1.png')).toBe(0);
   await tab.locator('#t').click({ button: 'right' });
