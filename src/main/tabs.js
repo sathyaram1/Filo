@@ -1473,6 +1473,7 @@ class TabManager {
   // Quello che ogni chiusura chiesta fa a una scheda prima di toglierla dall'elenco.
   _smontaScheda(tab, { daSola = false, motivo = '' } = {}) {
     const id = tab.id;
+    this._recentiSenza(id);
     Strade.misura('chiusa', this, tab);
     this._avvisaSorvegliante(tab, 'chiusa');
     ContatoriHomePagina.misura('proposteVia', tab._proposte);
