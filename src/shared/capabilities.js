@@ -718,7 +718,7 @@
     },
     {
       id: 'own-key-all-providers', title: 'Fornitori esclusi con la tua chiave', category: 'settings',
-      desc: 'Con una tua chiave OpenRouter, messa nella pagina Crediti, nelle Opzioni compare l’interruttore «Con la mia chiave, usa anche i fornitori esclusi», spento di serie. Acceso, le richieste pagate con la tua chiave partono senza la lista dei fornitori che Filo esclude coi suoi crediti. Così funzionano anche modelli come Gemini o Grok, che servono solo i loro produttori. Filo continua a registrare chi ha servito ogni risposta, senza segnalarlo come errore.',
+      desc: 'Con una tua chiave OpenRouter, messa nella pagina Crediti, nelle Opzioni compare l’interruttore «Con la mia chiave, usa anche i fornitori esclusi», spento di serie. Acceso, le richieste pagate con la tua chiave possono andare anche ai fornitori che Filo esclude perché producono modelli. Così funzionano anche modelli come Gemini o Grok, che servono solo i loro produttori. Filo continua a registrare chi ha servito ogni risposta, senza segnalarlo come errore.',
       invoke: 'Opzioni → «Con la mia chiave, usa anche i fornitori esclusi», oppure chiedendolo a Filo ("con la mia chiave usa anche i fornitori esclusi").',
       doesNot: 'Senza una tua chiave non compare e non ha effetto, e Filo dalla chat non lo accende. Se OpenRouter rifiuta la tua chiave e Filo passa ai suoi crediti, l’esclusione torna a valere per intero. Non tocca «Solo modelli a pesi aperti», che vale comunque.',
     },
