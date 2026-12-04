@@ -619,6 +619,7 @@ module.exports = {
   segreti,
   signIn,
   lasciaStare,
+  tornaAllaScheda,
   signOut,
   getIdToken,
   getUid,
