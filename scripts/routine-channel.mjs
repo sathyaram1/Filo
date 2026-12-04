@@ -1251,6 +1251,8 @@ export async function deliver(t, intent, data, opts) {
     ...(sospesa === 'ignoto' && esitoDaAspettare(status, body) !== 'ignoto' ? { ultimaNonDice: true } : {}),
     // Il no arrivato dopo, che chi lo legge giudica da sé (la presa in carico di dispatch).
     ...(sospesa === 'ignoto' && risposta === 'refused' ? { ultimoNo: true } : {}),
+    // Dentro l'esito perso, il no di adesso intero: anche quello si giudica (#2810.3).
+    ...(sospesa === 'ignoto' && esitoPersoSulServer(body) ? { noDentro: noDentroLEsitoPerso(body) } : {}),
     // Già il rilancio, o il server che l'ha vista partire senza esito: un altro lancio darebbe lo stesso.
     ...(sospesa === 'ignoto' && (ignotaPrima || esitoPersoSulServer(body)) ? { daFermare: true } : {}),
     ...(sospesa ? { attesaS: Math.round(aspettatoMs / 1000) } : {}),
