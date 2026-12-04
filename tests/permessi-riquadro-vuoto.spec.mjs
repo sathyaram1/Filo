@@ -227,7 +227,7 @@ test('dalla finestra Picture-in-Picture di documento lo schermo alla vecchia por
   test.setTimeout(120_000);
   const p = await apri();
   await p.locator('#nota').fill('appunti da non perdere');
-  // Sullo schermo virtuale del contenitore la finestra a volte non si apre affatto: lì la prova non può dire niente.
+  // Sullo schermo virtuale del contenitore delle routine la finestra non si apre: lì la prova si salta, e lo dice.
   const pip = `await documentPictureInPicture.requestWindow({ width: 200, height: 200 }); m('finestra')`;
   for (const [chiamata, codice] of Object.entries(CHIAMATE)) {
     esiti.length = 0;
