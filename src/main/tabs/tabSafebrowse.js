@@ -407,6 +407,15 @@ const safebrowseMethods = {
     };
     const procedi = scelta === 'procedi' && a.level === 'pericoloso' && String(dati.testo || '').trim().toLowerCase() === 'confermo';
     const continua = scelta === 'continua' && a.level === 'sospetto';
+    if (continua && a.prima.attesa) {
+      // L'età del dominio è in arrivo (#814.13): se alza l'avviso a «pericoloso», «Continua» non apre.
+      a.prima.attesa.then(() => {
+        if (tab.sbAvviso !== a) return;
+        this._sbSceltaPrima(tab, a, scelta, dati);
+        if (tab._sbSoloAvviso && !tab.sbAvviso) this._dropTab(tab);
+      });
+      return;
+    }
     if (procedi || continua) {
       via();
       let chiave = null;
@@ -414,7 +423,7 @@ const safebrowseMethods = {
       const segna = (t) => {
         if (!t || !chiave) return;
         this._sbState(t);
-        (procedi ? t.sbBypass : t.sbDismissed).add(chiave);
+        chiudi(procedi ? t.sbBypass : t.sbDismissed, chiave, a.segnali);
       };
       // «Continua» sul link vale quanto quello sulla pagina (#967): il sito d'arrivo entra fra quelli fidati.
       if (continua && chiave && !a.diPagina) this._sbFidati(chiave);
