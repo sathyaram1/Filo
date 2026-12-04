@@ -6,6 +6,7 @@ const ProxyTab = require('../services/proxyTab');
 const GeoBlock = require('../services/geoBlock');
 const GeoBlockRules = require('../services/geoBlockRules');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
+const TestoPagina = require('./testoPagina');
 
 const geoBlockMethods = {
   // Qui solo rilevamento, segnale interno e azione (#151). Un segnale solo per navigazione:
