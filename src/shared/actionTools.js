@@ -380,7 +380,7 @@
     },
     REGISTRA_SCHERMO: {
       via: ['computer', 'registra'],
-      description: 'registra schermo, microfono e telecamera (lo schermo lo sceglie l\'utente); ferma: la ferma, e l\'utente sceglie cosa tenere. Resta sul computer.',
+      description: 'registra schermo, microfono e telecamera; ferma: la ferma.',
       properties: { ferma: B() }, required: [],
     },
 
