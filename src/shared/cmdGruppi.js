@@ -100,8 +100,9 @@
   const INCREMENTA_RE = /^\$([A-Za-z_]\w*)\s*(?:\+\+|--)/;
   const ASSEGNAZIONI_RE = /\$([A-Za-z_]\w*)\s*(?:[-+*/%]?=(?!=)|\+\+|--)|\bforeach\s*\(\s*\$([A-Za-z_]\w*)|\[ref\]\s*\$([A-Za-z_]\w*)/gi;
   const IMPOSTA_VARIABILI_RE = new RegExp(String.raw`${PS_PARAMETRO_VARIABILE}(?=$|[\s:;|,)}])`, 'i');
-  // Le forme che legge solo `smonta`: un'istruzione che comincia con un valore, `foreach (`, `ForEach-Object {`.
-  const COMPOSTE_RE = /(?:^|[;|]|&&)\s*(?:['"]|-?\d|\$[A-Za-z_])|\bforeach\s*\(|(?:^|[\s|])(?:foreach-object|foreach|%)\s*\{/i;
+  // Le forme che legge solo `smonta`: un'istruzione che comincia con un valore, `foreach (`, `try {`,
+  // `ForEach-Object {` (anche dopo -Process).
+  const COMPOSTE_RE = /(?:^|[;|]|&&)\s*(?:['"]|-?\d|\$[A-Za-z_])|\bforeach\s*\(|(?:^|[;|]|&&)\s*try\s*\{|(?:^|[\s|])(?:foreach-object|foreach|%)\s+(?:-pr\w*\s*)?\{/i;
   const TESTA_VALORE_RE = /^(?:['"]|-?\d|\$[A-Za-z_])/;
   const UN_LETTERALE_RE = new RegExp(`^(?:${LETTERALE})$`, 'i');
 
