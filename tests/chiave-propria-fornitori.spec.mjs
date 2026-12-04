@@ -1,6 +1,6 @@
 // #962 — con una chiave OpenRouter propria, «Con la mia chiave, usa anche i fornitori esclusi» nelle Opzioni: compare
-// solo con la chiave salvata, acceso le richieste pagate con lei partono senza la lista di esclusione, coi crediti di
-// Filo (anche dopo il ripiego dalla chiave rifiutata) la lista resta; si accende anche chiedendolo a Filo.
+// solo con la chiave salvata, acceso le richieste pagate con lei escludono solo gli host che servono male (#962.1) e con
+// «solo pesi aperti» tutta la lista (#962.2); coi crediti di Filo (anche dopo il ripiego) la lista resta; si accende anche a parole.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { clickConfirm, confirmState, fillConfirmInput, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
