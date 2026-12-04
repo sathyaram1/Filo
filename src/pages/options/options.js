@@ -1046,6 +1046,7 @@
         salta: (id, percorso, el) => staUsandoAdesso(el),
       });
       if (toccati.includes('useDefaultModels')) applyDefaultModelsVisibility();
+      if (msg.settings.modelliScelti) renderModelliScelti(msg.settings.modelliScelti);
       mostraChiavePropria(msg.settings);
       if (toccati.length) renderOpenWeightsImpact();
       // Una chiave messa o tolta cambia crediti e dollari; la soglia cambia gli avvisi.
