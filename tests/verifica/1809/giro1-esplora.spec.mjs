@@ -115,6 +115,24 @@ test('B2 «Continua» su «Dati in chiaro» premuto prima del giudizio AI: il gi
   expect(dopo.map((a) => `${a.level}: ${a.title}`)).toEqual([]);
 });
 
+test('D Ctrl+clic e link «scarica» su un fattura.pdf.exe di un dominio giovane: pericoloso', async ({ app, shell, openTab }) => {
+  const nuovo = 'https://fatture-giovani.it/fattura.pdf.exe';
+  const nuovo2 = 'https://fatture-giovani2.it/fattura.pdf.exe';
+  await servi(app, {
+    'posta-due.it/': `<a id="n" href="${nuovo}" ${PULSANTE}>Fattura</a><br><a id="d" download href="${nuovo2}" ${PULSANTE}>Scarica</a>`,
+  }, { eta: { 'fatture-giovani.it': 2, 'fatture-giovani2.it': 2 } });
+  const p = await openTab('https://posta-due.it/');
+  await p.click('#n', { modifiers: ['Control'], noWaitAfter: true });
+  await expect.poll(() => livelloPer(app, /fatture-giovani\.it/), { timeout: 10000 }).toBe('pericoloso');
+  expect(await scaricato(shell, 'fattura.pdf.exe')).toBe(false);
+  await (await vistaAvviso(app)).locator('#indietro').click();
+  await expect.poll(async () => (await avvisiAperti(app)).length, { timeout: 6000 }).toBe(0);
+  await p.bringToFront().catch(() => {});
+  await p.click('#d', { noWaitAfter: true });
+  await expect.poll(() => livelloPer(app, /fatture-giovani2/), { timeout: 10000 }).toBe('pericoloso');
+  expect(await scaricato(shell, 'fattura.pdf.exe')).toBe(false);
+});
+
 test('C «Continua» premuto mentre l\'età del dominio è in arrivo: il tasto risponde subito', async ({ app, shell, openTab }) => {
   await servi(app, { 'fatture-lente.it/': '<p>Fatture</p>' }, { eta: { 'fatture-lente.it': 900 }, ritardo: 7000 });
   const home = await openTab('filo://newtab/');
