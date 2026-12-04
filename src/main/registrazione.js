@@ -206,8 +206,9 @@ function posa(vista, w, h) {
   } else {
     try { win.setContentProtection(false); } catch (_) {}
     win.setFocusable(true);
-    win.setAlwaysOnTop(vista !== 'scelta' || true, 'floating');
+    win.setAlwaysOnTop(false);
     if (!win.isVisible()) win.show();
+    win.moveTop();
     win.focus();
   }
 }
