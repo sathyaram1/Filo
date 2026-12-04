@@ -346,7 +346,7 @@
     // Virgolette che qui non si leggono come le legge la shell (tipografiche, che
     // PowerShell accetta; dopo un backslash, in bash; non chiuse), `@{` (i valori
     // di una tabella sono comandi), `${…}` (in PowerShell legge un file).
-    if (q || /[`\r\n\u2018-\u201e]|\\['"]|\$\{|@\{/.test(s)) return TRE;
+    if (!chiusa || /[`\r\n\u2018-\u201e]|\\['"]|\$\{|@\{/.test(s)) return TRE;
     const pezzi = [];
     let out = '';
     let lasciato = '';
