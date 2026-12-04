@@ -88,6 +88,7 @@
     REGISTRA_SCHERMO: 'record',
     STILE_PAGINA: 'brush',
     RIPRISTINA_STILE_PAGINA: 'undo',
+    DIMENTICA_SITO: 'trash',
     ANNULLA_CAMBIO: 'undo',
     VEDI_SCHERMO: 'screenshot',
   };
