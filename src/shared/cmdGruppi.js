@@ -136,9 +136,10 @@
 
   // Il testo con le variabili di `valori` (nome minuscolo → valore) sostituite, fuori dagli apici. Seguita da `.` o
   // `[` una variabile diventa un gruppo: la proprietà di un letterale non è quel letterale. `soloPrimo`: non dentro
-  // i blocchi, dove `$_` è l'oggetto di un altro tubo.
-  function sostituisci(t, valori, soloPrimo = false, prof0 = 0) {
-    const re = new RegExp(String.raw`\$(${[...valori.keys()].join('|')})(?![\w:${SEGNO_GRUPPO}])`, 'iy');
+  // i blocchi, dove `$_` è l'oggetto di un altro tubo. Una variabile che si sta assegnando resta com'è. null se il
+  // testo cresce oltre CRESCITA_MAX.
+  function sostituisci(t, valori, soloPrimo = false, prof0 = 0, limite = t.length + CRESCITA_MAX) {
+    const re = new RegExp(String.raw`\$(${[...valori.keys()].join('|')})(?![\w:${SEGNO_GRUPPO}])(?!\s*(?:[-+*/%]?=(?!=)|\+\+|--))`, 'iy');
     let prof = prof0;
     const trova = (k) => {
       if (t[k] !== '$' || (soloPrimo && prof > 0)) return null;
