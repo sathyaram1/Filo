@@ -454,7 +454,8 @@ test('«Collega anche i prodotti Google» da incognito: arrivo YouTube, niente d
 
 test('con l\'accesso in attesa, il clic sull\'icona del profilo riporta davanti la scheda di Google e apre il menu', async ({ app, shell, testServer }) => {
   const pagina = await googleFinto(app, testServer);
-  await avviaAccesso(shell);
+  const { popup } = await vociMenuAccount(app, shell);
+  await popup.locator('.item', { hasText: 'Accedi con Google' }).click();
   await indirizzoDellAccesso(app, pagina);
   const [scheda] = await schedeSu(app, pagina);
   await shell.evaluate(() => window.filoShell.tabs.open('filo://history/history.html'));
