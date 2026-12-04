@@ -325,17 +325,24 @@
   // costrutti eseguono (`pezzi`). null senza gruppi; TRE se la forma non si
   // riconosce. `mosso`: un pezzo cambia cartella, quindi dopo non la si conosce.
   function smonta(s, c) {
-    let q = '';
+    let chiusa = true;
     let gruppi = false;
     for (let k = 0; k < s.length; k++) {
       const ch = s[k];
-      if (q) {
-        if (ch === q) q = '';
-        else if (q === '"' && ch === '$' && /[({]/.test(s[k + 1] || '')) return TRE;
-      } else if (ch === '"' || ch === "'") q = ch;
-      else if (ch === '(' || (ch === '@' && s[k + 1] === '{')) gruppi = true;
+      if (ch === '"' || ch === "'") {
+        const j = fineStringa(s, k);
+        if (j < 0) {
+          chiusa = false;
+          break;
+        }
+        // Fra virgolette doppie `$( )` esegue come un gruppo (#1314).
+        if (ch === '"' && s.slice(k, j).includes('${')) return TRE;
+        if (ch === '"' && s.slice(k, j).includes('$(')) gruppi = true;
+        k = j;
+      } else if (ch === '(' || (ch === '@' && s[k + 1] === '{')) gruppi = true;
     }
-    if (!gruppi) return null;
+    const ps = psCerta(c);
+    if (!gruppi && !(ps && COMPOSTE_RE.test(s))) return null;
     // Virgolette che qui non si leggono come le legge la shell (tipografiche, che
     // PowerShell accetta; dopo un backslash, in bash; non chiuse), `@{` (i valori
     // di una tabella sono comandi), `${…}` (in PowerShell legge un file).
