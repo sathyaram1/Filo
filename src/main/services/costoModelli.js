@@ -133,6 +133,7 @@ async function contesto({ Defaults, forzaListino = false } = {}) {
     registro: registro || {},
     listino: l,
     listinoAt: ultimo ? new Date(ultimo.at).toISOString() : null,
+    catalogoPesi: ultimo ? ultimo.pesi : null,
     predefiniti: predefiniti(d),
   };
 }
