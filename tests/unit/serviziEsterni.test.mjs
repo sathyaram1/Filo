@@ -104,6 +104,7 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/renderer/shell.js', funzione: 'applicaScheda', testo: 'url("${nota.dato}")', perche: 'l’icona della scheda, un data: scaricato dal main con la sessione della scheda' },
   { file: 'src/renderer/shell.js', funzione: 'fontiDelloSchermo', testo: 'img.src = f.anteprima;', perche: 'l’anteprima della fonte, un data: controllato sopra' },
   { file: 'src/renderer/anteprima.js', testo: 'img.src = d.src;', perche: 'un data: controllato sopra' },
+  { file: 'src/renderer/recenti.js', funzione: 'icona', testo: 'img.src = v.icona;', perche: 'l’icona della scheda nell’elenco di Ctrl+Tab, un data: controllato sopra (e già dal main)' },
   { file: 'src/pages/dashboard/dashboard.js', funzione: 'rendiMessaggi', testo: 'img.src = src;', perche: 'le foto mandate in chat, data: filtrati prima' },
   { file: 'src/pages/dashboard/dashboard.js', funzione: 'bollaUtente', testo: 'img.src = src;', perche: 'le immagini del messaggio appena scritto, data: incollati o trascinati' },
   { file: 'src/pages/dashboard/dashboard.js', funzione: 'renderImagePreviews', testo: 'img.src = dataUrl;', perche: 'le immagini incollate in attesa di partire, data:' },
