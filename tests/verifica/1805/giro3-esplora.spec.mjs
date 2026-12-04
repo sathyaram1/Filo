@@ -155,6 +155,37 @@ test('incognito con Privacy massima: la finestrella di accesso non lascia l\'acc
   } finally { await s.close(); }
 });
 
+test('aspetto: menu della scheda con «Dimentica» e la voce nelle Preferenze', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  const { tastoDestro, aspettaMenu } = await import('../../helpers/menuLinguetta.mjs');
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  mkdirSync('tests/.shots', { recursive: true });
+  const s = await apriSiti();
+  try {
+    await setMode(openTab, 'privacy');
+    const norm = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).id);
+    const id = await apriIn(app, norm, s.url('sito-a.test', '/testa'));
+    await pagina(app, (x) => x.includes('/testa'));
+    await tastoDestro(shell, `.tab[data-id="${id}"]`);
+    const voci = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
+    console.log('VOCI', JSON.stringify(voci));
+    const png = await app.evaluate(async ({ BrowserWindow }) => {
+      const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+      return (await m.webContents.capturePage()).toPNG().toString('base64');
+    });
+    writeFileSync('tests/.shots/1805-giro3-menu-scheda.png', Buffer.from(png, 'base64'));
+    await shell.keyboard.press('Escape');
+    for (const tema of ['light', 'dark']) {
+      const pref = await openTab('filo://preferences/');
+      await pref.emulateMedia({ colorScheme: tema });
+      const sez = pref.locator('#sec-dimentica-sito');
+      await sez.scrollIntoViewIfNeeded().catch(() => {});
+      await pref.screenshot({ path: `tests/.shots/1805-giro3-preferenze-${tema}.png` });
+      console.log('SEZ', tema, await sez.isVisible(), await sez.innerText().catch(() => '-'));
+    }
+  } finally { await s.close(); }
+});
+
 test('incognito con Privacy massima: passando da A a B nella stessa scheda il riquadro di C non ritrova il cookie messo su A', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
   const s = await apriSiti();
