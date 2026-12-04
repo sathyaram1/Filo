@@ -75,9 +75,10 @@ test('dalla barra: «solo schermo» lascia un file solo, col video e senza audio
   const dir = await cartellaDownload(app);
   await premiNellaBarra(app, 'registra');
   const p = await finestra(app);
-  await p.screenshot({ path: join(SHOTS, 'registra-scelta.png') });
   // Il pulsante della barra mentre registra diventa «Ferma la registrazione».
   await p.locator('#fonti .fonte[data-tipo="schermo"]').first().waitFor();
+  await p.waitForTimeout(300);
+  await p.screenshot({ path: join(SHOTS, 'registra-scelta.png') });
   const barra = await barraPage(app);
   await registraTreSecondi(app, p, {
     ferma: async () => {
