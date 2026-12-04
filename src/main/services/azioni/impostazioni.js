@@ -266,7 +266,8 @@ async function azioneLeggiImpostazioni(action) {
   } catch (_) {}
   let modelli = {};
   let listino = null;
-  try {
+  // Il listino serve solo a una domanda sui modelli: le altre letture non lo aspettano.
+  if (/modell|registro|economic|costos|prezz|soprannom/i.test(cerca)) try {
     listino = await Promise.race([
       require('../costoModelli').listino().catch(() => null),
       new Promise((res) => { const t = setTimeout(() => res(null), 2000); if (t.unref) t.unref(); }),
