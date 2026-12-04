@@ -153,8 +153,6 @@ test('coi Modelli predefiniti: la scelta va sopra di loro, Opzioni la mostra, «
   await listino(app);
   await configura(app, true);
   const A = await app.evaluate(() => globalThis.SN_CONST.ACTIONS);
-  const usata = () => app.evaluate(async (_e, a) => (await require('./services/impostazioniEffettive') && null) || null, A.TRANSCRIBE_AUDIO).catch(() => null);
-  void usata;
 
   await modelloFinto(app, [
     { toolCalls: [cambia('dettatura: nemotron-asr')] },
