@@ -1199,7 +1199,7 @@ export function spedisciPuntaConsegnata(data, opts = {}) {
  * Una richiesta che può essere arrivata lascia l'esito ignoto finché una risposta non dice com'è andata la stessa
  * consegna (una riuscita): un no o un collegamento mai partito dopo non lo dicono (#2810.1). Vale anche fra un lancio e
  * l'altro, e quando il server dice di averla vista partire senza esito (#2810.2): lì l'istruzione è fermarsi.
- * @returns {{ outcome:'ok'|'refused'|'fault', reason?, id?, num?, reply?, ripetuta?, esitoIgnoto?, guastoGithub? }}
+ * @returns {{ outcome:'ok'|'refused'|'fault', reason?, id?, num?, reply?, ripetuta?, esitoIgnoto?, guastoGithub?, noDentro? }}
  */
 export async function deliver(t, intent, data, opts) {
   const o = opts || {};
@@ -1251,6 +1251,8 @@ export async function deliver(t, intent, data, opts) {
     ...(sospesa === 'ignoto' && esitoDaAspettare(status, body) !== 'ignoto' ? { ultimaNonDice: true } : {}),
     // Il no arrivato dopo, che chi lo legge giudica da sé (la presa in carico di dispatch).
     ...(sospesa === 'ignoto' && risposta === 'refused' ? { ultimoNo: true } : {}),
+    // Dentro l'esito perso, il no di adesso intero: anche quello si giudica (#2810.3).
+    ...(sospesa === 'ignoto' && esitoPersoSulServer(body) ? { noDentro: noDentroLEsitoPerso(body) } : {}),
     // Già il rilancio, o il server che l'ha vista partire senza esito: un altro lancio darebbe lo stesso.
     ...(sospesa === 'ignoto' && (ignotaPrima || esitoPersoSulServer(body)) ? { daFermare: true } : {}),
     ...(sospesa ? { attesaS: Math.round(aspettatoMs / 1000) } : {}),
@@ -1260,6 +1262,11 @@ export async function deliver(t, intent, data, opts) {
 // Il server ha visto partire la stessa consegna, senza che lasciasse il suo esito, e adesso dice no (#2810.2).
 const ESITO_PERSO = 'consegna_esito_perso';
 function esitoPersoSulServer(body) { return String((body && body.reason) || '') === ESITO_PERSO; }
+// Un server di prima di #2810.3 portava solo il motivo.
+function noDentroLEsitoPerso(body) {
+  const no = body.no && typeof body.no === 'object' ? body.no : { reason: body.motivo };
+  return { reason: String(no.reason || ''), detail: String(no.detail || '') };
+}
 
 // Accanto ai pezzi della consegna. Nelle prove sul progetto stesso solo se data: due prove con la stessa impronta non
 // si toccano; il comando vero lanciato da una prova su una sua cartella la ha.

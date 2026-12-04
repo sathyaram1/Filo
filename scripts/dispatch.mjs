@@ -1457,19 +1457,29 @@ const NO_CHE_RISPONDONO = new Set(['branch_mismatch', 'illegal_transition', 'bad
  * non si consegna. L'eccezione è la ripresa di un lavoro in verifica (rossi del ramo, risposta di processo, ramo vecchio
  * sbloccato): lì `working` non si raggiunge per tabella, e la consegna in revisione il server la accetta. PURA.
  * Un no sul biglietto o sullo stato vero risponde anche dopo una richiesta forse arrivata (#2810.2): la presa ripetuta
- * non lo produce da sé (working → working passa, e il ramo legato è lo stesso).
+ * non lo produce da sé (working → working passa, e il ramo legato è lo stesso). Vale anche per il no che il server porta
+ * dentro l'esito perso della stessa presa partita prima senza esito (#2810.3).
  * @returns {{ azione: 'lavora', statoVero?: string } | { azione: 'ferma', messaggio: string }}
  */
 export function esitoDellaPresa(presa, { branch = '', ripresa = false } = {}) {
-  const no = presa && (presa.outcome === 'refused' || (presa.esitoIgnoto && presa.ultimoNo && NO_CHE_RISPONDONO.has(String(presa.reason || ''))));
+  const no = noDellaPresa(presa);
   if (!no) return { azione: 'lavora' };
-  const motivo = rigaPerGuasto(motivoRifiuto(presa));
-  if (presa.reason === 'branch_mismatch') {
+  const motivo = rigaPerGuasto(motivoRifiuto(no));
+  if (no.reason === 'branch_mismatch') {
     return { azione: 'ferma', messaggio: `il server ha legato questo biglietto a un altro ramo e rifiuta la presa in carico su ${branch} (${motivo}): la consegna da qui verrebbe rifiutata, non si lavora` };
   }
-  const daVerifica = /^(revision_capability|revision_security) → working$/.exec(String(presa.detail || '').trim());
-  if (ripresa && presa.reason === 'illegal_transition' && daVerifica) return { azione: 'lavora', statoVero: daVerifica[1] };
+  const daVerifica = /^(revision_capability|revision_security) → working$/.exec(String(no.detail || '').trim());
+  if (ripresa && no.reason === 'illegal_transition' && daVerifica) return { azione: 'lavora', statoVero: daVerifica[1] };
   return { azione: 'ferma', messaggio: `il server rifiuta la presa in carico (${motivo}): il ruolo che dispatch consegnerebbe non regge lo stato vero del feedback, non si lavora` };
+}
+
+/** Il no che risponde alla presa: il rifiuto secco, o dopo una richiesta forse arrivata uno di NO_CHE_RISPONDONO. PURA. */
+function noDellaPresa(presa) {
+  if (!presa) return null;
+  if (presa.outcome === 'refused') return presa;
+  if (!presa.esitoIgnoto) return null;
+  const no = presa.noDentro || (presa.ultimoNo ? presa : null);
+  return no && NO_CHE_RISPONDONO.has(String(no.reason || '')) ? no : null;
 }
 
 async function deliverToChannel(intent, data, { rifiutoAtteso = null } = {}) {
