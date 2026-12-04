@@ -833,12 +833,14 @@ module.exports = function register(on, ctx) {
 
   // Lo stesso verdetto di ensureAllowedHost (openrouter.js), chiesto mentre si sceglie il modello.
   // Da un sito vale solo un nickname del registro: un id qualunque lo mandano solo le pagine di Filo.
+  // Le altre funzioni (#830.3) ricevono solo il verdetto dei crediti: chi le ospita lo giudica la chiamata.
   on(MSG.AUDIO_HOST_CHECK, async (msg, sender, origin) => {
     const A = SN_CONST.ACTIONS;
-    const fn = msg.action === A.TTS ? 'audio_host_fn_tts' : (msg.action === A.TRANSCRIBE_AUDIO ? 'audio_host_fn_stt' : '');
-    if (!fn) return { ok: true, verdict: 'na' };
-    const s = await getEffectiveSettings();
+    const audio = msg.action === A.TTS || msg.action === A.TRANSCRIBE_AUDIO;
     const interna = daFilo(origin, sender);
+    if (!audio && (!interna || !Object.values(A).includes(msg.action))) return { ok: true, verdict: 'na' };
+    const fn = msg.action === A.TTS ? 'audio_host_fn_tts' : (msg.action === A.TRANSCRIBE_AUDIO ? 'audio_host_fn_stt' : 'audio_host_fn_altra');
+    const s = await getEffectiveSettings();
     let routing = providerRouting(s);
     let filoPays;
     // La pagina dei predefiniti decide la lista di esclusione di tutti: l'avviso usa quella che sta modificando,
