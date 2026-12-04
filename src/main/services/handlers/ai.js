@@ -864,6 +864,7 @@ module.exports = function register(on, ctx) {
     if (!(await SN_CONST.creditsAllowModelLetto(entry.model, entry.weights)) && (filoPays === true || await pagaFilo(apiKey))) {
       return { ok: true, verdict: 'crediti', hosts: [], warning: I18n ? I18n.t('audio_host_warn_crediti', label, I18n.t(fn)) : 'crediti' };
     }
+    if (!audio) return { ok: true, verdict: 'ok' };
     const v = await modelGate.hostVerdict({ provider: entry.provider, apiKey, model: entry.model, providerRouting: routing, filoPays });
     if (v.ok) return { ok: true, verdict: 'ok' };
     const many = v.excluded.length > 1 ? '_many' : '';
