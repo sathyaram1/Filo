@@ -899,9 +899,6 @@ function sitoDellaPagina(url, note = [], origineDoc = null) {
 
 // Chiusure e conferme per dominio: i segnali degli avvisi chiusi (#1308), TUTTI per chi chiude senza un avviso davanti.
 const TUTTI = '*';
-function segnaliDi(verdict) {
-  return require('../services/safebrowse/engine').segnaliDi(verdict);
-}
 function chiudi(mappa, scope, segnali) {
   if (!mappa.has(scope)) mappa.set(scope, new Set());
   for (const s of (Array.isArray(segnali) && segnali.length ? segnali : [TUTTI])) mappa.get(scope).add(s);
