@@ -16,13 +16,15 @@ const P = globalThis.SN_PROVIDER_OPENROUTER;
 const OWN = 'sk-or-v1-own';
 const PERSONAL = 'sk-or-v1-personal';
 const BASE = ['Google', 'OpenAI', 'xAI', 'Novita'];
+const INAFFIDABILI = ['Novita'];
 
-// Le impostazioni effettive come le compone withDefaults (handlers.js): lista intera + quella della chiave propria.
+// Le impostazioni effettive come le compone withDefaults (impostazioniEffettive.js): lista intera + quella della chiave propria.
 function effettive({ toggle = false, ownKey = OWN, openWeightsOnly = false } = {}) {
   const salvate = { ownKeyAllProviders: toggle, openWeightsOnly, apiKeys: { openrouter: ownKey } };
   return {
+    openWeightsOnly,
     excludedProviders: C.effectiveExcludedProviders(BASE, openWeightsOnly),
-    excludedProvidersOwnKey: C.ownKeyExcludedProviders(salvate, openWeightsOnly),
+    excludedProvidersOwnKey: C.ownKeyExcludedProviders(salvate, openWeightsOnly, BASE),
   };
 }
 
