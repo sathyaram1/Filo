@@ -142,7 +142,7 @@ test('senza risultati non si apre nessuna recinzione vuota', () => {
 // ────────── il promemoria: un elenco che ne salta una insegna male ─────────
 
 test('istruzioni e promemoria dell’Aiuto citano anche i risultati di ricerca', () => {
-  const prompt = PROMPTS.help({ url: 'https://esempio.it/', title: 'Home', outline: '- bottone' });
+  const prompt = aiuto({ url: 'https://esempio.it/', title: 'Home', outline: '- bottone' });
   assert.match(prompt, /risultati di una ricerca web/,
     'la sezione Sicurezza deve nominare i risultati di ricerca accanto alle altre fonti esterne');
   const promemoria = prompt.slice(prompt.lastIndexOf('\nRicorda:'));
