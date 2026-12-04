@@ -1647,9 +1647,9 @@
       costo: 1,
       keys: ['tono_voce', 'tono voce', 'tono lettura', 'ttspitch'],
       build(v) {
-        let n = parseItalianNumber(v);
+        const n = fattoreDetto(v);
         if (!Number.isFinite(n)) return null;
-        n = Math.max(0, Math.min(2, n));
+        if (n < 0 || n > 2) return { rifiuto: `il tono della lettura va da 0 a 2 (dallo 0% al 200%), e ${decimali(n)} è fuori` };
         return { partial: { tts: { pitch: n } }, label: `Tono lettura → ${decimali(n)}` };
       },
     },
