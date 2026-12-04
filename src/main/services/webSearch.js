@@ -51,14 +51,20 @@
     return profondita === 'advanced' ? 2 : 1;
   }
 
-  async function segnaNelConto(data, profondita, s) {
+  // La chiave Tavily scritta dall'utente paga lui, e conta per il limite di spesa (#591.4); quella di Filo no.
+  function chiaveTavilyPropria(s, apiKey) {
+    const sua = String((s && s.apiKeys && s.apiKeys.tavily) || '').trim();
+    return Boolean(sua) && sua === String(apiKey || '').trim();
+  }
+
+  async function segnaNelConto(data, profondita, s, propria) {
     const C = global.SN_COSTS;
     if (!C || typeof C.record !== 'function') return;
     const costUsd = creditiDi(data, profondita) * USD_PER_CREDITO_TAVILY;
     if (!(costUsd > 0)) return;
-    // `keySource` non è la chiave personale di OpenRouter: il registro d'uso sul server non la scrive come sua.
+    // Nessuno dei due `keySource` è la chiave personale di OpenRouter: il registro d'uso sul server non la scrive come sua.
     try {
-      await C.record({ action: AZIONE_RICERCA, provider: 'tavily', model: 'tavily', usage: { costUsd, keySource: 'tavily' }, usdToEur: s.usdToEur });
+      await C.record({ action: AZIONE_RICERCA, provider: 'tavily', model: 'tavily', usage: { costUsd, keySource: propria ? 'own' : 'tavily' }, usdToEur: s.usdToEur });
     } catch (e) { console.warn('[SN] costo della ricerca non registrato:', (e && e.message) || e); }
   }
 
@@ -66,7 +72,8 @@
   async function richiestaTavily({ query, apiKey, maxResults, extra = {}, signal }) {
     const s = await impostazioniDelConto();
     const C = global.SN_COSTS;
-    if (C && typeof C.isOverLimit === 'function' && await C.isOverLimit(s.monthlyLimitEur)) throw limiteRaggiunto();
+    const propria = chiaveTavilyPropria(s, apiKey);
+    if (C && typeof C.isOverLimit === 'function' && await C.isOverLimit(s.monthlyLimitEur, { chiavePropria: propria })) throw limiteRaggiunto();
     const r = await fetch(TAVILY_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
