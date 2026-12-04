@@ -201,10 +201,23 @@ function onChanged(fn) {
 // chiamando `refresh()`.
 const DEFAULT_MAX_AGE_MS = 30 * 60 * 1000;
 
-// Refresh "pigro": rinfresca al massimo una volta ogni `maxAgeMs`.
+// Refresh "pigro": rinfresca al massimo una volta ogni `maxAgeMs`; chi arriva mentre una lettura è in volo la aspetta.
+let rinfrescoInVolo = null;
 async function refreshIfStale(maxAgeMs = DEFAULT_MAX_AGE_MS) {
   if (adesso() - lastFetchTs < maxAgeMs) return get();
-  return refresh();
+  if (!rinfrescoInVolo) rinfrescoInVolo = refresh().finally(() => { rinfrescoInVolo = null; });
+  return rinfrescoInVolo;
+}
+
+// Per chi deve rispondere adesso (pagina Modelli, chiamate AI): con una copia già letta risponde con quella e
+// rinfresca in sottofondo, e chi ascolta `onChanged` saprà del cambio (#1094). Senza copia aspetta, col tetto della lettura.
+async function getSubito(maxAgeMs = DEFAULT_MAX_AGE_MS) {
+  if (adesso() - lastFetchTs < maxAgeMs) return get();
+  if (remoteModels) {
+    refreshIfStale(maxAgeMs).catch(() => {});
+    return get();
+  }
+  return refreshIfStale(maxAgeMs);
 }
 
 // Registro e catene di build sono VUOTI: nessun modello scritto nel codice dell'app.
