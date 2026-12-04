@@ -44,7 +44,8 @@ function riquadroBloccato({ ipcRenderer }) {
     host.style.setProperty('width', `${w}px`, 'important');
     host.style.setProperty('max-width', '100%', 'important');
     host.style.setProperty('height', `${h}px`, 'important');
-    const ombra = host.attachShadow({ mode: 'closed' });
+    // Aperta: la pagina potrebbe comunque toglierla dal suo documento, e «Mostra» vale solo col clic vero.
+    const ombra = host.attachShadow({ mode: 'open' });
     const stile = document.createElement('style');
     stile.textContent = STILE;
     const box = document.createElement('div');
