@@ -39,7 +39,7 @@ test('spegnimento brusco: al riavvio il cookie con scadenza messo dallo script d
     const cookieRq = (app) => app.evaluate(async ({ session }) => (await session.defaultSession.cookies.get({ name: 'rq' }))
       .map((c) => ({ dominio: c.domain, sessione: !!c.session })));
 
-    let app = await electron.launch(lancio(userData, OPZ));
+    let app = await avvia(userData);
     const shell = await primaFinestra(app);
     await shell.waitForLoadState('domcontentloaded');
     await shell.evaluate((u) => window.filoShell.tabs.open(u), `http://sito-a.test:${port}/a`);
