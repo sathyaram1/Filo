@@ -114,6 +114,16 @@ function predefiniti(d) {
   return out;
 }
 
+// I pesi che il registro condiviso dichiara, per modello: gli unici che la regola dei crediti ascolta (#830.3).
+function pesiCondivisi(d) {
+  const P = globalThis.SN_POLITICA_MODELLI;
+  const out = {};
+  for (const v of Object.values((d && d.modelRegistry) || {})) {
+    if (v && v.weights != null && v.model && P) out[P.idDiCatalogo(v.model)] = String(v.weights);
+  }
+  return out;
+}
+
 // Tutto quello che serve a stimare, in una volta: { modo, creditiPerDollaro, saldo, soglia, registro, listino,
 // predefiniti, listinoAt }. `Defaults` è il deposito della configurazione condivisa.
 async function contesto({ Defaults, forzaListino = false } = {}) {
