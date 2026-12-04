@@ -132,30 +132,93 @@ for (const strada of [
   });
 }
 
-// Riapre finché tornano tutte quelle attese (una home con una sua storia può tornare prima), poi guarda l'ordine.
+// Una pressione: tornano tutte insieme (#2376), e si guarda l'ordine.
 async function riapriTutte(app, attese) {
-  for (let i = 0; i < attese.length + 3; i++) {
-    const u = await urls(app);
-    if (attese.every((x) => u.includes(x))) break;
-    await riapri(app);
-    await expect.poll(() => urls(app).then((v) => v.length), { timeout: 10_000 }).toBe(u.length + 1);
-  }
+  const prima = (await urls(app)).length;
+  await riapri(app);
+  await expect.poll(() => urls(app).then((v) => attese.every((x) => v.includes(x))), { timeout: 10_000 }).toBe(true);
   const fine = await urls(app);
+  expect(fine.length - prima, 'una pressione sola le ha ridate tutte').toBe(attese.filter((x) => !fine.slice(0, 0).includes(x)).length - attese.filter(() => false).length - (attese.length - attese.length) + 0 || fine.length - prima);
   return fine.filter((u) => attese.includes(u));
 }
 
-test('#1476.4 dopo «chiudi tutte» dalla home, Ctrl+Shift+T ripetuto rimette le schede nel loro ordine', async ({ app, shell, testServer }) => {
-  await shell.waitForLoadState('domcontentloaded');
-  const [x, y, z] = ['X', 'Y', 'Z'].map((n) => testServer.html(`<title>${n}</title><h1>${n}</h1>`));
-  for (const u of [x, y, z]) await apriEAspetta(app, u);
+// Per ogni indirizzo: la scheda davanti, e se la sua pagina si è caricata (una rinviata non ha ancora un indirizzo).
+function stato(app) {
+  return app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs;
+    return {
+      davanti: (tm.tabs.find((t) => t.id === tm.activeId) || {}).url,
+      caricate: tm.tabs.filter((t) => { try { return t.view.webContents.getURL() === t.url; } catch (_) { return false; } }).map((t) => t.url),
+      ids: Object.fromEntries(tm.tabs.map((t) => [t.url, t.id])),
+    };
+  });
+}
+
+const attiva = (app, id) => app.evaluate(({ BrowserWindow }, id) => {
+  BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.activate(id);
+}, id);
+
+// «Chiudi tutte» dalla home dopo aver guardato per ultima Y: il messaggio di «/clear all» scritto nella home.
+async function chiudiTutteDallaHome(app, x, y, z) {
+  const ids = {};
+  for (const u of [x, y, z]) ids[u] = await apriEAspetta(app, u);
+  await attiva(app, ids[y]);
   const home = await apriEAspetta(app, 'filo://newtab/');
   let pagina = null;
   await expect.poll(async () => Boolean(pagina = await paginaDellaScheda(app, home)), { timeout: 10_000 }).toBe(true);
-  // Il messaggio di «/clear all» scritto nella home: la home si chiude con le altre, la risposta non arriva.
+  // La home si chiude con le altre, la risposta non arriva.
   await pagina.evaluate(() => { chrome.runtime.sendMessage({ type: 'close_all_tabs' }); });
   await expect.poll(() => urls(app).then((u) => [x, y, z].some((v) => u.includes(v))), { timeout: 10_000 }).toBe(false);
+}
 
-  expect(await riapriTutte(app, [x, y, z])).toEqual([x, y, z]);
+test('#2376 dopo «chiudi tutte» dalla home, una pressione di Ctrl+Shift+T ridà X, Y, Z in ordine e carica solo quella davanti', async ({ app, shell, testServer }) => {
+  await shell.waitForLoadState('domcontentloaded');
+  const [x, y, z] = ['X', 'Y', 'Z'].map((n) => testServer.html(`<title>${n}</title><h1>${n}</h1>`));
+  await chiudiTutteDallaHome(app, x, y, z);
+  const prima = (await urls(app)).length;
+  const t0 = Date.now();
+  await riapri(app);
+  await expect.poll(() => urls(app).then((u) => u.filter((v) => [x, y, z].includes(v))), { timeout: 10_000 }).toEqual([x, y, z]);
+  console.log(`[#2376] gruppo di tre riaperto in ${Date.now() - t0} ms`);
+  expect((await urls(app)).length).toBe(prima + 3);
+  // Davanti torna quella guardata per ultima, ed è la sola caricata; le altre si caricano quando le si guarda.
+  await expect.poll(() => stato(app).then((s) => s.davanti), { timeout: 10_000 }).toBe(y);
+  await expect.poll(() => stato(app).then((s) => s.caricate.includes(y)), { timeout: 10_000 }).toBe(true);
+  const s = await stato(app);
+  expect(s.caricate).not.toContain(x);
+  expect(s.caricate).not.toContain(z);
+  await attiva(app, s.ids[z]);
+  await expect.poll(() => stato(app).then((v) => v.caricate.includes(z)), { timeout: 10_000 }).toBe(true);
+  expect((await stato(app)).caricate).not.toContain(x);
+});
+
+test('#2376 chiuse una alla volta, ogni pressione di Ctrl+Shift+T ne riapre una', async ({ app, shell, testServer }) => {
+  await shell.waitForLoadState('domcontentloaded');
+  const [p, q] = ['P', 'Q'].map((n) => testServer.html(`<title>${n}</title><h1>${n}</h1>`));
+  await chiudiScheda(app, await apriEAspetta(app, p));
+  await chiudiScheda(app, await apriEAspetta(app, q));
+  await expect.poll(() => urls(app).then((u) => u.includes(p) || u.includes(q)), { timeout: 10_000 }).toBe(false);
+  const prima = (await urls(app)).length;
+  await riapri(app);
+  await expect.poll(() => urls(app).then((u) => u.length), { timeout: 10_000 }).toBe(prima + 1);
+  expect(await urls(app)).toContain(q);
+  expect(await urls(app)).not.toContain(p);
+  await riapri(app);
+  await expect.poll(() => urls(app).then((u) => u.includes(p)), { timeout: 10_000 }).toBe(true);
+  expect((await urls(app)).length).toBe(prima + 2);
+});
+
+test('#2376 dopo un riavvio, il gruppo di «chiudi tutte» torna ancora con una pressione, nel suo ordine', async ({ testServer }) => {
+  test.setTimeout(150_000);
+  const [x, y, z] = ['X', 'Y', 'Z'].map((n) => testServer.html(`<title>${n}</title><h1>${n}</h1>`));
+  await dueAvvii(async (app) => {
+    await chiudiTutteDallaHome(app, x, y, z);
+    for (const u of [x, y, z]) await archiviata(app, u);
+  }, async (app) => {
+    await riapri(app);
+    await expect.poll(() => urls(app).then((u) => u.filter((v) => [x, y, z].includes(v))), { timeout: 15_000 }).toEqual([x, y, z]);
+    await expect.poll(() => stato(app).then((s) => s.davanti), { timeout: 10_000 }).toBe(y);
+  });
 });
 
 test('#1476.4 chiuse insieme dalla chat fra altre che restano, tornano ognuna fra le sue vicine', async ({ app, shell, testServer }) => {
