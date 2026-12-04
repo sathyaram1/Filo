@@ -2971,6 +2971,9 @@
         embedSites: [],
         // Il testo lasciato nella casella dei siti fidati che non è un dominio: torna lì con l'avviso.
         bozza: '',
+        // In 'privacy', minuti fra l'ultima scheda chiusa di un sito e la sua sessione buttata (#756.1; scelte in
+        // DIMENTICA_SITO_MIN). Preferenze → Avanzate e IMPOSTA_PREFERENZA.
+        dimenticaDopoMin: 5,
       },
       // Anti-fingerprinting, rumore deterministico per-sito: 'default' seed settimanale, rompe la
       // correlazione senza toccare banche e CAPTCHA; 'privacy' seed per sessione, più CAPTCHA.
