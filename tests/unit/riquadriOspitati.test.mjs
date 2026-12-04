@@ -41,7 +41,7 @@ function ambiente() {
   };
   R.installa({ app, ipcMain, webFrameMain, webContents: { getAllWebContents: () => [wc] } });
   app.emit('web-contents-created', {}, wc);
-  return { R, ipcMain, wc, pagina, figlio, altro, dal: (frame) => ({ sender: wc, senderFrame: frame, processId: 7 }) };
+  return { R, ipcMain, wc, pagina, figlio, altro, FrameFinto, dal: (frame) => ({ sender: wc, senderFrame: frame, processId: 7 }) };
 }
 
 test('un messaggio del riquadro arriva ai gestori della scheda e del main col riquadro come mittente', () => {
