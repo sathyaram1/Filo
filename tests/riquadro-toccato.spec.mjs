@@ -48,6 +48,18 @@ test('SONDA', async ({ openTab }) => {
         expression: 'JSON.stringify({h: location.href, menu: typeof globalThis.__snMenuDelSito, ui: typeof globalThis.SN_FILO_UI, arr: typeof globalThis.SN_RIQUADRI_IN_ARRIVO, keys: Object.keys(globalThis).filter(k=>/^(SN_|__sn)/.test(k)).slice(0,20)})' }).catch((e) => ({ result: { value: String(e) } }));
       console.log('CTX', JSON.stringify(c.auxData), c.name, c.origin, result.value);
     }
+    const r = await nelMondoDiFilo(app, page, () => {
+      const w = document.getElementById('embed').contentWindow;
+      const out = { stessoF: w.Function === Function, doc: w.document === document.getElementById('embed').contentDocument };
+      try { out.dentro = w.Function('return [location.href, typeof SN_CONST, typeof globalThis.SN_CONST, document.body.innerText.slice(0,20)]')(); } catch (e) { out.err = String(e); }
+      try { w.__prova = 1; } catch (e) { out.err2 = String(e); }
+      return out;
+    });
+    console.log('HOST', JSON.stringify(r));
+    for (const c of contesti) {
+      const { result } = await s.send('Runtime.evaluate', { contextId: c.id, returnByValue: true, expression: 'location.href + " " + typeof globalThis.__prova' }).catch((e) => ({ result: { value: String(e) } }));
+      console.log('CTX2', c.name, result.value);
+    }
   } finally { await sito.chiudi(); }
 });
 
