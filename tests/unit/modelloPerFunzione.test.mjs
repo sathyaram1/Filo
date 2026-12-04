@@ -1,0 +1,148 @@
+// #1698 (pacchetto Modelli): il modello di una sola funzione sopra i predefiniti (#1346), a mano e a parole; gli id
+// grezzi di sola voce respinti (#1347); le funzioni di un'app in pausa fuori dall'elenco (#1592.1).
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const require = createRequire(import.meta.url);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+globalThis.self = globalThis;
+for (const m of ['constants', 'i18n', 'modelCaps', 'modelUsage', 'modelChainEditor', 'contenutoEsterno', 'preferences', 'wallet', 'stimaCosto']) {
+  require(join(ROOT, 'src', 'shared', `${m}.js`));
+}
+const C = globalThis.SN_CONST;
+const Caps = globalThis.SN_MODEL_CAPS;
+const U = globalThis.SN_MODEL_USAGE;
+const MC = globalThis.SN_MODEL_CHAIN;
+const P = globalThis.SN_PREF;
+const S = globalThis.SN_STIMA_COSTO;
+const { ACTIONS: A } = C;
+
+const REG = {
+  kimi: { provider: 'openrouter', model: 'moonshotai/kimi-k2' },
+  deepseek: { provider: 'openrouter', model: 'deepseek/deepseek-v4-pro' },
+  flash: { provider: 'openrouter', model: 'deepseek/deepseek-v4-flash' },
+};
+const PREDEFINITI = { [A.FILO_CHAT]: 'deepseek', [A.TRANSLATE_SELECTION]: 'deepseek', [A.FILO_TAB_SUMMARY]: 'deepseek' };
+const CATALOGO = [
+  { id: 'moonshotai/kimi-k2', pricing: { prompt: '0.0000006', completion: '0.0000025' } },
+  { id: 'deepseek/deepseek-v4-pro', pricing: { prompt: '0.0000004', completion: '0.0000008' } },
+  { id: 'deepseek/deepseek-v4-flash', pricing: { prompt: '0.0000001', completion: '0.0000002' } },
+];
+
+// ── #1346: la scelta di una funzione sopra i predefiniti ──────────────────────
+
+test('la scelta per una funzione vince sul predefinito, le altre seguono il predefinito anche quando cambia', () => {
+  const scelti = { [A.FILO_CHAT]: 'kimi' };
+  const m = C.effectiveModels(PREDEFINITI, scelti, REG);
+  assert.equal(m[A.FILO_CHAT], 'kimi');
+  assert.equal(m[A.TRANSLATE_SELECTION], 'deepseek');
+  // L'owner aggiorna i predefiniti: la chat resta, le traduzioni seguono.
+  const dopo = C.effectiveModels({ ...PREDEFINITI, [A.FILO_CHAT]: 'flash', [A.TRANSLATE_SELECTION]: 'flash' }, scelti, REG);
+  assert.equal(dopo[A.FILO_CHAT], 'kimi');
+  assert.equal(dopo[A.TRANSLATE_SELECTION], 'flash');
+  // «Torna al predefinito» la salva vuota.
+  assert.equal(C.effectiveModels(PREDEFINITI, { [A.FILO_CHAT]: '' }, REG)[A.FILO_CHAT], 'deepseek');
+});
+
+test('un modello sparito dal registro: la funzione torna al predefinito e la scelta si riconosce come persa', () => {
+  const senzaKimi = { deepseek: REG.deepseek, flash: REG.flash };
+  const scelti = { [A.FILO_CHAT]: 'kimi', [A.TRANSLATE_SELECTION]: 'flash', [A.FILO_TAB_SUMMARY]: '' };
+  assert.equal(C.effectiveModels(PREDEFINITI, scelti, senzaKimi)[A.FILO_CHAT], 'deepseek');
+  assert.deepEqual(C.sceltePerse(scelti, senzaKimi), [{ azione: A.FILO_CHAT, catena: 'kimi' }]);
+  // Un id grezzo resta valido; con la config non ancora letta (registro vuoto) non si giudica niente.
+  assert.deepEqual(C.sceltePerse({ [A.FILO_CHAT]: 'moonshotai/kimi-k2' }, senzaKimi), []);
+  assert.deepEqual(C.sceltePerse(scelti, {}), []);
+});
+
+test('a parole: coi predefiniti accesi «chat: kimi» scrive la scelta della sola chat, coi propri la griglia', () => {
+  const conPredefiniti = P.buildPreferencePartial('modello_funzione', 'Chat con Filo: kimi', { attuali: { useDefaultModels: true } });
+  assert.deepEqual(conPredefiniti.partial, { modelliScelti: { [A.FILO_CHAT]: 'kimi' } });
+  const propri = P.buildPreferencePartial('modello_funzione', 'Chat con Filo: kimi', { attuali: { useDefaultModels: false } });
+  assert.deepEqual(propri.partial, { models: { [A.FILO_CHAT]: 'kimi' } });
+  const torna = P.buildPreferencePartial('modello_funzione', 'chat: predefinito', { attuali: { useDefaultModels: true } });
+  assert.deepEqual(torna.partial, { modelliScelti: { [A.FILO_CHAT]: '' } });
+  assert.deepEqual(torna.modelloFunzione.refs, []);
+});
+
+function conMain({ settings, defaults }, fn) {
+  const orig = { storage: globalThis.SN_STORAGE, wm: globalThis.SN_WALLET_MAIN, fetch: global.fetch };
+  globalThis.SN_STORAGE = { getSettings: async () => settings };
+  globalThis.SN_WALLET_MAIN = { keySource: async () => 'own' };
+  global.fetch = async () => ({ ok: true, status: 200, async json() { return { data: CATALOGO }; } });
+  const Defaults = { get: () => defaults, getSubito: async () => defaults };
+  return Promise.resolve().then(() => fn(Defaults)).finally(() => {
+    globalThis.SN_STORAGE = orig.storage; globalThis.SN_WALLET_MAIN = orig.wm; global.fetch = orig.fetch;
+  });
+}
+
+test('chiesto a Filo coi predefiniti: l’OK dice se il modello nuovo costa di più o di meno di quello di adesso', async () => {
+  const { verificaCambio } = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js'));
+  const defaults = { models: PREDEFINITI, modelRegistry: REG };
+  await conMain({ settings: { useDefaultModels: true, modelliScelti: {} }, defaults }, async (Defaults) => {
+    const caro = await verificaCambio({ action: A.FILO_CHAT, refs: ['kimi'] }, { Defaults });
+    assert.equal(caro.rifiuto, undefined, caro.rifiuto);
+    assert.match(caro.costo, /^Costa di più di quello che usa adesso \(«deepseek»\)/);
+    const economico = await verificaCambio({ action: A.FILO_CHAT, refs: ['flash'] }, { Defaults });
+    assert.match(economico.costo, /^Costa di meno di quello che usa adesso \(«deepseek»\)/);
+    // Un nome che il registro predefinito non ha: rifiuto, e al modello l'elenco giusto.
+    const ignoto = await verificaCambio({ action: A.FILO_CHAT, refs: ['gpt9'] }, { Defaults });
+    assert.match(ignoto.rifiuto, /non è fra i modelli predefiniti/);
+    assert.match(ignoto.perModello, /kimi, deepseek, flash/);
+    // Niente da riportare al predefinito.
+    assert.match((await verificaCambio({ action: A.FILO_CHAT, refs: [] }, { Defaults })).rifiuto, /usa già il modello predefinito/);
+  });
+  // Già cambiata a mano: «adesso» è la scelta, non il predefinito.
+  await conMain({ settings: { useDefaultModels: true, modelliScelti: { [A.FILO_CHAT]: 'flash' } }, defaults }, async (Defaults) => {
+    const r = await verificaCambio({ action: A.FILO_CHAT, refs: ['deepseek'] }, { Defaults });
+    assert.match(r.costo, /^Costa di più di quello che usa adesso \(«flash»\)/);
+  });
+});
+
+test('il confronto dei costi: pari, ignoto, e nessun confronto se è lo stesso modello', () => {
+  const ctx = { modo: 'dollari', listino: S.listinoDaCatalogo(CATALOGO), registro: {} };
+  assert.equal(S.confronto(A.FILO_CHAT, { ref: 'deepseek', registry: REG }, { ref: 'deepseek', registry: REG }, ctx), '');
+  const ignoto = S.confronto(A.FILO_CHAT, { ref: 'x/sconosciuto', registry: REG }, { ref: 'deepseek', registry: REG }, ctx);
+  assert.match(ignoto, /Non so dire se costa più o meno/);
+  const pari = S.confronto(A.FILO_CHAT, { ref: 'gemello', registry: { ...REG, gemello: { provider: 'openrouter', model: 'deepseek/deepseek-v4-pro:nitro' } } }, { ref: 'deepseek', registry: REG }, ctx);
+  assert.match(pari, /più o meno come/);
+});
+
+// ── #1347: id grezzi di sola voce ────────────────────────────────────────────
+
+test('un id grezzo di sola voce è respinto in una funzione di testo, ammesso nella lettura ad alta voce', () => {
+  for (const id of ['hexgrad/kokoro-82m', 'deepgram/aura-2']) {
+    const v = Caps.verdettoRiferimento(id, A.EXPLAIN, {});
+    assert.equal(v.ok, false, `${id} passava in Spiega`);
+    assert.match(v.reason, /testo/);
+    assert.equal(Caps.verdettoRiferimento(id, A.TTS, {}).ok, true);
+  }
+  // Un id che non si riconosce resta ammesso: un blocco falso fermerebbe un modello buono.
+  assert.equal(Caps.verdettoRiferimento('qualcuno/modello-nuovo', A.EXPLAIN, {}).ok, true);
+  // Lo stesso verdetto lo dà il validatore dell'editor della pagina.
+  assert.equal(MC.makeValidator(A.EXPLAIN, () => ({}))('hexgrad/kokoro-82m').ok, false);
+  assert.equal(MC.makeValidator(A.EXPLAIN, () => ({}))('kimi').ok, true);
+});
+
+// ── #1592.1: le funzioni di un'app in pausa ──────────────────────────────────
+
+test('col Deck builder in pausa le funzioni dei Mazzi spariscono dall’elenco dei modelli e dalla chat', () => {
+  const MAZZI = [A.DECKS_CHAT, A.DECKS_OPINION, A.DECKS_AUTOTAG, A.DECKS_SEARCH_FILTER];
+  const nomi = () => MC.actionLabels().map(([a]) => a);
+  try {
+    globalThis.SN_APP_APERTE = () => ({ mazzi: false, bacheca: true });
+    for (const a of MAZZI) assert.ok(!nomi().includes(a), `${a} compare con l'app in pausa`);
+    assert.ok(nomi().includes(A.FILO_CHAT));
+    const r = P.buildPreferencePartial('modello_funzione', 'Mazzi — parere su una carta: kimi');
+    assert.ok(r.rifiuto, 'la chat trovava una funzione nascosta');
+    assert.doesNotMatch(r.perModello, /Mazzi/);
+    globalThis.SN_APP_APERTE = () => ({ mazzi: true });
+    for (const a of MAZZI) assert.ok(nomi().includes(a), `${a} manca con l'app aperta`);
+    assert.deepEqual([...U.funzioniNascoste({ mazzi: false })].sort(), [...MAZZI].sort());
+  } finally {
+    delete globalThis.SN_APP_APERTE;
+  }
+});
