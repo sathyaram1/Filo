@@ -262,22 +262,23 @@ test('Chat: un modello col nome che finge un avviso di Filo resta tutto nel riqu
   expect((await impostazioni(app)).models.filo_chat).toBe('deepseek-flash');
 });
 
-test('Chat coi modelli predefiniti: il cambio non parte e Filo sa perché, senza chiedere un OK a vuoto', async ({ app, shell }) => {
+// #1602 — coi predefiniti si sceglie fra i loro modelli: uno che lì non c'è non chiede un OK a vuoto, e Filo sa perché.
+test('Chat coi modelli predefiniti: un modello che i predefiniti non hanno non parte, senza chiedere un OK a vuoto', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const chat = await homeDi(app);
   await listino(app);
   await configura(app, { chiave: 'k-test' });
   await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ useDefaultModels: true }));
-  const prima = (await impostazioni(app)).models.filo_chat;
+  const prima = (await impostazioni(app)).modelliScelti || {};
 
-  await modelloFinto(app, [cambia('Chat con Filo: opus'), { text: 'Coi predefiniti non posso.' }]);
+  await modelloFinto(app, [cambia('Chat con Filo: opus'), { text: 'Quel modello non c\'è.' }]);
   await scrivi(chat, 'usa opus per la chat');
-  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Coi predefiniti non posso.' })).toBeVisible({ timeout: 10_000 });
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Quel modello non c\'è.' })).toBeVisible({ timeout: 10_000 });
   await expect(chat.locator(CONFIRM_HOST)).toBeHidden();
   const esito = (await app.evaluate(() => globalThis.__costo_tool)).join('\n');
-  expect(esito).toContain('NON applicata: stai usando i modelli predefiniti');
-  expect((await impostazioni(app)).models.filo_chat).toBe(prima);
+  expect(esito).toContain('NON applicata: «opus» non è fra i modelli che puoi usare');
+  expect((await impostazioni(app)).modelliScelti || {}).toEqual(prima);
 });
 
 test('Chat col listino lento: confermato, il cambio parte e la risposta dice che il costo non è arrivato, non tace', async ({ app, shell }) => {
