@@ -883,6 +883,7 @@ class BarraLaterale {
         case 'openOptions': tabs.openTab('filo://options/options.html'); break;
         case 'editorApp': tabs.openTab('filo://editor/editor.html'); break;
         case 'feedbackApp': tabs.openTab('filo://feedback/feedback.html'); break;
+        case 'registra': require('./registrazione').attiva(this.win, { via: strada }); break;
         default: return false;
       }
       return true;
