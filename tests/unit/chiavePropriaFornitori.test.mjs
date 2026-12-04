@@ -78,17 +78,58 @@ test('le impostazioni: la lista della chiave propria c’è solo con l’interru
   assert.equal(C.ownKeyExcludedProviders({ ownKeyAllProviders: true, apiKeys: { openrouter: '' } }, false), null, 'senza chiave');
   assert.equal(C.ownKeyExcludedProviders({ ownKeyAllProviders: true, apiKeys: { openrouter: '   ' } }, false), null, 'solo spazi');
   assert.equal(C.ownKeyExcludedProviders({ ownKeyAllProviders: 'true', apiKeys: { openrouter: OWN } }, false), null, 'solo il vero true');
-  assert.deepEqual(C.ownKeyExcludedProviders({ ownKeyAllProviders: true, apiKeys: { openrouter: OWN } }, false), []);
   assert.equal(C.DEFAULT_SETTINGS.ownKeyAllProviders, false, 'spento di serie');
-  // «Solo modelli a pesi aperti» resta indipendente: la sua parte della lista vale anche con la chiave propria.
-  const ow = C.ownKeyExcludedProviders({ ownKeyAllProviders: true, apiKeys: { openrouter: OWN } }, true);
-  assert.deepEqual(ow, C.OPEN_WEIGHTS_EXTRA_EXCLUDED);
-  assert.ok(ow.includes('Anthropic'));
+});
+
+const SALVATE_ACCESO = { ownKeyAllProviders: true, apiKeys: { openrouter: OWN } };
+const PRODUTTORI = C.DEFAULT_EXCLUDED_PROVIDER_REASONS.filter((r) => r.kind === 'producer').map((r) => r.name);
+const haNome = (lista, nome) => lista.some((x) => C.normalizeProviderName(x) === C.normalizeProviderName(nome));
+
+test('#962.1: a interruttore acceso gli host che servono male restano esclusi, i produttori no', () => {
+  const lista = C.ownKeyExcludedProviders(SALVATE_ACCESO, false);
+  assert.ok(haNome(lista, 'Novita'), JSON.stringify(lista));
+  for (const p of PRODUTTORI) assert.ok(!haNome(lista, p), `${p} non deve restare escluso`);
+  assert.ok(PRODUTTORI.length > 5, 'la lista di serie ha i suoi produttori');
+});
+
+test('#962.1: il segno «inaffidabile» viene dalla lista in vigore, col tipo scritto dall\'owner', () => {
+  const lista = ['Google', 'Novita', 'HostLento'];
+  const motivi = [{ name: 'HostLento', kind: 'unreliable', note: 'risposte mescolate' }];
+  assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, lista, motivi), ['Novita', 'HostLento'], 'di serie + owner');
+  // L'owner che toglie il segno a Novita (o la toglie dalla lista) la fa usare con la chiave propria.
+  assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, lista, [{ name: 'Novita', kind: 'producer' }]), []);
+  assert.deepEqual(C.ownKeyExcludedProviders(SALVATE_ACCESO, false, ['Google'], []), []);
+});
+
+test('#962.2: con «solo pesi aperti» la chiave propria tiene tutta la lista, produttori compresi', () => {
+  const ow = C.ownKeyExcludedProviders(SALVATE_ACCESO, true);
+  for (const p of ['DeepSeek', 'Alibaba', 'Mistral', 'Novita', 'Anthropic']) assert.ok(haNome(ow, p), `${p}: ${JSON.stringify(ow)}`);
+  assert.deepEqual(ow, C.effectiveExcludedProviders(C.DEFAULT_EXCLUDED_PROVIDERS, true), 'l\'interruttore non toglie niente');
+  for (const x of C.OPEN_WEIGHTS_EXTRA_EXCLUDED) assert.ok(haNome(ow, x), x);
+});
+
+test('#962.2: providerBlock con la chiave propria e pesi aperti tiene DeepSeek fuori da un modello DeepSeek', () => {
+  const routing = C.providerRoutingFor(effettive({ toggle: true, openWeightsOnly: true }));
+  const pb = P.providerBlock(routing, 'deepseek/deepseek-chat-v3', { ownKey: true });
+  assert.ok(haNome(pb.ignore, 'Novita'), JSON.stringify(pb));
+  const conDefault = {
+    openWeightsOnly: true,
+    excludedProviders: C.effectiveExcludedProviders(C.DEFAULT_EXCLUDED_PROVIDERS, true),
+    excludedProvidersOwnKey: C.ownKeyExcludedProviders({ ...SALVATE_ACCESO, openWeightsOnly: true }, true),
+  };
+  const pb2 = P.providerBlock(C.providerRoutingFor(conDefault), 'deepseek/deepseek-chat-v3', { ownKey: true });
+  for (const p of ['DeepSeek', 'Novita']) assert.ok(haNome(pb2.ignore, p), `${p}: ${JSON.stringify(pb2)}`);
+  // Senza pesi aperti la chiave propria resta senza produttori (#962): DeepSeek può servire.
+  const pb3 = P.providerBlock(C.providerRoutingFor({
+    excludedProviders: C.DEFAULT_EXCLUDED_PROVIDERS,
+    excludedProvidersOwnKey: C.ownKeyExcludedProviders(SALVATE_ACCESO, false),
+  }), 'deepseek/deepseek-chat-v3', { ownKey: true });
+  assert.ok(!haNome(pb3.ignore, 'DeepSeek') && haNome(pb3.ignore, 'Novita'), JSON.stringify(pb3));
 });
 
 test('routing: `ownKeyIgnore` accanto alla lista intera, solo quando c’è', () => {
   assert.deepEqual(C.providerRoutingFor(effettive({ toggle: false })), { ignore: BASE });
-  assert.deepEqual(C.providerRoutingFor(effettive({ toggle: true })), { ignore: BASE, ownKeyIgnore: [] });
+  assert.deepEqual(C.providerRoutingFor(effettive({ toggle: true })), { ignore: BASE, ownKeyIgnore: INAFFIDABILI });
   assert.deepEqual(C.providerRoutingFor(effettive({ toggle: true, ownKey: '' })), { ignore: BASE });
   assert.equal(C.providerRoutingFor({ excludedProviders: [] }), null);
 });
