@@ -13,8 +13,8 @@ const SCHEDE = [
 async function prepara(app) {
   await app.evaluate(async (_e, { schede, ts }) => {
     await globalThis.SN_ARCHIVED_TABS.importa(schede);
-    for (const s of schede) await globalThis.SN_IL_FILO.registraVisita({ url: s.url, titolo: s.title, ts });
-  }, { schede: SCHEDE, ts: iso(20) });
+    for (const [i, s] of schede.entries()) await globalThis.SN_IL_FILO.registraVisita({ url: s.url, titolo: s.title, ts: ts[i] });
+  }, { schede: SCHEDE, ts: [iso(25), iso(20)] });
 }
 // Il backup ha ancora la scheda B: tolta qui, rientra se nessuna cancellazione la copre.
 const ripristinaB = (app) => app.evaluate(async (_e, b) => {
