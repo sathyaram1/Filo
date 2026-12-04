@@ -356,9 +356,26 @@ async function avvisaSeLaProntezzaCambia() {
 // La configurazione condivisa si ascolta da subito, perché arriva mentre la
 // prima home è già aperta. Il portafoglio chiama da sé: sta sotto, e non può
 // richiedere questo modulo senza chiudere il cerchio.
+// Una funzione cambiata a mano (#1346) il cui modello l'owner ha tolto dal registro torna al predefinito: lo farebbe già
+// effectiveModels, ma in silenzio. Qui la scelta si toglie (resta nel registro dei cambi, annullabile) e si dice.
+async function riportaSceltePerse() {
+  const settings = await Storage.getSettings();
+  if (settings.useDefaultModels === false) return [];
+  const perse = SN_CONST.sceltePerse(settings.modelliScelti, Defaults.get().modelRegistry);
+  if (!perse.length) return [];
+  await applySettingsUpdate({ modelliScelti: Object.fromEntries(perse.map((p) => [p.azione, ''])) });
+  const nomi = perse.map((p) => `«${actionLabelForSettings(p.azione)}»`).join(', ');
+  const text = perse.length === 1
+    ? `Il modello che avevi scelto per ${nomi} non c'è più: torna quello predefinito.`
+    : `I modelli che avevi scelto per ${nomi} non ci sono più: tornano quelli predefiniti.`;
+  broadcastToTabs({ type: MSG.SHOW_TOAST, text, duration: 8000 });
+  return perse;
+}
+
 try {
   Defaults.onChanged(() => {
     avvisaSeLaProntezzaCambia().catch(() => {});
+    riportaSceltePerse().catch(() => {});
     // La pagina Modelli ha già risposto con la copia in memoria: il dato nuovo arriva così (#1094).
     try { require('./broadcast').broadcastToFiloPages({ type: MSG.DEFAULT_MODELS_CHANGED }); } catch (_) {}
   });
