@@ -734,7 +734,10 @@ class BarraLaterale {
       || ((id === 'reload' || id === 'closeTab') && !nav.scheda) || (d.tipo === 'pagina' && (!nav.pagina || !!ferma));
     const motivo = ferma && I18n ? I18n.t(MOTIVI_AZIONI_SPENTE[ferma]) : '';
     const tasto = id === 'fullscreen' && globalThis.SN_TASTI ? globalThis.SN_TASTI.etichettaSchermoIntero() : '';
-    return { id, icona, etichetta, tasto, spenta, motivo, accesa: id === 'fullscreen' && nav.schermoIntero, pagina: d.tipo === 'pagina' };
+    return {
+      id, icona, etichetta, tasto, spenta, motivo, pagina: d.tipo === 'pagina',
+      accesa: (id === 'fullscreen' && nav.schermoIntero) || (!!d.inCorso && nav.registrando),
+    };
   }
 
   // Le icone della finestra per la fila del tasto destro della scheda davanti, per id: quelle che questa persona vede.
