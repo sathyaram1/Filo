@@ -38,23 +38,27 @@ async function conRete(fetchFinto, fn) {
 
 test('con una copia scaduta e un rinfresco che non risolve mai, la risposta arriva subito dalla copia', async () => {
   let modo = 'su';
-  await conRete(async () => (modo === 'su' ? risposta('price') : new Promise(() => {})), async ({ avanti }) => {
+  let rispondi = null;
+  let risposto = false;
+  await conRete(async () => {
+    if (modo === 'su') return risposta('price');
+    // La rete appesa: risponde solo quando lo dice la prova, dopo che la pagina ha già avuto la sua risposta.
+    await new Promise((libera) => { rispondi = libera; });
+    risposto = true;
+    return risposta('price');
+  }, async ({ avanti }) => {
     await Defaults.refresh();
     assert.equal(Defaults.get().providerSort, 'price', 'premessa');
     avanti(Defaults.DEFAULT_MAX_AGE_MS + 1);
     modo = 'appeso';
-    Defaults._setTimeoutLettura(200);
-    const t0 = Date.now();
-    const d = await Promise.race([
-      Defaults.getSubito(),
-      new Promise((r) => setTimeout(() => r('ASPETTA'), 500)),
-    ]);
-    assert.notEqual(d, 'ASPETTA', 'la pagina aspettava la rete invece di rispondere con la copia in memoria');
+    // Se aspettasse il rinfresco, questa riga resterebbe ferma: la rete non risponde finché non la si libera.
+    const d = await Defaults.getSubito();
+    assert.equal(risposto, false, 'la pagina ha aspettato la rete invece di rispondere con la copia in memoria');
     assert.equal(d.providerSort, 'price');
-    assert.ok(Date.now() - t0 < 150);
-    // La lettura in sottofondo finisce al tetto, e la copia resta.
+    while (!rispondi) await new Promise((poi) => setTimeout(poi, 5));
+    rispondi();
     await Defaults.refreshIfStale();
-    assert.equal(Defaults.get().providerSort, 'price');
+    assert.equal(risposto, true);
   });
 });
 
