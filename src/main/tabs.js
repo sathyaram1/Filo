@@ -5253,6 +5253,29 @@ class TabManager {
     for (const tab of this.tabs) this._seguiLista(tab);
   }
 
+  // #576.2 — l'elenco dei riquadri nascosti è cambiato: ogni scheda rimette il foglio del suo sito.
+  riapplicaRiquadriNascosti() {
+    for (const tab of this.tabs) this._riquadriNascosti(tab);
+  }
+
+  // Un foglio dell'utente nel documento principale: vince anche sulle regole della pagina con !important.
+  async _riquadriNascosti(tab) {
+    if (tab.isInternal) return;
+    let wc = null;
+    try { wc = tab.view.webContents; if (wc.isDestroyed()) return; } catch (_) { return; }
+    const css = require('./services/eccezioniSiti').cssRiquadri(wc.getURL());
+    const prima = tab._riquadriCss;
+    if (prima && prima.wc === wc && prima.css === css) return;
+    tab._riquadriCss = { wc, css, chiave: null };
+    if (prima && prima.wc === wc && prima.chiave) { try { await wc.removeInsertedCSS(prima.chiave); } catch (_) {} }
+    if (!css) return;
+    try {
+      const chiave = await wc.insertCSS(css, { cssOrigin: 'user' });
+      if (tab._riquadriCss && tab._riquadriCss.wc === wc && tab._riquadriCss.css === css) tab._riquadriCss.chiave = chiave;
+      else wc.removeInsertedCSS(chiave).catch(() => {});
+    } catch (_) {}
+  }
+
   // Con `ora` (la scheda viene guardata) la lista vale subito, anche se è a metà.
   _seguiLista(tab, { ora = false } = {}) {
     clearTimeout(tab._listaTimer);
