@@ -38,15 +38,16 @@ test('togliere dal filo la pagina di una scheda non tiene fuori dal backup l’a
   expect(r.ids).toContain('yt-b');
 });
 
-test('cancellare una scheda chiusa non tiene fuori dal backup l’altra dello stesso sito', async ({ app }) => {
+test('cancellare una scheda chiusa non tiene fuori dal backup l’altra dello stesso sito', async ({ app, shell }) => {
   await prepara(app);
-  await app.evaluate(async () => {
-    const a = (await globalThis.SN_ARCHIVED_TABS.list()).filter((t) => t.id === 'yt-a');
-    await globalThis.SN_ARCHIVED_TABS.removeMany(['yt-a']);
-    await process.mainModule.require(require('node:path').join(process.cwd(), 'src', 'main', 'services', 'codaFilo.js')).togliSchedeChiuse(a);
-  }).catch(async () => {
-    // Senza require nel contesto della prova: la stessa strada del gestore, dalla pagina Sicurezza.
-  });
+  // La strada del gestore: da una pagina di Filo, come la home.
+  await shell.evaluate(() => window.filoShell.tabs.open('filo://security/security.html'));
+  await expect.poll(() => app.windows().some((w) => w.url().startsWith('filo://security')), { timeout: 15_000 }).toBe(true);
+  const page = app.windows().find((w) => w.url().startsWith('filo://security'));
+  await page.waitForFunction(() => !!(window.SN_MSG && window.chrome && chrome.runtime), null, { timeout: 15_000 });
+  const tolta = await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.DELETE_ARCHIVED_TABS, ids: ['yt-a'] }));
+  expect(tolta.removed).toBe(1);
+  expect(await app.evaluate(async () => (await globalThis.SN_IL_FILO.pagine({ da: null, a: null })).map((p) => p.url))).toEqual([SCHEDE[1].url]);
   const r = await ripristinaB(app);
   expect(r.entrate).toBe(1);
   expect(r.ids).toContain('yt-b');
