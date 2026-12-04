@@ -7,7 +7,7 @@
   const {
     TRE, unquote, SEGNAPOSTO, shellPosix, programOf, PS_READ, SPOSTAMENTI, LEVEL1, LEVEL1_MUTATES, dequote, FONTI_NOTE,
     CALCOLANO, nomiVariabili, VAR_INNOCUE, peggiore, due, MOTIVI, APICE_TESTO, VIRGOLETTE_TESTO, contesto, segniInterni,
-    forsePowerShell, PS_IMPOSTA_AUTOMATICA_RE, forseDash, APICE_CHE_DASH_CHIUDE, splitSafeSequence, UNO, classifyOneDet,
+    forsePowerShell, PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, forseDash, APICE_CHE_DASH_CHIUDE, splitSafeSequence, UNO, classifyOneDet,
     spostati, chiaveCwd, splitSafePipeline, segmentIsRead, LETTI_DAL_TUBO, PERCORSO_DAL_TUBO, CERCANO_NOME, argomenti,
     parametro, ELENCA_OGGETTI, PS_PIPE_ONLY, perimetroDi, CHAIN_RE, SEGNO_GRUPPO, graffe,
   } = P;
