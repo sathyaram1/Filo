@@ -152,7 +152,7 @@ for (const comando of ['explain-selection', 'translate-selection']) {
     await clicInFila(page, [nelRiquadro, { x: nellaPagina.x + 200, y: nellaPagina.y + 40 }, { ...nelRiquadro, volte: 2 }]);
     expect(await tocchiFraIlPrimoEIlUltimo(page, frame), 'i clic stanno nel mezzo secondo').toBeLessThan(500);
     expect(await frame.evaluate(() => String(getSelection()).trim())).toBe('Supercalifragilistico');
-    await premiScorciatoia(app, comando);
+    await comandoDalMain(app, comando);
     await expect.poll(() => testiAlModello(app), { timeout: 10_000 }).toContain('Supercalifragilistico');
     expect(await testiAlModello(app)).not.toContain('Serendipity');
   });
