@@ -201,6 +201,7 @@ require(path.join(SVC, 'creditStore.js'));
 require(path.join(SVC, 'costTracker.js'));
 require(path.join(SVC, 'savedPages.js'));
 require(path.join(SVC, 'historyStore.js'));
+require(path.join(SVC, 'cacheSiti.js'));  // #825.1 — la cache dei siti cancellati, per archivio e filo
 require(path.join(SVC, 'archivedTabs.js'));
 require(path.join(SVC, 'segnalazioniMie.js')); // #986 — la copia locale delle segnalazioni mandate da qui
 require(path.join(SVC, 'ilFilo.js'));     // #866 — la linea del tempo: l'unico che legge e scrive il suo file
