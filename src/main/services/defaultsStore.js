@@ -45,6 +45,8 @@ let remoteModels = null;  // { provider?, models?, modelRegistry? }
 let remoteSecrets = null; // { apiKeys?: { openrouter?, tavily? }, safeBrowsingKey? }
 let lastFetchTs = 0;
 let adesso = () => Date.now();
+const TIMEOUT_LETTURA_MS = 8000;
+let timeoutLetturaMs = TIMEOUT_LETTURA_MS;
 
 function toFsValue(v) {
   if (v === null || v === undefined) return { nullValue: null };
