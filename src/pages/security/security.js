@@ -1205,6 +1205,88 @@
     }
   }
 
+  // #984 — le categorie bloccate: l'elenco lo scrive questa sezione da sé (come i siti fidati), il riconoscimento il main.
+  let catSb = {};
+  const CS = window.SN_CATEGORIE_SITI;
+  function catFirma(sb) {
+    const s = sb || {};
+    return JSON.stringify([s.categorie || [], s.categorieSpente || [], s.categorieElenchi || {}, s.categoriePagine !== false]);
+  }
+  function setCatError(msg) {
+    const el = $('sec-cat-error');
+    el.textContent = msg || '';
+    el.style.display = msg ? 'block' : 'none';
+  }
+  async function scriviCategorie(parziale) {
+    let ok = false;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { security: { siteBlock: parziale } } });
+      ok = !(r && r.ok === false);
+    } catch (_) { ok = false; }
+    if (!ok) { setCatError('Non sono riuscito a salvare: riprova.'); return false; }
+    catSb = { ...catSb, ...parziale };
+    renderCategorieBloccate();
+    mostraAvviso($('savedHint'), 1500);
+    return true;
+  }
+  function renderCategorieBloccate() {
+    const list = $('sec-cat-list');
+    list.innerHTML = '';
+    const scelte = CS.normalizza(catSb.categorie);
+    const spente = CS.normalizza(catSb.categorieSpente);
+    const elenchi = catSb.categorieElenchi || {};
+    const pagine = catSb.categoriePagine !== false;
+    $('sec-cat-pagine-row').hidden = !scelte.length;
+    for (const testo of scelte) {
+      const spenta = CS.contiene(spente, testo);
+      const li = document.createElement('li');
+      if (spenta) li.classList.add('sn-cat-spenta');
+      const box = document.createElement('span');
+      box.className = 'sn-cat-testo';
+      box.textContent = testo;
+      const nota = document.createElement('span');
+      const errore = CS.erroreDi(testo, elenchi);
+      nota.className = `sn-cat-nota${errore ? ' sn-cat-errore' : ''}`;
+      nota.textContent = spenta ? 'Spenta: i suoi siti si aprono' : CS.nota(testo, elenchi, { pagine });
+      box.appendChild(nota);
+      const azioni = document.createElement('span');
+      azioni.className = 'sn-cat-azioni';
+      const bottone = (etichetta, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sn-btn-secondary';
+        b.textContent = etichetta;
+        b.addEventListener('click', fn);
+        azioni.appendChild(b);
+      };
+      // Riprovare toglie il riconoscimento fallito: il main lo rifà da capo.
+      if (errore && !spenta) {
+        bottone('Riprova', () => {
+          const k = CS.chiave(testo);
+          scriviCategorie({ categorieElenchi: Object.fromEntries(Object.entries(elenchi).filter(([x]) => x !== k)) });
+        });
+      }
+      bottone(spenta ? 'Accendi' : 'Spegni', () => {
+        const dopo = spenta ? spente.filter((x) => CS.chiave(x) !== CS.chiave(testo)) : spente.concat(testo);
+        scriviCategorie({ categorieSpente: dopo });
+      });
+      bottone('Togli', () => {
+        const via = (l) => l.filter((x) => CS.chiave(x) !== CS.chiave(testo));
+        scriviCategorie({ categorie: via(scelte), categorieSpente: via(spente) });
+      });
+      li.appendChild(box);
+      li.appendChild(azioni);
+      list.appendChild(li);
+    }
+  }
+  async function aggiungiCategoria() {
+    const input = $('sec-cat-input');
+    const n = CS.nuova(input.value, catSb.categorie);
+    if (n.rifiuto) { setCatError(n.rifiuto); return; }
+    setCatError('');
+    if (await scriviCategorie({ categorie: CS.normalizza(catSb.categorie).concat(n.testo) })) input.value = '';
+  }
+
   // Cosa Filo ha fatto coi banner, sito per sito: la stessa memoria che il menu della scheda legge, tutta.
   // «Mostra il banner» qui fa quello che fa dal menu: il sito passa all'elenco sopra e dimentica la risposta.
   let cookieDoneSites = [];
