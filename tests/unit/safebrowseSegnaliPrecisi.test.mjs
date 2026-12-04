@@ -144,9 +144,9 @@ test('file travestito su un dominio di due giorni: l\'avviso sale a pericoloso, 
   const url = 'https://fatture-nuove.it/scarica/fattura.pdf.exe';
   assert.equal(s._sbPrimaDelClic(tab, url, () => { aperto++; }, { daFilo: true }), true);
   assert.equal(tab.sbAvviso.level, 'sospetto');
-  assert.deepEqual(eta.chieste, ['fatture-nuove.it']);
   s._sbScelta(tab, 'continua');
   await attesa();
+  assert.deepEqual(eta.chieste, ['fatture-nuove.it']);
   assert.equal(aperto, 0, 'la scelta aspetta l\'età');
   eta.rispondi();
   await SB._settled();
