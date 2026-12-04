@@ -1452,7 +1452,7 @@
       keys: ['pausa_ricerca', 'pausa ricerca', 'pausa della ricerca', 'pausa ricerca nel filo', 'attesa ricerca nel filo', 'scorrimento della ricerca'],
       build(v) {
         const n = msDaTesto(v);
-        if (n == null) return null;
+        if (n == null || n.rifiuto) return n;
         const [min, max] = global.SN_CONST.RICERCA_FILO_LIMITI.pausaMs;
         if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
         return { partial: { ricercaFilo: { pausaMs: n } }, label: `Pausa della ricerca nel filo → ${cifre(n)} ms` };
