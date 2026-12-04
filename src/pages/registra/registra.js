@@ -49,16 +49,17 @@
   for (const el of Object.values(VISTE)) new ResizeObserver(() => { if (!el.hidden) misura(); }).observe(el);
 
   // ── Le tracce come piccole icone: barrate se mancano, col perché al passaggio e il posto dove si concedono ──
-  function tracce(dove, { soloMancanti = false } = {}) {
+  // `corte`: nell'indicatore il fumetto ha lo spazio di una riga; il perché intero lo dice la sua riga d'avviso.
+  const CORTA = { permesso: (t) => `Concedi ${t === 'microfono' ? 'il microfono' : 'la telecamera'}`, assente: (t) => `${NOME_TRACCIA[t]} assente`, errore: (t) => `${NOME_TRACCIA[t]} ferma` };
+  function tracce(dove, { corte = false } = {}) {
     dove.replaceChildren();
     for (const t of ['microfono', 'telecamera']) {
       const m = stato.mancanti && stato.mancanti[t];
-      if (soloMancanti && !m) continue;
       const el = document.createElement(m && m.pannello ? 'button' : 'span');
       el.className = 'traccia' + (m ? ' manca' : '');
       el.dataset.traccia = t;
       icona(el, ICONA_TRACCIA[t], 16);
-      el.title = m ? m.frase : `${NOME_TRACCIA[t]}: registro anche questo`;
+      el.title = m ? (corte ? (CORTA[m.motivo] || CORTA.errore)(t) : m.frase) : (corte ? NOME_TRACCIA[t] : `${NOME_TRACCIA[t]}: registro anche questo`);
       el.setAttribute('aria-label', el.title);
       if (m && m.pannello) {
         el.type = 'button';
