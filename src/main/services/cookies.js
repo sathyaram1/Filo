@@ -329,8 +329,11 @@ function ensureSiteSession(partition) {
 //
 // Un jar effimero si butta quando nessun webContents lo usa più (schede di ogni finestra, popup) e nessuno
 // scaricamento ci passa, dopo un margine: chiudere per sbaglio e riaprire subito non fa uscire dal sito (#756).
+// Il margine lo sceglie l'utente (security.cookies.dimenticaDopoMin, #756.1); la manopola dei test lo scavalca.
 const MARGINE_USCITA_MS = 5 * 60 * 1000;
-let margineUscita = MARGINE_USCITA_MS;
+let margineScelto = MARGINE_USCITA_MS;
+let margineTest = null;
+const margineUscita = () => (margineTest != null ? margineTest : margineScelto);
 const jarGen = new Map();          // base → { n: generazione in uso, svuota: generazioni che si stanno svuotando }
 const sitoDelJar = new Map();      // base → eTLD+1
 const jarDellaSessione = new WeakMap();
