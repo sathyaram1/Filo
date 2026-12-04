@@ -203,6 +203,11 @@ function registerIpcHandlers() {
     try { require('./services/bloccoYouTube').rotto(event.sender, event.senderFrame, String(motivo || '').slice(0, 20)); } catch (_) {}
   });
 
+  // #1277.1 — «Mostra» sul segnaposto di un riquadro di un sito bloccato: vale per un riquadro fermato in questa scheda.
+  ipcMain.handle('filo:riquadro-mostra', (event, chiave) => {
+    try { return require('./services/riquadriBloccati').mostra(event.sender, chiave); } catch (_) { return false; }
+  });
+
   // Il sito vale quello del frame che chiede, non quello che il messaggio dichiara.
   ipcMain.handle('filo:adblock-tokens', (event, msg) => {
     try {
