@@ -252,8 +252,8 @@
     return f + 1;
   }
 
-  // Un comando su più righe: l'a capo dopo `|`, `,`, `;`, `{`, `(`, prima di `|`, `)`, `}` e di un `else` dopo la
-  // graffa continua l'istruzione, come il backtick in fondo alla riga; altrove la chiude, come `;`. Un commento, un
+  // Un comando su più righe: l'a capo dopo `|`, `,`, `;`, `{`, `(`, prima di `|`, `)`, `}` e di `else`, `catch` o
+  // `finally` dopo la graffa continua l'istruzione, come il backtick in fondo alla riga; altrove la chiude, come `;`. Un commento, un
   // altro backtick o un a capo dentro una stringa lasciano il testo com'è, che quindi resta 3.
   function unisciRighe(cmd) {
     if (!/[\r\n]/.test(cmd)) return cmd;
