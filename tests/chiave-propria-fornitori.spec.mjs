@@ -158,7 +158,8 @@ test('C — chiave propria rifiutata con l’interruttore acceso: il ripiego sui
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Risposta finta 962' }).last()).toBeVisible({ timeout: 15_000 });
   const giri = await richieste(app, 'prova962 ripiego');
   expect(giri.map((r) => r.key).slice(0, 2)).toEqual([OWN, PERSONAL]);
-  expect(ignoreDi(giri[0])).toBeNull();
+  expect(solo(ignoreDi(giri[0]), 'Novita')).toBe(true);
+  expect(solo(ignoreDi(giri[0]), 'Google')).toBe(false);
   expect(ignoreDi(giri[1])).toEqual(expect.arrayContaining(['Google', 'OpenAI', 'xAI']));
 });
 
