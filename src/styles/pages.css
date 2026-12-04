@@ -834,10 +834,17 @@ section:has(#rifiutateList) .sn-spell-add-row {
 .sn-page #cookie-accessi-list li button,
 .sn-page #cookie-riquadri-list li button,
 .sn-page #sec-safebrowse-fidati-list li button,
+.sn-page #sec-cat-list li button,
 .sn-page #sec-perm-list li button {
   font-size: 12px;
   padding: 2px 8px;
 }
+/* #984 — una categoria: il nome, sotto come Filo la riconosce; spenta resta in elenco, più chiara. */
+.sn-page #sec-cat-list .sn-cat-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sn-page #sec-cat-list .sn-cat-nota { display: block; margin-top: 2px; color: var(--sn-muted); font-size: 12px; line-height: 1.4; }
+.sn-page #sec-cat-list .sn-cat-nota.sn-cat-errore { color: var(--sn-error); }
+.sn-page #sec-cat-list li.sn-cat-spenta .sn-cat-testo { opacity: .55; }
+.sn-page #sec-cat-list .sn-cat-azioni { display: flex; gap: 6px; flex-shrink: 0; }
 
 /* Il markdown dei modelli (segnalazioni, report) nelle pagine di Gestione: stesso disegno delle risposte in chat. */
 .filo-md { white-space: normal; }
