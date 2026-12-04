@@ -27,6 +27,8 @@ function daArchivio(e) {
     scroll: typeof e.scrollPosition === 'number' ? e.scrollPosition : null,
     proxy: e.proxy && e.proxy.country ? { country: e.proxy.country, tier: e.proxy.tier || null } : null,
     colore: e.identityColor || null,
+    titolo: typeof e.title === 'string' && !e.titleTagliato ? e.title : '',
+    ...(/^data:image\//.test(e.favicon || '') ? { icona: e.favicon } : {}),
     ...(Date.parse(e.audioAt) > 0 ? { audioAt: Date.parse(e.audioAt) } : {}),
     ...(g && g.posto >= 0 ? { indice: g.posto } : {}),
   };
