@@ -478,7 +478,7 @@ test('una fila lunga di parentesi aperte non ferma Filo, da nessuna porta', () =
     'Aiuto con llms.txt (20 KB, il massimo che si legge)': () => aiuto({
       url: 'https://sito.example/', title: 'Sito', siteKnowledge: '<'.repeat(20 * 1024),
     }),
-    'Aiuto con llms.txt spezzato da invisibili': () => PROMPTS.help({
+    'Aiuto con llms.txt spezzato da invisibili': () => aiuto({
       url: 'https://sito.example/', title: 'Sito', siteKnowledge: spezzate,
     }),
     'Traduci la pagina': () => PROMPTS.translatePageChunk({ chunk: aperte }),
