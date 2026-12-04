@@ -106,6 +106,16 @@ function crea({ tetto = TETTO } = {}) {
     return voce;
   }
 
+  // Come `prendi`, ma con le sorelle chiuse dallo stesso gesto che le stanno sotto in cima: dalla chiusa per ultima.
+  function prendiGruppo() {
+    const prima = prendi();
+    if (!prima) return [];
+    const g = gruppoDi(prima);
+    const voci = [prima];
+    while (g && pila.length && (gruppoDi(pila[pila.length - 1]) || {}).id === g.id) voci.push(prendi());
+    return voci;
+  }
+
   // Come `prendi`, ma per una voce precisa (il «Riapri» dell'avviso della pulizia): esce dalla pila e conta fra le
   // riaperte. Null se un'altra porta l'ha già riaperta.
   function riprendi(voce) {
