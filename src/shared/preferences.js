@@ -250,6 +250,11 @@
     if (dentro.length > 1) return { ambigue: dentro };
     return { nessuna: true };
   }
+  // Dove va il modello scelto per una funzione: coi Modelli predefiniti sopra di loro, per quella funzione sola (il resto
+  // resta dell'owner); senza, nella configurazione personale. Una regola per la chat e per l'avviso dei crediti.
+  function doveModelloScelto(settings) {
+    return settings && settings.useDefaultModels === false ? 'models' : 'modelliScelti';
+  }
   // La funzione nominata dentro una frase («modelli più veloci per la dettatura»): il nome più lungo che c'è, fra quelli
   // delle persone e quelli di Opzioni → Modelli. null se non ne nomina nessuna.
   function funzioneNelTesto(testo) {
