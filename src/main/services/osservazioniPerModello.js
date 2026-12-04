@@ -1314,7 +1314,8 @@ function apertureFermateDopoForPrompt(actions) {
   for (const a of actions) {
     const o = a && a._output;
     if (!o || !o.dopo || o.blocked !== 'site') continue;
-    const chi = o.reason === 'lists' ? 'fra i siti di pubblicità e tracciamento che Filo blocca' : 'nella lista dei siti bloccati dell\'utente';
+    const chi = o.reason === 'lists' ? 'fra i siti di pubblicità e tracciamento che Filo blocca'
+      : o.reason === 'categoria' ? 'in una categoria di siti che l\'utente ha scelto di bloccare' : 'nella lista dei siti bloccati dell\'utente';
     righe.push(`- ${String(a.url || '')}: ha rimandato a ${o.host || 'un sito'}, ${chi}`);
   }
   return righe.length
