@@ -220,7 +220,11 @@ function inCorso() { return !!(st && st.fase === 'registra'); }
 function attiva(win, { via = 'barra' } = {}) {
   if (inCorso()) return ferma({ via });
   if (st) { try { if (st.win && !st.win.isDestroyed() && st.win.isVisible()) st.win.focus(); } catch (_) {} return Promise.resolve({ ok: true, gia: true }); }
-  return avvia({ win, via });
+  // Un rifiuto non è muto: quello che il riquadro dell'avviso non mostra già si dice nella finestra di Filo.
+  return avvia({ win, via }).then((r) => {
+    if (r && !r.ok && !r.annullata && !r.mostrato && r.frase) avvisaFilo(r.frase);
+    return r;
+  });
 }
 
 // → { ok: true } quando registra | { ok: false, frase, annullata? }
