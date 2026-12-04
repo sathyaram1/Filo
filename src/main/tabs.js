@@ -4365,7 +4365,8 @@ class TabManager {
       // ogni apertura veniva attivata, quindi l'utente veniva strappato dalla
       // pagina che stava leggendo — lo stesso attrito della musica che passava
       // davanti da sola.
-      const daGesto = Permessi.gestoRecente(wc);
+      // Il clic può essere sull'interfaccia di Filo («Apri in nuova tab») o in un riquadro, che `gestoRecente` non vede.
+      const daGesto = Permessi.gestoRecente(wc) || scelta || gesto === true;
       const opzioni = {
         activate: disposition !== 'background-tab',
         openedByLink: true,
