@@ -202,7 +202,7 @@ test('3000 schede chiuse: nella home ce n\'è un primo schermo di righe, scorren
 
   // Digitando nella ricerca le righe del filo restano gli stessi elementi, e i risultati arrivano in fretta.
   await home.evaluate(() => { for (const a of document.querySelectorAll('.dash-pagina')) a._segnata = true; });
-  const campo = home.locator('#cercaInput');
+  const campo = await campoRicerca(home);
   const t1 = Date.now();
   await campo.pressSequentially('pagina 29', { delay: 30 });
   await expect(home.locator('#cercaRisultati .dash-cerca-voce').first()).toBeVisible({ timeout: 10_000 });
