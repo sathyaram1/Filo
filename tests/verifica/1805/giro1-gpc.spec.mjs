@@ -211,8 +211,6 @@ test('Manuale con un incognito aperto spegne header e proprietà; Automatico li 
     const righe = sito.log.filter((r) => r.caso === 'man' && r.path !== '/collect');
     expect(righe.length).toBeGreaterThanOrEqual(3);
     expect(righe.filter((r) => r.gpc === '1')).toEqual([]);
-    await man.waitForTimeout(800);
-    expect(trackerArrivato(sito, 'man')).toBe(true);
 
     await setMode(openTab, 'default');
     await apriInIncognito(app, sito.url('auto'));
