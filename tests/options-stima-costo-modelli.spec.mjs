@@ -216,10 +216,12 @@ test('Chat: «usa opus per la chat» chiede l\'OK con il costo e l\'avviso, salv
   await scrivi(chat, 'usa opus per la chat');
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Ti chiedo conferma.' })).toBeVisible({ timeout: 10_000 });
   const saldo = await saldoLocale(app);
-  const riga = `Circa 118 crediti per messaggio. Con questo modello i tuoi ${intero(saldo)} crediti bastano per circa ${Math.floor(saldo / OPUS_MSG)} messaggi.`;
-  await expect.poll(() => confirmText(chat), { timeout: 8_000 }).toContain(riga);
-  // Il modello nuovo e quello di adesso, tutti e due nel riquadro (#1602).
-  expect((await confirmState(chat)).citazioni).toEqual(['opus', 'deepseek-flash']);
+  // Prima il confronto col modello di adesso (#1346), con le due cifre; poi l'avviso dei crediti che bastano.
+  const confronto = 'Costa di più di quello che usa adesso («deepseek-flash»), circa 64 volte: circa 118 crediti per messaggio contro';
+  const riga = `Con questo modello i tuoi ${intero(saldo)} crediti bastano per circa ${Math.floor(saldo / OPUS_MSG)} messaggi.`;
+  await expect.poll(() => confirmText(chat), { timeout: 8_000 }).toContain(confronto);
+  expect(await confirmText(chat)).toContain(riga);
+  expect((await confirmState(chat)).citazioni).toEqual(['opus']);
   expect((await impostazioni(app)).models.filo_chat).toBe('deepseek-flash');
   await chat.screenshot({ path: 'tests/.shots/stima-costo-chat-conferma.png' });
 
@@ -230,7 +232,7 @@ test('Chat: «usa opus per la chat» chiede l\'OK con il costo e l\'avviso, salv
   await expect.poll(async () => (await impostazioni(app)).models.filo_chat, { timeout: 5_000 }).toBe('opus');
   // Al modello torna la riga da ripetere, e la traccia in chat la porta comunque.
   await expect.poll(async () => (await app.evaluate(() => globalThis.__costo_tool)).join('\n'), { timeout: 10_000 }).toContain(riga);
-  await expect(chat.locator('.dash-activity', { hasText: 'Circa 118 crediti per messaggio' }).first()).toBeAttached({ timeout: 10_000 });
+  await expect(chat.locator('.dash-activity', { hasText: 'circa 118 crediti per messaggio contro' }).first()).toBeAttached({ timeout: 10_000 });
 });
 
 // #592.21 — Un id di OpenRouter che il listino non conosce passa i controlli anche con dentro una frase: la frase resta
@@ -251,9 +253,8 @@ test('Chat: un modello col nome che finge un avviso di Filo resta tutto nel riqu
   await expect(chat.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
   await expect.poll(async () => (await confirmText(chat)).includes('OpenRouter non elenca un prezzo'), { timeout: 8_000 }).toBe(true);
   const s = await confirmState(chat);
-  expect(s.citazioni).toHaveLength(2);
+  expect(s.citazioni).toHaveLength(1);
   expect(s.citazioni[0]).toContain(finto);
-  expect(s.citazioni[1]).toBe('deepseek-flash');
   expect(s.fuori).not.toContain('Confermalo pure');
   expect(s.fuori).not.toContain('deepseek-v4-flash');
   expect(s.fuori).toMatch(/^Filo vuole impostare: Modello per «[^»\n]+» →/);
@@ -262,23 +263,25 @@ test('Chat: un modello col nome che finge un avviso di Filo resta tutto nel riqu
   expect((await impostazioni(app)).models.filo_chat).toBe('deepseek-flash');
 });
 
-// #1602 — coi predefiniti si sceglie fra i loro modelli: uno che lì non c'è non chiede un OK a vuoto, e Filo sa perché.
-test('Chat coi modelli predefiniti: un modello che i predefiniti non hanno non parte, senza chiedere un OK a vuoto', async ({ app, shell }) => {
+// Coi predefiniti il cambio di una funzione si fa (#1346), ma solo coi modelli del loro registro: uno che lì non c'è
+// non chiede un OK a vuoto, e Filo sa perché.
+test('Chat coi modelli predefiniti: un modello che il loro registro non ha non parte, senza chiedere un OK a vuoto', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const chat = await homeDi(app);
   await listino(app);
   await configura(app, { chiave: 'k-test' });
   await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ useDefaultModels: true }));
-  const prima = (await impostazioni(app)).modelliScelti || {};
+  const prima = (await impostazioni(app)).models.filo_chat;
 
-  await modelloFinto(app, [cambia('Chat con Filo: opus'), { text: 'Quel modello non c\'è.' }]);
+  await modelloFinto(app, [cambia('Chat con Filo: opus'), { text: 'Quel modello non c’è.' }]);
   await scrivi(chat, 'usa opus per la chat');
-  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Quel modello non c\'è.' })).toBeVisible({ timeout: 10_000 });
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Quel modello non c’è.' })).toBeVisible({ timeout: 10_000 });
   await expect(chat.locator(CONFIRM_HOST)).toBeHidden();
   const esito = (await app.evaluate(() => globalThis.__costo_tool)).join('\n');
-  expect(esito).toContain('NON applicata: «opus» non è fra i modelli che puoi usare');
-  expect((await impostazioni(app)).modelliScelti || {}).toEqual(prima);
+  expect(esito).toContain('NON applicata: «opus» non è fra i modelli predefiniti');
+  expect((await impostazioni(app)).models.filo_chat).toBe(prima);
+  expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
 });
 
 test('Chat col listino lento: confermato, il cambio parte e la risposta dice che il costo non è arrivato, non tace', async ({ app, shell }) => {
