@@ -851,7 +851,9 @@ module.exports = function register(on, ctx) {
     }
     let entry = null;
     if (interna && typeof msg.provider === 'string' && typeof msg.model === 'string') {
-      entry = { provider: msg.provider, model: msg.model.trim() };
+      // I pesi li dice la riga salvata, già filtrata come la legge la chiamata, se parla dello stesso modello.
+      const salvata = (s.modelRegistry || {})[String(msg.nickname || '').trim()];
+      entry = { provider: msg.provider, model: msg.model.trim(), weights: SN_CONST.pesiDichiaratiPer(salvata, msg.model.trim()) || undefined };
     } else {
       const raw = (s.modelRegistry || {})[String(msg.nickname || '').trim()];
       if (raw) entry = { ...registryEntryToSingle(raw), weights: raw.weights };
