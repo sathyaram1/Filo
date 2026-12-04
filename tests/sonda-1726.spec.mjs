@@ -23,8 +23,8 @@ test('SONDA eventi', async ({ app, openTab }) => {
   }, u);
   const page = await openTab(u);
   await page.waitForTimeout(2500);
-  console.log('PAGINA', JSON.stringify(await page.evaluate(() => window.__ev)));
-  console.log('MAIN\n' + (await app.evaluate(() => globalThis.__sonda.join('\n'))));
+  console.log('PAGINA', JSON.stringify(await page.evaluate(() => [window.__ev, performance.getEntries().map((e) => e.entryType + ' ' + e.name + ' ' + e.initiatorType + ' ' + e.responseStatus)])));
+  console.log('MAIN\n' + (await app.evaluate(() => globalThis.__sonda.filter((s) => !s.includes('data:')).join('\n'))));
   server.closeAllConnections?.();
   server.close();
 });
