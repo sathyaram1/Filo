@@ -637,6 +637,15 @@
     return letture.flatMap((l) => contesti.map((cc) => classifica(righe(l), cc, 0))).reduce(peggiore);
   }
 
+  // Istruzioni in fila con dei tubi (`$f | Measure-Object` dopo `$f = gci`, #1314), dove la shell è PowerShell: ognuna
+  // per sé. Con un cambio di cartella no: la cartella di ogni istruzione la segue solo la sequenza senza tubi.
+  function istruzioniConTubi(s, c) {
+    if (!psCerta(c) || /[`<>]|\$\(|\$\{|\r|\n/.test(s)) return null;
+    const parti = s.split(/\s*(?:&&|\|\||;)\s*/).filter(Boolean);
+    const sposta = (p) => p.split('|').some((x) => SPOSTAMENTI.has(programOf(dequote(x.trim()))));
+    return parti.length < 2 || parti.some((p) => p.includes('&') || sposta(p)) ? null : parti;
+  }
+
   // Un comando senza gruppi: sequenze, pipeline e comandi singoli.
   function classificaPiatta(trimmed, c) {
     if (!trimmed) return TRE;
