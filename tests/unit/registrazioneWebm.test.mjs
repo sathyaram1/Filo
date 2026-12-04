@@ -75,8 +75,8 @@ function leggi(b) {
 }
 
 function prova(fn) {
-  const dir = mkdtempSync(join(tmpdir(), 'filo-webm-'));
-  return Promise.resolve(fn(dir)).finally(() => rmSync(dir, { recursive: true, force: true }));
+  const dir = cartellaTemporanea('filo-webm-');
+  return Promise.resolve(fn(dir)).finally(() => togliCartella(dir));
 }
 
 test('senza audio resta solo il video: la traccia, i suoi blocchi, e la durata scritta', () => prova(async (dir) => {
