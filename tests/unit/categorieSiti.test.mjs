@@ -214,6 +214,20 @@ test('#985: un IP pubblico si giudica come un nome; la rete di casa è quella de
   assert.equal(Cat.stessoSito('https://sito.example/', 'https://altro.example/'), false);
 });
 
+test('#985: la stima al mese del riconoscimento delle pagine viene dalla stima per sito del modello scelto', () => {
+  require(join(SRC, 'shared', 'stimaCosto.js'));
+  const S = globalThis.SN_STIMA_COSTO;
+  const entry = { provider: 'openrouter', model: 'aperto/piccolo' };
+  const ctx = (prezzo) => ({ modo: 'dollari', listino: { 'aperto/piccolo': prezzo }, registro: {} });
+  const economico = S.stima(A.CATEGORIA_PAGINA, entry, ctx({ prompt: 0.0000001, completion: 0.0000001 }));
+  const caro = S.stima(A.CATEGORIA_PAGINA, entry, ctx({ prompt: 0.00001, completion: 0.00001 }));
+  const a = S.alMese(economico, CS.SITI_AL_MESE);
+  const b = S.alMese(caro, CS.SITI_AL_MESE);
+  assert.match(a, /\$ al mese$/);
+  assert.notEqual(a, b, 'cambia col modello');
+  assert.equal(S.alMese({ ok: false, breve: 'listino non disponibile' }, CS.SITI_AL_MESE), null);
+});
+
 test('#984 chat: una categoria senza elenco, col riconoscimento delle pagine spento, non promette il pagina per pagina', () => {
   const b = (pagine) => globalThis.SN_PREF.buildPreferencePartial('categorie bloccate', 'aggiungi violenza', {
     attuali: { security: { siteBlock: { categorie: [], categoriePagine: pagine } } },
