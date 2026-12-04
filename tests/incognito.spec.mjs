@@ -237,3 +237,55 @@ test('Alt+S in incognito su una pagina ancora in caricamento la salva nella sess
     await new Promise((r) => server.close(r));
   }
 });
+
+// #589.7, #1523 — una finestrella di accesso aperta da un sito in incognito parla per la finestra incognito: quello
+// che vi si salva o vi si apre resta lì, la finestra normale non lo vede.
+const MONDO_CONTENT_SCRIPT = 999;
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+async function finestrellaInIncognito(app, shell, openTab, testServer) {
+  const foto = testServer.asset(PNG, 'image/png');
+  const login = `${testServer.html(`<h1>accedi</h1><img id="foto" src="${foto}">`)}?client_id=filo1806&redirect_uri=http%3A%2F%2Fsito.example%2Fcb`;
+  await testServer.openReady(openTab, '<!doctype html><title>Finestra normale</title><h1>Finestra normale</h1>');
+  const sito = testServer.html(`<!doctype html><title>Sito in incognito</title>
+    <button id="accedi" onclick='window.open(${JSON.stringify(login)}, "_blank", "width=480,height=600")'>Accedi con…</button>`);
+  await apriIncognitoCon(app, shell, sito);
+  let pagina = null;
+  await expect.poll(async () => {
+    pagina = app.windows().find((w) => { try { return w.url() === sito; } catch (_) { return false; } });
+    return pagina ? pagina.evaluate(() => document.documentElement.dataset.filoContentReady === '1').catch(() => false) : false;
+  }, { timeout: 10000 }).toBe(true);
+  // Col blocco dei popup la finestrella la apre solo il clic (#737.1).
+  await pagina.click('#accedi');
+  await expect.poll(() => app.evaluate(async ({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => !x._filoTabs && String(x.webContents.getURL()).includes('client_id=filo1806'));
+    if (!w) return 'nessuna finestrella';
+    try { return await w.webContents.executeJavaScript('document.documentElement.dataset.filoContentReady || "non pronta"'); } catch (_) { return 'non pronta'; }
+  }), { timeout: 10000 }).toBe('1');
+  const dallaFinestrella = (msg) => app.evaluate(async ({ webContents }, { m, mondo }) => {
+    const wc = webContents.getAllWebContents().find((w) => !w.isDestroyed() && String(w.getURL()).includes('client_id=filo1806'));
+    return wc.executeJavaScriptInIsolatedWorld(mondo, [{ code: `chrome.runtime.sendMessage(${JSON.stringify(m)})` }]);
+  }, { m: msg, mondo: MONDO_CONTENT_SCRIPT });
+  let incShell = null;
+  await expect.poll(() => { incShell = app.windows().find((p) => { try { return p.url().includes('incognito=1'); } catch (_) { return false; } }); return !!incShell; }).toBe(true);
+  return { foto, dallaFinestrella, incShell };
+}
+
+test('«Salva immagine» da una finestrella di accesso in incognito va fra gli scaricamenti dell\'incognito, non della normale', async ({ app, shell, openTab, testServer }) => {
+  const { foto, dallaFinestrella, incShell } = await finestrellaInIncognito(app, shell, openTab, testServer);
+  const r = await dallaFinestrella({ type: 'download_image', url: foto, kind: 'image' });
+  expect(r && r.ok, JSON.stringify(r)).toBe(true);
+  const elenco = (p) => p.evaluate(async () => ((await window.filoShell.message({ type: 'downloads_list' })).items || []).map((x) => x.url));
+  await expect.poll(() => elenco(incShell), { timeout: 10000, message: 'lo scaricamento dell\'incognito deve mostrarla' }).toContain(foto);
+  expect(await elenco(shell), 'la finestra normale non vede lo scaricamento dell\'incognito').not.toContain(foto);
+});
+
+test('un collegamento aperto da Filo nella finestrella di accesso in incognito nasce fra le schede incognito', async ({ app, shell, openTab, testServer }) => {
+  const { dallaFinestrella } = await finestrellaInIncognito(app, shell, openTab, testServer);
+  const meta = testServer.html('<!doctype html><title>Meta</title><h1>meta</h1>');
+  await dallaFinestrella({ type: 'open_url', url: meta });
+  const dove = () => app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows()
+    .filter((w) => w._filoTabs && w._filoTabs.tabs.some((t) => t.url === u))
+    .map((w) => (w._filoIncognito ? 'incognito' : 'normale')), meta);
+  await expect.poll(dove, { timeout: 10000 }).toEqual(['incognito']);
+});
