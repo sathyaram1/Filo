@@ -1982,7 +1982,7 @@
       // costa lo controlla il main prima della conferma: qui c'è solo la lettura della frase.
       // Coi Modelli predefiniti la scelta va sopra di loro (modelliScelti), come quella dell'avviso dei crediti (#1602).
       scrive: ['models.*', 'modelliScelti.*'],
-      aiuto: '"<funzione>: <modello>[, <ripiego>…]", la funzione col nome che ha in Opzioni → Modelli o come la dice l\'utente («correttore», «dettatura», «voce»: un nome che copre più funzioni le cambia tutte), il modello col nome del registro dei modelli (impostazioni(modelli)) o un id di OpenRouter; "<funzione>: di serie" rimette quello dei Modelli predefiniti (es. "Chat con Filo: claude")',
+      aiuto: '"<funzione>: <modello>[, <ripiego>…]", la funzione col nome che ha in Opzioni → Modelli o come la dice l\'utente («correttore», «dettatura», «voce»: un nome che copre più funzioni le cambia tutte), il modello col nome del registro dei modelli (leggi con «modelli») o un id di OpenRouter; "<funzione>: di serie" rimette quello dei Modelli predefiniti (es. "Chat con Filo: claude")',
       keys: ['modello_funzione', 'modello di una funzione', 'modello della funzione', 'modello per la funzione',
         'modello per una funzione', 'cambia modello', 'modello per'],
       // I fornitori esclusi restano esclusi con qualunque modello: cambiarlo cambia costo e qualità, non abbassa difese.
