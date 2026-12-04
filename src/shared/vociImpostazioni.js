@@ -217,7 +217,9 @@
         costWarnRatio: 'costoModelli.soglia',
       },
       gruppi: {},
-      fuori: {},
+      fuori: {
+        aggiungiScelta: 'sceglie quale funzione aggiungere all\'elenco delle cambiate: il modello si salva dalla riga che apre, in modelliScelti',
+      },
       altrove: { modelsGrid: 'modelliFunzioni', defaultModelsList: 'registroModelli' },
       messaggi: {
         DEFAULT_MODELS_PUBLIC: 'legge i modelli predefiniti condivisi per mostrarli: non salva niente',
