@@ -869,12 +869,13 @@ async function archivioDaCancellare(query, { avanzamento = () => {}, tutto = fal
   const diCasa = [];
   const fuori = await filtroDelicate(settings);
   for (const it of await ArchivedTabs.list()) {
+    if (!nelPeriodo(it)) continue;
     // Chi resta qui (rete di casa, pagine delicate, chiuse col riassunto spento) ha un confronto per parole, più sotto.
     if (restaQui(it, fuori)) {
       diCasa.push(it);
       continue;
     }
-    if (qv && Array.isArray(it.embedding) && it.embedding.length && it.embedModel === emb.model) {
+    if (!tutteDaGiudicare && qv && Array.isArray(it.embedding) && it.embedding.length && it.embedModel === emb.model) {
       scored.push({ score: cosineInt(qv, it.embedding), it });
     } else if (it.title || it.summary || it.snippet || it.url) {
       senzaVettore.push(it);
