@@ -472,10 +472,12 @@
   }
 
   // Le righe che LEGGI_IMPOSTAZIONI restituisce al modello, divise per pagina.
-  function righePerModello(impostazioni, { cerca = '', tema = 'light', sistema = '', altrove = {}, modelli = null } = {}) {
+  // `aperti`: i cancelli del main; il modello di una funzione dietro un cancello chiuso non si nomina (#1592).
+  function righePerModello(impostazioni, { cerca = '', tema = 'light', sistema = '', altrove = {}, modelli = null, aperti = null } = {}) {
     const settings = { ...(impostazioni || {}) };
     for (const k of Object.keys(ALTROVE)) if (Array.isArray(altrove[k])) settings[k] = altrove[k];
-    const tutte = voci();
+    const U = global.SN_MODEL_USAGE;
+    const tutte = voci().filter((v) => !(aperti && U && U.chiusa && v.percorso.startsWith('models.') && U.chiusa(v.percorso.slice(7), aperti)));
     let scelte = cercaVoci(tutte, cerca, settings);
     const nessuna = !!String(cerca || '').trim() && !scelte.length;
     if (nessuna) scelte = tutte;
