@@ -851,7 +851,7 @@ module.exports = function register(on, ctx) {
     }
     let entry = null;
     if (interna && typeof msg.provider === 'string' && typeof msg.model === 'string') {
-      entry = { provider: msg.provider, model: msg.model.trim(), weights: typeof msg.weights === 'string' ? msg.weights : undefined };
+      entry = { provider: msg.provider, model: msg.model.trim() };
     } else {
       const raw = (s.modelRegistry || {})[String(msg.nickname || '').trim()];
       if (raw) entry = { ...registryEntryToSingle(raw), weights: raw.weights };
