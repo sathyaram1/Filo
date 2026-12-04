@@ -29,7 +29,7 @@ test('di serie: le globali in cima alla barra, sotto le azioni sulla pagina, il 
   }
   // In cima l'Aiuto (#1432), poi le globali, poi quelle che stavano nella riga del tasto destro (#1246).
   assert.deepEqual(D.DEFAULT.bar.slice(0, 5), ['help', 'back', 'forward', 'reload', 'home']);
-  assert.deepEqual(D.DEFAULT.bar.slice(-6), ['translate', 'screenshot', 'share', 'saveForLater', 'qrCode', 'newTab']);
+  assert.deepEqual(D.DEFAULT.bar.slice(-7), ['translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']);
   assert.equal(D.DEFAULT.primary, undefined, 'la riga del tasto destro non c\'è più');
   assert.deepEqual(D.ZONE, ['bar', 'secondary']);
 });
