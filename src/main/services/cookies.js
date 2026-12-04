@@ -279,9 +279,15 @@ function ensureRequestHook(ses) {
     const pagina = details.resourceType === 'mainFrame';
     // La finestra di servizio segue i redirect fino in fondo, anche attraverso un host-tracker; le risorse no.
     const segue = pagina && Sessioni.eDiServizio(ses);
-    if ((s.enabled && !segue && isTrackerUrl(details.url)) || (!pagina && ad && ad.shouldBlock && ad.shouldBlock(details.url))) {
+    const annuncio = !pagina && ad && ad.shouldBlock && ad.shouldBlock(details.url) && !ad.paginaInEccezione(details);
+    if ((s.enabled && !segue && isTrackerUrl(details.url)) || annuncio) {
       callback({ cancel: true });
       if (ad) ad.chiudiInPagina(details);
+      return;
+    }
+    // Un sito della lista dei bloccati non entra nemmeno dentro un riquadro di un'altra pagina (#1277.1).
+    if (details.resourceType === 'subFrame' && riquadroFermatoFn && riquadroFermatoFn(details)) {
+      callback({ cancel: true });
       return;
     }
     if (ad && ad.ricordaRichiesta) ad.ricordaRichiesta(details);
