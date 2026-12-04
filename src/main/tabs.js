@@ -5157,7 +5157,7 @@ class TabManager {
   // «Apri comunque» su un sito ancora in lista, dalla pagina, dalla notifica o dalla chat: il conto per lista (#1469).
   _contaApriComunque(url) {
     const d = this._decisioneBlocco(null, url);
-    if (d) this._contaNavigazione((N) => N.apriComunque(d.reason));
+    if (d && !bloccoSenzaTracce(d)) this._contaNavigazione((N) => N.apriComunque(d.reason));
   }
 
   // Il sì di un «Apri comunque» vale anche per il blocco delle richieste di quel webContents.
