@@ -26,24 +26,25 @@ async function privacy(app, shell) {
 
 const apriIn = (app, winId, u) => app.evaluate(({ BrowserWindow }, a) => BrowserWindow.fromId(a.id)._filoTabs.openTab(a.u), { id: winId, u });
 
-async function stato(app, id) {
-  let s = null;
-  await expect.poll(async () => {
-    s = await app.evaluate(async ({ BrowserWindow }, i) => {
-      for (const w of BrowserWindow.getAllWindows()) {
-        const tab = w._filoTabs && w._filoTabs.tabs.find((x) => x.id === i);
-        const wc = tab && tab.view && tab.view.webContents;
-        if (wc && !wc.isDestroyed() && !wc.isLoading()) {
-          let ls = null;
-          try { ls = await wc.executeJavaScript('window.__ls || null'); } catch (_) {}
-          return { t: wc.getTitle(), ls };
-        }
+async function statoOra(app, id) {
+  const s = await app.evaluate(async ({ BrowserWindow }, i) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const tab = w._filoTabs && w._filoTabs.tabs.find((x) => x.id === i);
+      const wc = tab && tab.view && tab.view.webContents;
+      if (wc && !wc.isDestroyed() && !wc.isLoading()) {
+        let ls = null;
+        try { ls = await wc.executeJavaScript('window.__ls || null'); } catch (_) {}
+        return { t: wc.getTitle(), ls, url: wc.getURL(), part: tab.partition || null };
       }
-      return null;
-    }, id);
-    return !!s && s.t.startsWith('C=') && !!s.ls;
-  }, { timeout: 15_000 }).toBe(true);
-  return `${s.t}|LS=${s.ls}`;
+    }
+    return null;
+  }, id);
+  return s && s.t.startsWith('C=') && s.ls ? `${s.t}|LS=${s.ls}` : `(non pronta ${JSON.stringify(s)})`;
+}
+async function stato(app, id) {
+  let v = '';
+  await expect.poll(async () => { v = await statoOra(app, id); return v.startsWith('C='); }, { timeout: 15_000 }).toBe(true);
+  return v;
 }
 
 async function nuovoIncognito(app, shell) {
