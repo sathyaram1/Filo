@@ -576,10 +576,10 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna } = {}) {
   } catch (_) {}
   try {
     ses.setPermissionRequestHandler(ses._filoRichiesta = (wc, permission, callback, details) => {
+      if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) { callback(false); return; }
       if (typeof prima === 'function' && prima(wc, permission, callback, details)) return;
       const chi = origineDi(wc, details && details.requestingUrl);
       if (chi.filo) { callback(true); return; }
-      if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) { callback(false); return; }
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details)) { callback(false); return; }
       const origine = chi.origine;
       if (!origine) { callback(false); return; }
