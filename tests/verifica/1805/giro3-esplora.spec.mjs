@@ -155,6 +155,60 @@ test('incognito con Privacy massima: la finestrella di accesso non lascia l\'acc
   } finally { await s.close(); }
 });
 
+async function statoCauto(app, id) {
+  return app.evaluate(async ({ BrowserWindow }, i) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const tab = w._filoTabs && w._filoTabs.tabs.find((x) => x.id === i);
+      if (!tab) continue;
+      const wc = tab.view && tab.view.webContents;
+      if (!wc || wc.isDestroyed()) return { x: 'senza vista' };
+      const base = { url: wc.getURL(), titolo: wc.getTitle(), carica: wc.isLoading(), crash: wc.isCrashed(), part: tab.partition };
+      const ls = await Promise.race([wc.executeJavaScript('window.__ls || null').catch((e) => 'err:' + e.message), new Promise((r) => setTimeout(() => r('BLOCCATO'), 2500))]);
+      return { ...base, ls };
+    }
+    return { x: 'scheda sparita' };
+  }, id);
+}
+
+for (const rip of [1, 2, 3]) test(`incognito con Privacy massima: dopo «Dimentica» le due schede ripartono e rispondono (${rip})`, async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  const { tastoDestro, aspettaMenu, scegli } = await import('../../helpers/menuLinguetta.mjs');
+  const srv = createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    const head = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };
+    if (u.searchParams.has('set')) head['Set-Cookie'] = 'sess=abc; Max-Age=86400; Path=/';
+    res.writeHead(200, head);
+    const set = u.searchParams.has('set') ? "localStorage.setItem('k', 'v');" : '';
+    res.end(`<!doctype html><meta charset="utf-8"><title>C=${(req.headers.cookie || '-').replace(/[<&]/g, '')}</title>
+      <script>${set} window.__ls = localStorage.getItem('k') || '-';</script><p id="ok">pagina`);
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const url = (p) => `http://127.0.0.1:${srv.address().port}${p}`;
+  try {
+    await setMode(openTab, 'privacy');
+    const inc = await nuovoIncognito(app, shell);
+    const a = await apriIn(app, inc, url('/p?set'));
+    await expect.poll(async () => (await statoCauto(app, a)).ls, { timeout: 15000 }).toBe('v');
+    const b = await apriIn(app, inc, url('/p'));
+    await expect.poll(async () => (await statoCauto(app, b)).titolo, { timeout: 15000 }).toBe('C=sess=abc');
+    const shellInc = app.windows().find((w) => { try { return w.url().includes('incognito=1'); } catch (_) { return false; } });
+    await tastoDestro(shellInc, `.tab[data-id="${b}"]`);
+    await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
+    await scegli(app, 'Dimentica questo sito adesso');
+    const storia = [];
+    const fine = Date.now() + 20000;
+    let ok = false;
+    while (Date.now() < fine) {
+      const sa = await statoCauto(app, a); const sb = await statoCauto(app, b);
+      storia.push(JSON.stringify([sa, sb]));
+      if (sa.titolo === 'C=-' && sb.titolo === 'C=-' && sa.ls === '-' && sb.ls === '-') { ok = true; break; }
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    console.log('STORIA', storia.slice(-4).join('\n'));
+    expect(ok, storia.slice(-3).join('\n')).toBe(true);
+  } finally { try { srv.closeAllConnections?.(); } catch (_) {} await new Promise((r) => srv.close(r)); }
+});
+
 test('aspetto: menu della scheda con «Dimentica» e la voce nelle Preferenze', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
   const { tastoDestro, aspettaMenu } = await import('../../helpers/menuLinguetta.mjs');
