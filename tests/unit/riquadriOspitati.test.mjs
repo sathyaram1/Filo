@@ -97,7 +97,7 @@ test('ciò che si manda al riquadro ospitato passa dal genitore; cambiata pagina
 });
 
 test('a caricamento finito il genitore guarda solo nei figli della sua origine, con un documento che il preload conosce', () => {
-  const { wc, pagina } = ambiente();
+  const { wc, pagina, FrameFinto } = ambiente();
   const vuoto = new FrameFinto(4, 'https://sito.example', 'about:blank', pagina);
   const scritto = new FrameFinto(5, 'https://sito.example', 'about:srcdoc', pagina);
   const prima = pagina.inviati.length;
