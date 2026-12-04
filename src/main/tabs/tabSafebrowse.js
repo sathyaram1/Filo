@@ -748,7 +748,7 @@ const safebrowseMethods = {
     } catch (_) { return false; }
   },
 
-  // L'utente ha scritto "confermo" sull'avviso "pericoloso": bypass per (scheda, dominio), l'avviso va via.
+  // L'utente ha scritto "confermo" sull'avviso "pericoloso": bypass per (scheda, dominio, segnali), l'avviso va via.
   safebrowseProceed(tabId, url) {
     const SB = globalThis.SN_SAFEBROWSE;
     const tab = this.tabs.find((t) => t.id === tabId);
@@ -756,10 +756,18 @@ const safebrowseMethods = {
     this._sbState(tab);
     try {
       const key = SB && SB.scopeOf(url);
-      if (key) tab.sbBypass.add(key);
+      if (key) chiudi(tab.sbBypass, key, this._sbSegnaliChiusi(tab, key, 'pericoloso'));
     } catch (_) {}
     this._sbMostra(tab, url, { level: 'safe', message: null });
     return { ok: true };
+  },
+
+  // I segnali dell'avviso a schermo per quel dominio; chiuso senza l'avviso davanti (chi chiama da sé), tutti.
+  _sbSegnaliChiusi(tab, key, level) {
+    const a = tab.sbAvviso;
+    let suo = null;
+    try { suo = a ? globalThis.SN_SAFEBROWSE.scopeOf(a.url) : null; } catch (_) {}
+    return a && a.level === level && suo === key && Array.isArray(a.segnali) ? a.segnali : [TUTTI];
   },
 
   // «Continua» sul "sospetto" (#967): il sito entra fra quelli di cui l'utente si fida, in ogni scheda e dopo i riavvii.
