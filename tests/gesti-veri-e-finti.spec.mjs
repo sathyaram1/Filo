@@ -181,5 +181,11 @@ test('#737.10 — un «scrivici» che apre una scheda nuova e passa da un indiri
   const ponte = testServer.html('<title>ponte</title><script>setTimeout(function(){location.href="mailto:scrivici@esempio.it"},200)</script>');
   const page = await testServer.openReady(openTab, `<a id="s" href="${ponte}" target="_blank" style="font-size:40px">scrivici</a>`);
   await page.locator('#s').click();
+  await page.waitForTimeout(1500);
+  console.log('DEBUG', JSON.stringify(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.map((t) => {
+    const wc = t.view.webContents;
+    return { url: wc.getURL(), nav: wc._filoGestoNavigazione, ered: wc._filoGestoEreditatoAlle, alle: wc._filoGestoAlle, navDa: wc._filoNavDaGesto, adottata: t._adottataAlle, ora: Date.now() };
+  }))));
+  console.log('DEBUG esterni', JSON.stringify(await app.evaluate(() => globalThis.__esterni)));
   await expect.poll(() => app.evaluate(() => globalThis.__esterni), { timeout: 8000 }).toEqual(['mailto:scrivici@esempio.it']);
 });
