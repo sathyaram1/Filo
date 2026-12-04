@@ -263,14 +263,17 @@
   }
 
   // La chat porta qui con #cancella-tutto, l'avviso del filo pesante con #cancella-pagine (#1525): sul tasto, che
-  // non cancella da solo.
+  // non cancella da solo. «Importa i dati» chiesto a Filo (#1268) arriva con #importa e apre la scelta del file:
+  // da lì è la strada del pulsante, conferma compresa.
   const TASTI_DA_INDIRIZZO = {
     '#cancella-tutto': { tasto: 'sec-wipe-btn', riga: 'sec-wipe-row' },
     '#cancella-pagine': { tasto: 'sec-visite-ora', riga: 'sec-visite' },
+    '#importa': { tasto: 'sec-import-btn', riga: 'sec-import-row', premi: () => importData() },
   };
   function portaAlTasto() {
     const dove = TASTI_DA_INDIRIZZO[location.hash];
     if (!dove) return;
+    if (dove.premi) dove.premi();
     try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
     const btn = $(dove.tasto);
     const centra = () => $(dove.riga).scrollIntoView({ block: 'center' });
