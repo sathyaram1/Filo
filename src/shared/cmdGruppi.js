@@ -249,7 +249,8 @@
         const prima = out.trimEnd().slice(-1);
         const dopo = cmd.slice(j);
         const continua = !prima || !dopo || /[|,;{(]/.test(prima) || /^[|)}]/.test(dopo)
-          || (prima === '}' && /^else(?:if)?(?![\w-])/i.test(dopo)) || (prima === ')' && dopo[0] === '{');
+          || (prima === '}' && /^else(?:if)?(?![\w-])/i.test(dopo))
+          || (dopo[0] === '{' && (prima === ')' || /\}\s*else$/i.test(out.trimEnd())));
         out += continua ? ' ' : '; ';
         k = j - 1;
       } else out += ch;
