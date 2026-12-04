@@ -40,7 +40,7 @@ function banco({ schede = 300, modello = 'emb-1', risposta = null, attesa = null
     ripresaPrimaMs: 20,
     ripresaMaxMs: 80,
     ...(attesa ? { attesa } : {}),
-    embed: async (texts, settings) => {
+    vettori: async (texts, settings) => {
       const n = chiamate.length;
       inVolo++;
       const c = { n, t: Date.now(), fine: Infinity, inVolo, modello: settings.modello };
