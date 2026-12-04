@@ -40,7 +40,7 @@ test('SONDA', async ({ openTab }) => {
   try {
     const page = await apri(openTab, sito);
     const frame = page.frames().find((f) => f.url().includes('/riquadro'));
-    const s = await page.context().newCDPSession(frame);
+    const s = await page.context().newCDPSession(page);
     const contesti = [];
     s.on('Runtime.executionContextCreated', ({ context }) => contesti.push(context));
     await s.send('Runtime.enable');
