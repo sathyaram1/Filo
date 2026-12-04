@@ -9,15 +9,19 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { CANALI } = require('../../src/preload/riquadri-ospitati.js');
 
-class FrameFinto {
-  constructor(routingId, origin, url, parent = null) {
-    Object.assign(this, { processId: 7, routingId, origin, url, parent, detached: false, frameToken: `t${routingId}`, inviati: [], frames: [] });
-    if (parent) parent.frames.push(this);
-  }
-  send(canale, ...argomenti) { this.inviati.push([canale, ...argomenti]); }
+// Una classe per prova: il modulo corregge `send` sul prototipo dei frame, come su quello di WebFrameMain.
+function classeDeiFrame() {
+  return class FrameFinto {
+    constructor(routingId, origin, url, parent = null) {
+      Object.assign(this, { processId: 7, routingId, origin, url, parent, detached: false, frameToken: `t${routingId}`, inviati: [], frames: [] });
+      if (parent) parent.frames.push(this);
+    }
+    send(canale, ...argomenti) { this.inviati.push([canale, ...argomenti]); }
+  };
 }
 
 function ambiente() {
+  const FrameFinto = classeDeiFrame();
   delete require.cache[require.resolve('../../src/main/services/riquadriOspitati.js')];
   const R = require('../../src/main/services/riquadriOspitati.js');
   const ipcMain = new EventEmitter();
