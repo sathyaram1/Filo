@@ -322,11 +322,6 @@ function ensureSiteSession(partition) {
       try { require('./accessoGoogle').osserva(ses, partition); } catch (_) {}
     }
   }
-  const on = gpc !== false;
-  applyGpc(ses, on);
-  // L'unico onBeforeRequest copre anche l'ad-blocking: così lo ricevono pure i jar per-sito
-  // della modalità privacy, non solo la sessione di default.
-  applyTrackerBlocking(ses, on);
   return ses;
 }
 
