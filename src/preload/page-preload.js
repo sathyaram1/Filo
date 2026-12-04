@@ -28,6 +28,8 @@ try {
   require(path.join(__dirname, '..', 'shared', 'riquadriInArrivo.js'));
   globalThis.SN_RIQUADRI_IN_ARRIVO.osserva(window);
 } catch (e) { console.error('[Filo CS] riquadri in arrivo', e); }
+// Uno della stessa origine toccato comunque arriva senza preload: Filo ve lo fa partire questo frame (#1438).
+try { require('./riquadri-ospitati.js').installa({ ipcRenderer, webFrame, finestra: window, processo: process }); } catch (e) { console.error('[Filo CS] riquadri ospitati', e); }
 
 // In ogni frame e da subito, anche nei riquadri che Filo non ha ancora montato: quello che l'utente scrive è suo (#810.8).
 try {
