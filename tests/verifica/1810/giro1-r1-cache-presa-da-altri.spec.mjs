@@ -54,6 +54,7 @@ for (const via of ['scheda', 'sicurezza-oggi']) {
       await shell.evaluate(() => window.filoShell.tabs.open('filo://security/security.html'));
       await expect.poll(() => app.windows().some((w) => w.url().startsWith('filo://security')), { timeout: 15_000 }).toBe(true);
       const page = app.windows().find((w) => w.url().startsWith('filo://security'));
+      await page.waitForFunction(() => !!(window.SN_MSG && window.chrome && chrome.runtime), null, { timeout: 15_000 });
       if (via === 'scheda') {
         const ids = await app.evaluate(async (_e, u) => (await globalThis.SN_ARCHIVED_TABS.list()).filter((t) => t.url === u).map((t) => t.id), url);
         const r = await page.evaluate((ids) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.DELETE_ARCHIVED_TABS, ids }), ids);
