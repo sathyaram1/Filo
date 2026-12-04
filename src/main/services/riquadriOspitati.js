@@ -117,7 +117,13 @@ function installa({ ipcMain, webFrameMain }) {
     if (!f) throw new Error('riquadro non trovato');
     const gestore = ipcMain._invokeHandlers && ipcMain._invokeHandlers.get(canale);
     if (typeof gestore !== 'function') throw new Error(`No handler registered for '${canale}'`);
-    return gestore(eventoDel(e, f), ...(Array.isArray(argomenti) ? argomenti : []));
+    // Electron tiene il gestore avvolto: risponde con `_reply` o `_throw` dell'evento.
+    return new Promise((ok, ko) => {
+      const ev = eventoDel(e, f);
+      ev._reply = ok;
+      ev._throw = ko;
+      Promise.resolve().then(() => gestore(ev, ...(Array.isArray(argomenti) ? argomenti : []))).catch(ko);
+    });
   });
 }
 
