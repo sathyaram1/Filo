@@ -108,7 +108,6 @@ test('Privacy massima in incognito: la voce c\'è e il sito riparte senza cookie
     await tastoDestro(shellInc, `.tab[data-id="${b}"]`);
     await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
     await scegli(app, 'Dimentica questo sito adesso');
-    await expect.poll(() => statoOra(app, b), { timeout: 15_000 }).toBe('C=-|LS=-');
-    await expect.poll(() => statoOra(app, a), { timeout: 15_000 }).toBe('C=-|LS=-');
+    expect(await dopoDimentica(app, a, b)).toEqual({ subito: ['C=-|LS=-', 'C=-|LS=-'], dopo: ['C=-|LS=-', 'C=-|LS=-'] });
   } finally { await s.close(); }
 });
