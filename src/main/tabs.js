@@ -5420,12 +5420,11 @@ function senzaAncora(url) {
   return String(url || '').split('#')[0];
 }
 
-// Cambia solo col documento: l'ancora, la ricarica o il ritorno della stessa pagina dopo un riavvio non contano.
-function segnaPagina(tab, url) {
-  const u = senzaAncora(url);
-  if (!u || u === tab._paginaUrl) return;
-  tab._paginaUrl = u;
-  tab.paginaDal = new Date().toISOString();
+// La regola sta in src/main/tabs/arrivoPagina.js: qui si applica alla scheda.
+function segnaPagina(tab, url, modo = {}) {
+  tab._arrivo = Arrivo.naviga(tab._arrivo, { url, adesso: Date.now(), ...modo });
+  tab.paginaDal = tab._arrivo.dal;
+  tab.paginaIgnota = tab._arrivo.ignota;
 }
 
 // Una pulizia senza giudizio che Filo sa spiegare da sé: la frase va all'utente così com'è, il codice dice dove si rimedia.
