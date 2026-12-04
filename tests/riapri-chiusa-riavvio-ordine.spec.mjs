@@ -133,7 +133,7 @@ for (const strada of [
 }
 
 // Una pressione: tornano tutte insieme (#2376), e si guarda l'ordine.
-async function riapriTutte(app, attese) {
+async function riapriTutte(app, attese, chiuse) {
   const prima = (await urls(app)).length;
   await riapri(app);
   await expect.poll(() => urls(app).then((v) => attese.every((x) => v.includes(x))), { timeout: 10_000 }).toBe(true);
