@@ -205,6 +205,6 @@ test('.claude/settings.json accende la barra con un comando relativo, e quel com
     });
     assert.equal(out.err, null);
     assert.equal(out.so, '5h 34% · 7g 61%\n');
-    assert.equal(JSON.parse(readFileSync(quotaFile(home), 'utf8')).sessioni?.['sess-a']?.pct7d ?? JSON.stringify(JSON.parse(readFileSync(quotaFile(home), 'utf8'))).includes('"pct7d":61'), true);
+    assert.equal(JSON.parse(readFileSync(quotaFile(home), 'utf8')).sessioni['sess-a'].lettura.pct7d, 61);
   } finally { togliCartella(home); }
 });
