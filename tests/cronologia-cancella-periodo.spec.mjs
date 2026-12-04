@@ -83,11 +83,12 @@ const pagine = (app) => app.evaluate(async () => (await globalThis.SN_IL_FILO.pa
 
 // Apre la pagina, aspetta che l'immagine sia arrivata e chiude la scheda (che va fra le schede chiuse).
 async function visitaEChiudi(app, shell, rete, url) {
-  const prima = rete.conta('/pagina/' + new URL(url).pathname.split('/').pop());
+  const immagini = rete.conta('/risorsa.png');
   const id = await apri(shell, url);
   await expect.poll(() => caricata(app, id), { timeout: 15_000 }).toBe(url);
-  await expect.poll(() => rete.conta('/pagina/' + new URL(url).pathname.split('/').pop()), { timeout: 15_000 }).toBeGreaterThan(prima);
   await expect.poll(() => pagine(app), { timeout: 20_000 }).toContain(url);
+  // La prima volta l'immagine arriva dalla rete; dopo, dalla cache.
+  if (!immagini) await expect.poll(() => rete.conta('/risorsa.png'), { timeout: 15_000 }).toBe(1);
   await chiudiScheda(app, id);
   await expect.poll(() => archivio(app), { timeout: 15_000 }).toContain(url);
 }
