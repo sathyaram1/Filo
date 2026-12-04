@@ -50,7 +50,6 @@ function correggiInvio(f) {
   invioCorretto = true;
   P.send = function send(canale, ...argomenti) {
     const h = ospiteDi(this);
-    if (canale !== CANALI.arriva) console.log('DBGOSP send', canale, !!h, this.routingId);
     if (h) { h.send(CANALI.arriva, this.frameToken, canale, argomenti); return; }
     return Reflect.apply(prima, this, [canale, ...argomenti]);
   };
