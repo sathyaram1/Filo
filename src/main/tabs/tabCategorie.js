@@ -109,8 +109,12 @@ const metodi = {
     try { url = wc.getURL() || ''; } catch (_) { return; }
     if (!this._catDaCoprire(tab, url)) return;
     wc._catInAttesa = url;
+    // Una pagina delicata (posta, banca, un campo password) è quella dove l'utente ha fatto l'accesso: al modello va solo
+    // l'indirizzo. Il popup coperto invece si legge dalla rete senza cookie, quindi senza niente di suo.
     Promise.resolve()
-      .then(() => wc.executeJavaScript(LEGGI_INIZIO_JS, false))
+      .then(() => require('../services/pagineDelicate').chiede(url, { incognito: !!this.incognito, wc }))
+      .catch(() => 'guasto')
+      .then((delicata) => (delicata ? null : wc.executeJavaScript(LEGGI_INIZIO_JS, false)))
       .catch(() => null)
       .then((inizio) => Categorie.giudica(url, inizio))
       .catch(() => null)
