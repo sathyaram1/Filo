@@ -186,7 +186,7 @@
     },
     DIMENTICA_SITO: {
       via: ['scheda', 'dimentica_sito'],
-      description: 'privacy massima: dimentica il sito ora.',
+      description: 'dimentica ora il sito.',
       properties: {}, required: [],
     },
     PROXY_TAB: {
