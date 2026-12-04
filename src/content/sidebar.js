@@ -2469,8 +2469,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (valutazione) payload.valuta = true;
     // #2085 — le schede lasciate nel messaggio: le legge il main, con la cornice delle pagine lette.
     if (schede.length && userMessage) payload.schede = schede;
-    // Il testo del campo entra nella cronologia dopo il payload: questo turno lo porta una volta sola, nel messaggio che parte.
+    // Il testo del campo entra nella cronologia dopo il payload: questo turno lo porta una volta sola, nel messaggio che
+    // parte, e con lui le immagini della domanda, che in cronologia non ci sono ancora (#1449.4).
     if (testoCampo !== null) {
+      if (immagini.length) payload.immaginiDelTurno = immagini.map((im) => im.dataUrl);
       history.push({
         role: 'user', kind: 'real', ...(daScelta ? { daScelta: true } : {}),
         content: PROMPTS.richiestaValuta({ testo: testoCampo, domanda: userMessage }),
