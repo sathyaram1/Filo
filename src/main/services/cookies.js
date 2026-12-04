@@ -527,6 +527,34 @@ function buttaJar(partition, ses) {
   try { if (site && jarWipe) jarWipe(site); } catch (_) {}
 }
 
+// Il jar effimero di un sito in Privacy (finestra normale o incognito): quello che «Dimentica questo sito adesso» butta.
+// Un fidato no: per lui la strada è «Non tenere l'accesso».
+function jarEffimero(partition) {
+  const p = String(partition || '');
+  if (jarIncognito.has(p)) return true;
+  return !p.startsWith('persist:') && p.startsWith('filo-priv-') && siteSessions.has(p);
+}
+
+// «Dimentica questo sito adesso» (#756.1): il jar si butta subito, senza il margine, come all'uscita dal sito. Chi lo
+// chiama riapre le schede del sito: in finestra normale nella generazione nuova, in incognito nel jar svuotato.
+async function dimenticaJar(partition) {
+  if (!jarEffimero(partition)) return false;
+  const inc = jarIncognito.get(partition);
+  if (inc) {
+    const ses = inc.ses;
+    await Promise.all([
+      Promise.resolve().then(() => (typeof ses.clearData === 'function' ? ses.clearData() : Promise.all([ses.clearStorageData(), ses.clearCache()]))),
+      Promise.resolve().then(() => ses.clearAuthCache()),
+      Promise.resolve().then(() => typeof ses.closeAllConnections === 'function' && ses.closeAllConnections()),
+    ].map((p) => p.catch(() => {})));
+    return true;
+  }
+  clearTimeout(uscite.get(partition));
+  uscite.delete(partition);
+  buttaJar(partition, siteSessions.get(partition));
+  return true;
+}
+
 // I cookie dei servizi incorporati riattivati dall'utente (#760) passano dallo spazio del sito che se ne va a quello
 // che lo sostituirà: sopravvivono all'uscita dal sito, ma restano suoi (mai quelli dello spazio del servizio stesso).
 function cookieUrl(c) {
