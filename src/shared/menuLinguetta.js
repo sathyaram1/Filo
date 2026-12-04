@@ -28,7 +28,7 @@
   // per uno stato (Sblocca, l'audio già muto).
   const SCHEDA = 'la scheda';
   const SITO = 'il sito';
-  function voci(t, { proxy = null, permessi = [] } = {}) {
+  function voci(t, { proxy = null, permessi = [], eccezioni = null } = {}) {
     const tab = t || {};
     const gruppi = [];
     gruppi.push([
