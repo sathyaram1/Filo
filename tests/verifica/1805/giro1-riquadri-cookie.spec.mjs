@@ -8,9 +8,14 @@ import { join } from 'node:path';
 import { lancio, OPZIONI_FIXTURE } from '../../helpers/appCondivisa.mjs';
 import { cartellaTemporanea, togliCartella } from '../../helpers/percorsi.mjs';
 import { primaFinestra } from '../../helpers/primaFinestra.mjs';
-import { chiudiApp } from '../../fixtures/electron.mjs';
+import { chiudiApp, argomentiScala } from '../../fixtures/electron.mjs';
 
 const OPZ = { ...OPZIONI_FIXTURE, hostInPiu: ['sito-a.test'] };
+// Come la fixture: scala dell'owner in testa e servizi chiusi.
+function avvia(userData) {
+  const c = lancio(userData, OPZ);
+  return electron.launch({ ...c, args: [...argomentiScala, ...c.args.slice(argomentiScala.length)], env: { ...c.env, NODE_ENV: 'test' } });
+}
 
 test('spegnimento brusco: al riavvio il cookie con scadenza messo dallo script di un riquadro non c\'è più', async () => {
   test.setTimeout(180_000);
