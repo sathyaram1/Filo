@@ -362,23 +362,56 @@
       if (j > a) aggiungi(s.slice(a + 1, j), false);
       return j;
     };
+    const sostituibili = ps ? variabiliSostituibili(s) : new Set();
+    const valori = new Map();
+    let dopoTubo = false;
+    let monte = 0;
+    let tubo = 0;
     let i = 0;
     while (i < s.length) {
       while (i < s.length && /\s/.test(s[i])) out += s[i++];
       if (i >= s.length) break;
+      if (!dopoTubo) {
+        monte = i;
+        // Le variabili assegnate prima si leggono col loro valore; quella che l'istruzione assegna resta com'è.
+        if (valori.size) {
+          const f = fineIstruzione(s, i);
+          if (f < 0) return TRE;
+          const a = ASSEGNA_RE.exec(s.slice(i, f));
+          const da = i + (a ? a[0].length : 0);
+          s = s.slice(0, da) + sostituisci(s.slice(da, f), valori) + s.slice(f);
+        }
+      }
       const resto = s.slice(i);
+      let a;
       if (/^if\s*\(/i.test(resto)) {
         i = seIf(s, i + 2, aggiungi);
         if (i < 0) return TRE;
         out += `Write-Output ${SEGNAPOSTO}`;
-      } else if (/^(?:[@$]?\(|!|-not(?![\w-]))/i.test(resto)) {
+      } else if (ps && /^foreach\s*\(/i.test(resto)) {
+        i = perOgni(s, i + 7, aggiungi);
+        if (i < 0) return TRE;
+        out += `Write-Output ${SEGNAPOSTO}`;
+      } else if (ps && (a = ASSEGNA_RE.exec(resto))) {
+        const nome = a[1].toLowerCase();
+        const f = fineIstruzione(s, i);
+        const destra = f < 0 ? '' : s.slice(i + a[0].length, f).trim();
+        if (!destra || riservata(nome)) return TRE;
+        aggiungi(destra, false);
+        if (sostituibili.has(nome)) valori.set(nome, valoreAssegnato(destra));
+        out += `Write-Output ${SEGNAPOSTO}`;
+        i = f;
+      } else if (/^(?:[@$]?\(|!|-not(?![\w-]))/i.test(resto) || (ps && TESTA_VALORE_RE.test(resto))) {
         // In sh, bash e zsh `$(…)` in testa esegue come comando ciò che stampa, e `@(…)` è un nome da espandere (#2392).
         if (shellPosix(c) && /^(?:(?:!|-not(?![\w-]))\s*)*[@$]\(/i.test(resto)) return TRE;
-        const r = espressione(s, i, gruppo);
+        const r = espressione(s, i, gruppo, ps);
         if (!r) return TRE;
         lasciato += r.lasciato;
         out += `Write-Output ${SEGNAPOSTO}`;
         i = r.fine;
+      } else if (ps && dopoTubo && (a = perOgniOggetto(s, i, s.slice(monte, tubo), aggiungi)) >= 0) {
+        out += 'ForEach-Object { $_ }';
+        i = a;
       } else {
         const prog = programOf(/^\S*/.exec(resto)[0]);
         while (i < s.length) {
@@ -386,14 +419,20 @@
           if (ch === ';' || ch === '|' || (ch === '&' && s[i + 1] === '&')) break;
           if (ch === ')' || ch === '}') return TRE;
           let j;
-          if (ch === '"' || ch === "'") {
+          if (ch === '"') {
+            const r = stringa(s, i, gruppo);
+            if (!r) return TRE;
+            out += r.testo;
+            j = r.fine;
+          } else if (ch === "'") {
             j = s.indexOf(ch, i + 1);
             if (j < 0) return TRE;
             out += s.slice(i, j + 1);
           } else if (ch === '{') {
-            // Uno scriptblock resta com'è (lo giudica segmentIsRead), ma senza gruppi dentro.
+            // Uno scriptblock resta com'è (lo giudica segmentIsRead), ma senza gruppi dentro, nemmeno fra virgolette.
             j = chiusura(s, i);
-            if (j < 0 || /\(/.test(s.slice(i, j).replace(/'[^']*'|"[^"]*"/g, ''))) return TRE;
+            const fuori = j < 0 ? '(' : s.slice(i, j).replace(/'[^']*'|"[^"]*"/g, (m) => (m.includes('$(') ? '(' : ''));
+            if (/\(/.test(fuori)) return TRE;
             out += s.slice(i, j + 1);
           } else if (ch === '(' || ((ch === '@' || ch === '$') && s[i + 1] === '(')) {
             if (!apreGruppo(s, i)) return TRE;
