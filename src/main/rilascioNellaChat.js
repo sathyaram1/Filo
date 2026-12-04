@@ -124,7 +124,15 @@ function comeMittente(tab, wc) {
   return { wc, frame: wc.mainFrame || null, url, tab: { id: tab.id, url: tab.url || url } };
 }
 
-async function allaScheda(tab, voci) {
+async function allaScheda(tab, voci, { incognito = false } = {}) {
+  const preso = await allaSchedaSenzaConto(tab, voci);
+  let url = '';
+  try { url = tab.view.webContents.getURL() || tab.url || ''; } catch (_) { url = (tab && tab.url) || ''; }
+  contaRilascio(voci, CASA.test(url), preso, incognito);
+  return preso;
+}
+
+async function allaSchedaSenzaConto(tab, voci) {
   const wc = tab && tab.view && tab.view.webContents;
   if (!wc || wc.isDestroyed()) return false;
   let url = tab.url || '';
