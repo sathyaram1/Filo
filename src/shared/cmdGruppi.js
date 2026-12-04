@@ -457,6 +457,8 @@
       const sep = /^(?:;|&&|\|\|?)/.exec(s.slice(i));
       if (!sep) return TRE;
       out += sep[0];
+      dopoTubo = sep[0] === '|';
+      tubo = i;
       i += sep[0].length;
     }
     return { testo: out, pezzi, lasciato, mosso };
