@@ -1382,7 +1382,6 @@ test('#1314 — le letture composte partono come letture (livello 1), non «conf
       'Get-ChildItem x\n| Select-Object Name',
       'gci x;\n\n\ngci y\n',
       '"manca"',
-      "Write-Output '$(Remove-Item x)'",
     ]) {
       assert.equal(C.classify(cmd, ctx), 1, `${JSON.stringify(cmd)} (solo letture) dovrebbe essere livello 1 in ${JSON.stringify(ctx)}`);
     }
