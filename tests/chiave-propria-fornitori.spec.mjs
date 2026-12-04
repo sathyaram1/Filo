@@ -118,7 +118,7 @@ test('A — l’interruttore compare nelle Opzioni solo con una chiave propria s
   await expect(opt.locator('#ownKeyAllProviders')).toBeChecked({ timeout: 5_000 });
 });
 
-test('B — una domanda in chat pagata con la chiave propria: acceso parte senza la lista, spento con la lista', async ({ app, shell }) => {
+test('B — una domanda in chat pagata con la chiave propria: acceso parte senza i produttori, spento con la lista', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const chat = await homeDi(app);
