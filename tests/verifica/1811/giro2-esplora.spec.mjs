@@ -65,13 +65,13 @@ test('strade: indirizzo scritto con rinvio, rinvio da un sito libero, indietro, 
   expect(await finestraCon(app, 'VISTA PRIMA'), 'il rinvio verso la categoria si ferma').toBeNull();
 
   // Indirizzo scritto che rimbalza dentro lo stesso sito, poi «Apri comunque».
+  const prima = app.windows().filter((w) => PAGINA_BLOCCATA.test(w.url())).length;
   await shell.evaluate(() => window.filoShell.tabs.open('http://blocked.test/'));
-  let bloccata = null;
-  await expect.poll(() => { bloccata = app.windows().find((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('blocked.test%2F%22') === false && /blocked\.test(%2F)?(&|$)/.test(w.url())); return !!bloccata || app.windows().filter((w) => PAGINA_BLOCCATA.test(w.url())).length >= 2; }, { timeout: 8000 }).toBe(true);
+  await expect.poll(() => app.windows().filter((w) => PAGINA_BLOCCATA.test(w.url())).length, { timeout: 8000 }).toBeGreaterThan(prima);
   expect(await finestraCon(app, 'CASINO VERO')).toBeNull();
   const pagine = app.windows().filter((w) => PAGINA_BLOCCATA.test(w.url()));
-  const ultima = pagine[pagine.length - 1];
-  await ultima.click('#err-retry');
+  console.log('pagine bloccate:', pagine.map((w) => w.url()));
+  await pagine[pagine.length - 1].click('#err-retry');
   await expect.poll(async () => !!(await finestraCon(app, 'CASINO VERO')), { timeout: 10_000 }).toBe(true);
 });
 
