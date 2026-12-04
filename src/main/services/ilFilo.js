@@ -485,6 +485,28 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     return cancella([periodo], opts);
   }
 
+  // La cancellazione per periodo come la chiede l'utente (#866.1): pagine visitate e schede chiuse, contate a parte.
+  async function cancellaPeriodo(periodo, opts) {
+    if (!periodo) return { pagine: 0, schede: 0 };
+    const conto = { schede: 0 };
+    const pagine = await cancella([periodo], opts, { conto });
+    return { pagine, schede: conto.schede };
+  }
+
+  async function contaPeriodo(periodo, opts) {
+    if (!periodo) return { pagine: 0, schede: 0 };
+    const n = (await pagine(periodo, opts)).length;
+    let schede = 0;
+    if (!inIncognito(opts)) { try { schede = (await globalThis.SN_ARCHIVED_TABS?.contaPagine(periodo)) || 0; } catch (_) {} }
+    return { pagine: n, schede };
+  }
+
+  // Le cancellazioni di pagine del filo di disco ({ da, a, sito }): l'archivio delle schede chiuse non riprende ciò che coprono.
+  async function tagli() {
+    await caricaPerLeggere();
+    return (normale.stato.tagli || []).map((c) => ({ ...c }));
+  }
+
   // Visite tolte ({ ts, sito, url }, o una fila dello stesso sito con { da, a }), in una scrittura sola. `schedeChiuse:
   // false` quando sono proprio le schede chiuse a portarle via (la Cronologia): quelle ancora aperte restano fuori.
   function cancellaVisite(visite, opts, { schedeChiuse = true } = {}) {
