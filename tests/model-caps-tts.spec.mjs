@@ -164,6 +164,7 @@ test('Validazione: kokoro scritto a tastiera in Spiega e uscita col clic, la spi
 
   const seg = actionCell(page, 'Spiega (inline)').locator('.sn-chain-seg').first();
   const input = seg.locator('.sn-chain-input');
+  const msg = actionCell(page, 'Spiega (inline)').locator('.sn-chain-msg');
   const prima = await input.inputValue();
   const echiPrima = await page.evaluate(() => window.__echi);
   await input.click();
