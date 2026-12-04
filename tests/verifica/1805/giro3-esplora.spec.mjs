@@ -36,7 +36,7 @@ async function apriSiti() {
     const set = u.searchParams.has('set') ? '&set=1' : '';
     res.end(`<!doctype html><html><head><title>${u.pathname}</title><script>
       window.__c = null; addEventListener('message', (e) => { if (e.data && 'c' in e.data) window.__c = e.data.c; });
-    </script></head><body><iframe src="http://sito-c.test:${port}/c?x=${Math.random()}${set}"></iframe><p id="ok">ok</p></body></html>`);
+    </script></head><body><iframe src="http://localhost:${port}/c?x=${Math.random()}${set}"></iframe><p id="ok">ok</p></body></html>`);
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const port = srv.address().port;
