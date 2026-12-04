@@ -134,7 +134,8 @@ function servi(file, range) {
   const m = /^bytes=(\d*)-(\d*)$/.exec(String(range || '').trim());
   let da = 0;
   let a = size - 1;
-  if (m && (m[1] || m[2])) {
+  const pezzo = !!(m && (m[1] || m[2]));
+  if (pezzo) {
     da = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
     a = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
     if (da >= size || da > a) return new Response('', { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
