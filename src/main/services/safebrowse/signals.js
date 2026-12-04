@@ -140,6 +140,12 @@ const DOCUMENTO = new Set((
   'zip rar 7z tar gz tgz bz2 xz'
 ).split(' '));
 
+// I file di codice che il browser apre come testo: dal solo indirizzo non scende niente (icone.svg.js su GitHub, #1308).
+// Per loro il travestimento conta quando lo scaricamento parte davvero; exe, msi e gli altri il browser non li mostra.
+const MOSTRATI_COME_TESTO = new Set((
+  'js jse py pyw sh bash zsh csh ksh command ps1 psm1 psd1 ps1xml vbs vb wsf bat cmd reg inf desktop applescript'
+).split(' '));
+
 function doppiaEstensione(nome) {
   const pulito = ESE.nomeVero(nome);
   if (!ESE.eEseguibile(pulito)) return false;
@@ -157,9 +163,14 @@ function nomiNelPercorso(percorso) {
   return p.split(/[?#&]/).map((x) => x.split(/[/=]/).pop() || '');
 }
 
+// Un nome nell'indirizzo che fa scendere un programma travestito: `scarica` se lo scaricamento è già partito.
+function travestitoNellIndirizzo(nome, scarica) {
+  return doppiaEstensione(nome) && (scarica || !MOSTRATI_COME_TESTO.has(ESE.estensione(nome)));
+}
+
 // Calcola i segnali deterministici locali. `norm` = output di normalize(). `ctx` = indizi della pagina e della scheda:
 // { hasPassword, hasPayment, insecureForm, autoDownload (nome del programma partito da solo), downloadName (un file
-// che la pagina ha fatto scaricare), urlPath }.
+// che la pagina ha fatto scaricare), urlPath, scaricamento (dall'indirizzo sta scendendo un file) }.
 function localSignals(norm, ctx = {}) {
   const out = [];
   if (!norm || !norm.ok) return out;
@@ -176,7 +187,7 @@ function localSignals(norm, ctx = {}) {
     out.push({ kind: 'insecure_transport' });
   }
 
-  const nell = nomiNelPercorso(ctx.urlPath).find(doppiaEstensione);
+  const nell = nomiNelPercorso(ctx.urlPath).find((n) => travestitoNellIndirizzo(n, !!ctx.scaricamento));
   if (nell) out.push({ kind: 'double_extension', name: nell, where: 'url' });
   else {
     const scaricato = [ctx.downloadName, ctx.autoDownload].find((n) => typeof n === 'string' && doppiaEstensione(n));

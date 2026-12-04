@@ -13,6 +13,8 @@
 //                                  (#966): lista nera e destinazione prima del clic.
 //   preverdetto(url)               il risultato di preverifica per quel link, se c'è.
 //   checkLink(url) / checkLinks()  i link di una pagina, coi soli controlli locali (links.js).
+//   dopoIlClic(url)                l'età del dominio di un link già cliccato con l'avviso a schermo.
+//   moduloInChiaro(hints, docs)    «Dati in chiaro» solo se il browser non cifra comunque (cifratura.js).
 //   recordCert(host, st)           registra l'esito del certificato visto da
 //                                  Electron (certificate-error / did-navigate).
 //   setProviders(fns)              inietta i fetcher di rete (Task 4/5).
@@ -36,6 +38,7 @@ const llm = require('./llm');
 const sandbox = require('./sandbox');
 const rimandi = require('./rimandi');
 const links = require('./links');
+const cifratura = require('./cifratura');
 const { origineLink } = require('./origine');
 const ContatoriSicurezza = require('../contatoriSicurezza');
 
@@ -306,6 +309,19 @@ async function lookupAge(reg, norm, ctOk, ctx) {
   ageCache.set(reg, null, transient ? AGE_RETRY_MS : AGE_UNKNOWN_MS);
 }
 
+// L'unica regola su quando il nome del sito esce verso i registri dell'età: la usano la verifica della pagina e quella
+// dopo il clic. La promessa dell'età, o null se non si chiede (nota, non ricavabile, registri spenti).
+function chiediEta(norm, url, ctx, onParte = () => {}) {
+  if (norm.single || norm.suffixOnly || isHomeNetwork(norm) || ageUnknowable(norm, url)) return null;
+  const reg = norm.registrable;
+  if (ageCache.get(reg) !== undefined) return null;
+  const ctOk = !certCache.get(norm.host);
+  if (!providers.rdap) contaSpento('rdap', reg, ctx);
+  if (!providers.ct && ctOk) contaSpento('ct', reg, ctx);
+  if (!providers.rdap && !providers.ct) return null;
+  return once('age:' + reg, () => { onParte(); return lookupAge(reg, norm, ctOk, ctx); });
+}
+
 // Assembla i dati di rete già noti (da cache) per il dominio.
 function assembleCached(norm, url) {
   if (!norm || !norm.registrable) return {};
@@ -354,7 +370,6 @@ function analyze(url, ctx = {}, onUpdate) {
   }
   if (isHomeNetwork(norm)) return first;
 
-  const reg = norm.registrable;
   const tasks = [];
   const need = assembleCached(norm, url);
   const key = pageKey(norm, url);
@@ -388,13 +403,9 @@ function analyze(url, ctx = {}, onUpdate) {
     const next = engine.evaluate(url, ctx, known());
     if (verdictChanged(last, next)) { last = next; try { onUpdate(next); } catch (_) {} }
   };
-  let ageTask = null;
-  const ageNeeded = worthDeepening && need.ageDays === undefined && !ageUnknowable(norm, url);
-  if (ageNeeded && !providers.rdap) contaSpento('rdap', reg, ctx);
-  if (ageNeeded && !providers.ct && !need.cert) contaSpento('ct', reg, ctx);
-  if (ageNeeded && (providers.rdap || providers.ct)) {
-    const ctOk = !need.cert;
-    ageTask = once('age:' + reg, () => { partiti++; return lookupAge(reg, norm, ctOk, ctx); }).then(notify);
+  let ageTask = worthDeepening ? chiediEta(norm, url, ctx, () => { partiti++; }) : null;
+  if (ageTask) {
+    ageTask = ageTask.then(notify);
     tasks.push(ageTask);
   }
   // LLM e sandbox solo se c'è un sospetto non conclusivo (mai su pulito/whitelist). Con l'età in arrivo si decide dopo
@@ -437,6 +448,26 @@ function analyze(url, ctx = {}, onUpdate) {
     }));
   }
   return first;
+}
+
+// «Dati in chiaro» dagli indizi di una pagina, se il browser non cifra comunque l'invio (cifratura.js). `docs`: il
+// documento del modulo e quelli che lo contengono. Oltre 50 destinazioni non si guardano una per una.
+function moduloInChiaro(hints, docs = []) {
+  if (!hints || !hints.insecureForm) return false;
+  const testi = (x) => (Array.isArray(x) ? x.filter((h) => typeof h === 'string') : []);
+  const verso = testi(hints.insecureFormTo);
+  return !cifratura.inviaCifrato({
+    docs: testi(docs), destinazioni: verso.length <= 50 ? verso : [], cspMeta: testi(hints.cspMeta).slice(0, 20),
+  });
+}
+
+// L'avviso «sospetto» di un link già cliccato o di un file fermato (#814.13): il clic c'è stato, e l'età del dominio
+// può alzarlo a «pericoloso» (un file travestito da un sito nato da pochi giorni). La promessa dell'età, o null.
+function dopoIlClic(url, ctx = {}) {
+  const norm = normalizeMod.normalize(url);
+  if (!norm || !norm.ok) return null;
+  const p = chiediEta(norm, url, ctx);
+  return p ? track(p) : null;
 }
 
 // ── Link accorciati e di rimando, prima del clic (#966) ─────────────────
@@ -600,7 +631,10 @@ function voceFidata(scritto) {
 const API = {
   checkSync,
   // #965 — il verdetto locale di un link non ancora aperto ({ url, level, message, scope } o null), e i link a fette.
-  checkLink: (url, nome) => links.esaminaLink(url, checkSync, nome),
+  checkLink: (url, nome, scaricamento) => links.esaminaLink(url, checkSync, nome, scaricamento),
+  dopoIlClic,
+  moduloInChiaro,
+  registraRisposta: cifratura.registraRisposta,
   checkLinks: (urls, opts = {}) => links.esaminaAFette(urls, { ...opts, checkSync }),
   scopeOf,
   impostaFidati,
@@ -649,6 +683,7 @@ const API = {
   sandbox,
   rimandi,
   links,
+  cifratura,
 };
 
 globalThis.SN_SAFEBROWSE = API;

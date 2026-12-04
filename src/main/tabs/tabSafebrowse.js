@@ -7,6 +7,7 @@ const Permessi = require('../services/permessiPagine');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 const ProxyTab = require('../services/proxyTab');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
+const { segnaliDi, SOLO_SITO } = require('../services/safebrowse/engine');
 
 // Un programma che parte entro questo tempo dall'ultimo clic o tasto vero nella scheda (in qualunque riquadro, o sul link
 // che l'ha aperta), anche dopo pagine di passaggio, è voluto. Oltre, o senza, è partito da solo (#814).
@@ -54,25 +55,27 @@ const CODICE_RIQUADRO = `(async () => {
 })()`;
 
 const safebrowseMethods = {
+  // Per dominio, i segnali degli avvisi confermati con «confermo» (sbBypass) e chiusi con «Continua» (sbDismissed).
   _sbState(tab) {
-    if (!tab.sbBypass) tab.sbBypass = new Set();      // domini confermati su "pericoloso"
-    if (!tab.sbDismissed) tab.sbDismissed = new Set(); // banner "sospetto" già chiuso
+    if (!tab.sbBypass) tab.sbBypass = new Map();
+    if (!tab.sbDismissed) tab.sbDismissed = new Map();
     return tab;
   },
 
-  // Abbassa il verdetto a "safe" se l'utente ha già confermato l'avviso per questo dominio in questa scheda, o se si
-  // fida del sito (#967): la fiducia tace solo il «sospetto» sul sito, non quello su un file o un modulo della pagina
-  // (`diPagina`). Il sospetto taciuto resta da parte, per ridarlo se la fiducia viene tolta mentre la pagina è aperta.
+  // Abbassa il verdetto a "safe" se l'utente ha già confermato o chiuso in questa scheda un avviso dello stesso dominio coi
+  // suoi stessi segnali (un pericolo nuovo avvisa ancora, #1308), o se si fida del sito (#967): la fiducia tace solo il
+  // «sospetto» sul sito, non quello su un file o un modulo della pagina (`diPagina`). Il sospetto taciuto resta da
+  // parte, per ridarlo se la fiducia viene tolta mentre la pagina è aperta.
   _sbApplyState(tab, verdict) {
     if (!verdict || verdict.level === 'safe') return verdict;
     const reg = verdict.scope || (verdict.norm && verdict.norm.registrable);
     if (!reg) return verdict;
     this._sbState(tab);
-    if (verdict.level === 'pericoloso' && tab.sbBypass.has(reg)) {
+    if (verdict.level === 'pericoloso' && giaChiuso(tab.sbBypass, reg, verdict)) {
       return { ...verdict, level: 'safe', message: null };
     }
     const SB = globalThis.SN_SAFEBROWSE;
-    if (verdict.level === 'sospetto' && (tab.sbDismissed.has(reg) || (SB && !verdict.diPagina && SB.fidato(reg)))) {
+    if (verdict.level === 'sospetto' && (giaChiuso(tab.sbDismissed, reg, verdict) || (SB && !verdict.diPagina && SB.fidato(reg)))) {
       tab._sbTaciuto = { scope: reg, verdict: { level: 'sospetto', message: verdict.message || null } };
       return { ...verdict, level: 'safe', message: null };
     }
@@ -118,7 +121,7 @@ const safebrowseMethods = {
     const prima = JSON.stringify(tab.sbAvviso || null);
     const delLink = tab.sbAvviso && tab.sbAvviso.prima ? tab.sbAvviso : null;
     tab.sbAvviso = (level === 'pericoloso' || level === 'sospetto')
-      ? { level, message: verdict.message || null, url: url || wc.getURL(), diPagina: !!verdict.diPagina } : delLink;
+      ? { level, message: verdict.message || null, url: url || wc.getURL(), diPagina: !!verdict.diPagina, segnali: segnaliDi(verdict) } : delLink;
     if (tab.id === this.activeId && JSON.stringify(tab.sbAvviso) !== prima) this.layout();
     if (tab.sbAvviso && tab._sbFinestrelle) for (const segui of [...tab._sbFinestrelle]) { try { segui(); } catch (_) {} }
   },
@@ -291,13 +294,15 @@ const safebrowseMethods = {
   },
 
   // Il verdetto di un link al clic: quello pronto dall'esame, o lo stesso esame adesso per un link nato dopo (o un
-  // indirizzo scritto da uno script). Vale quello che l'utente ha già confermato o chiuso in questa scheda.
-  // `nome`: il nome con cui arriva un file scaricato, che conta come il suo indirizzo.
-  _sbVerdettoLink(tab, url, nome = '') {
+  // indirizzo scritto da uno script); si rifà comunque, perché l'età chiesta dopo un clic di prima ora è in cache
+  // (#814.13). Vale quello che l'utente ha già confermato o chiuso in questa scheda. `nome`: il nome con cui arriva un
+  // file scaricato, che conta come il suo indirizzo; `scaricamento`: dall'indirizzo sta già scendendo un file.
+  _sbVerdettoLink(tab, url, nome = '', scaricamento = false) {
     const SB = globalThis.SN_SAFEBROWSE;
     if (!SB || typeof SB.checkLink !== 'function') return null;
-    let v = (tab._sbLinkSegnalati && tab._sbLinkSegnalati.get(url)) || null;
-    if (!v) { try { v = SB.checkLink(url, nome); } catch (_) { v = null; } }
+    let v = null;
+    try { v = SB.checkLink(url, nome, scaricamento); } catch (_) { v = null; }
+    if (!v) v = (tab._sbLinkSegnalati && tab._sbLinkSegnalati.get(url)) || null;
     if (!v) return null;
     const a = this._sbApplyState(tab, v);
     return a && (a.level === 'pericoloso' || a.level === 'sospetto') ? a : null;
@@ -306,19 +311,41 @@ const safebrowseMethods = {
   // #965 — Un link da avviso non si apre prima dell'avviso: compare sulla pagina da cui parte, e «Procedi» o «Continua»
   // fanno l'apertura che era stata chiesta (`apri(segna)`, che segna la conferma sulla scheda dove il sito si apre).
   // Dalle pagine web; da una pagina di Filo solo un collegamento che Filo apre per lei (`daFilo`), mai il suo indirizzo. L'avviso
-  // della pagina stessa, se c'è, resta il suo. `nome`: vedi _sbVerdettoLink.
-  _sbPrimaDelClic(tab, url, apri, { nome = '', daFilo = false } = {}) {
+  // della pagina stessa, se c'è, resta il suo. `nome`, `scaricamento`: vedi _sbVerdettoLink.
+  _sbPrimaDelClic(tab, url, apri, { nome = '', daFilo = false, scaricamento = false } = {}) {
     if (!tab || (tab.isInternal !== false && !daFilo) || !/^https?:\/\//i.test(String(url || ''))) return false;
     if (tab.sbAvviso && !tab.sbAvviso.prima) return false;
-    const v = this._sbVerdettoLink(tab, url, nome);
+    const v = this._sbVerdettoLink(tab, url, nome, scaricamento);
     if (!v) return false;
     // Ogni clic è un avviso nuovo, da ridisegnare da capo (conferma vuota, «Continua» da riarmare); lo stesso link
     // chiesto di nuovo mentre è a schermo no.
     const a = tab.sbAvviso;
     const n = a && a.prima && a.url === String(url) && a.level === v.level ? a.prima.n : ++avvisiDiLink;
-    tab.sbAvviso = { level: v.level, message: v.message || null, url: String(url), diPagina: !!v.diPagina, prima: { apri, n } };
+    const nuovo = { level: v.level, message: v.message || null, url: String(url), diPagina: !!v.diPagina, segnali: segnaliDi(v), prima: { apri, n } };
+    if (a && a.prima && n === a.prima.n) nuovo.prima.attesa = a.prima.attesa;
+    tab.sbAvviso = nuovo;
+    if (v.level === 'sospetto' && !nuovo.prima.attesa) this._sbDopoIlClic(tab, nuovo, nome, scaricamento);
     if (tab.id === this.activeId) this.layout();
     return true;
+  },
+
+  // #814.13 — Il clic c'è stato: si chiede l'età del dominio, che può alzare l'avviso a «pericoloso» (un file travestito
+  // da un sito nato da pochi giorni). «Continua» premuto prima che arrivi la aspetta (_sbSceltaPrima).
+  _sbDopoIlClic(tab, a, nome, scaricamento) {
+    let p = null;
+    try { p = globalThis.SN_SAFEBROWSE.dopoIlClic(a.url, { incognito: !!this.incognito }); } catch (_) { p = null; }
+    if (!p) return;
+    const attesa = Promise.resolve(p).catch(() => {}).then(() => {
+      // L'avviso a schermo, se è ancora quello di questo clic (o dello stesso link chiesto di nuovo).
+      const ora = tab.sbAvviso;
+      if (!ora || !ora.prima || ora.prima.attesa !== attesa) return;
+      ora.prima.attesa = null;
+      const v = this._sbVerdettoLink(tab, ora.url, nome, scaricamento);
+      if (!v || grado(v.level) <= grado(ora.level)) return;
+      tab.sbAvviso = { ...ora, level: v.level, message: v.message || null, diPagina: !!v.diPagina, segnali: segnaliDi(v), prima: { apri: ora.prima.apri, n: ++avvisiDiLink } };
+      if (tab.id === this.activeId) this.layout();
+    });
+    a.prima.attesa = attesa;
   },
 
   // Il clic su un link «scarica» (attributo download), chiesto dal preload prima che lo scaricamento parta: vero se
@@ -331,7 +358,7 @@ const safebrowseMethods = {
       // La conferma è un clic dell'utente: il file ripartito non conta fra quelli scaricati senza clic (#2294).
       Permessi.gestoSulloStrato(wc);
       this._sbRifaiDallaPagina(tab, 'SN_RISCARICA', url, () => { try { if (!wc.isDestroyed()) wc.downloadURL(url); } catch (_) {} });
-    }, { nome });
+    }, { nome, scaricamento: true });
   },
 
   // Uno scaricamento partito senza passare di lì (uno script, un nome dato dal sito): si giudica l'indirizzo cliccato
@@ -358,7 +385,7 @@ const safebrowseMethods = {
       const scarica = () => { try { if (!wc.isDestroyed()) wc.downloadURL(url); } catch (_) {} };
       if (costruito) this._sbRifaiDallaPagina(tab, 'SN_RISCARICA', url, scarica, nome);
       else scarica();
-    }, { nome });
+    }, { nome, scaricamento: true });
   },
 
   // Un gesto della pagina fermato dall'avviso e confermato si rifà dalla pagina, uguale: l'invio di un modulo coi suoi
@@ -381,6 +408,15 @@ const safebrowseMethods = {
     };
     const procedi = scelta === 'procedi' && a.level === 'pericoloso' && String(dati.testo || '').trim().toLowerCase() === 'confermo';
     const continua = scelta === 'continua' && a.level === 'sospetto';
+    if (continua && a.prima.attesa) {
+      // L'età del dominio è in arrivo (#814.13): se alza l'avviso a «pericoloso», «Continua» non apre.
+      a.prima.attesa.then(() => {
+        if (tab.sbAvviso !== a) return;
+        this._sbSceltaPrima(tab, a, scelta, dati);
+        if (tab._sbSoloAvviso && !tab.sbAvviso) this._dropTab(tab);
+      });
+      return;
+    }
     if (procedi || continua) {
       via();
       let chiave = null;
@@ -388,7 +424,7 @@ const safebrowseMethods = {
       const segna = (t) => {
         if (!t || !chiave) return;
         this._sbState(t);
-        (procedi ? t.sbBypass : t.sbDismissed).add(chiave);
+        chiudi(procedi ? t.sbBypass : t.sbDismissed, chiave, a.segnali);
       };
       // «Continua» sul link vale quanto quello sulla pagina (#967): il sito d'arrivo entra fra quelli fidati.
       if (continua && chiave && !a.diPagina) this._sbFidati(chiave);
@@ -610,7 +646,7 @@ const safebrowseMethods = {
     pwc.on('did-finish-load', async () => {
       let h = null;
       try { h = await pwc.executeJavaScript(`${PAGE_HINTS_JS}(document)`); } catch (_) {}
-      if (h && (h.shownPassword || h.shownPayment)) giudica({ hasPassword: !!h.shownPassword, hasPayment: !!h.shownPayment, insecureForm: !!h.insecureForm });
+      if (h && (h.shownPassword || h.shownPayment)) giudica({ hasPassword: !!h.shownPassword, hasPayment: !!h.shownPayment, insecureForm: SB.moduloInChiaro(h, [sitoOra()]) });
     });
   },
 
@@ -647,7 +683,7 @@ const safebrowseMethods = {
         // Conta il campo a schermo: un modulo nascosto dietro «Accedi» si vedrà al giro dopo, quando si apre.
         if (r && r.shownPassword) hints.hasPassword = true;
         if (r && r.shownPayment) hints.hasPayment = true;
-        if (r && r.insecureForm) hints.insecureForm = true;
+        if (r && SB.moduloInChiaro(r, [f.url, url])) hints.insecureForm = true;
       } catch (_) {}
     }));
     if (wc.isDestroyed() || tab._sbScanGiro !== giro) return;
@@ -713,7 +749,7 @@ const safebrowseMethods = {
     } catch (_) { return false; }
   },
 
-  // L'utente ha scritto "confermo" sull'avviso "pericoloso": bypass per (scheda, dominio), l'avviso va via.
+  // L'utente ha scritto "confermo" sull'avviso "pericoloso": bypass per (scheda, dominio, segnali), l'avviso va via.
   safebrowseProceed(tabId, url) {
     const SB = globalThis.SN_SAFEBROWSE;
     const tab = this.tabs.find((t) => t.id === tabId);
@@ -721,15 +757,24 @@ const safebrowseMethods = {
     this._sbState(tab);
     try {
       const key = SB && SB.scopeOf(url);
-      if (key) tab.sbBypass.add(key);
+      if (key) chiudi(tab.sbBypass, key, this._sbSegnaliChiusi(tab, key, 'pericoloso'));
     } catch (_) {}
     this._sbMostra(tab, url, { level: 'safe', message: null });
     return { ok: true };
   },
 
+  // I segnali dell'avviso a schermo per quel dominio; chiuso senza l'avviso davanti (chi chiama da sé), tutti.
+  _sbSegnaliChiusi(tab, key, level) {
+    const a = tab.sbAvviso;
+    let suo = null;
+    try { suo = a ? globalThis.SN_SAFEBROWSE.scopeOf(a.url) : null; } catch (_) {}
+    return a && a.level === level && suo === key && Array.isArray(a.segnali) ? a.segnali : [TUTTI];
+  },
+
   // «Continua» sul "sospetto" (#967): il sito entra fra quelli di cui l'utente si fida, in ogni scheda e dopo i riavvii.
   // La scheda lo tace subito, senza aspettare la scrittura; in incognito vale solo per lei. Su un avviso per un file o un
-  // modulo della pagina (`diPagina`) vale solo per la scheda: l'utente ha accettato quel file, non il sito.
+  // modulo della pagina (`diPagina`) vale solo per la scheda: l'utente ha accettato quel file, non il sito. Nella scheda
+  // tace i segnali dell'avviso chiuso, non quelli che arrivano dopo (#1308).
   safebrowseDismiss(tabId, url) {
     const SB = globalThis.SN_SAFEBROWSE;
     const tab = this.tabs.find((t) => t.id === tabId);
@@ -738,7 +783,7 @@ const safebrowseMethods = {
     let key = null;
     try { key = SB && SB.scopeOf(url); } catch (_) {}
     if (key) {
-      tab.sbDismissed.add(key);
+      chiudi(tab.sbDismissed, key, this._sbSegnaliChiusi(tab, key, 'sospetto'));
       const a = tab.sbAvviso;
       if (a && a.level === 'sospetto') tab._sbTaciuto = { scope: key, verdict: { level: 'sospetto', message: a.message || null } };
       if (!(a && a.diPagina)) this._sbFidati(key);
@@ -851,6 +896,18 @@ function sitoDellaPagina(url, note = [], origineDoc = null) {
     try { if (n && new URL(n).origin === origine) return n; } catch (_) {}
   }
   return origine + '/';
+}
+
+// Chiusure e conferme per dominio: i segnali degli avvisi chiusi (#1308), TUTTI per chi chiude senza un avviso davanti.
+const TUTTI = '*';
+// Ogni avviso chiuso parlava anche del sito: ciò che se ne sa dopo (età, certificato, giudizio AI) non lo riapre (#1809 r1).
+function chiudi(mappa, scope, segnali) {
+  if (!mappa.has(scope)) mappa.set(scope, new Set([SOLO_SITO]));
+  for (const s of (Array.isArray(segnali) && segnali.length ? segnali : [TUTTI])) mappa.get(scope).add(s);
+}
+function giaChiuso(mappa, scope, verdict) {
+  const chiusi = mappa.get(scope);
+  return !!chiusi && (chiusi.has(TUTTI) || segnaliDi(verdict).every((s) => chiusi.has(s)));
 }
 
 function hostDi(u) {

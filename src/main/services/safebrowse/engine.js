@@ -293,4 +293,18 @@ function checkSync(url, ctx = {}) {
   return evaluate(url, ctx, {});
 }
 
-module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };
+// I segnali di cui parla un avviso: chiuderlo li tace, uno nuovo dello stesso sito avvisa ancora (#1308). Il trasporto
+// http e il campo password sono rinforzi che la pagina aperta aggiunge al verdetto del link (un «confermo» li copre già),
+// e le voci di servizio non sono segnali. Età del dominio, certificato e giudizio AI arrivano anche dopo il clic su
+// «Continua»: dicono di più sul sito, non un fatto nuovo della pagina, e non riaprono l'avviso chiuso (#1809 r1).
+// Senza altro resta il sito (`SOLO_SITO`, non un motivo).
+const NON_SEGNALI = new Set(['insecure_transport', 'sensitive_input', 'whitelisted', 'clean', 'link', 'unparsable', 'local_host',
+  'young_domain', 'llm']);
+const SOLO_SITO = 'sito';
+function segnaliDi(verdict) {
+  const s = [...new Set(((verdict && verdict.reasons) || [])
+    .filter((r) => typeof r === 'string' && !NON_SEGNALI.has(r) && !r.startsWith('cert_')))];
+  return s.length ? s : [SOLO_SITO];
+}
+
+module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, segnaliDi, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };

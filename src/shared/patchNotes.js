@@ -15,6 +15,9 @@
         { testo: 'Ctrl+Tab ti riporta alla scheda che usavi un attimo prima, come Alt+Tab fra i programmi; tenendo premuto Ctrl scegli fra le schede recenti. La scheda a destra o a sinistra resta su Ctrl+PagGiù e Ctrl+PagSu, e nelle Preferenze puoi rimettere Ctrl+Tab com\'era.', segnalazione: [2376, 2370] },
         { testo: 'Le schede chiuse tutte insieme, con «chiudi tutte», chiedendolo a Filo o dal riordino automatico, tornano con una sola pressione di Ctrl+Shift+T, ognuna al suo posto. Si carica subito quella davanti, le altre quando le guardi.', segnalazione: [2376, 2370] },
       ],
+      fixes: [
+        { testo: 'Avvisi sui siti più precisi: niente falsi «Dati in chiaro» o «programma travestito», e un file travestito da un sito appena nato chiede «confermo».', segnalazione: [814, 1308] },
+      ],
     },
     {
       version: '0.2.317', date: '2026-12-03',

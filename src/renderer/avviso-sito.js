@@ -8,6 +8,8 @@
   // Il «Continua» del sospetto chiude l'avviso con un tasto solo: comparso mentre l'utente scriveva o cliccava nella
   // pagina, non deve prendersi l'Invio o il clic che erano per lei. patterns/una-conferma-non-e-un-avviso-sopra-un-fatto-gia-compiuto.md
   const ARMA_MS = 1000;
+  // I due registri dell'età rispondono in 6 + 8 secondi al massimo: oltre, il tasto torna premibile.
+  const ATTESA_MAX_MS = 20000;
   const root = document.documentElement;
   const carta = document.getElementById('carta');
   const titolo = document.getElementById('titolo');
@@ -53,6 +55,8 @@
     parola.value = '';
     avanti.textContent = pericoloso ? 'Procedi comunque' : 'Continua';
     clearTimeout(timerArma);
+    avanti.classList.remove('in-attesa');
+    avanti.removeAttribute('aria-busy');
     avanti.disabled = true;
     if (!pericoloso) timerArma = setTimeout(() => { avanti.disabled = false; }, ARMA_MS);
     carta.hidden = false;
@@ -87,7 +91,17 @@
   });
   avanti.addEventListener('click', () => {
     if (avanti.disabled || !stato) return;
-    scegli(stato.level === 'pericoloso' ? 'procedi' : 'continua');
+    const pericoloso = stato.level === 'pericoloso';
+    // «Continua» su un link può aspettare l'età del dominio prima di aprire (#1809 r2): il tasto dice che il clic è arrivato.
+    // Se nessuna risposta ridisegna o chiude l'avviso, torna premibile.
+    if (!pericoloso) {
+      avanti.disabled = true;
+      avanti.classList.add('in-attesa');
+      avanti.setAttribute('aria-busy', 'true');
+      clearTimeout(timerArma);
+      timerArma = setTimeout(() => { avanti.classList.remove('in-attesa'); avanti.removeAttribute('aria-busy'); avanti.disabled = false; }, ATTESA_MAX_MS);
+    }
+    scegli(pericoloso ? 'procedi' : 'continua');
   });
   indietro.addEventListener('click', () => scegli('indietro'));
 

@@ -30,14 +30,18 @@ function percorsoDi(u, nome = '') {
   return out;
 }
 
-// Un link solo: null se non è un indirizzo web o se non c'è niente da dire.
-function esaminaLink(url, checkSync, nome = '') {
+// Un link solo: null se non è un indirizzo web o se non c'è niente da dire. `scaricamento`: dal link sta già scendendo
+// un file (signals.js, il travestimento dei file di codice).
+function esaminaLink(url, checkSync, nome = '', scaricamento = false) {
   let u;
   try { u = new URL(String(url)); } catch (_) { return null; }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
-  const v = checkSync(u.href, { urlPath: percorsoDi(u, nome) });
+  const v = checkSync(u.href, { urlPath: percorsoDi(u, nome), ...(scaricamento ? { scaricamento: true } : {}) });
   if (!v || !LIVELLI.has(v.level)) return null;
-  return { url: u.href, level: v.level, message: v.message || null, scope: v.scope || (v.norm && v.norm.registrable) || null, diPagina: !!v.diPagina };
+  return {
+    url: u.href, level: v.level, message: v.message || null, scope: v.scope || (v.norm && v.norm.registrable) || null,
+    diPagina: !!v.diPagina, reasons: v.reasons || [],
+  };
 }
 
 // Un lotto da `da` in poi, finché `scaduto()` lo permette (almeno un link a giro, così si va sempre avanti).

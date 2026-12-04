@@ -144,21 +144,34 @@ function pageHints(doc, opz) {
     } catch (_) {}
   }
   // Da una pagina https, un modulo con password o carta che invia a un indirizzo http: i dati viaggiano in chiaro. Gli
-  // attributi si leggono con getAttribute: `form.action` lo copre un campo che si chiama «action».
+  // attributi si leggono con getAttribute: `form.action` lo copre un campo che si chiama «action». Se il browser lo
+  // cifra comunque (#1308) lo decide il main (safebrowse/cifratura.js), dagli host in `insecureFormTo` e dalla politica
+  // della pagina scritta nei meta (`cspMeta`).
   let insecureForm = false;
+  const insecureFormTo = [];
   let https = false;
   try { https = doc.location.protocol === 'https:'; } catch (_) {}
-  const http = (u) => { try { return new URL(u, doc.baseURI).protocol === 'http:'; } catch (_) { return false; } };
+  const hostHttp = (u) => { try { const x = new URL(u, doc.baseURI); return x.protocol === 'http:' ? x.hostname : ''; } catch (_) { return ''; } };
   const invii = https && delicati.length ? tutti('[formaction]') : [];
   for (const el of https ? delicati : []) {
     const f = el && el.form;
     if (!f) continue;
-    if (http(f.getAttribute('action') || '') || invii.some((b) => b.form === f && http(b.getAttribute('formaction') || ''))) {
+    const verso = [f.getAttribute('action') || '', ...invii.filter((b) => b.form === f).map((b) => b.getAttribute('formaction') || '')]
+      .map(hostHttp).filter(Boolean);
+    for (const h of verso) {
       insecureForm = true;
-      break;
+      if (!insecureFormTo.includes(h)) insecureFormTo.push(h);
     }
   }
-  return { hasPassword, hasPayment, shownPassword, shownPayment, insecureForm };
+  const cspMeta = [];
+  if (insecureForm) {
+    try {
+      for (const m of doc.querySelectorAll('meta[http-equiv]')) {
+        if (/^content-security-policy$/i.test(m.getAttribute('http-equiv') || '')) cspMeta.push(String(m.getAttribute('content') || ''));
+      }
+    } catch (_) {}
+  }
+  return { hasPassword, hasPayment, shownPassword, shownPayment, insecureForm, insecureFormTo, cspMeta };
 }
 
 // Le etichette della password fuori dall'alfabeto latino sono quelle dei campi segreti: una lingua nuova va solo lì.
