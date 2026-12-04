@@ -38,8 +38,7 @@ button svg { display: block; }
 }
 h1 { font-size: 15px; font-weight: 600; margin: 0 0 14px; }
 .piede { display: flex; align-items: center; gap: 10px; margin-top: 16px; justify-content: flex-end; }
-.piede .tracce, .piede .durata { margin-right: auto; }
-.durata { color: var(--sn-muted); font-variant-numeric: tabular-nums; }
+.piede .tracce { margin-right: auto; }
 
 /* ── Scelta dello schermo ── */
 #scelta { width: 680px; }
