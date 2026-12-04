@@ -245,6 +245,7 @@
     if (f < 0) return -1;
     const dopo = saltaSpazi(s, f + 1);
     if (dopo < s.length && !/^(?:;|&&|\|)/.test(s.slice(dopo))) return -1;
+    if (riassegna(s.slice(k + 1, f), ['_', 'psitem'])) return -1;
     const valori = valoriDi(monte, aggiungi);
     if (!valori) return -1;
     for (const v of valori) {
