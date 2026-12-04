@@ -110,6 +110,22 @@ test('toccato con contentWindow e la protezione dall\'impronta spenta: il menu d
   } finally { await s.chiudi(); }
 });
 
+for (const [nome, tocco] of [['toccato con contentWindow', TOCCHI.contentWindow], ['non toccato', '']]) {
+  test(`${nome}, con la protezione dall'impronta su Privacy massima: il menu di Filo compare`, async ({ openTab }) => {
+    test.setTimeout(60_000);
+    const sec = await openTab('filo://security/');
+    await sec.waitForSelector('input[name="fp-mode"]', { timeout: 8_000 });
+    await sec.locator('input[name="fp-mode"][value="privacy"]').check();
+    await expect(sec.locator('#savedHint')).toHaveClass(/sn-show/, { timeout: 4_000 });
+    const s = await sito((u) => (u.pathname === '/riquadro' ? INNER() : cornice(tocco, 800)));
+    try {
+      const page = await openTab(s.url('/'));
+      await riquadroPronto(page);
+      expect(await menuNelRiquadro(page)).toBe(1);
+    } finally { await s.chiudi(); }
+  });
+}
+
 test('toccato con contentWindow: Alt+E sul testo selezionato apre la spiegazione nel riquadro', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const s = await sito((u) => (u.pathname === '/riquadro' ? INNER() : cornice(TOCCHI.contentWindow, 800)));
