@@ -114,7 +114,7 @@ test('dalla barra: «solo schermo» lascia un file solo, col video e senza audio
   expect(voce && voce.state).toBe('completed');
   // I file di lavoro non restano.
   expect(await stato(app)).toMatchObject({ fase: 'salvato' });
-  await p.locator('[data-azione="chiudi"]').click();
+  await p.locator('#salvati [data-azione="chiudi"]').click();
   await expect.poll(() => stato(app)).toBeNull();
   const lavoro = await app.evaluate(({ app: a }) => {
     const fs = process.mainModule.require('node:fs');
