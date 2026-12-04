@@ -87,7 +87,7 @@ const SITO = '<!doctype html><html><head><meta charset="utf-8"><title>Sito</titl
 test.describe('home pronta accesa', () => {
   test.use({ riservaNuovaScheda: true });
 
-  test('avvio senza chiave: una home; la scheda nuova dopo la chiave si conta con la chiave; la finestra nuova una', async ({ app, shell }) => {
+  test('avvio senza chiave: una home; la scheda nuova dopo la chiave si conta con la chiave', async ({ app, shell }) => {
     test.setTimeout(90_000);
     await expect.poll(() => app.evaluate(({ webContents }) => webContents.getAllWebContents()
       .filter((w) => w.getURL().startsWith('filo://newtab')).length), { timeout: 15_000 }).toBe(2);
