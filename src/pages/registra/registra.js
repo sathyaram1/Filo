@@ -350,6 +350,16 @@
     else if (a === 'impostazioni') api.manda('registra:impostazioni', { traccia: b.dataset.traccia || 'schermo' });
   });
 
+  // Esc: annulla la scelta, salva quello che è spuntato e chiude, chiude un riquadro già letto. Il menu si chiude prima.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    if (!$('menu').hidden) { chiudiMenu(); return; }
+    if (vista === 'scelta') api.manda('registra:annulla');
+    else if (vista === 'fine') { if (!scartaTimer && !$('salva').disabled) { chiudiDopo = true; salva(); } }
+    else if (vista === 'salvati' || vista === 'avviso') api.manda('registra:chiudi');
+  });
+
   // ── Dal main ──
   api.on('registra:mostra', (d) => {
     stato = d || {};
