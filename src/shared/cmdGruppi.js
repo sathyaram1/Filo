@@ -559,13 +559,14 @@
 
   function classifyDetail(cmd, ctx) {
     if (typeof cmd !== 'string') return TRE;
-    const c = { ...contesto(ctx), stampaLibera: true };
+    const c = { ...contesto(ctx), stampaLibera: true, misure: { n: 0 } };
     if ([...segniInterni()].some((s) => cmd.includes(s))) return TRE;
     if (forsePowerShell(c) && PS_IMPOSTA_AUTOMATICA_RE.test(cmd)) return TRE;
     const letture = comeLaShell(cmd, c);
     if (letture == null) return TRE;
     const contesti = forseDash(c) && APICE_CHE_DASH_CHIUDE.test(cmd) ? [c, { ...c, senzaAnsi: true }] : [c];
-    return letture.flatMap((l) => contesti.map((cc) => classifica(l, cc, 0))).reduce(peggiore);
+    const righe = psCerta(c) ? unisciRighe : (l) => l;
+    return letture.flatMap((l) => contesti.map((cc) => classifica(righe(l), cc, 0))).reduce(peggiore);
   }
 
   // Un comando senza gruppi: sequenze, pipeline e comandi singoli.
