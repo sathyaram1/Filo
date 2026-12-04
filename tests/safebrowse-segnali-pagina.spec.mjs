@@ -677,3 +677,54 @@ test('in incognito: chiuso «Dati in chiaro» con Continua, il programma partito
   }, { id, url });
   await expect.poll(avviso, { timeout: 10_000 }).toBe('sospetto: Scaricamento partito da solo');
 });
+
+// #1809 r1 — l'età del dominio arrivata dopo il «Continua» dice di più sul sito: l'avviso chiuso non torna.
+test('«Continua» su «Dati in chiaro» premuto prima che arrivi l\'età del dominio: l\'avviso non torna da solo', async ({ app, openTab }) => {
+  await servi(app, { 'banca-fretta.it/accesso': MODULO('http://banca-fretta.it/entra') }, { eta: { 'banca-fretta.it': 3 }, ritardo: 4000 });
+  await openTab('https://banca-fretta.it/accesso');
+  expect((await avvisoDi(app, 'banca-fretta.it')).title).toBe('Dati in chiaro');
+  await sceltaNellAvviso(await vistaAvviso(app), 'Continua');
+  await expect.poll(async () => (await avvisoDi(app, 'banca-fretta.it', { ms: 0 })).level).toBe('safe');
+  await expect.poll(() => app.evaluate(() => globalThis.__sbEta.includes('banca-fretta.it')), { timeout: 8000 }).toBe(true);
+  await app.evaluate(() => globalThis.SN_SAFEBROWSE._settled());
+  await new Promise((ok) => setTimeout(ok, 1500));
+  expect((await avvisoDi(app, 'banca-fretta.it', { ms: 0 })).level).toBe('safe');
+});
+
+// #1809 r2 — «Continua» su un link che aspetta l'età del dominio: il tasto mostra subito che il clic è arrivato.
+test('«Continua» premuto mentre l\'età del dominio è in arrivo: il tasto aspetta con la rotella, poi il file scende', async ({ app, shell, openTab }) => {
+  await servi(app, { 'fatture-lente.it/': '<p>Fatture</p>' }, { eta: { 'fatture-lente.it': 900 }, ritardo: 5000 });
+  const home = await openTab('filo://newtab/');
+  const url = 'https://fatture-lente.it/scarica/fattura.pdf.exe';
+  await home.evaluate((u) => new Promise((ok) => chrome.runtime.sendMessage(
+    { type: 'filo_run_action', action: { type: 'NAVIGA', url: u }, parole: ['aprimi la fattura'] }, ok)), url);
+  const avviso = await vistaAvviso(app);
+  const continua = avviso.getByRole('button', { name: 'Continua' });
+  await expect(continua).toBeEnabled({ timeout: 6000 });
+  const t0 = Date.now();
+  await continua.click();
+  await expect(continua).toHaveAttribute('aria-busy', 'true', { timeout: 500 });
+  await expect(continua).toBeDisabled();
+  console.log(`[1809] segno del clic su Continua in ${Date.now() - t0} ms`);
+  await avviso.screenshot({ path: 'tests/.shots/1809-continua-in-attesa.png' }).catch(() => {});
+  await expect.poll(() => statoDi(shell, 'fattura.pdf.exe'), { timeout: 15000 }).toBe('pending');
+});
+
+// #1809 r4 — il modulo in un riquadro: la pagina che chiede l'upgrade delle richieste lo fa partire cifrato.
+test('un modulo password in un riquadro verso http: «Dati in chiaro» senza upgrade, niente avviso se la pagina lo chiede', async ({ app, openTab }) => {
+  const riquadro = (host) => `<title>Prova</title><iframe src="https://${host}/modulo" style="width:600px;height:300px"></iframe>`;
+  await servi(app, {
+    'sites.google.com/view/prova-senza/': riquadro('modulo-senza.it'),
+    'sites.google.com/view/prova-upgrade/': { corpo: riquadro('modulo-upgrade.it'), intestazioni: { 'content-security-policy': 'upgrade-insecure-requests' } },
+    'modulo-senza.it/modulo': MODULO('http://modulo-senza.it/entra'),
+    'modulo-upgrade.it/modulo': MODULO('http://modulo-upgrade.it/entra'),
+  });
+  const senza = await openTab('https://sites.google.com/view/prova-senza/');
+  await expect(senza.frameLocator('iframe').locator('input[type=password]')).toBeVisible();
+  expect((await avvisoDi(app, 'sites.google.com', { ms: 9000, livello: 'sospetto' })).title).toBe('Dati in chiaro');
+  await senza.close().catch(() => {});
+  const con = await openTab('https://sites.google.com/view/prova-upgrade/');
+  await expect(con.frameLocator('iframe').locator('input[type=password]')).toBeVisible();
+  await new Promise((ok) => setTimeout(ok, 2500));
+  expect((await avvisoDi(app, 'sites.google.com', { ms: 0 })).title).not.toBe('Dati in chiaro');
+});
