@@ -85,7 +85,7 @@
         img.alt = '';
         img.src = f.anteprima;
         v.appendChild(img);
-      } else icona(v, f.tipo === 'schermo' ? 'windowFrame' : 'windowFrame', 28);
+      } else icona(v, f.tipo === 'schermo' ? 'record' : 'windowFrame', 28);
       const n = document.createElement('span');
       n.className = 'nome';
       n.textContent = String(f.nome || '');
