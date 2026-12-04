@@ -98,10 +98,15 @@ async function leggiDoc(docPath, idToken, { tokenMancato = false, campi = null }
   const headers = {};
   if (idToken) headers.Authorization = `Bearer ${idToken}`;
   let res;
+  // Con la rete lenta una lettura senza tetto teneva ferme le pagine e la prima risposta (#1094).
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const tetto = ctrl ? setTimeout(() => ctrl.abort(), timeoutLetturaMs) : null;
   try {
-    res = await fetch(url, { headers });
+    res = await fetch(url, ctrl ? { headers, signal: ctrl.signal } : { headers });
   } catch (_) {
-    return { risposto: false, doc: null }; // offline o rete giù → usa i fallback
+    return { risposto: false, doc: null }; // offline, rete giù o tetto scaduto → usa i fallback
+  } finally {
+    if (tetto) clearTimeout(tetto);
   }
   if (res.status === 404) return { risposto: true, doc: {} };
   if (res.status === 401 || res.status === 403) return { risposto: !tokenMancato, doc: null };
