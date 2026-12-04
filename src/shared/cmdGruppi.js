@@ -83,6 +83,9 @@
   const VALORI_MAX = 16;
   // Oltre queste misure in tutta la riga si chiede: i cicli annidati moltiplicano i corpi da misurare.
   const MISURE_RIGA_MAX = 1000;
+  // Oltre questa crescita del testo per le sostituzioni si chiede: variabili fatte di due copie della precedente
+  // raddoppiano a ogni riga, e il giudizio gira nel main prima di ogni conferma.
+  const CRESCITA_MAX = 65536;
   // Automatiche, preferenze (cambiano come lavorano i comandi dopo) e quelle con cui Filo legge l'esito (#718).
   const RISERVATE = new Set([
     '_', 'args', 'input', 'this', 'matches', 'true', 'false', 'null', 'home', 'pwd', 'host', 'error', 'lastexitcode',
