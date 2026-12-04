@@ -801,9 +801,11 @@ try {
   };
   const ascolta = (win) => {
     // Solo l'inizio di un gesto, come nella pagina: il rilascio dello stesso clic non è un gesto nuovo (il tocco finisce).
+    const proprio = win === window;
     for (const ev of ['pointerdown', 'mousedown', 'keydown', 'touchend']) {
-      win.addEventListener(ev, gesto, { capture: true, passive: true });
+      win.addEventListener(ev, proprio ? gestoProprio : gestoSeguito, { capture: true, passive: true });
     }
+    win.addEventListener('wheel', rotella, { capture: true, passive: true });
     // Prima della pagina e dopo di lei: un sito che riscrive il collegamento al clic apre quello riscritto.
     for (const ev of ['click', 'auxclick']) {
       win.addEventListener(ev, scelto, { capture: true, passive: true });
