@@ -153,6 +153,15 @@ test('Esc con Ctrl giù chiude l\'elenco e resta sulla scheda di partenza; un cl
   expect(await attiva(app)).toBe(a);
 });
 
+test('Ctrl+W con Ctrl ancora giù dopo Ctrl+Tab chiude la scheda scelta, non quella di partenza', async ({ app, openTab, testServer }) => {
+  const { a, c } = await treSchede(app, openTab, testServer);
+  // Dalla pagina: il Tab la prende, la tastiera passa alla fila; lì arriva Ctrl+W, come dalla tastiera vera.
+  await tasti(app, 'tab', [ctrlGiu, ...tab()]);
+  await tasti(app, 'shell', [{ type: 'keyDown', keyCode: 'W', modifiers: CTRL }, { type: 'keyUp', keyCode: 'W', modifiers: CTRL }, ctrlSu]);
+  await expect.poll(async () => (await schede(app)).ids.includes(a)).toBe(false);
+  expect((await schede(app)).ids).toContain(c);
+});
+
 test('Ctrl+Tab col fuoco sulla fila delle schede va per uso recente, e Ctrl+PagGiù/PagSu seguono la barra', async ({ app, openTab, testServer }) => {
   const { a, c } = await treSchede(app, openTab, testServer);
   await colpo(app, 'shell');
