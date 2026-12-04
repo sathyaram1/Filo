@@ -7,7 +7,8 @@
 
   // Chiavi da SOSTITUIRE invece di fondere: il loro contratto è «questa è la lista completa,
   // chi manca è stato rimosso»: togliere un nickname dalla UI deve cancellarlo davvero.
-  const REPLACE_KEYS = new Set(['modelRegistry', 'themeTokens']);
+  // `categorieElenchi` (#984): il riconoscimento di una categoria tolto per riprovarlo deve sparire davvero.
+  const REPLACE_KEYS = new Set(['modelRegistry', 'themeTokens', 'categorieElenchi']);
 
   function deepMerge(target, source, path = '') {
     if (typeof target !== 'object' || target === null) return source;

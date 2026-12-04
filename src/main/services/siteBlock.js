@@ -1,4 +1,4 @@
-// Blocco apertura siti in blacklist (#170.3): decide se una navigazione top-level va bloccata.
+// Blocco apertura siti in blacklist (#170.3) e delle categorie scelte (#984): decide se una navigazione top-level va bloccata.
 // Non notifica e non conosce le schede: lo chiama solo _decisioneBlocco di tabs.js,
 // l'unico passaggio di ogni cambio d'indirizzo (#590). Regole: tests/unit/siteBlock.test.mjs.
 
@@ -65,9 +65,9 @@ function isBlacklistedHost(host) {
 
 // Decisione centrale. Ritorna { block, host, reason }. Nessuna eccezione per
 // provenienza, nemmeno una ricerca (#590, scelta dell'owner): scavalca solo «Apri comunque».
+// Una categoria scelta a parole (#984) ferma anche a blacklist spenta: reason 'categoria', `categoria` il suo testo.
 function shouldBlockNavigation(targetUrl) {
   const res = { block: false, host: '', reason: '' };
-  if (!enabled) return res;
 
   let u;
   try {
@@ -83,10 +83,17 @@ function shouldBlockNavigation(targetUrl) {
   // Il nome come lo legge l'utente (münchen.de, non xn--mnchen-3ya.de): va in notifica e in chat.
   res.host = NomiSito.leggibile(host);
 
-  if (!isBlacklistedHost(host)) return res;
-
+  if (enabled && isBlacklistedHost(host)) {
+    res.block = true;
+    res.reason = matchesSuffix(host, userBlacklist) ? 'blacklist' : 'lists';
+    return res;
+  }
+  let cat = null;
+  try { cat = require('./categorieSiti').categoriaDi(host); } catch (_) {}
+  if (!cat) return res;
   res.block = true;
-  res.reason = matchesSuffix(host, userBlacklist) ? 'blacklist' : 'lists';
+  res.reason = 'categoria';
+  res.categoria = cat.testo;
   return res;
 }
 
@@ -96,6 +103,7 @@ function configureFromSettings(settings) {
   useAdblockLists = sb.useAdblockLists !== false;
   const list = Array.isArray(sb.blacklist) ? sb.blacklist : [];
   userBlacklist = toBlacklistSet(list);
+  try { require('./categorieSiti').configura(sb); } catch (_) {}
 }
 
 // Per i test: imposta lo stato senza passare da settings.
@@ -119,6 +127,7 @@ module.exports = {
   configureFromSettings,
   shouldBlockNavigation,
   isBlacklistedHost,
+  matchesSuffix,
   normalizeDomain,
   setForTest,
   status,

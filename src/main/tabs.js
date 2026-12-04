@@ -17,6 +17,7 @@ const { registerFiloProtocolForSession } = require('./protocol');
 const GeoBlock = require('./services/geoBlock');
 const GeoBlockRules = require('./services/geoBlockRules');
 const { installSafebrowse } = require('./tabs/tabSafebrowse');
+const { installCategorie } = require('./tabs/tabCategorie');
 const { installGeoBlock } = require('./tabs/tabGeoBlock');
 const { installZoom, zoomDaTasto } = require('./tabs/tabZoom');
 const { installCookies } = require('./tabs/tabCookies');
@@ -107,6 +108,8 @@ const HOVER_INPUT_TYPES = new Set([
 const gestoPerIlFilo = (tab) => Math.max(tab._userInputAt || 0, tab._gestoFiloAt || 0);
 // Il salto dalla pagina d'errore al sito è un «Riprova» premuto se arriva entro questo tempo da un input vero (#1469).
 const RIPROVA_GESTO_MS = 5_000;
+// Un modulo appena inviato che la pagina prosegue da sé (un accesso che rimbalza) non si copre (#985): il dato inviato si perderebbe.
+const INVIO_RECENTE_MS = 3_000;
 
 // #514 — quanto aspettiamo la pagina prima di uscire dallo schermo intero per
 // conto nostro. L'attesa serve a una cosa sola: dare alla pagina il tempo di
@@ -380,6 +383,11 @@ Cookies.permettiRichieste((d) => {
 function siteBlockSiteOf(url) {
   const s = String(url || '');
   return /^https?:\/\//i.test(s) ? (Cookies.registrableOf(s) || null) : null;
+}
+
+// Una pagina di una categoria bloccata (#984) non lascia tracce: niente contatori, errori visti né notifiche contate.
+function bloccoSenzaTracce(decision) {
+  return !!decision && decision.reason === 'categoria';
 }
 
 // L'indirizzo chiesto e quello che arriva a will-navigate differiscono per forma («Sito.it» / «sito.it/»).
@@ -1192,6 +1200,8 @@ class TabManager {
       _sbOrigine: origine || null,
       // La scheda il cui collegamento o modulo l'ha aperta: la risposta alla prima pagina vale anche per lei (#824.6).
       _apertaDa: (origine && origine.daScheda) || null,
+      // #985 — aperta da un sito da sé: fino al primo tocco dell'utente i suoi salti sono del sito, anche col gesto ereditato.
+      _catDaSito: !!(origine && origine.daSito === true),
     };
 
     this._wireEvents(tab);
@@ -1227,6 +1237,10 @@ class TabManager {
     if (daGesto) Permessi.ereditaGesto(view.webContents);
     if (rinviata) tab._rinviata = true;
     else if (bloccata) this._mostraPaginaBloccata(tab, url, bloccata);
+    // #985 — una scheda che un sito apre da sé verso un sito sconosciuto nasce coperta, finché il modello decide.
+    else if (!adotta && !pronta && !invio && origine && origine.daSito === true && this._catCopriPrima(tab, url)) {
+      AzioniContate.scheda(view.webContents);
+    }
     // `invio`: i dati di un modulo da mandare con l'apertura (un invio fermato dall'avviso e confermato, #965).
     else if (!adotta && !pronta) {
       AzioniContate.scheda(view.webContents);
@@ -3837,6 +3851,10 @@ class TabManager {
         event.preventDefault();
         return;
       }
+      // #985 — un rinvio fatto dalla pagina da sola (senza un clic, né un modulo appena inviato) verso un sito che nessun
+      // elenco conosce resta coperto finché il modello decide.
+      const salto = (tab._catDaSito && !tab._userInputAt) || !Permessi.gestoRecente(wc);
+      if (this._catSaltoDaCoprire(tab, wc, url, salto && Date.now() - (tab._invioPagina || 0) > INVIO_RECENTE_MS, event)) return;
       // Un collegamento da una pagina di Filo a un'altra (#1468).
       const da = String(wc.getURL() || '');
       const paginaDi = (u) => (globalThis.SN_CONTATORI_STRADE ? globalThis.SN_CONTATORI_STRADE.paginaDi(u) : '');
@@ -3873,6 +3891,8 @@ class TabManager {
         return;
       }
       const fermata = this._fermaSaltoDellaScheda(tab, url);
+      // #985 — un rinvio di una navigazione decisa dal sito verso un altro sito sconosciuto resta coperto.
+      if (!fermata && !tab.isInternal && this._catRinvioDaCoprire(tab, wc, url, event)) return;
       if (!fermata) return;
       event.preventDefault();
       // Una scheda nata per quell'indirizzo resterebbe bianca e senza storia.
@@ -3998,6 +4018,7 @@ class TabManager {
 
     // I riquadri si guardano da quando nascono: uno che non finisce mai di caricarsi mostra già il modulo (#813.1).
     wc.on('did-start-navigation', (details) => this._sbInizioNavigazione(tab, wc, details));
+    wc.on('did-start-navigation', (details) => this._catInizioNavigazione(tab, wc, details));
     wc.on('did-frame-navigate', (_e, _url, _code, _text, isMainFrame) => this._sbOnFrameLoad(tab, isMainFrame));
     wc.on('did-frame-finish-load', (_e, isMainFrame) => this._sbOnFrameLoad(tab, isMainFrame));
 
@@ -4022,6 +4043,8 @@ class TabManager {
     });
     // Blocco geografico per regola, sul testo visibile. Il secondo campione ritardato serve ai
     // messaggi che i lettori video disegnano dopo il load.
+    // #985 — una pagina aperta dall'utente che nessun elenco conosce: vista subito, giudicata appena c'è il suo testo.
+    wc.on('dom-ready', () => this._catGiudicaDopo(tab, wc));
     wc.on('did-finish-load', () => {
       this._geoTextCheck(tab);
       setTimeout(() => this._geoTextCheck(tab), 2000);
@@ -4045,7 +4068,7 @@ class TabManager {
         if (tab._sessioneVista) { const vista = tab._sessioneVista; tab._sessioneVista = null; vista(); }
         Strade.misura('caricata', tab);
       }
-      this.visite.caricata(wc);
+      if (!this._catVisitaInAttesa(wc)) this.visite.caricata(wc);
       TrascrizioneYoutube.precarica(wc, wc.getURL());
       // §3.2 — cattura un estratto del contenuto (best-effort) da usare per la
       // ricerca semantica dell'archivio e per il triage. Solo pagine web.
@@ -4070,6 +4093,7 @@ class TabManager {
       const urlPrima = tab.url;
       // Le proposte sul documento di prima se ne vanno con lui (#1473), prima che quello nuovo ne faccia.
       ContatoriHomePagina.misura('proposteVia', tab._proposte);
+      this._catSeguiNavigazione(tab, wc, url);
       this._zoomDellaVisita(tab, wc, url);
       // #412 — questa scheda ha committato una vera navigazione main-frame:
       // NON è più il "contenitore vuoto" di un download (una scheda aperta da un
@@ -4374,7 +4398,8 @@ class TabManager {
         permessoRichieste: this._siteAllowedIn(tab, url) && !!tab._permessoRichieste,
         daGesto,
         azioneMisurata,
-        origine: tab.isInternal ? { tipo: 'filo' } : { tipo: 'link', da: tab._urlNavigato || wc.getURL(), gesto: daGesto || scelta, daScheda: tab.id },
+        // `daSito`: l'indirizzo l'ha scelto la pagina, non un collegamento cliccato dall'utente (#985).
+        origine: tab.isInternal ? { tipo: 'filo' } : { tipo: 'link', da: tab._urlNavigato || wc.getURL(), gesto: daGesto || scelta, daScheda: tab.id, daSito: !scelta },
       };
       // Un blob: aperto dalla pagina si giudica come lei (src/main/tabs/tabSafebrowse.js).
       const daLei = (aperta) => {
@@ -4395,6 +4420,7 @@ class TabManager {
       }
       // La finestra resta in mano alla pagina che l'ha chiesta (la riempie, la porta altrove, la chiude), come in un
       // browser; si può solo se la scheda nuova starebbe nella sua stessa partizione, altrove nasce staccata.
+      // Una finestra tenuta dalla pagina da coprire (#985) resta della pagina: la copre la sua prima navigazione.
       if (this._finestraDellaPagina(tab, url, opzioni.apriComunque)) {
         const partition = tab.partition || null;
         return {
@@ -4408,6 +4434,7 @@ class TabManager {
             daLei(id);
             const tenuta = this.tabs.find((t) => t.id === id);
             if (tenuta) Object.assign(tenuta, { _nomeFinestra: details.frameName || '', _apertaPer: url || 'about:blank', _chiestaDa: wc, _adottataAlle: Date.now() });
+            if (tenuta && opzioni.origine.daSito && this._catDaCoprire(tenuta, url)) tenuta._catAdotta = true;
             return options.webContents;
           },
         };
@@ -4627,6 +4654,8 @@ class TabManager {
         return { action: 'deny' };
       }
       const accesso = isAuthPopup(url);
+      // Prima che la finestra la spenda, come nelle schede.
+      const scelta = Permessi.sceltaDallUtente(pwc, url);
       const gesto = (this.security.blockPopups || accesso) && Permessi.perUnaFinestra(pwc, url, referrer);
       if (this.security.blockPopups && !gesto) {
         this._notifyPopupBlocked(origine ? origine.id : null, url, pwc);
@@ -4640,7 +4669,7 @@ class TabManager {
         activate: true,
         apriComunque: this._siteAllowedIn(origine, url),
         permessoRichieste: this._siteAllowedIn(origine, url) && !!(origine && origine._permessoRichieste),
-        origine: { tipo: 'link', da: pwc.getURL(), gesto: Permessi.gestoRecente(pwc) },
+        origine: { tipo: 'link', da: pwc.getURL(), gesto: Permessi.gestoRecente(pwc), daSito: !scelta },
       });
       return { action: 'deny' };
     });
@@ -5053,7 +5082,7 @@ class TabManager {
     if (!tab._pagineBloccate) tab._pagineBloccate = new Set();
     tab._pagineBloccate.add(indirizzoCanonico(url));
     tab.url = url;
-    this._erroreVisto('rete:bloccato');
+    if (!bloccoSenzaTracce(decision)) this._erroreVisto('rete:bloccato');
     this._contaBloccato(decision);
     try { tab.view.webContents.loadURL(NE.buildUrl(url, NE.BLOCKED_CODE, decision.reason)); } catch (_) {}
   }
@@ -5074,6 +5103,7 @@ class TabManager {
 
   // Un sito bloccato si conta una volta per sito ogni mezzo minuto: una pagina che riprova di continuo è un blocco solo.
   _contaBloccato(decision) {
+    if (bloccoSenzaTracce(decision)) return;
     const host = String((decision && decision.host) || '');
     const ora = Date.now();
     if (!this._bloccatiContati) this._bloccatiContati = new Map();
@@ -5156,7 +5186,7 @@ class TabManager {
   // «Apri comunque» su un sito ancora in lista, dalla pagina, dalla notifica o dalla chat: il conto per lista (#1469).
   _contaApriComunque(url) {
     const d = this._decisioneBlocco(null, url);
-    if (d) this._contaNavigazione((N) => N.apriComunque(d.reason));
+    if (d && !bloccoSenzaTracce(d)) this._contaNavigazione((N) => N.apriComunque(d.reason));
   }
 
   // Il sì di un «Apri comunque» vale anche per il blocco delle richieste di quel webContents.
@@ -5233,14 +5263,16 @@ class TabManager {
 
   // Notifica in basso a destra (#170.1): sito bloccato + azione "Apri comunque", che riusa
   // openBlockedPopup. `decision` viene da _decisioneBlocco: il motivo distingue le liste pubbliche.
-  _notifyBlocked({ host, target, reason }) {
+  _notifyBlocked({ host, target, reason, categoria }) {
     try {
       const label = host || globalThis.SN_NOMI_SITO.sitoDi(target) || target;
       const perche = reason === 'lists' ? ' · pubblicità e tracciamento' : '';
+      const cat = reason === 'categoria';
       this.win.webContents.send('shell:toast', {
-        text: `Sito bloccato: ${label}${perche}`,
+        text: cat ? `Bloccato: ${label} è in una categoria che hai scelto di bloccare («${categoria || ''}»)` : `Sito bloccato: ${label}${perche}`,
         // Una pagina che riprova in continuazione non impila notifiche: finché questa è a schermo resta una.
-        opts: { unica: `sito-bloccato:${label}`, tipo: 'sito_bloccato', indirizzo: target, actions: [{ label: 'Apri comunque', openUrl: target, apriComunque: true }] },
+        // Le categorie non si contano (#984): niente tipo, che è la chiave dei contatori delle notifiche.
+        opts: { unica: `sito-bloccato:${label}`, ...(cat ? {} : { tipo: 'sito_bloccato' }), indirizzo: target, actions: [{ label: 'Apri comunque', openUrl: target, apriComunque: true }] },
       });
     } catch (_) {}
   }
@@ -5543,6 +5575,7 @@ class TabManager {
 // `this._sbMostra(...)`, `this._geoTextCheck(...)`, ecc. restano metodi
 // d'istanza identici a prima del refactor.
 installSafebrowse(TabManager);
+installCategorie(TabManager);
 installGeoBlock(TabManager);
 installCookies(TabManager);
 installRestaConnesso(TabManager);

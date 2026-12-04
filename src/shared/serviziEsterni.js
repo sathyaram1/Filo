@@ -233,6 +233,15 @@
       dove: ['src/main/services/handlers/misc.js', 'src/main/services/perContoDellaScheda.js'], prova: ["accetta: 'text/html", "credenziali = 'omit'"],
     },
     {
+      id: 'popup-coperto', nome: 'Il sito di un popup coperto, per il blocco delle categorie',
+      base: [], indirizzo: 'il sito che un altro sito apre da sé',
+      quando: 'sito',
+      occasione: 'con una categoria di siti bloccata accesa, quando un sito apre da sé un popup, una scheda o un rinvio verso un sito che nessun elenco conosce: una volta per sito, prima di mostrarlo',
+      riceve: 'una richiesta della pagina, senza i tuoi cookie, dalla rete della scheda',
+      frase: 'chiedendo la pagina al sito senza i tuoi cookie',
+      dove: ['src/main/tabs/tabCategorie.js'], prova: ["credentials: 'omit'"],
+    },
+    {
       id: 'pagine-lette', nome: 'Le pagine che l’agente legge per risponderti',
       base: [], indirizzo: 'la pagina che l’agente legge, e la home del sito in cui cerca',
       quando: 'funzione',
@@ -327,6 +336,16 @@
       riceve: 'niente di tuo',
       frase: ['le liste per bloccare la pubblicità', 'EasyList la pubblica su adblockplus.org'],
       dove: ['src/main/services/adblock.js'],
+    },
+    {
+      id: 'liste-categorie', nome: 'Gli elenchi per categoria di StevenBlack, per le categorie di siti bloccate',
+      base: ['https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/'],
+      quando: 'funzione',
+      occasione: 'solo con una categoria bloccata accesa che ha un elenco (siti per adulti, scommesse, social, notizie false): la prima volta, poi una volta alla settimana',
+      riceve: 'niente di tuo',
+      frase: 'da GitHub scarica anche il suo elenco',
+      // Lo scaricamento passa dalla funzione delle liste della pubblicità; l'indirizzo sta nel modulo delle categorie.
+      dove: ['src/main/services/categorieSiti.js', 'src/shared/categorieSiti.js'], prova: "require('./adblock').fetchList",
     },
     {
       id: 'liste-youtube', nome: 'Le liste di uBlock Origin, per togliere le pubblicità di YouTube',

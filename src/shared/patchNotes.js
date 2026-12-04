@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.2.319', date: '2026-12-04',
+      features: [
+        { testo: 'Puoi bloccare intere categorie di siti scrivendole a parole, come «scommesse» o «siti porno», in Sicurezza o chiedendolo a Filo. Si fermano anche i popup che nessun elenco conosce, e «Apri comunque» apre la pagina quando ti serve.', segnalazione: [984, 985] },
+      ],
+    },
+    {
       version: '0.2.318', date: '2026-12-04',
       features: [
         { testo: 'Puoi chiedere a Filo di cambiare il modello di una funzione con parole tue, come «metti qualcosa di più veloce sul deck builder»: capisce «deck builder», «correttore», «dettatura» o «voce», ti dice il modello di adesso, ne propone uno fra quelli che partono e dopo il sì ti dice chi lo serve. In chat lo zoom si chiama col nome della pagina, come «zoom della home».', segnalazione: [867, 1637, 1638, 1602] },

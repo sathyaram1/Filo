@@ -32,8 +32,11 @@
   const detailBits = [];
   if (desc) detailBits.push(desc);
   if (code && String(code) !== (NE && NE.CRASH_CODE)) detailBits.push(`(${code})`);
-  document.getElementById('err-detail').textContent = msg.blocked || msg.file ? '' : detailBits.join(' ');
+  document.getElementById('err-detail').textContent = msg.blocked || msg.file || msg.controllo ? '' : detailBits.join(' ');
   if (msg.blocked) document.getElementById('page').classList.add('err-blocked');
+  // La copertura di #985 non ha niente da premere: la toglie il main col verdetto.
+  if (msg.controllo) document.getElementById('page').classList.add('err-controllo');
+  if (msg.blocked && desc === 'categoria') document.getElementById('err-lista').textContent = 'Gestisci le categorie bloccate';
   if (msg.file) document.getElementById('page').classList.add('err-file');
 
   // Il titolo del documento è quello della scheda: il sito fallito, non «Nuova scheda».
@@ -58,7 +61,7 @@
     // `target` è già validato altrove: solo http/https/filo.
     try { window.location.replace(bersaglio); } catch (_) {}
   }
-  if (bersaglio) {
+  if (bersaglio && !msg.controllo) {
     retryBtn.addEventListener('click', retry);
   } else {
     retryBtn.style.display = 'none';

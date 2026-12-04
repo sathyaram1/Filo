@@ -996,7 +996,7 @@
             if (cancelled || !r?.bloccato) return;
             const nota = document.createElement('div');
             nota.className = 'sn-menu-link-nota';
-            nota.textContent = I18n.t(r.bloccato === 'lists' ? 'menu_link_blocked_lists' : 'menu_link_blocked', r.host || '');
+            nota.textContent = I18n.t(r.bloccato === 'lists' ? 'menu_link_blocked_lists' : r.bloccato === 'categoria' ? 'menu_link_blocked_categoria' : 'menu_link_blocked', r.host || '');
             el.insertBefore(nota, body);
           }).catch(() => {});
         }
@@ -1105,7 +1105,7 @@
           else if (r?.bloccato) {
             arrivata = true;
             el.classList.remove('sn-menu-inline-loading');
-            body.textContent = I18n.t(r.bloccato === 'lists' ? 'menu_link_blocked_lists' : 'menu_link_blocked', r.host || '');
+            body.textContent = I18n.t(r.bloccato === 'lists' ? 'menu_link_blocked_lists' : r.bloccato === 'categoria' ? 'menu_link_blocked_categoria' : 'menu_link_blocked', r.host || '');
             return;
           }
 

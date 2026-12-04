@@ -933,6 +933,9 @@
     $('sec-siteblock-blacklist').value = righe(sblk.blacklist, sblk.righeScartate);
     setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
     syncSiteBlockEnabled();
+    $('sec-cat-pagine').checked = sblk.categoriePagine !== false;
+    catSb = sblk;
+    renderCategorieBloccate();
     // #588 — conferma prima di scaricare/aprire un programma. Default ON: la
     // chiave assente vale "chiedi", come nel main.
     const dl = sec.downloads || {};
@@ -1200,6 +1203,104 @@
       li.appendChild(btn);
       list.appendChild(li);
     }
+  }
+
+  // #984 — le categorie bloccate: l'elenco lo scrive questa sezione da sé (come i siti fidati), il riconoscimento il main.
+  let catSb = {};
+  const CS = window.SN_CATEGORIE_SITI;
+  function catFirma(sb) {
+    const s = sb || {};
+    return JSON.stringify([s.categorie || [], s.categorieSpente || [], s.categorieElenchi || {}, s.categoriePagine !== false]);
+  }
+  function setCatError(msg) {
+    const el = $('sec-cat-error');
+    el.textContent = msg || '';
+    el.style.display = msg ? 'block' : 'none';
+  }
+  async function scriviCategorie(parziale) {
+    let ok = false;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { security: { siteBlock: parziale } } });
+      ok = !(r && r.ok === false);
+    } catch (_) { ok = false; }
+    if (!ok) { setCatError('Non sono riuscito a salvare: riprova.'); return false; }
+    catSb = { ...catSb, ...parziale };
+    renderCategorieBloccate();
+    mostraAvviso($('savedHint'), 1500);
+    return true;
+  }
+  // La stima del riconoscimento delle pagine viene dal modello che la funzione usa adesso, come nella pagina Modelli.
+  let stimaPagineChiesta = false;
+  async function caricaStimaPagine() {
+    if (stimaPagineChiesta) return;
+    stimaPagineChiesta = true;
+    let s = null;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action: window.SN_CONST.ACTIONS.CATEGORIA_PAGINA });
+      s = r && r.ok ? r.stima : null;
+    } catch (_) { s = null; }
+    const mese = window.SN_STIMA_COSTO.alMese(s, CS.SITI_AL_MESE);
+    $('sec-cat-pagine-stima').textContent = mese
+      ? `(${mese}, risposta in circa ${CS.RISPOSTA_PAGINA})`
+      : `(costo al mese —${s && s.breve ? `: ${s.breve}` : ''}, risposta in circa ${CS.RISPOSTA_PAGINA})`;
+  }
+  function renderCategorieBloccate() {
+    const list = $('sec-cat-list');
+    list.innerHTML = '';
+    const scelte = CS.normalizza(catSb.categorie);
+    const spente = CS.normalizza(catSb.categorieSpente);
+    const elenchi = catSb.categorieElenchi || {};
+    const pagine = catSb.categoriePagine !== false;
+    $('sec-cat-pagine-row').hidden = !scelte.length;
+    if (scelte.length) caricaStimaPagine();
+    for (const testo of scelte) {
+      const spenta = CS.contiene(spente, testo);
+      const li = document.createElement('li');
+      if (spenta) li.classList.add('sn-cat-spenta');
+      const box = document.createElement('span');
+      box.className = 'sn-cat-testo';
+      box.textContent = testo;
+      const nota = document.createElement('span');
+      const errore = CS.erroreDi(testo, elenchi);
+      nota.className = `sn-cat-nota${errore ? ' sn-cat-errore' : ''}`;
+      nota.textContent = spenta ? 'Spenta: i suoi siti si aprono' : CS.nota(testo, elenchi, { pagine });
+      box.appendChild(nota);
+      const azioni = document.createElement('span');
+      azioni.className = 'sn-cat-azioni';
+      const bottone = (etichetta, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sn-btn-secondary';
+        b.textContent = etichetta;
+        b.addEventListener('click', fn);
+        azioni.appendChild(b);
+      };
+      // Riprovare toglie il riconoscimento fallito: il main lo rifà da capo.
+      if (errore && !spenta) {
+        bottone('Riprova', () => {
+          const k = CS.chiave(testo);
+          scriviCategorie({ categorieElenchi: Object.fromEntries(Object.entries(elenchi).filter(([x]) => x !== k)) });
+        });
+      }
+      bottone(spenta ? 'Accendi' : 'Spegni', () => {
+        const dopo = spenta ? spente.filter((x) => CS.chiave(x) !== CS.chiave(testo)) : spente.concat(testo);
+        scriviCategorie({ categorieSpente: dopo });
+      });
+      bottone('Togli', () => {
+        const via = (l) => l.filter((x) => CS.chiave(x) !== CS.chiave(testo));
+        scriviCategorie({ categorie: via(scelte), categorieSpente: via(spente) });
+      });
+      li.appendChild(box);
+      li.appendChild(azioni);
+      list.appendChild(li);
+    }
+  }
+  async function aggiungiCategoria() {
+    const input = $('sec-cat-input');
+    const n = CS.nuova(input.value, catSb.categorie);
+    if (n.rifiuto) { setCatError(n.rifiuto); return; }
+    setCatError('');
+    if (await scriviCategorie({ categorie: CS.normalizza(catSb.categorie).concat(n.testo) })) input.value = '';
   }
 
   // Cosa Filo ha fatto coi banner, sito per sito: la stessa memoria che il menu della scheda legge, tutta.
@@ -1620,6 +1721,7 @@
         useAdblockLists: !!$('sec-siteblock-lists').checked,
         blacklist: blocco.valid,
         righeScartate: blocco.scartate,
+        categoriePagine: !!$('sec-cat-pagine').checked,
       },
       safeBrowse: {
         enabled: !!$('sec-safebrowse').checked,
@@ -1742,7 +1844,7 @@
       // La casella dei siti fidati serve ad aggiungerne uno: l'elenco vero è sotto, e si riallinea qui dopo.
       // Una casella che dice già lo stesso elenco, con altre righe vuote o a metà, non si riscrive: chi scrive
       // perderebbe l'a capo appena battuto. Quello che non è ancora partito sta in `inSospeso`.
-      salta: (id, percorso, el) => id === 'cookie-wl-input' || inSospeso.has(percorso.replace(/^security\./, ''))
+      salta: (id, percorso, el) => id === 'cookie-wl-input' || id === 'sec-cat-input' || inSospeso.has(percorso.replace(/^security\./, ''))
         || (el.tagName === 'TEXTAREA'
           && JSON.stringify((id === 'sec-dl-trusted' ? parseFidati : parseBlacklist)(el.value).valid)
             === JSON.stringify(Voci.leggi(settings, percorso))),
@@ -1786,6 +1888,9 @@
         const f = msg.settings.security && msg.settings.security.safeBrowse && msg.settings.security.safeBrowse.trustedSites;
         const g = Array.isArray(f) ? fidatiDaMostrare(f) : null;
         if (g && g.join('\n') !== sbFidati.join('\n')) { sbFidati = g; renderFidati(); }
+        // Una categoria aggiunta dalla chat, o riconosciuta dal main, compare mentre la pagina è aperta.
+        const cb = msg.settings.security && msg.settings.security.siteBlock;
+        if (cb && catFirma(cb) !== catFirma(catSb)) { catSb = cb; renderCategorieBloccate(); }
       }
       const c = msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings && msg.settings.security && msg.settings.security.cookies;
       if (!c) return;
@@ -1836,6 +1941,10 @@
     $('sec-ytads').addEventListener('change', save);
     $('sec-siteblock').addEventListener('change', () => { syncSiteBlockEnabled(); save(); });
     $('sec-siteblock-lists').addEventListener('change', save);
+    $('sec-cat-pagine').addEventListener('change', save);
+    $('sec-cat-add').addEventListener('click', aggiungiCategoria);
+    $('sec-cat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aggiungiCategoria(); } });
+    $('sec-cat-input').addEventListener('input', () => setCatError(''));
     // L'avviso sulle righe scartate si toglie mentre si corregge e torna quando si esce dal campo.
     $('sec-siteblock-blacklist').addEventListener('change', save);
     $('sec-siteblock-blacklist').addEventListener('input', (e) => { setBlacklistError([]); caselle.cambiato('liste', e); });

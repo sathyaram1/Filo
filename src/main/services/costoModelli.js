@@ -149,6 +149,17 @@ async function contesto({ Defaults, forzaListino = false } = {}) {
   };
 }
 
+// La stima di un uso di `action` col primo modello della catena che la funzione usa adesso (scelte dell'utente comprese):
+// la stessa cifra della pagina Modelli, per un'opzione che la mostra altrove. null se la funzione non ha un modello.
+async function stimaFunzione(action, { Defaults } = {}) {
+  const S = globalThis.SN_STIMA_COSTO;
+  const C = globalThis.SN_CONST;
+  const eff = await require('./impostazioniEffettive').getEffectiveSettings();
+  const ref = C.parseModelRefs(((eff && eff.models) || {})[action] || '')[0];
+  if (!ref) return null;
+  return S.stima(action, S.voceDi(ref, (eff && eff.modelRegistry) || {}), await contesto({ Defaults }));
+}
+
 // Un cambio di modello chiesto in chat (#819), prima della conferma: deve poter partire come dalla griglia delle
 // Opzioni (nomi che esistono, modello adatto alla funzione), e dice quanto costerà e cosa c'è adesso (`attuale`).
 // Coi Modelli predefiniti la scelta va sopra di loro e vale solo coi nomi del loro registro (SN_CONST.effectiveModels);
@@ -323,4 +334,4 @@ function fraseCosto(action, refs, registry, ctx, { soloAvvisi = false } = {}) {
   return [...(soloAvvisi ? [] : [cifre]), ...avvisi].join(' ');
 }
 
-module.exports = { contesto, listino, finestra, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, nonPartonoSubito };
+module.exports = { contesto, stimaFunzione, listino, finestra, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, nonPartonoSubito };

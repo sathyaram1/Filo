@@ -270,6 +270,10 @@
     SAFEBROWSE_JUDGE: 'safebrowse_judge',
     // Classificatore della coda ambigua del rilevamento geo-block.
     GEOBLOCK_CLASSIFY: 'geoblock_classify',
+    // #984 — la categoria di siti scritta a parole che le parole chiave non riconoscono: a quale elenco noto corrisponde.
+    CATEGORIA_SITI: 'categoria_siti',
+    // #985 — una pagina che nessun elenco conosce: da indirizzo e inizio, è di una categoria bloccata?
+    CATEGORIA_PAGINA: 'categoria_pagina',
     // Titolo breve generato all'invio di un feedback.
     FEEDBACK_TITLE: 'feedback_title',
     // L0 (#1403): la rilettura del feedback prima dell'invio, il testo e le immagini (servono modelli che le leggono).
@@ -415,6 +419,8 @@
     [ACTIONS.DECKS_SEARCH_FILTER]: 'Mazzi — filtro ricerca',
     [ACTIONS.SAFEBROWSE_JUDGE]: 'Siti pericolosi — giudizio',
     [ACTIONS.GEOBLOCK_CLASSIFY]: 'Blocco geografico — riconoscimento',
+    [ACTIONS.CATEGORIA_SITI]: 'Categorie bloccate — elenco della categoria',
+    [ACTIONS.CATEGORIA_PAGINA]: 'Categorie bloccate — riconoscimento delle pagine',
     [ACTIONS.FEEDBACK_TITLE]: 'Titolo del feedback',
     [ACTIONS.FEEDBACK_L0]: 'Rilettura del feedback — testo',
     [ACTIONS.FEEDBACK_L0_IMMAGINI]: 'Rilettura del feedback — immagini',
@@ -471,6 +477,8 @@
     [ACTIONS.TTS]: '',
     [ACTIONS.SAFEBROWSE_JUDGE]: '',
     [ACTIONS.GEOBLOCK_CLASSIFY]: '',
+    [ACTIONS.CATEGORIA_SITI]: '',
+    [ACTIONS.CATEGORIA_PAGINA]: '',
     [ACTIONS.FEEDBACK_TITLE]: '',
     [ACTIONS.FEEDBACK_L0]: '',
     [ACTIONS.FEEDBACK_L0_IMMAGINI]: '',
@@ -2993,6 +3001,14 @@
         // Righe scritte che non sono domini ({ riga, dopo }: dopo quanti domini validi stavano):
         // non bloccano niente, restano per tornare al loro posto con l'avviso.
         righeScartate: [],
+        // #984 — le categorie scritte a parole (src/shared/categorieSiti.js): valgono anche a blacklist spenta, senza le
+        // eccezioni di provenienza. Le spente restano nell'elenco; `categorieElenchi` è il riconoscimento che fa Filo
+        // (chiave della categoria → elenco noto, '' se nessuno, { errore } se non è riuscito).
+        categorie: [],
+        categorieSpente: [],
+        categorieElenchi: {},
+        // #985 — un modello riconosce le pagine che nessun elenco conosce, solo con almeno una categoria accesa.
+        categoriePagine: true,
       },
       // #588 — scaricamento di un file che il sistema ESEGUE (.exe, .dmg, .sh…
       // elenco in src/shared/eseguibili.js). Un programma arriva in cartella

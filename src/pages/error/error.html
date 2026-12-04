@@ -28,6 +28,11 @@
     .err-icon .err-icon-blocked, .err-icon .err-icon-file, .err-blocked .err-icon .err-icon-net, .err-file .err-icon .err-icon-net { display: none; }
     .err-blocked .err-icon .err-icon-blocked, .err-file .err-icon .err-icon-file { display: block; }
     .err-blocked .err-icon { color: var(--sn-accent, var(--sn-muted)); }
+    /* #985 — la pagina coperta mentre Filo la controlla: al posto del globo una rotella, la sola cosa che si muove. */
+    .err-controllo .err-icon .err-icon-net { display: none; }
+    .err-icon .err-icon-attesa { display: none; }
+    .err-controllo .err-icon .err-icon-attesa { display: block; animation: err-gira calc(1s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite; }
+    @keyframes err-gira { to { transform: rotate(360deg); } }
     .err-wrap h1 { font-size: 20px; margin: 0 0 10px; }
     .err-host {
       color: var(--sn-muted);
@@ -69,6 +74,9 @@
         <rect x="3" y="9" width="18" height="6" rx="1.5"></rect>
         <path d="M7 9l-3 6M12 9l-3 6M17 9l-3 6M21 10.5L19.5 15"></path>
         <path d="M5 15v5M19 15v5M5 9V6M19 9V6"></path>
+      </svg>
+      <svg class="err-icon-attesa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <path d="M12 3a9 9 0 1 1-9 9"></path>
       </svg>
       <!-- Il foglio con l'angolo piegato e un punto di domanda: il file che non è al suo posto. -->
       <svg class="err-icon-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">

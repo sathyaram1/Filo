@@ -23,6 +23,8 @@
   <script src="filo://shared/icons.js"></script>
   <script src="filo://shared/storage.js"></script>
   <script src="filo://shared/nomiSito.js"></script>
+  <script src="filo://shared/categorieSiti.js"></script>
+  <script src="filo://shared/stimaCosto.js"></script>
   <!-- #876 — «stesso sito» con la Public Suffix List: i siti fidati si salvano come li usa Filo. -->
   <script src="filo://shared/pslIcann.js"></script>
   <script src="filo://src/vendor/public-suffix-list/privata.js"></script>
@@ -96,6 +98,23 @@
           <label class="sn-muted" id="sec-siteblock-blacklist-label" for="sec-siteblock-blacklist" style="display: block; margin-bottom: 4px;"></label>
           <textarea id="sec-siteblock-blacklist" rows="4" spellcheck="false" style="width: 100%;"></textarea>
           <div id="sec-siteblock-blacklist-error" role="alert" aria-live="polite" style="display:none;color:var(--sn-error);font-size:12px;margin-top:6px"></div>
+        </div>
+      </div>
+
+      <!-- #984 — categorie di siti scritte a parole: valgono anche a blacklist spenta. -->
+      <div class="sn-toggle-row" id="sec-cat">
+        <div class="sn-info-box-title">Categorie bloccate</div>
+        <div class="sn-cookie-wl-add" style="display:flex;gap:8px;margin:6px 0">
+          <input type="text" id="sec-cat-input" maxlength="80" placeholder="Scrivi una categoria di siti da bloccare, per esempio «scommesse»" />
+          <button type="button" class="sn-btn sn-btn-secondary" id="sec-cat-add">Blocca</button>
+        </div>
+        <div id="sec-cat-error" role="alert" aria-live="polite" style="display:none;color:var(--sn-error);font-size:12px;margin-bottom:8px"></div>
+        <ul id="sec-cat-list" style="list-style:none;padding:0;margin:0"></ul>
+        <div id="sec-cat-pagine-row" style="margin-top:6px" hidden>
+          <label>
+            <input type="checkbox" id="sec-cat-pagine" />
+            <span>Riconosci anche i siti che nessun elenco conosce, popup compresi: un modello ne guarda indirizzo e inizio <span id="sec-cat-pagine-stima"></span></span>
+          </label>
         </div>
       </div>
 

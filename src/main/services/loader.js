@@ -59,6 +59,7 @@ require(path.join(SHARED, 'stessoSito.js')); // #876 — «stesso sito» e Publi
 require(path.join(SHARED, 'dominiGoogle.js')); // #1123 — i domini di Google sono un accesso solo (dopo stessoSito)
 require(path.join(SHARED, 'accessoFisso.js')); // #1808 — la password dell'accesso fisso, per la pulizia delle schede
 require(path.join(SHARED, 'nomiSito.js')); // #590 — quando un dominio scritto a mano è valido, e come si legge (prima di eseguibili)
+require(path.join(SHARED, 'categorieSiti.js')); // #984 — le categorie di siti bloccate a parole (prima di preferences)
 require(path.join(SHARED, 'restanoAperte.js')); // #1695 — perché una scheda resta aperta dopo una chiusura in blocco
 require(path.join(SHARED, 'pagineDelicate.js')); // #1004 — cosa una pagina è: posta, banca, sanità, con un campo password
 require(path.join(SHARED, 'livelliPrivacy.js')); // #1589 — quanto parte da solo verso i modelli, la regola unica

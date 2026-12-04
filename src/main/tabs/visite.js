@@ -175,6 +175,14 @@ class VisiteSchede {
     for (const wc of [...this.inAttesa.keys()]) this.scrivi(wc);
   }
 
+  // Una pagina coperta perché di una categoria bloccata (#985) non entra nel filo: la sua visita in attesa si butta.
+  scarta(wc) {
+    const v = this.inAttesa.get(wc);
+    if (!v) return;
+    this.inAttesa.delete(wc);
+    clearTimeout(v.timer);
+  }
+
   // Alla navigazione dopo il titolo della scheda è già quello della pagina nuova: vale l'ultimo visto per questa.
   scrivi(wc, { titoloAttuale = true } = {}) {
     const v = this.inAttesa.get(wc);

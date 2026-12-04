@@ -12,8 +12,12 @@
   const CRASH_CODE = 'crash';
 
   // La scheda sta su un sito della lista dei siti bloccati (#590): stessa pagina, con
-  // «Apri comunque» al posto di «Riprova». `desc` dice chi lo ferma: 'blacklist' o 'lists'.
+  // «Apri comunque» al posto di «Riprova». `desc` dice chi lo ferma: 'blacklist', 'lists' o 'categoria' (#984).
   const BLOCKED_CODE = 'blocked';
+
+  // La copertura di una pagina aperta da un sito mentre il modello decide se è di una categoria bloccata (#985):
+  // niente pulsanti, la toglie il main col verdetto.
+  const CHECK_CODE = 'controllo';
 
   // Un file del computer che la sua scheda non trova (#1905.3). `desc`: 'assente' o 'illeggibile'.
   const FILE_CODE = 'file';
@@ -66,6 +70,11 @@
   function isBlockedPageUrl(url) {
     const p = parse(url);
     return !!p && p.code === BLOCKED_CODE;
+  }
+
+  function isCheckPageUrl(url) {
+    const p = parse(url);
+    return !!p && p.code === CHECK_CODE;
   }
 
   // L'URL bersaglio (fallito) di una pagina d'errore, o null. Comodo per
@@ -129,10 +138,14 @@
         ? { title: 'Il file non si apre', hint: 'Il file c’è, ma Filo non riesce a leggerlo: forse è aperto da un altro programma o non hai il permesso di leggerlo.', offline: false, file: true }
         : { title: 'File non trovato', hint: 'Forse è stato spostato, rinominato o cancellato. Se lo rimetti al suo posto, «Riprova» lo riapre.', offline: false, file: true };
     }
+    if (String(code) === CHECK_CODE) {
+      return { title: 'Un attimo', hint: 'Filo controlla questa pagina prima di mostrartela.', offline: false, controllo: true };
+    }
     if (String(code) === BLOCKED_CODE) {
       return {
         title: 'Sito bloccato',
-        hint: desc === 'lists' ? 'È fra i siti di pubblicità e tracciamento che Filo blocca.' : 'È nella tua lista dei siti bloccati.',
+        hint: desc === 'lists' ? 'È fra i siti di pubblicità e tracciamento che Filo blocca.'
+          : desc === 'categoria' ? 'È in una categoria che hai scelto di bloccare.' : 'È nella tua lista dei siti bloccati.',
         offline: false,
         blocked: true,
       };
@@ -153,9 +166,11 @@
     ERROR_PAGE_URL,
     CRASH_CODE,
     BLOCKED_CODE,
+    CHECK_CODE,
     FILE_CODE,
     isErrorPageUrl,
     isBlockedPageUrl,
+    isCheckPageUrl,
     isRetriableTarget,
     buildUrl,
     parse,

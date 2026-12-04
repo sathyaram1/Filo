@@ -58,6 +58,8 @@
     [A.DECKS_SEARCH_FILTER]: ['breve', U('giro', 'giri')],
     [A.SAFEBROWSE_JUDGE]: ['breve', U('sito', 'siti')],
     [A.GEOBLOCK_CLASSIFY]: ['breve', U('pagina', 'pagine')],
+    [A.CATEGORIA_SITI]: ['breve', U('categoria', 'categorie')],
+    [A.CATEGORIA_PAGINA]: ['breve', U('sito', 'siti')],
     [A.PROVIDER_TEST]: ['breve', U('prova', 'prove')],
     [A.MANAGE_SEARCH_CLASSIFY]: ['breve', U('giro', 'giri')],
     [A.DESCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
@@ -204,6 +206,13 @@
     if (v < 0.0001) return { testo: 'meno di 0,0001 $', circa: false };
     const r = Number(v.toPrecision(2));
     return { testo: `${it(r, 6)} $`, circa: true };
+  }
+  // Una stima per uso moltiplicata per gli usi di un mese, nella sua moneta: «circa 0,12 $ al mese». null senza stima.
+  function alMese(s, usi) {
+    if (!s || !s.ok || !(Number(usi) > 0)) return null;
+    const v = Number(s.valore) * Number(usi);
+    const c = s.modo === 'dollari' ? cifraDollari(v) : cifraCrediti(v);
+    return `${c.circa ? 'circa ' : ''}${c.testo} al mese`;
   }
   // Quanti usi: interi sotto i cento, poi due cifre significative per difetto (1.234 → 1.200).
   function quanti(n) {
@@ -353,6 +362,6 @@
   global.SN_STIMA_COSTO = {
     TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX,
     funzione, aConsumo, listinoDaCatalogo, prezzoDaCatalogo, prezzoDi, prezzoPer, aggiungiCampione, tokenTipici, costoUsd,
-    stima, soglia, avviso, voceDi, valuta, confronto,
+    stima, soglia, avviso, voceDi, valuta, confronto, alMese,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

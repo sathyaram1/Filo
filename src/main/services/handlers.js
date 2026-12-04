@@ -912,6 +912,9 @@ globalThis.SN_TAB_TRIAGE_DECIDE = runTabTriageDecision;
 let geoClassifierCache = null;
 // #760 — il riquadro di terzi rotto che le regole non riconoscono: un modello con la vista guarda solo il riquadro.
 require('./riquadriRotti').usaModello((messages) => Gate.text({ action: ACTIONS.EMBED_COOKIE_CHECK, messages }));
+// #984, #985 — la categoria scritta e le pagine sconosciute: ognuna col suo modello, scelto fra i Modelli predefiniti.
+require('./categorieSiti').usaModello((action, messages, signal) => Gate.text({ action, messages, signal }));
+globalThis.SN_CATEGORIE_MAIN = require('./categorieSiti');
 
 globalThis.SN_GEO_CLASSIFY = async function geoClassify(input) {
   const Classifier = globalThis.SN_GEOBLOCK_CLASSIFIER;

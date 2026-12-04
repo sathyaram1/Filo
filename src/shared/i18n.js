@@ -236,6 +236,7 @@
     // #1307 — al posto della spiegazione, per un sito che Filo non contatta.
     menu_link_blocked: 'Porta a %s, che è nella tua lista dei siti bloccati. Filo non l’ha contattato.',
     menu_link_blocked_lists: 'Porta a %s, uno dei siti di pubblicità e tracciamento che Filo blocca. Filo non l’ha contattato.',
+    menu_link_blocked_categoria: 'Porta a %s, che è in una categoria di siti che hai scelto di bloccare. Filo non l’ha contattato.',
 
     edit_box_title: 'Modifica testo',
     edit_box_original: 'Originale',
@@ -506,6 +507,8 @@
     options_action_filo_compact: 'Memoria di Filo — riordino dei ricordi',
     options_action_safebrowse_judge: 'Rilevamento siti pericolosi — giudizio',
     options_action_geoblock_classify: 'Riconoscimento dei blocchi geografici',
+    options_action_categoria_siti: 'Categorie di siti bloccate — elenco della categoria scritta',
+    options_action_categoria_pagina: 'Categorie di siti bloccate — riconoscimento delle pagine',
     options_action_feedback_title: 'Titolo automatico dei feedback',
     options_action_feedback_l0: 'Rilettura del feedback prima dell\'invio (testo)',
     options_action_feedback_l0_immagini: 'Rilettura del feedback prima dell\'invio (immagini)',
