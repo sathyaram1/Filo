@@ -133,6 +133,34 @@ base('866.2 B: chat cancellata non torna dal backup importato dopo un riavvio', 
   }
 });
 
+base('866.1: le schede chiuse cancellate per periodo non tornano da un backup dopo un riavvio', async () => {
+  base.setTimeout(120_000);
+  const userData = cartellaTemporanea('filo-1810-');
+  try {
+    let { app } = await lancia(userData);
+    const prima = new Date(Date.now() - 20 * 60e3).toISOString();
+    const dopo = new Date(Date.now() - 10 * 60e3).toISOString();
+    await app.evaluate(async (_e, { prima, dopo }) => {
+      await globalThis.SN_ARCHIVED_TABS.importa([{ id: 'oggi-bk', url: 'https://oggi-backup.test/', title: 'Scheda del backup', openedAt: prima, closedAt: dopo }]);
+    }, { prima, dopo });
+    const voci = await app.evaluate(async () => globalThis.SN_ARCHIVED_TABS.list());
+    expect(voci.map((t) => t.id)).toContain('oggi-bk');
+    const fatta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', periodo: 'oggi' }, { confirmed: true, richiesta: 'cancella la cronologia di oggi' }));
+    expect(fatta.output.schede).toBe(1);
+    await app.evaluate(() => globalThis.SN_IL_FILO.quandoFermo());
+    await chiudiApp(app);
+    ({ app } = await lancia(userData));
+    try {
+      const entrate = await app.evaluate(async (_e, v) => globalThis.SN_ARCHIVED_TABS.importa(v), voci);
+      expect(entrate).toBe(0);
+      const ora = await app.evaluate(async () => (await globalThis.SN_ARCHIVED_TABS.list()).map((t) => t.id));
+      expect(ora).not.toContain('oggi-bk');
+    } finally { await chiudiApp(app); }
+  } finally {
+    try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+  }
+});
+
 test('866.1: cancella oggi toglie le schede chiuse di oggi, tiene ieri e le chat, e la conferma le conta', async ({ app, shell }) => {
   test.setTimeout(90_000);
   const srv = await serverContato();
