@@ -2380,6 +2380,24 @@
       build: (v) => ritardoAnteprima(v),
     },
 
+    // ── Control+Tab (#2376) — reversibile, innocua → costo 1 ──
+    {
+      scrive: ['ctrlTab.modo'],
+      costo: 1,
+      aiuto: '"recenti" (Control e Tab tornano alla scheda usata prima; tenendo Control si sceglie fra le recenti, come Alt e Tab nel sistema) | "barra" (la scheda dopo nella barra, come Control e PagGiù) | "spento" (il tasto resta ai siti)',
+      keys: ['ctrl_tab', 'ctrl+tab', 'ctrl tab', 'ctrltab', 'ctrltab.modo', 'control+tab', 'control tab', 'tasto per cambiare scheda',
+        'cambio scheda da tastiera', 'scorciatoia per cambiare scheda'],
+      build: (v) => modoCtrlTab(v),
+    },
+    {
+      scrive: ['ctrlTab.elencoMs'],
+      costo: 1,
+      aiuto: 'millisecondi 0-2000 (quanto tenere premuto Control dopo il primo Tab perché compaia l\'elenco delle schede recenti; al secondo Tab compare subito)',
+      keys: ['attesa_elenco_recenti', 'attesa elenco recenti', 'attesa dell\'elenco delle schede recenti', 'ritardo elenco recenti',
+        'ctrltab.elencoms', 'attesa ctrl tab', 'ritardo ctrl tab'],
+      build: (v) => attesaElencoRecenti(v),
+    },
+
     // ── #949: le voci che mancavano. In fondo, così una chiave vaga resta di chi la prendeva prima ──
     ...PARAMETRI_COLORE_TAB.map(parametroColoreTab),
     interruttore({
