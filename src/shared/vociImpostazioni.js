@@ -472,7 +472,7 @@
   }
 
   // Le righe che LEGGI_IMPOSTAZIONI restituisce al modello, divise per pagina.
-  function righePerModello(impostazioni, { cerca = '', tema = 'light', sistema = '', altrove = {} } = {}) {
+  function righePerModello(impostazioni, { cerca = '', tema = 'light', sistema = '', altrove = {}, modelli = null } = {}) {
     const settings = { ...(impostazioni || {}) };
     for (const k of Object.keys(ALTROVE)) if (Array.isArray(altrove[k])) settings[k] = altrove[k];
     const tutte = voci();
