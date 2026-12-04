@@ -46,7 +46,7 @@ function registraRisposta(d, ora = Date.now()) {
   const h = d.responseHeaders;
   if (chiedeUpgrade(h)) tieni(conUpgrade, senzaFrammento(u.href), true, MAX_DOC);
   const s = leggiHsts(h);
-  if (!s) return;
+  if (!s || ip) return;
   if (s.secondi > 0) tieni(hsts, u.hostname.toLowerCase(), { sotto: s.sotto, fino: ora + s.secondi * 1000 }, MAX_HOST);
   else hsts.delete(u.hostname.toLowerCase());
 }
