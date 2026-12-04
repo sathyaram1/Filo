@@ -158,19 +158,27 @@ async function buildMessages(action, payload, { sender = null } = {}) {
     ]);
     const siteKnowledge = (llmsRes && llmsRes.present && llmsRes.text) ? llmsRes.text : '';
     const knownPaths = formatKnownPathsForPrompt(pathsRes || []);
-    const sys = { role: 'system', content: PROMPTS.help({
-      url: payload.url, title: payload.title, outline: payload.outline,
-      viewport: payload.viewport, siteKnowledge, knownPaths,
-      apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, adesso: Date.now(), documento: payload.documento || null, cambi,
+    // #1098 — sistema e cronologia restano uguali fra un passo e l'altro (la cache dell'host regge): ciò che cambia a
+    // ogni passo apre l'ultimo messaggio. Sentinella: tests/unit/promptStaticPrefix.test.mjs.
+    const sys = { role: 'system', content: PROMPTS.helpSistema({
+      siteKnowledge, knownPaths,
       valuta: payload.valuta === true ? await memoriaPerValuta() : null,
     }) };
-    const parts = [];
+    const parts = [{ type: 'text', text: PROMPTS.helpPasso({
+      url: payload.url, title: payload.title, outline: payload.outline, viewport: payload.viewport,
+      apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, adesso: Date.now(), documento: payload.documento || null, cambi,
+    }) }];
     // «Valuta» (#1449): il testo del campo arriva grezzo, e qui diventa la richiesta (o la coda della domanda) imbustata.
     const campo = payload.esterno && payload.esterno.testoDaValutare;
     const userText = campo && typeof campo.testo === 'string'
       ? PROMPTS.richiestaValuta({ testo: campo.testo, domanda: payload.userMessage || '' })
       : (payload.userMessage || testoDelTurnoAutomatico(payload));
-    if (userText) parts.push({ type: 'text', text: userText });
+    // #1449.4 — le immagini del messaggio che in cronologia non ci sono ancora (il turno che porta il testo del campo).
+    const immagini = (Array.isArray(payload.immaginiDelTurno) ? payload.immaginiDelTurno : [])
+      .filter((u) => typeof u === 'string' && IMMAGINE_IN_LINEA.test(u));
+    const allegati = PROMPTS.allegatiAiuto(immagini.length);
+    if (userText || allegati) parts.push({ type: 'text', text: [userText, allegati].filter(Boolean).join('\n\n') });
+    for (const url of immagini) parts.push({ type: 'image_url', image_url: { url } });
     if (video) parts.push({ type: 'text', text: video });
     // #2085 — le schede lasciate nel messaggio, lette come LEGGI_PAGINA.
     const G = globalThis.SN_SCHEDE_IN_CHAT;
