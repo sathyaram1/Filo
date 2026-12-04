@@ -44,7 +44,8 @@
     const el = VISTE[vista];
     if (!el || el.hidden) return;
     const r = el.getBoundingClientRect();
-    api.manda('registra:misura', { vista, w: Math.ceil(r.width) + 2 * MARGINE, h: Math.ceil(r.height) + 2 * MARGINE });
+    const sotto = vista === 'pillola' ? SOTTO_PILLOLA : MARGINE;
+    api.manda('registra:misura', { vista, w: Math.ceil(r.width) + 2 * MARGINE, h: Math.ceil(r.height) + MARGINE + sotto });
   }
   new ResizeObserver(() => misura()).observe(document.body);
   for (const el of Object.values(VISTE)) new ResizeObserver(() => { if (!el.hidden) misura(); }).observe(el);
