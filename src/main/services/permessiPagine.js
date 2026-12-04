@@ -41,6 +41,8 @@ const INNOCUI = new Set([
   'storage-access', 'top-level-storage-access',
   'screen-wake-lock', 'background-sync', 'background-fetch', 'sensors', 'payment-handler', 'persistent-storage',
 ]);
+// Fra quelli, ciò che Chromium dà solo col gesto: il clic che Filo dà da sé (il «Salta») non lo dà al sito (#1278).
+const SOLO_COL_GESTO = new Set(['fullscreen', 'pointerLock', 'keyboardLock', 'clipboard-sanitized-write']);
 // Ciò che Filo non sa dare è no, senza domanda: i dispositivi collegati vogliono una scelta (quale dispositivo) che Filo
 // non ha (lo schermo si condivide da `chiediLoSchermo`, non da questo nome); realtà virtuale, NFC, stampa diretta e app web installate Filo non
 // le ha; e quello che Chrome lascia solo alle app installate (schermo intero senza gesto, sincronia periodica) qui non c'è.
