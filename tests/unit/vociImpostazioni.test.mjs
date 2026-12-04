@@ -182,7 +182,6 @@ test('sentinella: ogni voce delle pagine si cambia dalla chat, e la chiave la sc
 const FUORI_DALLA_CHAT = {
   'autonomia.manopole': 'le manopole dei campi arrivano con la posta (#530): finché non c\'è, nessuna pagina le mostra e nessun lavoro le legge',
   'autonomia.fonti': 'la fiducia nelle singole fonti arriva con la posta (#530): finché non c\'è, nessuna pagina la mostra e nessun lavoro la sposta',
-  'models.': 'il modello di ogni funzione si sceglie nella pagina Modelli: cambiarlo dalla chat aspetta una decisione dell\'owner',
   modelRegistry: 'il registro dei modelli si cura nella pagina Modelli: cambiarlo dalla chat aspetta una decisione dell\'owner',
   defaultModelTests: 'sono le misure del pulsante «Prova» (latenza, velocità), non una scelta: le scrive la prova',
   modelliScelti: 'il modello scelto per una funzione sola (#818) si cambia nella pagina Modelli: dalla chat aspetta una decisione dell\'owner',
