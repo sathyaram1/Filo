@@ -34,8 +34,8 @@ function messaggiPer(action) {
     case A.EXPLAIN_DEEP: return [{ role: 'user', content: P.explainDeep(pagina) }];
     case A.EXPLAIN_LINK: return [{ role: 'user', content: P.explainLink({ url: 'https://esempio.test', anchorText: 'qui', ogTitle: 'T', ogDescription: 'D', suspiciousFlags: [] }) }];
     case A.HELP: return [
-      { role: 'system', content: P.help({ url: 'https://esempio.test/ordini', title: 'Ordini', outline: '✓ bottone "Vedi"', siteKnowledge: '# Sito' }) },
-      { role: 'user', content: 'dove vedo gli ordini?' },
+      { role: 'system', content: P.helpSistema({ siteKnowledge: '# Sito' }) },
+      { role: 'user', content: `${P.helpPasso({ url: 'https://esempio.test/ordini', title: 'Ordini', outline: '✓ bottone "Vedi"' })}\n\ndove vedo gli ordini?` },
     ];
     case A.FILO_DASHBOARD: return [{ role: 'user', content: P.filoDashboard({ profilo: 'Mario', salvati: 'nessuno' }) }];
     case A.EDITOR_TITLE:
