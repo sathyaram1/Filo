@@ -229,3 +229,61 @@ test('D — dalla chat: senza chiave propria Filo dice perché non lo accende; c
   await expect(opt.locator('#ownKeyAllProviders')).not.toBeChecked({ timeout: 5_000 });
   await app.evaluate(() => { try { globalThis.__f962Restore?.(); } catch (_) {} });
 });
+
+const histDi = (app) => app.evaluate(async () => globalThis.SN_HISTORY.list());
+
+test('E — #962.1/#962.2: Novita resta fuori e la sua risposta è segnalata; con «solo pesi aperti» anche il produttore', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await homeDi(app);
+  await routerFinto(app);
+
+  await configura(app, { toggle: true });
+  await app.evaluate(() => { globalThis.__f962Servito = 'Novita'; });
+  await scrivi(chat, 'prova962 novita');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Risposta finta 962' }).last()).toBeVisible({ timeout: 15_000 });
+  await expect.poll(async () => (await histDi(app))
+    .some((h) => h.servedBy === 'Novita' && h.policyViolation === true && JSON.stringify(h.input || '').includes('prova962 novita')), { timeout: 5_000 }).toBe(true);
+
+  // DeepSeek serve un modello DeepSeek: con «solo pesi aperti» resta escluso anche con la chiave propria, e si segnala.
+  await configura(app, { toggle: true, pesiAperti: true });
+  await app.evaluate(() => { globalThis.__f962Servito = 'DeepSeek'; });
+  await scrivi(chat, 'prova962 pesiaperti');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Risposta finta 962' })).toHaveCount(2, { timeout: 15_000 });
+  const giri = await richieste(app, 'prova962 pesiaperti');
+  expect(giri.length).toBeGreaterThan(0);
+  expect(giri[0].key).toBe(OWN);
+  expect(giri[0].body.model).toContain('deepseek');
+  for (const p of ['DeepSeek', 'Novita', 'Google', 'Alibaba', 'Mistral']) expect(solo(ignoreDi(giri[0]), p), p).toBe(true);
+  await expect.poll(async () => (await histDi(app))
+    .some((h) => h.servedBy === 'DeepSeek' && h.policyViolation === true && JSON.stringify(h.input || '').includes('prova962 pesiaperti')), { timeout: 5_000 }).toBe(true);
+  await app.evaluate(() => { globalThis.__f962Servito = ''; });
+});
+
+test('F — la descrizione dell’interruttore nomina le eccezioni, e con «solo pesi aperti» dice che non cambia niente', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await configura(app, { toggle: true });
+  const opt = await openTab('filo://options/options.html');
+  await expect(opt.locator('#ownKeyAllProviders')).toBeVisible({ timeout: 8_000 });
+  const desc = opt.locator('#ownKeyAllProviders-desc');
+  await expect(desc).toContainText('Restano esclusi i fornitori che Filo ha visto servire male');
+  await expect(desc).toContainText('con «Solo modelli a pesi aperti» acceso, anche chi produce i modelli');
+  await opt.locator('#sec-open-weights').scrollIntoViewIfNeeded();
+  await opt.screenshot({ path: `${SHOTS}/1800-descrizione-spento.png` });
+
+  // Acceso dalla pagina, la descrizione cambia subito; resta dopo un ricaricamento; spento torna com'era.
+  await opt.locator('#openWeightsOnly').check();
+  await expect(desc).toHaveText(/^Con «Solo modelli a pesi aperti» acceso questo interruttore non cambia niente\./, { timeout: 5_000 });
+  await expect(opt.locator('#ownKeyAllProviders')).toBeVisible();
+  await expect.poll(async () => (await impostazioni(app)).openWeightsOnly, { timeout: 5_000 }).toBe(true);
+  await opt.screenshot({ path: `${SHOTS}/1800-descrizione-pesi-aperti.png` });
+  await opt.reload();
+  await expect(desc).toContainText('non cambia niente', { timeout: 8_000 });
+  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }); });
+  await opt.reload();
+  await expect(desc).toContainText('non cambia niente', { timeout: 8_000 });
+  await opt.locator('#sec-open-weights').scrollIntoViewIfNeeded();
+  await opt.screenshot({ path: `${SHOTS}/1800-descrizione-pesi-aperti-scuro.png` });
+  await opt.locator('#openWeightsOnly').uncheck();
+  await expect(desc).toContainText('Restano esclusi i fornitori che Filo ha visto servire male', { timeout: 5_000 });
+});
