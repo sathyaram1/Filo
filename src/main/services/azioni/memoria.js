@@ -186,8 +186,8 @@ async function azioneCancellaArchivio(action, { confirmed, decisione, daChiedere
 }
 
 async function azioneCancellaPagine(action) {
-  const cancellate = await globalThis.SN_IL_FILO.cancellaPagine(action._periodo);
-  return { executed: true, kept: false, output: { cancellate } };
+  const { pagine: cancellate, schede } = await globalThis.SN_IL_FILO.cancellaPeriodo(action._periodo);
+  return { executed: true, kept: false, output: { cancellate, schede } };
 }
 
 async function azioneCancellaMemoria(action) {
