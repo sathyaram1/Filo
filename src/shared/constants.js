@@ -3436,7 +3436,7 @@
         else if (UNITA_SINGOLARI.has(t)) { ms += MS_DI[u]; letto = true; ultima = u; }
         else if (UNITA_AMBIGUE.has(t) && !ambigua) ambigua = u;
       } else if (PAROLE_DI_ALTERNATIVA.has(t)) {
-        if (pendente != null || letto) return NaN;
+        if (pendente != null || (letto && PAROLE_DI_SCELTA.has(t))) return NaN;
       } else if (!PAROLE_LEGANTI.has(t)) {
         // Un numero seguito da una parola qualunque non era una durata: «una volta ogni dieci minuti».
         pendente = null; frazione = false;
