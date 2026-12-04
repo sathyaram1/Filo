@@ -98,10 +98,10 @@ async function riscrivi(sorgente, destinazione, { video = true, audio = true } =
   try {
     const size = (await fin.stat()).size;
     const L = new Lettore(fin, size);
-    fout = await fs.promises.open(destinazione, 'w');
-    const S = new Scrittore(fout);
     const h = await testa(L, 0);
     if (!h || h.id !== ID.EBML || h.fine === null || h.fine > size) throw new Error('non è un WebM');
+    fout = await fs.promises.open(destinazione, 'w');
+    const S = new Scrittore(fout);
     await S.aggiungi(Buffer.from(await L.prendi(0, h.fine)));
     const seg = await testa(L, h.fine);
     if (!seg || seg.id !== ID.SEGMENTO) throw new Error('WebM senza segmento');
