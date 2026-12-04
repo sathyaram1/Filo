@@ -29,7 +29,9 @@ test('sonda', async ({ app, shell, rete }) => {
   await apri(app, shell, pagina);
   const sito = app.windows().find((w) => w.url().includes('sito.test'));
   await sito.click('#b');
-  await shell.waitForTimeout(6000);
+  await shell.waitForTimeout(400);
+  console.log('DURANTE', await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.tabs.map((t) => `${t.view.webContents.id} ${t.view.webContents.getURL()} ${t.view.webContents.getTitle()}`)));
+  await shell.waitForTimeout(5600);
   console.log('ESITO', await sito.locator('#esito').textContent());
   console.log((await app.evaluate(() => globalThis.__log)).join('\n'));
   console.log(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.tabs.map((t) => `${t.view.webContents.id} ${t.view.webContents.getURL()} ${t.view.webContents.getTitle()}`)));
