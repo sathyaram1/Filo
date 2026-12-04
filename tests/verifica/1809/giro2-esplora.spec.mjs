@@ -247,7 +247,7 @@ test('B5 link a un rimando di un sito vecchio che porta al travestito di un domi
   await fermo(7000);
   const a = await avvisiAperti(app);
   const scar = (await scaricamenti(shell)).map((x) => `${x.filename}:${x.state}`);
-  console.log('ESITO B5', JSON.stringify({ a, scar }));
+  console.log('ESITO B5', JSON.stringify({ a, scar, viste: await app.evaluate(() => globalThis.__viste) }));
   expect({ livelli: a.map((x) => x.level), scar }).toEqual({ livelli: ['pericoloso'], scar: [] });
 });
 
