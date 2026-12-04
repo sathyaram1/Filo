@@ -362,7 +362,8 @@
       }
     }
     const P = global.SN_PREF;
-    for (const s of (P && P.PREF_SETTERS) || []) for (const p of s.scrive || []) aggiungi(p, null);
+    // Un jolly senza foglie da elencare (il modello di ogni funzione) lo legge la sua voce in ALTROVE, non una riga sua.
+    for (const s of (P && P.PREF_SETTERS) || []) for (const p of s.scrive || []) for (const q of espandi(p)) aggiungi(q, null);
     return out;
   }
 
