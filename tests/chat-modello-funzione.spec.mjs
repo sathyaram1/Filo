@@ -198,3 +198,24 @@ test('una famiglia coi Modelli predefiniti: «deck builder» cambia le quattro f
   await expect.poll(async () => { const s = (await impostazioni(app)).modelliScelti || {}; return mazzi.map((a) => String(s[a] || '').split(',')[0].trim()); }, { timeout: 8_000 })
     .toEqual(mazzi.map(() => 'claude'));
 });
+
+// #1804 — la stessa regola del controllo prima dell'OK vale coi nomi delle persone: un modello che non partirebbe non
+// chiede la conferma, e la famiglia resta com'era.
+test('solo pesi aperti: «deck builder: claude» si rifiuta prima dell\'OK, i Mazzi restano come sono', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await livelloAutonomia(app, 'conservativo');
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await homeDi(app);
+  await configura(app, false);
+  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ openWeightsOnly: true }));
+  const A = await app.evaluate(() => globalThis.SN_CONST.ACTIONS);
+  const mazzi = [A.DECKS_CHAT, A.DECKS_OPINION, A.DECKS_AUTOTAG, A.DECKS_SEARCH_FILTER];
+  const prima = (await impostazioni(app)).models;
+  await modelloFinto(app, [{ toolCalls: [cambia('deck builder: claude')] }, { text: 'Non parte.' }]);
+  await scrivi(chat, 'metti haiku sul deck builder');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Non parte.' })).toBeVisible({ timeout: 20_000 });
+  await expect(chat.locator(CONFIRM_HOST)).toHaveCount(0);
+  expect(await visto(app)).toMatch(/solo modelli a pesi aperti/);
+  const dopo = (await impostazioni(app)).models;
+  expect(mazzi.map((a) => dopo[a])).toEqual(mazzi.map((a) => prima[a]));
+});
