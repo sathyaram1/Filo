@@ -833,12 +833,14 @@ module.exports = function register(on, ctx) {
 
   // Lo stesso verdetto di ensureAllowedHost (openrouter.js), chiesto mentre si sceglie il modello.
   // Da un sito vale solo un nickname del registro: un id qualunque lo mandano solo le pagine di Filo.
+  // Le altre funzioni (#830.3) ricevono solo il verdetto dei crediti: chi le ospita lo giudica la chiamata.
   on(MSG.AUDIO_HOST_CHECK, async (msg, sender, origin) => {
     const A = SN_CONST.ACTIONS;
-    const fn = msg.action === A.TTS ? 'audio_host_fn_tts' : (msg.action === A.TRANSCRIBE_AUDIO ? 'audio_host_fn_stt' : '');
-    if (!fn) return { ok: true, verdict: 'na' };
-    const s = await getEffectiveSettings();
+    const audio = msg.action === A.TTS || msg.action === A.TRANSCRIBE_AUDIO;
     const interna = daFilo(origin, sender);
+    if (!audio && (!interna || !Object.values(A).includes(msg.action))) return { ok: true, verdict: 'na' };
+    const fn = msg.action === A.TTS ? 'audio_host_fn_tts' : (msg.action === A.TRANSCRIBE_AUDIO ? 'audio_host_fn_stt' : 'audio_host_fn_altra');
+    const s = await getEffectiveSettings();
     let routing = providerRouting(s);
     let filoPays;
     // La pagina dei predefiniti decide la lista di esclusione di tutti: l'avviso usa quella che sta modificando,
@@ -849,7 +851,9 @@ module.exports = function register(on, ctx) {
     }
     let entry = null;
     if (interna && typeof msg.provider === 'string' && typeof msg.model === 'string') {
-      entry = { provider: msg.provider, model: msg.model.trim() };
+      // I pesi li dice la riga salvata, già filtrata come la legge la chiamata, se parla dello stesso modello.
+      const salvata = (s.modelRegistry || {})[String(msg.nickname || '').trim()];
+      entry = { provider: msg.provider, model: msg.model.trim(), weights: SN_CONST.pesiDichiaratiPer(salvata, msg.model.trim()) || undefined };
     } else {
       const raw = (s.modelRegistry || {})[String(msg.nickname || '').trim()];
       if (raw) entry = { ...registryEntryToSingle(raw), weights: raw.weights };
@@ -862,6 +866,7 @@ module.exports = function register(on, ctx) {
     if (!(await SN_CONST.creditsAllowModelLetto(entry.model, entry.weights)) && (filoPays === true || await pagaFilo(apiKey))) {
       return { ok: true, verdict: 'crediti', hosts: [], warning: I18n ? I18n.t('audio_host_warn_crediti', label, I18n.t(fn)) : 'crediti' };
     }
+    if (!audio) return { ok: true, verdict: 'ok' };
     const v = await modelGate.hostVerdict({ provider: entry.provider, apiKey, model: entry.model, providerRouting: routing, filoPays });
     if (v.ok) return { ok: true, verdict: 'ok' };
     const many = v.excluded.length > 1 ? '_many' : '';

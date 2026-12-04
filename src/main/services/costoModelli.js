@@ -25,7 +25,15 @@ async function scarica() {
   if (liste[0].status !== 'fulfilled') throw liste[0].reason;
   const voci = liste.flatMap((l) => (l.status === 'fulfilled' ? l.value : []));
   try { globalThis.SN_CONST.registraCatalogoPesi(voci); } catch (_) {}
-  return { listino: S.listinoDaCatalogo(voci), finestre: finestreDaCatalogo(voci) };
+  return { listino: S.listinoDaCatalogo(voci), finestre: finestreDaCatalogo(voci), pesi: pesiDaCatalogo(voci) };
+}
+
+// Le voci a pesi aperti del catalogo, nella forma di registraCatalogoPesi: le pagine giudicano la regola dei crediti
+// come il main (#830.3).
+function pesiDaCatalogo(voci) {
+  return (Array.isArray(voci) ? voci : [])
+    .filter((m) => m && typeof m.id === 'string' && typeof m.hugging_face_id === 'string' && m.hugging_face_id.trim())
+    .map((m) => ({ id: m.id, hugging_face_id: m.hugging_face_id }));
 }
 
 // La finestra di ogni modello (token in entrata e in uscita insieme), dallo stesso catalogo: misura le riletture
@@ -57,7 +65,7 @@ async function listino({ forza = false } = {}) {
   if (!forza && !ultimo && Date.now() - fallitoAt < RIPROVA_MS) return null;
   if (!inVolo) {
     inVolo = scarica().then((x) => {
-      ultimo = { listino: x.listino, finestre: x.finestre, at: Date.now() };
+      ultimo = { listino: x.listino, finestre: x.finestre, pesi: x.pesi, at: Date.now() };
       return x.listino;
     }, (e) => {
       fallitoAt = Date.now();
@@ -106,6 +114,16 @@ function predefiniti(d) {
   return out;
 }
 
+// I pesi che il registro condiviso dichiara, per modello: gli unici che la regola dei crediti ascolta (#830.3).
+function pesiCondivisi(d) {
+  const P = globalThis.SN_POLITICA_MODELLI;
+  const out = {};
+  for (const v of Object.values((d && d.modelRegistry) || {})) {
+    if (v && v.weights != null && v.model && P) out[P.idDiCatalogo(v.model)] = String(v.weights);
+  }
+  return out;
+}
+
 // Tutto quello che serve a stimare, in una volta: { modo, creditiPerDollaro, saldo, soglia, registro, listino,
 // predefiniti, listinoAt }. `Defaults` è il deposito della configurazione condivisa.
 async function contesto({ Defaults, forzaListino = false } = {}) {
@@ -125,6 +143,8 @@ async function contesto({ Defaults, forzaListino = false } = {}) {
     registro: registro || {},
     listino: l,
     listinoAt: ultimo ? new Date(ultimo.at).toISOString() : null,
+    catalogoPesi: ultimo ? ultimo.pesi : null,
+    pesiCondivisi: pesiCondivisi(d),
     predefiniti: predefiniti(d),
   };
 }

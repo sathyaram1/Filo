@@ -212,6 +212,24 @@
     return Math.floor(n / mag) * mag;
   }
 
+  // Coi crediti un modello fuori dalla loro regola non parte (#830.3): la stessa regola della chiamata e dell'avviso di voce
+  // e dettatura. Dal contesto il catalogo dei pesi aperti (`catalogoPesi`) e i pesi del registro condiviso
+  // (`pesiCondivisi`): una dichiarazione della voce vale solo se lui la conferma, come in registroConPesiCondivisi.
+  let catalogoVisto = null;
+  function creditiNonPagano(entry, c) {
+    const C = global.SN_CONST;
+    if (c.modo !== 'crediti' || !C || typeof C.creditsAllowModel !== 'function') return false;
+    if (Array.isArray(c.catalogoPesi) && c.catalogoPesi !== catalogoVisto && typeof C.registraCatalogoPesi === 'function') {
+      C.registraCatalogoPesi(c.catalogoPesi);
+      catalogoVisto = c.catalogoPesi;
+    }
+    const P = global.SN_POLITICA_MODELLI;
+    const id = P && typeof P.idDiCatalogo === 'function' ? P.idDiCatalogo(entry.model) : entry.model;
+    const condivisi = c.pesiCondivisi || {};
+    const pesi = entry.weights != null && condivisi[id] === entry.weights ? entry.weights : undefined;
+    return !C.creditsAllowModel(entry.model, pesi);
+  }
+
   // ── La stima ─────────────────────────────────────────────────────────────
   // ctx: { modo: 'crediti'|'dollari', creditiPerDollaro, listino: {id: prezzo}|null, registro }
   // entry: la voce del registro dei modelli ({ provider, model }).
@@ -225,6 +243,9 @@
     const nonNota = (motivo, testo) => ({ ok: false, motivo, unita, breve: BREVI[motivo] || 'prezzo non noto', testo });
     if (!model) return null;
     if (provider !== 'openrouter') return nonNota('fornitore', 'Questo fornitore non pubblica un listino: Filo non stima il costo.');
+    if (creditiNonPagano(entry, c)) {
+      return { ok: false, motivo: 'crediti', unita, breve: 'non coi crediti', testo: 'Coi crediti di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter nella pagina Crediti.' };
+    }
     let usd = null;
     let fonte = '';
     if (aConsumo(action)) {
@@ -294,7 +315,7 @@
     const nick = String(ref == null ? '' : ref).trim();
     if (!nick) return null;
     const e = registry && Object.prototype.hasOwnProperty.call(registry, nick) ? registry[nick] : null;
-    if (e && e.provider && e.model) return { provider: String(e.provider), model: String(e.model) };
+    if (e && e.provider && e.model) return { provider: String(e.provider), model: String(e.model), ...(e.weights != null ? { weights: String(e.weights) } : {}) };
     if (e && e.openrouter) return { provider: 'openrouter', model: String(e.openrouter) };
     if (!e && /[/:]/.test(nick)) return { provider: 'openrouter', model: nick };
     return null;

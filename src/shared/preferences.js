@@ -2073,7 +2073,7 @@
     },
     {
       scrive: ['monthlyLimitEur'],
-      aiuto: 'numero in euro (limite di spesa mensile)',
+      aiuto: 'numero in euro (limite di spesa mensile di quello che paghi con le tue chiavi, non coi crediti di Filo; 0 = nessun limite)',
       keys: ['limite_spesa', 'limite di spesa', 'limite spesa', 'limite di spesa mensile', 'limite mensile', 'budget mensile', 'spesa massima', 'limite costi', 'budget', 'tetto di spesa', 'tetto spesa'],
       costo: 2,
       allenta: (r, at) => {
@@ -2081,8 +2081,8 @@
         const prima = at && at.monthlyLimitEur;
         return prima == null || tetto(r.partial.monthlyLimitEur) > tetto(prima);
       },
-      risk: 'Imposta il tetto di spesa mensile per le richieste AI. Alzarlo può far aumentare i '
-        + 'costi; abbassarlo può bloccare le richieste una volta raggiunto il limite.',
+      risk: 'Imposta il tetto di spesa mensile per le richieste AI pagate con le tue chiavi (i crediti di Filo non contano; '
+        + '0 lo spegne). Alzarlo può far aumentare i costi; abbassarlo può bloccare le richieste una volta raggiunto il limite.',
       build(v) {
         let n = parseItalianNumber(v);
         if (!Number.isFinite(n) || n < 0) return null;

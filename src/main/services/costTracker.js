@@ -85,6 +85,7 @@
     const state = await getState();
     const m = ensureMonth(state, monthKey());
     m.totalEur += eur;
+    if (pagataDallaChiavePropria(usage)) m.chiaveEur = (Number(m.chiaveEur) || 0) + eur;
     m.byAction[action] = (m.byAction[action] || 0) + eur;
     m.byProvider[provider] = (m.byProvider[provider] || 0) + eur;
     const campione = campioneDi(model, usage);
@@ -116,11 +117,26 @@
     return eur;
   }
 
-  async function isOverLimit(monthlyLimitEur) {
-    if (!monthlyLimitEur || monthlyLimitEur <= 0) return false;
-    const m = await getMonthly();
-    return m.totalEur >= monthlyLimitEur;
+  // Il limite mensile conta solo i soldi della chiave dell'utente (#591.4, D-37): i crediti di Filo hanno il loro saldo.
+  // Un mese registrato prima della distinzione non ha `chiaveEur`: conta solo ciò che era sicuramente della chiave.
+  function pagataDallaChiavePropria(usage) {
+    return Boolean(usage && usage.keySource === 'own');
+  }
+  function spesaPerIlLimite(m) {
+    return Number(m && m.chiaveEur) || 0;
   }
 
-  global.SN_COSTS = { record, getMonthly, isOverLimit, estimateCostEur, monthKey, getState, unUso, registroToken };
+  // `chiavePropria`: la chiamata la pagherebbe la chiave dell'utente. Senza, decide la chiave OpenRouter in uso: una
+  // chiamata coi crediti non si ferma per la spesa fatta con una chiave tolta a metà mese.
+  async function isOverLimit(monthlyLimitEur, { chiavePropria } = {}) {
+    if (!monthlyLimitEur || monthlyLimitEur <= 0) return false;
+    const m = await getMonthly();
+    if (spesaPerIlLimite(m) < monthlyLimitEur) return false;
+    if (typeof chiavePropria === 'boolean') return chiavePropria;
+    const WM = global.SN_WALLET_MAIN;
+    if (!WM || typeof WM.keySource !== 'function') return true;
+    try { return (await WM.keySource()) === 'own'; } catch (_) { return true; }
+  }
+
+  global.SN_COSTS = { record, getMonthly, isOverLimit, spesaPerIlLimite, estimateCostEur, monthKey, getState, unUso, registroToken };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -445,9 +445,10 @@
       const { servedBy, violation } = noteServed(s, action, { ...r, model: r.model || a.model });
       const later = !servedBy && Boolean(r.generationId);
       const costNow = carriesCost(usage) || (!later && Boolean(usage));
-      const costEur = costNow ? await recordCost(s, action, a.provider, a.model, usage) : 0;
-      m.chiamata(chiamataDi(r, r.model || a.model, { spesa: costNow ? spesaDi(s, a.model, usage) : null }));
       const keySourceUsata = r.keySource || (usage && usage.keySource) || '';
+      // Chi ha pagato decide se il costo conta per il limite di spesa (#591.4): la voce lo dice fuori da `usage`.
+      const costEur = costNow ? await recordCost(s, action, a.provider, a.model, { ...usage, keySource: keySourceUsata }) : 0;
+      m.chiamata(chiamataDi(r, r.model || a.model, { spesa: costNow ? spesaDi(s, a.model, usage) : null }));
       contaServizio('servita', action, { modello: r.model || a.model, provider: a.provider, keySource: keySourceUsata, ignota: !servedBy && !later });
       if (later) {
         auditLater({

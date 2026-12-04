@@ -408,6 +408,7 @@
     $('apiKey').value = settings.apiKeys?.openrouter || '';
     $('apiKeyTavily').value = settings.apiKeys?.tavily || '';
     $('monthlyLimit').value = settings.monthlyLimitEur ?? 5;
+    spiegaLimite();
     $('costWarnRatio').value = String(window.SN_STIMA_COSTO.soglia(settings));
     chiaveDelleStime = settings.apiKeys?.openrouter || '';
     caricaStime();
@@ -430,8 +431,12 @@
 
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.GET_COSTS });
-      const eur = r?.monthly?.totalEur || 0;
-      $('spentBox').textContent = `€${eur.toFixed(4)}`;
+      // Accanto al limite la spesa che il limite conta (#591.4); il totale coi crediti all'hover.
+      if (r && r.ok && Number.isFinite(Number(r.perIlLimite))) {
+        const box = $('spentBox');
+        box.textContent = `€${Number(r.perIlLimite).toFixed(4)}`;
+        box.title = I18n.t('options_spent_total', `€${(Number(r.monthly && r.monthly.totalEur) || 0).toFixed(4)}`);
+      }
     } catch (_) {}
 
     // Il valore corrente compare subito; i cataloghi completi arrivano in background.
@@ -655,6 +660,11 @@
     // Il main non ha risposto: niente stima inventata, le righe lo dicono.
     stimaCtx = ctx || { modo: 'crediti', listino: null, registro: {}, predefiniti: {}, saldo: null };
     if (modelChains) ModelChain.aggiornaCosti(modelChains);
+  }
+  // Zero o vuoto spengono il limite, come li legge il salvataggio (#591.1): la riga lo dice col valore che c'è.
+  function spiegaLimite() {
+    const spento = !(parseFloat($('monthlyLimit').value) > 0);
+    $('monthlyLimit-desc').textContent = I18n.t(spento ? 'options_limit_hint_off' : 'options_limit_hint_on');
   }
   function sogliaDellaPagina() {
     const v = $('costWarnRatio').value.trim();
@@ -998,6 +1008,7 @@
       // Una chiave messa o tolta cambia crediti e dollari; la soglia cambia gli avvisi.
       if (toccati.includes('apiKey') || toccati.includes('useDefaultModels')) caricaStime();
       else if (toccati.includes('costWarnRatio')) ModelChain.aggiornaCosti(modelChains || {});
+      if (toccati.includes('monthlyLimit')) spiegaLimite();
       if (toccati.includes('ordineHost')) rinfrescaMisure();
       // Il modello di un'azione si sceglie anche dal tasto destro di una pagina (la dettatura): senza riallineare
       // la griglia il salvataggio dopo lo rimanderebbe indietro. Si riscrive solo la catena cambiata, e non quella
@@ -1042,6 +1053,7 @@
     $('ordineHost').addEventListener('change', rinfrescaMisure);
     $('loadModels').addEventListener('click', () => { loadModelsFromProvider(); caricaStime({ forza: true }); });
     $('costWarnRatio').addEventListener('input', () => ModelChain.aggiornaCosti(modelChains || {}));
+    $('monthlyLimit').addEventListener('input', spiegaLimite);
     $('testOpenrouter').addEventListener('click', () => testProvider('openrouter', $('testOpenrouterStatus'), $('testOpenrouter')));
     $('addModelRow').addEventListener('click', () => {
       $('modelRegistryList').appendChild(makeModelRow('', {}));
