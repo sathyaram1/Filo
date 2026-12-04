@@ -384,6 +384,7 @@
 
     // Un valore arrivato da fuori riscrive solo questa catena: le altre tengono il messaggio di un rifiuto e il fuoco.
     function imposta(value) {
+      clearSegMsg(rifiuto);
       refs = splitRefs(value);
       if (!refs.length) refs = [''];
       render();
