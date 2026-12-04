@@ -276,6 +276,7 @@ module.exports = {
   CERCA_CHAT: azioneCercaChat,
   CANCELLA_ARCHIVIO: azioneCancellaArchivio,
   CANCELLA_PAGINE: azioneCancellaPagine,
+  SVUOTA_CACHE: azioneSvuotaCache,
   CANCELLA_MEMORIA: azioneCancellaMemoria,
   CORREGGI_MEMORIA: azioneCorreggiMemoria,
   LEGGI_MEMORIA: azioneLeggiMemoria,
