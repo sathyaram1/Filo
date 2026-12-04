@@ -546,6 +546,8 @@ app.on('before-quit', (e) => {
     const contatori = globalThis.SN_CONTATORI_MAIN?.congeda?.();
     if (contatori) attese.push(Promise.race([contatori, new Promise((r) => setTimeout(r, 1500))]));
   } catch (_) {}
+  // Le pagine ancora in caricamento sono già visite, e il filo esce solo dopo averle scritte (#866.2).
+  try { attese.push(filoSulDisco()); } catch (_) {}
   if (!attese.length) return;
   e.preventDefault();
   const esci = () => { try { app.quit(); } catch (_) {} };
