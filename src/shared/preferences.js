@@ -1968,24 +1968,29 @@
     {
       // Il modello di una funzione (#819), come la griglia di Opzioni → Modelli. Che esista, che sia adatto e quanto
       // costa lo controlla il main prima della conferma: qui c'è solo la lettura della frase.
-      scrive: ['models.*'],
-      aiuto: '"<funzione>: <modello>[, <ripiego>…]", la funzione col nome che ha in Opzioni → Modelli, il modello col nome del registro dei modelli o un id di OpenRouter (es. "Chat con Filo: claude")',
+      // Coi Modelli predefiniti la scelta va sopra di loro (modelliScelti), come quella dell'avviso dei crediti (#1602).
+      scrive: ['models.*', 'modelliScelti.*'],
+      aiuto: '"<funzione>: <modello>[, <ripiego>…]", la funzione col nome che ha in Opzioni → Modelli o come la dice l\'utente («deck builder», «correttore», «dettatura», «voce»: una famiglia le cambia tutte), il modello col nome del registro dei modelli (impostazioni(modelli)) o un id di OpenRouter; "<funzione>: di serie" rimette quello dei Modelli predefiniti (es. "Chat con Filo: claude")',
       keys: ['modello_funzione', 'modello di una funzione', 'modello della funzione', 'modello per la funzione',
         'modello per una funzione', 'cambia modello', 'modello per'],
       // I fornitori esclusi restano esclusi con qualunque modello: cambiarlo cambia costo e qualità, non abbassa difese.
       costo: 2,
       risk: 'Cambia il modello che elabora le richieste di questa funzione: qualità, velocità e costo cambiano, '
         + 'e i dati vanno al fornitore di quel modello.',
-      build(v) {
+      build(v, attuali) {
         const r = modelloDiFunzione(v);
         if (!r) return null;
         if (r.rifiuto) return r;
+        const dove = global.SN_CONST && attuali ? global.SN_CONST.doveModelloScelto(attuali) : 'models';
+        const catena = r.refs.join(', ');
+        const detto = r.diSerie ? 'come nei Modelli predefiniti' : catena;
+        // «Di serie» senza i predefiniti accesi: la catena dei predefiniti la mette il main, che la conosce.
         return {
-          partial: { models: { [r.action]: r.refs.join(', ') } },
-          label: `Modello per «${r.nome}» → ${r.refs.join(', ')}`,
+          partial: { [dove]: Object.fromEntries(r.actions.map((a) => [a, catena])) },
+          label: `Modello per «${r.nome}» → ${detto}`,
           campo: `Modello per «${r.nome}»`,
-          valore: r.refs.join(', '),
-          modelloFunzione: { action: r.action, refs: r.refs, nome: r.nome },
+          valore: detto,
+          modelloFunzione: { action: r.action, actions: r.actions, nomi: r.nomi, refs: r.refs, nome: r.nome, ...(r.diSerie ? { diSerie: true } : {}) },
         };
       },
     },
