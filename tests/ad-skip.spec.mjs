@@ -376,7 +376,7 @@ test('un video di YouTube incorporato in un altro sito salta la pubblicità, e i
 });
 
 // #1278 (#737.2, #737.5) — il clic di Filo è input vero per Chromium, ma lo schermo intero del sito ospite resta dell'utente.
-test('il «Salta» premuto da Filo nel lettore incorporato non manda a schermo intero il sito ospite; il clic dell\'utente sì', async ({ openTab, testServer, suYouTube }) => {
+test('il «Salta» premuto da Filo nel lettore incorporato non manda a schermo intero il sito ospite; il clic dell\'utente sì', async ({ app, openTab, testServer, suYouTube }) => {
   const avvisa = lettore({ dopoMs: -1 }).replace('window.__saltata = true;', "window.__saltata = true; parent.postMessage('saltata', '*');");
   const dentro = suYouTube(testServer.html(avvisa));
   const html = ospite(dentro).replace('</body>', `<button id="pieno" style="width:200px;height:50px">schermo intero</button><script>
