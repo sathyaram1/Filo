@@ -3,7 +3,7 @@
 // la parola scritta; un popup sconosciuto che il modello giudica bloccato non si vede mai; una pagina aperta da te si
 // vede subito e si copre dopo. Rete finta: tests/helpers/reteFinta.mjs; il modello è finto (SN_CATEGORIE_MAIN.usaModello).
 
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, schede, apri } from './helpers/reteFinta.mjs';
 import { home, modelloFinto, ripristina, chiedi } from './helpers/chatFinta.mjs';
