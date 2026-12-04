@@ -227,10 +227,19 @@ test('chi ha servito: con la chiave propria a interruttore acceso non è una vio
   assert.equal(C.servedViolationOf(on, { servedBy: 'Google Vertex', model: 'google/gemma-x', keySource: 'own' }), '', 'voce: keySource in cima');
   assert.equal(C.servedViolationOf(on, { servedBy: 'Google Vertex', model: 'google/gemma-x', usage: { keySource: 'personal' } }), 'excluded', 'dopo il ripiego');
   assert.equal(C.servedViolationOf(effettive({ toggle: false }), { servedBy: 'Google', model: 'g', usage: { keySource: 'own' } }), 'excluded', 'spento');
-  // «Solo pesi aperti» vale comunque: Anthropic resta fuori anche con la chiave propria.
+  // #962.1: un host che serve male resta una violazione anche con la chiave propria.
+  assert.equal(C.servedViolationOf(on, { servedBy: 'Novita', model: 'qwen/qwen-x', keySource: 'own' }), 'excluded', 'Novita');
+  // «Solo pesi aperti» vale comunque: Anthropic e i produttori (#962.2) restano fuori anche con la chiave propria.
   const ow = effettive({ toggle: true, openWeightsOnly: true });
   assert.equal(C.servedViolationOf(ow, { servedBy: 'Anthropic', model: 'x/y', usage: { keySource: 'own' } }), 'excluded');
-  assert.equal(C.servedViolationOf(ow, { servedBy: 'Google', model: 'x/y', usage: { keySource: 'own' } }), '');
+  assert.equal(C.servedViolationOf(ow, { servedBy: 'Google', model: 'x/y', usage: { keySource: 'own' } }), 'excluded');
+  const owDefault = {
+    excludedProviders: C.effectiveExcludedProviders(C.DEFAULT_EXCLUDED_PROVIDERS, true),
+    excludedProvidersOwnKey: C.ownKeyExcludedProviders({ ...SALVATE_ACCESO, openWeightsOnly: true }, true),
+  };
+  assert.equal(C.servedViolationOf(owDefault, { servedBy: 'DeepSeek', model: 'deepseek/deepseek-chat-v3', keySource: 'own' }), 'excluded');
+  const senzaPesi = { excludedProviders: C.DEFAULT_EXCLUDED_PROVIDERS, excludedProvidersOwnKey: C.ownKeyExcludedProviders(SALVATE_ACCESO, false) };
+  assert.equal(C.servedViolationOf(senzaPesi, { servedBy: 'DeepSeek', model: 'deepseek/deepseek-chat-v3', keySource: 'own' }), '', '#962 resta');
 });
 
 test('il cancello giudica chi ha servito con la chiave che ha pagato', async () => {
