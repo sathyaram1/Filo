@@ -22,5 +22,12 @@ test('sonda', async ({ app, shell, rete }) => {
     return `${wc.id} ${wc.getURL()} [${wc.getTitle()}] ${testo} cop=${t._catCopertura || ''}`;
   })))));
   console.log('SONDA', JSON.stringify(await app.evaluate(() => globalThis.__sonda || [])));
+  await shell.waitForTimeout(4000);
+  console.log('DOPO', JSON.stringify(await app.evaluate(async ({ BrowserWindow }) => Promise.all(BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.tabs.map(async (t) => {
+    const wc = t.view.webContents;
+    let testo = '';
+    try { testo = await wc.executeJavaScript('document.body ? document.body.innerText : "(nessun body)"'); } catch (e) { testo = 'ERR ' + e.message; }
+    return `${wc.id} ${wc.getURL()} [${wc.getTitle()}] ${testo} cop=${t._catCopertura || ''}`;
+  })))));
   expect(1).toBe(1);
 });
