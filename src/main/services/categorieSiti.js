@@ -217,12 +217,17 @@ function messaggiPagina(url, inizio, cats) {
   ];
 }
 
+// Lo stesso guasto si dice una volta finché Filo resta aperto: senza modello l'avviso tornerebbe a ogni sito.
 function avvisaUnaVolta(chiave, testo) {
-  const prima = ultimoAvviso.get(chiave) || 0;
-  if (Date.now() - prima < RIPROVA_MS) return;
+  if (ultimoAvviso.has(chiave)) return;
   ultimoAvviso.set(chiave, Date.now());
   avvisa(testo, chiave);
 }
+
+// Un guasto di configurazione (nessun modello, nessun host ammesso) non passa da un sito all'altro: si riprova più tardi.
+const GUASTI_DI_CONFIGURAZIONE = new Set(['NO_MODEL_FOR_ACTION', 'NO_OPEN_WEIGHTS_MODEL', 'NO_ALLOWED_HOST', 'NO_API_KEY']);
+const RIPROVA_CONFIGURAZIONE_MS = 30 * 60 * 1000;
+let fermoFino = 0;
 
 function frase(e) {
   const CE = globalThis.SN_CHAT_ERRORS;
