@@ -278,7 +278,8 @@ test('sentinella: nessuno tocca un riquadro senza passare dalla regola dei riqua
       if (/^\s*\/\//.test(riga)) return;
       if (/\.content(Window|Document)\b/.test(riga) && !/inArrivo/.test(riga)) fuori.push(`${relative(ROOT, join(ROOT, p))}:${i + 1}: ${riga.trim()}`);
       const m = riga.match(/(\w+)\.executeJavaScriptInIsolatedWorld\(/);
-      if (m && m[1] !== 'webFrame' && !/qualcunoInArrivo/.test(testo)) fuori.push(`${p}:${i + 1}: script alla cieca senza qualcunoInArrivo`);
+      // `arrivato`: un figlio che il main ha visto finire di caricare (riquadri-ospitati.js), non uno alla cieca.
+      if (m && m[1] !== 'webFrame' && m[1] !== 'arrivato' && !/qualcunoInArrivo/.test(testo)) fuori.push(`${p}:${i + 1}: script alla cieca senza qualcunoInArrivo`);
     });
   }
   assert.deepEqual(fuori, [], 'passa da SN_RIQUADRI_IN_ARRIVO (finestra, documento, riquadroDi) o chiedi inArrivo sulla stessa riga');
