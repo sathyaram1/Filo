@@ -47,11 +47,15 @@
     return t && t.label ? t.label.toLowerCase() : 'un dettaglio';
   }
   // Il nome del censimento dei modelli, uno per funzione («Mazzi — ricerca carte in chat»): quello generico si ripete.
+  // Il nome della griglia di Opzioni → Modelli, lo stesso della conferma e della pagina (#1804).
   function etichettaFunzione(k) {
-    if (!global.SN_MODEL_USAGE && typeof require === 'function') { try { require('./modelUsage.js'); } catch (_) {} }
-    const U = global.SN_MODEL_USAGE;
-    const e = U && U.ENTRIES ? U.ENTRIES.find((x) => x.from === 'user' && x.ref === k) : null;
-    if (e) return e.label;
+    const MC = global.SN_MODEL_CHAIN;
+    const I18n = global.SN_I18N;
+    try {
+      const riga = MC && MC.actionLabels ? MC.actionLabels().find(([a]) => a === k) : null;
+      const t = riga && I18n ? I18n.t(riga[1]) : '';
+      if (t && t !== riga[1]) return t;
+    } catch (_) {}
     const C = global.SN_CONST;
     const l = C && C.actionLabel ? C.actionLabel(k) : k;
     return l && l !== k ? l : 'una funzione';
