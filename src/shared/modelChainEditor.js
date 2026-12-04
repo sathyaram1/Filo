@@ -460,7 +460,6 @@
       type: global.SN_MSG.MSG.AUDIO_HOST_CHECK, action, nickname: ref,
       provider: entry.provider || 'openrouter', model: entry.model, label: entry.label || ref,
     };
-    if (entry.weights) msg.weights = String(entry.weights);
     if (Array.isArray(excluded)) msg.excluded = excluded;
     return Promise.resolve(chrome.runtime.sendMessage(msg)).then((r) => (r && r.warning) || '', () => '');
   }
