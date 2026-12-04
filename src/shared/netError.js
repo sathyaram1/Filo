@@ -133,6 +133,9 @@
         ? { title: 'Il file non si apre', hint: 'Il file c’è, ma Filo non riesce a leggerlo: forse è aperto da un altro programma o non hai il permesso di leggerlo.', offline: false, file: true }
         : { title: 'File non trovato', hint: 'Forse è stato spostato, rinominato o cancellato. Se lo rimetti al suo posto, «Riprova» lo riapre.', offline: false, file: true };
     }
+    if (String(code) === CHECK_CODE) {
+      return { title: 'Un attimo', hint: 'Filo controlla questa pagina, aperta da un altro sito, prima di mostrartela.', offline: false, controllo: true };
+    }
     if (String(code) === BLOCKED_CODE) {
       return {
         title: 'Sito bloccato',
