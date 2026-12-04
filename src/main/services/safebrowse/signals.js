@@ -140,6 +140,12 @@ const DOCUMENTO = new Set((
   'zip rar 7z tar gz tgz bz2 xz'
 ).split(' '));
 
+// I file di codice che il browser apre come testo: dal solo indirizzo non scende niente (icone.svg.js su GitHub, #1308).
+// Per loro il travestimento conta quando lo scaricamento parte davvero; exe, msi e gli altri il browser non li mostra.
+const MOSTRATI_COME_TESTO = new Set((
+  'js jse py pyw sh bash zsh csh ksh command ps1 psm1 psd1 ps1xml vbs vb wsf bat cmd reg inf desktop applescript'
+).split(' '));
+
 function doppiaEstensione(nome) {
   const pulito = ESE.nomeVero(nome);
   if (!ESE.eEseguibile(pulito)) return false;
