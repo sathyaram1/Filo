@@ -232,6 +232,7 @@ test('dalla finestra Picture-in-Picture di documento lo schermo alla vecchia por
     esiti.length = 0;
     await alClicDalMain(`const w = ${pip}; const c = ${VINCOLI['solo-audio']};
       try { const s = await ${codice}; return s.getTracks().length; } finally { w.close(); }`);
+    if (process.env.SONDA) { await new Promise((r) => setTimeout(r, 3000)); console.log('DBG', chiamata, JSON.stringify(esiti), await nellaPagina('location.href').catch((e) => String(e)), await app.evaluate(({ webContents }) => webContents.getAllWebContents().map((w) => w.getURL().slice(0, 60)).join(' | '))); }
     await scegliLoSchermo(chiamata);
     await expect.poll(() => esiti.slice(), { timeout: 10_000, message: chiamata }).toEqual(['NotAllowedError']);
   }
