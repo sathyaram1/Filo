@@ -109,10 +109,8 @@ base('866.2 B: chat cancellata non torna dal backup importato dopo un riavvio', 
     });
     const backup = await app.evaluate(async () => (await globalThis.SN_IL_FILO.esporta()).toString('utf8'));
     expect(backup).toContain('Zibaldone QWX');
-    const via = await app.evaluate(async () => {
-      const r = process.mainModule ? process.mainModule.require('./services/archivioChat') : null;
-      return r ? r.cancellaChatPerSempre('chat-segreta') : globalThis.SN_FILO_CHATS.remove('chat-segreta').then(() => 'remove');
-    });
+    const via = await app.evaluate(async (_e, modulo) => process.mainModule.require(modulo).cancellaChatPerSempre('chat-segreta'),
+      join(APP_ROOT, 'src', 'main', 'services', 'archivioChat.js'));
     console.log('VIA', via);
     expect(via).toBeTruthy();
     await expect.poll(() => app.evaluate(async () => (await globalThis.SN_FILO_CHATS.list()).some((c) => c.id === 'chat-segreta'))).toBe(false);
