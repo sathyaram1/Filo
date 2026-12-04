@@ -334,7 +334,7 @@
   Copie.usaCopie('schede-archiviate', async () => (Disco.inIncognito() ? [] : (await apri()).tutti().map((t) => t.favicon)));
 
   global.SN_ARCHIVED_TABS = {
-    list, listMeta, ultimaPer, archive, update, remove, removeMany, dimenticaPagine, clear, importa, aggiornaIcone,
+    list, listMeta, ultimaPer, archive, update, remove, removeMany, dimenticaPagine, contaPagine, clear, importa, aggiornaIcone,
     suEntrate, suUscite, cartella,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
