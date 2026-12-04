@@ -201,6 +201,19 @@ test('#777: in incognito con Privacy massima ogni sito ha il suo jar, della sola
   assert.equal(Cookies.partitionForTab('filo://newtab/', { mode: 'privacy', incognito: true, finestra: 'filo-incognito-f1' }).partition, null);
 });
 
+test('#758.2: un sito fidato scritto col sottodominio vale per tutto il suo sito, in Privacy e per i riquadri', () => {
+  const voci = ['mail.google.com', 'web.whatsapp.com', 'https://outlook.live.com/mail/0/', 'HTTPS://Example.ORG/percorso?x=1', 'example.org'];
+  assert.deepEqual(Cookies.getTrustedSites({ security: { cookies: { trustedSites: voci } } }),
+    ['google.com', 'whatsapp.com', 'live.com', 'example.org']);
+  const trusted = new Set(Cookies.getTrustedSites({ security: { cookies: { trustedSites: voci } } }));
+  for (const u of ['https://www.whatsapp.com/', 'https://login.live.com/', 'https://www.google.com/']) {
+    assert.match(Cookies.partitionForTab(u, { mode: 'privacy', trusted }).partition, /^persist:filo-priv-/, `${u} non resta connesso`);
+  }
+  // I riquadri leggono la stessa riduzione (cookieIncorporati.configureFromSettings → getTrustedSites).
+  const inc = readFileSync(join(ROOT, 'src', 'main', 'services', 'cookieIncorporati.js'), 'utf8');
+  assert.match(inc, /fidati = new Sito\.ElencoSiti\(C\.getTrustedSites\(settings\)/);
+});
+
 // ─── sentinelle sul codice ───────────────────────────────────────────────
 
 function sorgenti(dir) {
