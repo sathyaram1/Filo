@@ -24,6 +24,8 @@ const RIPROVA_MS = 5 * 60 * 1000;
 const ETICHETTA_ADULTI = /RTA-5042-1996-1400-1577-RTA|^\s*(adult|mature)\s*$/i;
 
 let categorie = [];
+let spente = [];
+let elenchi = {};
 let pagineAccese = true;
 const liste = new Map();
 const verdetti = new Map();
