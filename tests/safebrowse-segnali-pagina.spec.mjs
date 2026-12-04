@@ -558,11 +558,13 @@ test('il clic in pagina su un fattura.pdf.exe di un dominio di due giorni: peric
   await expect.poll(async () => (await avvisiAperti(app)).length, { timeout: 6000 }).toBe(0);
   expect(await statoDi(shell, 'fattura.pdf.exe')).toBeNull();
 
-  await p.click('#vecchio', { noWaitAfter: true });
+  // In una scheda nuova: la navigazione fermata dall'avviso resta in sospeso per Playwright.
+  const q = await openTab('https://posta-esempio.it/');
+  await q.click('#vecchio', { noWaitAfter: true });
   await expect.poll(() => app.evaluate(() => globalThis.__sbEta.includes('fatture-di-sempre.it')), { timeout: 8000 }).toBe(true);
   await app.evaluate(() => globalThis.SN_SAFEBROWSE._settled());
   expect(await livelloPer(app, vecchio)).toBe('sospetto');
-  const continua = avviso.getByRole('button', { name: 'Continua' });
+  const continua = (await vistaAvviso(app)).getByRole('button', { name: 'Continua' });
   await expect(continua).toBeEnabled({ timeout: 5000 });
   await continua.click();
   await expect.poll(() => statoDi(shell, 'fattura.pdf.exe'), { timeout: 10000 }).toBe('pending');
