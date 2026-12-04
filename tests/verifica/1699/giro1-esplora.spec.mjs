@@ -256,6 +256,36 @@ test('immagine dal disco su una pagina di Filo che non è la home: entra nell’
   expect((await filePosati(app)) - prima).toBe(1);
 });
 
+test('due immagini in un gesto contano un trascinamento; un file che non entra non si conta posato', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const casa = await home(app);
+  const a = immagine(); const b = immagine();
+  const esiti = {};
+  let prima = await filePosati(app);
+  await lascia(casa, [a, b], { x: 120, y: 120 });
+  await expect(casa.locator('#imgPreviews .dash-img-preview img')).toHaveCount(2, { timeout: 5_000 });
+  await pausa(1500);
+  esiti.homeDue = (await filePosati(app)) - prima;
+
+  const page = await testServer.openReady(openTab, SITO);
+  prima = await filePosati(app);
+  await lascia(page, [a, b]);
+  await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: 2 });
+  await pausa(1500);
+  esiti.sitoDue = (await filePosati(app)) - prima;
+
+  const pdf = join(cartellaInCasa('filo-verifica-1699-pdf-'), 'contratto.pdf');
+  writeFileSync(pdf, Buffer.from('%PDF-1.4'));
+  prima = await filePosati(app);
+  await lascia(page, [pdf]);
+  await pausa(2500);
+  esiti.sitoPdf = (await filePosati(app)) - prima;
+  esiti.allegatiDopoPdf = (await statoAiuto(app, page)).allegati;
+  test.info().annotations.push({ type: 'esiti', description: JSON.stringify(esiti) });
+  expect({ homeDue: esiti.homeDue, sitoDue: esiti.sitoDue }).toEqual({ homeDue: 1, sitoDue: 1 });
+});
+
 // ── #1471.2 b ───────────────────────────────────────────────────────────
 test('pastiglia delle Impostazioni rapide: clic e tastiera contano un uso della carta ciascuno', async ({ app, shell }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
