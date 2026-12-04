@@ -103,6 +103,9 @@ function creaIndice(dip) {
       await Promise.all(scritture);
       return esito;
     })().finally(() => { inCorso = null; });
+    // Chiunque l'abbia fatta partire (il sottofondo o una ricerca), una corsa finita male si riprova o si ferma qui.
+    const modello = (tentativo || dip.tentativo(settings) || {}).model || null;
+    inCorso.then((esito) => dopoIlGiro(modello, esito), () => {});
     return inCorso;
   }
 
