@@ -98,13 +98,24 @@ test('fuori incognito il «Continua» su un avviso del sito lo rende fidato: un 
   s._sbScelta(tab, 'continua');
   assert.deepEqual(fidati, ['area-clienti-esempio.it']);
   assert.equal(mostra(url, { hasPassword: true }, { ageDays: 5 }), null);
-  // In incognito il sito non diventa fidato: la password chiesta dopo è un segnale nuovo.
+  // In incognito il sito non diventa fidato: tace lo stesso segnale (la password è solo un rinforzo), un file no.
   SB.impostaFidati([]);
   const inc = scheda({ incognito: true });
   assert.equal(inc.mostra(url, {}, { ageDays: 5 }), 'Dominio registrato da poco');
   inc.s._sbScelta(inc.tab, 'continua');
-  assert.equal(inc.mostra(url, {}, { ageDays: 5 }), null);
-  assert.ok(inc.mostra(url, { hasPassword: true }, { ageDays: 5 }));
+  assert.equal(inc.mostra(url, { hasPassword: true }, { ageDays: 5 }), null);
+  assert.equal(inc.mostra(url, { downloadName: 'fattura.pdf.exe' }, { ageDays: 5 }), 'Programma travestito da documento');
+});
+
+test('il «confermo» su un link sosia non torna ad avvisare quando la pagina aperta chiede la password', () => {
+  const { s, tab, mostra } = scheda();
+  const url = 'https://paypa1.com/login';
+  let aperto = 0;
+  s._sbPrimaDelClic(tab, url, (segna) => { aperto++; segna(tab); }, { daFilo: true });
+  assert.equal(tab.sbAvviso.level, 'pericoloso');
+  s._sbScelta(tab, 'procedi', { testo: 'confermo' });
+  assert.equal(aperto, 1);
+  assert.equal(mostra(url, { hasPassword: true }), null);
 });
 
 test('un avviso «pericoloso» nuovo compare dopo un «Continua» e dopo un «confermo» su un pericolo diverso', () => {
