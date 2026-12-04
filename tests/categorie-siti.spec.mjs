@@ -296,8 +296,9 @@ test('#985: il popup tenuto dalla pagina resta suo anche mentre è coperto', asy
   await apri(app, shell, pagina);
   const sito = app.windows().find((w) => w.url().includes('sito.test'));
   await sito.click('#b');
+  await expect.poll(async () => !!(await finestraCon(app, 'Filo controlla questa pagina')), { timeout: 5000 }).toBe(true);
+  expect(await finestraCon(app, 'FINESTRELLA'), 'coperta mentre il modello decide').toBeNull();
   await expect(sito.locator('#esito')).toHaveText('RISPOSTA dal-popup', { timeout: 12_000 });
-  expect((await coperte()).some((u) => u.includes('libero.test')), 'coperto mentre il modello decide').toBe(true);
 });
 
 test('#984: un elenco che arriva ferma le schede già aperte sui suoi siti; scaricato, si salva', async ({ app, shell, rete }) => {
