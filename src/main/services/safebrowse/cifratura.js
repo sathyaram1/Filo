@@ -41,6 +41,8 @@ function registraRisposta(d, ora = Date.now()) {
   let u;
   try { u = new URL(d.url); } catch (_) { return; }
   if (u.protocol !== 'https:') return;
+  // Come il browser: un indirizzo IP non entra fra gli HSTS.
+  const ip = /^\[|^\d+(\.\d+){3}$/.test(u.hostname);
   const h = d.responseHeaders;
   if (chiedeUpgrade(h)) tieni(conUpgrade, senzaFrammento(u.href), true, MAX_DOC);
   const s = leggiHsts(h);
