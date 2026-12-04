@@ -184,6 +184,7 @@ test('a parole: «usa Kimi per la chat» chiede l’OK dicendo che costa di più
   expect(m.translate_selection).toBe('deepseek-flash, gemma-lite');
 
   // La lettura a parole.
+  await expect(chat.locator('.sn-confirm-host')).toBeHidden({ timeout: 10_000 });
   await modelloFinto(app, [
     { toolCalls: [strumento('l1', 'LEGGI_IMPOSTAZIONI', { cerca: 'che modello usi per la chat' })] },
     { text: 'Uso kimi.' },
