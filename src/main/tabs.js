@@ -3115,10 +3115,11 @@ class TabManager {
   _tastoCtrlTab(input, tab, { dallaShell = false } = {}) {
     const g = this._giroRecenti;
     if (g.aperto) {
-      // Ctrl lasciato porta alla scelta; un tasto senza Ctrl vuol dire che il rilascio s'è perso. Esc annulla.
+      // Ctrl lasciato porta alla scelta, e così un altro tasto (Ctrl+W chiude la scelta, come nel pannello di Firefox; un
+      // tasto senza Ctrl vuol dire che il rilascio s'è perso). Esc annulla.
       if (input.type === 'keyUp' && input.key === 'Control') { this._fineGiro(); return false; }
       if (input.type === 'keyDown' && input.key === 'Escape') { this._fineGiro({ annulla: true }); return true; }
-      if (input.type === 'keyDown' && !input.control) this._fineGiro();
+      if (input.type === 'keyDown' && !['Control', 'Shift', 'Tab'].includes(input.key)) this._fineGiro();
     }
     if (input.type !== 'keyDown') return false;
     const T = globalThis.SN_TASTI;
