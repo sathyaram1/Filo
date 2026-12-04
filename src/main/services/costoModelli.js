@@ -203,7 +203,8 @@ const LISTINO_IN_RITARDO = 'Il listino di OpenRouter non è arrivato in tempo: F
 // «Circa 133 crediti per messaggio. Con questo modello i tuoi 4.300 crediti bastano per circa 32 messaggi.»
 // Frase del popup: il nome scelto dal modello sta solo nel riquadro sopra, qui il modello si chiama per posto (#592.21).
 const ORDINALI = ['primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto', 'settimo', 'ottavo', 'nono', 'decimo'];
-function fraseCosto(action, refs, registry, ctx) {
+// `soloAvvisi`: le cifre le ha già dette il confronto col modello di adesso.
+function fraseCosto(action, refs, registry, ctx, { soloAvvisi = false } = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   const solo = refs.length === 1;
   const chi = (i) => (solo ? '' : `il ${ORDINALI[i] || `${i + 1}°`} modello`);
