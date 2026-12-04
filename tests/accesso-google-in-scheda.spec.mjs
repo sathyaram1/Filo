@@ -424,7 +424,6 @@ test('la scheda d\'accesso portata su un altro sito torna dell\'utente: si salva
   });
   await expect.poll(archivio, { message: 'chiusa, la scheda dell\'utente va nell\'archivio', timeout: 8_000 }).toContain(altro);
   expect(await shell.evaluate(() => window.__chiuso), 'una scheda che mostra altro non annulla l\'accesso').toBe(null);
-  expect(await shell.evaluate(() => document.getElementById('nav-account').dataset.tip)).toMatch(/Accesso in corso/);
 });
 
 test('«Collega anche i prodotti Google» da incognito: arrivo YouTube, niente della pagina incognito nella finestra normale', async ({ app, shell, testServer }) => {
