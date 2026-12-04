@@ -4018,6 +4018,7 @@ class TabManager {
 
     // I riquadri si guardano da quando nascono: uno che non finisce mai di caricarsi mostra già il modulo (#813.1).
     wc.on('did-start-navigation', (details) => this._sbInizioNavigazione(tab, wc, details));
+    wc.on('did-start-navigation', (details) => this._catInizioNavigazione(tab, wc, details));
     wc.on('did-frame-navigate', (_e, _url, _code, _text, isMainFrame) => this._sbOnFrameLoad(tab, isMainFrame));
     wc.on('did-frame-finish-load', (_e, isMainFrame) => this._sbOnFrameLoad(tab, isMainFrame));
 
