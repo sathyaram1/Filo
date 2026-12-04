@@ -256,6 +256,7 @@
     modelliFunzioni: {
       nome: 'modello che usa ogni funzione adesso',
       come: 'impostazioni(imposta) chiave modello_funzione, valore "<funzione>: <modello>" per cambiarne una',
+      chiave: 'modello_funzione',
       parole: 'modello modelli usi usa funzione funzioni chat traduzione traduzioni riassunto riassunti spiega llm ia intelligenza scelto predefinito',
     },
     // #1346 — il registro: i soprannomi che si possono scrivere e il modello vero dietro ognuno.
