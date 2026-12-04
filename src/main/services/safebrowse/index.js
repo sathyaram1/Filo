@@ -370,7 +370,6 @@ function analyze(url, ctx = {}, onUpdate) {
   }
   if (isHomeNetwork(norm)) return first;
 
-  const reg = norm.registrable;
   const tasks = [];
   const need = assembleCached(norm, url);
   const key = pageKey(norm, url);
