@@ -193,6 +193,6 @@ test('una famiglia coi Modelli predefiniti: «deck builder» cambia le quattro f
   await modelloFinto(app, [{ toolCalls: [cambia('deck builder: claude')] }, { text: 'Ti chiedo conferma.' }, { text: 'Fatto.' }]);
   await scrivi(chat, 'metti haiku sul deck builder');
   await conferma(chat);
-  await expect.poll(async () => { const s = (await impostazioni(app)).modelliScelti || {}; return mazzi.map((a) => C.parseModelRefs(s[a] || '')[0] || ''); }, { timeout: 8_000 })
+  await expect.poll(async () => { const s = (await impostazioni(app)).modelliScelti || {}; return mazzi.map((a) => String(s[a] || '').split(',')[0].trim()); }, { timeout: 8_000 })
     .toEqual(mazzi.map(() => 'claude'));
 });
