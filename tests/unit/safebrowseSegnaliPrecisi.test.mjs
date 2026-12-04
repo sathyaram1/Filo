@@ -133,6 +133,23 @@ test('un avviso «pericoloso» nuovo compare dopo un «Continua» e dopo un «co
   assert.equal(tab.sbAvviso && tab.sbAvviso.level, 'pericoloso');
 });
 
+// #1809 r1 — età, certificato e giudizio AI che arrivano dopo il «Continua» dicono di più sul sito, non riaprono l'avviso.
+for (const incognito of [false, true]) {
+  test(`${incognito ? 'in incognito' : 'fuori incognito'}: i controlli arrivati dopo il «Continua» non riaprono «Dati in chiaro»`, () => {
+    const { s, tab, mostra } = scheda({ incognito });
+    const url = 'https://banca-fretta.it/accesso';
+    const modulo = { hasPassword: true, insecureForm: true };
+    assert.equal(mostra(url, modulo), 'Dati in chiaro');
+    s._sbScelta(tab, 'continua');
+    assert.equal(mostra(url, modulo, { ageDays: 3 }), null);
+    assert.equal(mostra(url, modulo, { ageDays: 3, llm: { suspicious: true, reason: 'Imita una banca.' } }), null);
+    assert.equal(mostra(url, modulo, { ageDays: 3, cert: { status: 'self_signed' } }), null);
+    // Un fatto nuovo della pagina avvisa ancora.
+    assert.equal(mostra(url, { ...modulo, downloadName: 'fattura.pdf.exe' }, { ageDays: 900 }), 'Dati in chiaro');
+    assert.match(tab.sbAvviso.message.body, /fattura\.pdf\.exe/);
+  });
+}
+
 test('chi chiude senza un avviso davanti tace tutto il sito nella scheda, come prima', () => {
   const { s, tab } = scheda();
   s.safebrowseDismiss(tab.id, 'https://scarica-subito.it/');
