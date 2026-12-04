@@ -56,10 +56,12 @@
     return out;
   }
 
-  // Una regola per selettore: un selettore che il motore non capisce non spegne gli altri.
-  function css(selettori) {
+  // Una regola per selettore: un selettore che il motore non capisce non spegne gli altri. `cancello`: un attributo che,
+  // messo sulla radice, spegne il foglio (un foglio inserito non si toglie in modo affidabile, come per la pubblicità).
+  function css(selettori, cancello = '') {
+    const g = /^data-filo-[a-z0-9-]+$/.test(String(cancello)) ? `html:not([${cancello}]) ` : '';
     return (Array.isArray(selettori) ? selettori : []).filter(selettoreBuono)
-      .map((s) => `${s} { display: none !important; }`).join('\n');
+      .map((s) => `${g}${s} { display: none !important; }`).join('\n');
   }
 
   // Come la legge una persona: «sito.it: Offerte del giorno».
