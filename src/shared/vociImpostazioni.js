@@ -316,10 +316,14 @@
   const SHELL_AMMESSE = '"powershell" | "cmd" | "bash" | "sh" (quelle valide su questo computer le dice IL COMPUTER DELL\'UTENTE)';
   // Come la chat la cambia: la chiave di impostazioni(imposta) coi valori ammessi, o il token di impostazioni(aspetto).
   function chiaveDi(percorso) {
-    if (has(ALTROVE, percorso)) return { come: ALTROVE[percorso].come, chiave: '', conferma: false, ammessi: '' };
-    if (percorso.startsWith('themeTokens.')) return { come: `impostazioni(aspetto) token ${percorso.slice(12)}`, chiave: '', conferma: false, ammessi: '' };
     const P = global.SN_PREF;
-    const s = P && P.setterDi ? P.setterDi(percorso) : null;
+    // Una voce letta altrove che si cambia con una chiave (il modello di una funzione) porta i valori ammessi di quella.
+    const altrove = has(ALTROVE, percorso) ? ALTROVE[percorso] : null;
+    if (altrove && !(altrove.chiave && P && P.setterDellaChiave && P.setterDellaChiave(altrove.chiave))) {
+      return { come: altrove.come, chiave: '', conferma: false, ammessi: '' };
+    }
+    if (percorso.startsWith('themeTokens.')) return { come: `impostazioni(aspetto) token ${percorso.slice(12)}`, chiave: '', conferma: false, ammessi: '' };
+    const s = altrove ? P.setterDellaChiave(altrove.chiave) : (P && P.setterDi ? P.setterDi(percorso) : null);
     if (!s) return { come: '', chiave: '', conferma: false, ammessi: '' };
     const aiuto = typeof s.aiuto === 'function' ? s.aiuto({ shellPref: SHELL_AMMESSE }) : s.aiuto;
     return { come: `chiave ${s.keys[0]}`, chiave: s.keys[0], conferma: s.costo >= 2, ammessi: String(aiuto || '') };
