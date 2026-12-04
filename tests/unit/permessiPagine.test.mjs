@@ -534,6 +534,68 @@ test('il clic che Filo dà da sé a una pagina non è un gesto, nemmeno riferito
   } finally { orologio.mock.restore(); }
 });
 
+test('#1278 — dopo il clic di Filo lo schermo intero e gli altri poteri del gesto passano solo dopo un gesto dell\'utente', async () => {
+  let ora = 4_000_000;
+  const orologio = mock.method(Date, 'now', () => ora);
+  try {
+    const ses = sessioneFinta();
+    const wc = wcFinto('https://blog.example/');
+    wc.mainFrame = { parent: null };
+    Permessi.seguiGesti(wc);
+    for (const p of Permessi.SOLO_COL_GESTO) assert.ok(Permessi.INNOCUI.has(p), `${p} è fra quelli che Chrome concede`);
+    assert.deepEqual(chiedi(ses, wc, 'fullscreen', { requestingUrl: 'https://blog.example/' }), [true], 'senza il clic di Filo passa');
+    Permessi.clicDiFilo(wc);
+    wc.emetti('input-event', {}, { type: 'mouseDown' });
+    ora += 2500;
+    for (const p of Permessi.SOLO_COL_GESTO) {
+      assert.deepEqual(chiedi(ses, wc, p, { requestingUrl: 'https://blog.example/' }), [false], `${p} dopo il «Salta»`);
+      assert.equal(ses.controllo(wc, p, 'https://blog.example', { requestingUrl: 'https://blog.example/' }), false, `${p} al controllo`);
+    }
+    assert.deepEqual(chiedi(ses, wc, 'screen-wake-lock', { requestingUrl: 'https://blog.example/' }), [true], 'ciò che non vuole il gesto passa');
+    wc.emetti('input-event', {}, { type: 'mouseDown' });
+    assert.deepEqual(chiedi(ses, wc, 'fullscreen', { requestingUrl: 'https://blog.example/' }), [true], 'il clic dell\'utente dopo il «Salta»');
+    Permessi.clicDiFilo(wc);
+    ora += Permessi.GESTO_MS;
+    assert.deepEqual(chiedi(ses, wc, 'fullscreen', { requestingUrl: 'https://blog.example/' }), [true], 'l\'attivazione del clic di Filo è scaduta');
+  } finally { orologio.mock.restore(); }
+});
+
+test('#737.10 — la scheda nata da un clic porta il gesto alla sua catena di navigazioni, fino alla posta o alla scadenza', async () => {
+  let ora = 5_000_000;
+  const orologio = mock.method(Date, 'now', () => ora);
+  try {
+    const nav = (wc, url) => wc.emetti('did-start-navigation', { url, isMainFrame: true, isSameDocument: false });
+    const wc = wcFinto('about:blank');
+    Permessi.seguiGesti(wc);
+    Permessi.ereditaGesto(wc);
+    nav(wc, 'about:blank');
+    ora += 300;
+    nav(wc, 'https://traccia.example/r');
+    assert.equal(Permessi.navigazioneDaGesto(wc), true, 'i rinvii della prima navigazione');
+    wc.emetti('did-navigate');
+    ora += 300;
+    // Il rinvio da script della pagina intermedia parte con una navigazione sua, prima della posta.
+    nav(wc, 'mailto:scrivici@example.it');
+    assert.equal(Permessi.gestoPerLaNavigazione(wc), true, 'la posta alla fine dei rinvii');
+    assert.equal(Permessi.gestoPerLaNavigazione(wc), false, 'una volta sola');
+    nav(wc, 'mailto:altra@example.it');
+    assert.equal(Permessi.gestoPerLaNavigazione(wc), false, 'spesa, non torna con la navigazione dopo');
+
+    const tardi = wcFinto('about:blank');
+    Permessi.seguiGesti(tardi);
+    Permessi.ereditaGesto(tardi);
+    ora += Permessi.GESTO_MS;
+    nav(tardi, 'https://traccia.example/r');
+    assert.equal(Permessi.navigazioneDaGesto(tardi), false, 'scaduto');
+    assert.equal(Permessi.gestoPerLaNavigazione(tardi), false, 'scaduto, nemmeno la posta');
+
+    const sola = wcFinto('about:blank');
+    Permessi.seguiGesti(sola);
+    nav(sola, 'https://traccia.example/r');
+    assert.equal(Permessi.gestoPerLaNavigazione(sola), false, 'la scheda aperta senza clic non ha niente da ereditare');
+  } finally { orologio.mock.restore(); }
+});
+
 test('un modificatore da solo o una scorciatoia di Filo non sono un gesto dato alla pagina (#737.1)', async () => {
   require('../../src/shared/tasti.js');
   const tasto = (key, mods = {}) => ({ type: 'rawKeyDown', key, control: false, alt: false, shift: false, meta: false, ...mods });

@@ -1224,8 +1224,7 @@ class TabManager {
       // visibilità viene poi normalizzata al primo cambio di scheda (activate).
       this.layout();
     }
-    // Una scheda aperta da un clic vero eredita il gesto per la sua prima navigazione e i suoi rinvii (#664 giro 2).
-    if (daGesto) view.webContents._filoGestoAlle = Date.now();
+    if (daGesto) Permessi.ereditaGesto(view.webContents);
     if (rinviata) tab._rinviata = true;
     else if (bloccata) this._mostraPaginaBloccata(tab, url, bloccata);
     // `invio`: i dati di un modulo da mandare con l'apertura (un invio fermato dall'avviso e confermato, #965).
@@ -4366,7 +4365,8 @@ class TabManager {
       // ogni apertura veniva attivata, quindi l'utente veniva strappato dalla
       // pagina che stava leggendo — lo stesso attrito della musica che passava
       // davanti da sola.
-      const daGesto = Permessi.gestoRecente(wc);
+      // Il clic può essere sull'interfaccia di Filo («Apri in nuova tab») o in un riquadro, che `gestoRecente` non vede.
+      const daGesto = Permessi.gestoRecente(wc) || scelta || gesto === true;
       const opzioni = {
         activate: disposition !== 'background-tab',
         openedByLink: true,
@@ -4909,7 +4909,7 @@ class TabManager {
       Strade.misura('pagina', url, 'collegamento_interno', { finestra: this, incognito: this.incognito });
     }
     const apri = (segna) => {
-      const id = this.openTab(url, { activate: !sfondo, openedByLink: true, origine, azioneMisurata });
+      const id = this.openTab(url, { activate: !sfondo, openedByLink: true, origine, azioneMisurata, daGesto: !!gesto });
       if (segna) segna(this.tabs.find((t) => t.id === id));
     };
     if (daScheda && this._sbPrimaDelClic(daScheda, url, apri, { daFilo: true })) return true;

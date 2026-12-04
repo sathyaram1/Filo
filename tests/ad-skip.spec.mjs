@@ -375,6 +375,46 @@ test('un video di YouTube incorporato in un altro sito salta la pubblicità, e i
   }
 });
 
+// #1278 (#737.2, #737.5) — il clic di Filo è input vero per Chromium, ma lo schermo intero del sito ospite resta dell'utente.
+// Il sito ospite chiede lo schermo intero appena il lettore gli dice che la pubblicità è saltata (`subito`), o al clic
+// sul suo pulsante.
+async function ospiteConSchermo(openTab, testServer, suYouTube, { subito }) {
+  const avvisa = lettore({ dopoMs: -1 }).replace('window.__saltata = true;', "window.__saltata = true; parent.postMessage('saltata', '*');");
+  const dentro = suYouTube(testServer.html(avvisa));
+  const html = ospite(dentro).replace('</body>', `<button id="pieno" style="width:200px;height:50px">schermo intero</button><script>
+    window.__fs = []; window.__chieste = 0;
+    function pieno() { window.__chieste++; document.documentElement.requestFullscreen().then(function () { window.__fs.push('si'); }, function () { window.__fs.push('no'); }); }
+    ${subito ? "addEventListener('message', function (e) { if (e.data === 'saltata') pieno(); });" : ''}
+    document.getElementById('pieno').addEventListener('click', pieno);
+  </script></body>`);
+  const page = await apri(openTab, testServer.html(html, { pubblico: true }));
+  const frame = await riquadro(page, dentro);
+  await frame.waitForFunction(() => typeof window.__mostra === 'function');
+  // Il gesto di Playwright che apre la scheda deve essere scaduto.
+  await page.waitForTimeout(5500);
+  await frame.evaluate(() => window.__mostra());
+  await expect.poll(() => frame.evaluate(() => window.__saltata), { timeout: 6_000 }).toBe(true);
+  expect((await frame.evaluate(() => window.__clic)).every((c) => c.vero)).toBe(true);
+  return page;
+}
+
+test('il «Salta» premuto da Filo nel lettore incorporato non manda a schermo intero il sito ospite', async ({ openTab, testServer, suYouTube }) => {
+  const page = await ospiteConSchermo(openTab, testServer, suYouTube, { subito: true });
+  await expect.poll(() => page.evaluate(() => window.__chieste), { timeout: 5_000 }).toBe(1);
+  // Electron non risponde alla pagina a cui nega lo schermo intero: la promessa resta in sospeso, lo schermo no.
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => [!!document.fullscreenElement, window.__fs.includes('si')])).toEqual([false, false]);
+});
+
+test('subito dopo il «Salta» di Filo, il clic dell\'utente sul sito ospite lo manda a schermo intero', async ({ openTab, testServer, suYouTube }) => {
+  const page = await ospiteConSchermo(openTab, testServer, suYouTube, { subito: false });
+  // Dentro il tempo in cui il clic di Filo vale come attivazione per Chromium, ma dopo quello in cui oscura i clic.
+  await page.waitForTimeout(1600);
+  await page.click('#pieno');
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement), { timeout: 6000 }).toBe(true);
+  expect(await page.evaluate(() => window.__fs)).toEqual(['si']);
+});
+
 // #737.1 giro 2 — il clic di Filo sul lettore non vale come gesto per le finestre del sito ospite.
 test('il «Salta» premuto da Filo nel lettore incorporato non apre al sito che lo ospita la scheda che chiede di continuo', async ({ app, openTab, testServer, suYouTube }) => {
   const bersaglio = testServer.html('<title>PUBBLICITA OSPITE</title>');

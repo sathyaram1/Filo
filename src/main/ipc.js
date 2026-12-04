@@ -270,13 +270,20 @@ function registerIpcHandlers() {
     return require('./services/permessiPagine').chiediScrittura(wc);
   });
 
-  // #405 — l'utente sta interagendo con QUESTO frame (la pagina o uno dei suoi
-  // riquadri incorporati). Serve alle scorciatoie che lavorano sulla selezione:
-  // vanno consegnate a chi ha davvero il testo selezionato. Nessun dato nel
-  // messaggio: conta solo il mittente.
-  ipcMain.on('filo:frame-active', (event) => {
-    try { event.sender._filoActiveFrame = event.senderFrame || null; } catch (_) {}
-  });
+  // Il gesto vero dell'utente in un frame (la pagina o un suo riquadro): lì vanno le scorciatoie sulla selezione e l'Esc
+  // (#405), subito a ogni cambio (#775.3), e l'utente è al computer anche se lavora solo in un riquadro (#1618.1).
+  const gestoVeroNelFrame = (event, proprio) => {
+    const wc = event.sender;
+    if (proprio) { try { wc._filoActiveFrame = event.senderFrame || null; } catch (_) {} }
+    try {
+      for (const w of BrowserWindow.getAllWindows()) {
+        const tm = w._filoTabs;
+        const tab = tm && tm.tabs && tm.tabs.find((t) => t.view && t.view.webContents === wc);
+        if (tab) { tm.setTabActivity(tab.id, { lastInteractionAt: Date.now() }); return; }
+      }
+    } catch (_) {}
+  };
+  ipcMain.on('filo:rotella', (event) => { gestoVeroNelFrame(event, false); });
 
   // #810.8 — il testo che l'utente ha immesso in un elemento della pagina: lo manda il preload da eventi veri.
   ipcMain.on('filo:immesso-utente', (event, n, testo, desde) => {
@@ -297,8 +304,9 @@ function registerIpcHandlers() {
   });
 
   // Sincroni: devono arrivare prima della finestra che la pagina chiede nello stesso clic (#737.1 giri 6 e 7).
-  ipcMain.on('filo:gesto-pagina', (event, tasto) => {
+  ipcMain.on('filo:gesto-pagina', (event, tasto, proprio) => {
     const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto);
+    if (vero) gestoVeroNelFrame(event, proprio === true);
     // Vale anche per il rilevatore dei siti pericolosi, riquadri compresi: uno scaricamento che segue l'ha chiesto l'utente (#814).
     // Lo stesso gesto dei permessi: il clic che Filo dà da sé (il «Salta» delle pubblicità) non è dell'utente.
     if (vero) for (const w of BrowserWindow.getAllWindows()) {
@@ -308,6 +316,7 @@ function registerIpcHandlers() {
   });
   ipcMain.on('filo:gesto-di-filo', (event) => {
     require('./services/permessiPagine').gestoDiFilo(event.sender);
+    gestoVeroNelFrame(event, true);
     event.returnValue = true;
   });
   ipcMain.on('filo:schermo-vecchio', (event) => {

@@ -654,27 +654,6 @@ const chromeShim = {
 globalThis.chrome = chromeShim;
 globalThis.self = globalThis; // i moduli IIFE controllano `self` come fallback
 
-// ─── #405 — quale frame sta usando l'utente ────────────────────────────────
-//
-// Le scorciatoie Alt+E (Spiegazione) e Alt+T (Traduci) lavorano sul testo
-// selezionato. Con i riquadri incorporati il testo selezionato può stare dentro
-// il riquadro, ma `webContents.send` consegna SOLO al frame principale: la
-// scorciatoia arrivava a chi non aveva nessuna selezione e non succedeva nulla.
-// Ogni frame segnala al main quando l'utente ci sta interagendo (limitato a una
-// segnalazione ogni mezzo secondo), così il main sa a chi consegnare.
-try {
-  let lastClaim = 0;
-  const claim = () => {
-    const now = Date.now();
-    if (now - lastClaim < 500) return;
-    lastClaim = now;
-    try { ipcRenderer.send('filo:frame-active'); } catch (_) {}
-  };
-  for (const ev of ['pointerdown', 'keydown', 'focusin']) {
-    window.addEventListener(ev, claim, { capture: true, passive: true });
-  }
-} catch (_) { /* mai bloccare il caricamento della pagina */ }
-
 // Prima degli script della pagina: un'immagine lasciata dove la pagina non la vuole va all'Aiuto (#1623). Il pannello
 // vive nel frame principale: da un riquadro, che Filo forse non l'ha ancora montato, le immagini lette passano dal main.
 try {
@@ -734,7 +713,9 @@ try {
       return false;
     });
   };
-  const gesto = (e) => {
+  // `proprio`: il gesto è caduto nel documento di questo frame, non in uno che la pagina si è scritto da sé. Lo stesso
+  // segnale dice al main dove l'utente lavora (scorciatoie sulla selezione, Esc) e che è al computer (#592.20, #1618.1).
+  const gesto = (e, proprio) => {
     if (!e.isTrusted || (e.type === 'keydown' && SENZA_GESTO.has(e.key))) return;
     const ora = Date.now();
     if (suUiDiFilo(e)) {
@@ -749,7 +730,16 @@ try {
     if (e.type === 'pointerdown') ultimoGesto = ora;
     const tasto = e.type === 'keydown'
       ? { key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey } : null;
-    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto); } catch (_) {}
+    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true); } catch (_) {}
+  };
+  const gestoProprio = (e) => gesto(e, true);
+  const gestoSeguito = (e) => gesto(e, false);
+  // La rotella non è un gesto per finestre e permessi: dice solo che l'utente è lì (#1618.1). Una ogni due secondi basta.
+  let ultimaRotella = -Infinity;
+  const rotella = (e) => {
+    if (!e.isTrusted || performance.now() - ultimaRotella < 2000) return;
+    ultimaRotella = performance.now();
+    try { ipcRenderer.send('filo:rotella'); } catch (_) {}
   };
   const SCHEMI_APRIBILI = /^(https?|mailto|tel|sms):/i;
   // Il pulsante d'invio cliccato porta dove lo manda il suo modulo: con GET i campi diventano la domanda dell'indirizzo.
@@ -811,9 +801,11 @@ try {
   };
   const ascolta = (win) => {
     // Solo l'inizio di un gesto, come nella pagina: il rilascio dello stesso clic non è un gesto nuovo (il tocco finisce).
+    const proprio = win === window;
     for (const ev of ['pointerdown', 'mousedown', 'keydown', 'touchend']) {
-      win.addEventListener(ev, gesto, { capture: true, passive: true });
+      win.addEventListener(ev, proprio ? gestoProprio : gestoSeguito, { capture: true, passive: true });
     }
+    win.addEventListener('wheel', rotella, { capture: true, passive: true });
     // Prima della pagina e dopo di lei: un sito che riscrive il collegamento al clic apre quello riscritto.
     for (const ev of ['click', 'auxclick']) {
       win.addEventListener(ev, scelto, { capture: true, passive: true });

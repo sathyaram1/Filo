@@ -41,6 +41,8 @@ const INNOCUI = new Set([
   'storage-access', 'top-level-storage-access',
   'screen-wake-lock', 'background-sync', 'background-fetch', 'sensors', 'payment-handler', 'persistent-storage',
 ]);
+// Fra quelli, ciò che Chromium dà solo col gesto: il clic che Filo dà da sé (il «Salta») non lo dà al sito (#1278).
+const SOLO_COL_GESTO = new Set(['fullscreen', 'pointerLock', 'keyboardLock', 'clipboard-sanitized-write']);
 // Ciò che Filo non sa dare è no, senza domanda: i dispositivi collegati vogliono una scelta (quale dispositivo) che Filo
 // non ha (lo schermo si condivide da `chiediLoSchermo`, non da questo nome); realtà virtuale, NFC, stampa diretta e app web installate Filo non
 // le ha; e quello che Chrome lascia solo alle app installate (schermo intero senza gesto, sincronia periodica) qui non c'è.
@@ -270,11 +272,12 @@ function seguiGesti(wc) {
       // Un invito non si carica mai (#664): la pagina resta, e il gesto che l'ha chiesto deve arrivare a chi lo porta dentro.
       if (globalThis.SN_WALLET?.isInviteDeepLink?.((e && e.url) || url)) return;
       // Il clic che fa partire la navigazione vale ancora per dove la portano will-navigate e i redirect (un «scrivici»
-      // che finisce in mailto:): qui arriva prima di loro.
-      const t = gestoSullaScheda(wc);
+      // che finisce in mailto:): qui arriva prima di loro. In una scheda nuova vale il clic che l'ha aperta (ereditaGesto).
+      const ereditato = wc._filoGestoEreditatoAlle && Date.now() - wc._filoGestoEreditatoAlle < GESTO_MS ? wc._filoGestoEreditatoAlle : 0;
+      const t = gestoSullaScheda(wc) || ereditato;
       wc._filoGestoNavigazione = t && t > (wc._filoGestoUsatoAlle || 0) ? t : 0;
       // Il clic che ha fatto partire la navigazione vale per i suoi rinvii, non per la pagina d'arrivo (#664 giro 2).
-      wc._filoNavDaGesto = gestoRecente(wc);
+      wc._filoNavDaGesto = gestoRecente(wc) || Boolean(ereditato);
       wc._filoGestoAlle = 0; wc._filoGestoFinestraAlle = 0; wc._filoMenuAperto = null;
     });
     wc.on('did-navigate', () => { wc._filoNavDaGesto = false; });
@@ -284,6 +287,14 @@ function seguiGesti(wc) {
 
 function gestoRecente(wc) {
   return gestoEntro(wc, GESTO_MS);
+}
+
+// La scheda nata da un clic dell'utente (un collegamento, il menu di Filo) eredita quel gesto per tutta la catena che
+// ne parte (il documento vuoto, i rinvii, quello da script), per l'invito e per la posta, finché scade o la posta lo
+// spende: una regola sola (#664 giro 2, #737.10).
+function ereditaGesto(wc) {
+  if (!wc) return;
+  wc._filoGestoAlle = wc._filoGestoEreditatoAlle = Date.now();
 }
 
 // Un clic o un tasto vero sulla pagina negli ultimi `ms`: il conto riparte a ogni navigazione della pagina intera.
@@ -339,7 +350,17 @@ function segnaGestoPerFinestra(wc, origini = []) {
 }
 
 function clicDiFilo(wc) {
-  if (wc) wc._filoClicDiFiloFino = Date.now() + CLIC_DI_FILO_MS;
+  if (!wc) return;
+  wc._filoClicDiFiloAlle = Date.now();
+  wc._filoClicDiFiloFino = wc._filoClicDiFiloAlle + CLIC_DI_FILO_MS;
+}
+
+// Il clic di Filo è input vero per Chromium, che ne fa un'attivazione per il riquadro e i suoi antenati per tutta la sua
+// durata (GESTO_MS): finché dopo non arriva un gesto dell'utente, i poteri riservati al gesto non passano (#1278).
+function attivazioneDiFilo(wc) {
+  const t = (wc && wc._filoClicDiFiloAlle) || 0;
+  if (!t || Date.now() - t >= GESTO_MS) return false;
+  return Math.max(wc._filoGestoVeroAlle || 0, wc._filoGestoFinestraAlle || 0) <= t;
 }
 
 function clicDiFiloInCorso(wc) {
@@ -445,6 +466,7 @@ function gestoPerLaNavigazione(wc) {
   const t = (wc && wc._filoGestoNavigazione) || 0;
   if (!t || Date.now() - t >= GESTO_MS) return false;
   wc._filoGestoNavigazione = 0;
+  wc._filoGestoEreditatoAlle = 0;
   return true;
 }
 
@@ -564,6 +586,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna } = {}) {
   } catch (_) {}
   try {
     ses.setPermissionRequestHandler(ses._filoRichiesta = (wc, permission, callback, details) => {
+      if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) { callback(false); return; }
       if (typeof prima === 'function' && prima(wc, permission, callback, details)) return;
       const chi = origineDi(wc, details && details.requestingUrl);
       if (chi.filo) { callback(true); return; }
@@ -600,6 +623,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna } = {}) {
       // securityOrigin lo porta solo l'elenco dei dispositivi, ed è il frame che lo legge: requestingUrl lì è la pagina.
       const chi = origineDi(wc, d.securityOrigin || d.requestingUrl || requestingOrigin);
       if (chi.filo) return true;
+      if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) return false;
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details, requestingOrigin)) return false;
       const origine = chi.origine;
       if (!origine) return false;
@@ -1043,8 +1067,8 @@ function siDato(ses, url, parte) {
 
 module.exports = {
   installa, negaTutto, rispondi, scaricamentoSenzaGesto, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoEntro, gestoPer, gestoDellUtente, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
-  carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo,
-  gestoDiFilo, gestoSulloStrato, gestoNelloStrato, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
+  carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo, attivazioneDiFilo, ereditaGesto,
+  SOLO_COL_GESTO, gestoDiFilo, gestoSulloStrato, gestoNelloStrato, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
   TIPI, SECONDO_L_ACCESSO, INNOCUI, NON_DISPONIBILI, GESTO_MS, TASTI_SENZA_GESTO, tastoPerLaPagina, inputDellUtente,_inAttesa: inAttesa,
   _usaDisco: (d) => { disco = () => d; },
   _usaAnnuncio: (fn) => { annuncia = fn; },
