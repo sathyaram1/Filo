@@ -3,7 +3,7 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-const DAL_MAIN = new Set(['registra:mostra', 'registra:ferma', 'registra:stato', 'registra:salvati', 'registra:errore']);
+const DAL_MAIN = new Set(['registra:mostra', 'registra:avvia','registra:ferma', 'registra:stato', 'registra:salvati', 'registra:errore']);
 const AL_MAIN = new Set(['registra:scegli', 'registra:annulla', 'registra:manca', 'registra:partita', 'registra:fallita',
   'registra:fermata', 'registra:clic-ferma', 'registra:salva', 'registra:scarta', 'registra:apri', 'registra:cartella',
   'registra:trascina', 'registra:chiudi', 'registra:impostazioni', 'registra:misura']);
