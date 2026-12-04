@@ -1153,6 +1153,13 @@
         : `Su ${r.nome} l'accesso finisce qualche minuto dopo che ne chiudi l'ultima scheda.`)) + rientra, 'resta_connesso_scelta');
   }
 
+  async function dimenticaSito(id) {
+    let r = null;
+    try { r = await api.tabs.dimenticaSito(id); } catch (_) { r = null; }
+    if (!r || !r.ok) { showToast('Filo non è riuscito a dimenticare il sito. Riprova dal tasto destro sulla scheda.', 'dimentica_sito'); return; }
+    showToast(`Filo ha dimenticato ${r.sito}: la pagina riparte senza i suoi cookie.`, 'dimentica_sito');
+  }
+
   // Una riga dei permessi del sito (#2087): toglie quella scelta sola, e il sito la richiederà.
   async function togliPermesso(id, parte) {
     let r = null;
