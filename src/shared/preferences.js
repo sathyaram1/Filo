@@ -2071,8 +2071,8 @@
         const prima = at && at.monthlyLimitEur;
         return prima == null || tetto(r.partial.monthlyLimitEur) > tetto(prima);
       },
-      risk: 'Imposta il tetto di spesa mensile per le richieste AI. Alzarlo può far aumentare i '
-        + 'costi; abbassarlo può bloccare le richieste una volta raggiunto il limite.',
+      risk: 'Imposta il tetto di spesa mensile per le richieste AI pagate con le tue chiavi (i crediti di Filo non contano; '
+        + '0 lo spegne). Alzarlo può far aumentare i costi; abbassarlo può bloccare le richieste una volta raggiunto il limite.',
       build(v) {
         let n = parseItalianNumber(v);
         if (!Number.isFinite(n) || n < 0) return null;
