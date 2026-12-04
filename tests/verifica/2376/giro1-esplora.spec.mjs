@@ -140,6 +140,7 @@ test('preferenza «ordine della barra»: Ctrl+Tab segue la barra; «spento»: re
   await colpo(app);
   await expect.poll(() => attiva(app)).toBe(ib);
   await p.evaluate(() => chrome.runtime.sendMessage({ type: 'update_settings', settings: { ctrlTab: { modo: 'spento' } } }));
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs._modoCtrlTab().modo)).toBe('spento');
   await colpo(app);
   await new Promise((r) => setTimeout(r, 500));
   expect(await attiva(app)).toBe(ib);
