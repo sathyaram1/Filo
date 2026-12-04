@@ -12,8 +12,12 @@
   const CRASH_CODE = 'crash';
 
   // La scheda sta su un sito della lista dei siti bloccati (#590): stessa pagina, con
-  // «Apri comunque» al posto di «Riprova». `desc` dice chi lo ferma: 'blacklist' o 'lists'.
+  // «Apri comunque» al posto di «Riprova». `desc` dice chi lo ferma: 'blacklist', 'lists' o 'categoria' (#984).
   const BLOCKED_CODE = 'blocked';
+
+  // La copertura di una pagina aperta da un sito mentre il modello decide se è di una categoria bloccata (#985):
+  // niente pulsanti, la toglie il main col verdetto.
+  const CHECK_CODE = 'controllo';
 
   // Un file del computer che la sua scheda non trova (#1905.3). `desc`: 'assente' o 'illeggibile'.
   const FILE_CODE = 'file';
