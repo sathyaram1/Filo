@@ -42,8 +42,43 @@ const preesistenti = new Map();
 // scheda cambi indirizzo, e sono del sito principale, non di un riquadro.
 const inArrivo = new Map();
 // sito → nomi dei cookie partizionati dei suoi riquadri: Electron non sa riscriverli senza scadenza, quindi si
-// tolgono a fine visita (o all'uscita da Filo).
-const partizionati = new Map();
+// tolgono a fine visita (o all'uscita da Filo). L'elenco sta anche su disco, a ogni cambio: dopo uno spegnimento brusco
+// quelli rimasti si tolgono all'avvio (#758.2).
+class ElencoSuDisco extends Map {
+  set(k, v) { super.set(k, v); salvaElenco(); return this; }
+  delete(k) { const c = super.delete(k); if (c) salvaElenco(); return c; }
+}
+const partizionati = new ElencoSuDisco();
+const FILE_ELENCO = 'cookie-riquadri-da-togliere.json';
+let fileElenco = null;
+let salvando = null;
+let daRisalvare = false;
+function percorsoElenco() {
+  if (fileElenco) return fileElenco;
+  try { fileElenco = require('node:path').join(require('electron').app.getPath('userData'), FILE_ELENCO); } catch (_) {}
+  return fileElenco;
+}
+function salvaElenco() {
+  if (salvando) { daRisalvare = true; return salvando; }
+  const dove = percorsoElenco();
+  if (!dove) return Promise.resolve();
+  const dati = JSON.stringify(Object.fromEntries([...partizionati].map(([s, n]) => [s, [...n]])));
+  salvando = require('./scritturaAtomica').scrivi(dove, dati).catch(() => {}).then(() => {
+    salvando = null;
+    if (daRisalvare) { daRisalvare = false; return salvaElenco(); }
+    return null;
+  });
+  return salvando;
+}
+function leggiElenco() {
+  try {
+    const b = require('./scritturaAtomica').leggiSync(percorsoElenco());
+    const o = b ? JSON.parse(String(b)) : null;
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return [];
+    return Object.entries(o).filter(([s, n]) => typeof s === 'string' && Array.isArray(n))
+      .map(([s, n]) => [s, n.filter((x) => typeof x === 'string')]);
+  } catch (_) { return []; }
+}
 // Le nostre riscritture (dominio|percorso|nome): Electron non sa scrivere «solo se è ancora il cookie letto», quindi
 // una partita da una lettura vecchia può coprire un valore più nuovo del sito; lo dice l'avviso che la segue (#2637).
 const nostre = new Map();
