@@ -448,13 +448,13 @@
     for (const action of Object.keys(chains || {})) chains[action].aggiornaCosti();
   }
 
-  // Avviso della griglia per voce e dettatura: lo stesso verdetto sui fornitori che le ferma a runtime (#1141).
-  // `entry` è la riga del registro com'è sulla pagina, anche non salvata; `excluded`, se c'è, la lista che la
-  // pagina sta modificando al posto di quella in vigore.
+  // Avviso della griglia: per voce e dettatura lo stesso verdetto sui fornitori che le ferma a runtime (#1141), per
+  // ogni funzione un modello che i crediti di Filo non pagano (#830.3). `entry` è la riga del registro com'è sulla
+  // pagina, anche non salvata; `excluded`, se c'è, la lista che la pagina sta modificando al posto di quella in vigore.
   function avvisoHostAudio(action, ref, entry, excluded) {
     const C = global.SN_CONST;
     const A = C && C.ACTIONS;
-    if (!A || (action !== A.TTS && action !== A.TRANSCRIBE_AUDIO)) return Promise.resolve('');
+    if (!A || !action) return Promise.resolve('');
     if (!entry || !entry.model || typeof chrome === 'undefined' || !chrome.runtime) return Promise.resolve('');
     const msg = {
       type: global.SN_MSG.MSG.AUDIO_HOST_CHECK, action, nickname: ref,
