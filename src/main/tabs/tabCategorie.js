@@ -1,0 +1,143 @@
+// Le pagine che nessun elenco conosce, con una categoria bloccata accesa (#985): quelle aperte da un sito (popup,
+// schede, rinvii) restano coperte finché il modello decide; quelle aperte dall'utente si vedono subito e si coprono dopo.
+// Il giudizio sta in src/main/services/categorieSiti.js, il blocco in _decisioneBlocco di tabs.js. Prove: tests/categorie-siti.spec.mjs.
+
+'use strict';
+
+const Categorie = require('../services/categorieSiti');
+
+// L'inizio della pagina che si legge dalla rete per un popup ancora coperto: basta per titolo, descrizione e prime righe.
+const INIZIO_BYTE = 64 * 1024;
+const RETE_MS = 3000;
+
+const LEGGI_INIZIO_JS = `(() => { try {
+  const m = (n) => { const e = document.querySelector('meta[name="' + n + '" i]'); return (e && e.content) || ''; };
+  return { titolo: document.title || '', descrizione: m('description'), rating: m('rating'),
+    testo: ((document.body && document.body.innerText) || '').replace(/\\s+/g, ' ').slice(0, 1500) };
+} catch (e) { return null; } })()`;
+
+function entita(s) {
+  return String(s || '').replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (_, x) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: ' ' }[x]));
+}
+
+// Titolo, descrizione, etichetta e prime righe da un pezzo di HTML, senza DOM: per il giudizio, non per mostrarli.
+function inizioDaHtml(html) {
+  const h = String(html || '');
+  const meta = (nome) => {
+    const re = new RegExp(`<meta[^>]+name=["']?${nome}["']?[^>]*>`, 'i');
+    const tag = (h.match(re) || [''])[0];
+    return entita((tag.match(/content=["']([^"']*)["']/i) || ['', ''])[1]);
+  };
+  const titolo = entita(((h.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || ['', ''])[1]).trim());
+  const corpo = h.replace(/<(script|style|noscript|template)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ');
+  return { titolo, descrizione: meta('description'), rating: meta('rating'), testo: entita(corpo).replace(/\s+/g, ' ').trim().slice(0, 1500) };
+}
+
+async function inizioDaRete(ses, url) {
+  if (!ses || typeof ses.fetch !== 'function') return null;
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), RETE_MS);
+  try {
+    const res = await ses.fetch(url, { redirect: 'follow', credentials: 'omit', signal: ctrl.signal });
+    if (!res || !res.body) return null;
+    const tipo = String((res.headers && res.headers.get && res.headers.get('content-type')) || '');
+    if (tipo && !/html|text/i.test(tipo)) return null;
+    const lettore = res.body.getReader();
+    const pezzi = [];
+    let n = 0;
+    while (n < INIZIO_BYTE) {
+      const { done, value } = await lettore.read();
+      if (done || !value) break;
+      pezzi.push(Buffer.from(value));
+      n += value.length;
+    }
+    try { lettore.cancel(); } catch (_) {}
+    return inizioDaHtml(Buffer.concat(pezzi).subarray(0, INIZIO_BYTE).toString('utf8'));
+  } catch (_) {
+    return null;
+  } finally { clearTimeout(t); }
+}
+
+const metodi = {
+  // La pagina `url` va coperta prima di mostrarla? Solo web, fuori da un «Apri comunque», e se il modello la deve giudicare.
+  _catDaCoprire(tab, url) {
+    if (!tab || tab.isInternal || this._siteAllowedIn(tab, url)) return false;
+    return Categorie.daGiudicare(url);
+  },
+
+  // Copre `tab` mentre il modello giudica `url` (un popup, una scheda o un rinvio decisi dal sito), poi la scopre o la
+  // ferma. `event`: la navigazione da annullare, se ce n'è una. True se ha coperto.
+  _catCopriPrima(tab, url, event = null) {
+    if (!this._catDaCoprire(tab, url)) return false;
+    const NE = globalThis.SN_NET_ERROR;
+    if (!NE || !NE.CHECK_CODE) return false;
+    if (event) event.preventDefault();
+    const wc = tab.view.webContents;
+    const copertura = NE.buildUrl(url, NE.CHECK_CODE);
+    tab.url = url;
+    try { wc.loadURL(copertura); } catch (_) { return false; }
+    const ses = wc.session;
+    Promise.resolve()
+      .then(() => inizioDaRete(ses, url))
+      .then((inizio) => Categorie.giudica(url, inizio))
+      .catch(() => null)
+      .then(() => this._catDopoCopertura(tab, wc, url, copertura));
+    return true;
+  },
+
+  _catDopoCopertura(tab, wc, url, copertura) {
+    if (!this.tabs.includes(tab) || tab.view.webContents !== wc || wc.isDestroyed()) return;
+    // L'utente è andato altrove mentre aspettava: la copertura non è più sua.
+    let ora = '';
+    try { ora = wc.getURL() || ''; } catch (_) { return; }
+    const pendente = wc.isLoading() ? (this._inArrivo(tab).url || ora) : ora;
+    if (pendente !== copertura && ora !== copertura) return;
+    const d = this._decisioneBlocco(tab, url);
+    if (d) {
+      this._esitoApertura(tab, d);
+      this._mostraPaginaBloccata(tab, url, d);
+      return;
+    }
+    if (this._needsRecreate(tab, url)) this._recreateView(tab, url, { nuova: true });
+    else { try { wc.loadURL(url); } catch (_) {} }
+  },
+
+  // Una pagina aperta dall'utente si vede subito; caricata, il modello la giudica e, se è di una categoria bloccata,
+  // la copre. Intanto la visita aspetta: una pagina coperta non entra nel filo.
+  _catGiudicaDopo(tab, wc) {
+    if (!tab || tab.isInternal || tab.view.webContents !== wc) return;
+    let url = '';
+    try { url = wc.getURL() || ''; } catch (_) { return; }
+    if (!this._catDaCoprire(tab, url)) return;
+    wc._catInAttesa = url;
+    Promise.resolve()
+      .then(() => wc.executeJavaScript(LEGGI_INIZIO_JS, false))
+      .catch(() => null)
+      .then((inizio) => Categorie.giudica(url, inizio))
+      .catch(() => null)
+      .then(() => {
+        if (wc.isDestroyed() || wc._catInAttesa !== url) return;
+        wc._catInAttesa = null;
+        const stessa = this.tabs.includes(tab) && tab.view.webContents === wc && wc.getURL() === url;
+        const d = stessa ? this._decisioneBlocco(tab, url) : null;
+        if (d) {
+          this.visite.scarta(wc);
+          this._esitoApertura(tab, d);
+          this._mostraPaginaBloccata(tab, url, d);
+        } else {
+          this.visite.caricata(wc);
+        }
+      });
+  },
+
+  // La visita di una pagina che il modello sta ancora giudicando si scrive al verdetto, non a fine caricamento.
+  _catVisitaInAttesa(wc) {
+    return !!(wc && wc._catInAttesa);
+  },
+};
+
+function installCategorie(TabManager) {
+  Object.assign(TabManager.prototype, metodi);
+}
+
+module.exports = { installCategorie, inizioDaHtml, LEGGI_INIZIO_JS };
