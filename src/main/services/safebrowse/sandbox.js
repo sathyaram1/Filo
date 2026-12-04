@@ -140,12 +140,12 @@ function createDetonator({
 
   function finestra(partition, rete = null) {
     const e = el();
-    const ses = e.session.fromPartition(partition, { cache: false });
+    // Di servizio (#753): GPC e blocchi come ogni sessione, le navigazioni della finestra passano per seguire i redirect
+    // fino in fondo, e ai permessi risponde no a tutto (nessuno può rispondere a una sua domanda).
+    const ses = require('../sessioni').diServizio(() => e.session.fromPartition(partition, { cache: false }));
     let pronta = null;
     try { pronta = impostaRete(ses, partition, rete); } catch (err) { pronta = Promise.reject(err); }
     if (pronta) pronta.catch(() => {});
-    // Una pagina riaperta di nascosto: nessuno può rispondere a una sua domanda, microfono e appunti compresi.
-    Permessi.negaTutto(ses);
     try { senzaFinestreDellaPagina(ses); } catch (_) {}
     const download = { started: false, name: '' };
     const onDownload = (ev, item) => {
