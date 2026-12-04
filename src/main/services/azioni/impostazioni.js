@@ -181,6 +181,11 @@ async function azioneImpostaPreferenza(action, { sender }) {
   if (action._invariato) return { executed: false, kept: false, output: { error: action._invariato, invariato: true } };
   // Un elenco (siti bloccati, fidati…) si cambia a voci sull'elenco di adesso (#949).
   let partial = built.partial;
+  // Coi predefiniti la scelta è quella che il controllo prima dell'OK ha calcolato e detto (ripieghi compresi, #1698).
+  const fn = built.modelloFunzione;
+  if (fn && partial && partial.modelliScelti && typeof action._catenaModello === 'string') {
+    partial = { modelliScelti: { [fn.action]: action._catenaModello } };
+  }
   let dimenticate = 0;
   if (built.elenco) {
     const r = global.SN_PREF.applicaElenco(built.elenco, correnti);
