@@ -236,11 +236,31 @@
 
   // ── La scheda dopo e quella prima ──────────────────────────────────────────
   // Ctrl+Tab e Ctrl+Shift+Tab di ogni browser, su Mac col Control vero (Cmd+Tab è il cambio di app del
-  // sistema): l'etichetta resta «Ctrl+Tab» anche lì. Gira in tondo. Torna l'indice (0-based) o null.
-  function indiceSchedaVicina(ev, attiva, quante) {
+  // sistema): l'etichetta resta «Ctrl+Tab» anche lì. 'dopo', 'prima' o null. Di serie Ctrl+Tab va per uso recente
+  // (#2376, src/main/tabs/schedeRecenti.js); l'ordine della barra resta su Ctrl+PagGiù e Ctrl+PagSu, anche su Mac.
+  function versoCtrlTab(ev) {
     if (!ev || !(String(ev.code || '') === 'Tab' || String(ev.key || '') === 'Tab')) return null;
     if (!modificatore(ev, 'ctrl') || modificatore(ev, 'alt') || modificatore(ev, 'meta')) return null;
-    return schedaNelVerso(modificatore(ev, 'shift') ? 'prima' : 'dopo', attiva, quante);
+    return modificatore(ev, 'shift') ? 'prima' : 'dopo';
+  }
+
+  function versoCtrlPagina(ev) {
+    const k = String((ev && (ev.code || ev.key)) || '');
+    if (k !== 'PageDown' && k !== 'PageUp') return null;
+    if (!modificatore(ev, 'ctrl') || modificatore(ev, 'alt') || modificatore(ev, 'meta') || modificatore(ev, 'shift')) return null;
+    return k === 'PageUp' ? 'prima' : 'dopo';
+  }
+
+  // Ctrl+Tab nell'ordine della barra. Gira in tondo. Torna l'indice (0-based) o null.
+  function indiceSchedaVicina(ev, attiva, quante) {
+    const verso = versoCtrlTab(ev);
+    return verso ? schedaNelVerso(verso, attiva, quante) : null;
+  }
+
+  // Ctrl+PagGiù e Ctrl+PagSu: sempre l'ordine della barra, come negli altri browser.
+  function indiceSchedaInBarra(ev, attiva, quante) {
+    const verso = versoCtrlPagina(ev);
+    return verso ? schedaNelVerso(verso, attiva, quante) : null;
   }
 
   // La stessa regola per «passa alla scheda dopo» chiesto in chat (#2371): `verso` è 'dopo' o 'prima'.
