@@ -3,7 +3,13 @@
 // lezioni, il riordino e le righe tolte e rimesse dal quaderno, un giro di pulizia e la scheda riaperta, la home senza
 // modello e il suggerimento usato. Mai il testo: le chiavi sono nomi da elenchi chiusi. Forma e regole: tests/unit/.
 
-import { test, expect } from './fixtures/electron.mjs';
+import { test, expect, chiudiApp } from './fixtures/electron.mjs';
+import { _electron as electron } from '@playwright/test';
+import { writeFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { lancio, OPZIONI_FIXTURE } from './helpers/appCondivisa.mjs';
+import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
 // Le ore di oggi sommate, per misura delle attività.
 const oggi = (app) => app.evaluate(async () => {
