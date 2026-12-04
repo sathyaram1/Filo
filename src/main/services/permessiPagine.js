@@ -579,6 +579,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna } = {}) {
       if (typeof prima === 'function' && prima(wc, permission, callback, details)) return;
       const chi = origineDi(wc, details && details.requestingUrl);
       if (chi.filo) { callback(true); return; }
+      if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) { callback(false); return; }
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details)) { callback(false); return; }
       const origine = chi.origine;
       if (!origine) { callback(false); return; }
