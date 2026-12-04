@@ -117,6 +117,15 @@
       if (daSpedire.size) parti(avvisi);
     }
 
+    // Un ripristino ai predefiniti: quello scritto e non ancora partito non deve tornare dopo (#1343.8).
+    function scarta() {
+      clearTimeout(timer);
+      timer = null;
+      for (const n of daSpedire) avanza(n);
+      daSpedire.clear();
+      segnala();
+    }
+
     function esci() {
       parti(true);
       if (uscita) uscita();
