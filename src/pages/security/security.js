@@ -1828,7 +1828,7 @@
       // La casella dei siti fidati serve ad aggiungerne uno: l'elenco vero è sotto, e si riallinea qui dopo.
       // Una casella che dice già lo stesso elenco, con altre righe vuote o a metà, non si riscrive: chi scrive
       // perderebbe l'a capo appena battuto. Quello che non è ancora partito sta in `inSospeso`.
-      salta: (id, percorso, el) => id === 'cookie-wl-input' || inSospeso.has(percorso.replace(/^security\./, ''))
+      salta: (id, percorso, el) => id === 'cookie-wl-input' || id === 'sec-cat-input' || inSospeso.has(percorso.replace(/^security\./, ''))
         || (el.tagName === 'TEXTAREA'
           && JSON.stringify((id === 'sec-dl-trusted' ? parseFidati : parseBlacklist)(el.value).valid)
             === JSON.stringify(Voci.leggi(settings, percorso))),
