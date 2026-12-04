@@ -677,6 +677,8 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-pagina:hover, .dash-pagina:focus-visible { background: var(--dash-line); color: var(--dash-ink); outline: none; }
 .dash-pagina-titolo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-pagina-sito { flex: none; font-size: 11px; color: var(--dash-ink-mute); }
+/* Il segno invisibile in fondo a un elenco lungo: quando arriva a schermo, entrano le pagine dopo (#1095). */
+.dash-pagine-altre { height: 1px; flex: none; }
 
 /* Il punto del filo dove porta una ricerca o una carta: un attimo di luce, poi niente. */
 .dash-trovato { animation: dash-trovato calc(1.6s * var(--sn-motion, 1)) ease; }
