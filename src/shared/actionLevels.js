@@ -1743,10 +1743,10 @@
       campo: null,
       describe: () => 'Bloccare il computer',
     },
-    // Costo 2 (#2373): accende microfono e telecamera, ma lo schermo lo sceglie l'utente, l'indicatore si vede e niente
-    // esce dal computer; da un compito che ha letto fuori chiede. Fermarla non costa: si decide dopo cosa tenere.
+    // Costo 1 (#2373): la conferma è la scelta dello schermo, che fa sempre l'utente prima che parta qualunque traccia;
+    // poi l'indicatore si vede, i file restano sul computer e «Scarta» li toglie. Fermarla non costa: si decide dopo.
     REGISTRA_SCHERMO: {
-      costo: (a) => (a && a.ferma === true ? 0 : 2),
+      costo: (a) => (a && a.ferma === true ? 0 : 1),
       campo: null,
       describe: (a) => (a && a.ferma === true ? 'Fermare la registrazione dello schermo' : 'Registrare schermo, microfono e telecamera'),
     },
