@@ -1577,8 +1577,12 @@
       // Toglie un freno solo se le impostazioni di serie ne allentano uno (`_ripristino.allenta`, scritto dal main, #1840).
       difesa: (a) => pulsante(a) === 'ripristina_tutto' && frasiRipristino(a).length > 0
         && !(a && a._ripristino && a._ripristino.livello === 1) && !(a && a._ripristino && a._ripristino.allenta === false),
-      dove: (a) => (pulsante(a) === 'ripristina_tutto'
-        ? 'Le impostazioni di serie l\'utente le rimette a mano in Preferenze (filo://preferences/preferences.html), sezione «Ripristina tutto».' : ''),
+      dove: (a) => {
+        const p = pulsante(a);
+        if (p === 'ripristina_tutto') return 'Le impostazioni di serie l\'utente le rimette a mano in Preferenze (filo://preferences/preferences.html), sezione «Ripristina tutto».';
+        if (p === 'esporta_dati' || p === 'importa_dati') return 'Esportare e importare i dati l\'utente lo fa a mano nella pagina Sicurezza (filo://security/security.html), coi pulsanti «Esporta» e «Importa».';
+        return '';
+      },
       // Tutte insieme non si rimettono senza un clic, a nessun livello: un «rimetti com'era» capito male le perderebbe.
       perimetro: (a) => !(pulsante(a) === 'ripristina_tutto' && frasiRipristino(a).length > 0),
       perchePerimetro: 'Rimettere tutte le impostazioni di serie te lo chiedo sempre prima.',
