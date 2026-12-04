@@ -475,7 +475,7 @@ test('una fila lunga di parentesi aperte non ferma Filo, da nessuna porta', () =
   const aperte = '<'.repeat(8000);
   const spezzate = `<${ZW}`.repeat(8000);
   const porte = {
-    'Aiuto con llms.txt (20 KB, il massimo che si legge)': () => PROMPTS.help({
+    'Aiuto con llms.txt (20 KB, il massimo che si legge)': () => aiuto({
       url: 'https://sito.example/', title: 'Sito', siteKnowledge: '<'.repeat(20 * 1024),
     }),
     'Aiuto con llms.txt spezzato da invisibili': () => PROMPTS.help({
