@@ -92,3 +92,20 @@ test('pagina disegnata dallo script dopo il caricamento, chiusa dopo un secondo:
   await expect.poll(async () => (await voci(app)).filter((v) => v.title === 'Ricettario').map((v) => v.snippet).join('|'),
     { timeout: 10_000 }).toContain('lievito');
 });
+
+test('app a pagina singola: navigazione interna dopo tre secondi, poi chiusa: in archivio il testo della pagina chiusa', async ({ app, shell, testServer }) => {
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ riassuntoSchede: { enabled: false } }));
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const u = testServer.html(`<!doctype html><title>Video in vetrina</title><body><main id="app"><h1>In vetrina</h1><p>Trapano, viti e tasselli.</p></main>
+    <script>window.addEventListener('load', () => setTimeout(() => { history.pushState({}, '', location.pathname + '?v=2'); document.title = 'Pizza fatta in casa'; document.getElementById('app').innerHTML = '<h1>Pizza</h1><p>Impasto con lievito madre, riposo di una notte.</p>'; }, 3000));</script></body>`, { pubblico: true });
+  await app.evaluate(async ({ BrowserWindow }, x) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    const tab = tm.openTab(x);
+    const t = typeof tab === 'object' && tab ? tab : tm.tabs.find((y) => y.id === tab);
+    await new Promise((ok) => t.view.webContents.once('did-finish-load', ok));
+    await new Promise((ok) => setTimeout(ok, 4000));
+    tm.closeTab(t.id, { via: 'prova' });
+  }, u);
+  await expect.poll(async () => (await voci(app)).filter((v) => v.title === 'Pizza fatta in casa').map((v) => v.snippet).join('|'),
+    { timeout: 10_000 }).toContain('lievito');
+});
