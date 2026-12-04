@@ -335,11 +335,13 @@ const safebrowseMethods = {
     try { p = globalThis.SN_SAFEBROWSE.dopoIlClic(a.url, { incognito: !!this.incognito }); } catch (_) { p = null; }
     if (!p) return;
     const attesa = Promise.resolve(p).catch(() => {}).then(() => {
-      if (a.prima.attesa === attesa) a.prima.attesa = null;
-      if (tab.sbAvviso !== a) return;
-      const v = this._sbVerdettoLink(tab, a.url, nome, scaricamento);
-      if (!v || grado(v.level) <= grado(a.level)) return;
-      tab.sbAvviso = { ...a, level: v.level, message: v.message || null, diPagina: !!v.diPagina, segnali: segnaliDi(v), prima: { apri: a.prima.apri, n: ++avvisiDiLink } };
+      // L'avviso a schermo, se è ancora quello di questo clic (o dello stesso link chiesto di nuovo).
+      const ora = tab.sbAvviso;
+      if (!ora || !ora.prima || ora.prima.attesa !== attesa) return;
+      ora.prima.attesa = null;
+      const v = this._sbVerdettoLink(tab, ora.url, nome, scaricamento);
+      if (!v || grado(v.level) <= grado(ora.level)) return;
+      tab.sbAvviso = { ...ora, level: v.level, message: v.message || null, diPagina: !!v.diPagina, segnali: segnaliDi(v), prima: { apri: ora.prima.apri, n: ++avvisiDiLink } };
       if (tab.id === this.activeId) this.layout();
     });
     a.prima.attesa = attesa;
