@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/codaAdattiva.js');
-const { creaIndice } = require('../../src/main/services/indiceArchivio.js');
+const { creaIndice, motivoFermo, tipoErrore } = require('../../src/main/services/indiceArchivio.js');
 
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 async function finché(cond, ms = 5000) {
