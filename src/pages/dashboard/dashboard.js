@@ -1431,7 +1431,10 @@
       // storico, così un «Riprova» riparte sapendo che quel timer c'è già
       // invece di avviarne un secondo.
       if (rispostaPrima || (Array.isArray(r?.actions) && r.actions.length)) {
-        threadHistory.push({ role: 'filo', text: rispostaPrima, actions: Array.isArray(r?.actions) ? r.actions : [], interrotto: true });
+        threadHistory.push({
+          role: 'filo', text: rispostaPrima, actions: Array.isArray(r?.actions) ? r.actions : [], interrotto: true,
+          ...(Array.isArray(r?.linkDaConfermare) && r.linkDaConfermare.length ? { linkDaConfermare: r.linkDaConfermare } : {}),
+        });
       }
       // Un turno fallito non lascia a schermo il testo parziale del tentativo.
       if (streamBubble) { streamBubble.remove(); streamBubble = null; }
@@ -2100,6 +2103,7 @@
   function chiudiTurnoFermato(r, { entry, host, nota, parziale }, { pending, shown, chat = '' }) {
     const azioni = Array.isArray(r?.actions) ? r.actions : [];
     entry.actions = azioni;
+    if (Array.isArray(r?.linkDaConfermare) && r.linkDaConfermare.length) entry.linkDaConfermare = r.linkDaConfermare;
     // La risposta era già finita quando è arrivato lo stop: c'è, e lo schermo non dice il contrario.
     if (r?.ok && !r.stopped && String(r.text || '').trim()) {
       entry.text = r.text;

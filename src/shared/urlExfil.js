@@ -312,13 +312,26 @@
   const PRIMA_DEL_CIVICO = /^(?:n|nr|no|num|civico|#)\.?$/;
   const soloAlnum = (s) => String(s || '').replace(/[^a-z0-9]+/g, '');
 
+  // Le parole del nome che in un indirizzo scritto altrove si omettono o cambiano: articoli, preposizioni, numeri romani.
+  const FUORI_DAL_NOME = /^(?:di|da|de|del|dei|degli|della|delle|dello|dal|la|le|lo|il|gli|of|the|[ivxlc]+)$/;
+  const MIN_NOME = 4;
   // «via Garibaldi 12» → «garibaldi12», «10 Downing Street» → «10downing»: la via accanto al civico, come esce in un URL.
-  function indirizziNelTesto(testo) {
+  // `nomi`: la parola più lunga del nome col civico, che un URL può portare in qualunque ordine e campo (#868.13).
+  function indirizziNelTesto(testo, nomi = null) {
     const out = new Set();
     const parole = testo.split(/\s+/).filter(Boolean);
     const civico = (w) => {
       const m = w.replace(/^(?:n|nr|no|num)\.?(?=\d)/, '').match(CIVICO);
       return m ? m[1] + (m[2] || '') : '';
+    };
+    const nome = (da, a, n) => {
+      if (!nomi) return;
+      let lunga = '';
+      for (let x = da; x < a; x++) {
+        const w = soloAlnum(parole[x]);
+        if (w.length > lunga.length && !FUORI_DAL_NOME.test(w) && !PRIMA_DEL_CIVICO.test(parole[x])) lunga = w;
+      }
+      if (lunga.length >= MIN_NOME) nomi.push({ nome: lunga, civico: n.replace(/\D+/g, '') });
     };
     for (let i = 0; i < parole.length; i++) {
       if (!TIPI_VIA.has(parole[i].replace(/[.,;:]+$/, '').replace(/\./g, ''))) continue;
@@ -329,6 +342,7 @@
         while (k > i && PRIMA_DEL_CIVICO.test(parole[k])) k--;
         const t = k > i ? soloAlnum(parole[k]) + n : '';
         if (t.length >= MIN_TOKEN) out.add(t);
+        nome(i + 1, k + 1, n);
         break;
       }
       for (let j = i - 1; j >= Math.max(0, i - 4); j--) {
@@ -336,16 +350,23 @@
         if (!n) continue;
         const t = n + soloAlnum(parole[j + 1]);
         if (t.length >= MIN_TOKEN) out.add(t);
+        nome(j + 1, i, n);
         break;
       }
     }
     return out;
   }
 
+  // Nome e civico tutti e due in ciò che esce, separati da qualunque cosa: un «12» o un «garibaldi» da soli no.
+  function indirizzoFuori({ nome, civico }, esposto, testoFuori) {
+    if (!civico || !esposto.includes(nome)) return false;
+    return new RegExp(`(?<![0-9])${civico}(?![0-9])`).test(testoFuori);
+  }
+
   // I dati che si riconoscono da soli: email, parole con una cifra (codici, CAP, targhe), indirizzi di casa. Le email
   // si cercano parola per parola: su un testo incollato lunghissimo la regex sull'intero sarebbe quadratica.
   const EMAIL = /^[^a-z0-9]*([a-z0-9._%+-]+)@[a-z0-9.-]+\.[a-z]{2,}/;
-  function datiScritti(testo) {
+  function datiScritti(testo, nomi = null) {
     const out = new Set();
     for (const w of testo.split(/\s+/)) {
       const m = w.length <= 320 && w.includes('@') ? w.match(EMAIL) : null;
@@ -355,7 +376,7 @@
       if (local.length >= MIN_TOKEN) out.add(local);
     }
     for (const w of testo.split(/[^a-z0-9]+/)) if (w.length >= MIN_TOKEN && /\d/.test(w)) out.add(w);
-    for (const t of indirizziNelTesto(testo)) out.add(t);
+    for (const t of indirizziNelTesto(testo, nomi)) out.add(t);
     return out;
   }
 
@@ -560,7 +581,19 @@
     // Al contrario esce uguale: chi riceve lo rigira.
     const rovescia = (s) => [...s].reverse().join('');
     const esposti = [esposto, rovescia(esposto)];
-    for (const t of datiScritti(testo)) if (esposti.some((e) => e.includes(t)) && !suo(t)) return { reason };
+    const nomi = [];
+    for (const t of datiScritti(testo, nomi)) if (esposti.some((e) => e.includes(t)) && !suo(t)) return { reason };
+    if (nomi.length) {
+      const testoFuori = fuori.forme.join(' ').toLowerCase();
+      const dettoAdesso = (x) => indirizzoFuori(x, dAlnum, d);
+      const visti = new Set();
+      for (const x of nomi) {
+        const k = `${x.nome} ${x.civico}`;
+        if (visti.has(k)) continue;
+        visti.add(k);
+        if (indirizzoFuori(x, esposto, testoFuori) && !dettoAdesso(x)) return { reason };
+      }
+    }
     const detti = segretiDetti(testo);
     if (detti.length) {
       const nellaDomanda = d.trim() ? formeDi(d) : null;

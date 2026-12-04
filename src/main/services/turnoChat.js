@@ -696,7 +696,13 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // La risposta scorre in diretta: alla scheda arrivano i delta, o il reset dopo un ripiego.
   // Coi cambi di riserva la scheda, che risolve i marker mentre il testo scorre, mette la stessa nota del main (#1260).
   let cambiStimati = false;
-  const onText = canPush ? (payload) => push('filo:answer', cambiStimati ? { ...payload, cambiStimati } : payload) : null;
+  // Quello che il giro in corso ha già mostrato: fermato a metà, resta nella bolla e quindi nell'archivio (#868.13).
+  let scrittoNelGiro = '';
+  const onText = canPush ? (payload) => {
+    if (payload && payload.reset) scrittoNelGiro = '';
+    else if (payload && typeof payload.delta === 'string') scrittoNelGiro += payload.delta;
+    push('filo:answer', cambiStimati ? { ...payload, cambiStimati } : payload);
+  } : null;
   // Il nome dell'azione arriva prima degli argomenti: la scheda dice subito «Cerco sul web…».
   const onToolCall = canPush
     ? (c) => push('filo:action', { kind: 'start', type: String(c.name || '').toUpperCase(), callId: c.id || '' })
@@ -886,6 +892,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       testiDeiSeguiti.push(s.testo);
       threadMessages.push({ role: 'user', content: `${s.testo}\n\n${NOTA_SEGUITO}` });
       paroleUtente = `${paroleUtente}\n${s.testo}`;
+      // Un indirizzo scritto nel seguito l'ha dato l'utente: la lettura e il collegamento della risposta non chiedono (#1296.2).
+      PageRead.annotaLink(provenienza, s.testo);
       richiesta = `${richiesta}\n${s.testo}`;
       domandaDiAdesso = domandaDiAdesso ? `${domandaDiAdesso}\n${s.testo}` : s.testo;
       push('filo:action', { kind: 'seguito', id: s.id });
@@ -1101,24 +1109,41 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     nascostiDellaChat = nascostiDi(filo);
     return true;
   };
+  // Il punto per cui passa ogni testo di risposta che resta in chat o va in archivio: finita, fermata, fallita (#868.6,
+  // #868.13). I collegamenti che il modello non avrebbe aperto senza un OK lo chiedono al clic; senza giudizio, tutti (#1505).
+  const giudicaCollegamenti = async (testo, fontiDelTesto = []) => {
+    try {
+      const linkDaConfermare = await linkCheChiedonoOk(testo, {
+        sender, contesto: azioniViste, provenienza, fontiLette, parole: paroleUtente, domanda: domandaDiAdesso, richiesta,
+        indirizzi: [...renderedActions.flatMap((a) => (a ? [a.url, a.percorso, a.path, a.link, a.href] : [])), ...fontiDelTesto.map((f) => f && f.url)],
+      });
+      return linkDaConfermare.length ? { linkDaConfermare } : {};
+    } catch (e) {
+      console.warn('[Filo] collegamenti della risposta non controllati', e?.message || e);
+      return { senzaVerdetto: true };
+    }
+  };
   // Turno finito prima del suo ultimo giro (fermato, o un guasto): nell'archivio restano le azioni successe davvero e la
-  // parte di risposta già scritta coi bottoni, come nella bolla. Riaperta, la chat racconta lo stesso.
-  const archiviaGiaFatto = async () => {
+  // parte di risposta già scritta coi bottoni, come nella bolla. Riaperta, la chat racconta lo stesso. `conIlGiro`:
+  // fermato, nella bolla resta anche il pezzo del giro interrotto; fallito, la scheda lo toglie.
+  const archiviaGiaFatto = async ({ conIlGiro = false } = {}) => {
     const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
+    const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati }) : scrittoNelGiro).trim() : '';
     // Anche la parte già scritta porta le sue fonti e immagini controllate, mai i marcatori grezzi (#2383, #2272).
-    const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(unisciTesti(risposta), renderedActions);
+    const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(unisciTesti(aMeta ? [...risposta, aMeta] : risposta), renderedActions);
     const giaScritta = citate.text;
-    if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return;
+    const verdetti = await giudicaCollegamenti(giaScritta, citate.fonti);
+    if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return verdetti;
     const cambi = successe.flatMap((x) => (x && Array.isArray(x._cambi) ? x._cambi.map((c) => c.id) : []));
     const classeLetta = await classeLettaDelCompito(sender, { contesto: azioniViste, fontiLette });
-    // La parte già scritta non è passata dal giudizio dei collegamenti: riaperta, i suoi chiedono l'OK (#1505).
     const dopo = await appendToChatArchive(chatId, {
-      role: 'filo', text: giaScritta, actions: successe, esiti: renderedActions, classeLetta, senzaVerdetto: true, ...(cambi.length ? { cambi } : {}),
+      role: 'filo', text: giaScritta, actions: successe, esiti: renderedActions, classeLetta, ...verdetti, ...(cambi.length ? { cambi } : {}),
       ...(citate.fonti.length ? { fonti: citate.fonti } : {}),
       ...(citate.immagini.length ? { immagini: citate.immagini } : {}),
     }, { onboarding: onbActive });
     const ultimo = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
     if (ultimo && ultimo.role === 'filo') ContestoFilo.ricordaEsiti(chatId, ultimo.ts, { azioni: successe });
+    return verdetti;
   };
   let fermato = false;
   // Il turno com'è andato, da rimandare uguale ai turni dopo (contestoFilo.ricordaGiro): l'ultimo giro che chiude da sé
@@ -1149,8 +1174,11 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         onReasoning, onText, onToolCall, tools, signal: turno.ctrl.signal, tempiPrima,
       });
       const KW = global.SN_WALLET_MAIN;
+      scrittoNelGiro = '';
       try {
         r = await (KW && KW.conRipiegoDetto ? KW.conRipiegoDetto(giro) : giro());
+        // Finito il giro, il suo testo è risposta o nota di lavoro: lo tiene `risposta` o `notes`.
+        scrittoNelGiro = '';
       } catch (e) {
         if (turno.fermato) { fermato = true; break; }
         if (await senzaFotoDopoRifiuto(e)) { conto.recupero('senza_foto'); round--; continue; }
@@ -1356,7 +1384,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     try { e.filoActions = renderedActions; } catch (_) {}
     // La risposta scritta coi bottoni era già arrivata: un giro dopo che fallisce non la toglie dalla chat (#1167).
     if (unisciTesti(risposta)) {
-      try { await archiviaGiaFatto(); } catch (err) { console.warn('[Filo] archivio della risposta prima del guasto:', err?.message || err); }
+      try {
+        const v = await archiviaGiaFatto();
+        if (v && v.linkDaConfermare) e.linkDaConfermare = v.linkDaConfermare;
+      } catch (err) { console.warn('[Filo] archivio della risposta prima del guasto:', err?.message || err); }
     }
     throw e;
   } finally {
@@ -1386,11 +1417,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Già scritto al clic (segnaStopAccoglienza); riscritto qui per uno stop che il turno ha visto da sé.
     if (onbActive) await saveOnboarding(Onboarding.segnaFermato(await FiloMem.getOnboarding()));
     if (onbActive && !internal) releaseOnboardingResume();
-    await archiviaGiaFatto();
+    const verdettiFermata = await archiviaGiaFatto({ conIlGiro: true });
     volo.esito = 'fermato';
     return {
       text: '', actions: renderedActions, stopped: true, notes, reasoningDetails: [], costEur,
       model: r && r.model, provider: r && r.provider, seguitiLetti,
+      ...(verdettiFermata && verdettiFermata.linkDaConfermare ? { linkDaConfermare: verdettiFermata.linkDaConfermare } : {}),
     };
   }
   // #162 — quando Filo vuole solo ESEGUIRE qualcosa (es. aprire un link) non
@@ -1508,19 +1540,9 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // I segreti letti da fuori che la risposta ripete, con la loro fonte: restano con la frase (#810).
   let lettiRisposta = [];
   try { lettiRisposta = globalThis.SN_URL_EXFIL.lettiNelTesto(textReply, SegretiLetti.tutti()); } catch (_) {}
-  // I collegamenti della risposta che il modello non avrebbe potuto aprire senza un OK lo chiedono anche al clic (#868.6).
-  let linkDaConfermare = [];
-  // Senza giudizio i collegamenti della frase restano senza verdetto anche riaperta: al clic chiedono l'OK (#1505).
-  let senzaVerdetto = false;
-  try {
-    linkDaConfermare = await linkCheChiedonoOk(textReply, {
-      sender, contesto: azioniViste, provenienza, fontiLette, parole: paroleUtente, domanda: domandaDiAdesso, richiesta,
-      indirizzi: [...renderedActions.flatMap((a) => (a ? [a.url, a.percorso, a.path, a.link, a.href] : [])), ...fonti.map((f) => f.url)],
-    });
-  } catch (e) {
-    senzaVerdetto = true;
-    console.warn('[Filo] collegamenti della risposta non controllati', e?.message || e);
-  }
+  const verdetti = await giudicaCollegamenti(textReply, fonti);
+  const linkDaConfermare = verdetti.linkDaConfermare || [];
+  const senzaVerdetto = !!verdetti.senzaVerdetto;
   // #525 — la risposta di Filo raggiunge l'archivio insieme al messaggio che
   // l'ha provocata. `onbActive` marca la chat dell'intervista di benvenuto:
   // quella è SEMPRE una conversazione, qualunque cosa dica il classificatore.
