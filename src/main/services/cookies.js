@@ -306,18 +306,12 @@ function applyTrackerBlocking(ses, enabled) {
   state.enabled = !!enabled;
 }
 
-// Finestra incognito e scheda col proxy hanno una sessione loro: senza, lì la pubblicità passava intera (#576).
-// Accende solo le liste della pubblicità; il blocco tracker resta com'era.
-function coverAdblock(ses) {
-  const state = ensureRequestHook(ses);
-  if (state) state.filtri = true;
-}
-
 const { registerFiloProtocolForSession } = require('../protocol');
 
 const siteSessions = new Map(); // partition name → session
 
-function ensureSiteSession(partition, { gpc } = {}) {
+// Le protezioni le riceve alla nascita (proteggi), qualunque sia la strada che la crea.
+function ensureSiteSession(partition) {
   let ses = siteSessions.get(partition);
   if (!ses) {
     ses = session.fromPartition(partition);
