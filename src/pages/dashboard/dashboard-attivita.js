@@ -682,6 +682,7 @@
     NON_TENERE_APERTA: () => 'tolto un sito da tenere aperto',
     STILE_PAGINA: () => 'cambiato l\'aspetto della pagina',
     RIPRISTINA_STILE_PAGINA: () => 'rimesso la pagina com\'era',
+    DIMENTICA_SITO: () => 'dimenticato un sito',
     COMANDO_FINESTRA: () => 'azionato un comando della finestra',
     ACCOUNT: () => 'sistemato l\'accesso',
     SPOSTA_ICONA: () => 'spostato un\'icona',
