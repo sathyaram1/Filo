@@ -613,6 +613,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna } = {}) {
       // securityOrigin lo porta solo l'elenco dei dispositivi, ed è il frame che lo legge: requestingUrl lì è la pagina.
       const chi = origineDi(wc, d.securityOrigin || d.requestingUrl || requestingOrigin);
       if (chi.filo) return true;
+      if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) return false;
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details, requestingOrigin)) return false;
       const origine = chi.origine;
       if (!origine) return false;
