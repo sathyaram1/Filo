@@ -159,10 +159,14 @@
     return ENTRIES.filter((e) => e.from === 'user' && e.ref).map((e) => e.ref);
   }
 
-  // Le funzioni di un'app nascosta a chi usa Filo. `aperte` è { mazzi: bool, … } (pagina: IN_PAUSA_STATO; main:
-  // inPausa.aperti()); un cancello che non si conosce ancora non nasconde niente.
+  // Le funzioni di un'app nascosta a chi usa Filo. `aperte` è { mazzi: bool, … }; senza, vale SN_APP_APERTE, che
+  // riempiono il main (inPausa.js) e la pagina Modelli (IN_PAUSA_STATO). Un cancello non ancora letto non nasconde niente.
   function funzioniNascoste(aperte) {
-    const a = aperte && typeof aperte === 'object' ? aperte : {};
+    let a = aperte;
+    if (a === undefined) {
+      try { a = typeof global.SN_APP_APERTE === 'function' ? global.SN_APP_APERTE() : global.SN_APP_APERTE; } catch (_) { a = null; }
+    }
+    a = a && typeof a === 'object' ? a : {};
     return new Set(ENTRIES.filter((e) => e.from === 'user' && e.ref && e.cancello && a[e.cancello] === false).map((e) => e.ref));
   }
 
