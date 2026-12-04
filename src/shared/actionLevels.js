@@ -1604,6 +1604,8 @@
         if (p === 'rifai_intervista') {
           return 'Ricominciare l\'intervista di benvenuto in una home nuova. Quella di prima resta da rileggere in Preferenze.';
         }
+        if (p === 'esporta_dati') return 'Esportare tutti i tuoi dati in un file .zip: scegli tu dove salvarlo. Le chiavi API restano fuori.';
+        if (p === 'importa_dati') return 'Aprire la scelta del file da importare: prima di scrivere ti mostro cosa contiene e aspetto il tuo sì.';
         if (p === 'ripristina_tutto') {
           const f = frasiRipristino(a);
           if (!f.length) return 'Riportare le impostazioni ai valori di serie: lo sono già tutte';
