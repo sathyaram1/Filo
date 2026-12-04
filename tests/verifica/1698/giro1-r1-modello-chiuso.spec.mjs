@@ -18,7 +18,7 @@ test('r1 coi crediti di Filo un modello chiuso per la chat è respinto o l’OK 
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const chat = await homeDi(app);
   await app.evaluate(async () => {
-    await globalThis.SN_STORAGE.updateSettings({ useDefaultModels: true, modelliScelti: {} });
+    await globalThis.SN_STORAGE.updateSettings({ useDefaultModels: true, apiKeys: { openrouter: 'k-test' }, modelliScelti: {} });
     globalThis.SN_WALLET_MAIN.keySource = async () => 'personal';
     globalThis.__esiti = [];
     let n = 0;
