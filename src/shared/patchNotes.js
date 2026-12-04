@@ -19,8 +19,6 @@
       ],
       fixes: [
         { testo: 'Avvisi sui siti più precisi: niente falsi «Dati in chiaro» o «programma travestito», e un file travestito da un sito appena nato chiede «confermo».', segnalazione: [814, 1308] },
-      ],
-      fixes: [
         { testo: 'Tasto destro, Alt+E e traduzione funzionano anche nei riquadri che una pagina tocca mentre caricano, e una finestra Picture-in-Picture aperta da un sito non può più far chiudere la scheda.', segnalazione: [1438, 1560, 1057] },
       ],
     },
