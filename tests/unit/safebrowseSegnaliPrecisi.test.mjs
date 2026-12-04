@@ -83,7 +83,7 @@ test('chiuso «Scaricamento partito da solo», il file travestito offerto dopo a
   assert.match(tab.sbAvviso.message.body, /«fattura\.pdf\.exe», che sembra un documento ma è un programma/);
 
   const b = scheda({ incognito: true });
-  const ospitata = 'https://utente-qualunque.github.io/pagina/';
+  const ospitata = 'https://sites.google.com/view/pagina-prova/';
   const sus = { llm: { suspicious: true, reason: null } };
   assert.equal(b.mostra(ospitata, {}, sus), 'Pagina pubblicata da un utente');
   b.s._sbScelta(b.tab, 'continua');
