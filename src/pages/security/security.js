@@ -40,6 +40,10 @@
     $('sec-block-popups-desc').textContent = I18n.t('options_security_block_popups_desc');
     $('sec-adblock-label').textContent = I18n.t('options_security_adblock');
     $('sec-adblock-desc').textContent = I18n.t('options_security_adblock_desc');
+    for (const e of ECCEZIONI) {
+      $(`${e.id}-title`).textContent = I18n.t(`${e.chiave}_title`);
+      $(`${e.id}-desc`).textContent = I18n.t(`${e.chiave}_desc`);
+    }
     $('sec-ytads-label').textContent = I18n.t('options_security_ytads');
     $('sec-ytads-desc').textContent = I18n.t('options_security_ytads_desc');
     $('sec-adskip-label').textContent = I18n.t('options_security_adskip');
