@@ -26,6 +26,10 @@
   const MAX_TESTO = 80;
   // Un elenco più lungo non è un uso realistico, e ogni categoria pesa su ogni giudizio delle pagine.
   const MAX_CATEGORIE = 40;
+  // I siti nuovi che il riconoscimento delle pagine giudica in un mese, per la stima accanto all'opzione: una ventina al
+  // giorno, perché il verdetto vale finché Filo resta aperto. Il costo di un giudizio lo dà il modello scelto.
+  const SITI_AL_MESE = 600;
+  const RISPOSTA_PAGINA = '1 s';
 
   function pulisci(testo) {
     return String(testo == null ? '' : testo).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
