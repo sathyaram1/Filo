@@ -739,6 +739,19 @@
         return cerca ? `Letto com'è impostato «${cerca.slice(0, 60)}»` : 'Lette le impostazioni';
       },
     },
+    LEGGI_MODELLI: {
+      // #1602 — il registro dei modelli che si possono usare, per proporne uno: sola lettura, niente esce.
+      costo: 0,
+      campo: null,
+      describe: (a) => {
+        const f = String((a && a.funzione) || '').replace(/\s+/g, ' ').trim();
+        return f ? ['Leggere i modelli adatti a ', cit(f.slice(0, 60))] : 'Leggere i modelli che si possono usare';
+      },
+      describeDone: (a) => {
+        const f = String((a && a.funzione) || '').replace(/\s+/g, ' ').trim();
+        return f ? `Letti i modelli adatti a «${f.slice(0, 60)}»` : 'Letti i modelli che si possono usare';
+      },
+    },
     CERCA_CHAT: {
       // #525 — Filo rilegge il filo per riprendere un discorso di ieri: sola lettura, niente esce → costo 0. Le parole
       // dell'utente e di Filo sono di classe 1; sporcano le pagine visitate, le risposte nate da testo di altri e le
