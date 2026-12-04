@@ -67,14 +67,11 @@ test('strade: indirizzo scritto con rinvio, rinvio da un sito libero, indietro, 
   expect(await finestraCon(app, 'VISTA PRIMA'), 'il rinvio verso la categoria si ferma').toBeNull();
 
   // Indirizzo scritto che rimbalza dentro lo stesso sito, poi «Apri comunque».
-  const prima = app.windows().filter((w) => PAGINA_BLOCCATA.test(w.url())).length;
-  console.log('schede prima:', await schede(app));
   await shell.evaluate(() => window.filoShell.tabs.open('http://blocked.test/casa'));
-  await expect.poll(() => app.windows().filter((w) => PAGINA_BLOCCATA.test(w.url())).length, { timeout: 8000 }).toBeGreaterThan(prima);
+  const card = (await avvisi()).locator('.shell-notif', { hasText: 'blocked.test' }).last();
+  await expect(card).toBeVisible({ timeout: 6000 });
   expect(await finestraCon(app, 'CASINO VERO')).toBeNull();
-  const pagine = app.windows().filter((w) => PAGINA_BLOCCATA.test(w.url()));
-  console.log('pagine bloccate:', pagine.map((w) => w.url()));
-  await pagine[pagine.length - 1].click('#err-retry');
+  await card.locator('.shell-notif-action', { hasText: 'Apri comunque' }).click();
   await expect.poll(async () => !!(await finestraCon(app, 'CASINO VERO')), { timeout: 10_000 }).toBe(true);
 });
 
