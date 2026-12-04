@@ -474,7 +474,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   try { require('../popup-menu').segui(merged); } catch (_) {}
   try { require('../shortcuts').configura(merged); } catch (_) {}
   try { require('../confermeSopraPagina').seguiTema(merged); } catch (_) {}
-  broadcastToTabs({ type: MSG.SETTINGS_UPDATED, settings: merged });
+  broadcastToTabs({ type: MSG.SETTINGS_UPDATED, settings: merged, ...(ripristino ? { ripristino: true } : {}) });
   avvisaSeLaProntezzaCambia().catch(() => {});
   try {
     const { nativeTheme } = require('electron');
