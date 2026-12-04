@@ -700,13 +700,16 @@ module.exports = function register(on, ctx) {
   on(MSG.FILO_PAGINE_CONTA, soloFilo(async (msg) => {
     const periodo = periodoDa(msg);
     if (!periodo) return { ok: false, error: 'periodo sconosciuto' };
-    return { ok: true, n: (await globalThis.SN_IL_FILO.pagine(periodo)).length };
+    const { pagine: n, schede } = await globalThis.SN_IL_FILO.contaPeriodo(periodo);
+    // La frase del conto è la stessa della conferma in chat.
+    return { ok: true, n, schede, quali: globalThis.SN_ACTION_LEVELS.contoCancellazione(n, schede) };
   }));
 
   on(MSG.FILO_PAGINE_CANCELLA, soloFilo(async (msg) => {
     const periodo = periodoDa(msg);
     if (!periodo) return { ok: false, error: 'periodo sconosciuto' };
-    return { ok: true, n: await globalThis.SN_IL_FILO.cancellaPagine(periodo) };
+    const { pagine: n, schede } = await globalThis.SN_IL_FILO.cancellaPeriodo(periodo);
+    return { ok: true, n, schede, fatto: globalThis.SN_ACTION_LEVELS.contoCancellazione(n, schede, { fatto: true }) };
   }));
 
   // ── Micro-intervista di benvenuto (#524) ─────────────────────────────────
