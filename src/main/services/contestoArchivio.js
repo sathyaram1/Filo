@@ -61,4 +61,17 @@ function messaggiRiordino(query, items, { ora = new Date() } = {}) {
 const PAROLE_DI_TEMPO = /(?:^|[^\p{L}])(oggi|ieri|altroieri|stamattina|stamani|stasera|stanotte|stamane|settiman\p{L}*|mes[ei]|giorn[oi]|or[ae]|luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica|gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre|weekend|recent\p{L}*|ultim[eiao]|scors[aoei])(?=$|[^\p{L}])/iu;
 const parlaDiTempo = (query) => PAROLE_DI_TEMPO.test(String(query || ''));
 
-module.exports = { quando, righe, messaggiCancella, messaggiRiordino, parlaDiTempo };
+// La finestra di una richiesta che dice solo «oggi», «ieri» o «l'ultima ora» (una sola delle tre), o null: le altre
+// le risolve il modello della chat (da/a) o il giudice con le date.
+function periodoDetto(query, { ora } = {}) {
+  const t = String(query || '').toLowerCase();
+  const detti = [
+    /(?:^|[^\p{L}])oggi(?=$|[^\p{L}])/u.test(t) && 'oggi',
+    /(?:^|[^\p{L}])ieri(?=$|[^\p{L}])/u.test(t) && !/altro\s*ieri/u.test(t) && 'ieri',
+    /ultima\s+ora/u.test(t) && 'ultima_ora',
+  ].filter(Boolean);
+  if (detti.length !== 1 || !globalThis.SN_FILO_EVENTI) return null;
+  return globalThis.SN_FILO_EVENTI.periodo(detti[0], ora ? { ora } : {});
+}
+
+module.exports = { quando, righe, messaggiCancella, messaggiRiordino, parlaDiTempo, periodoDetto };
