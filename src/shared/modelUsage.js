@@ -211,6 +211,7 @@
     list,
     byArea,
     byId,
+    chiusa,
     userActions,
     ownerSlots,
     ownerActions,
