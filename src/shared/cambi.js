@@ -819,19 +819,35 @@
   }
   // Le righe dei cambi recenti, dal più vecchio al più nuovo. Il testo dentro viene anche dai nomi
   // dei timer e dai valori scritti da un modello: chi le mette nel prompt le recinta (filoState.js).
+  // Gli zoom si accumulano a decine e servono poco a rispondere (#1638): al modello va solo l'ultimo di ogni pagina, e
+  // solo se è di queste ore. Il registro li tiene tutti, e la pastiglia della bolla li annulla come sempre.
+  const ZOOM_PER_MODELLO_MS = 3 * 60 * 60 * 1000;
+  const chiaveZoom = (e) => {
+    const cambi = e && Array.isArray(e.cambi) ? e.cambi : [];
+    return cambi.length && cambi.every((c) => String(c && c.chiave || '').startsWith('zoom:')) ? cambi.map((c) => c.chiave).sort().join('\n') : '';
+  };
   function righePerModello(eventi, { adesso = Date.now(), max = 40 } = {}) {
     // Un'importazione accoda eventi vecchi: per il modello contano in ordine di tempo.
     const tempo = (e) => new Date(e && e.ts).getTime() || 0;
     const lista = (Array.isArray(eventi) ? eventi : []).slice().sort((a, b) => tempo(a) - tempo(b));
     const chiusi = annullati(lista);
-    const scelti = lista.slice(-max);
+    const zoom = new Map();
+    for (const e of lista) {
+      const k = chiaveZoom(e);
+      if (!k || !(adesso - (new Date(e.agg || e.ts).getTime() || 0) <= ZOOM_PER_MODELLO_MS)) continue;
+      zoom.set(k, { ultimo: e, n: (zoom.has(k) ? zoom.get(k).n : 0) + 1 });
+    }
+    const tenuti = lista.filter((e) => { const k = chiaveZoom(e); return !k || (zoom.has(k) && zoom.get(k).ultimo === e); });
+    const scelti = tenuti.slice(-max);
     const righe = scelti.map((e) => {
       const stato = chiusi.has(e.id) ? ` (annullato da ${chiusi.get(e.id)})` : '';
       const di = e.annulla ? ` annulla ${e.annulla}:` : '';
       const no = annullabile(e) ? '' : ' (non si annulla: il valore non è conservato)';
-      return `- [${quando(e.agg || e.ts, adesso)} · ${provenienza(e)}] ${e.id}:${di} ${frase(e, 6)}${stato}${no}`;
+      const z = zoom.get(chiaveZoom(e));
+      const altri = z && z.n > 1 ? ` (l'ultimo di ${z.n} cambi di zoom di questa pagina)` : '';
+      return `- [${quando(e.agg || e.ts, adesso)} · ${provenienza(e)}] ${e.id}:${di} ${frase(e, 6)}${stato}${no}${altri}`;
     });
-    return { righe, tolti: lista.length - scelti.length };
+    return { righe, tolti: tenuti.length - scelti.length };
   }
 
   // I cambi che combaciano con una ricerca della chat (CERCA_CHAT), dal più recente, coi tre passi delle conversazioni
