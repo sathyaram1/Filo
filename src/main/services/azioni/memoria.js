@@ -191,7 +191,7 @@ async function azioneCancellaPagine(action) {
 }
 
 // #825.1 — la stessa porta di «Svuota la cache» in Sicurezza: cookie e accessi restano.
-async function azioneSvuotaCache(action) { // eslint-disable-line no-unused-vars
+async function azioneSvuotaCache(action) {
   const ok = await require('../cacheSiti').svuota();
   return { executed: ok, kept: false, output: ok ? { svuotata: true } : { errore: 'la cache non si è svuotata del tutto' } };
 }
