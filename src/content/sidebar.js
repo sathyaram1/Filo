@@ -310,9 +310,10 @@
     try { togliRilascioScheda(); } catch (_) {}
     togliRilascioScheda = gettoni && global.SN_SCHEDA_TRASCINATA
       ? global.SN_SCHEDA_TRASCINATA.registraChat(form, (s) => !!root && !nascosto && gettoni.aggiungi(s)) : () => {};
-    // Un testo lasciato nella casella lo scrive il browser: qui si conta solo da dove veniva (#1471).
+    // Un testo lasciato nella casella lo scrive il browser: qui si conta solo da dove veniva (#1471). Le immagini le
+    // allega e le conta `allega` (#1471.2): contate anche qui sarebbero un secondo rilascio, annullato.
     ta.addEventListener('drop', (e) => {
-      if (!e.isTrusted) return;
+      if (!e.isTrusted || global.SN_TIPI_IMMAGINE?.inArrivo(e.dataTransfer)) return;
       let testo = '';
       try { testo = e.dataTransfer.getData('text/plain'); } catch (_) { testo = ''; }
       try { global.SN_POPUP?.conta?.(global.SN_GESTI?.rilascio(e.dataTransfer, 'chat_aiuto', !!testo)); } catch (_) {}
