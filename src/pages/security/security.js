@@ -1896,6 +1896,8 @@
         // Una categoria aggiunta dalla chat, o riconosciuta dal main, compare mentre la pagina è aperta.
         const cb = msg.settings.security && msg.settings.security.siteBlock;
         if (cb && catFirma(cb) !== catFirma(catSb)) { catSb = cb; renderCategorieBloccate(); }
+        // Un'eccezione data dal tasto destro o dalla chat compare mentre la pagina è aperta.
+        if (msg.settings.security) renderEccezioni(msg.settings.security, { soloCambiate: true });
       }
       const c = msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings && msg.settings.security && msg.settings.security.cookies;
       if (!c) return;
