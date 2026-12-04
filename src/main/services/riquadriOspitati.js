@@ -116,16 +116,15 @@ function installa({ ipcMain, webFrameMain }) {
   });
   ipcMain.handle(CANALI.invoca, (e, token, canale, argomenti) => {
     const f = riquadroDi(webFrameMain, e, token);
-    console.log('DBGOSP invoca', canale, !!f, typeof (ipcMain._invokeHandlers && ipcMain._invokeHandlers.get(canale)), JSON.stringify(argomenti).slice(0, 200), String(ipcMain._invokeHandlers.get(canale)).replace(/\s+/g, ' ').slice(0, 400));
     if (!f) throw new Error('riquadro non trovato');
     const gestore = ipcMain._invokeHandlers && ipcMain._invokeHandlers.get(canale);
     if (typeof gestore !== 'function') throw new Error(`No handler registered for '${canale}'`);
-    // Electron tiene il gestore avvolto: risponde con `_reply` o `_throw` dell'evento.
+    // Il gestore è quello registrato; se una versione di Electron lo tiene avvolto, risponde con `_reply` o `_throw`.
     return new Promise((ok, ko) => {
       const ev = eventoDel(e, f);
       ev._reply = ok;
       ev._throw = ko;
-      Promise.resolve().then(() => gestore(ev, ...(Array.isArray(argomenti) ? argomenti : []))).catch(ko);
+      Promise.resolve().then(() => gestore(ev, ...(Array.isArray(argomenti) ? argomenti : []))).then(ok, ko);
     });
   });
 }
