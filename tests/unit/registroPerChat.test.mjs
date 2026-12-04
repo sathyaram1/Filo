@@ -53,7 +53,7 @@ test('#1602: «cambia il modello del deck builder con haiku» scrive tutte le fu
   } });
   assert.equal(conPredefiniti.costo, 2, 'cambiare il modello chiede conferma');
   assert.deepEqual(conPredefiniti.modelloFunzione.actions.length, 4);
-  assert.match(conPredefiniti.label, /^Modello per «Mazzi \(/);
+  assert.match(conPredefiniti.label, /^Modello per «Mazzi: chat di ricerca carte, parere su una carta, etichette automatiche, filtro dei risultati di ricerca» → haiku$/);
   const senza = P.buildPreferencePartial('modello_funzione', 'correttore: deepseek, gemma', { attuali: { useDefaultModels: false } });
   assert.deepEqual(senza.partial, { models: { [A.SPELLCHECK_SEMANTIC]: 'deepseek, gemma', [A.SPELLCHECK_CONTEXT]: 'deepseek, gemma' } });
   // La regola del posto è una sola: la usa anche l'avviso dei crediti.
