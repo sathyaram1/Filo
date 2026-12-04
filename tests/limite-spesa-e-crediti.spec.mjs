@@ -126,7 +126,7 @@ test('crediti riscattati, nessuna chiave: gpt-5 sulla chat non mostra «≈ N cr
       useDefaultModels: false,
       apiKeys: { openrouter: '' },
       modelRegistry: { ...T.registry, gpt: { provider: 'openrouter', model: chiuso } },
-      models: { ...T.models, [C.ACTIONS.FILO_CHAT]: 'gpt, deepseek-pro' },
+      models: { ...T.models, [C.ACTIONS.FILO_CHAT]: 'gpt, deepseek' },
     });
   }, CHIUSO);
 
