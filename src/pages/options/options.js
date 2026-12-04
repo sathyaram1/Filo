@@ -1162,14 +1162,14 @@
       // Il saldo è cambiato (una chiamata, la quota del giorno): i messaggi che bastano si ricontano.
       if (msg && msg.type === MSG.CREDITS_CHANGED) { caricaStime(); return; }
       if (!msg || msg.type !== MSG.SETTINGS_UPDATED || !msg.settings) return;
+      const toccati = window.SN_VOCI_IMPOSTAZIONI.riallineaPagina('options', msg.settings, {
+        salta: (id, percorso, el) => staUsandoAdesso(el),
+      });
       // Una funzione cambiata dalla chat, o tornata al predefinito perché il modello non c'è più.
       if (!stesseScelte(msg.settings.modelliScelti, ultimeScelte)) {
         renderScelte(msg.settings.modelliScelti || {});
         renderOpenWeightsImpact();
       }
-      const toccati = window.SN_VOCI_IMPOSTAZIONI.riallineaPagina('options', msg.settings, {
-        salta: (id, percorso, el) => staUsandoAdesso(el),
-      });
       if (toccati.includes('useDefaultModels')) applyDefaultModelsVisibility();
       mostraChiavePropria(msg.settings);
       if (toccati.length) renderOpenWeightsImpact();
