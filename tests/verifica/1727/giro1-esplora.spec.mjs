@@ -70,7 +70,13 @@ for (const [nome, pubblicoRiquadro] of [['di un altro sito', true], ['dello stes
     await page.mouse.click(PUNTO_RIQUADRO.x, PUNTO_RIQUADRO.y);
     await page.mouse.click(PUNTO_PAGINA.x, PUNTO_PAGINA.y);
     await page.mouse.click(PUNTO_RIQUADRO.x, PUNTO_RIQUADRO.y, { clickCount: 3 });
-    expect(await frameAttivo(app)).toBe(riq);
+    const fr = page.frames().find((x) => x.url() === riq);
+    const diag = {
+      riq: await fr.evaluate(() => String(getSelection())).catch((e) => `?${e.message}`),
+      pag: await page.evaluate(() => String(getSelection())),
+      attivo: await frameAttivo(app),
+    };
+    expect(diag.attivo, JSON.stringify(diag)).toBe(riq);
     await tasto(app, 'E');
     const f = page.frames().find((x) => x.url() === riq);
     await expect.poll(async () => (await statoDi(app, page, '.sn-popup .sn-popup-title', f).catch(() => null))?.testo, { timeout: 10_000 }).toBeTruthy();
