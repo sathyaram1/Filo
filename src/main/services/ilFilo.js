@@ -524,6 +524,10 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
         const sito = periodo.sito ? E().normaSito(periodo.sito) : '';
         return { pagine: { da: periodo.da ?? null, a: periodo.a ?? null, ...(sito ? { sito } : {}) }, url: periodo.url || null };
       });
+      // L'evento dice quello che la cancellazione ha toccato davvero: l'indirizzo, e se ha tolto anche le schede chiuse.
+      const scritte = voci.map((v) => ({
+        ...v.pagine, ...(v.url ? { url: v.url } : {}), ...(schedeChiuse ? {} : { schede: false }),
+      });
       const st = t.incognito ? incognito.stato : normale.stato;
       const prima = new Map([...st.pagine].map(([id, p]) => [id, p.url]));
       // Si dicono le pagine tolte, come la conferma: le azioni e le ricerche che se ne vanno con loro non si contano.
