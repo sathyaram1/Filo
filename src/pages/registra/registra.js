@@ -152,7 +152,7 @@
     for (const r of rec.registratori) r.start(1000);
     api.manda('registra:partita', { presenti: { schermo: true, microfono: !!mic, telecamera: !!cam } });
   }
-  window.__filoRegistra = { avvia };
+  api.on('registra:avvia', (d) => { avvia(d || {}).catch((e) => api.manda('registra:fallita', { motivo: motivo(e) })); });
 
   async function fermaTutto() {
     for (const r of rec.registratori) { try { if (r.state !== 'inactive') r.stop(); } catch (_) {} }
