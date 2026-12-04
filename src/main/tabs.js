@@ -2046,12 +2046,11 @@ class TabManager {
     const partition = `proxy:${tab.id}`;
     // Sessione effimera (niente 'persist:'). setProxy va ATTESO prima di creare
     // la vista, o le prime richieste partono dirette.
-    const ses = session.fromPartition(partition);
+    // Le protezioni le dà il punto di nascita; da una finestra incognito segue le impostazioni dell'incognito.
+    const crea = () => session.fromPartition(partition);
+    const ses = this.incognito ? Sessioni.diIncognito(crea) : crea();
     // Senza filo:// qui la pagina d'errore non si carica e un proxy muto lascia la scheda vuota.
     if (!ses.protocol.isProtocolHandled('filo')) registerFiloProtocolForSession(ses);
-    // Anche qui il testo scritto risulta partito quando esce verso il sito (#824).
-    Cookies.ensureRequestHook(ses);
-    try { Cookies.coverAdblock(ses); } catch (_) {}
     try {
       await ses.setProxy({
         proxyRules: resolved.proxyRules,
