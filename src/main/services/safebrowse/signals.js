@@ -163,9 +163,14 @@ function nomiNelPercorso(percorso) {
   return p.split(/[?#&]/).map((x) => x.split(/[/=]/).pop() || '');
 }
 
+// Un nome nell'indirizzo che fa scendere un programma travestito: `scarica` se lo scaricamento è già partito.
+function travestitoNellIndirizzo(nome, scarica) {
+  return doppiaEstensione(nome) && (scarica || !MOSTRATI_COME_TESTO.has(ESE.estensione(nome)));
+}
+
 // Calcola i segnali deterministici locali. `norm` = output di normalize(). `ctx` = indizi della pagina e della scheda:
 // { hasPassword, hasPayment, insecureForm, autoDownload (nome del programma partito da solo), downloadName (un file
-// che la pagina ha fatto scaricare), urlPath }.
+// che la pagina ha fatto scaricare), urlPath, scaricamento (dall'indirizzo sta scendendo un file) }.
 function localSignals(norm, ctx = {}) {
   const out = [];
   if (!norm || !norm.ok) return out;
