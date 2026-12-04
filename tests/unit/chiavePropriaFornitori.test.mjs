@@ -162,7 +162,7 @@ test('chiave propria rifiutata: il ripiego sui crediti riparte con la lista (cha
   assert.equal(e.usage.keySource, 'personal');
   assert.deepEqual(calls.map((c) => c.key), [OWN, PERSONAL, OWN, PERSONAL, OWN, PERSONAL]);
   for (const c of calls) {
-    if (c.key === OWN) assert.equal(ignoreOf(c), null, `${c.url} con la chiave propria`);
+    if (c.key === OWN) assert.deepEqual(ignoreOf(c), INAFFIDABILI, `${c.url} con la chiave propria`);
     else assert.deepEqual(ignoreOf(c), BASE, `${c.url} coi crediti`);
   }
 });
