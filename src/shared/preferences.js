@@ -1399,6 +1399,7 @@
         const n = msDaTesto(v, 10);
         const D = doppioTocco();
         if (n == null || !D) return null;
+        if (n.rifiuto) return n;
         const [min, max] = D.SOGLIA_LIMITI;
         if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
         return { partial: { doppioTocco: { sogliaMs: n } }, label: `Doppio tocco entro → ${cifre(n)} ms` };
