@@ -587,6 +587,40 @@ test.describe('con la home pronta accesa', () => {
   });
 });
 
+// Una sessione riaperta con tre home: quelle dietro si caricano subito ma si contano solo quando passano davanti, una
+// volta ciascuna, e la home pronta mai (#1467.1).
+test('le home di una sessione riaperta rimaste dietro si contano quando la persona ci arriva', async () => {
+  test.setTimeout(120_000);
+  const userData = cartellaTemporanea('filo-contatori-home-');
+  writeFileSync(join(userData, 'storage.json'), JSON.stringify({
+    sn_open_tabs: { tabs: ['filo://newtab/', 'filo://newtab/', 'filo://newtab/'], activeIndex: 0 },
+  }));
+  const app = await electron.launch(lancio(userData, { ...OPZIONI_FIXTURE, riservaNuovaScheda: true }));
+  try {
+    const homeTotali = async () => Object.values(await misura(app, 'home')).reduce((a, n) => a + n, 0);
+    const shell = await primaFinestra(app);
+    await expect(shell.locator('.tab')).toHaveCount(3, { timeout: 20_000 });
+    // Le tre della sessione e la pronta, tutte caricate.
+    await expect.poll(() => app.evaluate(({ webContents }) => webContents.getAllWebContents()
+      .filter((w) => w.getURL().startsWith('filo://newtab') && !w.isLoading()).length), { timeout: 30_000 }).toBe(4);
+    await expect.poll(homeTotali, { timeout: 10_000 }).toBe(1);
+    await new Promise((r) => setTimeout(r, 2000));
+    expect(await homeTotali()).toBe(1);
+
+    await shell.locator('.tab').nth(1).click();
+    await expect.poll(homeTotali, { timeout: 8_000 }).toBe(2);
+    await shell.locator('.tab').nth(2).click();
+    await expect.poll(homeTotali, { timeout: 8_000 }).toBe(3);
+    // Tornare su una già vista non è una home nuova.
+    await shell.locator('.tab').nth(0).click();
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(await homeTotali()).toBe(3);
+  } finally {
+    await chiudiApp(app).catch(() => {});
+    try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+  }
+});
+
 test('la ricerca web che riempie un segnaposto del correttore si conta, col suo nome, mai la domanda', async ({ app }) => {
   await app.evaluate(() => {
     const vero = globalThis.fetch;
