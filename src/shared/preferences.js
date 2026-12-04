@@ -1600,7 +1600,8 @@
       costo: 1,
       build(v) {
         const R = testoCampi();
-        const g = parseInt(String(v).replace(/[^\d]/g, ''), 10);
+        const g = durataDetta(v, 'g');
+        if (g && g.rifiuto) return g;
         if (!R.GIORNI.includes(g)) return { rifiuto: `Il testo dei campi può restare ${R.GIORNI.join(', ')} giorni: scegline uno.` };
         return { partial: { testoDeiCampi: { giorni: g } }, label: `Il testo dei campi resta → ${g === 1 ? '1 giorno' : `${g} giorni`}` };
       },
