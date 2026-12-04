@@ -54,25 +54,27 @@ const CODICE_RIQUADRO = `(async () => {
 })()`;
 
 const safebrowseMethods = {
+  // Per dominio, i segnali degli avvisi confermati con «confermo» (sbBypass) e chiusi con «Continua» (sbDismissed).
   _sbState(tab) {
-    if (!tab.sbBypass) tab.sbBypass = new Set();      // domini confermati su "pericoloso"
-    if (!tab.sbDismissed) tab.sbDismissed = new Set(); // banner "sospetto" già chiuso
+    if (!tab.sbBypass) tab.sbBypass = new Map();
+    if (!tab.sbDismissed) tab.sbDismissed = new Map();
     return tab;
   },
 
-  // Abbassa il verdetto a "safe" se l'utente ha già confermato l'avviso per questo dominio in questa scheda, o se si
-  // fida del sito (#967): la fiducia tace solo il «sospetto» sul sito, non quello su un file o un modulo della pagina
-  // (`diPagina`). Il sospetto taciuto resta da parte, per ridarlo se la fiducia viene tolta mentre la pagina è aperta.
+  // Abbassa il verdetto a "safe" se l'utente ha già confermato o chiuso in questa scheda un avviso dello stesso dominio coi
+  // suoi stessi segnali (un pericolo nuovo avvisa ancora, #1308), o se si fida del sito (#967): la fiducia tace solo il
+  // «sospetto» sul sito, non quello su un file o un modulo della pagina (`diPagina`). Il sospetto taciuto resta da
+  // parte, per ridarlo se la fiducia viene tolta mentre la pagina è aperta.
   _sbApplyState(tab, verdict) {
     if (!verdict || verdict.level === 'safe') return verdict;
     const reg = verdict.scope || (verdict.norm && verdict.norm.registrable);
     if (!reg) return verdict;
     this._sbState(tab);
-    if (verdict.level === 'pericoloso' && tab.sbBypass.has(reg)) {
+    if (verdict.level === 'pericoloso' && giaChiuso(tab.sbBypass, reg, verdict)) {
       return { ...verdict, level: 'safe', message: null };
     }
     const SB = globalThis.SN_SAFEBROWSE;
-    if (verdict.level === 'sospetto' && (tab.sbDismissed.has(reg) || (SB && !verdict.diPagina && SB.fidato(reg)))) {
+    if (verdict.level === 'sospetto' && (giaChiuso(tab.sbDismissed, reg, verdict) || (SB && !verdict.diPagina && SB.fidato(reg)))) {
       tab._sbTaciuto = { scope: reg, verdict: { level: 'sospetto', message: verdict.message || null } };
       return { ...verdict, level: 'safe', message: null };
     }
