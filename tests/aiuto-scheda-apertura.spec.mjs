@@ -253,8 +253,10 @@ test('A, poi un collegamento a B, poi Indietro: A riprende l\'ora in cui era arr
   const due = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
   await app.evaluate(({ BrowserWindow }, args) => {
     const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.id === args.id);
-    t._arrivo.voci.set(t._arrivo.url, args.due);
-    t._arrivo = { ...t._arrivo, dal: args.due };
+    if (t._arrivo) {
+      t._arrivo.voci.set(t._arrivo.url, args.due);
+      t._arrivo = { ...t._arrivo, dal: args.due };
+    }
     t.paginaDal = args.due;
   }, { id, due });
   await pageA2.click('#vai');
