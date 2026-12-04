@@ -17,9 +17,7 @@ for (const m of ['politicaModelli', 'constants', 'i18n', 'modelUsage', 'modelCha
 }
 const P = globalThis.SN_PREF;
 const V = globalThis.SN_VOCI_IMPOSTAZIONI;
-const U = globalThis.SN_MODEL_USAGE;
 const R = globalThis.SN_REGISTRO_PER_CHAT;
-const S = globalThis.SN_STIMA_COSTO;
 const { ACTIONS: A } = globalThis.SN_CONST;
 
 const azioniDi = (raw) => {
