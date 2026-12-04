@@ -53,6 +53,8 @@
     parola.value = '';
     avanti.textContent = pericoloso ? 'Procedi comunque' : 'Continua';
     clearTimeout(timerArma);
+    avanti.classList.remove('in-attesa');
+    avanti.removeAttribute('aria-busy');
     avanti.disabled = true;
     if (!pericoloso) timerArma = setTimeout(() => { avanti.disabled = false; }, ARMA_MS);
     carta.hidden = false;
