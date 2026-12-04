@@ -224,40 +224,52 @@ test('E1 Dati in chiaro, Continua, poi la lista nera dice pericoloso sulla pagin
   await expect.poll(async () => (await avvisiAperti(app)).filter((a) => a.level === 'pericoloso').length, { timeout: 8000 }).toBe(1);
 });
 
-test('E2 in incognito: Dati in chiaro, Continua, poi la pagina fa partire da sola un programma: il suo avviso compare', async ({ app, shell }) => {
+test('E1c controllo: la lista nera finta funziona su un sito mai chiuso', async ({ app, openTab }) => {
+  await servi(app, { 'nera-diretta.it/a': '<p>x</p>' }, { eta: { 'nera-diretta.it': 4000 } });
+  await app.evaluate(() => globalThis.__gsb.add('nera-diretta.it'));
+  await openTab('https://nera-diretta.it/a');
+  await expect.poll(async () => (await livelloSchedaDi(app, 'nera-diretta.it')).level, { timeout: 12000 }).toBe('pericoloso');
+});
+
+// La pagina fa partire da sola il programma 9 secondi dopo il caricamento: nessun clic nella pagina.
+const PROGRAMMA_DOPO = '<script>setTimeout(() => { location.href = "/aggiorna.exe"; }, 9000);</script>';
+
+async function apriIncognito(app, shell) {
   await shell.evaluate(() => window.filoShell.openIncognito());
   let id = null;
   await expect.poll(async () => { id = (await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoIncognito).map((w) => w.id)))[0] ?? null; return id; }, { timeout: 15000 }).not.toBeNull();
   const partizione = await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.fromId(i)._filoTabs.partition, id);
-  await servi(app, {
-    'incognito-banca.it/a': MODULO('http://incognito-banca.it/entra') + `<a id="dopo" href="/dopo" ${PULSANTE}>Avanti</a>`,
-    'incognito-banca.it/dopo': '<p>Dopo</p><script>setTimeout(() => { location.href = "/aggiorna.exe"; }, 400);</script>',
-  }, { eta: { 'incognito-banca.it': 4000 }, partizione });
+  return { id, partizione };
+}
+
+test('E2 in incognito: Dati in chiaro, Continua, poi la pagina fa partire da sola un programma: il suo avviso compare', async ({ app, shell }) => {
+  const { id, partizione } = await apriIncognito(app, shell);
+  await servi(app, { 'incognito-banca.it/a': MODULO('http://incognito-banca.it/entra') + PROGRAMMA_DOPO }, { eta: { 'incognito-banca.it': 4000 }, partizione });
   await app.evaluate(({ BrowserWindow }, a) => { BrowserWindow.fromId(a.id)._filoTabs.openTab(a.url); }, { id, url: 'https://incognito-banca.it/a' });
   await expect.poll(async () => (await livelloSchedaDi(app, 'incognito-banca.it')).title, { timeout: 15000 }).toBe('Dati in chiaro');
   const v = await vistaAvviso(app);
   await expect(v.locator('#avanti')).toBeEnabled({ timeout: 5000 });
   await v.locator('#avanti').click();
   await expect.poll(async () => (await avvisiAperti(app)).length, { timeout: 5000 }).toBe(0);
-  const pagina = app.windows().find((w) => { try { return w.url() === 'https://incognito-banca.it/a'; } catch (_) { return false; } });
-  if (pagina) await pagina.click('#dopo');
-  else await app.evaluate(({ BrowserWindow }, i) => { const t = BrowserWindow.fromId(i)._filoTabs; t.tabs.find((x) => x.id === t.activeId).view.webContents.executeJavaScript('document.getElementById("dopo").click()', true); }, id);
-  await expect.poll(async () => (await avvisiAperti(app)).map((a) => a.title), { timeout: 12000 }).toContain('Scaricamento partito da solo');
+  await expect.poll(async () => (await avvisiAperti(app)).map((a) => a.title), { timeout: 15000 }).toContain('Scaricamento partito da solo');
 });
 
-test('E3 fuori incognito: dopo il Continua su Dati in chiaro, un altro segnale solo sospetto dello stesso sito resta muto', async ({ app, openTab }) => {
-  await servi(app, {
-    'banca-fidata.it/a': MODULO('http://banca-fidata.it/entra') + `<a id="dopo" href="/dopo" ${PULSANTE}>Avanti</a>`,
-    'banca-fidata.it/dopo': '<p>Dopo</p><script>setTimeout(() => { location.href = "/aggiorna.exe"; }, 400);</script>',
-  }, { eta: { 'banca-fidata.it': 4000 } });
-  const p = await openTab('https://banca-fidata.it/a');
+test('E2c controllo in incognito: senza Continua prima, il programma partito da solo ha il suo avviso', async ({ app, shell }) => {
+  const { id, partizione } = await apriIncognito(app, shell);
+  await servi(app, { 'incognito-solo.it/a': '<p>x</p><script>setTimeout(() => { location.href = "/aggiorna.exe"; }, 1500);</script>' }, { eta: { 'incognito-solo.it': 4000 }, partizione });
+  await app.evaluate(({ BrowserWindow }, a) => { BrowserWindow.fromId(a.id)._filoTabs.openTab(a.url); }, { id, url: 'https://incognito-solo.it/a' });
+  await expect.poll(async () => (await avvisiAperti(app)).map((a) => a.title), { timeout: 15000 }).toContain('Scaricamento partito da solo');
+});
+
+test('E3 fuori incognito: dopo il Continua su Dati in chiaro, il programma partito da solo dopo (solo sospetto) resta muto', async ({ app, openTab }) => {
+  await servi(app, { 'banca-fidata.it/a': MODULO('http://banca-fidata.it/entra') + PROGRAMMA_DOPO }, { eta: { 'banca-fidata.it': 4000 } });
+  await openTab('https://banca-fidata.it/a');
   await expect.poll(async () => (await livelloSchedaDi(app, 'banca-fidata.it')).title, { timeout: 12000 }).toBe('Dati in chiaro');
   const v = await vistaAvviso(app);
   await expect(v.locator('#avanti')).toBeEnabled({ timeout: 5000 });
   await v.locator('#avanti').click();
   await expect.poll(async () => (await avvisiAperti(app)).length, { timeout: 5000 }).toBe(0);
-  await p.click('#dopo');
-  await fermo(5000);
+  await fermo(13000);
   expect((await avvisiAperti(app)).map((a) => a.title)).toEqual([]);
 });
 
