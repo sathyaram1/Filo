@@ -33,8 +33,9 @@ async function configura(app, { ownKey = OWN, toggle = false, pesiAperti = false
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
       theme: 'light',
     });
-  }, { k: ownKey, t: toggle });
+  }, { k: ownKey, t: toggle, ow: pesiAperti });
 }
+const solo = (lista, nome) => (lista || []).some((x) => x.toLowerCase() === nome.toLowerCase());
 
 // La chiave dei crediti di Filo nel portafoglio, dove la deposita il riscatto vero.
 async function chiaveNelPortafoglio(app, chiave) {
