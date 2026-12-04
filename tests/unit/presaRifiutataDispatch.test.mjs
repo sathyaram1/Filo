@@ -28,9 +28,10 @@ function commit(cwd, file, body) {
 
 /**
  * Il server finto: consegna il lavoro `busta` e rifiuta la presa in carico dallo stato `da`, come applyStatus.
- * `primaPagina`: la prima presa riceve la pagina del gateway (forse arrivata); `no` sostituisce il rifiuto.
+ * `primaPagina`: la prima presa riceve la pagina del gateway (forse arrivata); `no` sostituisce il rifiuto; `perso` lo
+ * porta dentro l'esito perso della stessa presa partita prima senza esito (#2810.3).
  */
-function fintoServer({ busta, da, primaPagina = false, no = null }) {
+function fintoServer({ busta, da, primaPagina = false, no = null, perso = null }) {
   const consegne = [];
   const srv = createServer((req, res) => {
     let corpo = '';
