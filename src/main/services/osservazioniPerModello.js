@@ -1772,7 +1772,11 @@ function toolResultText({ action, res, rendered }, giro = null) {
   const detail = json ? ` (${json.length > TETTO_DETTAGLIO ? `${json.slice(0, TETTO_DETTAGLIO)}… [tagliato: ${json.length} caratteri in tutto]` : json})` : '';
   // Le azioni sulla scheda web (proxy, stile della pagina) falliscono quasi
   // sempre per lo stesso motivo: non c'è una scheda web attiva.
-  const PAGE_ACTIONS = ['PROXY_TAB', 'RIMUOVI_PROXY', 'RIMUOVI_PROXY_TUTTE', 'REGOLA_PROXY_DOMINIO', 'RIMUOVI_REGOLA_PROXY', 'STILE_PAGINA', 'RIPRISTINA_STILE_PAGINA'];
+  const PAGE_ACTIONS = ['PROXY_TAB', 'RIMUOVI_PROXY', 'RIMUOVI_PROXY_TUTTE', 'REGOLA_PROXY_DOMINIO', 'RIMUOVI_REGOLA_PROXY', 'STILE_PAGINA', 'RIPRISTINA_STILE_PAGINA', 'DIMENTICA_SITO'];
+  if (type === 'DIMENTICA_SITO' && res.output && res.output.motivo) {
+    return `Sito NON dimenticato: Filo dimentica un sito solo con la privacy massima dei cookie, e non quelli dove l'accesso resta `
+      + '(per quelli c\'è «non tenere l\'accesso»). Dillo all\'utente con queste parole.';
+  }
   if (PAGE_ACTIONS.includes(type) && res.output && res.output.restyle === 'no-page') {
     return `Azione ${nome} non riuscita: non c'è una scheda web attiva su cui agire. Dillo all'utente: deve aprire (o mettere davanti) la pagina.`;
   }
