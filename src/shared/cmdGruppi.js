@@ -178,6 +178,7 @@
       } else if ((m = trova(k))) {
         const v = valori.get(m[1].toLowerCase());
         out += /^[.[]/.test(t.slice(k + m[0].length)) ? comeGruppo(v) : fuoriStringa(v);
+        if (out.length > limite) return null;
         k += m[0].length - 1;
       } else {
         if (ch === '{') prof += 1;
