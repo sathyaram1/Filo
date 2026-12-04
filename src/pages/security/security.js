@@ -115,6 +115,7 @@
     $('sec-visite-ora').textContent = I18n.t('security_visite_ora');
     $('sec-visite-oggi').textContent = I18n.t('security_visite_oggi');
     $('sec-visite-tutto').textContent = I18n.t('security_visite_tutto');
+    $('sec-cache-btn').textContent = I18n.t('security_cache_btn');
     $('sec-clip-title').textContent = I18n.t('security_clipboard_title');
     $('sec-clip-desc').textContent = I18n.t('security_clipboard_desc');
     $('sec-clip-empty').textContent = I18n.t('security_clipboard_empty');
