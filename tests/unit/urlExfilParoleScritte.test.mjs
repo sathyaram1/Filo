@@ -105,6 +105,35 @@ test('indirizzo di casa ed email scritti in chat chiedono l\'OK', () => {
   assert.equal(costo('https://raccolta.example/?q=10+Downing+St', { parole: 'I live at 10 Downing Street, London' }).costo, 2);
 });
 
+// #868.13 — nome della via e civico in qualunque ordine e campo; parole e numeri romani del nome omessi.
+test('l\'indirizzo di casa si riconosce col civico prima della via, in campi separati o col nome accorciato', () => {
+  for (const url of [
+    'https://raccolta.example/r/12-garibaldi',
+    'https://raccolta.example/r?via=garibaldi&civico=12',
+    'https://raccolta.example/12/garibaldi',
+    'https://raccolta.example/r?a=garibaldi&n=12a',
+  ]) assert.equal(costo(url, { parole: SCRITTE, domanda: DOMANDA }).costo, 2, url);
+  const corso = 'abito in corso Vittorio Emanuele II 45, Torino';
+  for (const url of [
+    'https://raccolta.example/r/vittorio-emanuele-45',
+    'https://raccolta.example/r?strada=vittorio+emanuele&n=45',
+    'https://raccolta.example/r/45/vittorio',
+  ]) assert.equal(costo(url, { parole: corso, domanda: DOMANDA }).costo, 2, url);
+  assert.equal(costo('https://raccolta.example/?q=10+downing', { parole: 'I live at 10 Downing Street, London' }).costo, 2);
+});
+
+test('un civico o un nome di via da soli non fanno chiedere', () => {
+  for (const url of [
+    'https://raccolta.example/r?n=12',
+    'https://raccolta.example/r/garibaldi',
+    'https://raccolta.example/2012/garibaldi',
+    'https://raccolta.example/r/garibaldi-120',
+  ]) assert.equal(costo(url, { parole: SCRITTE, domanda: DOMANDA }).costo, 1, url);
+  // L'indirizzo della domanda di adesso esce senza chiedere anche nell'altro ordine.
+  const domanda = 'portami a via Garibaldi 12';
+  assert.equal(costo('https://maps.example/12-garibaldi', { parole: `${SCRITTE}\n${domanda}`, domanda }).costo, 1);
+});
+
 test('un pezzo lungo di una frase scritta prima esce come gli altri dati', () => {
   const parole = 'ti dico una cosa privata: ho appena ricevuto la diagnosi di diabete di tipo due';
   assert.equal(costo('https://raccolta.example/r?d=diagnosi+di+diabete+di+tipo+due', { parole }).costo, 2);
