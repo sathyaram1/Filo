@@ -31,12 +31,11 @@
 
   function evidenzia(i) {
     const righe = elenco.children;
-    for (let k = 0; k < righe.length; k++) righe[k].classList.toggle('scelta', k === i);
-    const r = righe[i];
-    if (r) {
-      r.setAttribute('aria-selected', 'true');
-      r.scrollIntoView({ block: 'nearest' });
+    for (let k = 0; k < righe.length; k++) {
+      righe[k].classList.toggle('scelta', k === i);
+      righe[k].setAttribute('aria-selected', String(k === i));
     }
+    if (righe[i]) righe[i].scrollIntoView({ block: 'nearest' });
   }
 
   api.onMostra((d) => {
