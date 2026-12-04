@@ -30,8 +30,8 @@ test('ogni scheda porta la sua data di chiusura e il contesto porta la data di a
 
 test('anche il riordino della ricerca vede date e data di adesso', () => {
   const [, utente] = C.messaggiRiordino('treni di ieri', voci, { ora: ORA });
-  assert.match(utente.content, /Adesso: giovedì 4 dicembre 2026/);
-  assert.match(utente.content, /#1 Orari dei treni · chiusa mercoledì 3 dicembre 2026/);
+  assert.match(utente.content, /Adesso: venerdì 4 dicembre 2026/);
+  assert.match(utente.content, /#1 Orari dei treni · chiusa giovedì 3 dicembre 2026/);
 });
 
 test('«ieri» detto da solo è la finestra di ieri; una richiesta ambigua non ne ha', () => {
