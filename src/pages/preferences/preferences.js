@@ -1189,9 +1189,11 @@
     for (const k of toccati) {
       // Oltre il tetto lo stile resta nel campo e in sospeso: non parte.
       if (k === 'agentStyle' && !styleOk) continue;
-      const [a, b] = k.split('.');
-      if (b) settings[a] = { ...(settings[a] || {}), [b]: valoreDelCampo(k) };
-      else settings[a] = valoreDelCampo(k);
+      // Un percorso a più livelli (security.cookies.x) scrive solo la sua foglia: il resto del ramo resta com'è.
+      const parti = k.split('.');
+      let ramo = settings;
+      for (const p of parti.slice(0, -1)) ramo = ramo[p] = ramo[p] && typeof ramo[p] === 'object' ? ramo[p] : {};
+      ramo[parti[parti.length - 1]] = valoreDelCampo(k);
       partiti.push(k);
     }
     for (const k of partiti) toccati.delete(k);
