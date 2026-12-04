@@ -103,10 +103,10 @@ function sessioneDellaRegistrazione() {
   ses.setPermissionRequestHandler((wc, permesso, cb) => cb(mia(wc) && (permesso === 'media' || permesso === 'display-capture')));
   ses.setPermissionCheckHandler((wc, permesso) => mia(wc) && (permesso === 'media' || permesso === 'display-capture'));
   ses.setDisplayMediaRequestHandler(async (_req, cb) => {
+    // Solo lo schermo che l'utente ha scelto: col selettore di macOS questo non si chiama, e senza scelta è un no. La
+    // scelta è la conferma della registrazione (actionLevels, REGISTRA_SCHERMO).
     try {
-      let fonte = st && st.fonte;
-      // Col selettore di macOS questo non si chiama; se si chiama lo stesso, vale lo schermo intero.
-      if (!fonte && st && st.sistema) fonte = (await electron().desktopCapturer.getSources({ types: ['screen'] }))[0] || null;
+      const fonte = st && st.fonte;
       if (st) st.fonte = null;
       cb(fonte ? { video: fonte } : {});
     } catch (_) { try { cb({}); } catch (_e) {} }
