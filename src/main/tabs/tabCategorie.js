@@ -87,7 +87,7 @@ const metodi = {
     const s = wc._catSalto;
     wc._catSalto = null;
     wc._catNav = { url: details.url, delSito: !!(s && s.delSito && s.url === canonico(details.url)) };
-    if (!tab._catAdotta || tab.view.webContents !== wc) return;
+    if (!tab._catAdotta || tab.view.webContents !== wc || /^about:blank/i.test(String(details.url || ''))) return;
     tab._catAdotta = false;
     if (!tab._catCopertura && /^https?:/i.test(String(details.url || ''))) this._catCopriPrima(tab, details.url);
   },
