@@ -3177,8 +3177,11 @@ class TabManager {
     if (id && id !== this.activeId && this.tabs.some((t) => t.id === id)) {
       AzioniContate.azione('switch-tab-next-prev', () => this.activate(id), { incognito: !!this.win._filoIncognito });
     }
-    // Partito da una pagina, la tastiera torna alla scheda davanti, nuova o quella di prima.
-    if (dallaPagina) this._tastieraAllaSchedaAttiva({ ancheDallaShell: true });
+    // Partito da una pagina, la tastiera torna alla scheda davanti, nuova o quella di prima; a finestra lasciata, quando
+    // ci si torna.
+    if (!dallaPagina) return;
+    if (this.win.isFocused()) this._tastieraAllaSchedaAttiva({ ancheDallaShell: true });
+    else this.win.once('focus', () => { if (!this._giroRecenti.aperto) this._tastieraAllaSchedaAttiva({ ancheDallaShell: true }); });
   }
 
   // Una scheda chiusa durante il giro esce dall'elenco.
