@@ -181,8 +181,6 @@ test('#1276.2: «Consenti sempre su questo sito» apre la finestra e lascia apri
   await expect.poll(async () => (await impostazioni(app)).popupConsentiti, { timeout: 5000 }).toEqual(['sito.test']);
   expect(await fermati()).toBe(1);
   await tab.evaluate(() => window.apriPop());
-  await shell.waitForTimeout(2000);
-  console.log('DEBUG2', JSON.stringify(await schede(app)), await fermati());
   await expect.poll(aperte, { timeout: 6000 }).toBe(2);
   expect(await fermati()).toBe(1);
   const sec = await sicurezza(openTab);
