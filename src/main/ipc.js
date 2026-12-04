@@ -64,6 +64,11 @@ const SONDA_FP = !!process.env.FILO_USER_DATA;
 const conCanale = (cfg, href) => (cfg && cfg.level > 0
   ? { ...cfg, canale: CANALE_FP, sonda: SONDA_FP, esenti: require('./services/fingerprint').esentiNelSito(href) } : cfg);
 
+// La pagina in cima alla scheda di chi chiede: le eccezioni per sito (#1276.1) valgono per lei, riquadri compresi.
+function paginaInCima(event, ripiego) {
+  try { return (event && event.sender && event.sender.getURL()) || String(ripiego || ''); } catch (_) { return String(ripiego || ''); }
+}
+
 // Per un riquadro della stessa origine della pagina, l'indirizzo della pagina: le scelte sui permessi sono sue. '' per il
 // frame principale, null per un riquadro d'altra origine.
 function sitoDelRiquadro(event) {
