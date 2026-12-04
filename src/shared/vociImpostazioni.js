@@ -90,6 +90,7 @@
         feedbackRilettura: 'feedbackRilettura.enabled',
         traduzioneNascoste: 'traduzionePagina.nascoste',
         filoParlaDownload: 'filoParla.downloadOgniMin',
+        dimenticaSitoDopo: 'security.cookies.dimenticaDopoMin',
         descriviImmagini: 'descriviImmagini.enabled',
         contatoriAttivi: 'contatori.attivi',
         aiutoAcceso: 'featureFlags.help',
