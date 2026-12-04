@@ -2300,7 +2300,7 @@
         box.checked = true;
         const titolo = document.createElement('span');
         titolo.textContent = it.title || it.url || '(senza titolo)';
-        li.title = [it.title, it.url].filter(Boolean).join('\n');
+        li.title = [it.title, it.url, chiusaIl(it.closedAt)].filter(Boolean).join('\n');
         label.append(box, titolo);
         li.appendChild(label);
         ul.appendChild(li);
