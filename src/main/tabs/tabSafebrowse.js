@@ -357,7 +357,7 @@ const safebrowseMethods = {
       // La conferma è un clic dell'utente: il file ripartito non conta fra quelli scaricati senza clic (#2294).
       Permessi.gestoSulloStrato(wc);
       this._sbRifaiDallaPagina(tab, 'SN_RISCARICA', url, () => { try { if (!wc.isDestroyed()) wc.downloadURL(url); } catch (_) {} });
-    }, { nome });
+    }, { nome, scaricamento: true });
   },
 
   // Uno scaricamento partito senza passare di lì (uno script, un nome dato dal sito): si giudica l'indirizzo cliccato
