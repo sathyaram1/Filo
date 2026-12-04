@@ -321,6 +321,24 @@
     }
   }
 
+  // `try {…} catch [Tipo] {…} finally {…}` da `k`, dopo la parola: ogni blocco è un corpo. Indice dopo l'ultima graffa,
+  // -1 se la forma non è questa.
+  function prova(s, k, aggiungi) {
+    let blocchi = 0;
+    for (;;) {
+      k = saltaSpazi(s, k);
+      const j = s[k] === '{' ? chiusura(s, k) : -1;
+      if (j < 0) return -1;
+      aggiungi(s.slice(k + 1, j), true);
+      k = j + 1;
+      const m = /^\s*(catch(?:\s*\[[\w.]+\](?:\s*,\s*\[[\w.]+\])*)?|finally)(?=\s*\{)/i.exec(s.slice(k));
+      if (!m) return blocchi ? k : -1;
+      blocchi += 1;
+      k += m[0].length;
+      if (/^finally/i.test(m[1]) && !/^\s*\{/.test(s.slice(k))) return -1;
+    }
+  }
+
   // Un'espressione a inizio istruzione (`(gci).Count -gt 0`, `-not (Test-Path x)`):
   // apre con un gruppo, e fuori dai gruppi ammette solo operatori, proprietà,
   // numeri, stringhe e variabili. `lasciato` è il testo che non si riclassifica.
