@@ -35,6 +35,7 @@ async function statoOra(app, id) {
         let ls = null;
         // La vista che sta per essere rifatta può non rispondere più: senza tetto la lettura resta appesa (giro 3).
         try { ls = await Promise.race([wc.executeJavaScript('window.__ls || null'), new Promise((r) => setTimeout(() => r(null), 2000))]); } catch (_) {}
+        if (wc.isDestroyed()) return null;
         return { t: wc.getTitle(), ls, url: wc.getURL(), part: tab.partition || null };
       }
     }
