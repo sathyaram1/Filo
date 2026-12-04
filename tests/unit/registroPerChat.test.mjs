@@ -77,7 +77,7 @@ test('#1637.2: la lettura delle impostazioni dice il modello di ogni funzione, m
     assert.equal(riga.length, 1, `${a}: ${riga.length} righe`);
     assert.match(riga[0], new RegExp(`: ${modelli[a].split(',')[0]}`), riga[0]);
   }
-  assert.ok(testo.includes(`- modello per «${globalThis.SN_CONST.actionLabel(A.DECKS_CHAT)}»: haiku, ripiego deepseek (scelto da te sopra i Modelli predefiniti) [chiave modello_funzione`));
+  assert.ok(testo.includes('- modello per «Mazzi — ricerca carte in chat»: haiku, ripiego deepseek (scelto da te sopra i Modelli predefiniti) [chiave modello_funzione'), testo);
   // Si trova anche col nome che usa l'utente.
   const cercata = V.righePerModello({}, { cerca: 'modello della dettatura', modelli: { modelli, scelti: {}, predefiniti: false } });
   assert.ok(cercata.righe.some((r) => r.includes(`«${globalThis.SN_CONST.actionLabel(A.TRANSCRIBE_AUDIO)}»`)), cercata.righe.join('\n'));
