@@ -245,7 +245,10 @@ function buildRiquadriVuotiSource(corpi) {
       if (typeof campo(D(P, v[1]), 'set') === 'function') { dopoLaScrittura(P, v[1]); continue; }
       dopo(P, v[1], v[2] < 0 ? SE.sempre : SE.testo(v[2]), R(proprio, RISCRIVONO, [v[1]]) ? riapre : null);
     }
-    dopo(proto(w, 'Element'), 'attachShadow', function () { return false; }, function (el, radice) { ascolta(radice, su); });
+    dopo(proto(w, 'Element'), 'attachShadow', function () { return false; }, function (el, radice) {
+      ascolta(radice, su);
+      try { ombre.push(new WeakRef(radice)); } catch (e) {}
+    });
     for (i = 0; i < CORNICI.length; i++) for (var j = 0; j < GETTER_FINESTRA.length; j++) prima(proto(w, CORNICI[i]), GETTER_FINESTRA[j]);
     for (i = 0; i < CON_SVG.length; i++) prima(proto(w, CON_SVG[i]), 'getSVGDocument');
     dopo(D(w, 'open') ? w : proto(w, 'Window'), 'open', SE.sempre, function (_, r) { if (finestra(r)) applica(r); });
