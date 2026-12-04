@@ -75,7 +75,7 @@ function senderInfo(event) {
   const isShell = Boolean(finestraDellaBarra(wc));
   return {
     riserva,
-    tab: tab ? { id: tab.id, url: tab.url, title: tab.title, openedAt: tab.openedAt || null, paginaDal: tab.paginaDal || null } : null,
+    tab: tab ? { id: tab.id, url: tab.url, title: tab.title, openedAt: tab.openedAt || null, paginaDal: tab.paginaDal || null, paginaIgnota: tab.paginaIgnota === true } : null,
     url: wc.getURL(),
     isShell,
     interna: vistaInterna({ isShell, riserva, tab, segnata: wc._filoVistaInterna === true }),
