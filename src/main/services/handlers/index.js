@@ -25,6 +25,7 @@ const DOMINI = [
   () => require('./testoDeiCampi'), // #2378 — il testo scritto nei campi dei siti che non si perde
   () => require('./menuDelSito'), // #975 — il menu che un sito si disegna da sé
   () => require('./filoSpento'), // #843 — Filo spento o riacceso su un sito dal tasto destro
+  () => require('./eccezioniSiti'), // #1813 — pubblicità, finestre, sito bloccato e riquadri nascosti per sito
   () => require('./redteam'),
   () => require('./inPausa'), // #1592 — Bacheca e Mazzi in pausa per chi non è owner
   () => require('./parolaOwner'), // #2070 — la parola d'ordine che «Discutiamone» copia
