@@ -235,5 +235,5 @@ test('#1476.4 chiuse insieme dalla chat fra altre che restano, tornano ognuna fr
   }, [ids.x, ids.y]);
   await expect.poll(() => urls(app).then((u) => u.includes(x) || u.includes(y)), { timeout: 10_000 }).toBe(false);
 
-  expect(await riapriTutte(app, tutte)).toEqual(tutte);
+  expect(await riapriTutte(app, tutte, 2)).toEqual(tutte);
 });
