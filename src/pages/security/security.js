@@ -115,6 +115,7 @@
     $('sec-visite-ora').textContent = I18n.t('security_visite_ora');
     $('sec-visite-oggi').textContent = I18n.t('security_visite_oggi');
     $('sec-visite-tutto').textContent = I18n.t('security_visite_tutto');
+    $('sec-cache-btn').textContent = I18n.t('security_cache_btn');
     $('sec-clip-title').textContent = I18n.t('security_clipboard_title');
     $('sec-clip-desc').textContent = I18n.t('security_clipboard_desc');
     $('sec-clip-empty').textContent = I18n.t('security_clipboard_empty');
@@ -307,19 +308,37 @@
     try {
       const conta = await chrome.runtime.sendMessage({ type: MSG.FILO_PAGINE_CONTA, periodo });
       if (!conta || !conta.ok) { showVisiteHint(I18n.t('security_visite_fail'), true); return; }
-      if (!conta.n) { showVisiteHint(I18n.t('security_visite_nessuna'), false); return; }
-      const quali = conta.n === 1 ? 'la pagina visitata' : `le ${conta.n} pagine visitate`;
+      if (!conta.n && !conta.schede) { showVisiteHint(I18n.t('security_visite_nessuna'), false); return; }
       const ok = await window.SN_CONFIRM_UI.confirm({
         title: I18n.t('security_visite_confirm_title'),
-        text: I18n.t('security_visite_confirm_text').replace('%1', quali).replace('%2', PERIODO_DETTO[periodo] || ''),
+        text: I18n.t('security_visite_confirm_text').replace('%1', conta.quali).replace('%2', PERIODO_DETTO[periodo] || ''),
         okLabel: I18n.t('security_visite_confirm_ok'),
       });
       if (!ok) return;
       const r = await chrome.runtime.sendMessage({ type: MSG.FILO_PAGINE_CANCELLA, periodo });
       if (!r || !r.ok) { showVisiteHint(I18n.t('security_visite_fail'), true); return; }
-      showVisiteHint(r.n === 1 ? '1 pagina cancellata' : `${r.n} pagine cancellate`, false);
+      showVisiteHint(r.fatto ? `Cancellate ${r.fatto}` : I18n.t('security_visite_nessuna'), false);
     } catch (_) {
       showVisiteHint(I18n.t('security_visite_fail'), true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // #825.1 — solo la cache di navigazione: cookie, accessi e cronologia restano.
+  async function svuotaCache(btn) {
+    btn.disabled = true;
+    try {
+      const ok = await window.SN_CONFIRM_UI.confirm({
+        title: I18n.t('security_cache_confirm_title'),
+        text: I18n.t('security_cache_confirm_text'),
+        okLabel: I18n.t('security_cache_confirm_ok'),
+      });
+      if (!ok) return;
+      const r = await chrome.runtime.sendMessage({ type: MSG.CACHE_SVUOTA });
+      showVisiteHint(I18n.t(r && r.ok ? 'security_cache_fatto' : 'security_cache_fail'), !(r && r.ok));
+    } catch (_) {
+      showVisiteHint(I18n.t('security_cache_fail'), true);
     } finally {
       btn.disabled = false;
     }
@@ -1853,6 +1872,7 @@
     for (const id of ['sec-visite-ora', 'sec-visite-oggi', 'sec-visite-tutto']) {
       $(id).addEventListener('click', (e) => cancellaVisite(e.currentTarget));
     }
+    $('sec-cache-btn').addEventListener('click', (e) => svuotaCache(e.currentTarget));
     $('sec-clip-clear').addEventListener('click', clearClipboard);
     $('sec-clip-search').addEventListener('input', applyClipFilter);
     // Finché il puntatore è dentro la lista, nessuna riga cambia posto: una

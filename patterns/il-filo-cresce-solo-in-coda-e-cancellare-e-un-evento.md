@@ -25,6 +25,14 @@ pagina, ed è segnata accanto.
   di lei nel suo periodo (e del suo sito, se ne nomina uno), anche quelle che arrivano dopo: una visita
   ancora in caricamento, un import, un altro dispositivo. «Tutto» è tutto fino a quel momento: un backup
   importato non porta via le pagine visitate dopo.
+- **Una chat cancellata copre i suoi eventi scritti prima di lei**, anche quelli che arrivano dopo (un backup, un altro
+  dispositivo) e anche dopo un riavvio, quando i loro id non sono più nel file: conta l'ora, non l'ordine (#866.2).
+  Allo stesso modo le schede chiuse di un backup che una cancellazione per periodo o per sito copre non rientrano
+  nell'archivio (`tagli` del filo), e la cancellazione per periodo toglie anche le schede chiuse (#866.1).
+- **Quello che si cancella esce anche dalla cache dei siti** (#825.1): l'archivio toglie le origini delle schede che
+  escono (un punto solo, `togli`), il filo quelle delle pagine tolte (`src/main/services/cacheSiti.js`).
+- **Una visita in attesa del caricamento si scrive alla chiusura** della finestra o di Filo, e l'uscita aspetta il filo
+  sul disco con un tetto largo (#866.2).
 - **L'incognito ha un filo in memoria.** La garanzia di `src/main/shim/storage.js` (overlay in RAM) vale solo
   per chi passa da lì: un file scritto per conto proprio la romperebbe. Il filo decide l'incognito alla
   richiesta (contesto dell'IPC, o la finestra per le pagine visitate) e tiene quell'altro filo in RAM fino

@@ -533,6 +533,18 @@ app.on('will-quit', () => {
 // Uscire distrugge le schede senza chiudere le loro pagine: chi aveva caselle da spedire perdeva l'ultima modifica.
 // Si aspetta come alla chiusura di una scheda (chiusuraConCaselle), una volta sola.
 let congedoUscitaFatto = false;
+// Il tetto è largo (una scrittura in coda dura millisecondi): passato, l'uscita prosegue e il log lo dice.
+const TETTO_FILO_MS = 10_000;
+function filoSulDisco() {
+  for (const w of BrowserWindow.getAllWindows()) { try { w._filoTabs?.visite?.scriviTutte(); } catch (_) {} }
+  const F = globalThis.SN_IL_FILO;
+  if (!F || typeof F.quandoFermo !== 'function') return Promise.resolve();
+  let timer;
+  const tetto = new Promise((r) => { timer = setTimeout(() => { console.warn(`[Filo] uscita: il filo non ha finito di scrivere in ${TETTO_FILO_MS} ms`); r(); }, TETTO_FILO_MS); });
+  // Un giro dopo: la visita entra nella coda del filo da un .then, e quandoFermo deve mettersi dietro di lei.
+  const fermo = Promise.resolve().then(() => F.quandoFermo()).catch(() => {});
+  return Promise.race([fermo, tetto]).finally(() => clearTimeout(timer));
+}
 app.on('before-quit', (e) => {
   if (congedoUscitaFatto) return;
   congedoUscitaFatto = true;
@@ -546,6 +558,8 @@ app.on('before-quit', (e) => {
     const contatori = globalThis.SN_CONTATORI_MAIN?.congeda?.();
     if (contatori) attese.push(Promise.race([contatori, new Promise((r) => setTimeout(r, 1500))]));
   } catch (_) {}
+  // Le pagine ancora in caricamento sono già visite, e il filo esce solo dopo averle scritte (#866.2).
+  try { attese.push(filoSulDisco()); } catch (_) {}
   if (!attese.length) return;
   e.preventDefault();
   const esci = () => { try { app.quit(); } catch (_) {} };

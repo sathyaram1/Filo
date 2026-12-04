@@ -144,6 +144,9 @@
     const d = await apri();
     // `meta.favicon`: il data: URL che la scheda ha scaricato con la sua sessione (col proxy, se ce l'aveva).
     const favicon = await Copie.conserva(meta.favicon);
+    // Da dove il sito ha preso le sue copie in cache: cancellando la scheda, anche dopo un riavvio, vanno via anche quelle.
+    let terzi = [];
+    try { terzi = global.SN_CACHE_SITI?.terziDi(u.testo) || []; } catch (_) {}
     const entry = {
       id: uuid(),
       url: u.testo,
@@ -174,6 +177,7 @@
       proxy: meta.proxy && meta.proxy.country
         ? { country: String(meta.proxy.country), tier: meta.proxy.tier || null }
         : null,
+      ...(terzi.length ? { originiTerze: terzi } : {}),
     };
     const r = d.aggiungi(entry);
     if (r) entrate([r]);
@@ -205,7 +209,15 @@
     const via = new Set(ids);
     const urlVia = new Set();
     const icone = [];
-    for (const id of via) { const t = d.prendi(id); if (t && t.url) urlVia.add(t.url); if (t) icone.push(t.favicon); }
+    const terzi = [];
+    for (const id of via) {
+      const t = d.prendi(id);
+      if (t && t.url) urlVia.add(t.url);
+      if (t) icone.push(t.favicon);
+      if (t && Array.isArray(t.originiTerze)) terzi.push(...t.originiTerze);
+    }
+    // Ogni strada che toglie schede passa di qui: le copie dei loro siti escono dalla cache con loro (#825.1).
+    senzaCache([...urlVia], terzi);
     for (const t of d.tutti()) if (!via.has(t.id) && urlVia.has(t.url)) urlVia.delete(t.url);
     uscita([...via]);
     const tolte = d.togli([...via], (t) => {
@@ -266,10 +278,32 @@
     return ids.length ? togli(d, ids) : 0;
   }
 
+  // Quante ne toglierebbe dimenticaPagine: il conto che la conferma dice prima del sì (#866.1).
+  async function contaPagine(periodo = {}) {
+    if (Disco.inIncognito()) return 0;
+    const r = regolaDimenticate(periodo);
+    return (await apri()).tutti().filter((t) => coperta(t, r)).length;
+  }
+
+  // Le cancellazioni per periodo e per sito restano nel filo per sempre: una scheda di un backup o di un altro
+  // dispositivo che una di loro copre non rientra, nemmeno dopo un riavvio (#866.1).
+  async function coperteDalFilo() {
+    let tagli = [];
+    try { tagli = (await global.SN_IL_FILO?.tagli?.()) || []; } catch (_) {}
+    // La stessa regola con cui la cancellazione le ha tolte: con l'indirizzo, se l'aveva; mai quelle che non le toccavano.
+    const regole = tagli.filter((c) => c.schede !== false).map((c) => regolaDimenticate({ da: c.da, a: c.a, sito: c.sito, url: c.url || null }));
+    return (t) => regole.some((r) => coperta(t, r));
+  }
+
+  function senzaCache(urls, terzi = []) {
+    try { global.SN_CACHE_SITI?.togliOrigini(urls, terzi).catch(() => {}); } catch (_) {}
+  }
+
   async function clear() {
     if (Disco.inIncognito()) return [];
     const d = await apri();
     const icone = d.tutti().map((t) => t.favicon);
+    senzaCache(d.tutti().map((t) => t.url), d.tutti().flatMap((t) => (Array.isArray(t.originiTerze) ? t.originiTerze : [])));
     d.svuota();
     uscita(null);
     Copie.togliSeOrfane(icone);
@@ -281,9 +315,10 @@
   async function importa(voci) {
     if (Disco.inIncognito() || !Array.isArray(voci)) return 0;
     const d = await apri();
+    const tolta = await coperteDalFilo();
     const pronte = [];
     for (const t of voci) {
-      if (!t || typeof t !== 'object' || Array.isArray(t)) continue;
+      if (!t || typeof t !== 'object' || Array.isArray(t) || tolta(t)) continue;
       pronte.push(await iconaLocale(typeof t.id === 'string' && t.id ? t : { ...t, id: uuid() }));
     }
     const entrati = entrate(d.aggiungiMolti(pronte, { inCoda: true }));
@@ -310,7 +345,7 @@
   Copie.usaCopie('schede-archiviate', async () => (Disco.inIncognito() ? [] : (await apri()).tutti().map((t) => t.favicon)));
 
   global.SN_ARCHIVED_TABS = {
-    list, listMeta, ultimaPer, archive, update, remove, removeMany, dimenticaPagine, clear, importa, aggiornaIcone,
+    list, listMeta, ultimaPer, archive, update, remove, removeMany, dimenticaPagine, contaPagine, clear, importa, aggiornaIcone,
     suEntrate, suUscite, cartella,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

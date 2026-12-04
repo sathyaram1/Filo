@@ -67,6 +67,7 @@ const { AnteprimeSchede } = require('./tabs/anteprime');
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./tabs/riservaNuovaScheda');
 const VociMenuUsate = require('./services/vociMenuUsate');
 const { VisiteSchede } = require('./tabs/visite');
+const VisiteInAttesa = require('./tabs/visiteInAttesa');
 const { CodaRiapertura, perVicinanza } = require('./tabs/codaRiapertura');
 const { recuperaScheda } = require('./tabs/recuperoCrash');
 const CartaAnteprima = require('./popup-anteprima');
@@ -525,7 +526,8 @@ class TabManager {
       area: () => { const t = schedaDavanti(); return t && t.view ? t.view.getBounds() : null; },
       dopoInCima: () => { if (this.barra) this.barra._inCima(); },
     });
-    this.visite = new VisiteSchede({ incognito: this.incognito });
+    this.visite = new VisiteSchede({ incognito: this.incognito, diario: this.incognito ? null : VisiteInAttesa });
+    if (!this.incognito) VisiteInAttesa.recupera();
     this.anteprime = new AnteprimeSchede(this, {
       suNuova: (id, dato) => CartaAnteprima.precarica(window, id, dato),
       suTolte: (ids) => CartaAnteprima.dimentica(window, ids),
@@ -551,6 +553,7 @@ class TabManager {
     this.codaRiapertura = new CodaRiapertura({ carica: (tab) => this._caricaRinviata(tab) });
     if (window && typeof window.once === 'function') {
       window.once('closed', () => {
+        this.visite.scriviTutte();
         this.chiudiSessione(); this.anteprime.chiudi(); for (const r of riserveDi(this)) r.spegni(); this.codaRiapertura.chiudi();
         for (const t of this.tabs) FileDelComputer.revoca(t._fileConcesso);
       });

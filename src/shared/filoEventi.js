@@ -75,7 +75,8 @@
         if (ev.chat != null) return stringa(ev.chat);
         return !!ev.pagine && typeof ev.pagine === 'object'
           && (ev.pagine.da == null || isoValida(ev.pagine.da)) && (ev.pagine.a == null || isoValida(ev.pagine.a))
-          && (ev.pagine.sito == null || stringa(ev.pagine.sito));
+          && (ev.pagine.sito == null || stringa(ev.pagine.sito)) && (ev.pagine.url == null || stringa(ev.pagine.url))
+          && (ev.pagine.schede == null || typeof ev.pagine.schede === 'boolean');
       case TIPI.CAMBIO:
         return stringa(ev.cambio) && stringa(ev.ambito) && Array.isArray(ev.cambi)
           && ev.cambi.every((c) => c && typeof c === 'object' && stringa(c.chiave));
@@ -156,9 +157,9 @@
     // `messaggi`: l'id di ogni evento-messaggio porta alla sua chat (#872: le memorie ricordano da dove sono nate).
     // `cambi`: i cambi di stato nell'ordine in cui sono nati, nella forma che legge src/shared/cambi.js.
     // `accaduti`: gli eventi di ACCADUTI così come sono arrivati, in ordine (azioni, schede, ricerche…).
-    // `chatTolte`: le chat cancellate per sempre, che coprono anche gli accaduti arrivati dopo.
+    // `chatTolte`: le chat cancellate per sempre, con l'ora dell'ultima cancellazione; coprono anche gli accaduti arrivati dopo.
     return {
-      chat: new Map(), pagine: new Map(), ids: new Set(), pos: 0, tagli: [], chatTolte: new Set(), messaggi: new Map(), cambi: [], accaduti: [],
+      chat: new Map(), pagine: new Map(), ids: new Set(), pos: 0, tagli: [], chatTolte: new Map(), messaggi: new Map(), cambi: [], accaduti: [],
     };
   }
 
@@ -194,11 +195,16 @@
   function copertura(ev) {
     const p = ev.pagine || {};
     const a = p.a != null && Date.parse(p.a) < Date.parse(ev.ts) ? p.a : ev.ts;
-    return { da: p.da ?? null, a, sito: p.sito ? normaSito(p.sito) : null };
+    // `url`: la cancellazione di una pagina sola copre solo lei; `schede: false`: non dice niente delle schede chiuse
+    // (le ha tolte la cancellazione delle schede stesse), e un backup non le scarta per lei (#1810 r4).
+    return {
+      da: p.da ?? null, a, sito: p.sito ? normaSito(p.sito) : null,
+      ...(stringa(p.url) ? { url: p.url } : {}), ...(p.schede === false ? { schede: false } : {}),
+    };
   }
 
   function copre(c, pagina) {
-    return nelPeriodo(pagina.ts, c) && delSito(pagina.url, c.sito);
+    return nelPeriodo(pagina.ts, c) && delSito(pagina.url, c.sito) && (!c.url || pagina.url === c.url);
   }
 
   // I siti che un'azione nomina nei suoi parametri («apri clinica.it/visita»), con o senza schema.
@@ -247,10 +253,18 @@
       return !stato.pagine.has(ev.visita) && !(visite && visite.has(ev.visita));
     }
     if (ev.tipo === TIPI.NAVIGAZIONE) return stato.tagli.some((c) => copre(c, ev));
+    if (primaDellaCancellazione(stato, ev)) return true;
     if (!ACCADUTI.has(ev.tipo)) return false;
     // Un accaduto di una chat cancellata se ne va con lei anche se arriva dopo: l'azione che la cancella ne dice il titolo.
     if (ev.chat != null && stato.chatTolte.has(ev.chat)) return true;
     return stato.tagli.some((c) => copreAccaduto(c, ev));
+  }
+
+  // Una chat cancellata copre i suoi eventi scritti prima della cancellazione in qualunque ordine arrivino: un backup
+  // importato, un altro dispositivo, anche dopo un riavvio, quando i loro id non sono più nel filo (#866.2).
+  function primaDellaCancellazione(stato, ev) {
+    if (ev.chat == null || ev.tipo === TIPI.CANCELLAZIONE || !stato.chatTolte || !stato.chatTolte.has(ev.chat)) return false;
+    return !(Date.parse(ev.ts) > Date.parse(stato.chatTolte.get(ev.chat)));
   }
 
   function chatNuova(id, ts) {
@@ -293,6 +307,8 @@
     if (!valido(ev) || stato.ids.has(ev.id)) return { nuovo: false, tolti: 0 };
     stato.ids.add(ev.id);
     stato.pos += 1;
+    // Già su disco dopo la sua cancellazione (un import di prima di questa regola): esce alla compattazione.
+    if (primaDellaCancellazione(stato, ev)) return { nuovo: true, tolti: 1 };
     let c = ev.chat != null ? stato.chat.get(ev.chat) : null;
     switch (ev.tipo) {
       case TIPI.CHAT_APERTA:
@@ -394,7 +410,8 @@
           const c = stato.chat.get(ev.chat);
           if (c && stato.messaggi) for (const ids of c._ids || []) for (const id of ids || []) stato.messaggi.delete(id);
           if (stato.chat.delete(ev.chat)) tolti = 1;
-          stato.chatTolte.add(ev.chat);
+          const prima = stato.chatTolte.get(ev.chat);
+          if (!prima || Date.parse(ev.ts) > Date.parse(prima)) stato.chatTolte.set(ev.chat, ev.ts);
           via = (a) => a.chat === ev.chat;
         } else {
           const c = copertura(ev);
@@ -463,7 +480,12 @@
   // cancellazioni restano: un altro dispositivo dovrà saperle.
   function compatta(eventi) {
     const chatCancellate = new Set();
-    const chatTolte = new Set(eventi.filter((ev) => ev.tipo === TIPI.CANCELLAZIONE && ev.chat != null).map((ev) => ev.chat));
+    const chatTolte = new Map();
+    for (const ev of eventi) {
+      if (ev.tipo !== TIPI.CANCELLAZIONE || ev.chat == null) continue;
+      const prima = chatTolte.get(ev.chat);
+      if (!prima || Date.parse(ev.ts) > Date.parse(prima)) chatTolte.set(ev.chat, ev.ts);
+    }
     const tagli = eventi.filter((ev) => ev.tipo === TIPI.CANCELLAZIONE && ev.chat == null).map(copertura);
     // Il titolo di una pagina cancellata è suo contenuto: se ne va con lei.
     const visiteTolte = new Set(eventi.filter((ev) => ev.tipo === TIPI.NAVIGAZIONE && tagli.some((c) => copre(c, ev))).map((ev) => ev.id));
@@ -475,7 +497,8 @@
         tenuti.push(ev);
         continue;
       }
-      if (ev.chat != null && (chatCancellate.has(ev.chat) || (ACCADUTI.has(ev.tipo) && chatTolte.has(ev.chat)))) continue;
+      if (ev.chat != null && (chatCancellate.has(ev.chat) || (ACCADUTI.has(ev.tipo) && chatTolte.has(ev.chat))
+        || primaDellaCancellazione({ chatTolte }, ev))) continue;
       if (ev.tipo === TIPI.NAVIGAZIONE && visiteTolte.has(ev.id)) continue;
       if ((ev.tipo === TIPI.TITOLO_PAGINA || ev.tipo === TIPI.RICERCA) && visiteTolte.has(ev.visita)) continue;
       if (ACCADUTI.has(ev.tipo) && tagli.some((c) => copreAccaduto(c, ev))) continue;

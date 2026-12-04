@@ -58,6 +58,7 @@
     CORREGGI_MEMORIA: 'pencil',
     LEGGI_MEMORIA: 'readDocument',
     CANCELLA_PAGINE: 'eraser',
+    SVUOTA_CACHE: 'eraser',
     IMPOSTA_PREFERENZA: 'options',
     IMPOSTA_ESTETICA: 'palette',
     ESEGUI_COMANDO: 'terminal',

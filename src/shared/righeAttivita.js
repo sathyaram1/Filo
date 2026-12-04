@@ -24,6 +24,22 @@
   const fra = (v) => esito().fra(pulito(v));
   const corto = (v, max) => { const t = pulito(v); return t.length > max ? `${t.slice(0, max - 3)}…` : t; };
   const unisci = (pezzi, sep) => esito().unisci(pezzi, sep);
+  // Il conto di una cancellazione per periodo (#866.1), uguale nel popup, nel diario e nella pagina Sicurezza: pagine
+  // visitate e schede chiuse a parte. Prima del sì «le 3 pagine visitate e la scheda chiusa»; `fatto` «3 pagine visitate e 1 scheda chiusa».
+  function contoCancellazione(pagine, schede, { fatto = false } = {}) {
+    const n = Number(pagine);
+    const s = Number(schede) || 0;
+    const parti = [];
+    if (fatto) {
+      if (n > 0) parti.push(n === 1 ? '1 pagina visitata' : `${n} pagine visitate`);
+      if (s > 0) parti.push(s === 1 ? '1 scheda chiusa' : `${s} schede chiuse`);
+      return parti.join(' e ');
+    }
+    if (!Number.isFinite(n)) return 'le pagine visitate e le schede chiuse';
+    if (n > 0) parti.push(n === 1 ? 'la pagina visitata' : `le ${n} pagine visitate`);
+    if (s > 0) parti.push(s === 1 ? 'la scheda chiusa' : `le ${s} schede chiuse`);
+    return parti.length ? parti.join(' e ') : 'le pagine visitate';
+  }
   function aPezzi(icon, pezzi, resto) {
     const parti = [];
     for (const p of pezzi) {
@@ -378,9 +394,11 @@
       return aPezzi('📌', [cosa || 'App della home', ...(nome ? [' · ', suo(nome)] : [])], gia ? { failed: true } : {});
     },
     CANCELLA_PAGINE: (a) => {
-      const n = Number(a._output && a._output.cancellate) || 0;
-      return { icon: '🗑', text: n ? `Cancellate ${n === 1 ? '1 pagina visitata' : `${n} pagine visitate`}` : 'Nessuna pagina visitata da cancellare' };
+      const o = a._output || {};
+      const fatto = contoCancellazione(o.cancellate, o.schede, { fatto: true });
+      return { icon: '🗑', text: fatto ? `Cancellate ${fatto}` : 'Nessuna pagina visitata da cancellare' };
     },
+    SVUOTA_CACHE: () => ({ icon: '🧹', text: 'Cache di navigazione svuotata' }),
     ZOOM_PAGINA: (a) => {
       const p = Number(a._output && a._output.percentuale);
       return { icon: '🔍', text: Number.isFinite(p) && p > 0 ? `Zoom ${globalThis.SN_SISTEMA.alPercento(p)}` : 'Zoom cambiato' };
@@ -580,7 +598,7 @@
     PULSANTE_PREFERENZE: 'Pulsante delle Preferenze non premuto',
     CARTA_HOME: 'Carta della home non cambiata',
     BARRA_SITI: 'App della home non cambiate',
-    CANCELLA_PAGINE: 'Pagine non cancellate', ZOOM_PAGINA: 'Zoom non cambiato', TRADUCI_PAGINA: 'Traduzione non cambiata',
+    CANCELLA_PAGINE: 'Pagine non cancellate', SVUOTA_CACHE: 'Cache non svuotata', ZOOM_PAGINA: 'Zoom non cambiato', TRADUCI_PAGINA: 'Traduzione non cambiata',
     EVENTO_CALENDARIO: 'Evento non proposto', ONBOARDING: 'Accoglienza non aggiornata',
     VOLUME: 'Volume non cambiato', BLUETOOTH: 'Bluetooth non cambiato', WIFI: 'Wi-Fi non cambiato',
     ORDINA_DESKTOP: 'Icone del desktop non spostate', BLOCCA_PC: 'Computer non bloccato',
@@ -872,7 +890,7 @@
   }
 
   global.SN_RIGHE_ATTIVITA = {
-    riga: rigaAttivita, rigaArchivio, proveSenzaEffetto, fraseDiOggi, testoSegnalazione, pulito, FAILED_LABELS, etichettaFallita, etichettaNonFatta, NO_LABELS, SOLO_BOTTONE, DOMANDE_PANNELLO, rigaLetturaPagina, indirizzoLetto,
+    riga: rigaAttivita, rigaArchivio, contoCancellazione, proveSenzaEffetto, fraseDiOggi, testoSegnalazione, pulito, FAILED_LABELS, etichettaFallita, etichettaNonFatta, NO_LABELS, SOLO_BOTTONE, DOMANDE_PANNELLO, rigaLetturaPagina, indirizzoLetto,
     rifiutataDallaRegola, sceltaContatori, sceltaAutonomia, testoRicercaDocumenti, testoRicercaSalvate, testoRinominati, testoEliminati,
     rigaConfermaChiesta, rigaNonRiuscita,
     aspettaUtente, stileAccoglienza, lezioneAccoglienza, apribileComunque, permessoDaConcedere, salvateDaMostrare, rigaEBottone,

@@ -186,8 +186,14 @@ async function azioneCancellaArchivio(action, { confirmed, decisione, daChiedere
 }
 
 async function azioneCancellaPagine(action) {
-  const cancellate = await globalThis.SN_IL_FILO.cancellaPagine(action._periodo);
-  return { executed: true, kept: false, output: { cancellate } };
+  const { pagine: cancellate, schede } = await globalThis.SN_IL_FILO.cancellaPeriodo(action._periodo);
+  return { executed: true, kept: false, output: { cancellate, schede } };
+}
+
+// #825.1 — la stessa porta di «Svuota la cache» in Sicurezza: cookie e accessi restano.
+async function azioneSvuotaCache(action) {
+  const ok = await require('../cacheSiti').svuota();
+  return { executed: ok, kept: false, output: ok ? { svuotata: true } : { errore: 'la cache non si è svuotata del tutto' } };
 }
 
 async function azioneCancellaMemoria(action) {
@@ -270,6 +276,7 @@ module.exports = {
   CERCA_CHAT: azioneCercaChat,
   CANCELLA_ARCHIVIO: azioneCancellaArchivio,
   CANCELLA_PAGINE: azioneCancellaPagine,
+  SVUOTA_CACHE: azioneSvuotaCache,
   CANCELLA_MEMORIA: azioneCancellaMemoria,
   CORREGGI_MEMORIA: azioneCorreggiMemoria,
   LEGGI_MEMORIA: azioneLeggiMemoria,

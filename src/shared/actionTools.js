@@ -462,12 +462,17 @@
     },
     CANCELLA_PAGINE: {
       via: ['filo', 'cancella_pagine'],
-      description: 'cancella pagine visitate per periodo, ore, giorni, da/a o sito.',
+      description: 'cancella cronologia e schede chiuse.',
       properties: { periodo: S({ enum: ['ultima_ora', 'oggi', 'ieri', 'tutto'] }), ore: I(), giorni: I(), da: S(), a: S(), sito: S() }, required: [],
+    },
+    SVUOTA_CACHE: {
+      via: ['filo', 'svuota_cache'],
+      description: 'svuota la cache.',
+      properties: {}, required: [],
     },
     CANCELLA_ARCHIVIO: {
       via: ['filo', 'cancella_archivio'],
-      description: 'elimina per sempre schede archiviate che combaciano con query, o tutto.',
+      description: 'elimina per sempre le schede chiuse su query, o tutto.',
       properties: { query: S(), tutto: B() }, required: [],
     },
     ANNULLA_CAMBIO: {

@@ -692,6 +692,7 @@
     CARTA_HOME: (n) => (n > 1 ? `sistemato ${n} carte della home` : 'sistemato una carta della home'),
     BARRA_SITI: () => 'sistemato i collegamenti della home',
     CANCELLA_PAGINE: () => 'cancellato pagine visitate',
+    SVUOTA_CACHE: () => 'svuotato la cache',
     ZOOM_PAGINA: () => 'cambiato lo zoom',
     TRADUCI_PAGINA: () => 'comandato la traduzione della pagina',
     VOLUME: () => 'cambiato il volume',

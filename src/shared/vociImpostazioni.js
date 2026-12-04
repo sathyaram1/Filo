@@ -191,6 +191,7 @@
         PERMESSI_SITI_TOGLI: 'TOGLI_PERMESSO_SITO',
         FILO_PAGINE_CONTA: 'CANCELLA_PAGINE',
         FILO_PAGINE_CANCELLA: 'CANCELLA_PAGINE',
+        CACHE_SVUOTA: 'SVUOTA_CACHE',
         COOKIES_SITES: 'mostra i siti dove Filo ha già rifiutato i banner, da passare all’elenco dei banner visibili',
         PAGINE_DELICATE_CAMPI: 'mostra i siti dove Filo ha visto un campo password o carta; toglierne uno è l’elenco siti_non_delicati',
         SITI_FIDATI_IMPOSTA: 'IMPOSTA_PREFERENZA',

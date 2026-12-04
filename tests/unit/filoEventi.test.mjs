@@ -337,6 +337,59 @@ test('esporta e reimporta su un profilo vuoto riporta il filo intero, e reimport
   assert.notEqual(await b.f.dispositivo(), await a.f.dispositivo(), 'il profilo nuovo ha preso l’identità del vecchio');
 });
 
+test('#866.2 una chat cancellata non torna da un backup di prima, nemmeno dopo un riavvio', async () => {
+  magazzino = {};
+  const { f, cartella, file } = nuovo();
+  await Chats.append('resta', { role: 'user', text: 'questa resta' });
+  await Chats.append('via', { role: 'user', text: 'SEGRETO-DEL-BACKUP' });
+  await Chats.append('via', { role: 'filo', text: 'risposta SEGRETO-DEL-BACKUP' });
+  await Chats.close('via');
+  const backup = await f.esporta();
+  await Chats.remove('via');
+  // Riaprire Filo: gli id dei messaggi cancellati non sono più nel filo, solo la riga della cancellazione.
+  const dopo = nuovo(cartella).f;
+  const r = await dopo.importa(backup);
+  assert.equal(await dopo.chat('via'), null, 'la chat cancellata è tornata dal backup');
+  assert.ok(!leggi(file).includes('SEGRETO-DEL-BACKUP'), 'il testo della chat cancellata è tornato sul disco');
+  assert.equal(r.aggiunti, 0);
+  assert.equal((await dopo.chat('resta')).messages.length, 1);
+  // Un altro riavvio, poi lo stesso backup in ordine diverso (come da un altro dispositivo): sempre fuori.
+  const ancora = nuovo(cartella).f;
+  const righeBackup = backup.toString('utf8').split('\n').filter(Boolean).reverse().join('\n') + '\n';
+  await ancora.importa(righeBackup);
+  assert.equal(await ancora.chat('via'), null);
+  assert.ok(!leggi(file).includes('SEGRETO-DEL-BACKUP'));
+});
+
+test('#866.2 un export di prima del filo non riporta una chat cancellata', async () => {
+  magazzino = {};
+  const { f, cartella, file } = nuovo();
+  const ieri = new Date(Date.now() - 26 * 3600e3).toISOString();
+  const vecchia = { id: 'vecchia', startedAt: ieri, updatedAt: ieri, closedAt: ieri, title: 'Vecchia', messages: [{ role: 'user', text: 'TESTO-VECCHIO', ts: ieri }] };
+  await f.importaChatSalvate([vecchia]);
+  assert.ok(await f.chat('vecchia'));
+  await Chats.remove('vecchia');
+  const dopo = nuovo(cartella).f;
+  assert.equal(await dopo.importaChatSalvate([vecchia]), 0);
+  assert.equal(await dopo.chat('vecchia'), null);
+  assert.ok(!leggi(file).includes('TESTO-VECCHIO'));
+});
+
+test('#866.2 i messaggi di una chat cancellata finiti sul disco dopo la cancellazione escono alla partenza', async () => {
+  magazzino = {};
+  const { cartella, file } = nuovo();
+  const t0 = new Date(Date.now() - 3600e3).toISOString();
+  const t1 = new Date(Date.now() - 1800e3).toISOString();
+  const msg = E.crea('messaggio', { chat: 'r', msg: { role: 'user', text: 'RISORTO' } }, { dispositivo: 'pc', ts: t0, autore: 'utente' });
+  const via = E.crea('cancellazione', { chat: 'r' }, { dispositivo: 'pc', ts: t1, autore: 'utente' });
+  const dopo = E.crea('messaggio', { chat: 'r', msg: { role: 'user', text: 'RISORTO' } }, { dispositivo: 'pc', ts: t0, autore: 'utente' });
+  writeFileSync(file, [msg, via, dopo].map(E.riga).join(''));
+  const f = nuovo(cartella).f;
+  assert.equal(await f.chat('r'), null);
+  assert.ok(!leggi(file).includes('RISORTO'));
+  assert.ok(leggi(file).includes('"cancellazione"'), 'la riga della cancellazione deve restare per gli altri dispositivi');
+});
+
 test('un evento di un tipo che questa versione non conosce resta su disco anche dopo una cancellazione', async () => {
   magazzino = {};
   const { cartella, file } = nuovo();
@@ -513,4 +566,20 @@ test('chiusa apposta, una chat lo resta riaprendo il filo; una scheda che se ne 
   assert.equal((await Chats.get('apposta')).finita, true, 'una risposta arrivata dopo non la riapre');
   await Chats.append('apposta', { role: 'user', text: 'riprendiamo' });
   assert.ok(!(await Chats.get('apposta')).finita, 'l’utente che ci riscrive la riapre');
+});
+
+// #1810 r4 — la cancellazione dice quello che ha toccato: l'indirizzo di una pagina sola, e se le schede chiuse no.
+test('una cancellazione con l’indirizzo copre solo quella pagina, e porta con sé indirizzo e «schede: false»', () => {
+  const E = globalThis.SN_FILO_EVENTI;
+  const ts = '2026-12-04T10:00:00.000Z';
+  const ev = E.crea(E.TIPI.CANCELLAZIONE, { pagine: { da: ts, a: ts, sito: 'youtube.com', url: 'https://www.youtube.com/watch?v=a', schede: false } }, { autore: 'utente', ts: '2026-12-04T11:00:00.000Z', dispositivo: 'd' });
+  assert.ok(E.valido(ev));
+  const st = E.nuovoStato();
+  for (const u of ['https://www.youtube.com/watch?v=a', 'https://www.youtube.com/watch?v=b']) {
+    E.applica(st, E.crea(E.TIPI.NAVIGAZIONE, { url: u, titolo: '' }, { autore: 'utente', ts, dispositivo: 'd' }));
+  }
+  E.applica(st, ev);
+  assert.deepEqual([...st.pagine.values()].map((p) => p.url), ['https://www.youtube.com/watch?v=b']);
+  assert.deepEqual(st.tagli.map((c) => [c.url, c.schede]), [['https://www.youtube.com/watch?v=a', false]]);
+  assert.ok(!E.valido({ ...ev, pagine: { ...ev.pagine, schede: 'no' } }));
 });

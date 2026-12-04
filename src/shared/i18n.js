@@ -914,11 +914,17 @@
     security_visite_oggi: 'Cancella oggi',
     security_visite_tutto: 'Cancella tutto',
     security_visite_confirm_title: 'Cancellare le pagine visitate?',
-    // %1 = "la pagina visitata" / "le N pagine visitate", %2 = "nell’ultima ora" / "oggi" / "da sempre"
-    security_visite_confirm_text: 'Filo dimentica %1 %2. Le chat e le schede chiuse restano.',
+    // %1 = "le N pagine visitate e la scheda chiusa" (#866.1), %2 = "nell’ultima ora" / "oggi" / "da sempre"
+    security_visite_confirm_text: 'Filo dimentica %1 %2. Le chat restano.',
     security_visite_confirm_ok: 'Cancella',
     security_visite_nessuna: 'Nessuna pagina da cancellare',
     security_visite_fail: 'Cancellazione non riuscita',
+    security_cache_btn: 'Svuota la cache',
+    security_cache_confirm_title: 'Svuotare la cache?',
+    security_cache_confirm_text: 'Filo toglie le copie delle pagine che tiene per aprirle più in fretta. Cookie, accessi e cronologia restano; la prima volta i siti si aprono un po’ più lenti.',
+    security_cache_confirm_ok: 'Svuota',
+    security_cache_fatto: 'Cache svuotata',
+    security_cache_fail: 'Cache non svuotata del tutto: riprova',
     security_import_confirm_title: 'Importa dati da backup',
     // %1 = nome file (nel popup va nel suo riquadro: la riga sta da sola), %2 = " (del …)" o vuoto,
     // %3/%4 = conteggi già declinati, %5 = chat e pagine del filo o vuoto, %6 = security_import_nulla_perso o _escono_mie

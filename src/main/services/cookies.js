@@ -281,6 +281,8 @@ function ensureRequestHook(ses) {
   ses.webRequest.onCompleted((details) => {
     // La Referrer-Policy di un documento la pagina non la legge: la ricorda il main per chi scarica per lei (#1272).
     try { require('./perContoDellaScheda').ricordaPoliticaDocumento(details); } catch (_) {}
+    // Da dove la pagina ha preso le sue risorse: cancellandola, la cache va via anche lì (#1810 r1).
+    try { require('./cacheSiti').ricordaRichiesta(details); } catch (_) {}
     if (esitoFn) { try { esitoFn(details, true); } catch (_) {} }
   });
   ses.webRequest.onErrorOccurred((details) => { if (esitoFn) { try { esitoFn(details, false); } catch (_) {} } });
@@ -431,16 +433,21 @@ function dimenticaFidato(site, partition = 'persist:' + baseDelSito(site)) {
 
 // Un sito tolto dai fidati mentre la sua scheda era aperta, e Filo chiuso prima che la chiudesse, lascerebbe
 // il suo jar sul disco per sempre: qui se ne vanno tutti quelli che non sono più fidati, da qualunque strada.
-function spazzaFidatiOrfani(trusted) {
-  let nomi = [];
+// I barattoli persistenti sul disco, per nome di cartella (filo-priv-<sito>); null se la cartella non si legge.
+function jarSulDisco() {
   try {
     const fs = require('node:fs');
     const path = require('node:path');
     const dir = path.join(require('electron').app.getPath('userData'), 'Partitions');
-    nomi = fs.readdirSync(dir, { withFileTypes: true })
+    return fs.readdirSync(dir, { withFileTypes: true })
       .filter((v) => v.isDirectory() && v.name.startsWith('filo-priv-'))
       .map((v) => v.name);
-  } catch (_) { return; }
+  } catch (_) { return null; }
+}
+
+function spazzaFidatiOrfani(trusted) {
+  const nomi = jarSulDisco();
+  if (!nomi) return;
   for (const nome of nomi) {
     if (jarFidato(nome, trusted)) continue;
     const partition = 'persist:' + nome;
@@ -770,9 +777,18 @@ async function wipeConsentCookies(ses, site, names) {
   return removed;
 }
 
+// I barattoli dei siti: quelli di questo avvio, anche effimeri e ancora in memoria dopo l'ultima scheda, e quelli
+// persistenti sul disco, che tengono cache e dati anche quando nessuna scheda li usa.
+function sessioniDeiSiti() {
+  const tutte = new Set(siteSessions.values());
+  for (const nome of jarSulDisco() || []) { try { tutte.add(session.fromPartition('persist:' + nome)); } catch (_) {} }
+  return [...tutte];
+}
+
 module.exports = {
   MODES,
   getMode,
+  sessioniDeiSiti,
   getTrustedSites,
   getBannerSites,
   getEmbedSites,

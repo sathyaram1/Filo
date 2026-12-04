@@ -266,7 +266,7 @@ test('dalla pagina Sicurezza «Cancella oggi» dice quante pagine sono e le togl
   await page.locator('#sec-visite-oggi').click();
   await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('le 2 pagine visitate oggi');
   await clickConfirm(page, 'ok');
-  await expect(page.locator('#sec-visite-hint')).toHaveText('2 pagine cancellate');
+  await expect(page.locator('#sec-visite-hint')).toHaveText('Cancellate 2 pagine visitate');
   const testo = leggiFilo(userData);
   expect(testo).not.toContain('Oggi uno');
   expect(testo).not.toContain('Oggi due');
