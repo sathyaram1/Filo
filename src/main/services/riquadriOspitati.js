@@ -125,22 +125,28 @@ function installa({ app, ipcMain, webFrameMain, webContents }) {
   };
   app.on('web-contents-created', (_e, wc) => ascolta(wc));
   try { for (const wc of webContents.getAllWebContents()) ascolta(wc); } catch (_) {}
+  // Come Electron: chi ascolta sul frame, poi sulla scheda, poi ovunque.
+  const ascoltatori = (e, f) => [f.ipc, e.sender && e.sender.ipc, ipcMain].filter((x) => x && typeof x.emit === 'function');
+  const lista = (a) => (Array.isArray(a) ? a : []);
   ipcMain.handle(CANALI.sorgente, () => leggiSorgente());
   ipcMain.on(CANALI.invia, (e, token, canale, argomenti) => {
     const f = riquadroDi(webFrameMain, e, token);
     if (!f || typeof canale !== 'string') return;
-    ipcMain.emit(canale, eventoDel(e, f), ...(Array.isArray(argomenti) ? argomenti : []));
+    const ev = eventoDel(e, f);
+    for (const x of ascoltatori(e, f)) x.emit(canale, ev, ...lista(argomenti));
   });
   ipcMain.on(CANALI.sincrono, (e, token, canale, argomenti) => {
     const f = riquadroDi(webFrameMain, e, token);
+    const chi = f && typeof canale === 'string' ? ascoltatori(e, f).filter((x) => x.listenerCount(canale)) : [];
     // Senza risposta il riquadro resterebbe fermo per sempre: come Electron, un canale che nessuno ascolta dà undefined.
-    if (!f || typeof canale !== 'string' || !ipcMain.listenerCount(canale)) { e.returnValue = undefined; return; }
-    ipcMain.emit(canale, eventoDel(e, f, (v) => { e.returnValue = v; }), ...(Array.isArray(argomenti) ? argomenti : []));
+    if (!chi.length) { e.returnValue = undefined; return; }
+    const ev = eventoDel(e, f, (v) => { e.returnValue = v; });
+    for (const x of chi) x.emit(canale, ev, ...lista(argomenti));
   });
   ipcMain.handle(CANALI.invoca, (e, token, canale, argomenti) => {
     const f = riquadroDi(webFrameMain, e, token);
     if (!f) throw new Error('riquadro non trovato');
-    const gestore = ipcMain._invokeHandlers && ipcMain._invokeHandlers.get(canale);
+    const gestore = ascoltatori(e, f).map((x) => x._invokeHandlers && x._invokeHandlers.get(canale)).find((g) => typeof g === 'function');
     if (typeof gestore !== 'function') throw new Error(`No handler registered for '${canale}'`);
     // Il gestore è quello registrato; se una versione di Electron lo tiene avvolto, risponde con `_reply` o `_throw`.
     return new Promise((ok, ko) => {
