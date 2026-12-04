@@ -108,6 +108,6 @@
 
   global.SN_REGISTRAZIONE = {
     TRACCE, SORGENTI, BITRATE, MARGINE_BYTE, AVVISO_MINUTI,
-    piano, nomeFile, durata, disco, fraseDisco, fraseTraccia, motivoErrore,
+    piano, nomeFile, durata, disco, byteAlSecondoStimati, fraseDisco, fraseTraccia, motivoErrore,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
