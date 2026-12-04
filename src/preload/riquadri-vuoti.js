@@ -82,6 +82,21 @@ function buildRiquadriVuotiSource(corpi) {
   // preload: niente accesso, menu, cookie lì dentro. Non si tocca finché non arriva; resta fuori finché è in volo.
   var inArrivo = ${V.sorgenteInArrivo()};
   function inVolo(t) { return !arrivati.has(t) && inArrivo(t); }
+  // Le radici ombra della pagina, chiuse comprese: i loro riquadri si raggiungono dall'elemento anche mentre un altro è
+  // in volo, quando il giro per indice si ferma per non toccarlo (#1057.4).
+  var ombre = [];
+  var docDi = (D(Node.prototype, 'ownerDocument') || {}).get;
+  var tuttiNellOmbra = DocumentFragment.prototype.querySelectorAll;
+  function ombreDi(d) {
+    var out = [];
+    ombre = ombre.filter(function (r) {
+      var o = r.deref();
+      if (!o) return false;
+      try { if (R(docDi, o, []) === d) out.push(R(tuttiNellOmbra, o, [OSPITI])); } catch (e) {}
+      return true;
+    });
+    return out;
+  }
   var inGiro = false;
   function spazza() {
     if (inGiro) return;
