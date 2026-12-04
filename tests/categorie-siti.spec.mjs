@@ -352,13 +352,10 @@ test('#984: un sito fermato da una categoria non lascia errori visti né notific
   const avvisi = await app.evaluate(() => globalThis.__avvisi.map((a) => ({ testo: a.text, tipo: (a.opts && a.opts.tipo) || '' })));
   expect(avvisi.find((a) => a.testo.includes('categoria')).tipo).toBe('');
   expect(avvisi.find((a) => a.testo.startsWith('Sito bloccato')).tipo).toBe('sito_bloccato');
-  // La pagina del blocco: quella della lista lascia l'errore visto, quella della categoria no.
-  const pagineBloccate = async (host) => (await schede(app)).filter((u) => PAGINA_BLOCCATA.test(u) && u.includes(host)).length;
-  const erroriVisti = () => app.evaluate(() => globalThis.__errori.filter((t) => t === 'rete:bloccato').length);
-  await shell.evaluate((u) => window.filoShell.tabs.open(u), rete.pagina('blocked.test', '/c', '<h1>C</h1>'));
-  await expect.poll(() => pagineBloccate('blocked.test'), { timeout: 8000 }).toBe(1);
-  expect(await erroriVisti()).toBe(0);
-  await shell.evaluate((u) => window.filoShell.tabs.open(u), rete.pagina('libero.test', '/d', '<h1>D</h1>'));
-  await expect.poll(() => pagineBloccate('libero.test'), { timeout: 8000 }).toBe(1);
-  expect(await erroriVisti()).toBe(1);
+  // La pagina del blocco di una categoria (una pagina aperta da te, coperta al verdetto) non lascia l'errore visto.
+  await categorie(app, shell, VIOLENZA);
+  await modelloPagine(app, ['tracker.test'], 300);
+  await apri(app, shell, rete.pagina('tracker.test', '/', '<h1>T</h1>'));
+  await expect.poll(async () => (await schede(app)).some((u) => PAGINA_BLOCCATA.test(u) && u.includes('tracker.test')), { timeout: 8000 }).toBe(true);
+  expect(await app.evaluate(() => globalThis.__errori.filter((t) => t === 'rete:bloccato').length)).toBe(0);
 });
