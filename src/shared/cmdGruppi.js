@@ -335,7 +335,6 @@
       if (!m) return blocchi ? k : -1;
       blocchi += 1;
       k += m[0].length;
-      if (/^finally/i.test(m[1]) && !/^\s*\{/.test(s.slice(k))) return -1;
     }
   }
 
