@@ -86,27 +86,16 @@ test('#1602: «di serie» coi tuoi modelli rimette la catena dei predefiniti, co
   assert.equal(CM.catenaDiSerie(A.TTS, miei, d), '', 'i predefiniti non ne hanno una: niente catena inventata');
 });
 
-test('#1637.2: la lettura delle impostazioni dice il modello di ogni funzione, mai il codice di una funzione', () => {
-  const funzioni = U.userActions();
-  const modelli = Object.fromEntries(funzioni.map((a, i) => [a, i % 2 ? 'haiku, deepseek' : 'gemma']));
-  const { righe } = V.righePerModello({}, { modelli: { modelli, scelti: { [A.DECKS_CHAT]: 'haiku, deepseek' }, predefiniti: true } });
+test('#1637.2: la lettura delle impostazioni non stampa codice, e il modello delle funzioni si trova coi nomi delle persone', () => {
+  const { righe } = V.righePerModello({}, {});
   const testo = righe.join('\n');
   assert.ok(!testo.includes('=>') && !testo.includes('${'), 'nelle righe c\'è del codice');
-  const nomeDi = (a) => U.ENTRIES.find((e) => e.ref === a).label;
-  for (const a of funzioni) {
-    const nome = nomeDi(a);
-    const riga = righe.filter((r) => r.startsWith(`- modello per «${nome}»:`));
-    assert.equal(riga.length, 1, `${a}: ${riga.length} righe`);
-    assert.match(riga[0], new RegExp(`: ${modelli[a].split(',')[0]}`), riga[0]);
+  // Una riga per funzione la scrive il main (modelliFunzioni); qui conta che «deck builder» e «dettatura» la trovino.
+  const modelliFunzioni = ['Mazzi — chat di ricerca carte: claude (predefinito)', 'Dettatura (trascrizione audio dal microfono): whisper (predefinito)'];
+  for (const cerca of ['deck builder', 'la dettatura', 'il correttore', 'voce']) {
+    const r = V.righePerModello({}, { cerca, altrove: { modelliFunzioni } });
+    assert.ok(r.righe.some((x) => x.includes('Mazzi — chat di ricerca carte: claude')), `${cerca}: ${r.righe.join('\n')}`);
   }
-  assert.ok(testo.includes('- modello per «Mazzi — ricerca carte in chat»: haiku, ripiego deepseek (scelto da te sopra i Modelli predefiniti) [chiave modello_funzione'), testo);
-  // Si trova anche col nome che usa l'utente.
-  const cercata = V.righePerModello({}, { cerca: 'modello della dettatura', modelli: { modelli, scelti: {}, predefiniti: false } });
-  assert.ok(cercata.righe.some((r) => r.includes('«Dettatura dal microfono»')), cercata.righe.join('\n'));
-  // Col Deck builder in pausa le sue funzioni non si nominano (#1592).
-  const chiusi = V.righePerModello({}, { modelli: { modelli, scelti: {}, predefiniti: false }, aperti: { mazzi: false } }).righe.join('\n');
-  assert.ok(!/Mazzi/.test(chiusi));
-  assert.ok(/Mazzi/.test(V.righePerModello({}, { modelli: { modelli, scelti: {}, predefiniti: false }, aperti: { mazzi: true } }).righe.join('\n')));
 });
 
 const REGISTRO = {
