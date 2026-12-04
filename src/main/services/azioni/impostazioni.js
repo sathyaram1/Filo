@@ -281,25 +281,27 @@ async function azioneLeggiImpostazioni(action) {
   } catch (_) {}
   let modelli = null;
   try { modelli = await modelliInUso(); } catch (_) {}
+  const aperti = cancelliAperti();
   const r = V.righePerModello(settings, {
-    cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate }, modelli, aperti: cancelliAperti(),
+    cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate }, modelli, aperti,
   });
-  return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale } };
+  // #1602 — chi chiede dei modelli («il modello della dettatura», «modelli più veloci») trova anche quelli usabili.
+  let registro = null;
+  if (modelli && /modell|\bmodels?\b/i.test(cerca)) {
+    try { registro = await registroPerLaChat(cerca, modelli, aperti); } catch (_) { registro = null; }
+  }
+  return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale, ...(registro ? { registro } : {}) } };
 }
 
-// #1602 — i modelli che si possono usare adesso, per proporne uno a chi chiede «uno più veloce». Sola lettura.
+// I modelli che si possono usare adesso, per proporne uno a chi chiede «uno più veloce»: chi li serve, prezzo, misure
+// e, se la ricerca nomina una funzione, il suo modello attuale e il costo di un suo uso. Sola lettura.
 const ATTESA_LISTINO_MS = 4000;
-async function azioneLeggiModelli(action) {
+async function registroPerLaChat(cerca, inUso, aperti) {
   const R = globalThis.SN_REGISTRO_PER_CHAT;
   const S = globalThis.SN_STIMA_COSTO;
   const C = globalThis.SN_CONST;
-  if (!R) return { executed: false, kept: true, output: { error: 'lettura non disponibile' } };
-  const detta = String(action.funzione ?? action.cerca ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
-  const inUso = await modelliInUso();
-  const f = detta ? global.SN_PREF.funzioneDetta(detta) : null;
-  const aperti = cancelliAperti();
-  const funzioni = (f ? (f.f ? [f.f] : (f.famiglia ? f.famiglia.funzioni : [])) : [])
-    .filter((x) => !globalThis.SN_MODEL_USAGE.chiusa(x.action, aperti));
+  const f = global.SN_PREF.funzioneNelTesto(cerca);
+  const funzioni = (f ? (f.f ? [f.f] : f.famiglia.funzioni) : []).filter((x) => !globalThis.SN_MODEL_USAGE.chiusa(x.action, aperti));
   const CM = require('../costoModelli');
   const entro = (p) => Promise.race([p.catch(() => null), new Promise((res) => { const t = setTimeout(() => res(null), ATTESA_LISTINO_MS); if (t.unref) t.unref(); })]);
   const ctx = await entro(CM.contesto({ Defaults: require('../defaultsStore') }));
