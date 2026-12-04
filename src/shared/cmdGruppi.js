@@ -295,7 +295,8 @@
   // Un'espressione a inizio istruzione (`(gci).Count -gt 0`, `-not (Test-Path x)`):
   // apre con un gruppo, e fuori dai gruppi ammette solo operatori, proprietà,
   // numeri, stringhe e variabili. `lasciato` è il testo che non si riclassifica.
-  function espressione(s, k, gruppo) {
+  // `ps`: in PowerShell anche un valore in testa fa un'espressione (`"Trovati: " + (gci).Count`, #1314).
+  function espressione(s, k, gruppo, ps) {
     let lasciato = '';
     for (let primo = true; ; primo = false) {
       let m;
@@ -305,7 +306,12 @@
         const j = gruppo(s[k] === '(' ? k : k + 1);
         if (j < 0) return null;
         k = j + 1;
-      } else if (!primo && (m = TERMINE_RE.exec(s.slice(k)))) {
+      } else if (s[k] === '"' && (ps || !primo)) {
+        const r = stringa(s, k, gruppo);
+        if (!r) return null;
+        lasciato += ` ${r.testo}`;
+        k = r.fine + 1;
+      } else if ((ps || !primo) && (m = TERMINE_RE.exec(s.slice(k)))) {
         lasciato += ` ${m[0]}`;
         k += m[0].length;
       } else return null;
