@@ -130,18 +130,18 @@ async function pronti(app, openTab, testServer) {
   // Il primo tocco monta Filo nel riquadro; poi si aspetta che il limite vecchio di mezzo secondo non c'entri.
   await page.frameLocator('#riq').locator('#suo').click();
   await expect.poll(() => frame.evaluate(() => document.documentElement.dataset.filoReady || ''), { timeout: 8000 }).toBe('1');
+  const posti = { nelRiquadro: await centro(page.frameLocator('#riq').locator('#suo')), nellaPagina: await centro(page.locator('#parola')) };
   await page.waitForTimeout(700);
-  return { page, frame, nelRiquadro: await centro(page.frameLocator('#riq').locator('#suo')), nellaPagina: await centro(page.locator('#parola')) };
+  await page.evaluate(() => { window.__tocchi = []; });
+  await frame.evaluate(() => { window.__tocchi = []; });
+  return { page, frame, ...posti };
 }
 
 for (const comando of ['explain-selection', 'translate-selection']) {
   test(`#775.3 — riquadro, pagina e subito di nuovo il riquadro: ${comando} agisce sul testo appena scelto nel riquadro`, async ({ app, openTab, testServer }) => {
     const { page, frame, nelRiquadro, nellaPagina } = await pronti(app, openTab, testServer);
-    const t0 = Date.now();
-    await page.mouse.click(nelRiquadro.x, nelRiquadro.y);
-    await page.mouse.click(nellaPagina.x + 200, nellaPagina.y + 40);
-    await page.mouse.click(nelRiquadro.x, nelRiquadro.y, { clickCount: 3 });
-    expect(Date.now() - t0, 'i tre clic stanno nel mezzo secondo').toBeLessThan(500);
+    await clicInFila(page, [nelRiquadro, { x: nellaPagina.x + 200, y: nellaPagina.y + 40 }, { ...nelRiquadro, volte: 3 }]);
+    expect(await tocchiFraIlPrimoEIlUltimo(page, frame), 'i clic stanno nel mezzo secondo').toBeLessThan(500);
     expect(await frame.evaluate(() => String(getSelection()))).toContain('nessuno ha scelto');
     await premiScorciatoia(app, comando);
     await expect.poll(() => testiAlModello(app), { timeout: 10_000 }).toContain('nessuno ha scelto');
