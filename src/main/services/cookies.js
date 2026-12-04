@@ -431,16 +431,21 @@ function dimenticaFidato(site, partition = 'persist:' + baseDelSito(site)) {
 
 // Un sito tolto dai fidati mentre la sua scheda era aperta, e Filo chiuso prima che la chiudesse, lascerebbe
 // il suo jar sul disco per sempre: qui se ne vanno tutti quelli che non sono più fidati, da qualunque strada.
-function spazzaFidatiOrfani(trusted) {
-  let nomi = [];
+// I barattoli persistenti sul disco, per nome di cartella (filo-priv-<sito>); null se la cartella non si legge.
+function jarSulDisco() {
   try {
     const fs = require('node:fs');
     const path = require('node:path');
     const dir = path.join(require('electron').app.getPath('userData'), 'Partitions');
-    nomi = fs.readdirSync(dir, { withFileTypes: true })
+    return fs.readdirSync(dir, { withFileTypes: true })
       .filter((v) => v.isDirectory() && v.name.startsWith('filo-priv-'))
       .map((v) => v.name);
-  } catch (_) { return; }
+  } catch (_) { return null; }
+}
+
+function spazzaFidatiOrfani(trusted) {
+  const nomi = jarSulDisco();
+  if (!nomi) return;
   for (const nome of nomi) {
     if (jarFidato(nome, trusted)) continue;
     const partition = 'persist:' + nome;
