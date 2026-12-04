@@ -3972,8 +3972,8 @@ class TabManager {
     };
     wc.on('did-start-navigation', lasciaIlSito);
     wc.on('did-redirect-navigation', lasciaIlSito);
-    // #576.2 — ogni documento nuovo riparte senza fogli: i riquadri nascosti del suo sito si rimettono subito.
-    wc.on('did-navigate', () => { tab._riquadriCss = null; this._riquadriNascosti(tab); });
+    // #576.2 — a ogni pagina il foglio dei riquadri nascosti si rifà per il suo sito: quello di prima può restare attaccato.
+    wc.on('did-navigate', () => this._riquadriNascosti(tab, { rifai: true }));
     wc.on('did-navigate', (_e, url) => {
       if (tab._riprova &&!(globalThis.SN_NET_ERROR && globalThis.SN_NET_ERROR.isErrorPageUrl(url))) this._esitoRiprova(tab, wc, true);
     });
