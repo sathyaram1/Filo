@@ -66,7 +66,7 @@ test('#1602: «di serie» e «come prima» rimettono il modello dei Modelli pred
     const b = P.buildPreferencePartial('modello_funzione', detto, { attuali: { useDefaultModels: true } });
     assert.equal(b.modelloFunzione.diSerie, true, detto);
     assert.deepEqual(b.partial, { modelliScelti: { [A.TRANSCRIBE_AUDIO]: '' } }, detto);
-    assert.match(b.label, /come nei Modelli predefiniti/);
+    assert.match(b.label, /→ quello predefinito$/);
   }
 });
 
