@@ -186,6 +186,7 @@ function installaPermessi(ses) {
     },
   });
 }
+Sessioni.allaNascita('permessi', installaPermessi);
 
 // La domanda va alla cornice della finestra che mostra la pagina: lì la pagina non la copre e non la imita.
 function schedaPerPermessi(wc) {
