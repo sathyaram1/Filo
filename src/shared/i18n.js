@@ -506,6 +506,8 @@
     options_action_filo_compact: 'Memoria di Filo — riordino dei ricordi',
     options_action_safebrowse_judge: 'Rilevamento siti pericolosi — giudizio',
     options_action_geoblock_classify: 'Riconoscimento dei blocchi geografici',
+    options_action_categoria_siti: 'Categorie di siti bloccate — elenco della categoria scritta',
+    options_action_categoria_pagina: 'Categorie di siti bloccate — riconoscimento delle pagine',
     options_action_feedback_title: 'Titolo automatico dei feedback',
     options_action_feedback_l0: 'Rilettura del feedback prima dell\'invio (testo)',
     options_action_feedback_l0_immagini: 'Rilettura del feedback prima dell\'invio (immagini)',
