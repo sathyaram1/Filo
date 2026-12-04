@@ -907,9 +907,9 @@ async function archivioDaCancellare(query, { avanzamento = () => {}, tutto = fal
   } catch (e) {
     return { ok: false, error: 'giudizio', detail: e?.message || String(e) };
   }
-  // Le pagine che non vanno al giudice si confrontano per parole: «svuota l'archivio» arriva con `tutto`, non da qui.
-  const parole = paroleDellaRichiesta(q);
-  const casaPresa = diCasa.filter((it) => casaPertinente(parole, it));
+  // Le pagine che non vanno al giudice si confrontano per parole, e per la finestra quando c'è: «svuota l'archivio»
+  // arriva con `tutto`, non da qui.
+  const casaPresa = diCasa.filter((it) => casaPertinente(contenuto, it));
   return { ok: true, results: [...trovate, ...casaPresa].map(({ embedding, ...meta }) => meta) };
 }
 
