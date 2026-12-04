@@ -1200,6 +1200,8 @@ class TabManager {
       _sbOrigine: origine || null,
       // La scheda il cui collegamento o modulo l'ha aperta: la risposta alla prima pagina vale anche per lei (#824.6).
       _apertaDa: (origine && origine.daScheda) || null,
+      // #985 — aperta da un sito da sé: fino al primo tocco dell'utente i suoi salti sono del sito, anche col gesto ereditato.
+      _catDaSito: !!(origine && origine.daSito === true),
     };
 
     this._wireEvents(tab);
