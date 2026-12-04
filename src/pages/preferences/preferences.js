@@ -2237,6 +2237,7 @@
     $('feedbackRilettura').addEventListener('change', persist);
     $('traduzioneNascoste').addEventListener('change', persist);
     $('filoParlaDownload').addEventListener('change', persist);
+    $('dimenticaSitoDopo').addEventListener('change', persist);
     $('descriviImmagini').addEventListener('change', persist);
     $('contatoriAttivi').addEventListener('change', persist);
     for (const [, id] of INTERRUTTORI) $(id).addEventListener('change', persist);
