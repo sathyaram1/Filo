@@ -942,7 +942,10 @@ module.exports = {
   onChanged,
   refresh,
   refreshIfStale,
+  getSubito,
   DEFAULT_MAX_AGE_MS,
+  TIMEOUT_LETTURA_MS,
+  _setTimeoutLettura: (ms) => { timeoutLetturaMs = Number.isFinite(ms) && ms > 0 ? ms : TIMEOUT_LETTURA_MS; },
   // L'orologio si sostituisce solo nei test: far scadere una mezz'ora
   // aspettandola davvero non è una prova che si possa correre.
   _setAdesso: (fn) => { adesso = typeof fn === 'function' ? fn : Date.now; },
