@@ -165,6 +165,8 @@
     menu_dictate: 'Detta',
     menu_screenshot: 'Screenshot',
     menu_screenshot_crop: 'Screenshot di una parte',
+    menu_record_screen: 'Registra schermo',
+    menu_record_stop: 'Ferma la registrazione',
     menu_transcribe: 'Trascrivi',
     region_select_hint: 'Trascina per selezionare una regione · Esc per annullare',
     trascrivi_leggo: 'Leggo il testo…',
