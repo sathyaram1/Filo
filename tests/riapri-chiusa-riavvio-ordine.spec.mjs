@@ -1,5 +1,5 @@
 // #1476.3 — dopo un riavvio Ctrl/Cmd+Shift+T non ridà una scheda già tornata (dal tasto, dal filo della home), ma
-// quella persa davvero. #1476.4 — dopo una chiusura in blocco le riaperture rimettono le schede nel loro ordine.
+// quella persa davvero. #1476.4, #2376 — una chiusura in blocco torna con una pressione, nel suo ordine.
 // Logica pura: tests/unit/schedeChiuse.test.mjs.
 
 import { _electron as electron } from '@playwright/test';
