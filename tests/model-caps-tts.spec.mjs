@@ -130,6 +130,8 @@ test('Validazione: assegnare un modello TTS a una funzione di testo è bloccato 
 
   const seg = actionCell(page, 'Spiega (inline)').locator('.sn-chain-seg').first();
   const input = seg.locator('.sn-chain-input');
+  // Il perché sta sotto la fila, non nel segmento (#1347).
+  const msg = actionCell(page, 'Spiega (inline)').locator('.sn-chain-msg');
   await input.fill('kokoro');  // fill emette anche `change` → scatta il gate
   await page.keyboard.press('Tab'); // blur per sicurezza
 
