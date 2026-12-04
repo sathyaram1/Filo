@@ -1,5 +1,5 @@
-// L'esportazione di tutti i dati in un .zip, una strada sola per il pulsante della pagina Sicurezza e per la chat (#1268).
-// Chiede dove salvare con la finestra del sistema: non sceglie mai lei un percorso. Le chiavi solo con `chiavi: true` (#905).
+// Esportare e importare i dati chiesto dal pulsante della pagina Sicurezza o dalla chat: una strada sola (#1268).
+// Il file lo sceglie l'utente nella finestra del sistema, mai Filo. Le chiavi solo con `chiavi: true` (#905).
 
 async function esportaInUnFile({ win, chiavi = false } = {}) {
   const { dialog } = require('electron');
