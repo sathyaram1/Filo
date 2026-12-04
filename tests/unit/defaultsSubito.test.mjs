@@ -43,6 +43,7 @@ test('con una copia scaduta e un rinfresco che non risolve mai, la risposta arri
     assert.equal(Defaults.get().providerSort, 'price', 'premessa');
     avanti(Defaults.DEFAULT_MAX_AGE_MS + 1);
     modo = 'appeso';
+    Defaults._setTimeoutLettura(200);
     const t0 = Date.now();
     const d = await Promise.race([
       Defaults.getSubito(),
