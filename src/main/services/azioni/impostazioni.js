@@ -487,7 +487,10 @@ async function azionePulsantePreferenze(action, { sender }) {
   }
   // #1268 — i pulsanti della pagina Sicurezza: il file lo sceglie l'utente nella finestra del sistema, mai Filo.
   if (pulsante === 'esporta_dati') {
-    const r = await require('../esportazione').esportaInUnFile({ win: winOf(sender) });
+    let r;
+    try { r = await require('../esportazione').esportaInUnFile({ win: winOf(sender) }); } catch (e) {
+      return no(`l'esportazione non è riuscita: ${String((e && e.message) || e).slice(0, 120)}`);
+    }
     if (r.canceled) return no('l\'utente ha chiuso la finestra senza scegliere dove salvare: non è stato esportato niente', { annullato: true });
     return { executed: true, kept: false, output: { percorso: r.path, byte: r.bytes } };
   }
