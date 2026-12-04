@@ -181,7 +181,7 @@ test('nelle Preferenze «ordine della barra» Ctrl+Tab segue la barra; spento, i
   const scelta = pref.locator('#ctrlTabModo');
   await expect(scelta).toHaveValue('recenti');
   await expect(pref.locator('#ctrlTabTitolo')).toHaveText('Ctrl+Tab');
-  await expect(scelta.locator('option[value="barra"]')).toContainText('scheda dopo nella barra');
+  await expect(scelta.locator('option[value="barra"]')).toContainText('scheda dopo nella barra, come Ctrl+PagGiù');
   await pref.locator('#sec-ctrl-tab').screenshot({ path: 'tests/.shots/ctrl-tab-preferenze.png' });
   await scelta.selectOption('barra');
   await expect.poll(() => modoSalvato(app)).toBe('barra');
