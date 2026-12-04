@@ -531,9 +531,7 @@
         const prima = Array.isArray(dentro(attuali, percorso)) ? dentro(attuali, percorso) : [];
         const dopo = o.op === 'togli' ? R().senzaSiti(prima, o.voci) : [];
         const lista = o.voci.map(sitoLeggibile).join(', ');
-        if (dopo.length === prima.length) {
-          return { rifiuto: o.op === 'togli' ? `nessun riquadro nascosto su ${lista}` : 'non ci sono riquadri nascosti' };
-        }
+        if (o.op === 'togli' && dopo.length === prima.length) return { rifiuto: `nessun riquadro nascosto su ${lista}` };
         const label = o.op === 'togli' ? `Riquadri nascosti → togli quelli di ${lista}` : 'Riquadri nascosti → svuota l\'elenco';
         return { partial: nidifica(percorso, dopo), label };
       },
