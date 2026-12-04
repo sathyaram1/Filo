@@ -221,6 +221,7 @@
       altrove: { modelsGrid: 'modelliFunzioni', defaultModelsList: 'registroModelli' },
       messaggi: {
         DEFAULT_MODELS_PUBLIC: 'legge i modelli predefiniti condivisi per mostrarli: non salva niente',
+        IN_PAUSA_STATO: 'legge quali app sono in pausa per nascondere le loro funzioni dall\'elenco: non salva niente',
         GET_COSTS: 'legge la spesa del mese per mostrarla: non salva niente',
         STIMA_COSTO_MODELLI: 'legge listino, saldo e token medi per stimare il costo accanto ai modelli: non salva niente',
         TEST_DEFAULT_MODEL: 'prova di un modello: non salva niente',
