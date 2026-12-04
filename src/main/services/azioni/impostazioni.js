@@ -297,7 +297,9 @@ async function azioneLeggiModelli(action) {
   const detta = String(action.funzione ?? action.cerca ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
   const inUso = await modelliInUso();
   const f = detta ? global.SN_PREF.funzioneDetta(detta) : null;
-  const funzioni = f ? (f.f ? [f.f] : (f.famiglia ? f.famiglia.funzioni : [])) : [];
+  const aperti = cancelliAperti();
+  const funzioni = (f ? (f.f ? [f.f] : (f.famiglia ? f.famiglia.funzioni : [])) : [])
+    .filter((x) => !globalThis.SN_MODEL_USAGE.chiusa(x.action, aperti));
   const CM = require('../costoModelli');
   const entro = (p) => Promise.race([p.catch(() => null), new Promise((res) => { const t = setTimeout(() => res(null), ATTESA_LISTINO_MS); if (t.unref) t.unref(); })]);
   const ctx = await entro(CM.contesto({ Defaults: require('../defaultsStore') }));
