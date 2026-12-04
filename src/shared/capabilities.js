@@ -1081,7 +1081,7 @@
     'settings-by-chat': 'impostazioni(imposta)', 'undo-changes': 'filo(annulla)', security: 'impostazioni(imposta)',
     'categorie-siti': 'impostazioni(imposta)',
     'google-account': 'impostazioni(account)', 'accesso-ai-siti': SOLO_A_MANO, 'dangerous-sites': 'impostazioni(imposta)',
-    'cookie-banners': 'impostazioni(imposta)', 'stay-signed-in': 'impostazioni(imposta)', 'cookie-embed': 'impostazioni(imposta)',
+    'cookie-banners': 'impostazioni(imposta)', 'stay-signed-in': 'impostazioni(imposta)', 'forget-site': 'scheda(dimentica_sito)', 'cookie-embed': 'impostazioni(imposta)',
     'cookie-embed-broken': 'impostazioni(imposta)', 'ad-block': 'impostazioni(imposta)', 'video-ad-skip': 'impostazioni(imposta)',
     'youtube-ad-block': 'impostazioni(imposta)', 'site-permissions': 'impostazioni(togli_permesso)',
     'site-own-menu': 'impostazioni(imposta)', 'filo-off-on-site': 'impostazioni(imposta)', 'data-export-import': 'impostazioni(pulsante)',
