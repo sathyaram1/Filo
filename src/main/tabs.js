@@ -1134,8 +1134,10 @@ class TabManager {
       // Aperta da Filo, non dalla pagina che l'ha chiesta con window.open: per il filo è un gesto (#1525).
       _gestoFiloAt: adotta ? 0 : Date.now(),
       // Da quando c'è la pagina in vista: dopo un collegamento seguito nella stessa scheda non è più l'apertura (#826).
+      // `paginaIgnota`: ci si è tornati dalla cronologia senza saperne l'ora (#826.1, src/main/tabs/arrivoPagina.js).
       paginaDal: null,
-      _paginaUrl: senzaAncora(url),
+      paginaIgnota: false,
+      _arrivo: Arrivo.nuovo(url),
       _salvataPer: url,
       // §2.1 segnali per la decisione di auto-archiviazione (popolati a runtime).
       lastActiveAt: activate ? Date.now() : null,
