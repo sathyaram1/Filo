@@ -492,8 +492,10 @@
       ...'0123456789'.split('').map((d) => [`Alt+${d}`, 'porta alla scheda in quella posizione']),
     ].map(([a, cosa]) => [etichetta(a, esplicita), cosa]);
     lista.push([etichettaSchermoIntero(esplicita), 'mette e toglie lo schermo intero']);
-    lista.push([etichettaSchedaVicina('dopo'), 'porta alla scheda successiva']);
-    lista.push([etichettaSchedaVicina('prima'), 'porta alla scheda precedente']);
+    lista.push([etichettaSchedaVicina('dopo'), 'porta alla scheda usata prima, o alla successiva se l\'hai scelto nelle Preferenze']);
+    lista.push([etichettaSchedaVicina('prima'), 'scorre le schede recenti al contrario, o porta alla precedente se l\'hai scelto nelle Preferenze']);
+    lista.push([etichettaSchedaInBarra('dopo'), 'porta alla scheda a destra nella barra']);
+    lista.push([etichettaSchedaInBarra('prima'), 'porta alla scheda a sinistra nella barra']);
     if (!senzaFilo) {
       for (const a of AZIONI_FILO) lista.push([etichettaFilo(scorciatoiaFilo(a.id), esplicita), `«${a.nome}»`]);
     }
