@@ -33,12 +33,15 @@ Sei già sul ramo: non cambiarlo, e non fondere su `main`.
   (`revision_capability` o `revision_security`) e la presa in carico non lo
   sposta. Il lavoro è tuo lo stesso: finché c'è la ripresa nessuno lo verifica,
   e la consegna in revisione qui sotto il server la accetta come sempre.
+- `sblocco`, se c'è: dopo la domanda il lavoro si era fermato per un guasto
+  (`fermo`: `ramo vecchio` è il ramo che il server non riusciva a
+  riallineare con main) e l'hanno sbloccato: `da` chi, `at` quando, `testo`
+  cosa ha scritto, solo se fidato. Non è la risposta dell'owner: si riprende
+  così, sul ramo com'è, e rifare da capo o archiviare non sono strade tue.
 
-Se la `domanda` è la nota «Ripresa fermata prima del biglietto: …», è quella
-con cui il server aveva fermato la ripresa su un ramo vecchio, non la domanda
-dell'owner: se sei qui, l'hanno sbloccata, e si riprende così, sul ramo com'è.
-Rifare da capo o archiviare non sono strade tue. La domanda vera, se ce n'era
-una, sta in `payload.decisioni`.
+Se la `domanda` è la nota «Ripresa fermata prima del biglietto: …» (un server
+di prima), vale lo stesso: è il fermo del ramo vecchio, non la domanda
+dell'owner, e la domanda vera, se ce n'era una, sta in `payload.decisioni`.
 
 <!-- includi: _ripresa-bocciatura.md -->
 

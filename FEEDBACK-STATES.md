@@ -299,7 +299,8 @@ all'owner, il freno.
 - **Guasti.** Niente fermo globale: il lavoro che dichiara un guasto resta fermo (`fermoManutentore`) finché
   `sblocca` del manutentore o dell'owner, una loro nota o un'attesa sulla correzione non lo sbloccano; gli altri
   lavori vanno avanti. Lo sblocco del manutentore su un guasto, anche scritto come nota, non scrive nelle note (il testo resta nello stato,
-  `ultimoSblocco`), quindi non sporca chi riprende (#2215). Una **domanda di processo** nel rilascio (`--processo`)
+  `ultimoSblocco`), quindi non sporca chi riprende (#2215); chi riprende una domanda lo riceve in `ripresa.sblocco`, col
+  testo solo se fidato e fuori dai riservati, e le note del fermo e dello sblocco non diventano la domanda (#2751). Una **domanda di processo** nel rilascio (`--processo`)
   ferma il lavoro allo stesso modo e sveglia il manutentore, non l'owner; la sua risposta è una nota, che chi
   riprende legge; col manutentore spento resta nelle note e il lavoro non si ferma.
 - **Lavori server che restano locali (#2036).** Un lavoro server il cui biglietto nascerebbe non fidato (ramo non
