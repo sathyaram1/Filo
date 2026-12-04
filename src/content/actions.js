@@ -999,7 +999,7 @@
             if (cancelled || !r?.bloccato) return;
             const nota = document.createElement('div');
             nota.className = 'sn-menu-link-nota';
-            nota.textContent = I18n.t(`menu_link_blocked${{ lists: '_lists', categoria: '_categoria' }[r.bloccato] || ''}`, r.host || '');
+            nota.textContent = fraseBloccato(r);
             el.insertBefore(nota, body);
           }).catch(() => {});
         }
