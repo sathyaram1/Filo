@@ -135,6 +135,7 @@ test('preferenza «ordine della barra»: Ctrl+Tab segue la barra; «spento»: re
   const pref = await apri(app, 'filo://preferences/preferences.html');
   const p = await paginaDellaScheda(app, pref);
   await p.evaluate(() => chrome.runtime.sendMessage({ type: 'update_settings', settings: { ctrlTab: { modo: 'barra' } } }));
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs._modoCtrlTab().modo)).toBe('barra');
   await davanti(app, ia);
   await expect.poll(() => attiva(app)).toBe(ia);
   await colpo(app);
