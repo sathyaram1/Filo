@@ -108,7 +108,9 @@ const metodi = {
     (globalThis.__sonda = globalThis.__sonda || []).push(`copri ${url} ${wc.getURL()}`);
     const NE = globalThis.SN_NET_ERROR;
     const d = NE && NE.describe ? NE.describe(NE.CHECK_CODE) : { title: '', hint: '' };
+    // Solo sul documento vuoto: executeJavaScript su una scheda che carica aspetta la pagina dopo, e la coprirebbe lei.
     wc.executeJavaScript(`(() => { try {
+      if (location.href !== 'about:blank') return;
       document.title = ${JSON.stringify(d.title || '')};
       document.body.style.cssText = 'margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font:14px system-ui,sans-serif;color-scheme:light dark;color:CanvasText;background:Canvas';
       const t = document.createElement('h3'); t.textContent = ${JSON.stringify(d.title || '')};
