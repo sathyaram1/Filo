@@ -22,6 +22,9 @@
   // I pezzi che questo file mette nel documento del sito vanno avanti solo per un tasto o un clic dell'utente: lo script
   // della pagina li raggiunge e ci fabbrica sopra eventi (#592.16). Chiudere resta aperto a tutti.
   const gestoVero = (e) => !!global.SN_FILO_UI?.gestoVero(e);
+  // Chi ferma il sito di un link: la lista dell'utente, le liste pubbliche o una categoria scelta (#984).
+  const fraseBloccato = (r) => I18n.t(r.bloccato === 'lists' ? 'menu_link_blocked_lists'
+    : r.bloccato === 'categoria' ? 'menu_link_blocked_categoria' : 'menu_link_blocked', r.host || '');
 
   let deps = {
     getPasteContext: () => null,
