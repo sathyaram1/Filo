@@ -1137,15 +1137,18 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     return true;
   }
 
-  // Tutti i file lasciati: le immagini entrano, degli altri si dice che all'Aiuto non vanno.
-  async function allega(files) {
+  // Tutti i file lasciati: le immagini entrano, degli altri si dice che all'Aiuto non vanno. `origine`: c'è solo per un
+  // rilascio, da qualunque punto della pagina o del pannello, e lo conta qui una volta (#1471.2); l'incolla no.
+  async function allega(files, { origine = '' } = {}) {
     const tutti = Array.from(files || []).filter(Boolean);
     if (!tutti.length) return false;
     const lista = tutti.filter((f) => global.SN_TIPI_IMMAGINE?.eImmagine(f));
     const conti = contiVuoti(tutti.length - lista.length);
     const buone = lista.filter((f) => f.size <= Allegati.tettoLetturaByte);
     conti.grandi = lista.length - buone.length;
-    return allegaVoci(buone.map((f) => ({ nome: f.name || '', prendi: async () => f })), conti);
+    const preso = await allegaVoci(buone.map((f) => ({ nome: f.name || '', prendi: async () => f })), conti);
+    if (origine) { try { global.SN_POPUP?.conta?.(global.SN_GESTI?.rilascio(String(origine), 'chat_aiuto', preso === true)); } catch (_) {} }
+    return preso;
   }
 
   // #1623.1 — un'immagine presa da una pagina: un data: si legge qui, un indirizzo lo scarica il main per conto della
