@@ -155,6 +155,41 @@ for (const [nome, prepara] of Object.entries(CASI_SCHERMO)) {
   });
 }
 
+test('DIAG ombra', async () => {
+  test.setTimeout(90_000);
+  const p = await apri();
+  await p.locator('#nota').fill('appunti da non perdere');
+  await alClic(p, `const l = document.createElement('iframe'); l.src = '/lento'; document.getElementById('box').append(l);
+    const h = document.createElement('div'); document.body.appendChild(h); const g = document.createElement('iframe'); h.attachShadow({ mode: 'closed' }).appendChild(g);
+    const w = window.frames[window.frames.length - 1]; return 'id:' + (w === g.contentWindow) + ':' + window.frames.length;`);
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['id:true:2']);
+  esiti.length = 0;
+  await alClic(p, `const h = document.createElement('div'); document.body.appendChild(h); const g = document.createElement('iframe'); h.attachShadow({ mode: 'closed' }).appendChild(g);
+    const w = window.frames[window.frames.length - 1]; const s = await w.MediaDevices.prototype.getUserMedia.call(navigator.mediaDevices, ${SOLO_AUDIO}); return s.getTracks().length;`);
+  await restaViva(p, 'ombra con un altro in arrivo già nella pagina');
+});
+
+test('DIAG ombra senza riquadri in arrivo', async () => {
+  test.setTimeout(90_000);
+  const p = await apri();
+  await p.locator('#nota').fill('appunti da non perdere');
+  await alClic(p, `const h = document.createElement('div'); document.body.appendChild(h); const g = document.createElement('iframe'); h.attachShadow({ mode: 'closed' }).appendChild(g);
+    const w = window.frames[window.frames.length - 1]; const s = await w.MediaDevices.prototype.getUserMedia.call(navigator.mediaDevices, ${SOLO_AUDIO}); return s.getTracks().length;`);
+  await restaViva(p, 'ombra sola');
+});
+
+test('DIAG pip', async () => {
+  test.setTimeout(90_000);
+  const p = await apri();
+  await p.locator('#nota').fill('appunti da non perdere');
+  await p.evaluate(() => { window.__azione = async () => { const w = await documentPictureInPicture.requestWindow({ width: 300, height: 200 }); window.__pip = w; return 'pip-aperta:' + typeof w.navigator.mediaDevices; }; });
+  const box = await p.locator('#vai').boundingBox();
+  await p.mouse.click(box.x + 5, box.y + 5, { noWaitAfter: true }).catch((e) => console.log('click', e.message));
+  await new Promise((r) => setTimeout(r, 5000));
+  console.log('esiti', JSON.stringify(esiti), 'finestre', app.windows().map((w) => w.url()).join(' | '));
+  console.log('nota', await p.evaluate(() => document.querySelector('#nota').value).catch((e) => 'ERR ' + e.message));
+});
+
 test('finestra Picture-in-Picture di documento: l\'audio del computer chiesto alla vecchia non fa morire la scheda, e i permessi sono «da chiedere»', async () => {
   test.setTimeout(60_000);
   const p = await apri();
