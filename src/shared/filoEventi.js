@@ -404,7 +404,8 @@
           const c = stato.chat.get(ev.chat);
           if (c && stato.messaggi) for (const ids of c._ids || []) for (const id of ids || []) stato.messaggi.delete(id);
           if (stato.chat.delete(ev.chat)) tolti = 1;
-          stato.chatTolte.add(ev.chat);
+          const prima = stato.chatTolte.get(ev.chat);
+          if (!prima || Date.parse(ev.ts) > Date.parse(prima)) stato.chatTolte.set(ev.chat, ev.ts);
           via = (a) => a.chat === ev.chat;
         } else {
           const c = copertura(ev);
