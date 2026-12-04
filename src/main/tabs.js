@@ -3175,7 +3175,7 @@ class TabManager {
       AzioniContate.azione('switch-tab-next-prev', () => this.activate(id), { incognito: !!this.win._filoIncognito });
     }
     // Partito da una pagina, la tastiera torna alla scheda davanti, nuova o quella di prima.
-    if (dallaPagina) this._tastieraAllaSchedaAttiva({ anzheDallaShell: true });
+    if (dallaPagina) this._tastieraAllaSchedaAttiva({ ancheDallaShell: true });
   }
 
   // Una scheda chiusa durante il giro esce dall'elenco.
