@@ -9,7 +9,7 @@ const FiloMem = globalThis.SN_FILO_MEMORY;
 const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliAperti, annunciaCarteHome, annunciaBarraSiti } = require('../broadcast');
 const { winOf, bannerDellaScheda } = require('../handlersComuni');
-const { getEffectiveSettings, applySettingsUpdate, resolveTheme } = require('../impostazioniEffettive');
+const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli } = require('../impostazioniEffettive');
 const { idDelCambio } = require('../porteUscita');
 const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, eseguiAccount } = require('../autonomiaFonti');
 const {
