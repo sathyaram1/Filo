@@ -19,7 +19,7 @@ async function finestra(app) {
     { timeout: 15_000, message: 'la finestra della registrazione non è comparsa' }).toBe(true);
   return p;
 }
-const stato = (app) => app.evaluate(() => process.mainModule.require('./registrazione')._perProve.stato());
+const stato = (app) => app.evaluate(() => globalThis.__reg._perProve.stato());
 const cartellaDownload = (app) => app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
 function registrazioni(dir) {
   try { return readdirSync(dir).filter((n) => n.endsWith('.webm')).sort(); } catch (_) { return []; }
@@ -172,7 +172,7 @@ test('microfono negato su Windows: registra il resto, lo dice, e la traccia barr
   const dir = await cartellaDownload(app);
   await app.evaluate(() => {
     globalThis.__aperti = [];
-    process.mainModule.require('./registrazione')._perProve.sistema({
+    globalThis.__reg._perProve.sistema({
       piattaforma: 'win32', permessi: { microphone: 'denied', camera: 'granted' }, apri: (u) => globalThis.__aperti.push(u),
     });
   });
@@ -195,7 +195,7 @@ test('microfono negato su Windows: registra il resto, lo dice, e la traccia barr
     await p.locator('#salva').click();
     await expect(p.locator('#file .riga')).toHaveCount(2, { timeout: 20_000 });
   } finally {
-    await app.evaluate(() => process.mainModule.require('./registrazione')._perProve.sistema(null));
+    await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
   }
   for (const f of registrazioni(dir)) {
     const d = await decodifica(app, join(dir, f));
@@ -207,7 +207,7 @@ test('microfono negato su Windows: registra il resto, lo dice, e la traccia barr
 test('Mac senza il permesso dello schermo: un riquadro lo dice e porta alle impostazioni, niente registra', async ({ app }) => {
   await app.evaluate(() => {
     globalThis.__aperti = [];
-    process.mainModule.require('./registrazione')._perProve.sistema({
+    globalThis.__reg._perProve.sistema({
       piattaforma: 'darwin', selettore: false, permessi: { screen: 'denied', microphone: 'granted', camera: 'granted' },
       apri: (u) => globalThis.__aperti.push(u),
     });
@@ -224,7 +224,7 @@ test('Mac senza il permesso dello schermo: un riquadro lo dice e porta alle impo
     await p.locator('[data-azione="chiudi"]').click();
     await expect.poll(() => stato(app)).toBeNull();
   } finally {
-    await app.evaluate(() => process.mainModule.require('./registrazione')._perProve.sistema(null));
+    await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
   }
 });
 
@@ -232,12 +232,12 @@ test('disco quasi pieno: avvisa prima sull\'indicatore, poi si ferma da sé e ti
   const dir = await cartellaDownload(app);
   const MB = 1024 * 1024;
   const disco = (liberi) => app.evaluate((_e, l) => {
-    process.mainModule.require('./registrazione')._perProve.sistema({ liberi: () => l });
+    globalThis.__reg._perProve.sistema({ liberi: () => l });
   }, liberi);
   try {
     // Già pieno: non parte, e lo dice.
     await disco(10 * MB);
-    const r = await app.evaluate(() => process.mainModule.require('./registrazione').avvia({}));
+    const r = await app.evaluate(() => globalThis.__reg.avvia({}));
     expect(r).toMatchObject({ ok: false, frase: expect.stringContaining('libera un po\' di spazio') });
     expect(await stato(app)).toBeNull();
     await disco(5000 * MB);
@@ -249,18 +249,18 @@ test('disco quasi pieno: avvisa prima sull\'indicatore, poi si ferma da sé e ti
     await p.waitForTimeout(2_000);
     // A pochi minuti dalla fine dello spazio l'indicatore lo dice.
     await disco(305 * MB);
-    await app.evaluate(() => process.mainModule.require('./registrazione')._perProve.controllaDisco());
+    await app.evaluate(() => globalThis.__reg._perProve.controllaDisco());
     await expect(p.locator('#avviso')).toContainText('Il disco è quasi pieno: fra circa');
     await p.screenshot({ path: join(SHOTS, 'registra-indicatore-disco.png') });
     await disco(1 * MB);
-    await app.evaluate(() => process.mainModule.require('./registrazione')._perProve.controllaDisco());
+    await app.evaluate(() => globalThis.__reg._perProve.controllaDisco());
     await expect(p.locator('#fine')).toBeVisible({ timeout: 20_000 });
     await expect(p.locator('#nota')).toContainText('ho fermato la registrazione');
     await disco(5000 * MB);
     await p.locator('#salva').click();
     await expect(p.locator('#file .riga')).toHaveCount(2, { timeout: 20_000 });
   } finally {
-    await app.evaluate(() => process.mainModule.require('./registrazione')._perProve.sistema(null));
+    await app.evaluate(() => globalThis.__reg._perProve.sistema(null));
   }
   for (const f of registrazioni(dir)) expect(statSync(join(dir, f)).size).toBeGreaterThan(1000);
 });

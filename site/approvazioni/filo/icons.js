@@ -52,6 +52,13 @@
     `<path d="M20 16v2a2 2 0 0 1-2 2h-2"/>` +
     `<path d="M8 20H6a2 2 0 0 1-2-2v-2"/>`;
 
+  // Registra schermo: lo schermo col punto della registrazione al centro.
+  const record =
+    `<rect x="3" y="4.5" width="18" height="12.5" rx="2"/>` +
+    `<circle cx="12" cy="10.75" r="2.6"/>` +
+    `<path d="M12 17v3"/>` +
+    `<path d="M8.5 20h7"/>`;
+
   // Screenshot parziale: lo stesso mirino con un rettangolo tratteggiato (selezione).
   const screenshotCrop =
     `<path d="M4 8V6a2 2 0 0 1 2-2h2"/>` +
@@ -895,6 +902,7 @@
     zoom:         (size) => wrap(zoom, { size }),
     shrink:       (size) => wrap(shrink, { size }),
     screenshot:   (size) => wrap(screenshot, { size }),
+    record:       (size) => wrap(record, { size }),
     screenshotCrop: (size) => wrap(screenshotCrop, { size }),
     transcribe:   (size) => wrap(transcribe, { size }),
     image:        (size) => wrap(image, { size }),
