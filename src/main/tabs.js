@@ -67,6 +67,7 @@ const { AnteprimeSchede } = require('./tabs/anteprime');
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./tabs/riservaNuovaScheda');
 const VociMenuUsate = require('./services/vociMenuUsate');
 const { VisiteSchede } = require('./tabs/visite');
+const VisiteInAttesa = require('./tabs/visiteInAttesa');
 const { CodaRiapertura, perVicinanza } = require('./tabs/codaRiapertura');
 const { recuperaScheda } = require('./tabs/recuperoCrash');
 const CartaAnteprima = require('./popup-anteprima');
