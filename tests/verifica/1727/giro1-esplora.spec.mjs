@@ -105,6 +105,39 @@ test('una pubblicità che fabbrica tocchi, tasti, fuoco e selezione non si prend
   expect(testo).not.toContain('pubblicita fantastica');
 });
 
+const OCCUPATA = '<script>setInterval(function () { var t = performance.now(); while (performance.now() - t < 350) {} }, 400);</script>';
+const RIQUADRO_PIENO = '<!doctype html><meta charset="utf-8"><body style="margin:0"><p id="in-text" style="margin:0;font:22px sans-serif;line-height:138px;white-space:nowrap">Parola del riquadro da spiegare</p></body>';
+
+for (const [nome, ordine, atteso] of [
+  ['riquadro, pagina, triplo clic nel riquadro: vince il riquadro', ['riq', 'pag', 'riq3'], 'riq'],
+  ['pagina, triplo clic nel riquadro, triplo clic nella pagina: vince la pagina', ['pag', 'riq3', 'pag3'], 'pag'],
+]) {
+  test(`pagina occupata, clic veri a 200 ms: ${nome}`, async ({ app, openTab, testServer }) => {
+    test.skip(!gesti.disponibili(), 'servono i gesti veri del sistema');
+    const riq = testServer.html(RIQUADRO_PIENO, { pubblico: true });
+    const page = await testServer.openReady(openTab, pagina(riq).replace('</body>', `${OCCUPATA}</body>`));
+    await expect.poll(async () => {
+      const f = page.frames().find((x) => x.url() === riq);
+      return f ? f.evaluate(() => document.readyState).catch(() => '') : '';
+    }, { timeout: 10_000 }).toBe('complete');
+    await gesti.finestraASchermo(app);
+    await page.waitForTimeout(800);
+    const pPag = await gesti.sulloSchermo(app, page, page, '#outer-text');
+    const pRiq = await gesti.sulloSchermo(app, page, page, '#riq');
+    const passi = { riq: [pRiq, 1], riq3: [pRiq, 3], pag: [pPag, 1], pag3: [pPag, 3] };
+    const argomenti = ordine.flatMap((k) => [passi[k][0].x, passi[k][0].y, passi[k][1], 200]);
+    execFileSync('python3', ['-I', CLIC, ...argomenti.map(String)], { env: process.env });
+    await page.waitForTimeout(1500);
+    const f = page.frames().find((x) => x.url() === riq);
+    const diag = {
+      riq: await f.evaluate(() => String(getSelection())).catch((e) => `?${e.message}`),
+      pag: await page.evaluate(() => String(getSelection())),
+      attivo: await frameAttivo(app),
+    };
+    expect(diag.attivo, JSON.stringify(diag)).toBe(atteso === 'riq' ? riq : page.url());
+  });
+}
+
 async function azzeraAttivita(app) {
   await app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
