@@ -217,6 +217,53 @@ test('#758.2: un sito fidato scritto col sottodominio vale per tutto il suo sito
   assert.match(inc, /fidati = new Sito\.ElencoSiti\(C\.getTrustedSites\(settings\)/);
 });
 
+// La scheda che si chiude, come la vede cookies.js: un webContents della sessione che viene distrutto.
+function chiudiSchedaDi(ses) {
+  const ascolti = {};
+  const wc = { session: ses, once: (ev, fn) => { ascolti[ev] = fn; } };
+  E.app.emit('web-contents-created', {}, wc);
+  ascolti.destroyed();
+}
+const attendi = (ms) => new Promise((r) => setTimeout(r, ms));
+const privacyCon = (dimenticaDopoMin) => ({ security: { cookies: { mode: 'privacy', trustedSites: [], dimenticaDopoMin } } });
+
+test('#756.1: col margine «subito» il sito si dimentica appena non ha più schede, con «un\'ora» resta', async () => {
+  Cookies.configureFromSettings(privacyCon(0));
+  const p0 = Cookies.partitionForTab('https://subito.example/', { mode: 'privacy', trusted: [] }).partition;
+  const ses = E.fromPartition(p0);
+  chiudiSchedaDi(ses);
+  await attendi(30);
+  assert.equal(ses.pulita, true, 'la sessione non è stata buttata');
+  assert.notEqual(Cookies.partitionForTab('https://subito.example/', { mode: 'privacy', trusted: [] }).partition, p0,
+    'una scheda nuova ritrova il jar buttato');
+
+  Cookies.configureFromSettings(privacyCon(60));
+  const p1 = Cookies.partitionForTab('https://ora.example/', { mode: 'privacy', trusted: [] }).partition;
+  const ses1 = E.fromPartition(p1);
+  chiudiSchedaDi(ses1);
+  await attendi(30);
+  assert.notEqual(ses1.pulita, true, 'con un\'ora di margine il sito è stato dimenticato subito');
+  assert.equal(Cookies.partitionForTab('https://ora.example/', { mode: 'privacy', trusted: [] }).partition, p1);
+  Cookies.configureFromSettings(privacyCon(5));
+});
+
+test('#756.1: «dimentica adesso» butta solo un jar effimero, mai quello di un fidato', async () => {
+  Cookies.configureFromSettings(privacyCon(5));
+  const p = Cookies.partitionForTab('https://via.example/', { mode: 'privacy', trusted: [] }).partition;
+  assert.equal(Cookies.jarEffimero(p), true);
+  assert.equal(await Cookies.dimenticaJar(p), true);
+  assert.notEqual(Cookies.partitionForTab('https://via.example/', { mode: 'privacy', trusted: [] }).partition, p);
+  const fid = Cookies.partitionForTab('https://fidato.example/', { mode: 'privacy', trusted: ['fidato.example'] }).partition;
+  assert.equal(Cookies.jarEffimero(fid), false);
+  assert.equal(await Cookies.dimenticaJar(fid), false);
+  assert.equal(Cookies.jarEffimero(null), false);
+  assert.equal(Cookies.jarEffimero('proxy:3'), false);
+  const inc = Cookies.partitionForTab('https://via.example/', { mode: 'privacy', incognito: true, finestra: 'filo-incognito-d1' }).partition;
+  assert.equal(Cookies.jarEffimero(inc), true);
+  assert.equal(await Cookies.dimenticaJar(inc), true);
+  assert.equal(E.fromPartition(inc).pulita, true);
+});
+
 // ─── sentinelle sul codice ───────────────────────────────────────────────
 
 function sorgenti(dir) {
