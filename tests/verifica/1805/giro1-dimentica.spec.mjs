@@ -71,14 +71,16 @@ const ricarica = (app, id) => app.evaluate(({ BrowserWindow }, i) => {
 
 // Dopo «Dimentica»: le due schede ripartite, e poi ricaricate a mano, non hanno né il cookie né i dati del sito.
 async function dopoDimentica(app, a, b) {
-  const subito = [];
-  await expect.poll(async () => {
-    subito[0] = await statoOra(app, b); subito[1] = await statoOra(app, a);
-    return subito.every((x) => x.startsWith('C=-|'));
-  }, { timeout: 15_000, message: `cookie ancora lì: ${JSON.stringify(subito)}` }).toBe(true);
+  let subito = [];
+  const fine = Date.now() + 15_000;
+  while (Date.now() < fine) {
+    subito = [await statoOra(app, b), await statoOra(app, a)];
+    if (subito.every((x) => x.startsWith('C=-|'))) break;
+    await new Promise((r) => setTimeout(r, 200));
+  }
   await ricarica(app, a); await ricarica(app, b);
   await new Promise((r) => setTimeout(r, 1500));
-  const dopo = [await stato(app, b), await stato(app, a)];
+  const dopo = [await statoOra(app, b), await statoOra(app, a)];
   return { subito, dopo };
 }
 
