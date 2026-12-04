@@ -3,7 +3,13 @@
 // lezioni, il riordino e le righe tolte e rimesse dal quaderno, un giro di pulizia e la scheda riaperta, la home senza
 // modello e il suggerimento usato. Mai il testo: le chiavi sono nomi da elenchi chiusi. Forma e regole: tests/unit/.
 
-import { test, expect } from './fixtures/electron.mjs';
+import { test, expect, chiudiApp, argomentiScala } from './fixtures/electron.mjs';
+import { _electron as electron } from '@playwright/test';
+import { writeFileSync, rmSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
 // Le ore di oggi sommate, per misura delle attività.
 const oggi = (app) => app.evaluate(async () => {
@@ -579,6 +585,46 @@ test.describe('con la home pronta accesa', () => {
     await new Promise((r) => setTimeout(r, 2000));
     expect(await homeTotali(app)).toBe(2);
   });
+});
+
+// Una sessione riaperta con tre home: quelle dietro si caricano subito ma si contano solo quando passano davanti, una
+// volta ciascuna, e la home pronta mai (#1467.1).
+test('le home di una sessione riaperta rimaste dietro si contano quando la persona ci arriva', async () => {
+  test.setTimeout(120_000);
+  const userData = cartellaTemporanea('filo-contatori-home-');
+  writeFileSync(join(userData, 'storage.json'), JSON.stringify({
+    sn_open_tabs: { tabs: ['filo://newtab/?s=1', 'filo://newtab/?s=2', 'filo://newtab/?s=3'], activeIndex: 0 },
+  }));
+  const app = await electron.launch({
+    args: [...argomentiScala, '.'],
+    cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
+    env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', FILO_RISERVA_NUOVA_SCHEDA: '1', NODE_ENV: 'test' },
+  });
+  try {
+    const homeTotali = async () => Object.values(await misura(app, 'home')).reduce((a, n) => a + n, 0);
+    const shell = await primaFinestra(app);
+    await expect(shell.locator('.tab')).toHaveCount(3, { timeout: 20_000 });
+    // Le tre della sessione e la pronta, tutte caricate.
+    await expect.poll(() => app.evaluate(({ webContents }) => webContents.getAllWebContents()
+      .filter((w) => w.getURL().startsWith('filo://newtab') && !w.isLoading()).length), { timeout: 30_000 }).toBe(4);
+    await expect.poll(homeTotali, { timeout: 10_000 }).toBe(1);
+    await new Promise((r) => setTimeout(r, 2000));
+    expect(await homeTotali()).toBe(1);
+    expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+      .map((t) => t.view.webContents.getURL()))).toEqual(['filo://newtab/?s=1', 'filo://newtab/?s=2', 'filo://newtab/?s=3']);
+
+    await shell.locator('.tab').nth(1).click();
+    await expect.poll(homeTotali, { timeout: 8_000 }).toBe(2);
+    await shell.locator('.tab').nth(2).click();
+    await expect.poll(homeTotali, { timeout: 8_000 }).toBe(3);
+    // Tornare su una già vista non è una home nuova.
+    await shell.locator('.tab').nth(0).click();
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(await homeTotali()).toBe(3);
+  } finally {
+    await chiudiApp(app).catch(() => {});
+    try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+  }
 });
 
 test('la ricerca web che riempie un segnaposto del correttore si conta, col suo nome, mai la domanda', async ({ app }) => {

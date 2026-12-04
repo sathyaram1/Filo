@@ -41,10 +41,13 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
   };
   win.addEventListener('dragenter', sopra, true);
   win.addEventListener('dragover', sopra, true);
+  // Un rilascio porta da dove veniva, per i contatori (#1471.2): letto adesso, a evento finito il DataTransfer è vuoto.
   const prendi = (e) => {
     e.preventDefault();
     const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
-    if (files.length) { try { consegna(files); } catch (_) {} }
+    let origine = '';
+    try { origine = (globalThis.SN_GESTI && globalThis.SN_GESTI.origineDi(e.dataTransfer)) || ''; } catch (_) { origine = ''; }
+    if (files.length) { try { consegna(files, { origine }); } catch (_) {} }
   };
   const seLaPaginaNonLoVuole = (e) => {
     if (e !== inAttesa) return;

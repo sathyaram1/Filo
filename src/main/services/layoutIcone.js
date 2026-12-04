@@ -60,12 +60,15 @@ async function riscrivi(cambia, { incognito = false, mossa = null } = {}) {
 async function posa(drop, { incognito = false, via = 'trascina', origine = '' } = {}) {
   const d = drop || {};
   let da = '';
+  let ferma = false;
   const layout = await riscrivi((prima) => {
     da = D().TUTTE.find((z) => Array.isArray(prima[z]) && prima[z].includes(d.id)) || '';
-    return D().applicaPosa(prima, d);
+    const dopo = D().applicaPosa(prima, d);
+    ferma = !!dopo && D().TUTTE.every((z) => String(prima[z] || '') === String(dopo[z] || ''));
+    return dopo;
   }, { incognito, mossa: d.id || null });
   if (layout) {
-    contaPosa(d, da, { incognito, via, origine });
+    contaPosa(d, da, { incognito, via, origine, ferma });
     // Trascinata o chiesta alla chat, è la stessa azione nel filo (#1561).
     const parametri = { icona: d.id, ...D().doveDaZona(d.target), ...(d.beforeId ? { prima_di: d.beforeId } : {}) };
     try { require('./accaduti').azioneFatta('SPOSTA_ICONA', parametri, { eseguita: true }, { incognito }); } catch (_) {}
@@ -73,11 +76,16 @@ async function posa(drop, { incognito = false, via = 'trascina', origine = '' } 
   return layout;
 }
 
-// Le azioni di un contesto della fila non sono nel catalogo dei contatori: si conta solo il trascinamento.
-function contaPosa({ id, target }, da, { incognito, via, origine }) {
+// Le azioni di un contesto della fila non sono nel catalogo dei contatori: si conta solo il trascinamento. `ferma`:
+// l'ordine non è cambiato, chi l'ha presa ci ha ripensato (#1471.2): un trascinamento annullato, nessuno spostamento.
+function contaPosa({ id, target }, da, { incognito, via, origine, ferma = false }) {
   const K = globalThis.SN_CONTATORI_MAIN;
   if (!K) return;
   try {
+    if (ferma) {
+      if (origine) K.gesto('trascinamento', { da: origine, a: 'nessuna', esito: 'annullato' }, { incognito });
+      return;
+    }
     const a = ZONA_CONTATA(target);
     if (da && D().noto(id) && ZONA_CONTATA(da) && a) K.gesto('icona_spostata', { icona: id, da: ZONA_CONTATA(da), a, via }, { incognito });
     const dest = DESTINAZIONE[target] || DESTINAZIONE[String(target).split(':')[0]];

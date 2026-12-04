@@ -57,7 +57,7 @@
       const im = forseDaPagina(e) ? Indirizzi().immagine(e.dataTransfer) : null;
       if (!im) return;
       e.preventDefault();
-      manda([/^data:/i.test(im.url) ? { nome: im.nome, dataUrl: im.url } : { nome: im.nome, url: im.url }]);
+      manda([/^data:/i.test(im.url) ? { nome: im.nome, dataUrl: im.url, daPagina: true } : { nome: im.nome, url: im.url }]);
     });
   }
 

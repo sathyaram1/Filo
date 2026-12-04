@@ -96,14 +96,25 @@ let lotti = 0;
 async function consegna(win, voci) {
   const tabs = win && win._filoTabs;
   const tab = tabs && tabs.tabs.find((t) => t.id === tabs.activeId);
-  return allaScheda(tab, voci);
+  return allaScheda(tab, voci, { incognito: !!(win && win._filoIncognito) });
 }
 
 // Da un riquadro incorporato in un sito, al pannello della sua pagina: solo immagini già lette, mai un percorso,
 // che il main andrebbe a leggere per conto di un sito.
-function dalRiquadro(tab, voci) {
+function dalRiquadro(tab, voci, { incognito = false } = {}) {
   const lette = (Array.isArray(voci) ? voci : []).map((v) => ({ nome: v && v.nome, dataUrl: v && v.dataUrl, altro: !!(v && v.altro === true) }));
-  return allaScheda(tab, lette);
+  return allaScheda(tab, lette, { incognito });
+}
+
+// Il rilascio arrivato a una chat dal main (#1471.2): qui la pagina non vede l'evento, e lo conta chi consegna. Un
+// indirizzo o un'immagine segnata `daPagina` viene da un sito; il resto sono file.
+function contaRilascio(voci, casa, preso, incognito) {
+  const lista = Array.isArray(voci) ? voci : [];
+  if (!lista.length) return;
+  const daPagina = lista.some((v) => v && (typeof v.url === 'string' || v.daPagina === true));
+  const G = globalThis.SN_GESTI;
+  const ev = G && G.rilascio(daPagina ? 'immagine' : 'file_disco', casa ? 'chat_home' : 'chat_aiuto', preso);
+  try { if (ev) globalThis.SN_CONTATORI_MAIN?.gesto?.(ev.gesto, ev, { incognito }); } catch (_) {}
 }
 
 // Per conto di chi scarica un'immagine presa da una pagina senza il segno del suo dragstart: la scheda davanti.
@@ -113,12 +124,18 @@ function comeMittente(tab, wc) {
   return { wc, frame: wc.mainFrame || null, url, tab: { id: tab.id, url: tab.url || url } };
 }
 
-async function allaScheda(tab, voci) {
+async function allaScheda(tab, voci, { incognito = false } = {}) {
   const wc = tab && tab.view && tab.view.webContents;
   if (!wc || wc.isDestroyed()) return false;
   let url = tab.url || '';
   try { url = wc.getURL() || url; } catch (_) {}
   const casa = CASA.test(url);
+  const preso = await consegnaAllaScheda(tab, wc, casa, voci);
+  contaRilascio(voci, casa, preso, incognito);
+  return preso;
+}
+
+async function consegnaAllaScheda(tab, wc, casa, voci) {
   const tipo = globalThis.SN_MSG?.MSG?.CHAT_ALLEGA || 'chat_allega';
   const dove = casa ? 'casa' : 'aiuto';
   const manda = (dati) => { try { wc.mainFrame.send('filo:broadcast', { type: tipo, dove, ...dati }); return true; } catch (_) { return false; } };

@@ -696,7 +696,7 @@ try {
     },
   } : {
     pronta: () => globalThis.SN_SIDEBAR?.accoglieRilascio?.() === true,
-    consegna: (files) => globalThis.SN_SIDEBAR.allega(files),
+    consegna: (files, come) => globalThis.SN_SIDEBAR.allega(files, come),
     pannello: (t) => globalThis.SN_SIDEBAR?.contiene?.(t) === true,
     nelPannello: (e) => globalThis.SN_SIDEBAR?.rilascio?.(e),
   });
