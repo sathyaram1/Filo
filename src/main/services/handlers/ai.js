@@ -991,7 +991,7 @@ module.exports = function register(on, ctx) {
     try {
       const nickname = (msg.nickname || '').trim();
       const explicitModel = (msg.model || '').trim();
-      try { await Defaults.refreshIfStale(); } catch (_) {}
+      try { await (Defaults.getSubito || Defaults.refreshIfStale)(); } catch (_) {}
       const d = Defaults.get();
       let provider; let modelId; let regEntry = null;
       // Riga non ancora salvata: ordinamento e reasoning sono quelli scritti lì.
