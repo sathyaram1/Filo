@@ -1050,7 +1050,7 @@
     'filo-calendar-event': 'promemoria(evento)', 'filo-notifications': 'home(carta)', 'system-status': 'computer(volume)',
     'system-control': 'computer(volume)', 'desktop-icons': 'computer(ordina_desktop)', 'home-page': 'scheda(finestra)',
     'home-filo': 'filo(cerca)', 'home-cards': 'home(carta)', 'home-doppio-tocco': 'impostazioni(imposta)', 'doppio-ctrl': 'impostazioni(imposta)', 'home-barra-siti': 'home(barra_siti)', 'patch-notes': 'scheda(apri)', 'segnalazioni-mie': 'scheda(apri)',
-    'auto-update': 'impostazioni(aggiorna)', 'options-models': 'impostazioni(imposta)', 'model-per-function': 'impostazioni(imposta)', 'model-cost-estimate': SOLO_A_MANO,
+    'auto-update': 'impostazioni(aggiorna)', 'options-models': 'impostazioni(imposta)', 'model-per-feature': 'impostazioni(imposta)', 'model-cost-estimate': SOLO_A_MANO,
     'open-weights-only': 'impostazioni(imposta)', 'own-key-all-providers': 'impostazioni(imposta)',
     'host-order': 'impostazioni(imposta)', 'model-usage-census': SOLO_A_MANO, preferences: 'impostazioni(pulsante)',
     'settings-by-chat': 'impostazioni(imposta)', 'undo-changes': 'filo(annulla)', security: 'impostazioni(imposta)',
