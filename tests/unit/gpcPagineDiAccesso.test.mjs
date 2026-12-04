@@ -45,10 +45,22 @@ test('le due porte del GPC passano dalla stessa regola, e i client hints dall\'u
   assert.match(hook, /completaClientHints\(details\.requestHeaders\)/, 'l\'unico onBeforeSendHeaders non completa i client hints');
   assert.equal((cookies.match(/onBeforeSendHeaders\(/g) || []).length, 1,
     'Electron tiene un solo onBeforeSendHeaders per sessione: il secondo sostituirebbe il primo');
-  const tabs = readFileSync(join(ROOT, 'src', 'main', 'tabs.js'), 'utf8');
-  const i = tabs.indexOf('"globalPrivacyControl"');
-  assert.ok(i > 0, 'la proprietà navigator.globalPrivacyControl non si inietta più da tabs.js');
-  assert.match(tabs.slice(Math.max(0, i - 600), i), /!Cookies\.senzaGpc\(current\)/, 'la proprietà GPC si inietta senza guardare senzaGpc');
+  const perPagina = cookies.slice(cookies.indexOf('function gpcPerPagina'), cookies.indexOf('// ─── blocco tracker'));
+  assert.match(perPagina, /!senzaGpc\(href\)/, 'la proprietà GPC si decide senza guardare senzaGpc');
+  const ipc = readFileSync(join(ROOT, 'src', 'main', 'ipc.js'), 'utf8');
+  assert.match(ipc, /\.gpcPerPagina\(event\.sender\.session, url\)/, 'la proprietà GPC non segue più la regola dell\'header');
+});
+
+test('la proprietà GPC dice quello che dice l\'header della stessa sessione', () => {
+  const ses = { webRequest: { onBeforeSendHeaders() {} } };
+  Cookies.applyGpc(ses, true);
+  assert.equal(Cookies.gpcPerPagina(ses, 'https://example.com/'), true);
+  assert.equal(Cookies.gpcPerPagina(ses, 'https://accounts.google.com/'), false);
+  Cookies.applyGpc(ses, false);
+  assert.equal(Cookies.gpcPerPagina(ses, 'https://example.com/'), false, 'in Manuale la proprietà si spegne con l\'header');
+  assert.equal(Cookies.gpcPerPagina({ webRequest: { onBeforeSendHeaders() {} } }, 'https://example.com/'), false,
+    'una sessione mai protetta non dichiara un segnale che non manda');
+  assert.equal(Cookies.gpcPerPagina(null, 'https://example.com/'), false);
 });
 
 test('il frame che chiede conta solo per le risorse, non per le navigazioni', () => {
