@@ -381,7 +381,9 @@
       if (!conImmagini(e)) return;
       e.preventDefault();
       e.stopPropagation();
-      allega(e.dataTransfer.files);
+      let origine = '';
+      try { origine = global.SN_GESTI?.origineDi(e.dataTransfer) || ''; } catch (_) { origine = ''; }
+      allega(e.dataTransfer.files, { origine });
     });
     form.addEventListener('submit', (e) => e.preventDefault());
     // Mentre l'Aiuto lavora il tasto è il quadrato che lo ferma (#578.1), e Invio a casella vuota fa lo stesso; con
