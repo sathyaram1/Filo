@@ -3214,6 +3214,8 @@ class TabManager {
     if (input.type === 'keyDown') Strade.misura('tasto', input, { incognito: this.incognito });
     // Ctrl+Tab, Ctrl+Shift+Tab (#590.14, per uso recente #2376) e Ctrl+PagSu/PagGiù, compreso il rilascio di Ctrl.
     if (this._tastoCtrlTab(input, tab)) return true;
+    // Il tasto che ha chiuso un giro vale per la scheda scelta.
+    if (tab.id !== this.activeId) tab = this.tabs.find((t) => t.id === this.activeId) || tab;
     // Salto alla N-esima scheda: Alt+cifra su Windows/Linux, Cmd+cifra su
     // Mac (lì Opzione+cifra scrive un simbolo, e prendercela impediva di
     // digitarlo). Quale combinazione sia, e come si chiama nell'elenco delle
