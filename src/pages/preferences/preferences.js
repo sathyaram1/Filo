@@ -2158,6 +2158,19 @@
       persist();
     });
     $('tabPreviewSize').addEventListener('change', persist);
+    // #2376 — il nome del tasto lo dà SN_TASTI: su Mac resta Control, perché Cmd+Tab lì cambia applicazione.
+    {
+      const T = window.SN_TASTI;
+      const tab = T.etichettaSchedaVicina('dopo');
+      for (const n of document.querySelectorAll('.titolo-ctrl-tab')) n.textContent = tab;
+      const scritte = {
+        recenti: `${tab} torna alla scheda usata prima; tenendo premuto scegli fra le recenti`,
+        barra: `${tab} passa alla scheda dopo nella barra, come ${T.etichettaSchedaInBarra('dopo')}`,
+        spento: `${tab} resta ai siti e alle pagine`,
+      };
+      for (const o of $('ctrlTabModo').options) o.textContent = scritte[o.value] || o.value;
+    }
+    $('ctrlTabModo').addEventListener('change', persist);
     $('autoArchiveEnabled').addEventListener('change', persist);
     $('autoArchiveOnClose').addEventListener('change', persist);
     $('autoArchiveIdleHours').addEventListener('change', persist);
