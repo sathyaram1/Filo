@@ -1572,6 +1572,7 @@ class TabManager {
       this.chiudiSchede(this.tabs.filter((t) => !t.bloccata).map((t) => t.id), { via: 'chiudi_tutto' });
       return;
     }
+    this._segnaGruppo(this.tabs);
     for (const tab of this.tabs) {
       ContatoriFinestra.misura('chiusa', tab, 'chiudi_tutto', { incognito: this.incognito });
       this._avvisaSorvegliante(tab, 'chiusa');
