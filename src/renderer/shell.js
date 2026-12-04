@@ -1156,8 +1156,8 @@
   async function dimenticaSito(id) {
     let r = null;
     try { r = await api.tabs.dimenticaSito(id); } catch (_) { r = null; }
-    if (!r || !r.ok) { showToast('Filo non è riuscito a dimenticare il sito. Riprova dal tasto destro sulla scheda.', 'dimentica_sito'); return; }
-    showToast(`Filo ha dimenticato ${r.sito}: la pagina riparte senza i suoi cookie.`, 'dimentica_sito');
+    if (!r || !r.ok) { showToast('Filo non è riuscito a dimenticare il sito. Riprova dal tasto destro sulla scheda.'); return; }
+    showToast(`Filo ha dimenticato ${r.sito}: la pagina riparte senza i suoi cookie.`);
   }
 
   // Una riga dei permessi del sito (#2087): toglie quella scelta sola, e il sito la richiederà.
