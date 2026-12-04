@@ -176,7 +176,8 @@
   // ogni superficie perché una frase che nomina una pagina e non ci porta è
   // muta per chi la legge da un sito qualunque (#663).
   const RIMEDIO_PAGINE = {
-    crediti: { url: 'filo://credits/credits.html', label: 'Apri Crediti', title: 'Controlla o togli la chiave OpenRouter' },
+    // Vero con e senza chiave propria (#830.3): chi non ce l'ha qui la mette.
+    crediti: { url: 'filo://credits/credits.html', label: 'Apri Crediti', title: 'Metti o controlla la chiave OpenRouter' },
     opzioni: { url: 'filo://options/options.html', label: 'Apri Opzioni', title: 'Scegli il modello per questa funzione' },
     preferenze: { url: 'filo://preferences/preferences.html#sec-lunghezza', label: 'Apri Preferenze', title: 'Cambia quanto può essere lunga una risposta' },
     voce: { url: 'filo://preferences/preferences.html#sec-lettura', label: 'Apri Preferenze', title: 'Scegli o scrivi la voce di lettura' },
