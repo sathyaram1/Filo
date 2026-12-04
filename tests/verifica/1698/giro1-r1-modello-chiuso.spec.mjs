@@ -44,8 +44,6 @@ test('r1 coi crediti di Filo un modello chiuso per la chat è respinto o l’OK 
   await chat.bringToFront();
   await chat.locator('#input').fill('usa GPT-4o per la chat');
   await chat.locator('#sendBtn').click();
-  await chat.waitForTimeout(6000);
-  console.log('CONFERMA:', await confirmText(chat), '\nESITI:', await app.evaluate(() => globalThis.__esiti.join('\n').slice(-600)));
   // O la richiesta è respinta (esito dello strumento), o l'OK dice che coi crediti questo modello non parte.
   await expect.poll(async () => `${await confirmText(chat)}\n${await app.evaluate(() => globalThis.__esiti.join('\n'))}`, { timeout: 15_000 })
     .toMatch(/NON applicata|chiave|crediti di Filo|non parte/i);
