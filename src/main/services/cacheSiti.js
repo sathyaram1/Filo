@@ -72,5 +72,5 @@ async function svuota() {
   return esiti.every(Boolean);
 }
 
-module.exports = { togliOrigini, svuota, origineDi };
+module.exports = { togliOrigini, svuota, origineDi, ricordaRichiesta, terziDi };
 globalThis.SN_CACHE_SITI = module.exports;
