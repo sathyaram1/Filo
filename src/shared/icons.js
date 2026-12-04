@@ -901,6 +901,7 @@
     zoom:         (size) => wrap(zoom, { size }),
     shrink:       (size) => wrap(shrink, { size }),
     screenshot:   (size) => wrap(screenshot, { size }),
+    record:       (size) => wrap(record, { size }),
     screenshotCrop: (size) => wrap(screenshotCrop, { size }),
     transcribe:   (size) => wrap(transcribe, { size }),
     image:        (size) => wrap(image, { size }),
