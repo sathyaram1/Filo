@@ -104,6 +104,7 @@ async function eseguiAzioneFilo(action, {
     // Il costo del modello scelto per una funzione (#819): lo scrive solo il main, qui sotto.
     delete action._costoModello;
     delete action._modelloAttuale;
+    delete action._cateneModello;
     // Mai dal modello né da una conferma: lo scrive solo un turno dell'intervista di benvenuto (#592.2).
     delete action._accoglienza;
     try {
@@ -148,6 +149,7 @@ async function eseguiAzioneFilo(action, {
         if (v.rifiuto) return { executed: false, kept: false, output: { error: v.rifiuto, rifiuto: true, ...(v.perModello ? { perModello: v.perModello } : {}) } };
         if (v.costo) action._costoModello = v.costo;
         if (v.attuale) action._modelloAttuale = v.attuale;
+        if (v.catene && typeof v.catene === 'object') action._cateneModello = v.catene;
       }
       if (built && built.elenco) {
         const r = global.SN_PREF.applicaElenco(built.elenco, await Storage.getSettings());

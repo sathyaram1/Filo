@@ -375,7 +375,8 @@ async function avvisaSeLaProntezzaCambia() {
 // Le righe che la chat legge per «che modello usi per la chat?» e per il registro (#1346): il modello che ogni funzione
 // visibile usa davvero adesso, con da dove viene, e i soprannomi del registro in vigore col modello vero.
 // Col listino ogni modello del registro porta il suo prezzo: «usa un modello più economico per X» ha di che scegliere.
-function righeModelli(settings, effettive, listino = null) {
+// `fuori`: i soprannomi che adesso non partirebbero, col perché (#1602): non si propongono, si contano.
+function righeModelli(settings, effettive, listino = null, fuori = null) {
   const predefiniti = settings.useDefaultModels !== false;
   const scelti = settings.modelliScelti || {};
   const reg = effettive.modelRegistry || {};
@@ -386,13 +387,18 @@ function righeModelli(settings, effettive, listino = null) {
     const da = !predefiniti ? 'scelto da te' : sua ? 'scelto da te per questa funzione' : 'predefinito';
     return `${actionLabelForSettings(a)}: ${catena || 'nessun modello'} (${da})`;
   });
-  const registroModelli = Object.entries(reg).map(([nick, e]) => {
+  const R = globalThis.SN_REGISTRO_PER_CHAT;
+  const esclusi = fuori && typeof fuori === 'object' ? fuori : {};
+  const registroModelli = Object.entries(reg).filter(([nick]) => !esclusi[nick]).map(([nick, e]) => {
     const vero = (e && (e.model || e.openrouter)) || '?';
     const p = listino && globalThis.SN_STIMA_COSTO ? globalThis.SN_STIMA_COSTO.prezzoDi(listino, vero) : null;
     const usd = (x) => `$${(x * 1e6).toFixed(2)}`;
     const prezzo = p ? `, ${usd(p.prompt)} entrata / ${usd(p.completion)} uscita per milione di token` : '';
-    return `${nick} → ${vero}${e && e.label ? ` (${e.label})` : ''}${prezzo}`;
+    const chi = R ? `; servito da: ${R.fornitore({ ...e, model: vero }, effettive)}; ragionamento: ${R.ragionamento(e)}` : '';
+    return `${nick} → ${vero}${e && e.label ? ` (${e.label})` : ''}${prezzo}${chi}`;
   });
+  const n = Object.keys(esclusi).filter((k) => Object.prototype.hasOwnProperty.call(reg, k)).length;
+  if (n) registroModelli.push(`(${n} ${n === 1 ? 'altro non parte' : 'altri non partono'} adesso, per la politica sui modelli o le impostazioni: non proporli)`);
   return { modelliFunzioni, registroModelli };
 }
 

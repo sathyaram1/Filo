@@ -9,7 +9,7 @@ const FiloMem = globalThis.SN_FILO_MEMORY;
 const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliAperti, annunciaCarteHome, annunciaBarraSiti } = require('../broadcast');
 const { winOf, bannerDellaScheda } = require('../handlersComuni');
-const { getEffectiveSettings, applySettingsUpdate, resolveTheme, modelliInUso } = require('../impostazioniEffettive');
+const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli, modelliInUso } = require('../impostazioniEffettive');
 const { idDelCambio } = require('../porteUscita');
 const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, eseguiAccount } = require('../autonomiaFonti');
 const {
@@ -181,6 +181,12 @@ async function azioneImpostaPreferenza(action, { sender }) {
   if (action._invariato) return { executed: false, kept: false, output: { error: action._invariato, invariato: true } };
   // Un elenco (siti bloccati, fidati…) si cambia a voci sull'elenco di adesso (#949).
   let partial = built.partial;
+  // Coi predefiniti la scelta è quella che il controllo prima dell'OK ha calcolato e detto (ripieghi compresi, #1698).
+  const fn = built.modelloFunzione;
+  const catene = action._cateneModello && typeof action._cateneModello === 'object' ? action._cateneModello : null;
+  if (fn && partial && partial.modelliScelti && catene) {
+    partial = { modelliScelti: Object.fromEntries((fn.actions || [fn.action]).map((a) => [a, String(catene[a] || '')])) };
+  }
   let dimenticate = 0;
   if (built.elenco) {
     const r = global.SN_PREF.applicaElenco(built.elenco, correnti);
@@ -194,7 +200,7 @@ async function azioneImpostaPreferenza(action, { sender }) {
     if (await bannerDellaScheda(built.elenco, sender)) return { executed: true, kept: true, output: { etichetta: built.label } };
   }
   const CM = built.modelloFunzione ? require('../costoModelli') : null;
-  if (CM) partial = CM.pezzoDelCambio(built, correnti, require('../defaultsStore').get());
+  if (CM && !(partial && partial.modelliScelti && catene)) partial = CM.pezzoDelCambio(built, correnti, require('../defaultsStore').get());
   await applySettingsUpdate(partial);
   // #1602 — la risposta dice cosa è cambiato e chi serve il modello adesso: il modello della chat lo legge dall'esito.
   let modello = null;
@@ -204,7 +210,7 @@ async function azioneImpostaPreferenza(action, { sender }) {
     const catena = String((dopo.modelli || {})[m.action] || '');
     modello = {
       catena: catena || 'nessuna',
-      servitoDa: CM.chiServe(catena, dopo.registro),
+      servitoDa: CM.chiServe(catena, dopo.registro, dopo.settings),
       dove: dopo.predefiniti ? (m.diSerie ? 'tornato ai Modelli predefiniti' : 'scelto da te sopra i Modelli predefiniti') : 'nella tua configurazione',
     };
   }
@@ -278,52 +284,26 @@ async function azioneLeggiImpostazioni(action) {
     cartelleCercate = (await require('../documentiIndice').stato()).occasionali
       .map((o) => `${o.nome} (${o.percorso}, ${o.documenti} documenti già letti${o.esiste ? '' : ', ora non c\'è'})`);
   } catch (_) {}
-  let modelli = null;
-  try { modelli = await modelliInUso(); } catch (_) {}
-  const aperti = cancelliAperti();
-  const r = V.righePerModello(settings, {
-    cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate }, modelli, aperti,
-  });
-  // #1602 — chi chiede dei modelli («il modello della dettatura», «modelli più veloci») trova anche quelli usabili.
-  let registro = null;
-  if (modelli && /modell|\bmodels?\b/i.test(cerca)) {
-    try { registro = await registroPerLaChat(cerca, modelli, aperti); } catch (_) { registro = null; }
+  let modelli = {};
+  let effettive = null;
+  try { effettive = await getEffectiveSettings(); modelli = righeModelli(settings, effettive, null); } catch (_) {}
+  // Il listino si aspetta solo se la lettura mostrerà il registro: lo decide la stessa ricerca che sceglie le righe.
+  if (effettive && V.percorsiTrovati(settings, { cerca, altrove: { permessiSiti, cartelleCercate, ...modelli } }).includes('registroModelli')) {
+    try {
+      // #1602 — i modelli che non partirebbero adesso non si propongono: la stessa regola del controllo prima dell'OK.
+      const CM = require('../costoModelli');
+      const [listino, fuori] = await Promise.all([
+        Promise.race([
+          CM.listino().catch(() => null),
+          new Promise((res) => { const t = setTimeout(() => res(null), 2000); if (t.unref) t.unref(); }),
+        ]),
+        CM.nonPartonoSubito(effettive.modelRegistry || {}).catch(() => ({})),
+      ]);
+      modelli = righeModelli(settings, effettive, listino, fuori);
+    } catch (_) {}
   }
-  return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale, ...(registro ? { registro } : {}) } };
-}
-
-// I modelli che si possono usare adesso, per proporne uno a chi chiede «uno più veloce»: chi li serve, prezzo, misure
-// e, se la ricerca nomina una funzione, il suo modello attuale e il costo di un suo uso. Sola lettura.
-const ATTESA_LISTINO_MS = 4000;
-async function registroPerLaChat(cerca, inUso, aperti) {
-  const R = globalThis.SN_REGISTRO_PER_CHAT;
-  const S = globalThis.SN_STIMA_COSTO;
-  const C = globalThis.SN_CONST;
-  const f = global.SN_PREF.funzioneNelTesto(cerca);
-  const funzioni = (f ? (f.f ? [f.f] : f.famiglia.funzioni) : []).filter((x) => !globalThis.SN_MODEL_USAGE.chiusa(x.action, aperti));
-  const CM = require('../costoModelli');
-  const entro = (p) => Promise.race([p.catch(() => null), new Promise((res) => { const t = setTimeout(() => res(null), ATTESA_LISTINO_MS); if (t.unref) t.unref(); })]);
-  const ctx = await entro(CM.contesto({ Defaults: require('../defaultsStore') }));
-  const listino = ctx ? ctx.listino : null;
-  const registro = inUso.registro;
-  const stime = {};
-  if (funzioni.length && ctx) {
-    for (const nick of Object.keys(registro)) {
-      const v = S.valuta(funzioni[0].action, nick, registro, ctx, '');
-      if (v && v.ok) stime[nick] = v.perUso;
-    }
-  }
-  const prove = inUso.predefiniti ? ((await Storage.getSettings()).defaultModelTests || {}) : {};
-  const misure = {};
-  for (const [nick, e] of Object.entries(registro)) {
-    const t = inUso.predefiniti ? prove[nick] : (e && e.test && (e.test.ttftMs != null || e.test.tokensPerSec != null) ? e.test : null);
-    if (t && C.misuraValePer(t, e)) misure[nick] = t;
-  }
-  return R.righe({
-    registro, modelli: inUso.modelli, scelti: inUso.scelti, predefiniti: inUso.predefiniti,
-    funzione: funzioni.length ? { action: funzioni[0].action, nome: funzioni.length > 1 ? `${f.famiglia.nome}: ${funzioni.map((x) => x.nome).join(', ')}` : funzioni[0].nome } : null,
-    openWeightsOnly: inUso.settings.openWeightsOnly === true, crediti: !!ctx && ctx.modo === 'crediti', listino, stime, misure,
-  });
+  const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate, ...modelli } });
+  return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale } };
 }
 
 async function azioneTogliPermessoSito(action) {

@@ -217,9 +217,13 @@
         costWarnRatio: 'costoModelli.soglia',
       },
       gruppi: {},
-      fuori: {},
+      fuori: {
+        aggiungiScelta: 'sceglie quale funzione aggiungere all\'elenco delle cambiate: il modello si salva dalla riga che apre, in modelliScelti',
+      },
+      altrove: { modelsGrid: 'modelliFunzioni', defaultModelsList: 'registroModelli' },
       messaggi: {
         DEFAULT_MODELS_PUBLIC: 'legge i modelli predefiniti condivisi per mostrarli: non salva niente',
+        IN_PAUSA_STATO: 'legge quali app sono in pausa per nascondere le loro funzioni dall\'elenco: non salva niente',
         GET_COSTS: 'legge la spesa del mese per mostrarla: non salva niente',
         STIMA_COSTO_MODELLI: 'legge listino, saldo e token medi per stimare il costo accanto ai modelli: non salva niente',
         TEST_DEFAULT_MODEL: 'prova di un modello: non salva niente',
@@ -247,6 +251,19 @@
       nome: 'permessi dei siti (risposte ricordate)',
       come: 'impostazioni(togli_permesso) per toglierne una',
       parole: 'permessi permesso microfono fotocamera appunti posizione notifiche schermi presenza strumenti rete file cartelle consentito negato',
+    },
+    // #1346 — «che modello usi per la chat?»: il modello che ogni funzione usa adesso, e da dove viene.
+    modelliFunzioni: {
+      nome: 'modello che usa ogni funzione adesso',
+      come: 'impostazioni(imposta) chiave modello_funzione, valore "<funzione>: <modello>" per cambiarne una',
+      chiave: 'modello_funzione',
+      parole: 'modello modelli usi usa funzione funzioni chat traduzione traduzioni riassunto riassunti spiega llm ia intelligenza scelto predefinito',
+    },
+    // #1346 — il registro: i soprannomi che si possono scrivere e il modello vero dietro ognuno.
+    registroModelli: {
+      nome: 'registro dei modelli (soprannome → modello vero)',
+      come: 'i soprannomi si usano nella chiave modello_funzione',
+      parole: 'registro soprannomi soprannome nickname modelli disponibili quali modelli economico economici veloce kimi deepseek gemma qwen',
     },
     // #947.3 — le cartelle fuori elenco in cui l'utente ha cercato: l'indice ne tiene i documenti già letti.
     cartelleCercate: {
@@ -280,12 +297,6 @@
       const TC = global.SN_TAB_COLOR;
       return TC && Array.isArray(TC.IDENTITY_PARAM_META) ? TC.IDENTITY_PARAM_META.map((m) => `tabColor.${m.key}`) : [];
     }
-    // Il modello di ogni funzione di Opzioni → Modelli, una voce ciascuna (#1637.2).
-    if (base === 'models') {
-      if (!global.SN_MODEL_USAGE && typeof require === 'function') require('./modelUsage.js');
-      const U = global.SN_MODEL_USAGE;
-      return U && U.userActions ? U.userActions().map((a) => `models.${a}`) : [];
-    }
     return [];
   }
 
@@ -306,10 +317,14 @@
   const SHELL_AMMESSE = '"powershell" | "cmd" | "bash" | "sh" (quelle valide su questo computer le dice IL COMPUTER DELL\'UTENTE)';
   // Come la chat la cambia: la chiave di impostazioni(imposta) coi valori ammessi, o il token di impostazioni(aspetto).
   function chiaveDi(percorso) {
-    if (has(ALTROVE, percorso)) return { come: ALTROVE[percorso].come, chiave: '', conferma: false, ammessi: '' };
-    if (percorso.startsWith('themeTokens.')) return { come: `impostazioni(aspetto) token ${percorso.slice(12)}`, chiave: '', conferma: false, ammessi: '' };
     const P = global.SN_PREF;
-    const s = P && P.setterDi ? P.setterDi(percorso) : null;
+    // Una voce letta altrove che si cambia con una chiave (il modello di una funzione) porta i valori ammessi di quella.
+    const altrove = has(ALTROVE, percorso) ? ALTROVE[percorso] : null;
+    if (altrove && !(altrove.chiave && P && P.setterDellaChiave && P.setterDellaChiave(altrove.chiave))) {
+      return { come: altrove.come, chiave: '', conferma: false, ammessi: '' };
+    }
+    if (percorso.startsWith('themeTokens.')) return { come: `impostazioni(aspetto) token ${percorso.slice(12)}`, chiave: '', conferma: false, ammessi: '' };
+    const s = altrove ? P.setterDellaChiave(altrove.chiave) : (P && P.setterDi ? P.setterDi(percorso) : null);
     if (!s) return { come: '', chiave: '', conferma: false, ammessi: '' };
     const aiuto = typeof s.aiuto === 'function' ? s.aiuto({ shellPref: SHELL_AMMESSE }) : s.aiuto;
     return { come: `chiave ${s.keys[0]}`, chiave: s.keys[0], conferma: s.costo >= 2, ammessi: String(aiuto || '') };
@@ -352,7 +367,7 @@
       }
     }
     const P = global.SN_PREF;
-    // Un percorso jolly entra con le sue voci: da solo il suo nome è una funzione, non una frase (#1637.2).
+    // Un jolly senza foglie da elencare (il modello di ogni funzione) lo legge la sua voce in ALTROVE, non una riga sua.
     for (const s of (P && P.PREF_SETTERS) || []) for (const p of s.scrive || []) for (const q of espandi(p)) aggiungi(q, null);
     return out;
   }
@@ -372,12 +387,12 @@
     return w.length > 5 ? w.slice(0, w.length - 2) : w;
   }
   function sinonimi(percorso) {
-    if (has(ALTROVE, percorso)) return ALTROVE[percorso].parole;
     const P = global.SN_PREF;
+    // «deck builder», «correttore»: i nomi con cui le persone dicono una funzione trovano anche il suo modello (#1602).
+    if (percorso === 'modelliFunzioni' && P && P.nomiDetti) return `${ALTROVE[percorso].parole} ${P.nomiDetti().join(' ')}`;
+    if (has(ALTROVE, percorso)) return ALTROVE[percorso].parole;
     const s = P && P.setterDi ? P.setterDi(percorso) : null;
-    // «deck builder», «correttore»: i nomi con cui si dice una funzione trovano anche il suo modello.
-    const funzione = percorso.startsWith('models.') && P && P.nomiDellaFunzione ? P.nomiDellaFunzione(percorso.slice(7)).join(' ') : '';
-    return s ? `${s.keys.join(' ')} ${funzione}`.trim() : funzione;
+    return s ? s.keys.join(' ') : '';
   }
   // Un sito di un elenco come lo legge una persona: münchen.de, non la forma «xn--» con cui si salva.
   function sitoLeggibile(x) {
@@ -422,8 +437,7 @@
     const da = !predefiniti ? '' : (scelti && has(scelti, azione) ? ' (scelto da te sopra i Modelli predefiniti)' : ' (dai Modelli predefiniti)');
     return `${refs[0]}${ripieghi}${da}`;
   }
-  function valoreLeggibile(percorso, settings, { tema = 'light', sistema = '', cerca = '', modelli = null } = {}) {
-    if (modelli && percorso.startsWith('models.')) return modelloLeggibile(percorso.slice(7), modelli);
+  function valoreLeggibile(percorso, settings, { tema = 'light', sistema = '', cerca = '' } = {}) {
     const v = leggi(settings, percorso);
     if (has(ALTROVE, percorso) && !Array.isArray(v)) return 'non letto';
     if (percorso.startsWith('themeTokens.')) {
@@ -470,15 +484,23 @@
   }
 
   // Le righe che LEGGI_IMPOSTAZIONI restituisce al modello, divise per pagina.
-  // `aperti`: i cancelli del main; il modello di una funzione dietro un cancello chiuso non si nomina (#1592).
-  function righePerModello(impostazioni, { cerca = '', tema = 'light', sistema = '', altrove = {}, modelli = null, aperti = null } = {}) {
+  function selezione(impostazioni, cerca, altrove) {
     const settings = { ...(impostazioni || {}) };
-    for (const k of Object.keys(ALTROVE)) if (Array.isArray(altrove[k])) settings[k] = altrove[k];
-    const U = global.SN_MODEL_USAGE;
-    const tutte = voci().filter((v) => !(aperti && U && U.chiusa && v.percorso.startsWith('models.') && U.chiusa(v.percorso.slice(7), aperti)));
+    for (const k of Object.keys(ALTROVE)) if (Array.isArray((altrove || {})[k])) settings[k] = altrove[k];
+    const tutte = voci();
     let scelte = cercaVoci(tutte, cerca, settings);
     const nessuna = !!String(cerca || '').trim() && !scelte.length;
     if (nessuna) scelte = tutte;
+    return { settings, tutte, scelte, nessuna };
+  }
+  // I percorsi che una lettura con `cerca` mostrerà: chi deve preparare un dato solo se serve (i prezzi del registro) lo
+  // chiede qui, con la stessa ricerca delle righe.
+  function percorsiTrovati(impostazioni, { cerca = '', altrove = {} } = {}) {
+    return selezione(impostazioni, cerca, altrove).scelte.map((v) => v.percorso);
+  }
+
+  function righePerModello(impostazioni, { cerca = '', tema = 'light', sistema = '', altrove = {} } = {}) {
+    const { settings, tutte, scelte, nessuna } = selezione(impostazioni, cerca, altrove);
     const righe = [];
     let titolo = null;
     for (const v of scelte) {
@@ -490,7 +512,7 @@
       // non l'elenco intero, che resterebbe lungo quanto la descrizione di prima.
       const ammessi = v.ammessi && !nessuna && scelte.length < tutte.length ? `; valori: ${v.ammessi}` : '';
       const chiave = v.come ? ` [${v.come}${ammessi}${v.conferma ? ', chiede conferma' : ''}]` : '';
-      righe.push(`- ${v.nome}: ${valoreLeggibile(v.percorso, settings, { tema, sistema, cerca: nessuna ? '' : cerca, modelli })}${chiave}`);
+      righe.push(`- ${v.nome}: ${valoreLeggibile(v.percorso, settings, { tema, sistema, cerca: nessuna ? '' : cerca })}${chiave}`);
     }
     return { righe, trovate: nessuna ? 0 : scelte.length, totale: tutte.length };
   }
@@ -519,6 +541,6 @@
   }
 
   global.SN_VOCI_IMPOSTAZIONI = {
-    PAGINE, ALTROVE, campi, leggi, espandi, voci, cercaVoci, valoreLeggibile, modelloLeggibile, righePerModello, riallineaPagina,
+    PAGINE, ALTROVE, campi, leggi, espandi, voci, cercaVoci, valoreLeggibile, modelloLeggibile, righePerModello, percorsiTrovati, riallineaPagina,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

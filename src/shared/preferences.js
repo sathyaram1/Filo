@@ -202,7 +202,8 @@
     const MC = global.SN_MODEL_CHAIN;
     const I18n = global.SN_I18N;
     const opzioni = new Map(MC && typeof MC.actionLabels === 'function' ? MC.actionLabels() : []);
-    return U.list().filter((e) => e.from === 'user' && e.ref).map((e) => {
+    const nascoste = typeof U.funzioniNascoste === 'function' ? U.funzioniNascoste() : new Set();
+    return U.list().filter((e) => e.from === 'user' && e.ref && !nascoste.has(e.ref)).map((e) => {
       const chiave = opzioni.get(e.ref);
       const tradotta = chiave && I18n ? I18n.t(chiave) : '';
       const nome = tradotta && tradotta !== chiave ? tradotta : e.label;
@@ -226,13 +227,9 @@
     const senza = pk.replace(/[«»"']/g, ' ').replace(/\s+/g, ' ').trim().replace(ARTICOLO, '');
     return ALIAS_FUNZIONI.find((a) => a.nomi.some((n) => n === senza)) || null;
   }
-  // Tutti i nomi di una funzione, per chi la cerca (la lettura delle impostazioni).
-  function nomiDellaFunzione(action) {
-    const f = funzioniConModello().find((x) => x.action === action);
-    if (!f) return [];
-    const ids = new Set(f.nomi);
-    return [...f.nomi, ...ALIAS_FUNZIONI.filter((a) => a.ids.some((id) => ids.has(id))).flatMap((a) => a.nomi)];
-  }
+  // Tutti i nomi detti dalle persone, per chi cerca il modello di una funzione (la lettura delle impostazioni).
+  const nomiDetti = () => ALIAS_FUNZIONI.flatMap((a) => a.nomi);
+  const TORNA_AL_PREDEFINITO = /^(?:(?:quello|il modello|il) )?(?:predefinit[oa]|di serie|default|standard|come (?:prima|gli altri|le altre))$/;
   function funzioneDetta(raw) {
     const pk = pianoChiave(raw);
     if (!pk) return { nessuna: true };
@@ -284,7 +281,8 @@
           const corto = (x) => (x.nome.startsWith(`${f.famiglia.nome} — `) ? x.nome.slice(f.famiglia.nome.length + 3) : x.nome);
           const nome = f.f ? f.f.nome : `${f.famiglia.nome}: ${fs.map(corto).join(', ')}`;
           const base = { action: fs[0].action, actions: fs.map((x) => x.action), nome };
-          if (DI_SERIE.test(pianoChiave(resto).replace(/^quell[oa]\s+/, '')) || VOCE_AUTOMATICA.test(pianoChiave(resto))) {
+          const pr = pianoChiave(resto);
+          if (DI_SERIE.test(pr.replace(/^quell[oa]\s+/, '')) || TORNA_AL_PREDEFINITO.test(pr) || VOCE_AUTOMATICA.test(pr)) {
             return { ...base, refs: [], diSerie: true };
           }
           const refs = resto.split(',').map((x) => x.trim()).filter(Boolean);
@@ -1986,9 +1984,9 @@
     {
       // Il modello di una funzione (#819), come la griglia di Opzioni → Modelli. Che esista, che sia adatto e quanto
       // costa lo controlla il main prima della conferma: qui c'è solo la lettura della frase.
-      // Coi Modelli predefiniti la scelta va sopra di loro (modelliScelti), come quella dell'avviso dei crediti (#1602).
+      // Coi modelli predefiniti accesi cambia solo quella funzione, sopra i predefiniti (#1346); «predefinito» la riporta.
       scrive: ['models.*', 'modelliScelti.*'],
-      aiuto: '"<funzione>: <modello>[, <ripiego>…]", la funzione col nome che ha in Opzioni → Modelli o come la dice l\'utente («correttore», «dettatura», «voce»: un nome che copre più funzioni le cambia tutte), il modello col nome del registro dei modelli (leggi con «modelli») o un id di OpenRouter; "<funzione>: di serie" rimette quello dei Modelli predefiniti (es. "Chat con Filo: claude")',
+      aiuto: '"<funzione>: <modello>[, <ripiego>…]" (es. "Chat con Filo: kimi"), la funzione anche come la dice l\'utente («deck builder», «correttore», «dettatura», «voce»: un nome che copre più funzioni le cambia tutte), modello del registro o id di OpenRouter; "<funzione>: predefinito" la rimette',
       keys: ['modello_funzione', 'modello di una funzione', 'modello della funzione', 'modello per la funzione',
         'modello per una funzione', 'cambia modello', 'modello per'],
       // I fornitori esclusi restano esclusi con qualunque modello: cambiarlo cambia costo e qualità, non abbassa difese.
@@ -1999,12 +1997,13 @@
         const r = modelloDiFunzione(v);
         if (!r) return null;
         if (r.rifiuto) return r;
+        // Senza le impostazioni di adesso (il popup, il controllo prima dell'OK) vale la griglia; chi applica le passa.
         const dove = attuali ? doveModelloScelto(attuali) : 'models';
         const catena = r.refs.join(', ');
-        const detto = r.diSerie ? 'come nei Modelli predefiniti' : catena;
-        // «Di serie» senza i predefiniti accesi: la catena dei predefiniti la mette il main, che la conosce.
+        const detto = r.diSerie ? 'quello predefinito' : catena;
+        // «Predefinito» coi modelli propri: la catena dei predefiniti la mette il main, che la conosce (costoModelli).
         return {
-          partial: { [dove]: Object.fromEntries(r.actions.map((a) => [a, catena])) },
+          partial: { [r.diSerie ? (attuali ? dove : 'modelliScelti') : dove]: Object.fromEntries(r.actions.map((a) => [a, catena])) },
           label: `Modello per «${r.nome}» → ${detto}`,
           campo: `Modello per «${r.nome}»`,
           valore: detto,
@@ -3036,6 +3035,6 @@
   global.SN_PREF = {
     buildPreferencePartial, allentaParziale, doveSeAllenta, parsePrefBool, parseItalianNumber, PREF_SETTERS, lezioneDaAzione,
     applicaElenco, setterDi, setterDellaChiave, spiegaNonValida, PARAMETRI_COLORE_TAB,
-    SENZA_CHIAVE_PROPRIA, tonoDa, TONI_ETICHETTE, funzioneDetta, funzioneNelTesto, nomiDellaFunzione, doveModelloScelto,
+    SENZA_CHIAVE_PROPRIA, tonoDa, TONI_ETICHETTE, funzioneDetta, funzioneNelTesto, nomiDetti, doveModelloScelto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

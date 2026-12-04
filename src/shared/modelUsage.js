@@ -103,7 +103,7 @@
     user('image-gen', 'Immagini create in chat', 'Home', A.IMAGE_GEN,
       'Disegna l\'immagine che chiedi a Filo in chat. Serve un modello che restituisca immagini; senza, Filo dice che non può crearle.'),
 
-    // Mazzi: col Deck builder in pausa (#1592) la chat non li nomina (`cancello`).
+    // Mazzi: col Deck builder in pausa per chi lo usa, le sue funzioni non compaiono (#1592.1, `cancello`).
     { ...user('decks-chat', 'Mazzi — ricerca carte in chat', 'Mazzi', A.DECKS_CHAT), cancello: 'mazzi' },
     { ...user('decks-opinion', 'Mazzi — parere su una carta', 'Mazzi', A.DECKS_OPINION), cancello: 'mazzi' },
     { ...user('decks-autotag', 'Mazzi — etichette automatiche', 'Mazzi', A.DECKS_AUTOTAG), cancello: 'mazzi' },
@@ -159,6 +159,17 @@
     return ENTRIES.filter((e) => e.from === 'user' && e.ref).map((e) => e.ref);
   }
 
+  // Le funzioni di un'app nascosta a chi usa Filo. `aperte` è { mazzi: bool, … }; senza, vale SN_APP_APERTE, che
+  // riempiono il main (inPausa.js) e la pagina Modelli (IN_PAUSA_STATO). Nasconde solo un `false` detto.
+  function funzioniNascoste(aperte) {
+    let a = aperte;
+    if (a === undefined) {
+      try { a = typeof global.SN_APP_APERTE === 'function' ? global.SN_APP_APERTE() : global.SN_APP_APERTE; } catch (_) { a = null; }
+    }
+    a = a && typeof a === 'object' ? a : {};
+    return new Set(ENTRIES.filter((e) => e.from === 'user' && e.ref && e.cancello && a[e.cancello] === false).map((e) => e.ref));
+  }
+
   function ownerSlots() {
     return ENTRIES.filter((e) => e.from === 'owner' && e.ref).map((e) => e.ref);
   }
@@ -200,19 +211,13 @@
     return e ? { ...e } : null;
   }
 
-  // Una funzione dietro un cancello chiuso (`aperti` come cancelliAperti del main): la chat non la nomina.
-  function chiusa(action, aperti) {
-    const e = ENTRIES.find((x) => x.from === 'user' && x.ref === action);
-    return !!(e && e.cancello && aperti && !aperti[e.cancello]);
-  }
-
   global.SN_MODEL_USAGE = {
     ENTRIES,
     list,
     byArea,
     byId,
-    chiusa,
     userActions,
+    funzioniNascoste,
     ownerSlots,
     ownerActions,
     ownerSlotForAction,

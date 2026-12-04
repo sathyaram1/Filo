@@ -40,6 +40,27 @@
     $('sec-own-key-providers').hidden = !window.SN_CONST.hasOwnOpenrouterKey(settings);
   }
 
+  // «Chiave OpenRouter (facoltativa)», col nome del servizio che si spiega al passaggio.
+  function etichettaChiave(id, servizio, chiaveSpiega) {
+    const label = document.querySelector(`label[for="${id}"]`);
+    if (!label) return;
+    const [prima, dopo] = I18n.t('options_api_key', '\u0000').split('\u0000');
+    const parola = document.createElement('span');
+    parola.className = 'filo-spiega';
+    parola.dataset.spiega = '0';
+    parola.tabIndex = 0;
+    parola.textContent = servizio;
+    const tpl = document.createElement('template');
+    tpl.className = 'filo-spieghe';
+    const def = document.createElement('div');
+    def.dataset.spiegaDef = '0';
+    def.textContent = I18n.t(chiaveSpiega);
+    tpl.content.appendChild(def);
+    const parole = document.createElement('span');
+    parole.append(prima, parola, dopo || '', tpl);
+    label.replaceChildren(parole);
+  }
+
   function fillStaticText() {
     document.title = I18n.t('options_title');
     $('title').textContent = I18n.t('options_title');
@@ -55,7 +76,11 @@
     $('h-provider').textContent = I18n.t('options_keys');
     $('h-models').textContent = I18n.t('options_models');
     $('h-costs').textContent = I18n.t('options_costs');
-    document.querySelector('label[for="apiKey"]').textContent = I18n.t('options_api_key');
+    // Le chiavi si vedono anche coi predefiniti, senza le righe che le spiegano: il nome del servizio porta la spiegazione al
+    // passaggio, in corsivo (patterns/il-corsivo-di-filo-e-solo-delle-spiegazioni-al-passaggio.md).
+    etichettaChiave('apiKey', 'OpenRouter', 'options_api_key_openrouter_spiega');
+    etichettaChiave('apiKeyTavily', 'Tavily', 'options_api_key_tavily_spiega');
+    window.SN_SPIEGAZIONI?.attacca($('sec-provider'));
 
     $('lbl-limit').textContent = I18n.t('options_monthly_limit');
     $('lbl-spent').textContent = I18n.t('options_current_spent');
@@ -125,48 +150,152 @@
       el.hidden = useDefault;
     }
     $('defaultModelsList').hidden = !useDefault;
-    renderModelliScelti(modelliSceltiOra);
+    $('sceltePerFunzione').hidden = !useDefault;
   }
 
-  // Le funzioni a cui chi usa Filo ha dato un modello suo sopra i predefiniti (dalla chat o dall'avviso dei crediti,
-  // #1602): valgono solo coi predefiniti accesi, e qui si vedono e si tolgono.
-  let modelliSceltiOra = {};
-  function renderModelliScelti(scelti) {
-    modelliSceltiOra = scelti && typeof scelti === 'object' ? scelti : {};
-    const host = $('modelliScelti');
+  // ── Le app in pausa per chi usa Filo (#1592.1): le loro funzioni non compaiono fra i modelli ──
+  // L'elenco lo filtra il censimento (SN_MODEL_USAGE.funzioniNascoste), che chiede qui cosa è aperto.
+  let appAperte = null;
+  window.SN_APP_APERTE = () => appAperte;
+  async function leggiAppAperte() {
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.IN_PAUSA_STATO });
+      if (r && r.ok) {
+        appAperte = Object.fromEntries(Object.entries(r)
+          .filter(([, s]) => s && typeof s === 'object' && 'visible' in s)
+          .map(([nome, s]) => [nome, !!s.visible]));
+      }
+    } catch (_) {}
+    return JSON.stringify(appAperte);
+  }
+
+  // ── Il modello di una funzione sola, sopra i predefiniti (#1346) ──────────
+  // Una riga per funzione cambiata, col suo «Torna al predefinito»; la tendina sotto ne aggiunge una. Si salva in
+  // `modelliScelti` solo quando il modello è diverso dal predefinito: le altre funzioni seguono l'owner.
+  let ultimeScelte = {};
+  let sceltaChains = {};
+  const inAttesa = new Set();
+  const regPredefinito = () => (defaultModelsPublic && defaultModelsPublic.modelRegistry) || {};
+  const catenaPredefinita = (action) => String(((defaultModelsPublic && defaultModelsPublic.models) || {})[action] || '');
+  const pulisci = (v) => window.SN_CONST.parseModelRefs(v).join(', ');
+  function sceltePulite(scelte) {
+    return Object.fromEntries(Object.entries(scelte || {}).map(([a, v]) => [a, pulisci(v)]).filter(([, v]) => v));
+  }
+  const stesseScelte = (a, b) => JSON.stringify(sceltePulite(a)) === JSON.stringify(sceltePulite(b));
+
+  function opzioniPredefinite() {
+    return Object.entries(regPredefinito()).map(([nick, e]) => ({ value: nick, label: (e && e.label) || '' }));
+  }
+  function costoPredefinito(action, ref) {
+    const S = window.SN_STIMA_COSTO;
+    if (!S || !ref) return null;
+    if (!stimaCtx) return { breve: '…', testo: 'Sto leggendo il listino di OpenRouter.' };
+    return S.valuta(action, ref, regPredefinito(), { ...stimaCtx, soglia: sogliaDellaPagina() });
+  }
+
+  function renderScelte(scelte) {
+    ultimeScelte = { ...(scelte || {}) };
+    const host = $('sceltePerFunzioneList');
+    // Chi sta scrivendo in una riga non se la vede ridisegnare sotto le dita: il dato nuovo lo prende al prossimo giro.
+    if (host.contains(document.activeElement) && staUsandoAdesso(document.activeElement)) return;
     host.innerHTML = '';
-    const voci = Object.entries(modelliSceltiOra).filter(([, c]) => String(c || '').trim());
-    host.hidden = !$('useDefaultModels').checked || !voci.length;
-    if (host.hidden) return;
-    const head = document.createElement('div');
-    head.className = 'sn-usage-area';
-    head.textContent = I18n.t('options_scelti_head');
-    host.appendChild(head);
-    for (const [azione, catena] of voci) {
-      const row = document.createElement('div');
-      row.className = 'sn-usage-row sn-scelto-row';
-      row.dataset.azione = azione;
-      const nome = document.createElement('span');
-      nome.textContent = ModelChain.etichetta(azione);
-      const quale = document.createElement('span');
-      quale.className = 'sn-usage-where';
-      quale.textContent = String(catena);
-      const togli = document.createElement('button');
-      togli.type = 'button';
-      togli.className = 'sn-btn sn-btn-secondary';
-      togli.textContent = I18n.t('options_model_remove');
-      togli.title = I18n.t('options_scelti_remove_title');
-      togli.addEventListener('click', async () => {
-        togli.disabled = true;
-        try {
-          const r = await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { modelliScelti: { [azione]: '' } } });
-          if (r && r.ok && r.settings) renderModelliScelti(r.settings.modelliScelti);
-        } catch (_) {}
-        togli.disabled = false;
-      });
-      row.append(nome, quale, togli);
-      host.appendChild(row);
+    sceltaChains = {};
+    const pulite = sceltePulite(ultimeScelte);
+    for (const [action] of ModelChain.actionLabels()) {
+      if (pulite[action]) aggiungiRigaScelta(action, pulite[action]);
+      else if (inAttesa.has(action)) aggiungiRigaScelta(action, catenaPredefinita(action));
     }
+    riempiAggiungi();
+  }
+
+  function aggiungiRigaScelta(action, valore) {
+    const host = $('sceltePerFunzioneList');
+    const row = document.createElement('div');
+    row.className = 'sn-scelta-row';
+    row.dataset.action = action;
+    const label = document.createElement('label');
+    label.textContent = ModelChain.etichetta(action);
+    const adatto = ModelChain.makeValidator(action, regPredefinito);
+    const chain = ModelChain.buildChain(valore, (scrivendo) => { if (!scrivendo) salvaScelta(action, chain.getValue()); }, {
+      validate: (ref) => { const v = adatto(ref); return v.ok ? partiCoiCrediti(ref) : v; },
+      isKnown: ModelChain.makeKnownCheck(regPredefinito),
+      avvisoDi: (ref) => ModelChain.avvisoHostAudio(action, ref, regPredefinito()[ref]),
+      costoDi: (ref) => costoPredefinito(action, ref),
+      readOptions: opzioniPredefinite,
+    });
+    const torna = document.createElement('button');
+    torna.type = 'button';
+    torna.className = 'sn-btn sn-btn-secondary sn-scelta-torna';
+    torna.textContent = I18n.t('options_scelta_torna');
+    torna.title = I18n.t('options_scelta_torna_title');
+    torna.addEventListener('click', () => tornaAlPredefinito(action));
+    row.append(label, chain.el, torna, chain.rifiuto, chain.avviso, chain.costoAvviso);
+    // Al suo posto nell'ordine della griglia, così il ridisegno dopo un salvataggio non la sposta.
+    const ordine = ModelChain.actionLabels().map(([a]) => a);
+    const dopo = [...host.children].find((r) => ordine.indexOf(r.dataset.action) > ordine.indexOf(action));
+    host.insertBefore(row, dopo || null);
+    sceltaChains[action] = chain;
+    return chain;
+  }
+
+  // Coi predefiniti e senza una chiave propria paga Filo: un id scritto a mano che i crediti non pagano non partirebbe
+  // (#1698). I soprannomi del registro li sceglie l'owner; il giudizio col catalogo lo ripete il main a parole.
+  function partiCoiCrediti(ref) {
+    const C = window.SN_CONST;
+    const id = String(ref || '').trim();
+    if (!id || regPredefinito()[id] || !C.isRawModelId(id) || $('apiKey').value.trim()) return { ok: true };
+    if (C.creditsAllowModel(id.replace(/^openrouter\//, ''))) return { ok: true };
+    return { ok: false, reason: I18n.t('options_scelta_crediti') };
+  }
+
+  function riempiAggiungi() {
+    const sel = $('aggiungiScelta');
+    sel.innerHTML = '';
+    const primo = document.createElement('option');
+    primo.value = '';
+    primo.textContent = I18n.t('options_scelta_aggiungi');
+    sel.appendChild(primo);
+    for (const [action, key] of ModelChain.actionLabels()) {
+      if (sceltaChains[action]) continue;
+      const o = document.createElement('option');
+      o.value = action;
+      o.textContent = I18n.t(key);
+      sel.appendChild(o);
+    }
+    sel.value = '';
+  }
+
+  function mostraSalvato() {
+    const hint = $('savedHint');
+    hint.textContent = I18n.t('options_saved');
+    hint.classList.remove('sn-hint-warn');
+    hint.classList.add('sn-show');
+    hint._avviso = window.SN_AVVISI.aTempo(hint, 1500, () => hint.classList.remove('sn-show'));
+  }
+
+  async function scriviScelta(action, scelta) {
+    ultimeScelte = { ...ultimeScelte, [action]: scelta };
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { modelliScelti: { [action]: scelta } } });
+    mostraSalvato();
+    renderOpenWeightsImpact();
+  }
+
+  // Uguale al predefinito non è una scelta: si salva vuota, e la funzione resta a seguire l'owner.
+  async function salvaScelta(action, valore) {
+    const v = pulisci(valore);
+    const scelta = v && v !== pulisci(catenaPredefinita(action)) ? v : '';
+    if (scelta) inAttesa.delete(action);
+    if (scelta === pulisci(ultimeScelte[action])) return;
+    await scriviScelta(action, scelta);
+  }
+
+  async function tornaAlPredefinito(action) {
+    inAttesa.delete(action);
+    const row = [...$('sceltePerFunzioneList').children].find((r) => r.dataset.action === action);
+    if (row) row.remove();
+    delete sceltaChains[action];
+    riempiAggiungi();
+    if (pulisci(ultimeScelte[action])) await scriviScelta(action, '');
   }
 
   // Un interruttore che promette e basta non si può verificare: acceso, qui sotto compare
@@ -178,9 +307,10 @@
   function effectiveModelConfig() {
     if ($('useDefaultModels').checked) {
       const cfg = defaultModelsPublic || { models: {}, modelRegistry: {} };
-      // La config condivisa può portare ancora funzioni che qui non ci sono più (#465).
+      // La config condivisa può portare ancora funzioni che qui non ci sono più (#465); le scelte per funzione stanno sopra.
       const qui = new Set((ModelChain.actionLabels() || []).map(([a]) => a));
-      return { ...cfg, models: Object.fromEntries(Object.entries(cfg.models || {}).filter(([a]) => qui.has(a))) };
+      const models = window.SN_CONST.effectiveModels(cfg.models, ultimeScelte, cfg.modelRegistry);
+      return { ...cfg, models: Object.fromEntries(Object.entries(models).filter(([a]) => qui.has(a))) };
     }
     return {
       models: ModelChain.collect(modelChains || {}),
@@ -302,6 +432,8 @@
       }
     } catch (_) {}
     renderDefaultModels(registry);
+    // Le righe delle funzioni cambiate confrontano col predefinito, e la tendina propone i suoi soprannomi.
+    renderScelte(ultimeScelte);
     // L'effetto si calcola sulla config VERA: ora che è arrivata, ricalcolalo.
     renderOpenWeightsImpact();
     // La scelta generale è arrivata adesso: le righe disegnate prima hanno
@@ -430,12 +562,13 @@
   async function load() {
     fillStaticText();
 
-    const settings = await Storage.getSettings();
+    // Le app in pausa prima della griglia: una riga che compare e poi sparisce sarebbe un movimento inutile.
+    const [settings] = await Promise.all([Storage.getSettings(), leggiAppAperte()]);
+    ultimeScelte = { ...(settings.modelliScelti || {}) };
     window.SN_PAGE_THEME = settings.theme;
     window.SN_PAGE_BOOTSTRAP.applyTheme(settings.theme);
 
     $('useDefaultModels').checked = settings.useDefaultModels !== false;
-    modelliSceltiOra = settings.modelliScelti || {};
     $('openWeightsOnly').checked = settings.openWeightsOnly === true;
     $('ownKeyAllProviders').checked = settings.ownKeyAllProviders === true;
     mostraChiavePropria(settings);
@@ -460,17 +593,8 @@
     // l'avviso «modello inesistente» apparirebbe su TUTTI i segmenti.
     renderModelRegistry(settings.modelRegistry || {});
 
-    modelChains = ModelChain.renderGrid($('modelsGrid'), {
-      models: settings.models || {},
-      // Mentre si scrive in un segmento basta l'`input` che sale alla pagina; una scelta dalla tendina, un segmento
-      // aggiunto o tolto e un valore confermato o respinto partono subito.
-      onChange: (scrivendo) => { if (!scrivendo) { caselle.cambiato('pagina'); caselle.subito(true); } },
-      // Registry LIVE (dalle righe correnti, anche non salvate) così la
-      // validazione modello↔funzione riflette subito le modifiche.
-      getRegistry: () => collectModelRegistry().registry,
-      avvisoDi: avvisoModello,
-      costoDi: costoModello,
-    });
+    disegnaGriglia(settings.models || {});
+    renderScelte(ultimeScelte);
 
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.GET_COSTS });
@@ -487,6 +611,31 @@
     ensureProviderModels('openrouter');
 
     // Con la config condivisa l'effetto lo ricalcola loadDefaultModels quando il main risponde.
+    renderOpenWeightsImpact();
+  }
+
+  function disegnaGriglia(models) {
+    modelChains = ModelChain.renderGrid($('modelsGrid'), {
+      models: models || {},
+      // Mentre si scrive in un segmento basta l'`input` che sale alla pagina; una scelta dalla tendina, un segmento
+      // aggiunto o tolto e un valore confermato o respinto partono subito.
+      onChange: (scrivendo) => { if (!scrivendo) { caselle.cambiato('pagina'); caselle.subito(true); } },
+      // Registry LIVE (dalle righe correnti, anche non salvate) così la
+      // validazione modello↔funzione riflette subito le modifiche.
+      getRegistry: () => collectModelRegistry().registry,
+      avvisoDi: avvisoModello,
+      costoDi: costoModello,
+    });
+  }
+
+  // Un'app aperta o messa in pausa mentre la pagina è aperta: la griglia si ridisegna coi valori che ha adesso, e le
+  // funzioni nascoste tengono quelli salvati (il salvataggio della pagina fonde, non le cancella).
+  async function seguiAppAperte() {
+    const prima = JSON.stringify(appAperte);
+    if ((await leggiAppAperte()) === prima) return;
+    const s = await Storage.getSettings();
+    disegnaGriglia({ ...(s.models || {}), ...ModelChain.collect(modelChains || {}) });
+    renderScelte(s.modelliScelti || {});
     renderOpenWeightsImpact();
   }
 
@@ -703,6 +852,7 @@
     // Il main non ha risposto: niente stima inventata, le righe lo dicono.
     stimaCtx = ctx || { modo: 'crediti', listino: null, registro: {}, predefiniti: {}, saldo: null };
     if (modelChains) ModelChain.aggiornaCosti(modelChains);
+    ModelChain.aggiornaCosti(sceltaChains);
   }
   // Zero o vuoto spengono il limite, come li legge il salvataggio (#591.1): la riga lo dice col valore che c'è.
   function spiegaLimite() {
@@ -1022,6 +1172,7 @@
   const caselle = window.SN_CASELLE.crea({
     uscita() {
       if (modelChains) ModelChain.conferma(modelChains);
+      ModelChain.conferma(sceltaChains);
       const { missingNickRows, dupRows } = collectModelRegistry();
       markRegistryRowIssues(missingNickRows, dupRows);
     },
@@ -1039,14 +1190,23 @@
   // Lo stesso per gli altri campi semplici, che la chat cambia a parole (#949): le voci le dà la fonte unica.
   if (chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener((msg) => {
+      // La copia dei predefiniti era quella in memoria: arrivata la nuova dalla rete, la pagina la mostra (#1094).
+      if (msg && msg.type === MSG.DEFAULT_MODELS_CHANGED) { loadDefaultModels(); caricaStime(); }
+      if (msg && (msg.type === MSG.IN_PAUSA_CAMBIATO || msg.type === MSG.AUTH_CHANGED)) seguiAppAperte();
+    });
+    chrome.runtime.onMessage.addListener((msg) => {
       // Il saldo è cambiato (una chiamata, la quota del giorno): i messaggi che bastano si ricontano.
       if (msg && msg.type === MSG.CREDITS_CHANGED) { caricaStime(); return; }
       if (!msg || msg.type !== MSG.SETTINGS_UPDATED || !msg.settings) return;
       const toccati = window.SN_VOCI_IMPOSTAZIONI.riallineaPagina('options', msg.settings, {
         salta: (id, percorso, el) => staUsandoAdesso(el),
       });
+      // Una funzione cambiata dalla chat, o tornata al predefinito perché il modello non c'è più.
+      if (!stesseScelte(msg.settings.modelliScelti, ultimeScelte)) {
+        renderScelte(msg.settings.modelliScelti || {});
+        renderOpenWeightsImpact();
+      }
       if (toccati.includes('useDefaultModels')) applyDefaultModelsVisibility();
-      if (msg.settings.modelliScelti) renderModelliScelti(msg.settings.modelliScelti);
       mostraChiavePropria(msg.settings);
       if (toccati.length) renderOpenWeightsImpact();
       // Una chiave messa o tolta cambia crediti e dollari; la soglia cambia gli avvisi.
@@ -1096,8 +1256,19 @@
     // Le misure prese con un altro ordinamento non parlano più di come chiamerebbero le righe.
     $('ordineHost').addEventListener('change', rinfrescaMisure);
     $('loadModels').addEventListener('click', () => { loadModelsFromProvider(); caricaStime({ forza: true }); });
-    $('costWarnRatio').addEventListener('input', () => ModelChain.aggiornaCosti(modelChains || {}));
+    $('costWarnRatio').addEventListener('input', () => { ModelChain.aggiornaCosti(modelChains || {}); ModelChain.aggiornaCosti(sceltaChains); });
     $('monthlyLimit').addEventListener('input', spiegaLimite);
+    $('aggiungiScelta').addEventListener('change', (e) => {
+      // Scegliere la funzione non è ancora un cambio: si salva quando il modello della riga diventa un altro.
+      e.stopPropagation();
+      const action = e.target.value;
+      if (!action) return;
+      inAttesa.add(action);
+      const chain = aggiungiRigaScelta(action, catenaPredefinita(action));
+      riempiAggiungi();
+      const inp = chain.el.querySelector('.sn-chain-input');
+      if (inp) { inp.focus(); inp.select(); }
+    });
     $('testOpenrouter').addEventListener('click', () => testProvider('openrouter', $('testOpenrouterStatus'), $('testOpenrouter')));
     $('addModelRow').addEventListener('click', () => {
       $('modelRegistryList').appendChild(makeModelRow('', {}));
