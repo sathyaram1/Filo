@@ -252,4 +252,4 @@ function fraseCosto(action, refs, registry, ctx) {
   return [cifre, ...avvisi].join(' ');
 }
 
-module.exports = { contesto, listino, finestra, verificaCambio, fraseCosto };
+module.exports = { contesto, listino, finestra, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe };
