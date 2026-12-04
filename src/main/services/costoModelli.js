@@ -231,7 +231,7 @@ function chiServe(catena, registry) {
   const R = globalThis.SN_REGISTRO_PER_CHAT;
   return globalThis.SN_CONST.parseModelRefs(catena).map((r) => {
     const v = S.voceDi(r, registry);
-    return v ? `${r} (${v.model}), servito da ${R.fornitore(v)}` : '';
+    return v ? `${v.model} servito da ${R.fornitore(v)}` : '';
   }).filter(Boolean).join('; ');
 }
 const LISTINO_IN_RITARDO = 'Il listino di OpenRouter non è arrivato in tempo: Filo non stima il costo senza. Lo trovi in Opzioni, accanto al modello.';
