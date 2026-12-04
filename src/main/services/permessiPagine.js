@@ -289,8 +289,9 @@ function gestoRecente(wc) {
   return gestoEntro(wc, GESTO_MS);
 }
 
-// La scheda nata da un clic dell'utente (un collegamento, il menu di Filo) eredita quel gesto per la sua prima
-// navigazione e i suoi rinvii, per le finestre e per la posta: una regola sola (#664 giro 2, #737.10).
+// La scheda nata da un clic dell'utente (un collegamento, il menu di Filo) eredita quel gesto per tutta la catena che
+// ne parte (il documento vuoto, i rinvii, quello da script), per l'invito e per la posta, finché scade o la posta lo
+// spende: una regola sola (#664 giro 2, #737.10).
 function ereditaGesto(wc) {
   if (!wc) return;
   wc._filoGestoAlle = wc._filoGestoEreditatoAlle = Date.now();
