@@ -381,8 +381,9 @@ test('il «Salta» premuto da Filo nel lettore incorporato non manda a schermo i
   const dentro = suYouTube(testServer.html(avvisa));
   const html = ospite(dentro).replace('</body>', `<button id="pieno" style="width:200px;height:50px">schermo intero</button><script>
     window.__fs = [];
-    function pieno() { document.documentElement.requestFullscreen().then(function () { window.__fs.push('si'); }, function () { window.__fs.push('no'); }); }
-    window.__msg = []; addEventListener('message', function (e) { window.__msg.push(String(e.data)); if (e.data === 'saltata') { try { pieno(); } catch (x) { window.__msg.push('err ' + x); } } });
+    window.__chieste = 0;
+    function pieno() { window.__chieste++; document.documentElement.requestFullscreen().then(function () { window.__fs.push('si'); }, function () { window.__fs.push('no'); }); }
+    addEventListener('message', function (e) { if (e.data === 'saltata') pieno(); });
     document.getElementById('pieno').addEventListener('click', pieno);
   </script></body>`);
   const page = await apri(openTab, testServer.html(html, { pubblico: true }));
@@ -390,22 +391,12 @@ test('il «Salta» premuto da Filo nel lettore incorporato non manda a schermo i
   await frame.waitForFunction(() => typeof window.__mostra === 'function');
   // Il gesto di Playwright che apre la scheda deve essere scaduto.
   await page.waitForTimeout(5500);
-  await app.evaluate(({ webContents }) => {
-    globalThis.__perm = [];
-    for (const wc of webContents.getAllWebContents()) {
-      const s = wc.session; if (!s._filoRichiesta || s.__wrapped) continue; s.__wrapped = true;
-      const o = s._filoRichiesta;
-      s.setPermissionRequestHandler((w, p, cb, d) => { globalThis.__perm.push(p); o(w, p, (x) => { globalThis.__perm.push(p + ':' + x); cb(x); }, d); });
-    }
-  });
   await frame.evaluate(() => window.__mostra());
   await expect.poll(() => frame.evaluate(() => window.__saltata), { timeout: 6_000 }).toBe(true);
-  await page.waitForTimeout(3000);
-  console.log('DEBUG perm', JSON.stringify(await app.evaluate(() => globalThis.__perm)));
-  console.log('DEBUG', JSON.stringify(await page.evaluate(() => [window.__msg, window.__fs, !!document.fullscreenElement, navigator.userActivation.isActive, navigator.userActivation.hasBeenActive])));
-  await expect.poll(() => page.evaluate(() => window.__fs), { timeout: 5_000 }).toEqual(['no']);
-  expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false);
-  await page.waitForTimeout(2000);
+  await expect.poll(() => page.evaluate(() => window.__chieste), { timeout: 5_000 }).toBe(1);
+  // Electron non risponde alla pagina a cui nega lo schermo intero: la promessa resta in sospeso, lo schermo no.
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => [!!document.fullscreenElement, window.__fs.includes('si')])).toEqual([false, false]);
   await page.click('#pieno');
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement), { timeout: 6000 }).toBe(true);
 });
