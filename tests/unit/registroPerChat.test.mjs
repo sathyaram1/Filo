@@ -57,8 +57,8 @@ test('#1602: «cambia il modello del deck builder con haiku» scrive tutte le fu
   const senza = P.buildPreferencePartial('modello_funzione', 'correttore: deepseek, gemma', { attuali: { useDefaultModels: false } });
   assert.deepEqual(senza.partial, { models: { [A.SPELLCHECK_SEMANTIC]: 'deepseek, gemma', [A.SPELLCHECK_CONTEXT]: 'deepseek, gemma' } });
   // La regola del posto è una sola: la usa anche l'avviso dei crediti.
-  assert.equal(globalThis.SN_CONST.doveModelloScelto({}), 'modelliScelti');
-  assert.equal(globalThis.SN_CONST.doveModelloScelto({ useDefaultModels: false }), 'models');
+  assert.equal(P.doveModelloScelto({}), 'modelliScelti');
+  assert.equal(P.doveModelloScelto({ useDefaultModels: false }), 'models');
 });
 
 test('#1602: «di serie» e «come prima» rimettono il modello dei Modelli predefiniti', () => {
