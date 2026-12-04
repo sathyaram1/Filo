@@ -312,9 +312,9 @@ function pageHost(href) {
 
 // Alla nascita della pagina: le regole complesse generiche e quelle scritte per il suo sito. `tokens` dice se
 // vale la pena mandare dopo gli id e le classi che la pagina incontra.
-function cosmeticForPage(href, gate) {
+function cosmeticForPage(href, gate, top = href) {
   const host = pageHost(href);
-  if (!enabled || !host) return { on: false, css: '', tokens: false };
+  if (!attivoPer(top) || !host) return { on: false, css: '', tokens: false };
   const off = offFor(hideOff, host);
   if (off.all) return { on: true, css: '', tokens: false };
   const { complex, specific } = CB.forHostIn(cosmetic, host);
