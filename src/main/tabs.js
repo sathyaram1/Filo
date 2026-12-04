@@ -5234,14 +5234,16 @@ class TabManager {
 
   // Notifica in basso a destra (#170.1): sito bloccato + azione "Apri comunque", che riusa
   // openBlockedPopup. `decision` viene da _decisioneBlocco: il motivo distingue le liste pubbliche.
-  _notifyBlocked({ host, target, reason }) {
+  _notifyBlocked({ host, target, reason, categoria }) {
     try {
       const label = host || globalThis.SN_NOMI_SITO.sitoDi(target) || target;
       const perche = reason === 'lists' ? ' · pubblicità e tracciamento' : '';
+      const cat = reason === 'categoria';
       this.win.webContents.send('shell:toast', {
-        text: `Sito bloccato: ${label}${perche}`,
+        text: cat ? `Bloccato: ${label} è in una categoria che hai scelto di bloccare («${categoria || ''}»)` : `Sito bloccato: ${label}${perche}`,
         // Una pagina che riprova in continuazione non impila notifiche: finché questa è a schermo resta una.
-        opts: { unica: `sito-bloccato:${label}`, tipo: 'sito_bloccato', indirizzo: target, actions: [{ label: 'Apri comunque', openUrl: target, apriComunque: true }] },
+        // Le categorie non si contano (#984): niente tipo, che è la chiave dei contatori delle notifiche.
+        opts: { unica: `sito-bloccato:${label}`, ...(cat ? {} : { tipo: 'sito_bloccato' }), indirizzo: target, actions: [{ label: 'Apri comunque', openUrl: target, apriComunque: true }] },
       });
     } catch (_) {}
   }
