@@ -67,6 +67,12 @@ const metodi = {
   // stesso sito no, la pagina è già quella giudicata. Segna chi ha deciso, per i rinvii del server che seguono.
   _catSaltoDaCoprire(tab, wc, url, delSito, event) {
     wc._catSalto = { url: canonico(url), delSito: !!delSito };
+    if (tab._catAdotta && /^https?:/i.test(String(url || ''))) {
+      tab._catAdotta = false;
+      if (!this._catCopriFinestra(tab, url)) return false;
+      if (event) event.preventDefault();
+      return true;
+    }
     if (!delSito || Categorie.stessoSito(wc.getURL(), url)) return false;
     return this._catCopriPrima(tab, url, event);
   },
