@@ -11,7 +11,7 @@
   const VISTE = { scelta: $('scelta'), pillola: $('pillola'), fine: $('fine'), salvati: $('salvati'), avviso: $('avviso-riquadro') };
   // Il margine attorno al riquadro, per l'ombra: lo stesso di registra.css.
   const MARGINE = 24;
-  const ICONA_TRACCIA = { schermo: 'windowFrame', microfono: 'mic', telecamera: 'camera' };
+  const ICONA_TRACCIA = { schermo: 'record', microfono: 'mic', telecamera: 'camera' };
   const NOME_TRACCIA = { schermo: 'Schermo', microfono: 'Microfono', telecamera: 'Telecamera' };
   let stato = {};
   let vista = '';
