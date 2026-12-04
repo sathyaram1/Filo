@@ -52,7 +52,7 @@ test('spegnimento brusco: al riavvio il cookie con scadenza messo dallo script d
     app.process().kill('SIGKILL');
     await new Promise((r) => app.process().once('exit', r)).catch(() => {});
 
-    app = await electron.launch(lancio(userData, OPZ));
+    app = await avvia(userData);
     try {
       await primaFinestra(app);
       await app.evaluate(async () => { const CI = globalThis.__filoCookieIncorporati; if (CI && CI.ripreso) await CI.ripreso(); });
