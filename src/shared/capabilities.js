@@ -1058,7 +1058,7 @@
     'cookie-banners': 'impostazioni(imposta)', 'stay-signed-in': 'impostazioni(imposta)', 'cookie-embed': 'impostazioni(imposta)',
     'cookie-embed-broken': 'impostazioni(imposta)', 'ad-block': 'impostazioni(imposta)', 'video-ad-skip': 'impostazioni(imposta)',
     'youtube-ad-block': 'impostazioni(imposta)', 'site-permissions': 'impostazioni(togli_permesso)',
-    'site-own-menu': 'impostazioni(imposta)', 'filo-off-on-site': 'impostazioni(imposta)', 'data-export-import': SOLO_A_MANO,
+    'site-own-menu': 'impostazioni(imposta)', 'filo-off-on-site': 'impostazioni(imposta)', 'data-export-import': 'impostazioni(pulsante)',
     'data-wipe-all': 'scheda(apri)', 'pagine-delicate': 'impostazioni(imposta)', 'auto-feedback': 'impostazioni(imposta)',
     'contatori-anonimi': 'impostazioni(imposta)', 'filo-shortcuts': 'impostazioni(imposta)', theme: 'impostazioni(imposta)',
     'aspetto-su-misura': 'impostazioni(aspetto)', onboarding: 'impostazioni(pulsante)', credits: 'impostazioni(crediti)',
