@@ -191,9 +191,54 @@ test('a parole: «usa Kimi per la chat» chiede l’OK dicendo che costa di più
   await chat.locator('#input').fill('che modello usi per la chat?');
   await chat.locator('#sendBtn').click();
   await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
-    .toMatch(/Home — chat con Filo: kimi \(scelto da te per questa funzione\)/);
+    .toMatch(/Home — chat con Filo: kimi, gemma \(scelto da te per questa funzione\)/);
   const esito = await app.evaluate(() => globalThis.__esiti.join('\n'));
   expect(esito).toMatch(/kimi → moonshotai\/kimi-k2/);
+  expect(esito, 'una riga col codice al posto del nome').not.toMatch(/=>|quello predefinito/);
+
+  // Chiesto per soprannome, il registro arriva coi prezzi: «più economico» ha di che scegliere.
+  await modelloFinto(app, [
+    { toolCalls: [strumento('l2', 'LEGGI_IMPOSTAZIONI', { cerca: 'quanto costa kimi' })] },
+    { text: 'Ecco.' },
+  ]);
+  await chat.locator('#input').fill('quanto costa kimi?');
+  await chat.locator('#sendBtn').click();
+  await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
+    .toMatch(/kimi → moonshotai\/kimi-k2 \(Kimi K2\), \$0\.60 entrata \/ \$2\.50 uscita/);
+
+  // «Predefinito» a parole la riporta davvero, dopo l'OK.
+  await modelloFinto(app, [
+    { toolCalls: [strumento('m2', 'IMPOSTA_PREFERENZA', { chiave: 'modello_funzione', valore: 'Chat con Filo: predefinito' })] },
+    { text: 'Ti chiedo conferma.' },
+    { text: 'Fatto.' },
+  ]);
+  await chat.locator('#input').fill('torna al modello predefinito per la chat');
+  await chat.locator('#sendBtn').click();
+  await expect.poll(() => confirmText(chat), { timeout: 15_000 }).toMatch(/quello predefinito/);
+  await scrollConfirmToEnd(chat);
+  await clickConfirm(chat, 'ok');
+  await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat || '', { timeout: 8_000 }).toBe('');
+  expect((await effettive(app)).filo_chat).toBe('deepseek, gemma');
+});
+
+test('a parole coi crediti di Filo un modello che i crediti non pagano è respinto prima dell’OK, e niente cambia', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await livelloAutonomia(app, 'conservativo');
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await homeDi(app);
+  await predefinitiConKimi(app);
+  await app.evaluate(() => { globalThis.SN_WALLET_MAIN.keySource = async () => 'personal'; });
+  await modelloFinto(app, [
+    { toolCalls: [strumento('m1', 'IMPOSTA_PREFERENZA', { chiave: 'modello_funzione', valore: 'Chat con Filo: openai/gpt-4o' })] },
+    { text: 'Non si può.' },
+  ]);
+  await chat.bringToFront();
+  await chat.locator('#input').fill('usa GPT-4o per la chat');
+  await chat.locator('#sendBtn').click();
+  await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
+    .toMatch(/NON applicata: «openai\/gpt-4o» non parte coi crediti di Filo/);
+  expect(await confirmText(chat)).toBe('');
+  expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
 });
 
 test('coi predefiniti accesi le chiavi OpenRouter e Tavily si vedono e Tavily si salva', async ({ app, openTab }) => {
