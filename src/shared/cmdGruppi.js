@@ -205,8 +205,9 @@
   // che si classifica per ciò che esegue. null oltre VALORI_MAX.
   function valoriDi(sorgente, aggiungi) {
     const t = sorgente.trim();
-    if (LETTERALI_RE.test(t)) {
-      const v = t.match(LETTERALE_G);
+    const l = letterali(t);
+    if (l != null) {
+      const v = l.match(LETTERALE_G);
       return v.length > VALORI_MAX ? null : v;
     }
     aggiungi(t, false);
