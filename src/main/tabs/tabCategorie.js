@@ -67,12 +67,13 @@ const metodi = {
   // stesso sito no, la pagina è già quella giudicata. Segna chi ha deciso, per i rinvii del server che seguono.
   _catSaltoDaCoprire(tab, wc, url, delSito, event) {
     wc._catSalto = { url: canonico(url), delSito: !!delSito };
-    (globalThis.__sonda = globalThis.__sonda || []).push(`salto ${url} ${!!tab._catAdotta} ${!!delSito} ${this._catDaCoprire(tab, url)}`);
     if (tab._catAdotta && /^https?:/i.test(String(url || ''))) {
       tab._catAdotta = false;
-      if (!this._catCopriFinestra(tab, url)) return false;
+      if (!this._catDaCoprire(tab, url)) return false;
+      // La prima navigazione di una finestra aperta dalla pagina è già partita: preventDefault non la ferma.
       if (event) event.preventDefault();
-      return true;
+      try { wc.stop(); } catch (_) { return false; }
+      return this._catCopriFinestra(tab, url);
     }
     if (!delSito || Categorie.stessoSito(wc.getURL(), url)) return false;
     return this._catCopriPrima(tab, url, event);
