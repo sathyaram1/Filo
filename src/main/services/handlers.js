@@ -147,6 +147,7 @@ async function eseguiAzioneFilo(action, {
         const v = await require('./costoModelli').verificaCambio(built.modelloFunzione, { Defaults });
         if (v.rifiuto) return { executed: false, kept: false, output: { error: v.rifiuto, rifiuto: true, ...(v.perModello ? { perModello: v.perModello } : {}) } };
         if (v.costo) action._costoModello = v.costo;
+        if (v.attuale) action._modelloAttuale = v.attuale;
       }
       if (built && built.elenco) {
         const r = global.SN_PREF.applicaElenco(built.elenco, await Storage.getSettings());
