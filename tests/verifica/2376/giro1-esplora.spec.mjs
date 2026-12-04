@@ -310,6 +310,23 @@ for (const strada of [
   });
 }
 
+test('archiviate insieme dal riordino, una pressione le ridà tutte e due al loro posto', async ({ app, shell, testServer }) => {
+  await shell.waitForLoadState('domcontentloaded');
+  const [x, y, z] = ['X', 'Y', 'Z'].map((n) => testServer.html(`<title>${n}</title><h1>${n}</h1>`));
+  const ix = await apri(app, x);
+  const iy = await apri(app, y);
+  await apri(app, z);
+  const prima = (await stato(app)).urls.filter((u) => [x, y, z].includes(u));
+  await app.evaluate(({ BrowserWindow }, ids) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    const cands = ids.map((id) => tm.tabs.find((t) => t.id === id));
+    tm.applyTriageDecisions(cands, [{ i: 0, action: 'archive' }, { i: 1, action: 'archive' }], { riordina: false });
+  }, [ix, iy]);
+  await expect.poll(async () => (await stato(app)).urls.some((u) => u === x || u === y), { timeout: 10_000 }).toBe(false);
+  await giu(app, 'T', ['control', 'shift'], 'tab');
+  await expect.poll(async () => (await stato(app)).urls.filter((u) => [x, y, z].includes(u)), { timeout: 10_000 }).toEqual(prima);
+});
+
 test('chiuse una alla volta, ogni pressione ne riapre una', async ({ app, shell, testServer }) => {
   await shell.waitForLoadState('domcontentloaded');
   const [x, y] = ['X', 'Y'].map((n) => testServer.html(`<title>${n}</title><h1>${n}</h1>`));
