@@ -429,7 +429,8 @@ try {
 globalThis.SN_PRONTEZZA_CAMBIATA = () => { avvisaSeLaProntezzaCambia().catch(() => {}); };
 
 // `mentreScrive`: la lista dei bloccati arriva a metà riga, e le schede aperte aspettano che stia ferma (#590.2).
-async function applySettingsUpdate(partial, { mentreScrive = false } = {}) {
+// `ripristino`: le pagine aperte scartano quello che avevano scritto e non ancora spedito (#1343.8).
+async function applySettingsUpdate(partial, { mentreScrive = false, ripristino = false } = {}) {
   // Gli override dei token estetici finiscono dentro <style> iniettati in
   // tutte le superfici (incluse pagine web esterne): qui, nel choke point
   // delle scritture, teniamo solo i valori che passano la whitelist per tipo.
