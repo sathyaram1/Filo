@@ -505,7 +505,8 @@ function fermaGiro() {
 
 function marcaPartizionato(sito, nome) {
   if (!partizionati.has(sito)) partizionati.set(sito, new Set());
-  partizionati.get(sito).add(nome);
+  const nomi = partizionati.get(sito);
+  if (!nomi.has(nome)) { nomi.add(nome); salvaElenco(); }
   while (partizionati.size > MAX_SITI) partizionati.delete(partizionati.keys().next().value);
 }
 
