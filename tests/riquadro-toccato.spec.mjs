@@ -28,6 +28,7 @@ const CORNICE = (strada) => `<!doctype html><html><body style="margin:0;padding:
 
 async function apri(openTab, sito) {
   const page = await openTab(sito.url);
+  if (process.env.SONDA) page.on('console', (m) => console.log('CONS', m.type(), m.text().slice(0, 600)));
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 15_000 });
   expect(sito.serviti(), 'il riquadro doveva essere ancora in volo').toBe(0);
   sito.apri();
