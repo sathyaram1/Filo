@@ -1110,12 +1110,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Anche la parte già scritta porta le sue fonti e immagini controllate, mai i marcatori grezzi (#2383, #2272).
     const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(unisciTesti(risposta), renderedActions);
     const giaScritta = citate.text;
-    if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return;
+    const verdetti = await giudicaCollegamenti(giaScritta, citate.fonti);
+    if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return verdetti;
     const cambi = successe.flatMap((x) => (x && Array.isArray(x._cambi) ? x._cambi.map((c) => c.id) : []));
     const classeLetta = await classeLettaDelCompito(sender, { contesto: azioniViste, fontiLette });
-    // La parte già scritta non è passata dal giudizio dei collegamenti: riaperta, i suoi chiedono l'OK (#1505).
     const dopo = await appendToChatArchive(chatId, {
-      role: 'filo', text: giaScritta, actions: successe, esiti: renderedActions, classeLetta, senzaVerdetto: true, ...(cambi.length ? { cambi } : {}),
+      role: 'filo', text: giaScritta, actions: successe, esiti: renderedActions, classeLetta, ...verdetti, ...(cambi.length ? { cambi } : {}),
       ...(citate.fonti.length ? { fonti: citate.fonti } : {}),
       ...(citate.immagini.length ? { immagini: citate.immagini } : {}),
     }, { onboarding: onbActive });
