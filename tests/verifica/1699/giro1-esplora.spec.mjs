@@ -152,7 +152,14 @@ test('sessione riaperta con home dietro: si contano quando passano davanti', asy
     await pausa(8000);
     const base = await homeTot(app);
     const dopoAvvio = await homeOggi(app);
+    const schede = await app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      return { attiva: tm.activeTabId, tabs: tm.tabs.map((t) => ({ id: t.id, url: t.url, wc: t.view?.webContents?.getURL?.() || null })) };
+    });
+    test.info().annotations.push({ type: 'schede', description: JSON.stringify({ schede, dopoAvvio }) });
     await shell.locator('.tab').nth(1).click();
+    await pausa(3000);
+    test.info().annotations.push({ type: 'dopo il clic', description: JSON.stringify(await homeOggi(app)) });
     await expect.poll(() => homeTot(app), { timeout: 8_000 }).toBe(base + 1);
     await shell.locator('.tab').nth(2).click();
     await expect.poll(() => homeTot(app), { timeout: 8_000 }).toBe(base + 2);
