@@ -126,19 +126,18 @@
     };
   }
 
-  function showSegMsg(seg, reason) {
-    let m = seg.querySelector('.sn-chain-msg');
-    if (!m) {
-      m = document.createElement('span');
-      m.className = 'sn-chain-msg';
-      m.style.cssText = 'display:block;color:var(--sn-danger,#c0392b);font-size:11px;margin-top:2px;';
-      seg.appendChild(m);
-    }
-    m.textContent = t('caps_incompatible', reason || '');
+  // Il perché di un modello respinto sta sotto la pillola, come l'avviso del modello che non partirebbe: dentro il
+  // segmento mandava a capo il modello di riserva accanto (#1347). Ricorda di quale segmento parla.
+  function showSegMsg(box, i, reason) {
+    box.dataset.seg = String(i);
+    box.textContent = t('caps_incompatible', reason || '');
+    box.hidden = false;
   }
-  function clearSegMsg(seg) {
-    const m = seg.querySelector('.sn-chain-msg');
-    if (m) m.remove();
+  function clearSegMsg(box, i) {
+    if (i != null && box.dataset.seg !== String(i)) return;
+    box.textContent = '';
+    box.hidden = true;
+    delete box.dataset.seg;
   }
 
   // Sorgente delle opzioni per il dropdown: i nickname del registry, esposti
