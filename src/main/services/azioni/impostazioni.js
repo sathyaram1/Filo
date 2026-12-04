@@ -265,7 +265,14 @@ async function azioneLeggiImpostazioni(action) {
       .map((o) => `${o.nome} (${o.percorso}, ${o.documenti} documenti già letti${o.esiste ? '' : ', ora non c\'è'})`);
   } catch (_) {}
   let modelli = {};
-  try { modelli = righeModelli(settings, await getEffectiveSettings()); } catch (_) {}
+  let listino = null;
+  try {
+    listino = await Promise.race([
+      require('../costoModelli').listino().catch(() => null),
+      new Promise((res) => { const t = setTimeout(() => res(null), 2000); if (t.unref) t.unref(); }),
+    ]);
+  } catch (_) {}
+  try { modelli = righeModelli(settings, await getEffectiveSettings(), listino); } catch (_) {}
   const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate, ...modelli } });
   return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale } };
 }
