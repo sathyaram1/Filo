@@ -168,7 +168,7 @@ function locale(host) {
 // La pagina va giudicata dal modello? Solo con la funzione accesa, una categoria accesa, e un sito che nessun elenco
 // conosce e che non ha ancora un verdetto.
 function daGiudicare(url) {
-  if (!pagineAccese || !attive().length || !modello) return false;
+  if (!pagineAccese || !attive().length || !modello || Date.now() < fermoFino) return false;
   let u;
   try { u = new URL(String(url || '')); } catch (_) { return false; }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
