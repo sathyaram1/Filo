@@ -87,9 +87,9 @@ const metodi = {
     const s = wc._catSalto;
     wc._catSalto = null;
     wc._catNav = { url: details.url, delSito: !!(s && s.delSito && s.url === canonico(details.url)) };
-    if (!tab._catAdotta || tab.view.webContents !== wc || !/^https?:/i.test(String(details.url || ''))) return;
+    if (!tab._catAdotta || tab.view.webContents !== wc) return;
     tab._catAdotta = false;
-    if (!tab._catCopertura) this._catCopriPrima(tab, details.url);
+    if (!tab._catCopertura && /^https?:/i.test(String(details.url || ''))) this._catCopriPrima(tab, details.url);
   },
 
   // La pagina `url` va coperta prima di mostrarla? Solo web, fuori da un «Apri comunque», e se il modello la deve giudicare.
