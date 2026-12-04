@@ -1906,12 +1906,7 @@
     if (type === 'LEGGI_IMPOSTAZIONI') {
       const c = String(a.cerca || '').trim();
       return stepTrace(c ? `⚙ Leggo come è impostato: ${c}` : '⚙ Leggo le impostazioni');
-    }
-    if (type === 'LEGGI_MODELLI') {
-      const f = String(a.funzione || '').trim();
-      return stepTrace(f ? `⚙ Guardo i modelli adatti a: ${f}` : '⚙ Guardo i modelli che puoi usare');
-    }
-    if (type === 'CERCA_DOCUMENTI') return stepTrace(`🔎 ${testoRicercaDocumenti(a)}`);
+    }    if (type === 'CERCA_DOCUMENTI') return stepTrace(`🔎 ${testoRicercaDocumenti(a)}`);
     // #2272 — le immagini stanno nella risposta: qui resta solo la traccia del passo.
     if (type === 'IMMAGINI_WEB') return stepTrace(`🖼 Cerco immagini: ${a.query || ''}`.trim());
     if (type === 'GENERA_IMMAGINE') return stepTrace('🖌 Disegno un\'immagine');
