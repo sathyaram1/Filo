@@ -310,8 +310,7 @@
     const nick = String(ref == null ? '' : ref).trim();
     if (!nick) return null;
     const e = registry && Object.prototype.hasOwnProperty.call(registry, nick) ? registry[nick] : null;
-    // I pesi dichiarati dalla voce decidono la regola dei crediti come per la chiamata.
-    if (e && e.provider && e.model) return { provider: String(e.provider), model: String(e.model), ...(e.weights ? { weights: String(e.weights) } : {}) };
+    if (e && e.provider && e.model) return { provider: String(e.provider), model: String(e.model) };
     if (e && e.openrouter) return { provider: 'openrouter', model: String(e.openrouter) };
     if (!e && /[/:]/.test(nick)) return { provider: 'openrouter', model: nick };
     return null;
