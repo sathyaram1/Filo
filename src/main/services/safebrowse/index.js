@@ -600,7 +600,8 @@ function voceFidata(scritto) {
 const API = {
   checkSync,
   // #965 — il verdetto locale di un link non ancora aperto ({ url, level, message, scope } o null), e i link a fette.
-  checkLink: (url, nome) => links.esaminaLink(url, checkSync, nome),
+  checkLink: (url, nome, scaricamento) => links.esaminaLink(url, checkSync, nome, scaricamento),
+  dopoIlClic,
   checkLinks: (urls, opts = {}) => links.esaminaAFette(urls, { ...opts, checkSync }),
   scopeOf,
   impostaFidati,
