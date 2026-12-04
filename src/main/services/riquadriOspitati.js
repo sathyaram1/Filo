@@ -114,15 +114,17 @@ function leggiSorgente() {
   return sorgente;
 }
 
-function installa({ app, ipcMain, webFrameMain }) {
-  app.on('web-contents-created', (_e, wc) => {
+function installa({ app, ipcMain, webFrameMain, webContents }) {
+  const ascolta = (wc) => {
     wc.on('did-frame-finish-load', (_ev, principale, pid, rid) => {
       if (principale) return;
       let f = null;
       try { f = webFrameMain.fromId(pid, rid); } catch (_) { f = null; }
       if (daControllare(f)) controlla(f);
     });
-  });
+  };
+  app.on('web-contents-created', (_e, wc) => ascolta(wc));
+  try { for (const wc of webContents.getAllWebContents()) ascolta(wc); } catch (_) {}
   ipcMain.handle(CANALI.sorgente, () => leggiSorgente());
   ipcMain.on(CANALI.invia, (e, token, canale, argomenti) => {
     const f = riquadroDi(webFrameMain, e, token);
