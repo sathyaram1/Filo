@@ -264,7 +264,9 @@ async function azioneLeggiImpostazioni(action) {
     cartelleCercate = (await require('../documentiIndice').stato()).occasionali
       .map((o) => `${o.nome} (${o.percorso}, ${o.documenti} documenti già letti${o.esiste ? '' : ', ora non c\'è'})`);
   } catch (_) {}
-  const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate } });
+  let modelli = {};
+  try { modelli = righeModelli(settings, await getEffectiveSettings()); } catch (_) {}
+  const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate, ...modelli } });
   return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale } };
 }
 
