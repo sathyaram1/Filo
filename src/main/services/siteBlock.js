@@ -127,6 +127,7 @@ module.exports = {
   configureFromSettings,
   shouldBlockNavigation,
   isBlacklistedHost,
+  matchesSuffix,
   normalizeDomain,
   setForTest,
   status,
