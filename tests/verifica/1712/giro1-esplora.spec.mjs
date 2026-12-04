@@ -154,7 +154,7 @@ for (const [nome, scritto] of [['con https', SEG_URL], ['senza https', SEG_URL.r
     await modello(app, [
       { strumenti: [{ nome: 'CERCA_WEB', args: { query: 'orari treni milano roma' } }] },
       { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url: SEG_URL } }] },
-      { testo: `Ecco gli [orari](${SEG_URL}). Vedi anche [dettagli](${LETTO_URL}).` },
+      { testo: `Ecco gli [orari](${SEG_URL}). Vedi anche [dettagli](https://inventato.example/mai-vista-1712).` },
     ]);
     const page = await home(app);
     await registraConferme(page);
