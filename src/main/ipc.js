@@ -360,7 +360,7 @@ function registerIpcHandlers() {
       if (!event.senderFrame || !wc.mainFrame || event.senderFrame.frameTreeNodeId === wc.mainFrame.frameTreeNodeId) return;
       for (const w of BrowserWindow.getAllWindows()) {
         const tab = w._filoTabs?.tabs?.find((t) => t.view.webContents === wc);
-        if (tab) { RilascioNellaChat.dalRiquadro(tab, voci).catch(() => {}); return; }
+        if (tab) { RilascioNellaChat.dalRiquadro(tab, voci, { incognito: !!w._filoIncognito }).catch(() => {}); return; }
       }
     } catch (_) {}
   });
