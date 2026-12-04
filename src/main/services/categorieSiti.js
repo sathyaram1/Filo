@@ -257,16 +257,17 @@ function giudica(url, inizio) {
   const sito = sitoDi(host);
   const gia = categoriaDi(host);
   if (gia) return Promise.resolve({ categoria: gia.testo });
+  const cats = attive();
+  // L'etichetta che il sito dichiara da sé basta, anche senza modello.
+  const adulti = pagineAccese && cats.find((c) => c.lista === 'porn');
+  if (adulti && inizio && ETICHETTA_ADULTI.test(String(inizio.rating || '')) && !conosciuto(host)) {
+    ricorda(sito, { categoria: adulti.testo });
+    return Promise.resolve({ categoria: adulti.testo });
+  }
   if (!daGiudicare(url)) return Promise.resolve(null);
   if (inVolo.has(sito)) return inVolo.get(sito);
-  const cats = attive();
   const firma = firmaDi(cats);
   const giro = (async () => {
-    const adulti = cats.find((c) => c.lista === 'porn');
-    if (adulti && inizio && ETICHETTA_ADULTI.test(String(inizio.rating || ''))) {
-      ricorda(sito, { categoria: adulti.testo });
-      return { categoria: adulti.testo };
-    }
     try {
       const r = primoJson(await chiedi(azione('CATEGORIA_PAGINA'), messaggiPagina(url, inizio, cats)));
       if (firma !== firmaDi(attive())) return null;
