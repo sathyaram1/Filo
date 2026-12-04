@@ -976,6 +976,7 @@
     renderBannerSites();
     renderLoggedSites();
     renderEmbedSites();
+    renderEccezioni(sec);
     // Il testo lasciato nella casella dei fidati torna lì: un sito valido è già nell'elenco, il resto con l'avviso.
     const bozza = typeof cookies.bozza === 'string' ? cookies.bozza : '';
     $('cookie-wl-input').value = bozza;
