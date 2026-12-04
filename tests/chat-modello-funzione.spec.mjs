@@ -215,7 +215,7 @@ test('solo pesi aperti: «deck builder: claude» si rifiuta prima dell\'OK, i Ma
   await scrivi(chat, 'metti haiku sul deck builder');
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Non parte.' })).toBeVisible({ timeout: 20_000 });
   await expect(chat.locator(CONFIRM_HOST)).toHaveCount(0);
-  expect(await visto(app)).toMatch(/solo modelli a pesi aperti/);
+  expect(await visto(app)).toMatch(/non parte con «solo modelli a pesi aperti»/);
   const dopo = (await impostazioni(app)).models;
   expect(mazzi.map((a) => dopo[a])).toEqual(mazzi.map((a) => prima[a]));
 });
