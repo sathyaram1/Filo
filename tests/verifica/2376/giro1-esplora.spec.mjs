@@ -195,7 +195,6 @@ for (const strada of [
     const attese = await chiudiTutteDallaHome(app, testServer);
     const prima = (await stato(app)).urls.length;
     await strada.fai(app);
-    await expect.poll(async () => attese.every((u) => (async () => (await stato(app)).urls.includes(u))), { timeout: 10_000 }).toBe(true);
     await expect.poll(async () => (await stato(app)).urls.filter((u) => attese.includes(u)), { timeout: 10_000 }).toEqual(attese);
     const s = await stato(app);
     console.log('dopo', s.urls.length, 'prima', prima, s);
