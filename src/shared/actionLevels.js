@@ -1807,6 +1807,7 @@
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         if (t) return ['Portarti su ', cit(t)];
         if (a && a.verso === 'dopo') return 'Portarti sulla scheda dopo';
+        if (a && a.verso === 'recente') return 'Riportarti sulla scheda usata prima';
         return a && a.verso === 'prima' ? 'Portarti sulla scheda prima' : 'Portarti su una scheda aperta';
       },
     },
