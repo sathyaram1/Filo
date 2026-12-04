@@ -295,12 +295,10 @@ async function fontiDelloSchermo() {
   ];
 }
 
-// La partenza vera: la pagina chiede schermo, microfono e telecamera dentro un gesto, come vuole getDisplayMedia.
+// La partenza vera: la pagina chiede schermo, microfono e telecamera; le tracce già negate non le chiede.
 function parti(mio) {
   mio.fase = 'avvio';
-  const salta = Object.keys(mio.mancanti);
-  mio.win.webContents.executeJavaScript(`window.__filoRegistra && window.__filoRegistra.avvia(${JSON.stringify({ salta, bitrate: R.BITRATE })})`, true)
-    .catch(() => fallita(mio, { frase: 'La registrazione non è partita.' }));
+  invia('registra:avvia', { salta: Object.keys(mio.mancanti), bitrate: R.BITRATE });
 }
 
 function mostraAvviso(mio, traccia) {
