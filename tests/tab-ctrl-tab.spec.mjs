@@ -92,6 +92,7 @@ test('tenendo Ctrl, due Tab portano a B e l\'elenco delle recenti è visibile; C
   const t0 = Date.now();
   await tasti(app, 'tab', [ctrlGiu, ...tab(), ...tab()]);
   await expect.poll(async () => (await elenco(app)).visibile, { timeout: 5000 }).toBe(true);
+  console.log(`[#2376] elenco delle recenti in vista ${Date.now() - t0} ms dopo il primo Tab`);
   // Finché Ctrl è giù la scheda davanti non cambia: si sceglie nell'elenco, le schede di passaggio non si caricano.
   expect(await attiva(app)).toBe(c);
   await expect.poll(async () => (await elenco(app)).righe.slice(0, 3).map((r) => r.titolo)).toEqual(['C', 'A', 'B']);
