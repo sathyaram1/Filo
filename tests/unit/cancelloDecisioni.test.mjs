@@ -89,7 +89,8 @@ test('cento richieste, un solo conto: la somma di quello che il router ha detto'
 
 test('oltre il limite di spesa non parte niente', async () => {
   impostazioni.monthlyLimitEur = 1;
-  await Costs.record({ action: ACTIONS.FILO_CHAT, provider: 'openrouter', model: 'x', usage: { costUsd: 2 }, usdToEur: 1 });
+  // Il limite conta solo la chiave propria (#591.4).
+  await Costs.record({ action: ACTIONS.FILO_CHAT, provider: 'openrouter', model: 'x', usage: { costUsd: 2, keySource: 'own' }, usdToEur: 1 });
   await assert.rejects(cancello(UNO).decideAll({ action: AZIONE, requests: richieste(3) }), { code: 'LIMIT_REACHED' });
   assert.equal(viste.length, 0);
 });
