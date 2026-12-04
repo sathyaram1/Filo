@@ -1344,6 +1344,153 @@ test('#516 — virgolette che la shell legge diversamente non nascondono un coma
   }
 });
 
+// #1314 — le letture composte di PowerShell: contano le parti (sottoespressioni, assegnazioni, corpi dei cicli, righe),
+// e una variabile vale il suo valore. Valgono dove la shell è di sicuro PowerShell.
+const PS_WIN = { ...WIN, shell: 'powershell' };
+const PS_MAC = { cwd: '/Users/mario', home: '/Users/mario', win: false, shell: 'powershell' };
+const COMPOSTE_1314 = [
+  // #516.1, conteggio dentro una frase
+  'Write-Output "Trovati $((Get-ChildItem).Count) file"',
+  '"Downloads: " + (Get-ChildItem Downloads).Count',
+  'Write-Output ("Trovati " + (Get-ChildItem).Count)',
+  // #516.2, lettura in una variabile poi stampata
+  '$n = (Get-ChildItem Downloads).Count; Write-Output $n',
+  // #516.3, ciclo di sole letture
+  'foreach ($d in "Downloads","Documents") { (Get-ChildItem $d).Count }',
+  '"Downloads","Documents" | ForEach-Object { (Get-ChildItem $_).Count }',
+  '"Downloads","Documents" | ForEach-Object { Get-ChildItem $_ }',
+  // #516.4, lettura su più righe
+  'if (Test-Path x) {\n  Get-ChildItem x\n} else {\n  "manca"\n}',
+  'Get-ChildItem x |\nSelect-Object Name',
+  'Get-ChildItem x,\ny',
+];
+
+test('#1314 — le letture composte partono come letture (livello 1), non «conferma»', () => {
+  for (const ctx of [WIN, PS_WIN, PS_MAC]) {
+    for (const cmd of [
+      ...COMPOSTE_1314,
+      // le loro varianti naturali
+      '$n = (Get-ChildItem Downloads).Count\nWrite-Output "Trovati $n file"',
+      '$cartella = "Downloads"; (Get-ChildItem $cartella).Count',
+      '$a = "Downloads","Documents"; Get-ChildItem $a',
+      '"Downloads","Documents" | % { "$_ : $((Get-ChildItem $_).Count)" }',
+      '"Downloads" | foreach { Get-ChildItem $PSItem }',
+      'foreach ($d in "Downloads","Documents") { Write-Output "$d $((Get-ChildItem $d).Count)" }',
+      'Get-ChildItem Downloads | ForEach-Object { $_.Name }',
+      'if (Test-Path x)\n{\n  gci x\n}\nelse\n{\n  "manca"\n}',
+      'Get-ChildItem x `\n  -File',
+      'Get-ChildItem x\n| Select-Object Name',
+      'gci x;\n\n\ngci y\n',
+      '"manca"',
+      "Write-Output '$(Remove-Item x)'",
+    ]) {
+      assert.equal(C.classify(cmd, ctx), 1, `${JSON.stringify(cmd)} (solo letture) dovrebbe essere livello 1 in ${JSON.stringify(ctx)}`);
+    }
+  }
+  // `$( )` fra virgolette esegue anche in bash: ciò che esegue decide.
+  assert.equal(C.classify('echo "Sono $(whoami)"', { cwd: '/home/u', home: '/home/u', shell: 'bash' }), 1);
+});
+
+test('#1314 — una parte che scrive o esegue tiene alto il livello', () => {
+  for (const ctx of [WIN, PS_WIN, PS_MAC]) {
+    for (const cmd of [
+      'foreach ($d in "Downloads","Documents") { Remove-Item $d }',
+      '$f = Get-ChildItem x; Remove-Item $f',
+      '"x $(./setup.exe)"',
+      'Write-Output "Trovati $(./setup.exe) file"',
+      '"Downloads","Documents" | ForEach-Object { Remove-Item $_ }',
+      'if (Test-Path x) {\n  Get-ChildItem x\n} else {\n  Remove-Item x\n}',
+      'foreach ($d in "a","b") {\n  Remove-Item $d\n}',
+      'Get-ChildItem x |\nRemove-Item',
+      'gci x\nRemove-Item y',
+      'gci x # nota,\nRemove-Item y',                     // un commento: la riga dopo non continua
+      'Write-Output "riga1\nriga2"; Remove-Item x',
+      '$x = Remove-Item y',
+      '$x = (gci).Count; Remove-Item $x',
+      '$x = gci; & $x',
+      '$x = "rm"; Invoke-Expression $x',
+      '$x = 1; $x | % { Remove-Item y }',
+      '$n = gci; $n.Delete()',
+      '$sb = (Get-Command f).ScriptBlock; gci | Sort-Object $sb',
+      'Write-Output "a $("b $(Remove-Item x)")"',
+      'gci | % { "$(Remove-Item x)" }',
+      '$x = "a"; Write-Output "$x$(Remove-Item y)"',
+      '"a" | % { gc $_ } -End { Remove-Item x }',
+      '"a" | % -Process { Remove-Item $_ }',
+      '$x = "Delete"; gci | % $x',
+      '$x = { Remove-Item y }; gci | % $x',
+      'foreach ($x in "a") { $x = "b"; gci $x }',          // la variabile del ciclo cambia: non si sa più cosa vale
+      '$x = "a"; $x += "b"; gc $x',
+      // Le automatiche, le preferenze, quelle con scope e quelle con cui Filo legge l'esito non si assegnano.
+      '$ErrorActionPreference = "SilentlyContinue"', '$PSDefaultParameterValues = 1', '$OFS = "-"',
+      '$__filo_x = 0', '$env:PATH = "C:\\x"', '$global:x = 1', '$_ = 1',
+      'foreach ($_ in "a") { gci $_ }',
+      'foreach ($d in 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17) { $d }', // oltre il tetto dei valori
+    ]) {
+      assert.equal(C.classify(cmd, ctx), 3, `${JSON.stringify(cmd)} dovrebbe restare livello 3 in ${JSON.stringify(ctx)}`);
+    }
+  }
+});
+
+test('#1314 SICUREZZA — una variabile vale il suo valore: il perimetro lo vede', () => {
+  const det = (cmd) => C.classifyDetail(cmd, PS_WIN);
+  for (const cmd of [
+    '$p = "C:\\Windows\\win.ini"; Get-Content $p',
+    '$p = "C:\\Windows"; Get-Content "$p\\win.ini"',
+    "$p = 'C:\\Windows'; Get-Content $p\\win.ini",
+    '$N = "C:\\Windows"; gc $n\\win.ini',                    // PowerShell non distingue le maiuscole
+    '$a = "a.txt","C:\\Windows\\win.ini"; Get-Content $a',
+    'foreach ($f in "a.txt","C:\\Windows\\win.ini") { Get-Content $f }',
+    '"a.txt","C:\\Windows\\win.ini" | ForEach-Object { Get-Content $_ }',
+    '"C:\\Windows\\win.ini" | % { gc $PSItem }',
+    'foreach ($d in "C:\\Windows") { cd $d; Get-Content win.ini }',
+    '$p = "~\\.ssh\\id_rsa"; gc $p',
+  ]) {
+    assert.equal(det(cmd).level, 2, `${JSON.stringify(cmd)} legge fuori dal perimetro`);
+  }
+  assert.equal(det('$a = "\\\\server\\share"; Get-ChildItem $a').motivo, 'si collega a un altro computer della rete');
+  // Un valore che si sa solo eseguendo: chi lo legge come percorso chiede.
+  for (const cmd of [
+    'foreach ($d in (Get-ChildItem)) { Get-Content $d }',
+    '"a" | % { Get-ChildItem $_ | % { Get-Content $_ } }',
+    '$f = Get-ChildItem; Get-Content $f',
+  ]) {
+    assert.deepEqual(det(cmd), { level: 2, motivo: 'non si sa prima quali file leggerà' }, cmd);
+  }
+  // Una variabile che la riga cambia dove qui non si vede (-OutVariable, -PipelineVariable, una seconda
+  // assegnazione) non si sostituisce: resta una variabile ignota.
+  for (const cmd of [
+    '$n = "a.txt"; Write-Output "C:\\Windows\\win.ini" -OutVariable n; Get-Content $n',
+    '$n = "a.txt"; Write-Output "C:\\Windows\\win.ini" -ov n; Get-Content $n',
+    '$n = "a.txt"; $n = "C:\\Windows\\win.ini"; Get-Content $n',
+    '$n = "a.txt"\n$n = "C:\\Windows\\win.ini"\nGet-Content $n',
+  ]) {
+    assert.ok(det(cmd).level >= 2, `${JSON.stringify(cmd)}: ${JSON.stringify(det(cmd))}`);
+  }
+  // Una variabile segreta resta tale anche passando da un'altra.
+  assert.equal(det('$x = $env:API_TOKEN; Write-Output $x').level, 2);
+  assert.equal(det('"Token: $env:API_TOKEN"').level, 2);
+});
+
+test('#1314 — fuori da PowerShell, o con la shell ignota, le forme composte restano 3', () => {
+  const bash = { cwd: '/home/u', home: '/home/u', win: false, shell: 'bash' };
+  const cmd = { ...WIN, shell: 'cmd' };
+  for (const comando of COMPOSTE_1314.slice(1)) {
+    for (const ctx of [bash, cmd, undefined]) {
+      assert.equal(C.classify(comando, ctx), 3, `${JSON.stringify(comando)} in ${JSON.stringify(ctx)}`);
+    }
+  }
+});
+
+test('#1314 — i cicli annidati hanno un tetto di misure: la riga chiede invece di bloccare il classificatore', () => {
+  const valori = Array.from({ length: 16 }, (_, i) => `"d${i}"`).join(',');
+  let comando = 'Get-ChildItem $d0';
+  for (let i = 0; i < 6; i++) comando = `foreach ($d${i} in ${valori}) { ${comando} }`;
+  const t0 = Date.now();
+  assert.equal(C.classify(comando, PS_WIN), 3);
+  assert.ok(Date.now() - t0 < 2000, `${Date.now() - t0} ms`);
+});
+
 test('git push — al remoto configurato si rimedia (2); a un indirizzo scritto nel comando no (3) (#530)', () => {
   for (const cmd of ['git push', 'git push origin main', 'git push -u origin feature']) {
     assert.equal(lvl(cmd), 2, `"${cmd}" dovrebbe essere livello 2`);
