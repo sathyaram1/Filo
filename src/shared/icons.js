@@ -980,6 +980,9 @@
     globe:        (size) => wrap(globe, { size }),
     globeOff:     (size) => wrap(globeOff, { size }),
     eyeOff:       (size) => wrap(eyeOff, { size }),
+    boxOff:       (size) => wrap(boxOff, { size }),
+    megaphone:    (size) => wrap(megaphone, { size }),
+    allow:        (size) => wrap(allow, { size }),
     globePinned:  (size) => wrap(globePinned, { size }),
     // `livello` (0-100) disegna la carica dentro il corpo; senza, la batteria è vuota.
     battery:      (size, livello) => wrap(batteryBody + batteryLevel(livello), { size }),
