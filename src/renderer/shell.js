@@ -480,7 +480,6 @@
         const ancoraAttesa = ancoraMenu;
         try { await api.message({ type: 'auth_signin_torna' }); } catch (_) {}
         ancoraMenu = ancoraAttesa;
-        if (!authBusy) return;
         showNativeMenu(accountBtn, [
           { label: 'Completa l\'accesso nella pagina di Google', disabled: true },
           { label: 'Torna all\'accesso', icon: 'user', action: 'auth-signin' },
