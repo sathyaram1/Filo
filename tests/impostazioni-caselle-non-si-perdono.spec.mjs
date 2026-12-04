@@ -246,7 +246,8 @@ test('Modelli: un modello che l\'azione respinge non si salva né con Ctrl+W né
   const torna = await altraSchedaEPoiQui(shell);
   await torna();
   await expect(seg).toHaveValue(primo);
-  await expect(catena.locator('.sn-chain-msg')).not.toHaveText('');
+  // Il perché sta sotto la pillola, nella cella della funzione (#1347).
+  await expect(catena.locator('xpath=..').locator('.sn-chain-msg')).not.toHaveText('');
   expect((await impostazioni(shell)).models.describe_image).toBe(prima);
 
   await scriviAlPostoDi(modelli, `#modelsGrid .sn-chain >> nth=${idx} >> input >> nth=0`, 'deepseek-flash');

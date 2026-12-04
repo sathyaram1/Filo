@@ -45,6 +45,8 @@ let remoteModels = null;  // { provider?, models?, modelRegistry? }
 let remoteSecrets = null; // { apiKeys?: { openrouter?, tavily? }, safeBrowsingKey? }
 let lastFetchTs = 0;
 let adesso = () => Date.now();
+const TIMEOUT_LETTURA_MS = 8000;
+let timeoutLetturaMs = TIMEOUT_LETTURA_MS;
 
 function toFsValue(v) {
   if (v === null || v === undefined) return { nullValue: null };
@@ -98,10 +100,20 @@ async function leggiDoc(docPath, idToken, { tokenMancato = false, campi = null }
   const headers = {};
   if (idToken) headers.Authorization = `Bearer ${idToken}`;
   let res;
+  // Con la rete lenta una lettura senza tetto teneva ferme le pagine e la prima risposta (#1094).
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  let tetto = null;
   try {
-    res = await fetch(url, { headers });
+    res = await Promise.race([
+      fetch(url, ctrl ? { headers, signal: ctrl.signal } : { headers }),
+      new Promise((_, rifiuta) => {
+        tetto = setTimeout(() => { try { ctrl && ctrl.abort(); } catch (_) {} rifiuta(new Error('timeout')); }, timeoutLetturaMs);
+      }),
+    ]);
   } catch (_) {
-    return { risposto: false, doc: null }; // offline o rete giù → usa i fallback
+    return { risposto: false, doc: null }; // offline, rete giù o tetto scaduto → usa i fallback
+  } finally {
+    if (tetto) clearTimeout(tetto);
   }
   if (res.status === 404) return { risposto: true, doc: {} };
   if (res.status === 401 || res.status === 403) return { risposto: !tokenMancato, doc: null };
@@ -194,10 +206,23 @@ function onChanged(fn) {
 // chiamando `refresh()`.
 const DEFAULT_MAX_AGE_MS = 30 * 60 * 1000;
 
-// Refresh "pigro": rinfresca al massimo una volta ogni `maxAgeMs`.
+// Refresh "pigro": rinfresca al massimo una volta ogni `maxAgeMs`; chi arriva mentre una lettura è in volo la aspetta.
+let rinfrescoInVolo = null;
 async function refreshIfStale(maxAgeMs = DEFAULT_MAX_AGE_MS) {
   if (adesso() - lastFetchTs < maxAgeMs) return get();
-  return refresh();
+  if (!rinfrescoInVolo) rinfrescoInVolo = refresh().finally(() => { rinfrescoInVolo = null; });
+  return rinfrescoInVolo;
+}
+
+// Per chi deve rispondere adesso (pagina Modelli, chiamate AI): con una copia già letta risponde con quella e
+// rinfresca in sottofondo, e chi ascolta `onChanged` saprà del cambio (#1094). Senza copia aspetta, col tetto della lettura.
+async function getSubito(maxAgeMs = DEFAULT_MAX_AGE_MS) {
+  if (adesso() - lastFetchTs < maxAgeMs) return get();
+  if (remoteModels) {
+    refreshIfStale(maxAgeMs).catch(() => {});
+    return get();
+  }
+  return refreshIfStale(maxAgeMs);
 }
 
 // Registro e catene di build sono VUOTI: nessun modello scritto nel codice dell'app.
@@ -922,7 +947,10 @@ module.exports = {
   onChanged,
   refresh,
   refreshIfStale,
+  getSubito,
   DEFAULT_MAX_AGE_MS,
+  TIMEOUT_LETTURA_MS,
+  _setTimeoutLettura: (ms) => { timeoutLetturaMs = Number.isFinite(ms) && ms > 0 ? ms : TIMEOUT_LETTURA_MS; },
   // L'orologio si sostituisce solo nei test: far scadere una mezz'ora
   // aspettandola davvero non è una prova che si possa correre.
   _setAdesso: (fn) => { adesso = typeof fn === 'function' ? fn : Date.now; },

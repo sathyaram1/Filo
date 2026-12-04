@@ -64,9 +64,10 @@
   function actionLabels() {
     const keys = new Map(labelKeys());
     const Usage = global.SN_MODEL_USAGE;
-    const actions = Usage && typeof Usage.userActions === 'function'
+    const nascoste = Usage && typeof Usage.funzioniNascoste === 'function' ? Usage.funzioniNascoste() : new Set();
+    const actions = (Usage && typeof Usage.userActions === 'function'
       ? Usage.userActions().filter(Boolean)
-      : [...keys.keys()];
+      : [...keys.keys()]).filter((a) => !nascoste.has(a));
     const labelOf = (action) => {
       if (keys.has(action)) return keys.get(action);
       // Senza chiave i18n vale il nome del censimento: `t()` su una stringa non tradotta la
@@ -102,19 +103,12 @@
   function makeValidator(action, getRegistry) {
     return function (ref) {
       const Caps = global.SN_MODEL_CAPS;
-      if (!Caps) return { ok: true };
-      const nick = String(ref == null ? '' : ref).trim();
-      if (!nick) return { ok: true };
+      if (!Caps || typeof Caps.verdettoRiferimento !== 'function') return { ok: true };
       // Solo il registry CONFIGURATO: quello scritto nel codice validerebbe contro modelli che a
-      // runtime non esistono.
+      // runtime non esistono. Le modalità dichiarate dalla voce valgono più del nome.
       const reg = (getRegistry && getRegistry()) || {};
-      const entry = reg[nick];
-      if (!entry || !entry.provider || !entry.model) return { ok: true };
-      // Le modalità dichiarate dalla voce valgono più del nome: un modello di testo dal nome muto
-      // resta fuori dalla lettura ad alta voce, e uno che ascolta va sulla dettatura.
       const C = global.SN_CONST;
-      const meta = (C && C.entryModalities) ? C.entryModalities(entry, nick) : null;
-      return Caps.modelMatchesAction(entry.provider, entry.model, action, meta || undefined);
+      return Caps.verdettoRiferimento(ref, action, reg, C && C.entryModalities ? C.entryModalities : null);
     };
   }
 
@@ -133,19 +127,18 @@
     };
   }
 
-  function showSegMsg(seg, reason) {
-    let m = seg.querySelector('.sn-chain-msg');
-    if (!m) {
-      m = document.createElement('span');
-      m.className = 'sn-chain-msg';
-      m.style.cssText = 'display:block;color:var(--sn-danger,#c0392b);font-size:11px;margin-top:2px;';
-      seg.appendChild(m);
-    }
-    m.textContent = t('caps_incompatible', reason || '');
+  // Il perché di un modello respinto sta sotto la pillola, come l'avviso del modello che non partirebbe: dentro il
+  // segmento mandava a capo il modello di riserva accanto (#1347). Ricorda di quale segmento parla.
+  function showSegMsg(box, i, reason) {
+    box.dataset.seg = String(i);
+    box.textContent = t('caps_incompatible', reason || '');
+    box.hidden = false;
   }
-  function clearSegMsg(seg) {
-    const m = seg.querySelector('.sn-chain-msg');
-    if (m) m.remove();
+  function clearSegMsg(box, i) {
+    if (i != null && box.dataset.seg !== String(i)) return;
+    box.textContent = '';
+    box.hidden = true;
+    delete box.dataset.seg;
   }
 
   // Sorgente delle opzioni per il dropdown: i nickname del registry, esposti
@@ -213,6 +206,10 @@
     avviso.className = 'sn-chain-warn';
     avviso.setAttribute('role', 'status');
     avviso.hidden = true;
+    const rifiuto = document.createElement('div');
+    rifiuto.className = 'sn-chain-warn sn-chain-msg';
+    rifiuto.setAttribute('role', 'status');
+    rifiuto.hidden = true;
     let giroAvviso = 0;
     // L'avviso del costo informa e non blocca (#819): sta in una riga sua, col colore di Filo e non quello d'errore.
     const costoAvviso = document.createElement('div');
@@ -311,10 +308,10 @@
           else inp.removeAttribute('title');
         };
         const accept = (val) => {
-          clearSegMsg(seg); confermati[i] = val; refs[i] = val; emit(); markUnknown(val); ricontrolla();
+          clearSegMsg(rifiuto, i); confermati[i] = val; refs[i] = val; emit(); markUnknown(val); ricontrolla();
         };
         const reject = (reason) => {
-          showSegMsg(seg, reason);
+          showSegMsg(rifiuto, i, reason);
           inp.value = confermati[i]; fit(inp);
           refs[i] = confermati[i]; emit();
           const tag = seg.querySelector('.sn-chain-cost');
@@ -354,6 +351,7 @@
           rm.textContent = '×';
           rm.title = t('options_chain_remove');
           rm.addEventListener('click', () => {
+            clearSegMsg(rifiuto);
             refs.splice(i, 1);
             if (!refs.length) refs = [''];
             render(Math.max(0, i - 1));
@@ -387,6 +385,7 @@
 
     // Un valore arrivato da fuori riscrive solo questa catena: le altre tengono il messaggio di un rifiuto e il fuoco.
     function imposta(value) {
+      clearSegMsg(rifiuto);
       refs = splitRefs(value);
       if (!refs.length) refs = [''];
       render();
@@ -395,7 +394,7 @@
 
     render();
     ricontrolla();
-    return { el, avviso, costoAvviso, getValue, conferma, ricontrolla, aggiornaCosti, imposta };
+    return { el, avviso, rifiuto, costoAvviso, getValue, conferma, ricontrolla, aggiornaCosti, imposta };
   }
 
   // Ritorna una mappa { action: chain } per leggere i valori dopo.
@@ -422,6 +421,7 @@
       });
       cell.appendChild(label);
       cell.appendChild(chain.el);
+      cell.appendChild(chain.rifiuto);
       cell.appendChild(chain.avviso);
       cell.appendChild(chain.costoAvviso);
       host.appendChild(cell);

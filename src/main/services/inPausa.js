@@ -56,4 +56,7 @@ function accessoCambiato() {
   for (const n of NOMI) cancelli[n].accessoCambiato();
 }
 
+// Le funzioni di un'app in pausa spariscono anche dall'elenco dei modelli che la chat legge e cambia (#1592.1).
+globalThis.SN_APP_APERTE = aperti;
+
 module.exports = { NOMI, FRASI_PAUSA, valido, cancello, stati, statiSicuri, aperti, suCambio, accessoCambiato };

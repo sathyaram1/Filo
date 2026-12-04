@@ -393,6 +393,10 @@
     options_use_default_models: 'Usa modelli predefiniti',
     options_use_default_models_desc:
       'Filo funziona subito con modelli e chiavi predefiniti, senza configurare nulla. Disattiva per usare le tue chiavi e scegliere i tuoi modelli.',
+    options_scelta_aggiungi: 'Cambia il modello di una funzione…',
+    options_scelta_torna: 'Torna al predefinito',
+    options_scelta_crediti: 'coi crediti di Filo non parte: per usarlo metti una tua chiave OpenRouter qui sotto, o scegli un altro modello',
+    options_scelta_torna_title: 'La funzione torna a usare il modello predefinito, e segue di nuovo gli aggiornamenti di Filo',
     options_open_weights_only: 'Solo modelli a pesi aperti',
     options_open_weights_only_desc:
       'Spegne tutti i modelli proprietari — Anthropic compresa — e lascia lavorare solo modelli a pesi aperti serviti da fornitori indipendenti. Vale anche con i modelli predefiniti. Le funzioni che partivano da un modello proprietario passano al suo equivalente aperto; quelle senza equivalente si fermano e lo dicono, invece di tornare di nascosto su un modello proprietario.',
@@ -406,7 +410,9 @@
     options_open_weights_catalog_blocked:
       'elenco non chiesto: «Solo modelli a pesi aperti» è acceso e questo è il fornitore diretto di chi produce i modelli.',
     options_keys: 'Chiavi API',
-    options_api_key: 'API key',
+    options_api_key: 'Chiave %s (facoltativa)',
+    options_api_key_openrouter_spiega: 'Il servizio a pagamento che porta le richieste ai modelli di tanti fornitori. Coi crediti di Filo non serve: la chiave è per chi vuole pagare da sé.',
+    options_api_key_tavily_spiega: 'Il servizio di ricerca sul web che usa l\'Aiuto. Senza chiave Filo cerca con DuckDuckGo, gratis ma meno affidabile.',
     options_models: 'Modelli per azione',
     options_chain_primary: 'modello principale',
     options_chain_come_chat: 'come la chat',

@@ -9,7 +9,7 @@ const FiloMem = globalThis.SN_FILO_MEMORY;
 const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliAperti, annunciaCarteHome, annunciaBarraSiti } = require('../broadcast');
 const { winOf, bannerDellaScheda } = require('../handlersComuni');
-const { getEffectiveSettings, applySettingsUpdate, resolveTheme } = require('../impostazioniEffettive');
+const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli } = require('../impostazioniEffettive');
 const { idDelCambio } = require('../porteUscita');
 const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, eseguiAccount } = require('../autonomiaFonti');
 const {
@@ -181,6 +181,11 @@ async function azioneImpostaPreferenza(action, { sender }) {
   if (action._invariato) return { executed: false, kept: false, output: { error: action._invariato, invariato: true } };
   // Un elenco (siti bloccati, fidati…) si cambia a voci sull'elenco di adesso (#949).
   let partial = built.partial;
+  // Coi predefiniti la scelta è quella che il controllo prima dell'OK ha calcolato e detto (ripieghi compresi, #1698).
+  const fn = built.modelloFunzione;
+  if (fn && partial && partial.modelliScelti && typeof action._catenaModello === 'string') {
+    partial = { modelliScelti: { [fn.action]: action._catenaModello } };
+  }
   let dimenticate = 0;
   if (built.elenco) {
     const r = global.SN_PREF.applicaElenco(built.elenco, correnti);
@@ -264,7 +269,20 @@ async function azioneLeggiImpostazioni(action) {
     cartelleCercate = (await require('../documentiIndice').stato()).occasionali
       .map((o) => `${o.nome} (${o.percorso}, ${o.documenti} documenti già letti${o.esiste ? '' : ', ora non c\'è'})`);
   } catch (_) {}
-  const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate } });
+  let modelli = {};
+  let effettive = null;
+  try { effettive = await getEffectiveSettings(); modelli = righeModelli(settings, effettive, null); } catch (_) {}
+  // Il listino si aspetta solo se la lettura mostrerà il registro: lo decide la stessa ricerca che sceglie le righe.
+  if (effettive && V.percorsiTrovati(settings, { cerca, altrove: { permessiSiti, cartelleCercate, ...modelli } }).includes('registroModelli')) {
+    try {
+      const listino = await Promise.race([
+        require('../costoModelli').listino().catch(() => null),
+        new Promise((res) => { const t = setTimeout(() => res(null), 2000); if (t.unref) t.unref(); }),
+      ]);
+      if (listino) modelli = righeModelli(settings, effettive, listino);
+    } catch (_) {}
+  }
+  const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate, ...modelli } });
   return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale } };
 }
 

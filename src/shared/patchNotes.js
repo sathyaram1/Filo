@@ -11,6 +11,7 @@
     {
       version: '0.2.317', date: '2026-12-03',
       features: [
+        { testo: 'Nella pagina Modelli puoi cambiare il modello di una sola funzione e tenere i predefiniti per tutte le altre, anche chiedendolo a Filo («usa kimi per la chat»), che prima ti dice se costa di più o di meno. «Che modello usi per la chat?» ha una risposta. La pagina si apre subito, le chiavi OpenRouter e Tavily si vedono sempre, e un modello che sa solo parlare non finisce più in una funzione di testo.', segnalazione: [1698, 1346, 1347, 1094, 1592] },
         { testo: 'Trascinare in chat funziona con tutto: una carta della home arriva come riferimento col suo contenuto, un\'immagine presa da un sito si allega con l\'anteprima, e le foto grandi mostrano subito che si stanno preparando. Se premi Invio intanto, la domanda parte con tutte appena sono pronte.', segnalazione: [870, 1623] },
         { testo: 'Puoi scegliere quanto aspetta l\'anteprima di una scheda prima di comparire, anche zero per vederla subito: in Preferenze → Impostazioni avanzate o chiedendolo a Filo. E con l\'anteprima spenta Filo non fotografa più le tue schede e butta le immagini che aveva.', segnalazione: [1291, 430] },
         { testo: 'Spiega, Traduci, Salva per dopo, Aiuto e gli strumenti dell\'Editor accettano un tasto funzione da solo, come F1 per l\'Aiuto. Quelli che i browser usano già, come F5, vengono rifiutati dicendo a cosa servono.', segnalazione: 1265 },

@@ -103,11 +103,11 @@
     user('image-gen', 'Immagini create in chat', 'Home', A.IMAGE_GEN,
       'Disegna l\'immagine che chiedi a Filo in chat. Serve un modello che restituisca immagini; senza, Filo dice che non può crearle.'),
 
-    // Mazzi
-    user('decks-chat', 'Mazzi — ricerca carte in chat', 'Mazzi', A.DECKS_CHAT),
-    user('decks-opinion', 'Mazzi — parere su una carta', 'Mazzi', A.DECKS_OPINION),
-    user('decks-autotag', 'Mazzi — etichette automatiche', 'Mazzi', A.DECKS_AUTOTAG),
-    user('decks-search-filter', 'Mazzi — filtro dei risultati di ricerca', 'Mazzi', A.DECKS_SEARCH_FILTER),
+    // Mazzi: col Deck builder in pausa per chi lo usa, le sue funzioni non compaiono (#1592.1, `cancello`).
+    { ...user('decks-chat', 'Mazzi — ricerca carte in chat', 'Mazzi', A.DECKS_CHAT), cancello: 'mazzi' },
+    { ...user('decks-opinion', 'Mazzi — parere su una carta', 'Mazzi', A.DECKS_OPINION), cancello: 'mazzi' },
+    { ...user('decks-autotag', 'Mazzi — etichette automatiche', 'Mazzi', A.DECKS_AUTOTAG), cancello: 'mazzi' },
+    { ...user('decks-search-filter', 'Mazzi — filtro dei risultati di ricerca', 'Mazzi', A.DECKS_SEARCH_FILTER), cancello: 'mazzi' },
 
     user('safebrowse-judge', 'Giudizio sui siti pericolosi', 'Sicurezza', A.SAFEBROWSE_JUDGE),
     user('geoblock-classify', 'Riconoscimento dei blocchi geografici', 'Sicurezza', A.GEOBLOCK_CLASSIFY),
@@ -159,6 +159,17 @@
     return ENTRIES.filter((e) => e.from === 'user' && e.ref).map((e) => e.ref);
   }
 
+  // Le funzioni di un'app nascosta a chi usa Filo. `aperte` è { mazzi: bool, … }; senza, vale SN_APP_APERTE, che
+  // riempiono il main (inPausa.js) e la pagina Modelli (IN_PAUSA_STATO). Nasconde solo un `false` detto.
+  function funzioniNascoste(aperte) {
+    let a = aperte;
+    if (a === undefined) {
+      try { a = typeof global.SN_APP_APERTE === 'function' ? global.SN_APP_APERTE() : global.SN_APP_APERTE; } catch (_) { a = null; }
+    }
+    a = a && typeof a === 'object' ? a : {};
+    return new Set(ENTRIES.filter((e) => e.from === 'user' && e.ref && e.cancello && a[e.cancello] === false).map((e) => e.ref));
+  }
+
   function ownerSlots() {
     return ENTRIES.filter((e) => e.from === 'owner' && e.ref).map((e) => e.ref);
   }
@@ -206,6 +217,7 @@
     byArea,
     byId,
     userActions,
+    funzioniNascoste,
     ownerSlots,
     ownerActions,
     ownerSlotForAction,

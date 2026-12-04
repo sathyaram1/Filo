@@ -331,9 +331,28 @@
     return { ...s, avviso: avviso({ scelta: s, predefinita: p, soglia: c.soglia, saldo: c.saldo, nome }) };
   }
 
+  // Il modello nuovo contro quello che la funzione usa adesso, per il primo della catena (#1346): la frase che l'OK
+  // della chat mostra. `nuovo` e `adesso` sono { ref, registry }. '' se sono lo stesso modello.
+  const PARI = 0.1;
+  function confronto(action, nuovo, adesso, ctx) {
+    const voceN = nuovo ? voceDi(nuovo.ref, nuovo.registry) : null;
+    const voceA = adesso ? voceDi(adesso.ref, adesso.registry) : null;
+    if (!voceA) return 'Adesso questa funzione non ha un modello: non c\'è un costo con cui confrontarlo.';
+    if (voceN && voceN.model === voceA.model) return '';
+    const sN = voceN ? stima(action, voceN, ctx) : null;
+    const sA = stima(action, voceA, ctx);
+    const chi = `quello che usa adesso («${String(adesso.ref).trim()}»)`;
+    if (!sN || !sN.ok || !sA || !sA.ok || !(sA.usd > 0)) return `Non so dire se costa più o meno di ${chi}: manca il prezzo di uno dei due.`;
+    const volte = sN.usd / sA.usd;
+    const cifre = `${sN.perUso} contro ${sA.perUso}`;
+    if (Math.abs(volte - 1) <= PARI) return `Costa più o meno come ${chi}: ${cifre}.`;
+    if (volte > 1) return `Costa di più di ${chi}${volte >= 2 ? `, circa ${it(Math.round(volte), 0)} volte` : ''}: ${cifre}.`;
+    return `Costa di meno di ${chi}${volte <= 0.5 ? `, circa ${it(Math.round(1 / volte), 0)} volte meno` : ''}: ${cifre}.`;
+  }
+
   global.SN_STIMA_COSTO = {
     TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX,
     funzione, aConsumo, listinoDaCatalogo, prezzoDaCatalogo, prezzoDi, prezzoPer, aggiungiCampione, tokenTipici, costoUsd,
-    stima, soglia, avviso, voceDi, valuta,
+    stima, soglia, avviso, voceDi, valuta, confronto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

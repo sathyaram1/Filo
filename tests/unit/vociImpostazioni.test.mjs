@@ -49,7 +49,7 @@ function foglie(o, base = '', out = []) {
 }
 const CAMPIONI = ['scuro', 'grande', 'sì', 'no', '12', '0,5', '1', 'privacy', 'automatico', 'off', 'openrouter',
   'sk-or-v1-abcdefgh1234', '20 euro', 'più vivaci', 'delicata', 'media', 'powershell', 'Rispondi breve.', 'automatica',
-  'aggiungi esempio.it', 'nessuno', 'Chat con Filo: deepseek', 'tutto', 'sanità', 'y youtube.com', 'e editor'];
+  'aggiungi esempio.it', 'nessuno', 'Chat con Filo: deepseek', 'Chat con Filo: predefinito', 'tutto', 'sanità', 'y youtube.com', 'e editor'];
 function percorsiScrittiDa(setter) {
   const out = new Set();
   for (const v of CAMPIONI) {
@@ -182,7 +182,6 @@ const FUORI_DALLA_CHAT = {
   'models.': 'il modello di ogni funzione si sceglie nella pagina Modelli: cambiarlo dalla chat aspetta una decisione dell\'owner',
   modelRegistry: 'il registro dei modelli si cura nella pagina Modelli: cambiarlo dalla chat aspetta una decisione dell\'owner',
   defaultModelTests: 'sono le misure del pulsante «Prova» (latenza, velocità), non una scelta: le scrive la prova',
-  modelliScelti: 'il modello scelto per una funzione sola (#818) si cambia nella pagina Modelli: dalla chat aspetta una decisione dell\'owner',
   'pricing.': 'i prezzi dei modelli servono ai conti e nessuna pagina li scrive',
   usdToEur: 'il cambio dollaro-euro serve ai conti e nessuna pagina lo scrive',
   themeTokens: 'i token dell\'aspetto li scrive IMPOSTA_ESTETICA, con la sua descrizione e la sua sentinella',
@@ -489,4 +488,21 @@ test('bloccare un sito o accendere una voce sotto un interruttore spento porta l
   }
   assert.equal(P.buildPreferencePartial('siti_bloccati', 'togli example.org', { attuali: spento }).avviso, undefined);
   assert.equal(P.buildPreferencePartial('giudizio_ai_siti', 'no', { attuali: spento }).avviso, undefined);
+});
+
+test('#1698 la lettura non porta un jolly come riga sua: niente codice al posto del nome, niente «quello predefinito» finto', () => {
+  for (const v of V.voci()) {
+    assert.ok(!v.percorso.endsWith('.*'), `${v.percorso}: un jolly letto come una voce`);
+    assert.doesNotMatch(String(v.nome), /=>|\$\{/, `${v.percorso}: il nome è del codice`);
+  }
+  const righe = V.righePerModello({ modelliScelti: { filo_chat: 'kimi' } }, { cerca: 'che modello usi per la chat' }).righe.join('\n');
+  assert.doesNotMatch(righe, /quello predefinito/);
+});
+
+test('#1698 i prezzi del registro si preparano con la stessa ricerca che sceglie le righe', () => {
+  const altrove = { registroModelli: ['kimi → moonshotai/kimi-k2'], modelliFunzioni: ['Home — chat con Filo: kimi'] };
+  for (const cerca of ['quanto costa kimi?', 'usa un modello più economico per i riassunti', 'che modelli ci sono nel registro', '']) {
+    assert.ok(V.percorsiTrovati({}, { cerca, altrove }).includes('registroModelli'), `«${cerca}» non prepara i prezzi`);
+  }
+  assert.ok(!V.percorsiTrovati({}, { cerca: 'tema scuro', altrove }).includes('registroModelli'));
 });

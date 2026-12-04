@@ -356,7 +356,54 @@ async function avvisaSeLaProntezzaCambia() {
 // La configurazione condivisa si ascolta da subito, perché arriva mentre la
 // prima home è già aperta. Il portafoglio chiama da sé: sta sotto, e non può
 // richiedere questo modulo senza chiudere il cerchio.
-try { Defaults.onChanged(() => { avvisaSeLaProntezzaCambia().catch(() => {}); }); } catch (_) {}
+// Le righe che la chat legge per «che modello usi per la chat?» e per il registro (#1346): il modello che ogni funzione
+// visibile usa davvero adesso, con da dove viene, e i soprannomi del registro in vigore col modello vero.
+// Col listino ogni modello del registro porta il suo prezzo: «usa un modello più economico per X» ha di che scegliere.
+function righeModelli(settings, effettive, listino = null) {
+  const predefiniti = settings.useDefaultModels !== false;
+  const scelti = settings.modelliScelti || {};
+  const reg = effettive.modelRegistry || {};
+  const funzioni = (globalThis.SN_MODEL_CHAIN?.actionLabels?.() || []).map(([a]) => a);
+  const modelliFunzioni = funzioni.map((a) => {
+    const catena = modelForAction(effettive, a);
+    const sua = predefiniti && String(scelti[a] || '').trim() && catena === SN_CONST.parseModelRefs(scelti[a]).join(', ');
+    const da = !predefiniti ? 'scelto da te' : sua ? 'scelto da te per questa funzione' : 'predefinito';
+    return `${actionLabelForSettings(a)}: ${catena || 'nessun modello'} (${da})`;
+  });
+  const registroModelli = Object.entries(reg).map(([nick, e]) => {
+    const vero = (e && (e.model || e.openrouter)) || '?';
+    const p = listino && globalThis.SN_STIMA_COSTO ? globalThis.SN_STIMA_COSTO.prezzoDi(listino, vero) : null;
+    const usd = (x) => `$${(x * 1e6).toFixed(2)}`;
+    const prezzo = p ? `, ${usd(p.prompt)} entrata / ${usd(p.completion)} uscita per milione di token` : '';
+    return `${nick} → ${vero}${e && e.label ? ` (${e.label})` : ''}${prezzo}`;
+  });
+  return { modelliFunzioni, registroModelli };
+}
+
+// Una funzione cambiata a mano (#1346) il cui modello l'owner ha tolto dal registro torna al predefinito: lo farebbe già
+// effectiveModels, ma in silenzio. Qui la scelta si toglie (resta nel registro dei cambi, annullabile) e si dice.
+async function riportaSceltePerse() {
+  const settings = await Storage.getSettings();
+  if (settings.useDefaultModels === false) return [];
+  const perse = SN_CONST.sceltePerse(settings.modelliScelti, Defaults.get().modelRegistry);
+  if (!perse.length) return [];
+  await applySettingsUpdate({ modelliScelti: Object.fromEntries(perse.map((p) => [p.azione, ''])) });
+  const nomi = perse.map((p) => `«${actionLabelForSettings(p.azione)}»`).join(', ');
+  const text = perse.length === 1
+    ? `Il modello che avevi scelto per ${nomi} non c'è più: torna quello predefinito.`
+    : `I modelli che avevi scelto per ${nomi} non ci sono più: tornano quelli predefiniti.`;
+  broadcastToTabs({ type: MSG.SHOW_TOAST, text, duration: 8000 });
+  return perse;
+}
+
+try {
+  Defaults.onChanged(() => {
+    avvisaSeLaProntezzaCambia().catch(() => {});
+    riportaSceltePerse().catch(() => {});
+    // La pagina Modelli ha già risposto con la copia in memoria: il dato nuovo arriva così (#1094).
+    try { require('./broadcast').broadcastToFiloPages({ type: MSG.DEFAULT_MODELS_CHANGED }); } catch (_) {}
+  });
+} catch (_) {}
 globalThis.SN_PRONTEZZA_CAMBIATA = () => { avvisaSeLaProntezzaCambia().catch(() => {}); };
 
 // `mentreScrive`: la lista dei bloccati arriva a metà riga, e le schede aperte aspettano che stia ferma (#590.2).
@@ -478,5 +525,7 @@ module.exports = {
   applySettingsUpdate,
   resolveTheme,
   funzioneDi: actionLabelForSettings,
+  riportaSceltePerse,
+  righeModelli,
   rimedioDi: (s, action, err = null) => globalThis.SN_CHAT_ERRORS.rimedioNessunHost(doveSiSceglieIlModello(s, action), err, s),
 };

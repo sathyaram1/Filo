@@ -682,6 +682,8 @@
     // Modelli predefiniti EFFETTIVI (registry + modello per funzione), senza chiavi. Leggibili
     // da chiunque: Opzioni mostra i modelli che l'app userà DAVVERO, non quelli nel codice.
     DEFAULT_MODELS_PUBLIC: 'default_models_public',
+    // Broadcast alle pagine filo:// quando la config condivisa letta in sottofondo è cambiata (#1094): si richiede la PUBLIC.
+    DEFAULT_MODELS_CHANGED: 'default_models_changed',
     // Config «modelli di supporto» (admin-only): un campo per slot, valore = stringa catena, più
     // `judgeRegistry`. La chiave OpenRouter dei giudici è separata: GET dice solo se c'è.
     SUPPORT_MODELS_GET: 'support_models_get',      // → { ok, models } | { ok:false, error }

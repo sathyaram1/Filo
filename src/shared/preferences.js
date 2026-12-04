@@ -202,13 +202,15 @@
     const MC = global.SN_MODEL_CHAIN;
     const I18n = global.SN_I18N;
     const opzioni = new Map(MC && typeof MC.actionLabels === 'function' ? MC.actionLabels() : []);
-    return U.list().filter((e) => e.from === 'user' && e.ref).map((e) => {
+    const nascoste = typeof U.funzioniNascoste === 'function' ? U.funzioniNascoste() : new Set();
+    return U.list().filter((e) => e.from === 'user' && e.ref && !nascoste.has(e.ref)).map((e) => {
       const chiave = opzioni.get(e.ref);
       const tradotta = chiave && I18n ? I18n.t(chiave) : '';
       const nome = tradotta && tradotta !== chiave ? tradotta : e.label;
       return { action: e.ref, nome, nomi: [nome, e.label, e.id, e.ref].filter(Boolean) };
     });
   }
+  const TORNA_AL_PREDEFINITO = /^(?:(?:quello|il modello|il) )?(?:predefinit[oa]|di serie|default|standard|come (?:prima|gli altri|le altre))$/;
   const FUNZIONE_DETTA = { chat: 'filo_chat', 'chat con filo': 'filo_chat', 'chat di filo': 'filo_chat', 'chat della home': 'filo_chat' };
   function funzioneDetta(raw) {
     const pk = pianoChiave(raw);
@@ -1933,20 +1935,33 @@
     {
       // Il modello di una funzione (#819), come la griglia di Opzioni → Modelli. Che esista, che sia adatto e quanto
       // costa lo controlla il main prima della conferma: qui c'è solo la lettura della frase.
-      scrive: ['models.*'],
-      aiuto: '"<funzione>: <modello>[, <ripiego>…]", la funzione col nome che ha in Opzioni → Modelli, il modello col nome del registro dei modelli o un id di OpenRouter (es. "Chat con Filo: claude")',
+      // Coi modelli predefiniti accesi cambia solo quella funzione, sopra i predefiniti (#1346); «predefinito» la riporta.
+      scrive: ['models.*', 'modelliScelti.*'],
+      aiuto: '"<funzione>: <modello>[, <ripiego>…]" (es. "Chat con Filo: kimi"), modello del registro o id di OpenRouter; "<funzione>: predefinito" la rimette',
       keys: ['modello_funzione', 'modello di una funzione', 'modello della funzione', 'modello per la funzione',
         'modello per una funzione', 'cambia modello', 'modello per'],
       // I fornitori esclusi restano esclusi con qualunque modello: cambiarlo cambia costo e qualità, non abbassa difese.
       costo: 2,
       risk: 'Cambia il modello che elabora le richieste di questa funzione: qualità, velocità e costo cambiano, '
         + 'e i dati vanno al fornitore di quel modello.',
-      build(v) {
+      build(v, attuali) {
         const r = modelloDiFunzione(v);
         if (!r) return null;
         if (r.rifiuto) return r;
+        // Senza le impostazioni di adesso (il popup, il controllo prima dell'OK) vale la griglia; chi applica le passa.
+        const predefiniti = Boolean(attuali) && attuali.useDefaultModels !== false;
+        // Coi modelli propri non c'è un predefinito a cui tornare: lo dice il controllo prima dell'OK (costoModelli).
+        if (r.refs.length === 1 && TORNA_AL_PREDEFINITO.test(pianoChiave(r.refs[0]))) {
+          return {
+            partial: { modelliScelti: { [r.action]: '' } },
+            label: `Modello per «${r.nome}» → quello predefinito`,
+            campo: `Modello per «${r.nome}»`,
+            valore: 'quello predefinito',
+            modelloFunzione: { action: r.action, refs: [], nome: r.nome, torna: true },
+          };
+        }
         return {
-          partial: { models: { [r.action]: r.refs.join(', ') } },
+          partial: predefiniti ? { modelliScelti: { [r.action]: r.refs.join(', ') } } : { models: { [r.action]: r.refs.join(', ') } },
           label: `Modello per «${r.nome}» → ${r.refs.join(', ')}`,
           campo: `Modello per «${r.nome}»`,
           valore: r.refs.join(', '),
