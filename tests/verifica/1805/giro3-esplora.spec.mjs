@@ -189,6 +189,8 @@ for (const rip of [1, 2, 3]) test(`incognito con Privacy massima: dopo «Dimenti
     const inc = await nuovoIncognito(app, shell);
     const a = await apriIn(app, inc, url('/p?set'));
     await expect.poll(async () => (await statoCauto(app, a)).ls, { timeout: 15000 }).toBe('v');
+    await app.evaluate(({ BrowserWindow }, x) => BrowserWindow.fromId(x.w)._filoTabs.navigate(x.id, x.u), { w: inc, id: a, u: url('/p?altra=1') });
+    await expect.poll(async () => { const s = await statoCauto(app, a); return `${s.url}|${s.titolo}|${s.ls}`; }, { timeout: 15000 }).toBe(`${url('/p?altra=1')}|C=sess=abc|v`);
     const b = await apriIn(app, inc, url('/p'));
     await expect.poll(async () => (await statoCauto(app, b)).titolo, { timeout: 15000 }).toBe('C=sess=abc');
     const shellInc = app.windows().find((w) => { try { return w.url().includes('incognito=1'); } catch (_) { return false; } });
