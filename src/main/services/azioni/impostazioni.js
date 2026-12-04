@@ -495,10 +495,9 @@ async function azionePulsantePreferenze(action, { sender }) {
     return { executed: true, kept: false, output: { percorso: r.path, byte: r.bytes } };
   }
   if (pulsante === 'importa_dati') {
-    const win = winOf(sender);
-    if (!win || !win._filoTabs) return no('non c\'è una finestra di Filo dove aprire la scelta del file');
-    win._filoTabs.openTab('filo://security/security.html#importa');
-    return { executed: true, kept: false, output: { sceltaFile: true } };
+    return require('../esportazione').apriSceltaImportazione(winOf(sender))
+      ? { executed: true, kept: false, output: { sceltaFile: true } }
+      : no('non c\'è una finestra di Filo dove aprire la scelta del file');
   }
   if (pulsante === 'rifai_intervista') {
     if (!Onboarding) return no('l\'intervista di benvenuto non è disponibile');
