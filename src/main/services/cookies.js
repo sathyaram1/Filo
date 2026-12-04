@@ -217,6 +217,13 @@ function applyGpc(ses, enabled) {
   if (state) state.enabled = !!enabled;
 }
 
+// La proprietà della pagina dice quello che dice l'header della sua sessione: mai una senza l'altro. `cima`: la pagina
+// che contiene il riquadro, che per l'header conta come il frame che chiede (urlDelFrame).
+function gpcPerPagina(ses, href, cima) {
+  const s = ses && gpcState.get(ses);
+  return !!(s && s.enabled) && !senzaGpc(href) && !(cima && senzaGpc(cima));
+}
+
 // ─── blocco tracker: cancella le richieste ai tracker noti ──────────────────
 //
 // Una sola registrazione onBeforeRequest per sessione (come per GPC). Quando
