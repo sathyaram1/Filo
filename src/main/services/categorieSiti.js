@@ -153,10 +153,10 @@ function conosciuto(host) {
   return false;
 }
 
+// La rete di casa è quella della regola unica (SN_URL_NAV): un IP pubblico non lo è, e va giudicato come un nome.
 function locale(host) {
-  const h = String(host || '').toLowerCase();
-  if (!h.includes('.') || h.includes(':') || /^[\d.]+$/.test(h)) return true;
-  return /\.(local|lan|home|internal|localhost)$/.test(h);
+  const U = globalThis.SN_URL_NAV;
+  return !!(U && U.isHomeNetworkHost(host));
 }
 
 // La pagina va giudicata dal modello? Solo con la funzione accesa, una categoria accesa, e un sito che nessun elenco
