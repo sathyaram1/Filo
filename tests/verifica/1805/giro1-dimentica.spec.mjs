@@ -127,7 +127,8 @@ test('Privacy massima in incognito: la voce c\'è e il sito riparte senza cookie
     expect(await stato(app, a)).toBe('C=sess=abc|LS=v');
     const b = await apriIn(app, inc, s.url('/p'));
     expect(await stato(app, b)).toBe('C=sess=abc|LS=v');
-    const shellInc = app.windows().find((w) => { try { return w.url().includes('incognito=1'); } catch (_) { return false; } });
+    // Anche la barra laterale dell'incognito porta incognito=1: la linguetta sta nella shell.
+    const shellInc = app.windows().find((w) => { try { return w.url().includes('shell.html?incognito=1'); } catch (_) { return false; } });
     await shellInc.waitForSelector(`.tab[data-id="${b}"]`, { timeout: 10_000 });
     await tastoDestro(shellInc, `.tab[data-id="${b}"]`);
     await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
