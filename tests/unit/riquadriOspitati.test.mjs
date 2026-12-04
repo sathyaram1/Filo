@@ -82,7 +82,7 @@ test('invoke: risponde il gestore registrato, quello della scheda prima di quell
   assert.equal(await invoca(dal(pagina), figlio.frameToken, 'filo:chiedi', ['a']), 'main a 2');
   wc.ipc._invokeHandlers.set('filo:chiedi', async () => 'scheda');
   assert.equal(await invoca(dal(pagina), figlio.frameToken, 'filo:chiedi', []), 'scheda');
-  await assert.rejects(() => invoca(dal(pagina), figlio.frameToken, 'filo:manca', []), /No handler/);
+  assert.throws(() => invoca(dal(pagina), figlio.frameToken, 'filo:manca', []), /No handler/);
 });
 
 test('ciò che si manda al riquadro ospitato passa dal genitore; cambiata pagina, il riquadro torna a ricevere da sé', () => {
