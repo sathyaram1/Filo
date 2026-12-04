@@ -115,6 +115,8 @@
   const PRINCIPALI = {
     bloccoSiti: { percorso: 'security.siteBlock.enabled', nome: 'il blocco dei siti in blacklist', chiave: 'blocco_siti' },
     sitiPericolosi: { percorso: 'security.safeBrowse.enabled', nome: 'l\'avviso sui siti pericolosi', chiave: 'navigazione_sicura' },
+    pubblicita: { percorso: 'security.adblock.enabled', nome: 'il blocco di pubblicità e tracker', chiave: 'blocco_pubblicita' },
+    popup: { percorso: 'security.blockPopups', nome: 'il blocco dei popup', chiave: 'blocco_popup' },
   };
   function principaleSpento(sotto, attuali) {
     const m = sotto && PRINCIPALI[sotto];
