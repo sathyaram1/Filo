@@ -106,7 +106,7 @@ test('il prompt dichiara i percorsi contenuto esterno e li cita nel promemoria',
 });
 
 test('il promemoria e le istruzioni di sicurezza citano i percorsi anche senza percorsi in pagina', () => {
-  const prompt = PROMPTS.help({ url: 'https://esempio.it/', title: 'Home', outline: '- bottone' });
+  const prompt = aiuto({ url: 'https://esempio.it/', title: 'Home', outline: '- bottone' });
   assert.ok(!prompt.includes(Safety.FENCE_START), 'senza percorsi non deve comparire nessun blocco');
   assert.match(prompt, /percorsi condivisi da altri utenti/,
     'la sezione Sicurezza deve nominare i percorsi condivisi accanto a pagina, screenshot e outline');
