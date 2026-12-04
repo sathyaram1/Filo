@@ -2916,6 +2916,8 @@ class TabManager {
     const view = this._makeView(url, partition, { suppressAutoplay: tab.suppressAutoplay });
     Permessi.passaScheda(vecchia, view.webContents);
     tab.view = view;
+    // Rinata su una voce della cronologia: la pagina riprende l'ora in cui era arrivata allora (#826.1).
+    tab._arrivoStorico = opts.storia ? view.webContents : null;
     tab._vistaNuova = { wc: view.webContents, prima: /^(https?|filo):/i.test(prima) ? prima : '', meta: { url, titolo: opts.titolo || '' } };
     tab.partition = partition;
     tab.isInternal = url.startsWith('filo://');
