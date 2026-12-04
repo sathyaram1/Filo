@@ -26,6 +26,11 @@ test('SONDA pip ipc', async ({ app, openTab }) => {
   }, u);
   await new Promise((r) => setTimeout(r, 3000));
   console.log('LOG\n' + (await app.evaluate(() => globalThis.__log.slice(globalThis.__log.indexOf('CLIC')).join('\n'))));
+  console.log('LETTURA', await app.evaluate(({ webContents }, url) => {
+    const wc = webContents.getAllWebContents().find((w) => w.getURL() === url);
+    return Promise.race([wc.executeJavaScript('window.__pip'), new Promise((r) => setTimeout(() => r('BLOCCATA'), 4000))]);
+  }, u));
+  console.log('PIPWC', await app.evaluate(({ webContents }) => webContents.getAllWebContents().map((w) => `${w.id}:${w.getType()}:${w.getURL().slice(0, 40)}:${w.isCrashed?.()}`).join(' | ')));
   server.closeAllConnections?.();
   server.close();
 });
