@@ -49,16 +49,23 @@ async function sitoInElenco(chi, url, dentro) {
     popup: { leggi: (sec) => elenco(sec.popupConsentiti), pezzo: (v) => ({ popupConsentiti: v }) },
     bloccati: { leggi: (sec) => elenco(sec.siteBlock && sec.siteBlock.blacklist), pezzo: (v) => ({ siteBlock: { blacklist: v } }) },
   }[chi];
-  if (!dove) return '';
-  await scrivi((sec) => {
+  if (!dove) return { sito: '', cambiata: false };
+  const cambiata = await scrivi((sec) => {
     const ora = dove.leggi(sec);
-    // Una voce più larga o più stretta già in elenco (www.sito.it, sito.it) vale per lo stesso sito.
+    // Una voce più larga già in elenco (sito.it per www.sito.it) vale per lo stesso sito: si toglie anche lei.
     const c = ora.filter((x) => Sito.voceSalvata(url, [x]));
     if (dentro && c.length) return null;
     if (!dentro && !c.length) return null;
     return dove.pezzo(dentro ? ora.concat(sito) : ora.filter((x) => !c.includes(x)));
   });
-  return sito;
+  return { sito, cambiata };
+}
+
+async function togliRiquadro(voce) {
+  return scrivi((sec) => {
+    const ora = elenco(sec.riquadriNascosti);
+    return ora.includes(voce) ? { riquadriNascosti: ora.filter((x) => x !== voce) } : null;
+  });
 }
 
 async function nascondiRiquadro(url, selettore, nota) {
