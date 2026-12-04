@@ -172,4 +172,14 @@ test('la shell persistente incarta i comandi con la stessa regola dell\'assisten
   assert.match(src, /function comandoPerPowerShell\(command, coda = ''\) \{\n  return invocaCodificato\(/);
 });
 
+// Gira anche senza PowerShell: UsingStatementAst.Copy() riusa il nome già figlio dell'originale e lancia, e il
+// comando tornerebbe in silenzio alla sonda in fondo (#718.1).
+test('gli using del comando si ricostruiscono, non si copiano', () => {
+  const riga = T.righePowerShell('using namespace System.Text\nWrite-Output x', 'M', S.comandoPerPowerShell);
+  const using = riga.slice(riga.indexOf('$__filo_a.UsingStatements'), riga.indexOf('$__filo_pb='));
+  assert.ok(using, riga);
+  assert.doesNotMatch(using, /\$__filo_z\.Copy\(\)/);
+  assert.match(using, /UsingStatementAst\]::new\(\$__filo_z\.Extent, \$__filo_z\.UsingStatementKind, \$__filo_z\.Name\.Copy\(\)\)/);
+});
+
 test.after(() => togliCartella(TMP));
