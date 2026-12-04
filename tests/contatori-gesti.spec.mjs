@@ -329,7 +329,7 @@ test('un’icona del tasto destro rilasciata al suo posto è un trascinamento an
 
   await apri();
   const prima = await riga();
-  await trascina(2);
+  await trascina();
   await expect.poll(() => conto(app, 'trascinamento', 'icona_menu', 'nessuna|annullato'), { timeout: 8_000 }).toBe(1);
   await new Promise((r) => setTimeout(r, 500));
   expect(await riga()).toBe(prima);
