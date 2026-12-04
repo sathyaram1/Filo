@@ -209,6 +209,8 @@ test('il ripristino dalla pagina Preferenze si rimette com\'era dalla riga del c
   const prefs = await openTab('filo://preferences/preferences.html');
   await prefs.locator('#resetAllSettings').click();
   await expect.poll(async () => (await confirmState(prefs))?.text || '', { timeout: 5_000 }).toContain('Si rimette com’era');
+  expect((await confirmState(prefs)).text, 'la finestra nomina il ritorno indietro chiesto a Filo').toContain('o chiedendolo a Filo');
+  expect((await confirmState(prefs)).text).not.toMatch(/non si può annullare/i);
   await scrollConfirmToEnd(prefs);
   await clickConfirm(prefs, 'ok');
   await expect.poll(async () => (await impostazioni(app)).theme, { timeout: 5_000 }).toBe('system');
