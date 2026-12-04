@@ -545,7 +545,7 @@ async function recupera() {
       const voce = D.beginManual({ url: '', filename: path.basename(dest), scope: '' });
       try { await require('./services/registrazioneWebm').riscrivi(path.join(dir, `${s}.webm`), dest); await voce.done(dest); n++; } catch (_) {
         tutto = false;
-        try { voce.fail && voce.fail(); } catch (_e) {}
+        try { voce.cancel(); } catch (_e) {}
         try { fs.rmSync(dest, { force: true }); } catch (_e) {}
       }
     }
