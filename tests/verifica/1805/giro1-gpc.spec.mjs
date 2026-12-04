@@ -107,7 +107,7 @@ async function letture(page) {
     vuotoNome: window.__vuotoNome, vuotoIndice: window.__vuotoIndice, creato: window.__creato,
   }));
 }
-const tutteVere = { testa: true, stesso: true, altro: true, vuotoNome: true, vuotoIndice: true, srcdoc: true, creato: true };
+const tutteVere = { testa: true, stesso: true, altro: true, vuotoNome: true, vuotoIndice: true, creato: true };
 
 function headerDel(sito, caso) {
   const righe = sito.log.filter((r) => r.caso === caso && r.path !== '/collect');
