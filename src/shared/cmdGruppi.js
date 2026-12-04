@@ -162,10 +162,13 @@
           if (t[j] === '$' && t[j + 1] === '(') {
             const c = chiusura(t, j + 1);
             if (c < 0) return out + t.slice(j);
-            out += `$(${sostituisci(t.slice(j + 2, c), valori, soloPrimo, prof)})`;
+            const dentro = sostituisci(t.slice(j + 2, c), valori, soloPrimo, prof, limite - out.length);
+            if (dentro == null) return null;
+            out += `$(${dentro})`;
             j = c;
           } else if ((m = trova(j))) {
             out += inStringa(valori.get(m[1].toLowerCase()));
+            if (out.length > limite) return null;
             j += m[0].length - 1;
           } else out += t[j];
         }
