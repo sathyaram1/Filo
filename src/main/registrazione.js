@@ -213,7 +213,15 @@ function pubblico() {
 function posa(vista, w, h) {
   if (!st || !st.win || st.win.isDestroyed()) return;
   const win = st.win;
-  win.setBounds(misure(vista, w, h));
+  const m = misure(vista, w, h);
+  // Ridisegnata nella stessa vista (un avviso che compare) cambia misura e resta dove l'utente l'ha trascinata.
+  if (st.posata === vista) {
+    const b = win.getBounds();
+    win.setBounds({ x: b.x, y: b.y, width: m.width, height: m.height });
+    return;
+  }
+  st.posata = vista;
+  win.setBounds(m);
   if (vista === 'pillola') {
     win.setAlwaysOnTop(true, 'screen-saver');
     win.setFocusable(false);
