@@ -816,6 +816,7 @@
     // Il main non ha risposto: niente stima inventata, le righe lo dicono.
     stimaCtx = ctx || { modo: 'crediti', listino: null, registro: {}, predefiniti: {}, saldo: null };
     if (modelChains) ModelChain.aggiornaCosti(modelChains);
+    ModelChain.aggiornaCosti(sceltaChains);
   }
   // Zero o vuoto spengono il limite, come li legge il salvataggio (#591.1): la riga lo dice col valore che c'è.
   function spiegaLimite() {
