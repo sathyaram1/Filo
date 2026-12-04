@@ -216,18 +216,21 @@ test('il perché di un modello respinto sta sotto la fila senza spostare il mode
   await expect(cella.locator('.sn-chain-input')).toHaveCount(2, { timeout: 10_000 });
   const primo = cella.locator('.sn-chain-input').first();
   const secondo = cella.locator('.sn-chain-input').nth(1);
-  const prima = await secondo.boundingBox();
-  const pillola = await cella.locator('.sn-chain').boundingBox();
+  // Posizioni rispetto alla pillola: la pagina può scorrere fra le due misure.
+  const posto = async () => {
+    const [s, p] = await Promise.all([secondo.boundingBox(), cella.locator('.sn-chain').boundingBox()]);
+    return { x: Math.round(s.x - p.x), y: Math.round(s.y - p.y), alta: Math.round(p.height), p };
+  };
+  const prima = await posto();
 
   await primo.fill('kokoro');
   await page.keyboard.press('Tab');
   const msg = cella.locator('.sn-chain-msg');
   await expect(msg).toHaveText(/Modello non adatto: \S/, { timeout: 4_000 });
-  const dopo = await secondo.boundingBox();
-  expect(Math.round(dopo.y), 'il modello di riserva è sceso di riga').toBe(Math.round(prima.y));
-  expect(Math.round(dopo.x)).toBe(Math.round(prima.x));
+  const dopo = await posto();
+  expect({ x: dopo.x, y: dopo.y, alta: dopo.alta }, 'il modello di riserva si è spostato').toEqual({ x: prima.x, y: prima.y, alta: prima.alta });
   const m = await msg.boundingBox();
-  expect(m.y, 'l’avviso sta sotto la fila').toBeGreaterThanOrEqual(pillola.y + pillola.height - 1);
+  expect(m.y, 'l’avviso sta sotto la fila').toBeGreaterThanOrEqual(dopo.p.y + dopo.p.height - 1);
   await cella.screenshot({ path: `${SHOTS}/modelli-rifiuto-sotto-la-fila.png` });
 
   for (const grezzo of ['hexgrad/kokoro-82m', 'deepgram/aura-2']) {
