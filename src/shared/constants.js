@@ -1727,7 +1727,8 @@
     // #826 — «quando l'ho aperta?»: la data la sa Filo, non il sito, e sta fuori dalla busta. Senza una data valida
     // la riga non c'è: meglio niente che un'ora inventata. La durata è già fatta perché il modello non sbagli i conti.
     // La pagina in vista ha la sua riga solo se è arrivata dopo l'apertura: chi chiede «questa pagina» guarda lei.
-    aperturaScheda: ({ apertaIl = null, paginaDal = null, adesso = null } = {}) => {
+    // `paginaIgnota` (#826.1): ritrovata nella cronologia senza la sua ora; si dice che non si sa, mai «adesso».
+    aperturaScheda: ({ apertaIl = null, paginaDal = null, paginaIgnota = false, adesso = null } = {}) => {
       const t = apertaIl == null || apertaIl === '' ? NaN : new Date(apertaIl).getTime();
       const tp = paginaDal == null || paginaDal === '' ? NaN : new Date(paginaDal).getTime();
       const ora = adesso != null && Number.isFinite(Number(adesso)) ? Number(adesso) : Date.now();
