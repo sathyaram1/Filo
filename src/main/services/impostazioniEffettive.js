@@ -501,5 +501,6 @@ module.exports = {
   applySettingsUpdate,
   resolveTheme,
   funzioneDi: actionLabelForSettings,
+  riportaSceltePerse,
   rimedioDi: (s, action, err = null) => globalThis.SN_CHAT_ERRORS.rimedioNessunHost(doveSiSceglieIlModello(s, action), err, s),
 };
