@@ -55,6 +55,19 @@ function correggiInvio(f) {
   };
 }
 
+// Solo un riquadro della stessa origine di chi lo contiene eredita la finestra vuota iniziale, e con lei il preload perso.
+function daControllare(f) {
+  try {
+    const su = f && f.parent;
+    return !!su && !f.detached && f.origin === su.origin && CON_PRELOAD.test(String(f.url || ''));
+  } catch (_) { return false; }
+}
+
+// Chi lo contiene guarda se dentro c'è Filo, e se manca ve lo porta.
+function controlla(f) {
+  try { f.parent.send(CANALI.controlla, f.frameToken); } catch (_) {}
+}
+
 /** Il riquadro di cui il genitore che scrive (`e.senderFrame`) porta il segno, o null. */
 function riquadroDi(webFrameMain, e, token) {
   const su = e && e.senderFrame;
