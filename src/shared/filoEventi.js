@@ -75,7 +75,8 @@
         if (ev.chat != null) return stringa(ev.chat);
         return !!ev.pagine && typeof ev.pagine === 'object'
           && (ev.pagine.da == null || isoValida(ev.pagine.da)) && (ev.pagine.a == null || isoValida(ev.pagine.a))
-          && (ev.pagine.sito == null || stringa(ev.pagine.sito));
+          && (ev.pagine.sito == null || stringa(ev.pagine.sito)) && (ev.pagine.url == null || stringa(ev.pagine.url))
+          && (ev.pagine.schede == null || typeof ev.pagine.schede === 'boolean');
       case TIPI.CAMBIO:
         return stringa(ev.cambio) && stringa(ev.ambito) && Array.isArray(ev.cambi)
           && ev.cambi.every((c) => c && typeof c === 'object' && stringa(c.chiave));
