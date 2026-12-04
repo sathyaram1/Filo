@@ -3725,6 +3725,7 @@ class TabManager {
       this.setContentFullscreen(false);
     });
     collegaScorciatoie(wc, () => this.win);
+    wc.on('input-event', (_e, input) => { if (input.type === 'mouseDown') this._fineGiro({ annulla: true }); });
     this._sbGuardiaTastiera(tab, wc);
     // Una scheda di dietro che si carica si prende la tastiera da sola (#871.5): torna a quella davanti.
     wc.on('focus', () => setImmediate(() => {
