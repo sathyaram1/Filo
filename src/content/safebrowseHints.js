@@ -144,21 +144,16 @@ function pageHints(doc, opz) {
     } catch (_) {}
   }
   // Da una pagina https, un modulo con password o carta che invia a un indirizzo http: i dati viaggiano in chiaro. Gli
-  // attributi si leggono con getAttribute: `form.action` lo copre un campo che si chiama «action». Se la pagina chiede
-  // l'upgrade delle richieste il browser lo manda cifrato (#1308); la stessa richiesta nell'intestazione, e le
-  // destinazioni HSTS, le vede il main dagli host in `insecureFormTo`.
+  // attributi si leggono con getAttribute: `form.action` lo copre un campo che si chiama «action». Se il browser lo
+  // cifra comunque (#1308) lo decide il main (safebrowse/cifratura.js), dagli host in `insecureFormTo` e dalla politica
+  // della pagina scritta nei meta (`cspMeta`).
   let insecureForm = false;
   const insecureFormTo = [];
   let https = false;
   try { https = doc.location.protocol === 'https:'; } catch (_) {}
-  let upgrade = false;
-  try {
-    upgrade = [...doc.querySelectorAll('meta[http-equiv]')].some((m) => /^content-security-policy$/i.test(m.getAttribute('http-equiv') || '')
-      && String(m.getAttribute('content') || '').split(/[;,]/).some((d) => d.trim().split(/\s+/)[0].toLowerCase() === 'upgrade-insecure-requests'));
-  } catch (_) {}
   const hostHttp = (u) => { try { const x = new URL(u, doc.baseURI); return x.protocol === 'http:' ? x.hostname : ''; } catch (_) { return ''; } };
-  const invii = https && !upgrade && delicati.length ? tutti('[formaction]') : [];
-  for (const el of https && !upgrade ? delicati : []) {
+  const invii = https && delicati.length ? tutti('[formaction]') : [];
+  for (const el of https ? delicati : []) {
     const f = el && el.form;
     if (!f) continue;
     const verso = [f.getAttribute('action') || '', ...invii.filter((b) => b.form === f).map((b) => b.getAttribute('formaction') || '')]
