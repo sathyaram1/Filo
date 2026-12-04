@@ -112,8 +112,8 @@ test('«cambia il modello del deck builder con haiku»: OK col modello di adesso
   expect(attesa).toBeLessThan(3000);
   // La chat ha letto il modello di adesso e i modelli usabili; dopo il sì le dice chi serve quello nuovo.
   const tutto = await visto(app);
-  expect(tutto).toMatch(/modello per «Mazzi — ricerca carte in chat»: /);
-  expect(tutto).toMatch(/- claude: .*servito da: Anthropic, il produttore/);
+  expect(tutto).toMatch(/Mazzi — chat di ricerca carte: /);
+  expect(tutto).toMatch(/claude → anthropic\/claude-haiku-4\.5[^,\n]*.*servito da: Anthropic, il produttore/);
   await expect.poll(() => visto(app), { timeout: 10_000 }).toMatch(/Ora usa claude \(nella tua configurazione\): anthropic\/claude-haiku-4\.5 servito da Anthropic, il produttore/);
 
   const opzioni = await openTab(OPTIONS_URL);
