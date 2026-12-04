@@ -113,9 +113,10 @@ function provenienzaDi(info) {
   return { via: 'pagina' };
 }
 
-// Le quattro risposte che una pagina aspetta prima dei suoi script: finché non arrivano la pagina è ferma. Il frame
+// Le risposte che una pagina aspetta prima dei suoi script: finché non arrivano la pagina è ferma. Il frame
 // principale le chiede tutte in una chiamata sola (`filo:avvio-pagina`, #1093); i canali singoli restano per chi ne
-// chiede una dopo. Quanto ci mette ognuna lo contano i contatori anonimi (#1466); da una finestra incognito no.
+// chiede una dopo. Quanto ci mette ognuna lo contano i contatori anonimi (#1466), per i canali che elencano; da una
+// finestra incognito no.
 // `canale`: il tipo dell'evento con cui un riquadro chiede la guardia di chi lo contiene, segreto per la sessione.
 // `sonda`: nelle prove la guardia si lascia riconoscere (preload/fingerprint-guard.js), fuori mai.
 const CANALE_FP = 'x' + require('crypto').randomBytes(16).toString('hex');
