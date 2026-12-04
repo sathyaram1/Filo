@@ -326,6 +326,7 @@
     },
     STILE_PAGINA: (a) => aPezzi('🖌', ['Aspetto della pagina · ', suo(a.descrizione || a.description) || 'modificato']),
     RIPRISTINA_STILE_PAGINA: () => ({ icon: '🖌', text: 'Aspetto della pagina ripristinato' }),
+    DIMENTICA_SITO: (a) => aPezzi('🍪', ['Sito dimenticato', a._output && a._output.sito ? ' · ' : '', suo(a._output && a._output.sito) || '']),
     PULISCI_TAB: (a) => {
       const n = Number(a._output && a._output.archived) || 0;
       return { icon: '🧹', text: n ? `Schede riordinate · ${n} ${n === 1 ? 'archiviata' : 'archiviate'}` : 'Schede riordinate · nessuna da archiviare' };
