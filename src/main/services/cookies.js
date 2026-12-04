@@ -727,6 +727,7 @@ function configureFromSettings(settings) {
   const prevTrustedList = _cached.trustedSites;
   const prevTrusted = prevTrustedList.join('\n');
   _cached = { mode: getMode(settings), trustedSites: getTrustedSites(settings), bannerSites: getBannerSites(settings), embedSites: getEmbedSites(settings) };
+  margineDalleImpostazioni(settings);
   configureForMode(_cached.mode);
   const changed = prevMode !== _cached.mode || prev.join('\n') !== _cached.bannerSites.join('\n');
   if (_configured) {
