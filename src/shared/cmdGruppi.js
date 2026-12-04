@@ -127,6 +127,8 @@
   // Una variabile che la riga assegna ma che non si può sostituire (riassegnata, un totale che cresce, la variabile di
   // un ciclo dopo il ciclo) vale ciò che le è stato dato, già misurato: un valore che non si sa, non una del sistema.
   const valoreDellaRiga = (nome) => `$(Get-Variable ${nome} -ValueOnly)`;
+  // Un corpo che riassegna la variabile del ciclo non la legge più col valore del giro.
+  const riassegna = (t, nomi) => [...t.matchAll(ASSEGNAZIONI_RE)].some((m) => nomi.includes((m[1] || m[2] || m[3]).toLowerCase()));
   const comeGruppo = (v) => (v.startsWith('$(') ? v : `$(${v})`);
   const fuoriStringa = (v) => (UN_LETTERALE_RE.test(v) || v.startsWith('$(') ? v : `@(${v})`);
   // Fra virgolette doppie un letterale semplice entra come testo; il resto come `$( )`.
