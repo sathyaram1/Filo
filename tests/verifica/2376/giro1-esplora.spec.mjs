@@ -114,6 +114,31 @@ test('Ctrl tenuto e due Tab: elenco visibile, al rilascio B', async ({ app, shel
   await expect.poll(() => elencoVisibile(app)).toBe(false);
 });
 
+test('elenco aperto: Esc resta dov eri, un clic su una riga porta lì', async ({ app, shell, testServer }) => {
+  await shell.waitForLoadState('domcontentloaded');
+  const { ib, ic } = await abc(app, testServer);
+  await giu(app, 'Control', ['control'], 'tab');
+  await giu(app, 'Tab', ['control']);
+  await su(app, 'Tab', ['control']);
+  await giu(app, 'Tab', ['control']);
+  await expect.poll(() => elencoVisibile(app)).toBe(true);
+  await giu(app, 'Escape', ['control']);
+  await su(app, 'Control', []);
+  await expect.poll(() => elencoVisibile(app)).toBe(false);
+  expect(await attiva(app)).toBe(ic);
+  // Di nuovo, e stavolta un clic sulla riga di B.
+  await giu(app, 'Control', ['control'], 'tab');
+  await giu(app, 'Tab', ['control']);
+  await su(app, 'Tab', ['control']);
+  await giu(app, 'Tab', ['control']);
+  await expect.poll(() => elencoVisibile(app)).toBe(true);
+  const e = elenco(app);
+  await e.locator('.riga', { hasText: 'B' }).first().click();
+  await expect.poll(() => attiva(app)).toBe(ib);
+  await expect.poll(() => elencoVisibile(app)).toBe(false);
+  await su(app, 'Control', []);
+});
+
 test('Ctrl+Shift+Tab tenuto scorre al contrario', async ({ app, shell, testServer }) => {
   await shell.waitForLoadState('domcontentloaded');
   const { ib } = await abc(app, testServer);
