@@ -112,7 +112,7 @@ function creaIndice(dip) {
     const chiave = `${modello}|${motivo}`;
     if (avvisati.has(chiave)) return;
     avvisati.add(chiave);
-    try { dip.avvisa && dip.avvisa(motivo, err); } catch (_) {}
+    try { dip.avvisa && dip.avvisa(motivo, err, modello); } catch (_) {}
   }
 
   async function indicizza() {
