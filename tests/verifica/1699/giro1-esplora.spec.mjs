@@ -342,20 +342,23 @@ for (const strato of [false, true]) {
       menu = menuDi(page);
       const dopo = await fila(menu).catch(() => null);
       const r1 = { fila: dopo, spostate: (await spostate(app)) - s0, posati: (await menuTr(app, 'posato')) - p0, annullati: (await menuTr(app, 'annullato')) - a0 };
+      const azioni1 = await app.evaluate(async () => { await globalThis.SN_REGISTRO_CAMBI.attesa(); return globalThis.SN_REGISTRO_CAMBI.lista().length; });
+      test.info().annotations.push({ type: 'registro cambi dopo il rilascio al posto', description: String(azioni1 - azioni0) });
       expect(r1).toEqual({ fila: ordine, spostate: 0, posati: 0, annullati: 1 });
 
-      // Portata davanti alla prima.
+      // Portata dopo la seconda.
       await page.keyboard.press('Escape').catch(() => {});
-      menu = await menuSulTesto(page);
+      await pausa(300);
+      menu = await menuSullaPagina();
       const s1 = await spostate(app); const p1 = await menuTr(app, 'posato');
-      const da = await fermo(menu.locator(`.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="${ordine[2]}"]`));
-      const davanti = await fermo(menu.locator(`.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="${ordine[0]}"]`));
+      const da = await fermo(menu.locator(`.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="share"]`));
+      const davanti = await fermo(menu.locator(`.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="pagina:help"]`));
       await mouse.move(da.x + da.width / 2, da.y + da.height / 2);
       await mouse.down();
       await mouse.move(da.x + 10, da.y + 10, { steps: 3 });
       await mouse.move(davanti.x + 4, davanti.y + davanti.height / 2, { steps: 8 });
       await mouse.up();
-      await expect.poll(() => fila(menuDi(page)), { timeout: 5_000 }).toEqual([ordine[2], ordine[0], ordine[1], ...ordine.slice(3)]);
+      await expect.poll(() => fila(menuDi(page)), { timeout: 5_000 }).toEqual(['qrCode', 'share', 'pagina:help']);
       await expect.poll(async () => ({ spostate: (await spostate(app)) - s1, posati: (await menuTr(app, 'posato')) - p1 }), { timeout: 5_000 }).toEqual({ spostate: 1, posati: 1 });
     });
   });
