@@ -4004,16 +4004,6 @@ class TabManager {
       // regole d'autore della pagina.
       try { wc.insertCSS(PAGE_SELECTION_CSS, { cssOrigin: 'user' }); } catch (_) {}
       try { wc.insertCSS(getContentScriptCss()); } catch (_) {}
-      // GPC: gemella dell'header Sec-GPC, via executeJavaScript perché uno <script> iniettato lo
-      // bloccherebbe la CSP. Segnale per il futuro: oggi il lavoro lo fa il rifiuto del banner.
-      if (this.cookieMode !== Cookies.MODES.MANUAL && !Cookies.senzaGpc(current)) {
-        try {
-          wc.executeJavaScript(
-            'try{Object.defineProperty(navigator,"globalPrivacyControl",{get:function(){return true;},configurable:true});}catch(e){}',
-            false,
-          ).catch(() => {});
-        } catch (_) {}
-      }
     });
 
     // I riquadri si guardano da quando nascono: uno che non finisce mai di caricarsi mostra già il modulo (#813.1).
