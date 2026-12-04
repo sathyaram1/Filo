@@ -590,18 +590,6 @@ function partizioneIncognito(url, finestra) {
 }
 const jarIncognito = new Map(); // partizione → { ses, finestra }
 
-// Chiamato all'avvio e a ogni UPDATE_SETTINGS; le sessioni per-sito ricevono lo stesso
-// trattamento alla creazione. In manual tutto è spento.
-function configureForMode(mode) {
-  const on = mode !== MODES.MANUAL;
-  applyGpc(session.defaultSession, on);
-  applyTrackerBlocking(session.defaultSession, on);
-  for (const ses of siteSessions.values()) {
-    applyGpc(ses, on);
-    applyTrackerBlocking(ses, on);
-  }
-}
-
 // Ultima modalità/siti fidati visti, così before-quit (sincrono) può lanciare il
 // wipe senza dover rileggere lo storage in modo asincrono.
 let _cached = { mode: MODES.DEFAULT, trustedSites: [], bannerSites: [], embedSites: [] };
@@ -609,6 +597,20 @@ let _configured = false;
 // Impostazioni cambiate da una finestra incognito: valgono solo lì, il profilo normale non le vede (#754).
 // null = l'incognito non ha cambiato niente e vede quelle del profilo normale.
 let _incognito = null;
+
+// GPC e blocco tracker seguono la modalità del profilo della sessione (in Manuale spenti); la pubblicità resta sul
+// suo interruttore, come nella sessione di default.
+function proteggi(ses) {
+  const on = profile(Sessioni.eDiIncognito(ses)).mode !== MODES.MANUAL;
+  applyGpc(ses, on);
+  applyTrackerBlocking(ses, on);
+}
+Sessioni.allaNascita('cookie', proteggi);
+
+// Chiamato all'avvio e a ogni UPDATE_SETTINGS: riallinea ogni sessione già nata, anche nelle finestre aperte.
+function configureForMode() {
+  for (const ses of Sessioni.nate()) proteggi(ses);
+}
 
 function inIncognito() {
   try { return !!require('../shim/storage').inIncognito(); } catch (_) { return false; }
