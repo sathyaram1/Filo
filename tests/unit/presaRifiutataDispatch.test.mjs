@@ -210,11 +210,10 @@ test('#2810.2 esitoDellaPresa dopo una richiesta forse arrivata: un no sul bigli
 });
 
 // #2810.3: la stessa presa era partita prima senza lasciare l'esito, e il server porta il no di adesso dentro l'esito perso.
-/** La risposta di functions/src/routine/consegnaRipetibile.js (esitoPerso) di filo-security; `vecchio`: senza il no intero. */
-function esitoPerso(no, { vecchio = false } = {}) {
+/** La risposta di esitoPerso in functions/src/routine/consegnaRipetibile.js di filo-security. */
+function esitoPerso(no) {
   return {
-    ok: false, reason: 'consegna_esito_perso', motivo: no.reason,
-    ...(vecchio ? {} : { no }),
+    ok: false, reason: 'consegna_esito_perso', motivo: no.reason, no,
     detail: `la stessa consegna era partita alle 12:00:00 UTC senza lasciare il suo esito: può essere già registrata, e il no di adesso può venire da lei (${no.reason}: ${no.detail})`,
   };
 }
