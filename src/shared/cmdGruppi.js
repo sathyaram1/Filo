@@ -116,7 +116,16 @@
     return new Set([...conte].filter(([n, k]) => k === 1 && !riservata(n)).map(([n]) => n));
   }
 
-  const valoreAssegnato = (destra) => (LETTERALI_RE.test(destra) ? destra.trim() : `$(${destra})`);
+  // Una lista di soli letterali, anche fra `@( )` o `( )` (`@("a","b")`): il loro testo; null se no.
+  function letterali(t) {
+    const m = /^@?\(([\s\S]*)\)$/.exec(t.trim());
+    const dentro = m ? m[1] : t;
+    return LETTERALI_RE.test(dentro) ? dentro.trim() : null;
+  }
+  const valoreAssegnato = (destra) => letterali(destra) ?? `$(${destra})`;
+  // Una variabile che la riga assegna ma che non si può sostituire (riassegnata, un totale che cresce, la variabile di
+  // un ciclo dopo il ciclo) vale ciò che le è stato dato, già misurato: un valore che non si sa, non una del sistema.
+  const valoreDellaRiga = (nome) => `$(Get-Variable ${nome} -ValueOnly)`;
   const comeGruppo = (v) => (v.startsWith('$(') ? v : `$(${v})`);
   const fuoriStringa = (v) => (UN_LETTERALE_RE.test(v) || v.startsWith('$(') ? v : `@(${v})`);
   // Fra virgolette doppie un letterale semplice entra come testo; il resto come `$( )`.
