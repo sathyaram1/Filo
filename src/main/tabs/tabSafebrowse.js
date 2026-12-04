@@ -772,7 +772,8 @@ const safebrowseMethods = {
 
   // «Continua» sul "sospetto" (#967): il sito entra fra quelli di cui l'utente si fida, in ogni scheda e dopo i riavvii.
   // La scheda lo tace subito, senza aspettare la scrittura; in incognito vale solo per lei. Su un avviso per un file o un
-  // modulo della pagina (`diPagina`) vale solo per la scheda: l'utente ha accettato quel file, non il sito.
+  // modulo della pagina (`diPagina`) vale solo per la scheda: l'utente ha accettato quel file, non il sito. Nella scheda
+  // tace i segnali dell'avviso chiuso, non quelli che arrivano dopo (#1308).
   safebrowseDismiss(tabId, url) {
     const SB = globalThis.SN_SAFEBROWSE;
     const tab = this.tabs.find((t) => t.id === tabId);
@@ -781,7 +782,7 @@ const safebrowseMethods = {
     let key = null;
     try { key = SB && SB.scopeOf(url); } catch (_) {}
     if (key) {
-      tab.sbDismissed.add(key);
+      chiudi(tab.sbDismissed, key, this._sbSegnaliChiusi(tab, key, 'sospetto'));
       const a = tab.sbAvviso;
       if (a && a.level === 'sospetto') tab._sbTaciuto = { scope: key, verdict: { level: 'sospetto', message: a.message || null } };
       if (!(a && a.diPagina)) this._sbFidati(key);
