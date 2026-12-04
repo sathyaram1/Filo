@@ -1052,6 +1052,7 @@
     $('ordineHost').addEventListener('change', rinfrescaMisure);
     $('loadModels').addEventListener('click', () => { loadModelsFromProvider(); caricaStime({ forza: true }); });
     $('costWarnRatio').addEventListener('input', () => ModelChain.aggiornaCosti(modelChains || {}));
+    $('monthlyLimit').addEventListener('input', spiegaLimite);
     $('testOpenrouter').addEventListener('click', () => testProvider('openrouter', $('testOpenrouterStatus'), $('testOpenrouter')));
     $('addModelRow').addEventListener('click', () => {
       $('modelRegistryList').appendChild(makeModelRow('', {}));
