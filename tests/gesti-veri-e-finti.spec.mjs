@@ -123,10 +123,8 @@ const SEGNA = '<script>window.__tocchi=[];addEventListener("pointerdown",functio
 async function clicInFila(page, clic) {
   const cdp = await page.context().newCDPSession(page);
   const invii = [];
-  for (const { x, y, volte = 1 } of clic) {
-    for (let n = 1; n <= volte; n++) {
-      for (const type of ['mousePressed', 'mouseReleased']) invii.push(cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: n }));
-    }
+  for (const { x, y } of clic) {
+    for (const type of ['mousePressed', 'mouseReleased']) invii.push(cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }));
     await new Promise((r) => setTimeout(r, 60));
   }
   await Promise.all(invii);
