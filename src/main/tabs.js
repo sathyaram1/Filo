@@ -5306,6 +5306,8 @@ class TabManager {
         cookies: this._cookieState(t),
         // «Resta connesso qui» (Privacy massima e Automatico): null se la voce non va mostrata.
         connesso: this._connessoState(t),
+        // «Dimentica questo sito adesso» (#756.1): il sito, o null se la voce non va mostrata.
+        dimentica: this._sitoDaDimenticare(t),
         // Cosa il sito della pagina ha avuto o si è visto negare (#586): il segno sulla scheda.
         permessi: Permessi.segniDi(t.view && t.view.webContents),
       })),
