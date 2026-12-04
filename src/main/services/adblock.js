@@ -397,8 +397,9 @@ function avvisaLePagine() {
   for (const wc of all) {
     try {
       if (wc.isDestroyed() || !/^https?:/i.test(wc.getURL())) continue;
+      const stato = attivoPer(wc.getURL());
       for (const f of wc.mainFrame.framesInSubtree) {
-        try { f.send('filo:adblock-stato', enabled); } catch (_) {}
+        try { f.send('filo:adblock-stato', stato); } catch (_) {}
       }
     } catch (_) {}
   }
