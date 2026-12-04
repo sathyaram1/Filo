@@ -40,8 +40,10 @@ test('falso positivo: spento il riconoscimento delle pagine, il sito giudicato d
   // L'utente vede un blocco sbagliato e spegne «Riconosci anche i siti che nessun elenco conosce».
   await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { siteBlock: { categoriePagine: false } } } }));
   await shell.evaluate(() => new Promise((r) => setTimeout(r, 500)));
-  await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
+  expect(await app.evaluate(() => globalThis.SN_CATEGORIE_MAIN.stato().pagine)).toBe(false);
+  await shell.evaluate((u) => window.filoShell.tabs.open(u), rete.pagina('tracker.test', '/altra', '<h1>SITO GIUSTO</h1>'));
   await shell.waitForTimeout(2500);
+  console.log('schede:', await schede(app));
   expect(await finestraCon(app, 'SITO GIUSTO'), 'col riconoscimento spento il sito si apre').not.toBeNull();
 });
 
