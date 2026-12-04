@@ -364,6 +364,11 @@ function riconosciRiquadro(frame, padre, id) {
   }
 }
 
+// L'indirizzo di partenza di un riquadro rinviato altrove (riquadriBloccati.js lo cerca nella pagina con quello).
+function primoIndirizzo(details) {
+  return (details && primi.get(details.id)) || '';
+}
+
 function chiudiInPagina(details) {
   if (!details || !DA_CHIUDERE.has(details.resourceType)) return;
   const urls = [details.url];
