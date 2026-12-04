@@ -274,6 +274,9 @@ test('#867.3: lo zoom di una pagina di Filo si dice col nome della pagina, quell
   assert.equal(z('filo://editor'), 'zoom dell\'Editor: 100% → 125%');
   assert.equal(z('example.com'), 'zoom di example.com: 100% → 125%');
   assert.equal(z('filo://una-pagina-nuova'), 'zoom di una pagina di Filo: 100% → 125%');
+  // Un sito di rete interna col nome di una proprietà di ogni oggetto non è una pagina di Filo, e la frase regge.
+  assert.equal(z('constructor'), 'zoom di constructor: 100% → 125%');
+  assert.equal(z('filo://constructor'), 'zoom di una pagina di Filo: 100% → 125%');
   // Ogni pagina che il protocollo serve ha il suo nome: nessuna frase porta l'indirizzo interno.
   for (const dir of fs.readdirSync(path.join(radice, 'src', 'pages'))) {
     const host = dir === 'dashboard' ? 'newtab' : dir;
