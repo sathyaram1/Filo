@@ -304,9 +304,10 @@
   async function importa(voci) {
     if (Disco.inIncognito() || !Array.isArray(voci)) return 0;
     const d = await apri();
+    const coperta = await coperteDalFilo();
     const pronte = [];
     for (const t of voci) {
-      if (!t || typeof t !== 'object' || Array.isArray(t)) continue;
+      if (!t || typeof t !== 'object' || Array.isArray(t) || coperta(t)) continue;
       pronte.push(await iconaLocale(typeof t.id === 'string' && t.id ? t : { ...t, id: uuid() }));
     }
     const entrati = entrate(d.aggiungiMolti(pronte, { inCoda: true }));
