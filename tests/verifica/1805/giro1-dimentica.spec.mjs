@@ -57,7 +57,7 @@ async function nuovoIncognito(app, shell) {
   return id;
 }
 
-test('Privacy massima: dimenticato da una scheda, il sito riparte senza cookie né dati anche nell\'altra finestra', async ({ app, shell }) => {
+test('Privacy massima: dimenticato da una scheda, il sito riparte senza cookie né dati anche nell\'altra scheda', async ({ app, shell }) => {
   test.setTimeout(120_000);
   const s = await apriSito();
   try {
