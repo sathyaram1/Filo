@@ -103,6 +103,7 @@ function configureFromSettings(settings) {
   useAdblockLists = sb.useAdblockLists !== false;
   const list = Array.isArray(sb.blacklist) ? sb.blacklist : [];
   userBlacklist = toBlacklistSet(list);
+  try { require('./categorieSiti').configura(sb); } catch (_) {}
 }
 
 // Per i test: imposta lo stato senza passare da settings.
