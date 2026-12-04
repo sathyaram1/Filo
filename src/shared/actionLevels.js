@@ -1743,6 +1743,13 @@
       campo: null,
       describe: () => 'Bloccare il computer',
     },
+    // Costo 2 (#2373): accende microfono e telecamera, ma lo schermo lo sceglie l'utente, l'indicatore si vede e niente
+    // esce dal computer; da un compito che ha letto fuori chiede. Fermarla non costa: si decide dopo cosa tenere.
+    REGISTRA_SCHERMO: {
+      costo: (a) => (a && a.ferma === true ? 0 : 2),
+      campo: null,
+      describe: (a) => (a && a.ferma === true ? 'Fermare la registrazione dello schermo' : 'Registrare schermo, microfono e telecamera'),
+    },
     // ── icone del desktop del computer (#1621) ───────────────────────────────
     // Costo 1: ogni riordino è un cambio del filo, e l'annullo rimette ogni icona dov'era.
     ORDINA_DESKTOP: {
