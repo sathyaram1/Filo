@@ -125,15 +125,14 @@ test('#985: un popup verso un sito sconosciuto che il modello giudica bloccato n
   const t0 = Date.now();
   await app.windows().find((w) => w.url().includes('sito.test')).click('#b');
   // Mentre il modello decide, la finestra (ancora vuota, tenuta dalla pagina) dice che Filo la controlla.
-  let copertura = null;
-  await expect.poll(async () => { copertura = await finestraCon(app, 'Filo controlla questa pagina'); return !!copertura; }, { timeout: 5000 }).toBe(true);
+  await expect.poll(async () => !!(await finestraCon(app, 'Filo controlla questa pagina')), { timeout: 5000 }).toBe(true);
   mkdirSync(SHOTS, { recursive: true });
+  // La finestra intera, come la vede l'utente: la copertura dentro la scheda, con la barra di Filo.
   const png = await app.evaluate(async ({ BrowserWindow }) => {
-    const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
-    const t = tm.tabs.find((x) => x._catCopertura);
-    return t ? (await t.view.webContents.capturePage()).toPNG().toString('base64') : '';
-  }).catch(() => '');
-  if (png) writeFileSync(join(SHOTS, 'categorie-siti-copertura.png'), Buffer.from(png, 'base64'));
+    const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    return (await win.webContents.capturePage()).toPNG().toString('base64');
+  });
+  writeFileSync(join(SHOTS, 'categorie-siti-copertura.png'), Buffer.from(png, 'base64'));
   await expect.poll(() => app.windows().some((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('accorcia.test')), { timeout: 12_000 }).toBe(true);
   test.info().annotations.push({ type: 'attesa', description: `popup coperto e bloccato dopo ${Date.now() - t0} ms (modello finto 800 ms)` });
   await shell.waitForTimeout(500);
