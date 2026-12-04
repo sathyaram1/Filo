@@ -1872,6 +1872,9 @@
         const f = msg.settings.security && msg.settings.security.safeBrowse && msg.settings.security.safeBrowse.trustedSites;
         const g = Array.isArray(f) ? fidatiDaMostrare(f) : null;
         if (g && g.join('\n') !== sbFidati.join('\n')) { sbFidati = g; renderFidati(); }
+        // Una categoria aggiunta dalla chat, o riconosciuta dal main, compare mentre la pagina è aperta.
+        const cb = msg.settings.security && msg.settings.security.siteBlock;
+        if (cb && catFirma(cb) !== catFirma(catSb)) { catSb = cb; renderCategorieBloccate(); }
       }
       const c = msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings && msg.settings.security && msg.settings.security.cookies;
       if (!c) return;
