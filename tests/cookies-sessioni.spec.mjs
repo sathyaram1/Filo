@@ -307,6 +307,7 @@ test.describe('finestra nascosta dei link sospetti', () => {
     try { srv.closeAllConnections?.(); } catch (_) {}
     await new Promise((r) => srv.close(r));
   }
+  });
 });
 
 // I riquadri vuoti non ricevono il preload: il segnale ci arriva da ogni strada con cui la pagina li raggiunge, per
