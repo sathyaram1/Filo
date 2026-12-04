@@ -141,7 +141,7 @@ function categoriaDi(host) {
   }
   const v = verdetti.get(sitoDi(host));
   if (v && v.categoria) {
-    const c = attive().find((x) => C().stessa(x, v.categoria));
+    const c = attive().find((x) => C().chiave(x.testo) === C().chiave(v.categoria));
     if (c) return { testo: c.testo, lista: '' };
   }
   return null;
