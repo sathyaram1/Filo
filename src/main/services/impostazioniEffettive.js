@@ -533,6 +533,7 @@ module.exports = {
   safeBrowsingKeyFor,
   withDefaults,
   getEffectiveSettings,
+  modelliInUso,
   modelForAction,
   buildAttemptChain,
   providerRouting,
