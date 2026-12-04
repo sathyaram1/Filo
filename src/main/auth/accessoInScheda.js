@@ -63,15 +63,12 @@ function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, fines
     try { tabs.chiudiDiServizio(id); } catch (_) {}
     if (suRifiuto) suRifiuto(motivo);
   });
-  // La scheda è ancora dell'accesso finché sta su Google o sul ritorno a Filo: se l'utente ci ha aperto altro, è sua.
   const ancoraNostra = () => {
     const t = tabs.tabs.find((x) => x.id === id);
     if (!t) return false;
     let u = '';
     try { u = t.view.webContents.getURL() || t.url || ''; } catch (_) { u = t.url || ''; }
-    if (!/^https?:/i.test(u)) return true;
-    const h = hostDi(u);
-    return h === hostAccesso || diGoogle(u) || h === '127.0.0.1' || h === 'localhost' || h === '[::1]';
+    return diAccesso(u);
   };
   return {
     id,
