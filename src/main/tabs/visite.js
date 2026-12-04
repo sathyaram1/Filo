@@ -79,10 +79,17 @@ class VisiteSchede {
     this.ultime.set(wc, url);
     freno.f.aperta = true;
     if (!freno.conGesto) freno.f.fila += 1;
-    const v = { wc, url, scheda, ts: new Date().toISOString(), titolo: '', inPagina };
+    const v = { wc, url, scheda, ts: new Date().toISOString(), titolo: '', inPagina, nota: `${Date.now()}-${++this.numero}` };
     v.timer = setTimeout(() => this.scrivi(wc), inPagina ? ATTESA_TITOLO_IN_PAGINA : TETTO_CARICAMENTO);
     if (v.timer && v.timer.unref) v.timer.unref();
     this.inAttesa.set(wc, v);
+    this.annota(v);
+  }
+
+  // La visita in attesa è già sul disco, nel diario: un arresto di colpo prima del caricamento non la perde.
+  annota(v) {
+    if (!this.diario || !v) return;
+    try { this.diario.metti(v.nota, { url: v.url, titolo: v.titolo, scheda: v.scheda, ts: v.ts }); } catch (_) {}
   }
 
   // Senza gesto frena un cambio a ridosso del precedente, o arrivato dopo `fila` visite senza gesto, purché la scheda
