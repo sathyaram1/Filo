@@ -460,14 +460,39 @@ test('Ctrl+Tab e Ctrl+Shift+Tab: la scheda dopo e quella prima, in tondo, su Mac
   for (const p of ['win32', 'darwin', 'linux']) {
     assert.ok(T.riservato('Ctrl+Tab', p) || T.delSistema('Ctrl+Tab', p), `Ctrl+Tab resta libero da scegliere su ${p}`);
   }
-  assert.equal(T.chiLaPrende('Ctrl+Tab', 'win32'), 'porta alla scheda successiva');
-  assert.equal(T.chiLaPrende('Ctrl+Shift+Tab', 'linux'), 'porta alla scheda precedente');
-  for (const rel of ['src/main/tabs.js', 'src/renderer/shell.js']) {
-    assert.match(readFileSync(join(ROOT, rel), 'utf8'), /indiceSchedaVicina\(/,
-      `${rel} non ascolta Ctrl+Tab: col fuoco lì il tasto non cambia scheda`);
-  }
+  assert.match(T.chiLaPrende('Ctrl+Tab', 'win32'), /scheda usata prima/);
+  assert.match(T.chiLaPrende('Ctrl+Shift+Tab', 'linux'), /recenti/);
+  // Il main li prende da ogni vista con il fuoco, fila delle schede compresa (#2376): una porta sola.
+  const tabs = readFileSync(join(ROOT, 'src', 'main', 'tabs.js'), 'utf8');
+  assert.match(tabs, /versoCtrlTab\(/, 'tabs.js non ascolta Ctrl+Tab: dalla pagina il tasto non cambia scheda');
+  assert.match(tabs, /shellWc\.on\('before-input-event'[\s\S]{0,300}_tastoCtrlTab\(/, 'col fuoco sulla fila delle schede Ctrl+Tab non passa dal main');
+  assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'renderer', 'shell.js'), 'utf8'), /indiceSchedaVicina\(/,
+    'la shell decide Ctrl+Tab da sé: sarebbe una seconda regola, che non sa delle recenti');
   assert.match(readFileSync(join(ROOT, 'src', 'pages', 'options', 'altro.js'), 'utf8'), /etichettaSchedaVicina\(/,
     'l\'elenco delle scorciatoie non mostra Ctrl+Tab');
+});
+
+test('Ctrl+PagGiù e Ctrl+PagSu: l\'ordine della barra, come negli altri browser, anche su Mac col Control (#2376)', () => {
+  require(join(ROOT, 'src', 'shared', 'tasti.js'));
+  const T = globalThis.SN_TASTI;
+  const pag = (code, mods) => ({ key: code, code, ...mods });
+  assert.equal(T.indiceSchedaInBarra(pag('PageDown', { ctrlKey: true }), 0, 3), 1);
+  assert.equal(T.indiceSchedaInBarra(pag('PageDown', { ctrlKey: true }), 2, 3), 0, 'dall\'ultima si torna alla prima');
+  assert.equal(T.indiceSchedaInBarra(pag('PageUp', { ctrlKey: true }), 0, 3), 2);
+  assert.equal(T.indiceSchedaInBarra({ key: 'PageUp', control: true }, 1, 3), 0);
+  // Ctrl+Maiusc+PagGiù in Chrome sposta la scheda: non è questo. Cmd e Alt nemmeno; PagGiù da solo scorre la pagina.
+  assert.equal(T.indiceSchedaInBarra(pag('PageDown', { ctrlKey: true, shiftKey: true }), 0, 3), null);
+  assert.equal(T.indiceSchedaInBarra(pag('PageDown', { metaKey: true }), 0, 3), null);
+  assert.equal(T.indiceSchedaInBarra(pag('PageDown', { ctrlKey: true, altKey: true }), 0, 3), null);
+  assert.equal(T.indiceSchedaInBarra(pag('PageDown', {}), 0, 3), null);
+  assert.equal(T.versoCtrlTab({ key: 'Tab', control: true }), 'dopo');
+  assert.equal(T.versoCtrlTab({ key: 'Tab', control: true, shift: true }), 'prima');
+  assert.equal(T.versoCtrlTab({ key: 'Tab', meta: true }), null);
+  assert.equal(T.etichettaSchedaInBarra('dopo'), 'Ctrl+PagGiù');
+  assert.equal(T.etichettaSchedaInBarra('prima'), 'Ctrl+PagSu');
+  for (const p of ['win32', 'darwin', 'linux']) {
+    assert.match(T.chiLaPrende('Ctrl+PagGiù', p), /a destra nella barra/, `Ctrl+PagGiù su ${p}`);
+  }
 });
 
 test('il manifesto delle capacità non nomina un tasto solo per Windows', () => {
