@@ -391,7 +391,10 @@ function bloccoConSonde(conCoda, coda) {
     + `$__filo_r=[Collections.Generic.List[${AST_POWERSHELL}.TrapStatementAst]]::new(); `
     + copia('$__filo_a.EndBlock.Traps', '$__filo_r')
     + `$__filo_u=[Collections.Generic.List[${AST_POWERSHELL}.UsingStatementAst]]::new(); `
-    + copia('$__filo_a.UsingStatements', '$__filo_u')
+    + 'foreach ($__filo_z in @($__filo_a.UsingStatements)) { if ($__filo_z.Alias) { throw "alias" }; '
+    + `$__filo_u.Add($(if ($__filo_z.ModuleSpecification) { [${AST_POWERSHELL}.UsingStatementAst]::new($__filo_z.Extent, `
+    + '$__filo_z.ModuleSpecification.Copy()) } else { '
+    + `[${AST_POWERSHELL}.UsingStatementAst]::new($__filo_z.Extent, $__filo_z.UsingStatementKind, $__filo_z.Name.Copy()) })) }; `
     + '$__filo_pb=$null; if ($__filo_a.ParamBlock) { $__filo_pb=$__filo_a.ParamBlock.Copy() }; '
     + `$__filo_b=[${AST_POWERSHELL}.ScriptBlockAst]::new($__filo_a.Extent, $__filo_u, $__filo_pb, `
     + `[${AST_POWERSHELL}.StatementBlockAst]::new($__filo_a.EndBlock.Extent, $__filo_l, $__filo_r), $false).GetScriptBlock() `
