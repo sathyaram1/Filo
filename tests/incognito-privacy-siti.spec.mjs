@@ -92,7 +92,7 @@ test('Privacy massima in incognito: il riquadro di C su B non ritrova il cookie 
   test.setTimeout(120_000);
   await modalita(app, shell, 'privacy');
   const inc = await apriIncognito(app, shell);
-  expect(await visita(app, inc, A('?set'))).toBe('T=-|C=c=1');
+  expect(await visita(app, inc, A('?set'))).toBe('T=a=1|C=c=1');
   expect(await visita(app, inc, B()), 'il riquadro di C ha riconosciuto chi arrivava da A').toBe('T=-|C=-');
   // Lo stesso sito, nella stessa finestra, ritrova i suoi cookie: l'isolamento è per sito, non per scheda.
   expect(await visita(app, inc, A())).toBe('T=a=1|C=c=1');
@@ -101,7 +101,7 @@ test('Privacy massima in incognito: il riquadro di C su B non ritrova il cookie 
   // Controprova: in Automatico l'incognito tiene tutti i siti insieme, e C riconosce chi passa da A a B.
   await modalita(app, shell, 'default');
   const inc2 = await apriIncognito(app, shell);
-  expect(await visita(app, inc2, A('?set'))).toBe('T=-|C=c=1');
+  expect(await visita(app, inc2, A('?set'))).toBe('T=a=1|C=c=1');
   expect(await visita(app, inc2, B())).toBe('T=-|C=c=1');
   await chiudi(app, inc2);
 });
