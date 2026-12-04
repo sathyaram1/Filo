@@ -19,6 +19,7 @@ const { contaSe } = require('./handlersComuni');
 const { Gate, getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
 const { extractJson, lessonsBufferText } = require('./chiamateModello');
 const ContestoArchivio = require('./contestoArchivio');
+const CercaChiuse = require('./cercaSchedeChiuse');
 
 // Una pagina della rete di casa (router, NAS, localhost) non va ai lavori automatici col modello (#591).
 const isHomeNetworkUrl = (url) => Boolean(url && globalThis.SN_URL_NAV && globalThis.SN_URL_NAV.isHomeNetworkUrl(url));
