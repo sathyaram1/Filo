@@ -1,0 +1,124 @@
+// Il lato main dei riquadri a cui Filo l'ha fatto partire chi li ospita (src/preload/riquadri-ospitati.js, #1438): ciò
+// che il riquadro manda passando dal suo genitore arriva ai gestori come se l'avesse mandato lui, e ciò che gli si
+// manda passa dal genitore. Vale solo per un figlio diretto della stessa origine di chi scrive.
+
+'use strict';
+
+const fs = require('node:fs');
+const { CANALI } = require('../../preload/riquadri-ospitati.js');
+
+// "processo:routing" del riquadro → il frame che lo ospita.
+const ospiti = new Map();
+const seguite = new WeakSet();
+let sorgente = null;
+
+const chiave = (f) => `${f.processId}:${f.routingId}`;
+function stesso(a, b) {
+  try { return !!a && !!b && a.processId === b.processId && a.routingId === b.routingId; } catch (_) { return false; }
+}
+
+function ospiteDi(f) {
+  try {
+    const h = ospiti.get(chiave(f));
+    if (h && !h.detached) return h;
+  } catch (_) {}
+  return null;
+}
+
+// Il riquadro torna a parlare da sé appena cambia documento: quello nuovo ha il suo preload, o un altro che lo ospita.
+function segui(wc) {
+  if (!wc || seguite.has(wc)) return;
+  seguite.add(wc);
+  const mie = new Set();
+  wc._filoRiquadriOspitati = mie;
+  wc.on('did-frame-navigate', (_e, _u, _c, _t, principale, pid, rid) => {
+    const k = `${pid}:${rid}`;
+    if (principale) { for (const x of mie) ospiti.delete(x); mie.clear(); return; }
+    ospiti.delete(k);
+    mie.delete(k);
+  });
+  wc.once('destroyed', () => { for (const x of mie) ospiti.delete(x); mie.clear(); });
+}
+
+let invioCorretto = false;
+// Chi manda al riquadro (frame.send, anche da framesInSubtree) passa dal genitore: lì il riquadro ascolta.
+function correggiInvio(f) {
+  if (invioCorretto) return;
+  const P = Object.getPrototypeOf(f);
+  const prima = P && P.send;
+  if (typeof prima !== 'function') return;
+  invioCorretto = true;
+  P.send = function send(canale, ...argomenti) {
+    const h = ospiteDi(this);
+    if (h) { h.send(CANALI.arriva, this.frameToken, canale, argomenti); return; }
+    return Reflect.apply(prima, this, [canale, ...argomenti]);
+  };
+}
+
+/** Il riquadro di cui il genitore che scrive (`e.senderFrame`) porta il segno, o null. */
+function riquadroDi(webFrameMain, e, token) {
+  const su = e && e.senderFrame;
+  if (!su || typeof token !== 'string' || !token) return null;
+  let f = null;
+  try { f = webFrameMain.fromFrameToken(su.processId, token); } catch (_) { f = null; }
+  try {
+    if (!f || f.detached || !stesso(f.parent, su) || f.origin !== su.origin) return null;
+  } catch (_) { return null; }
+  correggiInvio(f);
+  const k = chiave(f);
+  if (!stesso(ospiti.get(k), su)) {
+    ospiti.set(k, su);
+    segui(e.sender);
+    try { e.sender._filoRiquadriOspitati.add(k); } catch (_) {}
+  }
+  return f;
+}
+
+// L'evento che i gestori ricevono: quello del riquadro, nella scheda di chi l'ha portato.
+function eventoDel(e, f, alValore) {
+  let valore;
+  const ev = {
+    type: 'frame', sender: e.sender, senderFrame: f, frameId: f.routingId, processId: f.processId, ports: [],
+    defaultPrevented: false,
+    preventDefault() { ev.defaultPrevented = true; },
+    reply: (c, ...a) => { try { f.send(c, ...a); } catch (_) {} },
+  };
+  Object.defineProperty(ev, 'returnValue', {
+    enumerable: true,
+    get: () => valore,
+    set: (v) => { valore = v; if (alValore) alValore(v); },
+  });
+  return ev;
+}
+
+function leggiSorgente() {
+  if (sorgente === null) {
+    const { percorsoDelPreload } = require('../preloadPacchetto');
+    sorgente = fs.readFileSync(percorsoDelPreload(), 'utf8');
+  }
+  return sorgente;
+}
+
+function installa({ ipcMain, webFrameMain }) {
+  ipcMain.handle(CANALI.sorgente, () => leggiSorgente());
+  ipcMain.on(CANALI.invia, (e, token, canale, argomenti) => {
+    const f = riquadroDi(webFrameMain, e, token);
+    if (!f || typeof canale !== 'string') return;
+    ipcMain.emit(canale, eventoDel(e, f), ...(Array.isArray(argomenti) ? argomenti : []));
+  });
+  ipcMain.on(CANALI.sincrono, (e, token, canale, argomenti) => {
+    const f = riquadroDi(webFrameMain, e, token);
+    // Senza risposta il riquadro resterebbe fermo per sempre: come Electron, un canale che nessuno ascolta dà undefined.
+    if (!f || typeof canale !== 'string' || !ipcMain.listenerCount(canale)) { e.returnValue = undefined; return; }
+    ipcMain.emit(canale, eventoDel(e, f, (v) => { e.returnValue = v; }), ...(Array.isArray(argomenti) ? argomenti : []));
+  });
+  ipcMain.handle(CANALI.invoca, (e, token, canale, argomenti) => {
+    const f = riquadroDi(webFrameMain, e, token);
+    if (!f) throw new Error('riquadro non trovato');
+    const gestore = ipcMain._invokeHandlers && ipcMain._invokeHandlers.get(canale);
+    if (typeof gestore !== 'function') throw new Error(`No handler registered for '${canale}'`);
+    return gestore(eventoDel(e, f), ...(Array.isArray(argomenti) ? argomenti : []));
+  });
+}
+
+module.exports = { installa, riquadroDi, ospiteDi };
