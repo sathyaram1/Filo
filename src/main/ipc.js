@@ -450,8 +450,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('ai-stream:start', async (event, { requestId, action, payload }) => {
-    const incognito = !!BrowserWindow.fromWebContents(event.sender)?._filoIncognito
-      || senderInfo(event).isIncognito;
+    const incognito = senderInfo(event).isIncognito;
     const ac = new AbortController();
     inFlightStreams.set(requestId, ac);
     // #405 — lo stream torna al FRAME che l'ha chiesto: mandato al principale,
