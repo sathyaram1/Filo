@@ -206,7 +206,7 @@ test('#866.1 #825.1 la pagina Sicurezza conta pagine e schede chiuse, e «Svuota
     await page.screenshot({ path: 'tests/.shots/1810-sicurezza.png', fullPage: true }).catch(() => {});
 
     await page.locator('#sec-visite-oggi').click();
-    await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('le 1 pagine visitate'.replace('le 1 pagine visitate', 'la pagina visitata e la scheda chiusa oggi'));
+    await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('la pagina visitata e la scheda chiusa oggi');
     expect(await confirmText(page)).not.toContain('schede chiuse restano');
     await page.screenshot({ path: 'tests/.shots/1810-sicurezza-conferma.png' }).catch(() => {});
     await clickConfirm(page, 'ok');
