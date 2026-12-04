@@ -189,12 +189,8 @@ function pubblico() {
   }]));
   return {
     id: st.id, presenti: { ...st.presenti }, mancanti, inizio: st.inizio || 0, durataMs: st.durataMs || 0,
-    avviso: st.avviso || '', nota: st.nota || '', tema: tema(),
+    avviso: st.avviso || '', nota: st.nota || '', tema: st.tema || null,
   };
-}
-
-function tema() {
-  try { return require('./confermeSopraPagina').temaDi(globalThis.SN_STORAGE && globalThis.SN_STORAGE._ultime); } catch (_) { return null; }
 }
 
 function posa(vista, w, h) {
