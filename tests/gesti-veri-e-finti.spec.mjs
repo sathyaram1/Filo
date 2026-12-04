@@ -150,11 +150,8 @@ for (const comando of ['explain-selection', 'translate-selection']) {
 
   test(`#775.3 — pagina, riquadro con selezione e subito di nuovo la pagina: ${comando} agisce sul testo della pagina`, async ({ app, openTab, testServer }) => {
     const { page, frame, nelRiquadro, nellaPagina } = await pronti(app, openTab, testServer);
-    const t0 = Date.now();
-    await page.mouse.click(nellaPagina.x + 200, nellaPagina.y + 40);
-    await page.mouse.click(nelRiquadro.x, nelRiquadro.y, { clickCount: 3 });
-    await page.mouse.click(nellaPagina.x, nellaPagina.y, { clickCount: 3 });
-    expect(Date.now() - t0, 'i tre clic stanno nel mezzo secondo').toBeLessThan(500);
+    await clicInFila(page, [{ x: nellaPagina.x + 200, y: nellaPagina.y + 40 }, { ...nelRiquadro, volte: 3 }, { ...nellaPagina, volte: 3 }]);
+    expect(await tocchiFraIlPrimoEIlUltimo(page, frame), 'i clic stanno nel mezzo secondo').toBeLessThan(500);
     expect(await frame.evaluate(() => String(getSelection()))).toContain('nessuno ha scelto');
     expect(await page.evaluate(() => String(getSelection()))).toContain('Serendipity');
     await premiScorciatoia(app, comando);
