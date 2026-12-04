@@ -107,8 +107,8 @@ const metodi = {
     tab._catCopertura = copertura;
     const NE = globalThis.SN_NET_ERROR;
     const d = NE && NE.describe ? NE.describe(NE.CHECK_CODE) : { title: '', hint: '' };
-    // Solo sul documento vuoto: executeJavaScript su una scheda che carica aspetta la pagina dopo, e la coprirebbe lei.
-    wc.executeJavaScript(`(() => { try {
+    // Sul documento vuoto di adesso: wc.executeJavaScript aspetterebbe la pagina dopo, e la coprirebbe lei.
+    Promise.resolve().then(() => wc.mainFrame.executeJavaScript(`(() => { try {
       if (location.href !== 'about:blank') return;
       document.title = ${JSON.stringify(d.title || '')};
       document.body.style.cssText = 'margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font:14px system-ui,sans-serif;color-scheme:light dark;color:CanvasText;background:Canvas';
