@@ -38,4 +38,11 @@ async function esportaInUnFile({ win, chiavi = false } = {}) {
   return { ok: true, path: res.filePath, bytes: zip.length };
 }
 
-module.exports = { esportaInUnFile };
+// L'importazione chiesta a parole apre la pagina Sicurezza sulla scelta del file: da lì è la strada del pulsante.
+function apriSceltaImportazione(win) {
+  if (!win || !win._filoTabs) return false;
+  win._filoTabs.openTab('filo://security/security.html#importa');
+  return true;
+}
+
+module.exports = { esportaInUnFile, apriSceltaImportazione };
