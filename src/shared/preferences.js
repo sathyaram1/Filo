@@ -608,10 +608,15 @@
       costo: 2,
       allenta: (r) => !!r.categorie && (r.categorie.op === 'togli' || r.categorie.op === 'spegni'),
       // Una categoria che le parole non riconoscono si dice subito: l'elenco lo cerca un modello, e forse non c'è.
-      avviso: (r) => {
+      // Senza il riconoscimento delle pagine una categoria senza elenco non ferma niente: si dice, col modo di accenderlo.
+      avviso: (r, attuali) => {
         const ignote = r.categorie && r.categorie.op === 'aggiungi' ? r.categorie.voci.filter((x) => !CS().riconosci(x)) : [];
+        const pagine = dentro(attuali, 'security.siteBlock.categoriePagine') !== false;
+        const senzaElenco = pagine
+          ? 'se non c\'è la riconosce pagina per pagina'
+          : 'se non c\'è oggi non la sa riconoscere, perché «Riconosci anche i siti che nessun elenco conosce» è spento';
         return ignote.length
-          ? `${ignote.map((x) => `«${x}»`).join(', ')}: Filo non la riconosce dalle parole; cerca con un modello un elenco di siti che le corrisponde, e se non c'è la riconosce pagina per pagina (lo dice la pagina Sicurezza sotto la categoria)`
+          ? `${ignote.map((x) => `«${x}»`).join(', ')}: Filo non la riconosce dalle parole; cerca con un modello un elenco di siti che le corrisponde, e ${senzaElenco} (lo dice la pagina Sicurezza sotto la categoria)`
           : '';
       },
       risk: 'Cambia le categorie di siti che Filo non apre. Una categoria tolta o spenta fa riaprire i suoi siti da ogni '
