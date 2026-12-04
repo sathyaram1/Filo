@@ -439,6 +439,17 @@ function analyze(url, ctx = {}, onUpdate) {
   return first;
 }
 
+// L'avviso «sospetto» di un link già cliccato o di un file fermato (#814.13): il clic c'è stato, e l'età del dominio
+// può alzarlo a «pericoloso» (un file travestito da un sito nato da pochi giorni). La promessa dell'età, o null.
+function dopoIlClic(url, ctx = {}) {
+  const norm = normalizeMod.normalize(url);
+  if (!norm || !norm.ok || norm.single || norm.suffixOnly || isHomeNetwork(norm) || ageUnknowable(norm, url)) return null;
+  const reg = norm.registrable;
+  if (ageCache.get(reg) !== undefined || !(providers.rdap || providers.ct)) return null;
+  const ctOk = !certCache.get(norm.host);
+  return track(once('age:' + reg, () => lookupAge(reg, norm, ctOk, ctx)));
+}
+
 // ── Link accorciati e di rimando, prima del clic (#966) ─────────────────
 // Il risultato è del link esatto: due link dello stesso accorciatore portano in posti diversi.
 const PRE_TTL = 30 * MIN;
