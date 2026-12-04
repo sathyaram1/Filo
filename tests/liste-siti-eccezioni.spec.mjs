@@ -32,7 +32,12 @@ const finestrelle = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.g
   .filter((w) => !w._filoTabs && w.isVisible() && !/^filo:/.test(w.webContents.getURL()))
   .map((w) => w.webContents.getURL()));
 
-const paginaSu = (app, url) => app.windows().find((w) => w.url() === url);
+// La Page della finestra che sta su `url`: Playwright la vede qualche istante dopo che la finestra c'è.
+async function paginaSu(app, url) {
+  let p = null;
+  await expect.poll(() => Boolean(p = app.windows().find((w) => w.url() === url)), { timeout: 8000, message: `nessuna pagina su ${url}` }).toBe(true);
+  return p;
+}
 
 test('#1277.2: una finestrella d\'accesso che il server rimbalza sul sito della lista si chiude da sola, anche dopo aver mostrato una pagina', async ({ app, shell, rete }) => {
   await lista(shell, ['blocked.test']);
