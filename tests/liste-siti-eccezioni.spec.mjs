@@ -145,7 +145,7 @@ test('#1276.1: la pubblicità consentita dal tasto destro passa su quel sito e n
   await tab.reload();
   await expect.poll(() => rete.colpi('tracker.test', '/a1.png'), { timeout: 6000 }).toBe(1);
   await apri(app, shell, altrove);
-  await expect(paginaSu(app, altrove).locator('h1')).toHaveText('ARTICOLO');
+  await expect((await paginaSu(app, altrove)).locator('h1')).toHaveText('ARTICOLO');
   await shell.waitForTimeout(500);
   expect(rete.colpi('tracker.test', '/a2.png')).toBe(0);
   // Il menu della scheda dice com'è adesso, e da Sicurezza l'eccezione si toglie.
