@@ -617,10 +617,21 @@ function inIncognito() {
 function incognitoSessions() {
   try {
     const { BrowserWindow } = require('electron');
-    return BrowserWindow.getAllWindows()
+    const aperte = BrowserWindow.getAllWindows()
       .filter((w) => w._filoIncognito && w._filoTabs && w._filoTabs.partition)
-      .map((w) => session.fromPartition(w._filoTabs.partition));
+      .map((w) => w._filoTabs.partition);
+    const siti = [...jarIncognito.values()].filter((j) => aperte.includes(j.finestra)).map((j) => j.ses);
+    return [...aperte.map((p) => session.fromPartition(p)), ...siti];
   } catch (_) { return []; }
+}
+
+// Le finestre incognito chiuse: i loro jar non li rivedrà nessuno, e la loro memoria se ne va adesso.
+function chiudiIncognito(finestra) {
+  for (const [p, j] of [...jarIncognito]) {
+    if (j.finestra !== finestra) continue;
+    jarIncognito.delete(p);
+    Promise.resolve().then(() => j.ses.clearData ? j.ses.clearData() : j.ses.clearStorageData()).catch(() => {});
+  }
 }
 
 // Un sito che entra o esce dall'elenco coi banner dimentica la risposta data: se no il banner non torna
