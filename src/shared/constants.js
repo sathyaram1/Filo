@@ -2993,6 +2993,11 @@
         // Righe scritte che non sono domini ({ riga, dopo }: dopo quanti domini validi stavano):
         // non bloccano niente, restano per tornare al loro posto con l'avviso.
         righeScartate: [],
+        // #984 — le categorie scritte a parole ({ testo, lista, attiva }, src/shared/categorieSiti.js): valgono anche a
+        // blacklist spenta, senza le eccezioni di provenienza.
+        categorie: [],
+        // #985 — un modello riconosce le pagine che nessun elenco conosce, solo con almeno una categoria accesa.
+        categoriePagine: true,
       },
       // #588 — scaricamento di un file che il sistema ESEGUE (.exe, .dmg, .sh…
       // elenco in src/shared/eseguibili.js). Un programma arriva in cartella
