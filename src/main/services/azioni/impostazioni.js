@@ -281,7 +281,9 @@ async function azioneLeggiImpostazioni(action) {
   } catch (_) {}
   let modelli = null;
   try { modelli = await modelliInUso(); } catch (_) {}
-  const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate }, modelli });
+  const r = V.righePerModello(settings, {
+    cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate }, modelli, aperti: cancelliAperti(),
+  });
   return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale } };
 }
 
