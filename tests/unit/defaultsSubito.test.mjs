@@ -51,7 +51,10 @@ test('con una copia scaduta e un rinfresco che non risolve mai, la risposta arri
     ]);
     assert.notEqual(d, 'ASPETTA', 'la pagina aspettava la rete invece di rispondere con la copia in memoria');
     assert.equal(d.providerSort, 'price');
-    assert.ok(Date.now() - t0 < 300);
+    assert.ok(Date.now() - t0 < 150);
+    // La lettura in sottofondo finisce al tetto, e la copia resta.
+    await Defaults.refreshIfStale();
+    assert.equal(Defaults.get().providerSort, 'price');
   });
 });
 
