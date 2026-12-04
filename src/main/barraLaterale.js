@@ -725,6 +725,7 @@ class BarraLaterale {
     let chiave = d.etichetta;
     // A schermo intero l'icona fa uscire: disegno e nome dall'azione dichiarata, gli stessi della pillola (#2555.6).
     if (d.uscita && nav.schermoIntero) { icona = D.VERBI[d.uscita.verbo].icona; chiave = d.uscita.etichetta; }
+    if (d.inCorso && nav.registrando) { icona = d.inCorso.icona; chiave = d.inCorso.etichetta; }
     let etichetta = I18n ? I18n.t(chiave) : id;
     const sp = dallaPagina && dallaPagina[id];
     if (sp) { icona = sp.icona; if (sp.etichetta) etichetta = sp.etichetta; }
