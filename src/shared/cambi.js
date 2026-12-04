@@ -255,6 +255,7 @@
     'security.cookies.bannerSites': { nome: 'siti dove vedi i banner dei cookie', elenco: true, livello: 2 },
     'security.cookies.loggedSites': { nome: 'siti dove hai fatto l’accesso', elenco: true, livello: 2 },
     'security.cookies.embedSites': { nome: 'contenuti incorporati con i cookie riattivati', elenco: true, livello: 2 },
+    'security.cookies.dimenticaDopoMin': { nome: 'quando Filo dimentica un sito lasciato', valore: (v) => global.SN_CONST.nomeMargineDimentica(v), livello: 1 },
     'security.riquadriRotti.modello': { nome: 'riconoscimento con un modello dei contenuti incorporati rotti', valore: ATTIVO, livello: 1 },
     'security.fingerprint.mode': { nome: 'protezione dal fingerprinting', valori: { off: 'spenta', default: 'automatica', privacy: 'privacy massima' }, livello: 2 },
     'security.adblock.enabled': { nome: 'blocco di pubblicità e tracker', valore: ATTIVO, livello: 2 },
