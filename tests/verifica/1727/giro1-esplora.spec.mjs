@@ -36,6 +36,7 @@ function pagina(srcRiquadro, srcPubblicita = '') {
   </body>`;
 }
 
+const CLIC = join(dirname(fileURLToPath(import.meta.url)), 'clic.py');
 const PUNTO_PAGINA = { x: 120, y: 28 };
 const PUNTO_RIQUADRO = { x: 120, y: 80 + 1 + 8 + 8 };
 
