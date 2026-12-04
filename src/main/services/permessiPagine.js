@@ -272,9 +272,7 @@ function seguiGesti(wc) {
       // Un invito non si carica mai (#664): la pagina resta, e il gesto che l'ha chiesto deve arrivare a chi lo porta dentro.
       if (globalThis.SN_WALLET?.isInviteDeepLink?.((e && e.url) || url)) return;
       // Il clic che fa partire la navigazione vale ancora per dove la portano will-navigate e i redirect (un «scrivici»
-      // che finisce in mailto:): qui arriva prima di loro. In una scheda nuova è il clic che l'ha aperta (#737.10).
-      // Il gesto ereditato vale per tutta la catena che parte dal clic (il documento vuoto della finestra, il rinvio da
-      // script, la posta in fondo) finché scade o la posta lo spende.
+      // che finisce in mailto:): qui arriva prima di loro. In una scheda nuova vale il clic che l'ha aperta (ereditaGesto).
       const ereditato = wc._filoGestoEreditatoAlle && Date.now() - wc._filoGestoEreditatoAlle < GESTO_MS ? wc._filoGestoEreditatoAlle : 0;
       const t = gestoSullaScheda(wc) || ereditato;
       wc._filoGestoNavigazione = t && t > (wc._filoGestoUsatoAlle || 0) ? t : 0;
