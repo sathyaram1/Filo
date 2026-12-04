@@ -537,6 +537,7 @@ function guasto() {
     clearInterval(mio.timerDisco);
     Promise.all(Object.values(mio.code)).catch(() => {}).then(() => salva(mio, { schermo: true, microfono: true, telecamera: true }))
       .then(() => { if (mio.fase === 'salvato') avvisaFilo('La registrazione si è interrotta: quello che c\'era è nei Download.'); })
+      .catch((e) => console.warn('[Filo] registrazione interrotta non salvata:', e && e.message ? e.message : e))
       .finally(() => { if (st === mio) { mio.chiusura = true; st = null; ridiciBarre(); } try { mio.win && !mio.win.isDestroyed() && mio.win.destroy(); } catch (_) {} });
     return;
   }
