@@ -52,6 +52,7 @@ const CARTELLA_DATI = {
   filo: { frase: 'le chat, l\'elenco delle richieste fatte ai modelli' },
   quarantena: { frase: 'i download' },
   adblock: { frase: 'le liste per bloccare la pubblicità' },
+  'categorie-siti': { frase: 'da GitHub scarica anche il suo elenco, una volta a settimana, e lo tiene nella sua cartella dei dati' },
   'firmatari-c2pa': { frase: 'l\'elenco dei firmatari riconosciuti delle credenziali sulle immagini' },
   'programmi-video': { frase: 'i programmi per salvare i video in streaming' },
   Dictionaries: { frase: 'i dizionari del correttore ortografico' },
