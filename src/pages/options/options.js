@@ -562,8 +562,12 @@
 
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.GET_COSTS });
-      const eur = r?.monthly?.totalEur || 0;
-      $('spentBox').textContent = `€${eur.toFixed(4)}`;
+      // Accanto al limite la spesa che il limite conta (#591.4); il totale coi crediti all'hover.
+      if (r && r.ok && Number.isFinite(Number(r.perIlLimite))) {
+        const box = $('spentBox');
+        box.textContent = `€${Number(r.perIlLimite).toFixed(4)}`;
+        box.title = I18n.t('options_spent_total', `€${(Number(r.monthly && r.monthly.totalEur) || 0).toFixed(4)}`);
+      }
     } catch (_) {}
 
     // Il valore corrente compare subito; i cataloghi completi arrivano in background.
@@ -586,22 +590,16 @@
       avvisoDi: avvisoModello,
       costoDi: costoModello,
     });
+  }
 
-    try {
-      const r = await chrome.runtime.sendMessage({ type: MSG.GET_COSTS });
-      // Accanto al limite la spesa che il limite conta (#591.4); il totale coi crediti all'hover.
-      if (r && r.ok && Number.isFinite(Number(r.perIlLimite))) {
-        const box = $('spentBox');
-        box.textContent = `€${Number(r.perIlLimite).toFixed(4)}`;
-        box.title = I18n.t('options_spent_total', `€${(Number(r.monthly && r.monthly.totalEur) || 0).toFixed(4)}`);
-      }
-    } catch (_) {}
-
-    // Il valore corrente compare subito; i cataloghi completi arrivano in background.
-    seedDatalistsFromRegistry(settings.modelRegistry || {});
-    ensureProviderModels('openrouter');
-
-    // Con la config condivisa l'effetto lo ricalcola loadDefaultModels quando il main risponde.
+  // Un'app aperta o messa in pausa mentre la pagina è aperta: la griglia si ridisegna coi valori che ha adesso, e le
+  // funzioni nascoste tengono quelli salvati (il salvataggio della pagina fonde, non le cancella).
+  async function seguiAppAperte() {
+    const prima = JSON.stringify(appAperte);
+    if ((await leggiAppAperte()) === prima) return;
+    const s = await Storage.getSettings();
+    disegnaGriglia({ ...(s.models || {}), ...ModelChain.collect(modelChains || {}) });
+    renderScelte(s.modelliScelti || {});
     renderOpenWeightsImpact();
   }
 
