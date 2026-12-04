@@ -168,7 +168,7 @@ test('#1276.1: la pubblicità consentita dal tasto destro passa su quel sito e n
 
 test('#1276.2: «Consenti sempre su questo sito» apre la finestra e lascia aprire la successiva senza avviso; tolto da Sicurezza, l\'avviso torna', async ({ app, shell, rete, avvisi, openTab }) => {
   const pop = rete.pagina('articolo.test', '/pop', '<h1>POP</h1>');
-  const su = rete.pagina('sito.test', '/', `<h1>SITO</h1><script>window.apriPop = function () { window.open('${pop}', 'p', 'width=400,height=300'); };</script>`);
+  const su = rete.pagina('sito.test', '/', `<h1>SITO</h1><script>var n = 0; window.apriPop = function () { window.open('${pop}', 'p' + (++n), 'width=400,height=300'); };</script>`);
   await apri(app, shell, su);
   const tab = await paginaSu(app, su);
   const fermati = await contaPopupFermati(app);
