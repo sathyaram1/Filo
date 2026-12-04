@@ -672,6 +672,7 @@ const API = {
   sandbox,
   rimandi,
   links,
+  cifratura,
 };
 
 globalThis.SN_SAFEBROWSE = API;
