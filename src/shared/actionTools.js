@@ -201,7 +201,7 @@
     },
     RIMUOVI_PROXY_TUTTE: {
       via: ['scheda', 'paese_via_tutte'],
-      description: 'connessione diretta per tutte.',
+      description: 'paese_via per tutte.',
       properties: {}, required: [],
     },
     REGOLA_PROXY_DOMINIO: {
