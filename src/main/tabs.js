@@ -4596,7 +4596,6 @@ class TabManager {
     pwc.on('did-navigate-in-page', mostraSito);
     installZoom(pwc);
     registraFinestraDelSito(win, this.win);
-    installaPermessi(pwc.session);
     Permessi.seguiGesti(pwc);
     MenuDiRiserva.segui(pwc);
     this._stratoNellaFinestrella(win, pwc);
