@@ -1,11 +1,12 @@
 // Un riquadro dello stesso sito toccato mentre carica eredita la finestra del documento vuoto iniziale, ed Electron lì
-// non rilancia il preload: dentro Filo non c'è (#1438, #1560.1). Al suo load chi lo ospita se ne accorge e ve lo fa
-// partire, nel mondo isolato del riquadro, con l'IPC che passa da sé. Regole: patterns/riquadri-incorporati-iframe-filo-gira-anche-li.md.
+// non rilancia il preload: dentro Filo non c'è (#1438, #1560.1). A caricamento finito il main lo dice a chi lo ospita, che
+// ve lo fa partire nel mondo isolato del riquadro, con l'IPC che passa da sé. Regole: patterns/riquadri-incorporati-iframe-filo-gira-anche-li.md.
 
 'use strict';
 
 // Il lato main sta in src/main/services/riquadriOspitati.js.
 const CANALI = Object.freeze({
+  controlla: 'filo:ospitato-controlla',
   sorgente: 'filo:ospitato-sorgente',
   invia: 'filo:ospitato-invia',
   sincrono: 'filo:ospitato-sincrono',
@@ -16,7 +17,7 @@ const CANALI = Object.freeze({
 // Dove il preload entra da sé in un riquadro: un documento a about:blank Filo non l'ha mai, e d'altra origine (data:
 // compreso) il riquadro non eredita la finestra.
 const CON_PRELOAD = /^(https?|blob):|^about:srcdoc$/i;
-const RIQUADRO = /^i?frame$/;
+const MONDO = 999;
 
 function emettitore() {
   const m = new Map();
@@ -62,36 +63,30 @@ function ipcDelRiquadro(ipcRenderer, token, clona) {
   return { ipc, ascolti };
 }
 
-// Il WebFrame del riquadro la cui finestra è `w`: lo si chiama per un istante con un nome che solo Filo conosce, e lo si
-// rimette com'era nella stessa riga di codice, prima che la pagina possa leggerlo.
-function webFrameDi(webFrame, w) {
-  let nome = '';
-  try { nome = w.name; } catch (_) { return null; }
-  const segno = `filo-ospitato-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
-  let f = null;
-  try { w.name = segno; f = webFrame.findFrameByName(segno); } catch (_) { f = null; } finally { try { w.name = nome; } catch (_) {} }
-  try { return f && f.parent && f.parent.frameToken === webFrame.frameToken ? f : null; } catch (_) { return null; }
-}
-
 function installa({ ipcRenderer, webFrame, finestra = globalThis, processo }) {
   const ospitati = new Map();
   let sorgente = null;
+  // Il riquadro si presenta da sé, dal suo mondo isolato, chiamando qui: la pagina quel mondo non lo vede.
+  const chiave = `__filoOspita${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+
   ipcRenderer.on(CANALI.arriva, (_e, token, canale, argomenti) => {
     const o = ospitati.get(token);
-    if (!o || o.doc !== o.documento()) { ospitati.delete(token); return; }
+    if (!o || o.documento() !== o.doc) { ospitati.delete(token); return; }
     const a = o.clona(argomenti);
     o.ascolti.emetti(canale, [{ sender: o.ipc, senderId: 0, ports: [] }, ...(Array.isArray(a) ? a : [])]);
   });
 
-  async function ospita(el, w, doc) {
-    const f = webFrameDi(webFrame, w);
+  async function ospita(w, token) {
+    let f = null;
+    try { f = webFrame.findFrameByToken(token); } catch (_) { f = null; }
     if (!f) return;
+    const documento = () => { try { return w.document; } catch (_) { return null; } };
+    const doc = documento();
+    if (!doc || ospitati.has(token) && ospitati.get(token).doc === doc) return;
     if (sorgente === null) sorgente = await ipcRenderer.invoke(CANALI.sorgente);
     if (typeof sorgente !== 'string' || !sorgente) return;
-    const documento = () => { try { return el.contentWindow === w ? w.document : null; } catch (_) { return null; } };
-    // Nell'attesa il riquadro può essere ripartito, o aver trovato il suo preload.
+    // Nell'attesa il riquadro può aver cambiato pagina, o il suo preload può essere arrivato.
     if (documento() !== doc || w.SN_RIQUADRI_IN_ARRIVO) return;
-    const token = f.frameToken;
     // Gli oggetti che arrivano dal main nascono qui: nel mondo del riquadro un `instanceof` deve riconoscerli.
     const clona = (v) => { try { return w.structuredClone(v); } catch (_) { return v; } };
     const { ipc, ascolti } = ipcDelRiquadro(ipcRenderer, token, clona);
@@ -107,24 +102,26 @@ function installa({ ipcRenderer, webFrame, finestra = globalThis, processo }) {
     Reflect.apply(parti, w, [richiedi, processo, w, globalThis.setImmediate, globalThis.clearImmediate]);
   }
 
-  const inCorso = new WeakSet();
-  function controlla(el) {
-    let w = null;
-    let doc = null;
-    let href = '';
-    // Arrivato, toccarlo non gli toglie più niente; d'altra origine non si apre, e lì il preload parte da sé.
-    try { w = el.contentWindow; doc = w && w.document; href = doc ? String(w.location.href) : ''; } catch (_) { return; }
-    if (!doc || !CON_PRELOAD.test(href) || inCorso.has(doc)) return;
-    try { if (w.SN_RIQUADRI_IN_ARRIVO) return; } catch (_) { return; }
-    inCorso.add(doc);
-    ospita(el, w, doc).catch((e) => console.error('[Filo CS] riquadro ospitato', e));
-  }
   try {
-    finestra.document.addEventListener('load', (e) => {
-      const el = e && e.target;
-      if (el && RIQUADRO.test(String(el.localName || ''))) controlla(el);
-    }, true);
-  } catch (_) {}
+    Object.defineProperty(finestra, chiave, {
+      value: (w, token) => {
+        if (typeof token !== 'string') return;
+        ospita(w, token).catch((e) => console.error('[Filo CS] riquadro ospitato', e));
+      },
+    });
+  } catch (_) { return; }
+
+  // Il main lo chiede per un figlio della stessa origine arrivato: lui ha il suo documento, e toccarlo non toglie niente.
+  ipcRenderer.on(CANALI.controlla, (_e, token) => {
+    let f = null;
+    try { f = webFrame.findFrameByToken(String(token)); } catch (_) { f = null; }
+    try { if (!f || !f.parent || f.parent.frameToken !== webFrame.frameToken) return; } catch (_) { return; }
+    const codice = `(function () {
+      if (globalThis.SN_RIQUADRI_IN_ARRIVO || !${CON_PRELOAD}.test(location.href)) return;
+      try { var o = parent[${JSON.stringify(chiave)}]; if (typeof o === 'function') o(window, ${JSON.stringify(String(token))}); } catch (e) {}
+    })()`;
+    try { Promise.resolve(f.executeJavaScriptInIsolatedWorld(MONDO, [{ code: codice }])).catch(() => {}); } catch (_) {}
+  });
 }
 
 module.exports = { installa, CANALI, CON_PRELOAD };
