@@ -23,6 +23,7 @@ const { installZoom, zoomDaTasto } = require('./tabs/tabZoom');
 const { installCookies } = require('./tabs/tabCookies');
 const { installRestaConnesso } = require('./tabs/tabRestaConnesso');
 const Permessi = require('./services/permessiPagine');
+const Sessioni = require('./services/sessioni');
 // Caricati qui e non alla prima vista (#2136): una valutazione dell'ispettore (le prove) entra anche a metà del codice
 // sincrono, e un modulo caricato dentro `_makeView` lì si trova ancora senza esportazioni.
 const Downloads = require('./services/downloads');
