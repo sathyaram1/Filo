@@ -2588,6 +2588,29 @@
       risk: 'Cambia l’elenco dei siti che Filo non apre. Un sito tolto si riapre da ogni strada; uno aggiunto non si apre '
         + 'più finché non scegli «Apri comunque».',
     }),
+    elenco({
+      keys: ['pubblicita_consentita', 'pubblicità consentita', 'siti dove la pubblicità passa', 'eccezioni della pubblicità',
+        'eccezioni pubblicità', 'eccezioni adblock', 'consenti la pubblicità', 'pubblicità su questo sito'],
+      percorso: 'security.adblock.eccezioni',
+      allentaSe: 'aggiungi',
+      sotto: 'pubblicita',
+      nome: 'Siti dove la pubblicità passa',
+      aiuto: 'siti dove il blocco di pubblicità e tracker non vale; gli altri restano bloccati',
+      risk: 'Cambia i siti dove Filo lascia passare pubblicità e tracker. Su un sito aggiunto annunci e script che seguono '
+        + 'cosa fai si caricano; uno tolto torna bloccato.',
+    }),
+    elenco({
+      keys: ['finestre_consentite', 'finestre consentite', 'popup consentiti', 'siti che possono aprire finestre',
+        'consenti i popup', 'consenti popup', 'popup su questo sito'],
+      percorso: 'security.popupConsentiti',
+      allentaSe: 'aggiungi',
+      sotto: 'popup',
+      nome: 'Siti che possono aprire finestre',
+      aiuto: 'siti dove il blocco dei popup non vale, anche per le loro pubblicità; sugli altri resta',
+      risk: 'Cambia i siti che possono aprire finestre da soli, comprese le loro pubblicità. Uno tolto torna a mostrare '
+        + 'l’avviso del popup bloccato.',
+    }),
+    riquadriNascostiDallaChat(),
     categorieBloccate(),
     interruttore({
       keys: ['categorie_pagine', 'riconosci le pagine delle categorie', 'riconoscimento delle pagine', 'pagine sconosciute',
