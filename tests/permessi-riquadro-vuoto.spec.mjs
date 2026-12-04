@@ -227,14 +227,17 @@ test('dalla finestra Picture-in-Picture di documento lo schermo alla vecchia por
   test.setTimeout(120_000);
   const p = await apri();
   await p.locator('#nota').fill('appunti da non perdere');
-  const pip = 'await documentPictureInPicture.requestWindow({ width: 200, height: 200 })';
+  // Sullo schermo virtuale del contenitore la finestra a volte non si apre affatto: lì la prova non può dire niente.
+  const pip = `await documentPictureInPicture.requestWindow({ width: 200, height: 200 }); m('finestra')`;
   for (const [chiamata, codice] of Object.entries(CHIAMATE)) {
     esiti.length = 0;
     await alClicDalMain(`const w = ${pip}; const c = ${VINCOLI['solo-audio']};
       try { const s = await ${codice}; return s.getTracks().length; } finally { w.close(); }`);
-    if (process.env.SONDA) { await new Promise((r) => setTimeout(r, 3000)); console.log('DBG', chiamata, JSON.stringify(esiti), await nellaPagina('location.href').catch((e) => String(e)), await app.evaluate(({ webContents }) => webContents.getAllWebContents().map((w) => w.getURL().slice(0, 60)).join(' | '))); }
+    const aperta = await expect.poll(() => esiti.includes('finestra'), { timeout: 8_000 }).toBe(true).then(() => true, () => false);
+    test.skip(!aperta && chiamata === Object.keys(CHIAMATE)[0], 'la finestra Picture-in-Picture non si è aperta: qui non si prova');
+    expect(aperta, `${chiamata}: la finestra Picture-in-Picture si è aperta`).toBe(true);
     await scegliLoSchermo(chiamata);
-    await expect.poll(() => esiti.slice(), { timeout: 10_000, message: chiamata }).toEqual(['NotAllowedError']);
+    await expect.poll(() => esiti.filter((x) => x !== 'finestra'), { timeout: 10_000, message: chiamata }).toEqual(['NotAllowedError']);
   }
   await new Promise((r) => setTimeout(r, 1500));
   expect(await nellaPagina('document.querySelector("#nota").value'), 'la scheda è ancora il sito, col testo scritto').toBe('appunti da non perdere');
