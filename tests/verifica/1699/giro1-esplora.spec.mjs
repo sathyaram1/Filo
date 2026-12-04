@@ -314,13 +314,24 @@ for (const strato of [false, true]) {
       test.setTimeout(60_000);
       const page = await testServer.openReady(openTab, SITO_TESTO);
       await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
-      let menu = await menuSulTesto(page);
+      // Condividi portata dalla barra nella fila della pagina: lì è un'icona del catalogo, e uno spostamento si conta.
+      await app.evaluate(async () => globalThis.SN_LAYOUT_ICONE.posa({ id: 'share', target: 'fila:pagina', beforeId: 'pagina:help' }));
+      await app.evaluate(async () => globalThis.SN_LAYOUT_ICONE.posa({ id: 'qrCode', target: 'fila:pagina', beforeId: 'pagina:help' }));
+      const menuSullaPagina = async () => {
+        await page.locator('#vuoto').click({ button: 'right' });
+        const m = menuDi(page);
+        await expect(m.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
+        return m;
+      };
+      let menu = await menuSullaPagina();
       const ordine = await fila(menu);
-      expect(ordine.length).toBeGreaterThan(2);
-      const sup = strato ? (await (async () => { const p = page.context().pages().find((x) => x.url().startsWith('filo://menu/')); return p; })()) : page;
+      expect(ordine).toEqual(['share', 'qrCode', 'pagina:help']);
+      const sup = strato ? page.context().pages().find((x) => x.url().startsWith('filo://menu/')) : page;
       const mouse = sup.mouse;
+      await pausa(500);
       const s0 = await spostate(app); const p0 = await menuTr(app, 'posato'); const a0 = await menuTr(app, 'annullato');
-      const id = ordine[1];
+      const azioni0 = await app.evaluate(async () => { await globalThis.SN_REGISTRO_CAMBI.attesa(); return globalThis.SN_REGISTRO_CAMBI.lista().length; });
+      const id = ordine[0];
       const b = await fermo(menu.locator(`.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="${id}"]`));
       await mouse.move(b.x + b.width / 2, b.y + b.height / 2);
       await mouse.down();
