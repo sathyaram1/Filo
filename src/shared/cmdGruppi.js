@@ -675,6 +675,9 @@
       }
       return det;
     }
+    const istruzioni = seq ? null : istruzioniConTubi(trimmed, c);
+    if (istruzioni) return istruzioni.map((p) => classificaPiatta(p, c)).reduce(peggiore);
+
     // Pipeline di sole letture → 1: incanalare una lettura in un'altra non produce niente in
     // più. Basta un segmento non riconosciuto, o uno scriptblock che invochi, e si torna a 3.
     const pipe = splitSafePipeline(trimmed);
