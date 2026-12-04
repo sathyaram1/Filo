@@ -386,7 +386,7 @@
   });
   api.on('registra:stato', (d) => {
     stato = { ...stato, ...(d || {}) };
-    if (vista === 'pillola') { tracce($('tracce-pillola')); aggiornaAvviso(); }
+    if (vista === 'pillola') { tracce($('tracce-pillola'), { corte: true }); aggiornaAvviso(); }
   });
   api.on('registra:ferma', (d) => {
     if (d && d.salvaEChiudi) {
