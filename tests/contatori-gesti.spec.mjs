@@ -336,12 +336,15 @@ test('un’icona del tasto destro rilasciata al suo posto è un trascinamento an
   expect(await spostate()).toBe(0);
   expect(await conto(app, 'trascinamento', 'icona_menu', 'riga_menu|posato')).toBe(0);
 
-  // Oltre l'icona accanto: la riga cambia, ed è uno spostamento posato.
-  const b = await icone().nth(1).boundingBox();
+  // Dietro l'ultima icona del «+»: la riga cambia, ed è uno spostamento posato.
+  await menuDi(page).piu.click();
+  const ultima = icone().last();
+  await expect(ultima).toBeVisible({ timeout: 8_000 });
+  const b = await ultima.boundingBox();
   await trascina({ x: b.x + b.width - 3, y: b.y + b.height / 2 });
   await expect.poll(riga, { timeout: 8_000 }).not.toBe(prima);
   await expect.poll(async () => (await gesti(app)).trascinamento?.icona_menu, { timeout: 8_000 })
-    .toEqual({ 'nessuna|annullato': 1, 'riga_menu|posato': 1 });
+    .toEqual({ 'nessuna|annullato': 1, 'altro_menu|posato': 1 });
   expect(await spostate()).toBe(1);
 });
 
