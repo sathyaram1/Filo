@@ -160,7 +160,7 @@
   }
 
   // Le funzioni di un'app nascosta a chi usa Filo. `aperte` è { mazzi: bool, … }; senza, vale SN_APP_APERTE, che
-  // riempiono il main (inPausa.js) e la pagina Modelli (IN_PAUSA_STATO). Un cancello non ancora letto non nasconde niente.
+  // riempiono il main (inPausa.js) e la pagina Modelli (IN_PAUSA_STATO). Nasconde solo un `false` detto.
   function funzioniNascoste(aperte) {
     let a = aperte;
     if (a === undefined) {
