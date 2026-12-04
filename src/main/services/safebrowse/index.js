@@ -309,6 +309,19 @@ async function lookupAge(reg, norm, ctOk, ctx) {
   ageCache.set(reg, null, transient ? AGE_RETRY_MS : AGE_UNKNOWN_MS);
 }
 
+// L'unica regola su quando il nome del sito esce verso i registri dell'età: la usano la verifica della pagina e quella
+// dopo il clic. La promessa dell'età, o null se non si chiede (nota, non ricavabile, registri spenti).
+function chiediEta(norm, url, ctx, onParte = () => {}) {
+  if (norm.single || norm.suffixOnly || isHomeNetwork(norm) || ageUnknowable(norm, url)) return null;
+  const reg = norm.registrable;
+  if (ageCache.get(reg) !== undefined) return null;
+  const ctOk = !certCache.get(norm.host);
+  if (!providers.rdap) contaSpento('rdap', reg, ctx);
+  if (!providers.ct && ctOk) contaSpento('ct', reg, ctx);
+  if (!providers.rdap && !providers.ct) return null;
+  return once('age:' + reg, () => { onParte(); return lookupAge(reg, norm, ctOk, ctx); });
+}
+
 // Assembla i dati di rete già noti (da cache) per il dominio.
 function assembleCached(norm, url) {
   if (!norm || !norm.registrable) return {};
