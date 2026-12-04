@@ -36,70 +36,11 @@ const comandiInCorso = new Map(); // webContents.id → chiude la carta del coma
 const comandiDaConfermare = new Map(); // gettone → { chi, comando, scade }: il sì della persona a un comando scritto a mano (#892.1)
 const CONFERMA_COMANDO_MS = 10 * 60 * 1000;
 
-// La finestra di Filo di cui `wc` è la barra, o null. Essere il frame principale di una
-// finestra non basta: un popup di accesso è una finestra vera con dentro un sito (#589.3).
-function finestraDellaBarra(wc) {
-  if (!wc) return null;
-  for (const w of BrowserWindow.getAllWindows()) {
-    if (w._filoTabs && (w.webContents === wc || w._filoShell?.webContents === wc)) return w;
-  }
-  return null;
-}
-
-function senderInfo(event) {
-  // Lo strato dei riquadri sopra un sito (#1509.1) parla come la pagina sotto, col suo frame principale: niente di più di
-  // quello che potrebbe chiedere il suo content script.
-  const sotto = require('./stratoDeiRiquadri').paginaDelloStrato(event.sender);
-  if (sotto) return { ...senderInfo({ sender: sotto.wc, senderFrame: sotto.wc.mainFrame }), strato: event.sender };
-  const wc = event.sender;
-  // `fromWebContents` torna null per le WebContentsView figlie: senza il giro su tutte le
-  // finestre `tab` resta null e le voci del menu che leggono il suo id non fanno niente.
-  let win = BrowserWindow.fromWebContents(wc);
-  let tab = null;
-  if (win?._filoTabs) {
-    tab = win._filoTabs.tabs.find((t) => t.view.webContents === wc);
-  }
-  if (!tab) {
-    for (const w of BrowserWindow.getAllWindows()) {
-      const t = w._filoTabs?.tabs?.find((tt) => tt.view.webContents === wc);
-      if (t) { tab = t; win = w; break; }
-    }
-  }
-  // Una pagina pronta per la scheda nuova (#1128, #1129) parla già come la scheda che diventerà, nella sua finestra:
-  // senza, in incognito leggerebbe e scriverebbe il disco, e nessuno saprebbe che non è davanti agli occhi.
-  let riserva = false;
-  for (const w of tab ? [] : BrowserWindow.getAllWindows()) {
-    const r = riserveDi(w._filoTabs).find((x) => x.possiede(wc));
-    if (r) { tab = { id: r.id, url: wc.getURL(), title: '' }; win = w; riserva = true; break; }
-  }
-  const isShell = Boolean(finestraDellaBarra(wc));
-  return {
-    riserva,
-    tab: tab ? { id: tab.id, url: tab.url, title: tab.title, openedAt: tab.openedAt || null, paginaDal: tab.paginaDal || null, paginaIgnota: tab.paginaIgnota === true } : null,
-    url: wc.getURL(),
-    isShell,
-    interna: vistaInterna({ isShell, riserva, tab, segnata: wc._filoVistaInterna === true }),
-    // Riferimento alla finestra proprietaria (in-process: l'handler è chiamato
-    // direttamente, non oltre il confine IPC) + flag incognito, così i servizi
-    // aprono i tab nella finestra giusta e l'IPC instrada lo storage in RAM.
-    win: win || null,
-    isIncognito: !!win?._filoIncognito,
-    wc,
-    // #405 — il frame ESATTO: con i content script attivi anche nei riquadri
-    // incorporati, "la scheda" non basta a sapere a chi rispondere.
-    frame: event.senderFrame || null,
-  };
-}
-
-// La partizione della finestra in incognito a cui appartiene la pagina, '' se è di una normale. Un popup di
-// accesso aperto da una sua scheda non sta in nessuna finestra di Filo: lo riconosce la sessione, che è solo sua.
-function ambitoIncognitoDi(info) {
-  const tieneLaPartizione = (w) => !!(w && w._filoIncognito && w._filoTabs && w._filoTabs.partition);
-  if (tieneLaPartizione(info.win)) return info.win._filoTabs.partition;
-  const ses = info.wc && info.wc.session;
-  const w = ses ? BrowserWindow.getAllWindows().find((x) => tieneLaPartizione(x) && session.fromPartition(x._filoTabs.partition) === ses) : null;
-  return w ? w._filoTabs.partition : '';
-}
+// Finestra e ambito di chi parla: src/main/mittente.js.
+const Mittente = require('./mittente');
+const senderInfo = (event) => Mittente.senderInfo(event);
+const finestraDellaBarra = (wc) => Mittente.finestraDellaBarra(wc);
+const ambitoIncognitoDi = (info) => Mittente.ambitoIncognitoDi(info);
 
 // La pagina che ha chiesto, come la nomina il registro dei cambi (src/shared/cambi.js, DOVE).
 function provenienzaDi(info) {
