@@ -25,7 +25,15 @@ async function scarica() {
   if (liste[0].status !== 'fulfilled') throw liste[0].reason;
   const voci = liste.flatMap((l) => (l.status === 'fulfilled' ? l.value : []));
   try { globalThis.SN_CONST.registraCatalogoPesi(voci); } catch (_) {}
-  return { listino: S.listinoDaCatalogo(voci), finestre: finestreDaCatalogo(voci) };
+  return { listino: S.listinoDaCatalogo(voci), finestre: finestreDaCatalogo(voci), pesi: pesiDaCatalogo(voci) };
+}
+
+// Le voci a pesi aperti del catalogo, nella forma di registraCatalogoPesi: le pagine giudicano la regola dei crediti
+// come il main (#830.3).
+function pesiDaCatalogo(voci) {
+  return (Array.isArray(voci) ? voci : [])
+    .filter((m) => m && typeof m.id === 'string' && typeof m.hugging_face_id === 'string' && m.hugging_face_id.trim())
+    .map((m) => ({ id: m.id, hugging_face_id: m.hugging_face_id }));
 }
 
 // La finestra di ogni modello (token in entrata e in uscita insieme), dallo stesso catalogo: misura le riletture
