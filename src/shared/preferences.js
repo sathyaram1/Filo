@@ -1635,9 +1635,9 @@
       costo: 1,
       keys: ['velocita_voce', 'velocità voce', 'velocita voce', 'velocità lettura', 'velocita lettura', 'ttsrate'],
       build(v) {
-        let n = parseItalianNumber(v);
+        const n = fattoreDetto(v);
         if (!Number.isFinite(n)) return null;
-        n = Math.max(0.5, Math.min(2, n));
+        if (n < 0.5 || n > 2) return { rifiuto: `la velocità della lettura va da 0,5 a 2 (dal 50% al 200%), e ${decimali(n)} è fuori` };
         return { partial: { tts: { rate: n } }, label: `Velocità lettura → ${decimali(n)}×` };
       },
     },
