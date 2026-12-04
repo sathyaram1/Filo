@@ -37,9 +37,8 @@ async function modelloPagine(app, bloccati, ms = 0) {
 
 // Ogni webContents che ha mai mostrato una pagina di `host`, da adesso: «mai visibile» si guarda qui.
 async function seguiHost(app, host) {
-  await app.evaluate((_e, h) => {
+  await app.evaluate(({ webContents }, h) => {
     globalThis.__catViste = [];
-    const { webContents } = require('electron');
     clearInterval(globalThis.__catTimer);
     globalThis.__catTimer = setInterval(() => {
       for (const wc of webContents.getAllWebContents()) {
