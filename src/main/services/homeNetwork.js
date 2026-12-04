@@ -5,6 +5,7 @@
 'use strict';
 
 require('../../shared/urlNav.js');
+const Cifratura = require('./safebrowse/cifratura');
 
 const RESOLVE_TIMEOUT_MS = 3000;
 
