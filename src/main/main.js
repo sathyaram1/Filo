@@ -541,7 +541,9 @@ function filoSulDisco() {
   if (!F || typeof F.quandoFermo !== 'function') return Promise.resolve();
   let timer;
   const tetto = new Promise((r) => { timer = setTimeout(() => { console.warn(`[Filo] uscita: il filo non ha finito di scrivere in ${TETTO_FILO_MS} ms`); r(); }, TETTO_FILO_MS); });
-  return Promise.race([F.quandoFermo().catch(() => {}), tetto]).finally(() => clearTimeout(timer));
+  // Un giro dopo: la visita entra nella coda del filo da un .then, e quandoFermo deve mettersi dietro di lei.
+  const fermo = Promise.resolve().then(() => F.quandoFermo()).catch(() => {});
+  return Promise.race([fermo, tetto]).finally(() => clearTimeout(timer));
 }
 app.on('before-quit', (e) => {
   if (congedoUscitaFatto) return;
