@@ -155,6 +155,8 @@
         'sec-siteblock': 'security.siteBlock.enabled',
         'sec-siteblock-lists': 'security.siteBlock.useAdblockLists',
         'sec-siteblock-blacklist': 'security.siteBlock.blacklist',
+        'sec-cat-input': 'security.siteBlock.categorie',
+        'sec-cat-pagine': 'security.siteBlock.categoriePagine',
         'sec-dl-exe': 'security.downloads.confirmExecutables',
         'sec-dl-trusted': 'security.downloads.trustedSites',
         'sec-safebrowse': 'security.safeBrowse.enabled',
