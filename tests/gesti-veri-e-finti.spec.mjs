@@ -201,6 +201,17 @@ test('#737.10 — un «scrivici» che apre una scheda nuova e passa da un indiri
   await app.evaluate(({ shell }) => { globalThis.__esterni = []; shell.openExternal = async (u) => { globalThis.__esterni.push(u); }; });
   const ponte = testServer.html('<title>ponte</title><script>setTimeout(function(){location.href="mailto:scrivici@esempio.it"},200)</script>');
   const page = await testServer.openReady(openTab, `<a id="s" href="${ponte}" target="_blank" style="font-size:40px">scrivici</a>`);
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    globalThis.__dbg = [];
+    const o = tm._esternoDallaPagina.bind(tm);
+    tm._esternoDallaPagina = (wc, id, url, ref, opz) => { globalThis.__dbg.push({ url, opz, nav: wc._filoGestoNavigazione, ered: wc._filoGestoEreditatoAlle, usato: wc._filoGestoUsatoAlle, ora: Date.now() }); return o(wc, id, url, ref, opz); };
+    for (const t of tm.tabs) {}
+    const oo = tm.openTab.bind(tm);
+    tm.openTab = (u, op) => { globalThis.__dbg.push({ openTab: u, daGesto: op && op.daGesto, adotta: !!(op && op.adotta) }); const id = oo(u, op); const t = tm.tabs.find((x) => x.id === id); if (t) { const wc = t.view.webContents; wc.on('did-start-navigation', (e) => globalThis.__dbg.push({ dsn: e.url, ered: wc._filoGestoEreditatoAlle, nav: wc._filoGestoNavigazione })); globalThis.__dbg.push({ dopoOpen: wc._filoGestoEreditatoAlle, url: wc.getURL() }); } return id; };
+  });
   await page.locator('#s').click();
+  await page.waitForTimeout(2000);
+  console.log('DEBUG', JSON.stringify(await app.evaluate(() => globalThis.__dbg)));
   await expect.poll(() => app.evaluate(() => globalThis.__esterni), { timeout: 8000 }).toEqual(['mailto:scrivici@esempio.it']);
 });
