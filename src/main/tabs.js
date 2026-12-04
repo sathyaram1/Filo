@@ -2444,6 +2444,7 @@ class TabManager {
     // Il «Riapri» dell'avviso le riporta dalla voce della pila, come Ctrl/Cmd+Shift+T: cronologia, zoom, e niente
     // doppione da una riapertura dopo. `riserva` per quelle che la pila non tiene (una home vuota).
     const riapribili = [];
+    this._segnaGruppo(toArchive.map((x) => x.tab));
     for (const { tab, reason } of toArchive) {
       ContatoriFinestra.misura('chiusa', tab, via, { incognito: this.incognito });
       // Prima della voce: una scheda che Filo seguiva diventa un passaggio, e non si riapre.
