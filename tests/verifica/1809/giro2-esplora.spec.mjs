@@ -36,7 +36,7 @@ async function servi(app, pagine, { eta = {}, ritardo = 0, llm = null, partizion
       ses.protocol.handle(s, risposta);
     }
     globalThis.SN_SAFEBROWSE.setProviders({
-      gsb: async (url) => { try { return globalThis.__gsb.has(new URL(url).hostname) ? { threat: 'MALWARE' } : null; } catch (_) { return null; } },
+      gsb: async (url) => { try { return { listed: globalThis.__gsb.has(new URL(String(url && (url.url || url))).hostname), category: 'malware' }; } catch (_) { return { listed: false }; } },
       ct: null, sandbox: null,
       rdap: async (reg) => {
         globalThis.__sbEta.push(reg);
