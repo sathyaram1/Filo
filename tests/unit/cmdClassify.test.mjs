@@ -1497,6 +1497,8 @@ test('#1314 SICUREZZA — una variabile vale il suo valore: il perimetro lo vede
   ]) {
     assert.ok(det(cmd).level >= 2, `${JSON.stringify(cmd)}: ${JSON.stringify(det(cmd))}`);
   }
+  // Un elenco solo di quei parametri: anche accorciati riscrivono un'automatica, che la riga non si legge più.
+  for (const cmd of ['gci x -pip _ | gc', 'gci x -pipelinevariable _ | gc', 'gci x -pi:home; gc $home\\a']) assert.equal(det(cmd).level, 3, cmd);
   // Una variabile segreta resta tale anche passando da un'altra.
   assert.equal(det('$x = $env:API_TOKEN; Write-Output $x').level, 2);
   assert.equal(det('"Token: $env:API_TOKEN"').level, 2);
