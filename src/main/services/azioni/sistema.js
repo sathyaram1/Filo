@@ -173,5 +173,6 @@ module.exports = {
   WIFI: azioneVolumeBluetoothWifi,
   ORDINA_DESKTOP: azioneOrdinaDesktop,
   BLOCCA_PC: azioneBloccaPc,
+  REGISTRA_SCHERMO: azioneRegistraSchermo,
   COMANDO_FINESTRA: azioneComandoFinestra,
 };
