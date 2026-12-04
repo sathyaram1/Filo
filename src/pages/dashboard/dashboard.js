@@ -2095,6 +2095,7 @@
   function chiudiTurnoFermato(r, { entry, host, nota, parziale }, { pending, shown, chat = '' }) {
     const azioni = Array.isArray(r?.actions) ? r.actions : [];
     entry.actions = azioni;
+    if (Array.isArray(r?.linkDaConfermare) && r.linkDaConfermare.length) entry.linkDaConfermare = r.linkDaConfermare;
     // La risposta era già finita quando è arrivato lo stop: c'è, e lo schermo non dice il contrario.
     if (r?.ok && !r.stopped && String(r.text || '').trim()) {
       entry.text = r.text;
