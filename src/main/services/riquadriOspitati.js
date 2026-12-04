@@ -83,6 +83,8 @@ function riquadroDi(webFrameMain, e, token) {
     ospiti.set(k, su);
     segui(e.sender);
     try { e.sender._filoRiquadriOspitati.add(k); } catch (_) {}
+    // I suoi riquadri finiti prima che Filo ci fosse: il loro arrivo non l'ha sentito nessuno.
+    setImmediate(() => { try { for (const c of f.frames) if (daControllare(c)) controlla(c); } catch (_) {} });
   }
   return f;
 }
