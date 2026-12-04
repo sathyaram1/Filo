@@ -589,86 +589,48 @@ async function embedTexts(texts, settingsIn) {
   return { vectors: r.vectors || [], model: a.model };
 }
 
-// Indicizza le schede senza un vettore del modello in uso: tutte, a blocchi, più blocchi insieme, una corsa alla volta
-// (chi arriva mentre gira aspetta la stessa). Un vettore salvato resta finché resta la scheda: si paga una volta per modello.
-const REINDEX_BLOCCO = 50;
-const REINDEX_IN_PARALLELO = 4;
-let reindexInCorso = null;
-function reindexArchivedEmbeddings(settings, items) {
-  if (reindexInCorso) return reindexInCorso;
-  if (!items.length) return Promise.resolve();
-  reindexInCorso = (async () => {
-    const blocchi = [];
-    for (let i = 0; i < items.length; i += REINDEX_BLOCCO) blocchi.push(items.slice(i, i + REINDEX_BLOCCO));
-    let prossimo = 0;
-    let fermo = false;
-    const lavora = async () => {
-      while (!fermo && prossimo < blocchi.length) {
-        const batch = blocchi[prossimo++];
-        const texts = batch.map((it) =>
-          `${it.title || ''}\n${it.summary || it.snippet || ''}`.replace(/\s+/g, ' ').trim().slice(0, 4000));
-        let emb = null;
-        try { emb = await embedTexts(texts, settings); } catch (e) {
-          console.warn('[SN] reindicizzazione archivio fallita:', e.message || e);
-        }
-        if (!emb) { fermo = true; return; }
-        for (let k = 0; k < batch.length; k++) {
-          const v = emb.vectors[k];
-          if (v && v.length) {
-            await ArchivedTabs.update(batch[k].id, { embedding: quantizeEmbedding(v), embedModel: emb.model });
-          }
-        }
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(REINDEX_IN_PARALLELO, blocchi.length) }, lavora));
-  })().finally(() => { reindexInCorso = null; });
-  return reindexInCorso;
-}
-
-const conVettoreDi = (it, modello) => Array.isArray(it.embedding) && it.embedding.length && it.embedModel === modello;
-
-// Chi resta qui (restaQui) non va al modello: vale solo per testo.
-function daIndicizzare(items, modello, fuori) {
-  return items.filter((it) => !conVettoreDi(it, modello) && (it.title || it.summary || it.snippet) && !restaQui(it, fuori));
-}
-
 // Le schede senza un vettore del modello in uso si indicizzano in sottofondo quando entrano in archivio (da qualunque
-// strada), all'avvio e a ogni cambio di modello: la prima ricerca trova l'indice già fatto invece di aspettarlo (#825).
-// Una scheda appena chiusa il vettore lo riceve dal suo arricchimento: finché è in corso l'indice non la paga due volte.
-let indiceTimer = null;
-let indiceModello = null;
+// strada), all'avvio e a ogni cambio di configurazione; dopo un errore l'indice riprova da sé (#825.4). La regola sta
+// in indiceArchivio.js. Una scheda appena chiusa il vettore lo riceve dal suo arricchimento: l'indice non la paga due volte.
 const inArricchimento = new Set();
-function programmaIndiceArchivio(ritardo) {
-  if (Disco.inIncognito()) return;
-  clearTimeout(indiceTimer);
-  indiceTimer = setTimeout(() => { indiceTimer = null; indicizzaArchivio().catch(() => {}); }, ritardo);
-  indiceTimer.unref?.();
-}
-
-async function indicizzaArchivio() {
-  // Una corsa già in giro può essere del modello di prima: finita quella, si guarda una volta ancora.
-  for (let giro = 0; giro < 2; giro++) {
-    const settings = await getEffectiveSettings();
-    const a = embedAttempt(settings);
-    indiceModello = a ? a.model : null;
-    if (!a || !riassuntoAcceso(settings)) return;
-    const fuori = await filtroDelicate(settings);
-    const stale = daIndicizzare(await ArchivedTabs.list(), a.model, fuori).filter((it) => !inArricchimento.has(it.id));
-    if (!stale.length) return;
-    const unaNuova = !reindexInCorso;
-    await reindexArchivedEmbeddings(settings, stale);
-    if (unaNuova) return;
-  }
-}
+const AVVISI_INDICE = {
+  modello: 'Il modello che indicizza le schede chiuse non esiste più: sceglierne un altro in Preferenze, fra i modelli. Intanto le schede chiuse si cercano per parole.',
+  rifiuto: 'Il servizio dei modelli ha rifiutato l\'indice delle schede chiuse: le schede chiuse si cercano per parole. Riprovo quando cambi i modelli o le chiavi.',
+};
+const Indice = require('./indiceArchivio').creaIndice({
+  lista: () => ArchivedTabs.list(),
+  aggiorna: (id, patch) => ArchivedTabs.update(id, patch),
+  impostazioni: () => getEffectiveSettings(),
+  tentativo: (settings) => embedAttempt(settings),
+  acceso: (settings) => riassuntoAcceso(settings),
+  filtro: (settings) => filtroDelicate(settings),
+  restaQui,
+  embed: (texts, settings) => embedTexts(texts, settings),
+  quantizza: (v) => quantizeEmbedding(v),
+  coda: globalThis.SN_CODA_ADATTIVA,
+  inArricchimento,
+  incognito: () => Disco.inIncognito(),
+  crediti: (err) => Boolean(globalThis.SN_WALLET && globalThis.SN_WALLET.isOutOfCredits(err)),
+  reteGiu: (err) => Boolean(globalThis.SN_WALLET && typeof globalThis.SN_WALLET.isNetworkError === 'function' && globalThis.SN_WALLET.isNetworkError(err)),
+  // Crediti finiti: l'avviso di sempre. Limite di spesa: l'ha scelto l'utente, e lo dice già chi lo fa rispettare.
+  avvisa: (motivo, err) => {
+    console.warn('[SN] indice delle schede chiuse fermo:', motivo, (err && err.message) || err);
+    if (motivo === 'crediti') { globalThis.SN_WALLET_MAIN?.outOfCreditsNotice(err); return; }
+    if (AVVISI_INDICE[motivo]) broadcastToTabs({ type: MSG.SHOW_TOAST, text: AVVISI_INDICE[motivo], duration: 8000 });
+  },
+});
+const reindexArchivedEmbeddings = (settings, items) => Indice.reindex(settings, items);
+const conVettoreDi = Indice.conVettoreDi;
+// Chi resta qui (restaQui) non va al modello: vale solo per testo.
+const daIndicizzare = Indice.daIndicizzare;
+const programmaIndiceArchivio = (ritardo) => Indice.programma(ritardo);
 
 try {
   chrome.storage.onChanged.addListener((changes) => {
-    if (!changes || !changes.settings) return;
-    getEffectiveSettings().then((s) => {
-      const a = embedAttempt(s);
-      if (a && a.model !== indiceModello) programmaIndiceArchivio(2000);
-    }).catch(() => {});
+    if (changes && changes.settings) Indice.cambioConfigurazione().catch(() => {});
   });
+  // I modelli predefiniti arrivano dal server: all'avvio (anche tardi, con la rete lenta), all'accesso, dalle Opzioni.
+  require('./defaultsStore').onChanged(() => { Indice.cambioConfigurazione().catch(() => {}); });
   programmaIndiceArchivio(10_000);
   ArchivedTabs.suEntrate(() => programmaIndiceArchivio(2000));
 } catch (_) {}
