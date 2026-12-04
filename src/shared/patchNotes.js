@@ -36,6 +36,7 @@
         { testo: 'Avvisi sui siti più precisi: niente falsi «Dati in chiaro» o «programma travestito», e un file travestito da un sito appena nato chiede «confermo».', segnalazione: [814, 1308] },
         { testo: 'Tasto destro, Alt+E e traduzione funzionano anche nei riquadri che una pagina tocca mentre caricano, e una finestra Picture-in-Picture aperta da un sito non può più far chiudere la scheda.', segnalazione: [1438, 1560, 1057] },
         { testo: 'Spiega e Traduci agiscono sempre sul testo che hai appena scelto, anche se passi in fretta fra la pagina e un riquadro incorporato o se una pubblicità finge di essere toccata. Il «Salta» di Filo nei video incorporati non manda più il sito a schermo intero, chi lavora solo dentro un riquadro non si vede archiviare le schede per inattività, e un collegamento aperto in una scheda nuova arriva alla posta o all\'invito anche se passa da un indirizzo intermedio.', segnalazione: [592, 775, 1278, 1618] },
+        { testo: 'Una scheda chiusa si ritrova sempre cercando una parola del suo testo, anche se l\'hai chiusa appena aperta. La ricerca per significato fra le schede chiuse si rimette in pari da sola dopo un errore, e puoi chiedere a Filo di cancellare le schede chiuse ieri o in un giorno preciso. La home resta svelta anche con migliaia di pagine.', segnalazione: [1216, 1095, 825] },
       ],
     },
     {
