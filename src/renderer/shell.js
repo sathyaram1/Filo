@@ -476,6 +476,11 @@
     accountBtn.addEventListener('click', async () => {
       // Un accesso che aspetta il browser non spegne il menu (#678.6): lo dice, e si riapre o si lascia stare.
       if (authBusy) {
+        // La scheda di Google torna davanti prima del menu, che il fuoco ridato alla finestra chiuderebbe (#1281).
+        const ancoraAttesa = ancoraMenu;
+        try { await api.message({ type: 'auth_signin_torna' }); } catch (_) {}
+        ancoraMenu = ancoraAttesa;
+        if (!authBusy) return;
         showNativeMenu(accountBtn, [
           { label: 'Completa l\'accesso nella pagina di Google', disabled: true },
           { label: 'Torna all\'accesso', icon: 'user', action: 'auth-signin' },
