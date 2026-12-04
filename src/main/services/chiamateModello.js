@@ -190,8 +190,9 @@ async function buildMessages(action, payload, { sender = null } = {}) {
     if (origine) parts.push({ type: 'text', text: origine });
     if (payload.screenshot) parts.push({ type: 'image_url', image_url: { url: payload.screenshot } });
     else if (Foto.perche(payload.fotoMancante)) parts.push({ type: 'text', text: PROMPTS.fotoMancanteAiuto(Foto.perche(payload.fotoMancante)) });
-    const userMsg = parts.length === 1 && parts[0].type === 'text'
-      ? { role: 'user', content: parts[0].text }
+    // Senza immagini il messaggio resta un testo solo: un modello che non legge le parti non lo rifiuta.
+    const userMsg = parts.every((p) => p.type === 'text')
+      ? { role: 'user', content: parts.map((p) => p.text).join('\n\n') }
       : { role: 'user', content: parts };
     return [sys, ...await storiaAiutoConLetture(payload.history, sender), userMsg];
   }
