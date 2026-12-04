@@ -158,8 +158,11 @@ function misure(vista, w, h) {
   return { x, y, width: larga, height: alta };
 }
 
+let seguitaUscita = false;
 function creaFinestra() {
-  const { BrowserWindow } = electron();
+  const { BrowserWindow, app } = electron();
+  // Uscire da Filo non si ferma sulla finestra: i pezzi già scritti li salva recupera() alla riapertura.
+  if (!seguitaUscita) { seguitaUscita = true; app.on('before-quit', () => { if (st) st.chiusura = true; }); }
   const win = new BrowserWindow({
     width: 760, height: 520, show: false, frame: false, transparent: true, resizable: false, maximizable: false,
     minimizable: false, fullscreenable: false, skipTaskbar: false, hasShadow: false, title: 'Registrazione',
