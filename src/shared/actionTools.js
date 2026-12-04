@@ -42,11 +42,6 @@
       description: 'com\'è impostato Filo: chiavi e valori ammessi, permessi dei siti, token dell\'aspetto. Prima di dire com\'è impostato qualcosa o di un cambio relativo.',
       properties: { cerca: S() }, required: [],
     },
-    LEGGI_MODELLI: {
-      via: ['impostazioni', 'modelli'], risultato: true,
-      description: 'i modelli che si possono usare adesso: chi li serve, ragionamento, prezzo, misure; con funzione anche il suo modello attuale e il costo di un uso. Prima di proporre un modello («uno più veloce»).',
-      properties: { funzione: S() }, required: [],
-    },
     IMPOSTA_PREFERENZA: {
       via: ['impostazioni', 'imposta'],
       // I valori ammessi delle chiavi frequenti escono dal loro setter, come le voci di leggi: una copia a mano aveva già
