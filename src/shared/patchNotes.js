@@ -31,6 +31,7 @@
         { testo: 'Anche dopo aver chiuso e riaperto Filo, Ctrl+Shift+T ti ridà la scheda che hai perso, non una che è già tornata. Le schede chiuse tutte insieme tornano nel loro ordine.', segnalazione: 1476 },
         { testo: 'La password che scrivi attaccata ad altro testo, come «wifi:…», o spezzata dagli spazi, e un codice scritto a gruppi, restano tuoi anche dopo aver chiuso e riaperto Filo, e così quella scritta un attimo prima di chiuderlo: se il sito te la rimostra come «Password: …», Filo non la tiene fra i segreti letti dalla pagina.', segnalazione: 810 },
         { testo: 'Con le animazioni tolte, nelle Preferenze o nel sistema, la rotella della scheda che carica, quella del rinomina, la barra di un download senza percentuale e il filo della chat mentre Filo pensa si muovono ancora, piano: una pagina che carica o una risposta in arrivo non sembrano più bloccate.', segnalazione: 1270 },
+        { testo: 'Quando Filo conta o elenca i tuoi file con un comando composto, come una frase col conteggio, un ciclo o più righe, parte subito invece di chiederti di scrivere «conferma». E un comando che fallisce a metà risulta sempre fallito.', segnalazione: [718, 1314, 516] },
       ],
     },
     {
