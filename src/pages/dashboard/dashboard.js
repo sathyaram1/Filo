@@ -776,11 +776,16 @@
   }
 
   // Un'azione che si finisce a parole («Sposta la sveglia … alle »): il testo resta nel campo, il cursore in fondo.
+  // Prende il posto della bozza come una battuta, così Ctrl+Z la riporta (#870.2).
   function scriviNelCampo(testo) {
-    inputEl.value = testo;
-    autoGrowInput();
-    Comandi.updateInputClass();
     inputEl.focus();
+    let ok = false;
+    try { inputEl.select(); ok = document.execCommand('insertText', false, testo); } catch (_) { ok = false; }
+    if (!ok || inputEl.value !== testo) {
+      inputEl.value = testo;
+      autoGrowInput();
+      Comandi.updateInputClass();
+    }
     try { inputEl.setSelectionRange(testo.length, testo.length); } catch (_) {}
   }
 

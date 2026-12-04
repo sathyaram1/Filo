@@ -79,8 +79,8 @@
     },
     INSTALLA_AGGIORNAMENTO: {
       via: ['impostazioni', 'aggiorna'], risultato: true,
-      description: 'aggiorna Filo stesso alla versione nuova (non la pagina).',
-      properties: {}, required: [],
+      description: 'aggiorna Filo stesso (non la pagina); operazione annulla: non installarlo.',
+      properties: { operazione: S({ enum: ['annulla'] }) }, required: [],
     },
     RIMEDIO_CREDITI: {
       via: ['impostazioni', 'crediti'], risultato: true,

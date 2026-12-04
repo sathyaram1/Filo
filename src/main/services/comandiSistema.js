@@ -1262,7 +1262,9 @@ const FRASE_RISERVA = 'Il sistema non ha eseguito il comando.';
 
 // Ogni codice d'errore ha la sua frase (cosa è successo, cosa può fare l'utente): la sentinella è in
 // tests/unit/comandiSistema.test.mjs. Il dettaglio tecnico va nel log (eseguiScript), non qui.
-function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenca = false } = {}) {
+// `nomi`: l'elenco letto, quando c'è; una frase non dice «nessuno» se l'elenco ha dei nomi (#874.2).
+function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenca = false, nomi = null } = {}) {
+  const pieno = Array.isArray(nomi) && nomi.length > 0;
   const radio = cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth';
   const Radio = cosa === 'wifi' ? 'Il Wi-Fi' : 'Il Bluetooth';
   const oggetto = cosa === 'volume' ? 'il volume' : radio;
@@ -1371,9 +1373,15 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
       apri: 'mac-wifi',
     },
     parametro: { frase: `Filo non sa passare al sistema un nome come ${nome ? `«${nome}»` : 'questo'}: si fa dalle impostazioni del sistema.` },
-    'nessun-dispositivo': { frase: nome ? `Fra i dispositivi abbinati non ce n'è uno che si chiami «${nome}».` : 'Non ci sono dispositivi Bluetooth abbinati.' },
-    'nessuna-rete': { frase: nome ? `Fra le reti conosciute non ce n'è una che si chiami «${nome}».` : 'Il computer non conosce nessuna rete Wi-Fi.' },
-    ambiguo: { frase: `Più di un nome somiglia a «${nome}»: quale?` },
+    'nessun-dispositivo': {
+      frase: nome ? `Nessun dispositivo abbinato si chiama «${nome}».`
+        : pieno ? 'Non si sa quale dei dispositivi abbinati si intende.' : 'Non ci sono dispositivi Bluetooth abbinati.',
+    },
+    'nessuna-rete': {
+      frase: nome ? `Nessuna rete conosciuta si chiama «${nome}».`
+        : pieno ? 'Non si sa quale delle reti conosciute si intende.' : 'Il computer non conosce nessuna rete Wi-Fi.',
+    },
+    ambiguo: { frase: nome ? `Più di un nome somiglia a «${nome}»: quale?` : 'Più di un nome è possibile: quale?' },
     occupato: { frase: 'Il sistema sta ancora eseguendo il comando di prima.' },
     'non-supportato': { frase: 'Su questo sistema Filo non sa ancora comandarlo.' },
     prove: { frase: 'Durante le prove automatiche Filo non comanda il computer vero.' },
@@ -1667,7 +1675,7 @@ async function bluetooth(q) {
     const s = q.nome ? scegliNome(q.nome, nomi) : {};
     if (!s.scelto) {
       const errore = s.candidati ? 'ambiguo' : elenco.parziale ? 'elenco-parziale' : 'nessun-dispositivo';
-      return { ...fallito(errore, { ...q, nome: q.nome }), candidati: s.candidati || nomi };
+      return { ...fallito(errore, { ...q, nome: q.nome, nomi }), candidati: s.candidati || nomi, chiesto: q.nome || '' };
     }
     d = elenco.dispositivi.find((x) => x.nome === s.scelto);
   }
@@ -1705,8 +1713,8 @@ async function wifi(q) {
   const nomi = elenco.reti.map((x) => x.nome);
   const s = scegliNome(q.nome, nomi);
   if (!s.scelto) {
-    const f = fallito(s.candidati ? 'ambiguo' : elenco.parziale ? 'elenco-parziale' : 'nessuna-rete', q);
-    return { ...f, candidati: s.candidati || nomi };
+    const f = fallito(s.candidati ? 'ambiguo' : elenco.parziale ? 'elenco-parziale' : 'nessuna-rete', { ...q, nomi });
+    return { ...f, candidati: s.candidati || nomi, chiesto: q.nome || '' };
   }
   const rete = elenco.reti.find((x) => x.nome === s.scelto);
   if (q.dimentica) {
@@ -1788,7 +1796,52 @@ async function risolviNome(richiesta) {
     return { nome: s.scelto, gia, ...(q.cosa === 'bluetooth' && x.indirizzo ? { indirizzo: x.indirizzo } : {}) };
   }
   const errore = s.candidati ? 'ambiguo' : q.cosa === 'wifi' ? 'nessuna-rete' : 'nessun-dispositivo';
-  return { esito: { ...fallito(errore, q), candidati: s.candidati || nomi } };
+  return { esito: { ...fallito(errore, { ...q, nomi }), candidati: s.candidati || nomi, chiesto: q.nome } };
+}
+
+// L'esito col numero e i nomi VERI, per il modello. I nomi di reti e dispositivi li sceglie chi li gestisce: tornano in
+// busta, e la frase per un errore si compone senza di loro. Il nome CHIESTO (`chiesto`) sì: senza, la frase dice il falso (#874.2).
+function perModello(o) {
+  const E = globalThis.SN_ESTERNO;
+  const busta = (righe) => E.imbusta({ tipo: 'NOMI_DISPOSITIVI', testo: righe.map((r) => `- ${E.neutralizza(r, { unaRiga: true })}`).join('\n') });
+  if (!o.ok) {
+    if (o.errore === 'richiesta') return `Non fatto: ${o.frase}. Correggi i parametri e riprova.`;
+    const chiesto = typeof o.chiesto === 'string' && o.chiesto.trim() ? E.neutralizza(o.chiesto.trim(), { unaRiga: true }) : '';
+    const s = spiega(o.errore, { cosa: o.cosa, nome: chiesto, nomi: Array.isArray(o.candidati) ? o.candidati : null });
+    const apri = s.apri ? ' Sotto la tua risposta l\'utente trova il tasto che apre quelle impostazioni: diglielo.' : '';
+    const nomi = Array.isArray(o.candidati) && o.candidati.length
+      ? `\nI nomi che il sistema conosce:\n${busta(o.candidati)}\nSe uno è quello che l'utente intende, richiama con quel nome; altrimenti chiediglielo.`
+      : '';
+    const quale = o.dispositivo || o.rete ? `\nRiguarda:\n${busta([o.dispositivo || o.rete])}` : '';
+    const acceso = o.accesoPrima ? ` Prima ho acceso ${o.cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth'}, che era spento.` : '';
+    return `Non fatto: ${s.frase}${s.dove ? ` ${s.dove}` : ''}${acceso}${apri} Riporta all'utente queste parole; non riprovare uguale.${quale}${nomi}`;
+  }
+  if (o.cosa === 'volume') {
+    const al = (n) => global.SN_SISTEMA.alPercento(n);
+    const prima = typeof o.prima === 'number' ? ` (prima era ${al(o.prima)})` : '';
+    const limite = o.limitato ? ' Il numero chiesto era fuori da 0-100: si è fermato al limite, dillo all\'utente.' : '';
+    return `Volume del computer ora ${al(o.volume)}${o.muto ? ', in muto' : ''}${prima}.${limite}`;
+  }
+  const radio = o.cosa === 'wifi' ? 'Wi-Fi' : 'Bluetooth';
+  if (Array.isArray(o.elenco)) {
+    const stato = o.acceso === true ? ` (${radio} acceso)` : o.acceso === false ? ` (${radio} spento)` : '';
+    if (!o.elenco.length) return o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`;
+    const righe = o.elenco.map((x) => `${x.nome}${x.collegato === true || x.attiva ? ' (collegato)' : ''}`);
+    return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(righe)}`;
+  }
+  if (typeof o.acceso === 'boolean') return `${radio} ${o.acceso ? 'acceso' : 'spento'}.`;
+  const nome = o.dispositivo || o.rete;
+  const acceso = o.accesoPrima ? ` ${radio} era spento: acceso prima.` : '';
+  if (o.dimenticato) return `Dimenticato: per riusarlo va riabbinato dalle impostazioni del sistema.\n${busta([nome])}`;
+  if (typeof o.preferito === 'boolean') return `${o.preferito ? 'Messo fra i preferiti (in cima all\'elenco nella home)' : 'Tolto dai preferiti'}:\n${busta([nome])}`;
+  if (o.dimenticata) return `Rete dimenticata: per ricollegarsi servirà di nuovo la password.\n${busta([nome])}`;
+  if (o.gia) return `Era già così, niente da cambiare:\n${busta([nome])}`;
+  if (o.cosa === 'bluetooth') {
+    if (o.collegato === null) return `Collegamento chiesto, ma Windows non l'ha ancora confermato: lo vedi nella home fra poco.${acceso}\n${busta([nome])}`;
+    return `${o.collegato ? 'Collegato' : 'Scollegato'}:${acceso}\n${busta([nome])}`;
+  }
+  if (!o.confermato) return `Collegamento alla rete chiesto: il sistema non dice ancora a quale rete è collegato, lo vedi nella home fra poco.${acceso}\n${busta([nome])}`;
+  return `Collegato alla rete Wi-Fi:${acceso}\n${busta([nome])}`;
 }
 
 function uriImpostazioni(chiave) {
@@ -1807,7 +1860,7 @@ globalThis.SN_COMANDI_SISTEMA = api;
 module.exports = {
   ...api,
   PIATTAFORME, PASSO_VOLUME, NOME_MAX, SCRIPT, AMBIENTE, IMPOSTAZIONI, INDIRIZZO,
-  costruisci, parametri, nomeValido, leggiUscita, decodifica, spiega, scegliNome, piega, FRASE_RISERVA,
+  costruisci, parametri, nomeValido, leggiUscita, decodifica, spiega, perModello, scegliNome, piega, FRASE_RISERVA,
   interpretaVolume, interpretaRadio, interpretaBtElenco, interpretaBtCollega, interpretaWifiElenco, interpretaWifiCollega,
   interpretaBtDimentica, interpretaWifiDimentica, PANNELLI, elencoBtWindows, elencoWifiWindows, rifinisciDispositivi,
   campiNmcli, erroreWlan, eseguiScript,

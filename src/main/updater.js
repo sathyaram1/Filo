@@ -73,6 +73,8 @@ function nuovoStato() {
     pronta: null,         // la versione scaricata
     agganciata: false,    // electron-updater la installerà alla chiusura (vedi regola)
     ancora: null,         // { versione, impronte } ancorate dal server per l'ultima versione passata dal cancello
+    gettone: null,        // il CancellationToken dello scaricamento in corso
+    annullato: false,     // l'utente ha fermato lo scaricamento: il suo errore e gli ultimi progressi non contano
     errore: null,
     annuncia: () => {},
   };
@@ -135,6 +137,42 @@ async function installatoreValido(p) {
   } catch (_) {
     return false;
   }
+}
+
+// ── L'installatore sparito (#1039.1): electron-updater toglie quello vecchio prima di scaricare una versione più nuova ──
+
+// Il file della versione `v`, se si sa dov'era: questa sessione o il ricordo su disco. null: non si sa, non si giudica.
+function fileDi(v) {
+  if (stato.pronto && stato.pronto.versione === v && stato.pronto.file) return stato.pronto.file;
+  const r = leggiRicordo();
+  return r && r.versione === v && r.file ? r.file : null;
+}
+// Le versioni dimenticate in questa sessione: la loro carta resta nascosta anche prima che la fila la chiuda.
+const senzaInstallatore = new Set();
+function installatoreSparito(v) {
+  if (!v) return false;
+  if (senzaInstallatore.has(v)) return true;
+  const f = fileDi(v);
+  if (!f) return false;
+  try { return !fs.statSync(f).isFile(); } catch (_) { return true; }
+}
+
+// Una versione senza installatore non è più «pronta»: si dimentica, e la sua carta lascia il posto allo stato vero
+// (lo scaricamento della versione nuova, o nessuna carta). Una regola sola per la sessione, l'apertura e la carta.
+function dimenticaPronto(v) {
+  if (!v || senzaInstallatore.has(v)) return;
+  senzaInstallatore.add(v);
+  const r = leggiRicordo();
+  if (r && r.versione === v) scriviRicordo(null);
+  if (stato.pronta === v) {
+    stato.pronta = null;
+    stato.pronto = null;
+    stato.agganciata = false;
+    if (stato.fase === 'pronto') { stato.fase = stato.scaricamento ? 'scarica' : 'fermo'; stato.percentuale = stato.scaricamento ? stato.scaricamento.percento : null; }
+  }
+  if (stato.chiesta === v) dimenticaRichiesta();
+  togliCarte((n) => n.action.versione === v, { tipi: [PRONTO.tipo] });
+  stato.annuncia();
 }
 
 function avviaProcesso(cmd, argv) {
@@ -210,13 +248,19 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
     contaAggiornamento('installazione_fallita', `${d.pronto.versione}#${d.pronto.falliti}`);
     if (d.avvisa) contaAggiornamento('installazione_fallita_secondo_avviso', d.pronto.versione);
   }
+  // Senza il suo installatore la versione non è pronta, qualunque cosa si decida: si dimentica, con la sua carta (#1039.1).
+  const sparita = d.azione !== 'installa' && base.pronto && base.pronto.file && !fs.existsSync(base.pronto.file)
+    ? base.pronto.versione : null;
+  const fallita = d.avvisa && d.pronto ? d.pronto.versione : null;
+  if (sparita) d = { ...d, pronto: null };
   if (JSON.stringify(d.pronto) !== JSON.stringify(base.pronto)) {
     if (!scriviRicordo(d.pronto) && d.azione === 'installa') return false;
   }
   if (d.azione !== 'installa') {
     // In fila: ognuna riscrive l'elenco intero degli avvisi, e due insieme si cancellerebbero a vicenda.
     await tolti;
-    if (d.avvisa) await avvisaInstallazioneFallita(d.pronto.versione);
+    if (sparita) await togliCarte((n) => n.action.versione === sparita, { tipi: [PRONTO.tipo] });
+    if (fallita) await avvisaInstallazioneFallita(fallita);
     await riscriviCartaPronto({ modo: base.modo, daSolo: base.automatici || base.chiesta === (base.pronto && base.pronto.versione) });
     return false;
   }
@@ -263,7 +307,14 @@ function scaricaVerificata(u) {
     rifiuta(info);
     return Promise.reject(new Error('versione rifiutata: il numero non è quello della sua etichetta'));
   }
-  return u.downloadUpdate();
+  // Per scaricare una versione più nuova electron-updater toglie l'installatore di quella pronta (#1039.1).
+  if (stato.pronta && info && info.version && info.version !== stato.pronta) dimenticaPronto(stato.pronta);
+  // Il gettone ferma lo scaricamento quando l'utente annulla il suo «Installa» (#786.1).
+  let gettone;
+  try { gettone = new (require('electron-updater').CancellationToken)(); } catch (_) { gettone = undefined; }
+  stato.gettone = gettone || null;
+  stato.annullato = false;
+  return u.downloadUpdate(gettone);
 }
 
 // Oltre alla riga di log, il conto dei contatori anonimi (#1466): il solo segnale che arriva al server.
@@ -304,6 +355,7 @@ function quandoScaricato(info) {
   const versione = info?.version || stato.versioneTrovata || null;
   const file = info?.downloadedFile || null;
   contaAggiornamento('scaricato', String(versione || '?'));
+  senzaInstallatore.delete(versione);
   // electron-updater aggancia l'installazione alla chiusura subito dopo questo evento, solo se è accesa adesso.
   if (updater && updater.autoInstallOnAppQuit) stato.agganciata = true;
   stato.scaricamento = null;
@@ -423,6 +475,7 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
   updater = au;
   soloTagDiRilascio(au);
   Object.assign(stato, nuovoStato(), { attivo: true, automatici, chiesta, annuncia, modo });
+  senzaInstallatore.clear();
   regola();
   au.on('checking-for-update', () => { if (stato.fase !== 'pronto') stato.fase = 'controllo'; });
   au.on('update-available', (info) => {
@@ -457,6 +510,7 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
     }
   });
   au.on('download-progress', (p) => {
+    if (stato.annullato) return;
     const n = Number(p?.percent);
     if (stato.fase === 'scarica' && Number.isFinite(n)) stato.percentuale = Math.max(0, Math.min(99, Math.floor(n)));
     const percento = Math.max(0, Math.min(100, Math.floor(n) || 0));
@@ -470,11 +524,13 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
     console.log('[updater] già aggiornato');
     if (stato.chiesta) dimenticaRichiesta();
   });
-  au.on('update-downloaded', quandoScaricato);
+  au.on('update-downloaded', (info) => { if (!stato.annullato) quandoScaricato(info); });
   au.on('appimage-filename-updated', (p) => { percorsoAppImageNuovo = p || null; });
   // Un errore PRIMA di aver trovato un aggiornamento (rete assente) non riguarda l'utente: lo filtra l'avviso.
   au.on('error', (err) => {
     console.error('[updater] errore', err ? (err.stack || err).toString() : 'sconosciuto');
+    // Lo scaricamento fermato da «Annulla» non è un guasto: la carta è già tornata a «Installa».
+    if (stato.annullato) { stato.annullato = false; return; }
     if (err && err.rifiutata) {
       contaAggiornamento('versione_rifiutata', String(err.rifiutata));
       stato.rifiutata = err.rifiutata;
@@ -558,6 +614,54 @@ async function installaAggiornamento() {
   return { ok: true, versione, stato: stato.pronta ? 'pronta' : 'scarica' };
 }
 
+// ── «Annulla» (#786.1): dalla carta e dalla chat, finché l'installazione non è partita ──
+
+// Si annulla solo un «Installa» dell'utente: con l'installazione automatica accesa non c'è una sua richiesta da togliere.
+function annullabile() {
+  return !stato.automatici && (stato.chiesto || !!stato.chiesta) && !riavvioInCorso;
+}
+
+// Ferma lo scaricamento, toglie la richiesta (anche quella salvata per i riavvii) e la carta torna a proporre «Installa».
+// Una versione già scaricata resta in cache: un «Installa» dopo non la riscarica.
+async function annullaInstallazione() {
+  if (!updater) return { ok: false, error: 'Questa copia di Filo non si aggiorna da sé: non c\'è niente da annullare.' };
+  if (!annullabile()) {
+    return { ok: true, annullato: false, stato: riavvioInCorso ? 'partita' : stato.automatici ? 'automatici' : 'niente' };
+  }
+  const versione = stato.versioneTrovata || stato.pronta || stato.chiesta;
+  stato.chiesto = false;
+  stato.errore = null;
+  const g = stato.gettone;
+  stato.gettone = null;
+  if (stato.scaricamento) {
+    stato.annullato = true;
+    try { if (g && typeof g.cancel === 'function') g.cancel(); } catch (_) {}
+    stato.scaricamento = null;
+    if (stato.fase === 'scarica') { stato.fase = 'fermo'; stato.percentuale = null; }
+  }
+  regola();
+  await dimenticaRichiesta();
+  await ripropostaInstalla(versione);
+  contaAggiornamento('installazione_annullata', String(versione || '?'));
+  stato.annuncia();
+  return { ok: true, annullato: true, versione: versione || null };
+}
+
+// La carta pronta di una versione chiesta lascia il posto alla carta «Installa» della stessa versione.
+function ripropostaInstalla(versione) {
+  if (!versione) return Promise.resolve();
+  return inFila(async () => {
+    const FiloMem = globalThis.SN_FILO_MEMORY;
+    if (!FiloMem?.listNotifications) return;
+    let disponibile = false;
+    for (const n of await FiloMem.listNotifications()) {
+      if (n.action?.tipo === PRONTO.tipo && n.action.versione === versione) await FiloMem.dismissNotification(n.id);
+      if (n.action?.tipo === TIPO_DISPONIBILE && n.action.versione === versione) disponibile = true;
+    }
+    if (!disponibile) await FiloMem.addNotification({ kind: 'info', action: { tipo: TIPO_DISPONIBILE, versione }, text: testoDisponibile(versione) });
+  });
+}
+
 // Dopo un riavvio la carta c'è ancora ma il controllo di questa sessione può non essere finito.
 async function trova() {
   if (stato.versioneTrovata || stato.pronta) return true;
@@ -633,14 +737,21 @@ function scaricamentoFallito() {
 // La home disegna la carta «Installa» con quello che sta succedendo alla sua versione: lo stato vive qui.
 function conStatoAggiornamento(lista) {
   const allApertura = R.piano(dip.piattaforma(), stato.modo).allAvvio;
-  return (lista || []).map((n) => {
-    if (!n || !n.action || n.action.tipo !== TIPO_DISPONIBILE) return n;
+  // «Annulla» finché l'installazione chiesta con «Installa» non è partita (#786.1).
+  const annulla = annullabile() ? { annullabile: true } : {};
+  // Una carta «pronto» senza il suo installatore non si mostra, e la versione si dimentica (#1039.1).
+  const senza = (n) => !!(n && n.action && n.action.tipo === PRONTO.tipo && installatoreSparito(n.action.versione));
+  for (const n of lista || []) if (senza(n)) dimenticaPronto(n.action.versione);
+  return (lista || []).filter((n) => !senza(n)).map((n) => {
+    if (!n || !n.action) return n;
     const v = n.action.versione;
+    if (n.action.tipo === PRONTO.tipo) return annulla.annullabile && v === (stato.pronta || stato.chiesta) ? { ...n, aggiornamento: annulla } : n;
+    if (n.action.tipo !== TIPO_DISPONIBILE) return n;
     // Spenta a metà di uno scaricamento partito da solo, la versione non si installa: la carta chiede «Installa».
     let aggiornamento = null;
     if (siInstalla() && stato.scaricamento && stato.scaricamento.versione === v) {
-      aggiornamento = { percento: stato.scaricamento.percento, ...(allApertura ? { allApertura: true } : {}) };
-    } else if (siInstalla() && stato.pronta === v) aggiornamento = { pronta: true, ...(allApertura ? { allApertura: true } : {}) };
+      aggiornamento = { percento: stato.scaricamento.percento, ...(allApertura ? { allApertura: true } : {}), ...annulla };
+    } else if (siInstalla() && stato.pronta === v) aggiornamento = { pronta: true, ...(allApertura ? { allApertura: true } : {}), ...annulla };
     else if (stato.errore) aggiornamento = { errore: stato.errore };
     return aggiornamento ? { ...n, aggiornamento } : n;
   });
@@ -662,6 +773,7 @@ async function riavviaEAggiorna() {
 // L'unica risposta a «c'è una versione da installare adesso?» per carta, avviso e chat. Dopo un riavvio, finché
 // electron-updater non ridice «scaricato» (o senza rete non lo ridice affatto), vale il ricordo con l'installatore verificato.
 async function prontoDaInstallare() {
+  if (stato.fase === 'pronto' && stato.pronto && installatoreSparito(stato.pronto.versione)) dimenticaPronto(stato.pronto.versione);
   if (stato.fase === 'pronto' && stato.pronto) return stato.pronto;
   if (dip.piattaforma() !== 'win32') return null;
   const r = leggiRicordo();
@@ -1001,7 +1113,21 @@ function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null
   const finto = new EventEmitter();
   finto.install = () => { registro.installazioni++; return true; };
   // Resta a scaricare finché lo spec non emette «update-downloaded».
-  finto.downloadUpdate = () => { registro.scaricamenti++; return new Promise(() => {}); };
+  // Un «Annulla» lo ferma col gettone, come electron-updater: la promessa si rompe e arriva l'errore.
+  finto.downloadUpdate = (gettone) => {
+    registro.scaricamenti++;
+    registro.conGettone = !!gettone;
+    return new Promise((_, rifiuta) => {
+      if (gettone && typeof gettone.onCancel === 'function') {
+        gettone.onCancel(() => {
+          registro.annullati = (registro.annullati || 0) + 1;
+          const e = Object.assign(new Error('cancelled'), { name: 'CancellationError' });
+          finto.emit('error', e);
+          rifiuta(e);
+        });
+      }
+    });
+  };
   finto.checkForUpdates = async () => {
     registro.controlli++;
     const r = registro.risposta;
@@ -1030,6 +1156,7 @@ module.exports = {
   installaAllAvvioSeServe,
   seguiImpostazioni,
   installaAggiornamento,
+  annullaInstallazione,
   conStatoAggiornamento,
   avvisaVersioneNuova,
   togliAvvisiSuperati,

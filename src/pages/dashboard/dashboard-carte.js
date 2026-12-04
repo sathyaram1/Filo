@@ -318,20 +318,32 @@
     if (scarica) principale = { etichetta: 'Scarica Filo', forte: true, fai: () => apri(URL_SCARICA_FILO) };
     if (pronto) principale = { etichetta: 'Riavvia e aggiorna', forte: true, fai: () => d.send({ type: MSG.AGGIORNAMENTO_INSTALLA, avvisa: true }) };
     const titolo = n.action && typeof n.action.titolo === 'string' && n.action.titolo.trim();
+    // Una versione pronta perché l'utente l'ha chiesta: chiuderla non la ferma, «Annulla» sì (#786.1).
+    const annulla = (pronto || tipo === 'aggiornamento-disponibile') && n.aggiornamento && n.aggiornamento.annullabile
+      ? { etichetta: 'Annulla', verbo: 'cancel', fai: annullaAggiornamento } : null;
     const carta = {
       chiave: `avviso:${n.id}`, tipo: 'avviso', icona: pronto ? 'download' : allarme ? 'warning' : 'bell',
       titolo: titolo || (allarme ? 'Avviso' : 'Filo'), stato: n.text, lungo: true,
       principale,
-      secondaria: scarica || pronto || pagina ? { etichetta: 'Chiudi', fai: chiudi } : null,
+      secondaria: pronto && annulla ? annulla : scarica || pronto || pagina ? { etichetta: 'Chiudi', fai: chiudi } : null,
       togli: chiudi, etichettaTogli: 'Chiudi l’avviso',
       filo: n.text,
     };
     // #906 — i giudici fermi: la carta dice uno stato del server e se ne va da sola quando il server lo azzera.
     if (tipo === 'giudici-fermi') return { ...carta, secondaria: null, togli: null, etichettaTogli: null };
-    return n.action && n.action.tipo === 'aggiornamento-disponibile' ? cartaAggiornamento(n, carta, chiudi) : carta;
+    return n.action && n.action.tipo === 'aggiornamento-disponibile' ? cartaAggiornamento(n, carta, chiudi, annulla) : carta;
+  }
+  async function annullaAggiornamento(b) {
+    if (b) b.disabled = true;
+    const r = await d.send({ type: MSG.FILO_ANNULLA_AGGIORNAMENTO });
+    if (!r || r.ok === false) {
+      if (b) b.disabled = false;
+      avvisoErrore((r && r.error) || 'L’aggiornamento non si è fermato', 'aggiornamento_non_avviato');
+    }
+    d.refreshLive();
   }
   // #786 — la versione nuova che aspetta il «Installa» dell'utente; cosa le sta succedendo lo dice il main.
-  function cartaAggiornamento(n, carta, chiudi) {
+  function cartaAggiornamento(n, carta, chiudi, annulla) {
     const v = String(n.action.versione || '');
     const a = n.aggiornamento || {};
     const installa = async (b) => {
@@ -346,7 +358,7 @@
     const base = { ...carta, icona: 'download', titolo: 'Aggiornamento' };
     if (a.percento != null) {
       return {
-        ...base, stato: `Scarico la versione ${v}: ${a.percento}%`, avanza: a.percento, principale: null,
+        ...base, stato: `Scarico la versione ${v}: ${a.percento}%`, avanza: a.percento, principale: annulla, secondaria: null,
         filo: `Sto scaricando la versione ${v} di Filo (${a.percento}%). `
           + (a.allApertura ? 'Quando ho finito te lo dico, con «Riavvia e aggiorna».' : 'Si installa quando mi chiudi.'),
       };
@@ -354,6 +366,7 @@
     if (a.pronta) {
       return {
         ...base,
+        principale: annulla || base.principale, secondaria: null,
         stato: `La versione ${v} è pronta. Si installa ${a.allApertura ? 'la prossima volta che apri Filo' : 'quando chiudi Filo'}.`,
         filo: `La versione ${v} di Filo è scaricata. Si installa ${a.allApertura ? 'la prossima volta che mi apri' : 'quando mi chiudi'}.`,
       };
@@ -694,8 +707,18 @@
       { etichetta: 'Tema scuro', voce: 'theme', acceso: scuro, scrivi: () => ({ theme: scuro ? 'light' : 'dark' }) },
       { etichetta: 'Terminale', voce: 'terminalEnabled', acceso: !!(s.terminal && s.terminal.enabled), scrivi: () => ({ terminal: { enabled: !(s.terminal && s.terminal.enabled) } }) },
       { etichetta: 'Anteprima schede', voce: 'tabPreviewEnabled', acceso: !(s.tabPreview && s.tabPreview.enabled === false), scrivi: () => ({ tabPreview: { enabled: !!(s.tabPreview && s.tabPreview.enabled === false) } }) },
+      ...pastiglieDelComputer(),
     ];
   }
+  // Bluetooth, Wi-Fi e muto (#874.3): lo stato e il comando sono quelli dei riquadri delle voci, che li tengono.
+  const NOMI_INTERRUTTORI = { bluetooth: 'Bluetooth', wifi: 'Wi-Fi', muto: 'Muto' };
+  function pastiglieDelComputer() {
+    const S = Sistema();
+    if (!S || typeof S.interruttori !== 'function') return [];
+    return S.interruttori().map((x) => ({ etichetta: NOMI_INTERRUTTORI[x.cosa], sistema: x.cosa, acceso: x.acceso, inVolo: x.inVolo, fai: () => S.commuta(x.cosa) }));
+  }
+  const usaPastiglia = (p) => (p.fai ? p.fai() : scriviImpostazione(p.scrivi()));
+  const statoPastiglia = (p) => (p.acceso == null ? 'non si sa' : p.acceso ? 'acceso' : 'spento');
   function cartaRapide() {
     const p = pastiglie();
     return {
@@ -703,7 +726,7 @@
       pastiglie: p,
       principale: { etichetta: 'Preferenze', fai: () => apri(URL_PREFERENZE) },
       apri: () => apri(URL_PREFERENZE),
-      filo: `Impostazioni rapide: ${p.map((x) => `${x.etichetta.toLowerCase()} ${x.acceso ? 'acceso' : 'spento'}`).join(', ')}.`,
+      filo: `Impostazioni rapide: ${p.map((x) => `${x.etichetta.toLowerCase()} ${statoPastiglia(x)}`).join(', ')}.`,
     };
   }
 
@@ -732,7 +755,7 @@
   function forma(c) {
     return JSON.stringify([c.tipo, c.titolo, c.suona, c.fissa, c.grande, c.lungo, c.avanza != null,
       c.principale && c.principale.etichetta, c.principale && c.principale.forte, c.secondaria && c.secondaria.etichetta,
-      (c.voci || []).map((v) => [v.testo, v.coda]), (c.pastiglie || []).map((p) => [p.etichetta, p.acceso]), c.stato == null]);
+      (c.voci || []).map((v) => [v.testo, v.coda]), (c.pastiglie || []).map((p) => [p.etichetta, p.acceso, !!p.inVolo]), c.stato == null]);
   }
 
   function costruisci(c, colonna) {
@@ -794,12 +817,14 @@
       c.pastiglie.forEach((p, i) => {
         const b = el('button', `dash-pastiglia${p.acceso ? ' acceso' : ''}`, p.etichetta);
         b.type = 'button';
-        b.setAttribute('aria-pressed', p.acceso ? 'true' : 'false');
-        b.title = p.acceso ? `${p.etichetta}: acceso` : `${p.etichetta}: spento`;
+        if (p.sistema) b.dataset.sistema = p.sistema;
+        b.setAttribute('aria-pressed', p.acceso == null ? 'mixed' : p.acceso ? 'true' : 'false');
+        if (p.inVolo) b.setAttribute('aria-busy', 'true');
+        b.title = `${p.etichetta}: ${statoPastiglia(p)}`;
         b.addEventListener('click', (e) => {
           e.stopPropagation();
           const cur = art._carta.pastiglie && art._carta.pastiglie[i];
-          if (cur) scriviImpostazione(cur.scrivi());
+          if (cur) usaPastiglia(cur);
         });
         riga.appendChild(b);
       });
@@ -1249,7 +1274,7 @@
   }
   // Il menu di una pastiglia delle Impostazioni rapide: le stesse cose del suo clic, più la sua voce in Preferenze.
   function vociPastiglia(p) {
-    const voci = [{ etichetta: `${p.acceso ? 'Spegni' : 'Accendi'}: ${p.etichetta.toLowerCase()}`, fai: () => scriviImpostazione(p.scrivi()) }];
+    const voci = [{ etichetta: `${p.acceso ? 'Spegni' : 'Accendi'}: ${p.etichetta.toLowerCase()}`, fai: () => usaPastiglia(p) }];
     if (p.voce) voci.push({ etichetta: 'Apri la voce in Preferenze', fai: () => apri(`${URL_PREFERENZE}#${p.voce}`) });
     return voci;
   }
@@ -1618,6 +1643,8 @@
     agganciaAltro();
     // Una voce del computer che arriva (la prima lettura) o che l'utente nasconde cambia i posti pieni della griglia.
     if (Sistema()) Sistema().quandoCambia(() => disegna(), vociNelPiu);
+    // Bluetooth, Wi-Fi e muto cambiati da un riquadro, dalla chat o dal computer: le Impostazioni rapide li seguono.
+    if (Sistema() && Sistema().quandoInterruttori) Sistema().quandoInterruttori(() => disegna());
     // Un collegamento aggiunto, rinominato o eliminato: la griglia lo mostra com'è.
     if (Coll()) Coll().alCambio(() => { formaAltro = ''; disegna(); });
     chrome.runtime.onMessage.addListener((msg) => {

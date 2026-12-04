@@ -651,6 +651,63 @@ test('Windows: fra due uscite vince chi ha Internet, poi chi sa come esce, poi q
   assert.equal(L.reteDaWindows({ schede: [schedaWifi], profili: [{ id: WIFI, livello: 3, iana: 0 }], connessioni: [] }).tipo, 'wifi');
 });
 
+// #1114.1 — una VPN su TAP (o aziendale) si presenta come scheda Ethernet: non deve vincere sul Wi-Fi sotto di lei.
+test('VPN vista come cavo: Wi-Fi + VPN virtuale dà il Wi-Fi col nome; Wi-Fi + cavo fisico dà il cavo (Windows, Mac, Linux)', async () => {
+  // Windows: la scheda della VPN si dice Ethernet (IANA 6) ed è la principale; MSFT_NetAdapter la dice non fisica.
+  const tap = { id: VPN, tipo: 'Ethernet', gateway: true, fisica: false };
+  const wifiFisico = { ...schedaWifi, fisica: true };
+  const conVpn = {
+    schede: [wifiFisico, tap],
+    profili: [{ id: VPN, livello: 3, iana: 6, nome: 'Rete aziendale' }, { id: WIFI, livello: 3, iana: 71, nome: 'Casa' }],
+    principale: VPN, connessioni: [],
+  };
+  assert.deepEqual(L.reteDaWindows(conVpn), { tipo: 'wifi', nome: 'Casa' });
+  const cavo = { id: CAVO, tipo: 'Ethernet', gateway: true, fisica: true };
+  const conCavo = { schede: [wifiFisico, cavo], profili: [{ id: CAVO, livello: 3, iana: 6 }, { id: WIFI, livello: 3, iana: 71, nome: 'Casa' }], principale: CAVO, connessioni: [] };
+  assert.deepEqual(L.reteDaWindows(conCavo), { tipo: 'cavo', nome: null });
+  // Lo script legge fisica e virtuale da MSFT_NetAdapter, senza permessi.
+  assert.match(L.SCRIPT_WINDOWS, /MSFT_NetAdapter/);
+  assert.match(L.SCRIPT_WINDOWS, /HardwareInterface/);
+
+  // Mac: la rotta predefinita passa da utun3 (la VPN), che non è una porta del Mac; scutil mette prima en0.
+  const porte = 'Hardware Port: Wi-Fi\nDevice: en0\nEthernet Address: aa\n\nHardware Port: USB 10/100/1000 LAN\nDevice: en7\nEthernet Address: cc\n';
+  const mac = (iface, nwi) => {
+    const uscite = {
+      pmset: null, defaults: null, osascript: null,
+      route: `   route to: default\ndestination: default\n  interface: ${iface}\n`,
+      networksetup: porte,
+      scutil: nwi,
+      ipconfig: '<dictionary> {\n  SSID : Casa\n}',
+    };
+    return async (file, args) => (file === 'networksetup' && args[0] === '-getairportpower' ? 'Wi-Fi Power (en0): On' : uscite[file] ?? null);
+  };
+  assert.deepEqual((await L.leggiMac(mac('utun3', 'Network information\n\nNetwork interfaces: utun3 en0\n'))).rete, { tipo: 'wifi', nome: 'Casa' });
+  assert.deepEqual((await L.leggiMac(mac('en7', 'Network interfaces: en7 en0\n'))).rete, { tipo: 'cavo', nome: null });
+  assert.deepEqual(L.portaFisicaMac('Network interfaces: utun3 en7 en0\n', porte), { iface: 'en7', tipo: 'cavo' });
+
+  // Linux: la VPN su tap0 ha la rotta predefinita di metrica più bassa; il Wi-Fi porta fuori sotto di lei.
+  const vpnLinux = albero({
+    'proc/net/route': `${ROUTE}tap0\t00000000\t0108080A\t0003\t0\t0\t50\t00000000\t0\t0\t0\n`
+      + 'wlp2s0\t04030201\t0101A8C0\t0007\t0\t0\t600\tFFFFFFFF\t0\t0\t0\n',
+    'sys/class/net/wlp2s0/type': '1\n', 'sys/class/net/wlp2s0/wireless': null, 'sys/class/net/wlp2s0/device': null,
+    'sys/class/net/tap0/type': '1\n',
+  });
+  const cavoLinux = albero({
+    'proc/net/route': `${ROUTE}eth0\t00000000\t0101A8C0\t0003\t0\t0\t100\t00000000\t0\t0\t0\n`
+      + 'wlp2s0\t00000000\t0101A8C0\t0003\t0\t0\t600\t00000000\t0\t0\t0\n',
+    'sys/class/net/wlp2s0/type': '1\n', 'sys/class/net/wlp2s0/wireless': null,
+    'sys/class/net/eth0/type': '1\n', 'sys/class/net/eth0/device': null,
+  });
+  const iw = async (file) => (file === 'iw' ? 'Connected to 00:11:22:33:44:55 (on wlp2s0)\n\tSSID: Casa\n' : null);
+  try {
+    assert.deepEqual((await L.leggiLinux(vpnLinux, iw)).rete, { tipo: 'wifi', nome: 'Casa' });
+    assert.deepEqual((await L.leggiLinux(cavoLinux, iw)).rete, { tipo: 'cavo', nome: null });
+  } finally {
+    togliCartella(vpnLinux);
+    togliCartella(cavoLinux);
+  }
+});
+
 test('Windows: profili vuoti e gestore che vede Internet, elenchi alla PowerShell 5.1 e Guid storti', () => {
   // Se i profili non dicono niente ma il gestore vede una connessione con Internet, non si dice offline.
   assert.deepEqual(L.reteDaWindows({ schede: [schedaWifi], profili: [], connessioni: [{ id: WIFI, internet: true, nome: 'Casa' }] }), { tipo: 'wifi', nome: 'Casa' });

@@ -90,27 +90,47 @@ function batteriaLinux(radice = '/') {
   return sintesiBatterie(batterie, corrente);
 }
 
-// L'interfaccia della rotta predefinita, IPv4 prima e IPv6 poi.
-function interfacciaVersoFuori(radice = '/') {
-  let scelta = null;
-  const v4 = leggiFile(radice, 'proc', 'net', 'route');
-  for (const riga of (v4 || '').split('\n').slice(1)) {
+// Le interfacce delle rotte predefinite, dalla metrica più bassa, IPv4 prima e IPv6 poi.
+function interfacceVersoFuori(radice = '/') {
+  const ordina = (v) => [...new Set(v.sort((a, b) => a.metrica - b.metrica).map((x) => x.nome))];
+  const v4 = [];
+  for (const riga of (leggiFile(radice, 'proc', 'net', 'route') || '').split('\n').slice(1)) {
     const c = riga.trim().split(/\s+/);
     if (c.length < 8 || c[1] !== '00000000' || c[7] !== '00000000') continue;
     if (!(parseInt(c[3], 16) & 1)) continue;
-    const metrica = Number(c[6]) || 0;
-    if (!scelta || metrica < scelta.metrica) scelta = { nome: c[0], metrica };
+    v4.push({ nome: c[0], metrica: Number(c[6]) || 0 });
   }
-  if (scelta) return scelta.nome;
-  const v6 = leggiFile(radice, 'proc', 'net', 'ipv6_route');
-  for (const riga of (v6 || '').split('\n')) {
+  if (v4.length) return ordina(v4);
+  const v6 = [];
+  for (const riga of (leggiFile(radice, 'proc', 'net', 'ipv6_route') || '').split('\n')) {
     const c = riga.trim().split(/\s+/);
     if (c.length < 10 || !/^0{32}$/.test(c[0]) || c[1] !== '00' || c[9] === 'lo') continue;
     if (!(parseInt(c[8], 16) & 1)) continue;
-    const metrica = parseInt(c[5], 16) || 0;
-    if (!scelta || metrica < scelta.metrica) scelta = { nome: c[9], metrica };
+    v6.push({ nome: c[9], metrica: parseInt(c[5], 16) || 0 });
   }
-  return scelta ? scelta.nome : null;
+  return ordina(v6);
+}
+const interfacciaVersoFuori = (radice = '/') => interfacceVersoFuori(radice)[0] || null;
+
+// Le interfacce con una rotta attraverso un gateway (quella verso il server di una VPN, per esempio).
+function interfacceConGateway(radice = '/') {
+  const fuori = [];
+  for (const riga of (leggiFile(radice, 'proc', 'net', 'route') || '').split('\n').slice(1)) {
+    const c = riga.trim().split(/\s+/);
+    if (c.length >= 8 && (parseInt(c[3], 16) & 3) === 3 && !fuori.includes(c[0])) fuori.push(c[0]);
+  }
+  return fuori;
+}
+
+// Un adattatore virtuale (una VPN, tun o tap) non dice come si esce: vince la scheda fisica sotto di lui (#1114.1).
+function sceltaLinux(radice) {
+  const predefinite = interfacceVersoFuori(radice);
+  if (!predefinite.length) return null;
+  for (const iface of [...predefinite, ...interfacceConGateway(radice)]) {
+    const tipo = tipoInterfacciaLinux(radice, iface);
+    if (tipo) return { iface, tipo };
+  }
+  return { iface: predefinite[0], tipo: null };
 }
 
 function tipoInterfacciaLinux(radice, iface) {
@@ -145,9 +165,9 @@ function connessioneDaNmcli(testo) {
 // `uscita: false`: le rotte si leggono e nessuna porta fuori. Chromium conta anche i ponti virtuali (Docker, macchine
 // virtuali) e direbbe online: è la piattaforma a sapere che fuori non si va.
 async function reteLinux(radice, esec) {
-  const iface = interfacciaVersoFuori(radice);
-  if (!iface) return leggiFile(radice, 'proc', 'net', 'route') !== null ? { uscita: false } : null;
-  const tipo = tipoInterfacciaLinux(radice, iface);
+  const scelta = sceltaLinux(radice);
+  if (!scelta) return leggiFile(radice, 'proc', 'net', 'route') !== null ? { uscita: false } : null;
+  const { iface, tipo } = scelta;
   let nome = null;
   if (tipo === 'wifi') {
     nome = ssidDaIw(await esec('iw', ['dev', iface, 'link']));
@@ -279,6 +299,16 @@ function tipoDaPortaMac(porta) {
   return null;
 }
 
+// `scutil --nwi` elenca le interfacce che portano fuori nell'ordine del sistema («Network interfaces: en0 utun3»).
+function portaFisicaMac(nwi, porte) {
+  const m = /^\s*Network interfaces:\s*(.*)$/m.exec(String(nwi || ''));
+  for (const iface of m ? m[1].trim().split(/\s+/) : []) {
+    const tipo = tipoDaPortaMac(portaDaNetworksetup(porte, iface));
+    if (tipo) return { iface, tipo };
+  }
+  return null;
+}
+
 // Da macOS 14.4 l'SSID senza il permesso della posizione esce «<redacted>»: allora si omette.
 function ssidDaIpconfig(testo) {
   const m = /^\s*SSID\s*:\s*(.+)$/m.exec(String(testo || ''));
@@ -325,9 +355,14 @@ async function leggiMac(esec = esegui) {
     dispositivoWifi ? esec('networksetup', ['-getairportpower', dispositivoWifi]) : Promise.resolve(null),
   ]);
   let rete = null;
-  const iface = interfacciaDaRoute(rotta);
+  let iface = interfacciaDaRoute(rotta);
   if (iface) {
-    const tipo = tipoDaPortaMac(portaDaNetworksetup(portePerMac.testo, iface));
+    let tipo = tipoDaPortaMac(portaDaNetworksetup(portePerMac.testo, iface));
+    // Una VPN (utun, tap) non è una porta del Mac: vince la porta fisica che il sistema mette prima (#1114.1).
+    if (!tipo) {
+      const fisica = portaFisicaMac(await esec('scutil', ['--nwi']), portePerMac.testo);
+      if (fisica) ({ iface, tipo } = fisica);
+    }
     const nome = tipo === 'wifi' ? ssidDaIpconfig(await esec('ipconfig', ['getsummary', iface])) : null;
     rete = { tipo, nome };
   } else if (rotta !== null) {
@@ -402,6 +437,8 @@ try { $ingresso = New-Object System.IO.StreamReader([Console]::OpenStandardInput
 $ultimo = ''
 $btPrima = $null
 $nomiPrima = $null
+$fisiche = @{}
+$schedeViste = $null
 $giri = 0
 while ($true) {
   $giri += 1
@@ -427,6 +464,14 @@ while ($true) {
       try { $gw = @($n.GetIPProperties().GatewayAddresses | Where-Object { $_.Address -and -not $_.Address.Equals([System.Net.IPAddress]::Any) -and -not $_.Address.Equals([System.Net.IPAddress]::IPv6Any) }).Count } catch {}
       $null = $schede.Add([ordered]@{ id = ([string]$n.Id).Trim('{}').ToLower(); tipo = [string]$n.NetworkInterfaceType; gateway = ($gw -gt 0) })
     }
+    # Scheda fisica o virtuale (una VPN su TAP si dice Ethernet): lo dice MSFT_NetAdapter, riletto solo quando cambiano le schede.
+    $chiavi = (@($schede | ForEach-Object { $_.id }) | Sort-Object) -join ','
+    if ($chiavi -ne $schedeViste) {
+      $schedeViste = $chiavi
+      $fisiche = @{}
+      try { foreach ($na in @(Get-CimInstance -Namespace root/StandardCimv2 -ClassName MSFT_NetAdapter -ErrorAction Stop)) { $fisiche[([string]$na.InterfaceGuid).Trim('{}').ToLower()] = [bool]$na.HardwareInterface } } catch {}
+    }
+    foreach ($sk in $schede) { if ($fisiche.ContainsKey($sk.id)) { $sk.fisica = $fisiche[$sk.id] } }
     $rete.schede = $schede
   } catch {}
   if ($infoReti) {
@@ -552,6 +597,8 @@ function reteDaWindows(r) {
   if (!profili && !connessioni) return null;
   const esce = (id) => !!(id && schede.get(id) && schede.get(id).gateway === true);
   const tipoDi = (id) => tipoSchedaWindows(id && schede.get(id) && schede.get(id).tipo);
+  // Una scheda virtuale (VPN su TAP, aziendali) si dice Ethernet: il suo tipo non conta nella scelta (#1114.1).
+  const virtuale = (id) => !!(id && schede.get(id) && schede.get(id).fisica === false);
   const daiProfili = [];
   for (const p of profili || []) {
     const id = guidWindows(p.id);
@@ -559,19 +606,19 @@ function reteDaWindows(r) {
     // 1 solo la rete locale, 2 Internet limitata (un portale da accettare), 3 Internet.
     if (!id || !(livello >= 1)) continue;
     if (livello < 2 && !esce(id)) continue;
-    daiProfili.push({ id, internet: livello === 3, tipo: TIPO_IANA[Number(p.iana)] || tipoDi(id), nome: p.nome });
+    daiProfili.push({ id, internet: livello === 3, tipo: TIPO_IANA[Number(p.iana)] || tipoDi(id), virtuale: virtuale(id), nome: p.nome });
   }
   const daiCollegamenti = [];
   for (const c of connessioni || []) {
     const id = guidWindows(c.id);
     const internet = c.internet === true;
     if (!internet && !esce(id)) continue;
-    daiCollegamenti.push({ id, internet, tipo: tipoDi(id) });
+    daiCollegamenti.push({ id, internet, tipo: tipoDi(id), virtuale: virtuale(id) });
   }
   const candidati = daiProfili.length ? daiProfili : daiCollegamenti;
   if (!candidati.length) return { uscita: false };
   const principale = guidWindows(r.principale);
-  const peso = (c) => (c.internet ? 4 : 0) + (c.tipo ? 2 : 0) + (c.id && c.id === principale ? 1 : 0);
+  const peso = (c) => (c.internet ? 4 : 0) + (c.tipo && !c.virtuale ? 2 : 0) + (c.id && c.id === principale ? 1 : 0);
   let scelta = candidati[0];
   for (const c of candidati) if (peso(c) > peso(scelta)) scelta = c;
   return { tipo: scelta.tipo, nome: scelta.tipo === 'wifi' ? nomeDaWindows(scelta, candidati, connessioni || []) : null };
@@ -945,15 +992,28 @@ function correggiCorrente(collegata) {
   leggiUnaVolta();
 }
 
-// Linux non dà l'avviso del caricatore, ma la sua batteria si legge da file, senza processi.
-function correnteSenzaProcessi() {
-  if (lettoreProve) return null;
-  if (process.platform === 'linux') {
-    const b = batteriaLinux();
-    return b ? b.collegata : null;
+// Linux non dà l'avviso del caricatore, ma la sua batteria si legge da file, senza processi. Windows e macOS il
+// caricatore lo dicono coi loro avvisi (on-ac, on-battery): qui null.
+let batteriaDaFile = () => (lettoreProve || process.platform !== 'linux' ? null : batteriaLinux());
+
+// L'utente fermo davanti alla home vede la batteria scendere (#873.1): su Linux dal file letto a ogni giro dell'attesa,
+// altrove una lettura rada, solo a batteria (il colore della soglia vale solo lì). Gira dentro aspettaRitorno: è la
+// stessa regola che decide quando l'utente non c'è, non una seconda.
+const LETTURA_RADA_MS = 60 * 1000;
+let letturaRadaMs = LETTURA_RADA_MS;
+let ultimaRada = 0;
+function batteriaSenzaUtente() {
+  const prima = stato && stato.batteria;
+  if (!prima) return;
+  const b = batteriaDaFile();
+  if (b) {
+    if (b.collegata !== prima.collegata) correggiCorrente(b.collegata);
+    else if (b.livello !== prima.livello && !schermoBloccato()) ritocca({ ...stato, batteria: { ...prima, livello: b.livello, inCarica: b.inCarica } });
+    return;
   }
-  // Windows e macOS: lo dicono i loro avvisi (on-ac, on-battery).
-  return null;
+  if (prima.collegata || schermoBloccato() || letturaInCorso || Date.now() - ultimaRada < letturaRadaMs) return;
+  ultimaRada = Date.now();
+  letturaDiGuardia().catch(() => {});
 }
 
 function statoInattivita() {
@@ -989,8 +1049,7 @@ function osservatoreInVista() {
 function aspettaRitorno() {
   if (ritorno) return;
   ritorno = setInterval(() => {
-    const c = correnteSenzaProcessi();
-    if (c !== null && stato && stato.batteria && c !== stato.batteria.collegata) correggiCorrente(c);
+    batteriaSenzaUtente();
     const presente = utenteCe();
     if (presente || !osservatoreInVista()) {
       clearInterval(ritorno);
@@ -1123,6 +1182,9 @@ const _perProve = {
   veglia(ms) { vegliaMs = Number(ms) > 0 ? Number(ms) : VEGLIA_MS; },
   // Lo stato d'inattività che darebbe il sistema ('active' | 'idle' | 'locked'); senza argomento, sempre presente.
   inattivita(v) { inattivita = () => (typeof v === 'string' ? v : 'active'); },
+  // La lettura rada con l'utente fermo, ogni `ms`; e la batteria che Linux legge da file (null: nessun file).
+  rada(ms) { letturaRadaMs = Number(ms) > 0 ? Number(ms) : LETTURA_RADA_MS; ultimaRada = 0; },
+  batteriaDaFile(fn) { batteriaDaFile = typeof fn === 'function' ? fn : () => null; },
   GIRO_MS,
 };
 
@@ -1169,6 +1231,7 @@ module.exports = {
   interfacciaDaRoute,
   portaDaNetworksetup,
   tipoDaPortaMac,
+  portaFisicaMac,
   ssidDaIpconfig,
   bluetoothDaDefaults,
   volumeDaOsascript,

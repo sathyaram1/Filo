@@ -51,7 +51,22 @@ async function azioneVediSchermo(action, { sender, chatId, segnale, domanda }) {
   return visto;
 }
 
+// «non installare l'aggiornamento»: la stessa porta di «Annulla» sulla carta (#786.1).
+const FRASI_ANNULLA = {
+  partita: 'L\'installazione è già partita: non si può più fermare.',
+  automatici: 'Gli aggiornamenti si installano da soli: per fermarli si spegne «Installa gli aggiornamenti da solo» in Preferenze.',
+  niente: 'Non c\'è un aggiornamento chiesto da annullare.',
+};
+async function azioneAnnullaAggiornamento() {
+  const r = await require('../../updater').annullaInstallazione();
+  if (!r.ok) return { executed: false, kept: false, output: { aggiornamento: 'errore', frase: r.error, error: r.error } };
+  if (!r.annullato) return { executed: false, kept: false, output: { aggiornamento: 'niente', frase: FRASI_ANNULLA[r.stato], error: FRASI_ANNULLA[r.stato] } };
+  const frase = `Annullato: la versione ${r.versione || 'nuova'} non si installa. Sulla carta dell'aggiornamento c'è di nuovo «Installa».`;
+  return { executed: true, kept: false, output: { aggiornamento: 'annullato', versione: r.versione, frase } };
+}
+
 async function azioneInstallaAggiornamento(action) {
+  if (action && action.annulla === true) return azioneAnnullaAggiornamento();
   // #786 — da spento è la stessa porta di «Installa» sulla carta; con una versione pronta riavvia (#1039).
   const r = await require('../../updater').aggiornaDaChat({ riavvio: action._riavvio === true });
   const aggiornamento = r.aggiornamento || { pronto: 'pronta' }[r.esito] || r.esito;

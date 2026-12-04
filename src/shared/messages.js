@@ -1158,6 +1158,8 @@
     AVVISI_ZONE: 'avvisi_zone',
     // «Installa» sulla carta della versione nuova (#786): scarica, e si installa alla chiusura. {} → { ok } | { ok:false, error }
     FILO_INSTALLA_AGGIORNAMENTO: 'filo_installa_aggiornamento',
+    // «Annulla» sulla stessa carta (#786.1), finché l'installazione non è partita. {} → { ok, annullato } | { ok:false, error }
+    FILO_ANNULLA_AGGIORNAMENTO: 'filo_annulla_aggiornamento',
     // Le carte della home (#870), solo pagine filo://. La mossa è quella di SN_CARTE_HOME.applica: la pagina
     // manda il cambio, non la disposizione intera. CAMBIATE va alle pagine di Filo quando la disposizione cambia.
     CARTE_HOME_GET: 'carte_home_get',             // {} → { ok, layout }
