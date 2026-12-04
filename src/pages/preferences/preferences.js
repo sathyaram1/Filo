@@ -2135,6 +2135,12 @@
         }
         // L'archivio delle interviste cambia anche da fuori: un «dimentica tutto» in chat, un'intervista che avanza.
         if (msg && msg.type === MSG.FILO_ONBOARDING_UPDATED && msg.onboarding) renderOnboardingArchive(msg.onboarding);
+        // Un backup importato (#1256.1): le impostazioni arrivano con SETTINGS_UPDATED, il resto si rilegge qui.
+        if (msg && msg.type === MSG.DATI_IMPORTATI && caricato) {
+          loadOnboardingArchive();
+          caricaStatoDocumenti();
+          caricaStatoTestoCampi();
+        }
       });
     } catch (_) {}
     load();
