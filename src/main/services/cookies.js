@@ -560,10 +560,12 @@ function setJarWipeHandler(fn) { jarWipe = typeof fn === 'function' ? fn : null;
 //                                       o finestra incognito che ha già la sua).
 //   - { partition: 'filo-priv-...' } → modalità privacy, sito effimero.
 //   - { partition: 'persist:filo-priv-...' } → modalità privacy, sito fidato.
-function partitionForTab(url, { mode, incognito, trusted } = {}) {
-  if (incognito) return { partition: null };           // incognito ha già il suo jar
+//   - { partition: '<finestra>-priv-...' } → incognito in privacy: un jar per sito, della sola finestra (#777).
+// `finestra`: la partizione della finestra incognito, che senza Privacy tiene tutti i siti insieme.
+function partitionForTab(url, { mode, incognito, trusted, finestra } = {}) {
   if (mode !== MODES.PRIVACY) return { partition: null };
   if (!url || /^filo:\/\//i.test(url)) return { partition: null };
+  if (incognito) return { partition: partizioneIncognito(url, finestra) };
   const trustedSet = trusted instanceof Set ? trusted : new Set(
     (Array.isArray(trusted) ? trusted : []).map((d) => String(d || '').toLowerCase()),
   );
