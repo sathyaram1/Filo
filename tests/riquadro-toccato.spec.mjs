@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { nelMondoDiFilo } from './helpers/riquadri.mjs';
 import { riquadriInRitardo } from './helpers/riquadriInRitardo.mjs';
 
 const RIQUADRO = `<!doctype html><html><body style="margin:0;padding:16px;font:16px sans-serif">
@@ -35,7 +36,7 @@ async function apri(openTab, sito) {
   return page;
 }
 
-test('SONDA', async ({ openTab }) => {
+test('SONDA', async ({ app, openTab }) => {
   const sito = await riquadriInRitardo(CORNICE('contentWindow'), RIQUADRO);
   try {
     const page = await apri(openTab, sito);
