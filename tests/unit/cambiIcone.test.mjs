@@ -59,7 +59,7 @@ test('la frase dice quale icona e dove: nella stessa zona i posti, fra barra e �
   const su = D.applicaPosa(prima, { id: 'qrCode', target: 'bar', beforeId: 'back' });
   const cambi = C.cambiIcone(prima, su, { mossa: 'qrCode' });
   assert.deepEqual(cambi.map((c) => c.chiave), ['icona:qrCode']);
-  assert.match(C.fraseCambio(cambi[0]), /^icona «QR code della pagina» nella barra laterale: 13° posto → 2° posto$/);
+  assert.match(C.fraseCambio(cambi[0]), /^icona «QR code della pagina» nella barra laterale: 14° posto → 2° posto$/);
   const via = D.applicaPosa(prima, { id: 'share', target: 'secondary', beforeId: null });
   assert.equal(C.fraseCambio(C.cambiIcone(prima, via)[0]), 'icona «Condividi»: barra laterale → «Altro…» della barra laterale');
   // Non chiede conferma ed è annullabile: è lo stesso gesto del trascinamento.
