@@ -165,12 +165,7 @@
     LEGGI_IMPOSTAZIONI: (a) => {
       const c = String(a.cerca || '').trim();
       return c ? aPezzi('⚙', ['Leggo come è impostato: ', suo(c)]) : { icon: '⚙', text: 'Leggo le impostazioni' };
-    },
-    LEGGI_MODELLI: (a) => {
-      const f = String(a.funzione || '').trim();
-      return f ? aPezzi('⚙', ['Guardo i modelli adatti a: ', suo(f)]) : { icon: '⚙', text: 'Guardo i modelli che puoi usare' };
-    },
-    TOGLI_PERMESSO_SITO: (a) => {
+    },    TOGLI_PERMESSO_SITO: (a) => {
       const tolte = (a._output && Array.isArray(a._output.tolte)) ? a._output.tolte.map(pulito).filter(Boolean) : [];
       return aPezzi('⚙', ['Permesso tolto · ', tolte.length ? tolte.join('; ') : suo(a.sito)]);
     },
