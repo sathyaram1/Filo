@@ -1934,7 +1934,7 @@
     CERCA_IMMAGINE: fatta,
     WIFI: accesaOSpenta,
     BLUETOOTH: accesaOSpenta,
-    IMPOSTA_PREFERENZA: senza('costoModello', 'avviso'),
+    IMPOSTA_PREFERENZA: senza('costoModello', 'avviso', 'modello'),
     IMPOSTA_ESTETICA: fatta,
     PULSANTE_PREFERENZE: senza('muto', 'spento'),
     COMANDO_FINESTRA: senza('already'),
