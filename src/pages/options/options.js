@@ -1008,6 +1008,7 @@
       // Una chiave messa o tolta cambia crediti e dollari; la soglia cambia gli avvisi.
       if (toccati.includes('apiKey') || toccati.includes('useDefaultModels')) caricaStime();
       else if (toccati.includes('costWarnRatio')) ModelChain.aggiornaCosti(modelChains || {});
+      if (toccati.includes('monthlyLimit')) spiegaLimite();
       if (toccati.includes('ordineHost')) rinfrescaMisure();
       // Il modello di un'azione si sceglie anche dal tasto destro di una pagina (la dettatura): senza riallineare
       // la griglia il salvataggio dopo lo rimanderebbe indietro. Si riscrive solo la catena cambiata, e non quella
