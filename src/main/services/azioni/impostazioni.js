@@ -320,7 +320,7 @@ async function azioneLeggiModelli(action) {
   }
   const righe = R.righe({
     registro, modelli: inUso.modelli, scelti: inUso.scelti, predefiniti: inUso.predefiniti,
-    funzione: funzioni.length ? { action: funzioni[0].action, nome: funzioni.length > 1 ? `${f.famiglia.nome} (${funzioni.map((x) => x.nome).join(', ')})` : funzioni[0].nome } : null,
+    funzione: funzioni.length ? { action: funzioni[0].action, nome: funzioni.length > 1 ? `${f.famiglia.nome}: ${funzioni.map((x) => x.nome).join(', ')}` : funzioni[0].nome } : null,
     openWeightsOnly: inUso.settings.openWeightsOnly === true, crediti: !!ctx && ctx.modo === 'crediti', listino, stime, misure,
   });
   const nonTrovata = detta && !funzioni.length ? { funzioneNonTrovata: detta } : {};
