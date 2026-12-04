@@ -21,12 +21,13 @@ async function trovaPagina(app, prova, timeout = 10_000) {
 const homeDi = (app) => trovaPagina(app, (u) => u.startsWith('filo://newtab') && !u.includes('incognito'));
 const impostazioni = (app) => app.evaluate(async () => globalThis.SN_STORAGE.getSettings());
 
-async function configura(app, { ownKey = OWN, toggle = false } = {}) {
-  await app.evaluate(async (_e, { k, t }) => {
+async function configura(app, { ownKey = OWN, toggle = false, pesiAperti = false } = {}) {
+  await app.evaluate(async (_e, { k, t, ow }) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       ownKeyAllProviders: t,
+      openWeightsOnly: ow,
       apiKeys: { openrouter: k },
       models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
