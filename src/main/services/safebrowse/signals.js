@@ -203,4 +203,4 @@ function localSignals(norm, ctx = {}) {
   return out;
 }
 
-module.exports = { localSignals, matchBrands, osaDistance, doppiaEstensione, travestitoNellIndirizzo };
+module.exports = { localSignals, matchBrands, osaDistance, doppiaEstensione };
