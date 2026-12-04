@@ -5228,6 +5228,7 @@ class TabManager {
         const savedLetture = Array.isArray(saved.letture) ? saved.letture : [];
         const savedVisioni = Array.isArray(saved.visioni) ? saved.visioni : [];
         const savedBloccate = Array.isArray(saved.bloccate) ? saved.bloccate : [];
+        const savedIgnote = Array.isArray(saved.ignote) ? saved.ignote : [];
         saved.tabs.forEach((u, i) => {
           if (typeof u === 'string' && u) {
             urls.push(u);
