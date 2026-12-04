@@ -97,7 +97,7 @@ const REGISTRO = {
   haiku: { label: 'Claude Haiku 5.5', provider: 'openrouter', model: 'anthropic/claude-haiku-5.5', reasoning: 'off' },
   deepseek: { label: 'DeepSeek V4 Pro', provider: 'openrouter', model: 'deepseek/deepseek-v4-pro', weights: 'open', reasoning: 'high' },
   gpt: { label: 'GPT 5', provider: 'openrouter', model: 'openai/gpt-5' },
-  whisper: { label: 'Whisper', provider: 'openrouter', model: 'openai/whisper-large-v3-turbo', weights: 'open', inputs: ['audio'], outputs: ['text'] },
+  kokoro: { label: 'Kokoro', provider: 'openrouter', model: 'hexgrad/kokoro-82m', weights: 'open', inputs: ['text'], outputs: ['audio'] },
 };
 const LISTINO = S.listinoDaCatalogo([
   { id: 'anthropic/claude-haiku-5.5', pricing: { prompt: '0.000001', completion: '0.000005', input_cache_read: '0.0000001' } },
