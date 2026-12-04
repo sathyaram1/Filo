@@ -39,10 +39,11 @@ async function scrivi(cambia) {
   return true;
 }
 
-// Aggiunge o toglie il sito della pagina `url` dall'elenco `chi` ('pubblicita' | 'popup' | 'bloccati'). Torna il sito, o ''.
+// Aggiunge o toglie il sito della pagina `url` dall'elenco `chi` ('pubblicita' | 'popup' | 'bloccati'). Torna il sito
+// ('' se la pagina non ne ha uno) e se l'elenco è cambiato.
 async function sitoInElenco(chi, url, dentro) {
   const sito = sitoDi(url);
-  if (!sito) return '';
+  if (!sito) return { sito: '', cambiata: false };
   const dove = {
     pubblicita: { leggi: (sec) => elenco(sec.adblock && sec.adblock.eccezioni), pezzo: (v) => ({ adblock: { eccezioni: v } }) },
     popup: { leggi: (sec) => elenco(sec.popupConsentiti), pezzo: (v) => ({ popupConsentiti: v }) },
