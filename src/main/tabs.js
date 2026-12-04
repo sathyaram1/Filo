@@ -1288,7 +1288,11 @@ class TabManager {
     try { wc = tab.view.webContents; if (wc.isDestroyed()) return false; } catch (_) { return false; }
     const url = tab.url;
     const bloccata = this._decisioneBlocco(tab, url);
+    const paese = tab._paeseInAttesa;
+    tab._paeseInAttesa = null;
     if (bloccata) this._mostraPaginaBloccata(tab, url, bloccata);
+    // Riaperta dietro da un altro paese: la prima richiesta parte già da lì (la vista ricreata carica l'indirizzo).
+    else if (paese) this.setTabProxy(tab.id, paese.country, { tier: paese.tier, conseguenza: true }).catch(() => {});
     else {
       Promise.resolve(wc.loadURL(url)).catch(() => {});
       this._maybeApplyDomainRule(tab, url);
