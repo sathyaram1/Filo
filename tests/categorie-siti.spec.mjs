@@ -352,10 +352,13 @@ test('#984: un sito fermato da una categoria non lascia errori visti né notific
   const avvisi = await app.evaluate(() => globalThis.__avvisi.map((a) => ({ testo: a.text, tipo: (a.opts && a.opts.tipo) || '' })));
   expect(avvisi.find((a) => a.testo.includes('categoria')).tipo).toBe('');
   expect(avvisi.find((a) => a.testo.startsWith('Sito bloccato')).tipo).toBe('sito_bloccato');
-  // Dalla pagina del blocco: la lista lascia l'errore visto, la categoria no.
-  await apri(app, shell, rete.pagina('sito.test', '/vai', `<a id="v" href="${bloccato}">v</a><a id="w" href="${inLista}">w</a>`));
-  const vai = app.windows().find((w) => w.url().includes('sito.test/vai'));
-  await vai.click('#v');
-  await expect.poll(() => app.windows().some((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('blocked.test')), { timeout: 8000 }).toBe(true);
-  expect(await app.evaluate(() => globalThis.__errori.filter((t) => t === 'rete:bloccato').length)).toBe(0);
+  // La pagina del blocco: quella della lista lascia l'errore visto, quella della categoria no.
+  const pagineBloccate = async (host) => (await schede(app)).filter((u) => PAGINA_BLOCCATA.test(u) && u.includes(host)).length;
+  const erroriVisti = () => app.evaluate(() => globalThis.__errori.filter((t) => t === 'rete:bloccato').length);
+  await shell.evaluate((u) => window.filoShell.tabs.open(u), rete.pagina('blocked.test', '/c', '<h1>C</h1>'));
+  await expect.poll(() => pagineBloccate('blocked.test'), { timeout: 8000 }).toBe(1);
+  expect(await erroriVisti()).toBe(0);
+  await shell.evaluate((u) => window.filoShell.tabs.open(u), rete.pagina('libero.test', '/d', '<h1>D</h1>'));
+  await expect.poll(() => pagineBloccate('libero.test'), { timeout: 8000 }).toBe(1);
+  expect(await erroriVisti()).toBe(1);
 });
