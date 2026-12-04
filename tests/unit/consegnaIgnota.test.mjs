@@ -410,6 +410,17 @@ test('#2810.2 il server ha visto partire la stessa consegna senza esito: esito i
   assert.match(testoConsegnaSospesa(r), /Fermati e rilascia il biglietto/);
 });
 
+test('#2810.3 dentro l\'esito perso il no di adesso intero arriva a chi lo giudica, anche dal server che porta solo il motivo', async () => {
+  const perso = (extra) => ({ status: 409, body: { ok: false, reason: 'consegna_esito_perso', motivo: 'branch_mismatch', detail: 'la stessa consegna era partita alle 12:00:00 UTC senza lasciare il suo esito: …', ...extra } });
+  const nuovo = await deliver('biglietto', 'status', { status: 'working' }, opts(fetchFinto([perso({ no: { reason: 'branch_mismatch', detail: 'worker/x ≠ worker/y' } })])));
+  assert.deepEqual(nuovo.noDentro, { reason: 'branch_mismatch', detail: 'worker/x ≠ worker/y' });
+  assert.equal(nuovo.reason, 'consegna_esito_perso', 'la consegna resta senza esito: la busta non cambia');
+  const vecchio = await deliver('biglietto', 'status', { status: 'working' }, opts(fetchFinto([perso({})])));
+  assert.deepEqual(vecchio.noDentro, { reason: 'branch_mismatch', detail: '' });
+  // Un no secco non ne porta uno dentro.
+  assert.equal((await deliver('biglietto', 'status', { status: 'working' }, opts(fetchFinto([GIA_SUPERATA])))).noDentro, undefined);
+});
+
 test('#2810.2 col comando vero: la critica registrata senza la sua risposta, rilanciata come chiede lo strumento, non esce «rifiutata»', async () => {
   const casa = casaSulRamo();
   const { srv, port } = await fintoServer((n) => (n === 1 ? PAGINA : GIA_SUPERATA));
