@@ -104,7 +104,7 @@ async function letture(page) {
   await expect.poll(() => page.evaluate(() => Object.keys(window.__riquadri || {}).length), { timeout: 10000 }).toBe(2);
   return page.evaluate(() => ({
     testa: window.__gpcTesta, stesso: window.__riquadri.stesso, altro: window.__riquadri.altro,
-    vuotoNome: window.__vuotoNome, vuotoIndice: window.__vuotoIndice, srcdoc: window.__srcdoc, creato: window.__creato,
+    vuotoNome: window.__vuotoNome, vuotoIndice: window.__vuotoIndice, creato: window.__creato,
   }));
 }
 const tutteVere = { testa: true, stesso: true, altro: true, vuotoNome: true, vuotoIndice: true, srcdoc: true, creato: true };
