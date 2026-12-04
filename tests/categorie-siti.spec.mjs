@@ -81,9 +81,11 @@ test('#984: un link verso la categoria si ferma anche con un motore di ricerca c
   const bersaglio = rete.pagina('blocked.test', '/', '<h1>CASINO</h1>');
   const risultati = rete.pagina('www.ecosia.org', '/search', `<a id="r" href="${bersaglio}">risultato</a>`);
   await apri(app, shell, risultati);
-  await app.windows().find((w) => w.url().includes('ecosia')).click('#r');
+  const tab = app.windows().find((w) => w.url().includes('www.ecosia.org/search'));
+  await tab.evaluate(() => document.getElementById('r').click());
   await shell.waitForTimeout(1500);
   expect((await schede(app)).filter((u) => u.startsWith('http://blocked.test'))).toEqual([]);
+  expect(tab.url()).toContain('www.ecosia.org/search');
 });
 
 test('#984 chat: aggiungere una categoria parte subito, toglierla solo dopo la parola «conferma»', async ({ app }) => {
