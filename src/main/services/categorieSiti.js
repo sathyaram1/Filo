@@ -43,7 +43,10 @@ let scarica = (url) => require('./adblock').fetchList(url);
 
 const inProva = () => process.env.NODE_ENV === 'test' || !!process.env.FILO_SMOKE;
 
-function attive() { return categorie.filter((c) => c.attiva); }
+// Le categorie accese, ognuna con l'elenco che la riconosce ('' nessuno, null non ancora saputo).
+function attive() {
+  return C().accese(categorie, spente).map((testo) => ({ testo, lista: C().listaDi(testo, elenchi) }));
+}
 
 function sitoDi(host) {
   const h = String(host || '').toLowerCase().replace(/\.+$/, '');
