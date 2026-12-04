@@ -234,7 +234,6 @@
     }));
     const note = [stato.nota, ...Object.values(stato.mancanti || {}).map((m) => m.frase)].filter(Boolean);
     mostraNota(note.join(' '));
-    $('durata').textContent = R.durata(stato.durataMs);
     aggiornaScelte();
     mostra('fine');
   }
