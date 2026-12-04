@@ -439,6 +439,14 @@ function analyze(url, ctx = {}, onUpdate) {
   return first;
 }
 
+// «Dati in chiaro» dagli indizi di una pagina, se il browser non cifra comunque l'invio (cifratura.js). `docs`: il
+// documento del modulo e quelli che lo contengono. Oltre 50 destinazioni non si guardano una per una.
+function moduloInChiaro(hints, docs = []) {
+  if (!hints || !hints.insecureForm) return false;
+  const verso = Array.isArray(hints.insecureFormTo) ? hints.insecureFormTo.filter((h) => typeof h === 'string') : [];
+  return !cifratura.inviaCifrato(docs, verso.length <= 50 ? verso : []);
+}
+
 // L'avviso «sospetto» di un link già cliccato o di un file fermato (#814.13): il clic c'è stato, e l'età del dominio
 // può alzarlo a «pericoloso» (un file travestito da un sito nato da pochi giorni). La promessa dell'età, o null.
 function dopoIlClic(url, ctx = {}) {
