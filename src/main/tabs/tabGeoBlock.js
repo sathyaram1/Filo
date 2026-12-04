@@ -155,8 +155,9 @@ const geoBlockMethods = {
   },
 
   // Campiona titolo e testo visibile e applica i pattern noti. Best-effort, mai bloccante:
-  // ricontrolla che la scheda non abbia navigato altrove nel frattempo.
-  _geoTextCheck(tab) {
+  // ricontrolla che la scheda non abbia navigato altrove nel frattempo. Il testo è la lettura del caricamento che
+  // anche l'archivio usa (#1095); `nuova` per il campione ritardato.
+  _geoTextCheck(tab, { nuova = false } = {}) {
     const wc = tab.view && tab.view.webContents;
     if (!wc || (wc.isDestroyed && wc.isDestroyed())) return;
     let url = '';
@@ -164,11 +165,9 @@ const geoBlockMethods = {
     if (!/^https?:\/\//i.test(url)) return;
     if (tab.geoBlock && tab.geoBlock.url === url) return; // già rilevato
     try {
-      wc.executeJavaScript(
-        '(function(){try{return document.title+"\\n"+(((document.body&&document.body.innerText)||"").slice(0,3000));}catch(e){return "";}})()',
-        false,
-      ).then((txt) => {
-        if (typeof txt !== 'string') return;
+      this._testoDellaPagina(tab, { nuova }).then((r) => {
+        if (!r) return;
+        const txt = `${r.titolo}\n${r.testo}`;
         const hit = GeoBlock.matchText(txt);
         let current = '';
         try { current = wc.getURL() || ''; } catch (_) { return; }
