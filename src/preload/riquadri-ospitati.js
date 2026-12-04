@@ -113,14 +113,14 @@ function installa({ ipcRenderer, webFrame, finestra = globalThis, processo }) {
 
   // Il main lo chiede per un figlio della stessa origine arrivato: lui ha il suo documento, e toccarlo non toglie niente.
   ipcRenderer.on(CANALI.controlla, (_e, token) => {
-    let f = null;
-    try { f = webFrame.findFrameByToken(String(token)); } catch (_) { f = null; }
-    try { if (!f || !f.parent || f.parent.frameToken !== webFrame.frameToken) return; } catch (_) { return; }
+    let arrivato = null;
+    try { arrivato = webFrame.findFrameByToken(String(token)); } catch (_) { arrivato = null; }
+    try { if (!arrivato || !arrivato.parent || arrivato.parent.frameToken !== webFrame.frameToken) return; } catch (_) { return; }
     const codice = `(function () {
       if (globalThis.SN_RIQUADRI_IN_ARRIVO || !${CON_PRELOAD}.test(location.href)) return;
       try { var o = parent[${JSON.stringify(chiave)}]; if (typeof o === 'function') o(window, ${JSON.stringify(String(token))}); } catch (e) {}
     })()`;
-    try { Promise.resolve(f.executeJavaScriptInIsolatedWorld(MONDO, [{ code: codice }])).catch(() => {}); } catch (_) {}
+    try { Promise.resolve(arrivato.executeJavaScriptInIsolatedWorld(MONDO, [{ code: codice }])).catch(() => {}); } catch (_) {}
   });
 }
 
