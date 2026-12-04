@@ -8,7 +8,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaInCasa, cartellaTemporanea } from '../../helpers/percorsi.mjs';
 import { primaFinestra } from '../../helpers/primaFinestra.mjs';
-import { neiRiquadri, nelMondoDiFilo, paginaDellAiuto } from '../../helpers/riquadri.mjs';
+import { neiRiquadri, paginaDellAiuto } from '../../helpers/riquadri.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from '../../helpers/barra.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
 
