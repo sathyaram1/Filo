@@ -709,7 +709,7 @@ module.exports = function register(on, ctx) {
     const periodo = periodoDa(msg);
     if (!periodo) return { ok: false, error: 'periodo sconosciuto' };
     const { pagine: n, schede } = await globalThis.SN_IL_FILO.cancellaPeriodo(periodo);
-    return { ok: true, n, schede, fatto: globalThis.SN_ACTION_LEVELS.contoCancellazione(n, schede, { fatto: true }) };
+    return { ok: true, n, schede, fatto: globalThis.SN_RIGHE_ATTIVITA.contoCancellazione(n, schede, { fatto: true }) };
   }));
 
   // Cancella dati di navigazione e porta a siti più lenti alla prima visita: solo un gesto su una pagina di Filo.
