@@ -264,7 +264,7 @@ test('#866.1 #866.2 un backup di prima non riporta, dopo un riavvio, le schede c
     await sec.locator('#sec-export-btn').click();
     await expect.poll(() => existsSync(zip), { timeout: 15_000 }).toBe(true);
     await app.evaluate(async () => {
-      await globalThis.SN_IL_FILO.cancellaPeriodo(globalThis.SN_FILO_EVENTI.periodo('oggi'));
+      await globalThis.SN_IL_FILO.cancellaPagine(globalThis.SN_FILO_EVENTI.periodo('oggi'));
       await globalThis.SN_FILO_CHATS.remove('chat-via');
     });
     expect(await archivio(app)).toEqual([]);
