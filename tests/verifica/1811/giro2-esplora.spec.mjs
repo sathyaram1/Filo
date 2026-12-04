@@ -68,7 +68,8 @@ test('strade: indirizzo scritto con rinvio, rinvio da un sito libero, indietro, 
 
   // Indirizzo scritto che rimbalza dentro lo stesso sito, poi «Apri comunque».
   const prima = app.windows().filter((w) => PAGINA_BLOCCATA.test(w.url())).length;
-  await shell.evaluate(() => window.filoShell.tabs.open('http://blocked.test/'));
+  console.log('schede prima:', await schede(app));
+  await shell.evaluate(() => window.filoShell.tabs.open('http://blocked.test/casa'));
   await expect.poll(() => app.windows().filter((w) => PAGINA_BLOCCATA.test(w.url())).length, { timeout: 8000 }).toBeGreaterThan(prima);
   expect(await finestraCon(app, 'CASINO VERO')).toBeNull();
   const pagine = app.windows().filter((w) => PAGINA_BLOCCATA.test(w.url()));
