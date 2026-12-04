@@ -89,7 +89,34 @@ const metodi = {
     wc._catNav = { url: details.url, delSito: !!(s && s.delSito && s.url === canonico(details.url)) };
     if (!tab._catAdotta || tab.view.webContents !== wc || /^about:blank/i.test(String(details.url || ''))) return;
     tab._catAdotta = false;
-    if (!tab._catCopertura && /^https?:/i.test(String(details.url || ''))) this._catCopriPrima(tab, details.url);
+    if (!tab._catCopertura && /^https?:/i.test(String(details.url || ''))) this._catCopriFinestra(tab, details.url);
+  },
+
+  // La finestra tenuta dalla pagina non passa dalla pagina di copertura: una pagina di Filo nel mezzo taglierebbe il
+  // legame con chi l'ha aperta (window.opener). Resta sul suo documento vuoto, con la scritta, finché il modello decide.
+  _catCopriFinestra(tab, url) {
+    if (!this._catDaCoprire(tab, url)) return false;
+    const wc = tab.view.webContents;
+    try { wc.stop(); } catch (_) { return false; }
+    const copertura = `finestra:${url}`;
+    tab.url = url;
+    tab._catCopertura = copertura;
+    const NE = globalThis.SN_NET_ERROR;
+    const d = NE && NE.describe ? NE.describe(NE.CHECK_CODE) : { title: '', hint: '' };
+    wc.executeJavaScript(`(() => { try {
+      document.title = ${JSON.stringify(d.title || '')};
+      document.body.style.cssText = 'margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font:14px system-ui,sans-serif;color:#2b2724;background:#f6f4ef';
+      const t = document.createElement('h3'); t.textContent = ${JSON.stringify(d.title || '')};
+      const p = document.createElement('p'); p.textContent = ${JSON.stringify(d.hint || '')};
+      document.body.replaceChildren(t, p);
+    } catch (e) {} })()`, false).catch(() => {});
+    const ses = wc.session;
+    Promise.resolve()
+      .then(() => inizioDaRete(ses, url))
+      .then((inizio) => Categorie.giudica(url, inizio))
+      .catch(() => null)
+      .then(() => this._catDopoCopertura(tab, wc, url, copertura));
+    return true;
   },
 
   // La pagina `url` va coperta prima di mostrarla? Solo web, fuori da un «Apri comunque», e se il modello la deve giudicare.
