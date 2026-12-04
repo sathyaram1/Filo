@@ -372,7 +372,10 @@ function righeModelli(settings, effettive, listino = null) {
   });
   const registroModelli = Object.entries(reg).map(([nick, e]) => {
     const vero = (e && (e.model || e.openrouter)) || '?';
-    return `${nick} → ${vero}${e && e.label ? ` (${e.label})` : ''}`;
+    const p = listino && globalThis.SN_STIMA_COSTO ? globalThis.SN_STIMA_COSTO.prezzoDi(listino, vero) : null;
+    const usd = (x) => `$${(x * 1e6).toFixed(2)}`;
+    const prezzo = p ? `, ${usd(p.prompt)} entrata / ${usd(p.completion)} uscita per milione di token` : '';
+    return `${nick} → ${vero}${e && e.label ? ` (${e.label})` : ''}${prezzo}`;
   });
   return { modelliFunzioni, registroModelli };
 }
