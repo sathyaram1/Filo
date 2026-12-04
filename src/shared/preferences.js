@@ -212,7 +212,7 @@
   // I nomi con cui le persone dicono una funzione (#1602), in italiano e in inglese, per id del censimento (modelUsage.js).
   // Una famiglia (più id) cambia tutte le sue funzioni insieme: «i mazzi» sono le quattro «Mazzi — …».
   const ALIAS_FUNZIONI = [
-    { nome: 'Chat con Filo', ids: ['filo-chat'], nomi: ['chat', 'chat con filo', 'chat di filo', 'chat della home', 'filo chat', 'filo', 'chat with filo', 'home chat'] },
+    { nome: 'Chat con Filo', ids: ['filo-chat'], nomi: ['chat', 'chat con filo', 'chat di filo', 'chat della home', 'filo chat', 'chat with filo', 'home chat'] },
     {
       nome: 'Mazzi', ids: ['decks-chat', 'decks-opinion', 'decks-autotag', 'decks-search-filter'],
       nomi: ['mazzi', 'mazzo', 'deck builder', 'deckbuilder', 'deck', 'decks', 'costruttore di mazzi', 'magic', 'mtg', 'deck builder mtg'],
