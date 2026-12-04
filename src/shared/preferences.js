@@ -616,9 +616,10 @@
         const voci = CS().normalizza(m[2].split(/[,;\n]/));
         if (!voci.length) return { rifiuto: 'Scrivi la categoria di siti, per esempio «scommesse».' };
         const label = `${nome} → ${op} ${voci.join(', ')}`;
-        const categorie = { op, voci };
+        // Le categorie le scrive il modello: stanno nel riquadro del valore, mai fra le parole di Filo (#592.21).
+        const scritto = { categorie: { op, voci }, campo: `${nome} (${op})`, valore: voci.join(', ') };
         // Senza le impostazioni di adesso (il controllo prima dell'OK) il verso basta: il cambio si calcola eseguendo.
-        if (!attuali) return { partial: {}, label, categorie };
+        if (!attuali) return { partial: {}, label, ...scritto };
         let cat = CS().normalizza(dentro(attuali, P));
         let off = CS().normalizza(dentro(attuali, S));
         const k = CS().chiave;
