@@ -145,7 +145,7 @@
       return {
         title: 'Sito bloccato',
         hint: desc === 'lists' ? 'È fra i siti di pubblicità e tracciamento che Filo blocca.'
-          : desc === 'categoria' ? 'Bloccato: questo sito è in una categoria che hai scelto di bloccare.' : 'È nella tua lista dei siti bloccati.',
+          : desc === 'categoria' ? 'È in una categoria che hai scelto di bloccare.' : 'È nella tua lista dei siti bloccati.',
         offline: false,
         blocked: true,
       };
