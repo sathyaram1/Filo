@@ -29,7 +29,7 @@ test('di serie: le globali in cima alla barra, sotto le azioni sulla pagina, il 
   }
   // In cima l'Aiuto (#1432), poi le globali, poi quelle che stavano nella riga del tasto destro (#1246).
   assert.deepEqual(D.DEFAULT.bar.slice(0, 5), ['help', 'back', 'forward', 'reload', 'home']);
-  assert.deepEqual(D.DEFAULT.bar.slice(-6), ['translate', 'screenshot', 'share', 'saveForLater', 'qrCode', 'newTab']);
+  assert.deepEqual(D.DEFAULT.bar.slice(-7), ['translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']);
   assert.equal(D.DEFAULT.primary, undefined, 'la riga del tasto destro non c\'è più');
   assert.deepEqual(D.ZONE, ['bar', 'secondary']);
 });
@@ -40,10 +40,10 @@ test('chi aveva la riga del tasto destro la ritrova in fondo alla barra, nel suo
   assert.equal(r.layout.primary, undefined);
   assert.deepEqual(r.layout.secondary, ['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker']);
   assert.deepEqual(r.layout.bar, ['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
-    'translate', 'screenshot', 'share', 'saveForLater', 'qrCode', 'newTab']);
+    'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']);
   // Già con la barra: la riga le va sotto.
   const conBarra = D.migra({ primary: ['qrCode', 'translate'], secondary: ['share'], bar: ['help', 'back', 'screenshot'] });
-  assert.deepEqual(conBarra.layout.bar.slice(0, 5), ['help', 'back', 'screenshot', 'qrCode', 'translate']);
+  assert.deepEqual(conBarra.layout.bar.slice(0, 6), ['help', 'back', 'screenshot', 'registra', 'qrCode', 'translate']);
   assert.ok(conBarra.layout.secondary.includes('share'));
 });
 
@@ -66,8 +66,13 @@ test('una disposizione già nella forma di adesso non si tocca, e la migrazione 
   assert.deepEqual(r2.layout, r1.layout);
   const scelta = { secondary: ['back'], bar: ['screenshot', 'forward'] };
   const r3 = D.migra(scelta);
-  // L'Aiuto, nato dopo, arriva in cima una volta; l'ordine scelto resta sotto di lui.
-  assert.deepEqual(r3.layout.bar.slice(0, 3), ['help', 'screenshot', 'forward']);
+  // L'Aiuto, nato dopo, arriva in cima una volta; l'ordine scelto resta sotto di lui. Registra schermo (#2373) arriva
+  // accanto a Screenshot, dovunque stia.
+  assert.deepEqual(r3.layout.bar.slice(0, 4), ['help', 'screenshot', 'registra', 'forward']);
+  const inAltro = D.migra({ secondary: ['screenshot', 'back'], bar: ['forward'] });
+  const s = inAltro.layout.secondary;
+  assert.equal(s.indexOf('registra'), s.indexOf('screenshot') + 1);
+  assert.ok(!inAltro.layout.bar.includes('registra'));
   assert.ok(r3.layout.secondary.includes('back'), 'indietro messo in «Altro…» dall\'utente resta lì');
 });
 

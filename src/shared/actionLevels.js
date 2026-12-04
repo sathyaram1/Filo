@@ -1743,6 +1743,13 @@
       campo: null,
       describe: () => 'Bloccare il computer',
     },
+    // Costo 1 (#2373): la conferma è la scelta dello schermo, che fa sempre l'utente prima che parta qualunque traccia;
+    // poi l'indicatore si vede, i file restano sul computer e «Scarta» li toglie. Fermarla non costa: si decide dopo.
+    REGISTRA_SCHERMO: {
+      costo: (a) => (a && a.ferma === true ? 0 : 1),
+      campo: null,
+      describe: (a) => (a && a.ferma === true ? 'Fermare la registrazione dello schermo' : 'Registrare schermo, microfono e telecamera'),
+    },
     // ── icone del desktop del computer (#1621) ───────────────────────────────
     // Costo 1: ogni riordino è un cambio del filo, e l'annullo rimette ogni icona dov'era.
     ORDINA_DESKTOP: {
@@ -1966,6 +1973,8 @@
     // Dove sta il file esportato, e che l'importazione aspetta ancora l'utente, li dice il modello (#1268).
     PULSANTE_PREFERENZE: senza('muto', 'spento', 'percorso', 'sceltaFile'),
     COMANDO_FINESTRA: senza('already'),
+    // L'indicatore e il riquadro parlano da sé; una traccia mancante o una registrazione già in corso le dice il modello.
+    REGISTRA_SCHERMO: senza('mancanti', 'giaInCorso'),
     PANNELLO_APP: fatta,
     TIENI_APERTA: fatta,
     NON_TENERE_APERTA: fatta,

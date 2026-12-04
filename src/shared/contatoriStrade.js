@@ -11,11 +11,12 @@
   const ALTRO = 'altro';
 
   // ── Gli elenchi chiusi: copie di quelli del codice, tests/unit/contatoriStrade.test.mjs li confronta ──────────
-  // Le icone di SN_DISPOSIZIONE_ICONE.ICONE, tranne la finestra in incognito: da quale strada parte non esce.
+  // Le icone di SN_DISPOSIZIONE_ICONE.ICONE, tranne la finestra in incognito (da quale strada parte non esce) e Registra
+  // schermo (#2373): le regole pubblicate non la ammettono, e contarla vuole prima le regole nuove.
   const ICONE = Object.freeze(['help', 'translate', 'screenshot', 'screenshotCrop', 'transcribe', 'share', 'saveForLater',
     'qrCode', 'colorPicker', 'fullscreen', 'back', 'forward', 'reload', 'closeTab', 'newTab', 'openOptions', 'home',
     'editorApp', 'feedbackApp']);
-  const NON_CONTATE = Object.freeze(['incognito']);
+  const NON_CONTATE = Object.freeze(['incognito', 'registra']);
   // Le quattro di SN_TASTI.AZIONI_FILO: Salva per dopo e Aiuto hanno anche un'icona, e una cosa sola ha un nome solo.
   const AZIONI_FILO = Object.freeze(['explain-selection', 'translate-selection', 'save-for-later', 'open-help-sidebar']);
   const STESSA_DI = Object.freeze({ 'save-for-later': 'saveForLater', 'open-help-sidebar': 'help' });

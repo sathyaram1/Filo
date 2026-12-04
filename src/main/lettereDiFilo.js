@@ -173,6 +173,7 @@ const AZIONI = {
     try { win.webContents.send('shell:trigger-button', { command: 'settings', anchor: { x: Math.round(cb.width / 2 - 120), y: Math.round(cb.height / 4) } }); } catch (_) {}
   },
   cattura: (win) => sullaPagina(win, 'screenshot'),
+  registra: (win) => require('./registrazione').attiva(win, { via: 'scorciatoia' }),
   trascrivi: (win) => sullaPagina(win, 'transcribe'),
   tema() {
     const { nativeTheme } = require('electron');

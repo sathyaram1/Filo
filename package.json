@@ -114,7 +114,9 @@
         "NSDocumentsFolderUsageDescription": "Filo legge i documenti di questa cartella per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
         "NSDesktopFolderUsageDescription": "Filo legge i documenti della Scrivania per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
         "NSDownloadsFolderUsageDescription": "Filo legge i documenti scaricati per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
-        "NSAppleEventsUsageDescription": "Filo chiede al Finder di spostare le icone della Scrivania quando gli chiedi di metterle in ordine."
+        "NSAppleEventsUsageDescription": "Filo chiede al Finder di spostare le icone della Scrivania quando gli chiedi di metterle in ordine.",
+        "NSMicrophoneUsageDescription": "Filo usa il microfono quando lo concedi a un sito, quando detti e quando registri lo schermo. La registrazione resta sul tuo computer.",
+        "NSCameraUsageDescription": "Filo usa la telecamera quando la concedi a un sito e quando registri lo schermo. La registrazione resta sul tuo computer."
       },
       "publish": [
         {

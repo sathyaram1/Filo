@@ -639,6 +639,7 @@ class BarraLaterale {
       schermoIntero: !!this.tabs.contentFullscreen,
       aiuto: this._aiuto(t),
       risposta: !!t && RisposteInAttesa.inAttesa(t),
+      registrando: require('./registrazione').inCorso(),
     };
   }
 
@@ -724,6 +725,7 @@ class BarraLaterale {
     let chiave = d.etichetta;
     // A schermo intero l'icona fa uscire: disegno e nome dall'azione dichiarata, gli stessi della pillola (#2555.6).
     if (d.uscita && nav.schermoIntero) { icona = D.VERBI[d.uscita.verbo].icona; chiave = d.uscita.etichetta; }
+    if (d.inCorso && nav.registrando) { icona = d.inCorso.icona; chiave = d.inCorso.etichetta; }
     let etichetta = I18n ? I18n.t(chiave) : id;
     const sp = dallaPagina && dallaPagina[id];
     if (sp) { icona = sp.icona; if (sp.etichetta) etichetta = sp.etichetta; }
@@ -732,7 +734,10 @@ class BarraLaterale {
       || ((id === 'reload' || id === 'closeTab') && !nav.scheda) || (d.tipo === 'pagina' && (!nav.pagina || !!ferma));
     const motivo = ferma && I18n ? I18n.t(MOTIVI_AZIONI_SPENTE[ferma]) : '';
     const tasto = id === 'fullscreen' && globalThis.SN_TASTI ? globalThis.SN_TASTI.etichettaSchermoIntero() : '';
-    return { id, icona, etichetta, tasto, spenta, motivo, accesa: id === 'fullscreen' && nav.schermoIntero, pagina: d.tipo === 'pagina' };
+    return {
+      id, icona, etichetta, tasto, spenta, motivo, pagina: d.tipo === 'pagina',
+      accesa: (id === 'fullscreen' && nav.schermoIntero) || (!!d.inCorso && nav.registrando),
+    };
   }
 
   // Le icone della finestra per la fila del tasto destro della scheda davanti, per id: quelle che questa persona vede.
@@ -878,6 +883,7 @@ class BarraLaterale {
         case 'openOptions': tabs.openTab('filo://options/options.html'); break;
         case 'editorApp': tabs.openTab('filo://editor/editor.html'); break;
         case 'feedbackApp': tabs.openTab('filo://feedback/feedback.html'); break;
+        case 'registra': require('./registrazione').attiva(this.win, { via: strada }); break;
         default: return false;
       }
       return true;

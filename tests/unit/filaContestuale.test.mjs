@@ -44,7 +44,7 @@ test('chi aveva già la sua disposizione la ritrova, e la fila arriva una volta,
   const salvato = { bar: ['help', 'screenshot', 'back'], secondary: ['translate', 'share'] };
   const r = D.migra(salvato);
   assert.equal(r.scrivi, true);
-  assert.deepEqual(r.layout.bar.slice(0, 3), ['help', 'screenshot', 'back']);
+  assert.deepEqual(r.layout.bar.slice(0, 4), ['help', 'screenshot', 'registra', 'back']);
   assert.ok(r.layout.secondary.includes('translate'));
   assert.deepEqual(r.layout['fila:testo'], [...D.DEFAULT['fila:testo']]);
   const r2 = D.migra(r.layout);

@@ -59,7 +59,7 @@ test('la frase dice quale icona e dove: nella stessa zona i posti, fra barra e �
   const su = D.applicaPosa(prima, { id: 'qrCode', target: 'bar', beforeId: 'back' });
   const cambi = C.cambiIcone(prima, su, { mossa: 'qrCode' });
   assert.deepEqual(cambi.map((c) => c.chiave), ['icona:qrCode']);
-  assert.match(C.fraseCambio(cambi[0]), /^icona «QR code della pagina» nella barra laterale: 13° posto → 2° posto$/);
+  assert.match(C.fraseCambio(cambi[0]), /^icona «QR code della pagina» nella barra laterale: 14° posto → 2° posto$/);
   const via = D.applicaPosa(prima, { id: 'share', target: 'secondary', beforeId: null });
   assert.equal(C.fraseCambio(C.cambiIcone(prima, via)[0]), 'icona «Condividi»: barra laterale → «Altro…» della barra laterale');
   // Non chiede conferma ed è annullabile: è lo stesso gesto del trascinamento.
@@ -81,7 +81,7 @@ test('annullare rimette solo l\'icona di quel cambio: quelle spostate dopo resta
 
 test('la riga di prima che entra nella barra non è un cambio; uno spostamento dalla barra sì, e si annulla da solo', async () => {
   const migrata = await Layout.leggi();
-  assert.deepEqual(migrata.bar.slice(-6), ['translate', 'screenshot', 'share', 'saveForLater', 'qrCode', 'newTab']);
+  assert.deepEqual(migrata.bar.slice(-7), ['translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']);
   assert.equal(migrata.primary, undefined);
   assert.deepEqual(await eventi('icone'), [], 'la migrazione non l\'ha chiesta nessuno');
 
@@ -91,7 +91,7 @@ test('la riga di prima che entra nella barra non è un cambio; uno spostamento d
   const [mossa] = await eventi('icone');
   assert.equal(mossa.via, 'interfaccia');
   assert.equal(C.provenienza(mossa), 'dalla barra laterale');
-  assert.match(C.frase(mossa), /icona «QR code della pagina» nella barra laterale: 12° posto → 2° posto/);
+  assert.match(C.frase(mossa), /icona «QR code della pagina» nella barra laterale: 13° posto → 2° posto/);
   assert.deepEqual((await Layout.leggi()).bar.slice(0, 3), ['help', 'qrCode', 'back']);
 
   const r = await Registro.annulla(null, { via: 'chat' });

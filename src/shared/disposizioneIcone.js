@@ -306,6 +306,8 @@
     help: { icona: 'help', etichetta: 'menu_help', tipo: 'aiuto', verbo: 'help' },
     translate: { icona: 'translate', etichetta: 'menu_global_translate', tipo: 'pagina', verbo: 'translate' },
     screenshot: { icona: 'screenshot', etichetta: 'menu_screenshot', tipo: 'pagina' },
+    // `inCorso`: disegno e nome mentre registra, quando lo stesso clic la ferma (#2373).
+    registra: { icona: 'record', etichetta: 'menu_record_screen', tipo: 'finestra', inCorso: Object.freeze({ icona: 'stop', etichetta: 'menu_record_stop' }) },
     screenshotCrop: { icona: 'screenshotCrop', etichetta: 'menu_screenshot_crop', tipo: 'pagina' },
     transcribe: { icona: 'transcribe', etichetta: 'menu_transcribe', tipo: 'pagina', verbo: 'transcribe' },
     share: { icona: 'share', etichetta: 'menu_share', tipo: 'pagina', verbo: 'share' },
@@ -330,7 +332,7 @@
   // fila di partenza ci sono solo le azioni dell'elemento (#1434).
   const DEFAULT = Object.freeze({
     bar: Object.freeze(['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
-      'translate', 'screenshot', 'share', 'saveForLater', 'qrCode', 'newTab']),
+      'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']),
     secondary: Object.freeze(['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker']),
     ...Object.fromEntries(Object.entries(CONTESTI).flatMap(([ctx, c]) => [
       [zonaFila(ctx), Object.freeze(c.fila.map((a) => `${ctx}:${a}`))],
@@ -348,9 +350,11 @@
   });
 
   // Nate dopo che qualcuno si era già salvato la disposizione: senza, non le vedrebbe mai.
-  const AGGIUNTE = Object.freeze(['incognito', 'qrCode', 'colorPicker', 'closeTab', 'screenshotCrop', 'transcribe', 'newTab', 'openOptions', 'home', 'editorApp', 'feedbackApp', 'help']);
+  const AGGIUNTE = Object.freeze(['incognito', 'qrCode', 'colorPicker', 'closeTab', 'screenshotCrop', 'transcribe', 'newTab', 'openOptions', 'home', 'editorApp', 'feedbackApp', 'help', 'registra']);
   // Fra le aggiunte, quelle che arrivano in cima alla barra invece che in fondo.
   const IN_CIMA = Object.freeze(['help']);
+  // Fra le aggiunte, quelle che arrivano accanto a una sorella, dovunque l'utente l'abbia messa.
+  const ACCANTO = Object.freeze({ registra: 'screenshot' });
 
   const copia = (l) => Object.fromEntries(TUTTE.map((z) => [z, [...(Array.isArray(l[z]) ? l[z] : [])]]));
   const uguali = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
@@ -470,7 +474,10 @@
     for (const id of AGGIUNTE) {
       if (visti.has(id)) continue;
       visti.add(id);
-      if (IN_CIMA.includes(id)) barra.unshift(id);
+      const sorella = ACCANTO[id];
+      const zonaSorella = sorella && [barra, secondary].find((z) => z.includes(sorella));
+      if (zonaSorella) zonaSorella.splice(zonaSorella.indexOf(sorella) + 1, 0, id);
+      else if (IN_CIMA.includes(id)) barra.unshift(id);
       else if (GLOBALI.includes(id)) barra.push(id);
       else secondary.unshift(id);
     }

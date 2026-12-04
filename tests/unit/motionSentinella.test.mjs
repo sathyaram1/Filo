@@ -33,6 +33,7 @@ const DECORATIVE = [
   { file: 'src/renderer/shell.css', nome: 'ringPulse', perche: 'il timer che suona chiama l\'attenzione, non lavora' },
   { file: 'src/pages/dashboard/dashboard.css', nome: 'dash-ring-pulse', perche: 'lo stesso timer che suona, sulla carta' },
   { file: 'src/styles/popup.css', nome: 'sn-dictate-pulse', perche: 'il pallino rosso della dettatura resta acceso anche fermo' },
+  { file: 'src/pages/registra/registra.css', nome: 'batte', perche: 'il pallino rosso della registrazione resta acceso anche fermo' },
   { file: 'src/styles/voce.css', nome: 'sn-voce-respiro', perche: 'il microfono che ascolta: aspetta l\'utente, non lavora' },
   { file: 'src/main/boxDelleLettere.js', nome: 'attesa', perche: 'il tasto aspetta che l\'utente prema la lettera nuova' },
   { file: 'src/styles/highlight.css', nome: 'sn-highlight-pulse', perche: 'la cornice dell\'Aiuto indica un punto, non un lavoro' },

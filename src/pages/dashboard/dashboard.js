@@ -1150,6 +1150,7 @@
     WIFI: 'Chiedo al Wi-Fi…',
     ORDINA_DESKTOP: 'Sistemo le icone del desktop…',
     BLOCCA_PC: 'Blocco il computer…',
+    REGISTRA_SCHERMO: 'Preparo la registrazione…',
     INSTALLA_AGGIORNAMENTO: 'Cerco la versione nuova…',
     RIMEDIO_CREDITI: 'Guardo i crediti…',
     PULSANTE_PREFERENZE: 'Uso le Preferenze…',

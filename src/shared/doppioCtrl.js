@@ -14,6 +14,7 @@
     { id: 'cerca', lettera: 'c', titolo: 'Cerca nel filo', nomi: ['cerca', 'cerca nel filo', 'ricerca', 'ricerca nel filo'] },
     { id: 'impostazioni', lettera: 'i', titolo: 'Impostazioni', nomi: ['impostazioni', 'menu impostazioni', 'opzioni'] },
     { id: 'cattura', lettera: 's', titolo: 'Cattura schermo', nomi: ['cattura schermo', 'cattura', 'screenshot', 'schermata'] },
+    { id: 'registra', lettera: 'r', titolo: 'Registra schermo', nomi: ['registra', 'registra schermo', 'registra lo schermo', 'registrazione', 'video dello schermo'] },
     { id: 'tema', lettera: 'd', titolo: 'Tema chiaro o scuro', nomi: ['tema', 'tema chiaro o scuro', 'tema scuro', 'tema chiaro', 'scuro', 'chiaro'] },
     { id: 'schermoIntero', lettera: 'f', titolo: 'Schermo intero', nomi: ['schermo intero', 'tutto schermo', 'fullscreen'] },
     { id: 'aiuto', lettera: 'h', titolo: 'Aiuto', nomi: ['aiuto', 'chat', 'chiama filo', 'filo'] },

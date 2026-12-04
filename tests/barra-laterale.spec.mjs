@@ -17,7 +17,7 @@ const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 const aperta = async (app) => (await statoBarra(app)).aperta;
 const BARRA_DI_PARTENZA = ['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
-  'translate', 'screenshot', 'share', 'saveForLater', 'qrCode', 'newTab'];
+  'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab'];
 
 // Trascina l'icona `id` col mouse vero della vista della barra fino a `y` (px della vista).
 async function trascina(barra, id, y) {
@@ -392,7 +392,7 @@ test('trascino «Screenshot» sopra Home nella barra: resta lì dopo il riavvio'
     const home = await barra.locator('#nav .ico[data-id="home"]').boundingBox();
     await trascina(barra, 'screenshot', home.y + 4);
     const atteso = ['help', 'back', 'forward', 'reload', 'screenshot', 'home', 'incognito', 'fullscreen', 'closeTab',
-      'translate', 'share', 'saveForLater', 'qrCode', 'newTab'];
+      'translate', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab'];
     await expect.poll(async () => (await statoBarra(app)).bar).toEqual(atteso);
     await chiudiApp(app);
 

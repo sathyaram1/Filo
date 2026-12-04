@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <title>Registrazione</title>
+  <link rel="stylesheet" href="filo://style/theme.css" />
+  <link rel="stylesheet" href="registra.css" />
+</head>
+<body>
+  <section id="scelta" class="riquadro" hidden>
+    <h1>Cosa registro?</h1>
+    <div id="fonti" class="fonti"></div>
+    <div class="piede">
+      <div id="tracce-scelta" class="tracce"></div>
+      <button type="button" class="vuoto" data-azione="annulla">Annulla</button>
+    </div>
+  </section>
+
+  <div id="pillola" class="pillola" role="status" hidden>
+    <span class="punto" aria-hidden="true"></span>
+    <span id="tempo" class="tempo">0:00</span>
+    <span id="tracce-pillola" class="tracce"></span>
+    <button type="button" id="ferma" class="ferma" data-azione="ferma" title="Ferma" aria-label="Ferma"></button>
+    <span id="avviso" class="avviso" hidden></span>
+  </div>
+
+  <section id="fine" class="riquadro" hidden>
+    <div class="anteprima">
+      <video id="v-grande" controls preload="metadata"></video>
+      <video id="v-piccolo" muted preload="metadata" hidden></video>
+    </div>
+    <div id="scelte" class="scelte" role="group" aria-label="Cosa tenere"></div>
+    <p id="nota" class="nota" hidden></p>
+    <div class="piede">
+      <button type="button" class="vuoto" id="scarta" data-azione="scarta">Scarta</button>
+      <button type="button" class="pieno" id="salva" data-azione="salva">Salva</button>
+    </div>
+  </section>
+
+  <section id="salvati" class="riquadro" hidden>
+    <h1>Salvata nei Download</h1>
+    <ul id="file" class="file"></ul>
+    <div class="piede">
+      <button type="button" class="pieno" data-azione="chiudi">Chiudi</button>
+    </div>
+  </section>
+
+  <section id="avviso-riquadro" class="riquadro" hidden>
+    <p id="avviso-frase" class="frase"></p>
+    <div class="piede">
+      <button type="button" class="vuoto" data-azione="chiudi">Chiudi</button>
+      <button type="button" class="pieno" id="apri-impostazioni" data-azione="impostazioni" hidden>Apri le impostazioni</button>
+    </div>
+  </section>
+
+  <div id="menu" class="menu" role="menu" hidden>
+    <button type="button" role="menuitem" data-voce="apri">Apri</button>
+    <button type="button" role="menuitem" data-voce="cartella">Mostra nella cartella</button>
+  </div>
+
+  <script src="filo://shared/themeTokens.js"></script>
+  <script src="filo://shared/suggerimento.js"></script>
+  <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/registrazione.js"></script>
+  <script src="registra.js"></script>
+</body>
+</html>

@@ -328,6 +328,8 @@ app.whenReady().then(async () => {
     // Appunti → editor: sposta una-tantum i vecchi appunti dell'archivio in un
     // file "Appunti" dell'editor (fine dell'archivio separato). Idempotente.
     try { require('./services/editorFiles').migrateNotesToEditor().catch(() => {}); } catch (_) {}
+    // #2373 — una registrazione rimasta a metà da una chiusura brusca va nei Download.
+    setTimeout(() => { require('./registrazione').recupera().catch(() => {}); }, 4000).unref?.();
   });
   try { require('./cancellaTutto').annuncia(); } catch (_) {}
   // Chi è entrato in Filo quando l'accesso passava dal browser trova una volta l'invito a collegare YouTube, Gmail e
