@@ -116,7 +116,7 @@ const RISPOSTE_DI_AVVIO = {
   // #576 — i riquadri pubblicitari da nascondere, o compaiono prima.
   'adblock-css': (event, href, gate) => {
     try {
-      return require('./services/adblock').cosmeticForPage(String(href || ''), gate);
+      return require('./services/adblock').cosmeticForPage(String(href || ''), gate, paginaInCima(event, href));
     } catch (_) {
       return { css: '', tokens: false };
     }
