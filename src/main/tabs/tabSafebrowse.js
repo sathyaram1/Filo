@@ -310,19 +310,39 @@ const safebrowseMethods = {
   // #965 — Un link da avviso non si apre prima dell'avviso: compare sulla pagina da cui parte, e «Procedi» o «Continua»
   // fanno l'apertura che era stata chiesta (`apri(segna)`, che segna la conferma sulla scheda dove il sito si apre).
   // Dalle pagine web; da una pagina di Filo solo un collegamento che Filo apre per lei (`daFilo`), mai il suo indirizzo. L'avviso
-  // della pagina stessa, se c'è, resta il suo. `nome`: vedi _sbVerdettoLink.
-  _sbPrimaDelClic(tab, url, apri, { nome = '', daFilo = false } = {}) {
+  // della pagina stessa, se c'è, resta il suo. `nome`, `scaricamento`: vedi _sbVerdettoLink.
+  _sbPrimaDelClic(tab, url, apri, { nome = '', daFilo = false, scaricamento = false } = {}) {
     if (!tab || (tab.isInternal !== false && !daFilo) || !/^https?:\/\//i.test(String(url || ''))) return false;
     if (tab.sbAvviso && !tab.sbAvviso.prima) return false;
-    const v = this._sbVerdettoLink(tab, url, nome);
+    const v = this._sbVerdettoLink(tab, url, nome, scaricamento);
     if (!v) return false;
     // Ogni clic è un avviso nuovo, da ridisegnare da capo (conferma vuota, «Continua» da riarmare); lo stesso link
     // chiesto di nuovo mentre è a schermo no.
     const a = tab.sbAvviso;
     const n = a && a.prima && a.url === String(url) && a.level === v.level ? a.prima.n : ++avvisiDiLink;
-    tab.sbAvviso = { level: v.level, message: v.message || null, url: String(url), diPagina: !!v.diPagina, prima: { apri, n } };
+    const nuovo = { level: v.level, message: v.message || null, url: String(url), diPagina: !!v.diPagina, segnali: segnaliDi(v), prima: { apri, n } };
+    if (a && a.prima && n === a.prima.n) nuovo.prima.attesa = a.prima.attesa;
+    tab.sbAvviso = nuovo;
+    if (v.level === 'sospetto' && !nuovo.prima.attesa) this._sbDopoIlClic(tab, nuovo, nome, scaricamento);
     if (tab.id === this.activeId) this.layout();
     return true;
+  },
+
+  // #814.13 — Il clic c'è stato: si chiede l'età del dominio, che può alzare l'avviso a «pericoloso» (un file travestito
+  // da un sito nato da pochi giorni). «Continua» premuto prima che arrivi la aspetta (_sbSceltaPrima).
+  _sbDopoIlClic(tab, a, nome, scaricamento) {
+    let p = null;
+    try { p = globalThis.SN_SAFEBROWSE.dopoIlClic(a.url, { incognito: !!this.incognito }); } catch (_) { p = null; }
+    if (!p) return;
+    const attesa = Promise.resolve(p).catch(() => {}).then(() => {
+      if (a.prima.attesa === attesa) a.prima.attesa = null;
+      if (tab.sbAvviso !== a) return;
+      const v = this._sbVerdettoLink(tab, a.url, nome, scaricamento);
+      if (!v || grado(v.level) <= grado(a.level)) return;
+      tab.sbAvviso = { ...a, level: v.level, message: v.message || null, diPagina: !!v.diPagina, segnali: segnaliDi(v), prima: { apri: a.prima.apri, n: ++avvisiDiLink } };
+      if (tab.id === this.activeId) this.layout();
+    });
+    a.prima.attesa = attesa;
   },
 
   // Il clic su un link «scarica» (attributo download), chiesto dal preload prima che lo scaricamento parta: vero se
