@@ -107,7 +107,9 @@
       // Il costo del modello scelto per una funzione resta scritto anche se il modello non lo ripete (#819).
       const costo = pulito(o.costoModello);
       const coda = costo ? ` · ${costo}` : '';
-      if (f.length) return aPezzi('⚙', ['Impostato · ', ...f, coda]);
+      // Chi serve il modello nuovo (#1602): i nomi vengono dal registro dei modelli, quindi nel riquadro.
+      const chi = o.modello && o.modello.servitoDa ? [' · ora: ', suo(o.modello.servitoDa)] : [];
+      if (f.length) return aPezzi('⚙', ['Impostato · ', ...f, ...chi, coda]);
       const valore = suo(o.valore);
       if (valore && pulito(o.campo)) return aPezzi('⚙', [`Già così · ${pulito(o.campo)} → `, valore, coda]);
       const etichetta = pulito(o.etichetta);
