@@ -2622,8 +2622,8 @@
       costo: 1,
       keys: ['pausa_microfono', 'pausa microfono', 'pausa del microfono', 'silenzio microfono', 'dictation.silencesec'],
       build(v) {
-        const n = parseItalianNumber(v);
-        if (!Number.isFinite(n)) return null;
+        const n = durataDetta(v, 's');
+        if (n == null || n.rifiuto) return n;
         const { silenceSec } = global.SN_CONST.dictationTimes({ silenceSec: n });
         return { partial: { dictation: { silenceSec } }, label: `Pausa che chiude il microfono → ${String(silenceSec).replace('.', ',')} s` };
       },
