@@ -58,7 +58,40 @@ async function inizioDaRete(ses, url) {
   } finally { clearTimeout(t); }
 }
 
+function canonico(url) {
+  try { return new URL(String(url)).href; } catch (_) { return String(url || ''); }
+}
+
 const metodi = {
+  // Un salto che la pagina fa da sola (`delSito`) verso un altro sito resta coperto finché il modello decide; dentro lo
+  // stesso sito no, la pagina è già quella giudicata. Segna chi ha deciso, per i rinvii del server che seguono.
+  _catSaltoDaCoprire(tab, wc, url, delSito, event) {
+    wc._catSalto = { url: canonico(url), delSito: !!delSito };
+    if (!delSito || Categorie.stessoSito(wc.getURL(), url)) return false;
+    return this._catCopriPrima(tab, url, event);
+  },
+
+  // Dove porta un rinvio del server lo decide il sito solo se la navigazione era già del sito (popup, scheda aperta da
+  // un sito, salto senza clic): l'indirizzo scritto o il link cliccato dall'utente si vede e si giudica dopo.
+  _catRinvioDaCoprire(tab, wc, url, event) {
+    const nav = wc._catNav;
+    const delSito = (tab._catDaSito && !tab._userInputAt) || !!(nav && nav.delSito);
+    if (!delSito || (nav && Categorie.stessoSito(nav.url, url))) return false;
+    return this._catCopriPrima(tab, url, event);
+  },
+
+  // L'inizio di ogni navigazione della scheda: chi l'ha decisa, e la finestra di un popup tenuta dalla pagina, che
+  // Chromium carica da sé, si copre qui finché il modello decide.
+  _catInizioNavigazione(tab, wc, details) {
+    if (!details || details.isMainFrame === false || details.isSameDocument) return;
+    const s = wc._catSalto;
+    wc._catSalto = null;
+    wc._catNav = { url: details.url, delSito: !!(s && s.delSito && s.url === canonico(details.url)) };
+    if (!tab._catAdotta || tab.view.webContents !== wc || !/^https?:/i.test(String(details.url || ''))) return;
+    tab._catAdotta = false;
+    if (!tab._catCopertura) this._catCopriPrima(tab, details.url);
+  },
+
   // La pagina `url` va coperta prima di mostrarla? Solo web, fuori da un «Apri comunque», e se il modello la deve giudicare.
   _catDaCoprire(tab, url) {
     if (!tab || tab.isInternal || this._siteAllowedIn(tab, url)) return false;
