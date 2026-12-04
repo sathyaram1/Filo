@@ -350,6 +350,7 @@
           rm.textContent = '×';
           rm.title = t('options_chain_remove');
           rm.addEventListener('click', () => {
+            clearSegMsg(rifiuto);
             refs.splice(i, 1);
             if (!refs.length) refs = [''];
             render(Math.max(0, i - 1));
