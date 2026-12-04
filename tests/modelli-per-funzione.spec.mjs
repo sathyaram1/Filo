@@ -125,7 +125,7 @@ test('il modello scelto sparisce dal registro: la funzione torna al predefinito 
   await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat, { timeout: 8_000 }).toBe('');
   expect((await effettive(app)).filo_chat).toBe(models.filo_chat);
   await expect.poll(() => page.evaluate(() => window.__avvisi.join('\n')), { timeout: 8_000 })
-    .toMatch(/Il modello che avevi scelto per «Chat con Filo» non c'è più: torna quello predefinito/);
+    .toMatch(/Il modello che avevi scelto per «Home — chat con Filo» non c'è più: torna quello predefinito/);
   await expect(page.locator('.sn-scelta-row')).toHaveCount(0, { timeout: 8_000 });
 });
 
