@@ -408,6 +408,7 @@
     $('apiKey').value = settings.apiKeys?.openrouter || '';
     $('apiKeyTavily').value = settings.apiKeys?.tavily || '';
     $('monthlyLimit').value = settings.monthlyLimitEur ?? 5;
+    spiegaLimite();
     $('costWarnRatio').value = String(window.SN_STIMA_COSTO.soglia(settings));
     chiaveDelleStime = settings.apiKeys?.openrouter || '';
     caricaStime();
