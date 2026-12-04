@@ -110,6 +110,20 @@ test('X3 link a un rimando che porta a fattura.pdf.exe di un dominio vecchio: un
   expect(a.length + scar.length).toBeGreaterThan(0);
 });
 
+test('X5 controllo: link a un rimando che porta a un programma normale setup.exe: il file scende', async ({ app, shell, openTab }) => {
+  await servi(app, {
+    'notizie-sette.it/': `<a id="l" href="/vai" ${PULSANTE}>Programma</a>`,
+    'notizie-sette.it/vai': { stato: 302, headers: { location: 'https://vecchio-sette.it/setup.exe' } },
+  }, { eta: { 'notizie-sette.it': 4000, 'vecchio-sette.it': 4000 } });
+  const p = await openTab('https://notizie-sette.it/');
+  await p.click('#l', { noWaitAfter: true });
+  await fermo(7000);
+  const a = await avvisiAperti(app);
+  const scar = await scaricamenti(shell);
+  console.log('ESITO X5', JSON.stringify({ a, scar, viste: await app.evaluate(() => globalThis.__viste) }));
+  expect(a.length + scar.length).toBeGreaterThan(0);
+});
+
 test('X4 meta upgrade fuori dalla testata: il modulo parte in chiaro e Dati in chiaro compare', async ({ app, openTab }) => {
   await servi(app, { 'meta-corpo.it/a': '<title>Accedi</title><body>' + MODULO('http://meta-corpo.it/entra').replace('<title>Accedi</title>', '')
     + '<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests"></body>' }, { eta: { 'meta-corpo.it': 3000 } });
