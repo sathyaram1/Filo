@@ -3169,8 +3169,13 @@ class TabManager {
     if (!g || !g.aperto) return;
     const id = g.chiudi({ annulla });
     ElencoRecenti.nascondi(this.win);
-    if (!id || id === this.activeId || !this.tabs.some((t) => t.id === id)) return;
-    AzioniContate.azione('switch-tab-next-prev', () => this.activate(id), { incognito: !!this.win._filoIncognito });
+    const dallaPagina = this._giroDallaPagina;
+    this._giroDallaPagina = false;
+    if (id && id !== this.activeId && this.tabs.some((t) => t.id === id)) {
+      AzioniContate.azione('switch-tab-next-prev', () => this.activate(id), { incognito: !!this.win._filoIncognito });
+    }
+    // Partito da una pagina, la tastiera torna alla scheda davanti, nuova o quella di prima.
+    if (dallaPagina) this._tastieraAllaSchedaAttiva({ anzheDallaShell: true });
   }
 
   // Una scheda chiusa durante il giro esce dall'elenco.
