@@ -5,10 +5,12 @@
 const storage = require('./storage');
 
 // La finestra con le schede, non la prima della lista: menu, suggerimento e carta d'anteprima sono finestre figlie
-// senza schede e possono stare in testa (con loro chrome.tabs rispondeva «nessuna scheda»).
+// senza schede e possono stare in testa (con loro chrome.tabs rispondeva «nessuna scheda»). Del tipo di chi chiede
+// (la richiesta che gira in incognito, #1523): una chat normale non vede le schede incognito, né il contrario.
 function finestraConSchede() {
   const wins = require('electron').BrowserWindow.getAllWindows();
-  return wins.find((w) => w._filoTabs && !w.isDestroyed()) || null;
+  const incognito = storage.inIncognito();
+  return wins.find((w) => w._filoTabs && !w.isDestroyed() && !!w._filoIncognito === incognito) || null;
 }
 
 // `globalThis.chrome` ci dà un namespace simile a quello di MV3.
