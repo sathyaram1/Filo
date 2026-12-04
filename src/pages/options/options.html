@@ -70,7 +70,8 @@
       <p class="sn-muted" id="ordineHost-desc"></p>
     </section>
 
-    <section class="sn-advanced-models" id="sec-provider">
+    <!-- Le chiavi si vedono anche coi predefiniti accesi (#1346): l'app le usa; lì restano solo i campi. -->
+    <section id="sec-provider">
       <h2 id="h-provider"></h2>
 
       <label for="apiKey">OpenRouter API key</label>
@@ -79,19 +80,19 @@
         <button class="sn-btn sn-btn-secondary" id="testOpenrouter" type="button"></button>
         <span id="testOpenrouterStatus" class="sn-muted"></span>
       </div>
-      <p class="sn-muted">Un solo servizio a pagamento che smista le richieste verso i modelli di tanti fornitori. Con i crediti di Filo non serve: la chiave è per chi vuole pagare da sé.</p>
+      <p class="sn-muted sn-advanced-models">Un solo servizio a pagamento che smista le richieste verso i modelli di tanti fornitori. Con i crediti di Filo non serve: la chiave è per chi vuole pagare da sé.</p>
 
       <label for="apiKeyTavily" style="margin-top: 12px;">Tavily API key (opzionale)</label>
       <input type="password" id="apiKeyTavily" placeholder="tvly-..." />
-      <p class="sn-muted">
+      <p class="sn-muted sn-advanced-models">
         Provider di ricerca web usato dalla sidebar Aiuto. Senza chiave si ricade su DuckDuckGo
         (gratis ma fragile). Crea una chiave su
         <a href="https://app.tavily.com/" target="_blank" rel="noopener">app.tavily.com</a>.
       </p>
 
-      <p class="sn-muted">Le chiavi sono memorizzate localmente in chiaro (chrome.storage.local).</p>
+      <p class="sn-muted sn-advanced-models">Le chiavi sono memorizzate localmente in chiaro (chrome.storage.local).</p>
 
-      <div class="sn-row" style="margin-top: 12px;">
+      <div class="sn-row sn-advanced-models" style="margin-top: 12px;">
         <button class="sn-btn sn-btn-secondary" id="loadModels">Aggiorna lista modelli</button>
         <span id="modelsStatus" class="sn-muted"></span>
       </div>
