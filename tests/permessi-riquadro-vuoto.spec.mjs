@@ -206,7 +206,7 @@ test('nei riquadri della stessa origine già arrivati, srcdoc compreso, i permes
 });
 
 // #1057.1 — la finestra Picture-in-Picture di documento, vuota e della pagina come quella di window.open. Aperta lei, il
-// collegamento di Playwright con le pagine si ferma: clic e letture passano dal main.
+// collegamento di Playwright con le pagine può fermarsi: clic e letture passano dal main.
 async function nellaPagina(codice) {
   return app.evaluate(({ webContents }, { base, codice: c }) => {
     const wc = webContents.getAllWebContents().find((w) => w.getURL().startsWith(base));
