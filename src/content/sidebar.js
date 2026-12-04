@@ -1845,7 +1845,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   const apertureSeguite = new Map();
 
   function rigaBloccata(label, { host, reason } = {}) {
-    return `${label}: ${host || 'il sito'} è fra i siti ${reason === 'lists' ? 'di pubblicità e tracciamento' : 'bloccati'}`;
+    const quali = reason === 'lists' ? 'di pubblicità e tracciamento' : reason === 'categoria' ? 'di una categoria che hai scelto di bloccare' : 'bloccati';
+    return `${label}: ${host || 'il sito'} è fra i siti ${quali}`;
   }
 
   // Il perché del blocco sta in fondo alla riga: va a capo invece di finire nei puntini.
