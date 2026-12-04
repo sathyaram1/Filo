@@ -23,7 +23,7 @@ test.beforeAll(async () => {
       </script>`);
       return;
     }
-    if (u.pathname === '/a') head['Set-Cookie'] = 'a=1; Max-Age=3600; Path=/';
+    if (u.pathname === '/a' && u.searchParams.has('set')) head['Set-Cookie'] = 'a=1; Max-Age=3600; Path=/';
     res.writeHead(200, head);
     const set = u.searchParams.has('set') ? '?set=1' : '';
     res.end(`<!doctype html><html><head><script>
