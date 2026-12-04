@@ -515,23 +515,37 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     return periodi.length ? cancella(periodi, opts, { schedeChiuse }) : Promise.resolve(0);
   }
 
-  function cancella(periodi, opts, { schedeChiuse = true } = {}) {
-    return transazione(async (t) => {
+  function cancella(periodi, opts, { schedeChiuse = true, conto = null } = {}) {
+    let tolte = [];
+    const fatto = transazione(async (t) => {
       const voci = periodi.map((periodo) => {
         const sito = periodo.sito ? E().normaSito(periodo.sito) : '';
         return { pagine: { da: periodo.da ?? null, a: periodo.a ?? null, ...(sito ? { sito } : {}) }, url: periodo.url || null };
       });
+      const st = t.incognito ? incognito.stato : normale.stato;
+      const prima = new Map([...st.pagine].map(([id, p]) => [id, p.url]));
       // Si dicono le pagine tolte, come la conferma: le azioni e le ricerche che se ne vanno con loro non si contano.
       const { pagine } = await t.scrivi(voci.map((v) => t.evento(E().TIPI.CANCELLAZIONE, { pagine: v.pagine }, { autore: 'utente' })));
+      tolte = [...prima].filter(([id]) => !st.pagine.has(id)).map(([, url]) => url);
       // Il ricordo dei campi password va via per sito, e ogni volta si riscrive: un sito una volta sola («Svuota archivio»).
       const siti = new Set();
       for (const v of voci) {
         const k = v.pagine.sito || `|${v.pagine.da}|${v.pagine.a}`;
         if (!siti.has(k)) { siti.add(k); try { await globalThis.SN_DELICATE?.dimentica(v.pagine); } catch (_) {} }
-        if (schedeChiuse) { try { await globalThis.SN_ARCHIVED_TABS?.dimenticaPagine({ ...v.pagine, url: v.url }); } catch (_) {} }
+        if (schedeChiuse) {
+          try {
+            const n = await globalThis.SN_ARCHIVED_TABS?.dimenticaPagine({ ...v.pagine, url: v.url });
+            if (conto) conto.schede += Number(n) || 0;
+          } catch (_) {}
+        }
       }
       return pagine;
     }, opts);
+    // Le pagine tolte lasciano anche la cache dei loro siti (#825.1), fuori dalla coda del filo: è lavoro di Chromium.
+    return fatto.then((pagine) => {
+      if (tolte.length) { try { globalThis.SN_CACHE_SITI?.togliOrigini(tolte).catch(() => {}); } catch (_) {} }
+      return pagine;
+    });
   }
 
   // Per l'esportazione: il filo così com'è sul disco (o, dall'incognito, quello in memoria).
