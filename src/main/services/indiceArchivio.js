@@ -156,8 +156,9 @@ function creaIndice(dip) {
     const a = dip.tentativo(settings);
     const modello = a ? a.model : null;
     if (!modello) { modelloInUso = null; return; }
-    if (modello !== modelloInUso || (fermo && fermo.modello !== modello) || timer == null) {
-      if (fermo && fermo.modello !== modello) fermo = null;
+    // Un indice fermo riprova anche col modello di prima: la configurazione cambiata può essere la cura (una chiave nuova).
+    if (modello !== modelloInUso || fermo) {
+      fermo = null;
       ripreseFallite = 0;
       programma(ritardo);
     }
