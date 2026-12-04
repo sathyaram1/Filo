@@ -36,7 +36,7 @@ const scaricando = new Map();
 let modello = null;
 let ultimoAvviso = new Map();
 let avvisa = (testo, chiave) => {
-  try { require('./avvisoFinestra').avvisoNellaFinestra(testo, { chiave: `categorie:${chiave}`, durataSec: 12 }); } catch (_) {}
+  try { require('./avvisoFinestra').avvisoNellaFinestra(testo, { chiave: `categorie:${chiave}`, durataSec: 12, tipo: 'categorie_modello' }); } catch (_) {}
 };
 let scrivi = (partial) => require('./handlers').applySettingsUpdate(partial);
 let leggi = () => globalThis.SN_STORAGE.getSettings();
