@@ -157,27 +157,32 @@ test('#866.1 #825.1 «cancella la cronologia di oggi» toglie pagine e schede ch
   }
 });
 
-test('#825.1 togliere una scheda chiusa dalla home toglie anche la cache del suo sito', async ({ app, shell }) => {
+test('#825.1 togliere una scheda chiusa dalla home o dall’archivio toglie anche la cache del suo sito', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   const rete = await sito();
   try {
     const url = `${rete.base}/pagina/da-togliere`;
+    const altra = `${rete.base}/pagina/altra`;
     await visitaEChiudi(app, shell, rete, url);
     expect(rete.conta('/risorsa.png')).toBe(1);
-    const res = await app.evaluate(async () => {
-      const t = (await globalThis.SN_ARCHIVED_TABS.list())[0];
-      return globalThis.SN_HANDLE_MESSAGE_FOR_TEST
-        ? null
-        : { id: t.id };
-    });
-    // La strada di «Togli dal filo» e della Cronologia: la cancellazione per id dell'archivio.
-    const shellPage = await shell;
-    const r = await shellPage.evaluate((id) => window.filoShell.message({ type: 'delete_archived_tabs', ids: [id] }), res.id).catch(() => null);
-    if (!r || !r.ok) {
-      // La shell non è una pagina di Filo per quel canale: la stessa porta dal main.
-      await app.evaluate(async (_e, id) => { await globalThis.SN_ARCHIVED_TABS.removeMany([id]); }, res.id);
-    }
+    const home = await openTab('filo://newtab/');
+    // «Togli dal filo» col tasto destro su una pagina della home.
+    const ids = await app.evaluate(async (_e, u) => (await globalThis.SN_IL_FILO.pagine()).filter((p) => p.url === u).map((p) => p.id), url);
+    const r = await home.evaluate((ids) => chrome.runtime.sendMessage({ type: 'filo_coda_togli_pagine', ids }), ids);
+    expect(r && r.ok).toBe(true);
     await expect.poll(() => archivio(app), { timeout: 10_000 }).toEqual([]);
+    const id = await apri(shell, url);
+    await expect.poll(() => caricata(app, id), { timeout: 15_000 }).toBe(url);
+    await expect.poll(() => rete.conta('/risorsa.png'), { timeout: 15_000 }).toBe(2);
+    await chiudiScheda(app, id);
+
+    // L'eliminazione dall'archivio che la chat propone (una scheda per id).
+    await visitaEChiudi(app, shell, rete, altra);
+    expect(rete.conta('/risorsa.png')).toBe(2);
+    const voce = await app.evaluate(async (_e, u) => (await globalThis.SN_ARCHIVED_TABS.list()).find((t) => t.url === u).id, altra);
+    const d = await home.evaluate((id) => chrome.runtime.sendMessage({ type: 'delete_archived_tabs', ids: [id] }), voce);
+    expect(d && d.ok).toBe(true);
+    await expect.poll(() => archivio(app), { timeout: 10_000 }).not.toContain(altra);
     const id = await apri(shell, url);
     await expect.poll(() => caricata(app, id), { timeout: 15_000 }).toBe(url);
     await expect.poll(() => rete.conta('/risorsa.png'), { timeout: 15_000 }).toBe(2);
