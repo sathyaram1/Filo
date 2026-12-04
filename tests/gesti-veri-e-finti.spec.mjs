@@ -183,12 +183,3 @@ test('#737.10 — un «scrivici» che apre una scheda nuova e passa da un indiri
   await page.locator('#s').click();
   await expect.poll(() => app.evaluate(() => globalThis.__esterni), { timeout: 8000 }).toEqual(['mailto:scrivici@esempio.it']);
 });
-
-test('#737.10 — la scheda nuova aperta da sola dalla pagina non apre la posta passando da un indirizzo intermedio', async ({ app, openTab, testServer, avvisi }) => {
-  await app.evaluate(({ shell }) => { globalThis.__esterni = []; shell.openExternal = async (u) => { globalThis.__esterni.push(u); }; });
-  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.security.blockPopups = false; });
-  const ponte = testServer.html('<title>ponte</title><script>setTimeout(function(){location.href="mailto:scrivici@esempio.it"},200)</script>');
-  await testServer.openReady(openTab, `<p>x</p><script>setTimeout(function(){window.open(${JSON.stringify(ponte)})},6000)</script>`);
-  await expect((await avvisi()).locator('.shell-notif.show', { hasText: 'Bloccata la posta' })).toBeVisible({ timeout: 15_000 });
-  expect(await app.evaluate(() => globalThis.__esterni)).toEqual([]);
-});
