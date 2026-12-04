@@ -118,7 +118,7 @@ test('«cambia il modello del deck builder con haiku»: OK col modello di adesso
 
   const opzioni = await openTab(OPTIONS_URL);
   const cella = opzioni.locator('#modelsGrid > div').filter({ has: opzioni.locator('label', { hasText: 'Mazzi — chat di ricerca carte' }) });
-  await expect(cella.locator('.sn-chain-seg').first()).toContainText('claude', { timeout: 8_000 });
+  await expect(cella.locator('.sn-chain-input').first()).toHaveValue('claude', { timeout: 8_000 });
 });
 
 test('«metti qualcosa di più veloce sul correttore» senza nome: Filo legge i modelli, propone, e dopo il sì cambia', async ({ app, shell }) => {
