@@ -830,7 +830,8 @@ const giudiziRecenti = new Map();
 async function giudicaBlocco(query, items) {
   const ora = Date.now();
   for (const [k, v] of giudiziRecenti) if (ora - v.at > GIUDIZI_RECENTI_MS) giudiziRecenti.delete(k);
-  const chiave = `${query}\u0000${items.map((it) => it.id).join(',')}`;
+  // Il giorno è nella chiave: dopo mezzanotte «ieri» è un altro giorno.
+  const chiave = `${query}\u0000${new Date(ora).toDateString()}\u0000${items.map((it) => it.id).join(',')}`;
   const noto = giudiziRecenti.get(chiave);
   if (noto) return items.filter((it) => noto.ids.has(it.id));
   const presi = await pertinentiDaCancellare(query, items);
