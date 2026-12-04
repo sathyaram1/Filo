@@ -34,7 +34,8 @@ const cookies = {
     for (let i = barattolo.length - 1; i >= 0; i--) if (barattolo[i].name === name && delDominio(barattolo[i], host(url))) barattolo.splice(i, 1);
   },
 };
-const defaultSession = { cookies, webRequest: { onHeadersReceived() {}, onBeforeSendHeaders() {}, onBeforeRequest() {}, onCompleted() {}, onErrorOccurred() {} }, on() {} };
+const ascolti = {};
+const defaultSession = { cookies, webRequest: new Proxy({}, { get: (_t, k) => (fn) => { ascolti[k] = fn; } }), on() {} };
 const electronFinto = {
   app: { getPath: () => userData, on() {}, isReady: () => false, whenReady: () => new Promise(() => {}) },
   session: { defaultSession, fromPartition: () => defaultSession },
