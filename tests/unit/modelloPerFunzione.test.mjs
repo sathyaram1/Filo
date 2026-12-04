@@ -146,3 +146,13 @@ test('col Deck builder in pausa le funzioni dei Mazzi spariscono dall’elenco d
     delete globalThis.SN_APP_APERTE;
   }
 });
+
+test('a parole si salva quello che salverebbe la riga della pagina: ripieghi del predefinito dietro, il predefinito non è una scelta', () => {
+  assert.equal(C.sceltaSopraPredefinito('kimi', 'deepseek, gemma'), 'kimi, gemma');
+  assert.equal(C.sceltaSopraPredefinito(['gemma'], 'deepseek, gemma'), 'gemma');
+  assert.equal(C.sceltaSopraPredefinito('kimi, glm', 'deepseek, gemma'), 'kimi, glm');
+  assert.equal(C.sceltaSopraPredefinito('deepseek', 'deepseek, gemma'), '');
+  assert.equal(C.sceltaSopraPredefinito('deepseek, gemma', 'deepseek, gemma'), '');
+  assert.equal(C.sceltaSopraPredefinito('kimi', ''), 'kimi');
+  assert.equal(C.sceltaSopraPredefinito('', 'deepseek'), '');
+});
