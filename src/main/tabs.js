@@ -5266,12 +5266,14 @@ class TabManager {
     const css = require('./services/eccezioniSiti').cssRiquadri(wc.getURL());
     const prima = tab._riquadriCss;
     if (prima && prima.wc === wc && prima.css === css) return;
-    tab._riquadriCss = { wc, css, chiave: null };
+    const mio = { wc, css, chiave: null };
+    tab._riquadriCss = mio;
     if (prima && prima.wc === wc && prima.chiave) { try { await wc.removeInsertedCSS(prima.chiave); } catch (_) {} }
     if (!css) return;
     try {
       const chiave = await wc.insertCSS(css, { cssOrigin: 'user' });
-      if (tab._riquadriCss && tab._riquadriCss.wc === wc && tab._riquadriCss.css === css) tab._riquadriCss.chiave = chiave;
+      // Un giro partito dopo (un'altra pagina, l'elenco cambiato) ha già il suo foglio: questo non resta orfano.
+      if (tab._riquadriCss === mio) mio.chiave = chiave;
       else wc.removeInsertedCSS(chiave).catch(() => {});
     } catch (_) {}
   }
