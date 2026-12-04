@@ -45,7 +45,7 @@ async function sito(paginaPerPercorso) {
     serviti[u.pathname + u.search] = (serviti[u.pathname + u.search] || 0) + 1;
     const corpo = paginaPerPercorso(u);
     const d = Number(u.searchParams.get('d') || 0);
-    if (d) setTimeout(() => rispondi(corpo), d); else rispondi(corpo);
+    if (d) setTimeout(() => { try { rispondi(corpo); } catch (_) {} }, d).unref?.(); else rispondi(corpo);
   });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   return {
