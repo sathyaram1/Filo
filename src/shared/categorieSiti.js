@@ -18,7 +18,7 @@
   const PAROLE = Object.freeze({
     porn: /\b(porn\w*|porno\w*|xxx|hard ?core|per adulti|contenuti adulti|adult\w*|sesso|sex\w*|erotic\w*|hentai|nsfw|escort\w*|camgirl\w*|luci rosse)\b/,
     gambling: /\b(scommess\w*|azzard\w*|gambling|betting|scommettere|casino|casin[oò]|slot|poker|lotteri\w*|bookmaker\w*|giochi d.azzardo|gratta e vinci)\b/,
-    social: /\b(social\w*|reti sociali|social network)\b/,
+    social: /\b(social|socials|social network|reti sociali)\b/,
     fakenews: /\b(fake ?news|notizie false|bufal\w*|disinformazion\w*|complott\w*|false notizie)\b/,
   });
 
