@@ -2988,6 +2988,8 @@
       // pagine): src/main/services/adblock.js. Default-on, disattivabile col toggle.
       adblock: {
         enabled: true,
+        // #1276.1 — i siti (eTLD+1) dove la pubblicità passa: lì niente blocco di rete né riquadri nascosti dalle liste.
+        eccezioni: [],
       },
       // #737 — il «Salta» delle pubblicità dei video premuto appena compare. Vedi src/content/adSkip.js.
       adSkip: {
