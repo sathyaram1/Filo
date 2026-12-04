@@ -152,6 +152,7 @@ const metodi = {
   },
 
   _catDopoCopertura(tab, wc, url, copertura) {
+    (globalThis.__sonda = globalThis.__sonda || []).push(`dopo ${url} ${tab._catCopertura} ${JSON.stringify(Categorie.perProve.verdetto(new URL(url).hostname))}`);
     // L'utente è andato altrove mentre aspettava (_catSeguiNavigazione toglie il segno): la copertura non è più sua.
     if (tab._catCopertura !== copertura) return;
     tab._catCopertura = null;
