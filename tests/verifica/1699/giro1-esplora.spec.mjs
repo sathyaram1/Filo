@@ -156,7 +156,7 @@ test('sessione riaperta con home dietro: si contano quando passano davanti', asy
       return { attiva: tm.activeTabId, tabs: tm.tabs.map((t) => ({ id: t.id, url: t.url, wc: t.view?.webContents?.getURL?.() || null })) };
     });
     test.info().annotations.push({ type: 'schede', description: JSON.stringify({ schede, dopoAvvio }) });
-    expect(schede.schede.tabs.map((t) => t.url).slice(1, 3)).toEqual(['filo://newtab/?prova=a', 'filo://newtab/?prova=b']);
+    expect(schede.tabs.map((t) => t.url).slice(1, 3)).toEqual(['filo://newtab/?prova=a', 'filo://newtab/?prova=b']);
     expect(base).toBe(0);
     await shell.locator('.tab').nth(1).click();
     await pausa(3000);
