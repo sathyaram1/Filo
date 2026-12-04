@@ -187,6 +187,54 @@ test('fotocamera, microfono, posizione e notifiche mai decisi si leggono «da ch
   expect(await leggi(p)).toEqual({ pagina: `${attesi},Notification=default`, riquadro: `${attesi},Notification=default`, misto: attesi });
 });
 
+// #1057.4 — nei riquadri con un documento loro, della stessa origine, si leggeva «concesso» e «negato».
+const leggiNeiRiquadri = (p) => p.evaluate(async (nomi) => {
+  const carica = (f) => new Promise((ok) => { f.addEventListener('load', ok, { once: true }); document.body.appendChild(f); });
+  const arrivato = document.createElement('iframe');
+  arrivato.src = '/arriva';
+  await carica(arrivato);
+  const scritto = document.createElement('iframe');
+  scritto.srcdoc = '<p>scritto dalla pagina</p>';
+  await carica(scritto);
+  const giro = (w) => Promise.all(nomi.map((n) => w.navigator.permissions.query({ name: n }).then((s) => n + '=' + s.state, (e) => n + '=!' + e.name)))
+    .then((r) => r.join(',') + ',Notification=' + w.Notification.permission);
+  return { arrivato: await giro(arrivato.contentWindow), srcdoc: await giro(scritto.contentWindow) };
+}, NOMI);
+
+test('nei riquadri della stessa origine già arrivati, srcdoc compreso, i permessi mai decisi si leggono «da chiedere» e il sì dato si legge', async () => {
+  test.setTimeout(60_000);
+  const p = await apri();
+  const attesi = 'camera=prompt,microphone=prompt,geolocation=prompt,notifications=prompt,Notification=default';
+  expect(await leggiNeiRiquadri(p)).toEqual({ arrivato: attesi, srcdoc: attesi });
+  await alClic(p, `const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); return 'microfono';`);
+  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['microfono']);
+  const dopo = attesi.replace('microphone=prompt', 'microphone=granted');
+  expect(await leggiNeiRiquadri(p)).toEqual({ arrivato: dopo, srcdoc: dopo });
+});
+
+// #1057.1 — la finestra Picture-in-Picture di documento: ogni chiamata porta alla domanda di Filo, i permessi come nella pagina.
+test('dalla finestra Picture-in-Picture di documento lo schermo alla vecchia porta alla domanda di Filo, la scheda resta, e i permessi si leggono «da chiedere»', async () => {
+  test.setTimeout(120_000);
+  const p = await apri();
+  await p.locator('#nota').fill('appunti da non perdere');
+  const pip = 'await documentPictureInPicture.requestWindow({ width: 200, height: 200 })';
+  for (const [chiamata, codice] of Object.entries(CHIAMATE)) {
+    esiti.length = 0;
+    await alClic(p, `const w = ${pip}; const c = ${VINCOLI['solo-audio']}; const s = await ${codice}; return s.getTracks().length;`);
+    await scegliLoSchermo(chiamata);
+    await expect.poll(() => esiti.slice(), { timeout: 10_000, message: chiamata }).toEqual(['NotAllowedError']);
+  }
+  esiti.length = 0;
+  await alClic(p, `const w = ${pip}; const o = [];
+    for (const n of ${JSON.stringify(NOMI)}) o.push(n + '=' + (await w.navigator.permissions.query({ name: n })).state);
+    return o.join(',') + ',Notification=' + w.Notification.permission;`);
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 })
+    .toEqual(['camera=prompt,microphone=prompt,geolocation=prompt,notifications=prompt,Notification=default']);
+  await restaLaPagina(p);
+});
+
 // Un sito che controlla se le funzioni della pagina sono state toccate le vede di fabbrica, anche nel riquadro (#799).
 test('le funzioni sistemate nella pagina e nel riquadro vuoto si presentano come quelle di fabbrica', async () => {
   test.setTimeout(60_000);
