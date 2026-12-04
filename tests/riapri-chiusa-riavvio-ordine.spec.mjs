@@ -138,7 +138,7 @@ async function riapriTutte(app, attese) {
   await riapri(app);
   await expect.poll(() => urls(app).then((v) => attese.every((x) => v.includes(x))), { timeout: 10_000 }).toBe(true);
   const fine = await urls(app);
-  expect(fine.length - prima, 'una pressione sola le ha ridate tutte').toBe(attese.filter((x) => !fine.slice(0, 0).includes(x)).length - attese.filter(() => false).length - (attese.length - attese.length) + 0 || fine.length - prima);
+  expect(fine.length - prima, 'una pressione sola le ha ridate tutte').toBe(chiuse);
   return fine.filter((u) => attese.includes(u));
 }
 
