@@ -676,6 +676,8 @@ section:has(#rifiutateList) .sn-spell-add-row {
 .sn-usage-row:last-child { border-bottom: none; }
 .sn-usage-where { color: var(--sn-muted); font-size: 12px; text-align: right; }
 .sn-usage-note { grid-column: 1 / -1; color: var(--sn-muted); font-size: 11px; }
+.sn-scelto-row { grid-template-columns: 1fr auto auto; align-items: center; }
+#modelliScelti { margin-bottom: 12px; }
 
 /* Catena di modelli per azione: una pillola con un segmento per modello, in ordine di priorità. */
 .sn-chain {
