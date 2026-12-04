@@ -268,7 +268,7 @@
   const TASTI_DA_INDIRIZZO = {
     '#cancella-tutto': { tasto: 'sec-wipe-btn', riga: 'sec-wipe-row' },
     '#cancella-pagine': { tasto: 'sec-visite-ora', riga: 'sec-visite' },
-    '#importa': { tasto: 'sec-import-btn', riga: 'sec-import-row', premi: () => importData() },
+    '#importa': { tasto: 'sec-import-btn', riga: 'sec-import-row', premi: () => { if (!$('sec-import-btn').disabled) importData(); } },
   };
   function portaAlTasto() {
     const dove = TASTI_DA_INDIRIZZO[location.hash];
