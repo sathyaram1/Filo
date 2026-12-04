@@ -145,8 +145,11 @@ async function pronti(app, openTab, testServer) {
   // Il primo tocco monta Filo nel riquadro; poi si aspetta che il limite vecchio di mezzo secondo non c'entri.
   await page.frameLocator('#riq').locator('#suo').click();
   await expect.poll(() => frame.evaluate(() => document.documentElement.dataset.filoReady || ''), { timeout: 8000 }).toBe('1');
-  const posti = { nelRiquadro: await centro(page.frameLocator('#riq').locator('#sr')), nellaPagina: await centro(page.locator('#sp')) };
-  await page.waitForTimeout(700);
+  const parola = await centro(page.locator('#sp'));
+  // Il vuoto della riga accanto alla parola: un punto della pagina, lontano dal riquadro che le sta sotto.
+  const posti = { nelRiquadro: await centro(page.frameLocator('#riq').locator('#sr')), nellaPagina: { x: parola.x + 450, y: parola.y } };
+  // Finito l'avvio, che rallenta i primi clic.
+  await page.waitForTimeout(2000);
   await page.evaluate(() => { window.__tocchi = []; });
   await frame.evaluate(() => { window.__tocchi = []; });
   return { page, frame, ...posti };
