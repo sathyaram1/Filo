@@ -195,4 +195,4 @@ test('DIAG pip', async () => {
   console.log('vive dopo audio?', await Promise.race([p.evaluate(() => document.querySelector('#nota').value), new Promise((ok) => setTimeout(() => ok('NON RISPONDE'), 4000))]));
   console.log('fine\n' + await stato());
 });
-
+//FINE-DIAG
