@@ -1723,8 +1723,12 @@ function toolResultText({ action, res, rendered }, giro = null) {
         ? ` Nella stessa risposta riporta il costo, con le stesse cifre: «${res.output.costoModello}»` : '';
       const avviso = res.output && typeof res.output.avviso === 'string' && res.output.avviso
         ? ` Attenzione: ${res.output.avviso}. Dillo all'utente e proponigli di riaccenderlo; non riaccenderlo da te.` : '';
+      // #1602 — il modello di una funzione: quali funzioni, quale catena e chi la serve, come lo dice il main.
+      const m = res.output && res.output.modello && typeof res.output.modello === 'object' ? res.output.modello : null;
+      const modello = m ? ` Di' quali funzioni hai toccato (${(m.funzioni || []).join(', ')}), il modello che usano adesso `
+        + `(${m.catena}, ${m.dove}) e chi lo serve (${m.servitoDa || 'non si sa'}).` : '';
       return `Eseguita: ${done}. Nella risposta di' in una frase cosa hai cambiato e che si rimette com'era con «annulla» `
-        + `sul segno accanto al messaggio dell'utente, o chiedendolo a te.${costo}${avviso}`;
+        + `sul segno accanto al messaggio dell'utente, o chiedendolo a te.${costo}${avviso}${modello}`;
     }
     if (type === 'PULSANTE_PREFERENZE') return `Eseguita: ${done}.${dopoPulsante(res.output || {})}`;
     return `Eseguita: ${done}.`;
