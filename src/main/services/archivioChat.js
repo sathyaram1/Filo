@@ -618,10 +618,10 @@ const Indice = require('./indiceArchivio').creaIndice({
   crediti: (err) => Boolean(globalThis.SN_WALLET && globalThis.SN_WALLET.isOutOfCredits(err)),
   reteGiu: (err) => Boolean(globalThis.SN_WALLET && typeof globalThis.SN_WALLET.isNetworkError === 'function' && globalThis.SN_WALLET.isNetworkError(err)),
   // Crediti finiti: l'avviso di sempre. Limite di spesa: l'ha scelto l'utente, e lo dice già chi lo fa rispettare.
-  avvisa: (motivo, err) => {
+  avvisa: (motivo, err, modello) => {
     console.warn('[SN] indice delle schede chiuse fermo:', motivo, (err && err.message) || err);
     if (motivo === 'crediti') { globalThis.SN_WALLET_MAIN?.outOfCreditsNotice(err); return; }
-    if (AVVISI_INDICE[motivo]) broadcastToTabs({ type: MSG.SHOW_TOAST, text: AVVISI_INDICE[motivo], duration: 8000 });
+    avvisoIndice(motivo, modello).then((text) => { if (text) broadcastToTabs({ type: MSG.SHOW_TOAST, text, duration: 8000 }); }).catch(() => {});
   },
 });
 const reindexArchivedEmbeddings = (settings, items) => Indice.reindex(settings, items);
