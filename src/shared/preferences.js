@@ -1256,7 +1256,7 @@
       build(v) {
         const C = global.SN_CONST;
         const s = String(v == null ? '' : v).trim().toLowerCase();
-        let n = /^(subito|adesso|ora|immediatamente|mai aspettare|zero|0)\b/.test(s) ? 0
+        let n = /^(subito|adesso|immediatamente|zero|0)\b/.test(s) ? 0
           : /qualche minut|pochi minut|predefinit|di serie/.test(s) ? C.DEFAULT_SETTINGS.security.cookies.dimenticaDopoMin
             : C.minutiDaTesto(s);
         if (!Number.isFinite(n) || n < 0) return null;
