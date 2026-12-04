@@ -7,6 +7,24 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const R = require('../../src/main/tabs/schedeRecenti.js');
+require('../../src/shared/constants.js');
+require('../../src/shared/preferences.js');
+
+test('la preferenza: di serie per uso recente, si cambia a parole, e i valori strani tornano a quelli di serie', () => {
+  const C = globalThis.SN_CONST;
+  assert.deepEqual(C.ctrlTab(null), { modo: 'recenti', elencoMs: 200 });
+  assert.deepEqual(C.ctrlTab({ modo: 'boh', elencoMs: 99999 }), { modo: 'recenti', elencoMs: 2000 });
+  assert.deepEqual(C.ctrlTab({ modo: 'barra', elencoMs: '' }), { modo: 'barra', elencoMs: 200 });
+  const P = globalThis.SN_PREF;
+  assert.deepEqual(P.buildPreferencePartial('ctrl+tab', 'ordine della barra').partial, { ctrlTab: { modo: 'barra' } });
+  assert.deepEqual(P.buildPreferencePartial('ctrl tab', 'uso recente').partial, { ctrlTab: { modo: 'recenti' } });
+  assert.deepEqual(P.buildPreferencePartial('ctrl_tab', 'no').partial, { ctrlTab: { modo: 'spento' } });
+  assert.deepEqual(P.buildPreferencePartial('ctrl_tab', 'sì').partial, { ctrlTab: { modo: 'recenti' } });
+  assert.equal(P.buildPreferencePartial('ctrl_tab', 'boh'), null);
+  assert.deepEqual(P.buildPreferencePartial('attesa elenco recenti', 'subito').partial, { ctrlTab: { elencoMs: 0 } });
+  assert.deepEqual(P.buildPreferencePartial('attesa elenco recenti', '300 ms').partial, { ctrlTab: { elencoMs: 300 } });
+  assert.match(P.buildPreferencePartial('attesa elenco recenti', '5000 ms').rifiuto, /da 0 a 2\.000 ms/);
+});
 
 const s = (id, activateSeq) => ({ id, activateSeq });
 
