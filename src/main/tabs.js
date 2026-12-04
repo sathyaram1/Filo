@@ -4112,6 +4112,7 @@ class TabManager {
       // Testo e titolo letti sono della pagina di prima: sotto l'indirizzo nuovo partirebbero col suo nome (#1004).
       // Una pagina senza titolo non lo cambia mai: vale quello del documento nuovo, cioè l'indirizzo, come negli altri browser.
       tab.contentExtract = '';
+      tab._letturaTesto = null;
       if (/^https?:\/\//i.test(url || '')) {
         let nuovo = '';
         try { nuovo = wc.getTitle() || ''; } catch (_) {}
