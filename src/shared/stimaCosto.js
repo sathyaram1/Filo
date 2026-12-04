@@ -207,6 +207,13 @@
     const r = Number(v.toPrecision(2));
     return { testo: `${it(r, 6)} $`, circa: true };
   }
+  // Una stima per uso moltiplicata per gli usi di un mese, nella sua moneta: «circa 0,12 $ al mese». null senza stima.
+  function alMese(s, usi) {
+    if (!s || !s.ok || !(Number(usi) > 0)) return null;
+    const v = Number(s.valore) * Number(usi);
+    const c = s.modo === 'dollari' ? cifraDollari(v) : cifraCrediti(v);
+    return `${c.circa ? 'circa ' : ''}${c.testo} al mese`;
+  }
   // Quanti usi: interi sotto i cento, poi due cifre significative per difetto (1.234 → 1.200).
   function quanti(n) {
     if (n < 100) return Math.floor(n);
