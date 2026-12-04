@@ -1,5 +1,5 @@
 // Verifica #1726 giro 1: nei riquadri arrivati (stesso sito, srcdoc, toccati) i permessi mai decisi si leggono «da
-// chiedere»; lo schermo chiesto alla vecchia da riquadri e dalla finestra Picture-in-Picture non fa morire la scheda.
+// chiedere»; l'audio del computer chiesto alla vecchia da quei riquadri non fa morire la scheda.
 
 import { test, expect, _electron as electron } from '@playwright/test';
 import { rmSync } from 'node:fs';
