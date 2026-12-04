@@ -571,8 +571,22 @@ function partitionForTab(url, { mode, incognito, trusted, finestra } = {}) {
   );
   const partition = partitionForUrl(url, trustedSet);
   if (!partition) return { partition: null };
-  ensureSiteSession(partition, { gpc: true });
+  ensureSiteSession(partition);
   return { partition };
+}
+
+// In incognito l'elenco dei fidati non vale: il jar del sito è sempre effimero, e muore con la finestra (il nome
+// della finestra è nuovo a ogni incognito). Mai i nomi delle finestre normali.
+function partizioneIncognito(url, finestra) {
+  const reg = registrableOf(url);
+  if (!reg || !finestra || /^persist:/.test(finestra)) return null;
+  const partition = `${finestra}-priv-${String(Google.sitoDelContenitore(reg)).replace(/[^a-z0-9.-]/gi, '_')}`;
+  if (!siteSessions.has(partition)) {
+    const ses = Sessioni.diIncognito(() => session.fromPartition(partition));
+    try { registerFiloProtocolForSession(ses); } catch (_) {}
+    siteSessions.set(partition, ses);
+  }
+  return partition;
 }
 
 // Chiamato all'avvio e a ogni UPDATE_SETTINGS; le sessioni per-sito ricevono lo stesso
