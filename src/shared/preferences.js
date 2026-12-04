@@ -2575,7 +2575,7 @@
       nome: 'Riconoscimento delle pagine delle categorie bloccate',
       stati: ['acceso', 'spento'],
       aiuto: 'true | false (con una categoria bloccata accesa, un modello guarda indirizzo e inizio delle pagine che nessun '
-        + 'elenco conosce e le ferma se sono di quella categoria; circa 0,10 $ al mese, risposta in circa 1 s)',
+        + 'elenco conosce e le ferma se sono di quella categoria; la stima del costo col modello scelto sta accanto alla voce, in Sicurezza)',
       risk: 'Decide se Filo manda indirizzo e inizio delle pagine che nessun elenco conosce al modello scelto per riconoscerle. '
         + 'Spento, niente esce dal computer, ma i popup e le pagine di una categoria bloccata che mancano dagli elenchi si aprono.',
     }),
