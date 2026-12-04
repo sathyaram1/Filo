@@ -419,6 +419,8 @@
     [ACTIONS.DECKS_SEARCH_FILTER]: 'Mazzi — filtro ricerca',
     [ACTIONS.SAFEBROWSE_JUDGE]: 'Siti pericolosi — giudizio',
     [ACTIONS.GEOBLOCK_CLASSIFY]: 'Blocco geografico — riconoscimento',
+    [ACTIONS.CATEGORIA_SITI]: 'Categorie bloccate — elenco della categoria',
+    [ACTIONS.CATEGORIA_PAGINA]: 'Categorie bloccate — riconoscimento delle pagine',
     [ACTIONS.FEEDBACK_TITLE]: 'Titolo del feedback',
     [ACTIONS.FEEDBACK_L0]: 'Rilettura del feedback — testo',
     [ACTIONS.FEEDBACK_L0_IMMAGINI]: 'Rilettura del feedback — immagini',
