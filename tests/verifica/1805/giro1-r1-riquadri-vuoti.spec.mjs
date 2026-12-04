@@ -16,7 +16,7 @@ addEventListener('message', (e) => { if (e.data && e.data.chi) window.__r[e.data
 </script>
 <p id="ok">ok</p></body></html>`;
 
-test('i riquadri vuoti leggono il segnale acceso dal loro primo script (srcdoc nell\'HTML, srcdoc da script, scritto dal padre)', async ({ openTab, testServer }) => {
+test('r1 i riquadri vuoti leggono il segnale acceso dal loro primo script (srcdoc nell\'HTML, srcdoc da script, scritto dal padre)', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA);
   await expect.poll(() => page.evaluate(() => Object.keys(window.__r).length), { timeout: 8000 }).toBe(3);
   expect(await page.evaluate(() => window.__r)).toEqual({ dentroSrcdoc: true, srcdocDaScript: true, scrittoDalPadre: true });
