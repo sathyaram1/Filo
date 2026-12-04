@@ -5141,7 +5141,7 @@ class TabManager {
     const bloccate = kept.map((t) => (t.bloccata ? true : null));
     let activeIndex = kept.findIndex((t) => t.id === this.activeId);
     if (activeIndex < 0) activeIndex = 0;
-    return { tabs, colors, aperte, pagine, usate, ids, audio, letture, visioni, bloccate, activeIndex };
+    return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, activeIndex };
   }
 
   _sessionKey() {
