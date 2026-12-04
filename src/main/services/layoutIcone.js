@@ -60,12 +60,15 @@ async function riscrivi(cambia, { incognito = false, mossa = null } = {}) {
 async function posa(drop, { incognito = false, via = 'trascina', origine = '' } = {}) {
   const d = drop || {};
   let da = '';
+  let ferma = false;
   const layout = await riscrivi((prima) => {
     da = D().TUTTE.find((z) => Array.isArray(prima[z]) && prima[z].includes(d.id)) || '';
-    return D().applicaPosa(prima, d);
+    const dopo = D().applicaPosa(prima, d);
+    ferma = !!dopo && D().TUTTE.every((z) => String(prima[z] || '') === String(dopo[z] || ''));
+    return dopo;
   }, { incognito, mossa: d.id || null });
   if (layout) {
-    contaPosa(d, da, { incognito, via, origine });
+    contaPosa(d, da, { incognito, via, origine, ferma });
     // Trascinata o chiesta alla chat, è la stessa azione nel filo (#1561).
     const parametri = { icona: d.id, ...D().doveDaZona(d.target), ...(d.beforeId ? { prima_di: d.beforeId } : {}) };
     try { require('./accaduti').azioneFatta('SPOSTA_ICONA', parametri, { eseguita: true }, { incognito }); } catch (_) {}
