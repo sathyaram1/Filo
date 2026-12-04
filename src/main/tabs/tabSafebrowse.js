@@ -384,7 +384,7 @@ const safebrowseMethods = {
       const scarica = () => { try { if (!wc.isDestroyed()) wc.downloadURL(url); } catch (_) {} };
       if (costruito) this._sbRifaiDallaPagina(tab, 'SN_RISCARICA', url, scarica, nome);
       else scarica();
-    }, { nome });
+    }, { nome, scaricamento: true });
   },
 
   // Un gesto della pagina fermato dall'avviso e confermato si rifà dalla pagina, uguale: l'invio di un modulo coi suoi
