@@ -646,7 +646,7 @@ const safebrowseMethods = {
     pwc.on('did-finish-load', async () => {
       let h = null;
       try { h = await pwc.executeJavaScript(`${PAGE_HINTS_JS}(document)`); } catch (_) {}
-      if (h && (h.shownPassword || h.shownPayment)) giudica({ hasPassword: !!h.shownPassword, hasPayment: !!h.shownPayment, insecureForm: SB.moduloInChiaro(h, [pwc.getURL()]) });
+      if (h && (h.shownPassword || h.shownPayment)) giudica({ hasPassword: !!h.shownPassword, hasPayment: !!h.shownPayment, insecureForm: SB.moduloInChiaro(h, [sitoOra()]) });
     });
   },
 
