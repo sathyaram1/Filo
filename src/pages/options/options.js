@@ -213,6 +213,16 @@
     return chain;
   }
 
+  // Coi predefiniti e senza una chiave propria paga Filo: un id scritto a mano che i crediti non pagano non partirebbe
+  // (#1698). I soprannomi del registro li sceglie l'owner; il giudizio col catalogo lo ripete il main a parole.
+  function partiCoiCrediti(ref) {
+    const C = window.SN_CONST;
+    const id = String(ref || '').trim();
+    if (!id || regPredefinito()[id] || !C.isRawModelId(id) || $('apiKey').value.trim()) return { ok: true };
+    if (C.creditsAllowModel(id.replace(/^openrouter\//, ''))) return { ok: true };
+    return { ok: false, reason: I18n.t('options_scelta_crediti') };
+  }
+
   function riempiAggiungi() {
     const sel = $('aggiungiScelta');
     sel.innerHTML = '';
