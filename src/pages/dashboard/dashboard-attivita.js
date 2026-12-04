@@ -2211,6 +2211,26 @@
   // §5 — pannello di cancellazione retroattiva: propone TUTTE e SOLE le schede
   // archiviate pertinenti (le sceglie il main) e le elimina DEFINITIVAMENTE
   // dopo conferma esplicita.
+  // Quando è stata chiusa una scheda, per l'hover della conferma: chi cancella «quelle di ieri» controlla il giorno.
+  function chiusaIl(iso) {
+    const t = Date.parse(iso);
+    if (!Number.isFinite(t)) return '';
+    return `chiusa ${new Date(t).toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
+  }
+  const PERIODI_DETTI = { oggi: 'Le schede chiuse oggi', ieri: 'Le schede chiuse ieri', ultima_ora: 'Le schede chiuse nell’ultima ora' };
+  function descriviPeriodo(p) {
+    if (!p) return '';
+    if (PERIODI_DETTI[p.periodo] && !p.da && !p.a) return PERIODI_DETTI[p.periodo];
+    const giorno = (x) => (typeof x === 'string' && Number.isFinite(Date.parse(x))
+      ? new Date(Date.parse(x)).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+    const da = giorno(p.da);
+    const a = giorno(p.a);
+    if (da && a) return da === a ? `Le schede chiuse il ${da}` : `Le schede chiuse dal ${da} al ${a}`;
+    if (da) return `Le schede chiuse dal ${da}`;
+    if (a) return `Le schede chiuse fino al ${a}`;
+    return 'Le schede chiuse nel periodo chiesto';
+  }
+
   function renderDeleteArchivePanel(a, activity, chat = '', gruppo = null) {
     // Un pannello che non ha niente da chiedere non tiene ferma la ripresa delle altre conferme.
     const senzaDomanda = () => proseguiQuandoLibero(chat, null, gruppo, a);
