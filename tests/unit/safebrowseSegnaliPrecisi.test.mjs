@@ -170,6 +170,8 @@ test('lo stesso file su un dominio vecchio resta sospetto, e «Continua» lo fa 
   let aperto = 0;
   s._sbPrimaDelClic(tab, 'https://fatture-online.it/fattura.pdf.exe', () => { aperto++; }, { daFilo: true });
   s._sbScelta(tab, 'continua');
+  await attesa();
+  assert.equal(aperto, 0);
   eta.rispondi();
   await SB._settled();
   await attesa();
