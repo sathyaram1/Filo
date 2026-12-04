@@ -92,10 +92,11 @@ test('da tastiera: giù dall\'ultima fila della griglia scende alle righe dei pe
   await tasto('Right');
   await expect.poll(accesa).toBe('Blocca');
   // Le eccezioni del sito (#1813) possono portare la griglia su due file: si scende finché si arriva alle righe.
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0, prima = 'Blocca'; i < 3; i++) {
     await tasto('Down');
-    await expect.poll(accesa).not.toBe('Blocca');
-    if (await accesa() === 'Microfono: consentito' || !ECCEZIONI.test(await accesa()) && i > 0) break;
+    await expect.poll(accesa).not.toBe(prima);
+    prima = await accesa();
+    if (prima === 'Microfono: consentito') break;
   }
   await expect.poll(accesa).toBe('Microfono: consentito');
   await tasto('Down');
