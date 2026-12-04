@@ -50,7 +50,7 @@ test('falso positivo: spento il riconoscimento delle pagine, il sito giudicato d
 test('strade: indirizzo scritto con rinvio, rinvio da un sito libero, indietro, scheda già aperta', async ({ app, shell, rete }) => {
   test.setTimeout(90_000);
   rete.pagina('www.blocked.test', '/', '<h1>CASINO VERO</h1>');
-  rete.rimbalzo('blocked.test', '/', 'http://www.blocked.test/');
+  rete.rimbalzo('blocked.test', '/casa', 'http://www.blocked.test/');
   rete.pagina('blocked.test', '/prima', '<h1>VISTA PRIMA</h1>');
   // Scheda già aperta prima della categoria, poi un altro sito nella stessa scheda.
   await apri(app, shell, 'http://blocked.test/prima');
