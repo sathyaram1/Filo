@@ -1999,7 +1999,7 @@
         const r = modelloDiFunzione(v);
         if (!r) return null;
         if (r.rifiuto) return r;
-        const dove = global.SN_CONST && attuali ? global.SN_CONST.doveModelloScelto(attuali) : 'models';
+        const dove = attuali ? doveModelloScelto(attuali) : 'models';
         const catena = r.refs.join(', ');
         const detto = r.diSerie ? 'come nei Modelli predefiniti' : catena;
         // «Di serie» senza i predefiniti accesi: la catena dei predefiniti la mette il main, che la conosce.
