@@ -107,7 +107,7 @@ const metodi = {
     const d = NE && NE.describe ? NE.describe(NE.CHECK_CODE) : { title: '', hint: '' };
     wc.executeJavaScript(`(() => { try {
       document.title = ${JSON.stringify(d.title || '')};
-      document.body.style.cssText = 'margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font:14px system-ui,sans-serif;color:#2b2724;background:#f6f4ef';
+      document.body.style.cssText = 'margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font:14px system-ui,sans-serif;color-scheme:light dark;color:CanvasText;background:Canvas';
       const t = document.createElement('h3'); t.textContent = ${JSON.stringify(d.title || '')};
       const p = document.createElement('p'); p.textContent = ${JSON.stringify(d.hint || '')};
       document.body.replaceChildren(t, p);
