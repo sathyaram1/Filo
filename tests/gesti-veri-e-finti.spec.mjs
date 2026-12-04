@@ -100,10 +100,33 @@ test('#592.20 — un riquadro che finge tocchi e tasti non ruba l\'Esc che Filo 
   await expect(menu).toBeHidden({ timeout: 5000 });
 });
 
-// #775.3 — i passaggi a meno di mezzo secondo: l'ultimo gesto vero vince sempre.
+// #775.3 — i passaggi a meno di mezzo secondo: l'ultimo gesto vero vince sempre. I clic partono in fila dal protocollo
+// del browser, senza aspettarsi l'un l'altro, e pagina e riquadro segnano quando li ricevono.
+const SEGNA = '<script>window.__tocchi=[];addEventListener("pointerdown",function(e){if(e.isTrusted)window.__tocchi.push(Date.now())},true)</script>';
+
+async function clicInFila(page, clic) {
+  const cdp = await page.context().newCDPSession(page);
+  const invii = [];
+  for (const { x, y, volte = 1 } of clic) {
+    for (let n = 1; n <= volte; n++) {
+      for (const type of ['mousePressed', 'mouseReleased']) invii.push(cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: n }));
+    }
+  }
+  await Promise.all(invii);
+  await cdp.detach();
+}
+
+async function tocchiFraIlPrimoEIlUltimo(page, frame) {
+  const t = [...await page.evaluate(() => window.__tocchi), ...await frame.evaluate(() => window.__tocchi)].sort((a, b) => a - b);
+  return t[t.length - 1] - t[0];
+}
+
 async function pronti(app, openTab, testServer) {
   await modelloCheRegistra(app);
-  const { page, frame } = await apriConRiquadro(openTab, testServer, RIQUADRO);
+  const src = testServer.html(RIQUADRO.replace('</body>', `${SEGNA}</body>`), { pubblico: true });
+  const page = await testServer.openReady(openTab, PAGINA(src).replace('</body>', `${SEGNA}</body>`));
+  const frame = await expect.poll(() => page.frames().find((f) => f.url() === src) || null, { timeout: 8000 }).not.toBeNull()
+    .then(() => page.frames().find((f) => f.url() === src));
   // Il primo tocco monta Filo nel riquadro; poi si aspetta che il limite vecchio di mezzo secondo non c'entri.
   await page.frameLocator('#riq').locator('#suo').click();
   await expect.poll(() => frame.evaluate(() => document.documentElement.dataset.filoReady || ''), { timeout: 8000 }).toBe('1');
