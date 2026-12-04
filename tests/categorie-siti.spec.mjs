@@ -288,9 +288,8 @@ test('#985: un salto che la pagina fa da sola verso un sito sconosciuto bloccato
 test('#985: il popup tenuto dalla pagina resta suo anche mentre è coperto', async ({ app, shell, rete }) => {
   test.setTimeout(60_000);
   await categorie(app, shell, VIOLENZA);
-  await modelloPagine(app, [], 800);
-  const coperte = await seguiCopertura(app);
-  const pop = rete.pagina('libero.test', '/pop', '<h1>FINESTRELLA</h1><script>window.opener && window.opener.postMessage("dal-popup", "*")</script>');
+  await modelloPagine(app, [], 1500);
+  const pop =rete.pagina('libero.test', '/pop', '<h1>FINESTRELLA</h1><script>window.opener && window.opener.postMessage("dal-popup", "*")</script>');
   const pagina = rete.pagina('sito.test', '/', `<p id="esito">-</p><button id="b" onclick="
     window.addEventListener('message', (e) => { document.getElementById('esito').textContent = 'RISPOSTA ' + e.data; });
     const w = window.open('${pop}', 'paga'); if (!w) document.getElementById('esito').textContent = 'NESSUNA FINESTRA';">paga</button>`);
