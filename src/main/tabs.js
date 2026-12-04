@@ -2491,6 +2491,7 @@ class TabManager {
     const riapribili = [];
     this._segnaGruppo(toArchive.map((x) => x.tab));
     for (const { tab, reason } of toArchive) {
+      this._recentiSenza(tab.id);
       ContatoriFinestra.misura('chiusa', tab, via, { incognito: this.incognito });
       // Prima della voce: una scheda che Filo seguiva diventa un passaggio, e non si riapre.
       this._avvisaSorvegliante(tab, 'chiusa');
