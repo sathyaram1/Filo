@@ -1229,6 +1229,21 @@
     mostraAvviso($('savedHint'), 1500);
     return true;
   }
+  // La stima del riconoscimento delle pagine viene dal modello che la funzione usa adesso, come nella pagina Modelli.
+  let stimaPagineChiesta = false;
+  async function caricaStimaPagine() {
+    if (stimaPagineChiesta) return;
+    stimaPagineChiesta = true;
+    let s = null;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action: window.SN_CONST.ACTIONS.CATEGORIA_PAGINA });
+      s = r && r.ok ? r.stima : null;
+    } catch (_) { s = null; }
+    const mese = window.SN_STIMA_COSTO.alMese(s, CS.SITI_AL_MESE);
+    $('sec-cat-pagine-stima').textContent = mese
+      ? `(${mese}, risposta in circa ${CS.RISPOSTA_PAGINA})`
+      : `(costo al mese —${s && s.breve ? `: ${s.breve}` : ''}, risposta in circa ${CS.RISPOSTA_PAGINA})`;
+  }
   function renderCategorieBloccate() {
     const list = $('sec-cat-list');
     list.innerHTML = '';
@@ -1237,6 +1252,7 @@
     const elenchi = catSb.categorieElenchi || {};
     const pagine = catSb.categoriePagine !== false;
     $('sec-cat-pagine-row').hidden = !scelte.length;
+    if (scelte.length) caricaStimaPagine();
     for (const testo of scelte) {
       const spenta = CS.contiene(spente, testo);
       const li = document.createElement('li');
