@@ -1,4 +1,4 @@
-// Blocco apertura siti in blacklist (#170.3): decide se una navigazione top-level va bloccata.
+// Blocco apertura siti in blacklist (#170.3) e delle categorie scelte (#984): decide se una navigazione top-level va bloccata.
 // Non notifica e non conosce le schede: lo chiama solo _decisioneBlocco di tabs.js,
 // l'unico passaggio di ogni cambio d'indirizzo (#590). Regole: tests/unit/siteBlock.test.mjs.
 
