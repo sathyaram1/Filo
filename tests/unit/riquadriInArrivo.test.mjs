@@ -109,8 +109,21 @@ test('vuoto, about: o d\'altra origine non ha niente da perdere: si tocca subito
     assert.equal(R.inArrivo(f), false, `src ${JSON.stringify(src)}`);
     assert.ok(R.finestra(f));
   }
-  assert.equal(R.inArrivo(riquadro(win, { src: '/x', srcdoc: '<p>ciao</p>' })), false, 'srcdoc vince su src e non ha un preload');
   assert.equal(R.inArrivo(riquadro(win, { src: 'https://sito.example/assoluto' })), true, 'stessa origine scritta per intero');
+});
+
+// #1057.4 — srcdoc ha il suo preload: toccato prima del load lo perdeva, e lì dentro i permessi si leggevano sbagliati.
+test('srcdoc è in arrivo fino al suo load, come un indirizzo della stessa origine, e torna in arrivo se cambia', () => {
+  const R = carica();
+  const win = finestraFinta();
+  R.osserva(win);
+  const f = riquadro(win, { src: '/x', srcdoc: '<p>ciao</p>' });
+  assert.equal(R.inArrivo(f), true, 'srcdoc vince su src, e ha un preload');
+  assert.equal(R.finestra(f), null);
+  win.caricato(f);
+  assert.equal(R.inArrivo(f), false);
+  f.setAttribute('srcdoc', '<p>altro</p>');
+  assert.equal(R.inArrivo(f), true, 'un srcdoc nuovo è un documento nuovo');
 });
 
 test('il preload del riquadro, appena parte, dice a chi lo ospita che da adesso lo può toccare', () => {
