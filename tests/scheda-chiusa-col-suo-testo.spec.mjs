@@ -82,11 +82,12 @@ test('un testo di blocco geografico nascosto non fa scattare il blocco; lo stess
   await openTab(nascosta);
   // Due campioni (subito e a +2 s): si aspetta il secondo prima di dire che non è scattato.
   await new Promise((r) => setTimeout(r, 3000));
-  expect(await app.evaluate((u) => globalThis.__geo.filter((s) => s.url === u).length, nascosta)).toBe(0);
+  const segnali = (url) => app.evaluate((_e, u) => globalThis.__geo.filter((s) => s.url === u).length, url);
+  expect(await segnali(nascosta)).toBe(0);
 
   const visibile = testServer.html(`<!doctype html><title>Video bloccato</title><p>${FRASE}</p>`);
   await openTab(visibile);
-  await expect.poll(() => app.evaluate((u) => globalThis.__geo.filter((s) => s.url === u).length, visibile), { timeout: 8_000 }).toBe(1);
+  await expect.poll(() => segnali(visibile), { timeout: 8_000 }).toBe(1);
 });
 
 async function semina(app, schede) {
