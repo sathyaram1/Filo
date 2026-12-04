@@ -25,7 +25,9 @@
     }
     const l = document.createElement('span');
     l.className = 'icona lettera';
-    l.textContent = (String(v.indirizzo || v.titolo || '').trim()[0] || '·').toUpperCase();
+    // La prima lettera del sito (di un indirizzo numerico, del titolo).
+    const lettera = String(v.indirizzo || '').match(/[a-z]/i) || String(v.titolo || '').match(/[^\s\p{P}]/u);
+    l.textContent = (lettera ? lettera[0] : '·').toUpperCase();
     return l;
   }
 
