@@ -58,7 +58,7 @@ function messaggiRiordino(query, items, { ora = new Date() } = {}) {
 
 // Una richiesta che parla di tempo: senza una finestra data, il giudice le guarda tutte (l'ordine per somiglianza
 // non sa niente di date, e fermarsi al primo blocco vuoto ne perderebbe).
-const PAROLE_DI_TEMPO = /(?:^|[^\p{L}])(oggi|ieri|altroieri|stamattina|stamani|stasera|stanotte|stamane|settiman\p{L}*|mes[ei]|giorn[oi]|or[ae]|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica|gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre|weekend|recent\p{L}*|ultim[eiao]|scors[aoei])(?=$|[^\p{L}])/iu;
+const PAROLE_DI_TEMPO = /(?:^|[^\p{L}])(oggi|ieri|altroieri|stamattina|stamani|stasera|stanotte|stamane|settiman\p{L}*|mes[ei]|giorn[oi]|or[ae]|luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica|gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre|weekend|recent\p{L}*|ultim[eiao]|scors[aoei])(?=$|[^\p{L}])/iu;
 const parlaDiTempo = (query) => PAROLE_DI_TEMPO.test(String(query || ''));
 
 module.exports = { quando, righe, messaggiCancella, messaggiRiordino, parlaDiTempo };
