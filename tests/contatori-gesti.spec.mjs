@@ -275,11 +275,12 @@ test('un’immagine dal disco lasciata su un sito, sulla casella dell’Aiuto o 
   await expect.poll(() => allegatiAiuto(app, page), { timeout: 8_000 }).toBe(1);
   await expect.poll(() => fileDalDisco(app), { timeout: 8_000 }).toEqual({ 'chat_aiuto|posato': 1 });
 
-  await lascia(page, [foto()], await puntoNellAiuto(app, page, '.sn-sidebar-input textarea'));
+  const aiuto = await paginaDellAiuto(app, page);
+  await lascia(aiuto, [foto()], await puntoNellAiuto(app, page, '.sn-sidebar-input textarea'));
   await expect.poll(() => allegatiAiuto(app, page), { timeout: 8_000 }).toBe(2);
   await expect.poll(() => fileDalDisco(app), { timeout: 8_000 }).toEqual({ 'chat_aiuto|posato': 2 });
 
-  await lascia(page, [foto()], await puntoNellAiuto(app, page, '.sn-sidebar-conv'));
+  await lascia(aiuto, [foto()], await puntoNellAiuto(app, page, '.sn-sidebar-conv'));
   await expect.poll(() => allegatiAiuto(app, page), { timeout: 8_000 }).toBe(3);
   await expect.poll(() => fileDalDisco(app), { timeout: 8_000 }).toEqual({ 'chat_aiuto|posato': 3 });
 
