@@ -210,6 +210,8 @@ test('#576.2: «Nascondi questo riquadro» lo nasconde e lo ricorda per il sito;
   await expect(voce).toContainText('sito.test');
   await voce.locator('button', { hasText: 'Togli' }).click();
   await expect.poll(async () => (await impostazioni(app)).riquadriNascosti, { timeout: 5000 }).toEqual([]);
+  console.log('DEBUG', await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.tabs
+    .map((t) => [t.view.webContents.getURL(), t._riquadriCss && { css: t._riquadriCss.css, k: t._riquadriCss.chiave }])));
   // La pagina aperta lo rimette subito, e ricaricata resta così.
   await expect(tab.locator('#promo')).toBeVisible({ timeout: 5000 });
   await tab.reload();
