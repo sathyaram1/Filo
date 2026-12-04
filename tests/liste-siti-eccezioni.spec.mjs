@@ -77,11 +77,12 @@ test('#1277.3: «Apri comunque» su un contatore delle liste vale per il link: l
   await expect.poll(async () => (await schede(app)).includes(articolo), { timeout: 8000 }).toBe(true);
   // Il contatore è stato attraversato, l'immagine dello stesso dominio nella pagina d'arrivo no.
   expect(rete.colpi('tracker.test', '/c')).toBe(1);
-  await expect(paginaSu(app, articolo).locator('h1')).toHaveText('ARTICOLO');
-  await paginaSu(app, articolo).click('#b');
+  const arrivo = await paginaSu(app, articolo);
+  await expect(arrivo.locator('h1')).toHaveText('ARTICOLO');
+  await arrivo.click('#b');
   await expect.poll(() => finestrelle(app), { timeout: 6000 }).toEqual([accesso]);
-  await expect(paginaSu(app, accesso).locator('h1')).toHaveText('ACCEDI');
-  await paginaSu(app, articolo).click('#dopo');
+  await expect((await paginaSu(app, accesso)).locator('h1')).toHaveText('ACCEDI');
+  await arrivo.click('#dopo');
   await expect.poll(async () => (await schede(app)).includes(secondo), { timeout: 8000 }).toBe(true);
   await shell.waitForTimeout(800);
   expect([1, 2, 3].map((n) => rete.colpi('tracker.test', `/p${n}.png`))).toEqual([0, 0, 0]);
