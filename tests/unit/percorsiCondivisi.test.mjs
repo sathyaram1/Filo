@@ -37,6 +37,8 @@ require(join(ROOT, 'src', 'shared', 'constants.js'));
 const Safety = globalThis.SN_PATHS_SAFETY;
 const Paths = globalThis.SN_PATHS;
 const { PROMPTS } = globalThis.SN_CONST;
+// Il testo che il modello dell'Aiuto legge in un passo: il messaggio di sistema e il contesto del passo (#1098).
+const aiuto = (p) => `${PROMPTS.helpSistema(p)}\n${PROMPTS.helpPasso(p)}`;
 
 const PERCORSO_OK = {
   intent: 'trovare la pagina delle fatture',
