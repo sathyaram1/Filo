@@ -604,8 +604,7 @@ module.exports = function register(on, ctx) {
   // quelli della configurazione condivisa, non quelli scritti nel codice.
   on(MSG.DEFAULT_MODELS_PUBLIC, async () => {
     try {
-      await Defaults.refreshIfStale().catch(() => {});
-      const d = Defaults.get();
+      const d = (await Defaults.getSubito().catch(() => null)) || Defaults.get();
       const FC = globalThis.SN_FILO_CONTESTO;
       // Anche la scelta generale degli host: senza, una pagina non sa a cosa rimanda «Automatico».
       return {
