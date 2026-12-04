@@ -490,7 +490,7 @@
       // non l'elenco intero, che resterebbe lungo quanto la descrizione di prima.
       const ammessi = v.ammessi && !nessuna && scelte.length < tutte.length ? `; valori: ${v.ammessi}` : '';
       const chiave = v.come ? ` [${v.come}${ammessi}${v.conferma ? ', chiede conferma' : ''}]` : '';
-      righe.push(`- ${v.nome}: ${valoreLeggibile(v.percorso, settings, { tema, sistema, cerca: nessuna ? '' : cerca })}${chiave}`);
+      righe.push(`- ${v.nome}: ${valoreLeggibile(v.percorso, settings, { tema, sistema, cerca: nessuna ? '' : cerca, modelli })}${chiave}`);
     }
     return { righe, trovate: nessuna ? 0 : scelte.length, totale: tutte.length };
   }
