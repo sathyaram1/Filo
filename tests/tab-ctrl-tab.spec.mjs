@@ -142,6 +142,15 @@ test('Esc con Ctrl giù chiude l\'elenco e resta sulla scheda di partenza; un cl
   await expect.poll(() => attiva(app)).toBe(a);
   await expect.poll(async () => (await elenco(app)).visibile).toBe(false);
   await tasti(app, 'tab', [ctrlSu]);
+
+  // Un clic nella fila delle schede a giro aperto è una scelta col puntatore: il giro si chiude senza cambiare scheda.
+  await tasti(app, 'tab', [ctrlGiu, ...tab(), ...tab()]);
+  await expect.poll(async () => (await elenco(app)).visibile, { timeout: 5000 }).toBe(true);
+  await tasti(app, 'shell', [{ type: 'mouseDown', x: 2, y: 2, button: 'left', clickCount: 1 }, { type: 'mouseUp', x: 2, y: 2, button: 'left', clickCount: 1 }]);
+  await expect.poll(async () => (await elenco(app)).visibile).toBe(false);
+  await tasti(app, 'tab', [ctrlSu]);
+  await new Promise((r) => setTimeout(r, 300));
+  expect(await attiva(app)).toBe(a);
 });
 
 test('Ctrl+Tab col fuoco sulla fila delle schede va per uso recente, e Ctrl+PagGiù/PagSu seguono la barra', async ({ app, openTab, testServer }) => {
