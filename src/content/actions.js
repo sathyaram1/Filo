@@ -1105,7 +1105,7 @@
           else if (r?.bloccato) {
             arrivata = true;
             el.classList.remove('sn-menu-inline-loading');
-            body.textContent = fraseBloccato(r);
+            body.textContent = I18n.t(r.bloccato === 'lists' ? 'menu_link_blocked_lists' : r.bloccato === 'categoria' ? 'menu_link_blocked_categoria' : 'menu_link_blocked', r.host || '');
             return;
           }
 
