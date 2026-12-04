@@ -85,6 +85,7 @@
     const state = await getState();
     const m = ensureMonth(state, monthKey());
     m.totalEur += eur;
+    if (pagataDallaChiavePropria(usage)) m.chiaveEur = (Number(m.chiaveEur) || 0) + eur;
     m.byAction[action] = (m.byAction[action] || 0) + eur;
     m.byProvider[provider] = (m.byProvider[provider] || 0) + eur;
     const campione = campioneDi(model, usage);
