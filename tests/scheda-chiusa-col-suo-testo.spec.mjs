@@ -55,17 +55,12 @@ test('il testo si legge una volta per caricamento, per archivio e blocco geograf
   });
   const url = testServer.html(RICETTA('una'), { pubblico: true });
   await openTab(url);
-  await new Promise((r) => setTimeout(r, 3000));
-  const DEBUG = await app.evaluate(({ BrowserWindow }, u) => {
-    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
-    return { letture: globalThis.__letture, tabs: tm.tabs.map((t) => ({ url: t.url, wc: t.view && t.view.webContents.getURL(), lt: t._letturaTesto ? t._letturaTesto.url : null, ce: (t.contentExtract || '').slice(0, 30) })) };
-  }, url);
-  expect(DEBUG).toEqual({ url });
-  await expect.poll(() => app.evaluate((u) => globalThis.__letture.filter((l) => l.url === u).length, url), { timeout: 8_000 }).toBeGreaterThan(0);
+  const letture = () => app.evaluate((_e, u) => globalThis.__letture.filter((l) => l.url === u).length, url);
+  await expect.poll(letture, { timeout: 8_000 }).toBeGreaterThan(0);
   // Subito dopo il caricamento una lettura sola; la seconda è il campione ritardato del blocco geografico (+2 s).
   await new Promise((r) => setTimeout(r, 1200));
-  expect(await app.evaluate((u) => globalThis.__letture.filter((l) => l.url === u).length, url)).toBe(1);
-  await expect.poll(() => app.evaluate((u) => globalThis.__letture.filter((l) => l.url === u).length, url), { timeout: 8_000 }).toBe(2);
+  expect(await letture()).toBe(1);
+  await expect.poll(letture, { timeout: 8_000 }).toBe(2);
   const tab = await app.evaluate(({ BrowserWindow }, u) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
     const t = tm.tabs.find((x) => x.url === u);
