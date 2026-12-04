@@ -1417,7 +1417,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Già scritto al clic (segnaStopAccoglienza); riscritto qui per uno stop che il turno ha visto da sé.
     if (onbActive) await saveOnboarding(Onboarding.segnaFermato(await FiloMem.getOnboarding()));
     if (onbActive && !internal) releaseOnboardingResume();
-    const verdettiFermata = await archiviaGiaFatto();
+    const verdettiFermata = await archiviaGiaFatto({ conIlGiro: true });
     volo.esito = 'fermato';
     return {
       text: '', actions: renderedActions, stopped: true, notes, reasoningDetails: [], costEur,
