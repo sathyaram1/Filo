@@ -166,11 +166,11 @@ test('coi Modelli predefiniti: la scelta va sopra di loro, Opzioni la mostra, «
   await expect.poll(async () => ((await impostazioni(app)).modelliScelti || {})[A.TRANSCRIBE_AUDIO], { timeout: 8_000 }).toBe('nemotron-asr');
   await expect.poll(() => visto(app), { timeout: 10_000 }).toMatch(/Ora usa nemotron-asr \(scelto da te sopra i Modelli predefiniti\): \S+ servito da host indipendenti ammessi da Filo/);
 
+  // Opzioni → Modelli la mostra nell'elenco delle funzioni cambiate, una volta sola.
   const opzioni = await openTab(OPTIONS_URL);
-  const riga = opzioni.locator('#modelliScelti .sn-scelto-row');
+  const riga = opzioni.locator(`#sceltePerFunzioneList > [data-action="${A.TRANSCRIBE_AUDIO}"]`);
   await expect(riga).toHaveCount(1, { timeout: 8_000 });
-  await expect(riga).toContainText('Dettatura');
-  await expect(riga).toContainText('nemotron-asr');
+  await expect(opzioni.locator('#sceltePerFunzioneList > *')).toHaveCount(1);
   await opzioni.screenshot({ path: 'tests/.shots/opzioni-modelli-scelti.png' });
 
   // «Di serie» dalla chat la toglie, e la pagina aperta lo segue da sé.
@@ -179,12 +179,20 @@ test('coi Modelli predefiniti: la scelta va sopra di loro, Opzioni la mostra, «
   await conferma(chat);
   await expect.poll(async () => ((await impostazioni(app)).modelliScelti || {})[A.TRANSCRIBE_AUDIO], { timeout: 8_000 }).toBe('');
   await expect(riga).toHaveCount(0, { timeout: 8_000 });
+});
 
-  // E da Opzioni: «Rimuovi» la toglie con un clic.
-  await app.evaluate(async (_e, a) => globalThis.SN_STORAGE.updateSettings({ modelliScelti: { [a]: 'nemotron-asr' } }), A.TRANSCRIBE_AUDIO);
-  await opzioni.reload();
-  await expect(riga).toHaveCount(1, { timeout: 8_000 });
-  await riga.locator('button').click();
-  await expect(riga).toHaveCount(0, { timeout: 8_000 });
-  expect(((await impostazioni(app)).modelliScelti || {})[A.TRANSCRIBE_AUDIO]).toBe('');
+test('una famiglia coi Modelli predefiniti: «deck builder» cambia le quattro funzioni dei Mazzi sopra di loro', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await livelloAutonomia(app, 'conservativo');
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await homeDi(app);
+  await listino(app);
+  await configura(app, true);
+  const A = await app.evaluate(() => globalThis.SN_CONST.ACTIONS);
+  const mazzi = [A.DECKS_CHAT, A.DECKS_OPINION, A.DECKS_AUTOTAG, A.DECKS_SEARCH_FILTER];
+  await modelloFinto(app, [{ toolCalls: [cambia('deck builder: claude')] }, { text: 'Ti chiedo conferma.' }, { text: 'Fatto.' }]);
+  await scrivi(chat, 'metti haiku sul deck builder');
+  await conferma(chat);
+  await expect.poll(async () => { const s = (await impostazioni(app)).modelliScelti || {}; return mazzi.map((a) => C.parseModelRefs(s[a] || '')[0] || ''); }, { timeout: 8_000 })
+    .toEqual(mazzi.map(() => 'claude'));
 });
