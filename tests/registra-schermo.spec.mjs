@@ -304,8 +304,10 @@ test('una registrazione interrotta a metà non si perde: la pagina che muore e F
   const lavoro = (await stato(app)).dir;
   await app.evaluate((_e, d) => { process.mainModule.require('node:fs').cpSync(d, `${d}-rimasta`, { recursive: true }); }, lavoro);
   // La pagina della registrazione muore: quello che c'è si salva da sé.
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
-    .find((w) => w.webContents.getURL().startsWith('filo://registra/')).webContents.forcefullyCrashRenderer());
+  await app.evaluate(({ BrowserWindow }) => {
+    const wc = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().startsWith('filo://registra/')).webContents;
+    process.kill(wc.getOSProcessId(), 'SIGKILL');
+  });
   await expect.poll(() => stato(app), { timeout: 20_000 }).toBeNull();
   await expect.poll(() => registrazioni(dir).length, { timeout: 10_000 }).toBe(2);
   // Alla riapertura la copia rimasta si salva anche lei, schermo e telecamera, e la cartella di lavoro si svuota.
