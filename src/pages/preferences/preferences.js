@@ -2164,9 +2164,9 @@
       const tab = T.etichettaSchedaVicina('dopo');
       for (const n of document.querySelectorAll('.titolo-ctrl-tab')) n.textContent = tab;
       const scritte = {
-        recenti: `${tab} torna alla scheda usata prima; tenendo premuto scegli fra le recenti`,
-        barra: `${tab} passa alla scheda dopo nella barra, come ${T.etichettaSchedaInBarra('dopo')}`,
-        spento: `${tab} resta ai siti e alle pagine`,
+        recenti: 'Torna alla scheda usata prima; tenendo premuto scegli fra le recenti',
+        barra: `Passa alla scheda dopo nella barra, come ${T.etichettaSchedaInBarra('dopo')}`,
+        spento: 'Non fa niente: il tasto resta ai siti e alle pagine',
       };
       for (const o of $('ctrlTabModo').options) o.textContent = scritte[o.value] || o.value;
     }
