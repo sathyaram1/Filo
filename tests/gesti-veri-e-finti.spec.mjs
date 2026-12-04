@@ -5,7 +5,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const PAGINA = (src) => `<!doctype html><meta charset="utf-8"><body style="margin:0;padding:16px;font:18px sans-serif">
-  <p id="parola" style="margin:0 0 16px">Serendipity is a happy accident</p>
+  <p id="parola" style="margin:0 0 16px"><span id="sp">Serendipity</span> is a happy accident</p>
   <iframe id="riq" src="${src}" width="520" height="220" style="border:1px solid #333"></iframe></body>`;
 
 const RIQUADRO = `<!doctype html><meta charset="utf-8"><body style="margin:0;padding:12px;font:18px sans-serif">
