@@ -102,19 +102,12 @@
   function makeValidator(action, getRegistry) {
     return function (ref) {
       const Caps = global.SN_MODEL_CAPS;
-      if (!Caps) return { ok: true };
-      const nick = String(ref == null ? '' : ref).trim();
-      if (!nick) return { ok: true };
+      if (!Caps || typeof Caps.verdettoRiferimento !== 'function') return { ok: true };
       // Solo il registry CONFIGURATO: quello scritto nel codice validerebbe contro modelli che a
-      // runtime non esistono.
+      // runtime non esistono. Le modalità dichiarate dalla voce valgono più del nome.
       const reg = (getRegistry && getRegistry()) || {};
-      const entry = reg[nick];
-      if (!entry || !entry.provider || !entry.model) return { ok: true };
-      // Le modalità dichiarate dalla voce valgono più del nome: un modello di testo dal nome muto
-      // resta fuori dalla lettura ad alta voce, e uno che ascolta va sulla dettatura.
       const C = global.SN_CONST;
-      const meta = (C && C.entryModalities) ? C.entryModalities(entry, nick) : null;
-      return Caps.modelMatchesAction(entry.provider, entry.model, action, meta || undefined);
+      return Caps.verdettoRiferimento(ref, action, reg, C && C.entryModalities ? C.entryModalities : null);
     };
   }
 
