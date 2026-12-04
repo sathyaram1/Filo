@@ -1,9 +1,15 @@
 // #1619 — i pulsanti della pagina Preferenze si chiedono a Filo in chat: suona la suoneria, legge con una voce, rifà
 // l'intervista, rimette tutte le impostazioni di serie. Rosse senza il lavoro: lo strumento non esisteva, e il modello
-// poteva solo spiegare dove cliccare.
+// poteva solo spiegare dove cliccare. #1268: anche esportare e importare i dati, come i pulsanti della pagina Sicurezza.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { clickConfirm, confirmState, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
+import { clickConfirm, confirmState, confirmText, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
+import { createRequire } from 'node:module';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
+
+const { buildExportZip, readExportZip } = createRequire(import.meta.url)('../src/main/services/exportData.js');
 
 async function trovaPagina(app, prova, timeout = 10_000) {
   const deadline = Date.now() + timeout;
