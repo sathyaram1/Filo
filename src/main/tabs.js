@@ -3512,13 +3512,12 @@ class TabManager {
     // fuoco lascia la pagina e da lì il tasto non passava da nessuna parte.
     shellWc.on('before-input-event', (event, input) => {
       // Ctrl+Tab e il rilascio di Ctrl dalla fila delle schede passano dalla stessa porta della pagina (#2376).
+      // Col fuoco sulla barra i tasti del browser li fa la shell (src/renderer/shell.js): qui si contano e basta (#1468).
+      if (input.type === 'keyDown') Strade.misura('tasto', input, { incognito: this.incognito });
       const attiva = this.tabs.find((t) => t.id === this.activeId);
       const ct = attiva ? this._tastoCtrlTab(input, attiva, { dallaShell: true }) : false;
       if (ct === true) event.preventDefault();
-      if (ct) return;
-      if (input.type !== 'keyDown') return;
-      // Col fuoco sulla barra i tasti del browser li fa la shell (src/renderer/shell.js): qui si contano e basta (#1468).
-      Strade.misura('tasto', input, { incognito: this.incognito });
+      if (ct || input.type !== 'keyDown') return;
       const verso = comandoNavigazione(input);
       if (verso) {
         event.preventDefault();
