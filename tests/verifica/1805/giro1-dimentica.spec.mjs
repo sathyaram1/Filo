@@ -47,6 +47,26 @@ async function stato(app, id) {
   return v;
 }
 
+const ricarica = (app, id) => app.evaluate(({ BrowserWindow }, i) => {
+  for (const w of BrowserWindow.getAllWindows()) {
+    const tab = w._filoTabs && w._filoTabs.tabs.find((x) => x.id === i);
+    if (tab && tab.view) tab.view.webContents.reload();
+  }
+}, id);
+
+// Dopo «Dimentica»: le due schede ripartite, e poi ricaricate a mano, non hanno né il cookie né i dati del sito.
+async function dopoDimentica(app, a, b) {
+  const subito = [];
+  await expect.poll(async () => {
+    subito[0] = await statoOra(app, b); subito[1] = await statoOra(app, a);
+    return subito.every((x) => x.startsWith('C=-|'));
+  }, { timeout: 15_000, message: `cookie ancora lì: ${JSON.stringify(subito)}` }).toBe(true);
+  await ricarica(app, a); await ricarica(app, b);
+  await new Promise((r) => setTimeout(r, 1500));
+  const dopo = [await stato(app, b), await stato(app, a)];
+  return { subito, dopo };
+}
+
 async function nuovoIncognito(app, shell) {
   await shell.evaluate(() => window.filoShell.openIncognito());
   let id = null;
