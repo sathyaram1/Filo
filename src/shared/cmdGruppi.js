@@ -233,9 +233,10 @@
   }
 
   // `… | ForEach-Object { … }` da `i`: `$_` del blocco vale ogni oggetto che arriva da `monte`. Solo la forma con un
-  // blocco solo (con -Begin, -End o un nome di metodo vale segmentIsRead). -1 se la forma non è questa.
+  // blocco solo, anche dopo -Process (con -Begin, -End o un nome di metodo vale segmentIsRead). -1 se la forma non è
+  // questa. `-p` da solo non è -Process: lo è anche -Parallel.
   function perOgniOggetto(s, i, monte, aggiungi) {
-    const p = /^(?:foreach-object|foreach|%)(?=\s|\{)/i.exec(s.slice(i));
+    const p = /^(?:foreach-object|foreach|%)(?:\s+-pr(?:o(?:c(?:e(?:s(?:s)?)?)?)?)?)?(?=\s|\{)/i.exec(s.slice(i));
     const k = p ? saltaSpazi(s, i + p[0].length) : -1;
     const f = s[k] === '{' ? chiusura(s, k) : -1;
     if (f < 0) return -1;
