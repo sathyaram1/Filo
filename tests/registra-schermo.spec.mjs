@@ -89,6 +89,9 @@ test('dalla barra: «solo schermo» lascia un file solo, col video e senza audio
       await barra.locator('#nav .ico[data-id="registra"]').click();
     },
   });
+  // L'anteprima trova la durata che MediaRecorder non scrive, e torna all'inizio.
+  await expect.poll(() => p.locator('#v-grande').evaluate((v) => (Number.isFinite(v.duration) ? Math.round(v.duration) : -1))).toBe(3);
+  await expect.poll(() => p.locator('#v-grande').evaluate((v) => v.currentTime)).toBe(0);
   await p.screenshot({ path: join(SHOTS, 'registra-riquadro.png') });
   // Le tre tracce si offrono tutte; si tiene solo lo schermo.
   await expect(p.locator('#scelte .scelta')).toHaveCount(3);
