@@ -375,7 +375,9 @@
     if (has(ALTROVE, percorso)) return ALTROVE[percorso].parole;
     const P = global.SN_PREF;
     const s = P && P.setterDi ? P.setterDi(percorso) : null;
-    return s ? s.keys.join(' ') : '';
+    // «deck builder», «correttore»: i nomi con cui si dice una funzione trovano anche il suo modello.
+    const funzione = percorso.startsWith('models.') && P && P.nomiDellaFunzione ? P.nomiDellaFunzione(percorso.slice(7)).join(' ') : '';
+    return s ? `${s.keys.join(' ')} ${funzione}`.trim() : funzione;
   }
   // Un sito di un elenco come lo legge una persona: münchen.de, non la forma «xn--» con cui si salva.
   function sitoLeggibile(x) {
