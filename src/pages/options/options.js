@@ -1154,7 +1154,15 @@
     chrome.runtime.onMessage.addListener((msg) => {
       // Il saldo è cambiato (una chiamata, la quota del giorno): i messaggi che bastano si ricontano.
       if (msg && msg.type === MSG.CREDITS_CHANGED) { caricaStime(); return; }
+      // La copia dei predefiniti era quella in memoria: arrivata la nuova dalla rete, la pagina la mostra (#1094).
+      if (msg && msg.type === MSG.DEFAULT_MODELS_CHANGED) { loadDefaultModels(); caricaStime(); return; }
+      if (msg && (msg.type === MSG.IN_PAUSA_CAMBIATO || msg.type === MSG.AUTH_CHANGED)) { seguiAppAperte(); return; }
       if (!msg || msg.type !== MSG.SETTINGS_UPDATED || !msg.settings) return;
+      // Una funzione cambiata dalla chat, o tornata al predefinito perché il modello non c'è più.
+      if (!stesseScelte(msg.settings.modelliScelti, ultimeScelte)) {
+        renderScelte(msg.settings.modelliScelti || {});
+        renderOpenWeightsImpact();
+      }
       const toccati = window.SN_VOCI_IMPOSTAZIONI.riallineaPagina('options', msg.settings, {
         salta: (id, percorso, el) => staUsandoAdesso(el),
       });
