@@ -3137,7 +3137,7 @@ class TabManager {
     const primo = !g.aperto;
     const ids = primo ? SchedeRecenti.perUso(this.tabs, this.activeId).map((t) => t.id) : null;
     if (g.passo(ids, verso) == null) return;
-    if (!dallaShell && !this._giroDallaPagina) {
+    if (!dallaShell) {
       this._giroDallaPagina = true;
       try { this.win.webContents.focus(); } catch (_) {}
     }
