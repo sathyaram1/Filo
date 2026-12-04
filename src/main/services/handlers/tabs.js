@@ -209,6 +209,13 @@ module.exports = function register(on, ctx) {
 
   on(MSG.SEARCH_ARCHIVED_TABS, soloFilo(async (msg) => searchArchivedTabs(msg.query)));
 
+  const periodoDaCancellare = (msg) => {
+    const p = msg && msg.periodo && typeof msg.periodo === 'object' ? msg.periodo : null;
+    if (!p) return null;
+    const testo = (x) => (typeof x === 'string' ? x.slice(0, 40) : undefined);
+    const r = globalThis.SN_FILO_EVENTI.periodo(testo(p.periodo), { da: testo(p.da), a: testo(p.a) });
+    return r && (r.da || r.a) ? r : null;
+  };
   // Spende una chiamata al modello per ogni blocco di schede: solo dalle pagine di Filo.
   // L'avanzamento torna solo alla pagina che ha chiesto, col numero della sua richiesta.
   on(MSG.ARCHIVIO_DA_CANCELLARE, soloFilo(async (msg, sender) => archivioDaCancellare(msg && msg.query, {
