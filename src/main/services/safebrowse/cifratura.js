@@ -1,0 +1,68 @@
+// Un modulo che una pagina https manda a un indirizzo http arriva cifrato lo stesso se la pagina chiede l'upgrade delle
+// richieste (upgrade-insecure-requests) o se il browser conosce la destinazione come HSTS: lì «Dati in chiaro» è un falso
+// allarme (#1308). Le intestazioni arrivano dall'ascolto unico delle risposte (services/homeNetwork.js), senza richieste in più.
+
+'use strict';
+
+// Tetti larghi: un sito dimenticato torna a dare l'avviso, non a nasconderlo.
+const MAX_HOST = 20000;
+const MAX_DOC = 5000;
+const hsts = new Map();       // host → { sotto: includeSubDomains, fino: ms }
+const conUpgrade = new Map(); // indirizzo del documento (senza #) → true
+
+const senzaFrammento = (u) => String(u || '').split('#')[0];
+const tieni = (m, k, v, max) => { m.delete(k); m.set(k, v); if (m.size > max) m.delete(m.keys().next().value); };
+
+function valori(headers, nome) {
+  const out = [];
+  for (const [k, v] of Object.entries(headers || {})) {
+    if (k.toLowerCase() === nome) out.push(...(Array.isArray(v) ? v : [v]).map(String));
+  }
+  return out;
+}
+
+// Solo l'intestazione che il browser applica: quella «Report-Only» non cambia le richieste.
+function chiedeUpgrade(headers) {
+  return valori(headers, 'content-security-policy').some((v) => v.split(/[;,]/)
+    .some((d) => d.trim().split(/\s+/)[0].toLowerCase() === 'upgrade-insecure-requests'));
+}
+
+// Il browser tiene l'HSTS solo da una risposta https; max-age=0 lo toglie.
+function leggiHsts(headers) {
+  const v = valori(headers, 'strict-transport-security')[0];
+  if (!v) return null;
+  const m = /(?:^|;)\s*max-age\s*=\s*"?(\d+)"?/i.exec(v);
+  if (!m) return null;
+  return { secondi: Number(m[1]), sotto: /(?:^|;)\s*includesubdomains\s*(?:;|$)/i.test(v) };
+}
+
+function registraRisposta(d, ora = Date.now()) {
+  if (!d || !d.url) return;
+  let u;
+  try { u = new URL(d.url); } catch (_) { return; }
+  if (u.protocol !== 'https:') return;
+  const h = d.responseHeaders;
+  if (chiedeUpgrade(h)) tieni(conUpgrade, senzaFrammento(u.href), true, MAX_DOC);
+  const s = leggiHsts(h);
+  if (!s) return;
+  if (s.secondi > 0) tieni(hsts, u.hostname.toLowerCase(), { sotto: s.sotto, fino: ora + s.secondi * 1000 }, MAX_HOST);
+  else hsts.delete(u.hostname.toLowerCase());
+}
+
+function eHsts(host, ora = Date.now()) {
+  const parti = String(host || '').toLowerCase().replace(/\.$/, '').split('.');
+  for (let i = 0; i < parti.length - 1; i++) {
+    const e = hsts.get(parti.slice(i).join('.'));
+    if (e && e.fino > ora && (i === 0 || e.sotto)) return true;
+  }
+  return false;
+}
+
+// Il modulo dei documenti `docs` (la pagina e quelle che la contengono) verso gli host `destinazioni` viaggia cifrato.
+function inviaCifrato(docs, destinazioni, ora = Date.now()) {
+  if ((docs || []).some((u) => u && conUpgrade.has(senzaFrammento(u)))) return true;
+  const d = (destinazioni || []).filter(Boolean);
+  return d.length > 0 && d.every((h) => eHsts(h, ora));
+}
+
+module.exports = { registraRisposta, inviaCifrato, eHsts, chiedeUpgrade, leggiHsts, _svuota: () => { hsts.clear(); conUpgrade.clear(); } };
