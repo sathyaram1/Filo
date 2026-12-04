@@ -535,7 +535,7 @@ class TabManager {
     this._preferenzaAnteprime = this._readSettings().then((s) => this.anteprime.impostazioni(s && s.tabPreview)).catch(() => {});
     // Ctrl+Tab per uso recente (#2376): il giro fatto tenendo Ctrl, e come lo vuole l'utente.
     this._giroRecenti = SchedeRecenti.giro();
-    this._ctrlTab = globalThis.SN_CONST.ctrlTab(null);
+    this._ctrlTab = null;
     this._readSettings().then((s) => this.impostaCtrlTab(s && s.ctrlTab)).catch(() => {});
     // Ctrl lasciato fuori da Filo non arriva mai: il giro finisce dove era arrivato, come Alt+Tab.
     try { window.on('blur', () => this._fineGiro()); } catch (_) {}
