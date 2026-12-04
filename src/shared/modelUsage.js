@@ -200,6 +200,12 @@
     return e ? { ...e } : null;
   }
 
+  // Una funzione dietro un cancello chiuso (`aperti` come cancelliAperti del main): la chat non la nomina.
+  function chiusa(action, aperti) {
+    const e = ENTRIES.find((x) => x.from === 'user' && x.ref === action);
+    return !!(e && e.cancello && aperti && !aperti[e.cancello]);
+  }
+
   global.SN_MODEL_USAGE = {
     ENTRIES,
     list,
