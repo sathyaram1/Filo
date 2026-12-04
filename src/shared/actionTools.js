@@ -65,7 +65,7 @@
     },
     PULSANTE_PREFERENZE: {
       via: ['impostazioni', 'pulsante'],
-      description: 'pulsanti di Preferenze e Sicurezza: prova suoni (tono) e voci (voce), intervista, aspetto o tutto di serie, dati. Un\'intervista vecchia si toglie da filo://preferences/preferences.html#restartOnboarding.',
+      description: 'pulsanti di Preferenze e Sicurezza: prova suoni (tono) e voci, intervista, aspetto o tutto di serie, dati. Un\'intervista vecchia si toglie da filo://preferences/preferences.html#restartOnboarding.',
       properties: {
         pulsante: S({ enum: ['prova_suono', 'prova_suoneria', 'prova_voce', 'prova_voce_sistema', 'rifai_intervista', 'ripristina_aspetto', 'ripristina_tutto', 'esporta_dati', 'importa_dati'] }),
         tono: S(), voce: S(),
