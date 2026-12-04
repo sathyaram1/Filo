@@ -251,6 +251,8 @@ const restaConnessoMethods = {
       if (tm && Array.isArray(tm.tabs)) for (const t of tm.tabs) if (t.partition === partition) schede.push([tm, t]);
     }
     if (!(await Cookies.dimenticaJar(partition))) return { ok: false, error: 'non_effimero' };
+    // Dal menu e dalla chat il segno nasce qui (#1561).
+    try { require('../services/accaduti').azioneDalPunto('DIMENTICA_SITO', { sito }, { eseguita: true }, { incognito: this.incognito }); } catch (_) {}
     for (const [tm, t] of schede) {
       if (tm.tabs.includes(t)) { try { tm._recreateView(t, t.url || 'filo://newtab/'); } catch (_) {} }
     }
