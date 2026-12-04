@@ -31,8 +31,11 @@ function voceAttiva(wc) {
 }
 
 class VisiteSchede {
-  constructor({ incognito = false, registra, aggiorna, tempi } = {}) {
+  // `diario`: dove una visita aperta resta finché il filo non l'ha (src/main/tabs/visiteInAttesa.js); mai in incognito.
+  constructor({ incognito = false, registra, aggiorna, tempi, diario = null } = {}) {
     this.incognito = !!incognito;
+    this.diario = this.incognito ? null : diario;
+    this.numero = 0;
     this.tempi = { assestamento: ASSESTAMENTO_TITOLO, finestra: FINESTRA_TITOLO, ...(tempi || {}) };
     this.registra = registra || ((visita, opts) => require('../services/ilFilo').registraVisita(visita, opts));
     this.aggiorna = aggiorna || ((dato, opts) => require('../services/ilFilo').aggiornaTitolo(dato, opts));
