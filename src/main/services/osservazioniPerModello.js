@@ -1377,6 +1377,12 @@ function dopoPulsante(o) {
       + 'con «annulla» sul segno accanto al messaggio dell\'utente, o chiedendolo a te.';
   }
   if (o.aperta) return ' L\'intervista è in una home nuova, già davanti all\'utente; questa conversazione resta qui.';
+  // #1268 — l'esportazione e l'importazione chieste a parole.
+  if (o.percorso) return ` Il file è in ${o.percorso}: dillo all'utente. Le chiavi API sono rimaste fuori.`;
+  if (o.sceltaFile) {
+    return ' La scelta del file è aperta nella pagina Sicurezza: l\'utente sceglie l\'archivio, vede cosa contiene e conferma lì. '
+      + 'Non è ancora entrato niente: non dire che i dati sono importati.';
+  }
   if (o.sistema) return ' La frase la legge adesso la pagina della chat con la voce di riserva del sistema, con velocità e tono salvati.';
   if (o.voce) {
     return ' La frase la legge adesso la pagina della chat; se la voce naturale non è disponibile si sente quella del '

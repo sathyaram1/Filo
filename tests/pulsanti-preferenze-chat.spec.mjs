@@ -1,9 +1,15 @@
 // #1619 — i pulsanti della pagina Preferenze si chiedono a Filo in chat: suona la suoneria, legge con una voce, rifà
 // l'intervista, rimette tutte le impostazioni di serie. Rosse senza il lavoro: lo strumento non esisteva, e il modello
-// poteva solo spiegare dove cliccare.
+// poteva solo spiegare dove cliccare. #1268: anche esportare e importare i dati, come i pulsanti della pagina Sicurezza.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { clickConfirm, confirmState, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
+import { clickConfirm, confirmState, confirmText, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
+import { createRequire } from 'node:module';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
+
+const { buildExportZip, readExportZip } = createRequire(import.meta.url)('../src/main/services/exportData.js');
 
 async function trovaPagina(app, prova, timeout = 10_000) {
   const deadline = Date.now() + timeout;
@@ -168,6 +174,9 @@ test('«rimetti tutte le impostazioni di serie»: OK con l\'elenco, poi tutte di
   // Il popup elenca cosa cambia; finché non c'è l'OK non cambia niente.
   await expect.poll(async () => (await confirmState(chat))?.text || '', { timeout: 5_000 }).toContain('tema: scuro');
   expect((await confirmState(chat)).text).toContain('durata delle notifiche: 30 s');
+  // La conferma a parole dice il vero (#1268): il ripristino si annulla.
+  expect((await confirmState(chat)).text).toContain('Si rimette com\'era con «annulla»');
+  expect((await confirmState(chat)).text).not.toMatch(/non si può annullare/i);
   expect((await impostazioni(app)).theme).toBe('dark');
   await chat.screenshot({ path: 'tests/.shots/pulsanti-preferenze-ripristino-conferma.png' });
   // Tocca anche i modelli scelti, ma tornare a quelli di Filo non toglie un freno (#1840): un OK, senza la parola.
@@ -206,6 +215,8 @@ test('il ripristino dalla pagina Preferenze si rimette com\'era dalla riga del c
   const prefs = await openTab('filo://preferences/preferences.html');
   await prefs.locator('#resetAllSettings').click();
   await expect.poll(async () => (await confirmState(prefs))?.text || '', { timeout: 5_000 }).toContain('Si rimette com’era');
+  expect((await confirmState(prefs)).text, 'la finestra nomina il ritorno indietro chiesto a Filo').toContain('o chiedendolo a Filo');
+  expect((await confirmState(prefs)).text).not.toMatch(/non si può annullare/i);
   await scrollConfirmToEnd(prefs);
   await clickConfirm(prefs, 'ok');
   await expect.poll(async () => (await impostazioni(app)).theme, { timeout: 5_000 }).toBe('system');
@@ -290,4 +301,66 @@ test('il ripristino dalla pagina Preferenze, ad Automatico, lo dice e lascia l\'
   await clickConfirm(prefs, 'ok');
   await expect.poll(async () => (await impostazioni(app)).theme, { timeout: 5_000 }).toBe('system');
   expect((await impostazioni(app)).autonomia.livello).toBe('automatico');
+});
+
+test('«esporta i miei dati» salva lo stesso archivio del pulsante dove sceglie l\'utente, e dice dove l\'ha messo', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await homeDi(app);
+  await configura(app);
+  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }));
+  const dir = cartellaTemporanea('filo-esporta-chat-');
+  const percorso = join(dir, 'il-mio-backup.zip');
+  await app.evaluate(({ dialog }, p) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: p }); }, percorso);
+
+  await modelloFinto(app, [premi('esporta_dati'), { text: 'Fatto, sta in il-mio-backup.zip.' }]);
+  await scrivi(chat, 'esporta i miei dati');
+  await expect.poll(() => app.evaluate(() => globalThis.__pp_tool.join('\n')), { timeout: 15_000, message: 'il modello sa dove sta il file' })
+    .toContain(percorso);
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Fatto, sta in il-mio-backup.zip.' })).toBeVisible({ timeout: 15_000 });
+  expect(existsSync(percorso), 'il file c\'è dove l\'utente ha scelto').toBe(true);
+  const letto = readExportZip(readFileSync(percorso));
+  expect(letto.data.settings.theme, 'l\'archivio porta le impostazioni di adesso').toBe('dark');
+  expect(letto.data.settings.apiKeys || {}, 'le chiavi restano fuori, come dal pulsante senza la spunta').not.toHaveProperty('openrouter');
+  expect((await app.evaluate(() => globalThis.__pp_tool)).join('\n'), 'il modello sa dove sta il file').toContain('il-mio-backup.zip');
+  await expect(await rigaDelDiario(chat, 'Dati esportati · il-mio-backup.zip')).toBeVisible();
+
+  // Chiusa la finestra senza scegliere: niente file, e il modello lo sa.
+  await app.evaluate(({ dialog }) => { dialog.showSaveDialog = async () => ({ canceled: true }); });
+  await modelloFinto(app, [premi('esporta_dati', '', {}, 'p2'), { text: 'Va bene, non ho esportato niente.' }]);
+  await scrivi(chat, 'esporta i miei dati');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Va bene, non ho esportato niente.' })).toBeVisible({ timeout: 15_000 });
+  expect((await app.evaluate(() => globalThis.__pp_tool)).join('\n')).toContain('senza scegliere dove salvare');
+  await ripristina(app);
+});
+
+test('«importa i dati da un file» apre la scelta del file e poi la conferma del pulsante: senza il sì non scrive', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await homeDi(app);
+  await configura(app);
+  const dir = cartellaTemporanea('filo-importa-chat-');
+  const zip = join(dir, 'dal-backup.zip');
+  writeFileSync(zip, buildExportZip({ savedPages: [{ id: 'b-1', url: 'https://ricetta.example/', title: 'Ricetta dal backup', savedAt: '2026-10-02T10:00:00.000Z' }] }));
+  await app.evaluate(({ dialog }, p) => {
+    globalThis.__aperture = 0;
+    dialog.showOpenDialog = async () => { globalThis.__aperture += 1; return { canceled: false, filePaths: [p] }; };
+  }, zip);
+  const salvate = () => app.evaluate(async () => ((await globalThis.chrome.storage.local.get('savedPages')).savedPages || []).map((p) => p.title));
+
+  await modelloFinto(app, [premi('importa_dati'), { text: 'Scegli il file.' }]);
+  await scrivi(chat, 'importa i dati da un file');
+  const sicurezza = await trovaPagina(app, (u) => u.startsWith('filo://security/'), 15_000);
+  await expect.poll(() => confirmText(sicurezza), { timeout: 15_000 }).toContain('dal-backup.zip');
+  expect(await app.evaluate(() => globalThis.__aperture), 'la scelta del file si apre una volta').toBe(1);
+  expect(await salvate(), 'finché non c\'è il sì non entra niente').not.toContain('Ricetta dal backup');
+  await expect.poll(() => app.evaluate(() => globalThis.__pp_tool.join('\n')), { message: 'il modello non dice che è già importato' })
+    .toContain('Non è ancora entrato niente');
+  await sicurezza.screenshot({ path: 'tests/.shots/pulsanti-preferenze-importa.png' });
+  await clickConfirm(sicurezza, 'ok');
+  await expect.poll(salvate, { timeout: 10_000 }).toContain('Ricetta dal backup');
+  // L'indirizzo non resta: ricaricare la pagina non riapre la scelta del file.
+  expect(new URL(sicurezza.url()).hash).toBe('');
+  await expect(await rigaDelDiario(chat, 'Scelta del file da importare aperta in Sicurezza')).toBeVisible();
+  await ripristina(app);
 });

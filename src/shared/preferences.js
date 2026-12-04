@@ -758,15 +758,16 @@
       costo: 1,
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase();
-        let n;
-        if (/\d/.test(s)) {
-          n = parseItalianNumber(s);
-          if (/min/.test(s)) n *= 60;
-        } else if (/(proporzion|automatic|predefinit|di serie|default|come gli altri|normale|null)/.test(s) || s === '') {
-          return { partial: { notifications: { [k]: null } }, label: `${etichetta} → in proporzione agli avvisi` };
-        } else if (/\bnon\s+rest/.test(s)) return null;
-        else if (/(sempre|infinit|finch[eé]|resta|non spar)/.test(s)) n = 0;
-        else return null;
+        let n = durataDetta(s, 's');
+        if (n && n.rifiuto) return n;
+        // Una quantità decide sempre; le parole contano solo senza.
+        if (n == null) {
+          if (/(proporzion|automatic|predefinit|di serie|default|come gli altri|normale|null)/.test(s) || s === '') {
+            return { partial: { notifications: { [k]: null } }, label: `${etichetta} → in proporzione agli avvisi` };
+          }
+          if (/\bnon\s+rest/.test(s) || !/(sempre|infinit|finch[eé]|resta|non spar)/.test(s)) return null;
+          n = 0;
+        }
         if (!Number.isFinite(n) || n < 0) return null;
         n = Math.round(n * 10) / 10;
         if (n > NOTIF_SEC_MAX) return { rifiuto: `la durata massima è ${NOTIF_SEC_MAX} secondi; con 0 restano finché non li chiudi` };
@@ -782,14 +783,13 @@
       scrive: [`suoneriaDurata.${k}`], aiuto: `minuti ${primo}-${ultimo} (${aiuto})`, keys, costo: 1,
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase();
-        let n;
-        if (/\d/.test(s)) {
-          n = parseItalianNumber(s);
-          if (/\bor[ae]\b|\bh\b/.test(s)) n *= 60;
-        } else if (/\b(un'ora|un ora|unora)\b/.test(s)) n = 60;
-        else if (k === 'bipMinuti' && (/^(niente|nessuno|no|mai|zero|spento|spenti)$/.test(s) || parsePrefBool(s) === false)) n = 0;
-        else if (/(predefinit|di serie|default|normale)/.test(s)) n = suoneriaTempi().durate(null)[k];
-        else return null;
+        let n = durataDetta(s, 'min');
+        if (n && n.rifiuto) return n;
+        if (n == null) {
+          if (k === 'bipMinuti' && (/^(niente|nessuno|no|mai|zero|spento|spenti)$/.test(s) || parsePrefBool(s) === false)) n = 0;
+          else if (/(predefinit|di serie|default|normale)/.test(s)) n = suoneriaTempi().durate(null)[k];
+          else return null;
+        }
         if (!Number.isFinite(n)) return null;
         n = Math.round(n);
         const [min, max] = suoneriaTempi().LIMITI[k];
@@ -809,7 +809,8 @@
           const d = C.DEFAULT_SETTINGS.avvisoCrediti[k];
           return { partial: { avvisoCrediti: { [k]: d } }, label: etichetta(d) };
         }
-        const n = parseItalianNumber(String(v == null ? '' : v).replace(/[^0-9.,-]/g, ''));
+        const n = k === 'giorni' ? durataDetta(v, 'g') : parseItalianNumber(String(v == null ? '' : v).replace(/[^0-9.,-]/g, ''));
+        if (n && n.rifiuto) return n;
         if (!Number.isFinite(n)) return null;
         const [min, max] = C.AVVISO_CREDITI_LIMITI[k];
         if (n < min || n > max) return { rifiuto: `${conVirgola(n)} è fuori dai limiti: da ${conVirgola(min)} a ${conVirgola(max)}` };
@@ -822,12 +823,8 @@
   // rifiuto col numero, mai un taglio. Un numero sotto 10 senza unità sono secondi: nessuno chiede 1 ms.
   // I tempi del correttore (#1446): come quelli della barra, «mezzo secondo» o «800 ms»; fuori dai limiti si rifiuta col numero.
   function msCorrettore(v, campo, etichetta) {
-    const s = String(v == null ? '' : v).trim().toLowerCase();
-    let n = parseItalianNumber(s.replace(/[^0-9.,-]/g, ''));
-    if (!Number.isFinite(n)) return null;
-    const ms = /\bms\b|millisecond/.test(s);
-    if ((/\bs(ec|econd[oi])?\b/.test(s) && !ms) || (!ms && !/[a-z]/.test(s) && n > 0 && n < 100)) n *= 1000;
-    n = Math.round(n);
+    const n = msDaTesto(v, 100);
+    if (n == null || n.rifiuto) return n;
     const { min, max } = global.SN_CONST.CORRETTORE_TEMPI[campo];
     if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
     return { partial: { correttore: { [campo]: n } }, label: etichetta(cifre(n)) };
@@ -864,12 +861,8 @@
   }
 
   function msBarra(v, campo, etichetta) {
-    const s = String(v == null ? '' : v).trim().toLowerCase();
-    let n = parseItalianNumber(s.replace(/[^0-9.,-]/g, ''));
-    if (!Number.isFinite(n)) return null;
-    const ms = /\bms\b|millisecond/.test(s);
-    if ((/\bs(ec|econd[oi])?\b/.test(s) && !ms) || (!ms && !/[a-z]/.test(s) && n > 0 && n < 10)) n *= 1000;
-    n = Math.round(n);
+    const n = msDaTesto(v, 10);
+    if (n == null || n.rifiuto) return n;
     const [min, max] = global.SN_CONST.BARRA_LATERALE_LIMITI[campo];
     if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
     return { partial: { barraLaterale: { [campo]: n } }, label: etichetta(cifre(n)) };
@@ -877,12 +870,8 @@
 
   // Il minimo è un secondo: un numero sotto 100 senza unità sono secondi («mettilo a 5»).
   function msSecondiDentro(v, [min, max], fai) {
-    const s = String(v == null ? '' : v).trim().toLowerCase();
-    let n = parseItalianNumber(s.replace(/[^0-9.,-]/g, ''));
-    if (!Number.isFinite(n)) return null;
-    const ms = /\bms\b|millisecond/.test(s);
-    if ((/\bs(ec|econd[oi])?\b/.test(s) && !ms) || (!ms && !/[a-z]/.test(s) && n > 0 && n < 100)) n *= 1000;
-    n = Math.round(n);
+    const n = msDaTesto(v, 100);
+    if (n == null || n.rifiuto) return n;
     if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
     return fai(n);
   }
@@ -909,21 +898,33 @@
     return global.SN_DOPPIO_CTRL || null;
   }
 
+  // Ogni durata detta in chat passa dalla lettura unica (#949.5): il numero nell'unità chiesta, null se non c'è una
+  // quantità, o il rifiuto che fa riprovare il modello con un numero.
+  const NOMI_UNITA = { ms: 'millisecondi', s: 'secondi', min: 'minuti', h: 'ore', g: 'giorni' };
+  function durataDetta(v, unita, senzaUnita) {
+    const n = global.SN_CONST.durataDaTesto(v, unita, { senzaUnita });
+    if (n === null || Number.isFinite(n)) return n;
+    return { rifiuto: `«${String(v).trim().slice(0, 60)}» non si legge come una durata sola: scrivila con un numero in ${NOMI_UNITA[unita] || unita}` };
+  }
+
+  // Un fattore detto anche in percentuale: «150%» e «150 per cento» sono 1,5 come «1,5x».
+  function fattoreDetto(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    const n = parseItalianNumber(s);
+    return /%|per\s*cento/.test(s) ? n / 100 : n;
+  }
+
   // Millisecondi da una frase: «0,5 s», «400 ms», «400». Senza unità sono millisecondi, sotto `secondiSotto` secondi.
   function msDaTesto(v, secondiSotto = 0) {
-    const s = String(v == null ? '' : v).trim().toLowerCase();
-    let n = parseItalianNumber(s.replace(/[^0-9.,-]/g, ''));
-    if (!Number.isFinite(n)) return null;
-    const ms = /\bms\b|millisecond/.test(s);
-    if ((/\bs(ec|econd[oi])?\b/.test(s) && !ms) || (!ms && !/[a-z]/.test(s) && n > 0 && n < secondiSotto)) n *= 1000;
-    return Math.round(n);
+    const n = durataDetta(v, 'ms', (x) => (x > 0 && x < secondiSotto ? 's' : 'ms'));
+    return typeof n === 'number' ? Math.round(n) : n;
   }
 
   // L'attesa della prima carta d'anteprima (#430.1). Un numero senza unità sotto 4 è in secondi: il tetto è 3.000 ms.
   function ritardoAnteprima(v) {
     const s = String(v == null ? '' : v).trim().toLowerCase();
     const n = ['subito', 'zero', 'niente', 'nessuna', 'senza attesa', 'immediata'].includes(s) ? 0 : msDaTesto(v, 4);
-    if (n == null) return null;
+    if (n == null || n.rifiuto) return n;
     const [min, max] = global.SN_CONST.ANTEPRIMA_SCHEDE_LIMITI.ritardoMs;
     if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
     return { partial: { tabPreview: { ritardoMs: n } }, label: `Attesa dell'anteprima delle schede → ${cifre(n)} ms` };
@@ -951,7 +952,7 @@
   function attesaElencoRecenti(v) {
     const s = String(v == null ? '' : v).trim().toLowerCase();
     const n = ['subito', 'zero', 'niente', 'nessuna', 'senza attesa', 'immediata'].includes(s) ? 0 : msDaTesto(v, 3);
-    if (n == null) return null;
+    if (n == null || n.rifiuto) return n;
     const [min, max] = global.SN_CONST.CTRL_TAB_LIMITI.elencoMs;
     if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
     return { partial: { ctrlTab: { elencoMs: n } }, label: `Attesa dell'elenco delle schede recenti → ${cifre(n)} ms` };
@@ -1235,15 +1236,11 @@
       costo: 1,
       keys: ['ore_inattivita', 'ore inattivita', 'ore di inattivita', 'ore_inattivita_archivio', 'idlehours', 'ore inattività'],
       build(v) {
-        // Con la virgola: «1,5» è un'ora e mezza, non 15. La pagina tiene ore intere.
-        // L'unità detta conta: «2 giorni» sono 48 ore, non 2; senza cifra «una settimana» è una.
-        const s = String(v == null ? '' : v).trim().toLowerCase();
-        const per = /settiman/.test(s) ? 168 : /giorn/.test(s) ? 24 : /\bmin/.test(s) ? 1 / 60 : 1;
-        let n = /\d/.test(s) ? parseItalianNumber(s) : (/mezz/.test(s) ? 0.5 : (per !== 1 || /\bor[ae]\b/.test(s) ? 1 : NaN));
-        if (!Number.isFinite(n)) return null;
-        n *= per;
-        if (n <= 0) return { rifiuto: `le ore di inattività vanno da 1 a 168, e ${String(v).trim()} è fuori` };
-        n = Math.min(168, Math.max(1, Math.round(n)));
+        // La pagina tiene ore intere: si arrotonda all'ora, e fuori da 1-168 è un rifiuto col numero, mai un taglio.
+        let n = durataDetta(v, 'h');
+        if (n == null || n.rifiuto) return n;
+        n = Math.round(n);
+        if (n < 1 || n > 168) return { rifiuto: `le ore di inattività vanno da 1 a 168, e ${cifre(n)} è fuori` };
         return { partial: { autoArchive: { idleHours: n } }, label: `Archivia dopo ${n} ${n === 1 ? 'ora' : 'ore'} di inattività` };
       },
     },
@@ -1406,6 +1403,7 @@
         const n = msDaTesto(v, 10);
         const D = doppioTocco();
         if (n == null || !D) return null;
+        if (n.rifiuto) return n;
         const [min, max] = D.SOGLIA_LIMITI;
         if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
         return { partial: { doppioTocco: { sogliaMs: n } }, label: `Doppio tocco entro → ${cifre(n)} ms` };
@@ -1432,6 +1430,7 @@
         const n = msDaTesto(v, 10);
         const D = doppioCtrl();
         if (n == null || !D) return null;
+        if (n.rifiuto) return n;
         const [min, max] = D.SOGLIA_LIMITI;
         if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
         return { partial: { doppioCtrl: { sogliaMs: n } }, label: `Doppio Ctrl entro → ${cifre(n)} ms` };
@@ -1457,7 +1456,7 @@
       keys: ['pausa_ricerca', 'pausa ricerca', 'pausa della ricerca', 'pausa ricerca nel filo', 'attesa ricerca nel filo', 'scorrimento della ricerca'],
       build(v) {
         const n = msDaTesto(v);
-        if (n == null) return null;
+        if (n == null || n.rifiuto) return n;
         const [min, max] = global.SN_CONST.RICERCA_FILO_LIMITI.pausaMs;
         if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
         return { partial: { ricercaFilo: { pausaMs: n } }, label: `Pausa della ricerca nel filo → ${cifre(n)} ms` };
@@ -1609,7 +1608,8 @@
       costo: 1,
       build(v) {
         const R = testoCampi();
-        const g = parseInt(String(v).replace(/[^\d]/g, ''), 10);
+        const g = durataDetta(v, 'g');
+        if (g && g.rifiuto) return g;
         if (!R.GIORNI.includes(g)) return { rifiuto: `Il testo dei campi può restare ${R.GIORNI.join(', ')} giorni: scegline uno.` };
         return { partial: { testoDeiCampi: { giorni: g } }, label: `Il testo dei campi resta → ${g === 1 ? '1 giorno' : `${g} giorni`}` };
       },
@@ -1643,9 +1643,9 @@
       costo: 1,
       keys: ['velocita_voce', 'velocità voce', 'velocita voce', 'velocità lettura', 'velocita lettura', 'ttsrate'],
       build(v) {
-        let n = parseItalianNumber(v);
+        const n = fattoreDetto(v);
         if (!Number.isFinite(n)) return null;
-        n = Math.max(0.5, Math.min(2, n));
+        if (n < 0.5 || n > 2) return { rifiuto: `la velocità della lettura va da 0,5 a 2 (dal 50% al 200%), e ${decimali(n)} è fuori` };
         return { partial: { tts: { rate: n } }, label: `Velocità lettura → ${decimali(n)}×` };
       },
     },
@@ -1655,7 +1655,7 @@
       costo: 1,
       keys: ['tono_voce', 'tono voce', 'tono lettura', 'ttspitch'],
       build(v) {
-        let n = parseItalianNumber(v);
+        let n = fattoreDetto(v);
         if (!Number.isFinite(n)) return null;
         n = Math.max(0, Math.min(2, n));
         return { partial: { tts: { pitch: n } }, label: `Tono lettura → ${decimali(n)}` };
@@ -2277,15 +2277,14 @@
         'durata avvisi', 'durata degli avvisi', 'durata toast', 'tempo notifiche', 'notifications.durationsec'],
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase();
-        // Una cifra decide sempre («resta 8 secondi» è 8); le parole del «per sempre» contano solo senza cifre,
+        // Una quantità decide sempre («resta 8 secondi» è 8); le parole del «per sempre» contano solo senza,
         // e «non restano» chiede il contrario.
-        let n;
-        if (/\d/.test(s)) {
-          n = parseItalianNumber(s);
-          if (/min/.test(s)) n *= 60;
-        } else if (/\bnon\s+rest/.test(s)) return null;
-        else if (/(sempre|infinit|finch[eé]|resta|non spar|le chiudo|la chiudo)/.test(s)) n = 0;
-        else return null;
+        let n = durataDetta(s, 's');
+        if (n && n.rifiuto) return n;
+        if (n == null) {
+          if (/\bnon\s+rest/.test(s) || !/(sempre|infinit|finch[eé]|resta|non spar|le chiudo|la chiudo)/.test(s)) return null;
+          n = 0;
+        }
         if (!Number.isFinite(n) || n < 0) return null;
         n = Math.round(n);
         if (n > NOTIF_SEC_MAX) {
@@ -2624,8 +2623,8 @@
       costo: 1,
       keys: ['pausa_microfono', 'pausa microfono', 'pausa del microfono', 'silenzio microfono', 'dictation.silencesec'],
       build(v) {
-        const n = parseItalianNumber(v);
-        if (!Number.isFinite(n)) return null;
+        const n = durataDetta(v, 's');
+        if (n == null || n.rifiuto) return n;
         const { silenceSec } = global.SN_CONST.dictationTimes({ silenceSec: n });
         return { partial: { dictation: { silenceSec } }, label: `Pausa che chiude il microfono → ${String(silenceSec).replace('.', ',')} s` };
       },
@@ -2636,8 +2635,8 @@
       costo: 1,
       keys: ['attesa_invio_vocale', 'attesa invio vocale', 'tempo per annullare', 'annulla invio vocale', 'dictation.cancelsec'],
       build(v) {
-        const n = parseItalianNumber(v);
-        if (!Number.isFinite(n)) return null;
+        const n = durataDetta(v, 's');
+        if (n == null || n.rifiuto) return n;
         const { cancelSec } = global.SN_CONST.dictationTimes({ cancelSec: n });
         return { partial: { dictation: { cancelSec } }, label: `Tempo per annullare l'invio vocale → ${String(cancelSec).replace('.', ',')} s` };
       },
@@ -2652,12 +2651,8 @@
       risk: 'Più giorni: Filo ricorda più conversazioni senza cercarle, ma ogni messaggio costa di più e la risposta può arrivare più tardi. Meno giorni: costa meno, e il resto lo ritrova cercando.',
       build(v) {
         if (predefinito(v)) return { partial: { contestoFilo: { giorni: null } }, label: 'Giorni di conversazioni che la chat ricorda → come i predefiniti' };
-        const s = String(v == null ? '' : v).trim().toLowerCase();
-        let n = parseItalianNumber(s.replace(/^(un|una|uno)\b/, '1'));
-        if (!Number.isFinite(n)) return null;
-        if (/\bor[ae]\b/.test(s)) n /= 24;
-        else if (/settiman/.test(s)) n *= 7;
-        else if (/\bmes[ei]\b/.test(s)) n *= 30;
+        const n = durataDetta(v, 'g');
+        if (n == null || n.rifiuto) return n;
         const giorni = contestoFilo().numeroIn(n, contestoFilo().LIMITI.giorni);
         return { partial: { contestoFilo: { giorni } }, label: `Giorni di conversazioni che la chat ricorda → ${String(giorni).replace('.', ',')}` };
       },

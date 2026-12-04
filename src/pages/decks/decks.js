@@ -32,6 +32,7 @@
   const LAYOUT_MIN = { leftW: 260, rightW: 280 };
   const CENTER_MIN = 260; // il mazzo (colonna flessibile) non deve sparire
   let layout = { ...LAYOUT_DEFAULT };
+  let datiImportati = Promise.resolve();
 
   // Le preferenze salvate ristrette allo spazio reale: il centro tiene sempre CENTER_MIN.
   // NON tocca `layout`: riallargando la finestra tornano le misure scelte.
@@ -2485,6 +2486,13 @@
       // Rimesso in pausa dall'owner (#1592) mentre la pagina è aperta: si ricarica, e il main serve la pausa.
       chrome.runtime.onMessage.addListener((msg) => {
         if (msg && msg.type === MSG.IN_PAUSA_CAMBIATO && msg.nome === 'mazzi' && msg.visible === false) location.reload();
+      });
+      // Un backup importato (#1256.1): mazzi, disposizione e chat si rileggono, così il prossimo salvataggio parte dai
+      // dati nuovi e non riscrive quelli che la pagina aveva in memoria.
+      chrome.runtime.onMessage.addListener((msg) => {
+        if (!msg || msg.type !== MSG.DATI_IMPORTATI) return;
+        for (const id of [...chatByDeck.keys()]) if (!current || id !== current.id) chatByDeck.delete(id);
+        datiImportati = datiImportati.then(() => loadLayout()).then(() => route()).catch(() => {});
       });
     }
     // Tasto destro sulla riga del commander (§ "il tasto destro è centrale"):

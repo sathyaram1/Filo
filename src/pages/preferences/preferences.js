@@ -282,6 +282,17 @@
     io.observe(sezione);
   }
 
+  // Chi ha chiesto i predefiniti non rivede il valore scritto un attimo prima: dal pulsante o dalla chat (#1343.8).
+  function scartaInSospeso() {
+    caselle.scarta();
+    toccati.clear();
+    tokenDaSalvare.clear();
+    tokenInCorso.clear();
+    tokenAzzeraTutti = false;
+    tabColDaSalvare.clear();
+    tabColInCorso.clear();
+  }
+
   // Un solo bottone riporta TUTTE le impostazioni ai predefiniti: una personalizzazione
   // fatta a voce resta appiccicata e i reset parziali non bastano. Le chiavi API restano.
   async function resetAllSettings() {
@@ -295,6 +306,7 @@
       : window.confirm(`${text} Procedo?`);
     contaRipristino({ cosa: 'tutte_impostazioni', esito: ok ? 'confermato' : 'annullato' });
     if (!ok) return;
+    scartaInSospeso();
     await chrome.runtime.sendMessage({ type: MSG.RESET_SETTINGS });
     // Ricarica la pagina: si ri-bootstrappa dai predefiniti, senza stato residuo.
     flashSaved('resetAllSavedHint');
@@ -2117,9 +2129,15 @@
     }
     try {
       chrome.runtime.onMessage.addListener((msg) => {
-        if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) riallinea(msg.settings);
+        if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) { if (msg.ripristino) scartaInSospeso(); riallinea(msg.settings); }
         // L'archivio delle interviste cambia anche da fuori: un «dimentica tutto» in chat, un'intervista che avanza.
         if (msg && msg.type === MSG.FILO_ONBOARDING_UPDATED && msg.onboarding) renderOnboardingArchive(msg.onboarding);
+        // Un backup importato (#1256.1): le impostazioni arrivano con SETTINGS_UPDATED, il resto si rilegge qui.
+        if (msg && msg.type === MSG.DATI_IMPORTATI && caricato) {
+          loadOnboardingArchive();
+          caricaStatoDocumenti();
+          caricaStatoTestoCampi();
+        }
       });
     } catch (_) {}
     load();

@@ -5,8 +5,9 @@
 (function (global) {
   'use strict';
 
+  // `esporta_dati` e `importa_dati` sono i pulsanti della pagina Sicurezza (#1268): stesso strumento, stessa strada.
   const PULSANTI = Object.freeze(['prova_suono', 'prova_suoneria', 'prova_voce', 'prova_voce_sistema', 'rifai_intervista',
-    'ripristina_aspetto', 'ripristina_tutto']);
+    'ripristina_aspetto', 'ripristina_tutto', 'esporta_dati', 'importa_dati']);
 
   function pulsanteDi(action) {
     const a = action || {};

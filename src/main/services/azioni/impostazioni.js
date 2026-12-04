@@ -485,6 +485,20 @@ async function azionePulsantePreferenze(action, { sender }) {
     await applySettingsUpdate({ themeTokens: {} });
     return { executed: true, kept: false, output: { ripristinati: n } };
   }
+  // #1268 — i pulsanti della pagina Sicurezza: il file lo sceglie l'utente nella finestra del sistema, mai Filo.
+  if (pulsante === 'esporta_dati') {
+    let r;
+    try { r = await require('../esportazione').esportaInUnFile({ win: winOf(sender) }); } catch (e) {
+      return no(`l'esportazione non è riuscita: ${String((e && e.message) || e).slice(0, 120)}`);
+    }
+    if (r.canceled) return no('l\'utente ha chiuso la finestra senza scegliere dove salvare: non è stato esportato niente', { annullato: true });
+    return { executed: true, kept: false, output: { percorso: r.path, byte: r.bytes } };
+  }
+  if (pulsante === 'importa_dati') {
+    return require('../esportazione').apriSceltaImportazione(winOf(sender))
+      ? { executed: true, kept: false, output: { sceltaFile: true } }
+      : no('non c\'è una finestra di Filo dove aprire la scelta del file');
+  }
   if (pulsante === 'rifai_intervista') {
     if (!Onboarding) return no('l\'intervista di benvenuto non è disponibile');
     await ricominciaIntervista();

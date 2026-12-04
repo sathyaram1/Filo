@@ -364,7 +364,8 @@ test('le ore di inattività con la virgola restano quelle: «1,5» non diventa 1
   assert.equal(ore('1.5'), 2);
   assert.equal(ore(2.5), 3);
   assert.equal(ore('12 ore'), 12);
-  assert.equal(ore('1.000'), 168);
+  // Oltre il tetto è un rifiuto col numero, non un taglio a 168 (#949.5).
+  assert.match(ore('1.000').rifiuto, /da 1 a 168, e 1\.000 è fuori/);
   assert.match(ore('-5').rifiuto, /da 1 a 168/);
   assert.match(ore('0').rifiuto, /da 1 a 168/);
 });

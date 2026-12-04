@@ -1577,8 +1577,12 @@
       // Toglie un freno solo se le impostazioni di serie ne allentano uno (`_ripristino.allenta`, scritto dal main, #1840).
       difesa: (a) => pulsante(a) === 'ripristina_tutto' && frasiRipristino(a).length > 0
         && !(a && a._ripristino && a._ripristino.livello === 1) && !(a && a._ripristino && a._ripristino.allenta === false),
-      dove: (a) => (pulsante(a) === 'ripristina_tutto'
-        ? 'Le impostazioni di serie l\'utente le rimette a mano in Preferenze (filo://preferences/preferences.html), sezione «Ripristina tutto».' : ''),
+      dove: (a) => {
+        const p = pulsante(a);
+        if (p === 'ripristina_tutto') return 'Le impostazioni di serie l\'utente le rimette a mano in Preferenze (filo://preferences/preferences.html), sezione «Ripristina tutto».';
+        if (p === 'esporta_dati' || p === 'importa_dati') return 'Esportare e importare i dati l\'utente lo fa a mano nella pagina Sicurezza (filo://security/security.html), coi pulsanti «Esporta» e «Importa».';
+        return '';
+      },
       // Tutte insieme non si rimettono senza un clic, a nessun livello: un «rimetti com'era» capito male le perderebbe.
       perimetro: (a) => !(pulsante(a) === 'ripristina_tutto' && frasiRipristino(a).length > 0),
       perchePerimetro: 'Rimettere tutte le impostazioni di serie te lo chiedo sempre prima.',
@@ -1600,6 +1604,8 @@
         if (p === 'rifai_intervista') {
           return 'Ricominciare l\'intervista di benvenuto in una home nuova. Quella di prima resta da rileggere in Preferenze.';
         }
+        if (p === 'esporta_dati') return 'Esportare tutti i tuoi dati in un file .zip: scegli tu dove salvarlo. Le chiavi API restano fuori.';
+        if (p === 'importa_dati') return 'Aprire la scelta del file da importare: prima di scrivere ti mostro cosa contiene e aspetto il tuo sì.';
         if (p === 'ripristina_tutto') {
           const f = frasiRipristino(a);
           if (!f.length) return 'Riportare le impostazioni ai valori di serie: lo sono già tutte';
@@ -1619,6 +1625,8 @@
         if (p === 'prova_voce_sistema') return 'Letta una frase con la voce di riserva del sistema';
         if (p === 'ripristina_aspetto') return 'Aspetto riportato ai valori di serie';
         if (p === 'rifai_intervista') return 'Ricominciata l\'intervista di benvenuto in una home nuova';
+        if (p === 'esporta_dati') return o.percorso ? ['Dati esportati in ', cit(String(o.percorso))] : 'Dati esportati';
+        if (p === 'importa_dati') return 'Aperta la scelta del file da importare nella pagina Sicurezza';
         if (p === 'ripristina_tutto') return 'Impostazioni riportate ai valori di serie';
         return 'Fatto';
       },
@@ -1941,7 +1949,8 @@
     BLUETOOTH: accesaOSpenta,
     IMPOSTA_PREFERENZA: senza('costoModello', 'avviso', 'modello'),
     IMPOSTA_ESTETICA: fatta,
-    PULSANTE_PREFERENZE: senza('muto', 'spento'),
+    // Dove sta il file esportato, e che l'importazione aspetta ancora l'utente, li dice il modello (#1268).
+    PULSANTE_PREFERENZE: senza('muto', 'spento', 'percorso', 'sceltaFile'),
     COMANDO_FINESTRA: senza('already'),
     PANNELLO_APP: fatta,
     TIENI_APERTA: fatta,

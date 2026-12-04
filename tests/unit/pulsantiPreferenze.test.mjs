@@ -26,7 +26,10 @@ const azione = (pulsante, extra = {}) => ({ type: 'PULSANTE_PREFERENZE', pulsant
 test('i pulsanti si riconoscono anche scritti male, uno sconosciuto no', () => {
   assert.equal(P.pulsanteDi({ pulsante: 'Prova Suoneria' }), 'prova_suoneria');
   assert.equal(P.pulsanteDi({ pulsante: 'ripristina-tutto' }), 'ripristina_tutto');
-  assert.equal(P.pulsanteDi({ pulsante: 'esporta_dati' }), '');
+  // Quelli della pagina Sicurezza sono pulsanti anche loro (#1268); «Cancella tutti i dati» no: la chat ci porta.
+  assert.equal(P.pulsanteDi({ pulsante: 'Esporta dati' }), 'esporta_dati');
+  assert.equal(P.pulsanteDi({ pulsante: 'importa-dati' }), 'importa_dati');
+  assert.equal(P.pulsanteDi({ pulsante: 'cancella_tutti_i_dati' }), '');
   assert.equal(P.pulsanteDi({}), '');
 });
 

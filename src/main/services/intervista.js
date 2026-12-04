@@ -40,7 +40,7 @@ async function ricominciaIntervista({ riprendi = false } = {}) {
 async function ripristinaImpostazioni() {
   const correnti = await Storage.getSettings();
   await Storage.setSettings(globalThis.SN_PULSANTI_PREFERENZE.impostazioniDiSerie(correnti));
-  return applySettingsUpdate({});
+  return applySettingsUpdate({}, { ripristino: true });
 }
 // Cosa cambierebbe il ripristino, letto con la regola del registro dei cambi: le sue frasi e il livello del suo annullo.
 async function anteprimaRipristino() {
