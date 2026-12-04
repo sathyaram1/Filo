@@ -4,7 +4,8 @@
 
 'use strict';
 
-const Permessi = require('../permessiPagine');
+// Registra al punto di nascita il no a tutto delle sessioni di servizio: va caricato prima della prima finestra.
+require('../permessiPagine');
 const ProxyTab = require('../proxyTab');
 
 // Una sola finestra nascosta viva, qualunque cosa la chieda (#966).
