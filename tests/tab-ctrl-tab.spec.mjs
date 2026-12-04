@@ -17,13 +17,20 @@ const porta = (app, id) => app.evaluate(({ BrowserWindow }, id) => {
   BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.activate(id);
 }, id);
 
-// Gli eventi veri della tastiera, nella vista che ha il fuoco: la scheda davanti, la fila delle schede o la barra.
+// Gli eventi veri della tastiera, nella vista che ha il fuoco: la scheda davanti, la fila delle schede o la barra. Il
+// rilascio di Ctrl va dove la tastiera è adesso, come farebbe il sistema: Filo, preso il Tab, la porta sulla fila delle
+// schede, perché Chromium non fa vedere alla vista che ha preso un tasto il rilascio che segue.
 function tasti(app, dove, eventi) {
-  return app.evaluate(({ BrowserWindow }, { dove, eventi }) => {
+  return app.evaluate(async ({ BrowserWindow, webContents }, { dove, eventi }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
     const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
     const wc = dove === 'shell' ? w.webContents : dove === 'barra' ? w._filoTabs.barra.vista.webContents : t.view.webContents;
-    for (const e of eventi) wc.sendInputEvent(e);
+    for (const e of eventi) {
+      const rilascio = e.type === 'keyUp' && e.keyCode === 'Control';
+      const qui = rilascio ? (webContents.getFocusedWebContents() || w.webContents) : wc;
+      qui.sendInputEvent(e);
+      await new Promise((r) => setTimeout(r, 20));
+    }
   }, { dove, eventi });
 }
 const CTRL = ['control'];
