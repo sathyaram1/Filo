@@ -187,7 +187,7 @@ function localSignals(norm, ctx = {}) {
     out.push({ kind: 'insecure_transport' });
   }
 
-  const nell = nomiNelPercorso(ctx.urlPath).find(doppiaEstensione);
+  const nell = nomiNelPercorso(ctx.urlPath).find((n) => travestitoNellIndirizzo(n, !!ctx.scaricamento));
   if (nell) out.push({ kind: 'double_extension', name: nell, where: 'url' });
   else {
     const scaricato = [ctx.downloadName, ctx.autoDownload].find((n) => typeof n === 'string' && doppiaEstensione(n));
