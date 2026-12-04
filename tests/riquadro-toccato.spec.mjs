@@ -53,7 +53,7 @@ test('SONDA', async ({ app, openTab }) => {
     await s.send('Runtime.enable');
     for (const c of contesti) {
       const { result } = await s.send('Runtime.evaluate', { contextId: c.id, returnByValue: true,
-        expression: 'JSON.stringify({h: location.href, menu: typeof globalThis.__snMenuDelSito, ui: typeof globalThis.SN_FILO_UI, arr: typeof globalThis.SN_RIQUADRI_IN_ARRIVO, keys: Object.keys(globalThis).filter(k=>/^(SN_|__sn)/.test(k)).slice(0,20)})' }).catch((e) => ({ result: { value: String(e) } }));
+        expression: 'JSON.stringify({h: location.href, menu: typeof globalThis.__snMenuDelSito, ui: typeof globalThis.SN_FILO_UI, arr: typeof globalThis.SN_RIQUADRI_IN_ARRIVO, ready: document.documentElement.dataset.filoContentReady, cs: typeof globalThis.__snSetContextMenuHandler, menuUI: typeof globalThis.SN_MENU, n: Object.keys(globalThis).filter(k=>/^(SN_|__sn)/.test(k)).length})' }).catch((e) => ({ result: { value: String(e) } }));
       console.log('CTX', JSON.stringify(c.auxData), c.name, c.origin, result.value);
     }
     const r = await nelMondoDiFilo(app, page, () => {

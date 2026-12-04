@@ -114,6 +114,7 @@ function installa({ ipcMain, webFrameMain }) {
   });
   ipcMain.handle(CANALI.invoca, (e, token, canale, argomenti) => {
     const f = riquadroDi(webFrameMain, e, token);
+    console.log('DBGOSP invoca', canale, !!f, typeof (ipcMain._invokeHandlers && ipcMain._invokeHandlers.get(canale)), JSON.stringify(argomenti).slice(0, 200));
     if (!f) throw new Error('riquadro non trovato');
     const gestore = ipcMain._invokeHandlers && ipcMain._invokeHandlers.get(canale);
     if (typeof gestore !== 'function') throw new Error(`No handler registered for '${canale}'`);
