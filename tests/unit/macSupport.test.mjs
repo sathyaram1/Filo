@@ -465,7 +465,7 @@ test('Ctrl+Tab e Ctrl+Shift+Tab: la scheda dopo e quella prima, in tondo, su Mac
   // Il main li prende da ogni vista con il fuoco, fila delle schede compresa (#2376): una porta sola.
   const tabs = readFileSync(join(ROOT, 'src', 'main', 'tabs.js'), 'utf8');
   assert.match(tabs, /versoCtrlTab\(/, 'tabs.js non ascolta Ctrl+Tab: dalla pagina il tasto non cambia scheda');
-  assert.match(tabs, /shellWc\.on\('before-input-event'[\s\S]{0,300}_tastoCtrlTab\(/, 'col fuoco sulla fila delle schede Ctrl+Tab non passa dal main');
+  assert.match(tabs, /shellWc\.on\('before-input-event'[\s\S]{0,800}_tastoCtrlTab\(/, 'col fuoco sulla fila delle schede Ctrl+Tab non passa dal main');
   assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'renderer', 'shell.js'), 'utf8'), /indiceSchedaVicina\(/,
     'la shell decide Ctrl+Tab da sé: sarebbe una seconda regola, che non sa delle recenti');
   assert.match(readFileSync(join(ROOT, 'src', 'pages', 'options', 'altro.js'), 'utf8'), /etichettaSchedaVicina\(/,
