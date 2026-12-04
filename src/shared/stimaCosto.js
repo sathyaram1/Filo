@@ -223,7 +223,8 @@
       C.registraCatalogoPesi(c.catalogoPesi);
       catalogoVisto = c.catalogoPesi;
     }
-    const id = typeof C.idDiCatalogo === 'function' ? C.idDiCatalogo(entry.model) : entry.model;
+    const P = global.SN_POLITICA_MODELLI;
+    const id = P && typeof P.idDiCatalogo === 'function' ? P.idDiCatalogo(entry.model) : entry.model;
     const condivisi = c.pesiCondivisi || {};
     const pesi = entry.weights != null && condivisi[id] === entry.weights ? entry.weights : undefined;
     return !C.creditsAllowModel(entry.model, pesi);
