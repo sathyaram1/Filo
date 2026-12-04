@@ -16,7 +16,7 @@ for (const conPermessi of [false, true]) {
       wc.sendInputEvent({ type: 'mouseUp', x: 50, y: 40, button: 'left', clickCount: 1 });
     }, u);
     await new Promise((r) => setTimeout(r, 2000));
-    console.log('PIP', conPermessi, await page.evaluate(() => window.__pip).catch((e) => String(e).slice(0, 100)));
+    console.log('PIP', conPermessi, await app.evaluate(({ webContents }, url) => webContents.getAllWebContents().find((w) => w.getURL() === url).executeJavaScript('window.__pip'), u));
     server.closeAllConnections?.();
     server.close();
   });

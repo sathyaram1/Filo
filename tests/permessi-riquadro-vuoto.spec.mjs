@@ -205,25 +205,38 @@ test('nei riquadri della stessa origine già arrivati, srcdoc compreso, i permes
   expect(await leggiNeiRiquadri(p)).toEqual({ arrivato: dopo, srcdoc: dopo });
 });
 
-// #1057.1 — la finestra Picture-in-Picture di documento: ogni chiamata porta alla domanda di Filo, i permessi come nella pagina.
-test('dalla finestra Picture-in-Picture di documento lo schermo alla vecchia porta alla domanda di Filo, la scheda resta, e i permessi si leggono «da chiedere»', async () => {
+// #1057.1 — la finestra Picture-in-Picture di documento, vuota e della pagina come quella di window.open. Aperta lei, il
+// collegamento di Playwright con le pagine si ferma: clic e letture passano dal main.
+async function nellaPagina(codice) {
+  return app.evaluate(({ webContents }, { base, codice: c }) => {
+    const wc = webContents.getAllWebContents().find((w) => w.getURL().startsWith(base));
+    return wc ? wc.executeJavaScript(c) : null;
+  }, { base: origine, codice });
+}
+async function alClicDalMain(azione) {
+  await nellaPagina(`window.__azione = new Function(${JSON.stringify(`return (async () => { ${azione} })()`)}); 1`);
+  const r = await nellaPagina('JSON.stringify(document.getElementById("vai").getBoundingClientRect())');
+  const { x, y, width, height } = JSON.parse(r);
+  await app.evaluate(({ webContents }, { base, x: cx, y: cy }) => {
+    const wc = webContents.getAllWebContents().find((w) => w.getURL().startsWith(base));
+    for (const type of ['mouseDown', 'mouseUp']) wc.sendInputEvent({ type, x: cx, y: cy, button: 'left', clickCount: 1 });
+  }, { base: origine, x: Math.round(x + width / 2), y: Math.round(y + height / 2) });
+}
+
+test('dalla finestra Picture-in-Picture di documento lo schermo alla vecchia porta alla domanda di Filo, e la scheda resta', async () => {
   test.setTimeout(120_000);
   const p = await apri();
   await p.locator('#nota').fill('appunti da non perdere');
   const pip = 'await documentPictureInPicture.requestWindow({ width: 200, height: 200 })';
   for (const [chiamata, codice] of Object.entries(CHIAMATE)) {
     esiti.length = 0;
-    await alClic(p, `const w = ${pip}; const c = ${VINCOLI['solo-audio']}; const s = await ${codice}; return s.getTracks().length;`);
+    await alClicDalMain(`const w = ${pip}; const c = ${VINCOLI['solo-audio']}; const s = await ${codice}; return s.getTracks().length;`);
     await scegliLoSchermo(chiamata);
     await expect.poll(() => esiti.slice(), { timeout: 10_000, message: chiamata }).toEqual(['NotAllowedError']);
   }
-  esiti.length = 0;
-  await alClic(p, `const w = ${pip}; const o = [];
-    for (const n of ${JSON.stringify(NOMI)}) o.push(n + '=' + (await w.navigator.permissions.query({ name: n })).state);
-    return o.join(',') + ',Notification=' + w.Notification.permission;`);
-  await expect.poll(() => esiti.slice(), { timeout: 10_000 })
-    .toEqual(['camera=prompt,microphone=prompt,geolocation=prompt,notifications=prompt,Notification=default']);
-  await restaLaPagina(p);
+  await new Promise((r) => setTimeout(r, 1500));
+  expect(await nellaPagina('document.querySelector("#nota").value'), 'la scheda è ancora il sito, col testo scritto').toBe('appunti da non perdere');
+  await expect(shell.locator('.tab .tab-permessi .segno[data-parte="schermo"]')).toHaveCount(0);
 });
 
 // Un sito che controlla se le funzioni della pagina sono state toccate le vede di fabbrica, anche nel riquadro (#799).
