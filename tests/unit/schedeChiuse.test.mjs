@@ -137,12 +137,20 @@ test('una home vuota non si ricorda; una home con cronologia, una pagina di Filo
   assert.equal(SchedeChiuse.daRicordare('https://a.example/', vuota), true);
 });
 
-test('una voce d\'archivio diventa una voce da riaprire con scroll, paese e colore', () => {
+test('una voce d\'archivio diventa una voce da riaprire con scroll, paese, colore, titolo e icona', () => {
   const v = SchedeChiuse.daArchivio(arch('x', 'https://a.example/', '2026-10-22T10:00:00Z', {
     scrollPosition: 40, proxy: { country: 'us', tier: 'residential' }, identityColor: 'rgb(1,2,3)',
+    title: 'Pagina A', favicon: 'data:image/png;base64,AAAA',
   }));
-  assert.deepEqual(v, { url: 'https://a.example/', scroll: 40, proxy: { country: 'us', tier: 'residential' }, colore: 'rgb(1,2,3)' });
-  assert.deepEqual(SchedeChiuse.daArchivio({ url: 'https://b.example/' }), { url: 'https://b.example/', scroll: null, proxy: null, colore: null });
+  assert.deepEqual(v, {
+    url: 'https://a.example/', scroll: 40, proxy: { country: 'us', tier: 'residential' }, colore: 'rgb(1,2,3)',
+    titolo: 'Pagina A', icona: 'data:image/png;base64,AAAA',
+  });
+  assert.deepEqual(SchedeChiuse.daArchivio({ url: 'https://b.example/' }), { url: 'https://b.example/', scroll: null, proxy: null, colore: null, titolo: '' });
+  // Un titolo tagliato non si spaccia per intero, e un'icona che non è un'immagine in linea non passa.
+  const t = SchedeChiuse.daArchivio({ url: 'https://c.example/', title: 'Lungo…', titleTagliato: true, favicon: 'filo://icone/x' });
+  assert.equal(t.titolo, '');
+  assert.equal('icona' in t, false);
 });
 
 test('#1686: la musica chiusa si sceglie con la regola di Ctrl+Shift+T, dalla più recente a suonare', () => {
@@ -237,6 +245,67 @@ test('#1476.4: chiusa da sola, il posto è quello nella fila intera, come prima'
   const fila = ['A', 'B', 'C'];
   assert.equal(SchedeChiuse.posto(fila, 'B', () => false), 1);
   assert.equal(SchedeChiuse.posto(fila, 'D', () => false), -1);
+});
+
+test('#2376: un gruppo chiuso con un gesto solo esce dalla pila intero, le chiusure singole una per volta', () => {
+  const p = SchedeChiuse.crea();
+  p.ricorda(voce('https://prima.example/'));
+  const g = (n, seq) => ({ gruppo: { id: 'g1', n, posto: 0, seq } });
+  p.ricorda(voce('https://x.example/', g(0, 3)));
+  p.ricorda(voce('https://y.example/', g(1, 7)));
+  p.ricorda(voce('https://z.example/', g(2, 5)));
+  p.ricorda(voce('https://sola.example/'));
+  assert.deepEqual(p.prendiGruppo().map((v) => v.url), ['https://sola.example/']);
+  const gruppo = p.prendiGruppo();
+  assert.deepEqual(gruppo.map((v) => v.url), ['https://z.example/', 'https://y.example/', 'https://x.example/']);
+  assert.ok(gruppo.every((v) => v.riaperta));
+  // Davanti torna quella guardata per ultima.
+  assert.equal(SchedeChiuse.davantiFra(gruppo).url, 'https://y.example/');
+  assert.deepEqual(p.prendiGruppo().map((v) => v.url), ['https://prima.example/']);
+  assert.deepEqual(p.prendiGruppo(), []);
+});
+
+test('#2376: due gruppi di fila restano due pressioni, e un gruppo senza l\'id non lega niente', () => {
+  const p = SchedeChiuse.crea();
+  p.ricorda(voce('https://a.example/', { gruppo: { id: 'g1', n: 0 } }));
+  p.ricorda(voce('https://b.example/', { gruppo: { id: 'g1', n: 1 } }));
+  p.ricorda(voce('https://c.example/', { gruppo: { id: 'g2', n: 0 } }));
+  p.ricorda(voce('https://d.example/', { gruppo: { id: 'g2', n: 1 } }));
+  p.ricorda(voce('https://e.example/', { gruppo: { n: 0 } }));
+  p.ricorda(voce('https://f.example/', { gruppo: { n: 1 } }));
+  assert.equal(p.prendiGruppo().length, 1);
+  assert.equal(p.prendiGruppo().length, 1);
+  assert.deepEqual(p.prendiGruppo().map((v) => v.url), ['https://d.example/', 'https://c.example/']);
+  assert.deepEqual(p.prendiGruppo().map((v) => v.url), ['https://b.example/', 'https://a.example/']);
+});
+
+test('#2376: dopo un riavvio la discesa nell\'archivio ridà il gruppo intero, nei suoi posti, senza quelle già tornate', () => {
+  const p = SchedeChiuse.crea();
+  const g = (n, posto, seq) => ({ gruppo: { id: 'g9', n, posto, seq } });
+  const voci = [
+    arch('vecchia', 'https://vecchia.example/', '2026-10-21T10:00:00Z'),
+    arch('x', 'https://x.example/', '2026-10-22T10:00:00.001Z', g(0, 0, 4)),
+    arch('y', 'https://y.example/', '2026-10-22T10:00:00.002Z', g(1, 0, 9)),
+    arch('z', 'https://z.example/', '2026-10-22T10:00:00.002Z', g(2, 0, 2)),
+    arch('tornata', 'https://t.example/', '2026-10-22T10:00:00.002Z', { ...g(3, 0, 1), riapertaAt: '2026-10-22T11:00:00Z' }),
+    arch('pagina', 'filo://history/', '2026-10-22T10:00:00.002Z', g(4, 0, 1)),
+  ];
+  const scelta = p.dallArchivio(voci);
+  const gruppo = p.gruppoDallArchivio(voci, scelta);
+  assert.deepEqual(gruppo.map((v) => v.id), ['z', 'y', 'x']);
+  assert.equal(SchedeChiuse.davantiFra(gruppo).id, 'y');
+  assert.equal(SchedeChiuse.daArchivio(gruppo[0]).indice, 0);
+  // Una voce senza gruppo torna da sola, e non porta un posto inventato.
+  assert.deepEqual(p.gruppoDallArchivio(voci, voci[0]).map((v) => v.id), ['vecchia']);
+  assert.equal('indice' in SchedeChiuse.daArchivio(voci[0]), false);
+  assert.deepEqual(p.gruppoDallArchivio(voci, null), []);
+});
+
+test('#2376: il gruppo si legge solo se ben fatto', () => {
+  assert.equal(SchedeChiuse.gruppoDi({ gruppo: { id: '' } }), null);
+  assert.equal(SchedeChiuse.gruppoDi({ gruppo: { id: 'x'.repeat(65) } }), null);
+  assert.equal(SchedeChiuse.gruppoDi({}), null);
+  assert.deepEqual(SchedeChiuse.gruppoDi({ gruppo: { id: 'g', n: 'a', posto: -3, seq: 2.5, altro: 1 } }), { id: 'g', n: -1, posto: -1, seq: 0 });
 });
 
 test('Ctrl+Shift+T è descritto come «riapre l\'ultima scheda chiusa» su ogni sistema', () => {

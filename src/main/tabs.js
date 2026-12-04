@@ -56,7 +56,7 @@ const { decideCloseOnDownload } = globalThis.SN_DOWNLOAD_TABS;
 require('../shared/tabColor');
 const { compareRainbow } = globalThis.SN_TAB_COLOR;
 require('../shared/tasti'); // nome E comportamento delle scorciatoie, per il sistema su cui gira
-const { indiceSaltoScheda, indiceSchedaVicina, comandoNavigazione, comandoNavigazioneFuoriDalCampo } = globalThis.SN_TASTI;
+const { indiceSaltoScheda, comandoNavigazione, comandoNavigazioneFuoriDalCampo } = globalThis.SN_TASTI;
 const { collegaScorciatoie, staRegistrandoTasti } = require('./shortcuts');
 const { AvvisiSopraPagina } = require('./avvisiSopraPagina');
 const { ConfermeSopraPagina, registraFinestraDelSito } = require('./confermeSopraPagina');
@@ -78,6 +78,8 @@ const { StratoDelMenu } = require('./stratoDelMenu');
 const Storia = require('./tabs/storia');
 const Arrivo = require('./tabs/arrivoPagina');
 const SchedeChiuse = require('./tabs/schedeChiuse');
+const SchedeRecenti = require('./tabs/schedeRecenti');
+const ElencoRecenti = require('./elencoRecenti');
 const ZoomPerSito = require('./tabs/zoomPerSito');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
 
@@ -531,6 +533,16 @@ class TabManager {
     });
     // Spenta vuol dire niente foto fin dall'avvio: la sessione riaperta aspetta di sapere com'è (#430.2).
     this._preferenzaAnteprime = this._readSettings().then((s) => this.anteprime.impostazioni(s && s.tabPreview)).catch(() => {});
+    // Ctrl+Tab per uso recente (#2376): il giro fatto tenendo Ctrl, e come lo vuole l'utente.
+    this._giroRecenti = SchedeRecenti.giro();
+    this._ctrlTab = null;
+    this._readSettings().then((s) => this.impostaCtrlTab(s && s.ctrlTab)).catch(() => {});
+    // Ctrl lasciato fuori da Filo non arriva mai: il giro finisce dove era arrivato, come Alt+Tab. Un clic nella fila
+    // delle schede o nella pagina durante il giro è una scelta fatta col puntatore: il giro si chiude senza cambiare.
+    try {
+      window.on('blur', () => this._fineGiro());
+      window.webContents.on('input-event', (_e, input) => { if (input.type === 'mouseDown') this._fineGiro({ annulla: true }); });
+    } catch (_) {}
     this.riserva = new RiservaNuovaScheda(this);
     // La voce più usata del menu Impostazioni, pronta solo finché il menu è aperto (#1129, preparaDalMenu).
     this.preparata = new RiservaNuovaScheda(this, { url: null, rinasce: false, variabile: 'FILO_PREPARA_IMPOSTAZIONI' });
@@ -1288,7 +1300,11 @@ class TabManager {
     try { wc = tab.view.webContents; if (wc.isDestroyed()) return false; } catch (_) { return false; }
     const url = tab.url;
     const bloccata = this._decisioneBlocco(tab, url);
+    const paese = tab._paeseInAttesa;
+    tab._paeseInAttesa = null;
     if (bloccata) this._mostraPaginaBloccata(tab, url, bloccata);
+    // Riaperta dietro da un altro paese: la prima richiesta parte già da lì (la vista ricreata carica l'indirizzo).
+    else if (paese) this.setTabProxy(tab.id, paese.country, { tier: paese.tier, conseguenza: true }).catch(() => {});
     else {
       Promise.resolve(wc.loadURL(url)).catch(() => {});
       this._maybeApplyDomainRule(tab, url);
@@ -1409,6 +1425,7 @@ class TabManager {
     const eraAttiva = chiuse.some((t) => t.id === this.activeId);
     const strada = via === 'chat' ? 'chat' : STRADA_DELLA_CHIUSURA[via];
     if (strada) Strade.misura('azione', 'closeTab', strada, { incognito: this.incognito });
+    this._segnaGruppo(chiuse);
     for (const tab of chiuse) {
       ContatoriFinestra.misura('chiusa', tab, via, { incognito: this.incognito });
       this._smontaScheda(tab, via === 'chat' ? { motivo: 'filo' } : {});
@@ -1460,6 +1477,7 @@ class TabManager {
   // Quello che ogni chiusura chiesta fa a una scheda prima di toglierla dall'elenco.
   _smontaScheda(tab, { daSola = false, motivo = '' } = {}) {
     const id = tab.id;
+    this._recentiSenza(id);
     Strade.misura('chiusa', this, tab);
     this._avvisaSorvegliante(tab, 'chiusa');
     ContatoriHomePagina.misura('proposteVia', tab._proposte);
@@ -1572,6 +1590,8 @@ class TabManager {
       this.chiudiSchede(this.tabs.filter((t) => !t.bloccata).map((t) => t.id), { via: 'chiudi_tutto' });
       return;
     }
+    this._fineGiro({ annulla: true });
+    this._segnaGruppo(this.tabs);
     for (const tab of this.tabs) {
       ContatoriFinestra.misura('chiusa', tab, 'chiudi_tutto', { incognito: this.incognito });
       this._avvisaSorvegliante(tab, 'chiusa');
@@ -1618,6 +1638,7 @@ class TabManager {
           ...(daSola ? { chiusaDaSola: true } : {}),
           ...(motivo ? { motivo } : {}),
           ...(giro ? { giro } : {}),
+          ...(tab._gruppoChiusura ? { gruppo: tab._gruppoChiusura } : {}),
           ...(ultimoSuono(tab) > 0 ? { audioAt: new Date(ultimoSuono(tab)).toISOString() } : {}),
           coOpenUrls,
           scrollPosition: letturaNota(tab),
@@ -1649,6 +1670,7 @@ class TabManager {
     if (!tab) return null;
     const indice = SchedeChiuse.posto(this.tabs, tab, (t) => t._inUscita);
     tab._inUscita = true;
+    if (tab._gruppoChiusura) tab._gruppoChiusura.posto = indice;
     if (tab._passaggio) return null;
     const url = typeof tab.url === 'string' ? tab.url : '';
     let storia = null;
@@ -1664,21 +1686,34 @@ class TabManager {
       scroll: letturaNota(tab),
       proxy: tab.proxy && tab.proxy.country ? { country: tab.proxy.country, tier: tab.proxy.tier || null } : null,
       colore: tab.identityColor || null,
-      ...(ultimoSuono(tab) > 0 ? { audioAt: ultimoSuono(tab), titolo: tab.title || '' } : {}),
+      // Titolo e icona: una scheda riaperta dietro, che non si carica finché non la si guarda, si riconosce lo stesso.
+      titolo: tab.title || '',
+      ...(/^data:image\//.test(tab.favicon || '') ? { icona: tab.favicon } : {}),
+      ...(ultimoSuono(tab) > 0 ? { audioAt: ultimoSuono(tab) } : {}),
+      ...(tab._gruppoChiusura ? { gruppo: tab._gruppoChiusura } : {}),
     });
+  }
+
+  // Più schede chiuse da un gesto solo tornano insieme con una pressione (#2376): prima di chiuderle.
+  _segnaGruppo(chiuse) {
+    if (!Array.isArray(chiuse) || chiuse.length < 2) return;
+    const id = randomUUID();
+    chiuse.forEach((t, n) => { t._gruppoChiusura = { id, n, posto: -1, seq: t.activateSeq || 0 }; });
   }
 
   // Riapre una scheda chiusa com'era: indirizzo, scroll, zoom e paese; dalla pila anche posto e cronologia.
   // Una porta sola per la scorciatoia, la barra dei menu e la ricerca del filo (REOPEN_ARCHIVED_TAB).
   // `activate: false` per chi ne riporta più d'una insieme (il «Riapri» della pulizia).
   // `fileDelComputer`: la voce viene dalla pila o dall'archivio, dove un file c'è solo se l'utente l'aveva aperto.
-  async riapri(voce, { activate = true, fileDelComputer = false } = {}) {
+  // `rinvia`: dietro e senza caricarsi finché non la si guarda (le sorelle di un gruppo, #2376), paese compreso.
+  async riapri(voce, { activate = true, fileDelComputer = false, rinvia = false } = {}) {
     const url = voce && typeof voce.url === 'string' ? voce.url : '';
     if (!url) return null;
     const prima = new Set(this.tabs.map((t) => t.id));
     // Per il giudizio sui siti la riapertura è di Filo (#814).
     const id = this.openTab(url, {
       activate,
+      rinvia,
       fileDelComputer,
       restoreScrollPct: typeof voce.scroll === 'number' ? voce.scroll : null,
       restoreZoomLevel: typeof voce.zoom === 'number' && voce.zoom ? voce.zoom : null,
@@ -1690,33 +1725,66 @@ class TabManager {
     const s = voce.storia;
     if (s && (s.prima.length || s.dopo.length)) tab.storia = { prima: s.prima.slice(), dopo: s.dopo.slice() };
     if (voce.colore) this.setTabIdentityColor(id, voce.colore);
+    if (tab._rinviata) {
+      if (voce.titolo) tab.title = voce.titolo;
+      if (/^data:image\//.test(voce.icona || '')) tab.favicon = voce.icona;
+    }
     // Tornata aperta resta la musica che suonava: «rimettimi la musica» riprende lei, non ne riapre una copia (#1686).
     if (voce.audioAt > 0 && !(tab.audioAt >= voce.audioAt)) tab.audioAt = voce.audioAt;
     if (Number.isInteger(voce.indice) && voce.indice >= 0) this.moveTab(id, voce.indice, { trascinata: false });
     // La scheda era instradata da un altro paese: rinasce passando dallo stesso.
     if (voce.proxy && voce.proxy.country) {
-      try { await this.setTabProxy(id, voce.proxy.country, { tier: voce.proxy.tier || undefined, conseguenza: true }); } catch (_) {}
+      if (tab._rinviata) tab._paeseInAttesa = { country: voce.proxy.country, tier: voce.proxy.tier || undefined };
+      else try { await this.setTabProxy(id, voce.proxy.country, { tier: voce.proxy.tier || undefined, conseguenza: true }); } catch (_) {}
     }
     return id;
   }
 
   // La più recente, poi quella prima; finita la pila di questa sessione si scende nell'archivio delle schede chiuse.
   // `tasto`: il tasto che l'ha chiesta (#1468), per sapere se la scheda riaperta era quella che si voleva.
+  // Torna l'id di quella davanti; tutte le strade (tasto, menu, chat, la Z del doppio Ctrl) passano di qui.
   async riapriChiusa({ tasto = '' } = {}) {
-    const attendi = async (p) => {
-      const id = await p;
-      if (tasto && id) Strade.misura('attesa', this.tabs.find((t) => t.id === id), tasto, { incognito: this.incognito });
-      return id;
-    };
+    return (await this.riapriChiuse({ tasto })).id;
+  }
+
+  // Come `riapriChiusa`, con tutte quelle tornate: un gruppo chiuso da un gesto solo torna intero (#2376). { id, ids }.
+  async riapriChiuse({ tasto = '' } = {}) {
     const pila = this._pilaChiuse();
-    const voce = pila.prendi();
-    if (voce) return attendi(this._riapriDallaPila(voce));
-    const e = await this._chiusaDallArchivio();
-    if (e) return attendi(this.riapriDallArchivio(e));
-    try {
-      this.win.webContents.send('shell:toast', { text: 'Nessuna scheda chiusa da riaprire', opts: { unica: 'nessuna-chiusa', tipo: 'nessuna_chiusa' } });
-    } catch (_) {}
-    return null;
+    const dallaPila = pila.prendiGruppo();
+    let voci = dallaPila;
+    if (!voci.length) {
+      const e = await this._chiusaDallArchivio();
+      voci = e ? await this._gruppoDallArchivio(e) : [];
+    }
+    if (!voci.length) {
+      try {
+        this.win.webContents.send('shell:toast', { text: 'Nessuna scheda chiusa da riaprire', opts: { unica: 'nessuna-chiusa', tipo: 'nessuna_chiusa' } });
+      } catch (_) {}
+      return { id: null, ids: [] };
+    }
+    const davanti = SchedeChiuse.davantiFra(voci);
+    const ids = [];
+    let idDavanti = null;
+    // Dalla chiusa per ultima: ognuna rientra al posto che aveva fra quelle rimaste, e la fila torna com'era.
+    for (const v of voci) {
+      const opts = v === davanti ? {} : { activate: false, rinvia: true };
+      const id = dallaPila.length ? await this._riapriDallaPila(v, opts) : await this.riapriDallArchivio(v, opts);
+      if (!id) continue;
+      ids.push(id);
+      if (v === davanti) idDavanti = id;
+    }
+    // Davanti quella guardata per ultima; se non è tornata, l'ultima riaperta.
+    const id = idDavanti || ids[ids.length - 1] || null;
+    if (id && id !== this.activeId && this.tabs.some((t) => t.id === id)) this.activate(id);
+    if (tasto && id) Strade.misura('attesa', this.tabs.find((t) => t.id === id), tasto, { incognito: this.incognito });
+    return { id, ids };
+  }
+
+  // Le sorelle d'archivio di `e` chiuse dallo stesso gesto, dalla chiusa per ultima.
+  async _gruppoDallArchivio(e) {
+    if (!SchedeChiuse.gruppoDi(e)) return [e];
+    const A = globalThis.SN_ARCHIVED_TABS;
+    try { return this._pilaChiuse().gruppoDallArchivio(await A.listMeta(), e); } catch (_) { return [e]; }
   }
 
   // Se `riapriChiusa` ridarebbe qualcosa adesso: la voce «Riapri scheda chiusa» è spenta senza (#1695).
@@ -2432,7 +2500,9 @@ class TabManager {
     // Il «Riapri» dell'avviso le riporta dalla voce della pila, come Ctrl/Cmd+Shift+T: cronologia, zoom, e niente
     // doppione da una riapertura dopo. `riserva` per quelle che la pila non tiene (una home vuota).
     const riapribili = [];
+    this._segnaGruppo(toArchive.map((x) => x.tab));
     for (const { tab, reason } of toArchive) {
+      this._recentiSenza(tab.id);
       ContatoriFinestra.misura('chiusa', tab, via, { incognito: this.incognito });
       // Prima della voce: una scheda che Filo seguiva diventa un passaggio, e non si riapre.
       this._avvisaSorvegliante(tab, 'chiusa');
@@ -2494,7 +2564,8 @@ class TabManager {
       if (voce && voce.riaperta) continue;
       const presa = voce ? pila.riprendi(voce) : null;
       if (presa && presa.voceArchivio) this._contaTornata(presa.voceArchivio);
-      const nuova = await this.riapri(presa || riserva, { activate: false, fileDelComputer: true });
+      // Riaperte insieme, dietro: ognuna si carica quando la si guarda (#2376).
+      const nuova = await this.riapri(presa || riserva, { activate: false, fileDelComputer: true, rinvia: true });
       if (!nuova) continue;
       riaperte += 1;
       aperte.add(chiave(riserva.url));
@@ -2774,13 +2845,15 @@ class TabManager {
     return !!tab && !this._copertaDa(tab);
   }
 
-  _tastieraAllaSchedaAttiva() {
+  // Dalla fila delle schede la tastiera non si toglie (chi ci ha cliccato la vuole lì), salvo `ancheDallaShell`: il
+  // giro di Ctrl+Tab partito da una pagina, che l'aveva portata lì solo per vedere il rilascio di Ctrl.
+  _tastieraAllaSchedaAttiva({ ancheDallaShell = false } = {}) {
     const tab = this.tabs.find((t) => t.id === this.activeId);
     if (!tab || this.win.isDestroyed() || !this.win.isFocused()) return;
     const avviso = this.avvisoSito.coperta() === tab ? this.avvisoSito.webContents() : null;
     const dest = avviso || this.riquadri.tastieraPer(tab.view.webContents) || tab.view.webContents;
     const col = require('electron').webContents.getFocusedWebContents();
-    if (col === this.win.webContents || col === dest) return;
+    if ((col === this.win.webContents && !ancheDallaShell) || col === dest) return;
     try { dest.focus(); } catch (_) {}
   }
 
@@ -3027,6 +3100,110 @@ class TabManager {
     this.navigaCronologia(verso, tab.id);
   }
 
+  // ─── Ctrl+Tab (#590.14; per uso recente, #2376) ──────────────────────────
+  impostaCtrlTab(v) {
+    this._ctrlTab = globalThis.SN_CONST.ctrlTab(v);
+    if (this._ctrlTab.modo !== 'recenti') this._fineGiro({ annulla: true });
+  }
+
+  _modoCtrlTab() {
+    return (this._ctrlTab || globalThis.SN_CONST.ctrlTab(null));
+  }
+
+  // Da ogni vista che ha la tastiera (pagina, fila delle schede, barra laterale, riquadri). true = il tasto è preso;
+  // 'visto' (solo dalla fila delle schede, `dallaShell`) = fatto, ma lasciato passare: vedi _passoRecenti.
+  _tastoCtrlTab(input, tab, { dallaShell = false } = {}) {
+    const g = this._giroRecenti;
+    if (g.aperto) {
+      // Ctrl lasciato porta alla scelta, e così un altro tasto (Ctrl+W chiude la scelta, come nel pannello di Firefox; un
+      // tasto senza Ctrl vuol dire che il rilascio s'è perso). Esc annulla.
+      if (input.type === 'keyUp' && input.key === 'Control') { this._fineGiro(); return false; }
+      if (input.type === 'keyDown' && input.key === 'Escape') { this._fineGiro({ annulla: true }); return true; }
+      if (input.type === 'keyDown' && !['Control', 'Shift', 'Tab'].includes(input.key)) this._fineGiro();
+    }
+    if (input.type !== 'keyDown') return false;
+    const T = globalThis.SN_TASTI;
+    const qui = this.tabs.indexOf(tab);
+    const inBarra = T.indiceSchedaInBarra(input, qui, this.tabs.length);
+    const verso = T.versoCtrlTab(input);
+    // Un'azione di Filo che l'utente ci aveva messo prima resta sua.
+    if ((inBarra == null && !verso) || T.azioneFiloDaTasto(input)) return false;
+    const { modo } = this._modoCtrlTab();
+    // Spento, Ctrl+Tab resta alla pagina; Ctrl+PagSu e Ctrl+PagGiù seguono sempre la barra.
+    if (inBarra == null && modo === 'spento') return false;
+    const incognito = !!this.win._filoIncognito;
+    if (inBarra != null || modo === 'barra') {
+      const vicina = this.tabs[inBarra != null ? inBarra : T.indiceSchedaVicina(input, qui, this.tabs.length)];
+      if (vicina && vicina !== tab) AzioniContate.azione('switch-tab-next-prev', () => this.activate(vicina.id), { incognito });
+      return true;
+    }
+    this._passoRecenti(verso, { dallaShell });
+    return dallaShell ? 'visto' : true;
+  }
+
+  // Un Tab con Ctrl giù: il primo apre il giro (l'elenco aspetta che Ctrl resti giù), i seguenti scorrono l'elenco.
+  // Chromium, preso un tasto, non fa più vedere alla stessa vista nessun rilascio fino al tasto dopo: il rilascio di Ctrl
+  // si perderebbe. Per questo la tastiera passa alla fila delle schede, dove i Tab del giro passano senza essere presi
+  // (la fila non ne fa niente) e il rilascio arriva; alla fine torna alla scheda davanti.
+  _passoRecenti(verso, { dallaShell = false } = {}) {
+    const g = this._giroRecenti;
+    const primo = !g.aperto;
+    const ids = primo ? SchedeRecenti.perUso(this.tabs, this.activeId).map((t) => t.id) : null;
+    if (g.passo(ids, verso) == null) return;
+    if (!dallaShell) {
+      this._giroDallaPagina = true;
+      try { this.win.webContents.focus(); } catch (_) {}
+    }
+    if (!primo) {
+      if (ElencoRecenti.aperto(this.win)) ElencoRecenti.scegli(this.win, g.indice);
+      else this._mostraElenco();
+      return;
+    }
+    ElencoRecenti.prepara(this.win);
+    clearTimeout(this._timerElenco);
+    this._timerElenco = setTimeout(() => { if (g.aperto) this._mostraElenco(); }, this._modoCtrlTab().elencoMs);
+  }
+
+  _mostraElenco() {
+    clearTimeout(this._timerElenco);
+    const g = this._giroRecenti;
+    if (!g.aperto) return;
+    const voci = g.lista.map((id) => {
+      const t = this.tabs.find((x) => x.id === id) || {};
+      let indirizzo = '';
+      try { if (/^https?:/i.test(t.url || '')) indirizzo = new URL(t.url).hostname.replace(/^www\./i, ''); } catch (_) {}
+      return { titolo: t.title || t.url || '', indirizzo, icona: t.favicon || '' };
+    });
+    ElencoRecenti.mostra(this.win, voci, g.indice, { scegli: (i) => { g.punta(i); this._fineGiro(); } });
+  }
+
+  // Chiude il giro: porta davanti la scheda scelta, o con `annulla` resta dov'era.
+  _fineGiro({ annulla = false } = {}) {
+    clearTimeout(this._timerElenco);
+    const g = this._giroRecenti;
+    if (!g || !g.aperto) return;
+    const id = g.chiudi({ annulla });
+    ElencoRecenti.nascondi(this.win);
+    const dallaPagina = this._giroDallaPagina;
+    this._giroDallaPagina = false;
+    if (id && id !== this.activeId && this.tabs.some((t) => t.id === id)) {
+      AzioniContate.azione('switch-tab-next-prev', () => this.activate(id), { incognito: !!this.win._filoIncognito });
+    }
+    // Partito da una pagina, la tastiera torna alla scheda davanti, nuova o quella di prima; a finestra lasciata, quando
+    // ci si torna.
+    if (!dallaPagina) return;
+    if (this.win.isFocused()) this._tastieraAllaSchedaAttiva({ ancheDallaShell: true });
+    else this.win.once('focus', () => { if (!this._giroRecenti.aperto) this._tastieraAllaSchedaAttiva({ ancheDallaShell: true }); });
+  }
+
+  // Una scheda chiusa durante il giro esce dall'elenco.
+  _recentiSenza(id) {
+    const g = this._giroRecenti;
+    if (!g || !g.aperto) return;
+    g.togli(id);
+    if (!g.aperto) { clearTimeout(this._timerElenco); ElencoRecenti.nascondi(this.win); } else if (ElencoRecenti.aperto(this.win)) this._mostraElenco();
+  }
+
   // I tasti del browser (#404, #685) da qualunque vista della finestra abbia il fuoco: la scheda, e la barra
   // laterale aperta da tastiera (#871 giro 9). `tab` è la scheda su cui agire. true = preso.
   tastoDelBrowser(input, tab) {
@@ -3035,6 +3212,10 @@ class TabManager {
     if (tab.id !== this.activeId && this.tabs.includes(tab)) tab = this.tabs.find((t) => t.id === this.activeId) || tab;
     // I tasti di chi arriva da un altro browser, per nome (#1468): anche quelli che Filo non usa.
     if (input.type === 'keyDown') Strade.misura('tasto', input, { incognito: this.incognito });
+    // Ctrl+Tab, Ctrl+Shift+Tab (#590.14, per uso recente #2376) e Ctrl+PagSu/PagGiù, compreso il rilascio di Ctrl.
+    if (this._tastoCtrlTab(input, tab)) return true;
+    // Il tasto che ha chiuso un giro vale per la scheda scelta.
+    if (tab.id !== this.activeId) tab = this.tabs.find((t) => t.id === this.activeId) || tab;
     // Salto alla N-esima scheda: Alt+cifra su Windows/Linux, Cmd+cifra su
     // Mac (lì Opzione+cifra scrive un simbolo, e prendercela impediva di
     // digitarlo). Quale combinazione sia, e come si chiama nell'elenco delle
@@ -3051,13 +3232,6 @@ class TabManager {
           AzioniContate.azione('switch-tab-by-number', () => this.activate(target.id), { incognito: !!this.win._filoIncognito });
           return true;
         }
-      }
-      // Ctrl+Tab e Ctrl+Shift+Tab (#590.14). Un'azione di Filo che l'utente ci aveva messo prima resta sua.
-      const vicina = globalThis.SN_TASTI.azioneFiloDaTasto(input)
-        ? null : indiceSchedaVicina(input, this.tabs.indexOf(tab), this.tabs.length);
-      if (vicina != null) {
-        if (this.tabs[vicina] && this.tabs[vicina] !== tab) this.activate(this.tabs[vicina].id);
-        return true;
       }
     }
     // Indietro e avanti (#685). Qui, nel main, e non nel content script:
@@ -3355,9 +3529,18 @@ class TabManager {
     // Stessa asimmetria per indietro/avanti: appena si clicca una scheda il
     // fuoco lascia la pagina e da lì il tasto non passava da nessuna parte.
     shellWc.on('before-input-event', (event, input) => {
-      if (input.type !== 'keyDown') return;
+      // Ctrl+Tab e il rilascio di Ctrl dalla fila delle schede passano dalla stessa porta della pagina (#2376).
       // Col fuoco sulla barra i tasti del browser li fa la shell (src/renderer/shell.js): qui si contano e basta (#1468).
-      Strade.misura('tasto', input, { incognito: this.incognito });
+      if (input.type === 'keyDown') Strade.misura('tasto', input, { incognito: this.incognito });
+      const attiva = this.tabs.find((t) => t.id === this.activeId);
+      const giroAperto = this._giroRecenti.aperto;
+      const ct = attiva ? this._tastoCtrlTab(input, attiva, { dallaShell: true }) : false;
+      if (ct === true) event.preventDefault();
+      if (ct || input.type !== 'keyDown') return;
+      // Un tasto che ha chiuso il giro (Ctrl+W con Ctrl ancora giù) vale per la scheda scelta: lo fa il main, perché la
+      // fila delle schede saprebbe della scheda nuova solo dopo il tasto.
+      const scelta = giroAperto && this.tabs.find((t) => t.id === this.activeId);
+      if (scelta && scelta !== attiva && this.tastoDelBrowser(input, scelta)) { event.preventDefault(); return; }
       const verso = comandoNavigazione(input);
       if (verso) {
         event.preventDefault();
@@ -3557,6 +3740,7 @@ class TabManager {
       this.setContentFullscreen(false);
     });
     collegaScorciatoie(wc, () => this.win);
+    wc.on('input-event', (_e, input) => { if (input.type === 'mouseDown') this._fineGiro({ annulla: true }); });
     this._sbGuardiaTastiera(tab, wc);
     // Una scheda di dietro che si carica si prende la tastiera da sola (#871.5): torna a quella davanti.
     wc.on('focus', () => setImmediate(() => {

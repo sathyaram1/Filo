@@ -893,6 +893,8 @@
       case 'tabPreview.enabled': return $('tabPreviewEnabled').checked;
       case 'tabPreview.size': return misuraAnteprima($('tabPreviewSize').value);
       case 'tabPreview.ritardoMs': return window.SN_CONST.ritardoAnteprimaSchede({ ritardoMs: $('tabPreviewRitardo').value });
+      case 'ctrlTab.modo': return window.SN_CONST.ctrlTab({ modo: $('ctrlTabModo').value }).modo;
+      case 'ctrlTab.elencoMs': return window.SN_CONST.ctrlTab({ elencoMs: $('ctrlTabElenco').value }).elencoMs;
       case 'agentStyle': return currentStyleText();
       case 'timerRingtone': return $('timerRingtone').value || SUONERIA_DI_SERIE;
       case 'timerRingtoneVolume': return volumeDa('timerRingtoneVolume');
@@ -1011,6 +1013,8 @@
       case 'tabPreview.enabled': return !(s.tabPreview && s.tabPreview.enabled === false);
       case 'tabPreview.size': return misuraAnteprima(s.tabPreview && s.tabPreview.size);
       case 'tabPreview.ritardoMs': return window.SN_CONST.ritardoAnteprimaSchede(s.tabPreview);
+      case 'ctrlTab.modo': return window.SN_CONST.ctrlTab(s.ctrlTab).modo;
+      case 'ctrlTab.elencoMs': return window.SN_CONST.ctrlTab(s.ctrlTab).elencoMs;
       case 'agentStyle': return String(s.agentStyle || '').trim();
       case 'timerRingtone': return s.timerRingtone || SUONERIA_DI_SERIE;
       case 'timerRingtoneVolume': return volumeSalvato(s.timerRingtoneVolume);
@@ -1225,6 +1229,9 @@
     if (vuole('tabPreview.size')) $('tabPreviewSize').value = misuraAnteprima(tp.size);
     if (vuole('tabPreview.ritardoMs')) $('tabPreviewRitardo').value = String(window.SN_CONST.ritardoAnteprimaSchede(tp));
     $('tabPreviewSize').disabled = !$('tabPreviewEnabled').checked;
+    const ct = window.SN_CONST.ctrlTab(settings.ctrlTab);
+    if (vuole('ctrlTab.modo')) $('ctrlTabModo').value = ct.modo;
+    if (vuole('ctrlTab.elencoMs')) $('ctrlTabElenco').value = String(ct.elencoMs);
 
     if (vuole('agentStyle')) {
       $('agentStyleText').value = settings.agentStyle || '';
@@ -2151,6 +2158,19 @@
       persist();
     });
     $('tabPreviewSize').addEventListener('change', persist);
+    // #2376 — il nome del tasto lo dà SN_TASTI: su Mac resta Control, perché Cmd+Tab lì cambia applicazione.
+    {
+      const T = window.SN_TASTI;
+      const tab = T.etichettaSchedaVicina('dopo');
+      for (const n of document.querySelectorAll('.titolo-ctrl-tab')) n.textContent = tab;
+      const scritte = {
+        recenti: 'Torna alla scheda usata prima; tenendo premuto scegli fra le recenti',
+        barra: `Passa alla scheda dopo nella barra, come ${T.etichettaSchedaInBarra('dopo')}`,
+        spento: 'Non fa niente: il tasto resta ai siti e alle pagine',
+      };
+      for (const o of $('ctrlTabModo').options) o.textContent = scritte[o.value] || o.value;
+    }
+    $('ctrlTabModo').addEventListener('change', persist);
     $('autoArchiveEnabled').addEventListener('change', persist);
     $('autoArchiveOnClose').addEventListener('change', persist);
     $('autoArchiveIdleHours').addEventListener('change', persist);
@@ -2253,7 +2273,7 @@
     $('zoomRiquadroDurata').addEventListener('blur', () => {
       $('zoomRiquadroDurata').value = String(opzioniZoomPagina({ riquadroMs: $('zoomRiquadroDurata').value }).riquadroMs);
     });
-    for (const id of ['doppioToccoSoglia', 'doppioCtrlSoglia', 'ricercaFiloPausa', 'tabPreviewRitardo']) {
+    for (const id of ['doppioToccoSoglia', 'doppioCtrlSoglia', 'ricercaFiloPausa', 'tabPreviewRitardo', 'ctrlTabElenco']) {
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(valoreDelCampo(CAMPO_DI[id])); });
     }

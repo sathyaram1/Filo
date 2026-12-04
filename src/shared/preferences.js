@@ -929,6 +929,34 @@
     return { partial: { tabPreview: { ritardoMs: n } }, label: `Attesa dell'anteprima delle schede → ${cifre(n)} ms` };
   }
 
+  // Control+Tab (#2376): il modo, a parole o col suo nome; un sì/no accende quello di serie o lo spegne.
+  const MODI_CTRL_TAB = {
+    recenti: 'recenti', recente: 'recenti', 'uso recente': 'recenti', 'per uso recente': 'recenti', 'come alt tab': 'recenti',
+    'usata prima': 'recenti', 'ultima usata': 'recenti', mru: 'recenti',
+    barra: 'barra', 'ordine della barra': 'barra', ordine: 'barra', 'scheda dopo': 'barra', 'come chrome': 'barra', posizione: 'barra',
+    spento: 'spento', spenta: 'spento', niente: 'spento', disattivato: 'spento', off: 'spento',
+  };
+  const NOMI_CTRL_TAB = { recenti: 'la scheda usata prima', barra: 'la scheda dopo nella barra', spento: 'spento' };
+  function modoCtrlTab(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    let modo = MODI_CTRL_TAB[s];
+    if (!modo) {
+      const b = parsePrefBool(v);
+      if (b === null) return null;
+      modo = b ? global.SN_CONST.DEFAULT_SETTINGS.ctrlTab.modo : 'spento';
+    }
+    return { partial: { ctrlTab: { modo } }, label: `Il tasto che cambia scheda → ${NOMI_CTRL_TAB[modo]}` };
+  }
+
+  function attesaElencoRecenti(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    const n = ['subito', 'zero', 'niente', 'nessuna', 'senza attesa', 'immediata'].includes(s) ? 0 : msDaTesto(v, 3);
+    if (n == null) return null;
+    const [min, max] = global.SN_CONST.CTRL_TAB_LIMITI.elencoMs;
+    if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
+    return { partial: { ctrlTab: { elencoMs: n } }, label: `Attesa dell'elenco delle schede recenti → ${cifre(n)} ms` };
+  }
+
   // Quanto stringe un modo: scendere di rigore abbassa una difesa. Il valore attuale ignoto vale il più stretto.
   const RIGORE_COOKIE = { manual: 0, default: 1, privacy: 2 };
   const RIGORE_IMPRONTA = { off: 0, default: 1, privacy: 2 };
@@ -2350,6 +2378,24 @@
         'ritardo dell\'anteprima delle schede', 'attesa anteprima', 'attesa dell\'anteprima', 'attesa anteprima delle schede',
         'attesa dell\'anteprima delle schede', 'attesa della carta dell\'anteprima', 'tabpreview delay'],
       build: (v) => ritardoAnteprima(v),
+    },
+
+    // ── Control+Tab (#2376) — reversibile, innocua → costo 1 ──
+    {
+      scrive: ['ctrlTab.modo'],
+      costo: 1,
+      aiuto: '"recenti" (Control e Tab tornano alla scheda usata prima; tenendo Control si sceglie fra le recenti, come Alt e Tab nel sistema) | "barra" (la scheda dopo nella barra, come Control e PagGiù) | "spento" (il tasto resta ai siti)',
+      keys: ['ctrl_tab', 'ctrl+tab', 'ctrl tab', 'ctrltab', 'ctrltab.modo', 'control+tab', 'control tab', 'tasto per cambiare scheda',
+        'cambio scheda da tastiera', 'scorciatoia per cambiare scheda'],
+      build: (v) => modoCtrlTab(v),
+    },
+    {
+      scrive: ['ctrlTab.elencoMs'],
+      costo: 1,
+      aiuto: 'millisecondi 0-2000 (quanto tenere premuto Control dopo il primo Tab perché compaia l\'elenco delle schede recenti; al secondo Tab compare subito)',
+      keys: ['attesa_elenco_recenti', 'attesa elenco recenti', 'attesa dell\'elenco delle schede recenti', 'ritardo elenco recenti',
+        'ctrltab.elencoms', 'attesa ctrl tab', 'ritardo ctrl tab'],
+      build: (v) => attesaElencoRecenti(v),
     },
 
     // ── #949: le voci che mancavano. In fondo, così una chiave vaga resta di chi la prendeva prima ──

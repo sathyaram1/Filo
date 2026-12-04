@@ -24,6 +24,7 @@
         homeSisVolume: 'homeSistema.volume',
         tabPreviewEnabled: 'tabPreview.enabled',
         tabPreviewSize: 'tabPreview.size',
+        ctrlTabModo: 'ctrlTab.modo',
         autoArchiveEnabled: 'autoArchive.enabled',
         autoArchiveOnClose: 'autoArchive.onClose',
         autoArchiveIdleHours: 'autoArchive.idleHours',
@@ -110,6 +111,7 @@
         doppioCtrlSoglia: 'doppioCtrl.sogliaMs',
         ricercaFiloPausa: 'ricercaFilo.pausaMs',
         tabPreviewRitardo: 'tabPreview.ritardoMs',
+        ctrlTabElenco: 'ctrlTab.elencoMs',
       },
       gruppi: {
         tokenCode: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',

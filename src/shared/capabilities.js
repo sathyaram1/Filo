@@ -57,7 +57,7 @@
     },
     {
       id: 'reopen-closed-tab', title: 'Riapri l’ultima scheda chiusa', category: 'navigation',
-      desc: 'Riapre la scheda chiusa più di recente com’era: nello stesso posto della fila, con Indietro e Avanti, lo scorrimento, lo zoom e il paese da cui passava. Ripetendo riapre quella chiusa prima, e così via; finite quelle chiuse da quando hai aperto Filo continua con l’archivio delle schede chiuse, dalla più recente, saltando quelle già tornate in qualunque modo, anche prima di un riavvio. Le schede chiuse tutte insieme tornano nel loro ordine. Vale anche per le pagine di Filo e in incognito.',
+      desc: 'Riapre la scheda chiusa più di recente com’era: nello stesso posto della fila, con Indietro e Avanti, lo scorrimento, lo zoom e il paese da cui passava. Ripetendo riapre quella chiusa prima, e così via; finite quelle chiuse da quando hai aperto Filo continua con l’archivio delle schede chiuse, dalla più recente, saltando quelle già tornate in qualunque modo, anche prima di un riavvio. Le schede chiuse con un gesto solo («chiudi tutte», «chiudi le altre» chiesto a Filo, il riordino automatico) tornano insieme con una pressione sola, nei loro posti e nel loro ordine, anche dopo un riavvio; davanti torna quella che guardavi per ultima, e le altre si caricano quando le guardi. Vale anche per le pagine di Filo e in incognito.',
       invoke: 'Ctrl+Shift+T (Cmd+Shift+T su Mac), anche mentre stai guardando un sito; tasto destro sul pulsante "+" → «Riapri scheda chiusa»; su Mac anche dalla barra dei menu, Schede → "Riapri scheda chiusa": con Filo acceso e nessuna sua finestra aperta ridà la finestra con le sue schede. Oppure chiedilo a Filo in chat («riapri l’ultima scheda chiusa»). Una scheda precisa fra quelle chiuse la ritrovi cercandola nel filo della home.',
       doesNot: 'Non riapre una scheda che hai cancellato dall’archivio o dalle pagine visitate. In incognito riapre solo le schede chiuse in quella finestra, finché resta aperta. Una home vuota non conta come scheda chiusa. Tenendo premuti i tasti riapre una scheda sola, non a raffica. Senza niente da riaprire te lo dice con un avviso, e la voce del tasto destro è spenta.',
     },
@@ -80,10 +80,10 @@
       doesNot: 'Se in quella posizione non c’è nessuna scheda non succede niente.',
     },
     {
-      id: 'switch-tab-next-prev', title: 'Passa alla scheda dopo o a quella prima', category: 'navigation',
-      desc: 'Porta in primo piano la scheda a destra di quella attiva, o quella a sinistra. Dall’ultima si torna alla prima, e dalla prima all’ultima.',
-      invoke: 'Ctrl+Tab per la scheda dopo, Ctrl+Shift+Tab per quella prima, anche su Mac (col tasto Control, perché Cmd+Tab lì cambia applicazione). Funziona anche mentre stai guardando un sito o scrivi in un campo di testo. Oppure chiedilo a Filo in chat («passa alla scheda dopo»).',
-      doesNot: 'Con una scheda sola non succede niente.',
+      id: 'switch-tab-next-prev', title: 'Passa alla scheda usata prima, a quella dopo o a quella prima', category: 'navigation',
+      desc: 'Ctrl+Tab torna alla scheda usata subito prima, come Alt+Tab fra i programmi: un colpo la porta davanti, un altro colpo torna a quella di partenza. Tenendo premuto Ctrl e ripetendo Tab compare l’elenco delle schede aperte dalla più recente (ognuna col suo sito), e si scorre; lasciando Ctrl si va su quella scelta, Esc resta dove eri, un clic su una riga porta lì. Ctrl+Shift+Tab scorre al contrario. «Recente» è l’ultima volta che la scheda è stata davanti. Ctrl+PagGiù e Ctrl+PagSu portano alla scheda a destra o a sinistra nella fila delle schede, in tondo. Su Mac sono gli stessi tasti, col Control. Nelle Preferenze Ctrl+Tab può seguire invece l’ordine della fila delle schede, o essere spento; nelle Impostazioni avanzate si sceglie quanto tenere premuto prima che compaia l’elenco.',
+      invoke: 'Ctrl+Tab e Ctrl+Shift+Tab, Ctrl+PagGiù e Ctrl+PagSu, anche su Mac col tasto Control, perché Cmd+Tab lì cambia applicazione. Funziona anche mentre stai guardando un sito, scrivi in un campo di testo o hai il fuoco sulla fila delle schede. Oppure chiedilo a Filo in chat («torna alla scheda di prima», «passa alla scheda dopo»); anche la scelta fra uso recente e ordine della barra si cambia chiedendola a Filo.',
+      doesNot: 'Con una scheda sola non succede niente. Le schede chiuse o archiviate non sono nell’elenco: quelle si riaprono con Ctrl+Shift+T (Cmd+Shift+T su Mac). Un colpo solo non mostra l’elenco. Spento, Ctrl+Tab (Control+Tab su Mac) resta ai siti e alle pagine.',
     },
     {
       id: 'reload', title: 'Ricarica la pagina', category: 'navigation',

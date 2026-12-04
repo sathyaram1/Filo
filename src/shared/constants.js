@@ -2826,6 +2826,9 @@
     // 'media' | 'grande' (le larghezze stanno in src/main/popup-anteprima.js). ritardoMs: l'attesa della prima carta,
     // perché attraversare la barra non ne accenda una (#430.1); poi, finché si resta sulle schede, passa subito.
     tabPreview: { enabled: true, size: 'media', ritardoMs: 200 },
+    // Ctrl+Tab (#2376): 'recenti' (la scheda usata prima, come Alt+Tab), 'barra' (l'ordine della barra) o 'spento'.
+    // elencoMs: quanto si tiene Ctrl dopo il primo Tab prima che compaia l'elenco delle recenti (al secondo Tab subito).
+    ctrlTab: { modo: 'recenti', elencoMs: 200 },
     // #950 — nome sensato da solo agli scaricamenti col nome che non dice niente. Spento: il contenuto del file
     // andrebbe a un modello senza che l'utente l'abbia chiesto per quel file.
     nomiSensati: { scaricamenti: false },
@@ -3311,6 +3314,17 @@
     const buono = Number.isFinite(n) && o.ritardoMs !== null && o.ritardoMs !== '' && typeof o.ritardoMs !== 'boolean';
     return buono ? Math.max(min, Math.min(max, n)) : DEFAULT_SETTINGS.tabPreview.ritardoMs;
   }
+  // Ctrl+Tab (#2376): un modo sconosciuto prende quello di serie, l'attesa dell'elenco sta fra 0 e 2 s.
+  const CTRL_TAB_MODI = Object.freeze(['recenti', 'barra', 'spento']);
+  const CTRL_TAB_LIMITI = Object.freeze({ elencoMs: Object.freeze([0, 2000]) });
+  function ctrlTab(v) {
+    const o = v && typeof v === 'object' ? v : {};
+    const modo = CTRL_TAB_MODI.includes(o.modo) ? o.modo : DEFAULT_SETTINGS.ctrlTab.modo;
+    const n = Math.round(Number(o.elencoMs));
+    const [min, max] = CTRL_TAB_LIMITI.elencoMs;
+    const buono = Number.isFinite(n) && o.elencoMs !== null && o.elencoMs !== '' && typeof o.elencoMs !== 'boolean';
+    return { modo, elencoMs: buono ? Math.max(min, Math.min(max, n)) : DEFAULT_SETTINGS.ctrlTab.elencoMs };
+  }
 
   // I minuti fra due messaggi di Filo sui download (#2294): solo le scelte della pagina, la più vicina per un numero
   // qualunque; illeggibile prende il predefinito.
@@ -3618,6 +3632,9 @@
     opzioniRicercaFilo,
     ANTEPRIMA_SCHEDE_LIMITI,
     ritardoAnteprimaSchede,
+    CTRL_TAB_MODI,
+    CTRL_TAB_LIMITI,
+    ctrlTab,
     FILO_PARLA_DOWNLOAD_MIN,
     minutiFraDownload,
     nomeRitmoDownload,

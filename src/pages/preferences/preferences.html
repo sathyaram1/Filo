@@ -234,6 +234,16 @@
       </select>
     </section>
 
+    <!-- #2376 — cosa fa Ctrl+Tab: il nome del tasto e le scritte delle scelte le mette preferences.js (SN_TASTI). -->
+    <section id="sec-ctrl-tab">
+      <h2 id="ctrlTabTitolo" class="titolo-ctrl-tab"></h2>
+      <select id="ctrlTabModo" aria-labelledby="ctrlTabTitolo">
+        <option value="recenti"></option>
+        <option value="barra"></option>
+        <option value="spento"></option>
+      </select>
+    </section>
+
     <section>
       <h2>Gestione automatica delle schede</h2>
       <p class="sn-muted">Filo riordina e archivia da sé le schede che non ti servono più, decidendo su tutte insieme. <strong>Archiviare non è perdere</strong>: le schede chiuse restano nel filo della home, e da lì le riapri con un clic.</p>
@@ -642,6 +652,13 @@
         <h2>Anteprima delle schede</h2>
         <label for="tabPreviewRitardo" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Attesa della prima anteprima quando passi sulle schede (millisecondi, da 0 a 3.000; con 0 compare subito)</label>
         <input type="number" id="tabPreviewRitardo" min="0" max="3000" step="50" style="width:120px;" />
+      </section>
+
+      <!-- #2376 — l'attesa dell'elenco delle recenti; il titolo (il nome del tasto) lo scrive preferences.js. -->
+      <section id="sec-ctrl-tab-attesa">
+        <h2 class="titolo-ctrl-tab"></h2>
+        <label for="ctrlTabElenco" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto tenerlo premuto dopo il primo colpo perché compaia l'elenco delle schede recenti (millisecondi, da 0 a 2.000; al secondo colpo compare subito)</label>
+        <input type="number" id="ctrlTabElenco" min="0" max="2000" step="50" style="width:120px;" />
       </section>
 
       <section id="sec-schermo-pieno">

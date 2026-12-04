@@ -236,11 +236,31 @@
 
   // ── La scheda dopo e quella prima ──────────────────────────────────────────
   // Ctrl+Tab e Ctrl+Shift+Tab di ogni browser, su Mac col Control vero (Cmd+Tab è il cambio di app del
-  // sistema): l'etichetta resta «Ctrl+Tab» anche lì. Gira in tondo. Torna l'indice (0-based) o null.
-  function indiceSchedaVicina(ev, attiva, quante) {
+  // sistema): l'etichetta resta «Ctrl+Tab» anche lì. 'dopo', 'prima' o null. Di serie Ctrl+Tab va per uso recente
+  // (#2376, src/main/tabs/schedeRecenti.js); l'ordine della barra resta su Ctrl+PagGiù e Ctrl+PagSu, anche su Mac.
+  function versoCtrlTab(ev) {
     if (!ev || !(String(ev.code || '') === 'Tab' || String(ev.key || '') === 'Tab')) return null;
     if (!modificatore(ev, 'ctrl') || modificatore(ev, 'alt') || modificatore(ev, 'meta')) return null;
-    return schedaNelVerso(modificatore(ev, 'shift') ? 'prima' : 'dopo', attiva, quante);
+    return modificatore(ev, 'shift') ? 'prima' : 'dopo';
+  }
+
+  function versoCtrlPagina(ev) {
+    const k = String((ev && (ev.code || ev.key)) || '');
+    if (k !== 'PageDown' && k !== 'PageUp') return null;
+    if (!modificatore(ev, 'ctrl') || modificatore(ev, 'alt') || modificatore(ev, 'meta') || modificatore(ev, 'shift')) return null;
+    return k === 'PageUp' ? 'prima' : 'dopo';
+  }
+
+  // Ctrl+Tab nell'ordine della barra. Gira in tondo. Torna l'indice (0-based) o null.
+  function indiceSchedaVicina(ev, attiva, quante) {
+    const verso = versoCtrlTab(ev);
+    return verso ? schedaNelVerso(verso, attiva, quante) : null;
+  }
+
+  // Ctrl+PagGiù e Ctrl+PagSu: sempre l'ordine della barra, come negli altri browser.
+  function indiceSchedaInBarra(ev, attiva, quante) {
+    const verso = versoCtrlPagina(ev);
+    return verso ? schedaNelVerso(verso, attiva, quante) : null;
   }
 
   // La stessa regola per «passa alla scheda dopo» chiesto in chat (#2371): `verso` è 'dopo' o 'prima'.
@@ -255,6 +275,10 @@
 
   function etichettaSchedaVicina(verso) {
     return verso === 'prima' ? 'Ctrl+Shift+Tab' : 'Ctrl+Tab';
+  }
+
+  function etichettaSchedaInBarra(verso) {
+    return verso === 'prima' ? 'Ctrl+PagSu' : 'Ctrl+PagGiù';
   }
 
   // ── Indietro e avanti ──────────────────────────────────────────────────────
@@ -468,8 +492,10 @@
       ...'0123456789'.split('').map((d) => [`Alt+${d}`, 'porta alla scheda in quella posizione']),
     ].map(([a, cosa]) => [etichetta(a, esplicita), cosa]);
     lista.push([etichettaSchermoIntero(esplicita), 'mette e toglie lo schermo intero']);
-    lista.push([etichettaSchedaVicina('dopo'), 'porta alla scheda successiva']);
-    lista.push([etichettaSchedaVicina('prima'), 'porta alla scheda precedente']);
+    lista.push([etichettaSchedaVicina('dopo'), 'porta alla scheda usata prima, o alla successiva se l\'hai scelto nelle Preferenze']);
+    lista.push([etichettaSchedaVicina('prima'), 'scorre le schede recenti al contrario, o porta alla precedente se l\'hai scelto nelle Preferenze']);
+    lista.push([etichettaSchedaInBarra('dopo'), 'porta alla scheda a destra nella barra']);
+    lista.push([etichettaSchedaInBarra('prima'), 'porta alla scheda a sinistra nella barra']);
     if (!senzaFilo) {
       for (const a of AZIONI_FILO) lista.push([etichettaFilo(scorciatoiaFilo(a.id), esplicita), `«${a.nome}»`]);
     }
@@ -1125,6 +1151,7 @@
   global.SN_TASTI = {
     piattaforma, suMac, etichetta, etichettaScritta, frase, acceleratoreElectron,
     indiceSaltoScheda, etichettaSaltoScheda, descrizioneSaltoScheda, indiceSchedaVicina, schedaNelVerso, etichettaSchedaVicina,
+    versoCtrlTab, versoCtrlPagina, indiceSchedaInBarra, etichettaSchedaInBarra,
     comandoNavigazione, comandoNavigazioneFuoriDalCampo, etichettaIndietro, etichettaAvanti,
     comandoBarra, etichettaBarra, ACCEL_BARRA, comandoLucchettoBarra, etichettaLucchettoBarra, ACCEL_LUCCHETTO_BARRA, comandoPannello, etichettaPannello, ACCEL_PANNELLO, comandoSchermoIntero, etichettaSchermoIntero,
     tastiRiservati, riservato,
