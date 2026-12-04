@@ -163,6 +163,8 @@ test('coi Modelli predefiniti: la scelta va sopra di loro, Opzioni la mostra, «
   const { testo } = await conferma(chat);
   expect(testo).toMatch(/Adesso:\s*whisper, ripiego nemotron-asr \(dai Modelli predefiniti\)/);
   await expect.poll(async () => ((await impostazioni(app)).modelliScelti || {})[A.TRANSCRIBE_AUDIO], { timeout: 8_000 }).toBe('nemotron-asr');
+  await chat.waitForTimeout(3000);
+  console.log('VISTO', (await visto(app)).split('\n').filter((r) => /Eseguita|NON applicata|modello che usano/.test(r)).join('\n'));
   await expect.poll(() => visto(app), { timeout: 10_000 }).toMatch(/nemotron-asr, scelto da te sopra i Modelli predefiniti/);
 
   const opzioni = await openTab(OPTIONS_URL);
