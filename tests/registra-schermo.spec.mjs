@@ -132,10 +132,10 @@ test('dalla barra: «solo schermo» lascia un file solo, col video e senza audio
 test('dalla chat avvia e ferma; «tutto» lascia schermo e telecamera, tutti e due con l\'audio del microfono', async ({ app }) => {
   const dir = await cartellaDownload(app);
   await modelloFinto(app, [
+    // Riuscite, avvio e fermata chiudono il turno da sole (TERMINALI): il modello non viene richiamato in mezzo.
     { text: '', toolCalls: [{ id: 'r1', name: 'REGISTRA_SCHERMO', arguments: '{}' }] },
-    { text: 'Registro.' },
     { text: '', toolCalls: [{ id: 'r2', name: 'REGISTRA_SCHERMO', arguments: JSON.stringify({ ferma: true }) }] },
-    { text: 'Fermata.' },
+    { text: 'Fatto.' },
   ]);
   try {
     const page = await home(app);
