@@ -224,7 +224,11 @@
     const f = s[a] === '{' ? chiusura(s, a) : -1;
     const valori = f < 0 ? null : valoriDi(m[2], aggiungi);
     if (!valori) return -1;
-    for (const v of valori) aggiungi(sostituisci(s.slice(a + 1, f), new Map([[m[1].toLowerCase(), v]])), true);
+    for (const v of valori) {
+      const corpo = sostituisci(s.slice(a + 1, f), new Map([[m[1].toLowerCase(), v]]));
+      if (corpo == null) return -1;
+      aggiungi(corpo, true);
+    }
     return f + 1;
   }
 
