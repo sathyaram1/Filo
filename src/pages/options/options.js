@@ -190,8 +190,9 @@
     row.dataset.action = action;
     const label = document.createElement('label');
     label.textContent = ModelChain.etichetta(action);
+    const adatto = ModelChain.makeValidator(action, regPredefinito);
     const chain = ModelChain.buildChain(valore, (scrivendo) => { if (!scrivendo) salvaScelta(action, chain.getValue()); }, {
-      validate: ModelChain.makeValidator(action, regPredefinito),
+      validate: (ref) => { const v = adatto(ref); return v.ok ? partiCoiCrediti(ref) : v; },
       isKnown: ModelChain.makeKnownCheck(regPredefinito),
       avvisoDi: (ref) => ModelChain.avvisoHostAudio(action, ref, regPredefinito()[ref]),
       costoDi: (ref) => costoPredefinito(action, ref),
