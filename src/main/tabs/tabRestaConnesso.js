@@ -231,6 +231,33 @@ const restaConnessoMethods = {
     return this.cookieMode === Cookies.MODES.DEFAULT && (this.loggedSites || []).some((d) => copre(d, sito));
   },
 
+  // «Dimentica questo sito adesso» (#756.1): ha senso dove il sito ha un jar suo che Filo butterebbe comunque dopo il
+  // margine, cioè in Privacy massima, anche in incognito; null altrimenti (fidati compresi).
+  _sitoDaDimenticare(tab) {
+    if (!tab || tab.isInternal || tab.proxy || !/^https?:/i.test(String(tab.url || ''))) return null;
+    return Cookies.jarEffimero(tab.partition) ? Cookies.registrableOf(tab.url) || null : null;
+  },
+
+  // Il jar si butta subito e le schede del sito, in ogni finestra, ripartono in quello nuovo: nessuna pagina resta
+  // dentro coi cookie già buttati.
+  async dimenticaSito(tabId) {
+    const tab = this.tabs.find((t) => t.id === tabId);
+    const sito = this._sitoDaDimenticare(tab);
+    if (!sito) return { ok: false, error: 'non_effimero' };
+    const partition = tab.partition;
+    const schede = [];
+    for (const w of BrowserWindow.getAllWindows()) {
+      const tm = w._filoTabs;
+      if (tm && Array.isArray(tm.tabs)) for (const t of tm.tabs) if (t.partition === partition) schede.push([tm, t]);
+    }
+    if (!(await Cookies.dimenticaJar(partition))) return { ok: false, error: 'non_effimero' };
+    for (const [tm, t] of schede) {
+      if (tm.tabs.includes(t)) { try { tm._recreateView(t, t.url || 'filo://newtab/'); } catch (_) {} }
+    }
+    for (const [tm] of new Set(schede.map(([m]) => [m]))) { try { tm._broadcast(); } catch (_) {} }
+    return { ok: true, sito };
+  },
+
   // Per il menu della scheda: null se la voce non va mostrata.
   _connessoState(tab) {
     const sito = this._connessoSito(tab);
