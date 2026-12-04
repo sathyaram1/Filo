@@ -358,7 +358,8 @@ async function avvisaSeLaProntezzaCambia() {
 // richiedere questo modulo senza chiudere il cerchio.
 // Le righe che la chat legge per «che modello usi per la chat?» e per il registro (#1346): il modello che ogni funzione
 // visibile usa davvero adesso, con da dove viene, e i soprannomi del registro in vigore col modello vero.
-function righeModelli(settings, effettive) {
+// Col listino ogni modello del registro porta il suo prezzo: «usa un modello più economico per X» ha di che scegliere.
+function righeModelli(settings, effettive, listino = null) {
   const predefiniti = settings.useDefaultModels !== false;
   const scelti = settings.modelliScelti || {};
   const reg = effettive.modelRegistry || {};
