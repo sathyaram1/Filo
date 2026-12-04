@@ -146,7 +146,7 @@ test('«metti qualcosa di più veloce sul correttore» senza nome: Filo legge i 
     .toEqual(['deepseek-flash', 'deepseek-flash']);
 });
 
-test('coi Modelli predefiniti: la scelta va sopra di loro, Opzioni la mostra, «di serie» e «Rimuovi» la tolgono', async ({ app, shell, openTab }) => {
+test('coi Modelli predefiniti: la scelta va sopra di loro, Opzioni la mostra una volta, «di serie» la toglie', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
   await livelloAutonomia(app, 'conservativo');
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
