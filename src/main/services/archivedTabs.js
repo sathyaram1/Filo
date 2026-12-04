@@ -272,6 +272,7 @@
     if (Disco.inIncognito()) return [];
     const d = await apri();
     const icone = d.tutti().map((t) => t.favicon);
+    senzaCache(d.tutti().map((t) => t.url));
     d.svuota();
     uscita(null);
     Copie.togliSeOrfane(icone);
