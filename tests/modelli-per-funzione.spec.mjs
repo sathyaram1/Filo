@@ -110,6 +110,28 @@ test('a mano: la chat cambiata resta quando l’owner aggiorna i predefiniti, le
   expect((await effettive(app)).filo_chat).toBe('gemma');
 });
 
+test('dalla pagina, senza una chiave propria, un id che i crediti di Filo non pagano è respinto sotto la fila e non si salva', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await predefinitiConKimi(app);
+  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: '' } }));
+  const page = await openTab(OPTIONS_URL);
+  await expect(page.locator('#sceltePerFunzione')).toBeVisible({ timeout: 15_000 });
+  await page.locator('#aggiungiScelta').selectOption('filo_chat');
+  const riga = page.locator('.sn-scelta-row[data-action="filo_chat"]');
+  const primo = riga.locator('.sn-chain-input').first();
+  await primo.fill('openai/gpt-4o');
+  await page.keyboard.press('Tab');
+  await expect(riga.locator('.sn-chain-msg')).toHaveText(/coi crediti di Filo non parte/, { timeout: 4_000 });
+  await expect(primo).toHaveValue('deepseek');
+  await page.waitForTimeout(800);
+  expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
+  // Con una chiave propria lo stesso id passa: paga chi l'ha scritta.
+  await page.locator('#apiKey').fill('sk-or-v1-propria');
+  await primo.fill('openai/gpt-4o');
+  await page.keyboard.press('Tab');
+  await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat || '', { timeout: 8_000 }).toMatch(/^openai\/gpt-4o/);
+});
+
 test('il modello scelto sparisce dal registro: la funzione torna al predefinito e un avviso lo dice', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const { registry, models } = await predefinitiConKimi(app);
