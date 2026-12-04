@@ -904,6 +904,7 @@ module.exports = {
   chiudiHost,
   osservaRichieste,
   permettiRichieste,
+  fermaRiquadri,
   ensureSiteSession,
   sessioneDelleSchede,
   copiaCookie,
