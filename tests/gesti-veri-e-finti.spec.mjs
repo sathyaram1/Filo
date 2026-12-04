@@ -100,19 +100,19 @@ test('#592.20 — un riquadro che finge tocchi e tasti non ruba l\'Esc che Filo 
   await expect(menu).toBeHidden({ timeout: 5000 });
 });
 
-// #775.3 — i passaggi a meno di mezzo secondo: l'ultimo gesto vero vince sempre. I clic partono in fila dal protocollo
-// del browser, senza aspettarsi l'un l'altro, e pagina e riquadro segnano quando li ricevono.
+// #775.3 — i passaggi a meno di mezzo secondo: l'ultimo gesto vero vince sempre. Ogni clic (o doppio clic, che sceglie
+// una parola) parte dal protocollo del browser senza le attese di Playwright; pagina e riquadro segnano quando li ricevono.
 const SEGNA = '<script>window.__tocchi=[];addEventListener("pointerdown",function(e){if(e.isTrusted)window.__tocchi.push(Date.now())},true)</script>';
 
 async function clicInFila(page, clic) {
   const cdp = await page.context().newCDPSession(page);
-  const invii = [];
   for (const { x, y, volte = 1 } of clic) {
+    const invii = [];
     for (let n = 1; n <= volte; n++) {
       for (const type of ['mousePressed', 'mouseReleased']) invii.push(cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: n }));
     }
+    await Promise.all(invii);
   }
-  await Promise.all(invii);
   await cdp.detach();
 }
 
