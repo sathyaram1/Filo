@@ -302,25 +302,27 @@ async function elencoPer(testo) {
   }
 }
 
-async function aggiornaVoce(testo, campi) {
+// Il riconoscimento si scrive accanto alle categorie: tiene solo le voci di categorie ancora scelte.
+async function scriviRiconoscimento(testo, valore) {
   const s = await leggi();
-  const ora = C().normalizza(s && s.security && s.security.siteBlock && s.security.siteBlock.categorie);
-  const i = ora.findIndex((c) => C().stessa(c, testo));
-  if (i < 0 || ora[i].lista !== null) return;
-  const nuova = { ...ora[i], ...campi };
-  if (campi.lista !== undefined && campi.lista !== null) delete nuova.errore;
-  ora[i] = nuova;
-  await scrivi({ security: { siteBlock: { categorie: ora } } });
+  const sb = (s && s.security && s.security.siteBlock) || {};
+  const scelte = C().normalizza(sb.categorie);
+  if (!C().contiene(scelte, testo)) return;
+  const vive = new Set(scelte.map(C().chiave));
+  const prima = sb.categorieElenchi && typeof sb.categorieElenchi === 'object' ? sb.categorieElenchi : {};
+  const dopo = Object.fromEntries(Object.entries(prima).filter(([k]) => vive.has(k)));
+  dopo[C().chiave(testo)] = valore;
+  await scrivi({ security: { siteBlock: { categorieElenchi: dopo } } });
 }
 
+// Ogni categoria scelta che Filo non ha ancora riconosciuto (né un errore da mostrare) si riconosce adesso.
 function risolviMancanti() {
-  for (const c of categorie) {
-    if (c.lista !== null || c.errore) continue;
-    const k = C().chiave(c.testo);
-    if (risolvendo.has(k)) continue;
+  for (const testo of categorie) {
+    const k = C().chiave(testo);
+    if (Object.prototype.hasOwnProperty.call(elenchi, k) || risolvendo.has(k)) continue;
     risolvendo.add(k);
-    elencoPer(c.testo)
-      .then((r) => aggiornaVoce(c.testo, r.errore ? { errore: r.errore } : { lista: r.lista }))
+    elencoPer(testo)
+      .then((r) => scriviRiconoscimento(testo, r.errore ? { errore: r.errore } : r.lista))
       .catch(() => {})
       .finally(() => risolvendo.delete(k));
   }
@@ -336,6 +338,8 @@ function configura(sb) {
   const s = sb || {};
   const prima = firmaDi(attive());
   categorie = C().normalizza(s.categorie);
+  spente = C().normalizza(s.categorieSpente);
+  elenchi = s.categorieElenchi && typeof s.categorieElenchi === 'object' ? s.categorieElenchi : {};
   pagineAccese = s.categoriePagine !== false;
   if (prima !== firmaDi(attive())) verdetti.clear();
   preparaListe().catch(() => {});
