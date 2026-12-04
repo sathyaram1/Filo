@@ -607,6 +607,13 @@
         + 'Filo non apre, scritte a parole come «scommesse» o «siti porno»; più categorie separate da virgole)',
       costo: 2,
       allenta: (r) => !!r.categorie && (r.categorie.op === 'togli' || r.categorie.op === 'spegni'),
+      // Una categoria che le parole non riconoscono si dice subito: l'elenco lo cerca un modello, e forse non c'è.
+      avviso: (r) => {
+        const ignote = r.categorie && r.categorie.op === 'aggiungi' ? r.categorie.voci.filter((x) => !CS().riconosci(x)) : [];
+        return ignote.length
+          ? `${ignote.map((x) => `«${x}»`).join(', ')}: Filo non la riconosce dalle parole; cerca con un modello un elenco di siti che le corrisponde, e se non c'è la riconosce pagina per pagina (lo dice la pagina Sicurezza sotto la categoria)`
+          : '';
+      },
       risk: 'Cambia le categorie di siti che Filo non apre. Una categoria tolta o spenta fa riaprire i suoi siti da ogni '
         + 'strada; una aggiunta li ferma finché non scegli «Apri comunque».',
       build(v, attuali) {
