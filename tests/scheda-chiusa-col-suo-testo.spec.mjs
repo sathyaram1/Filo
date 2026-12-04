@@ -41,8 +41,9 @@ test('dieci schede chiuse appena caricate: ognuna ha il suo testo in archivio e 
   // La ricerca della home (il filo) trova le schede chiuse per una parola del loro testo, non del titolo.
   const home = await openTab('filo://newtab/');
   const r = await home.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_cerca', q: 'lievito' }));
-  const trovate = (r.pagine || []).map((p) => p.titolo || p.title || '');
-  expect(trovate.filter((t) => /^Pane \d+$/.test(t)).length).toBeGreaterThan(0);
+  const trovate = (r.pagine || []).filter((p) => /^Pane \d+$/.test(p.titolo || ''));
+  expect(trovate.length).toBe(N);
+  for (const p of trovate) expect(p.estratto || '').toContain('lievito');
 });
 
 test('il testo si legge una volta per caricamento, per archivio e blocco geografico insieme', async ({ app, openTab, testServer }) => {
