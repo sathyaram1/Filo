@@ -153,7 +153,7 @@ function installa({ app, ipcMain, webFrameMain, webContents }) {
       const ev = eventoDel(e, f);
       ev._reply = ok;
       ev._throw = ko;
-      Promise.resolve().then(() => gestore(ev, ...(Array.isArray(argomenti) ? argomenti : []))).then(ok, ko);
+      Promise.resolve().then(() => gestore(ev, ...lista(argomenti))).then(ok, ko);
     });
   });
 }
