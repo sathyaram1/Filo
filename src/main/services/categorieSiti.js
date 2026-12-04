@@ -380,10 +380,12 @@ function stato() {
 
 // Solo per le prove: elenchi scritti a mano, verdetti azzerati, scritture e avvisi finti.
 const perProve = {
-  liste(mappa) {
+  liste(mappa, { aggiornata = Date.now() } = {}) {
     liste.clear();
-    for (const [k, v] of Object.entries(mappa || {})) liste.set(k, { domini: new Set(v.map((d) => String(d).toLowerCase())), aggiornata: Date.now() });
+    for (const [k, v] of Object.entries(mappa || {})) liste.set(k, { domini: new Set(v.map((d) => String(d).toLowerCase())), aggiornata });
   },
+  aggiornaListe,
+  preparaListe,
   svuota() { verdetti.clear(); inVolo.clear(); ultimoAvviso = new Map(); fermoFino = 0; },
   usaScrittura(fnScrivi, fnLeggi) { if (fnScrivi) scrivi = fnScrivi; if (fnLeggi) leggi = fnLeggi; },
   usaAvviso(fn) { if (fn) avvisa = fn; },
