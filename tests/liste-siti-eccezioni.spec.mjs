@@ -219,6 +219,13 @@ test('#576.2: «Nascondi questo riquadro» lo nasconde e lo ricorda per il sito;
   await expect.poll(async () => (await impostazioni(app)).riquadriNascosti, { timeout: 5000 }).toEqual([]);
   await shell.waitForTimeout(1000);
   console.log('RQ', JSON.stringify(await app.evaluate(() => globalThis.__rq)));
+  console.log('RQvis0', await tab.locator('#promo').isVisible());
+  for (const k of ['1', '2', '3', '4', '5', '6']) {
+    await app.evaluate(async ({ webContents }, k) => { try { await webContents.fromId(6).removeInsertedCSS(k); } catch (e) { return String(e); } }, k);
+    console.log('RQvis', k, await tab.locator('#promo').isVisible());
+  }
+  await tab.reload();
+  console.log('RQvisReload', await tab.locator('#promo').isVisible());
   // La pagina aperta lo rimette subito, e ricaricata resta così.
   await expect(tab.locator('#promo')).toBeVisible({ timeout: 5000 });
   await tab.reload();
