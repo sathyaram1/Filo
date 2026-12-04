@@ -65,9 +65,9 @@ function isBlacklistedHost(host) {
 
 // Decisione centrale. Ritorna { block, host, reason }. Nessuna eccezione per
 // provenienza, nemmeno una ricerca (#590, scelta dell'owner): scavalca solo «Apri comunque».
+// Una categoria scelta a parole (#984) ferma anche a blacklist spenta: reason 'categoria', `categoria` il suo testo.
 function shouldBlockNavigation(targetUrl) {
   const res = { block: false, host: '', reason: '' };
-  if (!enabled) return res;
 
   let u;
   try {
