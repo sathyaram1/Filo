@@ -37,6 +37,7 @@ const { paginaNonDiFilo } = require('./services/handlers/origine');
 const MenuDiRiserva = require('./menuDiRiserva');
 const IconaScheda = require('./services/iconaScheda');
 const ChiusuraConCaselle = require('./tabs/chiusuraConCaselle');
+const TestoPagina = require('./tabs/testoPagina');
 const AzioniContate = require('./services/azioniContate');
 const ContatoriFinestra = require('./services/contatoriFinestra');
 const ContatoriHomePagina = require('./services/contatoriHomePagina');
