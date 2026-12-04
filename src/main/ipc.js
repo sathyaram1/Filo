@@ -199,7 +199,7 @@ function registerIpcHandlers() {
   });
 
   // Un riquadro toccato mentre caricava riceve Filo da chi lo ospita, e parla passando da lui (#1438).
-  require('./services/riquadriOspitati').installa({ ipcMain, webFrameMain: require('electron').webFrameMain });
+  require('./services/riquadriOspitati').installa({ app, ipcMain, ...require('electron') });
 
   // SINCRONI perché il preload deve installare tutto PRIMA degli script di pagina.
   ipcMain.on('filo:avvio-pagina', (event, href, gate) => {
