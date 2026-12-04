@@ -886,6 +886,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       testiDeiSeguiti.push(s.testo);
       threadMessages.push({ role: 'user', content: `${s.testo}\n\n${NOTA_SEGUITO}` });
       paroleUtente = `${paroleUtente}\n${s.testo}`;
+      // Un indirizzo scritto nel seguito l'ha dato l'utente: la lettura e il collegamento della risposta non chiedono (#1296.2).
+      PageRead.annotaLink(provenienza, s.testo);
       richiesta = `${richiesta}\n${s.testo}`;
       domandaDiAdesso = domandaDiAdesso ? `${domandaDiAdesso}\n${s.testo}` : s.testo;
       push('filo:action', { kind: 'seguito', id: s.id });
