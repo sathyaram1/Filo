@@ -3,7 +3,7 @@
 
 import { test, expect, lista, apri, schede, contaAvvisi, idAttiva, schedaSu } from './helpers/reteFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { tastoDestro, aspettaMenu, scegli } from './helpers/menuLinguetta.mjs';
+import { tastoDestro, aspettaMenu, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
 
 const impostazioni = (app) => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).security);
 const PAGINA_BLOCCATA = /^filo:\/\/error\/error\.html\?.*code=blocked/;
