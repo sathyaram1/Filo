@@ -67,7 +67,8 @@ function cancello(extra = {}) {
 
 async function spesaGiaOltre(limite) {
   impostazioni.monthlyLimitEur = limite;
-  await Costs.record({ action: ACTIONS.FILO_CHAT, provider: 'openrouter', model: 'x', usage: { costUsd: limite + 1 }, usdToEur: 1 });
+  // Il limite conta solo la chiave propria (#591.4): qui la spesa e le chiamate sono sue.
+  await Costs.record({ action: ACTIONS.FILO_CHAT, provider: 'openrouter', model: 'x', usage: { costUsd: limite + 1, keySource: 'own' }, usdToEur: 1 });
 }
 
 const speso = async (azione) => ((await Costs.getMonthly()).byAction[azione] || 0);
