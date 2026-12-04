@@ -17,7 +17,7 @@ const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 const aperta = async (app) => (await statoBarra(app)).aperta;
 const BARRA_DI_PARTENZA = ['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
-  'translate', 'screenshot', 'share', 'saveForLater', 'qrCode', 'newTab'];
+  'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab'];
 
 // Trascina l'icona `id` col mouse vero della vista della barra fino a `y` (px della vista).
 async function trascina(barra, id, y) {
