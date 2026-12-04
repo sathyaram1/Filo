@@ -131,7 +131,7 @@ async function contesto({ Defaults, forzaListino = false } = {}) {
   let settings = {};
   try { settings = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
   let d = {};
-  try { if (Defaults) { await Defaults.refreshIfStale().catch(() => {}); d = Defaults.get() || {}; } } catch (_) { d = {}; }
+  try { if (Defaults) { await (Defaults.getSubito || Defaults.refreshIfStale)().catch(() => {}); d = Defaults.get() || {}; } } catch (_) { d = {}; }
   const [m, l, registro] = await Promise.all([
     moneta(),
     listino({ forza: forzaListino }),
