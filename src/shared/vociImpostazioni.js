@@ -297,6 +297,12 @@
       const TC = global.SN_TAB_COLOR;
       return TC && Array.isArray(TC.IDENTITY_PARAM_META) ? TC.IDENTITY_PARAM_META.map((m) => `tabColor.${m.key}`) : [];
     }
+    // Il modello di ogni funzione di Opzioni → Modelli, una voce ciascuna (#1637.2).
+    if (base === 'models') {
+      if (!global.SN_MODEL_USAGE && typeof require === 'function') require('./modelUsage.js');
+      const U = global.SN_MODEL_USAGE;
+      return U && U.userActions ? U.userActions().map((a) => `models.${a}`) : [];
+    }
     return [];
   }
 
