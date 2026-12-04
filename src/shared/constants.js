@@ -873,11 +873,6 @@
     }
     return out;
   }
-  // Dove va il modello scelto per una funzione: coi Modelli predefiniti sopra di loro, per quella funzione sola (il resto
-  // resta dell'owner); senza, nella configurazione personale. Una regola per la chat e per l'avviso dei crediti.
-  function doveModelloScelto(settings) {
-    return settings && settings.useDefaultModels === false ? 'models' : 'modelliScelti';
-  }
 
   // Cosa sanno masticare i sostituti, per nickname. Sta qui accanto alla tabella
   // delle sostituzioni perché è la stessa curatela: il registry personale di chi
