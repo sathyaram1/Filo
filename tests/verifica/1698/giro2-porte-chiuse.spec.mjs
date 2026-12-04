@@ -255,18 +255,3 @@ test.describe('Deck builder in pausa', () => {
   });
 });
 
-test('pagina Modelli al primo avvio offline: cosa vede chi usa i predefiniti', async ({ app, openTab }) => {
-  test.setTimeout(60_000);
-  await reteFinta(app);
-  await app.evaluate(async () => {
-    globalThis.__docModelli.offline = true;
-    await globalThis.SN_STORAGE.updateSettings({ useDefaultModels: true });
-  });
-  const t0 = Date.now();
-  const page = await openTab(OPTIONS_URL);
-  await page.waitForTimeout(3000);
-  const righe = await page.locator('#defaultModelsList .sn-default-model-row').count();
-  const testo = await page.locator('#defaultModelsList').innerText().catch(() => '');
-  console.log(`OFFLINE dopo ${Date.now() - t0} ms: righe=${righe} testo=«${testo.slice(0, 300)}»`);
-  await page.screenshot({ path: `${SHOTS}/verifica-1698-offline.png`, fullPage: true });
-});
