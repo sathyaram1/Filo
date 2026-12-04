@@ -1684,13 +1684,15 @@ class TabManager {
   // Una porta sola per la scorciatoia, la barra dei menu e la ricerca del filo (REOPEN_ARCHIVED_TAB).
   // `activate: false` per chi ne riporta più d'una insieme (il «Riapri» della pulizia).
   // `fileDelComputer`: la voce viene dalla pila o dall'archivio, dove un file c'è solo se l'utente l'aveva aperto.
-  async riapri(voce, { activate = true, fileDelComputer = false } = {}) {
+  // `rinvia`: dietro e senza caricarsi finché non la si guarda (le sorelle di un gruppo, #2376), paese compreso.
+  async riapri(voce, { activate = true, fileDelComputer = false, rinvia = false } = {}) {
     const url = voce && typeof voce.url === 'string' ? voce.url : '';
     if (!url) return null;
     const prima = new Set(this.tabs.map((t) => t.id));
     // Per il giudizio sui siti la riapertura è di Filo (#814).
     const id = this.openTab(url, {
       activate,
+      rinvia,
       fileDelComputer,
       restoreScrollPct: typeof voce.scroll === 'number' ? voce.scroll : null,
       restoreZoomLevel: typeof voce.zoom === 'number' && voce.zoom ? voce.zoom : null,
