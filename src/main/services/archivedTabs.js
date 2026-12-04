@@ -290,7 +290,8 @@
   async function coperteDalFilo() {
     let tagli = [];
     try { tagli = (await global.SN_IL_FILO?.tagli?.()) || []; } catch (_) {}
-    const regole = tagli.map((c) => regolaDimenticate({ da: c.da, a: c.a, sito: c.sito }));
+    // La stessa regola con cui la cancellazione le ha tolte: con l'indirizzo, se l'aveva; mai quelle che non le toccavano.
+    const regole = tagli.filter((c) => c.schede !== false).map((c) => regolaDimenticate({ da: c.da, a: c.a, sito: c.sito, url: c.url || null }));
     return (t) => regole.some((r) => coperta(t, r));
   }
 
