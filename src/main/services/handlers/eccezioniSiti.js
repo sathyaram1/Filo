@@ -45,6 +45,9 @@ module.exports = function register(on, ctx) {
     if (!CHI.has(chi)) return { ok: false, error: 'eccezione sconosciuta' };
     const dentro = msg.dentro === true;
     const filo = daFilo(origin, sender);
+    // Da un sito solo la pubblicità sul sito stesso (la voce del suo tasto destro): finestre e lista dei bloccati li
+    // cambiano solo le superfici di Filo.
+    if (!filo && chi !== 'pubblicita') return { ok: false, error: 'forbidden' };
     const win = winOf(sender);
     const conAvviso = msg.avvisa !== false;
     if (chi === 'riquadro') {
