@@ -24,6 +24,22 @@
   const fra = (v) => esito().fra(pulito(v));
   const corto = (v, max) => { const t = pulito(v); return t.length > max ? `${t.slice(0, max - 3)}…` : t; };
   const unisci = (pezzi, sep) => esito().unisci(pezzi, sep);
+  // Il conto di una cancellazione per periodo (#866.1), uguale nel popup, nel diario e nella pagina Sicurezza: pagine
+  // visitate e schede chiuse a parte. Prima del sì «le 3 pagine visitate e la scheda chiusa»; `fatto` «3 pagine visitate e 1 scheda chiusa».
+  function contoCancellazione(pagine, schede, { fatto = false } = {}) {
+    const n = Number(pagine);
+    const s = Number(schede) || 0;
+    const parti = [];
+    if (fatto) {
+      if (n > 0) parti.push(n === 1 ? '1 pagina visitata' : `${n} pagine visitate`);
+      if (s > 0) parti.push(s === 1 ? '1 scheda chiusa' : `${s} schede chiuse`);
+      return parti.join(' e ');
+    }
+    if (!Number.isFinite(n)) return 'le pagine visitate e le schede chiuse';
+    if (n > 0) parti.push(n === 1 ? 'la pagina visitata' : `le ${n} pagine visitate`);
+    if (s > 0) parti.push(s === 1 ? 'la scheda chiusa' : `le ${s} schede chiuse`);
+    return parti.length ? parti.join(' e ') : 'le pagine visitate';
+  }
   function aPezzi(icon, pezzi, resto) {
     const parti = [];
     for (const p of pezzi) {
