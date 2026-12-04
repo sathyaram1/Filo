@@ -23,7 +23,8 @@ async function preparaModelli(app) {
   });
 }
 
-// Il modello finto dell'Aiuto ripete l'ora di apertura che legge nel contesto; le chiamate dell'Aiuto restano in __visti.
+// Il modello finto dell'Aiuto ripete l'ora di apertura che legge nel contesto del passo (l'ultimo messaggio, #1098);
+// le chiamate dell'Aiuto restano in __visti.
 async function aiutoFinto(app) {
   await app.evaluate((_e, sorgente) => {
     const re = new RegExp(sorgente);
@@ -34,7 +35,9 @@ async function aiutoFinto(app) {
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {} };
       if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: '{"message":"Ciao.","suggestions":[],"issues":[]}' };
       globalThis.__visti.push(JSON.parse(JSON.stringify(messages)));
-      const m = sistema.match(re);
+      const c = messages[messages.length - 1].content;
+      const passo = typeof c === 'string' ? c : c.filter((p) => p.type === 'text').map((p) => p.text).join('\n');
+      const m = passo.match(re);
       const text = m ? `L'hai aperta ${m[1]}(${m[2]}).` : 'Non so quando l\'hai aperta.';
       return { ...base, text: JSON.stringify({ text, status: 'done' }) };
     };
@@ -184,4 +187,92 @@ test('scheda aperta da due ore, pagina raggiunta adesso con un collegamento: l\'
   const primo = testoDi((await app.evaluate(() => globalThis.__visti))[0]);
   expect(primo).toContain("l'utente l'ha aperta 2 ore fa");
   expect(primo).toContain('La pagina che mostra adesso ci è arrivata dopo, meno di un minuto fa');
+});
+
+// #826.1 — l'ora d'arrivo della pagina la cambia solo un documento nuovo.
+const schedaPerId = (app, id) => app.evaluate(({ BrowserWindow }, i) => {
+  const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.id === i);
+  return t ? { url: t.url, paginaDal: t.paginaDal, paginaIgnota: t.paginaIgnota } : null;
+}, id);
+
+async function chiediEAspetta(app, shell, page, id, testo) {
+  await aiutoFinto(app);
+  await shell.evaluate((i) => window.filoShell.tabs.help(i), id);
+  await expect((await aiutoDi(app, page)).locator('.sn-sidebar[data-invoked-from="tab"]')).toBeVisible({ timeout: 8_000 });
+  await chiedi(app, page, testo);
+  await expect.poll(async () => (await app.evaluate(() => globalThis.__visti)).length, { timeout: 15_000 }).toBeGreaterThan(0);
+  return testoDi((await app.evaluate(() => globalThis.__visti))[0]);
+}
+
+test('scheda aperta da due ore su una mappa che riscrive l\'indirizzo: la pagina non è «appena arrivata»', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  const urlA = rete.pagina('example.org', '/mappa', PAGINA_A);
+  const pageA = await apri(app, shell, urlA);
+  await preparaModelli(app);
+  const due = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+  const id = await app.evaluate(({ BrowserWindow }, args) => {
+    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.url === args.u);
+    t.openedAt = args.due;
+    return t.id;
+  }, { u: urlA, due });
+
+  // La mappa si sposta: l'indirizzo cambia due volte nella stessa pagina.
+  await pageA.evaluate(() => { history.pushState({}, '', '/mappa/@45.46,9.19,13z'); location.hash = 'strato-bici'; });
+  await expect.poll(async () => (await schedaPerId(app, id)).url, { timeout: 5_000 }).toContain('@45.46,9.19,13z');
+
+  const primo = await chiediEAspetta(app, shell, pageA, id, 'quando ho aperto questa pagina?');
+  expect(primo).toContain("l'utente l'ha aperta 2 ore fa");
+  expect(primo).not.toContain('La pagina che mostra adesso');
+  expect(primo).not.toContain('meno di un minuto fa');
+  await expect((await aiutoDi(app, pageA)).locator('.sn-sidebar-msg-assistant').last()).toContainText('2 ore fa', { timeout: 15_000 });
+});
+
+test('A, poi un collegamento a B, poi Indietro: A riprende l\'ora in cui era arrivata', async ({ app, shell, rete }) => {
+  test.setTimeout(90_000);
+  const urlA = rete.pagina('example.org', '/a', PAGINA_A.replace('</h1>', '</h1><a id="vai" href="/a2">vai</a>'));
+  const urlA2 = rete.pagina('example.org', '/a2', PAGINA_A.replace('Articolo A', 'Articolo A2').replace('</h1>', '</h1><a id="vai" href="/b">vai</a>'));
+  const urlB = rete.pagina('example.org', '/b', PAGINA_B);
+  const pageA = await apri(app, shell, urlA);
+  await preparaModelli(app);
+  const tre = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
+  const id = await app.evaluate(({ BrowserWindow }, args) => {
+    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.url === args.u);
+    t.openedAt = args.tre;
+    return t.id;
+  }, { u: urlA, tre });
+  const suPagina = async (url) => {
+    let p = null;
+    await expect.poll(() => { p = app.windows().find((w) => w.url() === url) || null; return !!p; }, { timeout: 10_000 }).toBe(true);
+    await p.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 10_000 });
+    return p;
+  };
+
+  await pageA.click('#vai');
+  const pageA2 = await suPagina(urlA2);
+  // A2 è arrivata due ore fa: l'ora si inietta nella voce, l'orologio vero non si sposta.
+  const due = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+  await app.evaluate(({ BrowserWindow }, args) => {
+    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.id === args.id);
+    if (t._arrivo) {
+      t._arrivo.voci.set(t._arrivo.url, args.due);
+      t._arrivo = { ...t._arrivo, dal: args.due };
+    }
+    t.paginaDal = args.due;
+  }, { id, due });
+  await pageA2.click('#vai');
+  await suPagina(urlB);
+  expect((await schedaPerId(app, id)).paginaDal).not.toBe(due);
+
+  await shell.evaluate((i) => window.filoShell.tabs.back(i), id);
+  const tornata = await suPagina(urlA2);
+  await expect.poll(async () => (await schedaPerId(app, id)).paginaDal, { timeout: 5_000 }).toBe(due);
+  const primo = await chiediEAspetta(app, shell, tornata, id, 'quando ho aperto questa pagina?');
+  expect(primo).toContain("l'utente l'ha aperta 3 ore fa");
+  expect(primo).toContain('La pagina che mostra adesso ci è arrivata dopo, 2 ore fa');
+  expect(primo).not.toContain('meno di un minuto fa');
+
+  // Ancora Indietro: A è arrivata con la scheda, e di un'ora sua non si parla.
+  await shell.evaluate((i) => window.filoShell.tabs.back(i), id);
+  await suPagina(urlA);
+  await expect.poll(async () => schedaPerId(app, id), { timeout: 5_000 }).toMatchObject({ paginaDal: null, paginaIgnota: false });
 });

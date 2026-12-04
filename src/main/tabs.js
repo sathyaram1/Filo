@@ -76,6 +76,7 @@ const { PropostaEmail } = require('./propostaEmail');
 const { StratoDeiRiquadri } = require('./stratoDeiRiquadri');
 const { StratoDelMenu } = require('./stratoDelMenu');
 const Storia = require('./tabs/storia');
+const Arrivo = require('./tabs/arrivoPagina');
 const SchedeChiuse = require('./tabs/schedeChiuse');
 const ZoomPerSito = require('./tabs/zoomPerSito');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
@@ -1134,8 +1135,10 @@ class TabManager {
       // Aperta da Filo, non dalla pagina che l'ha chiesta con window.open: per il filo è un gesto (#1525).
       _gestoFiloAt: adotta ? 0 : Date.now(),
       // Da quando c'è la pagina in vista: dopo un collegamento seguito nella stessa scheda non è più l'apertura (#826).
+      // `paginaIgnota`: ci si è tornati dalla cronologia senza saperne l'ora (#826.1, src/main/tabs/arrivoPagina.js).
       paginaDal: null,
-      _paginaUrl: senzaAncora(url),
+      paginaIgnota: false,
+      _arrivo: Arrivo.nuovo(url),
       _salvataPer: url,
       // §2.1 segnali per la decisione di auto-archiviazione (popolati a runtime).
       lastActiveAt: activate ? Date.now() : null,
@@ -2913,6 +2916,8 @@ class TabManager {
     const view = this._makeView(url, partition, { suppressAutoplay: tab.suppressAutoplay });
     Permessi.passaScheda(vecchia, view.webContents);
     tab.view = view;
+    // Rinata su una voce della cronologia: la pagina riprende l'ora in cui era arrivata allora (#826.1).
+    tab._arrivoStorico = opts.storia ? view.webContents : null;
     tab._vistaNuova = { wc: view.webContents, prima: /^(https?|filo):/i.test(prima) ? prima : '', meta: { url, titolo: opts.titolo || '' } };
     tab.partition = partition;
     tab.isInternal = url.startsWith('filo://');
@@ -3174,6 +3179,21 @@ class TabManager {
     if (tab.storia && tab.storia.dopo.length && Storia.paginaNuova(prima, ora, tab._passoStoria)) tab.storia = { prima: tab.storia.prima, dopo: [] };
     tab._misuraStoria = ora;
     tab._passoStoria = false;
+  }
+
+  // Il documento appena arrivato viene dalla cronologia (#826.1)? Lo dicono Filo (Indietro, Avanti, l'elenco, la vista
+  // rinata su una voce) o la misura: un passo chiesto dalla pagina lascia voci davanti, o salta oltre la voce dopo.
+  // Va chiesto prima di `_misuraStoria`, che azzera il passo.
+  _arrivoDallaStoria(tab, wc) {
+    if (tab._arrivoStorico && tab._arrivoStorico === wc) { tab._arrivoStorico = null; return true; }
+    if (tab._passoStoria && tab.view && tab.view.webContents === wc) return true;
+    let n = 0;
+    let a = 0;
+    try { n = wc.navigationHistory.length(); a = wc.navigationHistory.getActiveIndex(); } catch (_) { return false; }
+    if (a < n - 1) return true;
+    const prima = tab._misuraStoria && tab._misuraStoria.wc === wc ? tab._misuraStoria : null;
+    // Una pagina nuova taglia il davanti e si mette dopo la voce di prima: con una sola voce davanti non si distingue.
+    return !!prima && n === prima.n && (a > prima.a + 1 || (a === prima.a + 1 && prima.n !== prima.a + 2));
   }
 
   goForward(id) {
@@ -3874,7 +3894,7 @@ class TabManager {
       if (this.pageFullscreen && tab.id !== this.pageFullscreenTabId && tab.view && tab.view.webContents === wc) this._schermoPienoNavigata(tab);
       // Documento nuovo: il pannello Aiuto e le risposte da leggere erano di quello vecchio (#1432).
       if (tab.view && tab.view.webContents === wc) { tab.aiuto = null; tab.pannelloApp = null; RisposteInAttesa.dimentica(tab); }
-      segnaPagina(tab, url);
+      segnaPagina(tab, url, { storico: this._arrivoDallaStoria(tab, wc) });
       // L'icona in volo era del documento di prima; quella mostrata vale ancora solo sullo stesso sito.
       tab._giroIcona = (tab._giroIcona || 0) + 1;
       if (origineDi(url) !== tab._origineIcona) tab.favicon = '';
@@ -3976,7 +3996,7 @@ class TabManager {
       if (isMainFrame === true && tab.view && tab.view.webContents === wc) this.anteprime.navigata(tab, { inPagina: true });
       if (isMainFrame === true) this.visite.navigata(wc, tab.id, url, { inPagina: true, gesto: gestoPerIlFilo(tab), chiave: tab });
       if (isMainFrame === true) this._accessoDopoCarico(tab);
-      if (isMainFrame === true) segnaPagina(tab, url);
+      if (isMainFrame === true) segnaPagina(tab, url, { inPagina: true });
       // YouTube passa da un video all'altro senza ricaricare: anche qui la pagina del video nuovo è pronta.
       if (isMainFrame === true) TrascrizioneYoutube.precarica(wc, url);
     });
@@ -5121,6 +5141,8 @@ class TabManager {
     // Dopo un riavvio la scheda è ancora quella aperta allora: l'Aiuto risponde a «quando l'ho aperta?» (#826).
     const aperte = kept.map((t) => t.openedAt || null);
     const pagine = kept.map((t) => t.paginaDal || null);
+    // Una pagina ritrovata nella cronologia senza la sua ora resta senza ora anche dopo (#826.1).
+    const ignote = kept.map((t) => (t.paginaIgnota ? true : null));
     // L'ultima volta che l'utente l'ha toccata: alla riapertura la pulizia vede l'inattività vera (#1618). Al minuto,
     // così i gesti non riscrivono la sessione a ogni aggiornamento della barra (#1089).
     const usate = kept.map((t) => (t.lastInteractionAt > 0 ? new Date(Math.floor(t.lastInteractionAt / 60_000) * 60_000).toISOString() : null));
@@ -5136,7 +5158,7 @@ class TabManager {
     const bloccate = kept.map((t) => (t.bloccata ? true : null));
     let activeIndex = kept.findIndex((t) => t.id === this.activeId);
     if (activeIndex < 0) activeIndex = 0;
-    return { tabs, colors, aperte, pagine, usate, ids, audio, letture, visioni, bloccate, activeIndex };
+    return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, activeIndex };
   }
 
   _sessionKey() {
@@ -5207,6 +5229,7 @@ class TabManager {
     const letture = [];
     const visioni = [];
     const bloccate = [];
+    const ignote = [];
     let activeIndex = 0;
     try {
       const saved = await globalThis.SN_STORAGE?.getRaw?.(this._sessionKey(), null);
@@ -5222,6 +5245,7 @@ class TabManager {
         const savedLetture = Array.isArray(saved.letture) ? saved.letture : [];
         const savedVisioni = Array.isArray(saved.visioni) ? saved.visioni : [];
         const savedBloccate = Array.isArray(saved.bloccate) ? saved.bloccate : [];
+        const savedIgnote = Array.isArray(saved.ignote) ? saved.ignote : [];
         saved.tabs.forEach((u, i) => {
           if (typeof u === 'string' && u) {
             urls.push(u);
@@ -5234,6 +5258,7 @@ class TabManager {
             letture.push(letturaValida(savedLetture[i]) || null);
             visioni.push(letturaValida(savedVisioni[i]) || null);
             bloccate.push(savedBloccate[i] === true);
+            ignote.push(savedIgnote[i] === true);
           }
         });
         if (Number.isInteger(saved.activeIndex)) activeIndex = saved.activeIndex;
@@ -5276,7 +5301,9 @@ class TabManager {
         nata._letturaSalvata = letture[i];
         nata._mediaSalvata = visioni[i];
         nata._dallaSessione = true;
-        nata.paginaDal = pagine[i] || null;
+        nata._arrivo = Arrivo.nuovo(url, { dal: pagine[i] || null, ignota: ignote[i] });
+        nata.paginaDal = nata._arrivo.dal;
+        nata.paginaIgnota = nata._arrivo.ignota;
         nata.bloccata = bloccate[i];
         nate.push(nata);
         return nata;
@@ -5417,12 +5444,11 @@ function senzaAncora(url) {
   return String(url || '').split('#')[0];
 }
 
-// Cambia solo col documento: l'ancora, la ricarica o il ritorno della stessa pagina dopo un riavvio non contano.
-function segnaPagina(tab, url) {
-  const u = senzaAncora(url);
-  if (!u || u === tab._paginaUrl) return;
-  tab._paginaUrl = u;
-  tab.paginaDal = new Date().toISOString();
+// La regola sta in src/main/tabs/arrivoPagina.js: qui si applica alla scheda.
+function segnaPagina(tab, url, modo = {}) {
+  tab._arrivo = Arrivo.naviga(tab._arrivo, { url, adesso: Date.now(), ...modo });
+  tab.paginaDal = tab._arrivo.dal;
+  tab.paginaIgnota = tab._arrivo.ignota;
 }
 
 // Una pulizia senza giudizio che Filo sa spiegare da sé: la frase va all'utente così com'è, il codice dice dove si rimedia.

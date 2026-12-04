@@ -22,6 +22,7 @@
       ],
       fixes: [
         { testo: 'Il limite di spesa mensile conta solo quello che paghi con la tua chiave, non i crediti di Filo, e sotto il campo c\'è scritto che 0 o vuoto vuol dire nessun limite. Se scegli un modello che i crediti non pagano, nelle Opzioni e in chat lo vedi subito.', segnalazione: [591, 830] },
+        { testo: 'L\'Aiuto vede l\'immagine che alleghi a una domanda anche dopo «Valuta», e sa da quando hai davanti la pagina anche se il sito cambia l\'indirizzo mentre la usi o se ci torni con Indietro.', segnalazione: [826, 1449, 1098] },
         { testo: 'La conferma di «Salva per dopo» si vede anche sopra un video a schermo intero, e premendo il tasto più volte di fila metti da parte una scheda dopo l\'altra. Sulle pagine di Filo, dove non c\'è niente da salvare, il tasto te lo dice, e «Apri la lista ›» si legge giusto anche sui PDF.', segnalazione: [1283, 839] },
         { testo: 'Gli avvisi in basso a destra, come «Scaricato: …», stanno sopra la riga per scrivere della home e lasciano libero il menu del tasto destro. Nello spazio attorno a loro i tasti laterali del mouse non cliccano più la pagina sotto, e se ne vanno alla loro ora anche quando compaiono sotto il puntatore fermo.', segnalazione: 1288 },
         { testo: 'I conti in chat escono leggibili e capiscono i numeri scritti all\'italiana e le percentuali; i cambi del giorno valgono anche nell\'Editor e nell\'Aiuto, e se non sono aggiornati Filo lo dice accanto alla conversione.', segnalazione: [1260, 724] },
