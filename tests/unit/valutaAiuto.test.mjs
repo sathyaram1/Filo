@@ -47,14 +47,14 @@ test('un testo fino al tetto arriva intero; oltre, la busta dice che il resto ma
 
 test('le istruzioni di «Valuta» e la memoria entrano solo nelle conversazioni partite da «Valuta»', () => {
   const base = { url: 'https://example.com', title: 'Posta' };
-  assert.ok(!C.PROMPTS.help(base).includes('# Valutare il testo di un campo'));
-  const conMemoria = C.PROMPTS.help({ ...base, valuta: { profilo: 'Scrive ai clienti tedeschi.' } });
+  assert.ok(!C.PROMPTS.helpSistema(base).includes('# Valutare il testo di un campo'));
+  const conMemoria = C.PROMPTS.helpSistema({ ...base, valuta: { profilo: 'Scrive ai clienti tedeschi.' } });
   assert.ok(conMemoria.includes('# Valutare il testo di un campo'));
   assert.ok(conMemoria.includes('"correzioni"'));
   assert.ok(conMemoria.includes('Scrive ai clienti tedeschi.'));
-  assert.ok(conMemoria.indexOf('# Valutare il testo di un campo') < conMemoria.indexOf('# Contesto della pagina'),
-    'la parte di «Valuta» sta prima del contesto della pagina, che cambia a ogni passo');
-  const senzaMemoria = C.PROMPTS.help({ ...base, valuta: {} });
+  // Il contesto della pagina cambia a ogni passo: sta nel messaggio del passo, non accanto a «Valuta» (#1098).
+  assert.ok(!conMemoria.includes('# Contesto della pagina'), 'il contesto del passo è finito nel messaggio di sistema');
+  const senzaMemoria = C.PROMPTS.helpSistema({ ...base, valuta: {} });
   assert.ok(senzaMemoria.includes('# Valutare il testo di un campo'));
   assert.ok(!senzaMemoria.includes('Quello che Filo sa dell\'utente'));
 });
