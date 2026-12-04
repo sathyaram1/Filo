@@ -231,10 +231,12 @@ async function riapriUltima(tm) {
   if (typeof tm.ciSonoChiuse === 'function' && !(await tm.ciSonoChiuse())) {
     return { executed: false, kept: true, output: { riaperta: false, nessuna: true, error: 'nessuna scheda chiusa da riaprire' } };
   }
-  const id = await tm.riapriChiusa();
+  // Chiuse insieme con un gesto solo tornano insieme (#2376): `insieme` dice quante, la davanti è nel titolo.
+  const { id, ids } = await tm.riapriChiuse();
   const tab = id ? tm.tabs.find((t) => t.id === id) : null;
   if (!tab) return { executed: false, kept: true, output: { riaperta: false } };
-  return { executed: true, kept: true, output: { riaperta: true, ultima: true, titolo: (await nomeDellaScheda())(tab), url: tab.url || '' } };
+  const insieme = ids.length > 1 ? { insieme: ids.length } : {};
+  return { executed: true, kept: true, output: { riaperta: true, ultima: true, titolo: (await nomeDellaScheda())(tab), url: tab.url || '', ...insieme } };
 }
 
 // «Salvala per dopo» (#2371): la stessa strada di Alt+S, sulla scheda col numero o su quella web davanti.
