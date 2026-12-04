@@ -410,12 +410,14 @@ async function schedeNumerate(win, schedeViste) {
   try { return (await FiloState.listTabs({ windowId: win?.id ?? null, barra: true })).map((t) => t.id); } catch (_) { return []; }
 }
 
-// La scheda che MOSTRA_SCHEDA porta davanti: col numero, o `verso` dopo/prima di quella davanti come Ctrl+Tab (#2371).
+// La scheda che MOSTRA_SCHEDA porta davanti: col numero, `verso` dopo/prima di quella davanti nella barra (#2371), o
+// «recente», quella usata subito prima, come un colpo di Ctrl+Tab (#2376).
 async function schedaDaMostrare(tm, action, schedeViste) {
   const verso = String(action.verso ?? '').trim().toLowerCase();
-  if (!(verso === 'dopo' || verso === 'prima') || action.scheda != null) return schedaPerNumero(tm, action, schedeViste);
+  if (!['dopo', 'prima', 'recente'].includes(verso) || action.scheda != null) return schedaPerNumero(tm, action, schedeViste);
   const tabs = Array.isArray(tm.tabs) ? tm.tabs : [];
   if (tabs.length < 2) return { errore: 'c\'è una scheda sola: non ce n\'è un\'altra su cui passare' };
+  if (verso === 'recente') return { tab: require('../tabs/schedeRecenti').perUso(tabs, tm.activeId)[1] };
   const i = globalThis.SN_TASTI.schedaNelVerso(verso, tabs.findIndex((t) => t.id === tm.activeId), tabs.length);
   return tabs[i] ? { tab: tabs[i] } : null;
 }
