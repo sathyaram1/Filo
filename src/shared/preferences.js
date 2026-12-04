@@ -758,10 +758,10 @@
       costo: 1,
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase();
-        let n;
-        if (/\d/.test(s)) {
-          n = parseItalianNumber(s);
-          if (/min/.test(s)) n *= 60;
+        let n = durataDetta(s, 's');
+        if (n && n.rifiuto) return n;
+        if (n != null) {
+          // Una quantità decide sempre.
         } else if (/(proporzion|automatic|predefinit|di serie|default|come gli altri|normale|null)/.test(s) || s === '') {
           return { partial: { notifications: { [k]: null } }, label: `${etichetta} → in proporzione agli avvisi` };
         } else if (/\bnon\s+rest/.test(s)) return null;
