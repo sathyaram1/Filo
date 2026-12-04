@@ -194,10 +194,8 @@ test('toccato con contentWindow: il primo tasto destro appena il riquadro ha fin
     const page = await openTab(s.url('/'));
     await riquadroPronto(page);
     const fl = page.frameLocator('#embed');
-    const t0 = Date.now();
     await fl.locator('#inner-text').click({ button: 'right' });
     await expect(menuDi(fl).locator('.sn-menu').first()).toBeVisible({ timeout: 3000 });
-    console.log('menu dopo', Date.now() - t0, 'ms');
   } finally { await s.chiudi(); }
 });
 
