@@ -5124,6 +5124,8 @@ class TabManager {
     // Dopo un riavvio la scheda è ancora quella aperta allora: l'Aiuto risponde a «quando l'ho aperta?» (#826).
     const aperte = kept.map((t) => t.openedAt || null);
     const pagine = kept.map((t) => t.paginaDal || null);
+    // Una pagina ritrovata nella cronologia senza la sua ora resta senza ora anche dopo (#826.1).
+    const ignote = kept.map((t) => (t.paginaIgnota ? true : null));
     // L'ultima volta che l'utente l'ha toccata: alla riapertura la pulizia vede l'inattività vera (#1618). Al minuto,
     // così i gesti non riscrivono la sessione a ogni aggiornamento della barra (#1089).
     const usate = kept.map((t) => (t.lastInteractionAt > 0 ? new Date(Math.floor(t.lastInteractionAt / 60_000) * 60_000).toISOString() : null));
