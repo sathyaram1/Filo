@@ -1103,6 +1103,20 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     nascostiDellaChat = nascostiDi(filo);
     return true;
   };
+  // Il punto per cui passa ogni testo di risposta che resta in chat o va in archivio: finita, fermata, fallita (#868.6,
+  // #868.13). I collegamenti che il modello non avrebbe aperto senza un OK lo chiedono al clic; senza giudizio, tutti (#1505).
+  const giudicaCollegamenti = async (testo, fontiDelTesto = []) => {
+    try {
+      const linkDaConfermare = await linkCheChiedonoOk(testo, {
+        sender, contesto: azioniViste, provenienza, fontiLette, parole: paroleUtente, domanda: domandaDiAdesso, richiesta,
+        indirizzi: [...renderedActions.flatMap((a) => (a ? [a.url, a.percorso, a.path, a.link, a.href] : [])), ...fontiDelTesto.map((f) => f && f.url)],
+      });
+      return linkDaConfermare.length ? { linkDaConfermare } : {};
+    } catch (e) {
+      console.warn('[Filo] collegamenti della risposta non controllati', e?.message || e);
+      return { senzaVerdetto: true };
+    }
+  };
   // Turno finito prima del suo ultimo giro (fermato, o un guasto): nell'archivio restano le azioni successe davvero e la
   // parte di risposta già scritta coi bottoni, come nella bolla. Riaperta, la chat racconta lo stesso.
   const archiviaGiaFatto = async () => {
