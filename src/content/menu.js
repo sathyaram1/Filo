@@ -16,22 +16,13 @@
     else el.textContent = value;
   }
 
-  // In fullscreen HTML5 il browser disegna solo l'elemento a tutto schermo e i suoi
-  // discendenti: un menu appeso a <html> resterebbe nascosto dietro al video.
+  // Dove montarsi lo dice SN_FILO_UI.ospite(), la regola degli avvisi. Sopra un <video> a schermo intero il menu nello
+  // strato alto si vedrebbe senza rispondere: resta dentro il video, com'era (difetto a parte, #1719 r8).
   function menuHost() {
-    if (document.fullscreenElement) return document.fullscreenElement;
-    const d = dialogoModale();
-    return (d && strato(d)) || document.documentElement;
-  }
-
-  // Una finestra modale del sito (<dialog> aperta con showModal) sta nello strato più alto e rende inerte tutto il
-  // resto: il menu va dentro di lei, in un nostro strato più alto ancora (popover), o resta sotto e non risponde.
-  function dialogoModale() {
-    let modali = [];
-    try { modali = [...document.querySelectorAll('dialog[open]')].filter((d) => d.matches(':modal')); } catch (_) {}
-    if (!modali.length) return null;
-    const attivo = document.activeElement;
-    return modali.find((d) => d.contains(attivo)) || modali[modali.length - 1];
+    const o = global.SN_FILO_UI?.ospite?.();
+    if (!o) return document.fullscreenElement || document.documentElement;
+    if (o.inerte) return o.pieno;
+    return (o.strato && strato(o.dentro)) || o.dentro;
   }
   let stratoEl = null;
   function strato(dialogo) {

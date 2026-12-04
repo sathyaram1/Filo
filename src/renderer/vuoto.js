@@ -45,7 +45,11 @@
     }
     // Un gesto partito dal vuoto resta della pagina fino al rilascio (trascinare la barra di scorrimento,
     // selezionare del testo), anche se passa sopra quello che la vista disegna.
+    // I tasti laterali (indietro, avanti) non sono un clic: rigirati diventavano un clic sinistro sulla pagina sotto
+    // (#1288). La navigazione la fa la finestra col suo comando di sistema, come sopra la pagina.
+    const laterale = (e) => !(e.button in TASTO);
     document.addEventListener('mousedown', (e) => {
+      if (laterale(e)) { e.preventDefault(); return; }
       // Nessun altro tasto premuto: è un gesto nuovo, anche se il rilascio del precedente si è perso.
       if (e.buttons === BIT[e.button]) gestoDellaPagina = false;
       if (!gestoDellaPagina && proprio(e, 'giu')) return;
@@ -54,6 +58,7 @@
       manda('mouseDown', e, { tasto: TASTO[e.button] || 'left', clic: e.detail });
     }, true);
     document.addEventListener('mouseup', (e) => {
+      if (laterale(e)) { e.preventDefault(); return; }
       if (!gestoDellaPagina) return;
       if (!e.buttons) gestoDellaPagina = false;
       e.preventDefault();

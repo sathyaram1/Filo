@@ -160,13 +160,30 @@ function dispatchOra(command, window) {
   if (!active) return;
 
   if (command === 'save-for-later') {
-    // Una pagina filo:// non va salvata né chiusa: l'uscita è esplicita perché questo comando,
-    // a differenza degli altri, agisce comunque.
-    if (isInternalTab(active)) {
-      Strade.misura('aVuoto', command, 'pagina_interna', { incognito: !!win._filoIncognito });
+    // La scheda sta chiudendosi per un Alt+S di prima: questo tocca a quella dopo, in fila (#1283).
+    if (passate.has(active.id) || (rafficaInCoda.has(win) && salvataggiInCorso.has(active.id))) {
+      rafficaInCoda.set(win, (rafficaInCoda.get(win) || 0) + 1);
       return;
     }
-    return saveForLater(win, active).catch((e) => console.warn('[Filo] save-for-later failed', e));
+    // La scheda non ha ancora risposto al tasto di prima (in caricamento, bloccata: fino a ATTESA_RICEVUTA_MS): questo
+    // aspetta la risposta e poi vale come gli altri, invece di perdersi (#1719).
+    if (salvataggiInCorso.has(active.id)) {
+      tastiInAttesa.set(win, (tastiInAttesa.get(win) || 0) + 1);
+      return;
+    }
+    // Una pagina filo:// non va salvata né chiusa, come la sua voce del menu che lì non compare; il tasto non resta
+    // muto (#1283). La pagina d'errore non è interna: salva il sito che non si è caricato.
+    if (isInternalTab(active)) {
+      Strade.misura('aVuoto', command, 'pagina_interna', { incognito: !!win._filoIncognito });
+      try {
+        win.webContents.send('shell:toast', {
+          text: globalThis.SN_I18N.t('toast_save_internal'),
+          opts: { durationSec: 4, unica: 'salva-pagina-interna', tipo: 'salva_pagina_interna' },
+        });
+      } catch (_) {}
+      return;
+    }
+    return saveForLater(win, active, { raffica: true }).catch((e) => console.warn('[Filo] save-for-later failed', e));
   }
   // Sotto l'avviso del sito pericoloso un pannello della pagina non si vedrebbe: l'Aiuto lì è la domanda a Filo (#813.5).
   const tm = win._filoTabs;
@@ -215,26 +232,71 @@ function consegnaConRicevuta(tab, command, attesaMs = ATTESA_RICEVUTA_MS, contex
   });
 }
 
-// La ricevuta vale solo dalla scheda a cui era stata consegnata.
-function riceviRicevuta(ricevuta, tabId, presa) {
+// La ricevuta vale solo dalla scheda a cui era stata consegnata. `avanti`: la pagina si chiude da sé e lascia al main la
+// scheda dopo (Alt+S a raffica, #1283).
+const AVANTI = 'avanti';
+function riceviRicevuta(ricevuta, tabId, presa, avanti = false) {
   const attesa = ricevuteInAttesa.get(ricevuta);
   if (!attesa || attesa.tabId !== tabId) return false;
-  attesa.chiudi(!!presa);
+  attesa.chiudi(presa ? (avanti ? AVANTI : true) : false);
   return true;
 }
 
 // Un secondo Alt+S sulla scheda che aspetta ancora la pagina o il ripiego non avvia un altro salvataggio con la sua conferma.
 const salvataggiInCorso = new Set();
 
+// Le schede che passano avanti, finché si chiudono, e gli Alt+S arrivati intanto per finestra.
+const passate = new Set();
+const rafficaInCoda = new WeakMap();
+// Gli Alt+S arrivati mentre la scheda non aveva ancora risposto al primo, per finestra.
+const tastiInAttesa = new WeakMap();
+
+// La scheda che passa avanti si chiude da sé; il tasto vale per quella che resta davanti solo dopo.
+async function quandoChiusa(win, tab, entroMs = 5000) {
+  const fine = Date.now() + entroMs;
+  while (Date.now() < fine) {
+    const tm = win && !(win.isDestroyed && win.isDestroyed()) ? win._filoTabs : null;
+    if (!tm) return false;
+    if (!tm.tabs.some((t) => t.id === tab.id)) return true;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return false;
+}
+
 // Torna true a salvataggio fatto (anche dalla pagina), false se ne era già in corso uno. La chat (#2371) non aspetta la
 // conferma sulla scheda davanti: la risposta arriva subito e la conferma compare lo stesso.
-async function saveForLater(win, tab, { attendiConferma = true } = {}) {
+// `raffica`: solo il tasto. Un secondo Alt+S sulla scheda in conferma la chiude e salva la seguente (#1283); la chat che
+// nomina una scheda non deve salvarne un'altra.
+async function saveForLater(win, tab, { attendiConferma = true, raffica = false } = {}) {
   if (salvataggiInCorso.has(tab.id)) return false;
   salvataggiInCorso.add(tab.id);
   let entry = null;
-  try { entry = await salvaPerDopo(win, tab); } finally { salvataggiInCorso.delete(tab.id); }
+  try { entry = await salvaPerDopo(win, tab, { raffica }); } finally { salvataggiInCorso.delete(tab.id); }
+  const attesi = tastiInAttesa.get(win) || 0;
+  tastiInAttesa.delete(win);
+  if (entry === AVANTI) {
+    // La coda esiste finché la catena gira: chi arriva intanto ci si mette, e la catena lo consuma.
+    const capo = !rafficaInCoda.has(win);
+    if (capo) rafficaInCoda.set(win, 0);
+    rafficaInCoda.set(win, rafficaInCoda.get(win) + attesi);
+    passate.add(tab.id);
+    let chiusa = false;
+    try { chiusa = await quandoChiusa(win, tab); } finally { passate.delete(tab.id); }
+    if (chiusa) await dispatchOra('save-for-later', win);
+    if (!capo) return true;
+    // Gli Alt+S arrivati mentre si chiudeva: uno per volta, ognuno sulla scheda davanti in quel momento.
+    while (chiusa && (rafficaInCoda.get(win) || 0) > 0) {
+      rafficaInCoda.set(win, rafficaInCoda.get(win) - 1);
+      await dispatchOra('save-for-later', win);
+    }
+    rafficaInCoda.delete(win);
+    return true;
+  }
   if (entry && attendiConferma) await confermaSullaSchedaDavanti(win, entry);
   else if (entry) confermaSullaSchedaDavanti(win, entry).catch(() => {});
+  // Gli Alt+S arrivati prima della risposta, uno per volta sulla scheda davanti: la prima, se ha preso il tasto, è in
+  // conferma e passa avanti come in ogni raffica.
+  for (let i = 0; i < attesi; i += 1) await dispatchOra('save-for-later', win);
   return true;
 }
 
@@ -243,7 +305,7 @@ function comeLaFinestra(win, lavoro) {
   return win && win._filoIncognito ? require('./shim/storage').runIncognito(lavoro) : lavoro();
 }
 
-async function salvaPerDopo(win, tab) {
+async function salvaPerDopo(win, tab, { raffica = false } = {}) {
   const { handleMessage } = require('./services/handlers');
   const { dallaScheda } = require('./services/miniature');
   const { MSG } = globalThis.SN_MSG;
@@ -252,7 +314,9 @@ async function salvaPerDopo(win, tab) {
   const title = tab.title;
   // L'icona già scaricata con la sessione della scheda (proxy compreso): la voce ne tiene la copia (#1273).
   const favicon = tab.favicon || '';
-  if (await consegnaConRicevuta(tab, 'save-for-later')) return null;
+  const presa = await consegnaConRicevuta(tab, 'save-for-later', ATTESA_RICEVUTA_MS, raffica ? { raffica: true } : undefined);
+  if (presa === AVANTI) return AVANTI;
+  if (presa) return null;
   // Pagina che non l'ha presa (ancora in caricamento, bloccata): si salva comunque, prima della miniatura.
   const entry = await comeLaFinestra(win, async () => {
     const res = await handleMessage({ type: MSG.SAVE_PAGE, page: { url, title, favicon }, proxy: tab.proxy || null });

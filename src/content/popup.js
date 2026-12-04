@@ -171,6 +171,8 @@
   // Lo strato chiuso e i suoi fogli (tutti quelli degli strati), coi soli caratteri generici sui siti, li fa SN_FILO_UI.
   let fogliRiquadro = null;
   function riquadro(contenuto) {
+    riquadriAperti.add(contenuto);
+    segnalaZone();
     if (inPaginaDiFilo) return contenuto;
     const UI = global.SN_FILO_UI;
     const stile = 'all:initial!important;display:contents!important;';
@@ -1252,6 +1254,54 @@
     return tempiPila;
   }
 
+  // Schermo intero e finestre modali del sito lasciano disegnare e cliccare solo il loro contenuto: la pila va dove
+  // dice SN_FILO_UI.ospite(), la regola del menu, o la conferma di «Salva per dopo» scade dietro (#1283, #1719).
+  function ospite() {
+    return global.SN_FILO_UI?.ospite?.() || { dentro: document.documentElement, strato: false, inerte: false };
+  }
+  // Sopra un <video> o un riquadro a schermo intero lo strato alto si vede ma non riceve clic (#1719). Un avviso che deve
+  // rispondere e precede la chiusura della scheda (la conferma di «Salva per dopo») porta la pila in una nostra finestra
+  // modale, l'unica che lì il browser lascia cliccare; senza di lui la finestra si chiude e il video torna a rispondere.
+  let modaleEl = null;
+  function chiudiModale() {
+    try { if (modaleEl && modaleEl.open) modaleEl.close(); } catch (_) {}
+  }
+  function nellaModale(host) {
+    if (!modaleEl) {
+      modaleEl = document.createElement('dialog');
+      modaleEl.className = 'sn-toasts-modale';
+      global.SN_FILO_UI?.mark(modaleEl);
+      // Esc resta a chi esce dallo schermo intero: la finestra si chiude con l'ultimo avviso che la vuole.
+      modaleEl.addEventListener('cancel', (e) => e.preventDefault());
+    }
+    if (modaleEl.parentNode !== document.documentElement) document.documentElement.appendChild(modaleEl);
+    if (host.parentNode !== modaleEl) modaleEl.appendChild(host);
+    try {
+      if (host.matches(':popover-open')) host.hidePopover();
+      host.removeAttribute('popover');
+      if (!modaleEl.open) modaleEl.showModal();
+    } catch (_) {}
+  }
+  function sopraLoSchermoIntero(host) {
+    const { dentro, strato, inerte } = ospite();
+    host.classList.toggle('sn-toasts-sopra-lettore', !!inerte);
+    if (inerte && host.querySelector('[data-sn-modale]:not([data-sn-closing])')) { nellaModale(host); return; }
+    chiudiModale();
+    if (host.parentNode !== dentro) dentro.appendChild(host);
+    try {
+      if (strato) {
+        if (!host.hasAttribute('popover')) host.setAttribute('popover', 'manual');
+        if (!host.matches(':popover-open')) host.showPopover();
+      } else if (host.hasAttribute('popover')) {
+        if (host.matches(':popover-open')) host.hidePopover();
+        host.removeAttribute('popover');
+      }
+    } catch (_) {}
+  }
+  document.addEventListener('fullscreenchange', () => {
+    if (toastHostEl && toastHostEl.isConnected) sopraLoSchermoIntero(toastHostEl);
+  });
+
   function toastHost() {
     // `isConnected`: se la pagina rifà il DOM (SPA che rimpiazza il body) il
     // vecchio contenitore resta orfano e gli avvisi successivi sparirebbero.
@@ -1261,8 +1311,8 @@
       toastHostEl.classList.toggle('sn-toasts-sotto-menu', pilaSottoMenu);
       toastHostEl.classList.toggle('sn-toasts-accanto-aiuto', pilaAccantoAiuto);
       global.SN_FILO_UI?.mark(toastHostEl);
-      document.documentElement.appendChild(toastHostEl);
     }
+    sopraLoSchermoIntero(toastHostEl);
     return toastHostEl;
   }
 
@@ -1272,6 +1322,59 @@
   function sottoIlMenu(on) {
     pilaSottoMenu = !!on;
     if (toastHostEl) toastHostEl.classList.toggle('sn-toasts-sotto-menu', pilaSottoMenu);
+    segnalaZone();
+  }
+
+  // La pila della barra sopra la pagina (#1288) non copre quello di Filo dove l'utente sta agendo: menu e riquadri le
+  // stanno sopra («copre»: lì la pila si nasconde e aspetta), la riga per scrivere la spinge in su («spinge»). Le zone
+  // le manda il documento principale al main (src/main/avvisiSopraPagina.js), che sposta la vista.
+  const riquadriAperti = new Set();
+  let ultimeZone = '[]';
+  let seguiFino = 0;
+  let giroZone = 0;
+  function zoneDiFilo() {
+    const out = [];
+    const aggiungi = (el, modo) => {
+      if (!el || !el.isConnected) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1 || r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) return;
+      out.push({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), modo });
+    };
+    // L'attributo vale solo sulle pagine di Filo, e il menu è quello che Filo ha marcato: un sito che se li scrive
+    // nasconderebbe gli avvisi di Filo.
+    if (inPaginaDiFilo) for (const el of document.querySelectorAll('[data-filo-sopra-avvisi]')) aggiungi(el, el.dataset.filoSopraAvvisi === 'spinge' ? 'spinge' : 'copre');
+    if (pilaSottoMenu) for (const el of global.SN_FILO_UI?.aperti?.() || []) if (el.classList && el.classList.contains('sn-menu')) aggiungi(el, 'copre');
+    for (const el of riquadriAperti) { if (!el.isConnected) riquadriAperti.delete(el); else aggiungi(el, 'copre'); }
+    return out;
+  }
+  // Menu e riquadri si posano e si spostano per qualche frame dopo l'apertura: le zone si seguono per mezzo secondo.
+  function segnalaZone() {
+    if (window.top !== window) return;
+    seguiFino = Date.now() + 500;
+    if (giroZone) return;
+    const giro = () => {
+      giroZone = 0;
+      const zone = zoneDiFilo();
+      const firma = JSON.stringify(zone);
+      if (firma !== ultimeZone) {
+        ultimeZone = firma;
+        try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.AVVISI_ZONE, zone })).catch(() => {}); } catch (_) {}
+      }
+      if (Date.now() < seguiFino) giroZone = requestAnimationFrame(giro);
+    };
+    giroZone = requestAnimationFrame(giro);
+  }
+  if (window.top === window) {
+    window.addEventListener('resize', segnalaZone);
+    document.addEventListener('pointerup', segnalaZone, true);
+    document.addEventListener('DOMContentLoaded', segnalaZone);
+    // Menu e riquadri si appendono a <html>: chiuderli li toglie da lì.
+    try { new MutationObserver(segnalaZone).observe(document.documentElement, { childList: true }); } catch (_) {}
+    try {
+      const ro = new ResizeObserver(segnalaZone);
+      const osserva = () => { for (const el of document.querySelectorAll('[data-filo-sopra-avvisi]')) ro.observe(el); segnalaZone(); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', osserva); else osserva();
+    } catch (_) {}
   }
 
   // Su un sito l'Aiuto sta nello strato sopra la scheda (#1509.3) e la regola di sidebar.css non lo vede: è lui a dire
@@ -1323,7 +1426,9 @@
     global.SN_AVVISI.chiudibile(el, opts.chiudi || (() => unmountToast(el)), opts.azioni);
     aggiungiX(el);
     tempi().segui(el);
-    toastHost().appendChild(el);
+    const host = toastHost();
+    host.appendChild(el);
+    if (el.dataset.snModale) sopraLoSchermoIntero(host);
     tempi().ripulisci();
     enforceToastCap();
     syncToastOverflow();
@@ -1358,6 +1463,7 @@
   function unmountToast(el) {
     try { el?.remove(); } catch (_) {}
     if (el) tempi().lascia(el);
+    if (el && el.dataset.snModale && toastHostEl) sopraLoSchermoIntero(toastHostEl);
     syncToastOverflow();
   }
 

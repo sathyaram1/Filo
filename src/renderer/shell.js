@@ -1832,7 +1832,8 @@
       if (api.avvisi.onSopra) {
         api.avvisi.onSopra((dati) => {
           sopraOra = !!(dati && dati.sopra);
-          tempi.ferma(sopraOra);
+          // Nascosta sotto un menu o un riquadro di Filo (#1288) la pila aspetta, ma nessuno l'ha letta.
+          tempi.ferma(sopraOra || !!(dati && dati.nascosta));
           if (sopraOra) for (const c of vive()) if (c.dataset.attesa !== '1') c._letta = true;
         });
       }

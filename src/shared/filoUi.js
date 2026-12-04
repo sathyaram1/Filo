@@ -297,6 +297,28 @@
       return el;
     },
   };
+  // Dove Filo monta i suoi pezzi sulla pagina, una regola per menu e avvisi (#1283, #1719): il browser rende inerte tutto
+  // fuori dalla finestra modale del sito o, senza, fuori dall'elemento a schermo intero. `strato`: serve lo strato alto
+  // (popover) per stare sopra; `inerte`: un <video> o un riquadro a tutto schermo non tengono figli, e lì si vede senza clic.
+  const SENZA_FIGLI = /^(VIDEO|AUDIO|IFRAME|CANVAS|IMG|EMBED|OBJECT)$/;
+  function dialogoModale() {
+    let modali = [];
+    // La nostra (la pila sopra un video a schermo intero) non è del sito: dentro di lei non si monta altro.
+    try { modali = [...document.querySelectorAll('dialog[open]')].filter((d) => d.matches(':modal') && !is(d)); } catch (_) {}
+    if (!modali.length) return null;
+    const attivo = document.activeElement;
+    return modali.find((d) => d.contains(attivo)) || modali[modali.length - 1];
+  }
+  function ospite() {
+    const radice = document.documentElement;
+    const d = dialogoModale();
+    if (d) return { dentro: d, strato: true, inerte: false };
+    const pieno = document.fullscreenElement;
+    if (!pieno) return { dentro: radice, strato: false, inerte: false };
+    if (!SENZA_FIGLI.test(pieno.tagName)) return { dentro: pieno, strato: false, inerte: false };
+    return { dentro: radice, strato: true, inerte: true, pieno };
+  }
+
   function trovaTutti(sel) {
     const out = [];
     try {
@@ -311,6 +333,6 @@
 
   global.SN_FILO_UI = {
     ATTR, SELECTOR, RIQUADRO, mark, is, inside, aperti, onMark, soloGestiVeri, gestoVero, nostro, veroONostro,
-    ombra, ombraDi, paginaDiFilo, FOGLI_DEGLI_STRATI, fogliChiusi, carattereScelto, stratoChiuso, bersaglio, tastoNelRiquadro, chiaveDiBozza, nelloStrato, _test,
+    ombra, ombraDi, paginaDiFilo, FOGLI_DEGLI_STRATI, fogliChiusi, carattereScelto, stratoChiuso, bersaglio, tastoNelRiquadro, chiaveDiBozza, nelloStrato, ospite, _test,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

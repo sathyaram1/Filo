@@ -152,6 +152,13 @@ async function filoHandler(request) {
       headers.set('Content-Security-Policy', FILO_PAGE_CSP);
       return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }
+    // Gli stili di Filo li carica anche una pagina web che non dichiara la codifica: senza charset il browser li legge
+    // con quella della pagina e «›» diventa «â€º» (#839.4).
+    if (/^(text\/|application\/(javascript|json))/i.test(ct) && !/charset=/i.test(ct)) {
+      const headers = new Headers(res.headers);
+      headers.set('Content-Type', `${ct}; charset=utf-8`);
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+    }
     return res;
   } catch (err) {
     return new Response('Filo protocol error: ' + (err.message || err), { status: 500 });

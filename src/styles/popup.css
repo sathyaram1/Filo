@@ -391,6 +391,13 @@
   /* Di base trasparente ai click: la pagina sotto resta usabile. */
   pointer-events: none;
 }
+/* Sopra un <video> a schermo intero o in una finestra modale del sito la pila è un popover: si tolgono le regole del
+   browser per i popover. Sul video sale sopra la barra dei comandi del lettore, che le starebbe sopra. */
+.sn-toasts[popover] { top: auto; left: auto; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; width: auto; height: auto; }
+.sn-toasts.sn-toasts-sopra-lettore { bottom: 88px; }
+/* La finestra modale che porta la pila sopra un video a schermo intero: invisibile, solo il suo contenuto si vede. */
+.sn-toasts-modale { position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; pointer-events: none; }
+.sn-toasts-modale::backdrop { background: transparent; }
 /* Con `pointer-events: none` la scrollbar non si potrebbe afferrare: li
    riattiviamo solo quando lo stack scorre davvero. */
 .sn-toasts.scrolling { pointer-events: auto; padding-right: 4px; }
@@ -448,7 +455,7 @@
   cursor: pointer;
   transition: background calc(120ms * var(--sn-motion, 1)) ease, color calc(120ms * var(--sn-motion, 1)) ease;
 }
-.sn-toast-x::before { content: '×'; font-size: 16px; line-height: 1; }
+.sn-toast-x::before { content: '\D7'; font-size: 16px; line-height: 1; }
 .sn-toast-x:hover,
 .sn-toast-x:focus-visible { background: rgba(var(--sn-accent-rgb), 0.35); color: var(--sn-fg); }
 .sn-toast > .sn-toast-x { position: absolute; top: 7px; right: 7px; }
@@ -492,7 +499,7 @@
   direction: rtl;
   text-align: left;
 }
-.sn-dictate-pill-live::before { content: '·'; margin-right: 6px; opacity: 0.6; }
+.sn-dictate-pill-live::before { content: '\B7'; margin-right: 6px; opacity: 0.6; }
 @keyframes sn-dictate-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
   50%      { opacity: 0.35; transform: scale(0.85); }
@@ -530,7 +537,7 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.sn-save-confirm-cta::after { content: ' ›'; }
+.sn-save-confirm-cta::after { content: ' \203A'; }
 
 .sn-popup-body {
   scrollbar-width: thin;

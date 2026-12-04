@@ -193,9 +193,10 @@
     return { ok: voce.fatta, riga: voce.aiuto(r) };
   }
 
-  // Come Alt+S: le pagine di Filo non si mettono da parte, tranne quella d'errore, che salva il sito non caricato.
+  // La regola sta in Actions.paginaSalvabile, la stessa di menu, barra e Alt+S.
   function paginaDaSalvare() {
-    try { return location.protocol !== 'filo:' || location.href.startsWith('filo://error/'); } catch (_) { return false; }
+    const A = global.SN_ACTIONS;
+    return !!(A && typeof A.paginaSalvabile === 'function' && A.paginaSalvabile());
   }
 
   // Testo bersaglio: quello fornito dall'agente, altrimenti la selezione corrente.

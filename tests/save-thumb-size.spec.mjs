@@ -99,11 +99,7 @@ test('Alt+S fa quello che fa la barra laterale: conferma cliccabile, miniatura p
   await expect(pill).toBeVisible({ timeout: 5000 });
   await expect(page.locator('.sn-save-confirm-cta')).toHaveCount(1);
   try { await page.screenshot({ path: 'tests/.shots/save-839-alts-conferma.png' }); } catch (_) {}
-
-  // Un secondo Alt+S mentre la conferma è su non ne apre un'altra.
-  await dispatchAltS(app);
-  await page.waitForTimeout(400);
-  await expect(pill).toHaveCount(1);
+  // Un secondo Alt+S mentre la conferma è su passa alla scheda dopo (#1283): lo prova salva-per-dopo-schede.spec.mjs.
 
   const m = await attendiMiniatura(app, url);
   controllaPiccola(m, 'Alt+S');
@@ -405,8 +401,9 @@ test('Alt+S su una pagina che non si carica salva l\'indirizzo del sito, non que
   expect(salvate).toEqual([{ url, favicon: '' }]);
 });
 
-// Per tre secondi e mezzo una pagina che non risponde non mostra niente: chi preme di nuovo Alt+S non deve avere due conferme.
-test('un secondo Alt+S su una pagina che non risponde non fa un secondo salvataggio con la sua conferma', async ({ app, openTab, testServer }) => {
+// Per tre secondi e mezzo una pagina che non risponde non mostra niente: chi preme di nuovo Alt+S non la salva due volte.
+// Il secondo tasto vale come in ogni raffica (#1283, #1719): aspetta la risposta e salva la scheda che resta davanti.
+test('un secondo Alt+S su una pagina che non risponde non la salva due volte: vale per la scheda dopo', async ({ app, openTab, testServer }) => {
   const davanti = await testServer.openReady(openTab, PAGINA_RICCA('Resto davanti'), { pubblico: true });
   const url = testServer.html(PAGINA_RICCA('Bloccata due volte'));
   const page = await openTab(url);
@@ -418,7 +415,9 @@ test('un secondo Alt+S su una pagina che non risponde non fa un secondo salvatag
   await dispatchAltS(app);
 
   await expect(davanti.locator('.sn-save-confirm').first()).toBeVisible({ timeout: 12000 });
-  await davanti.waitForTimeout(2500);
-  expect(await davanti.locator('.sn-save-confirm').count(), 'una conferma per una pagina salvata').toBe(1);
-  expect(await app.evaluate(async (_e, u) => (await globalThis.SN_SAVED_PAGES.list()).filter((p) => p.url === u).length, url)).toBe(1);
+  const quante = (u) => app.evaluate(async (_e, x) => (await globalThis.SN_SAVED_PAGES.list()).filter((p) => p.url === x).length, u);
+  await expect.poll(() => quante(davanti.url()), { timeout: 8000, message: 'il secondo Alt+S si è perso' }).toBe(1);
+  await davanti.waitForTimeout(1000);
+  expect(await quante(url), 'la pagina che non rispondeva salvata una volta sola').toBe(1);
+  expect(await quante(davanti.url())).toBe(1);
 });

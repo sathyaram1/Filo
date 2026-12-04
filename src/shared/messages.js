@@ -1153,6 +1153,9 @@
     AVVISI_COLONNA: 'avvisi_colonna',
     AVVISI_COLONNA_LEGGI: 'avvisi_colonna_leggi',
     AVVISI_COLONNA_AZIONE: 'avvisi_colonna_azione',
+    // #1288 — dal documento principale di una scheda: dove stanno menu, riquadri e riga per scrivere di Filo, che la
+    // pila della barra non deve coprire. { zone: [{ x, y, w, h, modo: 'copre' | 'spinge' }] } in px della pagina.
+    AVVISI_ZONE: 'avvisi_zone',
     // «Installa» sulla carta della versione nuova (#786): scarica, e si installa alla chiusura. {} → { ok } | { ok:false, error }
     FILO_INSTALLA_AGGIORNAMENTO: 'filo_installa_aggiornamento',
     // Le carte della home (#870), solo pagine filo://. La mossa è quella di SN_CARTE_HOME.applica: la pagina

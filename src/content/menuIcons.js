@@ -55,6 +55,8 @@
       colorPicker:   { id: 'colorPicker',   icon: I('colorPicker'), label: I18n.t('menu_color_picker'),      onClick: () => Actions.pickColor() },
       qrCode:        { id: 'qrCode',        icon: I('qrCode'),      label: I18n.t('menu_qr_code'),           onClick: () => Actions.showPageQrCode() },
     };
+    // Sulle pagine di Filo la voce non compare, come la barra la spegne: lì Alt+S avvisa e basta (#1283).
+    if (typeof Actions.paginaSalvabile === 'function' && !Actions.paginaSalvabile()) delete reg.saveForLater;
     for (const [id, voce] of Object.entries(reg)) contaIcona(id, voce);
     return reg;
   }

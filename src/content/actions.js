@@ -1239,17 +1239,42 @@
   let salvataggioInCorso = null;
   const confermeMostrate = new Set();
 
+  // Le pagine di Filo non si mettono da parte, tranne quella d'errore, che salva il sito non caricato (#1283): una
+  // regola per menu, barra, tasto e Aiuto.
+  function paginaSalvabile() {
+    try { return location.protocol !== 'filo:' || paginaDErrore(); } catch (_) { return false; }
+  }
+
   function savePage() {
+    if (!paginaSalvabile()) {
+      Popup.showToast(I18n.t('toast_save_internal'));
+      return Promise.resolve(null);
+    }
     if (!salvataggioInCorso) {
+      // Un salvataggio fallito non lascia acceso il «chiudi appena hai finito» di un Alt+S di raffica: il prossimo, riuscito,
+      // chiuderebbe la scheda senza conferma (#1719). La scheda non salvata resta aperta.
       salvataggioInCorso = salva().then((entry) => {
-        if (!entry) salvataggioInCorso = null;
+        if (!entry) { salvataggioInCorso = null; chiudiSubito = false; }
         return entry;
       }, () => {
         salvataggioInCorso = null;
+        chiudiSubito = false;
         return null;
       });
     }
     return salvataggioInCorso;
+  }
+
+  // Alt+S a raffica (#1283): un secondo tasto mentre questa scheda è salvata o la sta salvando la chiude subito, e il
+  // main salva quella che resta davanti. Torna false se qui non c'è un salvataggio da far passare.
+  let confermaPropria = null;
+  let chiudiSubito = false;
+  // La chiusura parte al giro dopo: prima deve uscire la risposta al main, che una scheda chiusa non manda più.
+  function passaAvanti() {
+    if (!salvataggioInCorso) return false;
+    if (confermaPropria) { const chiudi = confermaPropria; setTimeout(() => chiudi(false), 0); }
+    else chiudiSubito = true;
+    return true;
   }
 
   // La miniatura è della pagina: l'Aiuto aperto sopra non ci finisce dentro.
@@ -1297,6 +1322,12 @@
     } catch (_) { /* miniatura opzionale */ }
     rimetti();
 
+    if (chiudiSubito) {
+      chiudiSubito = false;
+      salvataggioInCorso = null;
+      chrome.runtime.sendMessage({ type: MSG.CLOSE_TAB, via: 'salva_per_dopo' }).catch(() => {});
+      return entry;
+    }
     // Conferma CLICCABILE: porta alla lista dove la pagina è finita (#252).
     showSaveConfirm(entry);
     return entry;
@@ -1319,10 +1350,26 @@
       confermeMostrate.add(conferma);
     }
 
+    const finish = (openList) => {
+      if (done) return;
+      done = true;
+      if (chiudiScheda) { salvataggioInCorso = null; confermaPropria = null; }
+      if (timer) { timer.annulla(); timer = null; }
+      pill.dataset.snClosing = '1';
+      pill.classList.remove('sn-save-confirm-visible');
+      setTimeout(() => { try { Popup.unmountToast(pill); } catch (_) {} }, self.SN_THEME_TOKENS?.motionMs(220) ?? 220);
+      if (openList && entry && entry.id) {
+        chrome.runtime.sendMessage({ type: MSG.OPEN_HOME, highlight: entry.id }).catch(() => {});
+      }
+      if (chiudiScheda) chrome.runtime.sendMessage({ type: MSG.CLOSE_TAB, via: 'salva_per_dopo' }).catch(() => {});
+    };
+
     const pill = document.createElement('div');
     pill.className = 'sn-save-confirm';
     pill.setAttribute('role', 'button');
     pill.tabIndex = 0;
+    // La scheda si chiude dopo: sopra un video a schermo intero la conferma può prendersi i clic della pagina (#1719).
+    if (chiudiScheda) pill.dataset.snModale = '1';
     const text = document.createElement('span');
     text.className = 'sn-save-confirm-text';
     text.textContent = I18n.t('toast_saved');
@@ -1339,25 +1386,11 @@
       azioni: [{ label: I18n.t('toast_saved_open'), fn: () => finish(true) }],
     });
     requestAnimationFrame(() => pill.classList.add('sn-save-confirm-visible'));
-
-    const finish = (openList) => {
-      if (done) return;
-      done = true;
-      if (chiudiScheda) salvataggioInCorso = null;
-      if (timer) { timer.annulla(); timer = null; }
-      pill.dataset.snClosing = '1';
-      pill.classList.remove('sn-save-confirm-visible');
-      setTimeout(() => { try { Popup.unmountToast(pill); } catch (_) {} }, self.SN_THEME_TOKENS?.motionMs(220) ?? 220);
-      if (openList && entry && entry.id) {
-        chrome.runtime.sendMessage({ type: MSG.OPEN_HOME, highlight: entry.id }).catch(() => {});
-      }
-      if (chiudiScheda) chrome.runtime.sendMessage({ type: MSG.CLOSE_TAB, via: 'salva_per_dopo' }).catch(() => {});
-    };
-
     pill.addEventListener('click', (e) => { if (gestoVero(e)) finish(true); });
     pill.addEventListener('keydown', (e) => {
       if ((e.key === 'Enter' || e.key === ' ') && gestoVero(e)) { e.preventDefault(); finish(true); }
     });
+    if (chiudiScheda) confermaPropria = finish;
     // Nella pila: col puntatore sopra aspetta, come gli altri avvisi (la scheda si chiude dopo).
     timer = Popup.tempoAvviso(AUTO_CLOSE_MS, () => finish(false), { deveScadere: true });
   }
@@ -2501,6 +2534,8 @@
     // salva / condividi / cerca / immagini
     buildSavePayload,
     savePage,
+    paginaSalvabile,
+    passaAvanti,
     showSaveConfirm,
     saveLink,
     isDownloadableLink,

@@ -477,6 +477,11 @@
     const w = Math.min(360, global.innerWidth * 0.8);
     const h = Math.max(44, Math.min(r.height, 120));
     const da = { x: global.innerWidth - 16 - w, y: global.innerHeight - 16 - h };
+    // La pila stava sopra la riga per scrivere, che la spinge in su (#1288): il volo parte da lì.
+    const riga = document.querySelector('[data-filo-sopra-avvisi="spinge"]');
+    const rr = riga && riga.getBoundingClientRect();
+    const respiro = global.SN_AVVISI?.MARGINE_SOPRA_RIGA;
+    if (Number.isFinite(respiro) && rr && rr.height && rr.right > da.x && rr.top < da.y + h) da.y = Math.max(0, rr.top - respiro - 16 - h);
     const copia = art.cloneNode(true);
     copia.removeAttribute('id');
     copia.classList.add('dash-carta-in-volo');
