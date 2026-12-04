@@ -1,16 +1,15 @@
 import { test } from './fixtures/electron.mjs';
 
-test('SONDA srcdoc', async ({ app, openTab, testServer }) => {
+test('SONDA ombra', async ({ openTab, testServer }) => {
+  const lento = testServer.html('<p>lento</p>').replace(/\/[^/]*$/, '/lento-che-non-esiste');
   const page = await testServer.openReady(openTab, '<!doctype html><body><p>x</p></body>');
-  const r = await page.evaluate(async () => {
+  const r = await page.evaluate(async (u) => {
+    const l = document.createElement('iframe'); l.src = u; document.body.append(l);
+    const h = document.createElement('div'); document.body.appendChild(h);
     const f = document.createElement('iframe');
-    f.srcdoc = '<p>scritto</p>';
-    await new Promise((ok) => { f.addEventListener('load', ok, { once: true }); document.body.appendChild(f); });
-    const leggi = async () => (await f.contentWindow.navigator.permissions.query({ name: 'camera' })).state;
-    const a = await leggi();
-    await new Promise((ok) => setTimeout(ok, 1500));
-    return [a, await leggi()];
-  });
-  console.log('LETTO', JSON.stringify(r));
-  console.log('MAIN', await app.evaluate(() => JSON.stringify([...(globalThis.__dbgOspitati || [])])));
+    h.attachShadow({ mode: 'closed' }).appendChild(f);
+    const w = window[window.length - 1];
+    return [window.length, w === f.contentWindow, String(w.MediaDevices.prototype.getUserMedia).slice(0, 60), w.MediaDevices.prototype.getUserMedia === MediaDevices.prototype.getUserMedia];
+  }, lento);
+  console.log('OMBRA', JSON.stringify(r));
 });
