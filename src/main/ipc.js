@@ -270,13 +270,20 @@ function registerIpcHandlers() {
     return require('./services/permessiPagine').chiediScrittura(wc);
   });
 
-  // #405 — l'utente sta interagendo con QUESTO frame (la pagina o uno dei suoi
-  // riquadri incorporati). Serve alle scorciatoie che lavorano sulla selezione:
-  // vanno consegnate a chi ha davvero il testo selezionato. Nessun dato nel
-  // messaggio: conta solo il mittente.
-  ipcMain.on('filo:frame-active', (event) => {
-    try { event.sender._filoActiveFrame = event.senderFrame || null; } catch (_) {}
-  });
+  // Il gesto vero dell'utente in un frame (la pagina o un suo riquadro): lì vanno le scorciatoie sulla selezione e l'Esc
+  // (#405), subito a ogni cambio (#775.3), e l'utente è al computer anche se lavora solo in un riquadro (#1618.1).
+  const gestoVeroNelFrame = (event, proprio) => {
+    const wc = event.sender;
+    if (proprio) { try { wc._filoActiveFrame = event.senderFrame || null; } catch (_) {} }
+    try {
+      for (const w of BrowserWindow.getAllWindows()) {
+        const tm = w._filoTabs;
+        const tab = tm && tm.tabs && tm.tabs.find((t) => t.view && t.view.webContents === wc);
+        if (tab) { tm.setTabActivity(tab.id, { lastInteractionAt: Date.now() }); return; }
+      }
+    } catch (_) {}
+  };
+  ipcMain.on('filo:rotella', (event) => { gestoVeroNelFrame(event, false); });
 
   // #810.8 — il testo che l'utente ha immesso in un elemento della pagina: lo manda il preload da eventi veri.
   ipcMain.on('filo:immesso-utente', (event, n, testo, desde) => {
