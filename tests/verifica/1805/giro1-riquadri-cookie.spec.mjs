@@ -78,11 +78,8 @@ test('un fidato scritto col sottodominio vale per tutto il suo sito, in Automati
   expect(r.live).toMatch(/^persist:/);
   expect(r.corriere).toMatch(/^persist:/);
   // In Automatico i riquadri del sito fidato tengono i loro cookie.
-  await app.evaluate(async () => {
-    await globalThis.SN_STORAGE.updateSettings({ security: { cookies: { mode: 'default', trustedSites: ['web.whatsapp.com'] } } });
-  });
-  await expect.poll(() => app.evaluate(() => {
-    const CI = globalThis.__filoCookieIncorporati;
-    return CI ? CI.declassaQui('whatsapp.com', 'sito-a.test') : 'manca';
-  }), { timeout: 5000 }).toBe(false);
+  const prima = await app.evaluate(() => globalThis.__filoCookieIncorporati.declassaQui('whatsapp.com', 'sito-a.test'));
+  expect(prima, 'senza fidati i riquadri di whatsapp.com si declassano').toBe(true);
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { cookies: { mode: 'default', trustedSites: ['web.whatsapp.com'] } } } }));
+  await expect.poll(() => app.evaluate(() => globalThis.__filoCookieIncorporati.declassaQui('whatsapp.com', 'sito-a.test')), { timeout: 5000 }).toBe(false);
 });
