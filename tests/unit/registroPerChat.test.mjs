@@ -1,7 +1,6 @@
 // #1602 e #1637.2 — il modello di una funzione detto e cambiato a parole: i nomi con cui la si dice (anche una famiglia),
-// dove va la scelta coi Modelli predefiniti, la lettura delle impostazioni senza sorgente di codice e il registro dei
-// modelli per la chat (src/shared/registroPerChat.js). Senza il lavoro: «deck builder» non trova niente, la riga del
-// modello è una funzione stampata, e il registro per la chat non c'è.
+// dove va la scelta coi Modelli predefiniti, la lettura delle impostazioni senza sorgente di codice e chi serve un
+// modello (src/shared/registroPerChat.js). Senza il lavoro: «deck builder» non trova niente.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
