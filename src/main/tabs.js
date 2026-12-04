@@ -161,7 +161,10 @@ const tastoEsc = () => (globalThis.SN_TASTI ? globalThis.SN_TASTI.etichetta('Esc
 // #514 — l'Esc NON è un gesto con cui una pagina può prendersi lo schermo: chi chiede lo schermo pieno dentro il
 // proprio gestore dell'Esc lo otteneva senza un clic, e un evento di uscita non può essere il permesso per entrare.
 // Microfono, fotocamera, appunti e posizione li decide l'utente (#591.1): regole in services/permessiPagine.js.
+// Nasce con la sessione (#753): Electron tiene un gestore solo per sessione, e uno solo lo installa. Una sessione di
+// servizio mostra pagine che nessuno guarda: lì no a tutto.
 function installaPermessi(ses) {
+  if (Sessioni.eDiServizio(ses)) { Permessi.negaTutto(ses); return; }
   Permessi.installa(ses, {
     prima: (wc, permission, callback, details) => {
       if (permission !== 'fullscreen') return false;
