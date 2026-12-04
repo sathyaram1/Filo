@@ -1013,8 +1013,8 @@ test.describe('options-pagina-viva', () => {
     await opts.uncheck('#useDefaultModels');
     await expect.poll(async () => (await salvate(opts)).useDefaultModels, { timeout: 8_000 }).toBe(false);
 
-    const spiega = cella(opts, 'Spiega (inline)').locator('.sn-chain-seg').first();
-    await spiega.locator('.sn-chain-input').fill('kokoro');
+    const spiega = cella(opts, 'Spiega (inline)');
+    await spiega.locator('.sn-chain-input').first().fill('kokoro');
     await opts.keyboard.press('Tab');
     await expect(spiega.locator('.sn-chain-msg')).toBeVisible({ timeout: 4_000 });
 
