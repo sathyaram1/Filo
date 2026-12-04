@@ -61,7 +61,7 @@
     // `target` è già validato altrove: solo http/https/filo.
     try { window.location.replace(bersaglio); } catch (_) {}
   }
-  if (bersaglio) {
+  if (bersaglio && !msg.controllo) {
     retryBtn.addEventListener('click', retry);
   } else {
     retryBtn.style.display = 'none';
