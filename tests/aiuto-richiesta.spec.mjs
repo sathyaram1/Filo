@@ -58,9 +58,8 @@ async function scrivi(page, testo, risposte) {
 }
 
 async function incollaImmagine(app, page) {
-  await app.evaluate(async ({ clipboard }, b64) => {
-    const { nativeImage } = require('electron');
-    clipboard.writeImage(nativeImage.createFromBuffer(Buffer.from(b64, 'base64')));
+  await app.evaluate(async ({ clipboard, ClipboardItem }, b64) => {
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([Buffer.from(b64, 'base64')], { type: 'image/png' }) })]);
   }, B64);
   await page.click('.sn-sidebar-input textarea');
   await page.keyboard.press('Control+V');
