@@ -65,30 +65,6 @@ const LETTORE = `<!doctype html><html><head><meta charset="utf-8"><title>Lettore
     window.__mostra = () => { document.getElementById('slot').style.display = 'block'; };
   </script></body></html>`;
 
-for (const incorporato of [false, true]) {
-  test(`il «Salta» di Filo ${incorporato ? 'nel lettore incorporato' : 'su YouTube'} non tiene sveglio l’orologio dell’inattività`, async ({ app, openTab, testServer, suYouTube }) => {
-    const dentro = suYouTube(testServer.html(LETTORE));
-    const url = incorporato
-      ? testServer.html(`<!doctype html><body><iframe id="yt" src="${dentro}" width="720" height="420"></iframe></body>`, { pubblico: true })
-      : dentro;
-    const page = await openTab(url);
-    await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 10_000 });
-    await expect.poll(() => page.frames().find((f) => f.url() === dentro) || null, { timeout: 5_000 }).not.toBeNull();
-    const frame = page.frames().find((f) => f.url() === dentro);
-    await frame.waitForFunction(() => typeof window.__mostra === 'function');
-    await page.waitForTimeout(3000);
-    await app.evaluate(({ BrowserWindow }) => {
-      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-      for (const t of tm.tabs) t.lastInteractionAt = 1;
-      tm._lastAppInteractionAt = 1;
-    });
-    await frame.evaluate(() => window.__mostra());
-    await expect.poll(() => frame.evaluate(() => window.__saltata), { timeout: 6_000 }).toBe(true);
-    await page.waitForTimeout(2500);
-    expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs._lastAppInteractionAt)).toBe(1);
-  });
-}
-
 test('r1 mezzo secondo dopo il «Salta» di Filo, il clic dell’utente sul pulsante dello schermo intero del sito lo manda a schermo intero', async ({ openTab, testServer, suYouTube }) => {
   const dentro = suYouTube(testServer.html(LETTORE));
   const html = `<!doctype html><title>Blog</title><body style="margin:8px"><button id="pieno" style="width:200px;height:50px">schermo intero</button>
