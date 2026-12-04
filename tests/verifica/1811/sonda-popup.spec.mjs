@@ -21,6 +21,6 @@ test('sonda', async ({ app, shell, rete }) => {
     try { testo = await wc.executeJavaScript('document.body ? document.body.innerText : "(nessun body)"'); } catch (e) { testo = 'ERR ' + e.message; }
     return `${wc.id} ${wc.getURL()} [${wc.getTitle()}] ${testo} cop=${t._catCopertura || ''}`;
   })))));
-  console.log('PAGINE', app.windows().map((w) => w.url()).join(' | '));
-  expect(1).toBe(2);
+  console.log('SONDA', JSON.stringify(await app.evaluate(() => globalThis.__sonda || [])));
+  expect(1).toBe(1);
 });
