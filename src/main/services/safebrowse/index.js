@@ -13,6 +13,8 @@
 //                                  (#966): lista nera e destinazione prima del clic.
 //   preverdetto(url)               il risultato di preverifica per quel link, se c'è.
 //   checkLink(url) / checkLinks()  i link di una pagina, coi soli controlli locali (links.js).
+//   dopoIlClic(url)                l'età del dominio di un link già cliccato con l'avviso a schermo.
+//   moduloInChiaro(hints, docs)    «Dati in chiaro» solo se il browser non cifra comunque (cifratura.js).
 //   recordCert(host, st)           registra l'esito del certificato visto da
 //                                  Electron (certificate-error / did-navigate).
 //   setProviders(fns)              inietta i fetcher di rete (Task 4/5).
