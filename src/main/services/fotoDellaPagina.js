@@ -26,7 +26,8 @@ function paginaDaFotografare(sender) {
 /** La finestra di cui fotografare la barra in alto, o null: la chiede la barra stessa o la scheda in vista sotto di lei. */
 function barraDaFotografare(sender) {
   const win = sender && sender.win;
-  if (!win || !win._filoTabs) return null;
+  // La finestrella di accesso non ha la barra: quella della finestra da cui è nata sta sopra un'altra pagina.
+  if (!win || !win._filoTabs || sender.finestrella) return null;
   if (sender.isShell) return win;
   return paginaDaFotografare(sender) ? win : null;
 }
