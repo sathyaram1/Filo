@@ -1948,9 +1948,10 @@
         const r = modelloDiFunzione(v);
         if (!r) return null;
         if (r.rifiuto) return r;
-        const predefiniti = !attuali || attuali.useDefaultModels !== false;
-        const torna = predefiniti && r.refs.length === 1 && TORNA_AL_PREDEFINITO.test(pianoChiave(r.refs[0]));
-        if (torna) {
+        // Senza le impostazioni di adesso (il popup, il controllo prima dell'OK) vale la griglia; chi applica le passa.
+        const predefiniti = Boolean(attuali) && attuali.useDefaultModels !== false;
+        // Coi modelli propri non c'è un predefinito a cui tornare: lo dice il controllo prima dell'OK (costoModelli).
+        if (r.refs.length === 1 && TORNA_AL_PREDEFINITO.test(pianoChiave(r.refs[0]))) {
           return {
             partial: { modelliScelti: { [r.action]: '' } },
             label: `Modello per «${r.nome}» → quello predefinito`,
