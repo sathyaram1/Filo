@@ -504,3 +504,174 @@ test('il clic che Filo dà da sé sul «Salta» di una pubblicità non rende vol
   expect(a.level).toBe('sospetto');
   expect(a.body).toContain('ha avviato da sola lo scaricamento di un programma «setup.exe»');
 });
+
+// Gli avvisi di ogni scheda, anche quello di un link o di un file non ancora aperto (`url` è quello del link).
+const avvisiAperti = (app) => app.evaluate(({ BrowserWindow }) => {
+  const out = [];
+  for (const w of BrowserWindow.getAllWindows()) for (const t of (w._filoTabs && w._filoTabs.tabs) || []) {
+    const m = t.sbAvviso && t.sbAvviso.message;
+    if (m) out.push({ url: t.sbAvviso.url, level: t.sbAvviso.level, title: m.title, body: m.body });
+  }
+  return out;
+});
+const livelloPer = async (app, url) => ((await avvisiAperti(app)).find((x) => x.url === url) || {}).level || null;
+
+// #814.13 — prima del riallineamento di #814 il travestito di un dominio giovane era pericoloso: lo torna anche dopo il clic.
+test('un fattura.pdf.exe chiesto a Filo su un dominio di due giorni: pericoloso, «Continua» premuto prima non lo fa scendere, «confermo» sì', async ({ app, shell, openTab }) => {
+  await servi(app, { 'fatture-recenti.it/': '<p>Fatture</p>' }, { eta: { 'fatture-recenti.it': 2 }, ritardo: 2500 });
+  const home = await openTab('filo://newtab/');
+  const url = 'https://fatture-recenti.it/scarica/fattura.pdf.exe';
+  const r = await home.evaluate((u) => new Promise((ok) => chrome.runtime.sendMessage(
+    { type: 'filo_run_action', action: { type: 'NAVIGA', url: u }, parole: ['aprimi la fattura'] }, ok)), url);
+  expect(r && r.opened).toBe(true);
+  const avviso = await vistaAvviso(app);
+  // L'età del dominio è ancora in arrivo: l'avviso è sospetto e «Continua» si preme.
+  const continua = avviso.getByRole('button', { name: 'Continua' });
+  await expect(continua).toBeEnabled({ timeout: 6000 });
+  expect(await livelloPer(app, url)).toBe('sospetto');
+  await continua.click();
+  await expect.poll(() => livelloPer(app, url), { timeout: 8000 }).toBe('pericoloso');
+  await expect(avviso.locator('#titolo')).toHaveText('File travestito');
+  await expect(avviso.locator('#corpo')).toContainText('registrato 2 giorni fa');
+  await expect(avviso.locator('#conferma')).toBeVisible();
+  await new Promise((ok) => setTimeout(ok, 1500));
+  expect(await statoDi(shell, 'fattura.pdf.exe')).toBeNull();
+  await avviso.screenshot({ path: 'tests/.shots/1809-travestito-dominio-giovane.png' }).catch(() => {});
+  await avviso.locator('#parola').fill('confermo');
+  await avviso.locator('#avanti').click();
+  await expect.poll(() => statoDi(shell, 'fattura.pdf.exe'), { timeout: 10000 }).toBe('pending');
+});
+
+test('il clic in pagina su un fattura.pdf.exe di un dominio di due giorni: pericoloso; lo stesso file da un dominio vecchio resta sospetto', async ({ app, shell, openTab }) => {
+  const nuovo = 'https://fatture-appena-nate.it/fattura.pdf.exe';
+  const vecchio = 'https://fatture-di-sempre.it/fattura.pdf.exe';
+  await servi(app, {
+    'posta-esempio.it/': `<a id="nuovo" href="${nuovo}" ${PULSANTE}>Fattura</a><br><a id="vecchio" href="${vecchio}" ${PULSANTE}>Fattura di marzo</a>`,
+  }, { eta: { 'fatture-appena-nate.it': 2, 'fatture-di-sempre.it': 900 } });
+  const p = await openTab('https://posta-esempio.it/');
+  await p.click('#nuovo', { noWaitAfter: true });
+  await expect.poll(() => livelloPer(app, nuovo), { timeout: 8000 }).toBe('pericoloso');
+  const avviso = await vistaAvviso(app);
+  await expect(avviso.locator('#corpo')).toContainText('registrato 2 giorni fa');
+  await expect(avviso.getByRole('button', { name: 'Continua' })).toHaveCount(0);
+  await avviso.locator('#indietro').click();
+  await expect.poll(async () => (await avvisiAperti(app)).length, { timeout: 6000 }).toBe(0);
+  expect(await statoDi(shell, 'fattura.pdf.exe')).toBeNull();
+
+  await p.click('#vecchio', { noWaitAfter: true });
+  await expect.poll(() => app.evaluate(() => globalThis.__sbEta.includes('fatture-di-sempre.it')), { timeout: 8000 }).toBe(true);
+  await app.evaluate(() => globalThis.SN_SAFEBROWSE._settled());
+  expect(await livelloPer(app, vecchio)).toBe('sospetto');
+  const continua = avviso.getByRole('button', { name: 'Continua' });
+  await expect(continua).toBeEnabled({ timeout: 5000 });
+  await continua.click();
+  await expect.poll(() => statoDi(shell, 'fattura.pdf.exe'), { timeout: 10000 }).toBe('pending');
+});
+
+// #1308 — un file di codice mostrato come testo non scarica niente; servito come scaricamento sì.
+test('un file di codice col nome a due punti mostrato come testo non dà avvisi; scaricato come allegato sì', async ({ app, openTab }) => {
+  const sh = 'https://sito-codice.it/backup.tar.sh';
+  await servi(app, {
+    'github.com/utente/progetto/blob/main/icone.svg.js': { corpo: 'export const icone = {};', intestazioni: { 'content-type': 'text/plain; charset=utf-8' } },
+    'sito-codice.it/dati.json.js': { corpo: 'var dati = {};', intestazioni: { 'content-type': 'text/javascript; charset=utf-8' } },
+    'sito-codice.it/backup.tar.sh': {
+      corpo: '#!/bin/sh\necho ciao\n',
+      intestazioni: { 'content-type': 'application/x-sh', 'content-disposition': 'attachment; filename="backup.tar.sh"' },
+    },
+  });
+  const github = await openTab('https://github.com/utente/progetto/blob/main/icone.svg.js');
+  await expect(github.locator('body')).toContainText('export const icone');
+  expect((await avvisoDi(app, 'github.com', { ms: 2500 })).level).toBe('safe');
+  const codice = await openTab('https://sito-codice.it/dati.json.js');
+  await expect(codice.locator('body')).toContainText('var dati');
+  expect((await avvisoDi(app, 'sito-codice.it', { ms: 2500 })).level).toBe('safe');
+
+  const home = await openTab('filo://newtab/');
+  await home.evaluate((u) => new Promise((ok) => chrome.runtime.sendMessage({ type: 'open_url', url: u, parole: [u] }, ok)), sh);
+  await expect.poll(() => livelloPer(app, sh), { timeout: 8000 }).toBe('sospetto');
+  expect((await avvisiAperti(app)).find((x) => x.url === sh).body).toContain('«backup.tar.sh»: sembra un documento, ma è un programma');
+});
+
+// #1308 — il browser manda cifrato il modulo di una pagina che chiede l'upgrade delle richieste, o verso un sito HSTS.
+test('niente «Dati in chiaro» se la pagina chiede l\'upgrade delle richieste (meta o intestazione) o il sito è HSTS; senza, sì', async ({ app, openTab }) => {
+  await servi(app, {
+    'banca-meta.it/accesso': `<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">${MODULO('http://banca-meta.it/entra')}`,
+    'banca-intestazione.it/accesso': { corpo: MODULO('http://banca-intestazione.it/entra'), intestazioni: { 'content-security-policy': 'upgrade-insecure-requests' } },
+    'banca-hsts.it/accesso': { corpo: MODULO('http://banca-hsts.it/entra'), intestazioni: { 'strict-transport-security': 'max-age=31536000' } },
+    'banca-senza.it/accesso': MODULO('http://banca-senza.it/entra'),
+  });
+  for (const host of ['banca-meta.it', 'banca-intestazione.it', 'banca-hsts.it']) {
+    const page = await openTab(`https://${host}/accesso`);
+    await expect(page.locator('input[type=password]')).toBeVisible();
+    const a = await avvisoDi(app, host, { ms: 3000 });
+    expect(a.level, `${host}: ${a.title}`).toBe('safe');
+    await page.close().catch(() => {});
+  }
+  await openTab('https://banca-senza.it/accesso');
+  const a = await avvisoDi(app, 'banca-senza.it');
+  expect(a.title).toBe('Dati in chiaro');
+});
+
+async function sceltaNellAvviso(avviso, nome) {
+  const b = avviso.getByRole('button', { name: nome });
+  await expect(b).toBeEnabled({ timeout: 5000 });
+  await b.click();
+}
+
+// #1308 — «Continua» chiude il segnale che l'avviso diceva; la fiducia nel sito (D47) resta com'è.
+test('chiuso «Dati in chiaro» con Continua, il programma che la pagina fa partire dopo su un dominio giovane avvisa come pericoloso', async ({ app, openTab }) => {
+  await servi(app, { 'banca-giovane.it/accesso': MODULO('http://banca-giovane.it/entra') }, { eta: { 'banca-giovane.it': 3 } });
+  const page = await openTab('https://banca-giovane.it/accesso');
+  await expect.poll(async () => (await avvisoDi(app, 'banca-giovane.it')).body, { timeout: 9000 }).toContain('registrato 3 giorni fa');
+  expect((await avvisoDi(app, 'banca-giovane.it')).title).toBe('Dati in chiaro');
+  await sceltaNellAvviso(await vistaAvviso(app), 'Continua');
+  await expect.poll(async () => (await avvisoDi(app, 'banca-giovane.it', { ms: 0 })).level).toBe('safe');
+  await page.evaluate(() => { location.href = '/aggiorna.exe'; });
+  const a = await avvisoDi(app, 'banca-giovane.it', { livello: 'pericoloso' });
+  expect(a.level).toBe('pericoloso');
+  expect(a.body).toContain('«aggiorna.exe»');
+});
+
+test('fuori incognito, dopo il Continua su un avviso del sito, un altro segnale solo sospetto dello stesso sito resta muto', async ({ app, openTab }) => {
+  await servi(app, { 'area-giovane.it/': '<title>Area</title><p>Benvenuto</p>' }, { eta: { 'area-giovane.it': 5 } });
+  const page = await openTab('http://area-giovane.it/');
+  const a = await avvisoDi(app, 'area-giovane.it');
+  expect(a.title).toBe('Dominio registrato da poco');
+  await sceltaNellAvviso(await vistaAvviso(app), 'Continua');
+  await expect.poll(async () => (await avvisoDi(app, 'area-giovane.it', { ms: 0 })).level).toBe('safe');
+  await page.evaluate(() => {
+    const f = document.createElement('form');
+    f.innerHTML = '<label>Password <input type="password" name="pw"></label>';
+    document.body.appendChild(f);
+  });
+  await new Promise((ok) => setTimeout(ok, 3000));
+  expect((await avvisoDi(app, 'area-giovane.it', { ms: 0 })).level).toBe('safe');
+});
+
+test('in incognito: chiuso «Dati in chiaro» con Continua, il programma partito da solo dopo ha il suo avviso', async ({ app, shell }) => {
+  const idIncognito = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoIncognito).map((w) => w.id));
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  let id = null;
+  await expect.poll(async () => { id = (await idIncognito())[0] ?? null; return id; }, { timeout: 15_000 }).not.toBeNull();
+  const partizione = await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.fromId(i)._filoTabs.partition, id);
+  await servi(app, { 'banca-incognito.it/accesso': MODULO('http://banca-incognito.it/entra') }, { partizione });
+  const url = 'https://banca-incognito.it/accesso';
+  await app.evaluate(({ BrowserWindow }, a) => { BrowserWindow.fromId(a.id)._filoTabs.openTab(a.url); }, { id, url });
+  const avviso = () => app.evaluate(({ BrowserWindow }, a) => {
+    const tab = BrowserWindow.fromId(a.id)._filoTabs.tabs.find((x) => /banca-incognito/.test(x.view?.webContents?.getURL?.() || ''));
+    const v = tab && tab.sbAvviso;
+    return v ? `${v.level}: ${v.message && v.message.title}` : 'nessuno';
+  }, { id, url });
+  await expect.poll(avviso, { timeout: 15_000 }).toBe('sospetto: Dati in chiaro');
+  // Lo stesso «Continua» che dà la vista dell'avviso.
+  await app.evaluate(({ BrowserWindow }, a) => {
+    const tm = BrowserWindow.fromId(a.id)._filoTabs;
+    tm._sbScelta(tm.tabs.find((x) => x.sbAvviso), 'continua');
+  }, { id, url });
+  await expect.poll(avviso).toBe('nessuno');
+  await app.evaluate(({ BrowserWindow }, a) => {
+    const tab = BrowserWindow.fromId(a.id)._filoTabs.tabs.find((x) => /banca-incognito/.test(x.view?.webContents?.getURL?.() || ''));
+    return tab.view.webContents.executeJavaScript('location.href = "/setup.exe"; true');
+  }, { id, url });
+  await expect.poll(avviso, { timeout: 10_000 }).toBe('sospetto: Scaricamento partito da solo');
+});
