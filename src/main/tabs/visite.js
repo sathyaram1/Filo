@@ -160,6 +160,11 @@ class VisiteSchede {
     if (v && !v.inPagina) this.scrivi(wc);
   }
 
+  // Finestra chiusa o Filo che esce: una pagina che sta ancora caricando è già una visita (#866.2).
+  scriviTutte() {
+    for (const wc of [...this.inAttesa.keys()]) this.scrivi(wc);
+  }
+
   // Alla navigazione dopo il titolo della scheda è già quello della pagina nuova: vale l'ultimo visto per questa.
   scrivi(wc, { titoloAttuale = true } = {}) {
     const v = this.inAttesa.get(wc);
