@@ -102,3 +102,49 @@ for (const [modo, nome] of [['default', 'Automatico'], ['off', 'Off']]) {
     });
   }
 }
+
+// Il riquadro toccato ne tocca uno suo, anch'esso in arrivo: Filo arriva anche lì, passando da due genitori.
+test('riquadro toccato dentro un riquadro toccato: anche il più interno ha il menu di Filo', async ({ openTab }) => {
+  test.setTimeout(60_000);
+  const crea = (src) => `<script>const f = document.createElement('iframe'); f.id = 'embed'; f.src = '${src}';
+    f.width = 560; f.height = 220; document.body.appendChild(f); window.__tocco = typeof f.contentWindow.document;</script>`;
+  const pagine = {
+    '/': `<!doctype html><body style="margin:0">${crea('/figlio')}</body>`,
+    '/figlio': `<!doctype html><body style="margin:0"><p>figlio</p>${crea('/nipote')}</body>`,
+    '/nipote': RIQUADRO,
+  };
+  const server = createServer((req, res) => {
+    const html = pagine[req.url] || '';
+    setTimeout(() => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(html); }, req.url === '/' ? 0 : 700);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    const page = await openTab(`http://127.0.0.1:${server.address().port}/`);
+    await expect.poll(() => page.frames().find((f) => f.url().endsWith('/nipote'))
+      ?.evaluate(() => document.readyState).catch(() => '') ?? '', { timeout: 15_000 }).toBe('complete');
+    const nipote = page.frameLocator('#embed').frameLocator('#embed');
+    await nipote.locator('#dentro').click({ button: 'right' });
+    await expect(menuDi(nipote).locator('.sn-menu')).toBeVisible();
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise((r) => server.close(r));
+  }
+});
+
+// Il riquadro a cui Filo l'ha portato chi lo ospita cambia pagina: quella nuova ha il suo, e un menu solo.
+test('il riquadro toccato che cambia pagina ha di nuovo il menu di Filo, uno solo', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const sito = await riquadriInRitardo(CORNICE('contentWindow'),
+    RIQUADRO.replace('</body>', '<a id="via" href="/riquadro/2">avanti</a></body>'));
+  try {
+    const page = await apri(app, openTab, sito, 'contentWindow');
+    const frame = page.frameLocator('#embed');
+    await frame.locator('#via').click();
+    await expect.poll(() => page.frames().find((f) => f.url().endsWith('/riquadro/2'))
+      ?.evaluate(() => document.readyState).catch(() => '') ?? '', { timeout: 10_000 }).toBe('complete');
+    await frame.locator('#dentro').click({ button: 'right' });
+    const menu = menuDi(frame).locator('.sn-menu');
+    await expect(menu).toBeVisible();
+    await expect(menu).toHaveCount(1);
+  } finally { await sito.chiudi(); }
+});
