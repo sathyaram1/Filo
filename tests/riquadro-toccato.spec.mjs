@@ -35,7 +35,24 @@ async function apri(openTab, sito) {
   return page;
 }
 
-for (const strada of ['contentWindow', 'contentDocument', 'postMessage', 'perIndice']) {
+test('SONDA', async ({ openTab }) => {
+  const sito = await riquadriInRitardo(CORNICE('contentWindow'), RIQUADRO);
+  try {
+    const page = await apri(openTab, sito);
+    const frame = page.frames().find((f) => f.url().includes('/riquadro'));
+    const s = await page.context().newCDPSession(frame);
+    const contesti = [];
+    s.on('Runtime.executionContextCreated', ({ context }) => contesti.push(context));
+    await s.send('Runtime.enable');
+    for (const c of contesti) {
+      const { result } = await s.send('Runtime.evaluate', { contextId: c.id, returnByValue: true,
+        expression: 'JSON.stringify({h: location.href, menu: typeof globalThis.__snMenuDelSito, ui: typeof globalThis.SN_FILO_UI, arr: typeof globalThis.SN_RIQUADRI_IN_ARRIVO, keys: Object.keys(globalThis).filter(k=>/^(SN_|__sn)/.test(k)).slice(0,20)})' }).catch((e) => ({ result: { value: String(e) } }));
+      console.log('CTX', JSON.stringify(c.auxData), c.name, c.origin, result.value);
+    }
+  } finally { await sito.chiudi(); }
+});
+
+for (const strada of ['nessuna', 'contentWindow', 'contentDocument', 'postMessage', 'perIndice']) {
   test(`riquadro dello stesso sito toccato con ${strada} prima che arrivi: dentro il tasto destro apre il menu di Filo`, async ({ openTab }) => {
     const sito = await riquadriInRitardo(CORNICE(strada), RIQUADRO);
     try {
