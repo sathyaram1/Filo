@@ -10,11 +10,12 @@ const require = createRequire(import.meta.url);
 const { CANALI } = require('../../src/preload/riquadri-ospitati.js');
 
 // Una classe per prova: il modulo corregge `send` sul prototipo dei frame, come su quello di WebFrameMain.
-function classeDeiFrame() {
+function classeDeiFrame(registro) {
   return class FrameFinto {
     constructor(routingId, origin, url, parent = null) {
       Object.assign(this, { processId: 7, routingId, origin, url, parent, detached: false, frameToken: `t${routingId}`, inviati: [], frames: [] });
       if (parent) parent.frames.push(this);
+      registro.set(this.frameToken, this);
     }
     send(canale, ...argomenti) { this.inviati.push([canale, ...argomenti]); }
   };
