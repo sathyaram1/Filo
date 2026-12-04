@@ -3816,7 +3816,6 @@ class TabManager {
     // Un invito chiesto da un riquadro della pagina (un pulsante che lo apre in un iframe nascosto) segue la regola della pagina intera (#664).
     wc.on('will-frame-navigate', (event) => fermaInvitoNelRiquadro(event, { win: this.win, wc }));
     wc.on('will-navigate', (event, url) => {
-      (globalThis.__sonda = globalThis.__sonda || []).push(`wn ${url} ${!!tab._catAdotta}`);
       const fraFile = this._fileDaFile(tab, url);
       // «Riprova» della pagina «File non trovato» di questa scheda torna al suo file (#1905.3).
       const riprovaFile = FileDelComputer.riprovaDellErrore(String(wc.getURL() || ''), url, wc);
