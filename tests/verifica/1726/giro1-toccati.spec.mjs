@@ -187,6 +187,37 @@ test('tasto destro sulla pagina mentre il riquadro carica (Filo tocca i riquadri
   } finally { await s.chiudi(); }
 });
 
+test('toccato con contentWindow: il primo tasto destro appena il riquadro ha finito di caricare apre già il menu', async ({ openTab }) => {
+  test.setTimeout(60_000);
+  const s = await sito((u) => (u.pathname === '/riquadro' ? INNER() : cornice(TOCCHI.contentWindow, 800)));
+  try {
+    const page = await openTab(s.url('/'));
+    await riquadroPronto(page);
+    const fl = page.frameLocator('#embed');
+    const t0 = Date.now();
+    await fl.locator('#inner-text').click({ button: 'right' });
+    await expect(menuDi(fl).locator('.sn-menu').first()).toBeVisible({ timeout: 3000 });
+    console.log('menu dopo', Date.now() - t0, 'ms');
+  } finally { await s.chiudi(); }
+});
+
+test('toccato con contentWindow, con un\'immagine lenta dentro: il tasto destro sul testo già visibile apre il menu prima che l\'immagine arrivi', async ({ openTab }) => {
+  test.setTimeout(60_000);
+  const img = '<img src="/immagine?d=12000" width="10" height="10">';
+  const s = await sito((u) => (u.pathname === '/immagine' ? '' : u.pathname === '/riquadro' ? INNER(img) : cornice(TOCCHI.contentWindow, 500)));
+  try {
+    const page = await openTab(s.url('/'));
+    await expect.poll(async () => {
+      const f = page.frames().find((x) => x.url().includes('/riquadro'));
+      return f ? f.evaluate(() => document.readyState).catch(() => '') : '';
+    }, { timeout: 15_000 }).toBe('interactive');
+    await page.waitForTimeout(2500);
+    const fl = page.frameLocator('#embed');
+    await fl.locator('#inner-text').click({ button: 'right' });
+    await expect(menuDi(fl).locator('.sn-menu').first()).toBeVisible({ timeout: 4000 });
+  } finally { await s.chiudi(); }
+});
+
 test('riquadro non toccato: un menu solo, come prima', async ({ openTab }) => {
   test.setTimeout(60_000);
   const s = await sito((u) => (u.pathname === '/riquadro' ? INNER() : cornice('', 600)));
