@@ -1229,6 +1229,9 @@
     if (vuole('tabPreview.size')) $('tabPreviewSize').value = misuraAnteprima(tp.size);
     if (vuole('tabPreview.ritardoMs')) $('tabPreviewRitardo').value = String(window.SN_CONST.ritardoAnteprimaSchede(tp));
     $('tabPreviewSize').disabled = !$('tabPreviewEnabled').checked;
+    const ct = window.SN_CONST.ctrlTab(settings.ctrlTab);
+    if (vuole('ctrlTab.modo')) $('ctrlTabModo').value = ct.modo;
+    if (vuole('ctrlTab.elencoMs')) $('ctrlTabElenco').value = String(ct.elencoMs);
 
     if (vuole('agentStyle')) {
       $('agentStyleText').value = settings.agentStyle || '';
