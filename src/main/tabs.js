@@ -2833,13 +2833,15 @@ class TabManager {
     return !!tab && !this._copertaDa(tab);
   }
 
-  _tastieraAllaSchedaAttiva() {
+  // Dalla fila delle schede la tastiera non si toglie (chi ci ha cliccato la vuole lì), salvo `ancheDallaShell`: il
+  // giro di Ctrl+Tab partito da una pagina, che l'aveva portata lì solo per vedere il rilascio di Ctrl.
+  _tastieraAllaSchedaAttiva({ ancheDallaShell = false } = {}) {
     const tab = this.tabs.find((t) => t.id === this.activeId);
     if (!tab || this.win.isDestroyed() || !this.win.isFocused()) return;
     const avviso = this.avvisoSito.coperta() === tab ? this.avvisoSito.webContents() : null;
     const dest = avviso || this.riquadri.tastieraPer(tab.view.webContents) || tab.view.webContents;
     const col = require('electron').webContents.getFocusedWebContents();
-    if (col === this.win.webContents || col === dest) return;
+    if ((col === this.win.webContents && !ancheDallaShell) || col === dest) return;
     try { dest.focus(); } catch (_) {}
   }
 
