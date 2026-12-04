@@ -125,19 +125,17 @@ function comeMittente(tab, wc) {
 }
 
 async function allaScheda(tab, voci, { incognito = false } = {}) {
-  const preso = await allaSchedaSenzaConto(tab, voci);
-  let url = '';
-  try { url = tab.view.webContents.getURL() || tab.url || ''; } catch (_) { url = (tab && tab.url) || ''; }
-  contaRilascio(voci, CASA.test(url), preso, incognito);
-  return preso;
-}
-
-async function allaSchedaSenzaConto(tab, voci) {
   const wc = tab && tab.view && tab.view.webContents;
   if (!wc || wc.isDestroyed()) return false;
   let url = tab.url || '';
   try { url = wc.getURL() || url; } catch (_) {}
   const casa = CASA.test(url);
+  const preso = await consegnaAllaScheda(tab, wc, casa, voci);
+  contaRilascio(voci, casa, preso, incognito);
+  return preso;
+}
+
+async function consegnaAllaScheda(tab, wc, casa, voci) {
   const tipo = globalThis.SN_MSG?.MSG?.CHAT_ALLEGA || 'chat_allega';
   const dove = casa ? 'casa' : 'aiuto';
   const manda = (dati) => { try { wc.mainFrame.send('filo:broadcast', { type: tipo, dove, ...dati }); return true; } catch (_) { return false; } };
