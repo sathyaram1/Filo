@@ -291,3 +291,30 @@ test('disco quasi pieno: avvisa prima sull\'indicatore, poi si ferma da sé e ti
   }
   for (const f of registrazioni(dir)) expect(statSync(join(dir, f)).size).toBeGreaterThan(1000);
 });
+
+test('una registrazione interrotta a metà non si perde: la pagina che muore e Filo chiuso di colpo finiscono nei Download', async ({ app }) => {
+  const dir = await cartellaDownload(app);
+  await premiNellaBarra(app, 'registra');
+  const p = await finestra(app);
+  await expect(p.locator('#scelta')).toBeVisible({ timeout: 15_000 });
+  await p.locator('#fonti .fonte[data-tipo="schermo"]').first().click();
+  await expect(p.locator('#pillola')).toBeVisible({ timeout: 15_000 });
+  await p.waitForTimeout(2_500);
+  // Una copia dei file di lavoro, come li lascerebbe Filo chiuso di colpo.
+  const lavoro = (await stato(app)).dir;
+  await app.evaluate((_e, d) => { process.mainModule.require('node:fs').cpSync(d, `${d}-rimasta`, { recursive: true }); }, lavoro);
+  // La pagina della registrazione muore: quello che c'è si salva da sé.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+    .find((w) => w.webContents.getURL().startsWith('filo://registra/')).webContents.forcefullyCrashRenderer());
+  await expect.poll(() => stato(app), { timeout: 20_000 }).toBeNull();
+  await expect.poll(() => registrazioni(dir).length, { timeout: 10_000 }).toBe(2);
+  // Alla riapertura la copia rimasta si salva anche lei, schermo e telecamera, e la cartella di lavoro si svuota.
+  expect(await app.evaluate(() => globalThis.__reg.recupera())).toBe(2);
+  expect(registrazioni(dir)).toHaveLength(4);
+  for (const f of registrazioni(dir)) {
+    const d = await decodifica(app, join(dir, f));
+    expect(d.video, f).toBeGreaterThan(0);
+  }
+  expect(await app.evaluate(({ app: a }) => process.mainModule.require('node:fs')
+    .readdirSync(process.mainModule.require('node:path').join(a.getPath('userData'), 'registrazioni')))).toEqual([]);
+});
