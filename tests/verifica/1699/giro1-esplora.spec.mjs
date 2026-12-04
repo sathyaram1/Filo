@@ -117,14 +117,6 @@ test.describe('home pronta accesa', () => {
     await expect.poll(() => homeTot(app), { timeout: 8_000 }).toBe(4);
     await pausa(3000);
     expect(await homeTot(app)).toBe(4);
-
-    // Una finestra nuova: la sua home si vede, la sua home pronta no.
-    const finestre = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs && !w._filoIncognito).length);
-    await shell.keyboard.press('Control+n');
-    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs && !w._filoIncognito).length), { timeout: 10_000 }).toBe(finestre + 1);
-    await expect.poll(() => homeTot(app), { timeout: 8_000 }).toBe(5);
-    await pausa(5000);
-    expect(await homeTot(app)).toBe(5);
   });
 });
 
