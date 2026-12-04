@@ -163,7 +163,15 @@ function pageHints(doc, opz) {
       if (!insecureFormTo.includes(h)) insecureFormTo.push(h);
     }
   }
-  return { hasPassword, hasPayment, shownPassword, shownPayment, insecureForm, insecureFormTo };
+  const cspMeta = [];
+  if (insecureForm) {
+    try {
+      for (const m of doc.querySelectorAll('meta[http-equiv]')) {
+        if (/^content-security-policy$/i.test(m.getAttribute('http-equiv') || '')) cspMeta.push(String(m.getAttribute('content') || ''));
+      }
+    } catch (_) {}
+  }
+  return { hasPassword, hasPayment, shownPassword, shownPayment, insecureForm, insecureFormTo, cspMeta };
 }
 
 // Le etichette della password fuori dall'alfabeto latino sono quelle dei campi segreti: una lingua nuova va solo lì.
