@@ -223,8 +223,8 @@ async function alClicDalMain(azione) {
   }, { base: origine, x: Math.round(x + width / 2), y: Math.round(y + height / 2) });
 }
 
-// Su Linux, sullo schermo virtuale delle prove, la finestra si apre una volta su tre e spesso ferma l'app intera, con o
-// senza Filo: la prova gira dove la finestra si apre davvero.
+// Su Linux, sullo schermo virtuale delle prove, la finestra si apre una volta su tre e spesso ferma l'app intera, con la
+// cura o senza: la prova gira dove la finestra si apre davvero.
 test('dalla finestra Picture-in-Picture di documento lo schermo alla vecchia porta alla domanda di Filo, e la scheda resta', async () => {
   test.skip(process.platform === 'linux', 'su Linux la finestra Picture-in-Picture di documento ferma lo schermo virtuale delle prove');
   test.setTimeout(120_000);
