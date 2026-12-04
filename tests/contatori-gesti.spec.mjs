@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { EDITOR, aggiungiStrumento, strumento } from './helpers/strumentiEditor.mjs';
 import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
-import { nelMondoDiFilo } from './helpers/riquadri.mjs';
+import { neiRiquadri, paginaDellAiuto } from './helpers/riquadri.mjs';
 
 const SHOTS = 'tests/.shots';
 
