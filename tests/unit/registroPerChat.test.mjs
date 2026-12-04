@@ -110,7 +110,7 @@ test('#1602: il registro per la chat dice per ogni modello chi lo serve, il ragi
   assert.match(haiku, /Claude Haiku 5\.5 \(anthropic\/claude-haiku-5\.5\)/);
   assert.match(haiku, /servito da: Anthropic, il produttore/);
   assert.match(haiku, /ragionamento: spento/);
-  assert.match(haiku, /1\.00 \$ in ingresso, 5\.00 \$ in uscita per milione di token, 0\.1 \$ letti dalla cache/);
+  assert.match(haiku, /1\.00 \$ in ingresso, 5\.00 \$ in uscita per milione di token, 0\.10 \$ letti dalla cache/);
   assert.match(haiku, /per «Chat con Filo»: circa 20 crediti per messaggio/);
   assert.match(haiku, /prima parola in 640 ms, 180 token al secondo/);
   const ds = righe.find((r) => r.startsWith('- deepseek:'));
