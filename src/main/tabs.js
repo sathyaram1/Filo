@@ -4394,7 +4394,8 @@ class TabManager {
         permessoRichieste: this._siteAllowedIn(tab, url) && !!tab._permessoRichieste,
         daGesto,
         azioneMisurata,
-        origine: tab.isInternal ? { tipo: 'filo' } : { tipo: 'link', da: tab._urlNavigato || wc.getURL(), gesto: daGesto || scelta, daScheda: tab.id },
+        // `daSito`: l'indirizzo l'ha scelto la pagina, non un collegamento cliccato dall'utente (#985).
+        origine: tab.isInternal ? { tipo: 'filo' } : { tipo: 'link', da: tab._urlNavigato || wc.getURL(), gesto: daGesto || scelta, daScheda: tab.id, daSito: !scelta },
       };
       // Un blob: aperto dalla pagina si giudica come lei (src/main/tabs/tabSafebrowse.js).
       const daLei = (aperta) => {
