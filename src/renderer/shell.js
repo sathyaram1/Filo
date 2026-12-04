@@ -2255,6 +2255,11 @@
               onClick: () => api.message({ type: 'menu_del_sito_imposta', sito, attivo: attivo === true, avvisa: attivo === true }).catch(() => {}),
             };
           }
+          // #1813 — «Annulla» dopo un'eccezione per sito (pubblicità, finestre, sito bloccato, riquadro): la rimette com'era.
+          if (a && a.eccezione && !a.onClick) {
+            const e = a.eccezione;
+            return { label: a.label, onClick: () => api.message({ type: 'eccezione_sito', chi: e.chi, url: e.url, voce: e.voce, dentro: e.dentro === true, avvisa: false }).catch(() => {}) };
+          }
           // #843 — «Annulla» dopo aver spento o riacceso Filo su un sito: rimette i siti di quel cambio.
           if (a && a.filoSpento && !a.onClick) {
             const { siti, spento } = a.filoSpento;
