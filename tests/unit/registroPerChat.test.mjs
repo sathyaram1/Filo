@@ -70,6 +70,22 @@ test('#1602: «di serie» e «come prima» rimettono il modello dei Modelli pred
   }
 });
 
+test('#1602: «di serie» coi tuoi modelli rimette la catena dei predefiniti, coi tuoi nomi dove c\'è lo stesso modello', () => {
+  const CM = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js'));
+  const d = {
+    models: { [A.TRANSCRIBE_AUDIO]: 'claude, deepseek' },
+    modelRegistry: { claude: { model: 'anthropic/claude-haiku-4.5' }, deepseek: { model: 'deepseek/deepseek-v4-pro' } },
+  };
+  const miei = { useDefaultModels: false, modelRegistry: { claude: { model: 'anthropic/claude-haiku-4.5' } } };
+  assert.equal(CM.catenaDiSerie(A.TRANSCRIBE_AUDIO, miei, d), 'claude, deepseek/deepseek-v4-pro');
+  const built = P.buildPreferencePartial('modello_funzione', 'dettatura: di serie', { attuali: miei });
+  assert.deepEqual(CM.pezzoDelCambio(built, miei, d), { models: { [A.TRANSCRIBE_AUDIO]: 'claude, deepseek/deepseek-v4-pro' } });
+  // Coi predefiniti accesi «di serie» toglie la scelta fatta sopra di loro.
+  const conPredefiniti = P.buildPreferencePartial('modello_funzione', 'dettatura: di serie', { attuali: {} });
+  assert.deepEqual(CM.pezzoDelCambio(conPredefiniti, {}, d), { modelliScelti: { [A.TRANSCRIBE_AUDIO]: '' } });
+  assert.equal(CM.catenaDiSerie(A.TTS, miei, d), '', 'i predefiniti non ne hanno una: niente catena inventata');
+});
+
 test('#1637.2: la lettura delle impostazioni dice il modello di ogni funzione, mai il codice di una funzione', () => {
   const funzioni = U.userActions();
   const modelli = Object.fromEntries(funzioni.map((a, i) => [a, i % 2 ? 'haiku, deepseek' : 'gemma']));
