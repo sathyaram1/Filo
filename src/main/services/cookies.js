@@ -775,9 +775,12 @@ async function wipeConsentCookies(ses, site, names) {
   return removed;
 }
 
-// I barattoli dei siti aperti in questo avvio, anche quelli effimeri ancora in memoria dopo l'ultima scheda.
+// I barattoli dei siti: quelli di questo avvio, anche effimeri e ancora in memoria dopo l'ultima scheda, e quelli
+// persistenti sul disco, che tengono cache e dati anche quando nessuna scheda li usa.
 function sessioniDeiSiti() {
-  return [...siteSessions.values()];
+  const tutte = new Set(siteSessions.values());
+  for (const nome of jarSulDisco() || []) { try { tutte.add(session.fromPartition('persist:' + nome)); } catch (_) {} }
+  return [...tutte];
 }
 
 module.exports = {
