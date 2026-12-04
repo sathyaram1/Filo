@@ -281,6 +281,8 @@ function ensureRequestHook(ses) {
   ses.webRequest.onCompleted((details) => {
     // La Referrer-Policy di un documento la pagina non la legge: la ricorda il main per chi scarica per lei (#1272).
     try { require('./perContoDellaScheda').ricordaPoliticaDocumento(details); } catch (_) {}
+    // Da dove la pagina ha preso le sue risorse: cancellandola, la cache va via anche lì (#1810 r1).
+    try { require('./cacheSiti').ricordaRichiesta(details); } catch (_) {}
     if (esitoFn) { try { esitoFn(details, true); } catch (_) {} }
   });
   ses.webRequest.onErrorOccurred((details) => { if (esitoFn) { try { esitoFn(details, false); } catch (_) {} } });
