@@ -124,6 +124,17 @@ const SONDA_FP = !!process.env.FILO_USER_DATA;
 const conCanale = (cfg, href) => (cfg && cfg.level > 0
   ? { ...cfg, canale: CANALE_FP, sonda: SONDA_FP, esenti: require('./services/fingerprint').esentiNelSito(href) } : cfg);
 
+// Per un riquadro della stessa origine della pagina, l'indirizzo della pagina: le scelte sui permessi sono sue. '' per il
+// frame principale, null per un riquadro d'altra origine.
+function sitoDelRiquadro(event) {
+  const fr = event && event.senderFrame;
+  if (!fr || !fr.parent) return '';
+  try {
+    const cima = event.sender.mainFrame;
+    return cima && fr.origin === cima.origin && fr.origin !== 'null' ? event.sender.getURL() : null;
+  } catch (_) { return null; }
+}
+
 const RISPOSTE_DI_AVVIO = {
   // { level, seed }: il master secret NON attraversa mai qui.
   // Per un riquadro conta la catena dei frame vista dal main, non l'indirizzo che il riquadro dichiara (#798).
