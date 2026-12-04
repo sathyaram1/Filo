@@ -1,7 +1,14 @@
 // Verifica #1689 giro 1: esplorazione (ripristino a velocità umana, importazione chiesta con Sicurezza già aperta).
 
 import { test, expect } from '../../fixtures/electron.mjs';
-import { confirmState, mouseClickConfirm, scrollConfirmToEnd } from '../../helpers/confirm.mjs';
+import { confirmState, mouseClickConfirm as cliccaSubito, scrollConfirmToEnd, aspettaConfermaPronta } from '../../helpers/confirm.mjs';
+
+// Il riquadro ignora i gesti per mezzo secondo e accende OK solo col testo letto fino in fondo (#592).
+async function mouseClickConfirm(page, which) {
+  await aspettaConfermaPronta(page);
+  await scrollConfirmToEnd(page);
+  await cliccaSubito(page, which);
+}
 
 async function trovaPagina(app, prova, timeout = 10_000) {
   const deadline = Date.now() + timeout;
