@@ -402,3 +402,68 @@ test('una pagina d\'accesso che non si carica: si continua nel browser con il mo
   });
   expect(invitoSegnato, 'l\'invito a collegare i prodotti Google non deve sparire per una pagina non caricata').toBe(false);
 });
+
+// #1281 — la scheda dell'accesso segue finestra e destino giusti: appena esce da Google è dell'utente, da incognito
+// non porta niente nella finestra normale, e l'icona del profilo durante l'attesa la riporta davanti.
+test('la scheda d\'accesso portata su un altro sito torna dell\'utente: si salva, chiusa va nell\'archivio, nessun «Accesso annullato»', async ({ app, shell, testServer }) => {
+  const pagina = await googleFinto(app, testServer);
+  await avviaAccesso(shell);
+  await indirizzoDellAccesso(app, pagina);
+  const [scheda] = await schedeSu(app, pagina);
+  const altro = testServer.html('<title>Altro</title><p>un altro sito</p>').replace('127.0.0.1', 'blocked.test');
+  await shell.evaluate(([id, u]) => window.filoShell.tabs.navigate(id, u), [scheda.id, altro]);
+  await expect.poll(() => schedeSu(app, altro).then((s) => s.length)).toBe(1);
+  const salvate = () => app.evaluate(async () => ((await globalThis.SN_STORAGE.getRaw('sn_open_tabs', null)) || {}).tabs || []);
+  await expect.poll(salvate, { message: 'la scheda dell\'utente si salva fra quelle da riaprire', timeout: 8_000 }).toContain(altro);
+
+  await shell.evaluate(() => { window.__chiuso = null; window.__esito.then((r) => { window.__chiuso = r; }); });
+  await shell.evaluate((id) => window.filoShell.tabs.close(id), scheda.id);
+  const archivio = () => app.evaluate(async () => {
+    const l = await globalThis.SN_ARCHIVED_TABS.list();
+    return (Array.isArray(l) ? l : (l && l.items) || []).map((x) => x.url);
+  });
+  await expect.poll(archivio, { message: 'chiusa, la scheda dell\'utente va nell\'archivio', timeout: 8_000 }).toContain(altro);
+  expect(await shell.evaluate(() => window.__chiuso), 'una scheda che mostra altro non annulla l\'accesso').toBe(null);
+  expect(await shell.evaluate(() => document.getElementById('nav-account').dataset.tip)).toMatch(/Accesso in corso/);
+});
+
+test('«Collega anche i prodotti Google» da incognito: arrivo YouTube, niente della pagina incognito nella finestra normale', async ({ app, shell, testServer }) => {
+  const SEGRETO = 'https://www.youtube.com/watch?v=visto-in-incognito';
+  const pagina = await googleFinto(app, testServer);
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  let inc = null;
+  await expect.poll(() => {
+    inc = app.windows().find((w) => { try { return /shell\.html\?incognito=1/.test(w.url()); } catch (_) { return false; } });
+    return !!inc;
+  }, { timeout: 15_000 }).toBe(true);
+  await inc.waitForFunction(() => !!(window.filoShell && window.filoShell.message));
+  await app.evaluate(({ BrowserWindow }, u) => {
+    BrowserWindow.getAllWindows().find((x) => x._filoTabs && x._filoIncognito)._filoTabs.openTab(u, { activate: true });
+  }, SEGRETO);
+  const r = await inc.evaluate(() => window.filoShell.message({ type: 'auth_collega_google' }));
+  expect(r && r.ok, JSON.stringify(r)).toBe(true);
+  const url = await indirizzoDellAccesso(app, pagina);
+  expect(url).toBeTruthy();
+  expect(new URL(url).searchParams.get('continue'), 'dopo l\'accesso la finestra normale va su YouTube').toBe('https://www.youtube.com/');
+  const normale = await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    return w._filoTabs.tabs.map((t) => String(t.url || ''));
+  });
+  expect(normale.some((u) => u.startsWith(pagina)), 'la pagina d\'accesso sta nella finestra normale').toBe(true);
+  expect(normale.filter((u) => u.includes('visto-in-incognito')), 'nessun indirizzo dell\'incognito fra le schede normali').toEqual([]);
+});
+
+test('con l\'accesso in attesa, il clic sull\'icona del profilo riporta davanti la scheda di Google e apre il menu', async ({ app, shell, testServer }) => {
+  const pagina = await googleFinto(app, testServer);
+  await avviaAccesso(shell);
+  await indirizzoDellAccesso(app, pagina);
+  const [scheda] = await schedeSu(app, pagina);
+  await shell.evaluate(() => window.filoShell.tabs.open('filo://history/history.html'));
+  await expect.poll(() => schedeSu(app, pagina).then((s) => s[0] && s[0].attiva)).toBe(false);
+  expect(await shell.evaluate(() => document.getElementById('nav-account').dataset.tip)).toMatch(/Accesso in corso/);
+  const { voci } = await vociMenuAccount(app, shell);
+  await expect.poll(() => schedeSu(app, pagina).then((s) => s.map((x) => `${x.id}:${x.attiva}`).join()), { timeout: 5_000 })
+    .toBe(`${scheda.id}:true`);
+  expect(voci, 'il menu dell\'attesa resta com\'è').toEqual(expect.arrayContaining(['Lascia stare']));
+  expect(await app.evaluate(() => globalThis.__aperture.length), 'il browser di sistema non si riapre per il clic').toBe(0);
+});
