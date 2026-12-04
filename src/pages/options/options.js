@@ -559,6 +559,19 @@
     }
   }
 
+  // Accanto al limite la spesa che il limite conta (#591.4); il totale coi crediti all'hover. Si rilegge anche dopo un
+  // backup importato, che porta la spesa più alta fra adesso e il backup (#1256.1).
+  async function caricaSpesa() {
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.GET_COSTS });
+      if (r && r.ok && Number.isFinite(Number(r.perIlLimite))) {
+        const box = $('spentBox');
+        box.textContent = `€${Number(r.perIlLimite).toFixed(4)}`;
+        box.title = I18n.t('options_spent_total', `€${(Number(r.monthly && r.monthly.totalEur) || 0).toFixed(4)}`);
+      }
+    } catch (_) {}
+  }
+
   async function load() {
     fillStaticText();
 
