@@ -115,21 +115,16 @@ test('il modello scelto sparisce dal registro: la funzione torna al predefinito 
   await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ modelliScelti: { filo_chat: 'kimi' } }));
   const page = await openTab(OPTIONS_URL);
   await expect(page.locator('.sn-scelta-row[data-action="filo_chat"]')).toBeVisible({ timeout: 15_000 });
-  await app.evaluate(() => {
-    globalThis.__avvisi = [];
-    const B = globalThis.SN_MSG.MSG.SHOW_TOAST;
-    const { BrowserWindow } = process.getBuiltinModule('module').createRequire(process.cwd() + '/x')('electron');
-    for (const w of BrowserWindow.getAllWindows()) {
-      const vero = w.webContents.send.bind(w.webContents);
-      w.webContents.send = (canale, m, ...r) => { if (m && m.type === B) globalThis.__avvisi.push(m.text); return vero(canale, m, ...r); };
-    }
+  await page.evaluate(() => {
+    window.__avvisi = [];
+    chrome.runtime.onMessage.addListener((m) => { if (m && m.type === window.SN_MSG.MSG.SHOW_TOAST) window.__avvisi.push(m.text); });
   });
   const senzaKimi = { ...registry };
   delete senzaKimi.kimi;
   await pubblica(app, { models, registry: senzaKimi });
   await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat, { timeout: 8_000 }).toBe('');
   expect((await effettive(app)).filo_chat).toBe(models.filo_chat);
-  await expect.poll(() => app.evaluate(() => globalThis.__avvisi.join('\n')), { timeout: 8_000 })
+  await expect.poll(() => page.evaluate(() => window.__avvisi.join('\n')), { timeout: 8_000 })
     .toMatch(/Il modello che avevi scelto per «Chat con Filo» non c'è più: torna quello predefinito/);
   await expect(page.locator('.sn-scelta-row')).toHaveCount(0, { timeout: 8_000 });
 });
