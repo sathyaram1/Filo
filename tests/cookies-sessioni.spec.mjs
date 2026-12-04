@@ -272,33 +272,35 @@ test('Manuale spegne GPC anche nell\'incognito già aperto, Automatico lo riacce
   } finally { await srv.close(); }
 });
 
-// La finestra nascosta che pre-apre i link dubbi carica la pagina dal collegamento dell'utente: manda GPC e blocca i
-// tracker della pagina come la scheda da cui parte.
-test('link dubbio aperto in incognito: anche il pre-caricamento nascosto manda GPC e blocca i tracker', async ({ app, shell }) => {
+// La finestra nascosta che apre i link sospetti per vedere dove portano manda GPC e blocca i tracker della pagina, ma
+// segue i redirect fino in fondo, anche quando passano da un host-tracker (qui ad.doubleclick.net, mappato in locale).
+test.describe('finestra nascosta dei link sospetti', () => {
+  test.use({ hostInPiu: ['ad.doubleclick.net'] });
+  test('nasce protetta e segue i redirect anche attraverso un tracker', async ({ app }) => {
   test.setTimeout(90_000);
   const caricamenti = [];
   const srv = createServer((req, res) => {
-    if (req.url.startsWith('/d')) caricamenti.push(req.headers['sec-gpc'] ?? 'assente');
+    const p = new URL(req.url, 'http://x').pathname;
+    caricamenti.push(`${p}:${req.headers['sec-gpc'] ?? 'assente'}`);
+    const porta = srv.address().port;
+    if (p === '/r') { res.writeHead(302, { Location: `http://ad.doubleclick.net:${porta}/clk` }); res.end(); return; }
+    if (p === '/clk') { res.writeHead(302, { Location: `http://127.0.0.1:${porta}/d` }); res.end(); return; }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end('<!doctype html><html><head><title>D</title><script src="https://www.google-analytics.com/analytics.js"></script></head><body>d</body></html>');
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   try {
-    await app.evaluate(({ app: a, session }) => {
+    await app.evaluate(({ app: a }) => {
       globalThis.__filoGa = [];
-      const osserva = (ses) => {
+      a.on('session-created', (ses) => {
         ses.webRequest.onErrorOccurred({ urls: ['*://*.google-analytics.com/*'] }, (d) => globalThis.__filoGa.push(d.error));
         ses.webRequest.onCompleted({ urls: ['*://*.google-analytics.com/*'] }, (d) => globalThis.__filoGa.push(`caricato ${d.statusCode}`));
-      };
-      osserva(session.defaultSession);
-      a.on('session-created', osserva);
+      });
     });
-    await apriIncognito(app, shell);
-    await apriInIncognito(app, `http://127.0.0.1:${srv.address().port}/d`);
-    // Il pre-caricamento nascosto è il secondo caricamento della stessa pagina.
-    await expect.poll(() => caricamenti.length, { timeout: 20_000 }).toBeGreaterThan(1);
-    await expect.poll(() => app.evaluate(() => globalThis.__filoGa.length), { timeout: 15_000 }).toBeGreaterThan(1);
-    expect(caricamenti.filter((g) => g !== '1'), JSON.stringify(caricamenti)).toEqual([]);
+    await app.evaluate(async (_e, u) => { await globalThis.SN_SAFEBROWSE.sandbox.detonate(u); }, `http://127.0.0.1:${srv.address().port}/r`);
+    await expect.poll(() => caricamenti.some((c) => c.startsWith('/d:')), { timeout: 20_000 }).toBe(true);
+    expect(caricamenti.slice(0, 3)).toEqual(['/r:1', '/clk:1', '/d:1']);
+    await expect.poll(() => app.evaluate(() => globalThis.__filoGa.length), { timeout: 15_000 }).toBeGreaterThan(0);
     const ga = await app.evaluate(() => globalThis.__filoGa);
     expect(ga.filter((e) => e !== 'net::ERR_BLOCKED_BY_CLIENT'), JSON.stringify(ga)).toEqual([]);
   } finally {
