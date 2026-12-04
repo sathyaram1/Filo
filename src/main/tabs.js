@@ -1649,6 +1649,7 @@ class TabManager {
     if (!tab) return null;
     const indice = SchedeChiuse.posto(this.tabs, tab, (t) => t._inUscita);
     tab._inUscita = true;
+    if (tab._gruppoChiusura) tab._gruppoChiusura.posto = indice;
     if (tab._passaggio) return null;
     const url = typeof tab.url === 'string' ? tab.url : '';
     let storia = null;
