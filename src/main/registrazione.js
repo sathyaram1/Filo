@@ -142,8 +142,8 @@ function servi(file, range) {
   }
   const corpo = size ? Readable.toWeb(fs.createReadStream(file, { start: da, end: a })) : null;
   const headers = { 'Content-Type': 'video/webm', 'Accept-Ranges': 'bytes', 'Content-Length': String(size ? a - da + 1 : 0) };
-  if (m) headers['Content-Range'] = `bytes ${da}-${a}/${size}`;
-  return new Response(corpo, { status: m ? 206 : 200, headers });
+  if (pezzo) headers['Content-Range'] = `bytes ${da}-${a}/${size}`;
+  return new Response(corpo, { status: pezzo ? 206 : 200, headers });
 }
 
 // ── La finestra ──
