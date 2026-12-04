@@ -1,6 +1,6 @@
 // Il GPC non parte sulle pagine di accesso dei provider noti (#1616): la regola sta in cookies.js (senzaGpc) e la usano
 // tutte e due le porte, l'header Sec-GPC nell'unico onBeforeSendHeaders e la proprietà navigator.globalPrivacyControl
-// in tabs.js. Il resto dei siti, YouTube e le pagine pubbliche di GitHub compresi, lo riceve come prima.
+// del preambolo (gpcPerPagina). Il resto dei siti, YouTube e le pagine pubbliche di GitHub compresi, lo riceve come prima.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
