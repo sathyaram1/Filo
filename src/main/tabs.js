@@ -4028,6 +4028,8 @@ class TabManager {
     });
     // Blocco geografico per regola, sul testo visibile. Il secondo campione ritardato serve ai
     // messaggi che i lettori video disegnano dopo il load.
+    // #985 — una pagina aperta dall'utente che nessun elenco conosce: vista subito, giudicata appena c'è il suo testo.
+    wc.on('dom-ready', () => this._catGiudicaDopo(tab, wc));
     wc.on('did-finish-load', () => {
       this._geoTextCheck(tab);
       setTimeout(() => this._geoTextCheck(tab), 2000);
