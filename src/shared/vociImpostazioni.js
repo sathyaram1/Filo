@@ -218,6 +218,7 @@
       },
       gruppi: {},
       fuori: {},
+      altrove: { modelsGrid: 'modelliFunzioni', defaultModelsList: 'registroModelli' },
       messaggi: {
         DEFAULT_MODELS_PUBLIC: 'legge i modelli predefiniti condivisi per mostrarli: non salva niente',
         GET_COSTS: 'legge la spesa del mese per mostrarla: non salva niente',
