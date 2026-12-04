@@ -2486,6 +2486,13 @@
       chrome.runtime.onMessage.addListener((msg) => {
         if (msg && msg.type === MSG.IN_PAUSA_CAMBIATO && msg.nome === 'mazzi' && msg.visible === false) location.reload();
       });
+      // Un backup importato (#1256.1): mazzi, disposizione e chat si rileggono, così il prossimo salvataggio parte dai
+      // dati nuovi e non riscrive quelli che la pagina aveva in memoria.
+      chrome.runtime.onMessage.addListener((msg) => {
+        if (!msg || msg.type !== MSG.DATI_IMPORTATI) return;
+        for (const id of [...chatByDeck.keys()]) if (!current || id !== current.id) chatByDeck.delete(id);
+        datiImportati = datiImportati.then(() => loadLayout()).then(() => route()).catch(() => {});
+      });
     }
     // Tasto destro sulla riga del commander (§ "il tasto destro è centrale"):
     // quando un commander è impostato, offre di rimuoverlo direttamente da lì
