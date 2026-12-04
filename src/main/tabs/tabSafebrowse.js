@@ -293,9 +293,9 @@ const safebrowseMethods = {
   },
 
   // Il verdetto di un link al clic: quello pronto dall'esame, o lo stesso esame adesso per un link nato dopo (o un
-  // indirizzo scritto da uno script). Vale quello che l'utente ha già confermato o chiuso in questa scheda.
-  // `nome`: il nome con cui arriva un file scaricato, che conta come il suo indirizzo.
-  // Rifatto al clic anche se pronto: l'età del dominio chiesta dopo un clic di prima (#814.13) ora è in cache.
+  // indirizzo scritto da uno script); si rifà comunque, perché l'età chiesta dopo un clic di prima ora è in cache
+  // (#814.13). Vale quello che l'utente ha già confermato o chiuso in questa scheda. `nome`: il nome con cui arriva un
+  // file scaricato, che conta come il suo indirizzo; `scaricamento`: dall'indirizzo sta già scendendo un file.
   _sbVerdettoLink(tab, url, nome = '', scaricamento = false) {
     const SB = globalThis.SN_SAFEBROWSE;
     if (!SB || typeof SB.checkLink !== 'function') return null;
