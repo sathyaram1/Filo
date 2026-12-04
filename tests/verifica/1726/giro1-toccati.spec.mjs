@@ -218,6 +218,23 @@ test('toccato con contentWindow, con un\'immagine lenta dentro: il tasto destro 
   } finally { await s.chiudi(); }
 });
 
+test('CONTROLLO non toccato, con un\'immagine lenta dentro: menu prima che l\'immagine arrivi', async ({ openTab }) => {
+  test.setTimeout(60_000);
+  const img = '<img src="/immagine?d=12000" width="10" height="10">';
+  const s = await sito((u) => (u.pathname === '/immagine' ? '' : u.pathname === '/riquadro' ? INNER(img) : cornice('', 500)));
+  try {
+    const page = await openTab(s.url('/'));
+    await expect.poll(async () => {
+      const f = page.frames().find((x) => x.url().includes('/riquadro'));
+      return f ? f.evaluate(() => document.readyState).catch(() => '') : '';
+    }, { timeout: 15_000 }).toBe('interactive');
+    await page.waitForTimeout(2500);
+    const fl = page.frameLocator('#embed');
+    await fl.locator('#inner-text').click({ button: 'right' });
+    await expect(menuDi(fl).locator('.sn-menu').first()).toBeVisible({ timeout: 4000 });
+  } finally { await s.chiudi(); }
+});
+
 test('riquadro non toccato: un menu solo, come prima', async ({ openTab }) => {
   test.setTimeout(60_000);
   const s = await sito((u) => (u.pathname === '/riquadro' ? INNER() : cornice('', 600)));
