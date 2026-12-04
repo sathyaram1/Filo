@@ -1028,7 +1028,6 @@ class TabManager {
     try {
       Downloads.attachSession(view.webContents.session, { scope: this.incognito ? (this.partition || 'incognito') : '' });
     } catch (_) {}
-    installaPermessi(view.webContents.session);
     Permessi.seguiGesti(view.webContents);
     ReteDiCasa.attach(view.webContents.session);
     return view;
