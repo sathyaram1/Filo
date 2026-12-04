@@ -95,10 +95,11 @@
     'enabledexperimentalfeatures',
   ]);
   const riservata = (n) => RISERVATE.has(n) || /^(?:ps|log|maximum|__filo)|preference$/.test(n);
-  const ASSEGNA_RE = /^\$([A-Za-z_]\w*)\s*=(?!=)/;
+  // `$n = …`, e coi composti `$n += …` (un totale che cresce): il secondo gruppo è l'operatore.
+  const ASSEGNA_RE = /^\$([A-Za-z_]\w*)\s*([-+*/%]?)=(?!=)/;
+  const INCREMENTA_RE = /^\$([A-Za-z_]\w*)\s*(?:\+\+|--)/;
   const ASSEGNAZIONI_RE = /\$([A-Za-z_]\w*)\s*(?:[-+*/%]?=(?!=)|\+\+|--)|\bforeach\s*\(\s*\$([A-Za-z_]\w*)|\[ref\]\s*\$([A-Za-z_]\w*)/gi;
-  // -OutVariable, -PipelineVariable e compagni (anche accorciati) scrivono una variabile dove qui non si vede.
-  const IMPOSTA_VARIABILI_RE = /(?:^|[\s;|({])-(?:[oewip]v|p|pi\w*|outv\w*|errorv\w*|warningv\w*|informationv\w*)(?=$|[\s:;|,)}])/i;
+  const IMPOSTA_VARIABILI_RE = new RegExp(String.raw`${PS_PARAMETRO_VARIABILE}(?=$|[\s:;|,)}])`, 'i');
   // Le forme che legge solo `smonta`: un'istruzione che comincia con un valore, `foreach (`, `ForEach-Object {`.
   const COMPOSTE_RE = /(?:^|[;|]|&&)\s*(?:['"]|-?\d|\$[A-Za-z_])|\bforeach\s*\(|(?:^|[\s|])(?:foreach-object|foreach|%)\s*\{/i;
   const TESTA_VALORE_RE = /^(?:['"]|-?\d|\$[A-Za-z_])/;
