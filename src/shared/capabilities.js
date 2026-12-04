@@ -80,10 +80,10 @@
       doesNot: 'Se in quella posizione non c’è nessuna scheda non succede niente.',
     },
     {
-      id: 'switch-tab-next-prev', title: 'Passa alla scheda dopo o a quella prima', category: 'navigation',
-      desc: 'Porta in primo piano la scheda a destra di quella attiva, o quella a sinistra. Dall’ultima si torna alla prima, e dalla prima all’ultima.',
-      invoke: 'Ctrl+Tab per la scheda dopo, Ctrl+Shift+Tab per quella prima, anche su Mac (col tasto Control, perché Cmd+Tab lì cambia applicazione). Funziona anche mentre stai guardando un sito o scrivi in un campo di testo. Oppure chiedilo a Filo in chat («passa alla scheda dopo»).',
-      doesNot: 'Con una scheda sola non succede niente.',
+      id: 'switch-tab-next-prev', title: 'Passa alla scheda usata prima, a quella dopo o a quella prima', category: 'navigation',
+      desc: 'Ctrl+Tab torna alla scheda usata subito prima, come Alt+Tab fra i programmi: un colpo la porta davanti, un altro colpo torna a quella di partenza. Tenendo premuto Ctrl e ripetendo Tab compare l’elenco delle schede aperte dalla più recente (ognuna col suo sito), e si scorre; lasciando Ctrl si va su quella scelta, Esc resta dove eri, un clic su una riga porta lì. Ctrl+Shift+Tab scorre al contrario. «Recente» è l’ultima volta che la scheda è stata davanti. Ctrl+PagGiù e Ctrl+PagSu portano alla scheda a destra o a sinistra nella barra, in tondo. Nelle Preferenze Ctrl+Tab può seguire invece l’ordine della barra, o essere spento; nelle Impostazioni avanzate si sceglie quanto tenere premuto prima che compaia l’elenco.',
+      invoke: 'Ctrl+Tab e Ctrl+Shift+Tab, Ctrl+PagGiù e Ctrl+PagSu, anche su Mac col tasto Control, perché Cmd+Tab lì cambia applicazione. Funziona anche mentre stai guardando un sito, scrivi in un campo di testo o hai il fuoco sulla fila delle schede. Oppure chiedilo a Filo in chat («torna alla scheda di prima», «passa alla scheda dopo»); anche la scelta fra uso recente e ordine della barra si cambia chiedendola a Filo.',
+      doesNot: 'Con una scheda sola non succede niente. Le schede chiuse o archiviate non sono nell’elenco: quelle si riaprono con Ctrl+Shift+T. Un colpo solo non mostra l’elenco. Spento, Ctrl+Tab resta ai siti e alle pagine.',
     },
     {
       id: 'reload', title: 'Ricarica la pagina', category: 'navigation',
