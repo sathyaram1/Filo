@@ -57,6 +57,13 @@ function sitoDi(host) {
 }
 
 // Il confronto «host o suo sottodominio» è quello del blocco dei siti: una regola sola per i due elenchi.
+function stessoSito(a, b) {
+  const host = (u) => { try { return new URL(String(u)).hostname.toLowerCase().replace(/\.+$/, ''); } catch (_) { return ''; } };
+  const ha = host(a);
+  const hb = host(b);
+  return !!ha && !!hb && sitoDi(ha) === sitoDi(hb);
+}
+
 function inElenco(host, set) {
   return require('./siteBlock').matchesSuffix(String(host || '').toLowerCase().replace(/\.+$/, ''), set);
 }
