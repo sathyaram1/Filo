@@ -354,6 +354,8 @@ test('«importa i dati da un file» apre la scelta del file e poi la conferma de
   await expect.poll(() => confirmText(sicurezza), { timeout: 15_000 }).toContain('dal-backup.zip');
   expect(await app.evaluate(() => globalThis.__aperture), 'la scelta del file si apre una volta').toBe(1);
   expect(await salvate(), 'finché non c\'è il sì non entra niente').not.toContain('Ricetta dal backup');
+  await expect.poll(() => app.evaluate(() => globalThis.__pp_tool.join('\n')), { message: 'il modello non dice che è già importato' })
+    .toContain('Non è ancora entrato niente');
   await sicurezza.screenshot({ path: 'tests/.shots/pulsanti-preferenze-importa.png' });
   await clickConfirm(sicurezza, 'ok');
   await expect.poll(salvate, { timeout: 10_000 }).toContain('Ricetta dal backup');
