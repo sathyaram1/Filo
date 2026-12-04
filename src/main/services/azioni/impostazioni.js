@@ -285,6 +285,44 @@ async function azioneLeggiImpostazioni(action) {
   return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale } };
 }
 
+// #1602 — i modelli che si possono usare adesso, per proporne uno a chi chiede «uno più veloce». Sola lettura.
+const ATTESA_LISTINO_MS = 4000;
+async function azioneLeggiModelli(action) {
+  const R = globalThis.SN_REGISTRO_PER_CHAT;
+  const S = globalThis.SN_STIMA_COSTO;
+  const C = globalThis.SN_CONST;
+  if (!R) return { executed: false, kept: true, output: { error: 'lettura non disponibile' } };
+  const detta = String(action.funzione ?? action.cerca ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const inUso = await modelliInUso();
+  const f = detta ? global.SN_PREF.funzioneDetta(detta) : null;
+  const funzioni = f ? (f.f ? [f.f] : (f.famiglia ? f.famiglia.funzioni : [])) : [];
+  const CM = require('../costoModelli');
+  const entro = (p) => Promise.race([p.catch(() => null), new Promise((res) => { const t = setTimeout(() => res(null), ATTESA_LISTINO_MS); if (t.unref) t.unref(); })]);
+  const ctx = await entro(CM.contesto({ Defaults: require('../defaultsStore') }));
+  const listino = ctx ? ctx.listino : null;
+  const registro = inUso.registro;
+  const stime = {};
+  if (funzioni.length && ctx) {
+    for (const nick of Object.keys(registro)) {
+      const v = S.valuta(funzioni[0].action, nick, registro, ctx, '');
+      if (v && v.ok) stime[nick] = v.perUso;
+    }
+  }
+  const prove = inUso.predefiniti ? ((await Storage.getSettings()).defaultModelTests || {}) : {};
+  const misure = {};
+  for (const [nick, e] of Object.entries(registro)) {
+    const t = inUso.predefiniti ? prove[nick] : (e && e.test && (e.test.ttftMs != null || e.test.tokensPerSec != null) ? e.test : null);
+    if (t && C.misuraValePer(t, e)) misure[nick] = t;
+  }
+  const righe = R.righe({
+    registro, modelli: inUso.modelli, scelti: inUso.scelti, predefiniti: inUso.predefiniti,
+    funzione: funzioni.length ? { action: funzioni[0].action, nome: funzioni.length > 1 ? `${f.famiglia.nome} (${funzioni.map((x) => x.nome).join(', ')})` : funzioni[0].nome } : null,
+    openWeightsOnly: inUso.settings.openWeightsOnly === true, crediti: !!ctx && ctx.modo === 'crediti', listino, stime, misure,
+  });
+  const nonTrovata = detta && !funzioni.length ? { funzioneNonTrovata: detta } : {};
+  return { executed: true, kept: true, output: { funzione: detta, righe, ...nonTrovata } };
+}
+
 async function azioneTogliPermessoSito(action) {
   // #949 — la stessa cosa del «Togli» nella pagina Sicurezza: una risposta ricordata se ne va, il sito tornerà a chiedere.
   const r = require('../permessiPagine').togliPerChat(action.sito ?? action.dominio ?? action.site, action.permesso ?? action.parte);
