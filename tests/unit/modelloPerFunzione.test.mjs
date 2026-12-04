@@ -97,8 +97,17 @@ test('chiesto a Filo coi predefiniti: l’OK dice se il modello nuovo costa di p
   });
   // Già cambiata a mano: «adesso» è la scelta, non il predefinito.
   await conMain({ settings: { useDefaultModels: true, modelliScelti: { [A.FILO_CHAT]: 'flash' } }, defaults }, async (Defaults) => {
-    const r = await verificaCambio({ action: A.FILO_CHAT, refs: ['deepseek'] }, { Defaults });
+    const r = await verificaCambio({ action: A.FILO_CHAT, refs: ['kimi'] }, { Defaults });
     assert.match(r.costo, /^Costa di più di quello che usa adesso \(«flash»\)/);
+    // Chiedere il predefinito la riporta a seguire l'owner, e lo dice.
+    const torna = await verificaCambio({ action: A.FILO_CHAT, refs: ['deepseek'] }, { Defaults });
+    assert.equal(torna.catena, '');
+    assert.match(torna.costo, /torna a seguire/);
+  });
+  // Già sul predefinito: chiederlo di nuovo non chiede un OK a vuoto.
+  await conMain({ settings: { useDefaultModels: true, modelliScelti: {} }, defaults }, async (Defaults) => {
+    const r = await verificaCambio({ action: A.FILO_CHAT, refs: [PREDEFINITI[A.FILO_CHAT].split(',')[0].trim()] }, { Defaults });
+    assert.match(r.rifiuto, /usa già questo modello/);
   });
 });
 
