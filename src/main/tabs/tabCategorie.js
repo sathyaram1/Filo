@@ -105,6 +105,7 @@ const metodi = {
     const copertura = `finestra:${url}`;
     tab.url = url;
     tab._catCopertura = copertura;
+    (globalThis.__sonda = globalThis.__sonda || []).push(`copri ${url} ${wc.getURL()}`);
     const NE = globalThis.SN_NET_ERROR;
     const d = NE && NE.describe ? NE.describe(NE.CHECK_CODE) : { title: '', hint: '' };
     wc.executeJavaScript(`(() => { try {
