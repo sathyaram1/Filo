@@ -5,6 +5,7 @@
 'use strict';
 
 const Categorie = require('../services/categorieSiti');
+const { riquadroArrivato } = require('../services/riquadroArrivato');
 
 // L'inizio della pagina che si legge dalla rete per un popup ancora coperto: basta per titolo, descrizione e prime righe.
 const INIZIO_BYTE = 64 * 1024;
