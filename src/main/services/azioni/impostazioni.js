@@ -203,7 +203,6 @@ async function azioneImpostaPreferenza(action, { sender }) {
     const dopo = await modelliInUso();
     const catena = String((dopo.modelli || {})[m.action] || '');
     modello = {
-      funzioni: m.nomi || [m.nome],
       catena: catena || 'nessuna',
       servitoDa: CM.chiServe(catena, dopo.registro),
       dove: dopo.predefiniti ? (m.diSerie ? 'tornato ai Modelli predefiniti' : 'scelto da te sopra i Modelli predefiniti') : 'nella tua configurazione',
