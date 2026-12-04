@@ -233,6 +233,15 @@
       dove: ['src/main/services/handlers/misc.js', 'src/main/services/perContoDellaScheda.js'], prova: ["accetta: 'text/html", "credenziali = 'omit'"],
     },
     {
+      id: 'popup-coperto', nome: 'Il sito di un popup coperto, per il blocco delle categorie',
+      base: [], indirizzo: 'il sito che un altro sito apre da sé',
+      quando: 'sito',
+      occasione: 'con una categoria di siti bloccata accesa, quando un sito apre da sé un popup, una scheda o un rinvio verso un sito che nessun elenco conosce: una volta per sito, prima di mostrarlo',
+      riceve: 'una richiesta della pagina, senza i tuoi cookie, dalla rete della scheda',
+      frase: 'chiedendo la pagina al sito senza i tuoi cookie',
+      dove: ['src/main/tabs/tabCategorie.js'], prova: ["credentials: 'omit'"],
+    },
+    {
       id: 'pagine-lette', nome: 'Le pagine che l’agente legge per risponderti',
       base: [], indirizzo: 'la pagina che l’agente legge, e la home del sito in cui cerca',
       quando: 'funzione',
