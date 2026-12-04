@@ -9,22 +9,21 @@ test.describe('options-default-models', () => {
   // Switch "Usa modelli predefiniti" nella pagina Opzioni.
   //
   // Requisito: di base l'utente usa modelli/chiavi predefiniti senza configurare
-  // nulla, quindi lo switch è ON e la config avanzata (provider/chiavi, registry,
-  // modelli per azione) è NASCOSTA. Disattivando lo switch la config compare e la
-  // scelta si persiste.
-  //
-  // Pre-condizione che senza il fix fallirebbe: prima non esisteva lo switch e le
-  // sezioni erano sempre visibili; ora di default sono nascoste (#sec-provider
-  // non è visibile) e ricompaiono solo a switch OFF.
+  // nulla, quindi lo switch è ON e la config avanzata (registry, modelli per
+  // azione) è NASCOSTA. Le chiavi restano visibili in forma compatta (#1346):
+  // l'app le usa anche coi predefiniti. Disattivando lo switch la config compare
+  // e la scelta si persiste.
 
   const OPTIONS_URL = 'filo://options/options.html';
 
-  test('Opzioni: lo switch è ON di default e nasconde provider/registry/modelli', async ({ openTab }) => {
+  test('Opzioni: lo switch è ON di default e nasconde registry/modelli, non le chiavi', async ({ openTab }) => {
     const page = await openTab(OPTIONS_URL);
     await page.waitForSelector('#useDefaultModels', { timeout: 8_000 });
 
     await expect(page.locator('#useDefaultModels')).toBeChecked();
-    await expect(page.locator('#sec-provider')).toBeHidden();
+    await expect(page.locator('#apiKey')).toBeVisible();
+    await expect(page.locator('#apiKeyTavily')).toBeVisible();
+    await expect(page.locator('#loadModels')).toBeHidden();
     await expect(page.locator('#sec-model-registry')).toBeHidden();
     await expect(page.locator('#sec-models')).toBeHidden();
   });
