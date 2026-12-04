@@ -1,6 +1,6 @@
 // #962 — con una chiave OpenRouter propria e l'interruttore «Con la mia chiave, usa anche i fornitori esclusi»
-// acceso, le richieste pagate con lei partono senza `provider.ignore`; spento, o coi crediti di Filo (anche dopo il
-// ripiego dalla chiave rifiutata, #629), la lista viaggia sempre. Fetch e tenutario delle chiavi sono finti.
+// acceso, le richieste pagate con lei escludono solo gli host che servono male (#962.1), e con «solo pesi aperti» tutta
+// la lista (#962.2); spento, o coi crediti di Filo (anche dopo il ripiego, #629), la lista intera. Fetch e chiavi finti.
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
