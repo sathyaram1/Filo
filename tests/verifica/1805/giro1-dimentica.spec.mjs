@@ -47,6 +47,21 @@ async function stato(app, id) {
   return v;
 }
 
+async function vaiA(app, id, url) {
+  await app.evaluate(({ BrowserWindow }, a) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (w._filoTabs && w._filoTabs.tabs.some((x) => x.id === a.id)) w._filoTabs.navigate(a.id, a.url);
+    }
+  }, { id, url });
+  await expect.poll(() => app.evaluate(({ BrowserWindow }, a) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const t = w._filoTabs && w._filoTabs.tabs.find((x) => x.id === a.id);
+      if (t && t.view) return t.view.webContents.getURL() === a.url && !t.view.webContents.isLoading();
+    }
+    return false;
+  }, { id, url }), { timeout: 15_000 }).toBe(true);
+}
+
 const ricarica = (app, id) => app.evaluate(({ BrowserWindow }, i) => {
   for (const w of BrowserWindow.getAllWindows()) {
     const tab = w._filoTabs && w._filoTabs.tabs.find((x) => x.id === i);
