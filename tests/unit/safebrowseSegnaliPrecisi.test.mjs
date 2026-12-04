@@ -68,7 +68,7 @@ for (const incognito of [false, true]) {
     assert.equal(tab.sbAvviso, null);
     // Lo stesso segnale non torna.
     assert.equal(mostra(url, { hasPassword: true, insecureForm: true }), null);
-    assert.match(mostra(url, { hasPassword: true, insecureForm: true, autoDownload: 'setup.exe' }), /^(Scaricamento partito da solo|Dati in chiaro)$/);
+    assert.equal(mostra(url, { hasPassword: true, insecureForm: true, autoDownload: 'setup.exe' }), 'Scaricamento partito da solo');
     assert.equal(tab.sbAvviso.level, 'sospetto');
     assert.match(tab.sbAvviso.message.body, /ha avviato da sola lo scaricamento/);
   });
