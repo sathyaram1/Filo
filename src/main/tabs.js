@@ -5196,6 +5196,17 @@ class TabManager {
     if (nuovo) wc.once('destroyed', () => permessiApriComunque.delete(wcId));
   }
 
+  // «Apri comunque» vale per attraversare quel link (#1277.3): la pagina principale che passa a un altro sito del web lo
+  // chiude, per le navigazioni e per le richieste, qui e nelle schede che nasceranno da qui.
+  _lasciaIlSito(tab, wc, url) {
+    if (!tab.siteBlockAllowed) return;
+    const sito = siteBlockSiteOf(url);
+    if (!sito || sito === tab.siteBlockAllowed) return;
+    tab.siteBlockAllowed = null;
+    tab._permessoRichieste = false;
+    if (wc) permessiApriComunque.delete(wc.id);
+  }
+
   // Una pagina che sta per un indirizzo (errore di rete, «Sito bloccato») ne prende il posto nella storia, e
   // viceversa: senza, Indietro da lì riapre l'indirizzo, che fallisce o si ferma di nuovo (#871 giro 9).
   _sostituisciVoceGemella(wc, url) {
