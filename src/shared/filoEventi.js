@@ -247,6 +247,7 @@
       return !stato.pagine.has(ev.visita) && !(visite && visite.has(ev.visita));
     }
     if (ev.tipo === TIPI.NAVIGAZIONE) return stato.tagli.some((c) => copre(c, ev));
+    if (primaDellaCancellazione(stato, ev)) return true;
     if (!ACCADUTI.has(ev.tipo)) return false;
     // Un accaduto di una chat cancellata se ne va con lei anche se arriva dopo: l'azione che la cancella ne dice il titolo.
     if (ev.chat != null && stato.chatTolte.has(ev.chat)) return true;
