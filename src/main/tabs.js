@@ -3091,6 +3091,8 @@ class TabManager {
     if (tab.id !== this.activeId && this.tabs.includes(tab)) tab = this.tabs.find((t) => t.id === this.activeId) || tab;
     // I tasti di chi arriva da un altro browser, per nome (#1468): anche quelli che Filo non usa.
     if (input.type === 'keyDown') Strade.misura('tasto', input, { incognito: this.incognito });
+    // Ctrl+Tab, Ctrl+Shift+Tab (#590.14, per uso recente #2376) e Ctrl+PagSu/PagGiù, compreso il rilascio di Ctrl.
+    if (this._tastoCtrlTab(input, tab)) return true;
     // Salto alla N-esima scheda: Alt+cifra su Windows/Linux, Cmd+cifra su
     // Mac (lì Opzione+cifra scrive un simbolo, e prendercela impediva di
     // digitarlo). Quale combinazione sia, e come si chiama nell'elenco delle
