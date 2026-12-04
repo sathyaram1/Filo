@@ -9,8 +9,9 @@
 
   const $ = (id) => document.getElementById(id);
   const VISTE = { scelta: $('scelta'), pillola: $('pillola'), fine: $('fine'), salvati: $('salvati'), avviso: $('avviso-riquadro') };
-  // Il margine attorno al riquadro, per l'ombra: lo stesso di registra.css.
+  // Il margine attorno al riquadro, per l'ombra: lo stesso di registra.css. Sotto l'indicatore c'è posto per il fumetto.
   const MARGINE = 24;
+  const SOTTO_PILLOLA = 40;
   const ICONA_TRACCIA = { schermo: 'record', microfono: 'mic', telecamera: 'camera' };
   const NOME_TRACCIA = { schermo: 'Schermo', microfono: 'Microfono', telecamera: 'Telecamera' };
   let stato = {};
