@@ -2949,8 +2949,11 @@
   }
 
   // Il setter di un'impostazione, dal percorso che scrive: è la chiave con cui la chat la cambia.
+  // Anche una voce di un percorso jolly: «models.filo_chat» la scrive chi scrive «models.*».
   function setterDi(percorso) {
-    return PREF_SETTERS.find((s) => Array.isArray(s.scrive) && s.scrive.includes(percorso)) || null;
+    const p = String(percorso || '');
+    const sotto = (x) => x.endsWith('.*') && p.length > x.length - 1 && p.startsWith(x.slice(0, -1));
+    return PREF_SETTERS.find((s) => Array.isArray(s.scrive) && (s.scrive.includes(p) || s.scrive.some(sotto))) || null;
   }
 
   // Il setter che una chiave detta in chat sceglie, o null (anche quando è ambigua).
