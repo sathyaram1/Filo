@@ -2221,8 +2221,13 @@
   function descriviPeriodo(p) {
     if (!p) return '';
     if (PERIODI_DETTI[p.periodo] && !p.da && !p.a) return PERIODI_DETTI[p.periodo];
-    const giorno = (x) => (typeof x === 'string' && Number.isFinite(Date.parse(x))
-      ? new Date(Date.parse(x)).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+    // Un giorno AAAA-MM-GG è un giorno locale, non la mezzanotte di Greenwich.
+    const giorno = (x) => {
+      if (typeof x !== 'string' || !Number.isFinite(Date.parse(x))) return '';
+      const g = /^(\d{4})-(\d{2})-(\d{2})$/.exec(x.trim());
+      const d = g ? new Date(Number(g[1]), Number(g[2]) - 1, Number(g[3])) : new Date(Date.parse(x));
+      return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+    };
     const da = giorno(p.da);
     const a = giorno(p.a);
     if (da && a) return da === a ? `Le schede chiuse il ${da}` : `Le schede chiuse dal ${da} al ${a}`;
