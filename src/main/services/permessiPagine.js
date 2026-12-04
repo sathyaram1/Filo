@@ -273,9 +273,9 @@ function seguiGesti(wc) {
       if (globalThis.SN_WALLET?.isInviteDeepLink?.((e && e.url) || url)) return;
       // Il clic che fa partire la navigazione vale ancora per dove la portano will-navigate e i redirect (un «scrivici»
       // che finisce in mailto:): qui arriva prima di loro. In una scheda nuova è il clic che l'ha aperta (#737.10).
-      // La finestra che la pagina tiene passa prima dal documento vuoto: il gesto ereditato è per la navigazione vera.
+      // Il gesto ereditato vale per tutta la catena che parte dal clic (il documento vuoto della finestra, il rinvio da
+      // script, la posta in fondo) finché scade o la posta lo spende.
       const ereditato = wc._filoGestoEreditatoAlle && Date.now() - wc._filoGestoEreditatoAlle < GESTO_MS ? wc._filoGestoEreditatoAlle : 0;
-      if (!/^about:blank/i.test(String((e && e.url) || url || ''))) wc._filoGestoEreditatoAlle = 0;
       const t = gestoSullaScheda(wc) || ereditato;
       wc._filoGestoNavigazione = t && t > (wc._filoGestoUsatoAlle || 0) ? t : 0;
       // Il clic che ha fatto partire la navigazione vale per i suoi rinvii, non per la pagina d'arrivo (#664 giro 2).
