@@ -152,6 +152,12 @@ test('un errore indica la riga e il testo che l\'utente ha scritto, non quelli d
   const { r } = assistente(comando);
   assert.deepEqual(rigaErrore(r.stderr), { riga: 2, testo: `Write-Output due; ${MANCA_CORTO}` }, r.stderr);
 
+  // Anche con `using` e `param` in testa (#718.1): le sonde entrano nell'albero, non nel testo.
+  for (const testa of ['using namespace System.Text', 'param($a)']) {
+    const { r: t } = assistente(`${testa}\nWrite-Output due; ${MANCA_CORTO}\nWrite-Output tre`);
+    assert.deepEqual(rigaErrore(t.stderr), { riga: 2, testo: `Write-Output due; ${MANCA_CORTO}` }, t.stderr);
+  }
+
   const riga = `Write-Output x; ${MANCA_CORTO}`;
   const stdin = T.PREPARA_STDIN_POWERSHELL + T.righePowerShell(riga, 'FILO_META_riga718', S.comandoPerPowerShell) + 'exit\n';
   const d = spawnSync(POWERSHELL, ['-NoLogo', '-NoProfile', '-Command', '-'], { cwd: TMP, env: ENV, input: stdin, encoding: 'utf8', timeout: TETTO_ATTESA_MS });
