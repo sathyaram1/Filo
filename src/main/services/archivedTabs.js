@@ -177,6 +177,7 @@
       proxy: meta.proxy && meta.proxy.country
         ? { country: String(meta.proxy.country), tier: meta.proxy.tier || null }
         : null,
+      ...(terzi.length ? { originiTerze: terzi } : {}),
     };
     const r = d.aggiungi(entry);
     if (r) entrate([r]);
