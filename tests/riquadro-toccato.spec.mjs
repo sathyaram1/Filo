@@ -2,6 +2,7 @@
 // del suo documento vuoto iniziale e il preload non riparte: dentro, tasto destro e Alt+E erano muti. Qui ogni strada lo
 // tocca prima che arrivi, e dopo il suo load Filo c'è. Regole: patterns/riquadri-incorporati-iframe-filo-gira-anche-li.md.
 
+import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { statoDi } from './helpers/riquadri.mjs';
