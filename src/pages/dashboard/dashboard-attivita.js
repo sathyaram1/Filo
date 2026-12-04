@@ -2274,12 +2274,12 @@
         return;
       }
       if (!results.length) {
-        note.textContent = tutto ? 'L’archivio è già vuoto.' : 'Nessuna scheda archiviata riguarda questa richiesta.';
+        note.textContent = tuttoArchivio ? 'L’archivio è già vuoto.' : 'Nessuna scheda archiviata riguarda questa richiesta.';
         senzaDomanda();
         return;
       }
       const quante = (n) => `${n} ${n === 1 ? 'scheda' : 'schede'}`;
-      if (tutto) {
+      if (tuttoArchivio) {
         note.textContent = results.length === 1
           ? 'Nell’archivio c’è 1 scheda. Verrà eliminata DEFINITIVAMENTE:'
           : `Nell’archivio ci sono ${results.length} schede. Verranno eliminate DEFINITIVAMENTE:`;
