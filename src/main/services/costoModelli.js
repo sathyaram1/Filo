@@ -192,6 +192,15 @@ async function verificaCambio({ action, refs } = {}, { Defaults } = {}) {
     const ok = Caps && Caps.verdettoRiferimento ? Caps.verdettoRiferimento(r, action, registry, C.entryModalities) : { ok: true };
     if (ok && ok.ok === false) return { rifiuto: `«${r}» non va bene per questa funzione: ${ok.reason || 'non sa fare quello che serve'}` };
   }
+  for (const r of lista) {
+    const perche = await nonParte(r, registry);
+    if (perche) return { rifiuto: `«${r}» ${perche}` };
+  }
+  // Quello che si salva davvero, coi ripieghi del predefinito dietro: l'OK lo dice, l'azione lo scrive.
+  const ripieghi = predefiniti && catena ? C.parseModelRefs(catena).slice(lista.length) : [];
+  const dietro = ripieghi.length ? `Se non risponde passa a ${ripieghi.map((x) => `«${x}»`).join(', ')}, come il predefinito.` : '';
+  const salva = predefiniti ? { catena } : {};
+  if (predefiniti && !catena) return { costo: 'È il modello predefinito: la funzione torna a seguire gli aggiornamenti di Filo.', ...salva };
   const ctx = await Promise.race([
     contesto({ Defaults }).catch(() => null),
     new Promise((res) => { const t = setTimeout(() => res(null), ATTESA_CHAT_MS); if (t.unref) t.unref(); }),
