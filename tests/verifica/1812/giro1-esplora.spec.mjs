@@ -78,6 +78,10 @@ test('riassunto spento: «cancella le pagine che ho visitato ieri» propone quel
     { url: 'https://ieri-uno.test/', title: 'Ieri uno', closedAt: giorno(-1, 9), senzaRiassunto: true, snippet: 'ieri' },
     { url: 'https://ieri-due.test/', title: 'Ieri due', closedAt: giorno(-1, 20), senzaRiassunto: true, snippet: 'ieri' },
   ]);
+  // Col riassunto spento la chiusura segna così ogni scheda (il testo resta sul computer).
+  await app.evaluate(async () => {
+    for (const e of await globalThis.SN_ARCHIVED_TABS.list()) await globalThis.SN_ARCHIVED_TABS.update(e.id, { senzaRiassunto: true, snippet: e.title });
+  });
   const home = await openTab('filo://newtab/');
   // Come la manda il modello della chat: la richiesta e la finestra che ci ha letto.
   const r = await home.evaluate(() => chrome.runtime.sendMessage({ type: 'archivio_da_cancellare', query: 'le pagine che ho visitato ieri', periodo: { periodo: 'ieri' } }));
