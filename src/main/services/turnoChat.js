@@ -1406,11 +1406,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Già scritto al clic (segnaStopAccoglienza); riscritto qui per uno stop che il turno ha visto da sé.
     if (onbActive) await saveOnboarding(Onboarding.segnaFermato(await FiloMem.getOnboarding()));
     if (onbActive && !internal) releaseOnboardingResume();
-    await archiviaGiaFatto();
+    const verdettiFermata = await archiviaGiaFatto();
     volo.esito = 'fermato';
     return {
       text: '', actions: renderedActions, stopped: true, notes, reasoningDetails: [], costEur,
       model: r && r.model, provider: r && r.provider, seguitiLetti,
+      ...(verdettiFermata && verdettiFermata.linkDaConfermare ? { linkDaConfermare: verdettiFermata.linkDaConfermare } : {}),
     };
   }
   // #162 — quando Filo vuole solo ESEGUIRE qualcosa (es. aprire un link) non
