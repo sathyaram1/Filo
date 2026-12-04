@@ -149,13 +149,14 @@ test('crediti riscattati, nessuna chiave: gpt-5 sulla chat non mostra «≈ N cr
   await chat.locator('.sn-chain-input').nth(1).focus();
   const pop = chat.locator('.sn-chain-seg').nth(1).locator('.sn-chain-pop');
   await expect(pop).toBeVisible({ timeout: 4_000 });
-  const opzione = pop.locator('.sn-select-option').filter({ has: page.locator('.sn-chain-opt-nick', { hasText: /^gpt$/ }) });
+  const opzione = pop.locator('.sn-select-option[data-value="gpt"]');
+  await opzione.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/.shots/1694-tendina.png' }).catch(() => {});
   await expect(opzione.locator('.sn-chain-opt-cost')).toHaveText('non coi crediti');
   await page.keyboard.press('Escape');
 
   // Messa una chiave propria, paga l'utente: la cifra torna, in dollari, e l'avviso se ne va.
-  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: 'sk-or-v1-mia' } }); });
+  await crediti.evaluate(() => chrome.runtime.sendMessage({ type: 'update_settings', settings: { apiKeys: { openrouter: 'sk-or-v1-mia' } } }));
   await expect(costi.first()).toHaveText(/\$/, { timeout: 10_000 });
   await expect(chat.locator('.sn-chain-warn')).toBeHidden({ timeout: 10_000 });
 });
