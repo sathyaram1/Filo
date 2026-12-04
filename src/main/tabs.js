@@ -1409,6 +1409,7 @@ class TabManager {
     const eraAttiva = chiuse.some((t) => t.id === this.activeId);
     const strada = via === 'chat' ? 'chat' : STRADA_DELLA_CHIUSURA[via];
     if (strada) Strade.misura('azione', 'closeTab', strada, { incognito: this.incognito });
+    this._segnaGruppo(chiuse);
     for (const tab of chiuse) {
       ContatoriFinestra.misura('chiusa', tab, via, { incognito: this.incognito });
       this._smontaScheda(tab, via === 'chat' ? { motivo: 'filo' } : {});
