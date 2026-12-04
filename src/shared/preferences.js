@@ -906,6 +906,13 @@
     return { rifiuto: `«${String(v).trim().slice(0, 60)}» non si legge come una durata sola: scrivila con un numero in ${NOMI_UNITA[unita] || unita}` };
   }
 
+  // Un fattore detto anche in percentuale: «150%» e «150 per cento» sono 1,5 come «1,5x».
+  function fattoreDetto(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    const n = parseItalianNumber(s);
+    return /%|per\s*cento/.test(s) ? n / 100 : n;
+  }
+
   // Millisecondi da una frase: «0,5 s», «400 ms», «400». Senza unità sono millisecondi, sotto `secondiSotto` secondi.
   function msDaTesto(v, secondiSotto = 0) {
     const n = durataDetta(v, 'ms', (x) => (x > 0 && x < secondiSotto ? 's' : 'ms'));
