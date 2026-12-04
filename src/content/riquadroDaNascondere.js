@@ -1,6 +1,6 @@
 // «Nascondi questo riquadro» (#576.2): quale riquadro sta sotto il tasto destro e come ritrovarlo alla visita dopo.
 // Solo il documento principale; il salvataggio e il foglio di stile li fa il main (services/eccezioniSiti.js).
-// Criterio e prove: tests/unit/riquadroDaNascondere.test.mjs, tests/liste-siti-eccezioni.spec.mjs.
+// Prove: tests/liste-siti-eccezioni.spec.mjs.
 
 (function (global) {
   'use strict';
