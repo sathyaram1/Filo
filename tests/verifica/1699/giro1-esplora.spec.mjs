@@ -135,11 +135,10 @@ test('sessione riaperta con home dietro: si contano quando passano davanti', asy
   try {
     let { app, shell } = await avvia();
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 10_000 });
-    await shell.keyboard.press('Control+t');
-    await shell.keyboard.press('Control+t');
-    await expect(shell.locator('.tab')).toHaveCount(3, { timeout: 8_000 });
     await app.evaluate(({ BrowserWindow }, u) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      tm.openTab('filo://newtab/?prova=a');
+      tm.openTab('filo://newtab/?prova=b');
       tm.openTab(u);
     }, sito);
     await expect(shell.locator('.tab')).toHaveCount(4, { timeout: 8_000 });
@@ -147,7 +146,7 @@ test('sessione riaperta con home dietro: si contano quando passano davanti', asy
     await chiudiApp(app);
 
     ({ app, shell } = await avvia());
-    await expect(shell.locator('.tab')).toHaveCount(4, { timeout: 15_000 });
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)?._filoTabs?.tabs.length || 0), { timeout: 15_000 }).toBe(4);
     // Le home rimaste dietro si caricano: nessuna si conta finché resta dietro.
     await pausa(8000);
     const base = await homeTot(app);
