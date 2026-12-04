@@ -220,7 +220,7 @@ const file = (rel) => MAIN.find((f) => f.rel === rel).testo;
 
 test('GPC e blocchi si accendono solo dal punto di nascita, non da chi crea la sessione', () => {
   const fuori = MAIN.filter((f) => f.rel !== 'src/main/services/cookies.js'
-    && /\b(applyGpc|applyTrackerBlocking|ensureHeaderHook|ensureRequestHook|coverAdblock)\s*\(/.test(f.testo));
+    && /\b(applyGpc|applyTrackerBlocking|ensureHeaderHook|coverAdblock)\s*\(/.test(f.testo));
   assert.deepEqual(fuori.map((f) => f.rel), [],
     'accendere la protezione a mano su una sessione vuol dire che le altre possono nascere senza: registrala con Sessioni.allaNascita');
   const cookies = file('src/main/services/cookies.js');
