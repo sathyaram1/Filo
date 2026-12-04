@@ -1,0 +1,194 @@
+// #1727 — un solo segnale di «gesto vero dell'utente, in questo riquadro»: scorciatoie sulla selezione ed Esc vanno dove
+// l'utente ha scelto (#592.20, #775.3), il lavoro dentro un riquadro tiene sveglia la pulizia (#1618.1), la scheda nata
+// da un clic porta il gesto ai suoi rinvii verso la posta (#737.10). Il «Salta» sta in ad-skip, l'invito in link-invito.
+import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+
+const PAGINA = (src) => `<!doctype html><meta charset="utf-8"><body style="margin:0;padding:16px;font:18px sans-serif">
+  <p id="parola" style="margin:0 0 16px">Serendipity is a happy accident</p>
+  <iframe id="riq" src="${src}" width="520" height="220" style="border:1px solid #333"></iframe></body>`;
+
+const RIQUADRO = `<!doctype html><meta charset="utf-8"><body style="margin:0;padding:12px;font:18px sans-serif">
+  <p id="suo">Il testo del riquadro che nessuno ha scelto</p></body>`;
+
+// Una pubblicità che finge l'utente: tocchi, tasti, rotella, il fuoco e una selezione sua, ogni mezzo secondo.
+const RIQUADRO_CHE_FINGE = RIQUADRO.replace('</body>', `<input id="campo"><script>
+  setInterval(function () {
+    var b = document.body;
+    b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+    b.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    b.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    b.dispatchEvent(new WheelEvent('wheel', { deltaY: 40, bubbles: true }));
+    document.getElementById('campo').focus();
+    var r = document.createRange(); r.selectNodeContents(document.getElementById('suo'));
+    var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  }, 500);
+</script></body>`);
+
+const scheda = (app) => app.evaluate(({ BrowserWindow }) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+  return tm.activeId;
+});
+
+// Il modello registra il testo che riceve: la risposta è finta, nessuna rete.
+async function modelloCheRegistra(app) {
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: 'k-test' }, modelRegistry: globalThis.SN_TEST_MODELS.registry });
+    globalThis.__testiAlModello = [];
+    const P = globalThis.SN_PROVIDERS;
+    const risposta = (attempts) => ({
+      model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: 'risposta finta', toolCalls: [], reasoningDetails: [], finishReason: 'stop',
+    });
+    P.completeWithFallback = async ({ attempts, messages }) => { globalThis.__testiAlModello.push(JSON.stringify(messages)); return risposta(attempts); };
+    P.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+      globalThis.__testiAlModello.push(JSON.stringify(messages));
+      try { if (onDelta) onDelta('risposta finta'); } catch (_) {}
+      return risposta(attempts);
+    };
+  });
+}
+const testiAlModello = (app) => app.evaluate(() => (globalThis.__testiAlModello || []).join('\n'));
+
+// La scorciatoia com'è impostata, premuta sulla scheda come la tastiera.
+async function premiScorciatoia(app, comando) {
+  const tasto = await app.evaluate((_e, c) => globalThis.SN_TASTI.scorciatoiaFilo(c), comando);
+  const pezzi = tasto.split('+');
+  const lettera = pezzi.pop();
+  await app.evaluate(({ BrowserWindow }, [kc, mod]) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const wc = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId).view.webContents;
+    for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: kc, modifiers: mod });
+  }, [lettera, pezzi.map((m) => m.toLowerCase())]);
+}
+
+async function apriConRiquadro(openTab, testServer, riquadro) {
+  const src = testServer.html(riquadro, { pubblico: true });
+  const page = await testServer.openReady(openTab, PAGINA(src));
+  const frame = await expect.poll(() => page.frames().find((f) => f.url() === src) || null, { timeout: 8000 }).not.toBeNull()
+    .then(() => page.frames().find((f) => f.url() === src));
+  await frame.waitForLoadState('domcontentloaded');
+  return { page, frame };
+}
+
+const centro = async (loc) => { const b = await loc.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+
+for (const [comando, nome] of [['explain-selection', 'Spiega'], ['translate-selection', 'Traduci']]) {
+  test(`#592.20 — un riquadro che finge tocchi e tasti non ruba ${nome}: va sulla parola scelta nella pagina`, async ({ app, openTab, testServer }) => {
+    await modelloCheRegistra(app);
+    const { page, frame } = await apriConRiquadro(openTab, testServer, RIQUADRO_CHE_FINGE);
+    await page.locator('#parola').click({ clickCount: 3 });
+    expect(await page.evaluate(() => String(getSelection()))).toContain('Serendipity');
+    // Il riquadro intanto finge due volte, e si sceglie il suo testo.
+    await page.waitForTimeout(1300);
+    expect(await frame.evaluate(() => String(getSelection()))).toContain('nessuno ha scelto');
+    await premiScorciatoia(app, comando);
+    await expect.poll(() => testiAlModello(app), { timeout: 10_000 }).toContain('Serendipity');
+    expect(await testiAlModello(app)).not.toContain('nessuno ha scelto');
+  });
+}
+
+test('#592.20 — un riquadro che finge tocchi e tasti non ruba l\'Esc che Filo rimanda: il menu della pagina si chiude', async ({ app, openTab, testServer }) => {
+  const { page } = await apriConRiquadro(openTab, testServer, RIQUADRO_CHE_FINGE);
+  await page.locator('#parola').click({ button: 'right' });
+  const menu = menuDi(page).locator('.sn-menu');
+  await expect(menu).toBeVisible();
+  await page.waitForTimeout(1300);
+  await expect(menu).toBeVisible();
+  const id = await scheda(app);
+  expect(await app.evaluate(({ BrowserWindow }, x) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs._inoltraEscAllaPagina(x), id)).toBe(true);
+  await expect(menu).toBeHidden({ timeout: 5000 });
+});
+
+// #775.3 — i passaggi a meno di mezzo secondo: l'ultimo gesto vero vince sempre.
+async function pronti(app, openTab, testServer) {
+  await modelloCheRegistra(app);
+  const { page, frame } = await apriConRiquadro(openTab, testServer, RIQUADRO);
+  // Il primo tocco monta Filo nel riquadro; poi si aspetta che il limite vecchio di mezzo secondo non c'entri.
+  await page.frameLocator('#riq').locator('#suo').click();
+  await expect.poll(() => frame.evaluate(() => document.documentElement.dataset.filoReady || ''), { timeout: 8000 }).toBe('1');
+  await page.waitForTimeout(700);
+  return { page, frame, nelRiquadro: await centro(page.frameLocator('#riq').locator('#suo')), nellaPagina: await centro(page.locator('#parola')) };
+}
+
+for (const comando of ['explain-selection', 'translate-selection']) {
+  test(`#775.3 — riquadro, pagina e subito di nuovo il riquadro: ${comando} agisce sul testo appena scelto nel riquadro`, async ({ app, openTab, testServer }) => {
+    const { page, frame, nelRiquadro, nellaPagina } = await pronti(app, openTab, testServer);
+    const t0 = Date.now();
+    await page.mouse.click(nelRiquadro.x, nelRiquadro.y);
+    await page.mouse.click(nellaPagina.x + 200, nellaPagina.y + 40);
+    await page.mouse.click(nelRiquadro.x, nelRiquadro.y, { clickCount: 3 });
+    expect(Date.now() - t0, 'i tre clic stanno nel mezzo secondo').toBeLessThan(500);
+    expect(await frame.evaluate(() => String(getSelection()))).toContain('nessuno ha scelto');
+    await premiScorciatoia(app, comando);
+    await expect.poll(() => testiAlModello(app), { timeout: 10_000 }).toContain('nessuno ha scelto');
+    expect(await testiAlModello(app)).not.toContain('Serendipity');
+  });
+
+  test(`#775.3 — pagina, riquadro con selezione e subito di nuovo la pagina: ${comando} agisce sul testo della pagina`, async ({ app, openTab, testServer }) => {
+    const { page, frame, nelRiquadro, nellaPagina } = await pronti(app, openTab, testServer);
+    const t0 = Date.now();
+    await page.mouse.click(nellaPagina.x + 200, nellaPagina.y + 40);
+    await page.mouse.click(nelRiquadro.x, nelRiquadro.y, { clickCount: 3 });
+    await page.mouse.click(nellaPagina.x, nellaPagina.y, { clickCount: 3 });
+    expect(Date.now() - t0, 'i tre clic stanno nel mezzo secondo').toBeLessThan(500);
+    expect(await frame.evaluate(() => String(getSelection()))).toContain('nessuno ha scelto');
+    expect(await page.evaluate(() => String(getSelection()))).toContain('Serendipity');
+    await premiScorciatoia(app, comando);
+    await expect.poll(() => testiAlModello(app), { timeout: 10_000 }).toContain('Serendipity');
+    expect(await testiAlModello(app)).not.toContain('nessuno ha scelto');
+  });
+}
+
+// #1618.1 — gli orologi dell'attività: quello dell'app e quello della scheda.
+const orologi = (app) => app.evaluate(({ BrowserWindow }) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+  const t = tm.tabs.find((x) => x.id === tm.activeId);
+  return { app: tm._lastAppInteractionAt, scheda: t.lastInteractionAt };
+});
+const azzeraOrologi = (app) => app.evaluate(({ BrowserWindow }) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+  tm._lastAppInteractionAt = 1;
+  tm.tabs.find((x) => x.id === tm.activeId).lastInteractionAt = 1;
+});
+
+test('#1618.1 — clic e rotella solo dentro un riquadro di un altro sito contano come attività', async ({ app, openTab, testServer }) => {
+  const { page } = await apriConRiquadro(openTab, testServer, RIQUADRO);
+  const dentro = await centro(page.frameLocator('#riq').locator('#suo'));
+  await page.mouse.move(dentro.x, dentro.y);
+  await page.waitForTimeout(800);
+  await azzeraOrologi(app);
+  await page.mouse.click(dentro.x, dentro.y);
+  await expect.poll(async () => (await orologi(app)).app, { timeout: 5000 }).toBeGreaterThan(1000);
+  expect((await orologi(app)).scheda).toBeGreaterThan(1000);
+
+  await page.waitForTimeout(2200);
+  await azzeraOrologi(app);
+  await page.mouse.wheel(0, 120);
+  await expect.poll(async () => (await orologi(app)).app, { timeout: 5000 }).toBeGreaterThan(1000);
+  expect((await orologi(app)).scheda).toBeGreaterThan(1000);
+});
+
+test('#1618.1 — un riquadro che finge tocchi, tasti e rotella non tiene sveglio l\'orologio', async ({ app, openTab, testServer }) => {
+  await apriConRiquadro(openTab, testServer, RIQUADRO_CHE_FINGE);
+  await azzeraOrologi(app);
+  await new Promise((r) => setTimeout(r, 2500));
+  expect(await orologi(app)).toEqual({ app: 1, scheda: 1 });
+});
+
+// #737.10 — la scheda nuova nata da un clic eredita il gesto per i suoi rinvii, anche verso la posta.
+test('#737.10 — un «scrivici» che apre una scheda nuova e passa da un indirizzo intermedio apre la posta', async ({ app, openTab, testServer }) => {
+  await app.evaluate(({ shell }) => { globalThis.__esterni = []; shell.openExternal = async (u) => { globalThis.__esterni.push(u); }; });
+  const ponte = testServer.html('<title>ponte</title><script>setTimeout(function(){location.href="mailto:scrivici@esempio.it"},200)</script>');
+  const page = await testServer.openReady(openTab, `<a id="s" href="${ponte}" target="_blank" style="font-size:40px">scrivici</a>`);
+  await page.locator('#s').click();
+  await expect.poll(() => app.evaluate(() => globalThis.__esterni), { timeout: 8000 }).toEqual(['mailto:scrivici@esempio.it']);
+});
+
+test('#737.10 — la scheda nuova aperta da sola dalla pagina non apre la posta passando da un indirizzo intermedio', async ({ app, openTab, testServer, avvisi }) => {
+  await app.evaluate(({ shell }) => { globalThis.__esterni = []; shell.openExternal = async (u) => { globalThis.__esterni.push(u); }; });
+  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.security.blockPopups = false; });
+  const ponte = testServer.html('<title>ponte</title><script>setTimeout(function(){location.href="mailto:scrivici@esempio.it"},200)</script>');
+  await testServer.openReady(openTab, `<p>x</p><script>setTimeout(function(){window.open(${JSON.stringify(ponte)})},6000)</script>`);
+  await expect((await avvisi()).locator('.shell-notif.show', { hasText: 'Bloccata la posta' })).toBeVisible({ timeout: 15_000 });
+  expect(await app.evaluate(() => globalThis.__esterni)).toEqual([]);
+});
