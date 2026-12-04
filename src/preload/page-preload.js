@@ -28,6 +28,8 @@ try {
   require(path.join(__dirname, '..', 'shared', 'riquadriInArrivo.js'));
   globalThis.SN_RIQUADRI_IN_ARRIVO.osserva(window);
 } catch (e) { console.error('[Filo CS] riquadri in arrivo', e); }
+// Uno della stessa origine toccato comunque arriva senza preload: Filo ve lo fa partire questo frame (#1438).
+try { require('./riquadri-ospitati.js').installa({ ipcRenderer, webFrame, finestra: window, processo: process }); } catch (e) { console.error('[Filo CS] riquadri ospitati', e); }
 
 // In ogni frame e da subito, anche nei riquadri che Filo non ha ancora montato: quello che l'utente scrive è suo (#810.8).
 try {
@@ -356,11 +358,18 @@ try {
         try { if (typeof e.detail === 'string') ipcRenderer.send('filo:passkey-diagnosi', e.detail.slice(0, 32768)); } catch (_) {}
       }]);
     }
-    // Anche un documento blob è la pagina del sito che l'ha creato (#591, giro 20).
-    if (!IS_SUBFRAME && /^(https?|blob):/i.test(loc)) try {
+    // Anche un documento blob è la pagina del sito che l'ha creato (#591, giro 20). Un riquadro della stessa origine,
+    // srcdoc compreso, legge come la pagina (#1057.4): per gli altri il main risponde null, e lì resta Chromium.
+    let statoPermessi = null;
+    const dellaPagina = !IS_SUBFRAME && /^(https?|blob):/i.test(loc);
+    if (dellaPagina || (IS_SUBFRAME && /^(https?|blob):|^about:srcdoc$/i.test(loc))) {
+      // Un documento blob non ha fatto la chiamata d'avvio, un riquadro nemmeno: chiedono da soli.
+      try { statoPermessi = AVVIO ? AVVIO.permessi : ipcRenderer.sendSync('filo:permessi-stato', loc); } catch (_) {}
+      if (dellaPagina && !statoPermessi) statoPermessi = {};
+    }
+    if (statoPermessi) try {
       const { buildStatoPermessiCorpo, SCRITTURA, SCRITTURA_FINE, SCRITTURA_NIENTE, SI_DATO, PARTI_LETTE } = require('./stato-permessi.js');
-      // Un documento blob non ha fatto la chiamata d'avvio: chiede da solo.
-      corpi.push(buildStatoPermessiCorpo(AVVIO ? AVVIO.permessi : ipcRenderer.sendSync('filo:permessi-stato', loc)));
+      corpi.push(buildStatoPermessiCorpo(statoPermessi));
       // La pagina chiede di scrivere su un file che ha già; a risposta data rilegge il permesso da Chromium (#1069).
       ascolti.push([SCRITTURA, () => {
         ipcRenderer.invoke('filo:permessi-scrittura').catch(() => null)

@@ -100,7 +100,7 @@ test('dopo il suo load si tocca, e torna in arrivo se cambia indirizzo o rientra
   assert.equal(R.inArrivo(f), true, 'rimesso dentro un contenitore');
 });
 
-test('vuoto, about:, srcdoc o d\'altra origine non ha niente da perdere: si tocca subito', () => {
+test('vuoto, about: o d\'altra origine non ha niente da perdere: si tocca subito', () => {
   const R = carica();
   const win = finestraFinta();
   R.osserva(win);
@@ -109,8 +109,21 @@ test('vuoto, about:, srcdoc o d\'altra origine non ha niente da perdere: si tocc
     assert.equal(R.inArrivo(f), false, `src ${JSON.stringify(src)}`);
     assert.ok(R.finestra(f));
   }
-  assert.equal(R.inArrivo(riquadro(win, { src: '/x', srcdoc: '<p>ciao</p>' })), false, 'srcdoc vince su src e non ha un preload');
   assert.equal(R.inArrivo(riquadro(win, { src: 'https://sito.example/assoluto' })), true, 'stessa origine scritta per intero');
+});
+
+// #1057.4 — srcdoc ha il suo preload: toccato prima del load lo perdeva, e lì dentro i permessi si leggevano sbagliati.
+test('srcdoc è in arrivo fino al suo load, come un indirizzo della stessa origine, e torna in arrivo se cambia', () => {
+  const R = carica();
+  const win = finestraFinta();
+  R.osserva(win);
+  const f = riquadro(win, { src: '/x', srcdoc: '<p>ciao</p>' });
+  assert.equal(R.inArrivo(f), true, 'srcdoc vince su src, e ha un preload');
+  assert.equal(R.finestra(f), null);
+  win.caricato(f);
+  assert.equal(R.inArrivo(f), false);
+  f.setAttribute('srcdoc', '<p>altro</p>');
+  assert.equal(R.inArrivo(f), true, 'un srcdoc nuovo è un documento nuovo');
 });
 
 test('il preload del riquadro, appena parte, dice a chi lo ospita che da adesso lo può toccare', () => {
@@ -278,7 +291,8 @@ test('sentinella: nessuno tocca un riquadro senza passare dalla regola dei riqua
       if (/^\s*\/\//.test(riga)) return;
       if (/\.content(Window|Document)\b/.test(riga) && !/inArrivo/.test(riga)) fuori.push(`${relative(ROOT, join(ROOT, p))}:${i + 1}: ${riga.trim()}`);
       const m = riga.match(/(\w+)\.executeJavaScriptInIsolatedWorld\(/);
-      if (m && m[1] !== 'webFrame' && !/qualcunoInArrivo/.test(testo)) fuori.push(`${p}:${i + 1}: script alla cieca senza qualcunoInArrivo`);
+      // `arrivato`: un figlio che il main ha visto finire di caricare (riquadri-ospitati.js), non uno alla cieca.
+      if (m && m[1] !== 'webFrame' && m[1] !== 'arrivato' && !/qualcunoInArrivo/.test(testo)) fuori.push(`${p}:${i + 1}: script alla cieca senza qualcunoInArrivo`);
     });
   }
   assert.deepEqual(fuori, [], 'passa da SN_RIQUADRI_IN_ARRIVO (finestra, documento, riquadroDi) o chiedi inArrivo sulla stessa riga');

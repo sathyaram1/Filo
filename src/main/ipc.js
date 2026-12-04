@@ -124,6 +124,17 @@ const SONDA_FP = !!process.env.FILO_USER_DATA;
 const conCanale = (cfg, href) => (cfg && cfg.level > 0
   ? { ...cfg, canale: CANALE_FP, sonda: SONDA_FP, esenti: require('./services/fingerprint').esentiNelSito(href) } : cfg);
 
+// Per un riquadro della stessa origine della pagina, l'indirizzo della pagina: le scelte sui permessi sono sue. '' per il
+// frame principale, null per un riquadro d'altra origine.
+function sitoDelRiquadro(event) {
+  const fr = event && event.senderFrame;
+  if (!fr || !fr.parent) return '';
+  try {
+    const cima = event.sender.mainFrame;
+    return cima && fr.origin === cima.origin && fr.origin !== 'null' ? event.sender.getURL() : null;
+  } catch (_) { return null; }
+}
+
 const RISPOSTE_DI_AVVIO = {
   // { level, seed }: il master secret NON attraversa mai qui.
   // Per un riquadro conta la catena dei frame vista dal main, non l'indirizzo che il riquadro dichiara (#798).
@@ -170,11 +181,14 @@ const RISPOSTE_DI_AVVIO = {
       return { css: '', tokens: false };
     }
   },
-  // Cosa la pagina legge delle notifiche (#591).
+  // Cosa la pagina legge delle notifiche (#591). Un riquadro legge come lei solo se è della sua origine (#1057.4): null
+  // agli altri, che restano a ciò che dice Chromium.
   'permessi-stato': (event, href) => {
     try {
       const Permessi = require('./services/permessiPagine');
-      return { notifiche: Permessi.statoNotifiche(event.sender.session, href), gestoMs: Permessi.GESTO_MS };
+      const sito = sitoDelRiquadro(event);
+      if (sito === null) return null;
+      return { notifiche: Permessi.statoNotifiche(event.sender.session, sito || href), gestoMs: Permessi.GESTO_MS };
     } catch (_) {
       return { notifiche: 'default' };
     }
@@ -197,6 +211,9 @@ function registerIpcHandlers() {
     for (const s of shellSessions.values()) { try { s.kill(); } catch (_) {} }
     shellSessions.clear();
   });
+
+  // Un riquadro toccato mentre caricava riceve Filo da chi lo ospita, e parla passando da lui (#1438).
+  require('./services/riquadriOspitati').installa({ app, ipcMain, ...require('electron') });
 
   // SINCRONI perché il preload deve installare tutto PRIMA degli script di pagina.
   ipcMain.on('filo:avvio-pagina', (event, href, gate) => {
@@ -237,7 +254,8 @@ function registerIpcHandlers() {
   // Il sì vero a fotocamera, microfono o posizione, per il sito del frame che chiede e solo per lui (#1057).
   ipcMain.on('filo:permessi-si', (event, parte) => {
     try {
-      const url = (event.senderFrame && event.senderFrame.url) || event.sender.getURL();
+      const sito = sitoDelRiquadro(event);
+      const url = sito === null ? '' : sito || (event.senderFrame && event.senderFrame.url) || event.sender.getURL();
       event.returnValue = require('./services/permessiPagine').siDato(event.sender.session, url, parte);
     } catch (_) {
       event.returnValue = false;
@@ -245,10 +263,10 @@ function registerIpcHandlers() {
   });
 
   // Scrivere su un file o una cartella che la pagina ha già (#1069): la domanda, regole in services/permessiPagine.js.
+  // Anche da un riquadro della stessa origine, che legge come la pagina (#1057.4).
   ipcMain.handle('filo:permessi-scrittura', (event) => {
     const wc = event.sender;
-    const top = event.senderFrame && wc.mainFrame && event.senderFrame.frameTreeNodeId === wc.mainFrame.frameTreeNodeId;
-    if (!top) return null;
+    if (!event.senderFrame || sitoDelRiquadro(event) === null) return null;
     return require('./services/permessiPagine').chiediScrittura(wc);
   });
 

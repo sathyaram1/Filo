@@ -12,7 +12,7 @@ function buildRiquadriVuotiSource(corpi) {
   // Presi prima degli script della pagina: una pagina che riscrive call, apply o Object.prototype non deve far lanciare
   // i sostituti né vederli passare (#798). Per questo niente .call/.apply e descrittori senza prototipo.
   var D = Object.getOwnPropertyDescriptor, def = Object.defineProperty, R = Reflect.apply, protoDi = Object.getPrototypeOf;
-  var proprio = Object.prototype.hasOwnProperty, suEvento = EventTarget.prototype.addEventListener;
+  var proprio = Object.prototype.hasOwnProperty, suEvento = EventTarget.prototype.addEventListener, allora = Promise.prototype.then;
   function campo(x, k) { return x && R(proprio, x, [k]) ? x[k] : undefined; }
   // I sostituti somigliano ai nativi a chi li ispeziona (#799): niente prototype né new, stessa lunghezza, testo nativo;
   // i corpi lo usano per i loro.
@@ -234,6 +234,14 @@ function buildRiquadriVuotiSource(corpi) {
     for (i = 0; i < CORNICI.length; i++) for (var j = 0; j < GETTER_FINESTRA.length; j++) prima(proto(w, CORNICI[i]), GETTER_FINESTRA[j]);
     for (i = 0; i < CON_SVG.length; i++) prima(proto(w, CON_SVG[i]), 'getSVGDocument');
     dopo(D(w, 'open') ? w : proto(w, 'Window'), 'open', SE.sempre, function (_, r) { if (finestra(r)) applica(r); });
+    // La finestra Picture-in-Picture di documento è vuota e della pagina come quella di window.open (#1057.1): si
+    // sistema prima che la pagina riceva la promessa risolta, e da ogni via che la restituisce.
+    var PIP = proto(w, 'DocumentPictureInPicture');
+    dopo(PIP, 'requestWindow', function () { return false; }, function (_, p) {
+      R(allora, p, [function (x) { if (finestra(x)) applica(x); }, function () {}]);
+    });
+    prima(PIP, 'window');
+    prima(proto(w, 'DocumentPictureInPictureEvent'), 'window');
   }
   visti.add(document);
   for (var i = 0; i < corpi.length; i++) { try { corpi[i](window); } catch (e) {} }
