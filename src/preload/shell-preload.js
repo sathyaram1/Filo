@@ -78,6 +78,8 @@ contextBridge.exposeInMainWorld('filoShell', {
     cookieBanners: (id, show) => ipcRenderer.invoke('tabs:cookie-banners', { id, show }),
     // «Resta connesso qui»: dalla scheda (id) o dalla proposta dopo un accesso (sito).
     restaConnesso: (id, on, sito) => ipcRenderer.invoke('tabs:resta-connesso', { id, on, sito }),
+    // «Dimentica questo sito adesso» (#756.1).
+    dimenticaSito: (id) => ipcRenderer.invoke('tabs:dimentica-sito', { id }),
   },
   // I `type` corrispondono a MSG.* in src/shared/messages.js.
   downloads: {
