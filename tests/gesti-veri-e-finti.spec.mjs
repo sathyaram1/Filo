@@ -109,8 +109,13 @@ test('#592.20 — un riquadro che finge tocchi e tasti non ruba l\'Esc che Filo 
   await expect(menu).toBeHidden({ timeout: 5000 });
 });
 
-// #775.3 — i passaggi a meno di mezzo secondo: l'ultimo gesto vero vince sempre. Ogni clic (o doppio clic, che sceglie
-// una parola) parte dal protocollo del browser senza le attese di Playwright; pagina e riquadro segnano quando li ricevono.
+// #775.3 — i passaggi a meno di mezzo secondo: l'ultimo gesto vero vince sempre. I clic partono dal protocollo del
+// browser senza le attese di Playwright, e pagina e riquadro segnano quando li ricevono; la parola si sceglie da script
+// dopo l'ultimo clic, perché un clic in più per sceglierla allungherebbe la fila oltre il mezzo secondo.
+const scegli = (dove, sel) => dove.evaluate((s) => {
+  const r = document.createRange(); r.selectNodeContents(document.querySelector(s));
+  const x = getSelection(); x.removeAllRanges(); x.addRange(r);
+}, sel);
 const SEGNA = '<script>window.__tocchi=[];addEventListener("pointerdown",function(e){if(e.isTrusted)window.__tocchi.push(Date.now())},true)</script>';
 
 // Fra un punto e l'altro una pausa breve, come la mano più svelta: pagina e riquadro sono processi diversi, e senza
