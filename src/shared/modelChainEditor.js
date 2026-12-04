@@ -307,10 +307,10 @@
           else inp.removeAttribute('title');
         };
         const accept = (val) => {
-          clearSegMsg(seg); confermati[i] = val; refs[i] = val; emit(); markUnknown(val); ricontrolla();
+          clearSegMsg(rifiuto, i); confermati[i] = val; refs[i] = val; emit(); markUnknown(val); ricontrolla();
         };
         const reject = (reason) => {
-          showSegMsg(seg, reason);
+          showSegMsg(rifiuto, i, reason);
           inp.value = confermati[i]; fit(inp);
           refs[i] = confermati[i]; emit();
           const tag = seg.querySelector('.sn-chain-cost');
