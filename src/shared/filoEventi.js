@@ -474,7 +474,12 @@
   // cancellazioni restano: un altro dispositivo dovrà saperle.
   function compatta(eventi) {
     const chatCancellate = new Set();
-    const chatTolte = new Set(eventi.filter((ev) => ev.tipo === TIPI.CANCELLAZIONE && ev.chat != null).map((ev) => ev.chat));
+    const chatTolte = new Map();
+    for (const ev of eventi) {
+      if (ev.tipo !== TIPI.CANCELLAZIONE || ev.chat == null) continue;
+      const prima = chatTolte.get(ev.chat);
+      if (!prima || Date.parse(ev.ts) > Date.parse(prima)) chatTolte.set(ev.chat, ev.ts);
+    }
     const tagli = eventi.filter((ev) => ev.tipo === TIPI.CANCELLAZIONE && ev.chat == null).map(copertura);
     // Il titolo di una pagina cancellata è suo contenuto: se ne va con lei.
     const visiteTolte = new Set(eventi.filter((ev) => ev.tipo === TIPI.NAVIGAZIONE && tagli.some((c) => copre(c, ev))).map((ev) => ev.id));
