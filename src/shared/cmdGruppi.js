@@ -244,7 +244,11 @@
     if (dopo < s.length && !/^(?:;|&&|\|)/.test(s.slice(dopo))) return -1;
     const valori = valoriDi(monte, aggiungi);
     if (!valori) return -1;
-    for (const v of valori) aggiungi(sostituisci(s.slice(k + 1, f), new Map([['_', v], ['psitem', v]]), true), true);
+    for (const v of valori) {
+      const corpo = sostituisci(s.slice(k + 1, f), new Map([['_', v], ['psitem', v]]), true);
+      if (corpo == null) return -1;
+      aggiungi(corpo, true);
+    }
     return f + 1;
   }
 
