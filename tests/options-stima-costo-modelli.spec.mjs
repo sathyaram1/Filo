@@ -232,7 +232,7 @@ test('Chat: «usa opus per la chat» chiede l\'OK con il costo e l\'avviso, salv
   await expect.poll(async () => (await impostazioni(app)).models.filo_chat, { timeout: 5_000 }).toBe('opus');
   // Al modello torna la riga da ripetere, e la traccia in chat la porta comunque.
   await expect.poll(async () => (await app.evaluate(() => globalThis.__costo_tool)).join('\n'), { timeout: 10_000 }).toContain(riga);
-  await expect(chat.locator('.dash-activity', { hasText: 'Circa 118 crediti per messaggio' }).first()).toBeAttached({ timeout: 10_000 });
+  await expect(chat.locator('.dash-activity', { hasText: 'circa 118 crediti per messaggio contro' }).first()).toBeAttached({ timeout: 10_000 });
 });
 
 // #592.21 — Un id di OpenRouter che il listino non conosce passa i controlli anche con dentro una frase: la frase resta
