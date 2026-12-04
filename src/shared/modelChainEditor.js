@@ -420,6 +420,7 @@
       });
       cell.appendChild(label);
       cell.appendChild(chain.el);
+      cell.appendChild(chain.rifiuto);
       cell.appendChild(chain.avviso);
       cell.appendChild(chain.costoAvviso);
       host.appendChild(cell);
