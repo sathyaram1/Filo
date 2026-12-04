@@ -642,7 +642,7 @@
           const gia = { aggiungi: 'già fra le categorie bloccate e accese', spegni: 'già spente', accendi: 'già accese' }[op] || 'invariate';
           return { rifiuto: `${voci.map((x) => `«${x}»`).join(', ')}: ${gia} (${ora()})` };
         }
-        return { partial: nidifica('security.siteBlock', { categorie: cat, categorieSpente: off }), label, categorie };
+        return { partial: nidifica('security.siteBlock', { categorie: cat, categorieSpente: off }), label, ...scritto };
       },
     };
   }
