@@ -1943,12 +1943,23 @@
       costo: 2,
       risk: 'Cambia il modello che elabora le richieste di questa funzione: qualità, velocità e costo cambiano, '
         + 'e i dati vanno al fornitore di quel modello.',
-      build(v) {
+      build(v, attuali) {
         const r = modelloDiFunzione(v);
         if (!r) return null;
         if (r.rifiuto) return r;
+        const predefiniti = !attuali || attuali.useDefaultModels !== false;
+        const torna = predefiniti && r.refs.length === 1 && TORNA_AL_PREDEFINITO.test(pianoChiave(r.refs[0]));
+        if (torna) {
+          return {
+            partial: { modelliScelti: { [r.action]: '' } },
+            label: `Modello per «${r.nome}» → quello predefinito`,
+            campo: `Modello per «${r.nome}»`,
+            valore: 'quello predefinito',
+            modelloFunzione: { action: r.action, refs: [], nome: r.nome, torna: true },
+          };
+        }
         return {
-          partial: { models: { [r.action]: r.refs.join(', ') } },
+          partial: predefiniti ? { modelliScelti: { [r.action]: r.refs.join(', ') } } : { models: { [r.action]: r.refs.join(', ') } },
           label: `Modello per «${r.nome}» → ${r.refs.join(', ')}`,
           campo: `Modello per «${r.nome}»`,
           valore: r.refs.join(', '),
