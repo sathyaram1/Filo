@@ -45,11 +45,17 @@ function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, fines
   };
   const suFinestraChiusa = () => { if (!finita) { smetti(); if (suChiusa) suChiusa(); } };
   win.once('closed', suFinestraChiusa);
+  // L'accesso sta su Google o sul ritorno a Filo: fuori da lì la scheda è dell'utente (#1281).
+  const diAccesso = (u) => {
+    if (!/^https?:/i.test(String(u || ''))) return true;
+    const h = hostDi(u);
+    return h === hostAccesso || diGoogle(u) || h === '127.0.0.1' || h === 'localhost' || h === '[::1]';
+  };
   tabs.sorveglia(id, (evento, dati) => {
     if (finita) return;
     if (evento === 'chiusa') { smetti(); if (suChiusa) suChiusa(); return; }
     const u = dati && dati.url;
-    if (fino && evento === 'naviga' && fino(u)) { smetti(); return; }
+    if (evento === 'naviga' && ((fino && fino(u)) || !diAccesso(u))) { smetti(); return; }
     // Una pagina di Google che non si carica è un vicolo cieco come il rifiuto: si ripiega uguale.
     const motivo = evento === 'fallita' ? (hostDi(u) === hostAccesso ? 'rete' : null) : rifiutoDiGoogle(u, hostAccesso);
     if (!motivo) return;
