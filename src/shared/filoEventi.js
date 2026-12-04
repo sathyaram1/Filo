@@ -195,11 +195,16 @@
   function copertura(ev) {
     const p = ev.pagine || {};
     const a = p.a != null && Date.parse(p.a) < Date.parse(ev.ts) ? p.a : ev.ts;
-    return { da: p.da ?? null, a, sito: p.sito ? normaSito(p.sito) : null };
+    // `url`: la cancellazione di una pagina sola copre solo lei; `schede: false`: non dice niente delle schede chiuse
+    // (le ha tolte la cancellazione delle schede stesse), e un backup non le scarta per lei (#1810 r4).
+    return {
+      da: p.da ?? null, a, sito: p.sito ? normaSito(p.sito) : null,
+      ...(stringa(p.url) ? { url: p.url } : {}), ...(p.schede === false ? { schede: false } : {}),
+    };
   }
 
   function copre(c, pagina) {
-    return nelPeriodo(pagina.ts, c) && delSito(pagina.url, c.sito);
+    return nelPeriodo(pagina.ts, c) && delSito(pagina.url, c.sito) && (!c.url || pagina.url === c.url);
   }
 
   // I siti che un'azione nomina nei suoi parametri («apri clinica.it/visita»), con o senza schema.
