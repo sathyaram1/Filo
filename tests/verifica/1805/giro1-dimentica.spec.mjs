@@ -1,0 +1,94 @@
+// Verifica #1805 giro 1 (#756.1): «Dimentica questo sito adesso» butta cookie e dati del sito, in ogni scheda e finestra.
+import { test, expect } from '../../fixtures/electron.mjs';
+import { createServer } from 'node:http';
+import { tastoDestro, aspettaMenu, scegli } from '../../helpers/menuLinguetta.mjs';
+
+async function apriSito() {
+  const srv = createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    const head = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };
+    if (u.searchParams.has('set')) head['Set-Cookie'] = 'sess=abc; Max-Age=86400; Path=/';
+    res.writeHead(200, head);
+    const set = u.searchParams.has('set') ? "localStorage.setItem('k', 'v');" : '';
+    res.end(`<!doctype html><meta charset="utf-8"><title>C=${(req.headers.cookie || '-').replace(/[<&]/g, '')}</title>
+      <script>${set} window.__ls = localStorage.getItem('k') || '-';</script><p id="ok">pagina`);
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  return { url: (p) => `http://127.0.0.1:${port}${p}`, async close() { try { srv.closeAllConnections?.(); } catch (_) {} await new Promise((r) => srv.close(r)); } };
+}
+
+async function privacy(app, shell) {
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { cookies: { mode: 'privacy', trustedSites: [] } } } }));
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+    .some((w) => w._filoTabs && !w._filoIncognito && w._filoTabs.cookieMode === 'privacy')), { timeout: 5000 }).toBe(true);
+}
+
+const apriIn = (app, winId, u) => app.evaluate(({ BrowserWindow }, a) => BrowserWindow.fromId(a.id)._filoTabs.openTab(a.u), { id: winId, u });
+
+async function stato(app, id) {
+  let s = null;
+  await expect.poll(async () => {
+    s = await app.evaluate(async ({ BrowserWindow }, i) => {
+      for (const w of BrowserWindow.getAllWindows()) {
+        const tab = w._filoTabs && w._filoTabs.tabs.find((x) => x.id === i);
+        const wc = tab && tab.view && tab.view.webContents;
+        if (wc && !wc.isDestroyed() && !wc.isLoading()) {
+          let ls = null;
+          try { ls = await wc.executeJavaScript('window.__ls || null'); } catch (_) {}
+          return { t: wc.getTitle(), ls };
+        }
+      }
+      return null;
+    }, id);
+    return !!s && s.t.startsWith('C=') && !!s.ls;
+  }, { timeout: 15_000 }).toBe(true);
+  return `${s.t}|LS=${s.ls}`;
+}
+
+async function nuovoIncognito(app, shell) {
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  let id = null;
+  await expect.poll(async () => {
+    id = await app.evaluate(({ BrowserWindow }) => (BrowserWindow.getAllWindows().find((w) => w._filoIncognito && w._filoTabs) || {}).id || null);
+    return Boolean(id);
+  }, { timeout: 15000 }).toBe(true);
+  return id;
+}
+
+test('Privacy massima: dimenticato da una scheda, il sito riparte senza cookie né dati anche nell\'altra finestra', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const s = await apriSito();
+  try {
+    await privacy(app, shell);
+    const w1 = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).id);
+    const a = await apriIn(app, w1, s.url('/p?set'));
+    await stato(app, a);
+    const b = await apriIn(app, w1, s.url('/p'));
+    expect(await stato(app, b)).toBe('C=sess=abc|LS=v');
+    await tastoDestro(shell, `.tab[data-id="${b}"]`);
+    await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
+    await scegli(app, 'Dimentica questo sito adesso');
+    await expect.poll(() => stato(app, b), { timeout: 15_000 }).toBe('C=-|LS=-');
+    await expect.poll(() => stato(app, a), { timeout: 15_000 }).toBe('C=-|LS=-');
+  } finally { await s.close(); }
+});
+
+test('Privacy massima in incognito: la voce c\'è e il sito riparte senza cookie né dati', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const s = await apriSito();
+  try {
+    await privacy(app, shell);
+    const inc = await nuovoIncognito(app, shell);
+    const a = await apriIn(app, inc, s.url('/p?set'));
+    await stato(app, a);
+    const b = await apriIn(app, inc, s.url('/p'));
+    expect(await stato(app, b)).toBe('C=sess=abc|LS=v');
+    const shellInc = app.windows().find((w) => { try { return w.url().includes('incognito=1'); } catch (_) { return false; } });
+    await tastoDestro(shellInc, `.tab[data-id="${b}"]`);
+    await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
+    await scegli(app, 'Dimentica questo sito adesso');
+    await expect.poll(() => stato(app, b), { timeout: 15_000 }).toBe('C=-|LS=-');
+    await expect.poll(() => stato(app, a), { timeout: 15_000 }).toBe('C=-|LS=-');
+  } finally { await s.close(); }
+});
