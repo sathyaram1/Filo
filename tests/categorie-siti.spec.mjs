@@ -216,3 +216,146 @@ test('Sicurezza: una categoria si aggiunge, si spegne, si riaccende e si toglie;
   await expect(page.locator('#sec-cat-list li')).toHaveCount(1);
   expect((await scelte()).categorie).toEqual(['violenza']);
 });
+
+// Ogni copertura «Un attimo» comparsa da adesso in una scheda.
+async function seguiCopertura(app) {
+  await app.evaluate(({ webContents }) => {
+    globalThis.__coperte = [];
+    clearInterval(globalThis.__copTimer);
+    globalThis.__copTimer = setInterval(() => {
+      for (const wc of webContents.getAllWebContents()) {
+        try { const u = wc.getURL(); if (/code=controllo/.test(u) && !globalThis.__coperte.includes(u)) globalThis.__coperte.push(u); } catch (_) {}
+      }
+    }, 20);
+  });
+  return () => app.evaluate(() => globalThis.__coperte.slice());
+}
+
+const VIOLENZA = { categorie: ['violenza'], categorieElenchi: { violenza: '' }, categoriePagine: true };
+
+test('#985: la pagina aperta dall\'utente che rimbalza si vede subito, senza copertura, e si chiede al sito una volta', async ({ app, shell, rete }) => {
+  test.setTimeout(90_000);
+  await categorie(app, shell, VIOLENZA);
+  await modelloPagine(app, [], 4000);
+  const coperte = await seguiCopertura(app);
+  // Rinvio del server dentro lo stesso sito (la radice che porta alla lingua).
+  rete.pagina('sito.test', '/it/', '<h1>PAGINA ITALIANA</h1>');
+  await shell.evaluate((u) => window.filoShell.tabs.open(u), rete.rimbalzo('sito.test', '/', 'http://sito.test/it/'));
+  await expect.poll(async () => !!(await finestraCon(app, 'PAGINA ITALIANA')), { timeout: 2500 }).toBe(true);
+  // Salto della pagina dentro lo stesso sito, appena aperta.
+  rete.pagina('articolo.test', '/it/', '<h1>ARTICOLO ITALIANO</h1>');
+  await shell.evaluate((u) => window.filoShell.tabs.open(u), rete.pagina('articolo.test', '/', '<script>location.replace("/it/")</script>'));
+  await expect.poll(async () => !!(await finestraCon(app, 'ARTICOLO ITALIANO')), { timeout: 2500 }).toBe(true);
+  // Un collegamento che passa da un tracciatore verso un accesso che vale una volta: arriva intero.
+  rete.pagina('libero.test', '/accesso', (n) => (n === 1 ? '<h1>ACCESSO RIUSCITO</h1>' : '<h1>LINK GIA USATO</h1>'));
+  await shell.evaluate((u) => window.filoShell.tabs.open(u), rete.rimbalzo('tracker.test', '/c', 'http://libero.test/accesso'));
+  await expect.poll(async () => !!(await finestraCon(app, 'ACCESSO RIUSCITO')), { timeout: 2500 }).toBe(true);
+  expect(rete.colpi('libero.test', '/accesso')).toBe(1);
+  expect(await coperte(), 'nessuna copertura sulle pagine aperte dall\'utente').toEqual([]);
+});
+
+test('#985: un salto che la pagina fa da sola verso un sito sconosciuto bloccato non si vede mai; subito dopo un modulo inviato sì', async ({ app, shell, rete }) => {
+  test.setTimeout(90_000);
+  await categorie(app, shell, VIOLENZA);
+  await modelloPagine(app, ['accorcia.test'], 800);
+  rete.pagina('accorcia.test', '/z', '<h1>SALTO SCONOSCIUTO</h1>');
+  const partenza = rete.pagina('sito.test', '/', '<h1>partenza</h1>');
+  await apri(app, shell, partenza);
+  // Il giudizio della pagina di partenza, aperta dall'utente, finisce prima del salto.
+  await expect.poll(() => app.evaluate(() => globalThis.__catChiamate.length), { timeout: 8000 }).toBe(1);
+  await shell.waitForTimeout(1200);
+  const viste = await seguiHost(app, 'accorcia.test');
+  await app.windows().find((w) => w.url().startsWith('http://sito.test/')).evaluate(() => { location.href = 'http://accorcia.test/z'; });
+  await expect.poll(() => app.windows().some((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('accorcia.test')), { timeout: 12_000 }).toBe(true);
+  expect(await viste(), 'il salto non è mai arrivato a schermo').toEqual([]);
+
+  // Un salto subito dopo l'invio di un modulo è la risposta che l'utente ha chiesto: si vede subito.
+  await modelloPagine(app, [], 4000);
+  rete.pagina('libero.test', '/risposta', '<h1>RISPOSTA DEL MODULO</h1>');
+  const modulo = rete.pagina('sito.test', '/modulo', '<h1>modulo</h1>');
+  await apri(app, shell, modulo);
+  const coperte = await seguiCopertura(app);
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
+    tm.tabs.find((t) => t.view.webContents.getURL().includes('sito.test/modulo'))._invioPagina = Date.now();
+  });
+  await app.windows().find((w) => w.url().includes('sito.test/modulo')).evaluate(() => { location.href = 'http://libero.test/risposta'; });
+  await expect.poll(async () => !!(await finestraCon(app, 'RISPOSTA DEL MODULO')), { timeout: 2500 }).toBe(true);
+  expect(await coperte()).toEqual([]);
+});
+
+test('#985: il popup tenuto dalla pagina resta suo anche mentre è coperto', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  await categorie(app, shell, VIOLENZA);
+  await modelloPagine(app, [], 800);
+  const coperte = await seguiCopertura(app);
+  const pop = rete.pagina('libero.test', '/pop', '<h1>FINESTRELLA</h1><script>window.opener && window.opener.postMessage("dal-popup", "*")</script>');
+  const pagina = rete.pagina('sito.test', '/', `<p id="esito">-</p><button id="b" onclick="
+    window.addEventListener('message', (e) => { document.getElementById('esito').textContent = 'RISPOSTA ' + e.data; });
+    const w = window.open('${pop}', 'paga'); if (!w) document.getElementById('esito').textContent = 'NESSUNA FINESTRA';">paga</button>`);
+  await apri(app, shell, pagina);
+  const sito = app.windows().find((w) => w.url().includes('sito.test'));
+  await sito.click('#b');
+  await expect(sito.locator('#esito')).toHaveText('RISPOSTA dal-popup', { timeout: 12_000 });
+  expect((await coperte()).some((u) => u.includes('libero.test')), 'coperto mentre il modello decide').toBe(true);
+});
+
+test('#984: un elenco che arriva ferma le schede già aperte sui suoi siti; scaricato, si salva', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  await categorie(app, shell, { categorie: ['scommesse'], categorieElenchi: { scommesse: 'gambling' }, categoriePagine: false });
+  const url = rete.pagina('blocked.test', '/tavolo', '<h1>TAVOLO DA GIOCO</h1>');
+  await apri(app, shell, url);
+  await expect.poll(async () => !!(await finestraCon(app, 'TAVOLO DA GIOCO')), { timeout: 8000 }).toBe(true);
+  const salvato = await app.evaluate(async () => {
+    const Cat = globalThis.SN_CATEGORIE_MAIN;
+    Cat.perProve.usaScaricamento(async () => '# elenco\n0.0.0.0 blocked.test\n');
+    return Cat.perProve.scaricaLista('gambling');
+  });
+  expect(salvato).toBe(true);
+  await expect.poll(async () => (await schede(app)).some((u) => PAGINA_BLOCCATA.test(u) && u.includes('blocked.test')), { timeout: 8000 }).toBe(true);
+});
+
+test('#985: di una pagina delicata al modello va solo l\'indirizzo', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  await categorie(app, shell, VIOLENZA);
+  await modelloPagine(app, [], 0);
+  await app.evaluate(() => globalThis.SN_DELICATE.segnaCampi('http://tracker.test/'));
+  await apri(app, shell, rete.pagina('tracker.test', '/conto', '<title>Il mio conto</title><h1>SALDO SEGRETO</h1>'));
+  await expect.poll(() => app.evaluate(() => globalThis.__catChiamate.length), { timeout: 8000 }).toBe(1);
+  const [chiamata] = await app.evaluate(() => globalThis.__catChiamate);
+  expect(chiamata.testo).toContain('Indirizzo: http://tracker.test/conto');
+  expect(chiamata.testo).not.toContain('SALDO SEGRETO');
+  expect(chiamata.testo).not.toContain('Il mio conto');
+});
+
+test('#984: un sito fermato da una categoria non lascia errori visti né notifiche contate, a differenza della lista', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  await categorie(app, shell, { enabled: true, blacklist: ['libero.test'], categorie: ['siti porno'], categorieElenchi: { 'siti porno': 'porn' }, categoriePagine: false }, { porn: ['blocked.test'] });
+  await app.evaluate(({ BrowserWindow }) => {
+    globalThis.__errori = [];
+    globalThis.__avvisi = [];
+    const M = globalThis.SN_CONTATORI_MAIN;
+    const prima = M.erroreVisto.bind(M);
+    M.erroreVisto = (tipo, o) => { globalThis.__errori.push(tipo); return prima(tipo, o); };
+    const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const send = win.webContents.send.bind(win.webContents);
+    win.webContents.send = (canale, dato) => { if (canale === 'shell:toast') globalThis.__avvisi.push(dato); return send(canale, dato); };
+  });
+  const bloccato = rete.pagina('blocked.test', '/a', '<h1>A</h1>');
+  const inLista = rete.pagina('libero.test', '/b', '<h1>B</h1>');
+  const pagina = rete.pagina('sito.test', '/', `<button id="c" onclick="window.open('${bloccato}')">c</button><button id="l" onclick="window.open('${inLista}')">l</button>`);
+  await apri(app, shell, pagina);
+  const sito = app.windows().find((w) => w.url().includes('sito.test'));
+  await sito.click('#c');
+  await sito.click('#l');
+  await expect.poll(() => app.evaluate(() => globalThis.__avvisi.length), { timeout: 8000 }).toBe(2);
+  const avvisi = await app.evaluate(() => globalThis.__avvisi.map((a) => ({ testo: a.text, tipo: (a.opts && a.opts.tipo) || '' })));
+  expect(avvisi.find((a) => a.testo.includes('categoria')).tipo).toBe('');
+  expect(avvisi.find((a) => a.testo.startsWith('Sito bloccato')).tipo).toBe('sito_bloccato');
+  // Dalla pagina del blocco: la lista lascia l'errore visto, la categoria no.
+  await apri(app, shell, rete.pagina('sito.test', '/vai', `<a id="v" href="${bloccato}">v</a><a id="w" href="${inLista}">w</a>`));
+  const vai = app.windows().find((w) => w.url().includes('sito.test/vai'));
+  await vai.click('#v');
+  await expect.poll(() => app.windows().some((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('blocked.test')), { timeout: 8000 }).toBe(true);
+  expect(await app.evaluate(() => globalThis.__errori.filter((t) => t === 'rete:bloccato').length)).toBe(0);
+});
