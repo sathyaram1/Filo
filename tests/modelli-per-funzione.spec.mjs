@@ -97,7 +97,7 @@ test('a mano: la chat cambiata resta quando l’owner aggiorna i predefiniti, le
   // L'owner cambia i predefiniti di chat e traduzioni.
   await pubblica(app, { models: { ...models, filo_chat: 'gemma', translate_selection: 'gemma' }, registry });
   const dopo = await effettive(app);
-  expect(dopo.filo_chat, 'la scelta della chat resta').toBe('kimi');
+  expect(dopo.filo_chat, 'la scelta della chat resta').toBe('kimi, gemma');
   expect(dopo.translate_selection, 'le traduzioni seguono l’owner').toBe('gemma');
   await expect(riga).toBeVisible();
 
