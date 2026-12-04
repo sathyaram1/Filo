@@ -191,7 +191,7 @@
     if (o.cartellaDiRete) return 'la cartella sta su un altro computer della rete';
     if (o.errore === 'fuori_perimetro') return 'la cartella sta fuori dalla tua cartella personale';
     if (o.blocked === 'site') {
-      const quali = o.reason === 'lists' ? 'di pubblicità e tracciamento' : 'bloccati';
+      const quali = o.reason === 'lists' ? 'di pubblicità e tracciamento' : o.reason === 'categoria' ? 'di una categoria che hai scelto di bloccare' : 'bloccati';
       return `${o.host || 'il sito'} è fra i siti ${quali}`;
     }
     // Un comando partito e finito male: il perché è il suo codice d'uscita e la prima riga d'errore, come nel riquadro.
