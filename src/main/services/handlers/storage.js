@@ -558,6 +558,7 @@ module.exports = function register(on, ctx) {
 
   on(MSG.GET_COSTS, async (msg, sender, origin) => {
     if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
-    return { ok: true, monthly: await Costs.getMonthly(), state: await Costs.getState() };
+    const monthly = await Costs.getMonthly();
+    return { ok: true, monthly, perIlLimite: Costs.spesaPerIlLimite(monthly), state: await Costs.getState() };
   });
 };
