@@ -87,10 +87,11 @@ test('a mano: la chat cambiata resta quando l’owner aggiorna i predefiniti, le
   // Aperta la riga, la funzione non è ancora cambiata: parte dal predefinito.
   await expect(riga.locator('.sn-chain-input').first()).toHaveValue('deepseek');
   expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
+  // Cambiato il primo modello, il ripiego del predefinito resta dietro di lui.
   await riga.locator('.sn-chain-input').first().fill('kimi');
   await page.keyboard.press('Tab');
-  await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat, { timeout: 8_000 }).toBe('kimi');
-  await expect.poll(async () => (await effettive(app)).filo_chat).toBe('kimi');
+  await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat, { timeout: 8_000 }).toBe('kimi, gemma');
+  await expect.poll(async () => (await effettive(app)).filo_chat).toBe('kimi, gemma');
   await page.screenshot({ path: `${SHOTS}/modelli-per-funzione-dopo.png`, fullPage: true });
 
   // L'owner cambia i predefiniti di chat e traduzioni.
