@@ -22,9 +22,9 @@ const voci = [
 test('ogni scheda porta la sua data di chiusura e il contesto porta la data di adesso', () => {
   const [sistema, utente] = C.messaggiCancella('cancella le pagine di ieri', voci, { ora: ORA });
   assert.match(sistema.content, /quando è stata chiusa/);
-  assert.match(utente.content, /Adesso: giovedì 4 dicembre 2026/);
-  assert.match(utente.content, /#0 Ricetta del pane · cucina\.test · chiusa giovedì 4 dicembre 2026/);
-  assert.match(utente.content, /#1 Orari dei treni · treni\.test · chiusa mercoledì 3 dicembre 2026/);
+  assert.match(utente.content, /Adesso: venerdì 4 dicembre 2026 alle ore 17:40/);
+  assert.match(utente.content, /#0 Ricetta del pane · cucina\.test · chiusa venerdì 4 dicembre 2026 alle ore 09:05/);
+  assert.match(utente.content, /#1 Orari dei treni · treni\.test · chiusa giovedì 3 dicembre 2026 alle ore 10:15/);
   assert.match(utente.content, /#2 Senza data · x\.test · chiusa in data sconosciuta/);
 });
 
