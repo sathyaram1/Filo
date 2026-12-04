@@ -22,7 +22,8 @@ function classeDeiFrame(registro) {
 }
 
 function ambiente() {
-  const FrameFinto = classeDeiFrame();
+  const frames = new Map();
+  const FrameFinto = classeDeiFrame(frames);
   delete require.cache[require.resolve('../../src/main/services/riquadriOspitati.js')];
   const R = require('../../src/main/services/riquadriOspitati.js');
   const ipcMain = new EventEmitter();
