@@ -392,7 +392,7 @@ test('trascino «Screenshot» sopra Home nella barra: resta lì dopo il riavvio'
     const home = await barra.locator('#nav .ico[data-id="home"]').boundingBox();
     await trascina(barra, 'screenshot', home.y + 4);
     const atteso = ['help', 'back', 'forward', 'reload', 'screenshot', 'home', 'incognito', 'fullscreen', 'closeTab',
-      'translate', 'share', 'saveForLater', 'qrCode', 'newTab'];
+      'translate', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab'];
     await expect.poll(async () => (await statoBarra(app)).bar).toEqual(atteso);
     await chiudiApp(app);
 
