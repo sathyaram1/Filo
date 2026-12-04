@@ -259,7 +259,7 @@ function giudica(url, inizio) {
     try {
       const r = primoJson(await chiedi(azione('CATEGORIA_PAGINA'), messaggiPagina(url, inizio, cats)));
       if (firma !== firmaDi(attive())) return null;
-      const c = r && typeof r.categoria === 'string' ? attive().find((x) => C().stessa(x, r.categoria)) : null;
+      const c = r && typeof r.categoria === 'string' ? attive().find((x) => C().chiave(x.testo) === C().chiave(r.categoria)) : null;
       ricorda(sito, { categoria: c ? c.testo : null });
       return c ? { categoria: c.testo } : null;
     } catch (e) {
