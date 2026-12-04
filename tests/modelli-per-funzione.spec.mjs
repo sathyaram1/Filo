@@ -268,7 +268,7 @@ test.describe('Deck builder in pausa per chi non è owner', () => {
     await page.uncheck('#useDefaultModels');
     await expect(page.locator('#modelsGrid > div').first()).toBeVisible();
     await expect(page.locator('#modelsGrid > div > label', { hasText: 'Mazzi' })).toHaveCount(0);
-    await expect(page.locator('#modelsGrid > div > label', { hasText: 'Chat con Filo' })).toHaveCount(1);
+    await expect(page.locator('#modelsGrid > div > label', { hasText: 'Home — chat con Filo' })).toHaveCount(1);
   });
 });
 
