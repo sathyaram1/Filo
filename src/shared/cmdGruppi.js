@@ -451,15 +451,23 @@
         i = perOgni(s, i + 7, aggiungi);
         if (i < 0) return TRE;
         out += `Write-Output ${SEGNAPOSTO}`;
+      } else if (ps && /^try\s*\{/i.test(resto)) {
+        i = prova(s, i + 3, aggiungi);
+        if (i < 0) return TRE;
+        out += `Write-Output ${SEGNAPOSTO}`;
       } else if (ps && (a = ASSEGNA_RE.exec(resto))) {
         const nome = a[1].toLowerCase();
         const f = fineIstruzione(s, i);
         const destra = f < 0 ? '' : s.slice(i + a[0].length, f).trim();
         if (!destra || riservata(nome)) return TRE;
         aggiungi(destra, false);
-        if (sostituibili.has(nome)) valori.set(nome, valoreAssegnato(destra));
+        if (sostituibili.has(nome) && !a[2]) valori.set(nome, valoreAssegnato(destra));
         out += `Write-Output ${SEGNAPOSTO}`;
         i = f;
+      } else if (ps && (a = INCREMENTA_RE.exec(resto))) {
+        if (riservata(a[1].toLowerCase())) return TRE;
+        out += 'Write-Output 0';
+        i += a[0].length;
       } else if (/^(?:[@$]?\(|!|-not(?![\w-]))/i.test(resto) || (ps && TESTA_VALORE_RE.test(resto))) {
         // In sh, bash e zsh `$(…)` in testa esegue come comando ciò che stampa, e `@(…)` è un nome da espandere (#2392).
         if (shellPosix(c) && /^(?:(?:!|-not(?![\w-]))\s*)*[@$]\(/i.test(resto)) return TRE;
