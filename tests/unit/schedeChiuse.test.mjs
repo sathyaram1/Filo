@@ -137,12 +137,20 @@ test('una home vuota non si ricorda; una home con cronologia, una pagina di Filo
   assert.equal(SchedeChiuse.daRicordare('https://a.example/', vuota), true);
 });
 
-test('una voce d\'archivio diventa una voce da riaprire con scroll, paese e colore', () => {
+test('una voce d\'archivio diventa una voce da riaprire con scroll, paese, colore, titolo e icona', () => {
   const v = SchedeChiuse.daArchivio(arch('x', 'https://a.example/', '2026-10-22T10:00:00Z', {
     scrollPosition: 40, proxy: { country: 'us', tier: 'residential' }, identityColor: 'rgb(1,2,3)',
+    title: 'Pagina A', favicon: 'data:image/png;base64,AAAA',
   }));
-  assert.deepEqual(v, { url: 'https://a.example/', scroll: 40, proxy: { country: 'us', tier: 'residential' }, colore: 'rgb(1,2,3)' });
-  assert.deepEqual(SchedeChiuse.daArchivio({ url: 'https://b.example/' }), { url: 'https://b.example/', scroll: null, proxy: null, colore: null });
+  assert.deepEqual(v, {
+    url: 'https://a.example/', scroll: 40, proxy: { country: 'us', tier: 'residential' }, colore: 'rgb(1,2,3)',
+    titolo: 'Pagina A', icona: 'data:image/png;base64,AAAA',
+  });
+  assert.deepEqual(SchedeChiuse.daArchivio({ url: 'https://b.example/' }), { url: 'https://b.example/', scroll: null, proxy: null, colore: null, titolo: '' });
+  // Un titolo tagliato non si spaccia per intero, e un'icona che non è un'immagine in linea non passa.
+  const t = SchedeChiuse.daArchivio({ url: 'https://c.example/', title: 'Lungo…', titleTagliato: true, favicon: 'filo://icone/x' });
+  assert.equal(t.titolo, '');
+  assert.equal('icona' in t, false);
 });
 
 test('#1686: la musica chiusa si sceglie con la regola di Ctrl+Shift+T, dalla più recente a suonare', () => {
