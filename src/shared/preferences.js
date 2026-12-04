@@ -2618,7 +2618,7 @@
     }),
     elenco({
       keys: ['pubblicita_consentita', 'pubblicità consentita', 'siti dove la pubblicità passa', 'eccezioni della pubblicità',
-        'eccezioni pubblicità', 'eccezioni adblock', 'consenti la pubblicità', 'pubblicità su questo sito'],
+        'eccezioni pubblicità', 'consenti la pubblicità', 'pubblicità su questo sito'],
       percorso: 'security.adblock.eccezioni',
       allentaSe: 'aggiungi',
       sotto: 'pubblicita',
