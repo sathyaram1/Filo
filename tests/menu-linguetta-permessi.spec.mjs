@@ -15,9 +15,11 @@ async function ricorda(app, scelte) {
   }, scelte);
 }
 
-// «Tieni l'accesso qui» dipende dalla privacy di serie, non da questo lavoro: le prove guardano il resto, e il suo posto.
+// «Tieni l'accesso qui» dipende dalla privacy di serie, e le eccezioni del sito (#1813) da ogni pagina web: non da questo
+// lavoro. Le prove guardano il resto, e il loro posto.
 const CONNESSO = /^(Tieni l'accesso qui|Non tenere l'accesso)$/;
-const senzaConnesso = (voci) => voci.map((x) => x.testo).filter((t) => !CONNESSO.test(t));
+const ECCEZIONI = /^(Consenti la pubblicità qui|Blocca la pubblicità qui|Blocca questo sito)$/;
+const senzaConnesso = (voci) => voci.map((x) => x.testo).filter((t) => !CONNESSO.test(t) && !ECCEZIONI.test(t));
 
 const ricordate = (shell) => shell.evaluate(async () => {
   const r = await window.filoShell.message({ type: 'permessi_siti_get' });
