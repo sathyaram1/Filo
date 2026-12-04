@@ -20,7 +20,10 @@ const CORNICE = (strada) => `<!doctype html><html><body style="margin:0;padding:
     f.id = 'embed'; f.width = 600; f.height = 300;
     const strada = ${JSON.stringify(strada)};
     if (strada === 'srcdoc') f.srcdoc = ${JSON.stringify(RIQUADRO)}; else f.src = '/riquadro/1';
-    document.body.appendChild(f);
+    // In un componente il load del riquadro non esce dalla sua radice: chi lo ospita non lo sente.
+    if (strada === 'inUnComponente') document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' }).appendChild(f);
+    else document.body.appendChild(f);
+    if (strada === 'inUnComponente') window.__tocco = typeof f.contentWindow.document;
     if (strada === 'contentWindow') window.__tocco = typeof f.contentWindow.document;
     if (strada === 'contentDocument' || strada === 'srcdoc') window.__tocco = f.contentDocument.readyState;
     if (strada === 'postMessage') f.contentWindow.postMessage('ciao', '*');
