@@ -215,6 +215,11 @@ test('#2376 dopo un riavvio, il gruppo di «chiudi tutte» torna ancora con una 
     await chiudiTutteDallaHome(app, x, y, z);
     for (const u of [x, y, z]) await archiviata(app, u);
   }, async (app) => {
+    // La sessione rimessa: il tasto arriva alla scheda davanti, che c'è solo da lì.
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs;
+      return tm.tabs.some((t) => t.id === tm.activeId);
+    }), { timeout: 20_000 }).toBe(true);
     await riapri(app);
     await expect.poll(() => urls(app).then((u) => u.filter((v) => [x, y, z].includes(v))), { timeout: 15_000 }).toEqual([x, y, z]);
     await expect.poll(() => stato(app).then((s) => s.davanti), { timeout: 10_000 }).toBe(y);
