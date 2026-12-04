@@ -1934,8 +1934,9 @@
     {
       // Il modello di una funzione (#819), come la griglia di Opzioni → Modelli. Che esista, che sia adatto e quanto
       // costa lo controlla il main prima della conferma: qui c'è solo la lettura della frase.
-      scrive: ['models.*'],
-      aiuto: '"<funzione>: <modello>[, <ripiego>…]", la funzione col nome che ha in Opzioni → Modelli, il modello col nome del registro dei modelli o un id di OpenRouter (es. "Chat con Filo: claude")',
+      // Coi modelli predefiniti accesi cambia solo quella funzione, sopra i predefiniti (#1346); «predefinito» la riporta.
+      scrive: ['models.*', 'modelliScelti.*'],
+      aiuto: '"<funzione>: <modello>[, <ripiego>…]", la funzione col nome che ha in Opzioni → Modelli, il modello col nome del registro dei modelli (lo dice impostazioni(leggi) "registro dei modelli") o un id di OpenRouter (es. "Chat con Filo: kimi"); coi modelli predefiniti "<funzione>: predefinito" la rimette come le altre',
       keys: ['modello_funzione', 'modello di una funzione', 'modello della funzione', 'modello per la funzione',
         'modello per una funzione', 'cambia modello', 'modello per'],
       // I fornitori esclusi restano esclusi con qualunque modello: cambiarlo cambia costo e qualità, non abbassa difese.
