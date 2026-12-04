@@ -271,9 +271,10 @@
   function effectiveModelConfig() {
     if ($('useDefaultModels').checked) {
       const cfg = defaultModelsPublic || { models: {}, modelRegistry: {} };
-      // La config condivisa può portare ancora funzioni che qui non ci sono più (#465).
+      // La config condivisa può portare ancora funzioni che qui non ci sono più (#465); le scelte per funzione stanno sopra.
       const qui = new Set((ModelChain.actionLabels() || []).map(([a]) => a));
-      return { ...cfg, models: Object.fromEntries(Object.entries(cfg.models || {}).filter(([a]) => qui.has(a))) };
+      const models = window.SN_CONST.effectiveModels(cfg.models, ultimeScelte, cfg.modelRegistry);
+      return { ...cfg, models: Object.fromEntries(Object.entries(models).filter(([a]) => qui.has(a))) };
     }
     return {
       models: ModelChain.collect(modelChains || {}),
