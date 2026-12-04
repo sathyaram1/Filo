@@ -427,6 +427,13 @@ function lasciaStare() {
   f.riaperturaFrenata = null;
 }
 
+// Il clic sull'icona del profilo durante l'attesa riporta davanti la scheda di Google, se l'accesso sta lì (#1281): il
+// browser di sistema non si riapre per un clic che apre anche il menu.
+function tornaAllaScheda() {
+  const f = flussoAttuale;
+  return !!(f && f.scheda && f.scheda.riporta());
+}
+
 // Lo stesso indirizzo, quindi lo stesso codice e lo stesso loopback: l'accesso a Filo riesce comunque.
 function passaAlBrowser(f, motivo) {
   f.scheda = null;
