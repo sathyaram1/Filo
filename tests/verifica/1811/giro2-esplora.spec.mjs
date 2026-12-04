@@ -47,7 +47,7 @@ test('falso positivo: spento il riconoscimento delle pagine, il sito giudicato d
   expect(await finestraCon(app, 'SITO GIUSTO'), 'col riconoscimento spento il sito si apre').not.toBeNull();
 });
 
-test('strade: indirizzo scritto con rinvio, rinvio da un sito libero, indietro, scheda già aperta', async ({ app, shell, rete }) => {
+test('strade: indirizzo scritto con rinvio, rinvio da un sito libero, indietro, scheda già aperta', async ({ app, shell, rete, avvisi }) => {
   test.setTimeout(90_000);
   rete.pagina('www.blocked.test', '/', '<h1>CASINO VERO</h1>');
   rete.rimbalzo('blocked.test', '/casa', 'http://www.blocked.test/');
