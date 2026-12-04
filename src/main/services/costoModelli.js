@@ -221,7 +221,7 @@ function catenaDiSerie(action, settings, d) {
 // predefiniti accesi, che prende la loro catena.
 function pezzoDelCambio(built, settings, d) {
   const m = built && built.modelloFunzione;
-  if (!m || !m.diSerie || globalThis.SN_CONST.doveModelloScelto(settings) !== 'models') return built.partial;
+  if (!m || !m.diSerie || globalThis.SN_PREF.doveModelloScelto(settings) !== 'models') return built.partial;
   return { models: Object.fromEntries((m.actions || [m.action]).map((a) => [a, catenaDiSerie(a, settings, d)])) };
 }
 
