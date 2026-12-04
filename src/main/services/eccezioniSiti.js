@@ -1,0 +1,75 @@
+// Le eccezioni per sito (#1813): pubblicità che passa, finestre consentite, riquadri nascosti. Il main le legge da qui e le
+// scrive da qui (tasto destro della pagina e della scheda, avviso del popup); la chat passa dalle preferenze, Sicurezza le toglie.
+// Regole: tests/unit/eccezioniSiti.test.mjs; prove: tests/liste-siti-eccezioni.spec.mjs.
+
+const Sito = require('../../shared/stessoSito.js');
+const Riquadri = require('../../shared/riquadriNascosti.js');
+
+let pubblicita = [];
+let popup = [];
+let riquadri = [];
+
+const elenco = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x) : []);
+const web = (url) => /^https?:\/\//i.test(String(url || ''));
+
+// Torna cosa è cambiato, per chi deve avvisare le pagine aperte.
+function configureFromSettings(settings) {
+  const sec = (settings && settings.security) || {};
+  const prima = { pubblicita: pubblicita.join('\n'), riquadri: riquadri.join('\n') };
+  pubblicita = elenco(sec.adblock && sec.adblock.eccezioni);
+  popup = elenco(sec.popupConsentiti);
+  riquadri = elenco(sec.riquadriNascosti);
+  return { pubblicita: prima.pubblicita !== pubblicita.join('\n'), riquadri: prima.riquadri !== riquadri.join('\n') };
+}
+
+function pubblicitaConsentita(url) { return web(url) && !!Sito.voceSalvata(url, pubblicita); }
+function popupConsentito(url) { return web(url) && !!Sito.voceSalvata(url, popup); }
+function cssRiquadri(url) { return web(url) ? Riquadri.css(Riquadri.selettoriPer(riquadri, url)) : ''; }
+
+// Il sito di una pagina come entra in un elenco: quello registrabile, mai l'host intero.
+function sitoDi(url) { return web(url) ? Sito.sitoDi(url) || '' : ''; }
+
+// `cambia(security)` riceve le impostazioni di adesso e torna il pezzo da scrivere, o null se non c'è niente da fare.
+async function scrivi(cambia) {
+  const Storage = globalThis.SN_STORAGE;
+  const s = await Storage.getSettings();
+  const pezzo = cambia((s && s.security) || {});
+  if (!pezzo) return false;
+  await require('./impostazioniEffettive').applySettingsUpdate({ security: pezzo });
+  return true;
+}
+
+// Aggiunge o toglie il sito della pagina `url` dall'elenco `chi` ('pubblicita' | 'popup' | 'bloccati'). Torna il sito, o ''.
+async function sitoInElenco(chi, url, dentro) {
+  const sito = sitoDi(url);
+  if (!sito) return '';
+  const dove = {
+    pubblicita: { leggi: (sec) => elenco(sec.adblock && sec.adblock.eccezioni), pezzo: (v) => ({ adblock: { eccezioni: v } }) },
+    popup: { leggi: (sec) => elenco(sec.popupConsentiti), pezzo: (v) => ({ popupConsentiti: v }) },
+    bloccati: { leggi: (sec) => elenco(sec.siteBlock && sec.siteBlock.blacklist), pezzo: (v) => ({ siteBlock: { blacklist: v } }) },
+  }[chi];
+  if (!dove) return '';
+  await scrivi((sec) => {
+    const ora = dove.leggi(sec);
+    // Una voce più larga o più stretta già in elenco (www.sito.it, sito.it) vale per lo stesso sito.
+    const c = ora.filter((x) => Sito.voceSalvata(url, [x]));
+    if (dentro && c.length) return null;
+    if (!dentro && !c.length) return null;
+    return dove.pezzo(dentro ? ora.concat(sito) : ora.filter((x) => !c.includes(x)));
+  });
+  return sito;
+}
+
+async function nascondiRiquadro(url, selettore, nota) {
+  const voce = Riquadri.voce(url, selettore, nota);
+  if (!voce) return false;
+  await scrivi((sec) => {
+    const ora = elenco(sec.riquadriNascosti);
+    return ora.includes(voce) ? null : { riquadriNascosti: ora.concat(voce) };
+  });
+  return true;
+}
+
+module.exports = {
+  configureFromSettings, pubblicitaConsentita, popupConsentito, cssRiquadri, sitoDi, sitoInElenco, nascondiRiquadro,
+};
