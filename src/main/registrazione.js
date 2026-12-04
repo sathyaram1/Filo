@@ -306,7 +306,7 @@ function mostraAvviso(mio, traccia) {
   if (st !== mio) return;
   const frase = R.fraseTraccia(traccia, mio.mancanti[traccia], piattaforma());
   segna({}, { eseguita: false, errore: frase });
-  if (mio.risolviAvvio) mio.risolviAvvio({ ok: false, frase });
+  if (mio.risolviAvvio) mio.risolviAvvio({ ok: false, frase, mostrato: true });
   // Il riquadro resta finché l'utente non l'ha letto: dice perché e porta dove si concede.
   mio.fase = 'avviso';
   const vai = async () => {
