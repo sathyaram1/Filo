@@ -376,7 +376,8 @@ const SONDA_ISTRUZIONE_POWERSHELL = '$__filo_p=$?;if($global:LASTEXITCODE -and -
 
 // Le sonde entrano nell'albero del comando, non nel testo: così un errore mostra la riga e il testo che l'utente ha
 // scritto. Il costruttore a cinque argomenti (using, param, istruzioni) c'è anche nella 5.1, e con la lista degli using
-// tipizzata non ha gemelli con cui confondere $null (#718.1). Con begin, process o dynamicparam la sonda va in fondo.
+// tipizzata non ha gemelli con cui confondere $null (#718.1). Gli using si ricostruiscono a mano: il loro Copy() riusa
+// il nome, già figlio dell'originale, e lancia «AstIsReused». Con begin, process o dynamicparam la sonda va in fondo.
 const AST_POWERSHELL = 'Management.Automation.Language';
 function bloccoConSonde(conCoda, coda) {
   const istruzioni = (testo) => `[${AST_POWERSHELL}.Parser]::ParseInput('${testo}', [ref]$null, [ref]$null).EndBlock.Statements`;
