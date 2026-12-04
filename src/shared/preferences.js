@@ -1246,6 +1246,24 @@
         return { partial: { filoParla: { downloadOgniMin: min } }, label: `Messaggi sui download → ${C.nomeRitmoDownload(min)}` };
       },
     },
+    // #756.1 — in Privacy massima quanto aspetta Filo prima di dimenticare un sito lasciato: subito, qualche minuto, un'ora.
+    {
+      scrive: ['security.cookies.dimenticaDopoMin'],
+      aiuto: '"subito" | "qualche minuto" | "un\'ora" (con la privacy massima dei cookie, quanto aspetta Filo dopo l\'ultima scheda chiusa di un sito prima di dimenticarlo; per un sito solo, adesso, c\'è dimentica_sito)',
+      costo: 1,
+      keys: ['dimentica_sito_dopo', 'margine prima di dimenticare', 'quando dimenticare i siti', 'dimentica i siti',
+        'dimentica i siti subito', 'margine privacy', 'margine di uscita', 'security.cookies.dimenticadopomin'],
+      build(v) {
+        const C = global.SN_CONST;
+        const s = String(v == null ? '' : v).trim().toLowerCase();
+        let n = /^(subito|adesso|ora|immediatamente|mai aspettare|zero|0)\b/.test(s) ? 0
+          : /qualche minut|pochi minut|predefinit|di serie/.test(s) ? C.DEFAULT_SETTINGS.security.cookies.dimenticaDopoMin
+            : C.minutiDaTesto(s);
+        if (!Number.isFinite(n) || n < 0) return null;
+        const min = C.minutiPrimaDiDimenticare({ dimenticaDopoMin: n });
+        return { partial: { security: { cookies: { dimenticaDopoMin: min } } }, label: `Dimenticare un sito lasciato → ${C.nomeMargineDimentica(min)}` };
+      },
+    },
     // Ora, batteria, rete, Bluetooth e volume nella home (#873, #874): una voce per chiave, le altre restano come sono.
     // Voci e nomi sono quelli della griglia (src/shared/sistema.js): «la connessione» vale qui come in CARTA_HOME.
     ...vociSistema().map(({ id: voce, detto: nome, nomi }) => ({
