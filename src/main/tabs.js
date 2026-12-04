@@ -537,8 +537,12 @@ class TabManager {
     this._giroRecenti = SchedeRecenti.giro();
     this._ctrlTab = null;
     this._readSettings().then((s) => this.impostaCtrlTab(s && s.ctrlTab)).catch(() => {});
-    // Ctrl lasciato fuori da Filo non arriva mai: il giro finisce dove era arrivato, come Alt+Tab.
-    try { window.on('blur', () => this._fineGiro()); } catch (_) {}
+    // Ctrl lasciato fuori da Filo non arriva mai: il giro finisce dove era arrivato, come Alt+Tab. Un clic nella fila
+    // delle schede o nella pagina durante il giro è una scelta fatta col puntatore: il giro si chiude senza cambiare.
+    try {
+      window.on('blur', () => this._fineGiro());
+      window.webContents.on('input-event', (_e, input) => { if (input.type === 'mouseDown') this._fineGiro({ annulla: true }); });
+    } catch (_) {}
     this.riserva = new RiservaNuovaScheda(this);
     // La voce più usata del menu Impostazioni, pronta solo finché il menu è aperto (#1129, preparaDalMenu).
     this.preparata = new RiservaNuovaScheda(this, { url: null, rinasce: false, variabile: 'FILO_PREPARA_IMPOSTAZIONI' });
