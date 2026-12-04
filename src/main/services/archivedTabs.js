@@ -144,6 +144,9 @@
     const d = await apri();
     // `meta.favicon`: il data: URL che la scheda ha scaricato con la sua sessione (col proxy, se ce l'aveva).
     const favicon = await Copie.conserva(meta.favicon);
+    // Da dove il sito ha preso le sue copie in cache: cancellando la scheda, anche dopo un riavvio, vanno via anche quelle.
+    let terzi = [];
+    try { terzi = global.SN_CACHE_SITI?.terziDi(u.testo) || []; } catch (_) {}
     const entry = {
       id: uuid(),
       url: u.testo,
