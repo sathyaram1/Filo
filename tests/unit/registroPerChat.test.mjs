@@ -126,9 +126,9 @@ test('#1602: il registro per la chat dice per ogni modello chi lo serve, il ragi
   for (const escluso of globalThis.SN_POLITICA_MODELLI.DEFAULT_EXCLUDED_PROVIDERS) {
     assert.ok(!new RegExp(`servito da: ${escluso}\\b`, 'i').test(testo), `${escluso} compare come fornitore`);
   }
-  // Coi crediti un modello chiuso di un produttore escluso non si usa: non c'è. Whisper non sa fare la chat: nemmeno.
+  // Coi crediti un modello chiuso di un produttore escluso non si usa: non c'è. Una voce sintetica non sa chattare: nemmeno.
   assert.ok(!testo.includes('- gpt:'));
-  assert.ok(!testo.includes('- whisper:'));
+  assert.ok(!testo.includes('- kokoro:'));
   assert.match(testo, /lasciati fuori: 1 non sa fare quello che serve a questa funzione; 1 non si può usare adesso/);
 });
 
