@@ -45,6 +45,8 @@ test('SONDA', async ({ app, openTab }) => {
     await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 15_000 });
     sito.apri();
     await new Promise((r) => setTimeout(r, 3000));
+    await page.frameLocator('#embed').locator('#dentro').click({ button: 'right' });
+    await new Promise((r) => setTimeout(r, 2000));
     const s = await page.context().newCDPSession(page);
     const contesti = [];
     s.on('Runtime.executionContextCreated', ({ context }) => contesti.push(context));
