@@ -193,7 +193,7 @@ test('dettatura: con la chiave propria parte anche se la servono solo esclusi; c
   const routing = C.providerRoutingFor(effettive({ toggle: true }));
   const t = await P.transcribe({ apiKey: OWN, model: 'google/gemma-audio', audioBase64: 'AA==', providerRouting: routing });
   assert.equal(t.text, 'ciao');
-  assert.equal(ignoreOf(calls[0]), null);
+  assert.deepEqual(ignoreOf(calls[0]), INAFFIDABILI);
   await assert.rejects(
     P.transcribe({ apiKey: PERSONAL, model: 'google/gemma-audio', audioBase64: 'AA==', providerRouting: routing }),
     (e) => e.code === 'NO_ALLOWED_HOST',
