@@ -129,7 +129,10 @@ test('B — una domanda in chat pagata con la chiave propria: acceso parte senza
   const accese = await richieste(app, 'prova962 acceso');
   expect(accese.length).toBeGreaterThan(0);
   expect(accese[0].key).toBe(OWN);
-  expect(ignoreDi(accese[0]), JSON.stringify(accese[0].body.provider || null)).toBeNull();
+  // #962.1: i produttori cadono, l'host che serve male resta fuori.
+  const ignoreAcceso = ignoreDi(accese[0]);
+  expect(solo(ignoreAcceso, 'Novita'), JSON.stringify(accese[0].body.provider || null)).toBe(true);
+  for (const p of ['Google', 'OpenAI', 'xAI', 'DeepSeek']) expect(solo(ignoreAcceso, p), p).toBe(false);
   // Chi ha servito resta registrato, senza essere segnato come violazione.
   await expect.poll(async () => (await app.evaluate(async () => globalThis.SN_HISTORY.list()))
     .some((h) => h.servedBy === 'Google' && h.policyViolation === false && JSON.stringify(h.input || '').includes('prova962 acceso')), { timeout: 5_000 }).toBe(true);
