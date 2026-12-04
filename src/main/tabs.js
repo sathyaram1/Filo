@@ -1235,6 +1235,10 @@ class TabManager {
     if (daGesto) Permessi.ereditaGesto(view.webContents);
     if (rinviata) tab._rinviata = true;
     else if (bloccata) this._mostraPaginaBloccata(tab, url, bloccata);
+    // #985 — una scheda che un sito apre da sé verso un sito sconosciuto nasce coperta, finché il modello decide.
+    else if (!adotta && !pronta && !invio && origine && origine.daSito === true && this._catCopriPrima(tab, url)) {
+      AzioniContate.scheda(view.webContents);
+    }
     // `invio`: i dati di un modulo da mandare con l'apertura (un invio fermato dall'avviso e confermato, #965).
     else if (!adotta && !pronta) {
       AzioniContate.scheda(view.webContents);
