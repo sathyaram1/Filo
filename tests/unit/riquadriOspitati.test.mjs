@@ -36,7 +36,6 @@ function ambiente() {
   const pagina = new FrameFinto(1, 'https://sito.example', 'https://sito.example/');
   const figlio = new FrameFinto(2, 'https://sito.example', 'https://sito.example/riquadro', pagina);
   const altro = new FrameFinto(3, 'https://altro.example', 'https://altro.example/', pagina);
-  const frames = new Map([pagina, figlio, altro].map((f) => [f.frameToken, f]));
   const webFrameMain = {
     fromFrameToken: (_pid, t) => frames.get(t) || null,
     fromId: (_pid, rid) => [...frames.values()].find((f) => f.routingId === rid) || null,
