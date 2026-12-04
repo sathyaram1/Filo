@@ -143,7 +143,9 @@ base('866.1: le schede chiuse cancellate per periodo non tornano da un backup do
     }, { prima, dopo });
     const voci = await app.evaluate(async () => globalThis.SN_ARCHIVED_TABS.list());
     expect(voci.map((t) => t.id)).toContain('oggi-bk');
+    await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', periodo: 'oggi' }, { richiesta: 'cancella la cronologia di oggi' }));
     const fatta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', periodo: 'oggi' }, { confirmed: true, richiesta: 'cancella la cronologia di oggi' }));
+    console.log('FATTA', JSON.stringify(fatta));
     expect(fatta.output.schede).toBe(1);
     await app.evaluate(() => globalThis.SN_IL_FILO.quandoFermo());
     await chiudiApp(app);
