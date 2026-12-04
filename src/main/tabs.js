@@ -4055,7 +4055,7 @@ class TabManager {
     wc.on('dom-ready', () => this._catGiudicaDopo(tab, wc));
     wc.on('did-finish-load', () => {
       this._geoTextCheck(tab);
-      setTimeout(() => this._geoTextCheck(tab), 2000);
+      setTimeout(() => this._geoTextCheck(tab, { nuova: true }), 2000);
       this._accessoDopoCarico(tab);
     });
 
