@@ -306,6 +306,8 @@
     help: { icona: 'help', etichetta: 'menu_help', tipo: 'aiuto', verbo: 'help' },
     translate: { icona: 'translate', etichetta: 'menu_global_translate', tipo: 'pagina', verbo: 'translate' },
     screenshot: { icona: 'screenshot', etichetta: 'menu_screenshot', tipo: 'pagina' },
+    // `inCorso`: disegno e nome mentre registra, quando lo stesso clic la ferma (#2373).
+    registra: { icona: 'record', etichetta: 'menu_record_screen', tipo: 'finestra', inCorso: Object.freeze({ icona: 'stop', etichetta: 'menu_record_stop' }) },
     screenshotCrop: { icona: 'screenshotCrop', etichetta: 'menu_screenshot_crop', tipo: 'pagina' },
     transcribe: { icona: 'transcribe', etichetta: 'menu_transcribe', tipo: 'pagina', verbo: 'transcribe' },
     share: { icona: 'share', etichetta: 'menu_share', tipo: 'pagina', verbo: 'share' },
