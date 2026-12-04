@@ -606,6 +606,8 @@ test('le home di una sessione riaperta rimaste dietro si contano quando la perso
     await expect.poll(homeTotali, { timeout: 10_000 }).toBe(1);
     await new Promise((r) => setTimeout(r, 2000));
     expect(await homeTotali()).toBe(1);
+    expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+      .map((t) => t.view.webContents.getURL()))).toEqual(['filo://newtab/?s=1', 'filo://newtab/?s=2', 'filo://newtab/?s=3']);
 
     await shell.locator('.tab').nth(1).click();
     await expect.poll(homeTotali, { timeout: 8_000 }).toBe(2);
