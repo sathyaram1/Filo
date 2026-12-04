@@ -11,6 +11,7 @@
     {
       version: '0.2.318', date: '2026-12-04',
       features: [
+        { testo: 'Puoi bloccare intere categorie di siti scrivendole a parole, come «scommesse» o «siti porno», in Sicurezza o chiedendolo a Filo. Si fermano anche i popup che nessun elenco conosce, e «Apri comunque» apre la pagina quando ti serve.', segnalazione: [984, 985] },
         { testo: 'Puoi chiedere a Filo di cambiare il modello di una funzione con parole tue, come «metti qualcosa di più veloce sul deck builder»: capisce «deck builder», «correttore», «dettatura» o «voce», ti dice il modello di adesso, ne propone uno fra quelli che partono e dopo il sì ti dice chi lo serve. In chat lo zoom si chiama col nome della pagina, come «zoom della home».', segnalazione: [867, 1637, 1638, 1602] },
         { testo: 'Ctrl+Tab ti riporta alla scheda che usavi un attimo prima, come Alt+Tab fra i programmi; tenendo premuto Ctrl scegli fra le schede recenti. La scheda a destra o a sinistra resta su Ctrl+PagGiù e Ctrl+PagSu, e nelle Preferenze puoi rimettere Ctrl+Tab com\'era.', segnalazione: [2376, 2370] },
         { testo: 'Le schede chiuse tutte insieme, con «chiudi tutte», chiedendolo a Filo o dal riordino automatico, tornano con una sola pressione di Ctrl+Shift+T, ognuna al suo posto. Si carica subito quella davanti, le altre quando le guardi.', segnalazione: [2376, 2370] },
