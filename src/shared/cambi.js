@@ -648,8 +648,10 @@
   // «della home» per filo://newtab (o newtab), «di example.com» per un sito.
   function diPagina(host) {
     const h = String(host || '');
-    const filo = /^filo:\/\//i.test(h) ? h.slice(7).toLowerCase() : (/^[a-z]+$/.test(h) && PAGINE_FILO[h] ? h : null);
-    if (filo !== null) return PAGINE_FILO[filo] ? articolata('di', PAGINE_FILO[filo]) : 'di una pagina di Filo';
+    // Solo le chiavi proprie: un sito di rete interna di nome «constructor» non è una pagina di Filo.
+    const pagina = (k) => (Object.prototype.hasOwnProperty.call(PAGINE_FILO, k) ? PAGINE_FILO[k] : '');
+    const filo = /^filo:\/\//i.test(h) ? h.slice(7).toLowerCase() : (/^[a-z]+$/.test(h) && pagina(h) ? h : null);
+    if (filo !== null) return pagina(filo) ? articolata('di', pagina(filo)) : 'di una pagina di Filo';
     const N = global.SN_NOMI_SITO;
     return `di ${N && N.leggibile ? N.leggibile(h) : h}`;
   }
