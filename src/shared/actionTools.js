@@ -462,8 +462,13 @@
     },
     CANCELLA_PAGINE: {
       via: ['filo', 'cancella_pagine'],
-      description: 'cancella pagine visitate per periodo, ore, giorni, da/a o sito.',
+      description: 'cancella la cronologia: pagine visitate e schede chiuse per periodo, ore, giorni, da/a o sito.',
       properties: { periodo: S({ enum: ['ultima_ora', 'oggi', 'ieri', 'tutto'] }), ore: I(), giorni: I(), da: S(), a: S(), sito: S() }, required: [],
+    },
+    SVUOTA_CACHE: {
+      via: ['filo', 'svuota_cache'],
+      description: 'svuota la cache di navigazione (le copie delle pagine): cookie, accessi e cronologia restano.',
+      properties: {}, required: [],
     },
     CANCELLA_ARCHIVIO: {
       via: ['filo', 'cancella_archivio'],
