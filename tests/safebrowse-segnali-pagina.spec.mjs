@@ -518,7 +518,7 @@ const livelloPer = async (app, url) => ((await avvisiAperti(app)).find((x) => x.
 
 // #814.13 — prima del riallineamento di #814 il travestito di un dominio giovane era pericoloso: lo torna anche dopo il clic.
 test('un fattura.pdf.exe chiesto a Filo su un dominio di due giorni: pericoloso, «Continua» premuto prima non lo fa scendere, «confermo» sì', async ({ app, shell, openTab }) => {
-  await servi(app, { 'fatture-recenti.it/': '<p>Fatture</p>' }, { eta: { 'fatture-recenti.it': 2 }, ritardo: 2500 });
+  await servi(app, { 'fatture-recenti.it/': '<p>Fatture</p>' }, { eta: { 'fatture-recenti.it': 2 }, ritardo: 6000 });
   const home = await openTab('filo://newtab/');
   const url = 'https://fatture-recenti.it/scarica/fattura.pdf.exe';
   const r = await home.evaluate((u) => new Promise((ok) => chrome.runtime.sendMessage(
