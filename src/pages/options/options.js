@@ -661,6 +661,11 @@
     stimaCtx = ctx || { modo: 'crediti', listino: null, registro: {}, predefiniti: {}, saldo: null };
     if (modelChains) ModelChain.aggiornaCosti(modelChains);
   }
+  // Zero o vuoto spengono il limite, come li legge il salvataggio (#591.1): la riga lo dice col valore che c'è.
+  function spiegaLimite() {
+    const spento = !(parseFloat($('monthlyLimit').value) > 0);
+    $('monthlyLimit-desc').textContent = I18n.t(spento ? 'options_limit_hint_off' : 'options_limit_hint_on');
+  }
   function sogliaDellaPagina() {
     const v = $('costWarnRatio').value.trim();
     return window.SN_STIMA_COSTO.soglia({ costoModelli: { soglia: v === '' ? undefined : Number(v) } });
