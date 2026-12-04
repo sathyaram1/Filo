@@ -178,18 +178,19 @@ test('DIAG pip', async () => {
   const p = await apri();
   await p.locator('#nota').fill('appunti da non perdere');
   await p.evaluate(() => { window.__azione = async () => { const w = await documentPictureInPicture.requestWindow({ width: 300, height: 200 }); window.__pip = w; return 'pip-aperta:' + typeof w.navigator.mediaDevices; }; });
-  const box = await p.locator('#vai').boundingBox();
-  const stato = () => app.evaluate(({ webContents }) => webContents.getAllWebContents().map((w) => `${w.getType()}|${w.getURL()}|crashed=${w.isCrashed()}`).join('\n'));
-  console.log('prima\n' + await stato());
-  await app.evaluate(({ webContents }, u) => {
+  const stato = () => app.evaluate(({ webContents }) => webContents.getAllWebContents().filter((w) => !w.getURL().startsWith('data:')).map((w) => `${w.getType()}|${w.getURL()}|crashed=${w.isCrashed()}`).join('\n'));
+  const gesto = (codice) => app.evaluate(({ webContents }, { u, codice: c }) => {
     const wc = webContents.getAllWebContents().find((w) => w.getURL().startsWith(u));
-    wc.focus();
-    return true;
-  }, origine);
-  p.mouse.click(box.x + 5, box.y + 5).catch((e) => console.log('click', e.message));
-  await new Promise((r) => setTimeout(r, 6000));
-  console.log('esiti', JSON.stringify(esiti));
+    return wc.executeJavaScript(c, true).then((x) => 'ok:' + x, (e) => 'err:' + (e && e.message));
+  }, { u: origine, codice });
+  console.log('apertura', await Promise.race([gesto('window.__azione()'), new Promise((r) => setTimeout(() => r('APPESA dopo 8s'), 8000))]));
+  console.log('vive?', await Promise.race([p.evaluate(() => 'si'), new Promise((r) => setTimeout(() => r('NON RISPONDE'), 4000))]));
   console.log('dopo\n' + await stato());
+  const r = await Promise.race([gesto(`(async () => { const w = window.__pip; const s = await w.navigator.mediaDevices.getUserMedia(${SOLO_AUDIO}); return s.getTracks().length; })()`),
+    new Promise((ok) => setTimeout(() => ok('APPESA dopo 8s'), 8000))]);
+  console.log('audio', r);
+  console.log('vive dopo audio?', await Promise.race([p.evaluate(() => document.querySelector('#nota').value), new Promise((ok) => setTimeout(() => ok('NON RISPONDE'), 4000))]));
+  console.log('fine\n' + await stato());
 });
 
 test('finestra Picture-in-Picture di documento: l\'audio del computer chiesto alla vecchia non fa morire la scheda, e i permessi sono «da chiedere»', async () => {
