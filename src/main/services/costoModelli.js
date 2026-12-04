@@ -214,7 +214,7 @@ function fraseCosto(action, refs, registry, ctx, { soloAvvisi = false } = {}) {
     ? (stime[0].v.ok ? `${stime[0].v.perUso.charAt(0).toUpperCase()}${stime[0].v.perUso.slice(1)}.` : stime[0].v.testo)
     : `${stime.map((x, i) => `${i ? x.chi : `Il${x.chi.slice(2)}`}: ${x.v.ok ? x.v.perUso : x.v.breve}`).join('; ')}.`;
   const avvisi = [...new Set(stime.map((x) => x.v.avviso).filter(Boolean))];
-  return [cifre, ...avvisi].join(' ');
+  return [...(soloAvvisi ? [] : [cifre]), ...avvisi].join(' ');
 }
 
 module.exports = { contesto, listino, finestra, verificaCambio, fraseCosto };
