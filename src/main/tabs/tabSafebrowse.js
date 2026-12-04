@@ -900,8 +900,9 @@ function sitoDellaPagina(url, note = [], origineDoc = null) {
 
 // Chiusure e conferme per dominio: i segnali degli avvisi chiusi (#1308), TUTTI per chi chiude senza un avviso davanti.
 const TUTTI = '*';
+// Ogni avviso chiuso parlava anche del sito: ciò che se ne sa dopo (età, certificato, giudizio AI) non lo riapre (#1809 r1).
 function chiudi(mappa, scope, segnali) {
-  if (!mappa.has(scope)) mappa.set(scope, new Set());
+  if (!mappa.has(scope)) mappa.set(scope, new Set([SOLO_SITO]));
   for (const s of (Array.isArray(segnali) && segnali.length ? segnali : [TUTTI])) mappa.get(scope).add(s);
 }
 function giaChiuso(mappa, scope, verdict) {
