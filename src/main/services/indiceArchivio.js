@@ -79,7 +79,7 @@ function creaIndice(dip) {
       const scritture = [];
       const fai = async (batch) => {
         const texts = batch.map((it) => `${it.title || ''}\n${it.summary || it.snippet || ''}`.replace(/\s+/g, ' ').trim().slice(0, 4000));
-        const emb = await dip.embed(texts, settings, tentativo);
+        const emb = await dip.vettori(texts, settings);
         if (!emb) { const e = new Error('nessun modello per l\'indice'); e.code = 'SENZA_MODELLO'; throw e; }
         return emb;
       };
