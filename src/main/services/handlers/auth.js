@@ -307,7 +307,8 @@ module.exports = function register(on, ctx) {
   on(MSG.AUTH_COLLEGA_GOOGLE, soloFilo(async (msg, sender) => {
     const win = sender && sender.win;
     let daUrl = '';
-    try {
+    // La scheda d'accesso sta nella finestra normale: da incognito l'arrivo è quello di sempre, mai la pagina che guardi (#1281).
+    if (!(sender && sender.isIncognito)) try {
       const tabs = win && win._filoTabs;
       const attiva = tabs && tabs.tabs.find((t) => t.id === tabs.activeId);
       daUrl = (attiva && attiva.url) || '';
