@@ -4073,6 +4073,7 @@ class TabManager {
     });
     wc.on('page-favicon-updated', (_e, favicons) => this._aggiornaIcona(tab, wc, favicons));
     wc.on('did-navigate', (_e, url, httpResponseCode) => {
+      this._catSeguiNavigazione(tab, wc, url);
       const urlPrima = tab.url;
       // Le proposte sul documento di prima se ne vanno con lui (#1473), prima che quello nuovo ne faccia.
       ContatoriHomePagina.misura('proposteVia', tab._proposte);
