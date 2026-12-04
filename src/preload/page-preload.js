@@ -338,7 +338,7 @@ if (!IS_SUBFRAME) try {
   }
 } catch (e) { /* come sopra: mai bloccare il caricamento */ }
 
-// Nel mondo della pagina, e nei riquadri vuoti che lei si crea (#1057, regole in preload/riquadri-vuoti.js): lo schermo
+// Nel mondo della pagina, e nei riquadri vuoti che lei si crea (#1057, regole in preload/riquadri-vuoti.js): GPC, lo schermo
 // alla maniera vecchia fa la domanda di sempre e poi riceve un no, senza far morire la scheda (#586, preload/
 // schermo-vecchio.js; un avviso finto della pagina fa negare solo la sua prossima domanda), e nel frame principale i
 // permessi mai decisi si leggono «da chiedere» (#591, preload/stato-permessi.js).
