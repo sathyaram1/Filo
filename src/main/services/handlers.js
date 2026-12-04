@@ -426,7 +426,7 @@ async function eseguiAzioneFilo(action, {
       return { executed: false, kept: false, output: { errore: 'periodo non capito: usa ultima_ora, oggi, ieri, tutto, oppure ore, giorni, o da/a (istanti ISO o giorni AAAA-MM-GG)' } };
     }
     if (sito) { action._periodo.sito = sito; action._sito = sito; action._nomePeriodo = nome; }
-    try { action._n = (await globalThis.SN_IL_FILO.pagine(action._periodo)).length; } catch (_) {}
+    try { ({ pagine: action._n, schede: action._schede } = await globalThis.SN_IL_FILO.contaPeriodo(action._periodo)); } catch (_) {}
   }
 
   // ── modalità terminale: gate hard, indipendente dal livello (#146.6) ──────
