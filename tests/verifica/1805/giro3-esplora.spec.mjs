@@ -1,0 +1,173 @@
+// Verifica #1805 giro 3: «non tracciarmi» dal primo script anche ricaricando molte volte e nelle finestrelle di accesso;
+// in incognito con Privacy massima il cambio di sito nella stessa scheda passa al jar del sito nuovo.
+import { test, expect } from '../../fixtures/electron.mjs';
+import { createServer } from 'node:http';
+
+test.use({ hostInPiu: ['sito-a.test', 'sito-b.test', 'sito-c.test'] });
+
+async function apriSiti() {
+  const log = [];
+  const srv = createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    const port = srv.address().port;
+    log.push({ host: req.headers.host, path: u.pathname, gpc: req.headers['sec-gpc'] ?? null });
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    if (u.pathname === '/c') {
+      res.end(`<!doctype html><script>
+        ${u.searchParams.has('set') ? "document.cookie = 'c=1; SameSite=None; Secure; Max-Age=3600';" : ''}
+        parent.postMessage({ c: document.cookie || '-' }, '*');</script>`);
+      return;
+    }
+    if (u.pathname.startsWith('/o/oauth2')) {
+      res.end(`<!doctype html><html><head><script>document.title = 'gpc=' + navigator.globalPrivacyControl;
+        ${u.searchParams.has('set') ? "document.cookie = 'acc=1; Max-Age=3600';" : ''}</script></head><body>login</body></html>`);
+      return;
+    }
+    if (u.pathname === '/testa') {
+      res.end(`<!doctype html><html><head><script>window.__g = navigator.globalPrivacyControl;</script></head><body><p id="ok">ok</p></body></html>`);
+      return;
+    }
+    if (u.pathname === '/bottone') {
+      const dest = `http://sito-c.test:${port}/o/oauth2/v2/auth?client_id=1${u.searchParams.has('set') ? '&set=1' : ''}`;
+      res.end(`<!doctype html><title>Negozio</title><button id="b" style="width:220px;height:60px"
+        onclick="window.open('${dest}','login','width=420,height=520')">Accedi con…</button><p id="ok">ok</p>`);
+      return;
+    }
+    const set = u.searchParams.has('set') ? '&set=1' : '';
+    res.end(`<!doctype html><html><head><title>${u.pathname}</title><script>
+      window.__c = null; addEventListener('message', (e) => { if (e.data && 'c' in e.data) window.__c = e.data.c; });
+    </script></head><body><iframe src="http://sito-c.test:${port}/c?x=${Math.random()}${set}"></iframe><p id="ok">ok</p></body></html>`);
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  return {
+    log,
+    url: (host, p) => `http://${host}:${port}${p}`,
+    async close() { try { srv.closeAllConnections?.(); } catch (_) {} await new Promise((x) => srv.close(x)); },
+  };
+}
+
+async function setMode(openTab, mode) {
+  const sec = await openTab('filo://security/');
+  await sec.waitForSelector('input[name="cookie-mode"]', { timeout: 8_000 });
+  await sec.locator(`input[name="cookie-mode"][value="${mode}"]`).check();
+  await expect(sec.locator('#savedHint')).toHaveClass(/sn-show/, { timeout: 4_000 });
+}
+
+async function nuovoIncognito(app, shell) {
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  let id = null;
+  await expect.poll(async () => {
+    id = await app.evaluate(({ BrowserWindow }) => (BrowserWindow.getAllWindows().find((w) => w._filoIncognito && w._filoTabs) || {}).id || null);
+    return Boolean(id);
+  }, { timeout: 15000 }).toBe(true);
+  return id;
+}
+
+const apriIn = (app, winId, u) => app.evaluate(({ BrowserWindow }, a) => BrowserWindow.fromId(a.id)._filoTabs.openTab(a.u), { id: winId, u });
+
+async function pagina(app, prova, tetto = 20000) {
+  const fine = Date.now() + tetto;
+  while (Date.now() < fine) {
+    const cand = app.windows().filter((w) => { try { return !w.isClosed() && prova(w.url()); } catch (_) { return false; } }).reverse();
+    for (const p of cand) {
+      try { await p.waitForSelector('#ok', { timeout: 1500 }); return p; } catch (_) {}
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  throw new Error('pagina non trovata');
+}
+
+async function letturaTesta(app, winId, s, quante) {
+  const id = await apriIn(app, winId, s.url('sito-a.test', '/testa?n=0'));
+  const spente = [];
+  for (let i = 1; i <= quante; i++) {
+    const u = s.url('sito-a.test', `/testa?n=${i}`);
+    await app.evaluate(({ BrowserWindow }, a) => {
+      for (const w of BrowserWindow.getAllWindows()) if (w._filoTabs && w._filoTabs.tabs.some((t) => t.id === a.id)) w._filoTabs.navigate(a.id, a.u);
+    }, { id, u });
+    const p = await pagina(app, (x) => x === u);
+    const g = await p.evaluate(() => window.__g);
+    if (g !== true) spente.push({ i, g: String(g) });
+  }
+  return spente;
+}
+
+test('il primo script legge «non tracciarmi» acceso a ogni caricamento, in finestra normale e in incognito con Privacy massima', async ({ app, shell, openTab }) => {
+  test.setTimeout(240_000);
+  const s = await apriSiti();
+  try {
+    const norm = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).id);
+    expect(await letturaTesta(app, norm, s, 30), 'finestra normale').toEqual([]);
+    await setMode(openTab, 'privacy');
+    const inc = await nuovoIncognito(app, shell);
+    expect(await letturaTesta(app, inc, s, 30), 'incognito con Privacy massima').toEqual([]);
+  } finally { await s.close(); }
+});
+
+const finestrelle = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+  .filter((w) => !w._filoTabs && !w.isDestroyed() && /^https?:/.test(w.webContents.getURL()))
+  .map((w) => ({ url: w.webContents.getURL(), titolo: w.webContents.getTitle() })));
+
+async function finestrellaDa(app, s, winId) {
+  await apriIn(app, winId, s.url('sito-a.test', '/bottone'));
+  const p = await pagina(app, (x) => x.includes('/bottone'));
+  await p.click('#b');
+  let f = [];
+  await expect.poll(async () => { f = await finestrelle(app); return f.some((x) => /^gpc=/.test(x.titolo)); }, { timeout: 10000 }).toBe(true);
+  return f.find((x) => /^gpc=/.test(x.titolo)).titolo;
+}
+
+test('la finestrella di accesso legge «non tracciarmi» dal primo script e manda l\'intestazione, anche dall\'incognito con Privacy massima', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  const s = await apriSiti();
+  try {
+    const norm = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).id);
+    expect(await finestrellaDa(app, s, norm)).toBe('gpc=true');
+    await app.evaluate(({ BrowserWindow }) => { for (const w of BrowserWindow.getAllWindows()) if (!w._filoTabs && /^https?:/.test(w.webContents.getURL())) w.close(); });
+    await setMode(openTab, 'privacy');
+    const inc = await nuovoIncognito(app, shell);
+    expect(await finestrellaDa(app, s, inc)).toBe('gpc=true');
+    const senza = s.log.filter((r) => r.path.startsWith('/o/oauth2') && r.gpc !== '1');
+    expect(senza).toEqual([]);
+  } finally { await s.close(); }
+});
+
+test('incognito con Privacy massima: la finestrella di accesso non lascia l\'accesso nella finestra normale', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  const s = await apriSiti();
+  try {
+    await setMode(openTab, 'privacy');
+    const inc = await nuovoIncognito(app, shell);
+    await apriIn(app, inc, s.url('sito-a.test', '/bottone?set=1'));
+    const p = await pagina(app, (x) => x.includes('/bottone?set=1'));
+    await p.click('#b');
+    await expect.poll(async () => (await finestrelle(app)).some((x) => /^gpc=/.test(x.titolo)), { timeout: 10000 }).toBe(true);
+    const dove = await app.evaluate(async ({ BrowserWindow, session }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => !x._filoTabs && /^https?:/.test(x.webContents.getURL()));
+      const ses = w.webContents.session;
+      const nelPopup = (await ses.cookies.get({ name: 'acc' })).length;
+      const nelDefault = (await session.defaultSession.cookies.get({ name: 'acc' })).length;
+      const persist = typeof ses.isPersistent === 'function' ? ses.isPersistent() : null;
+      return { nelPopup, nelDefault, persist };
+    });
+    expect(dove).toEqual({ nelPopup: 1, nelDefault: 0, persist: false });
+  } finally { await s.close(); }
+});
+
+test('incognito con Privacy massima: passando da A a B nella stessa scheda il riquadro di C non ritrova il cookie messo su A', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  const s = await apriSiti();
+  try {
+    await setMode(openTab, 'privacy');
+    const inc = await nuovoIncognito(app, shell);
+    const id = await apriIn(app, inc, s.url('sito-a.test', '/a?set=1'));
+    let p = await pagina(app, (x) => x.includes('/a?set=1'));
+    await expect.poll(() => p.evaluate(() => window.__c), { timeout: 10000 }).toBe('c=1');
+    const ub = s.url('sito-b.test', '/b');
+    await app.evaluate(({ BrowserWindow }, a) => BrowserWindow.fromId(a.w)._filoTabs.navigate(a.id, a.u), { w: inc, id, u: ub });
+    p = await pagina(app, (x) => x === ub);
+    await expect.poll(() => p.evaluate(() => window.__c), { timeout: 10000 }).not.toBeNull();
+    expect(await p.evaluate(() => window.__c)).toBe('-');
+  } finally { await s.close(); }
+});
