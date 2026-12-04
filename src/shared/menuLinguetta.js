@@ -76,6 +76,12 @@
       const r = rigaPermesso(s);
       if (r) sito.push(r);
     }
+    if (eccezioni && eccezioni.web) {
+      sito.push(eccezioni.pubblicita
+        ? { label: 'Blocca la pubblicità qui', verbo: 'ads', oggetto: SITO, action: 'tab-pubblicita-no' }
+        : { label: 'Consenti la pubblicità qui', verbo: 'ads', oggetto: SITO, action: 'tab-pubblicita-si' });
+      if (!eccezioni.bloccato) sito.push({ label: 'Blocca questo sito', verbo: 'blockSite', oggetto: SITO, action: 'tab-blocca-sito' });
+    }
     gruppi.push(sito);
     gruppi.push([tab.bloccata
       ? { label: 'Sblocca e chiudi', verbo: 'close', oggetto: SCHEDA, action: 'tab-close-sblocca' }
