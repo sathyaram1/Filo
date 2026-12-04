@@ -760,13 +760,14 @@
         const s = String(v == null ? '' : v).trim().toLowerCase();
         let n = durataDetta(s, 's');
         if (n && n.rifiuto) return n;
-        if (n != null) {
-          // Una quantità decide sempre.
-        } else if (/(proporzion|automatic|predefinit|di serie|default|come gli altri|normale|null)/.test(s) || s === '') {
-          return { partial: { notifications: { [k]: null } }, label: `${etichetta} → in proporzione agli avvisi` };
-        } else if (/\bnon\s+rest/.test(s)) return null;
-        else if (/(sempre|infinit|finch[eé]|resta|non spar)/.test(s)) n = 0;
-        else return null;
+        // Una quantità decide sempre; le parole contano solo senza.
+        if (n == null) {
+          if (/(proporzion|automatic|predefinit|di serie|default|come gli altri|normale|null)/.test(s) || s === '') {
+            return { partial: { notifications: { [k]: null } }, label: `${etichetta} → in proporzione agli avvisi` };
+          }
+          if (/\bnon\s+rest/.test(s) || !/(sempre|infinit|finch[eé]|resta|non spar)/.test(s)) return null;
+          n = 0;
+        }
         if (!Number.isFinite(n) || n < 0) return null;
         n = Math.round(n * 10) / 10;
         if (n > NOTIF_SEC_MAX) return { rifiuto: `la durata massima è ${NOTIF_SEC_MAX} secondi; con 0 restano finché non li chiudi` };
