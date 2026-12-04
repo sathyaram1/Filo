@@ -24,6 +24,7 @@
         homeSisVolume: 'homeSistema.volume',
         tabPreviewEnabled: 'tabPreview.enabled',
         tabPreviewSize: 'tabPreview.size',
+        ctrlTabModo: 'ctrlTab.modo',
         autoArchiveEnabled: 'autoArchive.enabled',
         autoArchiveOnClose: 'autoArchive.onClose',
         autoArchiveIdleHours: 'autoArchive.idleHours',
