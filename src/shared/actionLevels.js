@@ -1120,17 +1120,18 @@
       costo: 4,
       campo: null,
       dove: 'Le pagine visitate l\'utente le cancella a mano nella pagina Sicurezza (filo://security/security.html), sezione «Pagine visitate»: l\'ultima ora, oggi o tutte; una o un gruppo alla volta dalla home, col tasto destro su una pagina nel filo, «Togli dal filo».',
+      // #866.1 (D-12): toglie anche le schede chiuse del periodo, come un browser; chat e appunti restano.
       describe: (a) => {
-        const n = Number(a && a._n);
-        const quali = Number.isFinite(n) ? (n === 1 ? 'la pagina visitata' : `le ${n} pagine visitate`) : 'le pagine visitate';
+        const quali = contoCancellazione(a && a._n, a && a._schede);
         const sito = String((a && (a._sito || a.sito)) || '').trim();
-        const coda = 'Filo non le ricorderà più. Chat e schede chiuse restano.';
+        const coda = 'Filo non le ricorderà più. Le chat restano.';
         return sito ? [`Cancellare ${quali} ${periodoDetto(a)} di questo sito:\n`, cit(sito, true), `\n${coda}`]
           : [`Cancellare ${quali} ${periodoDetto(a)}.\n${coda}`];
       },
       describeDone: (a) => {
-        const n = Number(a && a._output && a._output.cancellate) || 0;
-        return n ? `Cancellate ${n === 1 ? '1 pagina visitata' : `${n} pagine visitate`}${sitoDetto(a)} ${periodoDetto(a)}` : `Nessuna pagina visitata${sitoDetto(a)} ${periodoDetto(a)}`;
+        const o = (a && a._output) || {};
+        const fatto = contoCancellazione(o.cancellate, o.schede, { fatto: true });
+        return fatto ? `Cancellate ${fatto}${sitoDetto(a)} ${periodoDetto(a)}` : `Nessuna pagina visitata${sitoDetto(a)} ${periodoDetto(a)}`;
       },
     },
     CANCELLA_MEMORIA: {
