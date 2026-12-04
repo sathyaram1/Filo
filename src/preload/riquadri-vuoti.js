@@ -107,7 +107,7 @@ function buildRiquadriVuotiSource(corpi) {
       sistemate = sistemate.filter(function (r) { var w = r.deref(); if (w && aperta(w)) { metti(w); return true; } return false; });
       for (var n = 0; n < coda.length && n < 4096; n++) {
         var w = coda[n], k = 0, d = documento(w), gruppi = [], volo = false;
-        try { if (d) gruppi = ospitiDi(d); } catch (e) {}
+        try { if (d) gruppi = ospitiDi(d).concat(ombreDi(d)); } catch (e) {}
         for (var q = 0; q < gruppi.length; q++) {
           for (var j = 0, o = gruppi[q]; j < o.length && j < 4096; j++) {
             if (inVolo(o[j], d)) { volo = true; continue; }
