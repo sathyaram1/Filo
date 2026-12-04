@@ -639,6 +639,7 @@ class BarraLaterale {
       schermoIntero: !!this.tabs.contentFullscreen,
       aiuto: this._aiuto(t),
       risposta: !!t && RisposteInAttesa.inAttesa(t),
+      registrando: require('./registrazione').inCorso(),
     };
   }
 
