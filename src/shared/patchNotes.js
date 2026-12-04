@@ -11,7 +11,7 @@
     {
       version: '0.2.317', date: '2026-12-03',
       features: [
-        { testo: 'Nella pagina Modelli puoi cambiare il modello di una sola funzione e tenere i predefiniti per tutte le altre, anche chiedendolo a Filo («usa kimi per la chat»), che prima ti dice se costa di più o di meno. «Che modello usi per la chat?» ha una risposta. La pagina si apre subito, le chiavi OpenRouter e Tavily si vedono sempre, e un modello che sa solo parlare non finisce più in una funzione di testo.', segnalazione: [1698, 1346, 1347, 1094, 1592] },
+        { testo: 'Puoi chiedere a Filo di cambiare il modello di una funzione con parole tue, come «metti qualcosa di più veloce sul correttore»: ti dice quello di adesso, ne propone uno fra quelli che puoi usare e lo cambia dopo il tuo sì, anche coi modelli predefiniti accesi. La scelta la vedi e la togli in Opzioni → Modelli. In chat lo zoom si chiama col nome della pagina, come «zoom della home».', segnalazione: [867, 1637, 1638, 1602] },
         { testo: 'Trascinare in chat funziona con tutto: una carta della home arriva come riferimento col suo contenuto, un\'immagine presa da un sito si allega con l\'anteprima, e le foto grandi mostrano subito che si stanno preparando. Se premi Invio intanto, la domanda parte con tutte appena sono pronte.', segnalazione: [870, 1623] },
         { testo: 'Puoi scegliere quanto aspetta l\'anteprima di una scheda prima di comparire, anche zero per vederla subito: in Preferenze → Impostazioni avanzate o chiedendolo a Filo. E con l\'anteprima spenta Filo non fotografa più le tue schede e butta le immagini che aveva.', segnalazione: [1291, 430] },
         { testo: 'Spiega, Traduci, Salva per dopo, Aiuto e gli strumenti dell\'Editor accettano un tasto funzione da solo, come F1 per l\'Aiuto. Quelli che i browser usano già, come F5, vengono rifiutati dicendo a cosa servono.', segnalazione: 1265 },
@@ -22,7 +22,6 @@
       ],
       fixes: [
         { testo: 'Il limite di spesa mensile conta solo quello che paghi con la tua chiave, non i crediti di Filo, e sotto il campo c\'è scritto che 0 o vuoto vuol dire nessun limite. Se scegli un modello che i crediti non pagano, nelle Opzioni e in chat lo vedi subito.', segnalazione: [591, 830] },
-        { testo: 'L\'Aiuto vede l\'immagine che alleghi a una domanda anche dopo «Valuta», e sa da quando hai davanti la pagina anche se il sito cambia l\'indirizzo mentre la usi o se ci torni con Indietro.', segnalazione: [826, 1449, 1098] },
         { testo: 'La conferma di «Salva per dopo» si vede anche sopra un video a schermo intero, e premendo il tasto più volte di fila metti da parte una scheda dopo l\'altra. Sulle pagine di Filo, dove non c\'è niente da salvare, il tasto te lo dice, e «Apri la lista ›» si legge giusto anche sui PDF.', segnalazione: [1283, 839] },
         { testo: 'Gli avvisi in basso a destra, come «Scaricato: …», stanno sopra la riga per scrivere della home e lasciano libero il menu del tasto destro. Nello spazio attorno a loro i tasti laterali del mouse non cliccano più la pagina sotto, e se ne vanno alla loro ora anche quando compaiono sotto il puntatore fermo.', segnalazione: 1288 },
         { testo: 'I conti in chat escono leggibili e capiscono i numeri scritti all\'italiana e le percentuali; i cambi del giorno valgono anche nell\'Editor e nell\'Aiuto, e se non sono aggiornati Filo lo dice accanto alla conversione.', segnalazione: [1260, 724] },
@@ -32,7 +31,6 @@
         { testo: 'Anche dopo aver chiuso e riaperto Filo, Ctrl+Shift+T ti ridà la scheda che hai perso, non una che è già tornata. Le schede chiuse tutte insieme tornano nel loro ordine.', segnalazione: 1476 },
         { testo: 'La password che scrivi attaccata ad altro testo, come «wifi:…», o spezzata dagli spazi, e un codice scritto a gruppi, restano tuoi anche dopo aver chiuso e riaperto Filo, e così quella scritta un attimo prima di chiuderlo: se il sito te la rimostra come «Password: …», Filo non la tiene fra i segreti letti dalla pagina.', segnalazione: 810 },
         { testo: 'Con le animazioni tolte, nelle Preferenze o nel sistema, la rotella della scheda che carica, quella del rinomina, la barra di un download senza percentuale e il filo della chat mentre Filo pensa si muovono ancora, piano: una pagina che carica o una risposta in arrivo non sembrano più bloccate.', segnalazione: 1270 },
-        { testo: 'Quando Filo conta o elenca i tuoi file con un comando composto, come una frase col conteggio, un ciclo o più righe, parte subito invece di chiederti di scrivere «conferma». E un comando che fallisce a metà risulta sempre fallito.', segnalazione: [718, 1314, 516] },
       ],
     },
     {
