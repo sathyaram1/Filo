@@ -37,11 +37,20 @@
     const T = window.SN_TASTI;
     T.usaScorciatoieFilo(settings && settings.scorciatoie);
     sc.textContent = '';
+    // Ctrl+Tab come l'ha scelto l'utente (#2376); l'ordine della barra resta su Ctrl+PagGiù e Ctrl+PagSu.
+    const { modo } = window.SN_CONST.ctrlTab(settings && settings.ctrlTab);
+    const ctrlTab = {
+      recenti: [[T.etichettaSchedaVicina('dopo'), 'Torna alla scheda usata prima; tenendo premuto scegli fra le recenti'],
+        [T.etichettaSchedaVicina('prima'), 'Scorri le schede recenti dalla meno recente']],
+      barra: [[T.etichettaSchedaVicina('dopo'), 'Vai alla scheda successiva'], [T.etichettaSchedaVicina('prima'), 'Vai alla scheda precedente']],
+      spento: [],
+    }[modo];
     const righe = [
       ...T.scorciatoieFilo().map((s) => [s.etichetta, s.nome]),
       [T.etichettaSaltoScheda(), T.descrizioneSaltoScheda()],
-      [T.etichettaSchedaVicina('dopo'), 'Vai alla scheda successiva'],
-      [T.etichettaSchedaVicina('prima'), 'Vai alla scheda precedente'],
+      ...ctrlTab,
+      [T.etichettaSchedaInBarra('dopo'), 'Vai alla scheda a destra nella barra'],
+      [T.etichettaSchedaInBarra('prima'), 'Vai alla scheda a sinistra nella barra'],
       [T.etichettaIndietro(), 'Torna alla pagina precedente'],
       [T.etichettaAvanti(), 'Vai alla pagina successiva'],
       [T.etichettaBarra(), 'Apri e chiudi la barra laterale'],
