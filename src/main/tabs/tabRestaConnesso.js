@@ -254,7 +254,7 @@ const restaConnessoMethods = {
     for (const [tm, t] of schede) {
       if (tm.tabs.includes(t)) { try { tm._recreateView(t, t.url || 'filo://newtab/'); } catch (_) {} }
     }
-    for (const [tm] of new Set(schede.map(([m]) => [m]))) { try { tm._broadcast(); } catch (_) {} }
+    for (const tm of new Set(schede.map(([m]) => m))) { try { tm._broadcast(); } catch (_) {} }
     return { ok: true, sito };
   },
 
