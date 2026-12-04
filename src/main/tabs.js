@@ -4576,6 +4576,8 @@ class TabManager {
     if (!win || !win.webContents) return;
     // Nata da una finestra in incognito, è incognito anche lei: il suo IPC resta in memoria e i contatori non la vedono.
     if (this.incognito) win._filoIncognito = true;
+    // Parla per la finestra di Filo da cui nasce: le sue schede, i suoi scaricamenti (src/main/mittente.js, #1523).
+    win._filoOrigine = this.win;
     const pwc = win.webContents;
     // Senza barra dell'indirizzo il titolo è l'unico posto dove si legge il sito: lo scrive Filo, mai la pagina (#1066).
     const mostraSito = () => {
