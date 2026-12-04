@@ -270,4 +270,6 @@ test('nessun host ammesso con la chiave propria a interruttore spento: la frase 
   assert.match(spento, /«Con la mia chiave, usa anche i fornitori esclusi» in Opzioni/);
   assert.equal(CE.rimedioNessunHost('opzioni', { keySource: 'personal' }, effettive({ toggle: false })), CE.RIMEDI_NESSUN_HOST.opzioni, 'coi crediti no');
   assert.equal(CE.rimedioNessunHost('predefiniti', err, effettive({ toggle: true, openWeightsOnly: true })), CE.RIMEDI_NESSUN_HOST.predefiniti, 'già acceso');
+  // #962.2: con «solo pesi aperti» accenderlo non toglierebbe niente, quindi non si propone.
+  assert.equal(CE.rimedioNessunHost('opzioni', err, effettive({ toggle: false, openWeightsOnly: true })), CE.RIMEDI_NESSUN_HOST.opzioni, 'pesi aperti');
 });
