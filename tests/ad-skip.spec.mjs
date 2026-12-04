@@ -397,7 +397,17 @@ test('il «Salta» premuto da Filo nel lettore incorporato non manda a schermo i
   // Electron non risponde alla pagina a cui nega lo schermo intero: la promessa resta in sospeso, lo schermo no.
   await page.waitForTimeout(2500);
   expect(await page.evaluate(() => [!!document.fullscreenElement, window.__fs.includes('si')])).toEqual([false, false]);
+  await app.evaluate(({ webContents }) => {
+    globalThis.__perm = [];
+    for (const wc of webContents.getAllWebContents()) {
+      const s = wc.session; if (!s._filoRichiesta || s.__wrapped) continue; s.__wrapped = true;
+      const o = s._filoRichiesta;
+      s.setPermissionRequestHandler((w, p, cb, d) => { globalThis.__perm.push(p); o(w, p, (x) => { globalThis.__perm.push(p + ':' + x); cb(x); }, d); });
+    }
+  });
   await page.click('#pieno');
+  await page.waitForTimeout(2000);
+  console.log('DEBUG', JSON.stringify(await app.evaluate(() => globalThis.__perm)), JSON.stringify(await page.evaluate(() => [window.__chieste, window.__fs, !!document.fullscreenElement])));
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement), { timeout: 6000 }).toBe(true);
 });
 
