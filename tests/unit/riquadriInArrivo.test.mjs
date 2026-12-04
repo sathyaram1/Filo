@@ -100,7 +100,7 @@ test('dopo il suo load si tocca, e torna in arrivo se cambia indirizzo o rientra
   assert.equal(R.inArrivo(f), true, 'rimesso dentro un contenitore');
 });
 
-test('vuoto, about:, srcdoc o d\'altra origine non ha niente da perdere: si tocca subito', () => {
+test('vuoto, about: o d\'altra origine non ha niente da perdere: si tocca subito', () => {
   const R = carica();
   const win = finestraFinta();
   R.osserva(win);
