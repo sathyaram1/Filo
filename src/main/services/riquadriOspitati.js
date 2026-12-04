@@ -5,7 +5,7 @@
 'use strict';
 
 const fs = require('node:fs');
-const { CANALI } = require('../../preload/riquadri-ospitati.js');
+const { CANALI, CON_PRELOAD } = require('../../preload/riquadri-ospitati.js');
 
 // "processo:routing" del riquadro → il frame che lo ospita.
 const ospiti = new Map();
