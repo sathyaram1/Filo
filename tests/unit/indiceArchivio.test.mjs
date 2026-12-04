@@ -67,10 +67,12 @@ test('300 schede e un «troppe richieste»: alla riprova tutte hanno il vettore,
   assert.ok(Date.now() - t0 < 3000, `ci ha messo ${Date.now() - t0} ms`);
   const prima = b.chiamate.filter((c) => c.t < b.chiamate[0].t + 10);
   assert.equal(Math.max(...prima.map((c) => c.inVolo)), 4);
+  // Le chiamate partite dopo l'errore: quante insieme, contando solo loro (le quattro di prima stanno finendo).
   const dopo = b.chiamate.slice(4);
   assert.ok(dopo.length >= 2);
-  assert.ok(dopo[0].inVolo <= 2, `in volo alla prima dopo l'errore: ${dopo[0].inVolo}`);
-  assert.ok(Math.max(...dopo.map((c) => c.inVolo)) < 4);
+  const insieme = (c) => dopo.filter((d) => d.t <= c.t && c.t < d.fine).length;
+  assert.ok(insieme(dopo[0]) <= 2 && insieme(dopo[1]) <= 2, `insieme: ${dopo.map(insieme)}`);
+  assert.ok(Math.max(...dopo.map(insieme)) < 4, `insieme: ${dopo.map(insieme)}`);
   assert.deepEqual(b.avvisi, []);
 });
 
