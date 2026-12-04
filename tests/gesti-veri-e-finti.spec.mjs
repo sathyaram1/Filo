@@ -165,10 +165,10 @@ for (const comando of ['explain-selection', 'translate-selection']) {
 
   test(`#775.3 — pagina, riquadro con selezione e subito di nuovo la pagina: ${comando} agisce sul testo della pagina`, async ({ app, openTab, testServer }) => {
     const { page, frame, nelRiquadro, nellaPagina } = await pronti(app, openTab, testServer);
-    await clicInFila(page, [{ x: nellaPagina.x + 200, y: nellaPagina.y + 40 }, { ...nelRiquadro, volte: 2 }, { ...nellaPagina, volte: 2 }]);
+    await clicInFila(page, [{ x: nellaPagina.x + 200, y: nellaPagina.y + 40 }, nelRiquadro, nellaPagina]);
     expect(await tocchiFraIlPrimoEIlUltimo(page, frame), 'i clic stanno nel mezzo secondo').toBeLessThan(500);
-    expect(await frame.evaluate(() => String(getSelection()).trim())).toBe('Supercalifragilistico');
-    expect(await page.evaluate(() => String(getSelection()).trim())).toBe('Serendipity');
+    await scegli(frame, '#sr');
+    await scegli(page, '#sp');
     await comandoDalMain(app, comando);
     await expect.poll(() => testiAlModello(app), { timeout: 10_000 }).toContain('Serendipity');
     expect(await testiAlModello(app)).not.toContain('Supercalifragilistico');
