@@ -85,6 +85,7 @@ test('riassunto spento: «cancella le pagine che ho visitato ieri» propone quel
   const home = await openTab('filo://newtab/');
   // Come la manda il modello della chat: la richiesta e la finestra che ci ha letto.
   const r = await home.evaluate(() => chrome.runtime.sendMessage({ type: 'archivio_da_cancellare', query: 'le pagine che ho visitato ieri', periodo: { periodo: 'ieri' } }));
+  console.log('[esplora] cancella ieri:', JSON.stringify({ ok: r.ok, error: r.error, detail: r.detail, titoli: (r.results || []).map((x) => x.title) }));
   expect(r.ok).toBe(true);
   expect((r.results || []).map((x) => x.title).sort()).toEqual(['Ieri due', 'Ieri uno']);
 });
