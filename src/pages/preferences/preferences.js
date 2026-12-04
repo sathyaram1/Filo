@@ -282,6 +282,17 @@
     io.observe(sezione);
   }
 
+  // Chi ha chiesto i predefiniti non rivede il valore scritto un attimo prima: dal pulsante o dalla chat (#1343.8).
+  function scartaInSospeso() {
+    caselle.scarta();
+    toccati.clear();
+    tokenDaSalvare.clear();
+    tokenInCorso.clear();
+    tokenAzzeraTutti = false;
+    tabColDaSalvare.clear();
+    tabColInCorso.clear();
+  }
+
   // Un solo bottone riporta TUTTE le impostazioni ai predefiniti: una personalizzazione
   // fatta a voce resta appiccicata e i reset parziali non bastano. Le chiavi API restano.
   async function resetAllSettings() {
