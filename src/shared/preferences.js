@@ -2081,7 +2081,8 @@
       costo: 2,
       allenta: (r) => r.partial.ownKeyAllProviders === true,
       risk: 'Le richieste pagate con la tua chiave OpenRouter potranno andare anche ai fornitori che Filo esclude '
-        + '(come Google, OpenAI o xAI), che riceveranno i testi che mandi. Coi crediti di Filo restano esclusi.',
+        + 'perché producono modelli (come Google, OpenAI o xAI), che riceveranno i testi che mandi. Quelli che servono male '
+        + 'restano esclusi, e con «Solo modelli a pesi aperti» acceso anche chi produce i modelli. Coi crediti di Filo restano esclusi tutti.',
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
