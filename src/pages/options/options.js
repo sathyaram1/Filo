@@ -125,6 +125,141 @@
       el.hidden = useDefault;
     }
     $('defaultModelsList').hidden = !useDefault;
+    $('sceltePerFunzione').hidden = !useDefault;
+  }
+
+  // ── Le app in pausa per chi usa Filo (#1592.1): le loro funzioni non compaiono fra i modelli ──
+  // L'elenco lo filtra il censimento (SN_MODEL_USAGE.funzioniNascoste), che chiede qui cosa è aperto.
+  let appAperte = null;
+  window.SN_APP_APERTE = () => appAperte;
+  async function leggiAppAperte() {
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.IN_PAUSA_STATO });
+      if (r && r.ok) {
+        appAperte = Object.fromEntries(Object.entries(r)
+          .filter(([, s]) => s && typeof s === 'object' && 'visible' in s)
+          .map(([nome, s]) => [nome, !!s.visible]));
+      }
+    } catch (_) {}
+    return JSON.stringify(appAperte);
+  }
+
+  // ── Il modello di una funzione sola, sopra i predefiniti (#1346) ──────────
+  // Una riga per funzione cambiata, col suo «Torna al predefinito»; la tendina sotto ne aggiunge una. Si salva in
+  // `modelliScelti` solo quando il modello è diverso dal predefinito: le altre funzioni seguono l'owner.
+  let ultimeScelte = {};
+  let sceltaChains = {};
+  const inAttesa = new Set();
+  const regPredefinito = () => (defaultModelsPublic && defaultModelsPublic.modelRegistry) || {};
+  const catenaPredefinita = (action) => String(((defaultModelsPublic && defaultModelsPublic.models) || {})[action] || '');
+  const pulisci = (v) => window.SN_CONST.parseModelRefs(v).join(', ');
+  function sceltePulite(scelte) {
+    return Object.fromEntries(Object.entries(scelte || {}).map(([a, v]) => [a, pulisci(v)]).filter(([, v]) => v));
+  }
+  const stesseScelte = (a, b) => JSON.stringify(sceltePulite(a)) === JSON.stringify(sceltePulite(b));
+
+  function opzioniPredefinite() {
+    return Object.entries(regPredefinito()).map(([nick, e]) => ({ value: nick, label: (e && e.label) || '' }));
+  }
+  function costoPredefinito(action, ref) {
+    const S = window.SN_STIMA_COSTO;
+    if (!S || !ref) return null;
+    if (!stimaCtx) return { breve: '…', testo: 'Sto leggendo il listino di OpenRouter.' };
+    return S.valuta(action, ref, regPredefinito(), { ...stimaCtx, soglia: sogliaDellaPagina() });
+  }
+
+  function renderScelte(scelte) {
+    ultimeScelte = { ...(scelte || {}) };
+    const host = $('sceltePerFunzioneList');
+    // Chi sta scrivendo in una riga non se la vede ridisegnare sotto le dita: il dato nuovo lo prende al prossimo giro.
+    if (host.contains(document.activeElement) && staUsandoAdesso(document.activeElement)) return;
+    host.innerHTML = '';
+    sceltaChains = {};
+    const pulite = sceltePulite(ultimeScelte);
+    for (const [action] of ModelChain.actionLabels()) {
+      if (pulite[action]) aggiungiRigaScelta(action, pulite[action]);
+      else if (inAttesa.has(action)) aggiungiRigaScelta(action, catenaPredefinita(action));
+    }
+    riempiAggiungi();
+  }
+
+  function aggiungiRigaScelta(action, valore) {
+    const host = $('sceltePerFunzioneList');
+    const row = document.createElement('div');
+    row.className = 'sn-scelta-row';
+    row.dataset.action = action;
+    const label = document.createElement('label');
+    label.textContent = ModelChain.etichetta(action);
+    const chain = ModelChain.buildChain(valore, (scrivendo) => { if (!scrivendo) salvaScelta(action, chain.getValue()); }, {
+      validate: ModelChain.makeValidator(action, regPredefinito),
+      isKnown: ModelChain.makeKnownCheck(regPredefinito),
+      avvisoDi: (ref) => ModelChain.avvisoHostAudio(action, ref, regPredefinito()[ref]),
+      costoDi: (ref) => costoPredefinito(action, ref),
+      readOptions: opzioniPredefinite,
+    });
+    const torna = document.createElement('button');
+    torna.type = 'button';
+    torna.className = 'sn-btn sn-btn-secondary sn-scelta-torna';
+    torna.textContent = I18n.t('options_scelta_torna');
+    torna.title = I18n.t('options_scelta_torna_title');
+    torna.addEventListener('click', () => tornaAlPredefinito(action));
+    row.append(label, chain.el, torna, chain.rifiuto, chain.avviso, chain.costoAvviso);
+    // Al suo posto nell'ordine della griglia, così il ridisegno dopo un salvataggio non la sposta.
+    const ordine = ModelChain.actionLabels().map(([a]) => a);
+    const dopo = [...host.children].find((r) => ordine.indexOf(r.dataset.action) > ordine.indexOf(action));
+    host.insertBefore(row, dopo || null);
+    sceltaChains[action] = chain;
+    return chain;
+  }
+
+  function riempiAggiungi() {
+    const sel = $('aggiungiScelta');
+    sel.innerHTML = '';
+    const primo = document.createElement('option');
+    primo.value = '';
+    primo.textContent = I18n.t('options_scelta_aggiungi');
+    sel.appendChild(primo);
+    for (const [action, key] of ModelChain.actionLabels()) {
+      if (sceltaChains[action]) continue;
+      const o = document.createElement('option');
+      o.value = action;
+      o.textContent = I18n.t(key);
+      sel.appendChild(o);
+    }
+    sel.value = '';
+  }
+
+  function mostraSalvato() {
+    const hint = $('savedHint');
+    hint.textContent = I18n.t('options_saved');
+    hint.classList.remove('sn-hint-warn');
+    hint.classList.add('sn-show');
+    hint._avviso = window.SN_AVVISI.aTempo(hint, 1500, () => hint.classList.remove('sn-show'));
+  }
+
+  async function scriviScelta(action, scelta) {
+    ultimeScelte = { ...ultimeScelte, [action]: scelta };
+    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { modelliScelti: { [action]: scelta } } });
+    mostraSalvato();
+    renderOpenWeightsImpact();
+  }
+
+  // Uguale al predefinito non è una scelta: si salva vuota, e la funzione resta a seguire l'owner.
+  async function salvaScelta(action, valore) {
+    const v = pulisci(valore);
+    const scelta = v && v !== pulisci(catenaPredefinita(action)) ? v : '';
+    if (scelta) inAttesa.delete(action);
+    if (scelta === pulisci(ultimeScelte[action])) return;
+    await scriviScelta(action, scelta);
+  }
+
+  async function tornaAlPredefinito(action) {
+    inAttesa.delete(action);
+    const row = [...$('sceltePerFunzioneList').children].find((r) => r.dataset.action === action);
+    if (row) row.remove();
+    delete sceltaChains[action];
+    riempiAggiungi();
+    if (pulisci(ultimeScelte[action])) await scriviScelta(action, '');
   }
 
   // Un interruttore che promette e basta non si può verificare: acceso, qui sotto compare
