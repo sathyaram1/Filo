@@ -876,6 +876,16 @@
     }
     return out;
   }
+  // La scelta da salvare quando si chiede un modello per una funzione sopra i predefiniti (#1698): come la riga della pagina,
+  // un modello solo prende il posto del primo e i ripieghi del predefinito restano dietro; uguale al predefinito → '' (segue
+  // l'owner). PURA.
+  function sceltaSopraPredefinito(chiesti, predefinita) {
+    const refs = parseModelRefs(chiesti);
+    const pred = parseModelRefs(predefinita);
+    if (!refs.length) return '';
+    const catena = refs.length === 1 ? [refs[0], ...pred.slice(1).filter((r) => r !== refs[0])] : refs;
+    return catena.join(', ') === pred.join(', ') ? '' : catena.join(', ');
+  }
   // Le scelte per una funzione che non valgono più (#1346): il registro predefinito non ha più quel modello. Con un
   // registro vuoto (config non ancora letta) non si giudica niente. → [{ azione, catena }].
   function sceltePerse(scelti, registry) {
