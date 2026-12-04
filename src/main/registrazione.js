@@ -123,11 +123,26 @@ function anteprima(req) {
   const [, , id, nome] = u.pathname.split('/');
   const sorgente = String(nome || '').replace(/\.webm$/, '');
   if (!st || id !== st.id || !R.SORGENTI.includes(sorgente)) return new Response('', { status: 404 });
-  const file = path.join(st.dir, `${sorgente}.webm`);
-  const { net } = electron();
-  const { pathToFileURL } = require('node:url');
-  const range = req.headers.get('range');
-  return net.fetch(pathToFileURL(file).href, range ? { headers: { Range: range } } : {});
+  return servi(path.join(st.dir, `${sorgente}.webm`), req.headers.get('range'));
+}
+
+// Un file del disco con le richieste a pezzi (Range): il lettore cerca la fine per sapere la durata.
+function servi(file, range) {
+  const { Readable } = require('node:stream');
+  let size = 0;
+  try { size = fs.statSync(file).size; } catch (_) { return new Response('', { status: 404 }); }
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(range || '').trim());
+  let da = 0;
+  let a = size - 1;
+  if (m && (m[1] || m[2])) {
+    da = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+    a = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+    if (da >= size || da > a) return new Response('', { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  }
+  const corpo = size ? Readable.toWeb(fs.createReadStream(file, { start: da, end: a })) : null;
+  const headers = { 'Content-Type': 'video/webm', 'Accept-Ranges': 'bytes', 'Content-Length': String(size ? a - da + 1 : 0) };
+  if (m) headers['Content-Range'] = `bytes ${da}-${a}/${size}`;
+  return new Response(corpo, { status: m ? 206 : 200, headers });
 }
 
 // ── La finestra ──
