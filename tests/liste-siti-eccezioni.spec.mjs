@@ -1,7 +1,32 @@
 // Lista dei siti bloccati su tutte le strade ed eccezioni per sito (#1813: #1277, #1276, #576.2).
 // Rete finta: tests/helpers/reteFinta.mjs.
 
-import { test, expect, lista, apri, schede, contaAvvisi } from './helpers/reteFinta.mjs';
+import { test, expect, lista, apri, schede, contaAvvisi, idAttiva, schedaSu } from './helpers/reteFinta.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { tastoDestro, aspettaMenu, scegli } from './helpers/menuLinguetta.mjs';
+
+const impostazioni = (app) => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).security);
+const PAGINA_BLOCCATA = /^filo:\/\/error\/error\.html\?.*code=blocked/;
+
+// Le finestre che il blocco dei popup ha fermato, contate dove il main le annuncia alla shell.
+async function contaPopupFermati(app) {
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    globalThis.__popup1813 = 0;
+    const orig = w.webContents.send.bind(w.webContents);
+    w.webContents.send = (ch, ...a) => {
+      if (ch === 'tabs:popup-blocked') globalThis.__popup1813 += 1;
+      return orig(ch, ...a);
+    };
+  });
+  return () => app.evaluate(() => globalThis.__popup1813);
+}
+
+async function sicurezza(openTab) {
+  const p = await openTab('filo://security/');
+  await p.waitForSelector('#sec-adblock', { state: 'attached' });
+  return p;
+}
 
 const finestrelle = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
   .filter((w) => !w._filoTabs && w.isVisible() && !/^filo:/.test(w.webContents.getURL()))
