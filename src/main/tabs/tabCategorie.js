@@ -87,12 +87,10 @@ const metodi = {
   },
 
   _catDopoCopertura(tab, wc, url, copertura) {
+    // L'utente è andato altrove mentre aspettava (_catSeguiNavigazione toglie il segno): la copertura non è più sua.
+    if (tab._catCopertura !== copertura) return;
+    tab._catCopertura = null;
     if (!this.tabs.includes(tab) || tab.view.webContents !== wc || wc.isDestroyed()) return;
-    // L'utente è andato altrove mentre aspettava: la copertura non è più sua.
-    let ora = '';
-    try { ora = wc.getURL() || ''; } catch (_) { return; }
-    const pendente = wc.isLoading() ? (this._inArrivo(tab).url || ora) : ora;
-    if (pendente !== copertura && ora !== copertura) return;
     const d = this._decisioneBlocco(tab, url);
     if (d) {
       this._esitoApertura(tab, d);
