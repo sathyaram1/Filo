@@ -39,12 +39,7 @@ function motivoFermo(err, { crediti = null } = {}) {
   return 'rifiuto';
 }
 
-/**
- * dip: lista(), aggiorna(id, patch), impostazioni(), tentativo(settings) → { model } | null, acceso(settings),
- * filtro(settings) → fuori, restaQui(it, fuori), embed(texts, settings, tentativo) → { vectors, model },
- * quantizza(v), coda (SN_CODA_ADATTIVA), avvisa(motivo, err), inArricchimento (Set), incognito(),
- * crediti(err), reteGiu(err), ora(), e per le prove blocco, parallelo, ripresaPrimaMs, ripresaMaxMs, fermoMs, attesa.
- */
+// `dip.vettori(texts, settings)` passa dal cancello dei modelli (archivioChat.embedTexts): qui non si chiama un fornitore.
 function creaIndice(dip) {
   const blocco = dip.blocco || BLOCCO;
   const parallelo = dip.parallelo || IN_PARALLELO;
