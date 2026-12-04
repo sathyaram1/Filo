@@ -48,9 +48,10 @@ function attive() {
   return C().accese(categorie, spente).map((testo) => ({ testo, lista: C().listaDi(testo, elenchi) }));
 }
 
+// Il verdetto vale per il sito registrabile (www.x.it e cdn.x.it sono x.it), come l'«Apri comunque».
 function sitoDi(host) {
   const h = String(host || '').toLowerCase().replace(/\.+$/, '');
-  return NomiSito.sitoDi(`http://${h}/`) || h;
+  try { return Sito.sitoDi(`http://${h}/`) || h; } catch (_) { return h; }
 }
 
 function inElenco(host, set) {
