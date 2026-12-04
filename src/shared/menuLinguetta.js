@@ -69,18 +69,18 @@
     }
     // #756.1 — con la privacy massima Filo dimentica il sito un po' dopo che lo lasci: qui subito.
     if (tab.dimentica) sito.push({ label: 'Dimentica questo sito adesso', verbo: 'delete', oggetto: SITO, action: 'tab-dimentica-sito' });
+    if (eccezioni && eccezioni.web) {
+      sito.push(eccezioni.pubblicita
+        ? { label: 'Blocca la pubblicità qui', verbo: 'ads', oggetto: SITO, action: 'tab-pubblicita-no' }
+        : { label: 'Consenti la pubblicità qui', verbo: 'ads', oggetto: SITO, action: 'tab-pubblicita-si' });
+      if (!eccezioni.bloccato) sito.push({ label: 'Blocca questo sito', verbo: 'blockSite', oggetto: SITO, action: 'tab-blocca-sito' });
+    }
     const scelte = (Array.isArray(permessi) ? permessi : [])
       .filter((s) => s && typeof s.parte === 'string')
       .sort((a, b) => ORDINE_PARTI.indexOf(a.parte) - ORDINE_PARTI.indexOf(b.parte));
     for (const s of scelte) {
       const r = rigaPermesso(s);
       if (r) sito.push(r);
-    }
-    if (eccezioni && eccezioni.web) {
-      sito.push(eccezioni.pubblicita
-        ? { label: 'Blocca la pubblicità qui', verbo: 'ads', oggetto: SITO, action: 'tab-pubblicita-no' }
-        : { label: 'Consenti la pubblicità qui', verbo: 'ads', oggetto: SITO, action: 'tab-pubblicita-si' });
-      if (!eccezioni.bloccato) sito.push({ label: 'Blocca questo sito', verbo: 'blockSite', oggetto: SITO, action: 'tab-blocca-sito' });
     }
     gruppi.push(sito);
     gruppi.push([tab.bloccata
