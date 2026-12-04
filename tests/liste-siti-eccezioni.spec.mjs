@@ -211,7 +211,7 @@ test('#576.2: «Nascondi questo riquadro» lo nasconde e lo ricorda per il sito;
   await expect(tab.locator('#testo')).toBeVisible();
   await expect(tab.locator('#promo')).toBeHidden();
   await apri(app, shell, altrove);
-  await expect(paginaSu(app, altrove).locator('#promo')).toBeVisible();
+  await expect((await paginaSu(app, altrove)).locator('#promo')).toBeVisible();
   const sec = await sicurezza(openTab);
   const voce = sec.locator('#sec-riquadri-nascosti-list li', { hasText: 'Offerta del giorno' });
   await expect(voce).toContainText('sito.test');
