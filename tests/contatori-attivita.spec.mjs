@@ -595,7 +595,11 @@ test('le home di una sessione riaperta rimaste dietro si contano quando la perso
   writeFileSync(join(userData, 'storage.json'), JSON.stringify({
     sn_open_tabs: { tabs: ['filo://newtab/?s=1', 'filo://newtab/?s=2', 'filo://newtab/?s=3'], activeIndex: 0 },
   }));
-  const app = await electron.launch(lancio(userData, { ...OPZIONI_FIXTURE, riservaNuovaScheda: true }));
+  const app = await electron.launch({
+    args: [...argomentiScala, '.'],
+    cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
+    env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', FILO_RISERVA_NUOVA_SCHEDA: '1', NODE_ENV: 'test' },
+  });
   try {
     const homeTotali = async () => Object.values(await misura(app, 'home')).reduce((a, n) => a + n, 0);
     const shell = await primaFinestra(app);
