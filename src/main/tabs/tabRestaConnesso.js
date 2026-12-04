@@ -182,8 +182,8 @@ async function spostaAccesso(sito, fidato) {
     const aperto = managers.some((tm) => tm.tabs.some((t) => tm._jarDi(t) === sito));
     let orig = null;
     if (fidato) orig = Cookies.sessioneEffimera(sito);
-    else if (aperto) orig = Cookies.ensureSiteSession(Cookies.partitionForSite(sito, true), { gpc: true });
-    const dest = orig || aperto ? Cookies.ensureSiteSession(Cookies.partitionForSite(sito, fidato), { gpc: true }) : null;
+    else if (aperto) orig = Cookies.ensureSiteSession(Cookies.partitionForSite(sito, true));
+    const dest = orig || aperto ? Cookies.ensureSiteSession(Cookies.partitionForSite(sito, fidato)) : null;
     if (orig && dest) await Cookies.copiaBarattolo(orig, dest);
     for (const tm of managers) {
       try { if (dest && await tm._spostaSchede(sito, dest) > 0) persi.push(tm); } catch (_) {}
