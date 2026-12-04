@@ -174,6 +174,6 @@ for (const [nome, scritto] of [['con https', SEG_URL], ['senza https', SEG_URL.r
     await page.locator('.dash-bubble-filo a', { hasText: 'orari' }).click();
     await expect.poll(() => schedaVerso(app, 'orari.example'), { timeout: 8_000 }).toBe(true);
     expect(await chiesto(page), 'OK chiesto sul link del seguito').toEqual([]);
-    await cliccaEChiede(app, page, 'dettagli', 'altrove.example');
+    await cliccaEChiede(app, page, 'dettagli', 'inventato.example');
   });
 }
