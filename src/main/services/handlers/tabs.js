@@ -213,6 +213,8 @@ module.exports = function register(on, ctx) {
   // L'avanzamento torna solo alla pagina che ha chiesto, col numero della sua richiesta.
   on(MSG.ARCHIVIO_DA_CANCELLARE, soloFilo(async (msg, sender) => archivioDaCancellare(msg && msg.query, {
     tutto: !!(msg && msg.tutto === true),
+    // La finestra di chiusura che il modello della chat ha letto nella richiesta (#825.5); una che non si legge non vale.
+    periodo: periodoDaCancellare(msg),
     avanzamento: (fatte, totali) => {
       const wc = sender && sender.wc;
       if (!wc || wc.isDestroyed()) return;
