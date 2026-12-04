@@ -382,7 +382,7 @@ test('il «Salta» premuto da Filo nel lettore incorporato non manda a schermo i
   const html = ospite(dentro).replace('</body>', `<button id="pieno" style="width:200px;height:50px">schermo intero</button><script>
     window.__fs = [];
     function pieno() { document.documentElement.requestFullscreen().then(function () { window.__fs.push('si'); }, function () { window.__fs.push('no'); }); }
-    addEventListener('message', function (e) { if (e.data === 'saltata') pieno(); });
+    window.__msg = []; addEventListener('message', function (e) { window.__msg.push(String(e.data)); if (e.data === 'saltata') { try { pieno(); } catch (x) { window.__msg.push('err ' + x); } } });
     document.getElementById('pieno').addEventListener('click', pieno);
   </script></body>`);
   const page = await apri(openTab, testServer.html(html, { pubblico: true }));
