@@ -249,6 +249,11 @@ test('coi predefiniti accesi le chiavi OpenRouter e Tavily si vedono e Tavily si
   await expect(page.locator('#useDefaultModels')).toBeChecked({ timeout: 8_000 });
   await expect(page.locator('#apiKey')).toBeVisible();
   await expect(page.locator('#apiKeyTavily')).toBeVisible();
+  // Senza le righe che le spiegano, il campo dice di quale servizio è, e il nome si spiega al passaggio.
+  await expect(page.locator('label[for="apiKey"]')).toHaveText('Chiave OpenRouter (facoltativa)');
+  await expect(page.locator('label[for="apiKeyTavily"]')).toHaveText('Chiave Tavily (facoltativa)');
+  await page.locator('label[for="apiKey"] .filo-spiega').hover();
+  await expect(page.locator('.filo-spiega-riquadro')).toContainText('Coi crediti di Filo non serve');
   await page.locator('#apiKeyTavily').fill('tvly-prova-123');
   await page.locator('#apiKeyTavily').press('Tab');
   await expect.poll(async () => (await impostazioni(app)).apiKeys.tavily, { timeout: 8_000 }).toBe('tvly-prova-123');
