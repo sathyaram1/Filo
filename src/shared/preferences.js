@@ -809,7 +809,8 @@
           const d = C.DEFAULT_SETTINGS.avvisoCrediti[k];
           return { partial: { avvisoCrediti: { [k]: d } }, label: etichetta(d) };
         }
-        const n = parseItalianNumber(String(v == null ? '' : v).replace(/[^0-9.,-]/g, ''));
+        const n = k === 'giorni' ? durataDetta(v, 'g') : parseItalianNumber(String(v == null ? '' : v).replace(/[^0-9.,-]/g, ''));
+        if (n && n.rifiuto) return n;
         if (!Number.isFinite(n)) return null;
         const [min, max] = C.AVVISO_CREDITI_LIMITI[k];
         if (n < min || n > max) return { rifiuto: `${conVirgola(n)} è fuori dai limiti: da ${conVirgola(min)} a ${conVirgola(max)}` };
