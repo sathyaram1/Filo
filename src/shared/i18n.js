@@ -409,7 +409,9 @@
     options_open_weights_catalog_blocked:
       'elenco non chiesto: «Solo modelli a pesi aperti» è acceso e questo è il fornitore diretto di chi produce i modelli.',
     options_keys: 'Chiavi API',
-    options_api_key: 'API key',
+    options_api_key: 'Chiave %s (facoltativa)',
+    options_api_key_openrouter_spiega: 'Il servizio a pagamento che porta le richieste ai modelli di tanti fornitori. Coi crediti di Filo non serve: la chiave è per chi vuole pagare da sé.',
+    options_api_key_tavily_spiega: 'Il servizio di ricerca sul web che usa l\'Aiuto. Senza chiave Filo cerca con DuckDuckGo, gratis ma meno affidabile.',
     options_models: 'Modelli per azione',
     options_chain_primary: 'modello principale',
     options_chain_come_chat: 'come la chat',
