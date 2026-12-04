@@ -59,8 +59,10 @@ function eHsts(host, ora = Date.now()) {
 }
 
 // Il modulo dei documenti `docs` (la pagina e quelle che la contengono) verso gli host `destinazioni` viaggia cifrato.
-function inviaCifrato(docs, destinazioni, ora = Date.now()) {
-  if ((docs || []).some((u) => u && conUpgrade.has(senzaFrammento(u)))) return true;
+// `cspMeta`: le politiche che la pagina scrive nei suoi meta, che valgono quanto l'intestazione.
+function inviaCifrato({ docs = [], destinazioni = [], cspMeta = [] } = {}, ora = Date.now()) {
+  if (chiedeUpgrade({ 'content-security-policy': cspMeta })) return true;
+  if (docs.some((u) => u && conUpgrade.has(senzaFrammento(u)))) return true;
   const d = (destinazioni || []).filter(Boolean);
   return d.length > 0 && d.every((h) => eHsts(h, ora));
 }
