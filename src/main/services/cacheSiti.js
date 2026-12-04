@@ -13,11 +13,12 @@ function origineDi(url) {
   } catch (_) { return ''; }
 }
 
-// Le sessioni vive (le stesse di «Cancella tutti i dati») più i barattoli persistenti dei siti fidati, che tengono
-// la loro cache anche quando nessuna scheda li usa.
+// Le sessioni vive (le stesse di «Cancella tutti i dati»), i barattoli dei siti di questo avvio e quelli persistenti
+// dei siti fidati, che tengono la loro cache anche quando nessuna scheda li usa.
 function sessioni() {
   const { session, app } = require('electron');
   const tutte = new Set(require('../cancellaTutto').dip.sessioni());
+  try { for (const s of require('./cookies').sessioniDeiSiti()) tutte.add(s); } catch (_) {}
   let nomi = [];
   try {
     nomi = fs.readdirSync(path.join(app.getPath('userData'), 'Partitions'), { withFileTypes: true })
