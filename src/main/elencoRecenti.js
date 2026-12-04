@@ -100,7 +100,8 @@ function mostra(parent, voci, scelta, mani) {
   const cb = parent.getContentBounds();
   const righe = Math.min(voci.length, RIGHE_IN_VISTA);
   const W = Math.min(LARGHEZZA, Math.max(200, cb.width - 32)) + MARGINE * 2;
-  const H = righe * RIGA_H + PAD * 2 + MARGINE * 2;
+  // + 2: il bordo dell'elenco, che senza farebbe comparire la barra di scorrimento anche con poche righe.
+  const H = righe * RIGA_H + PAD * 2 + 2 + MARGINE * 2;
   // Al centro in orizzontale, nel quarto alto della pagina: dove guarda chi ha appena premuto un tasto.
   const x = Math.round(cb.x + (cb.width - W) / 2);
   const y = Math.round(cb.y + Math.max(40, Math.min(cb.height - H, cb.height / 5)));
