@@ -2874,7 +2874,7 @@
       suOggetto(azioni, 'copy', 'indirizzoMedia', { label: m.copyLink.label, onClick: m.copyLink.onClick, azione: 'copy-download-video' });
       if (contesto.link) azioniPerLink(contesto.link, azioni);
     }
-    Object.assign(azioni, azioniComuni(sito));
+    Object.assign(azioni, azioniComuni(sito, target));
     return azioni;
   }
 
