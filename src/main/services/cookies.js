@@ -889,6 +889,8 @@ module.exports = {
   applyTrackerBlocking,
   gpcPerPagina,
   chiudiIncognito,
+  jarEffimero,
+  dimenticaJar,
   ensureRequestHook,
   chiudiHost,
   osservaRichieste,
