@@ -56,7 +56,6 @@ const somma = (o, filtro = () => true) => Object.entries(o || {}).filter(([k]) =
 const filePosati = async (app) => somma((await gesti(app)).trascinamento?.file_disco, (k) => k.endsWith('|posato'));
 const spostate = async (app) => Object.values((await gesti(app)).icona_spostata || {}).reduce((a, o) => a + somma(o), 0);
 const menuTr = async (app, esito) => somma((await gesti(app)).trascinamento?.icona_menu, (k) => k.endsWith(`|${esito}`));
-const barraTr = async (app, esito) => somma((await gesti(app)).trascinamento?.icona_barra, (k) => k.endsWith(`|${esito}`));
 
 function immagine() {
   const p = join(cartellaInCasa('filo-verifica-1699-'), 'foto.png');
