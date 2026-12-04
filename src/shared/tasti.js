@@ -277,6 +277,10 @@
     return verso === 'prima' ? 'Ctrl+Shift+Tab' : 'Ctrl+Tab';
   }
 
+  function etichettaSchedaInBarra(verso) {
+    return verso === 'prima' ? 'Ctrl+PagSu' : 'Ctrl+PagGiù';
+  }
+
   // ── Indietro e avanti ──────────────────────────────────────────────────────
   // Chi arriva da un browser qualunque prova Alt+freccia e i due tasti laterali
   // del mouse. Nome e comportamento stanno qui insieme per lo stesso motivo del
