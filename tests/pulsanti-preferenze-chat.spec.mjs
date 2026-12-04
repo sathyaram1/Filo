@@ -315,6 +315,8 @@ test('«esporta i miei dati» salva lo stesso archivio del pulsante dove sceglie
 
   await modelloFinto(app, [premi('esporta_dati'), { text: 'Fatto, sta in il-mio-backup.zip.' }]);
   await scrivi(chat, 'esporta i miei dati');
+  await expect.poll(() => app.evaluate(() => globalThis.__pp_tool.join('\n')), { timeout: 15_000, message: 'il modello sa dove sta il file' })
+    .toContain(percorso);
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Fatto, sta in il-mio-backup.zip.' })).toBeVisible({ timeout: 15_000 });
   expect(existsSync(percorso), 'il file c\'è dove l\'utente ha scelto').toBe(true);
   const letto = readExportZip(readFileSync(percorso));
