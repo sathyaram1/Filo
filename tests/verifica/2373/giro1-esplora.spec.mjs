@@ -125,7 +125,8 @@ test('scarta, annulla, scarta di nuovo: nessun file, nessun avanzo, e si riparte
   await premiNellaBarra(app, 'registra');
   p = await finestra(app);
   await expect(p.locator('#scelta')).toBeVisible({ timeout: 15_000 });
-  await p.keyboard.press('Escape');
+  // La finestra si chiude sul keydown: il keyup non trova più la pagina.
+  await p.keyboard.press('Escape').catch(() => {});
   await expect.poll(() => stato(app), { timeout: 15_000 }).toBeNull();
   p = await registra(app, 1000);
   await p.locator('#salva').click();
