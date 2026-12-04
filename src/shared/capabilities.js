@@ -108,7 +108,7 @@
     },
     {
       id: 'incognito', title: 'Finestra in incognito', category: 'navigation',
-      desc: 'Apre una nuova finestra privata e isolata: la sessione è effimera e non viene archiviata.',
+      desc: 'Apre una nuova finestra privata e isolata: la sessione è effimera e non viene archiviata. Tracker e pubblicità sono bloccati come nelle altre finestre e i siti ricevono la richiesta di non tracciarti, secondo la gestione dei cookie scelta (in Manuale no). Con i cookie su «Privacy massima» anche qui ogni sito tiene i suoi cookie per sé, sempre usa e getta, anche quelli dove fuori dall\'incognito l\'accesso resta.',
       invoke: 'Barra laterale → "Nuova finestra incognito", oppure dal menu del profilo in fondo alla barra.',
       doesNot: 'Non sospende il limite di spesa del mese: quello che si spende lì conta come fuori e resta nel conto. Il testo delle pagine non va al modello per riconoscere i blocchi geografici.',
     },
