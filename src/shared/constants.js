@@ -807,11 +807,15 @@
     return typeof k === 'string' && k.trim() !== '';
   }
 
-  // La lista delle richieste pagate con la chiave propria (#962), dalle impostazioni SALVATE: a interruttore acceso
-  // resta solo quella che aggiunge «solo pesi aperti», che vale comunque; null quando vale la lista intera. PURA.
-  function ownKeyExcludedProviders(salvate, openWeightsOnly) {
+  // La lista delle richieste pagate con la chiave propria (#962), dalle impostazioni SALVATE; null quando vale la
+  // lista intera. L'interruttore toglie solo le esclusioni di principio: gli host segnati 'unreliable' (dall'owner in
+  // `motivi`, se no di serie) restano fuori (#962.1), e con «solo pesi aperti» resta tutta la lista (#962.2). PURA.
+  function ownKeyExcludedProviders(salvate, openWeightsOnly, lista = DEFAULT_EXCLUDED_PROVIDERS, motivi = []) {
     if (!salvate || salvate.ownKeyAllProviders !== true || !hasOwnOpenrouterKey(salvate)) return null;
-    return effectiveExcludedProviders([], openWeightsOnly);
+    const tenute = excludedProviderReasons(lista, motivi, DEFAULT_EXCLUDED_PROVIDER_REASONS)
+      .filter((r) => openWeightsOnly || r.kind === 'unreliable')
+      .map((r) => r.name);
+    return effectiveExcludedProviders(tenute, openWeightsOnly);
   }
 
   // La lista che vale per una richiesta pagata con `keySource` ('own' | 'personal' | 'factory' | ''): quella della
