@@ -9,6 +9,7 @@ const path = require('node:path');
 const NomiSito = require('../../shared/nomiSito.js');
 const Sito = require('../../shared/stessoSito');
 require('../../shared/categorieSiti.js');
+require('../../shared/urlNav.js');
 
 const C = () => globalThis.SN_CATEGORIE_SITI;
 const azione = (nome) => (globalThis.SN_CONST && globalThis.SN_CONST.ACTIONS && globalThis.SN_CONST.ACTIONS[nome]) || '';
