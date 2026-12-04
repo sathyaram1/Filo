@@ -184,6 +184,11 @@
       description: 'toglie stile.',
       properties: {}, required: [],
     },
+    DIMENTICA_SITO: {
+      via: ['scheda', 'dimentica_sito'],
+      description: 'con la privacy massima dei cookie, Filo dimentica subito il sito della scheda davanti (cookie e dati, la pagina si ricarica). Non per i siti dove l\'accesso resta.',
+      properties: {}, required: [],
+    },
     PROXY_TAB: {
       via: ['scheda', 'paese'],
       description: 'la scheda web davanti esce da un altro paese (codice di 2 lettere).',
