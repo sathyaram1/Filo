@@ -607,6 +607,19 @@ section:has(#rifiutateList) .sn-spell-add-row {
 .sn-default-model-row {
   grid-template-columns: 120px 110px minmax(0, 1fr) 68px;
 }
+
+/* #1346 — una funzione cambiata sopra i predefiniti: il nome, la sua catena, il ritorno; gli avvisi sotto la catena. */
+.sn-scelta-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 4px 0;
+}
+.sn-scelta-row > label { margin: 0; }
+.sn-scelta-row > .sn-chain-warn,
+.sn-scelta-row > .sn-chain-costo { grid-column: 2 / 3; margin-top: 0; }
+.sn-scelte-add { max-width: 320px; margin: 6px 0 10px; }
 .sn-default-model-cell {
   font-size: 12px;
   overflow: hidden;
