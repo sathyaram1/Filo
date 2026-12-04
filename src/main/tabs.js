@@ -382,6 +382,11 @@ function siteBlockSiteOf(url) {
   return /^https?:\/\//i.test(s) ? (Cookies.registrableOf(s) || null) : null;
 }
 
+// Una pagina di una categoria bloccata (#984) non lascia tracce: niente contatori, errori visti né notifiche contate.
+function bloccoSenzaTracce(decision) {
+  return !!decision && decision.reason === 'categoria';
+}
+
 // L'indirizzo chiesto e quello che arriva a will-navigate differiscono per forma («Sito.it» / «sito.it/»).
 function indirizzoCanonico(url) {
   try { return new URL(String(url)).href; } catch (_) { return String(url || ''); }
