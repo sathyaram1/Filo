@@ -2826,6 +2826,9 @@
     // 'media' | 'grande' (le larghezze stanno in src/main/popup-anteprima.js). ritardoMs: l'attesa della prima carta,
     // perché attraversare la barra non ne accenda una (#430.1); poi, finché si resta sulle schede, passa subito.
     tabPreview: { enabled: true, size: 'media', ritardoMs: 200 },
+    // Ctrl+Tab (#2376): 'recenti' (la scheda usata prima, come Alt+Tab), 'barra' (l'ordine della barra) o 'spento'.
+    // elencoMs: quanto si tiene Ctrl dopo il primo Tab prima che compaia l'elenco delle recenti (al secondo Tab subito).
+    ctrlTab: { modo: 'recenti', elencoMs: 200 },
     // #950 — nome sensato da solo agli scaricamenti col nome che non dice niente. Spento: il contenuto del file
     // andrebbe a un modello senza che l'utente l'abbia chiesto per quel file.
     nomiSensati: { scaricamenti: false },
