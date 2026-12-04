@@ -17,6 +17,7 @@ const { registerFiloProtocolForSession } = require('./protocol');
 const GeoBlock = require('./services/geoBlock');
 const GeoBlockRules = require('./services/geoBlockRules');
 const { installSafebrowse } = require('./tabs/tabSafebrowse');
+const { installCategorie } = require('./tabs/tabCategorie');
 const { installGeoBlock } = require('./tabs/tabGeoBlock');
 const { installZoom, zoomDaTasto } = require('./tabs/tabZoom');
 const { installCookies } = require('./tabs/tabCookies');
