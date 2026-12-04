@@ -5241,6 +5241,7 @@ class TabManager {
             letture.push(letturaValida(savedLetture[i]) || null);
             visioni.push(letturaValida(savedVisioni[i]) || null);
             bloccate.push(savedBloccate[i] === true);
+            ignote.push(savedIgnote[i] === true);
           }
         });
         if (Number.isInteger(saved.activeIndex)) activeIndex = saved.activeIndex;
