@@ -254,6 +254,13 @@
     return stato.tagli.some((c) => copreAccaduto(c, ev));
   }
 
+  // Una chat cancellata copre i suoi eventi scritti prima della cancellazione in qualunque ordine arrivino: un backup
+  // importato, un altro dispositivo, anche dopo un riavvio, quando i loro id non sono più nel filo (#866.2).
+  function primaDellaCancellazione(stato, ev) {
+    if (ev.chat == null || ev.tipo === TIPI.CANCELLAZIONE || !stato.chatTolte || !stato.chatTolte.has(ev.chat)) return false;
+    return !(Date.parse(ev.ts) > Date.parse(stato.chatTolte.get(ev.chat)));
+  }
+
   function chatNuova(id, ts) {
     return {
       id, startedAt: ts, updatedAt: ts, closedAt: null, title: '', kind: null, onboarding: false, messages: [], _pos: 0, _disp: [], _ids: [],
