@@ -111,14 +111,17 @@ async function scaricaLista(lista) {
   return giro;
 }
 
-const riprovaScaricamenti = require('./retryList').makeRetry(async () => {
+// Scarica gli elenchi chiesti che mancano o hanno più di una settimana.
+async function aggiornaListe() {
   let ok = true;
   for (const l of listeChieste()) {
     const v = liste.get(l);
     if (!v || Date.now() - v.aggiornata >= AGGIORNA_MS) ok = (await scaricaLista(l)) && ok;
   }
   return { ok };
-}, () => !inProva() && listeChieste().size > 0);
+}
+
+const riprovaScaricamenti = require('./retryList').makeRetry(aggiornaListe, () => !inProva() && listeChieste().size > 0);
 
 let timerSettimana = null;
 async function preparaListe() {
