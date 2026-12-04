@@ -90,8 +90,9 @@ test('Ctrl tenuto e due Tab: elenco visibile, al rilascio B', async ({ app, shel
   await su(app, 'Tab', ['control']);
   await expect.poll(() => elencoVisibile(app)).toBe(true);
   const e = elenco(app);
-  await expect(e.locator('.riga')).toHaveCount(3);
+  await expect(e.locator('.riga')).toHaveCount(4);
   await expect(e.locator('.riga.scelta .titolo')).toHaveText('B');
+  await e.screenshot({ path: 'tests/.shots/verifica-2376-elenco-abc.png' }).catch(() => {});
   await su(app, 'Control', []);
   await expect.poll(() => attiva(app)).toBe(ib);
   await expect.poll(() => elencoVisibile(app)).toBe(false);
