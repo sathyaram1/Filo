@@ -177,7 +177,7 @@ test('DIAG pip', async () => {
   test.setTimeout(90_000);
   const p = await apri();
   await p.locator('#nota').fill('appunti da non perdere');
-  await p.evaluate(() => { window.__azione = async () => { const w = await documentPictureInPicture.requestWindow({ width: 300, height: 200 }); window.__pip = w; return 'pip-aperta:' + typeof w.navigator.mediaDevices; }; });
+  await p.evaluate(() => { window.__azione = async () => { try { const w = await documentPictureInPicture.requestWindow({ width: 300, height: 200 }); window.__pip = w; return 'pip-aperta:' + typeof w.navigator.mediaDevices; } catch (e) { return 'rifiuto:' + String(e && e.name) + ':' + String(e && e.message) + ':' + String(e); } }; });
   const stato = () => app.evaluate(({ webContents }) => webContents.getAllWebContents().filter((w) => !w.getURL().startsWith('data:')).map((w) => `${w.getType()}|${w.getURL()}|crashed=${w.isCrashed()}`).join('\n'));
   const gesto = (codice) => app.evaluate(({ webContents }, { u, codice: c }) => {
     const wc = webContents.getAllWebContents().find((w) => w.getURL().startsWith(u));
