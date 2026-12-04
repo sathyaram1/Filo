@@ -156,9 +156,9 @@
     // `messaggi`: l'id di ogni evento-messaggio porta alla sua chat (#872: le memorie ricordano da dove sono nate).
     // `cambi`: i cambi di stato nell'ordine in cui sono nati, nella forma che legge src/shared/cambi.js.
     // `accaduti`: gli eventi di ACCADUTI così come sono arrivati, in ordine (azioni, schede, ricerche…).
-    // `chatTolte`: le chat cancellate per sempre, che coprono anche gli accaduti arrivati dopo.
+    // `chatTolte`: le chat cancellate per sempre, con l'ora dell'ultima cancellazione; coprono anche gli accaduti arrivati dopo.
     return {
-      chat: new Map(), pagine: new Map(), ids: new Set(), pos: 0, tagli: [], chatTolte: new Set(), messaggi: new Map(), cambi: [], accaduti: [],
+      chat: new Map(), pagine: new Map(), ids: new Set(), pos: 0, tagli: [], chatTolte: new Map(), messaggi: new Map(), cambi: [], accaduti: [],
     };
   }
 
