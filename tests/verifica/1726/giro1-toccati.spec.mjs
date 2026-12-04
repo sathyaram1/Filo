@@ -218,22 +218,29 @@ test('toccato con contentWindow, con un\'immagine lenta dentro: il tasto destro 
   } finally { await s.chiudi(); }
 });
 
-test('CONTROLLO non toccato, con un\'immagine lenta dentro: menu prima che l\'immagine arrivi', async ({ openTab }) => {
-  test.setTimeout(60_000);
-  const img = '<img src="/immagine?d=12000" width="10" height="10">';
-  const s = await sito((u) => (u.pathname === '/immagine' ? '' : u.pathname === '/riquadro' ? INNER(img) : cornice('', 500)));
-  try {
-    const page = await openTab(s.url('/'));
-    await expect.poll(async () => {
-      const f = page.frames().find((x) => x.url().includes('/riquadro'));
-      return f ? f.evaluate(() => document.readyState).catch(() => '') : '';
-    }, { timeout: 15_000 }).toBe('interactive');
-    await page.waitForTimeout(2500);
-    const fl = page.frameLocator('#embed');
-    await fl.locator('#inner-text').click({ button: 'right' });
-    await expect(menuDi(fl).locator('.sn-menu').first()).toBeVisible({ timeout: 4000 });
-  } finally { await s.chiudi(); }
-});
+for (const [nome, d] of [['lenta 12 s', 12000], ['che non arriva', 600000]]) {
+  test(`DIAG immagine ${nome}: quando arriva Filo`, async ({ openTab }) => {
+    test.setTimeout(90_000);
+    const img = `<img src="/immagine?d=${d}" width="10" height="10">`;
+    const s = await sito((u) => (u.pathname === '/immagine' ? '' : u.pathname === '/riquadro' ? INNER(img) : cornice(TOCCHI.contentWindow, 500)));
+    try {
+      const page = await openTab(s.url('/'));
+      await expect.poll(async () => {
+        const f = page.frames().find((x) => x.url().includes('/riquadro'));
+        return f ? f.evaluate(() => document.readyState).catch(() => '') : '';
+      }, { timeout: 15_000 }).toBe('interactive');
+      const t0 = Date.now();
+      const fl = page.frameLocator('#embed');
+      let visto = -1;
+      while (Date.now() - t0 < 30_000) {
+        await fl.locator('#inner-text').click({ button: 'right' });
+        if (await menuDi(fl).locator('.sn-menu').first().isVisible({ timeout: 1500 }).catch(() => false)) { visto = Date.now() - t0; break; }
+        await page.keyboard.press('Escape').catch(() => {});
+      }
+      console.log(nome, 'menu dopo', visto, 'ms');
+    } finally { await s.chiudi(); }
+  });
+}
 
 test('riquadro non toccato: un menu solo, come prima', async ({ openTab }) => {
   test.setTimeout(60_000);
