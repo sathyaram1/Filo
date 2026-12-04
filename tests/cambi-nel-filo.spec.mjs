@@ -555,3 +555,29 @@ test('O — tema e accento chiesti com\'erano già: le righe lo dicono coi nomi 
   await expect(page.locator('.dash-activity-row', { hasText: 'accent:' })).toHaveCount(0);
   await ripristina(app);
 });
+
+test('P — «ingrandisci un po» nella home: la pastiglia e i cambi recenti dicono «zoom della home», mai filo:// (#867.3)', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await homeDi(app);
+  await configura(app);
+  await modelloFinto(app, [
+    { text: 'Ingrandita.', toolCalls: [{ id: 'z1', name: 'ZOOM_PAGINA', arguments: '{"percentuale":125}' }] },
+    { text: 'Ecco.' },
+  ]);
+  await scrivi(page, 'ingrandisci un po', 'Ingrandita.');
+  const bolla = page.locator('.dash-bubble-user', { hasText: 'ingrandisci un po' });
+  const pop = bolla.locator('.dash-cambi-pop');
+  await bolla.locator('.dash-cambi-segno').hover();
+  await expect(pop).toHaveCSS('opacity', '1');
+  await expect(pop).toContainText('zoom della home: 100% → 125%');
+  await expect(pop).not.toContainText('filo://');
+  await page.screenshot({ path: 'tests/.shots/cambi-zoom-della-home.png' });
+  // Il giro dopo il modello trova lo stesso cambio fra i cambi recenti, con le stesse parole.
+  await scrivi(page, 'cosa hai cambiato?', 'Ecco.');
+  const prompt = await app.evaluate(() => globalThis.__finto_prompt.at(-1));
+  expect(prompt).toContain('zoom della home: 100% → 125%');
+  expect(prompt).not.toMatch(/zoom di filo:/);
+  await pop.locator('.dash-cambi-annulla').click({ force: true }).catch(() => {});
+  await ripristina(app);
+});
