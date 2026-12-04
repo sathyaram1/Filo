@@ -287,6 +287,7 @@
     'proxy.lastCountry': 'è l\'ultimo paese scelto per aprire una scheda: lo annota Filo, il gesto vero è la scheda',
     'security.cookies.bozza': 'è il testo a metà nella casella dei siti fidati: diventa un cambio quando entra nell\'elenco',
     'security.siteBlock.righeScartate': 'le righe scartate dalla blacklist sono un avviso sulla casella, non una scelta',
+    'security.siteBlock.categorieElenchi': 'è il riconoscimento che Filo fa da sé di una categoria scritta: il cambio vero è la categoria',
     'security.downloads.righeScartate': 'le righe scartate dai siti fidati sono un avviso sulla casella, non una scelta',
     'security.pagineDelicate.righeScartate': 'le righe scartate dai siti delicati sono un avviso sulla casella, non una scelta',
     'security.privacy.righeScartate': 'le righe scartate dai siti in anticipo sono un avviso sulla casella, non una scelta',
