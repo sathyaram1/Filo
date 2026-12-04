@@ -46,12 +46,13 @@ test('#1277.2: una finestrella d\'accesso che il server rimbalza sul sito della 
   const accesso = rete.pagina('sito.test', '/oauth/authorize', `<h1>ACCEDI</h1><a id="c" href="${passo}">continua</a>`) + '?client_id=a&response_type=code';
   const pagina = rete.pagina('articolo.test', '/', `<button id="b" onclick="window.open('${accesso}', 'accesso', 'width=500,height=400')">accedi</button>`);
   await apri(app, shell, pagina);
-  await paginaSu(app, pagina).click('#b');
+  await (await paginaSu(app, pagina)).click('#b');
   // La finestrella legittima si apre e carica.
   await expect.poll(() => finestrelle(app), { timeout: 6000 }).toEqual([accesso]);
-  await expect(paginaSu(app, accesso).locator('h1')).toHaveText('ACCEDI');
+  const fin = await paginaSu(app, accesso);
+  await expect(fin.locator('h1')).toHaveText('ACCEDI');
   const avvisi = await contaAvvisi(app);
-  await paginaSu(app, accesso).click('#c');
+  await fin.click('#c');
   await expect.poll(() => finestrelle(app), { timeout: 6000 }).toEqual([]);
   expect((await avvisi()).length).toBeGreaterThan(0);
 });
