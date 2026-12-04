@@ -1853,6 +1853,7 @@
     for (const id of ['sec-visite-ora', 'sec-visite-oggi', 'sec-visite-tutto']) {
       $(id).addEventListener('click', (e) => cancellaVisite(e.currentTarget));
     }
+    $('sec-cache-btn').addEventListener('click', (e) => svuotaCache(e.currentTarget));
     $('sec-clip-clear').addEventListener('click', clearClipboard);
     $('sec-clip-search').addEventListener('input', applyClipFilter);
     // Finché il puntatore è dentro la lista, nessuna riga cambia posto: una
