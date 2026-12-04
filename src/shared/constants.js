@@ -3478,6 +3478,21 @@
     } else if (!letto && ambigua) { ms += MS_DI[ambigua]; letto = true; }
     return letto ? ms / verso : null;
   }
+  // In Privacy massima, quanto aspetta Filo prima di dimenticare un sito lasciato (#756.1): subito, qualche minuto, un'ora.
+  // La scelta più vicina per un numero qualunque; illeggibile prende il predefinito.
+  const DIMENTICA_SITO_MIN = Object.freeze([0, 5, 60]);
+  function minutiPrimaDiDimenticare(v) {
+    const raw = v && typeof v === 'object' ? v.dimenticaDopoMin : undefined;
+    const n = Number(raw);
+    if (raw === null || raw === '' || typeof raw === 'boolean' || !Number.isFinite(n) || n < 0) {
+      return DEFAULT_SETTINGS.security.cookies.dimenticaDopoMin;
+    }
+    return DIMENTICA_SITO_MIN.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a));
+  }
+  function nomeMargineDimentica(min) {
+    const n = Number(min);
+    return n === 0 ? 'subito' : n === 60 ? 'dopo un\'ora' : `dopo ${n} minuti`;
+  }
   // I minuti detti come capita in chat: «30», «mezz'ora», «dieci minuti», «un'ora e mezza», «2 ore». NaN se non si capisce.
   function minutiDaTesto(raw) {
     const n = durataDaTesto(raw, 'min');
