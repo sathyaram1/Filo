@@ -81,6 +81,21 @@ test('Ctrl+Tab alterna fra le ultime due, senza elenco', async ({ app, shell, te
   expect(await elencoVisibile(app)).toBe(false);
 });
 
+test('due Ctrl+Tab di fila non aprono il box delle lettere del doppio Ctrl', async ({ app, shell, testServer }) => {
+  await shell.waitForLoadState('domcontentloaded');
+  const { ia, ic } = await abc(app, testServer);
+  await colpo(app);
+  await colpo(app);
+  await colpo(app);
+  await expect.poll(() => attiva(app)).toBe(ia);
+  await new Promise((r) => setTimeout(r, 1200));
+  const box = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+    .filter((w) => !w.isDestroyed() && w.isVisible()).map((w) => w.getTitle()));
+  console.log('finestre visibili', box);
+  expect(box).not.toContain('Lettere di Filo');
+  void ic;
+});
+
 test('Ctrl tenuto e due Tab: elenco visibile, al rilascio B', async ({ app, shell, testServer }) => {
   await shell.waitForLoadState('domcontentloaded');
   const { ib } = await abc(app, testServer);
