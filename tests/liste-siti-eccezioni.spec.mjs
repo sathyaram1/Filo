@@ -70,7 +70,7 @@ test('#1277.3: «Apri comunque» su un contatore delle liste vale per il link: l
   const contatore = rete.rimbalzo('tracker.test', '/c', articolo);
   const pagina = rete.pagina('sito.test', '/', `<a id="go" href="${contatore}">leggi</a>`);
   await apri(app, shell, pagina);
-  await paginaSu(app, pagina).evaluate(() => document.getElementById('go').click());
+  await (await paginaSu(app, pagina)).evaluate(() => document.getElementById('go').click());
   const card = (await avvisi()).locator('.shell-notif', { hasText: 'Sito bloccato' }).first();
   await expect(card).toBeVisible({ timeout: 6000 });
   await card.locator('.shell-notif-action', { hasText: 'Apri comunque' }).click();
