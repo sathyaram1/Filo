@@ -1715,7 +1715,9 @@ class TabManager {
     try { url = wc && !wc.isDestroyed() ? wc.getURL() || '' : ''; } catch (_) { url = ''; }
     if (!wc || !/^https?:\/\//i.test(url)) return Promise.resolve('');
     ChiusuraConCaselle.segna(wc, true, 'testo', () => {});
+    // Una lettura già finita senza testo (la pagina si disegnava ancora) si rifà adesso.
     return this._testoDellaPagina(tab)
+      .then((r) => (r && r.testo ? r : this._testoDellaPagina(tab, { nuova: true })))
       .then((r) => (r && r.testo) || tab.contentExtract || '', () => tab.contentExtract || '')
       .finally(() => ChiusuraConCaselle.segna(wc, false, 'testo'));
   }
