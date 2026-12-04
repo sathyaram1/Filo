@@ -368,7 +368,6 @@ for (const strato of [false, true]) {
       const mouse = sup.mouse;
       await pausa(500);
       const s0 = await spostate(app); const p0 = await menuTr(app, 'posato'); const a0 = await menuTr(app, 'annullato');
-      const azioni0 = await app.evaluate(async () => { await globalThis.SN_REGISTRO_CAMBI.attesa(); return globalThis.SN_REGISTRO_CAMBI.lista().length; });
       const id = ordine[0];
       const b = await fermo(menu.locator(`.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="${id}"]`));
       await mouse.move(b.x + b.width / 2, b.y + b.height / 2);
