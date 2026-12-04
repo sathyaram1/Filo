@@ -94,7 +94,13 @@ test('schermo e telecamera senza microfono: due file muti', async ({ app }) => {
 test('fermata subito dopo l\'avvio: il file c\'è e si legge', async ({ app }) => {
   const dir = await cartellaDownload(app);
   const p = await registra(app, 200);
+  await p.waitForTimeout(1500);
+  await p.screenshot({ path: join(SHOTS, 'v2373-subito-riquadro.png') });
+  console.log('[v2373] offerte', await p.locator('#scelte .scelta[aria-pressed="true"]').evaluateAll((l) => l.map((b) => b.dataset.traccia)));
   await p.locator('#salva').click();
+  await p.waitForTimeout(4000);
+  await p.screenshot({ path: join(SHOTS, 'v2373-subito-salvati.png') });
+  console.log('[v2373] salvati', registrazioni(dir), await p.locator('#nota').textContent());
   await expect(p.locator('#file .riga')).toHaveCount(2, { timeout: 20_000 });
   for (const f of registrazioni(dir)) {
     const d = await decodifica(app, join(dir, f));
