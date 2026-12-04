@@ -2917,6 +2917,10 @@
     security: {
       protectIpLeak: true,
       blockPopups: true,
+      // #1276.2 — i siti (eTLD+1) che possono aprire finestre da soli: lì il blocco dei popup non vale.
+      popupConsentiti: [],
+      // #576.2 — i riquadri nascosti col tasto destro, «sito\tselettore\tnota» (src/shared/riquadriNascosti.js).
+      riquadriNascosti: [],
       // Rilevamento siti pericolosi (phishing/impersonazione/malware). Vedi
       // src/main/services/safebrowse/. Tutti i controlli locali (omoglifi,
       // typo, combosquat, trasporto) sono gratuiti e attivi di default. I
