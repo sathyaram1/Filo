@@ -337,9 +337,8 @@ test('un’icona del tasto destro rilasciata al suo posto è un trascinamento an
   expect(await conto(app, 'trascinamento', 'icona_menu', 'riga_menu|posato')).toBe(0);
 
   // Oltre l'icona accanto: la riga cambia, ed è uno spostamento posato.
-  const icone = superficieDelMenu(page).locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia [data-sn-icon-id]');
-  const [a, b] = [await icone.nth(0).boundingBox(), await icone.nth(1).boundingBox()];
-  await trascina(Math.round(b.x + b.width - 3 - (a.x + a.width / 2)));
+  const b = await icone().nth(1).boundingBox();
+  await trascina({ x: b.x + b.width - 3, y: b.y + b.height / 2 });
   await expect.poll(riga, { timeout: 8_000 }).not.toBe(prima);
   await expect.poll(async () => (await gesti(app)).trascinamento?.icona_menu, { timeout: 8_000 })
     .toEqual({ 'nessuna|annullato': 1, 'riga_menu|posato': 1 });
