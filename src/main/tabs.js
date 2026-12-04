@@ -3122,16 +3122,23 @@ class TabManager {
       if (vicina && vicina !== tab) AzioniContate.azione('switch-tab-next-prev', () => this.activate(vicina.id), { incognito });
       return true;
     }
-    this._passoRecenti(verso);
-    return true;
+    this._passoRecenti(verso, { dallaShell });
+    return dallaShell ? 'visto' : true;
   }
 
   // Un Tab con Ctrl giù: il primo apre il giro (l'elenco aspetta che Ctrl resti giù), i seguenti scorrono l'elenco.
-  _passoRecenti(verso) {
+  // Chromium, preso un tasto, non fa più vedere alla stessa vista nessun rilascio fino al tasto dopo: il rilascio di Ctrl
+  // si perderebbe. Per questo la tastiera passa alla fila delle schede, dove i Tab del giro passano senza essere presi
+  // (la fila non ne fa niente) e il rilascio arriva; alla fine torna alla scheda davanti.
+  _passoRecenti(verso, { dallaShell = false } = {}) {
     const g = this._giroRecenti;
     const primo = !g.aperto;
     const ids = primo ? SchedeRecenti.perUso(this.tabs, this.activeId).map((t) => t.id) : null;
     if (g.passo(ids, verso) == null) return;
+    if (!dallaShell && !this._giroDallaPagina) {
+      this._giroDallaPagina = true;
+      try { this.win.webContents.focus(); } catch (_) {}
+    }
     if (!primo) {
       if (ElencoRecenti.aperto(this.win)) ElencoRecenti.scegli(this.win, g.indice);
       else this._mostraElenco();
