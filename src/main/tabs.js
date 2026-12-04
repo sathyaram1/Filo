@@ -5824,11 +5824,8 @@ function erroreDiPulizia(frase, code = '') {
 function leggiEstratto(tab) {
   let tetto = null;
   const lettura = Promise.resolve()
-    .then(() => tab.view.webContents.executeJavaScript(
-      '(function(){try{return (document.body&&document.body.innerText||"").replace(/\\s+/g," ").slice(0,800);}catch(e){return "";}})()',
-      false,
-    ))
-    .catch(() => '');
+    .then(() => TestoPagina.leggi(tab.view.webContents, 800))
+    .then((r) => (r && r.testo) || '', () => '');
   const scaduto = new Promise((r) => { tetto = setTimeout(() => r(''), ESTRATTO_TETTO_MS); });
   return Promise.race([lettura, scaduto]).finally(() => clearTimeout(tetto));
 }
