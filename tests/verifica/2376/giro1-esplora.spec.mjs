@@ -2,6 +2,7 @@
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { paginaDellaScheda } from '../../helpers/schede.mjs';
+import { barraPage, statoBarra, pannelloFermo, premi as premiB } from '../../helpers/barra.mjs';
 
 const stato = (app) => app.evaluate(({ BrowserWindow }) => {
   const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
