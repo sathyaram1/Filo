@@ -640,7 +640,7 @@
     share: 'share-copy-link', saveForLater: 'save-for-later', qrCode: 'qr-code', colorPicker: 'color-picker',
     fullscreen: 'fullscreen', back: 'navigate-back-forward', forward: 'navigate-back-forward', reload: 'reload',
     closeTab: 'close-tab', newTab: 'new-tab', incognito: 'incognito', openOptions: 'options-models', home: 'home',
-    editorApp: 'editor', feedbackApp: 'feedback',
+    editorApp: 'editor', feedbackApp: 'feedback', registra: 'record-screen',
   });
 
   // Le pagine di Filo aperte da un gesto (una voce del menu «App», un'icona, la barra): l'azione è la pagina che si
