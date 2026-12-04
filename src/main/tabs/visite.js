@@ -186,7 +186,8 @@ class VisiteSchede {
     const id = Promise.resolve()
       .then(() => this.registra({ url: v.url, titolo, scheda: v.scheda, ts: v.ts }, { incognito: this.incognito }))
       .then((ev) => (ev && ev.id) || null)
-      .catch((e) => { console.warn('[Filo] pagina visitata non registrata:', e?.message || e); return null; });
+      .catch((e) => { console.warn('[Filo] pagina visitata non registrata:', e?.message || e); return null; })
+      .finally(() => { if (this.diario) { try { this.diario.togli(v.nota); } catch (_) {} } });
     this.scritte.set(wc, { id, scritto: titolo, ultimo: titolo, cambiato: 0, nata: Date.now(), timer: null });
   }
 }
