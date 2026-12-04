@@ -5267,7 +5267,7 @@ class TabManager {
     const prima = tab._riquadriCss;
     if (prima && prima.wc === wc && prima.css === css) return;
     const mio = { wc, css, chiave: null };
-    console.log('RQDEBUG', wc.id, wc.getURL(), JSON.stringify(css), prima && prima.chiave);
+    (globalThis.__rq = globalThis.__rq || []).push(['giro', wc.id, wc.getURL(), css, prima && prima.chiave]);
     tab._riquadriCss = mio;
     if (prima && prima.wc === wc && prima.chiave) { try { await wc.removeInsertedCSS(prima.chiave); } catch (_) {} }
     if (!css) return;
