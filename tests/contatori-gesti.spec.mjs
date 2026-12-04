@@ -311,18 +311,18 @@ test('un’icona del tasto destro rilasciata al suo posto è un trascinamento an
     await page.locator('#p').click({ button: 'right' });
     await expect(menuDi(page).principale).toBeVisible({ timeout: 8_000 });
   };
-  const trascina = async (dx) => {
+  const icone = () => superficieDelMenu(page).locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia [data-sn-icon-id]');
+  // La prima icona presa e lasciata sul punto `dove`, o accanto a dov'era.
+  const trascina = async (dove = null) => {
     const sup = superficieDelMenu(page);
-    const ico = sup.locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia [data-sn-icon-id]').first();
-    const b = await ico.boundingBox();
+    const b = await icone().first().boundingBox();
     const cx = b.x + b.width / 2;
     const cy = b.y + b.height / 2;
     await sup.mouse.move(cx, cy);
     await sup.mouse.down();
     await sup.mouse.move(cx + 12, cy + 6, { steps: 6 });
-    await sup.mouse.move(cx + dx, cy, { steps: 6 });
+    await sup.mouse.move(dove ? dove.x : cx + 2, dove ? dove.y : cy, { steps: 6 });
     await sup.mouse.up();
-    return b.width;
   };
   const spostate = async () => Object.values((await gesti(app)).icona_spostata || {})
     .reduce((a, v) => a + Object.values(v).reduce((x, n) => x + n, 0), 0);
