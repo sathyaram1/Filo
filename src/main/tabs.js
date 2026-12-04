@@ -4416,7 +4416,8 @@ class TabManager {
       }
       // La finestra resta in mano alla pagina che l'ha chiesta (la riempie, la porta altrove, la chiude), come in un
       // browser; si può solo se la scheda nuova starebbe nella sua stessa partizione, altrove nasce staccata.
-      if (this._finestraDellaPagina(tab, url, opzioni.apriComunque)) {
+      // Una finestra tenuta dalla pagina caricherebbe da sé, senza copertura (#985): quella da coprire nasce scheda.
+      if (!(opzioni.origine.daSito && this._catDaCoprire(tab, url)) && this._finestraDellaPagina(tab, url, opzioni.apriComunque)) {
         const partition = tab.partition || null;
         return {
           action: 'allow',
