@@ -212,6 +212,7 @@ test('microfono negato su Windows: registra il resto, lo dice, e la traccia barr
     // Il microfono non si offre; la nota dice perché.
     await expect(p.locator('#scelte .scelta')).toHaveCount(2);
     await expect(p.locator('#nota')).toContainText('microfono');
+    await p.screenshot({ path: join(SHOTS, 'registra-riquadro-scuro.png') });
     await p.locator('#salva').click();
     await expect(p.locator('#file .riga')).toHaveCount(2, { timeout: 20_000 });
   } finally {
