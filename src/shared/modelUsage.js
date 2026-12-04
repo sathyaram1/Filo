@@ -213,6 +213,7 @@
     byArea,
     byId,
     userActions,
+    funzioniNascoste,
     ownerSlots,
     ownerActions,
     ownerSlotForAction,
