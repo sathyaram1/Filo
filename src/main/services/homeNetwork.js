@@ -30,7 +30,7 @@ function attach(ses) {
   if (!ses || !ses.webRequest || ses._filoReteDiCasa) return false;
   try {
     ses.webRequest.onResponseStarted({ urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame'] }, (d) => {
-      try { require('./safebrowse/cifratura').registraRisposta(d); } catch (_) {}
+      try { Cifratura.registraRisposta(d); } catch (_) {}
       if (!d || d.resourceType !== 'mainFrame' || !d.ip) return;
       const Nav = globalThis.SN_URL_NAV;
       const host = hostOf(d.url);
