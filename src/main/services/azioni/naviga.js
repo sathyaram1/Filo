@@ -535,6 +535,7 @@ module.exports = {
   NON_TENERE_APERTA: azioneNonTenereAperta,
   STILE_PAGINA: azioneStilePagina,
   RIPRISTINA_STILE_PAGINA: azioneRipristinaStilePagina,
+  DIMENTICA_SITO: azioneDimenticaSito,
   ZOOM_PAGINA: azioneZoomPagina,
   TRADUCI_PAGINA: azioneTraduciPagina,
   CHIUDI_SCHEDE: azioneChiudiSchede,
