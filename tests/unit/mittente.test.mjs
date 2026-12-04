@@ -144,6 +144,19 @@ test('winOf non ripiega mai su una finestra di tipo diverso dal mittente', () =>
   assert.equal(winOf(null), inc);
 });
 
+test('la barra dei menu con davanti la finestrella agisce sulla finestra da cui è nata, mai su un\'altra', () => {
+  const inc = finestraDiFilo({ incognito: true });
+  const f = finestrella(inc);
+  assert.equal(Mittente.origineDellaFinestrella(f), inc);
+  assert.equal(Mittente.origineDellaFinestrella(inc), null, 'una finestra con le schede non ha un\'origine');
+  const chiusa = finestraDiFilo({ incognito: true });
+  chiusa.isDestroyed = () => true;
+  assert.equal(Mittente.origineDellaFinestrella(finestrella(chiusa)), null);
+  const menu = require('node:fs').readFileSync(require.resolve('../../src/main/menu.js'), 'utf8');
+  const corpo = menu.slice(menu.indexOf('function finestra()'), menu.indexOf('function finestrellaDavanti()'));
+  assert.match(corpo, /origineDellaFinestrella\(messa\)[\s\S]*if \(origine\) return origine;[\s\S]*getAllWindows/);
+});
+
 test('chrome.tabs.query: chi chiede vede le schede della sua finestra, senza finestra solo quelle del suo tipo', async () => {
   const inc = finestraDiFilo({ incognito: true, schede: [[2, 'https://segreto.example/']] });
   const normale = finestraDiFilo({ schede: [[1, 'https://a.example/']] });
