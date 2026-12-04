@@ -380,8 +380,6 @@ for (const strato of [false, true]) {
       menu = menuDi(page);
       const dopo = await fila(menu).catch(() => null);
       const r1 = { fila: dopo, spostate: (await spostate(app)) - s0, posati: (await menuTr(app, 'posato')) - p0, annullati: (await menuTr(app, 'annullato')) - a0 };
-      const azioni1 = await app.evaluate(async () => { await globalThis.SN_REGISTRO_CAMBI.attesa(); return globalThis.SN_REGISTRO_CAMBI.lista().length; });
-      test.info().annotations.push({ type: 'registro cambi dopo il rilascio al posto', description: String(azioni1 - azioni0) });
       expect(r1).toEqual({ fila: ordine, spostate: 0, posati: 0, annullati: 1 });
 
       // Portata dopo la seconda.
