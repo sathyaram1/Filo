@@ -111,6 +111,22 @@ async function getEffectiveSettings() {
   return withDefaults(await Storage.getSettings());
 }
 
+// I modelli delle funzioni come girano adesso, per chi li racconta (LEGGI_IMPOSTAZIONI, il registro per la chat): le
+// catene in uso, quelle scelte sopra i Modelli predefiniti che valgono davvero, e il registro che le risolve.
+async function modelliInUso() {
+  const settings = await Storage.getSettings();
+  const eff = withDefaults(settings);
+  const predefiniti = settings.useDefaultModels !== false;
+  const scelti = {};
+  if (predefiniti) {
+    for (const [azione, catena] of Object.entries(settings.modelliScelti || {})) {
+      const refs = SN_CONST.parseModelRefs(catena);
+      if (refs.length && refs.join(', ') === String((eff.models || {})[azione] || '')) scelti[azione] = refs.join(', ');
+    }
+  }
+  return { modelli: eff.models || {}, scelti, predefiniti, registro: eff.modelRegistry || {}, settings: eff };
+}
+
 // NIENTE ripiego su un modello scritto nel codice: senza modello per questa funzione la
 // stringa torna vuota e l'errore dice quale funzione è scoperta e dove si imposta.
 function modelForAction(settings, action) {
