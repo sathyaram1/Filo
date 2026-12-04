@@ -378,6 +378,11 @@
       description: 'blocca subito il computer.',
       properties: {}, required: [],
     },
+    REGISTRA_SCHERMO: {
+      via: ['computer', 'registra'],
+      description: 'registra schermo, microfono e telecamera (lo schermo lo sceglie l\'utente); ferma: la ferma, e l\'utente sceglie cosa tenere. Resta sul computer.',
+      properties: { ferma: B() }, required: [],
+    },
 
     // ── web ──
     CERCA_WEB: {
