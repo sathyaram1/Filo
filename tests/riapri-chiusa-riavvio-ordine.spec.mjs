@@ -166,8 +166,9 @@ async function chiudiTutteDallaHome(app, x, y, z) {
   const home = await apriEAspetta(app, 'filo://newtab/');
   let pagina = null;
   await expect.poll(async () => Boolean(pagina = await paginaDellaScheda(app, home)), { timeout: 10_000 }).toBe(true);
-  // La home si chiude con le altre, la risposta non arriva.
-  await pagina.evaluate(() => { chrome.runtime.sendMessage({ type: 'close_all_tabs' }); });
+  // La home si chiude con le altre, la risposta non arriva, e la pagina può sparire prima che `evaluate` torni: conta
+  // la verifica sotto.
+  await pagina.evaluate(() => { chrome.runtime.sendMessage({ type: 'close_all_tabs' }); }).catch(() => {});
   await expect.poll(() => urls(app).then((u) => [x, y, z].some((v) => u.includes(v))), { timeout: 10_000 }).toBe(false);
 }
 
