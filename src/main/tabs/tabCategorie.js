@@ -75,7 +75,8 @@ const metodi = {
     const wc = tab.view.webContents;
     const copertura = NE.buildUrl(url, NE.CHECK_CODE);
     tab.url = url;
-    try { wc.loadURL(copertura); } catch (_) { return false; }
+    tab._catCopertura = copertura;
+    try { wc.loadURL(copertura); } catch (_) { tab._catCopertura = null; return false; }
     const ses = wc.session;
     Promise.resolve()
       .then(() => inizioDaRete(ses, url))
