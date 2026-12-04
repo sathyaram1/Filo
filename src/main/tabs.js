@@ -1618,6 +1618,7 @@ class TabManager {
           ...(daSola ? { chiusaDaSola: true } : {}),
           ...(motivo ? { motivo } : {}),
           ...(giro ? { giro } : {}),
+          ...(tab._gruppoChiusura ? { gruppo: tab._gruppoChiusura } : {}),
           ...(ultimoSuono(tab) > 0 ? { audioAt: new Date(ultimoSuono(tab)).toISOString() } : {}),
           coOpenUrls,
           scrollPosition: letturaNota(tab),
