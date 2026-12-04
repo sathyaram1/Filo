@@ -28,7 +28,7 @@ const decisioneAutonomia = (...a) => require('./autonomiaFonti').decisioneAutono
 // shell.js) resta separata e off-limits all'LLM: qui non la tocchiamo.
 // ⚠️ La cartella NON si appunta sul "mittente" del messaggio: quello è un
 // oggetto costruito da capo a ogni messaggio che arriva da una pagina (vedi
-// senderInfo in ipc.js). Appuntarcela sopra vuol dire dimenticarla appena
+// senderInfo in mittente.js). Appuntarcela sopra vuol dire dimenticarla appena
 // l'utente scrive di nuovo — e, peggio, appena CONFERMA: la conferma di un
 // comando è per forza un messaggio nuovo, quindi il comando che l'utente ha
 // approvato leggendo «scriverò in questa cartella» girava nella sua cartella
