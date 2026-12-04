@@ -3341,21 +3341,123 @@
   function nomeRitmoDownload(min) {
     return Number(min) === 60 ? 'al più ogni ora' : `al più ogni ${min} minuti`;
   }
+  // La lettura unica di una durata detta come capita (#949.5): «90», «1,5 ore», «due giorni», «1 minuto e 30 secondi»,
+  // «un'ora e mezza», «mezz'ora», «1h30». Dà il numero in `unita`; NaN se non si legge con certezza (due numeri senza
+  // unità, un intervallo, una percentuale), mai un numero preso a metà; null se non c'è una quantità. Regole e casi:
+  // tests/unit/durataDaTesto.test.mjs.
+  const MS_DI = { ms: 1, s: 1000, min: 60000, h: 3600000, g: 86400000, sett: 604800000, mese: 2592000000 };
+  const UNITA_DETTE = {
+    ms: 'ms', msec: 'ms', millisecondo: 'ms', millisecondi: 'ms', milliseconds: 'ms',
+    s: 's', sec: 's', secs: 's', secondo: 's', secondi: 's', seconds: 's',
+    m: 'min', min: 'min', mins: 'min', minuto: 'min', minuti: 'min', minutes: 'min',
+    h: 'h', hr: 'h', hrs: 'h', ora: 'h', ore: 'h', hours: 'h',
+    g: 'g', gg: 'g', giorno: 'g', giorni: 'g', giornata: 'g', giornate: 'g', days: 'g',
+    sett: 'sett', settimana: 'sett', settimane: 'sett', weeks: 'sett',
+    mese: 'mese', mesi: 'mese', months: 'mese',
+  };
+  // Senza numero davanti valgono uno; «ora» e «secondo» solo se non c'è altro («ora metti 5 secondi»).
+  const UNITA_SINGOLARI = new Set(['minuto', 'giorno', 'giornata', 'settimana', 'mese']);
+  const UNITA_AMBIGUE = new Set(['ora', 'secondo']);
+  // Un numero nudo dopo un'unità è dell'unità sotto: «1 minuto e 30» sono 90 secondi, «1h30» un'ora e mezza.
+  const UNITA_SOTTO = { mese: 'g', sett: 'g', g: 'h', h: 'min', min: 's' };
+  const NUMERI_A_PAROLE = { zero: 0, un: 1, uno: 1, una: 1, due: 2, tre: 3, 'tré': 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8,
+    nove: 9, dieci: 10, undici: 11, dodici: 12, tredici: 13, quattordici: 14, quindici: 15, sedici: 16, diciassette: 17,
+    diciotto: 18, diciannove: 19 };
+  const DECINE_A_PAROLE = [['vent', 20], ['trent', 30], ['quarant', 40], ['cinquant', 50], ['sessant', 60], ['settant', 70],
+    ['ottant', 80], ['novant', 90]];
+  function numeroAParole(w) {
+    if (!w) return NaN;
+    if (NUMERI_A_PAROLE[w] != null) return NUMERI_A_PAROLE[w];
+    if (w === 'mille') return 1000;
+    const cento = w.match(/^(.*?)cento(.*)$/);
+    if (cento) {
+      const per = cento[1] ? numeroAParole(cento[1]) : 1;
+      const resto = cento[2] ? numeroAParole(cento[2]) : 0;
+      return per >= 1 && per <= 9 && resto >= 0 && resto < 100 ? per * 100 + resto : NaN;
+    }
+    for (const [radice, decina] of DECINE_A_PAROLE) {
+      if (!w.startsWith(radice)) continue;
+      const resto = w.slice(radice.length);
+      if (resto === 'i' || resto === 'a') return decina;
+      const u = NUMERI_A_PAROLE[resto] ?? NUMERI_A_PAROLE[resto.replace(/^[ia]/, '')];
+      return u >= 1 && u <= 9 ? decina + u : NaN;
+    }
+    return NaN;
+  }
+  function numeroInCifre(t) {
+    let s = t;
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    return parseFloat(s);
+  }
+  const PAROLE_DI_ALTERNATIVA = new Set(['o', 'oppure', 'a', 'fino', 'tra', 'fra', 'or', 'to']);
+  const PAROLE_LEGANTI = new Set(['e', 'and', 'd', 'di', 'per', 'ogni', 'circa', 'dopo']);
+  function durataDaTesto(raw, unita = 's', opts = {}) {
+    const verso = MS_DI[unita] || 1000;
+    const nuda = (n) => {
+      const u = typeof opts.senzaUnita === 'function' ? opts.senzaUnita(n) : (opts.senzaUnita || unita);
+      return n * (MS_DI[u] || verso);
+    };
+    if (typeof raw === 'number') return Number.isFinite(raw) ? nuda(raw) / verso : NaN;
+    const s = String(raw == null ? '' : raw).toLowerCase().replace(/[’`´']/g, ' ').trim();
+    if (!s) return null;
+    if (/%|per\s*cento/.test(s) || /\d\s*[-–]\s*\d/.test(s)) return /\d/.test(s) ? NaN : null;
+    const parti = s.replace(/(\d)([a-zà-ù])/g, '$1 $2').replace(/([a-zà-ù])(\d)/g, '$1 $2')
+      .match(/-?\d+(?:[.,]\d+)*|[a-zà-ù]+/g) || [];
+    let ms = 0;
+    let letto = false;
+    let pendente = null;
+    let frazione = false;
+    let ultima = null;
+    let prima = '';
+    let ambigua = null;
+    for (const t of parti) {
+      const numero = /\d/.test(t) ? numeroInCifre(t) : numeroAParole(t);
+      if (t === 'mezzora') {
+        if (pendente != null) return NaN;
+        ms += MS_DI.h / 2; letto = true; ultima = 'h';
+      } else if (Number.isFinite(numero)) {
+        if (pendente != null) return NaN;
+        pendente = numero; frazione = false;
+      } else if (t === 'mezzo' || t === 'mezza' || t === 'mezz') {
+        if (pendente != null) {
+          if (prima === 'e') pendente += 0.5;
+          else if (pendente === 1) pendente = 0.5;
+          else return NaN;
+        } else if (ultima && (prima === 'e' || UNITA_DETTE[prima])) ms += MS_DI[ultima] / 2;
+        else pendente = 0.5;
+        frazione = true;
+      } else if (t === 'quarto' || t === 'quarti') {
+        pendente = (pendente == null ? 1 : pendente) * 0.25;
+        frazione = true;
+      } else if (UNITA_DETTE[t]) {
+        const u = UNITA_DETTE[t];
+        if (pendente != null) { ms += pendente * MS_DI[u]; pendente = null; letto = true; ultima = u; frazione = false; }
+        else if (UNITA_SINGOLARI.has(t)) { ms += MS_DI[u]; letto = true; ultima = u; }
+        else if (UNITA_AMBIGUE.has(t) && !ambigua) ambigua = u;
+      } else if (PAROLE_DI_ALTERNATIVA.has(t)) {
+        if (pendente != null || letto) return NaN;
+      } else if (!PAROLE_LEGANTI.has(t)) {
+        // Un numero seguito da una parola qualunque non era una durata: «una volta ogni dieci minuti».
+        pendente = null; frazione = false;
+      }
+      prima = t;
+    }
+    if (pendente != null) {
+      if (ultima) {
+        const sotto = frazione ? ultima : UNITA_SOTTO[ultima];
+        if (!sotto) return NaN;
+        ms += pendente * MS_DI[sotto];
+      } else if (ambigua) ms += pendente * MS_DI[ambigua];
+      else ms += nuda(pendente);
+      letto = true;
+    } else if (!letto && ambigua) { ms += MS_DI[ambigua]; letto = true; }
+    return letto ? ms / verso : null;
+  }
   // I minuti detti come capita in chat: «30», «mezz'ora», «dieci minuti», «un'ora e mezza», «2 ore». NaN se non si capisce.
-  const NUMERI_A_PAROLE = { un: 1, uno: 1, una: 1, due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, nove: 9, dieci: 10,
-    quindici: 15, venti: 20, trenta: 30, quaranta: 40, cinquanta: 50, sessanta: 60 };
   function minutiDaTesto(raw) {
-    const s = String(raw == null ? '' : raw).toLowerCase().replace(/[’`´]/g, "'").trim();
-    if (!s) return NaN;
-    const cifre = s.match(/\d+(?:[.,]\d+)?/);
-    const parola = (s.match(/[a-zà-ù]+/g) || []).filter((w) => NUMERI_A_PAROLE[w] != null).pop();
-    const n = cifre ? Number(cifre[0].replace(',', '.')) : (parola ? NUMERI_A_PAROLE[parola] : NaN);
-    if (/\bquart[oi]\s+d'?\s*or[ae]\b/.test(s)) return (Number.isFinite(n) ? n : 1) * 15;
-    const senzaMezzora = s.replace(/\bmezz'?\s*or[ae]\b/g, ' ');
-    if (/\bor[ae]\b|\d\s*h\b/.test(senzaMezzora)) return (Number.isFinite(n) ? n : 1) * 60 + (/\be mezz[ao]\b/.test(s) ? 30 : 0);
-    if (senzaMezzora !== s) return 30;
-    if (/\d\s*s\b|\bsec(?:ond[oi])?\b/.test(s)) return Number.isFinite(n) ? n / 60 : NaN;
-    return n;
+    const n = durataDaTesto(raw, 'min');
+    return n == null ? NaN : n;
   }
 
   // Tetto di una lezione, contato come lo stile: una regola su come comportarsi
