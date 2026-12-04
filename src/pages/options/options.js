@@ -1231,6 +1231,7 @@
         if (daFuori) ch.imposta(s.models[azione]); else ch.ricontrolla();
       }
     });
+    chrome.runtime.onMessage.addListener((msg) => { if (msg && msg.type === MSG.DATI_IMPORTATI) caricaSpesa(); });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
