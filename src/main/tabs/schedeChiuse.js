@@ -159,6 +159,16 @@ function crea({ tetto = TETTO } = {}) {
     return scelta;
   }
 
+  // La scelta di `dallArchivio` con le sorelle chiuse dallo stesso gesto che si possono ancora riaprire, dalla chiusa
+  // per ultima: l'ordine di `prendiGruppo`.
+  function gruppoDallArchivio(voci, scelta) {
+    const g = gruppoDi(scelta);
+    if (!scelta || !g) return scelta ? [scelta] : [];
+    const sorelle = (Array.isArray(voci) ? voci : []).filter((v) => v === scelta || (v && typeof v.id === 'string'
+      && (gruppoDi(v) || {}).id === g.id && !riaperte.has(v.id) && !tornataSulDisco(v) && !v.urlTagliato && riapribile(v.url)));
+    return sorelle.sort((a, b) => gruppoDi(b).n - gruppoDi(a).n);
+  }
+
   // La voce che ha suonato per ultima (#1397): «rimettimi la musica» con la scheda già chiusa.
   function ultimaCheSuonava() {
     let scelta = null;
