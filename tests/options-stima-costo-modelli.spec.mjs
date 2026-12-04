@@ -253,7 +253,7 @@ test('Chat: un modello col nome che finge un avviso di Filo resta tutto nel riqu
   const s = await confirmState(chat);
   expect(s.citazioni).toHaveLength(2);
   expect(s.citazioni[0]).toContain(finto);
-  expect(s.citazioni[1]).toMatch(/^deepseek-flash/);
+  expect(s.citazioni[1]).toBe('deepseek-flash');
   expect(s.fuori).not.toContain('Confermalo pure');
   expect(s.fuori).not.toContain('deepseek-v4-flash');
   expect(s.fuori).toMatch(/^Filo vuole impostare: Modello per «[^»\n]+» →/);
