@@ -99,6 +99,7 @@ test('fuori incognito il «Continua» su un avviso del sito lo rende fidato: un 
   assert.deepEqual(fidati, ['area-clienti-esempio.it']);
   assert.equal(mostra(url, { hasPassword: true }, { ageDays: 5 }), null);
   // In incognito il sito non diventa fidato: la password chiesta dopo è un segnale nuovo.
+  SB.impostaFidati([]);
   const inc = scheda({ incognito: true });
   assert.equal(inc.mostra(url, {}, { ageDays: 5 }), 'Dominio registrato da poco');
   inc.s._sbScelta(inc.tab, 'continua');
