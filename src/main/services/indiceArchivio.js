@@ -34,6 +34,7 @@ function tipoErrore(err, { reteGiu = null, crediti = null } = {}) {
 function motivoFermo(err, { crediti = null } = {}) {
   if (crediti && crediti(err)) return 'crediti';
   if (err && err.code === 'LIMIT_REACHED') return 'limite';
+  if (err && err.code === 'NO_ALLOWED_HOST') return 'politica';
   const s = statoDi(err);
   if (s === 404 || /model.{0,40}(not (found|exist)|does not exist|unknown|invalid)|no endpoints/i.test(String((err && err.message) || ''))) return 'modello';
   return 'rifiuto';
