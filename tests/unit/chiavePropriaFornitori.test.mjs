@@ -134,9 +134,9 @@ test('routing: `ownKeyIgnore` accanto alla lista intera, solo quando c’è', ()
   assert.equal(C.providerRoutingFor({ excludedProviders: [] }), null);
 });
 
-test('chiave propria e interruttore acceso: niente provider.ignore; spento: la lista c’è', async () => {
+test('chiave propria e interruttore acceso: provider.ignore solo con gli host che servono male; spento: la lista c’è', async () => {
   await P.complete({ apiKey: OWN, model: 'google/gemma-x', messages: [], providerRouting: C.providerRoutingFor(effettive({ toggle: true })) });
-  assert.equal(ignoreOf(calls[0]), null, JSON.stringify(calls[0].body));
+  assert.deepEqual(ignoreOf(calls[0]), INAFFIDABILI, JSON.stringify(calls[0].body));
   calls = [];
   await P.complete({ apiKey: OWN, model: 'google/gemma-x', messages: [], providerRouting: C.providerRoutingFor(effettive({ toggle: false })) });
   assert.deepEqual(ignoreOf(calls[0]), BASE);
