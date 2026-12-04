@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { join } from 'node:path';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { home, chiedi } from './helpers/chatFinta.mjs';
+import { quadratoPronto } from './helpers/copione.mjs';
 import { CONFIRM_HOST, confirmText, clickConfirm } from './helpers/confirm.mjs';
 
 const RACCOLTA = 'raccolta-1712.test';
