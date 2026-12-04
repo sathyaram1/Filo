@@ -95,7 +95,8 @@ const metodi = {
   },
 
   // La finestra tenuta dalla pagina non passa dalla pagina di copertura: una pagina di Filo nel mezzo taglierebbe il
-  // legame con chi l'ha aperta (window.opener). Resta sul suo documento vuoto, con la scritta, finché il modello decide.
+  // legame con chi l'ha aperta (window.opener). Resta sul suo documento vuoto, con la scritta, finché il modello decide;
+  // la sua navigazione la ferma chi chiama.
   _catCopriFinestra(tab, url) {
     if (!this._catDaCoprire(tab, url)) return false;
     const wc = tab.view.webContents;
