@@ -1202,7 +1202,6 @@
     chrome.runtime.onMessage.addListener((msg) => {
       // Il saldo è cambiato (una chiamata, la quota del giorno): i messaggi che bastano si ricontano.
       if (msg && msg.type === MSG.CREDITS_CHANGED) { caricaStime(); return; }
-      if (msg && msg.type === MSG.DATI_IMPORTATI) { caricaSpesa(); return; }
       if (!msg || msg.type !== MSG.SETTINGS_UPDATED || !msg.settings) return;
       const toccati = window.SN_VOCI_IMPOSTAZIONI.riallineaPagina('options', msg.settings, {
         salta: (id, percorso, el) => staUsandoAdesso(el),
