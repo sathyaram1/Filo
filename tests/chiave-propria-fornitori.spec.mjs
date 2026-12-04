@@ -60,7 +60,8 @@ async function routerFinto(app, rifiuti = {}) {
       try { body = JSON.parse(init.body); } catch (_) {}
       globalThis.__f962.push({ key, body });
       if (st[key]) return new Response('{"error":{"message":"User not found."}}', { status: st[key], headers: { 'content-type': 'application/json' } });
-      const sse = 'data: {"provider":"Google","choices":[{"delta":{"content":"Risposta finta 962"}}]}\n\n'
+      const servito = globalThis.__f962Servito || 'Google';
+      const sse = `data: {"provider":"${servito}","choices":[{"delta":{"content":"Risposta finta 962"}}]}\n\n`
         + 'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1}}\n\ndata: [DONE]\n\n';
       return new Response(sse, { status: 200, headers: { 'content-type': 'text/event-stream' } });
     };
