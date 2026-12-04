@@ -80,7 +80,7 @@ test('#1637.2: la lettura delle impostazioni dice il modello di ogni funzione, m
   assert.ok(testo.includes('- modello per «Mazzi — ricerca carte in chat»: haiku, ripiego deepseek (scelto da te sopra i Modelli predefiniti) [chiave modello_funzione'), testo);
   // Si trova anche col nome che usa l'utente.
   const cercata = V.righePerModello({}, { cerca: 'modello della dettatura', modelli: { modelli, scelti: {}, predefiniti: false } });
-  assert.ok(cercata.righe.some((r) => r.includes(`«${globalThis.SN_CONST.actionLabel(A.TRANSCRIBE_AUDIO)}»`)), cercata.righe.join('\n'));
+  assert.ok(cercata.righe.some((r) => r.includes('«Dettatura dal microfono»')), cercata.righe.join('\n'));
   // Col Deck builder in pausa le sue funzioni non si nominano (#1592).
   const chiusi = V.righePerModello({}, { modelli: { modelli, scelti: {}, predefiniti: false }, aperti: { mazzi: false } }).righe.join('\n');
   assert.ok(!/Mazzi/.test(chiusi));
