@@ -202,7 +202,7 @@ test('un indirizzo scritto in un seguito mentre Filo lavora si legge al primo co
   expect(esito).not.toContain('NON fatta');
   expect(esito).toContain('6:15');
   // Nessun bottone da confermare sotto la risposta.
-  await expect(bolla.locator('.dash-confirm, [data-confirm], .dash-azione-conferma')).toHaveCount(0);
+  await expect(bolla.locator('.dash-action-btn')).toHaveCount(0);
 
   await bolla.locator('a', { hasText: 'gli orari' }).click();
   await expect.poll(() => apertoVerso(app, LINK_SEGUITO), { timeout: 10_000 }).toBe(true);
