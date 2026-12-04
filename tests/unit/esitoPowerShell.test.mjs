@@ -59,6 +59,11 @@ const CASI = [
   ["trap { Write-Output preso; continue }\nGet-Content nessuno -ErrorAction Stop\nWrite-Output dopo", 0, 'preso\ndopo'],
   ['class C718 { [int] F() { return 2 } }\n[C718]::new().F()', 0, '2'],
   [`using namespace System.Text\n${esce(3)}; [StringBuilder]::new('u').ToString()`, 3, 'u'],
+  // #718.1: con `using` o `param` in testa il programma fallito a metà decide lo stesso.
+  [`using namespace System.Text\n${esce(3)}; ${esce(0)}`, 3, null],
+  [`using namespace System.Text\n${esce(3)}\n[StringBuilder]::new('v').ToString()`, 3, 'v'],
+  [`param($a)\n${esce(3)}; ${esce(0)}`, 3, null],
+  [`param($a = 'x')\n${esce(3)}\nWrite-Output $a`, 3, 'x'],
   ['Write-Output prima; throw "fermo"', 'fallito', null],
   ['Write-Output (1 +', 'fallito', null],
 ];
