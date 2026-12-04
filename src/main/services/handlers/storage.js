@@ -109,41 +109,7 @@ module.exports = function register(on, ctx) {
     // né aprire un file dialog.
     if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
     try {
-      const { dialog } = require('electron');
-      const fsp = require('node:fs/promises');
-      const DiskStorage = require('../../shim/storage');
-      const { buildExportZip } = require('../exportData');
-
-      const allData = await DiskStorage.get(null);
-      // Le copie delle icone stanno in file loro (#1273): nel backup tornano immagini, e l'importazione ne rifà la copia.
-      const Copie = require('../copieIcone');
-      const conIcone = (voci) => Promise.all(voci.map(async (v) => (
-        v && Copie.eCopia(v.favicon) ? { ...v, favicon: await Copie.comeDato(v.favicon) } : v)));
-      for (const k of [SN_CONST.STORAGE_KEYS.SAVED_PAGES, SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]) {
-        if (Array.isArray(allData[k])) allData[k] = await conIcone(allData[k]);
-      }
-      // L'archivio delle schede ha file suoi: nel backup torna sotto la chiave di sempre.
-      const archivio = await conIcone(await globalThis.SN_ARCHIVED_TABS.list());
-      if (archivio.length) allData[ARCHIVE_KEY] = archivio;
-      const cronologia = await History.list();
-      if (cronologia.length) allData[HISTORY_KEY] = cronologia;
-      const Mie = globalThis.SN_SEGNALAZIONI_MIE;
-      const mie = Mie ? await Mie.elenco() : null;
-      if (mie && mie.length) allData[Mie.CHIAVE_BACKUP] = mie;
-      const filo = await require('../ilFilo').esporta();
-      const zip = buildExportZip(allData, { filo, chiavi: !!msg && msg.chiavi === true });
-
-      const win = winOf(sender);
-      const stamp = new Date().toISOString().slice(0, 10);
-      const defaultPath = `filo-export-${stamp}.zip`;
-      const res = await dialog.showSaveDialog(win || undefined, {
-        title: I18n.t('security_export_title'),
-        defaultPath,
-        filters: [{ name: 'ZIP', extensions: ['zip'] }],
-      });
-      if (res.canceled || !res.filePath) return { ok: false, canceled: true };
-      await fsp.writeFile(res.filePath, zip);
-      return { ok: true, path: res.filePath, bytes: zip.length };
+      return await require('../esportazione').esportaInUnFile({ win: winOf(sender), chiavi: !!msg && msg.chiavi === true });
     } catch (e) {
       console.error('[Filo export] fallito:', e);
       return { ok: false, error: String(e?.message || e) };
