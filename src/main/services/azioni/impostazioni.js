@@ -193,30 +193,20 @@ async function azioneImpostaPreferenza(action, { sender }) {
     partial = r.partial;
     if (await bannerDellaScheda(built.elenco, sender)) return { executed: true, kept: true, output: { etichetta: built.label } };
   }
-  let modello = null;
-  if (built.modelloFunzione) {
-    const CM = require('../costoModelli');
-    const Defaults = require('../defaultsStore');
-    partial = CM.pezzoDelCambio(built, correnti, Defaults.get());
-    // #1602 — la risposta dice cosa è cambiato e chi serve il modello: lo legge il modello della chat dall'esito.
-    const dopo = await modelliInUso();
-    const m = built.modelloFunzione;
-    const catena = (a) => String((dopo.modelli || {})[a] || '');
-    modello = { funzioni: m.nomi || [m.nome], dove: dopo.predefiniti ? 'sopra i Modelli predefiniti' : 'nella tua configurazione' };
-    modello.pending = (m.actions || [m.action]);
-    modello.catena = catena;
-    modello.registro = dopo.registro;
-  }
+  const CM = built.modelloFunzione ? require('../costoModelli') : null;
+  if (CM) partial = CM.pezzoDelCambio(built, correnti, require('../defaultsStore').get());
   await applySettingsUpdate(partial);
-  if (modello) {
+  // #1602 — la risposta dice cosa è cambiato e chi serve il modello adesso: il modello della chat lo legge dall'esito.
+  let modello = null;
+  if (CM) {
+    const m = built.modelloFunzione;
     const dopo = await modelliInUso();
-    const a = modello.pending[0];
-    const catena = String((dopo.modelli || {})[a] || '');
+    const catena = String((dopo.modelli || {})[m.action] || '');
     modello = {
-      funzioni: modello.funzioni,
+      funzioni: m.nomi || [m.nome],
       catena: catena || 'nessuna',
-      servitoDa: require('../costoModelli').chiServe(catena, dopo.registro),
-      dove: modello.dove,
+      servitoDa: CM.chiServe(catena, dopo.registro),
+      dove: dopo.predefiniti ? (m.diSerie ? 'tornato ai Modelli predefiniti' : 'scelto da te sopra i Modelli predefiniti') : 'nella tua configurazione',
     };
   }
   // Il nome leggibile serve alla riga della chat quando il valore era già quello (niente evento).
