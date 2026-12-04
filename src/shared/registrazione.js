@@ -67,10 +67,18 @@
     return { stato: 'ok', secondi };
   }
 
-  // La frase dell'avviso, detta prima che succeda.
-  function fraseDisco(esito) {
+  // Prima di partire non c'è una velocità misurata: si stima dai tetti dei registratori.
+  function byteAlSecondoStimati() {
+    return (BITRATE.schermo + BITRATE.telecamera + 3 * BITRATE.audio) / 8;
+  }
+
+  // La frase dell'avviso, detta prima che succeda. `prima`: la registrazione non è ancora partita.
+  function fraseDisco(esito, { prima = false } = {}) {
     if (!esito || esito.stato === 'ok') return '';
-    if (esito.stato === 'ferma') return 'Il disco è quasi pieno: ho fermato la registrazione e tengo quello che c\'è.';
+    if (esito.stato === 'ferma') {
+      return prima ? 'Il disco è quasi pieno: libera un po\' di spazio e riprova.'
+        : 'Il disco è quasi pieno: ho fermato la registrazione e tengo quello che c\'è.';
+    }
     const min = Math.max(1, Math.round((Number(esito.secondi) || 0) / 60));
     return `Il disco è quasi pieno: fra circa ${min} ${min === 1 ? 'minuto' : 'minuti'} fermo la registrazione e tengo quello che c'è.`;
   }
