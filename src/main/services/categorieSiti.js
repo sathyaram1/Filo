@@ -150,7 +150,8 @@ function conosciuto(host) {
 
 function locale(host) {
   const h = String(host || '').toLowerCase();
-  return !h.includes('.') || /\.(local|lan|home|internal|localhost|test)$/.test(h) && !/\.test$/.test(h) || /^[\d.]+$/.test(h) || h.includes(':');
+  if (!h.includes('.') || h.includes(':') || /^[\d.]+$/.test(h)) return true;
+  return /\.(local|lan|home|internal|localhost)$/.test(h);
 }
 
 // La pagina va giudicata dal modello? Solo con la funzione accesa, una categoria accesa, e un sito che nessun elenco
