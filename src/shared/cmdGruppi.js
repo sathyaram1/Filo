@@ -277,8 +277,8 @@
         const prima = out.trimEnd().slice(-1);
         const dopo = cmd.slice(j);
         const continua = !prima || !dopo || /[|,;{(]/.test(prima) || /^[|)}]/.test(dopo)
-          || (prima === '}' && /^else(?:if)?(?![\w-])/i.test(dopo))
-          || (dopo[0] === '{' && (prima === ')' || /\}\s*else$/i.test(out.trimEnd())));
+          || (prima === '}' && /^(?:else(?:if)?|catch|finally)(?![\w-])/i.test(dopo))
+          || (dopo[0] === '{' && (prima === ')' || /\}\s*(?:else|catch(?:\s*\[[\w.]+\])*|finally)$|(?:^|[\s;])try$/i.test(out.trimEnd())));
         out += continua ? ' ' : '; ';
         k = j - 1;
       } else out += ch;
