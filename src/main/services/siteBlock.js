@@ -83,10 +83,17 @@ function shouldBlockNavigation(targetUrl) {
   // Il nome come lo legge l'utente (münchen.de, non xn--mnchen-3ya.de): va in notifica e in chat.
   res.host = NomiSito.leggibile(host);
 
-  if (!isBlacklistedHost(host)) return res;
-
+  if (enabled && isBlacklistedHost(host)) {
+    res.block = true;
+    res.reason = matchesSuffix(host, userBlacklist) ? 'blacklist' : 'lists';
+    return res;
+  }
+  let cat = null;
+  try { cat = require('./categorieSiti').categoriaDi(host); } catch (_) {}
+  if (!cat) return res;
   res.block = true;
-  res.reason = matchesSuffix(host, userBlacklist) ? 'blacklist' : 'lists';
+  res.reason = 'categoria';
+  res.categoria = cat.testo;
   return res;
 }
 
