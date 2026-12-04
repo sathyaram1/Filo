@@ -4102,7 +4102,7 @@ class TabManager {
       if (!this._catVisitaInAttesa(wc)) this.visite.caricata(wc);
       TrascrizioneYoutube.precarica(wc, wc.getURL());
       // §3.2 — l'estratto per l'archivio e il triage: la stessa lettura del blocco geografico, se è già partita.
-      if (tab.view && tab.view.webContents === wc) this._testoDellaPagina(tab).catch(() => {});
+      if (tab.view && tab.view.webContents === wc) TestoPagina.delCaricamento(tab).catch(() => {});
     });
     wc.on('page-title-updated', (_e, title) => {
       update({ title: title || tab.title });
