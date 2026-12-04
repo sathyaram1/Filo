@@ -80,8 +80,9 @@ function liberiMinimi() {
 function finestreFilo() {
   return electron().BrowserWindow.getAllWindows().filter((w) => w && !w.isDestroyed() && w._filoTabs);
 }
-function avvisaFilo(testo) {
-  const w = (st && st.filo && !st.filo.isDestroyed() ? st.filo : null) || finestreFilo()[0];
+function avvisaFilo(testo, dove = null) {
+  const scelta = dove || (st && st.filo);
+  const w = (scelta && !scelta.isDestroyed() ? scelta : null) || finestreFilo()[0];
   try { if (w) w.webContents.send('shell:toast', { text: testo, opts: { durationSec: 8, key: 'registrazione', tipo: 'registrazione' } }); } catch (_) {}
 }
 function ridiciBarre() {
