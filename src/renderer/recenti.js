@@ -15,7 +15,7 @@
   }
 
   function icona(v) {
-    if (v.icona) {
+    if (typeof v.icona === 'string' && v.icona.startsWith('data:image/')) {
       const img = document.createElement('img');
       img.className = 'icona';
       img.alt = '';
