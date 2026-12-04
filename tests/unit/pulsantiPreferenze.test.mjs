@@ -137,7 +137,7 @@ test('r1: chi aveva scelto i modelli a mano legge una riga sola per loro, e vera
   assert.ok(f.includes('tema: scuro → come il sistema'));
   // Coi predefiniti spenti un modello cambiato resta la sua riga: lì vale davvero.
   const scelti = { ...correnti, models: { ...correnti.models, [C.ACTIONS.EXPLAIN]: 'gemma' } };
-  assert.deepEqual(K.frasi({ cambi: K.cambiImpostazioni(correnti, scelti, (x) => x) }), ['modello per «Spiega la selezione»: deepseek-flash → gemma']);
+  assert.deepEqual(K.frasi({ cambi: K.cambiImpostazioni(correnti, scelti, (x) => x) }), ['modello per «Spiega»: deepseek-flash → gemma']);
 });
 
 test('r2: il ripristino lascia l\'autonomia scelta com\'è, in su e in giù: «annulla» non la rimetterebbe', () => {
