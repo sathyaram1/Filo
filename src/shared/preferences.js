@@ -283,7 +283,7 @@
           const fs = f.f ? [f.f] : f.famiglia.funzioni;
           const corto = (x) => (x.nome.startsWith(`${f.famiglia.nome} — `) ? x.nome.slice(f.famiglia.nome.length + 3) : x.nome);
           const nome = f.f ? f.f.nome : `${f.famiglia.nome}: ${fs.map(corto).join(', ')}`;
-          const base = { action: fs[0].action, actions: fs.map((x) => x.action), nomi: fs.map((x) => x.nome), nome };
+          const base = { action: fs[0].action, actions: fs.map((x) => x.action), nome };
           if (DI_SERIE.test(pianoChiave(resto).replace(/^quell[oa]\s+/, '')) || VOCE_AUTOMATICA.test(pianoChiave(resto))) {
             return { ...base, refs: [], diSerie: true };
           }
