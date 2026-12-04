@@ -435,6 +435,7 @@
     window.SN_PAGE_BOOTSTRAP.applyTheme(settings.theme);
 
     $('useDefaultModels').checked = settings.useDefaultModels !== false;
+    modelliSceltiOra = settings.modelliScelti || {};
     $('openWeightsOnly').checked = settings.openWeightsOnly === true;
     $('ownKeyAllProviders').checked = settings.ownKeyAllProviders === true;
     mostraChiavePropria(settings);
