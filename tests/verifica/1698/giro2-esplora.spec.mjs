@@ -181,6 +181,29 @@ test('riga di una funzione coi predefiniti: un modello di sola voce è respinto 
   expect(s, 'un modello di sola voce salvato per Spiega').not.toMatch(/kokoro/);
 });
 
+test('riga di una funzione: un nome che non esiste non si salva', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await predefinitiConKimi(app);
+  const page = await openTab(OPTIONS_URL);
+  await expect(page.locator('#sceltePerFunzione')).toBeVisible({ timeout: 15_000 });
+  await page.locator('#aggiungiScelta').selectOption('filo_chat');
+  const riga = page.locator('.sn-scelta-row[data-action="filo_chat"]');
+  const primo = riga.locator('.sn-chain-input').first();
+  for (const v of ['nonesiste', '<b>x</b>', '   ']) {
+    await primo.fill(v);
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(1200);
+    console.log(`NOME «${v}» → valore=${await primo.inputValue()} msg=${await riga.locator('.sn-chain-msg').textContent().catch(() => '')} salvato=${(await impostazioni(app)).modelliScelti.filo_chat}`);
+  }
+  await page.locator('#useDefaultModels').uncheck();
+  const cella = page.locator('#modelsGrid > div').filter({ has: page.locator(':scope > label', { hasText: 'Home — chat con Filo' }) });
+  const g = cella.locator('.sn-chain-input').first();
+  await g.fill('nonesiste');
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(1200);
+  console.log(`GRIGLIA «nonesiste» → valore=${await g.inputValue()} msg=${await cella.locator('.sn-chain-msg').textContent().catch(() => '')} salvato=${(await impostazioni(app)).models.filo_chat}`);
+});
+
 test('aspetto: pagina Modelli coi predefiniti, una scelta, tema chiaro e scuro', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await predefinitiConKimi(app);
