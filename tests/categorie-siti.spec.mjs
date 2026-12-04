@@ -319,7 +319,7 @@ test('#985: di una pagina delicata al modello va solo l\'indirizzo', async ({ ap
   test.setTimeout(60_000);
   await categorie(app, shell, VIOLENZA);
   await modelloPagine(app, [], 0);
-  await app.evaluate(() => globalThis.SN_DELICATE.segnaCampi('http://tracker.test/'));
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { pagineDelicate: { siti: ['tracker.test'] } } } }));
   await apri(app, shell, rete.pagina('tracker.test', '/conto', '<title>Il mio conto</title><h1>SALDO SEGRETO</h1>'));
   await expect.poll(() => app.evaluate(() => globalThis.__catChiamate.length), { timeout: 8000 }).toBe(1);
   const [chiamata] = await app.evaluate(() => globalThis.__catChiamate);
