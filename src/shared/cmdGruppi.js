@@ -1,4 +1,5 @@
-// Parte di cmdClassify.js (#2493): gruppi, sottoespressioni e `if` di PowerShell (#516), le letture di ogni shell, la riga piatta.
+// Parte di cmdClassify.js (#2493): gruppi, sottoespressioni e `if` di PowerShell (#516), variabili, cicli e righe (#1314),
+// le letture di ogni shell, la riga piatta.
 // Non pubblica niente per conto suo: si registra su SN_CMD_PARTI, e la compone cmdClassify.js, dove stanno le regole.
 // Si carica dopo le altre parti e prima di cmdClassify.js: da loro prende al caricamento.
 (function (global) {
