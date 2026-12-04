@@ -102,7 +102,7 @@
     },
     MOSTRA_SCHEDA: {
       via: ['scheda', 'mostra'],
-      description: 'porta l\'utente su una scheda aperta (verso: dopo, prima, o recente = l\'ultima usata), senza ricaricarla.',
+      description: 'porta l\'utente su una scheda aperta (verso: dopo, prima o recente), senza ricaricarla.',
       properties: { scheda: I(), verso: S({ enum: ['dopo', 'prima', 'recente'] }) }, required: [],
     },
     SALVA_PER_DOPO: {
