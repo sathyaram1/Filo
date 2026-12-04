@@ -753,6 +753,7 @@ async function searchArchivedTabs(query, { topK = 40 } = {}) {
   let emb = null;
   try { emb = await embedTexts([q], settings); } catch (_) { emb = null; }
   if (!emb || !emb.vectors[0] || !emb.vectors[0].length) return { ok: true, results: null, noEmbed: true };
+  Indice.modelloRisponde(emb.model);
   const qv = quantizeEmbedding(emb.vectors[0]);
   // Si confrontano solo i vettori fatti dal modello in uso: vettori di modelli diversi non sono confrontabili.
   const usabile = (it) => conVettoreDi(it, emb.model);
