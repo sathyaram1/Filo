@@ -186,7 +186,7 @@
     },
     DIMENTICA_SITO: {
       via: ['scheda', 'dimentica_sito'],
-      description: 'con la privacy massima dei cookie, Filo dimentica subito il sito della scheda davanti (cookie e dati, la pagina si ricarica). Non per i siti dove l\'accesso resta.',
+      description: 'privacy massima: dimentica ora il sito davanti.',
       properties: {}, required: [],
     },
     PROXY_TAB: {
