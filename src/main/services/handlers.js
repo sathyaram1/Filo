@@ -103,6 +103,7 @@ async function eseguiAzioneFilo(action, {
     delete action._invariato;
     // Il costo del modello scelto per una funzione (#819): lo scrive solo il main, qui sotto.
     delete action._costoModello;
+    delete action._catenaModello;
     // Mai dal modello né da una conferma: lo scrive solo un turno dell'intervista di benvenuto (#592.2).
     delete action._accoglienza;
     try {
