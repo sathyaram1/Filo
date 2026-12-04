@@ -85,7 +85,7 @@ test('un percorso non può scrivere la marcatura di chiusura né andare a capo',
 
 test('il prompt dichiara i percorsi contenuto esterno e li cita nel promemoria', () => {
   const knownPaths = Safety.formatKnownPathsForPrompt([PERCORSO_OK]);
-  const prompt = PROMPTS.help({
+  const prompt = aiuto({
     url: 'https://esempio.it/account', title: 'Account', outline: '- bottone', knownPaths,
   });
 
