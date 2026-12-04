@@ -1,4 +1,5 @@
-// Verifica #1698, giro 2: prove esplorative (si rinominano o si cancellano a critica scritta).
+// Verifica #1698, giro 2: porte del giro 1 ri-provate e chiuse (stesso modello a parole, prezzi per «più economico»,
+// Mazzi in pausa a parole), più qualche caso di contorno della scelta per funzione.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { clickConfirm, confirmText, scrollConfirmToEnd } from '../../helpers/confirm.mjs';
 import { livelloAutonomia } from '../../helpers/autonomia.mjs';
