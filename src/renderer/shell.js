@@ -3104,11 +3104,18 @@
       }
       const voce = { pagina, url: info.url, carta: null, ultimo: ora, chiusa: false };
       popupAvvisati.set(tabId, voce);
-      voce.carta = NOTIFS.show(testo, {
-        durationSec: 8,
-        tipo: 'popup_bloccato',
-        actions: [{ label: 'Apri', onClick: () => { try { api.tabs.openBlockedPopup(voce.url, false, tabId); } catch (_) {} } }],
-      });
+      const apri = () => { try { api.tabs.openBlockedPopup(voce.url, false, tabId); } catch (_) {} };
+      const actions = [{ label: 'Apri', onClick: apri }];
+      // #1276.2 — un sito che apre finestre legittime le apre da solo anche dopo: l'avviso non torna.
+      if (!info.app && /^https?:/i.test(pagina)) {
+        actions.push({
+          label: 'Consenti sempre su questo sito',
+          onClick: () => {
+            Promise.resolve(api.message({ type: 'eccezione_sito', chi: 'popup', dentro: true, tabId })).catch(() => {}).then(apri);
+          },
+        });
+      }
+      voce.carta = NOTIFS.show(testo, { durationSec: 8, tipo: 'popup_bloccato', actions });
       const x = voce.carta && voce.carta.querySelector('.shell-notif-close');
       if (x) x.addEventListener('click', () => { voce.chiusa = true; });
     });
