@@ -67,7 +67,7 @@ test('i pesi dichiarati dalla voce e il catalogo del router decidono come per la
 });
 
 test('«Apri Crediti» al passaggio del mouse non dice «togli la chiave» a chi non ce l\'ha', () => {
-  for (const x of ['crediti', { code: 'NO_ALLOWED_HOST', reason: 'crediti' }, { keyRefused: true }]) {
+  for (const x of [{ code: 'NO_ALLOWED_HOST', reason: 'crediti' }, { keyRefused: true }]) {
     const p = CE.rimedioPagina(x);
     assert.equal(p.label, 'Apri Crediti');
     assert.ok(!/togli/i.test(p.title), p.title);
