@@ -3179,6 +3179,21 @@ class TabManager {
     tab._passoStoria = false;
   }
 
+  // Il documento appena arrivato viene dalla cronologia (#826.1)? Lo dicono Filo (Indietro, Avanti, l'elenco, la vista
+  // rinata su una voce) o la misura: un passo chiesto dalla pagina lascia voci davanti, o salta oltre la voce dopo.
+  // Va chiesto prima di `_misuraStoria`, che azzera il passo.
+  _arrivoDallaStoria(tab, wc) {
+    if (tab._arrivoStorico && tab._arrivoStorico === wc) { tab._arrivoStorico = null; return true; }
+    if (tab._passoStoria && tab.view && tab.view.webContents === wc) return true;
+    let n = 0;
+    let a = 0;
+    try { n = wc.navigationHistory.length(); a = wc.navigationHistory.getActiveIndex(); } catch (_) { return false; }
+    if (a < n - 1) return true;
+    const prima = tab._misuraStoria && tab._misuraStoria.wc === wc ? tab._misuraStoria : null;
+    // Una pagina nuova taglia il davanti e si mette dopo la voce di prima: con una sola voce davanti non si distingue.
+    return !!prima && n === prima.n && (a > prima.a + 1 || (a === prima.a + 1 && prima.n !== prima.a + 2));
+  }
+
   goForward(id) {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return;
