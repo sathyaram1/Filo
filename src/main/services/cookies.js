@@ -467,7 +467,7 @@ async function portaNelJarDiGoogle(partition) {
   let lista = [];
   try { lista = await session.fromPartition(partition).cookies.get({}); } catch (_) { return; }
   if (!lista.length) return;
-  const dest = ensureSiteSession('persist:' + baseDelSito(Google.SITO_GOOGLE), { gpc: _cached.mode !== MODES.MANUAL });
+  const dest = ensureSiteSession('persist:' + baseDelSito(Google.SITO_GOOGLE));
   let presenti = [];
   try { presenti = await dest.cookies.get({}); } catch (_) {}
   const chiavi = new Set(presenti.map((c) => `${c.domain}|${c.path}|${c.name}`));
