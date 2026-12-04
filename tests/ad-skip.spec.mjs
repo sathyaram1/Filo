@@ -392,6 +392,8 @@ test('il «Salta» premuto da Filo nel lettore incorporato non manda a schermo i
   await page.waitForTimeout(5500);
   await frame.evaluate(() => window.__mostra());
   await expect.poll(() => frame.evaluate(() => window.__saltata), { timeout: 6_000 }).toBe(true);
+  await page.waitForTimeout(3000);
+  console.log('DEBUG', JSON.stringify(await page.evaluate(() => [window.__msg, window.__fs, !!document.fullscreenElement, navigator.userActivation.isActive, navigator.userActivation.hasBeenActive])));
   await expect.poll(() => page.evaluate(() => window.__fs), { timeout: 5_000 }).toEqual(['no']);
   expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false);
   await page.waitForTimeout(2000);
