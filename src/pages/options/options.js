@@ -1218,8 +1218,19 @@
     // Le misure prese con un altro ordinamento non parlano più di come chiamerebbero le righe.
     $('ordineHost').addEventListener('change', rinfrescaMisure);
     $('loadModels').addEventListener('click', () => { loadModelsFromProvider(); caricaStime({ forza: true }); });
-    $('costWarnRatio').addEventListener('input', () => ModelChain.aggiornaCosti(modelChains || {}));
+    $('costWarnRatio').addEventListener('input', () => { ModelChain.aggiornaCosti(modelChains || {}); ModelChain.aggiornaCosti(sceltaChains); });
     $('monthlyLimit').addEventListener('input', spiegaLimite);
+    $('aggiungiScelta').addEventListener('change', (e) => {
+      // Scegliere la funzione non è ancora un cambio: si salva quando il modello della riga diventa un altro.
+      e.stopPropagation();
+      const action = e.target.value;
+      if (!action) return;
+      inAttesa.add(action);
+      const chain = aggiungiRigaScelta(action, catenaPredefinita(action));
+      riempiAggiungi();
+      const inp = chain.el.querySelector('.sn-chain-input');
+      if (inp) { inp.focus(); inp.select(); }
+    });
     $('testOpenrouter').addEventListener('click', () => testProvider('openrouter', $('testOpenrouterStatus'), $('testOpenrouter')));
     $('addModelRow').addEventListener('click', () => {
       $('modelRegistryList').appendChild(makeModelRow('', {}));
