@@ -47,7 +47,8 @@ async function modelloCheRegistra(app) {
     };
   });
 }
-const testiAlModello = (app) => app.evaluate(() => (globalThis.__testiAlModello || []).join('\n'));
+// Le altre chiamate che partono intanto (la home che si prepara) raccontano le schede aperte: non contano.
+const testiAlModello = (app) => app.evaluate(() => (globalThis.__testiAlModello || []).filter((t) => !t.includes('FILO STATE')).join('\n'));
 
 // La scorciatoia com'è impostata, premuta sulla scheda come la tastiera.
 async function premiScorciatoia(app, comando) {
