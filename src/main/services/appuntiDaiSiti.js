@@ -13,7 +13,7 @@ const SCRITTURA_DOPO_IL_GESTO_MS = 60000;
 
 /** Chi chiede sta nella scheda in vista della sua finestra (o in una finestra aperta da un sito, se si vede)? */
 function mittenteInVista(sender) {
-  const win = sender && sender.win;
+  const win = sender && (sender.finestrella || sender.win);
   try {
     if (!win || (win.isDestroyed && win.isDestroyed())) return false;
     if (win._filoTabs) return Boolean(sender.tab && win._filoTabs.inVista(sender.tab.id));
