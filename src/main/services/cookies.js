@@ -384,7 +384,7 @@ function daButtare(partition) {
 function armaUscita(partition) {
   if (!daButtare(partition)) return;
   clearTimeout(uscite.get(partition));
-  const t = setTimeout(() => { uscite.delete(partition); controllaUscita(partition); }, margineUscita);
+  const t = setTimeout(() => { uscite.delete(partition); controllaUscita(partition); }, margineUscita());
   uscite.set(partition, t);
 }
 
