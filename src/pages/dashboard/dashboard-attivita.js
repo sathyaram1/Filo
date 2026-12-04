@@ -2219,6 +2219,7 @@
     // Quando sono state chiuse (#825.5): la finestra la legge il main, qui viaggia com'è arrivata.
     const periodo = ['periodo', 'da', 'a'].some((k) => typeof a[k] === 'string' && a[k].trim())
       ? { periodo: a.periodo, da: a.da, a: a.a } : null;
+    const tuttoArchivio = tutto && !periodo;
     const query = tutto ? '' : String(a.query || a.testo || '').trim();
     const panel = document.createElement('div');
     panel.className = 'dash-delete-panel';
