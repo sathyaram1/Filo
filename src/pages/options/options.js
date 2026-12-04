@@ -557,8 +557,26 @@
     // l'avviso «modello inesistente» apparirebbe su TUTTI i segmenti.
     renderModelRegistry(settings.modelRegistry || {});
 
+    disegnaGriglia(settings.models || {});
+    renderScelte(ultimeScelte);
+
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.GET_COSTS });
+      const eur = r?.monthly?.totalEur || 0;
+      $('spentBox').textContent = `€${eur.toFixed(4)}`;
+    } catch (_) {}
+
+    // Il valore corrente compare subito; i cataloghi completi arrivano in background.
+    seedDatalistsFromRegistry(settings.modelRegistry || {});
+    ensureProviderModels('openrouter');
+
+    // Con la config condivisa l'effetto lo ricalcola loadDefaultModels quando il main risponde.
+    renderOpenWeightsImpact();
+  }
+
+  function disegnaGriglia(models) {
     modelChains = ModelChain.renderGrid($('modelsGrid'), {
-      models: settings.models || {},
+      models: models || {},
       // Mentre si scrive in un segmento basta l'`input` che sale alla pagina; una scelta dalla tendina, un segmento
       // aggiunto o tolto e un valore confermato o respinto partono subito.
       onChange: (scrivendo) => { if (!scrivendo) { caselle.cambiato('pagina'); caselle.subito(true); } },
