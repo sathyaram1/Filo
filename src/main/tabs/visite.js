@@ -59,7 +59,7 @@ class VisiteSchede {
       if (!registrabile(url)) return;
       this.ultime.set(wc, url);
       const v = this.inAttesa.get(wc);
-      if (v) v.url = url;
+      if (v) { v.url = url; this.annota(v); }
       return;
     }
     const freno = this.freno(wc, gesto, inPagina, chiave);
