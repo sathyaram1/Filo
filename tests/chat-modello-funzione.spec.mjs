@@ -162,7 +162,9 @@ test('coi Modelli predefiniti: la scelta va sopra di loro, Opzioni la mostra, «
   ]);
   await scrivi(chat, 'per la dettatura usa nemotron');
   const { testo } = await conferma(chat);
-  expect(testo).toMatch(/Adesso:\s*whisper, ripiego nemotron-asr \(dai Modelli predefiniti\)/);
+  // Il modello di adesso lo dice il confronto dei costi; «Adesso» non lo ripete.
+  expect(testo).toMatch(/quello che usa adesso \(«whisper»\)/);
+  expect(testo).not.toMatch(/Adesso:/);
   await expect.poll(async () => ((await impostazioni(app)).modelliScelti || {})[A.TRANSCRIBE_AUDIO], { timeout: 8_000 }).toBe('nemotron-asr');
   await expect.poll(() => visto(app), { timeout: 10_000 }).toMatch(/Ora usa nemotron-asr \(scelto da te sopra i Modelli predefiniti\): \S+ servito da host indipendenti ammessi da Filo/);
 
