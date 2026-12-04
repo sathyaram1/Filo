@@ -678,5 +678,8 @@ module.exports = {
   accessoOsservato: (sito) => { segnaAccesso(sito); return scrittura; },
   giroDiPulizia,
   allUscita,
+  // Le prove aspettano la ripresa dell'elenco (avvio) e il suo salvataggio.
+  ripreso: () => ripreso || Promise.resolve(),
+  salvato: () => salvando || Promise.resolve(),
   margineTest,
 };
