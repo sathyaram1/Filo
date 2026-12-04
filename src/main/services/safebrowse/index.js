@@ -391,13 +391,9 @@ function analyze(url, ctx = {}, onUpdate) {
     const next = engine.evaluate(url, ctx, known());
     if (verdictChanged(last, next)) { last = next; try { onUpdate(next); } catch (_) {} }
   };
-  let ageTask = null;
-  const ageNeeded = worthDeepening && need.ageDays === undefined && !ageUnknowable(norm, url);
-  if (ageNeeded && !providers.rdap) contaSpento('rdap', reg, ctx);
-  if (ageNeeded && !providers.ct && !need.cert) contaSpento('ct', reg, ctx);
-  if (ageNeeded && (providers.rdap || providers.ct)) {
-    const ctOk = !need.cert;
-    ageTask = once('age:' + reg, () => { partiti++; return lookupAge(reg, norm, ctOk, ctx); }).then(notify);
+  let ageTask = worthDeepening ? chiediEta(norm, url, ctx, () => { partiti++; }) : null;
+  if (ageTask) {
+    ageTask = ageTask.then(notify);
     tasks.push(ageTask);
   }
   // LLM e sandbox solo se c'è un sospetto non conclusivo (mai su pulito/whitelist). Con l'età in arrivo si decide dopo
