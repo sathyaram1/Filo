@@ -249,8 +249,9 @@ async function lascia(page, files, { x = 200, y = 200 } = {}) {
 const fileDalDisco = async (app) => (await gesti(app)).trascinamento?.file_disco || {};
 const SITO = '<!doctype html><html><head><meta charset="utf-8"><title>Sito</title></head>'
   + '<body style="margin:0;height:100vh;font:16px sans-serif"><p>Una pagina che i file non li vuole.</p></body></html>';
-const allegatiAiuto = (app, page) => nelMondoDiFilo(app, page, () => (globalThis.__filoSidebarTest?.allegati?.() || []).length);
-const puntoNellAiuto = (app, page, sel) => nelMondoDiFilo(app, page, (s) => {
+// Su un sito l'Aiuto sta nello strato sopra la scheda: i rilasci sulla sua casella e sul pannello arrivano lì.
+const allegatiAiuto = (app, page) => neiRiquadri(app, page, () => (globalThis.__filoSidebarTest?.allegati?.() || []).length);
+const puntoNellAiuto = (app, page, sel) => neiRiquadri(app, page, (s) => {
   const b = document.querySelector(s).getBoundingClientRect();
   return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) };
 }, sel);
