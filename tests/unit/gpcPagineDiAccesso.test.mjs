@@ -76,7 +76,8 @@ test('il frame che chiede conta solo per le risorse, non per le navigazioni', ()
 });
 
 test('i client hints valgono per ogni sessione, incognito e proxy comprese', () => {
-  const main = readFileSync(join(ROOT, 'src', 'main', 'main.js'), 'utf8');
-  assert.match(main, /app\.on\('session-created',[^\n]*ensureHeaderHook\(ses\)/,
-    'una sessione nata fuori da cookies.js (incognito, proxy) partirebbe senza client hints');
+  const cookies = readFileSync(join(ROOT, 'src', 'main', 'services', 'cookies.js'), 'utf8');
+  const proteggi = cookies.slice(cookies.indexOf('function proteggi'), cookies.indexOf("Sessioni.allaNascita('cookie'"));
+  assert.match(proteggi, /applyGpc\(ses, /, 'una sessione nata fuori da cookies.js (incognito, proxy) partirebbe senza client hints');
+  assert.match(cookies, /Sessioni\.allaNascita\('cookie', proteggi\)/);
 });
