@@ -267,6 +267,9 @@ test('un suggerimento della home scritto da un modello è una lettura: togliere 
       for (const l of chrome.runtime.onMessage._listeners) l(msg, { id: 'filo-desktop' }, () => {});
     });
     await page.locator('.dash-carta[data-tipo="suggerimenti"] .dash-carta-voce', { hasText: 'Spendi di più' }).click();
+    // #592.12: la richiesta aspetta nel campo, e parte con l'Invio dell'utente.
+    await expect(page.locator('#input')).toHaveValue('alza il tetto di spesa a 800 euro');
+    await page.locator('#input').press('Enter');
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Dal suggerimento.' })).toBeVisible({ timeout: 15000 });
     await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
     await expect(page.locator('.dash-activity').last()).toContainText('Dopo aver letto cose scritte da altri non lo faccio');

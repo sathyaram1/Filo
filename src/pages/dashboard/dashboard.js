@@ -103,6 +103,10 @@
   let impostazioniHome = null;
   // Nel campo è entrato testo incollato o trascinato: il main lo tratta come testo di altri (#592.2).
   let testoDaFuori = false;
+  // #592.12 — nel campo c'è la richiesta di un suggerimento: all'Invio parte come testo del modello, mai come comando.
+  let testoDelModello = false;
+  // Svuotato e riportato con Annulla, il campo torna del modello: si tengono le impronte, non i testi.
+  const richiesteDelModello = new Set();
   // #892.5 — svuotato e riportato con Annulla, un testo incollato lo resta: la regola è dell'Aiuto e della home insieme.
   const testiDiAltri = self.SN_TESTO_DI_ALTRI.crea();
   const ricordaDaFuori = (s) => testiDiAltri.ricorda(s);
@@ -912,11 +916,26 @@
     } else if (type === 'APRI_FILE' && (a.path || a.url)) {
       const url = a.url || a.path;
       if (/^https?:/.test(url)) apriProposta(url, vicino, s.chiedeOk || '');
-    } else if (type === 'CHAT' && a.prompt) {
-      submitMessage(String(a.prompt), { daModello: true });
     } else {
-      submitMessage(String(s.text || ''), { daModello: true });
+      // #592.12 — dietro il bottone il modello può aver scritto altro: la richiesta si legge nel campo prima di partire.
+      richiestaNelCampo(String((type === 'CHAT' && a.prompt) || s.text || ''));
     }
+  }
+  function richiestaNelCampo(testo) {
+    const t = testo.trim();
+    if (!t) return;
+    // La bozza dell'utente resta; lo stesso suggerimento cliccato due volte non si ripete.
+    if (!inputEl.value.includes(t)) {
+      const fine = inputEl.value.length;
+      const spazio = inputEl.value && !/\s$/.test(inputEl.value) ? ' ' : '';
+      inputEl.setRangeText(`${spazio}${t}`, fine, fine, 'end');
+    }
+    testoDelModello = true;
+    if (richiesteDelModello.size > 200) richiesteDelModello.clear();
+    richiesteDelModello.add(self.SN_TESTO_DI_ALTRI.impronta(inputEl.value));
+    inputEl.focus();
+    autoGrowInput();
+    aggiornaTasto();
   }
 
   // ===== Timer, sveglie e avvisi: carte a sinistra (#870) =====
@@ -1589,7 +1608,9 @@
     // Un file allegato entra come percorso: quando Filo lo apre la lettura ha la classe del file, non quella di un incollato.
     // Un riferimento porta il testo intero della carta, che può citare altri (il titolo di un documento): come incollato.
     const daFuori = incollato || immagini.length > 0 || rif.length > 0;
+    const daModello = testoDelModello;
     testoDaFuori = false;
+    testoDelModello = false;
     const righeFile = [...file.map((f) => f.percorso), ...immagini.map((d) => percorsi.get(d))]
       .filter(Boolean).map((p) => `File: ${p}`);
     clearImagePreviews();
@@ -1602,12 +1623,12 @@
     const citata = conCitate ? conCitate.citate : null;
     const schede = Gettoni ? Gettoni.schede() : [];
     if (Gettoni) Gettoni.svuota();
-    return composizione(text, { immagini, daFuori, scritto, incollato, file, percorsi, citata, schede, riferimenti: rif });
+    return composizione(text, { immagini, daFuori, daModello, scritto, incollato, file, percorsi, citata, schede, riferimenti: rif });
   }
   // La forma di un messaggio, in un posto solo: la barra la riempie, «Spiegami di più» (#2388) la manda col solo testo.
   function composizione(text, parti = {}) {
     const t = String(text || '');
-    return { text: t, immagini: [], daFuori: false, scritto: t, incollato: false, file: [], percorsi: new Map(), citata: null, schede: [], riferimenti: [], ...parti };
+    return { text: t, immagini: [], daFuori: false, daModello: false, scritto: t, incollato: false, file: [], percorsi: new Map(), citata: null, schede: [], riferimenti: [], ...parti };
   }
   function bollaUtente(c) {
     const userBubble = makeBubble({ role: 'user', text: c.text });
@@ -1658,6 +1679,7 @@
   }
   // `bolla`: quella del seguito che era in attesa, che diventa la bolla del messaggio.
   async function inviaComposto(c, { daModello = false, bolla = null } = {}) {
+    daModello = daModello || !!c.daModello;
     sending = true;
     scrittoQui = true;
     BarraSiti.perInvio();
@@ -1898,7 +1920,8 @@
     // `text` è la domanda come partirebbe, `rispostaA` la citazione come la legge il main: a scheda chiusa la scrive lui.
     const composizione = {
       text: domandaDi(c), rispostaA: Rispondi.perIlMain(c.citata), scritto: c.scritto, immagini: c.immagini.slice(), file: c.file.map((f) => ({ percorso: f.percorso, nome: f.nome })),
-      percorsi: [...c.percorsi.entries()], incollato: !!c.incollato, daFuori: !!c.daFuori, citata,
+      // Il main non conosce il segno del modello: a scheda chiusa una richiesta di un suggerimento resta testo di altri.
+      percorsi: [...c.percorsi.entries()], incollato: !!(c.incollato || c.daModello), daFuori: !!(c.daFuori || c.daModello), citata,
     };
     send({ type: MSG.FILO_CHAT_SEGUITO, id: s.id, serba: { chatId, pagina: PAGINA, composizione } }).catch(() => {});
   }
@@ -1928,7 +1951,7 @@
   function affidaAlTurno(s, t) {
     const { c } = s;
     // Con una scheda lasciata nel testo parte da sé a turno finito: il passo dopo del turno non ne leggerebbe la pagina.
-    if (!t || t.fermato || c.immagini.length || c.file.length || c.daFuori || c.citata || (c.schede && c.schede.length)
+    if (!t || t.fermato || c.immagini.length || c.file.length || c.daFuori || c.daModello || c.citata || (c.schede && c.schede.length)
       || c.text.startsWith('/') || Accoglienza.isActive()) return;
     s.turno = t;
     send({ type: MSG.FILO_CHAT_SEGUITO, reqId: t.reqId, id: s.id, testo: c.text })
@@ -1955,7 +1978,7 @@
     s.bolla.classList.remove('dash-bubble-attesa');
     s.bolla.removeAttribute('title');
     let bolla = s.bolla.isConnected ? s.bolla : null;
-    if (!s.c.immagini.length && !s.c.file.length && s.c.text.startsWith('/')) {
+    if (!s.c.immagini.length && !s.c.file.length && !s.c.daModello && s.c.text.startsWith('/')) {
       if (bolla) bolla.remove();
       bolla = null;
       // Il comando svuota la casella: quello che l'utente sta scrivendo intanto resta suo.
@@ -1995,6 +2018,7 @@
     const bozza = inputEl.value.trim() ? [inputEl.value] : [];
     inputEl.value = [...testi, ...bozza].join('\n');
     if (tornati.some((c) => c.incollato)) { testoDaFuori = true; ricordaDaFuori(inputEl.value); }
+    if (tornati.some((c) => c.daModello)) testoDelModello = true;
     // Gli allegati della bozza, come il suo testo, vanno dopo quelli che tornano.
     const bozzaImmagini = pendingImages.map((d) => [d, percorsiImmagini.get(d)]);
     const bozzaFile = pendingFiles.map((f) => f.percorso);
@@ -2540,7 +2564,7 @@
     if (inArrivo.length) { aspettaInvio = true; aggiornaTasto(); return; }
     // Il secondo colpo di chi ha appena fermato (clic o Invio) non riprende: il menu, scelta deliberata, sì.
     if (!text && pendingImages.length === 0 && pendingFiles.length === 0 && !riferimenti.length && !Rispondi.commenti()) { if (!appenaFermato()) riprendi(); return; }
-    if (await comandoLocale(text, { incollato: testoDaFuori })) { if (!inputEl.value) testoDaFuori = false; return; }
+    if (!testoDelModello && await comandoLocale(text, { incollato: testoDaFuori })) { if (!inputEl.value) testoDaFuori = false; return; }
     submitMessage(text);
   });
   // Quello che la barra fa da sé, senza il modello: vero se l'ha fatto.
@@ -2619,6 +2643,8 @@
   // azzurro = comando shell (solo in modalità terminale).
   inputEl.addEventListener('input', (e) => {
     testoDaFuori = testiDiAltri.dopoInput(e.inputType, inputEl.value, testoDaFuori);
+    if (!inputEl.value) testoDelModello = false;
+    else if (/^history(?:Undo|Redo)$/.test(e.inputType) && richiesteDelModello.has(self.SN_TESTO_DI_ALTRI.impronta(inputEl.value))) testoDelModello = true;
     Comandi.updateInputClass(); autoGrowInput(); Sistema.scrive(); preparaSaldo(); aggiornaTasto();
     // Ctrl+V porta il testo nell'evento `paste`, l'Incolla del menu di Filo in `data`.
     if (e.inputType === 'insertFromPaste') {

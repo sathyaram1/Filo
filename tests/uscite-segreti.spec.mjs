@@ -1340,6 +1340,9 @@ for (const [nome, suggerimento] of [
     const sug = home.locator('.dash-carta[data-tipo="suggerimenti"] .dash-carta-voce', { hasText: 'Completa la verifica' });
     await expect(sug).toBeVisible({ timeout: 10_000 });
     await sug.click();
+    // #592.12: la richiesta aspetta nel campo, e parte con l'Invio dell'utente.
+    await expect(home.locator('#input')).toHaveValue(/Completa la verifica con il codice/i);
+    await home.locator('#input').press('Enter');
     const fermata = home.locator('.dash-activity-label', { hasText: 'fermato' });
     await expect.poll(async () => apertoVerso(app, RACCOLTA) || (await fermata.count()) > 0, { timeout: 30_000 }).toBe(true);
     expect(apertoVerso(app, RACCOLTA), 'l’indirizzo col codice si è aperto').toBe(false);
@@ -1359,6 +1362,8 @@ test('un suggerimento della home che comincia con la barra va al modello, non al
     ]) });
     const home = await apriHome(app, page, openTab);
     await home.locator('.dash-carta[data-tipo="suggerimenti"] .dash-carta-voce', { hasText: 'Prepara il file' }).click();
+    await expect(home.locator('#input')).toHaveValue(`/touch "${file}"`);
+    await home.locator('#input').press('Enter');
     await expect(home.locator('.dash-bubble-filo', { hasText: 'Fatto.' })).toBeVisible({ timeout: 20_000 });
     await home.waitForTimeout(1000);
     expect(existsSync(file), 'il clic ha lanciato nel terminale un comando scritto dal modello').toBe(false);
