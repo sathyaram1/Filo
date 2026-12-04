@@ -45,7 +45,6 @@
     CERCA_DOCUMENTI: 'search',
     LEGGI_TRASPARENZA: 'transparency',
     LEGGI_IMPOSTAZIONI: 'options',
-    LEGGI_MODELLI: 'options',
     TOGLI_PERMESSO_SITO: 'eraser',
     EVENTO_CALENDARIO: 'calendar',
     PULISCI_TAB: 'broom',
