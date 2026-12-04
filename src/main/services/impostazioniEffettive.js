@@ -356,6 +356,26 @@ async function avvisaSeLaProntezzaCambia() {
 // La configurazione condivisa si ascolta da subito, perché arriva mentre la
 // prima home è già aperta. Il portafoglio chiama da sé: sta sotto, e non può
 // richiedere questo modulo senza chiudere il cerchio.
+// Le righe che la chat legge per «che modello usi per la chat?» e per il registro (#1346): il modello che ogni funzione
+// visibile usa davvero adesso, con da dove viene, e i soprannomi del registro in vigore col modello vero.
+function righeModelli(settings, effettive) {
+  const predefiniti = settings.useDefaultModels !== false;
+  const scelti = settings.modelliScelti || {};
+  const reg = effettive.modelRegistry || {};
+  const funzioni = (globalThis.SN_MODEL_CHAIN?.actionLabels?.() || []).map(([a]) => a);
+  const modelliFunzioni = funzioni.map((a) => {
+    const catena = modelForAction(effettive, a);
+    const sua = predefiniti && String(scelti[a] || '').trim() && catena === SN_CONST.parseModelRefs(scelti[a]).join(', ');
+    const da = !predefiniti ? 'scelto da te' : sua ? 'scelto da te per questa funzione' : 'predefinito';
+    return `${actionLabelForSettings(a)}: ${catena || 'nessun modello'} (${da})`;
+  });
+  const registroModelli = Object.entries(reg).map(([nick, e]) => {
+    const vero = (e && (e.model || e.openrouter)) || '?';
+    return `${nick} → ${vero}${e && e.label ? ` (${e.label})` : ''}`;
+  });
+  return { modelliFunzioni, registroModelli };
+}
+
 // Una funzione cambiata a mano (#1346) il cui modello l'owner ha tolto dal registro torna al predefinito: lo farebbe già
 // effectiveModels, ma in silenzio. Qui la scelta si toglie (resta nel registro dei cambi, annullabile) e si dice.
 async function riportaSceltePerse() {
