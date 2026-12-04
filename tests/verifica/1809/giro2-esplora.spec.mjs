@@ -316,6 +316,8 @@ test('E3 fuori incognito: dopo il Continua su Dati in chiaro, il programma parti
   await v.locator('#avanti').click();
   await expect.poll(async () => (await avvisiAperti(app)).length, { timeout: 5000 }).toBe(0);
   await fermo(13000);
+  const fid = await app.evaluate(() => { try { return JSON.stringify(globalThis.SN_SAFEBROWSE.elencoFidati ? globalThis.SN_SAFEBROWSE.elencoFidati() : Object.keys(globalThis.SN_SAFEBROWSE)); } catch (e) { return String(e); } });
+  console.log('ESITO E3', JSON.stringify(await avvisiAperti(app)), fid);
   expect((await avvisiAperti(app)).map((a) => a.title)).toEqual([]);
 });
 
