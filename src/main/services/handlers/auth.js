@@ -328,6 +328,7 @@ module.exports = function register(on, ctx) {
     return accedi(origin, sender);
   });
   on(MSG.AUTH_SIGNIN_LASCIA, soloFilo(() => { auth.lasciaStare(); return { ok: true }; }));
+  on(MSG.AUTH_SIGNIN_TORNA, soloFilo(() => ({ ok: true, riportata: auth.tornaAllaScheda() })));
   async function accedi(origin, sender) {
     try {
       const profile = await auth.signIn();
