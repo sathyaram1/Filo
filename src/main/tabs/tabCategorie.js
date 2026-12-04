@@ -206,7 +206,6 @@ const metodi = {
 
   // Ogni pagina arrivata nella scheda che non è la copertura la congeda, e una pagina nuova non è più quella giudicata.
   _catSeguiNavigazione(tab, wc, url) {
-    (globalThis.__sonda = globalThis.__sonda || []).push(`segui ${url} ${tab._catCopertura}`);
     if (tab._catCopertura && url !== tab._catCopertura) tab._catCopertura = null;
     if (wc && wc._catInAttesa && wc._catInAttesa !== url) wc._catInAttesa = null;
   },
