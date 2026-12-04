@@ -2129,7 +2129,10 @@
     }
     try {
       chrome.runtime.onMessage.addListener((msg) => {
-        if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) riallinea(msg.settings);
+        if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) {
+          if (msg.ripristino === true) scartaInSospeso();
+          riallinea(msg.settings);
+        }
         // L'archivio delle interviste cambia anche da fuori: un «dimentica tutto» in chat, un'intervista che avanza.
         if (msg && msg.type === MSG.FILO_ONBOARDING_UPDATED && msg.onboarding) renderOnboardingArchive(msg.onboarding);
       });
