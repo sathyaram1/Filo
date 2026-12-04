@@ -203,7 +203,7 @@ test('#866.1 #825.1 la pagina Sicurezza conta pagine e schede chiuse, e «Svuota
 
     const page = await openTab('filo://security/security.html');
     await expect(page.locator('#sec-cache-btn')).toHaveText('Svuota la cache');
-    await page.screenshot({ path: 'tests/.shots/1810-sicurezza.png', fullPage: true }).catch(() => {});
+    await page.locator('#sec-visite').screenshot({ path: 'tests/.shots/1810-sicurezza.png' }).catch(() => {});
 
     await page.locator('#sec-visite-oggi').click();
     await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('la pagina visitata e la scheda chiusa oggi');
