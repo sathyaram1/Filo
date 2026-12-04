@@ -159,7 +159,7 @@ test('le altre strade per avere un riquadro vuoto appena nato portano alla stess
   test.setTimeout(150_000);
   const p = await apri();
   await p.locator('#nota').fill('appunti da non perdere');
-  for (const [strada, prendi] of Object.entries(STRADE)) {
+  for (const [strada, prendi] of Object.entries(STRADE)) { console.log("STRADA", strada);
     esiti.length = 0;
     await alClic(p, `const w = await ${prendi}; const s = await w.MediaDevices.prototype.getUserMedia.call(navigator.mediaDevices, ${VINCOLI['solo-audio']}); return s.getTracks().length;`);
     await scegliLoSchermo(strada);
