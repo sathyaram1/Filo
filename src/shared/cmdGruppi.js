@@ -490,7 +490,7 @@
 
   function classifica(cmd, c, prof) {
     const trimmed = String(cmd).trim();
-    if (!trimmed || prof > PROF_MAX) return TRE;
+    if (!trimmed || prof > PROF_MAX || (c.misure.n += 1) > MISURE_RIGA_MAX) return TRE;
     const sm = smonta(trimmed, c);
     if (sm === null) return classificaPiatta(trimmed, c);
     // Il testo lasciato fuori non passa dai controlli dei separatori: non ne deve avere, neanche fra virgolette.
