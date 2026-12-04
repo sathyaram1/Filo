@@ -127,7 +127,7 @@ test('un civico o un nome di via da soli non fanno chiedere', () => {
     'https://raccolta.example/r?n=12',
     'https://raccolta.example/r/garibaldi',
     'https://raccolta.example/2012/garibaldi',
-    'https://raccolta.example/r/garibaldi-120',
+    'https://raccolta.example/r/garibaldi?p=312',
   ]) assert.equal(costo(url, { parole: SCRITTE, domanda: DOMANDA }).costo, 1, url);
   // L'indirizzo della domanda di adesso esce senza chiedere anche nell'altro ordine.
   const domanda = 'portami a via Garibaldi 12';
