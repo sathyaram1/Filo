@@ -332,7 +332,7 @@
   // fila di partenza ci sono solo le azioni dell'elemento (#1434).
   const DEFAULT = Object.freeze({
     bar: Object.freeze(['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
-      'translate', 'screenshot', 'share', 'saveForLater', 'qrCode', 'newTab']),
+      'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']),
     secondary: Object.freeze(['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker']),
     ...Object.fromEntries(Object.entries(CONTESTI).flatMap(([ctx, c]) => [
       [zonaFila(ctx), Object.freeze(c.fila.map((a) => `${ctx}:${a}`))],
