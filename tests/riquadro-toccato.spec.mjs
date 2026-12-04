@@ -92,7 +92,7 @@ async function filoNelRiquadro(app, page) {
     .toBe('Approfondimento');
 }
 
-const STRADE = ['contentWindow', 'contentDocument', 'postMessage', 'perIndice', 'scriptDiFilo', 'srcdoc'];
+const STRADE = ['contentWindow', 'contentDocument', 'postMessage', 'perIndice', 'scriptDiFilo', 'srcdoc', 'inUnComponente'];
 for (const [modo, nome] of [['default', 'Automatico'], ['off', 'Off']]) {
   for (const strada of STRADE) {
     test(`protezione ${nome}: riquadro dello stesso sito toccato con ${strada} prima che arrivi, dentro ci sono menu e Alt+E`, async ({ app, openTab }) => {
