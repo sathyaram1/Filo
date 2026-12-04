@@ -824,7 +824,7 @@
         b.addEventListener('click', (e) => {
           e.stopPropagation();
           const cur = art._carta.pastiglie && art._carta.pastiglie[i];
-          if (cur) usaPastiglia(cur);
+          if (cur) { contaUso(art, 'clic'); usaPastiglia(cur); }
         });
         riga.appendChild(b);
       });
