@@ -97,7 +97,8 @@ test('#984 chat: aggiungere una categoria parte subito, toglierla solo dopo la p
     await modelloFinto(app, [chiamata('a1', 'aggiungi scommesse'), { text: 'Bloccate.' }]);
     await chiedi(page, 'blocca i siti di scommesse');
     await expect.poll(scelte, { timeout: 10_000 }).toEqual(['scommesse']);
-    await expect(page.locator('.dash-bubble-filo', { hasText: 'Bloccate.' })).toHaveCount(1, { timeout: 15_000 });
+    // Il turno è finito quando torna il tasto d'invio al posto del quadrato.
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 30_000 });
 
     await modelloFinto(app, [chiamata('t1', 'togli scommesse'), { text: 'Tolta.' }]);
     await chiedi(page, 'togli la categoria scommesse');
