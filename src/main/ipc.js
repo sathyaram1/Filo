@@ -238,6 +238,7 @@ function registerIpcHandlers() {
       adblock: rispostaDiAvvio('adblock-css', event, href, gate),
       cookie: rispostaDiAvvio('cookie-wipe', event, href),
       permessi: rispostaDiAvvio('permessi-stato', event, href),
+      gpc: rispostaDiAvvio('gpc', event, href),
     };
   });
   for (const canale of Object.keys(RISPOSTE_DI_AVVIO)) {
