@@ -93,8 +93,21 @@ voleva.
   Radice chiusa: il preload conta i figli nell'albero dei frame, e a quelli in più fa presentare il riquadro nel suo
   mondo isolato; alla cieca solo quando nessun riquadro visto è ancora in arrivo. Resta fuori un riquadro di una
   radice chiusa dentro un documento che la pagina si è scritta da sé.
+- **Il clic di Filo è un'attivazione per Chromium** (#1278): per cinque secondi il riquadro e i suoi antenati possono
+  chiedere schermo intero, blocco del puntatore e della tastiera, scrittura degli appunti. Finché dopo il clic di Filo
+  non arriva un gesto dell'utente, il main li nega (`SOLO_COL_GESTO`). Electron non risponde alla pagina a cui nega lo
+  schermo intero: la sua promessa resta in sospeso e quel documento non lo riottiene fino al prossimo caricamento. Un
+  potere che non passa dai permessi (il selettore dei file) resta al sito.
+- **Lo stesso segnale dice dove lavora l'utente** (#592.20, #775.3, #1618.1): il gesto vero che il preload riferisce
+  segna il frame delle scorciatoie sulla selezione e dell'Esc, subito a ogni gesto, e tiene sveglio l'orologio
+  dell'attività; la rotella vera lo tiene sveglio senza essere un gesto. Il fuoco spostato da codice e gli eventi
+  fabbricati non contano.
+- **La scheda nata da un clic eredita il gesto** (#737.10): il collegamento cliccato, la scelta dal menu di Filo e il
+  gesto in un riquadro valgono per tutta la catena di navigazioni della scheda nuova (documento vuoto, rinvii, rinvio da
+  script) finché la posta lo spende o passano cinque secondi.
 
 Prove: `tests/unit/gestoNonRegalato.test.mjs` (nessuno script di Filo nelle pagine porta il gesto),
+`tests/gesti-veri-e-finti.spec.mjs` (scorciatoie, Esc, attività, posta dalla scheda nuova),
 `tests/popup-senza-gesto.spec.mjs`, `tests/unit/adSkip.test.mjs`, `tests/ad-skip.spec.mjs` (il «Salta» finto
 di YouTube su un sito qualunque non riceve mai un clic vero; il sito che ospita
 il lettore incorporato non riceve gesti, nemmeno con un suo elemento o un suo
