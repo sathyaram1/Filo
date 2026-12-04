@@ -248,6 +248,9 @@ function osservaRichieste(fn, esito) {
 // sulla lista dei siti bloccati si ferma qui e la scheda finisce su una pagina d'errore.
 let permessoFn = null;
 function permettiRichieste(fn) { permessoFn = typeof fn === 'function' ? fn : null; }
+// Chi decide se il riquadro di una pagina va fermato (riquadriBloccati.js): lo dice e mette il segnaposto.
+let riquadroFermatoFn = null;
+function fermaRiquadri(fn) { riquadroFermatoFn = typeof fn === 'function' ? fn : null; }
 
 // Registra (se manca) l'unico listener onBeforeRequest della sessione. Tracker e
 // ad-blocking restano spenti finché applyTrackerBlocking non accende i filtri.
