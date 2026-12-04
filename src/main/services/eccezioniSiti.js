@@ -63,9 +63,11 @@ async function sitoInElenco(chi, url, dentro) {
 async function nascondiRiquadro(url, selettore, nota) {
   const voce = Riquadri.voce(url, selettore, nota);
   if (!voce) return false;
+  const nuova = Riquadri.leggi(voce);
   await scrivi((sec) => {
     const ora = elenco(sec.riquadriNascosti);
-    return ora.includes(voce) ? null : { riquadriNascosti: ora.concat(voce) };
+    const c'è = ora.some((x) => { const r = Riquadri.leggi(x); return r && r.sito === nuova.sito && r.selettore === nuova.selettore; });
+    return c'è ? null : { riquadriNascosti: ora.concat(voce) };
   });
   return true;
 }
