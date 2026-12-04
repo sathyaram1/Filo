@@ -334,4 +334,4 @@ function fraseCosto(action, refs, registry, ctx, { soloAvvisi = false } = {}) {
   return [...(soloAvvisi ? [] : [cifre]), ...avvisi].join(' ');
 }
 
-module.exports = { contesto, listino, finestra, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, nonPartonoSubito };
+module.exports = { contesto, stimaFunzione, listino, finestra, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, nonPartonoSubito };
