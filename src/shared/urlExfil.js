@@ -586,7 +586,13 @@
     if (nomi.length) {
       const testoFuori = fuori.forme.join(' ').toLowerCase();
       const dettoAdesso = (x) => indirizzoFuori(x, dAlnum, d);
-      for (const x of nomi) if (indirizzoFuori(x, esposto, testoFuori) && !dettoAdesso(x)) return { reason };
+      const visti = new Set();
+      for (const x of nomi) {
+        const k = `${x.nome} ${x.civico}`;
+        if (visti.has(k)) continue;
+        visti.add(k);
+        if (indirizzoFuori(x, esposto, testoFuori) && !dettoAdesso(x)) return { reason };
+      }
     }
     const detti = segretiDetti(testo);
     if (detti.length) {
