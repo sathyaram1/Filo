@@ -917,7 +917,8 @@ const PAROLE_VUOTE_ARCHIVIO = new Set(['pagine', 'pagina', 'schede', 'scheda', '
   'quelle', 'quella', 'quello', 'quelli', 'sulle', 'sugli', 'delle', 'degli', 'dalla', 'dalle', 'nella', 'nelle',
   'riguardano', 'riguarda', 'parlano', 'cancella', 'elimina', 'siti', 'sito', 'svuota', 'intero', 'intera', 'ogni',
   'archiviate', 'archiviati', 'cronologia', 'cancellare', 'eliminare', 'rimuovi', 'rimuovere',
-  'dall', 'dell', 'nell', 'sull', 'chiuse', 'chiusa', 'chiusi', 'aperte', 'visitate', 'viste', 'togli', 'togliere']);
+  'dall', 'dell', 'nell', 'sull', 'chiuse', 'chiusa', 'chiusi', 'aperte', 'visitate', 'viste', 'togli', 'togliere',
+  'altro', 'altra']);
 const senzaAccenti = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 // Una pagina di casa riguarda la richiesta se titolo o indirizzo contengono una sua
