@@ -167,7 +167,8 @@ async function buildMessages(action, payload, { sender = null } = {}) {
     }) };
     const parts = [{ type: 'text', text: PROMPTS.helpPasso({
       url: payload.url, title: payload.title, outline: payload.outline, viewport: payload.viewport,
-      apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, adesso: Date.now(), documento: payload.documento || null, cambi,
+      apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, paginaIgnota: payload.paginaIgnota === true,
+      adesso: Date.now(), documento: payload.documento || null, cambi,
     }) }];
     // «Valuta» (#1449): il testo del campo arriva grezzo, e qui diventa la richiesta (o la coda della domanda) imbustata.
     const campo = payload.esterno && payload.esterno.testoDaValutare;
