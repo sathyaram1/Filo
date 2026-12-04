@@ -165,7 +165,7 @@ const geoBlockMethods = {
     if (!/^https?:\/\//i.test(url)) return;
     if (tab.geoBlock && tab.geoBlock.url === url) return; // già rilevato
     try {
-      this._testoDellaPagina(tab, { nuova }).then((r) => {
+      TestoPagina.delCaricamento(tab, { nuova }).then((r) => {
         if (!r) return;
         const txt = `${r.titolo}\n${r.testo}`;
         const hit = GeoBlock.matchText(txt);
