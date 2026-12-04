@@ -1,6 +1,10 @@
 // Verifica #1727 giro 1: gesti veri e finti (scorciatoie sulla selezione, attività nei riquadri, gesto ereditato).
 
 import { createServer } from 'node:http';
+import { execFileSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as gesti from '../../helpers/gestiVeri.mjs';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { statoDi } from '../../helpers/riquadri.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
