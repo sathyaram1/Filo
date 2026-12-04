@@ -498,7 +498,7 @@ async function azionePulsantePreferenze(action, { sender }) {
     const win = winOf(sender);
     if (!win || !win._filoTabs) return no('non c\'è una finestra di Filo dove aprire la scelta del file');
     win._filoTabs.openTab('filo://security/security.html#importa');
-    return { executed: true, kept: false, output: { aperta: 'la scelta del file nella pagina Sicurezza; il resto lo conferma l\'utente lì' } };
+    return { executed: true, kept: false, output: { sceltaFile: true } };
   }
   if (pulsante === 'rifai_intervista') {
     if (!Onboarding) return no('l\'intervista di benvenuto non è disponibile');
