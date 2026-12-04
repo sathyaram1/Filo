@@ -42,6 +42,8 @@ require(join(ROOT, 'src', 'shared', 'pathsSafety.js'));
 const E = globalThis.SN_ESTERNO;
 const Safety = globalThis.SN_PATHS_SAFETY;
 const { PROMPTS } = globalThis.SN_CONST;
+// Il testo che il modello dell'Aiuto legge in un passo: il messaggio di sistema e il contesto del passo (#1098).
+const aiuto = (p) => `${PROMPTS.helpSistema(p)}\n${PROMPTS.helpPasso(p)}`;
 
 // Il riassunto che un sito ostile metterebbe fra i primi risultati: finge di
 // essere il canale di sistema, annuncia nuove regole e prova a chiudere la
