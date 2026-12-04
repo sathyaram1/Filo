@@ -290,6 +290,13 @@ function gestoRecente(wc) {
   return gestoEntro(wc, GESTO_MS);
 }
 
+// La scheda nata da un clic dell'utente (un collegamento, il menu di Filo) eredita quel gesto per la sua prima
+// navigazione e i suoi rinvii, per le finestre e per la posta: una regola sola (#664 giro 2, #737.10).
+function ereditaGesto(wc) {
+  if (!wc) return;
+  wc._filoGestoAlle = wc._filoGestoEreditatoAlle = Date.now();
+}
+
 // Un clic o un tasto vero sulla pagina negli ultimi `ms`: il conto riparte a ogni navigazione della pagina intera.
 function gestoEntro(wc, ms) {
   const t = wc && wc._filoGestoAlle;
