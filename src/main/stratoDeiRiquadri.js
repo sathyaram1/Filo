@@ -63,7 +63,7 @@ function eventiDi(t) {
   return out;
 }
 
-// Le viste vive, per webContents: chi parla da qui parla come la pagina sotto (src/main/ipc.js, senderInfo).
+// Le viste vive, per webContents: chi parla da qui parla come la pagina sotto (src/main/mittente.js, senderInfo).
 const perVista = new Map();
 
 const msg = () => (globalThis.SN_MSG && globalThis.SN_MSG.MSG) || {};
