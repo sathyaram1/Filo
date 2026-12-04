@@ -36,7 +36,7 @@ let avvisa = (testo, chiave) => {
   try { require('./avvisoFinestra').avvisoNellaFinestra(testo, { chiave: `categorie:${chiave}`, durataSec: 12 }); } catch (_) {}
 };
 let scrivi = (partial) => require('./handlers').applySettingsUpdate(partial);
-let leggi = () => require('./storage').getSettings();
+let leggi = () => globalThis.SN_STORAGE.getSettings();
 let scarica = (url) => require('./adblock').fetchList(url);
 
 const inProva = () => process.env.NODE_ENV === 'test' || !!process.env.FILO_SMOKE;
