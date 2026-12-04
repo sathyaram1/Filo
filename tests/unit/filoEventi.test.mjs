@@ -567,3 +567,19 @@ test('chiusa apposta, una chat lo resta riaprendo il filo; una scheda che se ne 
   await Chats.append('apposta', { role: 'user', text: 'riprendiamo' });
   assert.ok(!(await Chats.get('apposta')).finita, 'l’utente che ci riscrive la riapre');
 });
+
+// #1810 r4 — la cancellazione dice quello che ha toccato: l'indirizzo di una pagina sola, e se le schede chiuse no.
+test('una cancellazione con l’indirizzo copre solo quella pagina, e porta con sé indirizzo e «schede: false»', () => {
+  const E = globalThis.SN_FILO_EVENTI;
+  const ts = '2026-12-04T10:00:00.000Z';
+  const ev = E.crea(E.TIPI.CANCELLAZIONE, { pagine: { da: ts, a: ts, sito: 'youtube.com', url: 'https://www.youtube.com/watch?v=a', schede: false } }, { autore: 'utente', ts: '2026-12-04T11:00:00.000Z', dispositivo: 'd' });
+  assert.ok(E.valido(ev));
+  const st = E.nuovoStato();
+  for (const u of ['https://www.youtube.com/watch?v=a', 'https://www.youtube.com/watch?v=b']) {
+    E.applica(st, E.crea(E.TIPI.NAVIGAZIONE, { url: u, titolo: '' }, { autore: 'utente', ts, dispositivo: 'd' }));
+  }
+  E.applica(st, ev);
+  assert.deepEqual([...st.pagine.values()].map((p) => p.url), ['https://www.youtube.com/watch?v=b']);
+  assert.deepEqual(st.tagli.map((c) => [c.url, c.schede]), [['https://www.youtube.com/watch?v=a', false]]);
+  assert.ok(!E.valido({ ...ev, pagine: { ...ev.pagine, schede: 'no' } }));
+});
