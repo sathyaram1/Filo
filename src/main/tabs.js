@@ -1686,7 +1686,10 @@ class TabManager {
       scroll: letturaNota(tab),
       proxy: tab.proxy && tab.proxy.country ? { country: tab.proxy.country, tier: tab.proxy.tier || null } : null,
       colore: tab.identityColor || null,
-      ...(ultimoSuono(tab) > 0 ? { audioAt: ultimoSuono(tab), titolo: tab.title || '' } : {}),
+      // Titolo e icona: una scheda riaperta dietro, che non si carica finché non la si guarda, si riconosce lo stesso.
+      titolo: tab.title || '',
+      ...(/^data:image\//.test(tab.favicon || '') ? { icona: tab.favicon } : {}),
+      ...(ultimoSuono(tab) > 0 ? { audioAt: ultimoSuono(tab) } : {}),
       ...(tab._gruppoChiusura ? { gruppo: tab._gruppoChiusura } : {}),
     });
   }
