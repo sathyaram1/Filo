@@ -30,7 +30,8 @@ function tipoErrore(err, { reteGiu = null, crediti = null } = {}) {
   return 'fatale';
 }
 
-// Perché si è fermato, per l'avviso: 'crediti', 'modello' (non esiste più), 'limite' (di spesa), 'rifiuto'.
+// Perché si è fermato, per l'avviso: 'crediti', 'modello' (non esiste più), 'limite' (di spesa), 'politica' (nessun
+// fornitore ammesso lo serve), 'rifiuto'.
 function motivoFermo(err, { crediti = null } = {}) {
   if (crediti && crediti(err)) return 'crediti';
   if (err && err.code === 'LIMIT_REACHED') return 'limite';
