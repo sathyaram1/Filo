@@ -1738,9 +1738,11 @@
       const trascorso = ora - t;
       const durata = trascorso >= 0 ? `${PROMPTS.durataTrascorsa(trascorso)} fa ` : '';
       const fraP = ora - tp;
-      const pagina = Number.isFinite(tp) && tp - t >= 60000
-        ? ` La pagina che mostra adesso ci è arrivata dopo, ${fraP >= 0 ? `${PROMPTS.durataTrascorsa(fraP)} fa ` : ''}(${quando(tp)}).`
-        : '';
+      const pagina = paginaIgnota === true
+        ? ' La pagina che mostra adesso ci è tornata dalla cronologia (Indietro o Avanti), e quando ci era arrivata la prima volta Filo non lo sa.'
+        : Number.isFinite(tp) && tp - t >= 60000
+          ? ` La pagina che mostra adesso ci è arrivata dopo, ${fraP >= 0 ? `${PROMPTS.durataTrascorsa(fraP)} fa ` : ''}(${quando(tp)}).`
+          : '';
       return `Questa scheda (lo sa Filo): l'utente l'ha aperta ${durata}(${quando(t)}).${pagina} Adesso è ${quando(ora)}, ora del suo computer.\n`;
     },
 
