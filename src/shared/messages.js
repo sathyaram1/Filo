@@ -121,6 +121,8 @@
     GET_COSTS: 'get_costs',
     // Le stime di costo dei modelli (#819): {} → { ok, contesto } (listino, saldo, tariffa, token medi, predefiniti).
     STIMA_COSTO_MODELLI: 'stima_costo_modelli',
+    // La stima di una funzione col modello che usa adesso: { action } → { ok, stima } (quella di SN_STIMA_COSTO.stima).
+    STIMA_COSTO_FUNZIONE: 'stima_costo_funzione',
     // Crediti (gamification): saldo + consumo aggregato per tipo d'uso, per la
     // pagina Crediti del profilo. NON espone mai il costo in €. Vedi creditStore.
     GET_CREDITS: 'get_credits',
