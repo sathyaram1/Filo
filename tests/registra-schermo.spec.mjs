@@ -202,7 +202,9 @@ test('microfono negato su Windows: registra il resto, lo dice, e la traccia barr
     await registraTreSecondi(app, p, {
       ferma: async () => {
         const mic = p.locator('#tracce-pillola .traccia.manca[data-traccia="microfono"]');
-        await expect(mic).toHaveAttribute('title', /Il sistema non dà il microfono a Filo/);
+        // Il perché intero sta nella riga dell'indicatore nei primi secondi; il fumetto dell'icona dice cosa fare.
+        await expect(p.locator('#avviso')).toContainText('Il sistema non dà il microfono a Filo');
+        await expect(mic).toHaveAttribute('title', 'Concedi il microfono');
         await p.screenshot({ path: join(SHOTS, 'registra-indicatore-scuro.png') });
         await mic.click();
         await expect.poll(() => app.evaluate(() => globalThis.__aperti)).toEqual(['ms-settings:privacy-microphone']);
