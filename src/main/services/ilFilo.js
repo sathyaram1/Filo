@@ -206,7 +206,9 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
   async function migraChatSalvate(chats) {
     const lista = (Array.isArray(chats) ? chats : []).filter((c) => c && c.id && !normale.stato.chat.has(c.id));
     if (!lista.length) return 0;
-    const eventi = E().daChatSalvate(lista, { dispositivo: normale.dispositivo });
+    // Una chat cancellata non rientra da un export vecchio (#866.2).
+    const eventi = E().daChatSalvate(lista, { dispositivo: normale.dispositivo }).filter((ev) => !E().coperto(normale.stato, ev));
+    if (!eventi.length) return 0;
     await scriviInCoda(eventi.map(E().riga).join(''));
     for (const ev of eventi) E().applica(normale.stato, ev);
     return lista.length;
