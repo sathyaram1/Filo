@@ -201,7 +201,7 @@ test('#576.2: «Nascondi questo riquadro» lo nasconde e lo ricorda per il sito;
   const su = rete.pagina('sito.test', '/r', corpo);
   const altrove = rete.pagina('articolo.test', '/r', corpo);
   await apri(app, shell, su);
-  const tab = paginaSu(app, su);
+  const tab = await paginaSu(app, su);
   await tab.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   await tab.locator('#promo').click({ button: 'right' });
   await menuDi(tab).scegli('Nascondi questo riquadro');
