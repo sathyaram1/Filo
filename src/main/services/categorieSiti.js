@@ -378,7 +378,7 @@ const perProve = {
     liste.clear();
     for (const [k, v] of Object.entries(mappa || {})) liste.set(k, { domini: new Set(v.map((d) => String(d).toLowerCase())), aggiornata: Date.now() });
   },
-  svuota() { verdetti.clear(); inVolo.clear(); ultimoAvviso = new Map(); },
+  svuota() { verdetti.clear(); inVolo.clear(); ultimoAvviso = new Map(); fermoFino = 0; },
   usaScrittura(fnScrivi, fnLeggi) { if (fnScrivi) scrivi = fnScrivi; if (fnLeggi) leggi = fnLeggi; },
   usaAvviso(fn) { if (fn) avvisa = fn; },
   usaScaricamento(fn) { if (fn) scarica = fn; },
