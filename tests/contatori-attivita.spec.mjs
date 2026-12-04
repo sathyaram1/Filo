@@ -593,7 +593,7 @@ test('le home di una sessione riaperta rimaste dietro si contano quando la perso
   test.setTimeout(120_000);
   const userData = cartellaTemporanea('filo-contatori-home-');
   writeFileSync(join(userData, 'storage.json'), JSON.stringify({
-    sn_open_tabs: { tabs: ['filo://newtab/', 'filo://newtab/', 'filo://newtab/'], activeIndex: 0 },
+    sn_open_tabs: { tabs: ['filo://newtab/?s=1', 'filo://newtab/?s=2', 'filo://newtab/?s=3'], activeIndex: 0 },
   }));
   const app = await electron.launch(lancio(userData, { ...OPZIONI_FIXTURE, riservaNuovaScheda: true }));
   try {
