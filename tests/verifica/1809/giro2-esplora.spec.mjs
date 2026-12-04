@@ -251,6 +251,20 @@ test('B5 link a un rimando di un sito vecchio che porta al travestito di un domi
   expect({ livelli: a.map((x) => x.level), scar }).toEqual({ livelli: ['pericoloso'], scar: [] });
 });
 
+test('V1 aspetto: Continua premuto mentre arriva l\'età del dominio, poi l\'avviso diventa pericoloso', async ({ app, openTab }) => {
+  await servi(app, { 'lente-giovani.it/': '<p>x</p>' }, { eta: { 'lente-giovani.it': 2 }, ritardo: 6000 });
+  const home = await openTab('filo://newtab/');
+  await chiediAFilo(home, 'https://lente-giovani.it/fattura.pdf.exe');
+  const v = await vistaAvviso(app);
+  await expect(v.locator('#avanti')).toBeEnabled({ timeout: 6000 });
+  await v.locator('#avanti').click();
+  await fermo(400);
+  await v.screenshot({ path: 'tests/.shots/1809-giro2-attesa.png' });
+  await expect.poll(async () => (await avvisoPer(app, /lente-giovani/))?.level ?? null, { timeout: 15000 }).toBe('pericoloso');
+  await fermo(800);
+  await v.screenshot({ path: 'tests/.shots/1809-giro2-pericoloso.png' });
+});
+
 // ---- #1308 punto 2: Continua ----
 
 test('E1 Dati in chiaro, Continua, poi la lista nera dice pericoloso sulla pagina seguente dello stesso sito: l\'avviso compare', async ({ app, openTab }) => {
