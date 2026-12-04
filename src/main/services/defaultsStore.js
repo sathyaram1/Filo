@@ -102,9 +102,14 @@ async function leggiDoc(docPath, idToken, { tokenMancato = false, campi = null }
   let res;
   // Con la rete lenta una lettura senza tetto teneva ferme le pagine e la prima risposta (#1094).
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-  const tetto = ctrl ? setTimeout(() => ctrl.abort(), timeoutLetturaMs) : null;
+  let tetto = null;
   try {
-    res = await fetch(url, ctrl ? { headers, signal: ctrl.signal } : { headers });
+    res = await Promise.race([
+      fetch(url, ctrl ? { headers, signal: ctrl.signal } : { headers }),
+      new Promise((_, rifiuta) => {
+        tetto = setTimeout(() => { try { ctrl && ctrl.abort(); } catch (_) {} rifiuta(new Error('timeout')); }, timeoutLetturaMs);
+      }),
+    ]);
   } catch (_) {
     return { risposto: false, doc: null }; // offline, rete giù o tetto scaduto → usa i fallback
   } finally {
