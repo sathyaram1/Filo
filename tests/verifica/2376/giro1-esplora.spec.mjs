@@ -147,6 +147,62 @@ test('preferenza «ordine della barra»: Ctrl+Tab segue la barra; «spento»: re
   expect(await attiva(app)).toBe(ib);
 });
 
+test('dalla barra laterale aperta da tastiera Ctrl+Tab porta alla scheda di prima', async ({ app, shell, testServer }) => {
+  await shell.waitForLoadState('domcontentloaded');
+  const { ia } = await abc(app, testServer);
+  const barra = await barraPage(app);
+  await premiB(app, 'tab', 'B', ['control', 'shift']);
+  await expect.poll(async () => (await statoBarra(app)).aperta).toBe(true);
+  await pannelloFermo(barra);
+  const wcBarra = (a) => app.evaluate(({ BrowserWindow }, a) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    w._filoTabs.barra.vista.webContents.sendInputEvent(a);
+  }, a);
+  await wcBarra({ type: 'keyDown', keyCode: 'Control', modifiers: ['control'] });
+  await wcBarra({ type: 'keyDown', keyCode: 'Tab', modifiers: ['control'] });
+  // Il rilascio va a chi ha il fuoco adesso.
+  const chi = await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const tm = w._filoTabs;
+    if (w.webContents.isFocused()) return 'shell';
+    if (tm.barra.vista.webContents.isFocused()) return 'barra';
+    return 'altro';
+  });
+  console.log('fuoco dopo Ctrl+Tab dalla barra:', chi);
+  if (chi === 'barra') {
+    await wcBarra({ type: 'keyUp', keyCode: 'Tab', modifiers: ['control'] });
+    await wcBarra({ type: 'keyUp', keyCode: 'Control', modifiers: [] });
+  } else {
+    await su(app, 'Tab', ['control']);
+    await su(app, 'Control', []);
+  }
+  await expect.poll(() => attiva(app)).toBe(ia);
+});
+
+test('preferenze: la voce di Ctrl+Tab, chiaro e scuro', async ({ app, shell }) => {
+  await shell.waitForLoadState('domcontentloaded');
+  const id = await apri(app, 'filo://preferences/preferences.html');
+  const p = await paginaDellaScheda(app, id);
+  const sez = p.locator('#sec-ctrl-tab');
+  await sez.scrollIntoViewIfNeeded();
+  await expect(p.locator('#ctrlTabTitolo')).not.toHaveText('');
+  console.log('titolo', await p.locator('#ctrlTabTitolo').textContent(), 'opzioni', await p.locator('#ctrlTabModo option').allTextContents(), 'valore', await p.locator('#ctrlTabModo').inputValue());
+  await p.screenshot({ path: 'tests/.shots/verifica-2376-pref-chiaro.png' });
+  await p.evaluate(() => chrome.runtime.sendMessage({ type: 'update_settings', settings: { theme: 'dark' } }));
+  await new Promise((r) => setTimeout(r, 800));
+  await sez.scrollIntoViewIfNeeded();
+  await p.screenshot({ path: 'tests/.shots/verifica-2376-pref-scuro.png' });
+  // Scegliere «ordine della barra» dalla pagina arriva al tasto.
+  await p.locator('#ctrlTabModo').selectOption('barra');
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs._modoCtrlTab().modo)).toBe('barra');
+  const att = p.locator('#sec-ctrl-tab-attesa');
+  if (await att.count()) {
+    await att.scrollIntoViewIfNeeded().catch(() => {});
+    await p.screenshot({ path: 'tests/.shots/verifica-2376-pref-attesa.png' });
+    console.log('attesa visibile', await att.isVisible());
+  }
+});
+
 test('la scheda chiusa non entra nel giro', async ({ app, shell, testServer }) => {
   await shell.waitForLoadState('domcontentloaded');
   const { ia, ic } = await abc(app, testServer);
