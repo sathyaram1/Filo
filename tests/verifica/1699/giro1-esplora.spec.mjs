@@ -110,6 +110,16 @@ test.describe('home pronta accesa', () => {
     await pausa(3000);
     expect(await homeTot(app)).toBe(2);
 
+    // Una finestra nuova: la sua home si vede, la sua home pronta no.
+    const finestre = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs).length);
+    await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION?.({ type: 'NEW_WINDOW' })).catch(() => null);
+    await shell.keyboard.press('Control+n');
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs).length), { timeout: 10_000 }).toBeGreaterThan(finestre);
+    await pausa(5000);
+    const nuove = (await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs).length)) - finestre;
+    expect(await homeTot(app)).toBe(2 + nuove);
+    await chiudiFinestreNuove(app, finestre);
+
     // Due schede nuove di fila, in fretta: due home viste.
     await shell.keyboard.press('Control+t');
     await shell.keyboard.press('Control+t');
