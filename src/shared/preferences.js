@@ -2554,6 +2554,18 @@
       risk: 'Cambia l’elenco dei siti che Filo non apre. Un sito tolto si riapre da ogni strada; uno aggiunto non si apre '
         + 'più finché non scegli «Apri comunque».',
     }),
+    categorieBloccate(),
+    interruttore({
+      keys: ['categorie_pagine', 'riconosci le pagine delle categorie', 'riconoscimento delle pagine', 'pagine sconosciute',
+        'riconosci le pagine sconosciute', 'controlla le pagine sconosciute'],
+      percorso: 'security.siteBlock.categoriePagine',
+      nome: 'Riconoscimento delle pagine delle categorie bloccate',
+      stati: ['acceso', 'spento'],
+      aiuto: 'true | false (con una categoria bloccata accesa, un modello guarda indirizzo e inizio delle pagine che nessun '
+        + 'elenco conosce e le ferma se sono di quella categoria; circa 0,10 $ al mese, risposta in circa 1 s)',
+      risk: 'Decide se Filo manda indirizzo e inizio delle pagine che nessun elenco conosce al modello scelto per riconoscerle. '
+        + 'Spento, niente esce dal computer, ma i popup e le pagine di una categoria bloccata che mancano dagli elenchi si aprono.',
+    }),
     elenco({
       keys: ['siti_fidati_programmi', 'siti fidati per i programmi', 'siti fidati programmi', 'siti fidati download'],
       percorso: 'security.downloads.trustedSites',
