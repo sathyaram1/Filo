@@ -3018,6 +3018,6 @@
   global.SN_PREF = {
     buildPreferencePartial, allentaParziale, doveSeAllenta, parsePrefBool, parseItalianNumber, PREF_SETTERS, lezioneDaAzione,
     applicaElenco, setterDi, setterDellaChiave, spiegaNonValida, PARAMETRI_COLORE_TAB,
-    SENZA_CHIAVE_PROPRIA, tonoDa, TONI_ETICHETTE,
+    SENZA_CHIAVE_PROPRIA, tonoDa, TONI_ETICHETTE, funzioneDetta, nomiDellaFunzione,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
