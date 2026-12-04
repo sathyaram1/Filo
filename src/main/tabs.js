@@ -5552,6 +5552,7 @@ class TabManager {
 // `this._sbMostra(...)`, `this._geoTextCheck(...)`, ecc. restano metodi
 // d'istanza identici a prima del refactor.
 installSafebrowse(TabManager);
+installCategorie(TabManager);
 installGeoBlock(TabManager);
 installCookies(TabManager);
 installRestaConnesso(TabManager);
