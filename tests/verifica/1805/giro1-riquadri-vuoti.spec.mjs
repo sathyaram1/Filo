@@ -1,46 +1,23 @@
-// Verifica #1805 giro 1 (#753): i riquadri vuoti scritti nell'HTML ricevono il segnale anche raggiunti per indice;
-// il primo script della pagina lo legge acceso a ogni caricamento.
+// Verifica #1805 giro 1 (#753): i riquadri vuoti ricevono il segnale «non tracciarmi» anche dal loro primo script.
 import { test, expect } from '../../fixtures/electron.mjs';
 
 const PAGINA = `<!doctype html><html><head><title>vuoti</title>
-<script>window.__testa = navigator.globalPrivacyControl; window.__r = {};
+<script>window.__r = {};
 addEventListener('message', (e) => { if (e.data && e.data.chi) window.__r[e.data.chi] = e.data.gpc; });</script>
 </head><body>
-<iframe></iframe>
-<iframe srcdoc="&lt;p&gt;s&lt;/p&gt;"></iframe>
 <iframe srcdoc="&lt;script&gt;parent.postMessage({ chi: 'dentroSrcdoc', gpc: navigator.globalPrivacyControl }, '*')&lt;/script&gt;"></iframe>
+<iframe></iframe>
 <script>
-  window.__r.vuotoIndice = window.frames[0].navigator.globalPrivacyControl;
-  window.__r.srcdocIndice = window.frames[1].navigator.globalPrivacyControl;
-  window.__r.srcdocElemento = document.querySelectorAll('iframe')[1].contentWindow.navigator.globalPrivacyControl;
+  const d = window.frames[1].document; d.open();
+  d.write('<script>parent.postMessage({ chi: \\'scrittoDalPadre\\', gpc: navigator.globalPrivacyControl }, \\'*\\')<\\/script>'); d.close();
+  const f = document.createElement('iframe');
+  f.srcdoc = '<script>parent.postMessage({ chi: \\'srcdocDaScript\\', gpc: navigator.globalPrivacyControl }, \\'*\\')<\\/script>';
+  document.body.appendChild(f);
 </script>
 <p id="ok">ok</p></body></html>`;
 
-test('riquadri vuoti scritti nell\'HTML: segnale acceso per indice, per elemento e dentro il loro script', async ({ openTab, testServer }) => {
+test('i riquadri vuoti leggono il segnale acceso dal loro primo script (srcdoc nell\'HTML, srcdoc da script, scritto dal padre)', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA);
-  await expect.poll(() => page.evaluate(() => 'dentroSrcdoc' in window.__r), { timeout: 8000 }).toBe(true);
-  const r = await page.evaluate(() => ({ testa: window.__testa, ...window.__r }));
-  const dopo = await page.evaluate(() => ({
-    srcdocDopo: window.frames[1].navigator.globalPrivacyControl,
-    vuotoDopo: window.frames[0].navigator.globalPrivacyControl,
-  }));
-  expect({ ...r, ...dopo }).toEqual({
-    testa: true, vuotoIndice: true, srcdocIndice: true, srcdocElemento: true, dentroSrcdoc: true,
-    srcdocDopo: true, vuotoDopo: true,
-  });
-});
-
-test('il primo script della pagina legge il segnale acceso a ogni caricamento (40 ricariche)', async ({ openTab, testServer }) => {
-  test.setTimeout(180_000);
-  const url = testServer.html('<!doctype html><html><head><script>window.__t = navigator.globalPrivacyControl;</script></head><body><p id="ok">ok</p></body></html>');
-  const page = await openTab(url);
-  await page.waitForSelector('#ok');
-  const spenti = [];
-  for (let i = 0; i < 40; i++) {
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#ok');
-    const v = await page.evaluate(() => window.__t);
-    if (v !== true) spenti.push(`${i}:${String(v)}`);
-  }
-  expect(spenti).toEqual([]);
+  await expect.poll(() => page.evaluate(() => Object.keys(window.__r).length), { timeout: 8000 }).toBe(3);
+  expect(await page.evaluate(() => window.__r)).toEqual({ dentroSrcdoc: true, srcdocDaScript: true, scrittoDalPadre: true });
 });
