@@ -453,11 +453,9 @@ function moduloInChiaro(hints, docs = []) {
 // può alzarlo a «pericoloso» (un file travestito da un sito nato da pochi giorni). La promessa dell'età, o null.
 function dopoIlClic(url, ctx = {}) {
   const norm = normalizeMod.normalize(url);
-  if (!norm || !norm.ok || norm.single || norm.suffixOnly || isHomeNetwork(norm) || ageUnknowable(norm, url)) return null;
-  const reg = norm.registrable;
-  if (ageCache.get(reg) !== undefined || !(providers.rdap || providers.ct)) return null;
-  const ctOk = !certCache.get(norm.host);
-  return track(once('age:' + reg, () => lookupAge(reg, norm, ctOk, ctx)));
+  if (!norm || !norm.ok) return null;
+  const p = chiediEta(norm, url, ctx);
+  return p ? track(p) : null;
 }
 
 // ── Link accorciati e di rimando, prima del clic (#966) ─────────────────
