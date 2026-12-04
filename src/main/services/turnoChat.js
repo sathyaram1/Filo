@@ -1172,8 +1172,11 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         onReasoning, onText, onToolCall, tools, signal: turno.ctrl.signal, tempiPrima,
       });
       const KW = global.SN_WALLET_MAIN;
+      scrittoNelGiro = '';
       try {
         r = await (KW && KW.conRipiegoDetto ? KW.conRipiegoDetto(giro) : giro());
+        // Finito il giro, il suo testo è risposta o nota di lavoro: lo tiene `risposta` o `notes`.
+        scrittoNelGiro = '';
       } catch (e) {
         if (turno.fermato) { fermato = true; break; }
         if (await senzaFotoDopoRifiuto(e)) { conto.recupero('senza_foto'); round--; continue; }
