@@ -86,8 +86,11 @@ button.traccia.manca:hover { border-color: var(--sn-accent); background: var(--s
   border-radius: 50%; background: transparent; border: 1px solid var(--sn-border); color: #d93a2b;
 }
 .ferma:not(:disabled):hover { background: var(--sn-hover); border-color: #d93a2b; }
-.avviso { max-width: 320px; color: var(--sn-error); font-size: 12px; line-height: 1.3; padding-right: 10px; }
-.pillola.in-avviso { height: auto; min-height: 44px; border-radius: 14px; padding-top: 4px; padding-bottom: 4px; border-color: var(--sn-error); }
+.avviso { max-width: 320px; color: var(--sn-muted); font-size: 12px; line-height: 1.3; padding-right: 10px; }
+.pillola.in-avviso { height: auto; min-height: 44px; border-radius: 14px; padding-top: 4px; padding-bottom: 4px; }
+/* Il disco quasi pieno: l'unico avviso che chiede di fare qualcosa presto. */
+.pillola.in-errore { border-color: var(--sn-error); }
+.pillola.in-errore .avviso { color: var(--sn-error); }
 
 /* ── Il riquadro finale ── */
 #fine { width: 720px; }
