@@ -3096,10 +3096,10 @@ class TabManager {
     return (this._ctrlTab || globalThis.SN_CONST.ctrlTab(null));
   }
 
-  // Da ogni vista che ha la tastiera (pagina, fila delle schede, barra laterale, riquadri). true = il tasto è preso.
-  _tastoCtrlTab(input, tab) {
+  // Da ogni vista che ha la tastiera (pagina, fila delle schede, barra laterale, riquadri). true = il tasto è preso;
+  // 'visto' (solo dalla fila delle schede, `dallaShell`) = fatto, ma lasciato passare: vedi _passoRecenti.
+  _tastoCtrlTab(input, tab, { dallaShell = false } = {}) {
     const g = this._giroRecenti;
-    (globalThis.__ctrltab = globalThis.__ctrltab || []).push([input.type, input.key, input.code, !!input.control, g.aperto, tab && tab.id]);
     if (g.aperto) {
       // Ctrl lasciato porta alla scelta; un tasto senza Ctrl vuol dire che il rilascio s'è perso. Esc annulla.
       if (input.type === 'keyUp' && input.key === 'Control') { this._fineGiro(); return false; }
