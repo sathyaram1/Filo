@@ -18,15 +18,39 @@ function daRicordare(url, storia) {
   return !vuota || !!(storia && (storia.prima.length || storia.dopo.length));
 }
 
-// Una voce dell'archivio nella forma della pila: lì il posto nella fila e la cronologia non ci sono.
+// Una voce dell'archivio nella forma della pila: lì la cronologia non c'è, e il posto nella fila solo per quelle chiuse
+// in blocco.
 function daArchivio(e) {
+  const g = gruppoDi(e);
   return {
     url: e.url,
     scroll: typeof e.scrollPosition === 'number' ? e.scrollPosition : null,
     proxy: e.proxy && e.proxy.country ? { country: e.proxy.country, tier: e.proxy.tier || null } : null,
     colore: e.identityColor || null,
     ...(Date.parse(e.audioAt) > 0 ? { audioAt: Date.parse(e.audioAt) } : {}),
+    ...(g && g.posto >= 0 ? { indice: g.posto } : {}),
   };
+}
+
+// Le schede chiuse con un gesto solo (chiudi tutte, chiudi le altre, il riordino) tornano con una pressione sola, nei
+// loro posti (#2376). `id` le tiene insieme, `n` è l'ordine di chiusura, `seq` l'ultima volta davanti: torna davanti
+// quella guardata per ultima. Sulla voce della pila e su quella d'archivio, così vale anche dopo un riavvio.
+const intero = (v) => (Number.isInteger(v) && v >= 0 ? v : -1);
+function gruppoDi(v) {
+  const g = v && v.gruppo;
+  if (!g || typeof g.id !== 'string' || !g.id || g.id.length > 64) return null;
+  return { id: g.id, n: intero(g.n), posto: intero(g.posto), seq: Math.max(0, intero(g.seq)) };
+}
+
+// Quella che torna davanti in un gruppo: la guardata per ultima, a pari la chiusa per ultima.
+function davantiFra(voci) {
+  let scelta = null;
+  let seq = -1;
+  for (const v of voci) {
+    const s = (gruppoDi(v) || { seq: 0 }).seq;
+    if (s >= seq) { scelta = v; seq = s; }
+  }
+  return scelta;
 }
 
 // Il segno che una voce d'archivio è tornata, scritto sulla voce stessa: dopo un riavvio la discesa non la ridà
