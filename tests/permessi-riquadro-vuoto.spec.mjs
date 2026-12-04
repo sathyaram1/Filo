@@ -230,7 +230,8 @@ test('dalla finestra Picture-in-Picture di documento lo schermo alla vecchia por
   const pip = 'await documentPictureInPicture.requestWindow({ width: 200, height: 200 })';
   for (const [chiamata, codice] of Object.entries(CHIAMATE)) {
     esiti.length = 0;
-    await alClicDalMain(`const w = ${pip}; const c = ${VINCOLI['solo-audio']}; const s = await ${codice}; return s.getTracks().length;`);
+    await alClicDalMain(`const w = ${pip}; const c = ${VINCOLI['solo-audio']};
+      try { const s = await ${codice}; return s.getTracks().length; } finally { w.close(); }`);
     await scegliLoSchermo(chiamata);
     await expect.poll(() => esiti.slice(), { timeout: 10_000, message: chiamata }).toEqual(['NotAllowedError']);
   }
