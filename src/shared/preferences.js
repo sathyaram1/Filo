@@ -897,14 +897,19 @@
     return global.SN_DOPPIO_CTRL || null;
   }
 
+  // Ogni durata detta in chat passa dalla lettura unica (#949.5): il numero nell'unità chiesta, null se non c'è una
+  // quantità, o il rifiuto che fa riprovare il modello con un numero.
+  const NOMI_UNITA = { ms: 'millisecondi', s: 'secondi', min: 'minuti', h: 'ore', g: 'giorni' };
+  function durataDetta(v, unita, senzaUnita) {
+    const n = global.SN_CONST.durataDaTesto(v, unita, { senzaUnita });
+    if (n === null || Number.isFinite(n)) return n;
+    return { rifiuto: `«${String(v).trim().slice(0, 60)}» non si legge come una durata sola: scrivila con un numero in ${NOMI_UNITA[unita] || unita}` };
+  }
+
   // Millisecondi da una frase: «0,5 s», «400 ms», «400». Senza unità sono millisecondi, sotto `secondiSotto` secondi.
   function msDaTesto(v, secondiSotto = 0) {
-    const s = String(v == null ? '' : v).trim().toLowerCase();
-    let n = parseItalianNumber(s.replace(/[^0-9.,-]/g, ''));
-    if (!Number.isFinite(n)) return null;
-    const ms = /\bms\b|millisecond/.test(s);
-    if ((/\bs(ec|econd[oi])?\b/.test(s) && !ms) || (!ms && !/[a-z]/.test(s) && n > 0 && n < secondiSotto)) n *= 1000;
-    return Math.round(n);
+    const n = durataDetta(v, 'ms', (x) => (x > 0 && x < secondiSotto ? 's' : 'ms'));
+    return typeof n === 'number' ? Math.round(n) : n;
   }
 
   // L'attesa della prima carta d'anteprima (#430.1). Un numero senza unità sotto 4 è in secondi: il tetto è 3.000 ms.
