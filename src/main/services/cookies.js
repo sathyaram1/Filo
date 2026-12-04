@@ -770,9 +770,15 @@ async function wipeConsentCookies(ses, site, names) {
   return removed;
 }
 
+// I barattoli dei siti aperti in questo avvio, anche quelli effimeri ancora in memoria dopo l'ultima scheda.
+function sessioniDeiSiti() {
+  return [...siteSessions.values()];
+}
+
 module.exports = {
   MODES,
   getMode,
+  sessioniDeiSiti,
   getTrustedSites,
   getBannerSites,
   getEmbedSites,
