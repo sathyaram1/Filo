@@ -162,6 +162,8 @@
       motivo: motivoDi(meta),
       // Il giro della pulizia che l'ha archiviata: 'idle' (inattività), 'reopen' (riapertura), 'manual', 'chat'.
       ...(meta.giro && /^[a-z]{1,12}$/.test(String(meta.giro)) ? { giro: String(meta.giro) } : {}),
+      // Chiusa insieme ad altre con un gesto solo (#2376): Ctrl+Shift+T le ridà insieme anche dopo un riavvio.
+      ...(gruppoDi(meta) ? { gruppo: gruppoDi(meta) } : {}),
       // L'ultima volta che ha suonato (#1397): «rimettimi la musica» la riapre anche chiusa.
       ...(Date.parse(meta.audioAt) > 0 ? { audioAt: new Date(Date.parse(meta.audioAt)).toISOString() } : {}),
       // URL delle altre tab aperte nello stesso momento (contesto di lavoro).
