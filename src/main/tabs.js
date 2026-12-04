@@ -5258,26 +5258,26 @@ class TabManager {
     for (const tab of this.tabs) this._riquadriNascosti(tab);
   }
 
-  // Un foglio dell'utente nel documento principale: vince anche sulle regole della pagina con !important. `rifai`: una
-  // pagina nuova, dove il foglio di prima può esserci ancora o essere sparito.
-  async _riquadriNascosti(tab, { rifai = false } = {}) {
+  // Un foglio dell'utente nel documento principale: vince anche sulle regole della pagina con !important. Un foglio
+  // inserito non si toglie (removeInsertedCSS lo lascia lì): ogni versione ha un cancello, e la si spegne mettendolo
+  // sulla radice. `rifai`: una pagina nuova, che parte senza fogli.
+  _riquadriNascosti(tab, { rifai = false } = {}) {
     if (tab.isInternal) return;
     let wc = null;
     try { wc = tab.view.webContents; if (wc.isDestroyed()) return; } catch (_) { return; }
-    const css = require('./services/eccezioniSiti').cssRiquadri(wc.getURL());
-    const prima = tab._riquadriCss;
-    if (!rifai && prima && prima.wc === wc && prima.css === css) return;
-    if (!css && !(prima && prima.wc === wc && prima.css)) { tab._riquadriCss = null; return; }
-    const mio = { wc, css, chiave: null };
-    tab._riquadriCss = mio;
-    if (prima && prima.wc === wc && prima.chiave) { try { await wc.removeInsertedCSS(prima.chiave); } catch (_) {} }
-    if (!css) return;
-    try {
-      const chiave = await wc.insertCSS(css, { cssOrigin: 'user' });
-      // Un giro partito dopo (un'altra pagina, l'elenco cambiato) ha già il suo foglio: questo non resta orfano.
-      if (tab._riquadriCss === mio) mio.chiave = chiave;
-      else wc.removeInsertedCSS(chiave).catch(() => {});
-    } catch (_) {}
+    const Eccezioni = require('./services/eccezioniSiti');
+    const url = wc.getURL();
+    const firma = Eccezioni.cssRiquadri(url);
+    const prima = rifai ? null : tab._riquadriCss;
+    if (prima && prima.wc === wc && prima.firma === firma) return;
+    if (prima && prima.wc === wc && prima.cancello) {
+      wc.executeJavaScript(`document.documentElement && document.documentElement.setAttribute(${JSON.stringify(prima.cancello)}, '')`).catch(() => {});
+    }
+    tab._riquadriCss = { wc, firma, cancello: '' };
+    if (!firma) return;
+    const cancello = `data-filo-rq-${Math.random().toString(36).slice(2, 10)}`;
+    tab._riquadriCss.cancello = cancello;
+    wc.insertCSS(Eccezioni.cssRiquadri(url, cancello), { cssOrigin: 'user' }).catch(() => {});
   }
 
   // Con `ora` (la scheda viene guardata) la lista vale subito, anche se è a metà.
