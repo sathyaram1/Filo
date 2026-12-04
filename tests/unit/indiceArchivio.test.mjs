@@ -19,7 +19,7 @@ async function finché(cond, ms = 5000) {
   }
 }
 
-function banco({ schede = 300, modello = 'emb-1', risposta = null } = {}) {
+function banco({ schede = 300, modello = 'emb-1', risposta = null, attesa = null } = {}) {
   const voci = Array.from({ length: schede }, (_, i) => ({ id: `s${i}`, title: `Scheda ${i}`, snippet: `testo ${i}` }));
   const remoto = { modello };
   const chiamate = [];
