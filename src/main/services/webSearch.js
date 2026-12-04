@@ -92,7 +92,7 @@
       throw new Error(`tavily ${r.status}: ${errText.slice(0, 200)}`);
     }
     const data = await r.json();
-    await segnaNelConto(data, 'basic', s);
+    await segnaNelConto(data, 'basic', s, propria);
     return data;
   }
 
