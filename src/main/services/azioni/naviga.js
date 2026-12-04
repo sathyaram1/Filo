@@ -402,6 +402,16 @@ async function azioneRipristinaStilePagina(action, { sender }) {
   return { executed: !!(r && r.ok), kept: false };
 }
 
+// #756.1 — «dimentica questo sito adesso»: lo stesso della voce del menu della scheda, sul sito della scheda davanti.
+// `motivo` dice al modello perché non si è fatto (non in Privacy massima, sito fidato).
+async function azioneDimenticaSito(action, { sender }) {
+  const { tm, tab } = targetWebTab(sender);
+  if (!tm || !tab) return { executed: false, kept: false, output: { restyle: 'no-page' } };
+  const r = await tm.dimenticaSito(tab.id);
+  if (r && r.ok) return { executed: true, kept: false, output: { sito: r.sito } };
+  return { executed: false, kept: false, output: { motivo: 'non_in_privacy_o_fidato', sito: require('../cookies').registrableOf(tab.url) || '' } };
+}
+
 async function azioneZoomPagina(action, { sender }) {
   // #686 — lo zoom della pagina si chiede anche a parole, non solo con
   // Ctrl +/-/0. Non zooma da qui: gira la richiesta alla scheda attiva
