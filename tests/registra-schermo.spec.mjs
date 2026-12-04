@@ -192,14 +192,18 @@ test('microfono negato su Windows: registra il resto, lo dice, e la traccia barr
       piattaforma: 'win32', permessi: { microphone: 'denied', camera: 'granted' }, apri: (u) => globalThis.__aperti.push(u),
     });
   });
+  // Col tema scuro, che la finestra prende da Filo.
+  await app.evaluate(async () => { await globalThis.__filoHandlers.applySettingsUpdate({ theme: 'dark' }); });
   try {
     await premiNellaBarra(app, 'registra');
     const p = await finestra(app);
     await expect(p.locator('#tracce-scelta .traccia.manca[data-traccia="microfono"]')).toHaveCount(1);
+    await expect(p.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
     await registraTreSecondi(app, p, {
       ferma: async () => {
         const mic = p.locator('#tracce-pillola .traccia.manca[data-traccia="microfono"]');
         await expect(mic).toHaveAttribute('title', /Il sistema non dà il microfono a Filo/);
+        await p.screenshot({ path: join(SHOTS, 'registra-indicatore-scuro.png') });
         await mic.click();
         await expect.poll(() => app.evaluate(() => globalThis.__aperti)).toEqual(['ms-settings:privacy-microphone']);
         await p.locator('#ferma').click();
