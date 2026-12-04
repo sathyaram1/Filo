@@ -40,10 +40,10 @@ test('chi aveva la riga del tasto destro la ritrova in fondo alla barra, nel suo
   assert.equal(r.layout.primary, undefined);
   assert.deepEqual(r.layout.secondary, ['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker']);
   assert.deepEqual(r.layout.bar, ['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
-    'translate', 'screenshot', 'share', 'saveForLater', 'qrCode', 'newTab']);
+    'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']);
   // Già con la barra: la riga le va sotto.
   const conBarra = D.migra({ primary: ['qrCode', 'translate'], secondary: ['share'], bar: ['help', 'back', 'screenshot'] });
-  assert.deepEqual(conBarra.layout.bar.slice(0, 5), ['help', 'back', 'screenshot', 'qrCode', 'translate']);
+  assert.deepEqual(conBarra.layout.bar.slice(0, 6), ['help', 'back', 'screenshot', 'registra', 'qrCode', 'translate']);
   assert.ok(conBarra.layout.secondary.includes('share'));
 });
 
