@@ -234,9 +234,11 @@ test('la pagina che dichiara upgrade-insecure-requests nel meta non dà il modul
       },
     };
   };
+  const pagina = ['https://banca-esempio.it/accesso'];
   const senza = pageHints(doc(null));
   assert.equal(senza.insecureForm, true);
   assert.deepEqual(senza.insecureFormTo, ['banca-esempio.it']);
-  const con = pageHints(doc('upgrade-insecure-requests'));
-  assert.equal(con.insecureForm, false);
+  assert.equal(SB.moduloInChiaro(senza, pagina), true);
+  assert.equal(SB.moduloInChiaro(pageHints(doc("default-src 'self'")), pagina), true);
+  assert.equal(SB.moduloInChiaro(pageHints(doc("default-src 'self'; upgrade-insecure-requests")), pagina), false);
 });
