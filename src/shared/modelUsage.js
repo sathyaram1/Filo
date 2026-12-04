@@ -111,6 +111,10 @@
 
     user('safebrowse-judge', 'Giudizio sui siti pericolosi', 'Sicurezza', A.SAFEBROWSE_JUDGE),
     user('geoblock-classify', 'Riconoscimento dei blocchi geografici', 'Sicurezza', A.GEOBLOCK_CLASSIFY),
+    user('categoria-siti', 'Categorie di siti bloccate: elenco della categoria scritta', 'Sicurezza', A.CATEGORIA_SITI,
+      'Quando scrivi una categoria da bloccare che Filo non riconosce dalle parole, dice a quale elenco di siti noto corrisponde.'),
+    user('categoria-pagina', 'Categorie di siti bloccate: riconoscimento delle pagine', 'Sicurezza', A.CATEGORIA_PAGINA,
+      'Con una categoria bloccata accesa, guarda indirizzo e inizio di una pagina che nessun elenco conosce e dice se è di quella categoria. Una volta per sito.'),
     user('embed-cookie-check', 'Contenuti incorporati rotti dai cookie', 'Sicurezza', A.EMBED_COOKIE_CHECK,
       'Guarda l\'immagine di un riquadro di un altro sito che resta vuoto o chiede di entrare, solo quando le regole non lo riconoscono, e dice se è rotto per i cookie. Serve un modello che veda le immagini.'),
 
