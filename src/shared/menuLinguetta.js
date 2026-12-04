@@ -66,6 +66,8 @@
         ? { label: 'Non tenere l\'accesso', verbo: 'stayLogged', oggetto: SITO, action: 'tab-connesso-no' }
         : { label: 'Tieni l\'accesso qui', verbo: 'stayLogged', action: 'tab-connesso-si' });
     }
+    // #756.1 — con la privacy massima Filo dimentica il sito un po' dopo che lo lasci: qui subito.
+    if (tab.dimentica) sito.push({ label: 'Dimentica questo sito adesso', verbo: 'delete', oggetto: SITO, action: 'tab-dimentica-sito' });
     const scelte = (Array.isArray(permessi) ? permessi : [])
       .filter((s) => s && typeof s.parte === 'string')
       .sort((a, b) => ORDINE_PARTI.indexOf(a.parte) - ORDINE_PARTI.indexOf(b.parte));
