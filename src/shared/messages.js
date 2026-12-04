@@ -954,6 +954,8 @@
     AUTH_SIGNIN_CLIC: 'auth_signin_clic',
     // «Lascia stare» sull'attesa dell'accesso: solo da Filo, toglie il freno delle riaperture (#1351) → { ok }.
     AUTH_SIGNIN_LASCIA: 'auth_signin_lascia',
+    // L'icona del profilo durante l'attesa: solo da Filo, riporta davanti la scheda di Google se c'è (#1281) → { ok, riportata }.
+    AUTH_SIGNIN_TORNA: 'auth_signin_torna',
     AUTH_SIGNOUT: 'auth_signout',                  // → { ok }
     AUTH_STATUS: 'auth_status',                    // { senzaRete? } → { ok, signedIn, isAdmin, profile|null, uid (non con senzaRete), remembered, googleNelleSchede }; a un sito solo { ok, signedIn, isAdmin }
     AUTH_COLLEGA_GOOGLE: 'auth_collega_google',    // solo da Filo: apre l'accesso web a Google in una scheda (#1123) → { ok } | { ok: false, error }
