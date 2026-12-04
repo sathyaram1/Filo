@@ -210,22 +210,22 @@ test('#576.2: «Nascondi questo riquadro» lo nasconde e lo ricorda per il sito;
   await tab.reload();
   await expect(tab.locator('#testo')).toBeVisible();
   await expect(tab.locator('#promo')).toBeHidden();
+  // Un altro sito con lo stesso disegno, in un'altra scheda e nella stessa: lì resta.
   await apri(app, shell, altrove);
   await expect((await paginaSu(app, altrove)).locator('#promo')).toBeVisible();
+  await tab.evaluate((u) => { location.href = u; }, altrove);
+  await expect.poll(() => tab.url()).toBe(altrove);
+  await expect(tab.locator('#promo')).toBeVisible();
+  await tab.evaluate((u) => { location.href = u; }, su);
+  await expect.poll(() => tab.url()).toBe(su);
+  await expect(tab.locator('#testo')).toBeVisible();
+  await expect(tab.locator('#promo')).toBeHidden();
   const sec = await sicurezza(openTab);
   const voce = sec.locator('#sec-riquadri-nascosti-list li', { hasText: 'Offerta del giorno' });
   await expect(voce).toContainText('sito.test');
+  await sec.screenshot({ path: 'tests/.shots/1813-sicurezza-riquadri.png' });
   await voce.locator('button', { hasText: 'Togli' }).click();
   await expect.poll(async () => (await impostazioni(app)).riquadriNascosti, { timeout: 5000 }).toEqual([]);
-  await shell.waitForTimeout(1000);
-  console.log('RQ', JSON.stringify(await app.evaluate(() => globalThis.__rq)));
-  console.log('RQvis0', await tab.locator('#promo').isVisible());
-  for (const k of ['1', '2', '3', '4', '5', '6']) {
-    await app.evaluate(async ({ webContents }, k) => { try { await webContents.fromId(6).removeInsertedCSS(k); } catch (e) { return String(e); } }, k);
-    console.log('RQvis', k, await tab.locator('#promo').isVisible());
-  }
-  await tab.reload();
-  console.log('RQvisReload', await tab.locator('#promo').isVisible());
   // La pagina aperta lo rimette subito, e ricaricata resta così.
   await expect(tab.locator('#promo')).toBeVisible({ timeout: 5000 });
   await tab.reload();
