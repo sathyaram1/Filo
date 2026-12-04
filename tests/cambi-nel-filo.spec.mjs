@@ -578,6 +578,5 @@ test('P — «ingrandisci un po» nella home: la pastiglia e i cambi recenti dic
   const prompt = await app.evaluate(() => globalThis.__finto_prompt.at(-1));
   expect(prompt).toContain('zoom della home: 100% → 125%');
   expect(prompt).not.toMatch(/zoom di filo:/);
-  await pop.locator('.dash-cambi-annulla').click({ force: true }).catch(() => {});
   await ripristina(app);
 });
