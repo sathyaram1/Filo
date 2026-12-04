@@ -1,10 +1,12 @@
 // Cookie e consenso, lato main: GPC (non sulle pagine di accesso dei provider noti, senzaGpc), client hints,
 // blocco dei tracker, partizione per sito, wipe mirato. Modalità in settings.security.cookies.mode: manual, default, privacy.
-// Banner CMP ed embed YouTube stanno in src/content/cookies.js; l'iniezione GPC in tabs.js.
+// GPC e blocchi arrivano a ogni sessione dal punto di nascita (sessioni.js); la proprietà GPC della pagina la mette il
+// preambolo del preload (gpcPerPagina). Banner CMP ed embed YouTube stanno in src/content/cookies.js.
 
 'use strict';
 
 const { session } = require('electron');
+const Sessioni = require('./sessioni');
 const Sito = require('../../shared/stessoSito');
 const Google = require('../../shared/dominiGoogle');
 const { completaClientHints } = require('./clientHints');
