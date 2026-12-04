@@ -36,7 +36,6 @@
     CERCA_IMMAGINE: ['Cercata un\'immagine', (k) => `Cercate ${n(k)} immagini`, 'immagine'],
     LEGGI_TRASPARENZA: ['Riletta la trasparenza', (k) => `Rilette ${n(k)} pagine di trasparenza`, 'trasparenza'],
     LEGGI_IMPOSTAZIONI: ['Lette le impostazioni', (k) => `Lette le impostazioni ${n(k)} volte`, 'impostazioni'],
-    LEGGI_MODELLI: ['Guardati i modelli', (k) => `Guardati i modelli ${n(k)} volte`, 'modelli'],
     CAPACITA_DETTAGLIO: ['Verificato cosa so fare', (k) => `Verificato cosa so fare ${n(k)} volte`, 'capacità'],
     NAVIGA: ['Aperta una pagina', (k) => `Aperte ${n(k)} pagine`, 'pagina'],
     APRI_FILE: ['Mostrato un file', (k) => `Mostrati ${n(k)} file`, 'file'],
