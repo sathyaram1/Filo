@@ -1040,9 +1040,11 @@
     // `nascosta: <id>` e `rimessa: <id>` (#1295): la home la toglie dalla vista o la rimette al suo posto.
     FILO_CHATS_UPDATED: 'filo_chats_updated',
     // #866 — le pagine visitate che il filo ricorda, dalla pagina Sicurezza. Solo pagine filo://: è la cronologia
-    // dell'utente. { periodo: 'ultima_ora'|'oggi'|'tutto' } → { ok, n } (quante sono / quante ne ha tolte).
+    // dell'utente. { periodo: 'ultima_ora'|'oggi'|'tutto' } → { ok, n, schede } (pagine visitate e schede chiuse, #866.1).
     FILO_PAGINE_CONTA: 'filo_pagine_conta',
     FILO_PAGINE_CANCELLA: 'filo_pagine_cancella',
+    // #825.1 — «Svuota la cache» della pagina Sicurezza: solo la cache di navigazione, mai cookie o accessi. → { ok }
+    CACHE_SVUOTA: 'cache_svuota',
     // #974 — le conversazioni dell'Editor, dei Mazzi e dell'Aiuto entrano nel filo come righe ripiegate.
     // Un messaggio appena mostrato nella chat di un'app: { app, rif, soggetto, dove?, messaggi: [{ role, text }] }.
     // Anche dai siti, ma solo l'Aiuto: lì app, soggetto (il sito) e `dove` li decide il main dall'indirizzo di chi manda.
