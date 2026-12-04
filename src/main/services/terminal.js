@@ -375,14 +375,14 @@ const SONDA_ISTRUZIONE_POWERSHELL = '$__filo_p=$?;if($global:LASTEXITCODE -and -
   + '{$__filo_x=$global:LASTEXITCODE};if(-not $__filo_p){Write-Error -Message x -ErrorAction Ignore}';
 
 // Le sonde entrano nell'albero del comando, non nel testo: così un errore mostra la riga e il testo che l'utente ha
-// scritto. Il costruttore a quattro argomenti è l'unico senza ambiguità con $null, anche nella 5.1. Con param, begin,
-// process o using la sonda va in fondo al testo e basta.
+// scritto. Il costruttore a cinque argomenti (using, param, istruzioni) c'è anche nella 5.1, e con la lista degli using
+// tipizzata non ha gemelli con cui confondere $null (#718.1). Con begin, process o dynamicparam la sonda va in fondo.
 const AST_POWERSHELL = 'Management.Automation.Language';
 function bloccoConSonde(conCoda, coda) {
   const istruzioni = (testo) => `[${AST_POWERSHELL}.Parser]::ParseInput('${testo}', [ref]$null, [ref]$null).EndBlock.Statements`;
   const copia = (da, verso) => `foreach ($__filo_z in @(${da})) { if ($__filo_z) { ${verso}.Add($__filo_z.Copy()) } }; `;
-  return '$__filo_b=$null; if ($__filo_a -and $__filo_a.EndBlock -and -not ($__filo_a.ParamBlock -or $__filo_a.BeginBlock '
-    + '-or $__filo_a.ProcessBlock -or $__filo_a.DynamicParamBlock -or @($__filo_a.UsingStatements).Count)) { try { '
+  return '$__filo_b=$null; if ($__filo_a -and $__filo_a.EndBlock -and -not ($__filo_a.BeginBlock '
+    + '-or $__filo_a.ProcessBlock -or $__filo_a.DynamicParamBlock)) { try { '
     + `$__filo_q=@(${istruzioni(SONDA_ISTRUZIONE_POWERSHELL)}); `
     + `$__filo_l=[Collections.Generic.List[${AST_POWERSHELL}.StatementAst]]::new(); `
     + 'foreach ($__filo_s in $__filo_a.EndBlock.Statements) { $__filo_l.Add($__filo_s.Copy()); '
@@ -390,7 +390,10 @@ function bloccoConSonde(conCoda, coda) {
     + (coda ? copia(istruzioni(coda), '$__filo_l') : '')
     + `$__filo_r=[Collections.Generic.List[${AST_POWERSHELL}.TrapStatementAst]]::new(); `
     + copia('$__filo_a.EndBlock.Traps', '$__filo_r')
-    + `$__filo_b=[${AST_POWERSHELL}.ScriptBlockAst]::new($__filo_a.Extent, $null, `
+    + `$__filo_u=[Collections.Generic.List[${AST_POWERSHELL}.UsingStatementAst]]::new(); `
+    + copia('$__filo_a.UsingStatements', '$__filo_u')
+    + '$__filo_pb=$null; if ($__filo_a.ParamBlock) { $__filo_pb=$__filo_a.ParamBlock.Copy() }; '
+    + `$__filo_b=[${AST_POWERSHELL}.ScriptBlockAst]::new($__filo_a.Extent, $__filo_u, $__filo_pb, `
     + `[${AST_POWERSHELL}.StatementBlockAst]::new($__filo_a.EndBlock.Extent, $__filo_l, $__filo_r), $false).GetScriptBlock() `
     + '} catch { $__filo_b=$null } }; '
     + `if (-not $__filo_b) { $__filo_b=[ScriptBlock]::Create($__filo_t + [char]10 + '${SONDA_ISTRUZIONE_POWERSHELL}'${conCoda}) }; `;
