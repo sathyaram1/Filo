@@ -505,6 +505,19 @@ test(T_RIMBALZO, async ({ app, shell, openTab, testServer }) => {
   expect(urls, 'la scheda nata per il collegamento non resta bianca').not.toContain('');
 });
 
+// #737.10 — il clic sul menu di Filo vale per i rinvii della scheda nuova che apre, come il clic sul collegamento.
+test('«Apri in nuova tab» dal menu di Filo su un collegamento che rimbalza sull’invito lo riscatta', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  const rimbalzo = `${process.env.FILO_FUNCTIONS_BASE}/redir`;
+  const pagina = await testServer.openReady(openTab, `<!doctype html><meta charset="utf-8"><body style="padding:40px">
+    <p><a id="traccia" href="${rimbalzo}">Prova Filo</a></p></body>`);
+  await pagina.locator('#traccia').click({ button: 'right' });
+  const menu = menuDi(pagina).locator('.sn-menu');
+  await expect(menu).toBeVisible({ timeout: 20000 });
+  await menu.locator('.sn-menu-item', { hasText: 'nuova tab' }).first().click({ noWaitAfter: true });
+  await riscattaEApreCrediti(app);
+});
+
 // Il clic che porta a una pagina non vale per lei: quella che all'arrivo rimanda da sola all'invito resta ferma.
 test('la pagina d’arrivo di un clic non eredita il gesto per spingere l’invito', async ({ openTab, testServer }) => {
   test.setTimeout(90000);
