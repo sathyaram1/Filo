@@ -89,6 +89,7 @@ test('un colpo di Ctrl+Tab porta alla scheda usata prima, il secondo torna; ness
 
 test('tenendo Ctrl, due Tab portano a B e l\'elenco delle recenti è visibile; Ctrl+Maiusc+Tab scorre al contrario', async ({ app, openTab, testServer }) => {
   const { b, c } = await treSchede(app, openTab, testServer);
+  const t0 = Date.now();
   await tasti(app, 'tab', [ctrlGiu, ...tab(), ...tab()]);
   await expect.poll(async () => (await elenco(app)).visibile, { timeout: 5000 }).toBe(true);
   // Finché Ctrl è giù la scheda davanti non cambia: si sceglie nell'elenco, le schede di passaggio non si caricano.
