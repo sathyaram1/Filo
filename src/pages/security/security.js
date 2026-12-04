@@ -1925,6 +1925,10 @@
     $('sec-ytads').addEventListener('change', save);
     $('sec-siteblock').addEventListener('change', () => { syncSiteBlockEnabled(); save(); });
     $('sec-siteblock-lists').addEventListener('change', save);
+    $('sec-cat-pagine').addEventListener('change', save);
+    $('sec-cat-add').addEventListener('click', aggiungiCategoria);
+    $('sec-cat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aggiungiCategoria(); } });
+    $('sec-cat-input').addEventListener('input', () => setCatError(''));
     // L'avviso sulle righe scartate si toglie mentre si corregge e torna quando si esce dal campo.
     $('sec-siteblock-blacklist').addEventListener('change', save);
     $('sec-siteblock-blacklist').addEventListener('input', (e) => { setBlacklistError([]); caselle.cambiato('liste', e); });
