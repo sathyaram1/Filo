@@ -4,6 +4,7 @@
 // propone solo quelle chiuse ieri, e il giudice di una richiesta più fine vede la data di ogni scheda.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { campoRicerca } from './helpers/tastiHome.mjs';
 
 const RICETTA = (n) => `<!doctype html><html><head><title>Pane ${n}</title></head><body>`
   + '<header>Menu</header><main><h1>Il pane in casa</h1><p>Farina, acqua, lievito madre e sale: impasta e lascia lievitare.</p></main>'
