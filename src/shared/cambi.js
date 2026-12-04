@@ -81,6 +81,7 @@
     'homeSistema.*': { nome: (k) => `voce «${k === 'bluetooth' ? 'Bluetooth' : k}» nella home`, valore: sino('mostrata', 'nascosta'), livello: 1 },
     'tabPreview.enabled': { nome: 'anteprima delle schede', valore: ATTIVA, livello: 1 },
     'tabPreview.size': { nome: 'dimensione dell\'anteprima delle schede', livello: 1 },
+    'tabPreview.ritardoMs': { nome: 'attesa dell\'anteprima delle schede', valore: millisecondi, livello: 1 },
     'tabColor.*': { nome: (k) => `colore delle tab, ${etichettaColoreTab(k)}`, valore: numero, livello: 1 },
     'themeTokens.*': { nome: (k) => `aspetto, ${etichettaToken(k)}`, valore: (v) => (v == null || v === '' ? 'predefinito' : String(v)), livello: 1 },
     agentStyle: { nome: 'stile dell\'agente', testo: true, livello: 2 },

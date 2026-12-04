@@ -11,7 +11,7 @@ import { aspettaChe } from '../helpers/attese.mjs';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { AnteprimeSchede } = require(join(ROOT, 'src', 'main', 'tabs', 'anteprime.js'));
-globalThis.SN_CONST = globalThis.SN_CONST || { testoLeggibile: (v) => String(v || '') };
+require(join(ROOT, 'src', 'shared', 'constants.js'));
 require(join(ROOT, 'src', 'shared', 'preferences.js'));
 
 function immagine(vuota = false) {
@@ -291,6 +291,77 @@ test('una scheda chiusa porta via la sua foto', async () => {
   assert.deepEqual(tolte, ['a']);
 });
 
+// #430.2 — chi spegne l'anteprima non vuole foto: né nuove, né quelle fatte, né spie nelle pagine.
+test('spenta non fotografa, non segue le pagine e butta le foto; riaccesa riparte dalle schede lasciate', async () => {
+  const davanti = scheda('d');
+  const vista = scheda('v');
+  const seguita = scheda('s');
+  const chiusa = scheda('c');
+  const m = manager([davanti, vista, seguita, chiusa], 'v');
+  m._visibile = (t) => t.id === m.activeId || m.anteprime.tieneSveglia(t);
+  const spia = conSpia(seguita);
+  let svuotate = 0;
+  m.anteprime = new AnteprimeSchede(m, { giro: 20, passo: 30, quiete: 0, suSvuotate: () => { svuotate++; } });
+  m.anteprime.congeda(vista);
+  m.anteprime.congeda(chiusa);
+  await aspetta(() => m.anteprime.get('v') && m.anteprime.get('c'));
+  m.tabs.splice(m.tabs.indexOf(chiusa), 1);
+  m.anteprime.pota(new Set(m.tabs.map((t) => t.id)));
+  assert.ok(m.anteprime.chiusa('c'), 'la foto della scheda chiusa resta per il suo gettone');
+  m.activeId = 'd';
+  m.anteprime.nataDietro(seguita);
+  seguita.view.setVisible(true);
+  assert.equal(m.anteprime.tieneSveglia(seguita), true);
+
+  m.anteprime.impostazioni({ enabled: false });
+  assert.equal(m.anteprime.get('v'), null);
+  assert.equal(m.anteprime.chiusa('c'), null);
+  assert.deepEqual(m.anteprime.tutte(), []);
+  assert.equal(svuotate, 1, 'la carta butta le foto che aveva');
+  assert.equal(m.anteprime.tieneSveglia(seguita), false, 'nessuna scheda resta sveglia per la foto');
+  assert.equal(seguita.view.visibile, false, 'e torna nascosta come ogni scheda dietro');
+  await aspetta(() => spia.spenta >= 1);
+  assert.equal(seguita._anteprimaSegui, null);
+
+  // Spenta: nessuna foto, né per la scheda che va dietro né per quella che nasce dietro.
+  const nuova = scheda('n');
+  m.tabs.push(nuova);
+  m.anteprime.nataDietro(nuova);
+  m.anteprime.caricata(nuova);
+  assert.equal(m.anteprime.tieneSveglia(nuova), false);
+  m.activeId = 'v';
+  m.anteprime.congeda(davanti);
+  m.anteprime.navigata(vista);
+  await new Promise((r) => setTimeout(r, 120));
+  assert.deepEqual(m.anteprime.tutte(), []);
+  assert.equal(m.anteprime.inCattura(nuova), false);
+  assert.equal(nuova._anteprimaSegui, undefined, 'nessuna spia nelle pagine nuove');
+
+  // Riaccesa: la prossima scheda lasciata ha di nuovo la sua foto.
+  m.anteprime.impostazioni({ enabled: true });
+  m.activeId = 'd';
+  m.anteprime.congeda(vista);
+  await aspetta(() => m.anteprime.get('v'));
+  m.anteprime.chiudi();
+});
+
+test('a parole: l\'attesa della prima carta si regola, zero compreso, e fuori dai limiti si rifiuta col numero', () => {
+  const P = globalThis.SN_PREF;
+  assert.deepEqual(P.buildPreferencePartial('attesa anteprima delle schede', '0').partial, { tabPreview: { ritardoMs: 0 } });
+  assert.deepEqual(P.buildPreferencePartial('ritardo_anteprima', 'subito').partial, { tabPreview: { ritardoMs: 0 } });
+  assert.deepEqual(P.buildPreferencePartial('ritardo_anteprima', '0,5 s').partial, { tabPreview: { ritardoMs: 500 } });
+  assert.deepEqual(P.buildPreferencePartial('attesa dell\'anteprima', '350 ms').partial, { tabPreview: { ritardoMs: 350 } });
+  // Un tempo detto alla voce generale è l'attesa, non un sì/no: «0 ms» non la spegne.
+  assert.deepEqual(P.buildPreferencePartial('anteprima delle schede', '0 ms').partial, { tabPreview: { ritardoMs: 0 } });
+  assert.match(P.buildPreferencePartial('ritardo_anteprima', '5000 ms').rifiuto, /da 0 a 3\.000 ms/);
+  assert.equal(P.buildPreferencePartial('ritardo_anteprima', 'boh'), null);
+  const C = globalThis.SN_CONST;
+  assert.equal(C.ritardoAnteprimaSchede({ ritardoMs: 0 }), 0);
+  assert.equal(C.ritardoAnteprimaSchede({ ritardoMs: '' }), 200);
+  assert.equal(C.ritardoAnteprimaSchede({ ritardoMs: 9000 }), 3000);
+  assert.equal(C.DEFAULT_SETTINGS.tabPreview.ritardoMs, 200);
+});
+
 test('a parole: si spegne, si riaccende a una misura, e le chiavi vaghe non passano in silenzio alla voce nuova', () => {
   const P = globalThis.SN_PREF;
   assert.deepEqual(P.buildPreferencePartial('anteprima_schede', 'no').partial, { tabPreview: { enabled: false } });
@@ -300,4 +371,29 @@ test('a parole: si spegne, si riaccende a una misura, e le chiavi vaghe non pass
   // «tab» e «schede» indicano più voci: Filo riceve un rifiuto con le chiavi, compresa quella di prima (#949).
   assert.match(P.buildPreferencePartial('tab', 'vivaci').perModello, /colore_tab/);
   assert.match(P.buildPreferencePartial('schede', 'sì').perModello, /archiviazione_automatica/);
+});
+
+// Un'attesa scritta da una strada che non passa dal campo né dalla chat (un backup a mano) arriva alla barra nei
+// limiti, come la mostrano le Preferenze: la regola è una sola, nella lettura e nella scrittura delle impostazioni.
+test('l\'attesa salvata fuori dai limiti si legge e si riscrive nei limiti, per tutti', async () => {
+  require(join(ROOT, 'src', 'shared', 'storage.js'));
+  const S = globalThis.SN_STORAGE;
+  assert.equal(S.normalizza({ tabPreview: { ritardoMs: 60000 } }).tabPreview.ritardoMs, 3000);
+  assert.equal(S.normalizza({ tabPreview: { ritardoMs: -5 } }).tabPreview.ritardoMs, 0);
+  assert.equal(S.normalizza({ tabPreview: { ritardoMs: 'boh' } }).tabPreview.ritardoMs, 200);
+  assert.equal(S.normalizza({ tabPreview: { ritardoMs: 0, enabled: false } }).tabPreview.ritardoMs, 0);
+  assert.equal(S.normalizza({}).tabPreview.ritardoMs, 200);
+  const prima = globalThis.chrome;
+  let disco = {};
+  globalThis.chrome = { storage: { local: {
+    get: async (k) => ({ [k]: disco[k] }),
+    set: async (o) => { disco = { ...disco, ...o }; },
+  } } };
+  try {
+    const scritte = await S.updateSettings({ tabPreview: { ritardoMs: 99999 } });
+    assert.equal(scritte.tabPreview.ritardoMs, 3000);
+    assert.equal((await S.getSettings()).tabPreview.ritardoMs, 3000);
+  } finally {
+    globalThis.chrome = prima;
+  }
 });

@@ -109,6 +109,7 @@
         doppioCtrlAcceso: 'doppioCtrl.acceso',
         doppioCtrlSoglia: 'doppioCtrl.sogliaMs',
         ricercaFiloPausa: 'ricercaFilo.pausaMs',
+        tabPreviewRitardo: 'tabPreview.ritardoMs',
       },
       gruppi: {
         tokenCode: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',

@@ -2814,8 +2814,9 @@
     // dispositivo cambia nome.
     bluetoothPreferiti: [],
     // Carta con l'anteprima della scheda al passaggio del puntatore sulla barra (#430). size: 'piccola' |
-    // 'media' | 'grande' (le larghezze stanno in src/main/popup-anteprima.js).
-    tabPreview: { enabled: true, size: 'media' },
+    // 'media' | 'grande' (le larghezze stanno in src/main/popup-anteprima.js). ritardoMs: l'attesa della prima carta,
+    // perché attraversare la barra non ne accenda una (#430.1); poi, finché si resta sulle schede, passa subito.
+    tabPreview: { enabled: true, size: 'media', ritardoMs: 200 },
     // #950 — nome sensato da solo agli scaricamenti col nome che non dice niente. Spento: il contenuto del file
     // andrebbe a un modello senza che l'utente l'abbia chiesto per quel file.
     nomiSensati: { scaricamenti: false },
@@ -3293,6 +3294,14 @@
     const buono = Number.isFinite(n) && o.pausaMs !== null && o.pausaMs !== '' && typeof o.pausaMs !== 'boolean';
     return { pausaMs: buono ? Math.max(min, Math.min(max, n)) : DEFAULT_SETTINGS.ricercaFilo.pausaMs };
   }
+  const ANTEPRIMA_SCHEDE_LIMITI = Object.freeze({ ritardoMs: Object.freeze([0, 3000]) });
+  function ritardoAnteprimaSchede(v) {
+    const o = v && typeof v === 'object' ? v : {};
+    const n = Math.round(Number(o.ritardoMs));
+    const [min, max] = ANTEPRIMA_SCHEDE_LIMITI.ritardoMs;
+    const buono = Number.isFinite(n) && o.ritardoMs !== null && o.ritardoMs !== '' && typeof o.ritardoMs !== 'boolean';
+    return buono ? Math.max(min, Math.min(max, n)) : DEFAULT_SETTINGS.tabPreview.ritardoMs;
+  }
 
   // I minuti fra due messaggi di Filo sui download (#2294): solo le scelte della pagina, la più vicina per un numero
   // qualunque; illeggibile prende il predefinito.
@@ -3596,6 +3605,8 @@
     opzioniZoomPagina,
     RICERCA_FILO_LIMITI,
     opzioniRicercaFilo,
+    ANTEPRIMA_SCHEDE_LIMITI,
+    ritardoAnteprimaSchede,
     FILO_PARLA_DOWNLOAD_MIN,
     minutiFraDownload,
     nomeRitmoDownload,

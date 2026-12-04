@@ -892,6 +892,7 @@
       case 'homeSistema.volume': return $('homeSisVolume').checked;
       case 'tabPreview.enabled': return $('tabPreviewEnabled').checked;
       case 'tabPreview.size': return misuraAnteprima($('tabPreviewSize').value);
+      case 'tabPreview.ritardoMs': return window.SN_CONST.ritardoAnteprimaSchede({ ritardoMs: $('tabPreviewRitardo').value });
       case 'agentStyle': return currentStyleText();
       case 'timerRingtone': return $('timerRingtone').value || SUONERIA_DI_SERIE;
       case 'timerRingtoneVolume': return volumeDa('timerRingtoneVolume');
@@ -1009,6 +1010,7 @@
       case 'homeSistema.volume': return !(s.homeSistema && s.homeSistema.volume === false);
       case 'tabPreview.enabled': return !(s.tabPreview && s.tabPreview.enabled === false);
       case 'tabPreview.size': return misuraAnteprima(s.tabPreview && s.tabPreview.size);
+      case 'tabPreview.ritardoMs': return window.SN_CONST.ritardoAnteprimaSchede(s.tabPreview);
       case 'agentStyle': return String(s.agentStyle || '').trim();
       case 'timerRingtone': return s.timerRingtone || SUONERIA_DI_SERIE;
       case 'timerRingtoneVolume': return volumeSalvato(s.timerRingtoneVolume);
@@ -1221,6 +1223,7 @@
     const tp = settings.tabPreview || {};
     if (vuole('tabPreview.enabled')) $('tabPreviewEnabled').checked = tp.enabled !== false;
     if (vuole('tabPreview.size')) $('tabPreviewSize').value = misuraAnteprima(tp.size);
+    if (vuole('tabPreview.ritardoMs')) $('tabPreviewRitardo').value = String(window.SN_CONST.ritardoAnteprimaSchede(tp));
     $('tabPreviewSize').disabled = !$('tabPreviewEnabled').checked;
 
     if (vuole('agentStyle')) {
@@ -2250,7 +2253,7 @@
     $('zoomRiquadroDurata').addEventListener('blur', () => {
       $('zoomRiquadroDurata').value = String(opzioniZoomPagina({ riquadroMs: $('zoomRiquadroDurata').value }).riquadroMs);
     });
-    for (const id of ['doppioToccoSoglia', 'doppioCtrlSoglia', 'ricercaFiloPausa']) {
+    for (const id of ['doppioToccoSoglia', 'doppioCtrlSoglia', 'ricercaFiloPausa', 'tabPreviewRitardo']) {
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(valoreDelCampo(CAMPO_DI[id])); });
     }

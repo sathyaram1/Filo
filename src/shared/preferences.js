@@ -868,6 +868,16 @@
     return Math.round(n);
   }
 
+  // L'attesa della prima carta d'anteprima (#430.1). Un numero senza unità sotto 4 è in secondi: il tetto è 3.000 ms.
+  function ritardoAnteprima(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    const n = ['subito', 'zero', 'niente', 'nessuna', 'senza attesa', 'immediata'].includes(s) ? 0 : msDaTesto(v, 4);
+    if (n == null) return null;
+    const [min, max] = global.SN_CONST.ANTEPRIMA_SCHEDE_LIMITI.ritardoMs;
+    if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
+    return { partial: { tabPreview: { ritardoMs: n } }, label: `Attesa dell'anteprima delle schede → ${cifre(n)} ms` };
+  }
+
   // Quanto stringe un modo: scendere di rigore abbassa una difesa. Il valore attuale ignoto vale il più stretto.
   const RIGORE_COOKIE = { manual: 0, default: 1, privacy: 2 };
   const RIGORE_IMPRONTA = { off: 0, default: 1, privacy: 2 };
@@ -2268,10 +2278,21 @@
           const size = MISURE[s];
           return { partial: { tabPreview: { enabled: true, size } }, label: `Anteprima delle schede → ${size}` };
         }
+        // «300 ms», «mezzo secondo» detti alla voce generale sono l'attesa, non un sì/no («0» la spegnerebbe).
+        if (/\d/.test(s) && /\bms\b|millisecond|\bs(ec|econd[oi])?\b/.test(s)) return ritardoAnteprima(v);
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { tabPreview: { enabled: b } }, label: `Anteprima delle schede → ${b ? 'accesa' : 'spenta'}` };
       },
+    },
+    {
+      scrive: ['tabPreview.ritardoMs'],
+      costo: 1,
+      aiuto: 'millisecondi 0-3000 (quanto aspetta la prima carta d\'anteprima di una scheda prima di comparire; 0 = subito)',
+      keys: ['ritardo_anteprima', 'ritardo anteprima', 'ritardo dell\'anteprima', 'ritardo anteprima delle schede',
+        'ritardo dell\'anteprima delle schede', 'attesa anteprima', 'attesa dell\'anteprima', 'attesa anteprima delle schede',
+        'attesa dell\'anteprima delle schede', 'attesa della carta dell\'anteprima', 'tabpreview delay'],
+      build: (v) => ritardoAnteprima(v),
     },
 
     // ── #949: le voci che mancavano. In fondo, così una chiave vaga resta di chi la prendeva prima ──

@@ -65,10 +65,11 @@ function daCattura(img) {
 
 class AnteprimeSchede {
   // manager: il TabManager della finestra. suNuova(id, dato): un'anteprima pronta, da portare alla carta.
-  constructor(manager, { suNuova = () => {}, suTolte = () => {}, ripresa = RIPRESA, segui = SEGUI, giro = GIRO, passo = PASSO, quiete = QUIETE, ritenta = RITENTA, tettoDisegno = TETTO_DISEGNO } = {}) {
+  constructor(manager, { suNuova = () => {}, suTolte = () => {}, suSvuotate = () => {}, ripresa = RIPRESA, segui = SEGUI, giro = GIRO, passo = PASSO, quiete = QUIETE, ritenta = RITENTA, tettoDisegno = TETTO_DISEGNO } = {}) {
     this.m = manager;
     this.suNuova = suNuova;
     this.suTolte = suTolte;
+    this.suSvuotate = suSvuotate;
     this.ripresa = ripresa;
     this.ritenta = ritenta;
     this.tettoDisegno = tettoDisegno;
@@ -79,14 +80,52 @@ class AnteprimeSchede {
     this.coda = [];
     this.sotto = null;
     this.lavorando = false;
-    this.spento = false;
+    this.chiusaFinestra = false;
+    this.accese = true;
   }
 
+  // Spenta dall'utente vale quanto la finestra chiusa: niente foto, niente spie, niente schede tenute sveglie (#430.2).
+  get spento() { return this.chiusaFinestra || !this.accese; }
+
   get(id) { return this.foto.get(id) || null; }
+
+  // La preferenza «Mostra l'anteprima al passaggio del mouse». Riaccesa riparte dalle schede lasciate da lì in poi.
+  impostazioni(tabPreview) {
+    const accese = !(tabPreview && tabPreview.enabled === false);
+    if (accese === this.accese) return;
+    this.accese = accese;
+    if (!accese) this._buttaTutto();
+  }
+
+  _buttaTutto() {
+    this.coda = [];
+    if (this._giro) { clearInterval(this._giro); this._giro = null; }
+    const m = this.m;
+    const sotto = this.sotto;
+    this.sotto = null;
+    for (const tab of m.tabs) {
+      // Una foto del congedo ancora in volo non deve rientrare dopo lo spegnimento.
+      tab._anteprimaSeq = ++this.seq;
+      this._fineAttesa(tab);
+      if (vivo(tab)) this._smetti(tab);
+      else tab._anteprimaSegui = null;
+    }
+    // Le schede che aspettavano la foto erano «visibili» a 0×0: chi decide la visibilità è il manager.
+    for (const tab of m.tabs) {
+      if (!vivo(tab)) continue;
+      try { tab.view.setVisible?.(typeof m._visibile === 'function' ? m._visibile(tab) : tab.id === m.activeId); } catch (_) {}
+    }
+    if (sotto) { try { m.layout(); } catch (_) {} }
+    this.foto.clear();
+    if (this.chiuse) this.chiuse.clear();
+    try { this.suSvuotate(); } catch (_) {}
+  }
+
   chiusa(id) { return (this.chiuse && this.chiuse.get(id)) || null; }
 
   // Nata in secondo piano: resta «visibile» a 0×0 finché non ha la sua foto (nascosta non si disegna più).
   nataDietro(tab) {
+    if (this.spento) return;
     tab._anteprimaAttesa = TENTATIVI;
     tab._anteprimaRipresa = false;
     tab._anteprimaPersa = false;
@@ -97,9 +136,10 @@ class AnteprimeSchede {
   // non è più sua. Torna sveglia come una nata dietro, e al caricamento si rifotografa.
   // Senza ricaricare (un sito a pagina unica) nessun caricamento segue: la foto la chiede la spia.
   navigata(tab, { inPagina = false } = {}) {
-    if (this.spento || !vivo(tab)) return;
+    if (!vivo(tab)) return;
+    // Anche da spenta: riaccesa, il congedo di una pagina appena arrivata sa che è ancora vuota.
     tab._anteprimaArrivata = Date.now();
-    if (tab.id === this.m.activeId) return;
+    if (this.spento || tab.id === this.m.activeId) return;
     if (inPagina) { this._segui(tab, { sporca: true }); return; }
     this.nataDietro(tab);
     try { tab.view.setVisible?.(true); } catch (_) {}
@@ -197,7 +237,7 @@ class AnteprimeSchede {
   tutte() { return [...this.foto.entries()]; }
 
   chiudi() {
-    this.spento = true;
+    this.chiusaFinestra = true;
     this.coda = [];
     this.sotto = null;
     if (this._giro) { clearInterval(this._giro); this._giro = null; }

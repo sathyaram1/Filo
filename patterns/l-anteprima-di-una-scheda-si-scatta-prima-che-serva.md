@@ -70,10 +70,22 @@ chiede.
   La barra si ridisegna a ogni titolo o icona che cambia: l'attesa della stessa
   scheda non riparte al ridisegno, e se la scheda è sotto il puntatore lo dice
   la posizione del puntatore, perché una scheda appena rifatta non ha ancora
-  `:hover`.
+  `:hover`. L'attimo (200 ms di serie) è `tabPreview.ritardoMs`, da 0 a 3.000,
+  in Preferenze → Impostazioni avanzate e a parole (#430.1): a zero compare
+  subito. I limiti li applica la lettura e la scrittura delle impostazioni,
+  per ogni strada (un backup scritto a mano compreso): la barra usa il valore
+  che riceve e, finché non l'ha ricevuto, non mostra carte.
   Sulla scheda davanti non c'è foto: la pagina si vede già.
 - **Le foto stanno in memoria**, mai su disco (anche in incognito), e se ne
   vanno con la scheda.
+- **Spenta vuol dire niente lavoro sotto** (#430.2). Chi toglie «Mostra
+  l'anteprima al passaggio del mouse», dalle Preferenze o a parole, non vuole
+  le sue pagine fotografate (la banca) o non vuole il carico (un PC lento):
+  nessuna foto, nessuna scheda tenuta sveglia, spie tolte, foto in memoria e
+  nella carta buttate, anche quelle delle schede chiuse. Il modulo legge la
+  preferenza all'apertura della finestra (la sessione riaperta la aspetta) e a
+  ogni salvataggio delle impostazioni. Riaccesa riparte dalle schede che si
+  lasciano da lì in poi.
 - **Test:** `tests/tab-preview.spec.mjs` guarda la carta vera e il colore dei
   suoi pixel, per la scheda lasciata dietro, per quella nata dietro, per quella
   nascosta prima di finire di caricare, per quella che si riempie dopo (anche

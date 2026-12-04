@@ -103,13 +103,17 @@
     // Le durate proprie delle conferme brevi e degli avvisi con un pulsante (#1289) le tiene SN_AVVISI.
     try { window.SN_AVVISI.imposta(notifications); } catch (_) {}
   }
-  // #430 — carta con l'anteprima della scheda al passaggio del puntatore: accesa e misura dalle Preferenze.
-  let anteprimaSchede = { enabled: true, size: 'media' };
+  // #430 — carta con l'anteprima della scheda al passaggio del puntatore: accesa, misura e attesa dalle Preferenze.
+  // L'attesa arriva già nei limiti (src/shared/storage.js). Finché le impostazioni non arrivano nessuna carta: chi
+  // l'ha spenta non la vede nemmeno al primo istante, e l'attesa di serie non ha una copia qui.
+  let anteprimaSchede = { enabled: false, size: 'media', ritardoMs: 0 };
   function applyTabPreview(tp) {
     if (!tp || typeof tp !== 'object') return;
+    const r = Number(tp.ritardoMs);
     anteprimaSchede = {
       enabled: tp.enabled !== false,
       size: ['piccola', 'media', 'grande'].includes(tp.size) ? tp.size : 'media',
+      ritardoMs: Number.isFinite(r) && r >= 0 ? r : anteprimaSchede.ritardoMs,
     };
     if (!anteprimaSchede.enabled) try { ANTEPRIMA.nascondi(); } catch (_) {}
   }
@@ -640,9 +644,8 @@
   let state = { activeId: null, tabs: [] };
 
   // #430 — la carta di anteprima. La prima compare dopo un attimo (attraversare la barra non deve accendere
-  // niente); da lì, finché si resta sulle schede, passa dall'una all'altra subito. Le foto sono già nella carta.
+  // niente; l'attimo è `tabPreview.ritardoMs`, zero compreso); da lì, finché si resta sulle schede, passa subito.
   const ANTEPRIMA = (() => {
-    const RITARDO = 200;
     const CALDA = 600;
     const VAR_TEMA = ['--bg', '--fg', '--fg-soft', '--border', '--tab-active', '--accent', '--font', '--radius', '--sn-motion', '--sn-ombra'];
     let timer = null;
@@ -697,13 +700,14 @@
       // l'attesa della stessa scheda non riparte, o con un titolo che cambia spesso la carta non arriverebbe mai.
       if (timer && attesaDi === id) return;
       if (timer) { clearTimeout(timer); timer = null; attesaDi = null; }
-      if (aperta || Date.now() - spentaAlle < CALDA) { invia(id); return; }
+      const ritardo = anteprimaSchede.ritardoMs;
+      if (aperta || ritardo <= 0 || Date.now() - spentaAlle < CALDA) { invia(id); return; }
       attesaDi = id;
       timer = setTimeout(() => {
         timer = null;
         attesaDi = null;
         if (sottoIlPuntatore(id)) invia(id);
-      }, RITARDO);
+      }, ritardo);
     }
     // Croce, avviso audio e paese hanno il loro suggerimento, che cade dove sta la carta (#589.16): la carta gli
     // cede il posto quando lui compare, non prima, o attraversando la croce verso la scheda accanto lampeggerebbe.

@@ -526,7 +526,10 @@ class TabManager {
     this.anteprime = new AnteprimeSchede(this, {
       suNuova: (id, dato) => CartaAnteprima.precarica(window, id, dato),
       suTolte: (ids) => CartaAnteprima.dimentica(window, ids),
+      suSvuotate: () => CartaAnteprima.svuota(window),
     });
+    // Spenta vuol dire niente foto fin dall'avvio: la sessione riaperta aspetta di sapere com'è (#430.2).
+    this._preferenzaAnteprime = this._readSettings().then((s) => this.anteprime.impostazioni(s && s.tabPreview)).catch(() => {});
     this.riserva = new RiservaNuovaScheda(this);
     // La voce più usata del menu Impostazioni, pronta solo finché il menu è aperto (#1129, preparaDalMenu).
     this.preparata = new RiservaNuovaScheda(this, { url: null, rinasce: false, variabile: 'FILO_PREPARA_IMPOSTAZIONI' });
@@ -5190,6 +5193,7 @@ class TabManager {
   // una scheda vuota.
   async restoreSession() {
     if (this.incognito) return false; // incognito: nessuna sessione da ripristinare
+    await this._preferenzaAnteprime;
     const t0 = Date.now();
     const contatori = globalThis.SN_CONTATORI_MAIN;
     let letturaFallita = false;

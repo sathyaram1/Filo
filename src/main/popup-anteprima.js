@@ -148,6 +148,14 @@ function dimentica(parent, ids) {
   if (s.voluta && ids.includes(s.voluta.id)) nascondi(parent);
 }
 
+// Anteprima spenta: nella carta non resta nessuna foto, nemmeno quelle delle schede chiuse.
+function svuota(parent) {
+  const s = parent && !parent.isDestroyed() ? stati.get(parent) : null;
+  if (!s) return;
+  nascondi(parent);
+  invia(s, 'anteprima:dimentica', { tutte: true });
+}
+
 // La carta in vista per i contatori della finestra (#1470): lo stato della foto quando compare, l'esito e la sosta.
 function contaUscita(parent, s, esito) {
   const m = s && s.misura;
@@ -264,4 +272,4 @@ function indirizzoDi(url) {
   try { return new URL(u).hostname.replace(/^www\./i, ''); } catch (_) { return ''; }
 }
 
-module.exports = { precarica, prepara, dimentica, mostra, nascondi, quandoSparita };
+module.exports = { precarica, prepara, dimentica, svuota, mostra, nascondi, quandoSparita };
