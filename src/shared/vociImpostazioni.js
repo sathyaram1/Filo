@@ -198,6 +198,7 @@
         PAGINE_DELICATE_CAMPI: 'mostra i siti dove Filo ha visto un campo password o carta; toglierne uno è l’elenco siti_non_delicati',
         SITI_FIDATI_IMPOSTA: 'IMPOSTA_PREFERENZA',
         PROXY_STATUS: 'mostra se la connessione da un altro paese è configurata: non è un valore da cambiare qui',
+        STIMA_COSTO_FUNZIONE: 'legge la stima del costo del riconoscimento delle pagine col modello scelto, da mostrare accanto all’opzione: non è un valore da cambiare',
         DOWNLOADS_LIST: 'legge i siti da cui sono scesi programmi, per proporre il sito preciso a chi scrive una piattaforma fra i programmi fidati: non è un valore da cambiare',
         EXPORT_DATA: 'PULSANTE_PREFERENZE',
         IMPORT_DATA_PREVIEW: 'PULSANTE_PREFERENZE',
