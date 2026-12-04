@@ -21,10 +21,10 @@ function tipoErrore(err, { reteGiu = null, crediti = null } = {}) {
   if (crediti && crediti(err)) return 'fatale';
   if (s === 429) return 'lento';
   if (s >= 500 || s === 408) return 'passeggero';
-  if (!s && !(err && err.code)) {
-    const rete = typeof reteGiu === 'function'
-      ? reteGiu(err)
-      : /fetch failed|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|socket hang up|network/i.test(String((err && err.message) || ''));
+  if (!s) {
+    const testo = `${(err && err.code) || ''} ${(err && err.message) || ''}`;
+    const rete = (typeof reteGiu === 'function' && reteGiu(err))
+      || /fetch failed|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|socket hang up|network/i.test(testo);
     if (rete) return 'passeggero';
   }
   return 'fatale';
