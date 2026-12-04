@@ -108,6 +108,7 @@ function installa({ ipcMain, webFrameMain }) {
   });
   ipcMain.on(CANALI.sincrono, (e, token, canale, argomenti) => {
     const f = riquadroDi(webFrameMain, e, token);
+    console.log('DBGOSP sincrono', canale, !!f, ipcMain.listenerCount(canale));
     // Senza risposta il riquadro resterebbe fermo per sempre: come Electron, un canale che nessuno ascolta dà undefined.
     if (!f || typeof canale !== 'string' || !ipcMain.listenerCount(canale)) { e.returnValue = undefined; return; }
     ipcMain.emit(canale, eventoDel(e, f, (v) => { e.returnValue = v; }), ...(Array.isArray(argomenti) ? argomenti : []));
