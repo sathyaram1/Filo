@@ -9,17 +9,20 @@ import { chiudiLaRete } from './helpers/reteChiusa.mjs';
 
 const EXE = 'MZ finto eseguibile di prova\n' + 'z'.repeat(2048);
 
-// Ogni indirizzo in `pagine` è HTML; un .exe che non c'è scende come allegato, col suo nome. Il giudice AI annota cosa
-// riceve; l'età del dominio la dà `eta`.
-async function servi(app, pagine, { eta = {} } = {}) {
+// Ogni indirizzo in `pagine` è HTML, o { corpo, intestazioni }; un .exe che non c'è scende come allegato, col suo nome.
+// Il giudice AI annota cosa riceve; l'età del dominio la dà `eta`, dopo `ritardo` ms. `partizione`: anche la sessione
+// di una finestra in incognito.
+async function servi(app, pagine, { eta = {}, ritardo = 0, partizione = null } = {}) {
   await chiudiLaRete(app);
-  await app.evaluate(async ({ session }, { pg, eta, exe }) => {
+  await app.evaluate(async ({ session }, { pg, eta, exe, ritardo, partizione }) => {
     globalThis.__sbMeta = [];
+    globalThis.__sbEta = [];
     const nostri = new Set(Object.keys(pg).map((k) => k.split('/')[0]));
     const risposta = (req) => {
       const u = new URL(req.url);
       const html = pg[u.hostname + u.pathname];
-      if (html) return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+      if (typeof html === 'string') return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+      if (html) return new Response(html.corpo, { headers: { 'content-type': 'text/html; charset=utf-8', ...html.intestazioni } });
       if (/\.exe$/i.test(u.pathname)) {
         const nome = decodeURIComponent(u.pathname.split('/').pop());
         return new Response(exe, { headers: { 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename="${nome}"` } });
