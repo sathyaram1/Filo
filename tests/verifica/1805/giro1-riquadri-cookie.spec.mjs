@@ -60,7 +60,7 @@ test('spegnimento brusco: al riavvio il cookie con scadenza messo dallo script d
   }
 });
 
-test('un fidato scritto col sottodominio vale per tutto il suo sito, in Automatico come in Privacy massima', async ({ app }) => {
+test('un fidato scritto col sottodominio vale per tutto il suo sito, in Automatico come in Privacy massima', async ({ app, shell }) => {
   const r = await app.evaluate(() => {
     const C = globalThis.__filoCookies;
     const voci = ['mail.google.com', 'web.whatsapp.com', 'outlook.live.com', 'https://www.Corriere.it/notizie/oggi?x=1', '  Mail.Yahoo.co.uk  '];
