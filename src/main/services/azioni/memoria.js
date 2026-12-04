@@ -190,6 +190,12 @@ async function azioneCancellaPagine(action) {
   return { executed: true, kept: false, output: { cancellate, schede } };
 }
 
+// #825.1 — la stessa porta di «Svuota la cache» in Sicurezza: cookie e accessi restano.
+async function azioneSvuotaCache() {
+  const ok = await require('../cacheSiti').svuota();
+  return { executed: ok, kept: false, output: ok ? { svuotata: true } : { errore: 'la cache non si è svuotata del tutto' } };
+}
+
 async function azioneCancellaMemoria(action) {
   // Livello 3: l'utente ha già digitato «conferma». Azzera i moduli di memoria e il buffer
   // delle lezioni non compattate. Irreversibile.
