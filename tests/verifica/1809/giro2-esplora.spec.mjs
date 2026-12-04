@@ -205,6 +205,52 @@ for (const [host, atteso] of [
   });
 }
 
+test('D2 pagina con upgrade nell\'intestazione che cambia indirizzo da sé (pushState) e poi mostra il modulo: nessun Dati in chiaro, e il modulo parte cifrato', async ({ app, openTab }) => {
+  await servi(app, {
+    'spa-banca.it/': { corpo: '<title>App</title><div id="app">caricamento</div><script>setTimeout(() => { history.pushState({}, "", "/accesso"); '
+      + `document.getElementById("app").innerHTML = ${JSON.stringify(MODULO('http://spa-banca.it/entra'))}; }, 600);</script>`,
+    headers: { 'content-security-policy': 'upgrade-insecure-requests' } },
+  }, { eta: { 'spa-banca.it': 3000 } });
+  const p = await openTab('https://spa-banca.it/');
+  await fermo(4000);
+  await app.evaluate(() => globalThis.SN_SAFEBROWSE._settled());
+  const liv = await livelloSchedaDi(app, 'spa-banca.it');
+  const viste0 = await app.evaluate(() => globalThis.__viste.length);
+  await p.evaluate(() => document.getElementById('f').submit()).catch(() => {});
+  await fermo(2000);
+  const invio = (await app.evaluate((n) => globalThis.__viste.slice(n), viste0)).filter((x) => x.startsWith('POST'));
+  console.log('ESITO D2', JSON.stringify({ liv, invio }));
+  expect(invio[0] || '').toMatch(/^POST https:/);
+  expect(liv.level).toBe('safe');
+});
+
+// ---- #814.13, altre strade del clic ----
+
+test('B3 link con target=_blank a un travestito di un dominio giovane: pericoloso, non scende', async ({ app, shell, openTab }) => {
+  await servi(app, {
+    'notizie-tre.it/': `<a id="l" href="https://giovane-tre.it/fattura.pdf.exe" target="_blank" ${PULSANTE}>Fattura</a>`,
+  }, { eta: { 'notizie-tre.it': 4000, 'giovane-tre.it': 2 } });
+  const p = await openTab('https://notizie-tre.it/');
+  await p.click('#l', { noWaitAfter: true });
+  await expect.poll(async () => (await avvisoPer(app, /giovane-tre/))?.level ?? null, { timeout: 15000 }).toBe('pericoloso');
+  await fermo(1500);
+  expect(await scaricato(shell, 'fattura.pdf.exe')).toBe(false);
+});
+
+test('B5 link a un rimando di un sito vecchio che porta al travestito di un dominio giovane: pericoloso, non scende', async ({ app, shell, openTab }) => {
+  await servi(app, {
+    'notizie-cinque.it/': `<a id="l" href="/vai" ${PULSANTE}>Fattura</a>`,
+    'notizie-cinque.it/vai': { corpo: '', tipo: 'text/plain', stato: 302, headers: { location: 'https://giovane-cinque.it/fattura.pdf.exe' } },
+  }, { eta: { 'notizie-cinque.it': 4000, 'giovane-cinque.it': 2 } });
+  const p = await openTab('https://notizie-cinque.it/');
+  await p.click('#l', { noWaitAfter: true });
+  await fermo(7000);
+  const a = await avvisiAperti(app);
+  const scar = (await scaricamenti(shell)).map((x) => `${x.filename}:${x.state}`);
+  console.log('ESITO B5', JSON.stringify({ a, scar }));
+  expect({ livelli: a.map((x) => x.level), scar }).toEqual({ livelli: ['pericoloso'], scar: [] });
+});
+
 // ---- #1308 punto 2: Continua ----
 
 test('E1 Dati in chiaro, Continua, poi la lista nera dice pericoloso sulla pagina seguente dello stesso sito: l\'avviso compare', async ({ app, openTab }) => {
