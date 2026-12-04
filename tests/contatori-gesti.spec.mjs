@@ -339,10 +339,10 @@ test('un’icona del tasto destro rilasciata al suo posto è un trascinamento an
   // Oltre l'icona accanto: la riga cambia, ed è uno spostamento posato.
   const w = (await superficieDelMenu(page).locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia [data-sn-icon-id]').first().boundingBox()).width;
   await trascina(Math.round(w * 1.8));
-  await expect.poll(() => conto(app, 'trascinamento', 'icona_menu', 'riga_menu|posato'), { timeout: 8_000 }).toBe(1);
   await expect.poll(riga, { timeout: 8_000 }).not.toBe(prima);
+  await expect.poll(async () => (await gesti(app)).trascinamento?.icona_menu, { timeout: 8_000 })
+    .toEqual({ 'nessuna|annullato': 1, 'riga_menu|posato': 1 });
   expect(await spostate()).toBe(1);
-  expect(await conto(app, 'trascinamento', 'icona_menu', 'nessuna|annullato')).toBe(1);
 });
 
 test('l’Editor conta per tipo lo strumento aggiunto, spostato e tolto dal pannello, e quello usato', async ({ app, openTab }) => {
