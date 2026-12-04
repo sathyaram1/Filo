@@ -319,7 +319,7 @@ module.exports = function register(on, ctx) {
     let rec;
     let pezzo;
     if (id === 'modello') {
-      const dove = globalThis.SN_CONST.doveModelloScelto(settings);
+      const dove = globalThis.SN_PREF.doveModelloScelto(settings);
       const cambi = r.cambi.map((c) => ({ azione: c.azione, dove, prima: String(((settings[dove] || {})[c.azione]) || ''), dopo: c.catena }));
       pezzo = { [dove]: Object.fromEntries(cambi.map((c) => [c.azione, c.dopo])) };
       rec = { at: new Date().toISOString(), testo: r.testo, fatto: r.fatto, dettagli: r.dettagli || [], cambi };
