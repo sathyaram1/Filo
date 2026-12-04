@@ -933,6 +933,9 @@
     $('sec-siteblock-blacklist').value = righe(sblk.blacklist, sblk.righeScartate);
     setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
     syncSiteBlockEnabled();
+    $('sec-cat-pagine').checked = sblk.categoriePagine !== false;
+    catSb = sblk;
+    renderCategorieBloccate();
     // #588 — conferma prima di scaricare/aprire un programma. Default ON: la
     // chiave assente vale "chiedi", come nel main.
     const dl = sec.downloads || {};
