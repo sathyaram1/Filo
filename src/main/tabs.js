@@ -3533,9 +3533,14 @@ class TabManager {
       // Col fuoco sulla barra i tasti del browser li fa la shell (src/renderer/shell.js): qui si contano e basta (#1468).
       if (input.type === 'keyDown') Strade.misura('tasto', input, { incognito: this.incognito });
       const attiva = this.tabs.find((t) => t.id === this.activeId);
+      const giroAperto = this._giroRecenti.aperto;
       const ct = attiva ? this._tastoCtrlTab(input, attiva, { dallaShell: true }) : false;
       if (ct === true) event.preventDefault();
       if (ct || input.type !== 'keyDown') return;
+      // Un tasto che ha chiuso il giro (Ctrl+W con Ctrl ancora giù) vale per la scheda scelta: lo fa il main, perché la
+      // fila delle schede saprebbe della scheda nuova solo dopo il tasto.
+      const scelta = giroAperto && this.tabs.find((t) => t.id === this.activeId);
+      if (scelta && scelta !== attiva && this.tastoDelBrowser(input, scelta)) { event.preventDefault(); return; }
       const verso = comandoNavigazione(input);
       if (verso) {
         event.preventDefault();
