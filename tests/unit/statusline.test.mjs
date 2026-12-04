@@ -188,3 +188,23 @@ test('lo script vero: stdin finto, una riga, il file nella casa indicata', async
     assert.ok(existsSync(quotaFile(home)));
   } finally { togliCartella(home); }
 });
+
+// #1595: la barra gira solo se le impostazioni del repo la accendono; il comando è lanciato dalla radice, su ogni sistema.
+test('.claude/settings.json accende la barra con un comando relativo, e quel comando aggiorna la quota', async () => {
+  const radice = fileURLToPath(new URL('../..', import.meta.url));
+  const s = JSON.parse(readFileSync(join(radice, '.claude', 'settings.json'), 'utf8')).statusLine;
+  assert.equal(s && s.type, 'command', 'manca la statusLine di tipo comando');
+  assert.equal(s.command, 'node scripts/statusline.mjs', 'il comando punta allo script con un percorso relativo, senza barre rovesciate né lettere di disco');
+  const home = cartellaTemporanea('filo-barra-');
+  try {
+    mkdirSync(join(home, '.claude'), { recursive: true });
+    writeFileSync(invioFile(home), JSON.stringify({ atMs: Date.now() }));
+    const out = await new Promise((r) => {
+      const p = exec(s.command, { cwd: radice, env: Object.assign({}, process.env, { HOME: home, USERPROFILE: home }) }, (err, so) => r({ err, so }));
+      p.stdin.end(JSON.stringify(STDIN));
+    });
+    assert.equal(out.err, null);
+    assert.equal(out.so, '5h 34% · 7g 61%\n');
+    assert.equal(JSON.parse(readFileSync(quotaFile(home), 'utf8')).sessioni?.['sess-a']?.pct7d ?? JSON.stringify(JSON.parse(readFileSync(quotaFile(home), 'utf8'))).includes('"pct7d":61'), true);
+  } finally { togliCartella(home); }
+});
