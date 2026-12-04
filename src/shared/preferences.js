@@ -1426,6 +1426,7 @@
         const n = msDaTesto(v, 10);
         const D = doppioCtrl();
         if (n == null || !D) return null;
+        if (n.rifiuto) return n;
         const [min, max] = D.SOGLIA_LIMITI;
         if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
         return { partial: { doppioCtrl: { sogliaMs: n } }, label: `Doppio Ctrl entro → ${cifre(n)} ms` };
