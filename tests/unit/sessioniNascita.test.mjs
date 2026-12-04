@@ -244,6 +244,8 @@ test('#756.1: col margine «subito» il sito si dimentica appena non ha più sch
   await attendi(30);
   assert.notEqual(ses1.pulita, true, 'con un\'ora di margine il sito è stato dimenticato subito');
   assert.equal(Cookies.partitionForTab('https://ora.example/', { mode: 'privacy', trusted: [] }).partition, p1);
+  // Il timer dell'ora terrebbe viva la prova: lo spegne la dimenticanza subito.
+  await Cookies.dimenticaJar(p1);
   Cookies.configureFromSettings(privacyCon(5));
 });
 
