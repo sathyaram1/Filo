@@ -4062,7 +4062,11 @@ class TabManager {
     // #327 — l'URL che l'utente vede: con la pagina d'errore davanti, la scheda
     // è ancora "sul" sito fallito per titolo, sessione salvata e ricarica.
     const userUrl = (raw) => this._urlUtente(raw, wc);
-    wc.on('did-start-loading', () => update({ loading: true }));
+    wc.on('did-start-loading', () => {
+      // Un caricamento nuovo: la lettura del testo si rifà, una volta, per archivio e blocco geografico insieme.
+      if (tab._letturaTesto && tab._letturaTesto.wc === wc) tab._letturaTesto = null;
+      update({ loading: true });
+    });
     wc.on('did-stop-loading', () => {
       update({
         loading: false,
