@@ -211,7 +211,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     if (!eventi.length) return 0;
     await scriviInCoda(eventi.map(E().riga).join(''));
     for (const ev of eventi) E().applica(normale.stato, ev);
-    return lista.length;
+    return new Set(eventi.map((ev) => ev.chat)).size;
   }
 
   // Il registro grezzo di prima (#868): la sua sola copia dei messaggi tagliati a 200 caratteri non serve più a nessuno.
