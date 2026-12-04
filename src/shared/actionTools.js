@@ -39,7 +39,7 @@
     // ── impostazioni ──
     LEGGI_IMPOSTAZIONI: {
       via: ['impostazioni', 'leggi'], risultato: true,
-      description: 'com\'è impostato Filo: chiavi e valori ammessi, permessi dei siti, token dell\'aspetto, il modello di ogni funzione e il registro dei modelli. Prima di dire com\'è impostato qualcosa o di un cambio relativo.',
+      description: 'com\'è impostato Filo: chiavi e valori ammessi, permessi dei siti, token dell\'aspetto, modelli delle funzioni e registro. Prima di dire com\'è impostato qualcosa o di un cambio relativo.',
       properties: { cerca: S() }, required: [],
     },
     IMPOSTA_PREFERENZA: {
