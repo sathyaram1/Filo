@@ -3891,8 +3891,8 @@ class TabManager {
         return;
       }
       const fermata = this._fermaSaltoDellaScheda(tab, url);
-      // #985 — dove porta un rinvio del server lo decide il sito, non l'utente: un sito sconosciuto resta coperto.
-      if (!fermata && !tab.isInternal && this._catCopriPrima(tab, url, event)) return;
+      // #985 — un rinvio di una navigazione decisa dal sito verso un altro sito sconosciuto resta coperto.
+      if (!fermata && !tab.isInternal && this._catRinvioDaCoprire(tab, wc, url, event)) return;
       if (!fermata) return;
       event.preventDefault();
       // Una scheda nata per quell'indirizzo resterebbe bianca e senza storia.
