@@ -89,7 +89,17 @@
   });
   avanti.addEventListener('click', () => {
     if (avanti.disabled || !stato) return;
-    scegli(stato.level === 'pericoloso' ? 'procedi' : 'continua');
+    const pericoloso = stato.level === 'pericoloso';
+    // «Continua» su un link può aspettare l'età del dominio prima di aprire (#1809 r2): il tasto dice che il clic è arrivato.
+    // Se nessuna risposta ridisegna o chiude l'avviso, torna premibile.
+    if (!pericoloso) {
+      avanti.disabled = true;
+      avanti.classList.add('in-attesa');
+      avanti.setAttribute('aria-busy', 'true');
+      clearTimeout(timerArma);
+      timerArma = setTimeout(() => { avanti.classList.remove('in-attesa'); avanti.removeAttribute('aria-busy'); avanti.disabled = false; }, ATTESA_MAX_MS);
+    }
+    scegli(pericoloso ? 'procedi' : 'continua');
   });
   indietro.addEventListener('click', () => scegli('indietro'));
 
