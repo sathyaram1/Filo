@@ -549,6 +549,7 @@ module.exports = {
   IMPOSTA_ESTETICA: azioneImpostaEstetica,
   LEGGI_TRASPARENZA: azioneLeggiTrasparenza,
   LEGGI_IMPOSTAZIONI: azioneLeggiImpostazioni,
+  LEGGI_MODELLI: azioneLeggiModelli,
   TOGLI_PERMESSO_SITO: azioneTogliPermessoSito,
   CAPACITA_DETTAGLIO: azioneCapacitaDettaglio,
   ANNULLA_CAMBIO: azioneAnnullaCambio,
