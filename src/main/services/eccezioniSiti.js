@@ -66,8 +66,8 @@ async function nascondiRiquadro(url, selettore, nota) {
   const nuova = Riquadri.leggi(voce);
   await scrivi((sec) => {
     const ora = elenco(sec.riquadriNascosti);
-    const c'è = ora.some((x) => { const r = Riquadri.leggi(x); return r && r.sito === nuova.sito && r.selettore === nuova.selettore; });
-    return c'è ? null : { riquadriNascosti: ora.concat(voce) };
+    const gia = ora.some((x) => { const r = Riquadri.leggi(x); return r && r.sito === nuova.sito && r.selettore === nuova.selettore; });
+    return gia ? null : { riquadriNascosti: ora.concat(voce) };
   });
   return true;
 }
