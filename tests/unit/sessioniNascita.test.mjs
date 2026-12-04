@@ -21,6 +21,9 @@ function sessioneFinta(nome) {
   s.setPermissionRequestHandler = (fn) => { s.permessi = fn; };
   s.setPermissionCheckHandler = () => {};
   s.setDisplayMediaRequestHandler = () => {};
+  s.clearData = async () => { s.pulita = true; };
+  s.clearAuthCache = async () => {};
+  s.closeAllConnections = async () => {};
   return s;
 }
 function finto({ pronta = true } = {}) {
