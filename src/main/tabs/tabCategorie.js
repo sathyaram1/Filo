@@ -133,6 +133,12 @@ const metodi = {
   _catVisitaInAttesa(wc) {
     return !!(wc && wc._catInAttesa);
   },
+
+  // Ogni pagina arrivata nella scheda che non è la copertura la congeda, e una pagina nuova non è più quella giudicata.
+  _catSeguiNavigazione(tab, wc, url) {
+    if (tab._catCopertura && url !== tab._catCopertura) tab._catCopertura = null;
+    if (wc && wc._catInAttesa && wc._catInAttesa !== url) wc._catInAttesa = null;
+  },
 };
 
 function installCategorie(TabManager) {
