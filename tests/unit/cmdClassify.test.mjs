@@ -1418,7 +1418,19 @@ test('#1314 — una parte che scrive o esegue tiene alto il livello', () => {
       '$x = "Delete"; gci | % $x',
       '$x = { Remove-Item y }; gci | % $x',
       'foreach ($x in "a") { $x = "b"; gci $x }',          // la variabile del ciclo cambia: non si sa più cosa vale
-      '$x = "a"; $x += "b"; gc $x',
+      '"a" | % { $_ = "b"; gci $_ }',
+      // Una variabile della riga riassegnata vale ciò che ha ricevuto: chi la esegue o le scrive resta alto.
+      '$x = gci; $x = 2; $x | Remove-Item',
+      '$x = "rm"; $x = "del"; & $x a',
+      '$x = 1; $x = 2; Invoke-Expression $x',
+      '$t = 0; foreach ($d in "a") { $t += (Remove-Item $d) }',
+      'try { gci } catch { Remove-Item x }',
+      'try { Remove-Item x } catch { "no" }',
+      'try { gci } finally { Remove-Item x }',
+      'try { gci }',
+      'gci; gci | Remove-Item',
+      '$f = gci; $f | % { $_.Delete() }',
+      '$LASTEXITCODE++',
       // Le automatiche, le preferenze, quelle con scope e quelle con cui Filo legge l'esito non si assegnano.
       '$ErrorActionPreference = "SilentlyContinue"', '$PSDefaultParameterValues = 1', '$OFS = "-"',
       '$__filo_x = 0', '$env:PATH = "C:\\x"', '$global:x = 1', '$_ = 1',
