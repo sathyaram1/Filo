@@ -205,6 +205,10 @@
     avviso.className = 'sn-chain-warn';
     avviso.setAttribute('role', 'status');
     avviso.hidden = true;
+    const rifiuto = document.createElement('div');
+    rifiuto.className = 'sn-chain-warn sn-chain-msg';
+    rifiuto.setAttribute('role', 'status');
+    rifiuto.hidden = true;
     let giroAvviso = 0;
     // L'avviso del costo informa e non blocca (#819): sta in una riga sua, col colore di Filo e non quello d'errore.
     const costoAvviso = document.createElement('div');
