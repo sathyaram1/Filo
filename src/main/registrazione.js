@@ -472,7 +472,7 @@ async function salva(mio, scelta) {
         await voce.done(dest);
         salvati.push({ id: voce.id, sorgente: f.sorgente, nome: path.basename(dest), byte: r.byte, percorso: dest });
       } catch (e) {
-        try { voce.fail && voce.fail(); } catch (_) {}
+        try { voce.cancel(); } catch (_) {}
         try { fs.rmSync(dest, { force: true }); } catch (_) {}
         throw e;
       }
