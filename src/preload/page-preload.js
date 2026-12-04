@@ -713,7 +713,9 @@ try {
       return false;
     });
   };
-  const gesto = (e) => {
+  // `proprio`: il gesto è caduto nel documento di questo frame, non in uno che la pagina si è scritto da sé. Lo stesso
+  // segnale dice al main dove l'utente lavora (scorciatoie sulla selezione, Esc) e che è al computer (#592.20, #1618.1).
+  const gesto = (e, proprio) => {
     if (!e.isTrusted || (e.type === 'keydown' && SENZA_GESTO.has(e.key))) return;
     const ora = Date.now();
     if (suUiDiFilo(e)) {
@@ -728,7 +730,16 @@ try {
     if (e.type === 'pointerdown') ultimoGesto = ora;
     const tasto = e.type === 'keydown'
       ? { key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey } : null;
-    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto); } catch (_) {}
+    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true); } catch (_) {}
+  };
+  const gestoProprio = (e) => gesto(e, true);
+  const gestoSeguito = (e) => gesto(e, false);
+  // La rotella non è un gesto per finestre e permessi: dice solo che l'utente è lì (#1618.1). Una ogni due secondi basta.
+  let ultimaRotella = -Infinity;
+  const rotella = (e) => {
+    if (!e.isTrusted || performance.now() - ultimaRotella < 2000) return;
+    ultimaRotella = performance.now();
+    try { ipcRenderer.send('filo:rotella'); } catch (_) {}
   };
   const SCHEMI_APRIBILI = /^(https?|mailto|tel|sms):/i;
   // Il pulsante d'invio cliccato porta dove lo manda il suo modulo: con GET i campi diventano la domanda dell'indirizzo.
