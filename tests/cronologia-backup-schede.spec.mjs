@@ -25,11 +25,6 @@ const ripristinaB = (app) => app.evaluate(async (_e, b) => {
 
 test('togliere dal filo la pagina di una scheda non tiene fuori dal backup l’altra scheda dello stesso sito', async ({ app }) => {
   await prepara(app);
-  await app.evaluate(async () => {
-    const id = (await globalThis.SN_IL_FILO.pagine({ da: null, a: null })).find((p) => p.url.endsWith('aaa')).id;
-    await require('electron'), undefined;
-    return id;
-  }).catch(() => null);
   const tolte = await app.evaluate(async () => {
     const p = (await globalThis.SN_IL_FILO.pagine({ da: null, a: null })).find((x) => x.url.endsWith('aaa'));
     return globalThis.SN_IL_FILO.cancellaVisite([{ ts: p.ts, sito: 'youtube.com', url: p.url }]);
