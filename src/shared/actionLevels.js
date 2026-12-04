@@ -1150,6 +1150,14 @@
         return fatto ? `Cancellate ${fatto}${sitoDetto(a)} ${periodoDetto(a)}` : `Nessuna pagina visitata${sitoDetto(a)} ${periodoDetto(a)}`;
       },
     },
+    // #825.1 — la cache si riempie di nuovo da sola: dura (i siti la prima volta sono più lenti) ma si rimedia.
+    SVUOTA_CACHE: {
+      costo: 2,
+      campo: null,
+      dove: 'L\'utente svuota la cache nella pagina Sicurezza (filo://security/security.html), sezione «Pagine visitate», tasto «Svuota la cache».',
+      describe: () => 'Svuotare la cache di navigazione: le copie delle pagine che Filo tiene per aprirle più in fretta.\nCookie, accessi e cronologia restano; la prima volta i siti si aprono un po\' più lenti.',
+      describeDone: () => 'Cache di navigazione svuotata',
+    },
     CANCELLA_MEMORIA: {
       // Cancella tutti i moduli di memoria di Filo (PROFILO, PREFERENZE, espansioni), le lezioni non ancora
       // compattate e le righe nascoste del quaderno. Irreversibile: cancellare per sempre, costo 4.
