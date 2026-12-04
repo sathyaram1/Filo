@@ -560,7 +560,7 @@ test('#1278 — dopo il clic di Filo lo schermo intero e gli altri poteri del ge
   } finally { orologio.mock.restore(); }
 });
 
-test('#737.10 — la scheda nata da un clic porta il gesto alla prima navigazione vera, anche dopo il documento vuoto', async () => {
+test('#737.10 — la scheda nata da un clic porta il gesto alla sua catena di navigazioni, fino alla posta o alla scadenza', async () => {
   let ora = 5_000_000;
   const orologio = mock.method(Date, 'now', () => ora);
   try {
@@ -572,10 +572,22 @@ test('#737.10 — la scheda nata da un clic porta il gesto alla prima navigazion
     ora += 300;
     nav(wc, 'https://traccia.example/r');
     assert.equal(Permessi.navigazioneDaGesto(wc), true, 'i rinvii della prima navigazione');
+    wc.emetti('did-navigate');
+    ora += 300;
+    // Il rinvio da script della pagina intermedia parte con una navigazione sua, prima della posta.
+    nav(wc, 'mailto:scrivici@example.it');
     assert.equal(Permessi.gestoPerLaNavigazione(wc), true, 'la posta alla fine dei rinvii');
     assert.equal(Permessi.gestoPerLaNavigazione(wc), false, 'una volta sola');
-    nav(wc, 'https://altro.example/');
-    assert.equal(Permessi.navigazioneDaGesto(wc), false, 'la navigazione dopo non lo eredita');
+    nav(wc, 'mailto:altra@example.it');
+    assert.equal(Permessi.gestoPerLaNavigazione(wc), false, 'spesa, non torna con la navigazione dopo');
+
+    const tardi = wcFinto('about:blank');
+    Permessi.seguiGesti(tardi);
+    Permessi.ereditaGesto(tardi);
+    ora += Permessi.GESTO_MS;
+    nav(tardi, 'https://traccia.example/r');
+    assert.equal(Permessi.navigazioneDaGesto(tardi), false, 'scaduto');
+    assert.equal(Permessi.gestoPerLaNavigazione(tardi), false, 'scaduto, nemmeno la posta');
 
     const sola = wcFinto('about:blank');
     Permessi.seguiGesti(sola);
