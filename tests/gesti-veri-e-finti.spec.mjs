@@ -9,7 +9,7 @@ const PAGINA = (src) => `<!doctype html><meta charset="utf-8"><body style="margi
   <iframe id="riq" src="${src}" width="520" height="220" style="border:1px solid #333"></iframe></body>`;
 
 const RIQUADRO = `<!doctype html><meta charset="utf-8"><body style="margin:0;padding:12px;font:18px sans-serif">
-  <p id="suo">Il testo del riquadro che nessuno ha scelto</p></body>`;
+  <p id="suo">Il testo del riquadro che nessuno ha scelto</p><p><span id="sr">Supercalifragilistico</span></p></body>`;
 
 // Una pubblicità che finge l'utente: tocchi, tasti, rotella, il fuoco e una selezione sua, ogni mezzo secondo.
 const RIQUADRO_CHE_FINGE = RIQUADRO.replace('</body>', `<input id="campo"><script>
