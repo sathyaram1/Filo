@@ -394,9 +394,11 @@
       return aPezzi('📌', [cosa || 'App della home', ...(nome ? [' · ', suo(nome)] : [])], gia ? { failed: true } : {});
     },
     CANCELLA_PAGINE: (a) => {
-      const n = Number(a._output && a._output.cancellate) || 0;
-      return { icon: '🗑', text: n ? `Cancellate ${n === 1 ? '1 pagina visitata' : `${n} pagine visitate`}` : 'Nessuna pagina visitata da cancellare' };
+      const o = a._output || {};
+      const fatto = contoCancellazione(o.cancellate, o.schede, { fatto: true });
+      return { icon: '🗑', text: fatto ? `Cancellate ${fatto}` : 'Nessuna pagina visitata da cancellare' };
     },
+    SVUOTA_CACHE: () => ({ icon: '🧹', text: 'Cache di navigazione svuotata' }),
     ZOOM_PAGINA: (a) => {
       const p = Number(a._output && a._output.percentuale);
       return { icon: '🔍', text: Number.isFinite(p) && p > 0 ? `Zoom ${globalThis.SN_SISTEMA.alPercento(p)}` : 'Zoom cambiato' };
