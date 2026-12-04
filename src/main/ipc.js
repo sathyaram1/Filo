@@ -202,7 +202,7 @@ function registerIpcHandlers() {
   ipcMain.handle('filo:adblock-tokens', (event, msg) => {
     try {
       const href = (event.senderFrame && event.senderFrame.url) || '';
-      return require('./services/adblock').cosmeticForTokens(href, msg && msg.ids, msg && msg.classes, msg && msg.gate);
+      return require('./services/adblock').cosmeticForTokens(href, msg && msg.ids, msg && msg.classes, msg && msg.gate, paginaInCima(event, href));
     } catch (_) {
       return '';
     }
