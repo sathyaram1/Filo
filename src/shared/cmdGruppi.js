@@ -11,6 +11,9 @@
     spostati, chiaveCwd, splitSafePipeline, segmentIsRead, LETTI_DAL_TUBO, PERCORSO_DAL_TUBO, CERCANO_NOME, argomenti,
     parametro, ELENCA_OGGETTI, PS_PIPE_ONLY, perimetroDi, CHAIN_RE, SEGNO_GRUPPO, graffe,
   } = P;
+  // Le forme composte di PowerShell (#1314) valgono dove la shell è di sicuro PowerShell: in sh e in cmd `"a" + x`
+  // lancia un programma, e senza contesto la shell non si sa.
+  const psCerta = (c) => !c.sistemaIgnoto && forsePowerShell(c);
 
   // ── Gruppi, sottoespressioni e `if` di PowerShell (#516) ─────────────────
   // `( )`, `@( )` e `$( )` ESEGUONO ciò che contengono, anche come argomento di
