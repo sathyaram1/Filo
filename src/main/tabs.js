@@ -1666,7 +1666,15 @@ class TabManager {
       proxy: tab.proxy && tab.proxy.country ? { country: tab.proxy.country, tier: tab.proxy.tier || null } : null,
       colore: tab.identityColor || null,
       ...(ultimoSuono(tab) > 0 ? { audioAt: ultimoSuono(tab), titolo: tab.title || '' } : {}),
+      ...(tab._gruppoChiusura ? { gruppo: tab._gruppoChiusura } : {}),
     });
+  }
+
+  // Più schede chiuse da un gesto solo tornano insieme con una pressione (#2376): prima di chiuderle.
+  _segnaGruppo(chiuse) {
+    if (!Array.isArray(chiuse) || chiuse.length < 2) return;
+    const id = randomUUID();
+    chiuse.forEach((t, n) => { t._gruppoChiusura = { id, n, posto: -1, seq: t.activateSeq || 0 }; });
   }
 
   // Riapre una scheda chiusa com'era: indirizzo, scroll, zoom e paese; dalla pila anche posto e cronologia.
