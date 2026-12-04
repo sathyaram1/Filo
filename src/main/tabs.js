@@ -1729,8 +1729,7 @@ class TabManager {
     let voci = dallaPila;
     if (!voci.length) {
       const e = await this._chiusaDallArchivio();
-      voci = e ? this._gruppoDallArchivio(e) : [];
-      // La pila può essersi riempita mentre l'archivio rispondeva: quelle restano lì, al prossimo gesto.
+      voci = e ? await this._gruppoDallArchivio(e) : [];
     }
     if (!voci.length) {
       try {
