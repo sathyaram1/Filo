@@ -391,6 +391,8 @@
     // Options page
     options_title: 'Filo — Opzioni',
     options_use_default_models: 'Usa modelli predefiniti',
+    options_scelti_head: 'Scelti da te, al posto dei predefiniti',
+    options_scelti_remove_title: 'Torna al modello predefinito per questa funzione',
     options_use_default_models_desc:
       'Filo funziona subito con modelli e chiavi predefiniti, senza configurare nulla. Disattiva per usare le tue chiavi e scegliere i tuoi modelli.',
     options_scelta_aggiungi: 'Cambia il modello di una funzione…',
