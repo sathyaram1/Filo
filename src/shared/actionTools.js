@@ -472,7 +472,7 @@
     },
     CANCELLA_ARCHIVIO: {
       via: ['filo', 'cancella_archivio'],
-      description: 'elimina per sempre schede archiviate che combaciano con query, o tutto.',
+      description: 'elimina per sempre le schede chiuse su query, o tutto.',
       properties: { query: S(), tutto: B() }, required: [],
     },
     ANNULLA_CAMBIO: {
