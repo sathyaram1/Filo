@@ -95,7 +95,7 @@ test('#1277.1: il riquadro di un sito in lista lascia il segnaposto, «Mostra» 
   const pagina = rete.pagina('sito.test', '/', `<h1>PAGINA</h1>
     <iframe id="f" src="http://blocked.test/emb" width="420" height="200"></iframe><img src="http://blocked.test/foto.png">`);
   await apri(app, shell, pagina);
-  const tab = paginaSu(app, pagina);
+  const tab = await paginaSu(app, pagina);
   const segnaposto = tab.locator('filo-riquadro-bloccato');
   await expect(segnaposto).toContainText('Contenuto di blocked.test bloccato', { timeout: 6000 });
   expect(rete.colpi('blocked.test', '/emb')).toBe(0);
