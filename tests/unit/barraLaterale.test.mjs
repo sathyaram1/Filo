@@ -70,7 +70,8 @@ test('una disposizione già nella forma di adesso non si tocca, e la migrazione 
   // accanto a Screenshot, dovunque stia.
   assert.deepEqual(r3.layout.bar.slice(0, 4), ['help', 'screenshot', 'registra', 'forward']);
   const inAltro = D.migra({ secondary: ['screenshot', 'back'], bar: ['forward'] });
-  assert.deepEqual(inAltro.layout.secondary.slice(0, 2), ['screenshot', 'registra']);
+  const s = inAltro.layout.secondary;
+  assert.equal(s.indexOf('registra'), s.indexOf('screenshot') + 1);
   assert.ok(!inAltro.layout.bar.includes('registra'));
   assert.ok(r3.layout.secondary.includes('back'), 'indietro messo in «Altro…» dall\'utente resta lì');
 });
