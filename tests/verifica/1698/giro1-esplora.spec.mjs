@@ -140,6 +140,7 @@ test('a parole: un modello più economico lo dice, «predefinito» la riporta, l
   await clickConfirm(chat, 'ok');
   await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat || '', { timeout: 8_000 }).toBe('');
   expect((await effettive(app)).filo_chat).toBe(models.filo_chat);
+  await expect(chat.locator('.sn-confirm-host')).toBeHidden({ timeout: 10_000 });
 
   await modelloFinto(app, [
     { toolCalls: [strumento('m3', 'IMPOSTA_PREFERENZA', { chiave: 'modello_funzione', valore: 'Chat con Filo: hexgrad/kokoro-82m' })] },
