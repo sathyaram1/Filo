@@ -329,20 +329,6 @@ async function fermo(loc) {
   }
   return prima;
 }
-async function menuSulTesto(page) {
-  await page.evaluate(() => {
-    const el = document.getElementById('testo');
-    const r = document.createRange();
-    r.selectNodeContents(el.firstChild);
-    getSelection().removeAllRanges();
-    getSelection().addRange(r);
-  });
-  const r = await page.locator('#testo').boundingBox();
-  await page.mouse.click(r.x + 30, r.y + r.height / 2, { button: 'right' });
-  const menu = menuDi(page);
-  await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
-  return menu;
-}
 const fila = (menu) => menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-btn[data-sn-icon-id]').evaluateAll((els) => els.map((e) => e.dataset.snIconId));
 
 for (const strato of [false, true]) {
