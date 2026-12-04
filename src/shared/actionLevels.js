@@ -1263,7 +1263,11 @@
         const built = prefBuilt(a);
         if (!built || built.rifiuto) return 'Preferenza modificata';
         // Il valore scritto dal modello resta nel riquadro, come nella domanda a cui l'utente ha detto sì.
-        return built.valore ? [`Impostazione applicata: ${built.campo} → `, cit(built.valore, true)] : `Impostazione applicata: ${built.label}`;
+        const fatta = built.valore ? [`Impostazione applicata: ${built.campo} → `, cit(built.valore, true)] : [`Impostazione applicata: ${built.label}`];
+        // #1602 — il modello di una funzione: cosa usa adesso e chi lo serve, come lo dice il main dopo il cambio.
+        const m = a && a._output && a._output.modello;
+        const ora = m && m.servitoDa ? ['. Ora usa ', cit(m.catena, true), `${m.dove ? ` (${m.dove})` : ''}: `, cit(m.servitoDa, true)] : [];
+        return ora.length ? [...fatta, ...ora] : (built.valore ? fatta : fatta[0]);
       },
     },
     IMPOSTA_ESTETICA: {
