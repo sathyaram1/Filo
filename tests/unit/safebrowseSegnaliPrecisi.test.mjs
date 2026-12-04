@@ -144,6 +144,8 @@ for (const incognito of [false, true]) {
     assert.equal(mostra(url, modulo, { ageDays: 3 }), null);
     assert.equal(mostra(url, modulo, { ageDays: 3, llm: { suspicious: true, reason: 'Imita una banca.' } }), null);
     assert.equal(mostra(url, modulo, { ageDays: 3, cert: { status: 'self_signed' } }), null);
+    // Solo l'età, senza il modulo (lo scaricamento di un programma qualunque, giudicato dal suo indirizzo): tace anche lei.
+    assert.equal(mostra(url, {}, { ageDays: 3 }), null);
     // Un fatto nuovo della pagina avvisa ancora.
     assert.equal(mostra(url, { ...modulo, downloadName: 'fattura.pdf.exe' }, { ageDays: 900 }), 'Programma travestito da documento');
     assert.match(tab.sbAvviso.message.body, /fattura\.pdf\.exe/);
