@@ -183,9 +183,9 @@ test('#825.1 togliere una scheda chiusa dalla home o dall’archivio toglie anch
     const d = await home.evaluate((id) => chrome.runtime.sendMessage({ type: 'delete_archived_tabs', ids: [id] }), voce);
     expect(d && d.ok).toBe(true);
     await expect.poll(() => archivio(app), { timeout: 10_000 }).not.toContain(altra);
-    const id = await apri(shell, url);
-    await expect.poll(() => caricata(app, id), { timeout: 15_000 }).toBe(url);
-    await expect.poll(() => rete.conta('/risorsa.png'), { timeout: 15_000 }).toBe(2);
+    const id2 = await apri(shell, altra);
+    await expect.poll(() => caricata(app, id2), { timeout: 15_000 }).toBe(altra);
+    await expect.poll(() => rete.conta('/risorsa.png'), { timeout: 15_000 }).toBe(3);
   } finally {
     await rete.chiudi();
   }
