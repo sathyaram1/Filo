@@ -4380,7 +4380,9 @@ class TabManager {
       // fingerebbe l'accesso di un altro sito (#1066), e la sua richiesta segue la strada delle altre.
       const gesto = riaperta || (tab.isInternal === false && (this.security.blockPopups || accesso)
         && Permessi.perUnaFinestra(wc, url, referrer));
-      if (tab.isInternal === false && this.security.blockPopups && !gesto) {
+      // #1276.2 — un sito a cui l'utente ha consentito le finestre le apre anche da solo.
+      const consentito = tab.isInternal === false && require('./services/eccezioniSiti').popupConsentito(wc.getURL());
+      if (tab.isInternal === false && this.security.blockPopups && !gesto && !consentito) {
         // «Apri» sull'avviso la fa ripartire dalla pagina, perché l'accesso possa tornarle l'esito.
         if (accesso) tab._accessoBloccato = { url, nome: details.frameName || '', misure: details.features || '', pagina: wc.getURL() };
         this._notifyPopupBlocked(tab.id, url, wc);
