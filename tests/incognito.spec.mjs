@@ -290,12 +290,18 @@ test('«Salva immagine» da una finestrella di accesso in incognito va fra gli s
   expect(await elenco(shell), 'la finestra normale non vede lo scaricamento dell\'incognito').not.toContain(foto);
 });
 
-test('un collegamento aperto da Filo nella finestrella di accesso in incognito nasce fra le schede incognito', async ({ app, shell, openTab, testServer }) => {
-  const { dallaFinestrella } = await finestrellaInIncognito(app, shell, openTab, testServer);
-  const meta = testServer.html('<!doctype html><title>Meta</title><h1>meta</h1>');
-  await dallaFinestrella({ type: 'open_url', url: meta });
-  const dove = () => app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows()
-    .filter((w) => w._filoTabs && w._filoTabs.tabs.some((t) => t.url === u))
-    .map((w) => (w._filoIncognito ? 'incognito' : 'normale')), meta);
-  await expect.poll(dove, { timeout: 10000 }).toEqual(['incognito']);
+// Le due direzioni: quale finestra venga prima nell'elenco di Electron cambia a runtime, e il ripiego sbagliato ne
+// prendeva una a caso.
+test('un collegamento aperto da Filo in una finestrella di accesso nasce fra le schede della finestra da cui è nata', async ({ app, shell, openTab, testServer }) => {
+  const { dallaFinestrella, dallaNormale } = await finestrellaInIncognito(app, shell, openTab, testServer);
+  const dove = (u) => app.evaluate(({ BrowserWindow }, x) => BrowserWindow.getAllWindows()
+    .filter((w) => w._filoTabs && w._filoTabs.tabs.some((t) => t.url === x))
+    .map((w) => (w._filoIncognito ? 'incognito' : 'normale')), u);
+  const daIncognito = testServer.html('<!doctype html><title>Da incognito</title><h1>da incognito</h1>');
+  await dallaFinestrella({ type: 'open_url', url: daIncognito });
+  await expect.poll(() => dove(daIncognito), { timeout: 10000 }).toEqual(['incognito']);
+  const parla = await dallaNormale();
+  const daNormale = testServer.html('<!doctype html><title>Da normale</title><h1>da normale</h1>');
+  await parla({ type: 'open_url', url: daNormale });
+  await expect.poll(() => dove(daNormale), { timeout: 10000 }).toEqual(['normale']);
 });
