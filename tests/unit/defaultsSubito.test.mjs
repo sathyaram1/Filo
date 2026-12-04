@@ -67,7 +67,7 @@ test('il rinfresco in sottofondo avvisa chi ascolta quando la config cambia', as
   let sblocca = null;
   await conRete(async () => {
     if (sort === 'price') return risposta('price');
-    await new Promise((r) => { sblocca = r; });
+    await new Promise((libera) => { sblocca = libera; });
     return risposta('latency');
   }, async ({ avanti }) => {
     await Defaults.refresh();
