@@ -482,8 +482,8 @@
     },
     CANCELLA_ARCHIVIO: {
       via: ['filo', 'cancella_archivio'],
-      description: 'elimina per sempre le schede chiuse su query, o tutto.',
-      properties: { query: S(), tutto: B() }, required: [],
+      description: 'elimina per sempre le schede chiuse su query, o tutto; periodo o da/a (AAAA-MM-GG o ISO) se la richiesta dice quando sono state chiuse.',
+      properties: { query: S(), tutto: B(), periodo: S({ enum: ['ultima_ora', 'oggi', 'ieri'] }), da: S(), a: S() }, required: [],
     },
     ANNULLA_CAMBIO: {
       via: ['filo', 'annulla'],
