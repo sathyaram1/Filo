@@ -20,7 +20,7 @@ test.beforeEach(async ({ app }) => {
 
 async function finestra(app) {
   let p = null;
-  await expect.poll(() => { p = app.windows().find((w) => w.url().startsWith('filo://registra/')) || null; return !!p; },
+  await expect.poll(() => { p = app.windows().find((w) => !w.isClosed() && w.url().startsWith('filo://registra/')) || null; return !!p; },
     { timeout: 15_000 }).toBe(true);
   return p;
 }
