@@ -295,6 +295,7 @@
       : window.confirm(`${text} Procedo?`);
     contaRipristino({ cosa: 'tutte_impostazioni', esito: ok ? 'confermato' : 'annullato' });
     if (!ok) return;
+    scartaInSospeso();
     await chrome.runtime.sendMessage({ type: MSG.RESET_SETTINGS });
     // Ricarica la pagina: si ri-bootstrappa dai predefiniti, senza stato residuo.
     flashSaved('resetAllSavedHint');
