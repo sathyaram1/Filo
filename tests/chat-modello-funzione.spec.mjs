@@ -103,8 +103,8 @@ test('«cambia il modello del deck builder con haiku»: OK col modello di adesso
   ]);
   await scrivi(chat, 'cambia il modello del deck builder con haiku, è lentissimo');
   const { testo, t0 } = await conferma(chat);
-  expect(testo).toMatch(/Modello per «Mazzi \(/);
-  expect(testo).toContain(`Adesso: ${prima}`);
+  expect(testo).toMatch(/Modello per «Mazzi: chat di ricerca carte, parere su una carta, etichette automatiche, filtro dei risultati di ricerca»/);
+  expect(testo).toMatch(new RegExp(`Adesso:\\s*${prima}`));
   await expect.poll(async () => { const s = await impostazioni(app); return mazzi.map((a) => s.models[a]); }, { timeout: 8_000 }).toEqual(mazzi.map(() => 'claude'));
   // L'attesa si misura: dal sì al cambio salvato.
   const attesa = Date.now() - t0;
