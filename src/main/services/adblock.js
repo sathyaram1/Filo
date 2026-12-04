@@ -323,9 +323,9 @@ function cosmeticForPage(href, gate, top = href) {
 }
 
 // Gli id e le classi della pagina che le regole generiche nascondono, come CSS da aggiungere.
-function cosmeticForTokens(href, ids, classes, gate) {
+function cosmeticForTokens(href, ids, classes, gate, top = href) {
   const host = pageHost(href);
-  if (!enabled || !host) return '';
+  if (!attivoPer(top) || !host) return '';
   const off = offFor(hideOff, host);
   if (off.all || off.generic) return '';
   const clean = (arr) => (Array.isArray(arr) ? arr.slice(0, 5000).filter((x) => typeof x === 'string' && x && x.length <= 120) : []);
