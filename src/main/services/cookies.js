@@ -581,13 +581,14 @@ function partizioneIncognito(url, finestra) {
   const reg = registrableOf(url);
   if (!reg || !finestra || /^persist:/.test(finestra)) return null;
   const partition = `${finestra}-priv-${String(Google.sitoDelContenitore(reg)).replace(/[^a-z0-9.-]/gi, '_')}`;
-  if (!siteSessions.has(partition)) {
+  if (!jarIncognito.has(partition)) {
     const ses = Sessioni.diIncognito(() => session.fromPartition(partition));
     try { registerFiloProtocolForSession(ses); } catch (_) {}
-    siteSessions.set(partition, ses);
+    jarIncognito.set(partition, { ses, finestra });
   }
   return partition;
 }
+const jarIncognito = new Map(); // partizione → { ses, finestra }
 
 // Chiamato all'avvio e a ogni UPDATE_SETTINGS; le sessioni per-sito ricevono lo stesso
 // trattamento alla creazione. In manual tutto è spento.
