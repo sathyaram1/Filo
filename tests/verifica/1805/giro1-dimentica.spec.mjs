@@ -33,7 +33,8 @@ async function statoOra(app, id) {
       const wc = tab && tab.view && tab.view.webContents;
       if (wc && !wc.isDestroyed() && !wc.isLoading()) {
         let ls = null;
-        try { ls = await wc.executeJavaScript('window.__ls || null'); } catch (_) {}
+        // La vista che sta per essere rifatta può non rispondere più: senza tetto la lettura resta appesa (giro 3).
+        try { ls = await Promise.race([wc.executeJavaScript('window.__ls || null'), new Promise((r) => setTimeout(() => r(null), 2000))]); } catch (_) {}
         return { t: wc.getTitle(), ls, url: wc.getURL(), part: tab.partition || null };
       }
     }
