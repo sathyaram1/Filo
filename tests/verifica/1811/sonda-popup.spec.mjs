@@ -13,7 +13,9 @@ test('sonda', async ({ app, shell, rete }) => {
   const pop = rete.pagina('libero.test', '/pop', '<h1>FINESTRELLA</h1>');
   const pagina = rete.pagina('sito.test', '/', `<button id="b" onclick="window.open('${pop}', 'paga')">paga</button>`);
   await apri(app, shell, pagina);
-  await app.windows().find((w) => w.url().includes('sito.test')).click('#b');
+  const t0 = Date.now();
+  await app.windows().find((w) => w.url().includes('sito.test')).click('#b', { noWaitAfter: true });
+  console.log('CLIC', Date.now() - t0);
   await shell.waitForTimeout(1000);
   console.log('STATO', JSON.stringify(await app.evaluate(async ({ BrowserWindow }) => Promise.all(BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.tabs.map(async (t) => {
     const wc = t.view.webContents;
