@@ -254,7 +254,8 @@ function registerIpcHandlers() {
   // Il sì vero a fotocamera, microfono o posizione, per il sito del frame che chiede e solo per lui (#1057).
   ipcMain.on('filo:permessi-si', (event, parte) => {
     try {
-      const url = (event.senderFrame && event.senderFrame.url) || event.sender.getURL();
+      const sito = sitoDelRiquadro(event);
+      const url = sito === null ? '' : sito || (event.senderFrame && event.senderFrame.url) || event.sender.getURL();
       event.returnValue = require('./services/permessiPagine').siDato(event.sender.session, url, parte);
     } catch (_) {
       event.returnValue = false;
@@ -262,10 +263,10 @@ function registerIpcHandlers() {
   });
 
   // Scrivere su un file o una cartella che la pagina ha già (#1069): la domanda, regole in services/permessiPagine.js.
+  // Anche da un riquadro della stessa origine, che legge come la pagina (#1057.4).
   ipcMain.handle('filo:permessi-scrittura', (event) => {
     const wc = event.sender;
-    const top = event.senderFrame && wc.mainFrame && event.senderFrame.frameTreeNodeId === wc.mainFrame.frameTreeNodeId;
-    if (!top) return null;
+    if (!event.senderFrame || sitoDelRiquadro(event) === null) return null;
     return require('./services/permessiPagine').chiediScrittura(wc);
   });
 
