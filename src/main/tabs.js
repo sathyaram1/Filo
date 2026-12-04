@@ -76,6 +76,7 @@ const { PropostaEmail } = require('./propostaEmail');
 const { StratoDeiRiquadri } = require('./stratoDeiRiquadri');
 const { StratoDelMenu } = require('./stratoDelMenu');
 const Storia = require('./tabs/storia');
+const Arrivo = require('./tabs/arrivoPagina');
 const SchedeChiuse = require('./tabs/schedeChiuse');
 const ZoomPerSito = require('./tabs/zoomPerSito');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
