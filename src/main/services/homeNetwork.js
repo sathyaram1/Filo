@@ -23,10 +23,13 @@ function direct(ses, url) {
 
 // La risposta del frame principale arriva prima del commit della navigazione: chi guarda la pagina al did-navigate
 // (il controllo dei siti pericolosi) sa già da dove ha risposto, o aspetta che si sappia se è passata da un proxy.
+// Electron tiene un solo ascolto per evento: di qui passano anche le intestazioni dei documenti che servono al
+// controllo dei moduli in chiaro (safebrowse/cifratura.js).
 function attach(ses) {
   if (!ses || !ses.webRequest || ses._filoReteDiCasa) return false;
   try {
-    ses.webRequest.onResponseStarted({ urls: ['http://*/*', 'https://*/*'], types: ['mainFrame'] }, (d) => {
+    ses.webRequest.onResponseStarted({ urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame'] }, (d) => {
+      try { require('./safebrowse/cifratura').registraRisposta(d); } catch (_) {}
       if (!d || d.resourceType !== 'mainFrame' || !d.ip) return;
       const Nav = globalThis.SN_URL_NAV;
       const host = hostOf(d.url);
