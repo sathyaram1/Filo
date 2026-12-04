@@ -30,6 +30,12 @@ async function serverContato() {
       res.end('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>');
       return;
     }
+    if (p.startsWith('/terza')) {
+      const porta = String(req.headers.host).split(':')[1];
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<!doctype html><title>Terza ${p}</title><img src="http://localhost:${porta}/res${p}-cdn.svg"><img src="/res${p}.svg">`);
+      return;
+    }
     if (p.startsWith('/pagina')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': 'tieni=si; Max-Age=86400; Path=/' });
       res.end(`<!doctype html><title>Pagina ${p}</title><img src="/res${p}.svg">`);
