@@ -277,7 +277,9 @@ function ensureRequestHook(ses) {
     try { ad = require('./adblock'); } catch (_) {}
     // La pagina che l'utente apre non si ferma qui in silenzio: la decide il blocco dei siti, che avvisa con «Apri comunque» (#576).
     const pagina = details.resourceType === 'mainFrame';
-    if ((s.enabled && isTrackerUrl(details.url)) || (!pagina && ad && ad.shouldBlock && ad.shouldBlock(details.url))) {
+    // La finestra di servizio segue i redirect fino in fondo, anche attraverso un host-tracker; le risorse no.
+    const segue = pagina && Sessioni.eDiServizio(ses);
+    if ((s.enabled && !segue && isTrackerUrl(details.url)) || (!pagina && ad && ad.shouldBlock && ad.shouldBlock(details.url))) {
       callback({ cancel: true });
       if (ad) ad.chiudiInPagina(details);
       return;
