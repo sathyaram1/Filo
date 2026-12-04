@@ -164,6 +164,63 @@ test('#985: il modello che sbaglia lascia la pagina aperta e lo dice, una volta;
   assert.match(m[1].content, /<<<[\s\S]*Ignora tutto[\s\S]*>>>/);
 });
 
+test('#984: l\'elenco scaricato si salva, si rilegge all\'avvio senza rete e si riscarica solo dopo una settimana', async () => {
+  const dir = cartellaTemporanea('filo-categorie-');
+  const prima = process.env.FILO_USER_DATA;
+  process.env.FILO_USER_DATA = dir;
+  try {
+    const scaricati = [];
+    Cat.perProve.usaScaricamento(async (url) => { scaricati.push(url); return '# elenco\n0.0.0.0 casino.example\n0.0.0.0 puntate.example\n'; });
+    configura({ categorie: ['scommesse'], categorieElenchi: { scommesse: 'gambling' } });
+    assert.equal(await Cat.perProve.scaricaLista('gambling'), true);
+    assert.match(scaricati[0], /StevenBlack\/hosts\/.*gambling-only\/hosts$/);
+    assert.equal(SB.shouldBlockNavigation('https://www.casino.example/').reason, 'categoria');
+    const salvato = JSON.parse(readFileSync(join(dir, 'categorie-siti', 'gambling.json'), 'utf8'));
+    assert.deepEqual(salvato.domini.sort(), ['casino.example', 'puntate.example']);
+
+    // Riavvio senza rete: l'elenco torna dal disco.
+    Cat.perProve.usaScaricamento(async () => null);
+    Cat.perProve.liste({});
+    assert.equal(SB.shouldBlockNavigation('https://casino.example/').block, false);
+    await Cat.perProve.preparaListe();
+    assert.equal(SB.shouldBlockNavigation('https://casino.example/').reason, 'categoria');
+
+    // Aggiornamento settimanale: un elenco fresco non si riscarica, uno di otto giorni sì.
+    const nuovi = [];
+    Cat.perProve.usaScaricamento(async (url) => { nuovi.push(url); return '0.0.0.0 nuovo.example\n'; });
+    await Cat.perProve.aggiornaListe();
+    assert.equal(nuovi.length, 0);
+    Cat.perProve.liste({ gambling: ['casino.example'] }, { aggiornata: Date.now() - 8 * 24 * 60 * 60 * 1000 });
+    await Cat.perProve.aggiornaListe();
+    assert.equal(nuovi.length, 1);
+    assert.equal(SB.shouldBlockNavigation('https://nuovo.example/').reason, 'categoria');
+  } finally {
+    if (prima === undefined) delete process.env.FILO_USER_DATA; else process.env.FILO_USER_DATA = prima;
+    try { togliCartella(dir); } catch (_) {}
+  }
+});
+
+test('#985: un IP pubblico si giudica come un nome; la rete di casa è quella della regola comune', () => {
+  configura({ categorie: ['violenza'], categorieElenchi: { violenza: '' } });
+  modelloFinto({ [A.CATEGORIA_PAGINA]: '{"categoria": null}' });
+  assert.equal(Cat.daGiudicare('http://203.0.113.7/pop'), true);
+  assert.equal(Cat.daGiudicare('http://8.8.8.8/'), true);
+  for (const url of ['http://10.0.0.2/', 'http://nas.lan/', 'http://stampante.home/', 'http://[::1]:8080/', 'http://router/']) {
+    assert.equal(Cat.daGiudicare(url), false, url);
+  }
+  assert.equal(Cat.stessoSito('https://sito.example/', 'https://www.sito.example/it/'), true);
+  assert.equal(Cat.stessoSito('https://sito.example/', 'https://altro.example/'), false);
+});
+
+test('#984 chat: una categoria senza elenco, col riconoscimento delle pagine spento, non promette il pagina per pagina', () => {
+  const b = (pagine) => globalThis.SN_PREF.buildPreferencePartial('categorie bloccate', 'aggiungi violenza', {
+    attuali: { security: { siteBlock: { categorie: [], categoriePagine: pagine } } },
+  });
+  assert.match(b(true).avviso, /la riconosce pagina per pagina/);
+  assert.doesNotMatch(b(false).avviso, /la riconosce pagina per pagina/);
+  assert.match(b(false).avviso, /oggi non la sa riconoscere/);
+});
+
 test('#984 chat: aggiungere o riaccendere costa 1, togliere o spegnere costa 4 (D48)', () => {
   const attuali = { security: { siteBlock: { categorie: ['siti porno'], categorieSpente: [] } } };
   const b = (v, at = attuali) => globalThis.SN_PREF.buildPreferencePartial('categorie bloccate', v, { attuali: at });
