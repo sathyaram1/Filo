@@ -120,7 +120,7 @@ const safebrowseMethods = {
     const prima = JSON.stringify(tab.sbAvviso || null);
     const delLink = tab.sbAvviso && tab.sbAvviso.prima ? tab.sbAvviso : null;
     tab.sbAvviso = (level === 'pericoloso' || level === 'sospetto')
-      ? { level, message: verdict.message || null, url: url || wc.getURL(), diPagina: !!verdict.diPagina } : delLink;
+      ? { level, message: verdict.message || null, url: url || wc.getURL(), diPagina: !!verdict.diPagina, segnali: segnaliDi(verdict) } : delLink;
     if (tab.id === this.activeId && JSON.stringify(tab.sbAvviso) !== prima) this.layout();
     if (tab.sbAvviso && tab._sbFinestrelle) for (const segui of [...tab._sbFinestrelle]) { try { segui(); } catch (_) {} }
   },
