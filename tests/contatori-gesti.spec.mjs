@@ -345,7 +345,19 @@ test('un’icona del tasto destro rilasciata al suo posto è un trascinamento an
   await expect.poll(riga, { timeout: 8_000 }).not.toBe(prima);
   await expect.poll(async () => (await gesti(app)).trascinamento?.icona_menu, { timeout: 8_000 })
     .toEqual({ 'nessuna|annullato': 1, 'altro_menu|posato': 1 });
-  expect(await spostate()).toBe(1);
+
+  // Un'icona del catalogo, che conta anche lo spostamento: la stessa regola per ogni posa, dalla barra o dal menu.
+  const bar = await app.evaluate(async () => (await globalThis.SN_LAYOUT_ICONE.leggi()).bar);
+  const posa = (d) => app.evaluate(async (_e, x) => !!(await globalThis.SN_LAYOUT_ICONE.posa(x, { origine: 'icona_barra' })), d);
+  expect(await posa({ id: bar[0], target: 'bar', beforeId: bar[1] })).toBe(true);
+  await expect.poll(() => conto(app, 'trascinamento', 'icona_barra', 'nessuna|annullato'), { timeout: 8_000 }).toBe(1);
+  expect(await spostate()).toBe(0);
+  expect(await conto(app, 'trascinamento', 'icona_barra', 'barra|posato')).toBe(0);
+  expect(await posa({ id: bar[0], target: 'bar', beforeId: null })).toBe(true);
+  await expect.poll(spostate, { timeout: 8_000 }).toBe(1);
+  expect(await conto(app, 'icona_spostata', bar[0], 'bar|bar|trascina')).toBe(1);
+  expect(await conto(app, 'trascinamento', 'icona_barra', 'barra|posato')).toBe(1);
+  expect(await conto(app, 'trascinamento', 'icona_barra', 'nessuna|annullato')).toBe(1);
 });
 
 test('l’Editor conta per tipo lo strumento aggiunto, spostato e tolto dal pannello, e quello usato', async ({ app, openTab }) => {
