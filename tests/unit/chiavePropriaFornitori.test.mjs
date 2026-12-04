@@ -181,7 +181,7 @@ test('con gli strumenti e il ragionamento rifiutato il secondo invio dopo il rip
   const tools = [{ type: 'function', function: { name: 't', parameters: { type: 'object' } } }];
   await P.complete({ apiKey: OWN, model: 'qwen/qwen-y', messages: [], tools, reasoning: 'low', providerRouting: routing });
   assert.equal(calls.length, 3);
-  assert.equal(ignoreOf(calls[0]), null);
+  assert.deepEqual(ignoreOf(calls[0]), INAFFIDABILI);
   assert.deepEqual(ignoreOf(calls[1]), BASE);
   assert.equal(calls[2].key, PERSONAL);
   assert.deepEqual(ignoreOf(calls[2]), BASE, 'il rinvio senza ragionamento parte coi crediti: lista intera');
