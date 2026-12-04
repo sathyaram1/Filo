@@ -293,4 +293,12 @@ function checkSync(url, ctx = {}) {
   return evaluate(url, ctx, {});
 }
 
-module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };
+// I segnali di cui parla un avviso: chiuderlo li tace, uno nuovo dello stesso sito avvisa ancora (#1308). Il trasporto
+// http da solo non avvisa, e le voci di servizio non sono segnali.
+const NON_SEGNALI = new Set(['insecure_transport', 'whitelisted', 'clean', 'link', 'unparsable', 'local_host']);
+function segnaliDi(verdict) {
+  const s = [...new Set(((verdict && verdict.reasons) || []).filter((r) => typeof r === 'string' && !NON_SEGNALI.has(r)))];
+  return s.length ? s : ['sito'];
+}
+
+module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, segnaliDi, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };
