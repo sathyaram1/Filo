@@ -1,0 +1,109 @@
+// «Nascondi questo riquadro» (#576.2): quale riquadro sta sotto il tasto destro e come ritrovarlo alla visita dopo.
+// Solo il documento principale; il salvataggio e il foglio di stile li fa il main (services/eccezioniSiti.js).
+// Criterio e prove: tests/unit/riquadroDaNascondere.test.mjs, tests/liste-siti-eccezioni.spec.mjs.
+
+(function (global) {
+  'use strict';
+
+  // Un nome che si ripete uguale a ogni visita: niente numeri lunghi, codici esadecimali o classi generate dai framework.
+  const NOME = /^[A-Za-z][A-Za-z0-9_-]{0,60}$/;
+  const GENERATO = /\d{4,}|[0-9a-f]{8,}|^(css|sc|jsx|svelte|emotion|tw)-|__[A-Za-z0-9]{5,}$/i;
+  // Nomi e tag che dicono «riquadro da togliere»: vincono sul blocco più vicino.
+  const PUBBLICITA = /(^|[-_\s])(ad|ads|adv|advert|advertising|banner|sponsor|sponsored|promo|pubblicita|annuncio|annunci)([-_\s]|$)/i;
+  const TAG_RIQUADRO = /^(INS|IFRAME|ASIDE)$/;
+  const MIN_L = 60;
+  const MIN_A = 40;
+  // Più grande di così è l'impaginazione della pagina, non un riquadro.
+  const MAX_SCHERMO = 0.6;
+
+  const stabile = (s) => typeof s === 'string' && NOME.test(s) && !GENERATO.test(s);
+
+  function rettangolo(el) {
+    try { return el.getBoundingClientRect(); } catch (_) { return null; }
+  }
+
+  function bloccoVisibile(el, vista) {
+    const r = rettangolo(el);
+    if (!r || r.width < MIN_L || r.height < MIN_A) return false;
+    return r.width * r.height <= vista * MAX_SCHERMO;
+  }
+
+  function pareUnRiquadro(el) {
+    let st = null;
+    try { st = getComputedStyle(el); } catch (_) { return false; }
+    if (!st || /^inline/.test(st.display) && st.display !== 'inline-block') return false;
+    const sfondo = st.backgroundImage !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(st.backgroundColor);
+    const bordo = parseFloat(st.borderTopWidth) > 0 || parseFloat(st.borderLeftWidth) > 0 || st.boxShadow !== 'none';
+    return sfondo || bordo;
+  }
+
+  function nomeDi(el) {
+    return `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''} ${el.getAttribute('aria-label') || ''}`;
+  }
+
+  // Il riquadro sotto `target`, o null: prima un contenitore di pubblicità, poi il blocco più vicino che si vede come
+  // riquadro (sfondo o bordo), poi il blocco più vicino abbastanza grande.
+  function scegli(target) {
+    let el = target && target.nodeType === 1 ? target : target && target.parentElement;
+    if (!el || typeof document === 'undefined') return null;
+    const vista = (global.innerWidth || 0) * (global.innerHeight || 0) || Infinity;
+    const candidati = [];
+    for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      if (bloccoVisibile(n, vista)) candidati.push(n);
+    }
+    if (!candidati.length) return null;
+    const pubblicita = candidati.filter((n) => TAG_RIQUADRO.test(n.tagName) || PUBBLICITA.test(nomeDi(n)));
+    if (pubblicita.length) return pubblicita[pubblicita.length - 1];
+    return candidati.find(pareUnRiquadro) || candidati[0];
+  }
+
+  function unico(sel, el) {
+    try {
+      const tutti = document.querySelectorAll(sel);
+      return tutti.length === 1 && tutti[0] === el;
+    } catch (_) { return false; }
+  }
+
+  function pezzo(el) {
+    if (stabile(el.id) && unico(`#${el.id}`, el)) return { testo: `#${el.id}`, ancora: true };
+    const tag = el.tagName.toLowerCase();
+    if (!/^[a-z][a-z0-9-]*$/.test(tag)) return null;
+    const classi = [...el.classList].filter(stabile).slice(0, 3);
+    let testo = tag + classi.map((c) => `.${c}`).join('');
+    const padre = el.parentElement;
+    if (padre) {
+      const stessoTag = [...padre.children].filter((x) => x.tagName === el.tagName);
+      if (stessoTag.length > 1) testo += `:nth-of-type(${stessoTag.indexOf(el) + 1})`;
+    }
+    return { testo, ancora: false };
+  }
+
+  // Un selettore che alla visita dopo ritrova lo stesso riquadro: dall'elemento verso l'alto finché è unico, fermandosi
+  // al primo antenato con un id stabile. '' se non ci si arriva.
+  function selettore(el) {
+    if (!el || el.nodeType !== 1 || typeof document === 'undefined') return '';
+    const pezzi = [];
+    for (let n = el, i = 0; n && n.nodeType === 1 && n !== document.documentElement && i < 14; n = n.parentElement, i++) {
+      const p = n === document.body ? { testo: 'body', ancora: true } : pezzo(n);
+      if (!p) return '';
+      pezzi.unshift(p.testo);
+      const sel = pezzi.join(' > ');
+      if (unico(sel, el) && (p.ancora || pezzi.length >= 2 || n === el)) return sel;
+      if (p.ancora) break;
+    }
+    const sel = pezzi.join(' > ');
+    return unico(sel, el) ? sel : '';
+  }
+
+  // Due parole per riconoscerlo nell'elenco di Sicurezza: la sua etichetta o l'inizio del suo testo.
+  function nota(el) {
+    if (!el || el.nodeType !== 1) return '';
+    const etichetta = el.getAttribute('aria-label') || el.getAttribute('title') || '';
+    const img = el.querySelector && el.querySelector('img[alt]');
+    const testo = etichetta || String(el.innerText || el.textContent || '').trim() || (img && img.alt) || '';
+    return testo.replace(/\s+/g, ' ').trim().slice(0, 60);
+  }
+
+  global.SN_RIQUADRO_DA_NASCONDERE = { scegli, selettore, nota };
+  if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_RIQUADRO_DA_NASCONDERE;
+})(typeof globalThis !== 'undefined' ? globalThis : self);
