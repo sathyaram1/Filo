@@ -177,7 +177,7 @@
     }
     if (entry || !/[/:]/.test(nick)) return { ok: true };
     if (!soloVoce('openrouter', nick)) return { ok: true };
-    return modelMatchesAction('openrouter', nick, action);
+    return modelMatchesAction('openrouter', nick, action, { input_modalities: ['text'], output_modalities: ['audio'] });
   }
 
   global.SN_MODEL_CAPS = {
