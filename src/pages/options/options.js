@@ -40,6 +40,27 @@
     $('sec-own-key-providers').hidden = !window.SN_CONST.hasOwnOpenrouterKey(settings);
   }
 
+  // «Chiave OpenRouter (facoltativa)», col nome del servizio che si spiega al passaggio.
+  function etichettaChiave(id, servizio, chiaveSpiega) {
+    const label = document.querySelector(`label[for="${id}"]`);
+    if (!label) return;
+    const [prima, dopo] = I18n.t('options_api_key', '\u0000').split('\u0000');
+    const parola = document.createElement('span');
+    parola.className = 'filo-spiega';
+    parola.dataset.spiega = '0';
+    parola.tabIndex = 0;
+    parola.textContent = servizio;
+    const tpl = document.createElement('template');
+    tpl.className = 'filo-spieghe';
+    const def = document.createElement('div');
+    def.dataset.spiegaDef = '0';
+    def.textContent = I18n.t(chiaveSpiega);
+    tpl.content.appendChild(def);
+    const parole = document.createElement('span');
+    parole.append(prima, parola, dopo || '', tpl);
+    label.replaceChildren(parole);
+  }
+
   function fillStaticText() {
     document.title = I18n.t('options_title');
     $('title').textContent = I18n.t('options_title');
