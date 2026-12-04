@@ -1382,6 +1382,21 @@ test('#1314 — le letture composte partono come letture (livello 1), non «conf
       'Get-ChildItem x\n| Select-Object Name',
       'gci x;\n\n\ngci y\n',
       '"manca"',
+      // le liste fra `@( )` o in una variabile, i tubi che partono da una variabile, i totali, try/catch (#1799)
+      'foreach ($d in @("Downloads","Documents")) { (Get-ChildItem $d).Count }',
+      '@("Downloads","Documents") | ForEach-Object { (Get-ChildItem $_).Count }',
+      '$cartelle = "Downloads","Documents"; foreach ($d in $cartelle) { (Get-ChildItem $d).Count }',
+      '$cartelle = @("Downloads","Documents"); $cartelle | % { gci $_ }',
+      '$files = Get-ChildItem Downloads; $files | Measure-Object',
+      '$n = (Get-ChildItem Downloads).Count; $n | Write-Output',
+      '$files = Get-ChildItem Downloads\n$files | Sort-Object Length | Select-Object -First 3',
+      'gci Downloads; gci Documents | Measure-Object',
+      '$tot = 0; foreach ($d in "Downloads","Documents") { $tot += (Get-ChildItem $d).Count }; $tot',
+      '$n = (gci Downloads).Count; $n = $n + (gci Documents).Count; "Totale $n"',
+      '$i = 0; gci | % { $i++ }; "Trovati $i"',
+      '"Downloads","Documents" | ForEach-Object -Process { (Get-ChildItem $_).Count }',
+      'try { Get-ChildItem x } catch { "errore: $_" }',
+      'try {\n  gci x\n}\ncatch [System.IO.IOException] {\n  "manca"\n}\nfinally {\n  "fine"\n}',
     ]) {
       assert.equal(C.classify(cmd, ctx), 1, `${JSON.stringify(cmd)} (solo letture) dovrebbe essere livello 1 in ${JSON.stringify(ctx)}`);
     }
