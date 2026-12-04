@@ -533,7 +533,7 @@ async function passaRiquadri(ses, nuova) {
   let lista = [];
   try { lista = (await ses.cookies.get({})).filter((c) => delServizio(c, servizi)); } catch (_) { return; }
   if (!lista.length) return;
-  const dest = ensureSiteSession(nuova, { gpc: _cached.mode !== MODES.MANUAL });
+  const dest = ensureSiteSession(nuova);
   for (const c of lista) await copiaCookie(c, dest);
 }
 
