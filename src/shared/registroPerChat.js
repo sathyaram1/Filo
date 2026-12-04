@@ -43,7 +43,7 @@
   function misura(m) {
     if (!m) return '';
     const parti = [];
-    if (m.ttftMs != null) parti.push(`prima parola in ${Math.round(Number(m.ttftMs)).toLocaleString('it-IT')} ms`);
+    if (m.ttftMs != null) parti.push(`prima parola in ${Math.round(Number(m.ttftMs)).toLocaleString('it-IT', { useGrouping: true })} ms`);
     if (m.tokensPerSec != null) parti.push(`${Math.round(Number(m.tokensPerSec))} token al secondo`);
     return parti.length ? `misurato col «Prova»: ${parti.join(', ')}` : '';
   }
