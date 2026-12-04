@@ -102,6 +102,7 @@ test('dalla barra: «solo schermo» lascia un file solo, col video e senza audio
   await p.locator('#salva').click();
   await expect(p.locator('#salvati')).toBeVisible({ timeout: 20_000 });
   await expect(p.locator('#file .riga')).toHaveCount(1);
+  await p.waitForTimeout(400);
   await p.screenshot({ path: join(SHOTS, 'registra-salvati.png') });
 
   const file = registrazioni(dir);
