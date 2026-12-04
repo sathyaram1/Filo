@@ -169,8 +169,9 @@ for (const comando of ['explain-selection', 'translate-selection']) {
 
   test(`#775.3 — pagina, riquadro con selezione e subito di nuovo la pagina: ${comando} agisce sul testo della pagina`, async ({ app, openTab, testServer }) => {
     const { page, frame, nelRiquadro, nellaPagina } = await pronti(app, openTab, testServer);
-    await clicInFila(page, [{ x: nellaPagina.x + 200, y: nellaPagina.y + 40 }, nelRiquadro, nellaPagina]);
-    expect(await tocchiFraIlPrimoEIlUltimo(page, frame), 'i clic stanno nel mezzo secondo').toBeLessThan(500);
+    await clicInFila(page, [nellaPagina, nelRiquadro, nellaPagina]);
+    expect(await tocchi(page, frame)).toMatchObject({ pagina: 2, riquadro: 1 });
+    expect((await tocchi(page, frame)).durata, 'i clic stanno nel mezzo secondo').toBeLessThan(500);
     await scegli(frame, '#sr');
     await scegli(page, '#sp');
     await comandoDalMain(app, comando);
