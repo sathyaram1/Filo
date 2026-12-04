@@ -3001,9 +3001,12 @@
         // Righe scritte che non sono domini ({ riga, dopo }: dopo quanti domini validi stavano):
         // non bloccano niente, restano per tornare al loro posto con l'avviso.
         righeScartate: [],
-        // #984 — le categorie scritte a parole ({ testo, lista, attiva }, src/shared/categorieSiti.js): valgono anche a
-        // blacklist spenta, senza le eccezioni di provenienza.
+        // #984 — le categorie scritte a parole (src/shared/categorieSiti.js): valgono anche a blacklist spenta, senza le
+        // eccezioni di provenienza. Le spente restano nell'elenco; `categorieElenchi` è il riconoscimento che fa Filo
+        // (chiave della categoria → elenco noto, '' se nessuno, { errore } se non è riuscito).
         categorie: [],
+        categorieSpente: [],
+        categorieElenchi: {},
         // #985 — un modello riconosce le pagine che nessun elenco conosce, solo con almeno una categoria accesa.
         categoriePagine: true,
       },
