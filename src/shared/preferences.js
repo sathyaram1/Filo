@@ -210,14 +210,36 @@
       return { action: e.ref, nome, nomi: [nome, e.label, e.id, e.ref].filter(Boolean) };
     });
   }
+  // I nomi con cui le persone dicono una funzione (#1602), in italiano e in inglese, per id del censimento (modelUsage.js).
+  // Una famiglia (più id) cambia tutte le sue funzioni insieme: «i mazzi» sono le quattro «Mazzi — …».
+  const ALIAS_FUNZIONI = [
+    { nome: 'Chat con Filo', ids: ['filo-chat'], nomi: ['chat', 'chat con filo', 'chat di filo', 'chat della home', 'filo chat', 'chat with filo', 'home chat'] },
+    {
+      nome: 'Mazzi', ids: ['decks-chat', 'decks-opinion', 'decks-autotag', 'decks-search-filter'],
+      nomi: ['mazzi', 'mazzo', 'deck builder', 'deckbuilder', 'deck', 'decks', 'costruttore di mazzi', 'magic', 'mtg', 'deck builder mtg'],
+    },
+    { nome: 'Correttore', ids: ['spellcheck-semantic', 'spellcheck-context'], nomi: ['correttore', 'correttore ortografico', 'correzione', 'spellcheck', 'spell check', 'spell checker', 'spelling', 'proofreader'] },
+    { nome: 'Dettatura dal microfono', ids: ['transcribe-audio'], nomi: ['dettatura', 'dettare', 'microfono', 'trascrizione audio', 'dictation', 'speech to text', 'voice typing'] },
+    { nome: 'Lettura ad alta voce', ids: ['tts'], nomi: ['lettura ad alta voce', 'leggi ad alta voce', 'voce', 'sintesi vocale', 'read aloud', 'text to speech', 'tts', 'voice'] },
+  ];
+  const ARTICOLO = /^(?:(?:il|lo|la|i|gli|le|l|del|dello|della|dei|degli|delle|dell|per|per il|per la|per i|per le|the|of|for)\s+)+/;
+  function aliasDetto(pk) {
+    const senza = pk.replace(/[«»"']/g, ' ').replace(/\s+/g, ' ').trim().replace(ARTICOLO, '');
+    return ALIAS_FUNZIONI.find((a) => a.nomi.some((n) => n === senza)) || null;
+  }
+  // Tutti i nomi detti dalle persone, per chi cerca il modello di una funzione (la lettura delle impostazioni).
+  const nomiDetti = () => ALIAS_FUNZIONI.flatMap((a) => a.nomi);
   const TORNA_AL_PREDEFINITO = /^(?:(?:quello|il modello|il) )?(?:predefinit[oa]|di serie|default|standard|come (?:prima|gli altri|le altre))$/;
-  const FUNZIONE_DETTA = { chat: 'filo_chat', 'chat con filo': 'filo_chat', 'chat di filo': 'filo_chat', 'chat della home': 'filo_chat' };
   function funzioneDetta(raw) {
     const pk = pianoChiave(raw);
     if (!pk) return { nessuna: true };
     const tutte = funzioniConModello();
-    const alias = FUNZIONE_DETTA[pk];
-    if (alias) { const f = tutte.find((x) => x.action === alias); if (f) return { f }; }
+    const alias = aliasDetto(pk);
+    if (alias) {
+      const fs = alias.ids.map((id) => tutte.find((x) => x.nomi.includes(id))).filter(Boolean);
+      if (fs.length === 1) return { f: fs[0] };
+      if (fs.length > 1) return { famiglia: { nome: alias.nome, funzioni: fs } };
+    }
     const esatte = tutte.filter((x) => x.nomi.some((n) => pianoChiave(n) === pk));
     if (esatte.length === 1) return { f: esatte[0] };
     const dentro = tutte.filter((x) => x.nomi.some((n) => pianoChiave(n).includes(pk)));
@@ -225,8 +247,26 @@
     if (dentro.length > 1) return { ambigue: dentro };
     return { nessuna: true };
   }
-  // «Chat con Filo: claude, deepseek» → { action, nome, refs }, { rifiuto } o null. Il separatore è il primo «→», «=»
-  // o «:» che ha a sinistra una funzione: gli id di OpenRouter possono contenere i due punti.
+  // Dove va il modello scelto per una funzione: coi Modelli predefiniti sopra di loro, per quella funzione sola (il resto
+  // resta dell'owner); senza, nella configurazione personale. Una regola per la chat e per l'avviso dei crediti.
+  function doveModelloScelto(settings) {
+    return settings && settings.useDefaultModels === false ? 'models' : 'modelliScelti';
+  }
+  // La funzione nominata dentro una frase («modelli più veloci per la dettatura»): il nome più lungo che c'è, fra quelli
+  // delle persone e quelli di Opzioni → Modelli. null se non ne nomina nessuna.
+  function funzioneNelTesto(testo) {
+    const t = ` ${pianoChiave(testo).replace(/[«»"'’?!.,;:()]/g, ' ').replace(/\s+/g, ' ').trim()} `;
+    const nomi = [...ALIAS_FUNZIONI.flatMap((a) => a.nomi), ...funzioniConModello().flatMap((f) => f.nomi.map(pianoChiave))]
+      .filter((n) => n && t.includes(` ${n} `)).sort((a, b) => b.length - a.length);
+    for (const n of nomi) {
+      const f = funzioneDetta(n);
+      if (f.f || f.famiglia) return f;
+    }
+    return null;
+  }
+  // «Chat con Filo: claude, deepseek» → { action, actions, nome, refs, diSerie }, { rifiuto } o null. Il separatore è il
+  // primo «→», «=» o «:» che ha a sinistra una funzione: gli id di OpenRouter possono contenere i due punti.
+  // «Mazzi: haiku» cambia la famiglia intera; «<funzione>: di serie» rimette il modello dei Modelli predefiniti.
   function modelloDiFunzione(v) {
     const testo = String(v == null ? '' : v).trim();
     if (!testo) return null;
@@ -235,11 +275,20 @@
       let idx = testo.indexOf(sep);
       while (idx > 0) {
         const f = funzioneDetta(testo.slice(0, idx));
-        if (f.f) {
-          const refs = testo.slice(idx + sep.length).split(',').map((x) => x.trim()).filter(Boolean);
+        if (f.f || f.famiglia) {
+          const resto = testo.slice(idx + sep.length).trim();
+          const fs = f.f ? [f.f] : f.famiglia.funzioni;
+          const corto = (x) => (x.nome.startsWith(`${f.famiglia.nome} — `) ? x.nome.slice(f.famiglia.nome.length + 3) : x.nome);
+          const nome = f.f ? f.f.nome : `${f.famiglia.nome}: ${fs.map(corto).join(', ')}`;
+          const base = { action: fs[0].action, actions: fs.map((x) => x.action), nome };
+          const pr = pianoChiave(resto);
+          if (DI_SERIE.test(pr.replace(/^quell[oa]\s+/, '')) || TORNA_AL_PREDEFINITO.test(pr) || VOCE_AUTOMATICA.test(pr)) {
+            return { ...base, refs: [], diSerie: true };
+          }
+          const refs = resto.split(',').map((x) => x.trim()).filter(Boolean);
           if (!refs.length) return null;
           if (refs.some((x) => x.length > 200)) return null;
-          return { action: f.f.action, nome: f.f.nome, refs };
+          return { ...base, refs };
         }
         if (f.ambigue && !ambigue) ambigue = f.ambigue;
         idx = testo.indexOf(sep, idx + sep.length);
@@ -1937,7 +1986,7 @@
       // costa lo controlla il main prima della conferma: qui c'è solo la lettura della frase.
       // Coi modelli predefiniti accesi cambia solo quella funzione, sopra i predefiniti (#1346); «predefinito» la riporta.
       scrive: ['models.*', 'modelliScelti.*'],
-      aiuto: '"<funzione>: <modello>[, <ripiego>…]" (es. "Chat con Filo: kimi"), modello del registro o id di OpenRouter; "<funzione>: predefinito" la rimette',
+      aiuto: '"<funzione>: <modello>[, <ripiego>…]" (es. "Chat con Filo: kimi"), la funzione anche come la dice l\'utente («deck builder», «correttore», «dettatura», «voce»: un nome che copre più funzioni le cambia tutte), modello del registro o id di OpenRouter; "<funzione>: predefinito" la rimette',
       keys: ['modello_funzione', 'modello di una funzione', 'modello della funzione', 'modello per la funzione',
         'modello per una funzione', 'cambia modello', 'modello per'],
       // I fornitori esclusi restano esclusi con qualunque modello: cambiarlo cambia costo e qualità, non abbassa difese.
@@ -1949,23 +1998,16 @@
         if (!r) return null;
         if (r.rifiuto) return r;
         // Senza le impostazioni di adesso (il popup, il controllo prima dell'OK) vale la griglia; chi applica le passa.
-        const predefiniti = Boolean(attuali) && attuali.useDefaultModels !== false;
-        // Coi modelli propri non c'è un predefinito a cui tornare: lo dice il controllo prima dell'OK (costoModelli).
-        if (r.refs.length === 1 && TORNA_AL_PREDEFINITO.test(pianoChiave(r.refs[0]))) {
-          return {
-            partial: { modelliScelti: { [r.action]: '' } },
-            label: `Modello per «${r.nome}» → quello predefinito`,
-            campo: `Modello per «${r.nome}»`,
-            valore: 'quello predefinito',
-            modelloFunzione: { action: r.action, refs: [], nome: r.nome, torna: true },
-          };
-        }
+        const dove = attuali ? doveModelloScelto(attuali) : 'models';
+        const catena = r.refs.join(', ');
+        const detto = r.diSerie ? 'quello predefinito' : catena;
+        // «Predefinito» coi modelli propri: la catena dei predefiniti la mette il main, che la conosce (costoModelli).
         return {
-          partial: predefiniti ? { modelliScelti: { [r.action]: r.refs.join(', ') } } : { models: { [r.action]: r.refs.join(', ') } },
-          label: `Modello per «${r.nome}» → ${r.refs.join(', ')}`,
+          partial: { [r.diSerie ? (attuali ? dove : 'modelliScelti') : dove]: Object.fromEntries(r.actions.map((a) => [a, catena])) },
+          label: `Modello per «${r.nome}» → ${detto}`,
           campo: `Modello per «${r.nome}»`,
-          valore: r.refs.join(', '),
-          modelloFunzione: { action: r.action, refs: r.refs, nome: r.nome },
+          valore: detto,
+          modelloFunzione: { action: r.action, actions: r.actions, refs: r.refs, nome: r.nome, ...(r.diSerie ? { diSerie: true } : {}) },
         };
       },
     },
@@ -2949,8 +2991,11 @@
   }
 
   // Il setter di un'impostazione, dal percorso che scrive: è la chiave con cui la chat la cambia.
+  // Anche una voce di un percorso jolly: «models.filo_chat» la scrive chi scrive «models.*».
   function setterDi(percorso) {
-    return PREF_SETTERS.find((s) => Array.isArray(s.scrive) && s.scrive.includes(percorso)) || null;
+    const p = String(percorso || '');
+    const sotto = (x) => x.endsWith('.*') && p.length > x.length - 1 && p.startsWith(x.slice(0, -1));
+    return PREF_SETTERS.find((s) => Array.isArray(s.scrive) && (s.scrive.includes(p) || s.scrive.some(sotto))) || null;
   }
 
   // Il setter che una chiave detta in chat sceglie, o null (anche quando è ambigua).
@@ -2990,6 +3035,6 @@
   global.SN_PREF = {
     buildPreferencePartial, allentaParziale, doveSeAllenta, parsePrefBool, parseItalianNumber, PREF_SETTERS, lezioneDaAzione,
     applicaElenco, setterDi, setterDellaChiave, spiegaNonValida, PARAMETRI_COLORE_TAB,
-    SENZA_CHIAVE_PROPRIA, tonoDa, TONI_ETICHETTE,
+    SENZA_CHIAVE_PROPRIA, tonoDa, TONI_ETICHETTE, funzioneDetta, funzioneNelTesto, nomiDetti, doveModelloScelto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

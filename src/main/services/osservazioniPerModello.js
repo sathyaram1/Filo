@@ -132,6 +132,13 @@ function impostazioniLetteForPrompt(actions) {
     blocchi.push(`[Impostazioni di Filo lette con impostazioni(leggi) (${testa}): sono i valori veri di quel momento, `
       + 'rispondi con questi; se nel frattempo ne hai cambiata una, rileggila. Per cambiarne una usa la chiave fra parentesi quadre.]\n'
       + E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: o.righe.map((r) => E.neutralizza(r, { unaRiga: true })).join('\n') }));
+    // #1602 — i modelli usabili: nomi ed etichette li scrive chi cura il registro, quindi nel recinto anche loro.
+    if (Array.isArray(o.registro) && o.registro.length) {
+      blocchi.push('[Modelli che si possono usare adesso, dal registro dei modelli. Prima di cambiare il modello di una funzione '
+        + 'di\' all\'utente quello di adesso; se non ne nomina uno, proponi il più adatto fra questi dicendo modello e chi lo serve, '
+        + 'e cambialo con la chiave modello_funzione: la conferma la chiede Filo. Mai un modello che qui non c\'è.]\n'
+        + E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: o.registro.map((r) => E.neutralizza(r, { unaRiga: true })).join('\n') }));
+    }
   }
   return blocchi.join('\n\n').trim();
 }
@@ -1723,8 +1730,10 @@ function toolResultText({ action, res, rendered }, giro = null) {
         ? ` Nella stessa risposta riporta il costo, con le stesse cifre: «${res.output.costoModello}»` : '';
       const avviso = res.output && typeof res.output.avviso === 'string' && res.output.avviso
         ? ` Attenzione: ${res.output.avviso}. Dillo all'utente e proponigli di riaccenderlo; non riaccenderlo da te.` : '';
+      // #1602 — il modello di una funzione: la riga sopra dice cosa usa adesso e chi lo serve, e la risposta lo ripete.
+      const modello = res.output && res.output.modello ? ' Di\' anche quale modello usa adesso e chi lo serve, come scritto qui.' : '';
       return `Eseguita: ${done}. Nella risposta di' in una frase cosa hai cambiato e che si rimette com'era con «annulla» `
-        + `sul segno accanto al messaggio dell'utente, o chiedendolo a te.${costo}${avviso}`;
+        + `sul segno accanto al messaggio dell'utente, o chiedendolo a te.${costo}${avviso}${modello}`;
     }
     if (type === 'PULSANTE_PREFERENZE') return `Eseguita: ${done}.${dopoPulsante(res.output || {})}`;
     return `Eseguita: ${done}.`;

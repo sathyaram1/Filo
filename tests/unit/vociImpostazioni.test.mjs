@@ -50,12 +50,15 @@ function foglie(o, base = '', out = []) {
 const CAMPIONI = ['scuro', 'grande', 'sì', 'no', '12', '0,5', '1', 'privacy', 'automatico', 'off', 'openrouter',
   'sk-or-v1-abcdefgh1234', '20 euro', 'più vivaci', 'delicata', 'media', 'powershell', 'Rispondi breve.', 'automatica',
   'aggiungi esempio.it', 'nessuno', 'Chat con Filo: deepseek', 'Chat con Filo: predefinito', 'tutto', 'sanità', 'y youtube.com', 'e editor'];
+// Anche con le impostazioni di adesso: il modello di una funzione va altrove coi Modelli predefiniti accesi (#1602).
 function percorsiScrittiDa(setter) {
   const out = new Set();
   for (const v of CAMPIONI) {
-    let r = null;
-    try { r = setter.build(v); } catch (_) { r = null; }
-    if (r && r.partial) for (const p of foglie(r.partial)) out.add(p);
+    for (const attuali of [undefined, { useDefaultModels: true }]) {
+      let r = null;
+      try { r = setter.build(v, attuali); } catch (_) { r = null; }
+      if (r && r.partial) for (const p of foglie(r.partial)) out.add(p);
+    }
   }
   return out;
 }
@@ -179,7 +182,6 @@ test('sentinella: ogni voce delle pagine si cambia dalla chat, e la chiave la sc
 const FUORI_DALLA_CHAT = {
   'autonomia.manopole': 'le manopole dei campi arrivano con la posta (#530): finché non c\'è, nessuna pagina le mostra e nessun lavoro le legge',
   'autonomia.fonti': 'la fiducia nelle singole fonti arriva con la posta (#530): finché non c\'è, nessuna pagina la mostra e nessun lavoro la sposta',
-  'models.': 'il modello di ogni funzione si sceglie nella pagina Modelli: cambiarlo dalla chat aspetta una decisione dell\'owner',
   modelRegistry: 'il registro dei modelli si cura nella pagina Modelli: cambiarlo dalla chat aspetta una decisione dell\'owner',
   defaultModelTests: 'sono le misure del pulsante «Prova» (latenza, velocità), non una scelta: le scrive la prova',
   'pricing.': 'i prezzi dei modelli servono ai conti e nessuna pagina li scrive',

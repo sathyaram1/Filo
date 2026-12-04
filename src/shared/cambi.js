@@ -46,7 +46,16 @@
     const t = global.SN_THEME_TOKENS && global.SN_THEME_TOKENS.get ? global.SN_THEME_TOKENS.get(k) : null;
     return t && t.label ? t.label.toLowerCase() : 'un dettaglio';
   }
+  // Il nome del censimento dei modelli, uno per funzione («Mazzi — ricerca carte in chat»): quello generico si ripete.
+  // Il nome della griglia di Opzioni → Modelli, lo stesso della conferma e della pagina (#1804).
   function etichettaFunzione(k) {
+    const MC = global.SN_MODEL_CHAIN;
+    const I18n = global.SN_I18N;
+    try {
+      const riga = MC && MC.actionLabels ? MC.actionLabels().find(([a]) => a === k) : null;
+      const t = riga && I18n ? I18n.t(riga[1]) : '';
+      if (t && t !== riga[1]) return t;
+    } catch (_) {}
     const C = global.SN_CONST;
     const l = C && C.actionLabel ? C.actionLabel(k) : k;
     return l && l !== k ? l : 'una funzione';
@@ -546,7 +555,7 @@
     }
     if (k.startsWith('zoom:')) {
       const p = (x) => (Number.isFinite(Number(x)) ? `${Math.round(Number(x))}%` : '?');
-      return [`zoom di ${k.slice(5)}: ${p(c.prima)} → ${p(c.dopo)}`];
+      return [`zoom ${diPagina(k.slice(5))}: ${p(c.prima)} → ${p(c.dopo)}`];
     }
     if (k.startsWith('icona:')) {
       const D = global.SN_DISPOSIZIONE_ICONE;
@@ -624,14 +633,35 @@
     return p.some((x) => typeof x !== 'string') ? p : null;
   }
 
+  // Le pagine di Filo per host, col nome che l'utente conosce e il suo articolo: «dalla home» e «zoom della home» (#867.3)
+  // vengono da qui. Un indirizzo filo:// non arriva mai in una frase.
+  const PAGINE_FILO = {
+    newtab: 'la home', dashboard: 'la home', preferences: 'le Preferenze', options: 'la pagina Modelli', altro: 'la pagina Altro',
+    security: 'la pagina Sicurezza', credits: 'la pagina Crediti', history: 'la Cronologia', downloads: 'i Download',
+    editor: 'l\'Editor', decks: 'il Deck builder', feedback: 'la pagina Feedback', board: 'le tue segnalazioni',
+    manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
+    quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
+    redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
+  };
+  const ARTICOLI = [['l\'', 'll\''], ['lo ', 'llo '], ['la ', 'lla '], ['le ', 'lle '], ['gli ', 'gli '], ['il ', 'l '], ['i ', 'i ']];
+  // «da»/«di» + «la home» → «dalla home»/«della home».
+  function articolata(prep, nome) {
+    const a = ARTICOLI.find(([art]) => nome.startsWith(art));
+    return a ? `${prep.charAt(0)}${prep === 'di' ? 'e' : 'a'}${a[1]}${nome.slice(a[0].length)}` : `${prep} ${nome}`;
+  }
+  // «della home» per filo://newtab (o newtab), «di example.com» per un sito.
+  function diPagina(host) {
+    const h = String(host || '');
+    // Solo le chiavi proprie: un sito di rete interna di nome «constructor» non è una pagina di Filo.
+    const pagina = (k) => (Object.prototype.hasOwnProperty.call(PAGINE_FILO, k) ? PAGINE_FILO[k] : '');
+    const filo = /^filo:\/\//i.test(h) ? h.slice(7).toLowerCase() : (/^[a-z]+$/.test(h) && pagina(h) ? h : null);
+    if (filo !== null) return pagina(filo) ? articolata('di', pagina(filo)) : 'di una pagina di Filo';
+    const N = global.SN_NOMI_SITO;
+    return `di ${N && N.leggibile ? N.leggibile(h) : h}`;
+  }
   const DOVE = {
-    preferences: 'dalle Preferenze',
-    options: 'dalla pagina Modelli',
-    altro: 'dalla pagina Altro',
-    security: 'dalla pagina Sicurezza',
-    credits: 'dalla pagina Crediti',
-    newtab: 'dalla home',
-    dashboard: 'dalla home',
+    ...Object.fromEntries(['preferences', 'options', 'altro', 'security', 'credits', 'newtab', 'dashboard']
+      .map((p) => [p, articolata('da', PAGINE_FILO[p])])),
     shell: 'dalla barra delle schede',
     'menu-scheda': 'dal menu della scheda',
     'proposta-accesso': 'dalla proposta dopo un accesso',
@@ -800,19 +830,35 @@
   }
   // Le righe dei cambi recenti, dal più vecchio al più nuovo. Il testo dentro viene anche dai nomi
   // dei timer e dai valori scritti da un modello: chi le mette nel prompt le recinta (filoState.js).
+  // Gli zoom si accumulano a decine e servono poco a rispondere (#1638): al modello va solo l'ultimo di ogni pagina, e
+  // solo se è di queste ore. Il registro li tiene tutti, e la pastiglia della bolla li annulla come sempre.
+  const ZOOM_PER_MODELLO_MS = 3 * 60 * 60 * 1000;
+  const chiaveZoom = (e) => {
+    const cambi = e && Array.isArray(e.cambi) ? e.cambi : [];
+    return cambi.length && cambi.every((c) => String(c && c.chiave || '').startsWith('zoom:')) ? cambi.map((c) => c.chiave).sort().join('\n') : '';
+  };
   function righePerModello(eventi, { adesso = Date.now(), max = 40 } = {}) {
     // Un'importazione accoda eventi vecchi: per il modello contano in ordine di tempo.
     const tempo = (e) => new Date(e && e.ts).getTime() || 0;
     const lista = (Array.isArray(eventi) ? eventi : []).slice().sort((a, b) => tempo(a) - tempo(b));
     const chiusi = annullati(lista);
-    const scelti = lista.slice(-max);
+    const zoom = new Map();
+    for (const e of lista) {
+      const k = chiaveZoom(e);
+      if (!k || !(adesso - (new Date(e.agg || e.ts).getTime() || 0) <= ZOOM_PER_MODELLO_MS)) continue;
+      zoom.set(k, { ultimo: e, n: (zoom.has(k) ? zoom.get(k).n : 0) + 1 });
+    }
+    const tenuti = lista.filter((e) => { const k = chiaveZoom(e); return !k || (zoom.has(k) && zoom.get(k).ultimo === e); });
+    const scelti = tenuti.slice(-max);
     const righe = scelti.map((e) => {
       const stato = chiusi.has(e.id) ? ` (annullato da ${chiusi.get(e.id)})` : '';
       const di = e.annulla ? ` annulla ${e.annulla}:` : '';
       const no = annullabile(e) ? '' : ' (non si annulla: il valore non è conservato)';
-      return `- [${quando(e.agg || e.ts, adesso)} · ${provenienza(e)}] ${e.id}:${di} ${frase(e, 6)}${stato}${no}`;
+      const z = zoom.get(chiaveZoom(e));
+      const altri = z && z.n > 1 ? ` (l'ultimo di ${z.n} cambi di zoom di questa pagina)` : '';
+      return `- [${quando(e.agg || e.ts, adesso)} · ${provenienza(e)}] ${e.id}:${di} ${frase(e, 6)}${stato}${no}${altri}`;
     });
-    return { righe, tolti: lista.length - scelti.length };
+    return { righe, tolti: tenuti.length - scelti.length };
   }
 
   // I cambi che combaciano con una ricerca della chat (CERCA_CHAT), dal più recente, coi tre passi delle conversazioni
@@ -862,6 +908,7 @@
     annulloIcone,
     fraseOrdineDesktop,
     righePerModello,
+    ZOOM_PER_MODELLO_MS,
     nomePaese,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

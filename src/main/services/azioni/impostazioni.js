@@ -9,7 +9,7 @@ const FiloMem = globalThis.SN_FILO_MEMORY;
 const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliAperti, annunciaCarteHome, annunciaBarraSiti } = require('../broadcast');
 const { winOf, bannerDellaScheda } = require('../handlersComuni');
-const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli } = require('../impostazioniEffettive');
+const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli, modelliInUso } = require('../impostazioniEffettive');
 const { idDelCambio } = require('../porteUscita');
 const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, eseguiAccount } = require('../autonomiaFonti');
 const {
@@ -183,8 +183,9 @@ async function azioneImpostaPreferenza(action, { sender }) {
   let partial = built.partial;
   // Coi predefiniti la scelta è quella che il controllo prima dell'OK ha calcolato e detto (ripieghi compresi, #1698).
   const fn = built.modelloFunzione;
-  if (fn && partial && partial.modelliScelti && typeof action._catenaModello === 'string') {
-    partial = { modelliScelti: { [fn.action]: action._catenaModello } };
+  const catene = action._cateneModello && typeof action._cateneModello === 'object' ? action._cateneModello : null;
+  if (fn && partial && partial.modelliScelti && catene) {
+    partial = { modelliScelti: Object.fromEntries((fn.actions || [fn.action]).map((a) => [a, String(catene[a] || '')])) };
   }
   let dimenticate = 0;
   if (built.elenco) {
@@ -198,14 +199,28 @@ async function azioneImpostaPreferenza(action, { sender }) {
     partial = r.partial;
     if (await bannerDellaScheda(built.elenco, sender)) return { executed: true, kept: true, output: { etichetta: built.label } };
   }
+  const CM = built.modelloFunzione ? require('../costoModelli') : null;
+  if (CM && !(partial && partial.modelliScelti && catene)) partial = CM.pezzoDelCambio(built, correnti, require('../defaultsStore').get());
   await applySettingsUpdate(partial);
+  // #1602 — la risposta dice cosa è cambiato e chi serve il modello adesso: il modello della chat lo legge dall'esito.
+  let modello = null;
+  if (CM) {
+    const m = built.modelloFunzione;
+    const dopo = await modelliInUso();
+    const catena = String((dopo.modelli || {})[m.action] || '');
+    modello = {
+      catena: catena || 'nessuna',
+      servitoDa: CM.chiServe(catena, dopo.registro, dopo.settings),
+      dove: dopo.predefiniti ? (m.diSerie ? 'tornato ai Modelli predefiniti' : 'scelto da te sopra i Modelli predefiniti') : 'nella tua configurazione',
+    };
+  }
   // Il nome leggibile serve alla riga della chat quando il valore era già quello (niente evento).
   const stile = globalThis.SN_ACTION_LEVELS.stileDellAccoglienza(action);
   const costo = typeof action._costoModello === 'string' && action._costoModello ? { costoModello: action._costoModello } : {};
   const avviso = built.avviso ? { avviso: built.avviso } : {};
   // `campo` e `valore`: il valore scritto dal modello, che la riga chiude nel riquadro (#2648.1).
   const scritto = built.valore ? { campo: built.campo, valore: built.valore } : {};
-  return { executed: true, kept: true, output: { etichetta: built.label, ...scritto, ...(stile ? { stile } : {}), ...costo, ...avviso } };
+  return { executed: true, kept: true, output: { etichetta: built.label, ...scritto, ...(stile ? { stile } : {}), ...costo, ...avviso, ...(modello ? { modello } : {}) } };
 }
 
 async function azioneImpostaEstetica(action) {
@@ -275,11 +290,16 @@ async function azioneLeggiImpostazioni(action) {
   // Il listino si aspetta solo se la lettura mostrerà il registro: lo decide la stessa ricerca che sceglie le righe.
   if (effettive && V.percorsiTrovati(settings, { cerca, altrove: { permessiSiti, cartelleCercate, ...modelli } }).includes('registroModelli')) {
     try {
-      const listino = await Promise.race([
-        require('../costoModelli').listino().catch(() => null),
-        new Promise((res) => { const t = setTimeout(() => res(null), 2000); if (t.unref) t.unref(); }),
+      // #1602 — i modelli che non partirebbero adesso non si propongono: la stessa regola del controllo prima dell'OK.
+      const CM = require('../costoModelli');
+      const [listino, fuori] = await Promise.all([
+        Promise.race([
+          CM.listino().catch(() => null),
+          new Promise((res) => { const t = setTimeout(() => res(null), 2000); if (t.unref) t.unref(); }),
+        ]),
+        CM.nonPartonoSubito(effettive.modelRegistry || {}).catch(() => ({})),
       ]);
-      if (listino) modelli = righeModelli(settings, effettive, listino);
+      modelli = righeModelli(settings, effettive, listino, fuori);
     } catch (_) {}
   }
   const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate, ...modelli } });

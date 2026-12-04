@@ -150,66 +150,118 @@ async function contesto({ Defaults, forzaListino = false } = {}) {
 }
 
 // Un cambio di modello chiesto in chat (#819), prima della conferma: deve poter partire come dalla griglia delle
-// Opzioni (configurazione personale, nomi che esistono, modello adatto alla funzione), e dice quanto costerà.
-// → { rifiuto, perModello } oppure { costo } (la frase del costo e dell'avviso, o perché manca).
+// Opzioni (nomi che esistono, modello adatto alla funzione), e dice quanto costerà e cosa c'è adesso (`attuale`).
+// Coi Modelli predefiniti la scelta va sopra di loro e vale solo coi nomi del loro registro (SN_CONST.effectiveModels);
+// senza, col registro personale. Una famiglia («i mazzi») si controlla funzione per funzione.
+// → { rifiuto, perModello } oppure { costo, attuale } (la frase del costo e dell'avviso, o perché manca).
 const ATTESA_CHAT_MS = 4000;
-async function verificaCambio({ action, refs } = {}, { Defaults } = {}) {
+async function verificaCambio({ action, actions, refs, diSerie, nome } = {}, { Defaults } = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   const C = globalThis.SN_CONST;
   const Caps = globalThis.SN_MODEL_CAPS;
+  const V = globalThis.SN_VOCI_IMPOSTAZIONI;
   let settings = {};
   try { settings = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
   // Coi modelli predefiniti cambia solo questa funzione, sopra di loro (#1346): i nomi sono quelli del registro predefinito.
   const predefiniti = settings.useDefaultModels !== false;
+  const lista = (Array.isArray(refs) ? refs : []).map((r) => String(r || '').trim()).filter(Boolean);
+  const torna = !!diSerie || !lista.length;
   let d = {};
-  if (predefiniti) {
+  if (predefiniti || torna) {
     try { if (Defaults) { await (Defaults.getSubito || Defaults.refreshIfStale)().catch(() => {}); d = Defaults.get() || {}; } } catch (_) { d = {}; }
   }
   const registry = (predefiniti ? d.modelRegistry : settings.modelRegistry) || {};
-  const adesso = predefiniti
-    ? C.parseModelRefs(C.effectiveModels(d.models, settings.modelliScelti, registry)[action] || '')[0]
-    : C.parseModelRefs((settings.models || {})[action] || '')[0];
-  const lista = (Array.isArray(refs) ? refs : []).map((r) => String(r || '').trim()).filter(Boolean);
-  if (!predefiniti && !lista.length) return { rifiuto: 'usi i tuoi modelli: non c\'è un modello predefinito a cui tornare per questa funzione' };
-  const scelta = String(((settings.modelliScelti || {})[action]) || '').trim();
-  if (predefiniti && !lista.length) {
-    if (!scelta) return { rifiuto: 'questa funzione usa già il modello predefinito' };
-    return { costo: '' };
+  // Una famiglia («i mazzi») si controlla e si salva funzione per funzione; il confronto dei costi usa la prima.
+  const azioni = Array.isArray(actions) && actions.length ? actions : [action];
+  const a0 = azioni[0];
+  let inUso = null;
+  try { inUso = await require('./impostazioniEffettive').modelliInUso(); } catch (_) {}
+  const attuale = inUso && V && V.modelloLeggibile ? [...new Set(azioni.map((a) => V.modelloLeggibile(a, inUso)))].join('; ') : '';
+  const scelti = settings.modelliScelti || {};
+  const sceltaDi = (a) => String(scelti[a] || '').trim();
+  const chi = nome ? `«${nome}» usa` : 'questa funzione usa';
+  if (torna) {
+    if (predefiniti) {
+      if (!azioni.some(sceltaDi)) return { rifiuto: `${chi} già il modello predefinito` };
+      return { costo: '', attuale };
+    }
+    // Coi modelli propri «predefinito» rimette la catena dei Modelli predefiniti, se ne hanno una.
+    if (azioni.some((a) => !catenaDiSerie(a, settings, d))) return { rifiuto: 'i Modelli predefiniti non hanno un modello per questa funzione' };
+    return { costo: '', attuale };
   }
+  const adesso = predefiniti
+    ? C.parseModelRefs(C.effectiveModels(d.models, scelti, registry)[a0] || '')[0]
+    : C.parseModelRefs((settings.models || {})[a0] || '')[0];
   // Coi predefiniti si salva quello che salverebbe la riga della pagina: un modello uguale al predefinito non è una scelta.
-  const catena = predefiniti ? C.sceltaSopraPredefinito(lista, (d.models || {})[action]) : lista.join(', ');
-  if (predefiniti && !catena && !scelta) return { rifiuto: 'questa funzione usa già questo modello, quello predefinito: non cambia niente' };
+  const catene = predefiniti ? Object.fromEntries(azioni.map((a) => [a, C.sceltaSopraPredefinito(lista, (d.models || {})[a])])) : null;
+  if (predefiniti && azioni.every((a) => !catene[a] && !sceltaDi(a))) return { rifiuto: `${chi} già questo modello, quello predefinito: non cambia niente` };
   const ignoti = lista.filter((r) => !S.voceDi(r, registry));
   if (ignoti.length) {
     const nomi = Object.keys(registry);
     const dove = predefiniti ? 'fra i modelli predefiniti' : 'fra i tuoi modelli';
     return {
       rifiuto: `${ignoti.map((r) => `«${r}»`).join(', ')} non ${ignoti.length > 1 ? 'sono' : 'è'} ${dove}`,
-      perModello: `I modelli del registro sono: ${nomi.length ? nomi.join(', ') : 'nessuno'}. Usa uno di questi, o un id di OpenRouter (con «/»), se è chiaro quale vuole l'utente; altrimenti chiediglielo.`,
+      perModello: `I modelli del registro sono: ${nomi.length ? nomi.join(', ') : 'nessuno'} (li descrive impostazioni(leggi) con «modelli»). Usa uno di questi, o un id di OpenRouter (con «/»), se è chiaro quale vuole l'utente; altrimenti chiediglielo.`,
     };
   }
   for (const r of lista) {
-    const ok = Caps && Caps.verdettoRiferimento ? Caps.verdettoRiferimento(r, action, registry, C.entryModalities) : { ok: true };
-    if (ok && ok.ok === false) return { rifiuto: `«${r}» non va bene per questa funzione: ${ok.reason || 'non sa fare quello che serve'}` };
+    for (const a of azioni) {
+      const ok = Caps && Caps.verdettoRiferimento ? Caps.verdettoRiferimento(r, a, registry, C.entryModalities) : { ok: true };
+      if (ok && ok.ok === false) return { rifiuto: `«${r}» non va bene per questa funzione: ${ok.reason || 'non sa fare quello che serve'}` };
+    }
   }
   for (const r of lista) {
     const perche = await nonParte(r, registry);
     if (perche) return { rifiuto: `«${r}» ${perche}` };
   }
   // Quello che si salva davvero, coi ripieghi del predefinito dietro: l'OK lo dice, l'azione lo scrive.
+  const catena = predefiniti ? catene[a0] : lista.join(', ');
   const ripieghi = predefiniti && catena ? C.parseModelRefs(catena).slice(lista.length) : [];
   const dietro = ripieghi.length ? `Se non risponde passa a ${ripieghi.map((x) => `«${x}»`).join(', ')}, come il predefinito.` : '';
-  const salva = predefiniti ? { catena } : {};
-  if (predefiniti && !catena) return { costo: 'È il modello predefinito: la funzione torna a seguire gli aggiornamenti di Filo.', ...salva };
+  const salva = predefiniti ? { catene } : {};
+  if (predefiniti && azioni.every((a) => !catene[a])) return { costo: 'È il modello predefinito: la funzione torna a seguire gli aggiornamenti di Filo.', attuale, ...salva };
   const ctx = await Promise.race([
     contesto({ Defaults }).catch(() => null),
     new Promise((res) => { const t = setTimeout(() => res(null), ATTESA_CHAT_MS); if (t.unref) t.unref(); }),
   ]);
   // Il listino in ritardo non è un costo zero: si dice, come la riga delle Opzioni, e lo scaricamento resta in volo.
-  if (!ctx) return { costo: [LISTINO_IN_RITARDO, dietro].filter(Boolean).join(' '), ...salva };
-  const paragone = S.confronto(action, { ref: lista[0], registry }, adesso ? { ref: adesso, registry } : null, ctx);
+  if (!ctx) return { costo: [LISTINO_IN_RITARDO, dietro].filter(Boolean).join(' '), attuale, ...salva };
+  const paragone = S.confronto(a0, { ref: lista[0], registry }, adesso ? { ref: adesso, registry } : null, ctx);
   const conCifre = lista.length === 1 && / contro /.test(paragone);
-  return { costo: [paragone, fraseCosto(action, lista, registry, ctx, { soloAvvisi: conCifre }), dietro].filter(Boolean).join(' '), ...salva };
+  // Il confronto nomina già il modello di adesso: «Adesso» lo dice solo quando il confronto manca.
+  const senzaConfronto = !paragone || azioni.length > 1;
+  return { costo: [paragone, fraseCosto(a0, lista, registry, ctx, { soloAvvisi: conCifre }), dietro].filter(Boolean).join(' '), ...(senzaConfronto ? { attuale } : {}), ...salva };
+}
+
+// «Di serie» senza i Modelli predefiniti accesi: la loro catena per quella funzione, coi nomi del registro personale
+// quando lì c'è lo stesso modello, se no con l'id di OpenRouter. '' se i predefiniti non ne hanno una.
+function catenaDiSerie(action, settings, d) {
+  const C = globalThis.SN_CONST;
+  const mio = (settings && settings.modelRegistry) || {};
+  const loro = (d && d.modelRegistry) || {};
+  return C.parseModelRefs(((d && d.models) || {})[action] || '').map((r) => {
+    const e = loro[r];
+    if (!e || !e.model) return C.isRawModelId(r) ? r : '';
+    return mio[r] && mio[r].model === e.model ? r : e.model;
+  }).filter(Boolean).join(', ');
+}
+
+// Il pezzo di impostazioni che un cambio di modello chiesto in chat scrive: quello del setter, tranne «di serie» senza i
+// predefiniti accesi, che prende la loro catena.
+function pezzoDelCambio(built, settings, d) {
+  const m = built && built.modelloFunzione;
+  if (!m || !m.diSerie || globalThis.SN_PREF.doveModelloScelto(settings) !== 'models') return built.partial;
+  return { models: Object.fromEntries((m.actions || [m.action]).map((a) => [a, catenaDiSerie(a, settings, d)])) };
+}
+
+// Chi serve ogni modello di una catena, in parole, per la risposta dopo il cambio (#1602).
+function chiServe(catena, registry, settings = {}) {
+  const S = globalThis.SN_STIMA_COSTO;
+  const R = globalThis.SN_REGISTRO_PER_CHAT;
+  return globalThis.SN_CONST.parseModelRefs(catena).map((r) => {
+    const v = S.voceDi(r, registry);
+    return v ? `${v.model} servito da ${R.fornitore({ ...v, weights: registry && registry[r] && registry[r].weights }, settings)}` : '';
+  }).filter(Boolean).join('; ');
 }
 
 // Perché un modello scelto per una funzione non partirebbe con le impostazioni di adesso, o '' (#1698): coi crediti di
@@ -246,6 +298,12 @@ async function nonParte(ref, registry) {
   }
   return '';
 }
+// I modelli del registro che adesso non partirebbero, col perché (#1602): la chat propone solo gli altri.
+async function nonPartonoSubito(registry) {
+  const nicks = Object.keys(registry || {});
+  const perche = await Promise.all(nicks.map((n) => nonParte(n, registry).catch(() => '')));
+  return Object.fromEntries(nicks.map((n, i) => [n, perche[i]]).filter(([, p]) => p));
+}
 const LISTINO_IN_RITARDO = 'Il listino di OpenRouter non è arrivato in tempo: Filo non stima il costo senza. Lo trovi in Opzioni, accanto al modello.';
 
 // «Circa 133 crediti per messaggio. Con questo modello i tuoi 4.300 crediti bastano per circa 32 messaggi.»
@@ -265,4 +323,4 @@ function fraseCosto(action, refs, registry, ctx, { soloAvvisi = false } = {}) {
   return [...(soloAvvisi ? [] : [cifre]), ...avvisi].join(' ');
 }
 
-module.exports = { contesto, listino, finestra, verificaCambio, fraseCosto };
+module.exports = { contesto, listino, finestra, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, nonPartonoSubito };

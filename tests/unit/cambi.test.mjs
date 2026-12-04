@@ -265,6 +265,51 @@ test('per il modello: righe con id, provenienza e stato, e il conto di quelle la
   assert.equal(K.righePerModello(lista, { adesso, max: 1 }).tolti, 1);
 });
 
+test('#867.3: lo zoom di una pagina di Filo si dice col nome della pagina, quello di un sito col dominio', () => {
+  const z = (host) => K.fraseCambio({ chiave: `zoom:${host}`, prima: 100, dopo: 125 });
+  assert.equal(z('filo://newtab'), 'zoom della home: 100% → 125%');
+  assert.equal(z('newtab'), 'zoom della home: 100% → 125%');
+  assert.equal(z('filo://preferences'), 'zoom delle Preferenze: 100% → 125%');
+  assert.equal(z('filo://downloads'), 'zoom dei Download: 100% → 125%');
+  assert.equal(z('filo://editor'), 'zoom dell\'Editor: 100% → 125%');
+  assert.equal(z('example.com'), 'zoom di example.com: 100% → 125%');
+  assert.equal(z('filo://una-pagina-nuova'), 'zoom di una pagina di Filo: 100% → 125%');
+  // Un sito di rete interna col nome di una proprietà di ogni oggetto non è una pagina di Filo, e la frase regge.
+  assert.equal(z('constructor'), 'zoom di constructor: 100% → 125%');
+  assert.equal(z('filo://constructor'), 'zoom di una pagina di Filo: 100% → 125%');
+  // Ogni pagina che il protocollo serve ha il suo nome: nessuna frase porta l'indirizzo interno.
+  for (const dir of fs.readdirSync(path.join(radice, 'src', 'pages'))) {
+    const host = dir === 'dashboard' ? 'newtab' : dir;
+    const f = z(`filo://${host}`);
+    assert.ok(!f.includes('filo:') && !f.includes('una pagina di Filo'), `${host}: «${f}»`);
+  }
+  // La provenienza dice le stesse pagine con la stessa parola.
+  assert.equal(K.provenienza({ via: 'interfaccia', dove: 'newtab' }), 'dalla home');
+  assert.equal(K.provenienza({ via: 'interfaccia', dove: 'preferences' }), 'dalle Preferenze');
+});
+
+test('#1638: al modello va un solo zoom per pagina, l\'ultimo, e solo se recente; gli altri cambi restano', () => {
+  const adesso = Date.parse('2026-10-01T10:00:00Z');
+  const lista = [];
+  const pagine = ['filo://newtab', 'example.com', 'youtube.com'];
+  for (let i = 0; i < 30; i++) {
+    const ts = new Date(adesso - (60 - i) * 60000).toISOString();
+    lista.push({ id: `z${i}`, ts, tipo: 'zoom', via: 'interfaccia', dove: 'zoom', cambi: [{ chiave: `zoom:${pagine[i % 3]}`, prima: 100 + i, dopo: 101 + i }] });
+  }
+  lista.push({ id: 'zvecchio', ts: new Date(adesso - K.ZOOM_PER_MODELLO_MS - 60000).toISOString(), tipo: 'zoom', via: 'interfaccia', dove: 'zoom', cambi: [{ chiave: 'zoom:vecchio.org', prima: 100, dopo: 150 }] });
+  lista.push({ id: 'zannoso', ts: new Date(adesso - 16 * 24 * 3600000).toISOString(), tipo: 'zoom', via: 'interfaccia', dove: 'zoom', cambi: [{ chiave: 'zoom:example.com', prima: 90, dopo: 80 }] });
+  lista.push({ id: 'ctema', ts: new Date(adesso - 30 * 60000).toISOString(), tipo: 'impostazioni', via: 'chat', cambi: [{ chiave: 'theme', prima: 'light', dopo: 'dark' }] });
+  const { righe, tolti } = K.righePerModello(lista, { adesso, max: 40 });
+  const zoom = righe.filter((r) => r.includes('zoom'));
+  assert.equal(zoom.length, 3, righe.join('\n'));
+  assert.ok(zoom.some((r) => /z27: zoom della home: 127% → 128% \(l'ultimo di 10 cambi di zoom/.test(r)), zoom.join('\n'));
+  assert.ok(zoom.some((r) => /z28: zoom di example\.com: 128% → 129%/.test(r)));
+  assert.ok(zoom.some((r) => /z29: zoom di youtube\.com: 129% → 130%/.test(r)));
+  assert.ok(!righe.some((r) => r.includes('vecchio.org') || r.includes('zannoso')), 'uno zoom scaduto non compare');
+  assert.ok(righe.some((r) => r.includes('ctema: tema: chiaro → scuro')), 'il tema dello stesso periodo compare');
+  assert.equal(tolti, 0, 'gli zoom raggruppati non contano fra i cambi lasciati fuori');
+});
+
 test('la ricerca della chat fra i cambi si allarga come quella fra le conversazioni: una parola in più non fa sparire il cambio (#868.1)', () => {
   require('../../src/shared/chatArchive.js');
   const adesso = Date.parse('2026-10-01T10:00:00Z');

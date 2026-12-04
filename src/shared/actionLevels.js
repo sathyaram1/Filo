@@ -1252,7 +1252,9 @@
         const testo = built.testo ? ['\n\nTesto esatto:\n', cit(built.testo)] : [];
         // Il costo del modello scelto per una funzione (#819): lo calcola il main prima della conferma.
         const costo = a && typeof a._costoModello === 'string' && a._costoModello ? [`\n\n${a._costoModello}`] : [];
-        return [...base, ...testo, ...costo, ...(built.risk ? [`\n\n${built.risk}`] : [])];
+        // Il modello di adesso (#1602), dal main: chi conferma sa cosa lascia. I nomi vengono dal registro, quindi riquadro.
+        const adesso = a && typeof a._modelloAttuale === 'string' && a._modelloAttuale ? ['\n\nAdesso: ', cit(a._modelloAttuale, true)] : [];
+        return [...base, ...adesso, ...testo, ...costo, ...(built.risk ? [`\n\n${built.risk}`] : [])];
       },
       // A cosa fatta (esito allo strumento): niente «vuole», niente rischi.
       describeDone: (a) => {
@@ -1261,7 +1263,11 @@
         const built = prefBuilt(a);
         if (!built || built.rifiuto) return 'Preferenza modificata';
         // Il valore scritto dal modello resta nel riquadro, come nella domanda a cui l'utente ha detto sì.
-        return built.valore ? [`Impostazione applicata: ${built.campo} → `, cit(built.valore, true)] : `Impostazione applicata: ${built.label}`;
+        const fatta = built.valore ? [`Impostazione applicata: ${built.campo} → `, cit(built.valore, true)] : [`Impostazione applicata: ${built.label}`];
+        // #1602 — il modello di una funzione: cosa usa adesso e chi lo serve, come lo dice il main dopo il cambio.
+        const m = a && a._output && a._output.modello;
+        const ora = m && m.servitoDa ? ['. Ora usa ', cit(m.catena, true), `${m.dove ? ` (${m.dove})` : ''}: `, cit(m.servitoDa, true)] : [];
+        return ora.length ? [...fatta, ...ora] : (built.valore ? fatta : fatta[0]);
       },
     },
     IMPOSTA_ESTETICA: {
@@ -1932,7 +1938,7 @@
     CERCA_IMMAGINE: fatta,
     WIFI: accesaOSpenta,
     BLUETOOTH: accesaOSpenta,
-    IMPOSTA_PREFERENZA: senza('costoModello', 'avviso'),
+    IMPOSTA_PREFERENZA: senza('costoModello', 'avviso', 'modello'),
     IMPOSTA_ESTETICA: fatta,
     PULSANTE_PREFERENZE: senza('muto', 'spento'),
     COMANDO_FINESTRA: senza('already'),
