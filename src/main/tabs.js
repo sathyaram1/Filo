@@ -1696,8 +1696,8 @@ class TabManager {
     if (!wc || !/^https?:\/\//i.test(url)) return Promise.resolve('');
     ChiusuraConCaselle.segna(wc, true, 'testo', () => {});
     // Una lettura già finita senza testo (la pagina si disegnava ancora) si rifà adesso.
-    return this._testoDellaPagina(tab)
-      .then((r) => (r && r.testo ? r : this._testoDellaPagina(tab, { nuova: true })))
+    return TestoPagina.delCaricamento(tab)
+      .then((r) => (r && r.testo ? r : TestoPagina.delCaricamento(tab, { nuova: true })))
       .then((r) => (r && r.testo) || tab.contentExtract || '', () => tab.contentExtract || '')
       .finally(() => ChiusuraConCaselle.segna(wc, false, 'testo'));
   }
