@@ -76,11 +76,16 @@ async function posa(drop, { incognito = false, via = 'trascina', origine = '' } 
   return layout;
 }
 
-// Le azioni di un contesto della fila non sono nel catalogo dei contatori: si conta solo il trascinamento.
-function contaPosa({ id, target }, da, { incognito, via, origine }) {
+// Le azioni di un contesto della fila non sono nel catalogo dei contatori: si conta solo il trascinamento. `ferma`:
+// l'ordine non è cambiato, chi l'ha presa ci ha ripensato (#1471.2): un trascinamento annullato, nessuno spostamento.
+function contaPosa({ id, target }, da, { incognito, via, origine, ferma = false }) {
   const K = globalThis.SN_CONTATORI_MAIN;
   if (!K) return;
   try {
+    if (ferma) {
+      if (origine) K.gesto('trascinamento', { da: origine, a: 'nessuna', esito: 'annullato' }, { incognito });
+      return;
+    }
     const a = ZONA_CONTATA(target);
     if (da && D().noto(id) && ZONA_CONTATA(da) && a) K.gesto('icona_spostata', { icona: id, da: ZONA_CONTATA(da), a, via }, { incognito });
     const dest = DESTINAZIONE[target] || DESTINAZIONE[String(target).split(':')[0]];
