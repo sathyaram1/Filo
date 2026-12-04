@@ -237,8 +237,9 @@ test('disco quasi pieno: avvisa prima sull\'indicatore, poi si ferma da sé e ti
   try {
     // Già pieno: non parte, e lo dice.
     await disco(10 * MB);
-    await premiNellaBarra(app, 'registra');
-    await expect.poll(() => stato(app)).toBeNull();
+    const r = await app.evaluate(() => process.mainModule.require('./registrazione').avvia({}));
+    expect(r).toMatchObject({ ok: false, frase: expect.stringContaining('libera un po\' di spazio') });
+    expect(await stato(app)).toBeNull();
     await disco(5000 * MB);
     await premiNellaBarra(app, 'registra');
     const p = await finestra(app);
