@@ -223,25 +223,21 @@ async function alClicDalMain(azione) {
   }, { base: origine, x: Math.round(x + width / 2), y: Math.round(y + height / 2) });
 }
 
+// Su Linux, sullo schermo virtuale delle prove, la finestra si apre una volta su tre e spesso ferma l'app intera, con o
+// senza Filo: la prova gira dove la finestra si apre davvero.
 test('dalla finestra Picture-in-Picture di documento lo schermo alla vecchia porta alla domanda di Filo, e la scheda resta', async () => {
+  test.skip(process.platform === 'linux', 'su Linux la finestra Picture-in-Picture di documento ferma lo schermo virtuale delle prove');
   test.setTimeout(120_000);
   const p = await apri();
   await p.locator('#nota').fill('appunti da non perdere');
-  // Sullo schermo virtuale del contenitore delle routine la finestra spesso non si apre: quella chiamata non si prova, e
-  // la prova lo scrive; se non se n'è aperta nessuna si salta.
-  const pip = `await documentPictureInPicture.requestWindow({ width: 200, height: 200 }); m('finestra')`;
-  const provate = [];
+  const pip = `await documentPictureInPicture.requestWindow({ width: 200, height: 200 })`;
   for (const [chiamata, codice] of Object.entries(CHIAMATE)) {
     esiti.length = 0;
     await alClicDalMain(`const w = ${pip}; const c = ${VINCOLI['solo-audio']};
       try { const s = await ${codice}; return s.getTracks().length; } finally { w.close(); }`);
-    const aperta = await expect.poll(() => esiti.includes('finestra'), { timeout: 8_000 }).toBe(true).then(() => true, () => false);
-    if (!aperta) { test.info().annotations.push({ type: 'non provata', description: `${chiamata}: la finestra non si è aperta` }); continue; }
     await scegliLoSchermo(chiamata);
-    await expect.poll(() => esiti.filter((x) => x !== 'finestra'), { timeout: 10_000, message: chiamata }).toEqual(['NotAllowedError']);
-    provate.push(chiamata);
+    await expect.poll(() => esiti.slice(), { timeout: 10_000, message: chiamata }).toEqual(['NotAllowedError']);
   }
-  test.skip(!provate.length, 'la finestra Picture-in-Picture non si è aperta: qui non si prova');
   await new Promise((r) => setTimeout(r, 1500));
   expect(await nellaPagina('document.querySelector("#nota").value'), 'la scheda è ancora il sito, col testo scritto').toBe('appunti da non perdere');
   await expect(shell.locator('.tab .tab-permessi .segno[data-parte="schermo"]')).toHaveCount(0);
