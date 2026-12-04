@@ -596,7 +596,9 @@ async function embedTexts(texts, settingsIn) {
 // in indiceArchivio.js. Una scheda appena chiusa il vettore lo riceve dal suo arricchimento: l'indice non la paga due volte.
 const inArricchimento = new Set();
 const INTANTO_PER_PAROLE = 'Intanto le schede chiuse si cercano per parole.';
-async function avvisoIndice(motivo, modello) {
+async function avvisoIndice(motivo, modello, err) {
+  // La frase della politica sui modelli l'ha già scritta il fornitore, col suo rimedio.
+  if (motivo === 'politica') return `${String((err && err.message) || '').trim()} ${INTANTO_PER_PAROLE}`.trim();
   if (motivo === 'modello') {
     const s = await getEffectiveSettings();
     return `${require('./impostazioniEffettive').erroreModello(s, ACTIONS.ARCHIVE_EMBED, modello ? [modello] : []).message} ${INTANTO_PER_PAROLE}`;
