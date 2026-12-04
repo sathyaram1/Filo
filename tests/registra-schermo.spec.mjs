@@ -99,7 +99,7 @@ test('dalla barra: «solo schermo» lascia un file solo, col video e senza audio
   expect(d.larga).toBeGreaterThan(0);
   expect(d.audio).toBe(0);
   // Nell'elenco degli scaricamenti, completata, e il riquadro la apre da lì.
-  const voce = await app.evaluate(() => globalThis.__filoHandlers && process.mainModule.require('./services/downloads').list()
+  const voce = await app.evaluate(() => globalThis.__dl.list()
     .find((r) => /^Registrazione schermo/.test(r.filename)));
   expect(voce && voce.state).toBe('completed');
   // I file di lavoro non restano.
