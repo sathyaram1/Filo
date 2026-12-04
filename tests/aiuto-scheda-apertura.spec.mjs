@@ -23,7 +23,8 @@ async function preparaModelli(app) {
   });
 }
 
-// Il modello finto dell'Aiuto ripete l'ora di apertura che legge nel contesto; le chiamate dell'Aiuto restano in __visti.
+// Il modello finto dell'Aiuto ripete l'ora di apertura che legge nel contesto del passo (l'ultimo messaggio, #1098);
+// le chiamate dell'Aiuto restano in __visti.
 async function aiutoFinto(app) {
   await app.evaluate((_e, sorgente) => {
     const re = new RegExp(sorgente);
@@ -34,7 +35,9 @@ async function aiutoFinto(app) {
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {} };
       if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: '{"message":"Ciao.","suggestions":[],"issues":[]}' };
       globalThis.__visti.push(JSON.parse(JSON.stringify(messages)));
-      const m = sistema.match(re);
+      const c = messages[messages.length - 1].content;
+      const passo = typeof c === 'string' ? c : c.filter((p) => p.type === 'text').map((p) => p.text).join('\n');
+      const m = passo.match(re);
       const text = m ? `L'hai aperta ${m[1]}(${m[2]}).` : 'Non so quando l\'hai aperta.';
       return { ...base, text: JSON.stringify({ text, status: 'done' }) };
     };
