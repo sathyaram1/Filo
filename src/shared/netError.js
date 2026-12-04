@@ -72,6 +72,11 @@
     return !!p && p.code === BLOCKED_CODE;
   }
 
+  function isCheckPageUrl(url) {
+    const p = parse(url);
+    return !!p && p.code === CHECK_CODE;
+  }
+
   // L'URL bersaglio (fallito) di una pagina d'errore, o null. Comodo per
   // "la scheda per l'utente è ancora sull'URL fallito" (barra, sessione,
   // ricarica) — come fanno gli altri browser.
