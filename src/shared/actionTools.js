@@ -467,7 +467,7 @@
     },
     SVUOTA_CACHE: {
       via: ['filo', 'svuota_cache'],
-      description: 'svuota la cache di navigazione; cookie e cronologia restano.',
+      description: 'svuota la cache; cookie e cronologia restano.',
       properties: {}, required: [],
     },
     CANCELLA_ARCHIVIO: {
