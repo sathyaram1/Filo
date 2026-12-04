@@ -32,6 +32,7 @@
   const LAYOUT_MIN = { leftW: 260, rightW: 280 };
   const CENTER_MIN = 260; // il mazzo (colonna flessibile) non deve sparire
   let layout = { ...LAYOUT_DEFAULT };
+  let datiImportati = Promise.resolve();
 
   // Le preferenze salvate ristrette allo spazio reale: il centro tiene sempre CENTER_MIN.
   // NON tocca `layout`: riallargando la finestra tornano le misure scelte.
