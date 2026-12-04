@@ -7,7 +7,7 @@ const voci = (app) => app.evaluate(async () => (await globalThis.SN_ARCHIVED_TAB
 test('un testo dentro un contenitore «display: contents» si legge e finisce in archivio', async ({ app, openTab, testServer }) => {
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ riassuntoSchede: { enabled: false } }));
   const url = testServer.html(`<!doctype html><title>Ricetta avvolta</title>
-    <div style="display:contents"><main><p>Farina, acqua e lievito madre.</p></main></div>`, { pubblico: true });
+    <div style="display:contents"><p>Farina, acqua e lievito madre.</p></div>`, { pubblico: true });
   await openTab(url);
   await expect.poll(() => app.evaluate(({ BrowserWindow }, u) => {
     const m = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
