@@ -38,8 +38,8 @@ async function apri(openTab, sito) {
 test('SONDA', async ({ openTab }) => {
   const sito = await riquadriInRitardo(CORNICE('contentWindow'), RIQUADRO);
   try {
-    const page = await apri(openTab, sito);
-    const frame = page.frames().find((f) => f.url().includes('/riquadro'));
+    const page = await openTab(sito.url);
+    await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 15_000 });
     const s = await page.context().newCDPSession(page);
     const contesti = [];
     s.on('Runtime.executionContextCreated', ({ context }) => contesti.push(context));
