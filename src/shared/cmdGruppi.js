@@ -41,13 +41,220 @@
     for (let k = i; k < s.length; k++) {
       const ch = s[k];
       if (ch === '"' || ch === "'") {
-        const j = s.indexOf(ch, k + 1);
+        const j = fineStringa(s, k);
         if (j < 0) return -1;
         k = j;
       } else if (ch === apre) prof += 1;
       else if (ch === chiude && (prof -= 1) === 0) return k;
     }
     return -1;
+  }
+
+  // Indice della virgoletta che chiude quella in `k`, -1 se manca. Fra virgolette doppie salta le `$( )`: il loro
+  // codice ha stringhe sue (`"a $("b") c"`).
+  function fineStringa(s, k) {
+    const q = s[k];
+    for (let j = k + 1; j < s.length; j++) {
+      if (s[j] === q) return j;
+      if (q === '"' && s[j] === '$' && s[j + 1] === '(' && (j = chiusura(s, j + 1)) < 0) return -1;
+    }
+    return -1;
+  }
+
+  // Una stringa fra virgolette doppie dove ogni `$( )` è un gruppo, che esegue (#1314): `fine` è la virgoletta che
+  // chiude, `testo` la stringa col SEGNAPOSTO al posto dei gruppi. null se non si chiude.
+  function stringa(s, k, gruppo) {
+    let testo = '"';
+    for (let j = k + 1; j < s.length; j++) {
+      if (s[j] === '"') return { fine: j, testo: `${testo}"` };
+      if (s[j] === '$' && s[j + 1] === '(') {
+        j = gruppo(j + 1);
+        if (j < 0) return null;
+        testo += SEGNAPOSTO;
+      } else testo += s[j];
+    }
+    return null;
+  }
+
+  // ── Variabili, cicli e righe di PowerShell (#1314) ────────────────────────
+  // Una lettura composta (`$n = (gci).Count; $n`, `foreach ($d in "a","b") { gci $d }`, `"a","b" | % { gci $_ }`) si
+  // misura sostituendo ogni variabile col suo valore: un letterale com'è scritto, il resto come il gruppo che lo
+  // produce, che si classifica per ciò che esegue. Così perimetro e livello vedono quello che il comando riceve.
+  const VALORI_MAX = 16;
+  // Oltre queste misure in tutta la riga si chiede: i cicli annidati moltiplicano i corpi da misurare.
+  const MISURE_RIGA_MAX = 1000;
+  // Automatiche, preferenze (cambiano come lavorano i comandi dopo) e quelle con cui Filo legge l'esito (#718).
+  const RISERVATE = new Set([
+    '_', 'args', 'input', 'this', 'matches', 'true', 'false', 'null', 'home', 'pwd', 'host', 'error', 'lastexitcode',
+    'foreach', 'switch', 'ofs', 'executioncontext', 'myinvocation', 'nestedpromptlevel', 'shellid', 'profile', 'pid',
+    'stacktrace', 'event', 'eventargs', 'eventsubscriber', 'sender', 'sourceargs', 'sourceeventargs', 'outputencoding',
+    'formatenumerationlimit', 'consolefilename', 'islinux', 'ismacos', 'iswindows', 'iscoreclr', 'transcript',
+    'enabledexperimentalfeatures',
+  ]);
+  const riservata = (n) => RISERVATE.has(n) || /^(?:ps|log|maximum|__filo)|preference$/.test(n);
+  const ASSEGNA_RE = /^\$([A-Za-z_]\w*)\s*=(?!=)/;
+  const ASSEGNAZIONI_RE = /\$([A-Za-z_]\w*)\s*(?:[-+*/%]?=(?!=)|\+\+|--)|\bforeach\s*\(\s*\$([A-Za-z_]\w*)|\[ref\]\s*\$([A-Za-z_]\w*)/gi;
+  // -OutVariable, -PipelineVariable e compagni (anche accorciati) scrivono una variabile dove qui non si vede.
+  const IMPOSTA_VARIABILI_RE = /(?:^|[\s;|({])-(?:[oewip]v|p|pi\w*|outv\w*|errorv\w*|warningv\w*|informationv\w*)(?=$|[\s:;|,)}])/i;
+  // Le forme che legge solo `smonta`: un'istruzione che comincia con un valore, `foreach (`, `ForEach-Object {`.
+  const COMPOSTE_RE = /(?:^|[;|]|&&)\s*(?:['"]|-?\d|\$[A-Za-z_])|\bforeach\s*\(|(?:^|[\s|])(?:foreach-object|foreach|%)\s*\{/i;
+  const TESTA_VALORE_RE = /^(?:['"]|-?\d|\$[A-Za-z_])/;
+  const UN_LETTERALE_RE = new RegExp(`^(?:${LETTERALE})$`, 'i');
+
+  // Si sostituisce solo una variabile che la riga assegna una volta sola, con `=`.
+  function variabiliSostituibili(s) {
+    if (IMPOSTA_VARIABILI_RE.test(s)) return new Set();
+    const conte = new Map();
+    for (const m of s.matchAll(ASSEGNAZIONI_RE)) {
+      const n = (m[1] || m[2] || m[3]).toLowerCase();
+      conte.set(n, (conte.get(n) || 0) + 1);
+    }
+    return new Set([...conte].filter(([n, k]) => k === 1 && !riservata(n)).map(([n]) => n));
+  }
+
+  const valoreAssegnato = (destra) => (LETTERALI_RE.test(destra) ? destra.trim() : `$(${destra})`);
+  const comeGruppo = (v) => (v.startsWith('$(') ? v : `$(${v})`);
+  const fuoriStringa = (v) => (UN_LETTERALE_RE.test(v) || v.startsWith('$(') ? v : `@(${v})`);
+  // Fra virgolette doppie un letterale semplice entra come testo; il resto come `$( )`.
+  function inStringa(v) {
+    const m = /^(?:'([^'"$`]*)'|"([^"$`]*)"|(-?\d+(?:\.\d+)?)|(\$env:[A-Za-z_]\w*))$/i.exec(v);
+    return m ? m.slice(1).find((x) => x != null) : comeGruppo(v);
+  }
+
+  // Il testo con le variabili di `valori` (nome minuscolo → valore) sostituite, fuori dagli apici. Seguita da `.` o
+  // `[` una variabile diventa un gruppo: la proprietà di un letterale non è quel letterale. `soloPrimo`: non dentro
+  // i blocchi, dove `$_` è l'oggetto di un altro tubo.
+  function sostituisci(t, valori, soloPrimo = false, prof0 = 0) {
+    const re = new RegExp(String.raw`\$(${[...valori.keys()].join('|')})(?![\w:${SEGNO_GRUPPO}])`, 'iy');
+    let prof = prof0;
+    const trova = (k) => {
+      if (t[k] !== '$' || (soloPrimo && prof > 0)) return null;
+      re.lastIndex = k;
+      return re.exec(t);
+    };
+    let out = '';
+    for (let k = 0; k < t.length; k++) {
+      const ch = t[k];
+      let m;
+      if (ch === "'") {
+        const j = t.indexOf("'", k + 1);
+        if (j < 0) return out + t.slice(k);
+        out += t.slice(k, j + 1);
+        k = j;
+      } else if (ch === '"') {
+        let j = k + 1;
+        out += '"';
+        for (; j < t.length && t[j] !== '"'; j++) {
+          if (t[j] === '$' && t[j + 1] === '(') {
+            const c = chiusura(t, j + 1);
+            if (c < 0) return out + t.slice(j);
+            out += `$(${sostituisci(t.slice(j + 2, c), valori, soloPrimo, prof)})`;
+            j = c;
+          } else if ((m = trova(j))) {
+            out += inStringa(valori.get(m[1].toLowerCase()));
+            j += m[0].length - 1;
+          } else out += t[j];
+        }
+        if (j >= t.length) return out;
+        out += '"';
+        k = j;
+      } else if ((m = trova(k))) {
+        const v = valori.get(m[1].toLowerCase());
+        out += /^[.[]/.test(t.slice(k + m[0].length)) ? comeGruppo(v) : fuoriStringa(v);
+        k += m[0].length - 1;
+      } else {
+        if (ch === '{') prof += 1;
+        else if (ch === '}') prof -= 1;
+        out += ch;
+      }
+    }
+    return out;
+  }
+
+  // Dove finisce l'istruzione che comincia in `k`: al primo `;`, `&&` o `||` fuori da stringhe, gruppi e blocchi.
+  function fineIstruzione(s, k) {
+    for (; k < s.length; k++) {
+      const ch = s[k];
+      if (ch === '"' || ch === "'") k = fineStringa(s, k);
+      else if (ch === '(' || ch === '{') k = chiusura(s, k);
+      else if (ch === ';' || (ch === '&' && s[k + 1] === '&') || (ch === '|' && s[k + 1] === '|')) return k;
+      if (k < 0) return -1;
+    }
+    return s.length;
+  }
+
+  // I valori che prende la variabile di un ciclo: i letterali della lista uno per uno, o ciò che stampa la sorgente,
+  // che si classifica per ciò che esegue. null oltre VALORI_MAX.
+  function valoriDi(sorgente, aggiungi) {
+    const t = sorgente.trim();
+    if (LETTERALI_RE.test(t)) {
+      const v = t.match(LETTERALE_G);
+      return v.length > VALORI_MAX ? null : v;
+    }
+    aggiungi(t, false);
+    return [`$(${t})`];
+  }
+
+  // `foreach ($d in …) { … }` da `k`, dopo la parola: il corpo si misura con ogni valore. -1 se la forma non è questa.
+  function perOgni(s, k, aggiungi) {
+    k = saltaSpazi(s, k);
+    const j = s[k] === '(' ? chiusura(s, k) : -1;
+    const m = j < 0 ? null : /^\s*\$([A-Za-z_]\w*)\s+in\s+(\S[\s\S]*)$/i.exec(s.slice(k + 1, j));
+    if (!m || riservata(m[1].toLowerCase())) return -1;
+    const a = saltaSpazi(s, j + 1);
+    const f = s[a] === '{' ? chiusura(s, a) : -1;
+    const valori = f < 0 ? null : valoriDi(m[2], aggiungi);
+    if (!valori) return -1;
+    for (const v of valori) aggiungi(sostituisci(s.slice(a + 1, f), new Map([[m[1].toLowerCase(), v]])), true);
+    return f + 1;
+  }
+
+  // `… | ForEach-Object { … }` da `i`: `$_` del blocco vale ogni oggetto che arriva da `monte`. Solo la forma con un
+  // blocco solo (con -Begin, -End o un nome di metodo vale segmentIsRead). -1 se la forma non è questa.
+  function perOgniOggetto(s, i, monte, aggiungi) {
+    const p = /^(?:foreach-object|foreach|%)(?=\s|\{)/i.exec(s.slice(i));
+    const k = p ? saltaSpazi(s, i + p[0].length) : -1;
+    const f = s[k] === '{' ? chiusura(s, k) : -1;
+    if (f < 0) return -1;
+    const dopo = saltaSpazi(s, f + 1);
+    if (dopo < s.length && !/^(?:;|&&|\|)/.test(s.slice(dopo))) return -1;
+    const valori = valoriDi(monte, aggiungi);
+    if (!valori) return -1;
+    for (const v of valori) aggiungi(sostituisci(s.slice(k + 1, f), new Map([['_', v], ['psitem', v]]), true), true);
+    return f + 1;
+  }
+
+  // Un comando su più righe: l'a capo dopo `|`, `,`, `;`, `{`, `(`, prima di `|`, `)`, `}` e di un `else` dopo la
+  // graffa continua l'istruzione, come il backtick in fondo alla riga; altrove la chiude, come `;`. Un commento, un
+  // altro backtick o un a capo dentro una stringa lasciano il testo com'è, che quindi resta 3.
+  function unisciRighe(cmd) {
+    if (!/[\r\n]/.test(cmd)) return cmd;
+    let out = '';
+    for (let k = 0; k < cmd.length; k++) {
+      const ch = cmd[k];
+      if (ch === '"' || ch === "'") {
+        const j = fineStringa(cmd, k);
+        if (j < 0 || /[\r\n]/.test(cmd.slice(k, j))) return cmd;
+        out += cmd.slice(k, j + 1);
+        k = j;
+      } else if (ch === '#') return cmd;
+      else if (ch === '`') {
+        const a = /^`\r?\n/.exec(cmd.slice(k));
+        if (!a) return cmd;
+        out += ' ';
+        k += a[0].length - 1;
+      } else if (ch === '\r' || ch === '\n') {
+        let j = k;
+        while (j < cmd.length && /\s/.test(cmd[j])) j += 1;
+        const prima = out.trimEnd().slice(-1);
+        const dopo = cmd.slice(j);
+        const continua = !prima || !dopo || /[|,;{(]/.test(prima) || /^[|)}]/.test(dopo)
+          || (prima === '}' && /^else(?:if)?(?![\w-])/i.test(dopo)) || (prima === ')' && dopo[0] === '{');
+        out += continua ? ' ' : '; ';
+        k = j - 1;
+      } else out += ch;
+    }
+    return out;
   }
 
   // Un gruppo si apre dopo uno spazio, una virgola, un `!` o il `-Nome:` di un
