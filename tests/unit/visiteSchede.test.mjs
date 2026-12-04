@@ -45,6 +45,31 @@ test('venti replaceState su una mappa sono una visita sola, con l’indirizzo pi
   assert.equal(scritte[0].url, 'https://mappe.test/?@21');
 });
 
+// #1810 r2 — una visita aperta sta nel diario dal primo istante, con l'indirizzo che segue, e ne esce solo scritta nel filo.
+test('la visita ancora in caricamento è nel diario finché il filo non l’ha; l’incognito non ci scrive', async () => {
+  const diario = new Map();
+  const finto = { metti: (id, d) => diario.set(id, d), togli: (id) => diario.delete(id) };
+  let scrivi;
+  const v = new VisiteSchede({ diario: finto, registra: () => new Promise((r) => { scrivi = r; }) });
+  const wc = schedaFinta();
+  wc.push('https://lenta.test/');
+  v.navigata(wc, 1, 'https://lenta.test/');
+  assert.deepEqual([...diario.values()].map((d) => d.url), ['https://lenta.test/']);
+  v.navigata(wc, 1, 'https://lenta.test/?dopo', { inPagina: true });
+  assert.deepEqual([...diario.values()].map((d) => d.url), ['https://lenta.test/?dopo']);
+  v.caricata(wc);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(diario.size, 1, 'resta finché il filo non ha scritto');
+  scrivi({ id: 'x' });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(diario.size, 0);
+  const inc = new VisiteSchede({ incognito: true, diario: finto, registra: () => Promise.resolve() });
+  const wc2 = schedaFinta();
+  wc2.push('https://segreta.test/');
+  inc.navigata(wc2, 1, 'https://segreta.test/');
+  assert.equal(diario.size, 0);
+});
+
 // Il gesto (un clic sulla scheda, la barra, indietro): senza, una pagina che cambia indirizzo da sola si frena (#1525).
 const gesto = () => ({ gesto: Date.now() });
 
