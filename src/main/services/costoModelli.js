@@ -196,7 +196,8 @@ async function verificaCambio({ action, refs } = {}, { Defaults } = {}) {
   // Il listino in ritardo non è un costo zero: si dice, come la riga delle Opzioni, e lo scaricamento resta in volo.
   if (!ctx) return { costo: LISTINO_IN_RITARDO };
   const paragone = S.confronto(action, { ref: lista[0], registry }, adesso ? { ref: adesso, registry } : null, ctx);
-  return { costo: [paragone, fraseCosto(action, lista, registry, ctx)].filter(Boolean).join(' ') };
+  const conCifre = lista.length === 1 && / contro /.test(paragone);
+  return { costo: [paragone, fraseCosto(action, lista, registry, ctx, { soloAvvisi: conCifre })].filter(Boolean).join(' ') };
 }
 const LISTINO_IN_RITARDO = 'Il listino di OpenRouter non è arrivato in tempo: Filo non stima il costo senza. Lo trovi in Opzioni, accanto al modello.';
 
