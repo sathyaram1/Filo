@@ -353,6 +353,8 @@ function configura(sb) {
   spente = C().normalizza(s.categorieSpente);
   elenchi = s.categorieElenchi && typeof s.categorieElenchi === 'object' ? s.categorieElenchi : {};
   pagineAccese = s.categoriePagine !== false;
+  // Un cambio delle impostazioni può aver dato il modello che mancava: si riprova subito.
+  fermoFino = 0;
   if (prima !== firmaDi(attive())) verdetti.clear();
   preparaListe().catch(() => {});
   risolviMancanti();
