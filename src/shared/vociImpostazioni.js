@@ -248,6 +248,18 @@
       come: 'impostazioni(togli_permesso) per toglierne una',
       parole: 'permessi permesso microfono fotocamera appunti posizione notifiche schermi presenza strumenti rete file cartelle consentito negato',
     },
+    // #1346 — «che modello usi per la chat?»: il modello che ogni funzione usa adesso, e da dove viene.
+    modelliFunzioni: {
+      nome: 'modello che usa ogni funzione adesso',
+      come: 'impostazioni(imposta) chiave modello_funzione, valore "<funzione>: <modello>" per cambiarne una',
+      parole: 'modello modelli usi usa funzione funzioni chat traduzione traduzioni riassunto riassunti spiega llm ia intelligenza scelto predefinito',
+    },
+    // #1346 — il registro: i soprannomi che si possono scrivere e il modello vero dietro ognuno.
+    registroModelli: {
+      nome: 'registro dei modelli (soprannome → modello vero)',
+      come: 'i soprannomi si usano nella chiave modello_funzione',
+      parole: 'registro soprannomi soprannome nickname modelli disponibili quali modelli economico economici veloce kimi deepseek gemma qwen',
+    },
     // #947.3 — le cartelle fuori elenco in cui l'utente ha cercato: l'indice ne tiene i documenti già letti.
     cartelleCercate: {
       nome: 'cartelle dei documenti dove hai cercato una volta (Filo tiene i documenti già letti)',
