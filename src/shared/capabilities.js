@@ -1067,6 +1067,7 @@
     'open-weights-only': 'impostazioni(imposta)', 'own-key-all-providers': 'impostazioni(imposta)',
     'host-order': 'impostazioni(imposta)', 'model-usage-census': SOLO_A_MANO, preferences: 'impostazioni(pulsante)',
     'settings-by-chat': 'impostazioni(imposta)', 'undo-changes': 'filo(annulla)', security: 'impostazioni(imposta)',
+    'categorie-siti': 'impostazioni(imposta)',
     'google-account': 'impostazioni(account)', 'accesso-ai-siti': SOLO_A_MANO, 'dangerous-sites': 'impostazioni(imposta)',
     'cookie-banners': 'impostazioni(imposta)', 'stay-signed-in': 'impostazioni(imposta)', 'cookie-embed': 'impostazioni(imposta)',
     'cookie-embed-broken': 'impostazioni(imposta)', 'ad-block': 'impostazioni(imposta)', 'video-ad-skip': 'impostazioni(imposta)',
