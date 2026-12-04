@@ -104,6 +104,8 @@ test('Privacy massima in incognito: la voce c\'è e il sito riparte senza cookie
     const inc = await nuovoIncognito(app, shell);
     const a = await apriIn(app, inc, s.url('/p?set'));
     await stato(app, a);
+    await vaiA(app, a, s.url('/p?altra=1'));
+    expect(await stato(app, a)).toBe('C=sess=abc|LS=v');
     const b = await apriIn(app, inc, s.url('/p'));
     expect(await stato(app, b)).toBe('C=sess=abc|LS=v');
     const shellInc = app.windows().find((w) => { try { return w.url().includes('incognito=1'); } catch (_) { return false; } });
