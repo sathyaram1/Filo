@@ -16,7 +16,7 @@
   const ICONE = Object.freeze(['help', 'translate', 'screenshot', 'screenshotCrop', 'transcribe', 'share', 'saveForLater',
     'qrCode', 'colorPicker', 'fullscreen', 'back', 'forward', 'reload', 'closeTab', 'newTab', 'openOptions', 'home',
     'editorApp', 'feedbackApp']);
-  const NON_CONTATE = Object.freeze(['incognito']);
+  const NON_CONTATE = Object.freeze(['incognito', 'registra']);
   // Le quattro di SN_TASTI.AZIONI_FILO: Salva per dopo e Aiuto hanno anche un'icona, e una cosa sola ha un nome solo.
   const AZIONI_FILO = Object.freeze(['explain-selection', 'translate-selection', 'save-for-later', 'open-help-sidebar']);
   const STESSA_DI = Object.freeze({ 'save-for-later': 'saveForLater', 'open-help-sidebar': 'help' });
