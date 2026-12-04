@@ -170,11 +170,14 @@ const RISPOSTE_DI_AVVIO = {
       return { css: '', tokens: false };
     }
   },
-  // Cosa la pagina legge delle notifiche (#591).
+  // Cosa la pagina legge delle notifiche (#591). Un riquadro legge come lei solo se è della sua origine (#1057.4): null
+  // agli altri, che restano a ciò che dice Chromium.
   'permessi-stato': (event, href) => {
     try {
       const Permessi = require('./services/permessiPagine');
-      return { notifiche: Permessi.statoNotifiche(event.sender.session, href), gestoMs: Permessi.GESTO_MS };
+      const sito = sitoDelRiquadro(event);
+      if (sito === null) return null;
+      return { notifiche: Permessi.statoNotifiche(event.sender.session, sito || href), gestoMs: Permessi.GESTO_MS };
     } catch (_) {
       return { notifiche: 'default' };
     }
