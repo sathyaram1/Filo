@@ -5284,7 +5284,9 @@ class TabManager {
         nata._letturaSalvata = letture[i];
         nata._mediaSalvata = visioni[i];
         nata._dallaSessione = true;
-        nata.paginaDal = pagine[i] || null;
+        nata._arrivo = Arrivo.nuovo(url, { dal: pagine[i] || null, ignota: ignote[i] });
+        nata.paginaDal = nata._arrivo.dal;
+        nata.paginaIgnota = nata._arrivo.ignota;
         nata.bloccata = bloccate[i];
         nate.push(nata);
         return nata;
