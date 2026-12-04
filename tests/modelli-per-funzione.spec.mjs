@@ -253,7 +253,7 @@ test('la pagina Modelli si apre subito con la copia in memoria e si aggiorna qua
   await pubblica(app, { models, registry: { ...registry, nuovo: { provider: 'openrouter', model: 'google/gemma-4-31b-it' } }, ritardoMs: 6000, rileggi: false });
   const t0 = Date.now();
   const page = await openTab(OPTIONS_URL);
-  await expect(page.locator('#defaultModelsList .sn-default-model-cell', { hasText: 'kimi' })).toBeVisible({ timeout: 4_000 });
+  await expect(page.locator('#defaultModelsList .sn-default-model-cell', { hasText: /^kimi$/ })).toBeVisible({ timeout: 4_000 });
   const attesa = Date.now() - t0;
   expect(attesa, `la lista ha aspettato la rete (${attesa} ms)`).toBeLessThan(5000);
   await expect(page.locator('#defaultModelsList .sn-default-model-cell', { hasText: /^nuovo$/ })).toHaveCount(0);
