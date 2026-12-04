@@ -2634,8 +2634,8 @@
       costo: 1,
       keys: ['attesa_invio_vocale', 'attesa invio vocale', 'tempo per annullare', 'annulla invio vocale', 'dictation.cancelsec'],
       build(v) {
-        const n = parseItalianNumber(v);
-        if (!Number.isFinite(n)) return null;
+        const n = durataDetta(v, 's');
+        if (n == null || n.rifiuto) return n;
         const { cancelSec } = global.SN_CONST.dictationTimes({ cancelSec: n });
         return { partial: { dictation: { cancelSec } }, label: `Tempo per annullare l'invio vocale → ${String(cancelSec).replace('.', ',')} s` };
       },
