@@ -171,11 +171,14 @@ async function verificaCambio({ action, refs } = {}, { Defaults } = {}) {
     : C.parseModelRefs((settings.models || {})[action] || '')[0];
   const lista = (Array.isArray(refs) ? refs : []).map((r) => String(r || '').trim()).filter(Boolean);
   if (!predefiniti && !lista.length) return { rifiuto: 'usi i tuoi modelli: non c\'è un modello predefinito a cui tornare per questa funzione' };
+  const scelta = String(((settings.modelliScelti || {})[action]) || '').trim();
   if (predefiniti && !lista.length) {
-    const scelta = String(((settings.modelliScelti || {})[action]) || '').trim();
     if (!scelta) return { rifiuto: 'questa funzione usa già il modello predefinito' };
     return { costo: '' };
   }
+  // Coi predefiniti si salva quello che salverebbe la riga della pagina: un modello uguale al predefinito non è una scelta.
+  const catena = predefiniti ? C.sceltaSopraPredefinito(lista, (d.models || {})[action]) : lista.join(', ');
+  if (predefiniti && !catena && !scelta) return { rifiuto: 'questa funzione usa già questo modello, quello predefinito: non cambia niente' };
   const ignoti = lista.filter((r) => !S.voceDi(r, registry));
   if (ignoti.length) {
     const nomi = Object.keys(registry);
