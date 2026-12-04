@@ -70,8 +70,9 @@ test('#1637.2: la lettura delle impostazioni dice il modello di ogni funzione, m
   const { righe } = V.righePerModello({}, { modelli: { modelli, scelti: { [A.DECKS_CHAT]: 'haiku, deepseek' }, predefiniti: true } });
   const testo = righe.join('\n');
   assert.ok(!testo.includes('=>') && !testo.includes('${'), 'nelle righe c\'è del codice');
+  const nomeDi = (a) => U.ENTRIES.find((e) => e.ref === a).label;
   for (const a of funzioni) {
-    const nome = globalThis.SN_CONST.actionLabel(a);
+    const nome = nomeDi(a);
     const riga = righe.filter((r) => r.startsWith(`- modello per «${nome}»:`));
     assert.equal(riga.length, 1, `${a}: ${riga.length} righe`);
     assert.match(riga[0], new RegExp(`: ${modelli[a].split(',')[0]}`), riga[0]);
