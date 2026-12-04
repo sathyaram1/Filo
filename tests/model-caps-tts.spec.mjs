@@ -134,12 +134,12 @@ test('Validazione: assegnare un modello TTS a una funzione di testo è bloccato 
   await page.keyboard.press('Tab'); // blur per sicurezza
 
   // Compare il messaggio di blocco e il valore viene ripristinato (non 'kokoro').
-  await expect(seg.locator('.sn-chain-msg')).toBeVisible({ timeout: 4_000 });
+  await expect(msg).toBeVisible({ timeout: 4_000 });
   await expect(input).not.toHaveValue('kokoro');
   // Il rifiuto salva subito la catena ripristinata: la spiegazione resta anche dopo che quel salvataggio è tornato
   // indietro alla pagina (#667.7), non solo per l'istante prima.
   await expect.poll(() => page.evaluate(() => window.__echi), { timeout: 8_000 }).toBeGreaterThan(echiPrima);
-  await expect(seg.locator('.sn-chain-msg')).toHaveText(/Modello non adatto: \S/);
+  await expect(msg).toHaveText(/Modello non adatto: \S/);
 
   const savedExplain = await page.evaluate(async () => {
     const s = await window.SN_STORAGE.getSettings();
@@ -169,9 +169,9 @@ test('Validazione: kokoro scritto a tastiera in Spiega e uscita col clic, la spi
   await input.pressSequentially('kokoro', { delay: 20 });
   await page.click('#h-models');
 
-  await expect(seg.locator('.sn-chain-msg')).toHaveText(/Modello non adatto: \S/, { timeout: 4_000 });
+  await expect(msg).toHaveText(/Modello non adatto: \S/, { timeout: 4_000 });
   await expect.poll(() => page.evaluate(() => window.__echi), { timeout: 8_000 }).toBeGreaterThan(echiPrima);
-  await expect(seg.locator('.sn-chain-msg')).toHaveText(/Modello non adatto: \S/);
+  await expect(msg).toHaveText(/Modello non adatto: \S/);
   await expect(input).toHaveValue(prima);
   const salvato = await page.evaluate(async () => (await window.SN_STORAGE.getSettings()).models[window.SN_CONST.ACTIONS.EXPLAIN] || '');
   expect(salvato).not.toContain('kokoro');
