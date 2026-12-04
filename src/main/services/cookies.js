@@ -343,9 +343,15 @@ const seguiti = new Set();         // partizioni già seguite: un secondo giro r
 const fidatiDaButtare = new Set(); // partizioni persist: di siti tolti dai fidati, in attesa che il sito si chiuda
 let seguendo = false;
 
-// Manopola dei test: senza argomento torna al margine vero.
+// Manopola dei test: senza argomento torna al margine scelto.
 function impostaMargineUscita(ms) {
-  margineUscita = Number.isFinite(ms) && ms >= 0 ? ms : MARGINE_USCITA_MS;
+  margineTest = Number.isFinite(ms) && ms >= 0 ? ms : null;
+}
+
+function margineDalleImpostazioni(settings) {
+  const c = settings && settings.security && settings.security.cookies;
+  const C = globalThis.SN_CONST || (require('../../shared/constants'), globalThis.SN_CONST);
+  margineScelto = C.minutiPrimaDiDimenticare(c || {}) * 60 * 1000;
 }
 
 function seguiUscite(partition, ses) {
