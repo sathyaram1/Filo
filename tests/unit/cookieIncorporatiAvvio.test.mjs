@@ -76,13 +76,19 @@ test('un sito diventato fidato (anche scritto col sottodominio) o con accesso ti
   assert.deepEqual(barattolo.map((c) => c.name).sort(), ['NID', 'li_gc']);
 });
 
-test('l\'elenco si scrive su disco appena un riquadro mette un cookie partizionato, e un file rovinato non ferma l\'avvio', async () => {
+test('l\'elenco va su disco appena un riquadro riceve un cookie partizionato, e un file rovinato non ferma l\'avvio', async () => {
   writeFileSync(FILE, '{rotto');
   barattolo.length = 0;
   await Inc.init(impostazioni());
   await Inc.salvato();
-  const sorgente = readFileSync(join(ROOT, 'src', 'main', 'services', 'cookieIncorporati.js'), 'utf8');
-  assert.match(sorgente, /const partizionati = new ElencoSuDisco\(\)/, 'l\'elenco dei partizionati non va più su disco');
-  assert.match(sorgente, /if \(!nomi\.has\(nome\)\) \{ nomi\.add\(nome\); salvaElenco\(\); \}/, 'un nome nuovo non va su disco');
+  let risposta = null;
+  ascolti.onHeadersReceived({
+    resourceType: 'subFrame', url: 'https://www.instagram.com/embed', webContentsId: 1,
+    frame: { top: { url: 'https://articolo.it/pezzo' } },
+    responseHeaders: { 'set-cookie': ['ig_did=1; Max-Age=3600; Path=/; Secure; SameSite=None; Partitioned'] },
+  }, (r) => { risposta = r; });
+  assert.ok(risposta && risposta.responseHeaders, 'l\'intestazione del riquadro non è passata dal servizio');
+  await Inc.salvato();
   assert.ok(existsSync(FILE));
+  assert.deepEqual(JSON.parse(readFileSync(FILE, 'utf8')), { 'instagram.com': ['ig_did'] }, 'il cookie del riquadro non è su disco');
 });
