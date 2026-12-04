@@ -525,6 +525,7 @@
       if (!sep) return TRE;
       out += sep[0];
       dopoTubo = sep[0] === '|';
+      if (!dopoTubo) segnaAssegnate(i);
       tubo = i;
       i += sep[0].length;
     }
