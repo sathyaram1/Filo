@@ -1162,6 +1162,55 @@
     }
   }
 
+  // #1813 — le eccezioni per sito nascono dal tasto destro e dalla chat; qui si rivedono e si tolgono, sotto
+  // l'interruttore che scavalcano. `percorso`: dove stanno dentro `security`.
+  const ECCEZIONI = [
+    { id: 'sec-popup-consentiti', chiave: 'options_security_popup_consentiti', percorso: ['popupConsentiti'], testo: (x) => leggibile(x) },
+    { id: 'sec-adblock-eccezioni', chiave: 'options_security_adblock_eccezioni', percorso: ['adblock', 'eccezioni'], testo: (x) => leggibile(x) },
+    { id: 'sec-riquadri-nascosti', chiave: 'options_security_riquadri_nascosti', percorso: ['riquadriNascosti'], testo: (x) => window.SN_RIQUADRI_NASCOSTI.leggibile(x) },
+  ];
+  const eccezioniMostrate = {};
+  const eccezioniDi = (sec, e) => {
+    const v = e.percorso.reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), sec);
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x) : [];
+  };
+  function renderEccezioni(sec, { soloCambiate = false } = {}) {
+    for (const e of ECCEZIONI) {
+      const v = eccezioniDi(sec || {}, e);
+      if (soloCambiate && (eccezioniMostrate[e.id] || []).join('\n') === v.join('\n')) continue;
+      eccezioniMostrate[e.id] = v;
+      disegnaEccezioni(e);
+    }
+  }
+  function disegnaEccezioni(e) {
+    const voci = eccezioniMostrate[e.id] || [];
+    const list = $(`${e.id}-list`);
+    list.innerHTML = '';
+    $(e.id).hidden = !voci.length;
+    for (const x of voci) {
+      const li = document.createElement('li');
+      const span = document.createElement('span');
+      span.className = 'sn-sec-eccezione-testo';
+      span.textContent = e.testo(x);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sn-btn-secondary';
+      btn.textContent = I18n.t('options_security_eccezione_togli');
+      btn.addEventListener('click', () => togliEccezione(e, x));
+      li.appendChild(span);
+      li.appendChild(btn);
+      list.appendChild(li);
+    }
+  }
+  function togliEccezione(e, x) {
+    const nuovo = (eccezioniMostrate[e.id] || []).filter((y) => y !== x);
+    eccezioniMostrate[e.id] = nuovo;
+    disegnaEccezioni(e);
+    const security = {};
+    e.percorso.reduce((o, k, i) => (o[k] = i === e.percorso.length - 1 ? nuovo : {}), security);
+    Promise.resolve(chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { security } })).catch(() => {});
+  }
+
   // I siti di cui ti fidi (#967): ci entrano dal «Continua» sull'avviso sospetto o dall'«Apri comunque» di «Non trovo»,
   // e da qui si tolgono uno per uno. La voce di una pagina ospitata porta il suo percorso.
   let sbFidati = [];
