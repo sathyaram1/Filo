@@ -140,9 +140,12 @@ const CASI_SCHERMO = {
     await new Promise((ok) => f.addEventListener('load', ok, { once: true })); const w = window.frames[window.frames.length - 1];`,
   'srcdoc arrivato, preso per indice': `const f = document.createElement('iframe'); f.srcdoc = '<p>ciao</p>'; document.getElementById('box').append(f);
     await new Promise((ok) => f.addEventListener('load', ok, { once: true })); const w = window.frames[window.frames.length - 1];`,
+  // Il riquadro nella radice ombra chiusa non conta in window.frames: lo si prende dal suo elemento.
   'vuoto in radice ombra chiusa mentre un altro dello stesso sito è in arrivo': `const l = document.createElement('iframe'); l.src = '/lento'; document.getElementById('box').append(l);
     const h = document.createElement('div'); document.body.appendChild(h); const g = document.createElement('iframe'); h.attachShadow({ mode: 'closed' }).appendChild(g);
-    const w = window.frames[window.frames.length - 1];`,
+    const w = g.contentWindow;`,
+  'vuoto preso per indice mentre uno dello stesso sito è toccato e in arrivo': `const l = document.createElement('iframe'); l.src = '/lento'; document.getElementById('box').append(l);
+    void l.contentWindow.document; document.body.appendChild(document.createElement('iframe')); const w = window.frames[window.frames.length - 1];`,
 };
 
 for (const [nome, prepara] of Object.entries(CASI_SCHERMO)) {
