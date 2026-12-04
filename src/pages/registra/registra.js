@@ -190,13 +190,12 @@
 
   // MediaRecorder non scrive la durata: il lettore la trova se gli si chiede la fine una volta.
   function conDurata(v) {
-    v.addEventListener('loadedmetadata', function una() {
-      v.removeEventListener('loadedmetadata', una);
+    v.addEventListener('loadedmetadata', () => {
       if (Number.isFinite(v.duration)) return;
-      const torna = () => { v.removeEventListener('durationchange', torna); v.currentTime = 0; };
-      v.addEventListener('durationchange', torna);
-      v.currentTime = 1e9;
-    });
+      // A ricerca finita (timeupdate) la durata vera è nota: si torna all'inizio.
+      v.addEventListener('timeupdate', () => { v.currentTime = 0; }, { once: true });
+      v.currentTime = 1e101;
+    }, { once: true });
   }
 
   function mostraFine() {
