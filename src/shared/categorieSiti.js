@@ -116,6 +116,8 @@
     LISTE,
     MAX_TESTO,
     MAX_CATEGORIE,
+    SITI_AL_MESE,
+    RISPOSTA_PAGINA,
     pulisci,
     chiave,
     riconosci,
