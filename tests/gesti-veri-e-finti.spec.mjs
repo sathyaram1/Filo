@@ -65,6 +65,12 @@ async function premiScorciatoia(app, comando) {
   }, [lettera, pezzi.map((m) => m.toLowerCase())]);
 }
 
+// Quello che fa il main dopo aver riconosciuto il tasto: lo consegna al frame dove l'utente lavora. Il tasto vero premuto
+// col fuoco già nel frame giusto lo prende anche la pagina da sé, e non direbbe niente della scelta del main.
+const comandoDalMain = (app, comando) => app.evaluate(({ BrowserWindow }, c) => {
+  globalThis.__filoShortcuts.dispatch(c, BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito));
+}, comando);
+
 async function apriConRiquadro(openTab, testServer, riquadro) {
   const src = testServer.html(riquadro, { pubblico: true });
   const page = await testServer.openReady(openTab, PAGINA(src));
