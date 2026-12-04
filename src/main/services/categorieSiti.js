@@ -171,7 +171,7 @@ function daGiudicare(url) {
   const host = u.hostname.toLowerCase().replace(/\.+$/, '');
   if (!host || locale(host) || conosciuto(host)) return false;
   const v = verdetti.get(sitoDi(host));
-  return !v || (v.errore && Date.now() - v.t >= RIPROVA_MS);
+  return !v || (!!v.errore && Date.now() - v.t >= RIPROVA_MS);
 }
 
 function ricorda(sito, v) {
