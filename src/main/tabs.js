@@ -4434,6 +4434,7 @@ class TabManager {
             daLei(id);
             const tenuta = this.tabs.find((t) => t.id === id);
             if (tenuta) Object.assign(tenuta, { _nomeFinestra: details.frameName || '', _apertaPer: url || 'about:blank', _chiestaDa: wc, _adottataAlle: Date.now() });
+            if (tenuta && opzioni.origine.daSito && this._catDaCoprire(tenuta, url)) tenuta._catAdotta = true;
             return options.webContents;
           },
         };
