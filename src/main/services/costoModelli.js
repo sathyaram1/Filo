@@ -170,6 +170,7 @@ async function verificaCambio({ action, refs } = {}, { Defaults } = {}) {
     ? C.parseModelRefs(C.effectiveModels(d.models, settings.modelliScelti, registry)[action] || '')[0]
     : C.parseModelRefs((settings.models || {})[action] || '')[0];
   const lista = (Array.isArray(refs) ? refs : []).map((r) => String(r || '').trim()).filter(Boolean);
+  if (!predefiniti && !lista.length) return { rifiuto: 'usi i tuoi modelli: non c\'è un modello predefinito a cui tornare per questa funzione' };
   if (predefiniti && !lista.length) {
     const scelta = String(((settings.modelliScelti || {})[action]) || '').trim();
     if (!scelta) return { rifiuto: 'questa funzione usa già il modello predefinito' };
