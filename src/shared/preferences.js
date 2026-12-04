@@ -510,6 +510,36 @@
       },
     };
   }
+  // #576.2 — i riquadri nascosti nascono dal tasto destro (serve l'elemento); dalla chat si tolgono per sito o tutti.
+  function riquadriNascostiDallaChat() {
+    const percorso = 'security.riquadriNascosti';
+    const R = () => global.SN_RIQUADRI_NASCOSTI || (typeof require === 'function' ? require('./riquadriNascosti.js') : null);
+    return {
+      keys: ['riquadri_nascosti', 'riquadri nascosti', 'nascondi questo riquadro', 'elementi nascosti', 'annunci nascosti',
+        'riquadri nascosti sui siti'],
+      scrive: [percorso],
+      aiuto: '"togli <siti>" | "svuota" (i riquadri nascosti col tasto destro, «Nascondi questo riquadro»; si tolgono per sito)',
+      costo: 1,
+      risk: 'Cambia i riquadri che hai nascosto sulle pagine: uno tolto ricompare alla prossima apertura del sito.',
+      build(v, attuali) {
+        if (!attuali || typeof attuali !== 'object') return null;
+        const o = opElenco(v, null);
+        if (!o || o.rifiuto) return o;
+        if (o.op !== 'togli' && o.voci.length) {
+          return { rifiuto: 'un riquadro si nasconde dal tasto destro sulla pagina, con «Nascondi questo riquadro»: dalla chat si tolgono (togli <sito>) o si svuotano' };
+        }
+        const prima = Array.isArray(dentro(attuali, percorso)) ? dentro(attuali, percorso) : [];
+        const dopo = o.op === 'togli' ? R().senzaSiti(prima, o.voci) : [];
+        const lista = o.voci.map(sitoLeggibile).join(', ');
+        if (dopo.length === prima.length) {
+          return { rifiuto: o.op === 'togli' ? `nessun riquadro nascosto su ${lista}` : 'non ci sono riquadri nascosti' };
+        }
+        const label = o.op === 'togli' ? `Riquadri nascosti → togli quelli di ${lista}` : 'Riquadri nascosti → svuota l\'elenco';
+        return { partial: nidifica(percorso, dopo), label };
+      },
+    };
+  }
+
   // #843 — spegnere Filo su un sito si disfa con una parola e non spegne protezioni (lì tacciono menu, correttore e
   // azioni sulla pagina): costo 1 nei due versi. Un sito alla volta: a costo 1 l'elenco intero non si riscrive.
   function sitiFiloSpento() {
