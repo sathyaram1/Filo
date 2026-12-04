@@ -462,7 +462,7 @@
     },
     CANCELLA_PAGINE: {
       via: ['filo', 'cancella_pagine'],
-      description: 'cancella la cronologia (pagine e schede chiuse).',
+      description: 'cancella cronologia e schede chiuse.',
       properties: { periodo: S({ enum: ['ultima_ora', 'oggi', 'ieri', 'tutto'] }), ore: I(), giorni: I(), da: S(), a: S(), sito: S() }, required: [],
     },
     SVUOTA_CACHE: {
