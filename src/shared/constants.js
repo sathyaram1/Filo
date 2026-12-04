@@ -864,14 +864,25 @@
   // I modelli per funzione con «usa modelli predefiniti» acceso, più le scelte di chi usa Filo per una funzione sola
   // (#818: il modello più economico proposto quando i crediti stanno per finire). PURA. Una scelta vale solo se ogni
   // nickname esiste nel registro predefinito (o è un id grezzo): un modello tolto dall'owner non resta acceso da una scelta vecchia.
+  function sceltaValida(catena, registry) {
+    const refs = parseModelRefs(catena);
+    const reg = registry || {};
+    return refs.length > 0 && refs.every((r) => Object.prototype.hasOwnProperty.call(reg, r) || isRawModelId(r));
+  }
   function effectiveModels(predefiniti, scelti, registry) {
     const out = { ...(predefiniti || {}) };
-    const reg = registry || {};
     for (const [azione, catena] of Object.entries(scelti && typeof scelti === 'object' ? scelti : {})) {
-      const refs = parseModelRefs(catena);
-      if (refs.length && refs.every((r) => Object.prototype.hasOwnProperty.call(reg, r) || isRawModelId(r))) out[azione] = refs.join(', ');
+      if (sceltaValida(catena, registry)) out[azione] = parseModelRefs(catena).join(', ');
     }
     return out;
+  }
+  // Le scelte per una funzione che non valgono più (#1346): il registro predefinito non ha più quel modello. Con un
+  // registro vuoto (config non ancora letta) non si giudica niente. → [{ azione, catena }].
+  function sceltePerse(scelti, registry) {
+    if (!registry || !Object.keys(registry).length) return [];
+    return Object.entries(scelti && typeof scelti === 'object' ? scelti : {})
+      .filter(([, catena]) => parseModelRefs(catena).length && !sceltaValida(catena, registry))
+      .map(([azione, catena]) => ({ azione, catena: String(catena) }));
   }
 
   // Cosa sanno masticare i sostituti, per nickname. Sta qui accanto alla tabella
