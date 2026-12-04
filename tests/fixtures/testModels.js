@@ -173,6 +173,8 @@
     [A.TTS]: 'kokoro',
     [A.SAFEBROWSE_JUDGE]: 'deepseek-flash',
     [A.GEOBLOCK_CLASSIFY]: 'deepseek-flash',
+    [A.CATEGORIA_SITI]: 'deepseek-flash',
+    [A.CATEGORIA_PAGINA]: 'deepseek-flash',
     [A.FEEDBACK_TITLE]: 'deepseek-flash',
     [A.FEEDBACK_L0]: 'deepseek-flash',
     [A.FEEDBACK_L0_IMMAGINI]: 'gemma, glm',
