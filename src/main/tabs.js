@@ -4082,19 +4082,8 @@ class TabManager {
       }
       if (!this._catVisitaInAttesa(wc)) this.visite.caricata(wc);
       TrascrizioneYoutube.precarica(wc, wc.getURL());
-      // §3.2 — cattura un estratto del contenuto (best-effort) da usare per la
-      // ricerca semantica dell'archivio e per il triage. Solo pagine web.
-      if (!tab.isInternal && /^https?:\/\//i.test(wc.getURL() || '')) {
-        try {
-          const letta = wc.getURL();
-          wc.executeJavaScript(
-            '(function(){try{return (document.body&&document.body.innerText||"").replace(/\\s+/g," ").slice(0,2000);}catch(e){return "";}})()',
-            false,
-          ).then((txt) => {
-            if (typeof txt === 'string' && txt && !wc.isDestroyed() && wc.getURL() === letta) tab.contentExtract = txt;
-          }).catch(() => {});
-        } catch (_) {}
-      }
+      // §3.2 — l'estratto per l'archivio e il triage: la stessa lettura del blocco geografico, se è già partita.
+      if (tab.view && tab.view.webContents === wc) this._testoDellaPagina(tab).catch(() => {});
     });
     wc.on('page-title-updated', (_e, title) => {
       update({ title: title || tab.title });
