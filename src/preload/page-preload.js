@@ -363,7 +363,7 @@ try {
     let statoPermessi = null;
     if (!IS_SUBFRAME && /^(https?|blob):/i.test(loc)) {
       // Un documento blob non ha fatto la chiamata d'avvio: chiede da solo.
-      statoPermessi = AVVIO ? AVVIO.permessi : ipcRenderer.sendSync('filo:permessi-stato', loc);
+      statoPermessi = (AVVIO ? AVVIO.permessi : ipcRenderer.sendSync('filo:permessi-stato', loc)) || {};
     } else if (IS_SUBFRAME && /^(https?|blob):|^about:srcdoc$/i.test(loc)) {
       try { statoPermessi = ipcRenderer.sendSync('filo:permessi-stato', loc); } catch (_) {}
     }
