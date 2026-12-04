@@ -46,7 +46,12 @@
     const t = global.SN_THEME_TOKENS && global.SN_THEME_TOKENS.get ? global.SN_THEME_TOKENS.get(k) : null;
     return t && t.label ? t.label.toLowerCase() : 'un dettaglio';
   }
+  // Il nome del censimento dei modelli, uno per funzione («Mazzi — ricerca carte in chat»): quello generico si ripete.
   function etichettaFunzione(k) {
+    if (!global.SN_MODEL_USAGE && typeof require === 'function') { try { require('./modelUsage.js'); } catch (_) {} }
+    const U = global.SN_MODEL_USAGE;
+    const e = U && U.ENTRIES ? U.ENTRIES.find((x) => x.from === 'user' && x.ref === k) : null;
+    if (e) return e.label;
     const C = global.SN_CONST;
     const l = C && C.actionLabel ? C.actionLabel(k) : k;
     return l && l !== k ? l : 'una funzione';
