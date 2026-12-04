@@ -3595,6 +3595,7 @@
     effectiveApiKeys,
     effectiveModels,
     sceltePerse,
+    sceltaSopraPredefinito,
     applyOpenWeightsPolicy,
     openWeightsImpact,
     DEPRECATED_MODELS,
