@@ -217,11 +217,10 @@ function applyGpc(ses, enabled) {
   if (state) state.enabled = !!enabled;
 }
 
-// La proprietà della pagina dice quello che dice l'header della sua sessione: mai una senza l'altro. `cima`: la pagina
-// che contiene il riquadro, che per l'header conta come il frame che chiede (urlDelFrame).
-function gpcPerPagina(ses, href, cima) {
+// La proprietà del documento `href` dice quello che dice l'header che lo ha portato: mai una senza l'altro.
+function gpcPerPagina(ses, href) {
   const s = ses && gpcState.get(ses);
-  return !!(s && s.enabled) && !senzaGpc(href) && !(cima && senzaGpc(cima));
+  return !!(s && s.enabled) && !senzaGpc(href);
 }
 
 // ─── blocco tracker: cancella le richieste ai tracker noti ──────────────────
