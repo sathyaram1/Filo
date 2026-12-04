@@ -21,10 +21,11 @@
 
   // L'indirizzo a rischio, o ''. Solo uno della stessa origine eredita la finestra del documento vuoto iniziale, e con
   // lei il mondo di Filo creato dal tocco: d'altra origine il riquadro riparte da capo e il preload gira lo stesso.
-  // Vuoto, about: e srcdoc la pagina li riempie da sé, e un preload loro non c'è.
+  // srcdoc è della pagina e il preload ci entra (#1057.4); vuoto e about: la pagina li riempie da sé, senza preload.
   function indirizzo(f) {
+    if (f.localName === 'iframe' && f.hasAttribute('srcdoc')) return 'srcdoc:' + f.getAttribute('srcdoc');
     const src = String(f.getAttribute('src') || '').trim();
-    if (!src || f.hasAttribute('srcdoc') || /^about:/i.test(src)) return '';
+    if (!src || /^about:/i.test(src)) return '';
     try {
       const doc = f.ownerDocument;
       const u = new URL(src, doc.baseURI);
