@@ -219,7 +219,7 @@ test('Chat: «usa opus per la chat» chiede l\'OK con il costo e l\'avviso, salv
   const riga = `Circa 118 crediti per messaggio. Con questo modello i tuoi ${intero(saldo)} crediti bastano per circa ${Math.floor(saldo / OPUS_MSG)} messaggi.`;
   await expect.poll(() => confirmText(chat), { timeout: 8_000 }).toContain(riga);
   // Il modello nuovo e quello di adesso, tutti e due nel riquadro (#1602).
-  expect((await confirmState(chat)).citazioni).toEqual(['opus', 'deepseek-flash (DeepSeek V4 Flash (pesi aperti, economico))']);
+  expect((await confirmState(chat)).citazioni).toEqual(['opus', 'deepseek-flash']);
   expect((await impostazioni(app)).models.filo_chat).toBe('deepseek-flash');
   await chat.screenshot({ path: 'tests/.shots/stima-costo-chat-conferma.png' });
 
