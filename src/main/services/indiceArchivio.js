@@ -130,10 +130,8 @@ function creaIndice(dip) {
       const stale = daIndicizzare(await dip.lista(), a.model, fuori).filter((it) => !inArricchimento.has(it.id));
       if (!stale.length) { ripreseFallite = 0; return; }
       const unaNuova = !inCorso;
-      const esito = await reindex(settings, stale, a);
-      if (!unaNuova) continue;
-      dopoIlGiro(a.model, esito);
-      return;
+      await reindex(settings, stale, a);
+      if (unaNuova) return;
     }
   }
 
