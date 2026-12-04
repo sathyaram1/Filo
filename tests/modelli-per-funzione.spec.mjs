@@ -222,6 +222,8 @@ test('il perché di un modello respinto sta sotto la fila senza spostare il mode
     const [s, p] = await Promise.all([secondo.boundingBox(), cella.locator('.sn-chain').boundingBox()]);
     return { x: Math.round(s.x - p.x), y: Math.round(s.y - p.y), alta: Math.round(p.height), p };
   };
+  // La cifra del costo arriva col listino e allarga il segmento: si misura dopo, o lo spostamento sarebbe suo.
+  await expect(cella.locator('.sn-chain-cost').first()).not.toHaveText('…', { timeout: 15_000 });
   const prima = await posto();
 
   await primo.fill('kokoro');
