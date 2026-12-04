@@ -22,5 +22,5 @@ test('sonda', async ({ app, shell, rete }) => {
     return `${wc.id} ${wc.getURL()} [${wc.getTitle()}] ${testo} cop=${t._catCopertura || ''}`;
   })))));
   console.log('PAGINE', app.windows().map((w) => w.url()).join(' | '));
-  expect(1).toBe(1);
+  expect(1).toBe(2);
 });
