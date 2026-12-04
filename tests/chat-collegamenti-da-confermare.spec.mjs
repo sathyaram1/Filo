@@ -133,6 +133,7 @@ test('fermata a metà, i collegamenti della risposta hanno il loro verdetto, anc
   await chiedi(page, `riassumi la relazione che ti stampo col comando, la fonte è ${LINK_FONTE}`);
   const bolla = page.locator('.dash-bubble-filo', { hasText: 'la relazione completa' });
   await expect(bolla.locator('a', { hasText: 'la fonte' })).toBeVisible({ timeout: 20_000 });
+  await quadratoPronto(page);
   await page.locator('#stopBtn').click();
   await expect(page.getByText('Fermato a metà della risposta')).toBeVisible({ timeout: 10_000 });
   // La parte scritta va nell'archivio col segno dei collegamenti, non senza verdetto.
