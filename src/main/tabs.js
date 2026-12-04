@@ -5074,6 +5074,7 @@ class TabManager {
 
   // Un sito bloccato si conta una volta per sito ogni mezzo minuto: una pagina che riprova di continuo è un blocco solo.
   _contaBloccato(decision) {
+    if (bloccoSenzaTracce(decision)) return;
     const host = String((decision && decision.host) || '');
     const ora = Date.now();
     if (!this._bloccatiContati) this._bloccatiContati = new Map();
