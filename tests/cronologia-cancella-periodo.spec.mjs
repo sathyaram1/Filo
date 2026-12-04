@@ -275,11 +275,10 @@ test('#866.1 #866.2 un backup di prima non riporta, dopo un riavvio, le schede c
     await sec.locator('#sec-import-btn').click();
     await expect.poll(() => confirmText(sec), { timeout: 15_000 }).toBeTruthy();
     await clickConfirm(sec, 'ok');
-    await expect.poll(() => app.evaluate(async () => !!(await globalThis.SN_ARCHIVED_TABS.list())), { timeout: 15_000 }).toBe(true);
+    await expect(sec.locator('#sec-import-hint')).toHaveText('Dati importati', { timeout: 20_000 });
     await app.evaluate(() => globalThis.SN_IL_FILO.quandoFermo());
-    // L'import è finito quando il riepilogo è sparito; le due cose cancellate non sono tornate.
-    await sec.waitForTimeout(1500);
     expect(await archivio(app)).not.toContain(url);
+    expect(await pagine(app)).not.toContain(url);
     expect(await app.evaluate(async () => globalThis.SN_FILO_CHATS.get('chat-via'))).toBeNull();
     expect(leggiFilo(userData)).not.toContain('TESTO-DELLA-CHAT-CANCELLATA');
   } finally {
