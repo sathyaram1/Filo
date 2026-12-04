@@ -91,7 +91,7 @@ test('la riga di prima che entra nella barra non è un cambio; uno spostamento d
   const [mossa] = await eventi('icone');
   assert.equal(mossa.via, 'interfaccia');
   assert.equal(C.provenienza(mossa), 'dalla barra laterale');
-  assert.match(C.frase(mossa), /icona «QR code della pagina» nella barra laterale: 12° posto → 2° posto/);
+  assert.match(C.frase(mossa), /icona «QR code della pagina» nella barra laterale: 13° posto → 2° posto/);
   assert.deepEqual((await Layout.leggi()).bar.slice(0, 3), ['help', 'qrCode', 'back']);
 
   const r = await Registro.annulla(null, { via: 'chat' });
