@@ -1771,7 +1771,7 @@
         campi: { URL: url || '(ignoto)', Titolo: title || '(senza titolo)' },
         conIntestazione: false,
       }) + '\n' +
-      PROMPTS.aperturaScheda({ apertaIl, paginaDal, adesso }) +
+      PROMPTS.aperturaScheda({ apertaIl, paginaDal, paginaIgnota, adesso }) +
       (viewport
         ? `Viewport: scroll=${viewport.scrollY}/${viewport.maxScrollY}px, dimensione=${viewport.width}x${viewport.height}, documento=${viewport.docHeight}px\n`
         : '') +
