@@ -225,7 +225,7 @@
     if (!m || riservata(m[1].toLowerCase())) return -1;
     const a = saltaSpazi(s, j + 1);
     const f = s[a] === '{' ? chiusura(s, a) : -1;
-    const valori = f < 0 ? null : valoriDi(m[2], aggiungi);
+    const valori = f < 0 || riassegna(s.slice(a + 1, f), [m[1].toLowerCase()]) ? null : valoriDi(m[2], aggiungi);
     if (!valori) return -1;
     for (const v of valori) {
       const corpo = sostituisci(s.slice(a + 1, f), new Map([[m[1].toLowerCase(), v]]));
