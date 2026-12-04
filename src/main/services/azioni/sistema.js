@@ -90,6 +90,21 @@ async function azioneBloccaPc(action) {
   return { executed: !!r.ok, kept: false, output: r.ok ? { bloccato: true } : { error: B.frase(r.errore) } };
 }
 
+// #2373 — la stessa porta dell'icona della barra e della lettera R del doppio Ctrl.
+async function azioneRegistraSchermo(action, { sender } = {}) {
+  const Reg = require('../../registrazione');
+  if (action && action.ferma === true) {
+    const r = await Reg.ferma({ via: 'chat' });
+    return { executed: !!r.ok, kept: false, output: r.ok ? { fermata: true, scegli: 'l\'utente sceglie cosa tenere nel riquadro' } : { error: r.frase } };
+  }
+  if (Reg.inCorso()) return { executed: true, kept: false, output: { giaInCorso: true } };
+  const r = await Reg.avvia({ win: winOf(sender), via: 'chat' });
+  if (!r.ok) return { executed: false, kept: false, output: { error: r.frase, ...(r.annullata ? { annullata: true } : {}) } };
+  const R = globalThis.SN_REGISTRAZIONE;
+  const mancanti = Object.entries(r.mancanti || {}).map(([t, m]) => R.fraseTraccia(t, m, process.platform));
+  return { executed: true, kept: false, output: { registra: true, ...(mancanti.length ? { mancanti } : {}) } };
+}
+
 async function azioneOrdinaDesktop(action) {
   const r = await require('../iconeDesktop').ordinaIcone(action);
   return { executed: !!r.ok, kept: false, output: r };
