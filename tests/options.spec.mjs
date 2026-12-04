@@ -134,7 +134,8 @@ test.describe('options-default-models', () => {
     await expect(page.locator('#sec-provider')).toBeVisible();
 
     await page.check('#useDefaultModels');
-    await expect(page.locator('#sec-provider')).toBeHidden();
+    await expect(page.locator('#loadModels')).toBeHidden();
+    await expect(page.locator('#sec-model-registry')).toBeHidden();
     await expect(page.locator('#sec-models')).toBeHidden();
   });
 
