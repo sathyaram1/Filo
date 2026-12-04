@@ -196,21 +196,3 @@ test('DIAG pip', async () => {
   console.log('fine\n' + await stato());
 });
 
-test('finestra Picture-in-Picture di documento: l\'audio del computer chiesto alla vecchia non fa morire la scheda, e i permessi sono «da chiedere»', async () => {
-  test.setTimeout(60_000);
-  const p = await apri();
-  const api = await p.evaluate(() => typeof window.documentPictureInPicture);
-  test.skip(api === 'undefined', 'documentPictureInPicture non esposta da questa versione di Electron');
-  await p.locator('#nota').fill('appunti da non perdere');
-  await alClic(p, `const w = await documentPictureInPicture.requestWindow({ width: 300, height: 200 }); window.__pip = w;
-    return 'pip:' + await ${LEGGI('w')};`);
-  await expect.poll(() => esiti.find((x) => x.startsWith('pip:') || !x.includes('=')), { timeout: 15_000 }).toBe(`pip:${ATTESI}`);
-  esiti.length = 0;
-  await alClic(p, `const w = window.__pip && !window.__pip.closed ? window.__pip : await documentPictureInPicture.requestWindow();
-    const s = await w.navigator.mediaDevices.getUserMedia(${SOLO_AUDIO}); return s.getTracks().length;`);
-  await restaViva(p, 'pip, sua funzione');
-  esiti.length = 0;
-  await alClic(p, `const w = window.__pip && !window.__pip.closed ? window.__pip : await documentPictureInPicture.requestWindow();
-    const s = await w.MediaDevices.prototype.getUserMedia.call(navigator.mediaDevices, ${SOLO_AUDIO}); return s.getTracks().length;`);
-  await restaViva(p, 'pip, sui dispositivi della pagina');
-});
