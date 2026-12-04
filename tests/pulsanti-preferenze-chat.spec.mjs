@@ -168,6 +168,9 @@ test('«rimetti tutte le impostazioni di serie»: OK con l\'elenco, poi tutte di
   // Il popup elenca cosa cambia; finché non c'è l'OK non cambia niente.
   await expect.poll(async () => (await confirmState(chat))?.text || '', { timeout: 5_000 }).toContain('tema: scuro');
   expect((await confirmState(chat)).text).toContain('durata delle notifiche: 30 s');
+  // La conferma a parole dice il vero (#1268): il ripristino si annulla.
+  expect((await confirmState(chat)).text).toContain('Si rimette com\'era con «annulla»');
+  expect((await confirmState(chat)).text).not.toMatch(/non si può annullare/i);
   expect((await impostazioni(app)).theme).toBe('dark');
   await chat.screenshot({ path: 'tests/.shots/pulsanti-preferenze-ripristino-conferma.png' });
   // Tocca anche i modelli scelti, ma tornare a quelli di Filo non toglie un freno (#1840): un OK, senza la parola.
