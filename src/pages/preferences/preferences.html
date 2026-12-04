@@ -652,7 +652,12 @@
         <h2>Anteprima delle schede</h2>
         <label for="tabPreviewRitardo" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Attesa della prima anteprima quando passi sulle schede (millisecondi, da 0 a 3.000; con 0 compare subito)</label>
         <input type="number" id="tabPreviewRitardo" min="0" max="3000" step="50" style="width:120px;" />
-        <label for="ctrlTabElenco" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto tenere premuto dopo il primo colpo perché compaia l'elenco delle schede recenti (millisecondi, da 0 a 2.000; al secondo colpo compare subito)</label>
+      </section>
+
+      <!-- #2376 — l'attesa dell'elenco delle recenti; il titolo (il nome del tasto) lo scrive preferences.js. -->
+      <section id="sec-ctrl-tab-attesa">
+        <h2 class="titolo-ctrl-tab"></h2>
+        <label for="ctrlTabElenco" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto tenerlo premuto dopo il primo colpo perché compaia l'elenco delle schede recenti (millisecondi, da 0 a 2.000; al secondo colpo compare subito)</label>
         <input type="number" id="ctrlTabElenco" min="0" max="2000" step="50" style="width:120px;" />
       </section>
 
