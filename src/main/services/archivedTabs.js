@@ -268,6 +268,26 @@
     return ids.length ? togli(d, ids) : 0;
   }
 
+  // Quante ne toglierebbe dimenticaPagine: il conto che la conferma dice prima del sì (#866.1).
+  async function contaPagine(periodo = {}) {
+    if (Disco.inIncognito()) return 0;
+    const r = regolaDimenticate(periodo);
+    return (await apri()).tutti().filter((t) => coperta(t, r)).length;
+  }
+
+  // Le cancellazioni per periodo e per sito restano nel filo per sempre: una scheda di un backup o di un altro
+  // dispositivo che una di loro copre non rientra, nemmeno dopo un riavvio (#866.1).
+  async function coperteDalFilo() {
+    let tagli = [];
+    try { tagli = (await global.SN_IL_FILO?.tagli?.()) || []; } catch (_) {}
+    const regole = tagli.map((c) => regolaDimenticate({ da: c.da, a: c.a, sito: c.sito }));
+    return (t) => regole.some((r) => coperta(t, r));
+  }
+
+  function senzaCache(urls) {
+    try { global.SN_CACHE_SITI?.togliOrigini(urls).catch(() => {}); } catch (_) {}
+  }
+
   async function clear() {
     if (Disco.inIncognito()) return [];
     const d = await apri();
