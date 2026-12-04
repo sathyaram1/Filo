@@ -358,11 +358,18 @@ try {
         try { if (typeof e.detail === 'string') ipcRenderer.send('filo:passkey-diagnosi', e.detail.slice(0, 32768)); } catch (_) {}
       }]);
     }
-    // Anche un documento blob è la pagina del sito che l'ha creato (#591, giro 20).
-    if (!IS_SUBFRAME && /^(https?|blob):/i.test(loc)) try {
-      const { buildStatoPermessiCorpo, SCRITTURA, SCRITTURA_FINE, SCRITTURA_NIENTE, SI_DATO, PARTI_LETTE } = require('./stato-permessi.js');
+    // Anche un documento blob è la pagina del sito che l'ha creato (#591, giro 20). Un riquadro della stessa origine,
+    // srcdoc compreso, legge come la pagina (#1057.4): per gli altri il main risponde null, e lì resta Chromium.
+    let statoPermessi = null;
+    if (!IS_SUBFRAME && /^(https?|blob):/i.test(loc)) {
       // Un documento blob non ha fatto la chiamata d'avvio: chiede da solo.
-      corpi.push(buildStatoPermessiCorpo(AVVIO ? AVVIO.permessi : ipcRenderer.sendSync('filo:permessi-stato', loc)));
+      statoPermessi = AVVIO ? AVVIO.permessi : ipcRenderer.sendSync('filo:permessi-stato', loc);
+    } else if (IS_SUBFRAME && /^(https?|blob):|^about:srcdoc$/i.test(loc)) {
+      try { statoPermessi = ipcRenderer.sendSync('filo:permessi-stato', loc); } catch (_) {}
+    }
+    if (statoPermessi) try {
+      const { buildStatoPermessiCorpo, SCRITTURA, SCRITTURA_FINE, SCRITTURA_NIENTE, SI_DATO, PARTI_LETTE } = require('./stato-permessi.js');
+      corpi.push(buildStatoPermessiCorpo(statoPermessi));
       // La pagina chiede di scrivere su un file che ha già; a risposta data rilegge il permesso da Chromium (#1069).
       ascolti.push([SCRITTURA, () => {
         ipcRenderer.invoke('filo:permessi-scrittura').catch(() => null)
