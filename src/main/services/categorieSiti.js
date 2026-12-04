@@ -55,15 +55,9 @@ function sitoDi(host) {
   try { return (Sito.getDomainInfo(h) || {}).registrable || h; } catch (_) { return h; }
 }
 
+// Il confronto «host o suo sottodominio» è quello del blocco dei siti: una regola sola per i due elenchi.
 function inElenco(host, set) {
-  let h = String(host || '').toLowerCase().replace(/\.+$/, '');
-  while (h) {
-    if (set.has(h)) return true;
-    const dot = h.indexOf('.');
-    if (dot < 0) break;
-    h = h.slice(dot + 1);
-  }
-  return false;
+  return require('./siteBlock').matchesSuffix(String(host || '').toLowerCase().replace(/\.+$/, ''), set);
 }
 
 // ─── elenchi ───────────────────────────────────────────────────────────────
