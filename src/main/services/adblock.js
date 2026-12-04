@@ -286,6 +286,23 @@ function shouldBlock(url) {
   return enabled && isBlockedUrl(url);
 }
 
+// La pagina di una richiesta sta su un sito dove l'utente ha lasciato passare la pubblicità (#1276.1)? Vale la pagina
+// in cima alla scheda, riquadri compresi: un annuncio sta quasi sempre in un riquadro di un altro sito.
+function paginaInEccezione(details) {
+  const id = details && details.webContentsId;
+  if (id == null) return false;
+  try {
+    const wc = require('electron').webContents.fromId(id);
+    return !!wc && !wc.isDestroyed() && require('./eccezioniSiti').pubblicitaConsentita(wc.getURL());
+  } catch (_) { return false; }
+}
+
+// Il blocco vale per la pagina `top`? Spento, o sito in eccezione, no.
+function attivoPer(top) {
+  if (!enabled) return false;
+  try { return !require('./eccezioniSiti').pubblicitaConsentita(top); } catch (_) { return true; }
+}
+
 // ─── occultamento: cosa la pagina riceve ────────────────────────────────────
 
 function pageHost(href) {
