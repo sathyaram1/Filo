@@ -2295,8 +2295,30 @@
   // Le azioni comuni a ogni elemento, quando possono servire (#2555): Aiuto, la lettura in corso, l'originale di una
   // traduzione a metà, la dimensione della pagina, il menu del sito, i cookie di un riquadro, Feedback, Spegni Filo,
   // Red-team.
-  function azioniComuni(sito) {
+  function azioniComuni(sito, target = null) {
     const a = {};
+    // #576.2 — un annuncio che le liste non conoscono si toglie da qui, e resta tolto su questo sito.
+    const box = !PAGINA_DI_FILO && !IS_SUBFRAME && self.SN_RIQUADRO_DA_NASCONDERE ? self.SN_RIQUADRO_DA_NASCONDERE.scegli(target) : null;
+    if (box) {
+      a.hideBox = {
+        label: 'Nascondi questo riquadro',
+        onClick: () => {
+          const R = self.SN_RIQUADRO_DA_NASCONDERE;
+          const selettore = R.selettore(box);
+          if (!selettore) return;
+          try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.RIQUADRO_NASCONDI, selettore, nota: R.nota(box) })).catch(() => {}); } catch (_) {}
+        },
+      };
+    }
+    // #1276.1 — la pubblicità consentita o bloccata per questo sito soltanto.
+    if (eccezioniDelSito && eccezioniDelSito.web) {
+      const passa = !!eccezioniDelSito.pubblicita;
+      a.ads = {
+        label: passa ? 'Blocca la pubblicità qui' : 'Consenti la pubblicità qui',
+        acceso: passa,
+        onClick: () => { try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.ECCEZIONE_SITO, chi: 'pubblicita', dentro: !passa })).catch(() => {}); } catch (_) {} },
+      };
+    }
     if (aiutoAcceso()) {
       a.help = {
         // La scorciatoia di sempre, a menu chiuso, sotto il nome: il menu la insegna.
