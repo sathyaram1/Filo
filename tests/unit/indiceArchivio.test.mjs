@@ -43,13 +43,14 @@ function banco({ schede = 300, modello = 'emb-1', risposta = null, attesa = null
     embed: async (texts, settings) => {
       const n = chiamate.length;
       inVolo++;
-      chiamate.push({ t: Date.now(), inVolo, modello: settings.modello });
+      const c = { n, t: Date.now(), fine: Infinity, inVolo, modello: settings.modello };
+      chiamate.push(c);
       try {
         await dorme(10);
         const errore = risposta && risposta(n);
         if (errore) throw errore;
         return { vectors: texts.map(() => [1, 2, 3]), model: settings.modello };
-      } finally { inVolo--; }
+      } finally { inVolo--; c.fine = Date.now(); }
     },
   });
   const conVettore = (m) => voci.filter((v) => v.embedModel === m && Array.isArray(v.embedding)).length;
