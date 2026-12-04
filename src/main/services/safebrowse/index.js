@@ -36,6 +36,7 @@ const llm = require('./llm');
 const sandbox = require('./sandbox');
 const rimandi = require('./rimandi');
 const links = require('./links');
+const cifratura = require('./cifratura');
 const { origineLink } = require('./origine');
 const ContatoriSicurezza = require('../contatoriSicurezza');
 
