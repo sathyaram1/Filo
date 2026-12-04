@@ -814,6 +814,7 @@ section:has(#rifiutateList) .sn-spell-add-row {
 .sn-page #cookie-accessi-list li,
 .sn-page #cookie-riquadri-list li,
 .sn-page #sec-safebrowse-fidati-list li,
+.sn-page #sec-cat-list li,
 .sn-page #sec-perm-list li {
   display: flex;
   align-items: center;
