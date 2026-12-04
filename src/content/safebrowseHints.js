@@ -165,7 +165,7 @@ function pageHints(doc, opz) {
       .map(hostHttp).filter(Boolean);
     for (const h of verso) {
       insecureForm = true;
-      if (!insecureFormTo.includes(h) && insecureFormTo.length < 20) insecureFormTo.push(h);
+      if (!insecureFormTo.includes(h)) insecureFormTo.push(h);
     }
   }
   return { hasPassword, hasPayment, shownPassword, shownPayment, insecureForm, insecureFormTo };
