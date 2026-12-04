@@ -748,7 +748,7 @@ function configureFromSettings(settings) {
 }
 
 // Chiusa l'ultima finestra incognito: la prossima riparte dalle impostazioni del profilo normale.
-function resetIncognito() { _incognito = null; }
+function resetIncognito() { _incognito = null; configureForMode(); }
 
 function profile(incognito) { return (incognito && _incognito) || _cached; }
 
