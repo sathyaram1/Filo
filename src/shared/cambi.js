@@ -897,6 +897,7 @@
     annulloIcone,
     fraseOrdineDesktop,
     righePerModello,
+    ZOOM_PER_MODELLO_MS,
     nomePaese,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
