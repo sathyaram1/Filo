@@ -2236,13 +2236,13 @@
 
     async function cerca() {
       panel.querySelectorAll('.dash-delete-list, .dash-action-btn').forEach((el) => el.remove());
-      if (!query && !tutto) {
+      if (!query && !tutto && !periodo) {
         note.textContent = 'Non so quali schede eliminare: dimmi di cosa parlano.';
         senzaDomanda();
         return;
       }
       note.dataset.cerco = '1';
-      const cercoTesto = tutto ? 'Leggo l’archivio…' : 'Cerco nell’archivio le schede su questa richiesta…';
+      const cercoTesto = tuttoArchivio ? 'Leggo l’archivio…' : 'Cerco nell’archivio le schede su questa richiesta…';
       note.textContent = cercoTesto;
       // Con un archivio grande il giudizio dura: il main dice quante schede ha già guardato.
       const richiesta = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
