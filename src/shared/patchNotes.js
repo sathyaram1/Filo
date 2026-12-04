@@ -16,7 +16,7 @@
         { testo: 'Le schede chiuse tutte insieme, con «chiudi tutte», chiedendolo a Filo o dal riordino automatico, tornano con una sola pressione di Ctrl+Shift+T, ognuna al suo posto. Si carica subito quella davanti, le altre quando le guardi.', segnalazione: [2376, 2370] },
       ],
       fixes: [
-        { testo: 'Gli avvisi sulle pagine pericolose sbagliano meno: niente «Dati in chiaro» sui moduli che il browser cifra comunque, niente «programma travestito» su un file di codice aperto come testo. Un file travestito da documento che arriva da un sito nato da pochi giorni si ferma finché non scrivi «confermo», anche se lo apri da un link o chiedendolo a Filo. E dopo «Continua» un pericolo nuovo sulla stessa pagina ti avvisa ancora.', segnalazione: [814, 1308] },
+        { testo: 'Avvisi sui siti più precisi: niente falsi «Dati in chiaro» o «programma travestito», e un file travestito da un sito appena nato chiede «confermo».', segnalazione: [814, 1308] },
       ],
     },
     {
