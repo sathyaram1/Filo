@@ -612,7 +612,7 @@ const Indice = require('./indiceArchivio').creaIndice({
   acceso: (settings) => riassuntoAcceso(settings),
   filtro: (settings) => filtroDelicate(settings),
   restaQui,
-  embed: (texts, settings) => embedTexts(texts, settings),
+  vettori: (texts, settings) => embedTexts(texts, settings),
   quantizza: (v) => quantizeEmbedding(v),
   coda: globalThis.SN_CODA_ADATTIVA,
   inArricchimento,
