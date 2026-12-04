@@ -228,8 +228,14 @@ test('#866.1 #825.1 la pagina Sicurezza conta pagine e schede chiuse, e «Svuota
     const cookie = await app.evaluate(async ({ session }, base) => (await session.defaultSession.cookies.get({ url: base })).map((c) => c.name), rete.base);
     expect(cookie).toContain('resta');
     // Anche a parole: la stessa porta.
-    const chiesta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'SVUOTA_CACHE' }, { confirmed: true, richiesta: 'svuota la cache' }));
-    expect(chiesta.executed, JSON.stringify(chiesta)).toBe(true);
+    const chiesta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'SVUOTA_CACHE' }, { richiesta: 'svuota la cache' }));
+    expect(chiesta.executed, JSON.stringify(chiesta)).toBe(false);
+    expect(chiesta.describe).toContain('Cookie, accessi e cronologia restano');
+    const fatta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'SVUOTA_CACHE' }, { confirmed: true, richiesta: 'svuota la cache' }));
+    expect(fatta.executed, JSON.stringify(fatta)).toBe(true);
+    const id3 = await apri(shell, url);
+    await expect.poll(() => caricata(app, id3), { timeout: 15_000 }).toBe(url);
+    await expect.poll(() => rete.conta('/risorsa.png'), { timeout: 15_000 }).toBe(4);
   } finally {
     await rete.chiudi();
   }
