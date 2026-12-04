@@ -1987,6 +1987,7 @@
     CHIUDI_SCHEDE: senza('restano'),
     STILE_PAGINA: fatta,
     RIPRISTINA_STILE_PAGINA: fatta,
+    DIMENTICA_SITO: fatta,
     SALVA_APPUNTO: fatta,
     ANNULLA_CAMBIO: (r) => fatta(r) && !(r.output && Array.isArray(r.output.saltati) && r.output.saltati.length),
     APRI_FILE: fatta,
