@@ -123,26 +123,22 @@ function impostazioniLetteForPrompt(actions) {
   const E = globalThis.SN_ESTERNO;
   const blocchi = [];
   for (const a of actions) {
-    const tipo = a ? String(a.type || '').toUpperCase() : '';
-    const o = a && a._output;
+    if (!a || String(a.type || '').toUpperCase() !== 'LEGGI_IMPOSTAZIONI') continue;
+    const o = a._output;
     if (!o || !Array.isArray(o.righe)) continue;
-    // #1602 — il registro dei modelli: nomi ed etichette li scrive chi cura il registro, quindi nel recinto anche loro.
-    if (tipo === 'LEGGI_MODELLI') {
-      const detta = o.funzione ? E.neutralizza(o.funzione, { unaRiga: true }) : '';
-      const non = o.funzioneNonTrovata ? ` Nessuna funzione si chiama «${detta}»: le funzioni sono quelle della chiave modello_funzione.` : '';
-      blocchi.push(`[Modelli che si possono usare adesso, letti con impostazioni(modelli)${detta && !non ? ` per «${detta}»` : ''}.${non} `
-        + 'Per proporne uno di\' all\'utente il modello e chi lo serve, poi cambialo con impostazioni(imposta) chiave modello_funzione: '
-        + 'chiede lui la conferma. Non proporre un modello che qui non c\'è.]\n'
-        + E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: o.righe.map((r) => E.neutralizza(r, { unaRiga: true })).join('\n') }));
-      continue;
-    }
-    if (tipo !== 'LEGGI_IMPOSTAZIONI') continue;
     const cerca = o.cerca ? E.neutralizza(o.cerca, { unaRiga: true }) : '';
     const testa = !cerca ? 'tutte le voci'
       : (o.trovate ? `le voci che c'entrano con «${cerca}»` : `nessuna voce c'entra con «${cerca}», quindi tutte`);
     blocchi.push(`[Impostazioni di Filo lette con impostazioni(leggi) (${testa}): sono i valori veri di quel momento, `
       + 'rispondi con questi; se nel frattempo ne hai cambiata una, rileggila. Per cambiarne una usa la chiave fra parentesi quadre.]\n'
       + E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: o.righe.map((r) => E.neutralizza(r, { unaRiga: true })).join('\n') }));
+    // #1602 — i modelli usabili: nomi ed etichette li scrive chi cura il registro, quindi nel recinto anche loro.
+    if (Array.isArray(o.registro) && o.registro.length) {
+      blocchi.push('[Modelli che si possono usare adesso, dal registro dei modelli. Prima di cambiare il modello di una funzione '
+        + 'di\' all\'utente quello di adesso; se non ne nomina uno, proponi il più adatto fra questi dicendo modello e chi lo serve, '
+        + 'e cambialo con la chiave modello_funzione: la conferma la chiede Filo. Mai un modello che qui non c\'è.]\n'
+        + E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: o.registro.map((r) => E.neutralizza(r, { unaRiga: true })).join('\n') }));
+    }
   }
   return blocchi.join('\n\n').trim();
 }
