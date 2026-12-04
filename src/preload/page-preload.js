@@ -361,11 +361,11 @@ try {
     // Anche un documento blob è la pagina del sito che l'ha creato (#591, giro 20). Un riquadro della stessa origine,
     // srcdoc compreso, legge come la pagina (#1057.4): per gli altri il main risponde null, e lì resta Chromium.
     let statoPermessi = null;
-    if (!IS_SUBFRAME && /^(https?|blob):/i.test(loc)) {
-      // Un documento blob non ha fatto la chiamata d'avvio: chiede da solo.
-      statoPermessi = (AVVIO ? AVVIO.permessi : ipcRenderer.sendSync('filo:permessi-stato', loc)) || {};
-    } else if (IS_SUBFRAME && /^(https?|blob):|^about:srcdoc$/i.test(loc)) {
-      try { statoPermessi = ipcRenderer.sendSync('filo:permessi-stato', loc); } catch (_) {}
+    const dellaPagina = !IS_SUBFRAME && /^(https?|blob):/i.test(loc);
+    if (dellaPagina || (IS_SUBFRAME && /^(https?|blob):|^about:srcdoc$/i.test(loc))) {
+      // Un documento blob non ha fatto la chiamata d'avvio, un riquadro nemmeno: chiedono da soli.
+      try { statoPermessi = AVVIO ? AVVIO.permessi : ipcRenderer.sendSync('filo:permessi-stato', loc); } catch (_) {}
+      if (dellaPagina && !statoPermessi) statoPermessi = {};
     }
     if (statoPermessi) try {
       const { buildStatoPermessiCorpo, SCRITTURA, SCRITTURA_FINE, SCRITTURA_NIENTE, SI_DATO, PARTI_LETTE } = require('./stato-permessi.js');
