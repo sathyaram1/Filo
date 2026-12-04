@@ -158,9 +158,6 @@ function creaFinestra() {
   wc.setWindowOpenHandler(() => ({ action: 'deny' }));
   wc.on('will-navigate', (e) => e.preventDefault());
   wc.on('ipc-message', (_e, canale, a, b) => { if (st && st.win === win) dallaPagina(canale, a, b); });
-  wc.on('before-input-event', (e, input) => {
-    if (input && input.type === 'keyDown' && input.key === 'Escape' && st && st.win === win) { e.preventDefault(); esc(); }
-  });
   wc.on('render-process-gone', () => { if (st && st.win === win) guasto(); });
   // Chiudere la finestra non perde niente: mentre registra la ferma, a registrazione finita salva la scelta di adesso.
   win.on('close', (e) => {
