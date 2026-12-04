@@ -625,13 +625,8 @@
   }
 
   const DOVE = {
-    preferences: 'dalle Preferenze',
-    options: 'dalla pagina Modelli',
-    altro: 'dalla pagina Altro',
-    security: 'dalla pagina Sicurezza',
-    credits: 'dalla pagina Crediti',
-    newtab: 'dalla home',
-    dashboard: 'dalla home',
+    ...Object.fromEntries(['preferences', 'options', 'altro', 'security', 'credits', 'newtab', 'dashboard']
+      .map((p) => [p, articolata('da', PAGINE_FILO[p])])),
     shell: 'dalla barra delle schede',
     'menu-scheda': 'dal menu della scheda',
     'proposta-accesso': 'dalla proposta dopo un accesso',
