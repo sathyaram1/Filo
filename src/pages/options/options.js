@@ -396,6 +396,8 @@
       }
     } catch (_) {}
     renderDefaultModels(registry);
+    // Le righe delle funzioni cambiate confrontano col predefinito, e la tendina propone i suoi soprannomi.
+    renderScelte(ultimeScelte);
     // L'effetto si calcola sulla config VERA: ora che è arrivata, ricalcolalo.
     renderOpenWeightsImpact();
     // La scelta generale è arrivata adesso: le righe disegnate prima hanno
