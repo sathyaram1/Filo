@@ -204,7 +204,14 @@ for (const rip of [1, 2, 3]) test(`incognito con Privacy massima: dopo «Dimenti
       if (sa.titolo === 'C=-' && sb.titolo === 'C=-' && sa.ls === '-' && sb.ls === '-') { ok = true; break; }
       await new Promise((r) => setTimeout(r, 300));
     }
-    console.log('STORIA', storia.slice(-4).join('\n'));
+    console.log('STORIA', storia.slice(0, 3).join('\n'), '\n...\n', storia.slice(-2).join('\n'));
+    await app.evaluate(({ BrowserWindow }, ids) => {
+      for (const w of BrowserWindow.getAllWindows()) for (const t of (w._filoTabs?.tabs || [])) if (ids.includes(t.id)) t.view.webContents.reload();
+    }, [a, b]);
+    await new Promise((r) => setTimeout(r, 3000));
+    const c = await apriIn(app, inc, url('/p?nuova=1'));
+    await new Promise((r) => setTimeout(r, 3000));
+    console.log('DOPO RICARICA', JSON.stringify([await statoCauto(app, a), await statoCauto(app, b), await statoCauto(app, c)]));
     expect(ok, storia.slice(-3).join('\n')).toBe(true);
   } finally { try { srv.closeAllConnections?.(); } catch (_) {} await new Promise((r) => srv.close(r)); }
 });
