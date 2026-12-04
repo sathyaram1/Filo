@@ -270,15 +270,18 @@ async function azioneLeggiImpostazioni(action) {
       .map((o) => `${o.nome} (${o.percorso}, ${o.documenti} documenti già letti${o.esiste ? '' : ', ora non c\'è'})`);
   } catch (_) {}
   let modelli = {};
-  let listino = null;
-  // Il listino serve solo a una domanda sui modelli: le altre letture non lo aspettano.
-  if (/modell|registro|economic|costos|prezz|soprannom/i.test(cerca)) try {
-    listino = await Promise.race([
-      require('../costoModelli').listino().catch(() => null),
-      new Promise((res) => { const t = setTimeout(() => res(null), 2000); if (t.unref) t.unref(); }),
-    ]);
-  } catch (_) {}
-  try { modelli = righeModelli(settings, await getEffectiveSettings(), listino); } catch (_) {}
+  let effettive = null;
+  try { effettive = await getEffectiveSettings(); modelli = righeModelli(settings, effettive, null); } catch (_) {}
+  // Il listino si aspetta solo se la lettura mostrerà il registro: lo decide la stessa ricerca che sceglie le righe.
+  if (effettive && V.percorsiTrovati(settings, { cerca, altrove: { permessiSiti, cartelleCercate, ...modelli } }).includes('registroModelli')) {
+    try {
+      const listino = await Promise.race([
+        require('../costoModelli').listino().catch(() => null),
+        new Promise((res) => { const t = setTimeout(() => res(null), 2000); if (t.unref) t.unref(); }),
+      ]);
+      if (listino) modelli = righeModelli(settings, effettive, listino);
+    } catch (_) {}
+  }
   const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate, ...modelli } });
   return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale } };
 }
