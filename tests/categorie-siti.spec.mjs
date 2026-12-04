@@ -128,7 +128,12 @@ test('#985: un popup verso un sito sconosciuto che il modello giudica bloccato n
   let copertura = null;
   await expect.poll(async () => { copertura = await finestraCon(app, 'Filo controlla questa pagina'); return !!copertura; }, { timeout: 5000 }).toBe(true);
   mkdirSync(SHOTS, { recursive: true });
-  await copertura.screenshot({ path: join(SHOTS, 'categorie-siti-copertura.png') }).catch(() => {});
+  const png = await app.evaluate(async ({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
+    const t = tm.tabs.find((x) => x._catCopertura);
+    return t ? (await t.view.webContents.capturePage()).toPNG().toString('base64') : '';
+  }).catch(() => '');
+  if (png) writeFileSync(join(SHOTS, 'categorie-siti-copertura.png'), Buffer.from(png, 'base64'));
   await expect.poll(() => app.windows().some((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('accorcia.test')), { timeout: 12_000 }).toBe(true);
   test.info().annotations.push({ type: 'attesa', description: `popup coperto e bloccato dopo ${Date.now() - t0} ms (modello finto 800 ms)` });
   await shell.waitForTimeout(500);
