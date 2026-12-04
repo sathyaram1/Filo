@@ -413,7 +413,19 @@
 
   // Il valore come lo legge una persona. I segreti non escono mai.
   const MAX_ELENCO = 100;
-  function valoreLeggibile(percorso, settings, { tema = 'light', sistema = '', cerca = '' } = {}) {
+  // Il modello di una funzione com'è adesso: `modelli` sono le catene in uso (coi Modelli predefiniti, le loro più le
+  // scelte fatte sopra), `scelti` quelle scelte sopra i predefiniti, `registro` dà il nome leggibile del primo.
+  function modelloLeggibile(azione, { modelli, scelti, predefiniti, registro } = {}) {
+    const refs = String((modelli && modelli[azione]) || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (!refs.length) return predefiniti ? 'nessuno (i Modelli predefiniti non ne danno uno)' : 'nessuno';
+    const e = registro && has(registro, refs[0]) ? registro[refs[0]] : null;
+    const primo = e && e.label && e.label !== refs[0] ? `${refs[0]} (${e.label})` : refs[0];
+    const ripieghi = refs.length > 1 ? `, ripiego ${refs.slice(1).join(', ')}` : '';
+    const da = !predefiniti ? '' : (scelti && has(scelti, azione) ? ' (scelto da te sopra i Modelli predefiniti)' : ' (dai Modelli predefiniti)');
+    return `${primo}${ripieghi}${da}`;
+  }
+  function valoreLeggibile(percorso, settings, { tema = 'light', sistema = '', cerca = '', modelli = null } = {}) {
+    if (modelli && percorso.startsWith('models.')) return modelloLeggibile(percorso.slice(7), modelli);
     const v = leggi(settings, percorso);
     if (has(ALTROVE, percorso) && !Array.isArray(v)) return 'non letto';
     if (percorso.startsWith('themeTokens.')) {
