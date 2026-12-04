@@ -45,7 +45,14 @@ export const test = filoTest.extend({
     await use({
       port,
       // `ritardoMs`: la risposta arriva dopo, per le prove su una navigazione ancora in corso.
-      pagina(host, path, html, { ritardoMs = 0 } = {}) { pagine.set(`${host}${path}`, { html: `<!doctype html><meta charset="utf-8">${html}`, ritardoMs }); return `http://${host}${path}`; },
+      // `html` può essere una funzione del numero della richiesta (1, 2…): una pagina che vale una volta sola.
+      pagina(host, path, html, { ritardoMs = 0 } = {}) {
+        const testa = '<!doctype html><meta charset="utf-8">';
+        pagine.set(`${host}${path}`, { html: typeof html === 'function' ? (n) => testa + html(n) : testa + html, ritardoMs });
+        return `http://${host}${path}`;
+      },
+      // Quante richieste ha ricevuto la pagina.
+      colpi: (host, path) => colpi.get(`${host}${path}`) || 0,
       rimbalzo(host, path, to) { pagine.set(`${host}${path}`, { to }); return `http://${host}${path}`; },
     });
     try { server.closeAllConnections?.(); } catch (_) {}
