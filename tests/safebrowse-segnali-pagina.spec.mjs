@@ -30,16 +30,22 @@ async function servi(app, pagine, { eta = {}, ritardo = 0, partizione = null } =
       if (nostri.has(u.hostname)) return new Response('', { status: 404 });
       return globalThis.__reteChiusa.resto(req);
     };
-    for (const s of ['http', 'https']) {
-      try { session.defaultSession.protocol.unhandle(s); } catch (_) {}
-      session.defaultSession.protocol.handle(s, risposta);
+    for (const ses of [session.defaultSession, ...(partizione ? [session.fromPartition(partizione)] : [])]) {
+      for (const s of ['http', 'https']) {
+        try { ses.protocol.unhandle(s); } catch (_) {}
+        ses.protocol.handle(s, risposta);
+      }
     }
     globalThis.SN_SAFEBROWSE.setProviders({
       gsb: null, ct: null, sandbox: null,
-      rdap: async (reg) => (reg in eta ? eta[reg] : null),
+      rdap: async (reg) => {
+        globalThis.__sbEta.push(reg);
+        if (ritardo) await new Promise((r) => setTimeout(r, ritardo));
+        return reg in eta ? eta[reg] : null;
+      },
       llm: async (meta) => { globalThis.__sbMeta.push(meta); return { suspicious: false, reason: null }; },
     });
-  }, { pg: pagine, eta, exe: EXE });
+  }, { pg: pagine, eta, exe: EXE, ritardo, partizione });
 }
 
 // L'avviso della scheda che mostra `host`: aspetta che compaia (fino a `ms`), o che arrivi `livello`.
