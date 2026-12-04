@@ -1112,6 +1112,17 @@ module.exports = function register(on, ctx) {
     }
   }));
 
+  // La stima accanto a un'opzione che usa un modello (#985: il riconoscimento delle pagine in Sicurezza).
+  on(MSG.STIMA_COSTO_FUNZIONE, soloFilo(async (msg) => {
+    try {
+      const action = String((msg && msg.action) || '');
+      if (!Object.values(SN_CONST.ACTIONS).includes(action)) return { ok: false, error: 'funzione sconosciuta' };
+      return { ok: true, stima: await require('../costoModelli').stimaFunzione(action, { Defaults }) };
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e) };
+    }
+  }));
+
   // Fornitori che lo smistatore conosce: riempiono il menu dei fornitori
   // esclusi e fanno scoprire un nome che non esclude nessuno (un refuso).
   on(MSG.DEFAULT_PROVIDERS_LIST, soloFilo(async () => {
