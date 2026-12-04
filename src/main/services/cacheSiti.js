@@ -3,9 +3,6 @@
 
 'use strict';
 
-const path = require('node:path');
-const fs = require('node:fs');
-
 function origineDi(url) {
   try {
     const u = new URL(String(url || ''));
