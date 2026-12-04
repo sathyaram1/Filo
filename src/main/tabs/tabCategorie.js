@@ -115,7 +115,7 @@ const metodi = {
       const t = document.createElement('h3'); t.textContent = ${JSON.stringify(d.title || '')};
       const p = document.createElement('p'); p.textContent = ${JSON.stringify(d.hint || '')};
       document.body.replaceChildren(t, p);
-    } catch (e) {} })()`, false).catch(() => {});
+    } catch (e) {} })()`, false)).catch(() => {});
     const ses = wc.session;
     Promise.resolve()
       .then(() => inizioDaRete(ses, url))
