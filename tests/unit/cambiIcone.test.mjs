@@ -81,7 +81,7 @@ test('annullare rimette solo l\'icona di quel cambio: quelle spostate dopo resta
 
 test('la riga di prima che entra nella barra non è un cambio; uno spostamento dalla barra sì, e si annulla da solo', async () => {
   const migrata = await Layout.leggi();
-  assert.deepEqual(migrata.bar.slice(-6), ['translate', 'screenshot', 'share', 'saveForLater', 'qrCode', 'newTab']);
+  assert.deepEqual(migrata.bar.slice(-7), ['translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']);
   assert.equal(migrata.primary, undefined);
   assert.deepEqual(await eventi('icone'), [], 'la migrazione non l\'ha chiesta nessuno');
 
