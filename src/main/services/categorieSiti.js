@@ -350,7 +350,8 @@ function usaModello(fn) { modello = typeof fn === 'function' ? fn : null; }
 
 function stato() {
   return {
-    categorie: categorie.map((c) => ({ ...c })),
+    categorie: categorie.slice(),
+    accese: attive(),
     pagine: pagineAccese,
     liste: Object.fromEntries([...liste].map(([k, v]) => [k, { domini: v.domini.size, aggiornata: v.aggiornata }])),
     verdetti: verdetti.size,
