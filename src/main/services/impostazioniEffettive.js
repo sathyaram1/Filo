@@ -522,5 +522,6 @@ module.exports = {
   resolveTheme,
   funzioneDi: actionLabelForSettings,
   riportaSceltePerse,
+  righeModelli,
   rimedioDi: (s, action, err = null) => globalThis.SN_CHAT_ERRORS.rimedioNessunHost(doveSiSceglieIlModello(s, action), err, s),
 };
