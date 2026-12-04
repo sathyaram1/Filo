@@ -1625,6 +1625,8 @@
         if (p === 'prova_voce_sistema') return 'Letta una frase con la voce di riserva del sistema';
         if (p === 'ripristina_aspetto') return 'Aspetto riportato ai valori di serie';
         if (p === 'rifai_intervista') return 'Ricominciata l\'intervista di benvenuto in una home nuova';
+        if (p === 'esporta_dati') return o.percorso ? ['Dati esportati in ', cit(String(o.percorso))] : 'Dati esportati';
+        if (p === 'importa_dati') return 'Aperta la scelta del file da importare nella pagina Sicurezza';
         if (p === 'ripristina_tutto') return 'Impostazioni riportate ai valori di serie';
         return 'Fatto';
       },
