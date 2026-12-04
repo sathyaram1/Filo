@@ -3853,7 +3853,8 @@ class TabManager {
       }
       // #985 — un rinvio fatto dalla pagina da sola (senza un clic, né un modulo appena inviato) verso un sito che nessun
       // elenco conosce resta coperto finché il modello decide.
-      if (!Permessi.gestoRecente(wc) && Date.now() - (tab._invioPagina || 0) > INVIO_RECENTE_MS && this._catCopriPrima(tab, url, event)) return;
+      const salto = (tab._catDaSito && !tab._userInputAt) || !Permessi.gestoRecente(wc);
+      if (salto && Date.now() - (tab._invioPagina || 0) > INVIO_RECENTE_MS && this._catCopriPrima(tab, url, event)) return;
       // Un collegamento da una pagina di Filo a un'altra (#1468).
       const da = String(wc.getURL() || '');
       const paginaDi = (u) => (globalThis.SN_CONTATORI_STRADE ? globalThis.SN_CONTATORI_STRADE.paginaDi(u) : '');
