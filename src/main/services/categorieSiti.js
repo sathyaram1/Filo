@@ -95,6 +95,10 @@ async function scaricaLista(lista) {
     if (!domini.size) return false;
     const voce = { domini, aggiornata: Date.now() };
     liste.set(lista, voce);
+    // Una scheda già aperta su un sito dell'elenco appena arrivato passa alla pagina del blocco, come a un cambio di lista.
+    try {
+      for (const w of require('electron').BrowserWindow.getAllWindows()) w._filoTabs?.riapplicaListaBloccati?.();
+    } catch (_) {}
     try {
       await fsp.mkdir(cartella(), { recursive: true });
       await fsp.writeFile(path.join(cartella(), `${lista}.json`), JSON.stringify({ aggiornata: voce.aggiornata, domini: [...domini] }), 'utf8');
