@@ -376,7 +376,7 @@
       if (local.length >= MIN_TOKEN) out.add(local);
     }
     for (const w of testo.split(/[^a-z0-9]+/)) if (w.length >= MIN_TOKEN && /\d/.test(w)) out.add(w);
-    for (const t of indirizziNelTesto(testo)) out.add(t);
+    for (const t of indirizziNelTesto(testo, nomi)) out.add(t);
     return out;
   }
 
