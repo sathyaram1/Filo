@@ -301,6 +301,8 @@
     if (!valido(ev) || stato.ids.has(ev.id)) return { nuovo: false, tolti: 0 };
     stato.ids.add(ev.id);
     stato.pos += 1;
+    // Già su disco dopo la sua cancellazione (un import di prima di questa regola): esce alla compattazione.
+    if (primaDellaCancellazione(stato, ev)) return { nuovo: true, tolti: 1 };
     let c = ev.chat != null ? stato.chat.get(ev.chat) : null;
     switch (ev.tipo) {
       case TIPI.CHAT_APERTA:
