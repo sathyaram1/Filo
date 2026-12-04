@@ -131,9 +131,12 @@ async function clicInFila(page, clic) {
   await cdp.detach();
 }
 
-async function tocchiFraIlPrimoEIlUltimo(page, frame) {
-  const t = [...await page.evaluate(() => window.__tocchi), ...await frame.evaluate(() => window.__tocchi)].sort((a, b) => a - b);
-  return t[t.length - 1] - t[0];
+// Quanti clic ha ricevuto ognuno, e quanto è passato fra il primo e l'ultimo.
+async function tocchi(page, frame) {
+  const p = await page.evaluate(() => window.__tocchi);
+  const r = await frame.evaluate(() => window.__tocchi);
+  const t = [...p, ...r].sort((a, b) => a - b);
+  return { pagina: p.length, riquadro: r.length, durata: t[t.length - 1] - t[0] };
 }
 
 async function pronti(app, openTab, testServer) {
