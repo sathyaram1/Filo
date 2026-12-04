@@ -78,6 +78,8 @@ const { StratoDelMenu } = require('./stratoDelMenu');
 const Storia = require('./tabs/storia');
 const Arrivo = require('./tabs/arrivoPagina');
 const SchedeChiuse = require('./tabs/schedeChiuse');
+const SchedeRecenti = require('./tabs/schedeRecenti');
+const ElencoRecenti = require('./elencoRecenti');
 const ZoomPerSito = require('./tabs/zoomPerSito');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
 
