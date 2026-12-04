@@ -708,6 +708,8 @@ async function enrichArchivedTab(id, payload) {
       patch.embedModel = emb.model;
     }
     if (Object.keys(patch).length) await ArchivedTabs.update(id, patch);
+    // Senza vettore la scheda torna all'indice, che sa riprovare.
+    if (!patch.embedding) programmaIndiceArchivio(2000);
   } catch (_) { /* l'arricchimento non deve mai disturbare */ } finally {
     inArricchimento.delete(id);
   }
