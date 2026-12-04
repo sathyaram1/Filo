@@ -348,6 +348,11 @@ try {
     const { buildSchermoVecchioCorpo, EVENTO_SCHERMO_VECCHIO } = require('./schermo-vecchio.js');
     const { buildRiquadriVuotiSource } = require('./riquadri-vuoti.js');
     const corpi = [buildSchermoVecchioCorpo()];
+    // GPC dal primo script in ogni frame (#753, preload/gpc.js): il frame principale l'ha nella risposta di avvio.
+    if (/^(https?|blob|data|about):/i.test(loc)) {
+      const gpc = AVVIO && !IS_SUBFRAME ? AVVIO.gpc : ipcRenderer.sendSync('filo:gpc', loc);
+      if (gpc === true) corpi.push(require('./gpc.js').buildGpcCorpo());
+    }
     const ascolti = [[EVENTO_SCHERMO_VECCHIO, () => { try { ipcRenderer.sendSync('filo:schermo-vecchio'); } catch (_) {} }]];
     // La diagnostica delle passkey (#1608, preload/diagnosi-passkey.js): spenta, qui non entra niente.
     const passkey = require('./diagnosi-passkey.js');
