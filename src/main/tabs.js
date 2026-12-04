@@ -4051,7 +4051,7 @@ class TabManager {
         if (tab._sessioneVista) { const vista = tab._sessioneVista; tab._sessioneVista = null; vista(); }
         Strade.misura('caricata', tab);
       }
-      this.visite.caricata(wc);
+      if (!this._catVisitaInAttesa(wc)) this.visite.caricata(wc);
       TrascrizioneYoutube.precarica(wc, wc.getURL());
       // §3.2 — cattura un estratto del contenuto (best-effort) da usare per la
       // ricerca semantica dell'archivio e per il triage. Solo pagine web.
