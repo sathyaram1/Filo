@@ -126,7 +126,7 @@
     replace: v('Sostituisci', 'replace', 's', 'sostituire', ['sostituisci']),
     insertEmail: v('Inserisci', 'mailOpen', 'i', 'inserire l\'email', ['inserisci l\'email']),
     // #1813: le eccezioni per sito, dal tasto destro della pagina, della scheda e dall'avviso del popup.
-    hideBox: v('Nascondi riquadro', 'boxOff', '5', 'nascondere il riquadro', ['nascondi questo riquadro']),
+    hideBox: v('Nascondi', 'boxOff', '5', 'nascondere il riquadro', ['nascondi questo riquadro']),
     ads: v('Pubblicità', 'megaphone', '4', 'decidere la pubblicità', ['consenti la pubblicità', 'blocca la pubblicità']),
     blockSite: v('Blocca il sito', 'globeOff', 'b', 'bloccare il sito', ['blocca questo sito']),
     allow: v('Consenti', 'allow', 'a', 'consentire', ['consenti sempre', 'consenti']),
