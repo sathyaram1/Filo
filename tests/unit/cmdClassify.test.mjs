@@ -1522,6 +1522,16 @@ test('#1314 — i cicli annidati hanno un tetto di misure: la riga chiede invece
   assert.ok(c.entro, c.come);
 });
 
+test('#1799 — variabili che raddoppiano a ogni riga: il testo sostituito ha un tetto, la riga chiede', () => {
+  const comando = (n) => '$a0 = "x"; '
+    + Array.from({ length: n }, (_, i) => `$a${i + 1} = "$a${i}$a${i}"`).join('; ') + `; Write-Output $a${n}`;
+  assert.equal(C.classify(comando(40), PS_WIN), 3);
+  // Senza tetto 23 righe costano secondi e 24 un giga di memoria, nel main prima di ogni conferma.
+  const c = costoInUnita(() => C.classify(comando(40), PS_WIN), { tetto: 60 });
+  assert.ok(c.entro, c.come);
+  assert.equal(C.classify(comando(8), PS_WIN), 1);
+});
+
 test('git push — al remoto configurato si rimedia (2); a un indirizzo scritto nel comando no (3) (#530)', () => {
   for (const cmd of ['git push', 'git push origin main', 'git push -u origin feature']) {
     assert.equal(lvl(cmd), 2, `"${cmd}" dovrebbe essere livello 2`);
