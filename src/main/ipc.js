@@ -181,6 +181,22 @@ const RISPOSTE_DI_AVVIO = {
       return { css: '', tokens: false };
     }
   },
+  // #753 — navigator.globalPrivacyControl dice quello che dice l'header della sessione del frame. Un documento senza un
+  // indirizzo web suo (srcdoc, blob:, data:) vale per la pagina web più vicina nella catena dei frame.
+  gpc: (event, href) => {
+    try {
+      let url = String(href || '');
+      if (!/^https?:/i.test(url)) {
+        for (let f = event.senderFrame; f; f = f.parent) {
+          const u = String(f.url || '');
+          if (/^https?:/i.test(u)) { url = u; break; }
+        }
+      }
+      return require('./services/cookies').gpcPerPagina(event.sender.session, url);
+    } catch (_) {
+      return false;
+    }
+  },
   // Cosa la pagina legge delle notifiche (#591). Un riquadro legge come lei solo se è della sua origine (#1057.4): null
   // agli altri, che restano a ciò che dice Chromium.
   'permessi-stato': (event, href) => {
