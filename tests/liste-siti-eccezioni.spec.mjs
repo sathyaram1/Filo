@@ -80,3 +80,138 @@ test('#1277.3: «Apri comunque» su un contatore delle liste vale per il link: l
   await shell.waitForTimeout(800);
   expect([1, 2, 3].map((n) => rete.colpi('tracker.test', `/p${n}.png`))).toEqual([0, 0, 0]);
 });
+
+test('#1277.1: il riquadro di un sito in lista lascia il segnaposto, «Mostra» lo carica una volta, le immagini del sito passano', async ({ app, shell, rete }) => {
+  await lista(shell, ['blocked.test']);
+  rete.pagina('blocked.test', '/emb', '<h1>INCORPORATO</h1>');
+  rete.pagina('blocked.test', '/foto.png', 'x');
+  const pagina = rete.pagina('sito.test', '/', `<h1>PAGINA</h1>
+    <iframe id="f" src="http://blocked.test/emb" width="420" height="200"></iframe><img src="http://blocked.test/foto.png">`);
+  await apri(app, shell, pagina);
+  const tab = paginaSu(app, pagina);
+  const segnaposto = tab.locator('filo-riquadro-bloccato');
+  await expect(segnaposto).toContainText('Contenuto di blocked.test bloccato', { timeout: 6000 });
+  expect(rete.colpi('blocked.test', '/emb')).toBe(0);
+  await expect.poll(() => rete.colpi('blocked.test', '/foto.png')).toBeGreaterThan(0);
+  await tab.screenshot({ path: 'tests/.shots/1813-segnaposto.png' });
+  await segnaposto.locator('button', { hasText: 'Mostra' }).click();
+  await expect.poll(() => rete.colpi('blocked.test', '/emb'), { timeout: 6000 }).toBe(1);
+  await expect(tab.frameLocator('#f').locator('h1')).toHaveText('INCORPORATO');
+  await expect(segnaposto).toHaveCount(0);
+  // Per quella volta sola: ricaricata la pagina il riquadro è di nuovo fermo.
+  await tab.reload();
+  await expect(tab.locator('filo-riquadro-bloccato')).toContainText('Contenuto di blocked.test bloccato', { timeout: 6000 });
+  expect(rete.colpi('blocked.test', '/emb')).toBe(1);
+});
+
+test('#1276.4: «Blocca questo sito» dal menu della scheda lo mette in lista, lo dice, e «Annulla» lo toglie', async ({ app, shell, rete, avvisi }) => {
+  await lista(shell, []);
+  const pagina = rete.pagina('sito.test', '/', '<h1>SITO</h1>');
+  await apri(app, shell, pagina);
+  const id = await idAttiva(app);
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Blocca questo sito'));
+  await scegli(app, 'Blocca questo sito');
+  await expect.poll(async () => (await impostazioni(app)).siteBlock.blacklist, { timeout: 5000 }).toEqual(['sito.test']);
+  const carta = (await avvisi()).locator('.shell-notif', { hasText: 'sito.test è fra i siti bloccati' }).first();
+  await expect(carta).toBeVisible({ timeout: 5000 });
+  await expect.poll(async () => ((await schedaSu(app, 'sito.test')) || {}).caricata || '', { timeout: 6000 }).toMatch(PAGINA_BLOCCATA);
+  await carta.locator('.shell-notif-action', { hasText: 'Annulla' }).click();
+  await expect.poll(async () => (await impostazioni(app)).siteBlock.blacklist, { timeout: 5000 }).toEqual([]);
+});
+
+test('#1276.1: la pubblicità consentita dal tasto destro passa su quel sito e non sugli altri; tolta da Sicurezza torna bloccata', async ({ app, shell, rete, openTab }) => {
+  await app.evaluate(() => { globalThis.__filoAdblock.setDomainsForTest(['tracker.test']); });
+  await lista(shell, [], { useAdblockLists: false });
+  rete.pagina('tracker.test', '/a1.png', 'x');
+  rete.pagina('tracker.test', '/a2.png', 'x');
+  const annuncio = (n) => `<script>document.write('<img src="http://tracker.test/a${n}.png?' + Date.now() + '">')</script>`;
+  const su = rete.pagina('sito.test', '/', `<h1 id="t">SITO</h1>${annuncio(1)}`);
+  const altrove = rete.pagina('articolo.test', '/', `<h1>ARTICOLO</h1>${annuncio(2)}`);
+  await apri(app, shell, su);
+  const tab = paginaSu(app, su);
+  await tab.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
+  expect(rete.colpi('tracker.test', '/a1.png')).toBe(0);
+  await tab.locator('#t').click({ button: 'right' });
+  await menuDi(tab).scegli('Consenti la pubblicità qui');
+  await expect.poll(async () => (await impostazioni(app)).adblock.eccezioni, { timeout: 5000 }).toEqual(['sito.test']);
+  await tab.reload();
+  await expect.poll(() => rete.colpi('tracker.test', '/a1.png'), { timeout: 6000 }).toBe(1);
+  await apri(app, shell, altrove);
+  await expect(paginaSu(app, altrove).locator('h1')).toHaveText('ARTICOLO');
+  await shell.waitForTimeout(500);
+  expect(rete.colpi('tracker.test', '/a2.png')).toBe(0);
+  // Il menu della scheda dice com'è adesso, e da Sicurezza l'eccezione si toglie.
+  const id = (await schedaSu(app, 'sito.test')).id;
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Blocca la pubblicità qui'));
+  await shell.keyboard.press('Escape');
+  const sec = await sicurezza(openTab);
+  const voce = sec.locator('#sec-adblock-eccezioni-list li', { hasText: 'sito.test' });
+  await expect(voce).toBeVisible();
+  await sec.screenshot({ path: 'tests/.shots/1813-sicurezza-eccezioni.png', fullPage: false });
+  await voce.locator('button', { hasText: 'Togli' }).click();
+  await expect.poll(async () => (await impostazioni(app)).adblock.eccezioni, { timeout: 5000 }).toEqual([]);
+  await expect(sec.locator('#sec-adblock-eccezioni')).toBeHidden();
+  await tab.reload();
+  await expect(tab.locator('#t')).toHaveText('SITO');
+  await shell.waitForTimeout(500);
+  expect(rete.colpi('tracker.test', '/a1.png')).toBe(1);
+});
+
+test('#1276.2: «Consenti sempre su questo sito» apre la finestra e lascia aprire la successiva senza avviso; tolto da Sicurezza, l\'avviso torna', async ({ app, shell, rete, avvisi, openTab }) => {
+  const pop = rete.pagina('articolo.test', '/pop', '<h1>POP</h1>');
+  const su = rete.pagina('sito.test', '/', `<h1>SITO</h1><script>window.apriPop = function () { window.open('${pop}', 'p', 'width=400,height=300'); };</script>`);
+  await apri(app, shell, su);
+  const tab = paginaSu(app, su);
+  const fermati = await contaPopupFermati(app);
+  const aperte = async () => (await schede(app)).filter((u) => u === pop).length;
+  await tab.evaluate(() => window.apriPop());
+  const chip = (await avvisi()).locator('.shell-notif', { hasText: 'Bloccato popup' }).first();
+  await expect(chip).toBeVisible({ timeout: 6000 });
+  await chip.locator('.shell-notif-action', { hasText: 'Consenti sempre su questo sito' }).click();
+  await expect.poll(aperte, { timeout: 6000 }).toBe(1);
+  await expect.poll(async () => (await impostazioni(app)).popupConsentiti, { timeout: 5000 }).toEqual(['sito.test']);
+  expect(await fermati()).toBe(1);
+  await tab.evaluate(() => window.apriPop());
+  await expect.poll(aperte, { timeout: 6000 }).toBe(2);
+  expect(await fermati()).toBe(1);
+  const sec = await sicurezza(openTab);
+  const voce = sec.locator('#sec-popup-consentiti-list li', { hasText: 'sito.test' });
+  await expect(voce).toBeVisible();
+  await voce.locator('button', { hasText: 'Togli' }).click();
+  await expect.poll(async () => (await impostazioni(app)).popupConsentiti, { timeout: 5000 }).toEqual([]);
+  await tab.evaluate(() => window.apriPop());
+  await expect.poll(fermati, { timeout: 5000 }).toBe(2);
+  expect(await aperte()).toBe(2);
+});
+
+test('#576.2: «Nascondi questo riquadro» lo nasconde e lo ricorda per il sito; altrove no; tolto da Sicurezza ricompare', async ({ app, shell, rete, openTab }) => {
+  const corpo = `<h1>TITOLO</h1><div id="promo" style="width:320px;height:120px;background:#fc0;margin:20px">Offerta del giorno</div>
+    <p id="testo">Il resto della pagina</p>`;
+  const su = rete.pagina('sito.test', '/r', corpo);
+  const altrove = rete.pagina('articolo.test', '/r', corpo);
+  await apri(app, shell, su);
+  const tab = paginaSu(app, su);
+  await tab.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
+  await tab.locator('#promo').click({ button: 'right' });
+  await menuDi(tab).scegli('Nascondi questo riquadro');
+  await expect(tab.locator('#promo')).toBeHidden({ timeout: 5000 });
+  await expect(tab.locator('#testo')).toBeVisible();
+  const salvati = await impostazioni(app);
+  expect(salvati.riquadriNascosti).toEqual(['sito.test\t#promo\tOfferta del giorno']);
+  await tab.reload();
+  await expect(tab.locator('#testo')).toBeVisible();
+  await expect(tab.locator('#promo')).toBeHidden();
+  await apri(app, shell, altrove);
+  await expect(paginaSu(app, altrove).locator('#promo')).toBeVisible();
+  const sec = await sicurezza(openTab);
+  const voce = sec.locator('#sec-riquadri-nascosti-list li', { hasText: 'Offerta del giorno' });
+  await expect(voce).toContainText('sito.test');
+  await voce.locator('button', { hasText: 'Togli' }).click();
+  await expect.poll(async () => (await impostazioni(app)).riquadriNascosti, { timeout: 5000 }).toEqual([]);
+  // La pagina aperta lo rimette subito, e ricaricata resta così.
+  await expect(tab.locator('#promo')).toBeVisible({ timeout: 5000 });
+  await tab.reload();
+  await expect(tab.locator('#promo')).toBeVisible();
+});
