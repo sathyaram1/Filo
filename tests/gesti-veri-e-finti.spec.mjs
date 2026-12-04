@@ -158,8 +158,9 @@ async function pronti(app, openTab, testServer) {
 for (const comando of ['explain-selection', 'translate-selection']) {
   test(`#775.3 — riquadro, pagina e subito di nuovo il riquadro: ${comando} agisce sul testo appena scelto nel riquadro`, async ({ app, openTab, testServer }) => {
     const { page, frame, nelRiquadro, nellaPagina } = await pronti(app, openTab, testServer);
-    await clicInFila(page, [nelRiquadro, { x: nellaPagina.x + 200, y: nellaPagina.y + 40 }, nelRiquadro]);
-    expect(await tocchiFraIlPrimoEIlUltimo(page, frame), 'i clic stanno nel mezzo secondo').toBeLessThan(500);
+    await clicInFila(page, [nelRiquadro, nellaPagina, nelRiquadro]);
+    expect(await tocchi(page, frame)).toMatchObject({ pagina: 1, riquadro: 2 });
+    expect((await tocchi(page, frame)).durata, 'i clic stanno nel mezzo secondo').toBeLessThan(500);
     await scegli(frame, '#sr');
     await comandoDalMain(app, comando);
     await expect.poll(() => testiAlModello(app), { timeout: 10_000 }).toContain('Supercalifragilistico');
