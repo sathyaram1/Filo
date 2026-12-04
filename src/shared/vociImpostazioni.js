@@ -468,13 +468,23 @@
   }
 
   // Le righe che LEGGI_IMPOSTAZIONI restituisce al modello, divise per pagina.
-  function righePerModello(impostazioni, { cerca = '', tema = 'light', sistema = '', altrove = {} } = {}) {
+  function selezione(impostazioni, cerca, altrove) {
     const settings = { ...(impostazioni || {}) };
-    for (const k of Object.keys(ALTROVE)) if (Array.isArray(altrove[k])) settings[k] = altrove[k];
+    for (const k of Object.keys(ALTROVE)) if (Array.isArray((altrove || {})[k])) settings[k] = altrove[k];
     const tutte = voci();
     let scelte = cercaVoci(tutte, cerca, settings);
     const nessuna = !!String(cerca || '').trim() && !scelte.length;
     if (nessuna) scelte = tutte;
+    return { settings, tutte, scelte, nessuna };
+  }
+  // I percorsi che una lettura con `cerca` mostrerà: chi deve preparare un dato solo se serve (i prezzi del registro) lo
+  // chiede qui, con la stessa ricerca delle righe.
+  function percorsiTrovati(impostazioni, { cerca = '', altrove = {} } = {}) {
+    return selezione(impostazioni, cerca, altrove).scelte.map((v) => v.percorso);
+  }
+
+  function righePerModello(impostazioni, { cerca = '', tema = 'light', sistema = '', altrove = {} } = {}) {
+    const { settings, tutte, scelte, nessuna } = selezione(impostazioni, cerca, altrove);
     const righe = [];
     let titolo = null;
     for (const v of scelte) {
