@@ -21,7 +21,7 @@ async function servi(app, pagine, { eta = {}, ritardo = 0, llm = null, partizion
       globalThis.__viste.push(req.method + ' ' + req.url);
       const p = pg[u.hostname + u.pathname];
       if (typeof p === 'string') return new Response(p, { headers: { 'content-type': 'text/html; charset=utf-8' } });
-      if (p && typeof p === 'object') return new Response(p.corpo ?? '', { headers: { 'content-type': p.tipo || 'text/html; charset=utf-8', ...(p.headers || {}) } });
+      if (p && typeof p === 'object') return new Response(p.stato === 302 ? null : (p.corpo ?? ''), { status: p.stato || 200, headers: { 'content-type': p.tipo || 'text/html; charset=utf-8', ...(p.headers || {}) } });
       if (/\.exe$/i.test(u.pathname)) {
         const nome = decodeURIComponent(u.pathname.split('/').pop());
         return new Response(bin, { headers: { 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename="${nome}"` } });
