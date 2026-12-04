@@ -2650,12 +2650,8 @@
       risk: 'Più giorni: Filo ricorda più conversazioni senza cercarle, ma ogni messaggio costa di più e la risposta può arrivare più tardi. Meno giorni: costa meno, e il resto lo ritrova cercando.',
       build(v) {
         if (predefinito(v)) return { partial: { contestoFilo: { giorni: null } }, label: 'Giorni di conversazioni che la chat ricorda → come i predefiniti' };
-        const s = String(v == null ? '' : v).trim().toLowerCase();
-        let n = parseItalianNumber(s.replace(/^(un|una|uno)\b/, '1'));
-        if (!Number.isFinite(n)) return null;
-        if (/\bor[ae]\b/.test(s)) n /= 24;
-        else if (/settiman/.test(s)) n *= 7;
-        else if (/\bmes[ei]\b/.test(s)) n *= 30;
+        const n = durataDetta(v, 'g');
+        if (n == null || n.rifiuto) return n;
         const giorni = contestoFilo().numeroIn(n, contestoFilo().LIMITI.giorni);
         return { partial: { contestoFilo: { giorni } }, label: `Giorni di conversazioni che la chat ricorda → ${String(giorni).replace('.', ',')}` };
       },
