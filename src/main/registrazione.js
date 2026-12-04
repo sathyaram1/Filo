@@ -249,6 +249,7 @@ function avvia({ win = null, via = 'barra' } = {}) {
 
 async function prepara(mio) {
   const p = piattaforma();
+  try { mio.tema = require('./confermeSopraPagina').temaDi((await globalThis.SN_STORAGE.getSettings()) || {}); } catch (_) { mio.tema = null; }
   // Lo schermo: prima di macOS 15 serve il permesso «Registrazione schermo», e senza non c'è niente da registrare.
   if (p === 'darwin' && !mio.sistema && statoPermesso('screen') !== 'granted') {
     const s = statoPermesso('screen');
