@@ -114,7 +114,7 @@ test('«cambia il modello del deck builder con haiku»: OK col modello di adesso
   const tutto = await visto(app);
   expect(tutto).toMatch(/modello per «Mazzi — ricerca carte in chat»: /);
   expect(tutto).toMatch(/- claude: .*servito da: Anthropic, il produttore/);
-  await expect.poll(() => visto(app), { timeout: 10_000 }).toMatch(/Ora usa «claude» \(nella tua configurazione\): «anthropic\/claude-haiku-4\.5 servito da Anthropic, il produttore»/);
+  await expect.poll(() => visto(app), { timeout: 10_000 }).toMatch(/Ora usa claude \(nella tua configurazione\): anthropic\/claude-haiku-4\.5 servito da Anthropic, il produttore/);
 
   const opzioni = await openTab(OPTIONS_URL);
   const cella = opzioni.locator('#modelsGrid > div').filter({ has: opzioni.locator('label', { hasText: 'Mazzi — chat di ricerca carte' }) });
