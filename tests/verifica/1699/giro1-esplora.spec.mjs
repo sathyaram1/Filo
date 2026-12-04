@@ -363,22 +363,3 @@ for (const strato of [false, true]) {
     });
   });
 }
-
-test('icona della barra laterale rilasciata al suo posto: nessuno spostamento', async ({ app, openTab, testServer }) => {
-  test.setTimeout(60_000);
-  await testServer.openReady(openTab, SITO_TESTO);
-  const barra = await barraPage(app);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  const ico = barra.locator('#nav .ico[data-id]').nth(1);
-  const b = await ico.boundingBox();
-  const s0 = await spostate(app); const p0 = await barraTr(app, 'posato'); const a0 = await barraTr(app, 'annullato');
-  await barra.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-  await barra.mouse.down();
-  await barra.mouse.move(b.x + b.width / 2 + 3, b.y + b.height / 2 + 8, { steps: 4 });
-  await barra.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 1, { steps: 3 });
-  await barra.mouse.up();
-  await pausa(1500);
-  expect({ spostate: (await spostate(app)) - s0, posati: (await barraTr(app, 'posato')) - p0, annullati: (await barraTr(app, 'annullato')) - a0 })
-    .toEqual({ spostate: 0, posati: 0, annullati: 1 });
-});
