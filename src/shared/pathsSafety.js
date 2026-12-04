@@ -17,7 +17,7 @@
 //     da fuori, e li ripulisce di nuovo. La seconda pulizia non è un doppione:
 //     nella raccolta restano i documenti scritti quando chiunque poteva
 //     scriverli, e un percorso inviato in buona fede può comunque contenere il
-//     testo di una pagina ostile. Il prompt (`SN_CONST.PROMPTS.helpContext`)
+//     testo di una pagina ostile. Il prompt (`SN_CONST.PROMPTS.helpDominio`)
 //     dichiara quel blocco contenuto esterno, e il promemoria finale lo cita
 //     insieme a pagina, outline e llms.txt.
 
