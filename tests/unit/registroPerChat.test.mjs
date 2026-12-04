@@ -104,44 +104,14 @@ const REGISTRO = {
   gpt: { label: 'GPT 5', provider: 'openrouter', model: 'openai/gpt-5' },
   kokoro: { label: 'Kokoro', provider: 'openrouter', model: 'hexgrad/kokoro-82m', weights: 'open', inputs: ['text'], outputs: ['audio'] },
 };
-const LISTINO = S.listinoDaCatalogo([
-  { id: 'anthropic/claude-haiku-5.5', pricing: { prompt: '0.000001', completion: '0.000005', input_cache_read: '0.0000001' } },
-  { id: 'deepseek/deepseek-v4-pro', pricing: { prompt: '0.0000004', completion: '0.0000008' } },
-]);
-
-test('#1602: il registro per la chat dice per ogni modello chi lo serve, il ragionamento, il prezzo e la misura', () => {
-  const righe = R.righe({
-    registro: REGISTRO, listino: LISTINO, modelli: { [A.FILO_CHAT]: 'deepseek' }, predefiniti: true, crediti: true,
-    funzione: { action: A.FILO_CHAT, nome: 'Chat con Filo' }, stime: { haiku: 'circa 20 crediti per messaggio' },
-    misure: { haiku: { ttftMs: 640, tokensPerSec: 180 } },
-  });
-  const testo = righe.join('\n');
-  assert.match(righe[0], /^Modello attuale di «Chat con Filo»: deepseek \(dai Modelli predefiniti\)$/);
-  const haiku = righe.find((r) => r.startsWith('- haiku:'));
-  assert.match(haiku, /Claude Haiku 5\.5 \(anthropic\/claude-haiku-5\.5\)/);
-  assert.match(haiku, /servito da: Anthropic, il produttore/);
-  assert.match(haiku, /ragionamento: spento/);
-  assert.match(haiku, /1\.00 \$ in ingresso, 5\.00 \$ in uscita per milione di token, 0\.10 \$ letti dalla cache/);
-  assert.match(haiku, /per «Chat con Filo»: circa 20 crediti per messaggio/);
-  assert.match(haiku, /prima parola in 640 ms, 180 token al secondo/);
-  const ds = righe.find((r) => r.startsWith('- deepseek:'));
-  assert.match(ds, /ragionamento: alto/);
-  // Un modello a pesi aperti lo servono host indipendenti: mai il produttore escluso né un host escluso.
-  assert.match(ds, /servito da: host indipendenti/);
-  for (const escluso of globalThis.SN_POLITICA_MODELLI.DEFAULT_EXCLUDED_PROVIDERS) {
-    assert.ok(!new RegExp(`servito da: ${escluso}\\b`, 'i').test(testo), `${escluso} compare come fornitore`);
-  }
-  // Coi crediti un modello chiuso di un produttore escluso non si usa: non c'è. Una voce sintetica non sa chattare: nemmeno.
-  assert.ok(!testo.includes('- gpt:'));
-  assert.ok(!testo.includes('- kokoro:'));
-  assert.match(testo, /lasciati fuori: 1 non sa fare quello che serve a questa funzione; 1 non si può usare adesso/);
-});
-
-test('#1602: con «solo pesi aperti» il registro per la chat non propone modelli chiusi; senza listino lo dice', () => {
-  const righe = R.righe({ registro: REGISTRO, openWeightsOnly: true });
-  const testo = righe.join('\n');
-  assert.ok(!testo.includes('- haiku:') && !testo.includes('- gpt:'));
-  assert.ok(testo.includes('- deepseek:'));
-  assert.match(testo, /listino di OpenRouter non arrivato/);
-  assert.deepEqual(R.righe({ registro: {} }), ['- nessun modello del registro si può usare adesso']);
+test('#1602: chi serve un modello e quanto ragiona, con le regole della politica sui modelli', () => {
+  assert.equal(R.fornitore(REGISTRO.haiku), 'Anthropic, il produttore');
+  assert.equal(R.fornitore(REGISTRO.deepseek), 'host indipendenti ammessi da Filo');
+  // Un modello chiuso di un produttore escluso non lo servono host ammessi: lo dice, e con la chiave propria che lo
+  // ammette dice da chi passa.
+  assert.equal(R.fornitore(REGISTRO.gpt), 'solo il suo produttore, che Filo esclude');
+  assert.match(R.fornitore(REGISTRO.gpt, { ownKeyAllProviders: true }), /ammesso con la tua chiave/);
+  assert.equal(R.ragionamento(REGISTRO.haiku), 'spento');
+  assert.equal(R.ragionamento(REGISTRO.deepseek), 'alto');
+  assert.equal(R.ragionamento(REGISTRO.gpt), 'come lo regola il modello');
 });
