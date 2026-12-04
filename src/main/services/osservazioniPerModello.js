@@ -1516,7 +1516,9 @@ function toolResultText({ action, res, rendered }, giro = null) {
     // Le liste pubbliche non sono la lista dell'utente: se il modello dice «la tua lista», lui lo cerca in Preferenze e non lo trova.
     const chi = res.output.reason === 'lists'
       ? 'è fra i siti di pubblicità e tracciamento che Filo blocca da sé (non è nella lista dell\'utente)'
-      : 'è nella lista dei siti bloccati dell\'utente';
+      : res.output.reason === 'categoria'
+        ? 'è in una categoria di siti che l\'utente ha scelto di bloccare (Sicurezza, «Categorie bloccate»)'
+        : 'è nella lista dei siti bloccati dell\'utente';
     return `Pagina NON aperta: ${sito} ${chi}. Diglielo in una riga: se vuole aprirla lo stesso, sotto la tua risposta c'è «Apri comunque». Non riprovare e non cercare un altro indirizzo per arrivarci.`;
   }
   if (type === 'NAVIGA' && res.output && res.output.blocked === 'scheme') {
