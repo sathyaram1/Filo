@@ -593,10 +593,15 @@ async function embedTexts(texts, settingsIn) {
 // strada), all'avvio e a ogni cambio di configurazione; dopo un errore l'indice riprova da sé (#825.4). La regola sta
 // in indiceArchivio.js. Una scheda appena chiusa il vettore lo riceve dal suo arricchimento: l'indice non la paga due volte.
 const inArricchimento = new Set();
-const AVVISI_INDICE = {
-  modello: 'Il modello che indicizza le schede chiuse non esiste più: sceglierne un altro in Preferenze, fra i modelli. Intanto le schede chiuse si cercano per parole.',
-  rifiuto: 'Il servizio dei modelli ha rifiutato l\'indice delle schede chiuse: le schede chiuse si cercano per parole. Riprovo quando cambi i modelli o le chiavi.',
-};
+const INTANTO_PER_PAROLE = 'Intanto le schede chiuse si cercano per parole.';
+async function avvisoIndice(motivo, modello) {
+  if (motivo === 'modello') {
+    const s = await getEffectiveSettings();
+    return `${require('./impostazioniEffettive').erroreModello(s, ACTIONS.ARCHIVE_EMBED, modello ? [modello] : []).message} ${INTANTO_PER_PAROLE}`;
+  }
+  if (motivo === 'rifiuto') return `Il servizio dei modelli ha rifiutato l'indice delle schede chiuse: riprovo quando cambi i modelli o le chiavi. ${INTANTO_PER_PAROLE}`;
+  return '';
+}
 const Indice = require('./indiceArchivio').creaIndice({
   lista: () => ArchivedTabs.list(),
   aggiorna: (id, patch) => ArchivedTabs.update(id, patch),
