@@ -939,6 +939,12 @@ function registerIpcHandlers() {
     return require('./services/registroCambi').con({ via: 'interfaccia', dove },
       () => win._filoTabs.restaConnesso({ tabId: id, sito: typeof sito === 'string' ? sito : null, on: !!on }));
   });
+  // #756.1 — «Dimentica questo sito adesso» dal menu della scheda. Solo dalla shell, che è dell'utente.
+  ipcMain.handle('tabs:dimentica-sito', async (event, { id } = {}) => {
+    const win = finestraDellaBarra(event.sender);
+    if (!win || !win._filoTabs) return { ok: false, error: 'forbidden' };
+    return win._filoTabs.dimenticaSito(id);
+  });
   // #754 — dal menu della scheda: rivedere i banner dei cookie su questo sito (show) o ridarli a Filo.
   // Solo dalla shell: scrive le impostazioni.
   ipcMain.handle('tabs:cookie-banners', async (event, { id, show } = {}) => {
