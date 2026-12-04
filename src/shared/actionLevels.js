@@ -1949,7 +1949,8 @@
     BLUETOOTH: accesaOSpenta,
     IMPOSTA_PREFERENZA: senza('costoModello', 'avviso', 'modello'),
     IMPOSTA_ESTETICA: fatta,
-    PULSANTE_PREFERENZE: senza('muto', 'spento'),
+    // Dove sta il file esportato, e che l'importazione aspetta ancora l'utente, li dice il modello (#1268).
+    PULSANTE_PREFERENZE: senza('muto', 'spento', 'percorso', 'sceltaFile'),
     COMANDO_FINESTRA: senza('already'),
     PANNELLO_APP: fatta,
     TIENI_APERTA: fatta,
