@@ -102,11 +102,14 @@ test('«cambia il modello del deck builder con haiku»: OK col modello di adesso
     { text: 'Fatto: i Mazzi usano claude.' },
   ]);
   await scrivi(chat, 'cambia il modello del deck builder con haiku, è lentissimo');
-  const { testo } = await conferma(chat);
+  const { testo, t0 } = await conferma(chat);
   expect(testo).toMatch(/Modello per «Mazzi \(/);
   expect(testo).toContain(`Adesso: ${prima}`);
-  await expect.poll(async () => mazzi.map((a) => (impostazioni(app).then((s) => s.models[a])))).toBeTruthy();
   await expect.poll(async () => { const s = await impostazioni(app); return mazzi.map((a) => s.models[a]); }, { timeout: 8_000 }).toEqual(mazzi.map(() => 'claude'));
+  // L'attesa si misura: dal sì al cambio salvato.
+  const attesa = Date.now() - t0;
+  console.log(`[misura] dal sì al modello cambiato: ${attesa} ms`);
+  expect(attesa).toBeLessThan(3000);
   // La chat ha letto il modello di adesso e i modelli usabili; dopo il sì le dice chi serve quello nuovo.
   const tutto = await visto(app);
   expect(tutto).toMatch(/modello per «Mazzi — ricerca carte in chat»: /);
