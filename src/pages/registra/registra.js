@@ -184,9 +184,12 @@
   }
   function aggiornaAvviso() {
     const a = $('avviso');
-    a.textContent = stato.avviso || '';
-    a.hidden = !stato.avviso;
-    $('pillola').classList.toggle('in-avviso', !!stato.avviso);
+    const mancanti = Date.now() < mancantiFino ? Object.values(stato.mancanti || {}).map((m) => m.frase) : [];
+    const testo = [stato.avviso, ...mancanti].filter(Boolean).join(' ');
+    a.textContent = testo;
+    a.hidden = !testo;
+    $('pillola').classList.toggle('in-avviso', !!testo);
+    $('pillola').classList.toggle('in-errore', !!stato.avviso);
     misura();
   }
 
