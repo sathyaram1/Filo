@@ -57,6 +57,8 @@ test('scheda chiusa mentre carica ancora (un\'immagine lenta): in archivio ha il
         await new Promise((ok) => { t.view.webContents.once('dom-ready', () => { tm.closeTab(t.id, { via: 'prova' }); ok(); }); });
       }, u);
     }
+    await new Promise((r) => setTimeout(r, 5000));
+    console.log('[giro3 focaccia]', JSON.stringify((await voci(app)).filter((v) => /Focaccia/.test(v.title))));
     await expect.poll(async () => (await voci(app)).filter((v) => /^Focaccia \d$/.test(v.title) && v.snippet.includes('lievito')).length,
       { timeout: 15_000 }).toBe(5);
   } finally { srv.chiudi(); }
