@@ -139,7 +139,7 @@ test('«metti qualcosa di più veloce sul correttore» senza nome: Filo legge i 
   await expect.poll(() => visto(app), { timeout: 10_000 }).toMatch(/Modelli che si possono usare adesso/);
   const tutto = await visto(app);
   expect(tutto).toMatch(/Modello attuale di «Correttore: /);
-  expect(tutto).toMatch(/- deepseek-flash: .*servito da: host indipendenti.*0\.09 \$ in ingresso/);
+  expect(tutto).toMatch(/- deepseek-flash: .*servito da: host indipendenti ammessi da Filo.*0\.09 \$ in ingresso/);
   await conferma(chat);
   await expect.poll(async () => { const s = await impostazioni(app); return [s.models[A.SPELLCHECK_SEMANTIC], s.models[A.SPELLCHECK_CONTEXT]]; }, { timeout: 8_000 })
     .toEqual(['deepseek-flash', 'deepseek-flash']);
