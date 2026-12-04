@@ -243,13 +243,14 @@ test('Alt+S in incognito su una pagina ancora in caricamento la salva nella sess
 const MONDO_CONTENT_SCRIPT = 999;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
-async function finestrellaInIncognito(app, shell, openTab, testServer) {
-  const foto = testServer.asset(PNG, 'image/png');
-  const login = `${testServer.html(`<h1>accedi</h1><img id="foto" src="${foto}">`)}?client_id=filo1806&redirect_uri=http%3A%2F%2Fsito.example%2Fcb`;
-  await testServer.openReady(openTab, '<!doctype html><title>Finestra normale</title><h1>Finestra normale</h1>');
-  const sito = testServer.html(`<!doctype html><title>Sito in incognito</title>
+// Il sito con «Accedi con…» e la sua finestrella, riconoscibile da `marca`; `dallaFinestrella(msg)` parla come il suo
+// codice di Filo.
+function sitoConAccesso(testServer, marca, foto = '') {
+  const login = `${testServer.html(`<h1>accedi</h1>${foto ? `<img id="foto" src="${foto}">` : ''}`)}?client_id=${marca}&redirect_uri=http%3A%2F%2Fsito.example%2Fcb`;
+  return testServer.html(`<!doctype html><title>Sito ${marca}</title>
     <button id="accedi" onclick='window.open(${JSON.stringify(login)}, "_blank", "width=480,height=600")'>Accedi con…</button>`);
-  await apriIncognitoCon(app, shell, sito);
+}
+async function apriFinestrella(app, sito, marca) {
   let pagina = null;
   await expect.poll(async () => {
     pagina = app.windows().find((w) => { try { return w.url() === sito; } catch (_) { return false; } });
@@ -257,18 +258,27 @@ async function finestrellaInIncognito(app, shell, openTab, testServer) {
   }, { timeout: 10000 }).toBe(true);
   // Col blocco dei popup la finestrella la apre solo il clic (#737.1).
   await pagina.click('#accedi');
-  await expect.poll(() => app.evaluate(async ({ BrowserWindow }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => !x._filoTabs && String(x.webContents.getURL()).includes('client_id=filo1806'));
+  await expect.poll(() => app.evaluate(async ({ BrowserWindow }, m) => {
+    const w = BrowserWindow.getAllWindows().find((x) => !x._filoTabs && String(x.webContents.getURL()).includes(`client_id=${m}`));
     if (!w) return 'nessuna finestrella';
     try { return await w.webContents.executeJavaScript('document.documentElement.dataset.filoContentReady || "non pronta"'); } catch (_) { return 'non pronta'; }
-  }), { timeout: 10000 }).toBe('1');
-  const dallaFinestrella = (msg) => app.evaluate(async ({ webContents }, { m, mondo }) => {
-    const wc = webContents.getAllWebContents().find((w) => !w.isDestroyed() && String(w.getURL()).includes('client_id=filo1806'));
+  }, marca), { timeout: 10000 }).toBe('1');
+  return (msg) => app.evaluate(async ({ webContents }, { m, mondo, marca: k }) => {
+    const wc = webContents.getAllWebContents().find((w) => !w.isDestroyed() && String(w.getURL()).includes(`client_id=${k}`));
     return wc.executeJavaScriptInIsolatedWorld(mondo, [{ code: `chrome.runtime.sendMessage(${JSON.stringify(m)})` }]);
-  }, { m: msg, mondo: MONDO_CONTENT_SCRIPT });
+  }, { m: msg, mondo: MONDO_CONTENT_SCRIPT, marca });
+}
+
+async function finestrellaInIncognito(app, shell, openTab, testServer) {
+  const foto = testServer.asset(PNG, 'image/png');
+  const normale = sitoConAccesso(testServer, 'filo1806n');
+  await openTab(normale);
+  const sito = sitoConAccesso(testServer, 'filo1806', foto);
+  await apriIncognitoCon(app, shell, sito);
+  const dallaFinestrella = await apriFinestrella(app, sito, 'filo1806');
   let incShell = null;
   await expect.poll(() => { incShell = app.windows().find((p) => { try { return p.url().includes('incognito=1'); } catch (_) { return false; } }); return !!incShell; }).toBe(true);
-  return { foto, dallaFinestrella, incShell };
+  return { foto, dallaFinestrella, incShell, dallaNormale: () => apriFinestrella(app, normale, 'filo1806n') };
 }
 
 test('«Salva immagine» da una finestrella di accesso in incognito va fra gli scaricamenti dell\'incognito, non della normale', async ({ app, shell, openTab, testServer }) => {
