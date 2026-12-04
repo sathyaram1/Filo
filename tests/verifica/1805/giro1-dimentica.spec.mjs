@@ -85,6 +85,8 @@ test('Privacy massima: dimenticato da una scheda, il sito riparte senza cookie n
     const w1 = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).id);
     const a = await apriIn(app, w1, s.url('/p?set'));
     await stato(app, a);
+    await vaiA(app, a, s.url('/p?altra=1'));
+    expect(await stato(app, a)).toBe('C=sess=abc|LS=v');
     const b = await apriIn(app, w1, s.url('/p'));
     expect(await stato(app, b)).toBe('C=sess=abc|LS=v');
     await tastoDestro(shell, `.tab[data-id="${b}"]`);
