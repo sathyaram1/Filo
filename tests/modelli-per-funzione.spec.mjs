@@ -176,9 +176,10 @@ test('a parole: «usa Kimi per la chat» chiede l’OK dicendo che costa di più
   expect((await impostazioni(app)).modelliScelti.filo_chat || '', 'prima dell’OK non è cambiato niente').toBe('');
   await scrollConfirmToEnd(chat);
   await clickConfirm(chat, 'ok');
-  await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat, { timeout: 8_000 }).toBe('kimi');
+  // Come dalla riga della pagina: kimi al posto del primo, il ripiego del predefinito dietro.
+  await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat, { timeout: 8_000 }).toBe('kimi, gemma');
   const m = await effettive(app);
-  expect(m.filo_chat).toBe('kimi');
+  expect(m.filo_chat).toBe('kimi, gemma');
   expect((await impostazioni(app)).useDefaultModels, 'i predefiniti restano accesi').toBe(true);
   expect(m.translate_selection).toBe('deepseek-flash, gemma-lite');
 
