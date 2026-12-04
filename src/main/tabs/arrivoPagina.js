@@ -11,9 +11,11 @@ const MAX_VOCI = 500;
 const senzaAncora = (url) => String(url || '').split('#')[0];
 
 // `dal`: null vuol dire arrivata con la scheda. `ignota`: ci si è tornati dalla cronologia senza saperne l'ora.
-function nuovo(url) {
+// Una scheda riaperta dopo un riavvio porta i due valori salvati.
+function nuovo(url, { dal = null, ignota = false } = {}) {
   const u = senzaAncora(url);
-  return { url: u, dal: null, ignota: false, voci: new Map(u ? [[u, null]] : []) };
+  const nota = !ignota;
+  return { url: u, dal: nota ? dal : null, ignota: !nota, voci: new Map(u ? [[u, nota ? dal : undefined]] : []) };
 }
 
 function ricorda(voci, u, dal) {
