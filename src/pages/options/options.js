@@ -526,7 +526,9 @@
   async function load() {
     fillStaticText();
 
-    const settings = await Storage.getSettings();
+    // Le app in pausa prima della griglia: una riga che compare e poi sparisce sarebbe un movimento inutile.
+    const [settings] = await Promise.all([Storage.getSettings(), leggiAppAperte()]);
+    ultimeScelte = { ...(settings.modelliScelti || {}) };
     window.SN_PAGE_THEME = settings.theme;
     window.SN_PAGE_BOOTSTRAP.applyTheme(settings.theme);
 
