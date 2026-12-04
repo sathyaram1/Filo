@@ -1154,6 +1154,11 @@
   // Lo stesso per gli altri campi semplici, che la chat cambia a parole (#949): le voci le dà la fonte unica.
   if (chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener((msg) => {
+      // La copia dei predefiniti era quella in memoria: arrivata la nuova dalla rete, la pagina la mostra (#1094).
+      if (msg && msg.type === MSG.DEFAULT_MODELS_CHANGED) { loadDefaultModels(); caricaStime(); }
+      if (msg && (msg.type === MSG.IN_PAUSA_CAMBIATO || msg.type === MSG.AUTH_CHANGED)) seguiAppAperte();
+    });
+    chrome.runtime.onMessage.addListener((msg) => {
       // Il saldo è cambiato (una chiamata, la quota del giorno): i messaggi che bastano si ricontano.
       if (msg && msg.type === MSG.CREDITS_CHANGED) { caricaStime(); return; }
       if (!msg || msg.type !== MSG.SETTINGS_UPDATED || !msg.settings) return;
