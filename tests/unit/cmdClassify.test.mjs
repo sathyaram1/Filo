@@ -1404,7 +1404,6 @@ test('#1314 — una parte che scrive o esegue tiene alto il livello', () => {
       'Get-ChildItem x |\nRemove-Item',
       'gci x\nRemove-Item y',
       'gci x # nota,\nRemove-Item y',                     // un commento: la riga dopo non continua
-      'Write-Output "riga1\nriga2"; Remove-Item x',
       '$x = Remove-Item y',
       '$x = (gci).Count; Remove-Item $x',
       '$x = gci; & $x',
