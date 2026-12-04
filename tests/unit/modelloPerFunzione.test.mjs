@@ -101,7 +101,7 @@ test('chiesto a Filo coi predefiniti: l’OK dice se il modello nuovo costa di p
     assert.match(r.costo, /^Costa di più di quello che usa adesso \(«flash»\)/);
     // Chiedere il predefinito la riporta a seguire l'owner, e lo dice.
     const torna = await verificaCambio({ action: A.FILO_CHAT, refs: ['deepseek'] }, { Defaults });
-    assert.equal(torna.catena, '');
+    assert.deepEqual(torna.catene, { [A.FILO_CHAT]: '' });
     assert.match(torna.costo, /torna a seguire/);
   });
   // Coi crediti di Filo un modello che la politica non paga non riceve l'OK: la chat smetterebbe di rispondere.
