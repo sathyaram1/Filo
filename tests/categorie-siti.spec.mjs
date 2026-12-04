@@ -124,10 +124,11 @@ test('#985: un popup verso un sito sconosciuto che il modello giudica bloccato n
   const viste = await seguiHost(app, 'accorcia.test');
   const t0 = Date.now();
   await app.windows().find((w) => w.url().includes('sito.test')).click('#b');
-  // Mentre il modello decide, la scheda mostra la copertura.
-  await expect.poll(() => app.windows().some((w) => /code=controllo/.test(w.url())), { timeout: 5000 }).toBe(true);
+  // Mentre il modello decide, la finestra (ancora vuota, tenuta dalla pagina) dice che Filo la controlla.
+  let copertura = null;
+  await expect.poll(async () => { copertura = await finestraCon(app, 'Filo controlla questa pagina'); return !!copertura; }, { timeout: 5000 }).toBe(true);
   mkdirSync(SHOTS, { recursive: true });
-  await app.windows().find((w) => /code=controllo/.test(w.url())).screenshot({ path: join(SHOTS, 'categorie-siti-copertura.png') }).catch(() => {});
+  await copertura.screenshot({ path: join(SHOTS, 'categorie-siti-copertura.png') }).catch(() => {});
   await expect.poll(() => app.windows().some((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('accorcia.test')), { timeout: 12_000 }).toBe(true);
   test.info().annotations.push({ type: 'attesa', description: `popup coperto e bloccato dopo ${Date.now() - t0} ms (modello finto 800 ms)` });
   await shell.waitForTimeout(500);
