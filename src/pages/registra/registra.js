@@ -167,9 +167,14 @@
   }
 
   // ── L'indicatore ──
+  // Le tracce che mancano si dicono per intero nei primi secondi; poi resta l'icona barrata.
+  const MANCANTI_MS = 8000;
+  let mancantiFino = 0;
   function mostraPillola() {
     icona($('ferma'), 'stop', 16);
-    tracce($('tracce-pillola'));
+    tracce($('tracce-pillola'), { corte: true });
+    mancantiFino = Date.now() + MANCANTI_MS;
+    setTimeout(aggiornaAvviso, MANCANTI_MS + 50);
     aggiornaAvviso();
     const tic = () => { $('tempo').textContent = R.durata(Date.now() - (stato.inizio || Date.now())); };
     tic();
