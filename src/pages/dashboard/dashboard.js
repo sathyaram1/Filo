@@ -1129,6 +1129,7 @@
     LEGGI_TRASPARENZA: 'Rileggo la pagina di trasparenza…',
     CAPACITA_DETTAGLIO: 'Verifico cosa so fare…',
     LEGGI_IMPOSTAZIONI: 'Leggo come sei impostato…',
+    LEGGI_MODELLI: 'Guardo i modelli che puoi usare…',
     LEGGI_MEMORIA: 'Rileggo la memoria…',
     TOGLI_PERMESSO_SITO: 'Tolgo un permesso…',
     ESEGUI_COMANDO: 'Eseguo un comando…',
