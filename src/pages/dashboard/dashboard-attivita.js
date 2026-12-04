@@ -2216,15 +2216,18 @@
     const senzaDomanda = () => proseguiQuandoLibero(chat, null, gruppo, a);
     // «Svuota l'archivio» (#1294): lo dice il modello con `tutto`, e il pannello propone tutte le schede senza cercare.
     const tutto = a.tutto === true;
+    // Quando sono state chiuse (#825.5): la finestra la legge il main, qui viaggia com'è arrivata.
+    const periodo = ['periodo', 'da', 'a'].some((k) => typeof a[k] === 'string' && a[k].trim())
+      ? { periodo: a.periodo, da: a.da, a: a.a } : null;
     const query = tutto ? '' : String(a.query || a.testo || '').trim();
     const panel = document.createElement('div');
     panel.className = 'dash-delete-panel';
     // La richiesta la scrive il modello: sta nel suo riquadro, sopra le parole di Filo, dove non
     // può chiudere le virgolette e continuare con la voce di Filo (#592.7).
-    if (query || tutto) {
+    if (query || tutto || periodo) {
       const chiesta = document.createElement('div');
       chiesta.className = 'dash-delete-query';
-      chiesta.textContent = tutto ? 'Tutto l’archivio' : query;
+      chiesta.textContent = tutto && !periodo ? 'Tutto l’archivio' : (query || descriviPeriodo(periodo));
       panel.appendChild(chiesta);
     }
     const note = document.createElement('div');
