@@ -3584,6 +3584,7 @@
     effectiveExcludedProviders,
     effectiveApiKeys,
     effectiveModels,
+    sceltePerse,
     applyOpenWeightsPolicy,
     openWeightsImpact,
     DEPRECATED_MODELS,
