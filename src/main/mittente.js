@@ -93,7 +93,7 @@ function senderInfo(event, dip = dipendenze()) {
     // aprono i tab nella finestra giusta e l'IPC instrada lo storage in RAM.
     win: win || null,
     finestrella,
-    isIncognito: incognitoDi(wc, finestrella || win, dip) || incognitoDi(wc, win, dip),
+    isIncognito: incognitoDi(wc, win, dip) || !!(finestrella && finestrella._filoIncognito),
     wc,
     // #405 — il frame ESATTO: con i content script attivi anche nei riquadri
     // incorporati, "la scheda" non basta a sapere a chi rispondere.
