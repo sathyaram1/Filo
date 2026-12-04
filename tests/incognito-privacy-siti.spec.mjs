@@ -110,7 +110,7 @@ test('Privacy massima: l\'incognito non ritrova i cookie della finestra normale,
   test.setTimeout(120_000);
   await modalita(app, shell, 'privacy');
   const normale = await finestraNormale(app);
-  expect(await visita(app, normale, A('?set'))).toBe('T=-|C=c=1');
+  expect(await visita(app, normale, A('?set'))).toBe('T=a=1|C=c=1');
   expect(await visita(app, normale, A())).toBe('T=a=1|C=c=1');
 
   const inc = await apriIncognito(app, shell);
