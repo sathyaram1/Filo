@@ -339,7 +339,17 @@ function segnaGestoPerFinestra(wc, origini = []) {
 }
 
 function clicDiFilo(wc) {
-  if (wc) wc._filoClicDiFiloFino = Date.now() + CLIC_DI_FILO_MS;
+  if (!wc) return;
+  wc._filoClicDiFiloAlle = Date.now();
+  wc._filoClicDiFiloFino = wc._filoClicDiFiloAlle + CLIC_DI_FILO_MS;
+}
+
+// Il clic di Filo è input vero per Chromium, che ne fa un'attivazione per il riquadro e i suoi antenati per tutta la sua
+// durata (GESTO_MS): finché dopo non arriva un gesto dell'utente, i poteri riservati al gesto non passano (#1278).
+function attivazioneDiFilo(wc) {
+  const t = (wc && wc._filoClicDiFiloAlle) || 0;
+  if (!t || Date.now() - t >= GESTO_MS) return false;
+  return Math.max(wc._filoGestoVeroAlle || 0, wc._filoGestoFinestraAlle || 0) <= t;
 }
 
 function clicDiFiloInCorso(wc) {
