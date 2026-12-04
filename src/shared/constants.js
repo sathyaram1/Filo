@@ -3391,6 +3391,7 @@
     return parseFloat(s);
   }
   const PAROLE_DI_ALTERNATIVA = new Set(['o', 'oppure', 'a', 'fino', 'tra', 'fra', 'or', 'to']);
+  const PAROLE_DI_SCELTA = new Set(['o', 'oppure', 'or']);
   const PAROLE_LEGANTI = new Set(['e', 'and', 'd', 'di', 'per', 'ogni', 'circa', 'dopo']);
   function durataDaTesto(raw, unita = 's', opts = {}) {
     const verso = MS_DI[unita] || 1000;
