@@ -3083,6 +3083,93 @@ class TabManager {
     this.navigaCronologia(verso, tab.id);
   }
 
+  // ─── Ctrl+Tab (#590.14; per uso recente, #2376) ──────────────────────────
+  impostaCtrlTab(v) {
+    this._ctrlTab = globalThis.SN_CONST.ctrlTab(v);
+    if (this._ctrlTab.modo !== 'recenti') this._fineGiro({ annulla: true });
+  }
+
+  _modoCtrlTab() {
+    return (this._ctrlTab || globalThis.SN_CONST.ctrlTab(null));
+  }
+
+  // Da ogni vista che ha la tastiera (pagina, fila delle schede, barra laterale, riquadri). true = il tasto è preso.
+  _tastoCtrlTab(input, tab) {
+    const g = this._giroRecenti;
+    if (g.aperto) {
+      // Ctrl lasciato porta alla scelta; un tasto senza Ctrl vuol dire che il rilascio s'è perso. Esc annulla.
+      if (input.type === 'keyUp' && input.key === 'Control') { this._fineGiro(); return false; }
+      if (input.type === 'keyDown' && input.key === 'Escape') { this._fineGiro({ annulla: true }); return true; }
+      if (input.type === 'keyDown' && !input.control) this._fineGiro();
+    }
+    if (input.type !== 'keyDown') return false;
+    const T = globalThis.SN_TASTI;
+    const qui = this.tabs.indexOf(tab);
+    const inBarra = T.indiceSchedaInBarra(input, qui, this.tabs.length);
+    const verso = T.versoCtrlTab(input);
+    // Un'azione di Filo che l'utente ci aveva messo prima resta sua.
+    if ((inBarra == null && !verso) || T.azioneFiloDaTasto(input)) return false;
+    const { modo } = this._modoCtrlTab();
+    // Spento, Ctrl+Tab resta alla pagina; Ctrl+PagSu e Ctrl+PagGiù seguono sempre la barra.
+    if (inBarra == null && modo === 'spento') return false;
+    const incognito = !!this.win._filoIncognito;
+    if (inBarra != null || modo === 'barra') {
+      const vicina = this.tabs[inBarra != null ? inBarra : T.indiceSchedaVicina(input, qui, this.tabs.length)];
+      if (vicina && vicina !== tab) AzioniContate.azione('switch-tab-next-prev', () => this.activate(vicina.id), { incognito });
+      return true;
+    }
+    this._passoRecenti(verso);
+    return true;
+  }
+
+  // Un Tab con Ctrl giù: il primo apre il giro (l'elenco aspetta che Ctrl resti giù), i seguenti scorrono l'elenco.
+  _passoRecenti(verso) {
+    const g = this._giroRecenti;
+    const primo = !g.aperto;
+    const ids = primo ? SchedeRecenti.perUso(this.tabs, this.activeId).map((t) => t.id) : null;
+    if (g.passo(ids, verso) == null) return;
+    if (!primo) {
+      if (ElencoRecenti.aperto(this.win)) ElencoRecenti.scegli(this.win, g.indice);
+      else this._mostraElenco();
+      return;
+    }
+    ElencoRecenti.prepara(this.win);
+    clearTimeout(this._timerElenco);
+    this._timerElenco = setTimeout(() => { if (g.aperto) this._mostraElenco(); }, this._modoCtrlTab().elencoMs);
+  }
+
+  _mostraElenco() {
+    clearTimeout(this._timerElenco);
+    const g = this._giroRecenti;
+    if (!g.aperto) return;
+    const voci = g.lista.map((id) => {
+      const t = this.tabs.find((x) => x.id === id) || {};
+      let indirizzo = '';
+      try { if (/^https?:/i.test(t.url || '')) indirizzo = new URL(t.url).hostname.replace(/^www\./i, ''); } catch (_) {}
+      return { titolo: t.title || t.url || '', indirizzo, icona: t.favicon || '' };
+    });
+    ElencoRecenti.mostra(this.win, voci, g.indice, { scegli: (i) => { g.punta(i); this._fineGiro(); } });
+  }
+
+  // Chiude il giro: porta davanti la scheda scelta, o con `annulla` resta dov'era.
+  _fineGiro({ annulla = false } = {}) {
+    clearTimeout(this._timerElenco);
+    const g = this._giroRecenti;
+    if (!g || !g.aperto) return;
+    const id = g.chiudi({ annulla });
+    ElencoRecenti.nascondi(this.win);
+    if (!id || id === this.activeId || !this.tabs.some((t) => t.id === id)) return;
+    AzioniContate.azione('switch-tab-next-prev', () => this.activate(id), { incognito: !!this.win._filoIncognito });
+  }
+
+  // Una scheda chiusa durante il giro esce dall'elenco.
+  _recentiSenza(id) {
+    const g = this._giroRecenti;
+    if (!g || !g.aperto) return;
+    g.togli(id);
+    if (!g.aperto) { clearTimeout(this._timerElenco); ElencoRecenti.nascondi(this.win); } else if (ElencoRecenti.aperto(this.win)) this._mostraElenco();
+  }
+
   // I tasti del browser (#404, #685) da qualunque vista della finestra abbia il fuoco: la scheda, e la barra
   // laterale aperta da tastiera (#871 giro 9). `tab` è la scheda su cui agire. true = preso.
   tastoDelBrowser(input, tab) {
