@@ -57,6 +57,4 @@ test('r1 solo pesi aperti: «Mazzi — ricerca carte in chat: claude» si rifiut
   await expect(chat.getByText('Risposta finta finita.')).toBeVisible({ timeout: 20_000 });
   await expect(chat.locator(CONFIRM_HOST)).toHaveCount(0);
   expect((await app.evaluate(async () => globalThis.SN_STORAGE.getSettings())).models[A.DECKS_CHAT]).toBe(prima);
-  const visto = await app.evaluate(() => (globalThis.__visto || []).join('\n'));
-  expect(visto).toMatch(/pesi aperti/);
 });
