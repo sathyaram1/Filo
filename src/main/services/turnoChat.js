@@ -1525,19 +1525,9 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // I segreti letti da fuori che la risposta ripete, con la loro fonte: restano con la frase (#810).
   let lettiRisposta = [];
   try { lettiRisposta = globalThis.SN_URL_EXFIL.lettiNelTesto(textReply, SegretiLetti.tutti()); } catch (_) {}
-  // I collegamenti della risposta che il modello non avrebbe potuto aprire senza un OK lo chiedono anche al clic (#868.6).
-  let linkDaConfermare = [];
-  // Senza giudizio i collegamenti della frase restano senza verdetto anche riaperta: al clic chiedono l'OK (#1505).
-  let senzaVerdetto = false;
-  try {
-    linkDaConfermare = await linkCheChiedonoOk(textReply, {
-      sender, contesto: azioniViste, provenienza, fontiLette, parole: paroleUtente, domanda: domandaDiAdesso, richiesta,
-      indirizzi: [...renderedActions.flatMap((a) => (a ? [a.url, a.percorso, a.path, a.link, a.href] : [])), ...fonti.map((f) => f.url)],
-    });
-  } catch (e) {
-    senzaVerdetto = true;
-    console.warn('[Filo] collegamenti della risposta non controllati', e?.message || e);
-  }
+  const verdetti = await giudicaCollegamenti(textReply, fonti);
+  const linkDaConfermare = verdetti.linkDaConfermare || [];
+  const senzaVerdetto = !!verdetti.senzaVerdetto;
   // #525 — la risposta di Filo raggiunge l'archivio insieme al messaggio che
   // l'ha provocata. `onbActive` marca la chat dell'intervista di benvenuto:
   // quella è SEMPRE una conversazione, qualunque cosa dica il classificatore.
