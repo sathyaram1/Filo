@@ -624,6 +624,8 @@ module.exports = {
   isBlockedUrl,
   isWhitelistedHost,
   shouldBlock,
+  paginaInEccezione,
+  avvisaLePagine,
   chiudiInPagina,
   ricordaRichiesta,
   RIQUADRO_FERMATO,
