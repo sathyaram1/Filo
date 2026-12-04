@@ -11,7 +11,7 @@ const NOME = 'visite-in-attesa.json';
 
 function cartella() {
   const root = process.env.FILO_USER_DATA || require('electron').app.getPath('userData');
-  return path.join(root, 'il-filo');
+  return path.join(root, 'filo');
 }
 const file = () => path.join(cartella(), NOME);
 
