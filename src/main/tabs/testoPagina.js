@@ -75,7 +75,27 @@ function leggi(wc, limite = TETTO) {
   }
 }
 
-const api = { TETTO, estraiTestoVisibile, codice, leggi };
+// La lettura di questo caricamento della scheda: una sola, che blocco geografico, archivio e chiusura si dividono
+// (tab._letturaTesto, azzerata a ogni caricamento). `nuova` per il campione ritardato del blocco geografico.
+function delCaricamento(tab, { nuova = false } = {}) {
+  const wc = tab && tab.view && tab.view.webContents;
+  let url = '';
+  try { if (!wc || wc.isDestroyed()) return Promise.resolve(null); url = wc.getURL() || ''; } catch (_) { return Promise.resolve(null); }
+  if (!/^https?:\/\//i.test(url)) return Promise.resolve(null);
+  const gia = tab._letturaTesto;
+  if (!nuova && gia && gia.wc === wc && gia.url === url) return gia.p;
+  const p = api.leggi(wc).then((r) => {
+    let ora = '';
+    try { ora = wc.isDestroyed() ? '' : wc.getURL(); } catch (_) {}
+    if (!r || ora !== url) return null;
+    if (r.testo && !tab.isInternal && tab.view && tab.view.webContents === wc) tab.contentExtract = r.testo;
+    return r;
+  });
+  tab._letturaTesto = { wc, url, p };
+  return p;
+}
+
+const api = { TETTO, estraiTestoVisibile, codice, leggi, delCaricamento };
 module.exports = api;
 // Su globalThis anche per le prove, che contano le letture avvolgendo `leggi`.
 try { globalThis.SN_TESTO_PAGINA = api; } catch (_) {}
