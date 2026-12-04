@@ -218,7 +218,7 @@
       nomi: ['mazzi', 'mazzo', 'deck builder', 'deckbuilder', 'deck', 'decks', 'costruttore di mazzi', 'magic', 'mtg', 'deck builder mtg'],
     },
     { nome: 'Correttore', ids: ['spellcheck-semantic', 'spellcheck-context'], nomi: ['correttore', 'correttore ortografico', 'correzione', 'spellcheck', 'spell check', 'spell checker', 'spelling', 'proofreader'] },
-    { nome: 'Dettatura dal microfono', ids: ['transcribe-audio'], nomi: ['dettatura', 'dettare', 'detta', 'microfono', 'trascrizione audio', 'dictation', 'speech to text', 'voice typing'] },
+    { nome: 'Dettatura dal microfono', ids: ['transcribe-audio'], nomi: ['dettatura', 'dettare', 'microfono', 'trascrizione audio', 'dictation', 'speech to text', 'voice typing'] },
     { nome: 'Lettura ad alta voce', ids: ['tts'], nomi: ['lettura ad alta voce', 'leggi ad alta voce', 'voce', 'sintesi vocale', 'read aloud', 'text to speech', 'tts', 'voice'] },
   ];
   const ARTICOLO = /^(?:(?:il|lo|la|i|gli|le|l|del|dello|della|dei|degli|delle|dell|per|per il|per la|per i|per le|the|of|for)\s+)+/;
