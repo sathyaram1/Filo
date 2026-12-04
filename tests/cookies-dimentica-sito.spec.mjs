@@ -103,7 +103,6 @@ test('la voce non c\'è in Automatico né per un sito dove l\'accesso resta', as
   expect(voci.map((x) => x.testo)).not.toContain('Dimentica questo sito adesso');
   await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { cookies: { mode: 'privacy', trustedSites: ['127.0.0.1'] } } } }));
   await expect.poll(() => partizione(app, id), { timeout: 10_000 }).toMatch(/^persist:/);
-  await app.evaluate(({ BrowserWindow }) => { for (const w of BrowserWindow.getAllWindows()) if (w.isVisible() && w.webContents.getURL().startsWith('data:text/html')) w.hide(); });
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   const fidato = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica'));
   expect(fidato.map((x) => x.testo)).not.toContain('Dimentica questo sito adesso');
