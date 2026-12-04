@@ -206,6 +206,8 @@
     const urlVia = new Set();
     const icone = [];
     for (const id of via) { const t = d.prendi(id); if (t && t.url) urlVia.add(t.url); if (t) icone.push(t.favicon); }
+    // Ogni strada che toglie schede passa di qui: le copie dei loro siti escono dalla cache con loro (#825.1).
+    senzaCache([...urlVia]);
     for (const t of d.tutti()) if (!via.has(t.id) && urlVia.has(t.url)) urlVia.delete(t.url);
     uscita([...via]);
     const tolte = d.togli([...via], (t) => {
