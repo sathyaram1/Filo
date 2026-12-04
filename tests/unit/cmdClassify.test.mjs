@@ -1484,9 +1484,10 @@ test('#1314 — i cicli annidati hanno un tetto di misure: la riga chiede invece
   const valori = Array.from({ length: 16 }, (_, i) => `"d${i}"`).join(',');
   let comando = 'Get-ChildItem $d0';
   for (let i = 0; i < 6; i++) comando = `foreach ($d${i} in ${valori}) { ${comando} }`;
-  const t0 = Date.now();
   assert.equal(C.classify(comando, PS_WIN), 3);
-  assert.ok(Date.now() - t0 < 2000, `${Date.now() - t0} ms`);
+  // Col tetto circa 4 unità; senza, sedici milioni di corpi da misurare.
+  const c = costoInUnita(() => C.classify(comando, PS_WIN), { tetto: 60 });
+  assert.ok(c.entro, c.come);
 });
 
 test('git push — al remoto configurato si rimedia (2); a un indirizzo scritto nel comando no (3) (#530)', () => {
