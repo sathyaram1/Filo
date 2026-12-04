@@ -702,7 +702,7 @@ module.exports = function register(on, ctx) {
     if (!periodo) return { ok: false, error: 'periodo sconosciuto' };
     const { pagine: n, schede } = await globalThis.SN_IL_FILO.contaPeriodo(periodo);
     // La frase del conto è la stessa della conferma in chat.
-    return { ok: true, n, schede, quali: globalThis.SN_ACTION_LEVELS.contoCancellazione(n, schede) };
+    return { ok: true, n, schede, quali: globalThis.SN_RIGHE_ATTIVITA.contoCancellazione(n, schede) };
   }));
 
   on(MSG.FILO_PAGINE_CANCELLA, soloFilo(async (msg) => {
