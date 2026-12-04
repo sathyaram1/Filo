@@ -206,10 +206,45 @@ async function verificaCambio({ action, refs } = {}, { Defaults } = {}) {
     new Promise((res) => { const t = setTimeout(() => res(null), ATTESA_CHAT_MS); if (t.unref) t.unref(); }),
   ]);
   // Il listino in ritardo non è un costo zero: si dice, come la riga delle Opzioni, e lo scaricamento resta in volo.
-  if (!ctx) return { costo: LISTINO_IN_RITARDO };
+  if (!ctx) return { costo: [LISTINO_IN_RITARDO, dietro].filter(Boolean).join(' '), ...salva };
   const paragone = S.confronto(action, { ref: lista[0], registry }, adesso ? { ref: adesso, registry } : null, ctx);
   const conCifre = lista.length === 1 && / contro /.test(paragone);
-  return { costo: [paragone, fraseCosto(action, lista, registry, ctx, { soloAvvisi: conCifre })].filter(Boolean).join(' ') };
+  return { costo: [paragone, fraseCosto(action, lista, registry, ctx, { soloAvvisi: conCifre }), dietro].filter(Boolean).join(' '), ...salva };
+}
+
+// Perché un modello scelto per una funzione non partirebbe con le impostazioni di adesso, o '' (#1698): coi crediti di
+// Filo girano solo i modelli che la politica ammette, «solo pesi aperti» spegne i proprietari, e un modello servito
+// soltanto da fornitori esclusi non ha chi lo serva. Lo stesso giudizio della chiamata vera, detto prima dell'OK.
+const ATTESA_HOST_MS = 3000;
+async function nonParte(ref, registry) {
+  const S = globalThis.SN_STIMA_COSTO;
+  const C = globalThis.SN_CONST;
+  const voce = S.voceDi(ref, registry);
+  if (!voce || voce.provider !== 'openrouter') return '';
+  const reg = (registry || {})[String(ref).trim()];
+  const weights = reg && reg.weights;
+  let eff = {};
+  try { eff = await require('./impostazioniEffettive').getEffectiveSettings(); } catch (_) { eff = {}; }
+  if (C.openWeightsBlockKind && C.openWeightsBlockKind(eff.openWeightsOnly === true, { ...voce, weights })) {
+    return 'non parte con «solo modelli a pesi aperti» acceso: è un modello proprietario. Scegline uno a pesi aperti, o spegni quell\'interruttore nella pagina Modelli';
+  }
+  let fonte = '';
+  try { fonte = globalThis.SN_WALLET_MAIN ? await globalThis.SN_WALLET_MAIN.keySource() : ''; } catch (_) { fonte = ''; }
+  const coiCrediti = fonte === 'personal' || fonte === 'factory';
+  if (coiCrediti && !(await C.creditsAllowModelLetto(voce.model, weights))) {
+    return 'non parte coi crediti di Filo: Filo paga solo i modelli di Anthropic, quelli a pesi aperti e pochi altri. Per usarlo serve una tua chiave OpenRouter, nella pagina Crediti; altrimenti scegli un altro modello';
+  }
+  const Gate = globalThis.SN_MODEL_GATE;
+  if (!Gate || typeof Gate.hostVerdict !== 'function') return '';
+  const apiKey = (eff.apiKeys && eff.apiKeys.openrouter) || '';
+  const v = await Promise.race([
+    Gate.hostVerdict({ provider: 'openrouter', apiKey, model: voce.model, providerRouting: C.providerRoutingFor(eff, undefined, weights), filoPays: coiCrediti }).catch(() => null),
+    new Promise((res) => { const t = setTimeout(() => res(null), ATTESA_HOST_MS); if (t.unref) t.unref(); }),
+  ]);
+  if (v && v.ok === false && v.reason === 'excluded') {
+    return `non parte: lo servono solo fornitori che Filo esclude (${(v.excluded || []).join(', ')}). Scegli un altro modello`;
+  }
+  return '';
 }
 const LISTINO_IN_RITARDO = 'Il listino di OpenRouter non è arrivato in tempo: Filo non stima il costo senza. Lo trovi in Opzioni, accanto al modello.';
 
