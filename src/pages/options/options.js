@@ -367,7 +367,14 @@
     if (eraAcceso === true && !on) ensureProviderModels('openrouter');
   }
 
+  // Con «solo pesi aperti» l'interruttore della chiave propria non toglie niente (#962.2): la pagina lo dice, non lo nasconde.
+  function descriviChiavePropria() {
+    const on = $('openWeightsOnly').checked;
+    $('ownKeyAllProviders-desc').textContent = I18n.t(on ? 'options_own_key_all_providers_desc_open_weights' : 'options_own_key_all_providers_desc');
+  }
+
   function renderOpenWeightsImpact() {
+    descriviChiavePropria();
     const host = $('openWeightsImpact');
     if (!host) return;
     applyOpenWeightsTestGates();
