@@ -196,6 +196,8 @@ test('Sicurezza: una categoria si aggiunge, si spegne, si riaccende e si toglie;
   await page.click('#sec-cat-add');
   await expect(page.locator('#sec-cat-list li').nth(1)).toContainText('Nessun elenco la conosce: Filo la riconosce pagina per pagina', { timeout: 8000 });
   await expect(page.locator('#sec-cat-pagine-row')).toBeVisible();
+  // La stima accanto all'opzione la calcola il modello scelto, come la pagina Modelli: niente cifra scritta a mano.
+  await expect(page.locator('#sec-cat-pagine-stima')).toHaveText(/al mese.*risposta in circa 1 s/, { timeout: 15_000 });
   // Una doppia, o vuota, si rifiuta col perché.
   await page.fill('#sec-cat-input', 'Scommesse');
   await page.press('#sec-cat-input', 'Enter');
