@@ -782,12 +782,11 @@
       scrive: [`suoneriaDurata.${k}`], aiuto: `minuti ${primo}-${ultimo} (${aiuto})`, keys, costo: 1,
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase();
-        let n;
-        if (/\d/.test(s)) {
-          n = parseItalianNumber(s);
-          if (/\bor[ae]\b|\bh\b/.test(s)) n *= 60;
-        } else if (/\b(un'ora|un ora|unora)\b/.test(s)) n = 60;
-        else if (k === 'bipMinuti' && (/^(niente|nessuno|no|mai|zero|spento|spenti)$/.test(s) || parsePrefBool(s) === false)) n = 0;
+        let n = durataDetta(s, 'min');
+        if (n && n.rifiuto) return n;
+        if (n != null) {
+          // Una quantità decide sempre.
+        } else if (k === 'bipMinuti' && (/^(niente|nessuno|no|mai|zero|spento|spenti)$/.test(s) || parsePrefBool(s) === false)) n = 0;
         else if (/(predefinit|di serie|default|normale)/.test(s)) n = suoneriaTempi().durate(null)[k];
         else return null;
         if (!Number.isFinite(n)) return null;
