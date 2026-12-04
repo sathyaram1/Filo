@@ -275,6 +275,7 @@ function giudica(url, inizio) {
       return c ? { categoria: c.testo } : null;
     } catch (e) {
       ricorda(sito, { categoria: null, errore: true });
+      if (e && GUASTI_DI_CONFIGURAZIONE.has(e.code)) fermoFino = Date.now() + RIPROVA_CONFIGURAZIONE_MS;
       const motivo = e && e.code === 'TIMEOUT' ? 'il modello non ha risposto in tempo' : (frase(e) || 'il modello non ha risposto');
       avvisaUnaVolta(`pagina:${(e && e.code) || ''}`, `Il blocco per categorie non ha potuto controllare ${NomiSito.leggibile(host)}: ${motivo}. La pagina resta aperta; il prossimo sito lo riprova.`);
       return null;
