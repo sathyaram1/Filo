@@ -86,6 +86,10 @@ test('dalla barra: «solo schermo» lascia un file solo, col video e senza audio
       await pannelloFermo(barra);
       await expect(barra.locator('#nav .ico[data-id="registra"]')).toHaveAttribute('aria-label', /Ferma la registrazione/);
       await p.screenshot({ path: join(SHOTS, 'registra-indicatore.png') });
+      // Il fumetto del tasto sta dentro la finestra dell'indicatore.
+      await p.locator('#ferma').hover();
+      await p.waitForTimeout(900);
+      await p.screenshot({ path: join(SHOTS, 'registra-indicatore-fumetto.png') });
       await barra.locator('#nav .ico[data-id="registra"]').click();
     },
   });
