@@ -75,12 +75,12 @@
 
   // L'elenco senza le voci dei siti `siti` (togliere dalla chat è per sito).
   function senzaSiti(voci, siti) {
-    const S = stessoSito();
+    const N = nomiSito();
     const via = (Array.isArray(siti) ? siti : []).filter(Boolean);
     return (Array.isArray(voci) ? voci : []).filter((x) => {
       const r = leggi(x);
       if (!r) return false;
-      return !via.some((s) => r.sito === s || (S && S.voceSalvata(`https://${r.sito}/`, [s])));
+      return !via.some((s) => r.sito === s || (N && (N.copre(s, r.sito) || N.copre(r.sito, s))));
     });
   }
 
