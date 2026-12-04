@@ -26,15 +26,18 @@ export const HOSTS = [
 export const test = filoTest.extend({
   rete: async ({}, use) => {
     const pagine = new Map();
+    const colpi = new Map();
     const server = createServer((req, res) => {
       const host = String(req.headers.host || '').split(':')[0];
       const path = req.url.split('?')[0];
-      const r = pagine.get(`${host}${path}`);
+      const k = `${host}${path}`;
+      colpi.set(k, (colpi.get(k) || 0) + 1);
+      const r = pagine.get(k);
       if (!r) { res.writeHead(404); res.end('no'); return; }
       if (r.to) { res.writeHead(302, { Location: r.to }); res.end(); return; }
       setTimeout(() => {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(r.html);
+        res.end(typeof r.html === 'function' ? r.html(colpi.get(k)) : r.html);
       }, r.ritardoMs || 0);
     });
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
