@@ -264,6 +264,7 @@ app.whenReady().then(async () => {
     // Blocco apertura siti in blacklist (#170.3): legge la config dalle
     // impostazioni (riusa le liste dell'ad-blocker + la blacklist dell'utente).
     try { require('./services/siteBlock').configureFromSettings(s); } catch (_) {}
+    try { require('./services/eccezioniSiti').configureFromSettings(s); } catch (_) {}
     // Le scorciatoie scelte dall'utente (#842) valgono dal primo tasto premuto.
     try { require('./shortcuts').configura(s); } catch (_) {}
     require('./shortcuts').seguiPannelli().catch(() => {});
