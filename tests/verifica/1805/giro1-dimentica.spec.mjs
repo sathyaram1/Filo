@@ -128,6 +128,7 @@ test('Privacy massima in incognito: la voce c\'è e il sito riparte senza cookie
     const b = await apriIn(app, inc, s.url('/p'));
     expect(await stato(app, b)).toBe('C=sess=abc|LS=v');
     const shellInc = app.windows().find((w) => { try { return w.url().includes('incognito=1'); } catch (_) { return false; } });
+    await shellInc.waitForSelector(`.tab[data-id="${b}"]`, { timeout: 10_000 });
     await tastoDestro(shellInc, `.tab[data-id="${b}"]`);
     await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
     await scegli(app, 'Dimentica questo sito adesso');
