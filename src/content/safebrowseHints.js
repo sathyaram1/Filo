@@ -144,21 +144,31 @@ function pageHints(doc, opz) {
     } catch (_) {}
   }
   // Da una pagina https, un modulo con password o carta che invia a un indirizzo http: i dati viaggiano in chiaro. Gli
-  // attributi si leggono con getAttribute: `form.action` lo copre un campo che si chiama «action».
+  // attributi si leggono con getAttribute: `form.action` lo copre un campo che si chiama «action». Se la pagina chiede
+  // l'upgrade delle richieste il browser lo manda cifrato (#1308); la stessa richiesta nell'intestazione, e le
+  // destinazioni HSTS, le vede il main dagli host in `insecureFormTo`.
   let insecureForm = false;
+  const insecureFormTo = [];
   let https = false;
   try { https = doc.location.protocol === 'https:'; } catch (_) {}
-  const http = (u) => { try { return new URL(u, doc.baseURI).protocol === 'http:'; } catch (_) { return false; } };
-  const invii = https && delicati.length ? tutti('[formaction]') : [];
-  for (const el of https ? delicati : []) {
+  let upgrade = false;
+  try {
+    upgrade = [...doc.querySelectorAll('meta[http-equiv]')].some((m) => /^content-security-policy$/i.test(m.getAttribute('http-equiv') || '')
+      && String(m.getAttribute('content') || '').split(/[;,]/).some((d) => d.trim().split(/\s+/)[0].toLowerCase() === 'upgrade-insecure-requests'));
+  } catch (_) {}
+  const hostHttp = (u) => { try { const x = new URL(u, doc.baseURI); return x.protocol === 'http:' ? x.hostname : ''; } catch (_) { return ''; } };
+  const invii = https && !upgrade && delicati.length ? tutti('[formaction]') : [];
+  for (const el of https && !upgrade ? delicati : []) {
     const f = el && el.form;
     if (!f) continue;
-    if (http(f.getAttribute('action') || '') || invii.some((b) => b.form === f && http(b.getAttribute('formaction') || ''))) {
+    const verso = [f.getAttribute('action') || '', ...invii.filter((b) => b.form === f).map((b) => b.getAttribute('formaction') || '')]
+      .map(hostHttp).filter(Boolean);
+    for (const h of verso) {
       insecureForm = true;
-      break;
+      if (!insecureFormTo.includes(h) && insecureFormTo.length < 20) insecureFormTo.push(h);
     }
   }
-  return { hasPassword, hasPayment, shownPassword, shownPayment, insecureForm };
+  return { hasPassword, hasPayment, shownPassword, shownPayment, insecureForm, insecureFormTo };
 }
 
 // Le etichette della password fuori dall'alfabeto latino sono quelle dei campi segreti: una lingua nuova va solo lì.
