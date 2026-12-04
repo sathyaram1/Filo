@@ -100,20 +100,26 @@ test('tenendo Ctrl, due Tab portano a B e l\'elenco delle recenti è visibile; C
   await tasti(app, 'tab', tab());
   await expect.poll(async () => (await elenco(app)).righe.find((r) => r.scelta)?.titolo).toBe('B');
 
-  // La foto dell'elenco, chiaro e scuro (nei test la finestra è trasparente: si cattura il suo contenuto).
-  mkdirSync('tests/.shots', { recursive: true });
-  for (const tema of ['light', 'dark']) {
-    const png = await app.evaluate(async ({ BrowserWindow }, { tema, url }) => {
-      const w = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.webContents.getURL() === url);
-      await w.webContents.executeJavaScript(`document.documentElement.classList.toggle('scuro', ${tema === 'dark'}); new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`);
-      return (await w.webContents.capturePage()).toPNG().toString('base64');
-    }, { tema, url: URL_ELENCO });
-    writeFileSync(`tests/.shots/ctrl-tab-elenco-${tema}.png`, Buffer.from(png, 'base64'));
-  }
-
   await tasti(app, 'tab', [ctrlSu]);
   await expect.poll(() => attiva(app)).toBe(b);
   await expect.poll(async () => (await elenco(app)).visibile).toBe(false);
+
+  // La foto dell'elenco, chiaro e scuro: il tema si prende alla comparsa (nei test la finestra è trasparente, si
+  // cattura il suo contenuto). Esc chiude senza cambiare scheda.
+  mkdirSync('tests/.shots', { recursive: true });
+  for (const tema of ['light', 'dark']) {
+    await app.evaluate(({ nativeTheme }, tema) => { nativeTheme.themeSource = tema; }, tema);
+    await tasti(app, 'tab', [ctrlGiu, ...tab(), ...tab()]);
+    await expect.poll(async () => (await elenco(app)).visibile, { timeout: 5000 }).toBe(true);
+    const png = await app.evaluate(async ({ BrowserWindow }, url) => {
+      const w = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.webContents.getURL() === url);
+      return (await w.webContents.capturePage()).toPNG().toString('base64');
+    }, URL_ELENCO);
+    writeFileSync(`tests/.shots/ctrl-tab-elenco-${tema}.png`, Buffer.from(png, 'base64'));
+    await tasti(app, 'shell', [{ type: 'keyDown', keyCode: 'Escape', modifiers: CTRL }, ctrlSu]);
+    await expect.poll(async () => (await elenco(app)).visibile).toBe(false);
+  }
+  expect(await attiva(app)).toBe(b);
 });
 
 test('Esc con Ctrl giù chiude l\'elenco e resta sulla scheda di partenza; un clic su una riga porta lì', async ({ app, openTab, testServer }) => {
