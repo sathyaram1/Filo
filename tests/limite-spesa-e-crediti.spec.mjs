@@ -106,8 +106,9 @@ test('il limite di spesa: la riga sotto il campo dice che vale per la tua chiave
   await campo.blur();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).monthlyLimitEur), { timeout: 8_000 }).toBe(7);
 
-  // Cambiato a parole (o da un'altra pagina): la riga segue il valore.
-  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ monthlyLimitEur: 0 }); });
+  // Cambiato da un'altra pagina (o a parole): la riga segue il valore.
+  const altra = await openTab('filo://credits/credits.html');
+  await altra.evaluate(() => chrome.runtime.sendMessage({ type: 'update_settings', settings: { monthlyLimitEur: 0 } }));
   await expect(campo).toHaveValue('0', { timeout: 8_000 });
   await expect(riga).toHaveText(/^Nessun limite/);
 });
