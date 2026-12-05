@@ -3,7 +3,7 @@
 // Non tocca la riproduzione. Lo riceve src/content/actions.js (mediaDelLettore); prova in tests/trascrivi-audio.spec.mjs.
 'use strict';
 
-const { SORGENTE: SEMBRA_NATIVA } = require('./sembraNativa.js');
+const { SORGENTE: SEMBRA_NATIVA, firmato } = require('./sembraNativa.js');
 
 function sorgenteSonda(nome) {
   const n = JSON.stringify(String(nome));
