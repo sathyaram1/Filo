@@ -407,6 +407,7 @@ function gestoSulloStrato(wc) {
 // ciò che Filo fa da lì (gli appunti, il suo menu), mai per le finestre e i permessi del sito sotto.
 function gestoNelloStrato(wc, input) {
   const type = (input && input.type) || '';
+  tastoDelMouse(wc, input);
   if (!wc || !GESTI.has(type) || !AVVII_DI_UN_GESTO.has(type)) return;
   gestoDiFilo(wc);
   if (tastoDelMenu(input)) segnaMenu(wc, wc.mainFrame);
