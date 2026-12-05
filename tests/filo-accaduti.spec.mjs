@@ -677,27 +677,30 @@ test('tolta la chat, dal filo se ne vanno la segnalazione proposta, il file aper
   try {
     const page = await homeDi(app);
     await modelloFinto(app, [
-      { text: 'Si è verificato un errore mentre salvavo il file, non è stato scritto niente.' },
       { text: 'Ecco il referto e la visita.', toolCalls: [
         { id: 'f1', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: referto }) },
         { id: 'e1', name: 'EVENTO_CALENDARIO', arguments: JSON.stringify({ data: '2026-12-10', ora: '10:00', titolo: 'Visita oncologica' }) },
       ] },
       { text: 'Fatto.' },
+      { text: 'Si è verificato un errore mentre salvavo il file, non è stato scritto niente.' },
     ]);
-    await scrivi(page, 'salva questo appunto: girasole viola', 'errore mentre salvavo');
-    await expect.poll(async () => (await azioni()).filter((e) => e.nome === 'INVIA_FEEDBACK').map((e) => typeof e.chat), { timeout: 10_000 })
-      .toEqual(['string']);
-    const proposta = (await azioni()).find((e) => e.nome === 'INVIA_FEEDBACK');
-    expect(JSON.stringify(proposta.parametri), 'la proposta porta le parole dell\'utente').toContain('girasole viola');
-    const chat = proposta.chat;
-
     await scrivi(page, 'trova il referto e segna la visita', 'Ecco il referto e la visita.');
     await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    await expect.poll(async () => (await azioni()).filter((e) => e.via === 'chat' && e.nome === 'APRI_FILE').length).toBe(1);
+    const { chat } = (await azioni()).find((e) => e.via === 'chat' && e.nome === 'APRI_FILE');
+    expect(typeof chat).toBe('string');
     await page.locator('.dash-bubble-filo .dash-file-btn').first().click();
     await page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Aggiungi al calendario' }).click();
     await expect.poll(() => app.evaluate(() => globalThis.__aperti.length), { timeout: 10_000 }).toBe(2);
     const daiBottoni = async () => (await azioni()).filter((e) => e.via === 'interfaccia').map((e) => [e.nome, e.chat]).sort();
     await expect.poll(daiBottoni).toEqual([['APRI_FILE', chat], ['EVENTO_CALENDARIO', chat]]);
+
+    // Una risposta che non è riuscita: Filo propone la segnalazione, con le parole dell'utente.
+    await scrivi(page, 'salva questo appunto: girasole viola', 'errore mentre salvavo');
+    await expect.poll(async () => (await azioni()).filter((e) => e.nome === 'INVIA_FEEDBACK').map((e) => e.chat), { timeout: 10_000 })
+      .toEqual([chat]);
+    const proposta = (await azioni()).find((e) => e.nome === 'INVIA_FEEDBACK');
+    expect(JSON.stringify(proposta.parametri), 'la proposta porta le parole dell\'utente').toContain('girasole viola');
 
     const tolta = await page.evaluate((id) => new Promise((r) => chrome.runtime.sendMessage({ type: 'filo_chat_delete', id }, r)), chat);
     expect(tolta.ok, JSON.stringify(tolta)).toBe(true);
