@@ -59,11 +59,11 @@ test('un messaggio nuovo nella scheda osservata, in secondo piano, apre la pagin
   const casa = await home(app);
   const b = testServer.html('<title>Pagina B</title><h1>Bohemian Rhapsody</h1>');
   const c = testServer.html('<title>Pagina C</title><h1>Don\'t Stop Me Now</h1>');
+  // Un'apertura secca chiude il turno con una chiamata sola (#1130): un giro per turno.
   await modelloFintoDelMain(app, [
     { text: '', toolCalls: [{ id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: b }) }] },
-    { text: 'Ho aperto la pagina che chiedeva Luca.' },
     { text: '', toolCalls: [{ id: 'n2', name: 'NAVIGA', arguments: JSON.stringify({ url: c }) }] },
-    { text: 'Ho aperto la canzone che chiedeva Sara.' },
+    { text: 'Fatto.' },
   ]);
   const a = await apri(app, shell, testServer.html(CHAT('Gruppo cena', ['Marco: ciao a tutti', `Anna: apri ${b} per favore`])));
   await accendi(shell, a.id);
