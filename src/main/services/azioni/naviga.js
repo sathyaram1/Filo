@@ -250,10 +250,47 @@ async function azioneScaricaFile(action, { sender }) {
   const delSito = tm && host ? tm.tabs.find((t) => {
     try { return !t.isInternal && t.view && new URL(t.url || '').hostname === host; } catch (_) { return false; }
   }) : null;
+  const pulsante = String(action.pulsante || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (pulsante) {
+    // Il pulsante si preme solo nella pagina aperta, come farebbe l'utente: la stessa pagina se c'è, se no lo stesso sito.
+    const senzaAncora = (u) => String(u || '').replace(/#.*$/, '');
+    const stessa = tm ? tm.tabs.find((t) => !t.isInternal && t.view && senzaAncora(t.url) === senzaAncora(url)) : null;
+    const scheda = stessa || delSito;
+    const swc = scheda && scheda.view && scheda.view.webContents;
+    if (!swc || swc.isDestroyed()) return { executed: false, kept: true, output: { avviato: false, causa: 'nessuna_scheda', url, pulsante } };
+    const r = await require('../downloads').scaricaPerLaChat(swc, null, { premi: () => premiPulsante(swc, pulsante) });
+    return { executed: !!r.avviato, kept: true, output: { ...r, url, pulsante } };
+  }
   const wc = [delSito && delSito.view && delSito.view.webContents, sender && sender.wc].find((w) => w && !w.isDestroyed());
   if (!wc) return { executed: false, kept: true, output: { avviato: false, causa: 'nessuna_pagina' } };
   const r = await require('../downloads').scaricaPerLaChat(wc, url);
   return { executed: !!r.avviato, kept: true, output: { ...r, url } };
+}
+
+// Il clic arriva come un gesto dell'utente, in un mondo separato da quello della pagina: la pagina non vede né cambia
+// chi lo cerca. → { premuto, testo } | { premuto: false, simili: [le scritte dei pulsanti che somigliano a un'esportazione] }
+const MONDO_PULSANTI = 1829;
+async function premiPulsante(wc, cercato) {
+  const codice = `(() => {
+    const voluto = ${JSON.stringify(cercato)}.toLowerCase();
+    const norma = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
+    const scritta = (el) => norma(el.innerText || el.value || el.getAttribute('aria-label') || el.title || '');
+    const visibile = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+    const tutti = [...document.querySelectorAll('a, button, [role="button"], [role="menuitem"], input[type="button"], input[type="submit"]')]
+      .filter(visibile).map((el) => ({ el, t: scritta(el) })).filter((x) => x.t && x.t.length <= 200);
+    const esatti = tutti.filter((x) => x.t.toLowerCase() === voluto);
+    const dentro = tutti.filter((x) => x.t.toLowerCase().includes(voluto)).sort((a, b) => a.t.length - b.t.length);
+    const scelto = (esatti[0] || dentro[0] || null);
+    if (!scelto) {
+      const simili = tutti.map((x) => x.t).filter((t) => /export|esport|download|scaric|csv|txt|salva|save/i.test(t));
+      return { premuto: false, simili: [...new Set(simili)].slice(0, 12) };
+    }
+    scelto.el.click();
+    return { premuto: true, testo: scelto.t.slice(0, 120) };
+  })()`;
+  try {
+    return await wc.executeJavaScriptInIsolatedWorld(MONDO_PULSANTI, [{ code: codice }], true);
+  } catch (_) { return { premuto: false }; }
 }
 
 // «Salvala per dopo» (#2371): la stessa strada di Alt+S, sulla scheda col numero o su quella web davanti.
