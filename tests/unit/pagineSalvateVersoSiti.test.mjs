@@ -54,9 +54,10 @@ function montaHandler() {
 // Cattura finta: piccola e già nel formato che la miniatura accetta.
 const catturaFinta = { isEmpty: () => false, getSize: () => ({ width: 8, height: 6 }), toJPEG: () => Buffer.from('MINIATURA-B') };
 const SITO_B = 'https://sito-b.example/pagina';
+const paginaB = { capturePage: async () => catturaFinta };
 const daSitoB = {
-  tab: { id: 7, url: SITO_B }, url: SITO_B,
-  win: { _filoTabs: { tabs: [{ id: 7, view: { webContents: { capturePage: async () => catturaFinta } } }] } },
+  tab: { id: 7, url: SITO_B }, url: SITO_B, wc: paginaB,
+  win: { _filoTabs: { tabs: [{ id: 7, view: { webContents: paginaB } }] } },
 };
 const DA_FILO = { tab: { id: 1, url: 'filo://newtab/' }, url: 'filo://newtab/' };
 // Tutto ciò che un sito potrebbe mandare per far parlare un handler della voce A.
