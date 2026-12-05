@@ -127,7 +127,7 @@ module.exports = function register(on, ctx) {
       return require('../fileDelComputer').apriDaUnClic(win, url);
     }
     if (/^filo:/i.test(url) && isFilo(origin)) contaPagina(url, msg.via, win);
-    win._filoTabs.openTab(url, daPagina ? { origine: { tipo: 'link', da: sender.url, gesto } } : {});
+    win._filoTabs.openTab(url, daPagina ? { origine: { tipo: 'link', da: sender.url, gesto }, mittente: sender.wc } : {});
     return { ok: true };
   });
 
