@@ -112,7 +112,7 @@ test('lo schermo intero, il selettore di Wayland e una pagina delicata in Filo c
   }
 });
 
-test('impostazione spenta: nessuna cattura, e nemmeno l\'elenco delle finestre', async () => {
+test('impostazione spenta: le altre app non si catturano e non si elencano; restano in vista solo le pagine di Filo', async () => {
   const sis = sistemaFinto();
   const S = Schermo.crea({ sistema: sis });
   for (const settings of [{}, { schermo: { guarda: false } }, null]) {
@@ -121,8 +121,91 @@ test('impostazione spenta: nessuna cattura, e nemmeno l\'elenco delle finestre',
     assert.equal(r.esito.output.spenta, true);
     assert.equal(r.esito.executed, false);
     assert.equal(action._finestra, undefined);
+    assert.deepEqual(r.esito.output.elenco.map((v) => v.nome), ['Filo: Ricette']);
+    // Senza nome: l'elenco ha solo Filo, e dice che il resto è fuori.
+    const senza = await S.prepara({ type: 'VEDI_SCHERMO' }, { settings, chiave: 't' });
+    assert.deepEqual(senza.esito.output.elenco.map((v) => v.nome), ['Filo: Ricette']);
+    assert.equal(senza.esito.output.soloFilo, true);
   }
-  assert.deepEqual(sis.conti, { fonti: 0, catture: 0, finestreFilo: 0, pannello: 0, domanda: 0 });
+  assert.equal(sis.conti.fonti, 0, 'i titoli delle finestre delle altre app non si leggono');
+  assert.equal(sis.conti.catture, 0);
+  for (const finestra of ['Entire screen', 'Errore di Word', 'Schermo intero']) {
+    const r = await S.prepara({ type: 'VEDI_SCHERMO', finestra }, { settings: {}, chiave: 't' });
+    assert.equal(r.esito.output.spenta, true, finestra);
+  }
+  assert.equal(sis.conti.fonti, 0);
+});
+
+// #2363 — l'assistente guarda la pagina di Filo che l'utente ha davanti (la home) anche con l'impostazione spenta.
+const homeDiFilo = (extra = {}) => ({
+  id: 'filo:7', tipo: 'finestra', filo: true, nome: 'Filo: Nuova scheda', url: 'filo://newtab/', attiva: true,
+  wc: { capturePage: async () => immagine() }, ...extra,
+});
+
+test('impostazione spenta: «Filo», «la home», «questa pagina» scelgono la pagina di Filo davanti, che parte senza OK', async () => {
+  for (const finestra of ['Filo', 'la home', 'Questa pagina', 'Filo: Nuova scheda', 'nuova scheda']) {
+    const sis = { ...sistemaFinto(), finestreFilo: () => [homeDiFilo()] };
+    const S = Schermo.crea({ sistema: sis });
+    const action = { type: 'VEDI_SCHERMO', finestra };
+    const r = await S.prepara(action, { settings: {}, chiave: 't' });
+    assert.equal(r.esito, undefined, finestra);
+    assert.equal(action._finestra.id, 'filo:7', finestra);
+    assert.equal(action._finestra.filo, true);
+    assert.equal(action._finestra.web, false);
+    ogniCaso((c) => assert.equal(decisione(action, c).risposta, 'si', `${finestra} ${JSON.stringify(c)}`));
+    assert.equal(sis.conti.fonti, 0);
+  }
+});
+
+test('con più finestre di Filo, il nome generico prende quella in primo piano; senza, chiede quale', async () => {
+  const due = (attiva) => [homeDiFilo({ attiva }), homeDiFilo({ id: 'filo:8', nome: 'Filo: Ricette', url: 'https://ricette.example/', attiva: false })];
+  const S = Schermo.crea({ sistema: { ...sistemaFinto(), finestreFilo: () => due(true) } });
+  for (const settings of [{}, ACCESA]) {
+    const action = { type: 'VEDI_SCHERMO', finestra: 'filo' };
+    await S.prepara(action, { settings, chiave: 't' });
+    assert.equal(action._finestra.id, 'filo:7', JSON.stringify(settings));
+  }
+  const S2 = Schermo.crea({ sistema: { ...sistemaFinto(), finestreFilo: () => due(false) } });
+  const r = await S2.prepara({ type: 'VEDI_SCHERMO', finestra: 'filo' }, { settings: {}, chiave: 't' });
+  assert.equal(r.esito.output.ambigue.length, 2);
+});
+
+test('impostazione spenta: una pagina delicata in Filo non parte nemmeno con l\'OK; accesa chiede come prima', async () => {
+  const banca = () => [homeDiFilo({ nome: 'Filo: La mia banca', url: 'https://banca.example/' })];
+  let catture = 0;
+  const sis = { ...sistemaFinto(), finestreFilo: () => banca().map((f) => ({ ...f, wc: { capturePage: async () => { catture += 1; return immagine(); } } })) };
+  const S = Schermo.crea({ sistema: sis });
+  const spenta = { type: 'VEDI_SCHERMO', finestra: 'banca' };
+  const r = await S.prepara(spenta, { settings: {}, chiave: 't' });
+  assert.equal(r.esito.output.spenta, true);
+  assert.equal(r.esito.output.delicata, 'banche');
+  assert.equal(spenta._finestra, undefined, 'senza finestra scelta la cattura non ha cosa prendere');
+  const g = await S.guarda(spenta, { chiave: 't', leggi: async () => 'non deve arrivare' });
+  assert.equal(g.executed, false);
+  assert.equal(catture, 0);
+  const accesa = { type: 'VEDI_SCHERMO', finestra: 'banca' };
+  await S.prepara(accesa, { settings: ACCESA, chiave: 't' });
+  assert.equal(accesa._finestra.delicata, 'banche');
+  assert.equal(decisione(accesa).risposta, 'chiede');
+});
+
+test('la riga d\'esito dice perché non ha guardato: fuori da Filo, o pagina delicata', () => {
+  require(join(shared, 'esitoAzione.js'));
+  const EA = globalThis.SN_ESITO_AZIONE;
+  const motivo = (o) => JSON.stringify(EA.motivo ? EA.motivo({ type: 'VEDI_SCHERMO', _output: o }) : EA.motivoGrezzo({ type: 'VEDI_SCHERMO', _output: o }));
+  assert.match(motivo({ spenta: true }), /fuori da Filo/);
+  assert.match(motivo({ spenta: true, finestra: 'Filo: La mia banca', delicata: 'banche' }), /La mia banca.*delicata/);
+});
+
+test('il modello che legge la foto descrive anche la disposizione, e lo strumento lo dice', () => {
+  const P = globalThis.SN_CONST.PROMPTS;
+  const m = P.leggiSchermo({ dataUrl: 'data:image/jpeg;base64,AA', finestra: 'Filo: Nuova scheda', domanda: 'com\'è fatta la home?' });
+  assert.match(m[0].content, /disposizione/);
+  assert.match(m[0].content, /a sinistra, al centro, a destra/);
+  const T = globalThis.SN_ACTION_TOOLS;
+  const computer = T.definitions().find((d) => d.function.name === 'computer');
+  assert.match(computer.function.description, /guarda[^\n]*disposizione e aspetto/);
+  assert.match(computer.function.description, /finestra «Filo»/);
 });
 
 test('il modello non si approva da sé: finestra e approvazione le scrive il main', async () => {
