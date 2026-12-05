@@ -510,7 +510,7 @@
   // I bottoni che aprono qualcosa coi loro argomenti: solo quello che il bottone della diretta avrebbe aperto.
   const AMMESSA = {
     NAVIGA: (a) => !!linkDi(a) || !!(righe() && righe().apribileComunque(a)),
-    APRI_FILE: (a) => percorsoDelDisco(a.percorso || a.path),
+    APRI_FILE: (a) => percorsoDelDisco(a.percorso || a.path, !!a._output && a._output.inElenco === true),
   };
   function ridisegnoDi(x) {
     const type = String((x && x.type) || '').toUpperCase();
