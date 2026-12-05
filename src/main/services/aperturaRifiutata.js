@@ -91,7 +91,7 @@ function segui(wc, { paginaWeb, gestoDa, suApertura }) {
       const segni = {
         radice: d.radice,
         navigazioni: d.navigazioni.filter((n) => dopo(n.t)),
-        riquadroNato: d.riquadri.some(dopo),
+        riquadri: d.riquadri.filter((r) => dopo(r.t)).map((r) => r.firma),
         collegamenti: d.collegamenti.filter((c) => dopo(c.t)).map((c) => c.url),
       };
       if (eApertura(rifiuto, segni)) suApertura(wc, rifiuto.url);
