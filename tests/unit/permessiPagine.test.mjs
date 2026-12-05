@@ -725,7 +725,8 @@ test('leggere la cartella o il file scelti nel selettore passa senza domanda: la
   assert.equal(ses.controllo(null, 'fileSystem', 'https://carica-foto.example/', {}), false);
 });
 
-test('scrivere nella cartella data da leggere si chiede col nome della cartella; il no resta per il sito, la lettura no', () => {
+// #1069.2 (decisione owner D-32): il sì e il no valgono per la cartella o il file nominati e per ciò che contengono.
+test('scrivere nella cartella data da leggere si chiede col nome della cartella; il no vale per quella cartella, la lettura passa', () => {
   const ses = sessioneFinta();
   const wc = wcFinto('https://carica-foto.example/album');
   wc.session = ses;
@@ -733,42 +734,65 @@ test('scrivere nella cartella data da leggere si chiede col nome della cartella;
   assert.deepEqual(esiti, [], 'nessuna scrittura prima della risposta');
   const domanda = ses.avvisi.find((a) => a.evento === 'chiedi').dati;
   assert.equal(domanda.tipo, 'file');
-  assert.deepEqual(domanda.parti, ['file']);
+  assert.deepEqual(domanda.parti, [`file:${encodeURIComponent('/home/anna/foto da caricare')}`]);
   assert.equal(domanda.host, 'carica-foto.example');
   assert.deepEqual(domanda.oggetto, { nome: 'foto da caricare', percorso: '/home/anna/foto da caricare', cartella: true });
   Permessi.rispondi(domanda.id, false);
   assert.deepEqual(esiti, [false]);
-  assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/Documenti')), [false], 'il no vale per il sito');
-  assert.equal(ses.avvisi.filter((a) => a.evento === 'chiedi').length, 1);
+  assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/foto da caricare/estate')), [false], 'il no vale anche dentro');
+  assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/Documenti')), [], 'un\'altra cartella chiede');
+  assert.equal(ses.avvisi.filter((a) => a.evento === 'chiedi').length, 2);
   assert.equal(ses.controllo(wc, 'fileSystem', 'https://carica-foto.example', { fileAccessType: 'writable' }), false);
   assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('readable')), [true], 'leggere resta concesso');
-  assert.deepEqual(Permessi.scelteDi(wc).scelte, [{ parte: 'file', si: false }]);
+  assert.deepEqual(Permessi.scelteDi(wc).scelte, [{ parte: `file:${encodeURIComponent('/home/anna/foto da caricare')}`, si: false }]);
   assert.deepEqual(Permessi.dimentica(wc), { tolte: 1, ricarica: false });
   assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable')), [], 'azzerato: si richiede');
 });
 
-test('il sì alla scrittura vale per il sito; due richieste insieme fanno una domanda sola; un altro sito chiede di nuovo', () => {
+test('il sì alla scrittura vale per la cartella e ciò che contiene; un\'altra cartella dello stesso sito chiede di nuovo', () => {
   const ses = sessioneFinta();
   const wc = wcFinto('https://editor.example/');
   const a = chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/progetto'));
   const b = chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/progetto/nuovo.txt', false));
-  assert.equal(ses.avvisi.filter((x) => x.evento === 'chiedi').length, 1);
-  Permessi.rispondi(ses.avvisi.at(-1).dati.id, true);
-  assert.deepEqual([a, b], [[true], [true]]);
-  assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/altro')), [true]);
-  assert.equal(ses.controllo(wc, 'fileSystem', 'https://editor.example', { fileAccessType: 'writable' }), true);
-  assert.deepEqual(chiedi(ses, wcFinto('https://altro.example/'), 'fileSystem', cartella('writable')), []);
+  const c = chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/progetto-due'));
+  const domande = ses.avvisi.filter((x) => x.evento === 'chiedi').map((x) => x.dati);
+  assert.deepEqual(domande.map((d) => d.oggetto.nome), ['progetto', 'nuovo.txt', 'progetto-due'], 'una domanda per oggetto, ognuna col suo nome');
+  Permessi.rispondi(domande[0].id, true);
+  assert.deepEqual([a, b, c], [[true], [true], []], 'il sì alla cartella vale per il file dentro, non per la cartella accanto');
+  assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/progetto/sotto/x.txt', false)), [true]);
+  assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/altro')), []);
+  assert.equal(ses.controllo(wc, 'fileSystem', 'https://editor.example', cartella('writable', '/home/anna/progetto/sotto')), true);
+  assert.equal(ses.controllo(wc, 'fileSystem', 'https://editor.example', cartella('writable', '/home/anna/altro')), false);
+  assert.equal(ses.controllo(wc, 'fileSystem', 'https://editor.example', { fileAccessType: 'writable' }), false, 'senza oggetto niente sì');
+  assert.deepEqual(chiedi(ses, wcFinto('https://altro.example/'), 'fileSystem', cartella('writable', '/home/anna/progetto')), []);
 });
 
-test('la scrittura su un file aperto per leggerlo si chiede col nome del file; senza dettagli si chiede lo stesso', () => {
+test('la scrittura su un file aperto per leggerlo si chiede col nome del file; un accesso senza oggetto non passa', () => {
   const ses = sessioneFinta();
   const wc = wcFinto('https://appunti.example/');
   chiedi(ses, wc, 'fileSystem', cartella('writable', '/home/anna/nota.txt', false));
   assert.deepEqual(ses.avvisi.at(-1).dati.oggetto, { nome: 'nota.txt', percorso: '/home/anna/nota.txt', cartella: false });
   const wc2 = wcFinto('https://vago.example/');
-  assert.deepEqual(chiedi(ses, wc2, 'fileSystem', {}), [], 'un accesso che non dice cos\'è non passa da lettura');
-  assert.deepEqual(ses.avvisi.at(-1).dati.oggetto, { nome: '', percorso: '', cartella: false });
+  const prima = ses.avvisi.length;
+  assert.deepEqual(chiedi(ses, wc2, 'fileSystem', {}), [false], 'un accesso che non dice su cosa non ha una domanda da fare');
+  assert.equal(ses.avvisi.length, prima);
   assert.deepEqual(chiedi(ses, wcFinto('filo://editor/'), 'fileSystem', cartella('writable')), [true], 'Filo stesso non si chiede');
+});
+
+test('le scelte vecchie sulla modifica dei file per tutto il sito non valgono più per le cartelle', async () => {
+  let scritto = null;
+  Permessi._usaDisco({
+    get: async () => ({ sitePermissions: { 'https://vecchio.example|file': true, 'https://vecchio.example|audio': true } }),
+    set: async (o) => { scritto = o; },
+  });
+  await Permessi.carica();
+  const disco = sessioneFinta();
+  disco.isPersistent = () => true;
+  const wc = wcFinto('https://vecchio.example/');
+  assert.deepEqual(chiedi(disco, wc, 'fileSystem', cartella('writable', '/home/anna/qualunque')), [], 'il sito chiede di nuovo');
+  assert.ok(scritto && !Object.hasOwn(scritto.sitePermissions, 'https://vecchio.example|file'), 'la scelta vecchia esce dal disco');
+  assert.equal(scritto.sitePermissions['https://vecchio.example|audio'], true, 'le altre restano');
+  Permessi.togliScelta('https://vecchio.example', 'audio');
 });
 
 test('dalla chat la risposta sulla modifica dei file si toglie come le altre', async () => {
@@ -778,7 +802,7 @@ test('dalla chat la risposta sulla modifica dei file si toglie come le altre', a
   const wc = wcFinto('https://www.carica-foto.example/');
   chiedi(disco, wc, 'fileSystem', cartella('writable'));
   Permessi.rispondi(disco.avvisi.at(-1).dati.id, false);
-  assert.ok(Permessi.righeRicordate().some((r) => /carica-foto\.example · Modifica dei file: negata/.test(r)));
+  assert.ok(Permessi.righeRicordate().some((r) => /carica-foto\.example · Modifica di foto da caricare: negata/.test(r)));
   const r = Permessi.togliPerChat('carica-foto.example', 'cartelle');
   assert.equal(r.tolte.length, 1);
   assert.deepEqual(chiedi(disco, wc, 'fileSystem', cartella('writable')), [], 'tolta: si richiede');
