@@ -546,8 +546,7 @@ export async function tutteLePagine(chiamata, dati) {
   return Object.assign({}, r, { rapporti, cursore: null, pagine });
 }
 
-// La durata della cache dei sotto-agenti: un'attesa che la supera fa riscrivere il contesto al turno dopo (#2121).
-export const SCADENZA_CACHE_S = 300;
+export { SCADENZA_CACHE_S };
 
 // I dollari della cache di un rapporto: quelli scritti dal rapporto, o la stima dei rapporti nati prima del campo.
 function dollariCache(rep, cw, rw) {
