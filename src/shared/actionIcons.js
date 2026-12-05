@@ -36,6 +36,7 @@
     SBLOCCA_SCHEDA: 'lockOpen',
     OSSERVA_SCHEDA: 'osserva',
     SALVA_PER_DOPO: 'saveForLater',
+    SCARICA_FILE: 'download',
     CERCA_IMMAGINE: 'search',
     ONBOARDING: 'checklist',
     DICHIARA_USCITE: 'checklist',
