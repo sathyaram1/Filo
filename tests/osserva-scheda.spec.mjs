@@ -56,7 +56,7 @@ test('un messaggio nuovo nella scheda osservata, in secondo piano, apre la pagin
   test.setTimeout(120_000);
   const casa = await home(app);
   const b = testServer.html('<title>Pagina B</title><h1>Bohemian Rhapsody</h1>');
-  await modelloFinto(app, [
+  await modelloFintoDelMain(app, [
     { text: '', toolCalls: [{ id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: b }) }] },
     { text: 'Ho aperto la pagina che chiedeva Luca.' },
   ]);
