@@ -86,6 +86,26 @@ test('la home durante una conversazione dell\'utente, e «smetti» scritto nella
   await ripristina(app);
 });
 
+test('sta scrivendo, poi il messaggio', async ({ app, shell, testServer }) => {
+  test.setTimeout(150_000);
+  await home(app);
+  await modelloFintoDelMain(app, [{ text: 'Niente da fare.' }]);
+  const pScrive = await apri(app, shell, testServer.html(CHAT('Gruppo', ['Marco: ciao'])));
+  expect(await accendi(shell, pScrive.id)).toMatchObject({ ok: true });
+  await pScrive.page.waitForTimeout(3000);
+  await pScrive.page.evaluate(() => { const s = document.createElement('p'); s.id = 'sc'; s.textContent = 'Anna sta scrivendo…'; document.body.prepend(s); });
+  await pScrive.page.waitForTimeout(3500);
+  await pScrive.page.evaluate(() => { document.getElementById('sc').remove(); window.aggiungi('Anna: ci vediamo alle nove'); });
+  await pScrive.page.waitForTimeout(15_000);
+  console.log('[esplora-scrive] stato', JSON.stringify(await stato(app)));
+  console.log('[esplora-scrive] testi', JSON.stringify((await turniAlModello(app)).map((t) => t.split('\n').slice(-2).join(' | '))));
+  await pScrive.page.evaluate(() => window.aggiungi('Luca: e io alle dieci'));
+  await pScrive.page.waitForTimeout(12_000);
+  console.log('[esplora-scrive] dopo un secondo messaggio', JSON.stringify(await stato(app)));
+  console.log('[esplora-scrive] testi', JSON.stringify((await turniAlModello(app)).map((t) => t.split('\n').slice(-2).join(' | '))));
+  await ripristina(app);
+});
+
 test('altre porte per spegnere da un turno dell\'osservatore', async ({ app, shell, testServer }) => {
   test.setTimeout(150_000);
   await home(app);
