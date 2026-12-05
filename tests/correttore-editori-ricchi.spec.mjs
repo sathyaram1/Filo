@@ -87,6 +87,14 @@ for (const c of CASI.filter((x) => x.file === 'slate' || x.file === 'ckeditor'))
   });
 }
 
+// Slate scrive da sé, senza `input`, le lettere accentate e la punteggiatura: anche lì il tasto chiude la parola.
+test('in Slate la punteggiatura che l\'editor scrive da sé chiude la parola', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer, pagina('slate', 'avviaSL'));
+  await page.locator('#m [contenteditable="true"]').click();
+  await batti(page, 'Ma perchè? Lo sa marco, credo');
+  await expect.poll(() => page.evaluate(() => window.slText())).toBe('Ma perché? Lo sa Marco, credo');
+});
+
 // Una chat come Discord: Invio manda il testo del modello e svuota la casella.
 test('nella chat Slate che invia con Invio il messaggio parte con l\'ultima parola già corretta', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, pagina('slate', 'avviaSL', { dopo: '' }).replace("avviaSL(document.getElementById('m'));", "avviaSL(document.getElementById('m'), { invio: true });"));
