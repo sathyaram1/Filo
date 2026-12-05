@@ -199,6 +199,29 @@ test('un\'azione che chiede il sì resta ferma sulla conferma, e il turno dell\'
   await ripristina(app);
 });
 
+test('oltre il tetto di turni in un\'ora l\'osservazione si ferma con un avviso, e la sua conversazione lo dice', async ({ app, shell, testServer, avvisi }) => {
+  test.setTimeout(120_000);
+  await home(app);
+  await modelloFintoDelMain(app, [{ text: 'Letto, niente da fare.' }]);
+  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ osserva: { attesaMs: 500, turniOra: 1 } }); });
+  const a = await apri(app, shell, testServer.html(CHAT('Gruppo', ['Marco: ciao'])));
+  await accendi(shell, a.id);
+  const [s] = await stato(app);
+  await a.page.waitForTimeout(1500);
+  await a.page.evaluate(() => window.aggiungi('Anna: primo'));
+  await expect.poll(async () => (await turniAlModello(app)).length, { timeout: 20_000 }).toBe(1);
+  await a.page.waitForTimeout(1500);
+  await a.page.evaluate(() => window.aggiungi('Luca: secondo'));
+  await expect.poll(async () => (await stato(app)).length, { timeout: 20_000 }).toBe(0);
+  expect(await turniAlModello(app)).toHaveLength(1);
+  await expect(shell.locator(`.tab[data-id="${a.id}"] .tab-osserva`)).toHaveCount(0);
+  const vista = await avvisi();
+  await expect(vista.locator('.shell-notif-msg', { hasText: 'Filo ha smesso di osservare' })).toBeVisible({ timeout: 8_000 });
+  const chat = await app.evaluate((_e, id) => globalThis.SN_FILO_CHATS.get(id), s.chat);
+  expect(chat.messages.some((m) => m.role === 'filo' && /Ho smesso di osservare/.test(m.text) && /tetto/.test(m.text))).toBe(true);
+  await ripristina(app);
+});
+
 test('chiusa la scheda osservata l\'osservazione si spegne, e al riavvio di Filo nessuna scheda è osservata', async ({ app, shell, testServer }) => {
   test.setTimeout(120_000);
   await home(app);
