@@ -80,9 +80,11 @@
     scaricamenti: 'Il sito scarica più file uno dopo l\'altro senza aspettare un tuo clic.',
     app: 'Il collegamento apre un programma fuori da Filo, per esempio per entrare in una riunione.',
   });
-  function aCosaServe(parte) {
+  // `file`: con `cartella` falso la domanda nomina un file solo.
+  function aCosaServe(parte, { cartella = true } = {}) {
     const b = base(parte);
     if (b === 'app' && dettaglio(parte)) return `Il collegamento apre ${dettaglio(parte)}, un programma fuori da Filo.`;
+    if (b === 'file' && !cartella) return 'Il sito potrà cambiare questo file senza chiedere ogni volta.';
     return SERVE[b] || '';
   }
 
