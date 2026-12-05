@@ -287,10 +287,7 @@ async function premiPulsante(wc, cercato) {
     const esatti = voluto ? tutti.filter((x) => x.t.toLowerCase() === voluto) : [];
     const dentro = voluto ? tutti.filter((x) => x.t.toLowerCase().includes(voluto)).sort((a, b) => a.t.length - b.t.length) : [];
     const scelto = (esatti[0] || dentro[0] || null);
-    if (!scelto) {
-      const simili = tutti.map((x) => x.t).filter((t) => /export|esport|download|scaric|csv|txt|salva|save/i.test(t));
-      return { premuto: false, simili: [...new Set(simili)].slice(0, 12) };
-    }
+    if (!scelto) return { premuto: false, simili: [...new Set(tutti.map((x) => x.t))].slice(0, 12) };
     scelto.el.click();
     return { premuto: true, testo: scelto.t.slice(0, 120) };
   })()`;
