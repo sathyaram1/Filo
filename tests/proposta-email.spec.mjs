@@ -591,9 +591,11 @@ test('col tasto destro sulla proposta si inserisce l\'email o la si spegne', asy
   await page.fill('#e', '');
   await page.click('#altro');
   await page.click('#e');
-  await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
+  await expect.poll(() => mostrata(app), { timeout: 8000, intervals: [20] }).toBe(true);
+  // Appena comparsa inserire non potrebbe funzionare (#1536): la voce non c'è, spegnerla sì.
   await vista.click('#voce', { button: 'right' });
   menu = await menuAperto(app);
+  expect(await vociDelMenu(menu)).toEqual(['Non propormela più']);
   await scegliNelMenu(menu, 'Non propormela');
   await expect.poll(() => leggiOpzioni(app)).toMatchObject({ attiva: false });
   await expect.poll(() => mostrata(app)).toBe(false);
