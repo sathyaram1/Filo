@@ -1,6 +1,6 @@
 // #2363 — la mappa della home che l'assistente ha nel prompt («COM'È FATTO») segue la home vera: ogni app, carta e voce
-// del computer della griglia ci sta col suo nome, e le zone che descrive esistono. Se la home cambia e la mappa no,
-// questa prova diventa rossa: si aggiorna la mappa in src/shared/constants.js (PROMPTS.filoChatStatic).
+// del computer della griglia ci sta col suo nome, e le zone che descrive esistono. Le colonne le scrive
+// SN_CARTE_HOME.mappa() dal catalogo; il resto sta in src/shared/constants.js (PROMPTS.filoChatStatic).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
