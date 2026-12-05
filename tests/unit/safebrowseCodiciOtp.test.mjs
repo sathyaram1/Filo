@@ -63,8 +63,9 @@ test('il codice appena mandato dal sito conta con le frasi più comuni; appuntam
 // il cui valore non va al modello.
 test('i codici dell\'avviso dei siti sono quelli dei campi segreti', () => {
   const S = globalThis.SN_CAMPI_SEGRETI;
-  const campo = (t) => ({ tagName: 'INPUT', getAttribute: (k) => ({ type: 'text', 'aria-label': t }[k] ?? null), labels: [], closest: () => null });
-  const segreto = S.crea({ document: { getElementById: () => null } }, () => false).campoSegreto;
+  const campo = (t) => ({ nodeType: 1, tagName: 'INPUT', value: '', type: 'text', labels: [], getAttribute: (k) => ({ type: 'text', 'aria-label': t }[k] ?? null) });
+  const finestra = { document: { querySelectorAll: () => [], getElementById: () => null }, getComputedStyle: () => ({}) };
+  const segreto = S.crea(finestra, () => false).campoSegreto;
   for (const t of ['Código de verificación', 'Code de vérification', 'Bestätigungscode', 'Código de confirmação', 'Codice monouso', '2FA code', 'pushTAN', 'Enter the 6-digit code']) {
     assert.equal(pageHints(documento([etichetta(t)])).hasPassword, true, `avviso: ${t}`);
     assert.equal(segreto(campo(t)), true, `campo segreto: ${t}`);
