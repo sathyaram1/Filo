@@ -68,6 +68,21 @@ decisione dell'owner su #725.8). Sui marchi corti vale per tutti (`pcloud.com`,
 e pagina piena solo con dominio giovane, certificato non valido o password
 chiesta. Queste regole sono il ripiego: le eccezioni a mano per i siti vicini a
 un marchio non si aggiungono, la classificazione principale passa a Jev (#890).
+Sul tasto destro il tono segue lo stesso giudizio (D17, #725.3): rosso solo
+per i casi sicuri (ciò che l'apertura bloccherebbe, un altro alfabeto, il nome
+di un sito vero prima della «@»), giallo per i dubbi.
+
+**I siti che tutti visitano non sono sosia** (#1304). Al posto delle eccezioni
+una per una c'è l'elenco dei siti più visitati (Chrome UX Report, CC BY 4.0,
+`src/vendor/siti-piu-visitati/`, rigenerato da
+`scripts/aggiorna-piu-visitati.mjs`): un sito in elenco non prende l'avviso per
+il marchio che ha nel nome, da nessuna delle tre strade. Restano il marchio
+scritto con lettere finte (`goog1e3111.com` è fra i più visitati) e il
+sottoindirizzo, che sceglie chi ci pubblica. Un registro di secondo livello che
+la Public Suffix List non elenca (`com.be`) non entra, o esenterebbe ogni sito
+sotto di lui; il sito vero lì sotto (`amazon.com.be`) sta fra gli indirizzi del
+marchio e si trova per host. Gli indirizzi ufficiali che l'elenco non copre
+(account GitHub, blog, sottodomini di SharePoint) si scrivono nel marchio.
 
 **Il nome c'è, ma chi comanda è un altro.** Le imitazioni più comuni non
 sbagliano una lettera: portano il nome vero intero davanti a un altro dominio
