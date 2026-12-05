@@ -130,23 +130,31 @@ async function contaScelteIntervista() {
 // Vale per tutte e tre le strade che la chiudono: il modello che dichiara
 // `fine`, la parola di stop riconosciuta dall'app, il pulsante «Salta».
 // `lessons` di serie è no: le lezioni partono solo col permesso calcolato dal chiamante, come negli altri turni (#1543).
-// `chat` e `turno`: dove la riga «Ho imparato» si appende, nella chat dell'intervista che la home rilegge (#592.5).
+// La riga «Ho imparato» va sotto il primo messaggio della home, che prende il posto della chat e si mostra in cima;
+// senza quel messaggio, sotto il turno che ha chiuso (`chat` e `turno`) (#592.5).
 function finishOnboarding({ userMessage = '', filoReply = '', conversazioni = '', lessons = false, fonti = [], chat = '', turno = '' } = {}) {
   const done = (d) => broadcastToTabs({
     type: MSG.FILO_ONBOARDING_DONE,
     message: d?.message || '', suggestions: d?.suggestions || [], ts: d?.ts || new Date().toISOString(),
   });
+  let righe = [];
+  const annuncia = (dove) => (righe.length ? annunciaLezioniImparate({ ...(dove || { chat, turno }), righe }) : Promise.resolve());
   const first = lessons === true
-    ? maybeRunLessonAgent({ userMessage, filoReply, conversazioni, fonti })
-      .then((righe) => annunciaLezioniImparate({ chat, righe, turno }))
+    ? maybeRunLessonAgent({ userMessage, filoReply, conversazioni, fonti }).then((r) => { righe = Array.isArray(r) ? r : []; })
     : Promise.resolve();
   first
     .then(() => maybeRunCompactor())
     // Il primo messaggio della home personale è il primo turno di Filo nel filo (#869), dopo l'accoglienza.
     .then(() => FiloParla.giro({ subito: [{ tipo: 'accoglienza' }] }))
+    .then(async (d) => {
+      const s = d && d.scritto;
+      await annuncia(s && s.chat && s.ts ? { chat: s.chat, turno: s.ts } : null);
+      return d;
+    })
     .then(done)
     .catch((e) => {
       console.warn('[Filo] chiusura onboarding', e);
+      annuncia(null).catch(() => {});
       // La home personale non è arrivata (chiave assente, provider giù): si dice comunque che è
       // finita e il client la genera per la sua strada. Restare dentro sarebbe il vicolo cieco.
       done(null);
