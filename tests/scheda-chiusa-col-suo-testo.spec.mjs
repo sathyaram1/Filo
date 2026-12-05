@@ -158,10 +158,21 @@ test('una richiesta per tempo e per argomento: il giudice vede la data di ogni s
     { url: 'https://treni.test/', title: 'Treni ieri', closedAt: giorno(-1, 11) },
   ]);
   const home = await openTab('filo://newtab/');
+  // «di ieri» è una finestra: al giudice vanno solo le schede chiuse ieri.
   const r = await home.evaluate(() => chrome.runtime.sendMessage({ type: 'archivio_da_cancellare', query: 'le ricette di cucina di ieri' }));
   expect(r.ok).toBe(true);
   expect(r.results.map((x) => x.title)).toEqual(['Cucina ieri']);
-  const visto = await app.evaluate(() => globalThis.__giudice.join('\n'));
+  let visto = await app.evaluate(() => globalThis.__giudice.join('\n'));
+  expect(visto).toMatch(/Cucina ieri · cucina\.test · chiusa /);
+  expect(visto).not.toMatch(/Cucina oggi/);
+
+  // Un giorno della settimana non diventa una finestra: il giudice le vede tutte, con la data di ognuna e quella di adesso.
+  await app.evaluate(() => { globalThis.__giudice = []; });
+  const d = new Date();
+  const ieriNome = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1).toLocaleDateString('it-IT', { weekday: 'long' });
+  const r2 = await home.evaluate((q) => chrome.runtime.sendMessage({ type: 'archivio_da_cancellare', query: q }), `le ricette di cucina di ${ieriNome}`);
+  expect(r2.results.map((x) => x.title)).toEqual(['Cucina ieri']);
+  visto = await app.evaluate(() => globalThis.__giudice.join('\n'));
   expect(visto).toMatch(/Adesso: /);
   expect(visto).toMatch(/Cucina oggi · cucina\.test · chiusa /);
 });
