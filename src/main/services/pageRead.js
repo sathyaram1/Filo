@@ -41,7 +41,7 @@ function analizzaUrl(input) {
   let s = String(input == null ? '' : input).trim().replace(/^[<"'«]+|[>"'»]+$/g, '').trim();
   if (!s) return { errore: 'indirizzo' };
   if (/^\/\//.test(s)) s = `https:${s}`;
-  else if (/^[^\s/:]+:\d+(?:[/?#]|$)/.test(s)) s = `http://${s}`;
+  else if (nomeEPorta(s)) s = `http://${s}`;
   else if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) {
     if (!/^[^\s/]+\.[^\s/]+/.test(s)) return { errore: 'indirizzo' };
     s = `https://${s}`;
