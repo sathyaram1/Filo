@@ -844,6 +844,9 @@
     // siti di proposito (lo manda il content script della pagina); la pagina non ne riceve i verdetti, solo il conto.
     // Oltre LOTTO_MAX link → { ok:false, error:'troppi', max }; un esame già in coda → { ok:false, error:'occupato' }.
     SAFEBROWSE_LINKS: 'safebrowse_links',          // { urls: string[] } → { ok, esaminati }
+    // #1310 — solo pagine filo:// (Sicurezza): il giudizio AI fermo per il limite di spesa del mese. Lo stesso stato
+    // arriva in broadcast alle pagine di Filo quando cambia.
+    SAFEBROWSE_GIUDIZIO_STATO: 'safebrowse_giudizio_stato', // {} → { ok, fermo, motivo?, finoAl? }; broadcast { fermo, motivo?, finoAl? }
     // #1004 — la pagina, o un suo riquadro (il modulo di pagamento di un altro sito), mostra un campo password o carta:
     // il sito della scheda diventa delicato. Il sito lo dà il main, dalla scheda.
     CAMPI_DELICATI: 'campi_delicati', // { hasPassword, hasPayment } (campi a schermo) → { ok }
