@@ -283,6 +283,10 @@ class PropostaEmail {
     const vista = this._vista();
     if (!vista) return;
     const c = this.c;
+    const prima = this.bounds;
+    const spostata = !!prima && (Math.abs(prima.x - b.x) > 4 || Math.abs(prima.y - b.y) > 4);
+    // Una proposta che si sposta riarma la pausa: la freccia data prima dello spostamento non vale più (#1536).
+    if (spostata) c.evidenziata = false;
     const s = this._stato();
     const chiave = JSON.stringify(s);
     if (chiave !== this.inviato && this.pronta) {
