@@ -70,6 +70,31 @@ for (const c of CASI) {
     expect(await modello()).toBe('Non so perchè ');
   });
 
+  test(`${c.nome}: il tasto destro sulla parola corretta la riporta com'era`, async ({ app, openTab, testServer }) => {
+    const page = await apri(app, openTab, testServer, pagina(c.file, c.avvio));
+    const modello = async () => sp(await page.evaluate(c.modello));
+    await page.locator(c.campo).click();
+    await batti(page, 'Ciao marco come va, non so perchè ');
+    await expect.poll(modello).toBe('Ciao Marco come va, non so perché ');
+    await page.keyboard.type('ok');
+    await expect.poll(modello).toBe('Ciao Marco come va, non so perché ok');
+    await page.waitForTimeout(1500);
+    const p = await page.evaluate((sel) => {
+      const w = document.createTreeWalker(document.querySelector(sel), NodeFilter.SHOW_TEXT);
+      let t; while ((t = w.nextNode()) && !t.nodeValue.includes('Marco'));
+      const i = t.nodeValue.indexOf('Marco');
+      const r = document.createRange();
+      r.setStart(t, i + 1); r.setEnd(t, i + 4);
+      const q = r.getBoundingClientRect();
+      return { x: q.left + q.width / 2, y: q.top + q.height / 2 };
+    }, c.campo);
+    await page.mouse.click(p.x, p.y, { button: 'right' });
+    await menuDi(page).voce('Annulla correzione').click();
+    await expect.poll(modello).toBe('Ciao marco come va, non so perché ok');
+    await page.keyboard.type('!');
+    await expect.poll(modello).toMatch(/^Ciao marco come va, non so perché ok!?$|marco/);
+  });
+
   test(`${c.nome}: Maiusc+Invio chiude l'ultima parola`, async ({ app, openTab, testServer }) => {
     const page = await apri(app, openTab, testServer, pagina(c.file, c.avvio));
     const modello = async () => sp(await page.evaluate(c.modello));
