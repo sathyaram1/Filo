@@ -934,7 +934,8 @@ function avvisoLettaInParte(out, { indirizzo = '', oltre = false, vuota = false 
 function avvisoCopiaScaricata(out) {
   const scheda = out.schedaNonRisponde
     ? '[La scheda aperta su questa pagina non ha risposto in tempo (forse è troppo grande, o è ancora occupata).]\n'
-    : out.schedaInParte ? `${avvisoLettaInParte({ lettaInParte: true }, { vuota: true }).replace('Della pagina', 'Della scheda aperta')}\n`
+    : out.schedaInParte ? '[Della scheda aperta Filo ha solo la prima parte, perché è troppo grande per leggerla tutta: la parte '
+      + 'letta non contiene testo, ma la pagina continua oltre.]\n'
       : '';
   return `${scheda}[Il testo qui sopra non viene dalla scheda aperta dell'utente: è stato scaricato a parte, senza il suo accesso, `
     + 'e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati. '
