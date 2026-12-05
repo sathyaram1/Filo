@@ -274,6 +274,7 @@ async function azioneScaricaFile(action, { sender }) {
 // chi lo cerca. → { premuto, testo } | { premuto: false, simili: [le scritte dei pulsanti che somigliano a un'esportazione] }
 // Senza `cercato` non preme niente: elenca soltanto.
 const MONDO_PULSANTI = 1829;
+const PULSANTE_DI_FILE = /export|esport|download|scaric|\.?(csv|txt|tsv|json|xlsx?|pdf|dek|dec|mtga?)\b|salva (come|file|in)|save as|^(save|salva)$/i;
 async function premiPulsante(wc, cercato) {
   const codice = `(() => {
     const voluto = ${JSON.stringify(cercato == null ? '' : cercato)}.toLowerCase();
