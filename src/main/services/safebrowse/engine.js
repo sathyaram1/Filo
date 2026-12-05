@@ -225,6 +225,7 @@ function evaluate(url, ctx = {}, asyncData = {}) {
   const fileRisk = !!(doubleExt || autoDl);
   const sensitive = hasPassword || hasPayment;
   const fatti = { autoDl, doubleExt, insecureForm };
+  const file = segnaliDeiFile(doubleExt, autoDl);
   // `diPagina`: l'avviso parla di cosa fa la pagina (un file, un modulo), non di chi è il sito; la fiducia nel sito (#967) non lo tace.
 
   // La whitelist certifica l'IDENTITÀ: niente impersonazione/LLM. Restano i controlli indipendenti dal contenuto:
