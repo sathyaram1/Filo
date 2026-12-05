@@ -176,10 +176,11 @@
   // virgolette tipografiche di un testo incollato.
   const INCARTI = [['"', '"'], ['\'', '\''], ['`', '`'], ['«', '»'], ['“', '”'], ['‘', '’'], ['„', '“'], ['<', '>']];
   const incartato = (t) => INCARTI.some(([a, b]) => t.length > a.length + b.length && t.startsWith(a) && t.endsWith(b));
+  // Il segno con cui un modello chiude la frase («apri conto.pdf.») non è dell'indirizzo (#1318.3): un elenco solo.
+  const FINE_FRASE = /[.,;:!?]+$/;
   function senzaIncarti(s) {
     let t = String(s == null ? '' : s).trim();
-    // Il punto fuori dalle virgolette, come lo scrive un modello in una frase, non è del percorso.
-    const senzaPunto = t.replace(/[.,;:!?]+$/, '');
+    const senzaPunto = t.replace(FINE_FRASE, '');
     if (senzaPunto !== t && incartato(senzaPunto)) t = senzaPunto;
     for (let giro = 0; giro < 4; giro++) {
       const c = INCARTI.find(([a, b]) => t.length > a.length + b.length && t.startsWith(a) && t.endsWith(b));
