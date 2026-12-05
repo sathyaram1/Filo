@@ -36,7 +36,7 @@ const voci = async (shell) => ((await shell.evaluate(() => window.filoShell.down
 const cartella = (app) => app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
 const consegnato = async (app) => (await app.evaluate(() => globalThis.__chatFinta_calls || [])).map((m) => JSON.stringify(m)).join('\n');
 
-test('in chat «scaricami l\'esportazione del mazzo»: il file arriva nei Download e nell\'elenco, con l\'avviso «Scaricato»', async ({ app, shell, avvisi }) => {
+test('in chat «scaricami l\'esportazione del mazzo»: il file arriva nei Download, nell\'elenco e nella carta della home', async ({ app, shell }) => {
   test.setTimeout(120_000);
   const s = await sito();
   const url = `${s.base}/export/mazzo.csv`;
@@ -59,9 +59,9 @@ test('in chat «scaricami l\'esportazione del mazzo»: il file arriva nei Downlo
     expect(readFileSync(join(dir, 'mazzo-20411668.csv'), 'utf8')).toBe(MAZZO);
     // Nella home l'arrivo lo racconta la carta dello scaricamento, come per un clic sul link.
     await expect(page.locator('.dash-carta[data-tipo="download"]', { hasText: 'mazzo-20411668.csv' })).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('.dash-bubble', { hasText: 'Fatto, lo trovi nei Download.' })).toBeVisible({ timeout: 10000 });
+    // Riuscita, l'azione parla da sé: il turno si chiude con la sua riga, senza richiamare il modello.
+    await expect(page.locator('button', { hasText: 'Ha scaricato un file' })).toBeVisible({ timeout: 10000 });
     await page.screenshot({ path: join(SHOTS, 'scarica-chat-426.png') });
-    expect(await consegnato(app)).toContain('Scaricamento partito');
   } finally {
     await ripristina(app);
     await s.chiudi();
