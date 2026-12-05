@@ -237,9 +237,10 @@ function perUnSitoDopoIlMenu(sender, menuAperto) {
 //   redirectAmmesso   (partenza, prossimo) → vero se il rimando si segue
 //   lanSeGiaDiPartenza  un indirizzo di casa in https si legge restando sulla sua origine (vedi safe-fetch.js)
 //   lanSeLaPaginaCiSta  la rete di casa si raggiunge solo per una pagina che ci sta già (le foto del NAS)
+//   cookieSoloSu      con 'include', i cookie vanno solo a quest'host: un rimando verso un altro parte senza
 async function perContoDellaScheda(sender, url, {
   credenziali = 'omit', accetta = '', signal, maxRedirect = 5, redirectAmmesso, conReferer = false, politiche = [],
-  lanSeGiaDiPartenza = false, lanSeLaPaginaCiSta = false,
+  lanSeGiaDiPartenza = false, lanSeLaPaginaCiSta = false, cookieSoloSu = '',
 } = {}) {
   const wc = sender && sender.wc;
   if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) throw new Error('no-sender');
