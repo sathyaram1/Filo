@@ -414,8 +414,9 @@ async function sposta(da, a) {
 // `nome` è scritto da una persona o da un modello e passa dalla pulizia; con `esatto` (rimettere il nome di
 // prima, che il disco ha già accettato) si usa com'è, purché resti un nome nella stessa cartella.
 // Ogni nome cambiato entra nel filo da qui, com'è andata, chiunque l'abbia chiesto (#1561): la pagina degli scaricamenti,
-// «Annulla», Filo da sé (`daSola`). Dalla chat lo scrive la sua azione, coi file tutti insieme.
-async function rinomina(percorso, nome, { esatto = false, daSola } = {}) {
+// «Annulla», Filo da sé (`daSola`). Dalla chat lo scrive la sua azione, coi file tutti insieme. `chat` e
+// `conversazione`: «Rimetti i nomi» dentro una risposta, che se ne va con la sua chat (#1561.7).
+async function rinomina(percorso, nome, { esatto = false, daSola, chat, conversazione = false } = {}) {
   let url = '';
   try { url = require('./accaduti').indirizzoDelFile({ percorso: String(percorso || '') }); } catch (_) {}
   const r = await rinominaFile(percorso, nome, { esatto });
