@@ -2780,6 +2780,8 @@
       Sistema.aggiornato(msg.stato);
     } else if (msg?.type === MSG.FILO_PARLA && msg.chat) {
       filoParla(msg);
+    } else if (msg?.type === MSG.FILO_LEZIONI_IMPARATE && msg.chat) {
+      lezioniImparate(msg);
     } else if (msg?.type === MSG.FILO_CHATS_UPDATED && msg.rimessa) {
       Coda.rimettiChat(msg.rimessa).catch(() => {});
     } else if (msg?.type === MSG.FILO_CHATS_UPDATED && msg.nascosta) {
