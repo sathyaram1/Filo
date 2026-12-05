@@ -387,7 +387,7 @@ async function executeFiloAction(action, opzioni = {}) {
 // Ogni azione di Filo entra nel filo con parametri ed esito (#1561), da qui sola: chat, Aiuto e conferme passano da
 // executeFiloAction; le porte dell'Aiuto che non ci passano (ricerca web, documenti, barra) chiamano azioneDellAiuto.
 // Non ferma la risposta: il filo la scrive dopo.
-function azioneNelFilo(action, res, { via, chatId, incognito, url }) {
+function azioneNelFilo(action, res, { via, chatId, incognito, url, conversazione = false }) {
   (async () => {
     const Levels = globalThis.SN_ACTION_LEVELS;
     let fatto = '';
