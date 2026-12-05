@@ -337,4 +337,4 @@ function segnaliDi(verdict) {
   return s.length ? s : [SOLO_SITO];
 }
 
-module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, segnaliDi, eTravestito, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };
+module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, segnaliDi, eTravestito, troppiSalti, SALTI_SOSPETTI, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };
