@@ -24,7 +24,9 @@
     // e il disco montato non porta la marca di file scaricato (#588.1).
     'iso', 'img', 'vhd', 'vhdx',
     // Mac: pacchetti, immagini disco e script che il Finder lancia.
-    'dmg', 'pkg', 'mpkg', 'app', 'command', 'term', 'workflow', 'action',
+    'dmg', 'pkg', 'mpkg', 'app', 'command', 'term', 'terminal', 'workflow', 'action',
+    // Collegamenti che il Finder apre come `url` su Windows; .fileloc apre un file del disco (#1311.1).
+    'webloc', 'inetloc', 'fileloc',
     'scpt', 'scptd', 'applescript', 'prefpane', 'kext', 'osax',
     // Linux: installatori, immagini eseguibili e lanciatori. Snap e Flatpak li installa il centro software al
     // doppio clic, anche dalla rete (.flatpakref, .flatpakrepo) (#1399.4).
