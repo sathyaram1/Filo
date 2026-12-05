@@ -15,6 +15,8 @@
 
 const { ipcRenderer, webFrame } = require('electron');
 const path = require('node:path');
+// Ogni sorgente nel mondo della pagina va firmato: i suoi passi non finiscono negli errori della pagina (#1616.1).
+const { firmato } = require('./sembraNativa.js');
 
 // Prima di qualunque HTML scritto da Filo: la CSP della pagina non è la sua (#1122).
 try { require('./mondo-esente.js')(webFrame); } catch (e) { console.error('[Filo CS] mondo esente', e); }
