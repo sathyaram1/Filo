@@ -93,7 +93,10 @@ test('dopo il turno «Ho imparato: …» compare sotto la risposta, e la × la t
   await scrivi(page, 'cosa mi consigli per cena?');
   const ultimo = await app.evaluate(() => globalThis.__chat[globalThis.__chat.length - 1]);
   expect(memoriaNelPrompt(ultimo)).not.toContain('vegetarian');
-  expect(ultimo).not.toContain(LEZIONE);
+  // Il filo gli dice soltanto che l'utente l'ha tolta, perché non la riproponga.
+  const accaduti = [...ultimo.matchAll(/<<<FILO_ACCADUTI>>>([\s\S]*?)<<<FINE_FILO_ACCADUTI>>>/g)].map((m) => m[1]).join('\n');
+  expect(accaduti).toMatch(/l'utente: DIMENTICA[^\n]*L’utente è vegetariano/);
+  expect(ultimo.replace(/<<<FILO_ACCADUTI>>>[\s\S]*?<<<FINE_FILO_ACCADUTI>>>/g, '')).not.toContain(LEZIONE);
 
   // Riaperta dall'archivio, la riga dice com'è finita, senza una × da ripremere.
   const chat = await app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => (l.find((c) => c.messages.some((m) => (m.esiti || []).some((v) => v.type === 'LEZIONE_IMPARATA'))) || {}).id || ''));
