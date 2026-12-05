@@ -129,8 +129,12 @@ function cambiaFermo(nuovo) {
 // spesa e il limite li conosce il conto dei costi, con la stessa regola del cancello dei modelli.
 async function controllaFermo() {
   const C = globalThis.SN_COSTS;
-  if (!giudizioFermo && providers.llm && limiteMese && C && typeof C.isOverLimit === 'function') {
-    try { if (await C.isOverLimit(limiteMese)) cambiaFermo({ mese: meseDeiCosti(), limite: limiteMese }); } catch (_) {}
+  if (!giudizioFermo && providers.llm && C && typeof C.isOverLimit === 'function') {
+    try {
+      const S = globalThis.SN_STORAGE;
+      const limite = S ? (await S.getSettings()).monthlyLimitEur : limiteMese;
+      if (limite && !giudizioFermo && await C.isOverLimit(limite)) cambiaFermo({ mese: meseDeiCosti(), limite });
+    } catch (_) {}
   }
   return statoGiudizio();
 }
