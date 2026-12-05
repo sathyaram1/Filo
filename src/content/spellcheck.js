@@ -1433,7 +1433,8 @@
       if (br && br.parentNode) return { node: br.parentNode, offset: Array.prototype.indexOf.call(br.parentNode.childNodes, br) };
       return !testo && p === 0 ? { node: el, offset: 0 } : null;
     };
-    return { testo, riporta, verso, punto };
+    const aCampo = (p) => bordi[Math.max(0, Math.min(p, bordi.length - 1))];
+    return { testo, riporta, verso, punto, aCampo };
   }
 
   function renderOverlayContent(state) {
