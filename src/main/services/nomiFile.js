@@ -230,7 +230,7 @@ async function fotogramma(percorso) {
       const d = Number(v.duration);
       if (Number.isFinite(d) && d > 0.2) { v.currentTime = Math.min(1, d * 0.1); await evento('seeked'); }
       return { w: v.videoWidth, h: v.videoHeight };
-    })()`, true), ATTESA_MS);
+    })()`), ATTESA_MS);
     if (misure && misure.w > 0 && misure.h > 0) {
       const k = Math.min(1, LATO_FOTO / Math.max(misure.w, misure.h));
       win.setContentSize(Math.max(16, Math.round(misure.w * k)), Math.max(16, Math.round(misure.h * k)));
