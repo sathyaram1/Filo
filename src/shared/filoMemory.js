@@ -151,7 +151,7 @@
       const buf = await getLessonsBuffer();
       const i = buf.findIndex((l) => l && l.ts === via.lezione.ts && l.text === via.lezione.text);
       if (i < 0) {
-        const e = await erede(via.lezione.text, fonti);
+        const e = await erede(via.lezione.text, fonti, Q() ? Q().chiaveLezione(via.lezione) : '');
         return e ? hideLine(e) : null;
       }
       const [l] = buf.splice(i, 1);
