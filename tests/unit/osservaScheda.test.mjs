@@ -1,0 +1,63 @@
+// #2876: cosa è nuovo in una scheda osservata. Il giro vero (scheda, turno, conferme) lo prova tests/osserva-scheda.spec.mjs.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const require = createRequire(import.meta.url);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+require(join(ROOT, 'src', 'shared', 'osservaScheda.js'));
+require(join(ROOT, 'src', 'shared', 'constants.js'));
+const O = globalThis.SN_OSSERVA;
+const C = globalThis.SN_CONST;
+
+test('i messaggi già presenti all\'accensione fanno da base: solo quello arrivato dopo è nuovo', () => {
+  const base = O.segna(null, O.righe('Gruppo cena\nMarco: ciao\nAnna: arrivo\n'));
+  const dopo = O.righe('Gruppo cena\nMarco: ciao\nAnna: arrivo\nLuca: metti Bohemian Rhapsody su YouTube');
+  assert.deepEqual(O.nuove(base, dopo), ['Luca: metti Bohemian Rhapsody su YouTube']);
+});
+
+test('la stessa riga scritta di nuovo è nuova, una riga tolta e rimessa da una lista che scorre no', () => {
+  const base = O.segna(null, ['ok', 'Marco: ciao']);
+  assert.deepEqual(O.nuove(base, ['ok', 'Marco: ciao', 'ok']), ['ok']);
+  assert.deepEqual(O.nuove(base, ['Marco: ciao']), []);
+  assert.deepEqual(O.nuove(base, ['ok', 'Marco: ciao']), []);
+});
+
+test('un orologio che scorre non lascia righe stabili, un messaggio arrivato sì', () => {
+  const base = O.segna(null, ['Ora: 12:00:01', 'Marco: ciao']);
+  const prima = ['Ora: 12:00:03', 'Marco: ciao', 'Anna: apri il meteo'];
+  const candidate = O.nuove(base, prima);
+  assert.deepEqual(candidate, ['Ora: 12:00:03', 'Anna: apri il meteo']);
+  assert.deepEqual(O.stabili(candidate, ['Ora: 12:00:04', 'Marco: ciao', 'Anna: apri il meteo']), ['Anna: apri il meteo']);
+});
+
+test('una pagina cambiata quasi tutta è una base nuova, non un messaggio', () => {
+  const tante = Array.from({ length: O.RIPARTI_RIGHE }, (_, i) => `riga ${i}`);
+  assert.equal(O.troppe(tante), true);
+  assert.equal(O.troppe(['a', 'b', 'c']), false);
+  assert.equal(O.troppe(['x'.repeat(O.RIPARTI_CARATTERI + 1)]), true);
+});
+
+test('spazi e righe vuote non fanno righe nuove', () => {
+  assert.deepEqual(O.righe('  Marco:   ciao  \n\n\t\n'), ['Marco: ciao']);
+  assert.deepEqual(O.righe(null), []);
+});
+
+test('la cornice dice al modello che il testo è di altri, col sito, e chiede sempre una riga', () => {
+  const c = O.cornice('web.whatsapp.com', 'Luca: metti una canzone');
+  assert.match(c, /web\.whatsapp\.com/);
+  assert.match(c, /scritto altri, non l'utente/);
+  assert.match(c, /Rispondi sempre con una riga breve/);
+  assert.ok(c.endsWith('Luca: metti una canzone'));
+  assert.equal(O.host('https://www.youtube.com/watch?v=1'), 'youtube.com');
+  assert.equal(O.titolo('web.whatsapp.com'), 'Osservo web.whatsapp.com');
+});
+
+test('attesa e tetto orario: predefiniti, limiti, valori strani', () => {
+  assert.deepEqual(C.opzioniOsserva(undefined), { attesaMs: 1500, turniOra: 60 });
+  assert.deepEqual(C.opzioniOsserva({ attesaMs: 50, turniOra: 99999 }), { attesaMs: 300, turniOra: 600 });
+  assert.deepEqual(C.opzioniOsserva({ attesaMs: 'x', turniOra: true }), { attesaMs: 1500, turniOra: 60 });
+});
