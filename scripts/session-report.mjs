@@ -992,6 +992,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
           if (f) f.fine = ms;
         }
         const inizio = inCorso.get(b.tool_use_id);
+        tratto.risultati.push({ nome: chiamataDi.nome, cosa: chiamataDi.etichetta, s: inizio !== undefined && Number.isFinite(ms) ? (ms - inizio) / 1000 : 0 });
         if (inizio !== undefined) {
           inCorso.delete(b.tool_use_id);
           if (Number.isFinite(ms)) {
