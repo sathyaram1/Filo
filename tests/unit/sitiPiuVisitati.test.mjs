@@ -97,3 +97,21 @@ test('lo script tiene le origini fino al rango 100.000, ridotte al sito, senza i
   assert.equal(m.exports.domini, '\na.it\nb.it\n');
   assert.ok(gzipSync(testo).length > 0);
 });
+
+// #725.8, #732 — un elenco solo: sui sosia e sui siti veri di tutti i giri le tre strade rispondono uguale.
+test('confronto a tappeto: apertura, tasto destro e clic danno lo stesso verdetto su ogni esempio del pacchetto', () => {
+  const SOSIA = [
+    'poste.it.accesso-sicuro.net', 'intesasanpaolo.com.accesso.net', 'unicredit-sicurezza.com', 'whatsapp-web.com.accesso.net',
+    'bancoposta-online.com', 'paypal.support', 'netflix.top', 'amazon.shop', 'paypallogin.github.io', 'apple-login.com',
+    'chase-login.com', 'wise-transfer.com', 'аpplelogin.com', 'app1elogin.com', 'grnail.com', 'rnicrosoftlogin.com',
+    'vvhatsapp-login.com', 'arnazonlogin.com', 'stearncommunity.com', 'paypa1.com', 'apply.com', 'goggle.com', 'amazone.com',
+  ];
+  const diversi = [];
+  for (const s of [...SOSIA, ...SITI_VERI, 'amazonia.org', 'amazonite.com', 'rosebay.com', 'pineapple.github.io', 'otherwise.github.io',
+    'google.github.io', 'amazon.github.io', 'improvvise.it', 'stearns.com']) {
+    const r = strade(s);
+    if (r.apertura !== r.menu || r.menu !== r.clic) diversi.push(`${s} ${JSON.stringify(r)}`);
+  }
+  assert.deepEqual(diversi, []);
+  for (const s of SOSIA) assert.equal(strade(s).menu, true, s);
+});
