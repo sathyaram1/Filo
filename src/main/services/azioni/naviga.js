@@ -294,8 +294,9 @@ async function premiPulsante(wc, cercato) {
     scelto.el.click();
     return { premuto: true, testo: scelto.t.slice(0, 120) };
   })()`;
+  if (cercato) { try { require('../permessiPagine').gestoSulloStrato(wc); } catch (_) {} }
   try {
-    return await wc.executeJavaScriptInIsolatedWorld(MONDO_PULSANTI, [{ code: codice }], true);
+    return await wc.executeJavaScriptInIsolatedWorld(MONDO_PULSANTI, [{ code: codice }], false);
   } catch (_) { return { premuto: false }; }
 }
 
