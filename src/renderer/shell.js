@@ -1541,6 +1541,22 @@
       p.audio.innerHTML = muta ? MUTE_IND_SVG : AUDIO_IND_SVG;
     }
 
+    if (d.osservata && !p.osserva) {
+      p.osserva = document.createElement('span');
+      p.osserva.setAttribute('role', 'button');
+      p.osserva.className = 'tab-alert tab-osserva';
+      p.osserva.innerHTML = OSSERVA_IND_SVG;
+      el.insertBefore(p.osserva, p.audio || p.close);
+    } else if (!d.osservata && p.osserva) {
+      p.osserva.remove();
+      p.osserva = null;
+    }
+    if (p.osserva && p.osserva.dataset.sito !== d.osservata) {
+      p.osserva.dataset.sito = d.osservata;
+      p.osserva.dataset.tip = `Filo osserva ${d.osservata}: quello che ci arriva scritto lo fa da solo e lo racconta nella home. Clic per smettere`;
+      p.osserva.setAttribute('aria-label', `Filo osserva ${d.osservata}: clicca per smettere`);
+    }
+
     if (d.permessi && !p.permessi) {
       p.permessi = document.createElement('span');
       p.permessi.className = 'tab-permessi';
