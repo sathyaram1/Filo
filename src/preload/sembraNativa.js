@@ -14,6 +14,7 @@ const PULISCI = `var pulisci = (function () {
     var R = Reflect.apply, D = Object.getOwnPropertyDescriptor, def = Object.defineProperty, protoDi = Object.getPrototypeOf;
     var E = Error, CST = Error.captureStackTrace, aTesto = Error.prototype.toString, isArr = Array.isArray;
     var proprio = Object.prototype.hasOwnProperty;
+    function valore(d) { return d && R(proprio, d, ['value']) ? d.value : undefined; }
     var MARCA = ${JSON.stringify(MARCA)};
     // Lo prepara l'Error del regno in cui l'errore è nato (un riquadro ha il suo).
     function erroreDi(e) {
