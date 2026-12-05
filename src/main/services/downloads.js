@@ -824,15 +824,29 @@ async function nominaDaSolo(rec) {
   avvisatoSenzaNome = false;
   const { ext } = NF.scomponi(path.basename(letto));
   if (NF.nomeSenzaSenso(`${p.proposta}${ext}`)) { senzaNome(rec, { errore: 'nessun_nome', frase: 'Dal contenuto non si capisce cosa sia: scrivi tu il nome' }); return; }
-  let r = await Nomi.rinomina(letto, p.proposta, { daSola: 'automazione' });
+  await daiIlNome(rec, p.proposta, superata);
+}
+
+// Il nome letto resta col file finché il disco non lo accetta: «Riprova» (#1266) non richiama il modello.
+async function daiIlNome(rec, proposta, superata) {
+  const Nomi = require('./nomiFile');
+  const letto = rec.savePath;
+  let r = await Nomi.rinomina(letto, proposta, { daSola: 'automazione' });
   for (const attesa of RITENTA_OCCUPATO_MS) {
     if (r.ok || r.errore !== 'in_uso') break;
     await new Promise((ok) => setTimeout(ok, attesa));
-    if (superata()) return;
-    r = await Nomi.rinomina(letto, p.proposta, { daSola: 'automazione' });
+    if (superata()) return r;
+    r = await Nomi.rinomina(letto, proposta, { daSola: 'automazione' });
   }
-  if (!r.ok) { if (!superata()) senzaNome(rec, r); return; }
-  if (r.invariato) return;
+  if (!r.ok) {
+    if (!superata()) {
+      if (RIFIUTI_DEL_DISCO.has(r.errore)) rec._nomePronto = proposta;
+      senzaNome(rec, r);
+    }
+    return r;
+  }
+  delete rec._nomePronto;
+  if (r.invariato) return r;
   require('./contatoriFinestra').misura('rinominato');
   shellToast(`Nome dato: ${shortName(r.nome)}`, {
     durationSec: 10,
