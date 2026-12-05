@@ -264,7 +264,14 @@ async function eseguiAzioneFilo(action, {
   // verdetto è l'anti-esfiltrazione di #587, che alza NAVIGA e CERCA_WEB a livello 2 con
   // `_exfil` (mai dall'LLM). Vedi src/shared/urlExfil.js.
   // La porta non lancia: un suo guasto arriva qui come blocco e l'azione non parte (#1505).
-  const u = await controllaUscita(action, { sender, contesto, provenienza, parole, domanda });
+  // #426 — scaricare contatta l'indirizzo come aprirlo: lo si giudica come un NAVIGA, con le stesse regole e gli stessi conti.
+  if (type === 'SCARICA_FILE') {
+    const grezzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
+    const url = /^[a-z][a-z0-9+.-]*:/i.test(grezzo) ? grezzo : (globalThis.SN_URL_NAV?.normalizeUrl?.(grezzo) || grezzo);
+    if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { avviato: false, errore: 'indirizzo', url: grezzo } };
+    action.url = url;
+  }
+  const u = await controllaUscita(type === 'SCARICA_FILE' ? { ...action, type: 'NAVIGA' } : action, { sender, contesto, provenienza, parole, domanda });
   if (u.blocca) {
     const comando = type === 'ESEGUI_COMANDO' ? { command: String(action.comando ?? action.command ?? action.cmd ?? '').trim() } : {};
     return { executed: false, kept: false, output: { blocked: 'segreto', frase: u.frase, ...(u.regola === 'guasto' ? { guasto: true } : {}), ...comando } };
