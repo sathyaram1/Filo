@@ -411,7 +411,8 @@ test('localhost con la porta senza http si apre dalle pagine di Filo, dai sugger
   await aperta(daProposta);
   const web = await testServer.openReady(openTab, '<h1>sito</h1>');
   const dallAssistente = indirizzo('Assistente di pagina');
-  await nelloStrato(app, web, (u) => chrome.runtime.sendMessage({ type: 'apri_collegamento_filo', url: u }), dallAssistente);
+  const r = await nelloStrato(app, web, (u) => chrome.runtime.sendMessage({ type: 'apri_collegamento_filo', url: u }), dallAssistente);
+  console.log('ESITO', JSON.stringify(r));
   await aperta(dallAssistente);
   expect(await nelModello(shell, 'bloccat')).toBe(0);
   expect(await cercheGoogle(app)).toEqual([]);
