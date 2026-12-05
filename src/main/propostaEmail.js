@@ -245,11 +245,16 @@ class PropostaEmail {
     const ok = await disegnato(c.wc, g.campo, g.vista);
     if (!ok && this.c === c) {
       c.disegno = { chiave: g.chiave, ok: false, inCorso: false, t: Date.now() };
-      clearTimeout(this._timerRiguarda);
-      this._timerRiguarda = setTimeout(() => { if (this.c === c) this.posa(); }, RIGUARDA_MS);
+      this._piuTardi(c);
       this.posa();
     }
     return ok;
+  }
+
+  // Un esito scade: un campo nascosto può comparire con una dissolvenza, uno visibile sparire senza spostarsi.
+  _piuTardi(c) {
+    clearTimeout(this._timerRiguarda);
+    this._timerRiguarda = setTimeout(() => { if (this.c === c) this.posa(); }, RIGUARDA_MS);
   }
 
   // Sotto il campo, largo almeno quanto lui; sopra se sotto non c'è posto. Fuori dall'area della pagina, niente.
