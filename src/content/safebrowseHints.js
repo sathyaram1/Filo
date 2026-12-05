@@ -16,7 +16,7 @@ function pageHints(doc, opz) {
     `codice${S}(?:di${S}|della${S}|dell.)?(?:verifica|conferma|accesso|sms|otp|monouso|temporaneo|autenticazione|app)`,
     `codice${S}(?:ricevuto|inviato)`, `c[óo]digo${S}(?:de${S})?(?:verificaci[óo]n|confirmaci[óo]n|verifica[çc][ãa]o|confirma[çc][ãa]o|acceso|acesso|autenticaci[óo]n|autentica[çc][ãa]o|sms|un${S}solo${S}uso|uso${S}[úu]nico)`,
     `code${S}(?:de${S})?(?:v[ée]rification|confirmation|validation|connexion|sms)`, `code${S}(?:à|a)${S}usage${S}unique`,
-    `(?:best[äa]tigungs|verifizierungs|sicherheits|anmelde|einmal)${S}code`, `einmal${S}(?:passwort|kennwort)`,
+    `(?:best[äa]tigungs|verifizierungs|anmelde|einmal)${S}code`, `einmal${S}(?:passwort|kennwort)`,
     `(?:^|[^a-z])(?:m|sms|push|chip)tan(?:[^a-z]|$)`].join('|'), 'i');
   // La stessa riga di pavimento.js, ricopiata perché qui non arriva niente da fuori (tests/unit/cvvAltreLingue.test.mjs).
   const CVV_ALTRE_LINGUE = 'cryptogramme|code[\\s_-]*(?:de[\\s_-]*)?s[ée]curit[ée]|c[óo]digo[\\s_-]*(?:de[\\s_-]*)?(?:seguridad|seguran[çc]a)|(?:karten)?pr(?:ü|ue|u)f(?:nummer|ziffer)|sicherheits[\\s_-]*code|beveiligings[\\s_-]*code|kod[\\s_-]*bezpiecze[ńn]stwa';
