@@ -184,7 +184,7 @@ function buildRiquadriVuotiSource(corpi) {
     if (typeof v !== 'function') return;
     var m = { [nome]() {
       var giro = se(this, arguments), r;
-      try { r = R(v, this, arguments); } finally { if (giro) spazza(); }
+      try { r = R(v, this, arguments); } catch (e) { throw pulisci(e); } finally { if (giro) spazza(); }
       if (poi) { try { poi(this, r); } catch (e) {} }
       return r;
     } }[nome];
