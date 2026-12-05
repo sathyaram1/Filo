@@ -1682,7 +1682,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Le lezioni di fine intervista passano dalla stessa regola di quelle di ogni turno (#1312.2).
     const lessons = !intervistaLetta && await lezioniAutomaticheConsentite({ sender, contesto: azioniViste, fontiLette });
     finishOnboarding({ userMessage, filoReply: textReply, conversazioni: conversazioniLezioni, fonti: fontiTurno, lessons, ...imparatoQui });
-  } else if (!mutoDopoOk) {
+  } else if (!mutoDopoOk && !sitoOsservato) {
     // I seguiti letti sono parte della domanda a cui la risposta risponde.
     const domandaIntera = [String(userMessage || ''), ...testiDeiSeguiti].filter(Boolean).join('\n');
     lezioniAutomaticheConsentite({ sender, contesto: azioniViste, fontiLette })
