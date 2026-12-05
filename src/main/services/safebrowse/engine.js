@@ -302,10 +302,23 @@ function checkSync(url, ctx = {}) {
 const NON_SEGNALI = new Set(['insecure_transport', 'sensitive_input', 'whitelisted', 'clean', 'link', 'unparsable', 'local_host',
   'young_domain', 'llm']);
 const SOLO_SITO = 'sito';
+// Un file travestito o partito da solo è un segnale col suo nome (#965.2): la conferma di un file vale per quel file, e
+// né la conferma del sito né quella di un altro file lo coprono (`eSegnaleDiFile`, tabSafebrowse.js giaChiuso).
+const SEGNALI_DI_FILE = ['double_extension', 'auto_download'];
+function segnaliDeiFile(doubleExt, autoDl) {
+  const chiave = (n) => (typeof n === 'string' ? ESE.nomeVero(n).trim().toLowerCase() : '');
+  const out = [];
+  if (doubleExt) out.push(`double_extension:${chiave(doubleExt.name)}`);
+  if (autoDl) out.push(`auto_download:${chiave(autoDl.name)}`);
+  return out;
+}
+const eSegnaleDiFile = (s) => SEGNALI_DI_FILE.some((k) => String(s).startsWith(k + ':'));
 function segnaliDi(verdict) {
+  const file = (verdict && Array.isArray(verdict.file)) ? verdict.file.filter(eSegnaleDiFile) : [];
   const s = [...new Set(((verdict && verdict.reasons) || [])
-    .filter((r) => typeof r === 'string' && !NON_SEGNALI.has(r) && !r.startsWith('cert_')))];
+    .filter((r) => typeof r === 'string' && !NON_SEGNALI.has(r) && !r.startsWith('cert_'))
+    .flatMap((r) => (SEGNALI_DI_FILE.includes(r) ? (file.filter((f) => f.startsWith(r + ':')).length ? file.filter((f) => f.startsWith(r + ':')) : [`${r}:`]) : [r])))];
   return s.length ? s : [SOLO_SITO];
 }
 
-module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, segnaliDi, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };
+module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, segnaliDi, eSegnaleDiFile, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };
