@@ -217,10 +217,10 @@ test('sentinella: le domande ammesse sono esattamente quelle del codice di Filo 
   assert.deepEqual(inutili, [], 'domande ammesse dai siti che nessuno script delle pagine fa: vanno tolte');
 });
 
-// I canali di ipc.js: quelli registrati con handle/ascolta, più le risposte d'avvio chieste una per una.
+// I canali di ipc.js, più le risposte d'avvio chieste una per una.
 function canaliDiIpc() {
   const ipc = leggi('src/main/ipc.js');
-  const canali = new Set([...ipc.matchAll(/^\s+(?:handle|ascolta)\('([\w:-]+)'/gm)].map((m) => m[1]));
+  const canali = new Set([...ipc.matchAll(/^\s+ipcMain\.(?:handle|on)\('([\w:-]+)'/gm)].map((m) => m[1]));
   const avvio = ipc.slice(ipc.indexOf('const RISPOSTE_DI_AVVIO'), ipc.indexOf('function rispostaDiAvvio'));
   for (const m of avvio.matchAll(/^ {2}'?([\w-]+)'?: \(/gm)) if (W.CANALI_WEB.has(`filo:${m[1]}`)) canali.add(`filo:${m[1]}`);
   return canali;
