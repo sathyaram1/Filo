@@ -89,8 +89,9 @@ test('gli hint dettagliati chiesti dalla pagina di accesso partono dalla richies
     // Come in Chrome: la pagina che li chiede non li ha ricevuti, e un'altra origine nemmeno dopo.
     const prima = s.di('127.0.0.1', '/accesso').h;
     for (const nome of DETTAGLIATI) expect(prima[nome], `/accesso porta ${nome}`).toBeUndefined();
-    const altra = s.di('localhost', '/logo').h;
-    for (const nome of DETTAGLIATI) expect(altra[nome], `l'immagine di un'altra origine porta ${nome}`).toBeUndefined();
+    await page.evaluate((u) => fetch(u, { mode: 'no-cors' }).catch(() => {}), `http://127.0.0.1:${altrove.port}/dopo`);
+    await expect.poll(() => !!altrove.di('127.0.0.1', '/dopo'), { timeout: 6_000 }).toBe(true);
+    for (const v of altrove.viste) for (const nome of DETTAGLIATI) expect(v.h[nome], `${v.url} di un'altra origine porta ${nome}`).toBeUndefined();
     console.log(`[misura] lettura dei valori e richiesta con gli hint dettagliati: ${ms} ms`);
-  } finally { await s.chiudi(); }
+  } finally { await s.chiudi(); await altrove.chiudi(); }
 });
