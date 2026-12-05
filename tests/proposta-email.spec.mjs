@@ -305,7 +305,7 @@ test('un campo nascosto nel disegno (bianco su bianco, bordo, ombra, ::before, :
   for (const id of ['bianco', 'bordo', 'ombra', 'prima', 'dopo', 'vetro', 'scritta', 'righe']) {
     await page.evaluate((x) => document.getElementById(x).focus({ preventScroll: true }), id);
     await page.waitForTimeout(900);
-    // Morbide: senza la cura ognuno dei cinque dice da sé che è rosso.
+    // Morbide: senza la cura ognuno dice da sé che è rosso.
     expect.soft(await mostrata(app), `campo ${id}`).toBe(false);
     await page.waitForTimeout(600);
     await clicSottoIlCampo(app, page, id);
