@@ -70,5 +70,8 @@ test('tasto destro sulla domanda di una cartella', async ({ app, shell, openTab,
   await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
   const menu = await popupCon(app, 'esportazioni');
   console.log('MENU CARTELLA', JSON.stringify(await menu.evaluate(() => document.body.innerText)));
+  console.log('VOCI CARTELLA', JSON.stringify(await menu.evaluate(() => [...document.querySelectorAll('button.item')].map((b) => b.getAttribute('aria-label') || b.textContent.trim()))));
+  await menu.evaluate(() => [...document.querySelectorAll('button.item')].find((b) => /solo questa volta/i.test(b.getAttribute('aria-label') || b.textContent)).click());
+  await expect.poll(() => page.evaluate(() => window.__esiti), { timeout: 10_000 }).toEqual(['ok', 'r:granted']);
   await menu.screenshot({ path: 'tests/.shots/g4-menu-cartella.png' });
 });
