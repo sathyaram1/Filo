@@ -298,6 +298,7 @@
       ...(err.memoria ? { memoria: true } : {}),
       ...(err.code === 'RISPOSTA_TAGLIATA' ? { finishReason: err.finishReason || null, vuota: !!err.vuota } : {}),
       ...(err.reason === 'crediti' ? { reason: 'crediti' } : {}),
+      ...(err.code === 'CONTESTO_PIENO' && err.letture ? { letture: { pagine: Number(err.letture.pagine) || 0, documenti: Number(err.letture.documenti) || 0 } } : {}),
     };
   }
 
