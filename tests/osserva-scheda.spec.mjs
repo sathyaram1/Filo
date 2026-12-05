@@ -110,6 +110,18 @@ test('un messaggio nuovo nella scheda osservata, in secondo piano, apre la pagin
   await casa.screenshot({ path: 'tests/.shots/osserva-scheda-home.png' });
   await shell.screenshot({ path: 'tests/.shots/osserva-scheda-linguetta.png' });
 
+  // Una richiesta nuova di musica non lascia due audio insieme: la scheda aperta dalla richiesta prima va in pausa.
+  const idB = await app.evaluate(({ BrowserWindow }, u) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    globalThis.__inPausa = [];
+    const orig = tm.pausaAudio.bind(tm);
+    tm.pausaAudio = async (id) => { globalThis.__inPausa.push(id); return orig(id); };
+    return tm.tabs.find((t) => String(t.url).startsWith(u)).id;
+  }, b);
+  await a.page.evaluate((u) => window.aggiungi(`Sara: no meglio questa ${u}`), c);
+  await expect.poll(async () => (await urlAperti(app)).some((u) => u.startsWith(c)), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => app.evaluate(() => globalThis.__inPausa), { timeout: 5000 }).toEqual([idB]);
+
   // Il clic sull'occhio smette.
   await occhio.click();
   await expect(occhio).toHaveCount(0);
