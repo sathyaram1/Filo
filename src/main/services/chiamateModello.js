@@ -715,7 +715,7 @@ async function maybeRunLessonAgent({ userMessage, filoReply, conversazioni = '',
     const tolte = await testoRigheTolte();
     const r = await handleAIRequest({
       action: ACTIONS.FILO_LESSON,
-      payload: { profilo, preferenze, lezioni: lezioniText, interazione, stato: stateText, tolte },
+      payload: { profilo, preferenze, lezioni: lezioniText, interazione, conversazioni, tolte },
       origin: 'filo:lesson',
       intera: true,
     });
