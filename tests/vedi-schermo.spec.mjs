@@ -403,7 +403,7 @@ for (const acceso of [false, true]) {
   test(`una scheda di Filo dietro la home si guarda dalla chat, impostazione ${acceso ? 'accesa' : 'spenta'}`, async ({ app, openTab, testServer }) => {
     test.setTimeout(90_000);
     await occhioFinto(app);
-    const home = await ricettaDietro(app, openTab, testServer);
+    const idHome = await ricettaDietro(app, openTab, testServer);
     await chatFinta(app, [vedi('v1', { finestra: 'Ricetta della pasta' }), { eco: `${NOTO}[^»"\\\\]*` }], { acceso });
     const page = await home(app);
     await contaPopup(page);
