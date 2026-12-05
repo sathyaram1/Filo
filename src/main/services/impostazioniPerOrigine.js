@@ -424,6 +424,18 @@ function storagePerOrigine(valore, origine, chiave = 'settings', indirizzi = [or
 }
 
 module.exports = {
+  CANALI_WEB,
+  DOMANDE_WEB,
+  DOMANDE_WEB_IN_VISTA,
+  DOMANDE_WEB_SCHEDA_IN_VISTA,
+  DOMANDE_WEB_COL_DISEGNO,
+  DOMANDE_WEB_COL_GESTO,
+  CHIAVI_STORAGE_WEB_COL_GESTO,
+  DOMANDE_WEB_UNA_PER_GESTO,
+  domandaAmmessaDaUnSito,
+  vuoleUnGesto,
+  RISPOSTE_WEB,
+  rispostaPerUnSito,
   CAMPI_WEB,
   CAMPI_WEB_SCRITTURA,
   SPINTE_WEB,
