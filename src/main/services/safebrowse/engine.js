@@ -276,7 +276,7 @@ function evaluate(url, ctx = {}, asyncData = {}) {
     return {
       level: 'sospetto',
       reasons: reasons.concat(young ? ['young_domain'] : [], certBad ? ['cert_' + cert.status] : [], llmSus ? ['llm'] : []),
-      norm, message, imp: impSus, ageDays, cert, needsLlm: false, whitelisted, hosted, scope, diPagina: fileRisk || insecureForm,
+      norm, message, imp: impSus, ageDays, cert, needsLlm: false, whitelisted, hosted, scope, diPagina: fileRisk || insecureForm, file,
     };
   }
 
