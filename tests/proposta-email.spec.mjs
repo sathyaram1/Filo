@@ -277,6 +277,13 @@ const NASCOSTI_NEL_DISEGNO = `<!doctype html><head><style>
   <div class="velo" id="v1" style="left:30px;top:510px"></div>
   <input type="email" id="dopo" style="left:600px;top:520px">
   <div class="velo" id="v2" style="left:590px;top:510px"></div>
+  <p class="frase" style="left:900px;top:40px">Per continuare premi Accetta</p>
+  <input type="email" id="vetro" style="left:900px;top:36px;background:rgba(255,255,255,.15);border:0;outline:none;color:transparent">
+  <input type="email" id="scritta" style="left:900px;top:200px">
+  <div class="velo" id="v3" style="left:890px;top:190px"></div>
+  <input type="email" id="righe" style="left:900px;top:400px">
+  <div style="position:absolute;left:880px;top:360px;width:360px;height:110px;box-sizing:border-box;pointer-events:none;
+    border:60px solid;border-image:repeating-linear-gradient(#fff 0 3px,#d8d8d8 3px 6px) 60"></div>
   <script>
     window.tasti = [];
     document.addEventListener('keydown', (ev) => window.tasti.push(ev.key), true);
