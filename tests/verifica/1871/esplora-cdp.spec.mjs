@@ -32,7 +32,7 @@ for (const [nome, html] of Object.entries(casi)) {
         if (/^(Page|Log|Runtime\.consoleAPI)/.test(m)) globalThis.__cdp.push(m + ' ' + JSON.stringify(p).slice(0, 400));
       });
     }, page.url());
-    await page.mouse.click(40, 20);
+    await page.mouse.click(40, 20, nome === 'ombraCentrale' ? { button: 'middle' } : {});
     await page.waitForTimeout(1500);
     const ev = await app.evaluate(() => globalThis.__cdp);
     console.log(`=== ${nome}\n${ev.join('\n')}`);
