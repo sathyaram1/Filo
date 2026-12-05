@@ -55,6 +55,11 @@ src/shared/patchNotes.js merge=novita
 *.pdf binary
 *.avif binary
 *.heic binary
+*.tif binary
+*.tiff binary
+*.mp4 binary
+*.mov binary
+*.MOV binary
 
 # I dizionari del correttore e le loro sorgenti (GPL: vanno distribuite com'erano, CRLF e Latin-1 compresi).
 # `-text` tiene i byte com'erano senza renderli opachi: le sorgenti sono testo, e un diff deve mostrarle.
