@@ -3809,9 +3809,20 @@
           ok = doc.execCommand('delete', false);
         }
       } catch (_) {}
-      // La battuta lascia il cursore dopo la parola inserita: la correzione a fine parola lo rimette dopo lo spazio, se
-      // no il tasto dopo scriverebbe attaccato alla parola.
-      if (ok && cursorMode === 'preserve' && caretBefore >= 0) {
+      // Un editor che rifà il testo dal modello al giro dopo (Slate) rilegge intanto la selezione: sul pezzo ancora
+      // selezionato il tasto dopo lo cancellerebbe. Il cursore va dove starà.
+      if (modello && getEditableText(el) === currentText) {
+        try {
+          if (cursorMode === 'preserve' && caretBefore >= 0) {
+            const cr = doc.createRange();
+            placeCaretAtOffset(el, caretBefore, cr);
+            sel.removeAllRanges();
+            sel.addRange(cr);
+          } else sel.collapse(r.endContainer, r.endOffset);
+        } catch (_) {}
+      } else if (ok && cursorMode === 'preserve' && caretBefore >= 0) {
+        // La battuta lascia il cursore dopo la parola inserita: la correzione a fine parola lo rimette dopo lo spazio, se
+        // no il tasto dopo scriverebbe attaccato alla parola.
         const delta = safeReplacement.length - (range.end - range.start);
         const cr = document.createRange();
         placeCaretAtOffset(el, caretBefore >= range.end ? caretBefore + delta : caretBefore, cr);
