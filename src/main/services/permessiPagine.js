@@ -723,7 +723,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
         return;
       }
       const parti = partiDi(tipo, details);
-      const decise = parti.map((parte) => sceltePer(ses).get(`${origine}|${parte}`));
+      const decise = parti.map((parte) => decisione(ses, wc, origine, parte));
       if (decise.every((x) => x === true)) { segnaUsati(wc, origine, parti); callback(true); return; }
       if (decise.some((x) => x === false)) { segnaNegati(wc, origine, parti.filter((_, i) => decise[i] === false)); callback(false); return; }
       if (SOLO_CONTROLLO.has(permission)) { callback(false); return; }
