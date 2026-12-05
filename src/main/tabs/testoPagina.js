@@ -2,6 +2,8 @@
 // Mai il testo nascosto (darebbe falsi blocchi geografici), mai tutta la pagina: si ferma al tetto.
 // Prove: tests/unit/testoPagina.test.mjs, tests/scheda-chiusa-col-suo-testo.spec.mjs.
 
+const { riquadroArrivato } = require('../services/riquadroArrivato');
+
 const TETTO = 3000;
 
 // Gira DENTRO la pagina (serializzata) e nelle prove su un documento finto: niente riferimenti esterni.
