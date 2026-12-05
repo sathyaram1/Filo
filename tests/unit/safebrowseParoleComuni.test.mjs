@@ -81,8 +81,8 @@ test('i marchi veri e i domini senza somiglianza restano puliti', () => {
 });
 
 // Sui marchi lunghi il nome può distare due lettere, e a due lettere stanno le parole comuni.
+// Fuori dall'elenco dei più visitati (#1304), dove la regola di ripiego ancora decide.
 const DUE_LETTERE = [
-  ['https://www.telegraph.co.uk/', 'Telegram'],
   ['https://telegramma.it/', 'Telegram'],
   ['https://www.telegrafo.it/', 'Telegram'],
   ['https://linked.com/', 'LinkedIn'],
