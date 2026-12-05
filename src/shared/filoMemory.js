@@ -255,6 +255,32 @@
     return trovate.length === 1 ? trovate[0] : null;
   }
 
+  // Le righe che il compattatore ha scritto da una lezione sola, anche con parole sue: la × di «Ho imparato» le toglie
+  // (#592.5). Una riga che l'ha unita ad altro non si toglie per lei.
+  async function righeDellaLezione(lezione) {
+    if (!Q() || !lezione) return [];
+    const chiave = Q().chiaveLezione(lezione);
+    const mem = await getMemory();
+    const meta = await getFonti();
+    const sue = [];
+    for (const [nome, v] of Object.entries(mem || {})) {
+      if (typeof v !== 'string') continue;
+      for (const riga of Q().righeDi(v)) {
+        const m = Q().metaDi(meta, nome, riga);
+        if (m && Array.isArray(m.lezioni) && m.lezioni.length === 1 && m.lezioni[0] === chiave) sue.push({ modulo: nome, riga });
+      }
+    }
+    return sue;
+  }
+
+  // La lezione non c'è più in memoria perché l'utente l'ha già tolta (fra le nascoste, o cancellata per sempre).
+  async function lezioneGiaTolta(lezione) {
+    if (!Q() || !lezione) return false;
+    const chiave = Q().chiaveLezione(lezione);
+    return (await getFonti()).nascoste.some((n) => (n.lezione && n.nata === lezione.ts && n.testo === lezione.text)
+      || (Array.isArray(n.lezioni) && n.lezioni.includes(chiave)));
+  }
+
   // La correzione dell'utente prende il posto della riga e tiene le sue fonti: vale dal messaggio dopo, e il
   // compattatore la riporta com'è. `testo` arriva già controllato (tetto e caratteri, SN_PREF.lezioneDaAzione).
   // `fonti`: gli eventi che il quaderno mostrava per la riga, per ritrovarla se nel frattempo è stata riordinata.
