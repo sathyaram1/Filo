@@ -909,7 +909,7 @@ function scaricaPerLaChat(wc, url) {
   return new Promise((ok) => {
     const prima = chiestiDallaChat.get(k);
     if (prima) prima.risolvi({ avviato: false, causa: 'ripetuto' });
-    const timer = setTimeout(() => voce.risolvi({ avviato: false, causa: 'nessuna_risposta' }), ATTESA_CHAT_MS);
+    const timer = setTimeout(() => voce.risolvi({ avviato: false, causa: 'nessuna_risposta', secondi: Math.round(ATTESA_CHAT_MS / 1000) }), ATTESA_CHAT_MS);
     const voce = {
       risolvi: (r) => {
         clearTimeout(timer);
