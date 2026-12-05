@@ -16,6 +16,7 @@
       ],
       fixes: [
         { testo: 'Con la tua chiave OpenRouter e «usa anche i fornitori esclusi» acceso, i fornitori che servono male restano esclusi, e con «Solo modelli a pesi aperti» i modelli aperti arrivano sempre da fornitori indipendenti.', segnalazione: 962 },
+        { testo: 'In incognito anche le finestrelle di accesso dei siti restano private: scaricamenti, spiegazioni e collegamenti non passano più alla finestra normale. La scheda dell\'accesso con Google diventa una scheda come le altre appena vai su un altro sito, e l\'icona del profilo te la riporta davanti mentre aspetta.', segnalazione: [589, 1523, 1281] },
       ],
     },
     {
@@ -29,7 +30,6 @@
         { testo: 'Puoi registrare lo schermo insieme a microfono e telecamera: dalla barra laterale accanto a Screenshot, col doppio Ctrl e R, o chiedendolo a Filo. Alla fine scegli cosa tenere, e i file restano sul tuo computer, nei Download.', segnalazione: 2373 },
       ],
       fixes: [
-        { testo: 'In incognito anche le finestrelle di accesso dei siti restano private: scaricamenti, spiegazioni e collegamenti non passano più alla finestra normale. La scheda dell\'accesso con Google diventa una scheda come le altre appena vai su un altro sito, e l\'icona del profilo te la riporta davanti mentre aspetta.', segnalazione: [589, 1523, 1281] },
         { testo: 'Avvisi sui siti più precisi: niente falsi «Dati in chiaro» o «programma travestito», e un file travestito da un sito appena nato chiede «confermo».', segnalazione: [814, 1308] },
         { testo: 'Tasto destro, Alt+E e traduzione funzionano anche nei riquadri che una pagina tocca mentre caricano, e una finestra Picture-in-Picture aperta da un sito non può più far chiudere la scheda.', segnalazione: [1438, 1560, 1057] },
         { testo: 'Spiega e Traduci agiscono sempre sul testo che hai appena scelto, anche se passi in fretta fra la pagina e un riquadro incorporato o se una pubblicità finge di essere toccata. Il «Salta» di Filo nei video incorporati non manda più il sito a schermo intero, chi lavora solo dentro un riquadro non si vede archiviare le schede per inattività, e un collegamento aperto in una scheda nuova arriva alla posta o all\'invito anche se passa da un indirizzo intermedio.', segnalazione: [592, 775, 1278, 1618] },
