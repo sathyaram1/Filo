@@ -1252,7 +1252,7 @@
       btn.dataset.percorso = p;
     };
     disegna();
-    btn.addEventListener('click', () => apriFileDaChat(btn, a));
+    btn.addEventListener('click', () => apriFileDaChat(btn, a, chat));
     btn.addEventListener('dragstart', (e) => {
       const p = String(a.percorso || a.path || '');
       if (!e.dataTransfer || !p) return;
