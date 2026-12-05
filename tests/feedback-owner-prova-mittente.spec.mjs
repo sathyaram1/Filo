@@ -32,8 +32,9 @@ async function invia(app, submissionId) {
     const MSG = globalThis.SN_MSG.MSG;
     return globalThis.SN_HANDLE_MESSAGE({
       type: MSG.SUBMIT_FEEDBACK,
-      payload: { submissionId, clientId: 'abc123', text: 'Il pulsante non risponde', images: [] },
-    }, mittente);
+      payload: { submissionId, text: 'Il pulsante non risponde', images: [] },
+    }, { ...mittente, wc: { _filoGestoUiAlle: Date.now() } }); // il clic su «Invia»
+
   }, { submissionId, mittente: SITO });
 }
 
