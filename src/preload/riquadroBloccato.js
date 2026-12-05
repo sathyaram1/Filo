@@ -28,7 +28,8 @@ const STILE = `
   text-align: center; }
 .testo { opacity: .8; overflow-wrap: anywhere; }
 button { font: inherit; color: inherit; background: transparent; border: 1px solid rgba(128,128,128,.5); border-radius: 6px;
-  padding: 2px 10px; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+  padding: 2px 10px; cursor: pointer;
+  transition: background-color calc(.15s * var(--sn-motion, 1)) ease, border-color calc(.15s * var(--sn-motion, 1)) ease; }
 button:hover { background: rgba(128,128,128,.18); border-color: rgba(128,128,128,.8); }
 button:disabled { cursor: default; opacity: .6; }
 `;
