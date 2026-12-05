@@ -24,6 +24,8 @@ const { chiediConferma, ritiraConferma } = require('./confermeSopraPagina');
 const AzioniContate = require('./services/azioniContate');
 const Strade = require('./services/contatoriStrade');
 const VociMenuUsate = require('./services/vociMenuUsate');
+const { CANALI_WEB } = require('./services/impostazioniPerOrigine');
+const { daFilo, origineDi } = require('./services/handlers/origine');
 
 const inFlightStreams = new Map(); // requestId → AbortController
 // Una shell PERSISTENTE per scheda, chiavata sull'id del WebContents che la
