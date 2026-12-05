@@ -902,6 +902,50 @@
     return riga;
   }
 
+  // #592.5 (D101) — la lezione che Filo si è scritto da solo: «Ho imparato: …» nel diario, con la × che la toglie dalla
+  // memoria (resta fra le nascoste del quaderno, da dove si rimette). Riaperta, la chat la ridisegna uguale.
+  function rigaLezioneImparataEl(a, chat = '') {
+    const o = a._output;
+    const riga = document.createElement('div');
+    riga.className = 'dash-action-step dash-activity-row dash-imparato';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dash-imparato-togli';
+    btn.textContent = '×';
+    btn.title = 'Non ricordarlo';
+    btn.setAttribute('aria-label', 'Non ricordarlo');
+    const mostra = () => {
+      const r = RA.rigaLezioneImparata(a);
+      const fatta = makeActivityRow(r.icon, r.parti || r.text, null, o.tolta === 'tardi' ? 'Ormai è riordinata nella memoria: la togli dal quaderno delle memorie.' : '');
+      riga.replaceChildren(...fatta.childNodes);
+      riga.title = fatta.title || '';
+      riga.classList.toggle('dash-imparato-tolto', o.tolta === 'si');
+      btn.hidden = !!o.tolta;
+      riga.appendChild(btn);
+    };
+    btn.addEventListener('click', async () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      const prima = firmaDelBottone(a);
+      const l = o.imparato;
+      let r = null;
+      try {
+        r = await send({ type: MSG.FILO_MEMORY_FORGET, lezione: { ts: l.ts, text: l.text }, ...(Array.isArray(l.fonti) ? { fonti: l.fonti } : {}), da: 'chat' });
+      } catch (_) { r = null; }
+      btn.disabled = false;
+      if (r && r.ok) { o.tolta = r.tolta ? 'si' : 'tardi'; mostra(); ricordaIlBottone(a, chat, prima); return; }
+      btn.title = 'Non sono riuscito a toglierlo: riprova';
+    });
+    mostra();
+    return riga;
+  }
+  // Le lezioni annunciate dal main dopo il turno (MSG.FILO_LEZIONI_IMPARATE): le righe da appendere alla risposta.
+  function lezioniImparate(voci, { chat = '' } = {}) {
+    const E = global.SN_ESITO;
+    return (Array.isArray(voci) ? voci : []).map((v) => E.azioneRiaperta(v)).filter((a) => a && RA.lezioneImparata(a))
+      .map((a) => rigaLezioneImparataEl(a, chat));
+  }
+
   // L'indirizzo delle impostazioni lo sceglie il main da un elenco suo: qui passa solo la chiave.
   function bottonePermesso(a) {
     const btn = document.createElement('button');
