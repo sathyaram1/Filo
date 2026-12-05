@@ -1251,6 +1251,10 @@ export function sommaSottoAgente(rep, sub) {
   rep.falliti = [...(rep.falliti || []), ...(Array.isArray(sub.falliti) ? sub.falliti : [])];
   rep.attese = [...(rep.attese || []), ...(Array.isArray(sub.attese) ? sub.attese : [])];
   rep.atteseOltre30 = (Number(rep.atteseOltre30) || 0) + (Number(sub.atteseOltre30) || 0);
+  rep.rewarm = rep.rewarm || rewarmVuoto();
+  const suoiRewarm = sub.rewarm && typeof sub.rewarm === 'object' ? sub.rewarm : rewarmVuoto();
+  for (const [causa, g] of Object.entries(suoiRewarm.perCausa || {})) sommaCausa(rep.rewarm.perCausa, causa, g || {});
+  rep.rewarm.voci = [...(rep.rewarm.voci || []), ...(Array.isArray(suoiRewarm.voci) ? suoiRewarm.voci : []).map((v) => ({ ...v, sotto: true }))];
   return stringiElenchi(rep);
 }
 
