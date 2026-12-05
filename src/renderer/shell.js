@@ -3208,21 +3208,23 @@
       return bar;
     };
 
-    const rispondiA = (d, si, fonte) => {
+    // `unaVolta`: «Solo questa volta», il sì per la pagina aperta (#586.1).
+    const rispondiA = (d, si, fonte, unaVolta) => {
       const i = domande.indexOf(d);
       if (i >= 0) domande.splice(i, 1);
-      api.tabs.rispondiPermesso(d.id, si, fonte).catch(() => {});
+      api.tabs.rispondiPermesso(d.id, si, fonte, unaVolta === true).catch(() => {});
       mostraDomanda();
     };
 
-    const creaConsenti = (d) => {
-      const si = document.createElement('button');
-      si.type = 'button';
-      si.className = 'permesso-btn permesso-si';
-      si.textContent = 'Consenti';
-      si.addEventListener('click', () => rispondiA(d, true));
-      return si;
+    const bottone = (classe, testo, fai) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `permesso-btn ${classe}`;
+      b.textContent = testo;
+      b.addEventListener('click', fai);
+      return b;
     };
+    const creaConsenti = (d) => bottone('permesso-si', d.tipo === 'app' ? 'Apri sempre' : 'Consenti', () => rispondiA(d, true));
 
     const fontiDelloSchermo = (d) => (Array.isArray(d.fonti) ? d.fonti : []).map((f) => {
       const bt = document.createElement('button');
