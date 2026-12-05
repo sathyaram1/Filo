@@ -1020,7 +1020,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       const prima = lunghezzaDi(p);
       if (tenere[k] >= prima) return;
       const o = p.x.res.output;
-      const visibile = Number.isFinite(o.tenuti) ? o.tenuti : String(o.testo || '').length;
+      const visibile = Number.isFinite(o.tenuti) ? o.tenuti : testoLetto(o).length;
       const resta = tenere[k] ? visibile - (prima - tenere[k]) : 0;
       // Sotto il minimo un pezzo di pagina non serve al modello: resta il rimando.
       o.tenuti = resta >= globalThis.SN_FILO_CONTESTO.PAGINA_MIN / 2 ? resta : 0;
