@@ -81,7 +81,7 @@
     }
     const scelte = (Array.isArray(permessi) ? permessi : [])
       .filter((s) => s && typeof s.parte === 'string')
-      .sort((a, b) => ORDINE_PARTI.indexOf(a.parte) - ORDINE_PARTI.indexOf(b.parte));
+      .sort((a, b) => ORDINE_PARTI.indexOf(N.base(a.parte)) - ORDINE_PARTI.indexOf(N.base(b.parte)));
     for (const s of scelte) {
       const r = rigaPermesso(s);
       if (r) sito.push(r);
