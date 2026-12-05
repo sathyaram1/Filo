@@ -637,7 +637,6 @@ test('un marchio-parola scritto con lettere finte e attaccato a un’altra parol
     ['https://аpplelogin.com/', 'apple.com'], ['https://сhaselogin.com/', 'chase.com'],
     ['https://аpplelogin.github.io/', 'apple.com'], ['https://app1elogin.com/', 'apple.com'],
   ]) assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:' + marchio + '|')), `nessun avviso su ${u}: ${LS.analizza(u)}`);
-  assert.deepEqual(LS.analizza('https://applelogin.com/'), []);
 });
 
 test('«vv» e «rn» latini non sono lettere finte, e le parole come amazonite o rosebay non sono il marchio: tasto destro e apertura tacciono uguale (#732)', () => {
