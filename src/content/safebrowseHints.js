@@ -191,12 +191,14 @@ function pageHints(doc, opz) {
       }
     } catch (_) {}
   }
-  return { hasPassword, hasPayment, shownPassword, shownPayment, insecureForm, insecureFormTo, cspMeta };
+  return { hasPassword, hasPayment, shownPassword, shownPayment, soloChiaveApi, insecureForm, insecureFormTo, cspMeta };
 }
 
-// Le etichette della password fuori dall'alfabeto latino sono quelle dei campi segreti: una lingua nuova va solo lì.
+// Le etichette della password fuori dall'alfabeto latino e quelle dei codici d'accesso sono quelle dei campi segreti:
+// una lingua nuova va solo lì.
 if (!globalThis.SN_CAMPI_SEGRETI) require('../shared/campiSegreti.js');
-const NON_LATINE = globalThis.SN_CAMPI_SEGRETI.crea({}, () => false).ETICHETTE_NON_LATINE;
-const PAGE_HINTS_JS = `((doc, opz) => (${pageHints})(doc, Object.assign({ nonLatine: ${JSON.stringify(NON_LATINE)} }, opz)))`;
+const { ETICHETTE_NON_LATINE: NON_LATINE, CODICI_ACCESSO: CODICI } = globalThis.SN_CAMPI_SEGRETI.crea({}, () => false);
+const DA_FUORI = { nonLatine: NON_LATINE, codici: CODICI };
+const PAGE_HINTS_JS = `((doc, opz) => (${pageHints})(doc, Object.assign(${JSON.stringify(DA_FUORI)}, opz)))`;
 
-module.exports = { pageHints: (doc, opz) => pageHints(doc, Object.assign({ nonLatine: NON_LATINE }, opz)), PAGE_HINTS_JS };
+module.exports = { pageHints: (doc, opz) => pageHints(doc, Object.assign({}, DA_FUORI, opz)), PAGE_HINTS_JS };
