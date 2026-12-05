@@ -998,9 +998,13 @@ function sitoDellaPagina(url, note = [], origineDoc = null) {
 // Chiusure e conferme per dominio: i segnali degli avvisi chiusi (#1308), TUTTI per chi chiude senza un avviso davanti.
 const TUTTI = '*';
 // Ogni avviso chiuso parlava anche del sito: ciò che se ne sa dopo (età, certificato, giudizio AI) non lo riapre (#1809 r1).
+// Quello di un solo file no: accettato il file, il sito avvisa ancora (#965.2).
 function chiudi(mappa, scope, segnali) {
-  if (!mappa.has(scope)) mappa.set(scope, new Set([SOLO_SITO]));
-  for (const s of (Array.isArray(segnali) && segnali.length ? segnali : [TUTTI])) mappa.get(scope).add(s);
+  const elenco = Array.isArray(segnali) && segnali.length ? segnali : [TUTTI];
+  const soloFile = elenco.every((s) => /^(double_extension|auto_download):/.test(String(s)));
+  if (!mappa.has(scope)) mappa.set(scope, new Set());
+  if (!soloFile) mappa.get(scope).add(SOLO_SITO);
+  for (const s of elenco) mappa.get(scope).add(s);
 }
 // Chi chiude senza un avviso davanti (TUTTI) non ha visto nessun file: un file travestito si copre solo col suo nome.
 function giaChiuso(mappa, scope, verdict) {
