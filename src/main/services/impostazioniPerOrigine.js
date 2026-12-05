@@ -60,11 +60,12 @@ const DOMANDE_WEB_SCHEDA_IN_VISTA = Object.freeze(new Set([
   'shell_action', 'toggle_fullscreen', 'exit_fullscreen', 'open_url', 'open_new_tab', 'open_home', 'open_options',
   'open_spellcheck_page', 'auth_signin_clic', 'filo_run_action', 'filo_confirm_action', 'feedback_annotate',
   'feedback_clear_draw', 'tts_stop_reading', 'apri_collegamento_filo', 'apri_comunque', 'wallet_invite_open',
-  'aiuto_apri_file', 'aiuto_mostra_file', 'fila_finestra_esegui',
+  'aiuto_apri_file', 'aiuto_mostra_file', 'fila_finestra_esegui', 'gettone_scheda',
 ]));
-// Spegnere l'ombra resta libero: lo chiede anche una pagina che si chiude in secondo piano.
+// Spegnere l'ombra e nascondere la carta di una scheda restano liberi: li chiede anche una pagina che va in secondo piano.
 const vuoleLaScheda = (type, msg) => DOMANDE_WEB_SCHEDA_IN_VISTA.has(type)
-  && !(type === 'feedback_annotate' && !(msg && msg.on));
+  && !(type === 'feedback_annotate' && !(msg && msg.on))
+  && !(type === 'gettone_scheda' && msg && msg.op === 'nascondi');
 
 // La barra in alto porta i titoli delle altre schede: a un sito la si fotografa solo mentre
 // l'utente ci ha disegnato sopra, l'unico motivo per cui il riquadro del feedback la chiede.
