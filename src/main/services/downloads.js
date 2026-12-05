@@ -897,6 +897,31 @@ function senzaNome(rec, esito) {
 
 const RIFIUTI_DEL_DISCO = new Set(['in_uso', 'permesso', 'non_riuscito']);
 
+// #426 — lo scaricamento che chiede la chat parte come un clic sul link (wc.downloadURL): stessa voce, stessi avvisi,
+// stessa domanda sui programmi. Chi lo chiede aspetta di sapere se è partito, e con che nome.
+const chiestiDallaChat = new Map();
+const ATTESA_CHAT_MS = 20000;
+function chiaveChiesta(url) {
+  try { return new URL(String(url || '')).href; } catch (_) { return String(url || ''); }
+}
+function scaricaPerLaChat(wc, url) {
+  const k = chiaveChiesta(url);
+  return new Promise((ok) => {
+    const prima = chiestiDallaChat.get(k);
+    if (prima) prima.risolvi({ avviato: false, errore: 'ripetuto' });
+    const timer = setTimeout(() => voce.risolvi({ avviato: false, errore: 'nessuna_risposta' }), ATTESA_CHAT_MS);
+    const voce = {
+      risolvi: (r) => {
+        clearTimeout(timer);
+        if (chiestiDallaChat.get(k) === voce) chiestiDallaChat.delete(k);
+        ok(r);
+      },
+    };
+    chiestiDallaChat.set(k, voce);
+    try { wc.downloadURL(k); } catch (_) { voce.risolvi({ avviato: false, errore: 'non_partito' }); }
+  });
+}
+
 // «Riprova» dell'avviso: col nome già letto se c'è, se no rilegge il file. L'esito lo dice l'avviso che ne nasce.
 async function riprovaNome(id, scope = '') {
   const rec = recordIn(id, scope);
