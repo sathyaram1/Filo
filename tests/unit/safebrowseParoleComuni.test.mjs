@@ -19,7 +19,7 @@ const PAROLE_COMUNI = [
   ['https://photon.com/', 'Proton'],
   ['https://posts.com/', 'Poste Italiane'],
   ['https://apply.com/', 'Apple'],
-  ['https://stripes.com/', 'Stripe'],
+  ['https://stripy.com/', 'Stripe'],
   ['https://tictok.com/', 'TikTok'],
 ];
 
