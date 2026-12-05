@@ -902,7 +902,7 @@ async function wireSafebrowse(settingsArg) {
     runLlm,
     enableSandbox: sb.sandbox !== false,
     enableNetwork: sb.networkSignals !== false,
-    limiteMese,
+    limiteMese: settings.monthlyLimitEur,
   });
 }
 
