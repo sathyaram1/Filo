@@ -318,6 +318,7 @@ const SOLO_SITO = 'sito';
 // Un file travestito o partito da solo è un segnale col suo nome (#965.2): la conferma di un file non vale per un altro,
 // e quella data al sito intero non copre un file travestito (`eTravestito`, tabSafebrowse.js giaChiuso).
 const SEGNALI_DI_FILE = ['double_extension', 'auto_download'];
+const SEGNALE_SALTI = 'salti';
 const eTravestito = (s) => String(s).startsWith('double_extension:');
 function segnaliDeiFile(doubleExt, autoDl) {
   const chiave = (n) => (typeof n === 'string' ? ESE.nomeVero(n).trim().toLowerCase() : '');
