@@ -1187,6 +1187,11 @@ const _perProve = {
   // La lettura rada con l'utente fermo, ogni `ms`; e la batteria che Linux legge da file (null: nessun file).
   rada(ms) { letturaRadaMs = Number(ms) > 0 ? Number(ms) : LETTURA_RADA_MS; ultimaRada = 0; },
   batteriaDaFile(fn) { batteriaDaFile = typeof fn === 'function' ? fn : () => null; },
+  // La sorveglianza a home chiusa anche col lettore finto: il suo giro di 30 secondi, e quando tocca la lettura intera.
+  sorveglianza(acceso = true) { guardiaInProva = !!acceso; ultimaGuardia = 0; },
+  guarda: () => guarda(),
+  GUARDIA_MS,
+  GUARDIA_PERIODICA_MS,
   GIRO_MS,
 };
 
