@@ -272,7 +272,8 @@ async function iconaDi(p) {
 
 // `da`: il webContents dove è partito il trascinamento (lo strato dei riquadri sopra la scheda, o la scheda).
 async function trascina(wc, chiave, da = wc) {
-  const p = percorsoDi(wc, chiave);
+  const p = await fileDellaChiave(wc, chiave);
+  if (p === null) return diRete;
   if (!p || !esiste(p)) return nonCe;
   try {
     da.startDrag({ file: p, icon: await iconaDi(p) });
