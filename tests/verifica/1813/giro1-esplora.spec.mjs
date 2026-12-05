@@ -153,6 +153,16 @@ test('J la pagina Sicurezza aperta mostra subito l\'eccezione e il riquadro nasc
   await expect(sec.locator('#sec-riquadri-nascosti-list li', { hasText: 'Offerta' })).toBeVisible({ timeout: 5000 });
 });
 
+test('K «Blocca questo sito» col blocco dei siti spento: il sito si chiude davvero', async ({ app, shell, rete }) => {
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { siteBlock: { enabled: false, blacklist: [] } } } }));
+  const url = rete.pagina('sito.test', '/k', '<h1>SITO</h1>');
+  await apri(app, shell, url);
+  const id = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.activeId);
+  await shell.evaluate((i) => window.filoShell.message({ type: 'eccezione_sito', chi: 'bloccati', dentro: true, tabId: i }), id);
+  await expect.poll(async () => (await impostazioni(app)).siteBlock.blacklist, { timeout: 5000 }).toEqual(['sito.test']);
+  await expect.poll(async () => (await schede(app)).some((u) => /code=blocked/.test(u)), { timeout: 6000 }).toBe(true);
+});
+
 test('I «Apri comunque» dalla pagina «Sito bloccato» su un contatore delle liste: l\'arrivo e il sito dopo bloccano ancora quel dominio', async ({ app, shell, rete }) => {
   await app.evaluate(() => { globalThis.__filoAdblock.setDomainsForTest(['tracker.test']); });
   await lista(shell, [], { useAdblockLists: true });
