@@ -589,7 +589,14 @@ const safebrowseMethods = {
     tab._sbGestoDoc = 0;
     const gesto = !!(origine && origine.gesto);
     if (gesto) tab._sbGestoAlle = Date.now();
-    tab._sbNav = { url: details.url, at: Date.now(), daPagina: !!da, gesto, origine };
+    tab._sbNav = { url: details.url, at: Date.now(), daPagina: !!da, gesto, origine, passi: [String(details.url || '')] };
+  },
+
+  // Un reindirizzamento del server dentro la navigazione della pagina intera: un passaggio in più (#1309).
+  _sbReindirizzata(tab, url, principale) {
+    const nav = tab && tab._sbNav;
+    if (principale === false || !nav || !Array.isArray(nav.passi) || typeof url !== 'string') return;
+    if (nav.passi.length < 64) nav.passi.push(url);
   },
 
   // Un clic o un tasto vero in un frame della scheda (dal preload: anche nei riquadri di altri siti, che `input-event`
