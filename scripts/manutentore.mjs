@@ -18,7 +18,7 @@ import { CARTELLA_PREDEFINITA, INDICE, leggiSchede, leggiNonFidati, fileProbabil
 import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.mjs';
 import { impronta, leggiNote } from './release-novita.mjs';
 import { passaIlCancello, scegliUltimoVerde, WORKFLOW_VERDE } from './ultima-suite-verde.mjs';
-import { CAUSE_MODIFICATO, CAUSE_NON_LETTO, famigliaPrezzo, leggiNotaRifiuti, NOTA_RIFIUTI, PREZZI, RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti } from './session-report.mjs';
+import { CAUSE_MODIFICATO, CAUSE_NON_LETTO, famigliaPrezzo, leggiNotaRifiuti, NOTA_RIFIUTI, PREZZI, RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S } from './session-report.mjs';
 import '../src/shared/feedbackAttese.js';
 import '../src/shared/prioritaTre.js';
 import '../src/shared/patchNotes.js';
@@ -546,8 +546,7 @@ export async function tutteLePagine(chiamata, dati) {
   return Object.assign({}, r, { rapporti, cursore: null, pagine });
 }
 
-// La durata della cache dei sotto-agenti: un'attesa che la supera fa riscrivere il contesto al turno dopo (#2121).
-export const SCADENZA_CACHE_S = 300;
+export { SCADENZA_CACHE_S };
 
 // I dollari della cache di un rapporto: quelli scritti dal rapporto, o la stima dei rapporti nati prima del campo.
 function dollariCache(rep, cw, rw) {
@@ -578,7 +577,15 @@ export function contoCache(rapporti) {
   const vuoto = () => ({
     biglietti: 0, conRapporto: 0, usd: 0, turni: 0, cacheTok: 0, cacheUsd: 0, rewarmTurni: 0, rewarmTok: 0, rewarmUsd: 0,
     attese: 0, bigliettiConAttese: 0, sovrapprezzo: 0, risparmioMax: 0, risparmioSeTutto: 0, stimati: 0,
+    // #2869: i token dei risultati per strumento e i rewarm per causa, dai rapporti che li portano.
+    conContesto: 0, contesto: {}, conCause: 0, cause: {},
   });
+  const somma = (dest, src) => {
+    for (const [k, g] of Object.entries(src && typeof src === 'object' ? src : {})) {
+      const d = dest[k] || (dest[k] = {});
+      for (const [campo, n] of Object.entries(g && typeof g === 'object' ? g : {})) if (Number.isFinite(Number(n))) d[campo] = (d[campo] || 0) + Number(n);
+    }
+  };
   const ruoli = new Map();
   const totale = vuoto();
   for (const b of Array.isArray(rapporti) ? rapporti : []) {
@@ -597,6 +604,12 @@ export function contoCache(rapporti) {
       }, dollariCache(rep, cw, rw));
     }
     for (const g of [ruoli.get(ruolo), totale]) for (const [k, v] of Object.entries(dati)) g[k] += v;
+    const contesto = rep && rep.contesto && typeof rep.contesto === 'object' ? rep.contesto.perStrumento : null;
+    const cause = rep && rep.rewarm && typeof rep.rewarm === 'object' ? rep.rewarm.perCausa : null;
+    for (const g of [ruoli.get(ruolo), totale]) {
+      if (contesto) { g.conContesto += 1; somma(g.contesto, contesto); }
+      if (cause) { g.conCause += 1; somma(g.cause, cause); }
+    }
   }
   const chiudi = (g) => Object.assign(g, {
     saldo: g.risparmioMax - g.sovrapprezzo,
@@ -609,6 +622,9 @@ export function contoCache(rapporti) {
   };
 }
 
+// Le voci per riga del dettaglio di `rapporti --cache`: le altre si contano, e --json le dà tutte.
+export const CACHE_DETTAGLIO_MAX = 8;
+
 /** `rapporti --cache` da leggere: una riga per ruolo, il totale, e il limite della stima. PURA. */
 export function righeCache(conto, finestra = null) {
   const pct = (a, b) => (b ? `${(100 * a / b).toFixed(1)} %` : '0 %');
@@ -620,11 +636,31 @@ export function righeCache(conto, finestra = null) {
     + ` · attese ≥${SCADENZA_CACHE_S} s: ${g.attese} su ${g.bigliettiConAttese} biglietti`
     + ` · ora: sovrapprezzo ${dollari(g.sovrapprezzo)}, risparmio max ${dollari(g.risparmioMax)}, saldo ${conSegno(g.saldo)}`
     + ` (conviene sopra il ${pct(g.soglia, 1)} di rewarm)`;
+  // #2869: sotto ogni ruolo, cosa riempie il contesto e cosa ha preceduto i rewarm, dai più grossi.
+  const primi = (o, peso) => Object.entries(o || {}).sort((a, b) => peso(b[1]) - peso(a[1]));
+  const dettaglio = (g) => {
+    const out = [];
+    if (g.conContesto) {
+      const tot = Object.values(g.contesto).reduce((t, x) => t + (Number(x.tok) || 0), 0);
+      const voci = primi(g.contesto, (x) => Number(x.tok) || 0);
+      out.push(`    contesto, token dei risultati (${g.conContesto} rapporti): ${mtok(tot)} · `
+        + `${voci.slice(0, CACHE_DETTAGLIO_MAX).map(([k, x]) => `${k} ${mtok(x.tok)} (${pct(x.tok, tot)}, ${x.n || 0} risultati)`).join(', ')}`
+        + `${voci.length > CACHE_DETTAGLIO_MAX ? `, e altri ${voci.length - CACHE_DETTAGLIO_MAX} strumenti` : ''}`);
+    }
+    if (g.conCause) {
+      const voci = primi(g.cause, (x) => Number(x.usd) || 0);
+      out.push(`    rewarm per causa (${g.conCause} rapporti): ${voci.length ? voci.slice(0, CACHE_DETTAGLIO_MAX).map(([k, x]) => `${k} ${x.turni || 0} = ${dollari(x.usd)}`
+        + ` (attesa media ${x.turni ? Math.round((x.s || 0) / x.turni) : 0} s, ${x.scaduti || 0} oltre ${SCADENZA_CACHE_S} s = ${dollari(x.scadutiUsd)})`).join(', ') : 'nessuno'}`
+        + `${voci.length > CACHE_DETTAGLIO_MAX ? `, e altre ${voci.length - CACHE_DETTAGLIO_MAX} cause` : ''}`);
+    }
+    return out;
+  };
   const quando = finestra ? ` dal ${finestra.da} al ${finestra.a}` : '';
   return [
     `Cache dei sotto-agenti${quando}, per ruolo (costo della sessione, senza l'orchestratore):`,
-    ...conto.perRuolo.map((g) => riga(g.ruolo, g)),
+    ...conto.perRuolo.flatMap((g) => [riga(g.ruolo, g), ...dettaglio(g)]),
     riga('TOTALE', conto.totale),
+    ...dettaglio(conto.totale),
     `Il risparmio è un tetto: il rewarm conta ogni causa, non solo le attese oltre ${SCADENZA_CACHE_S} s.`,
     ...(conto.totale.stimati ? [`${conto.totale.stimati} rapporti senza i dollari della cache (nati prima del campo, o il server non lo tiene): stimati tutti al listino del primo modello, sotto-agenti compresi.`] : []),
   ];
@@ -1389,7 +1425,7 @@ export function righeL4(x) {
 const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   contesto | sveglia | stato | schede | leggi <N>
   rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma] [--cursore C] [--limite L] [--tutte] [--json]
-  rapporti --cache [--giorni G | --da D [--a D]] [--json]   (per ruolo: cache scritta, rewarm, attese, saldo dell'ora)
+  rapporti --cache [--giorni G | --da D [--a D]] [--json]   (per ruolo: cache scritta, rewarm e loro cause, attese, saldo dell'ora, token dei risultati per strumento)
   rapporti --rifiuti [--giorni G | --da D [--a D]] [--json] (per ruolo: Edit e Write rifiutati, con la causa)
   rami | incroci [N]                       [--cartella <dir delle schede>] [--giorni 30] [--senza-fetch] [--clone-server <dir>]
                                            (app e filo-security; incroci senza N: i file in comune fra i rami in corso)
