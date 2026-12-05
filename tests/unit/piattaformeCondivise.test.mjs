@@ -77,7 +77,7 @@ test('safebrowse vede anche gli allegati di Discord, Backblaze, Drive e i file d
   assert.equal(SB.ownerOf('https://cdn.discordapp.com/attachments/111/222/x.png'), 'cdn.discordapp.com/attachments/111/222');
   // Le pagine della piattaforma stessa restano sue: la pagina di un modello, l'accesso, la home.
   for (const url of ['https://huggingface.co/qualcuno/repo', 'https://huggingface.co/login', 'https://discord.com/app',
-    'https://www.backblaze.com/']) {
+    'https://www.backblaze.com/', 'https://googleusercontent.com/', 'https://cdn-lfs.huggingface.co/']) {
     const u = new URL(url);
     assert.equal(W.hostedPlatform(u.hostname, u.pathname), null, url);
   }
