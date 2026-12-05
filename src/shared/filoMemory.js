@@ -217,7 +217,7 @@
       const mem = await getMemory();
       const prima = typeof mem[nome] === 'string' ? mem[nome].trim() : '';
       await setMemory({ ...mem, [nome]: prima ? `${prima}\n${n.testo}` : n.testo });
-      meta.righe[nome] = [...(meta.righe[nome] || []), { testo: n.testo, fonti: n.fonti, nata: n.nata || null }];
+      meta.righe[nome] = [...(meta.righe[nome] || []), { testo: n.testo, fonti: n.fonti, nata: n.nata || null, ...(n.lezioni ? { lezioni: n.lezioni } : {}) }];
     }
     await setFonti(toccata(meta));
     return true;
