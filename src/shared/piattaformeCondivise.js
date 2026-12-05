@@ -24,7 +24,7 @@
     // L'app dell'utente gira in un riquadro su <utente>-<app>.hf.space; le impostazioni le vede solo chi l'ha pubblicata.
     { host: /^(www\.)?huggingface\.co$/, path: /^\/spaces\/[^/]+\/[^/]+(?=\/|$)(?!\/settings(\/|$))/, owner: /^\/spaces\/[^/]+\/[^/]+/, platform: 'Hugging Face Spaces', intero: true },
     { host: /^(www\.)?(huggingface|hf)\.co$/, path: /^\/(datasets\/)?[^/]+\/[^/]+\/(resolve|raw|blob)\//, owner: /^\/(datasets\/)?[^/]+\/[^/]+/, platform: 'Hugging Face', intero: true },
-    { host: /^(cdn-lfs(-[a-z0-9-]+)?\.(huggingface|hf)\.co|cas-bridge\.xethub\.hf\.co)$/, platform: 'Hugging Face', intero: true },
+    { host: /^(cdn-lfs(-[a-z0-9-]+)?\.(huggingface|hf)\.co|cas-bridge\.xethub\.hf\.co)$/, path: FILE, platform: 'Hugging Face', intero: true },
     { host: /^(ia|dn)\d+\.[a-z]{2}\.archive\.org$/, owner: /^\/[^/]+\/items\/[^/]+/, platform: 'archive.org', intero: true },
     { host: /^(www\.)?archive\.org$/, path: /^\/download\//, owner: /^\/download\/[^/]+/, platform: 'archive.org', intero: true },
     // Una pagina di Notion si apre con qualunque titolo davanti al suo codice: conta il codice, non il titolo.
