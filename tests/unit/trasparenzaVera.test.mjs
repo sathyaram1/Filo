@@ -182,7 +182,8 @@ test('il tasto destro su un link chiede da solo titolo e descrizione al sito e s
   // #1307 — la visita parte solo per i link puliti: l'avviso e la lista dei bloccati la fermano, anche a metà dei rinvii.
   const misc = leggi('src', 'main', 'services', 'handlers', 'misc.js');
   const ferma = /function anteprimaFerma\(url\) \{[^}]*shouldBlockNavigation\(url\)[\s\S]{0,200}SN_LINK_SOSPETTO\.analizza\(url\)\.length/.test(misc)
-    && /const ferma = anteprimaFerma\(url\);/.test(misc) && /redirectAmmesso: \(_da, prossimo\) => !\(rinvio = anteprimaFerma\(prossimo\.href\)\)/.test(misc);
+    && /const ferma = anteprimaFerma\(url\);/.test(misc) && /redirectAmmesso: \(_da, prossimo\) => !\(rinvio = rinvioFermo\(prossimo\.href\)\)/.test(misc)
+    && /function rinvioFermo\(arrivo\) \{\s*const ferma = anteprimaFerma\(arrivo\);/.test(misc);
   legame(ferma, privacy, 'Non lo fa se Filo ti avvisa che il link è sospetto', 'niente visita ai link sospetti');
   legame(ferma, privacy, 'Non lo fa se il sito, o uno a cui il link rimanda, è fra quelli che Filo blocca', 'niente visita ai siti bloccati');
   legame(/else if \(r\?\.bloccato\) \{[^}]*menu_link_blocked[^}]*return;\s*\}/.test(azioni), privacy, 'Se il sito è fra quelli che Filo blocca, al modello non va niente', 'il sito bloccato non va al modello');
