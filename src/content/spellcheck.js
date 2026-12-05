@@ -610,6 +610,7 @@
   // scritto. Il browser però riseleziona la parola, e il tasto dopo la cancellerebbe: il cursore torna dov'era.
   function primaDellAnnulla(state, e) {
     if (!e || e.inputType !== 'historyUndo') return;
+    confermaInSospeso(state);
     const u = state.ultimaAutomatica;
     state.annullando = u && getEditableText(state.el) === u.testo ? u : null;
     // Quella scritta nel modello dell'editor la riscrive Filo, come col tasto (annullaColTasto).
