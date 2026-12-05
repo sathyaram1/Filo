@@ -397,8 +397,62 @@ test('nel benvenuto pulito, chiuso con «basta così», Filo si scrive le lezion
   test.setTimeout(120_000);
   const page = await bastaCosi(app, shell);
   await expect.poll(() => app.evaluate(() => globalThis.__seen.lesson), { timeout: 15_000 }).toBeGreaterThan(0);
-  // La riga col congedo fisso, nella home che prende il posto della chat (#592.5).
+  // La riga nella home che prende il posto della chat (#592.5); riaperta dalla cronologia, ha ancora la sua ×.
   await expect(page.locator('.dash-imparato')).toContainText(`Ho imparato: ${LEZIONE_ANNA}`, { timeout: 10_000 });
+  await riapertaConLaX(app, page);
+});
+
+async function riapertaConLaX(app, page) {
+  const chat = await app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => (l.find((c) => c.messages.some((m) => (m.esiti || []).some((v) => v.type === 'LEZIONE_IMPARATA'))) || {}).id || ''));
+  expect(chat).not.toBe('');
+  await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(chat)}`);
+  const riga = page.locator('.dash-imparato');
+  await expect(riga).toHaveCount(1, { timeout: 15_000 });
+  await expect(riga.getByRole('button', { name: 'Non ricordarlo' })).toBeAttached();
+}
+
+// Senza il primo messaggio della home (il modello non l'ha scritto) la riga resta sotto il congedo, col suo turno: riaperta,
+// ha ancora la × (#592.5).
+test('nel benvenuto chiuso con «basta così» e senza home personale, la lezione resta sotto il congedo con la sua ×', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const page = await apriIntervista(app, shell);
+  await app.evaluate(() => {
+    const P = globalThis.SN_PROVIDERS;
+    const vuota = (f) => async (o) => (JSON.stringify(o.messages || []).includes('preparare la dashboard')
+      ? { text: JSON.stringify({ message: '', suggestions: [] }), model: o.attempts[0].model, provider: o.attempts[0].provider, usage: {} } : f(o));
+    P.streamCompleteWithFallback = vuota(P.streamCompleteWithFallback);
+    P.completeWithFallback = vuota(P.completeWithFallback);
+  });
+  await page.locator('#input').fill('sono Anna, insegno lettere alle medie');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Dimmi pure.' })).toBeVisible({ timeout: 20_000 });
+  await page.locator('#input').fill('basta così');
+  await page.locator('#sendBtn').click();
+  await expect.poll(() => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory().then((m) => m.PROFILO || '')), { timeout: 20_000 }).toContain('insegnante');
+  await riapertaConLaX(app, page);
+  await expect(page.locator('.dash-bubble-filo', { has: page.locator('.dash-imparato') })).toContainText('basta così');
+});
+
+// La × alla chiusura: il riordino parte subito dopo la lezione e la riscrive con parole sue, citandola (#592.5).
+test('nel benvenuto la × di «Ho imparato» toglie la lezione anche riscritta dal riordino', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const page = await apriIntervista(app, shell);
+  await app.evaluate(() => {
+    const P = globalThis.SN_PROVIDERS;
+    const riordino = (f) => async (o) => (JSON.stringify(o.messages || []).includes('integrare le nuove lezioni')
+      ? { text: 'PROFILO:\nAnna, insegnante delle medie. (fonti: L1)', model: o.attempts[0].model, provider: o.attempts[0].provider, usage: {} } : f(o));
+    P.streamCompleteWithFallback = riordino(P.streamCompleteWithFallback);
+    P.completeWithFallback = riordino(P.completeWithFallback);
+  });
+  await queueChat(app, { text: 'Ci siamo capiti. Buon lavoro, Anna.', actions: [{ type: 'ONBOARDING', spunta: ['profilo'], fine: true }] });
+  await page.locator('#input').fill('sono Anna, insegnante');
+  await page.locator('#sendBtn').click();
+  const riga = page.locator('.dash-bubble-filo[data-spontaneo="1"] .dash-imparato');
+  await expect(riga).toContainText(`Ho imparato: ${LEZIONE_ANNA}`, { timeout: 40_000 });
+  expect((await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO).toContain('insegnante');
+  await riga.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await expect(riga).toContainText(`Non lo ricordo più: ${LEZIONE_ANNA}`);
+  expect((await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO || '').not.toContain('insegnante');
 });
 
 test('nel benvenuto a Conservativo, «basta così» non fa scrivere lezioni da sole, come la chiusura normale', async ({ app, shell }) => {
