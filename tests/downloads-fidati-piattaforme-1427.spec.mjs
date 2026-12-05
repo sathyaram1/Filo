@@ -14,7 +14,8 @@ test('fidarsi di canva.com non apre senza domanda il programma sotto il progetto
     shell.openPath = (p) => { aperti.push(p); return Promise.resolve(''); };
     DL.configureFromSettings({ security: { downloads: { confirmExecutables: true, trustedSites: ['canva.com'] } } });
     const voce = (id, url) => {
-      const file = path.join(process.env.FILO_DOWNLOAD_DIR, `${id}.exe`);
+      fs.mkdirSync(DL.downloadsDir(), { recursive: true });
+      const file = path.join(DL.downloadsDir(), `${id}.exe`);
       fs.writeFileSync(file, 'MZ');
       DL._records.set(id, {
         id, filename: `${id}.exe`, url, exe: true, state: 'completed', savePath: file, site: 'canva.com',
