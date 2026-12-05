@@ -9,9 +9,12 @@ import { dirname, join } from 'node:path';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'osservaScheda.js'));
+require(join(ROOT, 'src', 'shared', 'i18n.js'));
 require(join(ROOT, 'src', 'shared', 'constants.js'));
+require(join(ROOT, 'src', 'shared', 'preferences.js'));
 const O = globalThis.SN_OSSERVA;
 const C = globalThis.SN_CONST;
+const P = globalThis.SN_PREF;
 
 test('i messaggi già presenti all\'accensione fanno da base: solo quello arrivato dopo è nuovo', () => {
   const base = O.segna(null, O.righe('Gruppo cena\nMarco: ciao\nAnna: arrivo\n'));
