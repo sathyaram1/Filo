@@ -1651,10 +1651,14 @@ function confirmDownload(id, allow, scope = '') {
 
 // Chi ha servito i byte: in un record nativo `url` è già l'ultimo indirizzo,
 // in uno «a mano» è il primo e l'ultimo sta in `servedBy`.
+// Dato l'indirizzo intero quando c'è: su una piattaforma il percorso dice di quale utente è il file (#1427).
 function servitoDi(rec) {
-  if (rec.servedBy) return rec.servedBy;
-  try { return ESE().sito(rec.url); } catch (_) { return ''; }
+  if (rec._servito) return rec._servito;
+  try { if (rec.servedBy && ESE().sito(rec.url) !== rec.servedBy) return rec.servedBy; } catch (_) {}
+  return String(rec.url || rec.servedBy || '');
 }
+// Il sito cliccato, con l'indirizzo intero finché la voce è in memoria; dopo un riavvio resta il sito.
+const cliccatoDi = (rec) => (!rec.siteUncertain && rec._primo) || rec.site;
 
 // Da qualunque superficie (avviso, carta della home, pagina), l'apertura entra nel filo com'è andata (#1561).
 function openFile(id, opts, scope = '') {
