@@ -797,6 +797,7 @@ const safebrowseMethods = {
       } catch (_) {}
     }));
     if (wc.isDestroyed() || tab._sbScanGiro !== giro) return;
+    if (chiave && !hints.hasPassword) this._sbStrisciaChiave(tab, url);
     tab._sbScanConta = (tab._sbScanConta || 0) + 1;
     if (!hints.hasPassword && !hints.hasPayment && tab._sbScanConta % 2 === 1) {
       const c = await this._sbCampiChiusi(wc);
