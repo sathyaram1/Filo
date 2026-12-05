@@ -219,7 +219,7 @@ async function turno(st, testo, arrivo) {
       // Senza mittente: è il main che chiede, non una pagina (le azioni si aprono nella finestra principale).
       userMessage: testo, osservata: st.sito, chatId: st.chat, threadHistory: [], sender: null,
     });
-  } catch (e) { errore = String((e && e.message) || e || ''); }
+  } catch (e) { errore = String((e && e.message) || e || ''); console.warn('[Osserva] turno non riuscito:', errore); }
   const fine = Date.now();
   st.misure.push({ arrivo, inizio, fine, azioni: r && Array.isArray(r.actions) ? r.actions.map((a) => a && a.type) : [] });
   if (st.misure.length > 50) st.misure.shift();
