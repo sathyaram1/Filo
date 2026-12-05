@@ -637,7 +637,6 @@ const chromeShim = {
       },
       async set(obj) { await filoMessage({ type: '_storage:set', obj }); },
       async remove(keys) { await filoMessage({ type: '_storage:remove', keys }); },
-      async clear() { await filoMessage({ type: '_storage:clear' }); },
     },
     onChanged: {
       addListener(fn) {
