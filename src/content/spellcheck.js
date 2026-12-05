@@ -942,7 +942,11 @@
     const state = statoDi(el);
     if (!ascoltate.has(el)) {
       ascoltate.add(el);
-      el.addEventListener('input', (e) => { const vivo = monitored.get(el); if (vivo && vivo.attivo) suInput(vivo, e); });
+      el.addEventListener('input', (e) => {
+        const vivo = monitored.get(el);
+        if (vivo) vivo.inputVisti++;
+        if (vivo && vivo.attivo) suInput(vivo, e);
+      });
       // Prima del tasto si vede la casella che la chat ha svuotato da sé all'invio, senza un input: il messaggio partito
       // dice come si scrive qui (seguiIlTesto).
       el.addEventListener('beforeinput', (e) => {
