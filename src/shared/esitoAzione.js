@@ -842,7 +842,8 @@
       return ` (${chi}; testo intero: «${corpo}»)`;
     };
     return (Array.isArray(voci) ? voci : []).map((voce) => {
-      if (!voce || !voce.type) return '';
+      // La lezione imparata il modello la legge dalla memoria: dalla storia tornerebbe anche dopo la × (#592.5).
+      if (!voce || !voce.type || voce.type === 'LEZIONE_IMPARATA') return '';
       const v = comeInDiretta(voce);
       const cosa = campo(v.riga) || v.type;
       if (v.type === 'FERMATA') return `- NON fatta, fermata da Filo (un segreto non esce): ${cosa}`;
