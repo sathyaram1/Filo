@@ -444,7 +444,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Il congedo è l'ultima cosa che l'utente legge dell'accoglienza: finisce
     // in archivio come ogni altra battuta. Questo turno esce di qui e non
     // passa dal salvataggio della risposta più in basso.
-    await archiviaCongedoAccoglienza(chatId, bye);
+    const congedoTs = await archiviaCongedoAccoglienza(chatId, bye);
     releaseOnboardingResume();
     // Le lezioni di fine intervista passano dalla stessa regola di quelle di ogni turno, come la chiusura normale (#1312.2).
     const lessons = !messaggioDaFuori && !Onboarding.haTestoDiAltri(closed)
