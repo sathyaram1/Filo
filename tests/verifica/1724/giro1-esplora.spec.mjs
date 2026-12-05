@@ -94,6 +94,16 @@ for (const nome of capo) {
   });
 }
 
+for (const nome of ['pm', 'ck']) {
+  test(`${nome}: controllo, Maiusc+Invio senza correzione`, async ({ app, openTab, testServer }) => {
+    const { page, testo } = await apri(app, openTab, testServer, nome);
+    await batti(page, 'Non so bene');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('y');
+    await expect.poll(testo).toBe('Non so bene\ny');
+  });
+}
+
 test('chat Slate che manda con Invio: mai una correzione dopo l\'invio, e il messaggio mandato è corretto o intatto', async ({ app, openTab, testServer }) => {
   const { page, testo } = await apri(app, openTab, testServer, 'slateChat');
   await batti(page, 'Ciao, non so perchè');
