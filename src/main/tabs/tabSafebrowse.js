@@ -485,18 +485,69 @@ const safebrowseMethods = {
       if (tab.id === this.activeId) this.layout();
     }
     const sito = sitoDellaPagina(url, [tab._urlNavigato, tab._sbApertaDa]);
+    const salti = this._sbContaSalti(tab, sito);
     this._sbNuovoDocumento(tab, sito);
+    tab._sbPassaggi = null;
     if (!sito) { this._sbMostra(tab, null, null); return; }
     if (!SB) return;
+    if (salti) tab._sbDoc.indizi.salti = salti;
     // L'indirizzo da cui la pagina è arrivata davvero: quello che si scrive dopo non sposta il conto (#591), qui e nel
     // blocco geografico.
     tab._urlNavigato = sito;
     try {
-      const verdict = this._sbAnalizza(sito, this._sbCtx(tab, sito, {}), (next) => {
-        this._sbMostra(tab, sito, this._sbDellaScheda(tab, sito, next));
-      });
+      const verdict = this._sbAnalizza(sito, this._sbCtx(tab, sito, {}), this._sbTardivo(tab, sito));
       this._sbMostra(tab, sito, this._sbDellaScheda(tab, sito, verdict));
     } catch (_) {}
+    this._sbPassaggiDelReindirizzamento(tab, sito);
+  },
+
+  // #1309 — Ogni indirizzo da cui il reindirizzamento è passato si chiede alla lista: uno in lista avvisa sulla pagina
+  // d'arrivo, nominandolo.
+  _sbPassaggiDelReindirizzamento(tab, sito) {
+    const nav = tab._sbNav;
+    const passi = nav && Array.isArray(nav.passi) ? nav.passi : [];
+    if (passi.length < 2 || !stessoIndirizzo(passi[passi.length - 1], sito)) return;
+    let p = null;
+    try { p = globalThis.SN_SAFEBROWSE.passaggi(passi, sito); } catch (_) { p = null; }
+    if (!p) return;
+    const doc = tab._sbDoc;
+    p.then((v) => {
+      if (!v || tab._sbDoc !== doc) return;
+      tab._sbPassaggi = { doc, verdict: v };
+      this._sbAlza(tab);
+    }).catch(() => {});
+  },
+
+  // #1310 — I salti fatti dalla pagina da sola, senza un clic o un tasto, a meno di SALTO_DI_FILA_MS l'uno dall'altro:
+  // quanti di fila hanno portato a questo documento. Ricaricare lo stesso indirizzo non è un salto; un gesto azzera.
+  _sbContaSalti(tab, sito) {
+    const nav = tab._sbNav;
+    const ora = Date.now();
+    const prima = tab._sbSalti || { n: 0, at: 0, url: '' };
+    const auto = !!(sito && nav && nav.daPagina && !nav.gesto && nav.origine && nav.origine.tipo === 'link');
+    let n = 0;
+    if (auto && ora - prima.at < SALTO_DI_FILA_MS) n = sito === prima.url ? prima.n : prima.n + 1;
+    else if (auto) n = 1;
+    tab._sbSalti = { n, at: ora, url: sito || '' };
+    return n;
+  },
+
+  // #1309 — Un'app a pagina singola cambia indirizzo senza ricaricare: il nuovo indirizzo passa dalla lista e dai
+  // controlli locali, senza il modello. Può solo alzare l'avviso del documento, che resta quello di prima.
+  _sbInPagina(tab, url) {
+    const SB = globalThis.SN_SAFEBROWSE;
+    const doc = tab && tab._sbDoc;
+    const sito = sitoDellaPagina(url, [tab && tab._urlNavigato]);
+    if (!SB || !doc || !doc.url || !sito || !stessoSito(sito, doc.url)) return;
+    const senzaCancelletto = (u) => String(u).split('#')[0];
+    if (senzaCancelletto(sito) === senzaCancelletto(tab._sbInPaginaUltimo || doc.url)) return;
+    tab._sbInPaginaUltimo = sito;
+    const alza = (v) => {
+      if (tab._sbDoc !== doc || !v) return;
+      const a = this._sbDellaScheda(tab, sito, v);
+      if (grado(a.level) > grado(tab.sbLevel)) this._sbMostra(tab, sito, a);
+    };
+    try { alza(this._sbAnalizza(sito, this._sbCtx(tab, sito, { senzaApprofondire: true }), alza)); } catch (_) {}
   },
 
   // Gli indizi del documento (campi, modulo in chiaro, scaricamenti, origine) si sommano a quelli di chi chiede: qualunque
