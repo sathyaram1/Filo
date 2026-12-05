@@ -5,7 +5,7 @@
 
 // Come il corpo di una richiesta letto dal main.
 const { LIMITE_CORPO: LIMITE } = require('../main/services/testoInviato.js');
-const { SORGENTE: SEMBRA_NATIVA } = require('./sembraNativa.js');
+const { SORGENTE: SEMBRA_NATIVA, firmato } = require('./sembraNativa.js');
 // Messaggi mandati e non ancora seguiti da una risposta, per collegamento: oltre si tengono gli ultimi.
 const IN_ATTESA = 20;
 
