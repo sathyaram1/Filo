@@ -395,7 +395,7 @@ try {
     ascolta();
     new MutationObserver(ascolta).observe(document, { childList: true });
     // Senza gesto: con `true` la pagina riceverebbe un clic mai fatto.
-    webFrame.executeJavaScript(buildRiquadriVuotiSource(corpi), false).catch(() => {});
+    webFrame.executeJavaScript(firmato(buildRiquadriVuotiSource(corpi)), false).catch(() => {});
   }
 } catch (e) { /* come sopra: mai bloccare il caricamento */ }
 
