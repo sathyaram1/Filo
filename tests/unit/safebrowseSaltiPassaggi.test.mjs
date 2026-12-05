@@ -87,12 +87,12 @@ test('un cambio d\'indirizzo senza ricarica passa dalla lista e avvisa; la pagin
 });
 
 test('oltre la soglia di salti automatici di fila la pagina d\'arrivo è sospetta, senza modello', async () => {
-  const { tab, naviga } = scheda();
-  // Ogni tappa chiede una password su una piattaforma dove ogni sotto-indirizzo è di un altro: il giudizio parte.
+  const { s, tab, naviga } = scheda();
+  // Ogni tappa chiede una password su una piattaforma dove ogni sotto-indirizzo è di un altro: il giudizio parte. La
+  // password la dice il content script, come safebrowseGet.
   for (let i = 1; i <= SALTI_SOSPETTI + 4; i++) {
     naviga([`https://tappa${i}.surge.sh/`], { da: i === 1 ? '' : `https://tappa${i - 1}.surge.sh/` });
-    tab._sbDoc.indizi.hasPassword = true;
-    s_get(tab, `https://tappa${i}.surge.sh/`);
+    s.safebrowseGet(tab.id, `https://tappa${i}.surge.sh/`, { hasPassword: true });
   }
   await SB._settled();
   assert.equal(tab.sbAvviso && tab.sbAvviso.level, 'sospetto');
