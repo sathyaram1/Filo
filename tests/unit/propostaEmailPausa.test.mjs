@@ -97,6 +97,7 @@ async function scena() {
     p.tasto(scheda, { type: 'keyUp', key });
     return preso;
   };
+  aperte.push(p);
   await metti(40, 40);
   return { p, scheda, inviati, metti, tasto, campo };
 }
