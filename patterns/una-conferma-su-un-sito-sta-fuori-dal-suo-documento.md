@@ -163,12 +163,14 @@ selezione).
   dell'utente sceglie l'email (#1124 giri 2 e 5). Il campo alla Google (niente fondo né bordo suoi, contorno ed
   etichetta disegnati sopra da nodi trasparenti) si vede dal cursore e la riceve.
 - **Il campo si guarda disegnato** (#1124.3): l'elenco qui sopra era alla fine, e dipinto come lo sfondo, coperto da
-  un bordo, da un'ombra o da un `::before` passava. Il main cattura la zona del campo, più tre px attorno, e lo
-  vuole riconoscibile: abbastanza pixel diversi dal colore dominante (bordo, fondo diverso dai dintorni, testo o
-  segnaposto; il solo cursore non basta). Si guarda prima di mostrarla, a ogni spostamento, ogni 700 ms mentre è a
-  schermo e alla scelta; una cattura fallita vale «non si vede». Limite: un nodo trasparente ai clic che disegna
-  un testo sopra un campo invisibile passa, come l'etichetta del campo alla Google. Alla prossima porta si migliora
-  questo controllo, non si aggiunge una voce all'elenco.
+  un bordo, da un'ombra o da un `::before` passava. Il main cattura la zona del campo, più tre px attorno, e vuole
+  la FORMA di un campo: un lato pieno che finisce dove finisce il campo (sopra o sotto; i verticali solo in coppia,
+  uno può essere il cursore) o un fondo diverso dai dintorni. Un contrasto qualunque non basta: la frase della
+  pagina sotto un campo trasparente, un velo che scrive un testo o disegna righe passavano (#1819 giro 1). Costo
+  accettato: un campo senza bordo né fondo suoi, col solo segnaposto, non la riceve. Si guarda prima di mostrarla,
+  a ogni spostamento, ogni 700 ms mentre è a schermo e alla scelta; una cattura fallita vale «non si vede». Limite:
+  una pagina che disegna la forma di un campo sopra il suo campo nascosto passa, ma l'utente vede un campo. Alla
+  prossima porta si migliora questo controllo, non si aggiunge una voce all'elenco.
 - **Dopo Esc torna come in Chrome**: rientrando nel campo, cliccandoci (ha ancora il fuoco) o scrivendo l'utente.
 
 Dove vive: `src/main/propostaEmail.js` (vista, tasti, scelta), `src/main/campoDisegnato.js` (il campo disegnato), `src/content/propostaEmail.js` (il campo),
