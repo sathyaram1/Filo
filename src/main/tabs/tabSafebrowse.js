@@ -257,9 +257,7 @@ const safebrowseMethods = {
     if (!url) return { ok: true, level: 'safe', message: null };
     let verdict;
     try {
-      verdict = this._sbAnalizza(url, this._sbCtx(tab, url, ctx), (next) => {
-        this._sbMostra(tab, url, this._sbDellaScheda(tab, url, next));
-      });
+      verdict = this._sbAnalizza(url, this._sbCtx(tab, url, ctx), this._sbTardivo(tab, url));
     } catch (_) {
       return { ok: true, level: 'safe', message: null };
     }
