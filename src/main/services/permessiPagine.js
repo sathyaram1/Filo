@@ -613,10 +613,16 @@ function registrabileDi(host) {
 }
 
 // `decisa` (terzo argomento di chi aspetta): la risposta viene da una scelta dell'utente, non da una domanda ritirata.
-function chiudi(id, si, { ricorda, utente = false, fonte, decisa = utente } = {}) {
+// `unaVolta`: il sì vale per la pagina aperta in quella scheda, e non si ricorda.
+function chiudi(id, si, { ricorda, utente = false, fonte, decisa = utente, unaVolta = false } = {}) {
   const p = inAttesa.get(id);
   if (!p) return false;
   inAttesa.delete(id);
+  if (p.tipo === 'schermo') unaVolta = false;
+  if (unaVolta) {
+    ricorda = false;
+    if (si) segnaUnaVolta(p.wc, p.origine, p.parti);
+  }
   if (utente && !si) segnaNegati(p.wc, p.origine, p.parti);
   // Il no ferma anche la scheda: la pagina che salta da sola su un altro sito non torna a chiedere.
   if (utente && !si && p.tipo === SCARICAMENTI && p.wc) {
