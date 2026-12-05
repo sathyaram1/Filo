@@ -270,5 +270,5 @@
     return f.length ? '⚠️ ' + f.join(' ') : '';
   }
 
-  global.SN_LINK_SOSPETTO = { analizza, frasi, avviso };
+  global.SN_LINK_SOSPETTO = { analizza, esame, frasi, avviso };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
