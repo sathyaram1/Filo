@@ -405,6 +405,7 @@
     if (v.azione && v.conferma) { out.azione = v.azione; out.conferma = v.conferma; }
     if (v.ridisegno) out.ridisegno = v.ridisegno;
     if (typeof v.alPostoDi === 'string' && /^[0-9a-f]{8}$/.test(v.alPostoDi)) out.alPostoDi = v.alPostoDi;
+    if (v.turno) out.turno = v.turno;
     if (v.autore === 'segnalazione') out.autore = 'segnalazione';
     if (typeof v.segnalazione === 'string' && v.segnalazione.trim()) out.segnalazione = v.segnalazione.slice(0, MAX_AZIONE);
     if (typeof v.titoloSegnalazione === 'string' && v.titoloSegnalazione.trim()) out.titoloSegnalazione = v.titoloSegnalazione.slice(0, MAX_AZIONE);
