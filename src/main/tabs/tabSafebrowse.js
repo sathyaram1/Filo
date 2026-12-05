@@ -477,6 +477,7 @@ const safebrowseMethods = {
     if (!tab || !url) return;
     tab._sbLink = tab._sbLinkInArrivo || null;
     tab._sbLinkInArrivo = null;
+    tab._sbInPaginaUltimo = null;
     // I link esaminati e l'avviso di un link cliccato erano del documento di prima.
     tab._sbLinkGiro = (tab._sbLinkGiro || 0) + 1;
     tab._sbLinkSegnalati = null;
