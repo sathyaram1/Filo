@@ -7,8 +7,9 @@ import { _electron as electron } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { home, modelloFinto, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { paginaDellaScheda } from './helpers/schede.mjs';
+import { tastoDestro, aspettaMenu, scegli } from './helpers/menuLinguetta.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
