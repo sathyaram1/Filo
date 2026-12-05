@@ -31,6 +31,7 @@
     const ext = scomponi(base).ext.toLowerCase();
     if (ext === '.pdf') return 'pdf';
     if (IMMAGINI.has(ext)) return 'immagine';
+    if (VIDEO.has(ext)) return 'video';
     if (DOCUMENTI.has(ext)) return 'documento';
     if (TESTO.has(ext)) return 'testo';
     return null;
