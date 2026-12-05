@@ -1695,9 +1695,12 @@ class TabManager {
     try { url = wc && !wc.isDestroyed() ? wc.getURL() || '' : ''; } catch (_) { url = ''; }
     if (!wc || tab.isInternal || !/^https?:\/\//i.test(url)) return Promise.resolve(tab.contentExtract || '');
     ChiusuraConCaselle.segna(wc, true, 'testo', () => {});
-    return TestoPagina.leggi(wc, TestoPagina.TETTO, { subito: true })
+    let tetto = null;
+    // Una pagina bloccata non risponde mai: l'arricchimento parte lo stesso, col ripiego.
+    const scaduto = new Promise((ok) => { tetto = setTimeout(() => ok(null), 3000); });
+    return Promise.race([TestoPagina.leggi(wc, TestoPagina.TETTO, { subito: true }), scaduto])
       .then((r) => (r && r.testo) || tab.contentExtract || '', () => tab.contentExtract || '')
-      .finally(() => ChiusuraConCaselle.segna(wc, false, 'testo'));
+      .finally(() => { clearTimeout(tetto); ChiusuraConCaselle.segna(wc, false, 'testo'); });
   }
 
   // ─── riaprire le schede chiuse (Ctrl/Cmd+Shift+T, #1476) ─────────────────
