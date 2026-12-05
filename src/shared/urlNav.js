@@ -118,9 +118,6 @@
     try { return isHomeNetworkHost(new URL(String(url)).hostname); } catch (_) { return false; }
   }
 
-  // IPv4 dotted-quad con ottetti in range (0-255). Serve a distinguere un IP
-  // letterale (127.0.0.1, 192.168.1.1) da un dominio con "TLD" numerico o da un
-  // token qualsiasi con dei punti: solo un vero IPv4 conta come indirizzo.
   function isIpv4(host) {
     const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(String(host || ''));
     if (!m) return false;
