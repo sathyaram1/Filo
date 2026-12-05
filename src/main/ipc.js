@@ -190,9 +190,9 @@ const RISPOSTE_DI_AVVIO = {
   },
 };
 
-function rispostaDiAvvio(canale, event, ...args) {
+function rispostaDiAvvio(canale, event, href, ...args) {
   const t0 = performance.now();
-  try { return RISPOSTE_DI_AVVIO[canale](event, ...args); } finally {
+  try { return RISPOSTE_DI_AVVIO[canale](event, indirizzoDelFrame(event, href), ...args); } finally {
     try {
       const C = globalThis.SN_CONTATORI_MAIN;
       if (C) C.ipcSincrono(canale, performance.now() - t0, { incognito: !!ambitoIncognitoDi({ win: null, wc: event.sender }) });
