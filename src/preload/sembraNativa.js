@@ -19,8 +19,7 @@ const PULISCI = `var pulisci = (function () {
     // Lo prepara l'Error del regno in cui l'errore è nato (un riquadro ha il suo).
     function erroreDi(e) {
       for (var p = protoDi(e), i = 0; p && i < 16; p = protoDi(p), i++) {
-        var c = D(p, 'constructor');
-        c = c && c.value;
+        var c = valore(D(p, 'constructor'));
         if (typeof c === 'function' && D(c, 'captureStackTrace')) return c;
       }
       return null;
