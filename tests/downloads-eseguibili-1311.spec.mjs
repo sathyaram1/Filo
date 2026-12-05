@@ -252,3 +252,32 @@ test('connessione.rdp da un sito si ferma alla domanda, porta la marca «Program
     await srv.close();
   }
 });
+
+test('un tema di Windows, un collegamento .fileloc e un .flatpakref chiedono prima di scendere e portano «Programma» (#1311.1)', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(180_000);
+  const srv = await apriServer();
+  try {
+    const { dl } = await cartelle(app);
+    const aperti = await spiaApertura(app);
+    const page = await apriPagina(srv.base, { openTab, testServer });
+    for (const [i, { nome }] of ALTRI.entries()) {
+      await page.locator(`#altro${i}`).click();
+      await expect.poll(() => statoDi(shell, nome), { timeout: 20000 }).toBe('pending');
+      const avviso = domanda(shell, nome);
+      await expect(avviso).toBeVisible({ timeout: 10000 });
+      await expect(avviso).toContainText('programma');
+      expect(contenuto(dl)).not.toContain(nome);
+
+      await risposta(avviso, /^Scarica$/).click();
+      await expect.poll(() => statoDi(shell, nome), { timeout: 20000 }).toBe('completed');
+      await expect.poll(() => contenuto(dl), { timeout: 10000 }).toContain(nome);
+      const rec = await voce(shell, nome);
+      expect(rec.exe).toBe(true);
+      const primo = await shell.evaluate((id) => window.filoShell.downloads.openFile(id), rec.id);
+      expect(primo.needsConfirm).toBe(true);
+      await apriChiede(shell, aperti, nome);
+    }
+  } finally {
+    await srv.close();
+  }
+});
