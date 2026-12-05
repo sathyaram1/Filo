@@ -1,5 +1,5 @@
-// Verifica #1835, giro 1, rilievo 1: alla chiusura dell'intervista la compattazione parte subito dopo la lezione, e la
-// × di «Ho imparato» deve toglierla lo stesso, anche se il riordino l'ha riscritta con parole sue (come fa un modello vero).
+// Verifica #1835, giro 1: alla chiusura dell'intervista la riga «Ho imparato» si vede nella home (r2), e la sua × toglie
+// la lezione anche se il riordino, che parte subito dopo, l'ha riscritta con parole sue come fa un modello vero (r1).
 import { test, expect } from '../../fixtures/electron.mjs';
 
 test.use({ accoglienzaFatta: false });
