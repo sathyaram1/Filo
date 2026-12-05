@@ -2653,7 +2653,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           return;
         }
         if (session) session.documentiLetti += 1;
-        documenti = { cercato: r.cercato, candidati: Array.isArray(r.candidati) ? r.candidati : [] };
+        const perNumero = (documenti && documenti.perNumero) || new Map();
+        const nuovi = Array.isArray(r.candidati) ? r.candidati : [];
+        for (const c of nuovi) if (c && Number.isInteger(c.n)) perNumero.set(c.n, c);
+        documenti = { cercato: r.cercato, candidati: nuovi, perNumero };
         // Il main rimette i candidati interi; questi, senza chiavi, sono quelli che la cronologia ricorda.
         const perCronologia = {
           cercato: r.cercato,
