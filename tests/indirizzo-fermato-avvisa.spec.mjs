@@ -395,3 +395,33 @@ test('un indirizzo di posta senza «mailto:» chiesto all\'assistente va al prog
   await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual(['mailto:mario.rossi@esempio.it']);
   expect(await cercheGoogle(app)).toEqual([]);
 });
+
+// #1871 — «localhost:3000» scritto da un modello si apre anche dalle altre strade che portano un suo indirizzo: le pagine di
+// Filo, i suggerimenti della home e i collegamenti dell'assistente sopra una pagina web.
+test('localhost con la porta senza http si apre dalle pagine di Filo, dai suggerimenti della home e dall\'assistente di pagina', async ({ app, shell, testServer, openTab }) => {
+  const indirizzo = (titolo) => testServer.html(`<title>${titolo}</title><p>server</p>`).replace('http://127.0.0.1', 'localhost');
+  const aperta = (u) => expect.poll(async () => (await schede(app)).includes(`http://${u}`), { timeout: 10000 }).toBe(true);
+  const home = await homeDiFilo(app, shell);
+  const daPagina = indirizzo('Pagina di Filo');
+  await home.evaluate((u) => chrome.runtime.sendMessage({ type: 'open_url', url: u }), daPagina);
+  await aperta(daPagina);
+  const daProposta = indirizzo('Proposta');
+  await home.evaluate((u) => chrome.runtime.sendMessage({ type: 'filo_apri_proposta', url: u }), daProposta);
+  await aperta(daProposta);
+  const web = await testServer.openReady(openTab, '<h1>sito</h1>');
+  const dallAssistente = indirizzo('Assistente di pagina');
+  await nelloStrato(app, web, (u) => chrome.runtime.sendMessage({ type: 'apri_collegamento_filo', url: u }), dallAssistente);
+  await aperta(dallAssistente);
+  expect(await nelModello(shell, 'bloccat')).toBe(0);
+  expect(await cercheGoogle(app)).toEqual([]);
+});
+
+// #1871 — l'assistente sopra una pagina dice quale indirizzo è stato fermato, non solo «non riuscita».
+test('l\'assistente di pagina dice quale indirizzo è stato fermato', async ({ app, testServer, openTab }) => {
+  const web = await testServer.openReady(openTab, '<h1>sito</h1>');
+  await nelMondoDiFilo(app, web, () => { globalThis.SN_SIDEBAR.open(); return 1; });
+  const strato = await paginaDelloStrato(app, web);
+  await strato.waitForSelector('.sn-sidebar-input textarea');
+  await nelloStrato(app, web, () => globalThis.__filoSidebarTest.runFiloAction({ type: 'NAVIGA', url: 'javascript:alert(1)' }));
+  await expect(strato.locator('.sn-sidebar-log').last()).toContainText('indirizzo «javascript:» bloccato per sicurezza', { timeout: 8000 });
+});
