@@ -236,7 +236,7 @@ function registerIpcHandlers() {
   // #1974 — le regole che tolgono le pubblicità di YouTube: SINCRONO, devono girare prima degli script del sito.
   ascolta('filo:youtube-regole', (event, href) => {
     try {
-      event.returnValue = require('./services/bloccoYouTube').regolePer(String(href || ''), event.sender);
+      event.returnValue = require('./services/bloccoYouTube').regolePer(indirizzoDelFrame(event, href), event.sender);
     } catch (_) {
       event.returnValue = [];
     }
