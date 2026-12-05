@@ -316,7 +316,10 @@ function imitazione(url) {
   const n = v.norm;
   const somiglia = v.imp.reason === 'typo' || v.imp.reason === 'confusable';
   const straniero = /[^\x00-\x7f]/.test(v.imp.sld || '');
-  return { somiglia, straniero, brand: v.imp.brand, reason: v.imp.reason, publicSuffix: n.publicSuffix, dove: n.registrableUnicode || n.registrable };
+  return {
+    somiglia, straniero, grave: v.level === 'pericoloso', brand: v.imp.brand, reason: v.imp.reason, publicSuffix: n.publicSuffix,
+    dove: n.registrableUnicode || n.registrable,
+  };
 }
 
 // Il sito che un pezzo d'indirizzo nomina (www.paypal.com prima della chiocciola, #725.8): il dominio e, se è un
