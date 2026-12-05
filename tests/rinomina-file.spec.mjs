@@ -266,7 +266,8 @@ test('in chat: «rinomina i file in Download» mostra vecchio → nuovo, rinomin
     await expect.poll(() => confirmText(page), { timeout: 20000 }).toContain('«scan_00231.pdf» → «Bolletta luce Enel Marzo 2026.pdf»');
     const testo = await confirmText(page);
     expect(testo).toContain('«scan_00232.pdf» → «Contratto affitto Via Roma 12.pdf»');
-    expect(testo).not.toContain('Contratto vecchio');
+    // #1266 — il file lasciato com'è si vede, col perché.
+    expect(testo).toContain('«Contratto vecchio.pdf»: ha già un nome che dice cos\'è');
     expect(readdirSync(dir).sort()).toEqual(['Contratto vecchio.pdf', 'scan_00231.pdf', 'scan_00232.pdf']);
     await page.screenshot({ path: join(SHOTS, 'rinomina-chat-conferma.png') });
 
