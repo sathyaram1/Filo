@@ -121,6 +121,27 @@ test('G pagina scorsa: collegamento target=_blank in un componente chiuso più i
   expect(await nelModello(shell, 'File del computer')).toBe(1);
 });
 
+for (const [nome, dentro] of [
+  ['G2 senza componente', null],
+  ['G3 componente, stessa scheda', '<a href="file:///C:/Intranet/circolare.pdf" style="display:block;width:300px;height:40px">Circolare</a>'],
+]) {
+  test(`${nome}: pagina scorsa`, async ({ shell, openTab, testServer }) => {
+    const link = '<a target="_blank" href="file:///C:/Intranet/circolare.pdf" style="display:block;width:300px;height:40px">Circolare</a>';
+    const page = await openTab(testServer.html(`<title>S</title><div style="height:1500px"></div><div id="h">${dentro ? '' : link}</div><div style="height:1500px"></div><script>
+      ${dentro ? `document.getElementById('h').attachShadow({ mode: 'closed' }).innerHTML = ${JSON.stringify(dentro)};` : ''}
+    </script>`));
+    await page.waitForTimeout(500);
+    await page.mouse.move(100, 100);
+    await page.mouse.wheel(0, 1400);
+    await page.waitForTimeout(600);
+    const y = await page.evaluate(() => document.getElementById('h').getBoundingClientRect().top + 20);
+    await clic(page, 40, y);
+    await page.waitForTimeout(2500);
+    console.log(nome, JSON.stringify(await tutti(shell)));
+    expect(await nelModello(shell, 'File del computer')).toBe(1);
+  });
+}
+
 test.describe('chat', () => {
   test.afterEach(async ({ app }) => { await ripristina(app); });
 
