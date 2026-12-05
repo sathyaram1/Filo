@@ -33,6 +33,19 @@ const testoDi = (m) => (typeof m.content === 'string' ? m.content : (m.content |
 // Le chiamate dei turni dell'osservatore: l'ultimo messaggio porta la cornice.
 const turniAlModello = async (app) => (await chiamateAlModello(app)).filter((msgs) => /scritto altri, non l'utente/.test(testoDi(msgs[msgs.length - 1])));
 
+// Il turno dell'osservatore non ha una scheda a cui scorrere in diretta: chiede la risposta intera. Il modello finto
+// risponde anche lì, solo alle chiamate della chat (quelle con gli strumenti).
+async function modelloFintoDelMain(app, giri) {
+  await modelloFinto(app, giri);
+  await app.evaluate(() => {
+    const P = globalThis.SN_PROVIDERS;
+    const orig = P.completeWithFallback;
+    const prima = globalThis.__chatFinta_restore;
+    P.completeWithFallback = (opts) => (opts && Array.isArray(opts.tools) && opts.tools.length ? P.streamCompleteWithFallback(opts) : orig(opts));
+    globalThis.__chatFinta_restore = () => { prima(); P.completeWithFallback = orig; };
+  });
+}
+
 async function accendi(shell, id) {
   const r = await shell.evaluate((i) => window.filoShell.tabs.osserva(i), id);
   expect(r, JSON.stringify(r)).toMatchObject({ ok: true, acceso: true });
