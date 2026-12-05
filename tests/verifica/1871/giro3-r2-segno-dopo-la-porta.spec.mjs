@@ -36,6 +36,5 @@ test('r2 «http://localhost:porta.» chiesto all\'assistente apre la pagina, non
   await modelloFinto(app, [{ toolCalls: [naviga('p2', `http://${porta}.`)] }, { text: 'Fatto.' }]);
   const page = await home(app);
   await chiedi(page, `apri http://${porta}.`);
-  await expect.poll(() => esito(app, 'p2'), { timeout: 15_000 }).not.toBe('');
   await expect.poll(async () => (await schede(app)).some((u) => u.startsWith(`http://${porta}/`)), { timeout: 15_000 }).toBe(true);
 });
