@@ -1231,9 +1231,9 @@ function statoNotifiche(ses, url) {
 // Il controllo di Chromium dice concessi fotocamera, microfono, posizione e strumenti musicali anche a chi nessuno ha
 // risposto: la pagina li legge «da chiedere» finché qui non c'è un sì (preload/stato-permessi.js, #1057).
 const PARTI_CON_SI = new Set(['audio', 'video', 'posizione', 'strumenti']);
-function siDato(ses, url, parte) {
+function siDato(ses, url, parte, wc = null) {
   const origine = origineWeb(url);
-  return Boolean(origine && ses && PARTI_CON_SI.has(parte) && sceltePer(ses).get(`${origine}|${parte}`) === true);
+  return Boolean(origine && ses && PARTI_CON_SI.has(parte) && decisione(ses, wc, origine, parte) === true);
 }
 
 module.exports = {
