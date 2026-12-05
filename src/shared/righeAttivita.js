@@ -326,6 +326,7 @@
     },
     STILE_PAGINA: (a) => aPezzi('🖌', ['Aspetto della pagina · ', suo(a.descrizione || a.description) || 'modificato']),
     RIPRISTINA_STILE_PAGINA: () => ({ icon: '🖌', text: 'Aspetto della pagina ripristinato' }),
+    DIMENTICA_SITO: (a) => aPezzi('🍪', ['Sito dimenticato · ', suo(a._output && a._output.sito) || 'quello della scheda']),
     PULISCI_TAB: (a) => {
       const n = Number(a._output && a._output.archived) || 0;
       return { icon: '🧹', text: n ? `Schede riordinate · ${n} ${n === 1 ? 'archiviata' : 'archiviate'}` : 'Schede riordinate · nessuna da archiviare' };
@@ -588,6 +589,7 @@
     IMPOSTA_PREFERENZA: 'Impostazione non applicata', IMPOSTA_ESTETICA: 'Aspetto non cambiato',
     ANNULLA_CAMBIO: 'Niente annullato',
     STILE_PAGINA: 'Aspetto della pagina non cambiato', RIPRISTINA_STILE_PAGINA: 'Aspetto della pagina non ripristinato',
+    DIMENTICA_SITO: 'Sito non dimenticato',
     PROXY_TAB: 'Scheda non instradata', RIMUOVI_PROXY: 'Proxy non tolto',
     RIMUOVI_PROXY_TUTTE: 'Proxy non tolti', REGOLA_PROXY_DOMINIO: 'Regola non salvata',
     RIMUOVI_REGOLA_PROXY: 'Regola non tolta', COMANDO_FINESTRA: 'Comando non eseguito', SPOSTA_ICONA: 'Icona non spostata',

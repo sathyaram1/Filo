@@ -113,9 +113,10 @@ function provenienzaDi(info) {
   return { via: 'pagina' };
 }
 
-// Le quattro risposte che una pagina aspetta prima dei suoi script: finché non arrivano la pagina è ferma. Il frame
+// Le risposte che una pagina aspetta prima dei suoi script: finché non arrivano la pagina è ferma. Il frame
 // principale le chiede tutte in una chiamata sola (`filo:avvio-pagina`, #1093); i canali singoli restano per chi ne
-// chiede una dopo. Quanto ci mette ognuna lo contano i contatori anonimi (#1466); da una finestra incognito no.
+// chiede una dopo. Quanto ci mette ognuna lo contano i contatori anonimi (#1466), per i canali che elencano; da una
+// finestra incognito no.
 // `canale`: il tipo dell'evento con cui un riquadro chiede la guardia di chi lo contiene, segreto per la sessione.
 // `sonda`: nelle prove la guardia si lascia riconoscere (preload/fingerprint-guard.js), fuori mai.
 const CANALE_FP = 'x' + require('crypto').randomBytes(16).toString('hex');
@@ -181,6 +182,22 @@ const RISPOSTE_DI_AVVIO = {
       return { css: '', tokens: false };
     }
   },
+  // #753 — navigator.globalPrivacyControl dice quello che dice l'header della sessione del frame. Un documento senza un
+  // indirizzo web suo (srcdoc, blob:, data:) vale per la pagina web più vicina nella catena dei frame.
+  gpc: (event, href) => {
+    try {
+      let url = String(href || '');
+      if (!/^https?:/i.test(url)) {
+        for (let f = event.senderFrame; f; f = f.parent) {
+          const u = String(f.url || '');
+          if (/^https?:/i.test(u)) { url = u; break; }
+        }
+      }
+      return require('./services/cookies').gpcPerPagina(event.sender.session, url);
+    } catch (_) {
+      return false;
+    }
+  },
   // Cosa la pagina legge delle notifiche (#591). Un riquadro legge come lei solo se è della sua origine (#1057.4): null
   // agli altri, che restano a ciò che dice Chromium.
   'permessi-stato': (event, href) => {
@@ -222,6 +239,7 @@ function registerIpcHandlers() {
       adblock: rispostaDiAvvio('adblock-css', event, href, gate),
       cookie: rispostaDiAvvio('cookie-wipe', event, href),
       permessi: rispostaDiAvvio('permessi-stato', event, href),
+      gpc: rispostaDiAvvio('gpc', event, href),
     };
   });
   for (const canale of Object.keys(RISPOSTE_DI_AVVIO)) {
@@ -920,6 +938,12 @@ function registerIpcHandlers() {
     const dove = sito ? 'proposta-accesso' : 'menu-scheda';
     return require('./services/registroCambi').con({ via: 'interfaccia', dove },
       () => win._filoTabs.restaConnesso({ tabId: id, sito: typeof sito === 'string' ? sito : null, on: !!on }));
+  });
+  // #756.1 — «Dimentica questo sito adesso» dal menu della scheda. Solo dalla shell, che è dell'utente.
+  ipcMain.handle('tabs:dimentica-sito', async (event, { id } = {}) => {
+    const win = finestraDellaBarra(event.sender);
+    if (!win || !win._filoTabs) return { ok: false, error: 'forbidden' };
+    return win._filoTabs.dimenticaSito(id);
   });
   // #754 — dal menu della scheda: rivedere i banner dei cookie su questo sito (show) o ridarli a Filo.
   // Solo dalla shell: scrive le impostazioni.

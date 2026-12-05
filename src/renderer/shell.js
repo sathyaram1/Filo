@@ -1153,6 +1153,16 @@
         : `Su ${r.nome} l'accesso finisce qualche minuto dopo che ne chiudi l'ultima scheda.`)) + rientra, 'resta_connesso_scelta');
   }
 
+  async function dimenticaSito(id) {
+    let r = null;
+    try { r = await api.tabs.dimenticaSito(id); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      showToast('Filo non è riuscito a dimenticare il sito. Riprova dal tasto destro sulla scheda.', 'sito_dimenticato');
+      return;
+    }
+    showToast(`Filo ha dimenticato ${r.sito}: la pagina riparte senza i suoi cookie.`, 'sito_dimenticato');
+  }
+
   // Una riga dei permessi del sito (#2087): toglie quella scelta sola, e il sito la richiederà.
   async function togliPermesso(id, parte) {
     let r = null;
@@ -1220,6 +1230,7 @@
       else if (action === 'tab-cookies-auto') api.tabs.cookieBanners(id, false);
       else if (action === 'tab-connesso-si') restaConnesso(id, true);
       else if (action === 'tab-connesso-no') restaConnesso(id, false);
+      else if (action === 'tab-dimentica-sito') dimenticaSito(id);
       else if (action.startsWith(PERMESSO)) togliPermesso(id, action.slice(PERMESSO.length));
       else if (action.startsWith('tab-proxy-go:')) proxyTab(id, action.slice('tab-proxy-go:'.length));
     });

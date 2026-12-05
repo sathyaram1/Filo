@@ -81,6 +81,7 @@
     PANNELLO_APP: ['Sistemato il pannello degli strumenti', (k) => `Sistemato il pannello degli strumenti ${n(k)} volte`, 'pannello'],
     STILE_PAGINA: ['Cambiato l\'aspetto della pagina', (k) => `Cambiato l'aspetto della pagina ${n(k)} volte`, 'aspetto della pagina'],
     RIPRISTINA_STILE_PAGINA: ['Rimessa la pagina com\'era', (k) => `Rimesse ${n(k)} pagine com'erano`, 'aspetto della pagina'],
+    DIMENTICA_SITO: ['Dimenticato un sito', (k) => `Dimenticati ${n(k)} siti`, 'cookie'],
     ZOOM_PAGINA: ['Cambiato lo zoom', (k) => `Cambiato lo zoom ${n(k)} volte`, 'zoom'],
     TRADUCI_PAGINA: ['Comandata la traduzione della pagina', (k) => `Comandata la traduzione della pagina ${n(k)} volte`, 'traduzione'],
     VOLUME: ['Cambiato il volume', (k) => `Cambiato il volume ${n(k)} volte`, 'volume'],

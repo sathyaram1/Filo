@@ -23,6 +23,7 @@ const { installZoom, zoomDaTasto } = require('./tabs/tabZoom');
 const { installCookies } = require('./tabs/tabCookies');
 const { installRestaConnesso } = require('./tabs/tabRestaConnesso');
 const Permessi = require('./services/permessiPagine');
+const Sessioni = require('./services/sessioni');
 // Caricati qui e non alla prima vista (#2136): una valutazione dell'ispettore (le prove) entra anche a metà del codice
 // sincrono, e un modulo caricato dentro `_makeView` lì si trova ancora senza esportazioni.
 const Downloads = require('./services/downloads');
@@ -161,7 +162,10 @@ const tastoEsc = () => (globalThis.SN_TASTI ? globalThis.SN_TASTI.etichetta('Esc
 // #514 — l'Esc NON è un gesto con cui una pagina può prendersi lo schermo: chi chiede lo schermo pieno dentro il
 // proprio gestore dell'Esc lo otteneva senza un clic, e un evento di uscita non può essere il permesso per entrare.
 // Microfono, fotocamera, appunti e posizione li decide l'utente (#591.1): regole in services/permessiPagine.js.
+// Nasce con la sessione (#753): Electron tiene un gestore solo per sessione, e uno solo lo installa. Quelle di servizio
+// le prende permessiPagine (no a tutto).
 function installaPermessi(ses) {
+  if (Sessioni.eDiServizio(ses)) return;
   Permessi.installa(ses, {
     prima: (wc, permission, callback, details) => {
       if (permission !== 'fullscreen') return false;
@@ -183,6 +187,7 @@ function installaPermessi(ses) {
     },
   });
 }
+Sessioni.allaNascita('permessi', installaPermessi);
 
 // La domanda va alla cornice della finestra che mostra la pagina: lì la pagina non la copre e non la imita.
 function schedaPerPermessi(wc) {
@@ -984,7 +989,11 @@ class TabManager {
   _partitionFor(url) {
     // Un file del computer sta nella sessione che gli tiene chiuso il resto del disco (fileDelComputer.js).
     if (/^file:/i.test(String(url || ''))) return FileDelComputer.PARTIZIONE;
-    if (this.incognito) return this.partition || null;
+    if (this.incognito) {
+      // In Privacy anche l'incognito tiene ogni sito per sé (#777), coi jar della sola finestra; senza, tutto insieme.
+      const { partition } = Cookies.partitionForTab(url, { mode: Cookies.currentMode(true), incognito: true, finestra: this.partition });
+      return partition || this.partition || null;
+    }
     if (!url || url.startsWith('filo://')) return null;
     if (this.cookieMode === Cookies.MODES.PRIVACY) {
       const { partition } = Cookies.partitionForTab(url, {
@@ -1023,7 +1032,6 @@ class TabManager {
     try {
       Downloads.attachSession(view.webContents.session, { scope: this.incognito ? (this.partition || 'incognito') : '' });
     } catch (_) {}
-    installaPermessi(view.webContents.session);
     Permessi.seguiGesti(view.webContents);
     ReteDiCasa.attach(view.webContents.session);
     return view;
@@ -2042,12 +2050,11 @@ class TabManager {
     const partition = `proxy:${tab.id}`;
     // Sessione effimera (niente 'persist:'). setProxy va ATTESO prima di creare
     // la vista, o le prime richieste partono dirette.
-    const ses = session.fromPartition(partition);
+    // Le protezioni le dà il punto di nascita; da una finestra incognito segue le impostazioni dell'incognito.
+    const crea = () => session.fromPartition(partition);
+    const ses = this.incognito ? Sessioni.diIncognito(crea) : crea();
     // Senza filo:// qui la pagina d'errore non si carica e un proxy muto lascia la scheda vuota.
     if (!ses.protocol.isProtocolHandled('filo')) registerFiloProtocolForSession(ses);
-    // Anche qui il testo scritto risulta partito quando esce verso il sito (#824).
-    Cookies.ensureRequestHook(ses);
-    try { Cookies.coverAdblock(ses); } catch (_) {}
     try {
       await ses.setProxy({
         proxyRules: resolved.proxyRules,
@@ -4004,16 +4011,6 @@ class TabManager {
       // regole d'autore della pagina.
       try { wc.insertCSS(PAGE_SELECTION_CSS, { cssOrigin: 'user' }); } catch (_) {}
       try { wc.insertCSS(getContentScriptCss()); } catch (_) {}
-      // GPC: gemella dell'header Sec-GPC, via executeJavaScript perché uno <script> iniettato lo
-      // bloccherebbe la CSP. Segnale per il futuro: oggi il lavoro lo fa il rifiuto del banner.
-      if (this.cookieMode !== Cookies.MODES.MANUAL && !Cookies.senzaGpc(current)) {
-        try {
-          wc.executeJavaScript(
-            'try{Object.defineProperty(navigator,"globalPrivacyControl",{get:function(){return true;},configurable:true});}catch(e){}',
-            false,
-          ).catch(() => {});
-        } catch (_) {}
-      }
     });
 
     // I riquadri si guardano da quando nascono: uno che non finisce mai di caricarsi mostra già il modulo (#813.1).
@@ -4541,9 +4538,8 @@ class TabManager {
     // #758 — l'accesso fatto nella finestrella conta come quello fatto in una scheda: i contenuti del provider
     // incorporati altrove devono tenere i cookie.
     try { require('./services/cookieIncorporati').paginaDiAccesso(url); } catch (_) {}
+    // Una partizione mai vista da una scheda riceve gestore dei permessi e protezioni alla nascita (#753).
     const popupPartition = this._partitionFor(url);
-    // Una partizione mai vista da una scheda non ha gestore, ed Electron concederebbe tutto al popup.
-    if (popupPartition) installaPermessi(session.fromPartition(popupPartition));
     return {
       action: 'allow',
       overrideBrowserWindowOptions: {
@@ -4604,7 +4600,6 @@ class TabManager {
     pwc.on('did-navigate-in-page', mostraSito);
     installZoom(pwc);
     registraFinestraDelSito(win, this.win);
-    installaPermessi(pwc.session);
     Permessi.seguiGesti(pwc);
     MenuDiRiserva.segui(pwc);
     this._stratoNellaFinestrella(win, pwc);
@@ -5311,6 +5306,8 @@ class TabManager {
         cookies: this._cookieState(t),
         // «Resta connesso qui» (Privacy massima e Automatico): null se la voce non va mostrata.
         connesso: this._connessoState(t),
+        // «Dimentica questo sito adesso» (#756.1): il sito, o null se la voce non va mostrata.
+        dimentica: this._sitoDaDimenticare(t),
         // Cosa il sito della pagina ha avuto o si è visto negare (#586): il segno sulla scheda.
         permessi: Permessi.segniDi(t.view && t.view.webContents),
       })),

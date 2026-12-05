@@ -46,8 +46,10 @@ try {
   const cleaned = stripEmbeddedUaTokens(app.userAgentFallback || '', app.getName());
   if (cleaned) app.userAgentFallback = cleaned;
 } catch (_) { /* best-effort: in peggio resta la UA di default */ }
-// In OGNI sessione, anche incognito e proxy: senza client hints Google respinge l'accesso (#1616). Il GPC resta spento finché la modalità non lo accende.
-app.on('session-created', (ses) => { try { require('./services/cookies').ensureHeaderHook(ses); } catch (_) {} });
+// Prima di ogni sessione: ognuna nasce con le protezioni del punto di nascita (#753), client hints compresi (#1616).
+// cookies.js le registra appena caricato, e la prima sessione lo carica: le riceve anche lei, nello stesso evento.
+require('./services/sessioni').installa();
+app.on('session-created', () => { try { require('./services/cookies'); } catch (_) {} });
 app.on('session-created', (ses) => configureSpellchecker(ses));
 
 // Il portachiavi si sceglie solo prima di `ready`: senza, su sway/i3 l'accesso
@@ -80,6 +82,7 @@ if (process.env.NODE_ENV === 'test') {
     globalThis.__filoHandlers = require('./services/handlers');
     globalThis.__filoDefaults = require('./services/defaultsStore');
     globalThis.__filoCookies = require('./services/cookies');
+    globalThis.__filoSessioni = require('./services/sessioni');
     globalThis.__filoAdblock = require('./services/adblock');
     globalThis.__filoBloccoYouTube = require('./services/bloccoYouTube');
     globalThis.__filoCookieBanners = require('./services/cookieBanners');

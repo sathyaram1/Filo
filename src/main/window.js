@@ -306,9 +306,8 @@ function createMainWindow() {
 function createIncognitoWindow() {
   // SENZA prefisso 'persist:': è quello che la rende una sessione in memoria.
   const partition = 'filo-incognito-' + randomUUID();
-  const ses = session.fromPartition(partition);
+  const ses = require('./services/sessioni').diIncognito(() => session.fromPartition(partition));
   registerFiloProtocolForSession(ses);
-  try { require('./services/cookies').coverAdblock(ses); } catch (_) {}
 
   const win = new BrowserWindow({
     width: 1180,
@@ -351,6 +350,7 @@ function createIncognitoWindow() {
   // lo stesso overlay in RAM.
   win.on('closed', () => {
     try { require('./services/downloads').forgetScope(partition); } catch (_) {}
+    try { require('./services/cookies').chiudiIncognito(partition); } catch (_) {}
     const stillOpen = BrowserWindow.getAllWindows().some((w) => w !== win && w._filoIncognito && w._filoTabs);
     if (!stillOpen) {
       try { require('./shim/storage').resetIncognito(); } catch (_) {}

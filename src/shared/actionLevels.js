@@ -1524,6 +1524,12 @@
       campo: 'web',
       describe: () => 'Togliere le modifiche di stile applicate alla pagina',
     },
+    // #756.1 — costo 1: con la privacy massima il sito si dimentica comunque qualche minuto dopo; qui solo subito.
+    DIMENTICA_SITO: {
+      costo: 1,
+      campo: 'web',
+      describe: () => 'Dimenticare adesso il sito della scheda (cookie e dati), ricaricando la pagina',
+    },
     // ── la disposizione delle icone a parole (#871) ──────────────────────────
     // Costo 1: è lo stesso trascinamento che l'utente fa col mouse, e si disfa allo stesso modo.
     SPOSTA_ICONA: {
@@ -1981,6 +1987,7 @@
     CHIUDI_SCHEDE: senza('restano'),
     STILE_PAGINA: fatta,
     RIPRISTINA_STILE_PAGINA: fatta,
+    DIMENTICA_SITO: fatta,
     SALVA_APPUNTO: fatta,
     ANNULLA_CAMBIO: (r) => fatta(r) && !(r.output && Array.isArray(r.output.saltati) && r.output.saltati.length),
     APRI_FILE: fatta,

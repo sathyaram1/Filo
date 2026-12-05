@@ -805,6 +805,11 @@ function negaTutto(ses) {
     ses._filoPermessiNegati = true;
   } catch (_) {}
 }
+// Nasce così (#753): le sessioni di servizio le crea solo il controllo profondo. Le altre le installa tabs.js.
+{
+  const Sessioni = require('./sessioni');
+  Sessioni.allaNascita('permessi di servizio', (ses) => { if (Sessioni.eDiServizio(ses)) negaTutto(ses); });
+}
 
 // ── Più file senza un clic (#2294): come in Chrome il primo passa, dal secondo vicino si chiede e la risposta resta per
 // il sito. Non è un nome di Electron: lo chiama downloads.js, con `gesto` vero per un clic sulla pagina o su Filo.

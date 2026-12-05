@@ -184,6 +184,11 @@
       description: 'toglie stile.',
       properties: {}, required: [],
     },
+    DIMENTICA_SITO: {
+      via: ['scheda', 'dimentica_sito'],
+      description: 'dimentica ora il sito.',
+      properties: {}, required: [],
+    },
     PROXY_TAB: {
       via: ['scheda', 'paese'],
       description: 'la scheda web davanti esce da un altro paese (codice di 2 lettere).',
@@ -196,7 +201,7 @@
     },
     RIMUOVI_PROXY_TUTTE: {
       via: ['scheda', 'paese_via_tutte'],
-      description: 'connessione diretta per tutte.',
+      description: 'paese_via per tutte.',
       properties: {}, required: [],
     },
     REGOLA_PROXY_DOMINIO: {

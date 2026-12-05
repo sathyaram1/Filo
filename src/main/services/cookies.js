@@ -1,10 +1,12 @@
 // Cookie e consenso, lato main: GPC (non sulle pagine di accesso dei provider noti, senzaGpc), client hints,
 // blocco dei tracker, partizione per sito, wipe mirato. Modalità in settings.security.cookies.mode: manual, default, privacy.
-// Banner CMP ed embed YouTube stanno in src/content/cookies.js; l'iniezione GPC in tabs.js.
+// GPC e blocchi arrivano a ogni sessione dal punto di nascita (sessioni.js); la proprietà GPC della pagina la mette il
+// preambolo del preload (gpcPerPagina). Banner CMP ed embed YouTube stanno in src/content/cookies.js.
 
 'use strict';
 
 const { session } = require('electron');
+const Sessioni = require('./sessioni');
 const Sito = require('../../shared/stessoSito');
 const Google = require('../../shared/dominiGoogle');
 const { completaClientHints } = require('./clientHints');
@@ -177,7 +179,7 @@ function sessioneEffimera(site) {
 const gpcState = new WeakMap(); // session → { enabled }
 
 // Le pagine di accesso dei provider noti (la lista dell'esenzione anti-fingerprint) non ricevono il GPC, né l'header
-// né la proprietà in tabs.js: con quel segnale Google respinge l'accesso in un profilo nuovo (#1616). Altrove resta.
+// né la proprietà (gpcPerPagina): con quel segnale Google respinge l'accesso in un profilo nuovo (#1616). Altrove resta.
 function senzaGpc(href) {
   try {
     require('../../shared/authPopup');
@@ -213,6 +215,12 @@ function ensureHeaderHook(ses) {
 function applyGpc(ses, enabled) {
   const state = ensureHeaderHook(ses);
   if (state) state.enabled = !!enabled;
+}
+
+// La proprietà del documento `href` dice quello che dice l'header che lo ha portato: mai una senza l'altro.
+function gpcPerPagina(ses, href) {
+  const s = ses && gpcState.get(ses);
+  return !!(s && s.enabled) && !senzaGpc(href);
 }
 
 // ─── blocco tracker: cancella le richieste ai tracker noti ──────────────────
@@ -269,7 +277,9 @@ function ensureRequestHook(ses) {
     try { ad = require('./adblock'); } catch (_) {}
     // La pagina che l'utente apre non si ferma qui in silenzio: la decide il blocco dei siti, che avvisa con «Apri comunque» (#576).
     const pagina = details.resourceType === 'mainFrame';
-    if ((s.enabled && isTrackerUrl(details.url)) || (!pagina && ad && ad.shouldBlock && ad.shouldBlock(details.url))) {
+    // La finestra di servizio segue i redirect fino in fondo, anche attraverso un host-tracker; le risorse no.
+    const segue = pagina && Sessioni.eDiServizio(ses);
+    if ((s.enabled && !segue && isTrackerUrl(details.url)) || (!pagina && ad && ad.shouldBlock && ad.shouldBlock(details.url))) {
       callback({ cancel: true });
       if (ad) ad.chiudiInPagina(details);
       return;
@@ -296,18 +306,12 @@ function applyTrackerBlocking(ses, enabled) {
   state.enabled = !!enabled;
 }
 
-// Finestra incognito e scheda col proxy hanno una sessione loro: senza, lì la pubblicità passava intera (#576).
-// Accende solo le liste della pubblicità; il blocco tracker resta com'era.
-function coverAdblock(ses) {
-  const state = ensureRequestHook(ses);
-  if (state) state.filtri = true;
-}
-
 const { registerFiloProtocolForSession } = require('../protocol');
 
 const siteSessions = new Map(); // partition name → session
 
-function ensureSiteSession(partition, { gpc } = {}) {
+// Le protezioni le riceve alla nascita (proteggi), qualunque sia la strada che la crea.
+function ensureSiteSession(partition) {
   let ses = siteSessions.get(partition);
   if (!ses) {
     ses = session.fromPartition(partition);
@@ -318,11 +322,6 @@ function ensureSiteSession(partition, { gpc } = {}) {
       try { require('./accessoGoogle').osserva(ses, partition); } catch (_) {}
     }
   }
-  const on = gpc !== false;
-  applyGpc(ses, on);
-  // L'unico onBeforeRequest copre anche l'ad-blocking: così lo ricevono pure i jar per-sito
-  // della modalità privacy, non solo la sessione di default.
-  applyTrackerBlocking(ses, on);
   return ses;
 }
 
@@ -330,8 +329,11 @@ function ensureSiteSession(partition, { gpc } = {}) {
 //
 // Un jar effimero si butta quando nessun webContents lo usa più (schede di ogni finestra, popup) e nessuno
 // scaricamento ci passa, dopo un margine: chiudere per sbaglio e riaprire subito non fa uscire dal sito (#756).
+// Il margine lo sceglie l'utente (security.cookies.dimenticaDopoMin, #756.1); la manopola dei test lo scavalca.
 const MARGINE_USCITA_MS = 5 * 60 * 1000;
-let margineUscita = MARGINE_USCITA_MS;
+let margineScelto = MARGINE_USCITA_MS;
+let margineTest = null;
+const margineUscita = () => (margineTest != null ? margineTest : margineScelto);
 const jarGen = new Map();          // base → { n: generazione in uso, svuota: generazioni che si stanno svuotando }
 const sitoDelJar = new Map();      // base → eTLD+1
 const jarDellaSessione = new WeakMap();
@@ -341,9 +343,15 @@ const seguiti = new Set();         // partizioni già seguite: un secondo giro r
 const fidatiDaButtare = new Set(); // partizioni persist: di siti tolti dai fidati, in attesa che il sito si chiuda
 let seguendo = false;
 
-// Manopola dei test: senza argomento torna al margine vero.
+// Manopola dei test: senza argomento torna al margine scelto.
 function impostaMargineUscita(ms) {
-  margineUscita = Number.isFinite(ms) && ms >= 0 ? ms : MARGINE_USCITA_MS;
+  margineTest = Number.isFinite(ms) && ms >= 0 ? ms : null;
+}
+
+function margineDalleImpostazioni(settings) {
+  const c = settings && settings.security && settings.security.cookies;
+  const C = globalThis.SN_CONST || (require('../../shared/constants'), globalThis.SN_CONST);
+  margineScelto = C.minutiPrimaDiDimenticare(c || {}) * 60 * 1000;
 }
 
 function seguiUscite(partition, ses) {
@@ -376,7 +384,7 @@ function daButtare(partition) {
 function armaUscita(partition) {
   if (!daButtare(partition)) return;
   clearTimeout(uscite.get(partition));
-  const t = setTimeout(() => { uscite.delete(partition); controllaUscita(partition); }, margineUscita);
+  const t = setTimeout(() => { uscite.delete(partition); controllaUscita(partition); }, margineUscita());
   uscite.set(partition, t);
 }
 
@@ -468,7 +476,7 @@ async function portaNelJarDiGoogle(partition) {
   let lista = [];
   try { lista = await session.fromPartition(partition).cookies.get({}); } catch (_) { return; }
   if (!lista.length) return;
-  const dest = ensureSiteSession('persist:' + baseDelSito(Google.SITO_GOOGLE), { gpc: _cached.mode !== MODES.MANUAL });
+  const dest = ensureSiteSession('persist:' + baseDelSito(Google.SITO_GOOGLE));
   let presenti = [];
   try { presenti = await dest.cookies.get({}); } catch (_) {}
   const chiavi = new Set(presenti.map((c) => `${c.domain}|${c.path}|${c.name}`));
@@ -519,6 +527,34 @@ function buttaJar(partition, ses) {
   try { if (site && jarWipe) jarWipe(site); } catch (_) {}
 }
 
+// Il jar effimero di un sito in Privacy (finestra normale o incognito): quello che «Dimentica questo sito adesso» butta.
+// Un fidato no: per lui la strada è «Non tenere l'accesso».
+function jarEffimero(partition) {
+  const p = String(partition || '');
+  if (jarIncognito.has(p)) return true;
+  return !p.startsWith('persist:') && p.startsWith('filo-priv-') && siteSessions.has(p);
+}
+
+// «Dimentica questo sito adesso» (#756.1): il jar si butta subito, senza il margine, come all'uscita dal sito. Chi lo
+// chiama riapre le schede del sito: in finestra normale nella generazione nuova, in incognito nel jar svuotato.
+async function dimenticaJar(partition) {
+  if (!jarEffimero(partition)) return false;
+  const inc = jarIncognito.get(partition);
+  if (inc) {
+    const ses = inc.ses;
+    await Promise.all([
+      Promise.resolve().then(() => (typeof ses.clearData === 'function' ? ses.clearData() : Promise.all([ses.clearStorageData(), ses.clearCache()]))),
+      Promise.resolve().then(() => ses.clearAuthCache()),
+      Promise.resolve().then(() => typeof ses.closeAllConnections === 'function' && ses.closeAllConnections()),
+    ].map((p) => p.catch(() => {})));
+    return true;
+  }
+  clearTimeout(uscite.get(partition));
+  uscite.delete(partition);
+  buttaJar(partition, siteSessions.get(partition));
+  return true;
+}
+
 // I cookie dei servizi incorporati riattivati dall'utente (#760) passano dallo spazio del sito che se ne va a quello
 // che lo sostituirà: sopravvivono all'uscita dal sito, ma restano suoi (mai quelli dello spazio del servizio stesso).
 function cookieUrl(c) {
@@ -534,7 +570,7 @@ async function passaRiquadri(ses, nuova) {
   let lista = [];
   try { lista = (await ses.cookies.get({})).filter((c) => delServizio(c, servizi)); } catch (_) { return; }
   if (!lista.length) return;
-  const dest = ensureSiteSession(nuova, { gpc: _cached.mode !== MODES.MANUAL });
+  const dest = ensureSiteSession(nuova);
   for (const c of lista) await copiaCookie(c, dest);
 }
 
@@ -561,30 +597,35 @@ function setJarWipeHandler(fn) { jarWipe = typeof fn === 'function' ? fn : null;
 //                                       o finestra incognito che ha già la sua).
 //   - { partition: 'filo-priv-...' } → modalità privacy, sito effimero.
 //   - { partition: 'persist:filo-priv-...' } → modalità privacy, sito fidato.
-function partitionForTab(url, { mode, incognito, trusted } = {}) {
-  if (incognito) return { partition: null };           // incognito ha già il suo jar
+//   - { partition: '<finestra>-priv-...' } → incognito in privacy: un jar per sito, della sola finestra (#777).
+// `finestra`: la partizione della finestra incognito, che senza Privacy tiene tutti i siti insieme.
+function partitionForTab(url, { mode, incognito, trusted, finestra } = {}) {
   if (mode !== MODES.PRIVACY) return { partition: null };
   if (!url || /^filo:\/\//i.test(url)) return { partition: null };
+  if (incognito) return { partition: partizioneIncognito(url, finestra) };
   const trustedSet = trusted instanceof Set ? trusted : new Set(
     (Array.isArray(trusted) ? trusted : []).map((d) => String(d || '').toLowerCase()),
   );
   const partition = partitionForUrl(url, trustedSet);
   if (!partition) return { partition: null };
-  ensureSiteSession(partition, { gpc: true });
+  ensureSiteSession(partition);
   return { partition };
 }
 
-// Chiamato all'avvio e a ogni UPDATE_SETTINGS; le sessioni per-sito ricevono lo stesso
-// trattamento alla creazione. In manual tutto è spento.
-function configureForMode(mode) {
-  const on = mode !== MODES.MANUAL;
-  applyGpc(session.defaultSession, on);
-  applyTrackerBlocking(session.defaultSession, on);
-  for (const ses of siteSessions.values()) {
-    applyGpc(ses, on);
-    applyTrackerBlocking(ses, on);
+// In incognito l'elenco dei fidati non vale: il jar del sito è sempre effimero, e muore con la finestra (il nome
+// della finestra è nuovo a ogni incognito). Mai i nomi delle finestre normali.
+function partizioneIncognito(url, finestra) {
+  const reg = registrableOf(url);
+  if (!reg || !finestra || /^persist:/.test(finestra)) return null;
+  const partition = `${finestra}-priv-${String(Google.sitoDelContenitore(reg)).replace(/[^a-z0-9.-]/gi, '_')}`;
+  if (!jarIncognito.has(partition)) {
+    const ses = Sessioni.diIncognito(() => session.fromPartition(partition));
+    try { registerFiloProtocolForSession(ses); } catch (_) {}
+    jarIncognito.set(partition, { ses, finestra });
   }
+  return partition;
 }
+const jarIncognito = new Map(); // partizione → { ses, finestra }
 
 // Ultima modalità/siti fidati visti, così before-quit (sincrono) può lanciare il
 // wipe senza dover rileggere lo storage in modo asincrono.
@@ -594,6 +635,20 @@ let _configured = false;
 // null = l'incognito non ha cambiato niente e vede quelle del profilo normale.
 let _incognito = null;
 
+// GPC e blocco tracker seguono la modalità del profilo della sessione (in Manuale spenti); la pubblicità resta sul
+// suo interruttore, come nella sessione di default.
+function proteggi(ses) {
+  const on = profile(Sessioni.eDiIncognito(ses)).mode !== MODES.MANUAL;
+  applyGpc(ses, on);
+  applyTrackerBlocking(ses, on);
+}
+Sessioni.allaNascita('cookie', proteggi);
+
+// Chiamato all'avvio e a ogni UPDATE_SETTINGS: riallinea ogni sessione già nata, anche nelle finestre aperte.
+function configureForMode() {
+  for (const ses of Sessioni.nate()) proteggi(ses);
+}
+
 function inIncognito() {
   try { return !!require('../shim/storage').inIncognito(); } catch (_) { return false; }
 }
@@ -601,10 +656,21 @@ function inIncognito() {
 function incognitoSessions() {
   try {
     const { BrowserWindow } = require('electron');
-    return BrowserWindow.getAllWindows()
+    const aperte = BrowserWindow.getAllWindows()
       .filter((w) => w._filoIncognito && w._filoTabs && w._filoTabs.partition)
-      .map((w) => session.fromPartition(w._filoTabs.partition));
+      .map((w) => w._filoTabs.partition);
+    const siti = [...jarIncognito.values()].filter((j) => aperte.includes(j.finestra)).map((j) => j.ses);
+    return [...aperte.map((p) => session.fromPartition(p)), ...siti];
   } catch (_) { return []; }
+}
+
+// Le finestre incognito chiuse: i loro jar non li rivedrà nessuno, e la loro memoria se ne va adesso.
+function chiudiIncognito(finestra) {
+  for (const [p, j] of [...jarIncognito]) {
+    if (j.finestra !== finestra) continue;
+    jarIncognito.delete(p);
+    Promise.resolve().then(() => j.ses.clearData ? j.ses.clearData() : j.ses.clearStorageData()).catch(() => {});
+  }
 }
 
 // Un sito che entra o esce dall'elenco coi banner dimentica la risposta data: se no il banner non torna
@@ -680,6 +746,7 @@ function configureFromSettings(settings) {
   if (inIncognito()) {
     const prev = _incognito || _cached;
     _incognito = { mode: getMode(settings), bannerSites: getBannerSites(settings) };
+    configureForMode();
     wipeChanged(prev.bannerSites, _incognito.bannerSites, incognitoSessions(), { normal: false, incognito: true });
     return prev.mode !== _incognito.mode || prev.bannerSites.join('\n') !== _incognito.bannerSites.join('\n');
   }
@@ -688,6 +755,7 @@ function configureFromSettings(settings) {
   const prevTrustedList = _cached.trustedSites;
   const prevTrusted = prevTrustedList.join('\n');
   _cached = { mode: getMode(settings), trustedSites: getTrustedSites(settings), bannerSites: getBannerSites(settings), embedSites: getEmbedSites(settings) };
+  margineDalleImpostazioni(settings);
   configureForMode(_cached.mode);
   const changed = prevMode !== _cached.mode || prev.join('\n') !== _cached.bannerSites.join('\n');
   if (_configured) {
@@ -718,7 +786,7 @@ function configureFromSettings(settings) {
 }
 
 // Chiusa l'ultima finestra incognito: la prossima riparte dalle impostazioni del profilo normale.
-function resetIncognito() { _incognito = null; }
+function resetIncognito() { _incognito = null; configureForMode(); }
 
 function profile(incognito) { return (incognito && _incognito) || _cached; }
 
@@ -819,7 +887,10 @@ module.exports = {
   senzaGpc,
   urlDelFrame,
   applyTrackerBlocking,
-  coverAdblock,
+  gpcPerPagina,
+  chiudiIncognito,
+  jarEffimero,
+  dimenticaJar,
   ensureRequestHook,
   chiudiHost,
   osservaRichieste,

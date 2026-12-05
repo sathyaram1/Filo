@@ -795,6 +795,19 @@
         </label>
       </section>
 
+      <!-- #756.1 — il margine prima che Filo dimentichi un sito in Privacy massima; il predefinito resta 5 minuti. -->
+      <section id="sec-dimentica-sito">
+        <h2>Privacy massima</h2>
+        <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Con i cookie su «Privacy massima» Filo butta cookie e dati di un sito quando ne chiudi l'ultima scheda. L'attesa ti lascia riaprire una scheda chiusa per sbaglio senza uscire dal sito. Per un sito solo, subito, c'è «Dimentica questo sito adesso» nel tasto destro sulla scheda.">
+          <span>Filo dimentica un sito dopo che ne chiudi l'ultima scheda</span>
+          <select id="dimenticaSitoDopo" style="width:460px;max-width:100%;">
+            <option value="0">Subito</option>
+            <option value="5">Dopo qualche minuto (5)</option>
+            <option value="60">Dopo un'ora</option>
+          </select>
+        </label>
+      </section>
+
       <!-- #818 — quando Filo avvisa che i crediti stanno per finire, e il pre-calcolo che li consuma senza che si veda. -->
       <section id="sec-crediti">
         <h2>Crediti</h2>
