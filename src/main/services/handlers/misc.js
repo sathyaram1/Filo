@@ -702,7 +702,7 @@ module.exports = function register(on, ctx) {
     if (partita) anticipi.push(ora);
     return { ok: true, partita };
   });
-  // Il segno dell'installazione, lo stesso che il riquadro del feedback si crea nelle pagine di Filo (content/feedback.js).
+  // Il segno dell'installazione si crea solo qui: il riquadro del feedback non lo legge né lo scrive, in nessuna pagina.
   async function segnoDellInstallazione() {
     const S = globalThis.SN_STORAGE;
     let id = await S.getRaw('sn_feedback_client_id', null);
