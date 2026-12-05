@@ -360,7 +360,7 @@ class PropostaEmail {
     const armataDa = c.armataDa;
     c.scegliendo = true;
     let visto = false;
-    try { visto = await this._ancoraVisto(c); } finally { c.scegliendo = false; }
+    try { visto = await this._ancoraVisto(c); } catch (_) { visto = false; } finally { c.scegliendo = false; }
     if (!visto || this.c !== c || !this.mostrata || c.armataDa !== armataDa) return;
     const email = emailAccount();
     if (!email || email !== c.email) { this.fine(); return; }
