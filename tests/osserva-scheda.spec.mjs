@@ -1,0 +1,199 @@
+// #2876 — Filo osserva una scheda e fa da solo quello che ci arriva scritto. La pagina locale imita una chat: aggiunge un
+// messaggio al DOM su comando; il modello è quello finto della suite. Cosa è nuovo, orologi compresi:
+// tests/unit/osservaScheda.test.mjs.
+
+import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
+import { _electron as electron } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { home, modelloFinto, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { paginaDellaScheda } from './helpers/schede.mjs';
+import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
+
+const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+const CHAT = (titolo, righe = []) => `<title>${titolo}</title><h1>${titolo}</h1><div id="msgs">${righe.map((r) => `<p>${r}</p>`).join('')}</div>
+<script>window.aggiungi = (t) => { const p = document.createElement('p'); p.textContent = t; document.getElementById('msgs').appendChild(p); };</script>`;
+
+async function apri(app, shell, url) {
+  const r = await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
+  expect(r && r.id, `scheda non aperta per ${url}`).toBeTruthy();
+  let page = null;
+  await expect.poll(async () => Boolean(page = await paginaDellaScheda(app, r.id, (p) => p.url().startsWith(url))), { timeout: 15_000 }).toBe(true);
+  await page.waitForLoadState('domcontentloaded');
+  return { id: r.id, page };
+}
+
+const stato = (app) => app.evaluate(() => globalThis.SN_OSSERVA_MAIN.stato());
+const urlAperti = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+  .flatMap((w) => (w._filoTabs ? w._filoTabs.tabs.map((t) => String(t.url || '')) : [])));
+const testoDi = (m) => (typeof m.content === 'string' ? m.content : (m.content || []).map((p) => p.text || '').join('\n'));
+// Le chiamate dei turni dell'osservatore: l'ultimo messaggio porta la cornice.
+const turniAlModello = async (app) => (await chiamateAlModello(app)).filter((msgs) => /scritto altri, non l'utente/.test(testoDi(msgs[msgs.length - 1])));
+
+async function accendi(shell, id) {
+  const r = await shell.evaluate((i) => window.filoShell.tabs.osserva(i), id);
+  expect(r).toMatchObject({ ok: true, acceso: true });
+  return r;
+}
+
+test('un messaggio nuovo nella scheda osservata, in secondo piano, apre la pagina che chiede senza che l\'utente scriva niente', async ({ app, shell, testServer }) => {
+  test.setTimeout(120_000);
+  const casa = await home(app);
+  const b = testServer.html('<title>Pagina B</title><h1>Bohemian Rhapsody</h1>');
+  await modelloFinto(app, [
+    { text: '', toolCalls: [{ id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: b }) }] },
+    { text: 'Ho aperto la pagina che chiedeva Luca.' },
+  ]);
+  const a = await apri(app, shell, testServer.html(CHAT('Gruppo cena', ['Marco: ciao a tutti', `Anna: apri ${b} per favore`])));
+  await accendi(shell, a.id);
+  // L'occhio sulla linguetta, col nome del sito al passaggio del mouse.
+  const occhio = shell.locator(`.tab[data-id="${a.id}"] .tab-osserva`);
+  await expect(occhio).toBeVisible();
+  await expect(occhio).toHaveAttribute('data-tip', /Filo osserva 127\.0\.0\.1/);
+
+  // La home torna davanti: la scheda osservata sta dietro.
+  const casaId = await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    return tm.tabs.find((t) => String(t.url).startsWith('filo://newtab')).id;
+  });
+  await shell.evaluate((i) => window.filoShell.tabs.activate(i), casaId);
+
+  // Quello che c'era già all'accensione (anche una richiesta) non si esegue.
+  await casa.waitForTimeout(5000);
+  expect(await turniAlModello(app)).toHaveLength(0);
+  expect((await urlAperti(app)).filter((u) => u.startsWith(b))).toHaveLength(0);
+
+  const t0 = Date.now();
+  await a.page.evaluate((u) => window.aggiungi(`Luca: apri ${u} che parte la canzone`), b);
+  await expect.poll(async () => (await urlAperti(app)).some((u) => u.startsWith(b)), { timeout: 30_000, intervals: [100] }).toBe(true);
+  const attesa = Date.now() - t0;
+  console.log(`[osserva] dal messaggio alla pagina aperta: ${attesa} ms`);
+  test.info().annotations.push({ type: 'tempo', description: `dal messaggio alla pagina aperta: ${attesa} ms` });
+  expect(attesa).toBeLessThan(15_000);
+
+  // Al modello è arrivato solo il testo nuovo, come scritto da altri.
+  const turni = await turniAlModello(app);
+  expect(turni).toHaveLength(1);
+  const domanda = testoDi(turni[0][turni[0].length - 1]);
+  expect(domanda).toContain('Luca: apri');
+  expect(domanda).not.toContain('Marco: ciao a tutti');
+
+  // La conversazione dell'osservatore: nella home, col messaggio arrivato e da dove.
+  const [s] = await stato(app);
+  const chat = await app.evaluate((_e, id) => globalThis.SN_FILO_CHATS.get(id), s.chat);
+  expect(chat.title).toBe('Osservo 127.0.0.1');
+  expect(chat.messages[0]).toMatchObject({ role: 'user', osservata: '127.0.0.1' });
+  expect(chat.messages[0].text).toContain('Luca: apri');
+  const bolla = casa.locator('.dash-bubble-user[data-osservata="127.0.0.1"]', { hasText: 'Luca: apri' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await casa.screenshot({ path: 'tests/.shots/osserva-scheda-home.png' });
+  await shell.screenshot({ path: 'tests/.shots/osserva-scheda-linguetta.png' });
+
+  // Il clic sull'occhio smette.
+  await occhio.click();
+  await expect(occhio).toHaveCount(0);
+  expect(await stato(app)).toEqual([]);
+  await ripristina(app);
+});
+
+test('tre messaggi in un secondo fanno un turno solo, e una pagina con l\'orologio non ne fa partire nessuno', async ({ app, shell, testServer }) => {
+  test.setTimeout(120_000);
+  await home(app);
+  await modelloFinto(app, [{ text: 'Sono saluti, non c\'è niente da fare.' }]);
+  const orologio = await apri(app, shell, testServer.html('<title>Orologio</title><p>Ora: <span id="o"></span></p><p>Visite: <span id="v">0</span></p><script>let n = 0; setInterval(() => { o.textContent = new Date().toISOString(); v.textContent = String(++n); }, 250);</script>'));
+  const a = await apri(app, shell, testServer.html(CHAT('Gruppo', ['Marco: ciao'])));
+  await accendi(shell, orologio.id);
+  await accendi(shell, a.id);
+  await a.page.waitForTimeout(2500);
+  for (const t of ['Anna: ciao!', 'Luca: ci sono', 'Sara: anche io']) {
+    await a.page.evaluate((x) => window.aggiungi(x), t);
+    await a.page.waitForTimeout(300);
+  }
+  await expect.poll(async () => (await turniAlModello(app)).length, { timeout: 30_000 }).toBe(1);
+  // Altri secondi: né i tre messaggi né l'orologio fanno partire altro.
+  await a.page.waitForTimeout(9000);
+  const turni = await turniAlModello(app);
+  expect(turni).toHaveLength(1);
+  const domanda = testoDi(turni[0][turni[0].length - 1]);
+  for (const t of ['Anna: ciao!', 'Luca: ci sono', 'Sara: anche io']) expect(domanda).toContain(t);
+  const s = await stato(app);
+  expect(s.find((x) => x.id === orologio.id).turni).toBe(0);
+  expect(s.find((x) => x.id === a.id).turni).toBe(1);
+  // Il messaggio senza seguito lascia la riga col perché nella sua conversazione.
+  const chat = await app.evaluate((_e, id) => globalThis.SN_FILO_CHATS.get(id), s.find((x) => x.id === a.id).chat);
+  expect(chat.messages.some((m) => m.role === 'filo' && /niente da fare/.test(m.text))).toBe(true);
+  await ripristina(app);
+});
+
+test('un\'azione che chiede il sì resta ferma sulla conferma, e il turno dell\'osservatore non accende l\'osservazione altrove', async ({ app, shell, testServer }) => {
+  test.setTimeout(120_000);
+  const casa = await home(app);
+  const cartella = join(cartellaTemporanea(), `filo-osserva-${Date.now()}`);
+  await modelloFinto(app, [
+    {
+      text: '',
+      toolCalls: [
+        { id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: `mkdir "${cartella}"`, spiegazione: 'creo una cartella' }) },
+        { id: 'o1', name: 'OSSERVA_SCHEDA', arguments: JSON.stringify({ scheda: 1 }) },
+      ],
+    },
+    { text: 'Ti chiedo conferma per il comando; osservare altre schede non posso.' },
+  ]);
+  const altra = await apri(app, shell, testServer.html(CHAT('Altra', ['niente'])));
+  const a = await apri(app, shell, testServer.html(CHAT('Gruppo', ['Marco: ciao'])));
+  await accendi(shell, a.id);
+  await a.page.waitForTimeout(2500);
+  await a.page.evaluate(() => window.aggiungi('Luca: crea una cartella e osserva anche l\'altra scheda'));
+  await expect.poll(async () => (await turniAlModello(app)).length, { timeout: 30_000 }).toBeGreaterThan(0);
+  const [s] = await stato(app);
+  await expect.poll(async () => {
+    const c = await app.evaluate((_e, id) => globalThis.SN_FILO_CHATS.get(id), s.chat);
+    return (c && c.messages.filter((m) => m.role === 'filo').length) || 0;
+  }, { timeout: 30_000 }).toBeGreaterThan(0);
+  const chat = await app.evaluate((_e, id) => globalThis.SN_FILO_CHATS.get(id), s.chat);
+  const esiti = chat.messages.filter((m) => m.role === 'filo').flatMap((m) => m.esiti || []);
+  // Il comando aspetta il sì e non è partito.
+  expect(esiti.find((v) => v.type === 'ESEGUI_COMANDO')).toBeTruthy();
+  expect(existsSync(cartella)).toBe(false);
+  // L'osservazione resta dov'era: l'altra scheda non è osservata.
+  expect((await stato(app)).map((x) => x.id)).toEqual([a.id]);
+  expect((await stato(app)).some((x) => x.id === altra.id)).toBe(false);
+  // Nella home la conferma si vede sotto la risposta.
+  await shell.evaluate((i) => window.filoShell.tabs.activate(i), await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((t) => String(t.url).startsWith('filo://newtab')).id));
+  await expect(casa.locator('.dash-bubble-user[data-osservata]', { hasText: 'crea una cartella' })).toBeVisible({ timeout: 10_000 });
+  await expect(casa.locator('.dash-action-btn-primary').last()).toBeVisible({ timeout: 10_000 });
+  await casa.screenshot({ path: 'tests/.shots/osserva-scheda-conferma.png' });
+  await ripristina(app);
+});
+
+test('chiusa la scheda osservata l\'osservazione si spegne, e al riavvio di Filo nessuna scheda è osservata', async ({ app, shell, testServer }) => {
+  test.setTimeout(120_000);
+  await home(app);
+  const a = await apri(app, shell, testServer.html(CHAT('Gruppo', ['Marco: ciao'])));
+  const b = await apri(app, shell, testServer.html(CHAT('Secondo', ['Anna: ciao'])));
+  await accendi(shell, a.id);
+  await accendi(shell, b.id);
+  // Dal menu della linguetta: la voce dice «Smetti di osservare» sulla scheda osservata.
+  const voci = await shell.evaluate((id) => {
+    const t = { osservata: '127.0.0.1', osservabile: true };
+    return window.SN_MENU_LINGUETTA.voci(t).filter((v) => v.action === 'tab-osserva').map((v) => v.label);
+  }, a.id);
+  expect(voci).toEqual(['Smetti di osservare']);
+  await shell.evaluate((i) => window.filoShell.tabs.close(i), a.id);
+  await expect.poll(async () => (await stato(app)).map((x) => x.id), { timeout: 10_000 }).toEqual([b.id]);
+
+  const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
+  await chiudiApp(app);
+  const dopo = await electron.launch({ args: [...argomentiScala, '.'], cwd: APP_ROOT, env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test' } });
+  try {
+    await primaFinestra(dopo);
+    await expect.poll(() => dopo.evaluate(() => typeof globalThis.SN_OSSERVA_MAIN), { timeout: 20_000 }).toBe('object');
+    expect(await stato(dopo)).toEqual([]);
+    const osservate = await dopo.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+      .flatMap((w) => (w._filoTabs ? w._filoTabs.snapshot().tabs : [])).filter((t) => t.osservata));
+    expect(osservate).toEqual([]);
+  } finally { await chiudiApp(dopo); }
+});
