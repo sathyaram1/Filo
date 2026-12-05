@@ -64,7 +64,7 @@
     return `${nome(parte) || String(parte || '')}: ${esito(parte, !!(scelta && scelta.si === true))}`;
   }
 
-  const api = Object.freeze({ PARTI, nome, esito, etichetta });
+  const api = Object.freeze({ PARTI, nome, esito, etichetta, base, dettaglio });
   global.SN_NOMI_PERMESSI = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
