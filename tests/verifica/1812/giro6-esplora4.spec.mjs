@@ -31,4 +31,7 @@ test('periodo strano e richiesta da una pagina web', async ({ app, openTab, test
     try { return typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage ? 'ha sendMessage' : 'niente'; } catch (e) { return String(e); }
   });
   console.log('[esplora4] pagina web', daWeb);
+  const rubata = await web.evaluate(() => chrome.runtime.sendMessage({ type: 'archivio_da_cancellare', query: '', periodo: { da: '2000-01-01', a: '2099-12-31' } })
+    .then((r) => JSON.stringify(r).slice(0, 300), (e) => 'eccezione ' + String(e)));
+  console.log('[esplora4] da pagina web', rubata);
 });
