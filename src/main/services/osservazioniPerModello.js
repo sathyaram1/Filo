@@ -1486,7 +1486,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
       nessuna_pagina: 'non c\'è una finestra da cui farlo partire',
       nessuna_risposta: 'il sito non ha risposto entro 20 secondi; se il file arriva, compare fra gli scaricamenti',
       ripetuto: 'lo stesso indirizzo è stato chiesto di nuovo mentre questo aspettava',
-    }[o.errore] || 'lo scaricamento non è partito';
+    }[o.causa] || 'lo scaricamento non è partito';
     return `NON scaricato: ${perche}. Dillo all'utente in una riga; non ripetere l'azione uguale.`;
   }
   // #950 — i nomi vengono dal disco e da un modello che ha letto i file: tornano recintati.
