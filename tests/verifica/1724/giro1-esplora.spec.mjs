@@ -47,13 +47,10 @@ for (const nome of ['slate', 'draft', 'ck', 'quill']) {
   test(`${nome}: frase corretta nel modello e nel testo, lampo, annulla, poi si continua`, async ({ app, openTab, testServer }) => {
     const { page, testo, dom } = await apri(app, openTab, testServer, nome);
     const lampo = segniDi(page, '.sn-spell-lampo');
-    let visto = false;
-    const guarda = (async () => { try { await lampo.first().waitFor({ state: 'attached', timeout: 15000 }); visto = true; } catch (_) {} })();
     await batti(page, 'Ciao marco come va, non so perchè ');
+    await expect(lampo.first()).toBeAttached({ timeout: 3000 });
     await expect.poll(testo).toBe('Ciao Marco come va, non so perché ');
     expect((await dom()).trim()).toBe('Ciao Marco come va, non so perché');
-    await guarda;
-    expect(visto).toBe(true);
     await page.keyboard.press('Control+z');
     await expect.poll(testo).toBe('Ciao Marco come va, non so perchè ');
     await page.keyboard.type('ok');
