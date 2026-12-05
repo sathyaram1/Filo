@@ -389,11 +389,9 @@ test('un gestore SPID usa il nome di SPID, non quello degli altri marchi', () =>
 // #725.8, decisione dell'owner: sui marchi entrati con questo lavoro un nome a una lettera dà l'avviso che si chiude
 // con «Continua», e il blocco solo con un altro segnale. Sono siti veri: SAP Ariba, İş Bankası, banche portoghesi.
 test('un nome a una lettera da un marchio nuovo avvisa, e blocca solo con un altro segnale', () => {
-  const vicini = {
-    'https://service.ariba.com/Supplier.aw': 'aruba.it', 'https://www.isbank.com.tr/': 'isybank.com',
-    'https://www.bancobpi.pt/': 'bancobpm.it', 'https://www.bancobic.pt/': 'bancobpm.it', 'https://bancobmg.com.br/': 'bancobpm.it',
-  };
+  const vicini = { 'https://www.bancobic.pt/': 'bancobpm.it', 'https://arubas.com/': 'aruba.it', 'https://isybanc.com/': 'isybank.com' };
   for (const [u, vero] of Object.entries(vicini)) {
+    fuoriElenco(u);
     assert.match(LS.avviso(LS.analizza(u)), new RegExp('somiglia ad? ' + vero.replace(/\./g, '\\.')), `menu su ${u}`);
     assert.equal(Pagina.evaluate(u).level, 'sospetto', `all’apertura di ${u}`);
     assert.equal(Pagina.evaluate(u, { hasPassword: true }).level, 'pericoloso', `${u} che chiede la password`);
