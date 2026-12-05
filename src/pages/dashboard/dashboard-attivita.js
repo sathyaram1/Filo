@@ -1867,6 +1867,7 @@
     if (type === 'CERCA_SALVATE') return bottoniSalvate(a);
     if (stileAccoglienza(a)) return rigaStileAccoglienza(a, chat);
     if (lezioneAccoglienza(a)) return rigaLezioneAccoglienza(a, chat);
+    if (RA.lezioneImparata(a)) return rigaLezioneImparataEl(a, chat);
     if (sceltaAutonomia(a)) return sceltaAutonomiaEl(a);
     if (sceltaContatori(a)) return sceltaContatoriEl(a);
     if (type === 'APRI_FILE' && percorsoLocale(a.percorso || a.path)) return bottoneFile(a);
