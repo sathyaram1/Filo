@@ -104,7 +104,8 @@ function indirizzoDelFile(parametri) {
 
 // Un'azione di Filo con quello che le è stato chiesto e com'è andata. I segreti che Filo custodisce non arrivano sul
 // disco nemmeno qui: escono oscurati come verso i modelli. `url`: il sito del file scaricato, chiesto prima di farla.
-function azione(action, res, { via, chatId, fatto = '', segreti = [], incognito, url } = {}) {
+// `conversazione`: il tasto dentro una risposta, che porta la chat della risposta.
+function azione(action, res, { via, chatId, fatto = '', segreti = [], incognito, url, conversazione = false } = {}) {
   if (!action || !stringa(action.type)) return Promise.resolve(null);
   const parametri = A().parametriAzione(action);
   const sito = stringa(url) ? url : indirizzoDelFile(parametri);
