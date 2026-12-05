@@ -106,6 +106,26 @@ test('sta scrivendo, poi il messaggio', async ({ app, shell, testServer }) => {
   await ripristina(app);
 });
 
+test('cosa legge la lettura nei tre momenti', async ({ app, shell, testServer }) => {
+  test.setTimeout(90_000);
+  await home(app);
+  const p = await apri(app, shell, testServer.html(CHAT('Gruppo', ['Marco: ciao'])));
+  const leggi = () => app.evaluate(async ({ BrowserWindow }, id) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const t = tm.tabs.find((x) => x.id === id);
+    const rq = process.mainModule.require;
+    const r = await rq(rq('node:path').join(process.cwd(), 'src/main/services/pageRead.js')).testoDellaScheda(t.view.webContents);
+    return r;
+  }, p.id);
+  console.log('[lettura] base', JSON.stringify(await leggi()));
+  await p.page.evaluate(() => { const s = document.createElement('p'); s.id = 'sc'; s.textContent = 'Anna sta scrivendo…'; document.body.prepend(s); });
+  console.log('[lettura] scrive', JSON.stringify(await leggi()));
+  await p.page.evaluate(() => { document.getElementById('sc').remove(); window.aggiungi('Anna: ci vediamo alle nove'); });
+  console.log('[lettura] messaggio', JSON.stringify(await leggi()));
+  await p.page.evaluate(() => window.aggiungi('Luca: e io alle dieci'));
+  console.log('[lettura] secondo', JSON.stringify(await leggi()));
+});
+
 test('altre porte per spegnere da un turno dell\'osservatore', async ({ app, shell, testServer }) => {
   test.setTimeout(150_000);
   await home(app);
