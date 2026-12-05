@@ -24,7 +24,8 @@ require('../../../shared/feedbackThread.js');
 // Risolve { partPath, filename, totalBytes, receivedBytes } o rigetta con un errore leggibile.
 const INATTIVITA_MS = 30000;
 
-async function fetchToFile({ sender, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop }) {
+// `perUnSito`: le regole più strette che valgono quando a chiedere è un sito (vedi IMAGE_BYTES qui sotto).
+async function fetchToFile({ sender, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null }) {
   const fs = require('node:fs');
   const { Readable, Transform } = require('node:stream');
   const { pipeline } = require('node:stream/promises');
