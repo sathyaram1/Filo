@@ -259,7 +259,8 @@ function evaluate(url, ctx = {}, asyncData = {}) {
 
   const llmSus = llm && llm.suspicious;
   const impSus = weakTypo || broad;
-  const suspectTriggers = !!(impSus || young || certBad || (sigs.some((s) => s.kind === 'insecure_transport') && sensitive) || fileRisk || insecureForm || sandboxSus || llmSus);
+  const salti = troppiSalti(ctx) ? Math.floor(Number(ctx.salti)) : 0;
+  const suspectTriggers = !!(impSus || young || certBad || (sigs.some((s) => s.kind === 'insecure_transport') && sensitive) || fileRisk || insecureForm || sandboxSus || llmSus || salti);
   if (suspectTriggers) {
     let message = buildMessage({ level: 'sospetto', norm, imp: impSus, ageDays: young ? ageDays : null, cert, hasPassword, hasPayment, sandbox, hosted, ...fatti });
     // Su una pagina ospitata il dominio è della piattaforma: nominarlo farebbe credere che la pagina sia sua.
