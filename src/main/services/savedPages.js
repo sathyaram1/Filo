@@ -55,7 +55,8 @@
   // `page.favicon`: il data: URL che la scheda ha già scaricato con la sua sessione; un indirizzo qui non si segue.
   // Senza copia la voce la chiede una volta al riordino delle icone (iconeVecchie.js), salvo se `proxy` dice che la scheda
   // passava da un proxy: da qui la richiesta uscirebbe dalla connessione vera.
-  async function save(page, { proxy = null } = {}) {
+  // `daUnSito`: una voce che c'è già tiene il titolo e la miniatura scelti prima, il sito la riporta solo in cima (#1527).
+  async function save(page, { proxy = null, daUnSito = false } = {}) {
     // Dalla pagina d'errore di Filo si mette da parte il sito che non si è caricato, non la pagina interna (#839).
     const sito = global.SN_NET_ERROR?.targetOf?.(page.url);
     if (sito) page = { ...page, url: sito, favicon: '' };
