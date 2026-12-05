@@ -88,7 +88,15 @@ function appuntiDiSistemaLeggibili(sender, origin) {
   return true;
 }
 
+// Un riquadro che chiede a Filo di aprire qualcosa nella pagina sopra (RUN_IN_TOP_FRAME): dopo una voce del menu aperto
+// lì, o un tasto di Filo appena premuto su quella scheda (#1527).
+function sceltaDallUtenteQui(sender, origin) {
+  if (daFilo(origin, sender)) return true;
+  const t = sender && sender.wc && sender.wc._filoScorciatoiaAlle;
+  return menuApertoQui(sender, SCELTA_DAL_MENU_MS) || Boolean(t && Date.now() - t < Permessi.GESTO_MS);
+}
+
 module.exports = {
-  elencoLeggibile, scritturaAmmessa, mittenteInVista, menuApertoQui, menuEntro, appuntiDiSistemaLeggibili,
+  elencoLeggibile, scritturaAmmessa, mittenteInVista, menuApertoQui, menuEntro, appuntiDiSistemaLeggibili, sceltaDallUtenteQui,
   ATTESA_DEL_MENU_MS, SCRITTURA_DOPO_IL_GESTO_MS, SCELTA_DAL_MENU_MS,
 };
