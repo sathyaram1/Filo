@@ -142,6 +142,13 @@ test('un testo di blocco geografico nascosto non fa scattare il blocco; lo stess
   const visibile = testServer.html(`<!doctype html><title>Video bloccato</title><p>${FRASE}</p>`);
   await openTab(visibile);
   await expect.poll(() => segnali(visibile), { timeout: 8_000 }).toBe(1);
+
+  // L'avviso nel lettore sopra un articolo lungo, fuori dalla parte principale: scatta anche lui.
+  const lungo = Array.from({ length: 60 }, (_, i) => `<p>Paragrafo ${i}: il consiglio comunale ha discusso a lungo del bilancio, delle strade e delle scuole.</p>`).join('');
+  const sopra = testServer.html(`<!doctype html><title>Il consiglio comunale</title><header><nav>Home Cronaca Sport</nav></header>
+    <div class="player"><p>${FRASE}</p></div><main><h1>Il consiglio comunale</h1>${lungo}</main>`, { pubblico: true });
+  await openTab(sopra);
+  await expect.poll(() => segnali(sopra), { timeout: 8_000 }).toBe(1);
 });
 
 async function semina(app, schede) {
