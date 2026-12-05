@@ -138,8 +138,8 @@ test.describe('pagina di accesso di un provider noto', () => {
       await expect.poll(() => sito.viste.get('127.0.0.1')?.['sec-gpc'], { timeout: 6_000 }).toBe('1');
       const accessoH = sito.viste.get(host);
       expect(accessoH['sec-gpc']).toBeUndefined();
-      expect(accessoH['sec-ch-ua']).toMatch(/"Chromium";v="\d+"/);
-      expect(accessoH['sec-ch-ua']).not.toContain('Google Chrome');
+      // In chiaro verso un host che non è la macchina stessa, come Chrome, niente client hints (#1644).
+      expect(accessoH['sec-ch-ua']).toBeUndefined();
       await expect.poll(() => normale.evaluate(() => navigator.globalPrivacyControl === true), { timeout: 6_000 }).toBe(true);
       const accesso = await aspettaFinestra(app, (w) => { try { return new URL(w.url()).hostname === host; } catch (_) { return false; } }, `la scheda su ${host} non si trova`);
       await accesso.waitForLoadState('load').catch(() => {});
