@@ -1038,6 +1038,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   liveItems.set(id, item);
   persist();
   broadcast('start', rec);
+  if (chiesto) chiesto.risolvi({ avviato: true, id, nome: rec.filename, ...(attesaExe ? { domanda: 'programma' } : perPiuFile ? { domanda: 'piu_file' } : {}) });
   if (attesaExe) chiediNellaFinestra(webContents, rec);
   else if (perPiuFile) chiediPiuFile(webContents, rec);
   // #412 — chiudi la scheda "vuota" aperta apposta da un link Scarica
