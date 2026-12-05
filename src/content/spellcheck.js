@@ -3758,11 +3758,13 @@
       sel.removeAllRanges();
       sel.addRange(r);
 
-      // Prima execCommand('insertText'): passa dal pipeline beforeinput/input nativo, così gli
-      // editor controllati (Slate, Lexical) aggiornano il modello invece di resettare il DOM.
+      // Prima all'editor, poi execCommand('insertText'), che passa dall'`input` nativo: ProseMirror e Draft.js rileggono
+      // da lì il loro modello; per ultima la mano sul DOM.
       let ok = false;
+      modello = safeReplacement.length > 0 && chiediAllEditor(el, r, safeReplacement);
       try {
-        if (safeReplacement.length > 0) {
+        if (modello) ok = true;
+        else if (safeReplacement.length > 0) {
           ok = doc.execCommand('insertText', false, safeReplacement);
         } else {
           ok = doc.execCommand('delete', false);
