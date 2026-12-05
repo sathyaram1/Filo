@@ -229,6 +229,8 @@ test('la proposta confermata: l\'assistente legge che l\'ha mandata l\'utente co
   // Di nuovo la stessa richiesta e la stessa spiegazione: la segnalazione è già partita, non ne parte un'altra.
   await modelloFinto(app, [{ text: SPIEGA }]);
   await chiedi(chat, 'aprimi una finestra in incognito');
+  await chat.waitForTimeout(8000);
+  console.log('DEBUG2876', JSON.stringify((await chiamateAlModello(app)).map((c) => [String((c[0] || {}).content || '').slice(0, 120), JSON.stringify(c[c.length - 1]).slice(0, 400)])));
   await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBe(1);
   await expect(chat.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
   await chat.waitForTimeout(3_000);
