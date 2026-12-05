@@ -951,9 +951,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   // Un programma si ferma PRIMA della cartella Download: i byte scendono in
   // quarantena e ci restano finché l'utente non risponde (#588). Il resto dei
   // file non cambia di una virgola: l'attrito va solo dove serve.
-  let finale = '';
-  try { finale = ESE().sito(url); } catch (_) {}
-  const attesaExe = exe && chiedeConferma(sito, incerto, finale);
+  // Gli indirizzi interi: su una piattaforma il percorso dice di quale utente è il file (#1427).
+  const attesaExe = exe && chiedeConferma(incerto ? sito : primo, incerto, url);
   // Un programma ha già la sua domanda, più precisa: quella sul sito che scarica da solo non si aggiunge.
   const perPiuFile = !attesaExe && piuFile ? piuFile : '';
   const attesa = attesaExe || !!perPiuFile;
