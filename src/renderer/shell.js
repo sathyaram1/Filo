@@ -3275,7 +3275,7 @@
         domandaDelMenu = null;
         if (!d) return;
         if (action === 'permesso-gestisci') api.tabs.open(`filo://security/security.html#permessi=${encodeURIComponent(d.origine)}`);
-        else if (domande.includes(d)) rispondiA(d, true, undefined, true);
+        else if (domande.includes(d) && armata(d)) rispondiA(d, true, undefined, true);
       });
     }
 
