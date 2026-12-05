@@ -201,6 +201,7 @@ async function leggiEFai(st) {
   }
   st.turni.push(ora);
   await turno(st, nuove.join('\n'), arrivo);
+  return true;
 }
 
 async function turno(st, testo, arrivo) {
