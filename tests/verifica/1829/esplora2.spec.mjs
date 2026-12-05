@@ -111,7 +111,7 @@ test('E5 e E6 scaricare dalla chat', async ({ app, shell, openTab, testServer })
     ]);
     const page = await home(app);
     const t0 = Date.now();
-    await chiedi(page, 'scaricami il csv e il txt del mazzo');
+    await chiedi(page, `scaricami ${base}/mazzo.csv e ${base}/mazzo.txt`);
     for (let i = 0; i < 40; i++) {
       if (await confirmState(page).catch(() => null)) { console.log('E5 conferma:', await confirmText(page)); await clickConfirm(page, 'ok'); }
       const l = await lista(shell);
