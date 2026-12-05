@@ -32,6 +32,9 @@ test('collegamento a un file in una finestra nuova, cliccato: avviso', async ({ 
   await page.waitForTimeout(500);
   await clic(page, 40, 20);
   await expect(await carta(avvisi, AVVISO)).toBeVisible({ timeout: 8000 });
+  await page.waitForTimeout(400);
+  await (await avvisi()).screenshot({ path: 'tests/.shots/giro2-avviso.png' });
+  await page.screenshot({ path: 'tests/.shots/giro2-pagina.png' });
 });
 
 test('collegamento a un file col clic centrale: avviso', async ({ openTab, testServer, avvisi }) => {
