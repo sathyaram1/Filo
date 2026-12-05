@@ -16,10 +16,11 @@ module.exports = function register(on, ctx) {
   const schedaDi = (sender) => sender?.win?._filoTabs?.tabs?.find((t) => t.id === sender?.tab?.id) || null;
   const origineDi = (u) => { try { return new URL(String(u || '')).origin; } catch (_) { return ''; } };
   const { daUnSito } = require('./origine');
-  // La miniatura un sito la mette solo sulle voci che ha appena salvato lui, dalla stessa pagina (#1527).
+  // La miniatura è la foto della pagina che chiede: un sito la mette solo sulle voci che ha appena salvato lui, del suo
+  // stesso indirizzo d'origine (#1527).
   const ricordaVoce = (sender, entry) => {
     const wc = sender && sender.wc;
-    if (!wc || !entry) return;
+    if (!wc || !entry || !origineDi(sender.url) || origineDi(entry.url) !== origineDi(sender.url)) return;
     const voci = wc._filoVociSalvate || (wc._filoVociSalvate = new Set());
     voci.add(`${entry.id}|${origineDi(sender.url)}`);
     if (voci.size > 50) voci.delete(voci.values().next().value);
