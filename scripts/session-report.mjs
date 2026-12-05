@@ -471,6 +471,8 @@ const RIGA_CONTESTO_MAX = 80;
 // Le voci dei rewarm stanno nel rapporto (64 KB sul server): i conti interi restano in `rewarm.perCausa`.
 export const REWARM_MAX_VOCI = 60;
 export const REWARM_MAX_BYTE = 10_000;
+// La durata della cache dei sotto-agenti: un'attesa che la supera fa riscrivere il contesto al turno dopo (#2121).
+export const SCADENZA_CACHE_S = 300;
 // Le cause di un rewarm che non sono uno strumento.
 export const CAUSA = Object.freeze({ compattazione: 'compattazione', notifica: 'notifica', messaggio: 'messaggio', ignota: '_' });
 // Un'immagine di cui non si leggono le misure vale quanto la più grande che il modello riceve (1568 px di lato, ~1,15 MP).
