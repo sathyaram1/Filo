@@ -105,7 +105,9 @@ test('sta scrivendo, poi il messaggio', async ({ app, shell, testServer }) => {
   await pScrive.page.evaluate(() => { const s = document.createElement('p'); s.id = 'sc'; s.textContent = 'Anna sta scrivendo…'; document.body.prepend(s); });
   await pScrive.page.waitForTimeout(3500);
   await pScrive.page.evaluate(() => { document.getElementById('sc').remove(); window.aggiungi('Anna: ci vediamo alle nove'); });
+  await app.evaluate(() => { globalThis.__letture.push([Date.now() - globalThis.__t0, 'MESSAGGIO']); });
   await pScrive.page.waitForTimeout(15_000);
+  console.log('[esplora-scrive] letture', JSON.stringify(await app.evaluate(() => globalThis.__letture)));
   console.log('[esplora-scrive] stato', JSON.stringify(await stato(app)));
   console.log('[esplora-scrive] testi', JSON.stringify((await turniAlModello(app)).map((t) => t.split('\n').slice(-2).join(' | '))));
   await pScrive.page.evaluate(() => window.aggiungi('Luca: e io alle dieci'));
