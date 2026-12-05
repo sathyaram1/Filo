@@ -84,11 +84,11 @@ for (const c of CASI) {
 // il testo dal modello a ogni `input`.
 const RIFIUTA = `<!doctype html><meta charset="utf-8"><body style="padding:20px;font:22px sans-serif" lang="it">
 <div id="ce" contenteditable="true" style="width:700px;min-height:120px;border:1px solid #999"></div><script>
-const el = document.getElementById('ce'); let modello = ''; let tasto = 0;
-el.addEventListener('keydown', () => { tasto = performance.now(); }, true);
+const el = document.getElementById('ce'); let modello = ''; let attesi = 0;
+el.addEventListener('keydown', () => { attesi = 1; }, true);
 el.addEventListener('beforeinput', (e) => { if (!e.isTrusted) e.preventDefault(); });
 el.addEventListener('input', () => {
-  if (performance.now() - tasto < 40) { modello = el.innerText; return; }
+  if (attesi > 0) { attesi--; modello = el.innerText; return; }
   el.textContent = modello;
   const r = document.createRange(); r.selectNodeContents(el); r.collapse(false);
   const s = getSelection(); s.removeAllRanges(); s.addRange(r);
