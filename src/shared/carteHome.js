@@ -548,7 +548,23 @@
     };
   }
 
+  // Le due colonne della home per la mappa dell'assistente (#2363): fissa per versione, sta nella parte in cache.
+  function mappa() {
+    const numeri = { 2: 'due', 3: 'tre', 4: 'quattro', 20: 'venti' };
+    const quanti = (n) => numeri[n] || String(n);
+    const pastiglie = [...PASTIGLIE.map((p) => p.etichetta), ...Object.values(INTERRUTTORI)].map((s) => s.toLowerCase()).join(', ');
+    const clic = (id) => CLIC[id].replace('{pastiglie}', pastiglie);
+    const tasto = (t) => `${t.titolo}${t.id === SEGNALAZIONI.id ? ` (o ${SEGNALAZIONI.titolo})` : ''} ${clic(t.id)}`;
+    return [
+      `- a sinistra le carte di quello che accade (${unici(Object.values(ACCADE)).join(', ')}): il clic la apre nel filo, la × la toglie;`,
+      `- a destra, sempre visibile, la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con quelle da parte): `
+        + `${TASTI.map(tasto).join('; ')}; i collegamenti dell'utente ${CLIC_COLLEGAMENTO}; ${SISTEMA.map((s) => s.titolo).join(', ')} ${CLIC_SISTEMA}. `
+        + `Sotto, le carte: ${CARTE.map((c) => `${c.titolo} (${clic(c.id)})`).join(', ')};`,
+    ].join('\n');
+  }
+
   global.SN_CARTE_HOME = {
+    PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa,
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
     DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO,
     carta, tasto, voceSistema, collegamento, titoloDi, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica,
