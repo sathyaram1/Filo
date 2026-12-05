@@ -109,7 +109,7 @@ const ALTRI_INDIRIZZI = {
     'microsoftlearning.github.io', 'microsoftonline-p.com', 'microsoftazuread-sso.com', 'microsoftstore.com',
     'microsoftedge.com', 'microsoft.it', 'microsoft-my.sharepoint.com',
   ],
-  apple: ['apple.github.io', 'apple-oss-distributions.github.io', 'apple-cloudkit.com', 'apple-dns.net', 'apple.com.cn'],
+  apple: ['apple.github.io', 'apple-oss-distributions.github.io', 'apple-cloudkit.com', 'apple-dns.net'],
   icloud: ['icloud.com.cn'],
   facebook: [
     'facebook.github.io', 'facebookresearch.github.io', 'facebookincubator.github.io', 'facebookexperimental.github.io',
