@@ -29,7 +29,7 @@ function pageHints(doc, opz) {
   const PAGAMENTO = 'input[autocomplete*="cc-"], input[name*="card" i], input[name*="cardnumber" i]';
   const etichetta = (el) => {
     const parti = [el.getAttribute('aria-label'), el.getAttribute('placeholder'), el.getAttribute('name'),
-      el.getAttribute('title')];
+      el.getAttribute('title'), el.getAttribute('autocomplete')];
     try { for (const l of el.labels || []) parti.push(l.textContent); } catch (_) {}
     const radice = el.getRootNode && el.getRootNode().getElementById ? el.getRootNode() : doc;
     for (const id of String(el.getAttribute('aria-labelledby') || '').split(/\s+/)) {
