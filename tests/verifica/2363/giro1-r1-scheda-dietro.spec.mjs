@@ -1,5 +1,5 @@
-// #2363 giro 1: esplorazione del verificatore. L'assistente deve poter guardare la pagina di Filo di cui parla l'utente
-// e conoscere la disposizione della home.
+// #2363 giro 1, rilievo 1: dalla chat della home l'utente parla di un'altra schermata di Filo, aperta in una scheda
+// dietro. L'assistente deve poterla guardare davvero, con l'impostazione spenta (pagina di Filo) e accesa.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, chiedi } from '../../helpers/chatFinta.mjs';
 
