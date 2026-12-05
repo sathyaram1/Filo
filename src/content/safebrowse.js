@@ -46,7 +46,9 @@
     if (sentHints.shownPassword && sentHints.shownPayment && sentHints.insecureForm && campiDetti) return;
     const h = pageHints();
     campiMostrati(h);
-    if (['shownPassword', 'shownPayment', 'insecureForm'].some((k) => h[k] && !sentHints[k])) requestVerdict();
+    // Accanto alla chiave API compare una password vera: ora conta (#729.1).
+    if (['shownPassword', 'shownPayment', 'insecureForm'].some((k) => h[k] && !sentHints[k])
+      || (sentHints.soloChiaveApi && h.shownPassword && !h.soloChiaveApi)) requestVerdict();
   }
 
   // Finché il parser lavora i campi sensibili si guardano a ogni pezzo di pagina (al più ogni 200 ms).
