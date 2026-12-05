@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import { vistaAvviso } from './helpers/avvisoSito.mjs';
 
 const CORTO = 'corto1309.com';
