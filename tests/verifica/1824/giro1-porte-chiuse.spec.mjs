@@ -70,7 +70,7 @@ test('un clic su un collegamento a Zoom dentro un riquadro di un altro sito fa l
   await expect(barra.locator('.permesso-oggetto')).toHaveText('Zoom');
 });
 
-test('r3 in chat si toglie la scelta «Apri sempre» data a Zoom per un sito', async ({ app, shell, openTab, testServer }) => {
+test('in chat si toglie la scelta «Apri sempre» data a Zoom per un sito', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const barra = shell.locator('#permesso-bar');
   const page = await openTab(testServer.html(LINK));
