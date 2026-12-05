@@ -316,10 +316,10 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   };
 
-  on(MSG.RUN_IN_TOP_FRAME, async (msg, sender) => frameBridge(msg, sender, {
-    type: MSG.TOP_FRAME_COMMAND,
-    surface: String(msg?.surface || ''),
-  }));
+  on(MSG.RUN_IN_TOP_FRAME, async (msg, sender, origin) => {
+    if (!require('../appuntiDaiSiti').sceltaDallUtenteQui(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    return frameBridge(msg, sender, { type: MSG.TOP_FRAME_COMMAND, surface: String(msg?.surface || '') });
+  });
 
   on(MSG.CLOSE_OTHER_MENUS, async (msg, sender) => frameBridge(msg, sender, {
     type: MSG.CLOSE_OTHER_MENUS,
