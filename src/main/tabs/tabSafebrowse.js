@@ -1057,6 +1057,14 @@ function ultimoPezzo(u) {
   return p.split('/').pop() || '';
 }
 
+// Un'app di Hugging Face Spaces, alla sua pagina sul sito o al suo indirizzo .hf.space.
+function spazioHF(u) {
+  try {
+    const x = new URL(String(u));
+    return /(^|\.)hf\.space$/i.test(x.hostname) || (/^(www\.)?huggingface\.co$/i.test(x.hostname) && /^\/spaces\//i.test(x.pathname));
+  } catch (_) { return false; }
+}
+
 function stessoIndirizzo(a, b) {
   try { return new URL(a).href === new URL(b).href; } catch (_) { return false; }
 }
