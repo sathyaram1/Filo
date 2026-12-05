@@ -93,6 +93,24 @@ for (const c of CASI) {
     await expect.poll(modello).toBe('Ciao marco come va, non so perché ok');
   });
 
+  test(`${c.nome}: due annulla insegnano a non correggere più`, async ({ app, openTab, testServer }) => {
+    const page = await apri(app, openTab, testServer, pagina(c.file, c.avvio));
+    const modello = async () => sp(await page.evaluate(c.modello));
+    await page.locator(c.campo).click();
+    await batti(page, 'vedo marco ');
+    await expect.poll(modello).toBe('vedo Marco ');
+    await page.keyboard.press('Control+z');
+    await expect.poll(modello).toBe('vedo marco ');
+    await batti(page, 'e marco ');
+    await expect.poll(modello).toBe('vedo marco e Marco ');
+    await page.keyboard.press('Control+z');
+    await expect.poll(modello).toBe('vedo marco e marco ');
+    await expect.poll(async () => (await app.evaluate(async () => (await globalThis.chrome.storage.local.get('sn_correttore_imparato')).sn_correttore_imparato))?.rifiutate).toEqual(['marco']);
+    await batti(page, 'con marco ');
+    await page.waitForTimeout(1000);
+    expect(await modello()).toBe('vedo marco e marco con marco ');
+  });
+
   test(`${c.nome}: Maiusc+Invio chiude l'ultima parola`, async ({ app, openTab, testServer }) => {
     const page = await apri(app, openTab, testServer, pagina(c.file, c.avvio));
     const modello = async () => sp(await page.evaluate(c.modello));
