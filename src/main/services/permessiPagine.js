@@ -1143,7 +1143,7 @@ function dimentica(wc, parte) {
   for (const s of scelte) if (!s.scheda) mappa.delete(s.chiave || `${origine}|${s.parte}`);
   if (mappa === sceltePersistenti) salva();
   const negati = wc._filoSegni && wc._filoSegni.negati;
-  if (negati && negati.size && (parte ? negati.delete(parte) : (negati.clear(), true))) {
+  if (negati && negati.size && (parte ? negati.delete(NomiPermessi.base(parte)) : (negati.clear(), true))) {
     try { aggiornaScheda(wc); } catch (_) {}
   }
   return { tolte: scelte.length, ricarica: scelte.some((s) => s.si || s.parte === 'notifiche') };
