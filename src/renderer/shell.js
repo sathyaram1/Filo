@@ -3163,14 +3163,16 @@
 
   // ─── Domande dei permessi (#591.1) ──────────────────────────────────────
   // Microfono, fotocamera, appunti, posizione: la pagina chiede, risponde l'utente qui, nella cornice, dove la pagina
-  // non la copre e non la può imitare. Si vede solo la domanda della scheda in primo piano; le altre aspettano il loro turno.
+  // non la copre e non la può imitare. Si vedono le domande della scheda in primo piano, una riga ciascuna (#1069.2: due
+  // cartelle chieste insieme sono due righe col loro nome); quelle delle altre schede aspettano il loro turno.
   if (api.tabs.onPermesso && api.tabs.rispondiPermesso) {
     const domande = [];
     let bar = null;
-    let mostrata = null;
+    let mostrate = [];
     let attiva = null;
-
-    let timerArma = null;
+    // La domanda → la sua riga, che resta ferma (e armata) mentre si risponde alle altre.
+    const righe = new Map();
+    let domandaDelMenu = null;
 
     const COSA = (d) => {
       if (d.tipo === 'appunti') return { testo: 'vuole leggere quello che hai copiato', icone: ['clipboard'] };
