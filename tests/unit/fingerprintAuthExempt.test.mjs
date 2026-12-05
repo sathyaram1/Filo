@@ -75,6 +75,34 @@ test('x.com, discord.com, facebook.com: home protetta, accesso esente', () => {
   assert.equal(FP.configForHref('https://www.facebook.com/dialog/oauth?client_id=1&redirect_uri=2').level, 0);
 });
 
+// #209.2: il login diretto di Facebook (login.php) e le home che da sloggati sono il modulo di accesso.
+test('login.php di Facebook e le home di x.com e facebook.com sono esenti; il resto dei loro siti no', () => {
+  FP.setMode({ security: { fingerprint: { mode: 'default' } } });
+  for (const u of ['https://www.facebook.com/login.php', 'https://www.facebook.com/login.php?next=https%3A%2F%2Fwww.facebook.com%2F',
+    'https://m.facebook.com/login.php', 'https://x.com/', 'https://twitter.com/', 'https://www.facebook.com/', 'https://facebook.com/?sk=h_chr',
+    'https://www.linkedin.com/uas/login.html']) {
+    assert.equal(FP.configForHref(u).level, 0, u);
+  }
+  for (const u of ['https://www.facebook.com/marketplace', 'https://x.com/home', 'https://x.com/elonmusk', 'https://github.com/',
+    'https://www.linkedin.com/', 'https://www.facebook.com/login.php.esempio/x', 'https://www.facebook.com/blogin.php']) {
+    assert.equal(FP.configForHref(u).level, 1, u);
+  }
+});
+
+test('login.php su un host che non è un provider noto resta protetto: il criterio stretto resta stretto', () => {
+  FP.setMode({ security: { fingerprint: { mode: 'default' } } });
+  assert.equal(FP.configForHref('https://esempio.com/login.php').level, 1);
+  assert.equal(FP.configForHref('https://esempio.com/').level, 1);
+  assert.equal(FP.configForHref('https://x.com.esempio.com/').level, 1);
+});
+
+test('x.com e facebook.com restano siti dove solo alcune pagine sono esenti, anche con la home esente', () => {
+  assert.equal(FP.esentiNelSito('https://x.com/home'), true);
+  assert.equal(FP.esentiNelSito('https://www.facebook.com/marketplace'), true);
+  assert.equal(FP.esentiNelSito('https://github.com/x'), true);
+  assert.equal(FP.esentiNelSito('https://esempio.com/'), false);
+});
+
 test('le app Google restano esenti su tutto il flusso anche dopo la rifinitura #209', () => {
   FP.setMode({ security: { fingerprint: { mode: 'default' } } });
   // (invariato: docs/drive/gmail restano esenti per intero, vedi #299)
