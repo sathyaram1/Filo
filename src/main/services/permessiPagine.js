@@ -639,12 +639,12 @@ function chiudi(id, si, { ricorda, utente = false, fonte, decisa = utente, unaVo
   }
   for (const cb of p.callbacks) { try { cb(Boolean(si), fonte, Boolean(decisa)); } catch (_) {} }
   try { p.avvisa('fine', { id }); } catch (_) {}
-  if (ricorda) {
+  if (ricorda || (unaVolta && si)) {
     for (const [altro, q] of [...inAttesa]) {
-      if (q.ses !== p.ses || q.tipo === 'schermo') continue;
+      if (q.ses !== p.ses || q.tipo === 'schermo' || (!ricorda && q.wc !== p.wc)) continue;
       const piuFile = q.tipo === SCARICAMENTI && p.tipo === SCARICAMENTI;
       if (piuFile ? sitoDegliScaricamenti(q.origine) !== sitoDegliScaricamenti(p.origine) : q.origine !== p.origine) continue;
-      const decise = q.parti.map((parte) => (parte === SCARICAMENTI ? sceltaScaricamenti(q.ses, q.origine) : sceltePer(q.ses).get(`${q.origine}|${parte}`)));
+      const decise = q.parti.map((parte) => decisione(q.ses, q.wc, q.origine, parte));
       if (decise.every((x) => x === true)) chiudi(altro, true, { ricorda: false, decisa: true });
       else if (decise.some((x) => x === false)) chiudi(altro, false, { ricorda: false, utente: true });
     }
