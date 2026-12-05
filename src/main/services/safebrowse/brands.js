@@ -107,7 +107,7 @@ const ALTRI_INDIRIZZI = {
   microsoft: [
     'microsoft.github.io', 'microsoftedge.github.io', 'microsoftdocs.github.io', 'microsoftgraph.github.io',
     'microsoftlearning.github.io', 'microsoftonline-p.com', 'microsoftazuread-sso.com', 'microsoftstore.com',
-    'microsoftedge.com', 'microsoft.it', 'microsoft-my.sharepoint.com',
+    'microsoftedge.com', 'microsoft.it', 'microsoft-my.sharepoint.com', 'microsofttranslator.com',
   ],
   apple: ['apple.github.io', 'apple-oss-distributions.github.io', 'apple-cloudkit.com', 'apple-dns.net'],
   icloud: ['icloud.com.cn'],
