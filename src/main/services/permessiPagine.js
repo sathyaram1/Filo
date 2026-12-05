@@ -687,7 +687,8 @@ function chiedi({ ses, wc, origine, tipo, parti, oggetto, fonti, callback, sched
 
 // `schedaDi(wc)` → { tabId, avvisa(evento, dati) } della finestra che mostra la pagina, o null.
 // `esterno(url)` → true per gli indirizzi di altre applicazioni che una pagina può aprire (la stessa lista delle schede).
-function installa(ses, { schedaDi, prima, esterno, aggiorna } = {}) {
+// `app(wc, url, gesto)` → true se l'indirizzo è di un'app dell'elenco e l'ha preso in mano (chiediApp).
+function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
   if (!ses || ses._filoPermessi) return;
   ses._filoPermessi = true;
   ses._filoSchedaDi = schedaDi;
