@@ -1196,10 +1196,12 @@
     if (R && R.esito) R.esito(btn, testo, { errore: true });
     else btn.title = testo;
   }
-  async function apriFileDaChat(btn, a) {
+  // I tasti dentro una risposta dicono la sua chat: quello che fanno nel filo se ne va con lei (#1561.7).
+  const chatDelTasto = (chat) => String(chat || chatAttuale() || '');
+  async function apriFileDaChat(btn, a, chat) {
     const percorso = String(a.percorso || a.path || '');
     let r = null;
-    try { r = await send({ type: MSG.FILE_APRI, percorso }); } catch (_) { r = null; }
+    try { r = await send({ type: MSG.FILE_APRI, percorso, chat: chatDelTasto(chat) }); } catch (_) { r = null; }
     if (!r || !r.ok) esitoSulFile(btn, (r && r.frase) || 'Il file non si è aperto');
   }
   async function mostraNellaCartella(btn, a) {
