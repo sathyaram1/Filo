@@ -70,7 +70,8 @@ async function apriServer() {
 async function apriPagina(base, { openTab, testServer }) {
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px">
     <img id="pic" src="${base}/foto" width="64" height="64">
-    <a id="rdp" href="${base}/connessione.rdp">Collegati</a></body></html>`);
+    <a id="rdp" href="${base}/connessione.rdp">Collegati</a>
+    ${ALTRI.map((f, i) => `<a id="altro${i}" href="${base}/${f.nome}">${f.nome}</a>`).join('\n')}</body></html>`);
   await page.waitForFunction(() => {
     const i = document.getElementById('pic');
     return i && i.complete && i.naturalWidth > 0;
