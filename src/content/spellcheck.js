@@ -507,16 +507,27 @@
     };
     if (conferma()) return true;
     if (!esito || !esito.modello) return false;
-    // Un editor che scrive dal suo modello (Slate) rifà il testo che si vede dopo l'evento.
-    dopoIlModello(el, () => conferma());
+    // Un editor che scrive dal suo modello (Slate) rifà il testo che si vede dopo l'evento. Un annulla che arriva prima
+    // del giro dopo la trova già confermata (confermaInSospeso).
+    const f = () => {
+      if (state.daConfermare !== f) return true;
+      if (!conferma()) return false;
+      state.daConfermare = null;
+      return true;
+    };
+    state.daConfermare = f;
+    dopoIlModello(el, f, () => { if (state.daConfermare === f) state.daConfermare = null; });
     return true;
+  }
+  function confermaInSospeso(state) {
+    if (state && state.daConfermare) state.daConfermare();
   }
 
   // `fatto()` appena l'editor ha ridisegnato il testo dal suo modello: dopo l'evento, o al più al fotogramma dopo.
-  function dopoIlModello(el, fatto) {
+  function dopoIlModello(el, fatto, finito = () => {}) {
     setTimeout(() => {
-      if (!el.isConnected || fatto()) return;
-      requestAnimationFrame(() => { if (el.isConnected) setTimeout(fatto, 0); });
+      if (!el.isConnected || fatto()) { finito(); return; }
+      requestAnimationFrame(() => setTimeout(() => { if (el.isConnected) fatto(); finito(); }, 0));
     }, 0);
   }
   // La famiglia del correttore (#1586): fonte ed esito della correzione da sé, mai la parola.
