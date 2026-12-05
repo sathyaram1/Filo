@@ -56,7 +56,7 @@ function provenienzaDi(info) {
 
 // Chi parla su ogni canale (#589.1, #1527): quelli di CANALI_WEB anche le pagine web, e guardano da sé il frame che
 // chiede; quelli di CANALI_DELLA_BARRA solo la barra della sua finestra; tutti gli altri la barra e le pagine di Filo.
-// Ogni canale di questo file passa da handle/ascolta. Sentinella: tests/unit/domandeDaiSiti.test.mjs.
+// In questo file `ipcMain` è quello di Electron col cancello davanti. Sentinella: tests/unit/domandeDaiSiti.test.mjs.
 const CANALI_DELLA_BARRA = Object.freeze(new Set([
   'tabs:open', 'tabs:close', 'tabs:activate', 'tabs:navigate', 'tabs:move', 'tabs:reserve-top', 'tabs:set-chrome-compact',
   'tabs:back', 'tabs:forward', 'tabs:reload', 'tabs:set-muted', 'tabs:duplicate', 'tabs:blocca', 'tabs:riapri-chiusa',
