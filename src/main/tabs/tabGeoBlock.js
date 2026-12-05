@@ -114,6 +114,7 @@ const geoBlockMethods = {
     try {
       tab.view.webContents.send('filo:broadcast', { type: T, url, country, countryLabel: label });
     } catch (_) {}
+    tab._geoInAttesa = { country: String(country || '').toLowerCase() };
     // I contatori (#1473): la risposta, o la pagina che se ne va senza (tabs.js); mai il sito né il paese.
     if (!tab._proposte) tab._proposte = {};
     ContatoriHomePagina.misura('propostaMostrata', tab._proposte, 'apri_da_altro_paese', {
