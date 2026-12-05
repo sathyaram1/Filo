@@ -28,9 +28,7 @@ test('limite finito in chat, Filo riavviato: l\'avviso che il controllo AI dei s
       // Il limite basso scritto senza passare dal salvataggio delle impostazioni: com'era prima della spesa in chat.
       await app.evaluate(async () => {
         const S = globalThis.SN_STORAGE;
-        const s = await S.getSettings();
-        await S.setRaw('settings', { ...(await S.getRaw('settings', {})), monthlyLimitEur: 1 });
-        return s && s.monthlyLimitEur;
+        await S.setSettings({ ...(await S.getSettings()), monthlyLimitEur: 1 });
       });
       expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).monthlyLimitEur)).toBe(1);
       expect(await app.evaluate(() => globalThis.SN_SAFEBROWSE.statoGiudizio().fermo)).toBe(false);
