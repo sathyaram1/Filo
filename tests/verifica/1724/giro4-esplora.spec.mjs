@@ -101,14 +101,21 @@ for (const c of CASI) {
     await expect.poll(modello).toBe('vedo Marco ');
     await page.keyboard.press('Control+z');
     await expect.poll(modello).toBe('vedo marco ');
-    await batti(page, 'e marco ');
-    await expect.poll(modello).toBe('vedo marco e Marco ');
+    const svuota = async () => {
+      await page.keyboard.press('Control+a');
+      await page.keyboard.press('Backspace');
+      await expect.poll(modello).toBe('');
+    };
+    await svuota();
+    await batti(page, 'Domani Vedo marco ');
+    await expect.poll(modello).toBe('Domani Vedo Marco ');
     await page.keyboard.press('Control+z');
-    await expect.poll(modello).toBe('vedo marco e marco ');
+    await expect.poll(modello).toBe('Domani Vedo marco ');
     await expect.poll(async () => (await app.evaluate(async () => (await globalThis.chrome.storage.local.get('sn_correttore_imparato')).sn_correttore_imparato))?.rifiutate).toEqual(['marco']);
-    await batti(page, 'con marco ');
+    await svuota();
+    await batti(page, 'Oggi Con marco ');
     await page.waitForTimeout(1000);
-    expect(await modello()).toBe('vedo marco e marco con marco ');
+    expect(await modello()).toBe('Oggi Con marco ');
   });
 
   test(`${c.nome}: Maiusc+Invio chiude l'ultima parola`, async ({ app, openTab, testServer }) => {
