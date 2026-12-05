@@ -47,6 +47,30 @@ test('le domande qualunque di un modulo non sono credenziali, nemmeno con «otp�
   assert.equal(pageHints(documento(QUALUNQUE.map(etichetta))).hasPassword, false);
 });
 
+// #1821 r6: si riconosce cosa chiede l'etichetta, non due parole attaccate.
+test('il codice appena mandato dal sito conta con le frasi più comuni; appuntamenti, appartamenti e domande sul 2FA no', () => {
+  for (const t of ['Enter the 6-digit code', 'Enter the code we sent to your phone', 'Inserisci il codice che ti abbiamo inviato',
+    'Codice a 6 cifre ricevuto', 'Code reçu par SMS', 'Código enviado por SMS', 'Codice 2FA', 'MFA']) {
+    assert.equal(pageHints(documento([etichetta(t)])).hasPassword, true, t);
+  }
+  for (const t of ['Codice appuntamento', 'Codice appartamento', 'Codice apparecchio', 'MFA program', 'Do you use 2FA?',
+    'Codice sconto ricevuto via email', 'Tracking code sent by the shop', 'Codice postale a 5 cifre']) {
+    assert.equal(pageHints(documento([etichetta(t)])).hasPassword, false, t);
+  }
+});
+
+// #1821 r7: l'elenco dei codici è uno, quello dei campi segreti: un codice che fa partire il giudizio è anche un campo
+// il cui valore non va al modello.
+test('i codici dell\'avviso dei siti sono quelli dei campi segreti', () => {
+  const S = globalThis.SN_CAMPI_SEGRETI;
+  const campo = (t) => ({ tagName: 'INPUT', getAttribute: (k) => ({ type: 'text', 'aria-label': t }[k] ?? null), labels: [], closest: () => null });
+  const segreto = S.crea({ document: { getElementById: () => null } }, () => false).campoSegreto;
+  for (const t of ['Código de verificación', 'Code de vérification', 'Bestätigungscode', 'Código de confirmação', 'Codice monouso', '2FA code', 'pushTAN', 'Enter the 6-digit code']) {
+    assert.equal(pageHints(documento([etichetta(t)])).hasPassword, true, `avviso: ${t}`);
+    assert.equal(segreto(campo(t)), true, `campo segreto: ${t}`);
+  }
+});
+
 test('il codice di sicurezza della carta resta un dato di pagamento, non diventa una password', () => {
   const h = pageHints(documento([etichetta('Codice di sicurezza'), etichetta('Security code')]));
   assert.equal(h.hasPayment, true);
