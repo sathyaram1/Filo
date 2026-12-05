@@ -746,7 +746,7 @@ test('scrivere nella cartella data da leggere si chiede col nome della cartella;
   assert.equal(ses.avvisi.filter((a) => a.evento === 'chiedi').length, 2);
   assert.equal(ses.controllo(wc, 'fileSystem', 'https://carica-foto.example', { fileAccessType: 'writable' }), false);
   assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('readable')), [true], 'leggere resta concesso');
-  assert.deepEqual(Permessi.scelteDi(wc).scelte, [{ parte: `file:${encodeURIComponent('/home/anna/foto da caricare')}`, si: false }]);
+  assert.deepEqual(Permessi.scelteDi(wc).scelte, [{ parte, si: false }]);
   assert.deepEqual(Permessi.dimentica(wc), { tolte: 1, ricarica: false });
   assert.deepEqual(chiedi(ses, wc, 'fileSystem', cartella('writable')), [], 'azzerato: si richiede');
 });
