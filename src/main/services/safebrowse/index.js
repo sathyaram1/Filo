@@ -86,8 +86,11 @@ const gsbLookup = gsb.createLookup({ search: (prefixes) => net.hashesSearch(pref
 //   opts.runLlm       funzione (messages) → testo, per il giudice LLM
 //   opts.enableSandbox  abilita la detonation (default true se Electron c'è)
 //   opts.enableNetwork  abilita RDAP/CT (default true)
+//   opts.limiteMese   il limite di spesa del mese: cambiato, il giudizio fermo dal limite riparte (#1310)
 function configure(opts = {}) {
   const { gsbKey, runLlm, enableSandbox = true, enableNetwork = true } = opts;
+  if (giudizioFermo && opts.limiteMese !== giudizioFermo.limite) cambiaFermo(null);
+  limiteMese = opts.limiteMese;
   const keyOf = typeof gsbKey === 'function' ? gsbKey : (gsbKey ? () => gsbKey : null);
   setProviders({
     gsb: keyOf ? ((rawUrl, _norm, info) => {
