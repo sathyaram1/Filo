@@ -229,6 +229,44 @@ test('spenta: la stessa richiesta non cattura niente e propone di accenderla con
   expect(await app.evaluate(() => globalThis.__vs_catture)).toBe(0);
 });
 
+// #2363 — «com'è fatta la home?»: l'assistente fotografa la home vera e la fa leggere, anche con l'impostazione spenta,
+// senza popup e senza toccare le finestre delle altre app. Il modello che vede risponde solo se gli arriva la home.
+test('spenta: la home che l\'utente ha davanti si guarda lo stesso, e la lettura ne descrive la disposizione', async ({ app }) => {
+  test.setTimeout(90_000);
+  await finestreFinte(app);
+  await app.evaluate(({ nativeImage }) => {
+    globalThis.__vs_occhio = [];
+    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
+      const parti = (messages || []).flatMap((m) => (Array.isArray(m.content) ? m.content : []));
+      const img = parti.find((p) => p && p.type === 'image_url');
+      const size = img ? nativeImage.createFromDataURL(img.image_url.url).getSize() : null;
+      globalThis.__vs_occhio.push({ size, sistema: String(messages[0].content), domanda: parti.filter((p) => p.type === 'text').map((p) => p.text).join('\n') });
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, finishReason: 'stop', text: size ? 'HOME-VISTA: griglia delle app a destra.' : 'niente' };
+    };
+  });
+  await chatFinta(app, [
+    vedi('v1', { finestra: 'Filo', domanda: 'com\'è disposta la colonna destra?' }),
+    { eco: 'HOME-VISTA[^"\\\\]*' },
+  ], { acceso: false });
+  const page = await home(app);
+  await contaPopup(page);
+  const t0 = Date.now();
+  await chiedi(page, 'com\'è fatta la home?');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'HOME-VISTA' })).toBeVisible({ timeout: 30_000 });
+  console.log(`[2363] risposta con la home vista in ${Date.now() - t0} ms (modelli finti)`);
+  expect(await page.evaluate(() => window.__popup)).toEqual([]);
+  expect(await app.evaluate(() => globalThis.__vs_fonti)).toBe(0);
+  const viste = await app.evaluate(() => globalThis.__vs_occhio);
+  expect(viste).toHaveLength(1);
+  const vista = page.viewportSize() || await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  // La foto è la scheda della home, non uno schermo né un'altra finestra: stesse proporzioni della pagina.
+  expect(Math.abs(viste[0].size.width / viste[0].size.height - vista.width / vista.height)).toBeLessThan(0.05);
+  expect(viste[0].domanda).toMatch(/Finestra: «Filo: /);
+  expect(viste[0].domanda).toMatch(/colonna destra/);
+  expect(viste[0].sistema).toMatch(/disposizione/);
+  expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).schermo)).toEqual({ guarda: false });
+});
+
 test('la finestra di Filo si guarda senza chiedere, con la cattura vera della scheda', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await occhioFinto(app);
