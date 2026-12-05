@@ -23,12 +23,13 @@ const PULISCI = `var pulisci = (function () {
       }
       return null;
     }
-    // I passi grezzi di uno stack non ancora preparato; altrimenti quello che c'è già.
+    // I passi grezzi di uno stack non ancora preparato; null se l'ha già preparato qualcuno (la pagina, o un altro
+    // sostituto di Filo che l'errore ha attraversato prima): si prepara una volta sola, come in V8.
     function grezzi(Err, leggi) {
-      var prima = D(Err, 'prepareStackTrace');
+      var prima = D(Err, 'prepareStackTrace'), letti = false;
       if (prima && !prima.configurable) return null;
-      try { def(Err, 'prepareStackTrace', { __proto__: null, value: function (_, s) { return s; }, writable: true, configurable: true }); } catch (x) { return null; }
-      try { return leggi(); } finally {
+      try { def(Err, 'prepareStackTrace', { __proto__: null, value: function (_, s) { letti = true; return s; }, writable: true, configurable: true }); } catch (x) { return null; }
+      try { var r = leggi(); return letti ? r : null; } finally {
         try { if (prima) def(Err, 'prepareStackTrace', prima); else delete Err.prepareStackTrace; } catch (x) {}
       }
     }
