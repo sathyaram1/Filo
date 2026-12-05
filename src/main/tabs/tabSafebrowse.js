@@ -329,6 +329,25 @@ const safebrowseMethods = {
     return true;
   },
 
+  // #965.2 — Un riquadro (annuncio, widget, anteprima) che carica un sito da avviso: gli stessi controlli locali di un
+  // link, e l'avviso prima che il sito si apra lì dentro. Il «sospetto» solo se l'ha chiesto un clic: un annuncio che
+  // carica da sé un sito qualunque non diventa un avviso; il «pericoloso» sempre. Confermato, si carica nel riquadro.
+  _sbRiquadro(tab, wc, event) {
+    const url = String((event && event.url) || '');
+    if (!event || event.isMainFrame !== false || !/^https?:\/\//i.test(url) || tab.isInternal !== false) return;
+    const v = this._sbVerdettoLink(tab, url);
+    if (!v || (v.level === 'sospetto' && !gestoSulDocumento(tab, wc))) return;
+    const frame = event.frame || null;
+    const apri = (segna) => {
+      segna(tab);
+      const codice = `location.href = ${JSON.stringify(url)}`;
+      let p = null;
+      try { p = frame && !frame.isDestroyed?.() && !frame.detached ? frame.executeJavaScript(codice, true) : null; } catch (_) { p = null; }
+      Promise.resolve(p).then((r) => { if (p === null && r === null) this.navigate(tab.id, url); }, () => this.navigate(tab.id, url));
+    };
+    if (this._sbPrimaDelClic(tab, url, apri)) event.preventDefault();
+  },
+
   // #814.13 — Il clic c'è stato: si chiede l'età del dominio, che può alzare l'avviso a «pericoloso» (un file travestito
   // da un sito nato da pochi giorni). «Continua» premuto prima che arrivi la aspetta (_sbSceltaPrima).
   _sbDopoIlClic(tab, a, nome, scaricamento) {
