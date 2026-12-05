@@ -58,10 +58,13 @@ Module._load = function (request, parent, isMain) {
 };
 const { PropostaEmail, _test } = require('../../src/main/propostaEmail.js');
 
-// Un campo che la scheda disegna col suo bordo, o (visibile = false) tutto di un colore.
+// Un campo che la scheda disegna col suo bordo, o (visibile = false) tutto di un colore. Il campo sta a tre px dai
+// bordi della cattura, come la chiede il main.
 function immagine(r, visibile) {
   const dati = Buffer.alloc(r.width * r.height * 4, 255);
-  if (visibile) for (let x = 0; x < r.width; x++) dati.fill(0, x * 4, x * 4 + 3).fill(0, ((r.height - 1) * r.width + x) * 4, ((r.height - 1) * r.width + x) * 4 + 3);
+  const m = 3;
+  const riga = (y) => { for (let x = m; x < r.width - m; x++) dati.fill(0, (y * r.width + x) * 4, (y * r.width + x) * 4 + 3); };
+  if (visibile) { riga(m); riga(r.height - 1 - m); }
   return { isEmpty: () => false, getSize: () => ({ width: r.width, height: r.height }), toBitmap: () => dati, resize() { return this; } };
 }
 
