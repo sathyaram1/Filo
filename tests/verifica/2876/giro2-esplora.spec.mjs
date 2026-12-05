@@ -91,7 +91,16 @@ test('sta scrivendo, poi il messaggio', async ({ app, shell, testServer }) => {
   await home(app);
   await modelloFintoDelMain(app, [{ text: 'Niente da fare.' }]);
   const pScrive = await apri(app, shell, testServer.html(CHAT('Gruppo', ['Marco: ciao'])));
+  await app.evaluate(() => {
+    const rq = process.mainModule.require;
+    const PR = rq(rq('node:path').join(process.cwd(), 'src/main/services/pageRead.js'));
+    const orig = PR.testoDellaScheda;
+    globalThis.__letture = [];
+    globalThis.__t0 = Date.now();
+    PR.testoDellaScheda = async (wc) => { const r = await orig(wc); globalThis.__letture.push([Date.now() - globalThis.__t0, r && r.testo]); return r; };
+  });
   expect(await accendi(shell, pScrive.id)).toMatchObject({ ok: true });
+  await app.evaluate(() => { globalThis.__letture.push([Date.now() - globalThis.__t0, 'ACCESO']); });
   await pScrive.page.waitForTimeout(3000);
   await pScrive.page.evaluate(() => { const s = document.createElement('p'); s.id = 'sc'; s.textContent = 'Anna sta scrivendo…'; document.body.prepend(s); });
   await pScrive.page.waitForTimeout(3500);
