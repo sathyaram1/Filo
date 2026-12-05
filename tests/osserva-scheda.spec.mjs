@@ -145,7 +145,7 @@ test('un\'azione che chiede il sì resta ferma sulla conferma, e il turno dell\'
   test.setTimeout(120_000);
   const casa = await home(app);
   const cartella = join(cartellaTemporanea(), `filo-osserva-${Date.now()}`);
-  await modelloFinto(app, [
+  await modelloFintoDelMain(app, [
     {
       text: '',
       toolCalls: [
