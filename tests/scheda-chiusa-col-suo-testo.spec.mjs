@@ -80,6 +80,26 @@ test('dieci schede chiuse appena caricate: ognuna ha il suo testo in archivio e 
   for (const p of trovate) expect(p.estratto || '').toContain('lievito');
 });
 
+test('chiusa mentre carica ancora o dopo che lo script l\'ha disegnata: in archivio c\'è la pagina com\'era alla chiusura', async ({ app, shell, testServer }) => {
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ riassuntoSchede: { enabled: false } }));
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const srv = await serverLento();
+  try {
+    for (let i = 0; i < 5; i++) {
+      const u = srv.html(`<!doctype html><title>Focaccia ${i}</title><body><main><h1>Focaccia</h1><p>Farina, acqua, lievito madre e olio.</p><img src="/lenta.png"></main></body>`);
+      await apriEChiudiA(app, u, 'dom-ready');
+    }
+    await expect.poll(async () => (await voci(app)).filter((v) => /^Focaccia \d$/.test(v.title) && v.snippet.includes('lievito')).length,
+      { timeout: 15_000 }).toBe(5);
+  } finally { srv.chiudi(); }
+
+  const u = testServer.html(`<!doctype html><title>Ricettario</title><body><div id="app">Caricamento…</div>
+    <script>window.addEventListener('load', () => setTimeout(() => { document.getElementById('app').innerHTML = '<main><h1>Pizza</h1><p>Impasto con lievito madre, riposo di una notte.</p></main>'; }, 300));</script></body>`, { pubblico: true });
+  await apriEChiudiA(app, u, 'did-finish-load', 1000);
+  await expect.poll(async () => (await voci(app)).filter((v) => v.title === 'Ricettario').map((v) => v.snippet).join('|'),
+    { timeout: 10_000 }).toContain('lievito madre');
+});
+
 test('il testo si legge una volta per caricamento, per archivio e blocco geografico insieme', async ({ app, openTab, testServer }) => {
   await app.evaluate(() => {
     const T = globalThis.SN_TESTO_PAGINA;
