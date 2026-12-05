@@ -589,11 +589,18 @@ const safebrowseMethods = {
     }
     else if (/^filo:/i.test(da)) origine = { tipo: 'filo' };
     else if (!da) origine = tab._sbOrigine || (tab._sbOrigini && tab._sbOrigini.get(details.url)) || null;
+    // #1309 — Una pagina che appena arrivata porta da sé altrove (uno script, un meta refresh) è un passaggio come un
+    // rimando del server: la nuova navigazione si porta dietro i suoi passaggi, e il verdetto di quella pagina lasciata
+    // presto vale per l'arrivo. Un clic sulla pagina lasciata no: lì l'utente ha scelto.
+    const lasciata = tab._sbDoc;
+    const daSola = !!(lasciata && lasciata.url && /^https?:/i.test(da) && !(tab._sbGestoDoc > 0)
+      && Date.now() - lasciata.at < SALTO_DI_FILA_MS && stessoSito(da, lasciata.url));
+    const prima = daSola ? ((tab._sbNav && Array.isArray(tab._sbNav.passi) && tab._sbNav.passi.length ? tab._sbNav.passi : [lasciata.url])).slice(-40) : [];
     tab._sbOrigine = null;
     tab._sbGestoDoc = 0;
     const gesto = !!(origine && origine.gesto);
     if (gesto) tab._sbGestoAlle = Date.now();
-    tab._sbNav = { url: details.url, at: Date.now(), daPagina: !!da, gesto, origine, passi: [String(details.url || '')] };
+    tab._sbNav = { url: details.url, at: Date.now(), daPagina: !!da, gesto, origine, passi: [...prima, String(details.url || '')] };
   },
 
   // Un reindirizzamento del server dentro la navigazione della pagina intera: un passaggio in più (#1309).
