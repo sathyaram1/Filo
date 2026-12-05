@@ -15,19 +15,12 @@ function statoDi(err) {
   return Number.isFinite(s) ? s : 0;
 }
 
-// 'lento' (troppe richieste), 'passeggero' (server o rete), 'fatale' (crediti, modello, chiave, limite di spesa).
-function tipoErrore(err, { reteGiu = null, crediti = null } = {}) {
-  const s = statoDi(err);
+require('./modelGate');
+
+// Riprovare o fermarsi lo decide la regola del cancello dei modelli, la stessa delle altre code: qui solo i crediti.
+function tipoErrore(err, { crediti = null } = {}) {
   if (crediti && crediti(err)) return 'fatale';
-  if (s === 429) return 'lento';
-  if (s >= 500 || s === 408) return 'passeggero';
-  if (!s) {
-    const testo = `${(err && err.code) || ''} ${(err && err.message) || ''}`;
-    const rete = (typeof reteGiu === 'function' && reteGiu(err))
-      || /fetch failed|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|socket hang up|network/i.test(testo);
-    if (rete) return 'passeggero';
-  }
-  return 'fatale';
+  return globalThis.SN_MODEL_GATE.tipoErrore(err);
 }
 
 // Perché si è fermato, per l'avviso: 'crediti', 'modello' (non esiste più), 'limite' (di spesa), 'politica' (nessun
