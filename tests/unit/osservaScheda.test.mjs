@@ -64,3 +64,10 @@ test('attesa e tetto orario: predefiniti, limiti, valori strani', () => {
   assert.deepEqual(C.opzioniOsserva({ attesaMs: 50, turniOra: 99999 }), { attesaMs: 300, turniOra: 600 });
   assert.deepEqual(C.opzioniOsserva({ attesaMs: 'x', turniOra: true }), { attesaMs: 1500, turniOra: 60 });
 });
+
+test('attesa e tetto si cambiano anche chiedendolo a Filo, e fuori dai limiti il no dice il numero', () => {
+  assert.deepEqual(P.buildPreferencePartial('attesa della scheda osservata', '2 secondi').partial, { osserva: { attesaMs: 2000 } });
+  assert.deepEqual(P.buildPreferencePartial('tetto della scheda osservata', '120').partial, { osserva: { turniOra: 120 } });
+  assert.match(P.buildPreferencePartial('tetto della scheda osservata', '5000').rifiuto, /da 1 a 600/);
+  assert.match(P.buildPreferencePartial('attesa della scheda osservata', '50 ms').rifiuto, /fuori dai limiti/);
+});
