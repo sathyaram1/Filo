@@ -1051,7 +1051,8 @@
     if (activeEl) detach(activeEl);
   }
 
-  function suInput(state, evento) {
+  // `ammesso`: quello che spiega il cambio, già deciso dal gesto (scaricaIntento).
+  function suInput(state, evento, ammesso = null) {
     // Un `input` finto su un testo che non è cambiato non ha niente da rifare: ripetuto, darebbe al sito una misura.
     if (evento && !evento.isTrusted && !global.SN_FILO_UI?.veroONostro?.(evento) && state.codiceTesto != null
       && getEditableText(state.el) === state.codiceTesto && getEditableText(state.el) === state.testo) return;
