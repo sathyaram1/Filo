@@ -15,6 +15,16 @@ module.exports = function register(on, ctx) {
 
   const schedaDi = (sender) => sender?.win?._filoTabs?.tabs?.find((t) => t.id === sender?.tab?.id) || null;
   const origineDi = (u) => { try { return new URL(String(u || '')).origin; } catch (_) { return ''; } };
+  const { daUnSito } = require('./origine');
+  // La miniatura un sito la mette solo sulle voci che ha appena salvato lui, dalla stessa pagina (#1527).
+  const ricordaVoce = (sender, entry) => {
+    const wc = sender && sender.wc;
+    if (!wc || !entry) return;
+    const voci = wc._filoVociSalvate || (wc._filoVociSalvate = new Set());
+    voci.add(entry.id);
+    if (voci.size > 50) voci.delete(voci.values().next().value);
+  };
+  const vocePropria = (sender, id) => Boolean(sender && sender.wc && sender.wc._filoVociSalvate && sender.wc._filoVociSalvate.has(id));
 
   // L'icona è quella che la scheda ha già scaricato con la sua sessione (#1273): l'indirizzo che manda la pagina non si segue.
   // Senza mittente chiama il main stesso (la scorciatoia), che icona e proxy della scheda li passa già.
