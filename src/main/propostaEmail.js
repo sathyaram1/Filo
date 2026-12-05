@@ -352,11 +352,16 @@ class PropostaEmail {
     return true;
   }
 
-  _scegli(come, giro) {
+  async _scegli(come, giro) {
     const c = this.c;
-    if (!c || !this.mostrata) return;
+    if (!c || !this._armata() || c.scegliendo) return;
     if (giro !== undefined && giro !== this.giro) return;
-    if (come === 'clic' && Date.now() - c.armataDa < ARMA_MS) return;
+    if (come === 'tastiera' && !(c.evidenziata && c.evidenziataA - c.armataDa >= ARMA_MS)) return;
+    const armataDa = c.armataDa;
+    c.scegliendo = true;
+    let visto = false;
+    try { visto = await this._ancoraVisto(c); } finally { c.scegliendo = false; }
+    if (!visto || this.c !== c || !this.mostrata || c.armataDa !== armataDa) return;
     const email = emailAccount();
     if (!email || email !== c.email) { this.fine(); return; }
     if (!frameVivo(c.frame) || origineDi(c.frame) !== c.origine) { this.fine(); return; }
