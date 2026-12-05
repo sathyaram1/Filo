@@ -146,7 +146,10 @@ async function cartellaChiesta(v, rs = null) {
   const serie = !!DI_SERIE[voce];
   const percorso = serie ? cartellaDiSerie(voce) : voce;
   let rete = false;
-  if (percorso && !serie && diRete(v, percorso)) rete = (await fileDaAprire(percorso, rs)) === null;
+  if (percorso && !serie && diRete(v, percorso)) {
+    const elenco = rs || await vociDellElenco();
+    rete = (await fileDaAprire(v, elenco)) === null || (await fileDaAprire(percorso, elenco)) === null;
+  }
   return { voce, percorso, serie, rete };
 }
 
