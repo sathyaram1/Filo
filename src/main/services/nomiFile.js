@@ -165,7 +165,7 @@ const HEIC = new Set(['.heic', '.heif']);
 const TIFF = new Set(['.tif', '.tiff']);
 
 // Perché una foto HEIC non si apre, detto per il sistema su cui succede.
-function perchéHeic() {
+function motivoHeic() {
   if (process.platform === 'win32') return 'Windows non sa aprire questa foto HEIC: servono le «Estensioni immagini HEIF» di Microsoft Store. Intanto scrivi tu il nome';
   if (process.platform === 'darwin') return 'Il Mac non riesce ad aprire questa foto HEIC: forse è rovinata. Scrivi tu il nome';
   return 'Su questo computer Filo non sa ancora aprire le foto HEIC: scrivi tu il nome';
