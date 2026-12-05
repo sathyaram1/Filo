@@ -102,10 +102,6 @@ test('oltre la soglia di salti automatici di fila la pagina d\'arrivo è sospett
   for (let i = SALTI_SOSPETTI + 2; i <= SALTI_SOSPETTI + 4; i++) assert.ok(!giudizi.includes(`tappa${i}.surge.sh`), `tappa${i}`);
 });
 
-// Il content script che chiede il verdetto con la password a schermo, come safebrowseGet.
-let ultimo = null;
-function s_get(tab, url) { ultimo.safebrowseGet(tab.id, url, { hasPassword: true }); }
-
 test('un accesso che rimbalza 5 volte, un salto per clic e una pagina che si ricarica da sé non fanno salti sospetti', async () => {
   const { s, tab, naviga } = scheda();
   for (let i = 1; i <= 5; i++) naviga([`https://sso${i}.esempio.it/`], { da: `https://sso${i - 1}.esempio.it/` });
