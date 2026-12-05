@@ -1466,7 +1466,7 @@
       btn.disabled = true;
       const prima = firmaDelBottone(a);
       let r = null;
-      try { r = await send({ type: MSG.FILE_RIMETTI_NOMI, coppie: fatti.map((x) => ({ attuale: x.a, prima: x.prima })) }); } catch (_) { r = null; }
+      try { r = await send({ type: MSG.FILE_RIMETTI_NOMI, coppie: fatti.map((x) => ({ attuale: x.a, prima: x.prima })), chat: chatDelTasto(chat) }); } catch (_) { r = null; }
       const esiti = r && Array.isArray(r.esiti) ? r.esiti : [];
       const ok = esiti.filter((e) => e && e.ok).length;
       if (ok && ok === fatti.length) {
