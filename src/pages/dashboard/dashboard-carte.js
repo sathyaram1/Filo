@@ -702,20 +702,19 @@
   function pastiglie() {
     const s = dati.impostazioni || {};
     const scuro = temaScuro(s);
-    // `voce`: il controllo che la cambia in Preferenze, dove porta il suo tasto destro (#2096).
-    return [
-      { etichetta: 'Tema scuro', voce: 'theme', acceso: scuro, scrivi: () => ({ theme: scuro ? 'light' : 'dark' }) },
-      { etichetta: 'Terminale', voce: 'terminalEnabled', acceso: !!(s.terminal && s.terminal.enabled), scrivi: () => ({ terminal: { enabled: !(s.terminal && s.terminal.enabled) } }) },
-      { etichetta: 'Anteprima schede', voce: 'tabPreviewEnabled', acceso: !(s.tabPreview && s.tabPreview.enabled === false), scrivi: () => ({ tabPreview: { enabled: !!(s.tabPreview && s.tabPreview.enabled === false) } }) },
-      ...pastiglieDelComputer(),
-    ];
+    // `voce`: il controllo che la cambia in Preferenze, dove porta il suo tasto destro (#2096). Nomi e ordine dal catalogo.
+    const PER_ID = {
+      tema: { voce: 'theme', acceso: scuro, scrivi: () => ({ theme: scuro ? 'light' : 'dark' }) },
+      terminale: { voce: 'terminalEnabled', acceso: !!(s.terminal && s.terminal.enabled), scrivi: () => ({ terminal: { enabled: !(s.terminal && s.terminal.enabled) } }) },
+      anteprima: { voce: 'tabPreviewEnabled', acceso: !(s.tabPreview && s.tabPreview.enabled === false), scrivi: () => ({ tabPreview: { enabled: !!(s.tabPreview && s.tabPreview.enabled === false) } }) },
+    };
+    return [...C.PASTIGLIE.map((p) => ({ etichetta: p.etichetta, ...PER_ID[p.id] })), ...pastiglieDelComputer()];
   }
   // Bluetooth, Wi-Fi e muto (#874.3): lo stato e il comando sono quelli dei riquadri delle voci, che li tengono.
-  const NOMI_INTERRUTTORI = { bluetooth: 'Bluetooth', wifi: 'Wi-Fi', muto: 'Muto' };
   function pastiglieDelComputer() {
     const S = Sistema();
     if (!S || typeof S.interruttori !== 'function') return [];
-    return S.interruttori().map((x) => ({ etichetta: NOMI_INTERRUTTORI[x.cosa], sistema: x.cosa, acceso: x.acceso, inVolo: x.inVolo, fai: () => S.commuta(x.cosa) }));
+    return S.interruttori().map((x) => ({ etichetta: C.INTERRUTTORI[x.cosa], sistema: x.cosa, acceso: x.acceso, inVolo: x.inVolo, fai: () => S.commuta(x.cosa) }));
   }
   const usaPastiglia = (p) => (p.fai ? p.fai() : scriviImpostazione(p.scrivi()));
   const statoPastiglia = (p) => (p.acceso == null ? 'non si sa' : p.acceso ? 'acceso' : 'spento');
