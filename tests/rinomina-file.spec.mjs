@@ -357,6 +357,9 @@ test('in chat, una cartella dove ogni file ha già un nome: niente da confermare
     expect(await confirmText(page)).toBe('');
     const consegnato = (await app.evaluate(() => globalThis.__chatFinta_calls)).map((m) => JSON.stringify(m)).join('\n');
     expect(consegnato).toContain('Nessun file rinominato');
+    // #1829 — l'elenco di chi resta non toglie al modello l'offerta di rinominarli comunque.
+    expect(consegnato).toContain('se vuoi rinominare anche gli altri, chiedilo');
+    expect(consegnato).toContain('Contratto vecchio.pdf');
     expect(readdirSync(dir)).toEqual(['Contratto vecchio.pdf']);
   } finally {
     await ripristina(app);
