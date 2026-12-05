@@ -384,50 +384,122 @@
     // In un riquadro chiuso di Filo il sito non arriva, e i tasti non escono dall'ombra (SN_FILO_UI): lì scrive solo
     // l'utente. Altrove serve un tasto vero che chiude la parola, dentro questa casella.
     if (radiceDi(el) ? !evento.isTrusted : !(G && G.prendi('automatica', G.CHIUDE, G.dentro(el)))) return;
-    const testo = getEditableText(el);
-    const pos = cursoreNelCampo(el);
-    const fine = A().fineDellaParola(testo, pos);
+    chiudiLaParola(state);
+  }
+
+  // Invio e Maiusc+Invio in un campo modificabile chiudono la parola come lo spazio (#1447.4): prima che l'editor crei la
+  // riga, così la correzione cade su quella giusta e una chat che invia con Invio manda il testo corretto.
+  function chiudeAlloInvio(e) {
+    if (!e || e.key !== 'Enter' || !e.isTrusted || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.isComposing || e.keyCode === 229) return;
+    const el = editabileDellEvento(e);
+    const state = el && monitored.get(el);
+    if (!state || !state.attivo || campoDiTesto(el) || suppressAutocorrect || !A() || state.filoScrive != null) return;
+    const G = global.SN_GESTO;
+    if (!radiceDi(el) && !(G && G.prendi('automatica', G.CHIUDE, G.dentro(el)))) return;
+    chiudiLaParola(state, { aCapo: true });
+  }
+
+  // La parola che il cursore ha appena chiuso si corregge da sé, o si conta per quello che Filo impara. `aCapo`: la chiude
+  // un a capo che l'editor non ha ancora scritto.
+  function chiudiLaParola(state, { aCapo = false } = {}) {
+    const el = state.el;
+    const campo = getEditableText(el);
+    const t = testoPerChiudere(el, cursoreNelCampo(el), aCapo);
+    if (!t) return;
+    const { testo, aCampo } = t;
+    const fine = A().fineDellaParola(testo, t.pos);
     if (fine < 0) return;
+    const fineC = aCampo(fine);
+    const nelCampo = (x) => ({ ...x, start: aCampo(x.start), end: aCampo(x.end) });
     // Si corregge e si conta solo una parola battuta dall'utente: una messa dal sito, anche prima che l'utente entrasse,
     // rimessa con la maiuscola gli direbbe che è nel dizionario.
     const chiusa = A().parolaPrima(testo, fine);
-    if (chiusa && (toccaPezzi(state.diSito, chiusa.start, fine) || toccaPezzi(state.visti, chiusa.start, fine))) return;
+    const inizio = chiusa ? aCampo(chiusa.start) : fineC;
+    if (chiusa && (toccaPezzi(state.diSito, inizio, fineC) || toccaPezzi(state.visti, inizio, fineC))) return;
     seguiIlTesto(state);
-    if (automaticaAttiva() && !state.rifiutateQui.some((x) => x.end === fine && testo.slice(x.start, x.end) === x.segment)) {
+    if (automaticaAttiva() && !state.rifiutateQui.some((x) => x.end === fineC && campo.slice(x.start, x.end) === x.segment)) {
       const c = A().correzioneAFineParola(testo, fine, {
         personali: autocorrectMap,
         rifiutate: new Set(imparato ? imparato.rifiutate : []),
         nomeDi,
         accento: giustaPerIlBrowser,
-        minuscolo: () => minuscoloQui(state, A().parolaPrima(testo, fine)?.start ?? fine),
+        minuscolo: () => minuscoloQui(state, inizio),
       });
-      if (c && correggiDaSe(state, c)) return;
+      if (c && correggiDaSe(state, nelCampo(c))) return;
     }
-    const w = A().parolaPrima(testo, fine);
-    if (w && erroriAttivi() && !A().dentroCodice(testo, fine)) contaRiscritta(state, w, testo);
+    if (chiusa && erroriAttivi() && !A().dentroCodice(testo, fine)) contaRiscritta(state, nelCampo(chiusa), campo);
+  }
+
+  // Il testo su cui si chiude una parola, col cursore in `pos` e `aCampo` che riporta una sua posizione al campo. In un
+  // campo modificabile i paragrafi hanno il loro a capo, che textContent toglie: «Grazie.» e «marco» su due righe
+  // diventerebbero l'indirizzo «Grazie.marco».
+  function testoPerChiudere(el, pos, aCapo) {
+    if (pos < 0) return null;
+    if (campoDiTesto(el)) return { testo: getEditableText(el), pos, aCampo: (p) => p };
+    const d = testoDaControllare(el);
+    let p = d.verso(pos);
+    if (!aCapo) return { testo: d.testo, pos: p, aCampo: d.aCampo };
+    // Il cursore alla fine di un paragrafo e quello all'inizio del dopo stanno nello stesso punto del campo.
+    if (cursoreAInizioRiga(el)) return null;
+    while (p > 0 && d.testo[p - 1] === '\n') p--;
+    return { testo: `${d.testo.slice(0, p)}\n${d.testo.slice(p)}`, pos: p + 1, aCampo: (q) => d.aCampo(q > p ? q - 1 : q) };
+  }
+  function cursoreAInizioRiga(el) {
+    try {
+      const sel = (el.ownerDocument.defaultView || window).getSelection();
+      if (!sel || !sel.rangeCount) return true;
+      const r = sel.getRangeAt(0);
+      let b = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+      while (b && b !== el && /^inline/.test(getComputedStyle(b).display)) b = b.parentElement;
+      if (!b || !el.contains(b)) b = el;
+      const prima = el.ownerDocument.createRange();
+      prima.setStart(b, 0);
+      prima.setEnd(r.startContainer, r.startOffset);
+      let ultimo = '';
+      for (const x of prima.cloneContents().querySelectorAll ? [prima.toString()] : []) ultimo = x;
+      return !ultimo || /\n$/.test(ultimo);
+    } catch (_) { return true; }
   }
 
   function correggiDaSe(state, c) {
     const el = state.el;
     const testoPrima = getEditableText(el);
     const cursorePrima = cursoreNelCampo(el);
+    let esito = null;
     suppressAutocorrect = true;
     try {
-      sostituisciParola(el, c.start, c.end, c.originale, c.corretta);
+      esito = sostituisciParola(el, c.start, c.end, c.originale, c.corretta);
     } finally {
       // Dopo il flush degli eventi sincroni e dell'input riemesso da setRangeText.
       setTimeout(() => { suppressAutocorrect = false; }, 0);
     }
-    const testo = getEditableText(el);
     const end = c.start + c.corretta.length;
-    if (testo.slice(c.start, end) !== c.corretta) return false;
-    seguiIlTesto(state);
-    const voce = { id: ++progressivo, start: c.start, end, segment: c.corretta, originale: c.originale, fonte: c.fonte };
-    state.automatiche = [...state.automatiche.filter((x) => !(x.start < end && x.end > c.start)), voce].slice(-AUTOMATICHE_MAX);
-    state.ultimaAutomatica = { voce, testo, testoPrima, cursorePrima };
-    lampo(state, c.start, end);
-    contaAutomatica(c.fonte, 'fatta');
+    // Il lampo e l'annulla solo su una correzione che si vede davvero nel testo.
+    const conferma = () => {
+      const testo = getEditableText(el);
+      if (testo.slice(c.start, end) !== c.corretta) return false;
+      seguiIlTesto(state);
+      const voce = { id: ++progressivo, start: c.start, end, segment: c.corretta, originale: c.originale, fonte: c.fonte };
+      state.automatiche = [...state.automatiche.filter((x) => !(x.start < end && x.end > c.start)), voce].slice(-AUTOMATICHE_MAX);
+      state.ultimaAutomatica = { voce, testo, testoPrima, cursorePrima, modello: !!(esito && esito.modello) };
+      lampo(state, c.start, end);
+      contaAutomatica(c.fonte, 'fatta');
+      return true;
+    };
+    if (conferma()) return true;
+    if (!esito || !esito.modello) return false;
+    // Un editor che scrive dal suo modello (Slate) rifà il testo che si vede dopo l'evento.
+    dopoIlModello(el, () => conferma());
     return true;
+  }
+
+  // `fatto()` appena l'editor ha ridisegnato il testo dal suo modello: dopo l'evento, o al più al fotogramma dopo.
+  function dopoIlModello(el, fatto) {
+    setTimeout(() => {
+      if (!el.isConnected || fatto()) return;
+      requestAnimationFrame(() => { if (el.isConnected) setTimeout(fatto, 0); });
+    }, 0);
   }
   // La famiglia del correttore (#1586): fonte ed esito della correzione da sé, mai la parola.
   function contaAutomatica(fonte, esito) {
