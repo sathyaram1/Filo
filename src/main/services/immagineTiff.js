@@ -116,7 +116,23 @@ function leggi(buf) {
   const striscia = (i) => buf.subarray(offsets[i], Math.min(buf.length, offsets[i] + misure[i]));
 
   if (compressione >= 2 && compressione <= 4) {
-    return { errore: 'è una scansione in bianco e nero compressa come un fax, che su questo computer Filo non sa ancora aprire' };
+    const strisce = offsets.map((_, i) => striscia(i));
+    const data = require('./ccitt').decodifica(strisce, {
+      w: width, h: height, righePerStriscia, compressione, opzioni: uno(292, 0), alContrario: uno(266, 1) === 2,
+    });
+    return data ? { width, height, channels: 1, data } : { errore: 'la scansione in bianco e nero è rovinata' };
+  }
+  // JPEG dentro il TIFF: le strisce sono JPEG che il sistema sa aprire, con le tabelle in comune scritte una volta sola.
+  // Le apre chi ha il decodificatore (nomiFile.js); qui si ricompongono i file.
+  if (compressione === 7) {
+    const tabelle = tag[347] ? Buffer.from(tag[347]) : null;
+    const strisce = offsets.map((_, i) => {
+      const s = striscia(i);
+      if (!tabelle || tabelle.length < 4 || s.length < 2) return s;
+      // Le tabelle senza la loro fine, poi la striscia senza il suo inizio.
+      return Buffer.concat([tabelle.subarray(0, tabelle.length - 2), s.subarray(2)]);
+    });
+    return { jpeg: { width, height, righePerStriscia, strisce } };
   }
   if (uno(284, 1) !== 1) return { errore: 'i colori sono salvati in piani separati, che Filo non sa ancora leggere' };
   if (![1, 2, 4, 8, 16].includes(bps) || (bps === 16 && foto === 3)) return { errore: 'usa una profondità di colore che Filo non sa ancora leggere' };
