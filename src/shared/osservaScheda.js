@@ -55,12 +55,39 @@
     return out;
   }
 
+  const forma = (r) => String(r).replace(/\d+/g, '#');
+
+  // Delle righe nuove toglie quelle che prendono il posto di una riga sparita dalla lettura prima, uguale a meno delle
+  // cifre: un contatore che sale o un orologio a minuti, lenti abbastanza da restare fermi fra due letture.
+  function senzaScorrevoli(candidate, prima, adesso) {
+    const restano = conta(adesso);
+    const sparite = new Map();
+    for (const [r, n] of conta(prima || [])) {
+      const k = n - (restano.get(r) || 0);
+      if (k > 0 && /\d/.test(r)) sparite.set(forma(r), (sparite.get(forma(r)) || 0) + k);
+    }
+    const out = [];
+    for (const r of candidate) {
+      const n = /\d/.test(r) ? sparite.get(forma(r)) || 0 : 0;
+      if (n > 0) sparite.set(forma(r), n - 1);
+      else out.push(r);
+    }
+    return out;
+  }
+
   function troppe(lista) {
     return lista.length >= RIPARTI_RIGHE || lista.join('\n').length > RIPARTI_CARATTERI;
   }
 
   function host(url) {
     try { return new URL(String(url || '')).hostname.replace(/^www\./, ''); } catch (_) { return ''; }
+  }
+
+  // Quali schede si possono osservare: la voce del tasto destro e l'accensione chiedono qui. '' = si può.
+  function nonOsservabile({ url = '', incognito = false, interna = false } = {}) {
+    if (incognito) return 'In incognito Filo non osserva le schede: quello che arriva resterebbe scritto nella home.';
+    if (interna || !/^https?:/i.test(String(url || ''))) return 'Filo osserva solo le pagine dei siti.';
+    return '';
   }
 
   // Come il testo arriva al modello: scritto da altri, e il giudizio su cosa farne resta suo.
