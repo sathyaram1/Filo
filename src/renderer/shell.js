@@ -1164,6 +1164,17 @@
         : `Su ${r.nome} l'accesso finisce qualche minuto dopo che ne chiudi l'ultima scheda.`)) + rientra, 'resta_connesso_scelta');
   }
 
+  // #2876 — accende o spegne l'osservazione; all'accensione dice dove si vede quello che Filo fa.
+  async function osserva(id) {
+    let r = null;
+    try { r = await api.tabs.osserva(id); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      showToast((r && r.motivo) || 'Filo non è riuscito a osservare la scheda. Riprova dal tasto destro sulla scheda.', 'osserva');
+      return;
+    }
+    if (r.acceso && !r.gia) showToast(`Filo osserva ${r.sito}: quello che ci arriva scritto lo fa da solo, e lo racconta nella home.`, 'osserva');
+  }
+
   async function dimenticaSito(id) {
     let r = null;
     try { r = await api.tabs.dimenticaSito(id); } catch (_) { r = null; }
