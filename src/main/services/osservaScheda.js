@@ -92,8 +92,8 @@ async function contatore(st) {
 async function accendi(id, { chiesto = 'menu' } = {}) {
   const t = trova(id);
   if (!t) return { ok: false, motivo: 'La scheda non c\'è più.' };
-  if (t.tm.incognito) return { ok: false, motivo: 'In incognito Filo non osserva le schede: quello che arriva resterebbe scritto nella home.' };
-  if (!/^https?:/i.test(String(t.tab.url || ''))) return { ok: false, motivo: 'Filo osserva solo le pagine dei siti.' };
+  const no = O().nonOsservabile({ url: t.tab.url, incognito: !!t.tm.incognito, interna: !!t.tab.isInternal });
+  if (no) return { ok: false, motivo: no };
   if (osservate.has(t.tab.id)) return { ok: true, gia: true, sito: osservate.get(t.tab.id).sito };
   const sito = O().host(t.tab.url) || String(t.tab.url);
   const st = {
