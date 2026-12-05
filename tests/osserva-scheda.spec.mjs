@@ -115,7 +115,7 @@ test('un messaggio nuovo nella scheda osservata, in secondo piano, apre la pagin
 test('tre messaggi in un secondo fanno un turno solo, e una pagina con l\'orologio non ne fa partire nessuno', async ({ app, shell, testServer }) => {
   test.setTimeout(120_000);
   await home(app);
-  await modelloFinto(app, [{ text: 'Sono saluti, non c\'è niente da fare.' }]);
+  await modelloFintoDelMain(app, [{ text: 'Sono saluti, non c\'è niente da fare.' }]);
   const orologio = await apri(app, shell, testServer.html('<title>Orologio</title><p>Ora: <span id="o"></span></p><p>Visite: <span id="v">0</span></p><script>let n = 0; setInterval(() => { o.textContent = new Date().toISOString(); v.textContent = String(++n); }, 250);</script>'));
   const a = await apri(app, shell, testServer.html(CHAT('Gruppo', ['Marco: ciao'])));
   await accendi(shell, orologio.id);
