@@ -419,8 +419,8 @@
     // #426 — passa dal gestore degli scaricamenti come un clic sul link: elenco, avvisi, domanda sui programmi.
     SCARICA_FILE: {
       via: ['web', 'scarica'],
-      description: 'nei Download: url del file o del link per esportarlo.',
-      properties: { url: S() }, required: ['url'],
+      description: 'nei Download: url del file o del link per esportarlo; se il file lo crea un pulsante, url della pagina aperta e pulsante con la sua scritta.',
+      properties: { url: S(), pulsante: S() }, required: ['url'],
     },
 
     // ── memoria ──
