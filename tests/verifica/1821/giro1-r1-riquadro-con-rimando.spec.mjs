@@ -29,8 +29,13 @@ test('r1 link di un annuncio nel riquadro che passa da un contatore di clic vers
     await expect.poll(async () => (await scheda(app)).riquadri).toEqual([`http://annunci1821.com:${s.porta}/banner`]);
     await fuocoAllaPagina(app);
     await clicVero(app, '#annuncio');
+    // Il clic è arrivato: il riquadro ha lasciato il banner (verso il contatore, o oltre).
+    await expect.poll(async () => (await scheda(app)).riquadri[0], { timeout: 8000 }).not.toBe(`http://annunci1821.com:${s.porta}/banner`);
+    await expect.poll(async () => {
+      const { riquadri } = await scheda(app);
+      return { coperta: (await copertura(app)).coperta, riquadri };
+    }, { timeout: 8000 }).toEqual({ coperta: true, riquadri: [expect.not.stringContaining('paypa1.com')] });
     const avviso = await vistaAvviso(app);
-    await expect(avviso.getByText('Attenzione: questo non è PayPal')).toBeVisible({ timeout: 8000 });
-    expect((await scheda(app)).riquadri.some((u) => u.includes('paypa1.com'))).toBe(false);
+    await expect(avviso.getByText('Attenzione: questo non è PayPal')).toBeVisible();
   } finally { await s.chiudi(); }
 });
