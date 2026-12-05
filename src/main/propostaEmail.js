@@ -230,8 +230,7 @@ class PropostaEmail {
     disegnato(c.wc, g.campo, g.vista).then((ok) => {
       if (this.c !== c || c.disegno !== d) return;
       Object.assign(d, { ok, inCorso: false, t: Date.now() });
-      clearTimeout(this._timerRiguarda);
-      this._timerRiguarda = setTimeout(() => { if (this.c === c) this.posa(); }, RIGUARDA_MS);
+      this._piuTardi(c);
       this.posa();
     });
   }
