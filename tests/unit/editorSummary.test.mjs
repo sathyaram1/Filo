@@ -230,6 +230,34 @@ test('il taglio non spezza una emoji a metà', () => {
   assert.equal(r.letti, max - 1);
 });
 
+// #1475.1 — la chat di Filo legge un file dell'Editor con lo stesso tetto della chat dell'Editor, e il resto a pezzi.
+test('la chat di Filo legge un file di 40.000 caratteri intero, e oltre il tetto dice quanto ha letto e come avere il resto', () => {
+  const corto = `${'Capitolo della tesi sul bilancio. '.repeat(1200)}FINE_TESI`;
+  assert.ok(corto.length > 40000);
+  const intero = SUM.pezzoAlModello(corto);
+  assert.equal(intero.testo, corto.trim());
+  assert.equal(SUM.notaPezzo(intero), '', 'letto tutto: nessuna riga per chi scrive');
+
+  const totale = SUM.TESTO_AL_MODELLO_MAX + 50000;
+  const lungo = 'b'.repeat(totale);
+  const primo = SUM.pezzoAlModello(lungo);
+  assert.equal(primo.testo.length, SUM.TESTO_AL_MODELLO_MAX, 'lo stesso tetto della chat dell\'Editor');
+  assert.equal(primo.fino, SUM.TESTO_AL_MODELLO_MAX);
+  assert.equal(SUM.notaPezzo(primo), `Il documento è lungo: ho letto i primi 350.000 caratteri su ${totale.toLocaleString('it-IT')}. `
+    + 'Se ti serve il resto, chiedimi di leggere il seguito.');
+  const seguito = SUM.pezzoAlModello(lungo, primo.fino);
+  assert.equal(seguito.da, primo.fino);
+  assert.equal(seguito.fino, totale);
+  assert.equal(seguito.testo.length, 50000);
+  assert.equal(SUM.notaPezzo(seguito), '', 'il seguito arriva fino in fondo');
+  const mezzo = SUM.pezzoAlModello('c'.repeat(totale * 2), 1000);
+  assert.match(SUM.notaPezzo(mezzo), /^Il documento è lungo: ho letto i caratteri da 1\.000 a 351\.000 su /);
+  // Oltre la fine o con un `da` senza senso non si rompe niente.
+  assert.equal(SUM.pezzoAlModello('abc', 99).testo, '');
+  assert.equal(SUM.pezzoAlModello('abc', 'x').testo, 'abc');
+  assert.equal(SUM.pezzoAlModello(`a😀b`, 2).testo, '😀b', 'il seguito non parte a metà di una emoji');
+});
+
 test('vuoto o soli spazi: niente da mandare', () => {
   for (const t of ['', '   \n\t ', null, undefined]) {
     const r = SUM.testoAlModello(t);

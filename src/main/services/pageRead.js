@@ -626,6 +626,10 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
     }
     if (schedaVuota && (!esito.ok || !String(esito.testo || '').trim())) { esito = schedaVuota; fonte = 'scheda'; }
   }
+  // #1307.6 — la copia scaricata che prende il posto della scheda aperta porta con sé quello che si sapeva della scheda:
+  // che è una copia (senza l'accesso dell'utente) e che la scheda, letta solo in parte, continua oltre.
+  const copiaScaricata = !!scheda && fonte === 'rete';
+  const schedaInParte = copiaScaricata && !!(schedaVuota && schedaVuota.lettaInParte);
   if (!esito.ok) return { ...vuoto, ...esito, pageRead: richiesto, url: esito.url || url, schedaNonRisponde };
   const dopo = pericolo(esito.url);
   if (dopo) return dopo;
@@ -637,6 +641,8 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
     scaricataInParte: !!esito.scaricataInParte,
     lettaInParte: !!esito.lettaInParte,
     schedaNonRisponde,
+    copiaScaricata,
+    schedaInParte,
     soloJavaScript: !!esito.soloJavaScript,
     sospetto: v && v.livello === 'sospetto' ? (v.messaggio || 'sito sospetto') : '',
     video: esito.video || null,

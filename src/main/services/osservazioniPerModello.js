@@ -752,17 +752,41 @@ function fileReadsForPrompt(actions) {
       blocks.push(`[File "${E.perCanaleSistema(out.fileRead)}" non trovato: non esiste (più) nell'editor]`);
       continue;
     }
-    const body = String(out.text || '');
-    const taglio = body.length > 8000;
-    blocks.push(`[Contenuto completo del file ${E.perCanaleSistema(out.fileRead)}]\n`
-      + E.imbustaCampi({
-        tipo: 'TESTO_SALVATO',
-        campi: { Titolo: out.title || '(senza titolo)' },
-        corpo: (taglio ? tagliaInteri(body, 8000) : body) || '(vuoto)',
-      })
-      + (taglio ? '\n…(contenuto troncato: qui sopra ci sono i primi 8000 caratteri)' : ''));
+    // Un esito di prima di #1475.1 porta il testo intero, senza `totale`: si taglia qui con la stessa regola.
+    const pezzo = Number.isFinite(out.totale) ? { testo: String(out.text || ''), da: Number(out.da) || 0, totale: out.totale }
+      : globalThis.SN_EDITOR_SUMMARY.pezzoAlModello(out.text, 0);
+    const id = E.perCanaleSistema(out.fileRead);
+    const campi = { Titolo: out.title || '(senza titolo)' };
+    const lettura = conTenuti(out, pezzo.testo);
+    const seguito = (da) => `file(leggi_editor) col fileId ${id} e da: ${da}`;
+    if (lettura.fuori) {
+      blocks.push(`[File dell'Editor ${id} letto ma lasciato fuori: con le altre letture di questo turno non stava nella memoria `
+        + 'del modello. Il testo non lo hai davanti: non inventarlo. Non rileggerlo in questo turno; sotto la tua risposta Filo '
+        + `dice all'utente cosa ha lasciato fuori, e se lui lo chiede lo rileggi con ${seguito(pezzo.da)}.]\n`
+        + E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi }));
+      continue;
+    }
+    const fino = pezzo.da + lettura.testo.length;
+    const intero = pezzo.da === 0 && fino >= pezzo.totale;
+    blocks.push(`[${intero ? 'Contenuto completo' : `Caratteri da ${pezzo.da} a ${fino} su ${pezzo.totale}`} del file ${id}]\n`
+      + E.imbustaCampi({ tipo: 'TESTO_SALVATO', campi, corpo: lettura.testo || '(vuoto)' })
+      + (lettura.parziale ? `\n[Letto fino al carattere ${fino} su ${pezzo.totale}: il resto non stava nella memoria del modello `
+        + 'insieme alle altre letture di questo turno. Rispondi con quello che hai e, se il dato manca, dillo; non rileggerlo in '
+        + `questo turno: se l'utente lo chiede, il seguito si legge con ${seguito(fino)}.]`
+        : fino < pezzo.totale ? `\n[Il file continua oltre quello che Filo legge in una volta: il seguito con ${seguito(fino)}. `
+          + 'Sotto la tua risposta Filo dice all\'utente quanto hai letto.]' : ''));
   }
   return blocks.join('\n\n').trim();
+}
+
+// #1596 — quanto di una lettura resta davanti al modello quando le letture del turno insieme non stavano nella sua
+// finestra (`tenuti`, scritto da turnoChat): fuori del tutto, o solo l'inizio.
+function conTenuti(out, testo) {
+  const t = String(testo || '');
+  if (!Number.isFinite(out.tenuti)) return { testo: t, fuori: false, parziale: false };
+  const tenuti = Math.max(0, Math.min(t.length, out.tenuti));
+  if (tenuti === 0) return { testo: '', fuori: true, parziale: false };
+  return tenuti < t.length ? { testo: tagliaInteri(t, tenuti), fuori: false, parziale: true } : { testo: t, fuori: false, parziale: false };
 }
 
 // Re-immissione del TESTO di un documento letto dal disco con LEGGI_DOCUMENTO
@@ -842,10 +866,22 @@ function documentReadsForPrompt(actions) {
     // dati, due marcature, e la pulizia che impedisce al documento di
     // scriversele da sé. Il nome del file lo sceglie l'utente ma glielo può
     // aver dato chi gliel'ha mandato: passa dalla rete del canale di sistema.
+    // #1596.1 — più documenti nello stesso turno si accorciano insieme alle pagine per stare nella finestra del modello.
+    const lettura = conTenuti(out, out.text);
+    const rileggi = `file(leggi) e il percorso "${E.perCanaleSistema(out.path || out.documentRead || '')}"`;
+    if (lettura.fuori) {
+      blocks.push(`[Documento "${etichetta}" letto ma lasciato fuori: con le altre letture di questo turno non stava nella memoria `
+        + 'del modello. Il testo non lo hai davanti: non inventarlo e rispondi con quello che hai. Non rileggerlo in questo turno; '
+        + `sotto la tua risposta Filo dice all'utente cosa ha lasciato fuori, e se lui lo chiede lo rileggi da solo con ${rileggi}.]`);
+      continue;
+    }
     blocks.push(
       `[Documento "${etichetta}"${meta.length ? ` (${meta.join(', ')})` : ''}]\n`
-      + E.imbusta({ tipo: 'DOCUMENTO_ESTERNO', testo: out.text, conIntestazione: true })
-      + (out.truncated ? `\n…(documento troncato${cap ? `: qui sopra ci sono i primi ${cap} caratteri` : ''})` : ''),
+      + E.imbusta({ tipo: 'DOCUMENTO_ESTERNO', testo: lettura.testo, conIntestazione: true })
+      + (lettura.parziale ? `\n[Letto fino al carattere ${lettura.testo.length}: il resto non stava nella memoria del modello insieme `
+        + 'alle altre letture di questo turno. Rispondi con quello che hai e, se il dato manca, dillo; non rileggerlo in questo '
+        + `turno: se l'utente lo chiede, lo rileggi da solo con ${rileggi}.]` : '')
+      + (out.truncated && !lettura.parziale ? `\n…(documento troncato${cap ? `: qui sopra ci sono i primi ${cap} caratteri` : ''})` : ''),
     );
   }
   return blocks.join('\n\n').trim();
@@ -891,6 +927,19 @@ function avvisoLettaInParte(out, { indirizzo = '', oltre = false, vuota = false 
   return `[Della pagina${indirizzo ? ` "${indirizzo}"` : ''} Filo ha solo la prima parte, perché ${perche}: la parte letta ${dove}. `
     + `Se il dato non c'è${out.troncata && !oltre ? ' nemmeno nei pezzi che seguono' : ''}, dillo all'utente invece di `
     + 'concludere che la pagina non lo contiene.]';
+}
+
+// La copia scaricata al posto della scheda aperta (#1307.6) lo dice sempre, qualunque sia il motivo, e una scheda letta
+// solo in parte resta detta: se no il modello risponde sulla pagina di chi non ha fatto l'accesso come se fosse la sua.
+function avvisoCopiaScaricata(out) {
+  const scheda = out.schedaNonRisponde
+    ? '[La scheda aperta su questa pagina non ha risposto in tempo (forse è troppo grande, o è ancora occupata).]\n'
+    : out.schedaInParte ? '[Della scheda aperta Filo ha solo la prima parte, perché è troppo grande per leggerla tutta: la parte '
+      + 'letta non contiene testo, ma la pagina continua oltre.]\n'
+      : '';
+  return `${scheda}[Il testo qui sopra non viene dalla scheda aperta dell'utente: è stato scaricato a parte, senza il suo accesso, `
+    + 'e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati. '
+    + 'Se il dato non c\'è, dillo all\'utente invece di concludere che la pagina non lo contiene.]';
 }
 
 // La lettura di LEGGI_PAGINA (#553): dalla scheda se è aperta, se no scaricata.
@@ -1020,10 +1069,9 @@ function pageReadsForPrompt(actions) {
       }
       continue;
     }
-    // #1596 — `tenuti`: quanto ne è rimasto quando le letture del turno insieme non stavano nella finestra del modello.
     const campi = { Titolo: out.titolo || '', Indirizzo: tagliaInteri(String(out.url || ''), 500) };
-    const tenuti = Number.isFinite(out.tenuti) ? Math.max(0, Math.min(out.testo.length, out.tenuti)) : out.testo.length;
-    if (tenuti === 0) {
+    const lettura = conTenuti(out, out.testo);
+    if (lettura.fuori) {
       blocks.push('[Pagina web letta ma lasciata fuori: con le altre letture di questo turno non stava nella memoria del modello. '
         + 'Restano titolo e indirizzo, il testo non lo hai davanti: non inventarlo e rispondi con quello che hai. Non rileggerla in '
         + 'questo turno; sotto la tua risposta Filo dice all\'utente quali pagine ha lasciato fuori, e se lui lo chiede la rileggi con '
@@ -1031,8 +1079,7 @@ function pageReadsForPrompt(actions) {
         + E.imbustaCampi({ tipo: 'PAGINA_WEB', campi, conIntestazione: true }));
       continue;
     }
-    const parziale = tenuti < out.testo.length;
-    const testo = parziale ? tagliaInteri(out.testo, tenuti) : out.testo;
+    const { parziale, testo } = lettura;
     const finoQui = parziale ? da + testo.length : fino;
     const meta = [out.fonte === 'scheda' ? 'letta dalla scheda aperta' : 'scaricata'];
     if (out.tipo === 'application/pdf') meta.push(out.pagine ? `un PDF di ${out.pagine} ${out.pagine === 1 ? 'pagina' : 'pagine'}` : 'un PDF');
@@ -1055,11 +1102,7 @@ function pageReadsForPrompt(actions) {
     }
     if (out.lettaInParte || out.scaricataInParte) blocco += `\n${avvisoLettaInParte(out)}`;
     if (out.video && out.video.nota) blocco += `\n${E.perCanaleSistema(out.video.nota)}`;
-    if (out.schedaNonRisponde) {
-      blocco += '\n[La scheda aperta su questa pagina non ha risposto in tempo (forse è troppo grande, o è ancora occupata): '
-        + 'questo testo è stato scaricato a parte e può non essere quello che vede l\'utente, per esempio dove ha fatto l\'accesso. '
-        + 'Se il dato non c\'è, dillo all\'utente invece di concludere che la pagina non lo contiene.]';
-    }
+    if (out.copiaScaricata || out.schedaNonRisponde) blocco += `\n${avvisoCopiaScaricata(out)}`;
     if (out.soloJavaScript) {
       blocco += '\n[La pagina è quasi vuota: forse si costruisce in JavaScript. Se il dato non c\'è, aprila con scheda(apri) con '
         + 'background: true e poi rileggila con web(leggi), che la legge dalla scheda.]';

@@ -319,6 +319,18 @@ const finestreNote = new Map();
 const ATTESA_LISTINO_MS = 2000;
 // I modelli della chat che hanno rifiutato le immagini dei turni passati: da lì in avanti ricevono la nota (#1166).
 const modelliSenzaFoto = new Set();
+// #1596.1 — le letture riuscite che entrano nella ripartizione della finestra: 'pagina', 'documento' (dal disco o file
+// dell'Editor), '' le altre. Il testo è quello che gli esiti mandano al modello, e che `tenuti` accorcia.
+function letturaRipartita(x) {
+  const o = x && x.res && x.res.output;
+  if (!o || typeof o !== 'object') return '';
+  const tipo = String((x.action && x.action.type) || '').toUpperCase();
+  if (tipo === 'LEGGI_PAGINA') return 'pageRead' in o && o.ok && o.testo ? 'pagina' : '';
+  if (tipo === 'LEGGI_DOCUMENTO') return 'documentRead' in o && o.ok && !o.empty && o.text ? 'documento' : '';
+  if (tipo === 'LEGGI_FILE') return 'fileRead' in o && o.found && o.text ? 'documento' : '';
+  return '';
+}
+const testoLetto = (o) => String(('pageRead' in o ? o.testo : o.text) || '');
 function entroIl(p, ms, ripiego) {
   let timer = null;
   return Promise.race([p, new Promise((ok) => { timer = setTimeout(() => ok(ripiego), ms); })])
@@ -473,7 +485,17 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     try { incognito = !!require('../shim/storage').inIncognito(); } catch (_) {}
     return EsitiAPagine.nelTetto(testo, { tetto: tettiChat ? tettiChat.esito : undefined, fonte, tipo: lista[0].type, incognito });
   };
-  const testoDellEsito = (x, giro) => esitoNelTetto(toolResultText(x, giro), x.rendered || x.action);
+  // Un file dell'Editor ha il tetto della chat dell'Editor (#1475.1): nel suo turno non si impagina col tetto di un esito,
+  // lo tiene nella finestra la ripartizione delle letture (#1596.1). Nel giro ricordato per i turni dopo, sì (`fileInteri`).
+  const fileInteri = new Map();
+  const testoDellEsito = (x, giro) => {
+    const testo = toolResultText(x, giro);
+    if (String((x.action && x.action.type) || '').toUpperCase() !== 'LEGGI_FILE') return esitoNelTetto(testo, x.rendered || x.action);
+    fileInteri.set(String(x.action._callId || ''), x.rendered || x.action);
+    return testo;
+  };
+  const conFileNelTetto = (m) => (m && m.role === 'tool' && fileInteri.has(m.tool_call_id)
+    ? { ...m, content: esitoNelTetto(m.content, fileInteri.get(m.tool_call_id)) } : m);
   // Gli esiti di più azioni scritti insieme: il tetto vale per ognuno. Sotto il tetto il blocco resta quello di sempre.
   const esitiNelTetto = (azioni) => {
     const testo = observationsForPrompt(azioni);
@@ -989,9 +1011,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     }
     return stretta;
   };
-  // #1596 — le pagine lette in questo turno fra i messaggi per il modello: { x, i, giro, coda, round, ordine }. Quando
-  // insieme non stanno nella finestra restano le ultime chieste (nell'ordine delle chiamate), le altre si accorciano o
-  // lasciano titolo e indirizzo, e la risposta lo dice.
+  // #1596 — le letture di questo turno fra i messaggi per il modello: { x, i, giro, coda, round, ordine, tipo }. Pagine,
+  // documenti dal disco e file dell'Editor (#1596.1) stanno nella stessa ripartizione: quando insieme non stanno nella
+  // finestra restano le ultime chieste (nell'ordine delle chiamate), le altre si accorciano o lasciano il rimando, e la
+  // risposta lo dice.
   const pagineLette = [];
   const pagineVive = () => pagineLette.filter((p) => p.x.res.output.tenuti !== 0)
     .sort((a, b) => b.round - a.round || a.ordine - b.ordine);
@@ -1014,7 +1037,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       const prima = lunghezzaDi(p);
       if (tenere[k] >= prima) return;
       const o = p.x.res.output;
-      const visibile = Number.isFinite(o.tenuti) ? o.tenuti : String(o.testo || '').length;
+      const visibile = Number.isFinite(o.tenuti) ? o.tenuti : testoLetto(o).length;
       const resta = tenere[k] ? visibile - (prima - tenere[k]) : 0;
       // Sotto il minimo un pezzo di pagina non serve al modello: resta il rimando.
       o.tenuti = resta >= globalThis.SN_FILO_CONTESTO.PAGINA_MIN / 2 ? resta : 0;
@@ -1036,14 +1059,24 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     const eccesso = FC.eccessoNellaFinestra({ finestra, caratteri, risposta: tettoRispostaChat, margine: FC.MARGINE_PAGINE });
     if (eccesso > 0 && eccesso <= altre) lasciaFuoriPagine(eccesso);
   };
-  // Le pagine rimaste fuori a fine turno, per la frase sotto la risposta: non quelle rilette poi per intero.
+  // Le letture rimaste fuori a fine turno, per la frase sotto la risposta: non quelle rilette poi per intero.
   const pagineLasciate = () => {
-    const chiave = (o) => `${o.url || o.pageRead || ''}|${Number(o.da) || 0}`;
-    const intere = new Set(pagineLette.filter((p) => !Number.isFinite(p.x.res.output.tenuti)).map((p) => chiave(p.x.res.output)));
-    return pagineLette.map((p) => p.x.res.output)
-      .filter((o) => Number.isFinite(o.tenuti) && !intere.has(chiave(o)))
-      .map((o) => ({ url: o.url || o.pageRead || '', parziale: o.tenuti > 0 }));
+    const chiave = (p) => {
+      const o = p.x.res.output;
+      return `${p.tipo}|${o.url || o.pageRead || o.path || o.documentRead || o.fileRead || ''}|${Number(o.da) || 0}`;
+    };
+    const intere = new Set(pagineLette.filter((p) => !Number.isFinite(p.x.res.output.tenuti)).map(chiave));
+    return pagineLette.filter((p) => Number.isFinite(p.x.res.output.tenuti) && !intere.has(chiave(p)))
+      .map((p) => ({ url: p.tipo === 'pagina' ? (p.x.res.output.url || p.x.res.output.pageRead || '') : '', parziale: p.x.res.output.tenuti > 0, tipo: p.tipo }));
   };
+  // #1475.1 — un file dell'Editor oltre il tetto di una lettura: lo dice Filo sotto la risposta, non il modello se vuole.
+  const fileOltreIlTetto = () => [...new Set(pagineLette
+    .filter((p) => String(p.x.action.type || '').toUpperCase() === 'LEGGI_FILE' && !Number.isFinite(p.x.res.output.tenuti))
+    .map((p) => globalThis.SN_EDITOR_SUMMARY.notaPezzo(p.x.res.output)).filter(Boolean))];
+  const contoLetture = () => ({
+    pagine: pagineLette.filter((p) => p.tipo === 'pagina').length,
+    documenti: pagineLette.filter((p) => p.tipo === 'documento').length,
+  });
   // Il modello della chat rifiuta una richiesta più lunga della sua finestra: il tratto si stringe quanto dice il
   // rifiuto e si rifà lo stesso giro. Il tetto che ha funzionato vale per i turni dopo con quel modello.
   let strette = 0;
@@ -1190,7 +1223,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         }
         // #1596 — più niente da accorciare: la frase dice cosa può fare l'utente, non «cambia modello».
         if (e && e.code !== 'TETTO_RISPOSTA' && globalThis.SN_FILO_CONTESTO.troppoLungo(e)) {
-          try { e.code = 'CONTESTO_PIENO'; } catch (_) {}
+          try { e.code = 'CONTESTO_PIENO'; e.letture = contoLetture(); } catch (_) {}
         }
         throw e;
       }
@@ -1369,9 +1402,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         threadMessages.push(Tools.toolMessage(x.action._callId, `${testoDellEsito(x, giro)}${coda}`));
         const o = x.res && x.res.output;
         if (o && o.chatRead && o.found && typeof o.transcript === 'string') riletture.push({ x, i: threadMessages.length - 1, giro, coda });
-        if (o && 'pageRead' in o && o.ok && o.testo && String(x.action.type || '').toUpperCase() === 'LEGGI_PAGINA') {
-          pagineLette.push({ x, i: threadMessages.length - 1, giro, coda, round, ordine: i });
-        }
+        const tipo = letturaRipartita(x);
+        if (tipo) pagineLette.push({ x, i: threadMessages.length - 1, giro, coda, round, ordine: i, tipo });
       });
       if (tagliataInAzione) { exhausted = false; interrotta = r.finishReason; azioneTagliata = true; break; }
     }
@@ -1480,7 +1512,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     textReply = unisciTesti([CE.chiudiRecinto(textReply), azioneTagliata ? CE.FRASE_AZIONE_TAGLIATA : CE.rispostaInterrotta(interrotta)]);
   }
   // #1596 — le pagine lette e rimaste fuori dalla finestra: lo sa l'utente, e lo sa il modello ai turni dopo.
-  textReply = unisciTesti([textReply, globalThis.SN_FILO_CONTESTO.frasePagineLasciate(pagineLasciate())]);
+  textReply = unisciTesti([textReply, globalThis.SN_FILO_CONTESTO.frasePagineLasciate(pagineLasciate()), ...fileOltreIlTetto()]);
   // #1373 — dopo l'OK il modello riprende sempre: a lavoro finito non ha niente da aggiungere, e il silenzio è la risposta.
   const mutoDopoOk = dopoOk && !String(textReply || '').trim() && !rawActions.length;
   // #2383 — i marcatori di fonte si controllano qui, prima che la risposta si salvi o si mostri: resta l'etichetta solo
@@ -1574,7 +1606,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     if (risposta && risposta.role === 'filo' && !internal && giroReplicabile && filo && filo.haDomanda) {
       const dopoIlGiro = observationsForPrompt(renderedActions.slice(azioniNelGiro));
       ContestoFilo.ricordaGiro(chatId, risposta.ts, {
-        messaggi: [...threadMessages.slice(indiceDomanda + 1), ...(giroChiusura || [])],
+        messaggi: [...threadMessages.slice(indiceDomanda + 1), ...(giroChiusura || [])].map(conFileNelTetto),
         testo: dopoIlGiro ? `${textReply}\n\n${dopoIlGiro}` : textReply,
         reasoningDetails: giroChiusura ? [] : reasoningDetails,
         azioni: renderedActions,

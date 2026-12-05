@@ -16,8 +16,9 @@
   // Ripiego finché non c'è un riassunto.
   const EXCERPT_LEN = 200;
 
-  // Quanto del documento leggono i modelli dell'Editor (#1475): i 100.000 token del contesto di serie della chat di Filo,
-  // che stanno anche in un modello da 128.000 insieme al tetto della risposta. Oltre si taglia, e lo si dice a tutti e due.
+  // Quanto del documento leggono i modelli dell'Editor (#1475) e la chat di Filo quando ne legge uno (#1475.1): i 100.000
+  // token del contesto di serie della chat di Filo, che stanno anche in un modello da 128.000 insieme al tetto della
+  // risposta. Oltre si taglia, e lo si dice a tutti e due.
   const TESTO_AL_MODELLO_MAX = 350000;
 
   function testoAlModello(testo, max = TESTO_AL_MODELLO_MAX) {
@@ -27,6 +28,18 @@
     const ultimo = t.charCodeAt(n - 1);
     if (ultimo >= 0xD800 && ultimo <= 0xDBFF) n -= 1;
     return { testo: t.slice(0, n), letti: n, totale: t.length, tagliato: true };
+  }
+
+  // Il pezzo di un file dell'Editor che legge la chat di Filo: lo stesso tetto, dal carattere `da` per il seguito.
+  function pezzoAlModello(testo, da = 0, max = TESTO_AL_MODELLO_MAX) {
+    const t = String(testo == null ? '' : testo).trim();
+    let inizio = Math.min(t.length, Math.max(0, Math.floor(Number(da) || 0)));
+    const primo = t.charCodeAt(inizio);
+    if (inizio > 0 && primo >= 0xDC00 && primo <= 0xDFFF) inizio -= 1;
+    let fine = Math.min(t.length, inizio + max);
+    const ultimo = t.charCodeAt(fine - 1);
+    if (fine < t.length && ultimo >= 0xD800 && ultimo <= 0xDBFF) fine -= 1;
+    return { testo: t.slice(inizio, fine), da: inizio, fino: fine, totale: t.length };
   }
 
   // Un modello dalla finestra più stretta del tetto rifiuta il documento: si rilegge più corto, misurato sul rifiuto con
@@ -48,6 +61,15 @@
   function notaTaglio(letto, perCosa = '') {
     if (!letto || !letto.tagliato) return '';
     return `Il documento è lungo: ${perCosa ? `${perCosa} ` : ''}ho letto i primi ${numero(letto.letti)} caratteri su ${numero(letto.totale)}.`;
+  }
+
+  // Per chi usa la chat di Filo, sotto la risposta: quanto ha letto di un file oltre il tetto e come chiedere il resto.
+  function notaPezzo(pezzo) {
+    if (!pezzo || !(pezzo.fino < pezzo.totale)) return '';
+    const quanto = pezzo.da > 0
+      ? `Il documento è lungo: ho letto i caratteri da ${numero(pezzo.da)} a ${numero(pezzo.fino)} su ${numero(pezzo.totale)}.`
+      : notaTaglio({ tagliato: true, letti: pezzo.fino, totale: pezzo.totale });
+    return `${quanto} Se ti serve il resto, chiedimi di leggere il seguito.`;
   }
 
   // Per il modello, davanti al testo: sa che il resto esiste e non lo inventa.
@@ -229,8 +251,10 @@
     MAX_SUMMARY,
     TESTO_AL_MODELLO_MAX,
     testoAlModello,
+    pezzoAlModello,
     rilettoDopoRifiuto,
     notaTaglio,
+    notaPezzo,
     avvisoTaglio,
     plainText,
     fileText,
