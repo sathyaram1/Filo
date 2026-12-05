@@ -1686,18 +1686,16 @@ class TabManager {
     } catch (_) { /* l'archiviazione non deve mai bloccare la chiusura */ }
   }
 
-  // Una scheda chiusa appena caricata non ha ancora il suo testo (#1216.1): la vista si chiude quando la lettura è
-  // finita (col tetto di ChiusuraConCaselle), così l'archivio non resta col solo titolo.
+  // In archivio va la pagina com'è alla chiusura, anche se carica ancora o lo script l'ha riscritta dopo il caricamento
+  // (#1216.1, #1812): la vista si chiude a lettura finita (col tetto di ChiusuraConCaselle); il testo del caricamento
+  // resta il ripiego.
   _testoAllaChiusura(tab) {
-    if (tab.contentExtract) return Promise.resolve(tab.contentExtract);
     const wc = tab.view && tab.view.webContents;
     let url = '';
     try { url = wc && !wc.isDestroyed() ? wc.getURL() || '' : ''; } catch (_) { url = ''; }
-    if (!wc || !/^https?:\/\//i.test(url)) return Promise.resolve('');
+    if (!wc || tab.isInternal || !/^https?:\/\//i.test(url)) return Promise.resolve(tab.contentExtract || '');
     ChiusuraConCaselle.segna(wc, true, 'testo', () => {});
-    // Una lettura già finita senza testo (la pagina si disegnava ancora) si rifà adesso.
-    return TestoPagina.delCaricamento(tab)
-      .then((r) => (r && r.testo ? r : TestoPagina.delCaricamento(tab, { nuova: true })))
+    return TestoPagina.leggi(wc, TestoPagina.TETTO, { subito: true })
       .then((r) => (r && r.testo) || tab.contentExtract || '', () => tab.contentExtract || '')
       .finally(() => ChiusuraConCaselle.segna(wc, false, 'testo'));
   }
