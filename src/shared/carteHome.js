@@ -57,7 +57,7 @@
     editor: 'voce → quel documento, carta → l\'Editor',
     mazzi: 'voce → quel mazzo, carta → l\'app',
     suggerimenti: 'clic → fa il suggerimento',
-    rapide: 'pastiglie → accendono e spengono {pastiglie}; carta → le Preferenze',
+    rapide: 'pastiglie → accendi e spegni {pastiglie}; carta → le Preferenze',
     cerca: 'la ricerca nella colonna',
     perDopo: 'la sua pagina',
     scaricamenti: 'la sua pagina',
