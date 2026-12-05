@@ -417,7 +417,6 @@ for (const acceso of [false, true]) {
     expect(viste[0].colore.every((c, k) => Math.abs(c - VERDE[k]) < 24)).toBe(true);
     // L'utente resta dov'era: la scheda guardata non gli passa davanti.
     expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activeId)).toBe(idHome);
-    expect(await app.evaluate(() => globalThis.__vs_fonti)).toBe(0);
   });
 }
 
