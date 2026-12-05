@@ -400,7 +400,7 @@ function analyze(url, ctx = {}, onUpdate) {
     if (first.gsb && first.gsb.partial && providers.gsb && typeof onUpdate === 'function') {
       Promise.resolve(providers.gsb(url, norm)).then((r) => {
         if (!r || r.partial) return;
-        const next = engine.evaluate(url, ctx, { ...assembleCached(norm, url), gsb: r });
+        const next = engine.evaluate(url, ctx, { ...assembleCached(norm, url, ctx), gsb: r });
         if (verdictChanged(first, next)) onUpdate(next);
       }).catch(() => {});
     }
