@@ -96,7 +96,10 @@ test('gli stack presi dentro i richiami della pagina non hanno passi di Filo', a
 
 test('r2 le promesse rifiutate dalle funzioni mascherate non hanno passi di Filo', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, `<title>PROMESSE</title><p>ok</p><script>
-  function stackDi(p) { return Promise.resolve(p).then(function () { return 'risolta'; }, function (e) { return String(e && e.stack); }); }
+  function stackDi(p) {
+    var t = new Promise(function (ok) { setTimeout(function () { ok('in sospeso'); }, 2000); });
+    return Promise.race([t, Promise.resolve(p).then(function () { return 'risolta'; }, function (e) { return String(e && e.stack); })]);
+  }
   function rifiuti() {
     var out = {};
     var prove = {
