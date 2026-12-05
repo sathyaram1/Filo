@@ -169,6 +169,14 @@ function leggi(buf) {
       for (let x = spp; x < width * spp; x++) grezzi[r + x] = (grezzi[r + x] + grezzi[r + x - spp]) & 255;
     }
   }
+  if (uno(317, 1) === 2 && bps === 16) {
+    const l16 = (p) => (le ? grezzi.readUInt16LE(p) : grezzi.readUInt16BE(p));
+    const s16 = (p, v) => (le ? grezzi.writeUInt16LE(v, p) : grezzi.writeUInt16BE(v, p));
+    for (let y = 0; y < height; y++) {
+      const r = y * perRiga;
+      for (let x = spp; x < width * spp; x++) s16(r + 2 * x, (l16(r + 2 * x) + l16(r + 2 * (x - spp))) & 0xffff);
+    }
+  }
   const campione = (y, x, c) => {
     const i = x * spp + c;
     if (bps === 8) return grezzi[y * perRiga + i];
