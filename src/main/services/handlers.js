@@ -264,7 +264,7 @@ async function eseguiAzioneFilo(action, {
   // verdetto è l'anti-esfiltrazione di #587, che alza NAVIGA e CERCA_WEB a livello 2 con
   // `_exfil` (mai dall'LLM). Vedi src/shared/urlExfil.js.
   // La porta non lancia: un suo guasto arriva qui come blocco e l'azione non parte (#1505).
-  // #426 — scaricare contatta l'indirizzo come aprirlo: lo si giudica come un NAVIGA, con le stesse regole e gli stessi conti.
+  // #426 — l'indirizzo da scaricare si completa come per NAVIGA prima che la porta lo giudichi (come un NAVIGA).
   if (type === 'SCARICA_FILE') {
     const grezzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
     const url = /^[a-z][a-z0-9+.-]*:/i.test(grezzo) ? grezzo : (globalThis.SN_URL_NAV?.normalizeUrl?.(grezzo) || grezzo);
