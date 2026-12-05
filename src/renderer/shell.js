@@ -3253,20 +3253,34 @@
       return bt;
     });
 
-    // Funzioni come costanti: una dichiarazione dentro il blocco rimpiazzerebbe il `render` della shell.
-    const mostraDomanda = () => {
-      const d = domande.find((x) => x.tabId === attiva) || null;
-      if (d === mostrata) return;
-      mostrata = d;
-      const b = ensureBar();
-      clearTimeout(timerArma);
-      if (!d) {
-        b.hidden = true;
-        b.replaceChildren();
-        document.documentElement.style.removeProperty('--sopra-permessi');
-        riservaSopra('permessi', 0);
-        return;
+    // Il tasto destro sulla domanda (#586.1): il sì per la pagina aperta, i permessi del sito, a cosa serve.
+    const menuDellaDomanda = (d, x, y) => {
+      const N = window.SN_NOMI_PERMESSI;
+      const cartella = !(d.tipo === 'file' && d.oggetto && d.oggetto.cartella === false);
+      const serve = [...new Set((Array.isArray(d.parti) ? d.parti : []).map((p) => (N ? N.aCosaServe(p, { cartella }) : '')).filter(Boolean))];
+      const voci = [{ type: 'griglia', oggetto: 'domandaPermesso' }];
+      if (d.tipo !== 'schermo') {
+        voci.push(d.tipo === 'app'
+          ? { label: 'Apri solo questa volta', verbo: 'openTab', action: 'permesso-una-volta' }
+          : { label: 'Consenti solo questa volta', verbo: 'allow', action: 'permesso-una-volta' });
       }
+      if (d.origine) voci.push({ label: 'Gestisci i permessi di questo sito', verbo: 'settings', action: 'permesso-gestisci' });
+      for (const s of serve) voci.push({ label: s, info: true });
+      domandaDelMenu = d;
+      api.popupMenu(voci, Math.round(x), Math.round(y));
+    };
+    if (api.onMenuAction) {
+      api.onMenuAction((action) => {
+        if (action !== 'permesso-una-volta' && action !== 'permesso-gestisci') return;
+        const d = domandaDelMenu;
+        domandaDelMenu = null;
+        if (!d) return;
+        if (action === 'permesso-gestisci') api.tabs.open(`filo://security/security.html#permessi=${encodeURIComponent(d.origine)}`);
+        else if (domande.includes(d)) rispondiA(d, true, undefined, true);
+      });
+    }
+
+    const creaRiga = (d) => {
       const cosa = COSA(d);
       const icone = document.createElement('span');
       icone.className = 'permesso-icone';
