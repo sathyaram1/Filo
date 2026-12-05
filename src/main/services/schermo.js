@@ -337,7 +337,11 @@ function crea({ sistema = null } = {}) {
       // cioè «questa finestra».
       esterne = [...finestre.map((f, i) => ({ id: f.id, tipo: 'finestra', filo: false, nome: f.nome, ...(i === 0 ? { davanti: true } : {}) })), ...schermi.map((f) => ({ id: f.id, tipo: 'schermo', filo: false, nome: f.nome }))];
     }
-    return { voci: nomiUnici([...esterne, ...filo.map((f) => ({ id: f.id, tipo: 'finestra', filo: true, nome: f.nome, url: f.url }))]), nota, permesso };
+    return { voci: nomiUnici([...esterne, ...filo.map(vocediFilo)]), nota, permesso };
+  }
+
+  function elencaFilo() {
+    return { voci: nomiUnici(S().finestreFilo().map(vocediFilo)), nota: '', permesso: '' };
   }
 
   async function esitoPermessoMac(chiave, stato, voci) {
