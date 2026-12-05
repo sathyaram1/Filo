@@ -813,10 +813,11 @@ async function preparaRinomina(action, sender, avanzamento = null) {
         else if (!tutti && !NF.nomeSenzaSenso(d.name)) fuori.push({ nome: d.name, perche: 'ha già un nome che dice cos\'è' });
         else scelti.push(nodePath.join(dir, d.name));
       }
+      // Oltre il tetto restano contati per motivo: l'elenco della conferma resta leggibile e nessuno sparisce.
       saltati.push(...fuori.slice(0, SALTATI_ELENCATI));
-      if (fuori.length > SALTATI_ELENCATI) {
-        saltati.push({ nome: `altri ${fuori.length - SALTATI_ELENCATI} file`, perche: 'hanno già un nome che dice cos\'è o sono di un tipo che Filo non legge' });
-      }
+      const resto = new Map();
+      for (const f of fuori.slice(SALTATI_ELENCATI)) resto.set(f.perche, (resto.get(f.perche) || 0) + 1);
+      for (const [perche, n] of resto) saltati.push({ nome: `altri ${n} file`, perche });
       const conData = await Promise.all(scelti.map(async (p) => {
         try { return { p, t: (await fsp.stat(p)).mtimeMs }; } catch (_) { return { p, t: 0 }; }
       }));
