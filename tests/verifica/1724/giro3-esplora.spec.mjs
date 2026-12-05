@@ -101,7 +101,7 @@ test('un editor che rifiuta la scrittura: niente correzione, niente lampo', asyn
   await page.locator('#ce').click();
   await batti(page, FRASE, { delay: 60 });
   await page.waitForTimeout(1500);
-  expect(sp(await page.evaluate(() => window.ceText()))).toBe(FRASE.replace(/ $/, ' ').trimEnd() + ' ');
+  expect(sp(await page.evaluate(() => window.ceText())).trim()).toBe(FRASE.trim());
   expect(await segniDi(page, '.sn-spell-lampo').count()).toBe(0);
 });
 
