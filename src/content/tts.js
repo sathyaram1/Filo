@@ -385,7 +385,7 @@
     if (sistema) { playBrowserChunk(s, full, 0); return; }
     // Senza token non c'è evidenziazione possibile: un chunk unico, from=-1.
     const chunks = readTokens.length
-      ? Chunk.chunkTokens(readTokens, {})
+      ? Chunk().chunkTokens(readTokens, {})
       : [{ from: -1, to: -1, start: 0, end: full.length }];
 
     // Al più il chunk corrente e il successivo in volo; i già letti li serve la cache del main.
