@@ -5,6 +5,7 @@
 
 const R = require('../main/services/regoleYouTube.js');
 const { sorgente } = require('./youtube-scriptlet.js');
+const { firmato } = require('./sembraNativa.js');
 
 const AVVISO = 'ytd-enforcement-message-view-model';
 // Dal «play» al primo passo avanti del video: oltre, il lettore è fermo.
