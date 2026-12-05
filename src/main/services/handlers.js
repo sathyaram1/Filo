@@ -815,8 +815,10 @@ require('./handlers/index')(on, handlerCtx);
 // Da una pagina che non è di Filo passano solo le domande della lista del confine, ognuna col suo (#589.1).
 function ammessaDaUnSito(msg, sender) {
   const type = msg && msg.type;
+  // Per le foto «in vista» lo dice la regola delle foto: anche la finestrella di accesso che si vede fotografa sé stessa.
+  const fotoDiSe = DOMANDE_WEB_IN_VISTA.has(type) && Boolean(require('./fotoDellaPagina').paginaDaFotografare(sender));
   const ammessa = domandaAmmessaDaUnSito(type, {
-    inVista: inPrimoPiano(sender),
+    inVista: inPrimoPiano(sender) || fotoDiSe,
     schedaInVista: schedaInPrimoPiano(sender),
     disegnoSullaBarra: Boolean(sender && sender.win && sender.win._filoDisegnoSullaBarra),
     indirizzi: indirizziDelMittente(sender),
