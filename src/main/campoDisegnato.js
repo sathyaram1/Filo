@@ -5,7 +5,7 @@
 // Attorno al campo: uno senza bordo si riconosce dal fondo diverso dai dintorni.
 const MARGINE = 3;
 // Somma delle differenze dei tre canali oltre cui un pixel si distingue dal colore dominante.
-const SOGLIA = 40;
+const SOGLIA = 24;
 
 // Riconoscibile = abbastanza pixel diversi dal colore dominante (bordo, fondo sui dintorni, testo, segnaposto). Il
 // cursore che lampeggia, largo un pixel e alto quanto il campo, da solo non basta: il minimo è il doppio del suo.
