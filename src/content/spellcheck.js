@@ -598,6 +598,13 @@
     if (!e || e.inputType !== 'historyUndo') return;
     const u = state.ultimaAutomatica;
     state.annullando = u && getEditableText(state.el) === u.testo ? u : null;
+    // Quella scritta nel modello dell'editor la riscrive Filo, come col tasto (annullaColTasto).
+    if (state.annullando && state.annullando.modello && e.isTrusted) {
+      state.annullando = null;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      annullaAutomatica(state.el, u.voce);
+    }
   }
   function dopoLAnnulla(state) {
     const u = state.annullando;
