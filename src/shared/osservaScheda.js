@@ -76,12 +76,10 @@
     ].join('\n');
   }
 
-  const ESTERNO = 'da una scheda che Filo osserva, scritto da altri';
-
   function titolo(sito) { return `Osservo ${sito || 'una scheda'}`; }
 
   global.SN_OSSERVA = Object.freeze({
-    RIPARTI_RIGHE, RIPARTI_CARATTERI, TETTO_VISTE, ESTERNO,
+    RIPARTI_RIGHE, RIPARTI_CARATTERI, TETTO_VISTE,
     righe, conta, nuove, segna, stabili, troppe, host, cornice, titolo,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
