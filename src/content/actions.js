@@ -916,12 +916,19 @@
   // L'avviso sull'indirizzo lo calcola Filo, non il modello: si mostra SUBITO e
   // resta anche se la spiegazione non arriva mai (#725).
   function mostraAvvisoLink(el, url) {
-    const avviso = LinkSospetto.avviso(LinkSospetto.analizza(url));
+    const { codici, grave } = LinkSospetto.esame(url);
+    disegnaAvvisoLink(el, codici, grave);
+  }
+
+  // Rosso solo per i casi sicuri, i dubbi in giallo (D17, #725.3). `prima`: l'avviso va sopra la spiegazione già scritta.
+  function disegnaAvvisoLink(el, codici, grave, prima = null) {
+    const avviso = LinkSospetto.avviso(codici);
     if (!avviso) return;
     const w = document.createElement('div');
     w.className = 'sn-menu-link-warn';
+    w.dataset.tono = grave ? 'grave' : 'dubbio';
     w.textContent = avviso;
-    el.appendChild(w);
+    el.insertBefore(w, prima);
   }
 
   // Quello che Filo dice di un'immagine viene da byte che il sito non può leggere (altro dominio,
