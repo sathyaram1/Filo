@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL, domainToASCII } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const RADICE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
