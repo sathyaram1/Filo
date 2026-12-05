@@ -246,12 +246,12 @@ function registerIpcHandlers() {
   });
 
   // #1277.1 — «Mostra» sul segnaposto di un riquadro di un sito bloccato: vale per un riquadro fermato in questa scheda.
-  ipcMain.handle('filo:riquadro-mostra', (event, chiave) => {
+  handle('filo:riquadro-mostra', (event, chiave) => {
     try { return require('./services/riquadriBloccati').mostra(event.sender, chiave); } catch (_) { return false; }
   });
 
   // Il sito vale quello del frame che chiede, non quello che il messaggio dichiara.
-  ipcMain.handle('filo:adblock-tokens', (event, msg) => {
+  handle('filo:adblock-tokens', (event, msg) => {
     try {
       const href = (event.senderFrame && event.senderFrame.url) || '';
       return require('./services/adblock').cosmeticForTokens(href, msg && msg.ids, msg && msg.classes, msg && msg.gate, paginaInCima(event, href));
@@ -273,7 +273,7 @@ function registerIpcHandlers() {
 
   // Scrivere su un file o una cartella che la pagina ha già (#1069): la domanda, regole in services/permessiPagine.js.
   // Anche da un riquadro della stessa origine, che legge come la pagina (#1057.4).
-  ipcMain.handle('filo:permessi-scrittura', (event) => {
+  handle('filo:permessi-scrittura', (event) => {
     const wc = event.sender;
     if (!event.senderFrame || sitoDelRiquadro(event) === null) return null;
     return require('./services/permessiPagine').chiediScrittura(wc);
@@ -485,7 +485,7 @@ function registerIpcHandlers() {
   // Tetto, finestra e taglio viaggiano con l'errore: la frase e il tasto per le Preferenze si ricompongono da qui (#1097.3).
   const dettagliDelTetto = (err) => globalThis.SN_CHAT_ERRORS.dettagliDelTetto(err);
 
-  ipcMain.handle('filo:message', async (event, msg) => {
+  handle('filo:message', async (event, msg) => {
     const info = senderInfo(event);
     // In incognito avvolgiamo l'handler in runIncognito(): ogni lettura/scrittura
     // dello storage che ne discende (anche dopo await) finisce nell'overlay in
@@ -501,7 +501,7 @@ function registerIpcHandlers() {
     }
   });
 
-  ipcMain.handle('ai-stream:start', async (event, { requestId, action, payload }) => {
+  handle('ai-stream:start', async (event, { requestId, action, payload }) => {
     const incognito = senderInfo(event).isIncognito;
     const ac = new AbortController();
     inFlightStreams.set(requestId, ac);
@@ -581,7 +581,7 @@ function registerIpcHandlers() {
     const s = shellSessions.get(key);
     return s && !s.dead && s.shell === resolveShell(shell) ? s.cwd : cwd;
   };
-  ipcMain.handle('shell:vaglia', async (event, { command, cwd, shell, daFuori } = {}) => {
+  handle('shell:vaglia', async (event, { command, cwd, shell, daFuori } = {}) => {
     if (!(event.sender.getURL() || '').startsWith('filo://')) return { ok: false, error: 'forbidden' };
     if (typeof command !== 'string') return { ok: false, error: 'bad-args' };
     const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(event.sender.id, shell, cwd), shell: resolveShell(shell), daFuori: daFuori === true });
@@ -601,7 +601,7 @@ function registerIpcHandlers() {
     contaSe('confermaRisposta', gettone, 'rifiutata');
   });
 
-  ipcMain.handle('shell:start', async (event, { execId, command, cwd, shell, chat, gettone, daFuori } = {}) => {
+  handle('shell:start', async (event, { execId, command, cwd, shell, chat, gettone, daFuori } = {}) => {
     const url = event.sender.getURL() || '';
     if (!url.startsWith('filo://')) return { ok: false, error: 'forbidden' };
     if (!execId || typeof command !== 'string') return { ok: false, error: 'bad-args' };
@@ -663,7 +663,7 @@ function registerIpcHandlers() {
   });
 
   // Serve a colorare di rosso un "/comando" inesistente mentre lo si scrive.
-  ipcMain.handle('shell:which', async (event, { command, shell, cwd } = {}) => {
+  handle('shell:which', async (event, { command, shell, cwd } = {}) => {
     const url = event.sender.getURL() || '';
     if (!url.startsWith('filo://')) return { ok: false, error: 'forbidden' };
     try {
@@ -677,11 +677,11 @@ function registerIpcHandlers() {
 
   // #968 — un percorso con spazi incollato nel comando prende le virgolette, e sotto un comando fallito per quelle
   // mancanti c'è la versione giusta. Qui si risponde e basta: cambia la riga la pagina, sotto gli occhi dell'utente.
-  ipcMain.handle('shell:virgolette-incolla', async (event, opzioni = {}) => {
+  handle('shell:virgolette-incolla', async (event, opzioni = {}) => {
     if (!(event.sender.getURL() || '').startsWith('filo://')) return { ok: false, error: 'forbidden' };
     try { return { ok: true, sostituzione: await virgoletteIncollando(opzioni || {}) }; } catch (_) { return { ok: false }; }
   });
-  ipcMain.handle('shell:proposta-virgolette', async (event, opzioni = {}) => {
+  handle('shell:proposta-virgolette', async (event, opzioni = {}) => {
     if (!(event.sender.getURL() || '').startsWith('filo://')) return { ok: false, error: 'forbidden' };
     try { return { ok: true, proposta: await propostaVirgolette(opzioni || {}) }; } catch (_) { return { ok: false }; }
   });
@@ -691,7 +691,7 @@ function registerIpcHandlers() {
   // (b) non navigare a vuoto verso una pagina bianca quando lo si invia. Solo
   // pagine interne filo:// (come shell:which). In caso di dubbio torna
   // resolves:true così non blocca mai una navigazione legittima.
-  ipcMain.handle('net:resolves', async (event, { host } = {}) => {
+  handle('net:resolves', async (event, { host } = {}) => {
     const url = event.sender.getURL() || '';
     if (!url.startsWith('filo://')) return { ok: false, error: 'forbidden' };
     // Un sito che l'utente ha già aperto comunque, o di cui si fida, non si rimette in dubbio (#967).
@@ -707,7 +707,7 @@ function registerIpcHandlers() {
     }
   });
 
-  ipcMain.handle('shell:home', () => {
+  handle('shell:home', () => {
     try { return { ok: true, cwd: defaultCwd() }; } catch (_) { return { ok: false }; }
   });
 
@@ -744,7 +744,7 @@ function registerIpcHandlers() {
   // I gesti della barra delle schede sono azioni contate (#1461): fino alla pagina visibile e caricata.
   const gesto = (win, azione, fn) => AzioniContate.azione(azione, fn, { incognito: !!(win && win._filoIncognito) });
   // `via` (#1468): la shell dice se la scheda nuova viene dal suo pulsante o dal tasto.
-  ipcMain.handle('tabs:open', (event, { url, via } = {}) => {
+  handle('tabs:open', (event, { url, via } = {}) => {
     const win = winFor(event);
     if (!win || !win._filoTabs) return { ok: false };
     if ((!url || url === 'filo://newtab/') && ['pulsante_scheda', 'scorciatoia'].includes(via) && finestraDellaBarra(event.sender)) {
@@ -757,56 +757,56 @@ function registerIpcHandlers() {
     const id = !url || url === 'filo://newtab/' ? gesto(win, 'new-tab', apri) : apri();
     return { ok: true, id };
   });
-  ipcMain.handle('tabs:close', (event, { id, via } = {}) => {
+  handle('tabs:close', (event, { id, via } = {}) => {
     const win = winFor(event);
     if (win?._filoTabs) gesto(win, 'close-tab', () => win._filoTabs.closeTab(id, { via: typeof via === 'string' ? via : 'altro' }));
     return { ok: true };
   });
-  ipcMain.handle('tabs:activate', (event, { id }) => {
+  handle('tabs:activate', (event, { id }) => {
     const win = winFor(event);
     if (win?._filoTabs) win._filoTabs.activate(id);
     return { ok: true };
   });
-  ipcMain.handle('tabs:navigate', (event, { id, url }) => {
+  handle('tabs:navigate', (event, { id, url }) => {
     const win = winFor(event);
     if (win?._filoTabs) gesto(win, 'address-bar', () => win._filoTabs.navigate(id, url));
     return { ok: true };
   });
-  ipcMain.handle('tabs:move', (event, { id, toIndex } = {}) => {
+  handle('tabs:move', (event, { id, toIndex } = {}) => {
     const win = winFor(event);
     const moved = win?._filoTabs ? gesto(win, 'reorder-tabs', () => win._filoTabs.moveTab(id, toIndex)) : false;
     return { ok: true, moved };
   });
-  ipcMain.handle('tabs:reserve-top', (event, { px }) => {
+  handle('tabs:reserve-top', (event, { px }) => {
     const win = winFor(event);
     if (win?._filoTabs) win._filoTabs.setTopInset(px);
     return { ok: true };
   });
   // Fuori dalla home la shell nasconde la barra indirizzi: la vista della
   // scheda deve risalire a coprire lo spazio, o resta una striscia vuota.
-  ipcMain.handle('tabs:set-chrome-compact', (event, { on } = {}) => {
+  handle('tabs:set-chrome-compact', (event, { on } = {}) => {
     const win = winFor(event);
     if (win?._filoTabs) win._filoTabs.setChromeCompact(!!on);
     return { ok: true };
   });
-  ipcMain.handle('tabs:back', (event, { id }) => {
+  handle('tabs:back', (event, { id }) => {
     const win = winFor(event);
     if (win?._filoTabs) gesto(win, 'navigate-back-forward', () => win._filoTabs.goBack(id));
     return { ok: true };
   });
-  ipcMain.handle('tabs:forward', (event, { id }) => {
+  handle('tabs:forward', (event, { id }) => {
     const win = winFor(event);
     if (win?._filoTabs) gesto(win, 'navigate-back-forward', () => win._filoTabs.goForward(id));
     return { ok: true };
   });
-  ipcMain.handle('tabs:reload', (event, { id, via } = {}) => {
+  handle('tabs:reload', (event, { id, via } = {}) => {
     const win = winFor(event);
     if (via === 'scorciatoia' && win && finestraDellaBarra(event.sender)) Strade.misura('azione', 'reload', via, { incognito: !!win._filoIncognito });
     if (win?._filoTabs) gesto(win, 'reload', () => win._filoTabs.reload(id));
     return { ok: true };
   });
   // `muted` assente = toggle.
-  ipcMain.handle('tabs:set-muted', (event, { id, muted } = {}) => {
+  handle('tabs:set-muted', (event, { id, muted } = {}) => {
     const win = winFor(event);
     if (win?._filoTabs) {
       if (muted === undefined) win._filoTabs.toggleMute(id);
@@ -814,14 +814,14 @@ function registerIpcHandlers() {
     }
     return { ok: true };
   });
-  ipcMain.handle('tabs:duplicate', async (event, { id } = {}) => {
+  handle('tabs:duplicate', async (event, { id } = {}) => {
     const win = winFor(event);
     if (!win?._filoTabs) return { ok: false };
     const newId = await win._filoTabs.duplicateTab(id);
     return { ok: !!newId, id: newId };
   });
   // #2086 — solo la cornice: il menu della linguetta e il tasto «Sblocca e chiudi» dell'avviso.
-  ipcMain.handle('tabs:blocca', (event, { id, on, chiudi } = {}) => {
+  handle('tabs:blocca', (event, { id, on, chiudi } = {}) => {
     const win = finestraDellaBarra(event.sender);
     const tm = win && win._filoTabs;
     if (!tm || !tm.tabs.some((t) => t.id === id)) return { ok: false };
@@ -834,23 +834,23 @@ function registerIpcHandlers() {
   });
   // Ctrl/Cmd+Shift+T e Ctrl/Cmd+L con la barra a fuoco (#1476): solo la cornice. `via: 'menu'`: le voci dei menu
   // della linguetta e del «+» (#1695), che non sono il tasto.
-  ipcMain.handle('tabs:riapri-chiusa', async (event, { via } = {}) => {
+  handle('tabs:riapri-chiusa', async (event, { via } = {}) => {
     const win = finestraDellaBarra(event.sender);
     if (!win) return { ok: false };
     const tasto = via === 'menu' ? '' : 'ctrl_shift_t';
     return { ok: !!(await gesto(win, 'reopen-closed-tab', () => win._filoTabs.riapriChiusa({ tasto }))) };
   });
-  ipcMain.handle('tabs:ci-sono-chiuse', async (event) => {
+  handle('tabs:ci-sono-chiuse', async (event) => {
     const win = finestraDellaBarra(event.sender);
     return !!(win && await win._filoTabs.ciSonoChiuse());
   });
-  ipcMain.handle('tabs:scrivi-indirizzo', async (event, { id } = {}) => {
+  handle('tabs:scrivi-indirizzo', async (event, { id } = {}) => {
     const win = finestraDellaBarra(event.sender);
     if (!win) return { ok: false };
     await gesto(win, 'address-bar', () => win._filoTabs.vaiAScrivereUnIndirizzo(id, { tasto: 'ctrl_l' }));
     return { ok: true };
   });
-  ipcMain.handle('tabs:help', (event, { id } = {}) => {
+  handle('tabs:help', (event, { id } = {}) => {
     const win = winFor(event);
     if (win?._filoTabs) {
       // L'Aiuto aperto su una scheda precisa (gli spec lo aprono così); sotto l'avviso del sito è la domanda dell'avviso.
@@ -863,19 +863,19 @@ function registerIpcHandlers() {
     if (win?._filoTabs) gesto(win, 'help-sidebar', () => win._filoTabs.openHelp(id));
     return { ok: true };
   });
-  ipcMain.handle('tabs:set-active-visible', (event, { visible } = {}) => {
+  handle('tabs:set-active-visible', (event, { visible } = {}) => {
     const win = winFor(event);
     if (win?._filoTabs) win._filoTabs.setActiveVisible(visible !== false);
     return { ok: true };
   });
-  ipcMain.handle('tabs:snapshot', (event) => {
+  handle('tabs:snapshot', (event) => {
     const win = winFor(event);
     if (!win?._filoTabs) return { activeId: null, tabs: [] };
     return win._filoTabs.snapshot();
   });
   require('./services/microfonoDiFilo').registra({ ipcMain, BrowserWindow });
   // Solo la cornice risponde a una domanda di permesso: è l'unico posto dove l'ha vista l'utente (#591.1).
-  ipcMain.handle('tabs:permesso-risposta', (event, { id, si, fonte } = {}) => {
+  handle('tabs:permesso-risposta', (event, { id, si, fonte } = {}) => {
     if (!finestraDellaBarra(event.sender) || !id) return { ok: false };
     return { ok: require('./services/permessiPagine').rispondi(String(id), si === true, typeof fonte === 'string' ? fonte.slice(0, 200) : undefined) };
   });
@@ -885,7 +885,7 @@ function registerIpcHandlers() {
     const wc = t && t.view && t.view.webContents;
     return wc && !wc.isDestroyed() ? wc : null;
   };
-  ipcMain.handle('tabs:permessi', (event, { id } = {}) => {
+  handle('tabs:permessi', (event, { id } = {}) => {
     const wc = paginaDiScheda(event, id);
     if (!wc) return { scelte: [] };
     const Permessi = require('./services/permessiPagine');
@@ -893,12 +893,12 @@ function registerIpcHandlers() {
     return { scelte: scelte.map(({ parte, si }) => ({ parte, si })), ...(origine ? Permessi.nomeDaMostrare(origine) : {}) };
   });
   // `parte`: la riga cliccata nel menu della scheda toglie quella scelta sola (#2087).
-  ipcMain.handle('tabs:permessi-dimentica', (event, { id, parte } = {}) => {
+  handle('tabs:permessi-dimentica', (event, { id, parte } = {}) => {
     const wc = paginaDiScheda(event, id);
     const una = typeof parte === 'string' && parte ? parte.slice(0, 40) : undefined;
     return wc ? require('./services/permessiPagine').dimentica(wc, una) : { tolte: 0, cera: false };
   });
-  ipcMain.handle('tabs:open-blocked-popup', (event, { url, apriComunque, daScheda } = {}) => {
+  handle('tabs:open-blocked-popup', (event, { url, apriComunque, daScheda } = {}) => {
     const win = winFor(event);
     if (!win?._filoTabs || !url) return { ok: false };
     // Scavalcare la lista lo chiede solo la shell, dove stanno la notifica «Sito bloccato» e la chip dei popup (#590).
@@ -910,19 +910,19 @@ function registerIpcHandlers() {
     return { ok: true };
   });
   // Proxy di UNA scheda sola: nella UI è "Apri da un altro paese".
-  ipcMain.handle('tabs:set-proxy', async (event, { id, country, tier } = {}) => {
+  handle('tabs:set-proxy', async (event, { id, country, tier } = {}) => {
     const win = winFor(event);
     if (!win?._filoTabs) return { ok: false, error: 'no_tab' };
     return require('./services/registroCambi').con({ via: 'interfaccia', dove: 'menu-scheda' }, () => win._filoTabs.setTabProxy(id, country, { tier }));
   });
-  ipcMain.handle('tabs:clear-proxy', (event, { id } = {}) => {
+  handle('tabs:clear-proxy', (event, { id } = {}) => {
     const win = winFor(event);
     if (!win?._filoTabs) return { ok: false, error: 'no_tab' };
     return require('./services/registroCambi').con({ via: 'interfaccia', dove: 'menu-scheda' }, () => win._filoTabs.clearTabProxy(id));
   });
   // #759 — «Resta connesso qui» dal menu della scheda (id) o dalla proposta dopo un accesso (sito). Solo dalla
   // shell e solo nel profilo normale: l'incognito non ha jar persistenti.
-  ipcMain.handle('tabs:resta-connesso', async (event, { id, on, sito } = {}) => {
+  handle('tabs:resta-connesso', async (event, { id, on, sito } = {}) => {
     const win = finestraDellaBarra(event.sender);
     if (!win || win._filoIncognito || !win._filoTabs) return { ok: false, error: 'forbidden' };
     const dove = sito ? 'proposta-accesso' : 'menu-scheda';
@@ -930,14 +930,14 @@ function registerIpcHandlers() {
       () => win._filoTabs.restaConnesso({ tabId: id, sito: typeof sito === 'string' ? sito : null, on: !!on }));
   });
   // #756.1 — «Dimentica questo sito adesso» dal menu della scheda. Solo dalla shell, che è dell'utente.
-  ipcMain.handle('tabs:dimentica-sito', async (event, { id } = {}) => {
+  handle('tabs:dimentica-sito', async (event, { id } = {}) => {
     const win = finestraDellaBarra(event.sender);
     if (!win || !win._filoTabs) return { ok: false, error: 'forbidden' };
     return win._filoTabs.dimenticaSito(id);
   });
   // #754 — dal menu della scheda: rivedere i banner dei cookie su questo sito (show) o ridarli a Filo.
   // Solo dalla shell: scrive le impostazioni.
-  ipcMain.handle('tabs:cookie-banners', async (event, { id, show } = {}) => {
+  handle('tabs:cookie-banners', async (event, { id, show } = {}) => {
     const win = finestraDellaBarra(event.sender);
     if (!win) return { ok: false, error: 'forbidden' };
     // In incognito l'elenco dei siti si scrive nella memoria della sessione, non sul disco.
@@ -946,7 +946,7 @@ function registerIpcHandlers() {
   });
   // Stato per il menu della shell: la voce compare solo se un endpoint è
   // configurato; defaultCountry = ultima location usata, altrimenti il default.
-  ipcMain.handle('tabs:proxy-status', async () => {
+  handle('tabs:proxy-status', async () => {
     const ProxyTab = require('./services/proxyTab');
     let settings = null;
     try { settings = await globalThis.SN_STORAGE?.getSettings?.(); } catch (_) {}
@@ -960,7 +960,7 @@ function registerIpcHandlers() {
   });
 
   // `prepara`: il nome del menu di cui preparare la voce più usata (#1129); solo dalla barra, che lo nomina.
-  ipcMain.handle('shell:popup-menu', (event, { entries, x, y, prepara } = {}) => {
+  handle('shell:popup-menu', (event, { entries, x, y, prepara } = {}) => {
     const win = winFor(event);
     if (!win?._filoTabs) return { ok: false };
     const menu = prepara === 'impostazioni' && finestraDellaBarra(event.sender) ? prepara : '';
@@ -990,8 +990,8 @@ function registerIpcHandlers() {
   // #2390 — con Filo non davanti l'avviso della shell diventa una notifica del sistema; se non può, resta nella finestra.
   const AvvisoSistema = require('./services/avvisoSistema');
   AvvisoSistema.avvia();
-  ipcMain.handle('avvisi:davanti', () => AvvisoSistema.davanti());
-  ipcMain.handle('avvisi:sistema', (event, d) => {
+  handle('avvisi:davanti', () => AvvisoSistema.davanti());
+  handle('avvisi:sistema', (event, d) => {
     const win = finestraDellaBarra(event.sender);
     if (!win || !d || typeof d !== 'object') return false;
     const testo = (v) => (typeof v === 'string' ? v : '');
@@ -999,7 +999,7 @@ function registerIpcHandlers() {
   });
 
   // ─── conferme di Filo chieste da un sito (sopra la sua scheda, #592.6) ───────
-  ipcMain.handle('filo:conferma', (event, richiesta) => chiediConferma(event, richiesta));
+  handle('filo:conferma', (event, richiesta) => chiediConferma(event, richiesta));
   ipcMain.on('filo:conferma-ritira', (event, d) => ritiraConferma(event, d));
 
   // ─── barra laterale (#871) ────────────────────────────────────────────────
@@ -1024,7 +1024,7 @@ function registerIpcHandlers() {
 
   // ─── puntatore fuori dal documento della barra (#428) ────────────────────
   // In coordinate della barra (px CSS), per dirle se è ancora sulla fila delle schede.
-  ipcMain.handle('shell:puntatore', (event) => {
+  handle('shell:puntatore', (event) => {
     const win = finestraDellaBarra(event.sender);
     if (!win || win.isDestroyed()) return null;
     const { screen } = require('electron');
@@ -1059,11 +1059,11 @@ function registerIpcHandlers() {
     } catch (_) {}
   });
 
-  ipcMain.handle('window:minimize', (event) => {
+  handle('window:minimize', (event) => {
     const win = winFor(event); if (win) win.minimize();
     return { ok: true };
   });
-  ipcMain.handle('window:toggle-maximize', (event) => {
+  handle('window:toggle-maximize', (event) => {
     const win = winFor(event);
     if (win) {
       // A schermo intero il quadrato (scoperto con le schede dal bordo alto) non ha niente da massimizzare: ne esce.
@@ -1073,13 +1073,13 @@ function registerIpcHandlers() {
     }
     return { ok: true };
   });
-  ipcMain.handle('window:close', (event) => {
+  handle('window:close', (event) => {
     const win = winFor(event); if (win) win.close();
     return { ok: true };
   });
 
   // Require pigro: window.js richiede questo file, e al boot sarebbe un ciclo.
-  ipcMain.handle('window:open-incognito', () => {
+  handle('window:open-incognito', () => {
     try {
       const { createIncognitoWindow } = require('./window');
       createIncognitoWindow();
