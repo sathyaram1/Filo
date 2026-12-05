@@ -22,6 +22,7 @@ const deps = {
   cerca: (cosa, opzioni) => require('./documentiIndice').cerca(cosa, opzioni),
   doveSta: (p) => require('./documentiIndice').doveSta(p),
   cartellaChiesta: (c) => require('./documentiIndice').cartellaChiesta(c),
+  fileDaAprire: (p) => require('./documentiIndice').fileDaAprire(p),
 };
 function configura(d) { Object.assign(deps, d || {}); }
 
