@@ -1109,10 +1109,17 @@ function vediSchermoPerModello(action, res) {
   });
   const nota = o.nota ? `\n${E.perCanaleSistema(o.nota)}` : '';
   const nome = E.perCanaleSistema(String(o.finestra || (action && action._finestra && action._finestra.nome) || action.finestra || ''));
+  const accendi = 'chiamando impostazioni(imposta) con chiave guarda_schermo e valore true: il sistema gli mostra il popup e gli basta un clic';
+  if (o.spenta && o.delicata) {
+    return `Non ho guardato «${nome}»: è una pagina delicata, e con l'impostazione «Filo può guardare lo schermo» spenta Filo non la fa `
+      + `vedere a un modello. Dillo all'utente in una riga; se vuole che la guardi lo stesso, proponigli di accenderla ${accendi}.`;
+  }
   if (o.spenta) {
-    return 'Non ho guardato niente: l\'impostazione «Filo può guardare lo schermo» è spenta, e da spenta Filo non cattura nessuna finestra. '
-      + 'Proponi all\'utente di accenderla chiamando adesso impostazioni(imposta) con chiave guarda_schermo e valore true: il sistema gli mostra '
-      + 'il popup e gli basta un clic. Non riprovare a guardare finché non è accesa.';
+    const proprie = Array.isArray(o.elenco) && o.elenco.length
+      ? `Da spenta si guardano solo le pagine di Filo:\n${finestre(o.elenco)}\nSe l'utente intendeva una di queste, richiama computer(guarda) col suo nome. `
+      : '';
+    return 'Non ho guardato niente: l\'impostazione «Filo può guardare lo schermo» è spenta, e da spenta Filo non guarda le finestre delle altre '
+      + `app né lo schermo. ${proprie}Se intendeva qualcosa fuori da Filo, proponigli di accenderla ${accendi}, e non riprovare finché non è accesa.`;
   }
   if (res && res.needsConfirm) {
     return `In attesa dell'OK dell'utente per guardare «${nome}»: il popup è davanti a lui. Quando lo dà, la finestra si guarda e la `
