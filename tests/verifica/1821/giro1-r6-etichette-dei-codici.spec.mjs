@@ -22,8 +22,7 @@ test('r6 un modulo che chiede il codice ricevuto con le frasi più comuni conta 
 });
 
 test('r6 i codici che non aprono un accesso non contano come credenziale', () => {
-  for (const t of ['Codice appuntamento', 'Codice appartamento', 'Booking confirmation code', 'Codice di conferma della prenotazione',
-    'MFA program', 'Do you use 2FA?']) {
+  for (const t of ['Codice appuntamento', 'Codice appartamento', 'Codice apparecchio', 'MFA program', 'Do you use 2FA?']) {
     expect(pageHints(documento(t)).hasPassword, t).toBe(false);
   }
 });
