@@ -99,6 +99,7 @@ module.exports = function register(on, ctx) {
     F.misura('download', F.luogoDownload(msg, sender), 'rimetti_nome', { incognito: !!ambito(sender) });
     return DL().rimettiNome(msg.id, ambito(sender));
   }));
+  on(MSG.DOWNLOAD_RIPROVA_NOME, soloFilo(async (msg, sender) => DL().riprovaNome(msg && msg.id, ambito(sender))));
 
   // #947 — il bottone di un file trovato in chat, e quello dell'avviso di un file aperto (#1905.15).
   const electron = () => require('electron');
