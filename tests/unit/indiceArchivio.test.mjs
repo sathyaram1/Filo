@@ -137,3 +137,17 @@ test('i motivi di un fermo: politica, limite di spesa, crediti; la rete e il ser
   assert.equal(tipoErrore(errore(429)), 'lento');
   assert.equal(tipoErrore(errore(402), { crediti }), 'fatale');
 });
+
+test('riprovare o fermarsi lo decide la regola del cancello dei modelli: un codice che lì si riprova, l\'indice lo riprova', async () => {
+  const gate = globalThis.SN_MODEL_GATE;
+  const vera = gate.tipoErrore;
+  gate.tipoErrore = (err) => (Number(err && err.status) === 418 ? 'passeggero' : vera(err));
+  try {
+    assert.equal(tipoErrore(errore(418)), 'passeggero');
+    const b = banco({ schede: 60, attesa: () => 5, risposta: (n) => (n < 3 ? errore(418) : null) });
+    b.indice.programma(0);
+    await finché(() => b.conVettore('emb-1') === 60);
+    assert.deepEqual(b.avvisi, []);
+  } finally { gate.tipoErrore = vera; }
+  assert.equal(tipoErrore(errore(418)), 'fatale');
+});
