@@ -135,7 +135,7 @@ const ALTRI_INDIRIZZI = {
   paypal: ['paypal.github.io', 'krakenjs.github.io'],
   stripe: ['stripe.github.io', 'stripe.press', 'stripecdn.com'],
   wise: ['transferwise.github.io'],
-  chase: ['jpmorganchase.github.io'],
+  chase: ['jpmorganchase.github.io', 'chase.co.uk'],
   wellsfargo: ['wellsfargoadvisors.com', 'wellsfargomedia.com'],
   ledger: ['ledgerhq.github.io'],
   amazon: [
