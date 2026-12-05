@@ -3712,8 +3712,8 @@
     return r;
   }
 
-  // Un editor che tiene un suo modello del testo (Slate, CKEditor 5, Quill, Lexical) scarta i cambi fatti al DOM e non
-  // vede execCommand: la sostituzione gli si chiede col suo evento, sul pezzo selezionato. Vero se l'editor la prende.
+  // Slate, CKEditor 5, Quill e Lexical scartano i cambi al DOM e non vedono execCommand: la sostituzione si chiede col
+  // loro evento. Vero se l'editor la prende.
   function chiediAllEditor(el, range, testo) {
     try {
       const win = (el.ownerDocument || document).defaultView || window;
