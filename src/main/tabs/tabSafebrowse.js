@@ -782,6 +782,7 @@ const safebrowseMethods = {
     if (tab._sbCampiUrl === url || !(ospitata || this._sbCampiContano(SB, url))) return;
     const hints = { hasPassword: false, hasPayment: false, insecureForm: false, budgetUrl: tab._urlNavigato };
     let frames = [];
+    let chiave = false;
     try { frames = wc.mainFrame.framesInSubtree.filter(riquadroArrivato); } catch (_) {}
     await Promise.all(frames.map(async (f) => {
       try {
