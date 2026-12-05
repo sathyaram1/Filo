@@ -335,6 +335,8 @@ function segnaliDi(verdict) {
       const suoi = file.filter((f) => f.startsWith(r + ':'));
       return suoi.length ? suoi : [`${r}:`];
     }))];
+  // I salti di fila (#1310) non sono un motivo del motore, che i contatori conoscono: l'avviso ne parla, e chiuderlo li tace.
+  if (verdict && verdict.salti) s.push(SEGNALE_SALTI);
   return s.length ? s : [SOLO_SITO];
 }
 
