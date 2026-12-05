@@ -3,7 +3,7 @@
 // arrivare a chiedergli la password.
 
 import { test, expect } from '../../fixtures/electron.mjs';
-import { vistaAvviso } from '../../helpers/avvisoSito.mjs';
+import { vistaAvviso, copertura } from '../../helpers/avvisoSito.mjs';
 import { sitoConNomi, scheda, fuocoAllaPagina, clicVero, MODULO } from './aiuti.mjs';
 
 test.use({ hostInPiu: ['notizie1821.com', 'annunci1821.com', 'clic1821.com', 'paypa1.com'] });
