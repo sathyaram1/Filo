@@ -15,9 +15,11 @@ async function ricorda(app, scelte) {
   }, scelte);
 }
 
-// «Tieni l'accesso qui» dipende dalla privacy di serie, non da questo lavoro: le prove guardano il resto, e il suo posto.
+// «Tieni l'accesso qui» dipende dalla privacy di serie, e le eccezioni del sito (#1813) da ogni pagina web: non da questo
+// lavoro. Le prove guardano il resto, e il loro posto.
 const CONNESSO = /^(Tieni l'accesso qui|Non tenere l'accesso)$/;
-const senzaConnesso = (voci) => voci.map((x) => x.testo).filter((t) => !CONNESSO.test(t));
+const ECCEZIONI = /^(Consenti la pubblicità qui|Blocca la pubblicità qui|Blocca questo sito)$/;
+const senzaConnesso = (voci) => voci.map((x) => x.testo).filter((t) => !CONNESSO.test(t) && !ECCEZIONI.test(t));
 
 const ricordate = (shell) => shell.evaluate(async () => {
   const r = await window.filoShell.message({ type: 'permessi_siti_get' });
@@ -89,7 +91,13 @@ test('da tastiera: giù dall\'ultima fila della griglia scende alle righe dei pe
   const accesa = () => nelMenu(`(document.querySelector('.item.attiva .lbl') || {}).textContent || ''`);
   await tasto('Right');
   await expect.poll(accesa).toBe('Blocca');
-  await tasto('Down');
+  // Le eccezioni del sito (#1813) possono portare la griglia su due file: si scende finché si arriva alle righe.
+  for (let i = 0, prima = 'Blocca'; i < 3; i++) {
+    await tasto('Down');
+    await expect.poll(accesa).not.toBe(prima);
+    prima = await accesa();
+    if (prima === 'Microfono: consentito') break;
+  }
   await expect.poll(accesa).toBe('Microfono: consentito');
   await tasto('Down');
   await expect.poll(accesa).toBe('Notifiche: negate');

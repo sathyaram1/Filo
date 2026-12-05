@@ -21,13 +21,14 @@
 
   const ORDINE_PARTI = Object.keys(PARTI);
 
-  // Blocca/Sblocca, Duplica, Muta | paese | cookie, Resta connesso, permessi | Chiudi (decisione dell'owner, #2087).
+  // Blocca/Sblocca, Duplica, Muta | paese | cookie, Resta connesso, permessi, eccezioni del sito | Chiudi (decisione
+  // dell'owner, #2087; le eccezioni #1276, `eccezioni`: lo stato del sito della scheda che dice il main).
   // `proxy`: lo stato del fornitore di rete; `permessi`: le scelte ricordate per il sito della scheda. Ogni azione
   // nomina il suo verbo dell'elenco unico (#2555.2): da lì icona e tasto, come nel resto del tasto destro; `icon` solo
   // per uno stato (Sblocca, l'audio già muto).
   const SCHEDA = 'la scheda';
   const SITO = 'il sito';
-  function voci(t, { proxy = null, permessi = [] } = {}) {
+  function voci(t, { proxy = null, permessi = [], eccezioni = null } = {}) {
     const tab = t || {};
     const gruppi = [];
     gruppi.push([
@@ -68,6 +69,12 @@
     }
     // #756.1 — con la privacy massima Filo dimentica il sito un po' dopo che lo lasci: qui subito.
     if (tab.dimentica) sito.push({ label: 'Dimentica questo sito adesso', verbo: 'delete', oggetto: SITO, action: 'tab-dimentica-sito' });
+    if (eccezioni && eccezioni.web) {
+      sito.push(eccezioni.pubblicita
+        ? { label: 'Blocca la pubblicità qui', verbo: 'ads', oggetto: SITO, action: 'tab-pubblicita-no' }
+        : { label: 'Consenti la pubblicità qui', verbo: 'ads', oggetto: SITO, action: 'tab-pubblicita-si' });
+      if (!eccezioni.bloccato) sito.push({ label: 'Blocca questo sito', verbo: 'blockSite', oggetto: SITO, action: 'tab-blocca-sito' });
+    }
     const scelte = (Array.isArray(permessi) ? permessi : [])
       .filter((s) => s && typeof s.parte === 'string')
       .sort((a, b) => ORDINE_PARTI.indexOf(a.parte) - ORDINE_PARTI.indexOf(b.parte));

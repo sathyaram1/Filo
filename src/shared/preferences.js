@@ -115,6 +115,8 @@
   const PRINCIPALI = {
     bloccoSiti: { percorso: 'security.siteBlock.enabled', nome: 'il blocco dei siti in blacklist', chiave: 'blocco_siti' },
     sitiPericolosi: { percorso: 'security.safeBrowse.enabled', nome: 'l\'avviso sui siti pericolosi', chiave: 'navigazione_sicura' },
+    pubblicita: { percorso: 'security.adblock.enabled', nome: 'il blocco di pubblicità e tracker', chiave: 'blocco_pubblicita' },
+    popup: { percorso: 'security.blockPopups', nome: 'il blocco dei popup', chiave: 'blocco_popup' },
   };
   function principaleSpento(sotto, attuali) {
     const m = sotto && PRINCIPALI[sotto];
@@ -508,6 +510,34 @@
       },
     };
   }
+  // #576.2 — i riquadri nascosti nascono dal tasto destro (serve l'elemento); dalla chat si tolgono per sito o tutti.
+  function riquadriNascostiDallaChat() {
+    const percorso = 'security.riquadriNascosti';
+    const R = () => global.SN_RIQUADRI_NASCOSTI || (typeof require === 'function' ? require('./riquadriNascosti.js') : null);
+    return {
+      keys: ['riquadri_nascosti', 'riquadri nascosti', 'nascondi questo riquadro', 'elementi nascosti', 'annunci nascosti',
+        'riquadri nascosti sui siti'],
+      scrive: [percorso],
+      aiuto: '"togli <siti>" | "svuota" (i riquadri nascosti col tasto destro, «Nascondi questo riquadro»; si tolgono per sito)',
+      costo: 1,
+      risk: 'Cambia i riquadri che hai nascosto sulle pagine: uno tolto ricompare alla prossima apertura del sito.',
+      build(v, attuali) {
+        if (!attuali || typeof attuali !== 'object') return null;
+        const o = opElenco(v, null);
+        if (!o || o.rifiuto) return o;
+        if (o.op !== 'togli' && o.voci.length) {
+          return { rifiuto: 'un riquadro si nasconde dal tasto destro sulla pagina, con «Nascondi questo riquadro»: dalla chat si tolgono (togli <sito>) o si svuotano' };
+        }
+        const prima = Array.isArray(dentro(attuali, percorso)) ? dentro(attuali, percorso) : [];
+        const dopo = o.op === 'togli' ? R().senzaSiti(prima, o.voci) : [];
+        const lista = o.voci.map(sitoLeggibile).join(', ');
+        if (o.op === 'togli' && dopo.length === prima.length) return { rifiuto: `nessun riquadro nascosto su ${lista}` };
+        const label = o.op === 'togli' ? `Riquadri nascosti → togli quelli di ${lista}` : 'Riquadri nascosti → svuota l\'elenco';
+        return { partial: nidifica(percorso, dopo), label };
+      },
+    };
+  }
+
   // #843 — spegnere Filo su un sito si disfa con una parola e non spegne protezioni (lì tacciono menu, correttore e
   // azioni sulla pagina): costo 1 nei due versi. Un sito alla volta: a costo 1 l'elenco intero non si riscrive.
   function sitiFiloSpento() {
@@ -2586,6 +2616,29 @@
       risk: 'Cambia l’elenco dei siti che Filo non apre. Un sito tolto si riapre da ogni strada; uno aggiunto non si apre '
         + 'più finché non scegli «Apri comunque».',
     }),
+    elenco({
+      keys: ['pubblicita_consentita', 'pubblicità consentita', 'siti dove la pubblicità passa', 'eccezioni della pubblicità',
+        'eccezioni pubblicità', 'consenti la pubblicità', 'pubblicità su questo sito'],
+      percorso: 'security.adblock.eccezioni',
+      allentaSe: 'aggiungi',
+      sotto: 'pubblicita',
+      nome: 'Siti dove la pubblicità passa',
+      aiuto: 'siti dove il blocco di pubblicità e tracker non vale; gli altri restano bloccati',
+      risk: 'Cambia i siti dove Filo lascia passare pubblicità e tracker. Su un sito aggiunto annunci e script che seguono '
+        + 'cosa fai si caricano; uno tolto torna bloccato.',
+    }),
+    elenco({
+      keys: ['finestre_consentite', 'finestre consentite', 'popup consentiti', 'siti che possono aprire finestre',
+        'consenti i popup', 'consenti popup', 'popup su questo sito'],
+      percorso: 'security.popupConsentiti',
+      allentaSe: 'aggiungi',
+      sotto: 'popup',
+      nome: 'Siti che possono aprire finestre',
+      aiuto: 'siti dove il blocco dei popup non vale, anche per le loro pubblicità; sugli altri resta',
+      risk: 'Cambia i siti che possono aprire finestre da soli, comprese le loro pubblicità. Uno tolto torna a mostrare '
+        + 'l’avviso del popup bloccato.',
+    }),
+    riquadriNascostiDallaChat(),
     categorieBloccate(),
     interruttore({
       keys: ['categorie_pagine', 'riconosci le pagine delle categorie', 'riconoscimento delle pagine', 'pagine sconosciute',

@@ -510,6 +510,12 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
     }
   } catch (_) {}
   try { require('./adblock').configureFromSettings(merged); } catch (_) {}
+  // Le eccezioni per sito (#1813) valgono subito anche nelle pagine già aperte.
+  try {
+    const cambiate = require('./eccezioniSiti').configureFromSettings(merged);
+    if (cambiate.pubblicita) require('./adblock').avvisaLePagine();
+    if (cambiate.riquadri) for (const w of BrowserWindow.getAllWindows()) w._filoTabs?.riapplicaRiquadriNascosti?.();
+  } catch (_) {}
   try {
     if (require('./adSkip').configureFromSettings(merged)) broadcastToTabs({ type: MSG.AD_SKIP_CONFIG_UPDATE });
   } catch (_) {}

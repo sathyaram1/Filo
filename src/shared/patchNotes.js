@@ -13,6 +13,8 @@
       features: [
         { testo: 'Puoi bloccare intere categorie di siti scrivendole a parole, come «scommesse» o «siti porno», in Sicurezza o chiedendolo a Filo. Si fermano anche i popup che nessun elenco conosce, e «Apri comunque» apre la pagina quando ti serve.', segnalazione: [984, 985] },
         { testo: 'Anche in incognito e nelle schede aperte da un altro paese Filo chiede ai siti di non tracciarti e blocca tracker e pubblicità. Con la privacy massima l\'incognito tiene separati i cookie di ogni sito, scegli quanto aspetta Filo prima di dimenticare un sito che chiudi (in Preferenze o chiedendolo a Filo), e «Dimentica questo sito adesso», nel tasto destro sulla scheda, lo dimentica subito.', segnalazione: [753, 777, 758, 756] },
+        { testo: 'I siti che blocchi restano fuori anche quando un\'altra pagina li incorpora: al loro posto un riquadro con «Mostra». E dal tasto destro sulla scheda puoi bloccare il sito che stai guardando.', segnalazione: [1277, 1276] },
+        { testo: 'Pubblicità e finestre si possono consentire per un sito solo, e un annuncio si nasconde col tasto destro, «Nascondi questo riquadro»: tutte le eccezioni le rivedi e le togli in Sicurezza, o chiedendolo a Filo.', segnalazione: [1276, 576] },
       ],
       fixes: [
         { testo: 'Con la tua chiave OpenRouter e «usa anche i fornitori esclusi» acceso, i fornitori che servono male restano esclusi, e con «Solo modelli a pesi aperti» i modelli aperti arrivano sempre da fornitori indipendenti.', segnalazione: 962 },

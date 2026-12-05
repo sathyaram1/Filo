@@ -248,6 +248,9 @@ function osservaRichieste(fn, esito) {
 // sulla lista dei siti bloccati si ferma qui e la scheda finisce su una pagina d'errore.
 let permessoFn = null;
 function permettiRichieste(fn) { permessoFn = typeof fn === 'function' ? fn : null; }
+// Chi decide se il riquadro di una pagina va fermato (riquadriBloccati.js): lo dice e mette il segnaposto.
+let riquadroFermatoFn = null;
+function fermaRiquadri(fn) { riquadroFermatoFn = typeof fn === 'function' ? fn : null; }
 
 // Registra (se manca) l'unico listener onBeforeRequest della sessione. Tracker e
 // ad-blocking restano spenti finché applyTrackerBlocking non accende i filtri.
@@ -279,9 +282,15 @@ function ensureRequestHook(ses) {
     const pagina = details.resourceType === 'mainFrame';
     // La finestra di servizio segue i redirect fino in fondo, anche attraverso un host-tracker; le risorse no.
     const segue = pagina && Sessioni.eDiServizio(ses);
-    if ((s.enabled && !segue && isTrackerUrl(details.url)) || (!pagina && ad && ad.shouldBlock && ad.shouldBlock(details.url))) {
+    const annuncio = !pagina && ad && ad.shouldBlock && ad.shouldBlock(details.url) && !ad.paginaInEccezione(details);
+    if ((s.enabled && !segue && isTrackerUrl(details.url)) || annuncio) {
       callback({ cancel: true });
       if (ad) ad.chiudiInPagina(details);
+      return;
+    }
+    // Un sito della lista dei bloccati non entra nemmeno dentro un riquadro di un'altra pagina (#1277.1).
+    if (details.resourceType === 'subFrame' && riquadroFermatoFn && riquadroFermatoFn(details)) {
+      callback({ cancel: true });
       return;
     }
     if (ad && ad.ricordaRichiesta) ad.ricordaRichiesta(details);
@@ -895,6 +904,7 @@ module.exports = {
   chiudiHost,
   osservaRichieste,
   permettiRichieste,
+  fermaRiquadri,
   ensureSiteSession,
   sessioneDelleSchede,
   copiaCookie,
