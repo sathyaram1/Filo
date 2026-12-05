@@ -429,6 +429,14 @@
         accento: giustaPerIlBrowser,
         minuscolo: () => minuscoloQui(state, inizio),
       });
+      if (c && aEventoFinito) {
+        const cc = nelCampo(c);
+        setTimeout(() => {
+          if (state.attivo && !suppressAutocorrect && state.filoScrive == null
+            && getEditableText(el).slice(cc.start, cc.end) === cc.originale) correggiDaSe(state, cc);
+        }, 0);
+        return;
+      }
       if (c && correggiDaSe(state, nelCampo(c))) return;
     }
     if (chiusa && erroriAttivi() && !A().dentroCodice(testo, fine)) contaRiscritta(state, nelCampo(chiusa), campo);
