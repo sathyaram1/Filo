@@ -282,19 +282,25 @@ async function immagineDellaPagina(pdf, n = 1) {
 async function primaPaginaScansionata(pdf) {
   try {
     const grande = await immagineDellaPagina(pdf, 1);
-    if (!grande) return '';
-    const { width, height, channels } = grande;
-    const sorgente = grande.data;
+    return grande ? dataUrlDaPixel(grande, LATO_PAGINA) : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+// Pixel grezzi { width, height, channels: 1|3|4, data } → JPEG in data URL ('' se non si fa).
+function dataUrlDaPixel({ width, height, channels, data }, lato) {
+  try {
     const bgra = Buffer.alloc(width * height * 4);
     for (let i = 0, j = 0; i < width * height; i++, j += 4) {
       const k = i * channels;
-      const r = sorgente[k];
-      const g = channels >= 3 ? sorgente[k + 1] : r;
-      const b = channels >= 3 ? sorgente[k + 2] : r;
+      const r = data[k];
+      const g = channels >= 3 ? data[k + 1] : r;
+      const b = channels >= 3 ? data[k + 2] : r;
       bgra[j] = b; bgra[j + 1] = g; bgra[j + 2] = r; bgra[j + 3] = 255;
     }
     const img = electron().nativeImage.createFromBitmap(bgra, { width, height });
-    return img.isEmpty() ? '' : dataUrlJpeg(img, LATO_PAGINA);
+    return img.isEmpty() ? '' : dataUrlJpeg(img, lato);
   } catch (_) {
     return '';
   }
