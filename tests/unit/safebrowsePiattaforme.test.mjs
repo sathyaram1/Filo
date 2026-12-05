@@ -283,9 +283,12 @@ test('le pagine GitHub dei marchi sono del marchio, il sosia accanto no (#732)',
   ]) assert.notEqual(livello(url), 'safe', url);
 });
 
-test('ogni indirizzo ufficiale di un marchio è un sito intero, o il confronto esatto non lo trova mai', () => {
+// Un indirizzo che non è un sito intero (amazon.com.be sotto com.be) si trova per host (#1304): vale anche lui.
+test('ogni indirizzo ufficiale di un marchio si apre senza l’avviso di nessun marchio', () => {
   const { BRANDS } = require('../../src/main/services/safebrowse/brands.js');
-  for (const b of BRANDS) for (const d of b.domains) assert.equal(dominio(d), d, b.display + ': ' + d);
+  for (const b of BRANDS) for (const d of b.domains) assert.equal(evaluate('https://' + d + '/').imp, undefined, b.display + ': ' + d);
+  assert.notEqual(livello('https://paypal.com.be/'), 'safe');
+  assert.notEqual(livello('https://amazon-login.com.be/'), 'safe');
 });
 
 test('un marchio che è anche una parola conta solo da solo o in una forma tipica; uno distintivo anche attaccato (#732)', () => {
