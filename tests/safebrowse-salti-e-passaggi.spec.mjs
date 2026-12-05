@@ -78,6 +78,7 @@ test('una pagina in lista raggiunta senza ricaricare: l\'avviso compare subito, 
     await openTab(`http://${SPA}:${s.porta}/`);
     await finite(app);
     expect((await scheda(app)).level).toBe('safe');
+    const giudiziPrima = (await app.evaluate(() => globalThis.__giudizi)).length;
     const t0 = Date.now();
     await nellaScheda(app, 'history.pushState({}, "", "/conto/verifica"); true');
     await expect.poll(async () => (await scheda(app)).level, { timeout: 5000 }).toBe('pericoloso');
