@@ -64,14 +64,19 @@ function estraiTestoVisibile(doc, limite, inOrdine = false) {
 
 function codice(limite = TETTO) {
   const n = Math.max(1, Math.min(TETTO, Math.floor(Number(limite) || TETTO)));
-  return `(function(){try{var f=${estraiTestoVisibile.toString()};return {titolo:String(document.title||''),testo:f(document,${n})};}catch(e){return {titolo:'',testo:''};}})()`;
+  return `(function(){try{var f=${estraiTestoVisibile.toString()};var t=f(document,${n});var i=f(document,${n},true);return {titolo:String(document.title||''),testo:t,inizio:i};}catch(e){return {titolo:'',testo:'',inizio:''};}})()`;
 }
 
-// `{ titolo, testo }`, o null se la pagina non risponde. Chi chiama controlla che sia ancora la stessa pagina.
-function leggi(wc, limite = TETTO) {
+// `{ titolo, testo, inizio }`, o null se la pagina non risponde. Chi chiama controlla che sia ancora la stessa pagina.
+// `subito`: la pagina com'è adesso. webContents.executeJavaScript aspetta la fine del caricamento, che per una scheda
+// che si chiude non arriva più (#1812): il riquadro principale no.
+function leggi(wc, limite = TETTO, { subito = false } = {}) {
   try {
-    return Promise.resolve(wc.executeJavaScript(codice(limite), false))
-      .then((r) => (r && typeof r.testo === 'string' ? { titolo: String(r.titolo || ''), testo: r.testo } : null), () => null);
+    const dove = subito && wc.mainFrame ? wc.mainFrame : wc;
+    return Promise.resolve(dove.executeJavaScript(codice(limite), false))
+      .then((r) => (r && typeof r.testo === 'string'
+        ? { titolo: String(r.titolo || ''), testo: r.testo, inizio: typeof r.inizio === 'string' ? r.inizio : r.testo }
+        : null), () => null);
   } catch (_) {
     return Promise.resolve(null);
   }
