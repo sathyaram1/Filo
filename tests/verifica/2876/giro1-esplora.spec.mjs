@@ -104,7 +104,8 @@ test('esplora: l\'utente scrive «smetti» nella conversazione della scheda osse
   console.log('[verifica] smetti dalla conversazione:', JSON.stringify(r).slice(0, 1500));
   const dopo = await app.evaluate((_e, id) => globalThis.SN_FILO_CHATS.get(id), s.chat);
   console.log('[verifica] esiti nella conversazione:', JSON.stringify(dopo.messages.map((m) => [m.role, m.text, m.esiti])).slice(0, 2500));
-  console.log('[verifica] chiamate:', (await chiamateAlModello(app)).length);
+  const ch = await chiamateAlModello(app);
+  console.log('[verifica] ultima chiamata, coda:', JSON.stringify(ch[ch.length - 1].slice(-2)).slice(0, 1500));
   await expect.poll(async () => (await stato(app)).length, { timeout: 10_000 }).toBe(0);
   await ripristina(app);
 });
