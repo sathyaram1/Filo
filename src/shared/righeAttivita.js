@@ -813,7 +813,19 @@
       const c = pulito(a.comando ?? a.command ?? a.cmd);
       return aPezzi('⌨', ['Comando eseguito', ...(c ? [' · ', suo(c.length > 80 ? `${c.slice(0, 79)}…` : c)] : [])]);
     },
+    LEZIONE_IMPARATA: (a) => rigaLezioneImparata(a),
   };
+  // #592.5 — una lezione che Filo si è scritto da solo dopo il turno (D101): la riga col testo intero, nel suo riquadro
+  // perché lo ha scritto un modello. La × che la toglie la disegna la home.
+  function lezioneImparata(a) {
+    const r = a && a._output && a._output.imparato;
+    return isType(a, 'LEZIONE_IMPARATA') && a._executed !== false && !!r && typeof r.text === 'string' && !!r.text.trim();
+  }
+  function rigaLezioneImparata(a) {
+    if (!lezioneImparata(a)) return null;
+    const o = a._output;
+    return aPezzi('🧠', [o.tolta === 'si' ? 'Non lo ricordo più: ' : 'Ho imparato: ', suo(o.imparato.text)]);
+  }
   function rigaArchivio(a) {
     const r = rigaAttivita(a);
     if (r) return r;
