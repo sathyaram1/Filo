@@ -224,8 +224,9 @@ async function apriFile(p) {
   }
 }
 
-function mostra(wc, chiave) {
-  const p = percorsoDi(wc, chiave);
+async function mostra(wc, chiave) {
+  const p = await fileDellaChiave(wc, chiave);
+  if (p === null) return diRete;
   if (!p) return nonCe;
   try {
     if (esiste(p)) { require('electron').shell.showItemInFolder(p); return { ok: true }; }
