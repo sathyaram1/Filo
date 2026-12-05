@@ -296,7 +296,6 @@ class PropostaEmail {
     }
     // Compare quando la sua pagina ha disegnato lo stato di adesso e ne ha dato la misura.
     if (!this.pronta || this.misurato !== this.giro) return;
-    const prima = this.bounds;
     vista.setBounds(b);
     this.bounds = b;
     this._inCima();
@@ -305,9 +304,13 @@ class PropostaEmail {
       this.mostrata = true;
       c.armataDa = Date.now();
       this._contaMostrata(c);
-    } else if (prima && (Math.abs(prima.x - b.x) > 4 || Math.abs(prima.y - b.y) > 4)) {
+    } else if (spostata) {
       c.armataDa = Date.now();
     }
+  }
+
+  _armata() {
+    return !!this.c && this.mostrata && Date.now() - this.c.armataDa >= ARMA_MS;
   }
 
   _nascondi() {
