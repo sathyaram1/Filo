@@ -423,7 +423,7 @@ async function rinomina(percorso, nome, { esatto = false, daSola, chat, conversa
   if (!r.invariato) {
     const parametri = { file: path.basename(String(r.da || percorso || '')), nome: String(r.ok ? r.nome : (nome || '')) };
     const esito = r.ok ? { eseguita: true, fatto: `«${parametri.file}» ora si chiama «${r.nome}»` } : { eseguita: false, errore: r.frase || r.errore || 'non riuscito' };
-    try { require('./accaduti').azioneDalPunto('RINOMINA_FILE', parametri, esito, { daSola, url }); } catch (_) {}
+    try { require('./accaduti').azioneDalPunto('RINOMINA_FILE', parametri, esito, { daSola, url, chat, conversazione }); } catch (_) {}
   }
   return r;
 }
