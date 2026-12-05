@@ -836,8 +836,10 @@ async function preparaRinomina(action, sender, avanzamento = null) {
   }
   candidati = [...new Set(candidati)];
   if (!candidati.length) {
+    // Restano fuori anche i file che un nome l'hanno già: l'offerta di rinominarli comunque vale anche con loro in elenco.
+    const conNome = saltati.some((s) => s.perche === GIA_UN_NOME);
     const errore = !elenco.length && !cartella ? 'indica i file o una cartella'
-      : (!saltati.length && !elenco.length && !vero(action.tutti ?? action.all)
+      : (!elenco.length && !vero(action.tutti ?? action.all) && (conNome || !saltati.length)
         ? 'nella cartella non c\'è un PDF, un\'immagine o un documento col nome che non dice niente: se vuoi rinominare anche gli altri, chiedilo' : '');
     return { proposte: [], saltati, oltre: 0, errore };
   }
