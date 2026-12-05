@@ -183,5 +183,5 @@ test('limite di spesa del mese finito: un avviso solo, con la strada per cambiar
   await page.reload();
   await expect(page.locator('#sec-safebrowse-llm-fermo')).toBeVisible();
   await page.locator('#sec-safebrowse-sub').scrollIntoViewIfNeeded();
-  await page.locator('#sec-safebrowse-sub').screenshot({ path: new URL('./.shots/sicurezza-giudizio-fermo.png', import.meta.url).pathname });
+  await page.locator('#sec-safebrowse-sub').screenshot({ path: fileURLToPath(new URL('./.shots/sicurezza-giudizio-fermo.png', import.meta.url)) });
 });
