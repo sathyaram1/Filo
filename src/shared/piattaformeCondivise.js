@@ -39,10 +39,10 @@
     { host: /^f\d+\.backblazeb2\.com$/, path: /^\/file\/[^/]+\/./, owner: /^\/file\/[^/]+/, platform: 'Backblaze B2', intero: true },
     { host: /^s3\.[a-z0-9-]+\.backblazeb2\.com$/, path: /^\/[^/]+\/./, owner: /^\/[^/]+/, platform: 'Backblaze B2', intero: true },
     // Qui ogni nome sotto è un server di file di tutti (release-assets.githubusercontent.com dà le release di ogni utente).
-    { host: /(^|\.)githubusercontent\.com$/, platform: 'GitHub', intero: true },
-    { host: /(^|\.)googleusercontent\.com$/, platform: 'Google', intero: true },
-    { host: /(^|\.)dropboxusercontent\.com$/, platform: 'Dropbox', intero: true },
-    { host: /^(github-production-release-asset-2e65be|bbuseruploads)\.s3\.amazonaws\.com$/, platform: 'Amazon S3', intero: true },
+    { host: /(^|\.)githubusercontent\.com$/, path: FILE, platform: 'GitHub', intero: true },
+    { host: /(^|\.)googleusercontent\.com$/, path: FILE, platform: 'Google', intero: true },
+    { host: /(^|\.)dropboxusercontent\.com$/, path: FILE, platform: 'Dropbox', intero: true },
+    { host: /^(github-production-release-asset-2e65be|bbuseruploads)\.s3\.amazonaws\.com$/, path: FILE, platform: 'Amazon S3', intero: true },
   ];
 
   const normaleHost = (h) => String(h || '').toLowerCase().replace(/\.+$/, '');
