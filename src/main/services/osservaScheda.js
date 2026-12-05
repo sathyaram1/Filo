@@ -223,7 +223,7 @@ async function turno(st, testo, arrivo) {
   const fine = Date.now();
   st.misure.push({ arrivo, inizio, fine, azioni: r && Array.isArray(r.actions) ? r.actions.map((a) => a && a.type) : [] });
   if (st.misure.length > 50) st.misure.shift();
-  if (errore) await riga(st, `Non sono riuscito a dare seguito a questo messaggio: ${errore}`);
+  if (errore) await riga(st, 'Non sono riuscito a dare seguito a questo messaggio. Continuo a osservare: il prossimo che arriva lo provo di nuovo.');
   else if (r && !String(r.text || '').trim() && !(Array.isArray(r.actions) && r.actions.length)) await riga(st, 'Non ho fatto niente: il modello non ha risposto.');
   // Due audio insieme no: le schede aperte dalle richieste di prima si mettono in pausa quando un turno ne apre una.
   const nuoveIds = tm.tabs.map((x) => x.id).filter((id) => !primaIds.has(id));
