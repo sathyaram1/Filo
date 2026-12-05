@@ -57,7 +57,7 @@
     editor: 'una voce apre quel documento, la carta l\'Editor',
     mazzi: 'una voce apre quel mazzo, la carta l\'app',
     suggerimenti: 'un clic fa il suggerimento',
-    rapide: 'le pastiglie accendono e spengono',
+    rapide: 'le pastiglie accendono e spengono {pastiglie}, la carta apre le Preferenze',
     cerca: 'fa della colonna la ricerca',
     perDopo: 'apre la sua pagina',
     scaricamenti: 'apre la sua pagina',
