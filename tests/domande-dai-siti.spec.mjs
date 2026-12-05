@@ -4,6 +4,8 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { statoDi } from './helpers/riquadri.mjs';
 
 const MEMORIA = 'Anna, vive a MILANO-5891, lavora in ospedale';
 const SALVATA = 'CONTO-CORRENTE-5891';
