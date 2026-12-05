@@ -418,7 +418,7 @@ function analyze(url, ctx = {}, onUpdate) {
   if (isHomeNetwork(norm)) return first;
 
   const tasks = [];
-  const need = assembleCached(norm, url);
+  const need = assembleCached(norm, url, ctx);
   const key = pageKey(norm, url);
   // Il nome del sito esce verso i registri solo con lo stesso indizio che chiama il giudice (#894).
   const worthDeepening = deepWorth(first);
