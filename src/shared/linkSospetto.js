@@ -63,19 +63,21 @@
     return /^(typosquatting|omografo|nome_altrui):/.test(codice);
   }
 
-  // #725.3 — aprire un link esegue qualcosa da sé solo se è un comando. Uscire e disiscriversi bastano a sé; cancellare,
-  // confermare o reimpostare vogliono anche su chi (un codice, un numero). Una parola cercata (?q=delete) o il nome di
-  // una pagina di manuale (/man/1/reset) non comandano niente. Il percorso resta com'è: «/wiki/Delete» è un titolo.
+  // #725.3 — aprire un link esegue qualcosa da sé solo se è un comando: scritto come tale (?do=confirm), o un'uscita o
+  // una disiscrizione, che bastano a sé. Cancellare, confermare o reimpostare nel percorso vogliono anche su chi (un
+  // codice, un numero). Una parola cercata (?q=delete) o il nome di una pagina di manuale (/man/1/reset) non comandano
+  // niente. Il percorso resta com'è: «/wiki/Delete» è un titolo.
   const AZIONI_DA_SOLE = /^(unsubscribe|optout|opt-out|logout|log-out|signout|sign-out)$/;
   const AZIONI_SU_QUALCOSA = /^(delete|remove|confirm|verify|reset|cancel)$/;
   const COMANDI = /^(action|act|do|op|operation|cmd|command|mode|task|a|azione)$/i;
   const RICERCHE = /^(q|query|search|s|k|keyword|keywords|term|terms|text|wd|word|p|cerca|ricerca|search_query)$/i;
   function eseguibile(u) {
     const parametri = [...u.searchParams];
+    const comandi = parametri.filter(([k]) => COMANDI.test(k)).map(([, v]) => v.toLowerCase());
+    if (comandi.some((p) => AZIONI_DA_SOLE.test(p) || AZIONI_SU_QUALCOSA.test(p))) return true;
     const parole = [
       ...u.pathname.split('/').filter(Boolean),
       ...parametri.filter(([k]) => !RICERCHE.test(k)).map(([k]) => k.toLowerCase()),
-      ...parametri.filter(([k]) => COMANDI.test(k)).map(([, v]) => v.toLowerCase()),
     ];
     if (parole.some((p) => AZIONI_DA_SOLE.test(p))) return true;
     const bersaglio = parametri.some(([k, v]) => !COMANDI.test(k) && !RICERCHE.test(k) && v.length >= 4);
