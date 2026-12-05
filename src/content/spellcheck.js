@@ -440,26 +440,31 @@
     const d = testoDaControllare(el);
     let p = d.verso(pos);
     if (!aCapo) return { testo: d.testo, pos: p, aCampo: d.aCampo };
-    // Il cursore alla fine di un paragrafo e quello all'inizio del dopo stanno nello stesso punto del campo.
-    if (cursoreAInizioRiga(el)) return null;
-    while (p > 0 && d.testo[p - 1] === '\n') p--;
+    // Il cursore alla fine di un paragrafo e quello all'inizio del dopo stanno nello stesso punto del campo: a inizio riga
+    // non c'è niente da chiudere.
+    if (d.testo[p - 1] === '\n') {
+      if (!dopoUnTesto(el)) return null;
+      while (p > 0 && d.testo[p - 1] === '\n') p--;
+    }
     return { testo: `${d.testo.slice(0, p)}\n${d.testo.slice(p)}`, pos: p + 1, aCampo: (q) => d.aCampo(q > p ? q - 1 : q) };
   }
-  function cursoreAInizioRiga(el) {
+  // Il cursore sta subito dopo un testo (non dopo un <br> o all'inizio di un blocco). U+FEFF è il segnaposto di una riga
+  // vuota (Slate).
+  function dopoUnTesto(el) {
     try {
       const sel = (el.ownerDocument.defaultView || window).getSelection();
-      if (!sel || !sel.rangeCount) return true;
+      if (!sel || !sel.rangeCount) return false;
       const r = sel.getRangeAt(0);
-      let b = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
-      while (b && b !== el && /^inline/.test(getComputedStyle(b).display)) b = b.parentElement;
-      if (!b || !el.contains(b)) b = el;
-      const prima = el.ownerDocument.createRange();
-      prima.setStart(b, 0);
-      prima.setEnd(r.startContainer, r.startOffset);
-      let ultimo = '';
-      for (const x of prima.cloneContents().querySelectorAll ? [prima.toString()] : []) ultimo = x;
-      return !ultimo || /\n$/.test(ultimo);
-    } catch (_) { return true; }
+      let n = r.startContainer;
+      let prima = '';
+      if (n.nodeType === 3) prima = n.nodeValue.slice(0, r.startOffset);
+      else if (r.startOffset > 0) {
+        n = n.childNodes[r.startOffset - 1];
+        while (n && n.lastChild) n = n.lastChild;
+        prima = n && n.nodeType === 3 ? n.nodeValue : '';
+      }
+      return /[^﻿]/.test(prima);
+    } catch (_) { return false; }
   }
 
   function correggiDaSe(state, c) {
