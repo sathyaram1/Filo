@@ -41,7 +41,7 @@
   const INVISIBILI = /[​-‏‪-‮⁠-⁯﻿­]/g;
   const CONTROLLO = /[\u0000-\u001f\u007f-\u009f]/g;
   const RISERVATI_WIN = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
-  const ESTENSIONI_NOTE = /\.(pdf|png|jpe?g|webp|gif|docx?|odt|pptx?|odp|xlsx?|ods|txt|md|markdown|csv|tsv|log|json|xml|srt|vtt|tex)$/i;
+  const ESTENSIONI_NOTE = /\.(pdf|png|jpe?g|webp|gif|heic|heif|tiff?|mp4|mov|m4v|3gp|webm|mkv|avi|docx?|odt|pptx?|odp|xlsx?|ods|txt|md|markdown|csv|tsv|log|json|xml|srt|vtt|tex)$/i;
   const NESSUN_NOME = /^nessun\s+nome\b/i;
 
   function nomeVisibile(nome) {
