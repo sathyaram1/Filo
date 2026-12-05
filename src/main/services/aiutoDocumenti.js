@@ -154,10 +154,12 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
     try { dove = await deps.doveSta(x.percorso); } catch (_) {}
     risultati.push({ ...x, dove });
   }
+  const primo = s.prossimo;
+  s.prossimo += risultati.length;
   const candidati = risultati.map((x, i) => {
     const chiave = crypto.randomBytes(16).toString('base64url');
     s.chiavi.set(chiave, x.percorso);
-    return { n: i + 1, nome: x.nome, dove: x.dove, tipo: x.tipo, data: x.data, pagine: x.pagine || 0, scansione: !!x.scansione, chiave };
+    return { n: primo + i, nome: x.nome, dove: x.dove, tipo: x.tipo, data: x.data, pagine: x.pagine || 0, scansione: !!x.scansione, chiave };
   });
   for (const k of s.chiavi.keys()) {
     if (s.chiavi.size <= CHIAVI_MAX) break;
@@ -165,7 +167,7 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
   }
   s.dati = {
     cercato: q,
-    risultati: risultati.map(({ percorso, cartella: _c, ...resto }) => resto),
+    risultati: risultati.map(({ percorso, cartella: _c, ...resto }, i) => ({ ...resto, n: primo + i })),
     indice: indicePerLaPagina(r && r.indice),
     fermata: !!(r && r.fermata),
     cartellaMancante: (r && r.cartellaMancante) || '',
