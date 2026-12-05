@@ -4,7 +4,7 @@
 'use strict';
 
 const path = require('node:path');
-const { SORGENTE: SEMBRA_NATIVA } = require('./sembraNativa.js');
+const { SORGENTE: SEMBRA_NATIVA, firmato } = require('./sembraNativa.js');
 
 // Cosa è testo da tradurre lo dice constants.js, con le regole che usa la traduzione (sottoalberi che non apre,
 // etichette, testo segnato da non tradurre): qui dentro arriva il loro sorgente, non una copia (#1290.2).
