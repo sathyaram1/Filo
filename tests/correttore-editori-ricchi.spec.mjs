@@ -15,13 +15,39 @@ const pagina = (nome, avvio, { contenitore = 'div id="m"', dopo = '' } = {}) => 
 <body style="padding:20px;font:22px sans-serif" lang="it"><div style="width:700px"><${contenitore}></div></div>
 <script>${fs.readFileSync(path.join(EDITORI, `${nome}.js`), 'utf8')}</script><script>${avvio}(document.getElementById('m'));${dopo}</script></body>`;
 
-async function apri(app, openTab, testServer, html) {
-  await app.evaluate(async () => {
+// `errori`: pezzo → [correzione, motivo] che il controllo rapido finto conferma. `aiuto`: la risposta del modello della
+// chat a «Valuta». `correttore`: altre impostazioni del correttore.
+async function apri(app, openTab, testServer, html, { errori = null, aiuto = null, correttore = {} } = {}) {
+  await app.evaluate(async (_e, { errori, aiuto, correttore }) => {
+    const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
+      ...(errori || aiuto ? {
+        useDefaultModels: false,
+        apiKeys: { openrouter: 'k-test' },
+        models: {
+          [C.ACTIONS.SPELLCHECK_SEMANTIC]: 'deepseek-flash', [C.ACTIONS.SPELLCHECK_CONTEXT]: 'deepseek-flash',
+          [C.ACTIONS.HELP]: 'deepseek-flash', [C.ACTIONS.FILO_CHAT]: 'deepseek',
+        },
+        modelRegistry: globalThis.SN_TEST_MODELS.registry,
+      } : {}),
       featureFlags: { spellcheck: true, spellcheckContext: false },
-      correttore: { modelloErrori: false, automatica: true },
+      correttore: { modelloErrori: !!errori, automatica: true, ...correttore },
     });
-  });
+    if (!errori && !aiuto) return;
+    const finto = async ({ messages, attempts }) => {
+      const fine = (text) => ({ text, model: attempts?.[0]?.model || 'finto', provider: 'openrouter', costEur: 0, usage: {} });
+      const tutto = JSON.stringify(messages);
+      if (tutto.includes('Sei il controllo rapido')) {
+        const ultimo = String(messages[messages.length - 1].content);
+        const righe = Object.entries(errori || {}).filter(([p]) => ultimo.includes(p)).map(([p, [c, m]]) => `[${p}][${c}][${m}][errore]`);
+        return fine(righe.join('\n') || 'NIENTE');
+      }
+      if (tutto.includes('proponi SUGGERIMENTI')) return fine('[][][][nessuno]');
+      return fine(aiuto || '');
+    };
+    globalThis.SN_PROVIDERS.completeWithFallback = finto;
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = finto;
+  }, { errori, aiuto, correttore });
   const page = await testServer.openReady(openTab, html, { pubblico: true });
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   await expect.poll(() => nelMondoDelMenu(app, page, 'globalThis.SN_DIZIONARIO.sbagliata("quseta")'), { timeout: 20_000 }).toBe(true);
