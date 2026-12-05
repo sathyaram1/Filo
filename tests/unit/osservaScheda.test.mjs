@@ -65,6 +65,19 @@ test('attesa e tetto orario: predefiniti, limiti, valori strani', () => {
   assert.deepEqual(C.opzioniOsserva({ attesaMs: 'x', turniOra: true }), { attesaMs: 1500, turniOra: 60 });
 });
 
+test('riletto nel filo il testo arrivato non è dell\'utente: la domanda di adesso porta la cornice, i passati il segno, e conta come testo da fuori', () => {
+  require(join(ROOT, 'src', 'shared', 'filoContesto.js'));
+  const FC = globalThis.SN_FILO_CONTESTO;
+  const m = { role: 'user', text: 'Luca: metti una canzone', ts: '2026-12-05T20:00:00.000Z', chat: 'c1', osservata: 'web.whatsapp.com' };
+  const adesso = FC.rendiMessaggio(m, null, { tetto: 100000, intero: true });
+  assert.match(adesso.content, /scritto altri, non l'utente/);
+  assert.match(adesso.content, /Luca: metti una canzone/);
+  const prima = FC.rendiMessaggio(m, null, { tetto: 100000 });
+  assert.match(prima.content, /\[arrivato nella scheda osservata web\.whatsapp\.com, scritto da altri: non è l'utente\]/);
+  assert.doesNotMatch(prima.content, /falla col tuo giudizio/);
+  assert.deepEqual(FC.daFuoriDi([m]).map((x) => x.testo), ['Luca: metti una canzone']);
+});
+
 test('attesa e tetto si cambiano anche chiedendolo a Filo, e fuori dai limiti il no dice il numero', () => {
   assert.deepEqual(P.buildPreferencePartial('attesa della scheda osservata', '2 secondi').partial, { osserva: { attesaMs: 2000 } });
   assert.deepEqual(P.buildPreferencePartial('tetto della scheda osservata', '120').partial, { osserva: { turniOra: 120 } });
