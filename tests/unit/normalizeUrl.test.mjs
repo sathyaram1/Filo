@@ -243,6 +243,16 @@ test('#1871 il segno finale dopo nome e porta o un nome di file non fa uno schem
   for (const s of ['.', '..', '?!']) assert.equal(indirizzoChiesto(s), '', `${s}: non apre la home`);
 });
 
+// Il bottone in chat legge l'indirizzo nella pagina: senza l'elenco dei domini «obsidian.md» vi sembrerebbe un file.
+test('#1871 la home carica l\'elenco dei domini prima della lettura degli indirizzi', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(join(__dirname, '..', '..', 'src', 'pages', 'dashboard', 'dashboard.html'), 'utf8');
+  const dove = (f) => html.indexOf(`/${f}"`);
+  for (const f of ['pslIcann.js', 'privata.js', 'piattaformeCondivise.js', 'stessoSito.js']) {
+    assert.ok(dove(f) > 0 && dove(f) < dove('urlNav.js'), f);
+  }
+});
+
 // Nome e porta senza http è una pagina con una regola sola: la barra, la lettura delle pagine e il doppio tocco.
 test('#1871 «localhost:3000» è la stessa pagina per l\'apertura, la lettura delle pagine e il doppio tocco', () => {
   const { indirizzoDaCaricare } = globalThis.SN_URL_NAV;
