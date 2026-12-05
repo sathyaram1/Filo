@@ -1501,6 +1501,31 @@
         'durata riquadro zoom', 'badge zoom'],
       build(v) { return msRiquadroZoom(v); },
     },
+    // #2876 — i freni della scheda osservata.
+    {
+      scrive: ['osserva.attesaMs'],
+      costo: 1,
+      aiuto: 'millisecondi 300-10000 (quanto silenzio aspetta la scheda osservata dopo l\'ultimo messaggio prima di leggerla: i messaggi ravvicinati fanno un turno solo)',
+      keys: ['attesa_osserva', 'attesa della scheda osservata', 'attesa scheda osservata', 'attesa osservazione', 'messaggi ravvicinati'],
+      build(v) {
+        return msSecondiDentro(v, global.SN_CONST.OSSERVA_LIMITI.attesaMs,
+          (n) => ({ partial: { osserva: { attesaMs: n } }, label: `Attesa della scheda osservata → ${cifre(n)} ms` }));
+      },
+    },
+    {
+      scrive: ['osserva.turniOra'],
+      costo: 1,
+      aiuto: 'numero 1-600 (quanti turni in un\'ora la scheda osservata può far partire prima di spegnersi con un avviso)',
+      keys: ['turni_ora_osserva', 'tetto della scheda osservata', 'turni all\'ora della scheda osservata', 'tetto osservazione', 'turni osservazione'],
+      build(v) {
+        const [min, max] = global.SN_CONST.OSSERVA_LIMITI.turniOra;
+        const m = String(v == null ? '' : v).replace(/\./g, '').match(/\d+/);
+        const n = m ? Number(m[0]) : NaN;
+        if (!Number.isFinite(n)) return { rifiuto: 'serve un numero di turni, per esempio 60' };
+        if (n < min || n > max) return { rifiuto: `i turni in un'ora vanno da ${min} a ${max}, e ${cifre(n)} è fuori` };
+        return { partial: { osserva: { turniOra: n } }, label: `Turni in un'ora della scheda osservata → ${cifre(n)}` };
+      },
+    },
     // #2372 — la home: le lettere del doppio tocco, la loro soglia e la pausa della ricerca nella colonna.
     {
       scrive: ['doppioTocco.lettere'],
