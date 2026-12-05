@@ -61,7 +61,7 @@ module.exports = function register(on, ctx) {
   on(MSG.FILE_RIMETTI_NOMI, soloFilo(async (msg) => {
     const coppie = (Array.isArray(msg.coppie) ? msg.coppie : [])
       .filter((c) => c && typeof c.attuale === 'string' && path.isAbsolute(c.attuale) && typeof c.prima === 'string');
-    const esiti = await NomiFile.rimetti(coppie);
+    const esiti = await NomiFile.rimetti(coppie, dallaRisposta(msg));
     return { ok: esiti.length > 0 && esiti.every((e) => e.ok), esiti };
   }));
   on(MSG.DOWNLOAD_RIMETTI_NOME, soloFilo(async (msg, sender) => {
