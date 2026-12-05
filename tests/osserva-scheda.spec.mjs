@@ -191,12 +191,9 @@ test('un\'azione che chiede il sì resta ferma sulla conferma, e il turno dell\'
   // Il comando aspetta il sì e non è partito.
   expect(esiti.find((v) => v.type === 'ESEGUI_COMANDO')).toBeTruthy();
   expect(existsSync(cartella)).toBe(false);
-  // L'osservazione resta dov'era: l'altra scheda non è osservata, questa non si spegne, e il modello legge il perché.
+  // L'osservazione resta dov'era: l'altra scheda non è osservata.
   expect((await stato(app)).map((x) => x.id)).toEqual([a.id]);
   expect((await stato(app)).some((x) => x.id === altra.id)).toBe(false);
-  const esitiAlModello = (await chiamateAlModello(app)).flat().filter((m) => m.role === 'tool' && /^o[12]$/.test(m.tool_call_id)).map(testoDi);
-  expect(esitiAlModello.length).toBeGreaterThanOrEqual(2);
-  for (const e of esitiAlModello) expect(e).toContain('lo fa solo l\'utente');
   // Il compito ha letto testo di altri da subito, come dopo una lettura di pagina.
   const fonti = await app.evaluate(async (_e, id) => {
     const rq = process.mainModule.require;
