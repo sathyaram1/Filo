@@ -3813,9 +3813,10 @@
       }
     }
     // Una correzione scelta dall'utente, di una parola sola, insegna (#1447); quelle che Filo fa da sé no.
-    if (expected !== null && !opts.automatica && safeReplacement && !/\s/.test(expected.trim())
-      && getEditableText(el).slice(range.start, range.start + safeReplacement.length) === safeReplacement) {
-      accettata(expected, safeReplacement);
+    if (expected !== null && !opts.automatica && safeReplacement && !/\s/.test(expected.trim())) {
+      const messa = () => getEditableText(el).slice(range.start, range.start + safeReplacement.length) === safeReplacement;
+      if (messa()) accettata(expected, safeReplacement);
+      else if (modello) dopoIlModello(el, () => { if (!messa()) return false; accettata(expected, safeReplacement); return true; });
     }
     // Il segno corretto cade col testo che cambia (anche se l'input non è arrivato). Una correzione scelta dal menu è un
     // gesto: i controlli rileggono il pezzo. L'autocorrezione (`preserve`) arriva battendo, e lì li programma il tasto.
