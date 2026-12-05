@@ -157,7 +157,7 @@ test('in chat, un\'esportazione fatta da pulsanti della pagina: Filo li preme e 
     const page = await home(app);
     const t0 = Date.now();
     await chiedi(page, 'scaricami l\'esportazione txt del mazzo che ho aperto');
-    await expect.poll(async () => (await voci(shell)).filter((v) => v.filename === 'Atraxa.txt' && v.state === 'completed').length, { timeout: 45000 }).toBe(1);
+    await expect.poll(async () => (await voci(shell)).filter((v) => v.filename === 'Atraxa.txt' && v.state === 'completed').length, { timeout: 45000 }).toBe(1).catch(async (e) => { console.log('DEBUG', JSON.stringify((await app.evaluate(() => globalThis.__chatFinta_calls || [])).at(-1).filter((m) => m.role === 'tool').map((m) => m.content)), JSON.stringify((await voci(shell)).map((v) => v.filename + ':' + v.state))); throw e; });
     console.log(`[misura] dalla richiesta al file scaricato coi pulsanti: ${Date.now() - t0} ms`);
     const rec = (await voci(shell)).find((v) => v.filename === 'Atraxa.txt');
     expect(readFileSync(rec.savePath, 'utf8')).toBe(MAZZO);
