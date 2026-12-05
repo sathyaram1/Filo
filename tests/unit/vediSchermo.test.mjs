@@ -268,7 +268,7 @@ test('il modello che legge la foto descrive anche la disposizione, e lo strument
   const T = globalThis.SN_ACTION_TOOLS;
   const computer = T.definitions().find((d) => d.function.name === 'computer');
   assert.match(computer.function.description, /guarda[^\n]*disposizione e aspetto/);
-  assert.match(computer.function.description, /guarda[^\n]*«Filo»: la pagina che l'utente ha davanti/);
+  assert.match(computer.function.description, /guarda[^\n]*«Filo»: quella davanti all'utente/);
 });
 
 test('il modello non si approva da sé: finestra e approvazione le scrive il main', async () => {
