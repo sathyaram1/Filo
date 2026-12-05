@@ -552,7 +552,7 @@
   function mappa() {
     const numeri = { 2: 'due', 3: 'tre', 4: 'quattro', 20: 'venti' };
     const quanti = (n) => numeri[n] || String(n);
-    const pastiglie = [...PASTIGLIE.map((p) => p.etichetta), ...Object.values(INTERRUTTORI)].map((s) => s.toLowerCase()).join(', ');
+    const pastiglie = [...PASTIGLIE.map((p) => p.etichetta.toLowerCase()), ...Object.values(INTERRUTTORI)].join(', ');
     const clic = (id) => CLIC[id].replace('{pastiglie}', pastiglie);
     const tasto = (t) => `${t.titolo}${t.id === SEGNALAZIONI.id ? ` (o ${SEGNALAZIONI.titolo})` : ''} ${clic(t.id)}`;
     return [
