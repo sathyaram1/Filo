@@ -1,4 +1,4 @@
-// Verifica #1824 giro 1: il tasto destro sulla domanda, un collegamento a Zoom in un riquadro di un altro sito,
+// Verifica #1824, porte del giro 1 ri-provate e chiuse nel giro 2: il tasto destro sulla domanda, un collegamento a Zoom in un riquadro di un altro sito,
 // la chat che toglie la scelta su un'app.
 
 import { test, expect } from '../../fixtures/electron.mjs';
