@@ -135,7 +135,7 @@
     if (!text.trim()) return null;
 
     const tokens = [];
-    for (const t of Chunk.tokenize(text)) {
+    for (const t of Chunk().tokenize(text)) {
       const sp = spans.find((x) => t.start >= x.globalStart && t.start < x.globalStart + x.len);
       if (!sp) continue;
       const range = document.createRange();
