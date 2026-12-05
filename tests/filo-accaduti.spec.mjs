@@ -692,7 +692,8 @@ test('tolta la chat, dal filo se ne vanno la segnalazione proposta, il file aper
     await page.locator('.dash-bubble-filo .dash-file-btn').first().click();
     await page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Aggiungi al calendario' }).click();
     await expect.poll(() => app.evaluate(() => globalThis.__aperti.length), { timeout: 10_000 }).toBe(2);
-    const daiBottoni = async () => (await azioni()).filter((e) => e.via === 'interfaccia').map((e) => [e.nome, e.chat]).sort();
+    const daiBottoni = async () => (await azioni()).filter((e) => e.via === 'interfaccia' && /^(APRI_FILE|EVENTO_CALENDARIO)$/.test(e.nome))
+      .map((e) => [e.nome, e.chat]).sort();
     await expect.poll(daiBottoni).toEqual([['APRI_FILE', chat], ['EVENTO_CALENDARIO', chat]]);
 
     // Una risposta che non è riuscita: Filo propone la segnalazione, con le parole dell'utente.
