@@ -905,9 +905,10 @@ function chiudi(mappa, scope, segnali) {
   if (!mappa.has(scope)) mappa.set(scope, new Set([SOLO_SITO]));
   for (const s of (Array.isArray(segnali) && segnali.length ? segnali : [TUTTI])) mappa.get(scope).add(s);
 }
+// Chi chiude senza un avviso davanti (TUTTI) non ha visto nessun file: un file travestito si copre solo col suo nome.
 function giaChiuso(mappa, scope, verdict) {
   const chiusi = mappa.get(scope);
-  return !!chiusi && (chiusi.has(TUTTI) || segnaliDi(verdict).every((s) => chiusi.has(s)));
+  return !!chiusi && segnaliDi(verdict).every((s) => chiusi.has(s) || (chiusi.has(TUTTI) && !eSegnaleDiFile(s)));
 }
 
 function hostDi(u) {
