@@ -382,7 +382,9 @@ module.exports = function register(on, ctx) {
     const id = await FiloMem.hideLine(via, { fonti });
     // L'Annulla sotto «Mi ricorderò» della chat (#1467) dice da dove viene; di serie è il quaderno.
     if (id) contatori()?.memoriaCorretta(msg.da === 'chat' ? 'chat' : 'quaderno', 'togli', com);
-    return { ok: true, tolta: !!id, id: id || null };
+    // Non trovata perché l'utente l'aveva già tolta altrove: la riga in chat non deve dire che è ancora nel profilo.
+    const giaTolta = !id && lezione ? await FiloMem.lezioneGiaTolta(msg.lezione) : false;
+    return { ok: true, tolta: !!id, id: id || null, ...(giaTolta ? { giaTolta: true } : {}) };
   });
 
   // ── Il quaderno delle memorie (#872) ─────────────────────────────────────
