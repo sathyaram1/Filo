@@ -41,7 +41,7 @@ const {
 } = require('./chiamateModello');
 const {
   archiviaDomanda, appendToChatArchive, citazioneDelMessaggio, affidaChat, archiviaAperturaAccoglienza,
-  archiviaCongedoAccoglienza, closeAndTriageChat,
+  archiviaCongedoAccoglienza, closeAndTriageChat, annunciaLezioniImparate,
 } = require('./archivioChat');
 const { saveOnboarding, contaScelteIntervista, finishOnboarding } = require('./intervista');
 
