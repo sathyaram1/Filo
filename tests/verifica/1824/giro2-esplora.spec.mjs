@@ -1,4 +1,5 @@
-// Verifica #1824 giro 2: esplorazione.
+// Verifica #1824 giro 2: un collegamento a Zoom che apre Filo stesso (barra degli indirizzi, scheda nuova) e quello
+// cliccato nel riquadro di un altro sito.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 
@@ -18,38 +19,29 @@ test.beforeEach(async ({ app, shell }) => {
   });
 });
 
-test('notifiche: Solo questa volta e la pagina le legge concesse', async ({ shell, openTab, testServer }) => {
-  test.setTimeout(60_000);
-  const barra = shell.locator('#permesso-bar');
-  const page = await openTab(testServer.html(`<title>Chat</title><style>body{margin:0}</style>
-    <button id="b" style="position:fixed;left:0;top:0;width:300px;height:60px">Attiva</button>
-    <script>window.__e=[];document.getElementById('b').onclick=()=>Notification.requestPermission().then((x)=>window.__e.push(x+'/'+Notification.permission));</script>`));
-  await page.mouse.click(40, 30);
-  await expect(barra).toBeVisible({ timeout: 8000 });
-  const una = barra.getByRole('button', { name: 'Solo questa volta', exact: true });
-  await expect(una).toBeEnabled();
-  await una.click();
-  await expect.poll(() => page.evaluate(() => window.__e), { timeout: 8000 }).toHaveLength(1);
-  const e = await page.evaluate(() => window.__e);
-  const q = await page.evaluate(async () => (await navigator.permissions.query({ name: 'notifications' })).state);
-  console.log('NOTIFICHE', JSON.stringify(e), q);
-  expect(e).toEqual(['granted/granted']);
-  expect(q).toBe('granted');
-});
+// Zoom si apre o Filo chiede di aprirlo: in nessun caso il solo «bloccato per sicurezza».
+async function zoomHaLaSuaStrada(app, shell) {
+  await expect.poll(async () => (await shell.locator('#permesso-bar').isVisible()) || (await esterni(app)).length > 0,
+    { timeout: 6000 }).toBe(true);
+  expect(await nelModello(shell, 'bloccato per sicurezza')).toBe(0);
+}
 
-test('barra degli indirizzi: zoommtg', async ({ app, shell, openTab, testServer }) => {
+test('r1 un indirizzo di Zoom scritto nella barra degli indirizzi non resta fermato col solo avviso', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
-  const page = await openTab(testServer.html(LINK));
+  await openTab(testServer.html(LINK));
   const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
   await shell.evaluate(async ({ i, u }) => { await window.filoShell.tabs.navigate(i, u); }, { i: id, u: ZOOM });
-  await page.waitForTimeout(2000);
-  const vis = await shell.locator('#permesso-bar').isVisible();
-  const bloccato = await nelModello(shell, 'bloccato per sicurezza');
-  console.log('BARRA', vis, 'BLOCCATO', bloccato, 'ESTERNI', JSON.stringify(await esterni(app)));
-  expect(vis || (await esterni(app)).length > 0).toBe(true);
+  await zoomHaLaSuaStrada(app, shell);
 });
 
-test('riquadro: chi nomina la domanda', async ({ app, shell, openTab, testServer }) => {
+test('r1 un indirizzo di Zoom che Filo apre in una scheda nuova (chat, home, trascinamento) non resta fermato col solo avviso', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await openTab(testServer.html(LINK));
+  await app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u), ZOOM);
+  await zoomHaLaSuaStrada(app, shell);
+});
+
+test('r2 il «Partecipa» nel riquadro di un altro sito chiede col nome di quel sito, e il sì non va al sito che lo ospita', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const barra = shell.locator('#permesso-bar');
   const dentro = testServer.html(LINK, { pubblico: true });
@@ -59,14 +51,12 @@ test('riquadro: chi nomina la domanda', async ({ app, shell, openTab, testServer
   await page.waitForTimeout(500);
   await page.mouse.click(40, 30);
   await expect(barra).toBeVisible({ timeout: 8000 });
-  const chi = await barra.locator('.permesso-chi').textContent();
-  console.log('CHI', chi);
+  await expect(barra.locator('.permesso-chi')).toContainText('sito-pubblico.test');
   await barra.getByRole('button', { name: 'Apri sempre', exact: true }).click();
   await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM]);
   const righe = await app.evaluate(() => {
     const rq = process.mainModule.require;
     return rq(rq('node:path').join(process.cwd(), 'src/main/services/permessiPagine.js')).righeRicordate();
   });
-  console.log('RIGHE', JSON.stringify(righe));
-  expect(chi).toContain('sito-pubblico.test');
+  expect(righe.some((r) => r.startsWith('127.0.0.1')), 'il sì non è del sito che ospita il riquadro').toBe(false);
 });
