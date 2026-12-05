@@ -1,4 +1,4 @@
-// #1822 giro 1, rilievo 2 — un sito che parla col main dal mondo del preload (isolamento rotto), senza nessun gesto
+// #1822 giro 1, rilievo 3 — un sito che parla col main dal mondo del preload (isolamento rotto), senza nessun gesto
 // dell'utente, fa riscattare a Filo un invito scelto da lui e gli fa aprire Crediti: la voce del menu che lo manda
 // esiste solo dopo un clic, ma il main non lo guarda. Il link d'invito che naviga invece vuole il gesto.
 
