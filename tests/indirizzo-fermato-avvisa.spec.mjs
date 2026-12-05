@@ -426,9 +426,7 @@ test('l\'assistente di pagina dice quale indirizzo è stato fermato', async ({ a
   await nelMondoDiFilo(app, web, () => { globalThis.SN_SIDEBAR.open(); return 1; });
   const strato = await paginaDelloStrato(app, web);
   await strato.waitForSelector('.sn-sidebar-input textarea');
-  for (const u of ['javascript:alert(1)', '\\\\nas\\condivisa\\listino.xlsx', 'data:text/html,ciao']) {
-    console.log('RUN', u, JSON.stringify(await nelloStrato(app, web, (x) => chrome.runtime.sendMessage({ type: 'filo_run_action', action: { type: 'NAVIGA', url: x } }), u)));
-  }
-  await nelloStrato(app, web, () => globalThis.__filoSidebarTest.runFiloAction({ type: 'NAVIGA', url: 'javascript:alert(1)' }));
-  await expect(strato.locator('.sn-sidebar-log').last()).toContainText('indirizzo «javascript:» bloccato per sicurezza', { timeout: 8000 });
+  await nelloStrato(app, web, () => globalThis.__filoSidebarTest.runFiloAction({ type: 'NAVIGA', url: '\\\\nas\\condivisa\\listino.xlsx' }));
+  await expect(strato.locator('.sn-sidebar-log').last())
+    .toContainText('non riuscita, percorso di rete bloccato per sicurezza: //nas/condivisa/listino.xlsx', { timeout: 8000 });
 });
