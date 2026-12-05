@@ -2158,7 +2158,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       dove.textContent = c.dove;
       btn.appendChild(dove);
     }
-    btn.title = 'Apri, o trascinalo nella pagina';
+    // Il nome lungo nel bottone finisce coi puntini: al passaggio si legge intero (#947.5).
+    btn.title = `${c.nome || 'Documento'} · Apri, o trascinalo nella pagina`;
     btn.addEventListener('click', (e) => {
       if (!gestoVero(e)) return;
       azioneFile(btn, MSG.AIUTO_APRI_FILE, c, 'Il file non si è aperto');
