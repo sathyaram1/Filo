@@ -64,7 +64,29 @@
     return `${nome(parte) || String(parte || '')}: ${esito(parte, !!(scelta && scelta.si === true))}`;
   }
 
-  const api = Object.freeze({ PARTI, nome, esito, etichetta, base, dettaglio });
+  // A cosa serve il permesso: la riga del tasto destro sulla domanda (#586.1).
+  const SERVE = Object.freeze({
+    schermo: 'Il sito vede quello che scegli di mostrare, di solito per presentare in una chiamata.',
+    video: 'La fotocamera serve per videochiamate, foto e documenti da inquadrare.',
+    audio: 'Il microfono serve per chiamate, messaggi vocali e dettatura.',
+    posizione: 'La posizione serve per mappe, consegne e quello che c\'è vicino a te.',
+    notifiche: 'Con le notifiche il sito ti avvisa anche quando la sua scheda non è davanti.',
+    appunti: 'Il sito legge quello che hai copiato, per incollarlo da sé.',
+    schermi: 'Il sito sa quanti schermi hai, per aprire finestre su ognuno (presentazioni).',
+    presenza: 'Il sito sa quando usi il computer, per esempio per segnarti assente in una chat.',
+    strumenti: 'Il sito comanda tastiere e strumenti musicali collegati, per suonare o registrare.',
+    rete: 'Il sito parla con stampanti, telecamere e altri apparecchi della tua rete di casa.',
+    file: 'Il sito potrà creare, cambiare e cancellare file qui dentro, senza chiedere ogni volta.',
+    scaricamenti: 'Il sito scarica più file uno dopo l\'altro senza aspettare un tuo clic.',
+    app: 'Il collegamento apre un programma fuori da Filo, per esempio per entrare in una riunione.',
+  });
+  function aCosaServe(parte) {
+    const b = base(parte);
+    if (b === 'app' && dettaglio(parte)) return `Il collegamento apre ${dettaglio(parte)}, un programma fuori da Filo.`;
+    return SERVE[b] || '';
+  }
+
+  const api = Object.freeze({ PARTI, nome, esito, etichetta, base, dettaglio, aCosaServe });
   global.SN_NOMI_PERMESSI = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
