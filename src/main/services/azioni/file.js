@@ -18,10 +18,15 @@ async function azioneLeggiFile(action) {
   } catch (e) {
     console.warn('[Filo] lettura file editor fallita', e?.message || e);
   }
+  // Il tetto è quello della chat dell'Editor, e oltre si legge a pezzi con `da` (#1475.1).
+  const pezzo = globalThis.SN_EDITOR_SUMMARY.pezzoAlModello((r && r.text) || '', action.da);
   return {
     executed: !!(r && r.ok),
     kept: true,
-    output: { fileRead: String(fileId == null ? '' : fileId), found: !!(r && r.ok), title: (r && r.title) || '', text: (r && r.text) || '' },
+    output: {
+      fileRead: String(fileId == null ? '' : fileId), found: !!(r && r.ok), title: (r && r.title) || '', text: pezzo.testo,
+      da: pezzo.da, fino: pezzo.fino, totale: pezzo.totale,
+    },
   };
 }
 
