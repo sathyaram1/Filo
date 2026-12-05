@@ -80,7 +80,39 @@ function scegli(voci, richiesta) {
 }
 
 function perElenco(voci) {
-  return voci.map((v) => ({ nome: v.nome, tipo: v.tipo, filo: !!v.filo, ...(v.davanti ? { davanti: true } : {}) }));
+  return voci.map((v) => ({
+    nome: v.nome, tipo: v.tipo, filo: !!v.filo, ...(v.davanti ? { davanti: true } : {}), ...(v.attiva ? { attiva: true } : {}),
+    ...(v.dietro ? { dietro: true } : {}),
+  }));
+}
+
+// Una voce per scheda (#2363): anche quelle dietro si guardano. `finestra` e `pagina` dicono di chi è, per «questa pagina».
+const voceDiFilo = (f) => ({
+  id: f.id, tipo: 'finestra', filo: true, nome: f.nome, url: f.url, ...(f.attiva ? { attiva: true } : {}), ...(f.dietro ? { dietro: true } : {}),
+  ...(f.finestra != null ? { finestra: f.finestra } : {}), ...(f.pagina != null ? { pagina: f.pagina } : {}),
+});
+
+// «Filo», «questa pagina»: la pagina di Filo da cui l'utente scrive, o quella davanti nella sua finestra; «la home»: la
+// home, anche dietro. Il titolo della scheda il modello non lo sa, e con più schede il nome generico sarebbe ambiguo.
+// `da`: la pagina e la finestra della richiesta, che il main conosce (#2363); senza, decide il fuoco.
+const NOMI_DI_FILO = new Set(['filo', 'pagina', 'la pagina', 'questa pagina', 'scheda', 'questa scheda',
+  'pagina di filo', 'finestra di filo', 'la finestra di filo', 'la pagina di filo', 'questa pagina di filo']);
+const NOMI_HOME = new Set(['home', 'la home', 'la home di filo', 'pagina iniziale', 'la pagina iniziale', 'nuova scheda']);
+const unica = (l) => (l.length === 1 ? l[0] : null);
+function scegliFilo(voci, richiesta, da = {}) {
+  const q = normalizza(richiesta);
+  if (!NOMI_DI_FILO.has(q) && !NOMI_HOME.has(q)) return null;
+  const filo = voci.filter((v) => v.filo);
+  const daPagina = (l) => (da.pagina != null ? unica(l.filter((v) => v.pagina === da.pagina)) : null);
+  const daFinestra = (l) => (da.finestra != null ? unica(l.filter((v) => v.finestra === da.finestra)) : null);
+  const davanti = filo.filter((v) => !v.dietro);
+  if (NOMI_HOME.has(q)) {
+    const home = filo.filter((v) => /^filo:\/\/newtab/i.test(String(v.url || '')));
+    const voce = daPagina(home) || daFinestra(home.filter((v) => !v.dietro)) || daFinestra(home) || unica(home);
+    if (voce) return { voce };
+  }
+  const voce = daPagina(filo) || daFinestra(davanti) || unica(davanti) || unica(davanti.filter((v) => v.attiva));
+  return voce ? { voce } : null;
 }
 
 // Un'immagine tutta nera è quello che macOS dà senza permesso: non va al modello come se fosse la finestra.
@@ -211,27 +243,49 @@ function sistemaVero() {
         immagine: lato > 0 ? s.thumbnail : null,
       }));
     },
-    // Le finestre di Filo si fotografano dalla loro scheda in vista: niente permessi del sistema, su ogni piattaforma.
-    // `vista`: dove la scheda si disegna sul desktop, se la finestra si vede.
-    finestreFilo: () => finestre().filter((w) => w._filoTabs).map((w) => {
+    // Le pagine di Filo si fotografano dalla loro scheda: niente permessi del sistema, su ogni piattaforma. Una voce per
+    // scheda, anche dietro (#2363), con la davanti prima. `vista`: dove la scheda davanti si disegna sul desktop.
+    finestreFilo: () => finestre().filter((w) => w._filoTabs).flatMap((w) => {
       const tm = w._filoTabs;
-      const tab = (tm.tabs || []).find((t) => t.id === tm.activeId);
+      const tabs = tm.tabs || [];
+      const fronte = tabs.find((t) => t.id === tm.activeId);
       let vista = null;
       try {
-        if (tab && tab.view && w.isVisible() && !w.isMinimized()) {
+        if (fronte && fronte.view && w.isVisible() && !w.isMinimized()) {
           const c = w.getContentBounds();
-          const b = tab.view.getBounds();
+          const b = fronte.view.getBounds();
           if (b.width > 0 && b.height > 0) vista = { left: c.x + b.x, top: c.y + b.y, width: b.width, height: b.height };
         }
       } catch (_) { vista = null; }
-      return {
-        id: `filo:${w.id}`, tipo: 'finestra', filo: true,
-        nome: `Filo: ${String((tab && tab.title) || 'scheda vuota')}`,
-        url: String((tab && tab.url) || ''),
-        wc: tab && tab.view ? tab.view.webContents : null,
-        vista,
-      };
+      let fuoco = false;
+      try { fuoco = w.isFocused(); } catch (_) { fuoco = false; }
+      return [...(fronte ? [fronte] : []), ...tabs.filter((t) => t !== fronte)].filter((t) => t && t.view).map((tab) => {
+        const dietro = tab !== fronte;
+        let pagina = null;
+        try { pagina = tab.view.webContents.id; } catch (_) { pagina = null; }
+        return {
+          id: `filo:${w.id}:${tab.id}`, tipo: 'finestra', filo: true, attiva: fuoco && !dietro, dietro,
+          finestra: w.id, pagina,
+          nome: `Filo: ${String(tab.title || 'scheda vuota')}`,
+          url: String(tab.url || ''),
+          wc: tab.view.webContents,
+          vista: dietro ? null : vista,
+          tm, tab,
+        };
+      });
     }),
+    // Una scheda dietro si disegna, sotto quella davanti e per il tempo dello scatto, come per la sua anteprima.
+    fotografa: async (w, scatta) => {
+      if (!w.dietro || !w.tm || !w.tm.anteprime || typeof w.tm.anteprime.sottoPer !== 'function') return scatta();
+      return w.tm.anteprime.sottoPer(w.tab, async () => {
+        const fine = Date.now() + 2500;
+        for (;;) {
+          const r = await scatta();
+          if (r.ok || r.code !== 'vuota' || Date.now() > fine) return r;
+          await new Promise((ok) => setTimeout(ok, 150));
+        }
+      });
+    },
     // Tutto quello di Filo che lo schermo può mostrare: la scheda in vista di ogni finestra e le finestrelle di accesso.
     // `dentro`: dove la pagina sta nella sua finestra; `vista`: dove sta sul desktop.
     sulloSchermo: () => finestre().filter((w) => w.isVisible() && !w.isMinimized()).map((w) => {
@@ -337,7 +391,11 @@ function crea({ sistema = null } = {}) {
       // cioè «questa finestra».
       esterne = [...finestre.map((f, i) => ({ id: f.id, tipo: 'finestra', filo: false, nome: f.nome, ...(i === 0 ? { davanti: true } : {}) })), ...schermi.map((f) => ({ id: f.id, tipo: 'schermo', filo: false, nome: f.nome }))];
     }
-    return { voci: nomiUnici([...esterne, ...filo.map((f) => ({ id: f.id, tipo: 'finestra', filo: true, nome: f.nome, url: f.url }))]), nota, permesso };
+    return { voci: nomiUnici([...esterne, ...filo.map(voceDiFilo)]), nota, permesso };
+  }
+
+  function elencaFilo() {
+    return { voci: nomiUnici(S().finestreFilo().map(voceDiFilo)), nota: '', permesso: '' };
   }
 
   async function esitoPermessoMac(chiave, stato, voci) {
@@ -354,14 +412,21 @@ function crea({ sistema = null } = {}) {
     };
   }
 
-  // Prima del gate: niente se è spenta; altrimenti la finestra nominata, scelta dal main. `mostrata` è quella del
-  // popup: all'OK vale lei, non ciò che lo stesso nome trova adesso (#592).
-  async function prepara(action, { settings = null, chiave = '', mostrata = null } = {}) {
+  // Prima del gate: la finestra nominata, scelta dal main. `mostrata` è quella del popup: all'OK vale lei, non ciò che lo
+  // stesso nome trova adesso (#592). `da`: pagina e finestra da cui arriva la richiesta, per «questa pagina».
+  // Spenta, si guardano solo le pagine di Filo (#2363): l'impostazione tiene fuori le altre app e lo schermo, che
+  // non si elencano nemmeno, e le pagine delicate, che non partono.
+  async function prepara(action, { settings = null, chiave = '', mostrata = null, da = {} } = {}) {
     delete action._finestra;
     delete action._approvata;
-    if (!acceso(settings)) return { esito: { executed: false, kept: true, output: { spenta: true } } };
+    const tutto = acceso(settings);
     const richiesta = String(action.finestra ?? action.nome ?? '').trim();
-    const { voci, nota, permesso } = await elenca();
+    const elencate = tutto ? await elenca() : elencaFilo();
+    const { nota, permesso } = elencate;
+    // «Quella che l'utente ha davanti», nell'elenco che legge il modello, è la pagina della richiesta, non il fuoco.
+    const sua = scegliFilo(elencate.voci, 'filo', da || {});
+    const voci = sua ? elencate.voci.map((v) => (v.filo ? { ...v, attiva: v === sua.voce } : v)) : elencate.voci;
+    const soloFilo = tutto ? {} : { soloFilo: true };
     let scelta;
     if (mostrata && mostrata.id) {
       const v = voci.find((x) => x.id === String(mostrata.id));
@@ -370,8 +435,12 @@ function crea({ sistema = null } = {}) {
       }
       scelta = { voce: v };
     } else {
-      scelta = scegli(voci, richiesta);
+      scelta = scegliFilo(voci, richiesta, da || {}) || scegli(voci, richiesta);
+      // Lo stesso titolo davanti e in una scheda dietro (una finestra che ripristina le schede): vale quella in vista.
+      const inVista = scelta.ambigue ? scelta.ambigue.filter((v) => !v.dietro) : [];
+      if (inVista.length === 1) scelta = { voce: inVista[0] };
     }
+    if (!tutto && scelta.nessuna) return { esito: { executed: false, kept: true, output: { spenta: true, richiesta, elenco: perElenco(voci) } } };
     // Su un Mac senza permesso anche l'elenco porta al permesso: è il primo passo del modello, e senza la domanda di
     // macOS Filo non compare nemmeno nel pannello.
     if (permesso && (scelta.manca || scelta.nessuna)) return { esito: await esitoPermessoMac(chiave, permesso, voci) };
@@ -381,7 +450,7 @@ function crea({ sistema = null } = {}) {
           executed: true, kept: false,
           output: {
             elenco: perElenco(voci), ...(scelta.ambigue ? { ambigue: perElenco(scelta.ambigue), richiesta } : {}),
-            ...(nota ? { nota } : {}),
+            ...(nota ? { nota } : {}), ...soloFilo,
           },
         },
       };
@@ -393,6 +462,7 @@ function crea({ sistema = null } = {}) {
     const web = !!(v.filo && /^https?:/i.test(String(v.url || '')));
     const delicata = v.filo && web ? await S().delicata(v.url) : '';
     if (delicata) require('./contatoriSicurezza').misura('paginaDelicata', delicata, 'schermo');
+    if (delicata && !tutto) return { esito: { executed: false, kept: true, output: { spenta: true, finestra: v.nome, delicata } } };
     action._finestra = { id: v.id, nome: v.nome, tipo: v.tipo, filo: !!v.filo, web, ...(delicata ? { delicata } : {}) };
     action._approvata = approvata(chiave, v.id);
     return { voce: v };
@@ -402,9 +472,10 @@ function crea({ sistema = null } = {}) {
     const s = S();
     if (f.filo) {
       const w = s.finestreFilo().find((x) => x.id === f.id);
-      if (!w || !w.wc) return { errore: 'la finestra di Filo non è più aperta' };
+      if (!w || !w.wc) return { errore: 'la pagina di Filo non è più aperta' };
       // La scheda passa dalla stessa copertura dell'Aiuto (#810.17); se non si può coprire, al modello non parte.
-      const r = await Foto.fotoPerModello(w.wc);
+      const scatta = () => Foto.fotoPerModello(w.wc);
+      const r = w.dietro && typeof s.fotografa === 'function' ? await s.fotografa(w, scatta) : await scatta();
       if (!r.ok && r.code !== 'vuota') return { errore: `la foto non è partita: ${Foto.perche(r.code)}` };
       return immagineDa(r.ok ? r.img : null);
     }

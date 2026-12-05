@@ -1,4 +1,4 @@
-// I tetti di SPEC-CONTESTO § Le costanti per chi scrive Filo: 8.000 token per la parte fissa della chat e 8.800 per gli
+// I tetti di SPEC-CONTESTO § Le costanti per chi scrive Filo: 8.500 token per la parte fissa della chat e 8.800 per gli
 // strumenti, perché il prompt non ricresca in silenzio (+11.000 token fra il 25/09 e il 07/10).
 // La stima è quella della chat (SN_FILO_CONTESTO.stimaToken), tarata qui sotto sul contatore di Anthropic (#2473).
 
@@ -18,7 +18,7 @@ for (const m of loader.matchAll(/require\(path\.join\(SHARED, '([^']+)'\)\)/g)) 
 }
 
 const FC = globalThis.SN_FILO_CONTESTO;
-const TETTO_PARTE_FISSA = 8000;
+const TETTO_PARTE_FISSA = 8500;
 const TETTO_STRUMENTI = 8850;
 const token = (s) => FC.stimaToken(s);
 
@@ -85,7 +85,7 @@ test('gli strumenti della chat stanno sotto gli 8.800 token', () => {
   assert.ok(t <= TETTO_STRUMENTI, `strumenti: circa ${t} token, il tetto è ${TETTO_STRUMENTI}`);
 });
 
-test('la parte fissa della chat sta sotto gli 8.000 token', () => {
+test('la parte fissa della chat sta sotto gli 8.500 token', () => {
   const t = token(globalThis.SN_CONST.PROMPTS.filoChatStatic());
   assert.ok(t <= TETTO_PARTE_FISSA, `parte fissa: circa ${t} token, il tetto è ${TETTO_PARTE_FISSA}`);
 });

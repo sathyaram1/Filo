@@ -1103,16 +1103,23 @@ function vediSchermoPerModello(action, res) {
   const finestre = (l) => E.imbusta({
     tipo: 'FINESTRE_APERTE',
     testo: (Array.isArray(l) ? l : []).map((v) => `- ${E.neutralizza(v && v.nome, { unaRiga: true })}`
-      + (v && v.filo ? ' (di Filo)' : (v && v.tipo === 'schermo' ? ' (schermo)' : ''))
+      + (v && v.filo ? (v.attiva ? ' (di Filo, quella che l\'utente ha davanti)' : v.dietro ? ' (di Filo, scheda dietro)' : ' (di Filo)') : (v && v.tipo === 'schermo' ? ' (schermo)' : ''))
       + (v && v.davanti ? ' (in primo piano subito dietro Filo: è «questa finestra» dell\'utente)' : '')).join('\n') || '(nessuna)',
     conIntestazione: true,
   });
   const nota = o.nota ? `\n${E.perCanaleSistema(o.nota)}` : '';
   const nome = E.perCanaleSistema(String(o.finestra || (action && action._finestra && action._finestra.nome) || action.finestra || ''));
+  const accendi = 'chiamando impostazioni(imposta) con chiave guarda_schermo e valore true: il sistema gli mostra il popup e gli basta un clic';
+  if (o.spenta && o.delicata) {
+    return `Non ho guardato «${nome}»: è una pagina delicata, e con l'impostazione «Filo può guardare lo schermo» spenta Filo non la fa `
+      + `vedere a un modello. Dillo all'utente in una riga; se vuole che la guardi lo stesso, proponigli di accenderla ${accendi}.`;
+  }
   if (o.spenta) {
-    return 'Non ho guardato niente: l\'impostazione «Filo può guardare lo schermo» è spenta, e da spenta Filo non cattura nessuna finestra. '
-      + 'Proponi all\'utente di accenderla chiamando adesso impostazioni(imposta) con chiave guarda_schermo e valore true: il sistema gli mostra '
-      + 'il popup e gli basta un clic. Non riprovare a guardare finché non è accesa.';
+    const proprie = Array.isArray(o.elenco) && o.elenco.length
+      ? `Da spenta si guardano solo le pagine di Filo:\n${finestre(o.elenco)}\nSe l'utente intendeva una di queste, richiama computer(guarda) col suo nome. `
+      : '';
+    return 'Non ho guardato niente: l\'impostazione «Filo può guardare lo schermo» è spenta, e da spenta Filo non guarda le finestre delle altre '
+      + `app né lo schermo. ${proprie}Se intendeva qualcosa fuori da Filo, proponigli di accenderla ${accendi}, e non riprovare finché non è accesa.`;
   }
   if (res && res.needsConfirm) {
     return `In attesa dell'OK dell'utente per guardare «${nome}»: il popup è davanti a lui. Quando lo dà, la finestra si guarda e la `
@@ -1133,7 +1140,8 @@ function vediSchermoPerModello(action, res) {
       + 'Se una è chiaramente quella che intende l\'utente, richiama computer(guarda) col suo nome esatto; se non si capisce, chiediglielo.';
   }
   if (Array.isArray(o.elenco)) {
-    return `Finestre che si possono guardare adesso:\n${finestre(o.elenco)}${nota}\n`
+    const fuori = o.soloFilo ? '\nLe finestre delle altre app e lo schermo non sono in elenco: si guardano solo con l\'impostazione «Filo può guardare lo schermo» accesa.' : '';
+    return `Finestre che si possono guardare adesso:\n${finestre(o.elenco)}${nota}${fuori}\n`
       + 'Richiama computer(guarda) con in «finestra» il nome esatto di quella che intende l\'utente. Se dalla richiesta non si capisce quale, '
       + 'chiediglielo elencando le candidate.';
   }

@@ -44,6 +44,30 @@
     { id: 'impostazioni', titolo: 'Impostazioni', icona: 'options', comando: 'settings', nomi: ['impostazioni', 'opzioni', 'ingranaggio', 'menu delle impostazioni'] },
     { id: 'profilo', titolo: 'Profilo', icona: 'user', comando: 'account', nomi: ['profilo', 'account', 'accedi', 'avatar'] },
   ];
+  // Le pastiglie della carta Impostazioni rapide: le disegna la home e le nomina la mappa dell'assistente (#2363).
+  const PASTIGLIE = [
+    { id: 'tema', etichetta: 'Tema scuro' }, { id: 'terminale', etichetta: 'Terminale' }, { id: 'anteprima', etichetta: 'Anteprima schede' },
+  ];
+  const INTERRUTTORI = { bluetooth: 'Bluetooth', wifi: 'Wi-Fi', muto: 'Muto' };
+  // Le carte di sinistra per tipo, coi nomi che legge l'assistente.
+  const ACCADE = { timer: 'timer', sveglia: 'sveglie', download: 'scaricamenti', avviso: 'avvisi', cornice: 'avvisi', crediti: 'crediti', lavoro: 'lavori' };
+  // Cosa fa il clic su ogni carta e tasto: la mappa della home dell'assistente si scrive da qui (#2363), e chi cambia un
+  // clic cambia la frase accanto. Sentinella: tests/unit/mappaHome.test.mjs.
+  const CLIC = {
+    editor: 'voce → quel documento, carta → l\'Editor',
+    mazzi: 'voce → quel mazzo, carta → l\'app',
+    suggerimenti: 'clic → fa il suggerimento',
+    rapide: 'pastiglie → accendi e spegni {pastiglie}; carta → le Preferenze',
+    cerca: 'la ricerca nella colonna',
+    perDopo: 'la sua pagina',
+    scaricamenti: 'la sua pagina',
+    cronologia: 'la sua pagina',
+    bacheca: 'la sua pagina',
+    impostazioni: 'il suo menu',
+    profilo: 'il suo menu',
+  };
+  const CLIC_COLLEGAMENTO = 'il sito o il programma';
+  const CLIC_SISTEMA = 'un riquadro coi comandi';
   // Le voci del computer (#873) sono app della griglia (#2781): si spostano come le altre, ma si mostrano e si nascondono
   // con l'impostazione `homeSistema`, che decide anche se il main le legge. A parole valgono solo i nomi esatti.
   // L'elenco è quello di src/shared/sistema.js, che nelle pagine si carica prima di questo file.
@@ -524,7 +548,28 @@
     };
   }
 
+  // Le due colonne della home per la mappa dell'assistente (#2363): fissa per versione, sta nella parte in cache.
+  function mappa() {
+    const numeri = { 2: 'due', 3: 'tre', 4: 'quattro', 20: 'venti' };
+    const quanti = (n) => numeri[n] || String(n);
+    const pastiglie = [...PASTIGLIE.map((p) => p.etichetta.toLowerCase()), ...Object.values(INTERRUTTORI)].join(', ');
+    const clic = (id) => CLIC[id].replace('{pastiglie}', pastiglie);
+    const nome = (t) => `${t.titolo}${t.id === SEGNALAZIONI.id ? ` (o ${SEGNALAZIONI.titolo})` : ''}`;
+    // Chi apre la stessa cosa sta in un gruppo solo, nell'ordine del catalogo.
+    const gruppi = new Map();
+    for (const t of TASTI) gruppi.set(clic(t.id), [...(gruppi.get(clic(t.id)) || []), nome(t)]);
+    gruppi.set(CLIC_COLLEGAMENTO, [...(gruppi.get(CLIC_COLLEGAMENTO) || []), 'i collegamenti']);
+    gruppi.set(CLIC_SISTEMA, [...(gruppi.get(CLIC_SISTEMA) || []), ...SISTEMA.map((s) => s.titolo)]);
+    return [
+      `- a sinistra le carte di quello che accade (${unici(Object.values(ACCADE)).join(', ')}): il clic la apre nel filo, la × la toglie;`,
+      `- a destra, sempre visibile, la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con le altre); il clic apre: `
+        + `${[...gruppi].map(([cosa, chi]) => `${chi.join(', ')} → ${cosa}`).join('; ')}. `
+        + `Sotto, le carte: ${CARTE.map((c) => `${c.titolo} (${clic(c.id)})`).join(', ')};`,
+    ].join('\n');
+  }
+
   global.SN_CARTE_HOME = {
+    PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa,
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
     DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO,
     carta, tasto, voceSistema, collegamento, titoloDi, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica,

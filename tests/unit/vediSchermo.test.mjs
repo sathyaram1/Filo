@@ -112,7 +112,7 @@ test('lo schermo intero, il selettore di Wayland e una pagina delicata in Filo c
   }
 });
 
-test('impostazione spenta: nessuna cattura, e nemmeno l\'elenco delle finestre', async () => {
+test('impostazione spenta: le altre app non si catturano e non si elencano; restano in vista solo le pagine di Filo', async () => {
   const sis = sistemaFinto();
   const S = Schermo.crea({ sistema: sis });
   for (const settings of [{}, { schermo: { guarda: false } }, null]) {
@@ -121,8 +121,154 @@ test('impostazione spenta: nessuna cattura, e nemmeno l\'elenco delle finestre',
     assert.equal(r.esito.output.spenta, true);
     assert.equal(r.esito.executed, false);
     assert.equal(action._finestra, undefined);
+    assert.deepEqual(r.esito.output.elenco.map((v) => v.nome), ['Filo: Ricette']);
+    // Senza nome: l'elenco ha solo Filo, e dice che il resto è fuori.
+    const senza = await S.prepara({ type: 'VEDI_SCHERMO' }, { settings, chiave: 't' });
+    assert.deepEqual(senza.esito.output.elenco.map((v) => v.nome), ['Filo: Ricette']);
+    assert.equal(senza.esito.output.soloFilo, true);
   }
-  assert.deepEqual(sis.conti, { fonti: 0, catture: 0, finestreFilo: 0, pannello: 0, domanda: 0 });
+  assert.equal(sis.conti.fonti, 0, 'i titoli delle finestre delle altre app non si leggono');
+  assert.equal(sis.conti.catture, 0);
+  for (const finestra of ['Entire screen', 'Errore di Word', 'Schermo intero']) {
+    const r = await S.prepara({ type: 'VEDI_SCHERMO', finestra }, { settings: {}, chiave: 't' });
+    assert.equal(r.esito.output.spenta, true, finestra);
+  }
+  assert.equal(sis.conti.fonti, 0);
+});
+
+// #2363 — l'assistente guarda la pagina di Filo che l'utente ha davanti (la home) anche con l'impostazione spenta.
+const homeDiFilo = (extra = {}) => ({
+  id: 'filo:7', tipo: 'finestra', filo: true, nome: 'Filo: Nuova scheda', url: 'filo://newtab/', attiva: true,
+  wc: { capturePage: async () => immagine() }, ...extra,
+});
+
+test('impostazione spenta: «Filo», «la home», «questa pagina» scelgono la pagina di Filo davanti, che parte senza OK', async () => {
+  for (const finestra of ['Filo', 'la home', 'Questa pagina', 'Filo: Nuova scheda', 'nuova scheda']) {
+    const sis = { ...sistemaFinto(), finestreFilo: () => [homeDiFilo()] };
+    const S = Schermo.crea({ sistema: sis });
+    const action = { type: 'VEDI_SCHERMO', finestra };
+    const r = await S.prepara(action, { settings: {}, chiave: 't' });
+    assert.equal(r.esito, undefined, finestra);
+    assert.equal(action._finestra.id, 'filo:7', finestra);
+    assert.equal(action._finestra.filo, true);
+    assert.equal(action._finestra.web, false);
+    ogniCaso((c) => assert.equal(decisione(action, c).risposta, 'si', `${finestra} ${JSON.stringify(c)}`));
+    assert.equal(sis.conti.fonti, 0);
+  }
+});
+
+test('con più finestre di Filo, il nome generico prende quella in primo piano; senza, chiede quale', async () => {
+  const due = (attiva) => [homeDiFilo({ attiva }), homeDiFilo({ id: 'filo:8', nome: 'Filo: Ricette', url: 'https://ricette.example/', attiva: false })];
+  const S = Schermo.crea({ sistema: { ...sistemaFinto(), finestreFilo: () => due(true) } });
+  for (const settings of [{}, ACCESA]) {
+    const action = { type: 'VEDI_SCHERMO', finestra: 'filo' };
+    await S.prepara(action, { settings, chiave: 't' });
+    assert.equal(action._finestra.id, 'filo:7', JSON.stringify(settings));
+  }
+  const S2 = Schermo.crea({ sistema: { ...sistemaFinto(), finestreFilo: () => due(false) } });
+  const r = await S2.prepara({ type: 'VEDI_SCHERMO', finestra: 'filo' }, { settings: {}, chiave: 't' });
+  assert.equal(r.esito.output.ambigue.length, 2);
+});
+
+// #2363 giro 2 — la pagina della richiesta vale più del fuoco: l'utente può essere passato a un'altra app.
+test('senza fuoco, «Filo» e «questa pagina» prendono la pagina o la finestra da cui arriva la richiesta', async () => {
+  const due = () => [
+    homeDiFilo({ attiva: false, finestra: 1, pagina: 11 }),
+    homeDiFilo({ id: 'filo:8', nome: 'Filo: Ricette', url: 'https://ricette.example/', attiva: false, finestra: 2, pagina: 21 }),
+  ];
+  const S = Schermo.crea({ sistema: { ...sistemaFinto(), finestreFilo: due } });
+  for (const [da, atteso] of [[{ finestra: 2, pagina: 99 }, 'filo:8'], [{ finestra: 1, pagina: 11 }, 'filo:7'], [{ pagina: 21 }, 'filo:8']]) {
+    for (const finestra of ['Filo', 'questa pagina']) {
+      const action = { type: 'VEDI_SCHERMO', finestra };
+      const r = await S.prepara(action, { settings: {}, chiave: 't', da });
+      assert.equal(r.esito, undefined, `${finestra} ${JSON.stringify(da)}`);
+      assert.equal(action._finestra.id, atteso, `${finestra} ${JSON.stringify(da)}`);
+    }
+  }
+});
+
+// #2363 giro 2 — una schermata di Filo aperta in una scheda dietro si guarda come quella davanti, e la foto passa
+// dalla scheda disegnata per lo scatto.
+test('una scheda di Filo dietro si elenca, si sceglie per nome o come «la home» e si fotografa, anche a impostazione spenta', async () => {
+  const fotografate = [];
+  const schede = () => [
+    homeDiFilo({ id: 'filo:1:a', nome: 'Filo: Ricette', url: 'https://ricette.example/', attiva: true, finestra: 1, pagina: 5 }),
+    homeDiFilo({ id: 'filo:1:b', attiva: false, dietro: true, finestra: 1, pagina: 6 }),
+  ];
+  const sis = {
+    ...sistemaFinto(),
+    finestreFilo: schede,
+    // Lo scatto vero (coperture comprese) lo prova lo spec; qui conta che la scheda dietro passi di qui.
+    fotografa: async (w) => { fotografate.push(w.id); return { ok: true, img: immagine() }; },
+  };
+  const S = Schermo.crea({ sistema: sis });
+  const elenco = await S.prepara({ type: 'VEDI_SCHERMO' }, { settings: {}, chiave: 't' });
+  assert.deepEqual(elenco.esito.output.elenco.map((v) => [v.nome, !!v.dietro]), [['Filo: Ricette', false], ['Filo: Nuova scheda', true]]);
+  for (const finestra of ['la home', 'Nuova scheda']) {
+    const action = { type: 'VEDI_SCHERMO', finestra };
+    const r = await S.prepara(action, { settings: {}, chiave: 't', da: { finestra: 1, pagina: 5 } });
+    assert.equal(r.esito, undefined, finestra);
+    assert.equal(action._finestra.id, 'filo:1:b', finestra);
+    ogniCaso((c) => assert.equal(decisione(action, c).risposta, 'si', `${finestra} ${JSON.stringify(c)}`));
+  }
+  // «Filo» resta la pagina davanti da cui scrive l'utente.
+  const filo = { type: 'VEDI_SCHERMO', finestra: 'Filo' };
+  await S.prepara(filo, { settings: {}, chiave: 't', da: { finestra: 1, pagina: 5 } });
+  assert.equal(filo._finestra.id, 'filo:1:a');
+  const dietro = { type: 'VEDI_SCHERMO', finestra: 'la home' };
+  await S.prepara(dietro, { settings: {}, chiave: 't', da: { finestra: 1, pagina: 5 } });
+  const g = await S.guarda(dietro, { chiave: 't', leggi: async ({ dataUrl }) => (dataUrl ? 'vista' : '') });
+  assert.equal(g.executed, true);
+  assert.equal(g.output.testo, 'vista');
+  assert.deepEqual(fotografate, ['filo:1:b'], 'la scheda dietro passa dallo scatto con la scheda disegnata');
+});
+
+test('lo stesso titolo davanti in una finestra e dietro in un\'altra: vale quello in vista; due in vista restano da chiedere', async () => {
+  const pagamento = (id, extra) => homeDiFilo({ id, nome: 'Filo: Pagamento', url: 'https://negozio.example/', attiva: false, ...extra });
+  const S = Schermo.crea({ sistema: { ...sistemaFinto(), finestreFilo: () => [pagamento('filo:1:a', { finestra: 1 }), pagamento('filo:2:b', { finestra: 2, dietro: true })] } });
+  const action = { type: 'VEDI_SCHERMO', finestra: 'Pagamento' };
+  await S.prepara(action, { settings: ACCESA, chiave: 't' });
+  assert.equal(action._finestra.id, 'filo:1:a');
+  const S2 = Schermo.crea({ sistema: { ...sistemaFinto(), finestreFilo: () => [pagamento('filo:1:a', { finestra: 1 }), pagamento('filo:2:b', { finestra: 2 })] } });
+  const r = await S2.prepara({ type: 'VEDI_SCHERMO', finestra: 'Pagamento' }, { settings: ACCESA, chiave: 't' });
+  assert.equal(r.esito.output.ambigue.length, 2);
+});
+
+test('impostazione spenta: una pagina delicata in Filo non parte nemmeno con l\'OK; accesa chiede come prima', async () => {
+  const banca = () => [homeDiFilo({ nome: 'Filo: La mia banca', url: 'https://banca.example/' })];
+  let catture = 0;
+  const sis = { ...sistemaFinto(), finestreFilo: () => banca().map((f) => ({ ...f, wc: { capturePage: async () => { catture += 1; return immagine(); } } })) };
+  const S = Schermo.crea({ sistema: sis });
+  const spenta = { type: 'VEDI_SCHERMO', finestra: 'banca' };
+  const r = await S.prepara(spenta, { settings: {}, chiave: 't' });
+  assert.equal(r.esito.output.spenta, true);
+  assert.equal(r.esito.output.delicata, 'banche');
+  assert.equal(spenta._finestra, undefined, 'senza finestra scelta la cattura non ha cosa prendere');
+  const g = await S.guarda(spenta, { chiave: 't', leggi: async () => 'non deve arrivare' });
+  assert.equal(g.executed, false);
+  assert.equal(catture, 0);
+  const accesa = { type: 'VEDI_SCHERMO', finestra: 'banca' };
+  await S.prepara(accesa, { settings: ACCESA, chiave: 't' });
+  assert.equal(accesa._finestra.delicata, 'banche');
+  assert.equal(decisione(accesa).risposta, 'chiede');
+});
+
+test('la riga d\'esito dice perché non ha guardato: fuori da Filo, o pagina delicata', () => {
+  require(join(shared, 'esitoAzione.js'));
+  const motivo = (o) => String(globalThis.SN_ESITO.motivo({ type: 'VEDI_SCHERMO', _output: o }));
+  assert.match(motivo({ spenta: true }), /fuori da Filo/);
+  assert.match(motivo({ spenta: true, finestra: 'Filo: La mia banca', delicata: 'banche' }), /La mia banca.*delicata/);
+});
+
+test('il modello che legge la foto descrive anche la disposizione, e lo strumento lo dice', () => {
+  const P = globalThis.SN_CONST.PROMPTS;
+  const m = P.leggiSchermo({ dataUrl: 'data:image/jpeg;base64,AA', finestra: 'Filo: Nuova scheda', domanda: 'com\'è fatta la home?' });
+  assert.match(m[0].content, /disposizione/);
+  assert.match(m[0].content, /a sinistra, al centro, a destra/);
+  const T = globalThis.SN_ACTION_TOOLS;
+  const computer = T.definitions().find((d) => d.function.name === 'computer');
+  assert.match(computer.function.description, /guarda[^\n]*disposizione e aspetto/);
+  assert.match(computer.function.description, /guarda[^\n]*«Filo»: quella davanti all'utente/);
 });
 
 test('il modello non si approva da sé: finestra e approvazione le scrive il main', async () => {

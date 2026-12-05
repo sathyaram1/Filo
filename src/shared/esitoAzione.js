@@ -176,7 +176,8 @@
     if (o.blocked === 'empty') return 'comando vuoto';
     if (o.event === 'invalid') return o.error ? pulito(o.error) : 'data o ora non valide';
     if (tipo === 'VEDI_SCHERMO') {
-      if (o.spenta) return 'è spento in Preferenze';
+      if (o.spenta && o.delicata) return [{ citazione: pulito(o.finestra) }, ' è una pagina delicata, e guardare lo schermo è spento in Preferenze'];
+      if (o.spenta) return 'fuori da Filo si guarda solo con «Guardare lo schermo» acceso in Preferenze';
       if (o.permesso === 'mac') return 'serve il permesso «Registrazione schermo»';
       if (o.nessuna) return ['nessuna finestra ', { citazione: pulito(o.richiesta) }];
       if (o.errore) return [...(o.finestra ? [{ citazione: pulito(o.finestra) }, ': '] : []), pulito(o.errore)];
