@@ -82,7 +82,7 @@ for (const tema of ['light', 'dark']) {
   });
 }
 
-test('linguetta col titolo lunghissimo, con markup ed emoji: riga tagliata a vista, intera all\'hover, niente markup', async ({ app, shell, testServer }) => {
+test('linguetta col titolo lunghissimo, con markup ed emoji: il menu resta stretto e fermo, niente markup', async ({ app, shell, testServer }) => {
   const titolo = '<b>Grassetto</b> 🍝🍝 ' + 'parola '.repeat(60);
   const id = await apriEAspetta(app, testServer.html(`<title>${titolo.replace(/</g, '&lt;')}</title><p>uno`));
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
