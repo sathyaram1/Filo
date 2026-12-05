@@ -194,8 +194,8 @@ class AvvisiSopraPagina {
     return true;
   }
 
-  // Ogni carta che la cornice mette a schermo, o il cui testo cambia, è un avviso visto: entra nel filo da qui, chiunque
-  // l'abbia mandato (#1561). Una rinnovata con lo stesso testo no.
+  // Ogni carta della pila, nell'angolo, nella colonna della home o fuori come notifica del sistema, o il cui testo
+  // cambia, è un avviso: entra nel filo da qui, chiunque l'abbia mandato (#1561). Una rinnovata con lo stesso testo no.
   _nelFilo(carte) {
     const prima = this.viste || new Map();
     const ora = new Map();
