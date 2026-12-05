@@ -57,7 +57,7 @@ test('la cattura si chiede intorno al campo, dentro la vista; una cattura fallit
   assert.equal(await disegnato(wc, { x: 40, y: 50, width: 200, height: 30 }, { width: 800, height: 600 }), true);
   assert.deepEqual(chieste[0], { x: 40 - MARGINE, y: 50 - MARGINE, width: 200 + 2 * MARGINE, height: 30 + 2 * MARGINE });
   await disegnato(wc, { x: 1, y: 590, width: 200, height: 30 }, { width: 800, height: 600 });
-  assert.deepEqual(chieste[1], { x: 0, y: 590 - MARGINE, width: 201 + MARGINE, height: 10 });
+  assert.deepEqual(chieste[1], { x: 0, y: 590 - MARGINE, width: 201 + MARGINE, height: 10 + MARGINE });
 
   assert.equal(await disegnato({ capturePage: async () => { throw new Error('x'); } }, { x: 0, y: 0, width: 10, height: 10 }, { width: 80, height: 60 }), false);
   assert.equal(await disegnato({ capturePage: async () => ({ isEmpty: () => true }) }, { x: 0, y: 0, width: 10, height: 10 }, { width: 80, height: 60 }), false);
