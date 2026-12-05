@@ -38,8 +38,8 @@ test('la mappa dice la forma vera della griglia e le zone che la home ha', () =>
     assert.match(html, new RegExp(`id="${id}"`), `la home ha #${id}`);
   }
   assert.match(m, /a sinistra le carte/);
-  assert.match(m, /a destra una colonna sempre visibile/);
-  assert.match(m, /in basso al centro il campo/);
+  assert.match(m, /a destra, sempre visibile, la griglia/);
+  assert.match(m, /In basso il campo dove ti scrive/);
 });
 
 test('niente barra degli indirizzi: la mappa lo dice perché la shell la tiene nascosta', () => {
