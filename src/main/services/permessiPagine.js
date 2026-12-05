@@ -905,7 +905,7 @@ function segnaNegati(wc, origine, parti) {
   const s = origine && origineWeb(urlDi(wc)) === origine ? segniPer(wc, origine) : null;
   if (!s) return;
   let cambiato = false;
-  for (const p of parti) if (!s.negati.has(p) && !s.usati.has(p)) { s.negati.add(p); cambiato = true; }
+  for (const p of delSegno(parti)) if (!s.negati.has(p) && !s.usati.has(p)) { s.negati.add(p); cambiato = true; }
   if (cambiato) { try { aggiornaScheda(wc); } catch (_) {} }
 }
 
