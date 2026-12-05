@@ -463,12 +463,22 @@ module.exports = function register(on, ctx) {
     }
   });
 
-  on(MSG.IMAGE_BYTES, async (msg, sender) => {
+  // Per un sito le regole di perUnSitoDopoIlMenu; dalla pagina d'aiuto la domanda arriva da sola, il menu può arrivare
+  // un attimo dopo la domanda: un no senza i diritti del menu si riprova quando il menu c'è (#589.1, #1527).
+  on(MSG.IMAGE_BYTES, async (msg, sender, origin) => {
     const url = String((msg && msg.url) || '').trim();
     if (!/^https?:\/\//i.test(url)) return { ok: false, error: 'URL non scaricabile' };
     const wc = sender && sender.wc;
     if (!wc || wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
-    return byteImmagineRemota({ sender, url, politiche: politicheDi(msg) });
+    const politiche = politicheDi(msg);
+    if (!require('./origine').daUnSito(origin, sender)) return byteImmagineRemota({ sender, url, politiche });
+    const A = require('../appuntiDaiSiti');
+    const dalMenu = () => A.mittenteInVista(sender) && A.menuApertoQui(sender);
+    const scarica = (menu) => byteImmagineRemota({ sender, url, politiche, perUnSito: perUnSitoDopoIlMenu(sender, menu) });
+    if (dalMenu()) return scarica(true);
+    const r = await scarica(false);
+    if (r.ok || r.tooBig || r.notImage) return r;
+    return (await A.menuEntro(sender, A.ATTESA_DEL_MENU_MS)) && dalMenu() ? scarica(true) : r;
   });
   // #1623.1 — un'immagine presa da una pagina e lasciata in una chat: per conto della scheda da cui è partita.
   on(MSG.IMMAGINE_TRASCINATA, async (msg, sender) => {
