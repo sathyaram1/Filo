@@ -201,7 +201,7 @@ async function eseguiAzioneFilo(action, {
   // uscite giudichi l'indirizzo che resterà in elenco.
   const linkDaSalvare = type === 'SALVA_PER_DOPO' ? globalThis.SN_ACTION_LEVELS.indirizzoDi(action) : '';
   if (linkDaSalvare) {
-    action.url = /^[a-z][a-z0-9+.-]*:/i.test(linkDaSalvare) ? linkDaSalvare : (globalThis.SN_URL_NAV?.normalizeUrl?.(linkDaSalvare) || linkDaSalvare);
+    action.url = globalThis.SN_URL_NAV.indirizzoAzione(linkDaSalvare);
     action._titolo = String(action.titolo || '').trim() || action.url;
   }
 
