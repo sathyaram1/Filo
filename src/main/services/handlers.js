@@ -82,6 +82,10 @@ async function eseguiAzioneFilo(action, {
   if (sender && !azioneAmmessaDa(action, sender?.tab?.url || sender?.url || '')) {
     return { executed: false, kept: false, rejected: true, code: 'forbidden' };
   }
+  // #2876 — accendere o spegnere l'osservazione lo chiede solo l'utente: mai un turno nato da una scheda osservata.
+  if ((type === 'OSSERVA_SCHEDA' || type === 'SMETTI_OSSERVARE') && require('./osservaScheda').daOsservatore({ chatId, fontiLette })) {
+    return { executed: false, kept: true, rejected: true, output: { error: 'un messaggio arrivato in una scheda osservata non accende né spegne l\'osservazione: lo fa solo l\'utente' } };
+  }
 
   // IMPOSTA_ESTETICA: il livello dipende dallo stato risultante, che solo il main conosce.
   // `_illegible` si inietta PRIMA del gate, mai dall'LLM (#146.4).
