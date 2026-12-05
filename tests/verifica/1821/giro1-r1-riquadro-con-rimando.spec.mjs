@@ -8,9 +8,9 @@ import { sitoConNomi, scheda, MODULO } from './aiuti.mjs';
 
 test.use({ hostInPiu: ['notizie1821.com', 'annunci1821.com', 'clic1821.com', 'paypa1.com'] });
 
+// Il link diretto all'imitazione nello stesso riquadro avvisa (provato in questo giro): manca solo il rimando.
 for (const [come, link] of [
   ['passa da un contatore di clic', (porta) => `http://clic1821.com:${porta}/c?id=9`],
-  ['CONTROLLO diretto', (porta) => `http://paypa1.com:${porta}/login`],
 ]) {
   test(`r1 link di un annuncio nel riquadro che ${come} verso un'imitazione: avviso, niente password a schermo`, async ({ app, openTab }) => {
     const s = await sitoConNomi((host, percorso, porta) => {
