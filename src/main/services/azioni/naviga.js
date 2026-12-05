@@ -290,6 +290,23 @@ async function schedaDaSalvare(action, { sender, schedeViste, mostrata = null })
   return { errore: `nessuna pagina web da salvare: ${perche === 'interna' ? 'le schermate di Filo non si salvano per dopo' : 'per dopo si salvano solo le pagine web'}` };
 }
 
+// #426 — un file chiesto in chat scende come da un clic sul suo link: dalla scheda dello stesso sito, se c'è (porta i
+// suoi accessi, come il clic dell'utente lì), se no dalla pagina della chat. L'indirizzo l'ha già giudicato handlers.js.
+async function azioneScaricaFile(action, { sender }) {
+  const url = String(action.url || '');
+  if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { avviato: false, errore: 'indirizzo' } };
+  let host = '';
+  try { host = new URL(url).hostname; } catch (_) {}
+  const tm = winOf(sender)?._filoTabs;
+  const delSito = tm && host ? tm.tabs.find((t) => {
+    try { return !t.isInternal && t.view && new URL(t.url || '').hostname === host; } catch (_) { return false; }
+  }) : null;
+  const wc = [delSito && delSito.view && delSito.view.webContents, sender && sender.wc].find((w) => w && !w.isDestroyed());
+  if (!wc) return { executed: false, kept: true, output: { avviato: false, errore: 'nessuna_pagina' } };
+  const r = await require('../downloads').scaricaPerLaChat(wc, url);
+  return { executed: !!r.avviato, kept: true, output: { ...r, url } };
+}
+
 // «Salvala per dopo» (#2371): la stessa strada di Alt+S, sulla scheda scelta da preparaSalvaPerDopo.
 async function azioneSalvaPerDopo(action, { sender, schedeViste }) {
   // Un link scritto in chat (#845.1): come «Salva link per dopo» del menu del link, senza chiudere niente. L'indirizzo
