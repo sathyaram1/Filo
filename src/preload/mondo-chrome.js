@@ -91,7 +91,9 @@ function buildChromeCorpo() {
   'use strict';
   var nat = typeof comeNativo === 'function' ? comeNativo : function (f) { return f; };
   var pul = typeof pulisci === 'function' ? pulisci : function (e) { return e; };
-  var Rf = Reflect.apply, sp = Object.setPrototypeOf, defP = Object.defineProperty;
+  // Presi prima degli script della pagina, e descrittori senza prototipo: un riquadro nasce anche dopo che la pagina ha
+  // riscritto Object o Object.prototype (regola di riquadri-vuoti.js, #798).
+  var Rf = Reflect.apply, sp = Object.setPrototypeOf, defP = Object.defineProperty, chiaviDi = Object.keys;
   var SENZA_ID = ' called from a webpage must specify an Extension ID (string) for its first argument.';
   return function (w) {
     // Electron, come Chrome headless, ha un window.chrome vuoto: si riempie quello, non se ne crea un altro.
