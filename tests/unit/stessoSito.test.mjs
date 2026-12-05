@@ -203,7 +203,8 @@ test('nelle pagine il modulo legge i dati dagli script caricati prima, senza req
   const radice = new URL('../../', import.meta.url);
   const pagina = { URL };
   pagina.globalThis = pagina;
-  for (const f of ['src/shared/pslIcann.js', 'src/vendor/public-suffix-list/privata.js', 'src/shared/stessoSito.js']) {
+  for (const f of ['src/shared/pslIcann.js', 'src/vendor/public-suffix-list/privata.js', 'src/shared/piattaformeCondivise.js',
+    'src/shared/stessoSito.js']) {
     runInNewContext(readFileSync(new URL(f, radice), 'utf8'), pagina, { filename: f });
   }
   const S = pagina.SN_STESSO_SITO;
