@@ -187,7 +187,8 @@ test('i siti veri con un nome vicino a un marchio non si prendono l’avviso', a
   // l'elenco non conosceva (revolut.me, apple.co, cloud.it) e parole vere che contengono un marchio (imposte).
   const veri = ['https://www.cloud.it/', 'https://revolut.me/mario', 'https://apple.co/3abcdEf',
     'https://cdn.discordapp.com/attachments/1/2/foto.png', 'https://www.imposte.it/', 'https://spid.register.it/login/selfcare/login',
-    'https://github.blog/changelog/'];
+    'https://github.blog/changelog/', 'https://pineapple.github.io/ricette',
+    'https://raw.githubusercontent.com/microsoft/vscode/main/README.md'];
   const link = veri.map((u, i) => `<p><a id="v${i}" href="${u}">Link ${i}</a></p>`).join('');
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px;font:16px sans-serif">${link}</body></html>`);
   const conAvviso = [];
@@ -210,6 +211,8 @@ const FORME = {
   'legato col trattino': ['https://secure-paypal.com/', /paypal\.com.*secure-paypal\.com/],
   'nome e dominio col trattino': ['https://paypal-com.net/', /paypal\.com.*paypal-com\.net/],
   'lettere cirilliche': ['https://раураl.com/', /paypal\.com.*lettere/],
+  'attaccato a un\'altra parola': ['https://paypallogin.com/', /paypal\.com.*paypallogin\.com/],
+  'di un marchio fuori dai più famosi (#732)': ['https://chase-login.com/', /chase\.com.*chase-login\.com/],
 };
 
 for (const [forma, [href, atteso]] of Object.entries(FORME)) {

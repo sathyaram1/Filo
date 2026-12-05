@@ -596,3 +596,88 @@ test('l’avviso nomina il marchio di cui il dominio è il sito principale, non 
     assert.ok(testo.includes(`usa il nome di ${atteso},`), `${u} → ${testo}`);
   }
 });
+
+test('un marchio che è una parola conta da solo, uno distintivo anche attaccato: stessa regola del controllo all’apertura (#732)', () => {
+  for (const u of ['https://pineapple.com/', 'https://appleinsider.com/', 'https://pineapple.github.io/', 'https://x-plane.com/']) {
+    assert.deepEqual(LS.analizza(u), [], `avviso a sproposito su ${u}`);
+  }
+  for (const [u, marchio] of [
+    ['https://paypallogin.github.io/', 'paypal.com'], ['https://paypallogin.com/', 'paypal.com'],
+    ['https://netflixaccount-verify.net/', 'netflix.com'], ['https://apple-pie.it/', 'apple.com'],
+    ['https://appleid-verifica.com/', 'apple.com'], ['https://apple-id.evil.com/', 'apple.com'],
+  ]) {
+    assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:' + marchio + '|')), `nessun avviso su ${u}`);
+  }
+});
+
+test('dal tasto destro avvisano gli stessi marchi del controllo all’apertura, non solo i più famosi (#732)', () => {
+  for (const [u, marchio] of [['https://chase-login.com/', 'chase.com'], ['https://wise-transfer.com/', 'wise.com'], ['https://gmail-verify.com/', 'gmail.com']]) {
+    assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:' + marchio + '|')), `nessun avviso su ${u}`);
+  }
+  for (const u of ['https://chase.com/', 'https://steamcommunity.com/', 'https://amazonia.org/', 'https://google-gemini.github.io/', 'https://otherwise.github.io/']) {
+    assert.deepEqual(LS.analizza(u), [], `avviso a sproposito su ${u}`);
+  }
+});
+
+test('i domini con cui i marchi servono file, immagini e allegati non sono imitazioni, chi ci si appoggia sì (#732)', () => {
+  for (const u of [
+    'https://raw.githubusercontent.com/microsoft/vscode/main/README.md', 'https://lh3.googleusercontent.com/a/foto.jpg',
+    'https://fonts.googleapis.com/css2?family=Inter', 'https://storage.googleapis.com/secchio/file.pdf',
+    'https://s3.amazonaws.com/secchio/file.pdf', 'https://cdn.discordapp.com/attachments/1/2/foto.png',
+    'https://media.discordapp.net/x.png', 'https://i.ebayimg.com/images/x.jpg', 'https://mmg.whatsapp.net/x',
+  ]) assert.deepEqual(LS.analizza(u), [], `avviso a sproposito su ${u}`);
+  for (const u of ['https://paypal-login.s3.amazonaws.com/', 'https://paypal-login.storage.googleapis.com/', 'https://paypal.wordpress.com/']) {
+    assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:paypal.com|')), `nessun avviso su ${u}`);
+  }
+});
+
+test('un marchio-parola scritto con lettere finte e attaccato a un’altra parola avvisa dal tasto destro come all’apertura (#732)', () => {
+  for (const [u, marchio] of [
+    ['https://аpplelogin.com/', 'apple.com'], ['https://сhaselogin.com/', 'chase.com'],
+    ['https://аpplelogin.github.io/', 'apple.com'], ['https://app1elogin.com/', 'apple.com'],
+  ]) assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:' + marchio + '|')), `nessun avviso su ${u}: ${LS.analizza(u)}`);
+  assert.deepEqual(LS.analizza('https://applelogin.com/'), []);
+});
+
+test('«vv» e «rn» latini non sono lettere finte, e le parole come amazonite o rosebay non sono il marchio: tasto destro e apertura tacciono uguale (#732)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  for (const u of ['https://improvvise.it/', 'https://cene-improvvise.it/', 'https://avviserai.it/', 'https://avviserà.it/', 'https://ravviserai.com/', 'https://stearns.com/',
+    'https://amazonite.com/', 'https://amazonite-gioielli.it/', 'https://rosebay.com/', 'https://forebay.org/', 'https://rosebay.github.io/']) {
+    assert.deepEqual(LS.analizza(u), [], u);
+    assert.equal(evaluate(u).level, 'safe', u);
+  }
+  assert.ok(LS.analizza('https://rosebay-ebay.com/').some((c) => c.startsWith('nome_altrui:ebay.com|')));
+  assert.ok(LS.analizza('https://stearncommunity.com/').some((c) => c.startsWith('nome_altrui:steampowered.com|')));
+});
+
+test('su una piattaforma che ospita altri il nome nudo di un marchio è suo solo se lo dice l’elenco dei siti ufficiali: tasto destro e apertura rispondono uguale (#732)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  const imita = (u) => LS.analizza(u).some((c) => /^(nome_altrui|typosquatting|omografo):/.test(c));
+  for (const u of ['https://amazon.github.io/', 'https://sub.amazon.github.io/', 'https://youtube.github.io/', 'https://google.github.io/',
+    'https://facebook.github.io/react/', 'https://x.github.io/', 'https://amazon.netlify.app/', 'https://amazon.de/', 'https://amazon-ion.github.io/']) {
+    assert.equal(imita(u), evaluate(u).level !== 'safe', `le due strade non concordano su ${u}: ${LS.analizza(u)}`);
+  }
+  assert.ok(LS.analizza('https://amazon.github.io/').some((c) => c.startsWith('nome_altrui:amazon.com|')));
+  assert.deepEqual(LS.analizza('https://amazon.de/'), []);
+});
+
+test('i siti dei marchi stessi non sono imitazioni, né all’apertura né dal tasto destro (#732)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  for (const h of ['www.postepay.it', 'protonvpn.com', 'account.protonvpn.com', 'transferwise.com', 'ebayinc.com', 'www.microsoftstore.com',
+    'www.amazontrust.com', 'gitlab-static.net', 'amazon.com.mx', 'ebay.com.my', 'yahoo.co.jp', 'github.blog', 'githubcopilot.com',
+    'stripe.dev', 'revolut.me', 'telegram.me', 'binance.us', 'aliexpress.ru', 'shopify.dev', 'dropbox.tech', 'apple.news']) {
+    const u = 'https://' + h + '/';
+    assert.equal(evaluate(u).level, 'safe', h + ' apertura');
+    assert.deepEqual(LS.analizza(u), [], h + ' tasto destro');
+  }
+});
+
+test('un sosia con «rn» per m o «vv» per w avvisa all’apertura come dal tasto destro: una lettura sola (#732)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  for (const h of ['grnail.com', 'grnail-login.com', 'rnicrosoftlogin.com', 'vvhatsapp-login.com', 'arnazonlogin.com', 'tvvitterlogin.com', 'p4ypallogin.com']) {
+    const u = 'https://' + h + '/';
+    assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:')), h + ' tasto destro: ' + LS.analizza(u));
+    assert.notEqual(evaluate(u).level, 'safe', h + ' apertura');
+  }
+  for (const h of ['improvvise.it', 'stearns.com', 'avviserai.it']) assert.equal(evaluate('https://' + h + '/').level, 'safe', h);
+});
