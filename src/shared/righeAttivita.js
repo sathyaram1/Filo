@@ -591,6 +591,7 @@
     RIPRENDI_AUDIO: 'Musica non ripartita',
     PAUSA_AUDIO: 'Niente messo in pausa', MOSTRA_SCHEDA: 'Scheda non trovata',
     BLOCCA_SCHEDA: 'Scheda non bloccata', SBLOCCA_SCHEDA: 'Scheda non sbloccata',
+    OSSERVA_SCHEDA: 'Scheda non osservata', SMETTI_OSSERVARE: 'Osservazione non spenta',
     SALVA_PER_DOPO: 'Pagina non salvata', CERCA_IMMAGINE: 'Immagine non cercata',
     CAPACITA_DETTAGLIO: 'Verifica non riuscita', NAVIGA: 'Link non aperto', LEGGI_IMPOSTAZIONI: 'Impostazioni non lette',
     LEGGI_MEMORIA: 'Memoria non letta', TOGLI_PERMESSO_SITO: 'Permesso non tolto',
