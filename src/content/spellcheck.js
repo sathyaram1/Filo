@@ -3942,12 +3942,28 @@
     const tolto = campo.slice(r.start, r.end);
     // Il fuoco sta nell'Aiuto: la selezione di un campo modificabile vale per il browser solo nel campo a fuoco.
     if (!campoDiTesto(el)) { try { el.focus({ preventScroll: true }); } catch (_) {} }
-    applyFix(el, r, nuovo, { expectedSegment: tolto });
-    if (getEditableText(el) === campo) return { fermo: true };
-    if (nuovo) return { dove: trovato.start };
-    const ora = testoDaControllare(el).testo;
-    const p = trovato.start;
-    return { dove: p, tolto, sx: ora.slice(Math.max(0, p - INTORNO_TOLTO), p), dx: ora.slice(p, p + INTORNO_TOLTO) };
+    return quandoScritto(el, campo, applyFix(el, r, nuovo, { expectedSegment: tolto }), () => {
+      if (nuovo) return { dove: trovato.start };
+      const ora = testoDaControllare(el).testo;
+      const p = trovato.start;
+      return { dove: p, tolto, sx: ora.slice(Math.max(0, p - INTORNO_TOLTO), p), dx: ora.slice(p, p + INTORNO_TOLTO) };
+    });
+  }
+
+  // L'esito di una scrittura chiesta all'editor (`fix` di applyFix): Slate ridisegna dal modello solo al giro dopo, e
+  // `{ fermo }` letto subito direbbe che non ha scritto. Allora l'esito è una promessa.
+  function quandoScritto(el, campo, fix, fatto) {
+    if (getEditableText(el) !== campo) return fatto();
+    if (!fix || !fix.modello) return { fermo: true };
+    return new Promise((risolvi) => {
+      let dato = false;
+      dopoIlModello(el, () => {
+        if (getEditableText(el) === campo) return false;
+        dato = true;
+        risolvi(fatto());
+        return true;
+      }, () => { if (!dato) risolvi({ fermo: true }); });
+    });
   }
 
   // Abbastanza da ritrovare il punto anche se il campo è cambiato altrove, poco da fallire se si è scritto proprio lì.
