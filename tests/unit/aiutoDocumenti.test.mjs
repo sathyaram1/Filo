@@ -173,3 +173,19 @@ test('i numeri proseguono fra le ricerche della scheda, anche dopo una pagina nu
   const nuova = await Aiuto.cerca(wc, { cosa: 'bolletta', origine: 'filo://newtab/' });
   assert.deepEqual(nuova.candidati.map((c) => c.n), [5, 6]);
 });
+
+// #1499.1 — il bottone dell'Aiuto apre, mostra e trascina con la regola dei bottoni della chat, chiesta col suo file.
+test('il bottone dell\'Aiuto passa dalla regola unica: un file di rete fuori dall\'elenco non si apre, non si mostra, non si trascina', async () => {
+  finto();
+  const chiesti = [];
+  Aiuto.configura({ fileDaAprire: async (p) => { chiesti.push(p); return null; } });
+  const wc = { ...scheda(), startDrag: () => { throw new Error('non deve partire'); } };
+  const r = await Aiuto.cerca(wc, { cosa: 'bolletta', origine: 'filo://newtab/' });
+  const chiave = r.candidati[0].chiave;
+  for (const esito of [await Aiuto.apri(wc, chiave), await Aiuto.mostra(wc, chiave), await Aiuto.trascina(wc, chiave)]) {
+    assert.equal(esito.ok, false);
+    assert.match(esito.frase, /altro computer della rete/);
+  }
+  assert.deepEqual(chiesti, [BOLLETTA, BOLLETTA, BOLLETTA]);
+  Aiuto.configura({ fileDaAprire: (p) => require('../../src/main/services/documentiIndice.js').fileDaAprire(p) });
+});
