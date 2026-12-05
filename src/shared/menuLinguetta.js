@@ -9,7 +9,7 @@
 
   // «Microfono: consentito». Una parte che Filo non conosce non ha riga: non saprebbe dirne il nome.
   function rigaPermesso(scelta) {
-    const p = scelta && PARTI[scelta.parte];
+    const p = scelta && PARTI[N.base(scelta.parte)];
     if (!p) return null;
     return {
       label: N.etichetta(scelta),
