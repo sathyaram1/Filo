@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.2.320', date: '2026-12-05',
+      fixes: [
+        { testo: 'Una scheda chiusa si ritrova sempre cercando una parola del suo testo, anche se l\'hai chiusa appena aperta. La ricerca per significato fra le schede chiuse si rimette in pari da sola dopo un errore, e puoi chiedere a Filo di cancellare le schede chiuse ieri o in un giorno preciso. La home resta svelta anche con migliaia di pagine.', segnalazione: [1216, 1095, 825] },
+      ],
+    },
+    {
       version: '0.2.319', date: '2026-12-04',
       features: [
         { testo: 'Puoi bloccare intere categorie di siti scrivendole a parole, come «scommesse» o «siti porno», in Sicurezza o chiedendolo a Filo. Si fermano anche i popup che nessun elenco conosce, e «Apri comunque» apre la pagina quando ti serve.', segnalazione: [984, 985] },

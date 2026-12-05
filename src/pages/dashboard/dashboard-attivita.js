@@ -2211,20 +2211,49 @@
   // §5 — pannello di cancellazione retroattiva: propone TUTTE e SOLE le schede
   // archiviate pertinenti (le sceglie il main) e le elimina DEFINITIVAMENTE
   // dopo conferma esplicita.
+  // Quando è stata chiusa una scheda, per l'hover della conferma: chi cancella «quelle di ieri» controlla il giorno.
+  function chiusaIl(iso) {
+    const t = Date.parse(iso);
+    if (!Number.isFinite(t)) return '';
+    return `chiusa ${new Date(t).toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
+  }
+  const PERIODI_DETTI = { oggi: 'Le schede chiuse oggi', ieri: 'Le schede chiuse ieri', ultima_ora: 'Le schede chiuse nell’ultima ora' };
+  function descriviPeriodo(p) {
+    if (!p) return '';
+    if (PERIODI_DETTI[p.periodo] && !p.da && !p.a) return PERIODI_DETTI[p.periodo];
+    // Un giorno AAAA-MM-GG è un giorno locale, non la mezzanotte di Greenwich.
+    const giorno = (x) => {
+      if (typeof x !== 'string' || !Number.isFinite(Date.parse(x))) return '';
+      const g = /^(\d{4})-(\d{2})-(\d{2})$/.exec(x.trim());
+      const d = g ? new Date(Number(g[1]), Number(g[2]) - 1, Number(g[3])) : new Date(Date.parse(x));
+      return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+    };
+    const da = giorno(p.da);
+    const a = giorno(p.a);
+    if (da && a) return da === a ? `Le schede chiuse il ${da}` : `Le schede chiuse dal ${da} al ${a}`;
+    if (da) return `Le schede chiuse dal ${da}`;
+    if (a) return `Le schede chiuse fino al ${a}`;
+    return 'Le schede chiuse nel periodo chiesto';
+  }
+
   function renderDeleteArchivePanel(a, activity, chat = '', gruppo = null) {
     // Un pannello che non ha niente da chiedere non tiene ferma la ripresa delle altre conferme.
     const senzaDomanda = () => proseguiQuandoLibero(chat, null, gruppo, a);
     // «Svuota l'archivio» (#1294): lo dice il modello con `tutto`, e il pannello propone tutte le schede senza cercare.
     const tutto = a.tutto === true;
+    // Quando sono state chiuse (#825.5): la finestra la legge il main, qui viaggia com'è arrivata.
+    const periodo = ['periodo', 'da', 'a'].some((k) => typeof a[k] === 'string' && a[k].trim())
+      ? { periodo: a.periodo, da: a.da, a: a.a } : null;
+    const tuttoArchivio = tutto && !periodo;
     const query = tutto ? '' : String(a.query || a.testo || '').trim();
     const panel = document.createElement('div');
     panel.className = 'dash-delete-panel';
     // La richiesta la scrive il modello: sta nel suo riquadro, sopra le parole di Filo, dove non
     // può chiudere le virgolette e continuare con la voce di Filo (#592.7).
-    if (query || tutto) {
+    if (query || tutto || periodo) {
       const chiesta = document.createElement('div');
       chiesta.className = 'dash-delete-query';
-      chiesta.textContent = tutto ? 'Tutto l’archivio' : query;
+      chiesta.textContent = tutto && !periodo ? 'Tutto l’archivio' : (query || descriviPeriodo(periodo));
       panel.appendChild(chiesta);
     }
     const note = document.createElement('div');
@@ -2233,13 +2262,13 @@
 
     async function cerca() {
       panel.querySelectorAll('.dash-delete-list, .dash-action-btn').forEach((el) => el.remove());
-      if (!query && !tutto) {
+      if (!query && !tutto && !periodo) {
         note.textContent = 'Non so quali schede eliminare: dimmi di cosa parlano.';
         senzaDomanda();
         return;
       }
       note.dataset.cerco = '1';
-      const cercoTesto = tutto ? 'Leggo l’archivio…' : 'Cerco nell’archivio le schede su questa richiesta…';
+      const cercoTesto = tuttoArchivio ? 'Leggo l’archivio…' : 'Cerco nell’archivio le schede su questa richiesta…';
       note.textContent = cercoTesto;
       // Con un archivio grande il giudizio dura: il main dice quante schede ha già guardato.
       const richiesta = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -2251,7 +2280,7 @@
       try { chrome.runtime.onMessage.addListener(suAvanzamento); } catch (_) {}
       let r = null;
       try {
-        r = await send({ type: MSG.ARCHIVIO_DA_CANCELLARE, query, ...(tutto ? { tutto: true } : {}), richiesta });
+        r = await send({ type: MSG.ARCHIVIO_DA_CANCELLARE, query, ...(tutto ? { tutto: true } : {}), ...(periodo ? { periodo } : {}), richiesta });
       } finally {
         try { chrome.runtime.onMessage.removeListener(suAvanzamento); } catch (_) {}
         delete note.dataset.cerco;
@@ -2271,12 +2300,12 @@
         return;
       }
       if (!results.length) {
-        note.textContent = tutto ? 'L’archivio è già vuoto.' : 'Nessuna scheda archiviata riguarda questa richiesta.';
+        note.textContent = tuttoArchivio ? 'L’archivio è già vuoto.' : 'Nessuna scheda archiviata riguarda questa richiesta.';
         senzaDomanda();
         return;
       }
       const quante = (n) => `${n} ${n === 1 ? 'scheda' : 'schede'}`;
-      if (tutto) {
+      if (tuttoArchivio) {
         note.textContent = results.length === 1
           ? 'Nell’archivio c’è 1 scheda. Verrà eliminata DEFINITIVAMENTE:'
           : `Nell’archivio ci sono ${results.length} schede. Verranno eliminate DEFINITIVAMENTE:`;
@@ -2297,7 +2326,7 @@
         box.checked = true;
         const titolo = document.createElement('span');
         titolo.textContent = it.title || it.url || '(senza titolo)';
-        li.title = [it.title, it.url].filter(Boolean).join('\n');
+        li.title = [it.title, it.url, chiusaIl(it.closedAt)].filter(Boolean).join('\n');
         label.append(box, titolo);
         li.appendChild(label);
         ul.appendChild(li);
