@@ -239,24 +239,11 @@
 
   // La riga che il compattatore ha appena fatto da una lezione o da una riga sotto un campo ancora aperto: stesse fonti
   // e stesso senso, e una sola. Senza fonti non si indovina.
-  // `lezione`: il segno della lezione; la riga che il compattatore ha scritto da lei sola si ritrova anche riscritta con
-  // parole sue. Una riga che l'ha unita ad altro non si toglie per lei (#592.5).
-  async function erede(vecchio, fonti, lezione = '') {
-    const mem = await getMemory();
-    const meta = await getFonti();
-    if (lezione && Q()) {
-      const sue = [];
-      for (const [nome, v] of Object.entries(mem || {})) {
-        if (typeof v !== 'string') continue;
-        for (const riga of Q().righeDi(v)) {
-          const m = Q().metaDi(meta, nome, riga);
-          if (m && Array.isArray(m.lezioni) && m.lezioni.length === 1 && m.lezioni[0] === lezione) sue.push({ modulo: nome, riga });
-        }
-      }
-      if (sue.length === 1) return sue[0];
-    }
+  async function erede(vecchio, fonti) {
     const f = Q() ? Q().unisci(fonti) : [];
     if (!f.length || !vecchio) return null;
+    const mem = await getMemory();
+    const meta = await getFonti();
     const trovate = [];
     for (const [nome, v] of Object.entries(mem || {})) {
       if (typeof v !== 'string') continue;
