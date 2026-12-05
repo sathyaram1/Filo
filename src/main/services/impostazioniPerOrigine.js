@@ -90,7 +90,7 @@ function domandaAmmessaDaUnSito(type, { inVista = false, schedaInVista = false, 
 }
 
 // Quelle che il codice di Filo nelle pagine fa solo dopo un gesto dell'utente (Salva per dopo, l'invio di un
-// feedback, gli scaricamenti, un altro paese, il «Ha funzionato?», le voci del menu) e gli scomparti che scrive solo
+// feedback, gli scaricamenti, un altro paese, il «Ha funzionato?», l'invito, le voci del menu) e gli scomparti che scrive solo
 // così (dizionario, correzioni): da un sito vogliono un gesto vero e recente su quella scheda.
 const DOMANDE_WEB_COL_GESTO = Object.freeze(new Set([
   'save_page', 'save_link', 'set_saved_page_thumb', 'update_settings', 'submit_feedback', 'credits_award_feedback',
