@@ -22,7 +22,7 @@ const schede = (app) => app.evaluate(({ BrowserWindow }) => {
   return w._filoTabs.tabs.map((t) => String(t.url || ''));
 });
 
-test('r2 un sito senza un gesto dell\'utente non fa riscattare un invito né aprire Crediti', async ({ app, openTab, testServer }) => {
+test('r3 un sito senza un gesto dell\'utente non fa riscattare un invito né aprire Crediti', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, '<h1>sito</h1>');
   const sito = dalPreload(app, (u) => u.startsWith('http://127.0.0.1'));
   const r = await sito(`chrome.runtime.sendMessage({ type: 'wallet_invite_open', link: 'https://filo.red/i/AAAA2222' })`);
