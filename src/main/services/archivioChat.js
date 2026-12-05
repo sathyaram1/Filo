@@ -241,6 +241,26 @@ async function appendToChatArchive(chatId, turn, meta) {
   catch (e) { console.warn('[Filo] chat non archiviata:', e?.message || e); return null; }
 }
 
+// #592.5 (D101) — le lezioni che Filo si è scritto da solo dopo un turno: «Ho imparato: …» sotto la risposta di quel
+// turno (`turno`, la sua ora nell'archivio), con la × che la toglie. Nessun riquadro da confermare.
+async function annunciaLezioniImparate({ chat, righe, turno = '' } = {}) {
+  const E = globalThis.SN_ESITO;
+  const voci = (Array.isArray(righe) ? righe : []).filter((r) => r && typeof r.text === 'string' && r.text.trim())
+    .map((r) => E.voceArchivio({
+      type: 'LEZIONE_IMPARATA', _executed: true,
+      _output: { imparato: { ts: r.ts, text: r.text, ...(Array.isArray(r.fonti) && r.fonti.length ? { fonti: r.fonti } : {}) } },
+    }))
+    .filter(Boolean);
+  if (!voci.length || !chat) return [];
+  try {
+    if (!chatCancellate.has(String(chat)) && FiloChats && await FiloChats.get(chat)) {
+      await FiloChats.append(chat, { role: 'filo', text: '', esiti: voci.map((v) => ({ ...v, ...(turno ? { turno } : {}) })), confermaDopo: true });
+    }
+  } catch (e) { console.warn('[Filo] lezioni imparate non archiviate:', e?.message || e); }
+  try { broadcastToTabs({ type: MSG.FILO_LEZIONI_IMPARATE, chat, voci }); } catch (_) {}
+  return voci;
+}
+
 // Le risposte che il messaggio cita (#1620), o i loro passi (#2346), ritrovate nell'archivio: si salva il loro posto, e
 // il modello ne legge il testo da lì, non da quello che manda la pagina. Una bolla che l'archivio non ha (un errore) si
 // cita col suo testo. `citata` è l'elenco, nell'ordine in cui stanno nel messaggio.
