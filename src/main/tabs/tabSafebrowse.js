@@ -236,8 +236,12 @@ const safebrowseMethods = {
 
   // Arriva solo ad alzare l'avviso: quello a schermo può venire da indizi della pagina che qui non si rivedono.
   _sbLinkPronto(tab, link) {
+    if (tab._sbLink === link) this._sbAlza(tab);
+  },
+
+  _sbAlza(tab) {
     const wc = tab.view && tab.view.webContents;
-    if (tab._sbLink !== link || !wc || wc.isDestroyed()) return;
+    if (!wc || wc.isDestroyed()) return;
     const url = tab._urlNavigato;
     const v = url && this._sbConLink(tab, url, { level: 'safe' });
     if (v && grado(v.level) > grado(tab.sbLevel)) this._sbMostra(tab, url, this._sbApplyState(tab, v));
