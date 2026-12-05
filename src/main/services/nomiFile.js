@@ -367,10 +367,9 @@ function inizioDelTesto(t) {
 async function contenuto(percorso) {
   const tipo = N().tipoDi(percorso);
   if (!tipo) return { errore: 'tipo' };
-  if (tipo === 'immagine') {
-    const immagine = await miniatura(percorso);
-    return immagine ? { immagine } : { errore: 'tipo' };
-  }
+  if (tipo === 'immagine') return miniatura(percorso);
+  // Un video non si legge: se ne guarda un fotogramma, e il peso non conta.
+  if (tipo === 'video') return fotogramma(percorso);
   const DR = require('./documentRead');
   const st = await fsp.stat(percorso);
   if (tipo === 'testo' && st.size > DR.MAX_FILE_BYTES) return testaDelTesto(percorso);
