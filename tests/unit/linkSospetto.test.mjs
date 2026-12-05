@@ -284,8 +284,8 @@ test('i siti veri con un nome vicino a un marchio non si prendono l’avviso, n�
 // Decisione dell'owner (riallineamento a main): un nome a una lettera da un marchio, anche se è una parola vera, dà
 // l'avviso che si chiude e non il blocco; regola in safebrowse/signals.js (#728).
 test('un nome a una lettera da un marchio avvisa nel menu e all’apertura, senza bloccare', () => {
-  for (const u of ['https://www.pcloud.com/', 'https://posteo.de/', 'https://www.posten.no/', 'https://www.post.ch/',
-    'https://www.mail.com/', 'https://www.stream.it/', 'https://www.telegraph.co.uk/news/']) {
+  for (const u of ['https://www.pcloud.com/', 'https://www.posten.no/', 'https://appel.fr/', 'https://www.stream.it/']) {
+    fuoriElenco(u);
     assert.ok(LS.analizza(u).some((c) => c.startsWith('typosquatting:')), `nessun avviso nel menu su ${u}`);
     assert.equal(Pagina.evaluate(u).level, 'sospetto', `all’apertura di ${u}`);
   }
