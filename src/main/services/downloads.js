@@ -904,8 +904,11 @@ const ATTESA_CHAT_MS = 20000;
 function chiaveChiesta(url) {
   try { return new URL(String(url || '')).href; } catch (_) { return String(url || ''); }
 }
-function scaricaPerLaChat(wc, url) {
-  const k = chiaveChiesta(url);
+// Un pulsante che crea il file nella pagina (#1829) non ha un indirizzo da aspettare: si aspetta il primo file che parte
+// da quella scheda. `premi` lo preme, e dice se ha trovato il pulsante.
+const chiaveScheda = (wc) => `scheda:${wc.id}`;
+function scaricaPerLaChat(wc, url, { premi = null } = {}) {
+  const k = premi ? chiaveScheda(wc) : chiaveChiesta(url);
   return new Promise((ok) => {
     const prima = chiestiDallaChat.get(k);
     if (prima) prima.risolvi({ avviato: false, causa: 'ripetuto' });
