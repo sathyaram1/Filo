@@ -12,7 +12,7 @@ function pageHints(doc, opz) {
   // «otp» dentro un'altra parola non conta (tests/unit/safebrowseCodiciOtp.test.mjs).
   const S = '[\\s_.-]*';
   const CODICE = new RegExp([`(?:^|[^a-z0-9])(?:otp|2fa|mfa|totp)(?:[^a-z0-9]|$)`, `one${S}time${S}(?:code|pin|passcode)`,
-    `two${S}(?:factor|step)`, `(?:verification|authentication|authenticator|confirmation|sms|login|security)${S}code`,
+    `two${S}(?:factor|step)`, `(?:verification|authentication|authenticator|confirmation|sms|login)${S}code`,
     `codice${S}(?:di${S}|della${S}|dell.)?(?:verifica|conferma|accesso|sms|otp|monouso|temporaneo|autenticazione|app)`,
     `codice${S}(?:ricevuto|inviato)`, `c[óo]digo${S}(?:de${S})?(?:verificaci[óo]n|confirmaci[óo]n|verifica[çc][ãa]o|confirma[çc][ãa]o|acceso|acesso|autenticaci[óo]n|autentica[çc][ãa]o|sms|un${S}solo${S}uso|uso${S}[úu]nico|seguridad${S}enviado)`,
     `code${S}(?:de${S})?(?:v[ée]rification|confirmation|validation|connexion|sms)`, `code${S}(?:à|a)${S}usage${S}unique`,
