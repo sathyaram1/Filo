@@ -470,6 +470,24 @@
     }
   }
 
+  // «Gestisci i permessi di questo sito» dal tasto destro sulla domanda di un sito (#586.1) arriva con #permessi=<origine>:
+  // le sue righe si evidenziano e la lista viene in vista, una volta.
+  let sitoDaIndirizzo = (() => {
+    const m = /^#permessi=(.+)$/.exec(location.hash);
+    try { return m ? decodeURIComponent(m[1]) : ''; } catch (_) { return ''; }
+  })();
+  function portaAlSito(list) {
+    if (!sitoDaIndirizzo) return;
+    const sue = [...list.querySelectorAll('li.sec-perm-sito')];
+    sitoDaIndirizzo = '';
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+    (sue[0] || list).scrollIntoView({ block: 'center' });
+    for (const li of sue) {
+      li.classList.add('sn-card-highlight');
+      li.addEventListener('animationend', () => li.classList.remove('sn-card-highlight'), { once: true });
+    }
+  }
+
   // Le risposte date ai siti che restano fra un avvio e l'altro: si vedono tutte qui e si tolgono una per una.
   async function renderSitePerms() {
     const list = $('sec-perm-list');
