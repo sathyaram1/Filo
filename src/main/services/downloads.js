@@ -951,9 +951,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   // Un programma si ferma PRIMA della cartella Download: i byte scendono in
   // quarantena e ci restano finché l'utente non risponde (#588). Il resto dei
   // file non cambia di una virgola: l'attrito va solo dove serve.
-  let finale = '';
-  try { finale = ESE().sito(url); } catch (_) {}
-  const attesaExe = exe && chiedeConferma(sito, incerto, finale);
+  // Gli indirizzi interi: su una piattaforma il percorso dice di quale utente è il file (#1427).
+  const attesaExe = exe && chiedeConferma(cliccatoDi({ site: sito, siteUncertain: incerto, _primo: primo }), incerto, url);
   // Un programma ha già la sua domanda, più precisa: quella sul sito che scarica da solo non si aggiunge.
   const perPiuFile = !attesaExe && piuFile ? piuFile : '';
   const attesa = attesaExe || !!perPiuFile;
@@ -1238,7 +1237,7 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     if (rec._final) return Promise.resolve(false);
     const n = safeName(nome || rec.filename);
     const exe = marca(() => ESE().eEseguibile(n), true);
-    if (!exe || rec._consenso || !chiedeConferma(rec.site, false, servedFrom)) return Promise.resolve(true);
+    if (!exe || rec._consenso || !chiedeConferma(indirizzo || rec.site, false, servedFrom)) return Promise.resolve(true);
     return new Promise((resolve) => {
       attese.push(resolve);
       if (rec.state === 'pending') return;
@@ -1651,9 +1650,20 @@ function confirmDownload(id, allow, scope = '') {
 
 // Chi ha servito i byte: in un record nativo `url` è già l'ultimo indirizzo,
 // in uno «a mano» è il primo e l'ultimo sta in `servedBy`.
+// Dato l'indirizzo intero quando c'è: su una piattaforma il percorso dice di quale utente è il file (#1427).
 function servitoDi(rec) {
-  if (rec.servedBy) return rec.servedBy;
-  try { return ESE().sito(rec.url); } catch (_) { return ''; }
+  if (rec._servito) return rec._servito;
+  try { if (rec.servedBy && ESE().sito(rec.url) !== rec.servedBy) return rec.servedBy; } catch (_) {}
+  return String(rec.url || rec.servedBy || '');
+}
+// Il sito cliccato, con l'indirizzo intero quando ce n'è uno di quel sito (dopo un riavvio il primo non c'è più, l'ultimo
+// sì). Un `data:` non porta il sito, che allora è quello della pagina.
+function cliccatoDi(rec) {
+  if (rec.siteUncertain) return rec.site;
+  for (const u of [rec._primo, rec.url]) {
+    try { if (u && ESE().sito(u) === rec.site) return u; } catch (_) {}
+  }
+  return rec.site;
 }
 
 // Da qualunque superficie (avviso, carta della home, pagina), l'apertura entra nel filo com'è andata (#1561).
@@ -1688,7 +1698,7 @@ function apriScaricato(rec, opts) {
   // e qui non si passa senza una seconda risposta. Il gate sta nel main perché
   // le superfici che offrono "Apri file" sono tre (avviso, barra, pagina) e una
   // regola per porta sarebbe una porta dimenticata.
-  if (rec.exe && !(opts && opts.confirmed) && chiedeConferma(rec.site, rec.siteUncertain, servitoDi(rec))) {
+  if (rec.exe && !(opts && opts.confirmed) && chiedeConferma(cliccatoDi(rec), rec.siteUncertain, servitoDi(rec))) {
     let text = `«${rec.filename}» è un programma: aprirlo vuol dire eseguirlo.`;
     let title = 'Aprire un programma?';
     let parti = null;
@@ -1701,7 +1711,7 @@ function apriScaricato(rec, opts) {
     return { ok: false, needsConfirm: true, exe: true, title, text, parti };
   }
   // Aperto col sì alla domanda di prima: un «no» non arriva fin qui (si chiude, o si apre la cartella).
-  if (rec.exe && opts && opts.confirmed && chiedeConferma(rec.site, rec.siteUncertain, servitoDi(rec))) contaProgramma(rec, 'aperto');
+  if (rec.exe && opts && opts.confirmed && chiedeConferma(cliccatoDi(rec), rec.siteUncertain, servitoDi(rec))) contaProgramma(rec, 'aperto');
   try {
     const r = electron().shell.openPath(rec.savePath);
     // openPath ritorna una stringa d'errore (non vuota) se non riesce.
