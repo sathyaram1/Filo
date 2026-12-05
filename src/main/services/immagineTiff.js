@@ -157,7 +157,7 @@ function leggi(buf) {
     if (bps === 16) return grezzi[y * perRiga + 2 * i + (le ? 1 : 0)];
     const per = 8 / bps;
     const v = (grezzi[y * perRiga + Math.floor(i / per)] >> ((per - 1 - (i % per)) * bps)) & ((1 << bps) - 1);
-    return bps === 1 ? v * 255 : v * 17;
+    return Math.round((v * 255) / ((1 << bps) - 1));
   };
   if (foto === 0 || foto === 1) {
     const data = Buffer.alloc(width * height);
