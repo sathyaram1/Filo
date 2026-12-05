@@ -125,5 +125,19 @@ test('E5 e E6 scaricare dalla chat', async ({ app, shell, openTab, testServer })
     await page.waitForTimeout(3000);
     console.log('E5 bolle:', await page.locator('.dash-bubble').allInnerTexts());
     console.log('E5 al modello:', JSON.stringify((await chiamateAlModello(app)).map((m) => m.filter((x) => x.role === 'tool').map((x) => x.content))).slice(0, 1500));
+    // Un programma, e una pagina al posto del file.
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'd3', name: 'SCARICA_FILE', arguments: JSON.stringify({ url: `${base}/setup.exe` }) }] },
+      { toolCalls: [{ id: 'd4', name: 'SCARICA_FILE', arguments: JSON.stringify({ url: `${base}/pagina` }) }] },
+      { text: 'Ecco.' },
+    ]);
+    await chiedi(page, `scaricami ${base}/setup.exe e poi ${base}/pagina`);
+    for (let i = 0; i < 40; i++) {
+      if (await confirmState(page).catch(() => null)) { console.log('E5b conferma:', await confirmText(page)); await clickConfirm(page, 'ok'); }
+      if ((await page.locator('.dash-bubble', { hasText: 'Ecco.' }).count())) break;
+      await page.waitForTimeout(500);
+    }
+    for (const r of await lista(shell)) console.log('E5b', r.filename, r.state, r.chiede || '', r.exe, r.savePath && existsSync(r.savePath));
+    console.log('E5b al modello:', JSON.stringify((await chiamateAlModello(app)).map((m) => m.filter((x) => x.role === 'tool').map((x) => x.content))).slice(0, 2500));
   } finally { await ripristina(app); await s.chiudi(); }
 });
