@@ -37,7 +37,8 @@ module.exports = function register(on, ctx) {
       page.favicon = tab && tab.favicon && tab._origineIcona === origineDi(page.url) ? tab.favicon : '';
       proxy = tab ? tab.proxy : null;
     }
-    const entry = await SavedPages.save(page, { proxy });
+    const entry = await SavedPages.save(page, { proxy, daUnSito: daUnSito(origin, sender) });
+    ricordaVoce(sender, entry);
     return { ok: true, entry: voceVerso(entry, origin) };
   });
 
