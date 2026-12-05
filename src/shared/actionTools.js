@@ -355,8 +355,7 @@
     },
     VEDI_SCHERMO: {
       via: ['computer', 'guarda'], risultato: true,
-      description: 'testi, disposizione e aspetto di una finestra o schermo; «Filo»: la pagina che l\'utente ha davanti. '
-        + 'Senza finestra l\'elenco.',
+      description: 'disposizione e aspetto di finestra o schermo; «Filo»: quella davanti all\'utente. Senza, l\'elenco.',
       properties: { finestra: S(), domanda: S() }, required: [],
     },
     VOLUME: {
