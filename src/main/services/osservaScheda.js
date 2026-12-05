@@ -120,7 +120,7 @@ async function accendi(id, { chiesto = 'menu' } = {}) {
 }
 
 async function spegni(id, { motivo = '' } = {}) {
-  const st = osservate.get(Number(id));
+  const st = osservate.get(id);
   if (!st) return { ok: true, gia: true };
   osservate.delete(st.id);
   clearInterval(st.timer);
