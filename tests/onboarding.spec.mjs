@@ -397,8 +397,11 @@ test('nel benvenuto pulito, chiuso con «basta così», Filo si scrive le lezion
   test.setTimeout(120_000);
   const page = await bastaCosi(app, shell);
   await expect.poll(() => app.evaluate(() => globalThis.__seen.lesson), { timeout: 15_000 }).toBeGreaterThan(0);
-  // La riga nella home che prende il posto della chat (#592.5); riaperta dalla cronologia, ha ancora la sua ×.
-  await expect(page.locator('.dash-imparato')).toContainText(`Ho imparato: ${LEZIONE_ANNA}`, { timeout: 10_000 });
+  // La riga sotto il primo messaggio della home che prende il posto della chat (#592.5); riaperta dalla cronologia, ha
+  // ancora la sua ×.
+  const imparato = page.locator('.dash-bubble-filo[data-spontaneo="1"] .dash-imparato');
+  await expect(imparato).toContainText(`Ho imparato: ${LEZIONE_ANNA}`, { timeout: 10_000 });
+  await expect(imparato).toBeInViewport();
   await riapertaConLaX(app, page);
 });
 
