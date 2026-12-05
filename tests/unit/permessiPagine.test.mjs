@@ -1017,11 +1017,11 @@ test('#586.1 «Solo questa volta» vale per la pagina aperta in quella scheda: n
   const prima = ses.avvisi.length;
   assert.deepEqual(chiedi(ses, altra, 'geolocation'), [], 'un\'altra scheda dello stesso sito chiede');
   assert.equal(ses.avvisi.length, prima + 1);
-  wc.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: true });
+  wc.emetti('did-navigate-in-page', {}, 'https://mappe.example/percorso#tappa');
   assert.deepEqual(chiedi(ses, wc, 'geolocation'), [true], 'un cambio di ancora resta la stessa pagina');
-  wc.emetti('did-start-navigation', { isMainFrame: false, isSameDocument: false });
-  assert.deepEqual(chiedi(ses, wc, 'geolocation'), [true], 'un riquadro che naviga non tocca la pagina');
   wc.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false });
+  assert.deepEqual(chiedi(ses, wc, 'geolocation'), [true], 'una navigazione fermata (un collegamento a un\'app) lascia la pagina com\'è');
+  wc.emetti('did-navigate', {}, 'https://mappe.example/percorso', 200);
   assert.deepEqual(chiedi(ses, wc, 'geolocation'), [], 'dopo una navigazione o un ricaricamento si chiede di nuovo');
 });
 
