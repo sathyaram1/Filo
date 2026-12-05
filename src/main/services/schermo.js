@@ -356,12 +356,15 @@ function crea({ sistema = null } = {}) {
 
   // Prima del gate: niente se è spenta; altrimenti la finestra nominata, scelta dal main. `mostrata` è quella del
   // popup: all'OK vale lei, non ciò che lo stesso nome trova adesso (#592).
+  // Spenta, si guardano solo le finestre di Filo (#2363): l'impostazione tiene fuori le altre app e lo schermo, che
+  // non si elencano nemmeno, e le pagine delicate, che non partono.
   async function prepara(action, { settings = null, chiave = '', mostrata = null } = {}) {
     delete action._finestra;
     delete action._approvata;
-    if (!acceso(settings)) return { esito: { executed: false, kept: true, output: { spenta: true } } };
+    const tutto = acceso(settings);
     const richiesta = String(action.finestra ?? action.nome ?? '').trim();
-    const { voci, nota, permesso } = await elenca();
+    const { voci, nota, permesso } = tutto ? await elenca() : elencaFilo();
+    const soloFilo = tutto ? {} : { soloFilo: true };
     let scelta;
     if (mostrata && mostrata.id) {
       const v = voci.find((x) => x.id === String(mostrata.id));
@@ -370,8 +373,9 @@ function crea({ sistema = null } = {}) {
       }
       scelta = { voce: v };
     } else {
-      scelta = scegli(voci, richiesta);
+      scelta = scegliFilo(voci, richiesta) || scegli(voci, richiesta);
     }
+    if (!tutto && scelta.nessuna) return { esito: { executed: false, kept: true, output: { spenta: true, richiesta, elenco: perElenco(voci) } } };
     // Su un Mac senza permesso anche l'elenco porta al permesso: è il primo passo del modello, e senza la domanda di
     // macOS Filo non compare nemmeno nel pannello.
     if (permesso && (scelta.manca || scelta.nessuna)) return { esito: await esitoPermessoMac(chiave, permesso, voci) };
@@ -381,7 +385,7 @@ function crea({ sistema = null } = {}) {
           executed: true, kept: false,
           output: {
             elenco: perElenco(voci), ...(scelta.ambigue ? { ambigue: perElenco(scelta.ambigue), richiesta } : {}),
-            ...(nota ? { nota } : {}),
+            ...(nota ? { nota } : {}), ...soloFilo,
           },
         },
       };
@@ -393,6 +397,7 @@ function crea({ sistema = null } = {}) {
     const web = !!(v.filo && /^https?:/i.test(String(v.url || '')));
     const delicata = v.filo && web ? await S().delicata(v.url) : '';
     if (delicata) require('./contatoriSicurezza').misura('paginaDelicata', delicata, 'schermo');
+    if (delicata && !tutto) return { esito: { executed: false, kept: true, output: { spenta: true, finestra: v.nome, delicata } } };
     action._finestra = { id: v.id, nome: v.nome, tipo: v.tipo, filo: !!v.filo, web, ...(delicata ? { delicata } : {}) };
     action._approvata = approvata(chiave, v.id);
     return { voce: v };
