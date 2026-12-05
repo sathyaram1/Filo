@@ -46,7 +46,8 @@ module.exports = function register(on, ctx) {
   // da cui lo salvi non passa da un proxy.
   on(MSG.SAVE_LINK, async (msg, sender, origin) => {
     const tab = schedaDi(sender);
-    const entry = await SavedPages.save({ url: msg.url, title: msg.title }, { proxy: tab ? tab.proxy : null });
+    const entry = await SavedPages.save({ url: msg.url, title: msg.title }, { proxy: tab ? tab.proxy : null, daUnSito: daUnSito(origin, sender) });
+    ricordaVoce(sender, entry);
     return { ok: true, entry: voceVerso(entry, origin) };
   });
 
