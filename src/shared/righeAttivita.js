@@ -717,7 +717,8 @@
     }
     const fn = ACTIVITY_ROWS[type];
     if (fn) return fn(a);
-    if (SOLO_BOTTONE.includes(type)) return null;
+    // La lezione imparata dopo il turno non è un'azione del modello: è la sua riga con la × (rigaLezioneImparata).
+    if (SOLO_BOTTONE.includes(type) || type === 'LEZIONE_IMPARATA') return null;
     // Rete di sicurezza per un'azione che la tabella non copre: una riga
     // generica invece del silenzio, e mai il nome interno dell'azione.
     if (a._traccia || a._executed) return { icon: '•', text: 'Azione eseguita' };
