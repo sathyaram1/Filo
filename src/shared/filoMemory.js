@@ -178,7 +178,10 @@
       const meta = await getFonti();
       const m = Q() ? Q().metaDi(meta, via.modulo, tolta) : null;
       if (m) meta.righe[via.modulo] = meta.righe[via.modulo].filter((x) => x !== m);
-      const n = { id: uuid(), testo: tolta.trim(), modulo: via.modulo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, tolta: ora };
+      const n = {
+        id: uuid(), testo: tolta.trim(), modulo: via.modulo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, tolta: ora,
+        ...(m && m.lezioni ? { lezioni: m.lezioni } : {}),
+      };
       meta.nascoste.push(n);
       await setFonti(toccata(meta));
       await togliLezioniSimili(n.testo, n.fonti);
