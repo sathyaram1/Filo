@@ -6,8 +6,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from './fixtures/electron.mjs';
-import { nelMondoDelMenu } from './helpers/menuContestuale.mjs';
-import { segniDi } from './helpers/segniDelCorrettore.mjs';
+import { menuDi, nelMondoDelMenu } from './helpers/menuContestuale.mjs';
+import { paginaDellAiuto } from './helpers/riquadri.mjs';
+import { riquadroDelSegno, segniDi } from './helpers/segniDelCorrettore.mjs';
 import { batti } from './helpers/tastiera.mjs';
 
 const EDITORI = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'editori');
