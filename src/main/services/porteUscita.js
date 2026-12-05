@@ -759,6 +759,12 @@ function motivoNonEliminato(e) {
   return 'il sistema non l\'ha permesso';
 }
 
+const SALTATI_ELENCATI = 20;
+function tipoNonLetto(nome) {
+  const ext = globalThis.SN_NOMI_FILE.scomponi(nome).ext.toLowerCase();
+  return ext ? `Filo non sa ancora leggere i file ${ext}` : 'Filo non sa ancora leggere questo tipo di file';
+}
+
 // Ogni stato che l'azione scrive diventa un evento del filo nel salvataggio (registroCambi.js):
 // qui si dichiara solo che li ha chiesti la chat, e si raccolgono per il segno sulla bolla.
 async function preparaRinomina(action, sender, avanzamento = null) {
