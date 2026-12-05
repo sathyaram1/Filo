@@ -391,8 +391,10 @@ async function bastaCosi(app, shell, { livello = null } = {}) {
 
 test('nel benvenuto pulito, chiuso con «basta così», Filo si scrive le lezioni da solo', async ({ app, shell }) => {
   test.setTimeout(120_000);
-  await bastaCosi(app, shell);
+  const page = await bastaCosi(app, shell);
   await expect.poll(() => app.evaluate(() => globalThis.__seen.lesson), { timeout: 15_000 }).toBeGreaterThan(0);
+  // La riga col congedo fisso, nella home che prende il posto della chat (#592.5).
+  await expect(page.locator('.dash-imparato')).toContainText(`Ho imparato: ${LEZIONE_ANNA}`, { timeout: 10_000 });
 });
 
 test('nel benvenuto a Conservativo, «basta così» non fa scrivere lezioni da sole, come la chiusura normale', async ({ app, shell }) => {
