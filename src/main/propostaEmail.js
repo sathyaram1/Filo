@@ -379,10 +379,11 @@ class PropostaEmail {
     const b = this.vista.getBounds();
     const Menu = require('./popup-menu');
     this.menuPer = c;
-    // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico.
+    // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico. Dentro la pausa inserire non
+    // potrebbe funzionare, e la voce non c'è.
     Menu.showPopupMenu(this.win, [
       { type: 'griglia', oggetto: 'email' },
-      { label: 'Inserisci l\'email', verbo: 'insertEmail', action: 'proposta-email:inserisci' },
+      ...(this._armata() ? [{ label: 'Inserisci l\'email', verbo: 'insertEmail', action: 'proposta-email:inserisci' }] : []),
       { label: 'Non propormela più', verbo: 'switchOff', action: 'proposta-email:spegni' },
     ], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
       this.menuPer = null;
