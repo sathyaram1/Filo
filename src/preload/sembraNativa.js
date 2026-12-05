@@ -66,18 +66,21 @@ const PULISCI = `var pulisci = (function () {
         if (k >= 0) {
           // Sopra il primo passo di Filo restano i nativi (e la pagina, se un nativo l'ha richiamata); sotto, chi ha
           // chiamato, ripreso da qui con margine: lo stack del lancio può essere finito tutto dentro Filo.
-          var lim = D(Err, 'stackTraceLimit');
-          lim = lim && typeof lim.value === 'number' ? lim.value : siti.length;
+          var lim = limita(Err, siti.length);
           var o = {}, freschi = grezzi(E, function () {
             var l0 = D(E, 'stackTraceLimit');
-            try { E.stackTraceLimit = lim + 256; CST(o, pulisci); } finally {
+            try {
+              def(E, 'stackTraceLimit', { __proto__: null, value: limita(E, lim) + 256, writable: true, enumerable: true, configurable: true });
+              CST(o, pulisci);
+            } finally {
               try { if (l0) def(E, 'stackTraceLimit', l0); else delete E.stackTraceLimit; } catch (x) {}
             }
             return o.stack;
           });
-          finali = siti.slice(0, k);
-          if (isArr(freschi)) for (var j = 0; j < freschi.length; j++) if (!nostro(freschi[j])) finali.push(freschi[j]);
-          finali = finali.slice(0, lim > 0 ? lim : 0);
+          finali = [];
+          for (var a = 0; a < k; a++) finali[finali.length] = siti[a];
+          if (isArr(freschi)) for (var j = 0; j < freschi.length; j++) if (!nostro(freschi[j])) finali[finali.length] = freschi[j];
+          if (finali.length > lim) finali.length = lim > 0 ? lim : 0;
         }
         var prep = D(Err, 'prepareStackTrace');
         prep = prep && prep.value;
