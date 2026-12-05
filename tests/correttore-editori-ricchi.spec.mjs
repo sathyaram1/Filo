@@ -91,11 +91,12 @@ const A_CAPO = [
     // Maiusc+Invio come nei siti (Confluence, Substack): un a capo nello stesso paragrafo.
     html: pagina('prosemirror', 'avviaPM', {
       dopo: `pmView.dom.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter' || !e.shiftKey || e.defaultPrevented) return;
+        if (e.key !== 'Enter' || !e.shiftKey) return;
         e.preventDefault();
+        e.stopPropagation();
         const s = pmView.state;
         pmView.dispatch(s.tr.replaceSelectionWith(s.schema.nodes.hard_break.create()).scrollIntoView());
-      });`,
+      }, true);`,
     }),
     campo: '#m .ProseMirror',
     righe: () => {
