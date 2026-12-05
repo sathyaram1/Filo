@@ -214,12 +214,16 @@ const safebrowseMethods = {
 
   // Il verdetto della pagina, o quello del link accorciato che l'ha portata qui se è più grave: la destinazione può
   // sembrare pulita mentre il link, o un suo passaggio, è in lista. La conferma vale per il sito della pagina.
+  // Lo stesso per un passaggio in lista del reindirizzamento che ha portato qui il documento (#1309).
   _sbConLink(tab, url, verdict) {
     const SB = globalThis.SN_SAFEBROWSE;
     const voce = tab._sbLink && SB ? SB.preverdetto(tab._sbLink) : null;
-    const v = voce && voce.verdetto;
-    if (!v || grado(v.level) <= grado(verdict && verdict.level)) return verdict;
-    return { ...v, norm: verdict ? verdict.norm : null, scope: SB.scopeOf(url) };
+    const p = tab._sbPassaggi && tab._sbPassaggi.doc === tab._sbDoc ? tab._sbPassaggi.verdict : null;
+    let out = verdict;
+    for (const v of [voce && voce.verdetto, p]) {
+      if (v && grado(v.level) > grado(out && out.level)) out = { ...v, norm: verdict ? verdict.norm : null, scope: SB.scopeOf(url) };
+    }
+    return out;
   },
 
   // Il verdetto del sito, prima delle conferme dell'utente, è quello che i contatori tengono per la pagina (#1474).
