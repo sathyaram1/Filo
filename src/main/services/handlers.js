@@ -83,7 +83,7 @@ async function eseguiAzioneFilo(action, {
     return { executed: false, kept: false, rejected: true, code: 'forbidden' };
   }
   // #2876 — accendere o spegnere l'osservazione lo chiede solo l'utente: mai un turno nato da una scheda osservata.
-  if ((type === 'OSSERVA_SCHEDA' || type === 'SMETTI_OSSERVARE') && require('./osservaScheda').daOsservatore({ chatId, fontiLette })) {
+  if (type === 'OSSERVA_SCHEDA' && require('./osservaScheda').daOsservatore({ chatId, fontiLette })) {
     return { executed: false, kept: true, rejected: true, output: { error: 'un messaggio arrivato in una scheda osservata non accende né spegne l\'osservazione: lo fa solo l\'utente' } };
   }
 
