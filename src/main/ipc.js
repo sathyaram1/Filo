@@ -54,27 +54,35 @@ function provenienzaDi(info) {
   return { via: 'pagina' };
 }
 
-// Ogni canale dichiara chi ci parla (#589.1, #1527): 'sito' anche le pagine web, solo i canali di CANALI_WEB, che guardano
-// da sé il frame che chiede; 'filo' la barra e le pagine di Filo; 'barra' solo la barra della sua finestra. Un canale
-// fuori dalla lista non si registra. Sentinella: tests/unit/domandeDaiSiti.test.mjs.
+// Chi parla su ogni canale (#589.1, #1527): quelli di CANALI_WEB anche le pagine web, e guardano da sé il frame che
+// chiede; quelli di CANALI_DELLA_BARRA solo la barra della sua finestra; tutti gli altri la barra e le pagine di Filo.
+// Ogni canale di questo file passa da handle/ascolta. Sentinella: tests/unit/domandeDaiSiti.test.mjs.
+const CANALI_DELLA_BARRA = Object.freeze(new Set([
+  'tabs:open', 'tabs:close', 'tabs:activate', 'tabs:navigate', 'tabs:move', 'tabs:reserve-top', 'tabs:set-chrome-compact',
+  'tabs:back', 'tabs:forward', 'tabs:reload', 'tabs:set-muted', 'tabs:duplicate', 'tabs:blocca', 'tabs:riapri-chiusa',
+  'tabs:ci-sono-chiuse', 'tabs:scrivi-indirizzo', 'tabs:help', 'tabs:set-active-visible', 'tabs:snapshot',
+  'tabs:permesso-risposta', 'tabs:permessi', 'tabs:permessi-dimentica', 'tabs:open-blocked-popup', 'tabs:set-proxy',
+  'tabs:clear-proxy', 'tabs:resta-connesso', 'tabs:dimentica-sito', 'tabs:cookie-banners', 'tabs:proxy-status',
+  'shell:popup-menu', 'shell:tooltip-show', 'shell:tooltip-hide', 'shell:puntatore', 'shell:feedback-draw-state',
+  'shell:rilascio-nella-chat', 'shell:link-su-scheda', 'shell:scheda-fuori',
+  'avvisi:stato', 'avvisi:davanti', 'avvisi:sistema', 'barra:dalla-shell', 'barra:commuta', 'barra:chiudi',
+  'barra:menu-maniglia', 'anteprima:mostra', 'anteprima:prepara', 'anteprima:nascondi',
+  'window:minimize', 'window:toggle-maximize', 'window:close', 'window:open-incognito',
+]));
 const RIFIUTO = Object.freeze({ ok: false, code: 'forbidden', error: 'forbidden' });
-const CANCELLI = {
-  sito: () => true,
-  filo: (event) => { const info = senderInfo(event); return daFilo(origineDi(info), info); },
-  barra: (event) => Boolean(finestraDellaBarra(event.sender)),
-};
-function cancelloDi(canale, chi) {
-  if (!CANCELLI[chi] || (chi === 'sito') !== CANALI_WEB.has(canale)) throw new Error(`canale ${canale}: cancello «${chi}» non ammesso`);
-  return CANCELLI[chi];
+function passaDa(canale, event) {
+  if (CANALI_WEB.has(canale)) return true;
+  if (CANALI_DELLA_BARRA.has(canale)) return Boolean(finestraDellaBarra(event.sender));
+  const info = senderInfo(event);
+  return daFilo(origineDi(info), info);
 }
-function handle(canale, chi, fn) {
-  const passa = cancelloDi(canale, chi);
-  ipcMain.handle(canale, (event, ...args) => (passa(event) ? fn(event, ...args) : RIFIUTO));
+const registra = { handle: ipcMain.handle.bind(ipcMain), on: ipcMain.on.bind(ipcMain) };
+function handle(canale, fn) {
+  registra.handle(canale, (event, ...args) => (passaDa(canale, event) ? fn(event, ...args) : RIFIUTO));
 }
-function ascolta(canale, chi, fn) {
-  const passa = cancelloDi(canale, chi);
-  ipcMain.on(canale, (event, ...args) => {
-    if (passa(event)) return fn(event, ...args);
+function ascolta(canale, fn) {
+  registra.on(canale, (event, ...args) => {
+    if (passaDa(canale, event)) return fn(event, ...args);
     try { event.returnValue = null; } catch (_) {}
     return undefined;
   });
