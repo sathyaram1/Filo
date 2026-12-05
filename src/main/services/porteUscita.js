@@ -819,7 +819,7 @@ async function preparaRinomina(action, sender, avanzamento = null) {
       for (const d of voci) {
         if (!d.isFile() || d.name.startsWith('.')) continue;
         if (!NF.tipoDi(d.name)) fuori.push({ nome: d.name, perche: tipoNonLetto(d.name) });
-        else if (!tutti && !NF.nomeSenzaSenso(d.name)) fuori.push({ nome: d.name, perche: 'ha già un nome che dice cos\'è' });
+        else if (!tutti && !NF.nomeSenzaSenso(d.name)) fuori.push({ nome: d.name, perche: GIA_UN_NOME });
         else scelti.push(nodePath.join(dir, d.name));
       }
       // Oltre il tetto restano contati per motivo: l'elenco della conferma resta leggibile e nessuno sparisce.
