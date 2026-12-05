@@ -77,3 +77,30 @@ test('nomi senza senso: scanner, fotocamere, codici, «documento (3)»', () => {
     assert.equal(N.nomeSenzaSenso(n), false, n);
   }
 });
+
+test('#1266 nomi di serie delle app di scansione, dei sistemi e dei telefoni: non dicono niente', () => {
+  for (const n of ['CamScanner 03-01-2026 10.12.pdf', 'Adobe Scan 1 mar 2026.pdf', 'Microsoft Lens 20260301-101233.pdf',
+    'Office Lens 20260301-101233.jpg', 'Genius Scan 20260301.pdf', 'GeniusScan_20260301.pdf', 'Nuovo documento di testo.txt',
+    'Nuovo documento di testo (2).txt', 'New Text Document.txt', 'New Text Document - Copy.txt', 'Senza nome.png',
+    'Nuovo documento di Microsoft Word.docx', 'Documento senza titolo.docx', 'Untitled document.docx',
+    'Screenshot_20260301-101233_Chrome.jpg', 'Screenshot_20260301_101233_WhatsApp.jpg', 'VID_20260301_101233.mp4',
+    'VID-20260301-WA0001.mp4', 'IMG_1234.HEIC', 'IMG_0007.MOV', 'Screen Recording 2026-03-01 at 10.00.00.mov',
+    'scan0001.tif']) {
+    assert.equal(N.nomeSenzaSenso(n), true, n);
+  }
+  for (const n of ['Contratto affitto 2026.pdf', 'CamScanner contratto affitto.pdf', 'Adobe Scan bolletta gas.pdf',
+    'Nuovo regolamento condominio.pdf', 'Video matrimonio Anna.mp4', 'Screenshot ricevuta bonifico.png',
+    'Microsoft fattura marzo.pdf', 'Testo canzone.txt', 'Nome e cognome.txt']) {
+    assert.equal(N.nomeSenzaSenso(n), false, n);
+  }
+});
+
+test('#1266 foto HEIC, TIFF e video sono tipi che Filo legge', () => {
+  assert.equal(N.tipoDi('IMG_1234.HEIC'), 'immagine');
+  assert.equal(N.tipoDi('foto.heif'), 'immagine');
+  assert.equal(N.tipoDi('scan0001.tif'), 'immagine');
+  assert.equal(N.tipoDi('scan0001.TIFF'), 'immagine');
+  for (const n of ['VID_1.mp4', 'IMG_0007.MOV', 'a.m4v', 'a.3gp', 'a.webm', 'a.mkv', 'a.avi']) assert.equal(N.tipoDi(n), 'video', n);
+  assert.equal(N.pulisci('Gatto sul divano.heic', { ext: '.HEIC' }), 'Gatto sul divano');
+  assert.equal(N.pulisci('Compleanno Luca.mp4'), 'Compleanno Luca');
+});
