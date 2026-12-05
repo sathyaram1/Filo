@@ -421,7 +421,11 @@ function crea({ sistema = null } = {}) {
     delete action._approvata;
     const tutto = acceso(settings);
     const richiesta = String(action.finestra ?? action.nome ?? '').trim();
-    const { voci, nota, permesso } = tutto ? await elenca() : elencaFilo();
+    const elencate = tutto ? await elenca() : elencaFilo();
+    const { nota, permesso } = elencate;
+    // «Quella che l'utente ha davanti», nell'elenco che legge il modello, è la pagina della richiesta, non il fuoco.
+    const sua = scegliFilo(elencate.voci, 'filo', da || {});
+    const voci = sua ? elencate.voci.map((v) => (v.filo ? { ...v, attiva: v === sua.voce } : v)) : elencate.voci;
     const soloFilo = tutto ? {} : { soloFilo: true };
     let scelta;
     if (mostrata && mostrata.id) {
