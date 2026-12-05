@@ -101,24 +101,41 @@ function sottoUna(cs) {
   };
 }
 
-/** Le cartelle da leggere adesso: [{ voce, percorso, nome, esiste }]. */
-async function radici(impostazioni) {
+// Le voci dell'elenco risolte, senza guardarle sul disco: [{ voce, percorso }].
+async function vociDellElenco(impostazioni) {
   const s = impostazioni || await deps.impostazioni();
   const elenco = s && s.documenti && Array.isArray(s.documenti.cartelle) ? s.documenti.cartelle : Object.keys(DI_SERIE);
   const out = [];
   for (const v of elenco) {
     const voce = voceCartella(v);
-    if (!voce) continue;
-    const percorso = DI_SERIE[voce] ? cartellaDiSerie(voce) : voce;
+    if (!voce || out.some((r) => r.voce === voce)) continue;
+    out.push({ voce, percorso: DI_SERIE[voce] ? cartellaDiSerie(voce) : voce });
+  }
+  return out;
+}
+
+/** Le cartelle da leggere adesso: [{ voce, percorso, nome, esiste }]. */
+async function radici(impostazioni) {
+  const out = [];
+  for (const { voce, percorso } of await vociDellElenco(impostazioni)) {
     let esiste = false;
     if (percorso) { try { esiste = (await fsp.stat(percorso)).isDirectory(); } catch (_) { esiste = false; } }
-    if (out.some((r) => r.voce === voce)) continue;
     out.push({ voce, percorso, nome: nomeDellaVoce(voce), esiste });
   }
   return out;
 }
 
 const diRete = (...ps) => ps.some((p) => require('./documentRead').percorsoDiRete(p));
+
+/**
+ * Il file di un bottone dei documenti (chat e Aiuto), del suo clic e del suo tasto destro: '' se non è un percorso,
+ * null se porta a un altro computer fuori dalle cartelle dell'elenco. La regola è documentRead.percorsoDelFile.
+ * Le cartelle non si guardano sul disco: una di rete irraggiungibile non fa aspettare il clic su un file di qui.
+ */
+async function fileDaAprire(v, rs = null) {
+  const elenco = (rs || await vociDellElenco()).map((r) => r.percorso).filter(Boolean);
+  return require('./documentRead').percorsoDelFile(v, { elenco });
+}
 
 /**
  * La cartella chiesta a una ricerca, risolta come la legge l'indice: { voce, percorso, serie, rete }. `rete`: porta a
@@ -129,9 +146,7 @@ async function cartellaChiesta(v, rs = null) {
   const serie = !!DI_SERIE[voce];
   const percorso = serie ? cartellaDiSerie(voce) : voce;
   let rete = false;
-  if (percorso && !serie && diRete(v, percorso)) {
-    rete = !(rs || await radici()).some((r) => r.esiste && r.percorso && dentro(percorso, r.percorso));
-  }
+  if (percorso && !serie && diRete(v, percorso)) rete = (await fileDaAprire(percorso, rs)) === null;
   return { voce, percorso, serie, rete };
 }
 
