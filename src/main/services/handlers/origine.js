@@ -41,11 +41,11 @@ function daFilo(origin, sender) {
 }
 
 // Un sito, o un content script che lui guida, apre una pagina di Filo solo col clic dell'utente, come quello sul menu
-// di Filo che la pagina non può fingere (#1506). Il clic vale anche dopo una risposta del server (l'invio del Red-team).
-const GESTO_PER_FILO_MS = 30000;
+// di Filo che la pagina non può fingere (#1506): lo stesso margine delle domande di Filo che vogliono un gesto.
 function filoNegatoAllaPagina(url, sender, origin) {
   if (daFilo(origin, sender) || !navigazioneVersoFilo(url)) return false;
-  return !require('../permessiPagine').gestoDellUtente(sender && sender.wc, GESTO_PER_FILO_MS);
+  const P = require('../permessiPagine');
+  return !P.gestoDellUtente(sender && sender.wc, P.GESTO_FILO_MS);
 }
 
 function soloFilo(handler) {
