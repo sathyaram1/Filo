@@ -392,7 +392,7 @@ function checkSync(url, ctx = {}) {
 function analyze(url, ctx = {}, onUpdate) {
   const norm = normalizeMod.normalize(url);
   if (!norm || !norm.ok) return engine.evaluate(url, ctx, {});
-  const first = engine.evaluate(url, ctx, assembleCached(norm, url));
+  const first = engine.evaluate(url, ctx, assembleCached(norm, url, ctx));
 
   // Se è già pericoloso da blacklist/strict, non serve altro. Un verdetto Safe Browsing dato da una parte dell'indirizzo
   // si completa in sottofondo: la pagina può essere in lista con una categoria più grave di quella del sito.
