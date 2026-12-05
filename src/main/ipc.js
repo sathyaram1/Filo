@@ -52,6 +52,38 @@ function provenienzaDi(info) {
   return { via: 'pagina' };
 }
 
+// Ogni canale dichiara chi ci parla (#589.1, #1527): 'sito' anche le pagine web, solo i canali di CANALI_WEB, che guardano
+// da sé il frame che chiede; 'filo' la barra e le pagine di Filo; 'barra' solo la barra della sua finestra. Un canale
+// fuori dalla lista non si registra. Sentinella: tests/unit/domandeDaiSiti.test.mjs.
+const RIFIUTO = Object.freeze({ ok: false, code: 'forbidden', error: 'forbidden' });
+const CANCELLI = {
+  sito: () => true,
+  filo: (event) => { const info = senderInfo(event); return daFilo(origineDi(info), info); },
+  barra: (event) => Boolean(finestraDellaBarra(event.sender)),
+};
+function cancelloDi(canale, chi) {
+  if (!CANCELLI[chi] || (chi === 'sito') !== CANALI_WEB.has(canale)) throw new Error(`canale ${canale}: cancello «${chi}» non ammesso`);
+  return CANCELLI[chi];
+}
+function handle(canale, chi, fn) {
+  const passa = cancelloDi(canale, chi);
+  ipcMain.handle(canale, (event, ...args) => (passa(event) ? fn(event, ...args) : RIFIUTO));
+}
+function ascolta(canale, chi, fn) {
+  const passa = cancelloDi(canale, chi);
+  ipcMain.on(canale, (event, ...args) => {
+    if (passa(event)) return fn(event, ...args);
+    try { event.returnValue = null; } catch (_) {}
+    return undefined;
+  });
+}
+
+// L'indirizzo del frame che chiede, come lo vede il main: quello che il messaggio dichiara vale solo senza frame (#1527).
+function indirizzoDelFrame(event, dichiarato) {
+  try { if (event && event.senderFrame && event.senderFrame.url) return String(event.senderFrame.url); } catch (_) {}
+  return String(dichiarato || '');
+}
+
 // Le risposte che una pagina aspetta prima dei suoi script: finché non arrivano la pagina è ferma. Il frame
 // principale le chiede tutte in una chiamata sola (`filo:avvio-pagina`, #1093); i canali singoli restano per chi ne
 // chiede una dopo. Quanto ci mette ognuna lo contano i contatori anonimi (#1466), per i canali che elencano; da una
