@@ -143,7 +143,7 @@ test('un file dell\'Editor oltre il tetto: lo dice Filo sotto la risposta, e chi
     posto: 900000,
     piani: [
       { strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-1' } }] }, { finale: 'PRIMA PARTE' },
-      { strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-1', da: 350000 } }] }, { finale: 'SEGUITO' },
+      { strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-1', da: 350000 } }] }, { finale: 'RISPOSTA_SUL_SEGUITO' },
     ],
   });
   await chiedi(page, 'come finisce la mia tesi?');
