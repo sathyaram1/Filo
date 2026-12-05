@@ -5378,7 +5378,7 @@ class TabManager {
         bloccata: !!t.bloccata,
         // Il sito che Filo osserva in questa scheda (#2876): il segno sulla linguetta e la voce del tasto destro.
         osservata: t.osservata || null,
-        osservabile: !this.incognito && !t.isInternal && /^https?:/i.test(String(t.url || '')),
+        osservabile: !globalThis.SN_OSSERVA.nonOsservabile({ url: t.url, incognito: !!this.incognito, interna: !!t.isInternal }),
         color: t.color || null,
         identityColor: t.identityColor || null,
         openedAt: t.openedAt || null,
