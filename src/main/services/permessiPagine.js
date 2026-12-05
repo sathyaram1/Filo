@@ -682,7 +682,7 @@ function chiedi({ ses, wc, origine, tipo, parti, oggetto, fonti, callback, sched
   const { sotto, dominio } = nomeDaMostrare(origine);
   let host = origine;
   try { host = new URL(origine).host; } catch (_) {}
-  dove.avvisa('chiedi', { id, tabId: dove.tabId, host, sotto, dominio, tipo, parti, ...(oggetto ? { oggetto } : {}), ...(fonti ? { fonti } : {}) });
+  dove.avvisa('chiedi', { id, tabId: dove.tabId, origine, host, sotto, dominio, tipo, parti, ...(oggetto ? { oggetto } : {}), ...(fonti ? { fonti } : {}) });
 }
 
 // `schedaDi(wc)` → { tabId, avvisa(evento, dati) } della finestra che mostra la pagina, o null.
