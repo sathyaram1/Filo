@@ -18,7 +18,7 @@ async function popupCon(app, testo) {
   let trovata = null;
   await expect.poll(async () => {
     for (const w of app.windows()) {
-      try { if (await w.evaluate((t) => document.body.textContent.includes(t), testo)) { trovata = w; return true; } } catch (_) {}
+      try { if (await w.evaluate((t) => document.querySelector('button.item') && document.body.textContent.includes(t), testo)) { trovata = w; return true; } } catch (_) {}
     }
     return false;
   }, { timeout: 8000 }).toBe(true);
