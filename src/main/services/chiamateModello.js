@@ -721,7 +721,7 @@ async function maybeRunLessonAgent({ userMessage, filoReply, conversazioni = '',
     });
     const text = (r?.text || '').trim();
     const contaLezione = (esito) => { try { globalThis.SN_CONTATORI_MAIN?.attivita('lezioni', esito); } catch (_) {} };
-    if (!text || /^NULLA DA IMPARARE/i.test(text)) { contaLezione({ nulla: true }); return; }
+    if (!text || /^NULLA DA IMPARARE/i.test(text)) { contaLezione({ nulla: true }); return imparate; }
     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     let scritte = 0;
     let scartate = 0;
