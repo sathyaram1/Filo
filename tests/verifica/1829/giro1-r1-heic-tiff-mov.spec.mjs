@@ -16,7 +16,8 @@ test('r1 in chat «rinomina i file della cartella»: foto HEIC, video .MOV dell\
   await livelloAutonomia(app, 'conservativo');
   const dir = cartellaInCasa('filo-1829-r1-');
   copyFileSync(HEIC, join(dir, 'IMG_1234.HEIC'));
-  for (const f of ['scan0001.tif', 'IMG_0002.tiff', 'IMG_4521.MOV']) copyFileSync(join(FILE, f), join(dir, f));
+  // scan0003.tif (LZW) si legge già: fa comparire l'elenco anche quando gli altri restano fuori.
+  for (const f of ['scan0001.tif', 'IMG_0002.tiff', 'IMG_4521.MOV', 'scan0003.tif']) copyFileSync(join(FILE, f), join(dir, f));
   try {
     await modelloFinto(app, [
       { toolCalls: [{ id: 'r1', name: 'RINOMINA_FILE', arguments: JSON.stringify({ cartella: dir }) }] },
