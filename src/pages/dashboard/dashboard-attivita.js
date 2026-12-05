@@ -916,9 +916,8 @@
     btn.setAttribute('aria-label', 'Non ricordarlo');
     const mostra = () => {
       const r = RA.rigaLezioneImparata(a);
-      const fatta = makeActivityRow(r.icon, r.parti || r.text, null, o.tolta === 'tardi' ? 'Ormai è riordinata nella memoria: la togli dal quaderno delle memorie.' : '');
+      const fatta = makeActivityRow(r.icon, r.parti || r.text);
       riga.replaceChildren(...fatta.childNodes);
-      riga.title = fatta.title || '';
       riga.classList.toggle('dash-imparato-tolto', o.tolta === 'si');
       btn.hidden = !!o.tolta;
       riga.appendChild(btn);
