@@ -1425,6 +1425,16 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   color: var(--dash-ink-soft);
 }
 .dash-stile-accoglienza-testo { min-width: 0; overflow-wrap: anywhere; }
+/* «Ho imparato: …» (#592.5): una riga del diario come le altre, la × piccola in coda e piena solo al passaggio. */
+.dash-imparato > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.dash-imparato-tolto > span:nth-child(2) { opacity: 0.6; }
+.dash-imparato-togli {
+  flex: none; font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
+  border: none; background: transparent; color: inherit; opacity: 0.55;
+  border-radius: 50%; width: 20px; height: 20px; padding: 0;
+  transition: opacity calc(0.15s * var(--sn-motion, 1)) ease, background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease;
+}
+.dash-imparato-togli:hover, .dash-imparato-togli:focus-visible { opacity: 1; background: var(--dash-ink); color: var(--dash-paper); }
 .dash-stile-accoglienza .dash-action-btn { padding: 3px 10px; font-size: 12.5px; transition: background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease; }
 /* La frase della prima volta: una riga a sé sopra i bottoni, discreta come una nota. */
 .dash-cmd-primavolta {
