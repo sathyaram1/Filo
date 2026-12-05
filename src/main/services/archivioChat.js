@@ -844,21 +844,23 @@ async function giudicaBlocco(query, items) {
 // `avanzamento(fatte, totali)`: schede giudicate su quelle da giudicare. Il
 // totale cala quando la parte ordinata per somiglianza si ferma prima della fine.
 // `tutto`: «svuota l'archivio», detto dal modello (#1294): tutte, senza giudice e senza indovinarlo dalle parole.
-// `periodo` ({ da, a } ISO): la finestra di chiusura che la richiesta dice (#825.5), dal modello della chat o, per
-// «oggi», «ieri» e «l'ultima ora» detti da soli, dalle parole. Fuori non si guarda niente; dentro, se la richiesta non
-// dice altro, sono tutte; se dice altro, il giudice le guarda tutte, senza fermarsi al primo blocco vuoto.
+// `periodo` ({ da, a } ISO): la finestra di chiusura che la richiesta dice (#825.5), dal modello della chat o dalle
+// parole (contestoArchivio.periodoDetto). Fuori non si guarda niente; dentro, se la richiesta non dice altro, sono
+// tutte; se dice altro, il giudice guarda tutte quelle della finestra, senza fermarsi al primo blocco vuoto.
 async function archivioDaCancellare(query, { avanzamento = () => {}, tutto = false, periodo = null } = {}) {
   const senzaVettori = (lista) => lista.map(({ embedding, ...meta }) => meta);
   if (tutto && !periodo) return { ok: true, tutto: true, results: senzaVettori(await ArchivedTabs.list()) };
   const q = String(query == null ? '' : query).trim();
-  // Le parole che dicono di cosa parlano le pagine, senza quelle che dicono quando.
-  const contenuto = paroleDellaRichiesta(q).filter((w) => !ContestoArchivio.parlaDiTempo(w));
-  if (!periodo && q && !contenuto.length) periodo = ContestoArchivio.periodoDetto(q);
+  if (!periodo && q) periodo = ContestoArchivio.periodoDetto(q);
+  // Le parole che dicono di cosa parlano le pagine: senza quelle che dicono quando, né «tre» di «tre giorni fa».
+  const contenuto = paroleDellaRichiesta(q)
+    .filter((w) => !ContestoArchivio.parlaDiTempo(w) && !(periodo && ContestoArchivio.numeroDetto(w)));
   const nelPeriodo = periodo ? (it) => CercaChiuse.filtra([it], { periodo }).length > 0 : () => true;
   if (periodo && (tutto || !contenuto.length)) return { ok: true, results: senzaVettori((await ArchivedTabs.list()).filter(nelPeriodo)) };
   if (!q) return { ok: true, results: [] };
-  // Una richiesta per tempo senza finestra: l'ordine per somiglianza non sa le date, si guardano tutte.
-  const tutteDaGiudicare = Boolean(periodo) || ContestoArchivio.parlaDiTempo(q);
+  // Un periodo che non diventa una finestra (un giorno della settimana, un mese): l'ordine per somiglianza non sa le
+  // date, e il giudice le guarda tutte.
+  const tutteDaGiudicare = Boolean(periodo) || ContestoArchivio.diceUnPeriodo(q);
   const settings = await getEffectiveSettings();
   let emb = null;
   try { emb = await embedTexts([q], settings); } catch (_) { emb = null; }
