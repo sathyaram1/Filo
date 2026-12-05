@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
-const { buildSource } = require('../../src/preload/mondo-chrome.js');
+const { buildSource, buildChromeCorpo } = require('../../src/preload/mondo-chrome.js');
 
 const attimo = () => new Promise((r) => setTimeout(r, 40));
 const ID = 'abcdefghijklmnopabcdefghijklmnop';
