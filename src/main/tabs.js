@@ -4803,6 +4803,7 @@ class TabManager {
       // Il clic dell'utente su un indirizzo fermato (zoommtg:, ms-teams:…) lo dice (#482); la pagina da sola resta muta.
       const dalClic = Permessi.perUnaFinestra(wc, url, referrer)
         || (navigazione && (Permessi.gestoPerLaNavigazione(wc) || Permessi.navigazioneDaGesto(wc)));
+      if (appDallaPagina(wc, url, Boolean(dalClic), this.win)) return;
       if (dalClic) avvisaIndirizzoFermato(url, this.win);
       return;
     }
