@@ -3844,6 +3844,8 @@ class TabManager {
     // Un invito chiesto da un riquadro della pagina (un pulsante che lo apre in un iframe nascosto) segue la regola della pagina intera (#664).
     wc.on('will-frame-navigate', (event) => fermaInvitoNelRiquadro(event, { win: this.win, wc }));
     wc.on('will-frame-navigate', (event) => this._sbRiquadro(tab, wc, event));
+    // Un riquadro che arriva al sito passando da un rimando del server (il contatore di clic di un annuncio) si giudica a ogni tappa.
+    wc.on('will-redirect', (event) => { if (event && event.isMainFrame === false) this._sbRiquadro(tab, wc, event); });
     wc.on('will-navigate', (event, url) => {
       const fraFile = this._fileDaFile(tab, url);
       // «Riprova» della pagina «File non trovato» di questa scheda torna al suo file (#1905.3).
