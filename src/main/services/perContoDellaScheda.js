@@ -223,6 +223,14 @@ function richiestaDiRete(ses, url, { headers = {}, credenziali = 'omit', iniziat
 
 const dip = { richiesta: richiestaDiRete };
 
+// Quando a chiedere i byte è un sito (#589.1, #1527): senza il menu di Filo aperto in quel riquadro della scheda in vista
+// niente cookie e niente rete di casa; col menu, cookie solo verso l'host del riquadro, a ogni rimando. PURA.
+function perUnSitoDopoIlMenu(sender, menuAperto) {
+  let host = '';
+  try { host = menuAperto ? new URL(paginaDi(sender)).hostname : ''; } catch (_) { host = ''; }
+  return host ? { credenziali: 'include', cookieSoloSu: host, lanSeLaPaginaCiSta: true } : { credenziali: 'omit', lanSeLaPaginaCiSta: false };
+}
+
 // GET per conto della scheda di `sender`. Torna una Response; lancia su schema, rete interna, rimando rifiutato.
 //   credenziali       'omit' (anteprime, llms.txt) o 'include' (i byte di un'immagine, coi cookie che avrebbe la pagina)
 //   conReferer        presenta la pagina come la presenterebbe lei, al massimo l'origine; `politiche` la stringono
