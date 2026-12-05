@@ -1547,6 +1547,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // l'ha provocata. `onbActive` marca la chat dell'intervista di benvenuto:
   // quella è SEMPRE una conversazione, qualunque cosa dica il classificatore.
   // Una ripresa dopo l'OK chiusa muta non lascia niente nella conversazione (#1373).
+  // L'ora della risposta nell'archivio: le lezioni imparate dopo ci si appendono (#592.5).
+  let rispostaTs = '';
   if (chatId && !mutoDopoOk) {
     // `actions`: ciò che è successo, più le azioni fermate (#810). `esiti`: com'è andata ognuna, anche la fallita e quella
     // ferma sulla conferma (#1294, #1130.2). Una conferma data dopo la aggiunge la scheda (FILO_CHAT_NOTE).
