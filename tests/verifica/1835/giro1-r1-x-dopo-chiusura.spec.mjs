@@ -44,8 +44,7 @@ async function prepara(app) {
   });
 }
 
-test('r1 alla chiusura dell’intervista la × di «Ho imparato» toglie la lezione dal profilo', async ({ app, shell }) => {
-  test.setTimeout(120_000);
+async function chiudiIntervista(app, shell) {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
   await prepara(app);
@@ -58,6 +57,21 @@ test('r1 alla chiusura dell’intervista la × di «Ho imparato» toglie la lezi
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 40_000 });
   const riga = page.locator('.dash-imparato');
   await expect(riga).toContainText('Ho imparato: L\'utente si chiama Anna', { timeout: 15_000 });
+  await expect(page.locator('.dash-bubble-filo[data-spontaneo="1"]')).toContainText('Buongiorno Anna', { timeout: 40_000 });
+  return { page, riga };
+}
+
+test('r2 alla chiusura dell’intervista «Ho imparato» si vede nella home appena arrivata, senza scorrere', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const { page, riga } = await chiudiIntervista(app, shell);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: 'tests/.shots/1835-chiusura-in-vista.png' });
+  await expect(riga).toBeInViewport();
+});
+
+test('r1 alla chiusura dell’intervista la × di «Ho imparato» toglie la lezione dal profilo', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const { page, riga } = await chiudiIntervista(app, shell);
   await expect.poll(async () => (await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO || '', { timeout: 15_000 }).toContain('insegnante');
   await page.screenshot({ path: 'tests/.shots/1835-chiusura-imparato.png' });
 
