@@ -317,7 +317,11 @@ function segnaliDi(verdict) {
   const file = (verdict && Array.isArray(verdict.file)) ? verdict.file.filter(eSegnaleDiFile) : [];
   const s = [...new Set(((verdict && verdict.reasons) || [])
     .filter((r) => typeof r === 'string' && !NON_SEGNALI.has(r) && !r.startsWith('cert_'))
-    .flatMap((r) => (SEGNALI_DI_FILE.includes(r) ? (file.filter((f) => f.startsWith(r + ':')).length ? file.filter((f) => f.startsWith(r + ':')) : [`${r}:`]) : [r])))];
+    .flatMap((r) => {
+      if (!SEGNALI_DI_FILE.includes(r)) return [r];
+      const suoi = file.filter((f) => f.startsWith(r + ':'));
+      return suoi.length ? suoi : [`${r}:`];
+    }))];
   return s.length ? s : [SOLO_SITO];
 }
 
