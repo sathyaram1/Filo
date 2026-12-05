@@ -876,6 +876,7 @@ FiloParla.collega({
 async function wireSafebrowse(settingsArg) {
   const SB = globalThis.SN_SAFEBROWSE;
   if (!SB || typeof SB.configure !== 'function') return;
+  if (typeof SB.suGiudizioFermo === 'function') SB.suGiudizioFermo(giudizioSitiCambiato);
   let settings = settingsArg;
   if (!settings) {
     try { settings = await Storage.getSettings(); } catch (_) { settings = {}; }
