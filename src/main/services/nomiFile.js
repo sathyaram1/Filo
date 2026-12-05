@@ -212,27 +212,32 @@ async function fotogramma(percorso) {
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', (e) => e.preventDefault());
     await entro(win.loadFile(path.join(__dirname, 'fotogramma.html')), ATTESA_MS);
-    const out = await entro(win.webContents.executeJavaScript(`(async () => {
+    // Un video da file:// sporca la tela (toDataURL rifiutato): si mostra a finestra piena e si fotografa la finestra.
+    const misure = await entro(win.webContents.executeJavaScript(`(async () => {
       const v = document.createElement('video');
       v.muted = true; v.preload = 'auto'; v.src = ${JSON.stringify(pathToFileURL(percorso).href)};
+      v.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
+      document.body.style.margin = '0';
+      document.body.appendChild(v);
       const evento = (nome) => new Promise((ok, no) => {
         v.addEventListener(nome, ok, { once: true });
         v.addEventListener('error', () => no(new Error('video')), { once: true });
       });
       if (v.readyState < 2) await evento('loadeddata');
-      if (!v.videoWidth) return '';
+      if (!v.videoWidth) return null;
       // Il primo fotogramma è spesso nero: un secondo dentro, o un decimo dei video corti. Senza durata (le
       // registrazioni dello schermo) si resta al primo.
       const d = Number(v.duration);
       if (Number.isFinite(d) && d > 0.2) { v.currentTime = Math.min(1, d * 0.1); await evento('seeked'); }
-      const lato = ${LATO_FOTO};
-      const k = Math.min(1, lato / Math.max(v.videoWidth, v.videoHeight));
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(v.videoWidth * k)); c.height = Math.max(1, Math.round(v.videoHeight * k));
-      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-      return c.toDataURL('image/jpeg', 0.75);
+      return { w: v.videoWidth, h: v.videoHeight };
     })()`, true), ATTESA_MS);
-    if (typeof out === 'string' && out.startsWith('data:image/jpeg;base64,')) return { immagine: out };
+    if (misure && misure.w > 0 && misure.h > 0) {
+      const k = Math.min(1, LATO_FOTO / Math.max(misure.w, misure.h));
+      win.setContentSize(Math.max(16, Math.round(misure.w * k)), Math.max(16, Math.round(misure.h * k)));
+      await entro(win.webContents.executeJavaScript('new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(1))))', true), ATTESA_MS);
+      const img = await entro(win.webContents.capturePage(), ATTESA_MS);
+      if (img && !img.isEmpty()) return { immagine: dataUrlJpeg(img, LATO_FOTO) };
+    }
   } catch (_) { /* codifica che Chromium non conosce, file rovinato o tempo scaduto: il perché sotto */ } finally {
     if (win && !win.isDestroyed()) {
       try { await new Promise((ok) => { win.once('closed', ok); win.close(); }); } catch (_) { try { win.destroy(); } catch (__) {} }
