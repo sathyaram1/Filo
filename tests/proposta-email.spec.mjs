@@ -257,6 +257,75 @@ test('un campo che l\'utente non vede, a fuoco per mano della pagina, non riceve
   await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
 });
 
+// Nascosti in modi che gli stili non dicono (#1124.3): si vedono solo guardando quello che la scheda disegna.
+const NASCOSTI_NEL_DISEGNO = `<!doctype html><head><style>
+  input { position: absolute; width: 200px; height: 30px; box-sizing: border-box; }
+  .velo { position: absolute; width: 0; height: 0; pointer-events: none; }
+  #v1::before, #v2::after { content: ''; position: absolute; left: 0; top: 0; width: 240px; height: 60px; background: #fff; }
+</style></head><body style="margin:0;background:#fff;font-family:sans-serif">
+  <input type="email" id="vero" style="left:40px;top:20px">
+  <input type="email" id="bianco" style="left:300px;top:100px;background:#fff;border:0;outline:none;color:transparent">
+  <button id="accetta" style="position:absolute;left:300px;top:140px;width:200px;height:40px">Accetta</button>
+  <input type="email" id="bordo" style="left:40px;top:300px">
+  <div style="position:absolute;left:0;top:260px;width:300px;height:110px;box-sizing:border-box;border:60px solid #fff;pointer-events:none"></div>
+  <input type="email" id="ombra" style="left:600px;top:300px">
+  <div style="position:absolute;left:700px;top:315px;width:1px;height:1px;box-shadow:0 0 0 150px #fff;pointer-events:none"></div>
+  <input type="email" id="prima" style="left:40px;top:520px">
+  <div class="velo" id="v1" style="left:30px;top:510px"></div>
+  <input type="email" id="dopo" style="left:600px;top:520px">
+  <div class="velo" id="v2" style="left:590px;top:510px"></div>
+  <script>
+    window.tasti = [];
+    document.addEventListener('keydown', (ev) => window.tasti.push(ev.key), true);
+  </script>
+</body>`;
+
+// Il clic dell'utente nel punto sotto il campo: sulla proposta se c'è (sta lì), se no sulla pagina.
+async function clicSottoIlCampo(app, page, id) {
+  if (await mostrata(app)) { await (await vistaProposta(app)).click('#voce'); return; }
+  const r = await page.evaluate((x) => { const b = document.getElementById(x).getBoundingClientRect(); return { x: b.left + 20, y: b.bottom + 20 }; }, id);
+  await page.mouse.click(r.x, r.y);
+}
+
+test('un campo nascosto nel disegno (bianco su bianco, bordo, ombra, ::before, ::after) non riceve la proposta; uno visibile sì', async ({ app, openTab, testServer }) => {
+  await accountFinto(app);
+  const page = await testServer.openReady(openTab, NASCOSTI_NEL_DISEGNO);
+  for (const id of ['bianco', 'bordo', 'ombra', 'prima', 'dopo']) {
+    await page.evaluate((x) => document.getElementById(x).focus({ preventScroll: true }), id);
+    await page.waitForTimeout(900);
+    expect(await mostrata(app), `campo ${id}`).toBe(false);
+    await page.waitForTimeout(600);
+    await clicSottoIlCampo(app, page, id);
+    await page.waitForTimeout(300);
+    expect(await page.inputValue(`#${id}`), `campo ${id}`).toBe('');
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  }
+  await page.screenshot({ path: 'tests/.shots/proposta-email-nascosti.png' });
+
+  // Come l'autofocus di Google: la pagina dà il fuoco a un campo che si vede, e la proposta c'è. Il controllo del
+  // disegno non deve farla aspettare.
+  const t0 = Date.now();
+  await page.evaluate(() => document.getElementById('vero').focus());
+  await expect.poll(() => mostrata(app), { timeout: 8000, intervals: [20] }).toBe(true);
+  const attesa = Date.now() - t0;
+  console.log(`proposta sotto il campo visibile in ${attesa} ms`);
+  expect(attesa).toBeLessThan(1500);
+  await page.waitForTimeout(600);
+  await clicSottoIlCampo(app, page, 'vero');
+  await expect.poll(() => page.inputValue('#vero')).toBe(EMAIL);
+
+  // Il campo che la pagina dipinge come lo sfondo mentre la proposta c'è: la proposta va via e il clic non lo riempie.
+  await page.evaluate(() => { const e = document.getElementById('vero'); e.value = ''; e.blur(); e.focus(); });
+  await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
+  await page.waitForTimeout(600);
+  const vista = await vistaProposta(app);
+  await page.evaluate(() => { document.getElementById('vero').style.cssText += ';border:0;outline:none;color:transparent'; });
+  await vista.click('#voce').catch(() => {});
+  await page.waitForTimeout(300);
+  expect(await page.inputValue('#vero')).toBe('');
+  await expect.poll(() => mostrata(app)).toBe(false);
+});
+
 test('con l\'interruttore spento, o senza account, non compare niente; spegnerlo toglie quella a schermo', async ({ app, openTab, testServer }) => {
   await accountFinto(app);
   const page = await testServer.openReady(openTab, PAGINA);
