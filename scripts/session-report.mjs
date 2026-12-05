@@ -583,14 +583,20 @@ export function causaDelTratto(t) {
   return { strumento: CAUSA.ignota, cosa: '' };
 }
 
-/** Una voce di rewarm nel conto per causa: turni, token, dollari e secondi d'attesa. Muta `perCausa`. PURA. */
+/**
+ * Una voce di rewarm nel conto per causa: turni, token, dollari, secondi d'attesa, e quanti e quanto dopo un'attesa oltre
+ * la durata della cache (gli altri sono contesto cresciuto in un colpo). Muta `perCausa`. PURA.
+ */
 function sommaCausa(perCausa, causa, v) {
   const k = chiaveSicura(causa);
-  const g = perCausa[k] || (perCausa[k] = { turni: 0, tok: 0, usd: 0, s: 0 });
+  const g = perCausa[k] || (perCausa[k] = { turni: 0, tok: 0, usd: 0, s: 0, scaduti: 0, scadutiUsd: 0 });
+  const usd = (a, b) => Math.round(((Number(a) || 0) + (Number(b) || 0)) * 10000) / 10000;
   g.turni += Number(v.turni) || 0;
   g.tok += Number(v.tok) || 0;
-  g.usd = Math.round((g.usd + (Number(v.usd) || 0)) * 10000) / 10000;
+  g.usd = usd(g.usd, v.usd);
   g.s += Number(v.s) || 0;
+  g.scaduti = (Number(g.scaduti) || 0) + (Number(v.scaduti) || 0);
+  g.scadutiUsd = usd(g.scadutiUsd, v.scadutiUsd);
 }
 
 /** Il sommario di una notifica di Claude Code, accorciato. PURA. */
