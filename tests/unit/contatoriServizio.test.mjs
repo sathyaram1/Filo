@@ -129,7 +129,9 @@ test('i motivi della politica, del «nessun host» e delle chiamate mai partite 
   assert.deepEqual(maiPartite.map((c) => c.toLowerCase()).sort(), [...R.MOTIVI_MAI_PARTITA].sort());
 
   const cancello = leggi('src/main/services/modelGate.js');
-  const decisione = /function esitoDecisione\([^)]*\) \{([\s\S]*?)\n {2}\}/.exec(cancello)[1];
+  // La decisione su un errore: esitoDecisione, più la regola comune «riprovo o mi fermo» che chiama (tipoErrore).
+  const decisione = ['esitoDecisione', 'tipoErrore']
+    .map((nome) => new RegExp(`function ${nome}\\([^)]*\\) \\{([\\s\\S]*?)\\n {2}\\}`).exec(cancello)[1]).join('\n');
   assert.deepEqual([...new Set(tra(/'([a-z]+)'/g, decisione).filter((x) => x !== 'function'))].sort(),
     [...R.DECISIONI].sort(), 'le decisioni del classificatore');
 

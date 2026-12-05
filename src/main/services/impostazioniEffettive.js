@@ -556,6 +556,7 @@ module.exports = {
   applySettingsUpdate,
   resolveTheme,
   funzioneDi: actionLabelForSettings,
+  erroreModello: modelConfigError,
   riportaSceltePerse,
   righeModelli,
   rimedioDi: (s, action, err = null) => globalThis.SN_CHAT_ERRORS.rimedioNessunHost(doveSiSceglieIlModello(s, action), err, s),

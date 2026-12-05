@@ -484,3 +484,36 @@ test('«svuota tutto l\'archivio»: il pannello propone tutte le schede, anche q
   await expect(panel.locator('.dash-delete-note')).toHaveText('✓ Eliminate definitivamente 3 schede.', { timeout: 5_000 });
   expect(await archiviate(app)).toEqual([]);
 });
+
+test('«cancella le pagine che ho chiuso ieri» dalla chat: il pannello dice il giorno, propone solo quelle di ieri e le elimina', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await configure(app);
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({ riassuntoSchede: { enabled: false } });
+    const d = new Date();
+    const il = (delta, ore) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta, ore).toISOString();
+    const items = [['Oggi uno', 0, 0], ['Ieri mattina', -1, 9], ['Ieri sera', -1, 22], ['Due giorni fa', -2, 12]]
+      .map(([title, delta, ore], i) => ({ id: `p${i}`, url: `https://sito${i}.example.com/`, title, favicon: '', closedAt: il(delta, ore),
+        reason: 'manual', coOpenUrls: [], snippet: title, senzaRiassunto: true }));
+    await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.ARCHIVED_TABS]: items });
+  });
+  await fakeChat(app, [
+    { toolCalls: [{ id: 'd1', name: 'CANCELLA_ARCHIVIO', arguments: '{"periodo":"ieri"}' }] },
+    { text: 'Ecco le schede chiuse ieri.' },
+  ]);
+
+  await chiedi(page, 'cancella le pagine che ho chiuso ieri');
+  const panel = page.locator('.dash-delete-panel');
+  await expect(panel.locator('.dash-delete-query')).toHaveText('Le schede chiuse ieri');
+  await expect(panel.locator('.dash-delete-note')).toHaveText(/Trovate 2 schede pertinenti/, { timeout: 15_000 });
+  await expect(panel.locator('.dash-delete-list li')).toHaveText(['Ieri mattina', 'Ieri sera']);
+  // Chi cancella «quelle di ieri» controlla il giorno passando sulla scheda.
+  expect(await panel.locator('.dash-delete-list li').first().getAttribute('title')).toMatch(/chiusa \S+ \d+ \S+/);
+  await panel.locator('.dash-action-btn-danger').click();
+  await conParola(page); // cancellare per sempre: costo 4, la parola a ogni livello (#1312)
+  await expect(panel.locator('.dash-delete-note')).toHaveText('✓ Eliminate definitivamente 2 schede.', { timeout: 5_000 });
+  expect((await archiviate(app)).sort()).toEqual(['Due giorni fa', 'Oggi uno']);
+});

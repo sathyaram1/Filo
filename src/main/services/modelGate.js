@@ -21,20 +21,29 @@
   // riprova come sempre (#1118). Prove: tests/unit/cancelloDecisioni.test.mjs.
   const TENTATIVI_PRIMA_RISPOSTA = 1;
   const ATTESA_PRIMA_RISPOSTA_MS = 1500;
-  function esitoDecisione(err, risposto, tentativo = 0, altriInVolo = false) {
+
+  // La regola unica «riprovo o mi fermo» per un errore del fornitore, di ogni coda che chiama modelli (anche l'indice
+  // delle schede chiuse): 'lento' (troppe richieste), 'passeggero' (server, rete giù), 'fatale' (il resto).
+  function tipoErrore(err) {
     const s = Number(err && err.status);
     if (err && (err.name === 'AbortError' || err.code === 'ABORT_ERR')) return 'fatale';
-    if (s === 400) return risposto ? 'scarta' : 'fatale';
-    let tipo = 'fatale';
-    if (s === 429) tipo = 'lento';
-    else if (s >= 500 || s === 408) tipo = 'passeggero';
-    else if (!s) {
+    if (s === 429) return 'lento';
+    if (s >= 500 || s === 408) return 'passeggero';
+    if (!s) {
       const W = global.SN_WALLET;
       const rete = W && typeof W.isNetworkError === 'function'
         ? W.isNetworkError(err)
         : /fetch failed|ENOTFOUND|ECONN|ETIMEDOUT|socket hang up/i.test(String((err && err.message) || ''));
-      if (rete) tipo = 'passeggero';
+      if (rete) return 'passeggero';
     }
+    return 'fatale';
+  }
+
+  function esitoDecisione(err, risposto, tentativo = 0, altriInVolo = false) {
+    const s = Number(err && err.status);
+    if (err && (err.name === 'AbortError' || err.code === 'ABORT_ERR')) return 'fatale';
+    if (s === 400) return risposto ? 'scarta' : 'fatale';
+    const tipo = tipoErrore(err);
     if (tipo === 'passeggero' && !risposto && !altriInVolo && tentativo >= TENTATIVI_PRIMA_RISPOSTA) return 'fatale';
     return tipo;
   }
@@ -568,5 +577,5 @@
     return { complete, stream, text, call, decideAll, ensureUnderLimit, supports, hasProvider, keyInfo, hostVerdict };
   }
 
-  global.SN_MODEL_GATE = { create, hasProvider, supports, keyInfo, hostVerdict, limitError, PAID, CAMPI_TESTO };
+  global.SN_MODEL_GATE = { create, hasProvider, supports, keyInfo, hostVerdict, limitError, tipoErrore, PAID, CAMPI_TESTO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

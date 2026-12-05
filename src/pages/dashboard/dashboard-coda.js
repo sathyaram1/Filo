@@ -173,22 +173,75 @@
     disegnaGruppo(r, g);
     return r;
   }
+  // Un gruppo può avere migliaia di pagine (#1095): nel DOM ne stanno un primo schermo, le altre arrivano scorrendo
+  // l'elenco aperto. Le righe si riconciliano per id (patterns/un-elenco-che-si-aggiorna-non-rifa-i-pulsanti.md).
+  const RIGHE_A_PEZZI = 60;
+  const firmaRiga = (p) => `${p.url}\u0000${p.titolo || ''}\u0000${p.ts || ''}\u0000${p.altrove ? 1 : 0}`;
+  function riempiRiga(a, p) {
+    a._pagina = p;
+    if (a._firma === firmaRiga(p)) return;
+    a._firma = firmaRiga(p);
+    const dove = global.SN_FILO_CODA.daAprire(p);
+    a.href = dove ? dove.url : '#';
+    a.title = dove && dove.sito ? `${dove.url} · indirizzo troppo lungo, si apre il sito` : p.url;
+    a.replaceChildren(el('span', 'dash-pagina-titolo', String(p.titolo || '').trim() || sito(p.url)), el('span', 'dash-pagina-sito', `${sito(p.url)} · ${ora(p.ts)}`));
+    if (p.altrove) a.append(el('span', 'dash-pagina-sito', 'da un altro dispositivo'));
+  }
+  function nuovaRiga(p) {
+    const a = el('a', 'dash-pagina');
+    a.dataset.id = p.id;
+    // La voce di adesso, non quella della prima volta: la riga resta fra un ridisegno e l'altro.
+    a.addEventListener('click', (e) => { e.preventDefault(); riapri(a._pagina).catch(() => {}); });
+    riempiRiga(a, p);
+    return a;
+  }
+  let osservaAltre = null;
+  function sentinella(r) {
+    const s = el('div', 'dash-pagine-altre');
+    s.setAttribute('aria-hidden', 'true');
+    if (!osservaAltre && typeof IntersectionObserver === 'function') {
+      osservaAltre = new IntersectionObserver((voci) => {
+        for (const v of voci) {
+          const gruppo = v.isIntersecting && v.target.closest('.dash-pagine');
+          if (!gruppo || !gruppo._gruppo) continue;
+          gruppo._quante = (gruppo._quante || RIGHE_A_PEZZI) + RIGHE_A_PEZZI;
+          disegnaRighe(gruppo);
+        }
+      }, { rootMargin: '400px 0px' });
+    }
+    if (osservaAltre) osservaAltre.observe(s);
+    return s;
+  }
+  function disegnaRighe(r) {
+    const g = r._gruppo;
+    const elenco = r.querySelector('.dash-pagine-elenco');
+    const tutte = g.pagine.slice().reverse();
+    const pagine = tutte.slice(0, Math.max(RIGHE_A_PEZZI, r._quante || 0));
+    const vecchie = new Map();
+    for (const a of elenco.querySelectorAll(':scope > .dash-pagina')) vecchie.set(a.dataset.id, a);
+    const righe = pagine.map((p) => {
+      const a = vecchie.get(String(p.id));
+      if (!a) return nuovaRiga(p);
+      vecchie.delete(String(p.id));
+      riempiRiga(a, p);
+      return a;
+    });
+    for (const a of vecchie.values()) a.remove();
+    let s = elenco.querySelector(':scope > .dash-pagine-altre');
+    if (tutte.length > pagine.length) { if (!s) s = sentinella(r); righe.push(s); } else if (s) { if (osservaAltre) osservaAltre.unobserve(s); s.remove(); }
+    // Solo i nodi fuori posto si spostano: una riga che resta non si stacca.
+    let prima = elenco.firstChild;
+    for (const n of righe) {
+      if (n === prima) { prima = n.nextSibling; continue; }
+      elenco.insertBefore(n, prima);
+    }
+  }
   function disegnaGruppo(r, g) {
     r._gruppo = g;
     r.querySelector('.dash-pagine-ora').textContent = ora(g.ts);
     r.querySelector('.dash-pagine-testo').textContent = testoGruppo(g);
     r.querySelector('.dash-pagine-testa').title = r.classList.contains('dash-pagine-aperte') ? 'Chiudi le pagine' : 'Mostra le pagine';
-    const elenco = r.querySelector('.dash-pagine-elenco');
-    elenco.replaceChildren(...g.pagine.slice().reverse().map((p) => {
-      const a = el('a', 'dash-pagina');
-      a.dataset.id = p.id;
-      const dove = global.SN_FILO_CODA.daAprire(p);
-      a.href = dove ? dove.url : '#';
-      a.title = dove && dove.sito ? `${dove.url} · indirizzo troppo lungo, si apre il sito` : p.url;
-      a.append(el('span', 'dash-pagina-titolo', String(p.titolo || '').trim() || sito(p.url)), el('span', 'dash-pagina-sito', `${sito(p.url)} · ${ora(p.ts)}`));
-      if (p.altrove) a.append(el('span', 'dash-pagina-sito', 'da un altro dispositivo'));
-      a.addEventListener('click', (e) => { e.preventDefault(); riapri(p).catch(() => {}); });      return a;
-    }));
+    disegnaRighe(r);
   }
   function apriGruppo(r, aperta = !r.classList.contains('dash-pagine-aperte')) {
     r.classList.toggle('dash-pagine-aperte', aperta);

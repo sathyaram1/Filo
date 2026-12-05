@@ -37,6 +37,7 @@ const { paginaNonDiFilo } = require('./services/handlers/origine');
 const MenuDiRiserva = require('./menuDiRiserva');
 const IconaScheda = require('./services/iconaScheda');
 const ChiusuraConCaselle = require('./tabs/chiusuraConCaselle');
+const TestoPagina = require('./tabs/testoPagina');
 const AzioniContate = require('./services/azioniContate');
 const ContatoriFinestra = require('./services/contatoriFinestra');
 const ContatoriHomePagina = require('./services/contatoriHomePagina');
@@ -1648,8 +1649,8 @@ class TabManager {
       const coOpenUrls = this.tabs
         .filter((t) => t.id !== tab.id && t.url && /^https?:\/\//i.test(t.url))
         .map((t) => t.url);
-      const enrichPayload = { title: tab.title || '', content: tab.contentExtract || '', url };
-      Promise.resolve(
+      const testo = file ? Promise.resolve('') : this._testoAllaChiusura(tab);
+      const archiviata = Promise.resolve(
         Archive.archive({
           url,
           title: tab.title || url,
@@ -1672,14 +1673,34 @@ class TabManager {
             ? { country: tab.proxy.country, tier: tab.proxy.tier || null }
             : null,
         }),
-      ).then((entry) => {
+      );
+      archiviata.then((entry) => {
         if (voce && this._pilaChiuse().archiviata(voce, entry) && entry) this._contaTornata(entry);
-        // §3.1/§3.2 — in sottofondo: la chiusura non deve aspettare un LLM.
-        if (entry && entry.id && !file) {
-          try { globalThis.SN_TAB_ENRICH && globalThis.SN_TAB_ENRICH(entry.id, enrichPayload); } catch (_) {}
-        }
+      }).catch(() => {});
+      const title = tab.title || '';
+      // §3.1/§3.2 — in sottofondo: la chiusura non deve aspettare un LLM.
+      Promise.all([archiviata, testo]).then(([entry, content]) => {
+        if (!entry || !entry.id || file) return;
+        try { globalThis.SN_TAB_ENRICH && globalThis.SN_TAB_ENRICH(entry.id, { title, content: content || '', url }); } catch (_) {}
       }).catch(() => {});
     } catch (_) { /* l'archiviazione non deve mai bloccare la chiusura */ }
+  }
+
+  // In archivio va la pagina com'è alla chiusura, anche se carica ancora o lo script l'ha riscritta dopo il caricamento
+  // (#1216.1, #1812): la vista si chiude a lettura finita (col tetto di ChiusuraConCaselle); il testo del caricamento
+  // resta il ripiego.
+  _testoAllaChiusura(tab) {
+    const wc = tab.view && tab.view.webContents;
+    let url = '';
+    try { url = wc && !wc.isDestroyed() ? wc.getURL() || '' : ''; } catch (_) { url = ''; }
+    if (!wc || tab.isInternal || !/^https?:\/\//i.test(url)) return Promise.resolve(tab.contentExtract || '');
+    ChiusuraConCaselle.segna(wc, true, 'testo', () => {});
+    let tetto = null;
+    // Una pagina bloccata non risponde mai: l'arricchimento parte lo stesso, col ripiego.
+    const scaduto = new Promise((ok) => { tetto = setTimeout(() => ok(null), 3000); });
+    return Promise.race([TestoPagina.leggi(wc, TestoPagina.TETTO, { subito: true }), scaduto])
+      .then((r) => (r && r.testo) || tab.contentExtract || '', () => tab.contentExtract || '')
+      .finally(() => { clearTimeout(tetto); ChiusuraConCaselle.segna(wc, false, 'testo'); });
   }
 
   // ─── riaprire le schede chiuse (Ctrl/Cmd+Shift+T, #1476) ─────────────────
@@ -4054,14 +4075,18 @@ class TabManager {
     wc.on('dom-ready', () => this._catGiudicaDopo(tab, wc));
     wc.on('did-finish-load', () => {
       this._geoTextCheck(tab);
-      setTimeout(() => this._geoTextCheck(tab), 2000);
+      setTimeout(() => this._geoTextCheck(tab, { nuova: true }), 2000);
       this._accessoDopoCarico(tab);
     });
 
     // #327 — l'URL che l'utente vede: con la pagina d'errore davanti, la scheda
     // è ancora "sul" sito fallito per titolo, sessione salvata e ricarica.
     const userUrl = (raw) => this._urlUtente(raw, wc);
-    wc.on('did-start-loading', () => update({ loading: true }));
+    wc.on('did-start-loading', () => {
+      // Un caricamento nuovo: la lettura del testo si rifà, una volta, per archivio e blocco geografico insieme.
+      if (tab._letturaTesto && tab._letturaTesto.wc === wc) tab._letturaTesto = null;
+      update({ loading: true });
+    });
     wc.on('did-stop-loading', () => {
       update({
         loading: false,
@@ -4077,19 +4102,8 @@ class TabManager {
       }
       if (!this._catVisitaInAttesa(wc)) this.visite.caricata(wc);
       TrascrizioneYoutube.precarica(wc, wc.getURL());
-      // §3.2 — cattura un estratto del contenuto (best-effort) da usare per la
-      // ricerca semantica dell'archivio e per il triage. Solo pagine web.
-      if (!tab.isInternal && /^https?:\/\//i.test(wc.getURL() || '')) {
-        try {
-          const letta = wc.getURL();
-          wc.executeJavaScript(
-            '(function(){try{return (document.body&&document.body.innerText||"").replace(/\\s+/g," ").slice(0,2000);}catch(e){return "";}})()',
-            false,
-          ).then((txt) => {
-            if (typeof txt === 'string' && txt && !wc.isDestroyed() && wc.getURL() === letta) tab.contentExtract = txt;
-          }).catch(() => {});
-        } catch (_) {}
-      }
+      // §3.2 — l'estratto per l'archivio e il triage: la stessa lettura del blocco geografico, se è già partita.
+      if (tab.view && tab.view.webContents === wc) TestoPagina.delCaricamento(tab).catch(() => {});
     });
     wc.on('page-title-updated', (_e, title) => {
       update({ title: title || tab.title });
@@ -4118,6 +4132,7 @@ class TabManager {
       // Testo e titolo letti sono della pagina di prima: sotto l'indirizzo nuovo partirebbero col suo nome (#1004).
       // Una pagina senza titolo non lo cambia mai: vale quello del documento nuovo, cioè l'indirizzo, come negli altri browser.
       tab.contentExtract = '';
+      tab._letturaTesto = null;
       if (/^https?:\/\//i.test(url || '')) {
         let nuovo = '';
         try { nuovo = wc.getTitle() || ''; } catch (_) {}
@@ -5790,11 +5805,8 @@ function erroreDiPulizia(frase, code = '') {
 function leggiEstratto(tab) {
   let tetto = null;
   const lettura = Promise.resolve()
-    .then(() => tab.view.webContents.executeJavaScript(
-      '(function(){try{return (document.body&&document.body.innerText||"").replace(/\\s+/g," ").slice(0,800);}catch(e){return "";}})()',
-      false,
-    ))
-    .catch(() => '');
+    .then(() => TestoPagina.leggi(tab.view.webContents, 800))
+    .then((r) => (r && r.testo) || '', () => '');
   const scaduto = new Promise((r) => { tetto = setTimeout(() => r(''), ESTRATTO_TETTO_MS); });
   return Promise.race([lettura, scaduto]).finally(() => clearTimeout(tetto));
 }
