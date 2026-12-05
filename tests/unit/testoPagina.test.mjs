@@ -71,5 +71,20 @@ test('il codice mandato alla pagina gira da solo e ridà titolo e testo', () => 
   const { el, testo } = documentoFinto();
   const body = el('BODY', [el('P', [testo('  Farina,\n\n acqua  e sale ')])]);
   const r = vm.runInNewContext(TestoPagina.codice(800), { document: { title: 'Pane', body, querySelector: () => null } });
-  assert.deepEqual({ ...r }, { titolo: 'Pane', testo: 'Farina, acqua e sale' });
+  assert.deepEqual({ ...r }, { titolo: 'Pane', testo: 'Farina, acqua e sale', inizio: 'Farina, acqua e sale' });
+});
+
+test('un avviso di blocco geografico sopra un articolo lungo sta nell\'inizio della pagina, anche oltre il tetto del principale', () => {
+  const { el, testo } = documentoFinto();
+  const paragrafi = [];
+  for (let i = 0; i < 80; i++) paragrafi.push(el('P', [testo(`Paragrafo ${i}: il consiglio comunale ha discusso del bilancio. `)]));
+  const main = el('MAIN', paragrafi);
+  const player = el('DIV', [el('P', [testo('This video is not available in your country')])]);
+  const body = el('BODY', [el('NAV', [testo('Home Cronaca')]), player, main]);
+  const doc = { title: 'Il consiglio', body, querySelector: () => main };
+  const r = vm.runInNewContext(TestoPagina.codice(), { document: doc });
+  assert.ok(r.testo.startsWith('Paragrafo 0'), r.testo.slice(0, 40));
+  assert.ok(!r.testo.includes('not available'));
+  assert.ok(r.inizio.startsWith('Home Cronaca This video is not available in your country'), r.inizio.slice(0, 60));
+  assert.ok(GeoBlock.matchText(`${r.titolo}\n${r.inizio}`));
 });
