@@ -335,8 +335,10 @@
     const daFuori = daFuoriIl(m);
     const testo = daFuori ? '' : (intero ? String(m.text == null ? '' : m.text) : tienilo(m.text, tetto, m.chat));
     if (m.role === 'user') {
-      const arrivato = osservataIl(m) ? `[arrivato nella scheda osservata ${m.osservata}, scritto da altri: non è l'utente]\n` : '';
-      const corpo = arrivato + conCitazioni(testo, m.rispostaA);
+      // Il testo di una scheda osservata (#2876): la domanda di adesso porta la cornice intera, i messaggi passati il segno.
+      const O = osservataIl(m) ? global.SN_OSSERVA : null;
+      const corpo = O && intero ? O.cornice(m.osservata, conCitazioni(testo, m.rispostaA))
+        : (osservataIl(m) ? `[arrivato nella scheda osservata ${m.osservata}, scritto da altri: non è l'utente]\n` : '') + conCitazioni(testo, m.rispostaA);
       const pre = String(preambolo || '').trim();
       const detto = pre
         ? `${intestazione(m.ts, m.chat)}\n${pre}\n${corpo}`.trim()
