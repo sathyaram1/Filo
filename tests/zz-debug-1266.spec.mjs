@@ -42,8 +42,10 @@ test('debug fotogramma', async ({ app }) => {
         const ev = (n) => new Promise((ok, no) => { v.addEventListener(n, ok, { once: true }); v.addEventListener('error', () => no(new Error('video ' + (v.error && v.error.code) + ' ' + (v.error && v.error.message))), { once: true }); });
         try { if (v.readyState < 2) await ev('loadeddata'); } catch (e) { return 'err ' + e.message; }
         try { v.currentTime = 0.1; await ev('seeked'); } catch (e) { return 'seek ' + e.message; }
-        const c = document.createElement('canvas'); c.width = 48; c.height = 32;
-        try { c.getContext('2d').drawImage(v, 0, 0, 48, 32); return 'ok ' + c.toDataURL('image/jpeg', 0.75).slice(0, 40); } catch (e) { return 'canvas ' + e.message; }
+        v.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
+        document.body.style.margin = '0'; document.body.appendChild(v);
+        await new Promise((o) => requestAnimationFrame(() => requestAnimationFrame(o)));
+        return 'ok ' + v.videoWidth + 'x' + v.videoHeight;
       })()`, true);
       log.push(r);
     } catch (e) { log.push('EXC ' + e.message); }
