@@ -119,7 +119,8 @@
   // Gli screenshot di Android finiscono col nome dell'app che si vedeva: «Screenshot_20260301-101233_Chrome», su Samsung
   // anche in più parole («…_Google Play Store»), su Xiaomi data coi trattini e pacchetto («…-12-33-123_com.android.chrome»).
   // Le parole dell'app hanno la maiuscola: «…_Chrome ricevuta» l'ha scritto qualcuno, e resta.
-  const SCREENSHOT_ANDROID = /^screenshot[_-](?:\d{8}[-_]\d{6}|\d{4}(?:-\d{2}){5}(?:-\d{1,3})?)(?:_[^_\s]+(?: [\p{Lu}\p{N}][^_\s]*)*)?$/iu;
+  // Senza la «i»: con lei \p{Lu} prenderebbe anche le minuscole.
+  const SCREENSHOT_ANDROID = /^(?:[Ss]creenshot|SCREENSHOT)[_-](?:\d{8}[-_]\d{6}|\d{4}(?:-\d{2}){5}(?:-\d{1,3})?)(?:_[^_\s]+(?: [\p{Lu}\p{N}][^_\s]*)*)?$/u;
 
   // Vero se il nome non dice niente del contenuto: «scan_00231», «IMG_20260301_1012», «document (3)», un codice.
   // Decide quali scaricamenti rinominare da soli e quali file di una cartella proporre: un nome scelto da
