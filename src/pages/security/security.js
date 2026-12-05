@@ -959,6 +959,7 @@
     $('sec-safebrowse-llm').checked = sb.llmJudge !== false;
     $('sec-safebrowse-sandbox').checked = sb.sandbox !== false;
     syncSafebrowseEnabled();
+    chrome.runtime.sendMessage({ type: MSG.SAFEBROWSE_GIUDIZIO_STATO }).then(mostraGiudizioFermo, () => {});
     sbFidati = fidatiDaMostrare(Array.isArray(sb.trustedSites) ? sb.trustedSites : []);
     renderFidati();
 
