@@ -491,8 +491,7 @@
     };
     if (conferma()) return true;
     if (!esito || !esito.modello) return false;
-    // Un editor che scrive dal suo modello (Slate) rifà il testo che si vede dopo l'evento. Un annulla che arriva prima
-    // del giro dopo la trova già confermata (confermaInSospeso).
+    // Slate rifà il testo dal modello dopo l'evento; un annulla che arriva prima la conferma (confermaInSospeso).
     const f = () => {
       if (state.daConfermare !== f) return true;
       if (!conferma()) return false;
@@ -507,7 +506,7 @@
     if (state && state.daConfermare) state.daConfermare();
   }
 
-  // `fatto()` appena l'editor ha ridisegnato il testo dal suo modello: dopo l'evento, o al più al fotogramma dopo.
+  // `fatto()` appena l'editor ha ridisegnato il testo dal modello: dopo l'evento, o al più al fotogramma dopo.
   function dopoIlModello(el, fatto, finito = () => {}) {
     setTimeout(() => {
       if (!el.isConnected || fatto()) { finito(); return; }
