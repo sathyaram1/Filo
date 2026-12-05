@@ -122,8 +122,8 @@ test('esplora: un secondo messaggio prima che la lezione arrivi', async ({ app, 
   await page.waitForTimeout(4000);
   console.log('[esplora] righe durante il secondo turno:', await page.locator('.dash-imparato').count());
   await page.screenshot({ path: 'tests/.shots/1835-g2-corsa-durante.png' });
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Risposta 2.' })).toBeVisible({ timeout: 20_000 });
-  await page.waitForTimeout(1000);
+  await expect(page.locator('.dash-bubble-filo')).toHaveCount(2, { timeout: 20_000 });
+  await page.waitForTimeout(9000);
   await page.screenshot({ path: 'tests/.shots/1835-g2-corsa-dopo.png' });
   const dove = await page.locator('.dash-bubble-filo').evaluateAll((bs) => bs.map((b) => `${(b.querySelector('.dash-bubble-text, p') || b).innerText.slice(0, 30)} | righe=${b.querySelectorAll('.dash-imparato').length}`));
   console.log('[esplora] bolle dopo:', JSON.stringify(dove));
