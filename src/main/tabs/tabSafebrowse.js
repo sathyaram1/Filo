@@ -794,7 +794,7 @@ const safebrowseMethods = {
     if ((hints.hasPassword || hints.hasPayment) && wc.getURL() === url) {
       tab._sbCampiUrl = url;
       try {
-        const v = this._sbAnalizza(url, this._sbCtx(tab, url, hints), (next) => this._sbMostra(tab, url, this._sbDellaScheda(tab, url, next)));
+        const v = this._sbAnalizza(url, this._sbCtx(tab, url, hints), this._sbTardivo(tab, url));
         if (v && v.level !== 'safe') this._sbMostra(tab, url, this._sbDellaScheda(tab, url, v));
       } catch (_) {}
       return;
