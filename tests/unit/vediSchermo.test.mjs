@@ -191,8 +191,7 @@ test('impostazione spenta: una pagina delicata in Filo non parte nemmeno con l\'
 
 test('la riga d\'esito dice perché non ha guardato: fuori da Filo, o pagina delicata', () => {
   require(join(shared, 'esitoAzione.js'));
-  const EA = globalThis.SN_ESITO_AZIONE;
-  const motivo = (o) => JSON.stringify(EA.motivo ? EA.motivo({ type: 'VEDI_SCHERMO', _output: o }) : EA.motivoGrezzo({ type: 'VEDI_SCHERMO', _output: o }));
+  const motivo = (o) => String(globalThis.SN_ESITO.motivo({ type: 'VEDI_SCHERMO', _output: o }));
   assert.match(motivo({ spenta: true }), /fuori da Filo/);
   assert.match(motivo({ spenta: true, finestra: 'Filo: La mia banca', delicata: 'banche' }), /La mia banca.*delicata/);
 });
