@@ -447,10 +447,14 @@ function analyze(url, ctx = {}, onUpdate) {
     const esitoDi = (r) => (r ? 'ok' : 'fallito');
     const parte = (controllo, run) => () => { partiti++; return cronometra(controllo, key, ctx, run, esitoDi); };
     if (llmCache.get(key) === undefined && !providers.llm) contaSpento('llm', key, ctx);
-    if (providers.llm && llmCache.get(key) === undefined) {
+    if (providers.llm && llmCache.get(key) === undefined && !fermoOra()) {
       const llm = providers.llm;
       const meta = buildLlmMeta(norm, ctx, verdict);
-      out.push(deepen('llm', bKey, key, siteKey, parte('llm', () => llm(meta)), (r) => llmCache.set(key, r), ctx));
+      const giudica = () => Promise.resolve(llm(meta)).then((r) => {
+        if (r && r.fermo === 'limite') { cambiaFermo({ mese: meseDeiCosti(), limite: limiteMese }); return null; }
+        return r;
+      });
+      out.push(deepen('llm', bKey, key, siteKey, parte('llm', giudica), (r) => llmCache.set(key, r), ctx));
     }
     // Riaprire una pagina già aperta è una seconda visita, senza cookie, che ripete quello che il suo indirizzo fa al
     // GET (una conferma, un token monouso): la finestra nascosta prova solo un link prima che si apra (#1081).
