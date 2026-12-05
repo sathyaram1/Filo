@@ -320,7 +320,8 @@ test('un campo nascosto nel disegno (bianco su bianco, bordo, ombra, ::before, :
   await page.waitForTimeout(600);
   const vista = await vistaProposta(app);
   await page.evaluate(() => { document.getElementById('vero').style.cssText += ';border:0;outline:none;color:transparent'; });
-  await vista.click('#voce').catch(() => {});
+  await page.waitForTimeout(50);
+  await vista.click('#voce', { timeout: 2000 }).catch(() => {});
   await page.waitForTimeout(300);
   expect(await page.inputValue('#vero')).toBe('');
   await expect.poll(() => mostrata(app)).toBe(false);
