@@ -138,6 +138,21 @@ test('H «Annulla» sull\'avviso del riquadro nascosto lo rimette', async ({ app
   expect((await impostazioni(app)).riquadriNascosti).toEqual([]);
 });
 
+test('J la pagina Sicurezza aperta mostra subito l\'eccezione e il riquadro nascosto aggiunti da un\'altra scheda', async ({ app, shell, rete, openTab }) => {
+  const sec = await openTab('filo://security/');
+  await sec.waitForSelector('#sec-adblock', { state: 'attached' });
+  const url = rete.pagina('sito.test', '/j', '<h1 id="t">T</h1><div id="promo" style="width:320px;height:120px;background:#fc0">Offerta</div>');
+  await apri(app, shell, url);
+  const tab = await paginaSu(app, url);
+  await tab.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
+  await tab.locator('#t').click({ button: 'right' });
+  await menuDi(tab).scegli('Consenti la pubblicità qui');
+  await nascondi(tab, '#promo');
+  await expect.poll(async () => (await impostazioni(app)).riquadriNascosti.length, { timeout: 5000 }).toBe(1);
+  await expect(sec.locator('#sec-adblock-eccezioni-list li', { hasText: 'sito.test' })).toBeVisible({ timeout: 5000 });
+  await expect(sec.locator('#sec-riquadri-nascosti-list li', { hasText: 'Offerta' })).toBeVisible({ timeout: 5000 });
+});
+
 test('I «Apri comunque» dalla pagina «Sito bloccato» su un contatore delle liste: l\'arrivo e il sito dopo bloccano ancora quel dominio', async ({ app, shell, rete }) => {
   await app.evaluate(() => { globalThis.__filoAdblock.setDomainsForTest(['tracker.test']); });
   await lista(shell, [], { useAdblockLists: true });
