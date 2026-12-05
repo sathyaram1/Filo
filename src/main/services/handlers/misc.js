@@ -480,10 +480,12 @@ module.exports = function register(on, ctx) {
     if (r.ok || r.tooBig || r.notImage) return r;
     return (await A.menuEntro(sender, A.ATTESA_DEL_MENU_MS)) && dalMenu() ? scarica(true) : r;
   });
-  // #1623.1 — un'immagine presa da una pagina e lasciata in una chat: per conto della scheda da cui è partita.
-  on(MSG.IMMAGINE_TRASCINATA, async (msg, sender) => {
+  // #1623.1 — un'immagine presa da una pagina e lasciata in una chat: per conto della scheda da cui è partita. Chiesta da
+  // un sito (l'Aiuto dentro la pagina) vale la regola dei byte senza menu: per conto suo, niente cookie né rete di casa (#1822).
+  on(MSG.IMMAGINE_TRASCINATA, async (msg, sender, origin) => {
     const url = String((msg && msg.url) || '').trim();
-    return require('../../immagineTrascinata').scarica(url, sender);
+    const perUnSito = require('./origine').daUnSito(origin, sender) ? perUnSitoDopoIlMenu(sender, false) : null;
+    return require('../../immagineTrascinata').scarica(url, sender, { perUnSito });
   });
 
   // "Salva file" su un link a un file (#410.2). A differenza di
