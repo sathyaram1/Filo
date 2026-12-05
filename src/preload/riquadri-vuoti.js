@@ -201,7 +201,7 @@ function buildRiquadriVuotiSource(corpi) {
     }
     var g = campo(x, 'get');
     if (typeof g !== 'function') return;
-    var nuovo = D({ get [nome]() { spazza(); var r = R(g, this, []); applicaA(r); return r; } }, nome).get;
+    var nuovo = D({ get [nome]() { spazza(); var r; try { r = R(g, this, []); } catch (e) { throw pulisci(e); } applicaA(r); return r; } }, nome).get;
     try { def(o, nome, { __proto__: null, get: comeNativo(nuovo, g, 'get ' + nome), set: x.set, enumerable: x.enumerable, configurable: true }); } catch (e) {}
   }
   function dopoLaScrittura(o, nome) {
