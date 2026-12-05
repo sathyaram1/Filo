@@ -271,7 +271,7 @@ async function eseguiAzioneFilo(action, {
     if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { avviato: false, errore: 'indirizzo', url: grezzo } };
     action.url = url;
   }
-  const u = await controllaUscita(type === 'SCARICA_FILE' ? { ...action, type: 'NAVIGA' } : action, { sender, contesto, provenienza, parole, domanda });
+  const u = await controllaUscita(action, { sender, contesto, provenienza, parole, domanda });
   if (u.blocca) {
     const comando = type === 'ESEGUI_COMANDO' ? { command: String(action.comando ?? action.command ?? action.cmd ?? '').trim() } : {};
     return { executed: false, kept: false, output: { blocked: 'segreto', frase: u.frase, ...(u.regola === 'guasto' ? { guasto: true } : {}), ...comando } };
