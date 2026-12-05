@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.2.320', date: '2026-12-05',
+      fixes: [
+        { testo: 'Una scheda chiusa si ritrova sempre cercando una parola del suo testo, anche se l\'hai chiusa appena aperta. La ricerca per significato fra le schede chiuse si rimette in pari da sola dopo un errore, e puoi chiedere a Filo di cancellare le schede chiuse ieri o in un giorno preciso. La home resta svelta anche con migliaia di pagine.', segnalazione: [1216, 1095, 825] },
+      ],
+    },
+    {
       version: '0.2.319', date: '2026-12-04',
       features: [
         { testo: 'Puoi bloccare intere categorie di siti scrivendole a parole, come «scommesse» o «siti porno», in Sicurezza o chiedendolo a Filo. Si fermano anche i popup che nessun elenco conosce, e «Apri comunque» apre la pagina quando ti serve.', segnalazione: [984, 985] },
@@ -20,7 +26,6 @@
         { testo: 'Con la tua chiave OpenRouter e «usa anche i fornitori esclusi» acceso, i fornitori che servono male restano esclusi, e con «Solo modelli a pesi aperti» i modelli aperti arrivano sempre da fornitori indipendenti.', segnalazione: 962 },
         { testo: 'In incognito anche le finestrelle di accesso dei siti restano private: scaricamenti, spiegazioni e collegamenti non passano più alla finestra normale. La scheda dell\'accesso con Google diventa una scheda come le altre appena vai su un altro sito, e l\'icona del profilo te la riporta davanti mentre aspetta.', segnalazione: [589, 1523, 1281] },
         { testo: 'Anche i temi di Windows, i collegamenti del Mac e i database di Access ti chiedono conferma prima di scendere. Fidarti di archive.org o di Hugging Face non fa più scendere senza domanda un programma caricato lì da qualcun altro.', segnalazione: [1311, 1427] },
-        { testo: 'Una scheda chiusa si ritrova sempre cercando una parola del suo testo, anche se l\'hai chiusa appena aperta. La ricerca per significato fra le schede chiuse si rimette in pari da sola dopo un errore, e puoi chiedere a Filo di cancellare le schede chiuse ieri o in un giorno preciso. La home resta svelta anche con migliaia di pagine.', segnalazione: [1216, 1095, 825] },
       ],
     },
     {
