@@ -77,23 +77,18 @@ function scritturaAmmessa(sender, origin, voce) {
   return mittenteInVista(sender) || Boolean(voce && voce.type === 'image');
 }
 
-// «Incolla» di Filo da un sito: gli appunti di sistema (password comprese) solo col menu aperto in quel riquadro, da
-// poco (scegliere la voce chiede secondi) e una volta per apertura (#1527).
-const INCOLLA_DOPO_IL_MENU_MS = 60000;
+// «Incolla» di Filo da un sito: gli appunti di sistema (password comprese) solo col menu aperto in quel riquadro della
+// scheda in vista, e una volta per apertura (#1527).
 function appuntiDiSistemaLeggibili(sender, origin) {
   if (daFilo(origin, sender) || (sender && sender.dalMenuDiFilo === true)) return true;
-  const m = sender && sender.wc && sender.wc._filoMenuAperto;
-  const f = sender && sender.frame;
-  if (!m || !f || m.nodo == null || m.incollato || Date.now() - m.alle >= INCOLLA_DOPO_IL_MENU_MS) return false;
-  try {
-    if (f.detached || f.frameTreeNodeId !== m.nodo || f.origin !== m.origine) return false;
-  } catch (_) { return false; }
-  if (!mittenteInVista(sender)) return false;
+  if (!menuApertoQui(sender, SCELTA_DAL_MENU_MS) || !mittenteInVista(sender)) return false;
+  const m = sender.wc._filoMenuAperto;
+  if (m.incollato) return false;
   m.incollato = true;
   return true;
 }
 
 module.exports = {
   elencoLeggibile, scritturaAmmessa, mittenteInVista, menuApertoQui, menuEntro, appuntiDiSistemaLeggibili,
-  ATTESA_DEL_MENU_MS, SCRITTURA_DOPO_IL_GESTO_MS, INCOLLA_DOPO_IL_MENU_MS,
+  ATTESA_DEL_MENU_MS, SCRITTURA_DOPO_IL_GESTO_MS, SCELTA_DAL_MENU_MS,
 };
