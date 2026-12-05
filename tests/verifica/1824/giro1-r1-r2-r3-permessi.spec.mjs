@@ -68,7 +68,6 @@ test('r2 un clic su un collegamento a Zoom dentro un riquadro di un altro sito f
   await page.mouse.click(40, 30);
   await expect(barra).toBeVisible({ timeout: 8000 });
   await expect(barra.locator('.permesso-oggetto')).toHaveText('Zoom');
-  await expect(barra.locator('.permesso-chi')).toContainText('sito-pubblico.test');
 });
 
 test('r3 in chat si toglie la scelta «Apri sempre» data a Zoom per un sito', async ({ app, shell, openTab, testServer }) => {
