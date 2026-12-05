@@ -137,7 +137,7 @@ function politicheDi(msg) {
 
 // I byte di un'immagine che la pagina mostra ma che il suo script non può leggere
 // (altra origine): stessa strada di «Salva immagine come…», in un file temporaneo.
-async function byteImmagineRemota({ sender, url, politiche }) {
+async function byteImmagineRemota({ sender, url, politiche, perUnSito = null }) {
   const fs = require('node:fs');
   const path = require('node:path');
   const { app } = require('electron');
@@ -146,7 +146,7 @@ async function byteImmagineRemota({ sender, url, politiche }) {
   let troppo = false;
   try {
     await fetchToFile({
-      sender, url, politiche, kind: 'image',
+      sender, url, politiche, kind: 'image', perUnSito,
       onHeaders: ({ totalBytes, contentType }) => {
         if (totalBytes > MAX_BYTE_PROVENIENZA) { troppo = true; throw new Error('troppo grande'); }
         tipo = contentType;
