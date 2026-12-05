@@ -109,8 +109,8 @@ test('#1266 foto HEIC, TIFF e video sono tipi che Filo legge', () => {
 
 // #1829 — un video che nessuno qui decodifica (l'HEVC dei telefoni): data e durata dal «moov», anche in fondo al file.
 test('#1829 data e durata di un MOV dal suo mvhd, col moov dopo i dati; senza data niente', async () => {
-  const { writeFileSync, rmSync, mkdtempSync } = await import('node:fs');
-  const { tmpdir } = await import('node:os');
+  const { writeFileSync } = await import('node:fs');
+  const { cartellaTemporanea, togliCartella } = await import('../helpers/percorsi.mjs');
   const Nomi = require(join(__dirname, '..', '..', 'src', 'main', 'services', 'nomiFile.js'));
   const scatola = (tipo, corpo) => { const h = Buffer.alloc(8); h.writeUInt32BE(8 + corpo.length, 0); h.write(tipo, 4, 'latin1'); return Buffer.concat([h, corpo]); };
   const mov = (secondi1904) => {
