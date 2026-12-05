@@ -11,8 +11,12 @@ const lista = (shell) => shell.evaluate(() => window.filoShell.downloads.list())
 test('r2 «scaricami l\'esportazione csv di questo mazzo» su una pagina col pulsante Esporta: il file arriva nei Download', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
   const pagina = `<!doctype html><html><body><h1>Mazzo Atraxa</h1><ul><li>1 Sol Ring</li><li>1 Arcane Signet</li></ul>
-    <button id="esporta" onclick="const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['qty,name\\n1,Sol Ring\\n1,Arcane Signet\\n'],{type:'text/csv'}));a.download='Atraxa.csv';document.body.appendChild(a);a.click();">Esporta CSV</button>
+    <button id="esporta">Esporta CSV</button>
+    <script>document.getElementById('esporta').onclick = () => { const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['qty,name\\n1,Sol Ring\\n1,Arcane Signet\\n'], { type: 'text/csv' })); a.download = 'Atraxa.csv';
+      document.body.appendChild(a); a.click(); a.remove(); };</script>
     </body></html>`;
+  // prova riparata: il gestore scritto nell'attributo onclick, su queste pagine di prova, non partiva nemmeno a un clic vero.
   const scheda = await testServer.openReady(openTab, pagina, { pubblico: true });
   const url = scheda.url();
   try {
