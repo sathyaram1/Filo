@@ -251,6 +251,14 @@
       const o = a._output || {};
       return aPezzi('🔓', [o.gia ? 'Non era bloccata ' : 'Sbloccata ', fra(o.titolo || a._titolo) || '«la scheda»']);
     },
+    OSSERVA_SCHEDA: (a) => {
+      const o = a._output || {};
+      return aPezzi('👁', [o.gia ? 'Osservavo già ' : 'Osservo ', fra(o.titolo || a._titolo) || '«la scheda»']);
+    },
+    SMETTI_OSSERVARE: (a) => {
+      const o = a._output || {};
+      return aPezzi('👁', [o.gia ? 'Non osservavo ' : 'Ho smesso di osservare ', fra(o.titolo || a._titolo) || '«la scheda»']);
+    },
     SALVA_PER_DOPO: (a) => {
       const o = a._output || {};
       return aPezzi('🔖', ['Salvata per dopo ', fra(o.titolo || a._titolo) || '«la pagina»']);
