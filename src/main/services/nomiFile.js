@@ -409,7 +409,9 @@ function messaggi({ nome, lingua, testo, immagine, video = false }) {
   return [
     { role: 'system', content: sistema },
     { role: 'user', content: [
-      { type: 'text', text: `${busta}\nIl contenuto del file è l'immagine qui sotto (per un PDF scansionato, la prima pagina).` },
+      { type: 'text', text: video
+        ? `${busta}\nIl file è un video: l'immagine qui sotto è un suo fotogramma. Il nome dice che è un video.`
+        : `${busta}\nIl contenuto del file è l'immagine qui sotto (per un PDF scansionato, la prima pagina).` },
       { type: 'image_url', image_url: { url: immagine } },
     ] },
   ];
