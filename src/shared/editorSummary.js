@@ -63,6 +63,15 @@
     return `Il documento è lungo: ${perCosa ? `${perCosa} ` : ''}ho letto i primi ${numero(letto.letti)} caratteri su ${numero(letto.totale)}.`;
   }
 
+  // Per chi usa la chat di Filo, sotto la risposta: quanto ha letto di un file oltre il tetto e come chiedere il resto.
+  function notaPezzo(pezzo) {
+    if (!pezzo || !(pezzo.fino < pezzo.totale)) return '';
+    const quanto = pezzo.da > 0
+      ? `Il documento è lungo: ho letto i caratteri da ${numero(pezzo.da)} a ${numero(pezzo.fino)} su ${numero(pezzo.totale)}.`
+      : notaTaglio({ tagliato: true, letti: pezzo.fino, totale: pezzo.totale });
+    return `${quanto} Se ti serve il resto, chiedimi di leggere il seguito.`;
+  }
+
   // Per il modello, davanti al testo: sa che il resto esiste e non lo inventa.
   function avvisoTaglio(letto) {
     if (!letto || !letto.tagliato) return '';
