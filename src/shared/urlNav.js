@@ -127,15 +127,7 @@
     return m.slice(1, 5).every((o) => Number(o) <= 255);
   }
 
-  // Trasforma input dell'utente in un URL navigabile:
-  //   - se ha uno schema esplicito → naviga così com'è;
-  //   - se sembra un indirizzo (dominio con punto, host locale noto, o host
-  //     seguito da ":porta") → naviga, scegliendo http per gli host locali e
-  //     https altrimenti;
-  //   - altrimenti → ricerca Google.
-  // La parte ":porta" è il motivo del fix #233: prima ogni "host:porta"
-  // (localhost:3000, 127.0.0.1:8080, example.com:8443/admin) cadeva in ricerca.
-  // Indirizzi completi anche senza «//» (#482): diventati ricerca, la posta finiva su Google invece che al programma di
+  // «host:porta» è un indirizzo (#233), non una ricerca. Indirizzi completi anche senza «//» (#482): diventati ricerca, la posta finiva su Google invece che al programma di
   // posta, e un data:/javascript: sfuggiva all'avviso di chi lo ferma. Un altro «parola:» resta testo («ricetta: pasta»).
   const SCHEMI_SENZA_BARRE = /^(?:mailto|tel|sms|data|javascript|file):/i;
 
