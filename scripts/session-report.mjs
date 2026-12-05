@@ -930,7 +930,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         try { firma = JSON.stringify(input); } catch (_) { firma = ''; }
         // Senza descrizione, la prima riga del comando: quaranta prove fallite non devono diventare quaranta «Bash» uguali.
         const comando = typeof input.command === 'string' ? input.command.split('\n')[0] : '';
-        const info = { nome, cosa: rigaPulita(typeof input.description === 'string' && input.description.trim() ? input.description : comando, RIGA_COSA_MAX), firma };
+        const info = { nome, cosa: rigaPulita(typeof input.description === 'string' && input.description.trim() ? input.description : comando, RIGA_COSA_MAX), firma, etichetta: etichettaChiamata(input) };
         const ordine = rep.tools.total;
         const conta = (n) => { rep.tools.byName[n] = (rep.tools.byName[n] || 0) + 1; };
         // Monitor lancia un comando come la shell, o apre un indirizzo da sé (#2337.1).
