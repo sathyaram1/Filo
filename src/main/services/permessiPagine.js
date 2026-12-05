@@ -952,7 +952,7 @@ function scaricamentoSenzaGesto(wc, gesto, adesso = Date.now()) {
     wc._filoSenzaGestoAlle = adesso;
     return { esito: 'via', origine };
   }
-  const scelta = sceltaScaricamenti(ses, origine);
+  const scelta = decisione(ses, wc, origine, SCARICAMENTI);
   if (scelta === true) return { esito: 'via', origine };
   if (scelta === false || dopoUltimoGesto(wc, wc._filoScaricamentiNoAlle)) {
     segnaNegati(wc, origine, [SCARICAMENTI]);
