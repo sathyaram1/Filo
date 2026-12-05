@@ -72,9 +72,9 @@ test('safebrowse vede anche gli allegati di Discord, Backblaze, Drive e i file d
     assert.ok(v.hosted, url);
   }
   // Due utenti della stessa piattaforma hanno due verdetti, non uno.
-  const a = SB.evaluate('https://huggingface.co/alice/repo/resolve/main/x.html', {}, {});
-  const b = SB.evaluate('https://huggingface.co/bob/repo/resolve/main/x.html', {}, {});
-  assert.notEqual(a.scope, b.scope);
+  assert.equal(SB.ownerOf('https://huggingface.co/alice/repo/resolve/main/x.html'), 'huggingface.co/alice/repo');
+  assert.equal(SB.ownerOf('https://huggingface.co/bob/repo/resolve/main/x.html'), 'huggingface.co/bob/repo');
+  assert.equal(SB.ownerOf('https://cdn.discordapp.com/attachments/111/222/x.png'), 'cdn.discordapp.com/attachments/111/222');
   // Le pagine della piattaforma stessa restano sue: la pagina di un modello, l'accesso, la home.
   for (const url of ['https://huggingface.co/qualcuno/repo', 'https://huggingface.co/login', 'https://discord.com/app',
     'https://www.backblaze.com/']) {
