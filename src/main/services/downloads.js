@@ -898,6 +898,7 @@ function rinominato(da, a) {
     forgetExists(a);
     toccati += 1;
     broadcast('renamed', rec);
+    nelFilo('renamed', rec, scopeOf(rec));
   }
   if (toccati) persist();
   return toccati;
