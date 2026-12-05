@@ -413,8 +413,7 @@ test('localhost con la porta senza http si apre dalle pagine di Filo, dai sugger
   await nelMondoDiFilo(app, web, () => { globalThis.SN_SIDEBAR.open(); return 1; });
   await (await paginaDelloStrato(app, web)).waitForSelector('.sn-sidebar-input textarea');
   const dallAssistente = indirizzo('Assistente di pagina');
-  const r = await nelloStrato(app, web, (u) => chrome.runtime.sendMessage({ type: 'apri_collegamento_filo', url: u }), dallAssistente);
-  console.log('ESITO', JSON.stringify(r));
+  await nelloStrato(app, web, (u) => chrome.runtime.sendMessage({ type: 'apri_collegamento_filo', url: u }), dallAssistente);
   await aperta(dallAssistente);
   expect(await nelModello(shell, 'bloccat')).toBe(0);
   expect(await cercheGoogle(app)).toEqual([]);
