@@ -161,4 +161,8 @@ test('un file dell\'Editor oltre il tetto: lo dice Filo sotto la risposta, e chi
   await expect(seguito).toBeVisible({ timeout: 40_000 });
   await expect(seguito).toContainText(/visti: [^)]*FINE/);
   await expect(seguito).not.toContainText('Il documento è lungo');
+  // Nei turni dopo la prima lettura torna col tetto di un esito, a pagine: i 350.000 caratteri non si ripagano a ogni turno.
+  const dopo = await ultimaRichiesta(app);
+  expect(dopo).toMatch(/Esito lungo circa [\d.]+ token: pagina 1 di \d+/);
+  expect(dopo.length).toBeLessThan(200000);
 });
