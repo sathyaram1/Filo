@@ -128,8 +128,16 @@
     }
     if (!AUTH_HOSTS.includes(host)) return false;
     if (!IDENTITY_PRODUCT_HOSTS.has(host)) return true;
-    return looksLikeAuthPath(u);
+    return looksLikeAuthPath(u) || AUTH_PATH_ESTENSIONE_RE.test(u.pathname);
   }
 
-  global.SN_AUTH_POPUP = { isAuthPopup, isKnownIdentityHost, isIdentityAuthSurface };
+  // L'esenzione dal rumore anti-fingerprint: le superfici di accesso più le home che fanno da modulo di accesso.
+  function isFingerprintExemptSurface(url) {
+    if (isIdentityAuthSurface(url)) return true;
+    let u;
+    try { u = new URL(url); } catch (_) { return false; }
+    return /^https?:$/.test(u.protocol) && u.pathname === '/' && HOME_DI_ACCESSO.has(u.hostname.toLowerCase());
+  }
+
+  global.SN_AUTH_POPUP = { isAuthPopup, isKnownIdentityHost, isIdentityAuthSurface, isFingerprintExemptSurface };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
