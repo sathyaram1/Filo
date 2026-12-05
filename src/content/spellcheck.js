@@ -1995,8 +1995,7 @@
     state.intento = intento;
     setTimeout(() => scaricaIntento(state, intento), 0);
   }
-  // Il cambio del gesto prima, se l'editor l'ha scritto senza `input`: anche quando il tasto dopo arriva prima del giro
-  // dopo (si scrive in fretta), o la sua virgola non chiuderebbe più la parola.
+  // Il cambio del gesto prima, anche se il tasto dopo arriva prima del giro dopo: o la sua virgola non chiuderebbe niente.
   function scaricaIntento(state, solo = null) {
     const i = state.intento;
     if (!i || !i.evento || (solo && i !== solo)) return;
