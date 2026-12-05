@@ -228,7 +228,8 @@ function registerIpcHandlers() {
       gpc: rispostaDiAvvio('gpc', event, href),
     };
   });
-  for (const canale of Object.keys(RISPOSTE_DI_AVVIO)) {
+  // Da soli solo quelli che il preload chiede ancora uno per uno (CANALI_WEB).
+  for (const canale of Object.keys(RISPOSTE_DI_AVVIO).filter((c) => CANALI_WEB.has(`filo:${c}`))) {
     ascolta(`filo:${canale}`, (event, ...args) => { event.returnValue = rispostaDiAvvio(canale, event, ...args); });
   }
 
