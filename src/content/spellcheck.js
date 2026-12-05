@@ -585,6 +585,7 @@
     const el = editabileDellEvento(e);
     const state = el && monitored.get(el);
     if (!state || campoDiTesto(el)) return;
+    confermaInSospeso(state);
     const u = state.ultimaAutomatica;
     if (!u || getEditableText(el) !== u.testo) return;
     e.preventDefault();
