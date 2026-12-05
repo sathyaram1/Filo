@@ -146,6 +146,21 @@ for (const c of CASI) {
   });
 }
 
+test('chat Slate che invia con Invio: due messaggi di fila, la casella resta vuota e pulita', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer, pagina('slate', 'avviaSL').replace("avviaSL(document.getElementById('m'));", "avviaSL(document.getElementById('m'), { invio: true });"));
+  await page.locator('#m [contenteditable="true"]').click();
+  await batti(page, 'Ciao marco');
+  await page.keyboard.press('Enter');
+  await batti(page, 'non so perchè');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(1500);
+  expect({ inviati: await page.evaluate(() => window.slInviati), resto: await page.evaluate(() => window.slText()) })
+    .toEqual({ inviati: ['Ciao Marco', 'non so perché'], resto: '' });
+  await batti(page, 'ok');
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.slText())).toBe('ok');
+});
+
 // Un editor che tiene il suo modello e rifiuta ogni scrittura che non viene da un tasto: niente lampo né annulla finto.
 const RIFIUTA = `<!doctype html><meta charset="utf-8"><body style="padding:20px;font:22px sans-serif" lang="it">
 <div id="ed" contenteditable="true" style="width:700px;min-height:80px;border:1px solid #999"></div><script>
