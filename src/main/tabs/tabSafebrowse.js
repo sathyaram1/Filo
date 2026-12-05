@@ -661,7 +661,7 @@ const safebrowseMethods = {
     if (!i.downloadName && SB.signals.doppiaEstensione(nome)) { i.downloadName = nome; nuovo = true; }
     if (!nuovo) return;
     try {
-      const v = this._sbAnalizza(sito, this._sbCtx(tab, sito, {}), (next) => this._sbMostra(tab, sito, this._sbDellaScheda(tab, sito, next)));
+      const v = this._sbAnalizza(sito, this._sbCtx(tab, sito, {}), this._sbTardivo(tab, sito));
       this._sbMostra(tab, sito, this._sbDellaScheda(tab, sito, v));
     } catch (_) {}
   },
