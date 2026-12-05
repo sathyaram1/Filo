@@ -38,6 +38,8 @@ const SITI_VERI = [
   'www.postepay.it', 'www.laposte.fr', 'service.ariba.com', 'www.isbank.com.tr', 'www.bancobpi.pt', 'steamdb.info', 'appleinsider.com',
   'www.telegraph.co.uk', 'www.cloud.it', 'www.imposte.it', 'spid.register.it', 'loginspid.infocamere.it', 'github.blog',
   'gls-poland.com', 'dhlecommerce.co.uk', 'steamuserimages-a.akamaihd.net', 'posteo.de', 'www.post.ch', 'www.mail.com',
+  'netflix.shop', 'stripe.press', 'dropbox.tech', 'www.dropboxforum.com', 'www.google.com.hk', 'www.amazon.co.za', 'www.chase.co.uk',
+  'www.microsofttranslator.com', 'www.unicreditbank.sk', 'www.dhlparcel.pl', 'www.poste.dz',
 ];
 
 test('i siti veri dei marchi e quelli più visitati non prendono l’avviso d’imitazione da nessuna strada', () => {
