@@ -95,6 +95,29 @@ test('gli stack presi dentro i richiami della pagina non hanno passi di Filo', a
   for (const [k, s] of Object.entries(r)) expect(passiEstranei(s, pagina), `${k}:\n${s}`).toEqual([]);
 });
 
+test('r2 le promesse rifiutate dalle funzioni mascherate non hanno passi di Filo', async ({ openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<title>PROMESSE</title><p>ok</p><script>
+  function stackDi(p) { return Promise.resolve(p).then(function () { return 'risolta'; }, function (e) { return String(e && e.stack); }); }
+  function rifiuti() {
+    var out = {};
+    var prove = {
+      permessi: function () { return navigator.permissions.query({ name: 'nessuno' }); },
+      permessiFuori: function () { return Permissions.prototype.query.call(navigator.permissions, 1); },
+      play: function () { return new Audio().play(); },
+      credenziali: function () { return navigator.credentials.get({ publicKey: 1 }); },
+      schermo: function () { return navigator.mediaDevices.getDisplayMedia({ video: 1, audio: 'x', preferCurrentTab: 'x' }); },
+    };
+    var ks = Object.keys(prove);
+    return Promise.all(ks.map(function (k) { try { return stackDi(prove[k]()); } catch (e) { return 'lanciata: ' + e.stack; } }))
+      .then(function (v) { ks.forEach(function (k, i) { out[k] = v[i]; }); return out; });
+  }
+  </script>`);
+  const pagina = new URL(page.url()).origin;
+  const r = await page.evaluate(() => window.rifiuti());
+  const estranei = Object.fromEntries(Object.entries(r).map(([k, s]) => [k, passiEstranei(s, pagina)]).filter(([, v]) => v.length));
+  expect(estranei, JSON.stringify(r, null, 1)).toEqual({});
+});
+
 test('window.chrome anche nei riquadri vuoti nati per altre vie', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, '<title>VIE</title><p>ok</p>');
   const r = await page.evaluate(async () => {
