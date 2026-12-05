@@ -61,7 +61,7 @@ test('uno Space che chiede la chiave API: avviso leggero una volta, la pagina re
   expect((await striscia(app)).length, 'una volta per pagina, anche se il riquadro si riguarda').toBe(1);
 });
 
-test('lo Space aperto al suo indirizzo: la chiave sola ha l\'avviso leggero, la chiave accanto a una password copre la pagina', async ({ app, openTab }) => {
+test('lo Space aperto al suo indirizzo: la chiave sola ha l\'avviso leggero; la chiave accanto a una password copre la pagina', async ({ app, openTab }) => {
   await servi(app);
   await openTab('https://qualcuno-dirette729.hf.space/');
   await expect.poll(() => striscia(app), { timeout: 12_000 }).toHaveLength(1);
