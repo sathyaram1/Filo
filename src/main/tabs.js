@@ -5370,6 +5370,8 @@ class TabManager {
         canFwd: t.canFwd,
         muted: !!t.muted,
         bloccata: !!t.bloccata,
+        // Il sito che Filo osserva in questa scheda (#2876): il segno sulla linguetta e la voce del tasto destro.
+        osservata: t.osservata || null,
         color: t.color || null,
         identityColor: t.identityColor || null,
         openedAt: t.openedAt || null,
