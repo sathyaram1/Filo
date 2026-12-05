@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
-const { buildSource } = require('../../src/preload/mondo-chrome.js');
+const { buildSource, buildChromeCorpo } = require('../../src/preload/mondo-chrome.js');
 
 const attimo = () => new Promise((r) => setTimeout(r, 40));
 const ID = 'abcdefghijklmnopabcdefghijklmnop';
@@ -33,7 +33,13 @@ function pagina({ chrome = {}, esito = () => Promise.resolve(null), permesso = t
     `, ctx);
     ctx.originale = ctx.CredentialsContainer.prototype.get;
   }
+  ctx.Object = vm.runInContext('Object', ctx);
+  ctx.TypeError = vm.runInContext('TypeError', ctx);
+  // comeNativo è di riquadri-vuoti.js, che applica il corpo di window.chrome alla pagina e ai suoi riquadri vuoti.
+  ctx.registrate = new Map();
+  ctx.comeNativo = (f, v, nome) => { ctx.registrate.set(f, { nome, length: v.length }); return f; };
   vm.runInContext(buildSource(), ctx);
+  vm.runInContext(`(${buildChromeCorpo()})(window)`, ctx);
   return ctx;
 }
 
@@ -92,10 +98,14 @@ test('runtime.connect e sendMessage: senza id l\'errore di Chrome, con un id nes
 test('le funzioni di Filo si presentano native, a chi le stampa e a chi usa Function.prototype.toString', () => {
   const ctx = pagina();
   const { chrome } = ctx;
-  assert.equal(String(chrome.runtime.connect), 'function connect() { [native code] }');
-  assert.equal(chrome.runtime.connect.name, 'connect');
-  assert.equal(chrome.runtime.connect.length, 0);
-  assert.equal(ctx.Function.prototype.toString.call(chrome.app.getDetails), 'function getDetails() { [native code] }');
+  for (const [f, nome] of [[chrome.runtime.connect, 'connect'], [chrome.app.getDetails, 'getDetails'], [chrome.csi, 'csi'], [chrome.loadTimes, 'loadTimes']]) {
+    assert.deepEqual(ctx.registrate.get(f), { nome, length: 0 }, `${nome} passa da comeNativo`);
+    assert.equal(f.name, nome);
+    assert.equal(f.length, 0);
+    assert.equal(Object.prototype.hasOwnProperty.call(f, 'prototype'), false, `${nome} è un metodo, come i nativi`);
+    assert.equal(Object.getPrototypeOf(f), ctx.Function.prototype, `${nome} ha il prototipo delle funzioni della sua finestra`);
+  }
+  assert.equal(Object.getPrototypeOf(chrome.app), ctx.Object.prototype);
   assert.equal(String(ctx.Function.prototype.toString), 'function toString() { [native code] }');
   const get = ctx.CredentialsContainer.prototype.get;
   assert.notEqual(get, ctx.originale);

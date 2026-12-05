@@ -15,6 +15,8 @@
 
 const { ipcRenderer, webFrame } = require('electron');
 const path = require('node:path');
+// Ogni sorgente nel mondo della pagina va firmato: i suoi passi non finiscono negli errori della pagina (#1616.1).
+const { firmato } = require('./sembraNativa.js');
 
 // Prima di qualunque HTML scritto da Filo: la CSP della pagina non è la sua (#1122).
 try { require('./mondo-esente.js')(webFrame); } catch (e) { console.error('[Filo CS] mondo esente', e); }
@@ -264,17 +266,18 @@ try {
       }
       if (!unito) {
         const { buildGuardSource } = require('./fingerprint-guard.js');
-        webFrame.executeJavaScript(buildGuardSource(cfg.seed, cfg.level, cfg.canale, cfg.sonda, cfg.esenti), false).catch(() => {});
+        webFrame.executeJavaScript(firmato(buildGuardSource(cfg.seed, cfg.level, cfg.canale, cfg.sonda, cfg.esenti)), false).catch(() => {});
       }
     }
   }
 } catch (e) { /* la protezione non deve MAI bloccare il caricamento della pagina */ }
 
-// Il mondo della pagina come in Chrome (window.chrome pieno, passkey condizionale in sospeso, passkey del telefono dal
-// QR): regole in preload/mondo-chrome.js. In ogni frame http(s), finestrelle di accesso comprese, prima degli script del sito.
+// Il mondo della pagina come in Chrome (passkey condizionale in sospeso, passkey del telefono dal QR; window.chrome
+// arriva coi corpi dei riquadri vuoti, qui sotto): regole in preload/mondo-chrome.js. In ogni frame http(s), finestrelle
+// di accesso comprese, prima degli script del sito.
 try {
   const loc = (typeof window !== 'undefined' && window.location && window.location.href) || '';
-  if (/^https?:/i.test(loc)) webFrame.executeJavaScript(require('./mondo-chrome.js').buildSource(), false).catch(() => {});
+  if (/^https?:/i.test(loc)) webFrame.executeJavaScript(firmato(require('./mondo-chrome.js').buildSource()), false).catch(() => {});
 } catch (_) { /* mai bloccare il caricamento */ }
 
 // Il testo mandato su un collegamento sempre aperto e a cui il server ha risposto è arrivato al sito (#824.4): la sonda
@@ -351,6 +354,8 @@ try {
     const { buildSchermoVecchioCorpo, EVENTO_SCHERMO_VECCHIO } = require('./schermo-vecchio.js');
     const { buildRiquadriVuotiSource } = require('./riquadri-vuoti.js');
     const corpi = [buildSchermoVecchioCorpo()];
+    // window.chrome uguale nella pagina e nei riquadri vuoti che si crea (#1616.1); un srcdoc ha il preload suo.
+    if (/^https?:/i.test(loc) || (IS_SUBFRAME && /^about:srcdoc$/i.test(loc))) corpi.push(require('./mondo-chrome.js').buildChromeCorpo());
     // GPC dal primo script in ogni frame (#753, preload/gpc.js): il frame principale l'ha nella risposta di avvio.
     if (/^(https?|blob|data|about):/i.test(loc)) {
       const gpc = AVVIO && !IS_SUBFRAME ? AVVIO.gpc : ipcRenderer.sendSync('filo:gpc', loc);
@@ -392,7 +397,7 @@ try {
     ascolta();
     new MutationObserver(ascolta).observe(document, { childList: true });
     // Senza gesto: con `true` la pagina riceverebbe un clic mai fatto.
-    webFrame.executeJavaScript(buildRiquadriVuotiSource(corpi), false).catch(() => {});
+    webFrame.executeJavaScript(firmato(buildRiquadriVuotiSource(corpi)), false).catch(() => {});
   }
 } catch (e) { /* come sopra: mai bloccare il caricamento */ }
 
@@ -920,8 +925,8 @@ try {
   ascolta();
   // La riscrittura da capo (document.open, la ricevuta scritta dalla pagina che l'ha aperta) toglie gli ascolti.
   new MutationObserver(ascolta).observe(document, { childList: true });
-  webFrame.executeJavaScript(`(()=>{const w=window,d=EventTarget.prototype.dispatchEvent,E=Event;
-    Object.defineProperty(w,'close',{value:function close(){d.call(w,new E(${JSON.stringify(CHIUDI)}))},writable:true,configurable:true,enumerable:true})})()`, false).catch(() => {});
+  webFrame.executeJavaScript(firmato(`(()=>{const w=window,d=EventTarget.prototype.dispatchEvent,E=Event;
+    Object.defineProperty(w,'close',{value:function close(){d.call(w,new E(${JSON.stringify(CHIUDI)}))},writable:true,configurable:true,enumerable:true})})()`), false).catch(() => {});
 } catch (_) {}
 try { require('./finestra-per-nome.js').installa({ ipcRenderer, webFrame, sottoriquadro: IS_SUBFRAME }); } catch (e) { console.error('[Filo CS] finestra per nome', e); }
 

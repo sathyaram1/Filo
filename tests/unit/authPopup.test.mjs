@@ -85,6 +85,27 @@ test('host sconosciuti non sono mai esenti, nemmeno con path/query da login', ()
   assert.equal(isIdentityAuthSurface('https://evil.com/track?client_id=1&redirect_uri=2'), false);
 });
 
+// #209.2: login.php è un accesso per ogni uso (GPC compreso); la home di x.com e facebook.com conta solo per il rumore.
+test('login.php sugli host prodotto è superficie di accesso; isAuthPopup resta com\'era', () => {
+  assert.equal(isIdentityAuthSurface('https://www.facebook.com/login.php'), true);
+  assert.equal(isIdentityAuthSurface('https://www.facebook.com/login.php?next=x'), true);
+  assert.equal(isIdentityAuthSurface('https://www.facebook.com/'), false, 'la home non è un accesso per il GPC e «Resta connesso»');
+  assert.equal(isIdentityAuthSurface('https://esempio.com/login.php'), false);
+  assert.equal(isAuthPopup('https://esempio.com/login.php'), false, 'il blocco-popup non si allarga');
+  assert.equal(isAuthPopup('https://esempio.com/login'), true);
+});
+
+test('l\'esenzione dal rumore aggiunge le home che fanno da modulo di accesso, solo quelle elencate', () => {
+  const { isFingerprintExemptSurface } = globalThis.SN_AUTH_POPUP;
+  for (const u of ['https://x.com/', 'https://twitter.com/', 'https://www.facebook.com/', 'https://m.facebook.com/', 'https://facebook.com/',
+    'https://www.facebook.com/login.php', 'https://accounts.google.com/x']) {
+    assert.equal(isFingerprintExemptSurface(u), true, u);
+  }
+  for (const u of ['https://x.com/home', 'https://github.com/', 'https://www.linkedin.com/', 'https://esempio.com/', 'about:blank', '', null]) {
+    assert.equal(isFingerprintExemptSurface(u), false, String(u));
+  }
+});
+
 test('isIdentityAuthSurface: input non validi → false', () => {
   assert.equal(isIdentityAuthSurface(''), false);
   assert.equal(isIdentityAuthSurface(null), false);

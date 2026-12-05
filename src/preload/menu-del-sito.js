@@ -3,7 +3,7 @@
 // La chiamano il ponte del tasto destro (page-preload.js) e content.js. Regole: patterns/menu-contestuale-se-filo-sostituisce-il-menu-nativo.md.
 'use strict';
 
-const { SORGENTE: SEMBRA_NATIVA } = require('./sembraNativa.js');
+const { SORGENTE: SEMBRA_NATIVA, firmato } = require('./sembraNativa.js');
 
 // Un menu nasce dove si è cliccato (spigolo sul cursore, o rovesciato contro il bordo): dentro questa distanza è suo.
 const VICINO_PX = 32;
@@ -202,7 +202,7 @@ function copiaDelClic(e) {
 function crea({ webFrame, riserva = () => {}, finestra = globalThis.window, nome = null } = {}) {
   // Web Crypto, non node:crypto: nella sandbox del preload Node non c'è (#834).
   const segreto = nome || `x${Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
-  try { webFrame.executeJavaScript(sorgenteSonda(segreto), false).catch(() => {}); } catch (_) {}
+  try { webFrame.executeJavaScript(firmato(sorgenteSonda(segreto)), false).catch(() => {}); } catch (_) {}
   const doc = () => finestra.document;
 
   function chiedi(suffisso, nodo) {

@@ -4,7 +4,7 @@
 'use strict';
 
 const path = require('node:path');
-const { SORGENTE: SEMBRA_NATIVA } = require('./sembraNativa.js');
+const { SORGENTE: SEMBRA_NATIVA, firmato } = require('./sembraNativa.js');
 
 // Cosa è testo da tradurre lo dice constants.js, con le regole che usa la traduzione (sottoalberi che non apre,
 // etichette, testo segnato da non tradurre): qui dentro arriva il loro sorgente, non una copia (#1290.2).
@@ -116,7 +116,7 @@ function sorgenteSonda(nome) {
 // nel mondo di Filo.
 function installa({ webFrame } = {}) {
   const nome = `x${Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
-  try { webFrame.executeJavaScript(sorgenteSonda(nome), false).catch(() => {}); } catch (_) { return null; }
+  try { webFrame.executeJavaScript(firmato(sorgenteSonda(nome)), false).catch(() => {}); } catch (_) { return null; }
   globalThis.SN_OMBRE_CHIUSE = nome;
   return nome;
 }

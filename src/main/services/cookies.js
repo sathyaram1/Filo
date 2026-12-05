@@ -9,7 +9,7 @@ const { session } = require('electron');
 const Sessioni = require('./sessioni');
 const Sito = require('../../shared/stessoSito');
 const Google = require('../../shared/dominiGoogle');
-const { completaClientHints } = require('./clientHints');
+const { completaClientHints, origineSicura, chiestiPer } = require('./clientHints');
 
 const MODES = { MANUAL: 'manual', DEFAULT: 'default', PRIVACY: 'privacy' };
 
@@ -204,7 +204,8 @@ function ensureHeaderHook(ses) {
     gpcState.set(ses, state);
     ses.webRequest.onBeforeSendHeaders((details, callback) => {
       const s = gpcState.get(ses);
-      const headers = /^(https?|wss?):/i.test(details.url) ? completaClientHints(details.requestHeaders) : { ...details.requestHeaders };
+      const headers = origineSicura(details.url)
+        ? completaClientHints(details.requestHeaders, { chiesti: chiestiPer(ses, details) }) : { ...details.requestHeaders };
       if (s && s.enabled && !senzaGpc(details.url) && !senzaGpc(urlDelFrame(details))) headers['Sec-GPC'] = '1';
       callback({ requestHeaders: headers });
     });

@@ -5,6 +5,7 @@
 
 const R = require('../main/services/regoleYouTube.js');
 const { sorgente } = require('./youtube-scriptlet.js');
+const { firmato } = require('./sembraNativa.js');
 
 const AVVISO = 'ytd-enforcement-message-view-model';
 // Dal «play» al primo passo avanti del video: oltre, il lettore è fermo.
@@ -103,7 +104,7 @@ function avvia({ ipcRenderer, webFrame, window: w, href }) {
     try { regole = ipcRenderer.sendSync('filo:youtube-regole', qui) || []; } catch (_) { regole = []; }
     const src = sorgente(regole);
     if (!src) return false;
-    webFrame.executeJavaScript(src, false).catch(() => {});
+    webFrame.executeJavaScript(firmato(src), false).catch(() => {});
     guarda({ window: w, segnala: (motivo) => { try { ipcRenderer.send('filo:youtube-rotto', motivo); } catch (_) {} } });
     return true;
   };

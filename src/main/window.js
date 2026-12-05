@@ -179,6 +179,8 @@ function wireWindowCommon(win, tabs) {
 
   // Il menu a comparsa nasce con la barra pronta: il primo clic lo trova carico (#1090). Il setTimeout fa partire prima il ripristino delle schede.
   win.webContents.once('did-finish-load', () => {
+    // I valori di Chromium per gli hint dettagliati (#1616.3), prima che una pagina di accesso li chieda.
+    try { require('./services/clientHints').leggiValoriNativi(win.webContents); } catch (_) {}
     setTimeout(() => {
       try { require('./popup-menu').preparaMenu(win); } catch (_) {}
       // Il fumetto, uno per l'app, nasce con la prima barra pronta: il primo suggerimento è come i successivi (#871.4).
