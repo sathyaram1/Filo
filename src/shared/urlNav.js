@@ -334,8 +334,15 @@
     return !!norma(cercato) && (norma(cercato) === norma(detto) || norma(cercato) === norma(ricercaDi(indirizzoRicerca(detto))));
   }
 
+  // L'indirizzo che un'azione della chat apre, salva o scarica: con lo schema resta com'è, senza si completa come
+  // nella barra («sito.com/file.csv»). Un posto solo, perché aprire e scaricare la stessa scritta portino allo stesso posto.
+  function indirizzoAzione(scritto) {
+    const s = String(scritto == null ? '' : scritto);
+    return /^[a-z][a-z0-9+.-]*:/i.test(s) ? s : (normalizeUrl(s) || s);
+  }
+
   global.SN_URL_NAV = {
-    isLocalHost, questoComputer, restaSulComputer, isHomeNetworkUrl, isHomeNetworkHost, isLanAddress, noteHostAddress, forgetHostAddress,
+    indirizzoAzione, isLocalHost, questoComputer, restaSulComputer, isHomeNetworkUrl, isHomeNetworkHost, isLanAddress, noteHostAddress, forgetHostAddress,
     noteHostPending, homeNetworkPending, isLocalNetworkName, isIpv4,
     normalizeUrl, looksLikeAddress, canonicalizeFiloUrl, fileDiQuestoComputer, pulisciPercorso, isShareableAddress, collegamentoScritto, ricercaDi, eRicercaDi,
     indirizzoRicerca, indirizzoRicercaImmagine, invioRicercaImmagine, LENS_CARICA,
