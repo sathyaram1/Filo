@@ -659,6 +659,7 @@
           argsError = `per ${chiamata(type)} serve almeno uno fra ${unoDi.join(', ')}`;
         }
       }
+      if (!argsError && TOOLS[type] && TOOLS[type].argomenti) TOOLS[type].argomenti(campi);
       const action = { ...campi, type, _callId: String(c.id || '') };
       if (argsError) action._argsError = argsError;
       out.push(action);
