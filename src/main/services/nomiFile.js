@@ -219,11 +219,12 @@ async function fotogramma(percorso) {
         v.addEventListener(nome, ok, { once: true });
         v.addEventListener('error', () => no(new Error('video')), { once: true });
       });
-      if (v.readyState < 1) await evento('loadedmetadata');
+      if (v.readyState < 2) await evento('loadeddata');
       if (!v.videoWidth) return '';
-      // Il primo fotogramma è spesso nero: un secondo dentro, o un decimo dei video corti.
-      v.currentTime = Math.min(1, (Number(v.duration) || 0) * 0.1);
-      await evento('seeked');
+      // Il primo fotogramma è spesso nero: un secondo dentro, o un decimo dei video corti. Senza durata (le
+      // registrazioni dello schermo) si resta al primo.
+      const d = Number(v.duration);
+      if (Number.isFinite(d) && d > 0.2) { v.currentTime = Math.min(1, d * 0.1); await evento('seeked'); }
       const lato = ${LATO_FOTO};
       const k = Math.min(1, lato / Math.max(v.videoWidth, v.videoHeight));
       const c = document.createElement('canvas');
