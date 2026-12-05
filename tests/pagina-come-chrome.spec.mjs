@@ -222,12 +222,13 @@ function chiamaFiglio() { var w = document.body.appendChild(document.createEleme
 function chiamaConnect() { try { chrome.runtime.connect(); } catch (e) { return e.stack; } }
 function chiamaAppend() { try { document.body.appendChild(null); } catch (e) { return e.stack; } }
 function profondo(n) { return n ? profondo(n - 1) : chiamaToString(); }
-function preparato() {
-  Error.prepareStackTrace = function (e, s) { return s.map(function (x) { return String(x.getFunctionName()) + '@' + String(x.getFileName() || ''); }); };
-  try { return chiamaToString(); } finally { Error.prepareStackTrace = undefined; }
+function preparato(chiama) {
+  Error.prepareStackTrace = function (e, s) { return s.map(function (x) { return String(x.getFunctionName()) + '@' + String(x.getScriptNameOrSourceURL() || ''); }); };
+  try { return chiama(); } finally { Error.prepareStackTrace = undefined; }
 }
 function esiti() {
-  return { rif: chiamaRif(), toString: chiamaToString(), figlio: chiamaFiglio(), connect: chiamaConnect(), append: chiamaAppend(), profondo: profondo(30), preparato: preparato() };
+  return { rif: chiamaRif(), toString: chiamaToString(), figlio: chiamaFiglio(), connect: chiamaConnect(), append: chiamaAppend(), profondo: profondo(30),
+    preparato: preparato(chiamaToString), preparatoRif: preparato(chiamaRif) };
 }
 </script>`;
 
