@@ -1040,6 +1040,7 @@
     warning:      (size) => wrap(warning, { size }),
     blocked:      (size) => wrap(blocked, { size }),
     eye:          (size) => wrap(eye, { size }),
+    osserva:      (size) => wrap(osserva, { size }),
     redo:         (size) => wrap(redo, { size }),
     duplicate:    (size) => wrap(duplicate, { size }),
     move:         (size) => wrap(move, { size }),
