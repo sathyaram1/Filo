@@ -748,13 +748,16 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
       // ogni sito (#1524): come in Chrome solo dopo un sì vero a quella parte. permissions.query arriva senza securityOrigin.
       if (permission === 'media' && d.securityOrigin) {
         const noti = partiNote(d);
-        return noti.length > 0 && noti.every((parte) => sceltePer(ses).get(`${origine}|${parte}`) === true);
+        return noti.length > 0 && noti.every((parte) => decisione(ses, wc, origine, parte) === true);
       }
       const tipo = tipoDi(permission, details);
       if (!tipo) return senzaTipoPassa(permission);
-      if (tipo === 'file') segnaFile(ses, origine, details);
+      if (tipo === 'file') {
+        if (!d.filePath) return false;
+        segnaFile(ses, origine, details);
+      }
       const parti = partiDi(tipo, details);
-      const decise = parti.map((parte) => sceltePer(ses).get(`${origine}|${parte}`));
+      const decise = parti.map((parte) => decisione(ses, wc, origine, parte));
       if (CONTROLLO_SOLO_COL_SI.has(permission)) return decise.every((x) => x === true) || (tipo === 'file' && salvataggio(ses, origine, details));
       return !decise.some((x) => x === false);
     });
