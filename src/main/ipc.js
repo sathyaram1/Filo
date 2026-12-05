@@ -727,14 +727,8 @@ function registerIpcHandlers() {
     if (s) { try { s.kill(); } catch (_) {} shellSessions.delete(event.sender.id); }
   });
 
-  const winFor = (event) => {
-    const wc = event.sender;
-    for (const w of BrowserWindow.getAllWindows()) {
-      if (w._filoShell?.webContents === wc) return w;
-      if (w._filoTabs?.tabs?.some((t) => t.view.webContents === wc)) return w;
-    }
-    return BrowserWindow.fromWebContents(wc) || BrowserWindow.getAllWindows()[0];
-  };
+  // Solo la barra parla su questi canali, e agisce sulla sua finestra: mai su un'altra per ripiego (#1527).
+  const winFor = (event) => finestraDellaBarra(event.sender);
   function contaPaginaDallaBarra(url, win) {
     const T = globalThis.SN_CONTATORI_STRADE;
     const incognito = !!win._filoIncognito;
