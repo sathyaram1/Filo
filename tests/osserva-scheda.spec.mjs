@@ -35,7 +35,7 @@ const turniAlModello = async (app) => (await chiamateAlModello(app)).filter((msg
 
 async function accendi(shell, id) {
   const r = await shell.evaluate((i) => window.filoShell.tabs.osserva(i), id);
-  expect(r).toMatchObject({ ok: true, acceso: true });
+  expect(r, JSON.stringify(r)).toMatchObject({ ok: true, acceso: true });
   return r;
 }
 
