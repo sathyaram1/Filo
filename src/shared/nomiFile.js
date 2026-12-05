@@ -106,17 +106,16 @@
 
   // I nomi di serie delle app e dei sistemi (#1266): il prefisso non dice niente, quello che segue si giudica come
   // sempre («CamScanner 03-01-2026 10.12» sì, «CamScanner contratto affitto» no).
+  // La fine del prefisso è un separatore qualunque, anche «_» («GeniusScan_20260301»).
   const SERIE = [
-    /^cam\s?scanner\b/i,
-    /^adobe\s+scan\b/i,
-    /^(?:microsoft|office)\s+lens\b/i,
-    /^genius\s?scan\b/i,
-    /^nuov[oa]\s+(?:documento\s+di\s+testo|documento\s+di\s+microsoft\s+word|foglio\s+di\s+lavoro\s+di\s+microsoft\s+excel|presentazione\s+di\s+microsoft\s+powerpoint|immagine\s+bitmap|documento\s+rtf)\b/i,
-    /^new\s+(?:text\s+document|microsoft\s+word\s+document|microsoft\s+excel\s+worksheet|microsoft\s+powerpoint\s+presentation|bitmap\s+image|rich\s+text\s+document)\b/i,
-    /^senza\s+nome\b/i,
-    /^(?:documento|presentazione|foglio(?:\s+di\s+lavoro)?|disegno|modulo)\s+senza\s+titolo\b/i,
-    /^untitled\s+(?:document|presentation|spreadsheet|drawing|form)\b/i,
-  ];
+    'cam\\s?scanner', 'adobe\\s+scan', '(?:microsoft|office)\\s+lens', 'genius\\s?scan',
+    'nuov[oa]\\s+(?:documento\\s+di\\s+testo|documento\\s+di\\s+microsoft\\s+word|foglio\\s+di\\s+lavoro\\s+di\\s+microsoft\\s+excel'
+      + '|presentazione\\s+di\\s+microsoft\\s+powerpoint|immagine\\s+bitmap|documento\\s+rtf)',
+    'new\\s+(?:text\\s+document|microsoft\\s+word\\s+document|microsoft\\s+excel\\s+worksheet'
+      + '|microsoft\\s+powerpoint\\s+presentation|bitmap\\s+image|rich\\s+text\\s+document)',
+    'senza\\s+nome', '(?:documento|presentazione|foglio(?:\\s+di\\s+lavoro)?|disegno|modulo)\\s+senza\\s+titolo',
+    'untitled\\s+(?:document|presentation|spreadsheet|drawing|form)',
+  ].map((s) => new RegExp(`^${s}(?![\\p{L}\\p{N}])`, 'iu'));
   // Gli screenshot di Android finiscono col nome dell'app che si vedeva: «Screenshot_20260301-101233_Chrome».
   const SCREENSHOT_ANDROID = /^screenshot[_-]\d{8}[-_]\d{6}(?:_[^\s_]+)?$/i;
 
