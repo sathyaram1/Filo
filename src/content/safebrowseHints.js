@@ -139,7 +139,7 @@ function pageHints(doc, opz) {
     try {
       for (const el of tutti(CAMPI)) {
         const testo = etichetta(el);
-        const pw = PASSWORD.test(testo);
+        const pw = PASSWORD.test(testo) || CODICE.test(testo);
         const carta = CARTA.test(testo);
         if (pw) hasPassword = true;
         if (carta) hasPayment = true;
