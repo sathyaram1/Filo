@@ -252,8 +252,10 @@ test('una riga corretta in niente si toglie anche se intanto è stata riordinata
   await M.appendLesson('L’utente è vegetariano.', { fonti: ['ev-u1', 'ev-f1'] });
   const [l] = await M.getLessonsBuffer();
   await compatta('PREFERENZE:\nÈ vegetariano (fonti: L1)');
-  assert.equal(await M.hideLine({ lezione: { ts: l.ts, text: l.text } }), null, 'senza fonti non si indovina');
-  const id = await M.hideLine({ lezione: { ts: l.ts, text: l.text } }, { fonti: ['ev-u1'] });
+  // Una lezione che la riga non registra come sua origine (#592.5 la ritrova da quella) si cerca dalle fonti.
+  const estranea = { ts: '2026-01-01T00:00:00.000Z', text: l.text };
+  assert.equal(await M.hideLine({ lezione: estranea }), null, 'senza fonti non si indovina');
+  const id = await M.hideLine({ lezione: estranea }, { fonti: ['ev-u1'] });
   assert.ok(id);
   assert.equal((await M.getMemory()).PREFERENZE, '');
   const n = (await M.getFonti()).nascoste.find((x) => x.id === id);
