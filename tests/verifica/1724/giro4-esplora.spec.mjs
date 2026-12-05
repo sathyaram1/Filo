@@ -118,6 +118,26 @@ for (const c of CASI) {
     expect(await modello()).toBe('Oggi Con marco ');
   });
 
+  test(`${c.nome}: emoji prima della parola e testo lungo incollato`, async ({ app, openTab, testServer }) => {
+    const page = await apri(app, openTab, testServer, pagina(c.file, c.avvio));
+    const modello = async () => sp(await page.evaluate(c.modello));
+    await page.locator(c.campo).click();
+    await batti(page, '😀👍🏽 ciao marco perchè ');
+    await expect.poll(modello).toBe('😀👍🏽 ciao Marco perché ');
+    const lungo = 'parole qualunque scritte bene '.repeat(80);
+    await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), lungo);
+    await page.keyboard.press('Control+v');
+    await expect.poll(async () => (await modello()).length).toBeGreaterThan(2000);
+    const t0 = Date.now();
+    await batti(page, 'perchè ');
+    await expect.poll(async () => (await modello()).endsWith('bene perché ')).toBe(true);
+    const ms = Date.now() - t0;
+    await page.keyboard.type('fine');
+    await expect.poll(async () => (await modello()).endsWith('bene perché fine')).toBe(true);
+    expect((await modello()).startsWith('😀👍🏽 ciao Marco perché parole')).toBe(true);
+    console.log(`${c.nome}: correzione su testo lungo in ${ms} ms`);
+  });
+
   test(`${c.nome}: Maiusc+Invio chiude l'ultima parola`, async ({ app, openTab, testServer }) => {
     const page = await apri(app, openTab, testServer, pagina(c.file, c.avvio));
     const modello = async () => sp(await page.evaluate(c.modello));
