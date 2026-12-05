@@ -391,7 +391,7 @@ async function contenuto(percorso) {
 
 // ── proposta ────────────────────────────────────────────────────────────────
 
-function messaggi({ nome, lingua, testo, immagine }) {
+function messaggi({ nome, lingua, testo, immagine, video = false }) {
   const E = globalThis.SN_ESTERNO;
   const sistema = `Dai un nome a un file a partire dal suo contenuto. Rispondi con il nome e basta: niente estensione, `
     + `niente virgolette, niente spiegazioni. Scrivilo in ${lingua || 'italiano'}, in 3-8 parole, come lo scriverebbe `
