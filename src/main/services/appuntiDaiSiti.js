@@ -22,15 +22,18 @@ function mittenteInVista(sender) {
 }
 
 /** Il menu vero (non un evento della pagina) è stato aperto da poco proprio nel riquadro, e nel documento, che chiede? */
-function menuApertoQui(sender) {
+function menuApertoQui(sender, entroMs = Permessi.GESTO_MS) {
   const m = sender && sender.wc && sender.wc._filoMenuAperto;
   const f = sender && sender.frame;
-  if (!m || !f || m.nodo == null || Date.now() - m.alle >= Permessi.GESTO_MS) return false;
+  if (!m || !f || m.nodo == null || Date.now() - m.alle >= entroMs) return false;
   try {
     if (f.detached) return false;
     return f.frameTreeNodeId === m.nodo && f.origin === m.origine;
   } catch (_) { return false; }
 }
+
+// Le voci scelte da quel menu: scegliere chiede secondi, non millisecondi (#1527).
+const SCELTA_DAL_MENU_MS = 60000;
 
 // Una raffica di domande dallo stesso riquadro aspetta una volta sola.
 function menuEntro(sender, attesaMs) {
