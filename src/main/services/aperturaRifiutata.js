@@ -21,8 +21,14 @@ function stessoIndirizzo(pieno, scritto) {
   return i > 100 && a.length > b.length && a.startsWith(b.slice(0, i));
 }
 
-// PURA. `rifiuto`: { url, fonte, script }; `segni`, raccolti dal gesto in poi: `navigazioni` [{ frameId, url }] che
-// Chromium ha messo in programma, `radice` l'id della pagina intera, `riquadroNato` se è nato un riquadro,
+// Dove nasce nello script un riquadro o un rifiuto, come la dice Chromium: due eventi dalla stessa riga sono lo stesso gesto.
+function firma(pila) {
+  const f = pila && Array.isArray(pila.callFrames) ? pila.callFrames[0] : null;
+  return f ? `${f.scriptId}:${f.lineNumber}:${f.columnNumber}` : '';
+}
+
+// PURA. `rifiuto`: { url, fonte, script, firma }; `segni`, raccolti dal gesto in poi: `navigazioni` [{ frameId, url }]
+// che Chromium ha messo in programma, `radice` l'id della pagina intera, `riquadri` le firme dei riquadri nati,
 // `collegamenti` gli indirizzi dei collegamenti cliccati davvero.
 // Un'apertura cambia la pagina intera o apre una finestra; un riquadro, un'immagine, un suono, una richiesta no.
 function eApertura(rifiuto, segni = {}) {
@@ -31,9 +37,9 @@ function eApertura(rifiuto, segni = {}) {
   if (nav.length) return nav.some((n) => !!segni.radice && n.frameId === segni.radice);
   if (rifiuto.fonte !== 'security') return false;
   if ((segni.collegamenti || []).some((u) => stessoIndirizzo(u, rifiuto.url))) return true;
-  // Senza navigazione in programma resta una finestra nuova (da script) o un caricamento dentro la pagina: un riquadro
-  // nato adesso o un suono, che parte dopo il clic e quindi senza la pila dello script.
-  if (segni.riquadroNato) return false;
+  // Senza navigazione in programma resta una finestra nuova (da script) o un caricamento dentro la pagina. Un riquadro
+  // nato col file dentro è rifiutato dalla stessa riga che lo inserisce: un altro riquadro dello stesso clic non conta.
+  if (rifiuto.firma && (segni.riquadri || []).includes(rifiuto.firma)) return false;
   return !!rifiuto.script;
 }
 
