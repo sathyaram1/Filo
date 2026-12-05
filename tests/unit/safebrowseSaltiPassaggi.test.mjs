@@ -103,7 +103,7 @@ test('oltre la soglia di salti automatici di fila la pagina d\'arrivo è sospett
 });
 
 test('un accesso che rimbalza 5 volte, un salto per clic e una pagina che si ricarica da sé non fanno salti sospetti', async () => {
-  const { s, tab, naviga } = scheda();
+  const { tab, naviga } = scheda();
   for (let i = 1; i <= 5; i++) naviga([`https://sso${i}.esempio.it/`], { da: `https://sso${i - 1}.esempio.it/` });
   assert.equal(tab.sbLevel, 'safe');
   assert.equal(tab._sbSalti.n, 5);
