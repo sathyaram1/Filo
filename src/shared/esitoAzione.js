@@ -608,6 +608,7 @@
         autore: x.autore, ...segnalazioneDi(type, x, true),
         ...(generica ? {} : bottoneDi(x.esito, type, x.azione, x.conferma)),
         ridisegno: generica || !x.ridisegno ? null : ridisegnoRiletto(type, x.ridisegno), alPostoDi: x.alPostoDi,
+        turno: typeof x.turno === 'string' && x.turno.length <= 40 && !Number.isNaN(Date.parse(x.turno)) ? x.turno : '',
       });
     }
     // Un ricordo ripescato da solo sta col messaggio dell'utente, non fra le azioni di Filo.
