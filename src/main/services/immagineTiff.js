@@ -1,6 +1,6 @@
 // Le immagini TIFF in pixel per il nome sensato (#1266), dove il sistema non le apre (Linux): senza compressione,
-// LZW, Deflate e PackBits. Il resto (CCITT dei fax, JPEG, tasselli) torna col perché. Solo la prima immagine del
-// file, mai oltre il tetto dei punti. Regole: tests/unit/immagineTiff.test.mjs.
+// LZW, Deflate, PackBits e fax (ccitt.js); il JPEG torna come file da aprire. Il resto torna col perché. Solo la prima
+// immagine del file, mai oltre il tetto dei punti. Regole: tests/unit/immagineTiff.test.mjs.
 
 'use strict';
 
