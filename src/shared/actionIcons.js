@@ -35,6 +35,7 @@
     BLOCCA_SCHEDA: 'lock',
     SBLOCCA_SCHEDA: 'lockOpen',
     SALVA_PER_DOPO: 'saveForLater',
+    SCARICA_FILE: 'download',
     CERCA_IMMAGINE: 'search',
     ONBOARDING: 'checklist',
     CAPACITA_DETTAGLIO: 'clipboard',
