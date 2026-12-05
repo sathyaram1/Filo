@@ -299,9 +299,11 @@ async function datiDelVideo(percorso) {
     const scala = v === 1 ? moov.readUInt32BE(o + 16) : moov.readUInt32BE(o + 8);
     const durata = v === 1 ? Number(moov.readBigUInt64BE(o + 20)) : moov.readUInt32BE(o + 12);
     const righe = [];
-    // Prima del 2001 è quasi sempre un orologio non impostato: meglio nessuna data che una falsa.
+    // Prima del 2001 è quasi sempre un orologio non impostato: meglio nessuna data che una falsa. Senza data, la sola
+    // durata non fa un nome.
     const quando = creato > SECONDI_1904 ? new Date((creato - SECONDI_1904) * 1000) : null;
-    if (quando && quando.getUTCFullYear() > 2000) {
+    if (!quando || quando.getUTCFullYear() <= 2000) return '';
+    {
       righe.push(`Girato il ${quando.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })} alle ${quando.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`);
     }
     if (scala > 0 && durata > 0) {
