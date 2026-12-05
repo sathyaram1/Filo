@@ -236,7 +236,7 @@ function evaluate(url, ctx = {}, asyncData = {}) {
     const message = buildMessage({ level, norm, cert, hasPassword, hasPayment, ...fatti });
     return {
       level, reasons: reasons.concat(certBad ? ['cert_' + cert.status] : [], ['whitelisted']),
-      norm, message, cert, needsLlm: false, whitelisted, scope, diPagina: fileRisk || insecureForm,
+      norm, message, cert, needsLlm: false, whitelisted, scope, diPagina: fileRisk || insecureForm, file,
     };
   }
 
