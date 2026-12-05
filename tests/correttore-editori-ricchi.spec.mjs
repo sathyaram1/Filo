@@ -68,6 +68,25 @@ for (const c of CASI) {
   });
 }
 
+for (const c of CASI.filter((x) => x.file === 'slate' || x.file === 'ckeditor')) {
+  test(`in ${c.nome} l'annulla della barra dei menu del Mac riporta indietro la correzione come Ctrl+Z`, async ({ app, openTab, testServer }) => {
+    const page = await apri(app, openTab, testServer, pagina(c.file, c.avvio));
+    const modello = async () => sp(await page.evaluate(c.modello));
+    await page.locator(c.campo).click();
+    await batti(page, 'ok perchè ');
+    await expect.poll(modello).toBe('ok perché ');
+    const host = new URL(page.url()).host;
+    await app.evaluate(({ webContents }, h) => {
+      for (const wc of webContents.getAllWebContents()) {
+        try { if (new URL(wc.getURL()).host === h) wc.undo(); } catch (_) {}
+      }
+    }, host);
+    await expect.poll(modello).toBe('ok perchè ');
+    await page.keyboard.type('va');
+    await expect.poll(modello).toBe('ok perchè va');
+  });
+}
+
 // Una chat come Discord: Invio manda il testo del modello e svuota la casella.
 test('nella chat Slate che invia con Invio il messaggio parte con l\'ultima parola già corretta', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, pagina('slate', 'avviaSL', { dopo: '' }).replace("avviaSL(document.getElementById('m'));", "avviaSL(document.getElementById('m'), { invio: true });"));
