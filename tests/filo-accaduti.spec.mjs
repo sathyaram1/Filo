@@ -457,7 +457,7 @@ test('aprire e rinominare uno scaricamento dalla sua pagina e instradare una sch
 
     await expect.poll(async () => (await azioni('APRI_FILE')).map((e) => [e.parametri.file, e.esito.eseguita, e.via])).toEqual([[NOME, true, 'interfaccia']]);
     await expect.poll(async () => (await azioni('RINOMINA_FILE')).map((e) => [e.parametri.file, e.parametri.nome, e.esito.eseguita, e.autore]))
-      .toEqual([[NOME, 'Bolletta luce ottobre.pdf', true, 'utente'], ['Bolletta luce ottobre.pdf', NOME, true, 'utente']]);
+      .toEqual([[NOME, nome.nome, true, 'utente'], [nome.nome, NOME, true, 'utente']]);
 
     // Il menu della scheda e la proposta sulla pagina bloccata: senza un fornitore non si instrada, e l'azione lo dice.
     const id = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => w._filoTabs).find(Boolean).activeId);
