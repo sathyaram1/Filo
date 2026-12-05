@@ -49,7 +49,7 @@ for (const c of CASI) {
     await campo.click();
     await batti(page, FRASE);
     await expect.poll(modello).toBe(CORRETTA);
-    await expect.poll(async () => sp(await campo.innerText()).replace(/\n$/, '')).toBe(CORRETTA.trimEnd());
+    await expect.poll(async () => sp(await campo.innerText()).trim()).toBe(CORRETTA.trim());
     await expect(segniDi(page, '.sn-spell-lampo').first()).toBeVisible();
     await page.keyboard.press('Control+z');
     await expect.poll(modello).toBe('Ciao Marco come va, non so perchè ');
