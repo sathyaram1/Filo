@@ -901,13 +901,16 @@ function radioLetta(voce, acceso) {
 }
 
 // Il lettore dorme quando nessuno guarda: la rete che cade, e su Linux la batteria che scende, si vedono senza
-// processi; a batteria una lettura ogni tanto, che poi si spegne. Così i cambi che contano arrivano anche a home chiusa.
+// processi; ogni dieci minuti, alla corrente come a batteria e su ogni sistema, una lettura intera che poi si spegne
+// (il Bluetooth non dà segnali senza leggerlo, D-176). Così i cambi che contano arrivano anche a home chiusa.
 const GUARDIA_MS = 30 * 1000;
-const GUARDIA_BATTERIA_MS = 10 * 60 * 1000;
+const GUARDIA_PERIODICA_MS = 10 * 60 * 1000;
 let guardia = null;
 let ultimaGuardia = 0;
-function aBatteria() {
-  try { return !!electron().powerMonitor.isOnBatteryPower(); } catch (_) { return false; }
+let guardiaInProva = false;
+// La lettura intera tocca quando l'ultima, di guardia o della home, ha almeno dieci minuti.
+function guardiaPeriodica(ora, ultimaLettura) {
+  return ora - (Number(ultimaLettura) || 0) >= GUARDIA_PERIODICA_MS;
 }
 function sottoSoglia(prima, dopo) {
   const soglie = (globalThis.SN_FILO_ACCADUTI && globalThis.SN_FILO_ACCADUTI.SOGLIE_BATTERIA) || [];
