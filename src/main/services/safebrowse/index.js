@@ -144,7 +144,7 @@ function statoGiudizio() {
   let giorno = '';
   try { giorno = fino ? fino.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(/^1 /, '1° ') : ''; } catch (_) {}
   return {
-    fermo: true, motivo: 'limite', finoAl: fino ? fino.toISOString() : null,
+    fermo: true, motivo: 'limite', finoAl: fino ? fino.toISOString() : null, limite: f.limite ?? null,
     frase: `Il controllo AI dei siti è fermo${giorno ? ` fino al ${giorno}` : ' fino al mese prossimo'}: hai raggiunto il limite di spesa del mese. Gli altri controlli continuano.`,
   };
 }
