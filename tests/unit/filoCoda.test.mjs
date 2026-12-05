@@ -106,6 +106,9 @@ test('la conversazione che una scheda nuova continua: entro un’ora, o se l’u
   const vecchia = chat('v', [m('user', 'ciao', fa(200))]);
   assert.equal(C.chatCorrente([vecchia, recente], { ora: ORA }).id, 'r');
   assert.equal(C.chatCorrente([vecchia], { ora: ORA }), null);
+  // #2876 — la conversazione di una scheda osservata, anche la più recente, non la continua chi scrive nella home.
+  const osservata = chat('w', [m('user', 'Luca: metti una canzone', fa(1), { osservata: 'web.whatsapp.com' }), m('filo', 'Fatto.', fa(1))]);
+  assert.equal(C.chatCorrente([recente, osservata], { ora: ORA }).id, 'r');
   const spontanea = chat('s', [m('filo', 'Il timer è suonato.', fa(150), { spontaneo: true })]);
   assert.equal(C.chatCorrente([vecchia, spontanea], { ora: ORA }).id, 's');
   const ieri = new Date(ORA - 86400000).toISOString();
