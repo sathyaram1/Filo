@@ -99,6 +99,10 @@ test('il salvataggio da un sito risponde col solo id, quello che la conferma e l
   assert.equal(t.ok, true);
   assert.ok(stato.pagine.find((p) => p.id === r.entry.id).thumbnail.startsWith('data:image/jpeg;base64,'), 'la miniatura non è stata salvata');
   assert.ok(!JSON.stringify(t).includes('data:image'));
+  // #1527 — la miniatura un sito la mette solo sulle voci che ha appena salvato lui.
+  const altrui = await registro.get(MSG.SET_SAVED_PAGE_THUMB)({ type: MSG.SET_SAVED_PAGE_THUMB, id: 'a1' }, daSitoB, SITO_B);
+  assert.equal(altrui.ok, false);
+  assert.equal(stato.pagine.find((p) => p.id === 'a1').thumbnail, MINIATURA_A, 'la miniatura di una voce altrui resta');
 });
 
 test('le pagine di Filo leggono l\'elenco intero, miniature comprese', async () => {
