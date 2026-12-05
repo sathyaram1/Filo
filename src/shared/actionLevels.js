@@ -1986,6 +1986,8 @@
     MOSTRA_SCHEDA: fatta,
     BLOCCA_SCHEDA: fatta,
     SBLOCCA_SCHEDA: fatta,
+    OSSERVA_SCHEDA: fatta,
+    SMETTI_OSSERVARE: fatta,
     RIAPRI_SCHEDA: senza('nonRaggiungibile'),
     SALVA_PER_DOPO: fatta,
     TOGLI_SALVATA: fatta,
