@@ -195,7 +195,7 @@ function buildRiquadriVuotiSource(corpi) {
     if (!x) return;
     var v = campo(x, 'value');
     if (typeof v === 'function') {
-      var m = { [nome]() { spazza(); var r = R(v, this, arguments); applicaA(r); return r; } }[nome];
+      var m = { [nome]() { spazza(); var r; try { r = R(v, this, arguments); } catch (e) { throw pulisci(e); } applicaA(r); return r; } }[nome];
       try { def(o, nome, { __proto__: null, value: comeNativo(m, v, nome), writable: x.writable, enumerable: x.enumerable, configurable: true }); } catch (e) {}
       return;
     }
