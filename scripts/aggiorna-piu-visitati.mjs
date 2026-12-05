@@ -23,16 +23,20 @@ export function pseudoRegistro(dominio) {
   return pezzi.length === 2 && REGISTRI.has(pezzi[0]);
 }
 
+// Il dominio registrabile come lo calcola safebrowse/normalize.js: la stessa getDomainInfo sul nome in ASCII.
 export function dominiDa(csv) {
-  const { normalize } = require('../src/main/services/safebrowse/normalize.js');
+  const { getDomainInfo, isIpAddress } = require('../src/shared/stessoSito.js');
   const out = new Set();
   for (const riga of csv.split('\n').slice(1)) {
     const [origine, rango] = riga.trim().split(',');
     if (!origine || !(Number(rango) <= RANGO_MAX)) continue;
-    const n = normalize(origine);
-    if (!n || !n.ok || n.isIp || n.single || n.suffixOnly || !n.registrable) continue;
-    if (pseudoRegistro(n.registrable) || !/^[a-z0-9.-]+$/.test(n.registrable)) continue;
-    out.add(n.registrable);
+    let host = '';
+    try { host = domainToASCII(new URL(origine).hostname).toLowerCase(); } catch (_) { continue; }
+    if (!host || isIpAddress(host)) continue;
+    const info = getDomainInfo(host);
+    if (!info || info.suffixOnly || !info.registrable) continue;
+    if (pseudoRegistro(info.registrable) || !/^[a-z0-9.-]+$/.test(info.registrable)) continue;
+    out.add(info.registrable);
   }
   return [...out].sort();
 }
