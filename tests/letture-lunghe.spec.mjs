@@ -95,12 +95,13 @@ test('un file dell\'Editor letto per intero e un documento nello stesso turno si
   await chiedi(page, 'confronta il registro con la mia tesi');
   const bolla = page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA DUE' });
   await expect(bolla).toBeVisible({ timeout: 40_000 });
-  // L'ultimo chiesto, il file dell'Editor, resta davanti al modello; il documento chiesto prima lascia il posto.
-  await expect(bolla).toContainText('visti: ALFA');
-  await expect(bolla).toContainText('Il modello non riusciva a leggere tutto insieme');
+  // Nello stesso giro resta intero il primo chiesto, il documento; del file dell'Editor resta l'inizio, detto.
+  await expect(bolla).toContainText('visti: ALFA, BETA');
+  await expect(bolla).toContainText('Il modello non riusciva a leggere tutto insieme, così di un documento ho tenuto solo l\'inizio');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'più testo di quanto il modello riesca' })).toHaveCount(0);
   const ultima = await ultimaRichiesta(app);
-  expect(ultima).toMatch(/registro-beta\.txt"[\s\S]*?(Letto fino al carattere \d+: il resto non stava|letto ma lasciato fuori)/);
+  expect(ultima).toMatch(/\[Caratteri da 0 a \d+ su \d+ del file tesi-1\][\s\S]*?Letto fino al carattere \d+ su \d+: il resto non stava/);
+  expect(ultima).toMatch(/il seguito si legge con file\(leggi_editor\) col fileId tesi-1 e da: \d+/);
 });
 
 test('se anche accorciando tutto non ci sta, l\'errore parla dei documenti letti, non di pagine', async ({ app, openTab }) => {
