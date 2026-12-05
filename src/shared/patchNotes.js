@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.2.320', date: '2026-12-05',
+      features: [
+        { testo: 'Filo può guardare la pagina di Filo che hai davanti, come la home, e capire com\'è disposta: chiedigli «com\'è fatta la home?» o un parere su una schermata. Non serve accendere «Guardare lo schermo», che resta per le altre app; le pagine delicate come banca e posta non le guarda senza.', segnalazione: 2363 },
+      ],
       fixes: [
         { testo: 'Una scheda chiusa si ritrova sempre cercando una parola del suo testo, anche se l\'hai chiusa appena aperta. La ricerca per significato fra le schede chiuse si rimette in pari da sola dopo un errore, e puoi chiedere a Filo di cancellare le schede chiuse ieri o in un giorno preciso. La home resta svelta anche con migliaia di pagine.', segnalazione: [1216, 1095, 825] },
       ],
