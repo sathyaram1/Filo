@@ -653,7 +653,9 @@ module.exports = function register(on, ctx) {
     }
     const rif = app === 'aiuto' ? `${recinto}|${String(msg.rif == null ? '' : msg.rif)}` : msg.rif;
     const chat = await globalThis.SN_CONVERSAZIONI_APP.annota({ app, rif, soggetto, dove, messaggi: msg.messaggi, daPagina });
-    if (chat && app === 'aiuto') ctx.segnaChatAiuto(sender, chat.id);
+    // Anche l'Aiuto ospitato in una pagina di Filo, che scrive nella conversazione dell'app (l'Editor): quello che fa
+    // se ne va con lei (#1561.2).
+    if (chat) ctx.segnaChatAiuto(sender, chat.id);
     return chat ? { ok: true, id: chat.id } : { ok: false, error: 'niente da scrivere' };
   });
 
