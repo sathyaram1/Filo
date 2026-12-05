@@ -138,8 +138,14 @@ function schedaChiusa(id) {
   if (osservate.has(id)) spegni(id, { motivo: 'la scheda è stata chiusa.' }).catch(() => {});
 }
 
+// Un giro alla volta per scheda: il turno compreso, così due turni della stessa scheda non si sovrappongono.
 async function giro(st) {
   if (st.occupata || osservate.get(st.id) !== st) return;
+  st.occupata = true;
+  try { await giroOra(st); } finally { st.occupata = false; }
+}
+
+async function giroOra(st) {
   const t = trova(st.id);
   if (!t) { await spegni(st.id, { motivo: 'la scheda è stata chiusa.' }); return; }
   const sito = O().host(t.tab.url);
@@ -156,12 +162,13 @@ async function giro(st) {
   // una pagina che cambia sempre si legge lo stesso (e lì orologi e contatori non fanno righe stabili).
   const { attesaMs } = await opzioni();
   if (ora - st.ultimo < attesaMs && ora - st.primo < Math.max(4 * attesaMs, 5000)) return;
-  st.occupata = true;
-  try { await leggiEFai(st); } finally {
-    st.occupata = false;
-    // I cambi fatti dalla lettura stessa (la pagina rimisurata) non sono messaggi.
-    if (osservate.get(st.id) === st) { st.n = await contatore(st); st.primo = 0; st.ultimo = 0; }
-  }
+  const conTurno = await leggiEFai(st);
+  if (osservate.get(st.id) !== st) return;
+  // I cambi fatti dalla lettura stessa (la pagina rimisurata) non sono messaggi; quelli arrivati durante un turno sì,
+  // e dopo un turno si rilegge comunque.
+  st.n = await contatore(st);
+  st.primo = conTurno ? Date.now() : 0;
+  st.ultimo = st.primo;
 }
 
 async function leggiEFai(st) {
