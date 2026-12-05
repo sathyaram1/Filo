@@ -182,10 +182,12 @@
 
   // La conversazione della home che una scheda nuova continua: l'ultima, se non è passata un'ora di silenzio o se
   // l'ultima parola è di Filo che ha scritto da sé. L'accoglienza ha una fine sua e non si continua, né una chiusa apposta.
+  // Nemmeno quella di una scheda osservata (#2876): è testo di altri, e chi scrive nella home parla di altro.
   function chatCorrente(chats, { ora = Date.now() } = {}) {
     let ultima = null;
     for (const c of Array.isArray(chats) ? chats : []) {
       if (!c || eApp(c) || c.onboarding || !Array.isArray(c.messages) || !c.messages.length) continue;
+      if (c.messages.some((m) => m && m.osservata)) continue;
       if (!ultima || (ms(c.updatedAt) || 0) > (ms(ultima.updatedAt) || 0)) ultima = c;
     }
     if (!ultima || ultima.finita) return null;
