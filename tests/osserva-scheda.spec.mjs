@@ -107,6 +107,8 @@ test('un messaggio nuovo nella scheda osservata, in secondo piano, apre la pagin
   expect(chat.messages[0].text).toContain('Luca: apri');
   const bolla = casa.locator('.dash-bubble-user[data-osservata="127.0.0.1"]', { hasText: 'Luca: apri' });
   await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await shell.evaluate((i) => window.filoShell.tabs.activate(i), casaId);
+  await bolla.scrollIntoViewIfNeeded();
   await casa.screenshot({ path: 'tests/.shots/osserva-scheda-home.png' });
   await shell.screenshot({ path: 'tests/.shots/osserva-scheda-linguetta.png' });
 
