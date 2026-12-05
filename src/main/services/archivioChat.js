@@ -620,7 +620,6 @@ const Indice = require('./indiceArchivio').creaIndice({
   inArricchimento,
   incognito: () => Disco.inIncognito(),
   crediti: (err) => Boolean(globalThis.SN_WALLET && globalThis.SN_WALLET.isOutOfCredits(err)),
-  reteGiu: (err) => Boolean(globalThis.SN_WALLET && typeof globalThis.SN_WALLET.isNetworkError === 'function' && globalThis.SN_WALLET.isNetworkError(err)),
   // Crediti finiti: l'avviso di sempre. Limite di spesa: l'ha scelto l'utente, e lo dice già chi lo fa rispettare.
   avvisa: (motivo, err, modello) => {
     console.warn('[SN] indice delle schede chiuse fermo:', motivo, (err && err.message) || err);
