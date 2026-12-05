@@ -138,7 +138,10 @@
       blocchi.push(`${nome}:\n${testo || '(vuoto)'}`);
     }
     const testoLezioni = (Array.isArray(lezioni) ? lezioni : []).map((l, i) => {
-      rif.set(`L${i + 1}`, { fonti: unisci(l && l.fonti), nata: l && typeof l.ts === 'string' ? l.ts : null, corretta: l && l.corretta ? l.corretta : null, testo: l && l.text });
+      rif.set(`L${i + 1}`, {
+        fonti: unisci(l && l.fonti), nata: l && typeof l.ts === 'string' ? l.ts : null, corretta: l && l.corretta ? l.corretta : null, testo: l && l.text,
+        lezioni: [chiaveLezione(l)],
+      });
       return `[L${i + 1}] ${l && l.text}`;
     }).join('\n');
     return { moduli: blocchi.join('\n\n'), lezioni: testoLezioni, rif };
