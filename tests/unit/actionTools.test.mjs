@@ -233,17 +233,13 @@ test('sentinella: ogni azione con per_sempre dice al modello di usarlo solo se l
 test('sentinella: un parametro con un elenco di valori lo tiene anche nello strumento unito', () => {
   for (const d of Tools.definitions()) {
     const props = d.function.parameters.properties;
-    for (const riga of d.function.description.split('\n').slice(1)) {
-      const nome = riga.match(/^- (\w+)\(/)[1];
-      const tipo = Tools.toolCallsToActions([{ name: d.function.name, arguments: { azione: nome } }])[0].type;
-      for (const p of Tools.parametriDi ? Tools.parametriDi(tipo) : []) assert.ok(props[p], `${tipo}: ${p}`);
-    }
-    for (const [p, sch] of Object.entries(props)) {
-      if (sch.anyOf) assert.ok(sch.anyOf.every((x) => !x.enum), `${d.function.name}.${p}`);
+    for (const tipo of Object.values(Tools.AZIONI[d.function.name])) {
+      const proprie = typeof Tools.TOOLS[tipo].properties === 'function' ? Tools.TOOLS[tipo].properties({}) : Tools.TOOLS[tipo].properties;
+      for (const [p, sch] of Object.entries(proprie || {})) {
+        if (sch && sch.enum) assert.ok(props[p].enum, `${d.function.name}.${p}: l'elenco di ${tipo} si è perso`);
+      }
     }
   }
-  const filo = Tools.definitions().find((d) => d.function.name === 'filo').function.parameters.properties;
-  assert.deepEqual(filo.periodo.enum, ['ultima_ora', 'oggi', 'ieri', 'tutto']);
 });
 
 test('cancella_archivio con periodo «tutto»: senza altro da cercare è tutto l\'archivio, con una query è la query', () => {
