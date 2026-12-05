@@ -55,7 +55,7 @@ test('menu della linguetta: a riposo la riga dice la scheda, e al primo nome le 
     await expect.poll(async () => (await misura()).riposo).toBe(false);
     const ora = await misura();
     if (i === 0) await fotoDelMenu(app, resolve(SHOTS, '2782.1-linguetta-nome.png'));
-    expect(ora.testo, 'il nome dell\'icona col fuoco').not.toBe('la scheda «Uno»');
+    expect(ora.testo, 'il nome dell\'icona col fuoco').not.toBe('la scheda');
     expect(ora.nome[3], `riga alta come a riposo: ${ora.testo}`).toBe(prima.nome[3]);
     expect(ora.nome[1] + ora.nome[3], `nome sopra le icone: ${ora.testo}`).toBeLessThanOrEqual(ora.celle[0][1] + 1);
     expect(schermo(ora), `icone ferme: ${ora.testo}`).toEqual(schermo(prima));
