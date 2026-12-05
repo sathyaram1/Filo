@@ -51,6 +51,7 @@ function estraiTestoVisibile(doc, limite, inOrdine = false) {
       n = n.nextSibling;
     }
   };
+  if (inOrdine) { visita(body, null); return out.trim().slice(0, limite); }
   let principale = null;
   try { principale = doc.querySelector ? doc.querySelector('main, [role="main"], article') : null; } catch (e) { principale = null; }
   if (principale && principale !== body && typeof principale.checkVisibility === 'function') {
