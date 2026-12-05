@@ -734,6 +734,7 @@ async function maybeRunLessonAgent({ userMessage, filoReply, conversazioni = '',
       if (w.vuota) continue;
       if (w.rifiuto) console.warn('[Filo] lezione automatica scartata:', w.rifiuto);
       if (w.scritta) scritte += 1; else scartate += 1;
+      if (w.scritta && w.riga) imparate.push(w.riga);
     }
     contaLezione({ scritte, scartate });
     if (await FiloMem.lessonsBufferShouldCompact()) {
@@ -742,6 +743,7 @@ async function maybeRunLessonAgent({ userMessage, filoReply, conversazioni = '',
   } catch (e) {
     console.warn('[Filo] lesson agent failed', e);
   }
+  return imparate;
 }
 
 // Compatta il buffer delle lezioni nei moduli di memoria. runCompactor() la forza subito:
