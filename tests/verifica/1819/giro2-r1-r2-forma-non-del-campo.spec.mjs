@@ -77,3 +77,14 @@ test('r2 campo visibile col riquadro disegnato dal contenitore: a fuoco per mano
   await vista.click('#voce');
   await expect.poll(() => page.inputValue('#avvolto'), { timeout: 3000 }).toBe(EMAIL);
 });
+
+test('r2 campo visibile col riquadro disegnato dal contenitore: cliccandoci riceve la proposta', async ({ app, openTab, testServer }) => {
+  await accountFinto(app);
+  const page = await testServer.openReady(openTab, AVVOLTO);
+  await page.click('#avvolto');
+  await page.waitForTimeout(1200);
+  expect(await mostrata(app), 'la proposta non compare sotto un campo cliccato dall\'utente').toBe(true);
+  const vista = await vistaProposta(app);
+  await vista.click('#voce');
+  await expect.poll(() => page.inputValue('#avvolto'), { timeout: 3000 }).toBe(EMAIL);
+});
