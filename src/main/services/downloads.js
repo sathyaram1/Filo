@@ -1921,6 +1921,7 @@ module.exports = {
   indirizzoDi,
   rimettiNome,
   riprovaNome,
+  scaricaPerLaChat,
   attachSession,
   forgetScope,
   scopeOfWindow,
