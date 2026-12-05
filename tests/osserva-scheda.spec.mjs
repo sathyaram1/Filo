@@ -257,10 +257,9 @@ test('a parole dalla home «osserva la scheda del gruppo» chiede il sì e accen
   await shell.evaluate((i) => window.filoShell.tabs.activate(i), casaId);
   // Accendere dà autonomia: chiede il sì, e prima del sì niente è osservato.
   await chiedi(casa, 'osserva la scheda del gruppo');
-  const si = casa.locator('.dash-bubble-filo .dash-action-btn-primary').last();
-  await expect(si).toBeVisible({ timeout: 15_000 });
+  await expect(casa.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
   expect(await stato(app)).toEqual([]);
-  await si.click();
+  await clickConfirm(casa, 'ok');
   await expect.poll(async () => (await stato(app)).map((x) => x.id), { timeout: 10_000 }).toEqual([a.id]);
   await expect(shell.locator(`.tab[data-id="${a.id}"] .tab-osserva`)).toBeVisible();
   // «smetti» senza dire quale: l'unica osservata.
