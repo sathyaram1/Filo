@@ -119,8 +119,3 @@ test('un accesso che rimbalza 5 volte, un salto per clic e una pagina che si ric
   void s;
 });
 
-beforeEach(() => { ultimo = null; });
-const scheda0 = scheda;
-// Ogni scheda creata è quella a cui parla s_get.
-// eslint-disable-next-line no-func-assign
-scheda = undefined;
