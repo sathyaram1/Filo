@@ -64,9 +64,7 @@
   let lastNative = { word: '', suggestions: [], ts: 0 };
   const nativeWaiters = new Set();
 
-  // ============================================================================
   // Impostazioni
-  // ============================================================================
   const spentoQui = () => !settings || settings.sitoSpento === true;
   function erroriAttivi() { return !spentoQui() && settings.featureFlags?.spellcheck !== false; }
   function suggerimentiAttivi() { return !spentoQui() && settings.featureFlags?.spellcheckContext !== false && !!Coerenza(); }
@@ -92,9 +90,7 @@
     r.dataset.snCorrettore = erroriAttivi() ? 'errori' : 'senza-errori';
   }
 
-  // ============================================================================
   // Init
-  // ============================================================================
   function init(s) {
     settings = s;
     segnaRadice();
@@ -159,9 +155,7 @@
     if (nomi.includes('timerRapido')) state.cambioDa = 0;
   }
 
-  // ============================================================================
   // Dizionari
-  // ============================================================================
   function usaDizionario(parole) {
     const lista = Array.isArray(parole) ? parole.map(String) : [];
     personalDict = new Set(lista.map((w) => w.toLowerCase()));
@@ -275,9 +269,7 @@
     } catch (_) { return ''; }
   }
 
-  // ============================================================================
   // Autocorrect
-  // ============================================================================
   async function loadAutocorrect() {
     try {
       const d = await chrome.storage.local.get(STORAGE_KEYS.AUTOCORRECT);
@@ -298,9 +290,7 @@
 
   function isWordCharLocal(c) { return !!c && /[\p{L}\p{N}'’\-]/u.test(c); }
 
-  // ============================================================================
   // La correzione automatica a fine parola (#1447)
-  // ============================================================================
   // Dalla memoria alla scheda arrivano solo le parole da non correggere: i conti a metà restano nel main.
   async function caricaImparato() {
     if (!A()) return;
@@ -781,9 +771,7 @@
     } catch (_) { return -1; }
   }
 
-  // ============================================================================
   // Quali campi
-  // ============================================================================
   // Textarea e campi modificabili, mai <input> (ricerche, password). Del campo modificabile si prende la radice, quella
   // con l'attributo: un figlio (lo <span> di un editor di chat) sballa allineamento e misure.
   function isSupportedEditable(el) {
@@ -868,9 +856,7 @@
     return ombraDegliStrati.radice;
   }
 
-  // ============================================================================
   // Fuoco
-  // ============================================================================
   function onFocusIn(e) {
     if (!attivo()) return;
     const el = editabileDellEvento(e);
@@ -1091,9 +1077,7 @@
     return pos > 0 && /[.!?…\n]/.test(testo[pos - 1] || '');
   }
 
-  // ============================================================================
   // Lo strato dei segni
-  // ============================================================================
   // Stili copiati dall'editabile per allineare il testo invisibile dell'overlay.
   const COPIED_STYLE_PROPS = [
     'font-family', 'font-size', 'font-weight', 'font-style',
@@ -1730,9 +1714,7 @@
     return box;
   }
 
-  // ============================================================================
   // I segni
-  // ============================================================================
   // Chi cambia il testo perde i segni del modello che il cambio tocca: gli altri restano dov'erano finché un controllo
   // non li rinnova (#1111), sugli offset giusti per «Correggi».
   // `ammesso(pezzo)`: il pezzo nuovo l'ha scritto l'utente (ammessoDa). Un cambio che né lui né Filo spiegano è del sito.
@@ -2329,9 +2311,7 @@
     for (const f of [...state.ascoltatori]) { try { f(); } catch (_) {} }
   }
 
-  // ============================================================================
   // I due controlli del modello
-  // ============================================================================
   // Il rapido: dopo la pausa breve, al più ogni `ogniRapidoMs` mentre si continua a scrivere, e subito a ogni candidato
   // nuovo. Senza un gesto (#1070) quello già chiesto si sposta soltanto.
   function programmaRapido(state, { gesto = false, subito = false } = {}) {
@@ -2710,9 +2690,7 @@
     return true;
   }
 
-  // ============================================================================
   // I segnaposti (#1448)
-  // ============================================================================
   // Il valore di un segnaposto da cercare, per segnaposto e domanda: lo stesso segnaposto in un campo ripreso, o in un
   // testo tornato indietro, non ricerca. Una ricerca fallita non resta: «Cerca di nuovo» la rifà.
   const RICERCHE_MAX = 200;
@@ -3040,9 +3018,7 @@
     return { el, segno: b._snSegno };
   }
 
-  // ============================================================================
   // Per il tasto destro (content.js)
-  // ============================================================================
   // I segni sotto il punto, uno per tipo. Il tasto destro dice che non si sta scrivendo: anche la parola appena scritta
   // ha il suo segno.
   function segniSotto(el, clientX, clientY) {
@@ -3222,9 +3198,7 @@
     return { prev: prev.slice(0, 300), next: next.slice(0, 300) };
   }
 
-  // ============================================================================
   // La parola sotto il tasto destro
-  // ============================================================================
   // Trova la parola sotto al click in un editabile, restituisce
   // { word, start, end, sentence, prev, next } o null.
   function getWordAt(el, clientX, clientY) {
@@ -3491,9 +3465,7 @@
   }
 
 
-  // ============================================================================
   // La pagina intorno al campo
-  // ============================================================================
   // Il testo della pagina intorno al campo, dal più vicino: in una chat la conversazione (gli ultimi messaggi stanno
   // subito sopra la casella), altrove il contenuto principale. Niente di nascosto, niente UI di Filo, niente altri campi.
   const RADICI_CONTESTO = 'main, [role="main"], #main, article, [role="dialog"], dialog';
@@ -3638,9 +3610,7 @@
     return '';
   }
 
-  // ============================================================================
   // Applicazione correzioni
-  // ============================================================================
   // Come una battuta, dall'editing del browser: il correttore nativo sposta i segni delle altre parole invece di
   // perderli (riscrivere il valore cancella tutto lo zigzag rosso del campo, #1111), e Ctrl+Z annulla la correzione.
   // Falso se il campo è rimasto com'era: allora lo si riscrive.
@@ -3876,9 +3846,7 @@
     return { modello };
   }
 
-  // ============================================================================
   // Le correzioni di «Valuta» (#1449)
-  // ============================================================================
   // Il testo del campo come lo legge il modello, con le sue righe; una correzione è un pezzo scritto su quel testo.
   function testoDelCampo(el) {
     try { return el && el.isConnected ? testoDaControllare(el).testo : ''; } catch (_) { return ''; }
@@ -4032,9 +4000,7 @@
     return fatto;
   }
 
-  // ============================================================================
   // Suggerimenti correttore nativo (Electron)
-  // ============================================================================
   // Ritorna i suggerimenti nativi per `word` se sono recenti e riferiti a quella
   // parola; altrimenti []. Usato dal menu di correzione (content.js) come fonte
   // immediata e affidabile, in parallelo al suggerimento contestuale dell'LLM.
@@ -4090,9 +4056,7 @@
   }
 
 
-  // ============================================================================
   // API pubblica
-  // ============================================================================
   global.SN_SPELLCHECK = {
     init,
     updateSettings,
