@@ -273,7 +273,14 @@ async function carica() {
   try {
     const v = ((await disco().get(CHIAVE_DISCO)) || {})[CHIAVE_DISCO];
     if (!v || typeof v !== 'object') return;
-    for (const [k, si] of Object.entries(v)) if (typeof si === 'boolean' && k.includes('|')) sceltePersistenti.set(k, si);
+    let vecchie = false;
+    for (const [k, si] of Object.entries(v)) {
+      if (typeof si !== 'boolean' || !k.includes('|')) continue;
+      // Il sì o il no dato prima per tutte le cartelle del sito (#1069.2): il sito chiederà di nuovo, cartella per cartella.
+      if (k.endsWith('|file')) { vecchie = true; continue; }
+      sceltePersistenti.set(k, si);
+    }
+    if (vecchie) salva();
   } catch (_) {}
 }
 
