@@ -811,9 +811,9 @@ html[data-feedback-dim="1"] .shell {
 .permesso-btn:active:not(:disabled) { transform: scale(0.97); }
 .permesso-si { background: var(--accent); border-color: var(--accent); color: #fff; }
 .permesso-si:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, #000); }
-.permesso-si:disabled { opacity: 0.5; cursor: default; pointer-events: none; }
+.permesso-si:disabled, .permesso-una-volta:disabled { opacity: 0.5; cursor: default; pointer-events: none; }
 /* Lo schermo: cosa mostrare sta sotto la domanda, una fila che scorre di lato se le finestre sono tante. */
-.permesso-bar.permesso-schermo { flex-wrap: wrap; }
+.permesso-riga.permesso-schermo { flex-wrap: wrap; }
 .permesso-fonti { flex: 1 0 100%; display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
 .permesso-fonte { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 132px; padding: 6px; }
 .permesso-fonte:disabled { opacity: 0.5; cursor: default; pointer-events: none; }
