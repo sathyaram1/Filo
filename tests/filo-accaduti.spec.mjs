@@ -682,7 +682,6 @@ test('tolta la chat, dal filo se ne vanno la segnalazione proposta, il file aper
         { id: 'e1', name: 'EVENTO_CALENDARIO', arguments: JSON.stringify({ data: '2026-12-10', ora: '10:00', titolo: 'Visita oncologica' }) },
       ] },
       { text: 'Fatto.' },
-      { text: 'Si è verificato un errore mentre salvavo il file, non è stato scritto niente.' },
     ]);
     await scrivi(page, 'trova il referto e segna la visita', 'Ecco il referto e la visita.');
     await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
