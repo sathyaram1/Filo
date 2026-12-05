@@ -473,7 +473,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     try { incognito = !!require('../shim/storage').inIncognito(); } catch (_) {}
     return EsitiAPagine.nelTetto(testo, { tetto: tettiChat ? tettiChat.esito : undefined, fonte, tipo: lista[0].type, incognito });
   };
-  const testoDellEsito = (x, giro) => esitoNelTetto(toolResultText(x, giro), x.rendered || x.action);
+  // Un file dell'Editor ha il tetto della chat dell'Editor (#1475.1): nel suo turno non si impagina col tetto di un esito,
+  // lo tiene nella finestra la ripartizione delle letture (#1596.1). Riletto dai turni dopo, sì.
+  const testoDellEsito = (x, giro) => {
+    const testo = toolResultText(x, giro);
+    return String((x.action && x.action.type) || '').toUpperCase() === 'LEGGI_FILE' ? testo : esitoNelTetto(testo, x.rendered || x.action);
+  };
   // Gli esiti di più azioni scritti insieme: il tetto vale per ognuno. Sotto il tetto il blocco resta quello di sempre.
   const esitiNelTetto = (azioni) => {
     const testo = observationsForPrompt(azioni);
