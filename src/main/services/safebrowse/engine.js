@@ -302,9 +302,10 @@ function checkSync(url, ctx = {}) {
 const NON_SEGNALI = new Set(['insecure_transport', 'sensitive_input', 'whitelisted', 'clean', 'link', 'unparsable', 'local_host',
   'young_domain', 'llm']);
 const SOLO_SITO = 'sito';
-// Un file travestito o partito da solo è un segnale col suo nome (#965.2): la conferma di un file vale per quel file, e
-// né la conferma del sito né quella di un altro file lo coprono (`eSegnaleDiFile`, tabSafebrowse.js giaChiuso).
+// Un file travestito o partito da solo è un segnale col suo nome (#965.2): la conferma di un file non vale per un altro,
+// e quella data al sito intero non copre un file travestito (`eTravestito`, tabSafebrowse.js giaChiuso).
 const SEGNALI_DI_FILE = ['double_extension', 'auto_download'];
+const eTravestito = (s) => String(s).startsWith('double_extension:');
 function segnaliDeiFile(doubleExt, autoDl) {
   const chiave = (n) => (typeof n === 'string' ? ESE.nomeVero(n).trim().toLowerCase() : '');
   const out = [];
