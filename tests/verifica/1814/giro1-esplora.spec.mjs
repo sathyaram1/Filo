@@ -70,7 +70,7 @@ function richiami() {
 function passiEstranei(stack, pagina) {
   return String(stack).split('\n').slice(1).filter((l) => {
     const m = l.match(/\((.*):\d+:\d+\)$/) || l.match(/^ {4}at (.*):\d+:\d+$/);
-    return m && !m[1].startsWith(pagina);
+    return m && !m[1].startsWith(pagina) && !/UtilityScript|eval at evaluate/.test(l);
   });
 }
 
