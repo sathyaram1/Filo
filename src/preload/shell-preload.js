@@ -58,7 +58,7 @@ contextBridge.exposeInMainWorld('filoShell', {
       ipcRenderer.on('tabs:permesso-fine', fine);
       return () => { ipcRenderer.removeListener('tabs:permesso', chiedi); ipcRenderer.removeListener('tabs:permesso-fine', fine); };
     },
-    rispondiPermesso: (id, si, fonte) => ipcRenderer.invoke('tabs:permesso-risposta', { id, si, fonte }),
+    rispondiPermesso: (id, si, fonte, unaVolta) => ipcRenderer.invoke('tabs:permesso-risposta', { id, si, fonte, unaVolta: unaVolta === true }),
     // Il microfono di Filo per una pagina web (#586): si apre qui, e alla pagina vanno solo i campioni.
     onMicrofono: (fn) => {
       const w = (_event, info) => { try { fn(info || {}); } catch (_) {} };
