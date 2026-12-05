@@ -19,18 +19,42 @@
     rete: { icona: 'wifi', nome: 'Rete locale', g: 'fs' },
     file: { icona: 'pencil', nome: 'Modifica dei file', g: 'fs' },
     scaricamenti: { icona: 'download', nome: 'Più file senza un tuo clic', g: 'mp' },
+    app: { icona: 'openTab', nome: 'Apertura di app', g: 'fs' },
   });
   const FINE = { ms: 'o', fs: 'a', mp: 'i', fp: 'e' };
 
+  // Le scelte che valgono per un oggetto solo: `file:<percorso codificato>` (#1069.2) e `app:<id>` (#482.1).
+  const COMPOSTA = /^(file|app):(.+)$/;
+  function base(parte) {
+    const m = COMPOSTA.exec(String(parte || ''));
+    return m ? m[1] : parte;
+  }
+  // Il percorso intero della cartella o del file, o il nome dell'app; '' per una parte semplice.
+  function dettaglio(parte) {
+    const m = COMPOSTA.exec(String(parte || ''));
+    if (!m) return '';
+    if (m[1] === 'app') {
+      const A = global.SN_APP_ESTERNE || (typeof require === 'function' ? require('./appEsterne.js') : null);
+      return (A && A.nome(m[2])) || m[2];
+    }
+    try { return decodeURIComponent(m[2]); } catch (_) { return m[2]; }
+  }
+
   // Il nome, o null per una parte che Filo non conosce.
   function nome(parte) {
-    const p = PARTI[parte];
-    return p ? p.nome : null;
+    const b = base(parte);
+    const p = PARTI[b];
+    if (!p) return null;
+    const d = dettaglio(parte);
+    if (!d) return p.nome;
+    if (b === 'app') return `Apertura di ${d}`;
+    const ultimo = d.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+    return `Modifica di ${ultimo || d}`;
   }
 
   // «consentito», «negate»…; una parte sconosciuta si dice al maschile singolare.
   function esito(parte, si) {
-    const p = PARTI[parte];
+    const p = PARTI[base(parte)];
     return (si ? 'consentit' : 'negat') + FINE[(p && p.g) || 'ms'];
   }
 
