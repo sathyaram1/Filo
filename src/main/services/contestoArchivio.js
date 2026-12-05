@@ -56,22 +56,60 @@ function messaggiRiordino(query, items, { ora = new Date() } = {}) {
   ];
 }
 
-// Una richiesta che parla di tempo: senza una finestra data, il giudice le guarda tutte (l'ordine per somiglianza
-// non sa niente di date, e fermarsi al primo blocco vuoto ne perderebbe).
-const PAROLE_DI_TEMPO = /(?:^|[^\p{L}])(oggi|ieri|altroieri|stamattina|stamani|stasera|stanotte|stamane|settiman\p{L}*|mes[ei]|giorn[oi]|or[ae]|luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica|gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre|weekend|recent\p{L}*|ultim[eiao]|scors[aoei])(?=$|[^\p{L}])/iu;
+const GIORNI = 'luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica';
+const MESI = 'gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre';
+const parola = (alternative) => new RegExp(`(?:^|[^\\p{L}])(${alternative})(?=$|[^\\p{L}])`, 'iu');
+
+// Le parole che dicono quando: non dicono di cosa parlano le pagine, e non contano come argomento della richiesta.
+const PAROLE_DI_TEMPO = parola(`oggi|ieri|altroieri|stamattina|stamani|stasera|stanotte|stamane|settiman\\p{L}*|mes[ei]|giorn[oi]|or[ae]|${GIORNI}|${MESI}|weekend|recent\\p{L}*|ultim[eiao]|scors[aoei]|sera|mattin[ao]|pomeriggio|nott[ei]|poco|adesso`);
 const parlaDiTempo = (query) => PAROLE_DI_TEMPO.test(String(query || ''));
 
-// La finestra di una richiesta che dice solo «oggi», «ieri» o «l'ultima ora» (una sola delle tre), o null: le altre
-// le risolve il modello della chat (da/a) o il giudice con le date.
+// Un periodo vero, che la data di chiusura decide: solo allora il giudice guarda tutto l'archivio (l'ordine per
+// somiglianza non sa le date). «ora», «le ultime», «ore» da soli no: con 3000 schede sarebbero 60 giudizi invece di 2.
+const PERIODO = parola(`oggi|ieri|altroieri|stamattina|stamani|stasera|stanotte|stamane|settiman\\p{L}*|mes[ei]|${GIORNI}|${MESI}|weekend|scors[aoei]`);
+const diceUnPeriodo = (query) => PERIODO.test(String(query || ''));
+
+const NUMERI = { un: 1, uno: 1, una: 1, due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, nove: 9, dieci: 10, dodici: 12, quindici: 15, venti: 20, trenta: 30 };
+const numeroDetto = (w) => (/^\d+$/.test(w) ? Number(w) : NUMERI[w] || 0);
+const ORE_DI = { or: 1, giorn: 24, settiman: 24 * 7, mes: 24 * 30 };
+const SINGOLARE = { or: 'a', giorn: 'o', settiman: 'a', mes: 'e' };
+const MOMENTI = { mattina: [0, 12], mattino: [0, 12], pomeriggio: [12, 18], sera: [18, 24] };
+
+// La finestra di chiusura che la richiesta dice a parole (oggi, ieri sera, l'altro ieri, tre giorni fa, le ultime 3 ore,
+// la settimana o il mese scorso, questa settimana), o null se non ne dice una sola: allora decide il giudice con le date.
 function periodoDetto(query, { ora } = {}) {
-  const t = String(query || '').toLowerCase();
-  const detti = [
-    /(?:^|[^\p{L}])oggi(?=$|[^\p{L}])/u.test(t) && 'oggi',
-    /(?:^|[^\p{L}])ieri(?=$|[^\p{L}])/u.test(t) && !/altro\s*ieri/u.test(t) && 'ieri',
-    /ultima\s+ora/u.test(t) && 'ultima_ora',
-  ].filter(Boolean);
-  if (detti.length !== 1 || !globalThis.SN_FILO_EVENTI) return null;
-  return globalThis.SN_FILO_EVENTI.periodo(detti[0], ora ? { ora } : {});
+  const E = globalThis.SN_FILO_EVENTI;
+  if (!E) return null;
+  const adesso = ora instanceof Date ? ora : new Date();
+  const [y, m, d] = [adesso.getFullYear(), adesso.getMonth(), adesso.getDate()];
+  const t = ` ${String(query || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ')} `;
+  const trovate = new Map();
+  const finestra = (chiave, da, a) => {
+    const p = E.periodo(null, { da: da.toISOString(), a: new Date(a.getTime() - 1).toISOString(), ora: adesso });
+    if (p) trovate.set(chiave, p);
+  };
+  const giorno = (delta, momento) => {
+    const [h0, h1] = MOMENTI[momento] || [0, 24];
+    finestra(`g${delta}${momento || ''}`, new Date(y, m, d + delta, h0), new Date(y, m, d + delta, h1));
+  };
+  for (const x of t.matchAll(/ ultim[aoei] (?:([a-z0-9]+) )?(or|giorn|settiman|mes)([aeio]) /g)) {
+    const n = x[1] ? numeroDetto(x[1]) : (x[3] === SINGOLARE[x[2]] ? 1 : 0);
+    if (n) trovate.set(`u${n * ORE_DI[x[2]]}`, E.periodo(null, { ore: n * ORE_DI[x[2]], ora: adesso }));
+  }
+  if (/ (l )?altro ?ieri /.test(t)) giorno(-2);
+  const ieri = /(?<!altro) ieri(?: (mattin[ao]|pomeriggio|sera))? /.exec(t);
+  if (ieri) giorno(-1, ieri[1]);
+  const oggi = / oggi(?: (mattin[ao]|pomeriggio|sera))? /.exec(t);
+  if (oggi) giorno(0, oggi[1]);
+  if (/ (stamattina|stamani|stamane) /.test(t)) giorno(0, 'mattina');
+  if (/ stasera /.test(t)) giorno(0, 'sera');
+  for (const x of t.matchAll(/ ([a-z0-9]+) giorni fa /g)) if (numeroDetto(x[1])) giorno(-numeroDetto(x[1]));
+  const lunedi = d - ((adesso.getDay() + 6) % 7);
+  if (/ (settimana scorsa|scorsa settimana) /.test(t)) finestra('ss', new Date(y, m, lunedi - 7), new Date(y, m, lunedi));
+  if (/ questa settimana /.test(t)) finestra('qs', new Date(y, m, lunedi), new Date(y, m, d + 1));
+  if (/ (mese scorso|scorso mese) /.test(t)) finestra('ms', new Date(y, m - 1, 1), new Date(y, m, 1));
+  if (/ questo mese /.test(t)) finestra('qm', new Date(y, m, 1), new Date(y, m, d + 1));
+  return trovate.size === 1 ? [...trovate.values()][0] : null;
 }
 
-module.exports = { quando, righe, messaggiCancella, messaggiRiordino, parlaDiTempo, periodoDetto };
+module.exports = { quando, righe, messaggiCancella, messaggiRiordino, parlaDiTempo, diceUnPeriodo, numeroDetto, periodoDetto };
