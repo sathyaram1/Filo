@@ -243,7 +243,7 @@ async function riapriUltima(tm) {
 // suoi accessi, come il clic dell'utente lì), se no dalla pagina della chat. L'indirizzo l'ha già giudicato handlers.js.
 async function azioneScaricaFile(action, { sender }) {
   const url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
-  if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { avviato: false, errore: 'indirizzo' } };
+  if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { avviato: false, causa: 'indirizzo' } };
   let host = '';
   try { host = new URL(url).hostname; } catch (_) {}
   const tm = winOf(sender)?._filoTabs;
