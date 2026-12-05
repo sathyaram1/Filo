@@ -1081,7 +1081,8 @@ function chiediApp(wc, url, { gesto = false, apri, rifiutata } = {}) {
   const app = A.appDi(url);
   const ses = wc && wc.session;
   const origine = app && ses ? origineDi(wc).origine : null;
-  if (!origine) return false;
+  // Dove non c'è la striscia (la finestrella di un accesso) resta l'avviso di sempre.
+  if (!origine || !(ses._filoSchedaDi && ses._filoSchedaDi(wc))) return false;
   if (!gesto) return true;
   const parte = `app:${app.id}`;
   const scelta = decisione(ses, wc, origine, parte);
