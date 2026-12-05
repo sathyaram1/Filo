@@ -23,6 +23,7 @@ const SU_RICHIESTA = {
   'src/content/redteamAttack.js': 'il riquadro dell’attacco di prova',
   'src/shared/modelCaps.js': 'i modelli della dettatura, chiesti col menu',
   'src/shared/ttsVoices.js': 'le voci della lettura: nessuno le legge dalla pagina',
+  'src/shared/ttsChunk.js': 'i blocchi della lettura ad alta voce, al primo «Leggi»',
   'src/shared/dictationSegmenter.js': 'la dettatura',
   'src/shared/ascolto.js': 'la dettatura e il microfono delle chat',
   'src/shared/voceChat.js': 'il microfono delle chat',
