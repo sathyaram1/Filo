@@ -55,7 +55,7 @@ module.exports = function register(on, ctx) {
     return p ? NomiFile.proponi(p) : senza(p);
   }));
   on(MSG.FILE_RINOMINA, soloFilo(async (msg, sender) => {
-    const p = percorsoDi(msg, sender);
+    const p = await percorsoDi(msg, sender);
     return p ? NomiFile.rinomina(p, msg.nome) : senza(p);
   }));
   on(MSG.FILE_RIMETTI_NOMI, soloFilo(async (msg) => {
