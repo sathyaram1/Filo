@@ -1056,10 +1056,9 @@ function pageReadsForPrompt(actions) {
       }
       continue;
     }
-    // #1596 — `tenuti`: quanto ne è rimasto quando le letture del turno insieme non stavano nella finestra del modello.
     const campi = { Titolo: out.titolo || '', Indirizzo: tagliaInteri(String(out.url || ''), 500) };
-    const tenuti = Number.isFinite(out.tenuti) ? Math.max(0, Math.min(out.testo.length, out.tenuti)) : out.testo.length;
-    if (tenuti === 0) {
+    const lettura = conTenuti(out, out.testo);
+    if (lettura.fuori) {
       blocks.push('[Pagina web letta ma lasciata fuori: con le altre letture di questo turno non stava nella memoria del modello. '
         + 'Restano titolo e indirizzo, il testo non lo hai davanti: non inventarlo e rispondi con quello che hai. Non rileggerla in '
         + 'questo turno; sotto la tua risposta Filo dice all\'utente quali pagine ha lasciato fuori, e se lui lo chiede la rileggi con '
