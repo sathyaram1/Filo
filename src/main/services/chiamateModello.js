@@ -701,10 +701,13 @@ async function testoRigheTolte() {
 }
 
 // `fonti`: gli eventi del filo di questo scambio (la domanda e la risposta), che le lezioni ricordano (#872).
-async function maybeRunLessonAgent({ userMessage, filoReply, stateText, fonti = [] }) {
+// `conversazioni`: i messaggi recenti, solo contesto; lo stato di Filo non entra (#592.5). Torna le lezioni scritte
+// ({ ts, text, fonti }), che la chat mostra con la loro × (archivioChat.annunciaLezioniImparate).
+async function maybeRunLessonAgent({ userMessage, filoReply, conversazioni = '', fonti = [] }) {
+  const imparate = [];
   try {
     const settings = await getEffectiveSettings();
-    if (!SN_CONST.canServeAction(settings, ACTIONS.FILO_LESSON)) return;
+    if (!SN_CONST.canServeAction(settings, ACTIONS.FILO_LESSON)) return imparate;
     const memory = await FiloMem.getMemory();
     const { profilo, preferenze } = FiloMem.renderMemoryForPrompt(memory);
     const lezioniText = await lessonsBufferText();
