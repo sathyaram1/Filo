@@ -145,7 +145,7 @@
     // Di cosa parlano i menu a icone della finestra, nella riga del nome a riposo (#2555.7).
     scheda: 'la scheda', schedaNuova: 'la scheda nuova', icona: 'l\'icona', barra: 'la barra laterale', ora: 'l\'ora',
     avviso: 'l\'avviso', avvisi: 'gli avvisi', schermoIntero: 'lo schermo intero', email: 'l\'email proposta',
-    scaricamento: 'lo scaricamento',
+    scaricamento: 'lo scaricamento', domandaPermesso: 'la domanda del sito',
   });
 
   // Su ogni elemento, quando possono servire: compaiono solo se qui si possono fare (Aiuto acceso, una lettura in corso…).
