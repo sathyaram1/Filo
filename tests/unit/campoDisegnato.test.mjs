@@ -72,7 +72,7 @@ test('quello che non disegna il campo non lo fa riconoscere', () => {
   for (let y = 0; y < 36; y += 6) righe.pinta(0, y, 206, y + 3, [216, 216, 216]);
   assert.equal(riconoscibile(righe), false, 'righe orizzontali');
   const colonne = tela();
-  for (let x = 0; x < 206; x += 6) colonne.pinta(x, 0, x + 3, 36, [216, 216, 216]);
+  for (let x = 0; x < 206; x += 6) colonne.pinta(x, 0, Math.min(206, x + 3), 36, [216, 216, 216]);
   assert.equal(riconoscibile(colonne), false, 'righe verticali');
 
   // Il solo segnaposto su un fondo uguale ai dintorni: la pagina può scrivere lo stesso testo sopra un campo che
