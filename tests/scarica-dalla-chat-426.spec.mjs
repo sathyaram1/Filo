@@ -31,7 +31,10 @@ async function sito() {
       res.end(`<!doctype html><title>Atraxa</title><h1>Atraxa</h1>
         <button id="esporta" onclick="document.getElementById('riquadro').hidden=false">Esporta</button>
         <button onclick="window.eliminato=true">Elimina mazzo</button>
-        <div id="riquadro" hidden><button onclick="const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([${JSON.stringify(MAZZO)}],{type:'text/plain'}));a.download='Atraxa.txt';document.body.appendChild(a);a.click();">Scarica .txt</button></div>`);
+        <div id="riquadro" hidden><button id="txt">Scarica .txt</button></div>
+        <script>document.getElementById('txt').onclick = () => { const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([${JSON.stringify(MAZZO)}], { type: 'text/plain' })); a.download = 'Atraxa.txt';
+          document.body.appendChild(a); a.click(); a.remove(); };</script>`);
     } else if (p === '/export/mazzo.csv') {
       res.writeHead(200, { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="mazzo-20411668.csv"' });
       res.end(MAZZO);
