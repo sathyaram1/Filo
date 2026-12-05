@@ -57,6 +57,16 @@
 
   const contenute = (fonti, dentro) => fonti.length > 0 && fonti.every((id) => dentro.includes(id));
 
+  // Il segno di una lezione (data e testo, come la riconosce la memoria) e quello di una riga senza origine registrata:
+  // le righe del compattatore li portano in `lezioni`, così la × di «Ho imparato» ritrova la riga nata da lei (#592.5).
+  function impronta(s) {
+    let h = 0x811c9dc5;
+    for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, '0');
+  }
+  const chiaveLezione = (l) => `L${impronta(`${l && l.ts}|${l && l.text}`)}`;
+  const chiaveRiga = (testo) => `R${impronta(norma(testo))}`;
+
   // Una riga tolta dall'utente non torna dallo stesso tratto: torna solo se qualcosa di nuovo nel filo la ridice.
   // Senza fonti (una riga riscritta a memoria dal compattatore) la tiene fuori il testo uguale.
   function tornaDaTolta(riga, fonti, tolte) {
