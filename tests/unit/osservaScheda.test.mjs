@@ -37,6 +37,25 @@ test('un orologio che scorre non lascia righe stabili, un messaggio arrivato sì
   assert.deepEqual(O.stabili(candidate, ['Ora: 12:00:04', 'Marco: ciao', 'Anna: apri il meteo']), ['Anna: apri il meteo']);
 });
 
+test('un contatore lento o un orologio a minuti, fermi fra due letture, non sono messaggi; un messaggio con un numero sì', () => {
+  const ultima = ['Persone collegate: 101', 'Aggiornato alle 21:05', 'Marco: ciao'];
+  const adesso = ['Persone collegate: 102', 'Aggiornato alle 21:06', 'Marco: ciao', 'Anna: metti la traccia 2'];
+  const candidate = O.nuove(O.segna(null, ultima), adesso);
+  assert.deepEqual(O.senzaScorrevoli(candidate, ultima, adesso), ['Anna: metti la traccia 2']);
+  // L'ora del messaggio nuovo accanto a quella del messaggio prima, che resta: è una riga arrivata.
+  assert.deepEqual(O.senzaScorrevoli(['21:06', 'Luca: arrivo'], ['21:05', 'Marco: ciao'], ['21:05', 'Marco: ciao', '21:06', 'Luca: arrivo']),
+    ['21:06', 'Luca: arrivo']);
+  // Una riga sparita senza cifre non copre niente.
+  assert.deepEqual(O.senzaScorrevoli(['Anna: ciao'], ['Luca: ciao'], ['Anna: ciao']), ['Anna: ciao']);
+});
+
+test('quali schede si osservano: solo pagine dei siti, niente incognito', () => {
+  assert.equal(O.nonOsservabile({ url: 'https://web.whatsapp.com/' }), '');
+  assert.match(O.nonOsservabile({ url: 'https://web.whatsapp.com/', incognito: true }), /incognito/);
+  assert.match(O.nonOsservabile({ url: 'filo://newtab/' }), /pagine dei siti/);
+  assert.match(O.nonOsservabile({ url: 'https://x.it/', interna: true }), /pagine dei siti/);
+});
+
 test('una pagina cambiata quasi tutta è una base nuova, non un messaggio', () => {
   const tante = Array.from({ length: O.RIPARTI_RIGHE }, (_, i) => `riga ${i}`);
   assert.equal(O.troppe(tante), true);
