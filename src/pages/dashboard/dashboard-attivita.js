@@ -933,7 +933,14 @@
       } catch (_) { r = null; }
       btn.disabled = false;
       if (r && r.ok) { o.tolta = r.tolta ? 'si' : 'tardi'; mostra(); ricordaIlBottone(a, chat, prima); return; }
-      btn.title = 'Non sono riuscito a toglierlo: riprova';
+      // Un rifiuto non è muto: la frase resta accanto alla ×, che riprova.
+      let errore = riga.querySelector('.dash-imparato-errore');
+      if (!errore) {
+        errore = document.createElement('span');
+        errore.className = 'dash-imparato-errore';
+        riga.insertBefore(errore, btn);
+      }
+      errore.textContent = 'Non sono riuscito a toglierlo: riprova.';
     });
     mostra();
     return riga;
