@@ -323,7 +323,7 @@
     },
     LEGGI_FILE: {
       via: ['file', 'leggi_editor'], risultato: true,
-      description: 'un file dell\'Editor per id.',
+      description: 'un file dell\'Editor.',
       properties: { fileId: S(), da: I() }, required: ['fileId'],
     },
     APRI_FILE: {
