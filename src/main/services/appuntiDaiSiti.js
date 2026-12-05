@@ -78,7 +78,7 @@ function scritturaAmmessa(sender, origin, voce) {
 // poco (scegliere la voce chiede secondi) e una volta per apertura (#1527).
 const INCOLLA_DOPO_IL_MENU_MS = 60000;
 function appuntiDiSistemaLeggibili(sender, origin) {
-  if (daFilo(origin, sender)) return true;
+  if (daFilo(origin, sender) || (sender && sender.dalMenuDiFilo === true)) return true;
   const m = sender && sender.wc && sender.wc._filoMenuAperto;
   const f = sender && sender.frame;
   if (!m || !f || m.nodo == null || m.incollato || Date.now() - m.alle >= INCOLLA_DOPO_IL_MENU_MS) return false;
