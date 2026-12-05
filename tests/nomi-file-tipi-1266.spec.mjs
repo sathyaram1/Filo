@@ -139,6 +139,53 @@ test('in chat, una cartella con HEIC, TIFF, un video e scansioni di CamScanner e
   }
 });
 
+// #1829 — dove il sistema non le apre (qui Linux) si leggono anche le TIFF da fax e quelle in JPEG; un video che nessuno
+// decodifica (un MOV dell'iPhone in HEVC) prende il nome da data e ora scritte nel file.
+const TIFF_G4 = 'SUkqABYAAAAmoL85H/j5ff/4wAQAQA0AAAEDAAEAAAAQAAAAAQEDAAEAAAAMAAAAAgEDAAEAAAABAAAAAwEDAAEAAAAEAAAABgEDAAEAAAABAAAACgEDAAEAAAABAAAAEQEEAAEAAAAIAAAAEgEDAAEAAAABAAAAFQEDAAEAAAABAAAAFgEDAAEAAAAMAAAAFwEEAAEAAAAOAAAAHAEDAAEAAAABAAAAKQEDAAIAAAAAAAEAAAAAAA==';
+const TIFF_JPEG = 'SUkqALYAAAD/2P/AABEIABAAGANSEQBHEQBCEQD/2gAMA1IARwBCAAA/APJP+EB/6ZfpXhH/AAi//TP9K5b+3/8Ab/Wj/hAf+mX6Uf8ACL/9M/0o/t//AG/1o/4QH/pl+lH/AAi//TP9KP7f/wBv9a+tf+EB/wCmX6V7r/wi/wD0z/SvJf7f/wBuj/hAf+mX6Uf8Iv8A9M/0o/t//bo/4QH/AKZfpR/wi/8A0z/Sj+3/APbr/9kQAAABAwABAAAAGAAAAAEBAwABAAAAEAAAAAIBAwADAAAAfAEAAAMBAwABAAAABwAAAAYBAwABAAAAAgAAAAoBAwABAAAAAQAAABEBBAABAAAACAAAABIBAwABAAAAAQAAABUBAwABAAAAAwAAABYBAwABAAAAEAAAABcBBAABAAAArgAAABwBAwABAAAAAQAAACkBAwACAAAAAAABAD4BBQACAAAA1AIAAD8BBQAGAAAApAIAAFsBBwAhAQAAggEAAAAAAAAIAAgACAD/2P/bAEMABgQFBgUEBgYFBgcHBggKEAoKCQkKFA4PDBAXFBgYFxQWFhodJR8aGyMcFhYgLCAjJicpKikZHy0wLSgwJSgpKP/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/ZAIXrUQAAAIAAw/WoAAAAAALNzEwAAAAAAc3MTAAAAIAAzcxMAAAAAAKPwvUAAAAAEDcaoAAAAAACK4cKAAAAIAA=';
+function movSenzaImmagine() {
+  const scatola = (tipo, corpo) => { const h = Buffer.alloc(8); h.writeUInt32BE(8 + corpo.length, 0); h.write(tipo, 4, 'latin1'); return Buffer.concat([h, corpo]); };
+  const mvhd = Buffer.alloc(100);
+  const quando = Date.UTC(2026, 2, 1, 12, 0, 0) / 1000 + 2082844800;
+  mvhd.writeUInt32BE(quando, 4); mvhd.writeUInt32BE(quando, 8); mvhd.writeUInt32BE(600, 12); mvhd.writeUInt32BE(600 * 42, 16);
+  return Buffer.concat([scatola('ftyp', Buffer.from('qt  \0\0\0\0qt  ', 'latin1')), scatola('mdat', Buffer.alloc(4096, 9)), scatola('moov', scatola('mvhd', mvhd))]);
+}
+
+test('in chat, TIFF da fax, TIFF in JPEG e un MOV che non si apre prendono un nome anche dove il sistema non li legge', async ({ app }) => {
+  await livelloAutonomia(app, 'conservativo');
+  test.setTimeout(120_000);
+  const dir = cartellaInCasa('filo-nomi-1829-');
+  writeFileSync(join(dir, 'scan0001.tif'), Buffer.from(TIFF_G4, 'base64'));
+  writeFileSync(join(dir, 'IMG_0002.tiff'), Buffer.from(TIFF_JPEG, 'base64'));
+  writeFileSync(join(dir, 'IMG_4521.MOV'), movSenzaImmagine());
+  try {
+    await modelloFinto(app, [
+      { text: 'Ecco i nomi.', toolCalls: [{ id: 'r1', name: 'RINOMINA_FILE', arguments: JSON.stringify({ cartella: dir }) }] },
+    ]);
+    await modelloDeiNomi(app);
+    // Il video arriva come testo: data e durata, e il modello ne fa il nome.
+    await app.evaluate(() => {
+      const prima = globalThis.SN_PROVIDERS.completeWithFallback;
+      globalThis.SN_PROVIDERS.completeWithFallback = async (o) => {
+        const u = o.messages.find((m) => m.role === 'user');
+        if (typeof u.content === 'string' && /Girato il 1 marzo 2026/.test(u.content) && /video non si apre/.test(u.content)) {
+          return { text: 'Video 1 marzo 2026', model: o.attempts[0].model, provider: o.attempts[0].provider, usage: {} };
+        }
+        return prima(o);
+      };
+    });
+    const page = await home(app);
+    await chiedi(page, 'rinomina i file in quella cartella');
+    await expect.poll(() => confirmText(page), { timeout: 60000 }).toContain('«IMG_4521.MOV» → «Video 1 marzo 2026.MOV»');
+    const testo = await confirmText(page);
+    expect(testo).toMatch(/«scan0001\.tif» → «Foto prova \d+\.tif»/);
+    expect(testo).toMatch(/«IMG_0002\.tiff» → «Foto prova \d+\.tiff»/);
+  } finally {
+    await ripristina(app);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('tasto destro su foto HEIC, TIFF e video trovati in chat: c\'è «Dai un nome sensato», e dove non si legge lo dice', async ({ app }) => {
   test.setTimeout(120_000);
   const dir = cartellaInCasa('filo-nomi-1266-tasto-');
