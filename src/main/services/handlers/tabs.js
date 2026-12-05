@@ -34,7 +34,7 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
-  // Arriva dai content script di Filo, che la pagina non può chiamare: «Incolla» legge qui, e il sito resta senza permesso.
+  // «Incolla» di Filo legge qui, e il sito resta senza permesso; da un sito solo col menu appena aperto (#1527).
   on(MSG.APPUNTI_DI_FILO, async (_msg, sender, origin) => {
     if (!sender || !sender.tab || !sender.wc) return { ok: false };
     if (!require('../appuntiDaiSiti').appuntiDiSistemaLeggibili(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
