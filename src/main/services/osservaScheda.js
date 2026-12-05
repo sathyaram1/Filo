@@ -203,7 +203,7 @@ async function turno(st, testo, arrivo) {
   let r = null;
   let errore = '';
   try {
-    r = await globalThis.SN_HANDLE_FILO_CHAT({
+    r = await require('./turnoChat').handleFiloChat({
       userMessage: testo, osservata: st.sito, chatId: st.chat, threadHistory: [], sender: { win: t.win },
     });
   } catch (e) { errore = String((e && e.message) || e || ''); }
