@@ -205,7 +205,7 @@ test('#1318 indirizzoChiesto: la posta senza mailto va al programma di posta, il
   assert.equal(indirizzoChiesto('https://www.google.com/search?q=gatti'), 'https://www.google.com/search?q=gatti');
   assert.equal(indirizzoChiesto('sito.it'), 'https://sito.it');
   for (const s of ['ricetta carbonara', 'Documenti\\conto.pdf', '%USERPROFILE%\\Desktop\\x.pdf', '$HOME/x.pdf', 'mario@', '']) {
-    assert.equal(indirizzoChiesto(s), s ? '' : 'filo://newtab/', s);
+    assert.equal(indirizzoChiesto(s), '', s);
   }
   for (const s of ['Documenti\\conto.pdf', '%USERPROFILE%\\Desktop\\x.pdf', '$HOME/x.pdf', './a.txt', '/wiki/Roma']) assert.ok(sembraPercorso(s), s);
   for (const s of ['ricetta carbonara', 'mario.rossi@esempio.it', 'gatti buffi']) assert.ok(!sembraPercorso(s), s);
