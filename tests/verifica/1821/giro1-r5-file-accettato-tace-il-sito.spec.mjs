@@ -6,7 +6,7 @@ import { serviSiti } from '../../helpers/reteChiusa.mjs';
 import { vistaAvviso, copertura } from '../../helpers/avvisoSito.mjs';
 import { scheda, nellaScheda, fuocoAllaPagina, clicVero, finite, MODULO } from './aiuti.mjs';
 
-test('r5 accettato un file travestito, la pagina d\'accesso dubbia dello stesso sito avvisa ancora', async ({ app, openTab }) => {
+for (const conFile of [true, false]) test(`r5 ${conFile ? 'accettato' : 'CONTROLLO senza'} un file travestito, la pagina d'accesso dubbia dello stesso sito avvisa ancora`, async ({ app, openTab }) => {
   await serviSiti(app, {
     'forum1821.com/': '<title>Forum</title><a id="file" style="display:block;padding:20px" href="https://file1821.com/fattura.pdf.exe">la fattura</a>',
     'file1821.com/fattura.pdf.exe': { corpo: 'MZ00', tipo: 'application/octet-stream' },
