@@ -1002,3 +1002,104 @@ test('il segno sulla scheda: cosa la pagina usa, cosa si è vista negare, e una 
   wc.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false });
   assert.equal(Permessi.segniDi(wc), null, 'la pagina nuova non ha ancora niente');
 });
+
+test('#586.1 «Solo questa volta» vale per la pagina aperta in quella scheda: non si ricorda, non passa alle altre schede, una navigazione lo toglie', () => {
+  const ses = sessioneFinta();
+  const wc = wcFinto('https://mappe.example/percorso');
+  wc.session = ses;
+  const primo = chiedi(ses, wc, 'geolocation');
+  Permessi.rispondi(ses.avvisi.at(-1).dati.id, true, undefined, { unaVolta: true });
+  assert.deepEqual(primo, [true]);
+  assert.deepEqual(chiedi(ses, wc, 'geolocation'), [true], 'la stessa pagina non richiede');
+  assert.deepEqual(Permessi.scelteDi(wc).scelte, [], 'niente fra le scelte ricordate');
+  const altra = wcFinto('https://mappe.example/altro');
+  altra.session = ses;
+  const prima = ses.avvisi.length;
+  assert.deepEqual(chiedi(ses, altra, 'geolocation'), [], 'un\'altra scheda dello stesso sito chiede');
+  assert.equal(ses.avvisi.length, prima + 1);
+  wc.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: true });
+  assert.deepEqual(chiedi(ses, wc, 'geolocation'), [true], 'un cambio di ancora resta la stessa pagina');
+  wc.emetti('did-start-navigation', { isMainFrame: false, isSameDocument: false });
+  assert.deepEqual(chiedi(ses, wc, 'geolocation'), [true], 'un riquadro che naviga non tocca la pagina');
+  wc.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false });
+  assert.deepEqual(chiedi(ses, wc, 'geolocation'), [], 'dopo una navigazione o un ricaricamento si chiede di nuovo');
+});
+
+test('#586.1 «Solo questa volta» non lo prende lo schermo, che si sceglie già ogni volta, e un no non diventa una volta', () => {
+  const ses = sessioneFinta();
+  const wc = wcFinto('https://notifiche.example/');
+  wc.session = ses;
+  const esiti = chiedi(ses, wc, 'geolocation');
+  Permessi.rispondi(ses.avvisi.at(-1).dati.id, false, undefined, { unaVolta: true });
+  assert.deepEqual(esiti, [false]);
+  assert.deepEqual(Permessi.scelteDi(wc).scelte, [{ parte: 'posizione', si: false }], 'il no resta quello di sempre');
+});
+
+test('#1069.2 due scritture chieste insieme dalla pagina sono due domande col nome della loro maniglia; la risposta a una non vale per l\'altra', async () => {
+  const ses = sessioneFinta();
+  const wc = wcFinto('https://editor.example/');
+  wc.session = ses;
+  Permessi.seguiGesti(wc);
+  wc.emetti('input-event', {}, { type: 'mouseDown' });
+  const O = 'https://editor.example';
+  assert.equal(ses.controllo(wc, 'fileSystem', O, cartella('writable', '/home/anna/esportazioni')), false);
+  assert.equal(ses.controllo(wc, 'fileSystem', O, cartella('writable', '/home/anna/Documenti')), false);
+  const a = Permessi.chiediScrittura(wc, { nome: 'esportazioni', cartella: true });
+  const b = Permessi.chiediScrittura(wc, { nome: 'Documenti', cartella: true });
+  const domande = ses.avvisi.filter((x) => x.evento === 'chiedi').map((x) => x.dati);
+  assert.deepEqual(domande.map((d) => d.oggetto.nome), ['esportazioni', 'Documenti']);
+  Permessi.rispondi(domande[1].id, true, undefined, { unaVolta: true });
+  assert.equal(await b, true);
+  assert.equal(ses.controllo(wc, 'fileSystem', O, cartella('writable', '/home/anna/Documenti/nota.txt', false)), true, 'una volta, dentro Documenti');
+  assert.equal(ses.controllo(wc, 'fileSystem', O, cartella('writable', '/home/anna/esportazioni')), false, 'la risposta a Documenti non vale per esportazioni');
+  const altra = wcFinto('https://editor.example/');
+  altra.session = ses;
+  assert.equal(ses.controllo(altra, 'fileSystem', O, cartella('writable', '/home/anna/Documenti')), false, 'un\'altra scheda non la eredita');
+  Permessi.rispondi(domande[0].id, false);
+  assert.equal(await a, false);
+  assert.deepEqual(Permessi.scelteDi(wc).scelte.map((s) => s.si), [false], 'si ricorda solo il no');
+});
+
+test('#482.1 un collegamento a Zoom dopo un clic chiede «vuole aprire Zoom»; al sì si apre, al no no; senza clic niente; gli schemi di sistema mai', () => {
+  const ses = sessioneFinta();
+  const wc = wcFinto('https://riunioni.example/invito');
+  wc.session = ses;
+  const aperti = [];
+  const apri = (u) => aperti.push(u);
+  const zoom = 'zoommtg://zoom.us/join?confno=123';
+  assert.equal(Permessi.chiediApp(wc, zoom, { gesto: false, apri }), true, 'l\'app è nell\'elenco');
+  assert.equal(ses.avvisi.length, 0, 'senza un clic nessuna domanda');
+  for (const u of ['search-ms:query=x', 'SEARCH-MS:query=x', ' search-ms:query=x', 'ms-msdt:/id x', 'ms-officecmd:{}', 'sconosciuta:x']) {
+    assert.equal(Permessi.chiediApp(wc, u, { gesto: true, apri }), false, u);
+  }
+  assert.equal(ses.avvisi.length, 0);
+  Permessi.chiediApp(wc, zoom, { gesto: true, apri });
+  Permessi.chiediApp(wc, `${zoom}4`, { gesto: true, apri });
+  const domande = ses.avvisi.filter((x) => x.evento === 'chiedi').map((x) => x.dati);
+  assert.equal(domande.length, 1, 'due clic prima della risposta sono una domanda');
+  assert.equal(domande[0].tipo, 'app');
+  assert.deepEqual(domande[0].oggetto, { nome: 'Zoom' });
+  assert.equal(domande[0].dominio, 'riunioni.example');
+  Permessi.rispondi(domande[0].id, false);
+  assert.deepEqual(aperti, []);
+  let detto = '';
+  assert.equal(Permessi.chiediApp(wc, zoom, { gesto: true, apri, rifiutata: (a) => { detto = a.nome; } }), true);
+  assert.equal(detto, 'Zoom', 'il no ricordato si dice');
+  assert.deepEqual(aperti, []);
+
+  const wc2 = wcFinto('https://scuola.example/');
+  wc2.session = ses;
+  Permessi.chiediApp(wc2, 'msteams:/l/meetup-join/x', { gesto: true, apri });
+  Permessi.rispondi(ses.avvisi.at(-1).dati.id, true);
+  assert.deepEqual(aperti, ['msteams:/l/meetup-join/x']);
+  const n = ses.avvisi.length;
+  Permessi.chiediApp(wc2, 'msteams:/l/meetup-join/y', { gesto: true, apri });
+  assert.equal(ses.avvisi.length, n, 'il sì ricordato apre senza chiedere');
+  assert.deepEqual(aperti, ['msteams:/l/meetup-join/x', 'msteams:/l/meetup-join/y']);
+  assert.ok(Permessi.scelteDi(wc2).scelte.some((s) => s.parte === 'app:teams' && s.si === true));
+
+  const senzaStriscia = sessioneFinta({ conScheda: false });
+  const wc3 = wcFinto('https://finestrella.example/');
+  wc3.session = senzaStriscia;
+  assert.equal(Permessi.chiediApp(wc3, zoom, { gesto: true, apri }), false, 'senza la striscia resta l\'avviso');
+});
