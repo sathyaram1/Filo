@@ -24,6 +24,7 @@
     {
       version: '0.2.320', date: '2026-12-05',
       features: [
+        { testo: 'Quando un sito chiede un permesso puoi rispondere «Solo questa volta», e il sì a modificare una cartella vale solo per quella cartella. I link per entrare in una riunione Zoom o Teams ti chiedono se aprire l\'app invece di fermarsi.', segnalazione: [586, 1069, 482] },
         { testo: 'Filo può guardare le sue pagine, come la home o una scheda aperta dietro, e capire com\'è disposta: chiedigli «com\'è fatta la home?» o un parere su una schermata, senza dover andare su quella scheda. Non serve accendere «Guardare lo schermo», che resta per le altre app; le pagine delicate come banca e posta non le guarda senza.', segnalazione: 2363 },
       ],
       fixes: [
