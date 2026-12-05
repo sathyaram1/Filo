@@ -468,11 +468,11 @@ async function rinominaFile(percorso, nome, { esatto = false } = {}) {
 }
 
 // Rimette com'erano più file: `coppie` = [{ attuale, prima }] dove `prima` è il nome (non il percorso) di allora.
-async function rimetti(coppie) {
+async function rimetti(coppie, { chat, conversazione = false } = {}) {
   const esiti = [];
   for (const c of Array.isArray(coppie) ? coppie : []) {
     if (!c || !c.attuale || !c.prima) continue;
-    esiti.push({ ...(await rinomina(c.attuale, c.prima, { esatto: true })), richiesto: c.prima });
+    esiti.push({ ...(await rinomina(c.attuale, c.prima, { esatto: true, chat, conversazione })), richiesto: c.prima });
   }
   return esiti;
 }
