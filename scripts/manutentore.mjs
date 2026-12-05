@@ -604,6 +604,12 @@ export function contoCache(rapporti) {
       }, dollariCache(rep, cw, rw));
     }
     for (const g of [ruoli.get(ruolo), totale]) for (const [k, v] of Object.entries(dati)) g[k] += v;
+    const contesto = rep && rep.contesto && typeof rep.contesto === 'object' ? rep.contesto.perStrumento : null;
+    const cause = rep && rep.rewarm && typeof rep.rewarm === 'object' ? rep.rewarm.perCausa : null;
+    for (const g of [ruoli.get(ruolo), totale]) {
+      if (contesto) { g.conContesto += 1; somma(g.contesto, contesto); }
+      if (cause) { g.conCause += 1; somma(g.cause, cause); }
+    }
   }
   const chiudi = (g) => Object.assign(g, {
     saldo: g.risparmioMax - g.sovrapprezzo,
