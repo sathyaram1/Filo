@@ -15,6 +15,9 @@ function finestra() {
   const { BrowserWindow } = require('electron');
   const messa = BrowserWindow.getFocusedWindow();
   if (messa && messa._filoTabs) return messa;
+  // Con davanti una finestrella di accesso vale la finestra da cui è nata: da un incognito, mai la normale (#1523).
+  const origine = require('./mittente').origineDellaFinestrella(messa);
+  if (origine) return origine;
   return BrowserWindow.getAllWindows().find((w) => w._filoTabs) || null;
 }
 
