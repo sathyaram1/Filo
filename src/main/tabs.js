@@ -5004,7 +5004,12 @@ class TabManager {
   // `daScheda`: la pagina dove l'utente ha scelto il link (menu di riserva, una pagina di Filo, l'assistente sopra una
   // pagina), dove compare l'avviso che lo precede (#965).
   apriDaCollegamento(url, { sfondo = false, daScheda = null, gesto = false, fromUrl = '', azioneMisurata = null } = {}) {
-    if (isWebUnsafeNav(url)) return fermaNavigazione(url, { win: this.win });
+    if (isWebUnsafeNav(url)) {
+      // Un'app dell'elenco scelta su una pagina dal menu (quello di Filo o di riserva) chiede come il clic (#482.1).
+      const pwc = daScheda && daScheda.isInternal === false && this.tabs.includes(daScheda) && daScheda.view && daScheda.view.webContents;
+      if (pwc && !pwc.isDestroyed() && appDallaPagina(pwc, url, Boolean(gesto), this.win)) return true;
+      return fermaNavigazione(url, { win: this.win });
+    }
     if (this._maybeBlockNavigation(null, url)) return false;
     const origine = paginaNonDiFilo(fromUrl) ? { tipo: 'link', da: String(fromUrl), gesto: !!gesto } : { tipo: 'filo', gesto: !!gesto };
     // Un collegamento da una pagina di Filo a un'altra, in una scheda nuova (#1468).
