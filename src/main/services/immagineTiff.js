@@ -119,7 +119,7 @@ function leggi(buf) {
     return { errore: 'è una scansione in bianco e nero compressa come un fax, che su questo computer Filo non sa ancora aprire' };
   }
   if (uno(284, 1) !== 1) return { errore: 'i colori sono salvati in piani separati, che Filo non sa ancora leggere' };
-  if (![1, 4, 8, 16].includes(bps) || (bps === 16 && foto === 3)) return { errore: 'usa una profondità di colore che Filo non sa ancora leggere' };
+  if (![1, 2, 4, 8, 16].includes(bps) || (bps === 16 && foto === 3)) return { errore: 'usa una profondità di colore che Filo non sa ancora leggere' };
   const perRiga = Math.ceil((width * spp * bps) / 8);
   const totale = perRiga * height;
   const grezzi = Buffer.alloc(totale);
@@ -193,4 +193,4 @@ function leggi(buf) {
   return { errore: 'usa colori che Filo non sa ancora leggere' };
 }
 
-module.exports = { leggi, lzw, packBits, pdfCcitt, PUNTI_MAX };
+module.exports = { leggi, lzw, packBits, PUNTI_MAX };
