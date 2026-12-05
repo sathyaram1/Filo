@@ -23,8 +23,10 @@ test('la navigazione di un riquadro non è un\'apertura, nemmeno da script o con
 });
 
 test('un riquadro nato dopo il clic col file dentro non è un\'apertura; una finestra aperta da script sì', () => {
-  assert.equal(eApertura({ url: U, fonte: 'security', script: true }, { radice: RADICE, riquadroNato: true }), false);
-  assert.equal(eApertura({ url: U, fonte: 'security', script: true }, { radice: RADICE }), true);
+  assert.equal(eApertura({ url: U, fonte: 'security', script: true, firma: '13:530:14' }, { radice: RADICE, riquadri: ['13:530:14'] }), false);
+  assert.equal(eApertura({ url: U, fonte: 'security', script: true, firma: '18:622:16' }, { radice: RADICE }), true);
+  // #1871: lo stesso clic che aggiunge un riquadro qualunque (statistiche) e apre il file in una finestra resta un'apertura.
+  assert.equal(eApertura({ url: U, fonte: 'security', script: true, firma: '18:622:16' }, { radice: RADICE, riquadri: ['13:530:14'] }), true);
 });
 
 test('un suono o un video presi da un file partono dopo il clic, senza pila: non sono aperture', () => {
