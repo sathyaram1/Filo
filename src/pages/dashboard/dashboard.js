@@ -1125,6 +1125,7 @@
     BLOCCA_SCHEDA: 'Blocco la scheda…',
     SBLOCCA_SCHEDA: 'Sblocco la scheda…',
     SALVA_PER_DOPO: 'Salvo la pagina per dopo…',
+    SCARICA_FILE: 'Scarico il file…',
     CERCA_IMMAGINE: 'Cerco l\'immagine…',
     LEGGI_TRASPARENZA: 'Rileggo la pagina di trasparenza…',
     CAPACITA_DETTAGLIO: 'Verifico cosa so fare…',
