@@ -577,7 +577,15 @@ export function contoCache(rapporti) {
   const vuoto = () => ({
     biglietti: 0, conRapporto: 0, usd: 0, turni: 0, cacheTok: 0, cacheUsd: 0, rewarmTurni: 0, rewarmTok: 0, rewarmUsd: 0,
     attese: 0, bigliettiConAttese: 0, sovrapprezzo: 0, risparmioMax: 0, risparmioSeTutto: 0, stimati: 0,
+    // #2869: i token dei risultati per strumento e i rewarm per causa, dai rapporti che li portano.
+    conContesto: 0, contesto: {}, conCause: 0, cause: {},
   });
+  const somma = (dest, src) => {
+    for (const [k, g] of Object.entries(src && typeof src === 'object' ? src : {})) {
+      const d = dest[k] || (dest[k] = {});
+      for (const [campo, n] of Object.entries(g && typeof g === 'object' ? g : {})) if (Number.isFinite(Number(n))) d[campo] = (d[campo] || 0) + Number(n);
+    }
+  };
   const ruoli = new Map();
   const totale = vuoto();
   for (const b of Array.isArray(rapporti) ? rapporti : []) {
