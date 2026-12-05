@@ -530,7 +530,7 @@
       // Riscrivere la parola di chi scrive non è una correzione di Filo: un Ctrl+Z dopo non è il suo annullo.
       try { global.SN_POPUP?.modificaDiFilo?.(null); } catch (_) {}
       seguiIlTesto(state);
-      if (state.automatiche.some((x) => x.id === v.id)) rifiutata(state, v);
+      rifiutata(state, v);
       return true;
     };
     if (tornata()) return true;
