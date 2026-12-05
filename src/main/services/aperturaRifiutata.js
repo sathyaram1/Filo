@@ -126,8 +126,29 @@ function segui(wc, { paginaWeb, gestoDa, suApertura }) {
     });
     Promise.all([pagina, dbg.sendCommand('Log.enable')]).then(() => { if (d.acceso) d.pronto = Date.now(); }, () => {});
   };
+  // Il collegamento sotto il puntatore quando l'utente preme, letto da Chromium in un mondo nostro: anche dentro un
+  // componente chiuso, che il preload non vede (#1871). Prima del clic, non dopo: la pagina non fa in tempo a cambiarlo.
+  const collegamentoSotto = (input) => {
+    if (!d.pronto || !d.radice || !Number.isFinite(input.x) || !Number.isFinite(input.y)) return;
+    let zoom = 1;
+    try { zoom = wc.getZoomFactor() || 1; } catch (_) {}
+    const x = Math.round(input.x / zoom);
+    const y = Math.round(input.y / zoom);
+    Promise.all([
+      dbg.sendCommand('DOM.getNodeForLocation', { x, y, ignorePointerEventsNone: false }),
+      dbg.sendCommand('Page.createIsolatedWorld', { frameId: d.radice, worldName: 'filo-aperture' }),
+    ]).then(([n, w]) => dbg.sendCommand('DOM.resolveNode', { backendNodeId: n.backendNodeId, executionContextId: w.executionContextId }))
+      .then((r) => dbg.sendCommand('Runtime.callFunctionOn', {
+        objectId: r.object.objectId, returnByValue: true,
+        functionDeclaration: 'function () { var e = this.nodeType === 1 ? this : this.parentElement; var a = e && e.closest("a[href],area[href]"); return a ? String(a.href) : ""; }',
+      }))
+      .then((r) => { if (r && r.result && typeof r.result.value === 'string') collegamentoCliccato(wc, r.result.value); })
+      .catch(() => {});
+  };
   wc.on('input-event', (_e, input) => {
-    if (input && INPUT_CHE_ACCENDONO.has(input.type) && paginaWeb(wc)) accendi();
+    if (!input || !paginaWeb(wc)) return;
+    if (input.type === 'mouseDown') collegamentoSotto(input);
+    if (INPUT_CHE_ACCENDONO.has(input.type)) accendi();
   });
   wc.on('destroyed', () => { if (d.spegni) clearTimeout(d.spegni); });
 }
