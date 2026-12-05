@@ -401,8 +401,7 @@
     const state = el && monitored.get(el);
     if (!state || !state.attivo || campoDiTesto(el) || suppressAutocorrect || !A() || state.filoScrive != null) return;
     const G = global.SN_GESTO;
-    if (!radiceDi(el) && !(G && G.prendi('automatica', G.CHIUDE, G.dentro(el)))) return;
-    chiudiLaParola(state, { aCapo: true });
+    chiudiLaParola(state, { aCapo: true, permesso: () => !!radiceDi(el) || !!(G && G.prendi('automatica', G.CHIUDE, G.dentro(el))) });
   }
 
   // La parola che il cursore ha appena chiuso si corregge da sé, o si conta per quello che Filo impara. `aCapo`: la chiude
