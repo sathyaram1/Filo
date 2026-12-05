@@ -1047,8 +1047,11 @@ function registerIpcHandlers() {
   // La shell ci dice se c'è un disegno sulla sua barra: lo rilanciamo ai content
   // script (box feedback) così "Cancella disegno" compare anche quando si è
   // disegnato SOLO sulla barra e l'invio allega lo screenshot annotato.
-  ascolta('shell:feedback-draw-state', (_event, { has } = {}) => {
+  ascolta('shell:feedback-draw-state', (event, { has } = {}) => {
     try {
+      // Il disegno è dell'utente sulla barra: solo con questo un sito ne riceve la foto (impostazioniPerOrigine.js).
+      const w = finestraDellaBarra(event.sender);
+      if (w) w._filoDisegnoSullaBarra = Boolean(has);
       const { MSG } = globalThis.SN_MSG;
       broadcastToTabs({ type: MSG.FEEDBACK_DRAW_STATE, topbar: !!has });
     } catch (_) {}
