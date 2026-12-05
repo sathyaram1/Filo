@@ -93,6 +93,28 @@ test('il tasto destro sulla domanda apre il suo riquadro: Consenti solo questa v
   expect(await scelteDi(shell, await attiva(shell))).toEqual([]);
 });
 
+test('la voce del tasto destro non concede mentre i pulsanti della striscia sono spenti dall\'armamento', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const barra = shell.locator('#permesso-bar');
+  const page = await openTab(testServer.html(MICROFONO));
+  await expect(barra).toBeVisible({ timeout: 10_000 });
+  await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
+  const menu = await popupCon(app, 'Il microfono serve per');
+  // Un clic sulla striscia (una raffica) rispegne i sì per un secondo: la voce del menu in quel secondo non vale.
+  const spento = await shell.evaluate(() => {
+    const b = document.getElementById('permesso-bar');
+    b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    return b.querySelector('.permesso-una-volta').disabled;
+  });
+  expect(spento).toBe(true);
+  await premi(menu, 'Consenti solo questa volta');
+  await page.waitForTimeout(2000);
+  expect(await esitiDi(page)).toEqual([]);
+  await expect(barra).toBeVisible();
+  await barra.getByRole('button', { name: 'Solo questa volta', exact: true }).click();
+  await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['concesso']);
+});
+
 test('«Gestisci i permessi di questo sito» apre Sicurezza sulle scelte di quel sito', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const barra = shell.locator('#permesso-bar');
