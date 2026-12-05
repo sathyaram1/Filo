@@ -1066,8 +1066,7 @@ function pageReadsForPrompt(actions) {
         + E.imbustaCampi({ tipo: 'PAGINA_WEB', campi, conIntestazione: true }));
       continue;
     }
-    const parziale = tenuti < out.testo.length;
-    const testo = parziale ? tagliaInteri(out.testo, tenuti) : out.testo;
+    const { parziale, testo } = lettura;
     const finoQui = parziale ? da + testo.length : fino;
     const meta = [out.fonte === 'scheda' ? 'letta dalla scheda aperta' : 'scaricata'];
     if (out.tipo === 'application/pdf') meta.push(out.pagine ? `un PDF di ${out.pagine} ${out.pagine === 1 ? 'pagina' : 'pagine'}` : 'un PDF');
