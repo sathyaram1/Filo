@@ -168,7 +168,8 @@ const geoBlockMethods = {
     try {
       TestoPagina.delCaricamento(tab, { nuova }).then((r) => {
         if (!r) return;
-        const txt = `${r.titolo}\n${r.testo}`;
+        // L'inizio della pagina com'è, non il principale prima: l'avviso sta spesso nel lettore sopra l'articolo.
+        const txt = `${r.titolo}\n${r.inizio || r.testo}`;
         const hit = GeoBlock.matchText(txt);
         let current = '';
         try { current = wc.getURL() || ''; } catch (_) { return; }
