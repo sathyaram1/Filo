@@ -16,9 +16,8 @@ test('i secondi d\'attesa che il modello sente sono quelli che il gestore aspett
   assert.match(dl, /causa: 'nessuna_risposta', secondi: Math\.round\(attesa \/ 1000\)/);
 });
 
-test('uno scaricamento riuscito non chiude il turno: dopo, il modello può chiedere il file seguente', async () => {
-  globalThis.SN_URL_NAV = globalThis.SN_URL_NAV || {};
-  await import(join(ROOT, 'src', 'shared', 'actionLevels.js'));
+test('uno scaricamento riuscito non chiude il turno: dopo, il modello può chiedere il file seguente', () => {
+  createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'actionLevels.js'));
   const L = globalThis.SN_ACTION_LEVELS;
   assert.equal(L.parlaDaSe('SCARICA_FILE', { executed: true, output: { avviato: true } }), false);
 });
