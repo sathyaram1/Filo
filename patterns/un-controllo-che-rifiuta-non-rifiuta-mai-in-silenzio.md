@@ -30,9 +30,10 @@ restava rosso e muto).
   finestra nuova) resta solo la sua riga nel registro: la legge il main
   (`src/main/services/aperturaRifiutata.js`), solo dopo un input vero e una volta per
   gesto; quello che la pagina tenta da sola resta muto (#1318). Se era un'apertura lo
-  dicono i segnali di Chromium (navigazione della pagina intera, riquadro nato, clic
-  vero su un collegamento), mai una ricerca nella pagina dopo il fatto, che non vede i
-  componenti chiusi né quello che la pagina ha già tolto (#1318.3): un riquadro,
+  dicono i segnali di Chromium (navigazione della pagina intera, il riquadro nato dalla
+  stessa riga di script del rifiuto, il collegamento sotto il puntatore quando l'utente
+  preme, letto anche nei componenti chiusi, #1871), mai una ricerca nella pagina dopo il
+  fatto, che non vede quello che la pagina ha già tolto (#1318.3): un riquadro,
   un'immagine, un suono tacciono. L'indirizzo di una pagina web la pagina lo sceglie:
   l'avviso nomina il sito e il tipo, mai il percorso. Prova
   `tests/indirizzo-fermato-avvisa.spec.mjs`.
