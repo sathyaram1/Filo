@@ -83,7 +83,10 @@ async function contatore(st) {
   const t = trova(st.id);
   const wc = t && wcDi(t.tab);
   if (!wc) return null;
-  try { return Number(await wc.executeJavaScriptInIsolatedWorld(MONDO, [{ code: CONTA_JS }])); } catch (_) { return NaN; }
+  // Una pagina che sta caricando può non rispondere: il giro dopo riprova.
+  let timer = null;
+  const tace = new Promise((ok) => { timer = setTimeout(() => ok(NaN), 3000); });
+  try { return Number(await Promise.race([wc.executeJavaScriptInIsolatedWorld(MONDO, [{ code: CONTA_JS }]), tace])); } catch (_) { return NaN; } finally { clearTimeout(timer); }
 }
 
 async function accendi(id, { chiesto = 'menu' } = {}) {
