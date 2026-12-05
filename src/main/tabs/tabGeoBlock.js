@@ -152,6 +152,7 @@ const geoBlockMethods = {
     const tab = this.tabs.find((t) => t.id === tabId);
     if (!tab) return { ok: false, error: 'no_tab' };
     this._geoState(tab);
+    tab._geoInAttesa = null;
     let host = '';
     try { host = url ? new URL(url).hostname : (tab.geoBlock ? tab.geoBlock.host : ''); } catch (_) {}
     if (host) tab.geoDismissed.add(host);
