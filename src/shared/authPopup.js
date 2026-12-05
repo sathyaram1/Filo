@@ -62,7 +62,15 @@
 
   // Path tipici di OAuth/SSO: prendono i provider non elencati sopra senza aprire ai popup
   // pubblicitari, che vanno su path casuali.
-  const AUTH_PATH_RE = /(^|\/)(oauth2?|o\/oauth2|authorize|signin|sign[-_]?in|login|auth|sso|saml|openid)(\/|$|[?#])/i;
+  const PAROLE_DI_ACCESSO = '(oauth2?|o\\/oauth2|authorize|signin|sign[-_]?in|login|auth|sso|saml|openid)';
+  const AUTH_PATH_RE = new RegExp('(^|\\/)' + PAROLE_DI_ACCESSO + '(\\/|$|[?#])', 'i');
+  // Il modulo di accesso servito da una pagina con estensione (facebook.com/login.php, #209.2): solo per gli host
+  // prodotto già elencati, isAuthPopup resta com'era.
+  const AUTH_PATH_ESTENSIONE_RE = new RegExp('(^|\\/)' + PAROLE_DI_ACCESSO + '\\.(php|html?|aspx?|jspx?|do|action|cgi|pl)$', 'i');
+
+  // Host prodotto la cui home, da sloggati, È il modulo di accesso: lì il rumore anti-fingerprint si spegne anche da
+  // loggati (rischio accettato in #209.2, l'account identifica comunque). Il GPC e il resto non cambiano.
+  const HOME_DI_ACCESSO = new Set(['facebook.com', 'www.facebook.com', 'm.facebook.com', 'x.com', 'twitter.com']);
 
   function hostMatches(host) {
     if (!host) return false;
