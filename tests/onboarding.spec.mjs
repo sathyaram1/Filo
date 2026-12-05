@@ -402,13 +402,17 @@ test('nel benvenuto pulito, chiuso con «basta così», Filo si scrive le lezion
   await riapertaConLaX(app, page);
 });
 
+// Ogni chat che porta una riga «Ho imparato», riaperta dalla cronologia: ogni riga ha ancora la sua ×.
 async function riapertaConLaX(app, page) {
-  const chat = await app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => (l.find((c) => c.messages.some((m) => (m.esiti || []).some((v) => v.type === 'LEZIONE_IMPARATA'))) || {}).id || ''));
-  expect(chat).not.toBe('');
-  await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(chat)}`);
-  const riga = page.locator('.dash-imparato');
-  await expect(riga).toHaveCount(1, { timeout: 15_000 });
-  await expect(riga.getByRole('button', { name: 'Non ricordarlo' })).toBeAttached();
+  const chats = await app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => l
+    .filter((c) => c.messages.some((m) => (m.esiti || []).some((v) => v.type === 'LEZIONE_IMPARATA'))).map((c) => c.id)));
+  expect(chats.length).toBeGreaterThan(0);
+  for (const chat of chats) {
+    await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(chat)}`);
+    const righe = page.locator('.dash-imparato');
+    await expect(righe.first()).toBeVisible({ timeout: 15_000 });
+    await expect(righe.getByRole('button', { name: 'Non ricordarlo' })).toHaveCount(await righe.count());
+  }
 }
 
 // Senza il primo messaggio della home (il modello non l'ha scritto) la riga resta sotto il congedo, col suo turno: riaperta,
