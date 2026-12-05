@@ -11,7 +11,7 @@
     {
       version: '0.3.45', date: '2026-12-25',
       features: [
-        { testo: '«Dai un nome sensato» funziona anche con le foto dell\'iPhone, le scansioni TIFF, i video e i file di CamScanner, Adobe Scan e simili; se un file resta com\'è ti dice perché, e se il nome non si può dare ti avvisa con «Riprova». In chat Filo scarica un file quando glielo chiedi.', segnalazione: [1266, 426] },
+        { testo: '«Dai un nome sensato» funziona anche con le foto dell\'iPhone, le scansioni TIFF, i video e i file di CamScanner, Adobe Scan e simili; se un file resta com\'è ti dice perché, e se il nome non si può dare ti avvisa con «Riprova». In chat Filo scarica un file quando glielo chiedi, anche quando il sito lo crea con un pulsante «Esporta».', segnalazione: [1266, 426] },
       ],
       fixes: [
         { testo: 'Con la finestra massimizzata o a schermo intero apri una scheda nuova anche cliccando sul bordo alto dello schermo sopra il «+». Su Windows la X di una scheda, il «+», il tasto destro e la rotellina rispondono anche quando prima il clic andava alla finestra.', segnalazione: [3059, 2382] },
