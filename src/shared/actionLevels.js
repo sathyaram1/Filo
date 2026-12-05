@@ -2366,8 +2366,7 @@
     // Aperto un file dal nome quasi uguale a quello chiesto: il modello deve dire quale (#1905.2).
     // Aperta dietro, la scheda di solito è il primo passo di un lavoro (leggerla, agirci dentro, #575): il modello riparte.
     NAVIGA: senza('richiesto', 'background'),
-    // Un programma aspetta la domanda: il modello deve dirlo.
-    SCARICA_FILE: senza('domanda'),
+    // SCARICA_FILE no: chi chiede un file ne chiede spesso un altro dopo, e il secondo lo trova solo il modello (#1829).
     TIMER: fatta,
     SVEGLIA: fatta,
     CANCELLA_SVEGLIA: fatta,
