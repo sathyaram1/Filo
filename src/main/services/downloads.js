@@ -1705,7 +1705,7 @@ function apriScaricato(rec, opts) {
     return { ok: false, needsConfirm: true, exe: true, title, text, parti };
   }
   // Aperto col sì alla domanda di prima: un «no» non arriva fin qui (si chiude, o si apre la cartella).
-  if (rec.exe && opts && opts.confirmed && chiedeConferma(rec.site, rec.siteUncertain, servitoDi(rec))) contaProgramma(rec, 'aperto');
+  if (rec.exe && opts && opts.confirmed && chiedeConferma(cliccatoDi(rec), rec.siteUncertain, servitoDi(rec))) contaProgramma(rec, 'aperto');
   try {
     const r = electron().shell.openPath(rec.savePath);
     // openPath ritorna una stringa d'errore (non vuota) se non riesce.
