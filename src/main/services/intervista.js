@@ -128,13 +128,16 @@ async function contaScelteIntervista() {
 // l'ultimo atto dell'accoglienza, al posto di un "fatto".
 // Vale per tutte e tre le strade che la chiudono: il modello che dichiara
 // `fine`, la parola di stop riconosciuta dall'app, il pulsante «Salta».
-function finishOnboarding({ userMessage = '', filoReply = '', stateText = '', lessons = true, fonti = [] } = {}) {
+// `lessons` di serie è no: le lezioni partono solo col permesso calcolato dal chiamante, come negli altri turni (#1543).
+// `chat` e `turno`: dove la riga «Ho imparato» si appende, nella chat dell'intervista che la home rilegge (#592.5).
+function finishOnboarding({ userMessage = '', filoReply = '', conversazioni = '', lessons = false, fonti = [], chat = '', turno = '' } = {}) {
   const done = (d) => broadcastToTabs({
     type: MSG.FILO_ONBOARDING_DONE,
     message: d?.message || '', suggestions: d?.suggestions || [], ts: d?.ts || new Date().toISOString(),
   });
-  const first = lessons
-    ? maybeRunLessonAgent({ userMessage, filoReply, stateText, fonti })
+  const first = lessons === true
+    ? maybeRunLessonAgent({ userMessage, filoReply, conversazioni, fonti })
+      .then((righe) => annunciaLezioniImparate({ chat, righe, turno }))
     : Promise.resolve();
   first
     .then(() => maybeRunCompactor())
