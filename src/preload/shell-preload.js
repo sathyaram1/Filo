@@ -80,6 +80,8 @@ contextBridge.exposeInMainWorld('filoShell', {
     restaConnesso: (id, on, sito) => ipcRenderer.invoke('tabs:resta-connesso', { id, on, sito }),
     // «Dimentica questo sito adesso» (#756.1).
     dimenticaSito: (id) => ipcRenderer.invoke('tabs:dimentica-sito', { id }),
+    // «Osserva questa scheda» / «Smetti di osservare» e l'occhio sulla linguetta (#2876).
+    osserva: (id) => ipcRenderer.invoke('tabs:osserva', { id }),
   },
   // I `type` corrispondono a MSG.* in src/shared/messages.js.
   downloads: {
