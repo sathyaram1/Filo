@@ -610,6 +610,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Gli indirizzi che il modello ha davanti, per la regola dell'indirizzo scritto (#553, src/main/services/pageRead.js).
   const provenienza = PageRead.contestoChat();
   PageRead.annotaLink(provenienza, paroleUtente);
+  // Un indirizzo scritto nella scheda osservata compare come quelli di una pagina letta (#2876).
+  if (sitoOsservato) PageRead.annotaLink(provenienza, String(userMessage || ''), { ripete: true });
   for (const a of azioniViste) PageRead.annotaAzione(provenienza, a);
   // Quello che la chat ha davanti e non ha scritto l'utente entra nel registro dei segreti letti (#810). Anche
   // le frasi di Filo: riaperta dalla Cronologia, la chat non ha più l'esito che aveva portato il codice.
