@@ -24,7 +24,7 @@
   const { MSG } = global.SN_MSG;
   const I18n = global.SN_I18N;
   const Popup = global.SN_POPUP;
-  const Chunk = global.SN_TTS_CHUNK;
+  const Chunk = () => global.SN_TTS_CHUNK; // letto alla prima lettura: la pagina lo carica su richiesta
 
   // Dipendenze iniettate da content.js (vedi init in fondo).
   let deps = {
