@@ -53,25 +53,6 @@
     try { chrome.runtime.sendMessage({ type: MSG.FEEDBACK_ANNOTATE, on: !!on }); } catch (_) {}
   }
 
-  async function getClientId() {
-    if (clientIdCache) return clientIdCache;
-    // Su un sito il segno dell'installazione non si legge: al feedback lo mette il main (#589.1).
-    if (location.protocol !== 'filo:') return '';
-    try {
-      // Lo shim chrome.storage in Filo ritorna una Promise (no callback).
-      const r = await chrome.storage.local.get(['sn_feedback_client_id']);
-      let id = r?.sn_feedback_client_id;
-      if (!id) {
-        id = (global.crypto?.randomUUID?.() || String(Date.now() + Math.random()));
-        await chrome.storage.local.set({ sn_feedback_client_id: id });
-      }
-      clientIdCache = id;
-      return id;
-    } catch (_) {
-      clientIdCache = 'anon-' + Math.random().toString(36).slice(2);
-      return clientIdCache;
-    }
-  }
 
   function close() {
     if (!activeRoot) return;
