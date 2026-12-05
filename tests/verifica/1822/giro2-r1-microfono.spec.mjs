@@ -30,11 +30,9 @@ test('r1 un sito di sfondo, senza un gesto, non fa aprire a Filo il microfono de
     };
   });
   const sfondo = dalPreload(app, (u) => u.startsWith('http://sito-pubblico.test'));
-  const r = await sfondo(`(async () => {
-    try { await globalThis.SN_MICROFONO_CORNICE.apri({ suDati: () => {} }); return 'aperto'; }
-    catch (e) { return 'rifiutato: ' + e.name; }
-  })()`);
-  expect(r.nonTrovata || r.errore, 'il preload del sito non è stato raggiunto').toBeFalsy();
+  const r = await sfondo(`(globalThis.SN_MICROFONO_CORNICE.apri({ suDati: () => {} }).catch(() => {}), 'partito')`);
+  expect(r.risposta, 'il preload del sito non è stato raggiunto').toBe('partito');
+  await new Promise((ok) => setTimeout(ok, 1500));
   const aperture = await app.evaluate(() => globalThis.__aperture5892);
   expect(aperture, 'la cornice ha aperto il microfono per un sito di sfondo, senza un gesto').toEqual([]);
 });
