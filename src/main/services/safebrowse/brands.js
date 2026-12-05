@@ -125,7 +125,12 @@ const ALTRI_INDIRIZZI = {
     'discord.github.io', 'discordapp.com', 'discordapp.net', 'discord.media', 'discord.gift', 'discord.new', 'discord.co',
     'discord.dev',
   ],
-  netflix: ['netflix.github.io', 'netflix-skunkworks.github.io', 'netflixtechblog.com', 'netflixstudios.com', 'netflix.app.link'],
+  netflix: [
+    'netflix.github.io', 'netflix-skunkworks.github.io', 'netflixtechblog.com', 'netflixstudios.com', 'netflix.app.link',
+    'netflix.shop',
+  ],
+  unicredit: ['unicreditbank.sk'],
+  dhl: ['dhlparcel.pl'],
   steam: ['steam-chat.com'],
   paypal: ['paypal.github.io', 'krakenjs.github.io'],
   stripe: ['stripe.github.io', 'stripe.press', 'stripecdn.com'],
