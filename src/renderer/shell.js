@@ -1114,9 +1114,10 @@
     ctxTabId = t.id;
     ctxMenuPos = { x: Math.round(x), y: Math.round(y) };
     // Le domande al main partono insieme: in fila, il menu aspettava la somma (#1090).
-    const [proxy, permessi] = await Promise.all([
+    const [proxy, permessi, eccezioni] = await Promise.all([
       senzaErrore(() => api.tabs.proxyStatus()),
       senzaErrore(() => (api.tabs.permessi ? api.tabs.permessi(t.id) : null)),
+      senzaErrore(() => api.message({ type: 'eccezioni_sito_stato', tabId: t.id })),
     ]);
     // Un tasto destro più recente su un'altra scheda ha già il suo menu: questo arriverebbe dopo, con le voci sbagliate.
     if (mio !== ctxGiro) return;
@@ -1125,7 +1126,7 @@
     const ora = (state.tabs || []).find((x) => x.id === t.id) || t;
     const scelte = permessi && Array.isArray(permessi.scelte) ? permessi.scelte : [];
     // A icone come il resto del tasto destro di Filo (#2555): le righe di stato restano testo (`info`).
-    api.popupMenu([{ type: 'griglia', oggetto: 'scheda' }, ...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte })], ctxMenuPos.x, ctxMenuPos.y);
+    api.popupMenu([{ type: 'griglia', oggetto: 'scheda' }, ...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte, eccezioni })], ctxMenuPos.x, ctxMenuPos.y);
   }
 
   const vocePerRiaprire = (ci) => (ci
@@ -1235,6 +1236,9 @@
       else if (action === 'tab-connesso-si') restaConnesso(id, true);
       else if (action === 'tab-connesso-no') restaConnesso(id, false);
       else if (action === 'tab-dimentica-sito') dimenticaSito(id);
+      else if (action === 'tab-pubblicita-si' || action === 'tab-pubblicita-no') {
+        api.message({ type: 'eccezione_sito', chi: 'pubblicita', dentro: action === 'tab-pubblicita-si', tabId: id }).catch(() => {});
+      } else if (action === 'tab-blocca-sito') api.message({ type: 'eccezione_sito', chi: 'bloccati', dentro: true, tabId: id }).catch(() => {});
       else if (action.startsWith(PERMESSO)) togliPermesso(id, action.slice(PERMESSO.length));
       else if (action.startsWith('tab-proxy-go:')) proxyTab(id, action.slice('tab-proxy-go:'.length));
     });
@@ -2255,6 +2259,11 @@
               onClick: () => api.message({ type: 'menu_del_sito_imposta', sito, attivo: attivo === true, avvisa: attivo === true }).catch(() => {}),
             };
           }
+          // #1813 — «Annulla» dopo un'eccezione per sito (pubblicità, finestre, sito bloccato, riquadro): la rimette com'era.
+          if (a && a.eccezione && !a.onClick) {
+            const e = a.eccezione;
+            return { label: a.label, onClick: () => api.message({ type: 'eccezione_sito', chi: e.chi, url: e.url, voce: e.voce, dentro: e.dentro === true, avvisa: false }).catch(() => {}) };
+          }
           // #843 — «Annulla» dopo aver spento o riacceso Filo su un sito: rimette i siti di quel cambio.
           if (a && a.filoSpento && !a.onClick) {
             const { siti, spento } = a.filoSpento;
@@ -3095,11 +3104,18 @@
       }
       const voce = { pagina, url: info.url, carta: null, ultimo: ora, chiusa: false };
       popupAvvisati.set(tabId, voce);
-      voce.carta = NOTIFS.show(testo, {
-        durationSec: 8,
-        tipo: 'popup_bloccato',
-        actions: [{ label: 'Apri', onClick: () => { try { api.tabs.openBlockedPopup(voce.url, false, tabId); } catch (_) {} } }],
-      });
+      const apri = () => { try { api.tabs.openBlockedPopup(voce.url, false, tabId); } catch (_) {} };
+      const actions = [{ label: 'Apri', onClick: apri }];
+      // #1276.2 — un sito che apre finestre legittime le apre da solo anche dopo: l'avviso non torna.
+      if (!info.app && /^https?:/i.test(pagina)) {
+        actions.push({
+          label: 'Consenti sempre su questo sito',
+          onClick: () => {
+            Promise.resolve(api.message({ type: 'eccezione_sito', chi: 'popup', dentro: true, tabId })).catch(() => {}).then(apri);
+          },
+        });
+      }
+      voce.carta = NOTIFS.show(testo, { durationSec: 8, tipo: 'popup_bloccato', actions });
       const x = voce.carta && voce.carta.querySelector('.shell-notif-close');
       if (x) x.addEventListener('click', () => { voce.chiusa = true; });
     });

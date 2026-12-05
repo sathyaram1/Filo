@@ -815,6 +815,7 @@ section:has(#rifiutateList) .sn-spell-add-row {
 .sn-page #cookie-riquadri-list li,
 .sn-page #sec-safebrowse-fidati-list li,
 .sn-page #sec-cat-list li,
+.sn-page .sn-sec-eccezioni-list li,
 .sn-page #sec-perm-list li {
   display: flex;
   align-items: center;
@@ -835,10 +836,16 @@ section:has(#rifiutateList) .sn-spell-add-row {
 .sn-page #cookie-riquadri-list li button,
 .sn-page #sec-safebrowse-fidati-list li button,
 .sn-page #sec-cat-list li button,
+.sn-page .sn-sec-eccezioni-list li button,
 .sn-page #sec-perm-list li button {
   font-size: 12px;
   padding: 2px 8px;
 }
+/* #1813 — le eccezioni per sito stanno sotto l'interruttore che scavalcano. */
+.sn-page .sn-sec-eccezioni { margin: 10px 0 0 24px; }
+.sn-page .sn-sec-eccezioni > .sn-muted { margin-bottom: 6px; }
+.sn-page .sn-sec-eccezioni-list { list-style: none; padding: 0; margin: 0; }
+.sn-page .sn-sec-eccezioni-list .sn-sec-eccezione-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 /* #984 — una categoria: il nome, sotto come Filo la riconosce; spenta resta in elenco, più chiara. */
 .sn-page #sec-cat-list .sn-cat-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .sn-page #sec-cat-list .sn-cat-nota { display: block; margin-top: 2px; color: var(--sn-muted); font-size: 12px; line-height: 1.4; }

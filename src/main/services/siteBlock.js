@@ -1,6 +1,6 @@
-// Blocco apertura siti in blacklist (#170.3) e delle categorie scelte (#984): decide se una navigazione top-level va bloccata.
-// Non notifica e non conosce le schede: lo chiama solo _decisioneBlocco di tabs.js,
-// l'unico passaggio di ogni cambio d'indirizzo (#590). Regole: tests/unit/siteBlock.test.mjs.
+// Blocco apertura siti in blacklist (#170.3) e delle categorie scelte (#984): decide se un indirizzo va bloccato.
+// Non notifica e non conosce le schede: lo chiamano _decisioneBlocco di tabs.js, l'unico passaggio di ogni cambio
+// d'indirizzo (#590), e riquadriBloccati.js per i riquadri incorporati (#1277.1). Regole: tests/unit/siteBlock.test.mjs.
 
 const NomiSito = require('../../shared/nomiSito.js');
 

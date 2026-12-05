@@ -3964,6 +3964,16 @@ class TabManager {
       if (!r || r.wc !== wc || !details || details.isMainFrame === false || details.isSameDocument) return;
       if (indirizzoCanonico(details.url) !== r.verso) tab._riprova = null;
     });
+    // Prima che la pagina nuova chieda le sue risorse: un rimbalzo del server conta come il link.
+    const lasciaIlSito = (e, u, _inPagina, principale) => {
+      const url = typeof u === 'string' ? u : (e && e.url) || '';
+      const main = typeof principale === 'boolean' ? principale : !(e && e.isMainFrame === false);
+      if (main && url) this._lasciaIlSito(tab, wc, url);
+    };
+    wc.on('did-start-navigation', lasciaIlSito);
+    wc.on('did-redirect-navigation', lasciaIlSito);
+    // #576.2 — a ogni pagina il foglio dei riquadri nascosti si rifà per il suo sito: quello di prima può restare attaccato.
+    wc.on('did-navigate', () => this._riquadriNascosti(tab, { rifai: true }));
     wc.on('did-navigate', (_e, url) => {
       if (tab._riprova &&!(globalThis.SN_NET_ERROR && globalThis.SN_NET_ERROR.isErrorPageUrl(url))) this._esitoRiprova(tab, wc, true);
     });
@@ -4372,7 +4382,9 @@ class TabManager {
       // fingerebbe l'accesso di un altro sito (#1066), e la sua richiesta segue la strada delle altre.
       const gesto = riaperta || (tab.isInternal === false && (this.security.blockPopups || accesso)
         && Permessi.perUnaFinestra(wc, url, referrer));
-      if (tab.isInternal === false && this.security.blockPopups && !gesto) {
+      // #1276.2 — un sito a cui l'utente ha consentito le finestre le apre anche da solo.
+      const consentito = tab.isInternal === false && require('./services/eccezioniSiti').popupConsentito(wc.getURL());
+      if (tab.isInternal === false && this.security.blockPopups && !gesto && !consentito) {
         // «Apri» sull'avviso la fa ripartire dalla pagina, perché l'accesso possa tornarle l'esito.
         if (accesso) tab._accessoBloccato = { url, nome: details.frameName || '', misure: details.features || '', pagina: wc.getURL() };
         this._notifyPopupBlocked(tab.id, url, wc);
@@ -4612,17 +4624,28 @@ class TabManager {
     } catch (_) { /* policy non supportata in qualche build */ }
     if (origine && origine.siteBlockAllowed && origine._permessoRichieste) {
       const wcId = pwc.id;
-      permessiApriComunque.set(wcId, origine.siteBlockAllowed);
+      const sito = origine.siteBlockAllowed;
+      permessiApriComunque.set(wcId, sito);
       pwc.once('destroyed', () => permessiApriComunque.delete(wcId));
+      // Come nella scheda (#1277.3): fuori dal sito il permesso delle richieste finisce.
+      const lascia = (e, u, _inPagina, principale) => {
+        const url = typeof u === 'string' ? u : (e && e.url) || '';
+        const main = typeof principale === 'boolean' ? principale : !(e && e.isMainFrame === false);
+        const s = main && siteBlockSiteOf(url);
+        if (s && s !== sito) permessiApriComunque.delete(wcId);
+      };
+      pwc.on('did-start-navigation', lascia);
+      pwc.on('did-redirect-navigation', lascia);
     }
     let mostrata = false;
     pwc.on('did-navigate', () => { mostrata = true; });
     const seguita = origine ? this._finestrellaAperta(origine, win) : null;
     if (origine) win.once('closed', () => this._accessoDopoFinestrella(origine, seguita));
-    // Una finestrella fermata prima di mostrare qualcosa resterebbe vuota a schermo.
-    const ferma = (event) => {
+    // Una finestrella fermata prima di mostrare qualcosa resterebbe vuota a schermo; un rimbalzo del server fermato
+    // la lascia su una pagina che ha già passato la mano e non va più avanti (#1277.2): si chiude anche quella.
+    const ferma = (event, rimbalzo = false) => {
       event.preventDefault();
-      if (!mostrata) setImmediate(() => { try { win.close(); } catch (_) {} });
+      if (!mostrata || rimbalzo) setImmediate(() => { try { win.close(); } catch (_) {} });
     };
     pwc.on('will-frame-navigate', (event) => fermaInvitoNelRiquadro(event, { win: this.win, wc: pwc }));
     // Una pagina di Filo qui girerebbe col preload delle pagine web (#1506).
@@ -4643,7 +4666,7 @@ class TabManager {
         return;
       }
       if (event.isMainFrame === false) return;
-      if (this._maybeBlockNavigation(origine, url)) ferma(event);
+      if (this._maybeBlockNavigation(origine, url)) ferma(event, true);
     });
     pwc.setWindowOpenHandler(({ url, referrer, features }) => {
       if (isWebUnsafeNav(url) || navigazioneVersoFilo(url, { finestrella: true })) {
@@ -5196,6 +5219,17 @@ class TabManager {
     if (nuovo) wc.once('destroyed', () => permessiApriComunque.delete(wcId));
   }
 
+  // «Apri comunque» vale per attraversare quel link (#1277.3): la pagina principale che passa a un altro sito del web lo
+  // chiude, per le navigazioni e per le richieste, qui e nelle schede che nasceranno da qui.
+  _lasciaIlSito(tab, wc, url) {
+    if (!tab.siteBlockAllowed) return;
+    const sito = siteBlockSiteOf(url);
+    if (!sito || sito === tab.siteBlockAllowed) return;
+    tab.siteBlockAllowed = null;
+    tab._permessoRichieste = false;
+    if (wc) permessiApriComunque.delete(wc.id);
+  }
+
   // Una pagina che sta per un indirizzo (errore di rete, «Sito bloccato») ne prende il posto nella storia, e
   // viceversa: senza, Indietro da lì riapre l'indirizzo, che fallisce o si ferma di nuovo (#871 giro 9).
   _sostituisciVoceGemella(wc, url) {
@@ -5217,6 +5251,33 @@ class TabManager {
   riapplicaListaBloccati(opts) {
     if (opts && opts.mentreScrive) this._listaCambiaFino = Date.now() + LISTA_FERMA_MS;
     for (const tab of this.tabs) this._seguiLista(tab);
+  }
+
+  // #576.2 — l'elenco dei riquadri nascosti è cambiato: ogni scheda rimette il foglio del suo sito.
+  riapplicaRiquadriNascosti() {
+    for (const tab of this.tabs) this._riquadriNascosti(tab);
+  }
+
+  // Un foglio dell'utente nel documento principale: vince anche sulle regole della pagina con !important. Un foglio
+  // inserito non si toglie (removeInsertedCSS lo lascia lì): ogni versione ha un cancello, e la si spegne mettendolo
+  // sulla radice. `rifai`: una pagina nuova, che parte senza fogli.
+  _riquadriNascosti(tab, { rifai = false } = {}) {
+    if (tab.isInternal) return;
+    let wc = null;
+    try { wc = tab.view.webContents; if (wc.isDestroyed()) return; } catch (_) { return; }
+    const Eccezioni = require('./services/eccezioniSiti');
+    const url = wc.getURL();
+    const firma = Eccezioni.cssRiquadri(url);
+    const prima = rifai ? null : tab._riquadriCss;
+    if (prima && prima.wc === wc && prima.firma === firma) return;
+    if (prima && prima.wc === wc && prima.cancello) {
+      wc.executeJavaScript(`document.documentElement && document.documentElement.setAttribute(${JSON.stringify(prima.cancello)}, '')`).catch(() => {});
+    }
+    tab._riquadriCss = { wc, firma, cancello: '' };
+    if (!firma) return;
+    const cancello = `data-filo-rq-${Math.random().toString(36).slice(2, 10)}`;
+    tab._riquadriCss.cancello = cancello;
+    wc.insertCSS(Eccezioni.cssRiquadri(url, cancello), { cssOrigin: 'user' }).catch(() => {});
   }
 
   // Con `ora` (la scheda viene guardata) la lista vale subito, anche se è a metà.

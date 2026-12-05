@@ -125,6 +125,11 @@
     only: v('Solo', 'filter', 's', 'tenere solo', ['solo']),
     replace: v('Sostituisci', 'replace', 's', 'sostituire', ['sostituisci']),
     insertEmail: v('Inserisci', 'mailOpen', 'i', 'inserire l\'email', ['inserisci l\'email']),
+    // #1813: le eccezioni per sito, dal tasto destro della pagina, della scheda e dall'avviso del popup.
+    hideBox: v('Nascondi', 'boxOff', '5', 'nascondere il riquadro', ['nascondi questo riquadro']),
+    ads: v('Pubblicità', 'megaphone', '4', 'decidere la pubblicità', ['consenti la pubblicità', 'blocca la pubblicità']),
+    blockSite: v('Blocca il sito', 'globeOff', 'b', 'bloccare il sito', ['blocca questo sito']),
+    allow: v('Consenti', 'allow', 'a', 'consentire', ['consenti sempre', 'consenti']),
   });
 
   // Le etichette che da sole nominano due azioni: chi le scrive dice quale con `verbo` (la sentinella lo pretende).
@@ -145,9 +150,10 @@
   // Dietro il «+» per scelta dell'owner: la dimensione della pagina, i controlli del filmato, il red-team.
   const COMUNI = Object.freeze({
     fila: Object.freeze(['siteMenu', 'cookie', 'stopReading', 'showOriginal', 'help']),
-    altro: Object.freeze(['feedback', 'zoom', 'filoOff', 'redteam']),
+    altro: Object.freeze(['hideBox', 'ads', 'feedback', 'zoom', 'filoOff', 'redteam']),
     oggetti: Object.freeze({ siteMenu: ['sito'], cookie: ['riquadro'], stopReading: ['lettura'], showOriginal: ['pagina'],
-      help: ['elemento'], feedback: ['pagina'], zoom: ['pagina'], filoOff: ['sito'], redteam: ['pagina'] }),
+      help: ['elemento'], feedback: ['pagina'], zoom: ['pagina'], filoOff: ['sito'], redteam: ['pagina'], hideBox: ['riquadro'],
+      ads: ['sito'] }),
   });
 
   // Un contesto per ogni tipo di elemento sotto il mouse (#1434): `fila` la griglia di partenza, `altro` il suo «+».

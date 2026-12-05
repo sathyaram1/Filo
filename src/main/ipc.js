@@ -64,6 +64,11 @@ const SONDA_FP = !!process.env.FILO_USER_DATA;
 const conCanale = (cfg, href) => (cfg && cfg.level > 0
   ? { ...cfg, canale: CANALE_FP, sonda: SONDA_FP, esenti: require('./services/fingerprint').esentiNelSito(href) } : cfg);
 
+// La pagina in cima alla scheda di chi chiede: le eccezioni per sito (#1276.1) valgono per lei, riquadri compresi.
+function paginaInCima(event, ripiego) {
+  try { return (event && event.sender && event.sender.getURL()) || String(ripiego || ''); } catch (_) { return String(ripiego || ''); }
+}
+
 // Per un riquadro della stessa origine della pagina, l'indirizzo della pagina: le scelte sui permessi sono sue. '' per il
 // frame principale, null per un riquadro d'altra origine.
 function sitoDelRiquadro(event) {
@@ -116,7 +121,7 @@ const RISPOSTE_DI_AVVIO = {
   // #576 — i riquadri pubblicitari da nascondere, o compaiono prima.
   'adblock-css': (event, href, gate) => {
     try {
-      return require('./services/adblock').cosmeticForPage(String(href || ''), gate);
+      return require('./services/adblock').cosmeticForPage(String(href || ''), gate, paginaInCima(event, href));
     } catch (_) {
       return { css: '', tokens: false };
     }
@@ -198,11 +203,16 @@ function registerIpcHandlers() {
     try { require('./services/bloccoYouTube').rotto(event.sender, event.senderFrame, String(motivo || '').slice(0, 20)); } catch (_) {}
   });
 
+  // #1277.1 — «Mostra» sul segnaposto di un riquadro di un sito bloccato: vale per un riquadro fermato in questa scheda.
+  ipcMain.handle('filo:riquadro-mostra', (event, chiave) => {
+    try { return require('./services/riquadriBloccati').mostra(event.sender, chiave); } catch (_) { return false; }
+  });
+
   // Il sito vale quello del frame che chiede, non quello che il messaggio dichiara.
   ipcMain.handle('filo:adblock-tokens', (event, msg) => {
     try {
       const href = (event.senderFrame && event.senderFrame.url) || '';
-      return require('./services/adblock').cosmeticForTokens(href, msg && msg.ids, msg && msg.classes, msg && msg.gate);
+      return require('./services/adblock').cosmeticForTokens(href, msg && msg.ids, msg && msg.classes, msg && msg.gate, paginaInCima(event, href));
     } catch (_) {
       return '';
     }

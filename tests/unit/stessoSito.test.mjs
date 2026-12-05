@@ -103,13 +103,14 @@ const SUFFISSI_AMMESSI = {
   'src/shared/stessoSito.js': '*',
   'src/shared/pslIcann.js': '*',
   'src/vendor/public-suffix-list/privata.js': '*',
+  // Le piattaforme che servono i file di chiunque, l'elenco che stessoSito legge per il giudizio (#1427).
+  'src/shared/piattaformeCondivise.js': '*',
   // I marchi di safebrowse: i domini ufficiali di ogni marchio, compresi quelli ospitati.
   'src/main/services/safebrowse/brands.js': '*',
   // Finché il feedback sul seme anti-impronta non la toglie.
   'src/main/services/fingerprint.js': '*',
-  // Le voci della whitelist di safebrowse: gov.it vi copre ogni sito dello Stato; i secchi per percorso di Google Cloud;
-  // le pagine che chiunque pubblica per percorso (Google Sites, Documenti), di cui safebrowse cerca il proprietario.
-  'src/main/services/safebrowse/whitelist.js': ['gov.it', 'googleapis.com', 'sites.google.com', 'docs.google.com'],
+  // Le voci della whitelist di safebrowse: gov.it vi copre ogni sito dello Stato, googleapis.com i servizi di Google.
+  'src/main/services/safebrowse/whitelist.js': ['gov.it', 'googleapis.com'],
   // Gli host d'accesso dei fornitori d'identità, non dei siti: la finestra di login si riconosce dal suo host.
   'src/shared/authPopup.js': ['firebaseapp.com', 'amazoncognito.com'],
   // Il nome delle reti di casa (RFC 8375), che non ha un sito.
@@ -202,7 +203,8 @@ test('nelle pagine il modulo legge i dati dagli script caricati prima, senza req
   const radice = new URL('../../', import.meta.url);
   const pagina = { URL };
   pagina.globalThis = pagina;
-  for (const f of ['src/shared/pslIcann.js', 'src/vendor/public-suffix-list/privata.js', 'src/shared/stessoSito.js']) {
+  for (const f of ['src/shared/pslIcann.js', 'src/vendor/public-suffix-list/privata.js', 'src/shared/piattaformeCondivise.js',
+    'src/shared/stessoSito.js']) {
     runInNewContext(readFileSync(new URL(f, radice), 'utf8'), pagina, { filename: f });
   }
   const S = pagina.SN_STESSO_SITO;

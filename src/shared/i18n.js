@@ -646,8 +646,15 @@
     options_security_block_popups_desc:
       'Blocca le finestre che i siti aprono da soli (i classici popup pubblicitari). ' +
       'I link che apri tu cliccando con il tasto centrale o tenendo Ctrl (Cmd su Mac), o quelli con target="_blank", ' +
-      'restano normalmente aperti. Quando un popup viene bloccato, una piccola etichetta nella barra ' +
-      'in alto ti permette di aprirlo comunque se era legittimo.',
+      'restano normalmente aperti. Quando un popup viene bloccato, un avviso in basso a destra ti permette ' +
+      'di aprirlo comunque se era legittimo, o di consentire sempre le finestre di quel sito.',
+    options_security_popup_consentiti_title: 'Siti che possono aprire finestre',
+    options_security_popup_consentiti_desc: 'Qui il blocco dei popup non vale: questi siti aprono finestre da soli, anche le loro pubblicità.',
+    options_security_adblock_eccezioni_title: 'Siti dove la pubblicità passa',
+    options_security_adblock_eccezioni_desc: 'Qui pubblicità e tracker si caricano; sugli altri siti restano bloccati.',
+    options_security_riquadri_nascosti_title: 'Riquadri nascosti',
+    options_security_riquadri_nascosti_desc: 'Nascosti col tasto destro, «Nascondi questo riquadro»: tolto da qui, ricompare alla prossima apertura del sito.',
+    options_security_eccezione_togli: 'Togli',
     options_security_adblock: 'Blocca pubblicità e tracker',
     options_security_adblock_desc:
       'Usa liste di blocco pubbliche e gratuite (StevenBlack, EasyList e le sue liste per i siti ' +

@@ -1,0 +1,67 @@
+// #1813 — le eccezioni per sito: il formato dei riquadri nascosti (che finisce in un foglio di stile), i tre elenchi
+// che la chat legge e cambia, le voci del menu della scheda e il confronto per sito del main.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+globalThis.self = globalThis;
+for (const m of ['constants', 'contenutoEsterno', 'timeFormat', 'storage', 'i18n', 'themeTokens', 'tabColor', 'nomiSito', 'tasti',
+  'ttsVoices', 'filoMemory', 'autonomia', 'preferences', 'cambi', 'actionLevels', 'actionTools', 'capabilities', 'vociImpostazioni',
+  'menuLinguetta', 'riquadriNascosti']) {
+  require(`../../src/shared/${m}.js`);
+}
+const R = globalThis.SN_RIQUADRI_NASCOSTI;
+const P = globalThis.SN_PREF;
+const V = globalThis.SN_VOCI_IMPOSTAZIONI;
+const M = globalThis.SN_MENU_LINGUETTA;
+const C = globalThis.SN_CONST;
+
+test('un riquadro nascosto si salva col sito della pagina e si ritrova solo lì', () => {
+  const v = R.voce('https://www.sito.test/articolo?x=1', 'div.box:nth-of-type(2) > aside', 'Offerta\tdel\ngiorno');
+  assert.equal(v, 'sito.test\tdiv.box:nth-of-type(2) > aside\tOfferta del giorno');
+  assert.deepEqual(R.selettoriPer([v], 'https://m.sito.test/altra'), ['div.box:nth-of-type(2) > aside']);
+  assert.deepEqual(R.selettoriPer([v], 'https://articolo.test/'), []);
+  assert.equal(R.leggibile(v), 'sito.test: «Offerta del giorno»');
+  assert.deepEqual(R.senzaSiti([v, R.voce('https://altro.test/', '#ad', '')], ['sito.test']), ['altro.test\t#ad\t']);
+});
+
+test('un selettore che uscirebbe dalla sua regola non entra nel foglio di stile', () => {
+  for (const cattivo of ['#a{}body', 'div;x', '#a } body { display:none', '<b>', '@import x', 'a\\7b', '> div', '']) {
+    assert.equal(R.selettoreBuono(cattivo), false, cattivo);
+    assert.equal(R.voce('https://sito.test/', cattivo, ''), '', cattivo);
+  }
+  assert.equal(R.voce('filo://home/', '#promo', ''), '', 'una pagina di Filo non ha riquadri da nascondere');
+  assert.equal(R.css(['#promo', 'a{b}']), '#promo { display: none !important; }');
+});
+
+test('la chat legge e cambia i tre elenchi nuovi', () => {
+  const S = JSON.parse(JSON.stringify(C.DEFAULT_SETTINGS));
+  const ecc = P.buildPreferencePartial('pubblicita_consentita', 'aggiungi sito.test', { attuali: S });
+  assert.deepEqual(ecc.elenco, { percorso: 'security.adblock.eccezioni', op: 'aggiungi', voci: ['sito.test'], nome: 'Siti dove la pubblicità passa' });
+  const pop = P.buildPreferencePartial('finestre_consentite', 'aggiungi sito.test', { attuali: S });
+  assert.equal(pop.elenco.percorso, 'security.popupConsentiti');
+  S.security.riquadriNascosti = ['sito.test\t#promo\tOfferta', 'altro.test\t#ad\t'];
+  const togli = P.buildPreferencePartial('riquadri_nascosti', 'togli sito.test', { attuali: S });
+  assert.deepEqual(togli.partial, { security: { riquadriNascosti: ['altro.test\t#ad\t'] } });
+  assert.deepEqual(P.buildPreferencePartial('riquadri_nascosti', 'svuota', { attuali: S }).partial, { security: { riquadriNascosti: [] } });
+  assert.match(P.buildPreferencePartial('riquadri_nascosti', 'aggiungi sito.test', { attuali: S }).rifiuto, /tasto destro/);
+  assert.match(P.buildPreferencePartial('riquadri_nascosti', 'togli niente.test', { attuali: S }).rifiuto, /nessun riquadro/);
+  // E li legge, coi nomi che vede in Sicurezza.
+  S.security.adblock.eccezioni = ['sito.test'];
+  const { righe } = V.righePerModello(S, { cerca: 'pubblicità' });
+  assert.ok(righe.some((r) => /siti dove la pubblicità passa: 1 voce: sito\.test/i.test(r)), righe.join('\n'));
+  const r2 = V.righePerModello(S, { cerca: 'riquadri nascosti' }).righe;
+  assert.ok(r2.some((r) => /sito\.test: «Offerta»/.test(r)), r2.join('\n'));
+});
+
+test('menu della scheda: su un sito del web pubblicità e «Blocca questo sito», su una pagina di Filo niente', () => {
+  const etichette = (v) => v.filter((x) => x.label).map((x) => x.label);
+  assert.ok(!etichette(M.voci({ id: 1 }, { eccezioni: { web: false } })).includes('Blocca questo sito'));
+  const web = etichette(M.voci({ id: 1 }, { eccezioni: { web: true, pubblicita: false, bloccato: false } }));
+  assert.ok(web.includes('Consenti la pubblicità qui') && web.includes('Blocca questo sito'));
+  const gia = M.voci({ id: 1 }, { eccezioni: { web: true, pubblicita: true, bloccato: true } });
+  assert.deepEqual(etichette(gia).filter((l) => /pubblicità|sito/.test(l)), ['Blocca la pubblicità qui']);
+  assert.equal(gia.find((x) => x.label === 'Blocca la pubblicità qui').action, 'tab-pubblicita-no');
+});

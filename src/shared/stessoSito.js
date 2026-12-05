@@ -8,6 +8,7 @@
   // Nel main e nei test i dati li porta require; nelle pagine li carica prima un <script>.
   const ICANN = global.SN_PSL_ICANN || require('./pslIcann.js');
   const PRIVATA = global.SN_PSL_PRIVATA || require('../vendor/public-suffix-list/privata.js');
+  const CONDIVISE = global.SN_PIATTAFORME_CONDIVISE || require('./piattaformeCondivise.js');
 
   // Regole a più etichette. Una a un'etichetta non serve: la regola implicita "*" fa di ogni TLD un suffisso.
   // Senza la lista intera, due negozi sotto .com.pg o due siti sotto chiyoda.tokyo.jp sarebbero un sito solo (#796).
@@ -40,8 +41,7 @@
   }
   // Nella PSL perché ogni sito tenga i suoi cookie, ma i siti sono tutti del marchio: per il giudizio restano il suo dominio.
   const DEL_MARCHIO = new Set(['withgoogle.com', 'withyoutube.com']);
-  // Gli indirizzi di S3 per regione e da sito statico, uno per regione nella PSL: il secchio è il sito, non la regione.
-  const S3 = /^s3(?:[.-][a-z0-9-]+){0,3}\.amazonaws\.com$/;
+  const S3 = CONDIVISE.S3;
   // Così le pagine d'accesso di Cognito, <prefisso>.auth.<regione>.amazoncognito.com: il prefisso lo sceglie l'utente.
   const COGNITO = /^auth(?:-fips)?\.[a-z0-9-]+\.amazoncognito\.com$/;
   // Così i secchi di Google Cloud Storage, <secchio>.storage.googleapis.com: per la PSL sarebbero tutti storage.googleapis.com.
@@ -166,23 +166,9 @@
     return !!sito && sitoDi(b, opz) === sito;
   }
 
-  // Qui sotto nessun nome è il sito di qualcuno: sono gli indirizzi che servono i file di tutti per percorso
-  // (release-assets.githubusercontent.com dà le release di ogni utente GitHub). Solo per il giudizio, mai per i cookie.
-  const CONDIVISI = ['githubusercontent.com', 'googleusercontent.com', 'dropboxusercontent.com',
-    'github-production-release-asset-2e65be.s3.amazonaws.com', 'bbuseruploads.s3.amazonaws.com'];
-  // Questi lo sono da soli, non coi nomi sotto: storage.googleapis.com/<secchio>/… è di tutti, <secchio>.storage… è di uno.
-  // Anche dentro un sito di un'azienda sola: Google Drive e gli allegati di Discord consegnano ciò che chiunque condivide.
-  const CONDIVISI_HOST = new Set(['storage.googleapis.com', 'commondatastorage.googleapis.com',
-    'storage-download.googleapis.com', 'firebasestorage.googleapis.com', 'www.googleapis.com',
-    'drive.google.com', 'drive.usercontent.google.com', 'docs.google.com', 'sites.google.com',
-    'cdn.discordapp.com', 'media.discordapp.net']);
-  // I file dei clienti di Backblaze, per numero di gruppo (f000…) o per regione nella forma di S3.
-  const CONDIVISI_FORMA = /^(?:f\d+|s3\.[a-z0-9-]+)\.backblazeb2\.com$/;
-  function condiviso(voce) {
-    const host = hostDi(voce).replace(/\.+$/, '');
-    return !!host && (CONDIVISI_HOST.has(host) || CONDIVISI_FORMA.test(host)
-      || CONDIVISI.some((c) => host === c || host.endsWith(`.${c}`)));
-  }
+  // Gli indirizzi che servono i file di tutti (Drive, archive.org/download/<voce>/…): solo per il giudizio, mai per i
+  // cookie. L'elenco è quello di safebrowse, uno solo.
+  const condiviso = (voce) => CONDIVISE.condiviso(voce);
 
   // Una voce che non è il sito di nessuno: un suffisso pubblico (co.uk) o una piattaforma che ospita i siti di chiunque
   // (github.io), sotto cui ogni nome è di qualcun altro; per il giudizio anche un indirizzo che serve i file di tutti.

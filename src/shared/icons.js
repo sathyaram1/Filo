@@ -482,6 +482,19 @@
     `<circle cx="12" cy="12" r="2.8"/>` +
     `<path d="M4 4l16 16"/>`;
 
+  // --- Le eccezioni per sito (#1813): il riquadro tolto (cornice barrata), la pubblicità (il megafono), consentire
+  //     (lo scudo col segno di spunta).
+  const boxOff =
+    `<rect x="3.5" y="5.5" width="17" height="13" rx="2"/>` +
+    `<path d="M4 4l16 16"/>`;
+  const megaphone =
+    `<path d="M4 10v4h3l8 4.5v-13L7 10z"/>` +
+    `<path d="M18.5 9.5a3.5 3.5 0 0 1 0 5"/>` +
+    `<path d="M7 14l1.2 4.5"/>`;
+  const allow =
+    `<path d="M12 3.5l7 2.8v5.2c0 4.2-3 7.4-7 9-4-1.6-7-4.8-7-9V6.3z"/>` +
+    `<path d="M9 12l2.2 2.2L15.5 10"/>`;
+
   // --- Il sistema (#873): batteria, rete, Bluetooth. La batteria è un corpo con il polo a destra;
   //     la carica la dice una barra dentro, il fulmine quando è in carica.
   const batteryBody =
@@ -967,6 +980,9 @@
     globe:        (size) => wrap(globe, { size }),
     globeOff:     (size) => wrap(globeOff, { size }),
     eyeOff:       (size) => wrap(eyeOff, { size }),
+    boxOff:       (size) => wrap(boxOff, { size }),
+    megaphone:    (size) => wrap(megaphone, { size }),
+    allow:        (size) => wrap(allow, { size }),
     globePinned:  (size) => wrap(globePinned, { size }),
     // `livello` (0-100) disegna la carica dentro il corpo; senza, la batteria è vuota.
     battery:      (size, livello) => wrap(batteryBody + batteryLevel(livello), { size }),

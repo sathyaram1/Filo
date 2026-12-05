@@ -30,6 +30,10 @@
     return l ? l.nome.toLowerCase() : (v == null ? 'nessuno' : String(v));
   };
   const nomeCategoria = (c) => { const L = livelliPrivacy(); return L ? L.nomeCategoria(c) : String(c); };
+  const riquadroLeggibile = (x) => {
+    if (!global.SN_RIQUADRI_NASCOSTI && typeof require === 'function') require('./riquadriNascosti.js');
+    return global.SN_RIQUADRI_NASCOSTI ? global.SN_RIQUADRI_NASCOSTI.leggibile(x) : String(x);
+  };
   const millisecondi = (v) => `${intero(Math.round(Number(v)))} ms`;
   const lettereDoppie = (l) => {
     const D = global.SN_DOPPIO_TOCCO;
@@ -244,6 +248,8 @@
     },
     'security.protectIpLeak': { nome: 'protezione dell\'IP locale (WebRTC)', valore: ATTIVA, livello: 2 },
     'security.blockPopups': { nome: 'blocco dei popup non richiesti', valore: ATTIVO, livello: 2 },
+    'security.popupConsentiti': { nome: 'siti che possono aprire finestre', elenco: true, livello: 2 },
+    'security.riquadriNascosti': { nome: 'riquadri nascosti', elenco: true, leggibile: riquadroLeggibile, livello: 1 },
     'security.safeBrowse.enabled': { nome: 'avviso sui siti pericolosi', valore: ATTIVO, livello: 2 },
     'security.safeBrowse.safeBrowsingKey': { nome: 'chiave del controllo dei siti pericolosi', segreto: true },
     'security.safeBrowse.networkSignals': { nome: 'controlli di rete sui siti', valore: sino('attivi', 'spenti'), livello: 2 },
@@ -259,6 +265,7 @@
     'security.riquadriRotti.modello': { nome: 'riconoscimento con un modello dei contenuti incorporati rotti', valore: ATTIVO, livello: 1 },
     'security.fingerprint.mode': { nome: 'protezione dal fingerprinting', valori: { off: 'spenta', default: 'automatica', privacy: 'privacy massima' }, livello: 2 },
     'security.adblock.enabled': { nome: 'blocco di pubblicità e tracker', valore: ATTIVO, livello: 2 },
+    'security.adblock.eccezioni': { nome: 'siti dove la pubblicità passa', elenco: true, livello: 2 },
     'security.adSkip.enabled': { nome: 'salta le pubblicità dei video', valore: ATTIVO, livello: 1 },
     'security.youtubeAds.enabled': { nome: 'blocca le pubblicità di YouTube', valore: ATTIVO, livello: 1 },
     'security.siteBlock.enabled': { nome: 'blocco dei siti in blacklist', valore: ATTIVO, livello: 2 },
