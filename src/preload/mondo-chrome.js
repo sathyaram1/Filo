@@ -161,9 +161,9 @@ function buildChromeCorpo() {
           wasAlternateProtocolAvailable: false, wasFetchedViaSpdy: true, wasNpnNegotiated: true });
       }, 'loadTimes')
     });
-    var chiavi = Object.keys(chrome);
-    if (base) { for (var i = 0; i < chiavi.length; i++) { try { defP(base, chiavi[i], { value: chrome[chiavi[i]], writable: true, enumerable: true, configurable: true }); } catch (e) {} } }
-    else { try { defP(w, 'chrome', { value: chrome, writable: true, enumerable: true, configurable: true }); } catch (e) {} }
+    var chiavi = chiaviDi(chrome);
+    if (base) { for (var i = 0; i < chiavi.length; i++) { try { defP(base, chiavi[i], { __proto__: null, value: chrome[chiavi[i]], writable: true, enumerable: true, configurable: true }); } catch (e) {} } }
+    else { try { defP(w, 'chrome', { __proto__: null, value: chrome, writable: true, enumerable: true, configurable: true }); } catch (e) {} }
   };
 })()`;
 }
