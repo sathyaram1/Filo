@@ -37,7 +37,7 @@ async function popupCon(app, testo) {
   throw new Error(`nessun menu con «${testo}»`);
 }
 
-test('r1 la voce «Consenti solo questa volta» del tasto destro non concede mentre i pulsanti della striscia non sono ancora armati', async ({ app, shell, openTab, testServer }) => {
+test('la voce «Consenti solo questa volta» del tasto destro non concede mentre i pulsanti della striscia non sono ancora armati', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const barra = shell.locator('#permesso-bar');
   const page = await openTab(testServer.html(MICROFONO));
