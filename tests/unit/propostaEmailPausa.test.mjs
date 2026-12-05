@@ -166,6 +166,11 @@ test('un campo che la scheda non disegna non riceve la proposta, e nascosto dopo
   a.scheda.visibile = false;
   await a.metti(40, 300);
   assert.equal(a.p.mostrata, false);
+  // Il campo che compare con una dissolvenza, senza spostarsi, la riceve al controllo dopo.
+  a.scheda.visibile = true;
+  await pausa(800);
+  await giri();
+  assert.equal(a.p.mostrata, true);
 
   const { p, scheda, inviati } = await scena();
   assert.equal(p.mostrata, true);
