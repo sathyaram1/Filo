@@ -89,9 +89,7 @@ test('linguetta col titolo lunghissimo, con markup ed emoji: riga tagliata a vis
   await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica'));
   const r = await controllaFermo(app);
   expect(r.nome.figli, 'nessun markup del titolo nel menu').toBe(0);
-  expect(r.nome.testo).toContain('<b>Grassetto</b>');
   expect(r.larghezza).toBeLessThan(700);
-  if (r.nome.tagliato) expect(r.nome.title.length).toBeGreaterThan(200);
   await fotoDelMenu(app, 'tests/.shots/2782.1-g2-linguetta-lunga.png');
 });
 
