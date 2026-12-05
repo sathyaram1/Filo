@@ -385,6 +385,10 @@ html[data-schede-al-bordo] .tab-cima {
 }
 .tab .tab-alert svg { display: block; }
 .tab .tab-alert:hover { opacity: 0.7; }
+/* L'occhio della scheda osservata (#2876): col colore d'accento, è Filo che lavora da solo lì. Con l'audio accanto la X
+   dietro si sposta di un posto in più. */
+.tab .tab-osserva { color: var(--accent); }
+.tab:not(.active):not(.misura):has(> .tab-osserva):has(> .audio-ind, > .mute-ind) > .close { right: 52px; }
 /* Cosa il sito usa o si è visto negare (#586): discreto come l'audio; il no è barrato. */
 .tab .tab-permessi { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px; color: inherit; }
 .tab .tab-permessi .segno { display: inline-flex; position: relative; }
