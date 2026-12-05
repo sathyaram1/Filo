@@ -648,14 +648,6 @@ const chromeShim = {
       },
     },
   },
-  tabs: {
-    async create({ url } = {}) {
-      const r = await filoMessage({ type: '_tabs:create', url });
-      return { id: r.id };
-    },
-    async query() { return []; },
-    async remove(id) { await filoMessage({ type: '_tabs:remove', id }); },
-  },
 };
 
 globalThis.chrome = chromeShim;
