@@ -58,7 +58,7 @@
     mazzi: 'voce → quel mazzo, carta → l\'app',
     suggerimenti: 'clic → fa il suggerimento',
     rapide: 'pastiglie → accendono e spengono {pastiglie}; carta → le Preferenze',
-    cerca: 'la colonna diventa la ricerca',
+    cerca: 'la ricerca nella colonna',
     perDopo: 'la sua pagina',
     scaricamenti: 'la sua pagina',
     cronologia: 'la sua pagina',
