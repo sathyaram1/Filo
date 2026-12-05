@@ -67,7 +67,7 @@
     profilo: 'il suo menu',
   };
   const CLIC_COLLEGAMENTO = 'il sito o il programma';
-  const CLIC_SISTEMA = 'un riquadro coi dettagli e i comandi';
+  const CLIC_SISTEMA = 'un riquadro coi comandi';
   // Le voci del computer (#873) sono app della griglia (#2781): si spostano come le altre, ma si mostrano e si nascondono
   // con l'impostazione `homeSistema`, che decide anche se il main le legge. A parole valgono solo i nomi esatti.
   // L'elenco è quello di src/shared/sistema.js, che nelle pagine si carica prima di questo file.
