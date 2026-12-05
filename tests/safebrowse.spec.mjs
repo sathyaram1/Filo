@@ -358,13 +358,15 @@ test('modulo Google: il codice OTP chiesto in un campo di testo fa partire il gi
       },
     });
   });
-  await openTab('https://docs.google.com/forms/d/e/1FAIpQLmail/viewform');
+  const soloEmail = 'https://docs.google.com/forms/d/e/1FAIpQLmail/viewform';
+  const conOtp = 'https://docs.google.com/forms/d/e/1FAIpQLotp/viewform';
+  await openTab(soloEmail);
   await app.evaluate(() => globalThis.SN_SAFEBROWSE._settled());
-  expect(await livelloScheda(app, 'docs.google.com', 3000)).toBe('safe');
+  expect(await livelloScheda(app, soloEmail, 3000)).toBe('safe');
   expect(await app.evaluate(() => globalThis.__giudizi731.length)).toBe(0);
 
-  await openTab('https://docs.google.com/forms/d/e/1FAIpQLotp/viewform');
-  expect(await livelloScheda(app, 'docs.google.com')).toBe('sospetto');
+  await openTab(conOtp);
+  expect(await livelloScheda(app, conOtp)).toBe('sospetto');
   expect(await app.evaluate(() => globalThis.__giudizi731)).toContainEqual({ host: 'docs.google.com', hasPassword: true });
   const avviso = await vistaAvviso(app);
   await expect(avviso.getByRole('heading', { name: 'Pagina pubblicata da un utente' })).toBeVisible({ timeout: 8_000 });
