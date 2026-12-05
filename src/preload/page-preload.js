@@ -270,11 +270,12 @@ try {
   }
 } catch (e) { /* la protezione non deve MAI bloccare il caricamento della pagina */ }
 
-// Il mondo della pagina come in Chrome (window.chrome pieno, passkey condizionale in sospeso, passkey del telefono dal
-// QR): regole in preload/mondo-chrome.js. In ogni frame http(s), finestrelle di accesso comprese, prima degli script del sito.
+// Il mondo della pagina come in Chrome (passkey condizionale in sospeso, passkey del telefono dal QR; window.chrome
+// arriva coi corpi dei riquadri vuoti, qui sotto): regole in preload/mondo-chrome.js. In ogni frame http(s), finestrelle
+// di accesso comprese, prima degli script del sito.
 try {
   const loc = (typeof window !== 'undefined' && window.location && window.location.href) || '';
-  if (/^https?:/i.test(loc)) webFrame.executeJavaScript(require('./mondo-chrome.js').buildSource(), false).catch(() => {});
+  if (/^https?:/i.test(loc)) webFrame.executeJavaScript(firmato(require('./mondo-chrome.js').buildSource()), false).catch(() => {});
 } catch (_) { /* mai bloccare il caricamento */ }
 
 // Il testo mandato su un collegamento sempre aperto e a cui il server ha risposto è arrivato al sito (#824.4): la sonda
