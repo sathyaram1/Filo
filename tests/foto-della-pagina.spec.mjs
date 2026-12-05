@@ -76,8 +76,12 @@ test('la foto la ha solo la scheda in vista, ed è la sua: una scheda di sfondo 
 
   await rifiutate(a, 'la scheda di sfondo');
   expect(await fotoDi(app, b)).toBe('blu');
+  expect((await b('capture_feedback_topbar'))?.dataUrl, 'la barra senza disegno').toBeFalsy();
+  await disegnoSullaBarra(app, true);
   const barra = await b('capture_feedback_topbar');
   expect(barra?.ok, JSON.stringify(barra)).toBe(true);
+  await rifiutate(a, 'la scheda di sfondo, col disegno sulla barra');
+  await disegnoSullaBarra(app, false);
 
   // L'utente torna su A: adesso la foto è di A, e B resta fuori.
   await attiva(app, '127.0.0.1');
