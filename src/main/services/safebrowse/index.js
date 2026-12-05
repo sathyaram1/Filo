@@ -125,6 +125,15 @@ function cambiaFermo(nuovo) {
   giudizioFermo = nuovo;
   try { if (suFermo) suFermo(statoGiudizio()); } catch (_) {}
 }
+// Il limite può essere già finito prima che un sito dubbio chieda il giudizio (dopo un riavvio, o speso in chat): la
+// spesa e il limite li conosce il conto dei costi, con la stessa regola del cancello dei modelli.
+async function controllaFermo() {
+  const C = globalThis.SN_COSTS;
+  if (!giudizioFermo && providers.llm && limiteMese && C && typeof C.isOverLimit === 'function') {
+    try { if (await C.isOverLimit(limiteMese)) cambiaFermo({ mese: meseDeiCosti(), limite: limiteMese }); } catch (_) {}
+  }
+  return statoGiudizio();
+}
 // { fermo, motivo, finoAl, frase }: `finoAl` è il primo giorno del mese dopo, quando il limite riparte da zero; `frase`
 // la dicono l'avviso e la pagina Sicurezza.
 function statoGiudizio() {
