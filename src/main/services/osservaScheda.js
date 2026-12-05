@@ -208,7 +208,8 @@ async function turno(st, testo, arrivo) {
   const t = trova(st.id);
   if (!t) return;
   await chatPronta(st);
-  const tm = t.tm;
+  // Le schede le apre la finestra dei turni senza mittente: lì si guarda cosa ha aperto il turno.
+  const tm = require('./handlersComuni').winOf(null)?._filoTabs || t.tm;
   const primaIds = new Set(tm.tabs.map((x) => x.id));
   const inizio = Date.now();
   let r = null;
