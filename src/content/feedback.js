@@ -957,8 +957,7 @@
           url: sotto ? String(sotto.url || '') : location.href,
           title: sotto ? String(sotto.titolo || '') : document.title,
           userAgent: navigator.userAgent,
-          clientId,
-          clientIdHash,
+          // Il segno dell'installazione (clientId, clientIdHash) lo mette il main, per ogni pagina (#1822).
           images: outImages,
           files: files.slice(),
           submissionId,
