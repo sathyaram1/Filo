@@ -209,7 +209,7 @@ function buildRiquadriVuotiSource(corpi) {
     var s = campo(x, 'set');
     if (typeof s !== 'function') return;
     var se = SE.testo(0);
-    var nuovo = D({ set [nome](v) { var giro = se(this, [v]); try { R(s, this, [v]); } finally { if (giro) spazza(); } } }, nome).set;
+    var nuovo = D({ set [nome](v) { var giro = se(this, [v]); try { R(s, this, [v]); } catch (e) { throw pulisci(e); } finally { if (giro) spazza(); } } }, nome).set;
     try { def(o, nome, { __proto__: null, get: x.get, set: comeNativo(nuovo, s, 'set ' + nome), enumerable: x.enumerable, configurable: true }); } catch (e) {}
   }
   function proto(w, nome) { var c = w[nome]; return c && c.prototype; }
