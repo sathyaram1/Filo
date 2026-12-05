@@ -780,15 +780,16 @@ html[data-feedback-dim="1"] .shell {
   right: 0;
   z-index: 1001;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 12px;
+  flex-direction: column;
   background: var(--tab-active);
   color: var(--fg);
   border-bottom: 1px solid var(--border);
   font-size: 13px;
 }
 .permesso-bar[hidden] { display: none; }
+/* Una riga per domanda: due cartelle chieste insieme sono due righe, ognuna col suo nome (#1069.2). */
+.permesso-riga { display: flex; align-items: center; gap: 10px; padding: 7px 12px; }
+.permesso-riga + .permesso-riga { border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
 .permesso-icone { display: inline-flex; gap: 4px; color: var(--accent); }
 .permesso-icone > span { display: inline-flex; }
 /* La riga va a capo invece di tagliarsi: il dominio e la richiesta si leggono sempre. */
