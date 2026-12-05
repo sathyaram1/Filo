@@ -45,7 +45,7 @@ test('la regola sul genere arriva alla chat (in fondo al CONTESTO), alle chat de
 });
 
 test('il creatore di lezioni sa imparare il genere da «sono stanca», e non riscrive la riga tolta', () => {
-  const p = P.filoLesson({ profilo: '', preferenze: '', lezioni: '', interazione: 'UTENTE: sono stanca\nFILO: Riposati.', stato: '', tolte: '' });
+  const p = P.filoLesson({ profilo: '', preferenze: '', lezioni: '', interazione: 'UTENTE: sono stanca\nFILO: Riposati.', conversazioni: '', tolte: '' });
   assert.match(p, /genere con cui l'utente parla di sé/);
   assert.match(p, /L'utente parla di sé al femminile: rivolgiti a lei al femminile\./);
   assert.match(p, /fra quelle che l'utente ha tolto, non riscriverla/);
