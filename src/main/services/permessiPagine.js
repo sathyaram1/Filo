@@ -182,15 +182,11 @@ function unaVoltaHa(wc, origine, parte) {
 function segnaUnaVolta(wc, origine, parti) {
   if (!wc || !origine) return;
   try { if (wc.isDestroyed()) return; } catch (_) { return; }
+  // Vale finché la pagina resta: la toglie un documento nuovo arrivato davvero (anche il ricaricamento), non un
+  // tentativo che Filo ferma o che diventa uno scaricamento (il clic su «Partecipa» a Zoom parte come navigazione).
   if (!wc._filoUnaVoltaSeguita) {
     wc._filoUnaVoltaSeguita = true;
-    try {
-      wc.on('did-start-navigation', (e, _url, isInPlace, isMainFrame) => {
-        const principale = e && typeof e.isMainFrame === 'boolean' ? e.isMainFrame : isMainFrame;
-        const stessa = e && typeof e.isSameDocument === 'boolean' ? e.isSameDocument : isInPlace;
-        if (principale && !stessa) wc._filoUnaVolta = null;
-      });
-    } catch (_) {}
+    try { wc.on('did-navigate', () => { wc._filoUnaVolta = null; }); } catch (_) {}
   }
   if (!wc._filoUnaVolta) wc._filoUnaVolta = new Map();
   const s = wc._filoUnaVolta.get(origine) || new Set();
