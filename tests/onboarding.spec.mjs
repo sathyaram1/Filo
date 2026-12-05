@@ -430,7 +430,7 @@ test('nel benvenuto chiuso con «basta così» e senza home personale, la lezion
   await page.locator('#sendBtn').click();
   await expect.poll(() => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory().then((m) => m.PROFILO || '')), { timeout: 20_000 }).toContain('insegnante');
   await riapertaConLaX(app, page);
-  await expect(page.locator('.dash-bubble-filo', { has: page.locator('.dash-imparato') })).toContainText('basta così');
+  await expect(page.locator('.dash-bubble-filo', { has: page.locator('.dash-imparato') })).toContainText('Va bene, chiudo qui.');
 });
 
 // La × alla chiusura: il riordino parte subito dopo la lezione e la riscrive con parole sue, citandola (#592.5).
