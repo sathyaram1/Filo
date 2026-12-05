@@ -228,8 +228,10 @@
     const meta = await getFonti();
     const n = meta.nascoste.find((x) => x.id === id);
     if (!n) return false;
-    meta.nascoste = n.fonti.length
-      ? meta.nascoste.map((x) => (x === n ? { id: n.id, fonti: n.fonti, tolta: n.tolta, perSempre: true } : x))
+    // Il segno delle lezioni (un'impronta, non il testo) resta: la × di «Ho imparato» sa che non c'è più (#592.5).
+    const lezioni = [...(n.lezioni || []), ...(n.lezione && Q() ? [Q().chiaveLezione({ ts: n.nata, text: n.testo })] : [])];
+    meta.nascoste = n.fonti.length || lezioni.length
+      ? meta.nascoste.map((x) => (x === n ? { id: n.id, fonti: n.fonti, tolta: n.tolta, perSempre: true, ...(lezioni.length ? { lezioni } : {}) } : x))
       : meta.nascoste.filter((x) => x !== n);
     await setFonti(meta);
     return true;
