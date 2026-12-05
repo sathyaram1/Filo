@@ -79,7 +79,7 @@ test('r1 il prepareStackTrace della pagina si chiama quando la pagina legge lo s
   const r = await page.evaluate(() => window.esiti());
   // Riferimento: un errore nativo della pagina prepara lo stack solo alla lettura.
   expect(r.rifPrepara).toEqual([0, 1]);
-  for (const k of Object.keys(r.prepara)) expect(r.prepara[k], `${k}: preparazioni prima e dopo la lettura`).toEqual(r.rifPrepara);
+  expect(r.prepara, 'preparazioni prima e dopo la lettura').toEqual({ toString: r.rifPrepara, connect: r.rifPrepara, append: r.rifPrepara });
 });
 
 test('forma della proprietà stack uguale al nativo', async ({ openTab, testServer }) => {
