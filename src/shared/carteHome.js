@@ -54,20 +54,20 @@
   // Cosa fa il clic su ogni carta e tasto: la mappa della home dell'assistente si scrive da qui (#2363), e chi cambia un
   // clic cambia la frase accanto. Sentinella: tests/unit/mappaHome.test.mjs.
   const CLIC = {
-    editor: 'una voce apre quel documento, la carta l\'Editor',
-    mazzi: 'una voce apre quel mazzo, la carta l\'app',
-    suggerimenti: 'un clic fa il suggerimento',
-    rapide: 'le pastiglie accendono e spengono {pastiglie}, la carta apre le Preferenze',
-    cerca: 'fa della colonna la ricerca',
-    perDopo: 'apre la sua pagina',
-    scaricamenti: 'apre la sua pagina',
-    cronologia: 'apre il quaderno',
-    bacheca: 'apre la sua pagina',
-    impostazioni: 'apre il suo menu',
-    profilo: 'apre il suo menu',
+    editor: 'voce → quel documento, carta → l\'Editor',
+    mazzi: 'voce → quel mazzo, carta → l\'app',
+    suggerimenti: 'clic → fa il suggerimento',
+    rapide: 'pastiglie → accendono e spengono {pastiglie}; carta → le Preferenze',
+    cerca: 'la colonna diventa la ricerca',
+    perDopo: 'la sua pagina',
+    scaricamenti: 'la sua pagina',
+    cronologia: 'la sua pagina',
+    bacheca: 'la sua pagina',
+    impostazioni: 'il suo menu',
+    profilo: 'il suo menu',
   };
-  const CLIC_COLLEGAMENTO = 'aprono il sito o il programma';
-  const CLIC_SISTEMA = 'aprono un riquadro coi dettagli e i comandi';
+  const CLIC_COLLEGAMENTO = 'il sito o il programma';
+  const CLIC_SISTEMA = 'un riquadro coi dettagli e i comandi';
   // Le voci del computer (#873) sono app della griglia (#2781): si spostano come le altre, ma si mostrano e si nascondono
   // con l'impostazione `homeSistema`, che decide anche se il main le legge. A parole valgono solo i nomi esatti.
   // L'elenco è quello di src/shared/sistema.js, che nelle pagine si carica prima di questo file.
