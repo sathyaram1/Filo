@@ -95,7 +95,8 @@
         if (!Array.isArray(l)) continue;
         out.righe[nome] = l.filter((r) => r && typeof r.testo === 'string')
           .map((r) => ({ testo: r.testo, fonti: unisci(r.fonti), nata: typeof r.nata === 'string' ? r.nata : null,
-            ...(typeof r.corretta === 'string' ? { corretta: r.corretta } : {}) }));
+            ...(typeof r.corretta === 'string' ? { corretta: r.corretta } : {}),
+            ...(Array.isArray(r.lezioni) && r.lezioni.length ? { lezioni: unisci(r.lezioni) } : {}) }));
       }
     }
     if (Array.isArray(m.nascoste)) {
