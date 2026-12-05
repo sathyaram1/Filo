@@ -51,7 +51,7 @@ module.exports = function register(on, ctx) {
 
   on(MSG.FILE_NOME_STATO, soloFilo(async () => ({ ok: true, disponibile: await disponibile() })));
   on(MSG.FILE_NOME_PROPONI, soloFilo(async (msg, sender) => {
-    const p = percorsoDi(msg, sender);
+    const p = await percorsoDi(msg, sender);
     return p ? NomiFile.proponi(p) : senza(p);
   }));
   on(MSG.FILE_RINOMINA, soloFilo(async (msg, sender) => {
