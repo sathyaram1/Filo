@@ -386,3 +386,79 @@ test('la finestra guardata parte con la segnalazione chiesta dopo, vista prima i
   expect(colore, 'una sola immagine nel deposito').not.toBeNull();
   expect(colore.every((c, k) => Math.abs(c - VERDE[k]) < 24)).toBe(true);
 });
+
+// #2363 giro 2 — dalla chat della home l'utente parla di una schermata di Filo aperta in un'altra scheda: l'assistente
+// la guarda senza popup e senza portarla davanti, con l'impostazione spenta o accesa.
+async function ricettaDietro(app, openTab, testServer) {
+  const url = testServer.html('<title>Ricetta della pasta</title><body style="margin:0;background:#12ab34;height:100vh"></body>');
+  await openTab(url);
+  return app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const home = tm.tabs.find((t) => /^filo:\/\/newtab/.test(String(t.url)));
+    tm.activate(home.id);
+    return home.id;
+  });
+}
+for (const acceso of [false, true]) {
+  test(`una scheda di Filo dietro la home si guarda dalla chat, impostazione ${acceso ? 'accesa' : 'spenta'}`, async ({ app, openTab, testServer }) => {
+    test.setTimeout(90_000);
+    await occhioFinto(app);
+    const home = await ricettaDietro(app, openTab, testServer);
+    await chatFinta(app, [vedi('v1', { finestra: 'Ricetta della pasta' }), { eco: `${NOTO}[^»"\\\\]*` }], { acceso });
+    const page = await home(app);
+    await contaPopup(page);
+    const t0 = Date.now();
+    await chiedi(page, 'guarda la scheda della ricetta: com\'è fatta?');
+    await expect(page.locator('.dash-bubble-filo', { hasText: NOTO })).toBeVisible({ timeout: 30_000 });
+    console.log(`[2363] scheda dietro guardata in ${Date.now() - t0} ms (modelli finti)`);
+    expect(await page.evaluate(() => window.__popup)).toEqual([]);
+    const viste = await app.evaluate(() => globalThis.__vs_occhio);
+    expect(viste).toHaveLength(1);
+    expect(viste[0].colore.every((c, k) => Math.abs(c - VERDE[k]) < 24)).toBe(true);
+    // L'utente resta dov'era: la scheda guardata non gli passa davanti.
+    expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activeId)).toBe(home);
+    expect(await app.evaluate(() => globalThis.__vs_fonti)).toBe(0);
+  });
+}
+
+// #2363 giro 2 — a impostazione spenta l'esito che torna all'assistente lo rimanda alla pagina giusta: l'elenco delle
+// pagine di Filo (anche dietro), la pagina che non c'è, la pagina delicata che non parte.
+test('spenta: gli esiti all\'assistente elencano le pagine di Filo, dicono cosa resta fuori e fermano la pagina delicata', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await occhioFinto(app);
+  const url = testServer.html('<title>La mia banca</title><body style="margin:0;background:#e040a0;height:100vh"></body>');
+  await openTab(url);
+  await app.evaluate(({ BrowserWindow }, indirizzo) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    tm.activate(tm.tabs.find((t) => /^filo:\/\/newtab/.test(String(t.url))).id);
+    globalThis.SN_SCHERMO._perProve.usaSistema({ delicata: async (u) => (String(u).startsWith(indirizzo) ? 'banche' : '') });
+  }, url);
+  await chatFinta(app, [
+    vedi('v1'),
+    vedi('v2', { finestra: 'Programma che non c\'è' }),
+    vedi('v3', { finestra: 'La mia banca' }),
+    { text: 'FINE' },
+  ], { acceso: false });
+  const page = await home(app);
+  await chiedi(page, 'guarda le mie pagine');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'FINE' })).toBeVisible({ timeout: 30_000 });
+  const c = await app.evaluate(() => globalThis.__vs_chat);
+  const esito = (i, id) => {
+    const m = JSON.parse(c[i]).find((x) => x.role === 'tool' && x.tool_call_id === id);
+    expect(m, `esito di ${id}`).toBeTruthy();
+    return String(m.content);
+  };
+  const elenco = esito(1, 'v1');
+  expect(elenco).toMatch(/Filo: .*Nuova scheda \(di Filo, quella che l'utente ha davanti\)/);
+  expect(elenco).toContain('Filo: La mia banca (di Filo, scheda dietro)');
+  expect(elenco).toContain('non sono in elenco');
+  const nessuna = esito(2, 'v2');
+  expect(nessuna).toContain('Da spenta si guardano solo le pagine di Filo');
+  expect(nessuna).toContain('Filo: La mia banca');
+  expect(nessuna).toContain('richiama computer(guarda) col suo nome');
+  const delicata = esito(3, 'v3');
+  expect(delicata).toContain('è una pagina delicata');
+  expect(delicata).toContain('guarda_schermo');
+  expect(await app.evaluate(() => globalThis.__vs_occhio.length)).toBe(0);
+  await app.evaluate(() => globalThis.SN_SCHERMO._perProve.usaSistema(null));
+});
