@@ -1380,7 +1380,7 @@
   // attacca («Ciao Marcosì»). Qui hanno il loro a capo; `riporta` rimette i segni sulle posizioni di getEditableText,
   // su cui si disegna e si corregge, e `verso` porta una posizione del campo in quel testo.
   function testoDaControllare(el) {
-    if (campoDiTesto(el)) return { testo: getEditableText(el), riporta: (lista) => lista, verso: (p) => p };
+    if (campoDiTesto(el)) return { testo: getEditableText(el), riporta: (lista) => lista, verso: (p) => p, aCampo: (p) => p };
     let testo = '';
     let pos = 0;
     let serveACapo = false;
