@@ -37,6 +37,7 @@ const START_LABELS = {
   SBLOCCA_SCHEDA: 'Sblocco la scheda…',
   OSSERVA_SCHEDA: 'Cambio l\'osservazione della scheda…',
   SALVA_PER_DOPO: 'Salvo la pagina per dopo…',
+  SCARICA_FILE: 'Scarico il file…',
   CERCA_IMMAGINE: 'Cerco l\'immagine…',
   LEGGI_TRASPARENZA: 'Rileggo la pagina di trasparenza…',
   CAPACITA_DETTAGLIO: 'Verifico cosa so fare…',
