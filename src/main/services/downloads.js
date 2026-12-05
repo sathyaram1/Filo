@@ -908,8 +908,8 @@ function scaricaPerLaChat(wc, url) {
   const k = chiaveChiesta(url);
   return new Promise((ok) => {
     const prima = chiestiDallaChat.get(k);
-    if (prima) prima.risolvi({ avviato: false, errore: 'ripetuto' });
-    const timer = setTimeout(() => voce.risolvi({ avviato: false, errore: 'nessuna_risposta' }), ATTESA_CHAT_MS);
+    if (prima) prima.risolvi({ avviato: false, causa: 'ripetuto' });
+    const timer = setTimeout(() => voce.risolvi({ avviato: false, causa: 'nessuna_risposta' }), ATTESA_CHAT_MS);
     const voce = {
       risolvi: (r) => {
         clearTimeout(timer);
