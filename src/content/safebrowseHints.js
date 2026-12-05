@@ -8,16 +8,11 @@
 function pageHints(doc, opz) {
   const nonLatine = opz && typeof opz.nonLatine === 'string' && opz.nonLatine ? `|${opz.nonLatine}` : '';
   const PASSWORD = new RegExp(`pass ?word|passwort|contrase[ñn]a|mot de passe|\\bsenha\\b|parola d.ordine|passcode|\\bpin\\b${nonLatine}`, 'i');
-  // Un codice OTP o di verifica apre l'accesso come una password (#731). Le sigle corte solo come parola intera:
-  // «otp» dentro un'altra parola non conta (tests/unit/safebrowseCodiciOtp.test.mjs).
-  const S = '[\\s_.-]*';
-  const CODICE = new RegExp([`(?:^|[^a-z0-9])(?:otp|2fa|mfa|totp)(?:code|pin)?(?:[^a-z0-9]|$)`, `one${S}time${S}(?:code|pin|passcode)`,
-    `two${S}(?:factor|step)`, `(?:verification|authentication|authenticator|confirmation|sms|login)${S}code`,
-    `codice${S}(?:di${S}|della${S}|dell.)?(?:verifica|conferma|accesso|sms|otp|monouso|temporaneo|autenticazione|app)`,
-    `codice${S}(?:ricevuto|inviato)`, `c[óo]digo${S}(?:de${S})?(?:verificaci[óo]n|confirmaci[óo]n|verifica[çc][ãa]o|confirma[çc][ãa]o|acceso|acesso|autenticaci[óo]n|autentica[çc][ãa]o|sms|un${S}solo${S}uso|uso${S}[úu]nico)`,
-    `code${S}(?:de${S})?(?:v[ée]rification|confirmation|validation|connexion|sms)`, `code${S}(?:à|a)${S}usage${S}unique`,
-    `(?:best[äa]tigungs|verifizierungs|anmelde|einmal)${S}code`, `einmal${S}(?:passwort|kennwort)`,
-    `(?:^|[^a-z])(?:m|sms|push|chip)tan(?:[^a-z]|$)`].join('|'), 'i');
+  // Un codice OTP o di verifica apre l'accesso come una password (#731): l'elenco è quello dei campi segreti, portato qui
+  // come testo (opz.codici) perché questa funzione gira anche da sola nei riquadri.
+  const CODICE = opz && typeof opz.codici === 'string' && opz.codici ? new RegExp(opz.codici, 'i') : null;
+  // Una chiave API chiesta in un campo nascosto non è la password di un account (#729.1): chi chiama decide dove conta.
+  const CHIAVE_API = /api[\s_-]*(?:key|token|secret|schl(?:ü|ue)ssel)|(?:access|auth|bearer|secret)[\s_-]*token|chiave[\s_-]*(?:api|segreta)|clave[\s_-]*(?:de[\s_-]*)?api|cl[ée][\s_-]*(?:d.|de[\s_-]*)?api|token[\s_-]*(?:api|di[\s_-]*accesso|de[\s_-]*acceso)|(?:^|[^a-z0-9])(?:sk|hf)[-_]/i;
   // La stessa riga di pavimento.js, ricopiata perché qui non arriva niente da fuori (tests/unit/cvvAltreLingue.test.mjs).
   const CVV_ALTRE_LINGUE = 'cryptogramme|code[\\s_-]*(?:de[\\s_-]*)?s[ée]curit[ée]|c[óo]digo[\\s_-]*(?:de[\\s_-]*)?(?:seguridad|seguran[çc]a)|(?:karten)?pr(?:ü|ue|u)f(?:nummer|ziffer)|sicherheits[\\s_-]*code|beveiligings[\\s_-]*code|kod[\\s_-]*bezpiecze[ńn]stwa';
   const CARTA = new RegExp(['carta di (credito|debito)', 'numero (della |di )?carta', 'credit ?card', 'debit ?card',
