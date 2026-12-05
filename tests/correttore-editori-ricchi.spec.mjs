@@ -82,10 +82,6 @@ for (const c of CASI.filter((x) => x.file === 'slate' || x.file === 'ckeditor'))
       }
     }, host);
     await expect.poll(modello).toBe('ok perchè ');
-    for (let i = 0; i < 4; i++) {
-      console.log('DIAG', i, await page.evaluate(() => JSON.stringify({ dom: getSelection().toString(), sl: window.slEditor && window.slEditor.selection })));
-      await page.waitForTimeout(60);
-    }
     await page.keyboard.type('va');
     await expect.poll(modello).toBe('ok perchè va');
   });
