@@ -1469,7 +1469,7 @@
     cima.className = 'tab-cima';
     cima.setAttribute('aria-hidden', 'true');
     el.append(ico, title, close, cima);
-    el._parti = { ico, title, close, paese: null, audio: null, permessi: null };
+    el._parti = { ico, title, close, paese: null, audio: null, osserva: null, permessi: null };
     return el;
   }
 
