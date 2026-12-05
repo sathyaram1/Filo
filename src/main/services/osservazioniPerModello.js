@@ -866,9 +866,21 @@ function documentReadsForPrompt(actions) {
     // dati, due marcature, e la pulizia che impedisce al documento di
     // scriversele da sé. Il nome del file lo sceglie l'utente ma glielo può
     // aver dato chi gliel'ha mandato: passa dalla rete del canale di sistema.
+    // #1596.1 — più documenti nello stesso turno si accorciano insieme alle pagine per stare nella finestra del modello.
+    const lettura = conTenuti(out, out.text);
+    const rileggi = `file(leggi) e il percorso "${E.perCanaleSistema(out.path || out.documentRead || '')}"`;
+    if (lettura.fuori) {
+      blocks.push(`[Documento "${etichetta}" letto ma lasciato fuori: con le altre letture di questo turno non stava nella memoria `
+        + 'del modello. Il testo non lo hai davanti: non inventarlo e rispondi con quello che hai. Non rileggerlo in questo turno; '
+        + `sotto la tua risposta Filo dice all'utente cosa ha lasciato fuori, e se lui lo chiede lo rileggi da solo con ${rileggi}.]`);
+      continue;
+    }
     blocks.push(
       `[Documento "${etichetta}"${meta.length ? ` (${meta.join(', ')})` : ''}]\n`
-      + E.imbusta({ tipo: 'DOCUMENTO_ESTERNO', testo: out.text, conIntestazione: true })
+      + E.imbusta({ tipo: 'DOCUMENTO_ESTERNO', testo: lettura.testo, conIntestazione: true })
+      + (lettura.parziale ? `\n[Letto fino al carattere ${lettura.testo.length}: il resto non stava nella memoria del modello insieme `
+        + 'alle altre letture di questo turno. Rispondi con quello che hai e, se il dato manca, dillo; non rileggerlo in questo '
+        + `turno: se l'utente lo chiede, lo rileggi da solo con ${rileggi}.]` : '')
       + (out.truncated ? `\n…(documento troncato${cap ? `: qui sopra ci sono i primi ${cap} caratteri` : ''})` : ''),
     );
   }
