@@ -391,6 +391,8 @@
     DOWNLOAD_CHIUSURA: 'download_chiusura',
     // #950 — rimette il nome con cui lo scaricamento era arrivato. { id } → { ok, nome } | { ok:false, frase }
     DOWNLOAD_RIMETTI_NOME: 'download_rimetti_nome',
+    // #1266 — «Riprova» del nome che il disco ha rifiutato. { id } → { ok } (l'esito lo racconta l'avviso che segue)
+    DOWNLOAD_RIPROVA_NOME: 'download_riprova_nome',
     // #950 — nome sensato a un file dell'utente. Toccano il disco e rispondono con percorsi assoluti: solo dalle
     // superfici di Filo (soloFilo), mai da un sito. Il percorso arriva intero, o come { downloadId }.
     // {} → { disponibile } (c'è un modello: la voce del menu compare solo allora)
