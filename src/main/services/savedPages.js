@@ -69,11 +69,11 @@
     const idx = pages.findIndex((p) => p.url === page.url);
     if (idx >= 0) {
       const existing = pages[idx];
-      existing.title = page.title || existing.title || page.url;
+      existing.title = (!daUnSito && page.title) || existing.title || page.title || page.url;
       const vecchia = existing.favicon;
       if (icona) { existing.favicon = icona; delete existing.faviconDaChiedere; delete existing.iconaMancante; }
       if (dalProxy) existing.proxy = dalProxy;
-      if (thumbnail) existing.thumbnail = thumbnail;
+      if (thumbnail && !daUnSito) existing.thumbnail = thumbnail;
       existing.savedAt = new Date().toISOString();
       pages.splice(idx, 1);
       pages.unshift(existing);
