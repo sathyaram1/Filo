@@ -270,8 +270,10 @@ async function azioneScaricaFile(action, { sender }) {
   return { executed: !!r.avviato, kept: true, output: { ...r, url } };
 }
 
-// Il clic arriva come un gesto dell'utente, in un mondo separato da quello della pagina: la pagina non vede né cambia
-// chi lo cerca. → { premuto, testo } | { premuto: false, simili: [le scritte dei pulsanti che somigliano a un'esportazione] }
+// Il clic lo chiede l'utente in chat: vale come un gesto sull'interfaccia di Filo, per lo scaricamento che ne parte, e alla
+// pagina non regala l'attivazione (tests/unit/gestoNonRegalato.test.mjs). Lo script gira in un mondo separato: la pagina
+// non vede né cambia chi cerca il pulsante.
+// → { premuto, testo } | { premuto: false, simili: [le scritte dei pulsanti che somigliano a un'esportazione] }
 // Senza `cercato` non preme niente: elenca soltanto.
 const MONDO_PULSANTI = 1829;
 const PULSANTE_DI_FILE = /export|esport|download|scaric|\.?(csv|txt|tsv|json|xlsx?|pdf|dek|dec|mtga?)\b|salva (come|file|in)|save as|^(save|salva)$/i;
