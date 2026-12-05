@@ -3,6 +3,7 @@
 // Il modello è finto e rifiuta come OpenRouter oltre una soglia di caratteri; il server di prova sta su 127.0.0.1.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { modelloConFinestra } from './helpers/modelloConFinestra.mjs';
 
 const NEWTAB = 'filo://newtab/';
 const URL_RE = 'http://127\\.0\\.0\\.1:\\d+/\\d+';
