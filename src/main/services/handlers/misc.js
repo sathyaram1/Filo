@@ -740,8 +740,8 @@ module.exports = function register(on, ctx) {
         };
       }
       const payload = msg.payload || {};
-      // Un sito non legge il segno dell'installazione (impostazioniPerOrigine.js): il suo feedback lo prende qui.
-      if (require('./origine').daUnSito(origin, sender)) Object.assign(payload, await segnoDellInstallazione());
+      // Un sito non sceglie il segno (impostazioniPerOrigine.js); una pagina di Filo che non lo porta lo prende qui.
+      if (require('./origine').daUnSito(origin, sender) || !payload.clientId) Object.assign(payload, await segnoDellInstallazione());
       let allApertura = '';
       try { allApertura = (sender?.strato || sender?.wc)?.getURL?.() || ''; } catch (_) {}
       // Il mittente lo decide il main, non il payload: il content script non sa di essere dell'owner (#595).
