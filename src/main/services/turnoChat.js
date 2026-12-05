@@ -1510,7 +1510,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // La proposta è un'uscita come le altre: passa dalla porta con quello che la chat ha letto (#810).
     // Se la risposta citata porta un segreto letto da fuori, la proposta parte senza citarla.
     // La segnalazione la propone Filo, non l'ha chiesta l'utente: è fuori dal perimetro del compito (#530).
-    const conContesto = { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, dentroPerimetro: false, chiesta: false, nelFilo: 'segnalazione' };
+    // Nel filo resta con la sua chat (#1561.2): porta le parole dell'utente, e togliendo la chat se ne va.
+    const conContesto = { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, dentroPerimetro: false, chiesta: false, nelFilo: 'segnalazione', chatNelFilo: chatId || '' };
     let res = await executeFiloAction(proposal, conContesto);
     if (res.output && res.output.blocked === 'segreto') {
       proposal = maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory, citaRisposta: false });
@@ -1530,7 +1531,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // #947 — il documento che la risposta nomina ha il suo bottone anche se il modello non l'ha mostrato con APRI_FILE:
   // «eccolo» senza niente da cliccare è una promessa che dipende dal modello.
   for (const a of fileNominatiDallaRisposta(textReply, renderedActions)) {
-    const res = await executeFiloAction(a, { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta });
+    const res = await executeFiloAction(a, { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, chatNelFilo: chatId || '' });
     if (res && res.kept && res.executed && !res.needsConfirm) {
       renderedActions.push({ ...a, _executed: true, ...(res.output ? { _output: res.output } : {}) });
       conto.recupero('file_aggiunto');

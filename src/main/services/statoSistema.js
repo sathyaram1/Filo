@@ -901,13 +901,16 @@ function radioLetta(voce, acceso) {
 }
 
 // Il lettore dorme quando nessuno guarda: la rete che cade, e su Linux la batteria che scende, si vedono senza
-// processi; a batteria una lettura ogni tanto, che poi si spegne. Così i cambi che contano arrivano anche a home chiusa.
+// processi; ogni dieci minuti, alla corrente come a batteria e su ogni sistema, una lettura intera che poi si spegne
+// (il Bluetooth non dà segnali senza leggerlo, D-176). Così i cambi che contano arrivano anche a home chiusa.
 const GUARDIA_MS = 30 * 1000;
-const GUARDIA_BATTERIA_MS = 10 * 60 * 1000;
+const GUARDIA_PERIODICA_MS = 10 * 60 * 1000;
 let guardia = null;
 let ultimaGuardia = 0;
-function aBatteria() {
-  try { return !!electron().powerMonitor.isOnBatteryPower(); } catch (_) { return false; }
+let guardiaInProva = false;
+// La lettura intera tocca quando l'ultima, di guardia o della home, ha almeno dieci minuti.
+function guardiaPeriodica(ora, ultimaLettura) {
+  return ora - (Number(ultimaLettura) || 0) >= GUARDIA_PERIODICA_MS;
 }
 function sottoSoglia(prima, dopo) {
   const soglie = (globalThis.SN_FILO_ACCADUTI && globalThis.SN_FILO_ACCADUTI.SOGLIE_BATTERIA) || [];
@@ -929,17 +932,16 @@ function reteDaRileggere(g, online, rete) {
 }
 const guardiaRete = { visto: null, riletture: 0 };
 function guarda() {
-  if (lettoreProve || giro || letturaInCorso || !ultimoPerFilo) return;
-  const online = onlineDaElectron();
+  if ((lettoreProve && !guardiaInProva) || giro || letturaInCorso || !ultimoPerFilo) return;
+  const online = lettoreProve ? null : onlineDaElectron();
   const rete = ultimoPerFilo.rete && typeof ultimoPerFilo.rete.online === 'boolean' ? ultimoPerFilo.rete.online : null;
   let leggi = reteDaRileggere(guardiaRete, online, rete);
   const b = ultimoPerFilo.batteria;
-  if (!leggi && b && Number.isFinite(b.livello) && process.platform === 'linux') {
+  if (!leggi && !lettoreProve && b && Number.isFinite(b.livello) && process.platform === 'linux') {
     const ora = batteriaLinux();
     if (ora && Number.isFinite(ora.livello) && (ora.collegata !== b.collegata || sottoSoglia(b.livello, ora.livello))) leggi = true;
-  } else if (!leggi && b && process.platform !== 'linux' && aBatteria() && Date.now() - ultimaGuardia > GUARDIA_BATTERIA_MS) {
-    leggi = true;
   }
+  if (!leggi && guardiaPeriodica(Date.now(), Math.max(ultimaGuardia, (stato && stato.letto) || 0))) leggi = true;
   if (leggi) letturaDiGuardia().catch(() => {});
 }
 function sorveglia() {
@@ -1185,6 +1187,11 @@ const _perProve = {
   // La lettura rada con l'utente fermo, ogni `ms`; e la batteria che Linux legge da file (null: nessun file).
   rada(ms) { letturaRadaMs = Number(ms) > 0 ? Number(ms) : LETTURA_RADA_MS; ultimaRada = 0; },
   batteriaDaFile(fn) { batteriaDaFile = typeof fn === 'function' ? fn : () => null; },
+  // La sorveglianza a home chiusa anche col lettore finto: il suo giro di 30 secondi, e quando tocca la lettura intera.
+  sorveglianza(acceso = true) { guardiaInProva = !!acceso; ultimaGuardia = 0; },
+  guarda: () => guarda(),
+  GUARDIA_MS,
+  GUARDIA_PERIODICA_MS,
   GIRO_MS,
 };
 
@@ -1207,6 +1214,8 @@ globalThis.SN_SISTEMA_MAIN = api;
 
 module.exports = {
   ...api,
+  guardiaPeriodica,
+  GUARDIA_PERIODICA_MS,
   GIRO_MS,
   VEGLIA_MS,
   VECCHIO_MS,

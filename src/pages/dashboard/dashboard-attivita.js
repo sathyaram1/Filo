@@ -1196,10 +1196,12 @@
     if (R && R.esito) R.esito(btn, testo, { errore: true });
     else btn.title = testo;
   }
-  async function apriFileDaChat(btn, a) {
+  // I tasti dentro una risposta dicono la sua chat: quello che fanno nel filo se ne va con lei (#1561.7).
+  const chatDelTasto = (chat) => String(chat || chatAttuale() || '');
+  async function apriFileDaChat(btn, a, chat) {
     const percorso = String(a.percorso || a.path || '');
     let r = null;
-    try { r = await send({ type: MSG.FILE_APRI, percorso }); } catch (_) { r = null; }
+    try { r = await send({ type: MSG.FILE_APRI, percorso, chat: chatDelTasto(chat) }); } catch (_) { r = null; }
     if (!r || !r.ok) esitoSulFile(btn, (r && r.frase) || 'Il file non si è aperto');
   }
   async function mostraNellaCartella(btn, a) {
@@ -1217,7 +1219,7 @@
     const ev = global.SN_GESTI && global.SN_GESTI.fine(e, origine);
     if (ev && send) Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, ...ev })).catch(() => {});
   }
-  function bottoneFile(a) {
+  function bottoneFile(a, chat = '') {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'dash-action-btn dash-file-btn';
@@ -1250,7 +1252,7 @@
       btn.dataset.percorso = p;
     };
     disegna();
-    btn.addEventListener('click', () => apriFileDaChat(btn, a));
+    btn.addEventListener('click', () => apriFileDaChat(btn, a, chat));
     btn.addEventListener('dragstart', (e) => {
       const p = String(a.percorso || a.path || '');
       if (!e.dataTransfer || !p) return;
@@ -1464,7 +1466,7 @@
       btn.disabled = true;
       const prima = firmaDelBottone(a);
       let r = null;
-      try { r = await send({ type: MSG.FILE_RIMETTI_NOMI, coppie: fatti.map((x) => ({ attuale: x.a, prima: x.prima })) }); } catch (_) { r = null; }
+      try { r = await send({ type: MSG.FILE_RIMETTI_NOMI, coppie: fatti.map((x) => ({ attuale: x.a, prima: x.prima })), chat: chatDelTasto(chat) }); } catch (_) { r = null; }
       const esiti = r && Array.isArray(r.esiti) ? r.esiti : [];
       const ok = esiti.filter((e) => e && e.ok).length;
       if (ok && ok === fatti.length) {
@@ -1825,7 +1827,7 @@
     if (lezioneAccoglienza(a)) return rigaLezioneAccoglienza(a, chat);
     if (sceltaAutonomia(a)) return sceltaAutonomiaEl(a);
     if (sceltaContatori(a)) return sceltaContatoriEl(a);
-    if (type === 'APRI_FILE' && percorsoLocale(a.percorso || a.path)) return bottoneFile(a);
+    if (type === 'APRI_FILE' && percorsoLocale(a.percorso || a.path)) return bottoneFile(a, chat);
     if (type === 'APRI_FILE') {
       const btn = document.createElement('a');
       btn.className = 'dash-action-btn';
@@ -1935,7 +1937,7 @@
         if (btn.disabled) return;
         btn.disabled = true;
         btn.textContent = '📅 Aggiungo…';
-        const r = await send({ type: MSG.CALENDAR_ADD, evento: ev });
+        const r = await send({ type: MSG.CALENDAR_ADD, evento: ev, chat: chatDelTasto(chat) });
         if (r && r.ok) segnaCompiuta(a, activity, { evento: ev, ...(r.aperto ? {} : { nonAperto: true }) }, chat);
         if (r && r.ok && r.aperto) {
           btn.textContent = '✓ Aperto nel calendario';

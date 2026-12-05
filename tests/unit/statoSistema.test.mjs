@@ -848,6 +848,51 @@ const pc = (bt) => ({ batteria: { livello: 50, inCarica: false, collegata: false
   });
 });
 
+// #1561.1 (D-176) — a home chiusa il Bluetooth si legge solo leggendo: ogni dieci minuti, alla corrente come a batteria.
+test('a home chiusa la lettura intera passa ogni dieci minuti, alla corrente e a batteria, su ogni sistema', () => {
+  assert.equal(L.GUARDIA_PERIODICA_MS, 10 * 60 * 1000);
+  assert.equal(L.guardiaPeriodica(10 * 60 * 1000, 0), true);
+  assert.equal(L.guardiaPeriodica(20 * 60 * 1000 - 1, 10 * 60 * 1000), false);
+  assert.doesNotMatch(SORGENTE, /isOnBatteryPower/, 'la lettura di guardia non guarda più l\'alimentazione');
+  for (const piattaforma of ['win32', 'darwin', 'linux']) {
+    for (const batteria of [false, true]) {
+      const esito = simula(`
+Object.defineProperty(process, 'platform', { value: ${JSON.stringify(piattaforma)} });
+pm.isOnBatteryPower = () => ${batteria};
+const sistemi = [];
+const caricaVero = Module._load;
+Module._load = function (r, ...a) {
+  if (/[\\\\/]accaduti$/.test(r)) return { sistema: (p, n) => sistemi.push({ ora: Date.now(), dispositivi: n.bluetooth && n.bluetooth.dispositivi }) };
+  return caricaVero.call(this, r, ...a);
+};
+const S = require(MODULO);
+let dispositivi = [];
+let letture = 0;
+const avanza = async (ms) => { for (let fatto = 0; fatto < ms; fatto += 30000) { await svuota(); mock.timers.tick(30000); } await svuota(); };
+(async () => {
+  await S._perProve.usaLettore(async () => { letture += 1; return { batteria: { livello: 80, collegata: ${!batteria}, inCarica: false }, rete: { online: true }, bluetooth: { acceso: true, dispositivi: dispositivi.slice() } }; });
+  S._perProve.batteriaDaFile(() => null);
+  S._perProve.sorveglianza(true);
+  S.sorveglia();
+  const inizio = Date.now();
+  await avanza(3 * 60 * 1000);
+  dispositivi = ['Cuffie'];
+  const primaDelControllo = letture;
+  await avanza(8 * 60 * 1000);
+  console.log(JSON.stringify({ primaDelControllo, letture, sistemi: sistemi.map((s) => ({ dopo: s.ora - inizio, dispositivi: s.dispositivi })) }));
+  process.exit(0);
+})();`);
+      const caso = `${piattaforma}, ${batteria ? 'a batteria' : 'alla corrente'}`;
+      assert.equal(esito.primaDelControllo, 1, `${caso}: prima dei dieci minuti nessuna lettura in più`);
+      assert.equal(esito.letture, 2, `${caso}: una lettura intera ai dieci minuti`);
+      assert.equal(esito.sistemi.length, 1, `${caso}: il collegamento entra nel filo una volta`);
+      assert.deepEqual(esito.sistemi[0].dispositivi, ['Cuffie']);
+      // Entra con l'ora del controllo, non con quella di un ritorno della home che non c'è stato.
+      assert.ok(esito.sistemi[0].dopo >= 10 * 60 * 1000 && esito.sistemi[0].dopo <= 10 * 60 * 1000 + 30000, `${caso}: entrato a ${esito.sistemi[0].dopo} ms`);
+    }
+  }
+});
+
 test('con un adattatore virtuale Chromium dice online a rete giù: la sorveglianza rilegge poche volte, non ogni 30 secondi', () => {
   const g = { visto: null, riletture: 0 };
   const giri = Array.from({ length: 120 }, () => L.reteDaRileggere(g, true, false));

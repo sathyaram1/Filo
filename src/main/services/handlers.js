@@ -717,16 +717,21 @@ function on(type, fn) {
 function conSegnoDelGesto(type, fn) {
   const A = globalThis.SN_FILO_ACCADUTI;
   if (!A || !A.GESTI || !Object.prototype.hasOwnProperty.call(A.GESTI, type)) return fn;
-  return async (msg, ...resto) => {
-    const res = await fn(msg, ...resto);
-    segnoDelGesto(type, msg, res);
+  return async (msg, sender, origin, ...resto) => {
+    const res = await fn(msg, sender, origin, ...resto);
+    segnoDelGesto(type, msg, res, origin);
     return res;
   };
 }
-function segnoDelGesto(type, msg, res) {
+// Un tasto dentro una risposta (il calendario) dice la sua chat, solo da una pagina di Filo: se ne va con lei (#1561.7).
+function segnoDelGesto(type, msg, res, origin) {
   try {
     const g = globalThis.SN_FILO_ACCADUTI.gestoComeAzione(type, msg, res);
-    if (g) azioneNelFilo(g.action, g.res, { via: 'interfaccia', chatId: '', incognito: require('../shim/storage').inIncognito() });
+    if (!g) return;
+    const daRisposta = String(origin || '').startsWith('filo://') && !!msg && typeof msg.chat === 'string';
+    azioneNelFilo(g.action, g.res, {
+      via: 'interfaccia', chatId: daRisposta ? msg.chat : '', conversazione: daRisposta, incognito: require('../shim/storage').inIncognito(),
+    });
   } catch (_) {}
 }
 

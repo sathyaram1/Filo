@@ -80,7 +80,10 @@ function pulisci(stato) {
       if (NOME_VAR.test(k) && typeof v === 'string') vars[k] = v;
     }
   }
-  return { carte, altre, aperta, tema: { vars }, colonna };
+  const viste = (Array.isArray(stato && stato.viste) ? stato.viste : carte)
+    .filter((c) => c && typeof c === 'object' && c.id && !c.chiusa)
+    .map((c) => ({ id: testo(c.id), testo: testo(c.testo), indirizzo: sito(c.indirizzo) }));
+  return { carte, altre, aperta, tema: { vars }, colonna, viste };
 }
 
 // #1288 — fra la pila e la riga per scrivere che la spinge resta un respiro (uno solo, in SN_AVVISI: la home ci fa
@@ -142,7 +145,7 @@ class AvvisiSopraPagina {
 
   aggiorna(stato) {
     this.stato = pulisci(stato);
-    this._nelFilo(this.stato.carte);
+    this._nelFilo(this.stato.viste);
     this._allaHome();
     if (!this.stato.carte.length) {
       if (this.vista) { this._invia(); this.posa(); }
@@ -191,8 +194,8 @@ class AvvisiSopraPagina {
     return true;
   }
 
-  // Ogni carta che la cornice mette a schermo, o il cui testo cambia, è un avviso visto: entra nel filo da qui, chiunque
-  // l'abbia mandato (#1561). Una rinnovata con lo stesso testo no.
+  // Ogni carta della pila, nell'angolo, nella colonna della home o fuori come notifica del sistema, o il cui testo
+  // cambia, è un avviso: entra nel filo da qui, chiunque l'abbia mandato (#1561). Una rinnovata con lo stesso testo no.
   _nelFilo(carte) {
     const prima = this.viste || new Map();
     const ora = new Map();

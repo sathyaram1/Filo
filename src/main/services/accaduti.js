@@ -21,16 +21,44 @@ function provenienza() {
   } catch (_) { return null; }
 }
 
+// La conversazione dentro cui gira la richiesta: la chat più vicina e se una chat o un Aiuto l'ha chiesta, anche
+// attraverso i contesti annidati (un dettaglio scritto dentro un'azione della chat). `conversazione`: una porta
+// dell'Aiuto che non cambia la provenienza (la ricerca web) ma dice da dove viene.
+const DA_CONVERSAZIONE = new Set(['chat', 'assistente']);
+function conversazioneInCorso() {
+  let ctx = null;
+  try { ctx = require('./registroCambi').corrente(); } catch (_) {}
+  let chat = '';
+  let dentro = false;
+  for (let c = ctx; c; c = c.padre) {
+    if (!chat && stringa(c.chat)) chat = c.chat;
+    if (DA_CONVERSAZIONE.has(c.via) || c.conversazione === true) dentro = true;
+  }
+  return { chat, dentro };
+}
+
+// Azioni e ricerche nate in una chat o nell'Aiuto se ne vanno con la conversazione (#1561.2): senza la sua chat una voce
+// così resterebbe dopo che l'utente l'ha tolta, e non entra. La chat la prendono dal contesto quando chi scrive non la dà.
+const CON_LA_CHAT = new Set(['azione', 'ricerca']);
+
 // `incognito` lo dice chi lo sa (la scheda, la sessione del download); senza, vale il contesto della richiesta.
-// `daSola`: chi l'ha fatto quando nessuno l'ha chiesto (il riordino delle schede che parte da sé).
-function annota(tipo, campi, { incognito, via, autore, daSola, id, ts } = {}) {
+// `daSola`: chi l'ha fatto quando nessuno l'ha chiesto (il riordino delle schede che parte da sé). `conversazione`: un
+// tasto dentro una risposta, che viene da una chat anche quando la provenienza è l'interfaccia.
+function annota(tipo, campi, { incognito, via, autore, daSola, id, ts, conversazione = false } = {}) {
   const incog = incognito == null ? Disco.inIncognito() : !!incognito;
   const v = via === undefined ? provenienza() : via;
   const chi = autore || (v ? E().autoreDi(v) : (daSola || 'utente'));
   const voce = { tipo, campi: { ...campi, ...(v ? { via: v } : {}) }, opz: { autore: chi, id, ts: ts || new Date().toISOString() } };
+  let senzaChat = false;
+  if (CON_LA_CHAT.has(tipo) && !stringa(voce.campi.chat)) {
+    const conv = conversazioneInCorso();
+    if (conv.chat) voce.campi.chat = conv.chat;
+    else senzaChat = conv.dentro || conversazione || DA_CONVERSAZIONE.has(v);
+  }
   // Uno fuori formato non porta giù gli altri della stessa scrittura, e chi l'ha mandato lo sa.
-  const p = E().valido(E().crea(tipo, voce.campi, { ...voce.opz, dispositivo: 'prova' }))
-    ? inFila(incog, voce) : Promise.reject(new Error(`evento del filo fuori formato: ${tipo}`));
+  const p = senzaChat ? Promise.reject(new Error(`${tipo} di una conversazione senza la sua chat`))
+    : E().valido(E().crea(tipo, voce.campi, { ...voce.opz, dispositivo: 'prova' }))
+      ? inFila(incog, voce) : Promise.reject(new Error(`evento del filo fuori formato: ${tipo}`));
   p.catch((e) => console.warn(`[Filo] ${tipo} non entrato nel filo:`, e?.message || e));
   return p;
 }
@@ -76,7 +104,8 @@ function indirizzoDelFile(parametri) {
 
 // Un'azione di Filo con quello che le è stato chiesto e com'è andata. I segreti che Filo custodisce non arrivano sul
 // disco nemmeno qui: escono oscurati come verso i modelli. `url`: il sito del file scaricato, chiesto prima di farla.
-function azione(action, res, { via, chatId, fatto = '', segreti = [], incognito, url } = {}) {
+// `conversazione`: il tasto dentro una risposta, che porta la chat della risposta.
+function azione(action, res, { via, chatId, fatto = '', segreti = [], incognito, url, conversazione = false } = {}) {
   if (!action || !stringa(action.type)) return Promise.resolve(null);
   const parametri = A().parametriAzione(action);
   const sito = stringa(url) ? url : indirizzoDelFile(parametri);
@@ -89,7 +118,7 @@ function azione(action, res, { via, chatId, fatto = '', segreti = [], incognito,
   };
   const G = globalThis.SN_GUARDIANO_STATICO;
   if (G && typeof G.oscuraSegreti === 'function' && segreti.length) campi = G.oscuraSegreti(campi, segreti);
-  return annota(T().AZIONE, campi, { via, incognito });
+  return annota(T().AZIONE, campi, { via, incognito, conversazione });
 }
 
 // Volume, Wi-Fi e Bluetooth nascono nella porta che la chat e i tasti della home condividono (#874): lo stesso evento
@@ -108,12 +137,8 @@ function comandoSistema(richiesta, r) {
 function azioneFatta(nome, parametri, esito, { incognito } = {}) {
   let ctx = null;
   try { ctx = require('./registroCambi').corrente(); } catch (_) {}
-  let chat;
-  for (let c = ctx; c; c = c.padre) {
-    if (!chat && stringa(c.chat)) chat = c.chat;
-    if (c.segnoAzione) { c.segnoAzione.scritta = true; break; }
-  }
-  return annota(T().AZIONE, { nome, parametri: parametri || {}, esito, ...(chat ? { chat } : {}) }, { incognito });
+  for (let c = ctx; c; c = c.padre) if (c.segnoAzione) { c.segnoAzione.scritta = true; break; }
+  return annota(T().AZIONE, { nome, parametri: parametri || {}, esito }, { incognito });
 }
 
 // L'azione scritta dal punto che fa la cosa (apre il file, gli dà un nome, instrada la scheda), chiunque ci arrivi: un
@@ -121,14 +146,15 @@ function azioneFatta(nome, parametri, esito, { incognito } = {}) {
 // `daSola`: l'autore quando nessuno l'ha chiesta (il nome dato da sé a uno scaricamento), qualunque sia il contesto.
 // `chat`: la conversazione da cui è nata (se ne va con lei). `url`: il sito del file, se chi chiama l'ha chiesto prima.
 // `via`: con `daSola`, la strada che il registro mostra (`segnalazione`: l'invio automatico F4, #2371).
-function azioneDalPunto(nome, parametri, esito, { incognito, daSola, via, chat, url } = {}) {
+// `conversazione`: un tasto dentro una risposta della chat o dell'Aiuto, che senza `chat` non entra.
+function azioneDalPunto(nome, parametri, esito, { incognito, daSola, via, chat, url, conversazione = false } = {}) {
   let ctx = null;
   try { ctx = require('./registroCambi').corrente(); } catch (_) {}
   for (let c = ctx; c; c = c.padre) if (c.segnoAzione) return Promise.resolve(null);
   const chi = daSola ? { via: stringa(via) ? via : null, autore: daSola } : {};
   const sito = stringa(url) ? url : indirizzoDelFile(parametri);
   return annota(T().AZIONE, { nome, parametri: parametri || {}, esito, ...(stringa(chat) ? { chat } : {}), ...(sito ? { url: sito } : {}) },
-    { incognito, ...chi });
+    { incognito, conversazione, ...chi });
 }
 // L'esito di un'apertura come lo dà chi apre: `{ ok }`, o il perché no, o la domanda prima di eseguire un programma.
 function fileAperto(parametri, r, opz) {
@@ -158,15 +184,14 @@ function schedaDavanti(tab, { incognito } = {}) {
   return annota(T().SCHEDA_DAVANTI, { scheda: tab.id, interna: interna(tab.url) }, { incognito });
 }
 
-// Una ricerca che Filo fa sul web, per la chat o per l'Aiuto: le parole vengono dalla chat, e se ne vanno con lei.
+// Una ricerca che Filo fa sul web, per la chat o per l'Aiuto: le parole vengono dalla chat, e se ne vanno con lei
+// (la chat la mette annota dal contesto).
 // Quelle sui siti le scrive la visita (ilFilo.js).
 function ricerca({ testo, motore, risultati }) {
   const q = String(testo || '').trim();
   if (!q) return Promise.resolve(null);
-  let chat;
-  try { const c = require('./registroCambi').corrente(); if (c && stringa(c.chat)) chat = c.chat; } catch (_) {}
   return annota(T().RICERCA, {
-    testo: q, dove: 'web', motore: stringa(motore) ? motore : undefined, risultati: Number.isFinite(risultati) ? risultati : undefined, chat,
+    testo: q, dove: 'web', motore: stringa(motore) ? motore : undefined, risultati: Number.isFinite(risultati) ? risultati : undefined,
   });
 }
 
