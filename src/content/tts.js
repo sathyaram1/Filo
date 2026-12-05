@@ -328,7 +328,7 @@
           if (!sessionAlive(s)) return;
           const d = audio.duration;
           if (!d || !isFinite(d)) return;
-          setHighlight(Chunk.tokenIndexAtFraction(readTokens, chunk.from, chunk.to, audio.currentTime / d));
+          setHighlight(Chunk().tokenIndexAtFraction(readTokens, chunk.from, chunk.to, audio.currentTime / d));
         };
       }
       audio.play().catch(() => finish(false));
