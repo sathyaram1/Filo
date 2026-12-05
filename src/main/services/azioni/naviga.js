@@ -242,7 +242,7 @@ async function riapriUltima(tm) {
 // #426 — un file chiesto in chat scende come da un clic sul suo link: dalla scheda dello stesso sito, se c'è (porta i
 // suoi accessi, come il clic dell'utente lì), se no dalla pagina della chat. L'indirizzo l'ha già giudicato handlers.js.
 async function azioneScaricaFile(action, { sender }) {
-  const url = String(action.url || '');
+  const url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { avviato: false, errore: 'indirizzo' } };
   let host = '';
   try { host = new URL(url).hostname; } catch (_) {}
