@@ -438,39 +438,28 @@
     if (chiusa && erroriAttivi() && !A().dentroCodice(testo, fine)) contaRiscritta(state, nelCampo(chiusa), campo);
   }
 
-  // Il testo su cui si chiude una parola, col cursore in `pos` e `aCampo` che riporta una sua posizione al campo. In un
-  // campo modificabile i paragrafi hanno il loro a capo, che textContent toglie: «Grazie.» e «marco» su due righe
-  // diventerebbero l'indirizzo «Grazie.marco».
+  // Il testo coi suoi a capo fra i paragrafi, che textContent toglie («Grazie.» e «marco» diventerebbero un indirizzo);
+  // `aCampo` riporta una sua posizione al campo. Oltre LUNGO vale il testo del campo.
   function testoPerChiudere(el, pos, aCapo) {
     if (pos < 0) return null;
-    // Un testo lunghissimo non si rilegge blocco per blocco a ogni spazio: lì vale il testo del campo.
     if (campoDiTesto(el) || (!aCapo && getEditableText(el).length > LUNGO)) return { testo: getEditableText(el), pos, aCampo: (p) => p };
     const d = testoDaControllare(el);
     let p = d.verso(pos);
     if (!aCapo) return { testo: d.testo, pos: p, aCampo: d.aCampo };
-    // Il cursore alla fine di un paragrafo e quello all'inizio del dopo stanno nello stesso punto del campo: a inizio riga
-    // non c'è niente da chiudere.
+    // Fine di un paragrafo e inizio del dopo sono lo stesso punto del campo: a inizio riga non c'è niente da chiudere.
     if (d.testo[p - 1] === '\n') {
-      if (!dopoUnTesto(el)) return null;
+      if (!dopoUnTesto()) return null;
       while (p > 0 && d.testo[p - 1] === '\n') p--;
     }
     return { testo: `${d.testo.slice(0, p)}\n${d.testo.slice(p)}`, pos: p + 1, aCampo: (q) => d.aCampo(q > p ? q - 1 : q) };
   }
-  // Il cursore sta subito dopo un testo (non dopo un <br> o all'inizio di un blocco). U+FEFF è il segnaposto di una riga
-  // vuota (Slate).
-  function dopoUnTesto(el) {
+  // Il cursore segue un testo, non un <br> o l'inizio di un blocco (U+FEFF: la riga vuota di Slate).
+  function dopoUnTesto() {
     try {
-      const sel = (el.ownerDocument.defaultView || window).getSelection();
-      if (!sel || !sel.rangeCount) return false;
-      const r = sel.getRangeAt(0);
+      const r = window.getSelection().getRangeAt(0);
       let n = r.startContainer;
-      let prima = '';
-      if (n.nodeType === 3) prima = n.nodeValue.slice(0, r.startOffset);
-      else if (r.startOffset > 0) {
-        n = n.childNodes[r.startOffset - 1];
-        while (n && n.lastChild) n = n.lastChild;
-        prima = n && n.nodeType === 3 ? n.nodeValue : '';
-      }
+      if (n.nodeType !== 3) { n = n.childNodes[r.startOffset - 1]; while (n && n.lastChild) n = n.lastChild; }
+      const prima = !n || n.nodeType !== 3 ? '' : n === r.startContainer ? n.nodeValue.slice(0, r.startOffset) : n.nodeValue;
       return prima.split(String.fromCharCode(0xfeff)).join('') !== '';
     } catch (_) { return false; }
   }
