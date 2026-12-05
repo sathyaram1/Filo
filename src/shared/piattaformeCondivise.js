@@ -91,7 +91,8 @@
     const host = normaleHost(u.hostname);
     if (!host) return false;
     if (ELENCO.some((x) => x.intero && x.host.test(host))) return true;
-    return !!voce(host, pagePath(host, u.href));
+    // Un host scritto da solo (forms.office.com fra i fidati) resta un sito: conta il percorso del file, quando c'è.
+    return (u.pathname !== '/' || !!u.search) && !!voce(host, pagePath(host, u.href));
   }
 
   const api = { S3, ELENCO, voce, pagePath, hostedPlatform, hostedOwner, condiviso };
