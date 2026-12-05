@@ -99,8 +99,13 @@ const A_CAPO = [
     }),
     campo: '#m .ProseMirror',
     righe: () => {
-      const d = window.pmView.state.doc;
-      return d.textBetween(0, d.content.size, '\n', (n) => (n.type.name === 'hard_break' ? '\n' : ''));
+      const out = [];
+      window.pmView.state.doc.forEach((p) => {
+        let s = '';
+        p.forEach((n) => { s += n.isText ? n.text : (n.type.name === 'hard_break' ? '\n' : ''); });
+        out.push(s);
+      });
+      return out.join('\n');
     },
   },
 ];
