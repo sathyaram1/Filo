@@ -3,7 +3,7 @@
 // porta davanti se c'è il clic (#737.8, tabs.js richiamataDallaPagina). Non decide niente: segnala soltanto.
 'use strict';
 
-const { SORGENTE: SEMBRA_NATIVA } = require('./sembraNativa.js');
+const { SORGENTE: SEMBRA_NATIVA, firmato } = require('./sembraNativa.js');
 
 const CANALE = 'filo:finestra-davanti';
 const PER_NOME = 'filo:finestra-per-nome';
