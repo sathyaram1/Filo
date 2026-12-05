@@ -405,7 +405,7 @@
 
   // La parola che il cursore ha appena chiuso si corregge da sé, o si conta per quello che Filo impara. `aCapo`: la chiude
   // un a capo che l'editor non ha ancora scritto.
-  function chiudiLaParola(state, { aCapo = false } = {}) {
+  function chiudiLaParola(state, { aCapo = false, aEventoFinito = false } = {}) {
     const el = state.el;
     const campo = getEditableText(el);
     const t = testoPerChiudere(el, cursoreNelCampo(el), aCapo);
