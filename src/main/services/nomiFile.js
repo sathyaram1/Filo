@@ -263,7 +263,53 @@ async function fotogramma(percorso) {
       try { await new Promise((ok) => { win.once('closed', ok); win.close(); }); } catch (_) { try { win.destroy(); } catch (__) {} }
     }
   }
+  // Il formato che nessuno qui decodifica (l'HEVC dei telefoni, su Linux o su Windows senza la sua estensione): restano
+  // data e durata scritte nel file, che bastano a un nome come «Video 1 marzo 2026 ore 10.12» (#1829).
+  const dati = await datiDelVideo(percorso).catch(() => null);
+  if (dati) return { testo: dati };
   return { errore: 'illeggibile', dettaglio: 'Filo non riesce ad aprire questo video su questo computer: scrivi tu il nome' };
+}
+
+// Data e durata dall'intestazione «mvhd» di un MP4 o MOV, letta a pezzi: il «moov» sta spesso in fondo, dopo i dati.
+const SECONDI_1904 = 2082844800;
+async function datiDelVideo(percorso) {
+  const fh = await fsp.open(percorso, 'r');
+  try {
+    const { size } = await fh.stat();
+    const leggi = async (pos, n) => { const b = Buffer.alloc(n); const { bytesRead } = await fh.read(b, 0, n, pos); return b.subarray(0, bytesRead); };
+    let pos = 0;
+    let moov = null;
+    for (let giri = 0; pos + 8 <= size && giri < 64; giri++) {
+      const h = await leggi(pos, 16);
+      if (h.length < 8) break;
+      let misura = h.readUInt32BE(0);
+      const nome = h.toString('latin1', 4, 8);
+      let testa = 8;
+      if (misura === 1 && h.length >= 16) { misura = Number(h.readBigUInt64BE(8)); testa = 16; } else if (misura === 0) misura = size - pos;
+      if (misura < testa) break;
+      if (nome === 'moov') { moov = await leggi(pos + testa, Math.min(misura - testa, 16 * 1024 * 1024)); break; }
+      pos += misura;
+    }
+    if (!moov) return '';
+    const i = moov.indexOf('mvhd', 0, 'latin1');
+    if (i < 4) return '';
+    const v = moov[i + 4];
+    const o = i + 8;
+    const creato = v === 1 ? Number(moov.readBigUInt64BE(o)) : moov.readUInt32BE(o);
+    const scala = v === 1 ? moov.readUInt32BE(o + 16) : moov.readUInt32BE(o + 8);
+    const durata = v === 1 ? Number(moov.readBigUInt64BE(o + 20)) : moov.readUInt32BE(o + 12);
+    const righe = [];
+    // Prima del 2001 è quasi sempre un orologio non impostato: meglio nessuna data che una falsa.
+    const quando = creato > SECONDI_1904 ? new Date((creato - SECONDI_1904) * 1000) : null;
+    if (quando && quando.getUTCFullYear() > 2000) {
+      righe.push(`Girato il ${quando.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })} alle ${quando.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`);
+    }
+    if (scala > 0 && durata > 0) {
+      const s = Math.round(durata / scala);
+      righe.push(`Durata ${s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`}`);
+    }
+    return righe.join('\n');
+  } finally { await fh.close(); }
 }
 
 // L'immagine più grande della pagina, in pixel grezzi { width, height, channels, data }. Le scansioni in bianco
