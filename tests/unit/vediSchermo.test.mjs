@@ -198,7 +198,8 @@ test('una scheda di Filo dietro si elenca, si sceglie per nome o come Â«la homeÂ
   const sis = {
     ...sistemaFinto(),
     finestreFilo: schede,
-    fotografa: async (w, scatta) => { fotografate.push(w.id); return scatta(); },
+    // Lo scatto vero (coperture comprese) lo prova lo spec; qui conta che la scheda dietro passi di qui.
+    fotografa: async (w) => { fotografate.push(w.id); return { ok: true, img: immagine() }; },
   };
   const S = Schermo.crea({ sistema: sis });
   const elenco = await S.prepara({ type: 'VEDI_SCHERMO' }, { settings: {}, chiave: 't' });
