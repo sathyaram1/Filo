@@ -1442,7 +1442,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       let res = null;
       try {
         res = await executeFiloAction(a, {
-          sender, contesto: azioniViste, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette, richiesta, soloConferma: true,
+          sender, contesto: azioniViste, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette, richiesta, soloConferma: true, turnoDellUtente,
         });
       } catch (_) { res = null; }
       if (!res || !res.needsConfirm) continue;
