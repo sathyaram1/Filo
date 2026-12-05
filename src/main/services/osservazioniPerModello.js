@@ -1103,7 +1103,7 @@ function vediSchermoPerModello(action, res) {
   const finestre = (l) => E.imbusta({
     tipo: 'FINESTRE_APERTE',
     testo: (Array.isArray(l) ? l : []).map((v) => `- ${E.neutralizza(v && v.nome, { unaRiga: true })}`
-      + (v && v.filo ? (v.attiva ? ' (di Filo, quella che l\'utente ha davanti)' : ' (di Filo)') : (v && v.tipo === 'schermo' ? ' (schermo)' : ''))
+      + (v && v.filo ? (v.attiva ? ' (di Filo, quella che l\'utente ha davanti)' : v.dietro ? ' (di Filo, scheda dietro)' : ' (di Filo)') : (v && v.tipo === 'schermo' ? ' (schermo)' : ''))
       + (v && v.davanti ? ' (in primo piano subito dietro Filo: è «questa finestra» dell\'utente)' : '')).join('\n') || '(nessuna)',
     conIntestazione: true,
   });
