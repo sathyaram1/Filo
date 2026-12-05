@@ -264,7 +264,7 @@ try {
       }
       if (!unito) {
         const { buildGuardSource } = require('./fingerprint-guard.js');
-        webFrame.executeJavaScript(buildGuardSource(cfg.seed, cfg.level, cfg.canale, cfg.sonda, cfg.esenti), false).catch(() => {});
+        webFrame.executeJavaScript(firmato(buildGuardSource(cfg.seed, cfg.level, cfg.canale, cfg.sonda, cfg.esenti)), false).catch(() => {});
       }
     }
   }
