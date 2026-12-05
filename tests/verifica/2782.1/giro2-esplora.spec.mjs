@@ -76,7 +76,8 @@ for (const tema of ['light', 'dark']) {
     const id = await apriEAspetta(app, testServer.html('<title>Ricette della nonna</title><p>uno'));
     await tastoDestro(shell, `.tab[data-id="${id}"]`);
     await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica'));
-    await controllaFermo(app, 'Ricette della nonna');
+    const r = await controllaFermo(app);
+    expect(r.nome.testo).toMatch(/scheda/);
     await fotoDelMenu(app, `tests/.shots/2782.1-g2-linguetta-${tema}.png`);
   });
 }
