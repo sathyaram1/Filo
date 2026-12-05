@@ -298,6 +298,10 @@ export function rapportoVuoto({ role = '', ticket = '' } = {}) {
     // La cache in dollari, ogni richiesta col suo listino: il conto della cache a un'ora (`manutentore rapporti
     // --cache`, #2121) legge questi e non riprezza i token. Ora = se le scritture a 5 minuti fossero a un'ora.
     cache: cacheVuota(),
+    // #2869: i token dei risultati per strumento, del solo filo letto per primo (i sotto-agenti hanno un contesto loro),
+    // e per ogni rewarm, sotto-agenti compresi, cosa ha preceduto l'attesa (`rapporti --cache` li somma per ruolo).
+    contesto: contestoVuoto(),
+    rewarm: rewarmVuoto(),
     notes: [],
   };
 }
