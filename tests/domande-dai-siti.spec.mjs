@@ -121,10 +121,16 @@ test('una scheda non disegna il riquadro di Filo sopra le viste né dice che c\'
   await testServer.openReady(openTab, '<h1>sito</h1>');
   const { tutte } = await schede(app);
   const sitoId = tutte.find((t) => t.url.startsWith('http://127.0.0.1')).id;
-  await dalCanale(app, sitoId, [['shell:tooltip-show', { text: 'Riquadro finto', x: 10, y: 10 }], ['shell:feedback-draw-state', { has: true }]]);
-  const stato = await app.evaluate(({ BrowserWindow }) => {
+  await dalCanale(app, sitoId, [['shell:tooltip-show', { text: 'Riquadro-finto-5891', x: 10, y: 10 }], ['shell:feedback-draw-state', { has: true }]]);
+  // Il fumetto compare dopo un attimo (aspetta la sua finestra): si guarda dopo che avrebbe avuto il tempo.
+  await new Promise((r) => setTimeout(r, 2000));
+  const stato = await app.evaluate(async ({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
-    const tooltip = BrowserWindow.getAllWindows().some((x) => !x._filoTabs && x.isVisible() && /tooltip/i.test(String(x.webContents.getURL() || '') + String(x.getTitle() || '')));
+    let tooltip = false;
+    for (const x of BrowserWindow.getAllWindows()) {
+      if (x._filoTabs || x.isDestroyed()) continue;
+      try { if (String(await x.webContents.executeJavaScript('document.body ? document.body.innerText : ""')).includes('Riquadro-finto-5891')) tooltip = true; } catch (_) {}
+    }
     return { disegno: Boolean(w._filoDisegnoSullaBarra), tooltip };
   });
   expect(stato).toEqual({ disegno: false, tooltip: false });
