@@ -1466,6 +1466,29 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const busta = E.imbusta({ tipo: 'DATI_PAGINA', testo: `${E.neutralizza(o.titolo || '(senza titolo)', { unaRiga: true })}${o.url ? `\n${o.url}` : ''}` });
     return `Salvata in «Aperti per dopo»${o.link ? ', senza aprirla' : ', e la sua scheda si chiude'}:\n${busta}`;
   }
+  // #426 — il nome del file lo sceglie il sito: torna recintato.
+  if (type === 'SCARICA_FILE' && !res.needsConfirm && res.output && typeof res.output.avviato === 'boolean') {
+    const o = res.output;
+    const E = globalThis.SN_ESTERNO;
+    if (o.avviato) {
+      const busta = E.imbusta({ tipo: 'DATI_PAGINA', testo: `${E.neutralizza(o.nome || '', { unaRiga: true })}\n${o.url || ''}` });
+      if (o.domanda === 'programma') return `È un programma: il file aspetta la risposta dell'utente alla domanda «scaricarlo?» e non è ancora nei Download. Diglielo in una riga.\n${busta}`;
+      if (o.domanda) return `Il file aspetta la risposta dell'utente alla domanda sul sito che scarica più file. Diglielo in una riga.\n${busta}`;
+      return `Scaricamento partito: l'utente lo vede fra gli scaricamenti, con l'avanzamento e l'avviso alla fine. Non ripetere l'azione.\n${busta}`;
+    }
+    if (o.pagina) {
+      return 'NON scaricato: l\'indirizzo porta a una pagina web, non a un file. Cerca nella pagina (web leggi) il link di '
+        + 'esportazione o di download e scarica quello; se la pagina non ne ha, di\' all\'utente che il sito non offre un file '
+        + 'da scaricare e proponi un\'alternativa (per esempio copiare il testo che serve).';
+    }
+    const perche = {
+      indirizzo: 'si scaricano solo indirizzi web (http o https)',
+      nessuna_pagina: 'non c\'è una finestra da cui farlo partire',
+      nessuna_risposta: 'il sito non ha risposto entro 20 secondi; se il file arriva, compare fra gli scaricamenti',
+      ripetuto: 'lo stesso indirizzo è stato chiesto di nuovo mentre questo aspettava',
+    }[o.errore] || 'lo scaricamento non è partito';
+    return `NON scaricato: ${perche}. Dillo all'utente in una riga; non ripetere l'azione uguale.`;
+  }
   // #950 — i nomi vengono dal disco e da un modello che ha letto i file: tornano recintati.
   if (type === 'RINOMINA_FILE') {
     const E = globalThis.SN_ESTERNO;
