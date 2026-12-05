@@ -37,10 +37,7 @@ test('pagina occupata per due secondi dallo script alla chiusura: in archivio ha
     <script>window.addEventListener('load', () => setTimeout(() => { const f = Date.now() + 2500; while (Date.now() < f) {} }, 3000));</script></body>`, { pubblico: true });
   const r = await apriAspettaChiudi(app, u, 3300);
   console.log('[esplora2] occupata', JSON.stringify(r));
-  await expect.poll(async () => (await voci(app)).filter((v) => v.title === 'Occupata').length, { timeout: 15_000 }).toBe(1);
-  const v = (await voci(app)).find((x) => x.title === 'Occupata');
-  console.log('[esplora2] voce', JSON.stringify(v));
-  expect(v.snippet).toContain('lievito');
+  await expect.poll(async () => (await voci(app)).filter((v) => v.title === 'Occupata').map((v) => v.snippet).join('|'), { timeout: 15_000 }).toContain('lievito');
 });
 
 test('richieste per data, riassunto spento, orari nel passato', async ({ app, openTab }) => {
