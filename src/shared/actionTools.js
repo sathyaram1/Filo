@@ -127,13 +127,8 @@
     },
     OSSERVA_SCHEDA: {
       via: ['scheda', 'osserva'],
-      description: 'da qui fai da solo quello che arriva scritto nella scheda (senza scheda: questa); solo se l\'utente lo chiede.',
-      properties: { scheda: I() }, required: [],
-    },
-    SMETTI_OSSERVARE: {
-      via: ['scheda', 'smetti_osservare'],
-      description: 'spegne l\'osservazione (senza scheda: l\'unica osservata, o questa).',
-      properties: { scheda: I() }, required: [],
+      description: 'fai da solo ciò che vi arriva scritto, se l\'utente lo chiede (senza scheda: questa); spegni smette.',
+      properties: { scheda: I(), spegni: B() }, required: [],
     },
     CHIUDI_SCHEDE: {
       via: ['scheda', 'chiudi'],
