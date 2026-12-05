@@ -932,17 +932,16 @@ function reteDaRileggere(g, online, rete) {
 }
 const guardiaRete = { visto: null, riletture: 0 };
 function guarda() {
-  if (lettoreProve || giro || letturaInCorso || !ultimoPerFilo) return;
-  const online = onlineDaElectron();
+  if ((lettoreProve && !guardiaInProva) || giro || letturaInCorso || !ultimoPerFilo) return;
+  const online = lettoreProve ? null : onlineDaElectron();
   const rete = ultimoPerFilo.rete && typeof ultimoPerFilo.rete.online === 'boolean' ? ultimoPerFilo.rete.online : null;
   let leggi = reteDaRileggere(guardiaRete, online, rete);
   const b = ultimoPerFilo.batteria;
-  if (!leggi && b && Number.isFinite(b.livello) && process.platform === 'linux') {
+  if (!leggi && !lettoreProve && b && Number.isFinite(b.livello) && process.platform === 'linux') {
     const ora = batteriaLinux();
     if (ora && Number.isFinite(ora.livello) && (ora.collegata !== b.collegata || sottoSoglia(b.livello, ora.livello))) leggi = true;
-  } else if (!leggi && b && process.platform !== 'linux' && aBatteria() && Date.now() - ultimaGuardia > GUARDIA_BATTERIA_MS) {
-    leggi = true;
   }
+  if (!leggi && guardiaPeriodica(Date.now(), Math.max(ultimaGuardia, (stato && stato.letto) || 0))) leggi = true;
   if (leggi) letturaDiGuardia().catch(() => {});
 }
 function sorveglia() {
