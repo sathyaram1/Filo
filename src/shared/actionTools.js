@@ -450,6 +450,12 @@
       description: 'clip 9:16 di un video nei Download; pezzi «1:20-2:05 titolo»; originale: non verticali.',
       properties: { url: S(), scheda: I(), pezzi: LISTA(), originale: B() }, required: ['pezzi'],
     },
+    // #426 — passa dal gestore degli scaricamenti come un clic sul link: elenco, avvisi, domanda sui programmi.
+    SCARICA_FILE: {
+      via: ['web', 'scarica'],
+      description: 'scarica un file nei Download: url del file o del link di esportazione letto nella pagina. Se la pagina non offre un file, dillo e proponi un\'alternativa.',
+      properties: { url: S() }, required: ['url'],
+    },
 
     // ── memoria ──
     SALVA_LEZIONE: {
