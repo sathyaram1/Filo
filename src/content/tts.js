@@ -286,7 +286,7 @@
       s.letti = Math.max(s.letti || 0, baseChar + (e.charIndex || 0));
       segnaLettura(s);
       if (!readTokens.length || (e.name && e.name !== 'word')) return;
-      setHighlight(Chunk.charIndexToToken(readTokens, baseChar + (e.charIndex || 0)));
+      setHighlight(Chunk().charIndexToToken(readTokens, baseChar + (e.charIndex || 0)));
     };
     u.onend = () => { if (sessionAlive(s)) { clearHighlight(); reportReadingState(false); contaLettura(s, true); } };
     // Se la voce del browser fallisce la lettura finisce comunque: uno stato «sta leggendo»
