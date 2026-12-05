@@ -881,7 +881,7 @@ function documentReadsForPrompt(actions) {
       + (lettura.parziale ? `\n[Letto fino al carattere ${lettura.testo.length}: il resto non stava nella memoria del modello insieme `
         + 'alle altre letture di questo turno. Rispondi con quello che hai e, se il dato manca, dillo; non rileggerlo in questo '
         + `turno: se l'utente lo chiede, lo rileggi da solo con ${rileggi}.]` : '')
-      + (out.truncated ? `\n…(documento troncato${cap ? `: qui sopra ci sono i primi ${cap} caratteri` : ''})` : ''),
+      + (out.truncated && !lettura.parziale ? `\n…(documento troncato${cap ? `: qui sopra ci sono i primi ${cap} caratteri` : ''})` : ''),
     );
   }
   return blocks.join('\n\n').trim();
