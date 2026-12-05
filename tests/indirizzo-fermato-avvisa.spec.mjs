@@ -97,19 +97,21 @@ test('un percorso di Windows scritto così com\'è viene fermato e lo dice come 
   await expect(await carta(avvisi, 'File del computer bloccato per sicurezza: C:\\Users\\agenti AI\\Desktop\\nota.txt')).toBeVisible({ timeout: 8000 });
 });
 
-// Da una pagina web file: e data: li ferma Chromium prima di Filo; le app (zoommtg:, ms-teams:…) le ferma Filo.
-test('su una pagina web il clic su un collegamento a un\'app fermato lo dice; il tentativo della pagina da sola no', async ({ shell, openTab, testServer, avvisi }) => {
+// Da una pagina web file: e data: li ferma Chromium prima di Filo; le app fuori elenco (e i gestori di sistema come
+// search-ms:) le ferma Filo. Quelle dell'elenco chiedono prima: tests/app-esterne.spec.mjs.
+test('su una pagina web il clic su un collegamento a un\'app fuori elenco fermato lo dice; il tentativo della pagina da sola no', async ({ shell, openTab, testServer, avvisi }) => {
   const page = await openTab(testServer.html(`<title>Riunione</title>
-    <a id="z" href="zoommtg://zoom.us/join?confno=1" style="position:fixed;left:0;top:0;width:300px;height:60px;display:block">entra</a>
-    <script>setTimeout(function(){location.href='ms-teams://da-sola'},400)</script>`));
+    <a id="z" href="search-ms:query=fattura&crumb=location:\\\\nas\\x" style="position:fixed;left:0;top:0;width:300px;height:60px;display:block">entra</a>
+    <script>setTimeout(function(){location.href='altraapp://da-sola'},400)</script>`));
   await page.waitForTimeout(1500);
-  expect(await nelModello(shell, 'ms-teams'), 'la pagina da sola non fa nascere avvisi').toBe(0);
+  expect(await nelModello(shell, 'altraapp'), 'la pagina da sola non fa nascere avvisi').toBe(0);
   await page.mouse.click(40, 30);
-  const c = await carta(avvisi, 'Indirizzo «zoommtg:» bloccato per sicurezza');
+  const c = await carta(avvisi, 'Indirizzo «search-ms:» bloccato per sicurezza');
   await expect(c).toBeVisible({ timeout: 8000 });
   await expect(c.locator('.shell-notif-action')).toHaveCount(0);
-  expect(await nelModello(shell, 'zoommtg')).toBe(1);
-  expect(await nelModello(shell, 'ms-teams')).toBe(0);
+  expect(await nelModello(shell, 'search-ms')).toBe(1);
+  expect(await nelModello(shell, 'altraapp')).toBe(0);
+  await expect(shell.locator('#permesso-bar')).toBeHidden();
   expect(page.url()).toContain('127.0.0.1');
 });
 
