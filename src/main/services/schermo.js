@@ -80,19 +80,38 @@ function scegli(voci, richiesta) {
 }
 
 function perElenco(voci) {
-  return voci.map((v) => ({ nome: v.nome, tipo: v.tipo, filo: !!v.filo, ...(v.davanti ? { davanti: true } : {}), ...(v.attiva ? { attiva: true } : {}) }));
+  return voci.map((v) => ({
+    nome: v.nome, tipo: v.tipo, filo: !!v.filo, ...(v.davanti ? { davanti: true } : {}), ...(v.attiva ? { attiva: true } : {}),
+    ...(v.dietro ? { dietro: true } : {}),
+  }));
 }
 
-const voceDiFilo = (f) => ({ id: f.id, tipo: 'finestra', filo: true, nome: f.nome, url: f.url, ...(f.attiva ? { attiva: true } : {}) });
+// Una voce per scheda (#2363): anche quelle dietro si guardano. `finestra` e `pagina` dicono di chi è, per «questa pagina».
+const voceDiFilo = (f) => ({
+  id: f.id, tipo: 'finestra', filo: true, nome: f.nome, url: f.url, ...(f.attiva ? { attiva: true } : {}), ...(f.dietro ? { dietro: true } : {}),
+  ...(f.finestra != null ? { finestra: f.finestra } : {}), ...(f.pagina != null ? { pagina: f.pagina } : {}),
+});
 
-// «Filo», «la home», «questa pagina»: la pagina di Filo che l'utente ha davanti, quella da cui scrive. Il titolo della
-// scheda il modello non lo sa, e con più finestre di Filo il nome generico sarebbe ambiguo.
-const NOMI_DI_FILO = new Set(['filo', 'home', 'la home', 'pagina', 'la pagina', 'questa pagina', 'scheda', 'questa scheda',
+// «Filo», «questa pagina»: la pagina di Filo da cui l'utente scrive, o quella davanti nella sua finestra; «la home»: la
+// home, anche dietro. Il titolo della scheda il modello non lo sa, e con più schede il nome generico sarebbe ambiguo.
+// `da`: la pagina e la finestra della richiesta, che il main conosce (#2363); senza, decide il fuoco.
+const NOMI_DI_FILO = new Set(['filo', 'pagina', 'la pagina', 'questa pagina', 'scheda', 'questa scheda',
   'pagina di filo', 'finestra di filo', 'la finestra di filo', 'la pagina di filo', 'questa pagina di filo']);
-function scegliFilo(voci, richiesta) {
-  if (!NOMI_DI_FILO.has(normalizza(richiesta))) return null;
+const NOMI_HOME = new Set(['home', 'la home', 'la home di filo', 'pagina iniziale', 'la pagina iniziale', 'nuova scheda']);
+const unica = (l) => (l.length === 1 ? l[0] : null);
+function scegliFilo(voci, richiesta, da = {}) {
+  const q = normalizza(richiesta);
+  if (!NOMI_DI_FILO.has(q) && !NOMI_HOME.has(q)) return null;
   const filo = voci.filter((v) => v.filo);
-  const voce = filo.length === 1 ? filo[0] : filo.filter((v) => v.attiva).length === 1 ? filo.find((v) => v.attiva) : null;
+  const daPagina = (l) => (da.pagina != null ? unica(l.filter((v) => v.pagina === da.pagina)) : null);
+  const daFinestra = (l) => (da.finestra != null ? unica(l.filter((v) => v.finestra === da.finestra)) : null);
+  const davanti = filo.filter((v) => !v.dietro);
+  if (NOMI_HOME.has(q)) {
+    const home = filo.filter((v) => /^filo:\/\/newtab/i.test(String(v.url || '')));
+    const voce = daPagina(home) || daFinestra(home.filter((v) => !v.dietro)) || daFinestra(home) || unica(home);
+    if (voce) return { voce };
+  }
+  const voce = daPagina(filo) || daFinestra(davanti) || unica(davanti) || unica(davanti.filter((v) => v.attiva));
   return voce ? { voce } : null;
 }
 
