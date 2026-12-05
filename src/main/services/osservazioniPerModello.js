@@ -1089,11 +1089,7 @@ function pageReadsForPrompt(actions) {
     }
     if (out.lettaInParte || out.scaricataInParte) blocco += `\n${avvisoLettaInParte(out)}`;
     if (out.video && out.video.nota) blocco += `\n${E.perCanaleSistema(out.video.nota)}`;
-    if (out.schedaNonRisponde) {
-      blocco += '\n[La scheda aperta su questa pagina non ha risposto in tempo (forse è troppo grande, o è ancora occupata): '
-        + 'questo testo è stato scaricato a parte e può non essere quello che vede l\'utente, per esempio dove ha fatto l\'accesso. '
-        + 'Se il dato non c\'è, dillo all\'utente invece di concludere che la pagina non lo contiene.]';
-    }
+    if (out.copiaScaricata || out.schedaNonRisponde) blocco += `\n${avvisoCopiaScaricata(out)}`;
     if (out.soloJavaScript) {
       blocco += '\n[La pagina è quasi vuota: forse si costruisce in JavaScript. Se il dato non c\'è, aprila con scheda(apri) con '
         + 'background: true e poi rileggila con web(leggi), che la legge dalla scheda.]';
