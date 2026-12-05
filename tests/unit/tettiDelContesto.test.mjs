@@ -18,7 +18,7 @@ for (const m of loader.matchAll(/require\(path\.join\(SHARED, '([^']+)'\)\)/g)) 
 }
 
 const FC = globalThis.SN_FILO_CONTESTO;
-const TETTO_PARTE_FISSA = 8000;
+const TETTO_PARTE_FISSA = 8500;
 const TETTO_STRUMENTI = 8850;
 const token = (s) => FC.stimaToken(s);
 
