@@ -825,7 +825,9 @@
   function rigaLezioneImparata(a) {
     if (!lezioneImparata(a)) return null;
     const o = a._output;
-    return aPezzi('🧠', [o.tolta === 'si' ? 'Non lo ricordo più: ' : 'Ho imparato: ', suo(o.imparato.text)]);
+    // 'tardi': il riordino l'ha già sciolta in una riga che non si ritrova da sola; la si toglie dal quaderno.
+    const prima = o.tolta === 'si' ? 'Non lo ricordo più: ' : o.tolta === 'tardi' ? 'Ormai è nel tuo profilo, la togli dal quaderno delle memorie: ' : 'Ho imparato: ';
+    return aPezzi('🧠', [prima, suo(o.imparato.text)]);
   }
   function rigaArchivio(a) {
     const r = rigaAttivita(a);
