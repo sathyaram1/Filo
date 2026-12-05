@@ -24,7 +24,7 @@ Gestione).
 - **La riga del nome sta sopra le icone e non si muove** (#2782): una riga sola, sempre presente (a riposo dice di cosa
   parla il menu), con la combinazione di tasti a menu chiuso accanto al nome, mai sotto. Un nome lungo allarga il menu;
   passare su un'icona non sposta le icone né quello che segue. Vale anche nel menu della barra delle schede, dove a
-  riposo la riga dice la scheda (`oggetto` sulla voce `{ type: 'griglia' }`) e ha la stessa altezza vuota o piena.
+  riposo la riga dice la scheda (`oggetto: 'scheda'` e `di` col suo titolo sulla voce `{ type: 'griglia' }`) e ha la stessa altezza vuota o piena.
 - **Accanto al nome solo la combinazione di tasti** (`tasti` sulla voce, #2782.1). Una nota che è una frase (un
   avvertimento prima di scegliere, `nota`) si legge intera e a capo in un riquadro attaccato sotto il menu, o sopra se
   sotto non ci sta: fuori dal flusso, così il menu non cresce e non scivola sotto il puntatore.
