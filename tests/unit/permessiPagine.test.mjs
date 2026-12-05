@@ -808,6 +808,47 @@ test('dalla chat la risposta sulla modifica dei file si toglie come le altre', a
   assert.deepEqual(chiedi(disco, wc, 'fileSystem', cartella('writable')), [], 'tolta: si richiede');
 });
 
+test('#482.1 dalla chat la scelta su un\'app si toglie per nome dell\'app o per «app», e le altre restano', () => {
+  Permessi._usaDisco({ get: async () => ({}), set: async () => {} });
+  const disco = sessioneFinta();
+  disco.isPersistent = () => true;
+  const wc = wcFinto('https://riunioni-chat.example/');
+  wc.session = disco;
+  const apri = () => {};
+  for (const u of ['zoommtg://zoom.us/join?confno=1', 'msteams:/l/meetup-join/x', 'spotify:track:1']) {
+    Permessi.chiediApp(wc, u, { gesto: true, apri });
+    Permessi.rispondi(disco.avvisi.at(-1).dati.id, true);
+  }
+  const app = () => Permessi.righeRicordate().filter((r) => r.startsWith('riunioni-chat.example · Apertura di'));
+  assert.equal(app().length, 3);
+  const zoom = Permessi.togliPerChat('riunioni-chat.example', 'Zoom');
+  assert.equal(zoom.errore, undefined);
+  assert.equal(zoom.tolte.length, 1);
+  assert.match(zoom.tolte[0], /Apertura di Zoom/);
+  assert.equal(Permessi.togliPerChat('riunioni-chat.example', 'apertura di Microsoft Teams').tolte.length, 1);
+  assert.equal(Permessi.togliPerChat('riunioni-chat.example', 'app').tolte.length, 1, '«app» toglie quelle rimaste');
+  assert.deepEqual(app(), []);
+  assert.ok(Permessi.togliPerChat('riunioni-chat.example', 'microsoft').errore, 'una parola a metà non sceglie un\'app');
+});
+
+test('#1069.2 il menu della scheda toglie la scelta su una cartella col suo nome intero, che porta il percorso', () => {
+  const ipc = readFileSync(new URL('../../src/main/ipc.js', import.meta.url), 'utf8');
+  const da = ipc.indexOf("'tabs:permessi-dimentica'");
+  const corpo = ipc.slice(da, ipc.indexOf('});', da));
+  assert.ok(da > 0, 'il gestore c\'è');
+  assert.doesNotMatch(corpo, /parte\.slice\(/, 'un percorso accorciato non trova più la scelta e niente si toglie');
+  Permessi._usaDisco({ get: async () => ({}), set: async () => {} });
+  const disco = sessioneFinta();
+  disco.isPersistent = () => true;
+  const wc = wcFinto('https://cartella-lunga.example/');
+  wc.session = disco;
+  chiedi(disco, wc, 'fileSystem', cartella('writable'));
+  Permessi.rispondi(disco.avvisi.at(-1).dati.id, true);
+  const parte = Permessi.scelteDi(wc).scelte.find((s) => s.parte.startsWith('file:')).parte;
+  assert.ok(parte.length > 40);
+  assert.equal(Permessi.dimentica(wc, parte).tolte, 1);
+});
+
 // Electron 39+ non manda più la richiesta di scrittura su una maniglia che il sito ha già: la fa partire la pagina.
 test('la pagina chiede di scrivere sulla cartella appena controllata: dopo un gesto vero, col suo nome, e il sì apre il controllo', async () => {
   const ses = sessioneFinta();
