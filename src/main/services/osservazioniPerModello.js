@@ -1484,7 +1484,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const perche = {
       indirizzo: 'si scaricano solo indirizzi web (http o https)',
       nessuna_pagina: 'non c\'è una finestra da cui farlo partire',
-      nessuna_risposta: 'il sito non ha risposto entro 20 secondi; se il file arriva, compare fra gli scaricamenti',
+      nessuna_risposta: `il sito non ha risposto${o.secondi > 0 ? ` entro ${o.secondi} secondi` : ' in tempo'}; se il file arriva, compare fra gli scaricamenti`,
       ripetuto: 'lo stesso indirizzo è stato chiesto di nuovo mentre questo aspettava',
     }[o.causa] || 'lo scaricamento non è partito';
     return `NON scaricato: ${perche}. Dillo all'utente in una riga; non ripetere l'azione uguale.`;
