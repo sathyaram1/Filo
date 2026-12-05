@@ -645,6 +645,8 @@
     MOSTRA_SCHEDA: () => 'portato su una scheda',
     BLOCCA_SCHEDA: (n) => (n > 1 ? `bloccato ${n} schede` : 'bloccato una scheda'),
     SBLOCCA_SCHEDA: (n) => (n > 1 ? `sbloccato ${n} schede` : 'sbloccato una scheda'),
+    OSSERVA_SCHEDA: () => 'osservo una scheda',
+    SMETTI_OSSERVARE: () => 'smesso di osservare una scheda',
     SALVA_PER_DOPO: (n) => (n > 1 ? `salvato ${n} pagine per dopo` : 'salvato una pagina per dopo'),
     CERCA_IMMAGINE: (n) => (n > 1 ? `cercato ${n} immagini` : 'cercato un\'immagine'),
     RINOMINA_FILE: () => 'dato un nome ai file',
