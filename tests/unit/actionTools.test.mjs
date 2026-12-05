@@ -228,18 +228,10 @@ test('sentinella: ogni azione con per_sempre dice al modello di usarlo solo se l
   for (const r of righe) assert.match(r, /per_sempre[^\n]*solo se l'utente/, r);
 });
 
-// #1812: cancella_archivio aveva un `periodo` con un elenco più corto di cancella_pagine, e lo strumento unito li
-// mostrava senza elenco tutti e due.
-test('sentinella: un parametro con un elenco di valori lo tiene anche nello strumento unito', () => {
-  for (const d of Tools.definitions()) {
-    const props = d.function.parameters.properties;
-    for (const tipo of Object.values(Tools.AZIONI[d.function.name])) {
-      const proprie = typeof Tools.TOOLS[tipo].properties === 'function' ? Tools.TOOLS[tipo].properties({}) : Tools.TOOLS[tipo].properties;
-      for (const [p, sch] of Object.entries(proprie || {})) {
-        if (sch && sch.enum && !props[p].enum) console.log(`${d.function.name}.${p}: l'elenco di ${tipo} si è perso`);
-      }
-    }
-  }
+// #1812: un `periodo` di cancella_archivio con un elenco più corto toglieva l'elenco anche a cancella_pagine.
+test('filo: cancella_pagine e cancella_archivio danno al modello i valori di periodo', () => {
+  const filo = Tools.definitions().find((d) => d.function.name === 'filo').function.parameters.properties;
+  assert.deepEqual(filo.periodo.enum, ['ultima_ora', 'oggi', 'ieri', 'tutto']);
 });
 
 test('cancella_archivio con periodo «tutto»: senza altro da cercare è tutto l\'archivio, con una query è la query', () => {
