@@ -59,8 +59,9 @@ test('in chat «scaricami l\'esportazione del mazzo»: il file arriva nei Downlo
     expect(readFileSync(join(dir, 'mazzo-20411668.csv'), 'utf8')).toBe(MAZZO);
     // Nella home l'arrivo lo racconta la carta dello scaricamento, come per un clic sul link.
     await expect(page.locator('.dash-carta[data-tipo="download"]', { hasText: 'mazzo-20411668.csv' })).toBeVisible({ timeout: 15000 });
-    // Riuscita, l'azione parla da sé: il turno si chiude con la sua riga, senza richiamare il modello.
-    await expect(page.locator('button', { hasText: 'Ha scaricato un file' })).toBeVisible({ timeout: 10000 });
+    // Riuscita, il turno prosegue (#1829): il modello sa che è partito e risponde, o scarica il file dopo.
+    await expect(page.locator('.dash-bubble', { hasText: 'Fatto, lo trovi nei Download.' })).toBeVisible({ timeout: 15000 });
+    expect(await consegnato(app)).toContain('Scaricamento partito');
     await page.screenshot({ path: join(SHOTS, 'scarica-chat-426.png') });
   } finally {
     await ripristina(app);
