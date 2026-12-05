@@ -875,7 +875,7 @@ module.exports = function register(on, ctx) {
         // chi passa sopra un link non l'ha ancora aperto.
         const r = await perContoDellaScheda(sender, String(url), {
           signal: controller.signal, accetta: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
-          redirectAmmesso: (_da, prossimo) => !(rinvio = anteprimaFerma(prossimo.href)),
+          redirectAmmesso: (_da, prossimo) => !(rinvio = rinvioFermo(prossimo.href)),
         });
         const reader = r.body?.getReader?.();
         if (reader) {
