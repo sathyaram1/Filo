@@ -185,7 +185,7 @@ async function miniatura(percorso) {
   const lato = TIFF.has(ext) ? LATO_PAGINA : LATO_FOTO;
   const dalSistema = await miniaturaDelSistema(percorso, lato);
   if (dalSistema) return { immagine: dalSistema };
-  if (HEIC.has(ext)) return { errore: 'illeggibile', dettaglio: perchéHeic() };
+  if (HEIC.has(ext)) return { errore: 'illeggibile', dettaglio: motivoHeic() };
   if (TIFF.has(ext)) {
     if (st.size > LETTURA_MAX) return { errore: 'grande', dettaglio: `pesa ${Math.round(st.size / (1024 * 1024))} MB: per dare un nome Filo apre file fino a ${LETTURA_MAX / (1024 * 1024)} MB, scrivilo tu` };
     const px = require('./immagineTiff').leggi(await fsp.readFile(percorso));
