@@ -384,9 +384,16 @@ try {
       const { buildStatoPermessiCorpo, SCRITTURA, SCRITTURA_FINE, SCRITTURA_NIENTE, SI_DATO, PARTI_LETTE } = require('./stato-permessi.js');
       corpi.push(buildStatoPermessiCorpo(statoPermessi));
       // La pagina chiede di scrivere su un file che ha già; a risposta data rilegge il permesso da Chromium (#1069).
-      ascolti.push([SCRITTURA, () => {
-        ipcRenderer.invoke('filo:permessi-scrittura').catch(() => null)
-          .then((r) => window.dispatchEvent(new Event(r === null ? SCRITTURA_NIENTE : SCRITTURA_FINE)));
+      // Il dettaglio è «numero, tipo, nome» della maniglia: la risposta torna col numero di chi ha chiesto (#1069.2).
+      ascolti.push([SCRITTURA, (e) => {
+        let n = '';
+        let chi = null;
+        try {
+          const p = String(e.detail == null ? '' : e.detail).split('\n');
+          if (p.length >= 3 && /^\d{1,12}$/.test(p[0])) { n = p[0]; chi = { cartella: p[1] === 'directory', nome: p.slice(2).join('\n') }; }
+        } catch (_) {}
+        ipcRenderer.invoke('filo:permessi-scrittura', chi).catch(() => null)
+          .then((r) => window.dispatchEvent(new Event((r === null ? SCRITTURA_NIENTE : SCRITTURA_FINE) + (n ? `:${n}` : ''))));
       }]);
       for (const parte of new Set(Object.values(PARTI_LETTE))) {
         ascolti.push([SI_DATO + parte, (e) => { try { if (ipcRenderer.sendSync('filo:permessi-si', parte) === true) e.preventDefault(); } catch (_) {} }]);
