@@ -80,7 +80,10 @@ function pulisci(stato) {
       if (NOME_VAR.test(k) && typeof v === 'string') vars[k] = v;
     }
   }
-  return { carte, altre, aperta, tema: { vars }, colonna };
+  const viste = (Array.isArray(stato && stato.viste) ? stato.viste : carte)
+    .filter((c) => c && typeof c === 'object' && c.id && !c.chiusa)
+    .map((c) => ({ id: testo(c.id), testo: testo(c.testo), indirizzo: sito(c.indirizzo) }));
+  return { carte, altre, aperta, tema: { vars }, colonna, viste };
 }
 
 // #1288 — fra la pila e la riga per scrivere che la spinge resta un respiro (uno solo, in SN_AVVISI: la home ci fa
