@@ -54,7 +54,7 @@ module.exports = function register(on, ctx) {
 
   on(MSG.SAFEBROWSE_GIUDIZIO_STATO, soloFilo(async () => {
     const SB = globalThis.SN_SAFEBROWSE;
-    return { ok: true, ...(SB && SB.statoGiudizio ? SB.statoGiudizio() : { fermo: false }) };
+    return { ok: true, ...(SB && SB.controllaFermo ? await SB.controllaFermo() : { fermo: false }) };
   }));
 
   on(MSG.PAGINE_DELICATE_CAMPI, soloFilo(async () => {
