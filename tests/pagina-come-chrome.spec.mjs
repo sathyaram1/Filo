@@ -275,9 +275,10 @@ test('gli errori delle funzioni mascherate hanno lo stack di Chrome: il nativo e
   expect(pr.slice(3).every((l) => PAGINA('profondo').test(l)), s.profondo).toBe(true);
 
   // Chi prepara lo stack da sé riceve gli stessi passi.
-  expect(s.preparato[0]).toMatch(/^toString@$/);
+  const fonte = (x) => x.slice(x.indexOf('@') + 1);
+  expect(s.preparato[0]).toBe('toString@');
   expect(s.preparato[1]).toMatch(/^chiamaToString@http:\/\/127\.0\.0\.1/);
-  expect(s.preparato.every((x) => /@(http:\/\/127\.0\.0\.1|$)/.test(x) || /^null@$/.test(x)), s.preparato.join('\n')).toBe(true);
+  expect(s.preparato.map(fonte), s.preparato.join('\n')).toEqual(s.preparatoRif.map(fonte));
 
   for (const t of [s.toString, s.figlio, s.connect, s.append, s.profondo, s.preparato.join('\n')]) expect(t).not.toMatch(DI_FILO);
 });
