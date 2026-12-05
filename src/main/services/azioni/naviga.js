@@ -517,7 +517,8 @@ async function azioneBloccaScheda(action, { sender, schedeViste }, on) {
 
 // #2876 — «osserva questa scheda», «smetti di osservare»: quello che fa la voce del menu della linguetta. Senza numero
 // smette sull'unica osservata, se ce n'è una sola.
-async function azioneOsservaScheda(action, { sender, schedeViste }, on) {
+async function azioneOsservaScheda(action, { sender, schedeViste }) {
+  const on = action.spegni !== true;
   const Osserva = require('../osservaScheda');
   const tm = winOf(sender)?._filoTabs;
   if (!tm) return { executed: false, kept: true, output: { error: 'nessuna finestra con schede' } };
