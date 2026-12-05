@@ -46,6 +46,8 @@ test('E3 Ctrl+W dalla pagina appena caricata: in archivio col testo', async ({ a
     const p = await openTab(u);
     await p.keyboard.press('Control+w');
   }
+  await new Promise((r) => setTimeout(r, 3000));
+  console.log('E3', JSON.stringify((await voci(app)).filter((v) => /^Torta/.test(v.title))), await shell.locator('.tab').count());
   await expect.poll(async () => (await voci(app)).filter((v) => /^Torta \d$/.test(v.title) && v.snippet.includes('lievito')).length, { timeout: 10_000 }).toBe(5);
 });
 
