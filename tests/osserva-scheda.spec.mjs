@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { home, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { paginaDellaScheda } from './helpers/schede.mjs';
 import { tastoDestro, aspettaMenu, scegli } from './helpers/menuLinguetta.mjs';
+import { CONFIRM_HOST, clickConfirm } from './helpers/confirm.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
