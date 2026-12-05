@@ -180,6 +180,7 @@ function installaPermessi(ses) {
     },
     schedaDi: schedaPerPermessi,
     esterno: isOsDelegatedScheme,
+    app: (wc, url, gesto) => appDallaPagina(wc, url, gesto, finestraDellaPagina(wc)),
     aggiorna: (wc) => {
       for (const w of BrowserWindow.getAllWindows()) {
         const tm = w._filoTabs;
