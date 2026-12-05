@@ -196,13 +196,22 @@ function percorsoDi(wc, chiave) {
 
 const esiste = (p) => { try { return fs.statSync(p).isFile(); } catch (_) { return false; } };
 const nonCe = { ok: false, frase: 'Il file non c’è più: forse è stato spostato o cancellato' };
+const diRete = { ok: false, frase: 'Il file sta su un altro computer della rete: Filo apre solo i file di questo computer' };
+
+// Il file della chiave passa dalla regola dei bottoni della chat (#1499.1): una cartella tolta dall'elenco dopo la ricerca
+// non si apre più. null: su un altro computer fuori dall'elenco.
+async function fileDellaChiave(wc, chiave) {
+  const p = percorsoDi(wc, chiave);
+  return p ? deps.fileDaAprire(p) : '';
+}
 
 // L'apertura entra nel filo da qui, com'è andata, come quella dei bottoni della chat (#1561), con la conversazione
 // dell'Aiuto che ha trovato il documento (`opz.chat`): se ne va con lei.
 async function apri(wc, chiave, opz = {}) {
-  const p = percorsoDi(wc, chiave);
-  const r = await apriFile(p);
-  if (p) { try { require('./accaduti').fileAperto({ percorso: p }, r, opz); } catch (_) {} }
+  const p = await fileDellaChiave(wc, chiave);
+  const r = p === null ? diRete : await apriFile(p);
+  const chiesto = percorsoDi(wc, chiave);
+  if (chiesto) { try { require('./accaduti').fileAperto({ percorso: chiesto }, r, opz); } catch (_) {} }
   return r;
 }
 async function apriFile(p) {
