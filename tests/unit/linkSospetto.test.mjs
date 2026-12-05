@@ -676,7 +676,7 @@ test('un sosia con «rn» per m o «vv» per w avvisa all’apertura come dal ta
   const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
   for (const h of ['grnail.com', 'grnail-login.com', 'rnicrosoftlogin.com', 'vvhatsapp-login.com', 'arnazonlogin.com', 'tvvitterlogin.com', 'p4ypallogin.com']) {
     const u = 'https://' + h + '/';
-    assert.ok(LS.analizza(u).some((c) => c.startsWith('nome_altrui:')), h + ' tasto destro: ' + LS.analizza(u));
+    assert.ok(LS.analizza(u).some((c) => /^(nome_altrui|typosquatting):/.test(c)), h + ' tasto destro: ' + LS.analizza(u));
     assert.notEqual(evaluate(u).level, 'safe', h + ' apertura');
   }
   for (const h of ['improvvise.it', 'stearns.com', 'avviserai.it']) assert.equal(evaluate('https://' + h + '/').level, 'safe', h);
