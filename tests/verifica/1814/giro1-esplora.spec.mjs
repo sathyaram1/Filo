@@ -121,7 +121,8 @@ test('window.chrome anche nei riquadri vuoti nati per altre vie', async ({ openT
     out.tornato = descrivi(torna.contentWindow);
     return out;
   });
-  for (const k of ['annidato', 'innerHTML', 'blob', 'tornato']) expect(r[k], k).toEqual(r.pagina);
+  const diversi = ['annidato', 'innerHTML', 'blob', 'tornato'].filter((k) => JSON.stringify(r[k]) !== JSON.stringify(r.pagina));
+  expect(diversi, JSON.stringify(r, null, 1)).toEqual([]);
 });
 
 const ACCEPT_CH = 'Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Full-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Model, '
