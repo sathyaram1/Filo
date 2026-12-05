@@ -1586,6 +1586,15 @@ function toolResultText({ action, res, rendered }, giro = null) {
       ? 'Scheda bloccata: le pulizie e le chiusure di tutte o di un sito la lasciano, e per chiuderla a mano l\'utente sceglie «Sblocca e chiudi». Dillo in una riga.'
       : 'Scheda sbloccata: si chiude come le altre. Dillo in una riga.', o.titolo);
   }
+  if ((type === 'OSSERVA_SCHEDA' || type === 'SMETTI_OSSERVARE') && res.output && !res.needsConfirm) {
+    const o = res.output;
+    const accendi = type === 'OSSERVA_SCHEDA';
+    if (o.error) return `Osservazione NON ${accendi ? 'accesa' : 'spenta'}: ${o.error}. Dillo in una riga.`;
+    if (o.gia) return conTitolo(accendi ? 'La scheda era già osservata. Dillo in una riga.' : 'La scheda non era osservata. Dillo in una riga.', o.titolo);
+    return conTitolo(accendi
+      ? 'Da adesso osservi la scheda: quello che ci arriva scritto lo leggi e lo fai, e lo racconti nella conversazione «Osservo <sito>» della home. Si spegne dall\'occhio sulla linguetta, dal tasto destro sulla scheda o chiedendolo. Dillo in una riga.'
+      : 'Non osservi più la scheda. Dillo in una riga.', o.titolo);
+  }
   if (type === 'RIAPRI_SCHEDA' && res.output && !res.needsConfirm && !res.output.nonRaggiungibile && !res.output.tagliato) {
     const o = res.output;
     if (o.trovata === false) return 'Scheda NON riaperta: quell\'id non è fra le schede chiuse. Cercala con scheda(chiuse) e usa l\'id che ti torna.';
