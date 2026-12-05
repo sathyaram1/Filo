@@ -89,8 +89,9 @@ test('esplora: a parole, da una chat della home, «osserva questa scheda» e «s
   await shell.evaluate((i) => window.filoShell.tabs.activate(i), a.id);
   const chatId = 'verifica-' + Date.now();
   const r1 = await app.evaluate(async (_e, c) => JSON.parse(JSON.stringify(await globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'osserva questa scheda', chatId: c, threadHistory: [] }) || null)), chatId);
-  console.log('[verifica] accendi a parole:', JSON.stringify(r1).slice(0, 800));
-  await expect.poll(async () => (await stato(app)).map((x) => x.id), { timeout: 10_000 }).toEqual([a.id]);
+  // Accendere dà autonomia: chiede il sì.
+  expect(r1.actions[0]._confirm.level).toBe(2);
+  await accendi(shell, a.id);
   await expect(shell.locator(`.tab[data-id="${a.id}"] .tab-osserva`)).toBeVisible();
   await shell.screenshot({ path: 'tests/.shots/verifica-2876-linguetta-chiaro.png' });
   await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }); });
