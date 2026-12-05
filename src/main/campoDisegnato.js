@@ -38,21 +38,24 @@ function dominante({ dati, larghezza, altezza }, scelto) {
 
 const lontani = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) > SOGLIA;
 
-// Una delle righe (o colonne) della fascia è piena dentro il campo e, oltre i suoi estremi, torna come i dintorni.
-function lato(t, c, fascia, da, a, oltre, verticale) {
-  const diverso = (u, v) => {
-    const i = verticale ? (u * t.larghezza + v) * 4 : (v * t.larghezza + u) * 4;
-    return Math.abs(t.dati[i] - c.r) + Math.abs(t.dati[i + 1] - c.g) + Math.abs(t.dati[i + 2] - c.b) > SOGLIA;
-  };
+// Una delle righe (o colonne) della fascia è piena dentro il campo e, oltre almeno uno dei suoi estremi, non
+// continua col suo colore: accanto a un campo può esserci un pulsante col bordo uguale, non da tutti e due i lati.
+function lato(t, c, fascia, da, a, prima, dopo, verticale) {
+  const at = (u, v) => (verticale ? (u * t.larghezza + v) * 4 : (v * t.larghezza + u) * 4);
+  const lontano = (i, k) => Math.abs(t.dati[i] - k.r) + Math.abs(t.dati[i + 1] - k.g) + Math.abs(t.dati[i + 2] - k.b) > SOGLIA;
   const limite = verticale ? t.larghezza : t.altezza;
   for (const v of fascia) {
-    if (v < 0 || v >= limite || !(a > da) || !oltre.length) continue;
-    let pieni = 0;
-    for (let u = da; u < a; u++) if (diverso(u, v)) pieni++;
+    if (v < 0 || v >= limite || !(a > da)) continue;
+    let pieni = 0; const l = { r: 0, g: 0, b: 0 };
+    for (let u = da; u < a; u++) {
+      const i = at(u, v);
+      if (!lontano(i, c)) continue;
+      pieni++; l.r += t.dati[i]; l.g += t.dati[i + 1]; l.b += t.dati[i + 2];
+    }
     if (pieni < LINEA * (a - da)) continue;
-    let fuori = 0;
-    for (const u of oltre) if (diverso(u, v)) fuori++;
-    if (fuori < OLTRE * oltre.length) return true;
+    l.r /= pieni; l.g /= pieni; l.b /= pieni;
+    const finisce = (oltre) => oltre.length > 0 && oltre.filter((u) => !lontano(at(u, v), l)).length < OLTRE * oltre.length;
+    if (finisce(prima) || finisce(dopo)) return true;
   }
   return false;
 }
