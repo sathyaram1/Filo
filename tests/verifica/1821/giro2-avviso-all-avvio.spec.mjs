@@ -12,7 +12,7 @@ import { primaFinestra } from '../../helpers/primaFinestra.mjs';
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const TESTO = 'Il controllo AI dei siti è fermo';
 
-test('limite finito in chat, Filo riavviato: l\'avviso che il controllo AI dei siti è fermo si vede', async () => {
+test('r1 limite finito in chat, Filo riavviato: l\'avviso che il controllo AI dei siti è fermo si vede', async () => {
   test.setTimeout(150_000);
   const userData = cartellaTemporanea('filo-1821-avvio-');
   const lancia = () => electron.launch({ args: [...argomentiScala, '.'], cwd: APP_ROOT, env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test', FILO_TEST_ACCOLTO: '1' } });
