@@ -223,6 +223,17 @@ test('una scheda di Filo dietro si elenca, si sceglie per nome o come Â«la homeÂ
   assert.deepEqual(fotografate, ['filo:1:b'], 'la scheda dietro passa dallo scatto con la scheda disegnata');
 });
 
+test('lo stesso titolo davanti in una finestra e dietro in un\'altra: vale quello in vista; due in vista restano da chiedere', async () => {
+  const pagamento = (id, extra) => homeDiFilo({ id, nome: 'Filo: Pagamento', url: 'https://negozio.example/', attiva: false, ...extra });
+  const S = Schermo.crea({ sistema: { ...sistemaFinto(), finestreFilo: () => [pagamento('filo:1:a', { finestra: 1 }), pagamento('filo:2:b', { finestra: 2, dietro: true })] } });
+  const action = { type: 'VEDI_SCHERMO', finestra: 'Pagamento' };
+  await S.prepara(action, { settings: ACCESA, chiave: 't' });
+  assert.equal(action._finestra.id, 'filo:1:a');
+  const S2 = Schermo.crea({ sistema: { ...sistemaFinto(), finestreFilo: () => [pagamento('filo:1:a', { finestra: 1 }), pagamento('filo:2:b', { finestra: 2 })] } });
+  const r = await S2.prepara({ type: 'VEDI_SCHERMO', finestra: 'Pagamento' }, { settings: ACCESA, chiave: 't' });
+  assert.equal(r.esito.output.ambigue.length, 2);
+});
+
 test('impostazione spenta: una pagina delicata in Filo non parte nemmeno con l\'OK; accesa chiede come prima', async () => {
   const banca = () => [homeDiFilo({ nome: 'Filo: La mia banca', url: 'https://banca.example/' })];
   let catture = 0;
