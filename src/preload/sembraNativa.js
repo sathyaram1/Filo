@@ -82,7 +82,7 @@ const PULISCI = `var pulisci = (function () {
               def(E, 'stackTraceLimit', { __proto__: null, value: lim + 256, writable: true, enumerable: true, configurable: true });
               CST(o, pulisci);
             } finally {
-              try { if (l0) def(E, 'stackTraceLimit', l0); else delete E.stackTraceLimit; } catch (x) {}
+              rimetti(E, 'stackTraceLimit', l0);
             }
             return o.stack;
           });
