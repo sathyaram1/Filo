@@ -330,6 +330,28 @@ test('un collegamento a un file dentro un componente chiuso, cliccato, lo dice',
   expect(page.url()).toContain('127.0.0.1');
 });
 
+// #1871 — un'apertura in una finestra nuova lo dice anche dentro un componente chiuso, e anche se lo stesso clic aggiunge
+// un riquadro qualunque alla pagina (le statistiche): conta il riquadro che porta il file, non uno nato insieme.
+for (const [nome, corpo] of [
+  ['un collegamento a un file in una finestra nuova dentro un componente chiuso', `<div id="h"></div><script>
+    var r = document.getElementById('h').attachShadow({ mode: 'closed' });
+    r.innerHTML = '<a target="_blank" href="file:///C:/Intranet/circolare.pdf" style="position:fixed;left:0;top:0;width:300px;height:40px;display:block">Circolare</a>';
+  </script>`],
+  ['un pulsante che apre il file in una finestra e aggiunge un riquadro nello stesso clic', `<button id="b" style="position:fixed;left:0;top:0;width:300px;height:40px">Apri documento</button><script>
+    document.getElementById('b').onclick = function () {
+      var f = document.createElement('iframe'); f.style.display = 'none'; f.src = 'about:blank'; document.body.appendChild(f);
+      window.open('file:///C:/Intranet/circolare.pdf', '_blank');
+    };
+  </script>`],
+]) {
+  test(`${nome}, cliccato, lo dice`, async ({ openTab, testServer, avvisi }) => {
+    const page = await openTab(testServer.html(`<title>Intranet</title>${corpo}`));
+    await page.waitForTimeout(500);
+    await clic(page, 40, 20);
+    await expect(await carta(avvisi, 'File del computer chiesto da 127.0.0.1')).toBeVisible({ timeout: 8000 });
+  });
+}
+
 for (const [nome, corpo] of [
   ['un riquadro col file dentro un componente', "var r = document.getElementById('c').attachShadow({ mode: 'closed' }); var f = document.createElement('iframe'); f.src = 'file:///C:/Intranet/anteprima.html'; r.appendChild(f);"],
   ['un riquadro nascosto aggiunto e subito tolto', "var f = document.createElement('iframe'); f.style.display = 'none'; f.src = 'file:///C:/Intranet/traccia.html'; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 0);"],
