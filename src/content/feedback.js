@@ -906,23 +906,6 @@
         else apriQui(d);
       };
       try {
-        const clientId = await getClientId();
-        // S1.F2.2: hash deterministico del clientId per il match C5. Il confronto lo fa il main,
-        // che qui non ha la chiave privata.
-        const clientIdHash = await (async () => {
-          try {
-            const H = global.SN_FEEDBACK_CLIENT_ID_HASH;
-            if (H && H.hashClientId) return await H.hashClientId(clientId);
-            // Fallback: WebCrypto diretto, il modulo potrebbe non essere caricato nel preload.
-            const enc = new TextEncoder();
-            const buf = enc.encode(String(clientId || ''));
-            const hashBuf = await global.crypto.subtle.digest('SHA-256', buf);
-            const bytes = new Uint8Array(hashBuf);
-            let hex = '';
-            for (let i = 0; i < 16; i++) hex += bytes[i].toString(16).padStart(2, '0');
-            return hex;
-          } catch (_) { return ''; }
-        })();
         const outImages = images.slice();
         let senzaSchermata = '';
         // Il deposito tiene cinque immagini: la schermata che non ci sta si dice, non sparisce (#1681).
