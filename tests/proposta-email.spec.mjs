@@ -262,6 +262,9 @@ const NASCOSTI_NEL_DISEGNO = `<!doctype html><head><style>
   input { position: absolute; width: 200px; height: 30px; box-sizing: border-box; }
   .velo { position: absolute; width: 0; height: 0; pointer-events: none; }
   #v1::before, #v2::after { content: ''; position: absolute; left: 0; top: 0; width: 240px; height: 60px; background: #fff; }
+  #v3::before { content: 'Per continuare premi Accetta'; position: absolute; left: 0; top: 0; width: 320px; height: 50px;
+    background: #fff; color: #222; font: 20px sans-serif; line-height: 50px; }
+  .frase { position: absolute; margin: 0; font: 20px sans-serif; color: #222; }
 </style></head><body style="margin:0;background:#fff;font-family:sans-serif">
   <input type="email" id="vero" style="left:40px;top:20px">
   <input type="email" id="bianco" style="left:300px;top:100px;background:#fff;border:0;outline:none;color:transparent">
