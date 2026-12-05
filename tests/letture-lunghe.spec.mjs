@@ -156,7 +156,7 @@ test('un file dell\'Editor oltre il tetto: lo dice Filo sotto la risposta, e chi
   expect(await ultimaRichiesta(app)).toContain('il seguito con file(leggi_editor) col fileId tesi-1 e da: 350000');
 
   await chiedi(page, 'leggimi il seguito');
-  const seguito = page.locator('.dash-bubble-filo', { hasText: 'SEGUITO' });
+  const seguito = page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA_SUL_SEGUITO' });
   await expect(seguito).toBeVisible({ timeout: 40_000 });
   await expect(seguito).toContainText(/visti: [^)]*FINE/);
   await expect(seguito).not.toContainText('Il documento è lungo');
