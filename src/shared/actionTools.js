@@ -355,7 +355,9 @@
     },
     VEDI_SCHERMO: {
       via: ['computer', 'guarda'], risultato: true,
-      description: 'il testo di una finestra o di uno schermo; senza finestra l\'elenco di quelle aperte. Guarda soltanto.',
+      description: 'la foto di una finestra o di uno schermo, letta da un modello che vede: testi, disposizione e aspetto; '
+        + 'domanda: cosa ti serve sapere. finestra «Filo»: la pagina di Filo che l\'utente ha davanti (la home, se scrive da lì). '
+        + 'Senza finestra l\'elenco di quelle aperte. Guarda soltanto.',
       properties: { finestra: S(), domanda: S() }, required: [],
     },
     VOLUME: {
