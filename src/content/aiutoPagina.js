@@ -460,7 +460,7 @@
     let esito = null;
     try {
       if (m.op === 'stato') esito = !!global.SN_SIDEBAR?.dalloStrato?.(args);
-      else if (m.op === 'campo') esito = campo(args);
+      else if (m.op === 'campo') esito = await campo(args);
       else if (m.op === 'leggi') esito = await leggi(args);
       else if (m.op === 'azione') esito = await azione(args.page);
       else if (m.op === 'evidenzia') {
