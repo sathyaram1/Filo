@@ -22,6 +22,7 @@ const FILE_ESCLUSI = {
   'src/shared/transparency.js': 'testi e fonti dei documenti di trasparenza',
   'src/shared/patchNotes.js': 'testo del changelog',
   'src/vendor/public-suffix-list/privata.js': 'dati della Public Suffix List: l’indirizzo è la fonte che scripts/aggiorna-psl.mjs clona',
+  'src/vendor/siti-piu-visitati/elenco.js': 'dati del Chrome UX Report: l’indirizzo è la fonte che scripts/aggiorna-piu-visitati.mjs scarica',
   'src/shared/sitiComuni.js': 'gli indirizzi che il modello può scrivere a memoria: li contatta solo la lettura o l’apertura di una pagina (voce «pagine-lette»)',
 };
 const DATI_DI_TERZI = { cartella: 'src/vendor/', perche: 'regole e licenze impacchettate: i loro indirizzi sono selettori di pagina' };
