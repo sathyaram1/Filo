@@ -72,8 +72,44 @@ test('#1266 grigi in PackBits e colori a tavolozza si leggono', () => {
   assert.ok(p.data[p.data.length - 1] > 150 && p.data[p.data.length - 3] < 100, 'in basso blu');
 });
 
+// #1829 — le scansioni da fax (G4, ImageMagick: due rettangoli neri su bianco) e il JPEG dentro il TIFF si aprono.
+// La stessa decodifica, su una pagina A4 a 150 punti in G3, G4 a una e a più strisce e Huffman modificato, è stata
+// confrontata pixel per pixel con ImageMagick: zero differenze.
+const G4 = 'SUkqABYAAAAmoL85H/j5ff/4wAQAQA0AAAEDAAEAAAAQAAAAAQEDAAEAAAAMAAAAAgEDAAEAAAABAAAAAwEDAAEAAAAEAAAABgEDAAEAAAABAAAACgEDAAEAAAABAAAAEQEEAAEAAAAIAAAAEgEDAAEAAAABAAAAFQEDAAEAAAABAAAAFgEDAAEAAAAMAAAAFwEEAAEAAAAOAAAAHAEDAAEAAAABAAAAKQEDAAIAAAAAAAEAAAAAAA==';
+test('#1829 una scansione G4 da fax si legge: i rettangoli neri dove sono, il resto bianco', () => {
+  const r = T.leggi(Buffer.from(G4, 'base64'));
+  assert.equal(r.errore, undefined);
+  assert.equal(r.width, 16); assert.equal(r.height, 12); assert.equal(r.channels, 1);
+  const nero = (x, y) => r.data[y * 16 + x] === 0;
+  const atteso = (x, y) => (x >= 2 && x <= 13 && y >= 2 && y <= 4) || (x >= 4 && x <= 9 && y >= 7 && y <= 10);
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 16; x++) assert.equal(nero(x, y), atteso(x, y), `punto ${x},${y}`);
+});
+
+test('#1829 il JPEG dentro il TIFF torna come strisce JPEG intere, con le tabelle in comune dentro ognuna', () => {
+  const tabelle = Buffer.from([0xff, 0xd8, 0xff, 0xdb, 0x00, 0x03, 0x01, 0xff, 0xd9]);
+  const striscia = Buffer.from([0xff, 0xd8, 0xff, 0xda, 0x00, 0x02, 0x11, 0xff, 0xd9]);
+  // TIFF II a mano: 8×4, una striscia, compressione 7, tabelle nel tag 347 (byte senza tipo).
+  const voci = [[256, 3, 1, 8], [257, 3, 1, 4], [258, 3, 1, 8], [259, 3, 1, 7], [262, 3, 1, 6], [273, 4, 1, 0], [277, 3, 1, 3],
+    [278, 3, 1, 4], [279, 4, 1, striscia.length], [347, 7, tabelle.length, 0]];
+  const ifd = 8;
+  const dopo = ifd + 2 + voci.length * 12 + 4;
+  const buf = Buffer.alloc(dopo + tabelle.length + striscia.length);
+  buf.write('II', 0, 'latin1'); buf.writeUInt16LE(42, 2); buf.writeUInt32LE(ifd, 4); buf.writeUInt16LE(voci.length, ifd);
+  voci.forEach(([id, tipo, n, v], k) => {
+    const e = ifd + 2 + k * 12;
+    buf.writeUInt16LE(id, e); buf.writeUInt16LE(tipo, e + 2); buf.writeUInt32LE(n, e + 4);
+    if (id === 273) buf.writeUInt32LE(dopo + tabelle.length, e + 8);
+    else if (id === 347) buf.writeUInt32LE(dopo, e + 8);
+    else if (tipo === 3) buf.writeUInt16LE(v, e + 8); else buf.writeUInt32LE(v, e + 8);
+  });
+  tabelle.copy(buf, dopo); striscia.copy(buf, dopo + tabelle.length);
+  const r = T.leggi(buf);
+  assert.ok(r.jpeg, JSON.stringify(r));
+  assert.equal(r.jpeg.strisce.length, 1);
+  assert.deepEqual([...r.jpeg.strisce[0]], [0xff, 0xd8, 0xff, 0xdb, 0x00, 0x03, 0x01, 0xff, 0xda, 0x00, 0x02, 0x11, 0xff, 0xd9]);
+});
+
 test('#1266 quello che non si legge torna col perché, mai un\'immagine sbagliata', () => {
-  assert.match(leggi('fax').errore, /fax/);
   assert.ok(T.leggi(Buffer.from('non sono una tiff')).errore);
   assert.ok(T.leggi(Buffer.alloc(0)).errore);
   // Dimensioni dichiarate oltre il tetto: si rifiuta prima di allocare.
