@@ -16,6 +16,9 @@ const ROOT = join(__dirname, '..', '..');
 
 require(join(ROOT, 'src', 'shared', 'linkSospetto.js'));
 const LS = globalThis.SN_LINK_SOSPETTO;
+const { piuVisitato } = require(join(ROOT, 'src/main/services/safebrowse/piuVisitati.js'));
+// Un esempio della regola di ripiego dev'essere fuori dall'elenco dei più visitati: entrato lì, va cambiato esempio.
+const fuoriElenco = (u) => assert.equal(piuVisitato(new URL(u).hostname.replace(/^www\./, '')), false, `${u} è fra i più visitati: scegli un altro esempio`);
 
 test('si registra su globalThis con la sua API', () => {
   assert.ok(LS, 'SN_LINK_SOSPETTO assente');
