@@ -35,7 +35,7 @@
     const hints = pageHints();
     sentHints = hints;
     campiMostrati(hints);
-    send({ type: T_GET, url: location.href, hasPassword: hints.shownPassword, hasPayment: hints.shownPayment, insecureForm: hints.insecureForm, insecureFormTo: hints.insecureFormTo || [], cspMeta: hints.cspMeta || [] }, (r) => {
+    send({ type: T_GET, url: location.href, hasPassword: hints.shownPassword, hasPayment: hints.shownPayment, chiaveApi: !!hints.soloChiaveApi, insecureForm: hints.insecureForm, insecureFormTo: hints.insecureFormTo || [], cspMeta: hints.cspMeta || [] }, (r) => {
       if (r && r.ok) level = r.level || 'safe';
     });
   }
