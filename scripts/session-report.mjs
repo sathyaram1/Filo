@@ -1012,8 +1012,21 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   // di prima comparsa: il primo turno non è mai «freddo»).
   let costo = 0;
   const dollariCache = cacheVuota();
-  for (const { u, model, effort } of usi.values()) {
+  const misure = [];
+  let turnoPrima = null;
+  for (const [id, { u, model, effort }] of usi) {
     const { input, cacheWrite: cw, cacheRead: cr, output: out, fam, costo: c, cache, oltreSoglia, velocita } = valutaUso(u, model);
+    const t = tratti.get(id);
+    const contesto = input + cw + cr;
+    if (turnoPrima && t && t.pulito && t.car > 0) misure.push({ car: t.car, token: contesto - turnoPrima.contesto - turnoPrima.out });
+    turnoPrima = { contesto, out };
+    if ((rep.turns > 0 || continua) && cw >= 20000 && cw > cr) {
+      const causa = causaDelTratto(t);
+      const s = t && Number.isFinite(t.aMs) && Number.isFinite(t.daMs) ? Math.max(0, Math.round((t.aMs - t.daMs) / 1000)) : 0;
+      const voce = { strumento: causa.strumento, ...(causa.cosa ? { cosa: causa.cosa } : {}), s, tok: cw, usd: Math.round(cache.scritta * 10000) / 10000 };
+      rep.rewarm.voci.push(voce);
+      sommaCausa(rep.rewarm.perCausa, causa.strumento, { turni: 1, tok: cw, usd: voce.usd, s });
+    }
     rep.turns += 1;
     if (oltreSoglia) rep.oltreSoglia[chiaveSicura(model)] = (rep.oltreSoglia[chiaveSicura(model)] || 0) + 1;
     if (effort) rep.effort[chiaveSicura(effort)] = (rep.effort[chiaveSicura(effort)] || 0) + 1;
