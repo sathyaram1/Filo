@@ -840,7 +840,7 @@ async function daiIlNome(rec, proposta, superata) {
   }
   if (!r.ok) {
     if (!superata()) {
-      if (RIFIUTI_DEL_DISCO.has(r.errore)) rec._nomePronto = proposta;
+      if (RIFIUTI_DEL_DISCO.has(r.errore)) rec._nomePronto = { proposta, percorso: letto };
       senzaNome(rec, r);
     }
     return r;
