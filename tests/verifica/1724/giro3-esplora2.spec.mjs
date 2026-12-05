@@ -151,7 +151,7 @@ test('campo modificabile: Invio a metà riga corregge la parola prima del cursor
   const testo = async () => righe(await page.evaluate(() => document.getElementById('ce').innerText)).replace(/\n$/, '');
   await page.locator('#ce').click();
   await batti(page, 'Ciao come va');
-  for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowLeft');
+  for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowLeft');
   await batti(page, ' marco');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(600);
