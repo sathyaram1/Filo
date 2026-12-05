@@ -111,11 +111,13 @@ test('se il fornitore rifiuta anche dopo aver accorciato tutto, l\'errore dice c
   test.setTimeout(120_000);
   const page = await openTab(NEWTAB);
   await preparaPagine(app, testServer);
-  // Nessuna richiesta ci sta, nemmeno la prima.
+  // Nessuna richiesta ci sta, nemmeno la prima: nessuna pagina letta, e la frase non chiede di leggerne meno (#1596.1).
   await modello(app, { finestra: 20000, piani: RICERCA_E_TRE_PAGINE });
   await chiedi(page, 'confronta le tre guide che trovi');
-  const errore = page.locator('.dash-bubble-filo', { hasText: 'meno pagine' });
+  const errore = page.locator('.dash-bubble-filo', { hasText: 'più testo di quanto il modello riesca' });
   await expect(errore).toBeVisible({ timeout: 40_000 });
+  await expect(errore).toContainText('accorcia il messaggio');
+  await expect(errore).not.toContainText('meno pagine');
   await expect(errore).toContainText('chat nuova');
   await expect(errore).not.toContainText(/altro modello|Modelli predefiniti/);
   // «Riprova» manderebbe la stessa richiesta contro lo stesso limite: la chat nuova che la frase consiglia è un tasto,
