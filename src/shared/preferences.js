@@ -2149,13 +2149,14 @@
     {
       // Vale solo con una chiave OpenRouter propria: senza, il main lo rifiuta prima della conferma (SENZA_CHIAVE_PROPRIA).
       scrive: ['ownKeyAllProviders'],
-      aiuto: 'true | false (con una chiave OpenRouter propria, le richieste pagate con lei possono andare anche ai fornitori che Filo esclude; coi crediti di Filo l\'esclusione vale sempre)',
+      aiuto: 'true | false (con una chiave OpenRouter propria, le richieste pagate con lei possono andare anche ai fornitori che Filo esclude perché producono modelli; restano esclusi quelli che servono male, e con «solo pesi aperti» acceso non cambia niente; coi crediti di Filo l\'esclusione vale sempre)',
       keys: ['fornitori_esclusi', 'fornitori esclusi', 'usa anche i fornitori esclusi', 'con la mia chiave usa anche i fornitori esclusi',
         'fornitori esclusi con la mia chiave', 'lista di esclusione', 'lista dei fornitori esclusi', 'esclusione dei fornitori'],
       costo: 2,
       allenta: (r) => r.partial.ownKeyAllProviders === true,
       risk: 'Le richieste pagate con la tua chiave OpenRouter potranno andare anche ai fornitori che Filo esclude '
-        + '(come Google, OpenAI o xAI), che riceveranno i testi che mandi. Coi crediti di Filo restano esclusi.',
+        + 'perché producono modelli (come Google, OpenAI o xAI), che riceveranno i testi che mandi. Quelli che servono male '
+        + 'restano esclusi, e con «Solo modelli a pesi aperti» acceso anche chi produce i modelli. Coi crediti di Filo restano esclusi tutti.',
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;

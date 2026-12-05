@@ -13,6 +13,9 @@
       features: [
         { testo: 'Puoi bloccare intere categorie di siti scrivendole a parole, come «scommesse» o «siti porno», in Sicurezza o chiedendolo a Filo. Si fermano anche i popup che nessun elenco conosce, e «Apri comunque» apre la pagina quando ti serve.', segnalazione: [984, 985] },
       ],
+      fixes: [
+        { testo: 'Con la tua chiave OpenRouter e «usa anche i fornitori esclusi» acceso, i fornitori che servono male restano esclusi, e con «Solo modelli a pesi aperti» i modelli aperti arrivano sempre da fornitori indipendenti.', segnalazione: 962 },
+      ],
     },
     {
       version: '0.2.318', date: '2026-12-04',

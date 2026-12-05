@@ -1,6 +1,6 @@
 // #962 — con una chiave OpenRouter propria, «Con la mia chiave, usa anche i fornitori esclusi» nelle Opzioni: compare
-// solo con la chiave salvata, acceso le richieste pagate con lei partono senza la lista di esclusione, coi crediti di
-// Filo (anche dopo il ripiego dalla chiave rifiutata) la lista resta; si accende anche chiedendolo a Filo.
+// solo con la chiave salvata, acceso le richieste pagate con lei escludono solo gli host che servono male (#962.1) e con
+// «solo pesi aperti» tutta la lista (#962.2); coi crediti di Filo (anche dopo il ripiego) la lista resta; si accende anche a parole.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { clickConfirm, confirmState, fillConfirmInput, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
@@ -21,19 +21,21 @@ async function trovaPagina(app, prova, timeout = 10_000) {
 const homeDi = (app) => trovaPagina(app, (u) => u.startsWith('filo://newtab') && !u.includes('incognito'));
 const impostazioni = (app) => app.evaluate(async () => globalThis.SN_STORAGE.getSettings());
 
-async function configura(app, { ownKey = OWN, toggle = false } = {}) {
-  await app.evaluate(async (_e, { k, t }) => {
+async function configura(app, { ownKey = OWN, toggle = false, pesiAperti = false } = {}) {
+  await app.evaluate(async (_e, { k, t, ow }) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       ownKeyAllProviders: t,
+      openWeightsOnly: ow,
       apiKeys: { openrouter: k },
       models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
       theme: 'light',
     });
-  }, { k: ownKey, t: toggle });
+  }, { k: ownKey, t: toggle, ow: pesiAperti });
 }
+const solo = (lista, nome) => (lista || []).some((x) => x.toLowerCase() === nome.toLowerCase());
 
 // La chiave dei crediti di Filo nel portafoglio, dove la deposita il riscatto vero.
 async function chiaveNelPortafoglio(app, chiave) {
@@ -58,7 +60,8 @@ async function routerFinto(app, rifiuti = {}) {
       try { body = JSON.parse(init.body); } catch (_) {}
       globalThis.__f962.push({ key, body });
       if (st[key]) return new Response('{"error":{"message":"User not found."}}', { status: st[key], headers: { 'content-type': 'application/json' } });
-      const sse = 'data: {"provider":"Google","choices":[{"delta":{"content":"Risposta finta 962"}}]}\n\n'
+      const servito = globalThis.__f962Servito || 'Google';
+      const sse = `data: {"provider":"${servito}","choices":[{"delta":{"content":"Risposta finta 962"}}]}\n\n`
         + 'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1}}\n\ndata: [DONE]\n\n';
       return new Response(sse, { status: 200, headers: { 'content-type': 'text/event-stream' } });
     };
@@ -115,7 +118,7 @@ test('A — l’interruttore compare nelle Opzioni solo con una chiave propria s
   await expect(opt.locator('#ownKeyAllProviders')).toBeChecked({ timeout: 5_000 });
 });
 
-test('B — una domanda in chat pagata con la chiave propria: acceso parte senza la lista, spento con la lista', async ({ app, shell }) => {
+test('B — una domanda in chat pagata con la chiave propria: acceso parte senza i produttori, spento con la lista', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const chat = await homeDi(app);
@@ -127,7 +130,10 @@ test('B — una domanda in chat pagata con la chiave propria: acceso parte senza
   const accese = await richieste(app, 'prova962 acceso');
   expect(accese.length).toBeGreaterThan(0);
   expect(accese[0].key).toBe(OWN);
-  expect(ignoreDi(accese[0]), JSON.stringify(accese[0].body.provider || null)).toBeNull();
+  // #962.1: i produttori cadono, l'host che serve male resta fuori.
+  const ignoreAcceso = ignoreDi(accese[0]);
+  expect(solo(ignoreAcceso, 'Novita'), JSON.stringify(accese[0].body.provider || null)).toBe(true);
+  for (const p of ['Google', 'OpenAI', 'xAI', 'DeepSeek']) expect(solo(ignoreAcceso, p), p).toBe(false);
   // Chi ha servito resta registrato, senza essere segnato come violazione.
   await expect.poll(async () => (await app.evaluate(async () => globalThis.SN_HISTORY.list()))
     .some((h) => h.servedBy === 'Google' && h.policyViolation === false && JSON.stringify(h.input || '').includes('prova962 acceso')), { timeout: 5_000 }).toBe(true);
@@ -153,7 +159,8 @@ test('C — chiave propria rifiutata con l’interruttore acceso: il ripiego sui
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Risposta finta 962' }).last()).toBeVisible({ timeout: 15_000 });
   const giri = await richieste(app, 'prova962 ripiego');
   expect(giri.map((r) => r.key).slice(0, 2)).toEqual([OWN, PERSONAL]);
-  expect(ignoreDi(giri[0])).toBeNull();
+  expect(solo(ignoreDi(giri[0]), 'Novita')).toBe(true);
+  expect(solo(ignoreDi(giri[0]), 'Google')).toBe(false);
   expect(ignoreDi(giri[1])).toEqual(expect.arrayContaining(['Google', 'OpenAI', 'xAI']));
 });
 
@@ -221,4 +228,62 @@ test('D — dalla chat: senza chiave propria Filo dice perché non lo accende; c
   }, { timeout: 10_000 }).toBe(false);
   await expect(opt.locator('#ownKeyAllProviders')).not.toBeChecked({ timeout: 5_000 });
   await app.evaluate(() => { try { globalThis.__f962Restore?.(); } catch (_) {} });
+});
+
+const histDi = (app) => app.evaluate(async () => globalThis.SN_HISTORY.list());
+
+test('E — #962.1/#962.2: Novita resta fuori e la sua risposta è segnalata; con «solo pesi aperti» anche il produttore', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await homeDi(app);
+  await routerFinto(app);
+
+  await configura(app, { toggle: true });
+  await app.evaluate(() => { globalThis.__f962Servito = 'Novita'; });
+  await scrivi(chat, 'prova962 novita');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Risposta finta 962' }).last()).toBeVisible({ timeout: 15_000 });
+  await expect.poll(async () => (await histDi(app))
+    .some((h) => h.servedBy === 'Novita' && h.policyViolation === true && JSON.stringify(h.input || '').includes('prova962 novita')), { timeout: 5_000 }).toBe(true);
+
+  // DeepSeek serve un modello DeepSeek: con «solo pesi aperti» resta escluso anche con la chiave propria, e si segnala.
+  await configura(app, { toggle: true, pesiAperti: true });
+  await app.evaluate(() => { globalThis.__f962Servito = 'DeepSeek'; });
+  await scrivi(chat, 'prova962 pesiaperti');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Risposta finta 962' })).toHaveCount(2, { timeout: 15_000 });
+  const giri = await richieste(app, 'prova962 pesiaperti');
+  expect(giri.length).toBeGreaterThan(0);
+  expect(giri[0].key).toBe(OWN);
+  expect(giri[0].body.model).toContain('deepseek');
+  for (const p of ['DeepSeek', 'Novita', 'Google', 'Alibaba', 'Mistral']) expect(solo(ignoreDi(giri[0]), p), p).toBe(true);
+  await expect.poll(async () => (await histDi(app))
+    .some((h) => h.servedBy === 'DeepSeek' && h.policyViolation === true && JSON.stringify(h.input || '').includes('prova962 pesiaperti')), { timeout: 5_000 }).toBe(true);
+  await app.evaluate(() => { globalThis.__f962Servito = ''; });
+});
+
+test('F — la descrizione dell’interruttore nomina le eccezioni, e con «solo pesi aperti» dice che non cambia niente', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await configura(app, { toggle: true });
+  const opt = await openTab('filo://options/options.html');
+  await expect(opt.locator('#ownKeyAllProviders')).toBeVisible({ timeout: 8_000 });
+  const desc = opt.locator('#ownKeyAllProviders-desc');
+  await expect(desc).toContainText('Restano esclusi i fornitori che Filo ha visto servire male');
+  await expect(desc).toContainText('con «Solo modelli a pesi aperti» acceso, anche chi produce i modelli');
+  await opt.locator('#sec-open-weights').scrollIntoViewIfNeeded();
+  await opt.screenshot({ path: `${SHOTS}/1800-descrizione-spento.png` });
+
+  // Acceso dalla pagina, la descrizione cambia subito; resta dopo un ricaricamento; spento torna com'era.
+  await opt.locator('#openWeightsOnly').check();
+  await expect(desc).toHaveText(/^Con «Solo modelli a pesi aperti» acceso questo interruttore non cambia niente\./, { timeout: 5_000 });
+  await expect(opt.locator('#ownKeyAllProviders')).toBeVisible();
+  await expect.poll(async () => (await impostazioni(app)).openWeightsOnly, { timeout: 5_000 }).toBe(true);
+  await opt.screenshot({ path: `${SHOTS}/1800-descrizione-pesi-aperti.png` });
+  await opt.reload();
+  await expect(desc).toContainText('non cambia niente', { timeout: 8_000 });
+  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }); });
+  await opt.reload();
+  await expect(desc).toContainText('non cambia niente', { timeout: 8_000 });
+  await opt.locator('#sec-open-weights').scrollIntoViewIfNeeded();
+  await opt.screenshot({ path: `${SHOTS}/1800-descrizione-pesi-aperti-scuro.png` });
+  await opt.locator('#openWeightsOnly').uncheck();
+  await expect(desc).toContainText('Restano esclusi i fornitori che Filo ha visto servire male', { timeout: 5_000 });
 });
