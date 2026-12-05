@@ -17,6 +17,7 @@
 
 const { BRANDS, nominaMarchio, legitBrandOf } = require('./brands');
 const { skeleton, skeletonCoppie } = require('./confusables');
+const { piuVisitato } = require('./piuVisitati');
 
 // Damerau-Levenshtein: la trasposizione di due adiacenti conta 1, così «amzaon» dista 1 da
 // «amazon».
