@@ -416,6 +416,12 @@
       description: 'il parlato di un audio o video (file, pagina o scheda); da: il seguito.',
       properties: { url: S(), scheda: I(), da: I() }, required: [],
     },
+    // #426 — passa dal gestore degli scaricamenti come un clic sul link: elenco, avvisi, domanda sui programmi.
+    SCARICA_FILE: {
+      via: ['web', 'scarica'],
+      description: 'scarica un file nei Download: url del file o del link di esportazione letto nella pagina. Se la pagina non offre un file, dillo e proponi un\'alternativa.',
+      properties: { url: S() }, required: ['url'],
+    },
 
     // ── memoria ──
     SALVA_LEZIONE: {
