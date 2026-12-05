@@ -6,11 +6,15 @@ const path = require('node:path');
 const { BrowserWindow, webContents: WebContents } = require('electron');
 const { collegaScorciatoie } = require('./shortcuts');
 const ContatoriHomePagina = require('./services/contatoriHomePagina');
+const { disegnato } = require('./campoDisegnato');
 require('../shared/campoAccesso.js');
 
 const C = globalThis.SN_CAMPO_ACCESSO;
-// Un clic vale quando la proposta è ferma sotto il campo da mezzo secondo: la pagina può farla comparire sotto il cursore.
+// Ogni scelta (clic, tastiera, menu) vale quando la proposta è ferma sotto il campo da mezzo secondo: la pagina sceglie
+// quando farla comparire, sotto il cursore o un attimo prima dei tasti che chiede all'utente (#1536).
 const ARMA_MS = 500;
+// Ogni quanto si riguarda il disegno del campo mentre la proposta c'è: la pagina può nasconderlo senza spostarlo.
+const RIGUARDA_MS = 700;
 // Il campo che perde il fuoco perché l'utente preme la proposta non la chiude.
 const TOCCO_MS = 600;
 const LARGHEZZA_MIN = 240;
