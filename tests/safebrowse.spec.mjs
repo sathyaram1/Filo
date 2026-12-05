@@ -270,6 +270,7 @@ async function servi(app, pagine) {
   });
 }
 
+// `host`: il nome del sito, o l'indirizzo intero quando più schede mostrano lo stesso sito.
 async function livelloScheda(app, host, ms = 9000) {
   const fine = Date.now() + ms;
   let l = null;
@@ -277,7 +278,10 @@ async function livelloScheda(app, host, ms = 9000) {
     l = await app.evaluate(({ BrowserWindow }, h) => {
       for (const w of BrowserWindow.getAllWindows()) {
         for (const t of (w._filoTabs && w._filoTabs.tabs) || []) {
-          try { if (new URL(t.view.webContents.getURL()).hostname === h) return t.sbLevel || null; } catch (_) {}
+          try {
+            const u = t.view.webContents.getURL();
+            if (new URL(u).hostname === h || u === h) return t.sbLevel || null;
+          } catch (_) {}
         }
       }
       return null;
