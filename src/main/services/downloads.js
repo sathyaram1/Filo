@@ -1933,6 +1933,7 @@ module.exports = {
   percorsoDi,
   scaricamentoDi,
   rimettiNome,
+  riprovaNome,
   attachSession,
   forgetScope,
   scopeOfWindow,
