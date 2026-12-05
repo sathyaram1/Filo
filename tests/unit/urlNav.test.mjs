@@ -233,3 +233,16 @@ test('#591 la rete di casa: nomi senza punto, forma locale, e nomi che hanno ris
   assert.equal(isLanAddress('::ffff:10.0.0.1'), true);
   assert.equal(isLanAddress('fe80::1'), true);
 });
+
+// #1829: aprire, salvare per dopo e scaricare la stessa scritta portano allo stesso indirizzo, da un conto solo.
+test('indirizzoAzione: lo schema resta, senza si completa come nella barra', () => {
+  const { indirizzoAzione } = globalThis.SN_URL_NAV;
+  assert.equal(indirizzoAzione('sito.com/file.csv'), normalizeUrl('sito.com/file.csv'));
+  assert.match(indirizzoAzione('sito.com/file.csv'), /^https:\/\/sito\.com\/file\.csv$/);
+  assert.equal(indirizzoAzione('blob:https://a.com/x'), 'blob:https://a.com/x');
+  assert.equal(indirizzoAzione('http://a.com/x'), 'http://a.com/x');
+  for (const f of ['src/main/services/handlers.js', 'src/main/services/azioni/naviga.js']) {
+    const s = readFileSync(join(__dirname, '..', '..', f), 'utf8');
+    assert.doesNotMatch(s, /normalizeUrl\?\.\(/, `${f}: completa da sé invece di chiedere a indirizzoAzione`);
+  }
+});
