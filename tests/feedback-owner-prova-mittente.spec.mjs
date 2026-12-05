@@ -22,6 +22,8 @@ async function banco(app, { admin }) {
       if (!globalThis.__banco.rete) throw new Error('timeout — rete assente (spec)');
       return { id: 'doc-spec', seq: 1, failed: [], ...(opts && opts.idToken ? { senderProof: 'admin' } : {}) };
     };
+    // Dal riquadro dentro un sito il segno dell'installazione lo mette il main, non la pagina (#589.1).
+    await globalThis.SN_STORAGE.setRaw('sn_feedback_client_id', 'abc123');
   }, { admin, TOKEN });
 }
 
