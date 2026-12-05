@@ -33,7 +33,13 @@ function pagina({ chrome = {}, esito = () => Promise.resolve(null), permesso = t
     `, ctx);
     ctx.originale = ctx.CredentialsContainer.prototype.get;
   }
+  ctx.Object = vm.runInContext('Object', ctx);
+  ctx.TypeError = vm.runInContext('TypeError', ctx);
+  // comeNativo è di riquadri-vuoti.js, che applica il corpo di window.chrome alla pagina e ai suoi riquadri vuoti.
+  ctx.registrate = new Map();
+  ctx.comeNativo = (f, v, nome) => { ctx.registrate.set(f, { nome, length: v.length }); return f; };
   vm.runInContext(buildSource(), ctx);
+  vm.runInContext(`(${buildChromeCorpo()})(window)`, ctx);
   return ctx;
 }
 
