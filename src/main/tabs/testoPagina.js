@@ -5,8 +5,9 @@
 const TETTO = 3000;
 
 // Gira DENTRO la pagina (serializzata) e nelle prove su un documento finto: niente riferimenti esterni.
-// Prima la parte principale (main, article), poi il resto del body; un ramo invisibile non si visita.
-function estraiTestoVisibile(doc, limite) {
+// Prima la parte principale (main, article), poi il resto del body; `inOrdine`: il body com'è, dall'inizio (il blocco
+// geografico, che un lettore video scrive spesso sopra l'articolo). Un ramo invisibile non si visita.
+function estraiTestoVisibile(doc, limite, inOrdine = false) {
   const SALTA = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, HEAD: 1, TITLE: 1, IFRAME: 1, OBJECT: 1, SELECT: 1, TEXTAREA: 1 };
   const IN_RIGA = { A: 1, SPAN: 1, B: 1, I: 1, EM: 1, STRONG: 1, CODE: 1, SMALL: 1, SUB: 1, SUP: 1, MARK: 1, ABBR: 1, LABEL: 1, FONT: 1, U: 1, S: 1, Q: 1, CITE: 1, TIME: 1, BDI: 1, BDO: 1, KBD: 1, VAR: 1, DFN: 1, DATA: 1 };
   const body = doc && doc.body;
