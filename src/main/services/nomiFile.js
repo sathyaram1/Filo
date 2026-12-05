@@ -431,6 +431,10 @@ function messaggi({ nome, lingua, testo, immagine, video = false }) {
     campi: { 'Nome attuale': nome },
     corpo: testo || '',
   });
+  if (!immagine && video) {
+    return [{ role: 'system', content: sistema }, { role: 'user', content: `${busta}\nIl video non si apre su questo computer: `
+      + 'di lui ci sono solo i dati qui sopra. Il nome dice che è un video e quando è stato girato, per esempio «Video 1 marzo 2026 ore 10.12».' }];
+  }
   if (!immagine) return [{ role: 'system', content: sistema }, { role: 'user', content: busta }];
   return [
     { role: 'system', content: sistema },
