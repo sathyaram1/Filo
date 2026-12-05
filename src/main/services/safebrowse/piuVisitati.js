@@ -3,33 +3,40 @@
 
 'use strict';
 
-let testo = null;
+let righe = null;
 
+// Le righe in ordine, tenute nel testo del file: l'indice degli inizi basta alla ricerca binaria.
 function elenco() {
-  if (testo === null) {
+  if (righe === null) {
+    let testo = '';
     try { testo = require('../../../vendor/siti-piu-visitati/elenco.js').domini; } catch (e) {
       console.error('[safebrowse] elenco dei siti più visitati non caricato', e);
-      testo = '';
     }
+    const inizi = [];
+    for (let i = 0; i < testo.length; i = testo.indexOf('\n', i) + 1 || testo.length) {
+      if (testo[i] !== '\n') inizi.push(i);
+    }
+    righe = { testo, inizi: Int32Array.from(inizi) };
   }
-  return testo;
+  return righe;
 }
 
-// Ricerca binaria sulle righe in ordine: niente insieme da costruire, il testo basta.
+function riga({ testo, inizi }, k) {
+  const fine = testo.indexOf('\n', inizi[k]);
+  return testo.slice(inizi[k], fine < 0 ? testo.length : fine);
+}
+
 function piuVisitato(dominio) {
-  const t = elenco();
-  if (!dominio || !t) return false;
+  if (!dominio) return false;
+  const e = elenco();
   let lo = 0;
-  let hi = t.length;
-  while (lo < hi) {
-    const mezzo = (lo + hi) >> 1;
-    const inizio = t.lastIndexOf('\n', mezzo) + 1;
-    let fine = t.indexOf('\n', inizio);
-    if (fine < 0) fine = t.length;
-    const riga = t.slice(inizio, fine);
-    if (riga === dominio) return true;
-    if (!riga || riga < dominio) lo = fine + 1;
-    else hi = inizio;
+  let hi = e.inizi.length - 1;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    const r = riga(e, m);
+    if (r === dominio) return true;
+    if (r < dominio) lo = m + 1;
+    else hi = m - 1;
   }
   return false;
 }
