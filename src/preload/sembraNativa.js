@@ -91,8 +91,7 @@ const PULISCI = `var pulisci = (function () {
           if (isArr(freschi)) for (var j = 0; j < freschi.length; j++) if (!nostro(freschi[j])) finali[finali.length] = freschi[j];
           if (finali.length > lim) finali.length = lim > 0 ? lim : 0;
         }
-        var prep = D(Err, 'prepareStackTrace');
-        prep = prep && prep.value;
+        var prep = valore(D(Err, 'prepareStackTrace'));
         v = typeof prep === 'function' ? R(prep, Err, [e, finali]) : testo(e, finali);
       } catch (x) {
         try { v = testo(e, siti); } catch (y) { v = undefined; }
