@@ -137,12 +137,8 @@ function comandoSistema(richiesta, r) {
 function azioneFatta(nome, parametri, esito, { incognito } = {}) {
   let ctx = null;
   try { ctx = require('./registroCambi').corrente(); } catch (_) {}
-  let chat;
-  for (let c = ctx; c; c = c.padre) {
-    if (!chat && stringa(c.chat)) chat = c.chat;
-    if (c.segnoAzione) { c.segnoAzione.scritta = true; break; }
-  }
-  return annota(T().AZIONE, { nome, parametri: parametri || {}, esito, ...(chat ? { chat } : {}) }, { incognito });
+  for (let c = ctx; c; c = c.padre) if (c.segnoAzione) { c.segnoAzione.scritta = true; break; }
+  return annota(T().AZIONE, { nome, parametri: parametri || {}, esito }, { incognito });
 }
 
 // L'azione scritta dal punto che fa la cosa (apre il file, gli dà un nome, instrada la scheda), chiunque ci arrivi: un
