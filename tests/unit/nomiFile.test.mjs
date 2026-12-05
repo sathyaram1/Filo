@@ -85,10 +85,12 @@ test('#1266 nomi di serie delle app di scansione, dei sistemi e dei telefoni: no
     'Nuovo documento di Microsoft Word.docx', 'Documento senza titolo.docx', 'Untitled document.docx',
     'Screenshot_20260301-101233_Chrome.jpg', 'Screenshot_20260301_101233_WhatsApp.jpg', 'VID_20260301_101233.mp4',
     'VID-20260301-WA0001.mp4', 'IMG_1234.HEIC', 'IMG_0007.MOV', 'Screen Recording 2026-03-01 at 10.00.00.mov',
-    'scan0001.tif']) {
+    'scan0001.tif', 'Screenshot_20260301-101233_Samsung Internet.jpg', 'Screenshot_20260301-101233_Google Play Store.jpg',
+    'Screenshot_2026-03-01-10-12-33-123_com.android.chrome.jpg']) {
     assert.equal(N.nomeSenzaSenso(n), true, n);
   }
   for (const n of ['Contratto affitto 2026.pdf', 'CamScanner contratto affitto.pdf', 'Adobe Scan bolletta gas.pdf',
+    'Screenshot_20260301-101233_Chrome ricevuta bonifico.jpg',
     'Nuovo regolamento condominio.pdf', 'Video matrimonio Anna.mp4', 'Screenshot ricevuta bonifico.png',
     'Microsoft fattura marzo.pdf', 'Testo canzone.txt', 'Nome e cognome.txt']) {
     assert.equal(N.nomeSenzaSenso(n), false, n);
