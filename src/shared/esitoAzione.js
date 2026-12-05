@@ -566,8 +566,11 @@
         ...(v.conferma.domanda ? { _domanda: v.conferma.domanda } : {}),
       };
     }
-    if (type === 'APRI_FILE' && fatta && v.file && percorsoDelDisco(v.file.percorso)) {
-      return { type, percorso: v.file.percorso, etichetta: v.file.etichetta || '', _executed: true };
+    if (type === 'APRI_FILE' && fatta && v.file && percorsoDelDisco(v.file.percorso, v.file.inElenco === true)) {
+      return {
+        type, percorso: v.file.percorso, etichetta: v.file.etichetta || '', _executed: true,
+        ...(v.file.inElenco === true ? { _output: { inElenco: true } } : {}),
+      };
     }
     if (type === 'NAVIGA' && fatta && v.link) return { type, url: v.link.url, label: v.link.etichetta || '', _executed: true };
     if (type === 'CERCA_SALVATE' && fatta && v.salvate) return { type, _executed: true, _output: { pagine: v.salvate, nominate: v.salvate.map((p) => p.id) } };
