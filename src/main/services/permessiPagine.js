@@ -1152,9 +1152,22 @@ const PAROLE_PARTE = {
   file: 'file', cartella: 'file', cartelle: 'file', 'modifica dei file': 'file', 'modificare i file': 'file', scrittura: 'file',
   scaricamenti: SCARICAMENTI, download: SCARICAMENTI, 'download automatici': SCARICAMENTI, 'scaricamenti automatici': SCARICAMENTI,
   'scaricare più file': SCARICAMENTI, 'più file': SCARICAMENTI,
+  app: 'app', 'app esterne': 'app', applicazioni: 'app', programmi: 'app', 'apertura di app': 'app',
 };
 // I nomi che la chat riconosce, come li legge il modello nello strumento: una sentinella li confronta.
-const PERMESSI_DA_CHAT = Object.freeze(['microfono', 'fotocamera', 'appunti', 'posizione', 'notifiche', 'schermi', 'presenza', 'strumenti', 'rete', 'file', 'scaricamenti']);
+const PERMESSI_DA_CHAT = Object.freeze(['microfono', 'fotocamera', 'appunti', 'posizione', 'notifiche', 'schermi', 'presenza', 'strumenti', 'rete', 'file', 'scaricamenti', 'app']);
+// «zoom», «apertura di Microsoft Teams», «msteams» → la scelta su quell'app sola (#482.1); `app` le toglie tutte.
+function parteDaParola(p) {
+  if (PAROLE_PARTE[p] || TIPI[p]) return PAROLE_PARTE[p] || TIPI[p];
+  const nome = p.replace(/^(?:l'|la )?(?:apertura (?:di |dell'|della )?|aprire |apri )/, '').trim();
+  if (PAROLE_PARTE[nome] === 'app') return 'app';
+  const A = globalThis.SN_APP_ESTERNE || require('../../shared/appEsterne.js');
+  for (const [id, a] of Object.entries(A.APP)) {
+    const nomi = [id, a.nome.toLowerCase(), ...a.nome.toLowerCase().split(' '), ...a.schemi.map((s) => s.slice(0, -1))];
+    if (nomi.includes(nome) && nome !== 'microsoft') return `app:${id}`;
+  }
+  return '';
+}
 function rigaScelta(s) {
   return `${s.sotto ? `${s.sotto}.` : ''}${s.dominio} · ${NomiPermessi.etichetta(s)}`;
 }
