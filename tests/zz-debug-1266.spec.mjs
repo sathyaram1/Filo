@@ -41,7 +41,9 @@ test('debug fotogramma', async ({ app }) => {
         const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = ${JSON.stringify('X')}.replace('X', ${JSON.stringify(pathToFileURL(p).href)});
         const ev = (n) => new Promise((ok, no) => { v.addEventListener(n, ok, { once: true }); v.addEventListener('error', () => no(new Error('video ' + (v.error && v.error.code) + ' ' + (v.error && v.error.message))), { once: true }); });
         try { if (v.readyState < 2) await ev('loadeddata'); } catch (e) { return 'err ' + e.message; }
-        return 'ok ' + v.videoWidth + ' d=' + v.duration;
+        try { v.currentTime = 0.1; await ev('seeked'); } catch (e) { return 'seek ' + e.message; }
+        const c = document.createElement('canvas'); c.width = 48; c.height = 32;
+        try { c.getContext('2d').drawImage(v, 0, 0, 48, 32); return 'ok ' + c.toDataURL('image/jpeg', 0.75).slice(0, 40); } catch (e) { return 'canvas ' + e.message; }
       })()`, true);
       log.push(r);
     } catch (e) { log.push('EXC ' + e.message); }
