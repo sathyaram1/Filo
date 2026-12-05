@@ -341,9 +341,11 @@ const safebrowseMethods = {
     const apri = (segna) => {
       segna(tab);
       const codice = `location.href = ${JSON.stringify(url)}`;
+      // Un riquadro che non c'è più: il sito confermato si apre nella scheda.
       let p = null;
-      try { p = frame && !frame.isDestroyed?.() && !frame.detached ? frame.executeJavaScript(codice, true) : null; } catch (_) { p = null; }
-      Promise.resolve(p).then((r) => { if (p === null && r === null) this.navigate(tab.id, url); }, () => this.navigate(tab.id, url));
+      try { p = frame && !frame.detached ? frame.executeJavaScript(codice, true) : null; } catch (_) { p = null; }
+      if (!p) this.navigate(tab.id, url);
+      else p.catch(() => this.navigate(tab.id, url));
     };
     if (this._sbPrimaDelClic(tab, url, apri)) event.preventDefault();
   },
