@@ -908,12 +908,12 @@ async function wireSafebrowse(settingsArg) {
 
 // #1310 — Il giudizio AI dei siti fermato dal limite di spesa del mese: l'avviso una volta, col tasto verso Opzioni dove
 // il limite si cambia; la pagina Sicurezza aperta si aggiorna.
-globalThis.SN_SAFEBROWSE?.suGiudizioFermo?.((stato) => {
+function giudizioSitiCambiato(stato) {
   try { broadcastToFiloPages({ type: MSG.SAFEBROWSE_GIUDIZIO_STATO, ...stato }); } catch (_) {}
   if (stato && stato.fermo) {
     try { broadcastToTabs({ type: MSG.SHOW_TOAST, text: stato.frase, duration: 10000, rimedio: { code: 'LIMIT_REACHED' } }); } catch (_) {}
   }
-});
+}
 
 // Su globalThis per evitare il ciclo di require fra TabManager e handlers.js.
 globalThis.SN_TAB_TRIAGE_DECIDE = runTabTriageDecision;
