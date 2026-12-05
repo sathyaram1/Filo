@@ -303,7 +303,8 @@ test('senza transcript: rapporto minimo con la nota, mai un errore', async () =>
     assert.deepEqual({ ...rep, notes: [] }, atteso);
     assert.equal(rep.notes.length, 1);
     assert.match(rep.notes[0], /nessuna cartella di transcript/);
-    assert.equal(riassunto(rep).length, 5);
+    assert.equal(riassunto(rep).length, 6);
+    assert.match(riassunto(rep)[5], /^contesto: risultati degli strumenti 0 token \(stima fissa\) · rewarm per causa: nessuno$/);
   } finally { togliCartella(casa); }
 });
 
