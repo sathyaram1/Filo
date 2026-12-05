@@ -112,6 +112,5 @@ test('un accesso che rimbalza 5 volte, un salto per clic e una pagina che si ric
   for (let i = 0; i < SALTI_SOSPETTI + 5; i++) naviga(['https://cruscotto.esempio.it/'], { da: 'https://cruscotto.esempio.it/' });
   assert.equal(tab._sbSalti.n, 1, 'la stessa pagina ricaricata non è un salto nuovo');
   assert.equal(tab.sbLevel, 'safe');
-  void s;
 });
 
