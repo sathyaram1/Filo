@@ -920,8 +920,9 @@ const PAROLE_VUOTE_ARCHIVIO = new Set(['pagine', 'pagina', 'schede', 'scheda', '
   'quelle', 'quella', 'quello', 'quelli', 'sulle', 'sugli', 'delle', 'degli', 'dalla', 'dalle', 'nella', 'nelle',
   'riguardano', 'riguarda', 'parlano', 'cancella', 'elimina', 'siti', 'sito', 'svuota', 'intero', 'intera', 'ogni',
   'archiviate', 'archiviati', 'cronologia', 'cancellare', 'eliminare', 'rimuovi', 'rimuovere',
-  'dall', 'dell', 'nell', 'sull', 'chiuse', 'chiusa', 'chiusi', 'aperte', 'visitate', 'viste', 'togli', 'togliere',
-  'altro', 'altra']);
+  'dall', 'dell', 'nell', 'sull', 'togli', 'togliere', 'altro', 'altra']);
+// Quello che l'utente ha fatto con le schede («che ho chiuso», «visto», «aperto ieri») non dice di cosa parlano.
+const AZIONE_SULLE_SCHEDE = /^(chius|apert|vist|visitat|lett|guardat|consultat|navigat|archiviat|cercat|frequentat)[aeio]$/;
 const senzaAccenti = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 // Una pagina di casa riguarda la richiesta se titolo o indirizzo contengono una sua
