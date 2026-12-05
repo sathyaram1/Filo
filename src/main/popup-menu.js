@@ -693,7 +693,6 @@ function misuraGriglia(entries) {
   // con sé i 2 px di spazio fra le celle: la cella è quella delle pagine, intera (#2555.3).
   const larghezza = Math.max(MENU_MIN_W, p.colonne * (p.m.cella + 2) + 24, 28 + Math.ceil(aRiposo(entries).length * 7),
     ...p.voci.map((v) => 28 + Math.ceil(dettoDi(v).length * 7)),
-    28 + Math.ceil(p.riposo.length * 7),
     ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)),
     p.righe.length ? computeMenuWidth(p.righe) : 0);
   return { larghezza: Math.min(MENU_MAX_W, larghezza),
