@@ -69,7 +69,9 @@ test('le pastiglie delle Impostazioni rapide e le carte di sinistra della home s
   const ids = [...perId[1].matchAll(/^\s{6}(\w+):/gm)].map((x) => x[1]);
   assert.deepEqual(ids.sort(), C.PASTIGLIE.map((p) => p.id).sort());
   for (const p of C.PASTIGLIE) assert.ok(m.toLowerCase().includes(p.etichetta.toLowerCase()), `pastiglia «${p.etichetta}» manca nella mappa`);
-  const interruttori = [...sistema.matchAll(/cosa: '(\w+)'/g)].map((x) => x[1]);
+  const corpo = /function interruttori\(\) \{([\s\S]*?)\n {2}\}/.exec(sistema);
+  assert.ok(corpo, 'gli interruttori della home in dashboard-sistema.js');
+  const interruttori = [...corpo[1].matchAll(/cosa: '(\w+)'/g)].map((x) => x[1]);
   assert.ok(interruttori.length >= 3, 'gli interruttori della home');
   for (const k of interruttori) assert.ok(C.INTERRUTTORI[k] && m.includes(C.INTERRUTTORI[k]), `interruttore «${k}» senza nome o fuori dalla mappa`);
   // Ogni tipo di carta che la colonna sinistra sa disegnare ha il suo nome nella mappa.
