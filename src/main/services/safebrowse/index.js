@@ -124,12 +124,19 @@ function cambiaFermo(nuovo) {
   giudizioFermo = nuovo;
   try { if (suFermo) suFermo(statoGiudizio()); } catch (_) {}
 }
-// { fermo, motivo, finoAl }: `finoAl` è il primo giorno del mese dopo, quando il limite riparte da zero.
+// { fermo, motivo, finoAl, frase }: `finoAl` è il primo giorno del mese dopo, quando il limite riparte da zero; `frase`
+// la dicono l'avviso e la pagina Sicurezza.
 function statoGiudizio() {
   const f = fermoOra();
   if (!f) return { fermo: false };
   const m = /^(\d{4})-(\d{2})$/.exec(f.mese);
-  return { fermo: true, motivo: 'limite', finoAl: m ? new Date(Date.UTC(Number(m[1]), Number(m[2]), 1)).toISOString() : null };
+  const fino = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]), 1)) : null;
+  let giorno = '';
+  try { giorno = fino ? fino.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(/^1 /, '1° ') : ''; } catch (_) {}
+  return {
+    fermo: true, motivo: 'limite', finoAl: fino ? fino.toISOString() : null,
+    frase: `Il controllo AI dei siti è fermo${giorno ? ` fino al ${giorno}` : ' fino al mese prossimo'}: hai raggiunto il limite di spesa del mese. Gli altri controlli continuano.`,
+  };
 }
 
 // Esito certificato osservato dalla webview reale (la fonte più affidabile). Vale per l'host che l'ha mostrato: su una
