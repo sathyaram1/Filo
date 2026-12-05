@@ -7,6 +7,8 @@
 
   // Gli indirizzi di S3 per regione e da sito statico, uno per regione: il secchio è il sito, non la regione.
   const S3 = /^s3(?:[.-][a-z0-9-]+){0,3}\.amazonaws\.com$/;
+  // Sui server di soli file la radice non è il file di nessuno: googleusercontent.com/ resta di Google.
+  const FILE = /^\/[^/?#]/;
 
   // Una voce per host. `owner`: la parte del percorso che dice di chi è (il secchio, il sito, il documento); senza, l'host
   // intero conta come un proprietario solo. `path`: solo quei percorsi sono ospitati. `query`: la pagina sta in quel
