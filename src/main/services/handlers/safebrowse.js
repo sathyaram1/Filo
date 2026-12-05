@@ -52,6 +52,11 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
+  on(MSG.SAFEBROWSE_GIUDIZIO_STATO, soloFilo(async () => {
+    const SB = globalThis.SN_SAFEBROWSE;
+    return { ok: true, ...(SB && SB.statoGiudizio ? SB.statoGiudizio() : { fermo: false }) };
+  }));
+
   on(MSG.PAGINE_DELICATE_CAMPI, soloFilo(async () => {
     const D = globalThis.SN_DELICATE;
     const PD = globalThis.SN_PAGINE_DELICATE;
