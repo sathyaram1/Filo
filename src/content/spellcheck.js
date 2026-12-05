@@ -666,6 +666,7 @@
   // La parola corretta da sé sotto il tasto destro, finché è ancora come l'ha messa Filo.
   function automaticaSotto(el, clientX, clientY) {
     const state = el && monitored.get(el);
+    confermaInSospeso(state);
     if (!state || !state.automatiche.length) return null;
     seguiIlTesto(state);
     const pos = caretCharOffsetFromPoint(el, clientX, clientY);
