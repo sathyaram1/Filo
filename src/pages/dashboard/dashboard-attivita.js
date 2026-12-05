@@ -1937,7 +1937,7 @@
         if (btn.disabled) return;
         btn.disabled = true;
         btn.textContent = '📅 Aggiungo…';
-        const r = await send({ type: MSG.CALENDAR_ADD, evento: ev });
+        const r = await send({ type: MSG.CALENDAR_ADD, evento: ev, chat: chatDelTasto(chat) });
         if (r && r.ok) segnaCompiuta(a, activity, { evento: ev, ...(r.aperto ? {} : { nonAperto: true }) }, chat);
         if (r && r.ok && r.aperto) {
           btn.textContent = '✓ Aperto nel calendario';
