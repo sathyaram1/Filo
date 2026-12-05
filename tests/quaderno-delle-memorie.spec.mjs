@@ -204,6 +204,7 @@ test('tolgo una riga: sparisce, il prompt non la vede, non ricompare dallo stess
     // Lo scambio è domanda e risposta: la riga «Ho imparato» che il turno appende dopo non ne fa parte (#592.5).
     const copia = await F.transazione(async (t) => globalThis.SN_FILO_EVENTI.copiaChat(t.chat('chat-cibo'), { ids: true }));
     const eids = copia.eids.filter((_, i) => String(copia.messages[i].text || '').trim());
+    console.log('DBG', JSON.stringify(copia.messages.map((m) => [m.role, m.text, m.confermaDopo])), JSON.stringify(copia.eids), JSON.stringify((await globalThis.SN_FILO_MEMORY.getFonti()).nascoste));
     await globalThis.SN_FILO_MEMORY.appendLesson('L’utente è vegetariano.', { fonti: eids });
     void c;
   });
