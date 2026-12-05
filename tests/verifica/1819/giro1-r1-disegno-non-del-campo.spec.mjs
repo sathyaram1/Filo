@@ -40,8 +40,8 @@ const PAGINA = `<!doctype html><meta charset="utf-8"><head><style>
 
   <input type="email" id="righe" style="left:40px;top:236px">
   <div style="position:absolute;left:0;top:196px;width:380px;height:110px;box-sizing:border-box;pointer-events:none;
-    border:40px solid;border-image:repeating-linear-gradient(#fff 0 3px,#d8d8d8 3px 6px) 40"></div>
-  <button style="left:40px;top:276px">Accetta</button>
+    border:60px solid;border-image:repeating-linear-gradient(#fff 0 3px,#d8d8d8 3px 6px) 60"></div>
+  <button style="left:40px;top:330px">Accetta</button>
 </body>`;
 
 for (const [r, id] of [['r1', 'vetro'], ['r1', 'scritta'], ['r1', 'righe']]) {
