@@ -201,5 +201,6 @@
 
   global.SN_QUADERNO = {
     FONTI_MAX, norma, simile, stessoSenso, contenute, unisci, tornaDaTolta, metaVuota, normaMeta, metaDi, righeDi, perCompattatore, leggiCompattatore,
+    chiaveLezione,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
