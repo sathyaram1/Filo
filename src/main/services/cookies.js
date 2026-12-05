@@ -9,7 +9,7 @@ const { session } = require('electron');
 const Sessioni = require('./sessioni');
 const Sito = require('../../shared/stessoSito');
 const Google = require('../../shared/dominiGoogle');
-const { completaClientHints } = require('./clientHints');
+const { completaClientHints, origineSicura, chiestiPer } = require('./clientHints');
 
 const MODES = { MANUAL: 'manual', DEFAULT: 'default', PRIVACY: 'privacy' };
 
