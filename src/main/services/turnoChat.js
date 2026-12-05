@@ -994,9 +994,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     }
     return stretta;
   };
-  // #1596 — le pagine lette in questo turno fra i messaggi per il modello: { x, i, giro, coda, round, ordine }. Quando
-  // insieme non stanno nella finestra restano le ultime chieste (nell'ordine delle chiamate), le altre si accorciano o
-  // lasciano titolo e indirizzo, e la risposta lo dice.
+  // #1596 — le letture di questo turno fra i messaggi per il modello: { x, i, giro, coda, round, ordine, tipo }. Pagine,
+  // documenti dal disco e file dell'Editor (#1596.1) stanno nella stessa ripartizione: quando insieme non stanno nella
+  // finestra restano le ultime chieste (nell'ordine delle chiamate), le altre si accorciano o lasciano il rimando, e la
+  // risposta lo dice.
   const pagineLette = [];
   const pagineVive = () => pagineLette.filter((p) => p.x.res.output.tenuti !== 0)
     .sort((a, b) => b.round - a.round || a.ordine - b.ordine);
