@@ -120,7 +120,10 @@ test('G un annuncio in un riquadro dello stesso sito: il tasto destro offre «Na
   await tab.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   await tab.waitForTimeout(800);
   await tab.frameLocator('#f').locator('#ad').click({ button: 'right' });
-  await menuDi(tab).scegli('Nascondi questo riquadro');
+  const riquadro = tab.frames().find((f) => f.url().endsWith('/banner'));
+  const menu = menuDi(riquadro);
+  await expect(menu.principale.first()).toBeVisible({ timeout: 5000 });
+  await menu.scegli('Nascondi questo riquadro');
   await expect(tab.locator('#f')).toBeHidden({ timeout: 5000 });
 });
 
