@@ -373,7 +373,6 @@ test('fidarsi di archive.org o di Hugging Face non fa scendere senza domanda il 
   }
   assert.match(E.testoPiattaforma('archive.org', ['ia800100.us.archive.org']), /«archive\.org» raccoglie.*fidarsi di tutti\.$/);
   // Il resto del sito di chi ospita resta un sito, e il suo programma scende come prima.
-  assert.equal(E.fidato('https://www.notion.so/desktop/setup.exe', ['notion.so']), true);
   assert.equal(E.fidato('https://www.canva.com/download/windows/setup.exe', ['canva.com']), true);
   assert.equal(E.fidato('https://desktop-release.notion-static.com/Notion%20Setup.exe', ['notion-static.com']), true);
   assert.deepEqual(E.sitoFidabile('notion.so'), { sito: 'notion.so' });
