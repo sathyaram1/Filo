@@ -641,6 +641,8 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
     scaricataInParte: !!esito.scaricataInParte,
     lettaInParte: !!esito.lettaInParte,
     schedaNonRisponde,
+    copiaScaricata,
+    schedaInParte,
     soloJavaScript: !!esito.soloJavaScript,
     sospetto: v && v.livello === 'sospetto' ? (v.messaggio || 'sito sospetto') : '',
     video: esito.video || null,
