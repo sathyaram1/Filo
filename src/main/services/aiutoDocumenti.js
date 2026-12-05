@@ -26,13 +26,16 @@ const deps = {
 };
 function configura(d) { Object.assign(deps, d || {}); }
 
-// wc → { dati: l'ultima ricerca com'è per il modello, chiavi: chiave → percorso, ferma: AbortController | null, chiede }
+// wc → { dati: l'ultima ricerca com'è per il modello, chiavi: chiave → percorso, ferma: AbortController | null, chiede,
+// prossimo: il numero del primo candidato della ricerca dopo }
 const perScheda = new WeakMap();
 
 function statoDi(wc) {
   let s = perScheda.get(wc);
   if (s) return s;
-  s = { dati: null, chiavi: new Map(), ferma: null, chiede: false };
+  // I numeri proseguono fra le ricerche e non ripartono con la pagina (#947.5): il modello li vede tutti nella
+  // conversazione, e un numero ripetuto aprirebbe il documento di un'altra ricerca.
+  s = { dati: null, chiavi: new Map(), ferma: null, chiede: false, prossimo: 1 };
   perScheda.set(wc, s);
   // Una pagina nuova è un'altra conversazione dell'Aiuto: le chiavi della vecchia non aprono più niente.
   try {
