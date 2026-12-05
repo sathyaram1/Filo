@@ -263,7 +263,9 @@ test('gli errori delle funzioni mascherate hanno lo stack di Chrome: il nativo e
 
   const ap = righe(s.append);
   expect(ap[0]).toMatch(/^TypeError: Failed to execute 'appendChild' on 'Node'/);
-  expect(ap[1], s.append).toMatch(PAGINA('chiamaAppend'));
+  const qui = ap.findIndex((l) => PAGINA('chiamaAppend').test(l));
+  expect(qui, s.append).toBeGreaterThan(0);
+  expect(ap.slice(1, qui).every((l) => NATIVO.test(l)), s.append).toBe(true);
 
   // Con la chiamata in fondo a una ricorsione lo stack resta pieno fino al limite, tutto della pagina.
   const pr = righe(s.profondo);
