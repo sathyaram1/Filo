@@ -503,6 +503,7 @@
       li.style.border = 'none';
       li.textContent = I18n.t('options_site_perms_empty');
       list.appendChild(li);
+      portaAlSito(list);
       return;
     }
     for (const s of scelte) {
