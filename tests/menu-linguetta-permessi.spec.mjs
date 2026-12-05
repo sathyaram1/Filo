@@ -31,7 +31,7 @@ test('scheda di un sito senza permessi ricordati: niente Aiuto, nessuna riga dei
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   const voci = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica'));
   const testi = senzaConnesso(voci);
-  expect(testi).toEqual(['Blocca', 'Duplica', 'Muta', 'Chiudi']);
+  expect(testi).toEqual(['Blocca', 'Duplica', 'Muta', 'Osserva questa scheda', 'Chiudi']);
   expect(voci.some((x) => x.hover)).toBe(false);
 });
 
