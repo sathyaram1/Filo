@@ -81,4 +81,5 @@ test('safebrowse vede anche gli allegati di Discord, Backblaze, Drive e i file d
     const u = new URL(url);
     assert.equal(W.hostedPlatform(u.hostname, u.pathname), null, url);
   }
+  assert.equal(SB.evaluate('https://googleusercontent.com/', {}, {}).level, 'safe');
 });
