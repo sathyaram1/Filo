@@ -171,6 +171,8 @@ test('un\'azione che chiede il sì resta ferma sulla conferma, e il turno dell\'
       toolCalls: [
         { id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: `mkdir "${cartella}"`, spiegazione: 'creo una cartella' }) },
         { id: 'o1', name: 'OSSERVA_SCHEDA', arguments: JSON.stringify({ scheda: 1 }) },
+        // Spegnere non chiede il sì: senza il divieto un amico nel gruppo la spegnerebbe.
+        { id: 'o2', name: 'OSSERVA_SCHEDA', arguments: JSON.stringify({ spegni: true }) },
       ],
     },
     { text: 'Ti chiedo conferma per il comando; osservare altre schede non posso.' },
