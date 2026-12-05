@@ -499,7 +499,7 @@ function gestoPerFilo(wc, unaVolta = null) {
 }
 
 // Il tasto del mouse giù sulla scheda o sui riquadri di Filo sopra di lei: startDrag senza chiude Filo (visto su Linux).
-function tastoDelMouse(wc, input) {
+function segnaTastoGiu(wc, input) {
   const type = input && input.type;
   if (!wc || (type !== 'mouseDown' && type !== 'mouseUp')) return;
   wc._filoTastoGiuAlle = type === 'mouseDown' ? Date.now() : 0;
