@@ -142,16 +142,102 @@ function dataUrlJpeg(img, lato) {
   return `data:image/jpeg;base64,${im.toJPEG(75).toString('base64')}`;
 }
 
+// La miniatura che il sistema sa fare dei suoi tipi (#1266: HEIC, TIFF, video). Linux non ne ha una da chiedere.
+async function miniaturaDelSistema(percorso, lato) {
+  if (process.platform === 'win32' || process.platform === 'darwin') {
+    try {
+      const img = await entro(electron().nativeImage.createThumbnailFromPath(percorso, { width: lato, height: lato }), ATTESA_MS);
+      return img && !img.isEmpty() ? dataUrlJpeg(img, lato) : '';
+    } catch (_) { return ''; }
+  } else {
+    return '';
+  }
+}
+
+function entro(promessa, ms) {
+  let timer;
+  const scadenza = new Promise((_, no) => { timer = setTimeout(() => no(new Error('tempo scaduto')), ms); });
+  return Promise.race([promessa, scadenza]).finally(() => clearTimeout(timer));
+}
+
+const ATTESA_MS = 15000;
+const HEIC = new Set(['.heic', '.heif']);
+const TIFF = new Set(['.tif', '.tiff']);
+
+// Perché una foto HEIC non si apre, detto per il sistema su cui succede.
+function perchéHeic() {
+  if (process.platform === 'win32') return 'Windows non sa aprire questa foto HEIC: servono le «Estensioni immagini HEIF» di Microsoft Store. Intanto scrivi tu il nome';
+  if (process.platform === 'darwin') return 'Il Mac non riesce ad aprire questa foto HEIC: forse è rovinata. Scrivi tu il nome';
+  return 'Su questo computer Filo non sa ancora aprire le foto HEIC: scrivi tu il nome';
+}
+
+// { immagine } | { errore, dettaglio }
 async function miniatura(percorso) {
   const { nativeImage } = electron();
   const img = nativeImage.createFromPath(percorso);
-  if (!img.isEmpty()) return dataUrlJpeg(img, LATO_FOTO);
+  if (!img.isEmpty()) return { immagine: dataUrlJpeg(img, LATO_FOTO) };
   // WebP e GIF non tutti i sistemi li aprono: i modelli che vedono sì, e si mandano come sono se non pesano troppo.
   const ext = path.extname(percorso).toLowerCase();
   const mime = { '.webp': 'image/webp', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' }[ext];
   const st = await fsp.stat(percorso);
-  if (!mime || st.size > IMMAGINE_GREZZA_MAX) return '';
-  return `data:${mime};base64,${(await fsp.readFile(percorso)).toString('base64')}`;
+  if (mime && st.size <= IMMAGINE_GREZZA_MAX) return { immagine: `data:${mime};base64,${(await fsp.readFile(percorso)).toString('base64')}` };
+  // Una TIFF è quasi sempre una scansione: si legge in grande, come la pagina di un PDF.
+  const lato = TIFF.has(ext) ? LATO_PAGINA : LATO_FOTO;
+  const dalSistema = await miniaturaDelSistema(percorso, lato);
+  if (dalSistema) return { immagine: dalSistema };
+  if (HEIC.has(ext)) return { errore: 'illeggibile', dettaglio: perchéHeic() };
+  if (TIFF.has(ext)) {
+    if (st.size > LETTURA_MAX) return { errore: 'grande', dettaglio: `pesa ${Math.round(st.size / (1024 * 1024))} MB: per dare un nome Filo apre file fino a ${LETTURA_MAX / (1024 * 1024)} MB, scrivilo tu` };
+    const px = require('./immagineTiff').leggi(await fsp.readFile(percorso));
+    const immagine = px.errore ? '' : dataUrlDaPixel(px, LATO_PAGINA);
+    return immagine ? { immagine } : { errore: 'illeggibile', dettaglio: `Filo non riesce ad aprire questa immagine TIFF: ${px.errore || 'è rovinata'}. Scrivi tu il nome` };
+  }
+  return { errore: 'tipo' };
+}
+
+// Un fotogramma di un video (#1266): la miniatura del sistema, se no Chromium in una finestra nascosta, che decodifica
+// i video comuni (H.264, VP9). Niente audio, niente rete; la finestra si chiude sempre.
+async function fotogramma(percorso) {
+  const dalSistema = await miniaturaDelSistema(percorso, LATO_FOTO);
+  if (dalSistema) return { immagine: dalSistema };
+  const { BrowserWindow } = electron();
+  const { pathToFileURL } = require('node:url');
+  let win = null;
+  try {
+    win = new BrowserWindow({
+      show: false, width: 64, height: 64, skipTaskbar: true, focusable: false,
+      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, partition: 'filo-fotogrammi', backgroundThrottling: false },
+    });
+    win.webContents.setAudioMuted(true);
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    win.webContents.on('will-navigate', (e) => e.preventDefault());
+    await entro(win.loadFile(path.join(__dirname, 'fotogramma.html')), ATTESA_MS);
+    const out = await entro(win.webContents.executeJavaScript(`(async () => {
+      const v = document.createElement('video');
+      v.muted = true; v.preload = 'auto'; v.src = ${JSON.stringify(pathToFileURL(percorso).href)};
+      const evento = (nome) => new Promise((ok, no) => {
+        v.addEventListener(nome, ok, { once: true });
+        v.addEventListener('error', () => no(new Error('video')), { once: true });
+      });
+      if (v.readyState < 1) await evento('loadedmetadata');
+      if (!v.videoWidth) return '';
+      // Il primo fotogramma è spesso nero: un secondo dentro, o un decimo dei video corti.
+      v.currentTime = Math.min(1, (Number(v.duration) || 0) * 0.1);
+      await evento('seeked');
+      const lato = ${LATO_FOTO};
+      const k = Math.min(1, lato / Math.max(v.videoWidth, v.videoHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(v.videoWidth * k)); c.height = Math.max(1, Math.round(v.videoHeight * k));
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.75);
+    })()`, true), ATTESA_MS);
+    if (typeof out === 'string' && out.startsWith('data:image/jpeg;base64,')) return { immagine: out };
+  } catch (_) { /* codifica che Chromium non conosce, file rovinato o tempo scaduto: il perché sotto */ } finally {
+    if (win && !win.isDestroyed()) {
+      try { await new Promise((ok) => { win.once('closed', ok); win.close(); }); } catch (_) { try { win.destroy(); } catch (__) {} }
+    }
+  }
+  return { errore: 'illeggibile', dettaglio: 'Filo non riesce ad aprire questo video su questo computer: scrivi tu il nome' };
 }
 
 // L'immagine più grande della pagina, in pixel grezzi { width, height, channels, data }. Le scansioni in bianco
