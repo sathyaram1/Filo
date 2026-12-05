@@ -67,7 +67,9 @@ test('E4 col riassunto spento, Â«cancella le pagine di <giorno della settimana>Â
   const data = tre.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
   const home = await openTab('filo://newtab/');
   const esiti = {};
-  for (const q of [`cancella le pagine di ${nome}`, `cancella le pagine del ${data}`, 'cancella le pagine di 3 giorni fa', 'cancella le pagine di tre giorni fa', 'cancella le pagine di questa settimana', 'cancella le pagine di iery', 'cancella le pagine chiuse stamattina']) {
+  for (const q of [`cancella le pagine di ${nome}`, `cancella le pagine del ${data}`, 'cancella le pagine di 3 giorni fa', 'cancella le pagine di tre giorni fa', 'cancella le pagine di questa settimana', 'cancella le pagine di iery', 'cancella le pagine chiuse stamattina',
+    'puoi cancellare le pagine di ieri?', 'cancella anche quelle di ieri', 'voglio eliminare le pagine di ieri', 'cancellami le pagine di ieri',
+    'cancella le pagine di ieri per favore', 'cancella le pagine di questo mese', 'pagine di ieri']) {
     const x = await home.evaluate((query) => chrome.runtime.sendMessage({ type: 'archivio_da_cancellare', query }), q);
     esiti[q] = x.ok ? x.results.map((y) => y.title) : x;
   }
