@@ -191,7 +191,7 @@ async function leggiEFai(st) {
   const ora = Date.now();
   st.turni = st.turni.filter((x) => ora - x < ORA_MS);
   if (st.turni.length >= turniOra) {
-    const perche = `in un'ora sono arrivati ${turniOra} messaggi, il tetto scelto in Preferenze.`;
+    const perche = `in un'ora ha già risposto ${turniOra} volte, il tetto scelto in Preferenze.`;
     await spegni(st.id, { motivo: perche });
     try {
       require('./avvisoFinestra').avvisoNellaFinestra(`Filo ha smesso di osservare ${st.sito}: ${perche} Riaccendila dal tasto destro sulla scheda.`,
