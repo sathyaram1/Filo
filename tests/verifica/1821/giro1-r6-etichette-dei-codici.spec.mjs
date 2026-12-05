@@ -1,6 +1,6 @@
 // #1821 giro 1, r6 (#731): le etichette dei codici OTP si riconoscono per quello che chiedono, non per due parole
-// attaccate. Le frasi più comuni di un modulo che chiede il codice ricevuto contano; i codici di una prenotazione,
-// di un appuntamento o di un appartamento, e una domanda sull'uso del 2FA, no. Senza Electron: logica pura.
+// attaccate. Le frasi più comuni di un modulo che chiede il codice ricevuto contano; il codice di un appuntamento o
+// di un appartamento, e una domanda sull'uso del 2FA, no. Senza Electron: logica pura.
 
 import { test, expect } from '@playwright/test';
 import { createRequire } from 'node:module';
