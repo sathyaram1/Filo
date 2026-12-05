@@ -33,7 +33,7 @@ function leggiIfd(buf) {
     const pos = misura * quanti <= 4 ? e + 8 : u32(e + 8);
     if (pos + misura * quanti > buf.length) continue;
     const v = [];
-    for (let k = 0; k < quanti; k++) v.push(tipo === 1 ? buf[pos + k] : tipo === 3 ? u16(pos + 2 * k) : u32(pos + 4 * k));
+    for (let k = 0; k < quanti; k++) v.push(misura === 1 ? buf[pos + k] : tipo === 3 ? u16(pos + 2 * k) : u32(pos + 4 * k));
     tag[id] = v;
   }
   return { tag, le };
