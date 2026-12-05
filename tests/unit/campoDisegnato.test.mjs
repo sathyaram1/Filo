@@ -50,6 +50,13 @@ test('un bordo, la sola linea sotto o il fondo diverso dai dintorni fanno un cam
   fuoco.pinta(4, 4, 202, 32, [255, 255, 255]);
   assert.equal(riconoscibile(fuoco), true, 'col contorno del fuoco attorno');
 
+  // Accanto a un pulsante col bordo uguale, attaccato a destra e sopra un fondo grigio: la linea finisce a sinistra.
+  const gruppo = tela();
+  gruppo.pinta(100, 0, 206, 36, [239, 239, 239]);
+  gruppo.pinta(3, 3, 206, 4, GRIGIO);
+  gruppo.pinta(3, 32, 206, 33, GRIGIO);
+  assert.equal(riconoscibile(gruppo), true, 'in un gruppo col pulsante');
+
   const fondo = tela();
   fondo.pinta(3, 3, 203, 33, [232, 240, 254]);
   assert.equal(riconoscibile(fondo), true);
