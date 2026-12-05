@@ -296,8 +296,15 @@ function nominaMarchio(nome, token, scheletro = (x) => x) {
       || forme.some((f) => letture.some((p) => formaIntera(p, f) || formaConErrore(p, f, token)));
   }
   // Il trattino non spezza un marchio distintivo: pay-pal resta paypal.
-  return nome.split('.').some((l) => { const unito = l.replace(/-/g, ''); return unito.includes(token) || scheletro(unito).includes(tok); });
+  return nome.split('.').some((l) => {
+    const unito = PAROLE_CON_MARCHIO.reduce((x, w) => x.split(w).join(' '), l.replace(/-/g, ''));
+    return unito.includes(token) || scheletro(unito).includes(tok);
+  });
 }
+
+// Parole che contengono un marchio distintivo senza c'entrare (amazonia, rosebay): si tolgono prima di cercarlo (#732).
+// amazonas resta un sosia: amazonas-tours è nell'elenco deciso dall'owner sul #730.
+const PAROLE_CON_MARCHIO = ['amazonian', 'amazonia', 'amazonite', 'amazonstone', 'stramazon', 'rosebay', 'forebay', 'bebay'];
 
 // Indice per lookup veloce: eTLD+1 legittimo → brand (per non flaggare il vero).
 const LEGIT_DOMAINS = new Map();
@@ -310,9 +317,17 @@ function isLegitBrandDomain(registrable) {
   return LEGIT_DOMAINS.has(registrable);
 }
 
-// Il marchio di cui l'eTLD+1 è un sito ufficiale; null se non lo è.
-function legitBrandOf(registrable) {
-  return LEGIT_DOMAINS.get(registrable) || null;
+// Il marchio di cui il sito è ufficiale; null se non lo è. Un indirizzo ufficiale che non è un sito intero (amazon.com.be
+// sotto com.be, che la Public Suffix List non elenca) si trova dall'host, ma mai sopra il dominio registrabile: lì
+// github.io coprirebbe chiunque ci pubblichi.
+function legitBrandOf(registrable, host = '') {
+  const b = LEGIT_DOMAINS.get(registrable);
+  if (b || !registrable) return b || null;
+  for (let h = String(host); h.length > registrable.length && h.endsWith('.' + registrable); h = h.slice(h.indexOf('.') + 1)) {
+    const x = LEGIT_DOMAINS.get(h);
+    if (x) return x;
+  }
+  return null;
 }
 
 module.exports = { BRANDS, LEGIT_DOMAINS, isLegitBrandDomain, legitBrandOf, MARCHI_PAROLA, nominaMarchio };
