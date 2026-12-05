@@ -887,11 +887,14 @@ function segniPer(wc, origine) {
   return wc._filoSegni;
 }
 
+// Sulla linguetta un segno per tipo: la cartella o l'app precisa la dicono la domanda e il menu della scheda.
+const delSegno = (parti) => [...new Set(parti.map((p) => NomiPermessi.base(p)))];
+
 function segnaUsati(wc, origine, parti) {
   const s = origine && origineWeb(urlDi(wc)) === origine ? segniPer(wc, origine) : null;
   if (!s) return;
   let cambiato = false;
-  for (const p of parti) {
+  for (const p of delSegno(parti)) {
     if (s.negati.delete(p)) cambiato = true;
     if (IN_USO.has(p) && !s.usati.has(p)) { s.usati.add(p); cambiato = true; }
   }
