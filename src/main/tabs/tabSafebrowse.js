@@ -234,6 +234,13 @@ const safebrowseMethods = {
     return this._sbApplyState(tab, v);
   },
 
+  // Un verdetto che arriva dopo vale solo per il documento per cui è partito (#1309): passata a un'altra pagina dello
+  // stesso sito, la scheda non prende l'avviso di quella lasciata. Un cambio d'indirizzo senza ricarica è lo stesso documento.
+  _sbTardivo(tab, url) {
+    const doc = tab._sbDoc;
+    return (next) => { if (tab._sbDoc === doc) this._sbMostra(tab, url, this._sbDellaScheda(tab, url, next)); };
+  },
+
   // Arriva solo ad alzare l'avviso: quello a schermo può venire da indizi della pagina che qui non si rivedono.
   _sbLinkPronto(tab, link) {
     if (tab._sbLink === link) this._sbAlza(tab);
