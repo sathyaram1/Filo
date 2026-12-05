@@ -522,10 +522,11 @@ function buildPreamboloSource({ fp, canale, sonda, esenti } = {}) {
   // nessuna proprietà propria in più, testo nativo anche da Function.prototype.toString.call (#799), e
   // prototipo del nativo che sostituisce, anche quando è di un'altra finestra.
   var masked = new WeakMap();
+  ${PULISCI}
   function mask(fn, orig, name) {
     var m = fn;
     try {
-      m = ({ [name]() { return R(fn, this, arguments); } })[name];
+      m = ({ [name]() { try { return R(fn, this, arguments); } catch (e) { throw pulisci(e); } } })[name];
       defP(m, 'length', { __proto__: null, value: orig.length, configurable: true });
       setProto(m, getProto(orig));
       R(wmSet, masked, [m, 'function ' + name + '() { [native code] }']);
