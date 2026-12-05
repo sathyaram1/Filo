@@ -709,11 +709,14 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
       if (!origine) { callback(false); return; }
       if (permission === 'openExternal') {
         const url = details && details.externalURL;
+        // Un'app dell'elenco chiesta da un riquadro passa dalla stessa domanda della pagina, e la apre Filo (#482.1).
+        if (!(typeof esterno === 'function' && esterno(url)) && typeof app === 'function' && app(wc, url, gestoRecente(wc))) { callback(false); return; }
         callback(Boolean(typeof esterno === 'function' && esterno(url) && gestoRecente(wc)));
         return;
       }
       const tipo = tipoDi(permission, details);
       if (!tipo) { callback(senzaTipoPassa(permission)); return; }
+      if (tipo === 'file' && !(details && details.filePath)) { callback(false); return; }
       // Una richiesta di media senza microfono né fotocamera è lo schermo.
       if (tipo === 'media' && !partiNote(details).length) {
         chiediLoSchermo({ ses, wc, origine, chiede: details && details.requestingUrl, callback, schedaDi: schedaDi || (() => null) });
