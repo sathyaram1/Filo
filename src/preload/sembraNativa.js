@@ -70,7 +70,7 @@ const PULISCI = `var pulisci = (function () {
           var o = {}, freschi = grezzi(E, function () {
             var l0 = D(E, 'stackTraceLimit');
             try {
-              def(E, 'stackTraceLimit', { __proto__: null, value: limita(E, lim) + 256, writable: true, enumerable: true, configurable: true });
+              def(E, 'stackTraceLimit', { __proto__: null, value: lim + 256, writable: true, enumerable: true, configurable: true });
               CST(o, pulisci);
             } finally {
               try { if (l0) def(E, 'stackTraceLimit', l0); else delete E.stackTraceLimit; } catch (x) {}
