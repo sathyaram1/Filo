@@ -465,9 +465,10 @@ function crea({ sistema = null } = {}) {
     const s = S();
     if (f.filo) {
       const w = s.finestreFilo().find((x) => x.id === f.id);
-      if (!w || !w.wc) return { errore: 'la finestra di Filo non è più aperta' };
+      if (!w || !w.wc) return { errore: 'la pagina di Filo non è più aperta' };
       // La scheda passa dalla stessa copertura dell'Aiuto (#810.17); se non si può coprire, al modello non parte.
-      const r = await Foto.fotoPerModello(w.wc);
+      const scatta = () => Foto.fotoPerModello(w.wc);
+      const r = w.dietro && typeof s.fotografa === 'function' ? await s.fotografa(w, scatta) : await scatta();
       if (!r.ok && r.code !== 'vuota') return { errore: `la foto non è partita: ${Foto.perche(r.code)}` };
       return immagineDa(r.ok ? r.img : null);
     }
