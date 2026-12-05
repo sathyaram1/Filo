@@ -202,3 +202,62 @@ for (const c of A_CAPO) {
     await expect.poll(righe).toBe('Non so perché\nok');
   });
 }
+
+const magazzino = (app, chiave) => app.evaluate(async (_e, k) => (await globalThis.chrome.storage.local.get(k))[k] ?? null, chiave);
+const MODELLO = CASI.filter((x) => x.file !== 'quill');
+
+// La proposta scelta dal tasto destro passa per la stessa via di scrittura: si scrive nel modello e si impara.
+for (const c of MODELLO) {
+  test(`in ${c.nome} la proposta scelta dal tasto destro si scrive nel modello e si impara`, async ({ app, openTab, testServer }) => {
+    const page = await apri(app, openTab, testServer, pagina(c.file, c.avvio), {
+      errori: { propio: ['proprio', 'Refuso: «proprio».'] }, correttore: { accettiPerImparare: 1 },
+    });
+    const modello = async () => sp(await page.evaluate(c.modello));
+    await page.locator(c.campo).click();
+    await batti(page, 'è propio bello ');
+    await expect.poll(modello).toBe('è propio bello ');
+    const segno = segniDi(page, '.sn-spell-overlay .sn-errore', { hasText: 'propio' });
+    await expect(segno).toHaveCount(1, { timeout: 10_000 });
+    await expect(segno).not.toHaveClass(/sn-dubbio/, { timeout: 6000 });
+    const b = await riquadroDelSegno(segno);
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2, { button: 'right' });
+    const prima = menuDi(page).primaCorrezione;
+    await expect(prima).toHaveText(/proprio/, { timeout: 5000 });
+    await prima.locator('.sn-menu-correction-main').click();
+    await expect.poll(modello).toBe('è proprio bello ');
+    await expect.poll(() => magazzino(app, 'sn_autocorrect')).toEqual({ propio: 'proprio' });
+  });
+}
+
+// La correzione dell'Aiuto («Valuta») in un editor che ridisegna dal modello: l'esito si legge dopo il ridisegno, così
+// l'Aiuto non dice che il campo ha rifiutato una correzione che c'è, e il secondo clic la toglie.
+const PARERE = JSON.stringify({
+  text: 'C\'è un refuso.',
+  correzioni: [{ prima: 'i mei amici', dopo: 'i miei amici', perche: 'refuso' }],
+  status: 'done',
+});
+for (const c of MODELLO.filter((x) => x.file !== 'draft')) {
+  test(`in ${c.nome} la correzione di «Valuta» si scrive nel modello, l'Aiuto lo sa e il secondo clic la toglie`, async ({ app, openTab, testServer }) => {
+    test.setTimeout(90_000);
+    const page = await apri(app, openTab, testServer, pagina(c.file, c.avvio), { aiuto: PARERE, correttore: { automatica: false } });
+    const modello = async () => sp(await page.evaluate(c.modello));
+    const campo = page.locator(c.campo);
+    await campo.click();
+    await page.keyboard.type('Sono uscito con i mei amici.');
+    await expect.poll(modello).toBe('Sono uscito con i mei amici.');
+    await campo.click({ button: 'right' });
+    const menu = menuDi(page);
+    await expect(menu.voce('Valuta')).toHaveCount(1, { timeout: 5000 });
+    await menu.scegli('Valuta');
+    const A = await paginaDellAiuto(app, page);
+    const correzione = A.locator('.sn-sidebar-correzione');
+    await expect(correzione).toHaveCount(1, { timeout: 20_000 });
+    await correzione.click();
+    await expect.poll(modello).toBe('Sono uscito con i miei amici.');
+    await expect(correzione).toHaveClass(/sn-sidebar-correzione-fatta/);
+    await expect(A.locator('.sn-sidebar')).not.toContainText('non si è lasciato scrivere');
+    await correzione.click();
+    await expect.poll(modello).toBe('Sono uscito con i mei amici.');
+    await expect(correzione).not.toHaveClass(/sn-sidebar-correzione-fatta/);
+  });
+}
