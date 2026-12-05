@@ -118,7 +118,7 @@ function azione(action, res, { via, chatId, fatto = '', segreti = [], incognito,
   };
   const G = globalThis.SN_GUARDIANO_STATICO;
   if (G && typeof G.oscuraSegreti === 'function' && segreti.length) campi = G.oscuraSegreti(campi, segreti);
-  return annota(T().AZIONE, campi, { via, incognito });
+  return annota(T().AZIONE, campi, { via, incognito, conversazione });
 }
 
 // Volume, Wi-Fi e Bluetooth nascono nella porta che la chat e i tasti della home condividono (#874): lo stesso evento
