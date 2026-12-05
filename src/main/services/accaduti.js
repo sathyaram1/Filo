@@ -42,8 +42,9 @@ function conversazioneInCorso() {
 const CON_LA_CHAT = new Set(['azione', 'ricerca']);
 
 // `incognito` lo dice chi lo sa (la scheda, la sessione del download); senza, vale il contesto della richiesta.
-// `daSola`: chi l'ha fatto quando nessuno l'ha chiesto (il riordino delle schede che parte da sé).
-function annota(tipo, campi, { incognito, via, autore, daSola, id, ts } = {}) {
+// `daSola`: chi l'ha fatto quando nessuno l'ha chiesto (il riordino delle schede che parte da sé). `conversazione`: un
+// tasto dentro una risposta, che viene da una chat anche quando la provenienza è l'interfaccia.
+function annota(tipo, campi, { incognito, via, autore, daSola, id, ts, conversazione = false } = {}) {
   const incog = incognito == null ? Disco.inIncognito() : !!incognito;
   const v = via === undefined ? provenienza() : via;
   const chi = autore || (v ? E().autoreDi(v) : (daSola || 'utente'));
