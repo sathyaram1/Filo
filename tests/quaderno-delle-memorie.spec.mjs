@@ -198,18 +198,15 @@ test('tolgo una riga: sparisce, il prompt non la vede, non ricompare dallo stess
   await page.screenshot({ path: 'tests/.shots/quaderno-nascoste.png' });
 
   // Lo stesso scambio rianalizzato e il compattatore che lo riscrive: non torna.
-  const dbg = await app.evaluate(async () => {
+  await app.evaluate(async () => {
     const F = globalThis.SN_IL_FILO;
     const c = await F.chat('chat-cibo');
-    // Lo scambio è domanda e risposta: la riga «Ho imparato» che il turno appende dopo non ne fa parte (#592.5).
-    const copia = await F.transazione(async (t) => globalThis.SN_FILO_EVENTI.copiaChat(t.chat('chat-cibo'), { ids: true }));
-    const eids = copia.eids.filter((_, i) => String(copia.messages[i].text || '').trim());
-    const d = JSON.stringify([copia.messages.map((m) => [m.role, m.text, m.confermaDopo]), copia.eids, (await globalThis.SN_FILO_MEMORY.getFonti()).nascoste]);
+    // Gli eventi dello scambio come li ha citati il turno: la riga «Ho imparato» appesa dopo alla risposta le dà un evento
+    // in più, che il turno non conosceva (#592.5).
+    const eids = await F.transazione(async (t) => (t.chat('chat-cibo')._ids || []).map((a) => (a && a[0]) || ''));
     await globalThis.SN_FILO_MEMORY.appendLesson('L’utente è vegetariano.', { fonti: eids });
     void c;
-    return d;
   });
-  console.log('DBG', dbg);
   expect(await lezioni(app)).toEqual([]);
   await app.evaluate(async () => { await globalThis.SN_FILO_MEMORY.appendLesson('Ama le spezie', { fonti: ['altro-tratto'] }); });
   await app.evaluate(() => { globalThis.__q_compattatore = 'PREFERENZE:\nÈ vegetariano\nAma le spezie (fonti: L1)'; });
