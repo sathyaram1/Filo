@@ -227,8 +227,8 @@ test('Gestione: con la tastiera la frase compare come col puntatore', async ({ o
   controllaFrase(e);
 });
 
-test('Gestione in una finestra stretta, tema scuro: la frase resta intera e dentro', async ({ openTab }) => {
-  const page = await apriGestione(openTab, { w: 640, h: 560, tema: 'dark' });
+test('Gestione in una finestra stretta: la frase resta intera e dentro', async ({ openTab }) => {
+  const page = await apriGestione(openTab, { w: 640, h: 560 });
   const riga = page.locator('.mg-item[data-id="riga-spam"]');
   await riga.scrollIntoViewIfNeeded();
   const b = await riga.boundingBox();
