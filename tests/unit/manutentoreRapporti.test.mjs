@@ -195,6 +195,36 @@ test('rapporti --cache: i dollari scritti dal rapporto vincono sulla stima al pr
   assert.doesNotMatch(M.righeCache(M.contoCache([{ report: { cache, tokens: {} } }])).join('\n'), /senza i dollari/);
 });
 
+// #2869: sotto ogni ruolo, cosa riempie il contesto e cosa ha preceduto i rewarm, sommati sui rapporti che li portano.
+test('rapporti --cache somma per ruolo i token dei risultati per strumento e i rewarm per causa, e li stampa sotto la riga del ruolo', () => {
+  const report = (perStrumento, perCausa) => ({
+    role: 'resolver', models: ['claude-opus-5-5'], costUsd: 50, turns: 300, rewarmTurns: 3, rewarmTokens: 300000, tokens: { cacheWrite: 2000000 },
+    contesto: { tokPerCar: 0.5, misurata: true, tok: 0, perStrumento, bash: [], risultati: [] },
+    rewarm: { perCausa, voci: [] },
+  });
+  const c = M.contoCache([
+    { ruolo: 'resolver', report: report({ Bash: { n: 10, tok: 300000 }, Read: { n: 4, tok: 100000 } }, { Agent: { turni: 2, tok: 200000, usd: 1, s: 900, scaduti: 2, scadutiUsd: 1 } }) },
+    { ruolo: 'resolver', report: report({ Bash: { n: 5, tok: 100000 } }, { Agent: { turni: 1, tok: 100000, usd: 0.5, s: 30, scaduti: 0, scadutiUsd: 0 }, Bash: { turni: 1, tok: 50000, usd: 2, s: 400, scaduti: 1, scadutiUsd: 2 } }) },
+    // Un rapporto nato prima dei due campi conta nel resto, non qui.
+    { ruolo: 'resolver', report: { role: 'resolver', costUsd: 5, turns: 10, tokens: { cacheWrite: 1 } } },
+    { ruolo: 'verifier', report: { role: 'verifier', costUsd: 1, turns: 5, tokens: { cacheWrite: 1 } } },
+  ]);
+  const r = c.perRuolo.find((g) => g.ruolo === 'resolver');
+  assert.equal(r.biglietti, 3);
+  assert.equal(r.conContesto, 2);
+  assert.deepEqual(r.contesto, { Bash: { n: 15, tok: 400000 }, Read: { n: 4, tok: 100000 } });
+  assert.equal(r.conCause, 2);
+  assert.deepEqual(r.cause, {
+    Agent: { turni: 3, tok: 300000, usd: 1.5, s: 930, scaduti: 2, scadutiUsd: 1 },
+    Bash: { turni: 1, tok: 50000, usd: 2, s: 400, scaduti: 1, scadutiUsd: 2 },
+  });
+  assert.deepEqual(c.totale.cause, r.cause);
+  const testo = M.righeCache(c).join('\n');
+  assert.match(testo, /\n {2}resolver: 3 biglietti[^\n]*\n {4}contesto, token dei risultati \(2 rapporti\): 0\.50 M tok · Bash 0\.40 M tok \(80\.0 %, 15 risultati\), Read 0\.10 M tok \(20\.0 %, 4 risultati\)\n {4}rewarm per causa \(2 rapporti\): Bash 1 = 2\.00 \$ \(attesa media 400 s, 1 oltre 300 s = 2\.00 \$\), Agent 3 = 1\.50 \$ \(attesa media 310 s, 2 oltre 300 s = 1\.00 \$\)\n {2}verifier/);
+  // Un ruolo senza rapporti nuovi non ha righe di dettaglio; il totale sì.
+  assert.match(testo, /\n {2}verifier: [^\n]*\n {2}TOTALE: [^\n]*\n {4}contesto, token dei risultati \(2 rapporti\)/);
+});
+
 // #2188: i rifiuti di Edit si misurano prima e dopo con un comando, dalla nota del rapporto o, per i rapporti nati
 // prima della nota, dagli strumenti falliti del biglietto.
 const NOTA_NUOVA = 'rifiuti di scrittura: non letto 4 (letto prima 1, letto in un\'altra cartella 0, solo dalla shell 2, mai letto 1), modificato dopo la lettura 1 (shell in mezzo 1, senza shell in mezzo 0)';
