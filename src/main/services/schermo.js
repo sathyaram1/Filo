@@ -237,8 +237,10 @@ function sistemaVero() {
           if (b.width > 0 && b.height > 0) vista = { left: c.x + b.x, top: c.y + b.y, width: b.width, height: b.height };
         }
       } catch (_) { vista = null; }
+      let attiva = false;
+      try { attiva = w.isFocused(); } catch (_) { attiva = false; }
       return {
-        id: `filo:${w.id}`, tipo: 'finestra', filo: true,
+        id: `filo:${w.id}`, tipo: 'finestra', filo: true, attiva,
         nome: `Filo: ${String((tab && tab.title) || 'scheda vuota')}`,
         url: String((tab && tab.url) || ''),
         wc: tab && tab.view ? tab.view.webContents : null,
