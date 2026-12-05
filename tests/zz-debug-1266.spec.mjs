@@ -48,6 +48,9 @@ test('debug fotogramma', async ({ app }) => {
         return 'ok ' + v.videoWidth + 'x' + v.videoHeight;
       })()`, true);
       log.push(r);
+      const img = await win.webContents.capturePage();
+      log.push('cattura ' + JSON.stringify(img.getSize()) + ' vuota=' + img.isEmpty());
+      if (!img.isEmpty()) { const bmp = img.toBitmap(); log.push('pixel ' + [...bmp.subarray(0, 8)].join(',') + ' mezzo ' + [...bmp.subarray(bmp.length / 2, bmp.length / 2 + 8)].join(',')); }
     } catch (e) { log.push('EXC ' + e.message); }
     win.destroy();
     return log;
