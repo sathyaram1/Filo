@@ -486,8 +486,9 @@ function gestoDellUtente(wc, entro = GESTO_MS) {
 }
 
 // Le domande di Filo dentro un sito che vogliono un gesto (#589.1): il margine copre la scelta dal menu aperto in un
-// riquadro, dove conta solo il tasto destro; `unaVolta`: un gesto, una risposta per quella domanda.
-const GESTO_FILO_MS = 20000;
+// riquadro, dove conta solo il tasto destro, e una risposta del server (l'invio del Red-team); `unaVolta`: un gesto, una
+// risposta per quella domanda. Vale anche per aprire una pagina di Filo da un sito (handlers/origine.js).
+const GESTO_FILO_MS = 30000;
 function gestoPerFilo(wc, unaVolta = null) {
   if (!gestoDellUtente(wc, GESTO_FILO_MS)) return false;
   if (!unaVolta) return true;
