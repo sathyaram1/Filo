@@ -789,7 +789,8 @@ const safebrowseMethods = {
         const scade = new Promise((ok) => setTimeout(() => ok(null), 1000));
         const r = await Promise.race([f.executeJavaScript(CODICE_RIQUADRO), scade]);
         // Conta il campo a schermo: un modulo nascosto dietro «Accedi» si vedrà al giro dopo, quando si apre.
-        if (r && r.shownPassword) hints.hasPassword = true;
+        if (r && r.shownPassword && r.soloChiaveApi && (spazioHF(f.url) || spazioHF(url))) chiave = true;
+        else if (r && r.shownPassword) hints.hasPassword = true;
         if (r && r.shownPayment) hints.hasPayment = true;
         if (r && SB.moduloInChiaro(r, [f.url, url])) hints.insecureForm = true;
       } catch (_) {}
