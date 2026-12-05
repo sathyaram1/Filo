@@ -264,7 +264,7 @@ function registerIpcHandlers() {
     try {
       const sito = sitoDelRiquadro(event);
       const url = sito === null ? '' : sito || (event.senderFrame && event.senderFrame.url) || event.sender.getURL();
-      event.returnValue = require('./services/permessiPagine').siDato(event.sender.session, url, parte);
+      event.returnValue = require('./services/permessiPagine').siDato(event.sender.session, url, parte, event.sender);
     } catch (_) {
       event.returnValue = false;
     }
