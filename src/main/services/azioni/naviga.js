@@ -557,4 +557,6 @@ module.exports = {
   CHIUDI_SCHEDE: azioneChiudiSchede,
   BLOCCA_SCHEDA: (action, ctx) => azioneBloccaScheda(action, ctx, true),
   SBLOCCA_SCHEDA: (action, ctx) => azioneBloccaScheda(action, ctx, false),
+  OSSERVA_SCHEDA: (action, ctx) => azioneOsservaScheda(action, ctx, true),
+  SMETTI_OSSERVARE: (action, ctx) => azioneOsservaScheda(action, ctx, false),
 };
