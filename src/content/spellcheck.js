@@ -3802,8 +3802,7 @@
           ok = doc.execCommand('delete', false);
         }
       } catch (_) {}
-      // Un editor che rifà il testo dal modello al giro dopo (Slate) rilegge intanto la selezione: sul pezzo ancora
-      // selezionato il tasto dopo lo cancellerebbe. Il cursore va dove starà.
+      // Slate, che ridisegna al giro dopo, rilegge intanto la selezione: il tasto dopo cancellerebbe il pezzo selezionato.
       if (modello && getEditableText(el) === currentText) {
         try {
           if (cursorMode === 'preserve' && caretBefore >= 0) {
