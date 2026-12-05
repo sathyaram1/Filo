@@ -1042,14 +1042,24 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     const eccesso = FC.eccessoNellaFinestra({ finestra, caratteri, risposta: tettoRispostaChat, margine: FC.MARGINE_PAGINE });
     if (eccesso > 0 && eccesso <= altre) lasciaFuoriPagine(eccesso);
   };
-  // Le pagine rimaste fuori a fine turno, per la frase sotto la risposta: non quelle rilette poi per intero.
+  // Le letture rimaste fuori a fine turno, per la frase sotto la risposta: non quelle rilette poi per intero.
   const pagineLasciate = () => {
-    const chiave = (o) => `${o.url || o.pageRead || ''}|${Number(o.da) || 0}`;
-    const intere = new Set(pagineLette.filter((p) => !Number.isFinite(p.x.res.output.tenuti)).map((p) => chiave(p.x.res.output)));
-    return pagineLette.map((p) => p.x.res.output)
-      .filter((o) => Number.isFinite(o.tenuti) && !intere.has(chiave(o)))
-      .map((o) => ({ url: o.url || o.pageRead || '', parziale: o.tenuti > 0 }));
+    const chiave = (p) => {
+      const o = p.x.res.output;
+      return `${p.tipo}|${o.url || o.pageRead || o.path || o.documentRead || o.fileRead || ''}|${Number(o.da) || 0}`;
+    };
+    const intere = new Set(pagineLette.filter((p) => !Number.isFinite(p.x.res.output.tenuti)).map(chiave));
+    return pagineLette.filter((p) => Number.isFinite(p.x.res.output.tenuti) && !intere.has(chiave(p)))
+      .map((p) => ({ url: p.tipo === 'pagina' ? (p.x.res.output.url || p.x.res.output.pageRead || '') : '', parziale: p.x.res.output.tenuti > 0, tipo: p.tipo }));
   };
+  // #1475.1 — un file dell'Editor oltre il tetto di una lettura: lo dice Filo sotto la risposta, non il modello se vuole.
+  const fileOltreIlTetto = () => [...new Set(pagineLette
+    .filter((p) => String(p.x.action.type || '').toUpperCase() === 'LEGGI_FILE' && !Number.isFinite(p.x.res.output.tenuti))
+    .map((p) => globalThis.SN_EDITOR_SUMMARY.notaPezzo(p.x.res.output)).filter(Boolean))];
+  const contoLetture = () => ({
+    pagine: pagineLette.filter((p) => p.tipo === 'pagina').length,
+    documenti: pagineLette.filter((p) => p.tipo === 'documento').length,
+  });
   // Il modello della chat rifiuta una richiesta più lunga della sua finestra: il tratto si stringe quanto dice il
   // rifiuto e si rifà lo stesso giro. Il tetto che ha funzionato vale per i turni dopo con quel modello.
   let strette = 0;
