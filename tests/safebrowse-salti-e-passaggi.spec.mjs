@@ -86,7 +86,7 @@ test('una pagina in lista raggiunta senza ricaricare: l\'avviso compare subito, 
     const avviso = await vistaAvviso(app);
     await expect(avviso.getByRole('heading', { name: 'Sito segnalato come pericoloso' })).toBeVisible();
     expect(await nellaScheda(app, 'performance.getEntriesByType("navigation").length')).toBe(1);
-    expect(await app.evaluate(() => globalThis.__giudizi)).toEqual([]);
+    expect((await app.evaluate(() => globalThis.__giudizi)).length, 'il cambio d\'indirizzo non chiama il modello').toBe(giudiziPrima);
   } finally { await s.chiudi(); }
 });
 
