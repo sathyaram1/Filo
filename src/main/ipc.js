@@ -219,7 +219,7 @@ function registerIpcHandlers() {
   require('./services/riquadriOspitati').installa({ app, ipcMain, ...require('electron') });
 
   // SINCRONI perché il preload deve installare tutto PRIMA degli script di pagina.
-  ipcMain.on('filo:avvio-pagina', (event, href, gate) => {
+  ascolta('filo:avvio-pagina', (event, href, gate) => {
     event.returnValue = {
       fp: rispostaDiAvvio('fp-config', event, href),
       adblock: rispostaDiAvvio('adblock-css', event, href, gate),
@@ -229,11 +229,11 @@ function registerIpcHandlers() {
     };
   });
   for (const canale of Object.keys(RISPOSTE_DI_AVVIO)) {
-    ipcMain.on(`filo:${canale}`, (event, ...args) => { event.returnValue = rispostaDiAvvio(canale, event, ...args); });
+    ascolta(`filo:${canale}`, (event, ...args) => { event.returnValue = rispostaDiAvvio(canale, event, ...args); });
   }
 
   // #1974 — le regole che tolgono le pubblicità di YouTube: SINCRONO, devono girare prima degli script del sito.
-  ipcMain.on('filo:youtube-regole', (event, href) => {
+  ascolta('filo:youtube-regole', (event, href) => {
     try {
       event.returnValue = require('./services/bloccoYouTube').regolePer(String(href || ''), event.sender);
     } catch (_) {
@@ -241,7 +241,7 @@ function registerIpcHandlers() {
     }
   });
   // Il frame che ha ricevuto le regole vede il video rotto: la scheda torna al solo «Salta».
-  ipcMain.on('filo:youtube-rotto', (event, motivo) => {
+  ascolta('filo:youtube-rotto', (event, motivo) => {
     try { require('./services/bloccoYouTube').rotto(event.sender, event.senderFrame, String(motivo || '').slice(0, 20)); } catch (_) {}
   });
 
@@ -261,7 +261,7 @@ function registerIpcHandlers() {
   });
 
   // Il sì vero a fotocamera, microfono o posizione, per il sito del frame che chiede e solo per lui (#1057).
-  ipcMain.on('filo:permessi-si', (event, parte) => {
+  ascolta('filo:permessi-si', (event, parte) => {
     try {
       const sito = sitoDelRiquadro(event);
       const url = sito === null ? '' : sito || (event.senderFrame && event.senderFrame.url) || event.sender.getURL();
@@ -292,10 +292,10 @@ function registerIpcHandlers() {
       }
     } catch (_) {}
   };
-  ipcMain.on('filo:rotella', (event) => { gestoVeroNelFrame(event, false); });
+  ascolta('filo:rotella', (event) => { gestoVeroNelFrame(event, false); });
 
   // #810.8 — il testo che l'utente ha immesso in un elemento della pagina: lo manda il preload da eventi veri.
-  ipcMain.on('filo:immesso-utente', (event, n, testo, desde) => {
+  ascolta('filo:immesso-utente', (event, n, testo, desde) => {
     try {
       const f = event.senderFrame;
       const chiave = `${event.sender.id}:${f ? `${f.processId}-${f.routingId}` : '?'}:${String(n).slice(0, 40)}`;
@@ -304,7 +304,7 @@ function registerIpcHandlers() {
   });
   // #810.29 — il frame ha un testo dell'utente nell'attesa del preload: chi chiude la scheda, la finestra o Filo glielo
   // chiede e aspetta che arrivi, come le caselle.
-  ipcMain.on('filo:immessi-in-attesa', (event, si) => {
+  ascolta('filo:immessi-in-attesa', (event, si) => {
     try {
       const f = event.senderFrame;
       const motivo = `immessi:${f ? `${f.processId}-${f.routingId}` : '?'}`;
@@ -313,7 +313,7 @@ function registerIpcHandlers() {
   });
 
   // Sincroni: devono arrivare prima della finestra che la pagina chiede nello stesso clic (#737.1 giri 6 e 7).
-  ipcMain.on('filo:gesto-pagina', (event, tasto, proprio) => {
+  ascolta('filo:gesto-pagina', (event, tasto, proprio) => {
     const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto);
     if (vero) gestoVeroNelFrame(event, proprio === true);
     // Vale anche per il rilevatore dei siti pericolosi, riquadri compresi: uno scaricamento che segue l'ha chiesto l'utente (#814).
@@ -323,24 +323,24 @@ function registerIpcHandlers() {
     }
     event.returnValue = true;
   });
-  ipcMain.on('filo:gesto-di-filo', (event) => {
+  ascolta('filo:gesto-di-filo', (event) => {
     require('./services/permessiPagine').gestoDiFilo(event.sender);
     gestoVeroNelFrame(event, true);
     event.returnValue = true;
   });
-  ipcMain.on('filo:schermo-vecchio', (event) => {
+  ascolta('filo:schermo-vecchio', (event) => {
     require('./services/permessiPagine').schermoVecchio(event.sender, event.senderFrame);
     event.returnValue = true;
   });
   // #1608 — la diagnostica delle passkey, che scrive solo se acceso da chi lancia Filo (services/diagnosiPasskey.js).
   require('./services/diagnosiPasskey').avvia();
-  ipcMain.on('filo:passkey-diagnosi', (event, testo) => { require('./services/diagnosiPasskey').registra(event, testo); });
-  ipcMain.on('filo:apertura-scelta', (event, url, azione) => {
+  ascolta('filo:passkey-diagnosi', (event, testo) => { require('./services/diagnosiPasskey').registra(event, testo); });
+  ascolta('filo:apertura-scelta', (event, url, azione) => {
     require('./services/permessiPagine').aperturaScelta(event.sender, url, azione);
     event.returnValue = true;
   });
   // #965 — il clic su un link «scarica» verso un file da avviso: vero se l'avviso lo ferma prima che parta.
-  ipcMain.on('filo:scaricamento-scelto', (event, url, nome) => {
+  ascolta('filo:scaricamento-scelto', (event, url, nome) => {
     let fermo = false;
     try {
       const wc = event.sender;
@@ -350,7 +350,7 @@ function registerIpcHandlers() {
     } catch (_) {}
     event.returnValue = fermo;
   });
-  ipcMain.on('filo:indirizzo-rifiutato', (event, url) => {
+  ascolta('filo:indirizzo-rifiutato', (event, url) => {
     try {
       const wc = event.sender;
       const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs?.tabs?.some((t) => t.view.webContents === wc));
@@ -358,7 +358,7 @@ function registerIpcHandlers() {
     } catch (_) {}
   });
   // Lo dice solo per una pagina che sta davvero nella sessione di un file: un sito qualunque non lo fa comparire.
-  ipcMain.on('filo:senza-rete', (event, url) => {
+  ascolta('filo:senza-rete', (event, url) => {
     try {
       const wc = event.sender;
       if (!require('./services/fileDelComputer').inSessioneDiFile(wc)) return;
@@ -367,22 +367,22 @@ function registerIpcHandlers() {
     } catch (_) {}
   });
   // #1623 — le immagini lasciate sulla fila delle schede: solo dalla barra di una finestra, mai da una pagina.
-  ipcMain.on('shell:rilascio-nella-chat', (event, voci) => {
+  ascolta('shell:rilascio-nella-chat', (event, voci) => {
     const win = finestraDellaBarra(event.sender);
     if (win) RilascioNellaChat.consegna(win, voci).catch(() => {});
   });
   // #1623.1 — una pagina ha cominciato a trascinare una sua immagine: chi la riceve in chat la scarica per conto suo.
-  ipcMain.on('filo:trascino-immagine', (event, url) => {
+  ascolta('filo:trascino-immagine', (event, url) => {
     try { require('./immagineTrascinata').ricorda(senderInfo(event), url); } catch (_) {}
   });
   // #2393 — un collegamento lasciato sulla fila delle schede: solo dalla barra della sua finestra.
-  ipcMain.on('shell:link-su-scheda', (event, dati) => {
+  ascolta('shell:link-su-scheda', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
     if (!win) return;
     try { LinkSuScheda.ricevi(win._filoTabs, dati); } catch (e) { console.warn('[Filo] link sulla fila', e?.message || e); }
   });
   // #2084 — una scheda trascinata fuori dalla fila: solo dalla barra della sua finestra.
-  ipcMain.on('shell:scheda-fuori', (event, dati) => {
+  ascolta('shell:scheda-fuori', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
     if (!win) return;
     let z = 1;
@@ -390,7 +390,7 @@ function registerIpcHandlers() {
     try { SchedaTrascinata.riceve(win, dati, z); } catch (e) { console.warn('[Filo] scheda trascinata', e?.message || e); }
   });
   // Da un riquadro incorporato in un sito: il pannello sta nel frame principale della sua scheda.
-  ipcMain.on('filo:rilascio-riquadro', (event, voci) => {
+  ascolta('filo:rilascio-riquadro', (event, voci) => {
     try {
       const wc = event.sender;
       if (!event.senderFrame || !wc.mainFrame || event.senderFrame.frameTreeNodeId === wc.mainFrame.frameTreeNodeId) return;
@@ -402,7 +402,7 @@ function registerIpcHandlers() {
   });
 
   // #1054 — il menu del tasto destro di questa scheda, o della finestrella di accesso, si disegna nello strato sopra?
-  ipcMain.on('filo:strato-menu', (event) => {
+  ascolta('filo:strato-menu', (event) => {
     let si = false;
     try {
       const wc = event.sender;
@@ -424,16 +424,16 @@ function registerIpcHandlers() {
     Promise.resolve(p).catch(() => null).then((out) => { try { event.returnValue = out ?? null; } catch (_) {} });
   };
   // `lingua`: quella del testo che la pagina ha riconosciuto (#2756); una che il dizionario non ha vale le lingue di serie.
-  ipcMain.on('filo:dizionario-sbagliate', (event, parole, lingua) => dalDizionario(event, (D) => D.sbagliate(parole, lingua)));
-  ipcMain.on('filo:dizionario-proposte', (event, parola, lingua) => dalDizionario(event, (D) => D.proposte(parola, lingua)));
+  ascolta('filo:dizionario-sbagliate', (event, parole, lingua) => dalDizionario(event, (D) => D.sbagliate(parole, lingua)));
+  ascolta('filo:dizionario-proposte', (event, parola, lingua) => dalDizionario(event, (D) => D.proposte(parola, lingua)));
 
   // Il menu di Filo nella pagina non è partito (page-preload.js): si apre quello di riserva (#1122).
-  ipcMain.on('filo:menu-di-riserva', (event, richiesta) => {
+  ascolta('filo:menu-di-riserva', (event, richiesta) => {
     try { MenuDiRiserva.chiesto(event, richiesta); } catch (_) {}
   });
 
   // Una finestra chiesta di nuovo, o riportata davanti, dalla pagina che la tiene (preload/finestra-per-nome.js, #737.8).
-  ipcMain.on('filo:finestra-davanti', (event, richiesta) => {
+  ascolta('filo:finestra-davanti', (event, richiesta) => {
     try {
       const wc = event.sender;
       const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs?.tabs?.some((t) => t.view.webContents === wc));
@@ -443,7 +443,7 @@ function registerIpcHandlers() {
 
   // window.close() di una pagina web (page-preload.js): chiude la sua scheda, mai la finestra di Filo; una finestrella
   // di accesso, che è una finestra sua, si chiude come prima.
-  ipcMain.on('filo:chiudi-pagina', (event) => {
+  ascolta('filo:chiudi-pagina', (event) => {
     try {
       if (!event.senderFrame || event.senderFrame.parent) return;
       const wc = event.sender;
@@ -456,7 +456,7 @@ function registerIpcHandlers() {
   });
 
   // #685.1 — Cmd+freccia che la pagina non ha usato: decide la scheda (tabs.cmdFrecciaNonUsata).
-  ipcMain.on('filo:cmd-freccia', (event, verso) => {
+  ascolta('filo:cmd-freccia', (event, verso) => {
     if (verso !== 'indietro' && verso !== 'avanti') return;
     for (const w of BrowserWindow.getAllWindows()) {
       if (w._filoTabs?.tabs?.some((t) => t.view.webContents === event.sender)) {
@@ -467,7 +467,7 @@ function registerIpcHandlers() {
   });
 
   // #1343 — un trascinamento sulla pagina contro il bordo alto, o via da lì: a schermo intero chiama le schede.
-  ipcMain.on('filo:trascina-bordo', (event, stato) => {
+  ascolta('filo:trascina-bordo', (event, stato) => {
     // Anche da un riquadro: in cima alla pagina può esserci quello di un altro sito. Il bordo lo misura il preload.
     if (!event.senderFrame) return;
     for (const w of BrowserWindow.getAllWindows()) {
@@ -563,7 +563,7 @@ function registerIpcHandlers() {
     return { ok: true };
   });
 
-  ipcMain.on('ai-stream:abort', (_event, { requestId }) => {
+  ascolta('ai-stream:abort', (_event, { requestId }) => {
     const ac = inFlightStreams.get(requestId);
     if (ac) {
       try { ac.abort(); } catch (_) {}
@@ -594,7 +594,7 @@ function registerIpcHandlers() {
     contaSe('confermaChiesta', gettone, 'ESEGUI_COMANDO', v.contati);
     return { ok: true, risposta: v.risposta, digita: v.digita === true, parti: v.parti, gettone };
   });
-  ipcMain.on('shell:annulla', (event, { gettone } = {}) => {
+  ascolta('shell:annulla', (event, { gettone } = {}) => {
     const c = comandiDaConfermare.get(gettone);
     if (!c || c.chi !== event.sender.id) return;
     comandiDaConfermare.delete(gettone);
@@ -712,14 +712,14 @@ function registerIpcHandlers() {
   });
 
   // Testo grezzo verso lo stdin del comando interattivo in corso.
-  ipcMain.on('shell:input', (event, { text } = {}) => {
+  ascolta('shell:input', (event, { text } = {}) => {
     const s = shellSessions.get(event.sender.id);
     if (s) s.write(String(text == null ? '' : text));
   });
 
   // Uccide la shell intera, non il solo comando: su Windows è l'unico modo di
   // interrompere in modo affidabile. Costo accettato: le variabili si perdono.
-  ipcMain.on('shell:abort', (event) => {
+  ascolta('shell:abort', (event) => {
     const fine = comandiInCorso.get(event.sender.id);
     if (fine) { fine(); comandiInCorso.delete(event.sender.id); }
     const s = shellSessions.get(event.sender.id);
@@ -983,7 +983,7 @@ function registerIpcHandlers() {
 
   // ─── avvisi della barra (sopra le WebContentsView, #588.5) ────────────────
   // Solo la shell della finestra manda la sua pila: una scheda non deve poter disegnare lì.
-  ipcMain.on('avvisi:stato', (event, stato) => {
+  ascolta('avvisi:stato', (event, stato) => {
     const win = finestraDellaBarra(event.sender);
     if (win && win._filoTabs.avvisi) win._filoTabs.avvisi.aggiorna(stato);
   });
@@ -1000,7 +1000,7 @@ function registerIpcHandlers() {
 
   // ─── conferme di Filo chieste da un sito (sopra la sua scheda, #592.6) ───────
   handle('filo:conferma', (event, richiesta) => chiediConferma(event, richiesta));
-  ipcMain.on('filo:conferma-ritira', (event, d) => ritiraConferma(event, d));
+  ascolta('filo:conferma-ritira', (event, d) => ritiraConferma(event, d));
 
   // ─── barra laterale (#871) ────────────────────────────────────────────────
   // Solo la shell della propria finestra: tema e profilo che mostra, e la maniglia.
@@ -1009,18 +1009,18 @@ function registerIpcHandlers() {
     if (!win || win.isDestroyed() || win.webContents !== event.sender) return null;
     return win._filoTabs?.barra || null;
   };
-  ipcMain.on('barra:dalla-shell', (event, dati) => { barraDellaShell(event)?.dallaShell(dati); });
-  ipcMain.on('barra:commuta', (event) => { barraDellaShell(event)?.commuta('clic'); });
-  ipcMain.on('barra:chiudi', (event) => { barraDellaShell(event)?.chiudi(); });
-  ipcMain.on('barra:menu-maniglia', (event, dati) => { barraDellaShell(event)?.menuDellaManiglia(dati); });
+  ascolta('barra:dalla-shell', (event, dati) => { barraDellaShell(event)?.dallaShell(dati); });
+  ascolta('barra:commuta', (event) => { barraDellaShell(event)?.commuta('clic'); });
+  ascolta('barra:chiudi', (event) => { barraDellaShell(event)?.chiudi(); });
+  ascolta('barra:menu-maniglia', (event, dati) => { barraDellaShell(event)?.menuDellaManiglia(dati); });
 
   // ─── tooltip custom (sopra le WebContentsView) ───────────────────────────
-  ipcMain.on('shell:tooltip-show', (event, { text, x, y }) => {
+  ascolta('shell:tooltip-show', (event, { text, x, y }) => {
     const win = winFor(event);
     if (!win) return;
     showTooltip(win, String(text || ''), Number(x) || 0, Number(y) || 0);
   });
-  ipcMain.on('shell:tooltip-hide', () => hideTooltip());
+  ascolta('shell:tooltip-hide', () => hideTooltip());
 
   // ─── puntatore fuori dal documento della barra (#428) ────────────────────
   // In coordinate della barra (px CSS), per dirle se è ancora sulla fila delle schede.
@@ -1035,15 +1035,15 @@ function registerIpcHandlers() {
   });
 
   // #430 — solo la barra della finestra chiede la carta, e solo per le sue schede.
-  ipcMain.on('anteprima:mostra', (event, dati) => {
+  ascolta('anteprima:mostra', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
     if (win) CartaAnteprima.mostra(win, dati);
   });
-  ipcMain.on('anteprima:prepara', (event) => {
+  ascolta('anteprima:prepara', (event) => {
     const win = finestraDellaBarra(event.sender);
     if (win) CartaAnteprima.prepara(win);
   });
-  ipcMain.on('anteprima:nascondi', (event, dati) => {
+  ascolta('anteprima:nascondi', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
     if (win) CartaAnteprima.nascondi(win, { clic: !!(dati && dati.clic === true) });
   });
@@ -1052,7 +1052,7 @@ function registerIpcHandlers() {
   // La shell ci dice se c'è un disegno sulla sua barra: lo rilanciamo ai content
   // script (box feedback) così "Cancella disegno" compare anche quando si è
   // disegnato SOLO sulla barra e l'invio allega lo screenshot annotato.
-  ipcMain.on('shell:feedback-draw-state', (_event, { has } = {}) => {
+  ascolta('shell:feedback-draw-state', (_event, { has } = {}) => {
     try {
       const { MSG } = globalThis.SN_MSG;
       broadcastToTabs({ type: MSG.FEEDBACK_DRAW_STATE, topbar: !!has });
