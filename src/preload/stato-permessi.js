@@ -104,27 +104,32 @@ const SORGENTE_SCRITTURA = `(function(){
   if (!H || typeof H.queryPermission !== 'function' || typeof H.requestPermission !== 'function') return;
   var leggi = H.queryPermission, chiedi = H.requestPermission;
   var T = EventTarget.prototype, manda = T.dispatchEvent, ascolta = T.addEventListener, smetti = T.removeEventListener;
-  var Ev = Event, DE = DOMException, FINE = ${JSON.stringify(SCRITTURA_FINE)}, NIENTE = ${JSON.stringify(SCRITTURA_NIENTE)};
+  var CE = CustomEvent, DE = DOMException, FINE = ${JSON.stringify(SCRITTURA_FINE)}, NIENTE = ${JSON.stringify(SCRITTURA_NIENTE)};
   var ua = navigator.userActivation;
   var RW = { mode: 'readwrite' };
+  var nomeDi = gOPD(H, 'name'), tipoDi = gOPD(H, 'kind');
+  var conto = 0;
   // Chi ha avuto il no su questa maniglia lo legge come negato; una maniglia nuova torna «da chiedere».
   var negati = new WeakSet();
   function scrive(d) { return Boolean(d && d.mode && d.mode !== 'read'); }
   function attiva() { try { return Boolean(ua && ua.isActive); } catch (e) { return false; } }
-  // Risolve true se Filo ha avuto una risposta (sì, no, o il no ricordato), false se non ha chiesto.
-  function aFilo() {
+  function leggiDa(p, h) { try { return String(p && p.get ? p.get.call(h) : ''); } catch (e) { return ''; } }
+  // Risolve true se Filo ha avuto una risposta (sì, no, o il no ricordato), false se non ha chiesto. Più richieste
+  // insieme hanno ognuna il suo numero e la sua risposta, e nominano la loro maniglia (#1069.2).
+  function aFilo(h) {
     return new Promise(function (ok) {
-      function fine(e) { smetti.call(window, FINE, fine, true); smetti.call(window, NIENTE, fine, true); ok(e.type === FINE); }
-      ascolta.call(window, FINE, fine, true);
-      ascolta.call(window, NIENTE, fine, true);
-      manda.call(window, new Ev(${JSON.stringify(SCRITTURA)}));
+      var n = String(++conto), si = FINE + ':' + n, no = NIENTE + ':' + n;
+      function fine(e) { smetti.call(window, si, fine, true); smetti.call(window, no, fine, true); ok(e.type === si); }
+      ascolta.call(window, si, fine, true);
+      ascolta.call(window, no, fine, true);
+      manda.call(window, new CE(${JSON.stringify(SCRITTURA)}, { detail: n + '\\n' + leggiDa(tipoDi, h) + '\\n' + leggiDa(nomeDi, h) }));
     });
   }
   function richiedi(h, d, a) {
     return chiedi.apply(h, a).then(function (s) {
       if (s !== 'denied' || !scrive(d) || negati.has(h)) return s;
       if (!attiva()) throw new DE('User activation is required to request permissions.', 'SecurityError');
-      return aFilo().then(function (risposto) {
+      return aFilo(h).then(function (risposto) {
         return chiedi.apply(h, a).then(function (x) {
           if (x === 'denied' && risposto) negati.add(h);
           return x;
