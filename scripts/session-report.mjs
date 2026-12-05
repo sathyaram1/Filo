@@ -456,22 +456,168 @@ export function leggiNotaRifiuti(nota) {
   return r;
 }
 
+// ─── Cosa riempie il contesto, e cosa ha fatto scadere la cache (#2869) ─────
+// I token dei risultati si stimano dai caratteri, al rapporto misurato nella sessione stessa (taraturaContesto); senza
+// una misura vale questo: 2,06 caratteri a token sui risultati di un worker vero (dicembre 2026, codice e italiano).
+export const TOK_PER_CARATTERE = 0.485;
+// Sotto questi caratteri misurati la taratura della sessione non regge, e vale TOK_PER_CARATTERE.
+export const TARATURA_MIN_CARATTERI = 5000;
+export const CONTESTO_PRIMI = 5;
+const RIGA_CONTESTO_MAX = 80;
+// Le voci dei rewarm stanno nel rapporto (64 KB sul server): i conti interi restano in `rewarm.perCausa`.
+export const REWARM_MAX_VOCI = 60;
+export const REWARM_MAX_BYTE = 10_000;
+// Le cause di un rewarm che non sono uno strumento.
+export const CAUSA = Object.freeze({ compattazione: 'compattazione', notifica: 'notifica', messaggio: 'messaggio', ignota: '_' });
+// Un'immagine di cui non si leggono le misure vale quanto la più grande che il modello riceve (1568 px di lato, ~1,15 MP).
+const IMMAGINE_TOK_MAX = 1600;
+const IMMAGINE_LATO_MAX = 1568;
+// Le note sui tagli si rifanno sui conti interi: chi le trova in un rapporto da sommare le salta.
+export const NOTE_DEI_TAGLI = /^(strumenti falliti|attese oltre|rewarm elencati)/;
+
+export const contestoVuoto = () => ({ tokPerCar: TOK_PER_CARATTERE, misurata: false, tok: 0, perStrumento: {}, bash: [], risultati: [] });
+export const rewarmVuoto = () => ({ perCausa: {}, voci: [] });
+
+/** I token di un blocco immagine: dalle misure scritte in testa a un PNG, o il massimo. PURA. */
+export function tokImmagine(blocco) {
+  const data = blocco && blocco.source && typeof blocco.source.data === 'string' ? blocco.source.data : '';
+  let w = 0;
+  let h = 0;
+  const testa = Buffer.from(data.slice(0, 32), 'base64');
+  if (testa.length >= 24 && testa.readUInt32BE(0) === 0x89504e47) { w = testa.readUInt32BE(16); h = testa.readUInt32BE(20); }
+  if (!(w > 0 && h > 0)) return IMMAGINE_TOK_MAX;
+  const scala = Math.min(1, IMMAGINE_LATO_MAX / Math.max(w, h));
+  return Math.min(IMMAGINE_TOK_MAX, Math.ceil((w * scala * h * scala) / 750));
+}
+
+/** I caratteri di testo e i token delle immagini di un tool_result. PURA. */
+export function misuraRisultato(content) {
+  if (typeof content === 'string') return { car: content.length, img: 0 };
+  let car = 0;
+  let img = 0;
+  for (const c of Array.isArray(content) ? content : []) {
+    if (typeof c === 'string') car += c.length;
+    else if (c && c.type === 'image') img += tokImmagine(c);
+    else if (c && typeof c.text === 'string') car += c.text.length;
+  }
+  return { car, img };
+}
+
+/**
+ * Di cosa parla una chiamata, per gli elenchi del contesto: il comando senza il `cd` d'apertura (ogni worker comincia
+ * così e la riga finiva lì), il file dalle ultime tre parti, lo schema cercato, la descrizione. PURA.
+ */
+export function etichettaChiamata(input) {
+  const i = input && typeof input === 'object' ? input : {};
+  const stringa = (v) => (typeof v === 'string' ? v : '');
+  let s = '';
+  if (stringa(i.command)) {
+    s = i.command.split('\n')[0];
+    for (let prima = ''; prima !== s;) { prima = s; s = s.replace(/^\s*cd\s+("[^"]*"|'[^']*'|\S+)\s*(&&|;)\s*/, ''); }
+  } else if (stringa(i.file_path) || stringa(i.notebook_path)) {
+    s = percorsoNorma(i.file_path || i.notebook_path).slice(-3).join('/');
+  } else {
+    s = stringa(i.pattern) || stringa(i.description) || stringa(i.url) || stringa(i.query) || stringa(i.prompt);
+  }
+  return rigaPulita(s, RIGA_CONTESTO_MAX);
+}
+
+/**
+ * Token per carattere misurati nella sessione: fra due turni che hanno in mezzo solo risultati di testo, il contesto
+ * cresce dell'output del primo più i risultati. `tratti`: [{ car, token }] già filtrati. PURA.
+ */
+export function taraturaContesto(tratti) {
+  let car = 0;
+  let tok = 0;
+  for (const t of Array.isArray(tratti) ? tratti : []) {
+    if (Number(t.car) > 0 && Number(t.token) > 0) { car += Number(t.car); tok += Number(t.token); }
+  }
+  const r = car >= TARATURA_MIN_CARATTERI ? tok / car : NaN;
+  return Number.isFinite(r) && r > 0.05 && r < 2 ? { tokPerCar: Math.round(r * 1000) / 1000, misurata: true } : { tokPerCar: TOK_PER_CARATTERE, misurata: false };
+}
+
+/**
+ * Il contesto dai risultati letti ([{ nome, cosa, car, img }]): token per strumento, i comandi della shell con l'uscita
+ * più lunga (sommati per comando) e i risultati singoli più lunghi. PURA.
+ */
+export function contestoDaiRisultati(risultati, taratura) {
+  const out = Object.assign(contestoVuoto(), taratura || {});
+  const shell = new Map();
+  const singoli = [];
+  for (const r of Array.isArray(risultati) ? risultati : []) {
+    const tok = Math.round((Number(r.car) || 0) * out.tokPerCar + (Number(r.img) || 0));
+    const nome = chiaveSicura(r.nome);
+    const g = out.perStrumento[nome] || (out.perStrumento[nome] = { n: 0, tok: 0 });
+    g.n += 1; g.tok += tok; out.tok += tok;
+    if (nome === 'Bash' || nome === 'PowerShell') {
+      const c = shell.get(r.cosa) || { cosa: r.cosa, n: 0, tok: 0 };
+      c.n += 1; c.tok += tok;
+      shell.set(r.cosa, c);
+    }
+    singoli.push({ strumento: nome, cosa: r.cosa, tok });
+  }
+  const primi = (xs) => xs.filter((x) => x.tok > 0).sort((a, b) => b.tok - a.tok).slice(0, CONTESTO_PRIMI);
+  out.bash = primi([...shell.values()]);
+  out.risultati = primi(singoli);
+  return out;
+}
+
+/**
+ * Cosa c'è stato fra un turno e il seguente, il perché della sua attesa: una compattazione, se c'è (riscrive il contesto
+ * da sé); se no lo strumento che ha messo più tempo a rispondere; poi una notifica, un'attesa del fornitore, un
+ * messaggio. PURA.
+ */
+export function causaDelTratto(t) {
+  if (!t) return { strumento: CAUSA.ignota, cosa: '' };
+  if (t.compattazione) return { strumento: CAUSA.compattazione, cosa: '' };
+  const lungo = (Array.isArray(t.risultati) ? t.risultati : []).reduce((m, r) => (!m || (Number(r.s) || 0) > (Number(m.s) || 0) ? r : m), null);
+  if (lungo) return { strumento: lungo.nome, cosa: lungo.cosa || '' };
+  if (typeof t.notifica === 'string') return { strumento: CAUSA.notifica, cosa: t.notifica };
+  if (t.api) return { strumento: ATTESA_FORNITORE, cosa: 'attesa dichiarata dal fornitore' };
+  if (t.messaggio) return { strumento: CAUSA.messaggio, cosa: '' };
+  return { strumento: CAUSA.ignota, cosa: '' };
+}
+
+/** Una voce di rewarm nel conto per causa: turni, token, dollari e secondi d'attesa. Muta `perCausa`. PURA. */
+function sommaCausa(perCausa, causa, v) {
+  const k = chiaveSicura(causa);
+  const g = perCausa[k] || (perCausa[k] = { turni: 0, tok: 0, usd: 0, s: 0 });
+  g.turni += Number(v.turni) || 0;
+  g.tok += Number(v.tok) || 0;
+  g.usd = Math.round((g.usd + (Number(v.usd) || 0)) * 10000) / 10000;
+  g.s += Number(v.s) || 0;
+}
+
+/** Il sommario di una notifica di Claude Code, accorciato. PURA. */
+function sommarioNotifica(e) {
+  const msg = e && e.message;
+  const testo = msg && (typeof msg.content === 'string' ? msg.content
+    : Array.isArray(msg.content) ? msg.content.map((b) => (b && typeof b.text === 'string' ? b.text : '')).join('\n') : '');
+  const m = /<summary>([\s\S]*?)<\/summary>/.exec(String(testo || (e && e.content) || ''));
+  return rigaPulita(m ? m[1] : '', RIGA_CONTESTO_MAX);
+}
+
 /**
  * Gli elenchi dentro il budget, e la nota quando ne resta fuori qualcosa: i falliti in ordine di tempo, le attese dalla
- * più lunga. Muta `rep`. PURA.
+ * più lunga, i rewarm dal più caro. Muta `rep`. PURA.
  */
 export function stringiElenchi(rep) {
   const falliti = Array.isArray(rep.falliti) ? rep.falliti : [];
   const attese = (Array.isArray(rep.attese) ? rep.attese : []).slice().sort((a, b) => (Number(b.s) || 0) - (Number(a.s) || 0));
   rep.falliti = dentroBudget(falliti);
   rep.attese = dentroBudget(attese);
-  rep.notes = (rep.notes || []).filter((n) => !/^(strumenti falliti|attese oltre)/.test(n) && !n.startsWith(`${NOTA_RIFIUTI}:`));
+  rep.rewarm = rep.rewarm || rewarmVuoto();
+  const voci = (Array.isArray(rep.rewarm.voci) ? rep.rewarm.voci : []).slice().sort((a, b) => (Number(b.usd) || 0) - (Number(a.usd) || 0));
+  rep.rewarm.voci = dentroBudget(voci, REWARM_MAX_BYTE, REWARM_MAX_VOCI);
+  rep.notes = (rep.notes || []).filter((n) => !NOTE_DEI_TAGLI.test(n) && !n.startsWith(`${NOTA_RIFIUTI}:`));
   const rifiuti = notaRifiuti(rep.rifiutiScrittura);
   if (rifiuti) rep.notes.push(rifiuti);
   const errori = Math.max(Number(rep.tools && rep.tools.errors) || 0, falliti.length);
   if (errori > rep.falliti.length) rep.notes.push(`strumenti falliti ${errori}, elencati i primi ${rep.falliti.length}`);
   const lunghe = Math.max(Number(rep.atteseOltre30) || 0, attese.length);
   if (lunghe > rep.attese.length) rep.notes.push(`attese oltre ${ATTESA_MIN_S} s ${lunghe}, elencate le ${rep.attese.length} più lunghe`);
+  const riscaldati = Math.max(Object.values(rep.rewarm.perCausa || {}).reduce((t, g) => t + (Number(g && g.turni) || 0), 0), voci.length);
+  if (riscaldati > rep.rewarm.voci.length) rep.notes.push(`rewarm elencati ${rep.rewarm.voci.length} su ${riscaldati}, dai più cari`);
   return rep;
 }
 
