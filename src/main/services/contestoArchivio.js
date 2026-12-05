@@ -103,7 +103,7 @@ function periodoDetto(query, { ora } = {}) {
   if (oggi) giorno(0, oggi[1]);
   if (/ (stamattina|stamani|stamane) /.test(t)) giorno(0, 'mattina');
   if (/ stasera /.test(t)) giorno(0, 'sera');
-  for (const x of t.matchAll(/ ([a-z0-9]+) giorni fa /g)) if (numeroDetto(x[1])) giorno(-numeroDetto(x[1]));
+  for (const x of t.matchAll(/ ([a-z0-9]+) giorn[oi] fa /g)) if (numeroDetto(x[1])) giorno(-numeroDetto(x[1]));
   const lunedi = d - ((adesso.getDay() + 6) % 7);
   if (/ (settimana scorsa|scorsa settimana) /.test(t)) finestra('ss', new Date(y, m, lunedi - 7), new Date(y, m, lunedi));
   if (/ questa settimana /.test(t)) finestra('qs', new Date(y, m, lunedi), new Date(y, m, d + 1));
