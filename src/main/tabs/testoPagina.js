@@ -72,8 +72,11 @@ function codice(limite = TETTO) {
 // che si chiude non arriva più (#1812): il riquadro principale no.
 function leggi(wc, limite = TETTO, { subito = false } = {}) {
   try {
-    const dove = subito && wc.mainFrame ? wc.mainFrame : wc;
-    return Promise.resolve(dove.executeJavaScript(codice(limite), false))
+    const riquadro = subito ? wc.mainFrame : null;
+    const esegui = riquadro && riquadroArrivato(riquadro)
+      ? riquadro.executeJavaScript(codice(limite), false)
+      : wc.executeJavaScript(codice(limite), false);
+    return Promise.resolve(esegui)
       .then((r) => (r && typeof r.testo === 'string'
         ? { titolo: String(r.titolo || ''), testo: r.testo, inizio: typeof r.inizio === 'string' ? r.inizio : r.testo }
         : null), () => null);
