@@ -124,6 +124,8 @@ test('freccia giù e Invio scelgono l\'email; la pagina non riceve quei tasti', 
   await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
   const vista = await vistaProposta(app);
 
+  // Come il clic, la tastiera vale a proposta ferma da mezzo secondo (#1536).
+  await page.waitForTimeout(600);
   await tasto(app, 'Down');
   await expect(vista.locator('#voce')).toHaveClass(/attiva/);
   await tasto(app, 'Return');
@@ -132,6 +134,23 @@ test('freccia giù e Invio scelgono l\'email; la pagina non riceve quei tasti', 
   expect(tasti).not.toContain('ArrowDown');
   expect(tasti).not.toContain('Enter');
   await expect.poll(() => mostrata(app)).toBe(false);
+});
+
+// La pagina che chiede all'utente Freccia giù e Invio per un suo scopo, e fa comparire la proposta un attimo prima.
+test('freccia giù e Invio appena comparsa non scelgono l\'email, e la freccia arriva alla pagina', async ({ app, openTab, testServer }) => {
+  await accountFinto(app);
+  const page = await testServer.openReady(openTab, PAGINA);
+  await page.evaluate(() => document.getElementById('e').focus());
+  await expect.poll(() => mostrata(app), { timeout: 8000, intervals: [20] }).toBe(true);
+  await tasto(app, 'Down');
+  await tasto(app, 'Return');
+  await page.waitForTimeout(800);
+  expect(await page.inputValue('#e')).toBe('');
+  expect(await page.evaluate(() => window.tasti)).toContain('ArrowDown');
+  expect(await mostrata(app), 'la proposta resta, e dopo la pausa si sceglie').toBe(true);
+  await tasto(app, 'Down');
+  await tasto(app, 'Return');
+  await expect.poll(() => page.inputValue('#e')).toBe(EMAIL);
 });
 
 test('l\'inizio scritto dall\'utente la tiene, un altro testo o un valore messo dalla pagina la tolgono; Esc la chiude', async ({ app, openTab, testServer }) => {
