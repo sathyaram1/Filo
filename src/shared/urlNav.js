@@ -445,7 +445,7 @@
   global.SN_URL_NAV = {
     isLocalHost, questoComputer, restaSulComputer, isHomeNetworkUrl, isHomeNetworkHost, isLanAddress, noteHostAddress, forgetHostAddress,
     noteHostPending, homeNetworkPending, isLocalNetworkName, isIpv4,
-    normalizeUrl, indirizzoDaCaricare, indirizzoChiesto, percorsoChiesto, sembraPercorso, pulisciPercorso, looksLikeAddress, canonicalizeFiloUrl,
+    normalizeUrl, indirizzoDaCaricare, indirizzoChiesto, schemaVero, hostEPorta, percorsoChiesto, sembraPercorso, pulisciPercorso, looksLikeAddress, canonicalizeFiloUrl,
     fileDiQuestoComputer, isShareableAddress, collegamentoScritto, ricercaDi, eRicercaDi,
     indirizzoRicerca, indirizzoRicercaImmagine, invioRicercaImmagine, LENS_CARICA,
   };
