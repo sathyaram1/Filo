@@ -451,7 +451,7 @@ test('aprire e rinominare uno scaricamento dalla sua pagina e instradare una sch
     expect(nome.ok).toBe(true);
     // Nel filo lo scaricamento porta il nome che ha adesso (vale la sua ultima voce), anche dopo «Annulla» (#1561.4).
     const nomeNelFilo = async () => (await accaduti(app, ['download'])).filter((e) => e.scaricamento === scaricamento).map((e) => e.file).pop();
-    await expect.poll(nomeNelFilo).toBe('Bolletta luce ottobre.pdf');
+    await expect.poll(nomeNelFilo).toBe(nome.nome);
     expect((await manda(dl, { type: 'file_rimetti_nomi', coppie: [{ attuale: nome.a, prima: NOME }] })).ok).toBe(true);
     await expect.poll(nomeNelFilo).toBe(NOME);
 
