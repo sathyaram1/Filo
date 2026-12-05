@@ -222,9 +222,11 @@
   // anche dove la barra vedrebbe un sito («./conto.pdf», «conto.pdf»), mai un sito inventato dato per aperto.
   const POSTA_NUDA = /^[^\s@<>()"'`,;:\\/]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/i;
   function indirizzoChiesto(input) {
-    const s = senzaPuntoFinale(input);
+    const scritto = String(input == null ? '' : input).trim();
+    const s = senzaPuntoFinale(scritto);
     if (!s) return '';
-    if (schemaVero(s)) return s;
+    // Il segno in fondo di uno schema vero può essere suo (?subject=Ciao!); quello di «localhost:3000.» no.
+    if (schemaVero(scritto) && schemaVero(s)) return scritto;
     if (sembraPercorso(s)) {
       const file = normalizeUrl(s);
       return /^file:/i.test(file) ? file : '';
