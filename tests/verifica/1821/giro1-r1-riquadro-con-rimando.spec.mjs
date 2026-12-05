@@ -27,10 +27,14 @@ test('r1 link di un annuncio nel riquadro che passa da un contatore di clic vers
     });
     await openTab(`http://notizie1821.com:${s.porta}/`);
     await expect.poll(async () => (await scheda(app)).riquadri).toEqual([`http://annunci1821.com:${s.porta}/banner`]);
-    await fuocoAllaPagina(app);
-    await clicVero(app, '#annuncio');
-    // Il clic è arrivato: il riquadro ha lasciato il banner (verso il contatore, o oltre).
-    await expect.poll(async () => (await scheda(app)).riquadri[0], { timeout: 8000 }).not.toBe(`http://annunci1821.com:${s.porta}/banner`);
+    // Il clic sul link dell'annuncio, dentro il riquadro: un'imitazione stretta avvisa anche senza un gesto.
+    await app.evaluate(async ({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+      const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+      const f = wc.mainFrame.frames[0];
+      for (let i = 0; i < 50 && !(await f.executeJavaScript('!!document.getElementById("vai")')); i++) await new Promise((ok) => setTimeout(ok, 100));
+      await f.executeJavaScript('document.getElementById("vai").click(); true');
+    });
     await expect.poll(async () => {
       const { riquadri } = await scheda(app);
       return { coperta: (await copertura(app)).coperta, riquadri };
