@@ -301,7 +301,9 @@
   // Quello che diventa un indirizzo scritto da un modello o dall'interfaccia di Filo: con uno schema vero si carica com'è,
   // il resto come lo legge la barra. «localhost:3000» e «nas.lan:5000» sembrano uno schema ma sono host e porta, e un
   // percorso fra virgolette è un file: presi per schemi venivano fermati come indirizzi ignoti (#1318).
+  // La regola di «nome e porta» è questa sola: la lettura delle pagine e il doppio tocco la chiedono qui.
   const HOST_E_PORTA = /^[a-z0-9.-]+:\d{1,5}(?:[/?#]|$)/i;
+  const hostEPorta = (s) => HOST_E_PORTA.test(String(s == null ? '' : s).trim());
   function schemaVero(s) {
     return /^[a-z][a-z0-9+.-]*:/i.test(s) && !/^[a-z]:[\\/]/i.test(s) && !HOST_E_PORTA.test(s);
   }
