@@ -1821,6 +1821,7 @@ module.exports = {
   percorsoDi,
   indirizzoDi,
   rimettiNome,
+  riprovaNome,
   attachSession,
   forgetScope,
   scopeOfWindow,
