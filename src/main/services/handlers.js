@@ -931,8 +931,9 @@ globalThis.SN_EXECUTE_FILO_ACTION = executeFiloAction;
 // #778 — le prove mettono un sistema finto sotto la cattura delle finestre (_perProve.usaSistema).
 globalThis.SN_SCHERMO = Schermo;
 globalThis.SN_SEGRETI_LETTI = SegretiLetti;
-// Idem per la chat della home: i test ne ispezionano il prompt costruito (#158).
+// Idem per la chat della home: i test ne ispezionano il prompt costruito (#158). Dal main la chiama la scheda osservata.
 globalThis.SN_HANDLE_FILO_CHAT = handleFiloChat;
+require('./osservaScheda');  // #2876 — SN_OSSERVA_MAIN: la chiusura di una scheda la spegne (tabs.js)
 // #525 — chiusura + classificazione di una chat archiviata: gli spec devono
 // poter chiudere una chat come fa la home, senza reinventare la sequenza.
 globalThis.SN_CLOSE_FILO_CHAT = closeAndTriageChat;
