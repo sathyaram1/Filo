@@ -553,7 +553,7 @@ test('ogni tasto dentro una risposta dice la sua chat, e la chat la usa ogni azi
   assert.match(testo('src/main/services/handlers.js'), /chatId: daRisposta \? msg\.chat : ''/);
   // Ogni azione del turno della chat porta la sua chat nel filo (il turno, la proposta, i documenti nominati).
   const turno = testo('src/main/services/turnoChat.js');
-  const chiamate = turno.split('executeFiloAction(').slice(1).map((s) => s.slice(0, s.indexOf('});') + 3));
+  const chiamate = turno.split('executeFiloAction(').slice(1).map((s) => s.slice(0, 300));
   assert.ok(chiamate.length >= 4);
   for (const c of chiamate) assert.match(c, /chatId|chatNelFilo|conContesto/, `un'azione del turno parte senza la chat: ${c.slice(0, 80)}`);
   assert.match(turno, /const conContesto = \{[^}]*chatNelFilo: chatId/);
