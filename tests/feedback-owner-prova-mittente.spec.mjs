@@ -34,7 +34,6 @@ async function invia(app, submissionId) {
       type: MSG.SUBMIT_FEEDBACK,
       payload: { submissionId, text: 'Il pulsante non risponde', images: [] },
     }, { ...mittente, wc: { _filoGestoUiAlle: Date.now() } }); // il clic su «Invia»
-
   }, { submissionId, mittente: SITO });
 }
 
