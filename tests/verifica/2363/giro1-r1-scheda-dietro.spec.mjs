@@ -48,7 +48,7 @@ async function chat(app, giri, acceso) {
 const vedi = (id, args) => ({ toolCalls: [{ id, name: 'VEDI_SCHERMO', arguments: JSON.stringify(args) }] });
 
 for (const acceso of [false, true]) {
-  test(`esplora: una scheda di Filo dietro la home, impostazione ${acceso ? 'accesa' : 'spenta'}`, async ({ app, openTab, testServer }) => {
+  test(`r1 una scheda di Filo dietro la home si guarda, impostazione ${acceso ? 'accesa' : 'spenta'}`, async ({ app, openTab, testServer }) => {
     test.setTimeout(90_000);
     await occhio(app);
     const url = testServer.html('<title>Ricetta della pasta</title><body style="margin:0;background:#12ab34;height:100vh"></body>');
@@ -62,10 +62,12 @@ for (const acceso of [false, true]) {
     await chiedi(page, 'guarda la scheda della ricetta: com\'è fatta?');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'FINE' })).toBeVisible({ timeout: 30_000 });
     const c = await app.evaluate(() => globalThis.__v_chat);
-    const sistema = JSON.parse(c[0]).find((m) => m.role === 'system');
-    console.log('[esplora] mappa nel prompt:', JSON.stringify(sistema).includes('COM\'È FATTO'), JSON.stringify(sistema).includes('barra degli indirizzi'));
-    console.log('[esplora] esito al modello:', c[1].slice(-1500));
-    console.log('[esplora] immagini viste:', JSON.stringify(await app.evaluate(() => globalThis.__v_occhio)));
-    await page.screenshot({ path: `tests/.shots/2363-esplora-${acceso}.png` });
+    // L'esito che torna all'assistente non lo manda ad accendere un'impostazione che non servirebbe.
+    expect(c[1]).not.toContain('guarda_schermo');
+    // Al modello che vede arriva la scheda della ricetta (verde), e la sua lettura torna all'assistente.
+    const viste = await app.evaluate(() => globalThis.__v_occhio);
+    expect(viste).toHaveLength(1);
+    expect(viste[0].colore.every((x, k) => Math.abs(x - [0x12, 0xab, 0x34][k]) < 24)).toBe(true);
+    expect(c[1]).toContain('VISTA-OK');
   });
 }
