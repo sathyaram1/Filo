@@ -518,17 +518,24 @@
     seguiIlTesto(state);
     const v = state.automatiche.find((x) => x.id === voce.id);
     if (!v || getEditableText(el).slice(v.start, v.end) !== v.segment) return false;
+    let esito = null;
     suppressAutocorrect = true;
     try {
-      sostituisciParola(el, v.start, v.end, v.segment, v.originale);
+      esito = sostituisciParola(el, v.start, v.end, v.segment, v.originale);
     } finally {
       setTimeout(() => { suppressAutocorrect = false; }, 0);
     }
-    if (getEditableText(el).slice(v.start, v.start + v.originale.length) !== v.originale) return false;
-    // Riscrivere la parola di chi scrive non è una correzione di Filo: un Ctrl+Z dopo non è il suo annullo.
-    try { global.SN_POPUP?.modificaDiFilo?.(null); } catch (_) {}
-    seguiIlTesto(state);
-    rifiutata(state, v);
+    const tornata = () => {
+      if (getEditableText(el).slice(v.start, v.start + v.originale.length) !== v.originale) return false;
+      // Riscrivere la parola di chi scrive non è una correzione di Filo: un Ctrl+Z dopo non è il suo annullo.
+      try { global.SN_POPUP?.modificaDiFilo?.(null); } catch (_) {}
+      seguiIlTesto(state);
+      if (state.automatiche.some((x) => x.id === v.id)) rifiutata(state, v);
+      return true;
+    };
+    if (tornata()) return true;
+    if (!esito || !esito.modello) return false;
+    dopoIlModello(el, tornata);
     return true;
   }
 
