@@ -17,6 +17,7 @@
       fixes: [
         { testo: 'Nel tasto destro di una scheda le icone non saltano più quando ci passi sopra.', segnalazione: 2782 },
         { testo: 'La correzione automatica funziona anche su Discord, su X e negli editor di articoli come CKEditor, e corregge l\'ultima parola quando vai a capo. Ctrl+Z la annulla anche lì.', segnalazione: 1447 },
+        { testo: 'I documenti che Filo trova in una cartella di rete aggiunta da te hanno di nuovo il bottone e si aprono, in chat come nell\'Aiuto. Nell\'Aiuto, dopo più ricerche, il bottone apre sempre il documento di cui parla Filo, e un nome lungo si legge intero passandoci sopra.', segnalazione: [1499, 947] },
       ],
     },
     {
@@ -29,7 +30,7 @@
         { testo: 'La chat di Filo legge per intero anche i documenti lunghi dell\'Editor, e se uno è più lungo di quanto legge in una volta ti dice fin dove è arrivato. Quando pagine e documenti insieme sono troppi risponde lo stesso e ti dice cosa ha lasciato fuori, invece di darti un errore. Se una pagina aperta è troppo pesante e Filo ne legge una copia scaricata, non la scambia più per quella che vedi tu.', segnalazione: [1307, 1475, 1596] },
         { testo: 'Una scheda chiusa si ritrova sempre cercando una parola del suo testo, anche se l\'hai chiusa appena aperta. La ricerca per significato fra le schede chiuse si rimette in pari da sola dopo un errore, e puoi chiedere a Filo di cancellare le schede chiuse ieri o in un giorno preciso. La home resta svelta anche con migliaia di pagine.', segnalazione: [1216, 1095, 825] },
         { testo: 'Togliendo una chat se ne va davvero tutto quello che Filo ci ha fatto dentro, compresi i file aperti e gli eventi aggiunti dai bottoni delle sue risposte.', segnalazione: 1561 },
-        { testo: 'I documenti che Filo trova in una cartella di rete aggiunta da te hanno di nuovo il bottone e si aprono, in chat come nell\'Aiuto. Nell\'Aiuto, dopo più ricerche, il bottone apre sempre il documento di cui parla Filo, e un nome lungo si legge intero passandoci sopra.', segnalazione: [1499, 947] },      ],
+      ],
     },
     {
       version: '0.2.319', date: '2026-12-04',
