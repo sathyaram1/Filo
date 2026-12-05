@@ -32,11 +32,27 @@ const PULISCI = `var pulisci = (function () {
         try { if (prima) def(Err, 'prepareStackTrace', prima); else delete Err.prepareStackTrace; } catch (x) {}
       }
     }
-    function nostro(s) { try { return s.getScriptNameOrSourceURL() === MARCA; } catch (x) { return false; } }
+    // I metodi dei passi presi adesso, prima della pagina; niente metodi degli array che la pagina può riscrivere (#798).
+    var nomeDi = null, comeTesto = null;
+    try {
+      var o0 = {}, s0 = grezzi(E, function () { CST(o0); return o0.stack; });
+      var P0 = isArr(s0) && s0[0] && protoDi(s0[0]);
+      nomeDi = P0 && P0.getScriptNameOrSourceURL;
+      comeTesto = P0 && P0.toString;
+    } catch (x) {}
+    function chiama(f, s, nome) {
+      try { if (typeof f === 'function') return R(f, s, []); } catch (x) {}
+      return s[nome]();
+    }
+    function nostro(s) { try { return chiama(nomeDi, s, 'getScriptNameOrSourceURL') === MARCA; } catch (x) { return false; } }
     function testo(e, siti) {
       var t = R(aTesto, e, []);
-      for (var i = 0; i < siti.length; i++) t += '\\n    at ' + siti[i];
+      for (var i = 0; i < siti.length; i++) t += '\\n    at ' + chiama(comeTesto, siti[i], 'toString');
       return t;
+    }
+    function limita(Err, d) {
+      var l = D(Err, 'stackTraceLimit');
+      return l && typeof l.value === 'number' ? l.value : d;
     }
     return function pulisci(e) {
       if (!e || typeof e !== 'object') return e;
