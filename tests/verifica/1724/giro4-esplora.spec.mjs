@@ -67,7 +67,7 @@ for (const c of CASI) {
     await expect.poll(modello).toBe('Non so perchè ok');
     await page.keyboard.press('Control+z');
     await page.waitForTimeout(800);
-    expect(await modello()).not.toContain('perché');
+    expect(await modello()).toBe('Non so perchè ');
   });
 
   test(`${c.nome}: Maiusc+Invio chiude l'ultima parola`, async ({ app, openTab, testServer }) => {
