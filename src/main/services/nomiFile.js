@@ -652,5 +652,5 @@ module.exports = {
   // il testo dei documenti di Office e LibreOffice lo legge anche l'indice dei documenti
   testoDocumento,
   // per gli unit test
-  vociZip, testoDaXml, TESTO_MAX, immagineDellaPagina, apriPdf, LETTURA_MAX,
+  vociZip, testoDaXml, TESTO_MAX, immagineDellaPagina, apriPdf, LETTURA_MAX, datiDelVideo,
 };
