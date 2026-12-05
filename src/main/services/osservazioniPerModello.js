@@ -1478,8 +1478,22 @@ function toolResultText({ action, res, rendered }, giro = null) {
     }
     if (o.pagina) {
       return 'NON scaricato: l\'indirizzo porta a una pagina web, non a un file. Cerca nella pagina (web leggi) il link di '
-        + 'esportazione o di download e scarica quello; se la pagina non ne ha, di\' all\'utente che il sito non offre un file '
-        + 'da scaricare e proponi un\'alternativa (per esempio copiare il testo che serve).';
+        + 'esportazione o di download e scarica quello; se il file lo crea un pulsante (Esporta, Download…), richiama web(scarica) '
+        + 'con l\'url della pagina e pulsante con la sua scritta. Se la pagina non offre né l\'uno né l\'altro, di\' all\'utente '
+        + 'che il sito non offre un file da scaricare e proponi un\'alternativa (per esempio copiare il testo che serve).';
+    }
+    // Le scritte dei pulsanti le ha scritte il sito: tornano recintate.
+    const scritte = (l) => (Array.isArray(l) && l.length
+      ? `\n${E.imbusta({ tipo: 'DATI_PAGINA', testo: l.map((t) => `- ${E.neutralizza(t, { unaRiga: true })}`).join('\n') })}` : '');
+    if (o.causa === 'pulsante') {
+      return `NON scaricato: nella pagina non c'è un pulsante con quella scritta.${o.simili && o.simili.length ? ' Quelli che somigliano a un\'esportazione, da riprovare con la scritta esatta:' : ' Leggi la pagina (web leggi) per trovarne la scritta, o di\' all\'utente che non lo trovi.'}${scritte(o.simili)}`;
+    }
+    if (o.causa === 'nessuna_scheda') {
+      return 'NON scaricato: un pulsante si preme solo nella pagina aperta. Aprila (web apri) e richiama web(scarica) con lo stesso url e pulsante.';
+    }
+    if (o.causa === 'nessuna_risposta' && o.premuto) {
+      return `Pulsante premuto, ma in ${o.secondi || 'alcuni'} secondi non è partito nessun file: spesso apre un riquadro con le scelte (formato, Scarica). `
+        + `Se fra quelli che ci sono adesso c'è il passo dopo, richiama web(scarica) con la sua scritta; se il file arriva, compare fra gli scaricamenti.${scritte(o.simili)}`;
     }
     const perche = {
       indirizzo: 'si scaricano solo indirizzi web (http o https)',
