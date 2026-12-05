@@ -4,7 +4,7 @@
 
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
 
 const TITOLO = 'TITOLO-ANTEPRIMA-1307';
 const SENZA = 'Spiegazione senza anteprima';
