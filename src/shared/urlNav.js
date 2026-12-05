@@ -249,9 +249,8 @@
   // anche dove la barra vedrebbe un sito («./conto.pdf», «conto.pdf»), mai un sito inventato dato per aperto.
   const POSTA_NUDA = /^[^\s@<>()"'`,;:\\/]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/i;
   function indirizzoChiesto(input) {
-    const scritto = String(input == null ? '' : input).trim();
-    if (schemaVero(scritto)) return scritto;
-    const s = senzaPuntoFinale(scritto);
+    const s = senzaPuntoFinale(input);
+    if (schemaVero(s)) return s;
     if (sembraPercorso(s)) {
       const file = normalizeUrl(s);
       return /^file:/i.test(file) ? file : '';
