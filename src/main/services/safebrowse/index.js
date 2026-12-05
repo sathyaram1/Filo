@@ -720,6 +720,7 @@ const API = {
   PRE_PER_ORA,
   _caches: { ageCache, certCache, sandboxCache, llmCache, deepBudget, deepFailed, preCache, preBudget, spentiVisti },
   _settled: settled,
+  _azzeraFermo: () => cambiaFermo(null),
   _gsbLookup: gsbLookup,
   // sotto-moduli (per test)
   normalize: normalizeMod.normalize,
