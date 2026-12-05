@@ -297,10 +297,12 @@ async function clicSottoIlCampo(app, page, id) {
   await page.mouse.click(r.x, r.y);
 }
 
-test('un campo nascosto nel disegno (bianco su bianco, bordo, ombra, ::before, ::after) non riceve la proposta; uno visibile sì', async ({ app, openTab, testServer }) => {
+// Anche quando nella zona c'è contrasto che non è del campo (#1819 giro 1): la frase della pagina sotto un campo quasi
+// trasparente, un velo che disegna un testo o un motivo a righe.
+test('un campo nascosto nel disegno (bianco su bianco, bordo, ombra, ::before, ::after, testo o righe sopra o sotto) non riceve la proposta; uno visibile sì', async ({ app, openTab, testServer }) => {
   await accountFinto(app);
   const page = await testServer.openReady(openTab, NASCOSTI_NEL_DISEGNO);
-  for (const id of ['bianco', 'bordo', 'ombra', 'prima', 'dopo']) {
+  for (const id of ['bianco', 'bordo', 'ombra', 'prima', 'dopo', 'vetro', 'scritta', 'righe']) {
     await page.evaluate((x) => document.getElementById(x).focus({ preventScroll: true }), id);
     await page.waitForTimeout(900);
     // Morbide: senza la cura ognuno dei cinque dice da sé che è rosso.
