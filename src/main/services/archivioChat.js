@@ -968,6 +968,7 @@ module.exports = {
   cosineInt,
   archiviaDomanda,
   appendToChatArchive,
+  annunciaLezioniImparate,
   citazioneDelMessaggio,
   affidaChat,
   dimenticaChat,
