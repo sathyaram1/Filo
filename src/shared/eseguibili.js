@@ -151,12 +151,13 @@
 
   // Una voce copre sé e i nomi sotto di lei dello stesso sito: né `sito.it.evil.com`, né `bob.github.io` per chi ha
   // scritto `alice.github.io`, né un cliente di una piattaforma sotto la voce (`x.s3.<regione>.backblazeb2.com` per
-  // `backblazeb2.com`). Un indirizzo che consegna i file di chiunque (Google Drive) non lo copre nessuna voce.
+  // `backblazeb2.com`). Un indirizzo che consegna i file di chiunque (Google Drive, archive.org/download/<voce>/…) non lo
+  // copre nessuna voce: col percorso, `url` dice anche se il file è di un utente della piattaforma (#1427).
   function fidato(url, elenco) {
     const host = comeSito(url);
     if (!host) return false;
     const S = stessoSito();
-    if (S.piattaforma(host, OSPITI)) return false;
+    if (S.piattaforma(host, OSPITI) || S.condiviso(url)) return false;
     const s = S.sitoDi(host, OSPITI);
     return !!s && normalizzaSiti(elenco).some((v) => (host === v || host.endsWith(`.${v}`)) && S.sitoDi(v, OSPITI) === s);
   }
