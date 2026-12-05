@@ -691,7 +691,21 @@ module.exports = function register(on, ctx) {
     if (partita) anticipi.push(ora);
     return { ok: true, partita };
   });
-  on(MSG.SUBMIT_FEEDBACK, async (msg, sender) => {
+  // Il segno dell'installazione, lo stesso che il riquadro del feedback si crea nelle pagine di Filo (content/feedback.js).
+  async function segnoDellInstallazione() {
+    const S = globalThis.SN_STORAGE;
+    let id = await S.getRaw('sn_feedback_client_id', null);
+    if (typeof id !== 'string' || !id) {
+      id = require('node:crypto').randomUUID();
+      await S.setRaw('sn_feedback_client_id', id);
+    }
+    const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
+    let clientIdHash = '';
+    try { if (H && H.hashClientId) clientIdHash = await H.hashClientId(id); } catch (_) {}
+    return { clientId: id, clientIdHash };
+  }
+
+  on(MSG.SUBMIT_FEEDBACK, async (msg, sender, origin) => {
     try {
       if (!globalThis.SN_FEEDBACK?.submit) {
         throw new Error('SN_FEEDBACK non caricato nel main process');
