@@ -310,12 +310,16 @@ test('la ricerca sul web e il comando della barra che l\'Aiuto fa da sé lascian
     // Il pannello dell'Aiuto chiede la ricerca e i comandi della barra per strade sue, non da executeFiloAction.
     const page = await openTab('filo://options/options.html');
     await page.waitForFunction(() => !!window.SN_MSG, null, { timeout: 10_000 });
+    // Il pannello scrive la domanda nella sua conversazione prima di chiedere: quello che fa dopo porta quella chat.
+    const conv = await page.evaluate(() => new Promise((r) => chrome.runtime.sendMessage({
+      type: window.SN_MSG.MSG.FILO_CONVERSAZIONE_APP, app: 'aiuto', rif: 'pannello-gotta', messaggi: [{ role: 'user', text: 'cerca sintomi della gotta' }],
+    }, r)));
+    expect(conv.ok, JSON.stringify(conv)).toBe(true);
     await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.WEB_SEARCH, query: 'sintomi della gotta' }));
     await expect.poll(async () => (await azioni('CERCA_WEB')).length).toBe(2);
     const [chat, aiuto] = await azioni('CERCA_WEB');
     expect(chat).toMatchObject({ via: 'chat', esito: { eseguita: true } });
-    expect(aiuto).toMatchObject({ via: 'assistente', autore: 'filo', parametri: { query: 'sintomi della gotta' }, esito: { eseguita: true } });
-    expect(aiuto.chat).toBeUndefined();
+    expect(aiuto).toMatchObject({ via: 'assistente', autore: 'filo', parametri: { query: 'sintomi della gotta' }, esito: { eseguita: true }, chat: conv.id });
 
     await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.SHELL_ACTION, command: 'account', assistente: true }));
     await expect.poll(async () => (await azioni('COMANDO_BARRA')).map((e) => [e.parametri.comando, e.esito.eseguita, e.via])).toEqual([['account', true, 'assistente']]);
