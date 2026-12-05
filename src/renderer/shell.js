@@ -1710,6 +1710,7 @@
     const s = schedaDellEvento(e);
     if (!s) return;
     if (e.target.closest('.close')) { clicSullaCroce(s.t.id); return; }
+    if (e.target.closest('.tab-osserva')) { osserva(s.t.id); return; }
     if (e.target.closest('.tab-alert')) { api.tabs.setMuted(s.t.id); return; }
     const zitto = clicZittito && clicZittito.gesto === gestoStriscia ? clicZittito : null;
     clicZittito = null;
