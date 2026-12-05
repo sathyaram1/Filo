@@ -35,7 +35,8 @@ async function configura(app) {
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
       if (joined.includes('analizzare l\'ultima interazione')) {
         globalThis.__lezione.push(joined);
-        return { ...base, text: /UTENTE: [^\n]*vegetarian/i.test(joined) ? 'LEZIONE: L’utente è vegetariano.' : 'NULLA DA IMPARARE' };
+        // Solo dalla riga dell'utente nell'interazione: le conversazioni recenti sono contesto.
+        return { ...base, text: /INTERAZIONE:\nUTENTE: [^\n]*vegetarian/i.test(joined) ? 'LEZIONE: L’utente è vegetariano.' : 'NULLA DA IMPARARE' };
       }
       if (joined.includes('integrare le nuove lezioni')) return { ...base, text: 'PREFERENZE:\nÈ vegetariano (fonti: L1)' };
       if (joined.includes('Classifichi le conversazioni')) return { ...base, text: JSON.stringify({ tipo: 'conversazione', titolo: 'Cibo' }) };
