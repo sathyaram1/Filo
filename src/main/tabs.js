@@ -1129,7 +1129,8 @@ class TabManager {
     // TUTTI gli handler IPC che aprono una scheda, e il cammino IPC → file:// va tenuto chiuso.
     const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome }) : null;
     if (!fileConcesso && isWebUnsafeNav(url)) {
-      fermaNavigazione(url, { win: this.win }); // mailto:/tel:/sms: → consegnati all'OS, il resto bloccato
+      // mailto:/tel:/sms: → consegnati all'OS, il resto bloccato; l'invito chiesto da un sito senza gesto resta fermo.
+      fermaNavigazione(url, { win: this.win, wc: mittente && !Permessi.gestoDellUtente(mittente) ? mittente : null });
       return null;
     }
     const bloccata = apriComunque ? null : this._decisioneBlocco(null, url);
