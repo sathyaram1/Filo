@@ -250,7 +250,7 @@ test('#1871 «localhost:3000» è la stessa pagina per l\'apertura, la lettura d
   require(join(__dirname, '..', '..', 'src', 'shared', 'doppioTocco.js'));
   const D = globalThis.SN_DOPPIO_TOCCO;
   for (const s of ['localhost:3000', 'nas.lan:5000/foto', '192.168.1.10:8080']) {
-    const aperta = indirizzoDaCaricare(s);
+    const aperta = new URL(indirizzoDaCaricare(s)).href;
     assert.equal(normalizzaUrl(s).url, aperta, s);
     assert.equal(D.indirizzo(s), aperta, s);
   }
