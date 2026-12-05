@@ -905,14 +905,22 @@ function chiaveChiesta(url) {
   try { return new URL(String(url || '')).href; } catch (_) { return String(url || ''); }
 }
 // Un pulsante che crea il file nella pagina (#1829) non ha un indirizzo da aspettare: si aspetta il primo file che parte
-// da quella scheda. `premi` lo preme, e dice se ha trovato il pulsante.
+// da quella scheda. `premi` lo preme e dice se l'ha trovato; `dopo`, se il file non parte, cosa c'è ora da premere
+// (un'esportazione apre spesso un riquadro col suo «Scarica»).
 const chiaveScheda = (wc) => `scheda:${wc.id}`;
-function scaricaPerLaChat(wc, url, { premi = null } = {}) {
+const ATTESA_PULSANTE_MS = 8000;
+function scaricaPerLaChat(wc, url, { premi = null, dopo = null } = {}) {
   const k = premi ? chiaveScheda(wc) : chiaveChiesta(url);
+  const attesa = premi ? ATTESA_PULSANTE_MS : ATTESA_CHAT_MS;
+  let premuto = null;
   return new Promise((ok) => {
     const prima = chiestiDallaChat.get(k);
     if (prima) prima.risolvi({ avviato: false, causa: 'ripetuto' });
-    const timer = setTimeout(() => voce.risolvi({ avviato: false, causa: 'nessuna_risposta', secondi: Math.round(ATTESA_CHAT_MS / 1000) }), ATTESA_CHAT_MS);
+    const timer = setTimeout(async () => {
+      let ora = {};
+      try { ora = (premuto && dopo) ? (await dopo()) || {} : {}; } catch (_) {}
+      voce.risolvi({ avviato: false, causa: 'nessuna_risposta', secondi: Math.round(attesa / 1000), ...(premuto ? { premuto: premuto.testo || true, simili: ora.simili || [] } : {}) });
+    }, attesa);
     const voce = {
       risolvi: (r) => {
         clearTimeout(timer);
