@@ -879,8 +879,9 @@
     });
   }
 
-  // La riga sotto la risposta sulle pagine rimaste fuori (#1596): `pagine` è [{ url, parziale }]. Nomina i siti e non i
-  // titoli, perché la frase resta fra le parole di Filo e un titolo lo scrive chi possiede la pagina.
+  // La riga sotto la risposta sulle letture rimaste fuori (#1596): `pagine` è [{ url, parziale, tipo }], `tipo`
+  // 'documento' per i documenti e i file dell'Editor (#1596.1). Nomina i siti e non i titoli né i nomi dei file, perché la
+  // frase resta fra le parole di Filo e un titolo lo scrive chi possiede la pagina o chi ha mandato il file.
   function sitoDi(url) {
     try { return new URL(String(url || '')).hostname.replace(/^www\./, ''); } catch (_) { return ''; }
   }
