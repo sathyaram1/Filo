@@ -139,10 +139,8 @@ function leggi(buf) {
   if (!offsets.length || offsets.length !== misure.length) return { errore: 'l\'immagine è rotta' };
   const striscia = (i) => buf.subarray(offsets[i], Math.min(buf.length, offsets[i] + misure[i]));
 
-  if (compressione === 4) {
-    // Di una scansione a più strisce basta la prima: la testa della pagina è quella che dice cos'è.
-    const righe = offsets.length === 1 ? height : righePerStriscia;
-    return { pdf: pdfCcitt({ width, height: righe, dati: striscia(0), blackIs1: foto === 1 }) };
+  if (compressione >= 2 && compressione <= 4) {
+    return { errore: 'è una scansione in bianco e nero compressa come un fax, che su questo computer Filo non sa ancora aprire' };
   }
   if (uno(284, 1) !== 1) return { errore: 'i colori sono salvati in piani separati, che Filo non sa ancora leggere' };
   if (![1, 4, 8, 16].includes(bps) || (bps === 16 && foto === 3)) return { errore: 'usa una profondità di colore che Filo non sa ancora leggere' };
