@@ -119,7 +119,8 @@ test('un popup di accesso fotografa sé stesso, anche dopo che l\'utente è pass
   const popup = dalPreload(app, 'client_id=filo5895');
 
   expect(await fotoDi(app, popup)).toBe('verde');
-  // Il popup non ha una barra sua: quella della finestra principale porta il sito in vista.
+  // Il popup non ha una barra sua: quella della finestra principale porta il sito in vista, anche col disegno sopra.
+  await disegnoSullaBarra(app, true);
   const barra = await popup('capture_feedback_topbar');
   expect(barra?.dataUrl, 'il popup ha avuto la barra della finestra principale').toBeFalsy();
   expect(barra).toMatchObject({ ok: false, code: 'fuori_vista' });
