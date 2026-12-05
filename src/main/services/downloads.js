@@ -893,7 +893,7 @@ function scaricaPerLaChat(wc, url) {
       },
     };
     chiestiDallaChat.set(k, voce);
-    try { wc.downloadURL(k); } catch (_) { voce.risolvi({ avviato: false, errore: 'non_partito' }); }
+    try { wc.downloadURL(k); } catch (_) { voce.risolvi({ avviato: false, causa: 'non_partito' }); }
   });
 }
 
