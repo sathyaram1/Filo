@@ -2104,12 +2104,16 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     return n ? (n === 1 ? 'uno trovato' : `${n} trovati`) : 'nessuno trovato';
   }
 
-  // I documenti da mostrare sotto la risposta: quelli che indica col numero; se non ne indica, quelli che nomina.
+  // I documenti da mostrare sotto la risposta: quelli che indica col numero, fra tutte le ricerche della conversazione
+  // (il main numera senza ripetere, #947.5: un numero che non c'è non diventa il bottone di un altro); se non ne indica,
+  // quelli dell'ultima ricerca che nomina.
   function fileDaMostrare(parsed, dopoDocumenti) {
     const candidati = (documenti && documenti.candidati) || [];
-    if (!candidati.length) return [];
-    if (parsed.file && parsed.file.length) return parsed.file.map((n) => candidati.find((c) => c.n === n)).filter(Boolean);
-    if (!dopoDocumenti) return [];
+    if (parsed.file && parsed.file.length) {
+      const tutti = (documenti && documenti.perNumero) || new Map();
+      return parsed.file.map((n) => tutti.get(n)).filter(Boolean);
+    }
+    if (!candidati.length || !dopoDocumenti) return [];
     const detto = String(parsed.display || '').toLowerCase();
     return candidati.filter((c) => c.nome && detto.includes(String(c.nome).toLowerCase())).slice(0, 3);
   }
