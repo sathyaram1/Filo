@@ -77,7 +77,6 @@ test('#1266 quello che non si legge torna col perché, mai un\'immagine sbagliat
   assert.ok(T.leggi(Buffer.from('non sono una tiff')).errore);
   assert.ok(T.leggi(Buffer.alloc(0)).errore);
   // Dimensioni dichiarate oltre il tetto: si rifiuta prima di allocare.
-  assert.ok(T.leggi(tiffMM(1, 1, () => [0, 0, 0]).fill(0xff, 18, 20)).errore === undefined || true);
   const enorme = tiffMM(2, 2, () => [0, 0, 0]);
   const ifd = enorme.readUInt32BE(4);
   enorme.writeUInt16BE(4, ifd + 2 + 2); enorme.writeUInt32BE(100000, ifd + 2 + 8);
