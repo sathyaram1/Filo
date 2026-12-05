@@ -78,7 +78,7 @@ function segui(wc, { paginaWeb, gestoDa, suApertura }) {
       // Log.enable rimanda anche le righe di prima: valgono solo quelle nate col diario acceso.
       if (!v || v.level !== 'error' || !(Number(v.timestamp) >= d.da)) return;
       const url = indirizzoRifiutatoDaChromium(v.text);
-      if (url) giudica({ url, fonte: String(v.source || ''), script: !!v.stackTrace });
+      if (url) giudica({ url, fonte: String(v.source || ''), script: !!v.stackTrace, firma: firma(v.stackTrace) });
     }
   };
   const giudica = (rifiuto) => {
