@@ -107,6 +107,7 @@ function configure(opts = {}) {
     destinazione: enableSandbox ? ((url, rete) => sandbox.destinazione(url, rimandi.siApre, { rete })) : null,
   });
   gsbKeyOf = keyOf;
+  controllaFermo().catch(() => {});
 }
 
 // #1310 — Col limite di spesa del mese finito il giudizio del modello si ferma: nessuna chiamata fino al mese dopo (il
