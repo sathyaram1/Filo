@@ -222,3 +222,100 @@ test('miniatura solo sulle proprie voci, titolo altrui intatto, paese solo su pr
   expect(esito.paeseSenzaProposta).toMatchObject({ ok: false, error: 'forbidden' });
   expect(esito.seminaAltrui, 'la memoria di un sito non va a una pagina che dichiara il suo indirizzo').toBeNull();
 });
+
+const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+// #1822 — l'immagine trascinata in una chat, chiesta da un sito, segue la regola dei byte senza menu: niente cookie.
+test('un sito non si fa scaricare un\'immagine di un altro sito coi cookie dell\'utente, nemmeno come immagine trascinata', async ({ app, openTab, testServer }) => {
+  const cookieVisti = [];
+  const altro = createServer((req, res) => {
+    cookieVisti.push(String(req.headers.cookie || ''));
+    res.writeHead(200, { 'Content-Type': 'image/png' });
+    res.end(PNG_1PX);
+  });
+  await new Promise((r) => altro.listen(0, r));
+  const porta = altro.address().port;
+  const img = `http://localhost:${porta}/foto-privata.png`;
+  try {
+    await testServer.openReady(openTab, '<h1>sito</h1>');
+    const messo = await app.evaluate(async ({ BrowserWindow }, { porta: p }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+      const tab = w._filoTabs.tabs.find((t) => /^http:\/\/127\.0\.0\.1/.test(String(t.url || '')));
+      const ses = tab.view.webContents.session;
+      await ses.cookies.set({ url: `http://localhost:${p}/`, name: 'sessione', value: 'segreto-5891', sameSite: 'no_restriction', secure: true });
+      return (await ses.cookies.get({ url: `http://localhost:${p}/` })).map((x) => x.name);
+    }, { porta });
+    expect(messo, 'il cookie della prova non si è messo').toContain('sessione');
+    const sito = dalPreload(app, (u) => u.startsWith('http://127.0.0.1'));
+    const r = await sito(chiedi('immagine_trascinata', { url: img }));
+    expect(r.nonTrovata || r.errore).toBeFalsy();
+    expect(cookieVisti.length, 'la richiesta deve partire, senza cookie').toBeGreaterThan(0);
+    expect(cookieVisti.filter((c) => c.includes('segreto-5891')), 'il cookie dell\'utente su un altro sito').toEqual([]);
+  } finally {
+    await new Promise((r) => altro.close(r));
+  }
+});
+
+// #1822 — l'invito, dal menu o da un collegamento aperto da un sito, si riscatta solo dopo un gesto dell'utente.
+test('un sito senza un gesto dell\'utente non fa riscattare un invito né aprire Crediti, da nessuna domanda', async ({ app, openTab, testServer }) => {
+  await testServer.openReady(openTab, '<h1>sito</h1>');
+  const sito = dalPreload(app, (u) => u.startsWith('http://127.0.0.1'));
+  const menu = await sito(chiedi('wallet_invite_open', { link: 'https://filo.red/i/AAAA2222' }));
+  expect(menu.risposta).toMatchObject({ ok: false, code: 'forbidden' });
+  for (const tipo of ['open_url', 'open_new_tab']) {
+    const r = await sito(chiedi(tipo, { url: 'filo://invito/AAAA2222' }));
+    expect(r.nonTrovata || r.errore, tipo).toBeFalsy();
+  }
+  await new Promise((ok) => setTimeout(ok, 3000));
+  const { tutte } = await schede(app);
+  expect(tutte.some((t) => t.url.startsWith('filo://credits')), 'Crediti aperta senza un gesto dell\'utente').toBe(false);
+});
+
+// #1527 — le risposte d'avvio valgono per l'indirizzo del frame visto dal main, non per quello che il messaggio dichiara.
+test('le risposte d\'avvio di una pagina non cambiano se il messaggio dichiara l\'indirizzo di un altro sito', async ({ app, openTab, testServer }) => {
+  await testServer.openReady(openTab, '<h1>sito</h1>');
+  const esito = await app.evaluate(({ BrowserWindow, ipcMain }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const tab = w._filoTabs.tabs.find((t) => /^http:\/\/127\.0\.0\.1/.test(String(t.url || '')));
+    const wc = tab.view.webContents;
+    const avvio = (href) => {
+      const ev = { sender: wc, senderFrame: wc.mainFrame, returnValue: undefined };
+      for (const f of ipcMain.listeners('filo:avvio-pagina')) f(ev, href, null);
+      return ev.returnValue;
+    };
+    tab._semina = { at: Date.now(), origin: 'https://banca.example', locale: [['k', 'segreto-5891']], sessione: [], database: [] };
+    const falso = avvio('https://banca.example/');
+    tab._semina = null;
+    const vero = avvio(wc.getURL());
+    return { falso: JSON.stringify(falso), vero: JSON.stringify(vero), fpFalso: JSON.stringify(falso && falso.fp), fpVero: JSON.stringify(vero && vero.fp) };
+  });
+  expect(esito.falso, 'la memoria di «Resta connesso» di un altro sito').not.toContain('segreto-5891');
+  expect(esito.fpFalso, 'la protezione dall\'impronta è quella del sito vero').toBe(esito.fpVero);
+});
+
+// #1527 — un riquadro apre un pannello nella pagina sopra dopo il menu di Filo aperto lì, o un tasto di Filo.
+test('dal menu aperto in un riquadro d\'altra origine «Invia feedback» si apre nella pagina; senza scelta il riquadro non lo apre', async ({ app, openTab, testServer }) => {
+  const dentro = testServer.html('<p id="p" style="font-size:28px;margin:20px">testo del riquadro</p>', { pubblico: true });
+  const page = await testServer.openReady(openTab, `<h1>pagina</h1><iframe id="f" src="${dentro}" style="width:600px;height:200px;border:0"></iframe>`);
+  const riquadro = page.frameLocator('#f');
+  await expect(riquadro.locator('#p')).toBeVisible({ timeout: 10_000 });
+
+  const chiedeDalRiquadro = () => app.evaluate(async ({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const tab = w._filoTabs.tabs.find((t) => /^http:\/\/127\.0\.0\.1/.test(String(t.url || '')));
+    const wc = tab.view.webContents;
+    const frame = wc.mainFrame.frames[0];
+    return globalThis.SN_HANDLE_MESSAGE({ type: 'run_in_top_frame', surface: 'nessuno' },
+      { tab: { id: tab.id, url: wc.getURL() }, url: frame.url, wc, win: w, frame, interna: false, isShell: false });
+  });
+  expect(await chiedeDalRiquadro(), 'il riquadro da solo').toMatchObject({ ok: false, code: 'forbidden' });
+  await app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
+    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+  });
+  expect((await chiedeDalRiquadro())?.code, 'dopo un tasto di Filo').not.toBe('forbidden');
+
+  await riquadro.locator('#p').click({ button: 'right' });
+  await menuDi(riquadro).scegli('Invia feedback');
+  await expect.poll(async () => (await statoDi(app, page, '.sn-fb-text'))?.visibile ?? false, { timeout: 10_000 }).toBe(true);
+});
