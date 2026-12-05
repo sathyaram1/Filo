@@ -2,7 +2,8 @@
 // servizi. Qui non c'è logica di dominio, solo smistamento e confini (chi può
 // chiedere cosa, in quale finestra, con quale storage).
 
-const { ipcMain, BrowserWindow, app } = require('electron');
+const elettrone = require('electron');
+const { BrowserWindow, app } = elettrone;
 const path = require('node:path');
 const { handleMessage, handleStream, broadcastToTabs, decisioneComandoAMano, contaSe } = require('./services/handlers');
 const { showPopupMenu } = require('./popup-menu');
