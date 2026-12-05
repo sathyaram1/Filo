@@ -881,15 +881,31 @@ function senzaNome(rec, esito) {
   // Una frase che nomina Crediti o Opzioni porta il tasto per andarci, in evidenza (#1344.2).
   let pagina = null;
   try { pagina = esito.rimedio ? globalThis.SN_CHAT_ERRORS.rimedioPagina(esito.rimedio) : null; } catch (_) {}
+  // Il disco che rifiuta (il file aperto in un lettore) si risolve quando l'utente torna: l'avviso lo aspetta.
+  const riprova = !!rec._nomePronto && RIFIUTI_DEL_DISCO.has(esito.errore);
   shellToast(`Nessun nome dato a ${shortName(rec.filename)}. ${esito.frase || 'Rinomina non riuscita'}`, {
-    durationSec: pagina ? 15 : 10,
+    durationSec: riprova ? 0 : (pagina ? 15 : 10),
     tipo: 'download_senza_nome',
     indirizzo: rec.url,
     actions: [
       ...(pagina ? [{ label: pagina.label, apriFilo: pagina.url }] : []),
+      ...(riprova ? [{ label: 'Riprova', verbo: 'reload', riprovaNomeDownloadId: rec.id }] : []),
       { label: 'Dai un nome', rinominaDownloadId: rec.id },
     ],
   }, '');
+}
+
+const RIFIUTI_DEL_DISCO = new Set(['in_uso', 'permesso', 'non_riuscito']);
+
+// «Riprova» dell'avviso: col nome già letto se c'è, se no rilegge il file. L'esito lo dice l'avviso che ne nasce.
+async function riprovaNome(id, scope = '') {
+  const rec = recordIn(id, scope);
+  if (!rec || rec.state !== 'completed' || !rec.savePath) return { ok: false, frase: 'Questo scaricamento non è più nell’elenco' };
+  if (!rec._nomePronto) { await nominaDaSolo(rec); return { ok: true }; }
+  const letto = rec.savePath;
+  const superata = () => !records.has(rec.id) || rec.state !== 'completed' || rec.savePath !== letto;
+  const r = await daiIlNome(rec, rec._nomePronto, superata);
+  return { ok: !!(r && r.ok) };
 }
 
 const stessoPercorso = (a, b) => (process.platform === 'win32' || process.platform === 'darwin'
