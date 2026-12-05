@@ -729,6 +729,8 @@ module.exports = function register(on, ctx) {
         };
       }
       const payload = msg.payload || {};
+      // Un sito non legge il segno dell'installazione (impostazioniPerOrigine.js): il suo feedback lo prende qui.
+      if (require('./origine').daUnSito(origin, sender)) Object.assign(payload, await segnoDellInstallazione());
       let allApertura = '';
       try { allApertura = (sender?.strato || sender?.wc)?.getURL?.() || ''; } catch (_) {}
       // Il mittente lo decide il main, non il payload: il content script non sa di essere dell'owner (#595).
