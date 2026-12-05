@@ -47,7 +47,7 @@
       `c[óo]digo${S}(?:de${S})?(?:verificaci[óo]n|confirmaci[óo]n|verifica[çc][ãa]o|confirma[çc][ãa]o|acceso|acesso|autenticaci[óo]n|autentica[çc][ãa]o|sms|un${S}solo${S}uso|uso${S}[úu]nico)`,
       `code${S}(?:de${S})?(?:v[ée]rification|confirmation|validation|connexion|sms)`, `code${S}(?:à|a)${S}usage${S}unique`,
       `(?:best[äa]tigungs|verifizierungs|anmelde|einmal)${S}code`, `einmal${S}(?:passwort|kennwort)`,
-      '(?:^|[^a-z])(?:m|sms|push|chip)tan(?:[^a-z]|$)',
+      `(?:^|[^a-z])(?:m|sms|push|chip)${S}tan(?:[^a-z]|$)`,
       // Il codice che il sito ha appena mandato: «il codice che ti abbiamo inviato», «Code reçu par SMS», «6-digit code».
       `${NON_ACCESSO}${PAROLA_CODICE}[^\\n]{0,40}?(?:sent|texted|we\\s+sent|inviat|ricevut|enviad|recibid|recebid|re[çc]u|envoy|erhalten|gesendet|zugeschickt|\\bsms\\b)`,
       `${NON_ACCESSO}(?:\\d|six|sei|seis|sechs)[\\s-]*(?:digit|cifre|d[íi]gitos|chiffres|stellig)[^\\n]{0,20}?${PAROLA_CODICE}`,
