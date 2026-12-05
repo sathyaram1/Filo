@@ -3320,29 +3320,49 @@
         msg.append(' ', n);
       }
       // Lo schermo (#586): ogni cosa che si può mostrare è il suo «Consenti», e la scelta vale per questa volta.
-      const consensi = d.tipo === 'schermo' ? fontiDelloSchermo(d) : [creaConsenti(d)];
-      // Consenti si arma dopo ARMA_MS senza clic sulla striscia: una raffica che continua lo tiene spento (#591, giro 20).
-      const arma = () => {
+      // Gli altri hanno anche «Solo questa volta» (#586.1), il sì per la pagina aperta.
+      const consensi = d.tipo === 'schermo' ? fontiDelloSchermo(d)
+        : [bottone('permesso-una-volta', 'Solo questa volta', () => rispondiA(d, true, undefined, true)), creaConsenti(d)];
+      const r = { el: document.createElement('div'), consensi, timer: null };
+      // I sì si armano dopo ARMA_MS senza clic sulla striscia: una raffica che continua li tiene spenti (#591, giro 20).
+      r.arma = () => {
         for (const c of consensi) c.disabled = true;
-        clearTimeout(timerArma);
-        timerArma = setTimeout(() => { if (mostrata === d) for (const c of consensi) c.disabled = false; }, ARMA_MS);
+        clearTimeout(r.timer);
+        r.timer = setTimeout(() => { if (righe.get(d) === r) for (const c of consensi) c.disabled = false; }, ARMA_MS);
       };
-      arma();
-      b.onpointerdown = () => { if (consensi.some((c) => c.disabled)) arma(); };
-      const no = document.createElement('button');
-      no.type = 'button';
-      no.className = 'permesso-btn permesso-no';
-      no.textContent = 'Non consentire';
-      no.addEventListener('click', () => rispondiA(d, false));
-      b.classList.toggle('permesso-schermo', d.tipo === 'schermo');
+      r.arma();
+      const no = bottone('permesso-no', d.tipo === 'app' ? 'Non aprire' : 'Non consentire', () => rispondiA(d, false));
+      r.el.className = 'permesso-riga';
+      r.el.classList.toggle('permesso-schermo', d.tipo === 'schermo');
       if (d.tipo === 'schermo') {
         const fila = document.createElement('div');
         fila.className = 'permesso-fonti';
         fila.append(...consensi);
-        b.replaceChildren(icone, msg, no, fila);
+        r.el.append(icone, msg, no, fila);
       } else {
-        b.replaceChildren(icone, msg, no, ...consensi);
+        r.el.append(icone, msg, no, ...consensi);
       }
+      r.el.addEventListener('contextmenu', (e) => { e.preventDefault(); menuDellaDomanda(d, e.clientX, e.clientY); });
+      return r;
+    };
+
+    // Funzioni come costanti: una dichiarazione dentro il blocco rimpiazzerebbe il `render` della shell.
+    const mostraDomanda = () => {
+      const qui = domande.filter((x) => x.tabId === attiva);
+      if (qui.length === mostrate.length && qui.every((d, i) => d === mostrate[i])) return;
+      mostrate = qui;
+      const b = ensureBar();
+      for (const [d, r] of [...righe]) if (!qui.includes(d)) { clearTimeout(r.timer); righe.delete(d); }
+      if (!qui.length) {
+        b.hidden = true;
+        b.replaceChildren();
+        document.documentElement.style.removeProperty('--sopra-permessi');
+        riservaSopra('permessi', 0);
+        return;
+      }
+      for (const d of qui) if (!righe.has(d)) righe.set(d, creaRiga(d));
+      b.onpointerdown = () => { for (const r of righe.values()) if (r.consensi.some((c) => c.disabled)) r.arma(); };
+      b.replaceChildren(...qui.map((d) => righe.get(d).el));
       b.hidden = false;
       requestAnimationFrame(() => {
         const h = Math.ceil(b.getBoundingClientRect().height);
