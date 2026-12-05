@@ -195,6 +195,25 @@ async function miniatura(percorso) {
   return { errore: 'tipo' };
 }
 
+// Le strisce JPEG di un TIFF, aperte una per una e rimesse in fila in un'immagine sola (#1829). '' se una non si apre.
+function jpegDelTiff({ width, height, righePerStriscia, strisce }) {
+  const { nativeImage } = electron();
+  const bgra = Buffer.alloc(width * height * 4, 255);
+  let y = 0;
+  for (const s of strisce) {
+    if (y >= height) break;
+    const img = nativeImage.createFromBuffer(s);
+    if (img.isEmpty()) return '';
+    const { width: w, height: h } = img.getSize();
+    const px = img.toBitmap();
+    const righe = Math.min(h, righePerStriscia, height - y);
+    const larga = Math.min(w, width);
+    for (let r = 0; r < righe; r++) px.copy(bgra, ((y + r) * width) * 4, (r * w) * 4, (r * w + larga) * 4);
+    y += righe;
+  }
+  return dataUrlJpeg(nativeImage.createFromBitmap(bgra, { width, height }), LATO_PAGINA);
+}
+
 // Un fotogramma di un video (#1266): la miniatura del sistema, se no Chromium in una finestra nascosta, che decodifica
 // i video comuni (H.264, VP9). Niente audio, niente rete; la finestra si chiude sempre.
 async function fotogramma(percorso) {
