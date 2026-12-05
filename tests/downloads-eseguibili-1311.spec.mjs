@@ -29,6 +29,17 @@ async function apriServer() {
       res.end(PNG);
       return;
     }
+    // #1311.1 — un tema di Windows, un collegamento del Mac a un file del disco, un repository di Flatpak.
+    const altro = ALTRI.find((f) => p === `/${f.nome}`);
+    if (altro) {
+      res.writeHead(200, {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': Buffer.byteLength(altro.corpo),
+        'Content-Disposition': `attachment; filename="${altro.nome}"`,
+      });
+      res.end(altro.corpo);
+      return;
+    }
     if (p === '/connessione.rdp') {
       res.writeHead(200, {
         'Content-Type': 'application/x-rdp',
