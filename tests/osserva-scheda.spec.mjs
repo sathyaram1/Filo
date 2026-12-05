@@ -193,9 +193,19 @@ test('un\'azione che chiede il sì resta ferma sulla conferma, e il turno dell\'
   // Il comando aspetta il sì e non è partito.
   expect(esiti.find((v) => v.type === 'ESEGUI_COMANDO')).toBeTruthy();
   expect(existsSync(cartella)).toBe(false);
-  // L'osservazione resta dov'era: l'altra scheda non è osservata.
+  // L'osservazione resta dov'era: l'altra scheda non è osservata, questa non si spegne, e il modello legge il perché.
   expect((await stato(app)).map((x) => x.id)).toEqual([a.id]);
   expect((await stato(app)).some((x) => x.id === altra.id)).toBe(false);
+  const esitiAlModello = (await chiamateAlModello(app)).flat().filter((m) => m.role === 'tool' && /^o[12]$/.test(m.tool_call_id)).map(testoDi);
+  expect(esitiAlModello.length).toBeGreaterThanOrEqual(2);
+  for (const e of esitiAlModello) expect(e).toContain('lo fa solo l\'utente');
+  // Il compito ha letto testo di altri da subito, come dopo una lettura di pagina.
+  const fonti = await app.evaluate(async (_e, id) => {
+    const rq = process.mainModule.require;
+    const p = rq('node:path');
+    return rq(p.join(process.cwd(), 'src/main/services/autonomiaFonti.js')).fontiDellaChat(id);
+  }, s.chat);
+  expect(fonti.some((f) => f.chiave === 'osserva:testo-di-altri' && f.classe === 5), JSON.stringify(fonti)).toBe(true);
   // Nella home la conferma si vede sotto la risposta.
   await shell.evaluate((i) => window.filoShell.tabs.activate(i), await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((t) => String(t.url).startsWith('filo://newtab')).id));
   await expect(casa.locator('.dash-bubble-user[data-osservata]', { hasText: 'crea una cartella' })).toBeVisible({ timeout: 10_000 });
