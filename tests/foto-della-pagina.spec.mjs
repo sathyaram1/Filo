@@ -53,9 +53,15 @@ async function rifiutate(chi, dove) {
     const r = await chi(type);
     expect(r?.nonTrovata, `${dove}: pagina non trovata`).toBeFalsy();
     expect(r?.dataUrl, `${type}: ${dove} ha avuto una foto`).toBeFalsy();
-    expect(r).toMatchObject({ ok: false, code: 'fuori_vista' });
+    // Il confine dei siti la rifiuta prima della regola delle foto (#589.1): «rifiutato», non «fuori vista».
+    expect(r).toMatchObject({ ok: false, code: 'forbidden' });
   }
 }
+
+// La barra in alto, da un sito, solo mentre l'utente ci ha disegnato sopra (#589.1).
+const disegnoSullaBarra = (app, si) => app.evaluate(({ BrowserWindow }, v) => {
+  BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoDisegnoSullaBarra = v;
+}, si);
 
 const attiva = (app, pezzo) => app.evaluate(({ BrowserWindow }, p) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
