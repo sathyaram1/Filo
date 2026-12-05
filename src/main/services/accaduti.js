@@ -21,6 +21,25 @@ function provenienza() {
   } catch (_) { return null; }
 }
 
+// La conversazione dentro cui gira la richiesta: la chat più vicina e se una chat o un Aiuto l'ha chiesta, anche
+// attraverso i contesti annidati (un dettaglio scritto dentro un'azione della chat).
+const DA_CONVERSAZIONE = new Set(['chat', 'assistente']);
+function conversazioneInCorso() {
+  let ctx = null;
+  try { ctx = require('./registroCambi').corrente(); } catch (_) {}
+  let chat = '';
+  let dentro = false;
+  for (let c = ctx; c; c = c.padre) {
+    if (!chat && stringa(c.chat)) chat = c.chat;
+    if (DA_CONVERSAZIONE.has(c.via)) dentro = true;
+  }
+  return { chat, dentro };
+}
+
+// Azioni e ricerche nate in una chat o nell'Aiuto se ne vanno con la conversazione (#1561.2): senza la sua chat una voce
+// così resterebbe dopo che l'utente l'ha tolta, e non entra. La chat la prendono dal contesto quando chi scrive non la dà.
+const CON_LA_CHAT = new Set(['azione', 'ricerca']);
+
 // `incognito` lo dice chi lo sa (la scheda, la sessione del download); senza, vale il contesto della richiesta.
 // `daSola`: chi l'ha fatto quando nessuno l'ha chiesto (il riordino delle schede che parte da sé).
 function annota(tipo, campi, { incognito, via, autore, daSola, id, ts } = {}) {
@@ -28,9 +47,16 @@ function annota(tipo, campi, { incognito, via, autore, daSola, id, ts } = {}) {
   const v = via === undefined ? provenienza() : via;
   const chi = autore || (v ? E().autoreDi(v) : (daSola || 'utente'));
   const voce = { tipo, campi: { ...campi, ...(v ? { via: v } : {}) }, opz: { autore: chi, id, ts: ts || new Date().toISOString() } };
+  let senzaChat = false;
+  if (CON_LA_CHAT.has(tipo) && !stringa(voce.campi.chat)) {
+    const conv = conversazioneInCorso();
+    if (conv.chat) voce.campi.chat = conv.chat;
+    else senzaChat = conv.dentro || DA_CONVERSAZIONE.has(v);
+  }
   // Uno fuori formato non porta giù gli altri della stessa scrittura, e chi l'ha mandato lo sa.
-  const p = E().valido(E().crea(tipo, voce.campi, { ...voce.opz, dispositivo: 'prova' }))
-    ? inFila(incog, voce) : Promise.reject(new Error(`evento del filo fuori formato: ${tipo}`));
+  const p = senzaChat ? Promise.reject(new Error(`${tipo} di una conversazione senza la sua chat`))
+    : E().valido(E().crea(tipo, voce.campi, { ...voce.opz, dispositivo: 'prova' }))
+      ? inFila(incog, voce) : Promise.reject(new Error(`evento del filo fuori formato: ${tipo}`));
   p.catch((e) => console.warn(`[Filo] ${tipo} non entrato nel filo:`, e?.message || e));
   return p;
 }
