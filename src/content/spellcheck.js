@@ -474,7 +474,7 @@
         while (n && n.lastChild) n = n.lastChild;
         prima = n && n.nodeType === 3 ? n.nodeValue : '';
       }
-      return /[^﻿]/.test(prima);
+      return prima.split(String.fromCharCode(0xfeff)).join('') !== '';
     } catch (_) { return false; }
   }
 
