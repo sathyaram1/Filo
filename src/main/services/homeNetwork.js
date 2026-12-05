@@ -31,6 +31,8 @@ function attach(ses) {
   try {
     ses.webRequest.onResponseStarted({ urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame'] }, (d) => {
       try { Cifratura.registraRisposta(d); } catch (_) {}
+      // Gli hint che la pagina chiede (Accept-CH) partono dalla richiesta dopo (#1616.3).
+      try { ClientHints.ricordaRichiesti(ses, d); } catch (_) {}
       if (!d || d.resourceType !== 'mainFrame' || !d.ip) return;
       const Nav = globalThis.SN_URL_NAV;
       const host = hostOf(d.url);
