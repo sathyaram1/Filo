@@ -77,6 +77,7 @@ module.exports = function register(on, ctx) {
   on(MSG.SET_SAVED_PAGE_THUMB, async (msg, sender, origin) => {
     const tab = sender?.win?._filoTabs?.tabs?.find((t) => t.id === sender?.tab?.id);
     if (!tab || !msg?.id) return { ok: false };
+    if (daUnSito(origin, sender) && !vocePropria(sender, msg.id)) return { ok: false, code: 'forbidden', error: 'forbidden' };
     const thumbnail = await dallaScheda(tab.view.webContents);
     const entry = thumbnail ? await SavedPages.setThumbnail(msg.id, thumbnail) : null;
     return { ok: !!entry, entry: voceVerso(entry, origin) };
