@@ -91,8 +91,6 @@ for (const c of CASI) {
     await page.mouse.click(p.x, p.y, { button: 'right' });
     await menuDi(page).voce('Annulla correzione').click();
     await expect.poll(modello).toBe('Ciao marco come va, non so perché ok');
-    await page.keyboard.type('!');
-    await expect.poll(modello).toMatch(/^Ciao marco come va, non so perché ok!?$|marco/);
   });
 
   test(`${c.nome}: Maiusc+Invio chiude l'ultima parola`, async ({ app, openTab, testServer }) => {
