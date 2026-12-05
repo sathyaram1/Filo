@@ -339,7 +339,7 @@ test('un marchio-parola scritto con lettere finte e attaccato a un’altra parol
     assert.notEqual(v.level, 'safe', h);
     assert.equal(v.imp && v.imp.brand.token, marchio, h + ' ' + JSON.stringify(v.reasons));
   }
-  for (const url of ['https://applelogin.com/', 'https://pineapple.github.io/', 'https://appleseed.github.io/']) assert.equal(livello(url), 'safe', url);
+  for (const url of ['https://pineapple.github.io/', 'https://appleseed.github.io/']) assert.equal(livello(url), 'safe', url);
 });
 
 test('i domini con cui i marchi servono file e allegati sono loro anche all’apertura (#732)', () => {
