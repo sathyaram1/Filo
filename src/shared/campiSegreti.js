@@ -31,6 +31,28 @@
       + '|סיסמ[הא]|पासवर्ड|รหัสผ่าน|密[码碼](?![学學])|口令|パスワード|パスフレーズ|暗証番号|비밀\\s*번호|패스워드|암호(?!화)'
       + '|পাসও(?:\\u09DF|\\u09AF\\u09BC)ার্ড|પાસવર્ડ|கடவுச்சொல்|పాస్\\u200C?వర్డ్|ಪಾಸ್\\u200C?ವರ್ಡ್|പാസ്\\u200C?വേഡ്|මුරපදය'
       + '|პაროლი|գաղտնաբառ|የይለፍ\\s?ቃል|စကားဝှက်|ពាក្យសម្ងាត់|ລະຫັດຜ່ານ';
+    // I codici che aprono un accesso (OTP, verifica, SMS, 2FA, TAN), in sei lingue: li leggono questo elenco e l'avviso dei
+    // siti (safebrowseHints.js), una lingua nuova si aggiunge solo qui. Le sigle corte solo come parola intera, «2FA» e
+    // «MFA» solo accanto a «codice» o da sole; un codice «ricevuto» o «a 6 cifre» conta, uno sconto o una spedizione no
+    // (tests/unit/safebrowseCodiciOtp.test.mjs).
+    const S = '[\\s_.-]*';
+    const PAROLA_CODICE = '(?:code|codice|c[óo]digo|pin)(?![a-z])';
+    const NON_ACCESSO = '^(?![\\s\\S]*(?:promo|sconto|discount|coupon|voucher|gift|regalo|postal|fiscal|zip|referral|invit|tracking|spedizion|envío|envio|livraison|sendung|ordine|order|pedido|commande|booking|prenotazion|reserva|r[ée]servation))[\\s\\S]*';
+    const CODICI_ACCESSO = [
+      '(?:^|[^a-z0-9])t?otp(?:code|pin)?(?:[^a-z0-9]|$)', '^\\W*(?:2fa|mfa)\\W*$',
+      `(?:^|[^a-z0-9])(?:2fa|mfa)${S}(?:code|codice|c[óo]digo|pin|token)`, `${PAROLA_CODICE}${S}(?:2fa|mfa)(?:[^a-z0-9]|$)`,
+      `one${S}time${S}(?:code|pin|passcode|password)`, `two${S}(?:factor|step)`,
+      `(?:verification|authentication|authenticator|confirmation|sms|login)${S}code`,
+      `codice${S}(?:di${S}|della${S}|dell.)?(?:verifica|conferma|accesso|sms|otp|monouso|temporaneo|autenticazione|app(?![a-z]))`,
+      `c[óo]digo${S}(?:de${S})?(?:verificaci[óo]n|confirmaci[óo]n|verifica[çc][ãa]o|confirma[çc][ãa]o|acceso|acesso|autenticaci[óo]n|autentica[çc][ãa]o|sms|un${S}solo${S}uso|uso${S}[úu]nico)`,
+      `code${S}(?:de${S})?(?:v[ée]rification|confirmation|validation|connexion|sms)`, `code${S}(?:à|a)${S}usage${S}unique`,
+      `(?:best[äa]tigungs|verifizierungs|anmelde|einmal)${S}code`, `einmal${S}(?:passwort|kennwort)`,
+      '(?:^|[^a-z])(?:m|sms|push|chip)tan(?:[^a-z]|$)',
+      // Il codice che il sito ha appena mandato: «il codice che ti abbiamo inviato», «Code reçu par SMS», «6-digit code».
+      `${NON_ACCESSO}${PAROLA_CODICE}[^\\n]{0,40}?(?:sent|texted|we\\s+sent|inviat|ricevut|enviad|recibid|recebid|re[çc]u|envoy|erhalten|gesendet|zugeschickt|\\bsms\\b)`,
+      `${NON_ACCESSO}(?:\\d|six|sei|seis|sechs)[\\s-]*(?:digit|cifre|d[íi]gitos|chiffres|stellig)[^\\n]{0,20}?${PAROLA_CODICE}`,
+      `${NON_ACCESSO}${PAROLA_CODICE}[^\\n]{0,20}?(?:\\d|six|sei|seis|sechs)[\\s-]*(?:digit|cifre|d[íi]gitos|chiffres|stellig)`,
+    ].join('|');
     // Dopo l'etichetta, il verbo che annuncia il valore come «è» attaccato alle parole, in cinese, giapponese, coreano e
     // thai (#1403.8). Quelli che sono una parola, in ogni alfabeto, stanno in SN_GUARDIANO_STATICO.ANNUNCI.
     const ANNUNCI_ATTACCATI = '是|为|為|は|는|은|คือ';
