@@ -60,8 +60,8 @@ const PULISCI = `var pulisci = (function () {
       return t;
     }
     function limita(Err, d) {
-      var l = D(Err, 'stackTraceLimit');
-      return l && typeof l.value === 'number' ? l.value : d;
+      var l = valore(D(Err, 'stackTraceLimit'));
+      return typeof l === 'number' ? l : d;
     }
     return function pulisci(e) {
       if (!e || typeof e !== 'object') return e;
