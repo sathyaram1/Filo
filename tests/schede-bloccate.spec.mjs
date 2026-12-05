@@ -196,7 +196,7 @@ test('clic centrale e Ctrl+W non chiudono la bloccata: l\'avviso offre «Sblocca
   // L'accesso e le eccezioni del sito (#1813) dipendono dalla pagina, non dal blocco della scheda.
   const testi = voci.map((x) => x.testo)
     .filter((t) => !/^(Tieni l'accesso qui|Non tenere l'accesso|Consenti la pubblicità qui|Blocca questo sito)$/.test(t));
-  expect(testi).toEqual(['Sblocca', 'Duplica', 'Muta', 'Sblocca e chiudi']);
+  expect(testi).toEqual(['Sblocca', 'Duplica', 'Muta', 'Osserva questa scheda', 'Sblocca e chiudi']);
   await fotoDelMenu(app, 'tests/.shots/menu-linguetta-bloccata.png');
   await shell.keyboard.press('Escape').catch(() => {});
 
