@@ -485,6 +485,31 @@ function gestoDellUtente(wc, entro = GESTO_MS) {
   return Boolean(t && Date.now() - t < entro);
 }
 
+// Le domande di Filo dentro un sito che vogliono un gesto (#589.1): il margine copre la scelta dal menu aperto in un
+// riquadro, dove conta solo il tasto destro; `unaVolta`: un gesto, una risposta per quella domanda.
+const GESTO_FILO_MS = 20000;
+function gestoPerFilo(wc, unaVolta = null) {
+  if (!gestoDellUtente(wc, GESTO_FILO_MS)) return false;
+  if (!unaVolta) return true;
+  const t = Math.max(wc._filoGestoAlle || 0, wc._filoGestoUiAlle || 0);
+  const speso = wc._filoGestoSpeso || (wc._filoGestoSpeso = new Map());
+  if (speso.get(unaVolta) === t) return false;
+  speso.set(unaVolta, t);
+  return true;
+}
+
+// Il tasto del mouse giù sulla scheda o sui riquadri di Filo sopra di lei: startDrag senza chiude Filo (visto su Linux).
+function tastoDelMouse(wc, input) {
+  const type = input && input.type;
+  if (!wc || (type !== 'mouseDown' && type !== 'mouseUp')) return;
+  wc._filoTastoGiuAlle = type === 'mouseDown' ? Date.now() : 0;
+}
+const TASTO_GIU_MS = 10000;
+function tastoGiu(wc) {
+  const t = wc && wc._filoTastoGiuAlle;
+  return Boolean(t && Date.now() - t < TASTO_GIU_MS);
+}
+
 // Il gesto vale anche per la navigazione che ha fatto partire, finché non arriva: un rinvio del sito resta del clic.
 function navigazioneDaGesto(wc) {
   return Boolean(wc && wc._filoNavDaGesto);
