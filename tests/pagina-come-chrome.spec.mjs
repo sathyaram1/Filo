@@ -180,3 +180,101 @@ test.describe('pagina di accesso di un provider noto', () => {
     } finally { try { server.closeAllConnections?.(); } catch (_) {} await new Promise((r) => server.close(r)); }
   });
 });
+
+// #1616.1: le maschere non si tradiscono, né nei riquadri vuoti né negli errori.
+test('window.chrome nei riquadri vuoti e srcdoc che la pagina si crea è uguale a quello della pagina', async ({ openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, '<title>RIQUADRI</title><p>ok</p>');
+  const r = await page.evaluate(async () => {
+    const descrivi = (w) => {
+      const c = w.chrome || {};
+      return {
+        chiavi: Object.keys(c),
+        runtime: Object.keys(c.runtime || {}),
+        app: Object.keys(c.app || {}),
+        funzioni: [c.csi, c.loadTimes, c.runtime && c.runtime.connect, c.app && c.app.getIsInstalled].map((f) => typeof f === 'function'
+          && w.Function.prototype.toString.call(f) === `function ${f.name}() { [native code] }`
+          && Object.getPrototypeOf(f) === w.Function.prototype && !Object.prototype.hasOwnProperty.call(f, 'prototype')),
+        tempi: typeof (c.loadTimes && c.loadTimes().navigationType) === 'string' && typeof (c.csi && c.csi().pageT) === 'number',
+      };
+    };
+    const vuoto = document.createElement('iframe');
+    document.body.appendChild(vuoto);
+    const doc = document.createElement('iframe');
+    doc.srcdoc = '<p>dentro</p>';
+    const caricato = new Promise((ok) => doc.addEventListener('load', ok, { once: true }));
+    document.body.appendChild(doc);
+    await caricato;
+    return { pagina: descrivi(window), vuoto: descrivi(vuoto.contentWindow), srcdoc: descrivi(doc.contentWindow) };
+  });
+  expect(r.pagina.chiavi).toEqual(expect.arrayContaining(['app', 'runtime', 'csi', 'loadTimes']));
+  expect(r.pagina.funzioni).toEqual([true, true, true, true]);
+  expect(r.pagina.tempi).toBe(true);
+  expect(r.vuoto, 'il riquadro vuoto creato dalla pagina').toEqual(r.pagina);
+  expect(r.srcdoc, 'il riquadro srcdoc creato dalla pagina').toEqual(r.pagina);
+});
+
+// Una pagina che legge gli stack come gli anti-bot: Filo in mezzo non deve vedersi. Il riferimento è un errore nativo
+// lanciato dalla pagina stessa, senza niente di Filo: stessa forma.
+const PAGINA_STACK = `<title>STACK</title><p>ok</p><script>
+function chiamaRif() { try { [].reduce(function () {}); } catch (e) { return e.stack; } }
+function chiamaToString() { try { Function.prototype.toString.call(1); } catch (e) { return e.stack; } }
+function chiamaFiglio() { var w = document.body.appendChild(document.createElement('iframe')).contentWindow; try { w.Function.prototype.toString.call(1); } catch (e) { return e.stack; } }
+function chiamaConnect() { try { chrome.runtime.connect(); } catch (e) { return e.stack; } }
+function chiamaAppend() { try { document.body.appendChild(null); } catch (e) { return e.stack; } }
+function profondo(n) { return n ? profondo(n - 1) : chiamaToString(); }
+function preparato() {
+  Error.prepareStackTrace = function (e, s) { return s.map(function (x) { return String(x.getFunctionName()) + '@' + String(x.getFileName() || ''); }); };
+  try { return chiamaToString(); } finally { Error.prepareStackTrace = undefined; }
+}
+function esiti() {
+  return { rif: chiamaRif(), toString: chiamaToString(), figlio: chiamaFiglio(), connect: chiamaConnect(), append: chiamaAppend(), profondo: profondo(30), preparato: preparato() };
+}
+</script>`;
+
+test('gli errori delle funzioni mascherate hanno lo stack di Chrome: il nativo e poi chi ha chiamato, niente di Filo', async ({ openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, PAGINA_STACK);
+  const s = await page.evaluate(() => window.esiti());
+  const righe = (t) => String(t).split('\n');
+  const DI_FILO = /preload|mondo-chrome|riquadri-vuoti|sembraNativa|fingerprint-guard|filo:\/\//i;
+  const NATIVO = /^ {4}at [\w.]*\w \(<anonymous>\)$/;
+  const PAGINA = (nome) => new RegExp(`^ {4}at ${nome} \\(http://127\\.0\\.0\\.1:\\d+/\\d+:\\d+:\\d+\\)$`);
+  const rif = righe(s.rif);
+  expect(rif[1]).toMatch(NATIVO);
+  expect(rif[2]).toMatch(PAGINA('chiamaRif'));
+
+  const ts = righe(s.toString);
+  expect(ts[0]).toBe('TypeError: Function.prototype.toString requires that \'this\' be a Function');
+  expect(ts[1], s.toString).toMatch(NATIVO);
+  expect(ts[2], s.toString).toMatch(PAGINA('chiamaToString'));
+  expect(ts[3], s.toString).toMatch(PAGINA('esiti'));
+  expect(ts.length, s.toString).toBe(rif.length);
+
+  const fg = righe(s.figlio);
+  expect(fg[1], s.figlio).toMatch(NATIVO);
+  expect(fg[2], s.figlio).toMatch(PAGINA('chiamaFiglio'));
+  expect(fg.length, s.figlio).toBe(rif.length);
+
+  const cn = righe(s.connect);
+  expect(cn[0]).toMatch(/^TypeError: Error in invocation of runtime\.connect\(.*must specify an Extension ID/);
+  expect(cn[1], s.connect).toMatch(PAGINA('chiamaConnect'));
+  expect(cn[2], s.connect).toMatch(PAGINA('esiti'));
+  expect(cn.length, s.connect).toBe(rif.length - 1);
+
+  const ap = righe(s.append);
+  expect(ap[0]).toMatch(/^TypeError: Failed to execute 'appendChild' on 'Node'/);
+  expect(ap[1], s.append).toMatch(PAGINA('chiamaAppend'));
+
+  // Con la chiamata in fondo a una ricorsione lo stack resta pieno fino al limite, tutto della pagina.
+  const pr = righe(s.profondo);
+  expect(pr.length, s.profondo).toBe(11);
+  expect(pr[1]).toMatch(NATIVO);
+  expect(pr[2]).toMatch(PAGINA('chiamaToString'));
+  expect(pr.slice(3).every((l) => PAGINA('profondo').test(l)), s.profondo).toBe(true);
+
+  // Chi prepara lo stack da sé riceve gli stessi passi.
+  expect(s.preparato[0]).toMatch(/^toString@$/);
+  expect(s.preparato[1]).toMatch(/^chiamaToString@http:\/\/127\.0\.0\.1/);
+  expect(s.preparato.every((x) => /@(http:\/\/127\.0\.0\.1|$)/.test(x) || /^null@$/.test(x)), s.preparato.join('\n')).toBe(true);
+
+  for (const t of [s.toString, s.figlio, s.connect, s.append, s.profondo, s.preparato.join('\n')]) expect(t).not.toMatch(DI_FILO);
+});
