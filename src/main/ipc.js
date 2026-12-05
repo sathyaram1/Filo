@@ -76,17 +76,14 @@ function passaDa(canale, event) {
   const info = senderInfo(event);
   return daFilo(origineDi(info), info);
 }
-const registra = { handle: ipcMain.handle.bind(ipcMain), on: ipcMain.on.bind(ipcMain) };
-function handle(canale, fn) {
-  registra.handle(canale, (event, ...args) => (passaDa(canale, event) ? fn(event, ...args) : RIFIUTO));
-}
-function ascolta(canale, fn) {
-  registra.on(canale, (event, ...args) => {
+const ipcMain = {
+  handle: (canale, fn) => elettrone.ipcMain.handle(canale, (event, ...args) => (passaDa(canale, event) ? fn(event, ...args) : RIFIUTO)),
+  on: (canale, fn) => elettrone.ipcMain.on(canale, (event, ...args) => {
     if (passaDa(canale, event)) return fn(event, ...args);
     try { event.returnValue = null; } catch (_) {}
     return undefined;
-  });
-}
+  }),
+};
 
 // L'indirizzo del frame che chiede, come lo vede il main: quello che il messaggio dichiara vale solo senza frame (#1527).
 function indirizzoDelFrame(event, dichiarato) {
