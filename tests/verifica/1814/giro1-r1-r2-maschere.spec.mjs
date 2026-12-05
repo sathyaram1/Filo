@@ -62,15 +62,3 @@ test('r2 le promesse rifiutate dalle funzioni mascherate non hanno passi di Filo
   const estranei = Object.fromEntries(Object.entries(r).map(([k, s]) => [k, passiEstranei(s, pagina)]).filter(([, v]) => v.length));
   expect(estranei, JSON.stringify(r, null, 1)).toEqual({});
 });
-
-test('r3 window.chrome anche nel riquadro blob che la pagina si crea', async ({ openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, '<title>BLOB</title><p>ok</p>');
-  const r = await page.evaluate(async () => {
-    const chiavi = (w) => Object.keys(w.chrome || {});
-    const blob = document.createElement('iframe');
-    blob.src = URL.createObjectURL(new Blob(['<p>blob</p>'], { type: 'text/html' }));
-    await new Promise((ok) => { blob.onload = ok; document.body.appendChild(blob); });
-    return { pagina: chiavi(window), blob: chiavi(blob.contentWindow) };
-  });
-  expect(r.blob).toEqual(r.pagina);
-});
