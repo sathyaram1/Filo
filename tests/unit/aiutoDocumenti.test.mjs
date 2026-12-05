@@ -154,3 +154,22 @@ test('i bottoni di una ricerca di prima aprono ancora il loro file dopo una rice
   assert.equal(Aiuto.percorsoDi(wc, prima.candidati[0].chiave), '');
   assert.equal(Aiuto.percorsoDi(wc, dopo.candidati[0].chiave), '');
 });
+
+// #947.5 — il modello vede nella conversazione i candidati di tutte le ricerche: un numero indica un documento solo.
+test('i numeri proseguono fra le ricerche della scheda, anche dopo una pagina nuova, e la busta li porta', async () => {
+  finto();
+  const ascolta = {};
+  const wc = { isDestroyed: () => false, on(ev, f) { ascolta[ev] = f; }, once() {} };
+  const prima = await Aiuto.cerca(wc, { cosa: 'bolletta luce marzo', origine: 'filo://newtab/' });
+  const dopo = await Aiuto.cerca(wc, { cosa: 'bolletta gas marzo', origine: 'filo://newtab/' });
+  assert.deepEqual(prima.candidati.map((c) => c.n), [1, 2]);
+  assert.deepEqual(dopo.candidati.map((c) => c.n), [3, 4]);
+  const t = PROMPTS.documentiTrovati(Aiuto.perIlModello(wc), { per: 'aiuto' });
+  assert.match(t, /^3\. scan_00231\.pdf/m);
+  assert.match(t, /^4\. gas-marzo\.pdf/m);
+  assert.doesNotMatch(t, /^1\. /m);
+  // La conversazione nello strato sopra la scheda può restare aperta: i numeri di prima non tornano.
+  ascolta['did-navigate']();
+  const nuova = await Aiuto.cerca(wc, { cosa: 'bolletta', origine: 'filo://newtab/' });
+  assert.deepEqual(nuova.candidati.map((c) => c.n), [5, 6]);
+});
