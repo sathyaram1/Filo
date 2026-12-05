@@ -1,0 +1,162 @@
+// #1596.1 e #1475.1 — documenti dal disco e file dell'Editor letti dalla chat di Filo: insieme alle pagine si accorciano
+// per stare nella finestra del modello, con l'avviso, invece di finire in errore; un file dell'Editor arriva intero fino al
+// tetto della chat dell'Editor, e oltre lo dice Filo sotto la risposta. Il modello è finto (helpers/modelloConFinestra).
+
+import { test, expect } from './fixtures/electron.mjs';
+import { modelloConFinestra } from './helpers/modelloConFinestra.mjs';
+import { cartellaInCasa } from './helpers/percorsi.mjs';
+import { writeFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+
+const NEWTAB = 'filo://newtab/';
+const MARCHI = ['ALFA', 'BETA', 'GAMMA', 'INIZIO', 'FINE'];
+const modello = (app, opzioni) => modelloConFinestra(app, { ...opzioni, marchi: MARCHI });
+
+// Un documento di testo da circa 16.000 caratteri, il tetto di un documento letto dal disco: il marchio in cima.
+function documento(nome) {
+  const riga = `Voce del registro ${nome} con importi, scadenze e note da controllare prima di rispondere. `;
+  return `MARCHIO_${nome}: il dato che serve sta qui.\n${Array.from({ length: 170 }, (_, i) => `${i}. ${riga}`).join('\n')}`;
+}
+
+let CASA;
+test.beforeAll(() => { CASA = cartellaInCasa('filo-letture-lunghe-'); });
+test.afterAll(() => { if (CASA) rmSync(CASA, { recursive: true, force: true }); });
+
+function documentiSulDisco(nomi) {
+  return nomi.map((nome) => {
+    const p = join(CASA, `registro-${nome.toLowerCase()}.txt`);
+    writeFileSync(p, documento(nome));
+    return p;
+  });
+}
+
+// Un file dell'Editor con `testo` in un paragrafo solo, com'è nella collezione che l'Editor rispecchia per il main.
+async function fileDellEditor(app, id, testo) {
+  await app.evaluate(async (_e, { id, testo }) => {
+    await globalThis.chrome.storage.local.set({
+      'filo.editor.collection': {
+        version: 2, activeId: id,
+        files: [{ id, meta: { title: 'Tesi', modified: new Date().toISOString() }, content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: testo }] }] } }],
+      },
+    });
+  }, { id, testo });
+}
+
+async function chiedi(page, testo) {
+  await page.locator('#input').fill(testo);
+  await page.locator('#sendBtn').click();
+}
+
+const ultimaRichiesta = async (app) => (await app.evaluate(() => globalThis.__accettate)).at(-1);
+
+for (const caso of [
+  { nome: 'senza la finestra nota, dopo il rifiuto del fornitore', listino: false },
+  { nome: 'con la finestra nota dal listino, prima di mandare', listino: true },
+]) {
+  test(`tre documenti lunghi nello stesso turno (${caso.nome}): la risposta arriva e ognuno porta l'avviso di cosa manca`, async ({ app, openTab }) => {
+    test.setTimeout(120_000);
+    const page = await openTab(NEWTAB);
+    const percorsi = documentiSulDisco(['ALFA', 'BETA', 'GAMMA']);
+    // Posto per un documento intero e un pezzo del secondo.
+    await modello(app, {
+      posto: 24000, listino: caso.listino,
+      piani: [{ strumenti: percorsi.map((percorso) => ({ nome: 'LEGGI_DOCUMENTO', args: { percorso } })) }, { finale: 'RISPOSTA PRONTA' }],
+    });
+    await chiedi(page, 'confronta i tre registri');
+
+    const bolla = page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA PRONTA' });
+    await expect(bolla).toBeVisible({ timeout: 40_000 });
+    await expect(bolla).toContainText('visti: ALFA');
+    await expect(bolla).toContainText('Il modello non riusciva a leggere tutto insieme');
+    await expect(bolla).toContainText(/document[oi]/);
+    await expect(bolla).toContainText('chiedimi di rileggerli');
+    await expect(bolla).not.toContainText('pagin');
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'più testo di quanto il modello riesca' })).toHaveCount(0);
+
+    // Al modello: il primo intero, ognuno degli altri con l'avviso di cosa manca e di come rileggerlo.
+    const ultima = await ultimaRichiesta(app);
+    expect(ultima).toContain('MARCHIO_ALFA');
+    expect(ultima).not.toContain('MARCHIO_GAMMA');
+    expect(ultima).toContain('Documento "registro-gamma.txt" letto ma lasciato fuori');
+    expect(ultima).toMatch(/registro-beta\.txt"[\s\S]*?(Letto fino al carattere \d+: il resto non stava|letto ma lasciato fuori)/);
+    expect(ultima).toMatch(/lo rileggi da solo con file\(leggi\) e il percorso/);
+  });
+}
+
+test('un file dell\'Editor letto per intero e un documento nello stesso turno si accorciano insieme, e la risposta arriva', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const page = await openTab(NEWTAB);
+  const [percorso] = documentiSulDisco(['BETA']);
+  await fileDellEditor(app, 'tesi-1', `MARCHIO_ALFA ${'Capitolo della tesi sul bilancio del comune. '.repeat(900)}`);
+  await modello(app, {
+    posto: 30000,
+    piani: [{ strumenti: [{ nome: 'LEGGI_DOCUMENTO', args: { percorso } }, { nome: 'LEGGI_FILE', args: { fileId: 'tesi-1' } }] }, { finale: 'RISPOSTA DUE' }],
+  });
+  await chiedi(page, 'confronta il registro con la mia tesi');
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA DUE' });
+  await expect(bolla).toBeVisible({ timeout: 40_000 });
+  // L'ultimo chiesto, il file dell'Editor, resta davanti al modello; il documento chiesto prima lascia il posto.
+  await expect(bolla).toContainText('visti: ALFA');
+  await expect(bolla).toContainText('Il modello non riusciva a leggere tutto insieme');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'più testo di quanto il modello riesca' })).toHaveCount(0);
+  const ultima = await ultimaRichiesta(app);
+  expect(ultima).toMatch(/registro-beta\.txt"[\s\S]*?(Letto fino al carattere \d+: il resto non stava|letto ma lasciato fuori)/);
+});
+
+test('se anche accorciando tutto non ci sta, l\'errore parla dei documenti letti, non di pagine', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const page = await openTab(NEWTAB);
+  const percorsi = documentiSulDisco(['ALFA', 'BETA', 'GAMMA']);
+  await modello(app, { finestra: 20000, piani: [{ strumenti: percorsi.map((percorso) => ({ nome: 'LEGGI_DOCUMENTO', args: { percorso } })) }, { finale: 'MAI' }] });
+  await chiedi(page, 'confronta i tre registri');
+  const errore = page.locator('.dash-bubble-filo', { hasText: 'più testo di quanto il modello riesca' });
+  await expect(errore).toBeVisible({ timeout: 40_000 });
+  // Nessuna richiesta ci sta, nemmeno la prima: il turno non ha letto niente, e la frase non chiede meno pagine.
+  await expect(errore).not.toContainText('meno pagine');
+  await expect(errore).toContainText('chat nuova');
+});
+
+test('un file dell\'Editor di 40.000 caratteri arriva intero al modello, non a pagine né ai primi 8.000', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const page = await openTab(NEWTAB);
+  const testo = `MARCHIO_INIZIO ${'Capitolo della tesi sul bilancio del comune. '.repeat(900)} MARCHIO_FINE`;
+  expect(testo.length).toBeGreaterThan(40000);
+  await fileDellEditor(app, 'tesi-1', testo);
+  await modello(app, { posto: 200000, piani: [{ strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-1' } }] }, { finale: 'LETTA' }] });
+  await chiedi(page, 'come finisce la mia tesi?');
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'LETTA' });
+  await expect(bolla).toBeVisible({ timeout: 40_000 });
+  await expect(bolla).toContainText('visti: INIZIO, FINE');
+  await expect(bolla).not.toContainText('Il documento è lungo');
+  const ultima = await ultimaRichiesta(app);
+  expect(ultima).toContain('[Contenuto completo del file tesi-1]');
+  expect(ultima).not.toMatch(/Esito lungo circa [\d.]+ token: pagina 1/);
+});
+
+test('un file dell\'Editor oltre il tetto: lo dice Filo sotto la risposta, e chiesto il seguito lo legge da lì', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const page = await openTab(NEWTAB);
+  const testo = `MARCHIO_INIZIO ${'x'.repeat(360000)} MARCHIO_FINE`;
+  await fileDellEditor(app, 'tesi-1', testo);
+  await modello(app, {
+    posto: 900000,
+    piani: [
+      { strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-1' } }] }, { finale: 'PRIMA PARTE' },
+      { strumenti: [{ nome: 'LEGGI_FILE', args: { fileId: 'tesi-1', da: 350000 } }] }, { finale: 'SEGUITO' },
+    ],
+  });
+  await chiedi(page, 'come finisce la mia tesi?');
+  const prima = page.locator('.dash-bubble-filo', { hasText: 'PRIMA PARTE' });
+  await expect(prima).toBeVisible({ timeout: 40_000 });
+  await expect(prima).toContainText('visti: INIZIO)');
+  // L'avviso è di Filo, nella bolla, con quanto ha letto e come chiedere il resto: non dipende dal modello.
+  await expect(prima).toContainText(`Il documento è lungo: ho letto i primi 350.000 caratteri su ${testo.length.toLocaleString('it-IT')}.`);
+  await expect(prima).toContainText('Se ti serve il resto, chiedimi di leggere il seguito.');
+  expect(await ultimaRichiesta(app)).toContain('il seguito con file(leggi_editor) col fileId tesi-1 e da: 350000');
+
+  await chiedi(page, 'leggimi il seguito');
+  const seguito = page.locator('.dash-bubble-filo', { hasText: 'SEGUITO' });
+  await expect(seguito).toBeVisible({ timeout: 40_000 });
+  await expect(seguito).toContainText(/visti: [^)]*FINE/);
+  await expect(seguito).not.toContainText('Il documento è lungo');
+});
