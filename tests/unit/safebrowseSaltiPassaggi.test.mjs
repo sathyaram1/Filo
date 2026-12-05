@@ -63,6 +63,8 @@ test('il verdetto della lista arrivato tardi non copre la pagina pulita dove la 
   const { tab, naviga } = scheda();
   naviga(['https://stesso-sito.it/in-lista']);
   naviga(['https://stesso-sito.it/pulita'], { gesto: true });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(lenti.length, 2);
   for (const r of lenti) r();
   await SB._settled();
   assert.equal(tab.sbAvviso || null, null);
