@@ -121,7 +121,19 @@ test('una scheda non disegna il riquadro di Filo sopra le viste né dice che c\'
   await testServer.openReady(openTab, '<h1>sito</h1>');
   const { tutte } = await schede(app);
   const sitoId = tutte.find((t) => t.url.startsWith('http://127.0.0.1')).id;
+  // Lo stato del disegno arriva alle schede come messaggio: si ascolta quello che riceve la scheda.
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    globalThis.__ricevuti5891 = [];
+    for (const t of w._filoTabs.tabs) {
+      const wc = t.view.webContents;
+      const send = wc.send.bind(wc);
+      wc.send = (canale, msg, ...resto) => { globalThis.__ricevuti5891.push(msg && msg.type); return send(canale, msg, ...resto); };
+    }
+  });
   await dalCanale(app, sitoId, [['shell:tooltip-show', { text: 'Riquadro-finto-5891', x: 10, y: 10 }], ['shell:feedback-draw-state', { has: true }]]);
+  const ricevuti = await app.evaluate(() => globalThis.__ricevuti5891);
+  expect(ricevuti, 'lo stato del disegno della barra non lo dice una scheda').not.toContain('feedback_draw_state');
   // Il fumetto compare dopo un attimo (aspetta la sua finestra): si guarda dopo che avrebbe avuto il tempo.
   await new Promise((r) => setTimeout(r, 2000));
   const stato = await app.evaluate(async ({ BrowserWindow }) => {
