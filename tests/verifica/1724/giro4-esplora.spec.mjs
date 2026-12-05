@@ -77,7 +77,7 @@ for (const c of CASI) {
     await batti(page, 'Non so perchè');
     await page.keyboard.press('Shift+Enter');
     await page.keyboard.type('ok');
-    await expect.poll(modello).toMatch(/^Non so perché\n+ok$/);
+    await expect.poll(async () => sp(await page.locator(c.campo).innerText()).trim()).toMatch(/^Non so perché\n+ok$/);
   });
 
   test(`${c.nome}: correzioni che cambiano lunghezza, battute di fila`, async ({ app, openTab, testServer }) => {
