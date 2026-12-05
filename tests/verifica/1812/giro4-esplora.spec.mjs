@@ -55,7 +55,9 @@ test('E4 col riassunto spento, Â«cancella le pagine di <giorno della settimana>Â
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ riassuntoSchede: { enabled: false } }));
   const d = new Date();
   const g = (n, h) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, h, 0).toISOString();
-  await app.evaluate(async (_e, lista) => { for (const s of lista) await globalThis.SN_ARCHIVED_TABS.archive(s); }, [
+  await app.evaluate(async (_e, lista) => {
+    for (const s of lista) { const e = await globalThis.SN_ARCHIVED_TABS.archive(s); await globalThis.SN_ARCHIVED_TABS.update(e.id, { senzaRiassunto: true, snippet: s.title }); }
+  }, [
     { url: 'https://oggi.test/', title: 'Oggi', closedAt: g(0, 0), senzaRiassunto: true },
     { url: 'https://ieri.test/', title: 'Ieri', closedAt: g(-1, 10), senzaRiassunto: true },
     { url: 'https://tre.test/', title: 'Tre giorni fa', closedAt: g(-3, 10), senzaRiassunto: true },
