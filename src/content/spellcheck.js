@@ -595,8 +595,7 @@
     confermaInSospeso(state);
     const u = state.ultimaAutomatica;
     state.annullando = u && getEditableText(state.el) === u.testo ? u : null;
-    // Quella scritta nel modello dell'editor la riscrive Filo, come col tasto (annullaColTasto).
-    if (state.annullando && state.annullando.modello && e.isTrusted) {
+    if (state.annullando && u.modello && e.isTrusted) { // come col tasto (annullaColTasto)
       state.annullando = null;
       e.preventDefault();
       e.stopImmediatePropagation();
