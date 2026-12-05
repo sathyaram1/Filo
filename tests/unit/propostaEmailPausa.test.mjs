@@ -2,7 +2,7 @@
 // resta della pagina e Invio non sceglie; un tasto tenuto premuto non evidenzia; la proposta che si sposta riarma la
 // pausa; il clic e il menu aspettano anche loro. Al momento della scelta il campo si riguarda (#1124.3).
 // Electron finto (come in archivedTabsStore.test.mjs): finestra, viste, scheda e frame registrano quello che ricevono.
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import Module from 'node:module';
