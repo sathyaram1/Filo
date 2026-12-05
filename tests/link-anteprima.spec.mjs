@@ -8,7 +8,9 @@ import { menuDi } from './helpers/menuContestuale.mjs';
 
 const TITOLO = 'TITOLO-ANTEPRIMA-1307';
 const SENZA = 'Spiegazione senza anteprima';
-const HOSTS = ['notizie-pulite.test', 'rinvio-pulito.test', 'sito-bloccato.test', 'paypa1.com', 'paypal.com.accesso-sicuro.net'];
+const SOSIA = 'https://paypal-verifica-conto.net/accedi';
+const HOSTS = ['notizie-pulite.test', 'rinvio-pulito.test', 'sito-bloccato.test', 'paypa1.com', 'paypal.com.accesso-sicuro.net',
+  'rinvio-newsletter.test', new URL(SOSIA).hostname];
 
 async function serverCheConta() {
   const arrivate = [];
@@ -16,6 +18,11 @@ async function serverCheConta() {
     arrivate.push(req.url);
     if (req.url.startsWith('/rinvio-pulito.test/')) {
       res.writeHead(302, { Location: 'https://sito-bloccato.test/pagina' });
+      res.end();
+      return;
+    }
+    if (req.url.startsWith('/rinvio-newsletter.test/')) {
+      res.writeHead(302, { Location: SOSIA });
       res.end();
       return;
     }
