@@ -890,7 +890,8 @@ function registerIpcHandlers() {
   // `parte`: la riga cliccata nel menu della scheda toglie quella scelta sola (#2087).
   ipcMain.handle('tabs:permessi-dimentica', (event, { id, parte } = {}) => {
     const wc = paginaDiScheda(event, id);
-    const una = typeof parte === 'string' && parte ? parte.slice(0, 40) : undefined;
+    // Intera, senza accorciarla: quella di una cartella porta il percorso (#1069.2), e accorciata non trova più niente.
+    const una = typeof parte === 'string' && parte ? parte : undefined;
     return wc ? require('./services/permessiPagine').dimentica(wc, una) : { tolte: 0, cera: false };
   });
   ipcMain.handle('tabs:open-blocked-popup', (event, { url, apriComunque, daScheda } = {}) => {
