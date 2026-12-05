@@ -1940,6 +1940,7 @@
   // salvataggio da qui non deve riscrivere l'elenco com'era all'apertura.
   if (chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener((msg) => {
+      if (msg && msg.type === MSG.SAFEBROWSE_GIUDIZIO_STATO) mostraGiudizioFermo(msg);
       if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) {
         const p = JSON.stringify(msg.settings.proxy || {});
         if (p !== lastProxy) { lastProxy = p; renderProxyBox(); }
