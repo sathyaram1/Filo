@@ -180,7 +180,7 @@
       // Una riga che c'era già resta: il controllo vale per quelle che il compattatore scrive adesso.
       const nuova = !prima && !citati.some((c) => c.riga && norma(c.testo) === norma(riga));
       if (nuova && tornaDaTolta(riga, fonti, tolte)) { scartate.push(riga); continue; }
-      righe.push({ testo: riga, fonti, nata, ...(daUtente ? { corretta: daUtente.corretta } : {}) });
+      righe.push({ testo: riga, fonti, nata, ...(daUtente ? { corretta: daUtente.corretta } : {}), ...(lezioni.length ? { lezioni } : {}) });
     }
     return { righe, scartate };
   }
