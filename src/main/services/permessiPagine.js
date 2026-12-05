@@ -237,6 +237,7 @@ function partiNote(details) {
 }
 
 function partiDi(tipo, details) {
+  if (tipo === 'file') return [parteFile(details.filePath)];
   if (tipo !== 'media') return [tipo];
   const noti = partiNote(details);
   return noti.length ? noti : ['audio', 'video'];
