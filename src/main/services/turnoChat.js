@@ -319,6 +319,18 @@ const finestreNote = new Map();
 const ATTESA_LISTINO_MS = 2000;
 // I modelli della chat che hanno rifiutato le immagini dei turni passati: da lì in avanti ricevono la nota (#1166).
 const modelliSenzaFoto = new Set();
+// #1596.1 — le letture riuscite che entrano nella ripartizione della finestra: 'pagina', 'documento' (dal disco o file
+// dell'Editor), '' le altre. Il testo è quello che gli esiti mandano al modello, e che `tenuti` accorcia.
+function letturaRipartita(x) {
+  const o = x && x.res && x.res.output;
+  if (!o || typeof o !== 'object') return '';
+  const tipo = String((x.action && x.action.type) || '').toUpperCase();
+  if (tipo === 'LEGGI_PAGINA') return 'pageRead' in o && o.ok && o.testo ? 'pagina' : '';
+  if (tipo === 'LEGGI_DOCUMENTO') return 'documentRead' in o && o.ok && !o.empty && o.text ? 'documento' : '';
+  if (tipo === 'LEGGI_FILE') return 'fileRead' in o && o.found && o.text ? 'documento' : '';
+  return '';
+}
+const testoLetto = (o) => String(('pageRead' in o ? o.testo : o.text) || '');
 function entroIl(p, ms, ripiego) {
   let timer = null;
   return Promise.race([p, new Promise((ok) => { timer = setTimeout(() => ok(ripiego), ms); })])
