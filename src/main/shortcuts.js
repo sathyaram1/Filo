@@ -206,6 +206,8 @@ function dispatchOra(command, window) {
       if (strato) target = strato;
     } catch (_) { target = wc; }
   }
+  // Il tasto di Filo vale come scelta dell'utente per ciò che la scheda chiede subito dopo (appuntiDaiSiti.js).
+  wc._filoScorciatoiaAlle = Date.now();
   try { target.send('shortcut:triggered', { command }); } catch (_) {
     try { wc.send('shortcut:triggered', { command }); } catch (_) {}
   }
