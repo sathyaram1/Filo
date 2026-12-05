@@ -81,7 +81,6 @@ test('esplora: a parole, da una chat della home, «osserva questa scheda» e «s
   await home(app);
   await modelloFintoDelMain(app, [
     { text: '', toolCalls: [{ id: 'o1', name: 'OSSERVA_SCHEDA', arguments: JSON.stringify({}) }] },
-    { text: 'Osservo la scheda.' },
     { text: '', toolCalls: [{ id: 'o2', name: 'OSSERVA_SCHEDA', arguments: JSON.stringify({ spegni: true }) }] },
     { text: 'Ho smesso.' },
   ]);
