@@ -3802,6 +3802,8 @@
     opzioniAvvisoSchermoPieno,
     ZOOM_PAGINA_LIMITI,
     opzioniZoomPagina,
+    OSSERVA_LIMITI,
+    opzioniOsserva,
     RICERCA_FILO_LIMITI,
     opzioniRicercaFilo,
     ANTEPRIMA_SCHEDE_LIMITI,
