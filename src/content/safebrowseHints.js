@@ -1,6 +1,6 @@
 // Indizi di pagina per il rilevamento siti pericolosi: la pagina chiede una password o i dati di pagamento?
 // Autonoma di proposito, senza niente di esterno: il main la esegue anche nei riquadri incorporati, dal sorgente
-// (PAGE_HINTS_JS, che le porta dentro le etichette non latine). Un modulo ospitato non ha campi password né di carta:
+// (PAGE_HINTS_JS, che le porta dentro le etichette dei campi segreti). Un modulo ospitato non ha campi password né di carta:
 // cosa chiede un campo di testo lo dice la sua etichetta.
 
 'use strict';
