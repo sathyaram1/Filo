@@ -34,6 +34,8 @@
     MOSTRA_SCHEDA: 'openTab',
     BLOCCA_SCHEDA: 'lock',
     SBLOCCA_SCHEDA: 'lockOpen',
+    OSSERVA_SCHEDA: 'eye',
+    SMETTI_OSSERVARE: 'eyeOff',
     SALVA_PER_DOPO: 'saveForLater',
     CERCA_IMMAGINE: 'search',
     ONBOARDING: 'checklist',
