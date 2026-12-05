@@ -1954,6 +1954,8 @@
   const TERMINALI = Object.freeze({
     // Aperto un file dal nome quasi uguale a quello chiesto: il modello deve dire quale (#1905.2).
     NAVIGA: senza('richiesto'),
+    // Un programma aspetta la domanda: il modello deve dirlo.
+    SCARICA_FILE: senza('domanda'),
     TIMER: fatta,
     SVEGLIA: fatta,
     CANCELLA_SVEGLIA: fatta,
