@@ -107,16 +107,24 @@ function percorsoDiRete(percorso, { win = process.platform === 'win32', reti = n
 }
 
 /**
- * Il file di un bottone della chat o di un'azione sul file: assoluto o con ~, risolto. '' se non è un percorso di
- * questo tipo, null se porta a un altro computer (nessun accesso al disco).
+ * Il file di un bottone dei documenti o di un'azione sul file: assoluto o con ~, risolto. '' se non è un percorso di
+ * questo tipo, null se porta a un altro computer fuori da `elenco` (nessun accesso al disco).
+ * È la regola unica di ricerca, bottone e apertura (#1499.1): un computer di rete si tocca solo dentro una cartella che
+ * l'utente ha messo fra quelle dei documenti (`elenco`, già risolte). Si guarda il risolto: un «..» che esce resta fuori.
  */
-function percorsoDelFile(v, { win = process.platform === 'win32', casa = os.homedir(), reti = null } = {}) {
+function percorsoDelFile(v, { win = process.platform === 'win32', casa = os.homedir(), reti = null, elenco = [] } = {}) {
   const P = win ? path.win32 : path.posix;
   const p = classificatore().pulisciPercorso(typeof v === 'string' ? v : '');
   if (!p || (!P.isAbsolute(p) && !/^~([\\/]|$)/.test(p))) return '';
   const full = normalizePath(p, '', { path: P, casa });
   if (!full) return '';
-  return percorsoDiRete(p, { win, reti }) || percorsoDiRete(full, { win, reti }) ? null : full;
+  if (!percorsoDiRete(p, { win, reti }) && !percorsoDiRete(full, { win, reti })) return full;
+  const sotto = (c) => {
+    if (typeof c !== 'string' || !c || !P.isAbsolute(c)) return false;
+    const r = P.relative(P.resolve(c), full);
+    return r === '' || (!!r && r !== '..' && !r.startsWith(`..${P.sep}`) && !P.isAbsolute(r));
+  };
+  return (Array.isArray(elenco) ? elenco : []).some(sotto) ? full : null;
 }
 
 // ── Quando il nome è QUASI giusto ────────────────────────────────────────────
