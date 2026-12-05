@@ -250,6 +250,7 @@
   const POSTA_NUDA = /^[^\s@<>()"'`,;:\\/]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/i;
   function indirizzoChiesto(input) {
     const s = senzaPuntoFinale(input);
+    if (!s) return '';
     if (schemaVero(s)) return s;
     if (sembraPercorso(s)) {
       const file = normalizeUrl(s);
