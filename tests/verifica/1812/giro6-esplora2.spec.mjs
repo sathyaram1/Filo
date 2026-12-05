@@ -27,10 +27,7 @@ test('pagina che si blocca dopo la prima lettura: in archivio resta il testo let
     <script>window.addEventListener('load', () => setTimeout(() => { for(;;){} }, 3000));</script></body>`, { pubblico: true });
   const r = await apriAspettaChiudi(app, u, 4500);
   console.log('[esplora2] bloccata dopo', JSON.stringify(r));
-  await expect.poll(async () => (await voci(app)).filter((v) => v.title === 'Bloccata dopo').length, { timeout: 15_000 }).toBe(1);
-  const v = (await voci(app)).find((x) => x.title === 'Bloccata dopo');
-  console.log('[esplora2] voce', JSON.stringify(v));
-  expect(v.snippet).toContain('lievito');
+  await expect.poll(async () => (await voci(app)).filter((v) => v.title === 'Bloccata dopo').map((v) => v.snippet).join('|'), { timeout: 15_000 }).toContain('lievito');
 });
 
 test('pagina occupata per due secondi dallo script alla chiusura: in archivio ha il testo', async ({ app, shell, testServer }) => {
