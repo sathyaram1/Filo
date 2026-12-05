@@ -2736,6 +2736,26 @@
     else threadHistory.push({ role: 'filo', text: voce.text, actions: [], spontaneo: true });
   }
 
+  // #592.5 — le lezioni che Filo si è scritto dopo il turno: «Ho imparato: …» sotto l'ultima sua risposta in quella chat.
+  // Le bolle del filo portano la loro chat; quelle del turno in diretta sono della chat di questa scheda.
+  function lezioniImparate(msg) {
+    const bolle = [...bubblesEl.querySelectorAll('.dash-bubble-filo')]
+      .filter((b) => (b.dataset.chat ? b.dataset.chat === msg.chat : msg.chat === chatId));
+    const bolla = bolle[bolle.length - 1];
+    if (!bolla) return;
+    const righe = Att.lezioniImparate(msg.voci, { chat: msg.chat });
+    if (!righe.length) return;
+    const inFondo = bubblesEl.scrollHeight - bubblesEl.scrollTop - bubblesEl.clientHeight < 40;
+    let dove = bolla.querySelector('.dash-bubble-actions');
+    if (!dove) {
+      dove = document.createElement('div');
+      dove.className = 'dash-bubble-actions';
+      bolla.appendChild(dove);
+    }
+    dove.append(...righe);
+    if (inFondo) bubblesEl.scrollTop = bubblesEl.scrollHeight;
+  }
+
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg?.type === MSG.CREDITS_WARNING && msg.id) {
       avvisoCrediti(String(msg.id)).catch(() => {});
