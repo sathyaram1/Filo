@@ -56,10 +56,12 @@ test('E4 col riassunto spento, Â«cancella le pagine di <giorno della settimana>Â
   const d = new Date();
   const g = (n, h) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, h, 0).toISOString();
   await app.evaluate(async (_e, lista) => { for (const s of lista) await globalThis.SN_ARCHIVED_TABS.archive(s); }, [
-    { url: 'https://oggi.test/', title: 'Oggi', closedAt: g(0, 0) },
-    { url: 'https://tre.test/', title: 'Tre giorni fa', closedAt: g(-3, 10) },
-    { url: 'https://cinque.test/', title: 'Cinque giorni fa', closedAt: g(-5, 10) },
+    { url: 'https://oggi.test/', title: 'Oggi', closedAt: g(0, 0), senzaRiassunto: true },
+    { url: 'https://ieri.test/', title: 'Ieri', closedAt: g(-1, 10), senzaRiassunto: true },
+    { url: 'https://tre.test/', title: 'Tre giorni fa', closedAt: g(-3, 10), senzaRiassunto: true },
+    { url: 'https://cinque.test/', title: 'Cinque giorni fa', closedAt: g(-5, 10), senzaRiassunto: true },
   ]);
+  console.log('E4 seme', JSON.stringify(await app.evaluate(async () => (await globalThis.SN_ARCHIVED_TABS.list()).map((e) => [e.title, e.senzaRiassunto]))));
   const tre = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 3);
   const nome = tre.toLocaleDateString('it-IT', { weekday: 'long' });
   const data = tre.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
