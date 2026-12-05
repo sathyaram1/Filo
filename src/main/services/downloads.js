@@ -529,7 +529,7 @@ function nelFilo(kind, rec, scope) {
   if (kind === 'start' && !rec._filoInizio) { rec._filoInizio = true; quale = rec; }
   else if ((kind === 'done' || kind === 'error') && rec._filoEsito !== rec.state) { rec._filoEsito = rec.state; quale = rec; }
   // Un nome nuovo a uno già entrato si riscrive col suo esito: nel filo vale l'ultima voce di ogni scaricamento (#1561.4).
-  else if (kind === 'renamed' && (rec._filoInizio || rec._filoEsito)) quale = rec;
+  else if (kind === 'renamed') quale = rec;
   if (!quale) return;
   try { require('./accaduti').download(quale, { incognito: !!scope }); } catch (_) {}
 }
