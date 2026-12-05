@@ -447,7 +447,8 @@
   // diventerebbero l'indirizzo «Grazie.marco».
   function testoPerChiudere(el, pos, aCapo) {
     if (pos < 0) return null;
-    if (campoDiTesto(el)) return { testo: getEditableText(el), pos, aCampo: (p) => p };
+    // Un testo lunghissimo non si rilegge blocco per blocco a ogni spazio: lì vale il testo del campo.
+    if (campoDiTesto(el) || (!aCapo && getEditableText(el).length > LUNGO)) return { testo: getEditableText(el), pos, aCampo: (p) => p };
     const d = testoDaControllare(el);
     let p = d.verso(pos);
     if (!aCapo) return { testo: d.testo, pos: p, aCampo: d.aCampo };
