@@ -926,10 +926,13 @@ function scaricaPerLaChat(wc, url) {
 async function riprovaNome(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec || rec.state !== 'completed' || !rec.savePath) return { ok: false, frase: 'Questo scaricamento non è più nell’elenco' };
-  if (!rec._nomePronto) { await nominaDaSolo(rec); return { ok: true }; }
+  const pronto = rec._nomePronto;
+  // Un nome dato a mano dopo l'avviso vince: «Riprova» non lo sovrascrive.
+  if (pronto && pronto.percorso !== rec.savePath) return { ok: false, frase: 'Il file ha già un nome nuovo' };
+  if (!pronto) { await nominaDaSolo(rec); return { ok: true }; }
   const letto = rec.savePath;
   const superata = () => !records.has(rec.id) || rec.state !== 'completed' || rec.savePath !== letto;
-  const r = await daiIlNome(rec, rec._nomePronto, superata);
+  const r = await daiIlNome(rec, pronto.proposta, superata);
   return { ok: !!(r && r.ok) };
 }
 
