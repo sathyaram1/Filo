@@ -646,6 +646,7 @@
     BLOCCA_SCHEDA: (n) => (n > 1 ? `bloccato ${n} schede` : 'bloccato una scheda'),
     SBLOCCA_SCHEDA: (n) => (n > 1 ? `sbloccato ${n} schede` : 'sbloccato una scheda'),
     SALVA_PER_DOPO: (n) => (n > 1 ? `salvato ${n} pagine per dopo` : 'salvato una pagina per dopo'),
+    SCARICA_FILE: (n) => (n > 1 ? `scaricato ${n} file` : 'scaricato un file'),
     CERCA_IMMAGINE: (n) => (n > 1 ? `cercato ${n} immagini` : 'cercato un\'immagine'),
     RINOMINA_FILE: () => 'dato un nome ai file',
     ELIMINA_FILE: () => 'tolto dei file',
