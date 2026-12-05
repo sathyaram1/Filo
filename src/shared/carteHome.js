@@ -554,11 +554,16 @@
     const quanti = (n) => numeri[n] || String(n);
     const pastiglie = [...PASTIGLIE.map((p) => p.etichetta.toLowerCase()), ...Object.values(INTERRUTTORI)].join(', ');
     const clic = (id) => CLIC[id].replace('{pastiglie}', pastiglie);
-    const tasto = (t) => `${t.titolo}${t.id === SEGNALAZIONI.id ? ` (o ${SEGNALAZIONI.titolo})` : ''} ${clic(t.id)}`;
+    const nome = (t) => `${t.titolo}${t.id === SEGNALAZIONI.id ? ` (o ${SEGNALAZIONI.titolo})` : ''}`;
+    // Chi apre la stessa cosa sta in un gruppo solo, nell'ordine del catalogo.
+    const gruppi = new Map();
+    for (const t of TASTI) gruppi.set(clic(t.id), [...(gruppi.get(clic(t.id)) || []), nome(t)]);
+    gruppi.set(CLIC_COLLEGAMENTO, [...(gruppi.get(CLIC_COLLEGAMENTO) || []), 'i collegamenti dell\'utente']);
+    gruppi.set(CLIC_SISTEMA, [...(gruppi.get(CLIC_SISTEMA) || []), ...SISTEMA.map((s) => s.titolo)]);
     return [
       `- a sinistra le carte di quello che accade (${unici(Object.values(ACCADE)).join(', ')}): il clic la apre nel filo, la × la toglie;`,
-      `- a destra, sempre visibile, la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con quelle da parte): `
-        + `${TASTI.map(tasto).join('; ')}; i collegamenti dell'utente ${CLIC_COLLEGAMENTO}; ${SISTEMA.map((s) => s.titolo).join(', ')} ${CLIC_SISTEMA}. `
+      `- a destra, sempre visibile, la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con quelle da parte); il clic apre: `
+        + `${[...gruppi].map(([cosa, chi]) => `${chi.join(', ')} → ${cosa}`).join('; ')}. `
         + `Sotto, le carte: ${CARTE.map((c) => `${c.titolo} (${clic(c.id)})`).join(', ')};`,
     ].join('\n');
   }
