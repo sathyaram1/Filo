@@ -664,8 +664,7 @@ test('tolta la chat, dal filo se ne vanno la segnalazione proposta, il file aper
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await configura(app);
-  const dir = join(await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR), `referti-${Date.now()}`);
-  mkdirSync(dir, { recursive: true });
+  const dir = cartellaTemporanea('filo-referti-');
   const referto = join(dir, 'referto-ortopedico.txt');
   writeFileSync(referto, 'referto del ginocchio');
   // Lo shell del sistema registra invece di aprire: il file e il .ics del calendario.
