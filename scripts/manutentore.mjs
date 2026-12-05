@@ -633,11 +633,31 @@ export function righeCache(conto, finestra = null) {
     + ` · attese ≥${SCADENZA_CACHE_S} s: ${g.attese} su ${g.bigliettiConAttese} biglietti`
     + ` · ora: sovrapprezzo ${dollari(g.sovrapprezzo)}, risparmio max ${dollari(g.risparmioMax)}, saldo ${conSegno(g.saldo)}`
     + ` (conviene sopra il ${pct(g.soglia, 1)} di rewarm)`;
+  // #2869: sotto ogni ruolo, cosa riempie il contesto e cosa ha preceduto i rewarm, dai più grossi.
+  const primi = (o, peso) => Object.entries(o || {}).sort((a, b) => peso(b[1]) - peso(a[1]));
+  const dettaglio = (g) => {
+    const out = [];
+    if (g.conContesto) {
+      const tot = Object.values(g.contesto).reduce((t, x) => t + (Number(x.tok) || 0), 0);
+      const voci = primi(g.contesto, (x) => Number(x.tok) || 0);
+      out.push(`    contesto, token dei risultati (${g.conContesto} rapporti): ${mtok(tot)} · `
+        + `${voci.slice(0, CACHE_DETTAGLIO_MAX).map(([k, x]) => `${k} ${mtok(x.tok)} (${pct(x.tok, tot)}, ${x.n || 0} risultati)`).join(', ')}`
+        + `${voci.length > CACHE_DETTAGLIO_MAX ? `, e altri ${voci.length - CACHE_DETTAGLIO_MAX} strumenti` : ''}`);
+    }
+    if (g.conCause) {
+      const voci = primi(g.cause, (x) => Number(x.usd) || 0);
+      out.push(`    rewarm per causa (${g.conCause} rapporti): ${voci.length ? voci.slice(0, CACHE_DETTAGLIO_MAX).map(([k, x]) => `${k} ${x.turni || 0} = ${dollari(x.usd)}`
+        + ` (attesa media ${x.turni ? Math.round((x.s || 0) / x.turni) : 0} s, ${x.scaduti || 0} oltre ${SCADENZA_CACHE_S} s = ${dollari(x.scadutiUsd)})`).join(', ') : 'nessuno'}`
+        + `${voci.length > CACHE_DETTAGLIO_MAX ? `, e altre ${voci.length - CACHE_DETTAGLIO_MAX} cause` : ''}`);
+    }
+    return out;
+  };
   const quando = finestra ? ` dal ${finestra.da} al ${finestra.a}` : '';
   return [
     `Cache dei sotto-agenti${quando}, per ruolo (costo della sessione, senza l'orchestratore):`,
-    ...conto.perRuolo.map((g) => riga(g.ruolo, g)),
+    ...conto.perRuolo.flatMap((g) => [riga(g.ruolo, g), ...dettaglio(g)]),
     riga('TOTALE', conto.totale),
+    ...dettaglio(conto.totale),
     `Il risparmio è un tetto: il rewarm conta ogni causa, non solo le attese oltre ${SCADENZA_CACHE_S} s.`,
     ...(conto.totale.stimati ? [`${conto.totale.stimati} rapporti senza i dollari della cache (nati prima del campo, o il server non lo tiene): stimati tutti al listino del primo modello, sotto-agenti compresi.`] : []),
   ];
