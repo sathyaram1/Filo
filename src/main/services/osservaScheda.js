@@ -90,7 +90,7 @@ async function contatore(st) {
 }
 
 async function accendi(id, { chiesto = 'menu' } = {}) {
-  const t = trova(Number(id));
+  const t = trova(id);
   if (!t) return { ok: false, motivo: 'La scheda non c\'è più.' };
   if (t.tm.incognito) return { ok: false, motivo: 'In incognito Filo non osserva le schede: quello che arriva resterebbe scritto nella home.' };
   if (!/^https?:/i.test(String(t.tab.url || ''))) return { ok: false, motivo: 'Filo osserva solo le pagine dei siti.' };
