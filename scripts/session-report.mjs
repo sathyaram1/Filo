@@ -848,6 +848,12 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   const tocchi = new Map();
   const comandi = [];
   let ultimaShell = -1;
+  // #2869: i risultati letti, e per ogni turno il tratto che lo precede (cosa è arrivato, quando è finito il turno prima).
+  const risultati = [];
+  const nuovoTratto = () => ({ risultati: [], car: 0, pulito: true, ultimoMs: NaN });
+  let tratto = nuovoTratto();
+  const tratti = new Map();
+  let fineTurnoMs = NaN;
   // `since`: solo quello che è successo da quel momento (il biglietto di
   // questo giro): quando l'orchestratore rilascia il biglietto di un worker
   // morto, il suo transcript è quello scelto, e senza finestra ci finirebbero
