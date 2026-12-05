@@ -170,6 +170,58 @@ test('con più finestre di Filo, il nome generico prende quella in primo piano; 
   assert.equal(r.esito.output.ambigue.length, 2);
 });
 
+// #2363 giro 2 — la pagina della richiesta vale più del fuoco: l'utente può essere passato a un'altra app.
+test('senza fuoco, «Filo» e «questa pagina» prendono la pagina o la finestra da cui arriva la richiesta', async () => {
+  const due = () => [
+    homeDiFilo({ attiva: false, finestra: 1, pagina: 11 }),
+    homeDiFilo({ id: 'filo:8', nome: 'Filo: Ricette', url: 'https://ricette.example/', attiva: false, finestra: 2, pagina: 21 }),
+  ];
+  const S = Schermo.crea({ sistema: { ...sistemaFinto(), finestreFilo: due } });
+  for (const [da, atteso] of [[{ finestra: 2, pagina: 99 }, 'filo:8'], [{ finestra: 1, pagina: 11 }, 'filo:7'], [{ pagina: 21 }, 'filo:8']]) {
+    for (const finestra of ['Filo', 'questa pagina']) {
+      const action = { type: 'VEDI_SCHERMO', finestra };
+      const r = await S.prepara(action, { settings: {}, chiave: 't', da });
+      assert.equal(r.esito, undefined, `${finestra} ${JSON.stringify(da)}`);
+      assert.equal(action._finestra.id, atteso, `${finestra} ${JSON.stringify(da)}`);
+    }
+  }
+});
+
+// #2363 giro 2 — una schermata di Filo aperta in una scheda dietro si guarda come quella davanti, e la foto passa
+// dalla scheda disegnata per lo scatto.
+test('una scheda di Filo dietro si elenca, si sceglie per nome o come «la home» e si fotografa, anche a impostazione spenta', async () => {
+  const fotografate = [];
+  const schede = () => [
+    homeDiFilo({ id: 'filo:1:a', nome: 'Filo: Ricette', url: 'https://ricette.example/', attiva: true, finestra: 1, pagina: 5 }),
+    homeDiFilo({ id: 'filo:1:b', attiva: false, dietro: true, finestra: 1, pagina: 6 }),
+  ];
+  const sis = {
+    ...sistemaFinto(),
+    finestreFilo: schede,
+    fotografa: async (w, scatta) => { fotografate.push(w.id); return scatta(); },
+  };
+  const S = Schermo.crea({ sistema: sis });
+  const elenco = await S.prepara({ type: 'VEDI_SCHERMO' }, { settings: {}, chiave: 't' });
+  assert.deepEqual(elenco.esito.output.elenco.map((v) => [v.nome, !!v.dietro]), [['Filo: Ricette', false], ['Filo: Nuova scheda', true]]);
+  for (const finestra of ['la home', 'Nuova scheda']) {
+    const action = { type: 'VEDI_SCHERMO', finestra };
+    const r = await S.prepara(action, { settings: {}, chiave: 't', da: { finestra: 1, pagina: 5 } });
+    assert.equal(r.esito, undefined, finestra);
+    assert.equal(action._finestra.id, 'filo:1:b', finestra);
+    ogniCaso((c) => assert.equal(decisione(action, c).risposta, 'si', `${finestra} ${JSON.stringify(c)}`));
+  }
+  // «Filo» resta la pagina davanti da cui scrive l'utente.
+  const filo = { type: 'VEDI_SCHERMO', finestra: 'Filo' };
+  await S.prepara(filo, { settings: {}, chiave: 't', da: { finestra: 1, pagina: 5 } });
+  assert.equal(filo._finestra.id, 'filo:1:a');
+  const dietro = { type: 'VEDI_SCHERMO', finestra: 'la home' };
+  await S.prepara(dietro, { settings: {}, chiave: 't', da: { finestra: 1, pagina: 5 } });
+  const g = await S.guarda(dietro, { chiave: 't', leggi: async ({ dataUrl }) => (dataUrl ? 'vista' : '') });
+  assert.equal(g.executed, true);
+  assert.equal(g.output.testo, 'vista');
+  assert.deepEqual(fotografate, ['filo:1:b'], 'la scheda dietro passa dallo scatto con la scheda disegnata');
+});
+
 test('impostazione spenta: una pagina delicata in Filo non parte nemmeno con l\'OK; accesa chiede come prima', async () => {
   const banca = () => [homeDiFilo({ nome: 'Filo: La mia banca', url: 'https://banca.example/' })];
   let catture = 0;
