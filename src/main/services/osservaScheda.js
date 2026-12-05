@@ -151,7 +151,7 @@ async function giro(st) {
   if (!st.primo) return;
   // I messaggi ravvicinati fanno un turno solo: si legge dopo un attimo di silenzio, o comunque dopo un tetto, così
   // una pagina che cambia sempre si legge lo stesso (e lì orologi e contatori non fanno righe stabili).
-  const { attesaMs } = opzioni();
+  const { attesaMs } = await opzioni();
   if (ora - st.ultimo < attesaMs && ora - st.primo < Math.max(4 * attesaMs, 5000)) return;
   st.occupata = true;
   try { await leggiEFai(st); } finally {
