@@ -90,3 +90,38 @@ test('la pagina che lancia Zoom da sola, senza un clic, non fa domande e non apr
   expect(await esterni(app)).toEqual([]);
   expect(await nelModello(shell, 'zoommtg')).toBe(0);
 });
+
+test('un «Partecipa» dentro il riquadro di un altro sito (il widget di un calendario) chiede, e al sì apre Zoom', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const barra = shell.locator('#permesso-bar');
+  const dentro = testServer.html(PAGINA, { pubblico: true });
+  const page = await openTab(testServer.html(`<title>Calendario</title><style>body{margin:0}</style>
+    <iframe src="${dentro}" style="position:fixed;left:0;top:0;width:400px;height:200px;border:0"></iframe>`));
+  await expect.poll(() => page.frames().some((f) => f.url().includes('sito-pubblico.test')), { timeout: 10_000 }).toBe(true);
+  await page.waitForTimeout(500);
+  await page.mouse.click(40, 30);
+  await expect(barra).toBeVisible({ timeout: 8000 });
+  await expect(barra.locator('.permesso-oggetto')).toHaveText('Zoom');
+  const unaVolta = barra.getByRole('button', { name: 'Solo questa volta', exact: true });
+  await expect(unaVolta).toBeEnabled();
+  await unaVolta.click();
+  await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM]);
+});
+
+test('«Apri il collegamento» dal menu su un «Partecipa» chiede come il clic, invece di fermarlo', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const barra = shell.locator('#permesso-bar');
+  const page = await openTab(testServer.html(PAGINA));
+  // Il menu di riserva e quello di Filo aprono il collegamento per conto della pagina, con il clic dell'utente.
+  await app.evaluate(({ BrowserWindow }, { url, da }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const tab = tm.tabs.find((t) => t.view && t.view.webContents.getURL() === da);
+    tm.apriDaCollegamento(url, { daScheda: tab, fromUrl: da, gesto: true });
+  }, { url: ZOOM, da: page.url() });
+  await expect(barra).toBeVisible({ timeout: 8000 });
+  await expect(barra.locator('.permesso-oggetto')).toHaveText('Zoom');
+  expect(await nelModello(shell, 'bloccato per sicurezza')).toBe(0);
+  await barra.getByRole('button', { name: 'Non aprire', exact: true }).click();
+  await expect(barra).toBeHidden();
+  expect(await esterni(app)).toEqual([]);
+});
