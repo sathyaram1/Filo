@@ -357,6 +357,8 @@ test('nel benvenuto, se Filo legge una pagina nel turno che chiude, non si scriv
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 40_000 });
   await expect(page.locator('.dash-bubble-filo[data-spontaneo="1"]')).toContainText('Buongiorno Anna', { timeout: 40_000 });
   // La lettura è avvenuta davvero: è lei a rendere il turno «con testo di altri».
+  const esiti = await app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => l.flatMap((c) => c.messages.flatMap((m) => m.esiti || []))));
+  console.log('DEBUG esiti', JSON.stringify(esiti).slice(0, 2000), JSON.stringify((await onbState(app)).thread).slice(0, 1500));
   expect((await onbState(app)).thread.some((m) => m.role === 'filo' && m.daFuori === true)).toBe(true);
   await senzaLezioni(app, page);
 });
