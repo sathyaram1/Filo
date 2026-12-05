@@ -103,7 +103,7 @@ function avvia({ ipcRenderer, webFrame, window: w, href }) {
     try { regole = ipcRenderer.sendSync('filo:youtube-regole', qui) || []; } catch (_) { regole = []; }
     const src = sorgente(regole);
     if (!src) return false;
-    webFrame.executeJavaScript(src, false).catch(() => {});
+    webFrame.executeJavaScript(require('./sembraNativa.js').firmato(src), false).catch(() => {});
     guarda({ window: w, segnala: (motivo) => { try { ipcRenderer.send('filo:youtube-rotto', motivo); } catch (_) {} } });
     return true;
   };
