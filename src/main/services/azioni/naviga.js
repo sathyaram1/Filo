@@ -37,7 +37,7 @@ async function azioneNaviga(action, { sender, assistente, parole }) {
   // "nudo" (es. "example.com") non parsa e prosegue: openTab → normalizeUrl
   // gli antepone https://.
   // Si giudica quello che diventerà caricandolo: un percorso del computer scritto com'è è un file (#482 giro 2).
-  const caricato = /^[a-z][a-z0-9+.-]*:/i.test(url) ? url : (globalThis.SN_URL_NAV?.normalizeUrl?.(url) || url);
+  const caricato = globalThis.SN_URL_NAV.indirizzoAzione(url);
   try {
     const proto = new URL(caricato).protocol.toLowerCase();
     if (!file && !['http:', 'https:', 'filo:'].includes(proto)) {
