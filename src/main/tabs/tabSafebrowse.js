@@ -563,6 +563,7 @@ const safebrowseMethods = {
     }
     if (i.autoDownload) out.autoDownload = i.autoDownload;
     if (i.downloadName) out.downloadName = i.downloadName;
+    if (i.salti) out.salti = i.salti;
     const SB = globalThis.SN_SAFEBROWSE;
     const origine = SB && SB.origineLink(doc.origine, url);
     if (origine) out.linkOrigin = origine;
