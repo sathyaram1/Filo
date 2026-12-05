@@ -177,7 +177,7 @@ async function leggiEFai(st) {
     await riga(st, `La pagina di ${st.sito} è cambiata quasi tutta (${nuove.length} righe nuove insieme): la prendo come nuovo punto di partenza, senza fare niente.`);
     return;
   }
-  const { turniOra } = opzioni();
+  const { turniOra } = await opzioni();
   const ora = Date.now();
   st.turni = st.turni.filter((x) => ora - x < ORA_MS);
   if (st.turni.length >= turniOra) {
