@@ -1,6 +1,6 @@
-// Le immagini TIFF in pixel per il nome sensato (#1266), dove il sistema non le apre: senza compressione, LZW,
-// Deflate e PackBits si decodificano qui; le scansioni in bianco e nero (CCITT G4) diventano un PDF che pdf.js legge.
-// Solo la prima immagine del file e mai oltre il tetto dei punti. Regole: tests/unit/immagineTiff.test.mjs.
+// Le immagini TIFF in pixel per il nome sensato (#1266), dove il sistema non le apre (Linux): senza compressione,
+// LZW, Deflate e PackBits. Il resto (CCITT dei fax, JPEG, tasselli) torna col perché. Solo la prima immagine del
+// file, mai oltre il tetto dei punti. Regole: tests/unit/immagineTiff.test.mjs.
 
 'use strict';
 
