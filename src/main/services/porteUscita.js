@@ -368,6 +368,8 @@ const comeApertura = (tipo) => tipo === 'NAVIGA' || tipo === 'SALVA_PER_DOPO';
 async function giudicaUscita(action, { sender = null, contesto = null, provenienza = null, parole = '', domanda = '' } = {}) {
   const Exfil = globalThis.SN_URL_EXFIL;
   const tipo = String((action && action.type) || '').toUpperCase();
+  // #426 — scaricare un indirizzo lo contatta come aprirlo: stesse regole di NAVIGA, segreti, dati e indirizzo scritto.
+  if (tipo === 'SCARICA_FILE') return giudicaUscita({ ...action, type: 'NAVIGA' }, { sender, contesto, provenienza, parole, domanda });
   if (!Exfil || !Exfil.verboUscita(tipo)) return { blocca: false, exfil: false };
   const daPagina = daPaginaNonDiFilo(sender);
   const indirizzo = (comeApertura(tipo) || comeLettura(tipo)) ? globalThis.SN_ACTION_LEVELS.indirizzoDi(action) : '';
