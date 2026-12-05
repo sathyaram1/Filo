@@ -436,6 +436,9 @@ function crea({ sistema = null } = {}) {
       scelta = { voce: v };
     } else {
       scelta = scegliFilo(voci, richiesta, da || {}) || scegli(voci, richiesta);
+      // Lo stesso titolo davanti e in una scheda dietro (una finestra che ripristina le schede): vale quella in vista.
+      const inVista = scelta.ambigue ? scelta.ambigue.filter((v) => !v.dietro) : [];
+      if (inVista.length === 1) scelta = { voce: inVista[0] };
     }
     if (!tutto && scelta.nessuna) return { esito: { executed: false, kept: true, output: { spenta: true, richiesta, elenco: perElenco(voci) } } };
     // Su un Mac senza permesso anche l'elenco porta al permesso: è il primo passo del modello, e senza la domanda di
