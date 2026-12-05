@@ -223,9 +223,12 @@
   // Così le parole scritte nell'Aiuto sopra un sito (`daPagina`, src/shared/filoApp.js → conProvenienza, #1508).
   const ESTERNO_AIUTO = "dall'Aiuto, in un messaggio scritto sopra un sito";
   const daPaginaIl = (m) => !!m && m.role === 'user' && m.daPagina === true;
+  // Così il testo arrivato in una scheda osservata (#2876), che il filo tiene come messaggio della sua conversazione.
+  const osservataIl = (m) => !!m && m.role === 'user' && typeof m.osservata === 'string' && !!m.osservata;
+  const ESTERNO_OSSERVA = 'da una scheda che Filo osserva, scritto da altri';
   function daFuoriDi(messaggi) {
-    return (Array.isArray(messaggi) ? messaggi : []).filter((m) => daFuoriIl(m) || daPaginaIl(m))
-      .map((m) => ({ testo: String(m.text == null ? '' : m.text), fonte: daPaginaIl(m) ? ESTERNO_AIUTO : m.esterno }))
+    return (Array.isArray(messaggi) ? messaggi : []).filter((m) => daFuoriIl(m) || daPaginaIl(m) || osservataIl(m))
+      .map((m) => ({ testo: String(m.text == null ? '' : m.text), fonte: daPaginaIl(m) ? ESTERNO_AIUTO : osservataIl(m) ? ESTERNO_OSSERVA : m.esterno }))
       .filter((x) => x.testo.trim());
   }
 
