@@ -557,8 +557,13 @@ function verdettoDelLink(voce, esiti) {
     if (dati.gsb === undefined && esiti.get(dest)) dati.gsb = esiti.get(dest);
     v = engine.evaluate(dest, {}, dati);
   }
-  const inLista = voce.passi.find((u) => u !== dest && esiti.get(u) && esiti.get(u).listed);
-  if (!inLista || (v && v.level === 'pericoloso')) return v;
+  const passaggio = passaggioInLista(voce.passi, dest, esiti);
+  return !passaggio || (v && v.level === 'pericoloso') ? v : passaggio;
+}
+
+function passaggioInLista(passi, dest, esiti) {
+  const inLista = passi.find((u) => u !== dest && esiti.get(u) && esiti.get(u).listed);
+  if (!inLista) return null;
   const g = esiti.get(inLista);
   return {
     level: 'pericoloso',
@@ -569,6 +574,18 @@ function verdettoDelLink(voce, esiti) {
     },
     gsb: g,
   };
+}
+
+// #1309 — I passaggi di un reindirizzamento già fatto: uno in lista fa avvisare sulla pagina d'arrivo, come un link
+// accorciato. Torna la promessa del verdetto «pericoloso», o null se non c'è niente da chiedere.
+const PASSAGGI_MAX = 20;
+function passaggi(passi, arrivo) {
+  const lista = [...new Set((Array.isArray(passi) ? passi : []).map(String))]
+    .filter((u) => u !== arrivo && /^https?:\/\//i.test(u)).slice(-PASSAGGI_MAX);
+  if (!lista.length || !providers.gsb) return null;
+  const esiti = new Map();
+  return track(Promise.all(lista.map((u) => chiediAllaLista(u).then((r) => { esiti.set(u, r); })))
+    .then(() => passaggioInLista(lista, arrivo, esiti)));
 }
 
 // Metadati (MAI contenuto pagina) passati all'LLM: solo provenienza/identità.
