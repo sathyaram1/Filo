@@ -1493,7 +1493,16 @@ function testoOltreSoglia(o) {
   return Object.entries(o || {}).filter(([, n]) => Number(n) > 0).map(([m, n]) => `${m} ${n}`).join(', ');
 }
 
-/** Le cinque righe per chi guarda lo schermo. PURA. */
+/** La riga del contesto e delle cause dei rewarm (#2869). PURA. */
+function righeContesto(rep) {
+  const c = rep.contesto || contestoVuoto();
+  const per = Object.entries(c.perStrumento || {}).sort((a, b) => b[1].tok - a[1].tok).map(([k, g]) => `${k} ${g.tok}`).join(', ');
+  const cause = Object.entries((rep.rewarm && rep.rewarm.perCausa) || {}).sort((a, b) => b[1].usd - a[1].usd)
+    .map(([k, g]) => `${k} ${g.turni} ($${(Number(g.usd) || 0).toFixed(2)}, ${g.s}s)`).join(', ');
+  return `contesto: risultati degli strumenti ${c.tok} token${c.misurata ? '' : ' (stima fissa)'}${per ? ` (${per})` : ''} · rewarm per causa: ${cause || 'nessuno'}`;
+}
+
+/** Le sei righe per chi guarda lo schermo. PURA. */
 export function riassunto(rep) {
   const durata = `${Math.floor(rep.durationS / 60)}m${String(rep.durationS % 60).padStart(2, '0')}s`;
   const oltre = testoOltreSoglia(rep.oltreSoglia);
