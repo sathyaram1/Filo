@@ -223,6 +223,39 @@ test('#1318 giro 5 indirizzoChiesto: un percorso relativo o un nome di file non 
   assert.equal(indirizzoChiesto('/run/media/mario/CHIAVETTA/conto.pdf'), 'file:///run/media/mario/CHIAVETTA/conto.pdf');
 });
 
+// #1871 giro 2 — il segno della frase si toglie anche dopo nome e porta (prima si decideva «schema» col punto attaccato),
+// e un percorso relativo con la barra normale è un file come con quella di Windows.
+test('#1871 il segno finale dopo nome e porta o un nome di file non fa uno schema; il relativo con «/» è un file', () => {
+  const { indirizzoChiesto, percorsoChiesto } = globalThis.SN_URL_NAV;
+  for (const [s, u] of [['localhost:3000.', 'http://localhost:3000'], ['nas.lan:5000.', 'http://nas.lan:5000'],
+    ['localhost:3000,', 'http://localhost:3000'], ['mailto:a@b.it?subject=Ciao!', 'mailto:a@b.it?subject=Ciao!']]) {
+    assert.equal(indirizzoChiesto(s), u, s);
+  }
+  for (const [s, p] of [['conto.pdf:', 'conto.pdf'], ['Documenti/conto.pdf', 'Documenti/conto.pdf'], ['src/app.js', 'src/app.js'],
+    ['I miei documenti/Bilancio 2026.xlsx.', 'I miei documenti/Bilancio 2026.xlsx'], ['progetto/sito/index.html', 'progetto/sito/index.html']]) {
+    assert.equal(indirizzoChiesto(s), '', s);
+    assert.equal(percorsoChiesto(s), p, s);
+  }
+  for (const s of ['esempio.com/report.pdf', 'it.wikipedia.org/wiki/Roma', 'localhost/app.js']) {
+    assert.match(indirizzoChiesto(s), /^https?:\/\//, s);
+    assert.equal(percorsoChiesto(s), '', s);
+  }
+  for (const s of ['.', '..', '?!']) assert.equal(indirizzoChiesto(s), '', `${s}: non apre la home`);
+});
+
+// Nome e porta senza http è una pagina con una regola sola: la barra, la lettura delle pagine e il doppio tocco.
+test('#1871 «localhost:3000» è la stessa pagina per l\'apertura, la lettura delle pagine e il doppio tocco', () => {
+  const { indirizzoDaCaricare } = globalThis.SN_URL_NAV;
+  const { normalizzaUrl } = require(join(__dirname, '..', '..', 'src', 'main', 'services', 'pageRead.js'));
+  require(join(__dirname, '..', '..', 'src', 'shared', 'doppioTocco.js'));
+  const D = globalThis.SN_DOPPIO_TOCCO;
+  for (const s of ['localhost:3000', 'nas.lan:5000/foto', '192.168.1.10:8080']) {
+    const aperta = indirizzoDaCaricare(s);
+    assert.equal(normalizzaUrl(s).url, aperta, s);
+    assert.equal(D.indirizzo(s), aperta, s);
+  }
+});
+
 // #1318.3 — un nome è un sito solo se finisce con un dominio di primo livello vero; il punto della frase non conta.
 test('#1318.3 un nome da solo è un sito solo col dominio di primo livello vero, e il punto finale si toglie', () => {
   const { indirizzoChiesto, percorsoChiesto } = globalThis.SN_URL_NAV;
