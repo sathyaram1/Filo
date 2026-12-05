@@ -8,6 +8,7 @@
   // Nel main e nei test i dati li porta require; nelle pagine li carica prima un <script>.
   const ICANN = global.SN_PSL_ICANN || require('./pslIcann.js');
   const PRIVATA = global.SN_PSL_PRIVATA || require('../vendor/public-suffix-list/privata.js');
+  const CONDIVISE = global.SN_PIATTAFORME_CONDIVISE || require('./piattaformeCondivise.js');
 
   // Regole a più etichette. Una a un'etichetta non serve: la regola implicita "*" fa di ogni TLD un suffisso.
   // Senza la lista intera, due negozi sotto .com.pg o due siti sotto chiyoda.tokyo.jp sarebbero un sito solo (#796).
