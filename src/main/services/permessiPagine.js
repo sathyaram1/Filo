@@ -140,10 +140,81 @@ function oggettoDi(tipo, details) {
   return { nome: path.basename(percorso) || percorso, percorso, cartella: Boolean(details && details.isDirectory) };
 }
 
-// Il file o la cartella su cui il sito ha appena chiesto di scrivere: è quello che la domanda nomina (chiediScrittura).
+// Il sì a modificare vale per la cartella o il file che la domanda nomina e per ciò che contiene, come in Chrome (#1069.2,
+// decisione owner D-32): la parte è `file:<percorso codificato>`. Le scelte vecchie per tutto il sito non valgono più.
+const FILE = 'file:';
+function parteFile(percorso) {
+  return FILE + encodeURIComponent(path.resolve(String(percorso)));
+}
+function percorsoDi(parte) {
+  try { return decodeURIComponent(String(parte).slice(FILE.length)); } catch (_) { return ''; }
+}
+function contiene(padre, figlio) {
+  if (!padre || !figlio) return false;
+  const rel = path.relative(padre, figlio);
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
+}
+
+// I file su cui il sito ha appena chiesto di scrivere: la domanda nomina quello della maniglia che chiede (chiediScrittura).
+const FILE_RECENTI = 16;
 function segnaFile(ses, origine, details) {
   if (!details || !details.filePath) return;
-  (ses._filoUltimoFile ||= new Map()).set(origine, { percorso: String(details.filePath), cartella: Boolean(details.isDirectory), alle: Date.now() });
+  const tutti = (ses._filoUltimoFile ||= new Map());
+  const ora = Date.now();
+  const percorso = String(details.filePath);
+  const lista = (tutti.get(origine) || []).filter((f) => ora - f.alle <= GESTO_MS && f.percorso !== percorso).slice(-(FILE_RECENTI - 1));
+  lista.push({ percorso, cartella: Boolean(details.isDirectory), alle: ora });
+  tutti.set(origine, lista);
+}
+
+// «Solo questa volta» (#586.1, decisione owner D102): il sì vale per la pagina aperta in questa scheda, non per le altre
+// schede dello stesso sito né dopo un riavvio; una navigazione della pagina intera o la chiusura della scheda lo tolgono.
+function unaVoltaHa(wc, origine, parte) {
+  const s = wc && wc._filoUnaVolta && wc._filoUnaVolta.get(origine);
+  if (!s) return false;
+  if (s.has(parte)) return true;
+  if (!String(parte).startsWith(FILE)) return false;
+  const chiesto = percorsoDi(parte);
+  for (const p of s) if (p.startsWith(FILE) && contiene(percorsoDi(p), chiesto)) return true;
+  return false;
+}
+
+function segnaUnaVolta(wc, origine, parti) {
+  if (!wc || !origine) return;
+  try { if (wc.isDestroyed()) return; } catch (_) { return; }
+  if (!wc._filoUnaVoltaSeguita) {
+    wc._filoUnaVoltaSeguita = true;
+    try {
+      wc.on('did-start-navigation', (e, _url, isInPlace, isMainFrame) => {
+        const principale = e && typeof e.isMainFrame === 'boolean' ? e.isMainFrame : isMainFrame;
+        const stessa = e && typeof e.isSameDocument === 'boolean' ? e.isSameDocument : isInPlace;
+        if (principale && !stessa) wc._filoUnaVolta = null;
+      });
+    } catch (_) {}
+  }
+  if (!wc._filoUnaVolta) wc._filoUnaVolta = new Map();
+  const s = wc._filoUnaVolta.get(origine) || new Set();
+  for (const p of parti) s.add(p);
+  wc._filoUnaVolta.set(origine, s);
+}
+
+// La risposta che vale per una parte: il «solo questa volta» della pagina, poi quella ricordata; per file e cartelle
+// quella dell'oggetto più vicino che contiene ciò che si chiede.
+function decisione(ses, wc, origine, parte) {
+  if (unaVoltaHa(wc, origine, parte)) return true;
+  if (parte === SCARICAMENTI) return sceltaScaricamenti(ses, origine);
+  const scelte = sceltePer(ses);
+  if (!String(parte).startsWith(FILE)) return scelte.get(`${origine}|${parte}`);
+  const chiesto = percorsoDi(parte);
+  const pre = `${origine}|${FILE}`;
+  let trovata;
+  let lunga = -1;
+  for (const [k, si] of scelte) {
+    if (!k.startsWith(pre)) continue;
+    const p = percorsoDi(k.slice(origine.length + 1));
+    if (p.length > lunga && contiene(p, chiesto)) { trovata = si; lunga = p.length; }
+  }
+  return trovata;
 }
 
 // Un file scelto per salvarci è scrivibile come in Chrome, anche dopo un no alla modifica dei file del sito.
