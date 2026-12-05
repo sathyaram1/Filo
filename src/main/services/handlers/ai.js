@@ -1158,7 +1158,7 @@ module.exports = function register(on, ctx) {
       // La ricerca porta la conversazione dell'Aiuto che l'ha chiesta, e se ne va con lei (#1561).
       const chat = ctx.chatAiutoDi(sender);
       const cerca = () => WebSearch.search({ query: msg.query, tavilyKey, maxResults: 5, da: 'aiuto' });
-      const r = await (chat ? require('../registroCambi').con({ chat }, cerca) : cerca());
+      const r = await require('../registroCambi').con({ conversazione: true, ...(chat ? { chat } : {}) }, cerca);
       if (r && r.pavimento) return { ok: false, blocked: 'segreto', frase: r.reason, results: [] };
       segnaLetturaAiuto(sender, { type: 'CERCA_WEB', query: msg.query, _output: r });
       const results = Array.isArray(r?.results) ? r.results : [];
