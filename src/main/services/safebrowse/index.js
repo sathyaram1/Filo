@@ -715,6 +715,7 @@ const API = {
   preverdetto,
   passaggi,
   statoGiudizio,
+  controllaFermo,
   suGiudizioFermo: (fn) => { suFermo = typeof fn === 'function' ? fn : null; },
   tipoLink: rimandi.tipo,
   evaluate: engine.evaluate,
