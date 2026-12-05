@@ -161,7 +161,7 @@ test('tre messaggi in un secondo fanno un turno solo, e una pagina con l\'orolog
 test('un\'azione che chiede il sì resta ferma sulla conferma, e il turno dell\'osservatore non accende l\'osservazione altrove', async ({ app, shell, testServer }) => {
   test.setTimeout(120_000);
   const casa = await home(app);
-  const cartella = join(cartellaTemporanea(), `filo-osserva-${Date.now()}`);
+  const cartella = join(cartellaTemporanea('filo-osserva-'), 'creata-dal-comando');
   await modelloFintoDelMain(app, [
     {
       text: '',
