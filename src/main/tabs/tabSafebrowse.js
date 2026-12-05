@@ -605,10 +605,11 @@ const safebrowseMethods = {
     else if (!da) origine = tab._sbOrigine || (tab._sbOrigini && tab._sbOrigini.get(details.url)) || null;
     // #1309 — Una pagina che appena arrivata porta da sé altrove (uno script, un meta refresh) è un passaggio come un
     // rimando del server: la nuova navigazione si porta dietro i suoi passaggi, e il verdetto di quella pagina lasciata
-    // presto vale per l'arrivo. Un clic sulla pagina lasciata no: lì l'utente ha scelto.
+    // presto vale per l'arrivo, su un altro sito. Un clic sulla pagina lasciata no: lì l'utente ha scelto; e dentro lo
+    // stesso sito ogni pagina ha il suo verdetto (#1309.3).
     const lasciata = tab._sbDoc;
     const daSola = !!(lasciata && lasciata.url && /^https?:/i.test(da) && !(tab._sbGestoDoc > 0)
-      && Date.now() - lasciata.at < SALTO_DI_FILA_MS && stessoSito(da, lasciata.url));
+      && Date.now() - lasciata.at < SALTO_DI_FILA_MS && stessoSito(da, lasciata.url) && !stessoSito(details.url, lasciata.url));
     const prima = daSola ? ((tab._sbNav && Array.isArray(tab._sbNav.passi) && tab._sbNav.passi.length ? tab._sbNav.passi : [lasciata.url])).slice(-40) : [];
     tab._sbOrigine = null;
     tab._sbGestoDoc = 0;
