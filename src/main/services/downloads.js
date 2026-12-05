@@ -921,7 +921,12 @@ function scaricaPerLaChat(wc, url, { premi = null } = {}) {
       },
     };
     chiestiDallaChat.set(k, voce);
-    try { wc.downloadURL(k); } catch (_) { voce.risolvi({ avviato: false, causa: 'non_partito' }); }
+    if (!premi) {
+      try { wc.downloadURL(k); } catch (_) { voce.risolvi({ avviato: false, causa: 'non_partito' }); }
+      return;
+    }
+    Promise.resolve().then(premi).then((r) => { if (!r || !r.premuto) voce.risolvi({ avviato: false, causa: 'pulsante', ...(r || {}) }); })
+      .catch(() => voce.risolvi({ avviato: false, causa: 'pulsante' }));
   });
 }
 
