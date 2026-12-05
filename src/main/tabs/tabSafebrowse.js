@@ -18,6 +18,9 @@ const ORIGINI_MAX = 100;
 // Il puntatore che resta fermo su un link accorciato (#966), e quanto prima deve averlo portato lì un input vero.
 const SOSTA_MS = 500;
 const GESTO_MS = 1000;
+// #1310 — Due salti automatici sono «di fila» se il secondo parte entro questo tempo dall'arrivo del primo: una pagina
+// che si ricarica da sé ogni mezzo minuto non fa una raffica.
+const SALTO_DI_FILA_MS = 10 * 1000;
 // Solo il dito: scorrere e pizzicare arrivano anche dal touchpad.
 const TOCCO = /^(touch|gesture(TapDown|ShowPress|Tap|TapCancel|ShortPress|LongPress|LongTap|TwoFingerTap|TapUnconfirmed|DoubleTap)$)/;
 // Anche la pagina che l'utente fa scorrere (rotella, touchpad, tasti) porta un link sotto il puntatore fermo.
