@@ -970,6 +970,13 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   // cliccato; chi ha servito il file davvero va comunque nominato (#588.3).
   let primo = url;
   try { const c = item.getURLChain(); if (Array.isArray(c) && c[0]) primo = c[0]; } catch (_) {}
+  const chiesto = chiestiDallaChat.get(chiaveChiesta(primo));
+  // Una pagina web non è il file che la chat cercava: niente sul disco, e lei lo sa (#426).
+  if (chiesto && /^text\/html\b/i.test(item.getMimeType() || '')) {
+    try { item.cancel(); } catch (_) {}
+    chiesto.risolvi({ avviato: false, pagina: true });
+    return;
+  }
   // «Riprova» riempie la stessa voce: avvisi, righe e carte che la nominano seguono il nuovo tentativo.
   const ripresa = prendiRiprova(scope, primo);
   const id = ripresa ? ripresa.id : uuid();
