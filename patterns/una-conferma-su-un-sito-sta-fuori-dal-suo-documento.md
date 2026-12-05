@@ -148,8 +148,11 @@ selezione).
   script lo scrive con `execCommand('insertText')`, così la pagina riceve un `input` vero, poi `change`.
 - **Un valore messo dalla pagina non conta**: si propone a campo vuoto o con l'inizio scritto dall'utente. Se no la
   pagina proverebbe un prefisso alla volta, e dai tasti che non le arrivano saprebbe quando c'è una proposta.
-- **Un clic vale dopo mezzo secondo di proposta ferma sotto il campo**: la pagina può farla comparire sotto il
-  cursore, come la conferma.
+- **Ogni scelta vale dopo mezzo secondo di proposta ferma sotto il campo**, clic, tastiera e menu: la pagina può
+  farla comparire sotto il cursore, come la conferma, o un attimo prima dei tasti che chiede all'utente (#1536).
+  Dentro la pausa Freccia giù resta della pagina (un tasto ingoiato è perso), un tasto tenuto premuto non evidenzia,
+  e Invio sceglie solo un'evidenziazione arrivata a pausa finita; spostandosi la proposta riarma la pausa e perde
+  l'evidenziazione. Il menu dentro la pausa offre solo di spegnerla.
 - **Sotto l'avviso del sito sospetto non compare**: la scheda coperta non è quella che l'utente vede.
 - **Né sotto un campo che l'utente non vede**: quasi trasparente (anche per un antenato o un riquadro), più piccolo
   di 20×10, fuori schermo, senza niente di suo da disegnare (fondo, bordo, contorno, ombra, testo, segnaposto,
