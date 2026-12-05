@@ -161,6 +161,13 @@ for (const c of A_CAPO) {
     await page.keyboard.type('ok');
     await expect.poll(righe).toBe('Saluti,\nMarco\nok');
 
+    // Il punto in fondo alla riga prima non attacca le due parole in un indirizzo («Grazie.marco»).
+    await svuota();
+    await batti(page, 'Grazie.');
+    await page.keyboard.press('Enter');
+    await batti(page, 'marco ');
+    await expect.poll(righe).toBe('Grazie.\nMarco ');
+
     await svuota();
     await batti(page, 'Non so perchè');
     await page.keyboard.press('Shift+Enter');
