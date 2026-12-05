@@ -22,13 +22,15 @@ for (const conFile of [true, false]) test(`r5 ${conFile ? 'accettato' : 'CONTROL
   });
   const page = await openTab('https://forum1821.com/');
   await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
-  await fuocoAllaPagina(app);
-  await clicVero(app, '#file');
-  const avviso = await vistaAvviso(app);
-  const continua = avviso.getByRole('button', { name: 'Continua' });
-  await expect(continua).toBeEnabled({ timeout: 8000 });
-  await continua.click();
-  await expect.poll(async () => (await copertura(app)).coperta).toBe(false);
+  if (conFile) {
+    await fuocoAllaPagina(app);
+    await clicVero(app, '#file');
+    const avviso = await vistaAvviso(app);
+    const continua = avviso.getByRole('button', { name: 'Continua' });
+    await expect(continua).toBeEnabled({ timeout: 8000 });
+    await continua.click();
+    await expect.poll(async () => (await copertura(app)).coperta).toBe(false);
+  }
 
   await nellaScheda(app, 'location.href = "https://file1821.com/accesso"; true');
   await expect.poll(async () => (await scheda(app)).url).toBe('https://file1821.com/accesso');
