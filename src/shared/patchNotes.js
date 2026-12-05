@@ -20,8 +20,6 @@
         { testo: 'Con la tua chiave OpenRouter e «usa anche i fornitori esclusi» acceso, i fornitori che servono male restano esclusi, e con «Solo modelli a pesi aperti» i modelli aperti arrivano sempre da fornitori indipendenti.', segnalazione: 962 },
         { testo: 'In incognito anche le finestrelle di accesso dei siti restano private: scaricamenti, spiegazioni e collegamenti non passano più alla finestra normale. La scheda dell\'accesso con Google diventa una scheda come le altre appena vai su un altro sito, e l\'icona del profilo te la riporta davanti mentre aspetta.', segnalazione: [589, 1523, 1281] },
         { testo: 'Anche i temi di Windows, i collegamenti del Mac e i database di Access ti chiedono conferma prima di scendere. Fidarti di archive.org o di Hugging Face non fa più scendere senza domanda un programma caricato lì da qualcun altro.', segnalazione: [1311, 1427] },
-      ],
-      fixes: [
         { testo: 'Una scheda chiusa si ritrova sempre cercando una parola del suo testo, anche se l\'hai chiusa appena aperta. La ricerca per significato fra le schede chiuse si rimette in pari da sola dopo un errore, e puoi chiedere a Filo di cancellare le schede chiuse ieri o in un giorno preciso. La home resta svelta anche con migliaia di pagine.', segnalazione: [1216, 1095, 825] },
       ],
     },
