@@ -910,6 +910,13 @@
     }
   }
 
+  // #1310 — il giudizio AI fermo per il limite di spesa del mese, sotto la sua casella; la frase la scrive il main.
+  function mostraGiudizioFermo(stato) {
+    const fermo = !!(stato && stato.fermo && stato.frase);
+    $('sec-safebrowse-llm-fermo-testo').textContent = fermo ? stato.frase : '';
+    $('sec-safebrowse-llm-fermo').hidden = !fermo;
+  }
+
   async function load() {
     fillStaticText();
     renderSitePerms();
