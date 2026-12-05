@@ -29,9 +29,16 @@ const PULISCI = `var pulisci = (function () {
       var prima = D(Err, 'prepareStackTrace'), letti = false;
       if (prima && !prima.configurable) return null;
       try { def(Err, 'prepareStackTrace', { __proto__: null, value: function (_, s) { letti = true; return s; }, writable: true, configurable: true }); } catch (x) { return null; }
-      try { var r = leggi(); return letti ? r : null; } finally {
-        try { if (prima) def(Err, 'prepareStackTrace', prima); else delete Err.prepareStackTrace; } catch (x) {}
-      }
+      try { var r = leggi(); return letti ? r : null; } finally { rimetti(Err, 'prepareStackTrace', prima); }
+    }
+    // Il descrittore di prima, senza leggere niente da Object.prototype (una pagina ci mette dei getter, #798).
+    function rimetti(O, k, d) {
+      try {
+        if (!d) { delete O[k]; return; }
+        var c = { __proto__: null, configurable: d.configurable, enumerable: d.enumerable };
+        if (R(proprio, d, ['value'])) { c.value = d.value; c.writable = d.writable; } else { c.get = d.get; c.set = d.set; }
+        def(O, k, c);
+      } catch (x) {}
     }
     // I metodi dei passi presi adesso, prima della pagina; niente metodi degli array che la pagina può riscrivere (#798).
     var nomeDi = null, comeTesto = null;
