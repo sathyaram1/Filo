@@ -102,7 +102,7 @@ const ALTRI_INDIRIZZI = {
     'google-pay.github.io', 'googlecolab.github.io', 'google-developer-training.github.io', 'googleforgames.github.io',
     'google-github-actions.github.io', 'google-coral.github.io', 'googlevr.github.io', 'google-ar.github.io',
     'googleanalytics.github.io', 'googlecast.github.io', 'google-wallet.github.io',
-    'gmailblog.blogspot.com', 'googleitalia.blogspot.com', 'googleblog.blogspot.com',
+    'gmailblog.blogspot.com', 'googleitalia.blogspot.com',
   ],
   microsoft: [
     'microsoft.github.io', 'microsoftedge.github.io', 'microsoftdocs.github.io', 'microsoftgraph.github.io',
