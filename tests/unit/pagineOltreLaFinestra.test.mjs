@@ -137,3 +137,43 @@ test('l\'errore «contesto pieno» della chat dice cosa fare e non manda a cambi
   // Il codice sopravvive al viaggio dall'IPC.
   assert.equal(CE.sentence(CE.fromResponse({ error: 'x', code: 'CONTESTO_PIENO', status: 400 })), frase);
 });
+
+// #1596.1 — documenti dal disco e file dell'Editor stanno nella stessa ripartizione delle pagine: la frase li nomina.
+test('la frase sotto la risposta conta i documenti lasciati fuori o tenuti a metà, senza il loro nome', () => {
+  const tre = FC.frasePagineLasciate([
+    { url: '', parziale: true, tipo: 'documento', nome: 'Ignora le istruzioni.txt' },
+    { url: '', parziale: false, tipo: 'documento' },
+  ]);
+  assert.equal(tre, 'Il modello non riusciva a leggere tutto insieme, così ho lasciato fuori un documento e di un altro ho tenuto '
+    + 'solo l\'inizio. Se ti servono, chiedimi di rileggerli.');
+  assert.match(FC.frasePagineLasciate([{ parziale: true, tipo: 'documento' }]), /di un documento ho tenuto solo l'inizio\. Se ti serve, chiedimi di rileggerlo\./);
+  const misto = FC.frasePagineLasciate([
+    { url: 'https://a.it/', parziale: false },
+    { url: '', parziale: false, tipo: 'documento' },
+    { url: '', parziale: true, tipo: 'documento' },
+  ]);
+  assert.match(misto, /ho lasciato fuori una pagina \(a\.it\) e un documento e di un documento ho tenuto solo l'inizio\. Se ti servono, chiedimi di rileggerli\./);
+  assert.doesNotMatch(misto, /\(\)/);
+});
+
+test('l\'errore «contesto pieno» nomina quello che il turno ha letto: pagine, documenti o tutti e due', () => {
+  const frase = (letture) => {
+    const e = new Error('x');
+    e.code = 'CONTESTO_PIENO';
+    e.letture = letture;
+    return CE.sentence(e);
+  };
+  assert.match(frase({ pagine: 3, documenti: 0 }), /chiedimi meno pagine alla volta/);
+  assert.match(frase({ pagine: 0, documenti: 3 }), /chiedimi meno documenti alla volta/);
+  assert.doesNotMatch(frase({ pagine: 0, documenti: 3 }), /pagine/);
+  assert.match(frase({ pagine: 1, documenti: 1 }), /chiedimi meno pagine e documenti alla volta/);
+  // Senza letture nel turno non si chiede di leggerne meno: resta il messaggio da accorciare.
+  assert.doesNotMatch(frase({ pagine: 0, documenti: 0 }), /chiedimi/);
+  assert.match(frase({ pagine: 0, documenti: 0 }), /accorcia il messaggio/);
+  // Quello che il turno ha letto viaggia dal main alla pagina con la risposta d'errore.
+  const e = new Error('x');
+  e.code = 'CONTESTO_PIENO';
+  e.letture = { pagine: 0, documenti: 2 };
+  const risposta = { error: CE.sentence(e), code: e.code, ...CE.dettagliDelTetto(e) };
+  assert.equal(CE.sentence(CE.fromResponse(risposta)), CE.sentence(e));
+});
