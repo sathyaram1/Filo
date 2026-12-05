@@ -272,10 +272,11 @@ async function azioneScaricaFile(action, { sender }) {
 
 // Il clic arriva come un gesto dell'utente, in un mondo separato da quello della pagina: la pagina non vede né cambia
 // chi lo cerca. → { premuto, testo } | { premuto: false, simili: [le scritte dei pulsanti che somigliano a un'esportazione] }
+// Senza `cercato` non preme niente: elenca soltanto.
 const MONDO_PULSANTI = 1829;
 async function premiPulsante(wc, cercato) {
   const codice = `(() => {
-    const voluto = ${JSON.stringify(cercato)}.toLowerCase();
+    const voluto = ${JSON.stringify(cercato == null ? '' : cercato)}.toLowerCase();
     const norma = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
     const scritta = (el) => norma(el.innerText || el.value || el.getAttribute('aria-label') || el.title || '');
     const visibile = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
