@@ -1503,7 +1503,7 @@ function testoOltreSoglia(o) {
 }
 
 /** La riga del contesto e delle cause dei rewarm (#2869). PURA. */
-function righeContesto(rep) {
+function rigaContesto(rep) {
   const c = rep.contesto || contestoVuoto();
   const per = Object.entries(c.perStrumento || {}).sort((a, b) => b[1].tok - a[1].tok).map(([k, g]) => `${k} ${g.tok}`).join(', ');
   const cause = Object.entries((rep.rewarm && rep.rewarm.perCausa) || {}).sort((a, b) => b[1].usd - a[1].usd)
