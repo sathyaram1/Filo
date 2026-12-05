@@ -69,7 +69,7 @@ function segui(wc, { paginaWeb, gestoDa, suApertura }) {
       d.navigazioni.push({ frameId: String(p.frameId || ''), url: String(p.url || ''), t: Date.now() });
       d.navigazioni = d.navigazioni.slice(-20);
     } else if (metodo === 'Page.frameAttached') {
-      d.riquadri.push(Date.now());
+      d.riquadri.push({ t: Date.now(), firma: firma(p.stack) });
       d.riquadri = d.riquadri.slice(-20);
     } else if (metodo === 'Page.frameNavigated' && p.frame && !p.frame.parentId) {
       d.radice = String(p.frame.id || d.radice);
