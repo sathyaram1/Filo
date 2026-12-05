@@ -953,8 +953,18 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
       }
     } else if (e.type === 'user') {
       const blocchi = Array.isArray(msg.content) ? msg.content : [];
+      if (!blocchi.length || blocchi.some((b) => !b || b.type !== 'tool_result')) {
+        tratto.pulito = false;
+        if (testaNotifica(e)) tratto.notifica = sommarioNotifica(e);
+        else tratto.messaggio = true;
+      }
       for (const b of blocchi) {
         if (!b || b.type !== 'tool_result') continue;
+        const chiamataDi = chiamate.get(b.tool_use_id) || { nome: '_', etichetta: '' };
+        const { car, img } = misuraRisultato(b.content);
+        risultati.push({ nome: chiamataDi.nome, cosa: chiamataDi.etichetta, car, img });
+        tratto.car += car;
+        if (img) tratto.pulito = false;
         // Un timeout è un risultato IN ERRORE che comincia con «Command timed
         // out after …»: il testo di un file letto che contiene quelle parole
         // (uno spec, questo script) non lo è. Fino al giro 3 contava anche
