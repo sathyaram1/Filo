@@ -313,9 +313,8 @@ function segnaliDeiFile(doubleExt, autoDl) {
   if (autoDl) out.push(`auto_download:${chiave(autoDl.name)}`);
   return out;
 }
-const eSegnaleDiFile = (s) => SEGNALI_DI_FILE.some((k) => String(s).startsWith(k + ':'));
 function segnaliDi(verdict) {
-  const file = (verdict && Array.isArray(verdict.file)) ? verdict.file.filter(eSegnaleDiFile) : [];
+  const file = (verdict && Array.isArray(verdict.file)) ? verdict.file.filter((f) => typeof f === 'string') : [];
   const s = [...new Set(((verdict && verdict.reasons) || [])
     .filter((r) => typeof r === 'string' && !NON_SEGNALI.has(r) && !r.startsWith('cert_'))
     .flatMap((r) => {
