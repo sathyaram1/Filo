@@ -81,6 +81,7 @@ test('il tasto destro sulla domanda apre il suo riquadro: Consenti solo questa v
   const barra = shell.locator('#permesso-bar');
   const page = await openTab(testServer.html(MICROFONO));
   await expect(barra).toBeVisible({ timeout: 10_000 });
+  await expect(barra.getByRole('button', { name: 'Solo questa volta', exact: true })).toBeEnabled();
   await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
   const menu = await popupCon(app, 'Il microfono serve per');
   const voci = await menu.evaluate(() => [...document.querySelectorAll('button.item')].map((b) => b.getAttribute('aria-label') || b.textContent.trim()));
