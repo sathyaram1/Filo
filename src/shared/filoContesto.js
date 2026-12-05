@@ -890,20 +890,32 @@
     if (!siti.length) return '';
     return ` (${siti.length === 1 ? siti[0] : `${siti.slice(0, -1).join(', ')} e ${siti[siti.length - 1]}`})`;
   }
+  const eDocumento = (p) => p.tipo === 'documento';
+  // `altri`: la lista segue un'altra dello stesso tipo, e si dice «un'altra», «altri 2».
+  function nomeLetture(lista, altri) {
+    const nome = (n, [uno, molti, unAltro, altriN]) => (altri ? (n === 1 ? unAltro : `${altriN} ${n}`) : (n === 1 ? uno : `${n} ${molti}`));
+    const pagine = lista.filter((p) => !eDocumento(p));
+    const documenti = lista.filter(eDocumento);
+    const parti = [];
+    if (pagine.length) parti.push(`${nome(pagine.length, ['una pagina', 'pagine', 'un\'altra', 'altre'])}${elencoSiti(pagine)}`);
+    if (documenti.length) parti.push(nome(documenti.length, ['un documento', 'documenti', 'un altro', 'altri']));
+    return parti.join(' e ');
+  }
   function frasePagineLasciate(pagine) {
     const lista = (Array.isArray(pagine) ? pagine : []).filter((p) => p && typeof p === 'object');
     if (!lista.length) return '';
     const fuori = lista.filter((p) => !p.parziale);
     const meta = lista.filter((p) => p.parziale);
+    const unTipo = (l) => l.every(eDocumento) || !l.some(eDocumento);
+    const altri = fuori.length > 0 && unTipo([...fuori, ...meta]);
     const parti = [];
-    if (fuori.length) parti.push(`ho lasciato fuori ${fuori.length === 1 ? 'una pagina' : `${fuori.length} pagine`}${elencoSiti(fuori)}`);
-    if (meta.length) {
-      const quali = meta.length === 1 ? (fuori.length ? 'un\'altra' : 'una pagina') : (fuori.length ? `altre ${meta.length}` : `${meta.length} pagine`);
-      parti.push(`di ${quali}${elencoSiti(meta)} ho tenuto solo l'inizio`);
-    }
+    if (fuori.length) parti.push(`ho lasciato fuori ${nomeLetture(fuori, false)}`);
+    if (meta.length) parti.push(`di ${nomeLetture(meta, altri)} ho tenuto solo l'inizio`);
     const piu = lista.length > 1;
+    const conDocumenti = lista.some(eDocumento);
+    const pronome = piu ? (conDocumenti ? 'rileggerli' : 'rileggerle') : (conDocumenti ? 'rileggerlo' : 'rileggerla');
     return `Il modello non riusciva a leggere tutto insieme, così ${parti.join(' e ')}. `
-      + `Se ${piu ? 'ti servono, chiedimi di rileggerle' : 'ti serve, chiedimi di rileggerla'}.`;
+      + `Se ${piu ? 'ti servono' : 'ti serve'}, chiedimi di ${pronome}.`;
   }
 
   // Quello che il modello ha già davanti dall'archivio: i pezzi ripescati nei turni prima e le conversazioni rilette
