@@ -730,6 +730,19 @@
     const toccati = [];
     for (const v of Array.isArray(voci) ? voci : []) {
       if (!v || !v.type) continue;
+      // Una riga nata dopo il turno (la lezione imparata, #592.5) si aggiunge alla risposta di quel turno, `turno` la
+      // sua ora; senza più quella risposta, all'ultima di Filo.
+      if (v.turno) {
+        const { turno, ...nuova } = v;
+        const risposta = (m) => !!m && m.role === 'filo' && !m.confermaDopo;
+        let i = messaggi.findLastIndex((m) => risposta(m) && m.ts === turno);
+        if (i < 0) i = messaggi.findLastIndex(risposta);
+        if (i < 0) { resto.push(nuova); continue; }
+        const m = messaggi[i];
+        messaggi[i] = { ...m, esiti: [...(Array.isArray(m.esiti) ? m.esiti : []), nuova] };
+        if (!toccati.includes(i)) toccati.push(i);
+        continue;
+      }
       // Un bottone che ha cambiato stato (un «Annulla» premuto) rimpiazza la sua voce, dovunque sia; senza, non c'è
       // niente da dire di nuovo (#1685.5).
       if (v.alPostoDi) {
