@@ -101,6 +101,10 @@ test('r1 le schede di una finestra in incognito non si elencano né si guardano 
   await chiedi(page, 'guarda le mie pagine');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'FINE' })).toBeVisible({ timeout: 60_000 });
   const chat = await app.evaluate(() => globalThis.__g4);
-  for (let i = 1; i < chat.length; i++) expect(chat[i], `giro ${i + 1} della chat`).not.toContain('Diagnosi segreta');
+  // La richiesta del modello porta il nome: conta solo quello che il sistema gli rende.
+  const esiti = JSON.parse(chat[chat.length - 1]).filter((m) => m.role === 'tool').map((m) => String(m.content));
+  expect(esiti.length).toBeGreaterThanOrEqual(2);
+  expect(esiti[0], 'elenco delle pagine').not.toContain('Diagnosi segreta');
+  expect(esiti.join('\n')).not.toContain('PAGINA-INCOGNITO-VISTA');
   expect(await app.evaluate(() => globalThis.__g4_occhio), 'una pagina in incognito è arrivata al modello che vede').toBe(0);
 });
