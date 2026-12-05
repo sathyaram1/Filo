@@ -22,7 +22,8 @@
   } catch (e) { console.error('[linkSospetto] controllo dei marchi non caricato', e); }
 
   // Codici: 'url_invalido' | 'side_effect' | 'token_in_url' | 'alfabeto_ingannevole'
-  // | 'typosquatting:<dominio>' | 'omografo:<dominio>' | 'nome_altrui:<dominio>|<dove porta>'.
+  // | 'typosquatting:<dominio>' | 'omografo:<dominio>' | 'nome_altrui:<dominio>|<dove porta>'
+  // | 'rinvio:<host>' (lo aggiunge il main quando un rinvio porta a un indirizzo sospetto, #1307.1).
   function analizza(rawUrl) {
     return esame(rawUrl).codici;
   }
