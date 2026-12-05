@@ -227,3 +227,33 @@ test('sentinella: ogni azione con per_sempre dice al modello di usarlo solo se l
   assert.ok(righe.length >= 3, righe.join('\n'));
   for (const r of righe) assert.match(r, /per_sempre[^\n]*solo se l'utente/, r);
 });
+
+// #1812: cancella_archivio aveva un `periodo` con un elenco più corto di cancella_pagine, e lo strumento unito li
+// mostrava senza elenco tutti e due.
+test('sentinella: un parametro con un elenco di valori lo tiene anche nello strumento unito', () => {
+  for (const d of Tools.definitions()) {
+    const props = d.function.parameters.properties;
+    for (const riga of d.function.description.split('\n').slice(1)) {
+      const nome = riga.match(/^- (\w+)\(/)[1];
+      const tipo = Tools.toolCallsToActions([{ name: d.function.name, arguments: { azione: nome } }])[0].type;
+      for (const p of Tools.parametriDi ? Tools.parametriDi(tipo) : []) assert.ok(props[p], `${tipo}: ${p}`);
+    }
+    for (const [p, sch] of Object.entries(props)) {
+      if (sch.anyOf) assert.ok(sch.anyOf.every((x) => !x.enum), `${d.function.name}.${p}`);
+    }
+  }
+  const filo = Tools.definitions().find((d) => d.function.name === 'filo').function.parameters.properties;
+  assert.deepEqual(filo.periodo.enum, ['ultima_ora', 'oggi', 'ieri', 'tutto']);
+});
+
+test('cancella_archivio con periodo «tutto»: senza altro da cercare è tutto l\'archivio, con una query è la query', () => {
+  const az = (args) => Tools.toolCallsToActions([{ name: 'filo', arguments: { azione: 'cancella_archivio', ...args } }])[0];
+  const svuota = az({ periodo: 'tutto' });
+  assert.equal(svuota.tutto, true);
+  assert.equal(svuota.periodo, undefined);
+  const calcio = az({ periodo: 'tutto', query: 'calcio' });
+  assert.equal(calcio.tutto, undefined);
+  assert.equal(calcio.periodo, undefined);
+  assert.equal(calcio.query, 'calcio');
+  assert.equal(az({ periodo: 'ieri' }).periodo, 'ieri');
+});
