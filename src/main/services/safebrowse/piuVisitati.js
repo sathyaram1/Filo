@@ -1,5 +1,5 @@
 // I siti più visitati (src/vendor/siti-piu-visitati, #1304): un sito in elenco non imita i marchi che nomina. Si carica
-// alla prima domanda, non all'avvio; resta sul computer, nessun nome esce. Prove: tests/unit/sitiPiuVisitati.test.mjs.
+// alla prima domanda, non all'avvio, e per guardarlo non si contatta nessuno. Prove: tests/unit/sitiPiuVisitati.test.mjs.
 
 'use strict';
 
