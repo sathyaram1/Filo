@@ -134,10 +134,13 @@ function segui(wc, { paginaWeb, gestoDa, suApertura }) {
     try { zoom = wc.getZoomFactor() || 1; } catch (_) {}
     const x = Math.round(input.x / zoom);
     const y = Math.round(input.y / zoom);
-    Promise.all([
-      dbg.sendCommand('DOM.getNodeForLocation', { x, y, ignorePointerEventsNone: false }),
-      dbg.sendCommand('Page.createIsolatedWorld', { frameId: d.radice, worldName: 'filo-aperture' }),
-    ]).then(([n, w]) => dbg.sendCommand('DOM.resolveNode', { backendNodeId: n.backendNodeId, executionContextId: w.executionContextId }))
+    // Un mondo per documento: crearne uno a ogni clic li accumulerebbe finché la pagina resta aperta.
+    const mondo = () => (d.mondo && d.mondo.radice === d.radice ? Promise.resolve(d.mondo.id)
+      : dbg.sendCommand('Page.createIsolatedWorld', { frameId: d.radice, worldName: 'filo-aperture' })
+        .then((w) => { d.mondo = { radice: d.radice, id: w.executionContextId }; return w.executionContextId; }));
+    const nodo = (n, id) => dbg.sendCommand('DOM.resolveNode', { backendNodeId: n.backendNodeId, executionContextId: id });
+    Promise.all([dbg.sendCommand('DOM.getNodeForLocation', { x, y, ignorePointerEventsNone: false }), mondo()])
+      .then(([n, id]) => nodo(n, id).catch(() => { d.mondo = null; return mondo().then((nuovo) => nodo(n, nuovo)); }))
       .then((r) => dbg.sendCommand('Runtime.callFunctionOn', {
         objectId: r.object.objectId, returnByValue: true,
         functionDeclaration: 'function () { var e = this.nodeType === 1 ? this : this.parentElement; var a = e && e.closest("a[href],area[href]"); return a ? String(a.href) : ""; }',
