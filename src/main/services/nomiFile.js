@@ -234,7 +234,7 @@ async function fotogramma(percorso) {
     if (misure && misure.w > 0 && misure.h > 0) {
       const k = Math.min(1, LATO_FOTO / Math.max(misure.w, misure.h));
       win.setContentSize(Math.max(16, Math.round(misure.w * k)), Math.max(16, Math.round(misure.h * k)));
-      await entro(win.webContents.executeJavaScript('new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(1))))', true), ATTESA_MS);
+      await entro(win.webContents.executeJavaScript('new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(1))))'), ATTESA_MS);
       const img = await entro(win.webContents.capturePage(), ATTESA_MS);
       if (img && !img.isEmpty()) return { immagine: dataUrlJpeg(img, LATO_FOTO) };
     }
