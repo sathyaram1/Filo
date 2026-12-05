@@ -208,13 +208,11 @@
     try { return String.fromCodePoint(...out); } catch (_) { return null; }
   }
 
-  // #725 — il nome del parametro da solo non basta: chiamarsi «t» o «hash» è
-  // la norma nei segnatempo e nei contatori, e l'avviso accusava di portare una
-  // chiave d'accesso un normalissimo link a un video. Serve anche un VALORE che
-  // possa essere una credenziale: abbastanza lungo, e non un numero.
+  // #725 — il nome del parametro da solo non basta: un VALORE che possa essere una credenziale, lungo e non un numero.
+  // `hash` non c'è (#725.3): è l'impronta di un file nella cache, e chi la riceve non entra da nessuna parte.
   const MIN_CREDENZIALE = 12;
   function haCredenziale(query) {
-    for (const m of query.matchAll(/[?&](token|key|sig|signature|hash|auth|access_token)=([^&#]*)/g)) {
+    for (const m of query.matchAll(/[?&](token|key|sig|signature|auth|access_token)=([^&#]*)/g)) {
       const valore = m[2];
       if (valore.length >= MIN_CREDENZIALE && !/^\d+$/.test(valore)) return true;
     }
