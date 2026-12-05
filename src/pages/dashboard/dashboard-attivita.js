@@ -1219,7 +1219,7 @@
     const ev = global.SN_GESTI && global.SN_GESTI.fine(e, origine);
     if (ev && send) Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, ...ev })).catch(() => {});
   }
-  function bottoneFile(a) {
+  function bottoneFile(a, chat = '') {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'dash-action-btn dash-file-btn';
