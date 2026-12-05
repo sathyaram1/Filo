@@ -163,8 +163,9 @@ test('«localhost:porta.», «Documenti/conto.pdf» e un testo qualunque: aperto
     .toEqual(['https://obsidian.md', 'https://wikipedia.org', '']);
 });
 
-test('una mail che il programma di posta non prende: il modello lo sa e non la dà per aperta', async ({ app }) => {
+test('una mail che il programma di posta non prende: il modello lo sa e non la dà per aperta', async ({ app, shell }) => {
   test.setTimeout(90_000);
+  await expect(shell.locator('.tab').first()).toBeVisible({ timeout: 8_000 });
   await app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
     globalThis.__apriVero = tm.apriDaCollegamento;
