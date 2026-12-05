@@ -359,7 +359,7 @@ const safebrowseMethods = {
       const codice = `location.href = ${JSON.stringify(url)}`;
       // Un riquadro che non c'è più: il sito confermato si apre nella scheda.
       let p = null;
-      try { p = frame && !frame.detached ? frame.executeJavaScript(codice, true) : null; } catch (_) { p = null; }
+      try { p = frame && !frame.detached ? frame.executeJavaScript(codice) : null; } catch (_) { p = null; }
       if (!p) this.navigate(tab.id, url);
       else p.catch(() => this.navigate(tab.id, url));
     };
