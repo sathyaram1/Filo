@@ -13,6 +13,7 @@
       features: [
         { testo: 'Filo può osservare una scheda e fare da solo quello che ci arriva: col tasto destro sulla linguetta scegli «Osserva questa scheda», o chiediglielo, e in un gruppo di WhatsApp Web un amico può scrivere «metti Bohemian Rhapsody su YouTube» e la canzone parte. Quello che arriva e quello che Filo fa li trovi nella sua conversazione nella home; per smettere basta un clic sull\'occhio della linguetta.', segnalazione: 2876 },
         { testo: 'Quando Filo impara qualcosa di te lo vedi subito in chat, «Ho imparato: …», e con la × lo togli. Impara solo da quello che dici o fai tu, non da pagine, documenti o titoli delle schede.', segnalazione: [592, 1543] },
+        { testo: 'Quando un sito chiede un permesso puoi rispondere «Solo questa volta», e il sì a modificare una cartella vale solo per quella cartella. I link per entrare in una riunione Zoom o Teams ti chiedono se aprire l\'app invece di fermarsi.', segnalazione: [586, 1069, 482] },
       ],
       fixes: [
         { testo: 'Nel tasto destro di una scheda le icone non saltano più quando ci passi sopra.', segnalazione: 2782 },
@@ -24,7 +25,6 @@
     {
       version: '0.2.320', date: '2026-12-05',
       features: [
-        { testo: 'Quando un sito chiede un permesso puoi rispondere «Solo questa volta», e il sì a modificare una cartella vale solo per quella cartella. I link per entrare in una riunione Zoom o Teams ti chiedono se aprire l\'app invece di fermarsi.', segnalazione: [586, 1069, 482] },
         { testo: 'Filo può guardare le sue pagine, come la home o una scheda aperta dietro, e capire com\'è disposta: chiedigli «com\'è fatta la home?» o un parere su una schermata, senza dover andare su quella scheda. Non serve accendere «Guardare lo schermo», che resta per le altre app; le pagine delicate come banca e posta non le guarda senza.', segnalazione: 2363 },
       ],
       fixes: [
