@@ -121,7 +121,10 @@ function leggi(buf) {
     const data = require('./ccitt').decodifica(strisce, {
       w: width, h: height, righePerStriscia, compressione, opzioni: uno(292, 0), alContrario: uno(266, 1) === 2,
     });
-    return data ? { width, height, channels: 1, data } : { errore: 'la scansione in bianco e nero è rovinata' };
+    if (!data) return { errore: 'la scansione in bianco e nero è rovinata' };
+    // I tratti «bianchi» del fax sono i bit a zero: con lo zero nero (fotometria 1) si girano.
+    if (foto === 1) for (let i = 0; i < data.length; i++) data[i] = 255 - data[i];
+    return { width, height, channels: 1, data };
   }
   // JPEG dentro il TIFF: le strisce sono JPEG che il sistema sa aprire, con le tabelle in comune scritte una volta sola.
   // Le apre chi ha il decodificatore (nomiFile.js); qui si ricompongono i file.
