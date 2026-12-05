@@ -365,8 +365,12 @@ function chiediEta(norm, url, ctx, onParte = () => {}) {
   return once('age:' + reg, () => { onParte(); return lookupAge(reg, norm, ctOk, ctx); });
 }
 
+// Il giudizio si ricorda per pagina e per quello che la pagina chiede: «nessun dubbio» detto di un indirizzo senza campi
+// (un file da scaricare) non vale per la sua pagina d'accesso (#1821 r5).
+const llmKey = (key, ctx) => key + (ctx && ctx.hasPassword ? '|pw' : '') + (ctx && ctx.hasPayment ? '|pay' : '');
+
 // Assembla i dati di rete già noti (da cache) per il dominio.
-function assembleCached(norm, url) {
+function assembleCached(norm, url, ctx = {}) {
   if (!norm || !norm.registrable) return {};
   const reg = norm.registrable;
   return {
@@ -374,13 +378,13 @@ function assembleCached(norm, url) {
     ageDays: ageCache.get(reg),
     cert: certCache.get(norm.host),
     sandbox: sandboxCache.get(pageKey(norm, url)),
-    llm: llmCache.get(pageKey(norm, url)),
+    llm: llmCache.get(llmKey(pageKey(norm, url), ctx)),
   };
 }
 
 function checkSync(url, ctx = {}) {
   const norm = normalizeMod.normalize(url);
-  const asyncData = norm ? assembleCached(norm, url) : {};
+  const asyncData = norm ? assembleCached(norm, url, ctx) : {};
   return engine.evaluate(url, ctx, asyncData);
 }
 
