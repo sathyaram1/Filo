@@ -9,7 +9,9 @@
   // andata storta, e tagliando lo si dice a chi guarda (la casella mostra il nome intero, modificabile).
   const MAX_BASE = 120;
 
-  const IMMAGINI = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
+  const IMMAGINI = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic', '.heif', '.tif', '.tiff']);
+  // Di un video si guarda un fotogramma (#1266).
+  const VIDEO = new Set(['.mp4', '.mov', '.m4v', '.3gp', '.webm', '.mkv', '.avi']);
   const DOCUMENTI = new Set(['.docx', '.odt', '.pptx', '.odp', '.xlsx', '.ods']);
   // I file di configurazione (.ini, .env, .conf…) restano fuori: un programma li cerca per nome.
   const TESTO = new Set(['.txt', '.md', '.markdown', '.csv', '.tsv', '.log', '.json', '.xml', '.srt', '.vtt', '.tex']);
