@@ -1489,7 +1489,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
       return `NON scaricato: nella pagina non c'è un pulsante con quella scritta.${o.simili && o.simili.length ? ' Quelli che somigliano a un\'esportazione, da riprovare con la scritta esatta:' : ' Leggi la pagina (web leggi) per trovarne la scritta, o di\' all\'utente che non lo trovi.'}${scritte(o.simili)}`;
     }
     if (o.causa === 'nessuna_scheda') {
-      return 'NON scaricato: un pulsante si preme solo nella pagina aperta. Aprila (web apri) e richiama web(scarica) con lo stesso url e pulsante.';
+      return 'NON scaricato: un pulsante si preme solo nella pagina aperta. Aprila (scheda apri) e richiama web(scarica) con lo stesso url e pulsante.';
     }
     if (o.causa === 'nessuna_risposta' && o.premuto) {
       return `Pulsante premuto, ma in ${o.secondi || 'alcuni'} secondi non è partito nessun file: spesso apre un riquadro con le scelte (formato, Scarica). `
