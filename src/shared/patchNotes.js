@@ -11,7 +11,7 @@
     {
       version: '0.2.321', date: '2026-12-05',
       fixes: [
-        { testo: 'Nel tasto destro di una scheda la riga in alto dice di quale scheda si tratta, e le icone non saltano più quando ci passi sopra.', segnalazione: 2782 },
+        { testo: 'Nel tasto destro di una scheda le icone non saltano più quando ci passi sopra.', segnalazione: 2782 },
       ],
     },
     {
