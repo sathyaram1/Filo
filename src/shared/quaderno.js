@@ -129,7 +129,10 @@
       const testo = righe.map((riga) => {
         r += 1;
         const m = metaDi(meta, nome, riga);
-        rif.set(`R${r}`, { riga: true, fonti: m ? m.fonti : [], nata: m ? m.nata : null, corretta: m && m.corretta ? m.corretta : null, testo: riga });
+        rif.set(`R${r}`, {
+          riga: true, fonti: m ? m.fonti : [], nata: m ? m.nata : null, corretta: m && m.corretta ? m.corretta : null, testo: riga,
+          lezioni: m && m.lezioni && m.lezioni.length ? m.lezioni : [chiaveRiga(riga)],
+        });
         return `[R${r}] ${riga}${m && m.corretta ? ' (scritta dall\'utente)' : ''}`;
       }).join('\n');
       blocchi.push(`${nome}:\n${testo || '(vuoto)'}`);
