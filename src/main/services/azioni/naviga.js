@@ -543,6 +543,7 @@ module.exports = {
   PAUSA_AUDIO: azionePausaAudio,
   MOSTRA_SCHEDA: azioneMostraScheda,
   SALVA_PER_DOPO: azioneSalvaPerDopo,
+  SCARICA_FILE: azioneScaricaFile,
   CERCA_IMMAGINE: azioneCercaImmagine,
   APRI_SALVATA: azioneApriSalvata,
   LEGGI_PAGINA: azioneLeggiPagina,
