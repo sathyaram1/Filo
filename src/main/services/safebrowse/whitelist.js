@@ -5,7 +5,7 @@
 'use strict';
 
 const { BRANDS } = require('./brands');
-const { S3, getDomainInfo } = require('./psl');
+const { getDomainInfo } = require('./psl');
 
 const EXTRA = [
   'bing.com', 'duckduckgo.com', 'wikipedia.org', 'wikimedia.org',
