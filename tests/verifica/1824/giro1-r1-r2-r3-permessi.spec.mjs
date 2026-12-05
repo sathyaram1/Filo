@@ -57,7 +57,7 @@ test('r1 la voce «Consenti solo questa volta» del tasto destro non concede men
   expect(await esitiDi(page), 'il sì non arriva da una voce del menu che scavalca l\'armamento').toEqual([]);
 });
 
-test('r2 un collegamento a Zoom in un riquadro di un altro sito fa nominare alla domanda il sito del riquadro, non quello della pagina', async ({ shell, openTab, testServer }) => {
+test('r2 un clic su un collegamento a Zoom dentro un riquadro di un altro sito fa la domanda', async ({ shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const barra = shell.locator('#permesso-bar');
   const dentro = testServer.html(LINK, { pubblico: true });
