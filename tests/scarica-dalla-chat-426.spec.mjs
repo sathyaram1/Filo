@@ -39,7 +39,7 @@ async function sito() {
       res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="setup.exe"' });
       res.end(Buffer.alloc(2048, 0x4d));
     } else {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': 'sessione=utente; Path=/' });
       res.end('<!doctype html><title>Mazzo</title><a href="/export/mazzo.csv">Esporta</a>');
     }
   });
