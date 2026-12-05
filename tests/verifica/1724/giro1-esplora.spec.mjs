@@ -103,7 +103,7 @@ for (const nome of ['slate', 'draft', 'ck', 'quill']) {
     await batti(page, '😀 ciao, non so perchè ');
     await expect.poll(testo).toBe('😀 ciao, non so perché ');
     await page.keyboard.press('Home');
-    for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowRight');
+    for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight');
     await batti(page, 'perchè ');
     await expect.poll(testo).toBe('😀 ciao, perché non so perché ');
   });
