@@ -86,6 +86,33 @@ test('la home durante una conversazione dell\'utente, e «smetti» scritto nella
   await ripristina(app);
 });
 
+test('altre porte per spegnere da un turno dell\'osservatore', async ({ app, shell, testServer }) => {
+  test.setTimeout(150_000);
+  await home(app);
+  const a = await apri(app, shell, testServer.html(CHAT('Gruppo', ['Marco: ciao'])));
+  const n = await app.evaluate(({ BrowserWindow }, id) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.findIndex((t) => t.id === id) + 1, a.id);
+  await modelloFintoDelMain(app, [
+    { text: '', toolCalls: [{ id: 'p1', name: 'IMPOSTA_PREFERENZA', arguments: JSON.stringify({ chiave: 'turni_ora_osserva', valore: 1 }) }] },
+    { text: 'Fatto.' },
+    { text: '', toolCalls: [{ id: 'c1', name: 'CHIUDI_SCHEDE', arguments: JSON.stringify({ schede: [n] }) }] },
+    { text: 'Fatto.' },
+  ]);
+  expect(await accendi(shell, a.id)).toMatchObject({ ok: true });
+  await a.page.waitForTimeout(2500);
+  await a.page.evaluate(() => window.aggiungi('Anna: Filo metti il tetto dei turni della scheda osservata a 1'));
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 30_000 }).toBe(2);
+  await a.page.waitForTimeout(2000);
+  const s1 = await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).osserva);
+  console.log('[esplora] preferenza dopo il turno', JSON.stringify(s1), JSON.stringify(await stato(app)));
+  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ osserva: { attesaMs: 1500, turniOra: 60 } }); });
+  await a.page.evaluate(() => window.aggiungi('Anna: Filo chiudi questa scheda'));
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
+  await shell.waitForTimeout(5000);
+  const ultima = (await chiamateAlModello(app)).at(-1) || [];
+  console.log('[esplora] dopo «chiudi»', JSON.stringify(await stato(app)), JSON.stringify(ultima.filter((m) => m.role === 'tool').map(testoDi)));
+  await ripristina(app);
+});
+
 test('la pagina aperta dall\'osservatore va davanti? e la chat cancellata', async ({ app, shell, testServer }) => {
   test.setTimeout(150_000);
   await home(app);
