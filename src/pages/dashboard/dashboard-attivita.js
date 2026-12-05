@@ -932,7 +932,7 @@
         r = await send({ type: MSG.FILO_MEMORY_FORGET, lezione: { ts: l.ts, text: l.text }, ...(Array.isArray(l.fonti) ? { fonti: l.fonti } : {}), da: 'chat' });
       } catch (_) { r = null; }
       btn.disabled = false;
-      if (r && r.ok) { o.tolta = r.tolta ? 'si' : 'tardi'; mostra(); ricordaIlBottone(a, chat, prima); return; }
+      if (r && r.ok) { o.tolta = r.tolta || r.giaTolta ? 'si' : 'tardi'; mostra(); ricordaIlBottone(a, chat, prima); return; }
       // Un rifiuto non è muto: la frase resta accanto alla ×, che riprova.
       let errore = riga.querySelector('.dash-imparato-errore');
       if (!errore) {
