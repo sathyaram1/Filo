@@ -13,7 +13,7 @@
       features: [
         'Nella Bacheca, sotto il titolo di ogni miglioramento c\'è il testo della segnalazione, senza dati personali e con gli errori corretti. Così capisci cosa provare prima di votare. Se è lungo, passaci sopra col puntatore e lo leggi intero.',
         { testo: 'Mentre Filo lavora in un\'altra applicazione, una striscia sopra le finestre ti dice cosa sta facendo e a che passo è, e la fermi subito col suo quadrato o con una scorciatoia, anche dall\'altra applicazione. Finito, «Cosa ho fatto» sotto la risposta elenca i passi. Dopo 40 passi Filo ti chiede se andare avanti.', segnalazione: 782 },
-        { testo: '«Dai un nome sensato» funziona anche con le foto dell\'iPhone, le scansioni TIFF, i video e i file di CamScanner, Adobe Scan e simili; se un file resta com\'è ti dice perché, e se il nome non si può dare ti avvisa con «Riprova». In chat Filo scarica un file quando glielo chiedi.', segnalazione: [1266, 426] },
+        { testo: '«Dai un nome sensato» funziona anche con le foto dell\'iPhone, le scansioni TIFF, i video e i file di CamScanner, Adobe Scan e simili; se un file resta com\'è ti dice perché, e se il nome non si può dare ti avvisa con «Riprova». In chat Filo scarica un file quando glielo chiedi, anche quando il sito lo crea con un pulsante «Esporta».', segnalazione: [1266, 426] },
       ],
     },
     {
