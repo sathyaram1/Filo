@@ -486,11 +486,16 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     return EsitiAPagine.nelTetto(testo, { tetto: tettiChat ? tettiChat.esito : undefined, fonte, tipo: lista[0].type, incognito });
   };
   // Un file dell'Editor ha il tetto della chat dell'Editor (#1475.1): nel suo turno non si impagina col tetto di un esito,
-  // lo tiene nella finestra la ripartizione delle letture (#1596.1). Riletto dai turni dopo, sì.
+  // lo tiene nella finestra la ripartizione delle letture (#1596.1). Nel giro ricordato per i turni dopo, sì (`fileInteri`).
+  const fileInteri = new Map();
   const testoDellEsito = (x, giro) => {
     const testo = toolResultText(x, giro);
-    return String((x.action && x.action.type) || '').toUpperCase() === 'LEGGI_FILE' ? testo : esitoNelTetto(testo, x.rendered || x.action);
+    if (String((x.action && x.action.type) || '').toUpperCase() !== 'LEGGI_FILE') return esitoNelTetto(testo, x.rendered || x.action);
+    fileInteri.set(String(x.action._callId || ''), x.rendered || x.action);
+    return testo;
   };
+  const conFileNelTetto = (m) => (m && m.role === 'tool' && fileInteri.has(m.tool_call_id)
+    ? { ...m, content: esitoNelTetto(m.content, fileInteri.get(m.tool_call_id)) } : m);
   // Gli esiti di più azioni scritti insieme: il tetto vale per ognuno. Sotto il tetto il blocco resta quello di sempre.
   const esitiNelTetto = (azioni) => {
     const testo = observationsForPrompt(azioni);
