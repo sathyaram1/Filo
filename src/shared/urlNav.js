@@ -277,15 +277,20 @@
     const fine = m[1].toLowerCase();
     return TLD_DA_FILE.has(fine) || !primoLivelloVero(fine);
   }
+  // «Documenti/conto.pdf», la forma di Mac e Linux: un file se finisce col nome di un file e la testa non è un sito
+  // («esempio.com/report.pdf» resta un sito).
+  function relativoConBarra(s) {
+    const m = /^([^/\\:?#@<>"|*\s][^/\\:?#@<>"|*]*)\/(?:[^/\\:?#@<>"|*]+\/)*([^/\\:?#@<>"|*]+)$/.exec(s);
+    return !!m && !isLocalHost(m[1]) && (!m[1].includes('.') || nomeDiFile(m[1])) && nomeDiFile(m[2]);
+  }
   // Ha la forma di un percorso anche dove Filo non sa dove porta: relativo, con una variabile, con le barre di Windows,
   // o un nome di file da solo.
   function sembraPercorso(input) {
     const s = pulisciPercorso(input);
-    return /\\/.test(s) || /^(?:\.{1,2}[\\/]|[/~]|%[^%\s]+%|\$[a-z_]+)/i.test(s) || nomeDiFile(s);
+    return /\\/.test(s) || /^(?:\.{1,2}[\\/]|[/~]|%[^%\s]+%|\$[a-z_]+)/i.test(s) || nomeDiFile(s) || relativoConBarra(s);
   }
-  // Il punto finale di una frase («apri conto.pdf.») non è dell'indirizzo (#1318.3).
   function senzaPuntoFinale(s) {
-    return String(s == null ? '' : s).trim().replace(/[.,;!?]+$/, '');
+    return String(s == null ? '' : s).trim().replace(FINE_FRASE, '');
   }
   // Il percorso pulito di ciò che l'assistente chiede di aprire, se è un percorso; '' per tutto il resto.
   function percorsoChiesto(input) {
