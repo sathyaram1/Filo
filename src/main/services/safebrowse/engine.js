@@ -273,7 +273,7 @@ function evaluate(url, ctx = {}, asyncData = {}) {
     if (salti && !impSus && !certBad && !fileRisk && !insecureForm) {
       message = {
         title: 'Arrivata dopo troppi salti',
-        body: `Prima di questa pagina la scheda è passata da sola per ${salti} pagine di fila, senza un tuo clic: chi rimbalza così di solito vuole nascondere da dove arriva.`,
+        body: `Prima di arrivare qui la scheda ha cambiato pagina da sola ${salti} volte di fila, senza un tuo clic: è un trucco usato per nascondere dove porta un link.`,
       };
     }
     // LLM rinforza il testo se ha una motivazione fissa.
