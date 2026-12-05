@@ -159,14 +159,17 @@ test('un file di rete sotto una cartella dell\'elenco si apre; fuori, o uscito c
 });
 
 test('ricerca, bottone e apertura leggono la stessa regola: l\'elenco delle Preferenze', async () => {
-  Indice.configura({ impostazioni: async () => ({ documenti: { cartelle: [DOC, RETE_DEL_SISTEMA] } }) });
+  // Una cartella sotto la condivisione: su Windows un «..» non risale oltre `\\host\condivisa`, quindi da lì non esce.
+  const bollette = path.join(RETE_DEL_SISTEMA, 'Bollette');
+  Indice.configura({ impostazioni: async () => ({ documenti: { cartelle: [DOC, bollette] } }) });
   const spia = spiaDelDisco();
   try {
-    const dentro = path.join(RETE_DEL_SISTEMA, 'Bollette', 'luce.pdf');
+    const dentro = path.join(bollette, '2026', 'luce.pdf');
     assert.equal(await Indice.fileDaAprire(dentro), dentro);
     assert.equal(await Indice.fileDaAprire(path.join(ARCHIVIO_DI_RETE, 'luce.pdf')), null);
-    assert.equal(await Indice.fileDaAprire(`${RETE_DEL_SISTEMA}${path.sep}..${path.sep}archivio${path.sep}luce.pdf`), null);
-    assert.equal((await Indice.cartellaChiesta(path.join(RETE_DEL_SISTEMA, 'Bollette'))).rete, false);
+    assert.equal(await Indice.fileDaAprire(path.join(RETE_DEL_SISTEMA, 'Segreti', 'luce.pdf')), null);
+    assert.equal(await Indice.fileDaAprire(`${bollette}${path.sep}..${path.sep}Segreti${path.sep}luce.pdf`), null);
+    assert.equal((await Indice.cartellaChiesta(path.join(bollette, '2026'))).rete, false);
     assert.equal((await Indice.cartellaChiesta(ARCHIVIO_DI_RETE)).rete, true);
     assert.deepEqual(spia.chiesti, [], 'nessuno stat sulle cartelle di rete per decidere');
   } finally {
