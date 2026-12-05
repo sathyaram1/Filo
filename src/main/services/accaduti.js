@@ -53,7 +53,7 @@ function annota(tipo, campi, { incognito, via, autore, daSola, id, ts, conversaz
   if (CON_LA_CHAT.has(tipo) && !stringa(voce.campi.chat)) {
     const conv = conversazioneInCorso();
     if (conv.chat) voce.campi.chat = conv.chat;
-    else senzaChat = conv.dentro || DA_CONVERSAZIONE.has(v);
+    else senzaChat = conv.dentro || conversazione || DA_CONVERSAZIONE.has(v);
   }
   // Uno fuori formato non porta giù gli altri della stessa scrittura, e chi l'ha mandato lo sa.
   const p = senzaChat ? Promise.reject(new Error(`${tipo} di una conversazione senza la sua chat`))
