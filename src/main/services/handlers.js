@@ -268,7 +268,7 @@ async function eseguiAzioneFilo(action, {
   if (type === 'SCARICA_FILE') {
     const grezzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
     const url = /^[a-z][a-z0-9+.-]*:/i.test(grezzo) ? grezzo : (globalThis.SN_URL_NAV?.normalizeUrl?.(grezzo) || grezzo);
-    if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { avviato: false, errore: 'indirizzo', url: grezzo } };
+    if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { avviato: false, causa: 'indirizzo', url: grezzo } };
     action.url = url;
   }
   const u = await controllaUscita(action, { sender, contesto, provenienza, parole, domanda });
