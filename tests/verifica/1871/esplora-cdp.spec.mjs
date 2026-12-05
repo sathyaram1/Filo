@@ -12,6 +12,8 @@ const casi = {
       };</script>`,
   riquadroFile: `<button id="b" style="position:fixed;left:0;top:0;width:300px;height:40px">Apri</button><div id="c"></div><script>
       document.getElementById('b').onclick = function () { var r = document.getElementById('c').attachShadow({ mode: 'closed' }); var f = document.createElement('iframe'); f.src = 'file:///C:/Intranet/anteprima.html'; r.appendChild(f); };</script>`,
+  srcDopo: `<button id="b" style="position:fixed;left:0;top:0;width:300px;height:40px">Apri</button><script>
+      document.getElementById('b').onclick = function () { var f = document.createElement('iframe'); document.body.appendChild(f); f.src = 'file:///C:/Intranet/anteprima.html'; };</script>`,
   sfondo: `<button id="b" style="position:fixed;left:0;top:0;width:300px;height:40px">Apri</button><div id="m"></div><script>
       document.getElementById('b').onclick = function () { var st = document.createElement('style'); st.textContent = '#m{width:20px;height:20px;background:url(file:///C:/x/casa.png)}'; document.head.appendChild(st); new Audio('file:///C:/x/clic.wav').play().catch(function(){}); };</script>`,
 };
