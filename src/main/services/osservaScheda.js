@@ -40,9 +40,9 @@ function wcDi(tab) {
   try { const wc = tab && tab.view && tab.view.webContents; return wc && !wc.isDestroyed() ? wc : null; } catch (_) { return null; }
 }
 
-function opzioni() {
+async function opzioni() {
   let s = null;
-  try { s = globalThis.SN_STORAGE.getSettings(); } catch (_) {}
+  try { s = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
   const C = globalThis.SN_CONST;
   return C && typeof C.opzioniOsserva === 'function' ? C.opzioniOsserva(s && s.osserva) : { attesaMs: 1500, turniOra: 60 };
 }
