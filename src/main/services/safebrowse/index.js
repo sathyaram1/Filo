@@ -109,6 +109,29 @@ function configure(opts = {}) {
   gsbKeyOf = keyOf;
 }
 
+// #1310 — Col limite di spesa del mese finito il giudizio del modello si ferma: nessuna chiamata fino al mese dopo (il
+// mese dei costi, SN_COSTS) o finché il limite cambia. `suGiudizioFermo` sente ogni cambio: il main lo dice una volta.
+let giudizioFermo = null;
+let limiteMese;
+let suFermo = null;
+const meseDeiCosti = () => { try { return globalThis.SN_COSTS ? globalThis.SN_COSTS.monthKey() : ''; } catch (_) { return ''; } };
+function fermoOra() {
+  if (giudizioFermo && giudizioFermo.mese !== meseDeiCosti()) cambiaFermo(null);
+  return giudizioFermo;
+}
+function cambiaFermo(nuovo) {
+  if (!nuovo === !giudizioFermo) return;
+  giudizioFermo = nuovo;
+  try { if (suFermo) suFermo(statoGiudizio()); } catch (_) {}
+}
+// { fermo, motivo, finoAl }: `finoAl` è il primo giorno del mese dopo, quando il limite riparte da zero.
+function statoGiudizio() {
+  const f = fermoOra();
+  if (!f) return { fermo: false };
+  const m = /^(\d{4})-(\d{2})$/.exec(f.mese);
+  return { fermo: true, motivo: 'limite', finoAl: m ? new Date(Date.UTC(Number(m[1]), Number(m[2]), 1)).toISOString() : null };
+}
+
 // Esito certificato osservato dalla webview reale (la fonte più affidabile). Vale per l'host che l'ha mostrato: su una
 // piattaforma di hosting il certificato rotto di un sito non dice niente dei vicini.
 function recordCert(host, status) {
