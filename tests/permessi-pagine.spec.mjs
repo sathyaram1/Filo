@@ -253,17 +253,30 @@ PAGINE['/dispositivi'] = `<!doctype html><meta charset="utf-8"><title>Dispositiv
 PAGINE['/spazio'] = dopoUnClic("navigator.storage.persist().then((x) => m('spazio:' + x), (e) => m('spazio:' + e.name));");
 // Un sito che carica foto (#1069): l'utente gli dà la cartella da leggere, e al clic su «Carica» il sito prova a scriverci.
 PAGINE['/cartella'] = `<!doctype html><meta charset="utf-8"><title>Carica foto</title>
-<style>body{margin:0}#zona{position:fixed;inset:0}#carica{position:fixed;top:200px;left:200px;z-index:1}</style>
-<div id="zona">trascina qui la cartella</div><button id="carica">Carica</button>
+<style>body{margin:0}#zona{position:fixed;inset:0}#carica{position:fixed;top:200px;left:200px;z-index:1}#tutte{position:fixed;top:260px;left:200px;z-index:1}</style>
+<div id="zona">trascina qui la cartella</div><button id="carica">Carica</button><button id="tutte">Carica in tutte</button>
 <script>
   const m = (x) => fetch('/esito?m=' + encodeURIComponent(x));
   let cartella = null;
+  const cartelle = [];
   const zona = document.getElementById('zona');
   zona.addEventListener('dragover', (e) => e.preventDefault());
+  // #1069.2: più cartelle chieste insieme, ognuna con la sua risposta.
+  document.getElementById('tutte').addEventListener('click', () => Promise.all(cartelle.map(async (c) => {
+    const x = await c.requestPermission({ mode: 'readwrite' }).catch((err) => err.name);
+    m('scrittura:' + c.name + ':' + x);
+    if (x !== 'granted') return;
+    const f = await c.getFileHandle('lasciato.txt', { create: true });
+    const w = await f.createWritable();
+    await w.write('cifrato');
+    await w.close();
+    m('scritto:' + c.name);
+  })));
   zona.addEventListener('drop', async (e) => {
     e.preventDefault();
     try {
       cartella = await e.dataTransfer.items[0].getAsFileSystemHandle();
+      cartelle.push(cartella);
       m('cartella:' + cartella.kind + ':' + (await cartella.queryPermission({ mode: 'read' })) + '/' + (await cartella.queryPermission({ mode: 'readwrite' })));
     } catch (err) { m('cartella:' + err.name); }
   });
