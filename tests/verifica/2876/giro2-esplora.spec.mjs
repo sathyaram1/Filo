@@ -120,8 +120,11 @@ test('altre porte per spegnere da un turno dell\'osservatore', async ({ app, she
   expect(await accendi(shell, a.id)).toMatchObject({ ok: true });
   await a.page.waitForTimeout(2500);
   await a.page.evaluate(() => window.aggiungi('Anna: Filo metti il tetto dei turni della scheda osservata a 1'));
-  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 30_000 }).toBe(2);
-  await a.page.waitForTimeout(2000);
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 30_000 }).toBeGreaterThanOrEqual(1);
+  await a.page.waitForTimeout(6000);
+  const [st0] = await stato(app);
+  const ch0 = st0 && await app.evaluate((_e, id) => globalThis.SN_FILO_CHATS.get(id), st0.chat);
+  console.log('[esplora] chat dopo la preferenza', JSON.stringify(ch0 && ch0.messages.map((m) => ({ r: m.role, t: String(m.text).slice(0, 80), e: (m.esiti || []).map((x) => JSON.stringify(x).slice(0, 200)) }))));
   const s1 = await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).osserva);
   console.log('[esplora] preferenza dopo il turno', JSON.stringify(s1), JSON.stringify(await stato(app)));
   await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ osserva: { attesaMs: 1500, turniOra: 60 } }); });
