@@ -146,14 +146,15 @@ function azioneFatta(nome, parametri, esito, { incognito } = {}) {
 // `daSola`: l'autore quando nessuno l'ha chiesta (il nome dato da sé a uno scaricamento), qualunque sia il contesto.
 // `chat`: la conversazione da cui è nata (se ne va con lei). `url`: il sito del file, se chi chiama l'ha chiesto prima.
 // `via`: con `daSola`, la strada che il registro mostra (`segnalazione`: l'invio automatico F4, #2371).
-function azioneDalPunto(nome, parametri, esito, { incognito, daSola, via, chat, url } = {}) {
+// `conversazione`: un tasto dentro una risposta della chat o dell'Aiuto, che senza `chat` non entra.
+function azioneDalPunto(nome, parametri, esito, { incognito, daSola, via, chat, url, conversazione = false } = {}) {
   let ctx = null;
   try { ctx = require('./registroCambi').corrente(); } catch (_) {}
   for (let c = ctx; c; c = c.padre) if (c.segnoAzione) return Promise.resolve(null);
   const chi = daSola ? { via: stringa(via) ? via : null, autore: daSola } : {};
   const sito = stringa(url) ? url : indirizzoDelFile(parametri);
   return annota(T().AZIONE, { nome, parametri: parametri || {}, esito, ...(stringa(chat) ? { chat } : {}), ...(sito ? { url: sito } : {}) },
-    { incognito, ...chi });
+    { incognito, conversazione, ...chi });
 }
 // L'esito di un'apertura come lo dà chi apre: `{ ok }`, o il perché no, o la domanda prima di eseguire un programma.
 function fileAperto(parametri, r, opz) {
