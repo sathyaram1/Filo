@@ -61,7 +61,6 @@ function richiami() {
     Promise.resolve().then(function () { out.promessa = new Error('x').stack; });
     setTimeout(function () { out.timer = new Error('x').stack; }, 0);
     requestAnimationFrame(function () { out.quadro = new Error('x').stack; });
-    navigator.permissions.query({ name: 'nessuno' }).catch(function (e) { out.permessi = String(e && e.stack); });
     setTimeout(function () { fine(out); }, 400);
   });
 }
