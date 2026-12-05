@@ -27,7 +27,8 @@ function leggiIfd(buf) {
     const id = u16(e);
     const tipo = u16(e + 2);
     const quanti = u32(e + 4);
-    const misura = { 1: 1, 3: 2, 4: 4 }[tipo];
+    // 7: byte senza tipo (le tabelle del JPEG).
+    const misura = { 1: 1, 3: 2, 4: 4, 7: 1 }[tipo];
     if (!misura || quanti > 1e6) continue;
     const pos = misura * quanti <= 4 ? e + 8 : u32(e + 8);
     if (pos + misura * quanti > buf.length) continue;
