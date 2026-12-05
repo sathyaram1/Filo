@@ -175,11 +175,14 @@ async function leggiEFai(st) {
   const arrivo = st.primo;
   const prima = await leggi(st);
   if (!prima) return;
+  const ultima = st.ultima || prima;
+  st.ultima = prima;
   if (!st.viste) { st.viste = O().segna(null, prima); return; }
-  const candidate = O().nuove(st.viste, prima);
+  const candidate = O().senzaScorrevoli(O().nuove(st.viste, prima), ultima, prima);
   if (!candidate.length) { st.viste = O().segna(st.viste, prima); return; }
   await new Promise((ok) => setTimeout(ok, STABILE_MS));
   const dopo = (await leggi(st)) || prima;
+  st.ultima = dopo;
   const nuove = O().stabili(candidate, dopo);
   st.viste = O().segna(O().segna(st.viste, prima), dopo);
   if (!nuove.length || osservate.get(st.id) !== st) return;
