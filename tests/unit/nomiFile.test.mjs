@@ -106,3 +106,29 @@ test('#1266 foto HEIC, TIFF e video sono tipi che Filo legge', () => {
   assert.equal(N.pulisci('Gatto sul divano.heic', { ext: '.HEIC' }), 'Gatto sul divano');
   assert.equal(N.pulisci('Compleanno Luca.mp4'), 'Compleanno Luca');
 });
+
+// #1829 — un video che nessuno qui decodifica (l'HEVC dei telefoni): data e durata dal «moov», anche in fondo al file.
+test('#1829 data e durata di un MOV dal suo mvhd, col moov dopo i dati; senza data niente', async () => {
+  const { writeFileSync, rmSync, mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const Nomi = require(join(__dirname, '..', '..', 'src', 'main', 'services', 'nomiFile.js'));
+  const scatola = (tipo, corpo) => { const h = Buffer.alloc(8); h.writeUInt32BE(8 + corpo.length, 0); h.write(tipo, 4, 'latin1'); return Buffer.concat([h, corpo]); };
+  const mov = (secondi1904) => {
+    const mvhd = Buffer.alloc(100);
+    mvhd.writeUInt32BE(0, 0); // versione 0, niente flag
+    mvhd.writeUInt32BE(secondi1904, 4); mvhd.writeUInt32BE(secondi1904, 8);
+    mvhd.writeUInt32BE(600, 12); mvhd.writeUInt32BE(600 * 83, 16);
+    return Buffer.concat([scatola('ftyp', Buffer.from('qt  \0\0\0\0qt  ', 'latin1')), scatola('mdat', Buffer.alloc(5000, 7)),
+      scatola('moov', scatola('mvhd', mvhd))]);
+  };
+  const dir = mkdtempSync(join(tmpdir(), 'filo-mov-'));
+  try {
+    const p = join(dir, 'IMG_4521.MOV');
+    writeFileSync(p, mov(Date.UTC(2026, 2, 1, 12, 0, 0) / 1000 + 2082844800));
+    const dati = await Nomi.datiDelVideo(p);
+    assert.match(dati, /Girato il 1 marzo 2026 alle/);
+    assert.match(dati, /Durata 1 min 23 s/);
+    writeFileSync(p, mov(0));
+    assert.equal(await Nomi.datiDelVideo(p), '');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
