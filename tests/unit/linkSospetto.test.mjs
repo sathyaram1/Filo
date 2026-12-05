@@ -681,3 +681,51 @@ test('un sosia con «rn» per m o «vv» per w avvisa all’apertura come dal ta
   }
   for (const h of ['improvvise.it', 'stearns.com', 'avviserai.it']) assert.equal(evaluate('https://' + h + '/').level, 'safe', h);
 });
+
+// #725.3 — l'avviso accusava indirizzi normalissimi: una parola cercata, una pagina di manuale, l'impronta di un file.
+test('una parola d’azione cercata o nel nome di una pagina non è un comando; un comando, o un’azione su qualcosa, sì', () => {
+  for (const u of [
+    'https://www.google.com/search?q=delete', 'https://duckduckgo.com/?q=cancel+account', 'https://esempio.it/search?query=confirm',
+    'https://linux.die.net/man/1/reset', 'https://esempio.it/docs/remove', 'https://esempio.it/guida/verify',
+  ]) assert.ok(!LS.analizza(u).includes('side_effect'), `avviso d’azione a sproposito su ${u}`);
+  for (const u of [
+    'https://esempio.it/account/delete?token=abcdef123456', 'https://esempio.it/ordini/cancel?id=48213',
+    'https://esempio.it/newsletter/unsubscribe', 'https://esempio.it/logout', 'https://esempio.it/azione?do=Confirm',
+    'https://esempio.it/?action=delete&id=12',
+  ]) assert.ok(LS.analizza(u).includes('side_effect'), `nessun avviso d’azione su ${u}`);
+});
+
+test('l’impronta di un file in cache (hash=) non è una chiave d’accesso, un codice d’accesso sì', () => {
+  for (const u of ['https://cdn.esempio.it/app.js?hash=3f2a9c1b7e4d5a6b', 'https://esempio.it/img.png?v=2&hash=a1b2c3d4e5f6a7b8c9']) {
+    assert.ok(!LS.analizza(u).includes('token_in_url'), u);
+  }
+  assert.ok(LS.analizza('https://esempio.it/?token=abcdefghijkl123').includes('token_in_url'));
+});
+
+test('a una lettera da un marchio corto l’avviso è un dubbio, mai il rosso; il rosso resta ai casi sicuri (D17)', () => {
+  const { evaluate } = require(join(ROOT, 'src/main/services/safebrowse/engine.js'));
+  for (const h of ['apply.com', 'ample.com', 'apples.com', 'applet.com', 'goggle.com', 'twister.com', 'linked.com', 'papal.com',
+    'payal.com', 'amazone.com']) {
+    const u = 'https://' + h + '/';
+    const { codici, grave } = LS.esame(u);
+    assert.equal(grave, false, `rosso su ${h}`);
+    assert.ok(codici.every((c) => c.startsWith('typosquatting:')), `${h}: ${codici}`);
+    assert.notEqual(evaluate(u).level, 'pericoloso', `blocco a pagina piena su ${h}`);
+  }
+  for (const u of ['https://paypa1.com/', 'https://раураl.com/', 'https://www.paypal.com@accesso-sicuro.net/',
+    'https://www.poste.it%40verifica-conto.net@accesso-sicuro.net/', 'https://аpple.com.secure-login.net/']) {
+    assert.equal(LS.esame(u).grave, true, `non rosso su ${u}`);
+  }
+  for (const u of ['https://paypal-login.com/', 'https://esempio.it/logout', 'https://esempio.it/?token=abcdefghijkl123']) {
+    const e = LS.esame(u);
+    assert.ok(e.codici.length && e.grave === false, `${u}: ${JSON.stringify(e)}`);
+  }
+  // Un rinvio porta con sé la gravità di dove arriva.
+  assert.equal(LS.esame('https://www.google.com/url?q=https://paypa1.com/login').grave, true);
+});
+
+test('il rinvio che il main ha seguito si dice per primo, con l’indirizzo finale leggibile', () => {
+  const testo = LS.avviso(['rinvio:xn--80ak6aa92e.com', 'omografo:apple.com']);
+  assert.ok(testo.startsWith('⚠️ Il link rimanda a аррӏе.com.'), testo);
+  assert.equal(LS.frasi(['rinvio:']).length, 0);
+});
