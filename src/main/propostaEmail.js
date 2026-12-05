@@ -337,8 +337,15 @@ class PropostaEmail {
     if (input.type !== 'keyDown' || !this.mostrata || !this.c || this.c.wc !== wc) return false;
     if (k === 'Tab') { this.c.chiusa = true; this.posa(); return false; }
     if (input.control || input.alt || input.meta || input.shift) return false;
-    if (k === 'ArrowDown') this._evidenzia(true);
-    else if (k === 'ArrowUp' && this.c.evidenziata) this._evidenzia(false);
+    // Dentro la pausa, o tenuta premuta da prima, la freccia è della pagina: un tasto ingoiato sarebbe perso per l'utente.
+    if (k === 'ArrowDown') {
+      if (input.isAutoRepeat || !this._armata()) {
+        if (!this.c.evidenziata) return false;
+      } else {
+        this.c.evidenziataA = Date.now();
+        this._evidenzia(true);
+      }
+    } else if (k === 'ArrowUp' && this.c.evidenziata) this._evidenzia(false);
     else if (k === 'Enter' && this.c.evidenziata) this._scegli('tastiera');
     else if (k === 'Escape') { this._contaRisposta(this.c, 'rifiutata'); this.c.chiusa = true; this.posa(); } else return false;
     this.ingoiati.add(k);
