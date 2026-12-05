@@ -907,12 +907,17 @@ async function wireSafebrowse(settingsArg) {
 }
 
 // #1310 — Il giudizio AI dei siti fermato dal limite di spesa del mese: l'avviso una volta, col tasto verso Opzioni dove
-// il limite si cambia; la pagina Sicurezza aperta si aggiorna.
-function giudizioSitiCambiato(stato) {
+// il limite si cambia; la pagina Sicurezza aperta si aggiorna. «Una volta» vale anche fra un riavvio e l'altro: per mese e limite.
+const GIUDIZIO_FERMO_DETTO = 'safebrowseGiudizioFermoDetto';
+async function giudizioSitiCambiato(stato) {
   try { broadcastToFiloPages({ type: MSG.SAFEBROWSE_GIUDIZIO_STATO, ...stato }); } catch (_) {}
-  if (stato && stato.fermo) {
-    try { broadcastToTabs({ type: MSG.SHOW_TOAST, text: stato.frase, duration: 10000, rimedio: { code: 'LIMIT_REACHED' } }); } catch (_) {}
-  }
+  if (!(stato && stato.fermo)) return;
+  const quale = `${stato.finoAl || ''}|${stato.limite == null ? '' : stato.limite}`;
+  try {
+    if (await Storage.getRaw(GIUDIZIO_FERMO_DETTO, null) === quale) return;
+    await Storage.setRaw(GIUDIZIO_FERMO_DETTO, quale);
+  } catch (_) {}
+  try { broadcastToTabs({ type: MSG.SHOW_TOAST, text: stato.frase, duration: 10000, rimedio: { code: 'LIMIT_REACHED' } }); } catch (_) {}
 }
 
 // Su globalThis per evitare il ciclo di require fra TabManager e handlers.js.
