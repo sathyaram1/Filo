@@ -653,3 +653,85 @@ test('una scheda rimessa alla riapertura di Filo resta la stessa nel filo: chius
     try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
   }
 });
+
+// #1561.2, #1561.7 — quello che nasce dentro una chat, anche dai bottoni della risposta premuti dall'utente, se ne va
+// con lei: la segnalazione che Filo propone (con le parole dell'utente), il file aperto, l'evento aggiunto.
+test('tolta la chat, dal filo se ne vanno la segnalazione proposta, il file aperto e l\'evento aggiunto dai suoi bottoni', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await configura(app);
+  const dir = join(await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR), `referti-${Date.now()}`);
+  mkdirSync(dir, { recursive: true });
+  const referto = join(dir, 'referto-ortopedico.txt');
+  writeFileSync(referto, 'referto del ginocchio');
+  // Lo shell del sistema registra invece di aprire: il file e il .ics del calendario.
+  await app.evaluate(({ shell: s }) => {
+    globalThis.__aperti = [];
+    globalThis.__openPathVero = s.openPath;
+    s.openPath = async (p) => { globalThis.__aperti.push(p); return ''; };
+  });
+  const azioni = async () => accaduti(app, ['azione']);
+  try {
+    const page = await homeDi(app);
+    await modelloFinto(app, [
+      { text: 'Si è verificato un errore mentre salvavo il file, non è stato scritto niente.' },
+      { text: 'Ecco il referto e la visita.', toolCalls: [
+        { id: 'f1', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: referto }) },
+        { id: 'e1', name: 'EVENTO_CALENDARIO', arguments: JSON.stringify({ data: '2026-12-10', ora: '10:00', titolo: 'Visita oncologica' }) },
+      ] },
+      { text: 'Fatto.' },
+    ]);
+    await scrivi(page, 'salva questo appunto: girasole viola', 'errore mentre salvavo');
+    await expect.poll(async () => (await azioni()).filter((e) => e.nome === 'INVIA_FEEDBACK').map((e) => typeof e.chat), { timeout: 10_000 })
+      .toEqual(['string']);
+    const proposta = (await azioni()).find((e) => e.nome === 'INVIA_FEEDBACK');
+    expect(JSON.stringify(proposta.parametri), 'la proposta porta le parole dell\'utente').toContain('girasole viola');
+    const chat = proposta.chat;
+
+    await scrivi(page, 'trova il referto e segna la visita', 'Ecco il referto e la visita.');
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    await page.locator('.dash-bubble-filo .dash-file-btn').first().click();
+    await page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Aggiungi al calendario' }).click();
+    await expect.poll(() => app.evaluate(() => globalThis.__aperti.length), { timeout: 10_000 }).toBe(2);
+    const daiBottoni = async () => (await azioni()).filter((e) => e.via === 'interfaccia').map((e) => [e.nome, e.chat]).sort();
+    await expect.poll(daiBottoni).toEqual([['APRI_FILE', chat], ['EVENTO_CALENDARIO', chat]]);
+
+    const tolta = await page.evaluate((id) => new Promise((r) => chrome.runtime.sendMessage({ type: 'filo_chat_delete', id }, r)), chat);
+    expect(tolta.ok, JSON.stringify(tolta)).toBe(true);
+    await expect.poll(async () => (await accaduti(app)).filter((e) => e.chat === chat).length).toBe(0);
+    expect(await daiBottoni(), 'i bottoni premuti se ne sono andati con la chat').toEqual([]);
+    const disco = readFileSync(await app.evaluate(async () => { await globalThis.SN_IL_FILO.quandoFermo(); return globalThis.SN_IL_FILO.percorso(); }), 'utf8');
+    for (const resto of ['girasole viola', 'referto-ortopedico', 'Visita oncologica']) expect(disco, `«${resto}» resta nel filo`).not.toContain(resto);
+  } finally {
+    await ripristina(app);
+    await app.evaluate(({ shell: s }) => { if (globalThis.__openPathVero) s.openPath = globalThis.__openPathVero; }).catch(() => {});
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// #1561.4 — un avviso che nella home va nella colonna delle carte (ha già la sua carta) o ci vola dopo averlo letto è
+// un avviso della cornice come quello nell'angolo: entra nel filo, una volta.
+test('nella home gli avvisi della colonna entrano nel filo come quelli dell\'angolo, una volta sola', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await homeDi(app);
+  const testi = async () => (await accaduti(app, ['notifica'])).filter((e) => e.genere === 'finestra').map((e) => e.testo);
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    w.webContents.send('shell:toast', { text: 'Scaricato: preventivo-tetto.pdf', opts: { durationSec: 8, tipo: 'download_finito', carta: 'download:prova123' } });
+    w._filoTabs._notifyBlocked({ host: 'casino-esempio.com', target: 'https://casino-esempio.com/premio', reason: 'lists' });
+    w.webContents.send('shell:toast', {
+      text: 'Stai finendo i crediti: ne restano per pochi giorni',
+      opts: { durationSec: 0, key: 'avviso-crediti', tipo: 'avviso_crediti', actions: [{ label: 'Come farli durare', verbo: 'openTab', openUrl: 'filo://credits/credits.html#avviso' }] },
+    });
+  });
+  await expect(shell.locator('.shell-notif[data-luogo="colonna"]', { hasText: 'preventivo-tetto' }), 'nella home l\'avviso con la sua carta sta nella colonna')
+    .toHaveCount(1, { timeout: 8_000 });
+  await expect.poll(testi).toEqual(expect.arrayContaining([
+    'Scaricato: preventivo-tetto.pdf', expect.stringContaining('Sito bloccato'), 'Stai finendo i crediti: ne restano per pochi giorni',
+  ]));
+  // Letti, quelli dell'angolo volano nella colonna: restano un avviso ciascuno.
+  await new Promise((r) => setTimeout(r, 7000));
+  const visti = await testi();
+  for (const t of ['preventivo-tetto', 'Sito bloccato', 'finendo i crediti']) expect(visti.filter((x) => x.includes(t)), t).toHaveLength(1);
+});
