@@ -734,7 +734,9 @@ test('scrivere nella cartella data da leggere si chiede col nome della cartella;
   assert.deepEqual(esiti, [], 'nessuna scrittura prima della risposta');
   const domanda = ses.avvisi.find((a) => a.evento === 'chiedi').dati;
   assert.equal(domanda.tipo, 'file');
-  assert.deepEqual(domanda.parti, [`file:${encodeURIComponent('/home/anna/foto da caricare')}`]);
+  // La chiave è il percorso risolto dal sistema: su Windows «/home/anna/…» diventa «<disco>:\home\anna\…».
+  const parte = `file:${encodeURIComponent(resolve('/home/anna/foto da caricare'))}`;
+  assert.deepEqual(domanda.parti, [parte]);
   assert.equal(domanda.host, 'carica-foto.example');
   assert.deepEqual(domanda.oggetto, { nome: 'foto da caricare', percorso: '/home/anna/foto da caricare', cartella: true });
   Permessi.rispondi(domanda.id, false);
