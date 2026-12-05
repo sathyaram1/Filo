@@ -111,7 +111,7 @@ async function accendi(id, { chiesto = 'menu' } = {}) {
   try {
     st.n = await contatore(st);
     const base = await leggi(st);
-    if (base) st.viste = O().segna(null, base);
+    if (base) { st.viste = O().segna(null, base); st.ultima = base; }
   } finally { st.occupata = false; }
   if (!osservate.has(st.id)) return { ok: false, motivo: 'La scheda si è chiusa.' };
   st.timer = setInterval(() => { giro(st).catch((e) => console.warn('[Osserva]', e?.message || e)); }, GIRO_MS);
