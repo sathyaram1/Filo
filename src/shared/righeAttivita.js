@@ -253,11 +253,9 @@
     },
     OSSERVA_SCHEDA: (a) => {
       const o = a._output || {};
-      return aPezzi('👁', [o.gia ? 'Osservavo già ' : 'Osservo ', fra(o.titolo || a._titolo) || '«la scheda»']);
-    },
-    SMETTI_OSSERVARE: (a) => {
-      const o = a._output || {};
-      return aPezzi('👁', [o.gia ? 'Non osservavo ' : 'Ho smesso di osservare ', fra(o.titolo || a._titolo) || '«la scheda»']);
+      const nome = fra(o.titolo || a._titolo) || '«la scheda»';
+      if (a.spegni === true) return aPezzi('👁', [o.gia ? 'Non osservavo ' : 'Ho smesso di osservare ', nome]);
+      return aPezzi('👁', [o.gia ? 'Osservavo già ' : 'Osservo ', nome]);
     },
     SALVA_PER_DOPO: (a) => {
       const o = a._output || {};
