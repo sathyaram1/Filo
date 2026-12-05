@@ -272,10 +272,12 @@ function registerIpcHandlers() {
 
   // Scrivere su un file o una cartella che la pagina ha già (#1069): la domanda, regole in services/permessiPagine.js.
   // Anche da un riquadro della stessa origine, che legge come la pagina (#1057.4).
-  ipcMain.handle('filo:permessi-scrittura', (event) => {
+  ipcMain.handle('filo:permessi-scrittura', (event, chi) => {
     const wc = event.sender;
     if (!event.senderFrame || sitoDelRiquadro(event) === null) return null;
-    return require('./services/permessiPagine').chiediScrittura(wc);
+    const c = chi && typeof chi === 'object' ? chi : {};
+    const nome = typeof c.nome === 'string' ? c.nome.slice(0, 1024) : null;
+    return require('./services/permessiPagine').chiediScrittura(wc, nome === null ? null : { nome, cartella: c.cartella === true });
   });
 
   // Il gesto vero dell'utente in un frame (la pagina o un suo riquadro): lì vanno le scorciatoie sulla selezione e l'Esc
