@@ -56,4 +56,74 @@ for (const c of CASI) {
     await page.keyboard.type('ok');
     await expect.poll(modello).toBe('Ciao Marco come va, non so perchè ok');
   });
+
+  test(`in ${c.nome} Invio chiude l'ultima parola della riga e il cursore va sulla riga nuova`, async ({ app, openTab, testServer }) => {
+    const page = await apri(app, openTab, testServer, pagina(c.file, c.avvio));
+    const modello = async () => sp(await page.evaluate(c.modello));
+    await page.locator(c.campo).click();
+    await batti(page, 'Ho visto marco.');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('ok');
+    await expect.poll(modello).toBe('Ho visto Marco.\nok');
+  });
+}
+
+// Una chat come Discord: Invio manda il testo del modello e svuota la casella.
+test('nella chat Slate che invia con Invio il messaggio parte con l\'ultima parola già corretta', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer, pagina('slate', 'avviaSL', { dopo: '' }).replace("avviaSL(document.getElementById('m'));", "avviaSL(document.getElementById('m'), { invio: true });"));
+  await page.locator('#m [contenteditable="true"]').click();
+  await batti(page, 'Ciao marco');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => window.slInviati)).toEqual(['Ciao Marco']);
+  await expect.poll(() => page.evaluate(() => window.slText())).toBe('');
+});
+
+// Andare a capo chiude la parola come nella casella semplice (#1447.4): un punto, una firma, Maiusc+Invio.
+const A_CAPO = [
+  {
+    nome: 'nel campo modificabile semplice',
+    html: '<!doctype html><meta charset="utf-8"><body style="padding:20px;font:22px sans-serif" lang="it"><div id="ce" contenteditable="true" style="width:700px;min-height:120px;border:1px solid #999"></div></body>',
+    campo: '#ce',
+    righe: () => document.getElementById('ce').innerText.replace(/\n+$/, ''),
+  },
+  {
+    nome: 'in ProseMirror',
+    html: pagina('prosemirror', 'avviaPM'),
+    campo: '#m .ProseMirror',
+    righe: () => {
+      const d = window.pmView.state.doc;
+      return d.textBetween(0, d.content.size, '\n', (n) => (n.type.name === 'hard_break' ? '\n' : ''));
+    },
+  },
+];
+for (const c of A_CAPO) {
+  test(`${c.nome} Invio e Maiusc+Invio correggono l'ultima parola della riga, e si scrive sulla riga nuova`, async ({ app, openTab, testServer }) => {
+    const page = await apri(app, openTab, testServer, c.html);
+    const righe = async () => sp(await page.evaluate(c.righe));
+    const campo = page.locator(c.campo);
+    const svuota = async () => {
+      await page.keyboard.press('Control+a');
+      await page.keyboard.press('Backspace');
+      await expect.poll(righe).toBe('');
+    };
+    await campo.click();
+    await batti(page, 'Ho visto marco.');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('ok');
+    await expect.poll(righe).toBe('Ho visto Marco.\nok');
+
+    await svuota();
+    await batti(page, 'Saluti,');
+    await page.keyboard.press('Enter');
+    await batti(page, 'marco');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('ok');
+    await expect.poll(righe).toBe('Saluti,\nMarco\nok');
+
+    await svuota();
+    await batti(page, 'Non so perchè');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('ok');
+    await expect.poll(righe).toBe('Non so perché\nok');
+  });
 }
