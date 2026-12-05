@@ -23,7 +23,7 @@
     return { base: s.slice(0, i), ext: s.slice(i) };
   }
 
-  // 'pdf' | 'immagine' | 'documento' | 'testo' | null (Filo non sa leggerlo).
+  // 'pdf' | 'immagine' | 'video' | 'documento' | 'testo' | null (Filo non sa leggerlo).
   function tipoDi(nome) {
     const s = String(nome == null ? '' : nome);
     const base = s.split(/[\\/]/).pop();
