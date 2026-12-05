@@ -622,6 +622,9 @@ export function contoCache(rapporti) {
   };
 }
 
+// Le voci per riga del dettaglio di `rapporti --cache`: le altre si contano, e --json le dà tutte.
+export const CACHE_DETTAGLIO_MAX = 8;
+
 /** `rapporti --cache` da leggere: una riga per ruolo, il totale, e il limite della stima. PURA. */
 export function righeCache(conto, finestra = null) {
   const pct = (a, b) => (b ? `${(100 * a / b).toFixed(1)} %` : '0 %');
