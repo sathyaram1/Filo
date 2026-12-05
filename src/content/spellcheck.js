@@ -385,7 +385,9 @@
     // In un riquadro chiuso di Filo il sito non arriva, e i tasti non escono dall'ombra (SN_FILO_UI): lì scrive solo
     // l'utente. Altrove serve un tasto vero che chiude la parola, dentro questa casella.
     if (radiceDi(el) ? !evento.isTrusted : !(G && G.prendi('automatica', G.CHIUDE, G.dentro(el)))) return;
-    chiudiLaParola(state);
+    // Un editor col suo modello (Slate) ci mette la battuta nel suo `input`, che viene dopo questo: in un campo
+    // modificabile la correzione si scrive a evento finito, o la battuta entrerebbe due volte.
+    chiudiLaParola(state, { aEventoFinito: !campoDiTesto(el) });
   }
 
   // Invio e Maiusc+Invio in un campo modificabile chiudono la parola come lo spazio (#1447.4): prima che l'editor crei la
