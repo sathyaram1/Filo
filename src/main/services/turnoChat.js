@@ -367,6 +367,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // adesso, lezioni, segnalazioni) e sporca il compito da subito, come una lettura di pagina.
   const sitoOsservato = !internal && typeof osservata === 'string' ? osservata.trim().slice(0, 200) : '';
   if (sitoOsservato) daModello = true;
+  const turnoDellUtente = !internal && !daModello;
   // #2085 — le schede lasciate nel campo: valgono solo quelle il cui gettone è ancora nel testo.
   const gettoni = internal || !globalThis.SN_SCHEDE_IN_CHAT ? []
     : globalThis.SN_SCHEDE_IN_CHAT.allinea(String(userMessage || ''), schede).filter(Boolean);
