@@ -1,32 +1,84 @@
 // Se nella zona di un campo la scheda disegna qualcosa che l'utente riconosce come campo (#1124.3): guarda i pixel,
-// non gli stili, così un modo nuovo di nasconderlo (colori uguali, bordi, ombre, ::before) non passa.
+// non gli stili, e vuole la forma del campo (un suo lato o il suo fondo), non un contrasto qualunque nella zona.
 // Non decide altro: chi lo chiama sa cosa farne. Prova: tests/unit/campoDisegnato.test.mjs.
 
-// Attorno al campo: uno senza bordo si riconosce dal fondo diverso dai dintorni.
+// Attorno al campo: dove finiscono le sue linee e di che colore sono i dintorni.
 const MARGINE = 3;
-// Somma delle differenze dei tre canali oltre cui un pixel si distingue dal colore dominante.
+// Somma delle differenze dei tre canali oltre cui un pixel si distingue da un colore.
 const SOGLIA = 24;
+// Un lato è una linea se copre quasi tutto il lato del campo e lì finisce: testo della pagina sotto un campo
+// trasparente non fa una riga piena, un motivo a righe disegnato sopra continua oltre il campo.
+const LINEA = 0.7;
+const OLTRE = 0.5;
+// Un fondo conta se colora gran parte del campo ed è diverso dal colore di gran parte dei dintorni.
+const FONDO = 0.6;
+const DINTORNI = 0.5;
 
-// Riconoscibile = abbastanza pixel diversi dal colore dominante (bordo, fondo sui dintorni, testo, segnaposto). Il
-// cursore che lampeggia, largo un pixel e alto quanto il campo, da solo non basta: il minimo è il doppio del suo.
-function riconoscibile({ dati, larghezza, altezza, minimo }) {
-  const n = larghezza * altezza;
-  if (!dati || !(n > 0) || dati.length < n * 4) return false;
+const chiave = (d, i) => ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4);
+
+// Il colore più frequente fra i pixel per cui `scelto(x, y)` è vero, con la sua quota; null se non ce ne sono.
+function dominante({ dati, larghezza, altezza }, scelto) {
   const conta = new Uint32Array(4096);
-  for (let i = 0; i < n * 4; i += 4) conta[((dati[i] >> 4) << 8) | ((dati[i + 1] >> 4) << 4) | (dati[i + 2] >> 4)]++;
+  const somme = new Float64Array(4096 * 3);
+  let n = 0;
+  for (let y = 0; y < altezza; y++) {
+    for (let x = 0; x < larghezza; x++) {
+      if (!scelto(x, y)) continue;
+      const i = (y * larghezza + x) * 4;
+      const k = chiave(dati, i);
+      conta[k]++; n++;
+      somme[k * 3] += dati[i]; somme[k * 3 + 1] += dati[i + 1]; somme[k * 3 + 2] += dati[i + 2];
+    }
+  }
+  if (!n) return null;
   let q = 0;
   for (let j = 1; j < 4096; j++) if (conta[j] > conta[q]) q = j;
-  let a = 0; let b = 0; let c = 0;
-  for (let i = 0; i < n * 4; i += 4) {
-    if ((((dati[i] >> 4) << 8) | ((dati[i + 1] >> 4) << 4) | (dati[i + 2] >> 4)) !== q) continue;
-    a += dati[i]; b += dati[i + 1]; c += dati[i + 2];
-  }
-  a /= conta[q]; b /= conta[q]; c /= conta[q];
-  let diversi = 0;
-  for (let i = 0; i < n * 4; i += 4) {
-    if (Math.abs(dati[i] - a) + Math.abs(dati[i + 1] - b) + Math.abs(dati[i + 2] - c) > SOGLIA && ++diversi >= minimo) return true;
+  return { r: somme[q * 3] / conta[q], g: somme[q * 3 + 1] / conta[q], b: somme[q * 3 + 2] / conta[q], quota: conta[q] / n };
+}
+
+const lontani = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) > SOGLIA;
+
+// Una delle righe (o colonne) della fascia è piena dentro il campo e, oltre i suoi estremi, torna come i dintorni.
+function lato(t, c, fascia, da, a, oltre, verticale) {
+  const diverso = (u, v) => {
+    const i = verticale ? (u * t.larghezza + v) * 4 : (v * t.larghezza + u) * 4;
+    return Math.abs(t.dati[i] - c.r) + Math.abs(t.dati[i + 1] - c.g) + Math.abs(t.dati[i + 2] - c.b) > SOGLIA;
+  };
+  const limite = verticale ? t.larghezza : t.altezza;
+  for (const v of fascia) {
+    if (v < 0 || v >= limite || !(a > da) || !oltre.length) continue;
+    let pieni = 0;
+    for (let u = da; u < a; u++) if (diverso(u, v)) pieni++;
+    if (pieni < LINEA * (a - da)) continue;
+    let fuori = 0;
+    for (const u of oltre) if (diverso(u, v)) fuori++;
+    if (fuori < OLTRE * oltre.length) return true;
   }
   return false;
+}
+
+// `campo` in pixel della cattura ({ x0, y0, x1, y1 }, estremi esclusi); `spessore` la fascia attorno a ogni suo lato.
+function riconoscibile({ dati, larghezza, altezza, campo, spessore = 2 }) {
+  const t = { dati, larghezza, altezza };
+  if (!dati || !(larghezza > 0 && altezza > 0) || dati.length < larghezza * altezza * 4 || !campo) return false;
+  const { x0, y0, x1, y1 } = campo;
+  if (!(x1 > x0 && y1 > y0)) return false;
+  const s = Math.max(1, Math.round(spessore));
+  const fuori = (x, y) => x < x0 || x >= x1 || y < y0 || y >= y1;
+  const c = dominante(t, fuori);
+  if (!c) return false;
+  const f = dominante(t, (x, y) => x >= x0 + s && x < x1 - s && y >= y0 + s && y < y1 - s);
+  if (f && f.quota >= FONDO && c.quota >= DINTORNI && lontani(f, c)) return true;
+  const fascia = (e) => Array.from({ length: 2 * s }, (_, i) => e - s + i);
+  const colonneFuori = [];
+  for (let x = 0; x < larghezza; x++) if (x < x0 - 1 || x > x1) colonneFuori.push(x);
+  const righeFuori = [];
+  for (let y = 0; y < altezza; y++) if (y < y0 - 1 || y > y1) righeFuori.push(y);
+  const sopra = lato(t, c, fascia(y0), x0, x1, colonneFuori, false);
+  const sotto = lato(t, c, fascia(y1), x0, x1, colonneFuori, false);
+  if (sopra || sotto) return true;
+  // Un lato verticale da solo può essere il cursore: ne servono due.
+  return lato(t, c, fascia(x0), y0, y1, righeFuori, true) && lato(t, c, fascia(x1), y0, y1, righeFuori, true);
 }
 
 // `campo` e `vista` in px della vista (CSS per lo zoom). false anche quando la cattura non riesce: nel dubbio niente.
@@ -50,8 +102,12 @@ async function disegnato(wc, campo, vista) {
       larghezza = sz.width;
     }
     const altezza = dati.length / 4 / larghezza;
-    const alto = Math.min(campo.height, height) * scala;
-    return riconoscibile({ dati, larghezza, altezza, minimo: Math.max(16, Math.round(2 * Math.ceil(scala) * alto)) });
+    const px = (v, max) => Math.max(0, Math.min(max, Math.round(v * scala)));
+    const box = {
+      x0: px(campo.x - x, larghezza), y0: px(campo.y - y, altezza),
+      x1: px(campo.x + campo.width - x, larghezza), y1: px(campo.y + campo.height - y, altezza),
+    };
+    return riconoscibile({ dati, larghezza, altezza, campo: box, spessore: 2 * scala });
   } catch (_) {
     return false;
   }
