@@ -369,9 +369,13 @@ function chiediEta(norm, url, ctx, onParte = () => {}) {
   return once('age:' + reg, () => { onParte(); return lookupAge(reg, norm, ctOk, ctx); });
 }
 
-// Il giudizio si ricorda per pagina e per quello che la pagina chiede: «nessun dubbio» detto di un indirizzo senza campi
-// (un file da scaricare) non vale per la sua pagina d'accesso (#1821 r5).
-const llmKey = (key, ctx) => key + (ctx && ctx.hasPassword ? '|pw' : '') + (ctx && ctx.hasPayment ? '|pay' : '');
+// Il giudizio si ricorda per pagina, con quello che la pagina chiedeva: «nessun dubbio» detto di un indirizzo senza
+// campi (un file da scaricare) non vale per la sua pagina d'accesso, che si giudica di nuovo (#1821 r5).
+function llmVisto(key, ctx) {
+  const e = llmCache.get(key);
+  return e && (e.pw || !(ctx && ctx.hasPassword)) && (e.pay || !(ctx && ctx.hasPayment)) ? e.r : undefined;
+}
+const llmRicorda = (key, ctx, r) => llmCache.set(key, { r, pw: !!(ctx && ctx.hasPassword), pay: !!(ctx && ctx.hasPayment) });
 
 // Assembla i dati di rete già noti (da cache) per il dominio.
 function assembleCached(norm, url, ctx = {}) {
