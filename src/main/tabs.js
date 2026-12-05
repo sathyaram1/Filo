@@ -322,7 +322,32 @@ function invitoFermato(rawUrl, { win = null, wc = null } = {}) {
   try { globalThis.SN_WALLET_MAIN?.portaDentroInvito?.(W.inviteCodeFromDeepLink(rawUrl), win); } catch (_) {}
   return true;
 }
-// Un indirizzo fermato non resta muto (#482): il silenzio sembra un'app rotta. Solo testo, niente «Apri comunque».
+function finestraDellaPagina(wc) {
+  try {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const tm = w._filoTabs;
+      if (tm && Array.isArray(tm.tabs) && tm.tabs.some((x) => x && x.view && x.view.webContents === wc)) return w;
+    }
+  } catch (_) {}
+  return null;
+}
+
+// Un collegamento a un'app dell'elenco (src/shared/appEsterne.js, #482.1): la domanda nella striscia, al sì il sistema
+// apre l'indirizzo come l'ha letto il parser. Falso per ogni altro schema, che resta fermato con l'avviso.
+function appDallaPagina(wc, url, gesto, win) {
+  return Permessi.chiediApp(wc, url, {
+    gesto,
+    apri: (u) => { try { Promise.resolve(shell.openExternal(u)).catch(() => {}); } catch (_) {} },
+    rifiutata: (app) => {
+      if (!win || win.isDestroyed?.()) return;
+      const testo = `Hai scelto di non aprire ${app.nome} da questo sito. Lo cambi dal tasto destro sulla scheda.`;
+      try { win.webContents.send('shell:toast', { text: testo, opts: { unica: `app-negata:${app.id}`, tipo: 'indirizzo_fermato' } }); } catch (_) {}
+    },
+  });
+}
+
+// Un indirizzo fermato non resta muto (#482): il silenzio sembra un'app rotta. Solo testo: le app note passano prima
+// dalla domanda (appDallaPagina), qui arriva ciò che non ha un modo sicuro di aprirsi.
 function avvisaIndirizzoFermato(rawUrl, win) {
   const a = avvisoIndirizzoFermato(rawUrl);
   if (!a || !win || win.isDestroyed?.()) return;
