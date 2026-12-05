@@ -55,4 +55,29 @@ function soloFilo(handler) {
   };
 }
 
-module.exports = { daFilo, soloFilo, vistaInterna, origineDi, filoNegatoAllaPagina, paginaNonDiFilo, daPaginaNonDiFilo };
+/** Chi chiede è una pagina che non è di Filo? Una chiamata interna al main non porta né indirizzo né pagina. PURA. */
+function daUnSito(origin, sender) {
+  if (daFilo(origin, sender)) return false;
+  return daPaginaNonDiFilo(sender) || Boolean(origin) || Boolean(sender && (sender.wc || sender.tab || sender.frame));
+}
+
+/** Chi chiede sta nella scheda in primo piano della sua finestra, pagina o riquadro che sia? */
+function schedaInPrimoPiano(sender) {
+  const tm = sender && sender.win && sender.win._filoTabs;
+  const id = sender && sender.tab && sender.tab.id;
+  return Boolean(tm && id != null && tm.activeId === id);
+}
+
+/** Chi chiede è il frame principale della scheda in primo piano della sua finestra? */
+function inPrimoPiano(sender) {
+  if (!schedaInPrimoPiano(sender)) return false;
+  let principale = null;
+  try { principale = sender.wc && !sender.wc.isDestroyed() ? sender.wc.mainFrame : null; } catch (_) { principale = null; }
+  const f = sender.frame;
+  return Boolean(f && principale && (f === principale || f.frameTreeNodeId === principale.frameTreeNodeId));
+}
+
+module.exports = {
+  daFilo, soloFilo, vistaInterna, origineDi, filoNegatoAllaPagina, paginaNonDiFilo, daPaginaNonDiFilo,
+  daUnSito, schedaInPrimoPiano, inPrimoPiano,
+};
