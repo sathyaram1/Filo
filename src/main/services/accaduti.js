@@ -189,10 +189,8 @@ function schedaDavanti(tab, { incognito } = {}) {
 function ricerca({ testo, motore, risultati }) {
   const q = String(testo || '').trim();
   if (!q) return Promise.resolve(null);
-  let chat;
-  try { const c = require('./registroCambi').corrente(); if (c && stringa(c.chat)) chat = c.chat; } catch (_) {}
   return annota(T().RICERCA, {
-    testo: q, dove: 'web', motore: stringa(motore) ? motore : undefined, risultati: Number.isFinite(risultati) ? risultati : undefined, chat,
+    testo: q, dove: 'web', motore: stringa(motore) ? motore : undefined, risultati: Number.isFinite(risultati) ? risultati : undefined,
   });
 }
 
