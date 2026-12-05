@@ -2341,7 +2341,12 @@
           // #1266 — il nome che il disco aveva rifiutato: si ridà quello già letto.
           if (a && a.riprovaNomeDownloadId && !a.onClick && api.downloads && api.downloads.riprovaNome) {
             const id = a.riprovaNomeDownloadId;
-            return { label: a.label, onClick: () => api.downloads.riprovaNome(id).catch(() => {}) };
+            return {
+              label: a.label,
+              onClick: () => api.downloads.riprovaNome(id).then((r) => {
+                if (r && r.ok === false && r.frase) avvisoErrore(r.frase, 'download_senza_nome');
+              }).catch(() => {}),
+            };
           }
           // #1287 — lo scaricamento non riuscito riparte nella stessa voce.
           if (a && a.riprovaDownloadId && !a.onClick && api.downloads && api.downloads.riprova) {
