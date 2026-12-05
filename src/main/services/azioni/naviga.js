@@ -258,7 +258,10 @@ async function azioneScaricaFile(action, { sender }) {
     const scheda = stessa || delSito;
     const swc = scheda && scheda.view && scheda.view.webContents;
     if (!swc || swc.isDestroyed()) return { executed: false, kept: true, output: { avviato: false, causa: 'nessuna_scheda', url, pulsante } };
-    const r = await require('../downloads').scaricaPerLaChat(swc, null, { premi: () => premiPulsante(swc, pulsante) });
+    const r = await require('../downloads').scaricaPerLaChat(swc, null, {
+      premi: () => premiPulsante(swc, pulsante),
+      dopo: () => premiPulsante(swc, null),
+    });
     return { executed: !!r.avviato, kept: true, output: { ...r, url, pulsante } };
   }
   const wc = [delSito && delSito.view && delSito.view.webContents, sender && sender.wc].find((w) => w && !w.isDestroyed());
