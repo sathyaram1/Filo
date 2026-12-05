@@ -33,6 +33,7 @@
     BLOCCA_SCHEDA: ['Bloccata una scheda', (k) => `Bloccate ${n(k)} schede`, 'scheda bloccata'],
     SBLOCCA_SCHEDA: ['Sbloccata una scheda', (k) => `Sbloccate ${n(k)} schede`, 'scheda sbloccata'],
     SALVA_PER_DOPO: ['Salvata una pagina per dopo', (k) => `Salvate ${n(k)} pagine per dopo`, 'pagina salvata'],
+    SCARICA_FILE: ['Scaricato un file', (k) => `Scaricati ${n(k)} file`, 'file scaricato'],
     CERCA_IMMAGINE: ['Cercata un\'immagine', (k) => `Cercate ${n(k)} immagini`, 'immagine'],
     LEGGI_TRASPARENZA: ['Riletta la trasparenza', (k) => `Rilette ${n(k)} pagine di trasparenza`, 'trasparenza'],
     LEGGI_IMPOSTAZIONI: ['Lette le impostazioni', (k) => `Lette le impostazioni ${n(k)} volte`, 'impostazioni'],
