@@ -3345,6 +3345,15 @@
     const o = v && typeof v === 'object' ? v : {};
     return { riquadroMs: durataDentro(o.riquadroMs, ZOOM_PAGINA_LIMITI.riquadroMs, DEFAULT_SETTINGS.zoomPagina.riquadroMs) };
   }
+  const OSSERVA_LIMITI = Object.freeze({ attesaMs: Object.freeze([300, 10000]), turniOra: Object.freeze([1, 600]) });
+  function opzioniOsserva(v) {
+    const o = v && typeof v === 'object' ? v : {};
+    const d = DEFAULT_SETTINGS.osserva;
+    return {
+      attesaMs: durataDentro(o.attesaMs, OSSERVA_LIMITI.attesaMs, d.attesaMs),
+      turniOra: durataDentro(o.turniOra, OSSERVA_LIMITI.turniOra, d.turniOra),
+    };
+  }
   const RICERCA_FILO_LIMITI = Object.freeze({ pausaMs: Object.freeze([0, 3000]) });
   function opzioniRicercaFilo(v) {
     const o = v && typeof v === 'object' ? v : {};
