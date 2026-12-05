@@ -431,7 +431,7 @@ function crea({ sistema = null } = {}) {
       }
       scelta = { voce: v };
     } else {
-      scelta = scegliFilo(voci, richiesta) || scegli(voci, richiesta);
+      scelta = scegliFilo(voci, richiesta, da || {}) || scegli(voci, richiesta);
     }
     if (!tutto && scelta.nessuna) return { esito: { executed: false, kept: true, output: { spenta: true, richiesta, elenco: perElenco(voci) } } };
     // Su un Mac senza permesso anche l'elenco porta al permesso: è il primo passo del modello, e senza la domanda di
