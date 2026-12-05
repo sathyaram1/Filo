@@ -440,7 +440,7 @@ function analyze(url, ctx = {}, onUpdate) {
     }).catch(() => {}));
   } else if (need.gsb === undefined) contaSpento('gsb', key, ctx);
   const known = () => {
-    const data = assembleCached(norm, url);
+    const data = assembleCached(norm, url, ctx);
     if (data.gsb === undefined && gsbNow) data.gsb = gsbNow;
     return data;
   };
