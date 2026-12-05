@@ -1614,7 +1614,7 @@
       risk: 'Da accesa, quando glielo chiedi in chat Filo cattura l\'immagine di una finestra o dello schermo e la fa leggere '
         + 'a un modello che vede le immagini, insieme alla tua domanda. Quello che si vede in quella finestra arriva quindi al modello. '
         + 'La prima volta che guarda una finestra di un\'altra app, a ogni tua richiesta, ti chiede l\'OK dicendoti quale. '
-        + 'Filo guarda soltanto: non clicca, non scrive e non salva l\'immagine. Da spenta, non guarda niente fuori dalla chat.',
+        + 'Filo guarda soltanto: non clicca, non scrive e non salva l\'immagine. Da spenta, guarda solo le pagine di Filo, tranne quelle delicate come banca e posta.',
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
