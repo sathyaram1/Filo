@@ -243,7 +243,12 @@ class PropostaEmail {
     const g = a ? this._dove(a, c) : null;
     if (!g) return false;
     const ok = await disegnato(c.wc, g.campo, g.vista);
-    if (!ok && this.c === c) { c.disegno = { chiave: g.chiave, ok: false, inCorso: false, t: Date.now() }; this.posa(); }
+    if (!ok && this.c === c) {
+      c.disegno = { chiave: g.chiave, ok: false, inCorso: false, t: Date.now() };
+      clearTimeout(this._timerRiguarda);
+      this._timerRiguarda = setTimeout(() => { if (this.c === c) this.posa(); }, RIGUARDA_MS);
+      this.posa();
+    }
     return ok;
   }
 
