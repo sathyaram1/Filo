@@ -45,7 +45,7 @@ test('la mappa dice la forma vera della griglia e le zone che la home ha', () =>
 test('niente barra degli indirizzi: la mappa lo dice perché la shell la tiene nascosta', () => {
   const shell = readFileSync(join(ROOT, 'src', 'renderer', 'shell.js'), 'utf8');
   assert.match(shell, /function applyChrome\([^)]*\) \{\s*const compact = true;/);
-  assert.match(mappa(), /In nessuna pagina c'è una barra degli indirizzi/);
+  assert.match(mappa(), /Non c'è barra degli indirizzi/);
 });
 
 test('la mappa manda a guardare la schermata invece di ricostruirla', () => {
