@@ -76,6 +76,34 @@ test('esplora: un contatore che sale ogni quattro secondi non fa partire turni',
   await ripristina(app);
 });
 
+test('esplora: a parole, da una chat della home, «osserva questa scheda» e «smetti» funzionano', async ({ app, shell, testServer }) => {
+  test.setTimeout(120_000);
+  await home(app);
+  await modelloFintoDelMain(app, [
+    { text: '', toolCalls: [{ id: 'o1', name: 'OSSERVA_SCHEDA', arguments: JSON.stringify({}) }] },
+    { text: 'Osservo la scheda.' },
+    { text: '', toolCalls: [{ id: 'o2', name: 'OSSERVA_SCHEDA', arguments: JSON.stringify({ spegni: true }) }] },
+    { text: 'Ho smesso.' },
+  ]);
+  const a = await apri(app, shell, testServer.html(CHAT('Gruppo', ['Marco: ciao'])));
+  await shell.evaluate((i) => window.filoShell.tabs.activate(i), a.id);
+  const chatId = 'verifica-' + Date.now();
+  const r1 = await app.evaluate(async (_e, c) => JSON.parse(JSON.stringify(await globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'osserva questa scheda', chatId: c, threadHistory: [] }) || null)), chatId);
+  console.log('[verifica] accendi a parole:', JSON.stringify(r1).slice(0, 800));
+  await expect.poll(async () => (await stato(app)).map((x) => x.id), { timeout: 10_000 }).toEqual([a.id]);
+  await expect(shell.locator(`.tab[data-id="${a.id}"] .tab-osserva`)).toBeVisible();
+  await shell.screenshot({ path: 'tests/.shots/verifica-2876-linguetta-chiaro.png' });
+  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }); });
+  await shell.waitForTimeout(800);
+  await shell.locator(`.tab[data-id="${a.id}"] .tab-osserva`).hover();
+  await shell.waitForTimeout(900);
+  await shell.screenshot({ path: 'tests/.shots/verifica-2876-linguetta-scuro.png' });
+  const r2 = await app.evaluate(async (_e, c) => JSON.parse(JSON.stringify(await globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'smetti di osservare', chatId: c, threadHistory: [] }) || null)), chatId);
+  console.log('[verifica] spegni a parole:', JSON.stringify(r2).slice(0, 800));
+  await expect.poll(async () => (await stato(app)).length, { timeout: 10_000 }).toBe(0);
+  await ripristina(app);
+});
+
 test('esplora: l\'utente scrive «smetti» nella conversazione della scheda osservata', async ({ app, shell, testServer }) => {
   test.setTimeout(120_000);
   await home(app);
