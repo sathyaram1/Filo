@@ -94,7 +94,8 @@ test('un passaggio in lista del reindirizzamento: avviso sulla pagina d\'arrivo,
   const s = await siti();
   try {
     await fornitori(app, { inLista: [PASSAGGIO] });
-    await openTab(`http://${CORTO}:${s.porta}/x`);
+    await openTab(`http://${STESSO}:${s.porta}/partenza`);
+    await nellaScheda(app, `location.href = "http://${CORTO}:${s.porta}/x"; true`);
     await expect.poll(async () => (await scheda(app)).url).toBe(`http://${ARRIVO}:${s.porta}/accesso`);
     await expect.poll(async () => (await scheda(app)).titolo, { timeout: 8000 }).toBe('Link segnalato come pericoloso');
     const avviso = await vistaAvviso(app);
