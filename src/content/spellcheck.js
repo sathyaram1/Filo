@@ -3676,9 +3676,22 @@
     const prima = getEditableText(el);
     const r = applicaCorrezione(el, range, replacement, opts);
     try {
-      if (getEditableText(el) !== prima) global.SN_POPUP?.modificaDiFilo?.(el, opts.automatica ? 'correzione-automatica' : 'correzione');
+      if (getEditableText(el) !== prima || (r && r.modello)) global.SN_POPUP?.modificaDiFilo?.(el, opts.automatica ? 'correzione-automatica' : 'correzione');
     } catch (_) {}
     return r;
+  }
+
+  // Un editor che tiene un suo modello del testo (Slate, CKEditor 5, Quill, Lexical) scarta i cambi fatti al DOM e non
+  // vede execCommand: la sostituzione gli si chiede col suo evento, sul pezzo selezionato. Vero se l'editor la prende.
+  function chiediAllEditor(el, range, testo) {
+    try {
+      const win = (el.ownerDocument || document).defaultView || window;
+      const pezzo = new win.StaticRange({ startContainer: range.startContainer, startOffset: range.startOffset, endContainer: range.endContainer, endOffset: range.endOffset });
+      const ev = new win.InputEvent('beforeinput', {
+        inputType: 'insertReplacementText', data: testo, bubbles: true, cancelable: true, composed: true, targetRanges: [pezzo],
+      });
+      return !el.dispatchEvent(global.SN_FILO_UI?.nostro ? global.SN_FILO_UI.nostro(ev) : ev);
+    } catch (_) { return false; }
   }
 
   function applicaCorrezione(el, range, replacement, opts = {}) {
