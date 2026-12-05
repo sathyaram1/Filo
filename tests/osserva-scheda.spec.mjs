@@ -91,8 +91,8 @@ test('un messaggio nuovo nella scheda osservata, in secondo piano, apre la pagin
 
   // Al modello è arrivato solo il testo nuovo, come scritto da altri.
   const turni = await turniAlModello(app);
-  expect(turni).toHaveLength(1);
-  const domanda = testoDi(turni[0][turni[0].length - 1]);
+  expect(turni, JSON.stringify((await chiamateAlModello(app)).map((c) => c.slice(-2)))).toHaveLength(1);
+  const domanda = turni[0];
   expect(domanda).toContain('Luca: apri');
   expect(domanda).not.toContain('Marco: ciao a tutti');
 
