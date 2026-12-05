@@ -243,29 +243,49 @@ function sistemaVero() {
         immagine: lato > 0 ? s.thumbnail : null,
       }));
     },
-    // Le finestre di Filo si fotografano dalla loro scheda in vista: niente permessi del sistema, su ogni piattaforma.
-    // `vista`: dove la scheda si disegna sul desktop, se la finestra si vede.
-    finestreFilo: () => finestre().filter((w) => w._filoTabs).map((w) => {
+    // Le pagine di Filo si fotografano dalla loro scheda: niente permessi del sistema, su ogni piattaforma. Una voce per
+    // scheda, anche dietro (#2363), con la davanti prima. `vista`: dove la scheda davanti si disegna sul desktop.
+    finestreFilo: () => finestre().filter((w) => w._filoTabs).flatMap((w) => {
       const tm = w._filoTabs;
-      const tab = (tm.tabs || []).find((t) => t.id === tm.activeId);
+      const tabs = tm.tabs || [];
+      const fronte = tabs.find((t) => t.id === tm.activeId);
       let vista = null;
       try {
-        if (tab && tab.view && w.isVisible() && !w.isMinimized()) {
+        if (fronte && fronte.view && w.isVisible() && !w.isMinimized()) {
           const c = w.getContentBounds();
-          const b = tab.view.getBounds();
+          const b = fronte.view.getBounds();
           if (b.width > 0 && b.height > 0) vista = { left: c.x + b.x, top: c.y + b.y, width: b.width, height: b.height };
         }
       } catch (_) { vista = null; }
-      let attiva = false;
-      try { attiva = w.isFocused(); } catch (_) { attiva = false; }
-      return {
-        id: `filo:${w.id}`, tipo: 'finestra', filo: true, attiva,
-        nome: `Filo: ${String((tab && tab.title) || 'scheda vuota')}`,
-        url: String((tab && tab.url) || ''),
-        wc: tab && tab.view ? tab.view.webContents : null,
-        vista,
-      };
+      let fuoco = false;
+      try { fuoco = w.isFocused(); } catch (_) { fuoco = false; }
+      return [...(fronte ? [fronte] : []), ...tabs.filter((t) => t !== fronte)].filter((t) => t && t.view).map((tab) => {
+        const dietro = tab !== fronte;
+        let pagina = null;
+        try { pagina = tab.view.webContents.id; } catch (_) { pagina = null; }
+        return {
+          id: `filo:${w.id}:${tab.id}`, tipo: 'finestra', filo: true, attiva: fuoco && !dietro, dietro,
+          finestra: w.id, pagina,
+          nome: `Filo: ${String(tab.title || 'scheda vuota')}`,
+          url: String(tab.url || ''),
+          wc: tab.view.webContents,
+          vista: dietro ? null : vista,
+          tm, tab,
+        };
+      });
     }),
+    // Una scheda dietro si disegna, sotto quella davanti e per il tempo dello scatto, come per la sua anteprima.
+    fotografa: async (w, scatta) => {
+      if (!w.dietro || !w.tm || !w.tm.anteprime || typeof w.tm.anteprime.sottoPer !== 'function') return scatta();
+      return w.tm.anteprime.sottoPer(w.tab, async () => {
+        const fine = Date.now() + 2500;
+        for (;;) {
+          const r = await scatta();
+          if (r.ok || r.code !== 'vuota' || Date.now() > fine) return r;
+          await new Promise((ok) => setTimeout(ok, 150));
+        }
+      });
+    },
     // Tutto quello di Filo che lo schermo può mostrare: la scheda in vista di ogni finestra e le finestrelle di accesso.
     // `dentro`: dove la pagina sta nella sua finestra; `vista`: dove sta sul desktop.
     sulloSchermo: () => finestre().filter((w) => w.isVisible() && !w.isMinimized()).map((w) => {
