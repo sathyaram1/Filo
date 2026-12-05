@@ -1551,7 +1551,8 @@
       p.osserva = document.createElement('span');
       p.osserva.setAttribute('role', 'button');
       p.osserva.className = 'tab-alert tab-osserva';
-      p.osserva.innerHTML = OSSERVA_IND_SVG;
+      // #2876 — la scheda che Filo osserva: l'occhio di guardia, sempre visibile; al clic smette.
+      setIcon(p.osserva, 'osserva', 13);
       el.insertBefore(p.osserva, p.audio || p.close);
     } else if (!d.osservata && p.osserva) {
       p.osserva.remove();
