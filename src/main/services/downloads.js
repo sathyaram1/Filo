@@ -928,7 +928,10 @@ async function riprovaNome(id, scope = '') {
   if (!rec || rec.state !== 'completed' || !rec.savePath) return { ok: false, frase: 'Questo scaricamento non è più nell’elenco' };
   const pronto = rec._nomePronto;
   // Un nome dato a mano dopo l'avviso vince: «Riprova» non lo sovrascrive.
-  if (pronto && pronto.percorso !== rec.savePath) return { ok: false, frase: 'Il file ha già un nome nuovo' };
+  if (pronto && pronto.percorso !== rec.savePath) {
+    shellToast(`${shortName(rec.filename)} ha già un nome nuovo`, { durationSec: 6, tipo: 'download_senza_nome', indirizzo: rec.url }, '');
+    return { ok: false };
+  }
   if (!pronto) { await nominaDaSolo(rec); return { ok: true }; }
   const letto = rec.savePath;
   const superata = () => !records.has(rec.id) || rec.state !== 'completed' || rec.savePath !== letto;
