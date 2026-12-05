@@ -864,7 +864,7 @@ async function preparaRinomina(action, sender, avanzamento = null) {
     const p = await Nomi.proponi(full);
     if (!p.ok) return { saltato: { nome, perche: p.frase } };
     const nuovo = p.proposta + p.ext;
-    if (nuovo === nome) return { saltato: { nome, perche: 'ha già un nome che dice cos\'è' } };
+    if (nuovo === nome) return { saltato: { nome, perche: GIA_UN_NOME } };
     return { proposta: { da: full, prima: nome, nome: nuovo } };
   }
   // In parallelo, ma pochi alla volta: una cartella di scansioni non deve diventare quaranta chiamate insieme.
