@@ -384,19 +384,15 @@
     const el = state.el;
     // In un riquadro chiuso di Filo il sito non arriva, e i tasti non escono dall'ombra (SN_FILO_UI): lì scrive solo
     // l'utente. Altrove serve un tasto vero che chiude la parola, dentro questa casella.
-    // Il gesto si prende solo se chiude davvero una parola: una battuta dell'editor riletta in ritardo (una lettera
-    // accentata) non consuma quello della virgola dopo.
+    // Il gesto si prende solo su una parola chiusa: la lettera accentata riletta in ritardo non toglie quello della virgola.
     const permesso = () => (radiceDi(el) ? evento.isTrusted : !!(G && G.prendi('automatica', G.CHIUDE, G.dentro(el))));
-    // Un editor col suo modello (Slate) ci mette la battuta nel suo `input`, che viene dopo questo: in un campo
-    // modificabile la correzione si scrive a evento finito, o la battuta entrerebbe due volte.
+    // Slate mette la battuta nel suo `input`, dopo questo: scritta subito, la correzione la raddoppierebbe.
     chiudiLaParola(state, { aEventoFinito: !campoDiTesto(el), permesso });
   }
 
-  // Invio e Maiusc+Invio in un campo modificabile chiudono la parola come lo spazio (#1447.4): prima che l'editor crei la
-  // riga, così la correzione cade su quella giusta e una chat che invia con Invio manda il testo corretto.
+  // Invio e Maiusc+Invio chiudono la parola prima che l'editor crei la riga: una chat che invia manda il testo corretto.
   function chiudeAlloInvio(e) {
-    if (!e || e.key !== 'Enter' || !e.isTrusted || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key !== 'Enter' || !e.isTrusted || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.keyCode === 229) return;
     const el = editabileDellEvento(e);
     const state = el && monitored.get(el);
     if (!state || !state.attivo || campoDiTesto(el) || suppressAutocorrect || !A() || state.filoScrive != null) return;
@@ -404,8 +400,7 @@
     chiudiLaParola(state, { aCapo: true, permesso: () => !!radiceDi(el) || !!(G && G.prendi('automatica', G.CHIUDE, G.dentro(el))) });
   }
 
-  // La parola che il cursore ha appena chiuso si corregge da sé, o si conta per quello che Filo impara. `aCapo`: la chiude
-  // un a capo che l'editor non ha ancora scritto.
+  // La parola appena chiusa (`aCapo`: da un a capo non ancora scritto) si corregge da sé, o si conta per impararla.
   function chiudiLaParola(state, { aCapo = false, aEventoFinito = false, permesso = () => true } = {}) {
     const el = state.el;
     const campo = getEditableText(el);
