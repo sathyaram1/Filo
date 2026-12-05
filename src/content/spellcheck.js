@@ -565,6 +565,9 @@
     if (!u || getEditableText(el) !== u.testo) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    // Una correzione scritta nel modello dell'editor non sta nell'annulla del browser, che toglierebbe un'altra battuta
+    // alle spalle dell'editor: la riscrive Filo, per la stessa via.
+    if (u.modello) { annullaAutomatica(el, u.voce); return; }
     state.annullando = u;
     state.filoScrive = TUTTO;
     try {
