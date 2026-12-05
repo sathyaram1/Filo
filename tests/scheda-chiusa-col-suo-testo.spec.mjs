@@ -3,8 +3,41 @@
 // senza il nascosto (un blocco geografico scritto in un elemento nascosto non scatta); «cancella le pagine di ieri»
 // propone solo quelle chiuse ieri, e il giudice di una richiesta più fine vede la data di ogni scheda.
 
+import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
 import { campoRicerca } from './helpers/tastiHome.mjs';
+
+// Un server con un'immagine che arriva dopo 6 s: la scheda resta «in caricamento» finché non la chiudi.
+async function serverLento() {
+  const pagine = new Map();
+  const server = createServer((req, res) => {
+    const id = req.url.replace(/^\//, '').split('?')[0];
+    if (id === 'lenta.png') { setTimeout(() => { try { res.writeHead(200, { 'Content-Type': 'image/png' }); res.end(); } catch (_) {} }, 6000); return; }
+    const p = pagine.get(id);
+    if (!p) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(p);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  let n = 0;
+  return {
+    html(body) { const id = `p${++n}`; pagine.set(id, body); return `http://sito-pubblico.test:${port}/${id}`; },
+    chiudi() { try { server.closeAllConnections?.(); } catch (_) {} server.close(); },
+  };
+}
+
+// Apre la pagina e la chiude quando `evento` arriva, dopo `dopoMs`.
+async function apriEChiudiA(app, url, evento, dopoMs = 0) {
+  await app.evaluate(async ({ BrowserWindow }, { u, ev, ms }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    const tab = tm.openTab(u);
+    const t = typeof tab === 'object' && tab ? tab : tm.tabs.find((y) => y.id === tab);
+    await new Promise((ok) => t.view.webContents.once(ev, ok));
+    if (ms) await new Promise((ok) => setTimeout(ok, ms));
+    tm.closeTab(t.id, { via: 'prova' });
+  }, { u: url, ev: evento, ms: dopoMs });
+}
 
 const RICETTA = (n) => `<!doctype html><html><head><title>Pane ${n}</title></head><body>`
   + '<header>Menu</header><main><h1>Il pane in casa</h1><p>Farina, acqua, lievito madre e sale: impasta e lascia lievitare.</p></main>'
