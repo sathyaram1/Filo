@@ -510,10 +510,13 @@
           return [`Scaricare un file da un link${why}:\n`, cit(url, true),
             '\n\nPotrebbe inviare tuoi dati a un sito esterno. Scarica solo se l\'hai chiesto tu.'];
         }
+        const pulsante = a && typeof a.pulsante === 'string' ? a.pulsante.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+        if (url && pulsante) return [`Premere «${pulsante}» per scaricare il file della pagina `, cit(url, true)];
         return url ? ['Scaricare il file ', cit(url, true)] : 'Scaricare un file';
       },
       describeDone: (a) => {
         const o = (a && a._output) || {};
+        if (!o.avviato && o.premuto) return 'Pulsante premuto, file non ancora partito';
         return o.avviato ? `Scaricamento partito: ${String(o.nome || 'il file').slice(0, 80)}` : 'File non scaricato';
       },
     },
