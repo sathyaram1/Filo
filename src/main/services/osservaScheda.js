@@ -237,8 +237,10 @@ async function turno(st, testo, arrivo) {
   annuncia(st.chat);
 }
 
-// Un turno nato da una scheda osservata: la sua conversazione, o un compito che ha letto quel testo.
-function daOsservatore({ chatId = null, fontiLette = null } = {}) {
+// Un turno che non ha scritto l'utente, nella conversazione di una scheda osservata o in un compito che ne ha letto il
+// testo. Quello che l'utente scrive lì dentro è suo: può dire «smetti» accanto a quello che Filo sta facendo.
+function daOsservatore({ chatId = null, fontiLette = null, turnoDellUtente = false } = {}) {
+  if (turnoDellUtente === true) return false;
   if (chatId && chatDiOsservatore.has(String(chatId))) return true;
   return (Array.isArray(fontiLette) ? fontiLette : []).some((f) => f && String(f.chiave || '').startsWith('osserva:'));
 }
