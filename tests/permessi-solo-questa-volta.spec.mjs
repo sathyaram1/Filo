@@ -32,7 +32,9 @@ async function popupCon(app, testo) {
 }
 const premi = (menu, nome) => menu.evaluate((n) => [...document.querySelectorAll('button.item')].find((b) => b.getAttribute('aria-label') === n || b.textContent.trim() === n).click(), nome);
 
-test.beforeEach(async ({ app }) => {
+// `shell` c'è perché la finestra esista già.
+test.beforeEach(async ({ app, shell }) => {
+  expect(shell).toBeTruthy();
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoPronta);
 });
 
