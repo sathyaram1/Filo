@@ -1631,20 +1631,23 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     onboardingClosed = !!after.done;
     if (!internal) releaseOnboardingResume();
   }
-  // Il creatore di lezioni vede lo scambio e non il filo: gli ultimi messaggi gli arrivano con lo stato (#868).
-  let statoLezioni = stateText;
+  // Il creatore di lezioni vede lo scambio e non il filo: gli ultimi messaggi gli arrivano come contesto (#868), lo stato
+  // di Filo (schede, sveglie, notifiche) no: da lì non si impara (#592.5).
+  let conversazioniLezioni = '';
   try {
-    if (filo) statoLezioni = `${stateText}\n\n${FiloState.testoConversazioni(FiloState.conversazioniRecenti(filo.tutti))}`;
+    if (filo) conversazioniLezioni = FiloState.testoConversazioni(FiloState.conversazioniRecenti(filo.tutti));
   } catch (_) {}
+  const imparatoQui = { chat: chatId, turno: rispostaTs };
   if (onboardingClosed) {
     // Le lezioni di fine intervista passano dalla stessa regola di quelle di ogni turno (#1312.2).
     const lessons = !intervistaLetta && await lezioniAutomaticheConsentite({ sender, contesto: azioniViste, fontiLette });
-    finishOnboarding({ userMessage, filoReply: textReply, stateText: statoLezioni, fonti: fontiTurno, lessons });
+    finishOnboarding({ userMessage, filoReply: textReply, conversazioni: conversazioniLezioni, fonti: fontiTurno, lessons, ...imparatoQui });
   } else if (!mutoDopoOk) {
     // I seguiti letti sono parte della domanda a cui la risposta risponde.
     const domandaIntera = [String(userMessage || ''), ...testiDeiSeguiti].filter(Boolean).join('\n');
     lezioniAutomaticheConsentite({ sender, contesto: azioniViste, fontiLette })
-      .then((ok) => (ok ? maybeRunLessonAgent({ userMessage: domandaIntera, filoReply: textReply, stateText: statoLezioni, fonti: fontiTurno }) : null))
+      .then((ok) => (ok ? maybeRunLessonAgent({ userMessage: domandaIntera, filoReply: textReply, conversazioni: conversazioniLezioni, fonti: fontiTurno }) : []))
+      .then((righe) => annunciaLezioniImparate({ ...imparatoQui, righe }))
       .catch(() => {});
   }
   // F4 — Feedback autonomo: fire-and-forget, non blocca la risposta all'utente.
