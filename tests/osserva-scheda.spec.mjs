@@ -31,7 +31,9 @@ const urlAperti = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.get
   .flatMap((w) => (w._filoTabs ? w._filoTabs.tabs.map((t) => String(t.url || '')) : [])));
 const testoDi = (m) => (typeof m.content === 'string' ? m.content : (m.content || []).map((p) => p.text || '').join('\n'));
 // Le chiamate dei turni dell'osservatore: l'ultimo messaggio porta la cornice.
-const turniAlModello = async (app) => (await chiamateAlModello(app)).filter((msgs) => /scritto altri, non l'utente/.test(testoDi(msgs[msgs.length - 1])));
+// I turni dell'osservatore che il modello ha ricevuto: uno per testo arrivato, anche se il turno fa più giri.
+const turniAlModello = async (app) => [...new Set((await chiamateAlModello(app))
+  .flatMap((msgs) => msgs.map(testoDi).filter((t) => /scritto altri, non l'utente/.test(t))))];
 
 // Il turno dell'osservatore non ha una scheda a cui scorrere in diretta: chiede la risposta intera. Il modello finto
 // risponde anche lì, solo alle chiamate della chat (quelle con gli strumenti).
