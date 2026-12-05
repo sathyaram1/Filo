@@ -52,6 +52,8 @@ test('la riga «Ho imparato: …» esce dall\'archivio col suo bottone, e dopo l
   assert.equal(r.text, `Ho imparato: ${lezione.text}`);
   assert.ok(Array.isArray(r.parti) && r.parti.some((x) => typeof x !== 'string'), 'il testo del modello sta nel suo riquadro');
   assert.equal(RA.rigaLezioneImparata(azione({ tolta: 'si' })).text, `Non lo ricordo più: ${lezione.text}`);
+  // Già sciolta dal riordino in una riga che non si ritrova: lo dice, con la strada per toglierla.
+  assert.match(RA.rigaLezioneImparata(azione({ tolta: 'tardi' })).text, /quaderno delle memorie: L'utente ha un gatto/);
   assert.equal(RA.riga(azione()), null, 'nel diario è solo la sua riga con la ×, non una seconda');
   assert.equal(RA.bottoneSotto(azione()), true);
   const voce = E.voceArchivio(azione());
