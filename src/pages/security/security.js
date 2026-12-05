@@ -523,8 +523,10 @@
         renderSitePerms();
       });
       li.append(testo, btn);
+      if (sitoDaIndirizzo && s.origine === sitoDaIndirizzo) li.classList.add('sec-perm-sito');
       list.appendChild(li);
     }
+    portaAlSito(list);
   }
 
   // ─── cronologia appunti (#256) ────────────────────────────────────────────
