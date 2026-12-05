@@ -927,6 +927,39 @@ test('sentinella: ogni superficie che fa agire Filo chiede la risposta al modulo
   assert.match(h, /async function lezioniAutomaticheConsentite[\s\S]*?decisioneAutonomia\(/);
 });
 
+// #1543 — la chiusura dell'intervista di benvenuto non estrae lezioni senza il permesso degli altri turni: ogni chiamata
+// dice `lessons` da sé, e chi se ne dimentica non ne estrae.
+test('#1543: ogni chiusura dell\'intervista passa il permesso delle lezioni, e di serie è no', () => {
+  const file = [];
+  const giro = (d) => {
+    for (const n of readdirSync(d)) {
+      const p = join(d, n);
+      if (statSync(p).isDirectory()) giro(p);
+      else if (n.endsWith('.js')) file.push(p);
+    }
+  };
+  giro(join(ROOT, 'src', 'main'));
+  const chiamate = [];
+  for (const p of file) {
+    const t = readFileSync(p, 'utf8');
+    for (const m of t.matchAll(/(?<!function )\bfinishOnboarding\((\{[^)]*\})?\)/g)) chiamate.push({ dove: relative(ROOT, p), arg: m[1] || '' });
+  }
+  assert.ok(chiamate.length >= 3, `le tre strade che chiudono l'intervista (trovate ${chiamate.length})`);
+  for (const c of chiamate) assert.match(c.arg, /\blessons\b/, `${c.dove}: finishOnboarding senza \`lessons\` esplicito`);
+  const intervista = readFileSync(join(ROOT, 'src', 'main', 'services', 'intervista.js'), 'utf8');
+  assert.match(intervista, /function finishOnboarding\(\{[^}]*\blessons = false\b/, 'di serie niente lezioni');
+  assert.match(intervista, /const first = lessons === true\s*\?\s*maybeRunLessonAgent\(/, 'l\'agente parte solo col sì');
+  const turno = readFileSync(join(ROOT, 'src', 'main', 'services', 'turnoChat.js'), 'utf8');
+  // La strada della parola di uscita: niente lezioni da un messaggio incollato o da un'intervista con testo di altri.
+  const uscita = turno.slice(turno.indexOf('Onboarding.isExitRequest(onbBefore'), turno.indexOf('onboardingClosed: true }'));
+  assert.match(uscita, /const lessons = !messaggioDaFuori && !Onboarding\.haTestoDiAltri\(closed\)\s*&& await lezioniAutomaticheConsentite\(/);
+  // Il turno che chiude: il segno di testo di altri si legge DOPO aver appeso la risposta (una pagina letta adesso).
+  const chiude = turno.slice(turno.indexOf('let intervistaLetta = false;'), turno.indexOf('const imparatoQui'));
+  assert.ok(chiude.indexOf('Onboarding.appendTurn(after') > 0 && chiude.indexOf('intervistaLetta = Onboarding.haTestoDiAltri(after)') > chiude.indexOf('Onboarding.appendTurn(after'),
+    'il controllo guarda l\'intervista col turno di Filo già appeso');
+  assert.match(turno, /const lessons = !intervistaLetta && await lezioniAutomaticheConsentite\(\{ sender, contesto: azioniViste, fontiLette \}\);\s*finishOnboarding\(\{[^}]*\blessons\b/);
+});
+
 test('#1840: un comando verso il computer stesso, in ogni grafia, resta sul computer come un link', () => {
   const N = globalThis.SN_URL_NAV;
   for (const host of ['localhost', '127.0.0.1', '[::1]', '::ffff:127.0.0.1', '[::ffff:7f00:1]', '0.0.0.0']) {
