@@ -1214,6 +1214,8 @@ globalThis.SN_SISTEMA_MAIN = api;
 
 module.exports = {
   ...api,
+  guardiaPeriodica,
+  GUARDIA_PERIODICA_MS,
   GIRO_MS,
   VEGLIA_MS,
   VECCHIO_MS,
