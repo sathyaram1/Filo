@@ -3268,6 +3268,11 @@
       domandaDelMenu = d;
       api.popupMenu(voci, Math.round(x), Math.round(y));
     };
+    // La voce del menu vale quanto il pulsante: spento dall'armamento contro le raffiche, non concede (#586.1).
+    const armata = (d) => {
+      const r = righe.get(d);
+      return Boolean(r && r.consensi.length && r.consensi.every((c) => !c.disabled));
+    };
     if (api.onMenuAction) {
       api.onMenuAction((action) => {
         if (action !== 'permesso-una-volta' && action !== 'permesso-gestisci') return;
