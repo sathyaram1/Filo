@@ -5,24 +5,8 @@
 (function (global) {
   'use strict';
 
-  // #433 — SUFFISSI DELLE RETI DOMESTICHE. Nomi come nas.lan, raspberrypi.local
-  // o stampante.home esistono SOLO dentro la rete di casa: li assegna il router
-  // (o mDNS), non il DNS pubblico. Chiederli al resolver pubblico dà ENOTFOUND
-  // anche quando il dispositivo è lì e risponde — per questo vanno trattati come
-  // localhost e gli IP privati (schema http, niente controllo esistenza).
-  //   • local            → mDNS/Bonjour (RFC 6762) — raspberrypi.local
-  //   • home.arpa        → nome ufficiale delle reti domestiche (RFC 8375)
-  //   • internal         → riservato da ICANN all'uso privato (2024)
-  //   • home/corp        → richiesti come gTLD e RIFIUTATI da ICANN proprio
-  //                        perché già usati ovunque nelle reti private
-  //   • lan/intranet/…   → mai delegati, e assegnati di fatto dai router
-  //   • box              → UNICA ECCEZIONE: è un gTLD pubblico davvero
-  //                        esistente. Sta qui perché fritz.box è l'indirizzo
-  //                        predefinito dei router FRITZ!Box (diffusissimi) e
-  //                        quello è il caso reale; il prezzo è che un sito
-  //                        pubblico .box si aprirebbe in http invece che https.
-  //   • ip               → mai delegato: è dove rispondono i router Speedport
-  //                        di Telekom (speedport.ip).
+  // #433 — suffissi che esistono solo nella rete di casa (router, mDNS): http come localhost, niente DNS pubblico.
+  // box è un gTLD vero, tenuto per fritz.box (un sito .box pubblico si apre in http); ip è di speedport.ip.
   const LOCAL_NET_TLDS = new Set([
     'local', 'lan', 'home', 'internal', 'intranet', 'private', 'box',
     'homenet', 'localdomain', 'corp', 'ip',
