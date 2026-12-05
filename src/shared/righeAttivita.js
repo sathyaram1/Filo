@@ -255,6 +255,10 @@
       const o = a._output || {};
       return aPezzi('🔖', ['Salvata per dopo ', fra(o.titolo || a._titolo) || '«la pagina»']);
     },
+    SCARICA_FILE: (a) => {
+      const o = a._output || {};
+      return aPezzi('⬇️', [o.domanda ? 'Aspetta la tua risposta ' : 'Scaricamento partito: ', fra(o.nome) || '«il file»']);
+    },
     CERCA_IMMAGINE: (a) => {
       const o = a._output || {};
       return { icon: '🔎', text: o.numero ? `Cercata con Google Lens l'immagine ${o.numero}` : 'Cercata con Google Lens l\'immagine della pagina' };
