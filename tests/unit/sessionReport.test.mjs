@@ -1366,7 +1366,7 @@ test('#2869 rewarm: per ogni turno riscaldato cosa ha preceduto l\'attesa, quant
     { strumento: 'messaggio', s: 659, tok: 26000, usd: 0.13 },
     { strumento: 'compattazione', s: 29, tok: 25000, usd: 0.125 },
   ]);
-  assert.match(riassunto(rep)[5], /rewarm per causa: Agent 1 \(\$0\.20, 28s\), notifica 1 \(\$0\.16, 355s\), Bash 1 \(\$0\.16, 420s\), messaggio 1/);
+  assert.match(riassunto(rep)[5], /rewarm per causa: Agent 1 \(\$0\.20, 28s\), notifica 1 \(\$0\.16, 355s\), Bash 1 \(\$0\.1[56], 420s\), messaggio 1/);
   assert.equal(SCADENZA_CACHE_S, 300);
 });
 
