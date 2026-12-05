@@ -887,8 +887,9 @@ async function wireSafebrowse(settingsArg) {
   if (fidati.aggiunti.length || fidati.tolti.length) {
     for (const w of BrowserWindow.getAllWindows()) { try { w._filoTabs?._sbFidatiCambiati?.(fidati); } catch (_) {} }
   }
+  const limiteMese = settings.monthlyLimitEur;
   if (sb.enabled === false) {
-    SB.configure({ gsbKey: '', runLlm: null, enableSandbox: false, enableNetwork: false });
+    SB.configure({ gsbKey: '', runLlm: null, enableSandbox: false, enableNetwork: false, limiteMese });
     return;
   }
   // Giudice LLM: riusa la catena di fallback dei provider con il modello
