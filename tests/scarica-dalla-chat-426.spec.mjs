@@ -69,6 +69,91 @@ test('in chat «scaricami l\'esportazione del mazzo»: il file arriva nei Downlo
   }
 });
 
+// #1829 — il secondo file lo trova il modello dopo il primo: lo scaricamento riuscito non chiude il turno.
+test('in chat, due file scaricati uno dopo l\'altro arrivano tutti e due, e Filo risponde', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const s = await sito();
+  const a = `${s.base}/export/mazzo.csv`;
+  const b = `${s.base}/export/mazzo.txt`;
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url: a }) }] },
+      { toolCalls: [{ id: 'd2', name: 'SCARICA_FILE', arguments: JSON.stringify({ url: b }) }] },
+      { text: 'Ti ho scaricato tutti e due i file.' },
+    ]);
+    const page = await home(app);
+    await chiedi(page, `scaricami ${a} e ${b}`);
+    await expect.poll(async () => {
+      const v = await voci(shell);
+      return [a, b].map((u) => (v.find((x) => x.url === u) || {}).state || '-').join(' ');
+    }, { timeout: 30000 }).toBe('completed completed');
+    await expect(page.locator('.dash-bubble', { hasText: 'Ti ho scaricato tutti e due i file.' })).toBeVisible({ timeout: 15000 });
+  } finally {
+    await ripristina(app);
+    await s.chiudi();
+  }
+});
+
+// #1829 — il caso del mazzo: il sito è aperto in una scheda, con l'accesso dell'utente. Coi cookie separati per sito
+// (Privacy) l'accesso sta solo nella sessione di quella scheda: il file deve partire da lì.
+test('in chat, col sito aperto in una scheda e i cookie per sito: il file scende con l\'accesso di quella scheda', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  const s = await sito();
+  try {
+    await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { cookies: { mode: 'privacy', trustedSites: [] } } } }));
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+      .some((w) => w._filoTabs && w._filoTabs.cookieMode === 'privacy')), { timeout: 5000 }).toBe(true);
+    const scheda = await openTab(`${s.base}/decks/20411668`);
+    await expect(scheda.locator('a', { hasText: 'Esporta' })).toBeVisible({ timeout: 15000 });
+    const url = `${s.base}/privato/mazzo.csv`;
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url }) }] },
+      { text: 'Fatto.' },
+    ]);
+    const page = await home(app);
+    await chiedi(page, `scaricami l'esportazione del mio mazzo: ${url}`);
+    await expect.poll(async () => ((await voci(shell)).find((v) => v.url === url) || {}).state || null, { timeout: 20000 }).toBe('completed');
+    const rec = (await voci(shell)).find((v) => v.url === url);
+    expect(readFileSync(rec.savePath, 'utf8')).toBe(MAZZO);
+  } finally {
+    await ripristina(app);
+    await s.chiudi();
+  }
+});
+
+// #1829 — l'esportazione che crea il file nella pagina, dietro un riquadro: Filo preme i pulsanti della scheda aperta,
+// solo quelli che dicono di esportare o scaricare, e il file passa dal gestore.
+test('in chat, un\'esportazione fatta da pulsanti della pagina: Filo li preme e il file arriva; «Elimina» no', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  const s = await sito();
+  const url = `${s.base}/decks/pulsanti`;
+  try {
+    const scheda = await openTab(url);
+    await expect(scheda.locator('#esporta')).toBeVisible({ timeout: 15000 });
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'd0', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Elimina mazzo' }) }] },
+      { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Esporta' }) }] },
+      { toolCalls: [{ id: 'd2', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Scarica .txt' }) }] },
+      { text: 'Eccolo nei Download.' },
+    ]);
+    const page = await home(app);
+    const t0 = Date.now();
+    await chiedi(page, 'scaricami l\'esportazione txt del mazzo che ho aperto');
+    await expect.poll(async () => (await voci(shell)).filter((v) => v.filename === 'Atraxa.txt' && v.state === 'completed').length, { timeout: 45000 }).toBe(1);
+    console.log(`[misura] dalla richiesta al file scaricato coi pulsanti: ${Date.now() - t0} ms`);
+    const rec = (await voci(shell)).find((v) => v.filename === 'Atraxa.txt');
+    expect(readFileSync(rec.savePath, 'utf8')).toBe(MAZZO);
+    expect(await scheda.evaluate(() => window.eliminato === true)).toBe(false);
+    const detto = await consegnato(app);
+    expect(detto).toContain('non c\'è un pulsante con quella scritta');
+    expect(detto).toContain('Scarica .txt');
+    await expect(page.locator('.dash-bubble', { hasText: 'Eccolo nei Download.' })).toBeVisible({ timeout: 15000 });
+  } finally {
+    await ripristina(app);
+    await s.chiudi();
+  }
+});
+
 test('in chat, un programma chiesto da scaricare passa dalla domanda: non arriva nei Download da solo', async ({ app, shell }) => {
   test.setTimeout(120_000);
   const s = await sito();
