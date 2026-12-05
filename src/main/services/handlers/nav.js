@@ -242,7 +242,8 @@ module.exports = function register(on, ctx) {
     if (win?._filoTabs) {
       // Dal tasto destro sulla pagina di un file, un collegamento che la sua scheda legge si apre come col Ctrl+clic.
       if (msg.url && sender?.tab?.id && win._filoTabs.apriFileDallaScheda(sender.tab.id, String(msg.url))) return { ok: true };
-      const apri = () => win._filoTabs.openTab(msg.url || 'filo://newtab/');
+      const mittente = daPaginaNonDiFilo(sender) ? sender.wc : null;
+      const apri = () => win._filoTabs.openTab(msg.url || 'filo://newtab/', { mittente });
       if (msg.url) apri(); else contata('new-tab', apri);
     }
     return { ok: true };
