@@ -231,6 +231,11 @@
 
   function frasePerCodice(codice) {
     if (FRASI[codice]) return FRASI[codice];
+    // #1307.1 — il menu ha seguito un rinvio: chi legge deve sapere dove porta davvero il link.
+    if (codice.startsWith('rinvio:')) {
+      const dove = daPunycode(codice.slice('rinvio:'.length).trim().toLowerCase());
+      if (dove) return `Il link rimanda a ${dove}.`;
+    }
     if (codice.startsWith('typosquatting:')) {
       const dominio = codice.slice('typosquatting:'.length).trim();
       if (dominio) return `L’indirizzo somiglia ${/^a/i.test(dominio) ? 'ad' : 'a'} ${dominio} ma non è quello: potrebbe essere un’imitazione.`;
