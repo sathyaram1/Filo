@@ -107,6 +107,6 @@
 
   global.SN_OSSERVA = Object.freeze({
     RIPARTI_RIGHE, RIPARTI_CARATTERI, TETTO_VISTE,
-    righe, conta, nuove, segna, stabili, troppe, host, cornice, titolo,
+    righe, conta, nuove, segna, stabili, senzaScorrevoli, troppe, host, nonOsservabile, cornice, titolo,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
