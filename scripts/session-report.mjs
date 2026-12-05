@@ -883,8 +883,14 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         const tentativo = fornitore.tentativo ? `, tentativo ${fornitore.tentativo}${fornitore.di ? ` di ${fornitore.di}` : ''}` : '';
         rep.attese.push({ strumento: ATTESA_FORNITORE, cosa: `attesa dichiarata dal fornitore${tentativo}`, s });
       }
+      tratto.api = true;
     }
+    if (e.type === 'system' && e.subtype === 'compact_boundary') { tratto.compattazione = true; tratto.pulito = false; }
     const msg = e.message && typeof e.message === 'object' ? e.message : null;
+    if (e.type !== 'assistant' && Number.isFinite(ms)) tratto.ultimoMs = ms;
+    if (e.type === 'queue-operation' || e.type === 'attachment') {
+      if (testaNotifica(e)) tratto.notifica = sommarioNotifica({ content: e.content || (e.attachment && e.attachment.prompt) });
+    }
     if (!msg) continue;
     // Le righe col modello «<synthetic>» (una richiesta interrotta, un errore
     // dell'API) hanno usage a zero e non sono un turno: contate, gonfiavano i
