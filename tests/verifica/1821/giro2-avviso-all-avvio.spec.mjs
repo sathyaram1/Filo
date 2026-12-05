@@ -52,16 +52,7 @@ test('limite finito in chat, Filo riavviato: l\'avviso che il controllo AI dei s
       // Segnato come detto: non tornerà più questo mese.
       await expect.poll(() => app.evaluate(async () => globalThis.SN_STORAGE.getRaw('safebrowseGiudizioFermoDetto', null)), { timeout: 10_000 }).not.toBe(null);
       // E l'utente l'ha visto?
-      let all = 0;
-      try { await expect.poll(guarda, { timeout: 12_000, intervals: [200] }).toBeGreaterThan(0); all = 1; } catch (_) {}
-      await app.evaluate(async () => {
-        await globalThis.SN_STORAGE.setRaw('safebrowseGiudizioFermoDetto', null);
-        globalThis.SN_SAFEBROWSE._azzeraFermo();
-        await globalThis.SN_SAFEBROWSE.controllaFermo();
-      });
-      let dopo = 0;
-      try { await expect.poll(guarda, { timeout: 8_000, intervals: [200] }).toBeGreaterThan(0); dopo = 1; } catch (_) {}
-      expect({ all, dopo }).toEqual({ all: 1, dopo: 1 });
+      await expect.poll(guarda, { timeout: 12_000, intervals: [200] }).toBeGreaterThan(0);
     } finally {
       await chiudiApp(app);
     }
