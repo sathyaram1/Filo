@@ -477,9 +477,8 @@ function analyze(url, ctx = {}, onUpdate) {
     if (ctx.incognito) return out;
     const esitoDi = (r) => (r ? 'ok' : 'fallito');
     const parte = (controllo, run) => () => { partiti++; return cronometra(controllo, key, ctx, run, esitoDi); };
-    const lk = llmKey(key, ctx);
-    if (llmCache.get(lk) === undefined && !providers.llm) contaSpento('llm', key, ctx);
-    if (providers.llm && llmCache.get(lk) === undefined && !fermoOra()) {
+    if (llmVisto(key, ctx) === undefined && !providers.llm) contaSpento('llm', key, ctx);
+    if (providers.llm && llmVisto(key, ctx) === undefined && !fermoOra()) {
       const llm = providers.llm;
       const meta = buildLlmMeta(norm, ctx, verdict);
       const giudica = () => Promise.resolve(llm(meta)).then((r) => {
