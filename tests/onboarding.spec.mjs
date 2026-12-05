@@ -387,6 +387,7 @@ async function bastaCosi(app, shell, { livello = null } = {}) {
   await page.locator('#sendBtn').click();
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 40_000 });
   await expect(page.locator('.dash-bubble-filo[data-spontaneo="1"]')).toContainText('Buongiorno Anna', { timeout: 40_000 });
+  return page;
 }
 
 test('nel benvenuto pulito, chiuso con «basta così», Filo si scrive le lezioni da solo', async ({ app, shell }) => {
