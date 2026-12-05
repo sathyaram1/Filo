@@ -132,7 +132,7 @@ test('tre messaggi in un secondo fanno un turno solo, e una pagina con l\'orolog
   await a.page.waitForTimeout(9000);
   const turni = await turniAlModello(app);
   expect(turni).toHaveLength(1);
-  const domanda = testoDi(turni[0][turni[0].length - 1]);
+  const domanda = turni[0];
   for (const t of ['Anna: ciao!', 'Luca: ci sono', 'Sara: anche io']) expect(domanda).toContain(t);
   const s = await stato(app);
   expect(s.find((x) => x.id === orologio.id).turni).toBe(0);
