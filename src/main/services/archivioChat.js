@@ -423,9 +423,13 @@ async function archiviaCongedoAccoglienza(chatId, testo) {
     const chat = await FiloChats.get(chatId);
     // Nessuna chat: l'utente non ha mai risposto. Un congedo da solo non è una
     // conversazione.
-    if (!chat || !Array.isArray(chat.messages) || !chat.messages.length) return;
-    await FiloChats.append(chatId, { role: 'filo', text: String(testo) }, { onboarding: true });
+    if (!chat || !Array.isArray(chat.messages) || !chat.messages.length) return '';
+    // L'ora del congedo: è il turno sotto cui vanno le lezioni imparate alla chiusura (#592.5).
+    const dopo = await FiloChats.append(chatId, { role: 'filo', text: String(testo) }, { onboarding: true });
+    const m = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
+    return m && m.role === 'filo' && typeof m.ts === 'string' ? m.ts : '';
   } catch (e) { console.warn('[Filo] congedo accoglienza non archiviato:', e?.message || e); }
+  return '';
 }
 
 // Titolo breve + tipo di una chat finita, in UNA chiamata a un modello
