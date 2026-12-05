@@ -3995,8 +3995,7 @@
       if (!r) continue;
       const c = campo.slice(r.start, r.end);
       if (!campoDiTesto(el)) { try { el.focus({ preventScroll: true }); } catch (_) {} }
-      applyFix(el, r, a.dopo ? pezzo + c : c + pezzo, { expectedSegment: c });
-      return getEditableText(el) !== campo ? { dove: p } : { fermo: true };
+      return quandoScritto(el, campo, applyFix(el, r, a.dopo ? pezzo + c : c + pezzo, { expectedSegment: c }), () => ({ dove: p }));
     }
     // Il pezzo stava da solo sulla sua riga di un editor ricco, o era tutto il campo: accanto non c'è un carattere da
     // riscrivere, e si scrive nel punto (#1690).
