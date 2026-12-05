@@ -80,7 +80,20 @@ function scegli(voci, richiesta) {
 }
 
 function perElenco(voci) {
-  return voci.map((v) => ({ nome: v.nome, tipo: v.tipo, filo: !!v.filo, ...(v.davanti ? { davanti: true } : {}) }));
+  return voci.map((v) => ({ nome: v.nome, tipo: v.tipo, filo: !!v.filo, ...(v.davanti ? { davanti: true } : {}), ...(v.attiva ? { attiva: true } : {}) }));
+}
+
+const vocediFilo = (f) => ({ id: f.id, tipo: 'finestra', filo: true, nome: f.nome, url: f.url, ...(f.attiva ? { attiva: true } : {}) });
+
+// «Filo», «la home», «questa pagina»: la pagina di Filo che l'utente ha davanti, quella da cui scrive. Il titolo della
+// scheda il modello non lo sa, e con più finestre di Filo il nome generico sarebbe ambiguo.
+const NOMI_DI_FILO = new Set(['filo', 'home', 'la home', 'pagina', 'la pagina', 'questa pagina', 'scheda', 'questa scheda',
+  'pagina di filo', 'finestra di filo', 'la finestra di filo', 'la pagina di filo', 'questa pagina di filo']);
+function scegliFilo(voci, richiesta) {
+  if (!NOMI_DI_FILO.has(normalizza(richiesta))) return null;
+  const filo = voci.filter((v) => v.filo);
+  const voce = filo.length === 1 ? filo[0] : filo.filter((v) => v.attiva).length === 1 ? filo.find((v) => v.attiva) : null;
+  return voce ? { voce } : null;
 }
 
 // Un'immagine tutta nera è quello che macOS dà senza permesso: non va al modello come se fosse la finestra.
