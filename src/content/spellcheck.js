@@ -1985,9 +1985,8 @@
     return null;
   }
 
-  // Un gesto vero che l'editor ferma per scrivere da sé (Lexical: la prima lettera di un paragrafo, l'incolla; Slate le
-  // lettere accentate e la punteggiatura; Draft.js il `textInput`) non porta un `input`: il cambio che arriva subito
-  // dopo vale quanto quello che il gesto spiega, e niente di più, e chiude una parola come la battuta che l'ha portato.
+  // Un gesto vero che l'editor scrive da sé (Lexical, Slate, Draft.js) non porta un `input`: il cambio subito dopo vale
+  // quanto il gesto spiega, e niente di più, e chiude una parola come una battuta.
   const INTENTO_MS = 1000;
   function siAspettaDallUtente(state, e, ammesso) {
     if (!ammesso || PAGINA_DI_FILO || radiceDi(state.el)) return;
