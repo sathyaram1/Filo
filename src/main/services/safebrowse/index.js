@@ -386,7 +386,7 @@ function assembleCached(norm, url, ctx = {}) {
     ageDays: ageCache.get(reg),
     cert: certCache.get(norm.host),
     sandbox: sandboxCache.get(pageKey(norm, url)),
-    llm: llmCache.get(llmKey(pageKey(norm, url), ctx)),
+    llm: llmVisto(pageKey(norm, url), ctx),
   };
 }
 
