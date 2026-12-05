@@ -902,7 +902,12 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
     if (e.type === 'assistant') {
       const u = msg.usage && typeof msg.usage === 'object' ? msg.usage : null;
       const id = typeof msg.id === 'string' && msg.id ? msg.id : `riga-${riga}`;
-      if (u) usi.set(id, { u, model: msg.model, effort: typeof e.effort === 'string' && e.effort ? e.effort : (usi.get(id) || {}).effort });
+      if (!tratti.has(id)) {
+        tratti.set(id, Object.assign(tratto, { daMs: fineTurnoMs, aMs: Number.isFinite(tratto.ultimoMs) ? tratto.ultimoMs : ms }));
+        tratto = nuovoTratto();
+      }
+      if (Number.isFinite(ms)) fineTurnoMs = ms;
+      if (u) usi.set(id,{ u, model: msg.model, effort: typeof e.effort === 'string' && e.effort ? e.effort : (usi.get(id) || {}).effort });
       const blocchi = Array.isArray(msg.content) ? msg.content : [];
       for (const b of blocchi) {
         if (!b || b.type !== 'tool_use') continue;
