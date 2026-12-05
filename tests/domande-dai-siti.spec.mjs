@@ -249,8 +249,8 @@ test('un sito non si fa scaricare un\'immagine di un altro sito coi cookie dell\
     const sito = dalPreload(app, (u) => u.startsWith('http://127.0.0.1'));
     const r = await sito(chiedi('immagine_trascinata', { url: img }));
     expect(r.nonTrovata || r.errore).toBeFalsy();
-    expect(cookieVisti.length, 'la richiesta deve partire, senza cookie').toBeGreaterThan(0);
     expect(cookieVisti.filter((c) => c.includes('segreto-5891')), 'il cookie dell\'utente su un altro sito').toEqual([]);
+    expect(r.risposta?.dataUrl, 'il sito ha avuto l\'immagine').toBeFalsy();
   } finally {
     await new Promise((r) => altro.close(r));
   }
