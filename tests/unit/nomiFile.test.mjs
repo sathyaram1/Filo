@@ -121,7 +121,7 @@ test('#1829 data e durata di un MOV dal suo mvhd, col moov dopo i dati; senza da
     return Buffer.concat([scatola('ftyp', Buffer.from('qt  \0\0\0\0qt  ', 'latin1')), scatola('mdat', Buffer.alloc(5000, 7)),
       scatola('moov', scatola('mvhd', mvhd))]);
   };
-  const dir = mkdtempSync(join(tmpdir(), 'filo-mov-'));
+  const dir = cartellaTemporanea('filo-mov-');
   try {
     const p = join(dir, 'IMG_4521.MOV');
     writeFileSync(p, mov(Date.UTC(2026, 2, 1, 12, 0, 0) / 1000 + 2082844800));
