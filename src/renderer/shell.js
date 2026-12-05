@@ -1184,8 +1184,7 @@
     let r = null;
     try { r = await api.tabs.dimenticaPermessi(id, parte); } catch (_) { r = null; }
     if (!r || !r.tolte) return;
-    const p = window.SN_MENU_LINGUETTA.PARTI[parte];
-    const nome = p ? p.nome : 'Permesso';
+    const nome = window.SN_NOMI_PERMESSI.nome(parte) || 'Permesso';
     showToast(r.ricarica
       ? `${nome}: scelta tolta, alla prossima richiesta Filo ti chiede di nuovo. Ricarica la pagina perché valga anche per quello che sta già usando.`
       : `${nome}: scelta tolta, alla prossima richiesta Filo ti chiede di nuovo.`, 'permesso_tolto');
