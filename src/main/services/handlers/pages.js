@@ -21,10 +21,11 @@ module.exports = function register(on, ctx) {
     const wc = sender && sender.wc;
     if (!wc || !entry) return;
     const voci = wc._filoVociSalvate || (wc._filoVociSalvate = new Set());
-    voci.add(entry.id);
+    voci.add(`${entry.id}|${origineDi(sender.url)}`);
     if (voci.size > 50) voci.delete(voci.values().next().value);
   };
-  const vocePropria = (sender, id) => Boolean(sender && sender.wc && sender.wc._filoVociSalvate && sender.wc._filoVociSalvate.has(id));
+  const vocePropria = (sender, id) => Boolean(sender && sender.wc && sender.wc._filoVociSalvate
+    && sender.wc._filoVociSalvate.has(`${id}|${origineDi(sender.url)}`));
 
   // L'icona è quella che la scheda ha già scaricato con la sua sessione (#1273): l'indirizzo che manda la pagina non si segue.
   // Senza mittente chiama il main stesso (la scorciatoia), che icona e proxy della scheda li passa già.
