@@ -5,6 +5,10 @@ const casi = {
       var r = document.getElementById('h').attachShadow({ mode: 'closed' });
       r.innerHTML = '<a target="_blank" href="file:///C:/Intranet/circolare.pdf" style="position:fixed;left:0;top:0;width:300px;height:40px;display:block">Circolare</a>';
     </script>`,
+  ombraCentrale: `<div id="h"></div><script>
+      var r = document.getElementById('h').attachShadow({ mode: 'closed' });
+      r.innerHTML = '<a href="file:///C:/Intranet/circolare.pdf" style="position:fixed;left:0;top:0;width:300px;height:40px;display:block">Circolare</a>';
+    </script>`,
   riquadro: `<button id="b" style="position:fixed;left:0;top:0;width:300px;height:40px">Apri</button><script>
       document.getElementById('b').onclick = function () {
         var f = document.createElement('iframe'); f.style.display = 'none'; f.src = 'about:blank'; document.body.appendChild(f);
