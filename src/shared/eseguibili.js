@@ -18,6 +18,8 @@
     'appref-ms', 'xll', 'library-ms', 'settingcontent-ms', 'diagcab',
     // Al doppio clic connettono il computer a quello di un altro, installano dalla rete o eseguono codice (#588.6).
     'rdp', 'appinstaller', 'vsto', 'search-ms', 'searchconnector-ms', 'accde', 'mde', 'msu', 'website',
+    // Temi (ThemeBleed: aperti mandano le credenziali di rete), pacchetti di provisioning, Access con codice (#1311.1).
+    'theme', 'themepack', 'deskthemepack', 'ppkg', 'ade', 'adp', 'accda', 'mda',
     // Immagini disco che Windows monta al doppio clic: il programma sta dentro,
     // e il disco montato non porta la marca di file scaricato (#588.1).
     'iso', 'img', 'vhd', 'vhdx',
