@@ -222,11 +222,11 @@ test('i siti veri con un nome vicino a un marchio non si prendono l’avviso', a
   const conAvviso = [];
   for (let i = 0; i < veri.length; i++) {
     await page.locator('#v' + i).click({ button: 'right' });
-    await expect(page.locator('.sn-menu .sn-menu-inline[data-subject="link"]')).toBeVisible();
+    await expect(menuDi(page).locator('.sn-menu .sn-menu-inline[data-subject="link"]')).toBeVisible();
     await page.waitForTimeout(400);
-    if (await page.locator('.sn-menu .sn-menu-link-warn').count()) conAvviso.push(veri[i]);
+    if (await menuDi(page).locator('.sn-menu .sn-menu-link-warn').count()) conAvviso.push(veri[i]);
     await page.keyboard.press('Escape');
-    await expect(page.locator('.sn-menu')).toHaveCount(0);
+    await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
   }
   expect(conAvviso).toEqual([]);
 });
