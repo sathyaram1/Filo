@@ -494,6 +494,29 @@
         return indirizzoDi(a) ? ['Aprire ', cit(url, true)] : 'Aprire una pagina';
       },
     },
+    // #426 — scaricare un indirizzo lo contatta come aprirlo: la porta delle uscite lo giudica come NAVIGA
+    // (handlers.js), e il file passa dal gestore degli scaricamenti, con la sua domanda sui programmi.
+    SCARICA_FILE: {
+      costo: (a) => costoIndirizzo(a, 1),
+      campo: 'web',
+      uscita: indirizzoCheEsce,
+      describe: (a) => {
+        const url = indirizzoDi(a);
+        if (a && a._nonCompare) {
+          return ['Scaricare un file da un indirizzo scritto a memoria da Filo:\n', cit(url, true), `\n\n${RISCHIO_INVENTATO}`];
+        }
+        if (a && a._exfil) {
+          const why = a._exfilReason ? ` che ${a._exfilReason}` : '';
+          return [`Scaricare un file da un link${why}:\n`, cit(url, true),
+            '\n\nPotrebbe inviare tuoi dati a un sito esterno. Scarica solo se l\'hai chiesto tu.'];
+        }
+        return url ? ['Scaricare il file ', cit(url, true)] : 'Scaricare un file';
+      },
+      describeDone: (a) => {
+        const o = (a && a._output) || {};
+        return o.avviato ? `Scaricamento partito: ${String(o.nome || 'il file').slice(0, 80)}` : 'File non scaricato';
+      },
+    },
     // Mette in chat il bottone del file e basta: ad aprirlo è il clic dell'utente (#947) → resta in chat, costo 0.
     APRI_FILE: {
       costo: 0,
