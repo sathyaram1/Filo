@@ -41,8 +41,7 @@
   }
   // Nella PSL perché ogni sito tenga i suoi cookie, ma i siti sono tutti del marchio: per il giudizio restano il suo dominio.
   const DEL_MARCHIO = new Set(['withgoogle.com', 'withyoutube.com']);
-  // Gli indirizzi di S3 per regione e da sito statico, uno per regione nella PSL: il secchio è il sito, non la regione.
-  const S3 = /^s3(?:[.-][a-z0-9-]+){0,3}\.amazonaws\.com$/;
+  const S3 = CONDIVISE.S3;
   // Così le pagine d'accesso di Cognito, <prefisso>.auth.<regione>.amazoncognito.com: il prefisso lo sceglie l'utente.
   const COGNITO = /^auth(?:-fips)?\.[a-z0-9-]+\.amazoncognito\.com$/;
   // Così i secchi di Google Cloud Storage, <secchio>.storage.googleapis.com: per la PSL sarebbero tutti storage.googleapis.com.
