@@ -130,13 +130,14 @@ function pageHints(doc, opz) {
   let shownPassword = hasPassword && tutti('input[type="password"]').some(mostrato('pw'));
   let shownPayment = hasPayment && tutti(PAGAMENTO).some(mostrato('carta'));
   const delicati = hasPassword || hasPayment ? tutti('input[type="password"]').concat(tutti(PAGAMENTO)) : [];
+  const pwDiTesto = [];
   if (!shownPassword || !shownPayment) {
     try {
       for (const el of tutti(CAMPI)) {
         const testo = etichetta(el);
-        const pw = PASSWORD.test(testo) || CODICE.test(testo);
+        const pw = PASSWORD.test(testo) || !!(CODICE && CODICE.test(testo));
         const carta = CARTA.test(testo);
-        if (pw) hasPassword = true;
+        if (pw) { hasPassword = true; pwDiTesto.push(el); }
         if (carta) hasPayment = true;
         if (pw || carta) delicati.push(el);
         if ((pw && !shownPassword) || (carta && !shownPayment)) {
