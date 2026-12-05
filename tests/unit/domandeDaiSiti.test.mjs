@@ -158,6 +158,20 @@ test('un gesto vero e recente; i salvataggi uno per gesto', () => {
   assert.equal(P.gestoPerFilo(wc, 'save_page'), true, 'un gesto nuovo, un salvataggio nuovo');
 });
 
+test('un margine solo per il gesto: le domande di Filo e l\'apertura di una pagina di Filo da un sito (#1822)', () => {
+  const P = require(join(ROOT, 'src', 'main', 'services', 'permessiPagine.js'));
+  const sito = (fa) => ({ wc: { _filoGestoAlle: Date.now() - fa }, url: 'https://sito.example/', interna: false });
+  for (const fa of [1000, P.GESTO_FILO_MS - 2000, P.GESTO_FILO_MS + 2000]) {
+    const s = sito(fa);
+    assert.equal(!O.filoNegatoAllaPagina('filo://credits/credits.html', s, 'https://sito.example/'), P.gestoPerFilo(s.wc), `${fa} ms dopo il clic`);
+  }
+  assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers', 'origine.js'), 'utf8'), /_MS\s*=\s*\d/, 'origine.js non tiene un suo margine');
+});
+
+test('la domanda d\'invito di un sito vuole un gesto, come il collegamento d\'invito (#1822)', () => {
+  assert.equal(W.vuoleUnGesto(MSG.WALLET_INVITE_OPEN, {}), true);
+});
+
 test('chi è un sito: conta la vista, non l\'indirizzo che porta', () => {
   assert.equal(O.daUnSito('', {}), false, 'una chiamata interna al main non ha mittente');
   assert.equal(O.daUnSito('', undefined), false);
