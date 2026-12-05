@@ -57,15 +57,15 @@ test('un sito in chiaro non riceve i client hints, né la pagina né le sue riso
 });
 
 test('gli hint dettagliati chiesti dalla pagina di accesso partono dalla richiesta dopo, uguali a quelli che la pagina legge', async ({ openTab }) => {
-  const s = await sito((req, res, port) => {
+  // Un'immagine da un'altra origine sicura (un'altra porta): lì gli hint dettagliati non si delegano.
+  const altrove = await sito((req, res) => { res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); res.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'); });
+  const s = await sito((req, res) => {
     if (req.url.startsWith('/avanti')) { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{}'); return; }
-    if (req.url.startsWith('/logo')) { res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); res.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'); return; }
-    // Un'immagine da un'altra origine sicura (localhost): lì gli hint dettagliati non si delegano.
-    html(res, `<title>ACCESSO</title><img src="http://localhost:${port}/logo.svg"><p>email</p>`, { 'Accept-CH': ACCEPT_CH_GOOGLE });
+    html(res, `<title>ACCESSO</title><img src="http://127.0.0.1:${altrove.port}/logo.svg"><p>email</p>`, { 'Accept-CH': ACCEPT_CH_GOOGLE });
   });
   try {
     const page = await openTab(`http://127.0.0.1:${s.port}/accesso`);
-    await expect.poll(() => !!s.di('localhost', '/logo'), { timeout: 10_000 }).toBe(true);
+    await expect.poll(() => !!altrove.di('127.0.0.1', '/logo'), { timeout: 10_000 }).toBe(true);
     const t0 = Date.now();
     const valori = await page.evaluate(async () => {
       const v = await navigator.userAgentData.getHighEntropyValues(['architecture', 'bitness', 'model', 'platformVersion', 'fullVersionList', 'uaFullVersion', 'wow64', 'formFactors']);
