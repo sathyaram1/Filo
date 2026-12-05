@@ -558,6 +558,16 @@ const safebrowseMethods = {
     try { alza(this._sbAnalizza(sito, this._sbCtx(tab, sito, { senzaApprofondire: true }), alza)); } catch (_) {}
   },
 
+  // #729.1 — Uno Space di Hugging Face che chiede solo una chiave API: l'avviso leggero, in basso, che non copre la pagina,
+  // una volta per documento. Una password vera accanto resta l'avviso pieno. Decisione provvisoria D-369.
+  _sbStrisciaChiave(tab, url) {
+    const quale = tab._sbDoc || url;
+    if (tab._sbStrisciaPer === quale || !this.win || this.win.isDestroyed()) return;
+    tab._sbStrisciaPer = quale;
+    const testo = 'Questa app è pubblicata da un utente di Hugging Face e ti chiede una chiave API: scrivila solo se ti fidi di chi l\'ha pubblicata.';
+    try { this.win.webContents.send('shell:toast', { text: testo, opts: { durationSec: 20, key: 'chiave-api-space', tipo: 'chiave_api_space' } }); } catch (_) {}
+  },
+
   // Gli indizi del documento (campi, modulo in chiaro, scaricamenti, origine) si sommano a quelli di chi chiede: qualunque
   // porta rifaccia il verdetto, li vede tutti, e un verdetto rifatto senza un indizio non toglie l'avviso che ne viene.
   _sbCtx(tab, url, ctx = {}) {
