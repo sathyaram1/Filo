@@ -189,7 +189,7 @@ async function miniatura(percorso) {
   if (TIFF.has(ext)) {
     if (st.size > LETTURA_MAX) return { errore: 'grande', dettaglio: `pesa ${Math.round(st.size / (1024 * 1024))} MB: per dare un nome Filo apre file fino a ${LETTURA_MAX / (1024 * 1024)} MB, scrivilo tu` };
     const px = require('./immagineTiff').leggi(await fsp.readFile(percorso));
-    const immagine = px.errore ? '' : dataUrlDaPixel(px, LATO_PAGINA);
+    const immagine = px.jpeg ? jpegDelTiff(px.jpeg) : px.errore ? '' : dataUrlDaPixel(px, LATO_PAGINA);
     return immagine ? { immagine } : { errore: 'illeggibile', dettaglio: `Filo non riesce ad aprire questa immagine TIFF: ${px.errore || 'è rovinata'}. Scrivi tu il nome` };
   }
   return { errore: 'tipo' };
