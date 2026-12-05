@@ -63,7 +63,7 @@ una distanza.
 
 **Un nome a una lettera avvisa, il blocco vuole un secondo segnale** (#728, e
 decisione dell'owner su #725.8). Sui marchi corti vale per tutti (`pcloud.com`,
-`posteo.de`, `posten.no`, `mail.com`), sui lunghi per quelli segnati
+`posten.no`, `appel.fr`), sui lunghi per quelli segnati
 `unaLetteraAvvisa`, che hanno vicini veri (`bancobpi.pt`): avviso che si chiude,
 e pagina piena solo con dominio giovane, certificato non valido o password
 chiesta. Queste regole sono il ripiego: le eccezioni a mano per i siti vicini a
