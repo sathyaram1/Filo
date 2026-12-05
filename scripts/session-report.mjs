@@ -1031,6 +1031,11 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
       rep.rewarmTurns += 1; rep.rewarmTokens += cw;
       dollariCache.rewarmUsd += cache.scritta;
       dollariCache.risparmioOraUsd += cache.risparmioOra;
+      const causa = causaDelTratto(t);
+      const s = t && Number.isFinite(t.aMs) && Number.isFinite(t.daMs) ? Math.max(0, Math.round((t.aMs - t.daMs) / 1000)) : 0;
+      const voce = { strumento: causa.strumento, ...(causa.cosa ? { cosa: causa.cosa } : {}), s, tok: cw, usd: Math.round(cache.scritta * 10000) / 10000 };
+      rep.rewarm.voci.push(voce);
+      sommaCausa(rep.rewarm.perCausa, causa.strumento, { turni: 1, tok: cw, usd: voce.usd, s });
     }
     rep.maxContextTokens = Math.max(rep.maxContextTokens, input + cw + cr);
     rep.tokens.input += input;
