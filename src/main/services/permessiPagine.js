@@ -1215,7 +1215,8 @@ function togliPerChat(sito, permesso) {
     if (s.parte === SCARICAMENTI && dominioDegliScaricamenti(s.origine) === registrato) return true;
     return h === host || h.endsWith(`.${host}`);
   });
-  const prese = delSito.filter((s) => tutti || s.parte === parte);
+  // «file» toglie il sì o il no di ogni cartella del sito (#1069.2).
+  const prese = delSito.filter((s) => tutti || s.parte === parte || NomiPermessi.base(s.parte) === parte);
   for (const s of prese) togliScelta(s.origine, s.parte);
   return { tolte: prese.map(rigaScelta), restano: righeRicordate(), host, ricarica: prese.some((s) => s.si || s.parte === 'notifiche') };
 }
