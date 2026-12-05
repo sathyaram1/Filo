@@ -253,7 +253,7 @@ function evaluate(url, ctx = {}, asyncData = {}) {
     return {
       level: 'pericoloso',
       reasons: reasons.concat(young ? ['young_domain'] : [], certBad ? ['cert_' + cert.status] : [], sandboxBad ? ['sandbox_dangerous'] : []),
-      norm, message, imp, ageDays, cert, needsLlm: false, whitelisted, hosted, scope,
+      norm, message, imp, ageDays, cert, needsLlm: false, whitelisted, hosted, scope, file,
     };
   }
 
