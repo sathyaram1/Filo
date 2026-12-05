@@ -245,8 +245,12 @@ const CANALI_CHE_CONTROLLANO_CHI_PARLA = new Map([
 ]);
 test('sentinella (#1527): ogni canale di ipc.js passa dal suo cancello, e i tooltip e il disegno sono della barra', () => {
   const ipc = leggi('src/main/ipc.js');
-  const dirette = ipc.split('\n').filter((r) => /\bipcMain\.(?:handle|handleOnce|on|once|addListener)\(/.test(r));
-  assert.deepEqual(dirette, [], 'canali di ipc.js registrati senza passare da handle/ascolta');
+  // In ipc.js `ipcMain` è il cancello: quello di Electron si tocca solo lì dentro, e lo ricevono i moduli qui sopra.
+  assert.doesNotMatch(ipc, /\{[^}]*\bipcMain\b[^}]*\}\s*=\s*require\('electron'\)/, 'ipc.js non prende ipcMain da Electron');
+  assert.match(ipc, /^const ipcMain = \{\n {2}handle: \(canale, fn\) => elettrone\.ipcMain\.handle\(canale, \(event, \.\.\.args\) => \(passaDa\(canale, event\)/m);
+  assert.match(ipc, /^ {2}on: \(canale, fn\) => elettrone\.ipcMain\.on\(canale, \(event, \.\.\.args\) => \{\n {4}if \(passaDa\(canale, event\)\)/m);
+  const usi = [...ipc.matchAll(/elettrone\.ipcMain\b/g)].length;
+  assert.equal(usi, 3, 'l\'ipcMain di Electron in ipc.js: il cancello (handle, on) e il microfono');
   assert.ok(canaliDiIpc().size > 80, 'la sentinella non vede più i canali di ipc.js');
   const barra = ipc.slice(ipc.indexOf('CANALI_DELLA_BARRA = '), ipc.indexOf(']));', ipc.indexOf('CANALI_DELLA_BARRA = ')));
   for (const c of ['shell:tooltip-show', 'shell:feedback-draw-state', 'tabs:open', 'window:close', 'shell:popup-menu']) {
