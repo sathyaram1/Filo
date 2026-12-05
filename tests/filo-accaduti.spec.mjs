@@ -571,10 +571,17 @@ test('tolta dalla Cronologia la conversazione dell\'Aiuto, se ne vanno anche le 
     await manda(page, { type: 'shell_action', command: 'account', assistente: true });
     await expect.poll(async () => (await della('gotta')).map((e) => [e.tipo, e.chat])).toEqual([['ricerca', conv.id], ['azione', conv.id]]);
     expect((await accaduti(app, ['azione'])).filter((e) => e.nome === 'COMANDO_BARRA').map((e) => e.chat)).toEqual([conv.id]);
-    // Un'altra conversazione dell'Aiuto nella stessa scheda: quello che arriva dopo è suo, non di quella di prima.
+    // Un'altra conversazione dell'Aiuto nella stessa scheda: quello che arriva prima che si scriva non entra nel filo
+    // senza una chat (#1561.2), quello che arriva dopo è suo, non di quella di prima.
     await manda(page, { type: 'filo_aiuto_nuovo' });
+    await manda(page, { type: 'web_search', query: 'orari della palestra' });
+    const altra = await manda(page, {
+      type: 'filo_conversazione_app', app: 'aiuto', rif: 'pannello-2', soggetto: 'comune.it', dove: 'https://comune.it/piscina',
+      messaggi: [{ role: 'user', text: 'orari della piscina' }],
+    });
     await manda(page, { type: 'web_search', query: 'orari della piscina' });
-    await expect.poll(async () => (await della('piscina')).map((e) => e.chat)).toEqual([undefined, undefined]);
+    await expect.poll(async () => (await della('piscina')).map((e) => [e.tipo, e.chat])).toEqual([['ricerca', altra.id], ['azione', altra.id]]);
+    expect(await della('palestra'), 'senza la sua conversazione la ricerca dell\'Aiuto non entra sciolta').toEqual([]);
 
     expect((await manda(page, { type: 'filo_chat_delete', id: conv.id })).ok).toBe(true);
     await expect.poll(async () => (await della('gotta')).length).toBe(0);
