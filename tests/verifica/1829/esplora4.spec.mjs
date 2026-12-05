@@ -2,6 +2,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from '../../helpers/chatFinta.mjs';
+import { confirmState } from '../../helpers/confirm.mjs';
 
 async function server(rotte) {
   const srv = createServer((req, res) => {
@@ -15,7 +16,7 @@ async function server(rotte) {
 }
 const lista = (shell) => shell.evaluate(() => window.filoShell.downloads.list()).then((r) => (r && r.items) || []);
 
-for (const ordine of [['mazzo.txt'], ['mazzo.txt', 'mazzo.csv'], ['a.csv', 'b.csv']]) {
+for (const ordine of [['mazzo.txt', 'mazzo.csv']]) {
   test(`ordine ${ordine.join(' ')}`, async ({ app, shell }) => {
     test.setTimeout(120_000);
     globalThis.__richieste = [];
@@ -28,13 +29,13 @@ for (const ordine of [['mazzo.txt'], ['mazzo.txt', 'mazzo.csv'], ['a.csv', 'b.cs
     try {
       const base = `http://sito-pubblico.test:${s.porta}`;
       await modelloFinto(app, [
-        ...ordine.map((n, i) => ({ toolCalls: [{ id: `d${i}`, name: 'SCARICA_FILE', arguments: JSON.stringify({ url: `${base}/${n}` }) }] })),
+        { toolCalls: ordine.map((n, i) => ({ id: `d${i}`, name: 'SCARICA_FILE', arguments: JSON.stringify({ url: `${base}/${n}` }) })) },
         { text: 'Fatto.' },
       ]);
       const page = await home(app);
       const t0 = Date.now();
       await chiedi(page, `scaricami ${ordine.map((n) => `${base}/${n}`).join(' e ')}`);
-      await expect(page.locator('.dash-bubble', { hasText: 'Fatto.' })).toBeVisible({ timeout: 60000 }).catch(() => {});
+      for (let i = 0; i < 3; i++) { await page.waitForTimeout(4000); console.log('T', i, JSON.stringify(await confirmState(page)), JSON.stringify((await page.locator('#chat, main, body').first().innerText()).slice(-600))); }
       console.log('ORDINE', ordine.join(' '), 'tempo', Date.now() - t0, 'richieste', globalThis.__richieste.join(','));
       const l = await lista(shell);
       console.log('LISTA', l.map((r) => `${r.filename}:${r.state}`).join(' | '));

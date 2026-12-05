@@ -1,7 +1,8 @@
-// Verifica #1829 giro 1: con il sito aperto in una scheda, chiedere in chat due file di quel sito li scarica tutti e due.
+// Verifica #1829 giro 1: uno scaricamento riuscito non chiude il lavoro della chat. Se Filo scarica i file uno dopo
+// l'altro (il secondo trovato dopo il primo), arrivano tutti e due e Filo risponde.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { createServer } from 'node:http';
-import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from '../../helpers/chatFinta.mjs';
+import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
 import { confirmState, clickConfirm } from '../../helpers/confirm.mjs';
 
 async function server(rotte) {
@@ -16,7 +17,7 @@ async function server(rotte) {
 
 const lista = (shell) => shell.evaluate(() => window.filoShell.downloads.list()).then((r) => (r && r.items) || []);
 
-test('r3 il sito del mazzo è aperto: «scaricami il csv e il txt» porta tutti e due i file nei Download', async ({ app, shell, openTab, testServer }) => {
+test('r3 «scaricami il csv e il txt», scaricati uno dopo l\'altro: arrivano tutti e due e Filo risponde', async ({ app, shell }) => {
   test.setTimeout(120_000);
   const s = await server({
     '/mazzo.csv': { headers: { 'Content-Type': 'text/csv' }, body: 'qty,name\n1,Sol Ring\n' },
@@ -24,11 +25,10 @@ test('r3 il sito del mazzo è aperto: «scaricami il csv e il txt» porta tutti 
   });
   try {
     const base = `http://sito-pubblico.test:${s.porta}`;
-    await testServer.openReady(openTab, `<a href="${base}/mazzo.csv">CSV</a> <a href="${base}/mazzo.txt">TXT</a>`, { pubblico: true });
     await modelloFinto(app, [
       { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url: `${base}/mazzo.csv` }) }] },
       { toolCalls: [{ id: 'd2', name: 'SCARICA_FILE', arguments: JSON.stringify({ url: `${base}/mazzo.txt` }) }] },
-      { text: 'Fatto.' },
+      { text: 'Ti ho scaricato tutti e due i file.' },
     ]);
     const page = await home(app);
     await chiedi(page, `scaricami ${base}/mazzo.csv e ${base}/mazzo.txt`);
@@ -37,9 +37,6 @@ test('r3 il sito del mazzo è aperto: «scaricami il csv e il txt» porta tutti 
       const l = await lista(shell);
       return ['mazzo.csv', 'mazzo.txt'].map((n) => l.find((r) => r.url === `${base}/${n}`)?.state || '-').join(' ');
     }, { timeout: 40_000 }).toBe('completed completed');
-  } finally {
-    const chiamate = await chiamateAlModello(app).catch(() => []);
-    console.log('r3 al modello:', JSON.stringify(chiamate.map((m) => m.filter((x) => x.role === 'tool').map((x) => x.content))).slice(0, 1500));
-    await ripristina(app); await s.chiudi();
-  }
+    await expect(page.locator('.dash-bubble', { hasText: 'Ti ho scaricato tutti e due i file.' })).toBeVisible({ timeout: 15_000 });
+  } finally { await ripristina(app); await s.chiudi(); }
 });
