@@ -1994,12 +1994,20 @@
   const INTENTO_MS = 1000;
   function siAspettaDallUtente(state, e, ammesso) {
     if (!ammesso || PAGINA_DI_FILO || radiceDi(state.el)) return;
-    state.intento = { ammesso, alle: Date.now() };
-    const visti = state.inputVisti;
-    setTimeout(() => {
-      if (state.inputVisti !== visti || !state.attivo || state.intento?.ammesso !== ammesso) return;
-      if (getEditableText(state.el) !== state.testo) suInput(state, e);
-    }, 0);
+    scaricaIntento(state);
+    const intento = { ammesso, alle: Date.now(), evento: e, visti: state.inputVisti };
+    state.intento = intento;
+    setTimeout(() => scaricaIntento(state, intento), 0);
+  }
+  // Il cambio del gesto prima, se l'editor l'ha scritto senza `input`: anche quando il tasto dopo arriva prima del giro
+  // dopo (si scrive in fretta), o la sua virgola non chiuderebbe più la parola.
+  function scaricaIntento(state, solo = null) {
+    const i = state.intento;
+    if (!i || !i.evento || (solo && i !== solo)) return;
+    const e = i.evento;
+    i.evento = null;
+    if (state.inputVisti !== i.visti || !state.attivo) return;
+    if (getEditableText(state.el) !== state.testo) suInput(state, e, i.ammesso);
   }
 
   // Un cambio che né l'utente né Filo spiegano. Quello che il sito scrive è suo; una parola che il sito ricompone
