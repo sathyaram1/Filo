@@ -623,6 +623,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Un'immagine incollata o trascinata in chat l'ha fatta qualcun altro: guardarla è una lettura (#1312).
   if (imageList.length && !internal) {
     await segnaFonte(chatId, fontiLette, { classe: 5, campo: null, chiave: 'chat:immagine', motivo: 'ho guardato un\'immagine che hai incollato' });
+  } else if (sitoOsservato) {
+    await segnaFonte(chatId, fontiLette, { classe: 5, campo: null, chiave: 'osserva:testo-di-altri', motivo: `è arrivato un messaggio scritto da altri nella scheda che osservi (${sitoOsservato})` });
   } else if (!internal && (daFuori === true || daModello === true)) {
     // Così un testo incollato o trascinato nel campo, o un suggerimento scritto da un modello: la strada B lo conta (#1840).
     await segnaFonte(chatId, fontiLette, daFuori === true
