@@ -1140,7 +1140,8 @@ function vediSchermoPerModello(action, res) {
       + 'Se una è chiaramente quella che intende l\'utente, richiama computer(guarda) col suo nome esatto; se non si capisce, chiediglielo.';
   }
   if (Array.isArray(o.elenco)) {
-    return `Finestre che si possono guardare adesso:\n${finestre(o.elenco)}${nota}\n`
+    const fuori = o.soloFilo ? '\nLe finestre delle altre app e lo schermo non sono in elenco: si guardano solo con l\'impostazione «Filo può guardare lo schermo» accesa.' : '';
+    return `Finestre che si possono guardare adesso:\n${finestre(o.elenco)}${nota}${fuori}\n`
       + 'Richiama computer(guarda) con in «finestra» il nome esatto di quella che intende l\'utente. Se dalla richiesta non si capisce quale, '
       + 'chiediglielo elencando le candidate.';
   }
