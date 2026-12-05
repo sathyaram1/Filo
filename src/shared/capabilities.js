@@ -354,7 +354,7 @@
 
     {
       id: 'explain-link', title: 'Spiega un link', category: 'links',
-      desc: 'Spiega dove porta un link senza aprirlo in una scheda, e segnala se sembra sospetto (phishing). Vale anche per le zone cliccabili di un’immagine e per i link dentro un disegno.',
+      desc: 'Spiega dove porta un link senza aprirlo in una scheda, e segnala se sembra sospetto (phishing): per esempio se imita un marchio noto (banche, Poste, enti pubblici, corrieri, social, negozi) su un sito che non è suo, anche quando il link passa da un rinvio. I marchi e i loro siti ufficiali sono gli stessi dell’avviso che Filo mostra quando apri una pagina. Vale anche per le zone cliccabili di un’immagine e per i link dentro un disegno.',
       invoke: 'Clic destro su un link: la spiegazione arriva da sola dentro il menu, non c’è una voce da cliccare. Se l’indirizzo ha qualcosa che non torna, sopra la spiegazione compare un avviso che dice cosa.',
       doesNot: 'Per un link pulito Filo legge titolo e descrizione della pagina, quindi il sito vede una visita. Non lo fa per un link sospetto né per un sito della tua lista dei siti bloccati. Di un sito bloccato il menu ti dice solo che è in lista. L’analisi di sicurezza è basata su indizi nell’indirizzo, non su un database in tempo reale.',
     },

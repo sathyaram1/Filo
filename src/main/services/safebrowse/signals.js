@@ -8,14 +8,15 @@
 // Tipi di impersonazione (vedi spec):
 //   strict    — confusable (omoglifi UTS-39) o typo di una lettera su un brand lungo.
 //               Da solo basta per "Pericoloso".
-//   weak_typo — typo su un brand corto, o di due lettere su uno lungo: da solo vale "Sospetto".
+//   weak_typo — typo su un brand corto, di due lettere su uno lungo, o su un marchio
+//               `unaLetteraAvvisa`: da solo vale "Sospetto".
 //   broad     — combosquat (brand + altre parole), nome esatto su suffisso non
-//               ufficiale, o brand come sottodominio con eTLD+1 altro. → "Sospetto".
+//               ufficiale, o brand nel sottodominio con eTLD+1 altro. → "Sospetto".
 
 'use strict';
 
-const { BRANDS, nominaMarchio } = require('./brands');
-const { skeleton } = require('./confusables');
+const { BRANDS, nominaMarchio, legitBrandOf } = require('./brands');
+const { skeleton, skeletonCoppie } = require('./confusables');
 
 // Damerau-Levenshtein: la trasposizione di due adiacenti conta 1, così «amzaon» dista 1 da
 // «amazon».
@@ -46,14 +47,23 @@ function typoThreshold(tokenLen) {
   return 1;
 }
 
+// Un indirizzo ufficiale intero davanti a un dominio altrui: posteitaliane.it.accesso.net, login-office-com.x.net.
+function ufficialeNelSottodominio(subLabels, brand) {
+  const punti = '.' + subLabels.join('.') + '.';
+  const trattini = punti.replace(/-/g, '.');
+  return brand.domains.some((d) => punti.includes('.' + d + '.')
+    || (d.split('.')[0].length >= 4 && trattini.includes('.' + d + '.')));
+}
+
 // #728 — il typo da solo blocca solo a una lettera da un brand lungo: sotto, o a due
 // lettere, è quasi sempre una parola comune (team/steam, email/gmail, telegraph/telegram)
 // e avvisa, bloccando solo con un secondo segnale.
 const TYPO_BLOCCO_MIN_LEN = 8;
 
 // «rn» e «vv» a occhio sono «m» e «w»: sono una lettera sola anche per il blocco (instagrarn, rnicrosoft).
-function typoBloccante(sld, token, dist) {
-  if (token.length < TYPO_BLOCCO_MIN_LEN) return false;
+function typoBloccante(sld, brand, dist) {
+  const token = brand.token;
+  if (token.length < TYPO_BLOCCO_MIN_LEN || brand.unaLetteraAvvisa) return false;
   return dist === 1 || osaDistance(sld.replace(/rn/g, 'm').replace(/vv/g, 'w'), token) <= 1;
 }
 
@@ -78,21 +88,23 @@ function cercaMarchi(norm) {
   // punycode, es. xn--80ak6aa92e, va confrontato per ciò che mostra: "аррӏе").
   const sld = (norm.sldUnicode || norm.sld || '').toLowerCase();
   const sldSkel = skeleton(sld);
+  const sldCoppie = skeletonCoppie(sld);
   const uLabels = (norm.hostUnicode || norm.host || '').split('.');
   const regLabelCount = norm.registrable ? norm.registrable.split('.').length : 1;
   const subLabels = uLabels.slice(0, Math.max(0, uLabels.length - regLabelCount));
+  // Il sito vero di un marchio non imita nessun altro marchio (paypal.poste.it non esiste, ma nemmeno il suo avviso).
+  if (legitBrandOf(norm.registrable)) return { strict: null, weak: null, broad: null };
 
   let strict = null;
   let weak = null;
   let broad = null;
 
   for (const brand of BRANDS) {
-    // Non flaggare mai i domini legittimi del brand stesso.
-    if (brand.domains.includes(norm.registrable)) return { strict: null, weak: null, broad: null };
+    if (brand.gestori && brand.gestori.includes(norm.registrable)) continue;
     const token = brand.token;
     const tokenSkel = skeleton(token);
 
-    if (!strict && sld !== token && sldSkel && sldSkel === tokenSkel) {
+    if (!strict && sld !== token && sldSkel && (sldSkel === tokenSkel || sldCoppie === tokenSkel)) {
       strict = { brand, reason: 'confusable', sld };
       continue;
     }
@@ -104,22 +116,24 @@ function cercaMarchi(norm) {
         const dist = osaDistance(sld, token);
         if (dist > 0 && dist <= th) {
           const hit = { brand, reason: 'typo', sld, distance: dist };
-          if (typoBloccante(sld, token, dist)) strict = hit;
+          if (typoBloccante(sld, brand, dist)) strict = hit;
           else if (!weak) weak = hit;
           continue;
         }
       }
     }
 
-    if (!broad && sld === token) { broad = { brand, reason: 'exact_other_tld', sld }; continue; }
+    // Una sigla di tre lettere è il nome di troppe cose (bnl.gov è un laboratorio).
+    if (!broad && sld === token && token.length > 3) { broad = { brand, reason: 'exact_other_tld', sld }; continue; }
     // ── BROAD: combosquat (il marchio insieme ad altro; regola in brands.js) ────
     if (!broad && sld.length > token.length && nominaMarchio(sld, token, skeleton)) {
       broad = { brand, reason: 'combosquat', sld }; continue;
     }
+    // Nel sottodominio: da solo, fra trattini, attaccato ad altre parole o come indirizzo ufficiale intero (#725.8).
     if (!broad && subLabels.length) {
-      for (const lbl of subLabels) {
-        if (lbl === token || skeleton(lbl) === tokenSkel) { broad = { brand, reason: 'subdomain', sld: lbl }; break; }
-      }
+      const lbl = subLabels.find((l) => nominaMarchio(l, token, skeleton));
+      if (lbl) { broad = { brand, reason: 'subdomain', sld: lbl }; continue; }
+      if (ufficialeNelSottodominio(subLabels, brand)) { broad = { brand, reason: 'subdomain', sld: subLabels.join('.') }; continue; }
     }
   }
   // Il segnale più forte prevale: gli altri dello stesso giro si ignorano.

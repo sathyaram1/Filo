@@ -38,6 +38,9 @@ const EXTRA = [
   'mozilla.org', 'archive.org', 'imdb.com',
   'gov.it', 'agid.gov.it', 'inps.it', 'agenziaentrate.gov.it',
   'spid.gov.it', 'pagopa.it', 'governo.it',
+  // Siti veri di altri che portano il nome di un marchio dell'elenco
+  'aruba.com', 'visitaruba.com', 'arubanetworks.com', 'arubainstanton.com', 'mediolanumforum.it', 'finecooking.com',
+  'intesa.it', 'laposte.fr', 'laposte.net', 'laposte.com', 'lapostegroupe.com', 'lapostemobile.fr',
   'openai.com', 'anthropic.com', 'claude.ai', 'chatgpt.com',
   'huggingface.co', 'perplexity.ai', 'gemini.google.com',
 ];
