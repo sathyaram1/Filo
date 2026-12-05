@@ -79,12 +79,13 @@ module.exports = function register(on, ctx) {
   const IMMAGINI = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic', '.tif', '.tiff']);
   const apribile = (p) => !!Testo.tipoDi(p) || IMMAGINI.has(path.extname(p).toLowerCase());
   const esiste = (p) => { try { return fs.statSync(p).isFile(); } catch (_) { return false; } };
-  // L'apertura entra nel filo da qui, com'è andata (#1561).
+  // L'apertura entra nel filo da qui, com'è andata (#1561), con la chat della risposta che ha il bottone (#1561.7).
+  const dallaRisposta = (msg) => (msg && typeof msg.chat === 'string' ? { chat: msg.chat, conversazione: true } : {});
   on(MSG.FILE_APRI, soloFilo(async (msg) => {
     const p = percorsoDi(msg);
     const r = await apriDalBottone(p);
     const chiesto = p || (typeof msg?.percorso === 'string' ? msg.percorso.trim() : '');
-    if (chiesto) { try { require('../accaduti').fileAperto({ percorso: chiesto }, r); } catch (_) {} }
+    if (chiesto) { try { require('../accaduti').fileAperto({ percorso: chiesto }, r, dallaRisposta(msg)); } catch (_) {} }
     return r;
   }));
   async function apriDalBottone(p) {
