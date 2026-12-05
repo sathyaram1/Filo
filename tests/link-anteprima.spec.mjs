@@ -163,7 +163,7 @@ test('un link pulito che rimanda a un sosia di PayPal: il menu avvisa e nomina l
   await expect(sezione.locator('.sn-menu-link-body')).toHaveText(SENZA, { timeout: 8000 });
   const chieste = await app.evaluate(() => globalThis.__chieste1307.slice());
   expect(chieste.some((t) => t.includes('paypal-verifica-conto.net'))).toBe(true);
-  await page.screenshot({ path: 'tests/.shots/1307-1-rinvio-sosia.png' });
+  await superficieDelMenu(page).screenshot({ path: 'tests/.shots/1307-1-rinvio-sosia.png' });
 });
 
 test('un\'immagine che fa da link verso un sito della lista: nessuna richiesta, e sopra la descrizione il menu dice che è in lista', async ({ app, shell, openTab, testServer }) => {
