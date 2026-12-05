@@ -1,4 +1,20 @@
-import { test, expect } from '../../fixtures/electron.mjs';
+import { test as base, expect, chiudiApp, argomentiScala } from '../../fixtures/electron.mjs';
+import { _electron as electron } from '@playwright/test';
+import { rmSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
+
+const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const test = base.extend({
+  app: async ({}, use) => {
+    const userData = cartellaTemporanea('filo-test-');
+    const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: APP_ROOT, env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' } });
+    await use(app);
+    await chiudiApp(app);
+    try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+  },
+});
 
 test('sonda: quali azioni lascia il tema chiesto alla chat', async ({ app, shell }) => {
   test.setTimeout(90_000);
@@ -16,7 +32,12 @@ test('sonda: quali azioni lascia il tema chiesto alla chat', async ({ app, shell
       return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: 'Fatto.', toolCalls: calls, reasoningDetails: [], finishReason: 'tool_calls' };
     };
   });
-  const page = app.windows().find((w) => w.url().startsWith('filo://newtab'));
+  let page = null;
+  for (let i = 0; i < 100 && !page; i++) {
+    page = app.windows().find((w) => { try { return w.url().startsWith('filo://newtab'); } catch (_) { return false; } }) || null;
+    if (!page) await new Promise((r) => setTimeout(r, 100));
+  }
+  await page.waitForLoadState('domcontentloaded');
   await page.locator('#input').fill('tema scuro');
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Fatto.' })).toBeVisible({ timeout: 10_000 });
