@@ -485,7 +485,7 @@ function analyze(url, ctx = {}, onUpdate) {
         if (r && r.fermo === 'limite') { cambiaFermo({ mese: meseDeiCosti(), limite: limiteMese }); return null; }
         return r;
       });
-      out.push(deepen('llm', bKey, lk, siteKey, parte('llm', giudica), (r) => llmCache.set(lk, r), ctx));
+      out.push(deepen('llm', bKey, key, siteKey, parte('llm', giudica), (r) => llmRicorda(key, ctx, r), ctx));
     }
     // Riaprire una pagina già aperta è una seconda visita, senza cookie, che ripete quello che il suo indirizzo fa al
     // GET (una conferma, un token monouso): la finestra nascosta prova solo un link prima che si apra (#1081).
