@@ -965,7 +965,7 @@
       giudicati: { rapido: new Map(), ragionato: new Map() },
       // La correzione automatica (#1447), sulle posizioni del testo come i segni: le parole corrette da sé, l'ultima
       // (che l'annulla subito dopo riporta indietro), quelle riportate indietro e le parole contate per impararle.
-      automatiche: [], ultimaAutomatica: null, annullando: null, rifiutateQui: [], contate: [],
+      automatiche: [], ultimaAutomatica: null, annullando: null, rifiutateQui: [], contate: [], daConfermare: null,
       // Gli `input` arrivati: un gesto che non ne porta uno l'ha scritto l'editor da sé (siAspettaDallUtente).
       inputVisti: 0,
     };
