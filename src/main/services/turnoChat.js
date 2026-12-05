@@ -349,8 +349,12 @@ async function handleFiloChat(richiesta) {
   }
 }
 
-async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, chatId = null, inVista = null, rispostaA = null, schede = null, sender = null }, volo) {
+async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, chatId = null, inVista = null, rispostaA = null, schede = null, sender = null, osservata = '' }, volo) {
   const inizioTurno = Date.now();
+  // #2876 — il testo nuovo di una scheda osservata: l'hanno scritto altri. Non è voce dell'utente (parole, domanda di
+  // adesso, lezioni, segnalazioni) e sporca il compito da subito, come una lettura di pagina.
+  const sitoOsservato = !internal && typeof osservata === 'string' ? osservata.trim().slice(0, 200) : '';
+  if (sitoOsservato) daModello = true;
   // #2085 — le schede lasciate nel campo: valgono solo quelle il cui gettone è ancora nel testo.
   const gettoni = internal || !globalThis.SN_SCHEDE_IN_CHAT ? []
     : globalThis.SN_SCHEDE_IN_CHAT.allinea(String(userMessage || ''), schede).filter(Boolean);
