@@ -462,13 +462,15 @@ async function eseguiAzioneFilo(action, {
   }
 
   // ── guardare lo schermo (#778): gate duro e scelta della finestra, prima del gate dei livelli ──────────
-  // Spenta in Preferenze, Filo non elenca e non cattura niente. Il popup deve dire QUALE finestra: la sceglie
-  // qui il main, dal nome che ha dato il modello; all'OK vale quella mostrata.
+  // Spenta in Preferenze, Filo guarda solo le sue pagine (#2363); cosa resta fuori lo decide Schermo.prepara. Il popup
+  // deve dire QUALE finestra: la sceglie qui il main, dal nome che ha dato il modello; all'OK vale quella mostrata.
   if (type === 'VEDI_SCHERMO') {
     let s = {};
     try { s = await Storage.getSettings(); } catch (_) {}
     const mostrata = confirmed ? ((bersagliMostrati(sender, action) || {}).finestra || null) : null;
-    const pre = await Schermo.prepara(action, { settings: s, chiave: chiaveSchermo(sender), mostrata });
+    let da = {};
+    try { da = { finestra: sender && sender.win ? sender.win.id : null, pagina: sender && sender.wc ? sender.wc.id : null }; } catch (_) { da = {}; }
+    const pre = await Schermo.prepara(action, { settings: s, chiave: chiaveSchermo(sender), mostrata, da });
     if (pre.esito) return pre.esito;
   }
 
