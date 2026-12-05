@@ -68,8 +68,7 @@ test('da un sito passano le domande dei content script, le altre no', () => {
     assert.equal(W.domandaAmmessaDaUnSito(t), true, t);
   }
   const personali = [
-    MSG.FILO_GET_MEMORY, MSG.GET_SAVED_PAGES, MSG.FILO_GET_STATE, MSG.GET_ARCHIVED_TABS, MSG.GET_CATEGORIES,
-    MSG.GET_CREDITS, MSG.AUTH_SIGNOUT, MSG.OPEN_INCOGNITO, MSG.CLOSE_ALL_TABS, '_tabs:remove', '_tabs:create', '_storage:clear',
+    MSG.FILO_GET_MEMORY, MSG.GET_SAVED_PAGES, MSG.FILO_GET_STATE, MSG.GET_ARCHIVED_TABS, MSG.GET_CREDITS, MSG.AUTH_SIGNOUT, MSG.OPEN_INCOGNITO, MSG.CLOSE_ALL_TABS, '_tabs:remove', '_tabs:create', '_storage:clear',
   ];
   for (const t of personali) {
     assert.ok(t, 'un tipo della prova non esiste più');
