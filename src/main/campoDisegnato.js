@@ -73,15 +73,13 @@ function riconoscibile({ dati, larghezza, altezza, campo, spessore = 2 }) {
   const f = dominante(t, (x, y) => x >= x0 + s && x < x1 - s && y >= y0 + s && y < y1 - s);
   if (f && f.quota >= FONDO && c.quota >= DINTORNI && lontani(f, c)) return true;
   const fascia = (e) => Array.from({ length: 2 * s }, (_, i) => e - s + i);
-  const colonneFuori = [];
-  for (let x = 0; x < larghezza; x++) if (x < x0 - 1 || x > x1) colonneFuori.push(x);
-  const righeFuori = [];
-  for (let y = 0; y < altezza; y++) if (y < y0 - 1 || y > y1) righeFuori.push(y);
-  const sopra = lato(t, c, fascia(y0), x0, x1, colonneFuori, false);
-  const sotto = lato(t, c, fascia(y1), x0, x1, colonneFuori, false);
-  if (sopra || sotto) return true;
+  const fino = (n) => Array.from({ length: Math.max(0, n) }, (_, i) => i);
+  const da = (n, max) => Array.from({ length: Math.max(0, max - n) }, (_, i) => n + i);
+  const sx = fino(x0 - 1); const dx = da(x1 + 1, larghezza);
+  const su = fino(y0 - 1); const giu = da(y1 + 1, altezza);
+  if (lato(t, c, fascia(y0), x0, x1, sx, dx, false) || lato(t, c, fascia(y1), x0, x1, sx, dx, false)) return true;
   // Un lato verticale da solo può essere il cursore: ne servono due.
-  return lato(t, c, fascia(x0), y0, y1, righeFuori, true) && lato(t, c, fascia(x1), y0, y1, righeFuori, true);
+  return lato(t, c, fascia(x0), y0, y1, su, giu, true) && lato(t, c, fascia(x1), y0, y1, su, giu, true);
 }
 
 // `campo` e `vista` in px della vista (CSS per lo zoom). false anche quando la cattura non riesce: nel dubbio niente.
