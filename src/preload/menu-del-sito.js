@@ -3,7 +3,7 @@
 // La chiamano il ponte del tasto destro (page-preload.js) e content.js. Regole: patterns/menu-contestuale-se-filo-sostituisce-il-menu-nativo.md.
 'use strict';
 
-const { SORGENTE: SEMBRA_NATIVA } = require('./sembraNativa.js');
+const { SORGENTE: SEMBRA_NATIVA, firmato } = require('./sembraNativa.js');
 
 // Un menu nasce dove si è cliccato (spigolo sul cursore, o rovesciato contro il bordo): dentro questa distanza è suo.
 const VICINO_PX = 32;
