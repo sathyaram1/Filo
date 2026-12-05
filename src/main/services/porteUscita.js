@@ -763,6 +763,7 @@ function motivoNonEliminato(e) {
 }
 
 const SALTATI_ELENCATI = 20;
+const GIA_UN_NOME = 'ha già un nome che dice cos\'è';
 function tipoNonLetto(nome) {
   const ext = globalThis.SN_NOMI_FILE.scomponi(nome).ext.toLowerCase();
   return ext ? `Filo non sa ancora leggere i file ${ext}` : 'Filo non sa ancora leggere questo tipo di file';
