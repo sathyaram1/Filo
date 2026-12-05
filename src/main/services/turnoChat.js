@@ -1613,7 +1613,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   let intervistaLetta = false;
   if (onbActive) {
     let after = await FiloMem.getOnboarding();
-    intervistaLetta = Onboarding.haTestoDiAltri(after);
     if (textReply && textReply !== '(vuoto)') {
       after = Onboarding.appendTurn(after, {
         role: 'filo', text: textReply,
