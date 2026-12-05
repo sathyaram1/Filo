@@ -14,7 +14,25 @@ const MAZZO = '1 Sol Ring\n1 Command Tower\n1 Arcane Signet\n';
 async function sito() {
   const srv = createServer((req, res) => {
     const p = new URL(req.url, 'http://x').pathname;
-    if (p === '/export/mazzo.csv') {
+    if (p === '/export/mazzo.txt') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end(MAZZO);
+    } else if (p === '/privato/mazzo.csv') {
+      // Senza l'accesso fatto nella pagina del mazzo il sito risponde con la sua pagina d'accesso.
+      if (/(?:^|;\s*)sessione=utente/.test(req.headers.cookie || '')) {
+        res.writeHead(200, { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="privato.csv"' });
+        res.end(MAZZO);
+      } else {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end('<!doctype html><title>Accedi</title><form>Accedi</form>');
+      }
+    } else if (p === '/decks/pulsanti') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<!doctype html><title>Atraxa</title><h1>Atraxa</h1>
+        <button id="esporta" onclick="document.getElementById('riquadro').hidden=false">Esporta</button>
+        <button onclick="window.eliminato=true">Elimina mazzo</button>
+        <div id="riquadro" hidden><button onclick="const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([${JSON.stringify(MAZZO)}],{type:'text/plain'}));a.download='Atraxa.txt';document.body.appendChild(a);a.click();">Scarica .txt</button></div>`);
+    } else if (p === '/export/mazzo.csv') {
       res.writeHead(200, { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="mazzo-20411668.csv"' });
       res.end(MAZZO);
     } else if (p === '/export/setup.exe') {
