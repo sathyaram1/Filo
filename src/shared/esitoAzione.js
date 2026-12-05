@@ -492,9 +492,10 @@
   // cambi. Riaperta, l'azione ricomposta passa dalla stessa scelta della diretta (SN_RIGHE_ATTIVITA.bottoneSotto), così
   // un tipo nuovo non resta indietro. Solo dati semplici e corti: quello che non ci sta resta la riga.
   const nomeSemplice = (s) => typeof s === 'string' && !!s && s.length <= 300 && !/[\\/\u0000-\u001f\u007f]/.test(s);
-  const percorsoDelDisco = (p) => {
+  const percorsoDelDisco = (p, inElenco = false) => {
     const N = global.SN_NOMI_FILE;
-    return typeof p === 'string' && !!p && p.length <= MAX_PERCORSO && !/[\u0000-\u001f\u007f]/.test(p) && (!N || N.percorsoLocale(p));
+    return typeof p === 'string' && !!p && p.length <= MAX_PERCORSO && !/[\u0000-\u001f\u007f]/.test(p)
+      && (!N || N.fileDelBottone(p, inElenco));
   };
   // I tipi il cui bottone porta un percorso o un elenco lungo: di loro resta solo quello che il bottone usa.
   const RIDUCI = {
