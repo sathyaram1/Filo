@@ -406,14 +406,14 @@
 
   // La parola che il cursore ha appena chiuso si corregge da sé, o si conta per quello che Filo impara. `aCapo`: la chiude
   // un a capo che l'editor non ha ancora scritto.
-  function chiudiLaParola(state, { aCapo = false, aEventoFinito = false } = {}) {
+  function chiudiLaParola(state, { aCapo = false, aEventoFinito = false, permesso = () => true } = {}) {
     const el = state.el;
     const campo = getEditableText(el);
     const t = testoPerChiudere(el, cursoreNelCampo(el), aCapo);
     if (!t) return;
     const { testo, aCampo } = t;
     const fine = A().fineDellaParola(testo, t.pos);
-    if (fine < 0) return;
+    if (fine < 0 || !permesso()) return;
     const fineC = aCampo(fine);
     const nelCampo = (x) => ({ ...x, start: aCampo(x.start), end: aCampo(x.end) });
     // Si corregge e si conta solo una parola battuta dall'utente: una messa dal sito, anche prima che l'utente entrasse,
