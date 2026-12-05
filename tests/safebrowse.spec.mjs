@@ -336,6 +336,36 @@ test('modulo Google: la password chiesta in un campo di testo fa comparire l\'av
   expect(await livelloScheda(app, 'docs.google.com')).toBe('sospetto');
 });
 
+// #731 — un codice OTP chiesto in un modulo ospitato è una credenziale: parte il giudizio, compare l'avviso. Con la sola
+// email il modulo resta senza avviso e senza giudizio.
+test('modulo Google: il codice OTP chiesto in un campo di testo fa partire il giudizio e l\'avviso', async ({ app, openTab }) => {
+  const modulo = (id, domande) => `<h1>Verifica il tuo conto</h1><form>${domande.map((d, i) => `<span id="${id}${i}">${d}</span>`
+    + `<input type="text" aria-labelledby="${id}${i}">`).join('')}<button>Invia</button></form>`;
+  await servi(app, {
+    'docs.google.com/forms/d/e/1FAIpQLotp/viewform': modulo('o', ['Email', 'Codice OTP ricevuto via SMS']),
+    'docs.google.com/forms/d/e/1FAIpQLmail/viewform': modulo('m', ['Email', 'Nome']),
+  });
+  await app.evaluate(() => {
+    globalThis.__giudizi731 = [];
+    globalThis.SN_SAFEBROWSE.setProviders({
+      llm: async (meta) => {
+        globalThis.__giudizi731.push({ host: meta.host, hasPassword: meta.hasPassword });
+        return meta.hostedOn && meta.hasPassword ? { suspicious: true, reasonKey: 'hosted_credentials', reason: null, confidence: 'high' } : { suspicious: false, reason: null };
+      },
+    });
+  });
+  await openTab('https://docs.google.com/forms/d/e/1FAIpQLmail/viewform');
+  await app.evaluate(() => globalThis.SN_SAFEBROWSE._settled());
+  expect(await livelloScheda(app, 'docs.google.com', 3000)).toBe('safe');
+  expect(await app.evaluate(() => globalThis.__giudizi731.length)).toBe(0);
+
+  await openTab('https://docs.google.com/forms/d/e/1FAIpQLotp/viewform');
+  expect(await livelloScheda(app, 'docs.google.com')).toBe('sospetto');
+  expect(await app.evaluate(() => globalThis.__giudizi731)).toContainEqual({ host: 'docs.google.com', hasPassword: true });
+  const avviso = await vistaAvviso(app);
+  await expect(avviso.getByRole('heading', { name: 'Pagina pubblicata da un utente' })).toBeVisible({ timeout: 8_000 });
+});
+
 // #1403.8 — la stessa pagina in russo, e in cinese dentro il riquadro di Google Sites: l'etichetta non latina conta.
 test('modulo Google in russo: la password chiesta in un campo di testo fa comparire l\'avviso', async ({ app, openTab }) => {
   await servi(app, {
