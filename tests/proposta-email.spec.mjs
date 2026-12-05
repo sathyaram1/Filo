@@ -293,12 +293,14 @@ test('un campo nascosto nel disegno (bianco su bianco, bordo, ombra, ::before, :
   for (const id of ['bianco', 'bordo', 'ombra', 'prima', 'dopo']) {
     await page.evaluate((x) => document.getElementById(x).focus({ preventScroll: true }), id);
     await page.waitForTimeout(900);
-    expect(await mostrata(app), `campo ${id}`).toBe(false);
+    // Morbide: senza la cura ognuno dei cinque dice da sé che è rosso.
+    expect.soft(await mostrata(app), `campo ${id}`).toBe(false);
     await page.waitForTimeout(600);
     await clicSottoIlCampo(app, page, id);
     await page.waitForTimeout(300);
-    expect(await page.inputValue(`#${id}`), `campo ${id}`).toBe('');
+    expect.soft(await page.inputValue(`#${id}`), `campo ${id}`).toBe('');
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await expect.poll(() => mostrata(app)).toBe(false);
   }
   await page.screenshot({ path: 'tests/.shots/proposta-email-nascosti.png' });
 
