@@ -270,13 +270,19 @@ function evaluate(url, ctx = {}, asyncData = {}) {
         body: `Questa pagina è su ${hosted}, dove chiunque può pubblicare: non l'ha scritta chi gestisce ${norm.hostUnicode || norm.host}.`,
       };
     }
+    if (salti && !impSus && !certBad && !fileRisk && !insecureForm) {
+      message = {
+        title: 'Arrivata dopo troppi salti',
+        body: `Prima di questa pagina la scheda è passata da sola per ${salti} pagine di fila, senza un tuo clic: chi rimbalza così di solito vuole nascondere da dove arriva.`,
+      };
+    }
     // LLM rinforza il testo se ha una motivazione fissa.
-    if (llmSus && llm.reason && !impSus && !young && !certBad) {
+    if (llmSus && llm.reason && !impSus && !young && !certBad && !salti) {
       message = message.parti ? messaggio(message.title, [message.parti, ` ${llm.reason}`]) : { ...message, body: `${message.body} ${llm.reason}`.trim() };
     }
     return {
       level: 'sospetto',
-      reasons: reasons.concat(young ? ['young_domain'] : [], certBad ? ['cert_' + cert.status] : [], llmSus ? ['llm'] : []),
+      reasons: reasons.concat(young ? ['young_domain'] : [], certBad ? ['cert_' + cert.status] : [], llmSus ? ['llm'] : [], salti ? ['salti'] : []),
       norm, message, imp: impSus, ageDays, cert, needsLlm: false, whitelisted, hosted, scope, diPagina: fileRisk || insecureForm, file,
     };
   }
