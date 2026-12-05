@@ -373,7 +373,7 @@ test('nel benvenuto, dopo un testo incollato, «basta così» chiude senza lezio
   await page.locator('#sendBtn').click();
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 40_000 });
   await expect(page.locator('.dash-bubble-filo[data-spontaneo="1"]')).toContainText('Buongiorno Anna', { timeout: 40_000 });
-  expect(await app.evaluate(() => globalThis.__seen.lesson)).toBe(0);
+  await senzaLezioni(app, page);
 });
 
 // Il verso positivo delle due qui sopra, e «basta così» con la stessa regola della chiusura normale (#1840).
