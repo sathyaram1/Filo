@@ -593,3 +593,11 @@ test('un link a un documento che non esiste ferma la generazione, un\'ancora res
     /documento che non esiste: «nessuno»/);
   togliCartella(tmp);
 });
+
+// #1829: il nome sensato legge anche i video, e quello che ne parte verso il modello va detto.
+test('«Il nome dei file» dice che di un video parte un fotogramma, o data e durata', () => {
+  const md = readFileSync(join(ROOT, 'transparency', 'privacy-completa.md'), 'utf8');
+  const voce = (md.match(/\*\*Il nome dei file\.\*\*[^\n]*/) || [''])[0];
+  assert.match(voce, /per i video un loro fotogramma/);
+  assert.match(voce, /data e la sua durata/);
+});
