@@ -1656,8 +1656,12 @@ function servitoDi(rec) {
   try { if (rec.servedBy && ESE().sito(rec.url) !== rec.servedBy) return rec.servedBy; } catch (_) {}
   return String(rec.url || rec.servedBy || '');
 }
-// Il sito cliccato, con l'indirizzo intero finché la voce è in memoria; dopo un riavvio resta il sito.
-const cliccatoDi = (rec) => (!rec.siteUncertain && rec._primo) || rec.site;
+// Il sito cliccato, con l'indirizzo intero finché la voce è in memoria; dopo un riavvio resta il sito. Un `data:` non
+// porta il sito, che allora è quello della pagina.
+function cliccatoDi(rec) {
+  try { if (!rec.siteUncertain && rec._primo && ESE().sito(rec._primo) === rec.site) return rec._primo; } catch (_) {}
+  return rec.site;
+}
 
 // Da qualunque superficie (avviso, carta della home, pagina), l'apertura entra nel filo com'è andata (#1561).
 function openFile(id, opts, scope = '') {
