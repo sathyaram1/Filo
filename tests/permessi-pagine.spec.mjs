@@ -806,7 +806,10 @@ test('una pagina che si riscrive in un documento blob non ottiene niente senza d
   // Quale domanda arriva prima dipende da quanto ci mette la fotocamera ad accendersi (nel contenitore delle routine oltre
   // sei secondi): conta che il sito chieda col suo nome.
   await expect(barra()).toContainText(/microfono e fotocamera|quello che hai copiato/, { timeout: 10_000 });
-  await expect(barra().locator('strong')).toHaveText(new URL(origine).host);
+  // Le due domande possono stare insieme, una riga ciascuna (#1069.2): ognuna col nome del sito.
+  const nomi = await barra().locator('.permesso-chi strong').allTextContents();
+  expect(nomi.length).toBeGreaterThan(0);
+  expect(new Set(nomi)).toEqual(new Set([new URL(origine).host]));
   await new Promise((ok) => setTimeout(ok, 2500));
   expect(esiti).toContain('notifiche:default');
   expect(esiti).not.toContain('media:concesso');
