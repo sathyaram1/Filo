@@ -697,8 +697,11 @@ function misuraGriglia(entries) {
     ...p.voci.map((v) => 28 + Math.ceil(dettoDi(v).length * 7)),
     ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)),
     p.righe.length ? computeMenuWidth(p.righe) : 0);
-  return { larghezza: Math.min(MENU_MAX_W, larghezza),
-    altezza: p.file * (p.m.cella + 2) + RIGA_NOME_H + p.info.length * RIGA_INFO_H + p.righe.length * ITEM_H + 8 };
+  const larga = Math.min(MENU_MAX_W, larghezza);
+  // Una riga che informa più lunga del menu va a capo (a cosa serve un permesso, #586.1): l'altezza conta ogni sua riga.
+  const aCapo = p.info.reduce((n, e) => n + Math.max(0, Math.ceil((String(e.label || '').length * 7.2) / (larga - 28)) - 1), 0);
+  return { larghezza: larga,
+    altezza: p.file * (p.m.cella + 2) + RIGA_NOME_H + p.info.length * RIGA_INFO_H + aCapo * RIGA_INFO_A_CAPO_H + p.righe.length * ITEM_H + 8 };
 }
 function grigliaHTML(entries) {
   const { voci, info, righe, colonne, m } = partiDellaGriglia(entries);
