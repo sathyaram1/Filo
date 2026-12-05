@@ -9,6 +9,13 @@
   const POLITICA = global.SN_POLITICA_MODELLI;
   if (!POLITICA) throw new Error('SN_POLITICA_MODELLI mancante: carica shared/politicaModelli.js prima di constants.js');
 
+  // Le colonne della home nella mappa dell'assistente le scrive il catalogo delle carte (#2363), letto alla chiamata.
+  function mappaDelleColonne() {
+    if (!global.SN_CARTE_HOME && typeof require === 'function') require('./carteHome.js');
+    if (!global.SN_CARTE_HOME) throw new Error('SN_CARTE_HOME mancante: la mappa della home la scrive shared/carteHome.js');
+    return global.SN_CARTE_HOME.mappa();
+  }
+
   const STORAGE_KEYS = {
     SETTINGS: 'settings',
     SAVED_PAGES: 'savedPages',
