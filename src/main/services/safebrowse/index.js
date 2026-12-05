@@ -509,15 +509,16 @@ function preverifica(url, ctx = {}) {
   return voce.pronto;
 }
 
+// La lista nera per un indirizzo da cui un link o una navigazione passa: la risposta, o null.
+function chiediAllaLista(u) {
+  const n = normalizeMod.normalize(u);
+  const gsb = providers.gsb;
+  return gsb && n && n.ok && !isHomeNetwork(n) ? once('gsb:' + u, () => gsb(u, n)).catch(() => null) : Promise.resolve(null);
+}
+
 async function preEsegui(voce, ctx) {
   const chieste = new Map();
-  const chiedi = (u) => {
-    if (chieste.has(u)) return;
-    const n = normalizeMod.normalize(u);
-    const gsb = providers.gsb;
-    chieste.set(u, gsb && n && n.ok && !isHomeNetwork(n)
-      ? once('gsb:' + u, () => gsb(u, n)).catch(() => null) : Promise.resolve(null));
-  };
+  const chiedi = (u) => { if (!chieste.has(u)) chieste.set(u, chiediAllaLista(u)); };
   chiedi(voce.link);
   voce.destinazione = await preDestinazione(voce, ctx);
   for (const p of voce.passi) chiedi(p);
