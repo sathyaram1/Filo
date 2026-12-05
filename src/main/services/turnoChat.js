@@ -449,7 +449,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Le lezioni di fine intervista passano dalla stessa regola di quelle di ogni turno, come la chiusura normale (#1312.2).
     const lessons = !messaggioDaFuori && !Onboarding.haTestoDiAltri(closed)
       && await lezioniAutomaticheConsentite({ sender, fontiLette: chatId ? await fontiDellaChat(chatId) : [] });
-    finishOnboarding({ userMessage, filoReply: bye, lessons, chat: chatId });
+    finishOnboarding({ userMessage, filoReply: bye, lessons, chat: chatId, turno: congedoTs || '' });
     return { text: bye, actions: [], onboardingClosed: true };
   }
 
