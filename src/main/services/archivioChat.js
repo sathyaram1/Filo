@@ -928,7 +928,7 @@ const senzaAccenti = (t) => String(t || '').toLowerCase().normalize('NFD').repla
 // Una pagina di casa riguarda la richiesta se titolo o indirizzo contengono una sua
 // parola, a meno della desinenza («gatti» trova «gatto» e «gattini»).
 const paroleDellaRichiesta = (query) => senzaAccenti(query).split(/[^a-z0-9]+/)
-  .filter((w) => w.length >= 4 && !PAROLE_VUOTE_ARCHIVIO.has(w));
+  .filter((w) => w.length >= 4 && !PAROLE_VUOTE_ARCHIVIO.has(w) && !AZIONE_SULLE_SCHEDE.test(w));
 
 function casaPertinente(parole, it) {
   const dove = senzaAccenti(`${it.title || ''} ${it.url || ''}`);
