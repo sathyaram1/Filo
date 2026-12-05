@@ -256,7 +256,8 @@ test('spenta: la home che l\'utente ha davanti si guarda lo stesso, e la lettura
   console.log(`[2363] risposta con la home vista in ${Date.now() - t0} ms (modelli finti)`);
   expect(await page.evaluate(() => window.__popup)).toEqual([]);
   expect(await app.evaluate(() => globalThis.__vs_fonti)).toBe(0);
-  const viste = await app.evaluate(() => globalThis.__vs_occhio);
+  // Lo stesso stub riceve anche le chiamate senza immagine (le lezioni dopo il giro): contano solo le foto.
+  const viste = (await app.evaluate(() => globalThis.__vs_occhio)).filter((v) => v.size);
   expect(viste).toHaveLength(1);
   const vista = page.viewportSize() || await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
   // La foto è la scheda della home, non uno schermo né un'altra finestra: stesse proporzioni della pagina.
