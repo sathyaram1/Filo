@@ -49,6 +49,7 @@ for (const nome of ['slate', 'draft', 'ck', 'quill']) {
     const lampo = segniDi(page, '.sn-spell-lampo');
     await batti(page, 'Ciao marco come va, non so perchè ');
     await expect(lampo.first()).toBeAttached({ timeout: 3000 });
+    await page.screenshot({ path: `tests/.shots/1724-lampo-${nome}.png` }).catch(() => {});
     await expect.poll(testo).toBe('Ciao Marco come va, non so perché ');
     expect((await dom()).trim()).toBe('Ciao Marco come va, non so perché');
     await page.keyboard.press('Control+z');
