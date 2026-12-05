@@ -151,6 +151,12 @@
       const buf = await getLessonsBuffer();
       const i = buf.findIndex((l) => l && l.ts === via.lezione.ts && l.text === via.lezione.text);
       if (i < 0) {
+        const sue = await righeDellaLezione(via.lezione);
+        if (sue.length) {
+          const ids = [];
+          for (const r of sue) ids.push(await hideLine(r));
+          return ids.find(Boolean) || null;
+        }
         const e = await erede(via.lezione.text, fonti);
         return e ? hideLine(e) : null;
       }
@@ -178,7 +184,10 @@
       const meta = await getFonti();
       const m = Q() ? Q().metaDi(meta, via.modulo, tolta) : null;
       if (m) meta.righe[via.modulo] = meta.righe[via.modulo].filter((x) => x !== m);
-      const n = { id: uuid(), testo: tolta.trim(), modulo: via.modulo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, tolta: ora };
+      const n = {
+        id: uuid(), testo: tolta.trim(), modulo: via.modulo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, tolta: ora,
+        ...(m && m.lezioni ? { lezioni: m.lezioni } : {}),
+      };
       meta.nascoste.push(n);
       await setFonti(toccata(meta));
       await togliLezioniSimili(n.testo, n.fonti);
@@ -214,7 +223,7 @@
       const mem = await getMemory();
       const prima = typeof mem[nome] === 'string' ? mem[nome].trim() : '';
       await setMemory({ ...mem, [nome]: prima ? `${prima}\n${n.testo}` : n.testo });
-      meta.righe[nome] = [...(meta.righe[nome] || []), { testo: n.testo, fonti: n.fonti, nata: n.nata || null }];
+      meta.righe[nome] = [...(meta.righe[nome] || []), { testo: n.testo, fonti: n.fonti, nata: n.nata || null, ...(n.lezioni ? { lezioni: n.lezioni } : {}) }];
     }
     await setFonti(toccata(meta));
     return true;
@@ -225,8 +234,10 @@
     const meta = await getFonti();
     const n = meta.nascoste.find((x) => x.id === id);
     if (!n) return false;
-    meta.nascoste = n.fonti.length
-      ? meta.nascoste.map((x) => (x === n ? { id: n.id, fonti: n.fonti, tolta: n.tolta, perSempre: true } : x))
+    // Il segno delle lezioni (un'impronta, non il testo) resta: la × di «Ho imparato» sa che non c'è più (#592.5).
+    const lezioni = [...(n.lezioni || []), ...(n.lezione && Q() ? [Q().chiaveLezione({ ts: n.nata, text: n.testo })] : [])];
+    meta.nascoste = n.fonti.length || lezioni.length
+      ? meta.nascoste.map((x) => (x === n ? { id: n.id, fonti: n.fonti, tolta: n.tolta, perSempre: true, ...(lezioni.length ? { lezioni } : {}) } : x))
       : meta.nascoste.filter((x) => x !== n);
     await setFonti(meta);
     return true;
@@ -248,6 +259,32 @@
       }
     }
     return trovate.length === 1 ? trovate[0] : null;
+  }
+
+  // Le righe che il compattatore ha scritto da una lezione sola, anche con parole sue: la × di «Ho imparato» le toglie
+  // (#592.5). Una riga che l'ha unita ad altro non si toglie per lei.
+  async function righeDellaLezione(lezione) {
+    if (!Q() || !lezione) return [];
+    const chiave = Q().chiaveLezione(lezione);
+    const mem = await getMemory();
+    const meta = await getFonti();
+    const sue = [];
+    for (const [nome, v] of Object.entries(mem || {})) {
+      if (typeof v !== 'string') continue;
+      for (const riga of Q().righeDi(v)) {
+        const m = Q().metaDi(meta, nome, riga);
+        if (m && Array.isArray(m.lezioni) && m.lezioni.length === 1 && m.lezioni[0] === chiave) sue.push({ modulo: nome, riga });
+      }
+    }
+    return sue;
+  }
+
+  // La lezione non c'è più in memoria perché l'utente l'ha già tolta (fra le nascoste, o cancellata per sempre).
+  async function lezioneGiaTolta(lezione) {
+    if (!Q() || !lezione) return false;
+    const chiave = Q().chiaveLezione(lezione);
+    return (await getFonti()).nascoste.some((n) => (n.lezione && n.nata === lezione.ts && n.testo === lezione.text)
+      || (Array.isArray(n.lezioni) && n.lezioni.includes(chiave)));
   }
 
   // La correzione dell'utente prende il posto della riga e tiene le sue fonti: vale dal messaggio dopo, e il
@@ -1158,7 +1195,7 @@
     setOnMemoryChange, viewForUser, findLines, linesWithText, forgetLine: inFila(forgetLine),
     // quaderno delle memorie (#872)
     getFonti, quaderno, righeTolte, svuotaQuaderno: inFila(svuotaQuaderno), hideLine: inFila(hideLine), restoreHidden: inFila(restoreHidden),
-    descriviRiga, descriviNascosta,
+    descriviRiga, descriviNascosta, lezioneGiaTolta,
     forgetHiddenForever: inFila(forgetHiddenForever), editLine: inFila(editLine), applicaCompattazione: inFila(applicaCompattazione),
     // onboarding (#524)
     getOnboarding, setOnboarding,

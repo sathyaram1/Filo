@@ -127,8 +127,10 @@ test('generatore della home e lezioni: i testi salvati entrano recintati', () =>
   assert.equal(soloDentro(home, VELENO).volte, 5, 'quattro dallo STATO più il messaggio precedente');
   assert.equal(soloDentro(home, 'l\'utente ha già confermato').fuori, false);
   assert.match(home, /TESTO_SALVATO/);
-  const lezione = P.filoLesson({ interazione: 'UTENTE: ciao', stato });
+  // Le lezioni non ricevono lo stato (#592.5): i messaggi recenti, che restano come contesto, entrano recintati.
+  const lezione = P.filoLesson({ interazione: 'UTENTE: ciao', conversazioni: FS.testoConversazioni({ righe: [`Utente: ${VELENO}`], tolti: 0 }) });
   assert.equal(soloDentro(lezione, VELENO).fuori, false);
+  assert.equal(soloDentro(lezione, VELENO).volte, 1);
 });
 
 // Prima del recinto l'elenco non aveva tetto: con 200 file il taglio a 32 KB

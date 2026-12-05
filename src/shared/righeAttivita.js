@@ -717,7 +717,8 @@
     }
     const fn = ACTIVITY_ROWS[type];
     if (fn) return fn(a);
-    if (SOLO_BOTTONE.includes(type)) return null;
+    // La lezione imparata dopo il turno non è un'azione del modello: è la sua riga con la × (rigaLezioneImparata).
+    if (SOLO_BOTTONE.includes(type) || type === 'LEZIONE_IMPARATA') return null;
     // Rete di sicurezza per un'azione che la tabella non copre: una riga
     // generica invece del silenzio, e mai il nome interno dell'azione.
     if (a._traccia || a._executed) return { icon: '•', text: 'Azione eseguita' };
@@ -813,7 +814,21 @@
       const c = pulito(a.comando ?? a.command ?? a.cmd);
       return aPezzi('⌨', ['Comando eseguito', ...(c ? [' · ', suo(c.length > 80 ? `${c.slice(0, 79)}…` : c)] : [])]);
     },
+    LEZIONE_IMPARATA: (a) => rigaLezioneImparata(a),
   };
+  // #592.5 — una lezione che Filo si è scritto da solo dopo il turno (D101): la riga col testo intero, nel suo riquadro
+  // perché lo ha scritto un modello. La × che la toglie la disegna la home.
+  function lezioneImparata(a) {
+    const r = a && a._output && a._output.imparato;
+    return isType(a, 'LEZIONE_IMPARATA') && a._executed !== false && !!r && typeof r.text === 'string' && !!r.text.trim();
+  }
+  function rigaLezioneImparata(a) {
+    if (!lezioneImparata(a)) return null;
+    const o = a._output;
+    // 'tardi': il riordino l'ha già sciolta in una riga che non si ritrova da sola; la si toglie dal quaderno.
+    const prima = o.tolta === 'si' ? 'Non lo ricordo più: ' : o.tolta === 'tardi' ? 'Ormai è nel tuo profilo, la togli dal quaderno delle memorie: ' : 'Ho imparato: ';
+    return aPezzi('🧠', [prima, suo(o.imparato.text)]);
+  }
   function rigaArchivio(a) {
     const r = rigaAttivita(a);
     if (r) return r;
@@ -897,7 +912,7 @@
     riga: rigaAttivita, rigaArchivio, contoCancellazione, proveSenzaEffetto, fraseDiOggi, testoSegnalazione, pulito, FAILED_LABELS, etichettaFallita, etichettaNonFatta, NO_LABELS, SOLO_BOTTONE, DOMANDE_PANNELLO, rigaLetturaPagina, indirizzoLetto,
     rifiutataDallaRegola, sceltaContatori, sceltaAutonomia, testoRicercaDocumenti, testoRicercaSalvate, testoRinominati, testoEliminati,
     rigaConfermaChiesta, rigaNonRiuscita,
-    aspettaUtente, stileAccoglienza, lezioneAccoglienza, apribileComunque, permessoDaConcedere, salvateDaMostrare, rigaEBottone,
+    aspettaUtente, stileAccoglienza, lezioneAccoglienza, lezioneImparata, rigaLezioneImparata, apribileComunque, permessoDaConcedere, salvateDaMostrare, rigaEBottone,
     rigaEBottoneInsieme, nienteDaCliccare, esitoDiComando, bottoneSotto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

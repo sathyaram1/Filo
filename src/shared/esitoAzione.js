@@ -405,6 +405,7 @@
     if (v.azione && v.conferma) { out.azione = v.azione; out.conferma = v.conferma; }
     if (v.ridisegno) out.ridisegno = v.ridisegno;
     if (typeof v.alPostoDi === 'string' && /^[0-9a-f]{8}$/.test(v.alPostoDi)) out.alPostoDi = v.alPostoDi;
+    if (v.turno) out.turno = v.turno;
     if (v.autore === 'segnalazione') out.autore = 'segnalazione';
     if (typeof v.segnalazione === 'string' && v.segnalazione.trim()) out.segnalazione = v.segnalazione.slice(0, MAX_AZIONE);
     if (typeof v.titoloSegnalazione === 'string' && v.titoloSegnalazione.trim()) out.titoloSegnalazione = v.titoloSegnalazione.slice(0, MAX_AZIONE);
@@ -608,6 +609,7 @@
         autore: x.autore, ...segnalazioneDi(type, x, true),
         ...(generica ? {} : bottoneDi(x.esito, type, x.azione, x.conferma)),
         ridisegno: generica || !x.ridisegno ? null : ridisegnoRiletto(type, x.ridisegno), alPostoDi: x.alPostoDi,
+        turno: typeof x.turno === 'string' && x.turno.length <= 40 && !Number.isNaN(Date.parse(x.turno)) ? x.turno : '',
       });
     }
     // Un ricordo ripescato da solo sta col messaggio dell'utente, non fra le azioni di Filo.
@@ -729,6 +731,19 @@
     const toccati = [];
     for (const v of Array.isArray(voci) ? voci : []) {
       if (!v || !v.type) continue;
+      // Una riga nata dopo il turno (la lezione imparata, #592.5) si aggiunge alla risposta di quel turno, `turno` la
+      // sua ora; senza più quella risposta, all'ultima di Filo.
+      if (v.turno) {
+        const { turno, ...nuova } = v;
+        const risposta = (m) => !!m && m.role === 'filo' && !m.confermaDopo;
+        let i = messaggi.findLastIndex((m) => risposta(m) && m.ts === turno);
+        if (i < 0) i = messaggi.findLastIndex(risposta);
+        if (i < 0) { resto.push(nuova); continue; }
+        const m = messaggi[i];
+        messaggi[i] = { ...m, esiti: [...(Array.isArray(m.esiti) ? m.esiti : []), nuova] };
+        if (!toccati.includes(i)) toccati.push(i);
+        continue;
+      }
       // Un bottone che ha cambiato stato (un «Annulla» premuto) rimpiazza la sua voce, dovunque sia; senza, non c'è
       // niente da dire di nuovo (#1685.5).
       if (v.alPostoDi) {
@@ -828,7 +843,8 @@
       return ` (${chi}; testo intero: «${corpo}»)`;
     };
     return (Array.isArray(voci) ? voci : []).map((voce) => {
-      if (!voce || !voce.type) return '';
+      // La lezione imparata il modello la legge dalla memoria: dalla storia tornerebbe anche dopo la × (#592.5).
+      if (!voce || !voce.type || voce.type === 'LEZIONE_IMPARATA') return '';
       const v = comeInDiretta(voce);
       const cosa = campo(v.riga) || v.type;
       if (v.type === 'FERMATA') return `- NON fatta, fermata da Filo (un segreto non esce): ${cosa}`;

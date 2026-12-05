@@ -57,6 +57,16 @@
 
   const contenute = (fonti, dentro) => fonti.length > 0 && fonti.every((id) => dentro.includes(id));
 
+  // Il segno di una lezione (data e testo, come la riconosce la memoria) e quello di una riga senza origine registrata:
+  // le righe del compattatore li portano in `lezioni`, così la × di «Ho imparato» ritrova la riga nata da lei (#592.5).
+  function impronta(s) {
+    let h = 0x811c9dc5;
+    for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, '0');
+  }
+  const chiaveLezione = (l) => `L${impronta(`${l && l.ts}|${l && l.text}`)}`;
+  const chiaveRiga = (testo) => `R${impronta(norma(testo))}`;
+
   // Una riga tolta dall'utente non torna dallo stesso tratto: torna solo se qualcosa di nuovo nel filo la ridice.
   // Senza fonti (una riga riscritta a memoria dal compattatore) la tiene fuori il testo uguale.
   function tornaDaTolta(riga, fonti, tolte) {
@@ -85,7 +95,8 @@
         if (!Array.isArray(l)) continue;
         out.righe[nome] = l.filter((r) => r && typeof r.testo === 'string')
           .map((r) => ({ testo: r.testo, fonti: unisci(r.fonti), nata: typeof r.nata === 'string' ? r.nata : null,
-            ...(typeof r.corretta === 'string' ? { corretta: r.corretta } : {}) }));
+            ...(typeof r.corretta === 'string' ? { corretta: r.corretta } : {}),
+            ...(Array.isArray(r.lezioni) && r.lezioni.length ? { lezioni: unisci(r.lezioni) } : {}) }));
       }
     }
     if (Array.isArray(m.nascoste)) {
@@ -118,13 +129,19 @@
       const testo = righe.map((riga) => {
         r += 1;
         const m = metaDi(meta, nome, riga);
-        rif.set(`R${r}`, { riga: true, fonti: m ? m.fonti : [], nata: m ? m.nata : null, corretta: m && m.corretta ? m.corretta : null, testo: riga });
+        rif.set(`R${r}`, {
+          riga: true, fonti: m ? m.fonti : [], nata: m ? m.nata : null, corretta: m && m.corretta ? m.corretta : null, testo: riga,
+          lezioni: m && m.lezioni && m.lezioni.length ? m.lezioni : [chiaveRiga(riga)],
+        });
         return `[R${r}] ${riga}${m && m.corretta ? ' (scritta dall\'utente)' : ''}`;
       }).join('\n');
       blocchi.push(`${nome}:\n${testo || '(vuoto)'}`);
     }
     const testoLezioni = (Array.isArray(lezioni) ? lezioni : []).map((l, i) => {
-      rif.set(`L${i + 1}`, { fonti: unisci(l && l.fonti), nata: l && typeof l.ts === 'string' ? l.ts : null, corretta: l && l.corretta ? l.corretta : null, testo: l && l.text });
+      rif.set(`L${i + 1}`, {
+        fonti: unisci(l && l.fonti), nata: l && typeof l.ts === 'string' ? l.ts : null, corretta: l && l.corretta ? l.corretta : null, testo: l && l.text,
+        lezioni: [chiaveLezione(l)],
+      });
       return `[L${i + 1}] ${l && l.text}`;
     }).join('\n');
     return { moduli: blocchi.join('\n\n'), lezioni: testoLezioni, rif };
@@ -156,13 +173,14 @@
       const citati = segni.map((s) => rif && rif.get(s)).filter(Boolean);
       const prima = metaDi(meta, nome, riga);
       const fonti = unisci(...citati.map((c) => c.fonti), prima ? prima.fonti : []);
+      const lezioni = unisci(...citati.map((c) => c.lezioni), prima ? prima.lezioni : []);
       const nata = primaData(...citati.map((c) => c.nata), prima ? prima.nata : null)
         || (citati.length || prima ? null : ora);
       const daUtente = citati.find((c) => c.corretta && norma(c.testo) === norma(riga)) || (prima && prima.corretta ? prima : null);
       // Una riga che c'era già resta: il controllo vale per quelle che il compattatore scrive adesso.
       const nuova = !prima && !citati.some((c) => c.riga && norma(c.testo) === norma(riga));
       if (nuova && tornaDaTolta(riga, fonti, tolte)) { scartate.push(riga); continue; }
-      righe.push({ testo: riga, fonti, nata, ...(daUtente ? { corretta: daUtente.corretta } : {}) });
+      righe.push({ testo: riga, fonti, nata, ...(daUtente ? { corretta: daUtente.corretta } : {}), ...(lezioni.length ? { lezioni } : {}) });
     }
     return { righe, scartate };
   }
@@ -183,5 +201,6 @@
 
   global.SN_QUADERNO = {
     FONTI_MAX, norma, simile, stessoSenso, contenute, unisci, tornaDaTolta, metaVuota, normaMeta, metaDi, righeDi, perCompattatore, leggiCompattatore,
+    chiaveLezione,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

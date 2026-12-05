@@ -241,6 +241,26 @@ async function appendToChatArchive(chatId, turn, meta) {
   catch (e) { console.warn('[Filo] chat non archiviata:', e?.message || e); return null; }
 }
 
+// #592.5 (D101) — le lezioni che Filo si è scritto da solo dopo un turno: «Ho imparato: …» sotto la risposta di quel
+// turno (`turno`, la sua ora nell'archivio), con la × che la toglie. Nessun riquadro da confermare.
+async function annunciaLezioniImparate({ chat, righe, turno = '' } = {}) {
+  const E = globalThis.SN_ESITO;
+  const voci = (Array.isArray(righe) ? righe : []).filter((r) => r && typeof r.text === 'string' && r.text.trim())
+    .map((r) => E.voceArchivio({
+      type: 'LEZIONE_IMPARATA', _executed: true,
+      _output: { imparato: { ts: r.ts, text: r.text, ...(Array.isArray(r.fonti) && r.fonti.length ? { fonti: r.fonti } : {}) } },
+    }))
+    .filter(Boolean);
+  if (!voci.length || !chat) return [];
+  try {
+    if (!chatCancellate.has(String(chat)) && FiloChats && await FiloChats.get(chat)) {
+      await FiloChats.append(chat, { role: 'filo', text: '', esiti: voci.map((v) => ({ ...v, ...(turno ? { turno } : {}) })), confermaDopo: true });
+    }
+  } catch (e) { console.warn('[Filo] lezioni imparate non archiviate:', e?.message || e); }
+  try { broadcastToTabs({ type: MSG.FILO_LEZIONI_IMPARATE, chat, voci }); } catch (_) {}
+  return voci;
+}
+
 // Le risposte che il messaggio cita (#1620), o i loro passi (#2346), ritrovate nell'archivio: si salva il loro posto, e
 // il modello ne legge il testo da lì, non da quello che manda la pagina. Una bolla che l'archivio non ha (un errore) si
 // cita col suo testo. `citata` è l'elenco, nell'ordine in cui stanno nel messaggio.
@@ -403,9 +423,13 @@ async function archiviaCongedoAccoglienza(chatId, testo) {
     const chat = await FiloChats.get(chatId);
     // Nessuna chat: l'utente non ha mai risposto. Un congedo da solo non è una
     // conversazione.
-    if (!chat || !Array.isArray(chat.messages) || !chat.messages.length) return;
-    await FiloChats.append(chatId, { role: 'filo', text: String(testo) }, { onboarding: true });
+    if (!chat || !Array.isArray(chat.messages) || !chat.messages.length) return '';
+    // L'ora del congedo: è il turno sotto cui vanno le lezioni imparate alla chiusura (#592.5).
+    const dopo = await FiloChats.append(chatId, { role: 'filo', text: String(testo) }, { onboarding: true });
+    const m = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
+    return m && m.role === 'filo' && typeof m.ts === 'string' ? m.ts : '';
   } catch (e) { console.warn('[Filo] congedo accoglienza non archiviato:', e?.message || e); }
+  return '';
 }
 
 // Titolo breve + tipo di una chat finita, in UNA chiamata a un modello
@@ -948,6 +972,7 @@ module.exports = {
   cosineInt,
   archiviaDomanda,
   appendToChatArchive,
+  annunciaLezioniImparate,
   citazioneDelMessaggio,
   affidaChat,
   dimenticaChat,

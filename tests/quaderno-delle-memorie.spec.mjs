@@ -201,7 +201,9 @@ test('tolgo una riga: sparisce, il prompt non la vede, non ricompare dallo stess
   await app.evaluate(async () => {
     const F = globalThis.SN_IL_FILO;
     const c = await F.chat('chat-cibo');
-    const eids = (await F.transazione(async (t) => globalThis.SN_FILO_EVENTI.copiaChat(t.chat('chat-cibo'), { ids: true }))).eids;
+    // Gli eventi dello scambio come li ha citati il turno: la riga «Ho imparato» appesa dopo alla risposta le dà un evento
+    // in più, che il turno non conosceva (#592.5).
+    const eids = await F.transazione(async (t) => (t.chat('chat-cibo')._ids || []).map((a) => (a && a[0]) || ''));
     await globalThis.SN_FILO_MEMORY.appendLesson('L’utente è vegetariano.', { fonti: eids });
     void c;
   });

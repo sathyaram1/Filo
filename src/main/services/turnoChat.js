@@ -41,7 +41,7 @@ const {
 } = require('./chiamateModello');
 const {
   archiviaDomanda, appendToChatArchive, citazioneDelMessaggio, affidaChat, archiviaAperturaAccoglienza,
-  archiviaCongedoAccoglienza, closeAndTriageChat,
+  archiviaCongedoAccoglienza, closeAndTriageChat, annunciaLezioniImparate,
 } = require('./archivioChat');
 const { saveOnboarding, contaScelteIntervista, finishOnboarding } = require('./intervista');
 
@@ -444,12 +444,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Il congedo è l'ultima cosa che l'utente legge dell'accoglienza: finisce
     // in archivio come ogni altra battuta. Questo turno esce di qui e non
     // passa dal salvataggio della risposta più in basso.
-    await archiviaCongedoAccoglienza(chatId, bye);
+    const congedoTs = await archiviaCongedoAccoglienza(chatId, bye);
     releaseOnboardingResume();
     // Le lezioni di fine intervista passano dalla stessa regola di quelle di ogni turno, come la chiusura normale (#1312.2).
-    const lessons = !Onboarding.haTestoDiAltri(closed)
+    const lessons = !messaggioDaFuori && !Onboarding.haTestoDiAltri(closed)
       && await lezioniAutomaticheConsentite({ sender, fontiLette: chatId ? await fontiDellaChat(chatId) : [] });
-    finishOnboarding({ userMessage, filoReply: bye, stateText: '', lessons });
+    finishOnboarding({ userMessage, filoReply: bye, lessons, chat: chatId, turno: congedoTs || '' });
     return { text: bye, actions: [], onboardingClosed: true };
   }
 
@@ -1580,6 +1580,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // l'ha provocata. `onbActive` marca la chat dell'intervista di benvenuto:
   // quella è SEMPRE una conversazione, qualunque cosa dica il classificatore.
   // Una ripresa dopo l'OK chiusa muta non lascia niente nella conversazione (#1373).
+  // L'ora della risposta nell'archivio: le lezioni imparate dopo ci si appendono (#592.5).
+  let rispostaTs = '';
   if (chatId && !mutoDopoOk) {
     // `actions`: ciò che è successo, più le azioni fermate (#810). `esiti`: com'è andata ognuna, anche la fallita e quella
     // ferma sulla conferma (#1294, #1130.2). Una conferma data dopo la aggiunge la scheda (FILO_CHAT_NOTE).
@@ -1602,6 +1604,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Gli esiti di questo turno restano davanti al modello anche dalle altre schede, finché il messaggio è recente.
     const risposta = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
     if (risposta && risposta.role === 'filo') ContestoFilo.ricordaEsiti(chatId, risposta.ts, { azioni: renderedActions, reasoningDetails });
+    if (risposta && risposta.role === 'filo' && typeof risposta.ts === 'string') rispostaTs = risposta.ts;
     // I turni passati non si riscrivono (SPEC-CONTESTO § La richiesta): il giro torna com'era, e con lui il ragionamento.
     if (risposta && risposta.role === 'filo' && !internal && giroReplicabile && filo && filo.haDomanda) {
       const dopoIlGiro = observationsForPrompt(renderedActions.slice(azioniNelGiro));
@@ -1643,7 +1646,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   let intervistaLetta = false;
   if (onbActive) {
     let after = await FiloMem.getOnboarding();
-    intervistaLetta = Onboarding.haTestoDiAltri(after);
     if (textReply && textReply !== '(vuoto)') {
       after = Onboarding.appendTurn(after, {
         role: 'filo', text: textReply,
@@ -1653,6 +1655,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         ...(renderedActions.some((x) => x && x._output && x._output.sceltaPrivacy) ? { privacy: true } : {}),
       });
     }
+    // Dopo il turno di Filo appeso: una pagina letta proprio nel turno che chiude conta come testo di altri (#1543).
+    intervistaLetta = Onboarding.haTestoDiAltri(after);
     const tetto = !after.done && Onboarding.shouldForceClose(after);
     if (tetto) after = Onboarding.close(after);
     await saveOnboarding(after, { via: tetto ? 'tetto' : '' });
@@ -1660,20 +1664,23 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     onboardingClosed = !!after.done;
     if (!internal) releaseOnboardingResume();
   }
-  // Il creatore di lezioni vede lo scambio e non il filo: gli ultimi messaggi gli arrivano con lo stato (#868).
-  let statoLezioni = stateText;
+  // Il creatore di lezioni vede lo scambio e non il filo: gli ultimi messaggi gli arrivano come contesto (#868), lo stato
+  // di Filo (schede, sveglie, notifiche) no: da lì non si impara (#592.5).
+  let conversazioniLezioni = '';
   try {
-    if (filo) statoLezioni = `${stateText}\n\n${FiloState.testoConversazioni(FiloState.conversazioniRecenti(filo.tutti))}`;
+    if (filo) conversazioniLezioni = FiloState.testoConversazioni(FiloState.conversazioniRecenti(filo.tutti));
   } catch (_) {}
+  const imparatoQui = { chat: chatId, turno: rispostaTs };
   if (onboardingClosed) {
     // Le lezioni di fine intervista passano dalla stessa regola di quelle di ogni turno (#1312.2).
     const lessons = !intervistaLetta && await lezioniAutomaticheConsentite({ sender, contesto: azioniViste, fontiLette });
-    finishOnboarding({ userMessage, filoReply: textReply, stateText: statoLezioni, fonti: fontiTurno, lessons });
+    finishOnboarding({ userMessage, filoReply: textReply, conversazioni: conversazioniLezioni, fonti: fontiTurno, lessons, ...imparatoQui });
   } else if (!mutoDopoOk) {
     // I seguiti letti sono parte della domanda a cui la risposta risponde.
     const domandaIntera = [String(userMessage || ''), ...testiDeiSeguiti].filter(Boolean).join('\n');
     lezioniAutomaticheConsentite({ sender, contesto: azioniViste, fontiLette })
-      .then((ok) => (ok ? maybeRunLessonAgent({ userMessage: domandaIntera, filoReply: textReply, stateText: statoLezioni, fonti: fontiTurno }) : null))
+      .then((ok) => (ok ? maybeRunLessonAgent({ userMessage: domandaIntera, filoReply: textReply, conversazioni: conversazioniLezioni, fonti: fontiTurno }) : []))
+      .then((righe) => annunciaLezioniImparate({ ...imparatoQui, righe }))
       .catch(() => {});
   }
   // F4 — Feedback autonomo: fire-and-forget, non blocca la risposta all'utente.

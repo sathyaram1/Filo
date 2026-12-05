@@ -701,10 +701,13 @@ async function testoRigheTolte() {
 }
 
 // `fonti`: gli eventi del filo di questo scambio (la domanda e la risposta), che le lezioni ricordano (#872).
-async function maybeRunLessonAgent({ userMessage, filoReply, stateText, fonti = [] }) {
+// `conversazioni`: i messaggi recenti, solo contesto; lo stato di Filo non entra (#592.5). Torna le lezioni scritte
+// ({ ts, text, fonti }), che la chat mostra con la loro × (archivioChat.annunciaLezioniImparate).
+async function maybeRunLessonAgent({ userMessage, filoReply, conversazioni = '', fonti = [] }) {
+  const imparate = [];
   try {
     const settings = await getEffectiveSettings();
-    if (!SN_CONST.canServeAction(settings, ACTIONS.FILO_LESSON)) return;
+    if (!SN_CONST.canServeAction(settings, ACTIONS.FILO_LESSON)) return imparate;
     const memory = await FiloMem.getMemory();
     const { profilo, preferenze } = FiloMem.renderMemoryForPrompt(memory);
     const lezioniText = await lessonsBufferText();
@@ -712,13 +715,13 @@ async function maybeRunLessonAgent({ userMessage, filoReply, stateText, fonti = 
     const tolte = await testoRigheTolte();
     const r = await handleAIRequest({
       action: ACTIONS.FILO_LESSON,
-      payload: { profilo, preferenze, lezioni: lezioniText, interazione, stato: stateText, tolte },
+      payload: { profilo, preferenze, lezioni: lezioniText, interazione, conversazioni, tolte },
       origin: 'filo:lesson',
       intera: true,
     });
     const text = (r?.text || '').trim();
     const contaLezione = (esito) => { try { globalThis.SN_CONTATORI_MAIN?.attivita('lezioni', esito); } catch (_) {} };
-    if (!text || /^NULLA DA IMPARARE/i.test(text)) { contaLezione({ nulla: true }); return; }
+    if (!text || /^NULLA DA IMPARARE/i.test(text)) { contaLezione({ nulla: true }); return imparate; }
     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     let scritte = 0;
     let scartate = 0;
@@ -731,6 +734,7 @@ async function maybeRunLessonAgent({ userMessage, filoReply, stateText, fonti = 
       if (w.vuota) continue;
       if (w.rifiuto) console.warn('[Filo] lezione automatica scartata:', w.rifiuto);
       if (w.scritta) scritte += 1; else scartate += 1;
+      if (w.scritta && w.riga) imparate.push(w.riga);
     }
     contaLezione({ scritte, scartate });
     if (await FiloMem.lessonsBufferShouldCompact()) {
@@ -739,6 +743,7 @@ async function maybeRunLessonAgent({ userMessage, filoReply, stateText, fonti = 
   } catch (e) {
     console.warn('[Filo] lesson agent failed', e);
   }
+  return imparate;
 }
 
 // Compatta il buffer delle lezioni nei moduli di memoria. runCompactor() la forza subito:
