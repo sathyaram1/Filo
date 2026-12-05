@@ -149,6 +149,20 @@ function pageHints(doc, opz) {
       }
     } catch (_) {}
   }
+  // `soloChiaveApi`: ogni campo segreto a schermo chiede una chiave API, nessuno una password o un codice d'accesso.
+  let soloChiaveApi = false;
+  if (shownPassword) {
+    try {
+      let chiave = false;
+      let altro = false;
+      for (const el of tutti('input[type="password"]').concat(pwDiTesto)) {
+        if (!mostratoIn(el, doc, 0)) continue;
+        if (CHIAVE_API.test(etichetta(el))) chiave = true;
+        else { altro = true; break; }
+      }
+      soloChiaveApi = chiave && !altro;
+    } catch (_) {}
+  }
   // Da una pagina https, un modulo con password o carta che invia a un indirizzo http: i dati viaggiano in chiaro. Gli
   // attributi si leggono con getAttribute: `form.action` lo copre un campo che si chiama «action». Se il browser lo
   // cifra comunque (#1308) lo decide il main (safebrowse/cifratura.js), dagli host in `insecureFormTo` e dalla politica
