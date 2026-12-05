@@ -68,7 +68,8 @@ test('lo Space aperto al suo indirizzo: la chiave sola ha l\'avviso leggero, la 
   await finite(app);
   expect((await copertura(app)).coperta).toBe(false);
 
-  await openTab('https://qualcuno-entrambe729.hf.space/');
-  await expect.poll(async () => (await copertura(app)).coperta, { timeout: 12_000 }).toBe(true);
+  await openTab('https://huggingface.co/spaces/qualcuno/entrambe729');
+  await expect.poll(() => livello(app), { timeout: 12_000 }).toBe('sospetto');
+  expect((await copertura(app)).coperta).toBe(true);
   expect(await striscia(app)).toHaveLength(1);
 });
