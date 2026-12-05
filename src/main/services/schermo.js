@@ -83,7 +83,7 @@ function perElenco(voci) {
   return voci.map((v) => ({ nome: v.nome, tipo: v.tipo, filo: !!v.filo, ...(v.davanti ? { davanti: true } : {}), ...(v.attiva ? { attiva: true } : {}) }));
 }
 
-const vocediFilo = (f) => ({ id: f.id, tipo: 'finestra', filo: true, nome: f.nome, url: f.url, ...(f.attiva ? { attiva: true } : {}) });
+const voceDiFilo = (f) => ({ id: f.id, tipo: 'finestra', filo: true, nome: f.nome, url: f.url, ...(f.attiva ? { attiva: true } : {}) });
 
 // «Filo», «la home», «questa pagina»: la pagina di Filo che l'utente ha davanti, quella da cui scrive. Il titolo della
 // scheda il modello non lo sa, e con più finestre di Filo il nome generico sarebbe ambiguo.
@@ -352,11 +352,11 @@ function crea({ sistema = null } = {}) {
       // cioè «questa finestra».
       esterne = [...finestre.map((f, i) => ({ id: f.id, tipo: 'finestra', filo: false, nome: f.nome, ...(i === 0 ? { davanti: true } : {}) })), ...schermi.map((f) => ({ id: f.id, tipo: 'schermo', filo: false, nome: f.nome }))];
     }
-    return { voci: nomiUnici([...esterne, ...filo.map(vocediFilo)]), nota, permesso };
+    return { voci: nomiUnici([...esterne, ...filo.map(voceDiFilo)]), nota, permesso };
   }
 
   function elencaFilo() {
-    return { voci: nomiUnici(S().finestreFilo().map(vocediFilo)), nota: '', permesso: '' };
+    return { voci: nomiUnici(S().finestreFilo().map(voceDiFilo)), nota: '', permesso: '' };
   }
 
   async function esitoPermessoMac(chiave, stato, voci) {
