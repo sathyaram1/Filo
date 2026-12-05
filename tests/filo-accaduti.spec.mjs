@@ -696,7 +696,9 @@ test('tolta la chat, dal filo se ne vanno la segnalazione proposta, il file aper
     await expect.poll(daiBottoni).toEqual([['APRI_FILE', chat], ['EVENTO_CALENDARIO', chat]]);
 
     // Una risposta che non è riuscita: Filo propone la segnalazione, con le parole dell'utente.
-    await scrivi(page, 'salva questo appunto: girasole viola', 'errore mentre salvavo');
+    await ripristina(app);
+    await modelloFinto(app, [{ text: 'Si è verificato un errore mentre salvavo il file, non è stato scritto niente.' }]);
+    await scrivi(page,'salva questo appunto: girasole viola', 'errore mentre salvavo');
     await expect.poll(async () => (await azioni()).filter((e) => e.nome === 'INVIA_FEEDBACK').map((e) => e.chat), { timeout: 10_000 })
       .toEqual([chat]);
     const proposta = (await azioni()).find((e) => e.nome === 'INVIA_FEEDBACK');
