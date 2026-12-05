@@ -3703,6 +3703,7 @@
     // «Risolvi cancella tutta la frase» con offset vecchi.
     const expected = typeof opts.expectedSegment === 'string' ? opts.expectedSegment : null;
     const currentText = getEditableText(el);
+    let modello = false;
     if (expected !== null) {
       const actual = currentText.slice(range.start, range.end);
       if (actual !== expected) {
