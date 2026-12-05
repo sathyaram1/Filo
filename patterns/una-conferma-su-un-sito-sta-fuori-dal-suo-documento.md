@@ -171,7 +171,7 @@ selezione).
   questo controllo, non si aggiunge una voce all'elenco.
 - **Dopo Esc torna come in Chrome**: rientrando nel campo, cliccandoci (ha ancora il fuoco) o scrivendo l'utente.
 
-Dove vive: `src/main/propostaEmail.js` (vista, tasti, scelta), `src/content/propostaEmail.js` (il campo),
+Dove vive: `src/main/propostaEmail.js` (vista, tasti, scelta), `src/main/campoDisegnato.js` (il campo disegnato), `src/content/propostaEmail.js` (il campo),
 `src/shared/campoAccesso.js` (quali campi, quando proporre), `src/renderer/proposta-email.*`. Prove:
 `tests/proposta-email.spec.mjs` (prima della scelta la pagina non trova l'email, dopo la riceve con un `input` vero),
 `tests/unit/campoAccesso.test.mjs`, `tests/unit/campoDisegnato.test.mjs`, `tests/unit/propostaEmailPausa.test.mjs`.
