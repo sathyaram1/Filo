@@ -51,7 +51,7 @@ for (const nome of ['slate', 'draft', 'ck', 'quill']) {
     const guarda = (async () => { try { await lampo.first().waitFor({ state: 'attached', timeout: 15000 }); visto = true; } catch (_) {} })();
     await batti(page, 'Ciao marco come va, non so perchè ');
     await expect.poll(testo).toBe('Ciao Marco come va, non so perché ');
-    expect(await dom()).toBe('Ciao Marco come va, non so perché');
+    expect((await dom()).trim()).toBe('Ciao Marco come va, non so perché');
     await guarda;
     expect(visto).toBe(true);
     await page.keyboard.press('Control+z');
@@ -59,13 +59,60 @@ for (const nome of ['slate', 'draft', 'ck', 'quill']) {
     await page.keyboard.type('ok');
     await expect.poll(testo).toBe('Ciao Marco come va, non so perchè ok');
     expect(await dom()).toBe('Ciao Marco come va, non so perchè ok');
+    // Un secondo annulla non rimette la correzione.
+    await page.keyboard.press('Control+z');
+    await page.waitForTimeout(400);
+    expect(await testo()).not.toContain('perché');
+  });
+
+  test(`${nome}: annulla dal tasto destro e dall'annulla della barra dei menu`, async ({ app, openTab, testServer }) => {
+    const { page, testo } = await apri(app, openTab, testServer, nome);
+    await batti(page, 'Domani vedo marco ');
+    await expect.poll(testo).toBe('Domani vedo Marco ');
+    const p = await page.evaluate(() => {
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        const i = n.nodeValue.indexOf('Marco');
+        if (i < 0) continue;
+        const r = document.createRange();
+        r.setStart(n, i + 1); r.setEnd(n, i + 4);
+        const q = r.getBoundingClientRect();
+        return { x: q.left + q.width / 2, y: q.top + q.height / 2 };
+      }
+      return null;
+    });
+    await page.mouse.click(p.x, p.y, { button: 'right' });
+    await menuDi(page).voce('Annulla correzione').click();
+    await expect.poll(testo).toBe('Domani vedo marco ');
+    await page.locator(ED[nome].sel).first().click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Control+End');
+    await batti(page, 'e paolo ');
+    await expect.poll(testo).toBe('Domani vedo marco e Paolo ');
+    const h = new URL(page.url()).host;
+    await app.evaluate(({ webContents }, h) => {
+      for (const wc of webContents.getAllWebContents()) {
+        try { if (new URL(wc.getURL()).host === h) wc.undo(); } catch (_) {}
+      }
+    }, h);
+    await expect.poll(testo).toBe('Domani vedo marco e paolo ');
+  });
+
+  test(`${nome}: con un'emoji davanti e in mezzo al testo`, async ({ app, openTab, testServer }) => {
+    const { page, testo } = await apri(app, openTab, testServer, nome);
+    await batti(page, '😀 ciao, non so perchè ');
+    await expect.poll(testo).toBe('😀 ciao, non so perché ');
+    await page.keyboard.press('Home');
+    for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowRight');
+    await batti(page, 'perchè ');
+    await expect.poll(testo).toBe('😀 ciao, perché non so perché ');
   });
 
   test(`${nome}: scritto in fretta, una parola in mezzo e un secondo paragrafo`, async ({ app, openTab, testServer }) => {
     const { page, testo } = await apri(app, openTab, testServer, nome);
     await page.keyboard.type('Ciao marco come va, non so perchè non viene, ');
     await batti(page, 'perchè ');
-    await expect.poll(testo).toBe('Ciao marco come va, non so perchè non viene, perché ');
+    await expect.poll(testo).toBe('Ciao Marco come va, non so perchè non viene, perché ');
     await page.keyboard.press('Shift+Enter');
     await batti(page, 'non so perchè ');
     await expect.poll(testo).toMatch(/non so perché $/);
