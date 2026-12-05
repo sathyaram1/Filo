@@ -576,6 +576,7 @@ test('col tasto destro sulla proposta si inserisce l\'email o la si spegne', asy
   await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
   const vista = await vistaProposta(app);
 
+  await page.waitForTimeout(600);
   await vista.click('#voce', { button: 'right' });
   let menu = await menuAperto(app);
   expect(menu).not.toBeNull();
