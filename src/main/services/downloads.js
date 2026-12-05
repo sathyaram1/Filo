@@ -1656,10 +1656,13 @@ function servitoDi(rec) {
   try { if (rec.servedBy && ESE().sito(rec.url) !== rec.servedBy) return rec.servedBy; } catch (_) {}
   return String(rec.url || rec.servedBy || '');
 }
-// Il sito cliccato, con l'indirizzo intero finché la voce è in memoria; dopo un riavvio resta il sito. Un `data:` non
-// porta il sito, che allora è quello della pagina.
+// Il sito cliccato, con l'indirizzo intero quando ce n'è uno di quel sito (dopo un riavvio il primo non c'è più, l'ultimo
+// sì). Un `data:` non porta il sito, che allora è quello della pagina.
 function cliccatoDi(rec) {
-  try { if (!rec.siteUncertain && rec._primo && ESE().sito(rec._primo) === rec.site) return rec._primo; } catch (_) {}
+  if (rec.siteUncertain) return rec.site;
+  for (const u of [rec._primo, rec.url]) {
+    try { if (u && ESE().sito(u) === rec.site) return u; } catch (_) {}
+  }
   return rec.site;
 }
 
