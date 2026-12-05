@@ -197,6 +197,7 @@
         CACHE_SVUOTA: 'SVUOTA_CACHE',
         COOKIES_SITES: 'mostra i siti dove Filo ha già rifiutato i banner, da passare all’elenco dei banner visibili',
         PAGINE_DELICATE_CAMPI: 'mostra i siti dove Filo ha visto un campo password o carta; toglierne uno è l’elenco siti_non_delicati',
+        SAFEBROWSE_GIUDIZIO_STATO: 'mostra se il giudizio AI dei siti è fermo per il limite di spesa del mese: si cambia col limite, nelle Opzioni',
         SITI_FIDATI_IMPOSTA: 'IMPOSTA_PREFERENZA',
         PROXY_STATUS: 'mostra se la connessione da un altro paese è configurata: non è un valore da cambiare qui',
         STIMA_COSTO_FUNZIONE: 'legge la stima del costo del riconoscimento delle pagine col modello scelto, da mostrare accanto all’opzione: non è un valore da cambiare',

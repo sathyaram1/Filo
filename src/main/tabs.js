@@ -3843,6 +3843,9 @@ class TabManager {
     // internal-preload.js, che non espone le API se l'origine non è filo:.
     // Un invito chiesto da un riquadro della pagina (un pulsante che lo apre in un iframe nascosto) segue la regola della pagina intera (#664).
     wc.on('will-frame-navigate', (event) => fermaInvitoNelRiquadro(event, { win: this.win, wc }));
+    wc.on('will-frame-navigate', (event) => this._sbRiquadro(tab, wc, event));
+    // Un riquadro che arriva al sito passando da un rimando del server (il contatore di clic di un annuncio) si giudica a ogni tappa.
+    wc.on('will-redirect', (event) => { if (event && event.isMainFrame === false) this._sbRiquadro(tab, wc, event); });
     wc.on('will-navigate', (event, url) => {
       const fraFile = this._fileDaFile(tab, url);
       // «Riprova» della pagina «File non trovato» di questa scheda torna al suo file (#1905.3).
@@ -4046,6 +4049,8 @@ class TabManager {
 
     // I riquadri si guardano da quando nascono: uno che non finisce mai di caricarsi mostra già il modulo (#813.1).
     wc.on('did-start-navigation', (details) => this._sbInizioNavigazione(tab, wc, details));
+    wc.on('did-redirect-navigation', (_e, url, _inPagina, principale) => this._sbReindirizzata(tab, url, principale));
+    wc.on('did-navigate-in-page', (_e, url, principale) => { if (principale === true && tab.view.webContents === wc) this._sbInPagina(tab, url); });
     wc.on('did-start-navigation', (details) => this._catInizioNavigazione(tab, wc, details));
     wc.on('did-frame-navigate', (_e, _url, _code, _text, isMainFrame) => this._sbOnFrameLoad(tab, isMainFrame));
     wc.on('did-frame-finish-load', (_e, isMainFrame) => this._sbOnFrameLoad(tab, isMainFrame));

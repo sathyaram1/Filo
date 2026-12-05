@@ -14,6 +14,7 @@
         { testo: 'Filo può guardare le sue pagine, come la home o una scheda aperta dietro, e capire com\'è disposta: chiedigli «com\'è fatta la home?» o un parere su una schermata, senza dover andare su quella scheda. Non serve accendere «Guardare lo schermo», che resta per le altre app; le pagine delicate come banca e posta non le guarda senza.', segnalazione: 2363 },
       ],
       fixes: [
+        { testo: 'L\'avviso dei siti pericolosi riconosce i moduli che chiedono un codice OTP o di verifica, controlla ogni passaggio dei reindirizzamenti e le pagine che cambiano senza ricaricare, e ferma un sito imitato anche dentro un riquadro della pagina. «Continua» su un file travestito vale solo per quel file, una ricerca col nome di un file non è più presa per un file, e se il controllo AI si ferma per il limite di spesa del mese Filo te lo dice. Sugli Space di Hugging Face che chiedono una chiave API l\'avviso è leggero e non copre più l\'app.', segnalazione: [1821, 731, 729, 965, 1309, 1310] },
         { testo: 'Una scheda chiusa si ritrova sempre cercando una parola del suo testo, anche se l\'hai chiusa appena aperta. La ricerca per significato fra le schede chiuse si rimette in pari da sola dopo un errore, e puoi chiedere a Filo di cancellare le schede chiuse ieri o in un giorno preciso. La home resta svelta anche con migliaia di pagine.', segnalazione: [1216, 1095, 825] },
       ],
     },

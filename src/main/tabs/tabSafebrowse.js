@@ -7,7 +7,7 @@ const Permessi = require('../services/permessiPagine');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 const ProxyTab = require('../services/proxyTab');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
-const { segnaliDi, SOLO_SITO } = require('../services/safebrowse/engine');
+const { segnaliDi, eTravestito, SOLO_SITO } = require('../services/safebrowse/engine');
 
 // Un programma che parte entro questo tempo dall'ultimo clic o tasto vero nella scheda (in qualunque riquadro, o sul link
 // che l'ha aperta), anche dopo pagine di passaggio, è voluto. Oltre, o senza, è partito da solo (#814).
@@ -18,6 +18,9 @@ const ORIGINI_MAX = 100;
 // Il puntatore che resta fermo su un link accorciato (#966), e quanto prima deve averlo portato lì un input vero.
 const SOSTA_MS = 500;
 const GESTO_MS = 1000;
+// #1310 — Due salti automatici sono «di fila» se il secondo parte entro questo tempo dall'arrivo del primo: una pagina
+// che si ricarica da sé ogni mezzo minuto non fa una raffica.
+const SALTO_DI_FILA_MS = 10 * 1000;
 // Solo il dito: scorrere e pizzicare arrivano anche dal touchpad.
 const TOCCO = /^(touch|gesture(TapDown|ShowPress|Tap|TapCancel|ShortPress|LongPress|LongTap|TwoFingerTap|TapUnconfirmed|DoubleTap)$)/;
 // Anche la pagina che l'utente fa scorrere (rotella, touchpad, tasti) porta un link sotto il puntatore fermo.
@@ -214,12 +217,16 @@ const safebrowseMethods = {
 
   // Il verdetto della pagina, o quello del link accorciato che l'ha portata qui se è più grave: la destinazione può
   // sembrare pulita mentre il link, o un suo passaggio, è in lista. La conferma vale per il sito della pagina.
+  // Lo stesso per un passaggio in lista del reindirizzamento che ha portato qui il documento (#1309).
   _sbConLink(tab, url, verdict) {
     const SB = globalThis.SN_SAFEBROWSE;
     const voce = tab._sbLink && SB ? SB.preverdetto(tab._sbLink) : null;
-    const v = voce && voce.verdetto;
-    if (!v || grado(v.level) <= grado(verdict && verdict.level)) return verdict;
-    return { ...v, norm: verdict ? verdict.norm : null, scope: SB.scopeOf(url) };
+    const p = tab._sbPassaggi && tab._sbPassaggi.doc === tab._sbDoc ? tab._sbPassaggi.verdict : null;
+    let out = verdict;
+    for (const v of [voce && voce.verdetto, p]) {
+      if (v && grado(v.level) > grado(out && out.level)) out = { ...v, norm: verdict ? verdict.norm : null, scope: SB.scopeOf(url) };
+    }
+    return out;
   },
 
   // Il verdetto del sito, prima delle conferme dell'utente, è quello che i contatori tengono per la pagina (#1474).
@@ -230,10 +237,21 @@ const safebrowseMethods = {
     return this._sbApplyState(tab, v);
   },
 
+  // Un verdetto che arriva dopo vale solo per il documento per cui è partito (#1309): passata a un'altra pagina dello
+  // stesso sito, la scheda non prende l'avviso di quella lasciata. Un cambio d'indirizzo senza ricarica è lo stesso documento.
+  _sbTardivo(tab, url) {
+    const doc = tab._sbDoc;
+    return (next) => { if (tab._sbDoc === doc) this._sbMostra(tab, url, this._sbDellaScheda(tab, url, next)); };
+  },
+
   // Arriva solo ad alzare l'avviso: quello a schermo può venire da indizi della pagina che qui non si rivedono.
   _sbLinkPronto(tab, link) {
+    if (tab._sbLink === link) this._sbAlza(tab);
+  },
+
+  _sbAlza(tab) {
     const wc = tab.view && tab.view.webContents;
-    if (tab._sbLink !== link || !wc || wc.isDestroyed()) return;
+    if (!wc || wc.isDestroyed()) return;
     const url = tab._urlNavigato;
     const v = url && this._sbConLink(tab, url, { level: 'safe' });
     if (v && grado(v.level) > grado(tab.sbLevel)) this._sbMostra(tab, url, this._sbApplyState(tab, v));
@@ -247,11 +265,13 @@ const safebrowseMethods = {
     if (!SB || !tab) return { ok: true, level: 'safe', message: null };
     url = sitoDellaPagina(url, [tab._urlNavigato, tab._sbApertaDa]);
     if (!url) return { ok: true, level: 'safe', message: null };
+    if (ctx.chiaveApi && ctx.hasPassword && spazioHF(url)) {
+      ctx = { ...ctx, hasPassword: false };
+      this._sbStrisciaChiave(tab, url);
+    }
     let verdict;
     try {
-      verdict = this._sbAnalizza(url, this._sbCtx(tab, url, ctx), (next) => {
-        this._sbMostra(tab, url, this._sbDellaScheda(tab, url, next));
-      });
+      verdict = this._sbAnalizza(url, this._sbCtx(tab, url, ctx), this._sbTardivo(tab, url));
     } catch (_) {
       return { ok: true, level: 'safe', message: null };
     }
@@ -327,6 +347,27 @@ const safebrowseMethods = {
     if (v.level === 'sospetto' && !nuovo.prima.attesa) this._sbDopoIlClic(tab, nuovo, nome, scaricamento);
     if (tab.id === this.activeId) this.layout();
     return true;
+  },
+
+  // #965.2 — Un riquadro (annuncio, widget, anteprima) che carica un sito da avviso: gli stessi controlli locali di un
+  // link, e l'avviso prima che il sito si apra lì dentro. Il «sospetto» solo se l'ha chiesto un clic: un annuncio che
+  // carica da sé un sito qualunque non diventa un avviso; il «pericoloso» sempre. Confermato, si carica nel riquadro.
+  _sbRiquadro(tab, wc, event) {
+    const url = String((event && event.url) || '');
+    if (!event || event.isMainFrame !== false || !/^https?:\/\//i.test(url) || tab.isInternal !== false) return;
+    const v = this._sbVerdettoLink(tab, url);
+    if (!v || (v.level === 'sospetto' && !gestoSulDocumento(tab, wc))) return;
+    const frame = event.frame || null;
+    const apri = (segna) => {
+      segna(tab);
+      const codice = `location.href = ${JSON.stringify(url)}`;
+      // Un riquadro che non c'è più: il sito confermato si apre nella scheda.
+      let p = null;
+      try { p = frame && !frame.detached ? frame.executeJavaScript(codice) : null; } catch (_) { p = null; }
+      if (!p) this.navigate(tab.id, url);
+      else p.catch(() => this.navigate(tab.id, url));
+    };
+    if (this._sbPrimaDelClic(tab, url, apri)) event.preventDefault();
   },
 
   // #814.13 — Il clic c'è stato: si chiede l'età del dominio, che può alzare l'avviso a «pericoloso» (un file travestito
@@ -443,6 +484,7 @@ const safebrowseMethods = {
     if (!tab || !url) return;
     tab._sbLink = tab._sbLinkInArrivo || null;
     tab._sbLinkInArrivo = null;
+    tab._sbInPaginaUltimo = null;
     // I link esaminati e l'avviso di un link cliccato erano del documento di prima.
     tab._sbLinkGiro = (tab._sbLinkGiro || 0) + 1;
     tab._sbLinkSegnalati = null;
@@ -451,18 +493,79 @@ const safebrowseMethods = {
       if (tab.id === this.activeId) this.layout();
     }
     const sito = sitoDellaPagina(url, [tab._urlNavigato, tab._sbApertaDa]);
+    const salti = this._sbContaSalti(tab, sito);
     this._sbNuovoDocumento(tab, sito);
+    tab._sbPassaggi = null;
     if (!sito) { this._sbMostra(tab, null, null); return; }
     if (!SB) return;
+    if (salti) tab._sbDoc.indizi.salti = salti;
     // L'indirizzo da cui la pagina è arrivata davvero: quello che si scrive dopo non sposta il conto (#591), qui e nel
     // blocco geografico.
     tab._urlNavigato = sito;
     try {
-      const verdict = this._sbAnalizza(sito, this._sbCtx(tab, sito, {}), (next) => {
-        this._sbMostra(tab, sito, this._sbDellaScheda(tab, sito, next));
-      });
+      const verdict = this._sbAnalizza(sito, this._sbCtx(tab, sito, {}), this._sbTardivo(tab, sito));
       this._sbMostra(tab, sito, this._sbDellaScheda(tab, sito, verdict));
     } catch (_) {}
+    this._sbPassaggiDelReindirizzamento(tab, sito);
+  },
+
+  // #1309 — Ogni indirizzo da cui il reindirizzamento è passato si chiede alla lista: uno in lista avvisa sulla pagina
+  // d'arrivo, nominandolo.
+  _sbPassaggiDelReindirizzamento(tab, sito) {
+    const nav = tab._sbNav;
+    const passi = nav && Array.isArray(nav.passi) ? nav.passi : [];
+    if (passi.length < 2 || !stessoIndirizzo(passi[passi.length - 1], sito)) return;
+    let p = null;
+    try { p = globalThis.SN_SAFEBROWSE.passaggi(passi, sito); } catch (_) { p = null; }
+    if (!p) return;
+    const doc = tab._sbDoc;
+    p.then((v) => {
+      if (!v || tab._sbDoc !== doc) return;
+      tab._sbPassaggi = { doc, verdict: v };
+      this._sbAlza(tab);
+    }).catch(() => {});
+  },
+
+  // #1310 — I salti fatti dalla pagina da sola, senza un clic o un tasto, a meno di SALTO_DI_FILA_MS l'uno dall'altro:
+  // quanti di fila hanno portato a questo documento. Ricaricare lo stesso indirizzo non è un salto; un gesto azzera.
+  _sbContaSalti(tab, sito) {
+    const nav = tab._sbNav;
+    const ora = Date.now();
+    const prima = tab._sbSalti || { n: 0, at: 0, url: '' };
+    const auto = !!(sito && nav && nav.daPagina && !nav.gesto && nav.origine && nav.origine.tipo === 'link');
+    let n = 0;
+    if (auto && ora - prima.at < SALTO_DI_FILA_MS) n = sito === prima.url ? prima.n : prima.n + 1;
+    else if (auto) n = 1;
+    tab._sbSalti = { n, at: ora, url: sito || '' };
+    return n;
+  },
+
+  // #1309 — Un'app a pagina singola cambia indirizzo senza ricaricare: il nuovo indirizzo passa dalla lista e dai
+  // controlli locali, senza il modello. Può solo alzare l'avviso del documento, che resta quello di prima.
+  _sbInPagina(tab, url) {
+    const SB = globalThis.SN_SAFEBROWSE;
+    const doc = tab && tab._sbDoc;
+    const sito = sitoDellaPagina(url, [tab && tab._urlNavigato]);
+    if (!SB || !doc || !doc.url || !sito || !stessoSito(sito, doc.url)) return;
+    const senzaCancelletto = (u) => String(u).split('#')[0];
+    if (senzaCancelletto(sito) === senzaCancelletto(tab._sbInPaginaUltimo || doc.url)) return;
+    tab._sbInPaginaUltimo = sito;
+    const alza = (v) => {
+      if (tab._sbDoc !== doc || !v) return;
+      const a = this._sbDellaScheda(tab, sito, v);
+      if (grado(a.level) > grado(tab.sbLevel)) this._sbMostra(tab, sito, a);
+    };
+    try { alza(this._sbAnalizza(sito, this._sbCtx(tab, sito, { senzaApprofondire: true }), alza)); } catch (_) {}
+  },
+
+  // #729.1 — Uno Space di Hugging Face che chiede solo una chiave API: l'avviso leggero, in basso, che non copre la pagina,
+  // una volta per documento. Una password vera accanto resta l'avviso pieno. Decisione provvisoria D-369.
+  _sbStrisciaChiave(tab, url) {
+    const quale = tab._sbDoc || url;
+    if (tab._sbStrisciaPer === quale || !this.win || this.win.isDestroyed()) return;
+    tab._sbStrisciaPer = quale;
+    const testo = 'Questa app è pubblicata da un utente di Hugging Face e ti chiede una chiave API: scrivila solo se ti fidi di chi l\'ha pubblicata.';
+    try { this.win.webContents.send('shell:toast', { text: testo, opts: { durationSec: 20, key: 'chiave-api-space', tipo: 'chiave_api_space' } }); } catch (_) {}
   },
 
   // Gli indizi del documento (campi, modulo in chiaro, scaricamenti, origine) si sommano a quelli di chi chiede: qualunque
@@ -478,6 +581,7 @@ const safebrowseMethods = {
     }
     if (i.autoDownload) out.autoDownload = i.autoDownload;
     if (i.downloadName) out.downloadName = i.downloadName;
+    if (i.salti) out.salti = i.salti;
     const SB = globalThis.SN_SAFEBROWSE;
     const origine = SB && SB.origineLink(doc.origine, url);
     if (origine) out.linkOrigin = origine;
@@ -499,11 +603,26 @@ const safebrowseMethods = {
     }
     else if (/^filo:/i.test(da)) origine = { tipo: 'filo' };
     else if (!da) origine = tab._sbOrigine || (tab._sbOrigini && tab._sbOrigini.get(details.url)) || null;
+    // #1309 — Una pagina che appena arrivata porta da sé altrove (uno script, un meta refresh) è un passaggio come un
+    // rimando del server: la nuova navigazione si porta dietro i suoi passaggi, e il verdetto di quella pagina lasciata
+    // presto vale per l'arrivo, su un altro sito. Un clic sulla pagina lasciata no: lì l'utente ha scelto; e dentro lo
+    // stesso sito ogni pagina ha il suo verdetto (#1309.3).
+    const lasciata = tab._sbDoc;
+    const daSola = !!(lasciata && lasciata.url && /^https?:/i.test(da) && !(tab._sbGestoDoc > 0)
+      && Date.now() - lasciata.at < SALTO_DI_FILA_MS && stessoSito(da, lasciata.url) && !stessoSito(details.url, lasciata.url));
+    const prima = daSola ? ((tab._sbNav && Array.isArray(tab._sbNav.passi) && tab._sbNav.passi.length ? tab._sbNav.passi : [lasciata.url])).slice(-40) : [];
     tab._sbOrigine = null;
     tab._sbGestoDoc = 0;
     const gesto = !!(origine && origine.gesto);
     if (gesto) tab._sbGestoAlle = Date.now();
-    tab._sbNav = { url: details.url, at: Date.now(), daPagina: !!da, gesto, origine };
+    tab._sbNav = { url: details.url, at: Date.now(), daPagina: !!da, gesto, origine, passi: [...prima, String(details.url || '')] };
+  },
+
+  // Un reindirizzamento del server dentro la navigazione della pagina intera: un passaggio in più (#1309).
+  _sbReindirizzata(tab, url, principale) {
+    const nav = tab && tab._sbNav;
+    if (principale === false || !nav || !Array.isArray(nav.passi) || typeof url !== 'string') return;
+    if (nav.passi.length < 64) nav.passi.push(url);
   },
 
   // Un clic o un tasto vero in un frame della scheda (dal preload: anche nei riquadri di altri siti, che `input-event`
@@ -564,7 +683,7 @@ const safebrowseMethods = {
     if (!i.downloadName && SB.signals.doppiaEstensione(nome)) { i.downloadName = nome; nuovo = true; }
     if (!nuovo) return;
     try {
-      const v = this._sbAnalizza(sito, this._sbCtx(tab, sito, {}), (next) => this._sbMostra(tab, sito, this._sbDellaScheda(tab, sito, next)));
+      const v = this._sbAnalizza(sito, this._sbCtx(tab, sito, {}), this._sbTardivo(tab, sito));
       this._sbMostra(tab, sito, this._sbDellaScheda(tab, sito, v));
     } catch (_) {}
   },
@@ -674,6 +793,7 @@ const safebrowseMethods = {
     if (tab._sbCampiUrl === url || !(ospitata || this._sbCampiContano(SB, url))) return;
     const hints = { hasPassword: false, hasPayment: false, insecureForm: false, budgetUrl: tab._urlNavigato };
     let frames = [];
+    let chiave = false;
     try { frames = wc.mainFrame.framesInSubtree.filter(riquadroArrivato); } catch (_) {}
     await Promise.all(frames.map(async (f) => {
       try {
@@ -681,12 +801,14 @@ const safebrowseMethods = {
         const scade = new Promise((ok) => setTimeout(() => ok(null), 1000));
         const r = await Promise.race([f.executeJavaScript(CODICE_RIQUADRO), scade]);
         // Conta il campo a schermo: un modulo nascosto dietro «Accedi» si vedrà al giro dopo, quando si apre.
-        if (r && r.shownPassword) hints.hasPassword = true;
+        if (r && r.shownPassword && r.soloChiaveApi && (spazioHF(f.url) || spazioHF(url))) chiave = true;
+        else if (r && r.shownPassword) hints.hasPassword = true;
         if (r && r.shownPayment) hints.hasPayment = true;
         if (r && SB.moduloInChiaro(r, [f.url, url])) hints.insecureForm = true;
       } catch (_) {}
     }));
     if (wc.isDestroyed() || tab._sbScanGiro !== giro) return;
+    if (chiave && !hints.hasPassword) this._sbStrisciaChiave(tab, url);
     tab._sbScanConta = (tab._sbScanConta || 0) + 1;
     if (!hints.hasPassword && !hints.hasPayment && tab._sbScanConta % 2 === 1) {
       const c = await this._sbCampiChiusi(wc);
@@ -697,7 +819,7 @@ const safebrowseMethods = {
     if ((hints.hasPassword || hints.hasPayment) && wc.getURL() === url) {
       tab._sbCampiUrl = url;
       try {
-        const v = this._sbAnalizza(url, this._sbCtx(tab, url, hints), (next) => this._sbMostra(tab, url, this._sbDellaScheda(tab, url, next)));
+        const v = this._sbAnalizza(url, this._sbCtx(tab, url, hints), this._sbTardivo(tab, url));
         if (v && v.level !== 'safe') this._sbMostra(tab, url, this._sbDellaScheda(tab, url, v));
       } catch (_) {}
       return;
@@ -901,13 +1023,18 @@ function sitoDellaPagina(url, note = [], origineDoc = null) {
 // Chiusure e conferme per dominio: i segnali degli avvisi chiusi (#1308), TUTTI per chi chiude senza un avviso davanti.
 const TUTTI = '*';
 // Ogni avviso chiuso parlava anche del sito: ciò che se ne sa dopo (età, certificato, giudizio AI) non lo riapre (#1809 r1).
+// Quello di un solo file no: accettato il file, il sito avvisa ancora (#965.2).
 function chiudi(mappa, scope, segnali) {
-  if (!mappa.has(scope)) mappa.set(scope, new Set([SOLO_SITO]));
-  for (const s of (Array.isArray(segnali) && segnali.length ? segnali : [TUTTI])) mappa.get(scope).add(s);
+  const elenco = Array.isArray(segnali) && segnali.length ? segnali : [TUTTI];
+  const soloFile = elenco.every((s) => /^(double_extension|auto_download):/.test(String(s)));
+  if (!mappa.has(scope)) mappa.set(scope, new Set());
+  if (!soloFile) mappa.get(scope).add(SOLO_SITO);
+  for (const s of elenco) mappa.get(scope).add(s);
 }
+// Chi chiude senza un avviso davanti (TUTTI) non ha visto nessun file: un file travestito si copre solo col suo nome.
 function giaChiuso(mappa, scope, verdict) {
   const chiusi = mappa.get(scope);
-  return !!chiusi && (chiusi.has(TUTTI) || segnaliDi(verdict).every((s) => chiusi.has(s)));
+  return !!chiusi && segnaliDi(verdict).every((s) => chiusi.has(s) || (chiusi.has(TUTTI) && !eTravestito(s)));
 }
 
 function hostDi(u) {
@@ -929,6 +1056,13 @@ function ultimoPezzo(u) {
   try { p = new URL(u).pathname; } catch (_) { return ''; }
   try { p = decodeURIComponent(p); } catch (_) {}
   return p.split('/').pop() || '';
+}
+
+// Un'app di Hugging Face Spaces, alla sua pagina sul sito o al suo indirizzo .hf.space.
+function spazioHF(u) {
+  try {
+    return require('../../shared/piattaformeCondivise.js').spazioHF(u);
+  } catch (_) { return false; }
 }
 
 function stessoIndirizzo(a, b) {

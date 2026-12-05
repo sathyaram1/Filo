@@ -559,3 +559,111 @@ test('un collegamento aperto da una pagina di Filo o dall\'assistente sopra una 
   expect((await schedaAttiva(app)).url).toBe(articolo);
   expect((await richiesteVerso(app, 'paypa1.com')).filter((u) => u.includes('/da-assistente'))).toEqual([]);
 });
+
+// #965.2 — «Continua» su un file travestito vale per quel file: sul forum coi due allegati il secondo avvisa ancora.
+test('due allegati travestiti sullo stesso forum: «Continua» sul primo non fa scendere il secondo senza avviso', async ({ app, openTab }) => {
+  const s = await sitoProprio({
+    '/': '<title>Forum</title><a id="primo" download href="/allegati/fattura.pdf.exe">fattura</a>'
+      + '<a id="secondo" download href="/allegati/foto.jpg.scr">foto</a>',
+  });
+  try {
+    await apriSito(openTab, s.origin + '/');
+    await fuocoAllaPagina(app);
+    await contaScaricamenti(app);
+    await clicFermato(app, '#primo');
+    const avviso = await vistaAvviso(app);
+    await expect(nomeNellAvviso(avviso, 'fattura.pdf.exe')).toBeVisible();
+    const continua = avviso.getByRole('button', { name: 'Continua' });
+    await expect(continua).toBeEnabled({ timeout: 5_000 });
+    await continua.click();
+    await expect.poll(() => scaricamenti(app)).toEqual([{ nome: 'fattura.pdf.exe', fermato: false }]);
+    await expect.poll(async () => (await copertura(app)).coperta).toBe(false);
+
+    await fuocoAllaPagina(app);
+    await clicFermato(app, '#secondo');
+    await expect(nomeNellAvviso(avviso, 'foto.jpg.scr')).toBeVisible();
+    await expect.poll(async () => (await copertura(app)).coperta).toBe(true);
+    expect(await scaricamenti(app)).toEqual([{ nome: 'fattura.pdf.exe', fermato: false }]);
+  } finally { await s.chiudi(); }
+});
+
+// #965.2 — la conferma data al sito «sospetto» non copre i suoi file travestiti.
+test('un sito sospetto confermato con «Continua»: il suo file travestito avvisa lo stesso', async ({ app, openTab }) => {
+  await contaLaRete(app, {
+    'paypal-fatture965.com/': '<title>Fatture</title><a id="file" download href="/documenti/fattura.pdf.exe">la fattura</a>',
+  });
+  await apriSito(openTab, 'https://paypal-fatture965.com/');
+  const avviso = await vistaAvviso(app);
+  await expect(avviso.getByRole('heading', { name: 'PayPal? Controlla l\'indirizzo' })).toBeVisible({ timeout: 8_000 });
+  await avviso.getByRole('button', { name: 'Continua' }).click();
+  await expect.poll(async () => (await copertura(app)).coperta).toBe(false);
+
+  await fuocoAllaPagina(app);
+  await contaScaricamenti(app);
+  await clicFermato(app, '#file');
+  await expect(nomeNellAvviso(avviso, 'fattura.pdf.exe')).toBeVisible();
+  await expect.poll(async () => (await copertura(app)).coperta).toBe(true);
+  expect(await scaricamenti(app)).toEqual([]);
+});
+
+// #965.2 — il testo cercato nel percorso non è un file: la ricerca si apre; il link diretto al file avvisa.
+test('una ricerca col nome di un file travestito apre i risultati; il link diretto al file avvisa', async ({ app, openTab, testServer }) => {
+  await contaLaRete(app, {
+    'www.virustotal.com/gui/search/fattura.pdf.exe': '<title>Risultati</title><p id="risultati">0 rilevamenti</p>',
+  });
+  await testServer.openReady(openTab, '<title>Blog</title>'
+    + '<a id="ricerca" href="https://www.virustotal.com/gui/search/fattura.pdf.exe">cerca su VirusTotal</a> '
+    + '<a id="diretto" href="https://file-sconosciuti965.com/fattura.pdf.exe">scarica</a>');
+  await fuocoAllaPagina(app);
+  await expect.poll(() => verdettoPronto(app, 'https://file-sconosciuti965.com/fattura.pdf.exe')).toBe('sospetto');
+  expect(await verdettoPronto(app, 'https://www.virustotal.com/gui/search/fattura.pdf.exe')).toBe(null);
+
+  await clicFermato(app, '#diretto');
+  const avviso = await vistaAvviso(app);
+  await expect(nomeNellAvviso(avviso, 'fattura.pdf.exe')).toBeVisible();
+  await avviso.getByRole('button', { name: 'Non aprire' }).click();
+  await expect.poll(async () => (await copertura(app)).coperta).toBe(false);
+
+  await fuocoAllaPagina(app);
+  await clicFermato(app, '#ricerca');
+  await expect.poll(async () => (await schedaAttiva(app)).url).toBe('https://www.virustotal.com/gui/search/fattura.pdf.exe');
+  await expect.poll(async () => (await schedaAttiva(app, 'document.getElementById("risultati")?.textContent || null')).valore).toBe('0 rilevamenti');
+  await verdettiFiniti(app);
+  expect((await copertura(app)).coperta).toBe(false);
+});
+
+// #965.2 — un link in un riquadro incorporato che apre il sito nel riquadro stesso: l'avviso compare prima che il sito
+// imitato si carichi, e nessun campo password si vede. Confermato, si carica lì dentro.
+test('un riquadro incorporato che apre un\'imitazione al suo interno: avviso, niente password a schermo', async ({ app, openTab, testServer }) => {
+  await contaLaRete(app, { 'paypa1.com/login': MODULO });
+  const annuncio = '<a id="vai" style="display:block;width:280px;height:80px;background:#eee" href="https://paypa1.com/login">Accedi a PayPal</a>';
+  await testServer.openReady(openTab, `<title>Notizie</title><p>Articolo</p><iframe id="annuncio" style="border:0;width:320px;height:120px" srcdoc='${annuncio}'></iframe>`);
+  await fuocoAllaPagina(app);
+  const dentro = () => app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+    return wc.mainFrame.frames.map((f) => f.url);
+  });
+  await expect.poll(dentro).toEqual(['about:srcdoc']);
+  await app.evaluate(async ({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+    const r = await wc.executeJavaScript(`(() => { const f = document.getElementById('annuncio').getBoundingClientRect();
+      const a = document.getElementById('annuncio').contentDocument.getElementById('vai').getBoundingClientRect();
+      return { x: Math.round(f.x + a.x + a.width / 2), y: Math.round(f.y + a.y + a.height / 2) }; })()`);
+    const p = { x: r.x, y: r.y, button: 'left', clickCount: 1 };
+    wc.sendInputEvent({ type: 'mouseMove', x: p.x, y: p.y });
+    wc.sendInputEvent({ type: 'mouseDown', ...p });
+    wc.sendInputEvent({ type: 'mouseUp', ...p });
+  });
+  const avviso = await vistaAvviso(app);
+  await expect(avviso.getByText('Attenzione: questo non è PayPal')).toBeVisible();
+  await expect.poll(async () => (await copertura(app)).coperta).toBe(true);
+  expect(await dentro()).toEqual(['about:srcdoc']);
+  expect(await richiesteVerso(app, 'paypa1.com')).toEqual([]);
+
+  await avviso.getByPlaceholder('confermo').fill('confermo');
+  await avviso.getByRole('button', { name: 'Procedi comunque' }).click();
+  await expect.poll(dentro).toEqual(['https://paypa1.com/login']);
+  expect((await schedaAttiva(app)).url).toMatch(/^http:\/\/127\.0\.0\.1/);
+});

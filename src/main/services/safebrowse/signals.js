@@ -157,11 +157,18 @@ function doppiaEstensione(nome) {
 
 // Il percorso può portare anche i parametri che nominano un file (`/dl?file=fattura.pdf.exe`, links.js): conta il nome
 // che chiude ogni pezzo.
-function nomiNelPercorso(percorso) {
+function nomiNelPercorso(percorso, scarica = false) {
   let p = String(percorso || '');
   try { p = decodeURIComponent(p); } catch (_) {}
-  return p.split(/[?#&]/).map((x) => x.split(/[/=]/).pop() || '');
+  return p.split(/[?#&]/).map((x) => {
+    const pezzi = x.split(/[/=]/);
+    // Sotto una ricerca o un'etichetta il nome è testo cercato, non un file (#965.2): conta solo se scende davvero.
+    if (!scarica && pezzi.slice(0, -1).some((s) => SEGMENTI_DI_RICERCA.has(s.toLowerCase()))) return '';
+    return pezzi.pop() || '';
+  });
 }
+const SEGMENTI_DI_RICERCA = new Set(('search searches cerca ricerca ricerche buscar busca busqueda recherche suche '
+  + 'tag tags hashtag hashtags etichetta etichette label labels topic topics q query find results risultati').split(' '));
 
 // Un nome nell'indirizzo che fa scendere un programma travestito: `scarica` se lo scaricamento è già partito.
 function travestitoNellIndirizzo(nome, scarica) {
@@ -187,7 +194,7 @@ function localSignals(norm, ctx = {}) {
     out.push({ kind: 'insecure_transport' });
   }
 
-  const nell = nomiNelPercorso(ctx.urlPath).find((n) => travestitoNellIndirizzo(n, !!ctx.scaricamento));
+  const nell = nomiNelPercorso(ctx.urlPath, !!ctx.scaricamento).find((n) => travestitoNellIndirizzo(n, !!ctx.scaricamento));
   if (nell) out.push({ kind: 'double_extension', name: nell, where: 'url' });
   else {
     const scaricato = [ctx.downloadName, ctx.autoDownload].find((n) => typeof n === 'string' && doppiaEstensione(n));

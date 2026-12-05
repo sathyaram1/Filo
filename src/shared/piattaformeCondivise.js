@@ -97,7 +97,16 @@
     return (u.pathname !== '/' || !!u.search) && !!voce(host, pagePath(host, u.href));
   }
 
-  const api = { S3, ELENCO, voce, pagePath, hostedPlatform, hostedOwner, condiviso };
+  // Un'app di Hugging Face Spaces, alla sua pagina sul sito o al suo indirizzo .hf.space (che la lista dei suffissi
+  // pubblici fa già sito a sé): lì una chiave API chiesta in un campo nascosto ha l'avviso leggero (#729.1).
+  function spazioHF(url) {
+    let u = null;
+    try { u = new URL(String(url)); } catch (_) { return false; }
+    const host = normaleHost(u.hostname);
+    return /(^|\.)hf\.space$/.test(host) || hostedPlatform(host, u.pathname) === 'Hugging Face Spaces';
+  }
+
+  const api = { S3, ELENCO, voce, pagePath, hostedPlatform, hostedOwner, condiviso, spazioHF };
   global.SN_PIATTAFORME_CONDIVISE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

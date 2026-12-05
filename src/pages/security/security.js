@@ -910,6 +910,13 @@
     }
   }
 
+  // #1310 — il giudizio AI fermo per il limite di spesa del mese, sotto la sua casella; la frase la scrive il main.
+  function mostraGiudizioFermo(stato) {
+    const fermo = !!(stato && stato.fermo && stato.frase);
+    $('sec-safebrowse-llm-fermo-testo').textContent = fermo ? stato.frase : '';
+    $('sec-safebrowse-llm-fermo').hidden = !fermo;
+  }
+
   async function load() {
     fillStaticText();
     renderSitePerms();
@@ -959,6 +966,7 @@
     $('sec-safebrowse-llm').checked = sb.llmJudge !== false;
     $('sec-safebrowse-sandbox').checked = sb.sandbox !== false;
     syncSafebrowseEnabled();
+    chrome.runtime.sendMessage({ type: MSG.SAFEBROWSE_GIUDIZIO_STATO }).then(mostraGiudizioFermo, () => {});
     sbFidati = fidatiDaMostrare(Array.isArray(sb.trustedSites) ? sb.trustedSites : []);
     renderFidati();
 
@@ -1932,6 +1940,7 @@
   // salvataggio da qui non deve riscrivere l'elenco com'era all'apertura.
   if (chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener((msg) => {
+      if (msg && msg.type === MSG.SAFEBROWSE_GIUDIZIO_STATO) mostraGiudizioFermo(msg);
       if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) {
         const p = JSON.stringify(msg.settings.proxy || {});
         if (p !== lastProxy) { lastProxy = p; renderProxyBox(); }
