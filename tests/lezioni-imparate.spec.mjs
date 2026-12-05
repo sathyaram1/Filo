@@ -130,6 +130,25 @@ test('la × toglie la lezione anche dopo che il riordino l’ha portata fra le p
   await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 10_000 }).toBe('');
 });
 
+test('tolta prima dal quaderno, la × in chat dice che non la ricorda più, non che è ancora nel profilo', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configura(app);
+  await scrivi(page, 'sono vegetariano');
+  const riga = page.locator('.dash-imparato');
+  await expect(riga).toContainText(`Ho imparato: ${LEZIONE}`, { timeout: 15_000 });
+  const q = await openTab(QUADERNO);
+  const [l] = await lezioni(app);
+  await q.evaluate((lez) => chrome.runtime.sendMessage({ type: 'filo_memory_forget', lezione: lez }), { ts: l.ts, text: l.text });
+  await expect.poll(() => lezioni(app)).toEqual([]);
+  await q.close();
+  await page.bringToFront();
+  await riga.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await expect(riga).toContainText(`Non lo ricordo più: ${LEZIONE}`);
+  await expect(riga).not.toContainText('nel tuo profilo');
+});
+
 test('il creatore di lezioni non legge i titoli delle schede: solo quello che l’utente dice', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
