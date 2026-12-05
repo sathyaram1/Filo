@@ -482,8 +482,15 @@
     },
     CANCELLA_ARCHIVIO: {
       via: ['filo', 'cancella_archivio'],
-      description: 'elimina per sempre schede chiuse per query, data o tutto.',
-      properties: { query: S(), tutto: B(), periodo: S({ enum: ['ultima_ora', 'oggi', 'ieri'] }), da: S(), a: S() }, required: [],
+      description: 'elimina per sempre schede chiuse.',
+      // `periodo` è lo stesso di cancella_pagine: con un elenco diverso unisci() toglierebbe l'elenco a tutti e due.
+      properties: { query: S(), tutto: B(), periodo: S({ enum: ['ultima_ora', 'oggi', 'ieri', 'tutto'] }), da: S(), a: S() }, required: [],
+      // «Di sempre» non è una finestra: senza altro da cercare vuol dire tutto l'archivio.
+      argomenti: (c) => {
+        if (c.periodo !== 'tutto') return;
+        delete c.periodo;
+        if (!['query', 'testo', 'da', 'a'].some((k) => typeof c[k] === 'string' && c[k].trim())) c.tutto = true;
+      },
     },
     ANNULLA_CAMBIO: {
       via: ['filo', 'annulla'],
