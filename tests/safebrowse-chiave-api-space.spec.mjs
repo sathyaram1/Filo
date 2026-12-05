@@ -20,6 +20,7 @@ async function servi(app) {
     'qualcuno-posta729.hf.space': ACCOUNT,
     'qualcuno-dirette729.hf.space': CHIAVE,
     'qualcuno-entrambe729.hf.space': ENTRAMBE,
+    'huggingface.co/spaces/qualcuno/entrambe729': SPAZIO('entrambe729'),
   }, { schemi: ['https'] });
   await app.evaluate(({ BrowserWindow }) => {
     globalThis.SN_SAFEBROWSE.setProviders({
