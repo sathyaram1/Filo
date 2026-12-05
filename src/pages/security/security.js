@@ -472,10 +472,16 @@
 
   // «Gestisci i permessi di questo sito» dal tasto destro sulla domanda di un sito (#586.1) arriva con #permessi=<origine>:
   // le sue righe si evidenziano e la lista viene in vista, una volta.
-  let sitoDaIndirizzo = (() => {
+  const sitoDellIndirizzo = () => {
     const m = /^#permessi=(.+)$/.exec(location.hash);
     try { return m ? decodeURIComponent(m[1]) : ''; } catch (_) { return ''; }
-  })();
+  };
+  let sitoDaIndirizzo = sitoDellIndirizzo();
+  // La pagina già aperta riceve l'indirizzo nuovo come cambio di hash.
+  window.addEventListener('hashchange', () => {
+    sitoDaIndirizzo = sitoDellIndirizzo();
+    if (sitoDaIndirizzo) renderSitePerms();
+  });
   function portaAlSito(list) {
     if (!sitoDaIndirizzo) return;
     const sue = [...list.querySelectorAll('li.sec-perm-sito')];
