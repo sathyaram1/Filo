@@ -147,6 +147,25 @@ test('un link pulito che rimanda a un sito bloccato: Filo si ferma al rinvio e l
   expect(rete.arrivate).toEqual(['/rinvio-pulito.test/vai']);
 });
 
+// #1307.1 — il rinvio portava a un sosia, Filo lo scopriva e poi taceva: l'avviso parlava solo del primo indirizzo.
+test('un link pulito che rimanda a un sosia di PayPal: il menu avvisa e nomina l\'indirizzo finale', async ({ app, openTab, testServer }) => {
+  await preparaMain(app, rete.port);
+  const page = await testServer.openReady(openTab, paginaCon('https://rinvio-newsletter.test/promo'), { pubblico: true });
+  const t0 = Date.now();
+  const sezione = await sezioneDelLink(page);
+  const avviso = sezione.locator('.sn-menu-link-warn');
+  await expect(avviso).toContainText('rimanda a paypal-verifica-conto.net', { timeout: 8000 });
+  console.log(`[1307.1] dal tasto destro all'avviso sul rinvio: ${Date.now() - t0} ms`);
+  await expect(avviso).toContainText('PayPal (paypal.com)');
+  await expect(avviso).toContainText(/imitazione/);
+  // Il sosia non è stato contattato, e la spiegazione sa dove porta il link.
+  expect(rete.arrivate).toEqual(['/rinvio-newsletter.test/promo']);
+  await expect(sezione.locator('.sn-menu-link-body')).toHaveText(SENZA, { timeout: 8000 });
+  const chieste = await app.evaluate(() => globalThis.__chieste1307.slice());
+  expect(chieste.some((t) => t.includes('paypal-verifica-conto.net'))).toBe(true);
+  await page.screenshot({ path: 'tests/.shots/1307-1-rinvio-sosia.png' });
+});
+
 test('un\'immagine che fa da link verso un sito della lista: nessuna richiesta, e sopra la descrizione il menu dice che è in lista', async ({ app, shell, openTab, testServer }) => {
   await preparaMain(app, rete.port);
   await lista(shell, ['sito-bloccato.test']);
