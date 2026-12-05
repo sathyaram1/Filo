@@ -265,6 +265,10 @@ const safebrowseMethods = {
     if (!SB || !tab) return { ok: true, level: 'safe', message: null };
     url = sitoDellaPagina(url, [tab._urlNavigato, tab._sbApertaDa]);
     if (!url) return { ok: true, level: 'safe', message: null };
+    if (ctx.chiaveApi && ctx.hasPassword && spazioHF(url)) {
+      ctx = { ...ctx, hasPassword: false };
+      this._sbStrisciaChiave(tab, url);
+    }
     let verdict;
     try {
       verdict = this._sbAnalizza(url, this._sbCtx(tab, url, ctx), this._sbTardivo(tab, url));
