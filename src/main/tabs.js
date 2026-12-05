@@ -1508,6 +1508,7 @@ class TabManager {
     ContatoriHomePagina.misura('proposteVia', tab._proposte);
     this._nelFilo('schedaChiusa', tab);
     EditorDalCampo.schedaChiusa(id);
+    try { globalThis.SN_OSSERVA_MAIN?.schedaChiusa(id); } catch (_) {}
     // Se la scheda che se ne va è quella che aveva chiesto il fullscreen al
     // sito (Ctrl+W funziona anche a tutto schermo), lo schermo intero resterebbe
     // acceso con la deroga dell'Esc appesa a una pagina che non esiste più:
