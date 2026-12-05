@@ -22,7 +22,8 @@ function provenienza() {
 }
 
 // La conversazione dentro cui gira la richiesta: la chat più vicina e se una chat o un Aiuto l'ha chiesta, anche
-// attraverso i contesti annidati (un dettaglio scritto dentro un'azione della chat).
+// attraverso i contesti annidati (un dettaglio scritto dentro un'azione della chat). `conversazione`: una porta
+// dell'Aiuto che non cambia la provenienza (la ricerca web) ma dice da dove viene.
 const DA_CONVERSAZIONE = new Set(['chat', 'assistente']);
 function conversazioneInCorso() {
   let ctx = null;
@@ -31,7 +32,7 @@ function conversazioneInCorso() {
   let dentro = false;
   for (let c = ctx; c; c = c.padre) {
     if (!chat && stringa(c.chat)) chat = c.chat;
-    if (DA_CONVERSAZIONE.has(c.via)) dentro = true;
+    if (DA_CONVERSAZIONE.has(c.via) || c.conversazione === true) dentro = true;
   }
   return { chat, dentro };
 }
