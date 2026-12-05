@@ -301,6 +301,11 @@ function checkSync(url, ctx = {}) {
   return evaluate(url, ctx, {});
 }
 
+// #1310 — Salti automatici di fila nella stessa scheda (`ctx.salti`, contati da tabSafebrowse.js): oltre la soglia la
+// pagina d'arrivo è sospetta senza giudizio del modello. Larga di proposito: un accesso SSO rimbalza 3-5 volte.
+const SALTI_SOSPETTI = 10;
+const troppiSalti = (ctx) => Number(ctx && ctx.salti) > SALTI_SOSPETTI;
+
 // I segnali di cui parla un avviso: chiuderlo li tace, uno nuovo dello stesso sito avvisa ancora (#1308). Il trasporto
 // http e il campo password sono rinforzi che la pagina aperta aggiunge al verdetto del link (un «confermo» li copre già),
 // e le voci di servizio non sono segnali. Età del dominio, certificato e giudizio AI arrivano anche dopo il clic su
