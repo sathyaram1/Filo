@@ -6,6 +6,7 @@
 
 require('../../shared/urlNav.js');
 const Cifratura = require('./safebrowse/cifratura');
+const ClientHints = require('./clientHints');
 
 const RESOLVE_TIMEOUT_MS = 3000;
 
