@@ -1048,20 +1048,63 @@ function chiediScaricamenti(wc, callback) {
 
 // La pagina che vuole scrivere su ciò che ha già lo chiede da qui (preload/stato-permessi.js): Chromium non chiama più il
 // gestore delle richieste. Vale dopo un gesto vero e per il file su cui il controllo ha appena detto no; null = non chiesto.
-function chiediScrittura(wc) {
+// `chi` = { nome, cartella } della maniglia che chiede: con più richieste insieme ognuna ha la sua domanda (#1069.2). Lo
+// dice la pagina, quindi sceglie solo fra i file che Chromium ha appena controllato per lei; senza, vale l'ultimo.
+function chiediScrittura(wc, chi = null) {
   return new Promise((ok) => {
     const ses = wc && wc.session;
     const origine = origineWeb(urlDi(wc));
-    const ultimo = origine && ses && ses._filoUltimoFile && ses._filoUltimoFile.get(origine);
-    if (!ultimo || Date.now() - ultimo.alle > GESTO_MS || typeof ses._filoRichiesta !== 'function' || !gestoRecente(wc)) { ok(null); return; }
+    const ora = Date.now();
+    const recenti = ((origine && ses && ses._filoUltimoFile && ses._filoUltimoFile.get(origine)) || []).filter((f) => ora - f.alle <= GESTO_MS);
+    const nome = chi && typeof chi.nome === 'string' ? chi.nome : null;
+    const cartella = chi && typeof chi.cartella === 'boolean' ? chi.cartella : null;
+    const suoi = nome === null ? [] : recenti.filter((f) => path.basename(f.percorso) === nome && (cartella === null || f.cartella === cartella));
+    const ultimo = (suoi.length ? suoi : recenti).at(-1);
+    if (!ultimo || typeof ses._filoRichiesta !== 'function' || !gestoRecente(wc)) { ok(null); return; }
     ses._filoRichiesta(wc, 'fileSystem', (si) => ok(Boolean(si)), {
       fileAccessType: 'writable', filePath: ultimo.percorso, isDirectory: ultimo.cartella, requestingUrl: urlDi(wc),
     });
   });
 }
 
-function rispondi(id, si, fonte) {
-  return chiudi(id, si, { ricorda: true, utente: true, fonte: typeof fonte === 'string' ? fonte : undefined });
+// `unaVolta`: «Solo questa volta», il sì per la pagina aperta (#586.1).
+function rispondi(id, si, fonte, { unaVolta = false } = {}) {
+  return chiudi(id, si, { ricorda: true, utente: true, fonte: typeof fonte === 'string' ? fonte : undefined, unaVolta: unaVolta === true && si === true });
+}
+
+// ── Le app esterne note (#482.1, decisione owner D-22): un collegamento a Zoom, Teams, Spotify… dopo un gesto vero sulla
+// pagina chiede «<sito> vuole aprire Zoom» nella striscia, con le stesse tre risposte degli altri permessi; al sì lo apre
+// `apri`. Vero se l'indirizzo è di un'app dell'elenco (chiesto, deciso o taciuto), falso se no: chi chiama lo ferma con
+// l'avviso. Senza gesto la pagina resta muta, come per le finestre.
+function chiediApp(wc, url, { gesto = false, apri, rifiutata } = {}) {
+  const A = globalThis.SN_APP_ESTERNE || require('../../shared/appEsterne.js');
+  const app = A.appDi(url);
+  const ses = wc && wc.session;
+  const origine = app && ses ? origineDi(wc).origine : null;
+  if (!origine) return false;
+  if (!gesto) return true;
+  const parte = `app:${app.id}`;
+  const scelta = decisione(ses, wc, origine, parte);
+  if (scelta === true) { segnaUsati(wc, origine, [parte]); apri(app.url); return true; }
+  if (scelta === false) {
+    segnaNegati(wc, origine, [parte]);
+    if (typeof rifiutata === 'function') rifiutata(app);
+    return true;
+  }
+  // Due clic prima della risposta sono una domanda sola: al sì si apre l'ultimo indirizzo, una volta.
+  const attesa = (wc._filoAppDaAprire ||= new Map());
+  const chiesta = attesa.has(parte);
+  attesa.set(parte, app.url);
+  if (chiesta) return true;
+  chiedi({
+    ses, wc, origine, tipo: 'app', parti: [parte], oggetto: { nome: app.nome }, schedaDi: ses._filoSchedaDi || (() => null),
+    callback: (si) => {
+      const u = attesa.get(parte);
+      attesa.delete(parte);
+      if (si && u) { segnaUsati(wc, origine, [parte]); apri(u); }
+    },
+  });
+  return true;
 }
 
 // Quello che l'utente ha deciso per il sito di una pagina: si vede e si toglie dal menu della scheda.
