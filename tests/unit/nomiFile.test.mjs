@@ -130,5 +130,5 @@ test('#1829 data e durata di un MOV dal suo mvhd, col moov dopo i dati; senza da
     assert.match(dati, /Durata 1 min 23 s/);
     writeFileSync(p, mov(0));
     assert.equal(await Nomi.datiDelVideo(p), '');
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally { togliCartella(dir); }
 });
