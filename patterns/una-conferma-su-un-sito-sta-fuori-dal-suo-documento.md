@@ -161,8 +161,14 @@ selezione).
   clic conta quando il fuoco l'ha dato la pagina, non un clic vero sul campo o sulla sua etichetta. Il controllo si
   ripete mentre è a schermo. Se no la pagina mette a fuoco un campo invisibile sopra il suo «Accetta» e il clic
   dell'utente sceglie l'email (#1124 giri 2 e 5). Il campo alla Google (niente fondo né bordo suoi, contorno ed
-  etichetta disegnati sopra da nodi trasparenti) si vede dal cursore e la riceve. È già un elenco di modi di
-  nascondere: alla prossima porta si cambia meccanismo o decide l'owner, non si aggiunge una voce.
+  etichetta disegnati sopra da nodi trasparenti) si vede dal cursore e la riceve.
+- **Il campo si guarda disegnato** (#1124.3): l'elenco qui sopra era alla fine, e dipinto come lo sfondo, coperto da
+  un bordo, da un'ombra o da un `::before` passava. Il main cattura la zona del campo, più tre px attorno, e lo
+  vuole riconoscibile: abbastanza pixel diversi dal colore dominante (bordo, fondo diverso dai dintorni, testo o
+  segnaposto; il solo cursore non basta). Si guarda prima di mostrarla, a ogni spostamento, ogni 700 ms mentre è a
+  schermo e alla scelta; una cattura fallita vale «non si vede». Limite: un nodo trasparente ai clic che disegna
+  un testo sopra un campo invisibile passa, come l'etichetta del campo alla Google. Alla prossima porta si migliora
+  questo controllo, non si aggiunge una voce all'elenco.
 - **Dopo Esc torna come in Chrome**: rientrando nel campo, cliccandoci (ha ancora il fuoco) o scrivendo l'utente.
 
 Dove vive: `src/main/propostaEmail.js` (vista, tasti, scelta), `src/content/propostaEmail.js` (il campo),
