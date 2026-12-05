@@ -129,9 +129,13 @@ const geoBlockMethods = {
 
   // L'utente ha accettato la proposta inline: instrada la tab dal paese indicato
   // (cookie jar separato → nella tab proxata non sarà loggato, come avvertito).
-  async geoProposeAccept(tabId, country) {
+  // `soloProposta`: chi accetta è la pagina (#1527), e vale solo la proposta mostrata a quella scheda, per quel paese.
+  async geoProposeAccept(tabId, country, { soloProposta = false } = {}) {
     const tab = this.tabs.find((t) => t.id === tabId);
     if (!tab) return { ok: false, error: 'no_tab' };
+    const inAttesa = tab._geoInAttesa;
+    if (soloProposta && !(inAttesa && inAttesa.country === String(country || '').toLowerCase())) return { ok: false, error: 'forbidden' };
+    tab._geoInAttesa = null;
     // Accettando, l'host esce dallo stato "settled/dismissed": è una scelta esplicita.
     let host = '';
     try { host = tab.geoBlock ? tab.geoBlock.host : (tab.url ? new URL(tab.url).hostname : ''); } catch (_) {}
