@@ -438,7 +438,7 @@ async function proponi(percorso) {
   if (typeof deps.chiamaModello !== 'function') return { ok: false, errore: 'modello', frase: frase('non_riuscito'), ...fondo };
   let grezzo = '';
   try {
-    grezzo = await deps.chiamaModello(messaggi({ nome, lingua: deps.lingua(), testo: c.testo, immagine: c.immagine }));
+    grezzo = await deps.chiamaModello(messaggi({ nome, lingua: deps.lingua(), testo: c.testo, immagine: c.immagine, video: N().tipoDi(nome) === 'video' }));
   } catch (e) {
     // Una frase per l'utente, mai il messaggio grezzo del fornitore (quello resta nei log).
     console.warn('[Filo nomi] proposta non riuscita:', (e && e.message) || e);
