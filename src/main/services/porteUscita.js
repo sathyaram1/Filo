@@ -803,8 +803,20 @@ async function preparaRinomina(action, sender, avanzamento = null) {
       if (!candidati.length && !saltati.length) return { proposte: [], saltati, oltre: 0, errore: `la cartella ${dir} non si apre (non c'è, o non è una cartella)` };
     } else {
       const tutti = vero(action.tutti ?? action.all);
-      const scelti = voci.filter((d) => d.isFile() && !d.name.startsWith('.') && NF.tipoDi(d.name)
-        && (tutti || NF.nomeSenzaSenso(d.name))).map((d) => nodePath.join(dir, d.name));
+      // Ogni file della cartella lasciato fuori va fra quelli che restano, col perché (#1266): tacerlo fa credere
+      // che Filo non l'abbia visto.
+      const scelti = [];
+      const fuori = [];
+      for (const d of voci) {
+        if (!d.isFile() || d.name.startsWith('.')) continue;
+        if (!NF.tipoDi(d.name)) fuori.push({ nome: d.name, perche: tipoNonLetto(d.name) });
+        else if (!tutti && !NF.nomeSenzaSenso(d.name)) fuori.push({ nome: d.name, perche: 'ha già un nome che dice cos\'è' });
+        else scelti.push(nodePath.join(dir, d.name));
+      }
+      saltati.push(...fuori.slice(0, SALTATI_ELENCATI));
+      if (fuori.length > SALTATI_ELENCATI) {
+        saltati.push({ nome: `altri ${fuori.length - SALTATI_ELENCATI} file`, perche: 'hanno già un nome che dice cos\'è o sono di un tipo che Filo non legge' });
+      }
       const conData = await Promise.all(scelti.map(async (p) => {
         try { return { p, t: (await fsp.stat(p)).mtimeMs }; } catch (_) { return { p, t: 0 }; }
       }));
