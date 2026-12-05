@@ -280,8 +280,10 @@ async function premiPulsante(wc, cercato) {
     const norma = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
     const scritta = (el) => norma(el.innerText || el.value || el.getAttribute('aria-label') || el.title || '');
     const visibile = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+    // Solo i pulsanti che dicono di esportare o scaricare: un testo letto nella pagina non fa premere «Elimina» o «Paga».
+    const ESPORTA = ${PULSANTE_DI_FILE.toString()};
     const tutti = [...document.querySelectorAll('a, button, [role="button"], [role="menuitem"], input[type="button"], input[type="submit"]')]
-      .filter(visibile).map((el) => ({ el, t: scritta(el) })).filter((x) => x.t && x.t.length <= 200);
+      .filter(visibile).map((el) => ({ el, t: scritta(el) })).filter((x) => x.t && x.t.length <= 200 && ESPORTA.test(x.t));
     const esatti = voluto ? tutti.filter((x) => x.t.toLowerCase() === voluto) : [];
     const dentro = voluto ? tutti.filter((x) => x.t.toLowerCase().includes(voluto)).sort((a, b) => a.t.length - b.t.length) : [];
     const scelto = (esatti[0] || dentro[0] || null);
