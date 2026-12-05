@@ -114,7 +114,7 @@ function cercaMarchi(norm) {
     }
     // ── TYPO puro (bassa distanza di edit sulla label) ──────────────────
     // Non sul nome di un sito ospitato: lì è una parola scelta dall'utente (email.github.io, team.netlify.app).
-    if (!strict && sld !== token && !norm.ospitato) {
+    if (!strict && sld !== token && !norm.ospitato && !visitato) {
       const th = typoThreshold(token.length);
       if (th > 0 && Math.abs(sld.length - token.length) <= th) {
         const dist = osaDistance(sld, token);
