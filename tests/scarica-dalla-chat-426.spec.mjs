@@ -57,8 +57,8 @@ test('in chat «scaricami l\'esportazione del mazzo»: il file arriva nei Downlo
     const dir = await cartella(app);
     expect(readdirSync(dir)).toContain('mazzo-20411668.csv');
     expect(readFileSync(join(dir, 'mazzo-20411668.csv'), 'utf8')).toBe(MAZZO);
-    const vista = await avvisi();
-    await expect(vista.locator('.shell-notif', { hasText: 'Scaricato: mazzo-20411668.csv' })).toBeVisible({ timeout: 10000 });
+    // Nella home l'arrivo lo racconta la carta dello scaricamento, come per un clic sul link.
+    await expect(page.locator('.dash-carta[data-tipo="download"]', { hasText: 'mazzo-20411668.csv' })).toBeVisible({ timeout: 15000 });
     await expect(page.locator('.dash-bubble', { hasText: 'Fatto, lo trovi nei Download.' })).toBeVisible({ timeout: 10000 });
     await page.screenshot({ path: join(SHOTS, 'scarica-chat-426.png') });
     expect(await consegnato(app)).toContain('Scaricamento partito');
