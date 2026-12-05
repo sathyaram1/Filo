@@ -100,7 +100,8 @@ test('oltre la soglia di salti automatici di fila la pagina d\'arrivo è sospett
   assert.equal(tab.sbAvviso && tab.sbAvviso.level, 'sospetto');
   assert.equal(tab.sbAvviso.message.title, 'Arrivata dopo troppi salti');
   assert.match(tab.sbAvviso.message.body, new RegExp(`${SALTI_SOSPETTI + 3} volte di fila`));
-  assert.ok(giudizi.length <= SALTI_SOSPETTI, `giudizi: ${giudizi.length}`);
+  // La prima pagina, aperta a mano, e le tappe fino alla soglia compresa.
+  assert.equal(giudizi.length, SALTI_SOSPETTI + 1, `giudizi: ${giudizi.join(', ')}`);
   for (let i = SALTI_SOSPETTI + 2; i <= SALTI_SOSPETTI + 4; i++) assert.ok(!giudizi.includes(`tappa${i}.surge.sh`), `tappa${i}`);
 });
 
