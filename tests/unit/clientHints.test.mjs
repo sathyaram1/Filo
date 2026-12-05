@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { completaClientHints, piattaforma } = require('../../src/main/services/clientHints.js');
+const { completaClientHints, piattaforma, origineSicura, ricordaRichiesti, chiestiPer, ricordaValoriNativi, valoriNativi } = require('../../src/main/services/clientHints.js');
 
 const VERSIONE = '130.0.6723.59';
 const base = () => ({ 'User-Agent': 'Mozilla/5.0 Chrome/130.0.0.0', Accept: '*/*' });
