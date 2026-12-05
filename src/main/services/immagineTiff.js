@@ -95,31 +95,7 @@ function packBits(src, max) {
   return out.subarray(0, o);
 }
 
-// Un PDF di una pagina con l'immagine CCITT così com'è: pdf.js la decodifica (immagineDellaPagina di nomiFile.js).
-function pdfCcitt({ width, height, dati, k = -1, blackIs1 = false }) {
-  const contenuto = `q ${width} 0 0 ${height} 0 0 cm /Im1 Do Q`;
-  const oggetti = [
-    Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),
-    Buffer.from('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
-    Buffer.from(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /XObject << /Im1 5 0 R >> >> /Contents 4 0 R >>`),
-    Buffer.from(`<< /Length ${contenuto.length} >>\nstream\n${contenuto}\nendstream`),
-    Buffer.concat([
-      Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceGray /BitsPerComponent 1 `
-        + `/Filter /CCITTFaxDecode /DecodeParms << /K ${k} /Columns ${width} /Rows ${height} /BlackIs1 ${blackIs1} >> /Length ${dati.length} >>\nstream\n`),
-      dati,
-      Buffer.from('\nendstream'),
-    ]),
-  ];
-  let out = Buffer.from('%PDF-1.4\n', 'latin1');
-  const pos = [];
-  oggetti.forEach((x, i) => { pos.push(out.length); out = Buffer.concat([out, Buffer.from(`${i + 1} 0 obj\n`), x, Buffer.from('\nendobj\n')]); });
-  const xref = out.length;
-  return Buffer.concat([out, Buffer.from(`xref\n0 ${oggetti.length + 1}\n0000000000 65535 f \n`
-    + pos.map((x) => `${String(x).padStart(10, '0')} 00000 n \n`).join('')
-    + `trailer\n<< /Size ${oggetti.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`)]);
-}
-
-// → { width, height, channels, data } (1 o 3 canali, 8 bit) | { pdf } per le scansioni CCITT | { errore }.
+// → { width, height, channels, data } (1 o 3 canali, 8 bit) | { errore: il perché, in parole }.
 function leggi(buf) {
   const ifd = leggiIfd(buf);
   if (!ifd) return { errore: 'non è un TIFF che Filo sa leggere' };
