@@ -107,12 +107,13 @@ test('se anche accorciando tutto non ci sta, l\'errore parla dei documenti letti
   test.setTimeout(120_000);
   const page = await openTab(NEWTAB);
   const percorsi = documentiSulDisco(['ALFA', 'BETA', 'GAMMA']);
-  await modello(app, { finestra: 20000, piani: [{ strumenti: percorsi.map((percorso) => ({ nome: 'LEGGI_DOCUMENTO', args: { percorso } })) }, { finale: 'MAI' }] });
+  // Oltre la prima richiesta non ci stanno nemmeno i rimandi dei documenti tolti.
+  await modello(app, { posto: 200, piani: [{ strumenti: percorsi.map((percorso) => ({ nome: 'LEGGI_DOCUMENTO', args: { percorso } })) }, { finale: 'MAI' }] });
   await chiedi(page, 'confronta i tre registri');
   const errore = page.locator('.dash-bubble-filo', { hasText: 'più testo di quanto il modello riesca' });
   await expect(errore).toBeVisible({ timeout: 40_000 });
-  // Nessuna richiesta ci sta, nemmeno la prima: il turno non ha letto niente, e la frase non chiede meno pagine.
-  await expect(errore).not.toContainText('meno pagine');
+  await expect(errore).toContainText('chiedimi meno documenti alla volta');
+  await expect(errore).not.toContainText('pagine');
   await expect(errore).toContainText('chat nuova');
 });
 
