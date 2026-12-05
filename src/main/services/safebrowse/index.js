@@ -301,7 +301,7 @@ async function settled() {
   while (running.size) await Promise.allSettled([...running]);
 }
 
-// In volo una per pagina, qualunque indizio abbia l'analisi che arriva dopo: la risposta si ricorda per pagina.
+// In volo una per `pKey` (la pagina; per il giudizio, la pagina con quello che chiede), e la risposta si ricorda lì.
 function deepen(stage, bKey, pKey, siteKey, run, store, ctx) {
   const fly = stage + ':' + pKey;
   const k = stage + ':' + siteKey;
