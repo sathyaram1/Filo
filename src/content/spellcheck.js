@@ -974,6 +974,7 @@
       el.addEventListener('beforeinput', (e) => {
         const vivo = monitored.get(el);
         if (!vivo) return;
+        scaricaIntento(vivo);
         if (vivo.attivo) seguiIlTesto(vivo);
         primaDellAnnulla(vivo, e);
         if (e.isTrusted) siAspettaDallUtente(vivo, e, ammessoDa(vivo, e, { consuma: false }));
