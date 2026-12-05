@@ -139,3 +139,45 @@ test('un percorso fra virgolette, sulla chiavetta o senza cartella non diventa u
   await expect(page.locator('.dash-activity').first()).toContainText('non si sa in che cartella sta');
   await page.screenshot({ path: 'tests/.shots/chat-indirizzi-percorsi.png' });
 });
+
+// #1871 — il segno della frase dopo la porta, il relativo con la barra normale e un testo che non è un indirizzo: il
+// modello sa cosa è successo davvero; un sito scritto senza https ha il suo bottone anche nella pagina della chat.
+test('«localhost:porta.», «Documenti/conto.pdf» e un testo qualunque: aperto, file senza cartella, non un indirizzo', async ({ app, testServer }) => {
+  test.setTimeout(90_000);
+  const scritto = testServer.html('<title>Server</title><p>pronto</p>').replace('http://127.0.0.1', 'localhost');
+  await modelloFinto(app, [
+    { toolCalls: [naviga('p1', `${scritto}.`), naviga('d1', 'Documenti/conto.pdf'), naviga('t1', 'ricetta carbonara')] },
+    { text: 'Fatto quel che si poteva.' },
+  ]);
+  const page = await home(app);
+  await chiedi(page, `apri ${scritto}, Documenti/conto.pdf e la ricetta carbonara`);
+  await expect.poll(async () => (await schede(app)).includes(`http://${scritto}`), { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => esitoPerIlModello(app, 'd1'), { timeout: 15_000 }).toContain('File NON aperto (Documenti/conto.pdf): Filo non sa in quale cartella sta');
+  const testo = await esitoPerIlModello(app, 't1');
+  expect(testo).toContain('Pagina NON aperta: «ricetta carbonara» non è un indirizzo');
+  expect(testo).toContain('Non dire che è aperta');
+  expect(await esitoPerIlModello(app, 'p1')).not.toContain('NON aperta');
+  expect(await cerche(app)).toEqual([]);
+  // La lettura del bottone in chat conosce i domini veri: «obsidian.md» è un sito, «index.html» un file.
+  expect(await page.evaluate(() => ['obsidian.md', 'wikipedia.org', 'index.html'].map((s) => window.SN_URL_NAV.indirizzoChiesto(s))))
+    .toEqual(['https://obsidian.md', 'https://wikipedia.org', '']);
+});
+
+test('una mail che il programma di posta non prende: il modello lo sa e non la dà per aperta', async ({ app }) => {
+  test.setTimeout(90_000);
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    globalThis.__apriVero = tm.apriDaCollegamento;
+    tm.apriDaCollegamento = () => false;
+  });
+  try {
+    await modelloFinto(app, [{ toolCalls: [naviga('m3', 'mailto:mario.rossi@esempio.it')] }, { text: 'Non si è aperta.' }]);
+    const page = await home(app);
+    await chiedi(page, 'scrivi una mail a mario.rossi@esempio.it');
+    await expect.poll(() => esitoPerIlModello(app, 'm3'), { timeout: 15_000 }).toContain('NON aperto: il programma di posta non è partito');
+  } finally {
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.apriDaCollegamento = globalThis.__apriVero;
+    });
+  }
+});
