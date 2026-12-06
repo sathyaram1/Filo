@@ -990,6 +990,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         const chiamataDi = chiamate.get(b.tool_use_id) || { nome: '_', etichetta: '' };
         const { car, img } = misuraRisultato(b.content);
         risultati.push({ nome: chiamataDi.nome, cosa: chiamataDi.etichetta, car, img });
+        if (!ruoloArrivato && RIGA_DEL_RUOLO.test(testoDi(b.content))) ruoloArrivato = true;
         tratto.car += car;
         if (img) tratto.pulito = false;
         // Un timeout è un risultato IN ERRORE che comincia con «Command timed
