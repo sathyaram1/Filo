@@ -200,7 +200,6 @@
       return;
     }
     mostrato = null;
-    if (d.mostraFilo) d.mostraFilo();
     await d.coda.vaiA({ chat: r.chat, i: r.i, app: !!r.app, ts: r.ts });
   }
 
