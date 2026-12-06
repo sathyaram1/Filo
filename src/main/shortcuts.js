@@ -232,8 +232,10 @@ function consegnaConRicevuta(tab, command, attesaMs = ATTESA_RICEVUTA_MS, contex
     const scade = Date.now() + attesaMs;
     // Alt+S è la voce del menu di Filo (#839): vale come il clic su di lei per il salvataggio che la pagina chiede subito
     // dopo, che da un sito vuole un gesto (#1822, #2934). Il tasto, preso da Filo, alla pagina non arriva.
-    if (command === 'save-for-later') require('./services/permessiPagine').gestoSulloStrato(tab.view.webContents);
-    try { tab.view.webContents.send('shortcut:triggered', { command, ricevuta, context, scade }); } catch (_) { chiudi(false); }
+    try {
+      if (command === 'save-for-later') require('./services/permessiPagine').gestoSulloStrato(tab.view.webContents);
+      tab.view.webContents.send('shortcut:triggered', { command, ricevuta, context, scade });
+    } catch (_) { chiudi(false); }
   });
 }
 
