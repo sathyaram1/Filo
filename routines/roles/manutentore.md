@@ -163,7 +163,8 @@ usciti dalla lista (chiusi, o non più fra le 3, nell'ordine o fermi), `taccuino
   Un feedback rimasto senza scheda si decide sul titolo, e lo dici nel recap. Un FERMO di `stato` o `scrivi` vuol
   dire che il censimento non sta nei feedback (nessuna scheda, o le poche scritte con `--solo`): si decide sui titoli,
   e riscriverle tutte (`--da-zero`) è una scelta dell'owner, non tua. Poi `npm run manutentore -- contesto`
-  per la lettura intera, poi ordine, N, pacchetti e attese; il recap; il taccuino. In una giornata a secco
+  per la lettura intera e `rapporti --giorni 1 --sessioni` (una causa di errore che torna in tante sessioni, una
+  chiamata lentissima, un contesto iniziale che cresce diventano un feedback), poi ordine, N, pacchetti e attese; il recap; il taccuino. In una giornata a secco
   (qui sotto) ordine, N, pacchetti e attese li scrivi nel recap come proposta, senza applicarne nessuno. **Una volta
   sola** (#2269, la rosa non c'è più): al primo mattino il cui taccuino parla ancora della rosa, togli dal taccuino le
   sue regole (la scelta quotidiana delle 2, l'obiettivo di 2, la rosa che si riempie di giorno) e scrivi al loro posto
