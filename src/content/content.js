@@ -1387,6 +1387,32 @@
     return isBlocked() ? { featureFlags: { spellcheck: false, spellcheckContext: false }, sitoSpento: true } : settings;
   }
 
+  // Il campo dentro un blocco sigillato (shadow root chiuso, #471): la pagina vede solo l'ospite, col fuoco addosso;
+  // che sotto ci sia un campo lo dice il browser col suo `context-menu` (tabs.js), subito dopo il clic.
+  function ospiteSigillato(target) {
+    let el = document.activeElement;
+    while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+    if (!el || el === document.body || el === document.documentElement || el.shadowRoot || isEditable(el)) return null;
+    if (self.SN_FILO_UI?.inside?.(el)) return null;
+    return el === target || (el.contains && target && el.contains(target)) ? el : null;
+  }
+  let campoNativo = { alle: 0, scrivibile: false };
+  const attendonoIlCampo = new Set();
+  function riceviCampoNativo(msg) {
+    campoNativo = { alle: Date.now(), scrivibile: msg.scrivibile === true };
+    for (const fn of [...attendonoIlCampo]) { try { fn(campoNativo); } catch (_) {} }
+  }
+  // Il tetto copre un main lento; di solito la risposta arriva prima della cronologia degli appunti, chiesta insieme.
+  const ATTESA_CAMPO_NATIVO_MS = 400;
+  function campoNativoDopo(dal) {
+    if (campoNativo.alle >= dal) return Promise.resolve(campoNativo);
+    return new Promise((risolvi) => {
+      const fine = (v) => { clearTimeout(timer); attendonoIlCampo.delete(fine); risolvi(v); };
+      const timer = setTimeout(() => fine(null), ATTESA_CAMPO_NATIVO_MS);
+      attendonoIlCampo.add(fine);
+    });
+  }
+
   async function openNormalMenuAt(e, sito = null) {
     // Timestamp del click destro: serve a onNextNativeSuggestion per decidere
     // se il broadcast `_spell:native` arrivato durante l'await sotto è già
