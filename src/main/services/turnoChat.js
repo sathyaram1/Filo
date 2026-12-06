@@ -331,6 +331,7 @@ function letturaRipartita(x) {
   return '';
 }
 const testoLetto = (o) => String(('pageRead' in o ? o.testo : o.text) || '');
+const LETTURE_COL_TETTO_DELL_EDITOR = new Set(['LEGGI_FILE', 'LEGGI_DOCUMENTO']);
 function entroIl(p, ms, ripiego) {
   let timer = null;
   return Promise.race([p, new Promise((ok) => { timer = setTimeout(() => ok(ripiego), ms); })])
