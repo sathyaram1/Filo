@@ -3,6 +3,7 @@
 // Regole: patterns/globale-nella-barra-contestuale-nel-tasto-destro.md
 
 const { tastoPremuto } = require('./tastoDelMouse');
+const Finestrelle = require('./finestrelle');
 
 // Il bordo è la prima riga di pixel: a schermo intero lì il puntatore si ferma contro lo schermo.
 const BORDO_PX = 2;
