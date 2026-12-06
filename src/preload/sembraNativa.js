@@ -1,5 +1,5 @@
 // Il travestimento «sembra nativa» di ciò che Filo mette nel mondo della pagina (#799): un sostituto non ha prototype
-// né new, ha la lunghezza dell'originale, il testo nativo anche da Function.prototype.toString.call, e i suoi errori
+// né new, ha la lunghezza e il prototipo dell'originale, il testo nativo anche da Function.prototype.toString.call, e i suoi errori
 // non portano righe di Filo (#1616.1). Prove: tests/pagina-come-chrome.spec.mjs, tests/unit/sembraNativa.test.mjs.
 'use strict';
 
