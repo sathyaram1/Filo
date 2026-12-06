@@ -118,6 +118,7 @@ test('l\'icona viene dalla scheda aperta e, chiusa la scheda, dalla copia dell\'
     return (w._filoTabs.tabs.find((t) => /scheda\.test/.test(t.url || '')) || {}).favicon || '';
   }), { timeout: 15000 }).toBe(dato(PNG_BLU));
   const dopoLaScheda = (await richieste(app)).length;
+  console.log('SONDA', JSON.stringify(await richieste(app)), JSON.stringify(await app.evaluate(() => globalThis.__sonda)));
 
   const home = await openTab(NEWTAB);
   const riga = await rigaDiChat(home, 'riga-scheda', 'https://scheda.test/un-altra-pagina');
