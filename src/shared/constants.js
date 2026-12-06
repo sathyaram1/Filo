@@ -2822,8 +2822,6 @@
     textScale: 1,
     // Il commento proattivo al centro della home, per chi preferisce una home più sobria.
     showHomeMessage: true,
-    // `chatRipiegata` (#1803): la freccia ha nascosto la conversazione al centro; resta al riavvio.
-    chatRipiegata: false,
     // Una pagina può far partire un download al secondo mentre l'utente non c'è (#2294): Filo ne scrive al più ogni
     // `downloadOgniMin` minuti (valori in FILO_PARLA_DOWNLOAD_MIN). Preferenze → Avanzate e IMPOSTA_PREFERENZA.
     filoParla: { downloadOgniMin: 10 },
