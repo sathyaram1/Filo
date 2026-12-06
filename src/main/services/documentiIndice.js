@@ -10,6 +10,7 @@ const path = require('node:path');
 const os = require('node:os');
 
 const Ricerca = require('./documentiRicerca');
+const DentroCartella = require('./dentroCartella');
 const { tipoDi } = require('./documentiTesto');
 
 // Le cartelle di serie, come le chiama l'impostazione (documenti.cartelle) e come le dice la pagina.
