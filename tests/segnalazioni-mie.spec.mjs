@@ -30,6 +30,9 @@ async function reteFinta(app, { seq = 986 } = {}) {
   }, seq);
 }
 
+// La coda si svuota a mano; la voce che la rilettura prima dell'invio (#1403) tiene ancora il flush la salta.
+const svuota = (app) => expect.poll(() => app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.flush()), { timeout: 15_000 }).toBe(true);
+
 async function paginaConContentScript(app, prefisso) {
   const scadenza = Date.now() + 10_000;
   let win = null;
