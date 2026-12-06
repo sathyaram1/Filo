@@ -144,7 +144,7 @@ const segni = (testo, intorno) => C.dateDi(testo, OGGI_23, intorno).filter((s) =
 const daGiudicare = (testo, intorno) => C.dateDi(testo, OGGI_23, intorno).filter((s) => s.daGiudicare)
   .map((s) => ({ pezzo: s.segment, ...s.daGiudicare }));
 // Il 9 ottobre 2024 era mercoledì, il 9 ottobre 2026 è venerdì.
-const NOVE_OTTOBRE = (anni) => [{ pezzo: 'martedì 9 ottobre', data: 'Il 9 ottobre', vicini: [{ anno: 2026, giorno: 'venerdì' }], anni }];
+const NOVE_OTTOBRE = (anni) => [{ pezzo: 'martedì 9 ottobre', letture: [{ numero: 9, mese: 9, vicini: [2026], anni }] }];
 
 test('un altro anno scritto intorno: la data non si segna e parte per il controllo ragionato col calendario', () => {
   const risposta = 'certo, martedì 9 ottobre, pioveva';
