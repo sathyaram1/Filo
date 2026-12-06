@@ -127,7 +127,11 @@
         out.righe[nome] = l.filter((r) => r && typeof r.testo === 'string')
           .map((r) => ({ testo: r.testo, fonti: unisci(r.fonti), nata: typeof r.nata === 'string' ? r.nata : null,
             ...(typeof r.corretta === 'string' ? { corretta: r.corretta } : {}),
-            ...(Array.isArray(r.lezioni) && r.lezioni.length ? { lezioni: unisci(r.lezioni) } : {}) }));
+            ...(Array.isArray(r.lezioni) && r.lezioni.length ? { lezioni: unisci(r.lezioni) } : {}) }))
+          .map((r) => {
+            const pezzi = r.lezioni ? pezziDi(l.find((x) => x && x.testo === r.testo)?.pezzi, r.lezioni) : {};
+            return Object.keys(pezzi).length ? { ...r, pezzi } : r;
+          });
       }
     }
     if (Array.isArray(m.nascoste)) {
