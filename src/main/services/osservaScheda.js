@@ -162,33 +162,37 @@ async function giroOra(st) {
   // una pagina che cambia sempre si legge lo stesso (e lì orologi e contatori non fanno righe stabili).
   const { attesaMs } = await opzioni();
   if (ora - st.ultimo < attesaMs && ora - st.primo < Math.max(4 * attesaMs, 5000)) return;
-  const conTurno = await leggiEFai(st);
+  const rileggi = await leggiEFai(st);
   if (osservate.get(st.id) !== st) return;
-  // I cambi fatti dalla lettura stessa (la pagina rimisurata) non sono messaggi; quelli arrivati durante un turno sì,
-  // e dopo un turno si rilegge comunque.
+  // I cambi fatti dalla lettura stessa (la pagina rimisurata) non sono messaggi; quelli arrivati durante un turno o fra
+  // le due letture sì: dopo si rilegge comunque.
   st.n = await contatore(st);
-  st.primo = conTurno ? Date.now() : 0;
+  st.primo = rileggi ? Date.now() : 0;
   st.ultimo = st.primo;
 }
 
+// true = c'è da rileggere: dopo un turno, o con righe arrivate mentre Filo guardava.
 async function leggiEFai(st) {
   const arrivo = st.primo;
   const prima = await leggi(st);
-  if (!prima) return;
+  if (!prima) return false;
   const ultima = st.ultima || prima;
   st.ultima = prima;
-  if (!st.viste) { st.viste = O().segna(null, prima); return; }
+  if (!st.viste) { st.viste = O().segna(null, prima); return false; }
   const candidate = O().senzaScorrevoli(O().nuove(st.viste, prima), ultima, prima);
-  if (!candidate.length) { st.viste = O().segna(st.viste, prima); return; }
+  if (!candidate.length) { st.viste = O().segna(st.viste, prima); return false; }
   await new Promise((ok) => setTimeout(ok, STABILE_MS));
   const dopo = (await leggi(st)) || prima;
   st.ultima = dopo;
-  const nuove = O().stabili(candidate, dopo);
-  st.viste = O().segna(O().segna(st.viste, prima), dopo);
-  if (!nuove.length || osservate.get(st.id) !== st) return;
+  const esito = O().dopoLaRilettura(st.viste, prima, dopo, candidate);
+  const { nuove } = esito;
+  st.viste = esito.viste;
+  if (osservate.get(st.id) !== st) return false;
+  if (!nuove.length) return esito.rileggi;
   if (O().troppe(nuove)) {
+    st.viste = O().segna(st.viste, dopo);
     await riga(st, `La pagina di ${st.sito} è cambiata quasi tutta (${nuove.length} righe nuove insieme): la prendo come nuovo punto di partenza, senza fare niente.`);
-    return;
+    return false;
   }
   const { turniOra } = await opzioni();
   const ora = Date.now();
