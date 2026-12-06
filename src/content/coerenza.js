@@ -97,22 +97,13 @@
   // Restano date «venerdì 9/10», «venerdì 9/10, alle 18», «venerdì 9/10 ore 18».
   const DOPO_NUMERICA = /^(?:\s*$|\s*[^\s\p{L}]|\s+(?:alle|all'|dalle|dalla|verso|e|ed|o|oppure|a|at|and|or|from|to|by|et|ou|à|y|und|oder|um)(?!\p{L})|\s+(?:ore|h)\s*\d)/iu;
   const DOPO = '(?![\\p{L}\\p{N}])';
-  // Un anno detto intorno a una data che non lo porta («nel 2023, lunedì 9 ottobre», «… '23», «… (2023)», «dell'anno
-  // scorso», «tre anni fa»): l'anno non è per forza quello vicino a oggi, e nel dubbio si tace.
-  const INDIZIO_ANNO = /(?<![\p{L}\p{N}])(?:1[5-9]\d\d|2\d\d\d)(?!\p{N})|['’‘`´]\d\d(?!\p{N})|(?<!\p{L})(?:ann[oi]|years?|años?|années?|ans|jahre?n?|anos?)(?!\p{L})/iu;
-  const ANNO_ATTACCATO = /^[\s,]*\(?\d{2}(?!\p{N}|[:.,]\p{N})/u;
-  const FINE_FRASE = /[\n!?]/;
-  function annoIntorno(intero, inizio, fine) {
-    if (typeof intero !== 'string') return false;
-    const prima = intero.slice(Math.max(0, inizio - 80), inizio).split(FINE_FRASE).pop();
-    const dopo = intero.slice(fine, fine + 80).split(FINE_FRASE)[0];
-    return INDIZIO_ANNO.test(prima) || INDIZIO_ANNO.test(dopo) || ANNO_ATTACCATO.test(dopo);
-  }
-  // Gli anni che dice la pagina intorno a una data senza anno (un'altra riga del campo, la conversazione, il titolo).
-  // Uno diverso da quello di oggi può dire l'anno della data («Diario 2024») o altro («Menu autunno 2023»): lo distingue
-  // solo chi legge la frase, quindi il codice tace e la data va al controllo ragionato (#1115.2, risposta a D-152).
-  // Al modello vanno gli ANNI_AL_MODELLO più vicini alla data, ognuno con la riga della pagina che lo dice.
-  const ANNI_AL_MODELLO = 8;
+  // Due cifre attaccate alla data («lunedì 9 ottobre 23»): forse il suo anno, e conta come un anno scritto lì.
+  const ANNO_ATTACCATO = /^[\s,]*\(?(\d{2})(?!\p{N}|[:.,]\p{N})/u;
+  // Gli anni che dice il testo intorno a una data senza anno, nella stessa frase o più lontano (un'altra riga del campo,
+  // la conversazione, il titolo). Uno diverso dalla lettura vicina a oggi può dire l'anno della data («Diario 2024») o
+  // altro («Menu autunno 2023»): lo distingue solo chi legge la frase, quindi il codice tace e la data va al controllo
+  // ragionato (#1115.2, risposta a D-152), con la riga che dice ognuno degli anni più vicini alla data.
+  const DATE = () => global.SN_CONST.DATE_DA_GIUDICARE;
   const RIGA_ANNO_MAX = 120;
   const TITOLO_LONTANO = 600; // il titolo conta come la pagina a qualche riga dal campo
   // Non è l'anno di una data l'anno dei diritti nel piè di pagina («© 2024»), quello da cui parte o fin dove arriva un
