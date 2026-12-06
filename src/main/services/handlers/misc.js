@@ -565,6 +565,7 @@ module.exports = function register(on, ctx) {
   on(MSG.DOWNLOAD_PAUSE, internalOnly(contata('pausa', async (msg, s) => DL().pause(msg.id, ambito(s)))));
   on(MSG.DOWNLOAD_RESUME, internalOnly(contata('riprendi', async (msg, s) => DL().resume(msg.id, ambito(s)))));
   on(MSG.DOWNLOAD_RIPROVA, internalOnly(async (msg, s) => DL().riprova(msg.id, ambito(s))));
+  on(MSG.DOWNLOAD_RISCARICA, internalOnly(async (msg, s) => DL().riscarica(msg.id, ambito(s))));
   on(MSG.DOWNLOAD_TRASCINA, internalOnly(async (msg, s) => {
     if (!s || !s.wc || s.wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
     return DL().trascina(s.wc, msg.id, ambito(s));
