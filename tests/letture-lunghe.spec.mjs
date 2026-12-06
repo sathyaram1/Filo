@@ -12,7 +12,7 @@ const NEWTAB = 'filo://newtab/';
 const MARCHI = ['ALFA', 'BETA', 'GAMMA', 'INIZIO', 'FINE'];
 const modello = (app, opzioni) => modelloConFinestra(app, { ...opzioni, marchi: MARCHI });
 
-// Un documento di testo da circa 16.000 caratteri, il tetto di un documento letto dal disco: il marchio in cima.
+// Un documento di testo da circa 16.000 caratteri: il marchio in cima.
 function documento(nome) {
   const riga = `Voce del registro ${nome} con importi, scadenze e note da controllare prima di rispondere. `;
   return `MARCHIO_${nome}: il dato che serve sta qui.\n${Array.from({ length: 170 }, (_, i) => `${i}. ${riga}`).join('\n')}`;
