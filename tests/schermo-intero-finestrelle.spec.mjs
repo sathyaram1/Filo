@@ -76,7 +76,7 @@ test('sonda', async ({ app, openTab, testServer }) => {
     tm.setContentFullscreen(true);
     await new Promise((res) => setTimeout(res, 800));
     const wc = tm.tabs.find((x) => x.id === tm.activeId).view.webContents;
-    const ev = [];
+    const ev = globalThis.__ev = [];
     wc.on('input-event', (_e, i) => { if (i.type === 'mouseMove') ev.push(['ie', i.x, i.y, i.globalX, i.globalY]); });
     wc.sendInputEvent({ type: 'mouseMove', x: 300, y: 5 });
     await new Promise((res) => setTimeout(res, 300));
