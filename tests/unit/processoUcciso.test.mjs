@@ -105,11 +105,11 @@ describe('il segno della corsa di finish:check', () => {
   // Un processo vero che apre il segno e aspetta di essere ucciso: SIGKILL non lascia eseguire niente.
   const lancia = (root) => new Promise((ok) => {
     const modulo = pathToFileURL(join(REPO, 'scripts', 'lib', 'corsa-controlli.mjs')).href;
-    const c = spawn(process.execPath, ['--input-type=module', '-e',
+    const c = figlioDiProva(['--input-type=module', '-e',
       `const { apriCorsa } = await import(${JSON.stringify(modulo)}); const c = apriCorsa(${JSON.stringify(root)}, { sha: 'abcdef1234567890' }); c.fase('spec delle aree toccate — lotto 2/3'); console.log('pronto'); setInterval(() => {}, 1000);`,
       // Nella riga di comando come quello vero: un processo vivo che non è finish:check non tiene viva la corsa.
       'finish-local',
-    ], { stdio: ['ignore', 'pipe', 'inherit'] });
+    ], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
     setTimeout(() => c.kill('SIGKILL'), TETTO_ATTESA_MS).unref();
     c.stdout.once('data', () => ok(c));
   });
