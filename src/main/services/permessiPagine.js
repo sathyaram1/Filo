@@ -756,6 +756,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
       }
       const parti = partiDi(tipo, details);
       const decise = parti.map((parte) => decisione(ses, wc, origine, parte));
+      if (tipo === 'file') console.log('DIAG-FS', JSON.stringify({ wc: Boolean(wc), id: wc && wc.id, origine, parti, decise, una: wc && wc._filoUnaVolta ? [...wc._filoUnaVolta].map(([o, s]) => [o, [...s]]) : null, d }));
       if (CONTROLLO_SOLO_COL_SI.has(permission)) return decise.every((x) => x === true) || (tipo === 'file' && salvataggio(ses, origine, details));
       return !decise.some((x) => x === false);
     });
