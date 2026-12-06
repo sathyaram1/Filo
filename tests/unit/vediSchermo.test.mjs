@@ -62,8 +62,11 @@ function sistemaFinto({ piattaforma = 'win32', permesso = 'granted', wayland = f
     permessoMac: () => permesso,
     chiediPermessoMac: async () => { conti.domanda += 1; },
     apriPannello: async () => { conti.pannello += 1; },
+    // `vuote`: quante risposte di fila arrivano senza niente, come X11 a volte (#778.1).
+    vuote: 0,
     fonti: async ({ lato = 0 } = {}) => {
       conti.fonti += 1;
+      if (sistema.vuote > 0) { sistema.vuote -= 1; return []; }
       if (lato > 0) conti.catture += 1;
       if (wayland) return [{ id: 'window:555:0', nome: 'Scelta nel selettore', tipo: 'finestra', displayId: '', immagine: immagine() }];
       return fonti.map((f) => ({ ...f, immagine: lato > 0 ? immagine({ colore: nera ? 0 : 200 }) : null }));
