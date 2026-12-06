@@ -4966,7 +4966,6 @@ class TabManager {
   // o la concessione è andata): l'aveva aperto l'utente qui, e torna in una sessione sua (#1905.11). Solo dalla
   // cronologia: un salto chiesto da una pagina trova la sessione senza concessione.
   _fileDallaStoria(tab, url) {
-    if (process.env.FILO_PROVA_SENZA) return;
     if (!/^file:/i.test(String(url || '')) || FileDelComputer.concessoDaLink(tab._fileConcesso, url)) return;
     const nuova = FileDelComputer.concedi(url);
     if (nuova) { FileDelComputer.revoca(tab._fileConcesso); tab._fileConcesso = nuova; }
