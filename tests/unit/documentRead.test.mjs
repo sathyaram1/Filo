@@ -111,7 +111,7 @@ test('il tetto di un documento dal disco è quello dei file dell\'Editor, non 16
 
 test('un documento di testo da 60.000 caratteri arriva intero, col dato in fondo', async () => {
   const p = join(TMP, 'registro-lungo.txt');
-  const testo = `INIZIO ${'Riga del registro con importi e scadenze. '.repeat(1400)}TOTALE IN FONDO: 4.321 euro`;
+  const testo = `INIZIO ${'Riga del registro con importi e scadenze. '.repeat(1500)}TOTALE IN FONDO: 4.321 euro`;
   assert.ok(testo.length > 60000);
   writeFileSync(p, testo, 'utf8');
   const r = await DR.readDocument(p);
