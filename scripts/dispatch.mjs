@@ -114,7 +114,6 @@ import { sessioneCloud } from './lib/sessione-cloud.mjs';
 import { letturaMancante, ramoCorrente, richiestaDalPayload, scriviRichiesta } from './lib/lettura-diff.mjs';
 import { leggiRispostaCritica, scriviRispostaCritica } from './lib/risposta-critica.mjs';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
 // DUE radici, e tenerle separate è il punto (lib/tools-pin.mjs):
 //   ROOT       il PROGETTO, dove si lavora e dove parla git;
 //   TOOLS_ROOT gli STRUMENTI che stanno girando, che in cloud sono una copia
