@@ -86,12 +86,11 @@ async function eseguiAzioneFilo(action, {
   if (sender && !azioneAmmessaDa(action, sender?.tab?.url || sender?.url || '')) {
     return { executed: false, kept: false, rejected: true, code: 'forbidden' };
   }
-  // #2876 — accendere o spegnere l'osservazione lo chiede solo l'utente (il suo messaggio o il suo clic sul sì): mai un
-  // turno nato da una scheda osservata. Il motivo sta in `error`, che è quello che il modello legge.
-  if (type === 'OSSERVA_SCHEDA' && confirmed !== true
-    && require('./osservaScheda').daOsservatore({ chatId, fontiLette, turnoDellUtente })) {
-    const error = 'un messaggio arrivato in una scheda osservata non accende né spegne l\'osservazione: lo fa solo l\'utente';
-    return { executed: false, kept: true, rejected: true, error, output: { error } };
+  // #2876 — accendere, spegnere e frenare l'osservazione lo chiede solo l'utente (il suo messaggio o il suo clic sul sì):
+  // mai un turno nato da una scheda osservata. Il motivo sta in `error`, che è quello che il modello legge.
+  if (confirmed !== true) {
+    const error = await require('./osservaScheda').negatoAllOsservatore(action, { chatId, fontiLette, turnoDellUtente });
+    if (error) return { executed: false, kept: true, rejected: true, error, output: { error } };
   }
 
   // IMPOSTA_ESTETICA: il livello dipende dallo stato risultante, che solo il main conosce.
