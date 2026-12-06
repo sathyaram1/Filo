@@ -336,7 +336,7 @@
       pronte.push(await iconaLocale(typeof t.id === 'string' && t.id ? t : { ...t, id: uuid() }));
     }
     const entrati = entrate(d.aggiungiMolti(pronte, { inCoda: true }));
-    if (entrati.some((t) => !t.favicon && !t.proxy)) riordinaIcone();
+    if (entrati.some((t) => (!t.favicon && !t.proxy) || /^data:/i.test(t.favicon))) riordinaIcone();
     return entrati.length;
   }
 
