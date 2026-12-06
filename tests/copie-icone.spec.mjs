@@ -315,7 +315,7 @@ test.describe('dal proxy', () => {
       const dalBlog = async (msg) => { await blog.locator('h1').click(); return app.evaluate(async ({ BrowserWindow }, m) => {
         const tab = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((t) => String(t.url || '').includes('blog.test'));
         return tab.view.webContents.executeJavaScriptInIsolatedWorld(999, [{ code: `chrome.runtime.sendMessage(${JSON.stringify(m)})` }]);
-      }, msg);
+      }, msg); };
       expect((await dalBlog({ type: M.SAVE_LINK, url: `http://regola.test:${siti.porta}/link`, title: 'Link' })).ok).toBe(true);
       // Il controllo: un link a un sito senza regola, salvato allo stesso modo, la sua icona la chiede.
       expect((await dalBlog({ type: M.SAVE_LINK, url: `http://negozio.test:${siti.porta}/link`, title: 'Negozio' })).ok).toBe(true);
