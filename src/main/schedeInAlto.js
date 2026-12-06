@@ -29,9 +29,6 @@ class SchedeInAlto {
     this.trascino = null;
     // I movimenti visti dal riquadro principale: uno che arriva solo da un altro riquadro non li fa crescere.
     this.mossePagina = 0;
-    // Dove comincia la pagina sullo schermo (per scheda), e la domanda in volo: un movimento lontano dal bordo la annulla.
-    this.cimaSulloSchermo = null;
-    this.sondaCima = null;
     this.timer = { spinta: null, uscita: null, trascina: null };
     const shell = win && win.webContents;
     if (shell && typeof shell.on === 'function') shell.on('input-event', (_e, input) => this._dallaShell(input));
