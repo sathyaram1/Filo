@@ -17,7 +17,7 @@ import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 const {
   analizzaRighe, generaRapporto, trovaTranscript, slugProgetto, chiaveSicura,
   famigliaPrezzo, rapportoVuoto, riassunto, PREZZI, sommaSottoAgente, finestraOrchestratore, eRilascio, valutaUso,
-  NOTA_RIFIUTI, leggiNotaRifiuti, causaNonLetto,
+  NOTA_RIFIUTI, leggiNotaRifiuti, causaNonLetto, conNoteDeiConti,
 } = await import('../../scripts/session-report.mjs');
 const { registrazioniDelRapporto } = await import('../../scripts/routine-channel.mjs');
 
