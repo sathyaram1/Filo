@@ -165,26 +165,7 @@ for (const [taskkill, come] of [['manca', 'non parte'], ['fallisce', 'non riesce
 }
 
 test('«Annulla» ferma il programma e non lascia niente sul disco', async () => {
-  ilCaso({ titolo: 'Lungo', pausaMs: 150, passi: 200 });
-  const corsa = SV.salva({ url: URL_SEGNALATO, titolo: 'Lungo', scegli: async () => new Promise(() => {}), sposta });
-  let id = '';
-  for (let i = 0; i < 200 && !id; i++) {
-    await new Promise((r) => setTimeout(r, 25));
-    const v = ultima();
-    if (v && v.state === 'progressing' && v.receivedBytes > 0) id = v.id;
-  }
-  assert.ok(id, 'il salvataggio è partito');
-  const { pid } = JSON.parse(readFileSync(registro, 'utf8').trim().split('\n')[0]);
-  DL.cancel(id);
-  const r = await corsa;
-  assert.equal(r.cancelled, true);
-  assert.equal(voce(id).state, 'cancelled');
-  let vivo = true;
-  for (let i = 0; i < 40 && vivo; i++) {
-    try { process.kill(pid, 0); await new Promise((x) => setTimeout(x, 50)); } catch (_) { vivo = false; }
-  }
-  assert.equal(vivo, false, 'il programma non continua in sottofondo');
-  assert.deepEqual(lavoriRimasti(), []);
+  await annullaMentreScarica('Lungo');
   assert.ok(!existsSync(join(scaricati, 'Lungo.mp4')));
 });
 
