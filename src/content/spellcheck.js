@@ -1265,6 +1265,12 @@
         }
       }
     }
+    for (const b of valori ? valori.querySelectorAll('.sn-spell-valore, .sn-spell-lampo') : []) {
+      const r = b.getBoundingClientRect();
+      if (!r.width || r.right <= v.l || r.left >= v.r || r.bottom <= v.t || r.top >= v.b) continue;
+      const passi = Math.min(4, Math.max(1, Math.ceil(r.width / 16)));
+      for (let i = 0; i <= passi; i++) prova(r.left + 1 + ((r.width - 2) * i) / passi, r.top + r.height / 2, true);
+    }
     if (dubbi.length) for (const w of veliSopraIlCampo(state, dubbi)) coperti.push(w);
     return coperti;
   }
