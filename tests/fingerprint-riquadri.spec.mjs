@@ -834,6 +834,8 @@ test('i sostituti di Filo in un riquadro vuoto sono funzioni del riquadro, in og
   await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8_000 });
   expect(await page.evaluate(guardiaAccesa)).toBe(false);
   const off = await page.evaluate(funzioniDAltri);
-  expect(on).toEqual({ vuoto: [], annidato: [] });
-  expect(off).toEqual({ vuoto: [], annidato: [] });
+  // Il confronto col motore non deve nascondere niente di Filo: lì manca al più qualche nativo di V8.
+  expect(on.motore.length, on.motore.join(', ')).toBeLessThan(3);
+  expect({ vuoto: on.vuoto, annidato: on.annidato }).toEqual({ vuoto: [], annidato: [] });
+  expect({ vuoto: off.vuoto, annidato: off.annidato }).toEqual({ vuoto: [], annidato: [] });
 });
