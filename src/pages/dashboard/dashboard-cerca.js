@@ -196,6 +196,7 @@
     if (r.k === 'significato') return significato(r);
     // La pausa o il passaggio che scadono dopo la scelta riportavano il centro altrove, e chiudevano i «risali» di fila (#2821).
     sceltoDopoLaBattuta = true;
+    fermoDopoLaScelta = puntatore ? { ...puntatore } : {};
     clearTimeout(seguiTimer);
     clearTimeout(passaggio);
     const i = voci.findIndex((v) => v._risultato === r);
