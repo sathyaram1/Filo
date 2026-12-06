@@ -211,54 +211,31 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
   expect((await salvate(app)).map((v) => v.nome)).toEqual(['wikipedia.org', '<b>Esempio</b>']);
 });
 
-test('#1662 la freccia ripiega la chat: resta il campo; resta al riavvio; scrivere la riapre', async ({ app }) => {
-  test.setTimeout(90_000);
-  let p = await conCollegamenti(app, [{ id: 'b', tipo: 'sito', url: 'https://www.youtube.com/', nome: 'YouTube', icona: '' }]);
-  const freccia = p.locator('#ripiegaChat');
-  await expect(freccia).toHaveAttribute('title', 'Ripiega la chat');
-  await expect(p.locator('#threadView')).toBeVisible();
-  const sopraIlCampo = async (q) => {
-    const f = await q.locator('#ripiegaChat').boundingBox();
-    const c = await q.locator('#input').boundingBox();
-    return f.y + f.height <= c.y + 1 && c.y - (f.y + f.height) < 60;
-  };
-  expect(await sopraIlCampo(p)).toBe(true);
-
-  // Clic: la conversazione non si vede, il campo sì, la freccia resta sopra il campo; le app restano nella griglia.
-  await freccia.click();
-  await expect(p.locator('#threadView')).toBeHidden();
-  await expect(p.locator('#input')).toBeVisible();
-  await expect(freccia).toHaveAttribute('title', 'Riapri la chat');
-  expect(await sopraIlCampo(p)).toBe(true);
-  await expect(collegamento(p, 'YouTube')).toBeVisible();
-  await scatta(p, 'ripiegata');
-
-  // Riavvio: resta ripiegata.
-  await p.reload();
-  p = await home(app);
-  await expect(p.locator('#threadView')).toBeHidden();
-
-  // Tema scuro, ripiegata.
-  await imposta(p, { theme: 'dark' });
-  await expect(p.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
-  await scatta(p, 'ripiegata-scura');
-  await imposta(p, { theme: 'light' });
-
-  // Clic di nuovo: la conversazione torna.
-  await p.locator('#ripiegaChat').click();
-  await expect(p.locator('#threadView')).toBeVisible();
-  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).chatRipiegata)).toBe(false);
-
-  // Ripiegata e scrivo: la chat si riapre e la risposta si vede.
-  await p.locator('#ripiegaChat').click();
-  await expect(p.locator('#threadView')).toBeHidden();
+test('#2872 sopra il campo non c\'è più la freccia: la chat si vede sempre, anche a chi l\'aveva ripiegata', async ({ app }) => {
+  test.setTimeout(60_000);
+  // Chi aveva ripiegato la chat con la versione di prima ha l'impostazione salvata: la conversazione si vede lo stesso.
+  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ chatRipiegata: true }); });
+  const p = await conCollegamenti(app, [{ id: 'b', tipo: 'sito', url: 'https://www.youtube.com/', nome: 'YouTube', icona: '' }]);
   await modelloFinto(app, [{ text: 'Eccomi, ti sento.' }]);
   try {
     await p.locator('#input').fill('ci sei?');
     await p.locator('#sendBtn').click();
-    await expect(p.locator('#threadView')).toBeVisible();
     await expect(p.locator('.dash-bubble-filo', { hasText: 'Eccomi, ti sento.' })).toBeVisible({ timeout: 10_000 });
   } finally { await ripristina(app); }
+  await expect(p.locator('#threadView')).toBeVisible();
+  // Fra la conversazione e il campo nessun tasto: la freccia è sparita, le app restano nella griglia.
+  await expect(p.locator('#ripiegaChat, .dash-ripiega')).toHaveCount(0);
+  await expect(p.locator('#center button:visible')).toHaveCount(await p.locator('#bubbles button:visible').count());
+  await expect(collegamento(p, 'YouTube')).toBeVisible();
+  // La conversazione scende fino al campo: lo spazio della fila della freccia è tornato alla chat.
+  const chat = await p.locator('#threadView').boundingBox();
+  const campo = await p.locator('#inputForm').boundingBox();
+  expect(campo.y - (chat.y + chat.height)).toBeLessThan(24);
+  await scatta(p, 'senza-freccia');
+  await imposta(p, { theme: 'dark' });
+  await expect(p.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
+  await scatta(p, 'senza-freccia-scura');
+  await imposta(p, { theme: 'light' });
 });
 
 test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in un posto, e ripiega la chat', async ({ app }) => {
