@@ -200,6 +200,15 @@ test('la scheda in primo piano vale da ogni suo riquadro; il frame principale so
   assert.equal(O.inPrimoPiano(undefined), false);
 });
 
+test('la finestrella di accesso è in primo piano finché si vede: le sue domande parlano per la finestra da cui è nata (#2934)', () => {
+  const finestrella = (visibile, ridotta = false) => ({ isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotta });
+  const win = { _filoTabs: { activeId: 7 } };
+  assert.equal(O.schedaInPrimoPiano({ win, tab: null, finestrella: finestrella(true) }), true);
+  assert.equal(O.schedaInPrimoPiano({ win, tab: null, finestrella: finestrella(false) }), false, 'nascosta');
+  assert.equal(O.schedaInPrimoPiano({ win, tab: null, finestrella: finestrella(true, true) }), false, 'ridotta a icona');
+  assert.equal(I.domandaAmmessaDaUnSito('open_url', { schedaInVista: O.schedaInPrimoPiano({ win, tab: null, finestrella: finestrella(true) }) }), true);
+});
+
 test('a un sito le risposte con l\'elenco dei siti tornano ritagliate sulla sua voce', () => {
   const indirizzi = ['https://www.sito.example/pagina', 'https://sito.example/'];
   for (const t of [MSG.FILO_SPENTO_IMPOSTA, MSG.MENU_DEL_SITO_IMPOSTA]) {
