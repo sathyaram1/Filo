@@ -478,7 +478,7 @@ export const ATTESA_BLOCCANTE_MAX_S = 270;
 // Al suo timeout Claude Code sposta in sottofondo un comando in primo piano e risponde con questa frase: il comando
 // continua, ma l'attesa fino al timeout c'è stata (#2793). Il segno resta nella riga, perché il server tiene la forma.
 export const RISULTATO_SPOSTATO = /moved to the background/i;
-export const SEGNO_SPOSTATA = ' (spostata in sottofondo)';
+export const SEGNO_SPOSTATA = ' (spostata)';
 /** La riga di una chiamata, col segno se Claude Code l'ha spostata in sottofondo, dentro `max` caratteri. PURA. */
 export function rigaConSegno(cosa, max, spostata) {
   return spostata ? `${rigaPulita(cosa, max - SEGNO_SPOSTATA.length)}${SEGNO_SPOSTATA}` : rigaPulita(cosa, max);
