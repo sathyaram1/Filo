@@ -215,6 +215,20 @@ for (const taskkill of ['manca', 'fallisce']) {
     }), { taskkill });
     assert.equal(uscita, 0);
   });
+
+  test(`un comando dell'assistente scaduto si ferma anche se taskkill ${taskkill === 'manca' ? 'non c\'è' : 'fallisce'}`, SOLO_FUORI, async () => {
+    // Una PowerShell finta che non finisce: da sola uscirebbe dopo 30 secondi, oltre il tetto della prova.
+    const ps = join(TMP, 'cmd-finto', 'powershell.exe');
+    const inizio = Date.now();
+    const out = await conCmdFinto(() => {
+      writeFileSync(ps, '#!/usr/bin/env node\nprocess.stdin.resume();\nsetTimeout(() => process.exit(0), 30000);\n');
+      chmodSync(ps, 0o755);
+      return T.runCommand('Start-Sleep 600', { shell: 'powershell', cwd: TMP, trackCwd: true, timeoutMs: 1000 });
+    }, { taskkill });
+    rmSync(ps, { force: true });
+    assert.equal(out.timedOut, true);
+    assert.ok(Date.now() - inizio < 15_000, `il comando scaduto ha tenuto ferma la risposta per ${Date.now() - inizio} ms`);
+  });
 }
 
 // ─────────── la cartella di lavoro non entra nella ricerca dei programmi (#2312) ───────────
