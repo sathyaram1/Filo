@@ -377,8 +377,8 @@ function prendiImpronte(voci) {
   let giaLetti = null;
   const ora = Date.now();
   let cambiato = false;
-  voci.forEach((voce, n) => {
-    const lotto = `${ora}.${n}`;
+  voci.forEach((voce) => {
+    const lotto = `${ora}.${++ultimoLottoSuo}`;
     for (const v of pezziDi(voce)) {
       // Un codice letto prima che l'utente lo scrivesse resta letto, anche dopo un riavvio.
       if (!giaLetti) giaLetti = new Set(letti.tutti().map((y) => compatto(y.valore)));
