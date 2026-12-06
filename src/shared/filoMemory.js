@@ -150,16 +150,7 @@
     if (via && via.lezione && typeof via.lezione === 'object') {
       const buf = await getLessonsBuffer();
       const i = buf.findIndex((l) => l && l.ts === via.lezione.ts && l.text === via.lezione.text);
-      if (i < 0) {
-        const sue = await righeDellaLezione(via.lezione);
-        if (sue.length) {
-          const ids = [];
-          for (const r of sue) ids.push(await hideLine(r));
-          return ids.find(Boolean) || null;
-        }
-        const e = await erede(via.lezione.text, fonti);
-        return e ? hideLine(e) : null;
-      }
+      if (i < 0) return (await hideLesson(via.lezione, { fonti }))[0] || null;
       const [l] = buf.splice(i, 1);
       await setRaw(KEYS.FILO_LESSONS_BUFFER, buf);
       const meta = await getFonti();
