@@ -66,7 +66,7 @@ function titoloDelFile(titolo, url) {
   let decodificato = String(url || '');
   try { decodificato = decodeURI(decodificato); } catch (_) {}
   // L'ultimo pezzo dell'indirizzo a ogni grado di decodifica: Chromium ne mostra uno qualunque.
-  const coda = decodificato === String(url || '') ? '' : String(url || '').split('/').pop();
+  const coda = String(url || '').split('/').pop();
   const forme = [...new Set([nome, coda, pieno(coda), (() => { try { return decodeURI(coda); } catch (_) { return coda; } })()])].filter(Boolean);
   const indirizzo = !t || /^file:/i.test(t) || t === decodificato
     || [t, pieno(t)].some((x) => forme.includes(x) || (/[\\/]/.test(x) && forme.some((f) => barre(x).endsWith(`/${barre(f)}`))));
