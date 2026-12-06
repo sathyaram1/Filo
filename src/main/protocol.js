@@ -65,7 +65,7 @@ const CARTELLE_IN_PAUSA = [
 async function paginaInPausa(resolved) {
   const p = resolved.toLowerCase();
   for (const c of CARTELLE_IN_PAUSA) {
-    if (!(p + path.sep).startsWith(c.dir.toLowerCase()) || p === c.pausa.toLowerCase()) continue;
+    if (!dentro(c.dir.toLowerCase(), p) || p === c.pausa.toLowerCase()) continue;
     return (await c.cancello().assicura()).visible ? null : c.pausa;
   }
   return null;
