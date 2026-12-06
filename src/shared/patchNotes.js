@@ -29,6 +29,7 @@
         { testo: 'Chiedendo a Filo di mettere una carta o un\'app «per prima», «per ultima» o «al primo posto», la sposta davvero.', segnalazione: 2914 },
         { testo: 'Se all\'apertura Filo scopre che hai raggiunto il limite di spesa del mese, l\'avviso che il controllo AI dei siti è fermo compare appena apri una scheda. Se poi togli la tua chiave per usare i crediti di Filo, il controllo riparte subito.', segnalazione: 1821 },
         { testo: 'Se togli una cosa da «Ho imparato», la rimetti e poi ci ripensi, la seconda × la toglie davvero: Filo smette di tenerne conto dal messaggio dopo.', segnalazione: 1835 },
+        { testo: 'Una scheda chiusa riaperta dalla chat, dal filo della home o dopo aver riavviato Filo torna con Indietro e Avanti, come con Ctrl+Shift+T. I file del computer col cancelletto o la percentuale nel nome hanno il nome giusto sulla linguetta, anche prima di caricarsi, e un collegamento a un sito dentro una cornice di una pagina del computer apre il sito.', segnalazione: 2886 },
       ],
     },
     {
