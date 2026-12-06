@@ -1112,6 +1112,25 @@ test('#1069.2 due scritture chieste insieme dalla pagina sono due domande col no
   assert.deepEqual(Permessi.scelteDi(wc).scelte.map((s) => s.si), [false], 'si ricorda solo il no');
 });
 
+test('#1824 il controllo di Chromium su file e cartelle arriva senza la scheda: vale il sì di una volta della pagina ancora aperta', async () => {
+  const ses = sessioneFinta();
+  const wc = wcFinto('https://editor.example/');
+  wc.session = ses;
+  Permessi.seguiGesti(wc);
+  wc.emetti('input-event', {}, { type: 'mouseDown' });
+  const O = 'https://editor.example';
+  assert.equal(ses.controllo(null, 'fileSystem', O, cartella('writable', '/home/anna/esportazioni')), false);
+  const si = Permessi.chiediScrittura(wc, { nome: 'esportazioni', cartella: true });
+  Permessi.rispondi(ses.avvisi.filter((x) => x.evento === 'chiedi').at(-1).dati.id, true, undefined, { unaVolta: true });
+  assert.equal(await si, true);
+  assert.equal(ses.controllo(null, 'fileSystem', O, cartella('writable', '/home/anna/esportazioni')), true, 'senza scheda, la pagina aperta ha il sì');
+  assert.equal(ses.controllo(null, 'fileSystem', O, cartella('writable', '/home/anna/esportazioni/a.txt', false)), true, 'anche dentro');
+  assert.equal(ses.controllo(null, 'fileSystem', O, cartella('writable', '/home/anna/Documenti')), false, 'un\'altra cartella no');
+  assert.equal(ses.controllo(null, 'fileSystem', 'https://altro.example', cartella('writable', '/home/anna/esportazioni')), false, 'un altro sito no');
+  wc.emetti('did-navigate');
+  assert.equal(ses.controllo(null, 'fileSystem', O, cartella('writable', '/home/anna/esportazioni')), false, 'cambiata pagina, il sì se ne va');
+});
+
 test('#482.1 un collegamento a Zoom dopo un clic chiede «vuole aprire Zoom»; al sì si apre, al no no; senza clic niente; gli schemi di sistema mai', () => {
   const ses = sessioneFinta();
   const wc = wcFinto('https://riunioni.example/invito');
