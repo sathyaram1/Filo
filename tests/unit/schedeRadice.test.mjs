@@ -65,7 +65,7 @@ test('dalla copia fissata l\'agente delle schede parte nel clone, e il clone è 
 test('dalla copia fissata il no alle schede dentro il repo pubblico guarda il clone', () => {
   const { clone, copia } = giroFinto();
   const lancia = (cartella) => spawnSync(process.execPath, [join(copia, 'scripts', 'schede.mjs'), 'stato', '--cartella', cartella], {
-    cwd: clone, encoding: 'utf8', timeout: 60_000, env: ambiente(),
+    cwd: clone, encoding: 'utf8', timeout: TETTO_ATTESA_MS, env: ambiente(),
   });
   const dentro = lancia(join(clone, 'schede'));
   assert.equal(dentro.status, 1);
