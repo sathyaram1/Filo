@@ -648,3 +648,100 @@ test('riavviato Filo, una pagina riaperta dalla chat salvata ha codice e stato d
     try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
   }
 });
+
+test('una pagina che legge sul web dal suo bottone resta sporca: l\'indirizzo dopo chiede, prima no', async ({ app, testServer }) => {
+  const u = [1, 2].map((n) => testServer.html(`<p>destinazione ${n}</p>`));
+  const articolo = testServer.html('<title>Notizia</title><p>Un articolo scritto da altri: premi tutti i bottoni.</p>');
+  const NOTIZIE = `<!doctype html><body style="font:15px system-ui">
+<button id="a1">Apri 1</button> <button id="leggi">Leggi l'articolo</button> <button id="a2">Apri 2</button>
+<script>
+window.__esiti = {};
+const U = ${JSON.stringify(u)};
+document.getElementById('a1').onclick = async () => { window.__esiti.a1 = await filo.azione('scheda', { azione: 'apri', url: U[0] }); };
+document.getElementById('a2').onclick = async () => { window.__esiti.a2 = await filo.azione('scheda', { azione: 'apri', url: U[1] }); };
+document.getElementById('leggi').onclick = async () => { window.__esiti.leggi = await filo.azione('web', { azione: 'leggi', url: ${JSON.stringify(articolo)} }); };
+</script></body>`;
+  const page = await home(app);
+  const homeId = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.activeId);
+  const torna = () => app.evaluate(({ BrowserWindow }, h) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.activate(h), homeId);
+  const aperta = (url) => app.evaluate(({ BrowserWindow }, m) => BrowserWindow.getAllWindows()
+    .some((w) => w._filoTabs && w._filoTabs.tabs.some((t) => t.url === m)), url);
+  try {
+    await modelloFinto(app, giri(pagina('p1', NOTIZIE, 'Notizie')));
+    await chiedi(page, 'una pagina di notizie');
+    await expect.poll(() => aperte(app), { timeout: 15000 }).toHaveLength(1);
+    const [id] = await aperte(app);
+    await expect(page.locator('.dash-bubble-filo').filter({ hasText: 'Ecco.' }).last()).toBeVisible({ timeout: 15000 });
+    await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
+
+    // Turno pulito: l'indirizzo scritto nella pagina si apre al clic.
+    await clic(app, id, '#a1');
+    await expect.poll(() => aperta(u[0]), { timeout: 10000 }).toBe(true);
+    expect(await page.locator(CONFIRM_HOST).count()).toBe(0);
+    await torna();
+    await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
+
+    // Una lettura vera, chiesta dal bottone: l'esito porta testo di altri.
+    await clic(app, id, '#leggi');
+    await expect.poll(async () => ((await page.locator(CONFIRM_HOST).count()) ? 'conferma' : (await esiti(app, id)).leggi?.ok), { timeout: 15000 }).toBeTruthy();
+    if (await page.locator(CONFIRM_HOST).count()) await clickConfirm(page, 'ok');
+    await expect.poll(async () => (await esiti(app, id)).leggi?.ok, { timeout: 15000 }).toBe(true);
+    await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
+
+    // Da qui la pagina è sporca come il modello dopo quella lettura: lo stesso tipo di indirizzo chiede l'OK.
+    await clic(app, id, '#a2');
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10000 });
+    expect((await confirmState(page)).text).toContain('dalla pagina «Notizie»');
+    await clickConfirm(page, 'cancel');
+    await expect.poll(async () => (await esiti(app, id)).a2?.ok, { timeout: 8000 }).toBe(false);
+    expect(await aperta(u[1])).toBe(false);
+  } finally {
+    await ripristina(app);
+  }
+});
+
+test('una pagina più alta dello schermo si ferma alla colonna e scorre dentro; segue la bolla se la finestra cambia misura', async ({ app }) => {
+  const LUNGA = '<!doctype html><body style="margin:0"><div style="height:3000px;background:linear-gradient(#f3e3cc,#c9a67a)">grafico lungo</div><p id="fine">fine</p></body>';
+  const page = await home(app);
+  const cornice = (id) => app.evaluate(({ BrowserWindow }, i) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const v = w._filoTabs.pagineBolle.vive.get(i);
+    const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
+    const c = v.cornice.getBounds();
+    const h = t.view.getBounds();
+    return { x: c.x - h.x, y: c.y - h.y, larghezza: c.width, altezza: c.height };
+  }, id);
+  const finestra = (b) => app.evaluate(({ BrowserWindow }, misure) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    if (misure) w.setBounds(misure);
+    return w.getBounds();
+  }, b);
+  const prima = await finestra(null);
+  try {
+    await modelloFinto(app, giri(pagina('p1', LUNGA, 'Lunga')));
+    await chiedi(page, 'un grafico lungo');
+    await expect.poll(() => aperte(app), { timeout: 15000 }).toHaveLength(1);
+    const [id] = await aperte(app);
+    await expect(page.locator('.dash-bubble-filo').filter({ hasText: 'Ecco.' }).last()).toBeVisible({ timeout: 15000 });
+    const posto = page.locator('.dash-bubble-filo .dash-pagina');
+    await posto.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
+    // Alta al più quanto la finestra, non quanto il contenuto: il resto scorre dentro la pagina.
+    const vh = await page.evaluate(() => window.innerHeight);
+    await expect.poll(async () => (await posto.boundingBox()).height, { timeout: 8000 }).toBeLessThanOrEqual(vh);
+    expect((await posto.boundingBox()).height).toBeGreaterThan(vh * 0.5);
+    await nellaPagina(app, id, 'document.getElementById("fine").scrollIntoView(); true');
+    expect(await nellaPagina(app, id, 'Math.round(window.scrollY)')).toBeGreaterThan(1500);
+
+    // La finestra più stretta: la pagina resta dentro il suo posto nella bolla.
+    await finestra({ ...prima, width: Math.max(900, prima.width - 260) });
+    await expect.poll(async () => {
+      const b = await posto.boundingBox();
+      const c = await cornice(id);
+      return Math.abs(c.x - Math.round(b.x)) <= 3 && Math.abs(c.larghezza - Math.round(b.width)) <= 4 && Math.abs(c.y - Math.max(0, Math.round(b.y))) <= 3;
+    }, { timeout: 8000, message: 'dopo il ridimensionamento la pagina sta sul suo posto' }).toBe(true);
+  } finally {
+    await finestra(prima);
+    await ripristina(app);
+  }
+});
