@@ -1047,6 +1047,7 @@ function injectStyles() {
 // La testa del documento riscritto è nuova: i fogli di Filo vanno rimessi.
 if (riscrittura) {
   riscrittura.allaRiscrittura(() => {
+    escDalMain.accendi();
     if (!stiliMessi) return;
     if (document.head) injectStyles();
     else document.addEventListener('DOMContentLoaded', injectStyles, { once: true });
