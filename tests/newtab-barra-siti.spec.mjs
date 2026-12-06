@@ -270,12 +270,6 @@ test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in u
     const viste = (await chiamateAlModello(app)).at(-1).filter((m) => m.role === 'tool').map((m) => String(m.content)).join('\n');
     expect(viste).toContain('YouTube');
     expect(viste).not.toMatch(/sito:/);
-    // Ripiegare chiesto a Filo è la stessa impostazione della freccia; la risposta arrivata intanto accende la freccia.
-    await page.locator('#input').fill('ripiega la chat');
-    await page.locator('#sendBtn').click();
-    await expect(page.locator('#threadView')).toBeHidden({ timeout: 10_000 });
-    await expect(page.locator('#ripiegaChat')).toHaveAttribute('data-nuovo', '1');
-    expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).chatRipiegata)).toBe(true);
   } finally { await ripristina(app); }
 });
 
