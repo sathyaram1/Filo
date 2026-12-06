@@ -870,6 +870,7 @@
     for (const classe of CN.CLASSI) {
       mgClassi.append(cella('mg-role-name', NOMI_CLASSE[classe] || classe));
       const sel = document.createElement('select');
+      Object.assign(sel.dataset, { classe, campo: 'parte' });
       sel.setAttribute('aria-label', `Cosa parte: classe ${NOMI_CLASSE[classe]}`);
       for (const p of CN.PARTI) sel.append(new Option(RM.NOMI_PARTI[p], p));
       sel.selectedIndex = -1;
