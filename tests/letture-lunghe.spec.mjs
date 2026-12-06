@@ -166,3 +166,56 @@ test('un file dell\'Editor oltre il tetto: lo dice Filo sotto la risposta, e chi
   expect(dopo).toMatch(/Esito lungo circa [\d.]+ token: pagina 1 di \d+/);
   expect(dopo.length).toBeLessThan(200000);
 });
+
+// #2885 — un documento dal disco si fermava ai primi 16.000 caratteri, senza dirlo all'utente e senza seguito.
+test('un documento dal disco di 60.000 caratteri arriva intero al modello, col dato in fondo', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const page = await openTab(NEWTAB);
+  const percorso = join(CASA, 'estratto-conto.txt');
+  writeFileSync(percorso, `MARCHIO_INIZIO ${'Movimento del conto con data, importo e causale. '.repeat(1300)} MARCHIO_FINE`);
+  await modello(app, { posto: 200000, piani: [{ strumenti: [{ nome: 'LEGGI_DOCUMENTO', args: { percorso } }] }, { finale: 'LETTO' }] });
+  await chiedi(page, 'qual è il saldo finale del mio estratto conto?');
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'LETTO' });
+  await expect(bolla).toBeVisible({ timeout: 40_000 });
+  await expect(bolla).toContainText('visti: INIZIO, FINE');
+  await expect(bolla).not.toContainText('Il documento è lungo');
+  const ultima = await ultimaRichiesta(app);
+  expect(ultima).not.toContain('documento troncato');
+  expect(ultima).not.toMatch(/Esito lungo circa [\d.]+ token: pagina 1/);
+});
+
+test('un documento dal disco oltre il tetto: lo dice Filo sotto la risposta, e chiesto il seguito lo legge da lì', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const page = await openTab(NEWTAB);
+  const percorso = join(CASA, 'libro.txt');
+  const testo = `MARCHIO_INIZIO ${'x'.repeat(360000)} MARCHIO_FINE`;
+  writeFileSync(percorso, testo);
+  await modello(app, {
+    posto: 900000,
+    piani: [
+      { strumenti: [{ nome: 'LEGGI_DOCUMENTO', args: { percorso } }] }, { finale: 'PRIMA PARTE' },
+      { strumenti: [{ nome: 'LEGGI_DOCUMENTO', args: { percorso, da: 350000 } }] }, { finale: 'RISPOSTA_SUL_SEGUITO' },
+    ],
+  });
+  await chiedi(page, 'come finisce il libro?');
+  const prima = page.locator('.dash-bubble-filo', { hasText: 'PRIMA PARTE' });
+  await expect(prima).toBeVisible({ timeout: 40_000 });
+  await expect(prima).toContainText('visti: INIZIO)');
+  // L'avviso è di Filo, nella bolla: non dipende dal modello.
+  await expect(prima).toContainText(`Il documento è lungo: ho letto i primi 350.000 caratteri su ${testo.length.toLocaleString('it-IT')}.`);
+  await expect(prima).toContainText('Se ti serve il resto, chiedimi di leggere il seguito.');
+  const richiesta = await ultimaRichiesta(app);
+  expect(richiesta).toContain(`caratteri da 0 a 350000 su ${testo.length}`);
+  expect(richiesta).toContain(`il seguito con file(leggi) e il percorso "${percorso}" e da: 350000`);
+
+  await chiedi(page, 'leggimi il seguito');
+  const seguito = page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA_SUL_SEGUITO' });
+  await expect(seguito).toBeVisible({ timeout: 40_000 });
+  await expect(seguito).toContainText(/visti: [^)]*FINE/);
+  await expect(seguito).not.toContainText('Il documento è lungo');
+  const dopo = await ultimaRichiesta(app);
+  expect(dopo).toContain(`caratteri da 350000 a ${testo.length} su ${testo.length}`);
+  // Nei turni dopo la prima lettura torna col tetto di un esito, a pagine: i 350.000 caratteri non si ripagano a ogni turno.
+  expect(dopo).toMatch(/Esito lungo circa [\d.]+ token: pagina 1 di \d+/);
+  expect(dopo.length).toBeLessThan(200000);
+});
