@@ -297,6 +297,8 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
   };
 
   const META_PREFIX = `FILO_META_${sid}:`;
+  const DRENA_PREFIX = `FILO_DRENA_${sid}:`;
+  const AVANZI_PREFIX = `FILO_AVANZI_${sid}:`;
   const RDY_LINE = `FILO_RDY_${sid}`;
   const ERR_PREFIX = `FILO_EFINE_${sid}:`;
   const ERR_RE = new RegExp(`${ERR_PREFIX}(\\d+)\\n`);
