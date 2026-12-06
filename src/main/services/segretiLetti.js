@@ -489,9 +489,7 @@ function aggiungiTutti(lista, fonte) {
     if (dellUtente(x, fonte)) interi.push(compatto(x && x.valore));
     else altri.push(x);
   }
-  // Un pezzo di un valore suo letto insieme a lui è suo: la carta scritta in quattro caselle che il sito mostra a gruppi
-  // si legge anche a coppie di gruppi, che non cominciano dove l'utente ha messo un segno.
-  const resto = altri.filter((x) => { const v = compatto(x && x.valore); return !v || !interi.some((u) => u.includes(v)); });
+  const resto = altri.filter((x) => !pezzoDiUnSuo(x, interi));
   if (lista.saturo) Object.defineProperty(resto, 'saturo', { value: true });
   letti.aggiungiTutti(resto, fonte);
 }
