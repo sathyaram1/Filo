@@ -188,7 +188,11 @@
     remove_archived_tab: { azione: () => ({ type: 'CANCELLA_ARCHIVIO', quante: 1 }), riuscita: riuscito },
     clear_archived_tabs: { azione: () => ({ type: 'CANCELLA_ARCHIVIO', tutte: true }), riuscita: riuscito },
     cache_svuota: { azione: () => ({ type: 'SVUOTA_CACHE' }), riuscita: riuscito },
-    carte_home_modifica: { azione: (m) => (oggetto(m.mossa) ? { ...m.mossa, type: 'CARTA_HOME' } : null), riuscita: riuscito },
+    // Le voci del computer che la home mette o toglie da sé (`colloca`, #2781.1) non sono un gesto: l'utente non ha mosso niente.
+    carte_home_modifica: {
+      azione: (m) => (oggetto(m.mossa) && m.mossa.tipo !== 'colloca' ? { ...m.mossa, type: 'CARTA_HOME' } : null),
+      riuscita: riuscito,
+    },
     // La barra dei siti (#1803): l'icona trovata e salvata da sé non è un gesto. `cosa`: il nome della voce toccata.
     barra_siti_modifica: {
       azione: (m) => {
