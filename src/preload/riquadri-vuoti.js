@@ -5,7 +5,7 @@
 // `corpi`: espressioni che valgono ciascuna una funzione (finestra). Per indice (window[i]) un riquadro si prende senza
 // passare da niente di intercettabile: va sistemato appena nasce, dopo ogni via che lo crea e al suo load.
 const V = require('./vie-dei-riquadri.js');
-const { PULISCI } = require('./sembraNativa.js');
+const { PULISCI, TRAVESTI } = require('./sembraNativa.js');
 
 function buildRiquadriVuotiSource(corpi) {
   return `(function(){
