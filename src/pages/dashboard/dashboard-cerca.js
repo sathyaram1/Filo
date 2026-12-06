@@ -463,7 +463,11 @@
     document.addEventListener('mousemove', (e) => {
       puntatore = { x: e.clientX, y: e.clientY };
       const f = fermoDopoLaScelta;
-      if (f && (f.x !== e.clientX || f.y !== e.clientY)) fermoDopoLaScelta = null;
+      if (!f || (f.x === e.clientX && f.y === e.clientY)) return;
+      fermoDopoLaScelta = null;
+      // Il mouseenter del risultato sotto il puntatore è già passato mentre era fermo: lo si mostra adesso.
+      const b = e.target && e.target.closest ? e.target.closest('.dash-cerca-voce') : null;
+      if (b && pannello.contains(b)) passaSopra(b);
     }, { passive: true });
     // Lo scorrimento a mano del centro ferma il centro che segue la battitura.
     for (const n of [d.bubblesEl].filter(Boolean)) {
