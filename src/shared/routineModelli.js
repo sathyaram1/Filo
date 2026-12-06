@@ -85,10 +85,12 @@
     if (!s || !s.sforzi[sforzo]) return null;
     // La fase di una classe costa quello che parte per lei (#2506): niente con lo sguardo, la sola prima verifica col
     // mandato corto, la catena misurata altrimenti. La stessa base del riquadro delle classi (stimaParte).
-    if (r.classe && parte === 'sguardo') {
+    // La classe di ripiego dopo due «no» resta sé stessa, e una sua verifica parte col mandato corto.
+    const ripiego = r.classe === 'nascosto';
+    if (r.classe && parte === 'sguardo' && !ripiego) {
       return { testo: `Con lo sguardo questa fase non parte: dopo due «no» vale la ${nomeRuolo('verifier-nascosto')}.`, perche: stimaParte(r.classe, 'sguardo').perche };
     }
-    const corto = r.classe && parte === 'verifica';
+    const corto = !!r.classe && (parte === 'verifica' || (parte === 'sguardo' && ripiego));
     const aVerifica = corto ? PRIMA_VERIFICA.dollari / PRIMA_VERIFICA.lavori : s.dollariAVerifica;
     const mese = (k) => Math.round((aVerifica * s.sforzi[k][0] * s.aSettimana * SETTIMANE_AL_MESE) / 10) * 10;
     return {
