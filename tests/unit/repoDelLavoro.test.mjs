@@ -39,7 +39,7 @@ test('senza variabile né copia fissata il repo è la cartella degli strumenti c
 // la chiave dell'owner non devono seguire un repo finto dei test.
 const ECCEZIONI = new Set(['scripts/lib/tools-pin.mjs', 'scripts/lib/firestore-auth.mjs', 'scripts/lib/decrypt-feedback-fields.mjs']);
 const COPIE = [
-  /process\.env\.FILO_REPO_ROOT\s*\?\s*resolve\(\s*process\.env\.FILO_REPO_ROOT\s*\)\s*:\s*(?!'')/,
+  /process\.env\.FILO_REPO_ROOT\s*\?\s*resolve\(\s*process\.env\.FILO_REPO_ROOT\s*\)\s*:\s*[^\s']/,
   /pinnedRepoRoot\([^)]*\)\s*\|\|/,
 ];
 
