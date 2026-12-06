@@ -194,6 +194,11 @@ function segnaUnaVolta(wc, origine, parti) {
   if (!wc._filoUnaVoltaSeguita) {
     wc._filoUnaVoltaSeguita = true;
     try { wc.on('did-navigate', () => { wc._filoUnaVolta = null; }); } catch (_) {}
+    try {
+      const ses = wc.session;
+      (ses._filoUnaVoltaSchede ||= new Set()).add(wc);
+      wc.once('destroyed', () => ses._filoUnaVoltaSchede.delete(wc));
+    } catch (_) {}
   }
   if (!wc._filoUnaVolta) wc._filoUnaVolta = new Map();
   const s = wc._filoUnaVolta.get(origine) || new Set();
