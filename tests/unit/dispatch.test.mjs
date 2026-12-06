@@ -1230,10 +1230,10 @@ test('usageText: elenca tutti i comandi, compresa la scorta --ticket', () => {
 // da lì basta aprirlo e leggere la prima riga. Le formule stanno in
 // `tests/helpers/formule-vietate.mjs`, che questa camminata non legge — se
 // stessero qui, l'elenco sarebbe la frase che vieta (feedback #565).
-test('nei file di prova non si anticipa il seguito del giro', async () => {
+test('ogni riga dei file di prova passa le formule vietate, e ogni titolo anche quelle dei titoli', async () => {
   const { readdirSync, readFileSync: read } = await import('node:fs');
   const { join } = await import('node:path');
-  const { TITOLI, OVUNQUE } = await import('../helpers/formule-vietate.mjs');
+  const { TITOLI, svela } = await import('../helpers/formule-vietate.mjs');
   const TESTS = fileURLToPath(new URL('..', import.meta.url));
   const colpevoli = [];
   const cammina = (dir) => {
