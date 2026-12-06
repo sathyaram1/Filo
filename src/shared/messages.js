@@ -385,6 +385,8 @@
     DOWNLOAD_RESUME: 'download_resume',
     // #1287 — rifà uno scaricamento fallito nella stessa voce. { id } → { ok, items } | { ok:false, error, items }
     DOWNLOAD_RIPROVA: 'download_riprova',
+    // «Ri-scarica»: una copia nuova dallo stesso indirizzo, nella sessione del file. { id } → { ok, items } | { ok:false, error, items }
+    DOWNLOAD_RISCARICA: 'download_riscarica',
     // #588.8 — fa partire il trascinamento di sistema del file scaricato dalla superficie che lo chiede. { id } → { ok }
     DOWNLOAD_TRASCINA: 'download_trascina',
     // #1287 — la risposta della finestra in incognito che si chiude con scaricamenti in corso: solo dalla sua barra.
