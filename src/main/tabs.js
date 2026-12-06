@@ -3877,6 +3877,10 @@ class TabManager {
         event.preventDefault();
         return;
       }
+      if (EscAiPezziDiFilo.tasto(wc, input)) {
+        event.preventDefault();
+        return;
+      }
       if (input.type === 'keyDown' && input.key === 'Escape') {
         if (this.handleFullscreenEscape(tab.id)) {
           event.preventDefault();
