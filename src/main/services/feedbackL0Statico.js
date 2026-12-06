@@ -96,21 +96,21 @@ function programmaRiposo() {
   if (riposo.unref) riposo.unref();
 }
 
+// Anche un testo di due righe resta fuori dal processo principale: la prima lettura compila le espressioni delle regole,
+// mezzo secondo (#2844). Un lettore nuovo le compila con questa prova, prima della domanda vera (id 0: nessuno la aspetta).
+const PROVA = 'Il codice del mio telefono è 4829 e la password = hunter22; quello del pc è 5512, l’altra “Mela77”.';
 function prepara() {
-  if (!senzaFiglio && !figlio) figlio = avvia();
+  if (!senzaFiglio && !figlio) {
+    figlio = avvia();
+    try { if (figlio) figlio.postMessage({ id: 0, dati: { testo: PROVA, allegati: [`data:text/plain;base64,${Buffer.from(PROVA).toString('base64')}`] } }); } catch (_) {}
+  }
   if (figlio) programmaRiposo();
 }
 
-// Fin qui si legge nel processo principale: qualche decina di millisecondi, meno di quanto costa avviare l'altro.
-const SOGLIA_QUI = 256 * 1024;
-function dimensione({ testo = '', allegati = [] } = {}) {
-  return String(testo || '').length + (Array.isArray(allegati) ? allegati : []).reduce((n, u) => n + (typeof u === 'string' ? u.length : 0), 0);
-}
-
 // Come leggiQui, o null se il lettore non ha risposto entro TEMPO_MAX_MS. Non rifiuta mai.
-async function leggi(dati, { tempoMaxMs = TEMPO_MAX_MS, sogliaQui = SOGLIA_QUI } = {}) {
-  if (dimensione(dati) > sogliaQui) prepara();
-  if (!figlio || dimensione(dati) <= sogliaQui) {
+async function leggi(dati, { tempoMaxMs = TEMPO_MAX_MS } = {}) {
+  prepara();
+  if (!figlio) {
     try { return leggiQui(dati); } catch (_) { return null; }
   }
   const f = figlio;
