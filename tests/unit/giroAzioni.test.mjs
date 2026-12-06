@@ -145,7 +145,7 @@ test('la stessa modifica scritta in un\'altra forma è la stessa proposta', asyn
     assert.equal(esiti[0].ritirata, true, `«${forma}» è la stessa modifica di false`);
     assert.equal(senzaNovita(esiti), true);
   }
-  const altroNome = await giro([{ id: 'f', type: 'IMPOSTA_PREFERENZA', key: 'aggiornamenti_automatici', value: 'no', _callId: 'f' }]);
+  const altroNome = await giro([{ type: 'IMPOSTA_PREFERENZA', key: 'aggiornamenti_automatici', value: 'no', _callId: 'f' }]);
   assert.equal(altroNome[0].ritirata, true, 'anche coi nomi dei campi in inglese');
   assert.deepEqual(partite, ['a']);
   assert.notEqual(L.firmaModifica(spegni('x', false)), L.firmaModifica(spegni('y', true)), 'acceso e spento sono due modifiche');
