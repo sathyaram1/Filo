@@ -98,7 +98,7 @@ import {
   leggiBigliettoAMano, leggiMarcatoreBiglietto, bigliettoFinito, annotaTetto,
 } from './lib/routine-ticket.mjs';
 import { startBeat, stopBeat } from './lib/routine-beat.mjs';
-import { TOOLS_ROOT, pinTools, pinnedRepoRoot, pinnedOrigin, absolutizeRecipe, absolutizeOutput } from './lib/tools-pin.mjs';
+import { TOOLS_ROOT, pinTools, repoDelLavoro, pinnedOrigin, absolutizeRecipe, absolutizeOutput } from './lib/tools-pin.mjs';
 import { strumentiIndietro } from './lib/strumenti-vecchi.mjs';
 import { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText } from './lib/dirty-tree.mjs';
 import { LOCKFILE, rimettiLockfile, sporcoSoloDalLockfile } from './lib/lockfile-del-commit.mjs';
