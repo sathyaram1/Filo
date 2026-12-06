@@ -210,7 +210,7 @@ async function page_wait(p) { await p.waitForTimeout(2000); }
 test('gestisci i permessi di questo sito apre Sicurezza su quel sito', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const barra = shell.locator('#permesso-bar');
-  const page = await openTab(testServer.html(MIC, { pubblico: true }));
+  const page = await openTab(testServer.html(MIC));
   await page.mouse.click(40, 30);
   await expect(barra).toBeVisible({ timeout: 10_000 });
   await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
