@@ -36,7 +36,6 @@ test('home con conversazione lunga: ultima risposta leggibile sopra il campo', a
   await imposta(p, { theme: 'dark' });
   await expect(p.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
   await scatta(p, 'lunga-scura');
-  await p.setViewportSize?.({ width: 700, height: 600 }).catch?.(() => {});
   await imposta(p, { theme: 'light' });
 });
 
