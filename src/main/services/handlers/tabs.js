@@ -2,7 +2,7 @@
 // colore/attività dal content script, triage manuale e schede archiviate.
 
 const { soloFilo, filoNegatoAllaPagina } = require('./origine');
-const { daArchivio } = require('../../tabs/schedeChiuse');
+const { daArchivio, riapribile } = require('../../tabs/schedeChiuse');
 const { LIMITE_CORPO } = require('../testoInviato');
 
 module.exports = function register(on, ctx) {
