@@ -28,6 +28,26 @@ const CORNICI = ['HTMLIFrameElement', 'HTMLFrameElement', 'HTMLObjectElement'];
 const GETTER_FINESTRA = ['contentWindow', 'contentDocument'];
 const CON_SVG = ['HTMLIFrameElement', 'HTMLObjectElement', 'HTMLEmbedElement'];
 
+// Dove il preload entra da sé in un riquadro: un indirizzo d'inizio o uno intero. Ogni altro documento (about:blank,
+// comunque scritto) Filo l'ha solo se glielo prepara da fuori chi lo ospita. Una regola sola per l'avvio del preload,
+// per chi prepara da fuori e per chi lo fa partire nei riquadri che ereditano la finestra.
+const CON_PRELOAD = Object.freeze({ inizi: ['http:', 'https:', 'data:', 'blob:'], interi: ['about:srcdoc'] });
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const RE_CON_PRELOAD = new RegExp(`^(${CON_PRELOAD.inizi.map(esc).join('|')})|^(${CON_PRELOAD.interi.map(esc).join('|')})$`, 'i');
+// Lo stesso nel mondo della pagina, senza espressioni regolari: exec lo può riscrivere lei.
+function sorgenteSenzaPreload() {
+  return `(function () {
+    var R = Reflect.apply, SP = String.prototype, minuscolo = SP.toLowerCase, taglia = SP.slice;
+    var INIZI = ${JSON.stringify(CON_PRELOAD.inizi)}, INTERI = ${JSON.stringify(CON_PRELOAD.interi)};
+    return function senzaPreload(u) {
+      var s = R(minuscolo, '' + u, []), i;
+      for (i = 0; i < INIZI.length; i++) if (R(taglia, s, [0, INIZI[i].length]) === INIZI[i]) return false;
+      for (i = 0; i < INTERI.length; i++) if (s === INTERI[i]) return false;
+      return true;
+    };
+  })()`;
+}
+
 // Un riquadro che caricherà un documento della stessa origine del suo (srcdoc, o un indirizzo che vi si risolve):
 // toccato prima del load quel documento eredita la finestra e non riceve il preload, quindi Filo lì dentro sparisce.
 // Le copie native si prendono qui, prima della pagina. Un indirizzo che non si legge non porta da nessuna parte: il
