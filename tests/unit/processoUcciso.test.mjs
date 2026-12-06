@@ -172,7 +172,7 @@ describe('il segno della corsa di finish:check', () => {
     const root = repo();
     apriCorsa(root, { sha: 'abcdef1234567890', proc: { pid: 2 ** 22 + 11, on: () => {} } });
     const r = await new Promise((ok) => {
-      const p = spawn(process.execPath, [join(REPO, 'scripts', 'routine-channel.mjs'), 'aspetta', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde'], {
+      const p = figlioDiProva([join(REPO, 'scripts', 'routine-channel.mjs'), 'aspetta', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde'], {
         cwd: root, env: { ...process.env, FILO_REPO_ROOT: root, FILO_NO_BEAT: '1', FILO_ASPETTA_FETTA_MS: '0' },
       });
       let so = ''; let se = '';
