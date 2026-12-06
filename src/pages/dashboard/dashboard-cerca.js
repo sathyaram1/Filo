@@ -208,7 +208,6 @@
     const res = await d.send({ type: MSG.FILO_CHAT_NASCONDI, id: r.chat, nascosta: false });
     if (!res || !res.ok) return;
     if (d.coda.rimettiChat) await d.coda.rimettiChat(r.chat);
-    if (d.mostraFilo) d.mostraFilo();
     await d.coda.vaiA({ chat: r.chat, i: r.i, ts: r.ts });
     if (aperta && campo.value.trim().length >= 2) await cerca();
   }
