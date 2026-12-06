@@ -503,6 +503,24 @@ test('la scheda che passa a un altro sito smette di essere osservata; una pagina
   await ripristina(app);
 });
 
+test('Preferenze: i limiti dei freni della scheda osservata sono quelli dell\'app, e un valore fuori torna dentro', async ({ openTab }) => {
+  const pref = await openTab('filo://preferences/preferences.html');
+  const L = await pref.evaluate(() => window.SN_CONST.OSSERVA_LIMITI);
+  const mille = (n) => Number(n).toLocaleString('it-IT');
+  await expect(pref.locator('label[for="osservaAttesa"]')).toContainText(`da ${mille(L.attesaMs[0])} a ${mille(L.attesaMs[1])}`);
+  await expect(pref.locator('label[for="osservaTurniOra"]')).toContainText(`da ${mille(L.turniOra[0])} a ${mille(L.turniOra[1])}`);
+  const turni = pref.locator('#osservaTurniOra');
+  await expect(turni).toHaveAttribute('min', String(L.turniOra[0]));
+  await expect(turni).toHaveAttribute('max', String(L.turniOra[1]));
+  await expect(pref.locator('#osservaAttesa')).toHaveAttribute('max', String(L.attesaMs[1]));
+  await turni.evaluate((el) => { el.closest('details')?.setAttribute('open', ''); el.scrollIntoView(); });
+  await turni.fill(String(L.turniOra[1] + 50));
+  await turni.dispatchEvent('change');
+  await turni.blur();
+  await expect(turni).toHaveValue(String(L.turniOra[1]));
+  await pref.locator('#sec-osserva').screenshot({ path: 'tests/.shots/osserva-scheda-preferenze.png' });
+});
+
 test('chiusa la scheda osservata l\'osservazione si spegne, e al riavvio di Filo nessuna scheda è osservata', async ({ app, shell, testServer }) => {
   test.setTimeout(120_000);
   await home(app);
