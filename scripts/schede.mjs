@@ -13,8 +13,10 @@ import { RIFIUTI_DEFINITIVI } from './lib/feedback-cloud.mjs';
 
 const SS = globalThis.SN_SCHEDE;
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const CARTELLA_PREDEFINITA = resolve(ROOT, '..', 'filo-schede');
+const QUI = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// Il repo del lavoro, come per manutentore.mjs: dalla copia fissata degli strumenti è il clone, non la copia (#2841).
+const ROOT = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : (pinnedRepoRoot(QUI) || QUI);
+export const CARTELLA_PREDEFINITA = resolve(QUI, '..', 'filo-schede');
 export const INDICE = 'indice.json';
 // I non fidati aperti, fuori dall'indice, con la loro perizia: li scrive elenca, li leggono rami e incroci (#2337.3).
 export const NON_FIDATI = 'non-fidati.json';
