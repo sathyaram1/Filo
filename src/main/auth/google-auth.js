@@ -644,6 +644,7 @@ module.exports = {
   isAdmin,
   accessoOwnerCaduto,
   suFoto,
+  suAccount,
   aggiornaFoto,
   // esportati per i test
   _internals: { decodeJwtPayload, startLoopback, nuovoFlusso },
