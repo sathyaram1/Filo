@@ -190,7 +190,7 @@ function escPrimaAFilo(e, ascolto, UI) {
 // Riscritto il documento, i suoi ascolti vengono prima dei nostri e il primo qui sopra non è più primo (#859.1): finché un
 // pezzo di Filo è aperto lo si dice al main, che prende l'Esc prima della pagina e lo consegna ai nostri ascolti.
 const escDalMain = (() => {
-  let detto = false;
+  let detto = null;
   let timer = null;
   let seguito = false;
   function guarda() {
