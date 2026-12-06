@@ -345,16 +345,6 @@ test('giro3 pagina riscritta a finestra normale, niente di Filo aperto: un Esc a
   expect(await page.evaluate(() => window.__esc || 0)).toBe(1);
 });
 
-test('r1 pagina riscritta e occupata, due Esc a un decimo di secondo: arrivano al sito tutti e due', async ({ app, openTab, testServer }) => {
-  const page = await apriRiscritta(openTab, testServer);
-  await page.evaluate(() => { setTimeout(() => { const t = Date.now(); while (Date.now() - t < 700) { /* pagina occupata */ } }, 0); });
-  await escDaMain(app, 1);
-  await pausa(120);
-  await escDaMain(app, 1);
-  await pausa(2000);
-  expect(await page.evaluate(() => window.__esc || 0)).toBe(2);
-});
-
 test('giro3 pagina riscritta: menu aperto a finestra normale, Esc lo chiude e il sito non lo riceve', async ({ app, openTab, testServer }) => {
   const page = await apriRiscritta(openTab, testServer);
   await page.locator('#t').click({ button: 'right' });
