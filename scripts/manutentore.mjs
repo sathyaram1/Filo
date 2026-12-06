@@ -847,13 +847,15 @@ export function contoSessioni(rapporti) {
     const num = unaRiga(b.num);
     if (rep) {
       out.conRapporto += 1;
-      // Il netto del contenitore (#2324): il rapporto conta anche il biglietto prima, e si divide nella stessa proporzione.
-      const n = b.costoNetto && typeof b.costoNetto === 'object' ? b.costoNetto : null;
-      const f = n && Number(n.cumulatoUsd) > 0 && Number.isFinite(Number(n.usd)) ? Math.max(0, Number(n.usd)) / Number(n.cumulatoUsd) : 1;
-      dividi(rep, Number(rep.costUsd) || 0, f, ticket);
-      if (rep.orchestrator && typeof rep.orchestrator === 'object') dividi(rep.orchestrator, Number(rep.orchestrator.costUsd) || 0, 1, ticket);
+      // Spesa per modello e contesto iniziale viaggiano nelle note (il server rifiuta i campi che non conosce).
+      const note = Array.isArray(rep.notes) ? rep.notes.map(String) : [];
+      const daNota = (leggi, prefisso) => { for (const n of note) if (n.startsWith(prefisso)) { const v = leggi(n); if (v) return v; } return null; };
+      dividi({ ...rep, perModello: rep.perModello || daNota(leggiNotaModelli, `${NOTA_MODELLI}:`) }, Number(rep.costUsd) || 0, ticket);
+      if (rep.orchestrator && typeof rep.orchestrator === 'object') {
+        dividi({ ...rep.orchestrator, perModello: rep.orchestrator.perModello || daNota(leggiNotaModelli, `orchestratore: ${NOTA_MODELLI}:`) }, Number(rep.orchestrator.costUsd) || 0, ticket);
+      }
       out.falliti.dichiarati += Number(rep.tools && rep.tools.errors) || 0;
-      const ci = rep.contestoIniziale && typeof rep.contestoIniziale === 'object' ? rep.contestoIniziale : null;
+      const ci = rep.contestoIniziale && typeof rep.contestoIniziale === 'object' ? rep.contestoIniziale : daNota(leggiNotaContestoIniziale, `${NOTA_CONTESTO_INIZIALE}:`);
       if (ci) {
         const quando = Number(b.createdAtMs) || Date.parse(String(rep.startedAt || '')) || 0;
         const c = contesti.get(ruolo) || { primo: [], ruolo: [] };
