@@ -1679,31 +1679,34 @@ const elencoDiDati = (n) => {
   for (let i = 0; csv.length < n; i++) csv += `${i},Rossi${i},${(i * 13.7).toFixed(2)},IT,2025-0${(i % 9) + 1}-1${i % 9}\n`;
   return csv.slice(0, n);
 };
-for (const [nome, chiaveElenco, testoElenco, togliLotti] of [
-  ['in un’altra pagina', '1:1-1:2:0', (pw) => elencoDiDati(5000), false],
-  ['nella stessa nota', '1:1-1:1:1', (pw) => `wifi:${pw}\n${elencoDiDati(5000)}`, false],
-  ['col ricordo salvato da una versione di prima', '1:1-1:2:0', (pw) => elencoDiDati(5000), true],
-]) {
-  test(`un elenco di dati incollato dopo non cancella il ricordo della password scritta prima: ${nome}`, () => {
-    const PASSWORD = 'Zq7#mR42kLp';
-    const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
-    const router = X.fonteDallaPagina('router.example');
-    SL.usaDeposito(d);
-    SL.immessoDallUtente('1:1-1:1:1', `wifi:${PASSWORD}`, Date.now());
-    SL.svuota();
-    if (togliLotti) d.testo = JSON.stringify(JSON.parse(d.testo).map(({ lotto, ...x }) => x));
-    SL.immessoDallUtente(chiaveElenco, testoElenco(PASSWORD), Date.now());
-    SL.svuota();
-    assert.ok(JSON.parse(d.testo).filter((x) => x.suo).length > 15000, 'l’elenco non ha riempito il ricordo: la prova non prova niente');
-    SL.usaDeposito(d);
-    SL.ricorda(`Password: ${PASSWORD}`, router);
-    SL.ricorda('Password: Kd8%vB31nXw', router);
-    const valori = SL.tutti().map((x) => x.valore);
-    assert.ok(valori.includes('Kd8%vB31nXw'), 'la password che l’utente non ha scritto non è letta');
-    assert.ok(!valori.includes(PASSWORD), 'dopo il riavvio la password scritta prima dell’elenco è fra i segreti letti');
-    SL.usaDeposito(null);
-  });
+function passwordPrimaDellElenco(chiaveElenco, testoElenco, togliLotti = false) {
+  const PASSWORD = 'Zq7#mR42kLp';
+  const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
+  const router = X.fonteDallaPagina('router.example');
+  SL.usaDeposito(d);
+  SL.immessoDallUtente('1:1-1:1:1', `wifi:${PASSWORD}`, Date.now());
+  SL.svuota();
+  if (togliLotti) d.testo = JSON.stringify(JSON.parse(d.testo).map(({ lotto, ...x }) => x));
+  SL.immessoDallUtente(chiaveElenco, testoElenco(PASSWORD), Date.now());
+  SL.svuota();
+  assert.ok(JSON.parse(d.testo).filter((x) => x.suo).length > 15000, 'l’elenco non ha riempito il ricordo: la prova non prova niente');
+  SL.usaDeposito(d);
+  SL.ricorda(`Password: ${PASSWORD}`, router);
+  SL.ricorda('Password: Kd8%vB31nXw', router);
+  const valori = SL.tutti().map((x) => x.valore);
+  assert.ok(valori.includes('Kd8%vB31nXw'), 'la password che l’utente non ha scritto non è letta');
+  assert.ok(!valori.includes(PASSWORD), 'dopo il riavvio la password scritta prima dell’elenco è fra i segreti letti');
+  SL.usaDeposito(null);
 }
+test('un elenco di dati incollato in un’altra pagina non cancella il ricordo della password scritta prima', () => {
+  passwordPrimaDellElenco('1:1-1:2:0', () => elencoDiDati(5000));
+});
+test('un elenco di dati incollato dopo nella stessa nota non cancella il ricordo della password scritta prima', () => {
+  passwordPrimaDellElenco('1:1-1:1:1', (pw) => `wifi:${pw}\n${elencoDiDati(5000)}`);
+});
+test('un elenco di dati incollato dopo non cancella il ricordo salvato da una versione di prima', () => {
+  passwordPrimaDellElenco('1:1-1:2:0', () => elencoDiDati(5000), true);
+});
 
 // #810.30 — una lettura subito dopo un testo lungo appena incollato, prima che Filo l'abbia contato, non lo conta tutto:
 // cerca il valore e conta solo attorno a dove compare. Un pezzo è sempre un tratto del testo compatto.
