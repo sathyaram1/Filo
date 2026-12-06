@@ -808,6 +808,22 @@ test('#2338: l5, l4, bilanci e passa chiamano le operazioni del server coi campi
   assert.equal(s.corpi.length, n);
 });
 
+test('#2921: l4 rimanda manda numero, sha e cosa correggere da stdin; senza sha o senza testo non parte', async (t) => {
+  const s = serverFinto(t, { 'l4.rimanda': [200, { ok: true, numero: '901', sha: 'b'.repeat(40) }] });
+  const stdin = Object.getOwnPropertyDescriptor(process, 'stdin');
+  const conStdin = (testo) => Object.defineProperty(process, 'stdin', { configurable: true, value: Object.assign(Readable.from([Buffer.from(testo)]), { isTTY: false }) });
+  t.after(() => Object.defineProperty(process, 'stdin', stdin));
+  conStdin('Controlla il mittente prima di scrivere.\n');
+  assert.equal(await M.main(['l4', 'rimanda', '#901', 'b'.repeat(40), '-'], CHIAVE), 0);
+  assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [['l4.rimanda', { numero: '901', sha: 'b'.repeat(40), testo: 'Controlla il mittente prima di scrivere.' }]]);
+  assert.match(s.out.join('\n'), /#901: rimandato in correzione/);
+  conStdin('   \n');
+  assert.equal(await M.main(['l4', 'rimanda', '901', 'b'.repeat(40), '-'], CHIAVE), 1);
+  assert.equal(await M.main(['l4', 'rimanda', '901', '-'], CHIAVE), 1);
+  assert.equal(s.corpi.length, 1);
+  assert.match(s.err.join('\n'), /l4 rimanda <N> <sha del commit bocciato> -/);
+});
+
 test('i comandi scrivono le operazioni del server coi campi suoi', async (t) => {
   const s = serverFinto(t, {
     ordine: (b) => [200, { ok: true, ...b.dati, parallelismoEffettivo: 4 }],
