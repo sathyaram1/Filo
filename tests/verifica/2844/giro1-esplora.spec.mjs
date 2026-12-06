@@ -47,7 +47,7 @@ function log(mb, extra = '') {
   for (let i = 0; n < mb * 1024 * 1024 - 2_000; i++) {
     const r = `2026-11-20T10:00:00.123Z INFO [net] GET https://example.com/api/v1/items?page=${i} l’utente “mario” 🙂 status=200 durata=${i % 997}ms\n`;
     righe.push(r);
-    n += r.length;
+    n += Buffer.byteLength(r);
   }
   righe.push(extra);
   return Buffer.from(righe.join(''));
