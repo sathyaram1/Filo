@@ -585,7 +585,7 @@ export function proveTolteDal(shaPrima, root, principale = riferimentoPrincipale
     const aiuti = toccati.filter((f) => !opera.has(f));
     // La configurazione di Playwright la usano tutte: un filtro aggiunto lì spegne un caso rosso come un aiuto svuotato.
     const config = toccateDalRamo(cambiati('playwright.config.*', 'ADM').filter((f) => CONFIG_PLAYWRIGHT.test(f)), shaPrima, root, principale);
-    const cartelle = aiuti.length || config.length ? cartelleDelRamo(nomi, root, principale) : [];
+    const cartelle = aiuti.length || config.length ? cartelleDelRamo(nomi, root, principale, altrui) : [];
     const dipFuori = aiuti.length
       ? proveCheDipendono([...testiAl(shaPrima, cartelle, root), ...testiAiuti(shaPrima, root)], aiuti)
       : { prove: [], via: {} };
