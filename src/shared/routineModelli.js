@@ -192,6 +192,6 @@
 
   global.SN_ROUTINE_MODELLI = Object.freeze({
     CAMPO, RUOLI, SCELTE, CAMPI, NOME_CAMPO, VUOTO, NOMI_PARTI,
-    leggiDoc, inElenco, valida, percorso, nomeRuolo, vuotoDi, stimaDi, stimaParte,
+    leggiDoc, inElenco, valida, percorso, nomeRuolo, vuotoDi, stimaDi, stimaParte, sostituitoDalleFasi,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
