@@ -11,8 +11,6 @@
   let d = null;
   let voci = [];
   const ascoltatori = new Set();
-  let ripiegata = false;
-  let pronta = false;
 
   const el = (tag, cls, testo) => {
     const n = document.createElement(tag);
