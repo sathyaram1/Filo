@@ -74,6 +74,26 @@ test('Apri sempre: Zoom si apre e da quel sito non si chiede più', async ({ app
   await expect(barra).toBeHidden();
 });
 
+// Mac e Linux senza l'app rifiutano l'indirizzo in silenzio: chi ha detto sì lo viene a sapere, anche dalla scelta ricordata.
+test('Zoom non installato: dopo il sì Filo dice che non si è aperto, invece di restare muto', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await app.evaluate(({ shell: s }) => {
+    s.openExternal = async (u) => { globalThis.__esterni.push(String(u)); throw new Error('No application in the Launch Services database matches the input criteria.'); };
+  });
+  const barra = shell.locator('#permesso-bar');
+  const page = await openTab(testServer.html(PAGINA));
+  await page.mouse.click(40, 30);
+  const sempre = barra.getByRole('button', { name: 'Apri sempre', exact: true });
+  await expect(sempre).toBeEnabled({ timeout: 8000 });
+  await sempre.click();
+  await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM]);
+  await expect.poll(() => nelModello(shell, 'Zoom non si è aperto'), { timeout: 6000 }).toBe(1);
+  await page.reload();
+  await page.mouse.click(40, 30);
+  await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM, ZOOM]);
+  await expect.poll(() => nelModello(shell, 'Zoom non si è aperto'), { timeout: 6000 }).toBe(1);
+});
+
 test('un gestore di sistema travestito (SEARCH-MS:) resta fermato con l\'avviso, senza domanda e senza aprire niente', async ({ app, shell, openTab, testServer }) => {
   const page = await openTab(testServer.html(PAGINA));
   await page.mouse.click(40, 130);
