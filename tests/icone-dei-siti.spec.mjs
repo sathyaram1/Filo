@@ -30,7 +30,11 @@ async function sitiFinti(app) {
       if (!finto) return globalThis.__reteChiusa.resto(req);
       richieste.push(`${u.hostname}${u.pathname}`);
       if (u.hostname === 'sito-con-icona.test' && u.pathname === '/favicon.ico') return png(rosso);
-      if (u.hostname === 'scheda.test' && u.pathname === '/icona-della-scheda.png') return png(blu);
+      if (u.hostname === 'scheda.test' && u.pathname === '/icona-della-scheda.png') {
+        console.log('SONDA', JSON.stringify([...req.headers]));
+        if (req.headers.get('referer')) return new Promise((ok) => setTimeout(() => ok(png(blu)), 1500));
+        return png(blu);
+      }
       if (u.hostname === 'scheda.test') return html('<link rel="icon" href="/icona-della-scheda.png">');
       if (/\.test$/.test(u.hostname) && !/\.(ico|png)$/.test(u.pathname)) return html('');
       return new Response('<!doctype html><title>404</title>', { status: 404, headers: { 'content-type': 'text/html' } });
