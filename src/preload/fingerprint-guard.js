@@ -263,7 +263,7 @@ const PROPAGAZIONE = `
   var localName = gOPD(EP, 'localName').get, nodeType = gOPD(NP, 'nodeType').get, genitore = gOPD(NP, 'parentNode').get;
   var docDi = gOPD(NP, 'ownerDocument').get, quanti = gOPD(NodeList.prototype, 'length').get;
   var primoFiglio = gOPD(EP, 'firstElementChild').get;
-  var SP = String.prototype, lower = SP.toLowerCase, upper = SP.toUpperCase, taglia = SP.slice, cerca = SP.indexOf;
+  var SP = String.prototype, lower = SP.toLowerCase, upper = SP.toUpperCase, cerca = SP.indexOf;
   var MO = MutationObserver, moObserve = MO.prototype.observe;
   var addEL = EventTarget.prototype.addEventListener, bersaglio = gOPD(Event.prototype, 'target').get;
   var annulla = Event.prototype.preventDefault, proprio = Object.prototype.hasOwnProperty;
