@@ -69,15 +69,21 @@
     out.push(da + lato - 3);
     return out;
   };
-  function coperta(el, r) {
+  // La griglia costa qualche ms su una pagina alta quanto lo schermo: scorrendo si rifà al più ogni 120 ms.
+  function coperta(p, r) {
+    const adesso = performance.now();
+    if (p.griglia && adesso - p.griglia.t < 120) return p.griglia.esito;
     const xs = lungo(r.x, r.larghezza);
+    let esito = false;
     for (const y of lungo(r.y, r.altezza)) {
       for (const x of xs) {
         const t = document.elementFromPoint(x, y);
-        if (!t || !(t === el || el.contains(t))) return true;
+        if (!t || !(t === p.el || p.el.contains(t))) { esito = true; break; }
       }
+      if (esito) break;
     }
-    return false;
+    p.griglia = { t: adesso, esito };
+    return esito;
   }
 
   function pianifica() {
