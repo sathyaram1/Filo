@@ -92,7 +92,7 @@ test('Ctrl+Shift+T che ridà una scheda chiusa subito senza navigarci, e Ctrl+L 
   await sito.waitForSelector('#ok');
   await premi(app, 'L', ['control']);
   await expect.poll(() => attiva(app).then((a) => a.url)).toMatch(/^filo:\/\/newtab\//);
-  await premi(app, 'Tab', ['control']);
+  await ctrlTab(app);
   await expect.poll(() => voce(app, 'tasto_da_browser', 'aspettativa_mancata:ctrl_l')).toBe(1);
   expect(await voce(app, 'tasto_da_browser', 'ctrl_tab')).toBe(1);
 });
