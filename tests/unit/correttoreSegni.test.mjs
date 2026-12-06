@@ -180,10 +180,12 @@ test('una data giusta in ogni anno possibile non parte, e al modello vanno gli a
   const prima = ['Luca: nel 2010 eravamo a Roma', ...[2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020].map((a) => `nel ${a} no`),
     'Luca: e il matrimonio di Marta, nel 2024? e nel 2024 pioveva'].join('\n');
   const [d] = daGiudicare('certo, martedì 9 ottobre', { prima });
-  assert.deepEqual(d.anni.map((a) => a.anno), [2024, 2020, 2019, 2018, 2017, 2016, 2015, 2014]);
+  assert.deepEqual(d.letture[0].anni.map((a) => a.anno), [2024, 2020, 2019, 2018, 2017, 2016, 2015, 2014]);
+  assert.equal(d.letture[0].anni.length, SN_CONST_DATE.anniMax, 'il tetto è quello che legge il prompt');
   // Una riga lunga si accorcia intorno all'anno.
   const [l] = daGiudicare('certo, martedì 9 ottobre', { prima: `${'bla '.repeat(80)}nel 2024${' bla'.repeat(80)}` });
-  assert.ok(l.anni[0].riga.length <= 122 && l.anni[0].riga.includes('nel 2024'), l.anni[0].riga);
+  const riga = l.letture[0].anni[0].riga;
+  assert.ok(riga.length <= 122 && riga.includes('nel 2024'), riga);
 });
 
 test('un numero che non è un anno, o l\'anno di oggi, intorno non cambia il controllo veloce', () => {
