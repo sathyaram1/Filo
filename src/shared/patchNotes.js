@@ -28,6 +28,7 @@
         { testo: 'Premendo di nuovo il pulsante dell\'aiuto o del pagamento torni alla sua scheda anche quando il sito ci mette un attimo a rispondere, quando premi la scritta invece del bordo e quando il pulsante sta in un riquadro della pagina.', segnalazione: 737 },
         { testo: 'L\'icona di una pagina salvata o di una scheda chiusa che non è arrivata per un problema momentaneo del sito o della rete arriva da sola quando il sito torna a rispondere, invece di restare un globo. Vale anche per le icone rimaste col globo dopo gli aggiornamenti precedenti e per quelle chieste da un Wi-Fi che chiedeva ancora di accedere.', segnalazione: 1273 },
         { testo: 'La chat di Filo legge per intero anche i PDF e i documenti lunghi dal tuo computer, non più solo le prime pagine. Se uno è lunghissimo ti dice fin dove è arrivato, e chiedendogli il seguito lo legge da lì.', segnalazione: 2885 },
+        { testo: 'Entrando o uscendo dall\'account, «Invia attacco» del tasto destro compare o sparisce già al primo tasto destro anche nelle pagine che avevi aperto prima.', segnalazione: 991 },
       ],
     },
     {

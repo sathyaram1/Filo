@@ -229,6 +229,15 @@ function persist() {
 const copie = () => require('../services/copieIcone');
 const ascoltaFoto = new Set();
 function suFoto(fn) { ascoltaFoto.add(fn); return () => ascoltaFoto.delete(fn); }
+
+// Chi tiene una copia per account (la voce «Invia attacco», #991.1) sente qui ogni cambio di chi usa Filo, da qualunque
+// porta: accesso, uscita, rinnovo rifiutato, sessione ricaricata.
+const ascoltaAccount = new Set();
+function suAccount(fn) { if (typeof fn === 'function') ascoltaAccount.add(fn); return () => ascoltaAccount.delete(fn); }
+function avvisaSeAltroAccount(prima) {
+  if ((prima ? prima.email : null) === (session ? session.email : null)) return;
+  for (const fn of ascoltaAccount) { try { fn(); } catch (_) {} }
+}
 let fotoInCorso = null;
 let fotoPer = null;
 // L'account vale per tutte le finestre: la copia va su disco anche se l'accesso è partito da una finestra in incognito.
@@ -289,6 +298,7 @@ function setSession(fb) {
     fotoDi: stessaFoto ? prima.fotoDi : '',
   };
   segnaOwnerCaduto(false);
+  avvisaSeAltroAccount(prima);
 }
 
 // #912: l'owner buttato fuori da un rinnovo fallito resta l'owner per i feedback che manda dopo (aspettano che
@@ -321,10 +331,12 @@ function segnaOwnerCaduto(caduto) {
 function restore() {
   const saved = store.load();
   if (saved?.refreshToken) {
+    const prima = session;
     session = { ...saved, idToken: null, idTokenExp: 0 };
     ricordata = store.canEncrypt();
     // Una sessione di prima del #1273 ha solo l'indirizzo della foto: la copia si fa una volta, adesso.
     try { aggiornaFoto(); } catch (_) {}
+    avvisaSeAltroAccount(prima);
   }
   return getProfile();
 }
@@ -521,11 +533,13 @@ function segreti() {
 }
 
 function chiudiSessione() {
+  const prima = session;
   const foto = session && session.foto;
   session = null;
   ricordata = false;
   store.clear();
   if (foto) copie().togliSeOrfane(foto);
+  avvisaSeAltroAccount(prima);
 }
 
 function signOut() {
@@ -630,7 +644,8 @@ module.exports = {
   isAdmin,
   accessoOwnerCaduto,
   suFoto,
+  suAccount,
   aggiornaFoto,
   // esportati per i test
-  _internals: { decodeJwtPayload, startLoopback, nuovoFlusso },
+  _internals: { decodeJwtPayload, startLoopback, nuovoFlusso, setSession },
 };
