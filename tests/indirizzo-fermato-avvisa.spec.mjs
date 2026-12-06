@@ -352,6 +352,19 @@ for (const [nome, corpo] of [
   });
 }
 
+// Con la tastiera non c'è un punto sotto il puntatore: il collegamento lo riferisce il preload, su un canale che il
+// cancello dei siti deve lasciar passare.
+test('un collegamento a un file in una finestra nuova, scelto con Invio, lo dice', async ({ openTab, testServer, avvisi }) => {
+  const page = await openTab(testServer.html(`<title>Intranet</title>
+    <a id="l" target="_blank" href="file:///C:/Intranet/circolare.pdf">Circolare</a>`));
+  await page.waitForTimeout(500);
+  await page.mouse.move(200, 200);
+  await page.waitForTimeout(300);
+  await page.focus('#l');
+  await page.keyboard.press('Enter');
+  await expect(await carta(avvisi, 'File del computer chiesto da 127.0.0.1')).toBeVisible({ timeout: 8000 });
+});
+
 for (const [nome, corpo] of [
   ['un riquadro col file dentro un componente', "var r = document.getElementById('c').attachShadow({ mode: 'closed' }); var f = document.createElement('iframe'); f.src = 'file:///C:/Intranet/anteprima.html'; r.appendChild(f);"],
   ['un riquadro nascosto aggiunto e subito tolto', "var f = document.createElement('iframe'); f.style.display = 'none'; f.src = 'file:///C:/Intranet/traccia.html'; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 0);"],
