@@ -11,7 +11,7 @@ const esc = (app) => app.evaluate(({ BrowserWindow }) => {
   wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
 });
 
-test('r2 pagina riscritta e occupata, due Esc a un decimo di secondo: arrivano al sito tutti e due', async ({ app, openTab, testServer }) => {
+test('r1 pagina riscritta e occupata, due Esc a un decimo di secondo: arrivano al sito tutti e due', async ({ app, openTab, testServer }) => {
   const page = await openTab(testServer.html(`<!doctype html><html><body><p>prima</p><script>
     setTimeout(() => {
       document.open();
