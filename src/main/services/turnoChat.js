@@ -1356,7 +1356,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         await segnaFonteLetta(chatId, fontiLette, rendered);
       };
       const partite = await GiroAzioni.eseguiGiro(actions, {
-        contesto: azioniViste, fonti: fontiLette, avvia, dopo, fermo: () => turno.fermato,
+        contesto: azioniViste, fonti: fontiLette, ...proposte.passi({ avvia, dopo, ritira }), fermo: () => turno.fermato,
         apertura: (a) => !!a && !a._argsError && String(a.type || '').toUpperCase() === 'NAVIGA',
         lettura: (a) => !!a && !a._argsError && globalThis.SN_ACTION_LEVELS.diSolaLettura(a.type),
       });
