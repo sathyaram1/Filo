@@ -560,9 +560,10 @@ test('con una voce assente i posti si contano su quelli che si vedono, e la voce
   const fondo = C.applica(fisso, { tipo: 'sposta', carta: 'cerca', cella: C.CELLE - 1 }).layout;
   assert.equal(C.vista(fondo)[C.CELLE - 1], 'cerca');
   assert.equal(fondo.griglia.length, C.CELLE);
-  // Lì non c'è più un vuoto da far cadere per le voci assenti: tornate, prendono il primo posto libero.
-  assert.ok(!fondo.griglia.includes('bluetooth'));
-  assert.equal(C.vista(C.applica(fondo, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout)[0], 'bluetooth');
+  // Il fondo non c'entra col buco delle voci assenti (#2781.3): tornate, riprendono il loro posto, e la Ricerca resta lì.
+  const tornate = C.vista(C.applica(fondo, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout);
+  assert.deepEqual(tornate.slice(7, 12), ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
+  assert.equal(tornate[C.CELLE - 1], 'cerca');
   // Prima e dopo sono i vicini che si vedono.
   assert.equal(C.vista(C.applica(fisso, { tipo: 'sposta', carta: 'volume', verso: 'prima' }).layout)[8], 'volume');
   // Una voce che il computer non dice non si sposta: non c'è niente da mostrare.
