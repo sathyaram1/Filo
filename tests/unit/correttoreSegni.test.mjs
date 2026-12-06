@@ -235,7 +235,7 @@ test('ogni data da giudicare arriva al modello col suo giorno della settimana, i
     }
   }
   // La stessa forma la usa il correttore nelle sue spiegazioni.
-  assert.equal(C.dateDi('giovedì 8 ottobre', OGGI)[0].spiegazione, `${SN_CONST_DATE.ilGiorno(8, 9)} 2026 è giovedì.`.replace('giovedì.', 'giovedì.'));
+  assert.equal(C.dateDi('mercoledì 8 ottobre', OGGI)[0].spiegazione, 'L\'8 ottobre 2026 è giovedì.');
 });
 
 test('«Ignora» copre i segni dello stesso tipo che toccano il pezzo ignorato, anche se il modello lo allarga', () => {
