@@ -5644,6 +5644,7 @@ class TabManager {
             visioni.push(letturaValida(savedVisioni[i]) || null);
             bloccate.push(savedBloccate[i] === true);
             ignote.push(savedIgnote[i] === true);
+            basi.push(typeof savedBasi[i] === 'string' && /^file:/i.test(savedBasi[i]) ? savedBasi[i] : null);
           }
         });
         if (Number.isInteger(saved.activeIndex)) activeIndex = saved.activeIndex;
