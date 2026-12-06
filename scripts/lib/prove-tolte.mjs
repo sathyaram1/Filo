@@ -594,8 +594,66 @@ export function proveTolteDal(shaPrima, root, principale = riferimentoPrincipale
     for (const [p, l] of [...Object.entries(dipFuori.via), ...Object.entries(conConfig.via)]) tutte[p] = [...new Set([...(tutte[p] || []), ...l])];
     const via = Object.fromEntries(Object.entries(tutte).filter(([p]) => !prove.includes(p)));
     const fuori = [...aiuti.filter((a) => Object.values(dipFuori.via).some((l) => l.includes(a))), ...config];
-    return { prove: [...prove, ...Object.keys(via)], via, fuori, lavoro: toccati.filter((f) => opera.has(f)) };
+    return {
+      prove: [...prove, ...Object.keys(via)], via, fuori, lavoro: toccati.filter((f) => opera.has(f)),
+      altrui: toccateDalRamo(proveTolte(tutti.filter(altrui)), shaPrima, root, principale),
+    };
   } catch (_) { return null; }
+}
+
+// Una prova del giro di un altro lavoro, arrivata da main, che il ramo cambia o toglie è un file di test come gli altri:
+// la giudica chi verifica dal diff, non la porta di #679 (#2931). Proprie restano la `cartella` del giro, quelle dove il
+// ramo ha aggiunto file e ogni file che main non aveva. Senza main non si sa: tutte proprie.
+export function giroAltrui(root, principale = riferimentoPrincipale(root), cartella = '') {
+  if (!principale) return () => false;
+  try {
+    const base = gitOut(['merge-base', 'HEAD', principale], root).trim();
+    if (!base) return () => false;
+    const lista = (args) => gitOut(args, root).split('\0').map((f) => f.trim()).filter(Boolean);
+    const suMain = new Set(lista(['ls-tree', '-r', '-z', '--name-only', base, '--', PROVE_GIRO]));
+    // Dalla storia del ramo, non dal diff: una cartella del giro svuotata da chi corregge resta sua.
+    const aggiunti = lista(['log', '--format=', '--name-only', '-z', '--no-renames', '--diff-filter=A', `${base}..HEAD`, '--', PROVE_GIRO]);
+    const proprie = new Set(aggiunti.filter(nelGiro).map(cartellaDi));
+    const c = String(cartella || '').replace(/\\/g, '/').replace(/\/+$/, '');
+    if (c) proprie.add(cartellaDi(`${c}/x`));
+    return (f) => nelGiro(f) && suMain.has(f) && !proprie.has(cartellaDi(f));
+  } catch (_) { return () => false; }
+}
+
+/** Per chi verifica: le prove dei giri di altri lavori, arrivate da main, che il ramo cambia o toglie. [] se git non risponde. */
+export function proveAltruiDelRamo(num, root, principale = riferimentoPrincipale(root)) {
+  const n = String(num || '').trim().replace(/^#/, '');
+  const cartella = /^[\w.-]+$/.test(n) && !/^\.+$/.test(n) ? `${PROVE_GIRO}${n}` : '';
+  if (!principale) return [];
+  try {
+    const base = gitOut(['merge-base', 'HEAD', principale], root).trim();
+    const altrui = giroAltrui(root, principale, cartella);
+    const nomi = gitOut(['diff', '--name-only', '-z', '--no-renames', '--diff-filter=DM', base, 'HEAD', '--', PROVE_GIRO], root).split('\0').filter(Boolean);
+    return proveTolte(nomi.filter(altrui));
+  } catch (_) { return []; }
+}
+
+/** L'elenco delle prove di altri giri toccate dal ramo, per chi consegna (`chi: 'consegna'`) o per chi verifica. '' senza. PURA. */
+export function testoProveAltrui(lista, { chi = 'consegna' } = {}) {
+  const l = percorsi(lista);
+  if (!l.length) return '';
+  const righe = l.map((f) => `  · ${f}`);
+  if (chi === 'consegna') {
+    return [
+      `${l.length === 1 ? 'Questa prova è del giro di un altro lavoro, arrivata' : 'Queste prove sono dei giri di altri lavori, arrivate'} da main: il ramo le cambia o le toglie, e la consegna non le rilancia com'erano.`,
+      ...righe,
+      'Le giudica chi verifica dal diff, come ogni altro file di test: scrivi nel report perché le hai toccate.',
+    ].join('\n');
+  }
+  return [
+    '## Prove dei giri di altri lavori che il ramo cambia o toglie',
+    '',
+    'Sono arrivate da main con un altro lavoro, e la consegna non le ha rilanciate com\'erano:',
+    ...righe,
+    '',
+    'Guarda il loro cambio nel diff, come per ogni file di test: se indebolisce quello che provavano senza che il',
+    'feedback lo chieda, è un rilievo.',
+  ].join('\n');
 }
 
 // I file fuori dal giro sotto tests/ che il ramo aveva già cambiato alla critica sono il suo lavoro, non aiuti (#2546):
