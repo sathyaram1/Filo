@@ -69,7 +69,7 @@ test('pagina di prima, link salvato e scheda chiusa: l\'icona che al primo tenta
       expect(prima[id].iconaAssente, `${id}: un guasto passeggero l'ha chiusa`).toBeUndefined();
       expect(prima[id].favicon).toBe('');
     }
-    expect(prima.sparita.iconaMancante, 'il sito ha risposto che non c\'è').toBe(true);
+    expect(prima.sparita.iconaAssente, 'il sito ha risposto che non c\'è').toBe(true);
     expect(siti.quante('sparita-guasto.test')).toBe(1);
 
     // Subito dopo non si richiede niente: il guasto aspetta la sua ora.
