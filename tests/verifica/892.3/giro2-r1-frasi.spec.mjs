@@ -31,7 +31,7 @@ async function newtabPage(app) {
   return win;
 }
 
-test('r2 un comando incollato che cambia qualcosa chiede quello che le frasi promettono', async ({ app }) => {
+test('r1 un comando incollato che cambia qualcosa chiede quello che le frasi promettono', async ({ app }) => {
   const nuova = path.join(os.homedir(), `filo-892-3-giro2-${Date.now()}`);
   const comando = process.platform === 'win32' ? `/New-Item -ItemType Directory "${nuova}"` : `/mkdir "${nuova}"`;
   const page = await newtabPage(app);
