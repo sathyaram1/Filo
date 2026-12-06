@@ -42,7 +42,7 @@ test('le due misure si cambiano dalle impostazioni e la home aperta le segue', a
   await page.reload();
   await expect(page.locator('#altroPiu')).toBeVisible({ timeout: 10_000 });
   const prima = await misura(page);
-  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ themeTokens: { 'home.app.icona': '36px', 'home.lato.destro': '0px' } }));
+  await shell.evaluate((t) => window.filoShell.message({ type: 'update_settings', settings: { themeTokens: t } }), { 'home.app.icona': '36px', 'home.lato.destro': '0px' });
   await expect.poll(async () => (await misura(page)).icona?.[0], { timeout: 8_000 }).toBe(36);
   const dopo = await misura(page);
   console.log('prima', JSON.stringify(prima), 'dopo', JSON.stringify(dopo));
