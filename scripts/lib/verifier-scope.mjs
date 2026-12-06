@@ -132,6 +132,20 @@ export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, 
       ...righeFileDelServer(p),
     ].join('\n');
   }
+  if (scope === 'corto') {
+    const righe = Array.isArray(p.tabella) ? p.tabella.filter((r) => r && Number(r.criterio)) : [];
+    const sha = soloSha(p.shaConsegna);
+    return [
+      '## Perimetro di questo giro',
+      '',
+      'La tabella dei criteri che chi ha lavorato ha consegnato',
+      `${sha ? ` sul commit \`${sha}\`` : ''}: per ogni criterio cosa dichiara e dove sta la prova. È una dichiarazione, non un fatto.`,
+      '',
+      ...(righe.length
+        ? righe.map((r) => `- ${Number(r.criterio)}. ${unaRiga(r.esito)}: ${unaRiga(r.prova || r.motivo)}`)
+        : ['  (non arrivata: senza la tabella verifichi la richiesta e i danni irreparabili lo stesso, e lo dici nel riassunto)']),
+    ].join('\n');
+  }
   return '';
 }
 
