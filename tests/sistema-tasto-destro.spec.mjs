@@ -196,6 +196,7 @@ test('le righe di Bluetooth nella chat: Annulla scollega, rispegne, e sui prefer
     await expect(blocco).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
     if (await blocco.getAttribute('data-filo') === 'gomitolo') await blocco.locator('.dash-activity-head').click();
     const riga = blocco.locator('.dash-activity-row', { hasText: testo }).first();
+    console.log('DEBUG-DOM', testo, await page.evaluate(() => [...document.querySelectorAll('#bubbles .dash-activity')].map((b) => b.outerHTML.replace(/<svg[\s\S]*?<\/svg>/g, '')).join('\n=====\n')));
     if (!(await riga.isVisible())) await blocco.locator('.dash-activity-seg-head').last().click();
     await expect(riga).toBeVisible();
     return riga;
