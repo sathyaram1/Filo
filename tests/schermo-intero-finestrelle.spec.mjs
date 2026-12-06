@@ -68,6 +68,25 @@ test('lo schermo intero chiesto dalla pagina chiude anche lui il menu aperto (#8
   await expect.poll(async () => (await stato(app)).schermoIntero, { timeout: 8000 }).toBe(false);
 });
 
+test('sonda', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, SITO('Sonda'));
+  const r = await app.evaluate(async ({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const tm = w._filoTabs;
+    tm.setContentFullscreen(true);
+    await new Promise((res) => setTimeout(res, 800));
+    const wc = tm.tabs.find((x) => x.id === tm.activeId).view.webContents;
+    const ev = [];
+    wc.on('input-event', (_e, i) => { if (i.type === 'mouseMove') ev.push(['ie', i.x, i.y, i.globalX, i.globalY]); });
+    wc.sendInputEvent({ type: 'mouseMove', x: 300, y: 5 });
+    await new Promise((res) => setTimeout(res, 300));
+    return { ev, cb: w.getContentBounds(), v: tm.tabs.find((x) => x.id === tm.activeId).view.getBounds() };
+  });
+  await page.mouse.move(300, 7);
+  await new Promise((res) => setTimeout(res, 300));
+  console.log('SONDA', JSON.stringify(r));
+});
+
 // Le schede scoperte: due schede, così la fila ha una scheda su cui aprire il menu.
 async function scopri(app, openTab, testServer) {
   await testServer.openReady(openTab, SITO('Prima'));
