@@ -966,16 +966,17 @@ test('giro stretto: il perimetro nasce dalla correzione consegnata e vale solo p
   const dopo = withRequest(corretto.state, 'r', { request: 'fai X', sha: ALTRO_SHA });
   assert.equal(dopo.r.chiusura.shaPrima, SHA, 'lo sha di prima è quello della critica');
   assert.deepEqual(dopo.r.chiusura.rilievi.map((f) => f.level), [2], 'solo i rilievi che il giro doveva correggere');
-  assert.equal(ambitoLocale({ giroStretto: true }, dopo.r), 'chiusura');
-  assert.equal(ambitoLocale({ giroStretto: false }, dopo.r), 'pieno', 'interruttore spento = verifica piena');
-  assert.equal(ambitoLocale({}, dopo.r), 'pieno', 'interruttore assente = spento');
+  const stretto = { parteLocale: 'verifica' };
+  assert.equal(ambitoLocale(stretto, dopo.r), 'chiusura');
+  assert.equal(ambitoLocale({ parteLocale: 'catena' }, dopo.r), 'pieno', 'la catena = verifica piena');
+  assert.equal(ambitoLocale({}, dopo.r), 'pieno', 'parte assente = verifica piena');
   // Uno start rilanciato (verificatore morto a metà) resta di chiusura.
-  assert.equal(ambitoLocale({ giroStretto: true }, withRequest(dopo, 'r', { request: 'fai X', sha: ALTRO_SHA }).r), 'chiusura');
-  // Al primo giro, e dopo un pass, non c'è niente da chiudere.
-  assert.equal(ambitoLocale({ giroStretto: true }, withRequest({}, 'r', { request: 'fai X', sha: SHA }).r), 'pieno');
+  assert.equal(ambitoLocale(stretto, withRequest(dopo, 'r', { request: 'fai X', sha: ALTRO_SHA }).r), 'chiusura');
+  // Al primo giro, e dopo un pass, non c'è niente da chiudere: in locale il mandato corto non c'è, si verifica tutto.
+  assert.equal(ambitoLocale(stretto, withRequest({}, 'r', { request: 'fai X', sha: SHA }).r), 'pieno');
   const passato = withCritique(dopo, 'r', { critique: 'Provato tutto il perimetro: regge.', sha: ALTRO_SHA });
   assert.equal(passato.outcome, 'pass');
-  assert.equal(ambitoLocale({ giroStretto: true }, withRequest(passato.state, 'r', { request: 'fai X', sha: ALTRO_SHA }).r), 'pieno');
+  assert.equal(ambitoLocale(stretto, withRequest(passato.state, 'r', { request: 'fai X', sha: ALTRO_SHA }).r), 'pieno');
 });
 
 test('giro stretto: il compito consegna il testo di chiusura col perimetro leggibile; il giro pieno resta com\'era', () => {
