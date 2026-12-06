@@ -699,19 +699,11 @@ function decodeText(buf) {
   return decodeTextDettaglio(buf).text;
 }
 
-function capText(text, max = MAX_TEXT_CHARS) {
-  const s = String(text == null ? '' : text);
-  if (s.length <= max) return { text: s, truncated: false };
-  // Il taglio cade dove capita, e un'emoji occupa DUE unità di testo: tagliando
-  // per numero di unità si resta con la prima metà, che da sola non è nessun
-  // carattere e si mostra come un rombo. Se in fondo resta una metà di coppia
-  // la si lascia fuori: un carattere in meno, nessun carattere rotto. È la
-  // stessa cura già messa al taglio dell'output dei comandi (#551, secondo
-  // giro); qui era rimasta fuori, ed è lo stesso taglio (quarto giro).
-  let n = max;
-  const ultimo = s.charCodeAt(n - 1);
-  if (ultimo >= 0xD800 && ultimo <= 0xDBFF) n -= 1;
-  return { text: s.slice(0, n), truncated: true };
+// Il pezzo da `da` con la regola dei file dell'Editor (anche la cura delle emoji tagliate a metà). `truncated`: il
+// testo restituito non è il documento intero.
+function capText(text, da = 0) {
+  const p = globalThis.SN_EDITOR_SUMMARY.pezzoAlModello(text, da);
+  return { text: p.testo, truncated: p.da > 0 || p.fino < p.totale, da: p.da, fino: p.fino, totale: p.totale };
 }
 
 // unpdf è pdf.js senza visualizzatore, canvas e font: stessa qualità su encoding strani e
