@@ -444,10 +444,10 @@ test('#2711.2 a griglia piena una scheda lasciata su Memorie e un indirizzo lasc
   const { page, url, sorgente } = await homeConScheda(app, shell, openTab, testServer, 'Ricette di casa');
   await expect(page.locator(`${GRIGLIA} > .dash-altro-cella.vuota`)).toHaveCount(0);
   const app_ = (id) => page.locator(`${GRIGLIA} > .dash-altro-cella:has(> [data-id="${id}"])`);
-  const memorie = Number(await app_('cronologia').getAttribute('data-cella'));
+  const memorie = Number(await cellaDi('cronologia').getAttribute('data-cella'));
   await lasciaSullaGriglia(app, shell, page, sorgente, `${GRIGLIA} > .dash-altro-cella[data-cella="${memorie}"]`);
   await expect.poll(() => postoDi(page, 'Ricette di casa'), { timeout: 8000 }).toBe(memorie);
-  await expect(app_('cronologia')).toHaveCount(0);
+  await expect(cellaDi('cronologia')).toHaveCount(0);
   await expect(page.locator('#dashFlash')).toContainText('Memorie è nel «+»: le app della home sono piene');
   await scatta(page, 'griglia-piena-avviso');
   await page.locator('#altroPiu').click();
@@ -456,7 +456,7 @@ test('#2711.2 a griglia piena una scheda lasciata su Memorie e un indirizzo lasc
   expect((await salvate(app)).map((v) => v.url)).toContain(url);
 
   // Un indirizzo da un'altra finestra lasciato sui Download: stesso posto sotto il puntatore, stesso avviso.
-  const download = Number(await app_('scaricamenti').getAttribute('data-cella'));
+  const download = Number(await cellaDi('scaricamenti').getAttribute('data-cella'));
   const daFuori = testServer.html('<title>Da fuori</title><p>x</p>');
   await page.evaluate(({ u, n }) => {
     const dt = new DataTransfer();
@@ -469,7 +469,7 @@ test('#2711.2 a griglia piena una scheda lasciata su Memorie e un indirizzo lasc
   }, { u: daFuori, n: download });
   const nuovo = page.locator(`${GRIGLIA} .dash-altro-app[data-collegamento][title$="${daFuori}"]`);
   await expect.poll(() => nuovo.evaluate((b) => Number(b.closest('.dash-altro-cella').dataset.cella)), { timeout: 8000 }).toBe(download);
-  await expect(app_('scaricamenti')).toHaveCount(0);
+  await expect(cellaDi('scaricamenti')).toHaveCount(0);
   await expect(page.locator('#dashFlash')).toContainText('Download è nel «+»');
 });
 
