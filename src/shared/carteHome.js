@@ -459,9 +459,13 @@
     const m0 = mossa && typeof mossa === 'object' ? mossa : {};
     const m = m0.verso == null ? m0 : { ...m0, verso: versoDi(m0.verso) };
     const tipo = String(m.tipo || '');
+    let mossa1 = null;
+    // `spinte`: le app che una mossa su un'altra ha fatto uscire dalla griglia piena, finite nel «+» (#2711.2).
     const fine = (layout, errore) => {
       const n = normalizza(layout);
-      return errore ? { layout: prima, cambiato: false, errore } : { layout: n, cambiato: !uguali(n, prima) };
+      if (errore) return { layout: prima, cambiato: false, errore };
+      const spinte = mossa1 ? n.riposti.filter((x) => x !== mossa1 && !prima.riposti.includes(x)) : [];
+      return { layout: n, cambiato: !uguali(n, prima), ...(spinte.length ? { spinte } : {}) };
     };
     // «Come all'inizio» vale per tutta la home: anche le carte di sinistra solo nascoste tornano a vedersi.
     // Quello che il computer dice non è una scelta dell'utente: resta.
