@@ -177,6 +177,17 @@ test('jQuery e zone.js: il gestore unico conta se fra quelli del sito c\'è il t
   }
 });
 
+// Per ultima: il punto segnato (qui la finestra stessa) resta segnato fino al prossimo caricamento.
+test('chi ascoltava e non ha mostrato niente lì non conta più, e il segreto non lo indovina chi non lo sa', () => {
+  const f = () => {};
+  finestra.addEventListener('contextmenu', f);
+  assert.equal(ascolta(), true);
+  assert.equal(!finestra.dispatchEvent(new Event('altronome:c', { cancelable: true })), false);
+  chiedi(':f');
+  assert.equal(ascolta(), false);
+  finestra.removeEventListener('contextmenu', f);
+});
+
 test('il sito di chi parla: http(s), senza www, e mai un nome che non è un host', () => {
   assert.equal(M.sitoDi('https://www.Figma.com/file/abc'), 'figma.com');
   assert.equal(M.sitoDi('https://docs.google.com/document/d/1'), 'docs.google.com');
