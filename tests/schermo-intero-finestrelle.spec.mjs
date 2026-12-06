@@ -81,7 +81,7 @@ async function scopri(app, openTab, testServer) {
 }
 
 test('col menu di una scheda aperto la fila resta anche se il puntatore passa sulla pagina; chiuso, se ne va (#1343.2)', async ({ app, shell, openTab, testServer }) => {
-  await scopri(app, openTab, testServer);
+  const page = await scopri(app, openTab, testServer);
   const scheda = shell.locator('.tab:has-text("Prima")').first();
   const box = await scheda.boundingBox();
   await shell.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
