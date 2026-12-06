@@ -263,5 +263,6 @@
     PARTI, CAMPO_CLASSI, CAP_CLASSE, CAP_MIN, CAP_MAX, SGUARDI_NO, CLASSE_DI_RIPIEGO, PARTENZA_CLASSI,
     validaConsegna, lavoroDiInterfaccia, minimoDaiPercorsi, classeFinale, casoSegnalato,
     regoleClassi, classeDelLavoro, sguardoAncoraValido, classeDelGiro, regolaDelGiro, ambitoDellaVerifica,
+    CAMPI_CLASSE, validaSceltaClasse, percorsoClasse,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
