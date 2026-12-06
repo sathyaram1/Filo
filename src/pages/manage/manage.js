@@ -842,30 +842,125 @@
       });
     }
   }
-  // Il giro stretto: stessa strada dei bilanci (config/routines via main). Un
-  // salvataggio fallito rimette l'interruttore dov'era, e lo dice.
-  if (mgGiroStretto) {
-    mgGiroStretto.addEventListener('change', async () => {
-      const want = mgGiroStretto.checked;
-      const esito = (text, kind) => {
-        if (!mgGiroStrettoMsg) return;
-        mgGiroStrettoMsg.textContent = text;
-        mgGiroStrettoMsg.classList.toggle('mg-ok', kind === 'ok');
-        mgGiroStrettoMsg.classList.toggle('mg-err', kind === 'err');
-      };
-      esito('', null);
-      try {
-        const r = await sendToMain({ type: CAPS_SET, giroStretto: want });
-        if (!r || !r.ok) throw new Error(r?.error || 'errore sconosciuto');
-        mgGiroStretto.checked = r.giroStretto === true;
-        esito('Salvato.', 'ok');
-      } catch (err) {
-        mgGiroStretto.checked = !want;
-        esito('Salvataggio fallito: l\'impostazione NON è cambiata.', 'err');
-        console.error('[manage] salvataggio giro stretto fallito:', err);
+  // ── Per classe di rischio (config/routines.classiVerifica, #2506) ─────────
+  // Cosa parte dopo la consegna e i bilanci di ogni classe. Ogni campo salva la sua sola foglia appena cambia; un
+  // campo non letto dal server resta senza scelta, e un salvataggio fallito torna al valore di prima, e lo dice.
+  const CLASSI_GET = (window.SN_MSG?.MSG?.AUTOMATION_CLASSI_GET) || 'automation_classi_get';
+  const CLASSI_SET = (window.SN_MSG?.MSG?.AUTOMATION_CLASSI_SET) || 'automation_classi_set';
+  const CN = window.SN_CONSEGNA;
+  const NOMI_CLASSE = { visibile: 'Visibile', nascosto: 'Nascosto', irreparabile: 'Irreparabile' };
+  let classiLette = null;
+
+  function setClassiMsg(testo, kind) {
+    if (!mgClassiMsg) return;
+    mgClassiMsg.textContent = testo || '';
+    mgClassiMsg.classList.toggle('mg-ok', kind === 'ok');
+    mgClassiMsg.classList.toggle('mg-err', kind === 'err');
+  }
+
+  function buildClassi() {
+    if (!mgClassi || !CN || !RM) return;
+    const cella = (cls, testo) => {
+      const s = document.createElement('span');
+      s.className = cls;
+      s.textContent = testo;
+      return s;
+    };
+    mgClassi.append(cella('mg-role-head', 'Cosa parte'), ...CN.CAP_CLASSE.map((k) => cella('mg-role-head', `Liv. ${k.slice(3)}`)));
+    for (const classe of CN.CLASSI) {
+      mgClassi.append(cella('mg-role-name', NOMI_CLASSE[classe] || classe));
+      const sel = document.createElement('select');
+      sel.setAttribute('aria-label', `Cosa parte: classe ${NOMI_CLASSE[classe]}`);
+      for (const p of CN.PARTI) sel.append(new Option(RM.NOMI_PARTI[p], p));
+      sel.selectedIndex = -1;
+      sel.disabled = !isAdmin;
+      sel.addEventListener('change', () => saveClasse(classe, 'parte', sel.value));
+      mgClassi.append(sel);
+      classiCampi.set(`${classe}.parte`, sel);
+      for (const k of CN.CAP_CLASSE) {
+        const inp = document.createElement('input');
+        Object.assign(inp, { type: 'number', min: String(CN.CAP_MIN), max: String(CN.CAP_MAX), step: '1', className: 'mg-auto-number', disabled: !isAdmin });
+        inp.inputMode = 'numeric';
+        inp.setAttribute('aria-label', `Correzioni di livello ${k.slice(3)}: classe ${NOMI_CLASSE[classe]}`);
+        inp.addEventListener('change', () => saveClasse(classe, k, inp.value));
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+        mgClassi.append(inp);
+        classiCampi.set(`${classe}.${k}`, inp);
       }
+      const s = cella('mg-role-stima', '');
+      mgClassi.append(s);
+      classiStime.set(classe, s);
+    }
+    aggiornaSegnaposto();
+  }
+
+  // La casella vuota vale il bilancio generale: lo mostra in grigio, o il trattino se non si conosce.
+  function aggiornaSegnaposto() {
+    if (!CN) return;
+    for (const classe of CN.CLASSI) {
+      for (const k of CN.CAP_CLASSE) {
+        const inp = classiCampi.get(`${classe}.${k}`);
+        const generale = CAP_FIELDS[k]?.input?.value;
+        if (inp) inp.placeholder = generale === undefined || generale === '' ? '–' : String(generale);
+      }
+    }
+  }
+
+  function mostraClassi() {
+    if (!CN) return;
+    for (const classe of CN.CLASSI) {
+      const r = classiLette ? classiLette[classe] : null;
+      const sel = classiCampi.get(`${classe}.parte`);
+      if (sel) { if (r) sel.value = r.parte; else sel.selectedIndex = -1; }
+      for (const k of CN.CAP_CLASSE) {
+        const inp = classiCampi.get(`${classe}.${k}`);
+        if (inp) inp.value = r && r[k] !== null && r[k] !== undefined ? String(r[k]) : '';
+      }
+      const s = classiStime.get(classe);
+      const stima = r && RM ? RM.stimaParte(classe, r.parte) : null;
+      if (s) { s.textContent = stima ? stima.testo : ''; s.title = stima ? stima.perche : ''; }
+    }
+  }
+
+  async function loadClassi() {
+    if (!CN || !mgClassi) return;
+    let r = null;
+    try { r = await sendToMain({ type: CLASSI_GET }); } catch (_) { /* come una lettura fallita */ }
+    if (r && r.ok && r.classi) {
+      classiLette = CN.regoleClassi(r.classi);
+      if (mgClassiMsg?.classList.contains('mg-err')) setClassiMsg('', null);
+    } else if (isAdmin) {
+      setClassiMsg(SESSIONS_NON_LETTO, 'err');
+    }
+    mostraClassi();
+  }
+
+  function saveClasse(classe, campo, valore) {
+    const esito = CN.validaSceltaClasse({ classe, campo, valore });
+    if (!esito.ok) {
+      mostraClassi();
+      setClassiMsg(esito.testo, 'err');
+      return Promise.resolve(false);
+    }
+    setClassiMsg('Salvo…', null);
+    const nome = NOMI_CLASSE[classe];
+    return inFila('classi', async () => {
+      let r = null;
+      try { r = await sendToMain({ type: CLASSI_SET, classe, campo, valore: esito.valore }); } catch (err) { console.error('[manage] salvataggio classe:', err); }
+      if (!r || !r.ok) {
+        mostraClassi();
+        setClassiMsg(`${nome}: salvataggio fallito, la scelta NON è cambiata.`, 'err');
+        if (r?.error) console.error('[manage] salvataggio classe:', r.error);
+        return false;
+      }
+      if (r.letto && r.classi) classiLette = CN.regoleClassi(r.classi);
+      else classiLette = CN.regoleClassi(Object.assign({}, classiLette, { [classe]: Object.assign({}, classiLette && classiLette[classe], { [campo]: esito.valore }) }));
+      mostraClassi();
+      setClassiMsg(r.letto ? `${nome}: salvato.` : `${nome}: salvato. Il resto non l'ho potuto rileggere dal server.`, 'ok');
+      return true;
     });
   }
+
   if (mgFixInstructionsSave) mgFixInstructionsSave.addEventListener('click', saveFixInstructions);
   if (mgFixInstructions) mgFixInstructions.addEventListener('input', () => setCapMsg('fixInstructions', '', null));
 
