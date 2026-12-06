@@ -38,7 +38,6 @@ test('la pagina salvata di un sito non arriva a un altro sito; la home la mostra
     await chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.FILO_GENERATE_DASHBOARD, force: true })))).toContain(TITOLO_A);
 
   const b = await testServer.openReady(openTab, '<!doctype html><html><body><p>sito B</p></body></html>', { pubblico: true });
-  void b;
   const daB = dalSito(app, 'sito-pubblico.test');
   const M = await app.evaluate(() => globalThis.SN_MSG.MSG);
   const risposte = {
