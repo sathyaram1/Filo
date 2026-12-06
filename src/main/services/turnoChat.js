@@ -331,6 +331,7 @@ function letturaRipartita(x) {
   return '';
 }
 const testoLetto = (o) => String(('pageRead' in o ? o.testo : o.text) || '');
+const LETTURE_COL_TETTO_DELL_EDITOR = new Set(['LEGGI_FILE', 'LEGGI_DOCUMENTO']);
 function entroIl(p, ms, ripiego) {
   let timer = null;
   return Promise.race([p, new Promise((ok) => { timer = setTimeout(() => ok(ripiego), ms); })])
@@ -490,12 +491,13 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     try { incognito = !!require('../shim/storage').inIncognito(); } catch (_) {}
     return EsitiAPagine.nelTetto(testo, { tetto: tettiChat ? tettiChat.esito : undefined, fonte, tipo: lista[0].type, incognito });
   };
-  // Un file dell'Editor ha il tetto della chat dell'Editor (#1475.1): nel suo turno non si impagina col tetto di un esito,
-  // lo tiene nella finestra la ripartizione delle letture (#1596.1). Nel giro ricordato per i turni dopo, sì (`fileInteri`).
+  // Un file dell'Editor o un documento dal disco ha il tetto della chat dell'Editor (#1475.1, #2885): nel suo turno non si
+  // impagina col tetto di un esito, lo tiene nella finestra la ripartizione delle letture (#1596.1). Nel giro ricordato per
+  // i turni dopo, sì (`fileInteri`).
   const fileInteri = new Map();
   const testoDellEsito = (x, giro) => {
     const testo = toolResultText(x, giro);
-    if (String((x.action && x.action.type) || '').toUpperCase() !== 'LEGGI_FILE') return esitoNelTetto(testo, x.rendered || x.action);
+    if (!LETTURE_COL_TETTO_DELL_EDITOR.has(String((x.action && x.action.type) || '').toUpperCase())) return esitoNelTetto(testo, x.rendered || x.action);
     fileInteri.set(String(x.action._callId || ''), x.rendered || x.action);
     return testo;
   };
@@ -1079,9 +1081,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     return pagineLette.filter((p) => Number.isFinite(p.x.res.output.tenuti) && !intere.has(chiave(p)))
       .map((p) => ({ url: p.tipo === 'pagina' ? (p.x.res.output.url || p.x.res.output.pageRead || '') : '', parziale: p.x.res.output.tenuti > 0, tipo: p.tipo }));
   };
-  // #1475.1 — un file dell'Editor oltre il tetto di una lettura: lo dice Filo sotto la risposta, non il modello se vuole.
+  // #1475.1, #2885 — un file dell'Editor o un documento oltre il tetto di una lettura: lo dice Filo sotto la risposta, non
+  // il modello se vuole.
   const fileOltreIlTetto = () => [...new Set(pagineLette
-    .filter((p) => String(p.x.action.type || '').toUpperCase() === 'LEGGI_FILE' && !Number.isFinite(p.x.res.output.tenuti))
+    .filter((p) => p.tipo === 'documento' && !Number.isFinite(p.x.res.output.tenuti))
     .map((p) => globalThis.SN_EDITOR_SUMMARY.notaPezzo(p.x.res.output)).filter(Boolean))];
   const contoLetture = () => ({
     pagine: pagineLette.filter((p) => p.tipo === 'pagina').length,

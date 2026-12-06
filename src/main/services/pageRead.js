@@ -790,7 +790,8 @@ function ricordaLetturaRiservata(testo, url) {
   const t = String(testo || '');
   if (!t.trim()) return;
   const pezzi = new Set();
-  for (const m of t.matchAll(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi)) pezzi.add(m[0].toLowerCase());
+  // I tetti di un indirizzo email (64 e 255): senza, una parola lunga senza spazi costava un minuto (#2885).
+  for (const m of t.matchAll(/[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,255}\.[a-z]{2,}/gi)) pezzi.add(m[0].toLowerCase());
   const compatto = t.replace(/(\d)[ .\-](?=\d)/g, '$1');
   for (const w of compatto.split(/[^A-Za-z0-9]+/)) {
     if (w.length >= 8 && (w.match(/\d/g) || []).length >= 4) pezzi.add(w.toLowerCase());

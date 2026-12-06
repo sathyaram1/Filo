@@ -323,8 +323,8 @@
     },
     LEGGI_DOCUMENTO: {
       via: ['file', 'leggi'], risultato: true,
-      description: 'il testo di un documento dal disco: PDF (solo così, non col terminale), Word, LibreOffice, testo.',
-      properties: { percorso: S() }, required: ['percorso'],
+      description: 'il testo di un documento dal disco: PDF (solo così, non col terminale), Word, LibreOffice, testo; da: il seguito.',
+      properties: { percorso: S(), da: I() }, required: ['percorso'],
     },
     LEGGI_FILE: {
       via: ['file', 'leggi_editor'], risultato: true,

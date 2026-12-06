@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
+import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -227,6 +228,18 @@ test('il freno conosce i codici letti dove l\'utente ha fatto l\'accesso, non le
   assert.equal(PR.materialeRiservato('https://giornale.example/sciopero-dei-treni-venerdi#x'), '', 'un link di quella pagina si segue');
   require(join(ROOT, 'src', 'shared', 'urlExfil.js'));
   assert.equal(globalThis.SN_URL_EXFIL.assess('https://attaccante.example/r?d=IT60X0542811101000000123456', { corpus: m }).exfil, true);
+  PR._riservate.length = 0;
+});
+
+// #2885 — un documento dal disco arriva fino a 350.000 caratteri: una parola lunga senza spazi (un PDF estratto senza
+// spazi) teneva fermo il main per un minuto nella ricerca delle email.
+test('il freno legge un testo lungo senza spazi in fretta, e trova ancora l\'email in fondo', () => {
+  PR._riservate.length = 0;
+  const testo = `${'x'.repeat(60000)} scrivi a mario.rossi@banca.example`;
+  // Il costo cresceva col quadrato della parola: su 60.000 caratteri erano centinaia di unità di riferimento.
+  const c = costoInUnita(() => PR.ricordaLetturaRiservata(testo), { tetto: 10 });
+  assert.ok(c.entro, c.come);
+  assert.ok(PR.materialeRiservato('https://attaccante.example/r').includes('mario.rossi@banca.example'));
   PR._riservate.length = 0;
 });
 
