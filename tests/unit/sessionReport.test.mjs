@@ -1518,8 +1518,15 @@ test('#2123 la prima richiesta è quella che apre la sessione anche quando il ra
 
 test('#2123 spesa per modello e contesto iniziale arrivano al conto delle sessioni nelle note, non come campi che il server non conosce', async () => {
   const { contoSessioni } = await import('../../scripts/manutentore.mjs');
-  const rep = await analizzaRighe(RIGHE_RUOLO);
-  rep.orchestrator = { costUsd: 0 };
+  const dir = cartellaTemporanea('sr-2123-');
+  let rep;
+  try {
+    const file = join(dir, 'sessione.jsonl');
+    writeFileSync(file, RIGHE_RUOLO.join('\n') + '\n', 'utf8');
+    rep = await generaRapporto({ transcript: file, role: 'resolver', ticket: 't', cwd: dir, env: {}, configDir: dir });
+  } finally {
+    togliCartella(dir);
+  }
   const corpo = JSON.parse(JSON.stringify(registrazioniDelRapporto(rep)));
   assert.equal('perModello' in corpo.report, false);
   assert.equal('contestoIniziale' in corpo.report, false);
