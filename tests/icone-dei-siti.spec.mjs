@@ -108,25 +108,25 @@ test('la home e la chat mostrano l\'icona dei siti senza chiedere niente a Googl
 
 test('l\'icona viene dalla scheda aperta e, chiusa la scheda, dalla copia dell\'archivio: senza nessuna richiesta', async ({ app, openTab }) => {
   await sitiFinti(app);
-  // Come su una macchina carica (#1153.3): la pagina riceve le impostazioni tardi, e scarica la sua icona per il colore
-  // della scheda dopo che il main ha già dato l'icona alla fila.
+  // La pagina aperta scarica da sé la sua icona per il colore della scheda: quella richiesta è sua, non della riga, e su
+  // una macchina carica arriva dopo l'icona della fila (#1153.3). Qui le impostazioni le arrivano tardi apposta.
   await app.evaluate(() => {
     const S = globalThis.SN_STORAGE;
     const vera = S.getSettings;
     globalThis.__impostazioniLente = true;
     S.getSettings = async (...a) => {
-      globalThis.__chiamate = (globalThis.__chiamate || 0) + 1;
       if (globalThis.__impostazioniLente) await new Promise((ok) => setTimeout(ok, 800));
       return vera.apply(S, a);
     };
   });
   await openTab('https://scheda.test/pagina');
+  // Il conto parte quando la scheda ha l'icona e la pagina ha già mandato il suo colore, cioè ha finito di scaricarla.
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    return (w._filoTabs.tabs.find((t) => /scheda\.test/.test(t.url || '')) || {}).favicon || '';
+    const t = w._filoTabs.tabs.find((x) => /scheda\.test/.test(x.url || '')) || {};
+    return t._identitaNota === true ? t.favicon || '' : '';
   }), { timeout: 15000 }).toBe(dato(PNG_BLU));
   const dopoLaScheda = (await richieste(app)).length;
-  console.log('SONDA', Date.now(), JSON.stringify(await richieste(app)), await app.evaluate(() => globalThis.__chiamate));
   await app.evaluate(() => { globalThis.__impostazioniLente = false; });
 
   const home = await openTab(NEWTAB);
