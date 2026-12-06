@@ -584,7 +584,7 @@ function crea({ sistema = null } = {}) {
     const prima = sulloSchermo();
     let sc = null;
     const { img, pagine } = await Foto.copertureIntorno(prima.map((w) => w.wc), async () => {
-      const fonti = await s.fonti({ tipi: ['screen'], lato: latoCattura() });
+      const fonti = await fontiVere({ tipi: ['screen'], lato: latoCattura() });
       sc = fonti.find((x) => x.id === f.id);
       return sc ? sc.immagine : null;
     });
