@@ -156,6 +156,11 @@
     seguiTimer = setTimeout(() => { if (aperta && !manuale && !sceltoDopoLaBattuta && scelta < 0) mostra(primo); }, Math.max(0, ultimaBattuta + pausa - Date.now()));
   }
 
+  function passaSopra(b) {
+    clearTimeout(passaggio);
+    passaggio = setTimeout(() => mostra(b), 90);
+  }
+
   function voce(r) {
     const b = el('button', `dash-cerca-voce dash-cerca-${r.k === 'pagina' || r.k === 'nascosta' ? r.k : 'msg'}`);
     b.type = 'button';
