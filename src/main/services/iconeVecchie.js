@@ -20,9 +20,8 @@ const ritardo = (tentativi) => Math.min(RIPROVA_MAX_MS, RIPROVA_PRIMA_MS * 4 ** 
 
 const fuoriIncognito = (fn) => { try { return require('../shim/storage').runNormale(fn); } catch (_) { return fn(); } };
 
-// L'indirizzo da chiedere per una voce senza copia, o '' se non se ne chiede nessuno: il sito ha già risposto che non c'è
-// (`iconaMancante`), l'ultimo guasto aspetta ancora la sua ora (`iconaRiprova`), nata da una scheda col proxy, o non un sito
-// web. Di una voce di prima si chiede l'icona che la sua pagina dichiarava.
+// L'indirizzo da chiedere, o '' se il sito ha già detto che non c'è (`iconaMancante`), un guasto aspetta la sua ora
+// (`iconaRiprova`), la voce è nata col proxy o non è un sito web. Di una voce di prima, l'icona che la sua pagina dichiarava.
 function daChiedere(v, adesso = Date.now()) {
   if (!v || Copie.eLocale(v.favicon) || v.proxy || v.iconaMancante) return '';
   if (Number(v.iconaRiprova) > adesso) return '';
