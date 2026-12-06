@@ -340,10 +340,15 @@ const BIGLIETTI_SESSIONI = [
   {
     ticket: 'a', role: 'resolver', num: '#100', createdAtMs: 1,
     report: {
+      // Come arriva dal rilascio: la spesa per modello e il contesto iniziale stanno nelle note.
       role: 'resolver', costUsd: 10, models: ['claude-opus-5-5', 'claude-haiku-5-5'],
-      perModello: { 'claude-opus-5-5': { usd: 8, turni: 30 }, 'claude-haiku-5-5': { usd: 2, turni: 20 } },
-      orchestrator: { costUsd: 1, perModello: { 'claude-opus-5-5': { usd: 1, turni: 3 } } },
-      tools: { errors: 3 }, contestoIniziale: { primo: 40000, ruolo: 60000 },
+      orchestrator: { costUsd: 1 },
+      tools: { errors: 3 },
+      notes: [
+        'spesa per modello: claude-opus-5-5 8.0000 $ in 30 turni; claude-haiku-5-5 2.0000 $ in 20 turni',
+        'contesto iniziale: prima richiesta 40000, dopo il ruolo 60000',
+        'orchestratore: spesa per modello: claude-opus-5-5 1.0000 $ in 3 turni',
+      ],
     },
     strumentiFalliti: [
       { nome: 'Bash: npm run test:unit', errore: 'npm ERR! code ENOENT at /tmp/filo-lavori/1/package.json' },
