@@ -412,7 +412,7 @@ body { container: dash-pagina / inline-size; }
 .dash-altro-cella:focus-within .dash-altro-rimetti { opacity: 1; }
 .dash-altro-rimetti:hover { transform: scale(1.1); }
 .dash-altro-app.presa { opacity: 0.4; }
-.dash-altro-app .account-avatar { display: block; width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
+.dash-altro-app .account-avatar { display: block; width: var(--dash-app-icona); height: var(--dash-app-icona); border-radius: 50%; object-fit: cover; }
 /* Il «+» (#2372): fisso nell'ultimo posto, apre quelli fuori vista; il numero dice quanti sono. Aperto, ruota e
    diventa la X che li chiude (#2780): nessuna riga in più per un'icona sola (#2786.1). */
 .dash-altro-piu { color: var(--dash-ink-mute); }
