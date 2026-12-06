@@ -245,6 +245,25 @@
       max: 1000,
       default: '240px',
     },
+    // La griglia delle app della home (#2865): le gemelle --dash-* hanno il predefinito in dashboard.css.
+    'home.app.icona': {
+      label: 'Grandezza delle icone delle app nella home',
+      type: 'pixel',
+      min: 14,
+      max: 48,
+      css: '--sn-home-app-icona',
+      dashCss: ['--dash-app-icona'],
+      default: '24px',
+    },
+    'home.lato.destro': {
+      label: 'Spazio fra le app della home e il bordo destro',
+      type: 'pixel',
+      min: 0,
+      max: 120,
+      css: '--sn-home-lato-destro',
+      dashCss: ['--dash-lato-destra'],
+      default: '14px',
+    },
     // #1448 — il valore trovato per un segnaposto, sopra le x: la sua grandezza rispetto al testo del campo.
     'correttore.segnaposti.scala': {
       label: 'Grandezza del valore che il correttore propone sopra un segnaposto, rispetto al testo',
