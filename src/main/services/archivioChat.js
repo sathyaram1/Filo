@@ -242,9 +242,8 @@ async function appendToChatArchive(chatId, turn, meta) {
   catch (e) { console.warn('[Filo] chat non archiviata:', e?.message || e); return null; }
 }
 
-// #592.5 (D101) — le lezioni che Filo si è scritto da solo dopo un turno: «Ho imparato: …» sotto la risposta di quel
-// turno (`turno`, la sua ora nell'archivio), con la × che la toglie. Nessun riquadro da confermare. `dopo`, senza
-// `turno`: l'ora di un messaggio della chat, e il turno è la prima risposta di Filo da lì (le memorie del riassunto).
+// #592.5 (D101) — «Ho imparato: …» sotto la risposta del turno (`turno`, la sua ora), con la ×. `dopo` al posto di
+// `turno`: l'ora di un messaggio, e il turno è la prima risposta di Filo da lì (le memorie del riassunto, #1835.1).
 async function annunciaLezioniImparate({ chat, righe, turno = '', dopo = '' } = {}) {
   const E = globalThis.SN_ESITO;
   const voci = (Array.isArray(righe) ? righe : []).filter((r) => r && typeof r.text === 'string' && r.text.trim())
