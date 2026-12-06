@@ -33,12 +33,8 @@
       }),
     }),
     // La verifica di ogni classe di rischio (#2506), con la partenza alta che il server applica (modello.js, stessa prova
-    // di sopra). Base: spesa di verifica per classe della settimana 7-14/11/2026 misurata dall'owner, a sforzo high.
-    ...[
-      ['visibile', 'Verifica, classe visibile', 156, 8],
-      ['nascosto', 'Verifica, classe nascosto', 470, 68],
-      ['irreparabile', 'Verifica, classe irreparabile', 780, 56],
-    ].map(([classe, nome, spesa, lavori]) => Object.freeze({
+    // di sopra).
+    ...DATI_CLASSI.map(([classe, nome, spesa, lavori]) => Object.freeze({
       id: `verifier-${classe}`, nome, come: 'verifier', classe, partenza: Object.freeze({ effort: 'high' }),
       stima: Object.freeze({
         dollariAVerifica: Math.round((spesa / lavori) * 10) / 10, aSettimana: lavori,
