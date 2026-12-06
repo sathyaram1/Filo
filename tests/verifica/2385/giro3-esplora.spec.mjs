@@ -1,7 +1,7 @@
 // Verifica #2385 giro 3: porte non ancora provate delle pagine nelle bolle.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
-import { CONFIRM_HOST, clickConfirm } from '../../helpers/confirm.mjs';
+import { CONFIRM_HOST, clickConfirm, confirmState } from '../../helpers/confirm.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
 
 const pagina = (id, html, titolo = 'Prova') => ({ id, name: 'home', arguments: JSON.stringify({ azione: 'pagina', html, titolo }) });
