@@ -92,7 +92,7 @@ test('la proposta insieme alla stessa lettura a ogni giro: il turno si chiude al
   await expect(r.page.locator('.dash-bubble-filo', { hasText: FRASE }).last()).toBeVisible();
 });
 
-test('la stessa proposta due volte nella stessa risposta: un pulsante, un nodo nel diario', async ({ app }) => {
+test('la stessa proposta più volte nella stessa risposta: un pulsante, un nodo nel diario', async ({ app }) => {
   test.setTimeout(120_000);
   const r = await turno(app, [
     { text: FRASE, toolCalls: [proposta('d1', 'spento'), proposta('d2', 'off'), proposta('d3', 'spento')] },
