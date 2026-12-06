@@ -253,11 +253,22 @@
 
   // ── Le righe del ramo unite al registro di main ──
 
-  // Una riga che si sposta è un dato e solo un dato: una stringa su una riga, o { testo, segnalazione }. Il server
-  // scrive su main quello che questa regola produce, quindi niente che, eseguito, possa fare altro (#2543).
+  // Una riga che si sposta è un dato e solo un dato: una stringa su una riga, o { testo, segnalazione } col numero o
+  // l'elenco di numeri di un pacchetto. Il server scrive su main quello che questa regola produce, quindi niente che,
+  // eseguito, possa fare altro (#2543).
   const STRINGA = String.raw`(?:'(?:[^'\\\n\r]|\\[^\n\r])*'|"(?:[^"\\\n\r]|\\[^\n\r])*")`;
-  const RIGA_DATI = new RegExp(String.raw`^(?:${STRINGA}|\{\s*testo\s*:\s*${STRINGA}\s*(?:,\s*segnalazione\s*:\s*\d{1,9}\s*)?,?\s*\})$`);
+  const NUMERO = String.raw`\d{1,9}`;
+  const SEGNALAZIONE = String.raw`(?:${NUMERO}|\[\s*${NUMERO}(?:\s*,\s*${NUMERO})*\s*,?\s*\])`;
+  const RIGA_DATI = new RegExp(String.raw`^(?:${STRINGA}|\{\s*testo\s*:\s*${STRINGA}\s*(?:,\s*segnalazione\s*:\s*${SEGNALAZIONE}\s*)?,?\s*\})$`);
   const rigaDiDati = (t) => RIGA_DATI.test(String(t));
+
+  // Il motivo di un rifiuto finisce anche nella nota fidata con cui il server ferma una ripresa (#2909): dice dove,
+  // con versioni a.b.c e nomi noti, mai un testo scritto dal ramo.
+  const NOMI_NOTI = ['version', 'date', ...CHIAVI];
+  const doppieSenzaTesti = (doppie) => doppie.map((d) => ({
+    version: A_B_C.test(d.version) ? d.version : 'senza versione leggibile',
+    chiave: NOMI_NOTI.includes(d.chiave) ? d.chiave : 'una proprietà',
+  }));
 
   /** Blocchi del sorgente, ognuno con la sua versione e i testi delle sue righe (null per un elenco che non c'è). Lancia. */
   function vociDi(src) {
