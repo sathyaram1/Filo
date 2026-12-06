@@ -169,8 +169,8 @@ test('un altro anno scritto intorno: la data non si segna e parte per il control
   assert.equal(daGiudicare('certo, mercoledì 9 ottobre', { titolo: 'Diario 2024' }).length, 1);
   // Il 29 febbraio senza un bisestile vicino a oggi: c'è solo l'anno della pagina, e dove non esiste lo si dice.
   assert.deepEqual(daGiudicare('venerdì 29 febbraio', { titolo: 'Diario 2024\nDiario 2023' }), [{
-    pezzo: 'venerdì 29 febbraio', data: 'Il 29 febbraio', vicini: [],
-    anni: [{ anno: 2024, giorno: 'giovedì', dove: 'titolo', riga: 'Diario 2024' }, { anno: 2023, giorno: '', dove: 'titolo', riga: 'Diario 2023' }],
+    pezzo: 'venerdì 29 febbraio', letture: [{ numero: 29, mese: 1, vicini: [],
+      anni: [{ anno: 2024, dove: 'titolo', riga: 'Diario 2024' }, { anno: 2023, dove: 'titolo', riga: 'Diario 2023' }] }],
   }]);
 });
 
