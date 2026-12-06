@@ -472,8 +472,11 @@ module.exports = function register(on, ctx) {
     if (!msg || typeof msg.id !== 'string') return { ok: false, error: 'bad_request' };
     const com = await FiloMem.descriviNascosta(msg.id);
     const rimessa = await FiloMem.restoreHidden(msg.id);
-    if (rimessa) contatori()?.memoriaCorretta('quaderno', 'ripristina', com);
-    return { ok: true, rimessa };
+    if (rimessa) contatori()?.memoriaCorretta(msg.da === 'chat' ? 'chat' : 'quaderno', 'ripristina', com);
+    // Il «Rimetti» della chat (#1835.1): non rimessa perché cancellata per sempre dal quaderno, la riga non deve dire
+    // che è tornata.
+    const perSempre = !rimessa && msg.lezione && typeof msg.lezione === 'object' ? await FiloMem.lezioneGiaTolta(msg.lezione) : false;
+    return { ok: true, rimessa, ...(perSempre ? { perSempre: true } : {}) };
   });
 
   on(MSG.FILO_MEMORY_FOREVER, async (msg, sender, origin) => {
