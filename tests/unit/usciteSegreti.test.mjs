@@ -1542,6 +1542,9 @@ for (const [nome, scritto, pagina, valore, altro] of [
   ['un codice spezzato in quattro più due', 'il codice è 4829 13', 'Il tuo codice monouso è 482913', '482913', '482917'],
   ['un codice a coppie', 'il codice è 48 29 13', 'Il tuo codice monouso è 482913', '482913', '482917'],
   ['una password spezzata da due spazi', 'Zq7#m R42k Lp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  // #810.30 — più segni di quanti ne abbia un pezzo in mezzo a una parola.
+  ['una password con nove segni dopo i due punti', 'wifi:a!b@c#d$e%f^g&h*i(j', 'Password: a!b@c#d$e%f^g&h*i(j', 'a!b@c#d$e%f^g&h*i(j', 'a!b@c#d$e%f^g&h*i(k'],
+  ['una password con nove segni prima del punto e virgola', 'a!b@c#d$e%f^g&h*i(j;ospiti', 'Password: a!b@c#d$e%f^g&h*i(j', 'a!b@c#d$e%f^g&h*i(j', 'a!b@c#d$e%f^g&h*i(k'],
 ]) {
   test(`scritto nudo dall’utente, resta suo nella sessione e dopo un riavvio quando il sito lo rimette con l’etichetta: ${nome}`, () => {
     const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
