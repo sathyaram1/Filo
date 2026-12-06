@@ -11,6 +11,7 @@ import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import {
   proveTolte, percorsoRipristino, esitoProveTolte, controllaProveTolte, controllaPulizia, baseDelConfronto,
   PREFISSO_RIPRISTINO, testoPuliziaFuoriNumero, numeriDelNome, nomeNumeratoStorto, numeraRilievi, puliziaDelPass,
+  giroAltrui, proveAltruiDelRamo, testoProveAltrui,
 } from '../../scripts/lib/prove-tolte.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
