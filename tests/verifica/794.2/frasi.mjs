@@ -14,8 +14,7 @@ export const STESSO_SENSO = [
 ];
 
 export const COMMENTO_A_CAPO = [
-  '// Fatta la critica, il verificatore, a critica registrata,',
-  '// passa alla correzione dei rilievi.',
+  '// Fatta la critica, il verificatore, a critica registrata, passa alla correzione dei rilievi.',
 ].join('\n');
 
 export const TITOLI_CHE_ANNUNCIANO = [
