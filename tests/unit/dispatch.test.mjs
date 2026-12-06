@@ -1242,9 +1242,9 @@ test('ogni riga dei file di prova passa le formule vietate, e ogni titolo anche 
       if (e.isDirectory()) { if (!e.name.startsWith('.') && e.name !== 'node_modules') cammina(p); continue; }
       if (!/\.(test|spec)\.mjs$/.test(e.name)) continue;
       read(p, 'utf8').split('\n').forEach((riga, i) => {
-        // Un titolo è anche una riga: oltre al suo elenco vale quello di ovunque.
-        const elenco = /^\s*(test|it)\(/.test(riga) ? [...TITOLI, ...OVUNQUE] : OVUNQUE;
-        if (elenco.some((r) => r.test(riga))) colpevoli.push(`${e.name}:${i + 1}: ${riga.trim().slice(0, 90)}`);
+        // Un titolo è anche una riga: oltre al suo elenco vale la regola di ogni riga.
+        const titolo = /^\s*(test|it)\(/.test(riga) && TITOLI.some((r) => r.test(riga));
+        if (titolo || svela(riga).length) colpevoli.push(`${e.name}:${i + 1}: ${riga.trim().slice(0, 90)}`);
       });
     }
   };
