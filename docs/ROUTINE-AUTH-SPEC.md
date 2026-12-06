@@ -242,10 +242,16 @@ come ultimo dei `documents`, a `new-work`, `fixer` e `verifier`; mai a
 **L'ambito della verifica.** Il payload del `verifier` porta `scope`, deciso dal
 server:
 
-- `pieno` (o assente): la verifica larga, col testo `verifier.md`;
+- `pieno` (o assente): la verifica larga, col testo `verifier.md`; è quella
+  della classe a cui l'owner ha dato «verifiche in catena» (di partenza
+  l'irreparabile, e ogni lavoro senza classe);
+- `corto`, con `perimetro: { tabella: [...], shaConsegna? }`: il mandato corto
+  della classe con la parte «verifica» (di partenza la nascosto, #2506): la
+  richiesta funziona e nessun danno irreparabile, con la tabella dei criteri
+  della consegna davanti; testo `verifier-corto.md`;
 - `chiusura`, con `perimetro: { rilievi: [...], shaPrima? }`: il giro prima è
-  stato corretto e l'owner ha acceso `giroStretto` in `config/routines`
-  (Gestione → Automazioni, spento di serie). `rilievi` sono i rilievi corretti
+  stato corretto e la classe ha la parte «verifica» (`classiVerifica` in
+  `config/routines`, Gestione → Automazioni). `rilievi` sono i rilievi corretti
   in quel giro, `shaPrima` il commit su cui era stata scritta la critica;
 - `riallineamento`, con `perimetro: { shaVerificato?, reportRebase? }`: il
   lavoro era verificato e la base è stata rifatta su main, dopo un conflitto
