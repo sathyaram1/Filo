@@ -3823,9 +3823,7 @@ class TabManager {
     // nel gestore dei permessi della sessione (#514, `installaPermessi`). Non
     // si rifiuta da qui perché quando questo evento arriva la finestra è già a
     // tutto schermo e la modalità è già stata adottata.
-    wc.on('enter-html-full-screen', () => {
-      if (process.env.FILO_SONDA_FS) console.log('[SONDA] enter-html', this.contentFullscreen, Date.now() % 100000);
-      this.pageFullscreen = true;
+    wc.on('enter-html-full-screen', () => {      this.pageFullscreen = true;
       this.pageFullscreenTabId = tab.id;
       // Dentro lo schermo intero di Filo un video si prende tutto lo schermo: le schede scese tornano su.
       this.schedeInAlto.nascondi();
