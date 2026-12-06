@@ -18,7 +18,8 @@ let sessione = null;
 function laSessione() {
   if (sessione) return sessione;
   const P = PB();
-  const ses = session.fromPartition(P.PARTIZIONE, { cache: false });
+  // Il marchio fa negare ogni permesso alla nascita (permessiPagine), prima che una pagina possa chiedere.
+  const ses = require('./services/sessioni').diPagineBolle(() => session.fromPartition(P.PARTIZIONE, { cache: false }));
   // Ogni connessione che sfuggisse a webRequest (preconnect, dns-prefetch, ICE) va a un proxy che non c'è: niente esce.
   // Nessuna pagina si carica prima che il proxy valga: se non si applica, la pagina non si apre.
   ses._filoPagineSenzaRete = Promise.resolve(ses.setProxy({ proxyRules: 'socks5://127.0.0.1:9', proxyBypassRules: '<-loopback>' }));
