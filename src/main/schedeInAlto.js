@@ -141,18 +141,15 @@ class SchedeInAlto {
         return;
       }
       const gy = Number(input.globalY);
-      if (tastoPremuto(input) || !Number.isFinite(gy)) { this._lasciaSpinta(); return; }
-      if (this.cimaSulloSchermo && this.cimaSulloSchermo.wc === wc) { this._sulBordo(gy - this.cimaSulloSchermo.y); return; }
-      if (this.sondaCima) return;
-      const sonda = this._cimaDellaPagina(wc).then((y) => {
-        if (this.sondaCima !== sonda) return;
-        this.sondaCima = null;
-        if (!Number.isFinite(y) || this.visibili || !this._attivo()) return;
-        this.cimaSulloSchermo = { wc, y };
-        this._sulBordo(gy - y);
-      });
-      this.sondaCima = sonda;
+      const cima = this._cimaSulloSchermo(sotto);
+      if (tastoPremuto(input) || !Number.isFinite(gy) || !Number.isFinite(cima)) { this._lasciaSpinta(); return; }
+      this._sulBordo(gy - cima);
     });
+  }
+
+  // Letta a ogni movimento dalla finestra, non dalla pagina: durante l'entrata la finestra si sposta ancora.
+  _cimaSulloSchermo(vista) {
+    try { return this.win.getContentBounds().y + vista.getBounds().y; } catch (_) { return NaN; }
   }
 
   // A tasto giù sulla pagina le schede restano: se salissero, la pagina scorrerebbe sotto un clic o una selezione a
