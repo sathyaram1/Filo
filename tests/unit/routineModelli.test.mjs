@@ -57,6 +57,20 @@ test('lo sforzo della verifica dopo un riallineamento porta la sua stima: costo 
   assert.equal(RM.stimaDi('verifier-riallineamento', 'inventato'), null);
 });
 
+// Lo sforzo di chi verifica, per classe di rischio (#2506): alto per tutte finché il rigioco a sforzo medio non è misurato.
+test('ogni classe di rischio ha la sua fase di verifica, alta di partenza, con la stima dai dati della settimana', () => {
+  for (const [classe, lavori] of [['visibile', 8], ['nascosto', 68], ['irreparabile', 56]]) {
+    const fase = RM.RUOLI.find((r) => r.id === `verifier-${classe}`);
+    assert.deepEqual({ ...fase.partenza }, { effort: 'high' }, 'cambiata anche nel server, in PARTENZA di modello.js?');
+    assert.equal(fase.come, 'verifier');
+    assert.equal(RM.vuotoDi(fase.id, 'effort'), 'high (partenza)');
+    const s = RM.stimaDi(fase.id, '');
+    assert.match(s.testo, /^Sforzo high: circa \d+ \$ al mese/);
+    assert.match(s.perche, new RegExp(`su ${lavori} lavori di questa classe`));
+    assert.equal(RM.percorso(fase.id, 'effort'), `roleModels.\`verifier-${classe}\`.effort`);
+  }
+});
+
 test('un documento senza roleModels vale la definizione dell\'agente per tutte le fasi', () => {
   const vuoto = RM.leggiDoc({});
   for (const r of RM.RUOLI) assert.deepEqual(vuoto[r.id], { model: '', effort: '' });
