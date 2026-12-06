@@ -72,7 +72,7 @@ test('un sito fra le voci senza copia la fa chiedere una volta al riordino delle
   assert.equal(giri.length, 1);
   for (const voce of [
     { url: 'https://dal-proxy.it/a', favicon: '', proxy: { country: 'us' } },
-    { url: 'https://senza.it/a', favicon: '', iconaMancante: true },
+    { url: 'https://senza.it/a', favicon: '', iconaAssente: true },
   ]) assert.equal(await cercaIconaSito(voce.url, { ses, voci: async () => [voce] }), '', voce.url);
   assert.equal(await cercaIconaSito('https://nuova.it/', { ses, incognito: true, voci: async () => [{ url: 'https://nuova.it/a', favicon: '' }] }), '');
   assert.equal(giri.length, 1, 'il riordino delle icone si chiede solo per una voce che deve ancora provarci');
