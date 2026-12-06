@@ -152,34 +152,38 @@
   }
 
   // Le voci che il computer non dice (`assenti`, scritte dalla home a ogni lettura) tengono il loro posto nella griglia
-  // salvata ma non si vedono e non lasciano un buco (#2781.2): la home, le mosse e Filo contano i posti di questa.
-  function vistaDi(l) {
-    const g = l.griglia.filter((id) => !l.assenti.includes(id));
-    return [...g, ...new Array(CELLE - g.length).fill(null)];
+  // salvata ma non si vedono e non lasciano un buco (#2781.2): lo chiudono solo le app che le seguono fino al primo
+  // posto vuoto, che diventa doppio, così un'app messa dopo un vuoto non si muove (#2781.3). La home, le mosse e Filo
+  // contano i posti di questa. `rientri`: [posto, voce] nell'ordine in cui escono, per rifare la salvata.
+  function senzaAssenti(l) {
+    const g = l.griglia.slice();
+    const rientri = [];
+    for (let p = 0; p < g.length;) {
+      if (!g[p] || !l.assenti.includes(g[p])) { p += 1; continue; }
+      const vuoto = g.indexOf(null, p + 1);
+      rientri.push([p, g[p]]);
+      g.splice(p, 1);
+      if (vuoto >= 0) g.splice(vuoto - 1, 0, null);
+      else g.push(null);
+    }
+    return { griglia: g, rientri };
   }
+  const vistaDi = (l) => senzaAssenti(l).griglia;
   const vista = (raw) => vistaDi(normalizza(raw));
 
-  // Dopo una mossa la griglia vista torna salvata: ogni voce assente rientra nel suo posto della vista di prima, e per
-  // farle spazio cade un posto vuoto dal fondo. Tornata, la voce riprende quel posto e chi la seguiva scala di uno.
-  // Con gli ultimi posti occupati dall'utente non c'è un vuoto da far cadere: la voce perde il posto e, tornata, prende
-  // il primo libero.
+  // Dopo una mossa la griglia vista torna salvata, all'inverso: ogni voce assente rientra nel suo posto della vista di
+  // prima e il doppio vuoto che la segue torna uno. Se quel vuoto l'utente l'ha riempito, rientrando la voce
+  // sposterebbe le app appena posate: perde il posto e, tornata, prende il primo libero.
   function salvataDa(vistaNuova, l) {
-    let piena = vistaNuova.length;
-    while (piena > 0 && vistaNuova[piena - 1] == null) piena -= 1;
-    const rientri = [];
-    let p = 0;
-    for (const id of l.griglia) {
-      if (id && l.assenti.includes(id)) rientri.push([p, id]);
-      else p += 1;
+    const g = vistaNuova.slice();
+    const { rientri } = senzaAssenti(l);
+    for (let i = rientri.length - 1; i >= 0; i -= 1) {
+      const [p, id] = rientri[i];
+      const vuoto = g.indexOf(null, p);
+      if (vuoto < 0 || (vuoto < g.length - 1 && g[vuoto + 1] != null)) continue;
+      g.splice(vuoto, 1);
+      g.splice(p, 0, id);
     }
-    rientri.splice(Math.max(0, CELLE - piena));
-    const g = [];
-    vistaNuova.forEach((id, i) => {
-      for (const [q, v] of rientri) if (q === i) g.push(v);
-      g.push(id);
-    });
-    for (const [q, v] of rientri) if (q >= vistaNuova.length) g.push(v);
-    while (g.length > CELLE && g.includes(null)) g.splice(g.lastIndexOf(null), 1);
     return g;
   }
   // Una mossa sulla griglia si fa su quella che si vede. → [layout, errore?]
