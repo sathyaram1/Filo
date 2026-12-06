@@ -1011,7 +1011,8 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
           if (f) f.fine = ms;
         }
         const inizio = inCorso.get(b.tool_use_id);
-        tratto.risultati.push({ nome: chiamataDi.nome, cosa: chiamataDi.etichetta, s: inizio !== undefined && Number.isFinite(ms) ? (ms - inizio) / 1000 : 0 });
+        const spostata = RISULTATO_SPOSTATO.test(testoDi(b.content).split('\n')[0]);
+        tratto.risultati.push({ nome: chiamataDi.nome, cosa: rigaConSegno(chiamataDi.etichetta, RIGA_CONTESTO_MAX, spostata), s: inizio !== undefined && Number.isFinite(ms) ? (ms - inizio) / 1000 : 0 });
         if (inizio !== undefined) {
           inCorso.delete(b.tool_use_id);
           if (Number.isFinite(ms)) {
@@ -1019,7 +1020,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
             rep.longestToolS = Math.max(rep.longestToolS, s);
             if (s > ATTESA_MIN_S) {
               rep.atteseOltre30 += 1;
-              rep.attese.push({ strumento: chiamata.nome, cosa: chiamata.cosa, s: Math.round(s) });
+              rep.attese.push({ strumento: chiamata.nome, cosa: rigaConSegno(chiamata.cosa, RIGA_COSA_MAX, spostata), s: Math.round(s) });
             }
           }
         }
