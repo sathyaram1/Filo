@@ -1924,6 +1924,14 @@
     .mg-role-stima { grid-column: 1 / -1; font-size: 12px; color: var(--sn-muted); cursor: help; }
     /* Un punto e due di margine in meno: a 1280px la colonna è la più stretta, e lì la scritta deve starci intera. */
     .mg-role-models .sn-select-button { padding: 6px 8px; font-size: 12px; }
+    /* Per classe di rischio: la tendina di cosa parte e i tre bilanci sotto il nome, la stima sotto ancora. */
+    .mg-classi {
+      display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 56px);
+      gap: 6px 8px; align-items: center; margin-top: 12px; max-width: 520px;
+    }
+    .mg-classi .mg-role-head:not(:first-child) { text-align: center; }
+    .mg-classi .mg-auto-number { width: 100%; box-sizing: border-box; }
+    .mg-classi .sn-select-button { padding: 6px 8px; font-size: 12px; }
 
     /* Fusioni ferme senza una segnalazione alle spalle: l'aspetto sta tutto in mergeApprovals.css, qui solo la
        spaziatura. Niente tetto: stanno in Automazioni, che scorre da sé. */
