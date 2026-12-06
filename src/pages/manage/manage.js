@@ -1524,6 +1524,7 @@
   }
 
   buildRoleModels();
+  buildClassi();
 
 
   // Timeout dei giudici. Fonte: config/supportModels (`judgeTimeoutMs`, in MS), letto dal
