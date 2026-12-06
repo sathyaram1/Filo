@@ -631,9 +631,17 @@ export function contoCache(rapporti) {
     for (const g of [ruoli.get(ruolo), totale]) for (const [k, v] of Object.entries(dati)) g[k] += v;
     const contesto = rep && rep.contesto && typeof rep.contesto === 'object' ? rep.contesto.perStrumento : null;
     const cause = rep && rep.rewarm && typeof rep.rewarm === 'object' ? rep.rewarm.perCausa : null;
+    const voci = rep && rep.rewarm && Array.isArray(rep.rewarm.voci) ? rep.rewarm.voci : null;
+    const oltre = {};
+    for (const v of voci || []) {
+      if (!(Number(v && v.s) >= ATTESA_BLOCCANTE_MAX_S)) continue;
+      const spostata = String(v.cosa || '').endsWith(SEGNO_SPOSTATA) ? 1 : 0;
+      somma(oltre, { [famigliaAttesa(v)]: { turni: 1, s: Number(v.s) || 0, usd: Number(v.usd) || 0, spostate: spostata } });
+    }
     for (const g of [ruoli.get(ruolo), totale]) {
       if (contesto) { g.conContesto += 1; somma(g.contesto, contesto); }
       if (cause) { g.conCause += 1; somma(g.cause, cause); }
+      if (voci) { g.conVoci += 1; somma(g.oltre, oltre); }
     }
   }
   const chiudi = (g) => Object.assign(g, {
