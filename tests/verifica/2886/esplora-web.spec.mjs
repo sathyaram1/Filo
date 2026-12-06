@@ -17,8 +17,10 @@ test('web: archivio conserva Indietro?', async ({ app, openTab, testServer }) =>
   await tm(app, (t, i) => t.closeTab(i), id);
   let arch = null;
   await expect.poll(async () => (arch = await app.evaluate(async (_e, u) => (await globalThis.SN_ARCHIVED_TABS.listMeta()).find((x) => x.url === u)?.id || null, u2))).toBeTruthy();
-  await tm(app, (t, a) => t._pilaChiuse().dimentica([a]), arch);
-  await tm(app, (t) => t.riapriChiusa({ tasto: 'ctrl_shift_t' }));
+  await app.evaluate(async ({ BrowserWindow }, a) => {
+    const v = (await globalThis.SN_ARCHIVED_TABS.list()).find((x) => x.id === a);
+    return BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.riapriDallArchivio(v);
+  }, arch);
   let rid = null;
   await expect.poll(async () => (rid = await tm(app, (t, u) => t.tabs.find((x) => x.url === u)?.id || null, u2))).toBeTruthy();
   await new Promise((ok) => setTimeout(ok, 1500));
