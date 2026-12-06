@@ -182,12 +182,7 @@
     b.addEventListener('mousedown', (e) => e.preventDefault());
     b.addEventListener('click', () => { usa(r).catch(() => {}); });
     // Un passaggio veloce sopra l'elenco non trascina il centro avanti e indietro.
-    b.addEventListener('mouseenter', (e) => {
-      const f = fermoDopoLaScelta;
-      if (f && (f.x === undefined || (f.x === e.clientX && f.y === e.clientY))) return;
-      clearTimeout(passaggio);
-      passaggio = setTimeout(() => mostra(b), 90);
-    });
+    b.addEventListener('mouseenter', () => { if (!fermoDopoLaScelta) passaSopra(b); });
     b.addEventListener('mouseleave', () => clearTimeout(passaggio));
     return b;
   }
