@@ -202,28 +202,25 @@ test('la CSP dei file non lascia uscite verso la rete né letture di file come d
 
 // #1905.11 — Chiuso il capitolo aperto dall'indice, riaperto riprende la cartella dell'indice; una base che non lo
 // copre non allarga niente.
-test('la base della concessione: il capitolo la ricorda e riaperto vede la cartella dell\'indice', () => inCartella((dir) => {
-  mkdirSync(join(dir, 'libro', 'capitoli'), { recursive: true });
-  const indice = join(dir, 'libro', 'indice.html');
-  const capitolo = join(dir, 'libro', 'capitoli', 'uno.html');
-  const foto = join(dir, 'libro', 'foto.png');
-  for (const f of [indice, capitolo, foto]) writeFileSync(f, 'x');
-  const C = globalThis.__concessioniPerProva;
-  const madre = F.concedi(F.indirizzoDi(indice));
-  const figlia = F.concedi(F.indirizzoDi(capitolo), { come: madre });
-  assert.equal(F.baseDi(madre, F.indirizzoDi(indice)), null, 'la base di sé stessa non si scrive');
-  assert.equal(F.baseDi(figlia, F.indirizzoDi(capitolo)), F.indirizzoDi(indice));
-  const riaperta = F.concedi(F.indirizzoDi(capitolo), { base: F.baseDi(figlia, F.indirizzoDi(capitolo)) });
-  assert.equal(F.concessoDaLink(riaperta, F.indirizzoDi(foto)), true, 'riaperto vede la foto dell\'indice');
-  assert.equal(F.concessoDaLink(riaperta, F.indirizzoDi(indice)), true, 'e Indietro torna all\'indice');
-  const senza = F.concedi(F.indirizzoDi(capitolo));
-  assert.equal(F.concessoDaLink(senza, F.indirizzoDi(foto)), false);
-  const altrove = join(dir, 'altrove', 'x.html');
-  mkdirSync(join(dir, 'altrove'), { recursive: true });
-  writeFileSync(altrove, 'x');
-  const finta = F.concedi(F.indirizzoDi(capitolo), { base: F.indirizzoDi(altrove) });
-  assert.equal(F.concessoDaLink(finta, F.indirizzoDi(altrove)), false, 'una base che non copre il file non vale');
-  void C;
+test('la base della concessione: il capitolo la ricorda e riaperto vede la cartella dell\'indice', () => conCasa((casa) => {
+  const libro = join(casa, 'Scaricati', 'libro');
+  mkdirSync(join(libro, 'capitoli'), { recursive: true });
+  const indice = join(libro, 'indice.html');
+  const capitolo = join(libro, 'capitoli', 'uno.html');
+  const foto = join(libro, 'foto.png');
+  const madre = F.concessionePer(indice);
+  const figlia = F.concessionePer(capitolo, { madre });
+  assert.equal(F.baseDella(madre, F.indirizzoDi(indice)), null, 'la base di sé stessa non si scrive');
+  assert.equal(F.baseDella(figlia, F.indirizzoDi(capitolo)), F.indirizzoDi(indice));
+  const riaperta = F.concessionePer(capitolo, { base: F.baseDella(figlia, F.indirizzoDi(capitolo)) });
+  assert.equal(F.permesso(riaperta, foto), true, 'riaperto vede la foto dell\'indice');
+  assert.equal(F.permesso(riaperta, indice), true, 'e Indietro torna all\'indice');
+  assert.equal(F.permesso(F.concessionePer(capitolo), foto), false, 'senza base solo la sua cartella');
+  const altrove = join(casa, 'Scaricati', 'altrove', 'x.html');
+  const finta = F.concessionePer(capitolo, { base: F.indirizzoDi(altrove) });
+  assert.equal(F.permesso(finta, altrove), false, 'una base che non copre il file non vale');
+  assert.equal(F.permesso(F.concessionePer(capitolo, { base: F.indirizzoDi(join(casa, 'x.html')) }), join(casa, 'Scaricati', 'y.png')), false,
+    'una base nella casa non concede la casa');
 }));
 
 // #1905.2 — Apertura in scheda e lettura dei documenti riconoscono lo stesso percorso: una pulizia, una ricerca tollerante.
