@@ -86,7 +86,7 @@ import { fileRiscritti, fusionePropria, fusioniCheCitano, numeroFeedback } from 
 import {
   baseDelConfronto, controllaCasiDellaPulizia, controllaProveTolte, controllaPulizia, esceInOgniEsito, numeraRilievi, proveDaToglierePrimaDelVerdetto,
   proveScritteDa, puliziaDelPass, rigaNumerata, rilieviMessiDaParte, ROSSO_ATTESO_CHIUSO, testiDelleProve, testoProvePrimaDelVerdetto, testoPuliziaFuoriNumero,
-  proveRiparateNelGiro, testoRiparatePerChiVerifica,
+  proveRiparateNelGiro, testoRiparatePerChiVerifica, proveAltruiDelRamo, testoProveAltrui,
 } from './lib/prove-tolte.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { avvisoForzatura, installa as installaCecita } from './lib/orchestratore-cieco.mjs';
