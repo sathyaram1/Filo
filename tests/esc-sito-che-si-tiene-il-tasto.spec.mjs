@@ -116,7 +116,7 @@ test('pagina senza gestore dell\'Esc: il menu si chiude col primo, la modalità 
 const RISCRITTA = `<!doctype html><html><body><p>prima della riscrittura</p><script>
   setTimeout(function () {
     document.open();
-    document.write(${JSON.stringify(sito('tutto'))});
+    document.write(${JSON.stringify(sito('tutto')).replace(/<\//g, '<\\/')});
     document.close();
   }, 300);
 </script></body></html>`;
