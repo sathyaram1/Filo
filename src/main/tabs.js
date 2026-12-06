@@ -1820,6 +1820,7 @@ class TabManager {
       activate,
       rinvia,
       fileDelComputer,
+      fileBase: fileDelComputer && typeof voce.fileBase === 'string' ? voce.fileBase : null,
       restoreScrollPct: typeof voce.scroll === 'number' ? voce.scroll : null,
       restoreZoomLevel: typeof voce.zoom === 'number' && voce.zoom ? voce.zoom : null,
       origine: { tipo: 'filo' },
