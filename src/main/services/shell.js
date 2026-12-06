@@ -472,14 +472,8 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
   function kill() {
     session.dead = true;
     if (inAttesa) { clearTimeout(inAttesa.timer); inAttesa = null; }
-    try {
-      if (process.platform === 'win32' && proc.pid) {
-        // /T termina anche i figli (npm, build…) che kill() lascerebbe orfani.
-        spawn('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { windowsHide: true });
-      } else {
-        proc.kill('SIGTERM');
-      }
-    } catch (_) {}
+    // Anche i figli (npm, build…), che kill() su Windows lascerebbe orfani.
+    fermaAlbero(proc);
   }
 
   function fatal(message) {
