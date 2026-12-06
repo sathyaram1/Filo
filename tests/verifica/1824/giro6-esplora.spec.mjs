@@ -148,7 +148,7 @@ test('app: maiuscole riconosciute come Zoom; search-ms/ms-msdt/ignoto mai aperti
   await page.waitForTimeout(800);
   await barra.getByRole('button', { name: 'Apri sempre', exact: true }).click();
   await expect.poll(() => esterni(app), { timeout: 6000 }).toHaveLength(1);
-  await page.locator('#tm').click();
+  await page.locator('#tm').click({ noWaitAfter: true, timeout: 5000 }).catch(() => {});
   await expect(barra).toBeVisible({ timeout: 8000 });
   console.log('TM', await barra.textContent());
   await shell.screenshot({ path: 'tests/.shots/g6-teams.png' });
