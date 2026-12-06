@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { cartellaCloneServer } from './lib/git-server.mjs';
 import { cartellaDelServer } from './lib/ramo-server.mjs';
 import { marcatoreWorker } from './lib/dati-worker.mjs';
-import { pinnedRepoRoot } from './lib/tools-pin.mjs';
+import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { fileConRepo, incroci, incrociFraRami, ramiInCorso } from './lib/su-main.mjs';
 import { leggiTentativo } from './lib/tentativi.mjs';
