@@ -155,8 +155,86 @@
     return c.con !== 'verde' ? 'non verde col lavoro' : '';
   }
 
+  // Cosa parte dopo la consegna, per classe (#2506): lo sguardo (un'istanza giudica le prove, nessuna sessione di
+  // verifica), una verifica col mandato corto chiusa da controlli stretti, o la catena di verifiche piene di sempre.
+  const PARTI = Object.freeze(['sguardo', 'verifica', 'catena']);
+  const SFORZI = Object.freeze(['low', 'medium', 'high', 'xhigh', 'max']);
+  const CAMPO_CLASSI = 'classiVerifica';
+  const CAP_CLASSE = Object.freeze(['cap3', 'cap2', 'cap1']);
+  const CAP_MIN = 0;
+  const CAP_MAX = 10;
+  // Dopo due «no» dello sguardo il lavoro passa alla verifica della classe «nascosto» (decisione dell'owner, #2506).
+  const SGUARDI_NO = 2;
+  const CLASSE_DI_RIPIEGO = 'nascosto';
+  // Bilanci assenti = quelli generali di Automazioni (cap3/cap2/cap1), cioè i giri di oggi. Sforzo alto per tutte finché
+  // il rigioco a sforzo medio non è misurato.
+  const PARTENZA_CLASSI = Object.freeze({
+    visibile: Object.freeze({ parte: 'sguardo', sforzo: 'high' }),
+    nascosto: Object.freeze({ parte: 'verifica', cap3: 2, cap2: 1, cap1: 0, sforzo: 'high' }),
+    irreparabile: Object.freeze({ parte: 'catena', sforzo: 'high' }),
+  });
+
+  const capValido = (v) => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isInteger(n) && n >= CAP_MIN && n <= CAP_MAX ? n : null;
+  };
+
+  /**
+   * Le regole per classe dalla config (`config/routines.classiVerifica`): un valore che non vale prende quello di
+   * partenza, un bilancio assente resta null (= quello generale). Sempre tutte e tre le classi. PURA.
+   */
+  function regoleClassi(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const out = {};
+    for (const classe of CLASSI) {
+      const p = PARTENZA_CLASSI[classe];
+      const v = src[classe] && typeof src[classe] === 'object' ? src[classe] : {};
+      const r = {
+        parte: PARTI.includes(v.parte) ? v.parte : p.parte,
+        sforzo: SFORZI.includes(v.sforzo) ? v.sforzo : p.sforzo,
+      };
+      for (const k of CAP_CLASSE) r[k] = Object.prototype.hasOwnProperty.call(v, k) ? capValido(v[k]) : capValido(p[k]);
+      out[classe] = Object.freeze(r);
+    }
+    return Object.freeze(out);
+  }
+
+  /** La classe con cui si decide il giro: quella della consegna, o «irreparabile» (il percorso di oggi) se manca. PURA. */
+  const classeDelLavoro = (classe) => (CLASSI.includes(String(classe || '')) ? String(classe) : 'irreparabile');
+
+  /** Lo sguardo basta ancora? Sì finché i «no» sono meno di SGUARDI_NO. PURA. */
+  const sguardoAncoraValido = (regole, classe, sguardiNo = 0) =>
+    regoleClassi(regole)[classeDelLavoro(classe)].parte === 'sguardo' && (Number(sguardiNo) || 0) < SGUARDI_NO;
+
+  /**
+   * La regola di una verifica che parte davvero: parte, bilanci (null = quelli generali) e sforzo. Una classe a sguardo
+   * che arriva a una verifica (due «no», o una ripresa) prende la classe di ripiego, e lì lo sguardo vale «verifica». PURA.
+   */
+  function regolaDellaVerifica(regole, classe) {
+    const tutte = regoleClassi(regole);
+    const dichiarata = classeDelLavoro(classe);
+    let delGiro = dichiarata;
+    if (tutte[delGiro].parte === 'sguardo') delGiro = CLASSE_DI_RIPIEGO;
+    const r = tutte[delGiro];
+    const caps = CAP_CLASSE.every((k) => r[k] !== null) ? { cap3: r.cap3, cap2: r.cap2, cap1: r.cap1 } : null;
+    return { classe: dichiarata, classeDelGiro: delGiro, parte: r.parte === 'sguardo' ? 'verifica' : r.parte, caps, sforzo: r.sforzo };
+  }
+
+  /**
+   * L'ambito del verificatore: con la parte «verifica» il primo giro ha il mandato corto e dopo una correzione parte il
+   * controllo stretto sui rilievi (chiusura); la catena verifica sempre da capo. `ultima`: il tipo dell'ultima consegna
+   * `fixed` ('correzione', 'riallineamento', …). Il riallineamento lo decide prima chi chiama. PURA.
+   */
+  function ambitoDellaVerifica(parte, ultima) {
+    if (parte !== 'verifica') return 'pieno';
+    return ultima === 'correzione' ? 'chiusura' : 'corto';
+  }
+
   global.SN_CONSEGNA = Object.freeze({
     VERSIONE, CRITERI, ESITI, CLASSI, AZIONI, ZONE, MAX_BYTE,
+    PARTI, SFORZI, CAMPO_CLASSI, CAP_CLASSE, CAP_MIN, CAP_MAX, SGUARDI_NO, CLASSE_DI_RIPIEGO, PARTENZA_CLASSI,
     validaConsegna, lavoroDiInterfaccia, minimoDaiPercorsi, classeFinale, casoSegnalato,
+    regoleClassi, classeDelLavoro, sguardoAncoraValido, regolaDellaVerifica, ambitoDellaVerifica,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
