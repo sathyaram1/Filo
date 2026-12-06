@@ -852,13 +852,11 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
         + 'non vuol dire niente. Riaprilo e risalvalo in UTF-8',
     };
   }
-  const capped = capText(pulito.text);
   return {
     ...base,
     ok: true,
     kind: 'text',
-    text: capped.text,
-    truncated: capped.truncated,
+    ...capText(pulito.text, da),
     codifica: letto.codifica,
     bytesPersi: letto.bytesPersi + pulito.persi,
   };
