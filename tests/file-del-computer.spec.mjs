@@ -1365,7 +1365,7 @@ test('in una pagina del computer il clic su un collegamento a un sito dentro una
   const schedeSul = (u) => tm(app, (t, u) => t.tabs.filter((x) => String(x.url || '') === u).map((x) => ({ id: x.id, file: x.partition })), u);
   await new Promise((ok) => setTimeout(ok, 1500));
   const t0 = Date.now();
-  await tm(app, (t, i) => { const wc = t.tabs.find((x) => x.id === i).view.webContents; globalThis.__dbg = []; wc.on('will-frame-navigate', (e) => globalThis.__dbg.push({ u: e.url, m: e.isMainFrame, f: e.frame && e.frame.url, g: wc._filoGestoAlle })); wc.on('did-frame-navigate', (_e, u, c, s, m) => globalThis.__dbg.push({ dfn: u, c, m })); }, id);
+  await tm(app, (t, i) => { const wc = t.tabs.find((x) => x.id === i).view.webContents; globalThis.__dbg = []; wc.on('will-frame-navigate', (e) => globalThis.__dbg.push({ u: e.url, m: e.isMainFrame, f: e.frame && e.frame.url, g: wc._filoGestoAlle })); wc.on('did-frame-navigate', (_e, u, c, s, m) => globalThis.__dbg.push({ dfn: u, c, m })); wc.on('did-fail-load', (_e, c, d, u, m) => globalThis.__dbg.push({ fail: u, c, d, m, n: wc.navigationHistory.length() })); wc.on('did-fail-provisional-load', (_e, c, d, u, m) => globalThis.__dbg.push({ prov: u, c, d, m })); wc.on('did-start-navigation', (e) => globalThis.__dbg.push({ start: e.url, m: e.isMainFrame })); wc.on('console-message', (e) => globalThis.__dbg.push({ log: String(e.message).slice(0, 200) })); }, id);
   await cornice.evaluate(() => { document.addEventListener('click', (e) => { document.title = 'CLIC ' + e.isTrusted; }); });
   await pagina.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await new Promise((ok) => setTimeout(ok, 2000));
