@@ -81,6 +81,40 @@ test('entrata e uscita chieste dalla pagina senza attesa in mezzo: Filo esce dal
   await expect.poll(() => finestraFerma(app), { timeout: 8_000 }).toEqual({ filo: false, finestra: false });
 });
 
+// Su Linux la finestra conferma lo schermo intero più tardi, e una richiesta che contraddice il cambio in corso cade
+// (si confronta con lo stato confermato). Questa finestra fa lo stesso, con la conferma a 300 ms.
+const finestraLenta = (app) => app.evaluate(({ BrowserWindow }) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+  let stato = w.isFullScreen();
+  w.isFullScreen = () => stato;
+  w.setFullScreen = (on) => {
+    if (on === stato) return;
+    setTimeout(() => {
+      if (stato === on) return;
+      stato = on;
+      w.emit(on ? 'enter-full-screen' : 'leave-full-screen');
+    }, 300);
+  };
+  globalThis.__gestoDelSistema = (on) => { stato = on; w.emit(on ? 'enter-full-screen' : 'leave-full-screen'); };
+});
+
+test('un\'uscita chiesta mentre la finestra sta ancora entrando non si perde; un gesto del sistema si adotta (#1461.6)', async ({ app, openTab, testServer }) => {
+  await openTab(testServer.html('<html><body>pagina</body></html>'));
+  await finestraLenta(app);
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
+    tm.setContentFullscreen(true);
+    tm.setContentFullscreen(false);
+  });
+  await new Promise((r) => setTimeout(r, 1500));
+  expect(await finestraFerma(app), 'vale l\'ultima richiesta, anche se la finestra ha finito di entrare dopo').toEqual({ filo: false, finestra: false });
+
+  await app.evaluate(() => globalThis.__gestoDelSistema(true));
+  expect(await finestraFerma(app), 'lo schermo intero preso dal sistema diventa quello di Filo').toEqual({ filo: true, finestra: true });
+  await app.evaluate(() => globalThis.__gestoDelSistema(false));
+  expect(await finestraFerma(app)).toEqual({ filo: false, finestra: false });
+});
+
 test('doppio clic svelto sul pulsante dello schermo intero di un video: Filo torna fuori (#1461.6)', async ({ app, openTab, testServer }) => {
   const page = await openTab(testServer.html(LETTORE));
   const box = await page.locator('#b').boundingBox();
