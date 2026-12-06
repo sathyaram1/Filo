@@ -679,7 +679,8 @@ document.getElementById('leggi').onclick = async () => { window.__esiti.leggi = 
 
     // Turno pulito: l'indirizzo scritto nella pagina si apre al clic.
     await clic(app, id, '#a1');
-    await expect.poll(() => aperta(u[0]), { timeout: 10000 }).toBe(true);
+    await expect.poll(async () => ((await aperta(u[0])) ? 'aperta' : (await page.locator(CONFIRM_HOST).count()) ? (await confirmState(page)).text
+      : JSON.stringify((await esiti(app, id)).a1 || null)), { timeout: 10000 }).toBe('aperta');
     expect(await page.locator(CONFIRM_HOST).count()).toBe(0);
     await torna();
     await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
