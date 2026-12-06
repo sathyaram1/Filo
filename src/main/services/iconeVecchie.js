@@ -20,10 +20,11 @@ const ritardo = (tentativi) => Math.min(RIPROVA_MAX_MS, RIPROVA_PRIMA_MS * 4 ** 
 
 const fuoriIncognito = (fn) => { try { return require('../shim/storage').runNormale(fn); } catch (_) { return fn(); } };
 
-// L'indirizzo da chiedere, o '' se il sito ha già detto che non c'è (`iconaMancante`), un guasto aspetta la sua ora
+// L'indirizzo da chiedere, o '' se il sito ha già detto che non c'è (`iconaAssente`), un guasto aspetta la sua ora
 // (`iconaRiprova`), la voce è nata col proxy o non è un sito web. Di una voce di prima, l'icona che la sua pagina dichiarava.
+// `iconaMancante` non ferma: fino alla 0.3.0 segnava anche i guasti passeggeri, e quella voce si richiede una volta (#1273.2).
 function daChiedere(v, adesso = Date.now()) {
-  if (!v || Copie.eLocale(v.favicon) || v.proxy || v.iconaMancante) return '';
+  if (!v || Copie.eLocale(v.favicon) || v.proxy || v.iconaAssente) return '';
   if (Number(v.iconaRiprova) > adesso) return '';
   if (typeof v.faviconDaChiedere === 'string' && /^https?:\/\//i.test(v.faviconDaChiedere)) return v.faviconDaChiedere;
   try {
