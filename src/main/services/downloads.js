@@ -1233,6 +1233,7 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
   liveManual.set(id, { cancel: requestCancel, rispondi });
   persist();
   broadcast('start', rec);
+  if (rec._annuncia) annunciaPartenza(rec, webContents);
 
   // #1311 — un programma non arriva dove l'ha scelto l'utente senza la domanda dei download da link: la regola è
   // quella di chiedeConferma, sul nome FINALE; un sì vale per la voce intera, anche se nel dialogo il nome cambia.
