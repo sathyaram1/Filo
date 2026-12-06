@@ -92,3 +92,27 @@ test('r2 un link salvato mentre il Wi-Fi porta al portale d\'accesso riprende l\
     rmSync(userData, { recursive: true, force: true });
   }
 });
+
+test('controllo: 503 e poi il sito torna', async () => {
+  test.setTimeout(90_000);
+  const s = await sito();
+  s.stato.giu = true;
+  const userData = cartellaTemporanea('filo-v1273-2-c-');
+  mkdirSync(userData, { recursive: true });
+  writeFileSync(join(userData, 'storage.json'), JSON.stringify({
+    savedPages: [{ id: 'p3', url: `http://tornato.test:${s.porta}/x`, title: 'Controllo', favicon: '', savedAt: '2026-12-01T10:00:00.000Z' }],
+  }), 'utf8');
+  let app = null;
+  try {
+    app = await avvia(userData);
+    await app.evaluate(() => globalThis.__filoIconeVecchie.completa());
+    console.log('dopo 503:', JSON.stringify(await app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list())[0])), s.stato.richieste);
+    s.stato.giu = false;
+    await app.evaluate(() => globalThis.__filoIconeVecchie.crea({ adesso: () => Date.now() + 8 * 24 * 60 * 60 * 1000 }).completa());
+    await expect.poll(() => iconaDi(app, 'p3'), { timeout: 20_000 }).toMatch(/^filo:\/\/icone\//);
+  } finally {
+    if (app) await chiudiApp(app);
+    await s.close();
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
