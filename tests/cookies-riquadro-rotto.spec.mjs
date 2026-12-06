@@ -105,6 +105,7 @@ async function serve() {
     artSu: (ospite, h, p) => `http://${ospite}.localhost:${porta}/art?h=${h}&p=${p}`,
     lungo: (h, p) => `http://a.localhost:${porta}/lungo?h=${h}&p=${p}`,
     pagina: (p) => `http://a.localhost:${porta}/${p}`,
+    paginaSu: (ospite, p) => `http://${ospite}.localhost:${porta}/${p}`,
     async chiudi() {
       try { server.closeAllConnections?.(); } catch (_) {}
       await new Promise((r) => server.close(r));
