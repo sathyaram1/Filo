@@ -738,7 +738,10 @@ test('#1685 il riordino: un no resta un no, e un riordino che non riesce lo sann
     await expect(page.locator('.dash-bubble-filo', { hasText: /NON RIUSCITO, riprova/ }), 'il guasto torna al modello').toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('.dash-bubble-filo', { hasText: /NON RIUSCITO, riprova/ }), 'una bolla sola').toHaveCount(1);
-    expect(ultimoMessaggio((await chiamateAlModello(app))[2])).toMatch(/NON riuscita: [^\n]*\(perché: Filo non è riuscito a valutare le schede/);
+    // Il modello che riparte legge la domanda del pannello, non il nome interno dell'azione (#2794.2).
+    const dopoIlGuasto = ultimoMessaggio((await chiamateAlModello(app))[2]);
+    expect(dopoIlGuasto).toMatch(/NON riuscita: Riordinare le schede e archiviare quelle non più utili[^\n]*\(perché: Filo non è riuscito a valutare le schede/);
+    expect(dopoIlGuasto).not.toMatch(/PULISCI_TAB/);
     await expect.poll(async () => (await esiti()).map((v) => v.esito), { timeout: 8_000 }).toEqual(['fallito']);
     await expect(righeRiordino.filter({ hasText: /Filo non è riuscito a valutare le schede/ })).toHaveCount(1);
     await expect(righeRiordino.filter({ hasText: 'detto no alla conferma' })).toHaveCount(0);
