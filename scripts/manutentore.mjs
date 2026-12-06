@@ -796,8 +796,8 @@ export function causaErrore(errore) {
 }
 
 /**
- * Il conto di `rapporti --sessioni` sui biglietti della finestra: spesa per modello (netta nel contenitore come il
- * costo del server), chiamate fallite per causa e per strumento, le chiamate più lente, il contesto iniziale per ruolo.
+ * Il conto di `rapporti --sessioni` sui biglietti della finestra: spesa per modello (sessione e orchestratore, come
+ * i rapporti la portano), chiamate fallite per causa e per strumento, le chiamate più lente, il contesto iniziale per ruolo.
  * Un biglietto non fidato porta solo numeri: si conta, e resta fuori dalle voci. PURA.
  */
 export function contoSessioni(rapporti) {
