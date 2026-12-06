@@ -376,6 +376,13 @@
   const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   const GRIGLIA_PIENA = 'la griglia è piena: prima metti un\'app nel «+»';
+  // L'avviso di chi è finito nel «+» chiuso: il nuovo che non ci sta, o l'app che gli ha fatto posto (#2711.2).
+  function fraseNelPiu(nomi) {
+    const n = lista(nomi).filter(Boolean);
+    if (!n.length) return '';
+    const chi = n.length === 1 ? n[0] : `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}`;
+    return `${chi} ${n.length === 1 ? 'è' : 'sono'} nel «+»: le app della home sono piene`;
+  }
   const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
   // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
   const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
