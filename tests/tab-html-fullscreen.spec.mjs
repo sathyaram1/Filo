@@ -54,3 +54,39 @@ test('la richiesta di fullscreen della pagina porta la view a tutto schermo', as
 
   await expect.poll(() => fsState(app), { timeout: 8_000 }).toBe(false);
 });
+
+// #1461.6 — la finestra sta ancora entrando a schermo intero quando la pagina chiede di uscire: l'uscita non si perde.
+const LETTORE = `<html><body style="margin:0"><button id="b" style="width:240px;height:90px">schermo intero</button>
+<script>
+  window.__subito = false;
+  const b = document.getElementById('b');
+  b.addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); });
+  document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement && window.__subito) document.exitFullscreen().catch(() => {}); });
+</script></body></html>`;
+
+async function finestraFerma(app) {
+  return app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+    return { filo: !!win._filoTabs.contentFullscreen, finestra: win.isFullScreen() };
+  });
+}
+
+test('entrata e uscita chieste dalla pagina senza attesa in mezzo: Filo esce dallo schermo intero (#1461.6)', async ({ app, openTab, testServer }) => {
+  const page = await openTab(testServer.html(LETTORE));
+  await page.evaluate(() => { window.__subito = true; });
+  await page.locator('#b').click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement === null && window.__subito), { timeout: 8_000 }).toBe(true);
+  // La finestra finisce la sua entrata dopo l'uscita della pagina: lo stato che resta è quello chiesto per ultimo.
+  await new Promise((r) => setTimeout(r, 1500));
+  await expect.poll(() => finestraFerma(app), { timeout: 8_000 }).toEqual({ filo: false, finestra: false });
+});
+
+test('doppio clic svelto sul pulsante dello schermo intero di un video: Filo torna fuori (#1461.6)', async ({ app, openTab, testServer }) => {
+  const page = await openTab(testServer.html(LETTORE));
+  const box = await page.locator('#b').boundingBox();
+  await page.mouse.click(box.x + 40, box.y + 40);
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement), { timeout: 8_000 }).toBe(true);
+  await page.mouse.click(box.x + 40, box.y + 40);
+  await new Promise((r) => setTimeout(r, 1500));
+  await expect.poll(() => finestraFerma(app), { timeout: 8_000 }).toEqual({ filo: false, finestra: false });
+});
