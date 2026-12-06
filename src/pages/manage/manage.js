@@ -741,14 +741,12 @@
     // Sorgente autorevole: Firestore via main. Se la lettura riesce vale quello che dice il
     // server anche quando un campo MANCA; la cache serve solo a chi non ha potuto leggere.
     let lettoDalServer = false;
-    let giroStrettoRemoto = false;
     try {
       const r = await sendToMain({ type: CAPS_GET });
       if (r && r.ok) {
         lettoDalServer = true;
         for (const k of Object.keys(CAP_FIELDS)) if (r[k] != null) remote[k] = r[k];
         if (typeof r.fixInstructions === 'string') remote.fixInstructions = r.fixInstructions;
-        giroStrettoRemoto = r.giroStretto === true;
       }
     } catch (_) {}
     for (const [field, f] of Object.entries(CAP_FIELDS)) {
