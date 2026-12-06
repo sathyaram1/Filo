@@ -882,6 +882,7 @@
         const inp = document.createElement('input');
         Object.assign(inp, { type: 'number', min: String(CN.CAP_MIN), max: String(CN.CAP_MAX), step: '1', className: 'mg-auto-number', disabled: !isAdmin });
         inp.inputMode = 'numeric';
+        Object.assign(inp.dataset, { classe, campo: k });
         inp.setAttribute('aria-label', `Correzioni di livello ${k.slice(3)}: classe ${NOMI_CLASSE[classe]}`);
         inp.addEventListener('change', () => saveClasse(classe, k, inp.value));
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
