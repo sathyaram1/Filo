@@ -74,7 +74,7 @@ body { container: dash-pagina / inline-size; }
   grid-template-columns: minmax(0, var(--dash-colonna)) minmax(min(240px, 50%), 1fr) minmax(0, var(--dash-colonna));
   grid-template-rows: auto 1fr auto;
   column-gap: var(--dash-gap);
-  padding: 12px var(--dash-lato) 28px;
+  padding: 12px var(--dash-lato-destra) 28px var(--dash-lato);
   box-sizing: border-box;
 }
 
