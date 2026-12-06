@@ -83,8 +83,7 @@ function bytesDi(ses, url, { interna, cookie }) {
   return Promise.resolve({});
 }
 
-// `candidati`: gli indirizzi di page-favicon-updated, nell'ordine della pagina. Torna il primo che è davvero un'immagine;
-// senza, `passeggero: true` se almeno uno non ha avuto risposta per un guasto passeggero.
+// `candidati`: gli indirizzi di page-favicon-updated, nell'ordine della pagina. Torna il primo che è davvero un'immagine.
 // `cookie: false` per chi chiede l'icona senza avere il sito aperto: a quel sito non si dice chi la vuole.
 // I cookie vanno solo a un'icona del sito di `pagina`: a un altro la pagina darebbe i soli SameSite=None, inutili a un'icona.
 async function iconaPer(ses, candidati, { interna = false, vivo = () => true, cookie = true, pagina = '' } = {}) {
