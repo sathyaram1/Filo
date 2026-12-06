@@ -110,7 +110,7 @@ test('applyVerifierVerdict pass: imposta pass e svuota la critica', () => {
   assert.equal(s.verifierCritique, '');
 });
 
-test('applyVerifierVerdict fix: lo specchio locale registra la critica coi livelli e il seguito del giro', () => {
+test('applyVerifierVerdict fix: lo specchio locale registra la critica coi livelli e lo stato fix-pending', () => {
   const s = applyVerifierVerdict(defaultState('A', 'worker/A'), 'fix', '[2i] rotto qui');
   assert.equal(s.verifierVerdict, 'fix-pending');
   assert.equal(s.verifierCritique, '[2i] rotto qui');
