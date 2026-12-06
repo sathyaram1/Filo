@@ -88,7 +88,9 @@ test('dopo il turno «Ho imparato: …» compare sotto la risposta, e la × la t
   await page.screenshot({ path: 'tests/.shots/lezione-imparata-x.png' });
   await x.click();
   await expect(riga).toContainText(`Non lo ricordo più: ${LEZIONE}`);
-  await expect(riga.getByRole('button')).toBeHidden();
+  await expect(x).toBeHidden();
+  // Al posto della × c'è «Rimetti», col fuoco sopra (#1835.1).
+  await expect(riga.getByRole('button', { name: 'Rimetti' })).toBeFocused();
   expect(await lezioni(app)).toEqual([]);
 
   // Il quaderno non la ha più fra le cose imparate: sta fra le nascoste, da dove si rimette.
