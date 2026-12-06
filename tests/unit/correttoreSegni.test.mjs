@@ -161,10 +161,9 @@ test('un altro anno scritto intorno: la data non si segna e parte per il control
     [{ prima: 'Menu autunno 2023\nPrenota un tavolo' }, 'prima', 'Menu autunno 2023', 2023],
   ]) {
     assert.deepEqual(segni(risposta, intorno), [], JSON.stringify(intorno));
-    const giorno = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'][new Date(anno, 9, 9).getDay()];
-    assert.deepEqual(daGiudicare(risposta, intorno), NOVE_OTTOBRE([{ anno, giorno, dove, riga }]), JSON.stringify(intorno));
+    assert.deepEqual(daGiudicare(risposta, intorno), NOVE_OTTOBRE([{ anno, dove, riga }]), JSON.stringify(intorno));
   }
-  assert.deepEqual(daGiudicare('2024\n\nmartedì 9 ottobre: pioveva'), NOVE_OTTOBRE([{ anno: 2024, giorno: 'mercoledì', dove: 'campo', riga: '2024' }]));
+  assert.deepEqual(daGiudicare('2024\n\nmartedì 9 ottobre: pioveva'), NOVE_OTTOBRE([{ anno: 2024, dove: 'campo', riga: '2024' }]));
   // Una data giusta in quell'anno non si segna nemmeno: la giudica il modello.
   assert.deepEqual(segni('certo, mercoledì 9 ottobre', { titolo: 'Diario 2024' }), []);
   assert.equal(daGiudicare('certo, mercoledì 9 ottobre', { titolo: 'Diario 2024' }).length, 1);
