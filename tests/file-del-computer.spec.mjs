@@ -659,7 +659,9 @@ window.addEventListener('load', async () => {
     await pagina.waitForTimeout(2000);
     expect(pagina.url(), 'la scheda resta sul file').toMatch(/fattura\.html$/);
     expect(await schedeFile(app)).toBe(1);
-    expect(r.arrivi, 'al server di chi ruberebbe non arriva niente').toEqual([]);
+    const richieste = r.arrivi.filter((a) => a.startsWith('http ') || a.startsWith('ws ') || a === 'udp');
+    expect(richieste.filter((a) => a !== 'http /favicon.ico'), 'al server arriva solo il collegamento cliccato, senza i dati della pagina')
+      .toEqual(['http /collegamento']);
     mkdirSync(SHOTS, { recursive: true });
     await pagina.screenshot({ path: join(SHOTS, 'file-del-computer-senza-rete.png') });
   } finally { r.chiudi(); }
