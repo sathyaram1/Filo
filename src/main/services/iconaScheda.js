@@ -56,7 +56,8 @@ async function scarica(ses, url, cookie) {
   const timer = setTimeout(() => ctrl.abort(), ATTESA_MS);
   try {
     const res = await ses.fetch(url, { signal: ctrl.signal, credentials: cookie ? 'include' : 'omit', redirect: 'follow' });
-    const altrove = !!res.redirected && !!res.url && !stessoSitoWeb(url, res.url);
+    // Il passaggio da http a https dentro lo stesso sito non è un portale.
+    const altrove = !!res.redirected && !!res.url && !stessoSito(url, res.url);
     if (!res.ok || !res.body) return { passeggero: altrove || res.status >= 500 || STATI_PASSEGGERI.has(res.status) };
     if (Number(res.headers.get('content-length')) > TETTO_BYTE) return {};
     const lettore = res.body.getReader();
