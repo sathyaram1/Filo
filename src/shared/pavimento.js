@@ -1599,9 +1599,10 @@
   }
 
   // Ogni stringa di un messaggio (anche annidata), tranne le foto: lo stesso oggetto se non c'è niente da togliere.
-  function oscuraTutto(valore) {
+  // `perTesto` al posto di oscura: il cancello raccoglie le stringhe e le fa oscurare nel suo thread (pavimentoIsolato.js).
+  function oscuraTutto(valore, perTesto = oscura) {
     const giro = (v, n) => {
-      if (typeof v === 'string') return oscura(v);
+      if (typeof v === 'string') return perTesto(v);
       if (n > 12 || !v || typeof v !== 'object') return v;
       let cambiato = false;
       const o = Array.isArray(v) ? [] : {};
