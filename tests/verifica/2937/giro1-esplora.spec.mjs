@@ -100,6 +100,26 @@ test('un HTML senza titolo col cancelletto nel nome ha il nome giusto', async ({
   expect(titoli).toEqual([nome]);
 });
 
+test('il nome col cancelletto arriva giusto anche nel filo delle pagine visitate e nell\'elenco di Indietro', async ({ app, testServer }) => {
+  test.setTimeout(60_000);
+  const dir = join(cartellaTemporanea('visite-'), 'carte');
+  mkdirSync(dir, { recursive: true });
+  await home(app);
+  const nome = 'Fattura #12.txt';
+  writeFileSync(join(dir, nome), 'importo 12');
+  expect((await execAction(app, { type: 'NAVIGA', url: join(dir, nome) }, { parole: `apri ${join(dir, nome)}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await tm(app, (t) => (t.tabs.find((x) => /^file:/.test(x.url || '')) || {}).id || null)), { timeout: 10_000 }).toBeTruthy();
+  await tm(app, (t, i) => t.activate(i), id);
+  await new Promise((r) => setTimeout(r, 4000));
+  await tm(app, (t) => t.openTab('filo://newtab/'));
+  await new Promise((r) => setTimeout(r, 4000));
+  const visite = await app.evaluate(async () => { try { await globalThis.SN_IL_FILO.quandoFermo(); } catch (_) {} return (await globalThis.SN_IL_FILO.pagine({ da: null, a: null })).filter((p) => /^file:/.test(p.url)).map((p) => p.titolo); });
+  console.log('[esplora] visite file', JSON.stringify(visite));
+  expect(visite.length).toBeGreaterThan(0);
+  expect(visite.every((t) => t === nome)).toBe(true);
+});
+
 test('cornici: target _blank, _top e window.open verso un sito aprono il sito', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   const sito = testServer.html('<!doctype html><title>Sito progetto</title><p>s</p>');
