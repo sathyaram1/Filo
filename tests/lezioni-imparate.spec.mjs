@@ -51,7 +51,7 @@ async function configura(app) {
       if (joined.includes('Sei il controllo rapido degli errori')) return { ...base, text: '' };
       if (joined.includes('proponi SUGGERIMENTI')) return { ...base, text: '[][][][nessuno]' };
       globalThis.__chat.push(joined);
-      return { ...base, text: 'Ne terrò conto.' };
+      return { ...base, text: `Ne terrò conto. (${globalThis.__chat.length})` };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = rispondi;
