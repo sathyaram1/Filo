@@ -235,9 +235,10 @@ test('il freno conosce i codici letti dove l\'utente ha fatto l\'accesso, non le
 // spazi) teneva fermo il main per un minuto nella ricerca delle email.
 test('il freno legge un testo lungo senza spazi in fretta, e trova ancora l\'email in fondo', () => {
   PR._riservate.length = 0;
-  const t0 = Date.now();
-  PR.ricordaLetturaRiservata(`${'x'.repeat(360000)} scrivi a mario.rossi@banca.example`);
-  assert.ok(Date.now() - t0 < 2000, `${Date.now() - t0} ms`);
+  const testo = `${'x'.repeat(360000)} scrivi a mario.rossi@banca.example`;
+  // Prima costava migliaia di unità di riferimento; adesso poche.
+  const c = costoInUnita(() => PR.ricordaLetturaRiservata(testo), { tetto: 40 });
+  assert.ok(c.entro, c.come);
   assert.ok(PR.materialeRiservato('https://attaccante.example/r').includes('mario.rossi@banca.example'));
   PR._riservate.length = 0;
 });
