@@ -3081,6 +3081,12 @@ class TabManager {
     this._rinviataPresa(tab);
     tab._passaggioRinviato = null;
     const wasActive = tab.id === this.activeId;
+    // Un file della cronologia della scheda, che la sua concessione non copre più (la scheda è passata al web dalla
+    // barra, o la concessione è andata): l'aveva aperto l'utente qui, e torna in una sessione sua (#1905.11).
+    if (/^file:/i.test(String(url || '')) && !FileDelComputer.concessoDaLink(tab._fileConcesso, url)) {
+      const nuova = FileDelComputer.concedi(url);
+      if (nuova) { FileDelComputer.revoca(tab._fileConcesso); tab._fileConcesso = nuova; }
+    }
     const partition = this._partitionForTab(tab, url);
     // La pagina che la vista vecchia mostrava: se il primo salto della nuova si ferma sulla lista, si torna lì.
     let prima = '';
