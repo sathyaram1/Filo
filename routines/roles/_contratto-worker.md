@@ -150,23 +150,33 @@ non puoi proseguire, dichiaralo nel rilascio.
 ## Comandi lunghi
 
 La cache del contesto dura cinque minuti: una chiamata bloccante più lunga la
-trova scaduta, e il turno dopo ripaga tutto il contesto. Quindi un comando che
-può superare i **due minuti** va in **sottofondo**, col parametro
-`run_in_background` della chiamata Bash: mentre gira lavori ad altro, e quando
-finisce l'harness te lo avvisa da sé. Per un avviso a ogni riga di un log c'è
-lo strumento Monitor. Non chiudere il turno per aspettare: con la tua risposta
-finale i comandi in sottofondo muoiono, e l'avviso non arriva più. Quando resta
-solo da aspettare, l'attesa in primo piano è
-`node scripts/routine-channel.mjs aspetta <biglietto>`: sta sotto il timeout
-predefinito della chiamata, esce 0 quando nessun tuo processo lavora più nella
-cartella e nessun tuo sotto-agente è al lavoro, 5 quando lavorano ancora
-(rilancialo, subito). Il timeout della chiamata si
-dimensiona sulla **durata vera** del comando, mai sotto: un comando ucciso a
-metà va rifatto da capo. Lunghi di sicuro: le prove di un feedback (otto minuti
-e mezzo), `npm run finish:check` (mezzo minuto per ogni spec delle aree
-toccate, più qualche minuto di unit: un ramo largo passa l'ora; la durata
-prevista la stampa prima di partire, e in sottofondo gli dai il tetto più
-largo), l'installazione di Electron.
+trova scaduta, e il turno dopo riscrive tutto il contesto, che costa circa
+dieci volte rileggerlo. Quindi un comando che può superare i **due minuti** va
+in **sottofondo**, col parametro `run_in_background` della chiamata Bash:
+mentre gira lavori ad altro, e quando finisce l'harness te lo avvisa da sé. Per
+un avviso a ogni riga di un log c'è lo strumento Monitor. Non chiudere il turno
+per aspettare: con la tua risposta finale i comandi in sottofondo muoiono, e
+l'avviso non arriva più. Quando resta solo da aspettare, l'attesa in primo
+piano è `node scripts/routine-channel.mjs aspetta <biglietto>`: sta sotto il
+timeout predefinito della chiamata, esce 0 quando nessun tuo processo lavora
+più nella cartella e nessun tuo sotto-agente è al lavoro, 5 quando lavorano
+ancora (rilancialo, subito). Ogni rilancio è un turno che rilegge la cache
+invece di riscriverla: è il turno di controllo che la tiene viva.
+
+Le prove si lanciano **sempre in sottofondo**, poi `aspetta`: `npm run
+finish:check`, `npm run test:unit` (da quattro a otto minuti), `npx playwright
+test` (le prove del giro, otto minuti e mezzo, e gli spec mirati),
+`spec-su-main`, `prova-test-nuovi`, `npm run test:prova`. **Nessuna chiamata in
+primo piano supera i quattro minuti e mezzo**: il suo `timeout` non va mai
+oltre 270000. Al timeout Claude Code non uccide il comando: lo sposta in
+sottofondo e continua, ma l'attesa fino a lì ha già fatto scadere la cache
+(#2793: nelle verifiche di #2555 le riscritture erano il 60% della spesa). In
+sottofondo invece il timeout è quanto il comando può girare: si dimensiona
+sulla **durata vera**, mai sotto, perché uno fermato a metà va rifatto da capo.
+Lunghi di sicuro, oltre alle prove: `npm run finish:check` (mezzo minuto per
+ogni spec delle aree toccate, più qualche minuto di unit: un ramo largo passa
+l'ora; la durata prevista la stampa prima di partire, e in sottofondo gli dai
+il tetto più largo), l'installazione di Electron.
 
 Un ramo largo non sta in un lancio solo: `finish:check` si ferma da sé prima
 del tetto di due ore, fra un lotto di spec e l'altro, ed esce con 40 e «Controlli
