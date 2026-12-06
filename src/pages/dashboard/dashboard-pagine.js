@@ -116,7 +116,7 @@
       const ritaglio = sotto > sopra && destra > sinistra ? { x: sinistra, y: sopra, larghezza: destra - sinistra, altezza: sotto - sopra } : null;
       elenco.push({
         id, chatId: p.chatId, x, y, larghezza: w, altezza: h, ritaglio,
-        coperta: !!ritaglio && (document.visibilityState !== 'visible' || coperta(p.el, ritaglio)),
+        coperta: !!ritaglio && (document.visibilityState !== 'visible' || coperta(p, ritaglio)),
         distanza: Math.abs(y + h / 2 - centro),
       });
     }
