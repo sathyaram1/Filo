@@ -13,6 +13,8 @@ const QUALITA = 85;
 const SELETTORE = 'selettore';
 const PANNELLO_MAC = 'mac-registrazione-schermo';
 const MAX_CHIAVI = 64;
+const RIPROVE_FONTI = 2;
+const PAUSA_FONTI = 250;
 
 const FRASE_MAC = 'macOS fa vedere a Filo le finestre delle altre app solo col permesso «Registrazione schermo». '
   + 'Concedilo in Impostazioni di sistema → Privacy e sicurezza → Registrazione schermo, poi riapri Filo';
