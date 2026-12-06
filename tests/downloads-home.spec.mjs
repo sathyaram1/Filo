@@ -211,42 +211,42 @@ test('con la home davanti uno scaricamento partito da una scheda dietro non port
 
 // #941.2 — «Salva video/audio come…» sceglie la cartella dopo la partenza: a scelta fatta, se i byte scendono ancora,
 // lo stesso avviso di via dei link, che porta alla home dove il file avanza.
-test('un video grosso salvato dal tasto destro dice che sta scendendo, e porta alla home', (fx) => salvaDalMenu(fx,
-  { tipo: 'video', tag: 'video', voce: 'Salva video come', nome: 'filmato-lento.mp4' }));
-test('un audio grosso salvato dal tasto destro dice che sta scendendo, e porta alla home', (fx) => salvaDalMenu(fx,
-  { tipo: 'audio', tag: 'audio', voce: 'Salva audio come', nome: 'brano-lento.mp3' }));
+test('un video grosso salvato dal tasto destro dice che sta scendendo, e porta alla home', async ({ app, shell, openTab, testServer, avvisi }) => {
+  await salvaDalMenu({ app, shell, openTab, testServer, avvisi }, { tag: 'video', voce: 'Salva video come', nome: 'filmato-lento.mp4' });
+});
+test('un audio grosso salvato dal tasto destro dice che sta scendendo, e porta alla home', async ({ app, shell, openTab, testServer, avvisi }) => {
+  await salvaDalMenu({ app, shell, openTab, testServer, avvisi }, { tag: 'audio', voce: 'Salva audio come', nome: 'brano-lento.mp3' });
+});
 
-async function salvaDalMenu({ app, shell, openTab, testServer, avvisi }, { tipo, tag, voce, nome }) {
-  {
-    test.setTimeout(120_000);
-    const srv = await apriServerLento();
-    try {
-      const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Pagina col ${tipo}</title></head><body style="padding:40px">
-        <${tag} id="m" src="${srv.base}/${nome}" preload="none" controls width="320" height="180" style="display:block;width:320px;height:180px;background:#333"></${tag}></body></html>`);
-      await page.locator('#m').click({ button: 'right', position: { x: 20, y: 20 } });
-      const menu = menuDi(page);
-      await expect(menu.locator('.sn-menu button', { hasText: voce })).toBeVisible();
-      const inizio = Date.now();
-      await menu.locator('.sn-menu button', { hasText: voce }).click();
-      await expect.poll(() => statoDi(shell, nome), { timeout: 20_000 }).toBe('progressing');
+async function salvaDalMenu({ app, shell, openTab, testServer, avvisi }, { tag, voce, nome }) {
+  test.setTimeout(120_000);
+  const srv = await apriServerLento();
+  try {
+    const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Pagina col ${tag}</title></head><body style="padding:40px">
+      <${tag} id="m" src="${srv.base}/${nome}" preload="none" controls width="320" height="180" style="display:block;width:320px;height:180px;background:#333"></${tag}></body></html>`);
+    await page.locator('#m').click({ button: 'right', position: { x: 20, y: 20 } });
+    const menu = menuDi(page);
+    await expect(menu.locator('.sn-menu button', { hasText: voce })).toBeVisible();
+    const inizio = Date.now();
+    await menu.locator('.sn-menu button', { hasText: voce }).click();
+    await expect.poll(() => statoDi(shell, nome), { timeout: 20_000 }).toBe('progressing');
 
-      const vista = await avvisi();
-      await expect(avvisoDiVia(vista, nome)).toBeVisible({ timeout: 10_000 });
-      // L'attesa si misura: dal clic all'avviso, dialogo compreso (nei test la cartella è già scelta).
-      console.log(`[941.2] ${tipo}: avviso di via dopo ${Date.now() - inizio} ms`);
-      expect(await statoDi(shell, nome)).toBe('progressing');
-      if (tipo === 'video') await vista.locator('.shell-notif').screenshot({ path: join(SHOTS, 'download-941.2-avviso-video.png') });
+    const vista = await avvisi();
+    await expect(avvisoDiVia(vista, nome)).toBeVisible({ timeout: 10_000 });
+    // L'attesa si misura: dal clic all'avviso, dialogo compreso (nei test la cartella è già scelta).
+    console.log(`[941.2] ${tag}: avviso di via dopo ${Date.now() - inizio} ms`);
+    expect(await statoDi(shell, nome)).toBe('progressing');
+    if (tag === 'video') await vista.locator('.shell-notif').screenshot({ path: join(SHOTS, 'download-941.2-avviso-video.png') });
 
-      await vista.locator('.shell-notif-action', { hasText: 'Vedi nella home' }).click();
-      await expect(shell.locator('#tabs .tab.active')).toContainText('Home');
-      const home = await finestraCon(app, 'filo://newtab');
-      await expect(home.locator('.dash-carta[data-tipo="download"]', { hasText: nome })).toBeVisible({ timeout: 15_000 });
+    await vista.locator('.shell-notif-action', { hasText: 'Vedi nella home' }).click();
+    await expect(shell.locator('#tabs .tab.active')).toContainText('Home');
+    const home = await finestraCon(app, 'filo://newtab');
+    await expect(home.locator('.dash-carta[data-tipo="download"]', { hasText: nome })).toBeVisible({ timeout: 15_000 });
 
-      srv.finisci();
-      await expect.poll(() => statoDi(shell, nome), { timeout: 30_000 }).toBe('completed');
-    } finally {
-      await srv.close();
-    }
+    srv.finisci();
+    await expect.poll(() => statoDi(shell, nome), { timeout: 30_000 }).toBe('completed');
+  } finally {
+    await srv.close();
   }
 }
 
