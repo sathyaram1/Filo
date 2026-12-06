@@ -39,7 +39,7 @@ const statoIcona = (v) => `${(v && v.favicon) || ''}|${(v && v.faviconDaChiedere
 // `e`: { a, passeggero, adesso } dal giro. Trovata, la voce tiene la copia; il sito ha risposto che non c'è, non la si chiede
 // più (salvo la scheda col proxy, che non la chiede comunque); un guasto passeggero la lascia da chiedere, più tardi.
 function esitoIcona(v, { a = '', passeggero = false, adesso = Date.now() } = {}) {
-  const via = { faviconDaChiedere: undefined, iconaMancante: undefined, iconaTentativi: undefined, iconaRiprova: undefined };
+  const via = { faviconDaChiedere: undefined, iconaAssente: undefined, iconaMancante: undefined, iconaTentativi: undefined, iconaRiprova: undefined };
   if (a) return { ...via, favicon: a };
   if (passeggero) {
     const n = (Number(v && v.iconaTentativi) || 0) + 1;
