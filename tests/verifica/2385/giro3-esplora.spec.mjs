@@ -85,6 +85,33 @@ test('b: il menu del tasto destro della home non finisce sotto la pagina', async
   }
 });
 
+test('b2: il menu aperto sul testo della stessa bolla, sopra una pagina alta, non finisce sotto la pagina', async ({ app }) => {
+  const page = await home(app);
+  try {
+    await modelloFinto(app, [{ text: '', toolCalls: [pagina('p1', '<!doctype html><body style="margin:0"><div style="height:900px;background:#c33">pagina</div></body>')] }, { text: 'Ecco lo schema che hai chiesto.' }]);
+    await chiedi(page, 'una pagina alta');
+    await expect.poll(() => aperte(app), { timeout: 15000 }).toHaveLength(1);
+    const [id] = await aperte(app);
+    const bolla = page.locator('.dash-bubble-filo').filter({ hasText: 'Ecco lo schema' }).last();
+    await expect(bolla).toBeVisible({ timeout: 15000 });
+    await bolla.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
+    const testo = bolla.getByText('Ecco lo schema che hai chiesto.');
+    const tb = await testo.boundingBox();
+    await page.mouse.click(tb.x + 10, tb.y + tb.height / 2, { button: 'right' });
+    const menu = menuDi(page);
+    await expect(menu.principale).toBeVisible({ timeout: 8000 });
+    await new Promise((r) => setTimeout(r, 1200));
+    const m = await menu.principale.boundingBox();
+    const c = await cornice(app, id);
+    const sovrapp = c && c.visibile ? Math.max(0, Math.min(m.x + m.width, c.x + c.width) - Math.max(m.x, c.x)) * Math.max(0, Math.min(m.y + m.height, c.y + c.height) - Math.max(m.y, c.y)) : 0;
+    console.log('[esplora] b2 menu', JSON.stringify(m), 'cornice', JSON.stringify(c), 'testo', JSON.stringify(tb), 'sovrapposizione', sovrapp);
+    expect(sovrapp, 'il menu di Filo non è coperto dalla pagina').toBe(0);
+  } finally {
+    await ripristina(app);
+  }
+});
+
 test('c: un clic vale una sola azione', async ({ app }) => {
   const DUE = `<!doctype html><body style="font:15px system-ui"><button id="b">Due</button>
 <script>
