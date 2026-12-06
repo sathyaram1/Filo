@@ -472,14 +472,19 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
   function kill() {
     session.dead = true;
     if (inAttesa) { clearTimeout(inAttesa.timer); inAttesa = null; }
+    // Uno stdin chiuso ferma la shell anche se il colpo sotto non va a segno: viva, terrebbe aperti i suoi tubi (#2842).
+    try { proc.stdin && proc.stdin.end(); } catch (_) {}
+    const ripiego = () => { try { proc.kill(); } catch (_) {} };
     try {
       if (process.platform === 'win32' && proc.pid) {
         // /T termina anche i figli (npm, build…) che kill() lascerebbe orfani.
-        spawn('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { windowsHide: true });
+        const t = spawn('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
+        t.on('error', ripiego);
+        t.on('exit', (code) => { if (code) ripiego(); });
       } else {
         proc.kill('SIGTERM');
       }
-    } catch (_) {}
+    } catch (_) { ripiego(); }
   }
 
   function fatal(message) {
