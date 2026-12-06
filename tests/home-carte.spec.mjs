@@ -339,7 +339,7 @@ test('anche le carte di sinistra si chiedono a Filo: un avviso si chiude, un tim
   // Con la chiave la carta dei Crediti non c'è: nella colonna resta solo quello che succede.
   await modelloFinto(app, [
     { strumenti: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"togli","carta":"l\'avviso del backup"}' }] },
-    { strumenti: [{ id: 'c2', name: 'CARTA_HOME', arguments: '{"operazione":"sposta","carta":"il timer del forno","verso":"cima"}' }] },
+    { strumenti: [{ id: 'c2', name: 'CARTA_HOME', arguments: '{"operazione":"sposta","carta":"il timer del forno","verso":"all\'inizio"}' }] },
     { testo: 'Fatto: avviso chiuso e forno in cima.' },
   ]);
   await page.reload();
