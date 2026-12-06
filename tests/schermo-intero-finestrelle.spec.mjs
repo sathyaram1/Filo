@@ -114,7 +114,7 @@ test('la barra laterale aperta dalla fila tiene giù la fila: Home resta sotto i
   const prima = await statoBarra(app);
   await allaShell(app, { type: 'mouseLeave', x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height + 4) });
   const home = await barra.locator('#nav .ico[data-id="home"]').boundingBox();
-  await sullaPagina(app, 400, 200);
+  await sullaPagina(page, 400, 200);
   await barra.mouse.move(home.x + home.width / 2, home.y + home.height / 2, { steps: 3 });
   await pausa(1500);
   const dopo = await statoBarra(app);
