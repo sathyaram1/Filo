@@ -23,6 +23,14 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
   // '' non è nostro, 'subito' lo prende Filo prima della pagina, 'dopo' solo se la pagina al drop non lo vuole.
   let nostro = '';
   let inAttesa = null;
+  // Un trascinamento partito in questo documento resta suo anche se porta un file (#2890: su Windows Chromium lo dà a
+  // ogni immagine, e un gioco che si trascina le sue icone apriva l'Aiuto). Decide da dove parte, non il formato: uno
+  // da un altro programma porta lo stesso HTML, e un gioco può riscrivere i dati al via.
+  let partitoQui = false;
+  win.addEventListener('dragstart', (e) => { if (e.isTrusted) partitoQui = true; }, true);
+  win.addEventListener('dragend', () => { partitoQui = false; }, true);
+  // Il dragend di un nodo tolto durante il gesto non arriva qui: un trascinamento finito ridà il mouse alla pagina.
+  win.addEventListener('mousemove', () => { partitoQui = false; }, true);
   const delPannello = (e) => { try { return !!pannello(bersaglio(e)); } catch (_) { return false; } };
   // Nessuno ha accettato il passaggio: lo accetta Filo, e il drop la pagina non lo vede.
   const dopoLaPagina = (e) => {
