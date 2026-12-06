@@ -307,6 +307,7 @@ const ATTESA_SUOI_MS = 2000;
 // impronta → { at, lotto }: un lotto è un testo contato in una volta, e pieno si toglie dal più grosso (sfoltisciPerLotti).
 const suoi = new Map();
 const lottiSuoi = new Map();
+let ultimoLottoSuo = 0;
 function mettiSuo(k, at, lotto) {
   const prima = suoi.get(k);
   if (prima) {
