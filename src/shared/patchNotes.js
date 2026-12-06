@@ -15,6 +15,7 @@
         { testo: 'Riaperta una conversazione, «Aggiungi al calendario» mette nel calendario il luogo dell\'evento su più righe, come l\'aveva proposto Filo.', segnalazione: 2794 },
       ],
       fixes: [
+        { testo: 'Alt+S mette di nuovo da parte la pagina e la chiude, invece di dire «Salvataggio non riuscito». Nelle finestrelle con cui ti colleghi a un sito, i collegamenti e le voci di Filo aprono di nuovo le pagine nella finestra da cui sono nate.', segnalazione: 2934 },
         { testo: 'Trascinando un\'icona o un\'immagine dentro una pagina, per esempio in un gioco, l\'Aiuto non si apre più: l\'immagine va a Filo solo se la lasci sulla barra a sinistra o nell\'Aiuto.', segnalazione: 2890 },
         { testo: 'Se in una pagina più contenuti dello stesso servizio chiedono di attivare i cookie, un «No» chiude la domanda su tutti, come già faceva il «Sì».', segnalazione: 760 },
         { testo: 'Su un computer lento, chiedendo a Filo di una pagina enorme che hai aperto, legge la prima parte e ti dice che il resto non l\'ha visto, invece di rispondere che il sito non risponde.', segnalazione: 1130 },
