@@ -833,10 +833,13 @@ function negaTutto(ses) {
     ses._filoPermessiNegati = true;
   } catch (_) {}
 }
-// Nasce così (#753): le sessioni di servizio le crea solo il controllo profondo. Le altre le installa tabs.js.
+// Nasce così (#753): le sessioni di servizio le crea solo il controllo profondo, quella delle pagine nelle bolle
+// pagineNelleBolle.js (#2385). Le altre le installa tabs.js.
 {
   const Sessioni = require('./sessioni');
-  Sessioni.allaNascita('permessi di servizio', (ses) => { if (Sessioni.eDiServizio(ses)) negaTutto(ses); });
+  Sessioni.allaNascita('permessi di servizio', (ses) => {
+    if (Sessioni.eDiServizio(ses) || Sessioni.eDiPagineBolle(ses)) negaTutto(ses);
+  });
 }
 
 // ── Più file senza un clic (#2294): come in Chrome il primo passa, dal secondo vicino si chiede e la risposta resta per
