@@ -975,25 +975,27 @@
     btn.textContent = '×';
     btn.title = 'Non ricordarlo';
     btn.setAttribute('aria-label', 'Non ricordarlo');
+    const l = o.imparato;
+    const dopo = dopoLaLezioneTolta(a, chat, { ts: l.ts, text: l.text }, 'tolta', () => { mostra(); btn.focus(); });
     const mostra = () => {
       const r = RA.rigaLezioneImparata(a);
       const fatta = makeActivityRow(r.icon, r.parti || r.text);
       riga.replaceChildren(...fatta.childNodes);
       riga.classList.toggle('dash-imparato-tolto', o.tolta === 'si');
       btn.hidden = !!o.tolta;
-      riga.appendChild(btn);
+      dopo.mostra();
+      riga.append(btn, ...dopo.bottoni);
     };
     btn.addEventListener('click', async () => {
       if (btn.disabled) return;
       btn.disabled = true;
       const prima = firmaDelBottone(a);
-      const l = o.imparato;
       let r = null;
       try {
         r = await send({ type: MSG.FILO_MEMORY_FORGET, lezione: { ts: l.ts, text: l.text }, ...(Array.isArray(l.fonti) ? { fonti: l.fonti } : {}), da: 'chat' });
       } catch (_) { r = null; }
       btn.disabled = false;
-      if (r && r.ok) { o.tolta = r.tolta || r.giaTolta ? 'si' : 'tardi'; mostra(); ricordaIlBottone(a, chat, prima); return; }
+      if (r && r.ok) { dopo.tolta(r); mostra(); ricordaIlBottone(a, chat, prima); dopo.fuoco(); return; }
       // Un rifiuto non è muto: la frase resta accanto alla ×, che riprova.
       let errore = riga.querySelector('.dash-imparato-errore');
       if (!errore) {
