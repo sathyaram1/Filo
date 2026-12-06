@@ -201,18 +201,16 @@
     return remove(id, { traLeTolte: false });
   }
 
-  // `esiti`: id → { prima, a } dal riordino delle icone (iconeVecchie.js); una voce cambiata nel frattempo resta com'è.
+  // `esiti`: id → { prima, a, passeggero } dal riordino delle icone (iconeVecchie.js); una voce cambiata nel frattempo resta com'è.
   async function aggiornaIcone(esiti) {
     const pages = await list();
     let cambiate = 0;
-    for (const p of pages) {
+    pages.forEach((p, i) => {
       const e = esiti.get(p.id);
-      if (!e || Vecchie().statoIcona(p) !== e.prima) continue;
-      Object.assign(p, Vecchie().esitoIcona(p, e.a));
-      if (!p.faviconDaChiedere) delete p.faviconDaChiedere;
-      if (!p.iconaMancante) delete p.iconaMancante;
+      if (!e || Vecchie().statoIcona(p) !== e.prima) return;
+      pages[i] = Vecchie().conEsito(p, e);
       cambiate++;
-    }
+    });
     if (cambiate) await scrivi({ [K]: pages });
     return cambiate;
   }
