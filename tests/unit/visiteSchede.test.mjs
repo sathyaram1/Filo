@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 
 import { scorri } from '../helpers/orologio.mjs';
 
-const { VisiteSchede } = createRequire(import.meta.url)('../../src/main/tabs/visite.js');
+const { VisiteSchede, gestoCompiuto } = createRequire(import.meta.url)('../../src/main/tabs/visite.js');
 
 function schedaFinta() {
   const voci = [];
