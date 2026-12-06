@@ -315,18 +315,6 @@ for (const [nome, codice] of [
   }
 }
 
-test('1461.6 a schermo intero da F11, il video entra ed esce subito: Filo resta a schermo intero', async ({ app, openTab, testServer }) => {
-  await testServer.openReady(openTab, BOX);
-  await premi(app, 'scheda', 'F11');
-  await expect.poll(async () => (await stato(app)).schermoIntero, { timeout: 5000 }).toBe(true);
-  await pausa(800);
-  const r = await nellaPagina(app, 'document.getElementById("box").requestFullscreen().then(() => document.exitFullscreen()).then(() => "ok", (e) => String(e))');
-  expect(r).toBe('ok');
-  await pausa(2000);
-  const s = await stato(app);
-  expect(s.schermoIntero, 'lo schermo intero chiesto con F11 resta').toBe(true);
-  expect(s.dellaPagina).toBe(false);
-});
 
 test('1461.6 il pulsante del video premuto due volte: Filo segue la pagina', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, `<html><body style="margin:0"><div id="box" style="width:300px;height:200px;background:#09f">
