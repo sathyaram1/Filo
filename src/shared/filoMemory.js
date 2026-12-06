@@ -177,7 +177,7 @@
       if (m) meta.righe[via.modulo] = meta.righe[via.modulo].filter((x) => x !== m);
       const n = {
         id: uuid(), testo: tolta.trim(), modulo: via.modulo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, tolta: ora,
-        ...(m && m.lezioni ? { lezioni: m.lezioni } : {}),
+        ...(m && m.lezioni ? { lezioni: m.lezioni } : {}), ...(m && m.pezzi ? { pezzi: m.pezzi } : {}),
       };
       meta.nascoste.push(n);
       await setFonti(toccata(meta));
