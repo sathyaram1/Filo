@@ -21,6 +21,7 @@
         { testo: 'Quando Filo impara qualcosa di te lo vedi subito in chat, «Ho imparato: …», e con la × lo togli. Impara solo da quello che dici o fai tu, non da pagine, documenti o titoli delle schede.', segnalazione: [592, 1543] },
       ],
       fixes: [
+        { testo: 'Chiedendo a Filo di portare una carta di sinistra «all\'inizio» o «alla fine» la sposta, come già per le app. E nella cronologia di Filo non risulta più che hai spostato tu una carta quando è la home a sistemarla da sé.', segnalazione: [2711, 2836, 2837, 2839, 2847, 2862, 2863, 2870] },
         { testo: 'Nel tasto destro di una scheda le icone non saltano più quando ci passi sopra.', segnalazione: 2782 },
         { testo: 'La correzione automatica funziona anche su Discord, su X e negli editor di articoli come CKEditor, e corregge l\'ultima parola quando vai a capo. Ctrl+Z la annulla anche lì.', segnalazione: 1447 },
         { testo: 'Il tasto destro offre Incolla e Detta in tutti i campi dove scrivi, anche in quelli dove prima il menu era ridotto. «Menu di …» compare su più siti che hanno un loro menu, e se lo scegli dove il sito non ne ha uno resta nel resto della pagina.', segnalazione: [471, 589, 975] },
