@@ -1739,7 +1739,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
    Colore solo per ciò che chiede attenzione. */
 .dash-sis-voce { font-variant-numeric: tabular-nums; user-select: none; }
 .dash-sis-voce:active { transform: translateY(0.5px); }
-.dash-sis-icona { display: inline-flex; flex: none; height: 20px; align-items: center; }
+.dash-sis-icona { display: inline-flex; flex: none; height: var(--dash-app-icona); align-items: center; }
 .dash-sis-icona:empty { display: none; }
 .dash-sis-icona svg { display: block; }
 .dash-sis-voce[data-voce="ora"] .dash-sis-icona { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--dash-ink); }
