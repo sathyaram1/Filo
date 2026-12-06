@@ -44,7 +44,7 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
     // Se quella cartella è sparita, un nome senza percorso si cerca da
     // dove il terminale riparte — la home — non in un posto che non
     // esiste (#551, quarto giro).
-    r = await DR.readDocument(percorso, { cwd: cartellaDelComando(getAssistantCwd(sender)) });
+    r = await DR.readDocument(percorso, { cwd: cartellaDelComando(getAssistantCwd(sender)), da: action.da });
   } catch (e) {
     console.warn('[Filo] lettura documento fallita', e?.message || e);
   }
