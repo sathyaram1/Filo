@@ -236,7 +236,7 @@ test('Filo risponde ad Aiuto ridotto: la striscia si accende e si spegne aprendo
   await comandaBarra(app, 'chiudi');
   await chiedi(app, page, 'e l\'email?');
   await aiuto.locator('.sn-sidebar-collapse').click();
-  await lascia(app);
+  expect(await lascia(app)).toBe(true);
   await expect(striscia).toHaveClass(/\brisposta\b/, { timeout: 8_000 });
   await aiuto.locator('textarea').click();
   await expect(aiuto).not.toHaveClass(/sn-sidebar-collapsed/);
