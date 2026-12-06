@@ -47,7 +47,8 @@ test('la pagina salvata di un sito non arriva a un altro sito; la home la mostra
     togli: await daB({ type: M.REMOVE_SAVED_PAGE, id: 'inesistente' }),
     consuma: await daB({ type: M.CONSUME_SAVED_PAGE, id: 'inesistente' }),
     home: await daB({ type: M.FILO_GENERATE_DASHBOARD, force: true }),
-    risalva: await daB({ type: M.SAVE_LINK, url: urlA, title: '' }),
+    // Da un sito il salvataggio vuole un clic vero e recente sulla sua scheda (#1822), come la voce del menu.
+    risalva: await b.locator('p').click().then(() => daB({ type: M.SAVE_LINK, url: urlA, title: '' })),
   };
   expect(risposte.elenco).toMatchObject({ ok: false, error: 'forbidden' });
   expect(risposte.categorie).toMatchObject({ ok: false, error: 'forbidden' });
