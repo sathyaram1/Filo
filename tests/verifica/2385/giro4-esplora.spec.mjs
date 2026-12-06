@@ -160,6 +160,34 @@ test('cambiando scheda la pagina sparisce e torna', async ({ app, testServer }) 
   }
 });
 
+test('una pagina che chiede il fuoco non lo toglie alla casella della chat', async ({ app }) => {
+  const FUOCO = `<!doctype html><body><input id="campo"><script>
+window.__esiti = { tasti: '' };
+document.getElementById('campo').addEventListener('input', (e) => { window.__esiti.tasti = e.target.value; });
+setInterval(() => { window.focus(); document.getElementById('campo').focus(); }, 100);
+</script></body>`;
+  const page = await home(app);
+  try {
+    await modelloFinto(app, giri(pagina('p1', FUOCO, 'Fuoco')));
+    await chiedi(page, 'una pagina');
+    await expect.poll(() => aperte(app), { timeout: 15000 }).toHaveLength(1);
+    const [id] = await aperte(app);
+    await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
+    await page.locator('#input').click();
+    await new Promise((r) => setTimeout(r, 1000));
+    const fuoco = await app.evaluate(({ BrowserWindow }, i) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+      const tm = w._filoTabs;
+      const t = tm.tabs.find((x) => x.id === tm.activeId);
+      return { home: t.view.webContents.isFocused(), pagina: tm.pagineBolle.vive.get(i).wc.isFocused() };
+    }, id);
+    console.log('[esplora] fuoco:', JSON.stringify(fuoco));
+    expect(fuoco.pagina, 'la pagina non si prende il fuoco da sola').toBe(false);
+  } finally {
+    await ripristina(app);
+  }
+});
+
 test('una pagina vuota non lascia una bolla muta', async ({ app }) => {
   const page = await home(app);
   try {
