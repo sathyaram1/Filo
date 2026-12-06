@@ -564,7 +564,26 @@ export async function pressKey(app, shell, key, dove = null) {
   if (!preso) await page.keyboard.press(t.playwright);
   await primaAlBrowser(app, page, { ...t.input, type: 'keyUp' });
   await sleep(200);
+  // Ctrl+T, Ctrl+W, Ctrl+Tab cambiano la scheda davanti: il tasto dopo deve trovarla pronta, non cadere sulla barra.
+  if (preso) await aspettaSchedaDavanti(app, 15_000);
   return preso;
+}
+
+// Una scheda che carica ancora non ha i suoi interagibili: il passo dopo vedeva una pagina vuota, o la mossa cadeva su
+// un'altra superficie (#2694). Il tetto non è un errore: una pagina che non smette di caricare non ferma la prova.
+export async function aspettaSchedaDavanti(app, ms = 30_000) {
+  const fine = Date.now() + ms;
+  for (;;) {
+    const stato = await app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)?._filoTabs;
+      const wc = tm?.tabs?.find((t) => t.id === tm.activeId)?.view?.webContents;
+      return wc && !wc.isDestroyed() ? { id: tm.activeId, carica: wc.isLoading() } : null;
+    });
+    if (!stato) return false;
+    if (!stato.carica && (await paginaDellaScheda(app, stato.id))) return true;
+    if (Date.now() > fine) return false;
+    await sleep(100);
+  }
 }
 
 // Lo stesso evento che riceve la vista di `page` quando una persona preme il tasto; true se un ascoltatore l'ha fermato.
