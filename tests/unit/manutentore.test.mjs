@@ -824,6 +824,7 @@ test('#2338: l5, l4, bilanci e passa chiamano le operazioni del server coi campi
 
 test('#2921: l4 rimanda manda numero, sha e cosa correggere da stdin; senza sha o senza testo non parte', async (t) => {
   const s = serverFinto(t, { 'l4.rimanda': [200, { ok: true, numero: '901', sha: 'b'.repeat(40) }] });
+  const { Readable } = await import('node:stream');
   const stdin = Object.getOwnPropertyDescriptor(process, 'stdin');
   const conStdin = (testo) => Object.defineProperty(process, 'stdin', { configurable: true, value: Object.assign(Readable.from([Buffer.from(testo)]), { isTTY: false }) });
   t.after(() => Object.defineProperty(process, 'stdin', stdin));
