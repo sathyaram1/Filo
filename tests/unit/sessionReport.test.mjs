@@ -1527,7 +1527,6 @@ test('#2123 la prima richiesta è quella che apre la sessione anche quando il ra
 });
 
 test('#2123 spesa per modello e contesto iniziale arrivano al conto delle sessioni nelle note, non come campi che il server non conosce', async () => {
-  const { contoSessioni } = await import('../../scripts/manutentore.mjs');
   const dir = cartellaTemporanea('sr-2123-');
   let rep;
   try {
