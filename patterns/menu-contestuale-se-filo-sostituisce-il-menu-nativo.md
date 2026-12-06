@@ -186,11 +186,15 @@ quello di Filo sta a Shift).
   a `contextmenu` (con una sostituta di `addEventListener` che a chi la ispeziona
   sembra nativa, come nella guardia anti-fingerprint) e risponde a un evento dal
   nome segreto lanciato sul nodo cliccato.
-- **Chi ascolta tutto non è un menu.** La radice di React si iscrive a ogni
-  evento: conta solo con un `onContextMenu` sul cammino. Lo stesso ascoltatore su
-  finestra o documento per otto o più tipi di evento è un registratore di sessione,
-  o gli strumenti di Playwright, che appena una prova legge la pagina se ne mettono
-  uno per dodici eventi: senza questa regola ogni pagina di prova avrebbe la voce.
+- **Chi ascolta tutto è un menu solo se sul tasto destro annulla quello del
+  browser.** La radice di React si iscrive a ogni evento: conta solo con un
+  `onContextMenu` sul cammino. Lo stesso ascoltatore su finestra o documento per
+  otto o più tipi di evento può essere un registratore di sessione, o gli strumenti
+  di Playwright (uno per dodici eventi su ogni pagina di prova), ma anche il gestore
+  unico di jQuery o di zone.js (Angular) dietro cui sta il menu del sito (#975.1):
+  il numero di eventi non decide. Conta se i registri della libreria hanno un
+  gestore del sito per `contextmenu`, o se il suo testo, sul tasto destro, annulla
+  il menu del browser (`preventDefault`, `returnValue`, `return false`).
 - **Il clic si rigioca solo quando l'utente sceglie la voce**, dopo il clic sulla
   voce e non dentro (il clic che risale al documento chiuderebbe il menu appena
   aperto). Il sito annulla e un menu compare vicino al cursore: è suo. Non lo
