@@ -164,7 +164,14 @@ function segnaFile(ses, origine, details) {
 // «Solo questa volta» (#586.1, decisione owner D102): il sì vale per la pagina aperta in questa scheda, non per le altre
 // schede dello stesso sito né dopo un riavvio; una navigazione della pagina intera o la chiusura della scheda lo tolgono.
 function unaVoltaHa(wc, origine, parte) {
-  const s = wc && wc._filoUnaVolta && wc._filoUnaVolta.get(origine);
+  const tutte = wc && wc._filoUnaVolta;
+  // Sui file senza clic il sì vale per il sito, come quello ricordato (sceltaScaricamenti): anche per un suo sottodominio.
+  if (tutte && parte === SCARICAMENTI) {
+    const sito = sitoDegliScaricamenti(origine);
+    for (const [o, parti] of tutte) if (parti.has(SCARICAMENTI) && sitoDegliScaricamenti(o) === sito) return true;
+    return false;
+  }
+  const s = tutte && tutte.get(origine);
   if (!s) return false;
   if (s.has(parte)) return true;
   if (!diFile(parte)) return false;
