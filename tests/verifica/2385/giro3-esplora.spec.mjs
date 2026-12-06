@@ -152,7 +152,10 @@ document.getElementById('figlia').onclick = async () => { window.__esiti.figlia 
     const [id] = await aperte(app);
     await expect(page.locator('.dash-bubble-filo').filter({ hasText: 'Ecco.' }).last()).toBeVisible({ timeout: 15000 });
     await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
+    console.log('[esplora] prima del clic', JSON.stringify(await esiti(app, id)), await nellaPagina(app, id, 'typeof filo'));
     await clic(app, id, '#leggi');
+    await new Promise((r) => setTimeout(r, 3000));
+    console.log('[esplora] dopo leggi', JSON.stringify(await esiti(app, id)));
     await expect.poll(async () => (await esiti(app, id)).leggi?.ok, { timeout: 8000 }).toBe(true);
     await clic(app, id, '#figlia');
     await expect.poll(async () => (await esiti(app, id)).figlia, { timeout: 10000 }).toBeTruthy();
