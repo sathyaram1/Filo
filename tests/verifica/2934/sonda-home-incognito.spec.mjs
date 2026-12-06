@@ -36,6 +36,9 @@ test('sonda: la home dell\'incognito mostra la pagina in caricamento salvata con
     await expect.poll(() => { lista = app.windows().find((w) => { try { return w.url().includes('sonda=1'); } catch (_) { return false; } }); return !!lista; }, { timeout: 8000 }).toBe(true);
     const altre = app.windows().filter((w) => { try { return w.url().startsWith('filo://home/home.html') && !w.url().includes('sonda=1'); } catch (_) { return false; } });
     console.log('altre home aperte:', altre.length);
+    console.log('salvata:', JSON.stringify(await app.evaluate(async () => (await globalThis.__filoStorage.runIncognito(() => globalThis.SN_SAVED_PAGES.list())).map((p) => ({ title: p.title, url: p.url, thumb: (p.thumbnail || '').length })))));
+    await lista.waitForTimeout(3000);
+    console.log('carte:', JSON.stringify(await lista.locator('.sn-card').allInnerTexts()));
     await expect(lista.locator('.sn-card', { hasText: 'Segreta lenta' })).toHaveCount(1, { timeout: 8000 });
   } finally {
     for (const res of attese.splice(0)) { try { res.end(''); } catch (_) {} }
