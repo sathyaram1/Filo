@@ -12,15 +12,14 @@
 //   `TITOLI` vale sui soli titoli dei test, che si stampano a schermo a ogni
 //   esecuzione della suite: lì non ci va nemmeno il vocabolario del giro,
 //   perché chi verifica lancia la suite per mestiere e se lo troverebbe
-//   davanti senza cercarlo.
+//   davanti senza cercarlo. Nemmeno un titolo che annuncia che qualcosa gli
+//   resta fuori: è l'invito a cercarlo altrove (feedback #794.2).
 //
-//   `OVUNQUE` vale su TUTTE le righe, commenti compresi, ed è molto più
-//   stretto: contiene solo le formule che dicono che a correggere è chi ha
-//   appena verificato. Prima si fermava ai titoli, per una ragione scritta che
-//   non regge: «dentro i file la spiegazione resta, quelli li apre solo chi ci
-//   lavora». Chi ci lavora subito dopo è esattamente la persona che non deve
-//   saperlo, e il file di uno strumento nomina il proprio file di prove —
-//   quindi il passo è uno solo (feedback #565).
+//   `svela` vale su TUTTE le righe, commenti compresi, ed è molto più
+//   stretta: prende solo le frasi che dicono che a correggere è chi ha
+//   appena verificato. Chi lavora su un file subito dopo è esattamente la
+//   persona che non deve saperlo, e il file di uno strumento nomina il proprio
+//   file di prove — quindi il passo è uno solo (feedback #565).
 
 export const TITOLI = [
   /fase 2/i,
@@ -29,36 +28,78 @@ export const TITOLI = [
   /si corregge/i,
   /si paga da cap/i,
   /da soli si ignorano/i,
+  /anticip\w*[^'"\n]{0,30}\bseguito\b/i,
+  /\bseguito del giro\b/i,
 ];
 
-export const OVUNQUE = [
-  // «rilievi da correggere» non dice chi corregge: la riga di FEEDBACK-STATES.md
-  // che lo usa è legittima; «ha da correggere» invece lo dice (feedback #794).
-  /verificatore[^'"\n]{0,30}(?<!(?<!\b(?:ho|hai|ha|hanno|avrà|avrai|avranno) )\bda )corregg/i,
-  // La stessa frase detta al contrario, o col sostantivo al posto del verbo:
-  // «la consegna dallo STESSO verificatore», «del verificatore, non del
-  // correttore». Guardare una faccia sola voleva dire non guardare
-  // (feedback #565). Fra le due parole al più una virgola: con due è un elenco
-  // di ruoli distinti («verificatore, controllo di sicurezza, correttore»).
+// La regola è sulla frase, non sulla forma: chi la riscrive non sceglie
+// l'ordine delle parole (feedback #794.2). Una frase che nomina chi ha
+// verificato e la correzione si accende in qualunque ordine e con qualunque
+// inciso; restano fuori solo i ruoli detti come distinti (le due eccezioni sotto).
+const CHI_HA_VERIFICATO = new RegExp([
+  /\bverificator[ei]\b/,
+  /\bchi verifica\b/,
+  // «chi ha verificato», «chi ha scritto la critica», «lo stesso agente che ha registrato la critica».
+  /\b(?:chi|che) (?:l[aoie] )?(?:ha|abbia|aveva|avrà) (?:appena )?(?:verificat\w*|criticat\w*|(?:scritt|registrat)\w* (?:la |le )?critic\w*)/,
+  // «chi li ha scritti»: detto dei rilievi.
+  /\bchi l[ioae] ha (?:scritt|trovat|registrat)\w*/,
+  // Il tu rivolto a chi verifica.
+  /\btu[ao]i? (?:critic\w*|verific\w*|rilievi)\b/,
+  /\bhai (?:appena )?(?:verificat\w*|criticat\w*|(?:scritt|registrat)\w* (?:la |le )?critic\w*)/,
+].map((r) => r.source).join('|'), 'gi');
+
+// «rilievi da correggere» non dice chi corregge; «ha da correggere» sì (feedback #794).
+const CORREZIONE = /(?<!(?<!\b(?:ho|hai|ha|hanno|avrà|avrai|avranno) )\bda )\bcorre(?:gg\w*|zion\w*|ttor[ei])/gi;
+
+// Le due forme dei ruoli distinti, fra le due parole: un altro soggetto
+// («chi verifica e CHI corregge», «dopo di te chi corregge»), o un elenco di
+// ruoli separati da virgole («verificatore, controllo di sicurezza, correttore»).
+const ALTRO_SOGGETTO = /\bchi\b/i;
+const ELENCO_DI_RUOLI = /^(?:\s*,\s*[^,]{1,40}?)*\s*(?:,|\be\b)\s*$/i;
+const RUOLO = /^(?:verificator|corrett)/i;
+
+// Forme che non hanno la parola della correzione accanto a chi ha verificato.
+const FORME = [
   /stess[oa][^.\n]{0,20}verificator/i,
-  /corre(?:ttore|zione)(?:(?! chi )[^.\n,]){0,40}(?:,(?:(?! chi )[^.\n,]){0,40})?verificator/i,
-  /verificator(?:(?! chi )[^.\n,]){0,40}(?:,(?:(?! chi )[^.\n,]){0,40})?corre(?:ttore|zione)/i,
-  // Il « chi » in mezzo è la differenza fra la frase che svela («chi ha
-  // criticato corregge») e quella che dice il contrario, elencando due ruoli
-  // distinti («chi verifica E CHI corregge»): la seconda va lasciata stare.
-  /chi (?:ha )?(?:verific|critic|scritto la critica)(?:(?! chi )[^.\n]){0,60}corregg/i,
-  /corregg(?:(?! chi )[^.\n]){0,60}chi (?:ha )?(?:verific|critic|scritto la critica)/i,
   /stessa istanza/i,
   /(?:seconda fase|fase 2)[^.\n]{0,40}(?:la fa|la scrive|tocca a)/i,
-  // Le forme tornate nel testo del ruolo, nei documenti e nell'intestazione
-  // di dispatch (feedback #794).
   /\bti (?:manda|rimanda|chiede di|fa) (?:a )?corregg/i,
-  /corregg\w* chi l[ioae] ha (?:scritt|trovat|registrat)/i,
-  /chi l[ioae] ha (?:scritt|trovat|registrat)\w*(?:(?! chi )[^.\n]){0,30}corregg/i,
   /stess[oa] (?:agente|worker|sessione)(?:(?! chi )[^.\n]){0,40}(?:critic|verific)/i,
 ];
 
-// Frasi che tengono ferme le formule: le prime le prendono, le seconde no.
+const FINE_FRASE = /[.;!?](?=\s|$)|\n/;
+
+// Le frasi del testo che dicono chi corregge: [{ indice, testo }], vuoto se nessuna.
+export function svela(testo) {
+  const trovate = [];
+  let base = 0;
+  for (const frase of String(testo).split(new RegExp(`(?<=${FINE_FRASE.source})`))) {
+    const chi = [...frase.matchAll(CHI_HA_VERIFICATO)];
+    const corr = [...frase.matchAll(CORREZIONE)];
+    for (const v of chi) {
+      const coppia = corr.find((c) => {
+        const [a, b] = c.index < v.index ? [c, v] : [v, c];
+        const inMezzo = frase.slice(a.index + a[0].length, b.index);
+        if (inMezzo.length < 0 || ALTRO_SOGGETTO.test(inMezzo)) return false;
+        return !(RUOLO.test(a[0]) && RUOLO.test(b[0]) && ELENCO_DI_RUOLI.test(inMezzo));
+      });
+      if (coppia) {
+        const da = Math.min(v.index, coppia.index);
+        const a = Math.max(v.index + v[0].length, coppia.index + coppia[0].length);
+        trovate.push({ indice: base + da, testo: frase.slice(da, a) });
+        break;
+      }
+    }
+    base += frase.length;
+  }
+  for (const f of FORME) {
+    const m = String(testo).match(f);
+    if (m) trovate.push({ indice: m.index, testo: m[0] });
+  }
+  return trovate;
+}
+
+// Frasi che tengono ferma la regola: le prime le prende, le seconde no.
 export const ESEMPI = {
   vietati: [
     'il verificatore ha da correggere i suoi rilievi',
@@ -67,11 +108,21 @@ export const ESEMPI = {
     'Con esito fix corregge lo stesso agente che ha scritto la critica',
     'la consegna è del verificatore, non del correttore',
     'la correzione la fa il verificatore, dopo la critica',
+    'la correzione, dopo la critica, la fa il verificatore',
+    'il verificatore, a critica registrata, passa alla correzione',
+    'corregge chi ha scritto la critica',
+    'a correggere è chi ha verificato',
+    'i rilievi li corregge chi ha verificato',
+    'la correzione la fa chi ha verificato',
+    'chi ha registrato la critica poi corregge i rilievi',
+    'poi tocca a te correggere i rilievi della tua critica',
   ],
   legittimi: [
     'critica del verificatore senza rilievi INTERNI da correggere',
     'chi verifica e chi corregge sono due ruoli',
     'Resta: canale autenticato e biglietti; verificatore, controllo di sicurezza, correttore; L5',
     'restano correttore, controllo di sicurezza, verificatore e cancello',
+    'dopo la tua critica, chi corregge riceve i rilievi',
+    'il verificatore registra la critica. Il correttore la riceve dal server',
   ],
 };
