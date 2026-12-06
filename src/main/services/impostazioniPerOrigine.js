@@ -16,6 +16,7 @@ const CANALI_WEB = Object.freeze(new Set([
   'filo:indirizzo-rifiutato', 'filo:senza-rete', 'filo:trascino-immagine', 'filo:rilascio-riquadro', 'filo:strato-menu',
   'filo:dizionario-sbagliate', 'filo:dizionario-proposte', 'filo:menu-di-riserva', 'filo:finestra-davanti',
   'filo:chiudi-pagina', 'filo:cmd-freccia', 'filo:trascina-bordo', 'filo:conferma', 'filo:conferma-ritira',
+  'filo:documento-riscritto', 'filo:esc-usato',
 ]));
 
 // Le domande (tipi di filo:message) che il codice di Filo dentro le pagine fa davvero: da un sito ogni altra si
