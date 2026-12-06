@@ -138,8 +138,7 @@ export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, 
     return [
       '## Perimetro di questo giro',
       '',
-      'La tabella dei criteri che chi ha lavorato ha consegnato',
-      `${sha ? ` sul commit \`${sha}\`` : ''}: per ogni criterio cosa dichiara e dove sta la prova. È una dichiarazione, non un fatto.`,
+      `La tabella dei criteri che chi ha lavorato ha consegnato${sha ? ` sul commit \`${sha}\`` : ''}: per ogni criterio cosa dichiara e dove sta la prova. È una dichiarazione, non un fatto.`,
       '',
       ...(righe.length
         ? righe.map((r) => `- ${Number(r.criterio)}. ${unaRiga(r.esito)}: ${unaRiga(r.prova || r.motivo)}`)
