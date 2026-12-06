@@ -1,6 +1,6 @@
-// Le vie per cui una pagina fa nascere o raggiunge la finestra di un riquadro, e la regola sul riquadro in arrivo che
-// non si tocca: un elenco solo per i due sorgenti che la pagina riceve (riquadri-vuoti.js, fingerprint-guard.js).
-// Una via nuova si aggiunge qui e vale per entrambi; sentinella in tests/unit/fingerprintRiquadri.test.mjs.
+// Le vie per cui una pagina fa nascere o raggiunge la finestra di un riquadro, la regola sul riquadro in arrivo che non
+// si tocca e quella su quale documento riceve il preload: un elenco solo per chi prepara i riquadri e chi avvia il
+// preload. Una via nuova si aggiunge qui e vale per tutti; sentinella in tests/unit/fingerprintRiquadri.test.mjs.
 
 const CON_NODI = ['Element', 'Document', 'DocumentFragment', 'CharacterData', 'DocumentType', 'ShadowRoot'];
 // [costruttore, metodo, tipo]. 'nodi': i nodi negli argomenti entrano (o rientrano, e ricaricano) nel documento;
