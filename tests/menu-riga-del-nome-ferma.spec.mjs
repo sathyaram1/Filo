@@ -141,3 +141,46 @@ test('vicino al fondo della finestra l\'avvertimento sta sopra il menu, intero',
   expect(f.y, 'dentro la finestra').toBeGreaterThanOrEqual(0);
   await pagina.keyboard.press('Escape');
 });
+
+// #2782.4 — il caso della segnalazione: tasto destro su una pratica in Gestione vicino al bordo destro, puntatore su
+// «Segna fidato». Il riquadro (almeno 300 punti) sporgerebbe: si allinea al bordo destro del menu e resta intero.
+test('vicino al bordo destro l\'avvertimento di «Segna fidato» si allinea a destra e si legge fino in fondo', async ({ openTab }) => {
+  const pagina = await openTab('filo://manage/manage.html');
+  await pagina.waitForLoadState('domcontentloaded');
+  await pagina.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.SN_MENU_ICONS);
+  const fb = {
+    _id: 'fb-bordo-destro', text: 'Feedback in coda.', name: 'In coda', seq: 12, subSeq: 0, status: 'todo',
+    reviewDecision: 'accepted', clientId: 'tester@example.com', createdAt: '2026-06-22T10:00:00Z', images: [],
+  };
+  await pagina.evaluate((f) => {
+    window.__mgTest.setAdmin(true);
+    window.__mgTest.setData([f]);
+    window.__mgTest.setTab('queue');
+  }, fb);
+  const riga = pagina.locator(`.mg-item[data-id="${fb._id}"]`);
+  await expect(riga).toBeVisible();
+  const vista = await pagina.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+  const box = await riga.boundingBox();
+  const x = Math.min(box.x + box.width, vista.w) - 6;
+  expect(x, 'il clic cade vicino al bordo destro della finestra').toBeGreaterThan(vista.w - 300);
+  await pagina.mouse.click(x, box.y + box.height / 2, { button: 'right' });
+
+  const menu = menuDi(pagina);
+  const fidato = menu.locator('.sn-menu-griglia .sn-menu-row-btn[aria-label="🤝 Segna fidato"], .sn-menu-griglia .sn-menu-row-btn[aria-label="Segna fidato"]').first();
+  await expect(fidato).toBeVisible();
+  await pagina.waitForTimeout(300);
+  const riposo = await pose(menu);
+  await fidato.hover();
+  await expect.poll(async () => (await pose(menu)).frase?.testo || '').toContain('ti fidi');
+  const ora = await pose(menu);
+  await pagina.screenshot({ path: resolve(SHOTS, '2782.4-avvertimento-bordo-destro.png') });
+  expect(ora.menu, 'il menu non si sposta').toEqual(riposo.menu);
+  expect(ora.icone, 'le icone restano ferme').toEqual(riposo.icone);
+  const f = ora.frase;
+  expect(f.w, 'il riquadro è più largo del menu').toBeGreaterThan(ora.menu.w);
+  expect(ora.menu.x + f.w, 'allineato a sinistra sporgerebbe').toBeGreaterThan(ora.vista.w - 4);
+  expect(Math.abs((f.x + f.w) - (ora.menu.x + ora.menu.w)), 'allineato al bordo destro del menu').toBeLessThanOrEqual(2);
+  expect(f.x >= 0 && f.x + f.w <= ora.vista.w && f.y >= 0 && f.y + f.h <= ora.vista.h, 'tutto dentro la finestra').toBe(true);
+  expect(f.testo.trim().endsWith('via libera.'), 'la fine della frase si legge').toBe(true);
+  await pagina.keyboard.press('Escape');
+});
