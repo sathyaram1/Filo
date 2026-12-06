@@ -4909,6 +4909,15 @@ class TabManager {
     this.apriDaCollegamento(url, { sfondo, daScheda: this.tabs.includes(tab) ? tab : null, gesto: true, fromUrl: da });
   }
 
+  // Un file della cronologia della scheda che la sua concessione non copre più (la scheda è passata al web dalla barra,
+  // o la concessione è andata): l'aveva aperto l'utente qui, e torna in una sessione sua (#1905.11). Solo dalla
+  // cronologia: un salto chiesto da una pagina trova la sessione senza concessione.
+  _fileDallaStoria(tab, url) {
+    if (!/^file:/i.test(String(url || '')) || FileDelComputer.concessoDaLink(tab._fileConcesso, url)) return;
+    const nuova = FileDelComputer.concedi(url);
+    if (nuova) { FileDelComputer.revoca(tab._fileConcesso); tab._fileConcesso = nuova; }
+  }
+
   // La scheda nuova legge quello che leggeva la sua: un collegamento vale come nella stessa scheda.
   _apriFileDaFile(tab, url, { activate = true } = {}) {
     let da = '';
