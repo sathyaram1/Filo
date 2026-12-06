@@ -6,7 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { nelMondoDiFilo } from './helpers/riquadri.mjs';
 
-const CAMPI = '<div id="ce" contenteditable="true" style="font:16px sans-serif;padding:8px;width:360px;height:60px;border:1px solid #999">Ciao </div>'
+const CAMPI = '<div id="ce" contenteditable="true" style="font:16px sans-serif;padding:8px;width:360px;height:60px;border:1px solid #999">Ciao,</div>'
   + '<input id="in" style="font:16px sans-serif;width:360px;margin-top:12px" value="Riga ">';
 
 const PAGINA = `<!doctype html><html><head><meta charset="utf-8"><title>Blocco sigillato</title></head>
