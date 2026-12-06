@@ -84,7 +84,10 @@ test('un comando che legge una riga la riceve; la seconda, non letta, è scartat
   await casella.press('Enter');
   await casella.fill(rmDi(b)).catch(() => {});
   await casella.press('Enter').catch(() => {});
-  await expect(page.locator('.dash-term-controls')).toHaveCount(0, { timeout: 15_000 });
+  await page.waitForTimeout(4_000);
+  await page.screenshot({ path: 'tests/.shots/892-3-head.png' }).catch(() => {});
+  const testo = await page.locator('.dash-term').last().innerText();
+  await expect(page.locator('.dash-term-controls'), testo).toHaveCount(0, { timeout: 10_000 });
   await expect(page.locator('.dash-term-out').last()).toContainText('ciao-892');
   expect(existsSync(b)).toBe(true);
 });
