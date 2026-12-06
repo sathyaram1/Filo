@@ -505,10 +505,11 @@ function diMandate(r) {
   console.log(`Schede della cartella che il feedback non aveva: ${r.mandate} salvate adesso${restano}${rifiutate}.`);
 }
 
-export async function lanciaAgenti(voci, { cartella, modello, paralleli, rilettura, dryRun }) {
+// `lancio` sostituisce i pezzi di orchestratore-locale solo nelle prove: dove parte l'agente lo tiene tests/unit/schedeRadice.test.mjs.
+export async function lanciaAgenti(voci, { cartella, modello, paralleli, rilettura, dryRun }, lancio = null) {
   if (!voci.length) { console.log('Niente da fare.'); return 0; }
   if (dryRun) { console.log(`(prova a vuoto) ${voci.length} agenti ${modello}, ${paralleli} alla volta: ${voci.map((v) => `#${v.num}`).join(', ')}`); return 0; }
-  const { trovaClaude, argomentiClaude, leggiUscitaClaude, envFiglio, accessoDaStatus, SENZA_ACCESSO, esegui } = await import('./orchestratore-locale.mjs');
+  const { trovaClaude, argomentiClaude, leggiUscitaClaude, envFiglio, accessoDaStatus, SENZA_ACCESSO, esegui } = lancio || await import('./orchestratore-locale.mjs');
   const bin = trovaClaude();
   if (!bin) { console.error('Non trovo Claude Code da riga di comando (FILO_CLAUDE_BIN, o `claude` nel PATH). Non ho lanciato niente.'); return 3; }
   const env = envFiglio(process.env, { cwd: ROOT });
