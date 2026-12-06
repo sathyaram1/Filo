@@ -671,7 +671,14 @@
     if (m.tagli[m.tagli.length - 1] !== ch.length) m.tagli.push(ch.length);
     return m;
   }
+  // A passi, una pausa ogni PAROLE_PASSO parole: un registro o dei dati fanno decine di pezzi per riga, e chi conta
+  // fuori dal giro dei tasti non deve fermare l'app per tutta una finestra di testo (#810.30).
+  const PAROLE_PASSO = 16;
   function pezziScritti(testoScritto) {
+    const passi = pezziScrittiAPassi(testoScritto);
+    for (;;) { const r = passi.next(); if (r.done) return r.value; }
+  }
+  function* pezziScrittiAPassi(testoScritto) {
     const s = testo(testoScritto);
     const out = raccolta();
     out.push(...segretiNelTesto(s));
@@ -681,6 +688,7 @@
     // Ogni forma di formaScritta vuole una lettera latina, o soli cifre e trattini (carta, codice): gli altri si saltano.
     const puoEssere = (lunghezza, lat, nc) => lunghezza >= 4 && (lat > 0 || nc === 0);
     for (let i = 0; i < parole.length && !out.saturo; i++) {
+      if (i % PAROLE_PASSO === PAROLE_PASSO - 1) yield;
       const p = parole[i];
       const intera = p.w;
       metti(intera);
