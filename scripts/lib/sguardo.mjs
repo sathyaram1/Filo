@@ -16,17 +16,15 @@ const lista = (v) => (typeof v === 'string' ? v.split(',').map((x) => x.trim()).
 
 /**
  * Le prove dello sguardo dai file: la consegna (tabella dei criteri e classe, senza l'esito della prova dei test nuovi,
- * che lo sguardo non giudica), le schermate e la cartella della prova da utente (il suo esito.md e le sue immagini).
+ * che lo sguardo non giudica), letta e controllata come alla messa in revisione; le schermate e la cartella della prova
+ * da utente (il suo esito.md e le sue immagini). `root` è il repo del ramo, `percorsi` iniettabile per i test.
  * @returns {{ dati: object } | { errore: string }}
  */
-export function datiSguardo({ consegna, schermate, prova } = {}, { cwd = process.cwd() } = {}) {
+export function datiSguardo({ consegna, schermate, prova } = {}, { cwd = process.cwd(), root = cwd, percorsi = null } = {}) {
   if (typeof consegna !== 'string' || !consegna) return { errore: 'lo sguardo vuole --consegna <file.json>: la stessa consegna della messa in revisione' };
-  let c;
-  try { c = JSON.parse(readFileSync(resolve(cwd, consegna), 'utf8')); } catch (e) {
-    return { errore: `non leggo la consegna ${consegna} (${e.code || e.message})` };
-  }
-  if (!c || typeof c !== 'object' || Array.isArray(c)) return { errore: `la consegna ${consegna} non è un oggetto JSON` };
-  delete c.provaTest;
+  const t = leggiTabella(resolve(cwd, consegna), root, { percorsi });
+  if (t.errore) return { errore: t.errore };
+  const c = t.consegna;
   const file = [...new Set(lista(schermate).map((p) => resolve(cwd, p)))];
   const mancanti = file.filter((p) => !existsSync(p));
   if (mancanti.length) return { errore: `schermata che non c'è: ${mancanti[0]}` };
