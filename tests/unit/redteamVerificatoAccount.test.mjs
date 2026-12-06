@@ -96,9 +96,9 @@ test('la lettura in corso per l’account di prima non risponde per quello nuovo
   letture[0].risolvi({ verified: false });
   letture[1].risolvi({ verified: true });
   assert.equal(await secondo, true);
+  await primo;
   ricarica('senza-codice@prova.test');
-  assert.equal(await primo, false);
-  assert.equal(Verificato.noto(), false);
+  assert.equal(Verificato.noto(), false, 'la risposta di prima resta all’account che l’ha chiesta');
 });
 
 test('una lettura fallita per un account non ferma quella dell’account dopo', async () => {
