@@ -923,7 +923,37 @@
       const stima = r && RM ? RM.stimaParte(classe, r.parte) : null;
       if (s) { s.textContent = stima ? stima.testo : ''; s.title = stima ? stima.perche : ''; }
     }
+    bloccaInutili();
+    if (typeof aggiornaStime === 'function') aggiornaStime();
   }
+
+  // Una manopola che non cambia niente resta al suo posto, grigia, col motivo nell'hover: i giri di una classe a sguardo
+  // (dopo due «no» valgono quelli di ripiego) e un campo che ogni fase sostituisce con la sua partenza.
+  function bloccaInutili() {
+    if (RM) {
+      for (const [k, sel] of roleSelects) {
+        const [ruolo, campo] = k.split('.');
+        const motivo = RM.sostituitoDalleFasi(ruolo, campo);
+        if (motivo) { sel.disabled = true; sel.title = motivo; }
+      }
+    }
+    if (!CN) return;
+    for (const classe of CN.CLASSI) {
+      const sguardo = !!(classiLette && classiLette[classe] && classiLette[classe].parte === 'sguardo');
+      for (const k of CN.CAP_CLASSE) {
+        const inp = classiCampi.get(`${classe}.${k}`);
+        if (!inp) continue;
+        inp.disabled = !isAdmin || sguardo;
+        inp.title = sguardo ? `Con lo sguardo questi giri non contano: dopo due «no» valgono quelli di ${NOMI_CLASSE[CN.CLASSE_DI_RIPIEGO]}.` : '';
+      }
+    }
+  }
+
+  /** Cosa parte per la classe di una fase della verifica, per la sua stima ('' se la fase non ha classe o non è letta). */
+  const parteDellaFase = (id) => {
+    const r = RM && RM.RUOLI.find((x) => x.id === id);
+    return r && r.classe && classiLette && classiLette[r.classe] ? classiLette[r.classe].parte : '';
+  };
 
   async function loadClassi() {
     if (!CN || !mgClassi) return;
