@@ -5,6 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { modelloConFinestra } from './helpers/modelloConFinestra.mjs';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
+import { pdf } from './helpers/documentiFinti.mjs';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
