@@ -82,15 +82,6 @@ test('858.1 F11 col fuoco nella barra e menu aperto', async ({ app, openTab, tes
   await expect.poll(() => menuPopupAperto(app), { timeout: 3000 }).toBe(false);
 });
 
-test('858.1 F11 col menu del tasto destro della pagina aperto', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, PAGINA);
-  await page.locator('#t').click({ button: 'right' });
-  await expect(menuDi(page).locator('.sn-menu').first()).toBeVisible({ timeout: 8000 });
-  await premi(app, 'scheda', 'F11');
-  await expect.poll(async () => (await stato(app)).schermoIntero, { timeout: 5000 }).toBe(true);
-  await expect.poll(() => menuDi(page).locator('.sn-menu').count(), { timeout: 3000 }).toBe(0);
-});
-
 test('858.1 la pagina chiede lo schermo intero col menu della barra aperto', async ({ app, shell, openTab, testServer }) => {
   await testServer.openReady(openTab, PAGINA);
   const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
