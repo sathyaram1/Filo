@@ -4187,7 +4187,10 @@ class TabManager {
       // §3.2 — l'estratto per l'archivio e il triage: la stessa lettura del blocco geografico, se è già partita.
       if (tab.view && tab.view.webContents === wc) TestoPagina.delCaricamento(tab).catch(() => {});
     });
-    wc.on('page-title-updated', (_e, title) => {
+    wc.on('page-title-updated', (_e, grezzo) => {
+      let qui = '';
+      try { qui = wc.getURL() || ''; } catch (_) {}
+      const title = /^file:/i.test(qui) ? FileDelComputer.titoloDelFile(grezzo, qui) : grezzo;
       update({ title: title || tab.title });
       this.visite.titolo(wc, title);
     });
