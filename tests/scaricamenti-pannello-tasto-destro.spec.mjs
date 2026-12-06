@@ -120,8 +120,8 @@ test('annullato: il tasto destro del pannello ha le voci della pagina Scaricamen
 
     // «Ri-scarica» ne fa partire una copia nuova dallo stesso indirizzo; quella annullata resta com'è.
     await sceltaDalPannello(app, riga, 'Ri-scarica');
-    await expect.poll(async () => (await elenco(shell)).filter((r) => /^lento/.test(r.filename) && r.state === 'progressing').length, { timeout: 15000 }).toBe(1);
-    expect((await lento(shell))?.state).toBe('cancelled');
+    await expect.poll(async () => (await elenco(shell)).filter((r) => r.id !== rec.id && /^lento/.test(r.filename) && r.state === 'progressing').length, { timeout: 15000 }).toBe(1);
+    expect((await elenco(shell)).find((r) => r.id === rec.id)?.state).toBe('cancelled');
   } finally { await srv.close(); }
 });
 
