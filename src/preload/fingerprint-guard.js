@@ -290,7 +290,7 @@ const PROPAGAZIONE = `
     try {
       var r = w && regno(w);
       if (!r || R(wsHas, preparate, [r])) return;
-      if (!forza && R(taglia, '' + w.location.href, [0, 11]) !== 'about:blank') return;
+      if (!forza && !senzaPreload('' + w.location.href)) return;
       R(wsAdd, preparate, [r]);
     } catch (e) { return; }
     try { mascheraToString(w); } catch (e) {}
