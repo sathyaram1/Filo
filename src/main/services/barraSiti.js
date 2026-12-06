@@ -95,7 +95,7 @@ async function spostaNellaGriglia(m) {
   const rif = m.prima ? (B.trova(voci.filter((x) => x !== v), m.prima) || null) : null;
   const esito = await require('./carteHome').modifica({ tipo: 'sposta', carta: id(v), ...(verso ? { verso } : {}), ...(m.prima ? { prima: rif ? id(rif) : m.prima } : {}) });
   if (esito.errore) return { voci, cambiato: false, errore: esito.errore };
-  return { voci, cambiato: esito.cambiato, voce: v, ...(esito.cambiato ? { carte: esito.layout } : {}) };
+  return { voci, cambiato: esito.cambiato, voce: v, ...(esito.cambiato ? { carte: esito.layout } : {}), ...(esito.spinte ? { spinte: esito.spinte } : {}) };
 }
 
 // L'azione BARRA_SITI della chat: la stessa mossa dei gesti, dallo stesso `modifica`. Torna l'esito per il dispatch
