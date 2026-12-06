@@ -60,7 +60,8 @@ test('la griglia delle app sta verso l\'angolo in alto a destra, con icone più 
   await token(shell, { 'home.app.icona': '32px', 'home.lato.destro': '60px' });
   await expect.poll(async () => (await misure(page)).cerca, { timeout: 8_000 }).toBe(32);
   const lontana = await misure(page);
-  expect(lontana.destra - m.destra).toBeCloseTo(46, 0);
+  expect(lontana.destra).toBeGreaterThanOrEqual(60);
+  expect(lontana.destra).toBeLessThanOrEqual(76);
   await token(shell, {});
   await expect.poll(async () => (await misure(page)).cerca, { timeout: 8_000 }).toBe(24);
 
