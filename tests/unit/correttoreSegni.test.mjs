@@ -19,7 +19,7 @@ require(join(ROOT, 'src', 'content', 'coerenza.js'));
 require(join(ROOT, 'src', 'content', 'correttoreRegole.js'));
 const C = globalThis.SN_COERENZA;
 const R = globalThis.SN_CORRETTORE;
-const { PROMPTS } = globalThis.SN_CONST;
+const { PROMPTS, DATE_DA_GIUDICARE: SN_CONST_DATE } = globalThis.SN_CONST;
 const E = globalThis.SN_ESTERNO;
 const TT = globalThis.SN_THEME_TOKENS;
 
