@@ -1442,7 +1442,7 @@ if (isMain) {
     // giri restano per livello orienta il livello che si scrive. Vanno
     // sull'altro canale, fuori dal compito che si consegna.
     console.error(bilanciText(capsStart));
-    console.error('Ambito della verifica: ' + (scope === 'chiusura' ? 'chiusura (giro stretto acceso, e il giro prima è stato corretto)' : 'pieno'));
+    console.error('Ambito della verifica: ' + (scope === 'chiusura' ? 'chiusura (la classe irreparabile ha la parte «verifica», e il giro prima è stato corretto)' : 'pieno'));
     if (srvStart && srvStart.sha) {
       console.error(`Parte del server: ${srvStart.ramo} di filo-security su ${srvStart.sha.slice(0, 8)}. Il verdetto vale per tutti e due i rami, e decade se uno dei due si muove.`);
       const sporco = testoServerSporco(srvStart, 'la critica si registra solo sui commit');
