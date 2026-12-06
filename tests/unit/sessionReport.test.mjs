@@ -1438,3 +1438,54 @@ test('#2793 un comando spostato in sottofondo al timeout porta il segno nell’a
   const { attese } = registrazioniDelRapporto(rep);
   assert.ok(attese.some((a) => a.secondi === 501 && a.cosa.endsWith(SEGNO_SPOSTATA)));
 });
+
+// #2123: la spesa per modello e il contesto iniziale, che `manutentore rapporti --sessioni` somma sull'insieme.
+const USO = (input, cw, cr, out) => ({ input_tokens: input, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: out });
+const RIGHE_RUOLO = [
+  assistant('r1', 'claude-opus-5-5', USO(10, 20000, 0, 10), [{ type: 'tool_use', id: 'd1', name: 'Bash', input: { command: 'node dispatch.mjs' } }], T('00:01')),
+  result('d1', '{"role":"resolver","instructions":"Il ruolo sta nel file: leggilo"}', T('00:02')),
+  assistant('r2', 'claude-opus-5-5', USO(5, 500, 20000, 20), [{ type: 'tool_use', id: 'd2', name: 'Read', input: { file_path: '/tmp/x/00-ruolo.md' } }], T('00:03')),
+  result('d2', '     1\t## La tua cartella\n     2\t\n    13\t# Ruolo: resolver — risolvi un feedback', T('00:04')),
+  assistant('r3', 'claude-opus-5-5', USO(5, 15000, 20500, 30), [{ type: 'tool_use', id: 'd3', name: 'Agent', input: {} }], T('00:05')),
+  result('d3', 'trovato', T('00:06')),
+  assistant('r4', 'claude-haiku-5-5', USO(3, 0, 36000, 40), [{ type: 'text', text: 'fine' }], T('00:07')),
+];
+
+test('#2123 il rapporto divide il costo per modello e misura la prima richiesta e quella dopo le istruzioni del ruolo', async () => {
+  const rep = await analizzaRighe(RIGHE_RUOLO);
+  const costo = (u, m) => valutaUso(u, m).costo;
+  const opus = costo(USO(10, 20000, 0, 10), 'claude-opus-5-5') + costo(USO(5, 500, 20000, 20), 'claude-opus-5-5') + costo(USO(5, 15000, 20500, 30), 'claude-opus-5-5');
+  assert.deepEqual(Object.keys(rep.perModello).sort(), ['claude-haiku-5-5', 'claude-opus-5-5']);
+  assert.equal(rep.perModello['claude-opus-5-5'].turni, 3);
+  assert.ok(Math.abs(rep.perModello['claude-opus-5-5'].usd - opus) < 1e-4, `${rep.perModello['claude-opus-5-5'].usd} contro ${opus}`);
+  assert.equal(rep.perModello['claude-haiku-5-5'].turni, 1);
+  const somma = Object.values(rep.perModello).reduce((t, g) => t + g.usd, 0);
+  assert.ok(Math.abs(somma - rep.costUsd) < 1e-3, 'le parti fanno il costo della sessione');
+  assert.deepEqual(rep.contestoIniziale, { primo: 20010, ruolo: 35505 });
+});
+
+test('#2123 le istruzioni del ruolo si riconoscono anche dentro la stampa JSON di dispatch, non a metà di una riga', async () => {
+  const conRuolo = (testo) => [
+    assistant('j1', 'claude-opus-5-5', USO(1, 1000, 0, 1), [{ type: 'tool_use', id: 'k1', name: 'Bash', input: {} }], T('00:01')),
+    result('k1', testo, T('00:02')),
+    assistant('j2', 'claude-opus-5-5', USO(1, 2000, 1000, 1), [{ type: 'text', text: 'ok' }], T('00:03')),
+  ];
+  assert.equal((await analizzaRighe(conRuolo('{"instructions":"## Cartella\\n\\n# Ruolo: verifier — verifica"}'))).contestoIniziale.ruolo, 3001);
+  assert.equal((await analizzaRighe(conRuolo('# Ruolo: compito — esegui'))).contestoIniziale.ruolo, 3001);
+  assert.equal((await analizzaRighe(conRuolo('routines/roles/compito.md:1:# Ruolo: compito'))).contestoIniziale.ruolo, 0, 'un grep sui ruoli non è il ruolo');
+  // Una finestra che continua una sessione non parte da capo: la sua prima richiesta non è un contesto iniziale.
+  assert.equal((await analizzaRighe(conRuolo('ok'), { continua: true })).contestoIniziale.primo, 0);
+});
+
+test('#2123 i sotto-agenti sommano la loro spesa per modello; il contesto iniziale resta quello del filo principale', () => {
+  const madre = rapportoVuoto();
+  madre.perModello = { 'claude-opus-5-5': { usd: 2, turni: 10 } };
+  madre.contestoIniziale = { primo: 40000, ruolo: 60000 };
+  const figlio = rapportoVuoto();
+  figlio.costUsd = 0.75;
+  figlio.perModello = { 'claude-opus-5-5': { usd: 0.5, turni: 4 }, 'claude-haiku-5-5': { usd: 0.25, turni: 6 } };
+  figlio.contestoIniziale = { primo: 9000, ruolo: 0 };
+  sommaSottoAgente(madre, figlio);
+  assert.deepEqual(madre.perModello, { 'claude-opus-5-5': { usd: 2.5, turni: 14 }, 'claude-haiku-5-5': { usd: 0.25, turni: 6 } });
+  assert.deepEqual(madre.contestoIniziale, { primo: 40000, ruolo: 60000 });
+});
