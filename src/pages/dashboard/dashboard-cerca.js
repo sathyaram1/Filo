@@ -156,6 +156,7 @@
     seguiTimer = setTimeout(() => { if (aperta && !manuale && !sceltoDopoLaBattuta && scelta < 0) mostra(primo); }, Math.max(0, ultimaBattuta + pausa - Date.now()));
   }
 
+  const stessoRisultato = (a, b) => !!a && !!b && a.k === b.k && a.chat === b.chat && a.i === b.i && a.url === b.url;
   function passaSopra(b) {
     clearTimeout(passaggio);
     passaggio = setTimeout(() => mostra(b), 90);
