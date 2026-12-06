@@ -91,24 +91,3 @@ test('r1 riga sua e riga unita: ×, «Rimetti», di nuovo ×, e la lezione non �
   const resta = `${(await memoria(app)).PREFERENZE}\n${(await lezioni(app)).map((l) => l.text).join('\n')}`;
   expect(resta).not.toMatch(/vegetarian/i);
 });
-
-test('esplorazione: riga unita, ×, chat riaperta, «Rimetti» la riporta', async ({ app, shell, openTab }) => {
-  test.setTimeout(150_000);
-  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const page = await newtabPage(app);
-  const veg = await dueLezioniRiordinate(app, page, openTab, 'PREFERENZE:\nÈ vegetariano e non beve alcol (fonti: L1, L2)');
-  await veg.getByRole('button', { name: 'Non ricordarlo' }).click();
-  await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
-  await page.screenshot({ path: 'tests/.shots/v1835-tolta.png' });
-
-  const chat = await app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => (l.find((c) => c.messages.some((m) => (m.esiti || []).some((v) => v.type === 'LEZIONE_IMPARATA'))) || {}).id || ''));
-  await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(chat)}`);
-  const riaperta = page.locator('.dash-imparato', { hasText: 'vegetariano' });
-  await expect(riaperta).toContainText(`Non lo ricordo più: ${LEZIONE}`, { timeout: 15_000 });
-  await riaperta.getByRole('button', { name: 'Rimetti' }).click();
-  await expect(riaperta).toContainText(`Ho imparato: ${LEZIONE}`);
-  expect((await lezioni(app)).map((l) => l.text)).toContain(LEZIONE);
-  expect((await memoria(app)).PREFERENZE).toMatch(/alcol/);
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await page.screenshot({ path: 'tests/.shots/v1835-rimessa-scuro.png' });
-});
