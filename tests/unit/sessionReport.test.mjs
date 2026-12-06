@@ -1227,7 +1227,7 @@ test('rifiuti di scrittura: non letto e modificato dopo la lettura, ognuno con l
   const nota = rep.notes.find((n) => n.startsWith(NOTA_RIFIUTI));
   assert.equal(nota, 'rifiuti di scrittura: non letto 5 (letto prima 1, letto in un\'altra cartella 1, solo dalla shell 1, mai letto 2), modificato dopo la lettura 2 (shell in mezzo 1, senza shell in mezzo 1)');
   assert.deepEqual(leggiNotaRifiuti(nota), rep.rifiutiScrittura);
-  // Il conto non esce dal processo come campo: il rilascio manda la nota, e il server non trova chiavi che non conosce.
+  // Il conto non esce dal processo come campo: il rilascio manda solo la nota, senza una copia nel JSON.
   const { report } = registrazioniDelRapporto(rep);
   assert.equal(JSON.stringify(report).includes('rifiutiScrittura'), false);
   assert.ok(report.notes.includes(nota));
