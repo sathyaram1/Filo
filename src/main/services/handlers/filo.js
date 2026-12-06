@@ -191,7 +191,7 @@ module.exports = function register(on, ctx) {
         const apri = (segna) => {
           const id = tm.openTab(url, { origine });
           // Il collegamento a una scheda chiusa (il clic centrale nel filo della home, il «Riapri» della chat) la riapre.
-          if (id && typeof tm.tornataPerIndirizzo === 'function') tm.tornataPerIndirizzo(url);
+          if (id && typeof tm.tornataPerIndirizzo === 'function') tm.tornataPerIndirizzo(url, id);
           if (segna) segna(tm.tabs.find((t) => t.id === id));
         };
         const da = schedaDi(tm, sender);
