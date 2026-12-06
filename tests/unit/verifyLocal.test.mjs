@@ -814,7 +814,7 @@ test('leggiBilanciDalServer: i tre numeri dal documento Firestore, col token del
     return { ok: true, status: 200, json: async () => ({ fields: { cap3: { integerValue: '5' }, cap2: { integerValue: '10' }, cap1: { integerValue: '1' }, cap0: { integerValue: '4' }, fixInstructions: { stringValue: 'TESTO' } } }) };
   };
   const caps = await leggiBilanci({ fetchImpl, env: { FILO_ADMIN_ID_TOKEN: 'tok' } });
-  assert.deepEqual(caps, { cap3: 5, cap2: 10, cap1: 1, fixInstructions: 'TESTO', giroStretto: false });
+  assert.deepEqual(caps, { cap3: 5, cap2: 10, cap1: 1, fixInstructions: 'TESTO', parteLocale: 'catena' });
   assert.equal(chiamate.length, 1);
   assert.match(chiamate[0].url, /config\/routines/);
   assert.equal(chiamate[0].auth, 'Bearer tok');
