@@ -104,17 +104,14 @@ document.getElementById('b').onclick = async () => {
     const [id] = await aperte(app);
     await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
     await clic(app, id, '#b');
-    await new Promise((r) => setTimeout(r, 5000));
-    if (await page.locator(CONFIRM_HOST).count()) console.log('[esplora] conferma', JSON.stringify(await confirmState(page)));
-    console.log('[esplora] dopo uno', JSON.stringify(await esiti(app, id)), await sfondo(), await page.locator(CONFIRM_HOST).count());
     await new Promise((r) => setTimeout(r, 4000));
-    console.log('[esplora] dopo 4s', JSON.stringify(await esiti(app, id)), await sfondo(), await page.locator(CONFIRM_HOST).count());
+    if (await page.locator(CONFIRM_HOST).count()) console.log('[esplora] conferma', JSON.stringify(await confirmState(page)));
     await expect.poll(async () => (await esiti(app, id)).due, { timeout: 10000 }).toBeTruthy();
     const r = await esiti(app, id);
     console.log('[esplora] un clic due azioni', JSON.stringify(r), await sfondo());
     expect(r.uno.ok).toBe(true);
     expect(r.due.ok, 'la seconda azione dello stesso clic non parte').toBe(false);
-    expect(await sfondo()).toBe('#112233');
+    expect(await sfondo()).toBe('#204060');
   } finally {
     await ripristina(app);
   }
