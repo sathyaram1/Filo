@@ -872,6 +872,15 @@ Compattazione.imposta({
   },
   applicaMemoria: async (testo, fonti) => {
     const w = await FiloMem.scriviLezione(testo, fonti);
+    // Una memoria scritta dal riassunto si annuncia in chat come quelle del creatore di lezioni, con la sua × (#1835.1):
+    // sotto la risposta al messaggio più recente che la dice.
+    const dove = (Array.isArray(fonti && fonti.messaggi) ? fonti.messaggi : [])
+      .map((k) => { const i = String(k).indexOf('|'); return i > 0 ? { chat: k.slice(0, i), ts: k.slice(i + 1) } : null; })
+      .filter((x) => x && Number.isFinite(Date.parse(x.ts)))
+      .sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts)).pop();
+    if (w.scritta && w.riga && dove) {
+      require('./archivioChat').annunciaLezioniImparate({ chat: dove.chat, righe: [w.riga], dopo: dove.ts }).catch(() => {});
+    }
     if (w.scritta && await FiloMem.lessonsBufferShouldCompact()) maybeRunCompactor().catch(() => {});
     return w;
   },
