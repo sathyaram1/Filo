@@ -302,6 +302,36 @@ test('#1265: rimesse tutte di serie, quella il cui tasto lo tiene un\'azione rim
   expect(await scelte(app)).toMatchObject({ 'explain-selection': 'Alt+Shift+E', 'translate-selection': 'Alt+E' });
 });
 
+// #2817.1 — lo stesso conto a catena vale per un backup che le rimette di serie, e la conferma lo dice prima del sì.
+test('#2817.1: un backup che rimette di serie Spiega e Traduci lascia tutte e due dove sono, e la conferma dice perché', async ({ app, openTab }) => {
+  expect((await chiedi(app, 'Spiega: Alt+Shift+E')).executed).toBe(true);
+  expect((await chiedi(app, 'Traduci: Alt+E')).executed).toBe(true);
+  await seminaStrumenti(app, ['word-count'], { 'word-count': { shortcut: 'Alt+T' } });
+  await expect.poll(() => app.evaluate(() => globalThis.SN_TASTI.rifiutoScorciatoiaFilo('translate-selection', 'Alt+T')?.tipo || '')).toBe('presa');
+
+  const cartella = cartellaTemporanea('filo-imp-scorciatoie-');
+  const zip = join(cartella, 'scorciatoie.zip');
+  writeFileSync(zip, buildExportZip({ settings: { scorciatoie: { 'explain-selection': '', 'translate-selection': '' } } }));
+  await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, zip);
+  try {
+    const page = await openTab('filo://security/');
+    await page.locator('#sec-import-btn').scrollIntoViewIfNeeded();
+    await page.locator('#sec-import-btn').click();
+    await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('scorciatoie.zip');
+    const testo = await confirmText(page);
+    expect(testo).toContain('La scorciatoia di «Traduci» resta Alt+E, quella dell’archivio non entra. Alt+T è già in uso');
+    expect(testo).toContain('La scorciatoia di «Spiega» resta Alt+Shift+E, quella dell’archivio non entra. Alt+E è già la scorciatoia di «Traduci»');
+    await page.screenshot({ path: join(SHOTS, 'import-scorciatoie-scartate.png') });
+    await clickConfirm(page, 'ok');
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).theme !== undefined), { timeout: 10_000 }).toBe(true);
+    await expect(page.locator('#sec-import-hint')).toBeVisible({ timeout: 10_000 }).catch(() => {});
+    // Le due azioni restano su tasti diversi: nessuna finisce sul tasto dell'altra.
+    expect(await scelte(app)).toMatchObject({ 'explain-selection': 'Alt+Shift+E', 'translate-selection': 'Alt+E' });
+  } finally {
+    rmSync(cartella, { recursive: true, force: true });
+  }
+});
+
 test('#1265: mentre una riga aspetta i tasti, il primo clic su un\'altra riga o sul suo ↺ fa la sua cosa', async ({ app, openTab }) => {
   expect((await chiedi(app, 'Spiega: Alt+Shift+E')).executed).toBe(true);
   const page = await openTab(PREFERENZE);
