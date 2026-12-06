@@ -308,6 +308,16 @@ for (const [forma, suoSito] of [['la finestra del sito del riquadro', true], ['l
   });
 }
 
+test('il focus della pagina sembra quello di Chrome e non le manda messaggi', async ({ openTab, testServer }) => {
+  const page = await openTab(testServer.html('<title>PAGINA</title><script>window.__msg=0;addEventListener("message",function(){window.__msg++});onmessage=function(){window.__msg++}</script>'));
+  const r = await page.evaluate(async () => {
+    window.focus(); focus(); window.focus.call(null);
+    await new Promise((ok) => setTimeout(ok, 300));
+    return [Function.prototype.toString.call(window.focus), window.focus.name, window.focus.length, Object.prototype.hasOwnProperty.call(window.focus, 'prototype'), window.__msg];
+  });
+  expect(r).toEqual(['function focus() { [native code] }', 'focus', 0, false, 0]);
+});
+
 test('il riquadro che chiede di continuo il primo piano per la sua finestra lo ottiene solo col clic su di lui', async ({ app, openTab, testServer }) => {
   const dest = testServer.html('<title>CHAT</title>', { pubblico: true });
   const riquadro = testServer.html(`${pulsante('a', 'Chat', `window.w=window.open(${JSON.stringify(dest)},'chat');setInterval(function(){window.w.focus()},200)`)}
