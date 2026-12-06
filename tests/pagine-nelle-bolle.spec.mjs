@@ -674,6 +674,9 @@ document.getElementById('leggi').onclick = async () => { window.__esiti.leggi = 
     const [id] = await aperte(app);
     await expect(page.locator('.dash-bubble-filo').filter({ hasText: 'Ecco.' }).last()).toBeVisible({ timeout: 15000 });
     await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
+    // La lettura di un indirizzo della rete locale si rifiuta: l'articolo la porta lo legge dalla sua scheda, aperta
+    // dopo il turno come in «quello che la pagina legge dopo».
+    await app.evaluate(({ BrowserWindow }, url) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.openTab(url, { activate: false }), articolo);
 
     // Turno pulito: l'indirizzo scritto nella pagina si apre al clic.
     await clic(app, id, '#a1');
