@@ -30,6 +30,8 @@ export const TITOLI = [
   /da soli si ignorano/i,
   /anticip\w*[^'"\n]{0,30}\bseguito\b/i,
   /\bseguito del giro\b/i,
+  // Lo stesso annuncio con altre parole, in un titolo che parla del giro o dei suoi testi (feedback #794.2).
+  /^(?=.*\b(?:giro|verific\w*|critic\w*|prov[ae]|titol\w*|test[oi]|document\w*|intestazion\w*|lett[oi])\b)(?=.*(?:\b(?:raccont|dic|dir|mostr|rivel|svel|anticip)\w* (?:il seguito|come prosegue|cosa (?:succede|viene|accade) dopo|il resto)|\bseguito (?:resta|rimane|è) (?:nascost|fuori|segret)|\b(?:resta|rimane|tenut\w*) nascost|\bresto del giro|\bcome prosegue il giro))/i,
 ];
 
 // La regola è sulla frase, non sulla forma: chi la riscrive non sceglie
