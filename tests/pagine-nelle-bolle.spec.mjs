@@ -746,3 +746,89 @@ test('una pagina più alta dello schermo si ferma alla colonna e scorre dentro; 
     await ripristina(app);
   }
 });
+
+test('un menu di Filo che entra nella pagina da un bordo non resta sotto la pagina', async ({ app }) => {
+  const page = await home(app);
+  const sovrapposta = async (id, m) => {
+    const c = await app.evaluate(({ BrowserWindow }, i) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+      const v = w._filoTabs.pagineBolle.vive.get(i);
+      const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
+      if (!v || !v.cornice || !v.cornice.getVisible()) return null;
+      const b = v.cornice.getBounds();
+      const h = t.view.getBounds();
+      return { x: b.x - h.x, y: b.y - h.y, width: b.width, height: b.height };
+    }, id);
+    if (!c || !c.height) return 0;
+    return Math.round(Math.max(0, Math.min(m.x + m.width, c.x + c.width) - Math.max(m.x, c.x))
+      * Math.max(0, Math.min(m.y + m.height, c.y + c.height) - Math.max(m.y, c.y)));
+  };
+  try {
+    await modelloFinto(app, [
+      { text: '', toolCalls: [pagina('p1', '<!doctype html><body style="margin:0"><div style="height:900px;background:#e9b872">pagina</div></body>')] },
+      { text: 'Ecco lo schema che hai chiesto.' },
+    ]);
+    await chiedi(page, 'una pagina alta');
+    await expect.poll(() => aperte(app), { timeout: 15000 }).toHaveLength(1);
+    const [id] = await aperte(app);
+    const bolla = page.locator('.dash-bubble-filo').filter({ hasText: 'Ecco lo schema' }).last();
+    await expect(bolla).toBeVisible({ timeout: 15000 });
+    await bolla.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
+    // Il tasto destro sul testo appena sopra la pagina: il menu scende dentro di lei senza toccarne angoli né centro.
+    const tb = await bolla.getByText('Ecco lo schema che hai chiesto.').boundingBox();
+    await page.mouse.click(tb.x + 10, tb.y + tb.height / 2, { button: 'right' });
+    const menu = menuDi(page);
+    await expect(menu.principale).toBeVisible({ timeout: 8000 });
+    const m = await menu.principale.boundingBox();
+    await expect.poll(() => sovrapposta(id, m), { timeout: 3000, message: 'la parte del menu sopra la pagina si vede' }).toBe(0);
+    // Il controllo gira a ogni scorrimento: la sua griglia sopra una pagina alta quanto lo schermo costa poco.
+    const ms = await page.evaluate(() => {
+      const t0 = performance.now();
+      for (let y = 3; y < innerHeight; y += 32) for (let x = 3; x < 600; x += 36) document.elementFromPoint(x, y);
+      return performance.now() - t0;
+    });
+    console.log(`[misura] griglia del controllo sopra una pagina alta quanto lo schermo: ${ms.toFixed(2)} ms`);
+    // Chiuso il menu la pagina torna.
+    await page.keyboard.press('Escape');
+    await expect(menu.principale).toHaveCount(0, { timeout: 5000 });
+    await expect.poll(() => visibile(app, id), { timeout: 5000 }).toBe(true);
+  } finally {
+    await ripristina(app);
+  }
+});
+
+test('un piccolo strumento che si ricorda i dati in locale funziona, e ripartito riparte da capo', async ({ app }) => {
+  const SPESA = `<!doctype html><body style="font:15px system-ui;margin:12px">
+<input id="voce" value="latte"> <button id="aggiungi">Aggiungi</button><ul id="lista"></ul>
+<script>
+const voci = JSON.parse(localStorage.getItem('spesa') || '[]');
+const disegna = () => { document.getElementById('lista').innerHTML = voci.map((v) => '<li>' + v + '</li>').join(''); };
+document.getElementById('aggiungi').onclick = () => { voci.push(document.getElementById('voce').value); localStorage.setItem('spesa', JSON.stringify(voci)); sessionStorage.setItem('n', String(voci.length)); disegna(); };
+disegna();
+</script></body>`;
+  const page = await home(app);
+  try {
+    await modelloFinto(app, giri(pagina('p1', SPESA, 'Lista della spesa')));
+    await chiedi(page, 'fammi una lista della spesa qui in chat');
+    await expect.poll(() => aperte(app), { timeout: 15000 }).toHaveLength(1);
+    const [id] = await aperte(app);
+    await expect(page.locator('.dash-bubble-filo').filter({ hasText: 'Ecco.' }).last()).toBeVisible({ timeout: 15000 });
+    await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
+    await clic(app, id, '#aggiungi');
+    await expect.poll(() => nellaPagina(app, id, 'document.querySelectorAll("#lista li").length'), { timeout: 5000 }).toBe(1);
+    await clic(app, id, '#aggiungi');
+    await expect.poll(() => nellaPagina(app, id, 'document.querySelectorAll("#lista li").length'), { timeout: 5000 }).toBe(2);
+    // Il salvataggio vive in memoria con la pagina: ripartita, niente di prima.
+    await app.evaluate(({ BrowserWindow }, i) => {
+      const pb = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.pagineBolle;
+      pb._ferma(pb.vive.get(i));
+    }, id);
+    await page.locator('.dash-pagina-ferma').getByRole('button', { name: 'Riprova' }).click();
+    await expect.poll(() => aperte(app), { timeout: 10000 }).toEqual([id]);
+    await expect.poll(() => nellaPagina(app, id, 'typeof filo'), { timeout: 8000 }).toBe('object');
+    expect(await nellaPagina(app, id, 'document.querySelectorAll("#lista li").length + "|" + localStorage.length + "|" + sessionStorage.length')).toBe('0|0|0');
+  } finally {
+    await ripristina(app);
+  }
+});
