@@ -1233,7 +1233,7 @@ test('usageText: elenca tutti i comandi, compresa la scorta --ticket', () => {
 test('ogni riga dei file di prova passa le formule vietate, e ogni titolo anche quelle dei titoli', async () => {
   const { readdirSync, readFileSync: read } = await import('node:fs');
   const { join } = await import('node:path');
-  const { TITOLI, svela } = await import('../helpers/formule-vietate.mjs');
+  const { TITOLI, svela, pezziDelFile } = await import('../helpers/formule-vietate.mjs');
   const TESTS = fileURLToPath(new URL('..', import.meta.url));
   const colpevoli = [];
   const cammina = (dir) => {
@@ -1241,11 +1241,11 @@ test('ogni riga dei file di prova passa le formule vietate, e ogni titolo anche 
       const p = join(dir, e.name);
       if (e.isDirectory()) { if (!e.name.startsWith('.') && e.name !== 'node_modules') cammina(p); continue; }
       if (!/\.(test|spec)\.mjs$/.test(e.name)) continue;
-      read(p, 'utf8').split('\n').forEach((riga, i) => {
+      for (const { riga, testo } of pezziDelFile(read(p, 'utf8'))) {
         // Un titolo è anche una riga: oltre al suo elenco vale la regola di ogni riga.
-        const titolo = /^\s*(test|it)\(/.test(riga) && TITOLI.some((r) => r.test(riga));
-        if (titolo || svela(riga).length) colpevoli.push(`${e.name}:${i + 1}: ${riga.trim().slice(0, 90)}`);
-      });
+        const titolo = /^\s*(test|it)\(/.test(testo) && TITOLI.some((r) => r.test(testo));
+        if (titolo || svela(testo).length) colpevoli.push(`${e.name}:${riga}: ${testo.trim().slice(0, 90)}`);
+      }
     }
   };
   cammina(TESTS);
