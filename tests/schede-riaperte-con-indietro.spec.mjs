@@ -80,6 +80,21 @@ test('la chat che riapre una scheda chiusa col suo indirizzo la ridà con Indiet
   await indietroTornaAllaPrima(app, a.seconda, a.prima);
 });
 
+test('una pagina tolta dal filo esce anche dall\'Indietro delle schede chiuse che l\'avevano dietro', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await home(app);
+  const a = await chiusaDopoUnCollegamento(app, openTab, testServer);
+  const arch = await chiudiInArchivio(app, a.id, a.seconda);
+  const dietro = () => app.evaluate(async (_e, i) => (((await globalThis.SN_ARCHIVED_TABS.list()).find((t) => t.id === i) || {}).storia || { prima: [] }).prima.map((v) => v.url), arch);
+  expect(await dietro()).toEqual([a.prima]);
+  await app.evaluate(async (_e, url) => globalThis.SN_ARCHIVED_TABS.dimenticaPagine({ url }), a.prima);
+  expect(await dietro(), 'la pagina tolta non resta dietro la scheda chiusa').toEqual([]);
+  await tm(app, (t, i) => t.riapriChiusa({ tasto: 'ctrl_shift_t' }), arch);
+  let r = null;
+  await expect.poll(async () => (r = await schedaSu(app, a.seconda)), { timeout: 10_000 }).toBeTruthy();
+  expect(await tm(app, (t, i) => t.puoTornare(t.tabs.find((x) => x.id === i), 'indietro'), r)).toBe(false);
+});
+
 test('riaperto Filo, la scheda della sessione salvata torna con Indietro', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await home(app);
