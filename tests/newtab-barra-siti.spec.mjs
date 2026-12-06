@@ -88,7 +88,7 @@ test('#2711 un sito che stava sopra il campo della chat ora è un\'app della gri
   await expect(yt).toBeVisible();
   // Nella stessa griglia delle app di Filo, non sopra il campo.
   await expect(page.locator(`${GRIGLIA} .dash-altro-app[data-id="impostazioni"]`)).toBeVisible();
-  await expect(page.locator('#barraRiga [data-collegamento], #barraRiga img')).toHaveCount(0);
+  await expect(page.locator('#center [data-collegamento]')).toHaveCount(0);
   await expect(yt).toHaveAttribute('title', 'YouTube\nhttps://www.youtube.com/');
   await expect(yt.locator('.dash-altro-nome')).toHaveText('YouTube');
   // Ha il suo posto nella disposizione salvata, come ogni app.
