@@ -68,7 +68,7 @@ test('una pagina salvata che la versione già uscita ha segnato senza icona dopo
   }
 });
 
-test('r2 un link salvato mentre il Wi-Fi porta al portale d\'accesso riprende l\'icona quando la rete esce davvero', async () => {
+test('un link salvato mentre il Wi-Fi porta al portale d\'accesso riprende l\'icona quando la rete esce davvero', async () => {
   test.setTimeout(90_000);
   const s = await sito();
   const userData = cartellaTemporanea('filo-v1273-2-r2-');
