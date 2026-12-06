@@ -243,8 +243,9 @@ async function appendToChatArchive(chatId, turn, meta) {
 }
 
 // #592.5 (D101) — le lezioni che Filo si è scritto da solo dopo un turno: «Ho imparato: …» sotto la risposta di quel
-// turno (`turno`, la sua ora nell'archivio), con la × che la toglie. Nessun riquadro da confermare.
-async function annunciaLezioniImparate({ chat, righe, turno = '' } = {}) {
+// turno (`turno`, la sua ora nell'archivio), con la × che la toglie. Nessun riquadro da confermare. `dopo`, senza
+// `turno`: l'ora di un messaggio della chat, e il turno è la prima risposta di Filo da lì (le memorie del riassunto).
+async function annunciaLezioniImparate({ chat, righe, turno = '', dopo = '' } = {}) {
   const E = globalThis.SN_ESITO;
   const voci = (Array.isArray(righe) ? righe : []).filter((r) => r && typeof r.text === 'string' && r.text.trim())
     .map((r) => E.voceArchivio({
@@ -253,12 +254,19 @@ async function annunciaLezioniImparate({ chat, righe, turno = '' } = {}) {
     }))
     .filter(Boolean);
   if (!voci.length || !chat) return [];
+  let ora = turno;
   try {
-    if (!chatCancellate.has(String(chat)) && FiloChats && await FiloChats.get(chat)) {
-      await FiloChats.append(chat, { role: 'filo', text: '', esiti: voci.map((v) => ({ ...v, ...(turno ? { turno } : {}) })), confermaDopo: true });
+    const c = !chatCancellate.has(String(chat)) && FiloChats ? await FiloChats.get(chat) : null;
+    if (c) {
+      if (!ora && dopo) {
+        const t = Date.parse(dopo);
+        const r = (Array.isArray(c.messages) ? c.messages : []).find((m) => m && m.role === 'filo' && !m.confermaDopo && Date.parse(m.ts) >= t);
+        ora = r ? r.ts : dopo;
+      }
+      await FiloChats.append(chat, { role: 'filo', text: '', esiti: voci.map((v) => ({ ...v, ...(ora ? { turno: ora } : {}) })), confermaDopo: true });
     }
   } catch (e) { console.warn('[Filo] lezioni imparate non archiviate:', e?.message || e); }
-  try { broadcastToTabs({ type: MSG.FILO_LEZIONI_IMPARATE, chat, voci }); } catch (_) {}
+  try { broadcastToTabs({ type: MSG.FILO_LEZIONI_IMPARATE, chat, turno: ora || '', voci }); } catch (_) {}
   return voci;
 }
 
