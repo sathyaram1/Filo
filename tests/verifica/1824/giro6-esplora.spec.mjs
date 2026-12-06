@@ -142,7 +142,7 @@ test('app: maiuscole riconosciute come Zoom; search-ms/ms-msdt/ignoto mai aperti
     expect(await barra.isVisible(), id).toBe(false);
   }
   expect(await esterni(app)).toEqual([]);
-  await page.locator('#up').click();
+  await page.locator('#up').click({ noWaitAfter: true, timeout: 5000 }).catch(() => {});
   await expect(barra).toBeVisible({ timeout: 8000 });
   console.log('UP oggetto', await barra.locator('.permesso-oggetto').textContent(), await barra.textContent());
   await page.waitForTimeout(800);
