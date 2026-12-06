@@ -200,6 +200,22 @@ test('la scheda in primo piano vale da ogni suo riquadro; il frame principale so
   assert.equal(O.inPrimoPiano(undefined), false);
 });
 
+test('la finestrella di accesso è in primo piano solo mentre l\'utente la usa: attiva o appena toccata (#2934)', () => {
+  const finestrella = (visibile, { ridotta = false, attiva = true } = {}) => ({
+    isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotta, isFocused: () => attiva,
+  });
+  const win = { _filoTabs: { activeId: 7 } };
+  const wc = {};
+  assert.equal(O.schedaInPrimoPiano({ win, wc, tab: null, finestrella: finestrella(true) }), true);
+  assert.equal(O.schedaInPrimoPiano({ win, wc, tab: null, finestrella: finestrella(false) }), false, 'nascosta');
+  assert.equal(O.schedaInPrimoPiano({ win, wc, tab: null, finestrella: finestrella(true, { ridotta: true }) }), false, 'ridotta a icona');
+  assert.equal(O.schedaInPrimoPiano({ win, wc, tab: null, finestrella: finestrella(true, { attiva: false }) }), false, 'coperta da un\'altra finestra');
+  assert.equal(O.schedaInPrimoPiano({ win, wc: { _filoGestoUiAlle: Date.now() }, tab: null, finestrella: finestrella(true, { attiva: false }) }), true, 'appena scelta una voce del menu di Filo');
+  assert.equal(O.schedaInPrimoPiano({ win, wc: { _filoGestoAlle: Date.now() - 60000 }, tab: null, finestrella: finestrella(true, { attiva: false }) }), false, 'toccata un minuto fa');
+  assert.equal(W.domandaAmmessaDaUnSito('open_url', { schedaInVista: O.schedaInPrimoPiano({ win, wc, tab: null, finestrella: finestrella(true) }) }), true);
+  assert.equal(W.domandaAmmessaDaUnSito('toggle_fullscreen', { schedaInVista: O.schedaInPrimoPiano({ win, wc, tab: null, finestrella: finestrella(true, { attiva: false }) }) }), false);
+});
+
 test('a un sito le risposte con l\'elenco dei siti tornano ritagliate sulla sua voce', () => {
   const indirizzi = ['https://www.sito.example/pagina', 'https://sito.example/'];
   for (const t of [MSG.FILO_SPENTO_IMPOSTA, MSG.MENU_DEL_SITO_IMPOSTA]) {

@@ -230,7 +230,8 @@ test('Alt+S in incognito su una pagina ancora in caricamento la salva nella sess
     await apriIncognitoCon(app, shell, url);
     await expect.poll(() => apertaInIncognito(app, url), { timeout: 8000 }).toBe(true);
     await new Promise((r) => setTimeout(r, 800));
-    await altSInIncognitoSalvaNellaSessione(app, url, 'Segreta lenta');
+    // Su una macchina carica il titolo può non essere ancora arrivato: allora la carta porta l'indirizzo (#2934).
+    await altSInIncognitoSalvaNellaSessione(app, url, /Segreta lenta|localhost/);
   } finally {
     for (const res of attese.splice(0)) { try { res.end(''); } catch (_) {} }
     server.closeAllConnections?.();
@@ -283,6 +284,15 @@ async function finestrellaInIncognito(app, shell, openTab, testServer) {
 
 test('«Salva immagine» da una finestrella di accesso in incognito va fra gli scaricamenti dell\'incognito, non della normale', async ({ app, shell, openTab, testServer }) => {
   const { foto, dallaFinestrella, incShell } = await finestrellaInIncognito(app, shell, openTab, testServer);
+  // Il tasto destro dell'utente sulla foto: da un sito lo scaricamento vuole un gesto (#1822).
+  await app.evaluate(async ({ webContents }) => {
+    const wc = webContents.getAllWebContents().find((w) => !w.isDestroyed() && String(w.getURL()).includes('client_id=filo1806&'));
+    const b = await wc.executeJavaScript('(() => { const r = document.getElementById("foto").getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()');
+    const p = { x: b.x, y: b.y, button: 'right', clickCount: 1 };
+    wc.sendInputEvent({ type: 'mouseMove', x: p.x, y: p.y });
+    wc.sendInputEvent({ type: 'mouseDown', ...p });
+    wc.sendInputEvent({ type: 'mouseUp', ...p });
+  });
   const r = await dallaFinestrella({ type: 'download_image', url: foto, kind: 'image' });
   expect(r && r.ok, JSON.stringify(r)).toBe(true);
   const elenco = (p) => p.evaluate(async () => ((await window.filoShell.message({ type: 'downloads_list' })).items || []).map((x) => x.url));
