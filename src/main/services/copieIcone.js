@@ -170,6 +170,6 @@ async function pulisci() {
 
 module.exports = {
   conserva, comeDato, risposta, usaCopie, togliSeOrfane, pulisci, cartella,
-  eCopia, eLocale, nomeDa, PREFISSO, GRAZIA_MS,
+  eCopia, eLocale, eImmagine, nomeDa, PREFISSO, GRAZIA_MS,
 };
 if (process.env.NODE_ENV === 'test') globalThis.__filoCopieIcone = module.exports;
