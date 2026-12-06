@@ -1,5 +1,5 @@
-// Le impostazioni del giro (bilanci, giro stretto) non lette dal server non si
-// fingono lette: «spento» e «non impostato» devono essere parole del server.
+// Le impostazioni del giro (bilanci, classi di rischio) non lette dal server non si
+// fingono lette: «non impostato» e le partenze devono essere parole del server.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
