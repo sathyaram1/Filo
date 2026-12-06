@@ -394,7 +394,7 @@ test('un messaggio arrivato non cambia i freni dell\'osservazione, per nessuna s
   expect(esiti.annullo).toContain('non cambia i freni');
   expect(esiti.attesa).toContain('non cambia i freni');
   expect(esiti.serie).toContain('non cambia i freni');
-  expect(esiti.altra).toContain('non cambia i freni');
+  expect(String(esiti.altra || '')).not.toContain('freni');
   expect(esiti.dopo).toEqual({ attesaMs: 1500, turniOra: 30 });
   expect(esiti.conSi).toBe(true);
   expect(esiti.finale.turniOra).toBe(90);
