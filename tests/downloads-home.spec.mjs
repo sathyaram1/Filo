@@ -247,7 +247,7 @@ async function salvaDalMenu({ app, shell, openTab, testServer, avvisi }, { tipo,
     } finally {
       await srv.close();
     }
-  });
+  }
 }
 
 // #941.2 — «Riprova» con la pagina di provenienza prende i byte dal main come un «Salva come…»: anche lì il via si dice.
