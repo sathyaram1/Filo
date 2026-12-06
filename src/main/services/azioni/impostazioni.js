@@ -403,8 +403,9 @@ async function azioneCartaHome(action, { sender, chatId }) {
   const op = String(action.operazione ?? action.op ?? '').trim().toLowerCase();
   const tipo = { togli: 'togli', rimetti: 'aggiungi', aggiungi: 'aggiungi', sposta: 'sposta', ripristina: 'ripristina' }[op];
   if (!tipo) return { executed: false, kept: false, output: { error: 'operazione sconosciuta' } };
-  const verso = String(action.verso ?? '').trim().toLowerCase().replace('giù', 'giu') || undefined;
   const CH = globalThis.SN_CARTE_HOME;
+  // Le parole del verso sono una tabella sola per la griglia, le carte di destra e quelle di sinistra.
+  const verso = CH.versoDi(action.verso);
   // Un collegamento dell'utente detto per nome è la sua app della griglia (#2711): lo trova la sua voce, solo per nome
   // intero, indirizzo o sito, e dopo i nomi del catalogo.
   const voci = await require('../barraSiti').leggi();

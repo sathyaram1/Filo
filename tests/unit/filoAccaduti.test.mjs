@@ -458,6 +458,10 @@ test('un tasto respinto dal main non lascia niente; uno riuscito o fallito lasci
   assert.equal(A.gestoComeAzione('filo_memory_forget', { sempreAperta: 'a.it' }, { ok: false, code: 'forbidden', error: 'forbidden' }), null);
   assert.equal(A.gestoComeAzione('filo_memory_edit', {}, { ok: false, error: 'bad_request' }), null);
   assert.equal(A.gestoComeAzione('get_settings', {}, { ok: true }), null);
+  // La home che colloca da sé le voci del computer non fa un gesto dell'utente; spostare una carta sì.
+  assert.equal(A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'colloca', voci: ['ora'], assenti: [] } }, { ok: true }), null);
+  assert.deepEqual(A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'nascondi', chiave: 'meteo' } }, { ok: true }).action,
+    { tipo: 'nascondi', chiave: 'meteo', type: 'CARTA_HOME' });
   assert.deepEqual(A.gestoComeAzione('filo_memory_forget', { sempreAperta: 'a.it' }, { ok: true, tolta: true }),
     { action: { type: 'NON_TENERE_APERTA', sito: 'a.it' }, res: { executed: true } });
   assert.deepEqual(A.gestoComeAzione('filo_installa_aggiornamento', {}, { ok: false, error: 'Questa copia di Filo non si aggiorna da sé' }),

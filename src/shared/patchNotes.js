@@ -13,6 +13,9 @@
       features: [
         { testo: 'Quando un sito chiede un permesso puoi rispondere «Solo questa volta», e il sì a modificare una cartella vale solo per quella cartella. I link per entrare in una riunione Zoom o Teams ti chiedono se aprire l\'app invece di fermarsi.', segnalazione: [586, 1069, 482] },
       ],
+      fixes: [
+        { testo: 'Chiedendo a Filo di portare una carta di sinistra «all\'inizio» o «alla fine» la sposta, come già per le app. E nella cronologia di Filo non risulta più che hai spostato tu una carta quando è la home a sistemarla da sé.', segnalazione: [2711, 2836, 2837, 2839, 2847, 2862, 2863, 2870] },
+      ],
     },
     {
       version: '0.3.0', date: '2026-12-05',
