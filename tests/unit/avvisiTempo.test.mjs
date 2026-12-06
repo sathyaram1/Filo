@@ -311,6 +311,29 @@ test('aTempo(): un avviso disegnato a parte scade con la durata delle Preferenze
   }
 });
 
+// #2858: il secondo clic su «copia» arriva col puntatore che si è mosso sul pulsante per cliccarlo, e la conferma
+// restava «Copiato» finché il puntatore non usciva; il primo clic invece tornava da sé.
+test('aTempo(): rimostrato sotto il puntatore che ha appena cliccato, scade alla sua ora', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const btn = elemento();
+  let tornata = 0;
+  A.aTempo(btn, 1200, () => { tornata++; }, { etichetta: true });
+  t.mock.timers.tick(1200);
+  assert.equal(tornata, 1, 'il primo clic torna da sé');
+  btn.manda('mousemove');
+  A.aTempo(btn, 1200, () => { tornata++; }, { etichetta: true });
+  A.aTempo(btn, 1200, () => { tornata++; }, { etichetta: true });
+  t.mock.timers.tick(1200);
+  assert.equal(tornata, 2, 'anche il secondo, a puntatore fermo dopo il doppio clic');
+  A.aTempo(btn, 1200, () => { tornata++; }, { etichetta: true });
+  btn.manda('mousemove');
+  t.mock.timers.tick(60000);
+  assert.equal(tornata, 2, 'chi si muove sopra la conferma comparsa la tiene ferma');
+  btn.manda('mouseleave');
+  t.mock.timers.tick(A.RIPRESA_MS);
+  assert.equal(tornata, 3);
+});
+
 test('nessun avviso disegnato a parte torna a un tempo fisso', () => {
   const leggi = (f) => readFileSync(join(ROOT, f), 'utf8');
   const pagine = {
