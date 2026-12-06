@@ -143,11 +143,8 @@ function wireWindowCommon(win, tabs) {
   win.on('closed', () => {
     try { require('./services/handlers').broadcastLiveUpdate(); } catch (_) {}
   });
-  // Se la finestra va a tutto schermo per una strada che non è quella di Filo
-  // (gesto o scorciatoia del sistema, gestore finestre), adottiamo la modalità
-  // invece di limitarci al layout: altrimenti resterebbe uno schermo intero che
-  // Filo non sa di avere, e l'Esc non avrebbe niente da spegnere. Le due cose
-  // sono la stessa cosa nei due versi — l'uscita era già simmetrica qui sotto.
+  // Uno schermo intero preso per una strada che non è quella di Filo (gesto del sistema, gestore finestre) si adotta,
+  // nei due versi: altrimenti l'Esc non avrebbe niente da spegnere. L'eco di una richiesta di Filo no (tabs.js).
   win.on('enter-full-screen', () => tabs.finestraCambiata(true));
   win.on('leave-full-screen', () => tabs.finestraCambiata(false));
   // Massimizzata o a schermo intero la fila tocca il bordo alto dello schermo: lì la fascia sopra le schede non
