@@ -17,8 +17,9 @@ const VERDE = [0x12, 0xab, 0x34];
 const ROSA = [0xe0, 0x40, 0xa0];
 
 // Le finestre delle altre app: ognuna del suo colore. Conta le richieste al sistema e le catture.
-async function finestreFinte(app) {
-  await app.evaluate(({ nativeImage }, { verde, rosa, esterna }) => {
+// `aVuoto`: una richiesta sì e una no il sistema risponde senza niente, come X11 nel contenitore (#778.1).
+async function finestreFinte(app, { aVuoto = false } = {}) {
+  await app.evaluate(({ nativeImage }, { verde, rosa, esterna, vuoto }) => {
     globalThis.__vs_fonti = 0;
     globalThis.__vs_catture = 0;
     const tinta = ([r, g, b], w = 640, h = 360) => {
@@ -32,6 +33,7 @@ async function finestreFinte(app) {
       permessoMac: () => 'granted',
       fonti: async ({ lato = 0 } = {}) => {
         globalThis.__vs_fonti += 1;
+        if (vuoto && globalThis.__vs_fonti % 2 === 1) return [];
         if (lato > 0) globalThis.__vs_catture += 1;
         return [
           { id: 'window:4242:0', nome: esterna, tipo: 'finestra', displayId: '', immagine: lato > 0 ? tinta(verde) : null },
@@ -40,7 +42,7 @@ async function finestreFinte(app) {
         ];
       },
     });
-  }, { verde: VERDE, rosa: ROSA, esterna: ESTERNA });
+  }, { verde: VERDE, rosa: ROSA, esterna: ESTERNA, vuoto: aVuoto });
 }
 
 // Il modello che vede: legge il testo noto solo se al centro dell'immagine c'è il verde della finestra giusta.
@@ -191,6 +193,37 @@ test('accesa: la finestra di un\'altra app si guarda dopo un solo OK, e la rispo
     for (const v of viste) expect(testo.includes(v.pezzo), `${f} contiene l'immagine`).toBe(false);
     if (/storage\.json$|eventi\.jsonl$/.test(f)) expect(testo.includes('data:image/'), f).toBe(false);
   }
+});
+
+test('la riga ricopiata intera dall\'elenco, con la nota di Filo, e il sistema che risponde a vuoto portano lo stesso alla finestra (#778.1)', async ({ app }) => {
+  test.setTimeout(120_000);
+  await finestreFinte(app, { aVuoto: true });
+  await occhioFinto(app);
+  const riga = `${ESTERNA} (in primo piano subito dietro Filo: è «questa finestra» dell'utente)`;
+  await chatFinta(app, [
+    vedi('r1'),
+    vedi('r2', { finestra: riga }),
+    { text: 'Aspetto il tuo OK per guardarla.' },
+    vedi('r3', { finestra: riga }),
+    { eco: `${NOTO}[^»"\\\\]*` },
+  ]);
+  const page = await home(app);
+  await contaPopup(page);
+  await chiedi(page, 'cosa mi sta chiedendo questa finestra?');
+
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+  expect((await confirmState(page)).text).toContain(ESTERNA);
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'ok');
+  await expect(page.locator('.dash-bubble-filo', { hasText: NOTO })).toBeVisible({ timeout: 30_000 });
+
+  const chat = await app.evaluate(() => globalThis.__vs_chat);
+  expect(chat[1]).toContain(`${ESTERNA} (in primo piano`);
+  expect(chat.join('\n')).not.toContain('Nessuna finestra aperta si chiama');
+  const viste = await app.evaluate(() => globalThis.__vs_occhio);
+  expect(viste).toHaveLength(2);
+  for (const v of viste) expect(v.colore.every((c, k) => Math.abs(c - VERDE[k]) < 24)).toBe(true);
+  expect(await app.evaluate(() => globalThis.__vs_fonti % 2)).toBe(0);
 });
 
 test('spenta: la stessa richiesta non cattura niente e propone di accenderla con un clic', async ({ app }) => {

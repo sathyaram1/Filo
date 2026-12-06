@@ -62,8 +62,11 @@ function sistemaFinto({ piattaforma = 'win32', permesso = 'granted', wayland = f
     permessoMac: () => permesso,
     chiediPermessoMac: async () => { conti.domanda += 1; },
     apriPannello: async () => { conti.pannello += 1; },
+    // `vuote`: quante risposte di fila arrivano senza niente, come X11 a volte (#778.1).
+    vuote: 0,
     fonti: async ({ lato = 0 } = {}) => {
       conti.fonti += 1;
+      if (sistema.vuote > 0) { sistema.vuote -= 1; return []; }
       if (lato > 0) conti.catture += 1;
       if (wayland) return [{ id: 'window:555:0', nome: 'Scelta nel selettore', tipo: 'finestra', displayId: '', immagine: immagine() }];
       return fonti.map((f) => ({ ...f, immagine: lato > 0 ? immagine({ colore: nera ? 0 : 200 }) : null }));
@@ -301,6 +304,73 @@ test('elenco, nome esatto, nome parziale, ambiguo e assente', async () => {
   assert.equal(assente.executed, false);
   assert.equal(assente.output.nessuna, true);
   assert.equal(assente.output.elenco.length, 4);
+});
+
+test('la riga dell\'elenco ricopiata intera, col trattino e le note che Filo aggiunge, trova la sua finestra (#778.1)', async () => {
+  const S = Schermo.crea({ sistema: sistemaFinto() });
+  const elenco = (await S.prepara({ type: 'VEDI_SCHERMO' }, { settings: ACCESA, chiave: 't' })).esito.output.elenco;
+  const filoDavanti = { nome: 'Filo: Ricette', tipo: 'finestra', filo: true, attiva: true };
+  const filoDietro = { nome: 'Filo: Ricette', tipo: 'finestra', filo: true, dietro: true };
+  for (const v of [...elenco, filoDavanti, filoDietro]) {
+    const riga = `${v.nome}${Schermo.noteDellaVoce(v)}`;
+    for (const richiesta of [riga, `- ${riga}`, riga.replace(/'/g, '’').replace(/[«»]/g, '"')]) {
+      const action = { type: 'VEDI_SCHERMO', finestra: richiesta };
+      await S.prepara(action, { settings: ACCESA, chiave: 't' });
+      assert.equal(action._finestra && action._finestra.nome, v.nome, richiesta);
+    }
+  }
+  assert.match(Schermo.noteDellaVoce(elenco[0]), /in primo piano/);
+  assert.equal(Schermo.noteDellaVoce(elenco.find((v) => v.tipo === 'schermo')), ' (schermo)');
+  // Il nome vero vince sulla nota: una finestra che si chiama proprio così resta la sua.
+  const sis = sistemaFinto();
+  const base = sis.fonti;
+  sis.fonti = async (o) => [{ id: 'window:7:0', nome: 'Pannello (schermo)', tipo: 'finestra', displayId: '' }, ...(await base(o))];
+  const vera = { type: 'VEDI_SCHERMO', finestra: 'Pannello (schermo)' };
+  await Schermo.crea({ sistema: sis }).prepara(vera, { settings: ACCESA, chiave: 't' });
+  assert.equal(vera._finestra.id, 'window:7:0');
+  // Una nota che Filo non scrive non si toglie: la richiesta resta senza finestra.
+  const altra = await S.prepara({ type: 'VEDI_SCHERMO', finestra: 'Errore di Word (quella rossa)' }, { settings: ACCESA, chiave: 't' });
+  assert.equal(altra.esito.output.nessuna, true);
+});
+
+test('il sistema che risponde a vuoto una volta non fa sparire le finestre: elenco, OK e cattura riprovano (#778.1)', async () => {
+  const sis = sistemaFinto();
+  const S = Schermo.crea({ sistema: sis });
+  sis.vuote = 1;
+  const elenco = (await S.prepara({ type: 'VEDI_SCHERMO' }, { settings: ACCESA, chiave: 't' })).esito.output.elenco;
+  assert.deepEqual(elenco.map((v) => v.nome), ['Documento1 - Word', 'Errore di Word', 'Schermo intero', 'Filo: Ricette']);
+  sis.vuote = 1;
+  const scelta = { type: 'VEDI_SCHERMO', finestra: 'Errore di Word' };
+  await S.prepara(scelta, { settings: ACCESA, chiave: 't' });
+  assert.equal(scelta._finestra.id, 'window:102:0');
+  // All'OK si riguarda l'elenco: vuoto una volta, la finestra mostrata nel popup c'è ancora.
+  sis.vuote = 1;
+  const ok = { type: 'VEDI_SCHERMO', finestra: 'Errore di Word' };
+  const r = await S.prepara(ok, { settings: ACCESA, chiave: 't', mostrata: { id: 'window:102:0', nome: 'Errore di Word' } });
+  assert.equal(r.voce && r.voce.id, 'window:102:0');
+  const leggi = async () => 'C\'è scritto: Salvare?';
+  for (const f of [ok, Object.assign({ type: 'VEDI_SCHERMO' }, { _finestra: { id: 'screen:1:0', nome: 'Schermo intero', tipo: 'schermo', filo: false } })]) {
+    sis.vuote = 1;
+    const g = await S.guarda(f, { chiave: 't', leggi });
+    assert.equal(g.executed, true, JSON.stringify(g.output));
+    assert.equal(g.output.testo, 'C\'è scritto: Salvare?');
+  }
+  // Una finestra chiusa davvero lo resta: una richiesta in più, poi lo dice.
+  const prima = sis.conti.fonti;
+  sis.vuote = 0;
+  const chiusa = await S.guarda({ type: 'VEDI_SCHERMO', _finestra: { id: 'window:7:0', nome: 'Vecchia', tipo: 'finestra' } }, { chiave: 't', leggi });
+  assert.match(chiusa.output.errore, /non è più aperta/);
+  assert.equal(sis.conti.fonti - prima, 1, 'una risposta vera non si richiede');
+  // Vuota anche la prima richiesta rifatta: la seconda la trova.
+  sis.vuote = 2;
+  const seconda = { type: 'VEDI_SCHERMO', finestra: 'Errore di Word' };
+  await S.prepara(seconda, { settings: ACCESA, chiave: 't' });
+  assert.equal(seconda._finestra.id, 'window:102:0');
+  // Tre risposte vuote di fila: lo si dice, senza insistere oltre.
+  sis.vuote = 5;
+  const tre = await S.prepara({ type: 'VEDI_SCHERMO', finestra: 'Errore di Word' }, { settings: ACCESA, chiave: 't' });
+  assert.equal(tre.esito.output.nessuna, true);
+  assert.equal(sis.vuote, 2);
 });
 
 test('una richiesta nuova torna a chiedere; nella stessa la finestra già guardata parte da sola', async () => {

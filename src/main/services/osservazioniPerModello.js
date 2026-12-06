@@ -16,6 +16,7 @@ const ChatArchive = globalThis.SN_CHAT_ARCHIVE;   // #525 — titoli, tipi, rice
 const FiloState = globalThis.SN_FILO_STATE;
 const { cancelliAperti } = require('./broadcast');
 const { winOf, schedeLeggibili } = require('./handlersComuni');
+const { noteDellaVoce } = require('./schermo');
 const { getEffectiveSettings } = require('./impostazioniEffettive');
 const { analizzaPer, chiamataPerModello, apriDaFilo, esitoSistemaPerModello } = require('./porteUscita');
 const { segnaLetturaAiuto, lettureGettoniAiuto } = require('./autonomiaFonti');
@@ -1154,9 +1155,7 @@ function vediSchermoPerModello(action, res) {
   const o = (res && res.output) || {};
   const finestre = (l) => E.imbusta({
     tipo: 'FINESTRE_APERTE',
-    testo: (Array.isArray(l) ? l : []).map((v) => `- ${E.neutralizza(v && v.nome, { unaRiga: true })}`
-      + (v && v.filo ? (v.attiva ? ' (di Filo, quella che l\'utente ha davanti)' : v.dietro ? ' (di Filo, scheda dietro)' : ' (di Filo)') : (v && v.tipo === 'schermo' ? ' (schermo)' : ''))
-      + (v && v.davanti ? ' (in primo piano subito dietro Filo: è «questa finestra» dell\'utente)' : '')).join('\n') || '(nessuna)',
+    testo: (Array.isArray(l) ? l : []).map((v) => `- ${E.neutralizza(v && v.nome, { unaRiga: true })}${noteDellaVoce(v)}`).join('\n') || '(nessuna)',
     conIntestazione: true,
   });
   const nota = o.nota ? `\n${E.perCanaleSistema(o.nota)}` : '';
