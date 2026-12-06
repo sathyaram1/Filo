@@ -261,17 +261,23 @@ async function dueVolte(app, page, atteso, { primo = '#a', secondo = '#a', dentr
   expect((await schede(app)).length, 'la stessa finestra di prima').toBe(n);
 }
 
-for (const [forma, pagina, pubblico] of [
-  ['l\'aiuto dello stesso sito, riportato davanti un attimo dopo il clic', (dest) => `<script>var w=null;function apri(){if(w&&!w.closed){setTimeout(function(){w.focus()},100);return;}w=window.open(${JSON.stringify(dest)},'aiuto');}</script>`, false],
-  ['l\'aiuto dello stesso sito aperto senza nome, riportato davanti dopo la risposta del sito', (dest) => `<script>var w=null;function apri(){if(w&&!w.closed){setTimeout(function(){w.focus()},1200);return;}w=window.open(${JSON.stringify(dest)});}</script>`, false],
-  ['il pagamento su un altro sito aperto un attimo dopo il clic', (dest) => `<script>var w=null;function apri(){if(w&&!w.closed){w.focus();return;}setTimeout(function(){w=window.open(${JSON.stringify(dest)},'pagamento')},300);}</script>`, true],
-]) {
-  test(`${forma}: il secondo clic lo riporta davanti`, async ({ app, openTab, testServer }) => {
-    const dest = testServer.html('<title>AIUTO</title>', { pubblico });
-    const page = await openTab(testServer.html(`<title>ELENCO</title>${pagina(dest)}${pulsante('a', 'Aiuto', 'apri()')}${testo}`));
-    await dueVolte(app, page, 'AIUTO');
-  });
+async function apriDueVolte(app, openTab, testServer, pagina, pubblico) {
+  const dest = testServer.html('<title>AIUTO</title>', { pubblico });
+  const page = await openTab(testServer.html(`<title>ELENCO</title>${pagina(dest)}${pulsante('a', 'Aiuto', 'apri()')}${testo}`));
+  await dueVolte(app, page, 'AIUTO');
 }
+
+test('l\'aiuto dello stesso sito, riportato davanti un attimo dopo il clic, torna davanti al secondo clic', async ({ app, openTab, testServer }) => {
+  await apriDueVolte(app, openTab, testServer, (dest) => `<script>var w=null;function apri(){if(w&&!w.closed){setTimeout(function(){w.focus()},100);return;}w=window.open(${JSON.stringify(dest)},'aiuto');}</script>`, false);
+});
+
+test('l\'aiuto dello stesso sito aperto senza nome, riportato davanti dopo la risposta del sito, torna davanti al secondo clic', async ({ app, openTab, testServer }) => {
+  await apriDueVolte(app, openTab, testServer, (dest) => `<script>var w=null;function apri(){if(w&&!w.closed){setTimeout(function(){w.focus()},1200);return;}w=window.open(${JSON.stringify(dest)});}</script>`, false);
+});
+
+test('il pagamento su un altro sito aperto un attimo dopo il clic torna davanti al secondo clic', async ({ app, openTab, testServer }) => {
+  await apriDueVolte(app, openTab, testServer, (dest) => `<script>var w=null;function apri(){if(w&&!w.closed){w.focus();return;}setTimeout(function(){w=window.open(${JSON.stringify(dest)},'pagamento')},300);}</script>`, true);
+});
 
 test('la pagina che riporta davanti la sua finestra parecchi secondi dopo il clic la lascia dietro', async ({ app, openTab, testServer }) => {
   const dest = testServer.html('<title>AIUTO</title>');
