@@ -44,7 +44,7 @@ async function prova(copione, argomenti = [], { fornitore, home = false, senzaCh
   const env = { ...process.env, OPENROUTER_API_KEY: 'k-test', FILO_CLAUDE_BIN: FINTO, FILO_CLAUDE_FINTO: JSON.stringify(copione) };
   if (senzaChiave) { delete env.OPENROUTER_API_KEY; delete env.FILO_DEFAULT_OPENROUTER_KEY; }
   if (fornitore) env.FILO_CLAUDE_FINTO_FORNITORE = fornitore;
-  const inizio = home ? [] : ['--start', `${base}/modulo`];
+  const inizio = home ? [] : ['--start', `${base}${pagina}`];
   const figlio = spawn(process.execPath, [join(ROOT, 'tests', 'agent', 'prova.mjs'), ...inizio, '--out', cartella, ...argomenti], { cwd: ROOT, env });
   let uscita = '';
   figlio.stdout.on('data', (b) => { uscita += b; });
