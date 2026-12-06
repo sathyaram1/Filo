@@ -1202,8 +1202,15 @@ test('in una pagina del computer il clic su un collegamento a un sito apre il si
   expect(await schedaFile(app, 'collegamenti.html'), 'la pagina del file resta dov\'era').toBe(id);
 
   await attiva(app, id);
-  await pagina.locator('#nuova').click();
+  await pagina.locator('#nuova').click({ noWaitAfter: true });
   await expect.poll(async () => (await schedeSul(`${sito}?n=2`)).length, { timeout: 10_000, message: 'target=_blank apre il sito' }).toBe(1);
+
+  // La pagina da sola, passato il clic, non porta da nessuna parte.
+  await new Promise((ok) => setTimeout(ok, 1500));
+  await pagina.evaluate((u) => { window.open(u); setTimeout(() => { location.href = u; }, 50); }, altro);
+  await new Promise((ok) => setTimeout(ok, 1500));
+  expect(await schedeSul(altro), 'senza clic nessuna scheda').toEqual([]);
+  expect(await schedaFile(app, 'collegamenti.html'), 'e la scheda resta sul file').toBe(id);
 });
 
 // #1905.13 — una cornice con una pagina della stessa cartella si vede, ma la pagina non ne legge il contenuto.
