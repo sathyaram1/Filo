@@ -779,6 +779,163 @@ export function righeRifiuti(conto, finestra = null) {
   ];
 }
 
+// ── L'insieme delle sessioni (#2123): modelli, falliti per causa, chiamate più lente, contesto iniziale per ruolo ──
+
+// Le righe di ogni elenco di `rapporti --sessioni`: le altre si contano, e --json le dà tutte (le lente restano dieci).
+export const SESSIONI_RIGHE_MAX = 10;
+
+/** La causa di un errore, senza quello che cambia da una volta all'altra: percorsi, testi fra virgolette, numeri. PURA. */
+export function causaErrore(errore) {
+  return unaRiga(errore)
+    .replace(/(?:[A-Za-z]:)?(?:[~.]{0,2}[\\/][^\s'"«»`:,;()[\]]+)+/g, '…')
+    .replace(/(^|[\s(=:])(["'`«])[^"'`»\n]{0,200}?(["'`»])(?=$|[\s),.;:])/g, '$1$2…$3')
+    .replace(/\d+(?:[.,]\d+)*/g, 'N')
+    .slice(0, 100);
+}
+
+/**
+ * Il conto di `rapporti --sessioni` sui biglietti della finestra: spesa per modello (netta nel contenitore come il
+ * costo del server), chiamate fallite per causa e per strumento, le chiamate più lente, il contesto iniziale per ruolo.
+ * Un biglietto non fidato porta solo numeri: si conta, e resta fuori dalle voci. PURA.
+ */
+export function contoSessioni(rapporti) {
+  const out = {
+    biglietti: 0, conRapporto: 0, nonFidati: 0, usd: 0,
+    perModello: [], senzaDettaglio: { usd: 0, parti: 0 },
+    falliti: { elencati: 0, dichiarati: 0, biglietti: 0, perCausa: [], perStrumento: [] },
+    lente: [], attese: 0, contestoIniziale: [],
+  };
+  const modelli = new Map();
+  const cause = new Map();
+  const strumenti = new Map();
+  const contesti = new Map();
+  const lente = [];
+  // Le parti di un biglietto (la sessione, l'orchestratore) divise per modello; senza `perModello` vale l'unico modello.
+  const dividi = (parte, usd, f, ticket) => {
+    const per = parte.perModello && typeof parte.perModello === 'object' ? Object.entries(parte.perModello) : [];
+    const modelliParte = Array.isArray(parte.models) ? parte.models : [];
+    const voci = per.length ? per.map(([m, g]) => [m, (Number(g && g.usd) || 0) * f]) : (modelliParte.length === 1 ? [[modelliParte[0], usd * f]] : []);
+    out.usd += usd * f;
+    if (!voci.length) {
+      if (usd > 0) { out.senzaDettaglio.usd += usd * f; out.senzaDettaglio.parti += 1; }
+      return;
+    }
+    for (const [m, v] of voci) {
+      const k = unaRiga(m) || '_';
+      const g = modelli.get(k) || { usd: 0, biglietti: new Set() };
+      g.usd += v;
+      g.biglietti.add(ticket);
+      modelli.set(k, g);
+    }
+  };
+  const conta = (mappa, k, dati, ticket, ruolo) => {
+    const g = mappa.get(k) || Object.assign({ n: 0, biglietti: new Set(), ruoli: new Set() }, dati);
+    g.n += 1;
+    g.biglietti.add(ticket);
+    g.ruoli.add(ruolo);
+    mappa.set(k, g);
+  };
+  (Array.isArray(rapporti) ? rapporti : []).forEach((b, i) => {
+    if (!b || typeof b !== 'object') return;
+    out.biglietti += 1;
+    const ticket = unaRiga(b.ticket) || `#${i}`;
+    if (b.nonFidato === true) out.nonFidati += 1;
+    const rep = b.report && typeof b.report === 'object' ? b.report : null;
+    const ruolo = unaRiga(b.ruolo || b.role || (rep && rep.role)) || '?';
+    const num = unaRiga(b.num);
+    if (rep) {
+      out.conRapporto += 1;
+      // Il netto del contenitore (#2324): il rapporto conta anche il biglietto prima, e si divide nella stessa proporzione.
+      const n = b.costoNetto && typeof b.costoNetto === 'object' ? b.costoNetto : null;
+      const f = n && Number(n.cumulatoUsd) > 0 && Number.isFinite(Number(n.usd)) ? Math.max(0, Number(n.usd)) / Number(n.cumulatoUsd) : 1;
+      dividi(rep, Number(rep.costUsd) || 0, f, ticket);
+      if (rep.orchestrator && typeof rep.orchestrator === 'object') dividi(rep.orchestrator, Number(rep.orchestrator.costUsd) || 0, 1, ticket);
+      out.falliti.dichiarati += Number(rep.tools && rep.tools.errors) || 0;
+      const ci = rep.contestoIniziale && typeof rep.contestoIniziale === 'object' ? rep.contestoIniziale : null;
+      if (ci) {
+        const quando = Number(b.createdAtMs) || Date.parse(String(rep.startedAt || '')) || 0;
+        const c = contesti.get(ruolo) || { primo: [], ruolo: [] };
+        for (const k of ['primo', 'ruolo']) if (Number(ci[k]) > 0) c[k].push({ quando, tok: Number(ci[k]) });
+        contesti.set(ruolo, c);
+      }
+    }
+    const falliti = Array.isArray(b.strumentiFalliti) ? b.strumentiFalliti : [];
+    if (falliti.length) out.falliti.biglietti += 1;
+    for (const f of falliti) {
+      if (!f || typeof f !== 'object') continue;
+      out.falliti.elencati += 1;
+      const strumento = unaRiga(String(f.nome || '').split(':')[0]) || '?';
+      const causa = causaErrore(f.errore) || '(senza testo)';
+      conta(cause, `${strumento}\u0000${causa}`, { strumento, causa, esempio: unaRiga(f.errore).slice(0, 160) }, ticket, ruolo);
+      conta(strumenti, strumento, { strumento }, ticket, ruolo);
+    }
+    for (const a of Array.isArray(b.attese) ? b.attese : []) {
+      if (!a || !(Number(a.secondi) > 0)) continue;
+      out.attese += 1;
+      // L'attesa dichiarata dal fornitore prima di ritentare non è una chiamata: la conta già il rewarm per causa.
+      if (String(a.cosa || '').startsWith(`${ATTESA_FORNITORE}:`)) continue;
+      lente.push({ secondi: Math.round(Number(a.secondi)), ruolo, num, cosa: unaRiga(a.cosa), quando: Number(b.createdAtMs) || 0 });
+    }
+  });
+  const chiudi = (g) => Object.assign({}, g, { biglietti: g.biglietti.size, ruoli: [...g.ruoli].sort() });
+  out.usd = arrotondaUsd(out.usd);
+  out.senzaDettaglio.usd = arrotondaUsd(out.senzaDettaglio.usd);
+  out.perModello = [...modelli].map(([modello, g]) => ({ modello, usd: arrotondaUsd(g.usd), biglietti: g.biglietti.size }))
+    .sort((x, y) => y.usd - x.usd || x.modello.localeCompare(y.modello));
+  out.falliti.perCausa = [...cause.values()].map(chiudi).sort((x, y) => y.n - x.n || y.biglietti - x.biglietti || x.causa.localeCompare(y.causa));
+  out.falliti.perStrumento = [...strumenti.values()].map(chiudi).sort((x, y) => y.n - x.n || x.strumento.localeCompare(y.strumento));
+  out.lente = lente.sort((x, y) => y.secondi - x.secondi || y.quando - x.quando).slice(0, SESSIONI_RIGHE_MAX);
+  // La media, e quella della metà più vecchia contro la più nuova: una crescita si vede come un salto fra le due.
+  const misura = (voci) => {
+    if (!voci.length) return null;
+    const media = (xs) => Math.round(xs.reduce((t, x) => t + x.tok, 0) / xs.length);
+    const ord = voci.slice().sort((x, y) => x.quando - y.quando);
+    const meta = Math.floor(ord.length / 2);
+    return { n: voci.length, media: media(voci), ...(ord.length >= 4 ? { primaMeta: media(ord.slice(0, meta)), secondaMeta: media(ord.slice(meta)) } : {}) };
+  };
+  out.contestoIniziale = [...contesti].map(([ruolo, c]) => ({ ruolo, primo: misura(c.primo), conIlRuolo: misura(c.ruolo) }))
+    .filter((x) => x.primo || x.conIlRuolo)
+    .sort((x, y) => x.ruolo.localeCompare(y.ruolo));
+  return out;
+}
+
+const arrotondaUsd = (n) => Math.round((Number(n) || 0) * 10000) / 10000;
+
+/** `rapporti --sessioni` da leggere: le quattro voci, ognuna con le sue prime righe. PURA. */
+export function righeSessioni(conto, finestra = null) {
+  const pct = (a, b) => (b ? `${(100 * a / b).toFixed(1)} %` : '0 %');
+  const durata = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`);
+  const ktok = (n) => `${(n / 1000).toFixed(1)}k`;
+  const ruoli = (xs) => (xs.length > 4 ? `${xs.slice(0, 4).join(', ')} e altri ${xs.length - 4}` : xs.join(', '));
+  const nomeModello = (m) => (m === '_' ? '(senza modello)' : `${m} (${NOMI_TARIFFA[famigliaPrezzo(m).key]})`);
+  const altre = (n, cosa) => (n > 0 ? [`  e altre ${n} ${cosa}: --json per l'elenco intero`] : []);
+  const quando = finestra ? ` dal ${finestra.da} al ${finestra.a}` : '';
+  const c = conto;
+  const out = [`Sessioni${quando}: ${c.biglietti} biglietti (${c.conRapporto} col rapporto${c.nonFidati ? `, ${c.nonFidati} non fidati: solo numeri, fuori da queste voci` : ''})`];
+  out.push(`Spesa per modello, ${dollari(c.usd)} in tutto:`);
+  out.push(...c.perModello.map((x) => `  ${nomeModello(x.modello)}: ${dollari(x.usd)} (${pct(x.usd, c.usd)}) in ${x.biglietti} biglietti`));
+  if (c.senzaDettaglio.usd > 0) out.push(`  senza la divisione per modello (rapporti nati prima, con più modelli): ${dollari(c.senzaDettaglio.usd)} (${pct(c.senzaDettaglio.usd, c.usd)}) in ${c.senzaDettaglio.parti} parti`);
+  if (!c.perModello.length && !(c.senzaDettaglio.usd > 0)) out.push('  nessuna spesa nei rapporti');
+  const f = c.falliti;
+  const dichiarati = f.dichiarati > f.elencati ? `; i rapporti ne dichiarano ${f.dichiarati}, gli elenchi si fermano a 200 per biglietto` : '';
+  out.push(`Chiamate fallite per causa, ${f.elencati} in ${f.biglietti} biglietti${dichiarati}:`);
+  out.push(...f.perCausa.slice(0, SESSIONI_RIGHE_MAX).map((x) => `  ${x.strumento} · ${x.causa}: ${x.n} (${pct(x.n, f.elencati)}) in ${x.biglietti} biglietti (${ruoli(x.ruoli)})`));
+  out.push(...altre(f.perCausa.length - SESSIONI_RIGHE_MAX, 'cause'));
+  if (!f.perCausa.length) out.push('  nessuna');
+  out.push('Chiamate fallite per strumento:');
+  out.push(...f.perStrumento.slice(0, SESSIONI_RIGHE_MAX).map((x) => `  ${x.strumento}: ${x.n} (${pct(x.n, f.elencati)}) in ${x.biglietti} biglietti (${ruoli(x.ruoli)})`));
+  out.push(...altre(f.perStrumento.length - SESSIONI_RIGHE_MAX, 'voci'));
+  if (!f.perStrumento.length) out.push('  nessuna');
+  out.push(`Le ${SESSIONI_RIGHE_MAX} chiamate più lente (su ${c.attese} attese oltre 30 s):`);
+  out.push(...c.lente.map((x) => `  ${durata(x.secondi)} · ${x.ruolo}${x.num ? ` ${x.num}` : ''} · ${x.cosa.slice(0, 80)}`));
+  if (!c.lente.length) out.push('  nessuna');
+  const misura = (m) => (m ? `${ktok(m.media)} su ${m.n}${m.primaMeta !== undefined ? ` (${ktok(m.primaMeta)} → ${ktok(m.secondaMeta)})` : ''}` : '–');
+  out.push('Contesto iniziale per ruolo, media in token (metà più vecchia → più nuova della finestra):');
+  out.push(...c.contestoIniziale.map((x) => `  ${x.ruolo}: prima richiesta ${misura(x.primo)} · dopo le istruzioni del ruolo ${misura(x.conIlRuolo)}`));
+  if (!c.contestoIniziale.length) out.push('  nessun rapporto lo porta ancora');
+  return out;
+}
+
 /** La riga dopo `nota` o `sblocca`: lo sblocco di un guasto nelle note non scrive (#2215). PURA. */
 export function rigaNotaOSblocco(x) {
   if (x.notaScritta === false) return `#${x.numero}: sbloccato (${x.sbloccato}), nelle note non ho scritto niente: il lavoro riparte con chi lo prende dopo.`;
