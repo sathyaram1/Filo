@@ -34,7 +34,7 @@ test('nessuno spec fa morire un renderer con forcefullyCrashRenderer', () => {
 
 test('chiudiApp ammazza anche i figli rimasti, così le pipe si chiudono', { skip: process.platform === 'win32' && 'su Windows il gruppo di processi non esiste: resta TerminateProcess' }, async () => {
   // Come lancia Playwright: capo di un gruppo, pipe su stdout/stderr. Il figlio eredita le pipe e non esce da solo.
-  const capo = spawn(process.execPath, ['-e', `
+  const capo = figlioDiProva(['-e', `
     const { spawn } = require('node:child_process');
     const figlio = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' });
     console.log('figlio ' + figlio.pid);
