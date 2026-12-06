@@ -433,6 +433,61 @@ test('#2711 tanti collegamenti: quelli che non stanno nella griglia sono tutti n
   await expect(collegamento(page, 'Sito 1')).toHaveCount(1);
 });
 
+// #2711.2 — a griglia piena un sito lasciato sopra un'app ne prende il posto: l'app è nel «+», e l'avviso lo dice.
+test('#2711.2 a griglia piena una scheda lasciata su Memorie e un indirizzo lasciato sui Download: le app spostate sono nel «+», e l\'avviso le nomina', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await conCollegamenti(app, Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, tipo: 'sito', url: `https://pieno${i}.example.org/`, nome: `Pieno ${i}`, icona: '' })));
+  const { page, url, sorgente } = await homeConScheda(app, shell, openTab, testServer, 'Ricette di casa');
+  await expect(page.locator(`${GRIGLIA} > .dash-altro-cella.vuota`)).toHaveCount(0);
+  const app_ = (id) => page.locator(`${GRIGLIA} > .dash-altro-cella:has(> [data-id="${id}"])`);
+  const memorie = Number(await app_('cronologia').getAttribute('data-cella'));
+  await lasciaSullaGriglia(app, shell, page, sorgente, `${GRIGLIA} > .dash-altro-cella[data-cella="${memorie}"]`);
+  await expect.poll(() => postoDi(page, 'Ricette di casa'), { timeout: 8000 }).toBe(memorie);
+  await expect(app_('cronologia')).toHaveCount(0);
+  await expect(page.locator('#dashFlash')).toContainText('Memorie è nel «+»: le app della home sono piene');
+  await scatta(page, 'griglia-piena-avviso');
+  await page.locator('#altroPiu').click();
+  await expect(page.locator('#altroFuori .dash-altro-app[data-id="cronologia"]')).toHaveCount(1);
+  await page.locator('#altroPiu').click();
+  expect((await salvate(app)).map((v) => v.url)).toContain(url);
+
+  // Un indirizzo da un'altra finestra lasciato sui Download: stesso posto sotto il puntatore, stesso avviso.
+  const download = Number(await app_('scaricamenti').getAttribute('data-cella'));
+  const daFuori = testServer.html('<title>Da fuori</title><p>x</p>');
+  await page.evaluate(({ u, n }) => {
+    const dt = new DataTransfer();
+    dt.setData('text/uri-list', u);
+    const cella = document.querySelector(`#altro .dash-altro-griglia.vista > .dash-altro-cella[data-cella="${n}"]`);
+    const r = cella.getBoundingClientRect();
+    const o = { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    cella.dispatchEvent(new DragEvent('dragover', o));
+    cella.dispatchEvent(new DragEvent('drop', o));
+  }, { u: daFuori, n: download });
+  const nuovo = page.locator(`${GRIGLIA} .dash-altro-app[data-collegamento][title$="${daFuori}"]`);
+  await expect.poll(() => nuovo.evaluate((b) => Number(b.closest('.dash-altro-cella').dataset.cella)), { timeout: 8000 }).toBe(download);
+  await expect(app_('scaricamenti')).toHaveCount(0);
+  await expect(page.locator('#dashFlash')).toContainText('Download è nel «+»');
+});
+
+// #2711.2 — un backup importato con la home aperta: i suoi siti sono subito fra le app, senza ricaricare.
+test('#2711.2 importo un backup con dei siti e la home aperta li mostra subito fra le app', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await expect(collegamenti(page)).toHaveCount(0);
+  const { createRequire } = await import('node:module');
+  const { buildExportZip } = createRequire(import.meta.url)('../src/main/services/exportData.js');
+  const zip = path.join(cartellaTemporanea('filo-imp-siti-'), 'siti.zip');
+  fs.writeFileSync(zip, buildExportZip({ filo_barra_siti: [{ id: 'wiki', tipo: 'sito', url: 'https://it.wikipedia.org/', nome: 'Wikipedia', icona: '' }] }));
+  const sicurezza = await openTab('filo://security/security.html');
+  await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, zip);
+  await sicurezza.locator('#sec-import-btn').scrollIntoViewIfNeeded();
+  await sicurezza.locator('#sec-import-btn').click();
+  await expect.poll(() => confirmText(sicurezza), { timeout: 15_000 }).toContain('siti.zip');
+  await clickConfirm(sicurezza, 'ok');
+  await expect(collegamento(page, 'Wikipedia')).toHaveCount(1, { timeout: 10_000 });
+  expect(await app.evaluate(async () => globalThis.SN_CARTE_HOME.vista((await chrome.storage.local.get('filo_carte_home')).filo_carte_home))).toContain('sito:wiki');
+});
+
 // Un file vero del disco, lasciato sulla griglia come lo lascia il desktop: il File arriva da un campo di scelta (lo
 // stesso oggetto col suo percorso che dà il sistema), il rilascio passa dal gestore della pagina.
 async function lasciaFileSullaGriglia(page, percorso) {
