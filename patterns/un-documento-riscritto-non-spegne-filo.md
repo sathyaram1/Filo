@@ -22,6 +22,10 @@ una volta e riusato deve ricrearlo se lo trova staccato.
 Lo stesso elenco serve anche a dare l'Esc agli ascolti di Filo prima che agli
 script del sito (`anticipa`, #859): vedi
 [Esc chiude prima il riquadro aperto, poi la modalità](esc-chiude-prima-il-riquadro-aperto-poi-la-modalita.md).
+Dopo una riscrittura però gli ascolti del documento nuovo nascono prima che Filo
+rimetta i suoi, e il primo ascolto non è più primo: lì l'Esc lo prende il main,
+lo dà agli ascolti di Filo e, se nessuno lo ferma, lo rimanda vero alla pagina
+(`src/main/escAiPezziDiFilo.js`, #859.1).
 
 **Il caso.** #686.1 giro 7: dopo una riscrittura il tasto destro non apriva più
 il menu di Filo, e con lui spariva «Dimensione reale». I gesti dello zoom si

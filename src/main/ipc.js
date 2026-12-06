@@ -313,6 +313,15 @@ function registerIpcHandlers() {
     } catch (_) {}
   });
 
+  // #859.1 — un riquadro riscritto da capo: il suo Esc lo prende il main (vale solo per le schede, che lo chiedono dal loro
+  // before-input-event), e il riquadro dice se i pezzi di Filo l'hanno usato.
+  ipcMain.on('filo:documento-riscritto', (event) => {
+    try { require('./escAiPezziDiFilo').segna(event.sender, event.senderFrame); } catch (_) {}
+  });
+  ipcMain.on('filo:esc-usato', (event, giro, usato) => {
+    try { require('./escAiPezziDiFilo').risposta(event.sender, Number(giro), usato === true); } catch (_) {}
+  });
+
   // Sincroni: devono arrivare prima della finestra che la pagina chiede nello stesso clic (#737.1 giri 6 e 7).
   ipcMain.on('filo:gesto-pagina', (event, tasto, proprio) => {
     const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto);

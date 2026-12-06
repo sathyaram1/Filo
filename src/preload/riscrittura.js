@@ -133,9 +133,11 @@ module.exports = function tieniFiloNellaRiscrittura() {
       radice = nuova;
       rimetti();
       if (!nuova) return;
+      // La prima radice del caricamento non è una riscrittura: prima di lei non c'era un documento.
+      const daCapo = !!ultima && ultima !== nuova;
       ricopiaSegni(ultima, nuova);
       ultima = nuova;
-      for (const fn of dopo) { try { fn(); } catch (_) {} }
+      for (const fn of dopo) { try { fn({ daCapo }); } catch (_) {} }
     }).observe(document, { childList: true });
   } catch (_) {}
 

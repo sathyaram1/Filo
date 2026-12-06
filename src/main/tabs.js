@@ -79,6 +79,8 @@ const { AvvisoSchermoPieno, partiDellAvviso } = require('./avvisoSchermoPieno');
 const { PropostaEmail } = require('./propostaEmail');
 const { StratoDeiRiquadri } = require('./stratoDeiRiquadri');
 const { StratoDelMenu } = require('./stratoDelMenu');
+const Finestrelle = require('./finestrelle');
+const EscAiPezziDiFilo = require('./escAiPezziDiFilo');
 const Storia = require('./tabs/storia');
 const Arrivo = require('./tabs/arrivoPagina');
 const SchedeChiuse = require('./tabs/schedeChiuse');
@@ -140,6 +142,10 @@ const ESC_ATTESA_PAGINA_CHE_RISPONDE_MS = 2500;
 // il budget di chi usa Filo, che i riquadri li impila davvero (#648). Il conto
 // sta qui, dove arriva l'input vero: nella pagina un evento finto lo azzerava.
 const ESC_RIVENDICAZIONI_MAX = 10;
+
+// Quanto si aspetta la conferma del sistema a un cambio di schermo intero chiesto da Filo (su Mac l'animazione dura
+// quasi un secondo): oltre, l'evento della finestra è un gesto del sistema.
+const ECO_FINESTRA_MS = 3000;
 
 // #514 — la sessione è condivisa fra finestre e schede, ma "l'ultimo tasto era
 // l'Esc" è della singola scheda: il gestore dei permessi deve poter risalire.
@@ -835,8 +841,7 @@ class TabManager {
   // Idempotente; porta anche la finestra a tutto schermo di sistema, o i due
   // stati divergono. Ritorna lo stato risultante.
   setContentFullscreen(on) {
-    on = !!on;
-    if (!on) this.schermoPieno.nascondi();
+    on = !!on;    if (!on) this.schermoPieno.nascondi();
     // La modalità è cambiata: un'uscita ancora in attesa parla di un momento
     // che non c'è più.
     this.annullaUscitaSchermoIntero();
@@ -845,10 +850,9 @@ class TabManager {
     this.contentFullscreen = on;
     this.schedeInAlto.azzera();
     this.strato.nascondi();
+    Finestrelle.chiudiTutte(this.win);
     this.layout();
-    try {
-      if (typeof this.win.setFullScreen === 'function') this.win.setFullScreen(on);
-    } catch (_) {}
+    this._allaFinestra(on);
     // Uscita per una strada diversa dall'Esc sulla pagina che aveva chiesto lo schermo pieno:
     // lei resterebbe convinta di averlo, col lettore dentro una vista tornata sotto la barra.
     if (!on && this.pageFullscreen) this._exitPageFullscreen();
@@ -859,6 +863,27 @@ class TabManager {
       if (this.win && !this.win.isDestroyed() && !this.win.webContents.isDestroyed()) this.win.webContents.send('filo:broadcast', { type, fullscreen: on });
     } catch (_) {}
     return on;
+  }
+
+  // La finestra cambia quando il sistema conferma, e una richiesta che contraddice un cambio ancora in corso può cadere
+  // (su Linux un'uscita chiesta mentre entra): si tiene l'eco atteso dell'ultima richiesta che cambia qualcosa.
+  _allaFinestra(on) {
+    const w = this.win;
+    try {
+      if (!w || w.isDestroyed() || typeof w.setFullScreen !== 'function') return;
+      if (w.isFullScreen() !== on) this._ecoFinestra = { on, fino: Date.now() + ECO_FINESTRA_MS };
+      w.setFullScreen(on);
+    } catch (_) {}
+  }
+
+  // La finestra è entrata o uscita (window.js). L'eco di una nostra richiesta superata dalla successiva non cambia la
+  // modalità: si richiede quella voluta (#1461.6). Un cambio che non abbiamo chiesto è del sistema, e si adotta.
+  finestraCambiata(on) {
+    const eco = this._ecoFinestra;
+    const nostro = !!eco && eco.on === on && Date.now() <= eco.fino;    if (nostro) this._ecoFinestra = null;    if (this.contentFullscreen === on) { this.layout(); return; }
+    if (!nostro) { this.setContentFullscreen(on); return; }
+    this._allaFinestra(this.contentFullscreen);
+    this.layout();
   }
 
   toggleContentFullscreen() {
@@ -3798,8 +3823,7 @@ class TabManager {
     // nel gestore dei permessi della sessione (#514, `installaPermessi`). Non
     // si rifiuta da qui perché quando questo evento arriva la finestra è già a
     // tutto schermo e la modalità è già stata adottata.
-    wc.on('enter-html-full-screen', () => {
-      this.pageFullscreen = true;
+    wc.on('enter-html-full-screen', () => {      this.pageFullscreen = true;
       this.pageFullscreenTabId = tab.id;
       // Dentro lo schermo intero di Filo un video si prende tutto lo schermo: le schede scese tornano su.
       this.schedeInAlto.nascondi();
@@ -3808,8 +3832,7 @@ class TabManager {
       // Davanti può già esserci la scheda che la pagina ha aperto con lo stesso clic: la pillola è per chi si vede.
       this._avvisaSchermoPieno();
     });
-    wc.on('leave-html-full-screen', () => {
-      // Solo la scheda che l'aveva chiesto spegne la modalità: l'uscita di una pagina appena
+    wc.on('leave-html-full-screen', () => {      // Solo la scheda che l'aveva chiesto spegne la modalità: l'uscita di una pagina appena
       // rifiutata non deve portarsi via lo schermo intero acceso dall'utente.
       if (!this.pageFullscreen || this.pageFullscreenTabId !== tab.id) return;
       this.pageFullscreen = false;
@@ -3825,6 +3848,7 @@ class TabManager {
     }));
     this._sbSeguiPuntatore(tab, wc);
     this.riquadri.segui(wc);
+    wc.on('did-frame-navigate', (_e, _url, _codice, _testo, _principale, processId, routingId) => EscAiPezziDiFilo.dimentica(wc, processId, routingId));
     wc.on('before-input-event', (event, input) => {
       // #514 — si segna qui perché questo evento arriva PRIMA che il documento
       // veda il tasto, ed è dentro quel giro che la pagina chiede lo schermo.
@@ -3847,6 +3871,14 @@ class TabManager {
       }
       // Un riquadro di Filo aperto sopra la pagina si chiude prima della modalità, come quando stava nel documento.
       if (this.riquadri.tasto(wc, input)) {
+        event.preventDefault();
+        return;
+      }
+      // Sullo schermo pieno del video l'Esc che Filo non usa è l'uscita, come per il browser che se lo prende.
+      if (EscAiPezziDiFilo.tasto(wc, input, (w) => {
+        if (this.schermoPienoDi(w)) this.setContentFullscreen(false);
+        else EscAiPezziDiFilo.allaPagina(w);
+      })) {
         event.preventDefault();
         return;
       }

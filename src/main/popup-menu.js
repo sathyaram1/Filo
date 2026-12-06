@@ -465,6 +465,11 @@ function menuAperto(parentWin) {
   return s && s.aperto && s.win && !s.win.isDestroyed() ? s.win : null;
 }
 
+function chiudiMenu(parentWin) {
+  const s = parentWin ? stati.get(parentWin) : null;
+  if (s) chiudi(s);
+}
+
 // `fn` alla chiusura del menu di questa finestra (subito, se non è aperto).
 function quandoChiuso(parentWin, fn) {
   const s = parentWin ? stati.get(parentWin) : null;
@@ -844,4 +849,4 @@ function buildHTML(entries, isDark, margin = MARGIN) {
     `<body>${voci}<script>${SCRIPT_MENU}</script></body></html>`;
 }
 
-module.exports = { showPopupMenu, preparaMenu, buildHTML, computeMenuWidth, menuAperto, quandoChiuso, segui, conLeVarianti };
+module.exports = { showPopupMenu, preparaMenu, buildHTML, computeMenuWidth, menuAperto, chiudiMenu, quandoChiuso, segui, conLeVarianti };

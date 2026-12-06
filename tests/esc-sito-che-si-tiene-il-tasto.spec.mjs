@@ -111,6 +111,52 @@ test('pagina senza gestore dell\'Esc: il menu si chiude col primo, la modalità 
   expect(await schermoIntero(app)).toBe(false);
 });
 
+// #859.1 — la pagina si riscrive da capo poco dopo il caricamento (document.open/write) e il documento nuovo ferma l'Esc
+// sulla finestra: i suoi ascolti nascono prima di quelli che Filo rimette, e il tasto le arrivava per primo.
+const riscritta = (extra = '') => `<!doctype html><html><body><p>prima della riscrittura</p><script>
+  setTimeout(function () {
+    document.open();
+    document.write(${JSON.stringify(sito('tutto', extra)).replace(/<\//g, '<\\/')});
+    document.close();
+  }, 300);
+</script></body></html>`;
+const RISCRITTA = riscritta();
+const PULSANTE = `<button id="fs" style="font-size:20px">schermo intero</button>
+<script>document.getElementById('fs').addEventListener('click', function () { try { document.documentElement.requestFullscreen(); } catch (_) {} });</script>`;
+
+test('pagina che si riscrive e ferma l\'Esc: a schermo intero il primo Esc chiude il menu e la modalità resta (#859.1)', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, RISCRITTA);
+  await expect(page.locator('#t')).toHaveText('parola dentro una frase', { timeout: 8000 });
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+  await entra(app);
+  await apriMenu(page);
+
+  await esc(app);
+  expect(await menuAperto(page), 'il primo Esc doveva chiudere il menu di Filo').toBe(false);
+  expect(await schermoIntero(app), 'la modalità resta').toBe(true);
+  // Chiuso il menu, l'Esc torna del sito e la modalità esce.
+  const prima = await page.evaluate(() => window.__escDelSito);
+  await esc(app);
+  expect(await schermoIntero(app)).toBe(false);
+  expect(await page.evaluate(() => window.__escDelSito)).toBe(prima + 1);
+});
+
+test('pagina che si riscrive e ferma l\'Esc, schermo pieno chiesto dal suo pulsante: il primo Esc chiude il menu, il secondo esce (#859.1)', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, riscritta(PULSANTE));
+  await expect(page.locator('#t')).toHaveText('parola dentro una frase', { timeout: 8000 });
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+  await page.locator('#fs').click();
+  await expect.poll(() => schermoIntero(app), { timeout: 8000 }).toBe(true);
+  expect((await stato(app)).pageFs, 'lo schermo pieno è della pagina').toBe(true);
+  await apriMenu(page);
+
+  await esc(app);
+  expect(await menuAperto(page), 'il primo Esc doveva chiudere il menu').toBe(false);
+  expect(await schermoIntero(app), 'la modalità resta').toBe(true);
+  await esc(app);
+  expect(await schermoIntero(app), 'il secondo Esc esce subito, come il browser').toBe(false);
+});
+
 // La modalità presa dal SITO col suo pulsante: lì l'Esc lo consegna il main alla pagina, e il sito che lo ferma
 // sulla finestra arrivava prima del menu anche così.
 test('schermo pieno del sito col suo pulsante, sito che ferma l\'Esc: il primo Esc chiude il menu, non la modalità', async ({ app, openTab, testServer }) => {

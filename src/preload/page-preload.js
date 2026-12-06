@@ -187,6 +187,18 @@ function escPrimaAFilo(e, ascolto, UI) {
   } catch (_) {}
 }
 
+// Riscritto il documento, i suoi ascolti vengono prima dei nostri e il primo qui sopra non è più primo (#859.1): l'Esc lo
+// prende il main e lo manda qui, ai nostri ascolti; se nessuno lo ferma torna alla pagina (src/main/escAiPezziDiFilo.js).
+// Non è segnato come nostro: il primo ascolto, che lo anticiperebbe una seconda volta, lo lascia passare.
+ipcRenderer.on('filo:esc-dal-main', (_event, giro) => {
+  let usato = false;
+  try {
+    const tasto = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true, composed: true });
+    if (riscrittura && typeof riscrittura.anticipa === 'function') usato = riscrittura.anticipa(tasto, null);
+  } catch (_) {}
+  try { ipcRenderer.send('filo:esc-usato', giro, !!usato); } catch (_) {}
+});
+
 // Il clic destro si rigioca, in copia, quando l'handler vero è pronto; un gesto dato intanto lo scarta senza menu.
 // L'ascolto dei gesti nasce qui, prima degli script del sito, che in cattura potrebbero fermarli.
 let tastoDestroInAttesa = null;
@@ -1014,7 +1026,8 @@ function injectStyles() {
 
 // La testa del documento riscritto è nuova: i fogli di Filo vanno rimessi.
 if (riscrittura) {
-  riscrittura.allaRiscrittura(() => {
+  riscrittura.allaRiscrittura((r) => {
+    if (r && r.daCapo) { try { ipcRenderer.send('filo:documento-riscritto'); } catch (_) {} }
     if (!stiliMessi) return;
     if (document.head) injectStyles();
     else document.addEventListener('DOMContentLoaded', injectStyles, { once: true });
