@@ -234,6 +234,30 @@
     return ultima === 'correzione' ? 'chiusura' : 'corto';
   }
 
+  const CAMPI_CLASSE = Object.freeze(['parte', ...CAP_CLASSE]);
+
+  /**
+   * Una scelta sola dell'owner in Automazioni: una classe, un campo, un valore. Un bilancio vuoto torna a quello
+   * generale (valore null); un valore storto si rifiuta dicendo cosa vale, mai aggiustato in silenzio. PURA.
+   * @returns {{ok:true, classe:string, campo:string, valore:(string|number|null)}|{ok:false, testo:string}}
+   */
+  function validaSceltaClasse(patch) {
+    const p = patch && typeof patch === 'object' ? patch : {};
+    if (!CLASSI.includes(p.classe)) return { ok: false, testo: `Classe sconosciuta: vale una fra ${CLASSI.join(', ')}. Non salvato.` };
+    if (!CAMPI_CLASSE.includes(p.campo)) return { ok: false, testo: 'Si sceglie cosa parte o un bilancio. Non salvato.' };
+    if (p.campo === 'parte') {
+      return PARTI.includes(p.valore) ? { ok: true, classe: p.classe, campo: p.campo, valore: p.valore }
+        : { ok: false, testo: `Cosa parte: vale uno fra ${PARTI.join(', ')}. Non salvato.` };
+    }
+    if (p.valore === null || p.valore === undefined || String(p.valore).trim() === '') return { ok: true, classe: p.classe, campo: p.campo, valore: null };
+    const n = capValido(String(p.valore).trim());
+    return n === null ? { ok: false, testo: `Un bilancio è un intero da ${CAP_MIN} a ${CAP_MAX}, o vuoto per quello generale. Non salvato.` }
+      : { ok: true, classe: p.classe, campo: p.campo, valore: n };
+  }
+
+  /** Il percorso della sola foglia scelta in config/routines: salvarne una non riscrive le altre. PURA. */
+  const percorsoClasse = (classe, campo) => [CAMPO_CLASSI, classe, campo].join('.');
+
   global.SN_CONSEGNA = Object.freeze({
     VERSIONE, CRITERI, ESITI, CLASSI, AZIONI, ZONE, MAX_BYTE,
     PARTI, CAMPO_CLASSI, CAP_CLASSE, CAP_MIN, CAP_MAX, SGUARDI_NO, CLASSE_DI_RIPIEGO, PARTENZA_CLASSI,
