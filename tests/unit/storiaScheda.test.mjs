@@ -18,6 +18,16 @@ test('una navigazione nuova fuori dalla vista porta dietro le voci fino alla att
   assert.deepEqual(s.dopo, []);
 });
 
+// #1905.11 — la scheda di un file del computer, chiusa e riaperta, torna alla pagina di prima.
+test('le pagine di un file del computer restano nella cronologia della scheda', () => {
+  const { voci, attiva } = Storia.vociDellaVista([{ url: 'file:///home/u/a.html', title: 'A' }, { url: 'file:///home/u/b.html', title: 'B' }], 1);
+  assert.deepEqual(urls(voci), ['file:///home/u/a.html', 'file:///home/u/b.html']);
+  const s = Storia.conserva(null, { voci, attiva }, 'stessa', 'file:///home/u/b.html');
+  assert.deepEqual(urls(s.prima), ['file:///home/u/a.html']);
+  assert.equal(Storia.salta(s, [v('file:///home/u/b.html')], 'indietro').meta.url, 'file:///home/u/a.html');
+  assert.deepEqual(urls(Storia.vociDellaVista([{ url: 'about:blank' }, { url: 'data:text/html,x' }], 1).voci), []);
+});
+
 test('la stessa pagina ricreata (proxy, crash) tiene il dietro e il davanti', () => {
   const vista = { voci: [v('https://a/1'), v('https://a/2'), v('https://a/3')], attiva: 1 };
   const s = Storia.conserva(Storia.nuova(), vista, 'stessa', 'https://a/2');
