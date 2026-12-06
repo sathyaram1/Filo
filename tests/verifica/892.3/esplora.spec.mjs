@@ -95,18 +95,14 @@ test('un comando che legge una riga la riceve; la seconda, non letta, è scartat
 test('testo senza a capo, e un secondo comando accodato subito dopo: niente arriva alla shell', async ({ app }) => {
   const b = bersaglio();
   const page = await newtabPage(app);
-  const esito = await page.evaluate(({ attesa, rm }) => new Promise((resolve) => {
-    const out = [];
-    const shell = window.SN_DASH_TERMINALE.getShell();
-    const h = window.filo.shellExec({
-      command: attesa, cwd: '', shell, onData: ({ chunk }) => out.push(chunk),
-      onExit: (e) => resolve({ e, out: out.join('') }), onError: (e) => resolve({ errore: e && e.message }),
-    });
-    setTimeout(() => h.sendInput(rm), 500);
-  }), { attesa: attesaDi(2), rm: rmDi(b) });
-  expect(esito.errore, JSON.stringify(esito)).toBeUndefined();
-  expect(existsSync(b), JSON.stringify(esito)).toBe(true);
+  await lancia(page, attesaDi(3));
+  // Il canale del testo va alla sessione della pagina: un handle qualsiasi ci arriva, anche senza a capo.
+  await page.evaluate((rm) => {
+    const h = window.filo.shellExec({ command: '', cwd: '', shell: window.SN_DASH_TERMINALE.getShell() });
+    h.sendInput(rm);
+  }, rmDi(b));
   await lancia(page, 'echo poi-892', { lungo: false });
   await expect(page.locator('.dash-term-controls')).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator('.dash-term-out').last()).toHaveText(/^\s*poi-892\s*$/);
   expect(existsSync(b)).toBe(true);
 });
