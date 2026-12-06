@@ -255,7 +255,7 @@ function testoDi(content) {
 
 /** Il rapporto vuoto: ogni chiave al suo posto, così un server che lo legge non trova buchi. */
 export function rapportoVuoto({ role = '', ticket = '' } = {}) {
-  return {
+  const rep = {
     v: 3,
     listino: LISTINO,
     role: String(role || ''),
