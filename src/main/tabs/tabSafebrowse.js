@@ -637,7 +637,7 @@ const safebrowseMethods = {
     let da = '';
     try { da = String((event && event.initiator && event.initiator.url) || wc.getURL() || ''); } catch (_) {}
     if (/^https?:/i.test(da)) tab._sbOrigine = { tipo: 'link', da, gesto: gestoSulDocumento(tab, wc) };
-    else if (/^filo:/i.test(da)) tab._sbOrigine = { tipo: 'filo' };
+    else if (/^filo:/i.test(da)) tab._sbOrigine = { tipo: 'filo', gesto: gestoSulDocumento(tab, wc) };
   },
 
   _sbNuovoDocumento(tab, sito) {
