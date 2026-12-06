@@ -440,7 +440,7 @@ test('#2711 tanti collegamenti: quelli che non stanno nella griglia sono tutti n
 // #2711.2 — a griglia piena un sito lasciato sopra un'app ne prende il posto: l'app è nel «+», e l'avviso lo dice.
 test('#2711.2 a griglia piena una scheda lasciata su Memorie e un indirizzo lasciato sui Download: le app spostate sono nel «+», e l\'avviso le nomina', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
-  await conCollegamenti(app, Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, tipo: 'sito', url: `https://pieno${i}.example.org/`, nome: `Pieno ${i}`, icona: '' })));
+  await conCollegamenti(app, Array.from({ length: 20 }, (_, i) => ({ id: `p${i}`, tipo: 'sito', url: `https://pieno${i}.example.org/`, nome: `Pieno ${i}`, icona: '' })));
   const { page, url, sorgente } = await homeConScheda(app, shell, openTab, testServer, 'Ricette di casa');
   await expect(page.locator(`${GRIGLIA} > .dash-altro-cella.vuota`)).toHaveCount(0);
   const cellaDi = (id) => page.locator(`${GRIGLIA} > .dash-altro-cella:has(> [data-id="${id}"])`);
