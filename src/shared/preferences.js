@@ -103,6 +103,10 @@
     return global.SN_AVVISI;
   }
   const NOTIF_SEC_MAX = avvisiTempo().MAX_SEC;
+  function limitiOsserva(campo) {
+    const [min, max] = global.SN_CONST.OSSERVA_LIMITI[campo];
+    return `${cifre(min)}-${cifre(max)}`;
+  }
   const VOCE_MAX = 200;
 
   function tettoStile() {
@@ -1505,7 +1509,10 @@
     {
       scrive: ['osserva.attesaMs'],
       costo: 1,
-      aiuto: 'millisecondi 300-10000 (quanto silenzio aspetta la scheda osservata dopo l\'ultimo messaggio prima di leggerla: i messaggi ravvicinati fanno un turno solo)',
+      // I limiti si leggono dalla regola: copiati qui, Filo direbbe un intervallo vecchio quando la regola cambia.
+      get aiuto() {
+        return `millisecondi ${limitiOsserva('attesaMs')} (quanto silenzio aspetta la scheda osservata dopo l'ultimo messaggio prima di leggerla: i messaggi ravvicinati fanno un turno solo)`;
+      },
       keys: ['attesa_osserva', 'attesa della scheda osservata', 'attesa scheda osservata', 'attesa osservazione', 'messaggi ravvicinati'],
       build(v) {
         return msSecondiDentro(v, global.SN_CONST.OSSERVA_LIMITI.attesaMs,
@@ -1515,7 +1522,7 @@
     {
       scrive: ['osserva.turniOra'],
       costo: 1,
-      aiuto: 'numero 1-600 (quanti turni in un\'ora la scheda osservata può far partire prima di spegnersi con un avviso)',
+      get aiuto() { return `numero ${limitiOsserva('turniOra')} (quanti turni in un'ora la scheda osservata può far partire prima di spegnersi con un avviso)`; },
       keys: ['turni_ora_osserva', 'tetto della scheda osservata', 'turni all\'ora della scheda osservata', 'tetto osservazione', 'turni osservazione'],
       build(v) {
         const [min, max] = global.SN_CONST.OSSERVA_LIMITI.turniOra;
