@@ -996,8 +996,8 @@ test('giro stretto: il compito consegna il testo di chiusura col perimetro leggi
   assert.equal(readRecipe(_ROOT, 'lampo'), readRecipe(_ROOT));
 });
 
-test('CLI giro stretto: dopo «corretto», start consegna la chiusura solo con l\'interruttore acceso', async () => {
-  const acceso = await fintoConfigRoutines({ FINTO_CAPS: JSON.stringify({ ...CAPS_TEST, giroStretto: true }) });
+test('CLI giro stretto: dopo «corretto», start consegna la chiusura solo con la classe irreparabile alla parte «verifica»', async () => {
+  const acceso = await fintoConfigRoutines({ FINTO_CAPS: JSON.stringify({ ...CAPS_TEST, classiVerifica: { irreparabile: { parte: 'verifica' } } }) });
   try {
     const casa = depositoUsaEGetta();
     const env = { ...process.env, FILO_REPO_ROOT: casa, FILO_ROUTINE_CONFIG_URL: acceso.url };
