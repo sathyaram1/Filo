@@ -816,6 +816,9 @@ async function funzioniDAltri() {
     }
     out[chi] = fuori.sort();
   }
+  const motore = new Set(out.pagina);
+  delete out.pagina;
+  for (const k of Object.keys(out)) out[k] = out[k].filter((x) => !motore.has(x));
   return out;
 }
 
