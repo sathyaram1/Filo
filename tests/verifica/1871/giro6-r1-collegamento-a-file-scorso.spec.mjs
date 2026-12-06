@@ -1,5 +1,5 @@
-// #1871 giro 5 — un collegamento a un file in una finestra nuova, dentro un componente chiuso, più in basso nella pagina
-// o scelto con la tastiera: l'avviso deve arrivare anche dopo il riallineamento con main (cancello dei canali dei siti).
+// #1871 giri 5 e 6 — un collegamento a un file in una finestra nuova, dentro un componente chiuso, più in basso nella
+// pagina o scelto con la tastiera: l'avviso deve arrivare. Al giro 6 il canale passa, ma l'avviso manca ancora.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 
