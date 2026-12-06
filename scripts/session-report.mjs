@@ -496,6 +496,9 @@ const IMMAGINE_LATO_MAX = 1568;
 // Le note sui tagli si rifanno sui conti interi: chi le trova in un rapporto da sommare le salta.
 export const NOTE_DEI_TAGLI = /^(strumenti falliti|attese oltre|rewarm elencati)/;
 
+// Il titolo d'apertura di un ruolo (routines/roles/*.md) in un risultato: a capo, a capo scritto in un JSON
+// (la stampa di dispatch) o dopo il numero di riga di Read.
+export const RIGA_DEL_RUOLO = /(?:^|\n|\\n|\t)# Ruolo: /;
 export const contestoVuoto = () => ({ tokPerCar: TOK_PER_CARATTERE, misurata: false, tok: 0, perStrumento: {}, bash: [], risultati: [] });
 export const rewarmVuoto = () => ({ perCausa: {}, voci: [] });
 
