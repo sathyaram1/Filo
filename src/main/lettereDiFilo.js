@@ -240,7 +240,7 @@ function esegui(id, win) {
   if (!v) return;
   segnaUso(id, win);
   try {
-    if (v.url) { win._filoTabs.openTab(v.url, { origine: { tipo: 'filo' } }); return; }
+    if (v.url) { win._filoTabs.openTab(v.url, { origine: { tipo: 'filo', gesto: true } }); return; }
     const fn = AZIONI[id];
     if (fn) Promise.resolve(fn(win)).catch((e) => console.warn('[Filo] doppio Ctrl', id, e && e.message ? e.message : e));
   } catch (e) { console.warn('[Filo] doppio Ctrl', id, e && e.message ? e.message : e); }
