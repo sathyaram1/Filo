@@ -12,6 +12,7 @@
       version: '0.3.1', date: '2026-12-06',
       features: [
         { testo: 'Quando un sito chiede un permesso puoi rispondere «Solo questa volta», e il sì a modificare una cartella vale solo per quella cartella. I link per entrare in una riunione Zoom o Teams ti chiedono se aprire l\'app invece di fermarsi.', segnalazione: [586, 1069, 482] },
+        { testo: 'Riaperta una conversazione, «Aggiungi al calendario» mette nel calendario il luogo dell\'evento su più righe, come l\'aveva proposto Filo.', segnalazione: 2794 },
       ],
     },
     {
