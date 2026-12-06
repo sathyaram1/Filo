@@ -1492,8 +1492,9 @@ async function rapportoOrchestratore(principale, note = []) {
   const { righe, attesaPrimaS, continua } = finestraOrchestratore(await lineeDi(principale));
   const r = await analizzaRighe(righe, { role: 'orchestrator', continua });
   // Le sue note (una tariffa di ripiego) vanno nel rapporto: il suo costo è stimato quanto quello del worker.
-  // La sua spesa per modello viaggia così, «orchestratore: spesa per modello: …»; il contesto iniziale non è suo.
-  for (const n of r.notes) if (!n.startsWith(`${NOTA_CONTESTO_INIZIALE}:`) && !note.includes(`orchestratore: ${n}`)) note.push(`orchestratore: ${n}`);
+  // La sua spesa per modello viaggia così, «orchestratore: spesa per modello: …» (#2123).
+  const modelli = notaModelli(perModelloDi(r));
+  for (const n of [...r.notes, ...(modelli ? [modelli] : [])]) if (!note.includes(`orchestratore: ${n}`)) note.push(`orchestratore: ${n}`);
   return {
     costUsd: r.costUsd, turns: r.turns, coldTurns: r.coldTurns, rewarmTurns: r.rewarmTurns, rewarmTokens: r.rewarmTokens,
     maxContextTokens: r.maxContextTokens, attesaPrimaS, tokens: r.tokens, oltreSoglia: r.oltreSoglia, startedAt: r.startedAt, endedAt: r.endedAt,
