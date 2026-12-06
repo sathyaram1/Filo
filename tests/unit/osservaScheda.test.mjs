@@ -116,7 +116,7 @@ test('i freni dell\'osservazione: chi li tocca, e i loro limiti si leggono dalla
   for (const id of ['osservaAttesa', 'osservaTurniOra']) {
     const campo = html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))[0];
     assert.doesNotMatch(campo, /\b(min|max)=/, `${id}: i limiti li mette la pagina dalla regola`);
-    assert.doesNotMatch(html.match(new RegExp(`<label for="${id}"[^>]*>[^<]*`))[0], /\d/, `${id}: l'etichetta senza numeri scritti a mano`);
+    assert.doesNotMatch(html.match(new RegExp(`<label for="${id}"[^>]*>([^<]*)`))[1], /\d/, `${id}: l'etichetta senza numeri scritti a mano`);
   }
   const js = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.js'), 'utf8');
   assert.match(js, /SN_CONST\.OSSERVA_LIMITI\[chiave\]/);
