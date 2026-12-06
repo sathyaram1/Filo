@@ -13,6 +13,7 @@
   // Chi l'ha chiusa (#884): la regola sta in cercaSchedeChiuse.js.
   const { motivoDi } = require('./cercaSchedeChiuse');
   const { gruppoDi } = require('../tabs/schedeChiuse');
+  const { perConservare } = require('../tabs/storia');
 
   // La chiave dove l'archivio stava in storage.json: serve solo a migrarlo.
   const CHIAVE_VECCHIA = global.SN_CONST.STORAGE_KEYS.ARCHIVED_TABS;
