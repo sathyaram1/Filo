@@ -42,7 +42,7 @@ async function finestreFinte(app, { aVuoto = false } = {}) {
         ];
       },
     });
-  }, { verde: VERDE, rosa: ROSA, esterna: ESTERNA });
+  }, { verde: VERDE, rosa: ROSA, esterna: ESTERNA, vuoto: aVuoto });
 }
 
 // Il modello che vede: legge il testo noto solo se al centro dell'immagine c'è il verde della finestra giusta.
