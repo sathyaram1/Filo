@@ -72,7 +72,10 @@ test('471 un\'immagine negli appunti: fuori si incolla, dentro?', async ({ app, 
   const page = await testServer.openReady(openTab, SIGILLATO);
   const menu = menuDi(page);
   const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC';
-  await app.evaluate(({ clipboard, nativeImage }, u) => clipboard.writeImage(nativeImage.createFromDataURL(u)), PNG);
+  await app.evaluate(async ({ clipboard, ClipboardItem, nativeImage }, u) => {
+    const png = nativeImage.createFromDataURL(u).toPNG();
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
+  }, PNG);
   await page.locator('#ce-fuori').click();
   await page.locator('#ce-fuori').click({ button: 'right' });
   await expect(menu.incolla).toBeVisible();
