@@ -438,7 +438,7 @@
   // Le parole di un verso, per ogni strada che sposta (la chat delle carte, quella dei collegamenti, i gesti).
   const SINONIMI_VERSO = { 'giù': 'giu', inizio: 'cima', primo: 'cima', fine: 'fondo', ultima: 'fondo', ultimo: 'fondo' };
   function versoDi(v) {
-    const s = String(v == null ? '' : v).trim().toLowerCase();
+    const s = String(v == null ? '' : v).trim().toLowerCase().replace(/^(?:verso\s+|in\s+)?(?:all['’]\s*|alla\s+|al\s+|l['’]\s*|la\s+|il\s+|in\s+)/, '');
     return SINONIMI_VERSO[s] || s || undefined;
   }
 
