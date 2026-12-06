@@ -43,4 +43,4 @@ function crea() {
 // Le finestre normali ne hanno una sola; ogni finestra incognito se ne crea una, che muore con lei.
 const normale = crea();
 
-module.exports = { crea, normale, ospiteDelloZoom, ospiteDelSito };
+module.exports = { crea, normale, ospiteDelloZoom, ospiteDelSito, livelloDaRimettere };
