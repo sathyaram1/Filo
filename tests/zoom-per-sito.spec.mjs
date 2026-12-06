@@ -188,7 +188,8 @@ test('due finestre normali sullo stesso sito: lo zoom dato in una passa subito a
     const dove = (u) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs && !w._filoIncognito
       && w._filoTabs.tabs.some((t) => t.view && t.view.webContents.getURL() === u)).map((w) => w.id);
     const [fa, fb] = [dove(ua), dove(ub)];
-    return fa.length === 1 && fb.length === 1 && fa[0] !== fb[0];
+    return fa.length === 1 && fb.length === 1 && fa[0] !== fb[0] ? true : JSON.stringify(BrowserWindow.getAllWindows()
+      .map((w) => [w.id, !!w._filoIncognito, w._filoTabs ? w._filoTabs.tabs.map((t) => (t.view ? t.view.webContents.getURL() : `-${t.url}`)) : null]));
   }, [a.url, b]), 'le due schede del sito stanno in due finestre normali').toBe(true);
 
   await a.page.bringToFront();
