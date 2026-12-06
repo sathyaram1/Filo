@@ -18,6 +18,7 @@
         { testo: 'Una password che hai scritto resta tua anche se dopo incolli un lungo elenco di dati e riapri Filo, e così una piena di simboli attaccata a un\'etichetta come «wifi:…»: se un sito te la rimostra, Filo non la tiene fra i segreti letti. E non si blocca più un istante quando legge una pagina subito dopo che hai incollato un testo lungo.', segnalazione: 810 },
         { testo: 'Una pagina messa da parte con Alt+S prima che il sito risponda si ritrova in «Aperti per dopo» col suo titolo o il suo indirizzo, non come «Nuova scheda». Nelle finestrelle con cui ti colleghi a un sito, i collegamenti e le voci di Filo aprono di nuovo le pagine nella finestra da cui sono nate.', segnalazione: 2934 },
         { testo: 'Nella scheda osservata un messaggio che arriva subito dopo «sta scrivendo…», o subito dopo un altro, arriva a Filo invece di perdersi. Un\'ora come «2 minuti fa» che scorre da sola non lo fa più rispondere, e i limiti dell\'osservazione li cambi solo tu, non un messaggio del gruppo.', segnalazione: 2876 },
+        { testo: 'Se Filo ti ripropone una modifica che aspetta già il tuo OK, anche scritta in un altro modo o insieme a un controllo già fatto, si ferma subito: in chat trovi una richiesta sola.', segnalazione: 2796 },
       ],
     },
     {
