@@ -290,27 +290,12 @@
     }
     let anno = scrittoAnno;
     if (!anno) {
-      if (annoIntorno(parti.intero, inizio, inizio + testo.length)) return null;
       const vale = (a) => n <= giorniNelMese(a, mese) && new Date(a, mese, n).getDay() === g.indice;
-      const letture = lettureSenzaAnno(n, mese, oggi);
-      const lontana = letture.length > 0 && letture[0].dist > VICINA_GIORNI * GIORNO_MS;
-      const proprie = (lontana ? letture : letture.slice(0, 1)).map((l) => l.a);
-      const altri = [];
-      for (const d of anniVicini(parti.detti, inizio, inizio + testo.length, parti.intero.length)) {
-        if (d.anno === oggi.getFullYear() || proprie.includes(d.anno) || altri.some((x) => x.anno === d.anno)) continue;
-        if (altri.length < ANNI_AL_MODELLO) altri.push(d);
-      }
+      const l = lettureDi(parti, n, mese);
+      const { letture, lontana, proprie, altri } = l;
       if (altri.length) {
         if ([...altri.map((d) => d.anno), ...proprie].every(vale)) return null;
-        const giorno = (a) => (n <= giorniNelMese(a, mese) ? nomeGiorno(new Date(a, mese, n).getDay()) : '');
-        return {
-          start: inizio, end: inizio + testo.length, segment: testo, fonte: 'data',
-          daGiudicare: {
-            anni: altri.map((d) => ({ anno: d.anno, giorno: giorno(d.anno), dove: d.dove, riga: d.riga })),
-            vicini: proprie.map((a) => ({ anno: a, giorno: giorno(a) })),
-            data: ilGiorno(n, mese),
-          },
-        };
+        return { start: inizio, end: inizio + testo.length, segment: testo, fonte: 'data', daGiudicare: { letture: [perIlModello(n, mese, l)] } };
       }
       if (!letture.length) return null; // il 29 febbraio senza anno, lontano da un bisestile: non si sa quale
       if (vale(letture[0].a) || (lontana && letture.some((l) => vale(l.a)))) return null;
