@@ -191,11 +191,6 @@
 
   function init(deps) {
     d = deps;
-    d.freccia.addEventListener('click', () => ripiega(!ripiegata));
-    d.freccia.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      Carte().apriMenu(e.clientX, e.clientY, [{ etichetta: ripiegata ? 'Riapri la chat' : 'Ripiega la chat', fai: () => ripiega(!ripiegata) }]);
-    });
     // Una scheda portata giù dalla fila (#2084) e lasciata sulla griglia diventa un collegamento. Anche una pagina di
     // Filo: quello che non entra lo dice il main, con l'avviso. Le pagine di Filo hanno tutte l'icona di Filo: la lettera
     // del nome le distingue.
