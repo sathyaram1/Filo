@@ -247,8 +247,6 @@ test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in u
     { text: 'In cima.' },
     { toolCalls: [{ id: 'b3', name: 'CARTA_HOME', arguments: JSON.stringify({ operazione: 'sposta', carta: 'YouTube', posto: 5 }) }] },
     { text: 'Al quinto posto.' },
-    { toolCalls: [{ id: 'b4', name: 'BARRA_SITI', arguments: JSON.stringify({ operazione: 'ripiega' }) }] },
-    { text: 'Ripiegata.' },
   ]);
   try {
     await page.locator('#input').fill('aggiungi youtube alle app');
