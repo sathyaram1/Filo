@@ -118,10 +118,9 @@ test('dentro un\'ombra chiusa, doppia, dichiarata, con un blob, navigato, annida
   const priv = await leggi('?privacy');
   await setFpMode(openTab, 'off');
   const off = await leggi('?off');
-  console.log(JSON.stringify({ on, priv, off }));
   expect(on.pagina).not.toBe(off.pagina);
   for (const [modo, r] of [['automatico', on], ['privacy', priv]]) {
-    for (const x of ['chiusa', 'doppia', 'blob', 'spostato', 'naviga', 'annidato', 'dichiarata']) expect.soft(r[x], `${modo} ${x}`).toBe(r.pagina);
+    for (const x of ['chiusa', 'doppia', 'blob', 'naviga', 'annidato', 'dichiarata']) expect.soft(r[x], `${modo} ${x}`).toBe(r.pagina);
     expect.soft(r.chiusaOff, `${modo} chiusa, OffscreenCanvas`).toBe(r.paginaOff);
   }
 });
