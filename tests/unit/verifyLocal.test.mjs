@@ -1018,7 +1018,7 @@ test('CLI giro stretto: dopo «corretto», start consegna la chiusura solo con l
     assert.equal(secondo.status, 0, secondo.stderr);
     assert.match(secondo.stdout, /Perimetro di questo giro[\s\S]*\[2i\] rotto/);
     assert.match(secondo.stderr, /Ambito della verifica: chiusura/);
-    // Stesso stato, interruttore spento (il server di tutto il file): pieno.
+    // Stesso stato, la catena di partenza (il server di tutto il file): pieno.
     const spento = vl(casa, 'start');
     assert.equal(spento.code, 0, spento.out);
     assert.doesNotMatch(spento.out, /Perimetro di questo giro/);
