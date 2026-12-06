@@ -93,6 +93,59 @@ test('le vie dei riquadri e la regola del riquadro in arrivo vivono in un posto 
   assert.ok(V.RISCRIVONO.every((n) => V.VIE_TESTO.some((v) => v[0] === 'Document' && v[1] === n)), 'la riscrittura da capo passa dalle vie del testo');
 });
 
+// #798.7 — Quale documento riceve il preload da sé e quale va preparato da fuori: una regola sola. Se l'avvio del
+// preload e chi prepara i riquadri vuoti la leggessero da due posti, un documento resterebbe senza guardia o con due.
+test('quale documento riceve il preload da sé lo decide un elenco solo, e chi prepara da fuori prende il resto', () => {
+  const { readFileSync } = require('node:fs');
+  const V = require('../../src/preload/vie-dei-riquadri.js');
+  const G = require('../../src/preload/fingerprint-guard.js');
+  const { buildRiquadriVuotiSource } = require('../../src/preload/riquadri-vuoti.js');
+  const { CON_PRELOAD } = require('../../src/preload/riquadri-ospitati.js');
+  assert.equal(CON_PRELOAD, V.RE_CON_PRELOAD, 'chi fa partire il preload nei riquadri che ereditano la finestra');
+  for (const [chi, s] of Object.entries({ guardia: G.buildGuardSource(123, 1, 'xabc'), vuoti: buildRiquadriVuotiSource(['function (w) {}']) })) {
+    assert.ok(s.includes(V.sorgenteSenzaPreload()), `${chi}: senza la regola condivisa`);
+  }
+  const avvio = readFileSync(new URL('../../src/preload/page-preload.js', import.meta.url), 'utf8');
+  assert.match(avvio, /IS_SUBFRAME \? require\('\.\/vie-dei-riquadri\.js'\)\.RE_CON_PRELOAD\.test\(loc\)/, 'l\'avvio della guardia nei riquadri');
+  for (const f of ['fingerprint-guard.js', 'riquadri-vuoti.js', 'riquadri-ospitati.js']) {
+    const testo = readFileSync(new URL(`../../src/preload/${f}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(testo, /'about:blank'|about:blank\(|about:srcdoc|\(https\?/, `${f}: la regola scritta a mano`);
+  }
+  // Le due forme dicono la stessa cosa, e nessun documento resta in mezzo.
+  const senzaPreload = new Function(`return ${V.sorgenteSenzaPreload()}`)();
+  const casi = ['about:blank', 'ABOUT:BLANK', 'about:blank?x', 'about:blank#y', 'about:srcdoc', 'About:Srcdoc', 'http://a.it/',
+    'HTTPS://a.it/x', 'data:text/html,x', 'blob:https://a.it/1', 'javascript:void 0', 'file:///x', 'about:srcdoc#z', ''];
+  for (const u of casi) assert.equal(senzaPreload(u), !V.RE_CON_PRELOAD.test(u), u);
+  assert.equal(senzaPreload('about:blank'), true);
+  assert.equal(senzaPreload('about:srcdoc'), false);
+});
+
+// La parte che decide se un riquadro è in arrivo usa la stessa regola: un indirizzo che resta vuoto si tocca anche in
+// una pagina d'origine opaca, dove l'origine di about:blank coincide con la sua.
+test('un riquadro che resta vuoto non è mai in arrivo, nemmeno in una pagina d\'origine opaca', () => {
+  const V = require('../../src/preload/vie-dei-riquadri.js');
+  const elemento = (attr, origine) => ({ attr, doc: { location: { origin: origine } } });
+  const ctx = {
+    URL, Reflect, Object, String,
+    Element: function () {}, Node: function () {},
+  };
+  const proprieta = (P, k, get) => Object.defineProperty(P, k, { get, configurable: true });
+  proprieta(ctx.Element.prototype, 'localName', function () { return 'iframe'; });
+  ctx.Element.prototype.hasAttribute = function (a) { return a in this.attr; };
+  ctx.Element.prototype.getAttribute = function (a) { return this.attr[a]; };
+  proprieta(ctx.Node.prototype, 'baseURI', function () { return 'http://a.it/p'; });
+  proprieta(ctx.Node.prototype, 'ownerDocument', function () { return this.doc; });
+  const inArrivo = new Function(...Object.keys(ctx), `return ${V.sorgenteInArrivo()}`)(...Object.values(ctx));
+  const el = (attr, origine) => Object.assign(Object.create(ctx.Element.prototype), elemento(attr, origine));
+  for (const o of ['null', 'http://a.it']) {
+    assert.equal(inArrivo(el({ src: 'about:blank' }, o)), false, `about:blank, origine ${o}`);
+    assert.equal(inArrivo(el({ src: ' about:blank#x ' }, o)), false, `about:blank#x, origine ${o}`);
+  }
+  assert.equal(inArrivo(el({ src: '/figlio' }, 'http://a.it')), true);
+  assert.equal(inArrivo(el({ srcdoc: '<p>' }, 'http://a.it')), true);
+  assert.equal(inArrivo(el({ src: 'https://b.it/' }, 'http://a.it')), false);
+});
+
 test('un sito con pagine di accesso esenti lo dice alla guardia, uno qualunque no', () => {
   assert.equal(FP.esentiNelSito('https://github.com/filo/filo'), true);
   assert.equal(FP.esentiNelSito('http://www.linkedin.com:8080/feed'), true);
