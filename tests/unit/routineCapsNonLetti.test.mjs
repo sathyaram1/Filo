@@ -81,11 +81,11 @@ test('scritto ma non riletto: il salvataggio riuscito torna col valore scritto, 
     if ((opts.method || 'GET') === 'PATCH') { scritture.push(String(url)); return risposta({}); }
     throw new Error('offline');
   }, async () => {
-    const r = await Defaults.setRoutineCaps({ giroStretto: true }, 'tok');
-    assert.equal(r.giroStretto, true);
+    const r = await Defaults.setRoutineCaps({ tettoVerifiche: 7 }, 'tok');
+    assert.equal(r.tettoVerifiche, 7);
     const c = await Defaults.setRoutineCaps({ cap2: 4 }, 'tok');
     assert.equal(c.cap2, 4);
   });
   assert.equal(scritture.length, 2);
-  assert.match(scritture[0], /giroStretto/);
+  assert.match(scritture[0], /tettoVerifiche/);
 });
