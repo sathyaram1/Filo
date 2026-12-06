@@ -91,6 +91,32 @@
     };
   }
 
+  const tondo = (n) => Math.round(n / 10) * 10;
+  const NOMI_PARTI = Object.freeze({ sguardo: 'Lo sguardo', verifica: 'Una verifica', catena: 'Verifiche in catena' });
+
+  /**
+   * Costo al mese e attesa di cosa parte dopo la consegna per una classe (#2506): { testo, perche }, o null. Dai dati
+   * della settimana: la catena è la spesa misurata, la verifica la sola prima verifica di quei lavori (più i controlli
+   * stretti, non misurati), lo sguardo una chiamata sola, non ancora misurata: il costo è un trattino.
+   */
+  function stimaParte(classe, parte) {
+    const d = DATI_CLASSI.find((x) => x[0] === classe);
+    if (!d || !NOMI_PARTI[parte]) return null;
+    const [, , spesa, lavori] = d;
+    const prima = PRIMA_VERIFICA.dollari / PRIMA_VERIFICA.lavori;
+    const base = `Dati dal 7 al 14 novembre: ${lavori} lavori di questa classe, ${spesa} $ di verifiche con la catena; la prima verifica di un lavoro costava in media ${Math.round(prima * 10) / 10} $.`;
+    if (parte === 'catena') {
+      return { testo: `${NOMI_PARTI.catena}: circa ${tondo(spesa * SETTIMANE_AL_MESE)} $ al mese, una verifica piena dopo ogni correzione.`, perche: base };
+    }
+    if (parte === 'verifica') {
+      return {
+        testo: `${NOMI_PARTI.verifica}: circa ${tondo(lavori * prima * SETTIMANE_AL_MESE)} $ al mese più i controlli stretti, una verifica in circa 25 minuti.`,
+        perche: `${base} Il mandato corto costa al più una prima verifica; i controlli stretti dopo una correzione non sono ancora misurati.`,
+      };
+    }
+    return { testo: `${NOMI_PARTI.sguardo}: costo – (non ancora misurato), una risposta in pochi minuti.`, perche: `${base} Lo sguardo è una chiamata sola di Opus; dopo due «no» parte la verifica della classe nascosto.` };
+  }
+
   /**
    * Tutte le fasi, con '' dove vale la definizione dell'agente. Un valore fuori elenco scritto a mano resta
    * com'è: il server potrebbe usarlo, e mostrarlo come «definizione dell'agente» sarebbe una bugia.
