@@ -16,6 +16,8 @@ for (const f of ['constants.js', 'tasti.js', 'preferences.js', 'cambi.js', 'voce
 const T = globalThis.SN_TASTI;
 const P = globalThis.SN_PREF;
 const { comandoDaTasto, configura } = require(join(ROOT, 'src', 'main', 'shortcuts.js'));
+// Come Electron passa alla voce della barra un tasto premuto; un clic col mouse ha triggeredByAccelerator falso.
+const DAL_TASTO = { triggeredByAccelerator: true };
 
 const tasto = (key, mods = {}, altro = {}) => ({
   type: 'keyDown', key, code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : '',
