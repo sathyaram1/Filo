@@ -2029,11 +2029,18 @@ class TabManager {
     return id;
   }
 
-  // Chi apre un indirizzo che è quello di una scheda chiusa (la chat, un collegamento del filo della home) la riapre.
-  async tornataPerIndirizzo(url) {
+  // Chi apre un indirizzo che è quello di una scheda chiusa (la chat, un collegamento del filo della home) la riapre,
+  // con la sua cronologia nella scheda `id` appena nata (#2886.3).
+  async tornataPerIndirizzo(url, id = null) {
     const A = !this.incognito && globalThis.SN_ARCHIVED_TABS;
     if (!A || !url) return;
-    try { this.tornata(await A.ultimaPer(url)); } catch (_) {}
+    try {
+      const e = await A.ultimaPer(url);
+      this.tornata(e);
+      const tab = e && id ? this.tabs.find((t) => t.id === id) : null;
+      const storia = tab ? SchedeChiuse.daArchivio(e).storia : null;
+      if (storia && !(tab.storia && (tab.storia.prima.length || tab.storia.dopo.length))) tab.storia = storia;
+    } catch (_) {}
   }
 
   // Ogni strada che riporta una voce d'archivio passa di qui: il segno sul disco tiene la scelta oltre il riavvio.
