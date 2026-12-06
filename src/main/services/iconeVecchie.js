@@ -1,6 +1,6 @@
 // Le icone delle voci rimaste senza copia (salvate o archiviate prima del #1273, un link salvato, una scheda chiusa prima
-// che l'icona arrivasse): si chiedono una volta, senza cookie, e poi si tengono; mai per una voce nata da una scheda col proxy
-// o di un sito con la regola del paese. Un data: URL rimasto diventa una copia. Prove: tests/unit/copieIcone.test.mjs.
+// che l'icona arrivasse): si chiedono senza cookie finché il sito risponde, poi si tengono; mai per una voce nata da una scheda
+// col proxy o di un sito con la regola del paese. Un data: URL rimasto diventa una copia. Prove: tests/unit/copieIcone.test.mjs.
 
 'use strict';
 
@@ -12,13 +12,20 @@ const IN_PARALLELO = 4;
 // L'avvio non aspetta le icone: partono dopo, e una voce nuova da completare si unisce al giro dopo qualche secondo.
 const ATTESA_AVVIO_MS = 15000;
 const ATTESA_NUOVA_MS = 3000;
+// Un guasto passeggero non chiude la voce (#1273.2): si riprova sempre più di rado, fino a una volta a settimana, finché il
+// sito risponde; un sito morto costa una richiesta a settimana.
+const RIPROVA_PRIMA_MS = 10 * 60 * 1000;
+const RIPROVA_MAX_MS = 7 * 24 * 60 * 60 * 1000;
+const ritardo = (tentativi) => Math.min(RIPROVA_MAX_MS, RIPROVA_PRIMA_MS * 4 ** Math.max(0, tentativi - 1));
 
 const fuoriIncognito = (fn) => { try { return require('../shim/storage').runNormale(fn); } catch (_) { return fn(); } };
 
-// L'indirizzo da chiedere per una voce senza copia, o '' se non se ne chiede nessuno: già tentata (`iconaMancante`),
-// nata da una scheda col proxy, o non un sito web. Di una voce di prima si chiede l'icona che la sua pagina dichiarava.
-function daChiedere(v) {
+// L'indirizzo da chiedere per una voce senza copia, o '' se non se ne chiede nessuno: il sito ha già risposto che non c'è
+// (`iconaMancante`), l'ultimo guasto aspetta ancora la sua ora (`iconaRiprova`), nata da una scheda col proxy, o non un sito
+// web. Di una voce di prima si chiede l'icona che la sua pagina dichiarava.
+function daChiedere(v, adesso = Date.now()) {
   if (!v || Copie.eLocale(v.favicon) || v.proxy || v.iconaMancante) return '';
+  if (Number(v.iconaRiprova) > adesso) return '';
   if (typeof v.faviconDaChiedere === 'string' && /^https?:\/\//i.test(v.faviconDaChiedere)) return v.faviconDaChiedere;
   try {
     const u = new URL(String(v.url || ''));
@@ -27,12 +34,26 @@ function daChiedere(v) {
 }
 
 // Quello che il giro ha letto della voce: se nel frattempo è cambiato, il suo esito non vale più.
-const statoIcona = (v) => `${(v && v.favicon) || ''}|${(v && v.faviconDaChiedere) || ''}|${v && v.iconaMancante ? 1 : 0}`;
+const statoIcona = (v) => `${(v && v.favicon) || ''}|${(v && v.faviconDaChiedere) || ''}|${v && v.iconaMancante ? 1 : 0}|${(v && v.iconaTentativi) || 0}`;
 
-// Trovata, la voce tiene la copia; mancata, non la si chiede più (salvo la scheda col proxy, che non la chiede comunque).
-const esitoIcona = (v, a) => (a
-  ? { favicon: a, faviconDaChiedere: undefined, iconaMancante: undefined }
-  : { favicon: '', faviconDaChiedere: undefined, iconaMancante: v && v.proxy ? undefined : true });
+// `e`: { a, passeggero } dal giro. Trovata, la voce tiene la copia; il sito ha risposto che non c'è, non la si chiede più
+// (salvo la scheda col proxy, che non la chiede comunque); un guasto passeggero la lascia da chiedere, più tardi.
+function esitoIcona(v, { a = '', passeggero = false } = {}, adesso = Date.now()) {
+  const via = { faviconDaChiedere: undefined, iconaMancante: undefined, iconaTentativi: undefined, iconaRiprova: undefined };
+  if (a) return { ...via, favicon: a };
+  if (passeggero) {
+    const n = (Number(v && v.iconaTentativi) || 0) + 1;
+    return { ...via, favicon: '', faviconDaChiedere: (v && v.faviconDaChiedere) || undefined, iconaTentativi: n, iconaRiprova: adesso + ritardo(n) };
+  }
+  return { ...via, favicon: '', iconaMancante: v && v.proxy ? undefined : true };
+}
+
+// La voce con l'esito applicato, senza i campi rimasti vuoti: lo usano tutti i magazzini e chi risalva la voce.
+function conEsito(v, e, adesso = Date.now()) {
+  const out = { ...v };
+  for (const [k, x] of Object.entries(esitoIcona(v, e, adesso))) { if (x === undefined) delete out[k]; else out[k] = x; }
+  return out;
+}
 
 function crea({
   iconaPer = IconaScheda.iconaPer,
@@ -41,10 +62,12 @@ function crea({
   salvate = () => globalThis.SN_SAVED_PAGES,
   archivio = () => globalThis.SN_ARCHIVED_TABS,
   regole = ProxyTab.leggiRegole,
+  adesso = () => Date.now(),
 } = {}) {
   let corsa = null;
   let seguente = null;
   let timer = null;
+  let scade = 0;
 
   async function giro() {
     const S = salvate();
@@ -52,6 +75,9 @@ function crea({
     const gruppi = [[S, S ? await S.list() : [], new Map()], [A, A ? await A.list() : [], new Map()]];
     const perIndirizzo = new Map();
     const online = inLinea();
+    const ora = adesso();
+    // Il primo momento in cui una voce lasciata da chiedere torna buona: lì parte il giro dopo.
+    let prossimo = Infinity;
     // Senza le regole dei siti non si sa chi esce solo dal proxy: si convertono i dati, e la rete aspetta il giro dopo.
     let leRegole = null;
     try { leRegole = await regole(); } catch (_) {}
@@ -59,19 +85,23 @@ function crea({
       for (const v of voci) {
         const prima = statoIcona(v);
         if (/^data:/i.test(typeof v.favicon === 'string' ? v.favicon : '')) {
-          esiti.set(v.id, { prima, a: await Copie.conserva(v.favicon) });
+          const a = await Copie.conserva(v.favicon);
+          // Un'immagine che il disco non ha scritto resta com'è, e si riprova al giro dopo.
+          if (a || !Copie.eImmagine(v.favicon)) esiti.set(v.id, { prima, a });
           continue;
         }
         // Un sito con la regola del paese esce solo dal proxy, da qualunque scheda sia nata la voce; la voce resta com'è,
         // da chiedere se la regola cade.
         if (!v.proxy && (!leRegole || ProxyTab.regolaPer(v.url, leRegole))) continue;
-        const u = daChiedere(v);
+        const attesa = Number(v.iconaRiprova) || 0;
+        if (attesa > ora && !v.iconaMancante && !v.proxy) { prossimo = Math.min(prossimo, attesa); continue; }
+        const u = daChiedere(v, ora);
         // Un indirizzo di prima di una scheda passata dal proxy non si segue: si toglie, e resta l'icona generica.
         if (!u) { if (v.faviconDaChiedere) esiti.set(v.id, { prima, a: '' }); continue; }
-        // Senza rete il tentativo non vale: resta da fare al prossimo giro.
-        if (!online) continue;
+        // Senza rete il tentativo non vale e non conta: resta da fare al prossimo giro.
+        if (!online) { prossimo = Math.min(prossimo, ora + RIPROVA_PRIMA_MS); continue; }
         if (!perIndirizzo.has(u)) perIndirizzo.set(u, []);
-        perIndirizzo.get(u).push({ esiti, id: v.id, prima });
+        perIndirizzo.get(u).push({ esiti, id: v.id, prima, tentativi: Number(v.iconaTentativi) || 0 });
       }
     }
     const coda = [...perIndirizzo.entries()];
@@ -79,17 +109,23 @@ function crea({
       for (let x = coda.shift(); x; x = coda.shift()) {
         const [u, voci] = x;
         let a = '';
+        let passeggero = false;
         try {
-          const { dato } = await iconaPer(sessione(), [u], { cookie: false });
-          a = dato ? await Copie.conserva(dato) : '';
-        } catch (_) { a = ''; }
-        for (const { esiti, id, prima } of voci) esiti.set(id, { prima, a });
+          const r = await iconaPer(sessione(), [u], { cookie: false });
+          a = r.dato ? await Copie.conserva(r.dato) : '';
+          // Scaricata ma non scritta (disco pieno, file bloccato): il sito ha risposto, il guasto è qui.
+          passeggero = !a && (!!r.dato || !!r.passeggero);
+        } catch (_) { passeggero = true; }
+        for (const { esiti, id, prima, tentativi } of voci) {
+          esiti.set(id, { prima, a, passeggero });
+          if (passeggero) prossimo = Math.min(prossimo, ora + ritardo(tentativi + 1));
+        }
       }
     };
     await Promise.all(Array.from({ length: Math.min(IN_PARALLELO, coda.length) }, lavoratore));
     let cambiate = 0;
     for (const [M, , esiti] of gruppi) if (M && esiti.size) cambiate += await M.aggiornaIcone(esiti);
-    return { chieste: perIndirizzo.size, cambiate };
+    return { chieste: perIndirizzo.size, cambiate, prossimo };
   }
 
   // Chi chiede mentre un giro è in corso aspetta il giro dopo, che vede anche le voci arrivate nel frattempo.
@@ -98,12 +134,17 @@ function crea({
       if (!seguente) seguente = corsa.then(() => { seguente = null; return completa(); });
       return seguente;
     }
-    corsa = fuoriIncognito(giro).catch(() => ({ chieste: 0, cambiate: 0 })).finally(() => { corsa = null; });
+    corsa = fuoriIncognito(giro).catch(() => ({ chieste: 0, cambiate: 0, prossimo: Infinity })).finally(() => { corsa = null; });
+    corsa.then((r) => { if (r && r.prossimo < Infinity) pianifica(Math.max(1000, r.prossimo - adesso())); });
     return corsa;
   }
 
+  // Tiene il giro più vicino: una voce nuova non aspetta il riprovo di un guasto lontano.
   function pianifica(ms = ATTESA_NUOVA_MS) {
-    if (timer) return;
+    const quando = Date.now() + ms;
+    if (timer && scade <= quando) return;
+    if (timer) clearTimeout(timer);
+    scade = quando;
     timer = setTimeout(() => { timer = null; completa(); }, ms);
     if (timer.unref) timer.unref();
   }
@@ -116,5 +157,5 @@ function crea({
   return { completa, pianifica, avvio };
 }
 
-module.exports = { crea, daChiedere, statoIcona, esitoIcona, ...crea() };
+module.exports = { crea, daChiedere, statoIcona, esitoIcona, conEsito, RIPROVA_PRIMA_MS, RIPROVA_MAX_MS, ...crea() };
 if (process.env.NODE_ENV === 'test') globalThis.__filoIconeVecchie = module.exports;
