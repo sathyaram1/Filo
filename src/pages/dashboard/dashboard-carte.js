@@ -1340,6 +1340,8 @@
     if (prova.errore) return Promise.resolve(false);
     layout = prova.layout;
     disegna();
+    // L'app a cui un'altra ha preso il posto in una griglia piena è nel «+»: senza l'avviso sembrerebbe sparita.
+    if (prova.spinte) avviso(C.fraseNelPiu(prova.spinte.map((id) => (appDi(id) || { titolo: C.titoloDi(id) }).titolo)));
     return d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa }).then((r) => {
       if (r && r.layout) { layout = C.normalizza(r.layout); disegna(); }
       return !!(r && r.ok);
