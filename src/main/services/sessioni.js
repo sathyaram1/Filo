@@ -66,6 +66,8 @@ function creaNascita({ app, sessioneDefault } = {}) {
     // Incognito: segue le impostazioni del profilo incognito (#754), non quelle del profilo normale. `finestra`: la
     // partizione della finestra incognito a cui la sessione appartiene, anche quando è il jar di un suo sito (#777).
     diIncognito: (crea, finestra) => come('incognito', crea, finestra),
+    // Pagine nelle bolle (#2385): codice scritto dal modello, nessuno risponde per lui, quindi no a tutto.
+    diPagineBolle: (crea) => come('pagine-bolle', crea),
     nate: () => [...nate],
     protezioni: () => protezioni.map((p) => p.nome),
     eNata: (ses) => nate.has(ses),
@@ -73,6 +75,7 @@ function creaNascita({ app, sessioneDefault } = {}) {
     eDiIncognito: (ses) => !!ses && tipi.get(ses) === 'incognito',
     // La finestra incognito della sessione, '' per una sessione che non è dell'incognito.
     finestraIncognito: (ses) => (ses && tipi.get(ses) === 'incognito' && ambiti.get(ses)) || '',
+    eDiPagineBolle: (ses) => !!ses && tipi.get(ses) === 'pagine-bolle',
   };
 }
 
