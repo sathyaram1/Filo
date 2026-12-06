@@ -267,6 +267,8 @@ test('scelto col clic o con Invio prima che torni la ricerca dell’ultima lette
   const titoli = async () => (await voci.locator('.dash-cerca-titolo').allTextContents()).map((t) => t.trim());
   // Una lettera in più e, nello stesso istante, la scelta: la ricerca della lettera nuova torna dopo.
   const letteraEScelta = (come, i) => page.evaluate(([come, i]) => {
+    // Il segno resta sulle bolle mostrate prima dalle frecce: da qui conta solo dove va il centro dopo la scelta.
+    for (const n of document.querySelectorAll('.dash-trovato')) n.classList.remove('dash-trovato');
     const c = document.querySelector('#cercaInput');
     c.value += 'o';
     c.dispatchEvent(new Event('input', { bubbles: true }));
