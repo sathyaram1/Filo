@@ -4,8 +4,8 @@ module.exports = function creaFiloApiShell(ipcRenderer, nuovoNumero) {
   return {
     // Esecuzione shell (modalità terminale della dashboard), gemella di aiStream.
     // onData({chunk, stream}), onExit({code, cwd}), onError({message}).
-    // Ritorna { sendInput(text), abort() }.
-    shellExec: ({ command, cwd, shell, chat, gettone, daFuori, onData, onExit, onError }) => {
+    // onStart({testoAlComando}) quando la shell l'ha preso. Ritorna { sendInput(text), abort() }.
+    shellExec: ({ command, cwd, shell, chat, gettone, daFuori, onStart, onData, onExit, onError }) => {
       const execId = `sh${Date.now()}_${nuovoNumero()}`;
       const offData = (_e, data) => onData && onData(data);
       const offExit = (_e, data) => { cleanup(); onExit && onExit(data); };
