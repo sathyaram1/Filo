@@ -51,14 +51,38 @@ function bytesDaDataUrl(url) {
 // Un rimando a un altro sito che non dà un'immagine (`altrove`) è il portale d'accesso di un Wi-Fi, non la risposta del sito.
 const STATI_PASSEGGERI = new Set([408, 425, 429]);
 
+// La fetch di Electron non dice dove l'ha portata un rimando (`redirected` resta falso): il primo salto si chiede a parte,
+// e solo per una risposta che non è un'immagine. Senza Electron (unit) non c'è salto da vedere.
+function primoRimando(ses, url, cookie) {
+  return new Promise((risolvi) => {
+    let req;
+    try {
+      req = require('electron').net.request({ url, session: ses, redirect: 'manual', useSessionCookies: !!cookie });
+    } catch (_) { risolvi(''); return; }
+    let timer = null;
+    const fine = (dove) => { clearTimeout(timer); try { req.abort(); } catch (_) {} risolvi(dove); };
+    timer = setTimeout(() => fine(''), ATTESA_MS);
+    req.on('redirect', (_stato, _metodo, dove) => fine(String(dove || '')));
+    req.on('response', () => fine(''));
+    req.on('error', () => fine(''));
+    try { req.end(); } catch (_) { fine(''); }
+  });
+}
+
+// Il passaggio da http a https, o alla home, dentro lo stesso sito non è un portale.
+async function portataAltrove(ses, url, res, cookie) {
+  const dove = res.redirected && res.url ? res.url : await primoRimando(ses, url, cookie);
+  return !!dove && !stessoSito(url, dove);
+}
+
 async function scarica(ses, url, cookie) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ATTESA_MS);
   try {
     const res = await ses.fetch(url, { signal: ctrl.signal, credentials: cookie ? 'include' : 'omit', redirect: 'follow' });
-    // Il passaggio da http a https dentro lo stesso sito non è un portale.
-    const altrove = !!res.redirected && !!res.url && !stessoSito(url, res.url);
-    if (!res.ok || !res.body) return { passeggero: altrove || res.status >= 500 || STATI_PASSEGGERI.has(res.status) };
+    if (!res.ok || !res.body) {
+      return { passeggero: res.status >= 500 || STATI_PASSEGGERI.has(res.status) || await portataAltrove(ses, url, res, cookie) };
+    }
     if (Number(res.headers.get('content-length')) > TETTO_BYTE) return {};
     const lettore = res.body.getReader();
     const pezzi = [];
