@@ -289,6 +289,8 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
     sid,
     cwd: startCwd,
     dead: false,
+    // La casella «Invio testo al comando…» c'è solo dove il testo non letto si scarta (write).
+    testoAlComando: cfg.drena === true,
     ready: false,
     proc: null,
     queue: [],        // comandi in attesa: { command, cb }
