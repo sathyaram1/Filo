@@ -1,5 +1,5 @@
 // #1835.1 giro 1 — la × dopo «Rimetti», quando il riordino aveva messo la lezione in una riga sua e in una unita ad
-// altro; e «Rimetti» dalla chat riaperta dopo la × su una riga unita.
+// altro: la seconda × deve togliere anche la riga sua che «Rimetti» ha riportato.
 import { test, expect } from '../../fixtures/electron.mjs';
 
 const LEZIONE = 'L’utente è vegetariano.';
