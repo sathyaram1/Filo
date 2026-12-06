@@ -202,34 +202,37 @@ test('con l\'eco spento cmd non mostra il prompt: il terminale della dashboard r
   assert.equal(uscita.testo.trim(), 'ciao');
 });
 
-// Il terminale chiuso dall'utente si ferma anche quando taskkill non parte (PATH senza System32) o non riesce.
-for (const taskkill of ['manca', 'fallisce']) {
-  test(`chiuso il terminale con cmd, la shell si ferma anche se taskkill ${taskkill === 'manca' ? 'non c\'è' : 'fallisce'}`, SOLO_FUORI, async () => {
-    const uscita = await conCmdFinto(() => new Promise((resolve, reject) => {
-      const sessione = S.createSession({ shell: 'cmd', cwd: TMP });
-      const scade = setTimeout(() => reject(new Error('il terminale con cmd non ha mai risposto')), ATTESA);
-      sessione.exec('echo ciao', {
-        onExit: ({ code }) => { clearTimeout(scade); sessione.kill(); resolve(code); },
-        onError: ({ message }) => { clearTimeout(scade); reject(new Error(message)); },
-      });
-    }), { taskkill });
-    assert.equal(uscita, 0);
-  });
-
-  test(`un comando dell'assistente scaduto si ferma anche se taskkill ${taskkill === 'manca' ? 'non c\'è' : 'fallisce'}`, SOLO_FUORI, async () => {
-    // Una PowerShell finta che non finisce: da sola uscirebbe dopo 30 secondi, oltre il tetto della prova.
-    const ps = join(TMP, 'cmd-finto', 'powershell.exe');
-    const inizio = Date.now();
-    const out = await conCmdFinto(() => {
-      writeFileSync(ps, '#!/usr/bin/env node\nprocess.stdin.resume();\nsetTimeout(() => process.exit(0), 30000);\n');
-      chmodSync(ps, 0o755);
-      return T.runCommand('Start-Sleep 600', { shell: 'powershell', cwd: TMP, trackCwd: true, timeoutMs: 1000 });
-    }, { taskkill });
-    rmSync(ps, { force: true });
-    assert.equal(out.timedOut, true);
-    assert.ok(Date.now() - inizio < 15_000, `il comando scaduto ha tenuto ferma la risposta per ${Date.now() - inizio} ms`);
-  });
+// Una shell si ferma anche quando taskkill non parte (PATH senza System32) o non riesce.
+async function terminaleChiuso(taskkill) {
+  const uscita = await conCmdFinto(() => new Promise((resolve, reject) => {
+    const sessione = S.createSession({ shell: 'cmd', cwd: TMP });
+    const scade = setTimeout(() => reject(new Error('il terminale con cmd non ha mai risposto')), ATTESA);
+    sessione.exec('echo ciao', {
+      onExit: ({ code }) => { clearTimeout(scade); sessione.kill(); resolve(code); },
+      onError: ({ message }) => { clearTimeout(scade); reject(new Error(message)); },
+    });
+  }), { taskkill });
+  assert.equal(uscita, 0);
 }
+
+async function comandoScaduto(taskkill) {
+  // Una PowerShell finta che non finisce: da sola uscirebbe dopo 30 secondi, oltre il tetto della prova.
+  const ps = join(TMP, 'cmd-finto', 'powershell.exe');
+  const inizio = Date.now();
+  const out = await conCmdFinto(() => {
+    writeFileSync(ps, '#!/usr/bin/env node\nprocess.stdin.resume();\nsetTimeout(() => process.exit(0), 30000);\n');
+    chmodSync(ps, 0o755);
+    return T.runCommand('Start-Sleep 600', { shell: 'powershell', cwd: TMP, trackCwd: true, timeoutMs: 1000 });
+  }, { taskkill });
+  rmSync(ps, { force: true });
+  assert.equal(out.timedOut, true);
+  assert.ok(Date.now() - inizio < 15_000, `il comando scaduto ha tenuto ferma la risposta per ${Date.now() - inizio} ms`);
+}
+
+test('chiuso il terminale con cmd, la shell si ferma anche se taskkill non c\'è', SOLO_FUORI, () => terminaleChiuso('manca'));
+test('chiuso il terminale con cmd, la shell si ferma anche se taskkill fallisce', SOLO_FUORI, () => terminaleChiuso('fallisce'));
+test('un comando dell\'assistente scaduto si ferma anche se taskkill non c\'è', SOLO_FUORI, () => comandoScaduto('manca'));
+test('un comando dell\'assistente scaduto si ferma anche se taskkill fallisce', SOLO_FUORI, () => comandoScaduto('fallisce'));
 
 // ─────────── la cartella di lavoro non entra nella ricerca dei programmi (#2312) ───────────
 // Dopo un `cd` in un archivio estratto, il `whoami` del modello deve essere quello del sistema, non quello dell'archivio.
