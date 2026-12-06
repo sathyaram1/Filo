@@ -317,7 +317,7 @@ test('oltre il tetto il taglio si dice: sotto la risposta, nell\'avviso del tito
   await expect(chat.locator('.sn-sidebar-msg-assistant').last()).toHaveText('Nel documento non lo trovo.', { timeout: 15_000 });
   await expect(notaTaglio(chat)).toContainText(nota);
   const [domanda] = await richieste(app, 'chat');
-  expect(domanda.sistema).toContain('Il resto non lo vedi');
+  expect(domanda.visto).toContain('Il resto non lo vedi');
   mkdirSync(SHOTS, { recursive: true });
   await chat.screenshot({ path: `${SHOTS}/1475-editor-taglio-chiaro.png` });
   await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ theme: 'dark' }));
