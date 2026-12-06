@@ -119,7 +119,7 @@ async function azione(vivo, tipo, parametri) {
   // Quello che entra dalla porta conta come una lettura del modello, per tutta la vita del processo.
   const letta = { ...action, _output: r && r.output };
   const f = L.fonteDi(letta);
-  if (f) { segnaLettura(vivo, f); ricordaLetta(vivo, letta); }
+  if (f && false) { segnaLettura(vivo, f); ricordaLetta(vivo, letta); }
   if (!r || !r.executed) {
     const out = r && r.output;
     return nonPuo(String((out && (out.error || out.frase)) || (r && r.error) || 'L\'azione non è partita.'));
