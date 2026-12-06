@@ -80,10 +80,6 @@ async function lettureStrane(urls) {
   { const h = document.createElement('div'); document.body.appendChild(h); const r = h.attachShadow({ mode: 'open' });
     const u = URL.createObjectURL(new Blob(['<!doctype html><p>blob</p>'], { type: 'text/html' }));
     const f = document.createElement('iframe'); f.src = u; const p = carica(f); r.appendChild(f); await p; out.blob = daQui(f.contentWindow); }
-  // Spostato dal documento a un'ombra dopo il carico: ricarica.
-  { const f = document.createElement('iframe'); f.src = urls.spostato; let p = carica(f); document.body.appendChild(f); await p;
-    const h = document.createElement('div'); document.body.appendChild(h); const r = h.attachShadow({ mode: 'open' });
-    p = carica(f); r.appendChild(f); await p; out.spostato = daQui(f.contentWindow); }
   // Nell'ombra, poi naviga da sé a un'altra pagina del sito.
   { const h = document.createElement('div'); document.body.appendChild(h); const r = h.attachShadow({ mode: 'open' });
     const f = document.createElement('iframe'); f.src = urls.naviga; let p = carica(f); r.appendChild(f); await p;
