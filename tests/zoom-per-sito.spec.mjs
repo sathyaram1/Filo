@@ -168,7 +168,7 @@ test('una scheda chiusa e riaperta dopo che il sito ha cambiato zoom prende quel
 // #2815.3 — Lo zoom dato a un sito passa anche alle sue schede aperte in un'altra finestra normale, che ha la stessa memoria.
 test('due finestre normali sullo stesso sito: lo zoom dato in una passa subito alla scheda dell\'altra', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
-  const a = await apri(openTab, testServer, 1);
+  // La seconda finestra nasce prima della scheda del sito: nascendo dopo ne ripristinerebbe una copia.
   const b = testServer.html(PAGINA(2));
   const altro = testServer.html(PAGINA(3), { pubblico: true });
   await app.evaluate(async ({ BrowserWindow }, urls) => {
