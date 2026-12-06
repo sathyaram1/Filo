@@ -1,43 +1,56 @@
 // Una pagina riscritta da capo (document.open) ha i suoi ascolti prima di quelli di Filo, e un sito che ferma l'Esc sulla
-// finestra lo vedeva per primo (#859.1). Il preload di un riquadro riscritto dice se ha un pezzo di Filo aperto: l'Esc lo
-// prende il main prima della pagina e lo consegna lì. Prove: tests/esc-sito-che-si-tiene-il-tasto.spec.mjs.
+// finestra lo vedeva per primo (#859.1). Lì l'Esc lo prende il main e lo dà prima ai pezzi di Filo; se non lo usano torna
+// alla pagina, vero com'era. Prove: tests/esc-sito-che-si-tiene-il-tasto.spec.mjs.
 
 const riscritti = new WeakMap();
+const attese = new WeakMap();
+// Un riquadro che non risponde non si tiene il tasto.
+const RISPOSTA_MS = 300;
+let giri = 0;
 
-const chiave = (processId, routingId) => `${processId}-${routingId}`;
+const chiave = (f) => `${f.processId}-${f.routingId}`;
 
-function segna(wc, frame, aperto) {
-  if (!wc || !frame || typeof aperto !== 'boolean') return;
+function segna(wc, frame) {
+  if (!wc || !frame) return;
   let m = riscritti.get(wc);
   if (!m) { m = new Map(); riscritti.set(wc, m); }
-  m.set(chiave(frame.processId, frame.routingId), { frame, aperto });
+  m.set(chiave(frame), frame);
 }
 
-// Il riquadro ha cambiato documento: quello nuovo non ha detto niente.
+// Il riquadro ha cambiato documento: quello nuovo non è riscritto.
 function dimentica(wc, processId, routingId) {
   const m = wc && riscritti.get(wc);
-  if (m) m.delete(chiave(processId, routingId));
+  if (m) m.delete(`${processId}-${routingId}`);
 }
 
-// 'preso': l'Esc è andato ai pezzi di Filo aperti. 'riscritta': il riquadro col fuoco è riscritto e non ha niente di Filo
-// aperto, quindi nessun ascolto nostro lo vedrà in tempo. null: la regola di sempre.
+// Dal before-input-event della scheda: true se l'Esc l'ha preso il main.
 function tasto(wc, input) {
-  if (!input || input.type !== 'keyDown' || (input.key !== 'Escape' && input.code !== 'Escape')) return null;
-  const m = wc && riscritti.get(wc);
-  if (!m || !m.size) return null;
-  let preso = false;
-  for (const [k, v] of m) {
-    try {
-      if (v.frame.detached) { m.delete(k); continue; }
-      if (!v.aperto) continue;
-      v.frame.send('filo:esc-dal-main');
-      preso = true;
-    } catch (_) { m.delete(k); }
-  }
-  if (preso) return 'preso';
-  let fuoco = null;
-  try { fuoco = wc.focusedFrame || wc.mainFrame; } catch (_) { fuoco = null; }
-  return fuoco && m.has(chiave(fuoco.processId, fuoco.routingId)) ? 'riscritta' : null;
+  if (!input || input.type !== 'keyDown' || (input.key !== 'Escape' && input.code !== 'Escape')) return false;
+  if (wc._filoEscRimandato) { wc._filoEscRimandato = false; return false; }
+  const m = riscritti.get(wc);
+  if (!m || !m.size) return false;
+  let f = null;
+  try { f = wc.focusedFrame || wc.mainFrame; } catch (_) { f = null; }
+  if (!f || f.detached || !m.has(chiave(f))) return false;
+  const giro = ++giri;
+  try { f.send('filo:esc-dal-main', giro); } catch (_) { return false; }
+  const timer = setTimeout(() => risposta(wc, giro, false), RISPOSTA_MS);
+  attese.set(wc, { giro, timer, input });
+  return true;
 }
 
-module.exports = { segna, dimentica, tasto };
+// `rimanda(wc)`: chi decide cosa fa l'Esc che i pezzi di Filo non hanno usato (di norma: alla pagina).
+function risposta(wc, giro, usato, rimanda = alla) {
+  const a = attese.get(wc);
+  if (!a || a.giro !== giro) return;
+  clearTimeout(a.timer);
+  attese.delete(wc);
+  if (!usato && !wc.isDestroyed()) rimanda(wc);
+}
+
+function alla(wc) {
+  wc._filoEscRimandato = true;
+  try { wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' }); } catch (_) { wc._filoEscRimandato = false; }
+}
+
+module.exports = { segna, dimentica, tasto, risposta, alla };
