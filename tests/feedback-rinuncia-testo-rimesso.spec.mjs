@@ -20,7 +20,8 @@ async function newtabPage(app) {
 }
 
 // La coda non parte da sola: la si svuota a mano DOPO aver rotto la cifratura, come una copia di Filo che perde la
-// chiave fra l'invio e la partenza.
+// chiave fra l'invio e la partenza. Finché la rilettura prima dell'invio (#1403) tiene la voce il flush la salta: si
+// ripete fino a lì.
 const codaFerma = (app) => app.evaluate(() => { globalThis.SN_FEEDBACK_OUTBOX._setAuto(false); });
 const cifraturaRottaESvuota = (app) => app.evaluate(async () => {
   globalThis.SN_FEEDBACK_CRYPTO.hasPublicKey = () => false;
