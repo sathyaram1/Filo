@@ -2959,7 +2959,10 @@
     if (contesto.img) { out.immagine = rett(contesto.img); out.indirizzoImmagine = out.immagine; }
     if (contesto.link) { out.link = rett(contesto.link); out.file = out.link; }
     if (contesto.media) { out.media = rett(contesto.media); out.indirizzoMedia = out.media; }
-    if (contesto.editable) out.campo = rett(campoRicco(target) || (target && target.closest && target.closest('input, textarea, [contenteditable]')));
+    if (contesto.editable) {
+      const sigillato = pasteContext && pasteContext.kind === 'sigillato' ? pasteContext.el : null;
+      out.campo = rett(campoRicco(target) || (target && target.closest && target.closest('input, textarea, [contenteditable]')) || sigillato);
+    }
     // Il riquadro che «Nascondi questo riquadro» toglierà: lo si vede contornato prima del clic.
     if (!IS_SUBFRAME && !PAGINA_DI_FILO && self.SN_RIQUADRO_DA_NASCONDERE) out.riquadro = rett(self.SN_RIQUADRO_DA_NASCONDERE.scegli(target));
     for (const k of Object.keys(out)) if (!out[k]) delete out[k];
