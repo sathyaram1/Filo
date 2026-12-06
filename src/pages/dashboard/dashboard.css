@@ -742,11 +742,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   cursor: pointer;
 }
 .dash-flash-azione:hover, .dash-flash-azione:focus-visible { opacity: 0.8; outline: none; }
-
-/* Chat ripiegata: il filo si nasconde; la freccia, girata, resta sopra il campo, che scende in fondo. */
-.dash[data-chat-ripiegata="1"] .dash-thread { display: none; }
-.dash[data-chat-ripiegata="1"] .dash-barra-riga { flex: 1; align-items: flex-end; }
-.dash[data-chat-ripiegata="1"] .dash-ripiega svg { transform: rotate(180deg); }
 .dash-bubbles {
   --dash-filo-gap: 14px;
   flex: 1;
