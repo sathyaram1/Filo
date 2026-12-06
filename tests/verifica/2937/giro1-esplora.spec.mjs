@@ -120,6 +120,26 @@ test('il nome col cancelletto arriva giusto anche nel filo delle pagine visitate
   expect(visite.every((t) => t === nome)).toBe(true);
 });
 
+test('il nome col cancelletto nell\'elenco del tasto destro su Indietro, dopo essere passati al web', async ({ app, testServer }) => {
+  test.setTimeout(60_000);
+  const sito = testServer.html('<!doctype html><title>Sul web</title><p>w</p>');
+  const dir = join(cartellaTemporanea('indietro-'), 'carte');
+  mkdirSync(dir, { recursive: true });
+  await home(app);
+  const nome = 'Fattura #12.txt';
+  writeFileSync(join(dir, nome), 'importo 12');
+  expect((await execAction(app, { type: 'NAVIGA', url: join(dir, nome) }, { parole: `apri ${join(dir, nome)}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await tm(app, (t) => (t.tabs.find((x) => /^file:/.test(x.url || '')) || {}).id || null)), { timeout: 10_000 }).toBeTruthy();
+  await tm(app, (t, i) => t.activate(i), id);
+  await expect.poll(() => tm(app, (t, i) => (t.tabs.find((x) => x.id === i) || {}).title, id), { timeout: 10_000 }).toBe(nome);
+  await tm(app, (t, { i, u }) => t.navigate(i, u), { i: id, u: sito });
+  await expect.poll(() => tm(app, (t, i) => (t.tabs.find((x) => x.id === i) || {}).title, id), { timeout: 10_000 }).toBe('Sul web');
+  const voci = await tm(app, (t, i) => t.vociCronologia('indietro', i), id);
+  console.log('[esplora] elenco indietro', JSON.stringify(voci));
+  expect(voci.map((v) => v.titolo)).toEqual([nome]);
+});
+
 test('cornici: target _blank, _top e window.open verso un sito aprono il sito', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   const sito = testServer.html('<!doctype html><title>Sito progetto</title><p>s</p>');
