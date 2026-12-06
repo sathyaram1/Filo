@@ -45,13 +45,17 @@ function bytesDaDataUrl(url) {
   return /;\s*base64\s*$/i.test(m[1]) ? Buffer.from(grezzo, 'base64') : Buffer.from(grezzo, 'latin1');
 }
 
+// Solo una risposta del sito dice che l'icona non c'è; rete, tempo scaduto, troppe richieste o un server in difficoltà sono
+// guasti passeggeri (`passeggero`), che chi chiede una volta sola riprova (iconeVecchie.js, #1273.2).
+const STATI_PASSEGGERI = new Set([408, 425, 429]);
+
 async function scarica(ses, url, cookie) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ATTESA_MS);
   try {
     const res = await ses.fetch(url, { signal: ctrl.signal, credentials: cookie ? 'include' : 'omit', redirect: 'follow' });
-    if (!res.ok || !res.body) return null;
-    if (Number(res.headers.get('content-length')) > TETTO_BYTE) return null;
+    if (!res.ok || !res.body) return { passeggero: res.status >= 500 || STATI_PASSEGGERI.has(res.status) };
+    if (Number(res.headers.get('content-length')) > TETTO_BYTE) return {};
     const lettore = res.body.getReader();
     const pezzi = [];
     let tot = 0;
@@ -59,12 +63,12 @@ async function scarica(ses, url, cookie) {
       const { done, value } = await lettore.read();
       if (done) break;
       tot += value.length;
-      if (tot > TETTO_BYTE) return null;
+      if (tot > TETTO_BYTE) return {};
       pezzi.push(Buffer.from(value));
     }
-    return Buffer.concat(pezzi);
+    return { buf: Buffer.concat(pezzi) };
   } catch (_) {
-    return null;
+    return { passeggero: true };
   } finally {
     clearTimeout(timer);
     ctrl.abort();
