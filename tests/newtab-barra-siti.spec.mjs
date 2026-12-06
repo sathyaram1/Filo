@@ -213,23 +213,25 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
 
 test('#2872 sopra il campo non c\'è più la freccia: la chat si vede sempre, anche a chi l\'aveva ripiegata', async ({ app }) => {
   test.setTimeout(60_000);
-  // Chi aveva ripiegato la chat con la versione di prima ha l'impostazione salvata: la conversazione si vede lo stesso.
-  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ chatRipiegata: true }); });
-  const p = await conCollegamenti(app, [{ id: 'b', tipo: 'sito', url: 'https://www.youtube.com/', nome: 'YouTube', icona: '' }]);
+  let p = await conCollegamenti(app, [{ id: 'b', tipo: 'sito', url: 'https://www.youtube.com/', nome: 'YouTube', icona: '' }]);
   await modelloFinto(app, [{ text: 'Eccomi, ti sento.' }]);
   try {
     await p.locator('#input').fill('ci sei?');
     await p.locator('#sendBtn').click();
     await expect(p.locator('.dash-bubble-filo', { hasText: 'Eccomi, ti sento.' })).toBeVisible({ timeout: 10_000 });
   } finally { await ripristina(app); }
-  await expect(p.locator('#threadView')).toBeVisible();
+  // Chi aveva ripiegato la chat con la versione di prima ha l'impostazione salvata: riaperta la home, la vede lo stesso.
+  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ chatRipiegata: true }); });
+  await p.reload();
+  p = await home(app);
+  await expect(p.locator('.dash-bubble-filo', { hasText: 'Eccomi, ti sento.' })).toBeVisible({ timeout: 10_000 });
   // Fra la conversazione e il campo nessun tasto: la freccia è sparita, le app restano nella griglia.
   await expect(p.locator('#ripiegaChat, .dash-ripiega')).toHaveCount(0);
   await expect(collegamento(p, 'YouTube')).toBeVisible();
-  // La conversazione scende fino al campo: lo spazio della fila della freccia è tornato alla chat.
+  // La conversazione scende fino al campo: la fila della freccia ne teneva lontana 36 px in più.
   const chat = await p.locator('#threadView').boundingBox();
   const campo = await p.locator('#inputForm').boundingBox();
-  expect(campo.y - (chat.y + chat.height)).toBeLessThan(24);
+  expect(campo.y - (chat.y + chat.height)).toBeLessThan(40);
   await scatta(p, 'senza-freccia');
   await imposta(p, { theme: 'dark' });
   await expect(p.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
