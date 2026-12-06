@@ -121,7 +121,7 @@ test('#1835.1 una riga unita prima che il riordino tenesse le origini non si spe
   const l = { ts: '2026-12-01T10:00:00.000Z', text: 'L\'utente è vegetariano.' };
   await M.setMemory({ PROFILO: '', PREFERENZE: 'È vegetariano e non beve alcol' });
   await globalThis.chrome.storage.local.set({
-    [globalThis.SN_CONST.KEYS.FILO_MEMORY_FONTI]: {
+    [globalThis.SN_CONST.STORAGE_KEYS.FILO_MEMORY_FONTI]: {
       righe: { PREFERENZE: [{ testo: 'È vegetariano e non beve alcol', fonti: [], nata: null, lezioni: [Q.chiaveLezione(l), 'Lffffffff'] }] },
       nascoste: [], versione: 1,
     },
