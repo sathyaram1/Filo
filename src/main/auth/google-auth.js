@@ -533,11 +533,13 @@ function segreti() {
 }
 
 function chiudiSessione() {
+  const prima = session;
   const foto = session && session.foto;
   session = null;
   ricordata = false;
   store.clear();
   if (foto) copie().togliSeOrfane(foto);
+  avvisaSeAltroAccount(prima);
 }
 
 function signOut() {
