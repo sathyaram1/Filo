@@ -89,27 +89,7 @@ function comandoDiProva() {
 // yt-dlp per Windows e macOS è un lanciatore che apre un secondo processo: si ferma tutto l'albero, ffmpeg compreso.
 // `subito`: Filo sta uscendo, e la cartella si toglie appena il comando torna.
 function fermaAlbero(figlio, { subito = false } = {}) {
-  if (!figlio || figlio.exitCode !== null || figlio.signalCode) return;
-  if (process.platform === 'win32') {
-    // Se taskkill non parte (PATH senza System32, fork negato) o non riesce, si ferma almeno yt-dlp; un suo 'error'
-    // senza ascoltatore sarebbe un'eccezione nel main (#2922).
-    const ripiego = () => { try { figlio.kill(); } catch (_) {} };
-    const a = ['/pid', String(figlio.pid), '/T', '/F'];
-    const opzioni = { windowsHide: true, stdio: 'ignore' };
-    try {
-      if (subito) {
-        const r = spawnSync('taskkill', a, opzioni);
-        if (r.error || r.status !== 0) ripiego();
-      } else {
-        const t = spawn('taskkill', a, opzioni);
-        t.on('error', ripiego);
-        t.on('exit', (codice) => { if (codice) ripiego(); });
-      }
-    } catch (_) { ripiego(); }
-  } else {
-    const segnale = subito ? 'SIGKILL' : 'SIGTERM';
-    try { process.kill(-figlio.pid, segnale); } catch (_) { try { figlio.kill(segnale); } catch (_) {} }
-  }
+  alberoProcessi.fermaAlbero(figlio, { subito, gruppo: true, segnale: subito ? 'SIGKILL' : 'SIGTERM' });
 }
 
 function eseguiYtdlp(comando, argomenti, { suEvento, fermato, cartella, proxy = '' }) {
