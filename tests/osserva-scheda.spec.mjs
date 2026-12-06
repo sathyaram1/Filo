@@ -384,7 +384,7 @@ test('un messaggio arrivato non cambia i freni dell\'osservazione, per nessuna s
     const annullo = await esegui({ type: 'ANNULLA_CAMBIO' });
     const attesa = await esegui({ type: 'IMPOSTA_PREFERENZA', chiave: 'attesa della scheda osservata', valore: '5 secondi' });
     const serie = await esegui({ type: 'PULSANTE_PREFERENZE', pulsante: 'ripristina_tutto' });
-    const altra = await esegui({ type: 'IMPOSTA_PREFERENZA', chiave: 'tetto della scheda osservata', valore: 5, _non: 1 });
+    const altra = await esegui({ type: 'IMPOSTA_PREFERENZA', chiave: 'riquadro_zoom', valore: 2000 });
     const dopo = globalThis.SN_CONST.opzioniOsserva((await S.getSettings()).osserva);
     // L'utente, col suo sì: passa.
     const conSi = await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', chiave: 'tetto della scheda osservata', valore: 90 }, { fontiLette, confirmed: true });
