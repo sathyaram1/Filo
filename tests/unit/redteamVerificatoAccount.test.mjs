@@ -86,10 +86,12 @@ test('la lettura in corso per l’account di prima non risponde per quello nuovo
   Verificato.leggiCon(() => new Promise((risolvi) => letture.push({ email: google.getProfile()?.email, risolvi })));
   ricarica('senza-codice@prova.test');
   const primo = Verificato.assicura();
+  await new Promise(setImmediate);
   assert.equal(letture.length, 1);
 
   ricarica('con-codice@prova.test');
   const secondo = Verificato.assicura();
+  await new Promise(setImmediate);
   assert.equal(letture.length, 2, 'l’account nuovo ha la sua lettura, non aspetta quella di prima');
   assert.equal(letture[1].email, 'con-codice@prova.test');
 
