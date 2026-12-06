@@ -738,7 +738,10 @@ test('#1685 il riordino: un no resta un no, e un riordino che non riesce lo sann
     await expect(page.locator('.dash-bubble-filo', { hasText: /NON RIUSCITO, riprova/ }), 'il guasto torna al modello').toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('.dash-bubble-filo', { hasText: /NON RIUSCITO, riprova/ }), 'una bolla sola').toHaveCount(1);
-    expect(ultimoMessaggio((await chiamateAlModello(app))[2])).toMatch(/NON riuscita: [^\n]*\(perché: Filo non è riuscito a valutare le schede/);
+    // Il modello che riparte legge la domanda del pannello, non il nome interno dell'azione (#2794.2).
+    const dopoIlGuasto = ultimoMessaggio((await chiamateAlModello(app))[2]);
+    expect(dopoIlGuasto).toMatch(/NON riuscita: Riordinare le schede e archiviare quelle non più utili[^\n]*\(perché: Filo non è riuscito a valutare le schede/);
+    expect(dopoIlGuasto).not.toMatch(/PULISCI_TAB/);
     await expect.poll(async () => (await esiti()).map((v) => v.esito), { timeout: 8_000 }).toEqual(['fallito']);
     await expect(righeRiordino.filter({ hasText: /Filo non è riuscito a valutare le schede/ })).toHaveCount(1);
     await expect(righeRiordino.filter({ hasText: 'detto no alla conferma' })).toHaveCount(0);
@@ -848,7 +851,9 @@ test('#1685 eliminazione dall\'archivio: un no resta un no, e una non riuscita l
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'danger');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'NON ELIMINATE' }), 'il guasto torna al modello').toBeVisible({ timeout: 10_000 });
-    expect(ultimoMessaggio((await chiamateAlModello(app))[2])).toMatch(/NON riuscita: [^\n]*\(perché: l’archivio è rimasto com’era/);
+    const dopoIlGuasto = ultimoMessaggio((await chiamateAlModello(app))[2]);
+    expect(dopoIlGuasto, 'la domanda del pannello, non il nome interno (#2794.2)').toMatch(/NON riuscita: Svuotare l'archivio[^\n]*\(perché: l’archivio è rimasto com’era/);
+    expect(dopoIlGuasto).not.toMatch(/CANCELLA_ARCHIVIO/);
     await expect.poll(esiti, { timeout: 8_000 }).toEqual(['fallito:l’archivio è rimasto com’era']);
     expect(await app.evaluate(async () => (await globalThis.SN_ARCHIVED_TABS.list()).length)).toBe(2);
   } finally {
@@ -1314,6 +1319,47 @@ test('#2794.1 riaperta la chat, l\'evento aggiunto al calendario ha le note inte
     const [d] = await descrizioni(app);
     expect(d, 'gli a capo delle note restano').toContain('Portare:\\n- tessera sanitaria\\n- impegnativa\\n');
     expect(d, 'le note non si tagliano').toContain(coda);
+  } finally {
+    await app.evaluate(({ shell }) => { if (globalThis.__openPathVero) shell.openPath = globalThis.__openPathVero; });
+    await ripristina(app);
+  }
+});
+
+// #2794.2 — non solo le note: riaperta, il bottone manda al calendario l'evento uguale a quello della diretta, col luogo
+// su più righe. Si confronta tutto l'evento, tranne ciò che cambia a ogni file (UID e ora di creazione).
+const eventiAperti = async (app) => (await app.evaluate(() => globalThis.__icsAperti || [])).map((f) => readFileSync(f, 'utf8')
+  .replace(/\r?\n[ \t]/g, '').split(/\r?\n/).filter((r) => r && !/^(UID|DTSTAMP):/.test(r)).join('\n'));
+test('#2794.2 riaperta la chat, «Aggiungi al calendario» manda il luogo su più righe come in diretta', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await app.evaluate(({ shell }) => {
+    globalThis.__openPathVero = shell.openPath;
+    globalThis.__icsAperti = [];
+    shell.openPath = async (f) => { globalThis.__icsAperti.push(f); return ''; };
+  });
+  const evento = { id: 'e1', name: 'EVENTO_CALENDARIO', arguments: JSON.stringify({ data: '2026-12-10', ora: '10:00', titolo: 'Visita', luogo: 'Ospedale San Paolo\nPadiglione B, secondo piano' }) };
+  const bottone = page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Aggiungi al calendario' });
+  try {
+    await modelloFinto(app, [{ text: 'Ecco la visita.', toolCalls: [evento] }, { text: '' }]);
+    await chiedi(page, 'visita il 10 alle 10 al San Paolo, padiglione B');
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    await expect(bottone).toHaveCount(1, { timeout: 8_000 });
+    await bottone.click();
+    await expect.poll(async () => (await eventiAperti(app)).length, { timeout: 10_000 }).toBe(1);
+
+    await page.goto('filo://dashboard/dashboard.html');
+    await modelloFinto(app, [{ text: 'Ecco di nuovo la visita.', toolCalls: [evento] }, { text: '' }]);
+    await chiedi(page, 'segna la visita al San Paolo, padiglione B');
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    const chat = await chatCon(app, 'segna la visita al San Paolo, padiglione B');
+    await dimenticaLaMemoria(app, chat.id);
+    await riapri(app, page, chat.id);
+    await expect(bottone).toHaveCount(1, { timeout: 8_000 });
+    await bottone.click();
+    await expect.poll(async () => (await eventiAperti(app)).length, { timeout: 10_000 }).toBe(2);
+    const [inDiretta, daRiaperta] = await eventiAperti(app);
+    expect(inDiretta, 'in diretta il luogo va a capo').toContain('LOCATION:Ospedale San Paolo\\nPadiglione B\\, secondo piano');
+    expect(daRiaperta, 'riaperta, lo stesso evento').toBe(inDiretta);
   } finally {
     await app.evaluate(({ shell }) => { if (globalThis.__openPathVero) shell.openPath = globalThis.__openPathVero; });
     await ripristina(app);
