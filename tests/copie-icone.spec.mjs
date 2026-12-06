@@ -218,7 +218,7 @@ test('«Aperti per dopo»: una pagina senza copia dell\'icona (da proxy, o un si
     savedPages: [
       { id: 'p1', url: 'https://con-icona.example/a', title: 'Con la sua icona', favicon: png, savedAt: '2026-10-01T10:00:00.000Z' },
       { id: 'p2', url: 'https://dal-proxy.example/b', title: 'Salvata da una scheda col proxy', favicon: '', proxy: { country: 'us', tier: null }, savedAt: '2026-10-02T10:00:00.000Z' },
-      { id: 'p3', url: 'https://senza-icona.example/c', title: 'Sito senza icona', favicon: '', iconaMancante: true, savedAt: '2026-10-03T10:00:00.000Z' },
+      { id: 'p3', url: 'https://senza-icona.example/c', title: 'Sito senza icona', favicon: '', iconaAssente: true, savedAt: '2026-10-03T10:00:00.000Z' },
     ],
   }), 'utf8');
   let app = null;
