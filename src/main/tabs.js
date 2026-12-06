@@ -3934,7 +3934,8 @@ class TabManager {
       // Una pagina del computer resta senza rete: il web si apre in una scheda normale, solo col clic (#1905.12).
       if (!fraFile && FileDelComputer.inSessioneDiFile(wc) && WEB.test(String(url || ''))) {
         event.preventDefault();
-        this._webDaFile(tab, url, { gesto: Permessi.gestoRecente(wc) });
+        // Una scheda per clic, come le finestre: una pagina che rinavighi di continuo non ne apre altre.
+        this._webDaFile(tab, url, { gesto: Permessi.gestoRecente(wc) && Permessi.gestoPerUnaFinestra(wc) });
         return;
       }
       // SICUREZZA: niente schemi non-web in cima. mailto/tel/sms non sono
