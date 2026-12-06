@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-for (const f of ['cmdClassify', 'actionLevels', 'guardianoStatico', 'urlExfil']) require(join(ROOT, 'src', 'shared', `${f}.js`));
+for (const f of ['tabColor', 'constants', 'preferences', 'cmdClassify', 'actionLevels', 'guardianoStatico', 'urlExfil']) require(join(ROOT, 'src', 'shared', `${f}.js`));
 const { eseguiGiro } = require(join(ROOT, 'src', 'main', 'services', 'giroAzioni.js'));
 const L = globalThis.SN_ACTION_LEVELS;
 const X = globalThis.SN_URL_EXFIL;
@@ -107,7 +107,7 @@ function giroConProposte() {
       ...proposte.passi({
         avvia: async (a) => {
           partite.push(a.id);
-          if (a.type === 'LEGGI_IMPOSTAZIONI') return { executed: true, kept: false, output: { voci: [a.letto || 'Installa gli aggiornamenti da solo: acceso'] } };
+          if (a.type === 'LEGGI_IMPOSTAZIONI') return { executed: true, kept: false, output: { voci: [a._letto || 'Installa gli aggiornamenti da solo: acceso'] } };
           return { executed: false, kept: true, needsConfirm: 2 };
         },
         dopo: async (a, res) => { esiti.push({ action: a, res }); },
@@ -157,7 +157,7 @@ test('un giro che ripete la proposta in attesa e una lettura con lo stesso esito
   const { giro, senzaNovita } = giroConProposte();
   assert.equal(senzaNovita(await giro([leggi('l1'), spegni('c1', false)])), false, 'primo giro: tutto nuovo');
   assert.equal(senzaNovita(await giro([leggi('l2'), spegni('c2', 'false')])), true, 'stessa lettura, stesso esito, stessa modifica');
-  assert.equal(senzaNovita(await giro([leggi('l3', { letto: 'cambiata' }), spegni('c3')])), false, 'la lettura ha dato un esito nuovo');
+  assert.equal(senzaNovita(await giro([leggi('l3', { _letto: 'cambiata' }), spegni('c3')])), false, 'la lettura ha dato un esito nuovo');
   assert.equal(senzaNovita(await giro([leggi('l4', { cerca: 'tema' }), spegni('c4')])), false, 'una lettura mai fatta è nuova');
   assert.equal(senzaNovita(await giro([leggi('l5')])), false, 'senza una proposta ripetuta la regola non vale');
 });
