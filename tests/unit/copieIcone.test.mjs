@@ -384,8 +384,8 @@ test('un’icona che il disco non scrive resta da fare: il data: rimasto non si 
   try {
     await R.completa();
     assert.equal((await voce('d1')).favicon, gif(1), 'il data: che non si è scritto è andato perso');
-    assert.equal((await voce('d1')).iconaMancante, undefined);
-    assert.equal((await voce('d2')).iconaMancante, undefined, 'il disco pieno ha chiuso la voce');
+    assert.equal((await voce('d1')).iconaAssente, undefined);
+    assert.equal((await voce('d2')).iconaAssente, undefined, 'il disco pieno ha chiuso la voce');
     assert.equal((await voce('d2')).iconaTentativi, 1);
   } finally {
     rmSync(cartella, { force: true });
