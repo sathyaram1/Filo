@@ -2,9 +2,9 @@
 // lo dà lo script, se bastano lo giudica chi legge (#1363). Regole: tests/unit/contaProve.test.mjs.
 // Uso: node scripts/conta-prove.mjs [--base <sha>] [--head <sha>] [--server <clone>] [--json] (base: dove il ramo si stacca da origin/main)
 
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { absolutizeOutput, pinnedRepoRoot } from './lib/tools-pin.mjs';
+import { absolutizeOutput, repoDelLavoro } from './lib/tools-pin.mjs';
 import { PROVE_SERVER, testoDelConto } from './lib/conta-prove.mjs';
 import { contaDelLavoro, estremiDelLavoro, parteDelServer, ramoCorrente } from './lib/lettura-diff.mjs';
 
