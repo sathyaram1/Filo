@@ -283,13 +283,33 @@
   // solo per le schede aperte prima di adesso (una visita di dopo non è stata tolta). Vale finché Filo resta aperto.
   const dimenticate = [];
 
+  // Le pagine di un sito o di un indirizzo tolti escono anche dalla cronologia di Indietro delle altre schede (#2886.3).
+  function storiaSenza(storia, regole) {
+    const E = global.SN_FILO_EVENTI;
+    const tolta = (v) => regole.some((r) => (r.url && v.url === r.url) || (r.sito && E && E.delSito(v.url, r.sito)));
+    const s = perConservare(storia);
+    return s ? perConservare({ prima: s.prima.filter((v) => !tolta(v)), dopo: s.dopo.filter((v) => !tolta(v)) }) : null;
+  }
+
   async function dimenticaPagine(periodo = {}) {
     if (Disco.inIncognito()) return 0;
     dimenticate.push(regolaDimenticate(periodo, { finoA: Date.now() }));
     const r = regolaDimenticate(periodo);
     const d = await apri();
     const ids = d.tutti().filter((t) => coperta(t, r)).map((t) => t.id);
-    return ids.length ? togli(d, ids) : 0;
+    const tolte = ids.length ? togli(d, ids) : 0;
+    if (r.sito || r.url) {
+      const cambia = (t) => t.storia && JSON.stringify(storiaSenza(t.storia, [r])) !== JSON.stringify(perConservare(t.storia));
+      if (d.tutti().some(cambia)) {
+        d.riscrivi((t) => {
+          if (!cambia(t)) return t;
+          const { storia, ...resto } = t;
+          const s = storiaSenza(storia, [r]);
+          return s ? { ...resto, storia: s } : resto;
+        });
+      }
+    }
+    return tolte;
   }
 
   // Quante ne toglierebbe dimenticaPagine: il conto che la conferma dice prima del sì (#866.1).
