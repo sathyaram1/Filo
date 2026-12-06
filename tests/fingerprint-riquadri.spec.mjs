@@ -793,7 +793,9 @@ async function funzioniDAltri() {
   const g = W.document.createElement('iframe');
   W.document.body.appendChild(g);
   const out = {};
-  for (const [chi, X] of [['vuoto', W], ['annidato', g.contentWindow]]) {
+  // Nella pagina i sostituti nascono nel regno giusto: ciò che manca anche lì è del motore (un nativo di V8 nato
+  // altrove, come Date.prototype.toTemporalInstant), e c'è anche senza Filo.
+  for (const [chi, X] of [['pagina', window], ['vuoto', W], ['annidato', g.contentWindow]]) {
     const fuori = [];
     const guarda = (dove, o) => {
       for (const k of Reflect.ownKeys(o)) {
