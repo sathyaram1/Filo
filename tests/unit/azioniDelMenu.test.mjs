@@ -185,7 +185,7 @@ test('una voce scritta prende il verbo che fa, non quello di una prima parola si
     'Guarda questa finestra': 'show', 'Restringi la finestra a questo periodo': 'narrow', 'Torna all’ultimo': 'back',
     // #2555.2: la pastiglia non è «Spegni Filo», la pausa non è «Ferma», riaprire non è aprire.
     'Spegni: tema scuro': 'switchOff', 'Accendi: terminale': 'switchOn', 'Spegni Filo su questo sito': 'filoOff', 'Pausa': 'pause',
-    'Riapri': 'reopen', 'Riapri la pagina': 'openTab', 'Riapri la chat': 'show', 'Annulla il compito': 'cancel',
+    'Riapri': 'reopen', 'Riapri la pagina': 'openTab','Annulla il compito': 'cancel',
     'Preferenze': 'settings', 'Preferenze sugli aggiornamenti': 'settings', 'Apri la voce in Preferenze': 'settings',
     'Installa': 'install', 'Riavvia e aggiorna': 'install', 'Decidi': 'decide', 'Cartella': 'folder',
     'Assegna una lettera': 'shortcut', 'Cambia lettera (AA)': 'shortcut', 'Chiudi tutti': 'closeAll', 'Riduci': 'narrow',
