@@ -27,11 +27,7 @@ async function aiutoFinto(app) {
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
       const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
       if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: '{}' };
-      // I cambi del giorno stanno nel contesto del passo, in testa all'ultimo messaggio (#1098), le regole nel sistema.
-      const testo = (m) => (typeof m.content === 'string' ? m.content
-        : (Array.isArray(m.content) ? m.content.filter((p) => p && p.type === 'text').map((p) => p.text).join('\n') : ''));
-      const visto = messages.map(testo).join('\n');
-      const sa = visto.includes('CAMBI:') && visto.includes(' 100 INR') && visto.includes('[[calc: X/<tasso> | eur]]');
+      const sa = sistema.includes('CAMBI:') && sistema.includes(' 100 INR') && sistema.includes('[[calc: X/<tasso> | eur]]');
       const text = JSON.stringify({
         text: sa ? '3000 rupie sono circa [[calc: 3000/100 | eur]] €, al cambio del 2 dicembre.' : '3000 rupie sono circa 33 euro, al cambio del 2 dicembre.',
         status: 'done',
