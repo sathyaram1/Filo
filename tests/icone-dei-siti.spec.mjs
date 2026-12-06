@@ -108,6 +108,17 @@ test('la home e la chat mostrano l\'icona dei siti senza chiedere niente a Googl
 
 test('l\'icona viene dalla scheda aperta e, chiusa la scheda, dalla copia dell\'archivio: senza nessuna richiesta', async ({ app, openTab }) => {
   await sitiFinti(app);
+  // Come su una macchina carica (#1153.3): la pagina riceve le impostazioni tardi, e scarica la sua icona per il colore
+  // della scheda dopo che il main ha già dato l'icona alla fila.
+  await app.evaluate(() => {
+    const S = globalThis.SN_STORAGE;
+    const vera = S.getSettings;
+    globalThis.__impostazioniLente = true;
+    S.getSettings = async (...a) => {
+      if (globalThis.__impostazioniLente) await new Promise((ok) => setTimeout(ok, 2000));
+      return vera.apply(S, a);
+    };
+  });
   await openTab('https://scheda.test/pagina');
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
