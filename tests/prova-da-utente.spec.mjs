@@ -73,6 +73,19 @@ test('le mosse arrivano alla pagina: il testo va nel campo cliccato, il clic sal
   togliCartella(r.cartella);
 });
 
+test('una pagina di partenza lenta si aspetta: il primo passo la vede già caricata, e le mosse ci arrivano', async () => {
+  salvati.length = 0;
+  const r = await prova([
+    { azione: 'scrivi', etichetta: '^Nome$', testo: 'Grace Hopper' },
+    { azione: 'clic', etichetta: '^Salva$' },
+    { azione: 'fine', esito: 'riuscito', perche: 'compare Salvato' },
+  ], ['--compito', 'salva il nome Grace Hopper'], { pagina: '/lenta' });
+  expect(r.esito, r.uscita).not.toBeNull();
+  expect(salvati, `${r.esito.riga}\n${r.uscita}`).toEqual(['Grace Hopper']);
+  expect(r.esito.passi.map((p) => p.mossa.azione)).toEqual(['scrivi', 'clic', 'fine']);
+  togliCartella(r.cartella);
+});
+
 test('quando la funzione non risponde l\'esito è non riuscito e dice il passo', async () => {
   const r = await prova([
     { azione: 'clic', etichetta: '^Salva$' },
