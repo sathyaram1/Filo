@@ -65,8 +65,11 @@ function titoloDelFile(titolo, url) {
   const pieno = (s) => { try { return decodeURIComponent(s); } catch (_) { return s; } };
   let decodificato = String(url || '');
   try { decodificato = decodeURI(decodificato); } catch (_) {}
-  const indirizzo = !t || /^file:/i.test(t) || t === decodificato || pieno(t) === nome
-    || (/[\\/]/.test(t) && [t, pieno(t)].some((x) => barre(x).endsWith(`/${barre(nome)}`)));
+  // L'ultimo pezzo dell'indirizzo a ogni grado di decodifica: Chromium ne mostra uno qualunque.
+  const coda = decodificato === String(url || '') ? '' : String(url || '').split('/').pop();
+  const forme = [...new Set([nome, coda, pieno(coda), (() => { try { return decodeURI(coda); } catch (_) { return coda; } })()])].filter(Boolean);
+  const indirizzo = !t || /^file:/i.test(t) || t === decodificato
+    || [t, pieno(t)].some((x) => forme.includes(x) || (/[\\/]/.test(x) && forme.some((f) => barre(x).endsWith(`/${barre(f)}`))));
   return indirizzo ? nome : t;
 }
 
