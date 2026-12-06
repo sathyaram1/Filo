@@ -21,10 +21,10 @@ function percorsiDelRamo(root) {
 }
 
 /**
- * `file` → { ok, consegna } | { errore }. La prova dei test nuovi si riprende se è della stessa punta, altrimenti si
- * corre qui; quella scritta a mano nel file non vale mai. `prova` e `percorsi` sono iniettabili per i test.
+ * `file` → { ok, consegna } | { errore }: letto e controllato come alla messa in revisione, senza la prova dei test
+ * nuovi. Una lettura sola per la messa in revisione e per lo sguardo (#2506). `percorsi` iniettabile per i test.
  */
-export function leggiConsegna(file, root, { prova = null, percorsi = null, log = (s) => console.error(s) } = {}) {
+export function leggiTabella(file, root, { percorsi = null } = {}) {
   let testo;
   try {
     if (statSync(resolve(file)).size > C.MAX_BYTE) return { errore: `${file} supera ${C.MAX_BYTE / 1024} KB: la consegna è una tabella, non un racconto` };
