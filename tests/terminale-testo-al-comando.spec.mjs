@@ -1,0 +1,56 @@
+// #892.3 — la casella «Invio testo al comando…» sotto un comando in corso porta il testo a quel comando: se lui non lo
+// legge, quando finisce la shell non lo esegue, e sotto il comando si legge che è stato scartato.
+// Su Windows le shell sono PowerShell e cmd, che lo scarto non lo fanno ancora: lì la prova non vale.
+
+import { test, expect } from './fixtures/electron.mjs';
+import { clickConfirm } from './helpers/confirm.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { existsSync, mkdirSync } from 'node:fs';
+import path from 'node:path';
+
+test.skip(process.platform === 'win32', 'su Windows PowerShell e cmd non scartano ancora il testo non letto');
+
+async function newtabPage(app) {
+  let win = null;
+  await expect.poll(() => {
+    win = app.windows().find((w) => w.url().startsWith('filo://newtab')) || null;
+    return Boolean(win);
+  }, { timeout: 10_000 }).toBe(true);
+  await win.waitForLoadState('domcontentloaded');
+  await expect(win.locator('#input')).toBeVisible({ timeout: 8_000 });
+  await expect.poll(() => win.evaluate(() => window.SN_DASH_TERMINALE?.isEnabled?.() === true), { timeout: 8_000 }).toBe(true);
+  return win;
+}
+
+test('una cancellazione scritta nella casella sotto un comando che non la legge non parte quando il comando finisce', async ({ app }) => {
+  const bersaglio = path.join(cartellaTemporanea('filo-892-3-'), 'da-non-cancellare');
+  mkdirSync(bersaglio);
+  const page = await newtabPage(app);
+  const input = page.locator('#input');
+
+  await input.fill('/sleep 3');
+  await input.press('Enter');
+  await clickConfirm(page, 'ok', { timeout: 10_000 });
+  const stdin = page.locator('.dash-term-stdin').last();
+  await expect(stdin).toBeVisible({ timeout: 10_000 });
+  const inizio = Date.now();
+  await stdin.fill(`rm -rf "${bersaglio}"`);
+  await stdin.press('Enter');
+  await stdin.fill(`rm -rf "${bersaglio}"`);
+  await stdin.press('Enter');
+
+  await expect(page.locator('.dash-term-controls'), 'il comando finisce').toHaveCount(0, { timeout: 12_000 });
+  const esito = page.locator('.dash-term-exit').last();
+  await expect(esito, 'sotto il comando si legge che il testo non letto è stato scartato')
+    .toHaveText('(il comando non ha letto 2 righe che gli hai mandato: scartate)');
+  await page.screenshot({ path: 'tests/.shots/892-3-scartate.png' }).catch(() => {});
+  expect(Date.now() - inizio, 'lo scarto non allunga il comando').toBeLessThan(6_000);
+  expect(existsSync(bersaglio), 'la riga mandata al comando non è diventata un comando della shell').toBe(true);
+
+  // La sessione resta quella di prima e risponde al comando dopo.
+  await input.fill('/pwd');
+  await input.press('Enter');
+  await expect(page.locator('.dash-term-controls')).toHaveCount(0, { timeout: 12_000 });
+  await expect(page.locator('.dash-term-exit')).toHaveCount(1);
+  expect(existsSync(bersaglio)).toBe(true);
+});
