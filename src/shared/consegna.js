@@ -1,6 +1,5 @@
-// La consegna di chi lavora (#2505): criteri con la prova, elementi nuovi, classe di rischio e il suo minimo dai percorsi,
-// e cosa parte dopo per ogni classe (#2506).
-// Unica fonte per il canale delle routine e per il server (bake-shared → functions/src/routine/consegnaCondivisa.js).
+// La consegna di chi lavora (#2505): criteri con la prova, elementi nuovi, classe di rischio col minimo dai percorsi e cosa
+// parte dopo per classe (#2506). Unica fonte per canale, Gestione e server (bake-shared → routine/consegnaCondivisa.js).
 // Prove: tests/unit/consegna.test.mjs e functions/test/consegna-2505.test.js.
 
 (function (global) {
