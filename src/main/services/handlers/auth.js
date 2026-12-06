@@ -721,9 +721,30 @@ module.exports = function register(on, ctx) {
     try {
       const idToken = await auth.getIdToken();
       if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
-      const patch = { fixInstructions: msg.fixInstructions, giroStretto: msg.giroStretto, tettoVerifiche: msg.tettoVerifiche };
+      const patch = { fixInstructions: msg.fixInstructions, tettoVerifiche: msg.tettoVerifiche };
       for (const k of CAP_KEYS) patch[k] = msg[k];
       return capsReply(await Defaults.setRoutineCaps(patch, idToken));
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e) };
+    }
+  }));
+
+  // Cosa parte dopo la consegna, per classe di rischio (#2506). Owner-only; una foglia per scrittura.
+  on(MSG.AUTOMATION_CLASSI_GET, ownerOnly(async () => {
+    try {
+      const idToken = await auth.getIdToken();
+      if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
+      return Object.assign({ ok: true }, await Defaults.getRoutineClassi(idToken));
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e) };
+    }
+  }));
+
+  on(MSG.AUTOMATION_CLASSI_SET, ownerOnly(async (msg) => {
+    try {
+      const idToken = await auth.getIdToken();
+      if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
+      return Object.assign({ ok: true }, await Defaults.setRoutineClasse({ classe: msg.classe, campo: msg.campo, valore: msg.valore }, idToken));
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }
