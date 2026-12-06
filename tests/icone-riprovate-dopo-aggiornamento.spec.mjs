@@ -47,7 +47,7 @@ async function avvia(userData) {
 
 const iconaDi = (app, id) => app.evaluate(async (_, i) => ((await globalThis.SN_SAVED_PAGES.list()).find((p) => p.id === i) || {}).favicon || '', id);
 
-test('r1 una pagina salvata che la versione già uscita ha segnato senza icona dopo un guasto passeggero riprende l\'icona quando il sito risponde', async () => {
+test('una pagina salvata che la versione già uscita ha segnato senza icona dopo un guasto passeggero riprende l\'icona quando il sito risponde', async () => {
   test.setTimeout(90_000);
   const s = await sito();
   const userData = cartellaTemporanea('filo-v1273-2-r1-');
