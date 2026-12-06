@@ -51,10 +51,9 @@ versione del codice viene rifiutata.
 
 1. **Capisci il sintomo** (`feedback.text`, `feedback.documents`, le immagini
    di `payload.immagini` aperte con Read).
-2. **Rilancia le prove dei giri passati**, se `payload.history` non è vuoto:
-   `npx playwright test tests/verifica/<numero>` (numero del feedback senza
-   cancelletto, percorso relativo alla radice del repo, barre normali). Al
-   primo giro la cartella non c'è: controlla con `ls tests/verifica`.
+2. **Rilancia le prove dei giri passati** se `payload.history` non è vuoto,
+   come dice CLAUDE.md § Verifica per la cartella `tests/verifica/<numero>`.
+   Al primo giro la cartella non c'è: controlla con `ls tests/verifica`.
 3. **Rifai la richiesta usando Filo**, coi passi dell'utente, e guarda che la
    cosa voluta accada. Una prova del giro che la ripete va in
    `tests/verifica/<numero>/`.
