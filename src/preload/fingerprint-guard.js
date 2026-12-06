@@ -251,7 +251,7 @@ function parteFingerprint(seed) {
 // senza il preload. Nessun segno sulla finestra: un sito vedrebbe chi usa Filo (regole e porte rimaste:
 // patterns/riquadri-incorporati-iframe-filo-gira-anche-li.md).
 const V = require('./vie-dei-riquadri.js');
-const { PULISCI } = require('./sembraNativa.js');
+const { PULISCI, TRAVESTI } = require('./sembraNativa.js');
 const PROPAGAZIONE = `
   var CORNICI = ${JSON.stringify(V.CORNICI)}, GETTER_FINESTRA = ${JSON.stringify(V.GETTER_FINESTRA)};
   var VIE_NODI = ${JSON.stringify(V.VIE_NODI)}, VIE_TESTO = ${JSON.stringify(V.VIE_TESTO)};
