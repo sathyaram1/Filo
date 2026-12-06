@@ -49,9 +49,8 @@ test('il lettore della rilettura, appena pronto, legge subito un testo senza vir
   f.on('message', (m) => { const r = risposte.get(m.id); if (r) r(m); });
   const chiedi = (id, testo) => new Promise((resolve) => {
     risposte.set(id, resolve);
-    const t0 = performance.now();
     f.send({ id, dati: { testo, allegati: [] } });
-  }).then((m) => m);
+  });
   const tempo = async (id, testo) => { const t0 = performance.now(); const m = await chiedi(id, testo); return { m, ms: performance.now() - t0 }; };
   try {
     await chiedi(1, '');
