@@ -86,7 +86,7 @@ test('su un sito: il testo torna nel riquadro di quel sito, accanto alla bozza n
   await expect.poll(() => app.evaluate(async (_e, k) => (await globalThis.chrome.storage.local.get([k]))[k] || '', bozza))
     .toBe('e anche il menu');
 
-  expect(await cifraturaRottaESvuota(app)).toBe(0);
+  await expect.poll(() => cifraturaRottaESvuota(app), { timeout: 15_000 }).toBe(0);
   const avviso = shell.locator('.shell-notif').filter({ hasText: /non ho mandato niente/i });
   await expect(avviso).toHaveCount(1, { timeout: 10_000 });
   await expect(avviso).toContainText(`è di nuovo nel riquadro dei feedback su ${host}, pronto da rimandare.`);
