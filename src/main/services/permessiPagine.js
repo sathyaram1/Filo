@@ -163,7 +163,13 @@ function segnaFile(ses, origine, details) {
 
 // «Solo questa volta» (#586.1, decisione owner D102): il sì vale per la pagina aperta in questa scheda, non per le altre
 // schede dello stesso sito né dopo un riavvio; una navigazione della pagina intera o la chiusura della scheda lo tolgono.
-function unaVoltaHa(wc, origine, parte) {
+function unaVoltaHa(wc, origine, parte, ses = null) {
+  // Il controllo di Chromium su file e cartelle arriva senza la scheda: vale il sì di una scheda la cui pagina è ancora
+  // quella che l'ha avuto. Distinguere due schede dello stesso sito con la stessa cartella lì non si può.
+  if (!wc && ses && ses._filoUnaVoltaSchede && diFile(parte)) {
+    for (const w of ses._filoUnaVoltaSchede) if (unaVoltaHa(w, origine, parte)) return true;
+    return false;
+  }
   const tutte = wc && wc._filoUnaVolta;
   // Sui file senza clic il sì vale per il sito, come quello ricordato (sceltaScaricamenti): anche per un suo sottodominio.
   if (tutte && parte === SCARICAMENTI) {
