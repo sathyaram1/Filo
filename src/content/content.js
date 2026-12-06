@@ -1593,6 +1593,8 @@
       try { el.setSelectionRange(pasteContext.start, pasteContext.end); } catch (_) {}
       return true;
     }
+    // Il campo sta oltre il confine del blocco: dentro non si entra, si scrive finché il fuoco è ancora lì (#471).
+    if (kind === 'sigillato') return document.activeElement === el;
     if (kind === 'ce') {
       el.focus();
       if (pasteContext.range) {
