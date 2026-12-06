@@ -80,13 +80,15 @@ function nelThread(testi) {
 const pavimento = () => globalThis.SN_PAVIMENTO || require(MODULO);
 
 // Come SN_PAVIMENTO.oscuraTutto (stesso oggetto se non c'è niente da togliere), senza tenere il processo principale.
-async function oscuraTutto(valore) {
+// `thread` lo cambiano solo le prove.
+async function oscuraTutto(valore, { thread = nelThread } = {}) {
   const P = pavimento();
   const testi = new Set();
   P.oscuraTutto(valore, (s) => { if (s) testi.add(s); return s; });
   if (!testi.size) return valore;
   const elenco = [...testi];
-  const fuori = await nelThread(elenco);
+  let fuori = null;
+  try { fuori = await thread(elenco); } catch (_) { fuori = null; }
   const buona = Array.isArray(fuori) && fuori.length === elenco.length && fuori.every((x) => x === null || typeof x === 'string');
   if (!buona) return P.oscuraTutto(valore);
   const mappa = new Map();
