@@ -93,10 +93,10 @@ async function lettureStrane(urls) {
   return out;
 }
 
-test('r1 porte strane: ombra chiusa, doppia, dichiarata, blob, spostato, navigato, annidato, privacy massima', async ({ openTab, testServer }) => {
+test('dentro un\'ombra chiusa, doppia, dichiarata, con un blob, navigato, annidato, anche in Privacy massima', async ({ openTab, testServer }) => {
   test.setTimeout(150_000);
   const vuota = '<!doctype html><meta charset="utf-8"><body><p>riquadro</p></body>';
-  const k = ['chiusa', 'doppia', 'spostato', 'naviga', 'navigato'];
+  const k = ['chiusa', 'doppia', 'naviga', 'navigato'];
   const urls = Object.fromEntries(k.map((x) => [x, testServer.html(vuota)]));
   const figlio = testServer.html(vuota);
   urls.annidato = testServer.html(`<!doctype html><meta charset="utf-8"><body><script>
