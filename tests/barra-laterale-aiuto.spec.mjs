@@ -284,7 +284,7 @@ test('chiuso mentre Filo risponde: la risposta non si perde, e riaprendo l\'Aiut
   await comandaBarra(app, 'chiudi');
   await chiedi(app, page, 'ancora una cosa');
   await strato.locator('.sn-sidebar-close').click();
-  await lascia(app);
+  expect(await lascia(app)).toBe(true);
   await expect(barra.locator('#striscia')).toHaveClass(/\brisposta\b/, { timeout: 8_000 });
   await page.evaluate((u) => { location.href = u; }, testServer.html(SITO));
   await expect(barra.locator('#striscia')).not.toHaveClass(/\brisposta\b/, { timeout: 8_000 });
