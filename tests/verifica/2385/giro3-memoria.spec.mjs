@@ -72,6 +72,10 @@ test('i: tema scuro, foto della pagina nella bolla', async ({ app }) => {
   const page = await home(app);
   try {
     await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }));
+    await page.reload();
+    await expect(page.locator('#input')).toBeVisible({ timeout: 10000 });
+    await new Promise((r) => setTimeout(r, 1000));
+    console.log('[esplora] tema home', await page.evaluate(() => getComputedStyle(document.body).backgroundColor), await page.evaluate(() => document.documentElement.dataset.theme || document.documentElement.className));
     await modelloFinto(app, giri(pagina('p1', '<!doctype html><body style="font:15px system-ui;margin:12px"><h3>Convertitore</h3><input value="12"> km = <b>7,46</b> miglia <button>Inverti</button></body>', 'Convertitore')));
     await chiedi(page, 'un convertitore');
     await expect.poll(() => aperte(app), { timeout: 15000 }).toHaveLength(1);
