@@ -1189,8 +1189,15 @@ test('in una pagina del computer il clic su un collegamento a un sito apre il si
   await expect(pagina).toHaveTitle('Pagina salvata', { timeout: 10_000 });
   const schedeSul = (u) => tm(app, (t, u) => t.tabs.filter((x) => String(x.url || '').startsWith(u)).map((x) => ({ id: x.id, file: x.partition })), u);
 
+  // Prima il target=_blank, che non tocca la pagina; il salto fermato dopo lascia Playwright in attesa di una
+  // navigazione, quindi quel clic passa dal mouse, che non aspetta.
+  await pagina.locator('#nuova').click();
+  await expect.poll(async () => (await schedeSul(`${sito}?n=2`)).length, { timeout: 10_000, message: 'target=_blank apre il sito' }).toBe(1);
+  await attiva(app, id);
+  const box = await pagina.locator('#sito').boundingBox();
+  await new Promise((ok) => setTimeout(ok, 1500));
   const t0 = Date.now();
-  await pagina.locator('#sito').click({ noWaitAfter: true });
+  await pagina.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   let aperte = [];
   await expect.poll(async () => (aperte = await schedeSul(sito)).length, { timeout: 10_000, message: 'il clic apre il sito' }).toBe(1);
   console.log(`collegamento al sito aperto in ${Date.now() - t0} ms`);
