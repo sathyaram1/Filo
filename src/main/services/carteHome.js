@@ -63,4 +63,4 @@ async function primoIncontro(settings) {
   } catch (_) { return false; }
 }
 
-module.exports = { leggi, modifica, primoIncontro, allineaCollegamenti, nomiCollegamenti };
+module.exports = { leggi, modifica, primoIncontro, allineaCollegamenti, nomiCollegamenti, nomiSpinte };
