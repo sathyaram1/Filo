@@ -239,7 +239,7 @@ function chiudiConto(voce, conto) {
 function pezziDi(voce) {
   if (!voce.pezzi) {
     const conto = preparaConto(voce);
-    for (const f of conto.finestre) contaFinestra(conto, f);
+    for (const f of conto.finestre) finoInFondo(contaFinestra(conto, f));
     chiudiConto(voce, conto);
   }
   return voce.pezzi;
