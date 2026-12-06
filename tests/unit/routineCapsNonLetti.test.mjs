@@ -52,11 +52,15 @@ test('le classi: senza il campo valgono le partenze, e dice che non sono scritte
     const r = await Defaults.getRoutineClassi('tok');
     assert.equal(r.scritte, true);
     assert.equal(r.classi.nascosto.parte, 'catena');
-    assert.equal(r.classi.nascosto.cap3, null, 'un bilancio non scritto vale quello generale');
+    assert.equal(r.classi.nascosto.cap3, 2, 'un bilancio mai scritto vale la partenza');
+  });
+  const svuotato = { mapValue: { fields: { nascosto: { mapValue: { fields: { cap3: { nullValue: null } } } } } } };
+  await conFetch(async () => risposta({ classiVerifica: svuotato }), async () => {
+    assert.equal((await Defaults.getRoutineClassi('tok')).classi.nascosto.cap3, null, 'svuotato dall\'owner: vale quello generale');
   });
 });
 
-test('una scelta di classe scrive la sola foglia; un bilancio vuoto la toglie; un valore storto non parte', async () => {
+test('una scelta di classe scrive la sola foglia; un bilancio vuoto la scrive vuota; un valore storto non parte', async () => {
   await import('../../src/shared/consegna.js');
   const scritture = [];
   await conFetch(async (url, opts = {}) => {
