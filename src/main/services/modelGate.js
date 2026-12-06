@@ -223,9 +223,9 @@
       return fuori;
     }
     // Il pavimento della privacy (#1589): password, carte, codici usa e getta, chiavi e token non arrivano a nessun
-    // modello, da qualunque strada vengano, anche scritti dall'utente.
+    // modello, da qualunque strada vengano, anche scritti dall'utente. Letto in un thread: il processo non si ferma (#2844).
     function pavimento(valore) {
-      return (global.SN_PAVIMENTO || require('../../shared/pavimento.js')).oscuraTutto(valore);
+      return require('./pavimentoIsolato').oscuraTutto(valore);
     }
 
     async function custoditi() {
