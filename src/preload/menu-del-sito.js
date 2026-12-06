@@ -336,7 +336,7 @@ function crea({ webFrame, riserva = () => {}, finestra = globalThis.window, nome
 
     // «Menu di <sito>» (#975): lo stesso tasto destro, ora per la pagina, nello stesso punto. Se il sito lo annulla
     // e un menu suo compare → 'menu'. Altrimenti la pagina non ha un menu suo lì: compare quello del browser, come
-    // con Shift, e chi ascoltava non conta più → 'niente' (non l'ha annullato) o 'vuoto' (l'ha solo annullato).
+    // con Shift, e in quel punto (e su quelli dello stesso tipo) chi ascoltava non conta più → 'niente' (non l'ha annullato) o 'vuoto' (l'ha solo annullato).
     async apri(s) {
       const d = doc();
       let nodo = s && s.nodo && s.nodo.isConnected ? s.nodo : null;
