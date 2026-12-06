@@ -14,14 +14,16 @@ import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 const REPO = resolve(import.meta.dirname, '..', '..');
 const AIUTO = pathToFileURL(join(REPO, 'tests', 'helpers', 'figliDiProva.mjs')).href;
-const vivo = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+// Uno zombie adottato da un init che non raccoglie è già morto.
+const zombie = (pid) => { try { return /^\S+ \S/.test('') || readFileSync(`/proc/${pid}/stat`, 'utf8').replace(/^.*\) /s, '').startsWith('Z'); } catch (_) { return false; } };
+const vivo = (pid) => { try { process.kill(pid, 0); } catch (e) { return e.code === 'EPERM'; } return !zombie(pid); };
 
-/** Una prova finta che lancia un figlio eterno, dice il suo pid e poi fa `dopo`. */
-async function provaConFiglio(dopo = 'setInterval(() => {}, 1000);') {
-  const prova = figlioDiProva(['--input-type=module', '-e',
-    `const { figlioDiProva } = await import(${JSON.stringify(AIUTO)});
-const f = figlioDiProva(['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
-console.log('figlio ' + f.pid); ${dopo}`], { stdio: ['ignore', 'pipe', 'inherit'] });
+/** Una prova finta che lancia un figlio eterno (con l'aiuto, o con `spawn` nudo come prima di #2864), dice il suo pid e poi fa `dopo`. */
+async function provaConFiglio(dopo = 'setInterval(() => {}, 1000);', { nudo = false } = {}) {
+  const lancio = nudo
+    ? "const { spawn } = await import('node:child_process'); const f = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });"
+    : `const { figlioDiProva } = await import(${JSON.stringify(AIUTO)}); const f = figlioDiProva(['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });`;
+  const prova = figlioDiProva(['--input-type=module', '-e', `${lancio}\nconsole.log('figlio ' + f.pid); ${dopo}`], { stdio: ['ignore', 'pipe', 'inherit'] });
   const uscita = once(prova, 'exit');
   let letto = '';
   const pid = await new Promise((ok, ko) => {
