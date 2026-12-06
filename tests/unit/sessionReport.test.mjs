@@ -1410,3 +1410,31 @@ test('#2869 le voci dei rewarm stanno nel budget dalla più cara, e la nota dice
   // Il rapporto pieno resta molto sotto il tetto del server (64 KB).
   assert.ok(Buffer.byteLength(JSON.stringify(rep), 'utf8') < 16 * 1024);
 });
+
+// #2793: una chiamata in primo piano che arriva al suo timeout Claude Code la sposta in sottofondo; il rapporto lo dice,
+// così il manutentore distingue i «500 s» di un timeout scelto dal worker da un comando che dura davvero tanto.
+test('#2793 un comando spostato in sottofondo al timeout porta il segno nell’attesa e nella causa del rewarm, dentro la riga', async () => {
+  const u = (cw, cr) => ({ input_tokens: 10, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: 10 });
+  const lungo = `npx playwright test tests/verifica/2555 ${'--grep x '.repeat(20)}`;
+  const righe = [
+    assistant('a', 'claude-opus-5-5', u(100000, 0), [{ type: 'tool_use', id: 'b1', name: 'Bash', input: { command: lungo, description: lungo } }], T('00:05')),
+    result('b1', 'Command did not complete within its 500s timeout and was moved to the background with ID: abc. Output is being written to: /tmp/x.output', T('08:26')),
+    assistant('b', 'claude-opus-5-5', u(100500, 0), [{ type: 'tool_use', id: 'b2', name: 'Bash', input: { command: 'npm run test:unit' } }], T('08:30')),
+    result('b2', 'ok, 40 s', T('09:10')),
+    assistant('c', 'claude-opus-5-5', u(500, 100500), [], T('09:12')),
+  ];
+  const rep = await analizzaRighe(righe);
+  const { SEGNO_SPOSTATA } = await import('../../scripts/session-report.mjs');
+  assert.equal(rep.attese.length, 2);
+  const spostata = rep.attese.find((a) => a.s === 501);
+  assert.ok(spostata.cosa.endsWith(SEGNO_SPOSTATA), spostata.cosa);
+  assert.ok(spostata.cosa.startsWith('npx playwright test tests/verifica/2555'));
+  assert.ok(spostata.cosa.length <= 60, 'la riga resta nel suo tetto');
+  assert.ok(!rep.attese.find((a) => a.s === 40).cosa.includes(SEGNO_SPOSTATA), 'un comando finito non porta il segno');
+  assert.equal(rep.rewarm.voci.length, 1);
+  assert.equal(rep.rewarm.voci[0].s, 501);
+  assert.ok(rep.rewarm.voci[0].cosa.endsWith(SEGNO_SPOSTATA), rep.rewarm.voci[0].cosa);
+  // Il segno arriva fino al biglietto, dove il manutentore legge le attese.
+  const { attese } = registrazioniDelRapporto(rep);
+  assert.ok(attese.some((a) => a.secondi === 501 && a.cosa.endsWith(SEGNO_SPOSTATA)));
+});

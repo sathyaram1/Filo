@@ -43,7 +43,7 @@ che aveva passato la verifica stanno in fondo a questo testo, sotto
    lavoro da solo era verde, perché a romperlo è l'incontro dei due. Il
    livello è quello di ogni altro rosso dei controlli automatici; un rosso che
    c'è anche su `main` da solo segue la loro regola.
-3. **Le prove dei giri**, se la cartella c'è:
+3. **Le prove dei giri**, se la cartella c'è, in sottofondo (§ Comandi lunghi):
    `npx playwright test tests/verifica/<numero>` (numero del feedback senza
    cancelletto, percorso relativo alla radice del repo, barre normali). Una
    prova che prima era verde e ora è rossa è un rilievo di livello 2,

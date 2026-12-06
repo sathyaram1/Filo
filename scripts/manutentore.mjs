@@ -18,7 +18,7 @@ import { CARTELLA_PREDEFINITA, INDICE, leggiSchede, leggiNonFidati, fileProbabil
 import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.mjs';
 import { impronta, leggiNote } from './release-novita.mjs';
 import { passaIlCancello, scegliUltimoVerde, WORKFLOW_VERDE } from './ultima-suite-verde.mjs';
-import { CAUSE_MODIFICATO, CAUSE_NON_LETTO, famigliaPrezzo, leggiNotaRifiuti, NOTA_RIFIUTI, PREZZI, RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S } from './session-report.mjs';
+import { ATTESA_BLOCCANTE_MAX_S, CAUSE_MODIFICATO, CAUSE_NON_LETTO, famigliaPrezzo, leggiNotaRifiuti, NOTA_RIFIUTI, PREZZI, RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S, SEGNO_SPOSTATA } from './session-report.mjs';
 import '../src/shared/feedbackAttese.js';
 import '../src/shared/prioritaTre.js';
 import '../src/shared/patchNotes.js';
@@ -546,7 +546,30 @@ export async function tutteLePagine(chiamata, dati) {
   return Object.assign({}, r, { rapporti, cursore: null, pagine });
 }
 
-export { SCADENZA_CACHE_S };
+export { SCADENZA_CACHE_S, ATTESA_BLOCCANTE_MAX_S };
+
+// Le famiglie dei comandi di prova che i ruoli fanno lanciare (#2793), in ordine: vince la prima che il comando nomina.
+export const FAMIGLIE_COMANDO = Object.freeze([
+  ['finish:check', /finish:check|finish-local\.mjs\S*\s+--check/],
+  ['prove importanti', /test:importanti|test-importanti\.mjs/],
+  ['unit', /test:unit|run-unit-tests\.mjs|unit-con-riprova\.mjs|node\s+--test\b/],
+  ['prove del giro', /playwright\s+test\s+\S*tests\/verifica/],
+  ['spec-su-main', /spec-su-main\.mjs/],
+  ['prova-test-nuovi', /prova-test-nuovi\.mjs/],
+  ['consegna', /routine-channel\.mjs\S*\s+deliver\b/],
+  ['test:prova', /test:prova|tests\/agent\/prova\.mjs/],
+  ['spec mirati', /playwright\s+test\b/],
+]);
+
+/** La famiglia di una voce di rewarm: il comando di prova, il sotto-agente, o la causa com'è. PURA. */
+export function famigliaAttesa(voce) {
+  const strumento = String((voce && voce.strumento) || '_');
+  if (strumento === 'Agent' || strumento === 'Task') return 'sotto-agente';
+  if (strumento !== 'Bash' && strumento !== 'PowerShell' && strumento !== 'Monitor') return strumento;
+  const cosa = String((voce && voce.cosa) || '');
+  const f = FAMIGLIE_COMANDO.find(([, re]) => re.test(cosa));
+  return f ? f[0] : 'altro comando';
+}
 
 // I dollari della cache di un rapporto: quelli scritti dal rapporto, o la stima dei rapporti nati prima del campo.
 function dollariCache(rep, cw, rw) {
@@ -579,6 +602,8 @@ export function contoCache(rapporti) {
     attese: 0, bigliettiConAttese: 0, sovrapprezzo: 0, risparmioMax: 0, risparmioSeTutto: 0, stimati: 0,
     // #2869: i token dei risultati per strumento e i rewarm per causa, dai rapporti che li portano.
     conContesto: 0, contesto: {}, conCause: 0, cause: {},
+    // #2793: i rewarm dopo un'attesa oltre il tetto di una chiamata bloccante, per famiglia di comando.
+    conVoci: 0, oltre: {},
   });
   const somma = (dest, src) => {
     for (const [k, g] of Object.entries(src && typeof src === 'object' ? src : {})) {
@@ -606,9 +631,17 @@ export function contoCache(rapporti) {
     for (const g of [ruoli.get(ruolo), totale]) for (const [k, v] of Object.entries(dati)) g[k] += v;
     const contesto = rep && rep.contesto && typeof rep.contesto === 'object' ? rep.contesto.perStrumento : null;
     const cause = rep && rep.rewarm && typeof rep.rewarm === 'object' ? rep.rewarm.perCausa : null;
+    const voci = rep && rep.rewarm && Array.isArray(rep.rewarm.voci) ? rep.rewarm.voci : null;
+    const oltre = {};
+    for (const v of voci || []) {
+      if (!(Number(v && v.s) >= ATTESA_BLOCCANTE_MAX_S)) continue;
+      const spostata = String(v.cosa || '').endsWith(SEGNO_SPOSTATA) ? 1 : 0;
+      somma(oltre, { [famigliaAttesa(v)]: { turni: 1, s: Number(v.s) || 0, usd: Number(v.usd) || 0, spostate: spostata } });
+    }
     for (const g of [ruoli.get(ruolo), totale]) {
       if (contesto) { g.conContesto += 1; somma(g.contesto, contesto); }
       if (cause) { g.conCause += 1; somma(g.cause, cause); }
+      if (voci) { g.conVoci += 1; somma(g.oltre, oltre); }
     }
   }
   const chiudi = (g) => Object.assign(g, {
@@ -652,6 +685,12 @@ export function righeCache(conto, finestra = null) {
       out.push(`    rewarm per causa (${g.conCause} rapporti): ${voci.length ? voci.slice(0, CACHE_DETTAGLIO_MAX).map(([k, x]) => `${k} ${x.turni || 0} = ${dollari(x.usd)}`
         + ` (attesa media ${x.turni ? Math.round((x.s || 0) / x.turni) : 0} s, ${x.scaduti || 0} oltre ${SCADENZA_CACHE_S} s = ${dollari(x.scadutiUsd)})`).join(', ') : 'nessuno'}`
         + `${voci.length > CACHE_DETTAGLIO_MAX ? `, e altre ${voci.length - CACHE_DETTAGLIO_MAX} cause` : ''}`);
+    }
+    if (g.conVoci) {
+      const voci = primi(g.oltre, (x) => Number(x.usd) || 0);
+      out.push(`    rewarm dopo un'attesa oltre ${ATTESA_BLOCCANTE_MAX_S} s, per comando (${g.conVoci} rapporti, voci elencate): `
+        + `${voci.length ? voci.map(([k, x]) => `${k} ${x.turni || 0} = ${dollari(x.usd)} (attesa media ${x.turni ? Math.round((x.s || 0) / x.turni) : 0} s`
+          + `${x.spostate ? `, ${x.spostate} spostate in sottofondo al timeout` : ''})`).join(', ') : 'nessuno'}`);
     }
     return out;
   };
@@ -1425,7 +1464,7 @@ export function righeL4(x) {
 const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   contesto | sveglia | stato | schede | leggi <N>
   rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma] [--cursore C] [--limite L] [--tutte] [--json]
-  rapporti --cache [--giorni G | --da D [--a D]] [--json]   (per ruolo: cache scritta, rewarm e loro cause, attese, saldo dell'ora, token dei risultati per strumento)
+  rapporti --cache [--giorni G | --da D [--a D]] [--json]   (per ruolo: cache scritta, rewarm e loro cause, rewarm dopo attese oltre 270 s per comando, attese, saldo dell'ora, token dei risultati per strumento)
   rapporti --rifiuti [--giorni G | --da D [--a D]] [--json] (per ruolo: Edit e Write rifiutati, con la causa)
   rami | incroci [N]                       [--cartella <dir delle schede>] [--giorni 30] [--senza-fetch] [--clone-server <dir>]
                                            (app e filo-security; incroci senza N: i file in comune fra i rami in corso)

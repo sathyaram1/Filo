@@ -473,6 +473,16 @@ export const REWARM_MAX_VOCI = 60;
 export const REWARM_MAX_BYTE = 10_000;
 // La durata della cache dei sotto-agenti: un'attesa che la supera fa riscrivere il contesto al turno dopo (#2121).
 export const SCADENZA_CACHE_S = 300;
+// Il tetto di una chiamata bloccante dei ruoli (#2793): oltre, il turno che segue rischia di trovare la cache scaduta.
+export const ATTESA_BLOCCANTE_MAX_S = 270;
+// Al suo timeout Claude Code sposta in sottofondo un comando in primo piano e risponde con questa frase: il comando
+// continua, ma l'attesa fino al timeout c'è stata (#2793). Il segno resta nella riga, perché il server tiene la forma.
+export const RISULTATO_SPOSTATO = /moved to the background/i;
+export const SEGNO_SPOSTATA = ' (spostata)';
+/** La riga di una chiamata, col segno se Claude Code l'ha spostata in sottofondo, dentro `max` caratteri. PURA. */
+export function rigaConSegno(cosa, max, spostata) {
+  return spostata ? `${rigaPulita(cosa, max - SEGNO_SPOSTATA.length)}${SEGNO_SPOSTATA}` : rigaPulita(cosa, max);
+}
 // Le cause di un rewarm che non sono uno strumento.
 export const CAUSA = Object.freeze({ compattazione: 'compattazione', notifica: 'notifica', messaggio: 'messaggio', ignota: '_' });
 // Un'immagine di cui non si leggono le misure vale quanto la più grande che il modello riceve (1568 px di lato, ~1,15 MP).
@@ -1001,7 +1011,8 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
           if (f) f.fine = ms;
         }
         const inizio = inCorso.get(b.tool_use_id);
-        tratto.risultati.push({ nome: chiamataDi.nome, cosa: chiamataDi.etichetta, s: inizio !== undefined && Number.isFinite(ms) ? (ms - inizio) / 1000 : 0 });
+        const spostata = RISULTATO_SPOSTATO.test(testoDi(b.content).split('\n')[0]);
+        tratto.risultati.push({ nome: chiamataDi.nome, cosa: rigaConSegno(chiamataDi.etichetta, RIGA_CONTESTO_MAX, spostata), s: inizio !== undefined && Number.isFinite(ms) ? (ms - inizio) / 1000 : 0 });
         if (inizio !== undefined) {
           inCorso.delete(b.tool_use_id);
           if (Number.isFinite(ms)) {
@@ -1009,7 +1020,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
             rep.longestToolS = Math.max(rep.longestToolS, s);
             if (s > ATTESA_MIN_S) {
               rep.atteseOltre30 += 1;
-              rep.attese.push({ strumento: chiamata.nome, cosa: chiamata.cosa, s: Math.round(s) });
+              rep.attese.push({ strumento: chiamata.nome, cosa: rigaConSegno(chiamata.cosa, RIGA_COSA_MAX, spostata), s: Math.round(s) });
             }
           }
         }
