@@ -113,13 +113,16 @@ test('pagina senza gestore dell\'Esc: il menu si chiude col primo, la modalità 
 
 // #859.1 — la pagina si riscrive da capo poco dopo il caricamento (document.open/write) e il documento nuovo ferma l'Esc
 // sulla finestra: i suoi ascolti nascono prima di quelli che Filo rimette, e il tasto le arrivava per primo.
-const RISCRITTA = `<!doctype html><html><body><p>prima della riscrittura</p><script>
+const riscritta = (extra = '') => `<!doctype html><html><body><p>prima della riscrittura</p><script>
   setTimeout(function () {
     document.open();
-    document.write(${JSON.stringify(sito('tutto')).replace(/<\//g, '<\\/')});
+    document.write(${JSON.stringify(sito('tutto', extra)).replace(/<\//g, '<\\/')});
     document.close();
   }, 300);
 </script></body></html>`;
+const RISCRITTA = riscritta();
+const PULSANTE = `<button id="fs" style="font-size:20px">schermo intero</button>
+<script>document.getElementById('fs').addEventListener('click', function () { try { document.documentElement.requestFullscreen(); } catch (_) {} });</script>`;
 
 test('pagina che si riscrive e ferma l\'Esc: a schermo intero il primo Esc chiude il menu e la modalità resta (#859.1)', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, RISCRITTA);
