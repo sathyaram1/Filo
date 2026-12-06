@@ -274,7 +274,7 @@ test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in u
 });
 
 // La riga la scrive la home mentre Filo lavora, coi moduli che la pagina carica: qui, non nel main, si legge il sinonimo.
-test('#1803.2 nella chat della home la riga dice cosa è successo alle app: messo, già lì, letti, tolto, ripiegata', async ({ app }) => {
+test('#1803.2 nella chat della home la riga dice cosa è successo alle app: messo, già lì, letti, tolto', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
   const metti = { operazione: 'metti', elemento: 'youtube.com', nome: 'YouTube' };
