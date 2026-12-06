@@ -122,9 +122,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 //              di un feedback, si porta dietro gli strumenti di QUEL ramo.
 // Quando gli strumenti sono una copia fissata, il progetto lo dicono loro: non
 // si chiede a nessuno di ricordarsi di passarlo.
-const ROOT = process.env.FILO_REPO_ROOT
-  ? resolve(process.env.FILO_REPO_ROOT)
-  : (pinnedRepoRoot() || resolve(__dirname, '..'));
+const ROOT = repoDelLavoro();
 // Lo stato locale e' solo un ripiego: quello vero vive sul server. Sta fra i
 const STATE_DIR = stateDir(ROOT);
 // Le ricette dei ruoli seguono gli STRUMENTI, non il progetto: su un ramo
