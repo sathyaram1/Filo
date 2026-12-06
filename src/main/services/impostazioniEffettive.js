@@ -428,6 +428,23 @@ try {
 } catch (_) {}
 globalThis.SN_PRONTEZZA_CAMBIATA = () => { avvisaSeLaProntezzaCambia().catch(() => {}); };
 
+// Quali scorciatoie di Filo di una mappa (già nella forma salvata: Ctrl vale Cmd anche su Mac) si scrivono, con la
+// regola a catena di «tutte di serie» (#1265): una scartata tiene il suo tasto, e quel tasto può fermarne un'altra
+// (#2817.1, un backup). Torna l'esito di SN_TASTI.applicaScorciatoieFilo; una voce illeggibile è scartata senza motivo.
+function scorciatoieDaScrivere(mappa) {
+  const T = globalThis.SN_TASTI;
+  const richiesto = {};
+  const illeggibili = [];
+  for (const a of T.AZIONI_FILO) {
+    if (!mappa || !Object.prototype.hasOwnProperty.call(mappa, a.id)) continue;
+    const v = mappa[a.id];
+    if (v == null || (typeof v === 'string' && v.length <= 80)) richiesto[a.id] = v || '';
+    else illeggibili.push([a.id, null]);
+  }
+  const esito = T.applicaScorciatoieFilo(richiesto);
+  return { ...esito, rifiutate: [...esito.rifiutate, ...illeggibili] };
+}
+
 // `mentreScrive`: la lista dei bloccati arriva a metà riga, e le schede aperte aspettano che stia ferma (#590.2).
 // `ripristino`: le pagine aperte scartano quello che avevano scritto e non ancora spedito (#1343.8).
 async function applySettingsUpdate(partial, { mentreScrive = false, ripristino = false } = {}) {
