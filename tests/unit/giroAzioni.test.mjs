@@ -106,7 +106,7 @@ function giroConProposte() {
       contesto: [],
       ...proposte.passi({
         avvia: async (a) => {
-          partite.push(a.id);
+          partite.push(a._callId);
           if (a.type === 'LEGGI_IMPOSTAZIONI') return { executed: true, kept: false, output: { voci: [a._letto || 'Installa gli aggiornamenti da solo: acceso'] } };
           return { executed: false, kept: true, needsConfirm: 2 };
         },
