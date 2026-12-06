@@ -424,6 +424,30 @@ test('#1265.1: con un carattere grande l\'attesa di una combinazione corta non a
   expect(Math.abs((await rip.boundingBox()).x - xPrima)).toBeLessThan(1);
 });
 
+test('#1265.1: tenuti Ctrl, Alt e Shift mentre Traduci ascolta, il ↺ di Spiega resta fermo e il primo clic lo rimette di serie', async ({ app, openTab }) => {
+  expect((await chiedi(app, 'Spiega: Alt+Shift+E')).executed).toBe(true);
+  const page = await openTab(PREFERENZE);
+  await expect(tastiDellaRiga(page, 'explain-selection')).toHaveText('Alt+Shift+E');
+  const rip = ripristinaDellaRiga(page, 'explain-selection');
+  await rip.scrollIntoViewIfNeeded();
+  const xPrima = (await rip.boundingBox()).x;
+  const tasti = tastiDellaRiga(page, 'translate-selection');
+  await tasti.click();
+  await expect(tasti).toHaveText('Premi i tasti…');
+  for (const k of ['Control', 'Alt', 'Shift']) await page.keyboard.down(k);
+  try {
+    await expect(tasti).toHaveText('Ctrl+Alt+Shift+…');
+    mkdirSync(SHOTS, { recursive: true });
+    await page.locator('#sec-scorciatoie').screenshot({ path: join(SHOTS, 'scorciatoie-1265-1-modificatori.png') });
+    expect(Math.abs((await rip.boundingBox()).x - xPrima), 'il ↺ di Spiega è scivolato coi modificatori tenuti').toBeLessThan(1);
+    await rip.click();
+  } finally {
+    for (const k of ['Shift', 'Alt', 'Control']) await page.keyboard.up(k);
+  }
+  await expect(tastiDellaRiga(page, 'explain-selection')).toHaveText('Alt+E');
+  await expect.poll(async () => (await scelte(app))['explain-selection'] || '').toBe('');
+});
+
 test('#1265.1: su Mac ogni voce della barra a cui Electron dà un tasto, mentre una riga ascolta, passa da Filo', async ({ app }) => {
   // Le voci si leggono dalla barra vera del Mac, e il tasto di ogni role lo dice Electron: una voce di sistema nuova
   // col suo tasto (gli strumenti per sviluppatori, #981) fa diventare rossa questa prova finché non passa da Filo.
