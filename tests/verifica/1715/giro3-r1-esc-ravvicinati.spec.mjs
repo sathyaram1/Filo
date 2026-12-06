@@ -1,4 +1,4 @@
-// Verifica di #1715, giro 3, rilievo 2: su una pagina riscritta e occupata due Esc ravvicinati diventano uno.
+// Verifica di #1715, giro 3, rilievo 1 (seconda porta): su una pagina riscritta e occupata due Esc ravvicinati diventano uno.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 
