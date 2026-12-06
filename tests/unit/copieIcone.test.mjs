@@ -179,7 +179,7 @@ test('le voci di prima: l’indirizzo dichiarato non arriva a nessuna pagina, si
   const dopo = await S.list();
   assert.equal(dopo.find((p) => p.id === 'v1').favicon, '');
   assert.equal(dopo.find((p) => p.id === 'v1').faviconDaChiedere, undefined, 'tentata una volta: non si richiede');
-  assert.equal(dopo.find((p) => p.id === 'v1').iconaMancante, true);
+  assert.equal(dopo.find((p) => p.id === 'v1').iconaAssente, true);
   assert.match(dopo.find((p) => p.id === 'v3').favicon, /^filo:\/\/icone\//, 'il data: rimasto in storage.json diventa una copia');
   assert.match((await A.list()).find((t) => t.id === 'a1').favicon, /^filo:\/\/icone\//);
   chieste.length = 0;
