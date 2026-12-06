@@ -155,7 +155,8 @@ for (const [taskkill, come] of [['manca', 'non parte'], ['fallisce', 'non riesce
     comeSuWindows(taskkill, () => annullaMentreScarica(`Annullato senza taskkill ${taskkill}`)));
 
   test(`su Windows all'uscita di Filo il programma si ferma anche se taskkill ${come}`, SOLO_FUORI, async () => {
-    const figlio = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+    // Esce da solo dopo 30 s: senza il ripiego la prova cade prima di fermarlo, e un orfano eterno terrebbe la cartella.
+    const figlio = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { stdio: 'ignore' });
     await new Promise((ok) => figlio.once('spawn', ok));
     await comeSuWindows(taskkill, () => SV.fermaAlbero(figlio, { subito: true }));
     const ok = await fermato(figlio.pid);
