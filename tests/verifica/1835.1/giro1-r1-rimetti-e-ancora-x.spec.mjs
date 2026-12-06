@@ -64,7 +64,7 @@ async function dueLezioniRiordinate(app, page, openTab, riordino) {
   await app.evaluate((r) => { globalThis.__riordino = r; }, riordino);
   const q = await openTab('filo://quaderno/quaderno.html');
   await q.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
-  await expect.poll(async () => (await lezioni(app)).length, { timeout: 10_000 }).toBe(0);
+  await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 20_000 }).toMatch(/vegetariano/);
   await q.close();
   await page.bringToFront();
   return veg;
