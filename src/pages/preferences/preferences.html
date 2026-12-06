@@ -85,7 +85,8 @@
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--sn-accent) 22%, transparent);
     }
     .sc-attesa { color: var(--sn-muted); }
-    .sc-misura { grid-column: 2; visibility: hidden; pointer-events: none; min-height: 0; height: 0; padding-block: 0; border-block-width: 0; overflow: hidden; }
+    .sc-misura { grid-column: 2; flex-direction: column; align-items: start; visibility: hidden; pointer-events: none; min-height: 0; height: 0; padding-block: 0; border-block-width: 0; overflow: hidden; }
+    .sc-misura > span { display: inline-flex; align-items: center; gap: 4px; }
     .sc-ripristina {
       background: transparent;
       border: none;
