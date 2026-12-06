@@ -1,4 +1,4 @@
-// L'ambito di una verifica (pieno, riallineamento, chiusura): quale testo di
+// L'ambito di una verifica (pieno, corto, riallineamento, chiusura): quale testo di
 // ruolo riceve e come si scrive il suo perimetro. Lo usano dispatch (routine) e
 // verify-local (giro locale): una regola sola per le due strade.
 
