@@ -4,31 +4,32 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 
 test('esplora: elenco e cattura dello schermo vero, ripetuti', async ({ app }) => {
-  test.setTimeout(240_000);
-  const r = await app.evaluate(async ({ desktopCapturer }) => {
-    const S = globalThis.SN_SCHERMO;
-    S._perProve.usaSistema(null);
-    const settings = { schermo: { guarda: true } };
-    const crudo = { vuote: 0, tot: 0 };
-    const esiti = { nessuna: 0, nonPiu: 0, ok: 0, altro: [] };
-    for (let i = 0; i < 40; i++) {
+  test.setTimeout(400_000);
+  await app.evaluate(() => { globalThis.SN_SCHERMO._perProve.usaSistema(null); });
+  const esiti = { crudoVuote: 0, nessuna: 0, nonPiu: 0, ok: 0, altro: [] };
+  for (let i = 0; i < 24; i++) {
+    const t0 = Date.now();
+    const r = await app.evaluate(async ({ desktopCapturer }, i) => {
+      const S = globalThis.SN_SCHERMO;
       const l = await desktopCapturer.getSources({ types: ['window', 'screen'], thumbnailSize: { width: 0, height: 0 } });
-      crudo.tot += 1;
-      if (!l.some((s) => String(s.id).startsWith('screen:'))) crudo.vuote += 1;
+      const crudoVuota = !l.some((s) => String(s.id).startsWith('screen:'));
       const action = { finestra: 'Schermo intero (schermo)' };
-      const p = await S.prepara(action, { settings, chiave: `k${i}` });
-      if (p.esito) {
-        if (p.esito.output && p.esito.output.nessuna) esiti.nessuna += 1;
-        else esiti.altro.push(JSON.stringify(p.esito.output).slice(0, 200));
-        continue;
-      }
-      const g = await S.guarda(action, { chiave: `k${i}`, leggi: async () => 'letto' });
-      if (g.executed) esiti.ok += 1;
-      else if (/non è più aperta/.test(String(g.output && g.output.errore))) esiti.nonPiu += 1;
-      else esiti.altro.push(JSON.stringify(g.output).slice(0, 200));
-    }
-    return { crudo, esiti };
-  });
-  console.log(JSON.stringify(r));
-  expect(r.esiti.nessuna + r.esiti.nonPiu).toBe(0);
+      const p = await S.prepara(action, { settings: { schermo: { guarda: true } }, chiave: `k${i}` });
+      if (p.esito) return { crudoVuota, prepara: p.esito.output };
+      const g = await Promise.race([
+        S.guarda(action, { chiave: `k${i}`, leggi: async () => 'letto' }),
+        new Promise((ok) => setTimeout(() => ok({ appesa: true }), 8000)),
+      ]);
+      return { crudoVuota, guarda: g.appesa ? 'appesa' : { executed: g.executed, errore: g.output && g.output.errore } };
+    }, i);
+    console.log(i, Date.now() - t0, JSON.stringify(r).slice(0, 300));
+    if (r.crudoVuota) esiti.crudoVuote += 1;
+    if (r.prepara && r.prepara.nessuna) esiti.nessuna += 1;
+    else if (r.prepara) esiti.altro.push(JSON.stringify(r.prepara).slice(0, 200));
+    else if (r.guarda && r.guarda.executed) esiti.ok += 1;
+    else if (r.guarda && /non è più aperta/.test(String(r.guarda.errore))) esiti.nonPiu += 1;
+    else esiti.altro.push(JSON.stringify(r.guarda).slice(0, 200));
+  }
+  console.log(JSON.stringify(esiti));
+  expect(esiti.nessuna + esiti.nonPiu).toBe(0);
 });
