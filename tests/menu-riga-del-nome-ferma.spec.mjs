@@ -171,6 +171,7 @@ test('vicino al bordo destro l\'avvertimento di «Segna fidato» si allinea a de
   await expect(fidato).toBeVisible();
   await pagina.waitForTimeout(300);
   const riposo = await pose(menu);
+  await pagina.addStyleTag({ content: '.sn-menu-frase.sn-menu-frase-destra { left: -1px !important; right: auto !important; }' });
   await fidato.hover();
   await expect.poll(async () => (await pose(menu)).frase?.testo || '').toContain('ti fidi');
   const ora = await pose(menu);
