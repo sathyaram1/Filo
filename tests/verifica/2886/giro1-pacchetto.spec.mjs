@@ -137,7 +137,7 @@ test('r2 in una pagina del computer il clic su un collegamento a un sito porta a
     for (const [sel, via] of [['#blank', '/blank'], ['#stessa', '/stessa']]) {
       await attiva(app, id);
       const p = await paginaDellaScheda(app, id, (x) => x.url().startsWith('file:'));
-      await p.locator(sel).click();
+      await p.locator(sel).click({ noWaitAfter: true, timeout: 8000 });
       let sid = null;
       await expect.poll(async () => (sid = await tm(app, (t, v) => t.tabs.find((x) => String(x.view.webContents.getURL() || x.url).endsWith(v))?.id || null, via)),
         { timeout: 10_000, message: `${sel}: il sito non si è aperto in nessuna scheda` }).toBeTruthy();
