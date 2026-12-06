@@ -25,6 +25,19 @@ module.exports = function register(on, ctx) {
   const { soloFilo } = require('./origine');
   const AppuntiDaiSiti = require('../appuntiDaiSiti');
 
+  // Le scorciatoie del backup che l'importazione non scriverà, con la regola che poi le scarta davvero: si dicono prima
+  // del sì (#2817.1). Ognuna col nome dell'azione, il tasto che tiene e il perché.
+  function scorciatoieCheNonEntrano(scorciatoie) {
+    const T = globalThis.SN_TASTI;
+    if (!T || !scorciatoie || typeof scorciatoie !== 'object') return [];
+    const { scorciatoieDaScrivere } = require('../impostazioniEffettive');
+    return scorciatoieDaScrivere(scorciatoie).rifiutate.map(([id, r]) => ({
+      azione: (T.AZIONI_FILO.find((a) => a.id === id) || {}).nome || id,
+      resta: T.etichettaFilo(T.scorciatoiaFilo(id)),
+      perche: r ? T.testoRifiutoFilo(r) : '',
+    }));
+  }
+
   // ── canali interni per lo shim chrome.* nel renderer ──────────────────
   // L'origine vera del riquadro che chiede (anche un about:blank ha quella di chi l'ha aperto): la bozza per sito.
   const origineRiquadro = (sender) => { try { return String(sender?.frame?.origin || ''); } catch (_) { return ''; } };
