@@ -196,13 +196,14 @@ function installa({ ipcRenderer, webFrame, sottoriquadro }) {
     for (const tipo of GESTI) window.addEventListener(tipo, suGesto, true);
     window.addEventListener('click', suClic, true);
     window.addEventListener(PER_NOME, perNome, true);
+    window.addEventListener(APRE, suApre, true);
     window.addEventListener(APERTA, suAperta, true);
-    window.addEventListener(PER_FOCUS, perFocus, true);
+    if (!sottoriquadro) window.addEventListener('message', suMessaggio, true);
   };
   ascolta();
   // La riscrittura da capo (document.open) toglie gli ascolti.
   try { new MutationObserver(ascolta).observe(document, { childList: true }); } catch (_) {}
-  try { webFrame.executeJavaScript(firmato(sorgente(!sottoriquadro)), false).catch(() => {}); } catch (_) {}
+  try { webFrame.executeJavaScript(firmato(sorgente(!sottoriquadro, gettone)), false).catch(() => {}); } catch (_) {}
 }
 
 module.exports = { installa, CANALE };
