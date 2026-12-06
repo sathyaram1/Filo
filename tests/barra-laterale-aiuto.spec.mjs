@@ -93,13 +93,18 @@ const icona = (barra) => barra.locator('#nav .ico[data-id="help"]');
 const lascia = (app) => app.evaluate(() => { const r = globalThis.__aiuto.rilascia; globalThis.__aiuto.rilascia = null; if (r) r(); return !!r; });
 
 // Su un sito l'Aiuto sta nello strato sopra la scheda (#1509.3): lì si scrive.
+// Aspetta QUESTA chiamata, non una qualunque: alla seconda domanda il conto è già sopra zero, e la risposta lasciata
+// andare prima che la chiamata arrivi non arriva mai (#2938).
 async function chiedi(app, page, testo) {
   const strato = await paginaDellAiuto(app, page);
+  const prima = await app.evaluate(() => globalThis.__aiuto.chiamate);
   const ta = strato.locator('.sn-sidebar textarea');
   await ta.click();
   await ta.fill(testo);
   await strato.keyboard.press('Enter');
-  await expect.poll(() => app.evaluate(() => globalThis.__aiuto.chiamate), { timeout: 8_000 }).toBeGreaterThan(0);
+  const t0 = Date.now();
+  await expect.poll(() => app.evaluate(() => globalThis.__aiuto.chiamate), { timeout: 8_000 }).toBeGreaterThan(prima);
+  console.log(`[aiuto] chiamata al modello dopo ${Date.now() - t0} ms`);
 }
 
 test('in cima alla barra: un clic apre l\'Aiuto, il secondo detta nella sua casella, il terzo ferma', async ({ app, shell, openTab, testServer }) => {
