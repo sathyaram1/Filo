@@ -16,6 +16,7 @@
       fixes: [
         { testo: 'Nella home la conversazione arriva fino al campo di scrittura: la freccia che la ripiegava non c\'è più, perché le app stanno già nella griglia a destra.', segnalazione: 2872 },
         { testo: 'Una password che hai scritto resta tua anche se dopo incolli un lungo elenco di dati e riapri Filo, e così una piena di simboli attaccata a un\'etichetta come «wifi:…»: se un sito te la rimostra, Filo non la tiene fra i segreti letti. E non si blocca più un istante quando legge una pagina subito dopo che hai incollato un testo lungo.', segnalazione: 810 },
+        { testo: 'Il correttore controlla anche le date con l\'anno scritto nella stessa frase («nel 2024, martedì 9 ottobre»), e a fine anno, sotto un titolo come «Diario 2026», non segna più come sbagliata una data giusta dei primi mesi. Il valore trovato al posto delle x non resta più sopra l\'intestazione della pagina quando il campo ci scorre sotto.', segnalazione: 1115 },
       ],
     },
     {
