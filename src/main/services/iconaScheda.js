@@ -78,23 +78,26 @@ async function scarica(ses, url, cookie) {
 // Una pagina web può dichiarare come icona un indirizzo qualunque: file: e i protocolli interni non si seguono.
 function bytesDi(ses, url, { interna, cookie }) {
   const schema = /^([a-z][a-z0-9+.-]*):/i.exec(url)?.[1]?.toLowerCase() || '';
-  if (schema === 'data') return Promise.resolve(bytesDaDataUrl(url));
+  if (schema === 'data') return Promise.resolve({ buf: bytesDaDataUrl(url) });
   if (schema === 'http' || schema === 'https' || (schema === 'filo' && interna)) return scarica(ses, url, cookie);
-  return Promise.resolve(null);
+  return Promise.resolve({});
 }
 
-// `candidati`: gli indirizzi di page-favicon-updated, nell'ordine della pagina. Torna il primo che è davvero un'immagine.
+// `candidati`: gli indirizzi di page-favicon-updated, nell'ordine della pagina. Torna il primo che è davvero un'immagine;
+// senza, `passeggero: true` se almeno uno non ha avuto risposta per un guasto passeggero.
 // `cookie: false` per chi chiede l'icona senza avere il sito aperto: a quel sito non si dice chi la vuole.
 // I cookie vanno solo a un'icona del sito di `pagina`: a un altro la pagina darebbe i soli SameSite=None, inutili a un'icona.
 async function iconaPer(ses, candidati, { interna = false, vivo = () => true, cookie = true, pagina = '' } = {}) {
   const lista = (Array.isArray(candidati) ? candidati : []).filter((u) => typeof u === 'string' && u).slice(0, MAX_CANDIDATI);
+  let passeggero = false;
   for (const url of lista) {
     if (!vivo()) break;
-    const buf = await bytesDi(ses, url, { interna, cookie: cookie && stessoSitoWeb(pagina, url) });
+    const { buf, passeggero: guasto } = await bytesDi(ses, url, { interna, cookie: cookie && stessoSitoWeb(pagina, url) });
     const tipo = buf && buf.length <= TETTO_BYTE ? tipoImmagine(buf) : '';
     if (tipo) return { url, dato: `data:${tipo};base64,${buf.toString('base64')}` };
+    if (guasto) passeggero = true;
   }
-  return { url: '', dato: '' };
+  return passeggero ? { url: '', dato: '', passeggero: true } : { url: '', dato: '' };
 }
 
 module.exports = { iconaPer, tipoImmagine, bytesDaDataUrl, TETTO_BYTE, TIPI };
