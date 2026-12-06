@@ -187,8 +187,9 @@ const SALVATA_IERI = {
     'rete', 'bluetooth', 'volume', 'batteria', null, null, null, null, null, null, null, null],
 };
 async function dovePerFilo(app, page) {
-  const prima = (await chiamateAlModello(app)).length;
+  // Il modello finto riparte da zero chiamate: il conto si prende dopo.
   await modelloFinto(app, [{ toolCalls: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"sposta","carta":"la carta del gelato","posto":3}' }] }, { text: 'Fatto.' }]);
+  const prima = (await chiamateAlModello(app)).length;
   await page.locator('#input').fill('sposta la carta del gelato');
   await page.locator('#sendBtn').click();
   await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(prima + 2);
