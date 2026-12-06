@@ -130,17 +130,17 @@ test('cornici: target _blank, _top e window.open verso un sito aprono il sito', 
     <a id="top" href="${sito}?top" target="_top">t</a>
     <a id="parent" href="${sito}?parent" target="_parent">p</a>
     <button id="wo" onclick="window.open('${sito}?wo')">w</button>`);
-  writeFileSync(join(dir, 'main.html'), `<!doctype html><title>Documentazione</title><iframe id="f" src="indice.html" width="400" height="300"></iframe>`);
   await home(app);
-  expect((await execAction(app, { type: 'NAVIGA', url: join(dir, 'main.html') }, { parole: `apri ${join(dir, 'main.html')}` })).executed).toBe(true);
-  let id = null;
-  await expect.poll(async () => (id = await tm(app, (t) => (t.tabs.find((x) => /main\.html$/.test(x.url || '')) || {}).id || null)), { timeout: 15_000 }).toBeTruthy();
-  await tm(app, (t, i) => t.activate(i), id);
-  await expect.poll(() => tm(app, (t, i) => (t.tabs.find((x) => x.id === i) || {}).title, id), { timeout: 10_000 }).toBe('Documentazione');
   const esiti = {};
   for (const sel of ['blank', 'top', 'parent', 'wo']) {
+    const m = `main-${sel}.html`;
+    writeFileSync(join(dir, m), `<!doctype html><title>Documentazione</title><iframe id="f" src="indice.html" width="400" height="300"></iframe>`);
+    expect((await execAction(app, { type: 'NAVIGA', url: join(dir, m) }, { parole: `apri ${join(dir, m)}` })).executed).toBe(true);
+    let id = null;
+    await expect.poll(async () => (id = await tm(app, (t, m) => (t.tabs.find((x) => String(x.url || '').endsWith(m)) || {}).id || null, m)), { timeout: 15_000 }).toBeTruthy();
+    await tm(app, (t, i) => t.activate(i), id);
     let pagina = null;
-    await expect.poll(async () => Boolean(pagina = await paginaDellaScheda(app, id, (p) => /main\.html$/.test(p.url()))), { timeout: 10_000 }).toBe(true);
+    await expect.poll(async () => Boolean(pagina = await paginaDellaScheda(app, id, (p) => p.url().endsWith(m))), { timeout: 10_000 }).toBe(true);
     let cornice = null;
     await expect.poll(() => Boolean(cornice = pagina.frames().find((f) => f.url().endsWith('indice.html'))), { timeout: 10_000 }).toBe(true);
     await new Promise((r) => setTimeout(r, 1500));
