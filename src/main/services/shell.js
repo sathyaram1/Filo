@@ -418,6 +418,21 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
     }
     if (!session.ready) return; // rumore pre-pronto (es. prompt iniziale di cmd)
 
+    const iDrena = line.indexOf(DRENA_PREFIX);
+    if (iDrena !== -1) {
+      const before = line.slice(0, iDrena);
+      if (before) { flushBlanks(); emitOut(before); }
+      session._pendingBlank = 0;
+      if (session.current) session.current.drenando = true;
+      // L'a capo davanti chiude un testo mandato senza: il segno deve stare su una riga sua.
+      try { proc.stdin.write(`\nFILO_FINEIN_${sid}:${line.slice(iDrena + DRENA_PREFIX.length)}\n`); } catch (_) {}
+      return;
+    }
+    if (line.startsWith(AVANZI_PREFIX)) {
+      if (session.current) session.current.avanzi = parseInt(line.slice(AVANZI_PREFIX.length), 10) || 0;
+      return;
+    }
+
     // Marcatore di fine comando: può arrivare "incollato" a output senza newline.
     const idx = line.indexOf(META_PREFIX);
     if (idx !== -1) {
