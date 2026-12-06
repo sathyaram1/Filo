@@ -90,6 +90,7 @@ test('c: un clic vale una sola azione', async ({ app }) => {
 <script>
 window.__esiti = {};
 document.getElementById('b').onclick = async () => {
+  window.__esiti.cliccato = true;
   window.__esiti.uno = await filo.azione('impostazioni', { azione: 'aspetto', token: 'background', valore: '#112233' });
   window.__esiti.due = await filo.azione('impostazioni', { azione: 'aspetto', token: 'background', valore: '#445566' });
 };
