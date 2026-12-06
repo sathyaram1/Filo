@@ -592,7 +592,10 @@ test.describe('utente nuovo', () => {
     await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(await conDimenticata())}`);
     const riaperta = page.locator('.dash-lezione-accoglienza');
     await expect(riaperta).toContainText('Non me lo ricordo più.', { timeout: 15_000 });
-    await expect(riaperta.getByRole('button')).toBeHidden();
+    await expect(riaperta.getByRole('button', { name: 'Annulla' })).toBeHidden();
+    await riaperta.getByRole('button', { name: 'Rimetti' }).click();
+    await expect(riaperta).toContainText(`Mi ricorderò: «${ANNA}»`);
+    await expect.poll(() => lezioni(app), { timeout: 10_000 }).toContain(ANNA);
   });
 
   test('con un testo incollato davanti torna il riquadro coi rischi', async ({ app, shell }) => {
