@@ -225,6 +225,57 @@ test('rapporti --cache somma per ruolo i token dei risultati per strumento e i r
   assert.match(testo, /\n {2}verifier: [^\n]*\n {2}TOTALE: [^\n]*\n {4}contesto, token dei risultati \(2 rapporti\)/);
 });
 
+// #2793: quali comandi di prova tengono il ruolo fermo oltre i 4 minuti e mezzo, e quanto costa la riscrittura che segue.
+test('rapporti --cache divide per comando di prova i rewarm dopo un’attesa oltre 270 s, e conta quelle spostate in sottofondo', () => {
+  const voce = (strumento, cosa, s, usd) => ({ strumento, cosa, s, tok: 100000, usd });
+  const report = (voci) => ({ role: 'verifier', costUsd: 30, turns: 100, tokens: { cacheWrite: 1 }, rewarm: { perCausa: {}, voci } });
+  const c = M.contoCache([
+    { ruolo: 'verifier', report: report([
+      voce('Bash', 'npx playwright test tests/verifica/2555 (spostata in sottofondo)', 501, 1.2),
+      voce('Bash', 'npx playwright test tests/verifica/2555', 300, 1),
+      voce('Bash', 'npm run finish:check', 280, 2),
+      // Sotto il tetto non si conta: la cache non era a rischio.
+      voce('Bash', 'npm run test:unit', 200, 3),
+    ]) },
+    { ruolo: 'resolver', report: report([
+      voce('Bash', 'npm run test:unit', 400, 1.5),
+      voce('Bash', 'node "/tmp/filo-strumenti-1/scripts/spec-su-main.mjs" tests/x.spec.mjs', 330, 1),
+      voce('Bash', 'npx playwright test tests/x.spec.mjs --workers 2', 290, 0.5),
+      voce('Agent', 'Lettura del diff', 600, 1),
+      voce('notifica', 'Background command finished', 900, 2),
+      voce('Bash', 'git log', 280, 0.1),
+    ]) },
+  ]);
+  const v = c.perRuolo.find((g) => g.ruolo === 'verifier');
+  assert.equal(v.conVoci, 1);
+  assert.deepEqual(v.oltre, {
+    'prove del giro': { turni: 2, s: 801, usd: 2.2, spostate: 1 },
+    'finish:check': { turni: 1, s: 280, usd: 2, spostate: 0 },
+  });
+  const r = c.perRuolo.find((g) => g.ruolo === 'resolver');
+  assert.deepEqual(Object.keys(r.oltre).sort(), ['altro comando', 'notifica', 'sotto-agente', 'spec mirati', 'spec-su-main', 'unit']);
+  assert.equal(c.totale.conVoci, 2);
+  const testo = M.righeCache(c).join('\n');
+  assert.match(testo, /\n {2}verifier: [^\n]*\n {4}rewarm per causa[^\n]*\n {4}rewarm dopo un'attesa oltre 270 s, per comando \(1 rapporti, voci elencate\): prove del giro 2 = 2\.20 \$ \(attesa media 401 s, 1 spostate in sottofondo al timeout\), finish:check 1 = 2\.00 \$ \(attesa media 280 s\)\n/);
+  assert.match(testo, /TOTALE: [^\n]*(\n {4}[^\n]*)*\n {4}rewarm dopo un'attesa oltre 270 s, per comando \(2 rapporti, voci elencate\): prove del giro 2 = 2\.20 \$/);
+});
+
+test('ogni comando di prova che i ruoli nominano ha la sua famiglia nel conto delle attese', () => {
+  const f = (cosa) => M.famigliaAttesa({ strumento: 'Bash', cosa });
+  assert.equal(f('npm run finish:check'), 'finish:check');
+  assert.equal(f('npm run test:importanti'), 'prove importanti');
+  assert.equal(f('npm run test:unit -- tests/unit/x.test.mjs'), 'unit');
+  assert.equal(f('npx playwright test tests/verifica/2793'), 'prove del giro');
+  assert.equal(f('node "/tmp/filo-strumenti-1/scripts/spec-su-main.mjs" tests/a.spec.mjs'), 'spec-su-main');
+  assert.equal(f('node "/tmp/filo-strumenti-1/scripts/prova-test-nuovi.mjs"'), 'prova-test-nuovi');
+  assert.equal(f('node "/tmp/filo-strumenti-1/scripts/routine-channel.mjs" deliver status --status done'), 'consegna');
+  assert.equal(f('npm run test:prova -- --compito "x"'), 'test:prova');
+  assert.equal(f('FILO_TEST_SCALE=1.25 npx playwright test tests/a.spec.mjs'), 'spec mirati');
+  assert.equal(f('git status'), 'altro comando');
+  assert.equal(M.famigliaAttesa({ strumento: 'Task' }), 'sotto-agente');
+  assert.equal(M.famigliaAttesa({ strumento: 'compattazione' }), 'compattazione');
+});
+
 // #2188: i rifiuti di Edit si misurano prima e dopo con un comando, dalla nota del rapporto o, per i rapporti nati
 // prima della nota, dagli strumenti falliti del biglietto.
 const NOTA_NUOVA = 'rifiuti di scrittura: non letto 4 (letto prima 1, letto in un\'altra cartella 0, solo dalla shell 2, mai letto 1), modificato dopo la lettura 1 (shell in mezzo 1, senza shell in mezzo 0)';
