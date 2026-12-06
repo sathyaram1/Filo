@@ -1199,20 +1199,30 @@
       if (cs.position === 'fixed') break;
       if (posato) fuga = cs.position;
     }
-    const coperti = vuoto ? [] : copertiSuiSegni(state, v, u.top + u.height);
-    let clip = '';
-    if (vuoto) clip = 'inset(50%)';
+    const coperti = vuoto ? [] : copertiSuiSegni(state, v, u.top + u.height, valori);
+    // null: niente da tagliare; [] tutto tagliato.
+    let pezzi = null;
+    if (vuoto) pezzi = [];
     else if (coperti.length || v.l > box.l || v.t > box.t || v.r < box.r || v.b < box.b) {
-      let pezzi = [v];
+      pezzi = [v];
       for (const c of coperti) pezzi = senza(pezzi, c);
-      const n = (k) => Math.round(k * 10) / 10;
-      clip = pezzi.length
-        ? `path('${pezzi.map((p) => `M${n(p.l - box.l)} ${n(p.t - box.t)}H${n(p.r - box.l)}V${n(p.b - box.t)}H${n(p.l - box.l)}Z`).join('')}')`
-        : 'inset(50%)';
     }
+    const n = (k) => Math.round(k * 10) / 10;
+    // Lo specchio sta sul campo, lo strato dei valori nell'angolo della finestra: lo stesso ritaglio, da due origini.
+    const percorso = (x, y) => (!pezzi ? '' : pezzi.length
+      ? `path('${pezzi.map((p) => `M${n(p.l - x)} ${n(p.t - y)}H${n(p.r - x)}V${n(p.b - y)}H${n(p.l - x)}Z`).join('')}')`
+      : 'inset(50%)');
+    const clip = percorso(box.l, box.t);
     if (clip !== state.ritaglio) {
       state.ritaglio = clip;
       o.style.clipPath = clip;
+    }
+    if (state.valori) {
+      const clipValori = valori ? percorso(0, 0) : '';
+      if (clipValori !== (state.ritaglioValori || '')) {
+        state.ritaglioValori = clipValori;
+        state.valori.style.clipPath = clipValori;
+      }
     }
   }
 
