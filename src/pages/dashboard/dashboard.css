@@ -354,7 +354,7 @@ body { container: dash-pagina / inline-size; }
 .dash-altro { flex: none; padding: 2px; border-radius: var(--dash-radius); transition: background calc(0.18s * var(--sn-motion, 1)) ease; }
 .dash-altro.bersaglio { background: var(--dash-line); }
 .dash-altro-griglia { display: grid; grid-template-columns: repeat(var(--dash-colonne), minmax(0, 1fr)); gap: 2px; }
-.dash-altro-griglia.vista { grid-auto-rows: 58px; }
+.dash-altro-griglia.vista { grid-auto-rows: calc(38px + var(--dash-app-icona)); }
 .dash-altro-cella {
   position: relative;
   min-width: 0;
