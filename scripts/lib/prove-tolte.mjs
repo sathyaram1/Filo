@@ -572,12 +572,14 @@ function proveDelleCartelle(rev, supporto, root, cartelle = supporto.map(cartell
 // Le prove del giro da rilanciare fra `shaPrima` e HEAD, `{ prove, via }` (null se git non risponde): togliere il caso
 // rosso, o indebolire il file di supporto che lo controlla, è la stessa porta aperta che cancellare la prova.
 // `fuori`: gli aiuti comuni cambiati che una prova del giro usa, e la configurazione; il rilancio li rimette com'erano in una copia a parte.
-export function proveTolteDal(shaPrima, root, principale = riferimentoPrincipale(root)) {
+export function proveTolteDal(shaPrima, root, principale = riferimentoPrincipale(root), cartella = '') {
   try {
     const cambiati = (dove, filtro) => gitOut(['diff', '--name-only', '-z', '--no-renames', `--diff-filter=${filtro}`, shaPrima, 'HEAD', '--', dove], root).split('\0').filter(Boolean);
-    const nomi = cambiati(PROVE_GIRO, 'DM');
+    const altrui = giroAltrui(root, principale, cartella);
+    const tutti = cambiati(PROVE_GIRO, 'DM');
+    const nomi = tutti.filter((f) => !altrui(f));
     const prove = toccateDalRamo(proveTolte(nomi), shaPrima, root, principale);
-    const nellaCartella = proveDelleCartelle(shaPrima, toccateDalRamo(supportoDelGiro([...nomi, ...cambiati(PROVE_GIRO, 'A')]), shaPrima, root, principale), root);
+    const nellaCartella = proveDelleCartelle(shaPrima, toccateDalRamo(supportoDelGiro([...nomi, ...cambiati(PROVE_GIRO, 'A').filter((f) => !altrui(f))]), shaPrima, root, principale), root);
     const toccati = toccateDalRamo(aiutiFuoriDalGiro(cambiati('tests/', 'ADM')), shaPrima, root, principale);
     const opera = operaDelRamo(shaPrima, root, principale);
     const aiuti = toccati.filter((f) => !opera.has(f));
