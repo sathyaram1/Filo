@@ -1190,13 +1190,12 @@ class BarraLaterale {
       this._ferma('fine');
       const piena = Math.ceil((PANNELLO + 8) / zoom);
       const sinistra = msg.menuSinistra == null ? NaN : Number(msg.menuSinistra);
-      // Il menu sta dove si aprirebbe la barra: aperta subito coprirebbe i posti in cui si riordina. Si apre quando il
-      // puntatore va al bordo, a sinistra del menu, e si richiude se ci torna sopra.
-      const rimandata = !this.aperta && Number.isFinite(sinistra) && sinistra < piena;
+      // Chi prende un'icona per riordinare la fila non vuole la barra davanti (#2890): si apre solo col puntatore sul
+      // lato sinistro, largo quanto il pannello e mai sopra il menu, e si richiude se il puntatore torna a destra.
+      const rimandata = !this.aperta;
       this.trascinamento = { id, tabId, rimandata };
-      if (!rimandata && !this.aperta) this.apri('trascina');
-      else this._invia();
-      const stretta = Math.max(Math.ceil(12 / zoom), Math.floor(sinistra) - 4);
+      this._invia();
+      const stretta = Number.isFinite(sinistra) ? Math.max(Math.ceil(12 / zoom), Math.floor(sinistra) - 4) : piena;
       return { ok: true, larghezza: rimandata ? Math.min(piena, stretta) : piena };
     }
     if (!this.trascinamento || this.trascinamento.tabId !== tabId) return { ok: false };
