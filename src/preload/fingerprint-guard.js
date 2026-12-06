@@ -462,12 +462,13 @@ const PROPAGAZIONE = `
   }
 
   // Un riquadro della stessa origine col suo preload chiede, prima dei suoi script, questo stesso preambolo: un canvas
-  // annotato da uno si legge con le funzioni dell'altro. Il tipo dell'evento è un segreto della sessione.
+  // annotato da uno si legge con le funzioni dell'altro. Il tipo dell'evento è un segreto della sessione. La richiesta
+  // arriva alla finestra con la finestra del riquadro: il suo elemento, dentro un'ombra, da qui non si vedrebbe.
+  var fonte = typeof MessageEvent === 'function' && gOPD(MessageEvent.prototype, 'source').get;
   function alCanale(e) {
     try {
-      var el = R(bersaglio, e, []), tag = tagName(el);
-      if (!TAG[tag]) return;
-      var cw = finestraDi(el, tag);
+      var cw = R(fonte, e, []);
+      if (!cw || !cornice || !R(cornice, cw, [])) return;
       segna(cw);
       prepara(cw, true);
       if (preparata(cw)) R(annulla, e, []);
