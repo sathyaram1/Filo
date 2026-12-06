@@ -302,3 +302,97 @@ test('una copia che non si scrive lascia la voce col globo: la scheda chiusa si 
   assert.match(rif, /^filo:\/\/icone\//);
   assert.ok(existsSync(fileDi(rif)), 'la cartella sparita non si è rifatta');
 });
+
+// #1273.2: solo «il sito risponde che non c'è» chiude la voce col globo; un guasto passeggero si riprova, sempre più di rado.
+test('un guasto passeggero non chiude la voce: tornato il server, la pagina di prima, il link salvato e la scheda chiusa hanno l’icona', async () => {
+  const quando = '2026-01-01T00:00:00Z';
+  const altre = (await S.list()).filter((p) => !/guasto|sparita/.test(p.url));
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [...altre,
+    { id: 'g1', url: 'https://guasto.test/a', title: 'Di prima', favicon: 'https://img.guasto.test/g.png', savedAt: quando },
+    { id: 'g2', url: 'https://sparita.test/b', title: 'Sito senza icona', favicon: '', savedAt: quando },
+  ] });
+  await registro.get(MSG.SAVE_LINK)({ type: MSG.SAVE_LINK, url: 'https://link-guasto.test/x', title: 'Link' }, daScheda({ id: 31, url: 'https://da.test/' }), 'https://da.test/');
+  await A.importa([{ id: 'g3', url: 'https://chiusa-guasto.test/', title: 'Chiusa', favicon: '', closedAt: quando }]);
+
+  let giu = true;
+  let ora = Date.now();
+  const chieste = [];
+  const R = IconeVecchie.crea({
+    iconaPer: async (s, l) => {
+      chieste.push(l[0]);
+      if (/sparita/.test(l[0])) return { url: '', dato: '' };
+      return giu ? { url: '', dato: '', passeggero: true } : { url: l[0], dato: dato(PNG2) };
+    },
+    sessione: () => ({}), inLinea: () => true, adesso: () => ora,
+  });
+  const voce = async (id) => (await S.list()).find((p) => p.id === id) || (await A.list()).find((t) => t.id === id);
+  const link = async () => (await S.list()).find((p) => p.url === 'https://link-guasto.test/x');
+  const attese = ['https://img.guasto.test/g.png', 'https://link-guasto.test/favicon.ico', 'https://chiusa-guasto.test/favicon.ico'];
+
+  await R.completa();
+  assert.deepEqual(chieste.filter((u) => /guasto|sparita/.test(u)).sort(), [...attese, 'https://sparita.test/favicon.ico'].sort());
+  assert.equal((await voce('g2')).iconaMancante, true, 'il sito ha risposto che non c’è: globo, e non si chiede più');
+  for (const v of [await voce('g1'), await link(), await voce('g3')]) {
+    assert.equal(v.iconaMancante, undefined, `${v.url}: un guasto passeggero l’ha chiusa`);
+    assert.equal(v.favicon, '');
+    assert.equal(v.iconaTentativi, 1);
+    assert.equal(v.iconaRiprova, ora + IconeVecchie.RIPROVA_PRIMA_MS);
+  }
+  assert.equal((await voce('g1')).faviconDaChiedere, 'https://img.guasto.test/g.png', 'la voce di prima tiene l’indirizzo da riprovare');
+
+  // Prima della sua ora non si richiede: né dal giro né dalla home (daChiedere vuoto).
+  chieste.length = 0;
+  await R.completa();
+  assert.deepEqual(chieste, []);
+  assert.equal(IconeVecchie.daChiedere(await voce('g1'), ora), '');
+
+  // Ancora giù al secondo tentativo: l'attesa cresce.
+  ora += IconeVecchie.RIPROVA_PRIMA_MS + 1;
+  await R.completa();
+  assert.deepEqual(chieste.sort(), [...attese].sort());
+  assert.equal((await voce('g1')).iconaTentativi, 2);
+  assert.equal((await voce('g1')).iconaRiprova, ora + 4 * IconeVecchie.RIPROVA_PRIMA_MS);
+
+  // Il server è tornato: al giro dopo arrivano tutte, e la voce si ripulisce.
+  giu = false;
+  chieste.length = 0;
+  ora += 4 * IconeVecchie.RIPROVA_PRIMA_MS + 1;
+  await R.completa();
+  assert.deepEqual(chieste.sort(), [...attese].sort(), 'il sito che ha risposto «non c’è» non si richiede');
+  for (const v of [await voce('g1'), await link(), await voce('g3')]) {
+    assert.match(v.favicon, /^filo:\/\/icone\//, `${v.url} senza icona dopo il ritorno del server`);
+    for (const k of ['iconaTentativi', 'iconaRiprova', 'faviconDaChiedere', 'iconaMancante']) assert.equal(v[k], undefined, `${v.url}.${k}`);
+  }
+  // Un sito morto non si chiede più spesso di una volta a settimana.
+  const lontano = IconeVecchie.esitoIcona({ iconaTentativi: 30 }, { passeggero: true }, 0);
+  assert.equal(lontano.iconaRiprova, IconeVecchie.RIPROVA_MAX_MS);
+});
+
+test('un’icona che il disco non scrive resta da fare: il data: rimasto non si perde e quella scaricata si richiede più tardi', async () => {
+  const gif = (n) => `data:image/gif;base64,${Buffer.from(`GIF89a${String.fromCharCode(n)}guasto`, 'latin1').toString('base64')}`;
+  const altre = (await S.list()).filter((p) => !/disco-pieno/.test(p.url));
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [...altre,
+    { id: 'd1', url: 'https://disco-pieno.test/a', title: 'Col dato', favicon: gif(1), savedAt: '2026-01-01T00:00:00Z' },
+    { id: 'd2', url: 'https://disco-pieno.test/b', title: 'Da chiedere', favicon: 'https://disco-pieno.test/i.gif', savedAt: '2026-01-01T00:00:00Z' },
+  ] });
+  let ora = Date.now();
+  const R = IconeVecchie.crea({ iconaPer: async (s, l) => ({ url: l[0], dato: gif(2) }), sessione: () => ({}), inLinea: () => true, adesso: () => ora });
+  const voce = async (id) => (await S.list()).find((p) => p.id === id);
+  const daParte = `${cartella}.da-parte`;
+  renameSync(cartella, daParte);
+  writeFileSync(cartella, 'non una cartella');
+  try {
+    await R.completa();
+    assert.equal((await voce('d1')).favicon, gif(1), 'il data: che non si è scritto è andato perso');
+    assert.equal((await voce('d1')).iconaMancante, undefined);
+    assert.equal((await voce('d2')).iconaMancante, undefined, 'il disco pieno ha chiuso la voce');
+    assert.equal((await voce('d2')).iconaTentativi, 1);
+  } finally {
+    rmSync(cartella, { force: true });
+    renameSync(daParte, cartella);
+  }
+  ora += IconeVecchie.RIPROVA_PRIMA_MS + 1;
+  await R.completa();
+  assert.match((await voce('d1')).favicon, /^filo:\/\/icone\//);
+  assert.match((await voce('d2')).favicon, /^filo:\/\/icone\//);
+});
