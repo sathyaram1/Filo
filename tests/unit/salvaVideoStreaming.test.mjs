@@ -142,8 +142,11 @@ async function annullaMentreScarica(titolo) {
   }
   assert.ok(id, 'il salvataggio è partito');
   const { pid } = JSON.parse(readFileSync(registro, 'utf8').trim().split('\n')[0]);
+  const annullato = Date.now();
   DL.cancel(id);
   const r = await corsa;
+  // Lasciato andare, il programma finto finirebbe da sé dopo una trentina di secondi.
+  assert.ok(Date.now() - annullato < 10_000, `il programma ha continuato per ${Date.now() - annullato} ms dopo «Annulla»`);
   assert.equal(r.cancelled, true);
   assert.equal(voce(id).state, 'cancelled');
   assert.equal(await fermato(pid), true, 'il programma non continua in sottofondo');
