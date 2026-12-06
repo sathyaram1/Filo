@@ -291,12 +291,12 @@ function copre(voce, x) {
   // I pezzi del testo tolto restano suoi, come nel conto.
   const prima = calcolati.get(voce.chiave);
   if (prima && prima.pezzi.has(v)) return true;
-  if (!voce.vicini) voce.vicini = new Map();
-  if (!voce.vicini.has(v)) {
-    if (voce.vicini.size >= MAX_VICINI) voce.vicini.clear();
-    voce.vicini.set(v, pezzoVicino(voce, v));
-  }
-  return voce.vicini.get(v);
+  if (voce.vicini && voce.vicini.has(v)) return voce.vicini.get(v);
+  const si = pezzoVicino(voce, v);
+  if (voce.pezzi) return si;
+  if (!voce.vicini || voce.vicini.size >= MAX_VICINI) voce.vicini = new Map();
+  voce.vicini.set(v, si);
+  return si;
 }
 
 // Dei segreti che l'utente ha immesso resta, fra un avvio e l'altro e quanto i letti, un'impronta col sale di questa
