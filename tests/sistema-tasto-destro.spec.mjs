@@ -191,16 +191,7 @@ test('le righe di Bluetooth nella chat: Annulla scollega, rispegne, e sui prefer
   await computerFinto(app, { dispositivi: [{ indirizzo: '00:11:22:33:44:55', nome: 'Cuffie', collegato: false }] });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  const rigaDi = async (testo) => {
-    const blocco = page.locator('#bubbles .dash-activity').last();
-    await expect(blocco).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
-    if (await blocco.getAttribute('data-filo') === 'gomitolo') await blocco.locator('.dash-activity-head').click();
-    const riga = blocco.locator('.dash-activity-row', { hasText: testo }).first();
-    console.log('DEBUG-DOM', testo, await page.evaluate(() => [...document.querySelectorAll('#bubbles .dash-activity')].map((b) => b.outerHTML.replace(/<svg[\s\S]*?<\/svg>/g, '')).join('\n=====\n')));
-    if (!(await riga.isVisible())) await blocco.locator('.dash-activity-seg-head').last().click();
-    await expect(riga).toBeVisible();
-    return riga;
-  };
+  const rigaDi = (testo) => rigaDellaChat(page, testo);
 
   await modelloFinto(app, [
     { toolCalls: [{ id: 'c1', name: 'BLUETOOTH', arguments: JSON.stringify({ dispositivo: 'Cuffie', collega: true }) }] },
