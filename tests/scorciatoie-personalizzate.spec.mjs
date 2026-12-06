@@ -311,7 +311,8 @@ test('#2817.1: un backup che rimette di serie Spiega e Traduci lascia tutte e du
 
   const cartella = cartellaTemporanea('filo-imp-scorciatoie-');
   const zip = join(cartella, 'scorciatoie.zip');
-  writeFileSync(zip, buildExportZip({ settings: { scorciatoie: { 'explain-selection': '', 'translate-selection': '' } } }));
+  // Il tema dice quando l'importazione è arrivata alle impostazioni.
+  writeFileSync(zip, buildExportZip({ settings: { theme: 'dark', scorciatoie: { 'explain-selection': '', 'translate-selection': '' } } }));
   await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, zip);
   try {
     const page = await openTab('filo://security/');
