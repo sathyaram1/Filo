@@ -60,13 +60,22 @@
     pianifica();
   }
 
-  // Qualcosa di Filo sopra la pagina (una conferma, un menu della home): la vista vera non ci va sopra.
+  // Qualcosa di Filo sopra la pagina (una conferma, un menu della home): la vista vera non ci va sopra, nemmeno se la
+  // copre solo da un bordo. Una griglia, non angoli e centro: un menu che entra dall'alto non tocca né gli uni né l'altro.
+  const lungo = (da, lato) => {
+    const passo = Math.max(24, Math.ceil(lato / 16));
+    const out = [];
+    for (let v = da + 3; v < da + lato - 3; v += passo) out.push(v);
+    out.push(da + lato - 3);
+    return out;
+  };
   function coperta(el, r) {
-    const punti = [[r.x + 3, r.y + 3], [r.x + r.larghezza - 3, r.y + 3], [r.x + 3, r.y + r.altezza - 3],
-      [r.x + r.larghezza - 3, r.y + r.altezza - 3], [r.x + r.larghezza / 2, r.y + r.altezza / 2]];
-    for (const [x, y] of punti) {
-      const t = document.elementFromPoint(x, y);
-      if (!t || !(t === el || el.contains(t))) return true;
+    const xs = lungo(r.x, r.larghezza);
+    for (const y of lungo(r.y, r.altezza)) {
+      for (const x of xs) {
+        const t = document.elementFromPoint(x, y);
+        if (!t || !(t === el || el.contains(t))) return true;
+      }
     }
     return false;
   }
