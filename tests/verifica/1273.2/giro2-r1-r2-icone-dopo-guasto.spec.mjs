@@ -35,7 +35,8 @@ async function sitiFinti() {
 
 test.use({ hostInPiu: NOMI });
 
-test('r1 una scheda chiusa mentre il server dell\'icona era giù, e una pagina che la versione uscita aveva segnato, riprendono l\'icona dichiarata', async ({ app }) => {
+test('r1 una scheda chiusa mentre il server dell\'icona era giù, e una pagina che la versione uscita aveva segnato, riprendono l\'icona dichiarata', async ({ app, shell }) => {
+  expect(shell).toBeTruthy();
   test.setTimeout(120_000);
   const siti = await sitiFinti();
   const p = siti.porta;
