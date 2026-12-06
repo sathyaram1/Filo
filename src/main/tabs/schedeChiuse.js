@@ -32,6 +32,7 @@ function daArchivio(e) {
     ...(/^data:image\//.test(e.favicon || '') ? { icona: e.favicon } : {}),
     ...(Date.parse(e.audioAt) > 0 ? { audioAt: Date.parse(e.audioAt) } : {}),
     ...(g && g.posto >= 0 ? { indice: g.posto } : {}),
+    ...(typeof e.fileBase === 'string' && e.fileBase ? { fileBase: e.fileBase } : {}),
   };
 }
 
