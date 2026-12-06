@@ -640,7 +640,7 @@
 
     {
       id: 'home-page', title: 'Home di Filo', category: 'pages',
-      desc: 'La pagina della nuova scheda: al centro il filo, cioè la coda della tua linea del tempo con Filo, e sotto il campo per chiedergli qualsiasi cosa; ai lati le carte. A sinistra quello che sta accadendo (timer, sveglie, scaricamenti, avvisi), a destra, in cima, la griglia delle app (le app di Filo, Impostazioni e Profilo, l’ora, la batteria e la rete) e sotto le carte che tieni tu (Editor, {se:mazzi}Mazzi, {/se}«Filo ti suggerisce», Impostazioni rapide). Memorie, App, Impostazioni e Profilo stanno anche in fondo alla barra laterale, su ogni pagina.',
+      desc: 'La pagina della nuova scheda: al centro il filo, cioè la coda della tua linea del tempo con Filo, e sotto il campo per chiedergli qualsiasi cosa; ai lati le carte. A sinistra quello che sta accadendo ({carteSinistra}), a destra, in cima, la griglia delle app (le app di Filo, Impostazioni e Profilo, l’ora, la batteria e la rete) e sotto le carte che tieni tu (Editor, {se:mazzi}Mazzi, {/se}«Filo ti suggerisce», Impostazioni rapide). Memorie, App, Impostazioni e Profilo stanno anche in fondo alla barra laterale, su ogni pagina.',
       invoke: 'Apri una nuova scheda, l\'icona Home della barra laterale, oppure indirizzo filo://newtab/.',
     },
     {
