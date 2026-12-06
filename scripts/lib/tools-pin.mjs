@@ -214,6 +214,15 @@ export function pinnedRepoRoot(toolsRoot = TOOLS_ROOT) {
 }
 
 /**
+ * Il repo su cui lavora uno strumento, regola unica per tutti (#2917.1): la variabile esplicita, poi il clone a cui è
+ * fissata la copia degli strumenti che girano, poi la cartella di quegli strumenti. Sentinella: tests/unit/repoDelLavoro.test.mjs.
+ */
+export function repoDelLavoro({ env = process.env, toolsRoot = TOOLS_ROOT } = {}) {
+  if (env.FILO_REPO_ROOT) return resolve(env.FILO_REPO_ROOT);
+  return pinnedRepoRoot(toolsRoot) || resolve(HERE, '..', '..');
+}
+
+/**
  * Le ricette dicono `node scripts/…` perché è così che si leggono. Quando gli
  * strumenti sono altrove, quel percorso porterebbe di nuovo dentro il ramo: qui
  * viene riscritto in assoluto, una volta sola, nel momento in cui la ricetta

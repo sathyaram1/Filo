@@ -8,11 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { aggiornaMain, testoBaseMain } from './finish-local.mjs';
 import { apriProvaSulCommit } from './lib/unit-sulla-fusione.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
-import { absolutizeOutput, pinnedRepoRoot } from './lib/tools-pin.mjs';
+import { absolutizeOutput, repoDelLavoro } from './lib/tools-pin.mjs';
 import { FUORI_DAI_CASI, normalizzaSpec, primaRiga, raccogliCasi, verdetto } from './suite-verdict.mjs';
 
-// Dalla copia fissata degli strumenti il progetto vero lo dice la copia, come per gli altri strumenti dei ruoli.
-const ROOT = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : (pinnedRepoRoot() || resolve(dirname(fileURLToPath(import.meta.url)), '..'));
+const ROOT = repoDelLavoro();
 
 // Sotto tests/.shots/, che git ignora: il prima e il dopo restano da guardare dopo che i worktree se ne sono andati.
 export const CARTELLA_CONFRONTO = join('tests', '.shots', 'confronto');

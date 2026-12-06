@@ -598,9 +598,8 @@ async function credenzialeDelloAmbiente() {
 
 async function bigliettoDelGiro() {
   const { readTicket } = await import('./lib/routine-ticket.mjs');
-  const { pinnedRepoRoot } = await import('./lib/tools-pin.mjs');
-  const root = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : (pinnedRepoRoot() || resolve(HERE, '..'));
-  return readTicket(root);
+  const { repoDelLavoro } = await import('./lib/tools-pin.mjs');
+  return readTicket(repoDelLavoro());
 }
 
 /** La riga di un guasto del canale: l'esito ignoto e GitHub giù dicono la loro istruzione (#2809), gli altri `solita`. */

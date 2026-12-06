@@ -91,6 +91,7 @@ import {
 import { registraRamo } from './lib/biglietto-locale.mjs';
 import { refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { letturaMancante, scriviRichiesta, togliRichiesta } from './lib/lettura-diff.mjs';
+import { repoDelLavoro } from './lib/tools-pin.mjs';
 
 export { PROVE_GIRO, dentroProveGiro, soloRigheTolte, soloProveTolte, vociNameStatus };
 
@@ -98,7 +99,7 @@ export { PROVE_GIRO, dentroProveGiro, soloRigheTolte, soloProveTolte, vociNameSt
 export function diffDopoLaVerifica(base, head, root = ROOT) { return diffTraCommit(base, head, root); }
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : resolve(__dirname, '..');
+const ROOT = repoDelLavoro();
 
 // Le regole del giro: le stesse del server e degli strumenti delle routine
 // (fonte unica). Lette dal progetto, accanto a questo file: in locale non c'è

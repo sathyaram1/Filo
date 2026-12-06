@@ -4,11 +4,9 @@
 // spenta; altrove invariato. Regole in scripts/lib/schermo-virtuale.mjs.   node scripts/lancia-electron.mjs npm run test:shoot
 
 import { spawnSync } from 'node:child_process';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { datiWorker } from './lib/dati-worker.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
-import { pinnedRepoRoot, absolutizeOutput } from './lib/tools-pin.mjs';
+import { repoDelLavoro, absolutizeOutput } from './lib/tools-pin.mjs';
 
 // I comandi nei testi stampati portano alla copia fissata (#763).
 absolutizeOutput();
@@ -19,7 +17,7 @@ if (!cmd) {
   process.exit(2);
 }
 // Il marcatore sta nel clone del worker: dagli strumenti fissati o da questo file, non da dove si è lanciato.
-const radice = pinnedRepoRoot() || resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const radice = repoDelLavoro();
 const l = preparaLancioElectron(cmd, args, { worker: datiWorker({ root: radice }) });
 if (!l.ok) { console.error(l.motivo); process.exit(1); }
 if (l.nota) console.error(l.nota);

@@ -72,7 +72,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { basename, dirname, join, resolve, sep } from 'node:path';
+import { basename, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   prepareBranch, newWorkBranch, tentativiPrecedenti, ramoLegatoDaRiprendere, allineaAMain, withCheckpoint,
@@ -98,7 +98,7 @@ import {
   leggiBigliettoAMano, leggiMarcatoreBiglietto, bigliettoFinito, annotaTetto,
 } from './lib/routine-ticket.mjs';
 import { startBeat, stopBeat } from './lib/routine-beat.mjs';
-import { TOOLS_ROOT, pinTools, pinnedRepoRoot, pinnedOrigin, absolutizeRecipe, absolutizeOutput } from './lib/tools-pin.mjs';
+import { TOOLS_ROOT, pinTools, repoDelLavoro, pinnedOrigin, absolutizeRecipe, absolutizeOutput } from './lib/tools-pin.mjs';
 import { strumentiIndietro } from './lib/strumenti-vecchi.mjs';
 import { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText } from './lib/dirty-tree.mjs';
 import { LOCKFILE, rimettiLockfile, sporcoSoloDalLockfile } from './lib/lockfile-del-commit.mjs';
@@ -114,7 +114,6 @@ import { sessioneCloud } from './lib/sessione-cloud.mjs';
 import { letturaMancante, ramoCorrente, richiestaDalPayload, scriviRichiesta } from './lib/lettura-diff.mjs';
 import { leggiRispostaCritica, scriviRispostaCritica } from './lib/risposta-critica.mjs';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
 // DUE radici, e tenerle separate è il punto (lib/tools-pin.mjs):
 //   ROOT       il PROGETTO, dove si lavora e dove parla git;
 //   TOOLS_ROOT gli STRUMENTI che stanno girando, che in cloud sono una copia
@@ -122,9 +121,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 //              di un feedback, si porta dietro gli strumenti di QUEL ramo.
 // Quando gli strumenti sono una copia fissata, il progetto lo dicono loro: non
 // si chiede a nessuno di ricordarsi di passarlo.
-const ROOT = process.env.FILO_REPO_ROOT
-  ? resolve(process.env.FILO_REPO_ROOT)
-  : (pinnedRepoRoot() || resolve(__dirname, '..'));
+const ROOT = repoDelLavoro();
 // Lo stato locale e' solo un ripiego: quello vero vive sul server. Sta fra i
 const STATE_DIR = stateDir(ROOT);
 // Le ricette dei ruoli seguono gli STRUMENTI, non il progetto: su un ramo
