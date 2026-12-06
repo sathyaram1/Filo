@@ -669,7 +669,7 @@ function registerIpcHandlers() {
       onExit: (e) => { chiudi(); SegretiLetti.ricorda(stampato.join(''), "dall'output di un comando"); send('exit', e); },
       onError: (e) => { chiudi(); send('error', e); },
     });
-    return { ok: true };
+    return { ok: true, testoAlComando: session.testoAlComando === true };
   });
 
   // Serve a colorare di rosso un "/comando" inesistente mentre lo si scrive.
