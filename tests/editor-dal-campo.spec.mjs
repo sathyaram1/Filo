@@ -294,6 +294,9 @@ test('nell\'editor l\'Aiuto vede la selezione e «riscrivilo più breve» cambia
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__aiutoVisto = [];
+    // Il documento sta nel contesto del passo, in testa all'ultimo messaggio accanto allo screenshot (#1098).
+    const tuttoIlTesto = (messages) => messages.map((m) => (typeof m.content === 'string' ? m.content
+      : (Array.isArray(m.content) ? m.content.filter((p) => p && p.type === 'text').map((p) => p.text).join('\n') : ''))).join('\n');
     const risponde = async ({ attempts, messages }) => {
       const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, finishReason: 'stop' };
