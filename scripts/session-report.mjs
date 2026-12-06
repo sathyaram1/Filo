@@ -1071,6 +1071,11 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
       sommaCausa(rep.rewarm.perCausa, causa.strumento, { turni: 1, tok: cw, usd: voce.usd, s, scaduti: scaduta ? 1 : 0, scadutiUsd: scaduta ? voce.usd : 0 });
     }
     rep.maxContextTokens = Math.max(rep.maxContextTokens, input + cw + cr);
+    if (rep.turns === 1 && !continua) rep.contestoIniziale.primo = contesto;
+    if (id === idDopoRuolo) rep.contestoIniziale.ruolo = contesto;
+    const pm = rep.perModello[chiaveSicura(model)] || (rep.perModello[chiaveSicura(model)] = { usd: 0, turni: 0 });
+    pm.usd += c;
+    pm.turni += 1;
     rep.tokens.input += input;
     rep.tokens.cacheWrite += cw;
     rep.tokens.cacheRead += cr;
