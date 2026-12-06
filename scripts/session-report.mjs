@@ -542,6 +542,27 @@ export const NOTE_DEI_TAGLI = /^(strumenti falliti|attese oltre|rewarm elencati)
 // Il titolo d'apertura di un ruolo (routines/roles/*.md) in un risultato: a capo, a capo scritto in un JSON
 // (la stampa di dispatch) o dopo il numero di riga di Read.
 export const RIGA_DEL_RUOLO = /(?:^|\n|\\n|\t)# Ruolo: /;
+
+/** Una riga prima di `since`: la prima richiesta (l'ultima usage del suo messaggio) e se un ruolo era già arrivato. Muta `p`. */
+function osservaPrimaDelBiglietto(p, e, riga) {
+  const msg = e.message && typeof e.message === 'object' ? e.message : null;
+  if (!msg) return;
+  if (e.type === 'assistant' && !rigaSintetica(msg)) {
+    const id = typeof msg.id === 'string' && msg.id ? msg.id : `riga-${riga}`;
+    if (!p.id) p.id = id;
+    if (p.id === id && msg.usage && typeof msg.usage === 'object') { p.u = msg.usage; p.model = msg.model; }
+  }
+  if (e.type === 'user' && Array.isArray(msg.content)
+    && msg.content.some((b) => b && b.type === 'tool_result' && RIGA_DEL_RUOLO.test(testoDi(b.content)))) p.altroRuolo = true;
+}
+
+/** La prima richiesta della sessione: quella prima del biglietto se c'è (0 se la sessione aveva già un ruolo), o `contesto`. PURA. */
+function contestoDellaPrima(p, contesto) {
+  if (!p.u) return contesto;
+  if (p.altroRuolo) return 0;
+  const { input, cacheWrite, cacheRead } = valutaUso(p.u, p.model);
+  return input + cacheWrite + cacheRead;
+}
 export const contestoVuoto = () => ({ tokPerCar: TOK_PER_CARATTERE, misurata: false, tok: 0, perStrumento: {}, bash: [], risultati: [] });
 export const rewarmVuoto = () => ({ perCausa: {}, voci: [] });
 
