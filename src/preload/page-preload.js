@@ -268,12 +268,12 @@ try {
       || { level: 0, seed: 0 };
     if (cfg && cfg.level > 0) {
       // Un riquadro della stessa origine chiede prima la guardia della finestra che lo contiene: se gliela monta lei,
-      // le due finestre condividono ciò che sanno dei canvas (fingerprint-guard.js, ascolta).
+      // le due finestre condividono ciò che sanno dei canvas (fingerprint-guard.js, alCanale). Alla finestra, non al suo
+      // elemento: dentro un'ombra la richiesta arriverebbe dall'ospite dell'ombra, e nessuno la riconoscerebbe.
       let unito = false;
       if (IS_SUBFRAME && cfg.canale) {
         try {
-          const el = window.frameElement;
-          if (el) unito = !el.dispatchEvent(new Event(cfg.canale, { cancelable: true, composed: true }));
+          if (window.frameElement) unito = !window.parent.dispatchEvent(new MessageEvent(cfg.canale, { cancelable: true, source: window }));
         } catch (_) { unito = false; }
       }
       if (!unito) {
