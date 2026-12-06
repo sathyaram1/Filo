@@ -124,3 +124,23 @@ test('il sito che risponde «non c\'è» chiude la domanda; rete giù, server in
   const mista = sessione({ 'https://d.test/1.png': { body: 'giù', status: 503 }, 'https://d.test/2.png': { body: PNG } });
   assert.match((await iconaPer(mista, ['https://d.test/1.png', 'https://d.test/2.png'])).dato, /^data:image\/png/);
 });
+
+// #1273.2 r2: il Wi-Fi col portale d'accesso rimanda ogni richiesta http alla sua pagina, su un altro sito.
+test('una pagina arrivata da un rimando a un altro sito è un guasto passeggero; un rimando dentro lo stesso sito è la sua risposta', async () => {
+  const HTML = '<!doctype html><title>Accedi al Wi-Fi</title>';
+  const rimandata = (a, body, status = 200) => {
+    const r = new Response(body, { status });
+    Object.defineProperty(r, 'redirected', { value: true });
+    Object.defineProperty(r, 'url', { value: a });
+    return r;
+  };
+  const da = (r) => ({ fetch: async () => r });
+  assert.deepEqual(await iconaPer(da(rimandata('http://login.portale-wifi.net/accedi', HTML)), ['http://sito.test/favicon.ico']),
+    { url: '', dato: '', passeggero: true }, 'portale con la sua pagina');
+  assert.deepEqual(await iconaPer(da(rimandata('http://login.portale-wifi.net/accedi', 'no', 403)), ['http://sito.test/favicon.ico']),
+    { url: '', dato: '', passeggero: true }, 'portale che rifiuta');
+  assert.deepEqual(await iconaPer(da(rimandata('https://www.sito.test/', HTML)), ['http://sito.test/favicon.ico']),
+    { url: '', dato: '', }, 'il sito che rimanda alla sua home ha detto che l’icona non c’è');
+  assert.match((await iconaPer(da(rimandata('https://cdn.altro.test/i.png', PNG)), ['http://sito.test/favicon.ico'])).dato, /^data:image\/png/,
+    'un’icona su un altro sito resta un’icona');
+});
