@@ -334,10 +334,9 @@ test('il messaggio che arriva mentre Filo guarda la scheda arriva a Filo: dopo �
   await lettoUnTesto(app, 'Luca: Filo');
   await a.page.evaluate(() => window.aggiungi('Luca: metti Don\'t Stop Me Now'));
   await expect.poll(async () => (await turniAlModello(app)).some((t) => t.includes('Luca: metti Don\'t Stop Me Now')), { timeout: 20_000 }).toBe(true);
-  // Ognuno una volta sola.
-  const turni = await turniAlModello(app);
-  expect(turni.filter((t) => t.includes('Anna: metti Bohemian Rhapsody'))).toHaveLength(1);
-  expect(turni.filter((t) => t.includes('Luca: metti Don\'t Stop Me Now'))).toHaveLength(1);
+  // Un turno per messaggio: «sta scrivendo…» nessuno, e niente di ripetuto.
+  await a.page.waitForTimeout(4000);
+  expect((await stato(app))[0].turni).toBe(3);
   await ripristina(app);
 });
 
