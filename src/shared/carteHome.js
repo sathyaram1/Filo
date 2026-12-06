@@ -459,12 +459,12 @@
     const m0 = mossa && typeof mossa === 'object' ? mossa : {};
     const m = m0.verso == null ? m0 : { ...m0, verso: versoDi(m0.verso) };
     const tipo = String(m.tipo || '');
-    let mossa1 = null;
+    let toccata = null;
     // `spinte`: le app che una mossa su un'altra ha fatto uscire dalla griglia piena, finite nel «+» (#2711.2).
     const fine = (layout, errore) => {
       const n = normalizza(layout);
       if (errore) return { layout: prima, cambiato: false, errore };
-      const spinte = mossa1 ? n.riposti.filter((x) => x !== mossa1 && !prima.riposti.includes(x)) : [];
+      const spinte = toccata ? n.riposti.filter((x) => x !== toccata && !prima.riposti.includes(x)) : [];
       return { layout: n, cambiato: !uguali(n, prima), ...(spinte.length ? { spinte } : {}) };
     };
     // «Come all'inizio» vale per tutta la home: anche le carte di sinistra solo nascoste tornano a vedersi.
@@ -514,7 +514,7 @@
     const perId = (x) => ([...IDS, ...ID_TASTI, ...ID_SISTEMA].includes(x) || collegamento(x) ? x : risolvi(x));
     const id = perId(m.carta);
     if (!id) return fine(prima, 'carta sconosciuta');
-    mossa1 = id;
+    toccata = id;
     const rif = m.prima == null ? null : perId(m.prima);
     // Una carta tolta diventa un'app della griglia, nel posto `cella` o nel primo libero; `nelPiu`: va nel «+».
     if (tipo === 'togli' && prima.destra.includes(id)) {
