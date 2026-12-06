@@ -418,7 +418,7 @@ function crea({ sistema = null } = {}) {
       nota = 'Le finestre delle altre app su questo Mac si vedono solo col permesso «Registrazione schermo».';
     } else {
       const proprie = new Set(s.maniglieFilo());
-      const fonti = await s.fonti({ lato: 0 });
+      const fonti = await fontiVere({ lato: 0 });
       const finestre = fonti.filter((f) => f.tipo === 'finestra' && f.nome.trim() && !proprie.has(maniglia(f.id)));
       let info = {};
       try { info = s.schermi(); } catch (_) {}
