@@ -232,8 +232,7 @@ test('una data inglese in sole cifre con un anno intorno: al modello il calendar
     [[10, 8, [2026], [2024]], [9, 9, [2026], [2024]]]);
   const p = PROMPTS.spellcheckSuggerimenti({ nuovo: 'see you Tuesday 9/10', oggi: OGGI_23, date: [{ pezzo: d.segment, ...d.daGiudicare }] });
   assert.ok(p.includes('- «Tuesday 9/10»: il 10 settembre 2026 è giovedì (vicino a oggi); il 10 settembre 2024 è martedì (anno scritto nel titolo: «Diary 2024»); il 9 ottobre 2026 è venerdì (vicino a oggi); il 9 ottobre 2024 è mercoledì (anno scritto nel titolo: «Diary 2024»)'), p);
-  // Una lettura che il codice sa giudicare da sola entra lo stesso, col suo anno vicino: «Diary 2026» non dice niente del 10
-  // settembre, che vicino a oggi è del 2026, ma è un anno diverso per il 9 ottobre? No: anche quello è del 2026.
+  // L'anno scritto è quello vicino a oggi per tutte e due le letture: nessuna torna, e il codice segna da sé.
   assert.deepEqual(C.dateDi('see you Tuesday 9/10', OGGI_23, { titolo: 'Diary 2026' }).map((s) => !!s.daGiudicare), [false]);
   // Senza anni intorno resta il segno senza correzione, come prima.
   assert.deepEqual(C.dateDi('Wed 10/9', OGGI_23).map((s) => [!!s.daGiudicare, s.correzioni]), [[false, []]]);
