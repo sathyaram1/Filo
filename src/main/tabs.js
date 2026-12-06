@@ -5667,6 +5667,7 @@ class TabManager {
     const bloccate = [];
     const ignote = [];
     const basi = [];
+    const storie = [];
     let activeIndex = 0;
     try {
       const saved = await globalThis.SN_STORAGE?.getRaw?.(this._sessionKey(), null);
