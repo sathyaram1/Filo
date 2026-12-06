@@ -208,6 +208,27 @@ test('r4 un file di testo aperto in una scheda ha il suo nome sulla linguetta, a
   await expect.poll(() => tm(app, (t, i) => t.tabs.find((x) => x.id === i)?.title, rid), { timeout: 8000, message: 'riaperta' }).toBe('nota.txt');
 });
 
+test('r4 file senza titolo suo (json, log, xml, svg, html senza <title>) e nomi con spazi, accenti, emoji hanno il loro nome sulla linguetta', async ({ app }) => {
+  test.setTimeout(90_000);
+  const { dir } = prepara();
+  const casi = [
+    ['dati.json', '{"a":1}'],
+    ['registro.log', 'riga uno'],
+    ['albero.xml', '<?xml version="1.0"?><radice><a>1</a></radice>'],
+    ['disegno.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>'],
+    ['senza titolo.html', '<!doctype html><meta charset="utf-8"><p>niente titolo</p>'],
+    ['Lista spesa è più 🍕.txt', 'pane'],
+    ['100% #1 ?.txt', 'strano'],
+  ];
+  await home(app);
+  for (const [nome, corpo] of casi) {
+    writeFileSync(join(dir, nome), corpo);
+    const r = await execAction(app, { type: 'NAVIGA', url: join(dir, nome) }, { parole: `apri ${join(dir, nome)}` });
+    expect(r.executed, `${nome}: ${JSON.stringify(r)}`).toBe(true);
+    await expect.poll(() => tm(app, (t, n) => t.tabs.filter((x) => /^file:/.test(x.url || '')).map((x) => x.title), nome), { timeout: 10_000, message: nome }).toContain(nome);
+  }
+});
+
 test('r5 un capitolo aperto in una scheda nuova dall\'indice, chiuso e riaperto, vede ancora le immagini della cartella dell\'indice', async ({ app }) => {
   test.setTimeout(90_000);
   const { dir } = prepara();
