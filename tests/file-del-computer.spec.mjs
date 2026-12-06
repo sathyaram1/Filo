@@ -1096,3 +1096,169 @@ test('col report locale davanti, «apri da un altro paese» non tocca il sito gu
   expect(conProxy, 'né il file né il sito di prima escono da un altro paese').not.toContain(sito);
   expect(conProxy).not.toContain(id);
 });
+
+const tm = (app, fn, arg) => app.evaluate(({ BrowserWindow }, { fn, arg }) => {
+  const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+  return new Function('tm', 'arg', `return (${fn})(tm, arg);`)(t, arg);
+}, { fn: fn.toString(), arg });
+const chiudi = (app, id) => tm(app, (t, i) => t.closeTab(i), id);
+const riapri = (app) => tm(app, (t) => t.riapriChiusa({ tasto: 'ctrl_shift_t' }));
+async function paginaFile(app, id, fine) {
+  let p = null;
+  await expect.poll(async () => Boolean(p = await paginaDellaScheda(app, id, (x) => x.url().endsWith(fine))), { timeout: 10_000, message: `la pagina ${fine}` }).toBe(true);
+  return p;
+}
+const fotoSiVede = (p) => expect.poll(() => p.evaluate(() => document.getElementById('i').naturalWidth), { timeout: 10_000, message: 'la foto della cartella dell\'indice si vede' }).toBeGreaterThan(0);
+
+// #1905.11 — la scheda riaperta di un file tiene la cronologia e la cartella da cui leggeva (pila, archivio, sessione).
+test('riaperto con Ctrl+Shift+T, il capitolo seguito dall\'indice torna all\'indice con Indietro e vede ancora la foto dell\'indice', async ({ app }) => {
+  test.setTimeout(90_000);
+  const { file } = preparaIndice();
+  await home(app);
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `apri ${file}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, 'indice.html')), { timeout: 10_000 }).toBeTruthy();
+  await attiva(app, id);
+  const indice = await paginaFile(app, id, 'indice.html');
+  await expect(indice).toHaveTitle('Indice', { timeout: 10_000 });
+
+  // Nella stessa scheda, poi chiusa e riaperta.
+  await indice.locator('#ctrl').click();
+  await expect.poll(() => schedaFile(app, 'cap2.html'), { timeout: 10_000 }).toBe(id);
+  await chiudi(app, id);
+  await expect.poll(() => schedeFile(app)).toBe(0);
+  await riapri(app);
+  let r = null;
+  await expect.poll(async () => (r = await schedaFile(app, 'cap2.html')), { timeout: 10_000 }).toBeTruthy();
+  await attiva(app, r);
+  await fotoSiVede(await paginaFile(app, r, 'cap2.html'));
+  expect(await tm(app, (t, i) => t.puoTornare(t.tabs.find((x) => x.id === i), 'indietro'), r), 'Indietro ha dove andare').toBe(true);
+  await tm(app, (t, i) => t.goBack(i), r);
+  await expect.poll(() => schedaFile(app, 'indice.html'), { timeout: 10_000, message: 'Indietro riporta all\'indice' }).toBe(r);
+  await expect(await paginaFile(app, r, 'indice.html')).toHaveTitle('Indice', { timeout: 10_000 });
+
+  // In una scheda nuova dall'indice, chiusa e riaperta: dalla pila, e dall'archivio come dopo un riavvio.
+  const ind = await paginaFile(app, r, 'indice.html');
+  await ind.locator('#nuova').click();
+  let c = null;
+  await expect.poll(async () => (c = await schedaFile(app, 'cap1.html')), { timeout: 10_000 }).toBeTruthy();
+  await fotoSiVede(await paginaFile(app, c, 'cap1.html'));
+  await chiudi(app, c);
+  await expect.poll(() => schedaFile(app, 'cap1.html')).toBeNull();
+  await riapri(app);
+  await expect.poll(async () => (c = await schedaFile(app, 'cap1.html')), { timeout: 10_000 }).toBeTruthy();
+  await attiva(app, c);
+  await fotoSiVede(await paginaFile(app, c, 'cap1.html'));
+  await chiudi(app, c);
+  let arch = null;
+  await expect.poll(async () => (arch = await idInArchivio(app, 'cap1.html')), { timeout: 10_000 }).toBeTruthy();
+  await expect.poll(() => app.evaluate(async (_e, a) => ((await globalThis.SN_ARCHIVED_TABS.list()).find((x) => x.id === a) || {}).fileBase, arch))
+    .toMatch(/libro\/indice\.html$/);
+  await tm(app, (t, a) => t._pilaChiuse().dimentica([a]), arch);
+  await riapri(app);
+  await expect.poll(async () => (c = await schedaFile(app, 'cap1.html')), { timeout: 10_000, message: 'dall\'archivio' }).toBeTruthy();
+  await attiva(app, c);
+  await fotoSiVede(await paginaFile(app, c, 'cap1.html'));
+
+  // Dalla sessione salvata, riaperto Filo.
+  const stato = await tm(app, (t) => t.sessionState());
+  expect(stato.basi && stato.basi.some((b) => /libro\/indice\.html$/.test(b || '')), 'la sessione ricorda la cartella dell\'indice').toBe(true);
+  for (const t of await tm(app, (x) => x.tabs.filter((y) => /^file:/.test(y.url || '')).map((y) => y.id))) await chiudi(app, t);
+  await tm(app, async (t, s) => { await globalThis.SN_STORAGE.setRaw(t._sessionKey(), s); await t.restoreSession(); }, stato);
+  await expect.poll(async () => (c = await schedaFile(app, 'cap1.html')), { timeout: 10_000, message: 'dalla sessione' }).toBeTruthy();
+  await attiva(app, c);
+  await fotoSiVede(await paginaFile(app, c, 'cap1.html'));
+});
+
+// #1905.12 — un collegamento a un sito da una pagina del computer: col clic si apre il sito, in una scheda normale.
+test('in una pagina del computer il clic su un collegamento a un sito apre il sito in una scheda normale; senza clic niente', async ({ app, testServer }) => {
+  test.setTimeout(60_000);
+  const sito = testServer.html('<!doctype html><title>Il sito vero</title><p>sito</p>');
+  const altro = testServer.html('<!doctype html><title>Da solo</title><p>no</p>');
+  const dir = join(cartellaTemporanea('collegamenti-'), 'salvata');
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, 'collegamenti.html');
+  writeFileSync(file, `<!doctype html><meta charset="utf-8"><title>Pagina salvata</title>
+    <p><a id="sito" href="${sito}">vai al sito</a></p><p><a id="nuova" href="${sito}?n=2" target="_blank">in una nuova</a></p>`);
+  await home(app);
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `apri ${file}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, 'collegamenti.html')), { timeout: 10_000 }).toBeTruthy();
+  await attiva(app, id);
+  const pagina = await paginaFile(app, id, 'collegamenti.html');
+  await expect(pagina).toHaveTitle('Pagina salvata', { timeout: 10_000 });
+  const schedeSul = (u) => tm(app, (t, u) => t.tabs.filter((x) => String(x.url || '').startsWith(u)).map((x) => ({ id: x.id, file: x.partition })), u);
+
+  // La pagina da sola non porta da nessuna parte.
+  await pagina.evaluate((u) => { location.href = u; }, altro);
+  await pagina.evaluate((u) => { window.open(u); }, altro);
+  await new Promise((ok) => setTimeout(ok, 1500));
+  expect(await schedeSul(altro), 'senza clic nessuna scheda').toEqual([]);
+
+  const t0 = Date.now();
+  await pagina.locator('#sito').click();
+  let aperte = [];
+  await expect.poll(async () => (aperte = await schedeSul(sito)).length, { timeout: 10_000, message: 'il clic apre il sito' }).toBe(1);
+  console.log(`collegamento al sito aperto in ${Date.now() - t0} ms`);
+  expect(aperte[0].id, 'in una scheda nuova: il file resta').not.toBe(id);
+  expect(String(aperte[0].file || ''), 'fuori dalla sessione del file').not.toMatch(/file-del-computer/);
+  const vista = await paginaDellaScheda(app, aperte[0].id, (p) => p.url().startsWith(sito));
+  await expect.poll(async () => (vista || await paginaDellaScheda(app, aperte[0].id, (p) => p.url().startsWith(sito))) !== null).toBe(true);
+  await expect(vista || await paginaDellaScheda(app, aperte[0].id, (p) => p.url().startsWith(sito))).toHaveTitle('Il sito vero', { timeout: 10_000 });
+  expect(await schedaFile(app, 'collegamenti.html'), 'la pagina del file resta dov\'era').toBe(id);
+
+  await attiva(app, id);
+  await pagina.locator('#nuova').click();
+  await expect.poll(async () => (await schedeSul(`${sito}?n=2`)).length, { timeout: 10_000, message: 'target=_blank apre il sito' }).toBe(1);
+});
+
+// #1905.13 — una cornice con una pagina della stessa cartella si vede, ma la pagina non ne legge il contenuto.
+test('una pagina del computer mostra nella cornice la pagina accanto, senza leggerla, e non una fuori dalla cartella', async ({ app }) => {
+  const radice = cartellaTemporanea('cornice-');
+  const dir = join(radice, 'documentazione');
+  mkdirSync(dir, { recursive: true });
+  mkdirSync(join(radice, 'altrove'), { recursive: true });
+  writeFileSync(join(dir, 'accanto.html'), '<!doctype html><meta charset="utf-8"><title>Accanto</title><p id="x">CONTENUTO ACCANTO</p>');
+  writeFileSync(join(radice, 'altrove', 'fuori.html'), '<!doctype html><title>Fuori</title><p>FUORI</p>');
+  const file = join(dir, 'cornici.html');
+  writeFileSync(file, `<!doctype html><meta charset="utf-8"><title>Con cornici</title>
+    <iframe id="f" src="accanto.html" width="400" height="120"></iframe>
+    <iframe id="g" src="${pathToFileURL(join(radice, 'altrove', 'fuori.html')).href}" width="400" height="120"></iframe>`);
+  await home(app);
+  expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `apri ${file}` })).executed).toBe(true);
+  let id = null;
+  await expect.poll(async () => (id = await schedaFile(app, 'cornici.html')), { timeout: 10_000 }).toBeTruthy();
+  await attiva(app, id);
+  const pagina = await paginaFile(app, id, 'cornici.html');
+  await expect(pagina).toHaveTitle('Con cornici', { timeout: 10_000 });
+  const testi = () => tm(app, async (t, i) => {
+    const wc = t.tabs.find((x) => x.id === i).view.webContents;
+    const out = [];
+    for (const f of wc.mainFrame.frames) { try { out.push(await f.executeJavaScript('document.body ? document.body.innerText : ""')); } catch (_) { out.push(''); } }
+    return out.join(' | ');
+  }, id);
+  await expect.poll(testi, { timeout: 10_000, message: 'la cornice mostra la pagina accanto' }).toContain('CONTENUTO ACCANTO');
+  expect(await testi(), 'la pagina fuori dalla cartella resta chiusa').not.toContain('FUORI');
+  expect(await pagina.evaluate(() => { try { return document.getElementById('f').contentDocument ? document.getElementById('f').contentDocument.body.innerText : null; } catch (_) { return null; } }),
+    'la pagina non legge la cornice').toBeNull();
+  mkdirSync(SHOTS, { recursive: true });
+  await pagina.screenshot({ path: join(SHOTS, 'file-del-computer-cornici.png') });
+});
+
+// #1905.14 — un file senza titolo suo (un testo, un HTML senza <title>) si chiama col suo nome, anche per Filo.
+test('un file di testo e una pagina senza titolo hanno sulla linguetta il loro nome, non «Nuova scheda»', async ({ app }) => {
+  const dir = join(cartellaTemporanea('titoli-'), 'note');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'lista della spesa.txt'), 'latte\npane\n');
+  writeFileSync(join(dir, 'senza-titolo.html'), '<!doctype html><p>niente titolo</p>');
+  await home(app);
+  for (const nome of ['lista della spesa.txt', 'senza-titolo.html']) {
+    const file = join(dir, nome);
+    expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `apri ${file}` })).executed).toBe(true);
+    let id = null;
+    await expect.poll(async () => (id = await schedaFile(app, encodeURI(nome))), { timeout: 10_000 }).toBeTruthy();
+    await expect.poll(() => tm(app, (t, i) => t.tabs.find((x) => x.id === i).title, id), { timeout: 10_000, message: nome }).toBe(nome);
+    const elenco = await app.evaluate(async () => new Promise((ok) => globalThis.chrome.tabs.query({}, ok)));
+    expect(elenco.map((t) => t.title), 'l\'elenco delle schede che Filo vede').toContain(nome);
+  }
+});
