@@ -364,7 +364,7 @@ test('un guasto passeggero non chiude la voce: tornato il server, la pagina di p
     for (const k of ['iconaTentativi', 'iconaRiprova', 'faviconDaChiedere', 'iconaMancante']) assert.equal(v[k], undefined, `${v.url}.${k}`);
   }
   // Un sito morto non si chiede più spesso di una volta a settimana.
-  const lontano = IconeVecchie.esitoIcona({ iconaTentativi: 30 }, { passeggero: true }, 0);
+  const lontano = IconeVecchie.esitoIcona({ iconaTentativi: 30 }, { passeggero: true, adesso: 0 });
   assert.equal(lontano.iconaRiprova, IconeVecchie.RIPROVA_MAX_MS);
 });
 
