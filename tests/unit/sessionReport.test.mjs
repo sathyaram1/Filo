@@ -845,6 +845,15 @@ test('orchestratore in modalità veloce: costa la sua tariffa, e la nota di una 
     assert.deepEqual(rep.notes.filter((n) => /velocità/.test(n)),
       ['orchestratore: velocità «fast» non a listino per «claude-sonnet-5-5»: 1 turno calcolato a 2× la tariffa Sonnet 5']);
     assert.match(riassunto(rep)[4], /note: .*orchestratore: velocità «fast»/);
+    // Il rapporto non dice i modelli dell'orchestratore: la sua divisione arriva al conto del mattino solo dalla nota (#2123.1).
+    assert.ok(rep.notes.includes('orchestratore: spesa per modello: claude-sonnet-5-5 20.0000 $ in 1 turni; claude-opus-5-5 40.0000 $ in 1 turni'), JSON.stringify(rep.notes));
+    const spedito = JSON.parse(JSON.stringify(registrazioniDelRapporto(rep).report));
+    const c = contoSessioni([{ ticket: 'tkt', role: 'resolver', report: spedito }]);
+    assert.deepEqual(c.perModello, [
+      { modello: 'claude-opus-5-5', usd: 80, biglietti: 1 },
+      { modello: 'claude-sonnet-5-5', usd: 20, biglietti: 1 },
+    ]);
+    assert.deepEqual(c.senzaDettaglio, { usd: 0, parti: 0 }, 'niente spesa dell’orchestratore sotto «senza la divisione per modello»');
   } finally { togliCartella(base); }
 });
 
