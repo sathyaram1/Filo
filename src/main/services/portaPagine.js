@@ -121,7 +121,6 @@ async function azione(vivo, tipo, parametri) {
   const f = L.fonteDi(letta);
   if (f) { segnaLettura(vivo, f); ricordaLetta(vivo, letta); }
   if (!r || !r.executed) {
-    try { console.log('[DEBUG-2385]', action.type, JSON.stringify(r).slice(0, 800)); } catch (_) {}
     const out = r && r.output;
     return nonPuo(String((out && (out.error || out.frase)) || (r && r.error) || 'L\'azione non è partita.'));
   }
