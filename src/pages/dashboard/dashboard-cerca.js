@@ -17,6 +17,9 @@
   // Il centro segue la ricerca finché l'utente non lo scorre a mano: da lì lo muovono solo puntatore e frecce.
   let manuale = false;
   let ultimaBattuta = 0;
+  // Dopo una scelta (clic, Invio, menu) il centro non segue più finché non si riscrive: un elenco ridisegnato dopo la
+  // scelta non riarma la pausa che lo riporterebbe sul primo (#2821.1).
+  let sceltoDopoLaBattuta = false;
   let seguiTimer = null;
   let mostrato = null;
   let passaggio = null;
