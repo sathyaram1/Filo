@@ -5966,8 +5966,9 @@ function aperturaValida(v) {
   return Number.isFinite(t) && t > 0 && t <= Date.now() + 60_000 ? new Date(t).toISOString() : null;
 }
 
-// Una scheda riaperta in coda porta il nome del suo sito finché la pagina non le dà il titolo vero.
+// Una scheda riaperta in coda porta il nome del suo sito, o del suo file, finché la pagina non le dà il titolo vero.
 function titoloInAttesa(url) {
+  if (/^file:/i.test(String(url || ''))) return FileDelComputer.titoloDelFile('', url) || 'Nuova scheda';
   const host = hostOf(url);
   return host ? host.replace(/^www\./i, '') : 'Nuova scheda';
 }
