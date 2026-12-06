@@ -123,7 +123,7 @@ test('le voci di una domanda archiviata e di un programma che aspetta: Â«RiapriÂ
   const domanda = await apri(['Apri', 'Discutiamone', 'Riapri']);
   expect(domanda.map((x) => x.verbo)).toEqual(['openTab', 'discuss', 'reopen']);
   disegniDiversi(domanda);
-  const programma = await apri(['Scarica', 'Non scaricare', 'Copia percorso', 'Ri-scarica', 'Rimuovi dalla lista']);
+  const programma = await apri(['Scarica', 'Non scaricare', 'Copia percorso', 'Ri-scarica', 'Rimuovi']);
   disegniDiversi(programma);
 });
 
