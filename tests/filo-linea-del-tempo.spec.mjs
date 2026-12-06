@@ -550,14 +550,17 @@ test('cancellata una chat dalla Cronologia, il suo testo sparisce anche dalle ri
 });
 
 // #1525 — una pagina lasciata aperta che cambia indirizzo da sola non riempie il filo: senza un gesto i cambi restano
-// una visita; un clic vero nella pagina seguito da un cambio è una pagina che l'utente ha scelto.
+// una visita; un clic vero nella pagina seguito da un cambio è una pagina che l'utente ha scelto. Il cambio che la pagina
+// fa col tasto ancora premuto non prende il posto del clic (#2791): prima ci finiva a caso, quando un giro cadeva lì.
 test('una pagina che cambia indirizzo in ciclo senza input lascia al più 30 visite; un clic vero seguito da un cambio ne aggiunge una', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
+  // La giostra si ferma quando la si preme, come un carosello: il cambio a tasto giù lo fa la prova, a un istante noto.
   const url = testServer.html('<!doctype html><title>Giostra</title><p>giostra</p>'
     + '<a id="scegli" href="/scelta" style="display:block;padding:20px">scegli</a><script>'
     + 'let i=0;window.giro=setInterval(()=>{i++;history.pushState(null,"","/giro/"+i);document.title="Giro "+i},40);'
-    + 'document.getElementById("scegli").onclick=()=>{clearInterval(window.giro);history.pushState(null,"","/scelta");document.title="Scelta";return false};'
+    + 'document.getElementById("scegli").onmousedown=()=>clearInterval(window.giro);'
+    + 'document.getElementById("scegli").onclick=()=>{history.pushState(null,"","/scelta");document.title="Scelta";return false};'
     + '</script>');
   const origine = new URL(url).origin;
   const visite = () => eventi(userData).filter((e) => e.tipo === 'navigazione' && e.url.startsWith(origine));
