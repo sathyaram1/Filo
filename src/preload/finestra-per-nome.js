@@ -41,13 +41,13 @@ function sorgente(principale, gettone) {
     }, oOpen, 'open');
     Object.defineProperty(w, 'open', { value: open, writable: true, configurable: true, enumerable: true });
   }
-  // Il focus lo sente il frame che ha aperto la finestra, se è del suo stesso sito: lì si sa se lo chiede dentro un clic.
-  if (${principale ? 'true' : 'false'} && typeof oFocus === 'function') {
-    var focus = maschera(function focus() {
-      try { if (op) d.call(op, new CE(${JSON.stringify(PER_FOCUS)}, { detail: J.stringify({ nome: String(w.name || ''), url: String(w.location.href) }) })); } catch (e) {}
-      return oFocus.apply(this == null ? w : this, arguments);
-    }, oFocus, 'focus');
-    Object.defineProperty(w, 'focus', { value: focus, writable: true, configurable: true, enumerable: true });
+  if (${principale ? 'true' : 'false'} && typeof oFocus === 'function' && typeof oPost === 'function') {
+    try {
+      var focus = lega.call(oPost, w, ${JSON.stringify(gettone)}, '*');
+      Object.defineProperty(focus, 'name', { value: 'focus', configurable: true });
+      mascherate.set(focus, 'function focus() { [native code] }');
+      Object.defineProperty(w, 'focus', { value: focus, writable: true, configurable: true, enumerable: true });
+    } catch (e) {}
   }
   mascheraToString();
 })()`;
