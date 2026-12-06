@@ -352,6 +352,43 @@ test('una pagina aperta da Filo su richiesta: la pagina di ringraziamento non d�
   for (const [url, livello] of await livelliGrazie()) expect(livello, url).toBe('safe');
 });
 
+const idDi = (app, host) => app.evaluate(({ BrowserWindow }, h) => {
+  for (const w of BrowserWindow.getAllWindows()) for (const t of (w._filoTabs && w._filoTabs.tabs) || []) {
+    try { if (new URL(t.view.webContents.getURL()).hostname === h) return t.id; } catch (_) {}
+  }
+  return null;
+}, host);
+
+// #814.12 — L'Invio nella barra della home e la riapertura di una scheda chiusa sono gesti dell'utente su Filo: valgono
+// per la pagina che aprono quanto il clic sul sito, come chiederla a parole nella chat.
+test('un indirizzo scritto nella barra della home con Invio, o una scheda chiusa riaperta: la pagina di ringraziamento non dà avvisi', async ({ app, shell, openTab }) => {
+  await servi(app, {
+    'programmi-scritti.it/latest/download': '<p>Grazie</p><script>setTimeout(() => { location.href = "/scritto.exe"; }, 1000);</script>',
+    // La prima visita, senza un gesto, avvisa: è la riapertura quella da provare.
+    'programmi-riaperti.it/grazie': '<p>Grazie</p><script>setTimeout(() => { location.href = "/riaperto-" + (localStorage.getItem("visto") ? "due" : "uno") + ".exe"; localStorage.setItem("visto", "1"); }, 1000);</script>',
+  });
+  // Il controllo che il sito esista risponde sì: qui i nomi finti non si risolvono.
+  await app.evaluate(({ ipcMain }) => { ipcMain.removeHandler('net:resolves'); ipcMain.handle('net:resolves', () => ({ resolves: true })); });
+
+  const casa = await openTab('filo://newtab/');
+  const input = casa.locator('#input');
+  await input.waitFor({ state: 'visible', timeout: 8000 });
+  await input.fill('/programmi-scritti.it/latest/download');
+  await input.press('Enter');
+  await expect.poll(() => statoDi(shell, 'scritto.exe'), { timeout: 10000 }).toBe('pending');
+  const scritto = await avvisoDi(app, 'programmi-scritti.it', { ms: 2500 });
+  expect(scritto.level, scritto.title).toBe('safe');
+
+  await openTab('https://programmi-riaperti.it/grazie');
+  expect((await avvisoDi(app, 'programmi-riaperti.it')).title).toBe('Scaricamento partito da solo');
+  await shell.evaluate((id) => window.filoShell.tabs.close(id), await idDi(app, 'programmi-riaperti.it'));
+  await expect.poll(() => idDi(app, 'programmi-riaperti.it'), { timeout: 5000 }).toBeNull();
+  await shell.evaluate(() => window.filoShell.tabs.riapriChiusa());
+  await expect.poll(() => statoDi(shell, 'riaperto-due.exe'), { timeout: 10000 }).toBe('pending');
+  const riaperta = await avvisoDi(app, 'programmi-riaperti.it', { ms: 2500 });
+  expect(riaperta.level, riaperta.title).toBe('safe');
+});
+
 async function riquadro(p, pezzo) {
   for (let i = 0; i < 80; i++) {
     const f = p.frames().find((x) => x.url().includes(pezzo));
