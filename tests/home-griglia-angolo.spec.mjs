@@ -58,7 +58,9 @@ test('la griglia delle app sta verso l\'angolo in alto a destra, con icone più 
 
   // Dalle preferenze (o chiedendolo a Filo) le due misure cambiano sulla home aperta, e tornano come prima.
   await token(shell, { 'home.app.icona': '32px', 'home.lato.destro': '60px' });
-  await expect.poll(async () => { const x = await misure(page); return [x.cerca, Math.round(x.destra)]; }, { timeout: 8_000 }).toEqual([32, 60]);
+  await expect.poll(async () => (await misure(page)).cerca, { timeout: 8_000 }).toBe(32);
+  const lontana = await misure(page);
+  expect(lontana.destra - m.destra).toBeCloseTo(46, 0);
   await token(shell, {});
   await expect.poll(async () => (await misure(page)).cerca, { timeout: 8_000 }).toBe(24);
 
