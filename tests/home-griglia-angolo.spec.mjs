@@ -40,7 +40,8 @@ test('la griglia delle app sta verso l\'angolo in alto a destra, con icone più 
 
   const m = await misure(page);
   // Più vicina al bordo destro che la colonna sinistra al suo, e vicina all'alto.
-  expect(m.destra).toBeLessThanOrEqual(16);
+  // Prima stava a 42 px dal bordo; il margine in più è la barra di scorrimento sottile della colonna, se c'è.
+  expect(m.destra).toBeLessThanOrEqual(28);
   expect(m.destra).toBeLessThan(m.sinistra);
   expect(m.alto).toBeLessThan(24);
   // Ogni icona della griglia ha la misura nuova.
