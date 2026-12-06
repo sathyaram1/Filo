@@ -20,8 +20,8 @@
   // Dopo una scelta (clic, Invio, menu) il centro non segue più finché non si riscrive: un elenco ridisegnato dopo la
   // scelta non riarma la pausa che lo riporterebbe sul primo (#2821.1).
   let sceltoDopoLaBattuta = false;
-  // Il risultato scelto e dove stava il puntatore (x assente se ignoto): l'elenco ridisegnato sotto il puntatore fermo non è un passaggio
-  // dell'utente e non sposta il centro (#2821.1); lo libera un movimento vero o una lettera nuova.
+  // Il risultato scelto e il puntatore di quel momento: l'elenco ridisegnato sotto il puntatore fermo non è un
+  // passaggio dell'utente e non sposta il centro (#2821.1); lo libera un movimento vero o una lettera nuova.
   let fermoDopoLaScelta = null;
   let puntatore = null;
   let seguiTimer = null;
