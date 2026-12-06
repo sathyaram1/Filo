@@ -546,7 +546,30 @@ export async function tutteLePagine(chiamata, dati) {
   return Object.assign({}, r, { rapporti, cursore: null, pagine });
 }
 
-export { SCADENZA_CACHE_S };
+export { SCADENZA_CACHE_S, ATTESA_BLOCCANTE_MAX_S };
+
+// Le famiglie dei comandi di prova che i ruoli fanno lanciare (#2793), in ordine: vince la prima che il comando nomina.
+export const FAMIGLIE_COMANDO = Object.freeze([
+  ['finish:check', /finish:check|finish-local\.mjs\S*\s+--check/],
+  ['prove importanti', /test:importanti|test-importanti\.mjs/],
+  ['unit', /test:unit|run-unit-tests\.mjs|unit-con-riprova\.mjs|node\s+--test\b/],
+  ['prove del giro', /playwright\s+test\s+\S*tests\/verifica/],
+  ['spec-su-main', /spec-su-main\.mjs/],
+  ['prova-test-nuovi', /prova-test-nuovi\.mjs/],
+  ['consegna', /routine-channel\.mjs\S*\s+deliver\b/],
+  ['test:prova', /test:prova|tests\/agent\/prova\.mjs/],
+  ['spec mirati', /playwright\s+test\b/],
+]);
+
+/** La famiglia di una voce di rewarm: il comando di prova, il sotto-agente, o la causa com'è. PURA. */
+export function famigliaAttesa(voce) {
+  const strumento = String((voce && voce.strumento) || '_');
+  if (strumento === 'Agent' || strumento === 'Task') return 'sotto-agente';
+  if (strumento !== 'Bash' && strumento !== 'PowerShell' && strumento !== 'Monitor') return strumento;
+  const cosa = String((voce && voce.cosa) || '');
+  const f = FAMIGLIE_COMANDO.find(([, re]) => re.test(cosa));
+  return f ? f[0] : 'altro comando';
+}
 
 // I dollari della cache di un rapporto: quelli scritti dal rapporto, o la stima dei rapporti nati prima del campo.
 function dollariCache(rep, cw, rw) {
