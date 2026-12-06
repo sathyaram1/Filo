@@ -135,7 +135,7 @@
     const y = oggi.getFullYear();
     const metti = (anno, m) => out.push({ anno, da: m.index, fine: m.index + m[0].length, riga: rigaDi(s, m.index, m.index + m[0].length) });
     for (const m of s.matchAll(ANNO_DETTO)) if (Number(m[1]) <= y + 50) metti(Number(m[1]), m);
-    for (const m of s.matchAll(ANNO_APOSTROFO)) metti(2000 + Number(m[1]) <= y + 10 ? 2000 + Number(m[1]) : 1900 + Number(m[1]), m);
+    for (const m of s.matchAll(ANNO_APOSTROFO)) metti(dueCifre(Number(m[1]), y), m);
     for (const [re, quanti] of ANNO_RELATIVO) for (const m of s.matchAll(re)) metti(y + quanti(m), m);
     return out;
   }
