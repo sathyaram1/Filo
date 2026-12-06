@@ -710,12 +710,13 @@ const chiaveAvviso = (rec) => ({ key: `download:${rec.id}` });
 
 // #941.1 — Il via si annuncia solo fuori dalla home e dall'elenco scaricamenti, dove l'avanzamento si vede già.
 // Il ritardo lascia muto chi finisce subito (basta l'avviso di fine) e chi viene fermato appena preso.
+// `inCorso`: per i byte presi dal main, false quando sono già tutti arrivati e resta solo la consegna (#941.2).
 const ANNUNCIO_MS = 600;
 const PAGINE_CHE_LO_MOSTRANO = /^filo:\/\/(newtab|downloads)\//i;
-function annunciaPartenza(rec, webContents) {
+function annunciaPartenza(rec, webContents, inCorso = () => true) {
   const t = setTimeout(() => {
     try {
-      if (!records.has(rec.id) || rec._final || rec.state !== 'progressing') return;
+      if (!records.has(rec.id) || rec._final || rec.state !== 'progressing' || !inCorso()) return;
       const win = finestraDi(webContents, rec);
       const tm = win && win._filoTabs;
       const attiva = tm && (tm.tabs || []).find((x) => x.id === tm.activeId);
@@ -1166,13 +1167,13 @@ function finalizeManual(rec, state, savePath) {
 function annunciaStreaming(rec, state) {
   if (state === 'completed') {
     shellToast(`Scaricato: ${shortName(rec.filename)}`, {
-      ...cartaDi(rec), durationSec: 8, tipo: 'download_finito', indirizzo: rec.url,
+      ...chiaveAvviso(rec), ...cartaDi(rec), durationSec: 8, tipo: 'download_finito', indirizzo: rec.url,
       actions: [{ label: 'Apri file', openDownloadId: rec.id }, { label: 'Apri cartella', revealDownloadId: rec.id }],
     }, scopeOf(rec));
   } else if (state === 'interrupted') {
     // «Riprova» solo dove riprovare può servire: un limite d'età non cambia ripetendo.
     shellToast(rec.nota || `Video non salvato: ${shortName(rec.filename)}`, {
-      ...cartaDi(rec), durationSec: 12, tipo: 'download_failed', indirizzo: rec.url,
+      ...chiaveAvviso(rec), ...cartaDi(rec), durationSec: 12, tipo: 'download_failed', indirizzo: rec.url,
       ...(rec._riprovabile ? { actions: [{ label: 'Riprova', riprovaDownloadId: rec.id }] } : {}),
     }, scopeOf(rec));
   }
@@ -1181,7 +1182,7 @@ function annunciaStreaming(rec, state) {
 // `webContents`: la scheda da cui parte, per aprire la domanda nella sua finestra.
 // `via: 'streaming'` (#1488): la voce la riempie salvaVideoStreaming.js, e «Riprova» passa da lui. `riusa`: l'id della
 // voce chiusa da riempire di nuovo, quella su cui l'utente ha premuto «Riprova». `pagina` e `sessione` valgono senza
-// scheda (il «Riprova» di riprovaConPagina.js); `annuncia`: arrivo e fallimento si dicono come per un link.
+// scheda (il «Riprova» di riprovaConPagina.js); `annuncia`: via, arrivo e fallimento si dicono come per un link.
 function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents, via = '', riusa = '', pagina = '', sessione = null, annuncia = false } = {}) {
   const vecchia = riusa ? records.get(riusa) : null;
   const id = vecchia && !NON_TERMINAL.has(vecchia.state) && !liveManual.has(riusa) && !liveItems.has(riusa) ? vecchia.id : uuid();
@@ -1232,6 +1233,7 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
   liveManual.set(id, { cancel: requestCancel, rispondi });
   persist();
   broadcast('start', rec);
+  if (rec._annuncia) annunciaPartenza(rec, webContents);
 
   // #1311 — un programma non arriva dove l'ha scelto l'utente senza la domanda dei download da link: la regola è
   // quella di chiedeConferma, sul nome FINALE; un sì vale per la voce intera, anche se nel dialogo il nome cambia.
@@ -1262,6 +1264,10 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     id,
     cancelled: () => !!rec._cancelled,
     permesso,
+    // #941.2 — Chi salva dal menu sceglie la cartella dopo la partenza: il via si dice a scelta fatta, se i byte scendono ancora.
+    annunciaVia(inCorso) {
+      if (!rec._final) annunciaPartenza(rec, webContents, inCorso);
+    },
     // Dove far crescere il file parziale: in quarantena finché il programma aspetta la risposta (#588).
     cartella: () => (rec.state === 'pending' ? quarantineDir() : downloadsDir()),
     progress(received, total) {

@@ -307,6 +307,7 @@ module.exports = function register(on, ctx) {
     let destPromise = null;  // scelta della destinazione (una volta sola)
     let askDest = null;      // come aprirla, quando serve
     let askTimer = null;
+    let trasferito = false;
     // Il dialogo si apre alla prima delle due: trasferimento finito, o passato un attimo senza
     // che finisca. Così un file grosso non tiene ferma la connessione aspettando una risposta.
     const ASK_AFTER_MS = 1200;
@@ -344,6 +345,7 @@ module.exports = function register(on, ctx) {
           askDest = () => via.then((si) => (si ? pickDestination(name).then((d) => {
             // Chi annulla il dialogo non vuole più il file: ferma anche i byte.
             if (d && (d.cancelled || d.error)) { try { entry.cancel(); } catch (_) {} }
+            else if (d && d.filePath && !trasferito) entry.annunciaVia(() => !trasferito);
             return d;
           }) : null));
           askTimer = setTimeout(ensureDest, ASK_AFTER_MS);
@@ -359,6 +361,7 @@ module.exports = function register(on, ctx) {
     } catch (e) {
       downloadError = e;
     }
+    trasferito = true;
     if (askTimer) { clearTimeout(askTimer); askTimer = null; }
 
     // Mai arrivati agli header: nessuna voce aperta, nessun file da ripulire.

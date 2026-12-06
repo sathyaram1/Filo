@@ -22,6 +22,7 @@
         { testo: 'I file del computer aperti in Filo si comportano come in un browser: un file di testo ha il suo nome sulla linguetta, le cornici mostrano le pagine della stessa cartella e un collegamento a un sito lo apre in una scheda nuova. Riaprendo con Ctrl+Shift+T la scheda di un file, Indietro torna alla pagina di prima e le immagini della cartella si vedono ancora.', segnalazione: 1905 },
         { testo: 'Un\'app che metti in fondo alla griglia della home resta lì anche su un computer senza Bluetooth o batteria. Se un sito lasciato su un\'app a griglia piena la sposta nel «+», un avviso te lo dice.', segnalazione: [2711, 2781] },
         { testo: 'Anche in una finestra in incognito la carta dell\'Editor nella home mostra subito i documenti nuovi.', segnalazione: 2820 },
+        { testo: 'Anche un video, un audio o un\'immagine salvati dal tasto destro ti dicono che stanno scendendo: scelta la cartella, compare l\'avviso con «Vedi nella home», come per i file presi da un link.', segnalazione: 941 },
       ],
     },
     {

@@ -260,6 +260,7 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
   let noAlDialogo = false;
   let titoloVero = '';
   let annunciato = false;
+  let scaricato = false;
   const chiedi = () => {
     if (!destinazione) destinazione = scegli(nomeSicuro(titoloVero || Y.titoloDaPagina(titolo), ext));
     return destinazione;
@@ -294,7 +295,10 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
           // I primi byte vogliono dire che il video c'è: da qui si chiede dove salvarlo, intanto continua a scendere.
           if (!destinazione) {
             voce.nota('');
-            chiedi().then((d) => { if (d && (d.cancelled || d.error)) { noAlDialogo = true; voce.cancel(); } });
+            chiedi().then((d) => {
+              if (d && (d.cancelled || d.error)) { noAlDialogo = true; voce.cancel(); }
+              else if (d && d.filePath && !scaricato) voce.annunciaVia(() => !scaricato);
+            });
           }
           const s = avanzamento.stato();
           voce.progress(s.ricevuti, s.totale);
@@ -302,6 +306,7 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
       },
     },
   });
+  scaricato = true;
   if (!r.uscito) {
     if (r.annullato || voce.cancelled()) return { ok: false, cancelled: true };
     return fallisci(r.motivo, r.dettaglio);
