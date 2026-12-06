@@ -31,7 +31,7 @@ async function sitiFinti(app) {
       richieste.push(`${u.hostname}${u.pathname}`);
       if (u.hostname === 'sito-con-icona.test' && u.pathname === '/favicon.ico') return png(rosso);
       if (u.hostname === 'scheda.test' && u.pathname === '/icona-della-scheda.png') {
-        console.log('SONDA', JSON.stringify([...req.headers]));
+        (globalThis.__sonda = globalThis.__sonda || []).push(JSON.stringify([...req.headers]));
         if (req.headers.get('referer')) return new Promise((ok) => setTimeout(() => ok(png(blu)), 1500));
         return png(blu);
       }
