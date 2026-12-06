@@ -414,10 +414,17 @@ function tieni(chiave, voce, desde = 0) {
     calcolati.delete(k);
     caratteriImmessi -= v.testo.length;
   }
-  // Quello che una lettura ha messo da parte mentre il testo era in viaggio si toglie adesso.
+  // Quello che una lettura ha messo da parte mentre il testo era in viaggio si toglie adesso, coi pezzi letti insieme.
   carica();
   const da = Number.isFinite(desde) ? desde : 0;
-  letti.togli((v) => daPagina(v.fonte) && (Number(v.at) || 0) >= da && copre(voce, v));
+  const tolti = new Map();
+  letti.togli((v) => {
+    if (!daPagina(v.fonte) || (Number(v.at) || 0) < da || !copre(voce, v)) return false;
+    if (!tolti.has(v.lotto)) tolti.set(v.lotto, []);
+    tolti.get(v.lotto).push(compatto(v.valore));
+    return true;
+  });
+  if (tolti.size) letti.togli((v) => tolti.has(v.lotto) && pezzoDiUnSuo(v, tolti.get(v.lotto)));
   return voce;
 }
 // `chiave` è l'elemento della pagina: il suo testo cresce mentre l'utente scrive, e sostituisce il precedente.
