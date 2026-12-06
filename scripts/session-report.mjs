@@ -887,6 +887,8 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   let ultimoMs = -Infinity;
   let illeggibili = 0;
   let riga = 0;
+  let ruoloArrivato = false;
+  let idDopoRuolo = '';
 
   for await (const linea of righe) {
     riga += 1;
