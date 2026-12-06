@@ -134,11 +134,21 @@ test('impostazioni non lette: nessuna voce scelta, e la pagina lo dice; salvare 
   }
   await expect(tendina(page, 'verifier', 'model').locator('.sn-select-value')).toHaveText('');
 
-  await scegli(page, 'verifier', 'effort', 'medium');
+  await scegli(page, 'verifier', 'model', 'Sonnet');
   await expect(page.locator('#mgRoleModelsMsg')).toHaveText('Verifica: salvato. Il resto non l\'ho potuto rileggere dal server.');
-  await expect(tendina(page, 'verifier', 'effort').locator('.sn-select-value')).toHaveText('medium');
-  await expect(tendina(page, 'verifier', 'model').locator('.sn-select-value')).toHaveText('');
-  expect((await sulServer(app)).roleModels.verifier).toEqual({ model: 'haiku', effort: 'medium' });
+  await expect(tendina(page, 'verifier', 'model').locator('.sn-select-value')).toHaveText('Sonnet');
+  await expect(tendina(page, 'verifier', 'effort').locator('.sn-select-value')).toHaveText('');
+  expect((await sulServer(app)).roleModels.verifier).toEqual({ model: 'sonnet' });
+});
+
+// Lo sforzo della Verifica lo sostituisce ogni fase con la sua partenza (#2506): la tendina resta, spenta, col motivo.
+test('lo sforzo della Verifica non si sceglie: ogni fase della verifica ha il suo, e l\'hover lo dice', async ({ app, openTab }) => {
+  await preparaServer(app, { routines: { roleModels: { verifier: { effort: 'low' } } } });
+  const page = await apri(openTab);
+  const sel = page.locator('select[data-ruolo="verifier"][data-campo="effort"]');
+  await expect(sel).toBeDisabled();
+  await expect(sel).toHaveAttribute('title', /non conta, ogni fase qui sotto ha il suo/);
+  await expect(page.locator('select[data-ruolo="verifier"][data-campo="model"]')).toBeEnabled();
 });
 
 test('un valore scritto a mano fuori elenco si vede com\'è', async ({ app, openTab }) => {
