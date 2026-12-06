@@ -84,6 +84,7 @@ test('r2 un messaggio arrivato subito dopo una lettura che non ha trovato niente
   await app.evaluate(() => { globalThis.__dopoLettura = { se: '21:04', js: 'window.aggiungi("Anna: metti Bohemian Rhapsody su YouTube")' }; });
   await a.page.evaluate(() => { document.getElementById('ora').textContent = '21:04'; });
   await lettoUnTesto(app, '21:04');
+  await expect(a.page.getByText('Anna: metti Bohemian Rhapsody su YouTube')).toBeVisible();
   await expect.poll(async () => (await turniAlModello(app)).some((t) => t.includes('Anna: metti Bohemian Rhapsody')), { timeout: 15_000 }).toBe(true);
   await ripristina(app);
 });
