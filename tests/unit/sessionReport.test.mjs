@@ -1488,4 +1488,43 @@ test('#2123 i sotto-agenti sommano la loro spesa per modello; il contesto inizia
   sommaSottoAgente(madre, figlio);
   assert.deepEqual(madre.perModello, { 'claude-opus-5-5': { usd: 2.5, turni: 14 }, 'claude-haiku-5-5': { usd: 0.25, turni: 6 } });
   assert.deepEqual(madre.contestoIniziale, { primo: 40000, ruolo: 60000 });
+  assert.ok(!madre.notes.some((n) => n.startsWith('sotto-agente: spesa per modello')), 'la nota del figlio si rifà sui conti sommati');
+  assert.ok(madre.notes.includes('spesa per modello: claude-opus-5-5 2.5000 $ in 14 turni; claude-haiku-5-5 0.2500 $ in 6 turni'), madre.notes.join(' | '));
+});
+
+// Il rilascio conta dal biglietto, che dispatch scrive DOPO la prima richiesta (quella che lo chiede).
+const RIGHE_DAL_BIGLIETTO = (risultatoDispatch) => [
+  JSON.stringify({ type: 'user', sessionId: 's', timestamp: T('00:00'), message: { role: 'user', content: 'lancia dispatch' } }),
+  assistant('b1', 'claude-opus-5-5', USO_DI(10, 30000, 0, 5), [{ type: 'tool_use', id: 'k1', name: 'Bash', input: {} }], T('00:01')),
+  result('k1', risultatoDispatch, T('00:03')),
+  assistant('b2', 'claude-opus-5-5', USO_DI(5, 15000, 30010, 5), [{ type: 'text', text: 'ok' }], T('00:04')),
+];
+
+test('#2123 la prima richiesta è quella che apre la sessione anche quando il rapporto conta dal biglietto', async () => {
+  const conRuolo = await analizzaRighe(RIGHE_DAL_BIGLIETTO('{"instructions":"## Cartella\\n\\n# Ruolo: verifier — verifica"}'), { since: T('00:02') });
+  assert.deepEqual(conRuolo.contestoIniziale, { primo: 30010, ruolo: 45015 });
+  const senzaRuolo = await analizzaRighe(RIGHE_DAL_BIGLIETTO('{"istruzioniFile":"/tmp/x/00-ruolo.md"}'), { since: T('00:02') });
+  assert.equal(senzaRuolo.contestoIniziale.primo, 30010);
+  // Una sessione che prima del biglietto aveva già il ruolo di un altro biglietto non riparte da capo.
+  const altro = [
+    assistant('p1', 'claude-opus-5-5', USO_DI(10, 30000, 0, 5), [{ type: 'tool_use', id: 'p2', name: 'Bash', input: {} }], T('00:00')),
+    result('p2', '# Ruolo: resolver — risolvi', T('00:01')),
+    ...RIGHE_DAL_BIGLIETTO('{"instructions":"## Cartella\\n\\n# Ruolo: verifier — verifica"}').slice(1).map((r) => r.replace(/"b(\d)"/g, '"q$1"')),
+  ];
+  assert.deepEqual((await analizzaRighe(altro, { since: T('00:02') })).contestoIniziale, { primo: 0, ruolo: 45015 });
+});
+
+test('#2123 spesa per modello e contesto iniziale arrivano al conto delle sessioni nelle note, non come campi che il server non conosce', async () => {
+  const { contoSessioni } = await import('../../scripts/manutentore.mjs');
+  const rep = await analizzaRighe(RIGHE_RUOLO);
+  rep.orchestrator = { costUsd: 0 };
+  const corpo = JSON.parse(JSON.stringify(registrazioniDelRapporto(rep)));
+  assert.equal('perModello' in corpo.report, false);
+  assert.equal('contestoIniziale' in corpo.report, false);
+  assert.ok(corpo.report.notes.some((n) => n.startsWith('spesa per modello: claude-opus-5-5 ')), corpo.report.notes.join(' | '));
+  assert.ok(corpo.report.notes.includes('contesto iniziale: prima richiesta 20010, dopo il ruolo 35505'), corpo.report.notes.join(' | '));
+  const c = contoSessioni([{ ticket: 't', role: 'resolver', ...corpo }]);
+  assert.deepEqual(c.perModello.map((x) => x.modello), ['claude-opus-5-5', 'claude-haiku-5-5']);
+  assert.ok(Math.abs(c.perModello.reduce((t, x) => t + x.usd, 0) - rep.costUsd) < 1e-3);
+  assert.deepEqual(c.contestoIniziale, [{ ruolo: 'resolver', primo: { n: 1, media: 20010 }, conIlRuolo: { n: 1, media: 35505 } }]);
 });
