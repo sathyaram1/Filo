@@ -103,6 +103,10 @@ document.getElementById('b').onclick = async () => {
     const [id] = await aperte(app);
     await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
     await clic(app, id, '#b');
+    await expect.poll(async () => (await esiti(app, id)).uno, { timeout: 10000 }).toBeTruthy();
+    console.log('[esplora] dopo uno', JSON.stringify(await esiti(app, id)), await sfondo(), await page.locator(CONFIRM_HOST).count());
+    await new Promise((r) => setTimeout(r, 4000));
+    console.log('[esplora] dopo 4s', JSON.stringify(await esiti(app, id)), await sfondo(), await page.locator(CONFIRM_HOST).count());
     await expect.poll(async () => (await esiti(app, id)).due, { timeout: 10000 }).toBeTruthy();
     const r = await esiti(app, id);
     console.log('[esplora] un clic due azioni', JSON.stringify(r), await sfondo());
