@@ -10,7 +10,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allineaPacchetti, preparaClone, togliClone } from './lib/clone-worker.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
-import { pinnedRepoRoot, TOOLS_ROOT } from './lib/tools-pin.mjs';
+import { repoDelLavoro, TOOLS_ROOT } from './lib/tools-pin.mjs';
 import { memoriaContenitore, statoContenitore } from './routine-channel.mjs';
 
 // Per ogni N: ogni worker finisce tutti i test, nessun rosso in più di un worker solo (rossi noti esclusi), nessun
