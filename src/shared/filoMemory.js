@@ -272,9 +272,8 @@
     return sue;
   }
 
-  // La × di una lezione già riordinata: le righe nate solo da lei vanno fra le nascoste; quella che l'ha unita ad altro
-  // torna a dire il resto, e la lezione va fra le nascoste da sola (#1835.1). Se una riga non sa più cosa ci ha unito
-  // (scritta prima dei pezzi) non si tocca niente: la lezione si toglie dal quaderno. Torna gli id delle nascoste.
+  // La × di una lezione riordinata: la riga che l'ha unita ad altro torna a dire il resto, e lei va fra le nascoste
+  // (#1835.1); una riga che non sa cosa ci ha unito (di prima dei pezzi) non si tocca. Torna gli id delle nascoste.
   async function hideLesson(lezione, { fonti = [] } = {}) {
     if (!lezione || typeof lezione.text !== 'string') return [];
     const buf = await getLessonsBuffer();
