@@ -13,6 +13,7 @@
       fixes: [
         { testo: 'In Preferenze, mentre una scorciatoia aspetta i tasti, il ↺ accanto resta fermo e lo prendi al primo clic. Su Mac le voci della barra dei menu cliccate col mouse fanno la loro cosa anche in quel momento: «Esci da Filo» chiude, «Copia» copia.', segnalazione: 1265 },
         { testo: 'Con la home in vista e il caricatore attaccato, la batteria sale anche se non tocchi il mouse. Dopo una pausa l\'interruttore del Wi-Fi nelle Impostazioni rapide dice acceso quando il Wi-Fi è collegato, e un clic lo spegne.', segnalazione: 1696 },
+        { testo: 'Aprendo una pagina di download dalla barra della home, dai menu di Filo o riaprendo una scheda chiusa, il programma che parte da lì non porta più l\'avviso «Scaricamento partito da solo», come quando la chiedi a Filo in chat.', segnalazione: 814 },
       ],
     },
     {
