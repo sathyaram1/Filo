@@ -246,7 +246,39 @@ async function turno(st, testo, arrivo) {
 function daOsservatore({ chatId = null, fontiLette = null, turnoDellUtente = false } = {}) {
   if (turnoDellUtente === true) return false;
   if (chatId && chatDiOsservatore.has(String(chatId))) return true;
-  return (Array.isArray(fontiLette) ? fontiLette : []).some((f) => f && String(f.chiave || '').startsWith('osserva:'));
+  return O().haLettoUnaScheda(fontiLette);
+}
+
+// Le impostazioni che l'azione scriverebbe toccano i freni dell'osservazione? Una preferenza, l'annullo di un cambio,
+// il ripristino di serie: le tre strade della chat che scrivono `osserva`.
+async function frenaLOsservazione(action, type) {
+  if (type === 'IMPOSTA_PREFERENZA') {
+    const s = globalThis.SN_PREF.setterDellaChiave(action.chiave ?? action.key ?? action.nome ?? action.name ?? action.preferenza);
+    return !!s && O().toccaIFreni(s.scrive);
+  }
+  if (type === 'ANNULLA_CAMBIO') {
+    const b = await require('./registroCambi').livelloDi(require('./porteUscita').idDelCambio(action));
+    return !!b && O().toccaIFreni(b.chiavi);
+  }
+  if (type === 'PULSANTE_PREFERENZE' && globalThis.SN_PULSANTI_PREFERENZE?.pulsanteDi(action) === 'ripristina_tutto') {
+    const C = globalThis.SN_CONST;
+    const ora = await opzioni();
+    const serie = C.opzioniOsserva(undefined);
+    return ora.attesaMs !== serie.attesaMs || ora.turniOra !== serie.turniOra;
+  }
+  return false;
+}
+
+// Il no a un turno nato dall'osservatore che accende, spegne o frena l'osservazione; '' = passa.
+async function negatoAllOsservatore(action, { chatId = null, fontiLette = null, turnoDellUtente = false } = {}) {
+  const type = String((action && action.type) || '').toUpperCase();
+  if (!['OSSERVA_SCHEDA', 'IMPOSTA_PREFERENZA', 'ANNULLA_CAMBIO', 'PULSANTE_PREFERENZE'].includes(type)) return '';
+  if (!daOsservatore({ chatId, fontiLette, turnoDellUtente })) return '';
+  if (type === 'OSSERVA_SCHEDA') return 'un messaggio arrivato in una scheda osservata non accende né spegne l\'osservazione: lo fa solo l\'utente';
+  try {
+    if (!(await frenaLOsservazione(action, type))) return '';
+  } catch (_) { /* non si sa giudicare: vale come un freno toccato */ }
+  return 'un messaggio arrivato in una scheda osservata non cambia i freni dell\'osservazione (attesa e turni in un\'ora): lo fa solo l\'utente';
 }
 
 function stato() {
