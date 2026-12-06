@@ -460,7 +460,7 @@ test('#1265.1: su Mac, mentre una riga aspetta i tasti, un clic col mouse su una
     // Le voci di Filo col tasto: dal mouse nessuna arriva alle Preferenze.
     for (const voce of voci.filter((v) => v.accelerator && typeof v.click === 'function')) {
       mandati.length = 0;
-      try { voce.click(voce, null, { triggeredByAccelerator: false }); } catch (_) { /* senza Electron vero la voce può lanciare */ }
+      try { Promise.resolve(voce.click(voce, null, { triggeredByAccelerator: false })).catch(() => {}); } catch (_) { /* senza Electron vero la voce può lanciare */ }
       assert.deepEqual(mandati, [], `${voce.label} col mouse è arrivato alle Preferenze come un tasto`);
     }
   } finally {
