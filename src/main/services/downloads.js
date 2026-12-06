@@ -1839,6 +1839,7 @@ module.exports = {
   pause,
   resume,
   riprova,
+  riscarica,
   quandoRiprovaStreaming,
   trascina,
   trattieniChiusura,
