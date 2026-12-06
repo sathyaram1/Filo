@@ -489,7 +489,7 @@ function aggiungiTutti(lista, fonte) {
   letti.aggiungiTutti(resto, fonte);
 }
 // Come a un riavvio: la memoria si svuota e alla prossima lettura torna quello che era salvato.
-function svuota() { ricordaSuoi(true); if (inAttesa) salvaOra(); letti.svuota(); suoi.clear(); sale = ''; caricato = false; }
+function svuota() { ricordaSuoi(true); if (inAttesa) salvaOra(); letti.svuota(); suoi.clear(); lottiSuoi.clear(); sale = ''; caricato = false; }
 // Per gli unit test, come un avvio nuovo su un deposito finto (null = nessuno).
 function usaDeposito(d) {
   if (ricordoInAttesa) { clearTimeout(ricordoInAttesa); ricordoInAttesa = null; }
