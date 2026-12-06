@@ -228,6 +228,20 @@ test('r4 file senza titolo suo (json, log, xml, svg, html senza <title>) e nomi 
   }
 });
 
+test('r1 un file col cancelletto o la percentuale nel nome ha il suo nome sulla linguetta, non la versione codificata', async ({ app }) => {
+  const { dir } = prepara();
+  await home(app);
+  const visti = [];
+  for (const nome of ['Fattura #12.txt', 'sconto 50%.txt']) {
+    writeFileSync(join(dir, nome), 'x');
+    expect((await execAction(app, { type: 'NAVIGA', url: join(dir, nome) }, { parole: `apri ${join(dir, nome)}` })).executed).toBe(true);
+    await expect.poll(() => tm(app, (t) => t.tabs.filter((x) => /^file:/.test(x.url || '')).length), { timeout: 10_000 }).toBe(visti.length + 1);
+    await new Promise((ok) => setTimeout(ok, 800));
+    visti.push(nome);
+  }
+  expect(await tm(app, (t) => t.tabs.filter((x) => /^file:/.test(x.url || '')).map((x) => x.title))).toEqual(visti);
+});
+
 test('r5 un capitolo aperto in una scheda nuova dall\'indice, chiuso e riaperto, vede ancora le immagini della cartella dell\'indice', async ({ app }) => {
   test.setTimeout(90_000);
   const { dir } = prepara();
