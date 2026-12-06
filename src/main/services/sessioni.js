@@ -97,6 +97,7 @@ module.exports = {
   allaNascita: (nome, fn) => nascita().allaNascita(nome, fn),
   diServizio: (crea) => nascita().diServizio(crea),
   diIncognito: (crea, finestra) => nascita().diIncognito(crea, finestra),
+  diPagineBolle: (crea) => nascita().diPagineBolle(crea),
   nate: () => nascita().nate(),
   protezioni: () => nascita().protezioni(),
   eNata: (ses) => nascita().eNata(ses),
