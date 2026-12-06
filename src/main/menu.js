@@ -277,7 +277,7 @@ async function apriPagina(url, azione = '') {
     Strade.misura('pagina', url, 'menu_app', { finestra: win._filoTabs, incognito });
     if (azione) Strade.misura('azione', azione, 'menu_app', { incognito });
   }
-  try { win && win._filoTabs.openTab(url, { origine: { tipo: 'filo' } }); } catch (_) {}
+  try { win && win._filoTabs.openTab(url, { origine: { tipo: 'filo', gesto: true } }); } catch (_) {}
 }
 
 const finestraIncognito = contata('incognito', () => {
