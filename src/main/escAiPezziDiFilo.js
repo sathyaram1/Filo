@@ -23,8 +23,9 @@ function dimentica(wc, processId, routingId) {
   if (m) m.delete(`${processId}-${routingId}`);
 }
 
-// Dal before-input-event della scheda: true se l'Esc l'ha preso il main.
-function tasto(wc, input) {
+// Dal before-input-event della scheda: true se l'Esc l'ha preso il main. `nonUsato(wc)`: cosa fa l'Esc che i pezzi di
+// Filo non hanno usato; di serie torna alla pagina.
+function tasto(wc, input, nonUsato = allaPagina) {
   if (!input || input.type !== 'keyDown' || (input.key !== 'Escape' && input.code !== 'Escape')) return false;
   if (wc._filoEscRimandato) { wc._filoEscRimandato = false; return false; }
   const m = riscritti.get(wc);
@@ -35,22 +36,22 @@ function tasto(wc, input) {
   const giro = ++giri;
   try { f.send('filo:esc-dal-main', giro); } catch (_) { return false; }
   const timer = setTimeout(() => risposta(wc, giro, false), RISPOSTA_MS);
-  attese.set(wc, { giro, timer, input });
+  attese.set(wc, { giro, timer, nonUsato });
   return true;
 }
 
-// `rimanda(wc)`: chi decide cosa fa l'Esc che i pezzi di Filo non hanno usato (di norma: alla pagina).
-function risposta(wc, giro, usato, rimanda = alla) {
-  const a = attese.get(wc);
+function risposta(wc, giro, usato) {
+  const a = wc && attese.get(wc);
   if (!a || a.giro !== giro) return;
   clearTimeout(a.timer);
   attese.delete(wc);
-  if (!usato && !wc.isDestroyed()) rimanda(wc);
+  if (!usato && !wc.isDestroyed()) { try { a.nonUsato(wc); } catch (_) {} }
 }
 
-function alla(wc) {
+// Lo stesso tasto, vero, alla pagina: questa volta passa senza fermarsi qui.
+function allaPagina(wc) {
   wc._filoEscRimandato = true;
   try { wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' }); } catch (_) { wc._filoEscRimandato = false; }
 }
 
-module.exports = { segna, dimentica, tasto, risposta, alla };
+module.exports = { segna, dimentica, tasto, risposta, allaPagina };
