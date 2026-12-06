@@ -61,6 +61,75 @@ test('r1 un riquadro della stessa origine dentro un\'ombra esporta il canvas del
   expect.soft(on.scrittoBlob, 'scritto, come file: col rumore della pagina').toBe(on.paginaBlob);
 });
 
+async function lettureStrane(urls) {
+  const c = scena(document);
+  const out = { pagina: fnv(c.toDataURL()) };
+  const oc = new OffscreenCanvas(80, 40); const ox = oc.getContext('2d'); ox.fillStyle = '#1e90ff'; ox.fillRect(0, 0, 80, 40); ox.fillStyle = '#000'; ox.font = '16px sans-serif'; ox.fillText('filo', 4, 24);
+  out.paginaOff = fnvB(await (await oc.convertToBlob()).arrayBuffer());
+  const daQui = (W) => { try { return fnv(W.HTMLCanvasElement.prototype.toDataURL.call(c)); } catch (e) { return 'errore ' + e.message; } };
+  const carica = (f) => new Promise((res) => { f.addEventListener('load', () => res(), { once: true }); setTimeout(res, 8000); });
+  // Ombra chiusa.
+  { const h = document.createElement('div'); document.body.appendChild(h); const r = h.attachShadow({ mode: 'closed' });
+    const f = document.createElement('iframe'); f.src = urls.chiusa; const p = carica(f); r.appendChild(f); await p; out.chiusa = daQui(f.contentWindow);
+    try { out.chiusaOff = fnvB(await (await f.contentWindow.OffscreenCanvas.prototype.convertToBlob.call(oc)).arrayBuffer()); } catch (e) { out.chiusaOff = 'errore ' + e.message; } }
+  // Ombra dentro un'ombra.
+  { const h = document.createElement('div'); document.body.appendChild(h); const r = h.attachShadow({ mode: 'open' });
+    const h2 = document.createElement('span'); r.appendChild(h2); const r2 = h2.attachShadow({ mode: 'open' });
+    const f = document.createElement('iframe'); f.src = urls.doppia; const p = carica(f); r2.appendChild(f); await p; out.doppia = daQui(f.contentWindow); }
+  // Un documento blob della pagina, nell'ombra.
+  { const h = document.createElement('div'); document.body.appendChild(h); const r = h.attachShadow({ mode: 'open' });
+    const u = URL.createObjectURL(new Blob(['<!doctype html><p>blob</p>'], { type: 'text/html' }));
+    const f = document.createElement('iframe'); f.src = u; const p = carica(f); r.appendChild(f); await p; out.blob = daQui(f.contentWindow); }
+  // Spostato dal documento a un'ombra dopo il carico: ricarica.
+  { const f = document.createElement('iframe'); f.src = urls.spostato; let p = carica(f); document.body.appendChild(f); await p;
+    const h = document.createElement('div'); document.body.appendChild(h); const r = h.attachShadow({ mode: 'open' });
+    p = carica(f); r.appendChild(f); await p; out.spostato = daQui(f.contentWindow); }
+  // Nell'ombra, poi naviga da sé a un'altra pagina del sito.
+  { const h = document.createElement('div'); document.body.appendChild(h); const r = h.attachShadow({ mode: 'open' });
+    const f = document.createElement('iframe'); f.src = urls.naviga; let p = carica(f); r.appendChild(f); await p;
+    p = carica(f); f.contentWindow.location.href = urls.navigato; await p; out.naviga = daQui(f.contentWindow); }
+  // Un riquadro della pagina che ha un'ombra con un riquadro del sito.
+  { const f = document.createElement('iframe'); f.src = urls.annidato; const p = carica(f); document.body.appendChild(f); await p;
+    const t0 = Date.now(); while (!f.contentWindow.__dentro && Date.now() - t0 < 8000) await new Promise((r) => setTimeout(r, 50));
+    out.annidato = f.contentWindow.__dentro ? daQui(f.contentWindow.__dentro) : 'nessun riquadro'; }
+  // Ombra dichiarata nell'HTML.
+  out.dichiarata = window.__dich ? daQui(window.__dich) : 'nessun riquadro';
+  return out;
+}
+
+test('r1 porte strane: ombra chiusa, doppia, dichiarata, blob, spostato, navigato, annidato, privacy massima', async ({ openTab, testServer }) => {
+  test.setTimeout(150_000);
+  const vuota = '<!doctype html><meta charset="utf-8"><body><p>riquadro</p></body>';
+  const k = ['chiusa', 'doppia', 'spostato', 'naviga', 'navigato'];
+  const urls = Object.fromEntries(k.map((x) => [x, testServer.html(vuota)]));
+  const figlio = testServer.html(vuota);
+  urls.annidato = testServer.html(`<!doctype html><meta charset="utf-8"><body><script>
+    var h = document.createElement('div'); document.body.appendChild(h); var r = h.attachShadow({ mode: 'open' });
+    var f = document.createElement('iframe'); f.onload = function () { window.__dentro = f.contentWindow; }; f.src = ${JSON.stringify(figlio)}; r.appendChild(f);
+  </script></body>`);
+  const dich = testServer.html(vuota);
+  const pagina = testServer.html(`<!doctype html><html><head><meta charset="utf-8"><script>${IMPRONTA}</script></head><body>
+    <div id="d"><template shadowrootmode="open"><iframe src="${dich}"></iframe></template></div>
+    <script>window.addEventListener('load', function () { window.__dich = document.getElementById('d').shadowRoot.querySelector('iframe').contentWindow; });</script>
+    </body></html>`);
+  const leggi = async (suffisso) => {
+    const page = await openTab(pagina + suffisso);
+    await page.waitForFunction(() => document.readyState === 'complete' && window.__dich, null, { timeout: 10_000 });
+    return page.evaluate(lettureStrane, urls);
+  };
+  const on = await leggi('');
+  await setFpMode(openTab, 'privacy');
+  const priv = await leggi('?privacy');
+  await setFpMode(openTab, 'off');
+  const off = await leggi('?off');
+  console.log(JSON.stringify({ on, priv, off }));
+  expect(on.pagina).not.toBe(off.pagina);
+  for (const [modo, r] of [['automatico', on], ['privacy', priv]]) {
+    for (const x of ['chiusa', 'doppia', 'blob', 'spostato', 'naviga', 'annidato', 'dichiarata']) expect.soft(r[x], `${modo} ${x}`).toBe(r.pagina);
+    expect.soft(r.chiusaOff, `${modo} chiusa, OffscreenCanvas`).toBe(r.paginaOff);
+  }
+});
+
 async function prototipi() {
   const f = document.createElement('iframe');
   document.body.appendChild(f);
