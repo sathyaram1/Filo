@@ -34,6 +34,7 @@ const path = require('node:path');
 // I preludi che mettono la shell di Windows in UTF-8 (#551) stanno in un posto
 // solo, accanto ai comandi one-shot dell'assistente: due copie divergono.
 const { resolveShell, PRELUDI_CODIFICA, righePowerShell, invocaCodificato, PREPARA_STDIN_POWERSHELL, ambienteComandi } = require('./terminal');
+const { fermaAlbero } = require('./alberoProcessi');
 
 function defaultCwd() {
   return os.homedir();
@@ -502,14 +503,8 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
   function kill() {
     session.dead = true;
     if (inAttesa) { clearTimeout(inAttesa.timer); inAttesa = null; }
-    try {
-      if (process.platform === 'win32' && proc.pid) {
-        // /T termina anche i figli (npm, build…) che kill() lascerebbe orfani.
-        spawn('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { windowsHide: true });
-      } else {
-        proc.kill('SIGTERM');
-      }
-    } catch (_) {}
+    // Anche i figli (npm, build…), che kill() su Windows lascerebbe orfani.
+    fermaAlbero(proc);
   }
 
   function fatal(message) {
