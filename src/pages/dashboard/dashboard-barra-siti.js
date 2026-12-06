@@ -1,6 +1,6 @@
 // I collegamenti dell'utente, siti e programmi (#1803), che la griglia delle app della home disegna come le altre app
-// (#2711), e la freccia che ripiega la chat. Le voci le scrive il main (src/main/services/barraSiti.js), il posto la
-// disposizione delle carte: qui icone, nomi e mosse, mai la lista intera. Prove in tests/newtab-barra-siti.spec.mjs.
+// (#2711). Le voci le scrive il main (src/main/services/barraSiti.js), il posto la disposizione delle carte: qui
+// icone, nomi e mosse, mai la lista intera. Prove in tests/newtab-barra-siti.spec.mjs.
 
 (function (global) {
   'use strict';
