@@ -98,7 +98,7 @@ test('col menu di una scheda aperto la fila resta anche se il puntatore passa su
 
   await menu.keyboard.press('Escape');
   await expect.poll(() => menuChiuso(app), { timeout: 4000 }).toBe(true);
-  await sullaPagina(app, 400, 300);
+  await sullaPagina(page, 400, 300);
   await expect.poll(async () => (await stato(app)).visibili, { timeout: 4000, message: 'chiuso il menu e lontani, la fila se ne va' }).toBe(false);
 });
 
