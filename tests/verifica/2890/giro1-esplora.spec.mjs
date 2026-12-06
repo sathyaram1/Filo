@@ -78,7 +78,8 @@ test('l’icona del gioco lasciata sul pannello dell’Aiuto aperto entra come a
     const b = document.querySelector('.sn-sidebar').getBoundingClientRect();
     return { x: b.x + b.width / 2, y: b.y + b.height / 3 };
   });
-  await lascia(page, [fileImmagine()], { ...sul, items: comeDaPagina(new URL('/spada.png', page.url()).href) });
+  // Sopra il pannello c'è lo strato, non la pagina: il rilascio vero cade lì.
+  await lascia(A, [fileImmagine()], { ...sul, items: comeDaPagina(new URL('/spada.png', page.url()).href) });
   await expect.poll(async () => (await statoAiuto(app, page)).allegati, { timeout: 8_000 }).toEqual(['spada.png']);
   expect(await page.evaluate(() => window.ricevuti)).toBe(0);
 });
