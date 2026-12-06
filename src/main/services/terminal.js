@@ -4,14 +4,12 @@
 
 const { spawn, execFile, execFileSync } = require('node:child_process');
 
-// Su Windows `child.kill()` lascia vivi i figli: le pipe restano aperte, `close` non scatta
-// e il timeout non libererebbe mai. Su POSIX basta SIGKILL sul processo.
+const { fermaAlbero } = require('./alberoProcessi');
+
+// Senza l'albero intero le pipe dei figli restano aperte, `close` non scatta e il timeout non libererebbe mai.
 function killTree(child) {
   if (!child || child.killed) return;
-  if (process.platform === 'win32') {
-    try { execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], () => {}); return; } catch (_) {}
-  }
-  try { child.kill('SIGKILL'); } catch (_) {}
+  fermaAlbero(child, { segnale: 'SIGKILL' });
 }
 
 const DEFAULT_TIMEOUT_MS = 60_000;
