@@ -165,12 +165,6 @@ class SchedeInAlto {
     if (!this.timer.spinta) this.timer.spinta = setTimeout(() => { this.timer.spinta = null; this.mostra(); }, this._opzioni().attesaMs);
   }
 
-  _cimaDellaPagina(wc) {
-    try {
-      return wc.executeJavaScriptInIsolatedWorld(MONDO, [{ code: 'screenY' }]).then((v) => Number(v), () => NaN);
-    } catch (_) { return Promise.resolve(NaN); }
-  }
-
   _dallaShell(input) {
     if (!this.visibili || !input) return;
     if (input.type === 'mouseMove' || input.type === 'mouseDown' || input.type === 'mouseEnter') this._ferma('uscita');
