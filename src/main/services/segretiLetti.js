@@ -224,6 +224,8 @@ function contaFinestra(conto, [da, a]) {
 }
 function chiudiConto(voce, conto) {
   voce.pezzi = conto.pezzi;
+  voce.compatto = undefined;
+  voce.vicini = null;
   if (immessi.has(voce.chiave) && calcolati.get(voce.chiave) === conto.prima) {
     calcolati.set(voce.chiave, { testo: voce.testo, pezzi: conto.pezzi });
   }
