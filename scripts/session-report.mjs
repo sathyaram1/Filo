@@ -1323,9 +1323,9 @@ export function sommaSottoAgente(rep, sub) {
   for (const [nome, n] of Object.entries(st.byName || {})) rep.tools.byName[nome] = (rep.tools.byName[nome] || 0) + (Number(n) || 0);
   for (const [sforzo, n] of Object.entries(sub.effort || {})) rep.effort[sforzo] = (rep.effort[sforzo] || 0) + (Number(n) || 0);
   for (const [modello, n] of Object.entries(sub.oltreSoglia || {})) rep.oltreSoglia[modello] = (rep.oltreSoglia[modello] || 0) + (Number(n) || 0);
-  rep.perModello = rep.perModello || {};
-  for (const [modello, g] of Object.entries(sub.perModello || {})) {
-    const d = rep.perModello[modello] || (rep.perModello[modello] = { usd: 0, turni: 0 });
+  const perModello = perModelloDi(rep);
+  for (const [modello, g] of Object.entries(sub.perModello || leggiNotaModelli((sub.notes || []).find((n) => String(n).startsWith(`${NOTA_MODELLI}:`))) || {})) {
+    const d = perModello[modello] || (perModello[modello] = { usd: 0, turni: 0 });
     d.usd = arrotonda(d.usd + (Number(g && g.usd) || 0));
     d.turni += Number(g && g.turni) || 0;
   }
