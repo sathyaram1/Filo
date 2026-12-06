@@ -1,4 +1,5 @@
-// Verifica #2815.3, giro 1: la scheda riaperta prende lo zoom del sito, e non salta al primo collegamento seguito.
+// Verifica #2815.3, giro 1, rilievo 1: una scheda riaperta col suo zoom su un sito che la memoria non conosce (come
+// dopo aver riaperto Filo) deve dare quel livello al sito, se no una scheda nuova dello stesso sito nasce al 100%.
 import { test, expect } from '../../fixtures/electron.mjs';
 
 const PAGINA = (n, link = '') => `<!doctype html><html><head><meta charset="utf-8"><title>zoom ${n}</title></head>
@@ -18,43 +19,9 @@ const cliccaLink = (app, url) => app.evaluate(({ webContents }, u) => {
   return wc.executeJavaScript('document.getElementById("vai").click(); true');
 }, url);
 
-test('Ctrl+Shift+T dalla barra delle schede: la scheda riaperta prende il 100% del sito e lo tiene seguendo un link', async ({ app, openTab, testServer, shell }) => {
-  test.setTimeout(90_000);
-  const dopo = testServer.html(PAGINA(9));
-  const a = await testServer.openReady(openTab, PAGINA(1, dopo));
-  await expect(a.locator('#p1')).toBeVisible();
-  const urlA = await a.evaluate(() => location.href);
-  await a.bringToFront();
-  await a.locator('body').click();
-  await a.keyboard.press('Control+=');
-  await expect.poll(() => percentualeSu(app, urlA)).toBe(110);
-  const b = await testServer.openReady(openTab, PAGINA(2));
-  const urlB = await b.evaluate(() => location.href);
-  await expect.poll(() => percentualeSu(app, urlB)).toBe(110);
-  const idA = await app.evaluate(({ BrowserWindow }, u) => {
-    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
-    return tm.tabs.find((t) => t.view && t.view.webContents.getURL() === u).id;
-  }, urlA);
-  await shell.evaluate((id) => window.filoShell.tabs.close(id), idA);
-  await expect.poll(() => percentualeSu(app, urlA)).toBe(null);
-  await b.bringToFront();
-  await b.locator('body').click();
-  await b.keyboard.press('Control+0');
-  await expect.poll(() => percentualeSu(app, urlB)).toBe(100);
-
-  await shell.bringToFront();
-  await shell.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {});
-  await shell.keyboard.press('Control+Shift+T');
-  await expect.poll(() => percentualeSu(app, urlA), { timeout: 10_000 }).toBe(100);
-  await new Promise((r) => setTimeout(r, 1500));
-  expect(await percentualeSu(app, urlA)).toBe(100);
-  await cliccaLink(app, urlA);
-  await expect.poll(() => percentualeSu(app, dopo), { timeout: 10_000 }).toBe(100);
-});
-
-test('una scheda riaperta col suo zoom su un sito che la memoria non conosce non salta al primo link, e le sorelle nuove la seguono', async ({ app, openTab, testServer }) => {
+test('r1 una scheda riaperta col suo zoom su un sito che la memoria non conosce: le sorelle nuove la seguono, e un link non la fa saltare', async ({ app, testServer }) => {
   test.setTimeout(60_000);
-  const dopo = testServer.html(PAGINA(9, ''), { pubblico: true });
+  const dopo = testServer.html(PAGINA(9), { pubblico: true });
   const riaperta = testServer.html(PAGINA(1, dopo), { pubblico: true });
   // Come dopo aver riaperto Filo: la memoria è vuota e la scheda torna dalla pila col 144% salvato.
   await app.evaluate(({ BrowserWindow }, u) => {
