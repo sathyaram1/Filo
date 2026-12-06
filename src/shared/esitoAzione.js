@@ -366,8 +366,9 @@
   // una fine persa fa entrare nel calendario un evento più corto. Sentinella: tests/unit/esitiInArchivio.test.mjs.
   const CAMPI_EVENTO = ['data', 'ora', 'titolo', 'dettagli', 'luogo', 'dataFine', 'oraFine', 'durataMin', 'quando',
     'durata_min', 'data_fine', 'ora_fine'];
-  // Le note restano come le ha la proposta, a capo compresi (#2794.1): il tetto che conta è del calendario (verifica).
-  const noteEvento = (s) => {
+  // Ogni campo resta come lo ha la proposta, a capo compresi (note e luogo, #2794.2): quale campo va su una riga e il
+  // tetto che conta li decide il calendario (verifica), che il bottone riaperto rifà. Sentinella: bottoniRiaperti.test.
+  const campoEvento = (s) => {
     const t = s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim();
     return t.length > MAX_AZIONE ? `${t.slice(0, MAX_AZIONE - 1)}…` : t;
   };
@@ -377,7 +378,7 @@
     for (const k of CAMPI_EVENTO) {
       const val = src[k];
       if (typeof val === 'number' && Number.isFinite(val)) ev[k] = val;
-      else if (typeof val === 'string' && val.trim()) ev[k] = k === 'dettagli' ? noteEvento(val) : breve(val, 500);
+      else if (typeof val === 'string' && val.trim()) ev[k] = campoEvento(val);
     }
     return ev.data && ev.titolo ? ev : null;
   }
