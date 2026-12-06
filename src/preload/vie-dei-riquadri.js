@@ -1,6 +1,6 @@
-// Le vie per cui una pagina fa nascere o raggiunge la finestra di un riquadro, e la regola sul riquadro in arrivo che
-// non si tocca: un elenco solo per i due sorgenti che la pagina riceve (riquadri-vuoti.js, fingerprint-guard.js).
-// Una via nuova si aggiunge qui e vale per entrambi; sentinella in tests/unit/fingerprintRiquadri.test.mjs.
+// Le vie per cui una pagina fa nascere o raggiunge la finestra di un riquadro, la regola sul riquadro in arrivo che non
+// si tocca e quella su quale documento riceve il preload: un elenco solo per chi prepara i riquadri e chi avvia il
+// preload. Una via nuova si aggiunge qui e vale per tutti; sentinella in tests/unit/fingerprintRiquadri.test.mjs.
 
 const CON_NODI = ['Element', 'Document', 'DocumentFragment', 'CharacterData', 'DocumentType', 'ShadowRoot'];
 // [costruttore, metodo, tipo]. 'nodi': i nodi negli argomenti entrano (o rientrano, e ricaricano) nel documento;
@@ -28,6 +28,26 @@ const CORNICI = ['HTMLIFrameElement', 'HTMLFrameElement', 'HTMLObjectElement'];
 const GETTER_FINESTRA = ['contentWindow', 'contentDocument'];
 const CON_SVG = ['HTMLIFrameElement', 'HTMLObjectElement', 'HTMLEmbedElement'];
 
+// Dove il preload entra da sé in un riquadro: un indirizzo d'inizio o uno intero. Ogni altro documento (about:blank,
+// comunque scritto) Filo l'ha solo se glielo prepara da fuori chi lo ospita. Una regola sola per l'avvio del preload,
+// per chi prepara da fuori e per chi lo fa partire nei riquadri che ereditano la finestra.
+const CON_PRELOAD = Object.freeze({ inizi: ['http:', 'https:', 'data:', 'blob:'], interi: ['about:srcdoc'] });
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const RE_CON_PRELOAD = new RegExp(`^(${CON_PRELOAD.inizi.map(esc).join('|')})|^(${CON_PRELOAD.interi.map(esc).join('|')})$`, 'i');
+// Lo stesso nel mondo della pagina, senza espressioni regolari: exec lo può riscrivere lei.
+function sorgenteSenzaPreload() {
+  return `(function () {
+    var R = Reflect.apply, SP = String.prototype, minuscolo = SP.toLowerCase, taglia = SP.slice;
+    var INIZI = ${JSON.stringify(CON_PRELOAD.inizi)}, INTERI = ${JSON.stringify(CON_PRELOAD.interi)};
+    return function senzaPreload(u) {
+      var s = R(minuscolo, '' + u, []), i;
+      for (i = 0; i < INIZI.length; i++) if (R(taglia, s, [0, INIZI[i].length]) === INIZI[i]) return false;
+      for (i = 0; i < INTERI.length; i++) if (s === INTERI[i]) return false;
+      return true;
+    };
+  })()`;
+}
+
 // Un riquadro che caricherà un documento della stessa origine del suo (srcdoc, o un indirizzo che vi si risolve):
 // toccato prima del load quel documento eredita la finestra e non riceve il preload, quindi Filo lì dentro sparisce.
 // Le copie native si prendono qui, prima della pagina. Un indirizzo che non si legge non porta da nessuna parte: il
@@ -38,12 +58,9 @@ function sorgenteInArrivo() {
     var nomeDi = gd(Element.prototype, 'localName').get, haAttr = Element.prototype.hasAttribute;
     var attr = Element.prototype.getAttribute, baseDi = gd(Node.prototype, 'baseURI').get;
     var docDi = gd(Node.prototype, 'ownerDocument').get, Indirizzo = URL, origineUrl = gd(URL.prototype, 'origin').get;
+    var interoUrl = gd(URL.prototype, 'href').get;
     // Niente espressioni regolari né String(): exec e il costruttore li può riscrivere la pagina.
-    var SP = String.prototype, trim = SP.trim, minuscolo = SP.toLowerCase, taglia = SP.slice;
-    function vuoto(v) {
-      var s = R(minuscolo, v, []), dopo = R(taglia, s, [11, 12]);
-      return R(taglia, s, [0, 11]) === 'about:blank' && (dopo === '' || dopo === '?' || dopo === '#');
-    }
+    var trim = String.prototype.trim, senzaPreload = ${sorgenteSenzaPreload()};
     return function inArrivo(el) {
       try {
         var n = R(nomeDi, el, []);
@@ -51,12 +68,18 @@ function sorgenteInArrivo() {
         var a = n === 'object' ? 'data' : 'src';
         if (!R(haAttr, el, [a])) return false;
         var v = R(trim, '' + R(attr, el, [a]), []);
-        if (!v || vuoto(v)) return false;
+        if (!v) return false;
+        var u = nuovo(Indirizzo, [v, R(baseDi, el, [])]);
+        // Senza preload suo (about:blank) resta la finestra vuota della pagina, anche se l'origine è opaca.
+        if (senzaPreload(R(interoUrl, u, []))) return false;
         var d = R(docDi, el, []);
-        return R(origineUrl, nuovo(Indirizzo, [v, R(baseDi, el, [])]), []) === d.location.origin;
+        return R(origineUrl, u, []) === d.location.origin;
       } catch (e) { return false; }
     };
   })()`;
 }
 
-module.exports = { VIE_NODI, VIE_TESTO, RISCRIVONO, CORNICI, GETTER_FINESTRA, CON_SVG, sorgenteInArrivo };
+module.exports = {
+  VIE_NODI, VIE_TESTO, RISCRIVONO, CORNICI, GETTER_FINESTRA, CON_SVG, CON_PRELOAD, RE_CON_PRELOAD, sorgenteSenzaPreload,
+  sorgenteInArrivo,
+};

@@ -14,9 +14,9 @@ const CANALI = Object.freeze({
   arriva: 'filo:ospitato-arriva',
 });
 
-// Dove il preload entra da sé in un riquadro: un documento a about:blank Filo non l'ha mai, e d'altra origine (data:
-// compreso) il riquadro non eredita la finestra.
-const CON_PRELOAD = /^(https?|blob):|^about:srcdoc$/i;
+// Dove il preload entra da sé in un riquadro (vie-dei-riquadri.js): solo lì può mancare a un documento che eredita la
+// finestra. Uno d'altra origine (data: compreso) la finestra non la eredita.
+const CON_PRELOAD = require('./vie-dei-riquadri.js').RE_CON_PRELOAD;
 const MONDO = 999;
 
 function emettitore() {

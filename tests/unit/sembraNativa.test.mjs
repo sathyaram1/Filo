@@ -61,6 +61,32 @@ test('l\'errore lanciato dal sostituto stesso parte da chi ha chiamato', () => {
   assert.ok(!righe.some((r) => r.includes(MARCA)), righe.join('\n'));
 });
 
+// #798.7 — Un sostituto nato nella pagina e messo in un riquadro ha il prototipo del nativo del riquadro: chiesto al
+// riquadro, è una funzione sua. Una regola sola per la guardia, i riquadri vuoti e le sonde.
+test('travesti dà al sostituto lunghezza e prototipo del nativo, anche di un\'altra finestra', () => {
+  const { TRAVESTI } = require('../../src/preload/sembraNativa.js');
+  const casa = vm.createContext({});
+  const travesti = vm.runInContext(`${TRAVESTI}; travesti`, casa);
+  const riquadro = vm.createContext({});
+  const nativo = vm.runInContext('Array.prototype.splice', riquadro);
+  const m = vm.runInContext('({ splice() {} }).splice', casa);
+  travesti(m, nativo);
+  assert.equal(Object.getPrototypeOf(m), vm.runInContext('Function.prototype', riquadro));
+  assert.equal(m.length, nativo.length);
+  assert.ok(vm.runInContext('(f) => f instanceof Function', riquadro)(m));
+  // Senza un nativo vero (un modello qualunque) tiene il suo prototipo: resta una funzione.
+  const n = vm.runInContext('(function nuova() {})', casa);
+  travesti(n, { length: 3 });
+  assert.equal(n.length, 3);
+  assert.equal(typeof n.call, 'function');
+  const G = require('../../src/preload/fingerprint-guard.js');
+  const { buildRiquadriVuotiSource } = require('../../src/preload/riquadri-vuoti.js');
+  for (const s of [SORGENTE, G.buildGuardSource(1, 1, 'x'), buildRiquadriVuotiSource(['function (w) {}'])]) assert.ok(s.includes(TRAVESTI));
+  for (const f of ['fingerprint-guard.js', 'riquadri-vuoti.js']) {
+    assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'preload', f), 'utf8'), /setPrototypeOf|'length', \{/, `${f}: travestimento scritto a mano`);
+  }
+});
+
 test('in fondo a una ricorsione lo stack resta pieno fino al limite, con i passi della pagina', () => {
   const righe = vm.runInContext('profondo(30)', pagina()).split('\n');
   assert.equal(righe.length, 11, righe.join('\n'));

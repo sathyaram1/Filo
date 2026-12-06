@@ -737,3 +737,105 @@ test('una pagina, o un suo riquadro vuoto, riscritti da capo: i riquadri della s
     await new Promise((r) => srv.close(r));
   }
 });
+
+// #798.7 — Un riquadro della stessa origine dentro un'ombra (aperta o chiusa), appena ci arriva un documento (col suo
+// indirizzo, srcdoc, o cambiando documento dopo l'aggiunta), legge il canvas della pagina col suo rumore, come fuori.
+async function inOmbra(figlio) {
+  /* global fnv, scena */
+  const { c } = scena(document);
+  const out = { pagina: fnv(c.toDataURL()) };
+  const leggi = (W) => { try { return fnv(W.HTMLCanvasElement.prototype.toDataURL.call(c)); } catch (e) { return 'errore ' + e.message; } };
+  const carico = (f) => new Promise((r) => { f.addEventListener('load', r, { once: true }); setTimeout(r, 5000); });
+  const pausa = () => new Promise((r) => setTimeout(r, 300));
+  const blob = async (W) => {
+    const b = await new Promise((r) => W.HTMLCanvasElement.prototype.toBlob.call(c, r));
+    return new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fnv(fr.result)); fr.readAsDataURL(b); });
+  };
+  out.paginaBlob = await blob(window);
+  let n = 0;
+  { const f = document.createElement('iframe'); f.src = `${figlio}?${++n}`; document.body.appendChild(f); await carico(f); await pausa(); out.fuori = leggi(f.contentWindow); }
+  for (const mode of ['open', 'closed']) {
+    const ombra = () => { const d = document.createElement('div'); document.body.appendChild(d); return d.attachShadow({ mode }); };
+    { const sr = ombra(); sr.innerHTML = `<iframe src="${figlio}?${++n}"></iframe>`; const f = sr.querySelector('iframe'); await carico(f); await pausa();
+      out[`${mode} indirizzo`] = leggi(f.contentWindow); out[`${mode} toBlob`] = await blob(f.contentWindow); }
+    { const sr = ombra(); const f = document.createElement('iframe'); f.src = `${figlio}?${++n}`; sr.appendChild(f); await carico(f); await pausa(); out[`${mode} aggiunto`] = leggi(f.contentWindow); }
+    { const sr = ombra(); const f = document.createElement('iframe'); sr.appendChild(f); leggi(f.contentWindow); f.src = `${figlio}?${++n}`; await carico(f); await pausa(); out[`${mode} cambia documento`] = leggi(f.contentWindow); }
+    { const sr = ombra(); const f = document.createElement('iframe'); sr.appendChild(f); leggi(f.contentWindow); f.srcdoc = '<p>x</p>'; await carico(f); await pausa(); out[`${mode} srcdoc`] = leggi(f.contentWindow); }
+  }
+  return out;
+}
+
+test('un riquadro della stessa origine dentro un\'ombra legge il canvas della pagina col suo rumore', async ({ openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const figlio = testServer.html('<!doctype html><meta charset="utf-8"><body><p>figlio</p></body>');
+  const pagina = (titolo) => `<!doctype html><meta charset="utf-8"><title>${titolo}</title><script>${IMPRONTA}</script><body><p>ok</p></body>`;
+  const page = await testServer.openReady(openTab, pagina('ombra'));
+  await page.waitForFunction(guardiaAccesa, null, { timeout: 6_000 });
+  const on = await page.evaluate(inOmbra, figlio);
+  await setFpMode(openTab, 'off');
+  await page.goto(testServer.html(pagina('ombra off')));
+  await page.waitForFunction(() => document.readyState === 'complete', null, { timeout: 10_000 });
+  const off = await page.evaluate(inOmbra, figlio);
+  expect(on.pagina).not.toBe(off.pagina);
+  expect(on.fuori, 'fuori dall\'ombra').toBe(on.pagina);
+  for (const mode of ['open', 'closed']) {
+    for (const k of ['indirizzo', 'aggiunto', 'cambia documento', 'srcdoc']) expect.soft(on[`${mode} ${k}`], `${mode} ${k}`).toBe(on.pagina);
+    expect.soft(on[`${mode} toBlob`], `${mode} toBlob`).toBe(on.paginaBlob);
+  }
+});
+
+// #798.7 — I sostituti che Filo mette in un riquadro vuoto (lettura della finestra, inserimenti, testo delle funzioni,
+// e quelli della guardia) sono funzioni del riquadro, come i nativi: in ogni modalità, Off compreso.
+async function funzioniDAltri() {
+  const f = document.createElement('iframe');
+  document.body.appendChild(f);
+  const W = f.contentWindow;
+  const g = W.document.createElement('iframe');
+  W.document.body.appendChild(g);
+  // Un riquadro col suo preload ha i sostituti nati nel suo regno: ciò che manca anche lì è del motore (un nativo di
+  // V8 preso da un altro regno, come Date.prototype.toTemporalInstant), e c'è anche senza Filo.
+  const s = document.createElement('iframe');
+  s.srcdoc = '<p>col preload</p>';
+  await new Promise((r) => { s.addEventListener('load', r, { once: true }); document.body.appendChild(s); });
+  const out = {};
+  for (const [chi, X] of [['motore', s.contentWindow], ['vuoto', W], ['annidato', g.contentWindow]]) {
+    const fuori = [];
+    const guarda = (dove, o) => {
+      for (const k of Reflect.ownKeys(o)) {
+        let d;
+        try { d = Object.getOwnPropertyDescriptor(o, k); } catch (e) { continue; }
+        for (const [t, fn] of [['', d.value], ['get ', d.get], ['set ', d.set]]) {
+          if (typeof fn === 'function' && !(fn instanceof X.Function)) fuori.push(`${dove}.${t}${String(k)}`);
+        }
+      }
+    };
+    guarda('window', X);
+    for (const k of Object.getOwnPropertyNames(X)) {
+      const d = Object.getOwnPropertyDescriptor(X, k);
+      const C = d && d.value;
+      if (typeof C !== 'function' || !C.prototype || typeof C.prototype !== 'object') continue;
+      guarda(k, C);
+      guarda(`${k}.prototype`, C.prototype);
+    }
+    out[chi] = fuori.sort();
+  }
+  const motore = new Set(out.motore);
+  delete out.motore;
+  for (const k of Object.keys(out)) out[k] = out[k].filter((x) => !motore.has(x));
+  return { ...out, motore: [...motore] };
+}
+
+test('i sostituti di Filo in un riquadro vuoto sono funzioni del riquadro, in ogni modalità', async ({ openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, '<title>prototipi</title><p>ok</p>');
+  await page.waitForFunction(guardiaAccesa, null, { timeout: 6_000 });
+  const on = await page.evaluate(funzioniDAltri);
+  await setFpMode(openTab, 'off');
+  await page.goto(testServer.html('<title>prototipi off</title><p>ok</p>'));
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8_000 });
+  expect(await page.evaluate(guardiaAccesa)).toBe(false);
+  const off = await page.evaluate(funzioniDAltri);
+  // Il confronto col motore non deve nascondere niente di Filo: lì manca al più qualche nativo di V8.
+  expect(on.motore.length, on.motore.join(', ')).toBeLessThan(3);
+  expect({ vuoto: on.vuoto, annidato: on.annidato }).toEqual({ vuoto: [], annidato: [] });
+  expect({ vuoto: off.vuoto, annidato: off.annidato }).toEqual({ vuoto: [], annidato: [] });
+});

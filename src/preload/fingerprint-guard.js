@@ -251,19 +251,19 @@ function parteFingerprint(seed) {
 // senza il preload. Nessun segno sulla finestra: un sito vedrebbe chi usa Filo (regole e porte rimaste:
 // patterns/riquadri-incorporati-iframe-filo-gira-anche-li.md).
 const V = require('./vie-dei-riquadri.js');
-const { PULISCI } = require('./sembraNativa.js');
+const { PULISCI, TRAVESTI } = require('./sembraNativa.js');
 const PROPAGAZIONE = `
   var CORNICI = ${JSON.stringify(V.CORNICI)}, GETTER_FINESTRA = ${JSON.stringify(V.GETTER_FINESTRA)};
   var VIE_NODI = ${JSON.stringify(V.VIE_NODI)}, VIE_TESTO = ${JSON.stringify(V.VIE_TESTO)};
   var RISCRIVONO = ${JSON.stringify(Object.fromEntries(V.RISCRIVONO.map((n) => [n, 1])))};
-  var inArrivo = ${V.sorgenteInArrivo()};
+  var inArrivo = ${V.sorgenteInArrivo()}, senzaPreload = ${V.sorgenteSenzaPreload()};
   var TAG = { __proto__: null, IFRAME: 1, FRAME: 1, OBJECT: 1, EMBED: 1 };
   var NP = Node.prototype, EP = Element.prototype;
   var qsaE = EP.querySelectorAll, qsaF = DocumentFragment.prototype.querySelectorAll, qsaD = Document.prototype.querySelectorAll;
   var localName = gOPD(EP, 'localName').get, nodeType = gOPD(NP, 'nodeType').get, genitore = gOPD(NP, 'parentNode').get;
   var docDi = gOPD(NP, 'ownerDocument').get, quanti = gOPD(NodeList.prototype, 'length').get;
   var primoFiglio = gOPD(EP, 'firstElementChild').get;
-  var SP = String.prototype, lower = SP.toLowerCase, upper = SP.toUpperCase, taglia = SP.slice, cerca = SP.indexOf;
+  var SP = String.prototype, lower = SP.toLowerCase, upper = SP.toUpperCase, cerca = SP.indexOf;
   var MO = MutationObserver, moObserve = MO.prototype.observe;
   var addEL = EventTarget.prototype.addEventListener, bersaglio = gOPD(Event.prototype, 'target').get;
   var annulla = Event.prototype.preventDefault, proprio = Object.prototype.hasOwnProperty;
@@ -290,7 +290,7 @@ const PROPAGAZIONE = `
     try {
       var r = w && regno(w);
       if (!r || R(wsHas, preparate, [r])) return;
-      if (!forza && R(taglia, '' + w.location.href, [0, 11]) !== 'about:blank') return;
+      if (!forza && !senzaPreload('' + w.location.href)) return;
       R(wsAdd, preparate, [r]);
     } catch (e) { return; }
     try { mascheraToString(w); } catch (e) {}
@@ -462,12 +462,13 @@ const PROPAGAZIONE = `
   }
 
   // Un riquadro della stessa origine col suo preload chiede, prima dei suoi script, questo stesso preambolo: un canvas
-  // annotato da uno si legge con le funzioni dell'altro. Il tipo dell'evento è un segreto della sessione.
+  // annotato da uno si legge con le funzioni dell'altro. Il tipo dell'evento è un segreto della sessione. La richiesta
+  // arriva alla finestra con la finestra del riquadro: il suo elemento, dentro un'ombra, da qui non si vedrebbe.
+  var fonte = typeof MessageEvent === 'function' && gOPD(MessageEvent.prototype, 'source').get;
   function alCanale(e) {
     try {
-      var el = R(bersaglio, e, []), tag = tagName(el);
-      if (!TAG[tag]) return;
-      var cw = finestraDi(el, tag);
+      var cw = R(fonte, e, []);
+      if (!cw || !cornice || !R(cornice, cw, [])) return;
       segna(cw);
       prepara(cw, true);
       if (preparata(cw)) R(annulla, e, []);
@@ -514,22 +515,22 @@ function buildPreamboloSource({ fp, canale, sonda, esenti } = {}) {
   // e da un call o un apply riscritti uscirebbero le copie native. I descrittori senza prototipo non leggono
   // proprietà messe dalla pagina su Object.prototype.
   var R = Reflect.apply, defP = Object.defineProperty, gOPD = Object.getOwnPropertyDescriptor;
-  var getProto = Object.getPrototypeOf, setProto = Object.setPrototypeOf, imul = Math.imul, ceil = Math.ceil;
+  var getProto = Object.getPrototypeOf, imul = Math.imul, ceil = Math.ceil;
   var WMP = WeakMap.prototype, wmGet = WMP.get, wmSet = WMP.set, wmHas = WMP.has;
   var parti = [], CANALE = ${JSON.stringify(String(canale || ''))}, LIVELLO = ${(fp && fp.level) | 0}, aspetta = setTimeout;
   var ESENTI = ${esenti ? 'true' : 'false'};
 
   // Un sostituto deve somigliare a un nativo anche a chi lo ispeziona: metodo senza prototype né new,
-  // nessuna proprietà propria in più, testo nativo anche da Function.prototype.toString.call (#799), e
-  // prototipo del nativo che sostituisce, anche quando è di un'altra finestra.
+  // nessuna proprietà propria in più, testo nativo anche da Function.prototype.toString.call (#799), lunghezza e
+  // prototipo da travesti.
   var masked = new WeakMap();
   ${PULISCI}
+  ${TRAVESTI}
   function mask(fn, orig, name) {
     var m = fn;
     try {
       m = ({ [name]() { try { return R(fn, this, arguments); } catch (e) { throw pulisci(e); } } })[name];
-      defP(m, 'length', { __proto__: null, value: orig.length, configurable: true });
-      setProto(m, getProto(orig));
+      travesti(m, orig);
       R(wmSet, masked, [m, 'function ' + name + '() { [native code] }']);
     } catch (e) {}
     return m;

@@ -31,6 +31,9 @@
         { testo: 'L\'icona di una pagina salvata o di una scheda chiusa che non è arrivata per un problema momentaneo del sito o della rete arriva da sola quando il sito torna a rispondere, invece di restare un globo. Vale anche per le icone rimaste col globo dopo gli aggiornamenti precedenti e per quelle chieste da un Wi-Fi che chiedeva ancora di accedere.', segnalazione: 1273 },
         { testo: 'La chat di Filo legge per intero anche i PDF e i documenti lunghi dal tuo computer, non più solo le prime pagine. Se uno è lunghissimo ti dice fin dove è arrivato, e chiedendogli il seguito lo legge da lì.', segnalazione: 2885 },
         { testo: 'Entrando o uscendo dall\'account, «Invia attacco» del tasto destro compare o sparisce già al primo tasto destro anche nelle pagine che avevi aperto prima.', segnalazione: 991 },
+        { testo: 'Una scheda chiusa e riaperta torna alla dimensione che il sito ha adesso, come le altre schede del sito, e non cambia più zoom da sola al primo link.', segnalazione: 2815 },
+        { testo: 'La protezione fingerprinting vale anche nei riquadri che un sito nasconde dentro i suoi componenti. E un riquadro vuoto creato da un sito non lascia più capire che stai usando Filo, nemmeno con la protezione spenta.', segnalazione: 798 },
+        { testo: '«Salva per dopo» col tasto o chiesto a Filo mette di nuovo da parte la pagina anche se non ci avevi ancora cliccato sopra.', segnalazione: 2927 },
       ],
     },
     {

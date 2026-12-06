@@ -1,5 +1,5 @@
 // Il travestimento «sembra nativa» di ciò che Filo mette nel mondo della pagina (#799): un sostituto non ha prototype
-// né new, ha la lunghezza dell'originale, il testo nativo anche da Function.prototype.toString.call, e i suoi errori
+// né new, ha la lunghezza e il prototipo dell'originale, il testo nativo anche da Function.prototype.toString.call, e i suoi errori
 // non portano righe di Filo (#1616.1). Prove: tests/pagina-come-chrome.spec.mjs, tests/unit/sembraNativa.test.mjs.
 'use strict';
 
@@ -101,15 +101,27 @@ const PULISCI = `var pulisci = (function () {
     };
   })();`;
 
+// `travesti(m, orig)`: a `m` la lunghezza di `orig` e il suo prototipo, anche quando `orig` è di un'altra finestra: un
+// sostituto nato qui e messo in un riquadro, chiesto al riquadro, sarebbe una funzione d'altri (#798.7).
+const TRAVESTI = `var travesti = (function () {
+    var def = Object.defineProperty, sp = Object.setPrototypeOf, protoDi = Object.getPrototypeOf;
+    return function travesti(m, orig) {
+      try { def(m, 'length', { __proto__: null, value: orig.length, configurable: true }); } catch (e) {}
+      try { if (typeof orig === 'function') sp(m, protoDi(orig)); } catch (e) {}
+      return m;
+    };
+  })();`;
+
 // Dà alla sonda `maschera(fn, orig, nome)`, `mascheraToString()` (da chiamare dopo aver mascherato le sue funzioni) e
 // `pulisci`. La sonda va iniettata firmata.
 const SORGENTE = `${PULISCI}
+  ${TRAVESTI}
   var mascherate = new WeakMap();
   function maschera(fn, orig, name) {
     var m = fn;
     try {
       m = ({ [name]() { try { return fn.apply(this, arguments); } catch (e) { throw pulisci(e); } } })[name];
-      Object.defineProperty(m, 'length', { value: orig.length, configurable: true });
+      travesti(m, orig);
       mascherate.set(m, 'function ' + name + '() { [native code] }');
     } catch (e) {}
     return m;
@@ -121,4 +133,4 @@ const SORGENTE = `${PULISCI}
     }, oStr, 'toString');
   }`;
 
-module.exports = { SORGENTE, PULISCI, MARCA, firmato };
+module.exports = { SORGENTE, PULISCI, TRAVESTI, MARCA, firmato };

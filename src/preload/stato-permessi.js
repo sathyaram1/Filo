@@ -18,7 +18,7 @@ function buildStatoPermessiCorpo(stato) {
   return `(function(){
   'use strict';
   // Presi prima della pagina: un riquadro vuoto nato dopo che lei li ha riscritti si prepara lo stesso (#798).
-  var gOPD = Object.getOwnPropertyDescriptor, defP = Object.defineProperty;
+  var gOPD = Object.getOwnPropertyDescriptor, defP = Object.defineProperty, R = Reflect.apply;
   var N = window.Notification;
   var d = typeof N === 'function' ? gOPD(N, 'permission') : null;
   var vero = d && typeof d.get === 'function' ? d.get : null;
@@ -66,7 +66,9 @@ function buildStatoPermessiCorpo(stato) {
       var g = gOPD({ get permission() { return leggi(); } }, 'permission').get;
       try { defP(WN, 'permission', { __proto__: null, get: nativo(g, wd.get, 'get permission'), enumerable: wd.enumerable, configurable: true }); } catch (e) {}
       if (typeof chiedi === 'function' && typeof WN.requestPermission === 'function') {
-        try { defP(WN, 'requestPermission', { __proto__: null, value: nativo(r.requestPermission, chiedi, 'requestPermission'), writable: true, configurable: true, enumerable: true }); } catch (e) {}
+        // Uno per finestra: il travestimento prende il prototipo del nativo di quella finestra.
+        var rp = { requestPermission() { return R(r.requestPermission, this, arguments); } }.requestPermission;
+        try { defP(WN, 'requestPermission', { __proto__: null, value: nativo(rp, WN.requestPermission, 'requestPermission'), writable: true, configurable: true, enumerable: true }); } catch (e) {}
       }
     }
     var P = w.Permissions && w.Permissions.prototype;

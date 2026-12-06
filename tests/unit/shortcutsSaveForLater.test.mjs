@@ -180,6 +180,26 @@ test('Alt+S su pagina web con Filo dentro: lo fa la pagina, come la voce del men
   assert.equal(closed, null, 'la scheda la chiude la conferma, non il main subito');
 });
 
+// #2927: da un sito il salvataggio della pagina vuole un gesto (#1527); il tasto di Filo non arriva alla pagina come tale.
+test('Alt+S e la chat su una pagina mai toccata: il salvataggio che la pagina chiede passa il confine dei siti, una volta', async () => {
+  const { gestoPerFilo } = require(join(ROOT, 'src', 'main', 'services', 'permessiPagine.js'));
+  const tab = makeTab({ url: 'https://news.example.com/articolo', title: 'Articolo' }, 'presa');
+  const wc = tab.view.webContents;
+  await scorri(60000);
+  assert.equal(gestoPerFilo(wc, 'save_page'), false, 'senza il tasto la pagina non salva da sé');
+  dispatch('save-for-later', makeWin(tab));
+  await scorri(20);
+  assert.equal(gestoPerFilo(wc, 'save_page'), true, 'col tasto il salvataggio della pagina passa');
+  assert.equal(gestoPerFilo(wc, 'save_page'), false, 'un tasto, un salvataggio');
+  assert.equal(gestoPerFilo(wc), true, 'e la miniatura che segue');
+
+  const daChat = makeTab({ id: 'T3', url: 'https://altro.example.com/' }, 'presa');
+  const salvata = require(join(ROOT, 'src', 'main', 'shortcuts.js')).saveForLater(makeWin(daChat), daChat, { attendiConferma: false });
+  await scorri(20);
+  await salvata;
+  assert.equal(gestoPerFilo(daChat.view.webContents, 'save_page'), true, 'la chat vale come il tasto');
+});
+
 test('Alt+S su pagina web senza Filo: il main salva, allega la miniatura e chiude', async () => {
   saved = null; thumb = null; closed = null;
   const tab = makeTab({ url: 'https://news.example.com/articolo', title: 'Articolo' }, 'rifiutata');

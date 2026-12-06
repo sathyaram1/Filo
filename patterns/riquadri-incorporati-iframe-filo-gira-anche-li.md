@@ -120,7 +120,10 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   canvas, WebGL e audio: una pagina che crea un `iframe` vuoto e ne usa le
   funzioni legge senza la guardia. Le regole, provate negli spec:
   il preload entra in `srcdoc`, `data:`, `blob:` e negli indirizzi veri, non in
-  `about:blank`; il riquadro vuoto lo prepara la finestra che lo contiene,
+  `about:blank`, e l'elenco sta in un posto solo (`CON_PRELOAD` in
+  `vie-dei-riquadri.js`): chi avvia il preload lo legge, chi prepara da fuori
+  prende tutto il resto. Due elenchi darebbero a un documento due guardie, che
+  annullano il rumore, o nessuna (#798.7). Il riquadro vuoto lo prepara la finestra che lo contiene,
   dall'elemento (`contentWindow`, `contentDocument`) e, per indice o per nome,
   appena entra nel documento: dalle funzioni che inseriscono (nodi e testo
   HTML, anche nelle ombre) nella stessa riga, dall'osservatore per ciò che
@@ -161,9 +164,15 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   dire intercettare ogni modo di dare un indirizzo a un riquadro, un elenco che
   per tre giri non ha tenuto. **Un preambolo per albero della stessa
   origine**: il preload di un riquadro della stessa origine chiede la guardia
-  alla finestra che lo contiene con un evento sull'elemento, il cui tipo è un
-  segreto della sessione; se nessuno risponde la inietta da sé. Senza, un canvas
-  annotato da uno e letto con le funzioni dell'altro uscirebbe pulito. **Nessun
+  alla finestra che lo contiene con un evento mandato a lei, che porta la
+  finestra del riquadro e il cui tipo è un segreto della sessione; se nessuno
+  risponde la inietta da sé. Senza, un canvas annotato da uno e letto con le
+  funzioni dell'altro uscirebbe pulito. Mandato all'elemento, da un'ombra
+  arrivava con l'ospite dell'ombra al posto del riquadro, e il riquadro restava
+  con una guardia sua (#798.7). **I sostituti hanno il prototipo del nativo che
+  sostituiscono** (`travesti` in `sembraNativa.js`, per la guardia, i riquadri
+  vuoti e i loro corpi): nati nella pagina e messi in un riquadro, chiesti al
+  riquadro sarebbero funzioni d'altri, e un sito riconoscerebbe Filo anche in Off. **Nessun
   segno sulla finestra**: una proprietà della guardia la vede ogni sito, e dice
   che lì c'è Filo; chi è già preparato lo sa la guardia, i test guardano il
   rumore (`tests/helpers/guardia.mjs`). **Ciò che il preambolo usa dopo l'avvio si prende all'avvio**
