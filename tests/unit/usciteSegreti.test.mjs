@@ -1721,8 +1721,9 @@ test('una lettura subito dopo un testo lungo incollato non conta tutto il testo'
   SL.usaDeposito(null);
   let n = 0;
   const intero = costoInUnita(() => G.pezziScritti(`${registroLungo}${n++}`));
+  // Ogni giro un elemento nuovo: un testo incollato adesso, che nessun conto di prima copre.
   const lettura = costoInUnita(() => {
-    SL.immessoDallUtente('1:1-1:1:6', `${registroLungo}Xp4$tN83wQzk ${n++}`, Date.now());
+    SL.immessoDallUtente(`1:1-1:6:${n}`, `${registroLungo}Xp4$tN83wQzk ${n++}`, Date.now());
     SL.ricorda('Password: Kd8%vB31nXw', router);
     SL.ricorda('Password: Xp4$tN83wQzk', router);
   }, { tetto: intero.unita / 10 });
