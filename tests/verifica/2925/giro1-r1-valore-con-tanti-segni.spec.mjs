@@ -3,6 +3,7 @@
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { segniDi } from '../../helpers/segniDelCorrettore.mjs';
+import { batti } from '../../helpers/tastiera.mjs';
 
 const SFONDO = '#3c3c3c';
 const TA = '<textarea id="f" spellcheck="true" lang="it" style="display:block;width:700px;height:260px;font:22px sans-serif;padding:28px 8px 8px"></textarea>';
