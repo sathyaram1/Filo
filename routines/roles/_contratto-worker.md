@@ -163,9 +163,9 @@ più nella cartella e nessun tuo sotto-agente è al lavoro, 5 quando lavorano
 ancora (rilancialo, subito). Ogni rilancio è un turno che rilegge la cache
 invece di riscriverla: è il turno di controllo che la tiene viva.
 
-Le prove si lanciano **sempre in sottofondo**, poi `aspetta`: `npm run
-finish:check`, `npm run test:unit` (da quattro a otto minuti), `npx playwright
-test` (le prove del giro, otto minuti e mezzo, e gli spec mirati),
+Le prove si lanciano **sempre in sottofondo**, poi `aspetta`:
+`npm run finish:check`, `npm run test:unit` (da quattro a otto minuti),
+`npx playwright test` (le prove del giro, otto minuti e mezzo, e gli spec mirati),
 `spec-su-main`, `prova-test-nuovi`, `npm run test:prova`. **Nessuna chiamata in
 primo piano supera i quattro minuti e mezzo**: il suo `timeout` non va mai
 oltre 270000. Al timeout Claude Code non uccide il comando: lo sposta in
