@@ -47,7 +47,7 @@ test('r1 un comando incollato che cambia qualcosa chiede quello che le frasi pro
 
   const manifesto = await app.evaluate(() => globalThis.SN_CAPABILITIES.CAPABILITIES.find((c) => c.id === 'terminal-mode').desc);
   for (const [dove, testo] of [['Preferenze', paragrafoPreferenze()], ['descrizione che usa Filo', manifesto]]) {
-    expect(promette(testo) && !domanda.hasInput,
+    expect.soft(promette(testo) && !domanda.hasInput,
       `${dove}: promette la parola «conferma» per un cambio incollato, la domanda chiede solo un OK`).toBe(false);
   }
 });
