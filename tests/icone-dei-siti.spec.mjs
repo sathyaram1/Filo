@@ -32,7 +32,7 @@ async function sitiFinti(app) {
       if (u.hostname === 'sito-con-icona.test' && u.pathname === '/favicon.ico') return png(rosso);
       if (u.hostname === 'scheda.test' && u.pathname === '/icona-della-scheda.png') {
         (globalThis.__sonda = globalThis.__sonda || []).push(JSON.stringify([...req.headers]));
-        if (req.headers.get('referer')) return new Promise((ok) => setTimeout(() => ok(png(blu)), 1500));
+        if (req.headers.get('user-agent')) return new Promise((ok) => setTimeout(() => ok(png(blu)), 1500));
         return png(blu);
       }
       if (u.hostname === 'scheda.test') return html('<link rel="icon" href="/icona-della-scheda.png">');
