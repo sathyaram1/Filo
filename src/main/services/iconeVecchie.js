@@ -117,7 +117,7 @@ function crea({
           passeggero = !a && (!!r.dato || !!r.passeggero);
         } catch (_) { passeggero = true; }
         for (const { esiti, id, prima, tentativi } of voci) {
-          esiti.set(id, { prima, a, passeggero });
+          esiti.set(id, { prima, a, passeggero, adesso: ora });
           if (passeggero) prossimo = Math.min(prossimo, ora + ritardo(tentativi + 1));
         }
       }
