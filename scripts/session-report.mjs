@@ -936,6 +936,9 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   let riga = 0;
   let ruoloArrivato = false;
   let idDopoRuolo = '';
+  // Il biglietto nasce dopo la prima richiesta (quella che lo chiede): la prima della sessione si cerca anche prima di
+  // `since`, e vale se prima del biglietto non era arrivato il ruolo di un altro.
+  const primaDelBiglietto = { id: '', u: null, model: '', altroRuolo: false };
 
   for await (const linea of righe) {
     riga += 1;
@@ -946,7 +949,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
     if (!e || typeof e !== 'object') continue;
     if (!rep.sessionId && typeof e.sessionId === 'string') rep.sessionId = e.sessionId;
     const ms = e.timestamp ? Date.parse(e.timestamp) : NaN;
-    if (Number.isFinite(sinceMs) && Number.isFinite(ms) && ms < sinceMs) continue;
+    if (Number.isFinite(sinceMs) && Number.isFinite(ms) && ms < sinceMs) { osservaPrimaDelBiglietto(primaDelBiglietto, e, riga); continue; }
     if (Number.isFinite(ms)) { if (ms < primoMs) primoMs = ms; if (ms > ultimoMs) ultimoMs = ms; }
     const fornitore = attesaDichiarata(e);
     if (fornitore) {
