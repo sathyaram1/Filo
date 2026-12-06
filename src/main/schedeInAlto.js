@@ -124,8 +124,8 @@ class SchedeInAlto {
   }
 
   // `input-event` vede solo il riquadro principale: sopra un riquadro di un altro sito in cima alla pagina il bordo non
-  // arriverebbe mai (#1343 r2). `before-mouse-event` passa da ogni riquadro, ma con la y del riquadro: la y della pagina
-  // si ricava dalla posizione sullo schermo meno la cima della pagina sullo schermo (screenY, chiesto una volta).
+  // arriverebbe mai (#1343 r2). `before-mouse-event` passa da ogni riquadro, ma con la y del riquadro: il bordo si misura
+  // sullo schermo, dalla cima della vista della pagina, mai dalla cima del riquadro (#1343.5).
   dalRiquadro(wc, input) {
     if (!input || !wc) return;
     const sotto = typeof this.tabs.vistaSottoIlVuoto === 'function' ? this.tabs.vistaSottoIlVuoto() : null;
