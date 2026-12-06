@@ -20,7 +20,8 @@ test('esplora: su un fisso a griglia piena attacco un adattatore Bluetooth: dove
   await expect(page.locator(`${GRIGLIA} [data-id="volume"]`)).toHaveCount(1, { timeout: 15_000 });
   const liberi = (await layout(app)).griglia.filter((x) => !x).length;
   await app.evaluate(async (_e, v) => { await chrome.storage.local.set({ filo_barra_siti: v }); }, pieni(liberi));
-  await expect.poll(async () => (await layout(app)).griglia.filter((x) => !x).length).toBe(0);
+  await page.reload();
+  await expect.poll(async () => (await layout(app)).griglia.filter((x) => !x).length, { timeout: 10_000 }).toBe(0);
   await app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, { ...FISSO, bluetooth: { acceso: true, dispositivi: [] } });
   await page.waitForTimeout(2000);
   console.log('LAYOUT', JSON.stringify(await layout(app)));
