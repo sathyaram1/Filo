@@ -121,34 +121,36 @@ describe('quali spec lanciare', () => {
     // #600.2 e #600.3: chi decide se un'azione parte, chiede o è rifiutata (livelli, classificatore dei comandi, freno
     // sui collegamenti) non portava nessuna prova nell'app. Un file nuovo che prende la stessa decisione fa rosso qui
     // finché non entra nella mappa.
-    const veri = () => readdirSync(resolve(ROOT, 'tests')).filter((f) => f.endsWith('.spec.mjs')).map((f) => `tests/${f}`);
     const sorgenti = (dir) => readdirSync(resolve(ROOT, dir), { withFileTypes: true }).flatMap((d) =>
       d.isDirectory() ? sorgenti(`${dir}/${d.name}`) : d.name.endsWith('.js') ? [`${dir}/${d.name}`] : []);
-    const chiDecide = [
-      { cosa: 'il livello di un’azione', prove: ['autonomia', 'filo-action-levels'], sicuro: 'src/main/services/autonomiaFonti.js',
-        decide: (f, s) => f !== 'src/shared/autonomia.js' && s.includes('SN_AUTONOMIA') && /\.decide(?:Dettaglio)?\(/.test(s) },
-      { cosa: 'il livello di un comando del terminale', prove: ['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'],
-        sicuro: 'src/shared/cmdSovrascritture.js', decide: (f, s) => /global\.SN_CMD_(?:CLASSIFY\s*=|PARTI\b)/.test(s) },
-      { cosa: 'il freno sui collegamenti che portano fuori i dati', prove: ['filo-naviga-exfil', 'uscite-segreti', 'uscite-verdetti'],
-        sicuro: 'src/main/services/porteUscita.js', decide: (f, s) => /global\.SN_URL_EXFIL\s*=|\.valutaUscita\(/.test(s) },
-    ];
-    for (const { cosa, prove, sicuro, decide } of chiDecide) {
-      test(`chi decide ${cosa} porta le sue prove nell’app, sui file veri`, () => {
-        const decidono = sorgenti('src').filter((f) => decide(f, readFileSync(resolve(ROOT, f), 'utf8')));
-        assert.ok(decidono.includes(sicuro), decidono.join(','));
-        for (const f of decidono) assert.deepEqual(PROVE_DI_CHI_DECIDE.get(f), prove, `${f} manca nella mappa`);
-      });
-    }
-
-    test('ogni voce della mappa esiste e lancia le sue prove col nome esatto', () => {
-      const tutti = veri();
-      for (const [f, prove] of PROVE_DI_CHI_DECIDE) {
+    const chiDecideLancia = (prove, sicuro, decide) => {
+      const veri = readdirSync(resolve(ROOT, 'tests')).filter((f) => f.endsWith('.spec.mjs')).map((f) => `tests/${f}`);
+      const decidono = sorgenti('src').filter((f) => decide(f, readFileSync(resolve(ROOT, f), 'utf8')));
+      assert.ok(decidono.includes(sicuro), decidono.join(','));
+      const mappati = [...PROVE_DI_CHI_DECIDE].filter(([, p]) => p.join() === prove.join()).map(([f]) => f);
+      for (const f of new Set([...decidono, ...mappati])) {
         assert.ok(existsSync(resolve(ROOT, f)), `${f} non c’è più: la mappa punta a un file che non esiste`);
-        const out = specsForChangedFiles([f], tutti);
+        assert.deepEqual(PROVE_DI_CHI_DECIDE.get(f), prove, `${f} manca nella mappa`);
+        const out = specsForChangedFiles([f], veri);
         for (const p of prove) assert.ok(out.includes(`tests/${p}`), `${f} → ${out.join(',')}: manca ${p}`);
         assert.deepEqual(out.filter((s) => s.startsWith('tests/filo-')), prove.filter((p) => p.startsWith('filo-')).map((p) => `tests/${p}`),
           'il nome esatto, non la famiglia filo-*');
       }
+    };
+
+    test('chi decide se un’azione parte, chiede o è rifiutata porta le prove dell’autonomia, sui file veri', () => {
+      chiDecideLancia(['autonomia', 'filo-action-levels'], 'src/main/services/autonomiaFonti.js',
+        (f, s) => f !== 'src/shared/autonomia.js' && s.includes('SN_AUTONOMIA') && /\.decide(?:Dettaglio)?\(/.test(s));
+    });
+
+    test('chi decide il livello di un comando del terminale porta le prove del terminale, sui file veri', () => {
+      chiDecideLancia(['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'], 'src/shared/cmdSovrascritture.js',
+        (f, s) => /global\.SN_CMD_(?:CLASSIFY\s*=|PARTI\b)/.test(s));
+    });
+
+    test('chi decide il freno sui collegamenti che portano fuori i dati porta le prove dell’esfiltrazione, sui file veri', () => {
+      chiDecideLancia(['filo-naviga-exfil', 'uscite-segreti', 'uscite-verdetti'], 'src/main/services/porteUscita.js',
+        (f, s) => /global\.SN_URL_EXFIL\s*=|\.valutaUscita\(/.test(s));
     });
 
     test('le prove dei giri (tests/verifica) non entrano per prefisso, e con l’elenco non si inventano nomi', () => {
