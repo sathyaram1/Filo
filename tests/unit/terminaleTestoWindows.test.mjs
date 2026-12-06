@@ -34,7 +34,7 @@ function avanti() {
     process.stdout.write(m[1] + ':0:C:\\\\\\n');
   } else {
     fs.appendFileSync(reg, riga + '\\n');
-    if (/Start-Sleep|timeout \\/t/.test(riga)) { occupata = true; setTimeout(() => { occupata = false; avanti(); }, 1000); return; }
+    if (/Start-Sleep|timeout \\/t/.test(riga)) { occupata = true; setTimeout(() => { occupata = false; avanti(); }, 800); return; }
   }
   avanti();
 }
