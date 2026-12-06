@@ -1,6 +1,6 @@
-// #1596.1 e #1475.1 — documenti dal disco e file dell'Editor letti dalla chat di Filo: insieme alle pagine si accorciano
-// per stare nella finestra del modello, con l'avviso, invece di finire in errore; un file dell'Editor arriva intero fino al
-// tetto della chat dell'Editor, e oltre lo dice Filo sotto la risposta. Il modello è finto (helpers/modelloConFinestra).
+// #1596.1, #1475.1 e #2885 — documenti dal disco e file dell'Editor letti dalla chat di Filo: insieme alle pagine si
+// accorciano per stare nella finestra del modello, con l'avviso, invece di finire in errore; arrivano interi fino al tetto
+// della chat dell'Editor, e oltre lo dice Filo sotto la risposta. Il modello è finto (helpers/modelloConFinestra).
 
 import { test, expect } from './fixtures/electron.mjs';
 import { modelloConFinestra } from './helpers/modelloConFinestra.mjs';
