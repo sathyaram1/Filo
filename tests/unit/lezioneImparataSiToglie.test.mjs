@@ -1,5 +1,5 @@
-// #1835 (#592.5) — la × di «Ho imparato» toglie la lezione anche dopo che il riordino l'ha riscritta con parole sue, non
-// tocca una riga che l'ha unita ad altro, e una lezione già tolta dall'utente si riconosce come tale.
+// #1835 (#592.5) — la × di «Ho imparato» toglie la lezione anche dopo che il riordino l'ha riscritta con parole sue o
+// l'ha unita ad altro (#1835.1: la riga torna a dire il resto), e una lezione già tolta dall'utente si riconosce.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
