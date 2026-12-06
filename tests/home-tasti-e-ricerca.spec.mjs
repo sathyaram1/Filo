@@ -369,7 +369,7 @@ test('dopo una scelta, una lettera nuova o «cerca nel filo …» rimettono il c
     await page.mouse.move(5, 5);
     await expect(page.locator('.dash-bubble-user', { hasText: 'quando annaffio le orchidee?' })).toBeInViewport();
     await page.waitForTimeout(900);
-    await expect(orche).not.toHaveClass(/dash-trovato/);
+    await expect(page.locator('.dash-bubble-user.dash-trovato', { hasText: 'come cacciano le orche?' })).toHaveCount(0);
   };
 
   await tasto(page, 'cerca').click();
