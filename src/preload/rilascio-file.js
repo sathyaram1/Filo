@@ -23,9 +23,8 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
   // '' non è nostro, 'subito' lo prende Filo prima della pagina, 'dopo' solo se la pagina al drop non lo vuole.
   let nostro = '';
   let inAttesa = null;
-  // Un trascinamento partito in questo documento resta suo anche se porta un file (#2890: su Windows Chromium lo dà a
-  // ogni immagine, e un gioco che si trascina le sue icone apriva l'Aiuto). Decide da dove parte, non il formato: uno
-  // da un altro programma porta lo stesso HTML, e un gioco può riscrivere i dati al via.
+  // Partito in questo documento resta suo anche col file che Windows aggiunge (#2890). Decide da dove parte, non il
+  // formato: un'immagine da un altro programma porta lo stesso HTML, e un gioco può riscrivere i dati al via.
   let partitoQui = false;
   win.addEventListener('dragstart', (e) => { if (e.isTrusted) partitoQui = true; }, true);
   win.addEventListener('dragend', () => { partitoQui = false; }, true);
