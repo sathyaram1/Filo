@@ -38,7 +38,7 @@ resto lo scrivi come esterno, senza livello.
 2. **Sei già sul ramo del lavoro: non cambiarlo.** Una critica emessa da
    un'altra versione del codice viene rifiutata.
 3. **Rilancia le prove dei giri passati**, se `payload.history` non è vuoto,
-   in sottofondo insieme a `finish:check` (§ Comandi lunghi), e intanto applichi i criteri:
+   in sottofondo (§ Comandi lunghi), e intanto applichi i criteri:
    `npx playwright test tests/verifica/<numero>` (numero del feedback senza
    cancelletto, percorso relativo alla radice del repo, barre normali: in altre
    forme risponde «No tests found» anche a cartella piena). Al primo giro la
