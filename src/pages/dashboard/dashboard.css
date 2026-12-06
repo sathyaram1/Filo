@@ -22,6 +22,10 @@
   /* Il campo che diventa l'Editor (#2389), token editor.campo.durata. */
   --dash-editor-campo: 450ms;
   --dash-trama-opacity: 0.5;
+  /* La griglia delle app (#2865): token home.app.icona e home.lato.destro. Il lato destro è più stretto del
+     sinistro perché la griglia sta verso l'angolo. */
+  --dash-app-icona: 24px;
+  --dash-lato-destra: 14px;
 }
 
 [data-sn-theme="dark"] {
@@ -70,7 +74,7 @@ body { container: dash-pagina / inline-size; }
   grid-template-columns: minmax(0, var(--dash-colonna)) minmax(min(240px, 50%), 1fr) minmax(0, var(--dash-colonna));
   grid-template-rows: auto 1fr auto;
   column-gap: var(--dash-gap);
-  padding: 12px var(--dash-lato) 28px;
+  padding: 12px var(--dash-lato-destra) 28px var(--dash-lato);
   box-sizing: border-box;
 }
 
@@ -350,7 +354,7 @@ body { container: dash-pagina / inline-size; }
 .dash-altro { flex: none; padding: 2px; border-radius: var(--dash-radius); transition: background calc(0.18s * var(--sn-motion, 1)) ease; }
 .dash-altro.bersaglio { background: var(--dash-line); }
 .dash-altro-griglia { display: grid; grid-template-columns: repeat(var(--dash-colonne), minmax(0, 1fr)); gap: 2px; }
-.dash-altro-griglia.vista { grid-auto-rows: 58px; }
+.dash-altro-griglia.vista { grid-auto-rows: calc(38px + var(--dash-app-icona)); }
 .dash-altro-cella {
   position: relative;
   min-width: 0;
@@ -383,6 +387,8 @@ body { container: dash-pagina / inline-size; }
 .dash-altro-app:hover,
 .dash-altro-app:focus-visible { background: var(--dash-line); color: var(--dash-ink); transform: translateY(-1px); outline: none; }
 .dash-altro-app .dash-carta-ico { color: inherit; }
+/* Ogni icona della griglia, disegno, foto o icona del sito, prende la stessa misura (#2865). */
+.dash-altro-app svg { width: var(--dash-app-icona); height: var(--dash-app-icona); }
 .dash-altro-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-altro-rimetti {
   position: absolute;
@@ -406,7 +412,7 @@ body { container: dash-pagina / inline-size; }
 .dash-altro-cella:focus-within .dash-altro-rimetti { opacity: 1; }
 .dash-altro-rimetti:hover { transform: scale(1.1); }
 .dash-altro-app.presa { opacity: 0.4; }
-.dash-altro-app .account-avatar { display: block; width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
+.dash-altro-app .account-avatar { display: block; width: var(--dash-app-icona); height: var(--dash-app-icona); border-radius: 50%; object-fit: cover; }
 /* Il «+» (#2372): fisso nell'ultimo posto, apre quelli fuori vista; il numero dice quanti sono. Aperto, ruota e
    diventa la X che li chiude (#2780): nessuna riga in più per un'icona sola (#2786.1). */
 .dash-altro-piu { color: var(--dash-ink-mute); }
@@ -697,7 +703,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 }
 
 /* I collegamenti dell'utente nella griglia delle app (#2711): l'icona del sito alla misura delle altre, o la lettera. */
-.dash-collegamento-icona { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; }
+.dash-collegamento-icona { width: var(--dash-app-icona); height: var(--dash-app-icona); display: inline-flex; align-items: center; justify-content: center; }
 .dash-collegamento-icona img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
 .dash-collegamento-lettera {
   width: 100%;
@@ -708,7 +714,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   justify-content: center;
   background: color-mix(in srgb, var(--dash-accent) 16%, var(--dash-card));
   color: var(--dash-accent);
-  font-size: 11px;
+  font-size: calc(var(--dash-app-icona) * 0.55);
   font-weight: 600;
 }
 .dash-collegamento-campo {
@@ -1666,7 +1672,8 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-right {
   grid-column: 3;
   grid-row: 1 / -1;
-  padding-top: 14px;
+  /* Più su della sinistra: la griglia sta verso l'angolo (#2865). */
+  padding-top: 6px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1686,10 +1693,10 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
    Colore solo per ciò che chiede attenzione. */
 .dash-sis-voce { font-variant-numeric: tabular-nums; user-select: none; }
 .dash-sis-voce:active { transform: translateY(0.5px); }
-.dash-sis-icona { display: inline-flex; flex: none; height: 20px; align-items: center; }
+.dash-sis-icona { display: inline-flex; flex: none; height: var(--dash-app-icona); align-items: center; }
 .dash-sis-icona:empty { display: none; }
 .dash-sis-icona svg { display: block; }
-.dash-sis-voce[data-voce="ora"] .dash-sis-icona { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--dash-ink); }
+.dash-sis-voce[data-voce="ora"] .dash-sis-icona { font-size: calc(var(--dash-app-icona) * 0.85); font-weight: 600; letter-spacing: -0.01em; color: var(--dash-ink); }
 .dash-sis-voce[data-stato="bassa"],
 .dash-sis-voce[data-stato="offline"] { color: var(--dash-accent); }
 .dash-sis-voce[data-stato="spento"] .dash-sis-icona { opacity: 0.55; }

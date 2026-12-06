@@ -50,6 +50,8 @@ const posti = (page) => page.evaluate(() => [...document.querySelectorAll('#altr
 // Trascina col mouse, fermandosi a metà strada per guardare i posti.
 // `presa`: il punto da cui la si prende, dall'angolo in alto a sinistra (di serie il centro).
 async function trascina(page, da, a, aMeta, presa) {
+  // Con la griglia alta (#2865) l'ultima carta di destra può stare sotto il bordo: la colonna scorre, come per l'utente.
+  await da.scrollIntoViewIfNeeded();
   const s = await da.boundingBox();
   const t = await a.boundingBox();
   const x0 = s.x + (presa ? presa.x : s.width / 2);
