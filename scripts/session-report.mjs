@@ -304,6 +304,54 @@ export function rapportoVuoto({ role = '', ticket = '' } = {}) {
     rewarm: rewarmVuoto(),
     notes: [],
   };
+  perModelloDi(rep);
+  contestoInizialeDi(rep);
+  return rep;
+}
+
+// ─── Spesa per modello e contesto iniziale (#2123) ──────────────────────────
+// Come i rifiuti: fuori dal JSON, perché il server rifiuta un rapporto con un campo che non conosce; viaggiano nelle
+// note NOTA_MODELLI e NOTA_CONTESTO_INIZIALE, che `manutentore rapporti --sessioni` rilegge.
+export const NOTA_MODELLI = 'spesa per modello';
+export const NOTA_CONTESTO_INIZIALE = 'contesto iniziale';
+export const NOTE_DEI_CONTI = /^(spesa per modello|contesto iniziale):/;
+const campoNascosto = (rep, nome, vuoto) => {
+  if (!Object.prototype.hasOwnProperty.call(rep, nome)) Object.defineProperty(rep, nome, { value: vuoto(), enumerable: false, writable: true });
+  return rep[nome];
+};
+/** { 'claude-opus-5-5': { usd, turni } }: costUsd diviso per modello, sotto-agenti compresi. */
+export const perModelloDi = (rep) => campoNascosto(rep, 'perModello', () => ({}));
+/** { primo, ruolo } in token: la prima richiesta della sessione e la prima dopo le istruzioni del ruolo; 0 = non vista. */
+export const contestoInizialeDi = (rep) => campoNascosto(rep, 'contestoIniziale', () => ({ primo: 0, ruolo: 0 }));
+
+/** La nota della spesa per modello, '' senza spesa. PURA. */
+export function notaModelli(perModello) {
+  const voci = Object.entries(perModello || {}).filter(([, g]) => g && (Number(g.usd) > 0 || Number(g.turni) > 0));
+  if (!voci.length) return '';
+  return `${NOTA_MODELLI}: ${voci.map(([m, g]) => `${m} ${(Number(g.usd) || 0).toFixed(4)} $ in ${Number(g.turni) || 0} turni`).join('; ')}`;
+}
+
+/** I conti di una nota di notaModelli (anche con un prefisso, «orchestratore: …»), o null se non è quella. PURA. */
+export function leggiNotaModelli(nota) {
+  const t = String(nota || '');
+  const i = t.indexOf(`${NOTA_MODELLI}:`);
+  if (i < 0) return null;
+  const out = {};
+  for (const m of t.slice(i + NOTA_MODELLI.length + 1).matchAll(/([^\s;]+) (\d+(?:\.\d+)?) \$ in (\d+) turni/g)) out[m[1]] = { usd: Number(m[2]), turni: Number(m[3]) };
+  return out;
+}
+
+/** La nota del contesto iniziale, '' se non se n'è visto niente. PURA. */
+export function notaContestoIniziale(c) {
+  const primo = Number(c && c.primo) || 0;
+  const ruolo = Number(c && c.ruolo) || 0;
+  return primo || ruolo ? `${NOTA_CONTESTO_INIZIALE}: prima richiesta ${primo}, dopo il ruolo ${ruolo}` : '';
+}
+
+/** I token di una nota di notaContestoIniziale, o null se non è quella. PURA. */
+export function leggiNotaContestoIniziale(nota) {
+  const m = /^contesto iniziale: prima richiesta (\d+), dopo il ruolo (\d+)/.exec(String(nota || ''));
+  return m ? { primo: Number(m[1]), ruolo: Number(m[2]) } : null;
 }
 
 /** Le voci in dollari di `rep.cache`: scritta, riscaldata, sovrapprezzo dell'ora, risparmio sui rewarm e su tutto. */
