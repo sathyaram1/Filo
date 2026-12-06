@@ -3939,17 +3939,27 @@ class TabManager {
     // Un invito chiesto da un riquadro della pagina (un pulsante che lo apre in un iframe nascosto) segue la regola della pagina intera (#664).
     wc.on('will-frame-navigate', (event) => fermaInvitoNelRiquadro(event, { win: this.win, wc }));
     wc.on('will-frame-navigate', (event) => this._sbRiquadro(tab, wc, event));
-    // Un collegamento al web dentro la cornice di una pagina del computer: la cornice legge solo file, quindi col clic il
-    // sito si apre in una scheda normale, come dalla pagina principale (#1905.12, #2886.2). Solo da una cornice che mostra
-    // già un file: una cornice che nasce col sito dentro resta chiusa dalla CSP, senza spendere il clic dell'utente.
-    wc.on('will-frame-navigate', (event) => {
+    // Un collegamento al web dentro la cornice di una pagina del computer: la CSP (frame-src file:) ferma il salto prima
+    // di will-frame-navigate, quindi col clic il sito si apre in una scheda normale dall'inizio del salto, come dalla
+    // pagina principale (#1905.12, #2886.2), e la cornice torna dov'era. Solo da una cornice che mostra già un file: una
+    // che nasce col sito dentro resta chiusa, senza spendere il clic dell'utente.
+    wc.on('did-start-navigation', (event) => {
       const url = String((event && event.url) || '');
-      if (!event || event.isMainFrame !== false || !WEB.test(url) || !FileDelComputer.inSessioneDiFile(wc)) return;
+      if (!event || event.isMainFrame !== false || event.isSameDocument || !WEB.test(url) || !FileDelComputer.inSessioneDiFile(wc)) return;
       let da = '';
       try { da = String((event.frame && event.frame.url) || ''); } catch (_) {}
       if (!/^file:/i.test(da)) return;
-      event.preventDefault();
+      let voci = 0;
+      try { voci = wc.navigationHistory.length(); } catch (_) {}
+      tab._corniceVersoIlWeb = { url, voci, alle: Date.now() };
       this._webDaFile(tab, url, { gesto: Permessi.perUnaFinestra(wc, url) });
+    });
+    wc.on('did-fail-load', (_e, codice, _d, url, principale) => {
+      const c = tab._corniceVersoIlWeb;
+      if (principale || !c || c.url !== url || codice !== -30 || Date.now() - c.alle > 10000) return;
+      tab._corniceVersoIlWeb = null;
+      // La pagina d'errore della cornice è una voce in più della cronologia: si toglie tornando indietro di una.
+      try { if (wc.navigationHistory.length() > c.voci && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack(); } catch (_) {}
     });
     // Un riquadro che arriva al sito passando da un rimando del server (il contatore di clic di un annuncio) si giudica a ogni tappa.
     wc.on('will-redirect', (event) => { if (event && event.isMainFrame === false) this._sbRiquadro(tab, wc, event); });
