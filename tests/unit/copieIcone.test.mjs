@@ -222,7 +222,7 @@ test('un sito con la regola del paese: né il link salvato da una scheda normale
     assert.ok(!chieste.some((u) => /regola\.test|piattaforma\.test/.test(u)), `chieste fuori dal proxy: ${chieste.join(', ')}`);
     const r1 = (await S.list()).find((p) => p.id === 'r1');
     assert.equal(r1.faviconDaChiedere, 'https://img.piattaforma.test/r.png', 'la voce resta da completare, se la regola cade');
-    assert.equal(r1.iconaMancante, undefined);
+    assert.equal(r1.iconaAssente, undefined);
 
     // Senza poter leggere le regole non si sa chi esce solo dal proxy: niente rete.
     await FM.removeProxyRule('regola.test');
