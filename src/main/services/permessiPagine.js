@@ -166,9 +166,9 @@ function unaVoltaHa(wc, origine, parte) {
   const s = wc && wc._filoUnaVolta && wc._filoUnaVolta.get(origine);
   if (!s) return false;
   if (s.has(parte)) return true;
-  if (!String(parte).startsWith(FILE)) return false;
+  if (!diFile(parte)) return false;
   const chiesto = percorsoDi(parte);
-  for (const p of s) if (p.startsWith(FILE) && contiene(percorsoDi(p), chiesto)) return true;
+  for (const p of s) if (diFile(p) && dentro(percorsoDi(p), chiesto)) return true;
   return false;
 }
 
