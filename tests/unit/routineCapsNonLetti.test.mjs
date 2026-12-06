@@ -76,7 +76,8 @@ test('una scelta di classe scrive la sola foglia; un bilancio vuoto la scrive vu
   assert.deepEqual(new URL(scritture[0].url).searchParams.getAll('updateMask.fieldPaths'), ['classiVerifica.nascosto.cap3']);
   assert.deepEqual(scritture[0].corpo.fields.classiVerifica.mapValue.fields.nascosto.mapValue.fields.cap3, { integerValue: '4' });
   assert.deepEqual(new URL(scritture[1].url).searchParams.getAll('updateMask.fieldPaths'), ['classiVerifica.visibile.cap1']);
-  assert.deepEqual(scritture[1].corpo.fields, {}, 'vuoto: la foglia esce senza valore, e Firestore la toglie');
+  // Tolta, la foglia varrebbe di nuovo la partenza: scritta vuota vale il bilancio generale, come dice la pagina.
+  assert.deepEqual(scritture[1].corpo.fields.classiVerifica.mapValue.fields.visibile.mapValue.fields.cap1, { nullValue: null });
 });
 
 test('scritto ma non riletto: il salvataggio riuscito torna col valore scritto, non come un guasto', async () => {
