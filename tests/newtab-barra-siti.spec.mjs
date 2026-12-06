@@ -237,7 +237,7 @@ test('#2872 sopra il campo non c\'è più la freccia: la chat si vede sempre, an
   await imposta(p, { theme: 'light' });
 });
 
-test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in un posto, e ripiega la chat', async ({ app }) => {
+test('#2711 a parole: Filo aggiunge un sito fra le app, lo sposta in cima e in un posto', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
   await modelloFinto(app, [
