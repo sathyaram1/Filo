@@ -147,8 +147,11 @@ function carica() {
   sale = s.sale;
   const limite = inizioRicordo();
   for (const x of lista) {
-    if (x && typeof x.suo === 'string' && Number(x.at) >= limite && !suoi.has(x.suo)) suoi.set(x.suo, Number(x.at));
+    if (!x || typeof x.suo !== 'string' || !(Number(x.at) >= limite) || suoi.has(x.suo)) continue;
+    // Le impronte salvate prima dei lotti: quelle prese insieme hanno la stessa ora.
+    mettiSuo(x.suo, Number(x.at), typeof x.lotto === 'string' && x.lotto ? x.lotto : String(Number(x.at)));
   }
+  sfoltisciPerLotti(suoi, lottiSuoi, MAX_SUOI);
 }
 
 function ricorda(testo, fonte) {
