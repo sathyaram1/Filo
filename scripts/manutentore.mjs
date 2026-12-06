@@ -481,9 +481,11 @@ export function richiestaRapporti(argv, nowMs = Date.now()) {
   const somma = argv.includes('--somma');
   const cache = argv.includes('--cache');
   const rifiuti = argv.includes('--rifiuti');
-  const conto = cache ? '--cache' : (rifiuti ? '--rifiuti' : '');
+  const sessioni = argv.includes('--sessioni');
+  const conti = [['--cache', cache], ['--rifiuti', rifiuti], ['--sessioni', sessioni]].filter(([, si]) => si).map(([nome]) => nome);
+  const conto = conti[0] || '';
   const tutte = Boolean(conto) || argv.includes('--tutte');
-  if (cache && rifiuti) return ko('o --cache o --rifiuti: un conto per volta');
+  if (conti.length > 1) return ko(`${conti.join(' o ')}: un conto per volta`);
   if (somma && tutte) return ko(`--somma dà solo il conto, senza pagine: ${conto ? `${conto} le legge tutte, va da solo` : '--tutte non serve'}`);
   if (conto && cursore !== undefined) return ko(`${conto} legge la finestra intera: il cursore non serve`);
   if (argv.includes('--sottonumeri') && !n) return ko('--sottonumeri vuole il numero del feedback');
