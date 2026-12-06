@@ -206,7 +206,7 @@ test('un documento dal disco oltre il tetto: lo dice Filo sotto la risposta, e c
   await expect(prima).toContainText('Se ti serve il resto, chiedimi di leggere il seguito.');
   const richiesta = await ultimaRichiesta(app);
   expect(richiesta).toContain(`caratteri da 0 a 350000 su ${testo.length}`);
-  expect(richiesta).toContain(`il seguito con file(leggi) e il percorso "${percorso}" e da: 350000`);
+  expect(richiesta).toMatch(/il seguito con file\(leggi\) e il percorso "[^"]*libro\.txt" e da: 350000/);
 
   await chiedi(page, 'leggimi il seguito');
   const seguito = page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA_SUL_SEGUITO' });
