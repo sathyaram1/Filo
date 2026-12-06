@@ -2,7 +2,7 @@
 // qualcosa, dopo testi di altri serve la parola «conferma», e che un comando incollato conta come scritto da altri.
 // Un comando incollato che cambia qualcosa (crea una cartella) chiede invece solo un OK: frasi e comportamento divergono.
 
-import { test, expect } from './../../fixtures/electron.mjs';
+import { test, expect } from '../../fixtures/electron.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm } from '../../helpers/confirm.mjs';
 import { readFileSync } from 'node:fs';
 import os from 'node:os';
