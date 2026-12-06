@@ -200,6 +200,15 @@ test('la CSP dei file non lascia uscite verso la rete né letture di file come d
   assert.deepEqual(dir['form-action'], ["'none'"]);
 });
 
+// #1905.14 — Un file senza titolo suo si chiama col suo nome, non «Nuova scheda» né l'indirizzo.
+test('il titolo della scheda di un file: quello della pagina, o il nome del file', () => {
+  const u = F.indirizzoDi(join(cartellaTemporanea('titolo-'), 'appunti di viaggio.txt'));
+  for (const t of ['', '  ', u, decodeURI(u), F.percorsoDi(u)]) assert.equal(F.titoloDelFile(t, u), 'appunti di viaggio.txt', JSON.stringify(t));
+  assert.equal(F.titoloDelFile('Referto esami', u), 'Referto esami');
+  assert.equal(F.titoloDelFile('appunti di viaggio.txt', u), 'appunti di viaggio.txt');
+  assert.equal(F.titoloDelFile('', 'https://a.example/'), '', 'un indirizzo che non è un file resta com\'è');
+});
+
 // #1905.11 — Chiuso il capitolo aperto dall'indice, riaperto riprende la cartella dell'indice; una base che non lo
 // copre non allarga niente.
 test('la base della concessione: il capitolo la ricorda e riaperto vede la cartella dell\'indice', () => conCasa((casa) => {
