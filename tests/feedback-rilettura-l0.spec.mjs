@@ -292,17 +292,10 @@ test('un log da 4 MB allegato: mentre si rilegge Filo risponde, e la password in
   await page.locator('.sn-fb-text').fill('Allego il log: il login fallisce sempre.');
   await page.locator('.sn-fb-file').setInputFiles([{ name: 'filo.log', mimeType: 'text/plain', buffer: Buffer.from(righe.join('')) }]);
   await expect(page.locator('.sn-fb-file-chip')).toHaveCount(1);
-  // Il passo più lungo fra due giri del processo principale, dall'invio all'avviso.
-  await app.evaluate(() => {
-    const l = { max: 0, ultimo: performance.now() };
-    l.t = setInterval(() => { const ora = performance.now(); l.max = Math.max(l.max, ora - l.ultimo); l.ultimo = ora; }, 10);
-    globalThis.__fermo = l;
-  });
+  await misuraFermo(app);
   await page.locator('.sn-fb-send').click();
   await expect(page.locator('.sn-fb-l0')).toContainText('In un file allegato c’è una password', { timeout: 30_000 });
-  const fermo = await app.evaluate(() => { clearInterval(globalThis.__fermo.t); return globalThis.__fermo.max; });
-  test.info().annotations.push({ type: 'fermo', description: `${Math.round(fermo)} ms` });
-  expect(fermo, 'il processo di finestre e schede non resta fermo mentre si rilegge il log').toBeLessThan(250);
+  expect(await fermoMisurato(app), 'il processo di finestre e schede non resta fermo mentre si rilegge il log').toBeLessThan(250);
 });
 
 test('testo che scorre: lo sfondo delle evidenze va a capo come la casella, barra di scorrimento compresa', async ({ app, shell }) => {
