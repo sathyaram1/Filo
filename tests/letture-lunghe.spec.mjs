@@ -221,3 +221,45 @@ test('un documento dal disco oltre il tetto: lo dice Filo sotto la risposta, e c
   expect(dopo).toMatch(/Esito lungo circa [\d.]+ token: pagina 1 di \d+/);
   expect(dopo.length).toBeLessThan(200000);
 });
+
+// #2885.1 — il PDF è l'esempio della segnalazione: un libro in PDF si legge a pezzi come il testo, e oltre la fine il
+// modello sa che non c'è altro invece di ricevere un pezzo vuoto.
+test('un PDF dal disco oltre il tetto: si legge il seguito, e oltre la fine il modello sa che è finito', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  const page = await openTab(NEWTAB);
+  const percorso = join(CASA, 'bilancio.pdf');
+  const righe = (p) => Array.from({ length: 50 }, (_, i) => `Riga ${p}.${i} del bilancio del comune con importi, scadenze e note di revisione.`);
+  const pagine = Array.from({ length: 95 }, (_, p) => righe(p));
+  pagine[0][0] = 'MARCHIO_INIZIO';
+  pagine[94][49] = 'MARCHIO_FINE';
+  writeFileSync(percorso, pdf(pagine));
+  await modello(app, {
+    posto: 900000,
+    piani: [
+      { strumenti: [{ nome: 'LEGGI_DOCUMENTO', args: { percorso } }] }, { finale: 'PRIMA PARTE' },
+      { strumenti: [{ nome: 'LEGGI_DOCUMENTO', args: { percorso, da: 350000 } }] }, { finale: 'RISPOSTA_SUL_SEGUITO' },
+      { strumenti: [{ nome: 'LEGGI_DOCUMENTO', args: { percorso, da: 5000000 } }] }, { finale: 'OLTRE_LA_FINE' },
+    ],
+  });
+  await chiedi(page, 'come finisce il bilancio?');
+  const prima = page.locator('.dash-bubble-filo', { hasText: 'PRIMA PARTE' });
+  await expect(prima).toBeVisible({ timeout: 40_000 });
+  await expect(prima).toContainText('visti: INIZIO)');
+  await expect(prima).toContainText(/Il documento è lungo: ho letto i primi 350\.000 caratteri su [\d.]+\./);
+  const richiesta = await ultimaRichiesta(app);
+  const totale = Number((richiesta.match(/95 pagine, caratteri da 0 a 350000 su (\d+)/) || [])[1]);
+  expect(totale, 'il PDF passa il tetto, e il modello sa quanto è lungo').toBeGreaterThan(350000);
+  expect(richiesta).toMatch(/il seguito con file\(leggi\) e il percorso "[^"]*bilancio\.pdf" e da: 350000/);
+
+  await chiedi(page, 'leggimi il seguito');
+  const seguito = page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA_SUL_SEGUITO' });
+  await expect(seguito).toBeVisible({ timeout: 40_000 });
+  await expect(seguito).toContainText(/visti: [^)]*FINE/);
+  await expect(seguito).not.toContainText('Il documento è lungo');
+  expect(await ultimaRichiesta(app)).toContain(`caratteri da 350000 a ${totale} su ${totale}`);
+
+  await chiedi(page, 'e dopo?');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'OLTRE_LA_FINE' })).toBeVisible({ timeout: 40_000 });
+  expect(await ultimaRichiesta(app)).toContain(`[Documento "bilancio.pdf": è lungo ${totale} caratteri, e dal carattere ${totale} `
+    + 'non c\'è altro da leggere: il documento finisce prima.]');
+});
