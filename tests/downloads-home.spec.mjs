@@ -1,9 +1,10 @@
 // I download nella home (carte a sinistra, «Download» in «altro») e nella pagina «Download»; nella fila in alto
 // nessun tasto (#941, prima #1112), e il pannello si apre solo per una domanda sui programmi. Fuori dalla home il via
-// di un download lo dice un avviso breve (#941.1).
+// di un download lo dice un avviso breve (#941.1), anche per un video o un audio salvato dal tasto destro (#941.2).
 
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
+import { menuDi } from './helpers/menuContestuale.mjs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
