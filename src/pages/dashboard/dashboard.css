@@ -22,6 +22,10 @@
   /* Il campo che diventa l'Editor (#2389), token editor.campo.durata. */
   --dash-editor-campo: 450ms;
   --dash-trama-opacity: 0.5;
+  /* La griglia delle app (#2865): token home.app.icona e home.lato.destro. Il lato destro è più stretto del
+     sinistro perché la griglia sta verso l'angolo. */
+  --dash-app-icona: 24px;
+  --dash-lato-destra: 14px;
 }
 
 [data-sn-theme="dark"] {
