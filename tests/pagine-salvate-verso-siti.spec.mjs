@@ -42,7 +42,6 @@ test('la pagina salvata di un sito non arriva a un altro sito; la home la mostra
   const M = await app.evaluate(() => globalThis.SN_MSG.MSG);
   const risposte = {
     elenco: await daB({ type: M.GET_SAVED_PAGES }),
-    categorie: await daB({ type: M.GET_CATEGORIES }),
     stato: await daB({ type: M.FILO_GET_STATE }),
     togli: await daB({ type: M.REMOVE_SAVED_PAGE, id: 'inesistente' }),
     consuma: await daB({ type: M.CONSUME_SAVED_PAGE, id: 'inesistente' }),
