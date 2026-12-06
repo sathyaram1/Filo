@@ -334,3 +334,112 @@ test('rapporti --rifiuti legge tutte le pagine e stampa il conto; non va con --c
   assert.equal(o.totale.nonLettoTot, 6);
   assert.equal(o.totale.modificatoTot, 2);
 });
+
+// #2123: l'insieme delle sessioni, su rapporti finti come li dà il server (una riga per biglietto).
+const BIGLIETTI_SESSIONI = [
+  {
+    ticket: 'a', role: 'resolver', num: '#100', createdAtMs: 1,
+    report: {
+      role: 'resolver', costUsd: 10, models: ['claude-opus-5-5', 'claude-haiku-5-5'],
+      perModello: { 'claude-opus-5-5': { usd: 8, turni: 30 }, 'claude-haiku-5-5': { usd: 2, turni: 20 } },
+      orchestrator: { costUsd: 1, perModello: { 'claude-opus-5-5': { usd: 1, turni: 3 } } },
+      tools: { errors: 3 }, contestoIniziale: { primo: 40000, ruolo: 60000 },
+    },
+    strumentiFalliti: [
+      { nome: 'Bash: npm run test:unit', errore: 'npm ERR! code ENOENT at /tmp/filo-lavori/1/package.json' },
+      { nome: 'Edit', errore: 'File has not been read yet. Read it first before writing to it.' },
+      { nome: 'Bash: npm ci', errore: 'npm ERR! code ENOENT at /tmp/filo-lavori/2/package.json' },
+    ],
+    attese: [{ cosa: 'Bash: npm run finish:check', secondi: 2463 }, { cosa: 'API: attesa dichiarata dal fornitore', secondi: 5000 }],
+  },
+  {
+    ticket: 'b', role: 'verifier', num: '#101', createdAtMs: 2,
+    report: { costUsd: 4, models: ['claude-sonnet-5'], tools: { errors: 2 }, contestoIniziale: { primo: 30000, ruolo: 0 } },
+    strumentiFalliti: [{ nome: 'Bash: npm ci', errore: 'npm ERR! code ENOENT at /tmp/filo-lavori/3/package.json' }],
+    attese: [{ cosa: 'Grep', secondi: 45 }],
+  },
+  // Il rapporto conta anche il biglietto prima nello stesso contenitore: si divide il netto.
+  { ticket: 'c', role: 'resolver', num: '#102', createdAtMs: 3, costoNetto: { usd: 3, cumulatoUsd: 6 },
+    report: { costUsd: 6, models: ['claude-opus-5-5'], perModello: { 'claude-opus-5-5': { usd: 6, turni: 9 } }, contestoIniziale: { primo: 50000, ruolo: 80000 } } },
+  // Nato prima del campo, con più modelli: la sua spesa non si divide, e si dice quanta è.
+  { ticket: 'd', role: 'resolver', num: '#103', createdAtMs: 4, report: { costUsd: 2, models: ['claude-opus-5-5', 'claude-haiku-5-5'], contestoIniziale: { primo: 42000, ruolo: 62000 } } },
+  { ticket: 'e', role: 'resolver', num: '#104', createdAtMs: 5, report: { costUsd: 0, contestoIniziale: { primo: 60000, ruolo: 90000 } } },
+  { ticket: 'f', role: 'verifier', num: '#105', createdAtMs: 6, nonFidato: true },
+];
+
+test('rapporti --sessioni: spesa per modello netta nel contenitore, falliti per causa e strumento, le più lente, contesto iniziale per ruolo', () => {
+  const c = M.contoSessioni(BIGLIETTI_SESSIONI);
+  assert.equal(c.biglietti, 6);
+  assert.equal(c.conRapporto, 5);
+  assert.equal(c.nonFidati, 1);
+  assert.equal(c.usd, 20);
+  assert.deepEqual(c.perModello, [
+    { modello: 'claude-opus-5-5', usd: 12, biglietti: 2 },
+    { modello: 'claude-sonnet-5', usd: 4, biglietti: 1 },
+    { modello: 'claude-haiku-5-5', usd: 2, biglietti: 1 },
+  ]);
+  assert.deepEqual(c.senzaDettaglio, { usd: 2, parti: 1 });
+  // Lo stesso errore da cartelle diverse e strumenti diversi è una causa sola.
+  assert.deepEqual(c.falliti.perCausa.map((x) => [x.strumento, x.causa, x.n, x.biglietti, x.ruoli]), [
+    ['Bash', 'npm ERR! code ENOENT at …', 3, 2, ['resolver', 'verifier']],
+    ['Edit', 'File has not been read yet. Read it first before writing to it.', 1, 1, ['resolver']],
+  ]);
+  assert.deepEqual(c.falliti.perStrumento.map((x) => [x.strumento, x.n]), [['Bash', 3], ['Edit', 1]]);
+  assert.deepEqual([c.falliti.elencati, c.falliti.dichiarati, c.falliti.biglietti], [4, 5, 2]);
+  // L'attesa del fornitore non è una chiamata.
+  assert.deepEqual(c.lente.map((x) => [x.secondi, x.ruolo, x.num, x.cosa]), [[2463, 'resolver', '#100', 'Bash: npm run finish:check'], [45, 'verifier', '#101', 'Grep']]);
+  assert.equal(c.attese, 3);
+  assert.deepEqual(c.contestoIniziale, [
+    { ruolo: 'resolver', primo: { n: 4, media: 48000, primaMeta: 45000, secondaMeta: 51000 }, conIlRuolo: { n: 4, media: 73000, primaMeta: 70000, secondaMeta: 76000 } },
+    { ruolo: 'verifier', primo: { n: 1, media: 30000 }, conIlRuolo: null },
+  ]);
+
+  const testo = M.righeSessioni(c, { da: '2026-10-28', a: '2026-11-04' }).join('\n');
+  assert.match(testo, /^Sessioni dal 2026-10-28 al 2026-11-04: 6 biglietti \(5 col rapporto, 1 non fidati: solo numeri/);
+  assert.match(testo, /\nSpesa per modello, 20\.00 \$ in tutto:\n {2}claude-opus-5-5 \(Opus 5\.5\): 12\.00 \$ \(60\.0 %\) in 2 biglietti\n {2}claude-sonnet-5 \(Sonnet 5\): 4\.00 \$/);
+  assert.match(testo, /\n {2}senza la divisione per modello[^\n]*: 2\.00 \$ \(10\.0 %\) in 1 parti/);
+  assert.match(testo, /\nChiamate fallite per causa, 4 in 2 biglietti; i rapporti ne dichiarano 5[^\n]*\n {2}Bash · npm ERR! code ENOENT at …: 3 \(75\.0 %\) in 2 biglietti \(resolver, verifier\)/);
+  assert.match(testo, /\n {2}41 min 3 s · resolver #100 · Bash: npm run finish:check\n {2}45 s · verifier #101 · Grep/);
+  assert.match(testo, /\n {2}resolver: prima richiesta 48\.0k su 4 \(45\.0k → 51\.0k\) · dopo le istruzioni del ruolo 73\.0k su 4 \(70\.0k → 76\.0k\)/);
+  assert.match(testo, /\n {2}verifier: prima richiesta 30\.0k su 1 · dopo le istruzioni del ruolo -/);
+});
+
+test('rapporti --sessioni senza niente da contare dice «nessuna» in ogni voce, e oltre dieci cause conta le altre', () => {
+  const vuoto = M.righeSessioni(M.contoSessioni([]));
+  assert.equal(vuoto.filter((r) => /^ {2}nessun/.test(r)).length, 5, vuoto.join('\n'));
+  const tante = Array.from({ length: 12 }, (_, i) => ({ ticket: `t${i}`, role: 'resolver', strumentiFalliti: [{ nome: `Strumento${String.fromCharCode(65 + i)}`, errore: 'rotto' }] }));
+  const testo = M.righeSessioni(M.contoSessioni(tante)).join('\n');
+  assert.match(testo, /\n {2}e altre 2 cause: --json per l'elenco intero/);
+  assert.match(testo, /\n {2}e altre 2 voci: --json per l'elenco intero/);
+});
+
+test('la causa di un errore lascia fuori percorsi, testi fra virgolette e numeri, e tiene le parole', () => {
+  assert.equal(M.causaErrore('Exit code 1  ENOENT: no such file, open \'/tmp/a b/x.json\''), 'Exit code N ENOENT: no such file, open \'…\'');
+  assert.equal(M.causaErrore('Command timed out after 270000ms'), 'Command timed out after Nms');
+  assert.equal(M.causaErrore('fatal: couldn\'t find remote ref worker/abc-20261206T0954'), 'fatal: couldn\'t find remote ref worker…');
+  assert.equal(M.causaErrore('x'.repeat(300)).length, 100);
+});
+
+test('rapporti --sessioni legge tutte le pagine della finestra; non va con --somma, --cache o un cursore; --json dà i numeri', async (t) => {
+  assert.equal(M.richiestaRapporti(['rapporti', '--giorni', '7', '--sessioni'], NOW).tutte, true);
+  assert.match(M.controlliLocali('rapporti', ['rapporti', '--sessioni', '--cache']), /un conto per volta/);
+  assert.match(M.controlliLocali('rapporti', ['rapporti', '--sessioni', '--somma']), /--sessioni le legge tutte/);
+  assert.match(M.controlliLocali('rapporti', ['rapporti', '--sessioni', '--cursore', 'x']), /--sessioni legge la finestra intera/);
+  const finestra = { da: '2026-10-28T12:00:00.000Z', a: '2026-11-04T12:00:00.000Z' };
+  const pagine = {
+    '': { ok: true, finestra, rapporti: BIGLIETTI_SESSIONI.slice(0, 3), cursore: 'p2' },
+    p2: { ok: true, finestra, rapporti: BIGLIETTI_SESSIONI.slice(3), cursore: null },
+  };
+  const s = serverFinto(t, { rapporti: (b) => [200, pagine[b.dati.cursore || '']] });
+  assert.equal(await M.main(['rapporti', '--giorni', '7', '--sessioni'], CHIAVE), 0);
+  assert.equal(s.corpi.length, 2);
+  assert.equal(s.corpi[0].dati.somma, undefined);
+  assert.match(s.out.join('\n'), /^Sessioni dal 2026-10-28T12:00:00\.000Z al 2026-11-04T12:00:00\.000Z: 6 biglietti/);
+  const j = serverFinto(t, { rapporti: (b) => [200, pagine[b.dati.cursore || '']] });
+  assert.equal(await M.main(['rapporti', '--giorni', '7', '--sessioni', '--json'], CHIAVE), 0);
+  const o = JSON.parse(j.out.join('\n'));
+  assert.deepEqual(o.finestra, finestra);
+  assert.equal(o.perModello[0].modello, 'claude-opus-5-5');
+  assert.equal(o.falliti.perCausa[0].n, 3);
+  assert.equal(o.lente.length, 2);
+});
