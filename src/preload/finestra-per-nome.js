@@ -61,28 +61,82 @@ const leggi = (e) => {
   } catch (_) { return null; }
 };
 
+// Il pulsante che il clic ha premuto: quello vero, o senza un vero pulsante il riquadro che si vede attorno alla
+// scritta (sfondo, bordo, ombra, la manina), così il bordo e la scritta sono lo stesso pulsante (#737.14).
+function pulsanteDi(percorso) {
+  const el = percorso.filter((n) => n && n.nodeType === 1);
+  const vero = el.find((n) => { try { return n.matches(AZIONABILE); } catch (_) { return false; } });
+  if (vero) return vero;
+  const tutta = (window.innerWidth || 0) * (window.innerHeight || 0);
+  for (const n of el) {
+    if (n === document.body || n === document.documentElement) break;
+    try {
+      const r = n.getBoundingClientRect();
+      if (r.width * r.height * 4 > tutta) break;
+      const s = getComputedStyle(n);
+      if (riquadro(s)) return n;
+      if (s.cursor === 'pointer' && (!n.parentElement || getComputedStyle(n.parentElement).cursor !== 'pointer')) return n;
+    } catch (_) { break; }
+  }
+  return el[0] || null;
+}
+
+function riquadro(s) {
+  if (!/^(?:transparent|rgba\([^)]*,\s*0\))$/.test(s.backgroundColor) || s.backgroundImage !== 'none' || s.boxShadow !== 'none') return true;
+  return ['Top', 'Right', 'Bottom', 'Left'].some((l) => parseFloat(s[`border${l}Width`]) > 0 && s[`border${l}Style`] !== 'none');
+}
+
+// Com'è e dov'è il pulsante: un sito che lo ridisegna dopo il clic ne mette uno uguale nello stesso punto.
+function firma(el) {
+  const r = el.getBoundingClientRect();
+  return {
+    tag: el.localName,
+    testo: String(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200),
+    x: r.left + window.scrollX, y: r.top + window.scrollY, w: r.width, h: r.height,
+  };
+}
+
+function stessoPulsante(a, b) {
+  if (!a || !b || a.tag !== b.tag || a.testo !== b.testo) return false;
+  const cx = b.x + b.w / 2;
+  const cy = b.y + b.h / 2;
+  return cx >= a.x && cx <= a.x + a.w && cy >= a.y && cy <= a.y + a.h;
+}
+
 function installa({ ipcRenderer, webFrame, sottoriquadro }) {
   const chiedi = (richiesta) => { try { ipcRenderer.send(CANALE, richiesta); } catch (_) {} };
   // Una richiesta della pagina è sua se arriva mentre un evento vero dell'utente sta ancora viaggiando nel suo frame:
   // un evento finito ha la fase a zero, e né la pagina né un'altra finestra possono fingerne uno.
   const veri = [];
   const inViaggio = () => veri.find((v) => v.ev.eventPhase !== 0) || null;
-  // Le finestre aperte dentro un clic, col pulsante che le ha aperte.
+  // Una finestra aperta poco dopo il clic (il negozio prima registra l'ordine) è sua finché il frame ha l'attivazione
+  // del clic, come per il blocco delle finestre di Chromium; l'apertura la consuma, quindi si guarda prima.
+  let attivoAllApertura = false;
+  const ultimoClic = () => {
+    for (let i = veri.length - 1; i >= 0; i--) if (veri[i].ev.type === 'click') return veri[i];
+    return veri[veri.length - 1] || null;
+  };
+  // Le finestre aperte dal clic, col pulsante che le ha aperte.
   const aperte = [];
   let ripetuto = null;
-  const azionabile = (e) => {
-    const percorso = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
-    const el = percorso.find((n) => n && n.nodeType === 1 && typeof n.matches === 'function' && n.matches(AZIONABILE));
-    return el || (percorso[0] && percorso[0].nodeType === 1 ? percorso[0] : null);
-  };
+  const percorsoDi = (e) => (typeof e.composedPath === 'function' ? e.composedPath() : [e.target]);
   const suGesto = (e) => {
     if (!e.isTrusted) return;
-    const el = azionabile(e);
-    veri.push({ ev: e, el });
+    const percorso = percorsoDi(e);
+    veri.push({ ev: e, percorso });
     if (veri.length > 12) veri.shift();
-    if (e.type !== 'click' || !el) return;
-    const a = aperte.find((x) => x.el.deref() === el);
-    if (!a) return;
+    if (e.type !== 'click' || !aperte.length) return;
+    const el = pulsanteDi(percorso);
+    if (!el) return;
+    let a = aperte.find((x) => x.el.deref() === el);
+    if (!a) {
+      let qui = null;
+      try { qui = firma(el); } catch (_) {}
+      a = aperte.find((x) => { const p = x.el.deref(); return !(p && p.isConnected) && stessoPulsante(x.firma, qui); });
+      if (!a) return;
+      a.el = new WeakRef(el);
+      a.firma = qui;
+    }
     const questo = { annullato: false };
     ripetuto = questo;
     setTimeout(() => {
@@ -95,21 +149,34 @@ function installa({ ipcRenderer, webFrame, sottoriquadro }) {
     annulla();
     if (e && typeof e.detail === 'string') chiedi(e.detail);
   };
+  const suApre = () => {
+    try { attivoAllApertura = Boolean(navigator.userActivation && navigator.userActivation.isActive); } catch (_) { attivoAllApertura = false; }
+  };
   const suAperta = (e) => {
     annulla();
     const r = leggi(e);
-    const g = inViaggio();
-    if (!r || !g || !g.el) return;
-    const i = aperte.findIndex((x) => x.el.deref() === g.el || !x.el.deref());
+    const g = inViaggio() || (attivoAllApertura ? ultimoClic() : null);
+    attivoAllApertura = false;
+    const el = g && pulsanteDi(g.percorso);
+    if (!r || !el) return;
+    let f = null;
+    try { f = firma(el); } catch (_) {}
+    const i = aperte.findIndex((x) => x.el.deref() === el);
     if (i >= 0) aperte.splice(i, 1);
-    aperte.push({ el: new WeakRef(g.el), nome: r.nome, url: r.url });
+    aperte.push({ el: new WeakRef(el), firma: f, nome: r.nome, url: r.url });
     if (aperte.length > 16) aperte.shift();
   };
-  const perFocus = (e) => {
-    const r = leggi(e);
-    if (!r || !inViaggio()) return;
-    annulla();
-    chiedi({ focus: true, nome: r.nome, url: r.url });
+  // Il primo piano chiesto a questa finestra: il messaggio di `focus` dice chi l'ha chiamato. Lo chiede la pagina che
+  // l'ha aperta solo se è lei; quello che la finestra chiede per sé resta il focus di sempre.
+  const gettone = `filo-focus-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+  const focusNativo = window.focus;
+  const suMessaggio = (e) => {
+    if (!e.isTrusted || e.data !== gettone) return;
+    e.stopImmediatePropagation();
+    let daChiLaTiene = false;
+    try { daChiLaTiene = Boolean(window.opener) && e.source === window.opener; } catch (_) {}
+    if (daChiLaTiene) chiedi({ focus: true, origine: String(e.origin || '').slice(0, 2048) });
+    try { focusNativo.call(window); } catch (_) {}
   };
   // Il clic normale su un collegamento che punta a una finestra con nome; Ctrl, Maiuscolo e la rotella aprono altrove.
   const suClic = (e) => {
