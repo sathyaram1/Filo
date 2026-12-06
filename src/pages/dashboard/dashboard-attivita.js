@@ -2199,25 +2199,32 @@
   // bottone e il modello, come per le altre conferme (#1373). Un no non fa ripartire il lavoro; un guasto sì. Il
   // bottone resta: un nuovo tentativo prende il posto di questa voce.
   function pannelloSenzaEsito(a, chat, { no = false, motivo = '', gruppo = null, activity = null } = {}) {
+    if (no) { scriviIlNo(a, chat, { gruppo, activity }); return; }
     const E = global.SN_ESITO;
-    const type = String((a && a.type) || '').toUpperCase();
-    // Il no cambia il turno come al bottone: il modello della scheda lo legge, invece del pannello che aspetta (#1685.5).
-    if (no) a._rifiutata = true;
-    else delete a._rifiutata;
+    delete a._rifiutata;
     // La domanda è quella del popup che il main ha preparato (`_confirm`): la pagina non ha le parole delle azioni, e
     // senza la ripresa diceva il nome interno invece della domanda della conversazione salvata (#2794.1).
-    let voce = null;
-    if (no) {
-      // Il no si scrive come al bottone, con la stessa voce.
-      try { voce = E.voceArchivio(a); } catch (_) { voce = null; }
-    } else {
-      let d = { riga: '', parti: null };
-      try { d = E.domandaDi(a); } catch (_) { d = { riga: '', parti: null }; }
-      voce = { type, esito: E.FALLITO, riga: d.riga, ...(d.parti ? { parti: d.parti } : {}), motivo: String(motivo || '').slice(0, 200), riprova: true };
-    }
+    let d = { riga: '', parti: null };
+    try { d = E.domandaDi(a); } catch (_) { d = { riga: '', parti: null }; }
+    const type = String((a && a.type) || '').toUpperCase();
+    chiudiLaDomanda(a, chat, { type, esito: E.FALLITO, riga: d.riga, ...(d.parti ? { parti: d.parti } : {}), motivo: String(motivo || '').slice(0, 200), riprova: true }, { gruppo, activity });
+  }
+
+  // Il no a una conferma, al bottone o al pannello: una strada sola, perché chat riaperta, diario e modello leggano lo
+  // stesso no (#2794.2). Cambia il turno: il modello della scheda lo legge invece della domanda che aspetta (#1685.5).
+  function scriviIlNo(a, chat, { gruppo = null, activity = null } = {}) {
+    a._rifiutata = true;
+    let no = null;
+    try { no = global.SN_ESITO.voceArchivio(a); } catch (_) { no = null; }
+    chiudiLaDomanda(a, chat, no, { gruppo, activity });
+  }
+
+  // Un no o un guasto dopo la domanda prende il suo posto nella conversazione del bottone e nel diario (#2789), poi
+  // decide la ripresa.
+  function chiudiLaDomanda(a, chat, voce, { gruppo = null, activity = null } = {}) {
     if (voce) {
       a._voce = { ...voce };
-      try { archiviaAzione(type, [], a, { chat, voce: { ...voce, proposta: primaRigaConferma(a) } }); } catch (_) {}
+      try { archiviaAzione(String(a.type || '').toUpperCase(), [], a, { chat, voce: { ...voce, proposta: primaRigaConferma(a) } }); } catch (_) {}
       rigaDellaRisposta(activity, a, voce);
     }
     proseguiQuandoLibero(chat, voce ? { ...voce } : null, gruppo, a);
