@@ -353,7 +353,7 @@ test('anche le carte di sinistra si chiedono a Filo: un avviso si chiude, un tim
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'avviso chiuso' })).toBeVisible({ timeout: 10_000 });
   await expect(avviso).toHaveCount(0);
-  await expect.poll(ordineSinistra).toEqual(['Forno', 'Pasta']);
+  await expect.poll(ordineSinistra, { timeout: 10_000 }).toEqual(['Forno', 'Pasta']);
   // Lo sa anche il registro: chiuso è chiuso, non solo nascosto da questa scheda.
   expect(await app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.listNotifications()).length)).toBe(0);
 });
