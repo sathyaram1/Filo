@@ -169,6 +169,9 @@
       ...(gruppoDi(meta) ? { gruppo: gruppoDi(meta) } : {}),
       // L'ultima volta che ha suonato (#1397): «rimettimi la musica» la riapre anche chiusa.
       ...(Date.parse(meta.audioAt) > 0 ? { audioAt: new Date(Date.parse(meta.audioAt)).toISOString() } : {}),
+      // Un file del computer: il file da cui aveva la concessione (l'indice di un capitolo), per riaprirla com'era (#1905.11).
+      ...(/^file:/i.test(u.testo) && typeof meta.fileBase === 'string' && /^file:/i.test(meta.fileBase) && !taglia(meta.fileBase, MISURA.url).tagliato
+        ? { fileBase: meta.fileBase } : {}),
       // URL delle altre tab aperte nello stesso momento (contesto di lavoro).
       coOpenUrls: insieme.map((x) => x.testo),
       ...(insiemeTagliati.length ? { coOpenUrlsTagliati: insiemeTagliati } : {}),
