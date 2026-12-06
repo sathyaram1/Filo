@@ -208,7 +208,6 @@ class SchedeInAlto {
   }
 
   _ferma(nome) {
-    if (nome === 'spinta') this.sondaCima = null;
     if (this.timer[nome]) { clearTimeout(this.timer[nome]); this.timer[nome] = null; }
   }
 }
