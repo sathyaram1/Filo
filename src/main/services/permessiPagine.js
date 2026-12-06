@@ -10,6 +10,7 @@ const path = require('node:path');
 const Psl = require('./safebrowse/psl');
 const { tastoPremuto } = require('../tastoDelMouse');
 const NomiPermessi = require('../../shared/nomiPermessi.js');
+const { dentro } = require('./dentroCartella');
 
 // Ciò che Chrome chiede all'utente: si chiede anche qui. Ogni nome che Electron può mandare sta in uno dei gruppi sotto,
 // e la sentinella in tests/unit/permessiPagine.test.mjs lo confronta con quelli che Electron dichiara.
