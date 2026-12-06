@@ -98,7 +98,11 @@
   async function iconaLocale(t) {
     const f = typeof t.favicon === 'string' ? t.favicon : '';
     if (!f || Copie.eCopia(f)) return t;
-    if (/^data:/i.test(f)) return { ...t, favicon: await Copie.conserva(f) };
+    if (/^data:/i.test(f)) {
+      const copia = await Copie.conserva(f);
+      // Una copia che il disco non scrive lascia l'immagine nella voce: il giro delle icone riprova (#1273.2).
+      return copia || !Copie.eImmagine(f) ? { ...t, favicon: copia } : t;
+    }
     const daChiedere = !t.proxy && /^https?:\/\//i.test(f) ? f : '';
     const { faviconDaChiedere, ...resto } = t;
     return { ...resto, favicon: '', ...(daChiedere ? { faviconDaChiedere: daChiedere } : {}) };
