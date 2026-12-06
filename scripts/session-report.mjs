@@ -272,13 +272,8 @@ export function rapportoVuoto({ role = '', ticket = '' } = {}) {
     rewarmTurns: 0,
     rewarmTokens: 0,
     maxContextTokens: 0,
-    // #2123: la prima richiesta della finestra e la prima dopo le istruzioni del ruolo («# Ruolo:»), in token; 0 = non
-    // vista. `rapporti --sessioni` ne fa la media per ruolo, per vedere quando un ruolo o un'inclusione cresce.
-    contestoIniziale: { primo: 0, ruolo: 0 },
     tokens: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 },
     costUsd: 0,
-    // #2123: costUsd diviso per modello ({ 'claude-opus-5-5': { usd, turni } }), sotto-agenti compresi.
-    perModello: {},
     // Richieste pagate al listino alto perché il prompt passava la soglia, per
     // modello ({ 'claude-haiku-5-5': 3 }): un costo che si evita col contesto stretto.
     oltreSoglia: {},
