@@ -234,8 +234,7 @@
 
   const nomeGiorno = (i) => LINGUE.it.giorni[i][0][0];
   const nomeMese = (i) => LINGUE.it.mesi[i][0][0];
-  // «Il 9 ottobre», «L'8 ottobre», «Il 1° ottobre».
-  const ilGiorno = (n, mese) => `${n === 8 || n === 11 ? 'L\'' : 'Il '}${n === 1 ? '1°' : n} ${nomeMese(mese)}`;
+  const ilGiorno = (n, mese) => DATE().ilGiorno(n, mese);
   const dataDetta = (d) => `${ilGiorno(d.getDate(), d.getMonth())} ${d.getFullYear()}`;
 
   function suffissoInglese(n) {
