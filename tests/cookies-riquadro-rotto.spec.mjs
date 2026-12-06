@@ -297,7 +297,9 @@ test('«No» su una proposta chiude anche le altre dello stesso servizio su quel
     await page.mouse.click(lista[0].no.x, lista[0].no.y);
     await expect.poll(() => proposte(app, 'a.localhost').then((l) => l.length), { timeout: 5_000 }).toBe(0);
     expect(await impostazioni(app)).toEqual([]);
-    // Su un altro sito la stessa domanda non ha ancora avuto risposta.
+    // Su un altro sito la stessa domanda non ha ancora avuto risposta. Il servizio finto ha lasciato il suo cookie
+    // di visita, che lo farebbe funzionare: lo si toglie, come per un riquadro che arriva lì senza.
+    await app.evaluate(({ session }) => session.defaultSession.clearStorageData({ storages: ['cookies'] }));
     await openTab(srv.paginaSu('e', 'due'));
     await expect.poll(() => proposte(app, 'e.localhost').then((l) => l.length), { timeout: 30_000 }).toBe(2);
   } finally {
