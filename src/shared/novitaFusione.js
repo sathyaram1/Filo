@@ -382,8 +382,11 @@
     let resto;
     try { resto = applica(String(ramo), tagli); } catch (e) { return no(e.message); }
     if (scheletro(resto) !== scheletro(base)) return no('il ramo ha cambiato il registro anche fuori dalle righe aggiunte: va unito a mano');
-    const strana = aggiunte.find((a) => !rigaDiDati(a.riga));
-    if (strana) return no(`una riga del ramo non è un semplice testo (${strana.riga.slice(0, 80)}): va unita a mano`);
+    if (strane.length) {
+      const s = strane[0];
+      return no(`una riga che il ramo aggiunge a «${s.chiave}» nel blocco ${s.version} non è un semplice testo `
+        + '(una stringa, o { testo, segnalazione } col numero o l\'elenco di numeri): va unita a mano');
+    }
 
     const giaSuMain = new Set(M.blocchi.flatMap((b) => CHIAVI.flatMap((c) => b.voci[c] || [])));
     const viste = new Set();
