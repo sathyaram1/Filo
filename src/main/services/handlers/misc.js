@@ -307,6 +307,7 @@ module.exports = function register(on, ctx) {
     let destPromise = null;  // scelta della destinazione (una volta sola)
     let askDest = null;      // come aprirla, quando serve
     let askTimer = null;
+    let trasferito = false;
     // Il dialogo si apre alla prima delle due: trasferimento finito, o passato un attimo senza
     // che finisca. Così un file grosso non tiene ferma la connessione aspettando una risposta.
     const ASK_AFTER_MS = 1200;
