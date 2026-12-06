@@ -15,6 +15,7 @@
         { testo: 'Riaperta una conversazione, «Aggiungi al calendario» mette nel calendario il luogo dell\'evento su più righe, come l\'aveva proposto Filo.', segnalazione: 2794 },
       ],
       fixes: [
+        { testo: 'Il correttore controlla anche le date con l\'anno scritto nella stessa frase («nel 2024, martedì 9 ottobre»), e a fine anno, sotto un titolo come «Diario 2026», non segna più come sbagliata una data giusta dei primi mesi. Il valore trovato al posto delle x non resta più sopra l\'intestazione della pagina quando il campo ci scorre sotto.', segnalazione: 1115 },
         { testo: 'Se in una pagina più contenuti dello stesso servizio chiedono di attivare i cookie, un «No» chiude la domanda su tutti, come già faceva il «Sì».', segnalazione: 760 },
         { testo: 'Su un computer lento, chiedendo a Filo di una pagina enorme che hai aperto, legge la prima parte e ti dice che il resto non l\'ha visto, invece di rispondere che il sito non risponde.', segnalazione: 1130 },
         { testo: 'Chiedendo a Filo di portare una carta di sinistra «all\'inizio» o «alla fine» la sposta, come già per le app. E nella cronologia di Filo non risulta più che hai spostato tu una carta quando è la home a sistemarla da sé.', segnalazione: [2711, 2836, 2837, 2839, 2847, 2862, 2863, 2870] },
