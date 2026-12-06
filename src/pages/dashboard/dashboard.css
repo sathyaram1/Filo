@@ -1742,7 +1742,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-sis-icona { display: inline-flex; flex: none; height: var(--dash-app-icona); align-items: center; }
 .dash-sis-icona:empty { display: none; }
 .dash-sis-icona svg { display: block; }
-.dash-sis-voce[data-voce="ora"] .dash-sis-icona { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--dash-ink); }
+.dash-sis-voce[data-voce="ora"] .dash-sis-icona { font-size: calc(var(--dash-app-icona) * 0.85); font-weight: 600; letter-spacing: -0.01em; color: var(--dash-ink); }
 .dash-sis-voce[data-stato="bassa"],
 .dash-sis-voce[data-stato="offline"] { color: var(--dash-accent); }
 .dash-sis-voce[data-stato="spento"] .dash-sis-icona { opacity: 0.55; }
