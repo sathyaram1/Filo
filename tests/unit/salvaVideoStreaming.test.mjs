@@ -150,22 +150,24 @@ async function annullaMentreScarica(titolo) {
   assert.deepEqual(lavoriRimasti(), []);
 }
 
-for (const [taskkill, come] of [['manca', 'non parte'], ['fallisce', 'non riesce']]) {
-  test(`su Windows «Annulla» ferma il programma anche se taskkill ${come}`, SOLO_FUORI, () =>
-    comeSuWindows(taskkill, () => annullaMentreScarica(`Annullato senza taskkill ${taskkill}`)));
-
-  test(`su Windows all'uscita di Filo il programma si ferma anche se taskkill ${come}`, SOLO_FUORI, async () => {
-    // Esce da solo dopo 30 s: senza il ripiego un orfano eterno terrebbe aperto il file di prove.
-    const figlio = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { stdio: 'ignore' });
-    try {
-      await new Promise((ok) => figlio.once('spawn', ok));
-      await comeSuWindows(taskkill, () => SV.fermaAlbero(figlio, { subito: true }));
-      assert.equal(await fermato(figlio.pid), true, 'il programma resta vivo dopo l\'uscita');
-    } finally {
-      figlio.kill('SIGKILL');
-    }
-  });
+async function uscitaDiFilo(taskkill) {
+  // Esce da solo dopo 30 s: senza il ripiego un orfano eterno terrebbe aperto il file di prove.
+  const figlio = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { stdio: 'ignore' });
+  try {
+    await new Promise((ok) => figlio.once('spawn', ok));
+    await comeSuWindows(taskkill, () => SV.fermaAlbero(figlio, { subito: true }));
+    assert.equal(await fermato(figlio.pid), true, 'il programma resta vivo dopo l\'uscita');
+  } finally {
+    figlio.kill('SIGKILL');
+  }
 }
+
+test('su Windows «Annulla» ferma il programma anche se taskkill non parte', SOLO_FUORI, () =>
+  comeSuWindows('manca', () => annullaMentreScarica('Annullato senza taskkill')));
+test('su Windows «Annulla» ferma il programma anche se taskkill non riesce', SOLO_FUORI, () =>
+  comeSuWindows('fallisce', () => annullaMentreScarica('Annullato con taskkill fallito')));
+test('su Windows all\'uscita di Filo il programma si ferma anche se taskkill non parte', SOLO_FUORI, () => uscitaDiFilo('manca'));
+test('su Windows all\'uscita di Filo il programma si ferma anche se taskkill non riesce', SOLO_FUORI, () => uscitaDiFilo('fallisce'));
 
 test('«Annulla» ferma il programma e non lascia niente sul disco', async () => {
   await annullaMentreScarica('Lungo');
