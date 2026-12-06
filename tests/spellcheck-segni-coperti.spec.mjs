@@ -227,7 +227,7 @@ for (const [nome, html, scorri, dove] of [
   ['sotto un\'intestazione fissa', CON_INTESTAZIONE(TA_ALTA),
     (page) => page.evaluate(() => window.scrollBy(0, document.getElementById('f').getBoundingClientRect().top - 30)), 'intestazione'],
   ['in una colonna che scorre', IN_COLONNA(TA_ALTA),
-    (page) => page.evaluate(() => { document.getElementById('colonna').scrollTop = 60; }), 'barra'],
+    (page) => page.evaluate(() => { document.getElementById('colonna').scrollTop = 70; }), 'barra'],
 ]) {
   test(`il valore di un segnaposto ${nome}: sparisce con le x e non prende il clic della pagina`, async ({ app, openTab, testServer }) => {
     test.setTimeout(60_000);
