@@ -495,7 +495,7 @@ function usaDeposito(d) {
   if (ricordoInAttesa) { clearTimeout(ricordoInAttesa); ricordoInAttesa = null; }
   if (contoInCorso) { clearImmediate(contoInCorso.giro); contoInCorso = null; }
   deposito = d; caricato = false; letti.svuota(); immessi.clear(); caratteriImmessi = 0;
-  suoi.clear(); sale = ''; daRicordare.clear(); calcolati.clear();
+  suoi.clear(); lottiSuoi.clear(); sale = ''; daRicordare.clear(); calcolati.clear();
 }
 
 module.exports = {
