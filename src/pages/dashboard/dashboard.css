@@ -387,6 +387,8 @@ body { container: dash-pagina / inline-size; }
 .dash-altro-app:hover,
 .dash-altro-app:focus-visible { background: var(--dash-line); color: var(--dash-ink); transform: translateY(-1px); outline: none; }
 .dash-altro-app .dash-carta-ico { color: inherit; }
+/* Ogni icona della griglia, disegno, foto o icona del sito, prende la stessa misura (#2865). */
+.dash-altro-app svg { width: var(--dash-app-icona); height: var(--dash-app-icona); }
 .dash-altro-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-altro-rimetti {
   position: absolute;
