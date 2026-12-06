@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import { pinTools } from '../../scripts/lib/tools-pin.mjs';
 
 const REPO = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
