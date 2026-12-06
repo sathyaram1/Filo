@@ -428,9 +428,10 @@ test('chiesta a parole col solo nome, la carta di sinistra si trova: la richiest
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Chiusi' })).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#accade .dash-carta[data-tipo="avviso"]')).toHaveCount(0);
   await expect(page.locator('#tieni .dash-carta[data-tipo="editor"]')).toHaveCount(1);
-  // Le istruzioni generali mandano anche le carte di sinistra allo strumento delle carte.
+  // Le istruzioni generali mandano anche le carte di sinistra allo strumento delle carte. La riga la scrive il catalogo
+  // (carteHome.mappa): si prova il senso (carte, avvisi compresi, che si tolgono), non la frase.
   const istruzioni = String((await app.evaluate(() => globalThis.__letti[0][0].content)) || '');
-  expect(istruzioni).toMatch(/a sinistra le carte di quello che sta accadendo[^\n]*avvisi/);
+  expect(istruzioni).toMatch(/a sinistra le carte\b[^\n]*avvisi[^\n]*la × la toglie/);
   expect(istruzioni).not.toMatch(/si tolgono togliendo la cosa/);
   // La riga di attività nomina la carta tolta davvero, non l'Editor che ha «documento» fra i suoi nomi.
   await page.getByText('Ha sistemato 2 carte della home').click();
