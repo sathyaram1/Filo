@@ -1365,7 +1365,10 @@ test('in una pagina del computer il clic su un collegamento a un sito dentro una
   const schedeSul = (u) => tm(app, (t, u) => t.tabs.filter((x) => String(x.url || '') === u).map((x) => ({ id: x.id, file: x.partition })), u);
   await new Promise((ok) => setTimeout(ok, 1500));
   const t0 = Date.now();
+  await tm(app, (t, i) => { const wc = t.tabs.find((x) => x.id === i).view.webContents; globalThis.__dbg = []; wc.on('will-frame-navigate', (e) => globalThis.__dbg.push({ u: e.url, m: e.isMainFrame, f: e.frame && e.frame.url, g: wc._filoGestoAlle })); wc.on('did-frame-navigate', (_e, u, c, s, m) => globalThis.__dbg.push({ dfn: u, c, m })); }, id);
   await pagina.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await new Promise((ok) => setTimeout(ok, 2000));
+  console.log('DBG', JSON.stringify(await app.evaluate(() => globalThis.__dbg)), JSON.stringify(box));
   let aperte = [];
   await expect.poll(async () => (aperte = await schedeSul(sito)).length, { timeout: 10_000, message: 'il clic nella cornice apre il sito' }).toBe(1);
   console.log(`[misura] collegamento nella cornice aperto in ${Date.now() - t0} ms`);
