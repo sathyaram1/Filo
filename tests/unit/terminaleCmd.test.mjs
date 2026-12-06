@@ -121,27 +121,58 @@ process.stdin.on('data', (c) => {
 process.stdin.on('end', () => process.exit(livello));
 `;
 
-async function conCmdFinto(fn) {
+// Il cmd finto esce solo a stdin chiuso: uno rimasto vivo tiene aperto il file di prove oltre ogni tetto (#2842).
+const shellVive = new Set();
+const chiusa = (proc, ms) => new Promise((ok) => {
+  if (proc.exitCode !== null || proc.signalCode !== null) { ok(true); return; }
+  const t = setTimeout(() => ok(false), ms);
+  proc.once('close', () => { clearTimeout(t); ok(true); });
+});
+after(() => { for (const p of shellVive) try { p.kill('SIGKILL'); } catch (_) {} });
+
+const TASKKILL = {
+  // Allo scadere la sessione chiude l'albero con taskkill: qui ne fa le veci un kill.
+  funziona: '#!/bin/sh\nkill -9 "$2" 2>/dev/null\nexit 0\n',
+  fallisce: '#!/bin/sh\necho "ERRORE: accesso negato." >&2\nexit 1\n',
+};
+
+async function conCmdFinto(fn, { taskkill = 'funziona' } = {}) {
   const dir = join(TMP, 'cmd-finto');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'cmd.js'), CMD_FINTO);
   chmodSync(join(dir, 'cmd.js'), 0o755);
-  // Allo scadere la sessione chiude l'albero con taskkill: qui ne fa le veci un kill.
-  writeFileSync(join(dir, 'taskkill'), '#!/bin/sh\nkill -9 "$2" 2>/dev/null\nexit 0\n');
-  chmodSync(join(dir, 'taskkill'), 0o755);
+  rmSync(join(dir, 'taskkill'), { force: true });
+  if (TASKKILL[taskkill]) {
+    writeFileSync(join(dir, 'taskkill'), TASKKILL[taskkill]);
+    chmodSync(join(dir, 'taskkill'), 0o755);
+  }
   const piattaforma = Object.getOwnPropertyDescriptor(process, 'platform');
   const prima = { PATH: process.env.PATH, ComSpec: process.env.ComSpec, NoDefaultCurrentDirectoryInExePath: process.env.NoDefaultCurrentDirectoryInExePath };
-  process.env.PATH = `${dir}:${prima.PATH}`;
+  // Senza taskkill fra i programmi del sistema: quello vero non c'è su Linux, ma uno finto di un altro test sì.
+  process.env.PATH = taskkill === 'manca' ? `${dir}:${dirname(process.execPath)}:/usr/bin:/bin` : `${dir}:${prima.PATH}`;
   process.env.ComSpec = join(dir, 'cmd.js');
   // Il contenitore che lancia le prove può averla già: la deve mettere Filo, non chi gira i test.
   delete process.env.NoDefaultCurrentDirectoryInExePath;
+  const crea = S.createSession;
+  const aperte = [];
+  S.createSession = (...a) => {
+    const s = crea(...a);
+    if (s.proc) { aperte.push(s.proc); shellVive.add(s.proc); s.proc.once('close', () => shellVive.delete(s.proc)); }
+    return s;
+  };
   Object.defineProperty(process, 'platform', { ...piattaforma, value: 'win32' });
+  let esito;
   try {
-    return await fn();
+    esito = await fn();
   } finally {
+    S.createSession = crea;
     Object.defineProperty(process, 'platform', piattaforma);
     for (const [k, v] of Object.entries(prima)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
   }
+  const rimaste = [];
+  for (const p of aperte) if (!(await chiusa(p, 15_000))) { rimaste.push(p.pid); p.kill('SIGKILL'); }
+  assert.deepEqual(rimaste, [], 'finito il comando, la shell di cmd è rimasta viva');
+  return esito;
 }
 
 const SOLO_FUORI = { skip: process.platform === 'win32' && 'su Windows lo provano le prove con cmd vero, qui sotto' };
