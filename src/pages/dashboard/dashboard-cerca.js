@@ -135,14 +135,18 @@
     if (d.coda.richiudiPagine) d.coda.richiudiPagine();
     d.coda.vaiA({ chat: r.chat, i: r.i, app: !!r.app, ts: r.ts }).catch(() => {});
   }
+  function battuta() {
+    ultimaBattuta = Date.now();
+    sceltoDopoLaBattuta = false;
+  }
   // Dopo una pausa nello scrivere il centro va sul primo risultato, il più probabile.
   function seguiDopoLaPausa() {
     clearTimeout(seguiTimer);
-    if (manuale || !voci.length) return;
+    if (manuale || sceltoDopoLaBattuta || !voci.length) return;
     const pausa = d.pausaMs ? d.pausaMs() : 500;
     const primo = voci.find((b) => b._risultato && !['significato', 'nascosta'].includes(b._risultato.k));
     if (!primo) return;
-    seguiTimer = setTimeout(() => { if (aperta && !manuale && scelta < 0) mostra(primo); }, Math.max(0, ultimaBattuta + pausa - Date.now()));
+    seguiTimer = setTimeout(() => { if (aperta && !manuale && !sceltoDopoLaBattuta && scelta < 0) mostra(primo); }, Math.max(0, ultimaBattuta + pausa - Date.now()));
   }
 
   function voce(r) {
