@@ -12,6 +12,29 @@ contextBridge.exposeInMainWorld('filo', Object.freeze({
   leggi: (cosa) => chiama('leggi', String(cosa == null ? '' : cosa)),
 }));
 
+// Un'origine opaca non ha salvataggio locale e lo dice con un errore che ferma lo script: i modelli lo usano spesso nei
+// piccoli strumenti. Qui ne ha uno in memoria, che muore con la pagina: niente sopravvive alla ripartenza.
+try {
+  contextBridge.executeInMainWorld({
+    func: () => {
+      const memoria = () => {
+        const m = new Map();
+        return Object.freeze({
+          getItem: (k) => (m.has(String(k)) ? m.get(String(k)) : null),
+          setItem: (k, v) => { m.set(String(k), String(v)); },
+          removeItem: (k) => { m.delete(String(k)); },
+          clear: () => { m.clear(); },
+          key: (i) => { const c = [...m.keys()][i]; return c === undefined ? null : c; },
+          get length() { return m.size; },
+        });
+      };
+      for (const nome of ['localStorage', 'sessionStorage']) {
+        try { Object.defineProperty(window, nome, { value: memoria(), configurable: true, enumerable: true }); } catch (_) {}
+      }
+    },
+  });
+} catch (_) {}
+
 // L'altezza del contenuto, non della vista: <html> cresce col contenuto (margini compresi), e quello che sborda dal
 // body lo dice scrollHeight.
 function altezza() {
