@@ -917,7 +917,7 @@ export function righeSessioni(conto, finestra = null) {
   if (c.senzaDettaglio.usd > 0) out.push(`  senza la divisione per modello (rapporti nati prima, con più modelli): ${dollari(c.senzaDettaglio.usd)} (${pct(c.senzaDettaglio.usd, c.usd)}) in ${c.senzaDettaglio.parti} parti`);
   if (!c.perModello.length && !(c.senzaDettaglio.usd > 0)) out.push('  nessuna spesa nei rapporti');
   const f = c.falliti;
-  const dichiarati = f.dichiarati > f.elencati ? `; i rapporti ne dichiarano ${f.dichiarati}, gli elenchi si fermano a 200 per biglietto` : '';
+  const dichiarati = f.dichiarati > f.elencati ? `; i rapporti ne dichiarano ${f.dichiarati}, gli elenchi si fermano a ${ELENCO_MAX_VOCI} per biglietto` : '';
   out.push(`Chiamate fallite per causa, ${f.elencati} in ${f.biglietti} biglietti${dichiarati}:`);
   out.push(...f.perCausa.slice(0, SESSIONI_RIGHE_MAX).map((x) => `  ${x.strumento} · ${x.causa}: ${x.n} (${pct(x.n, f.elencati)}) in ${x.biglietti} biglietti (${ruoli(x.ruoli)})`));
   out.push(...altre(f.perCausa.length - SESSIONI_RIGHE_MAX, 'cause'));
