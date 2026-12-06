@@ -23,6 +23,7 @@
         { testo: 'Un\'app che metti in fondo alla griglia della home resta lì anche su un computer senza Bluetooth o batteria. Se un sito lasciato su un\'app a griglia piena la sposta nel «+», un avviso te lo dice.', segnalazione: [2711, 2781] },
         { testo: 'Anche in una finestra in incognito la carta dell\'Editor nella home mostra subito i documenti nuovi.', segnalazione: 2820 },
         { testo: 'Anche un video, un audio o un\'immagine salvati dal tasto destro ti dicono che stanno scendendo: scelta la cartella, compare l\'avviso con «Vedi nella home», come per i file presi da un link.', segnalazione: 941 },
+        { testo: 'La chat di Filo legge per intero anche i PDF e i documenti lunghi dal tuo computer, non più solo le prime pagine. Se uno è lunghissimo ti dice fin dove è arrivato, e chiedendogli il seguito lo legge da lì.', segnalazione: 2885 },
       ],
     },
     {
