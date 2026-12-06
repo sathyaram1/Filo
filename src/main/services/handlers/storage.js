@@ -210,6 +210,7 @@ module.exports = function register(on, ctx) {
         pagine: filo.pagine,
         chiavi: haSegreti(parsed.data),
         proxySenzaCredenziali: proxyDaCompletare(merged, parsed.proxySenzaCredenziali).length > 0,
+        scorciatoieScartate: scorciatoieCheNonEntrano((merged[SETTINGS_KEY] || {}).scorciatoie),
       };
     } catch (e) {
       // «Non è un archivio di Filo» si distingue dall'errore generico: la pagina lo dice con
