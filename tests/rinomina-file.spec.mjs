@@ -611,7 +611,8 @@ test('pannello degli scaricamenti: tasto destro → «Dai un nome sensato» port
     // Il menu della riga è a icone, coi verbi e i tasti dell'elenco unico; Esc lo chiude, non il pannello.
     await riga.click({ button: 'right' });
     const celle = await aspettaGriglia(app, ['Apri file', 'Rimuovi']);
-    expect(celle.map((c) => c.detto)).toEqual(['Apri · file · A', 'Apri cartella · F', 'Dai un nome · sensato · N', 'Rimuovi · T']);
+    // Le stesse voci della riga nella pagina Scaricamenti (#2817.1).
+    expect(celle.map((c) => c.detto)).toEqual(['Apri · file · A', 'Apri cartella · F', 'Dai un nome · sensato · N', 'Copia percorso · C', 'Ri-scarica · S', 'Rimuovi · T']);
     await fotoDelMenu(app, join(SHOTS, 'rinomina-pannello-menu.png'));
     await app.evaluate(({ BrowserWindow }) => {
       const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
