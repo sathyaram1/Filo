@@ -4,9 +4,11 @@
 
 import { test, expect, argomentiScala } from './fixtures/electron.mjs';
 import { _electron as electron } from '@playwright/test';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 import { paginaDellAiuto, statoDi } from './helpers/riquadri.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
