@@ -1,7 +1,6 @@
-// Il pavimento della privacy del cancello dei modelli (src/shared/pavimento.js) in un thread a parte (#2844): la prima
-// lettura compila centinaia di espressioni (mezzo secondo) e un contesto lungo costa decine di millisecondi, che non
-// devono fermare finestre e schede. Toglie quello che toglierebbe il pavimento; senza risposta lo fa il processo. Prove:
-// tests/unit/pavimentoIsolato.test.mjs.
+// Il pavimento della privacy del cancello dei modelli (shared/pavimento.js) in un thread, perché la prima lettura (mezzo
+// secondo di espressioni da compilare) non fermi finestre e schede (#2844). Toglie quello che toglierebbe il pavimento;
+// senza risposta lo fa il processo principale. Prove: tests/unit/pavimentoIsolato.test.mjs.
 
 'use strict';
 
