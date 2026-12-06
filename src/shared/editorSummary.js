@@ -282,6 +282,7 @@
     notaTaglio,
     notaPezzo,
     avvisoTaglio,
+    righePezzo,
     plainText,
     fileText,
     countWords,
