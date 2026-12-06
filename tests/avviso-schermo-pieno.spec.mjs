@@ -220,7 +220,7 @@ test('il clic accanto alla pillola va alla pagina; quello sulla pillola esce, e 
   expect(Math.abs(y - (s.bounds.y - s.scheda.y + 2))).toBeLessThanOrEqual(1);
   expect((await stato(app)).contentFullscreen).toBe(true);
 
-  // Tasto destro sulla pillola: il menu di Filo, e «Esci dallo schermo intero» esce.
+  // Tasto destro sulla pillola: il menu di Filo, e «Esci da schermo intero», col nome dell'icona della barra (#2817.1), esce.
   const centro = { x: Math.round(s.bounds.width / 2), y: Math.round(s.bounds.height / 2) - 6 };
   await app.evaluate(({ BrowserWindow }, c) => {
     const v = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.schermoPieno.vista.webContents;
