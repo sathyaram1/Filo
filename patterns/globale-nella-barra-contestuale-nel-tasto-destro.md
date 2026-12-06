@@ -160,6 +160,8 @@ per le azioni sulla pagina intera, che stavano in una fila in cima al menu (#124
   tornare), «Feedback» solo all'owner. La pagina chiede lo stato prima di aprire il menu, insieme agli appunti.
 - **Il trascinamento verso la barra è uno solo** (`ponteVersoLaBarra` in `src/content/menu.js`): la pagina e lo
   strato del menu passano solo la strada verso il main, e quale icona può andare nella barra lo dice il catalogo.
+  La barra chiusa non si apre quando il gesto parte, ma col puntatore sul lato sinistro (#2890): chi riordina la
+  fila non la vuole davanti. Prova: `tests/trascina-icona-barra-sinistra.spec.mjs`.
 - **La parola detta a Filo e il posto** si traducono in `zonaDellAzione` e `doveDaZona`: chi sposta, la conferma, la
   riga nelle attività e il filo passano da lì.
 - Catalogo: `src/shared/disposizioneIcone.js`; chi esegue:
