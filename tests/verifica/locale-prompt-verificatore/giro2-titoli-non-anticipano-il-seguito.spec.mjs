@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
-test('nessun titolo di controllo racconta come prosegue il giro', async () => {
+test('ogni titolo di controllo passa le formule dei titoli', async () => {
   const { TITOLI } = await import(new URL('../../helpers/formule-vietate.mjs', import.meta.url).href);
   const colpevoli = [];
   const cammina = (dir) => {
