@@ -255,7 +255,7 @@ function testoDi(content) {
 
 /** Il rapporto vuoto: ogni chiave al suo posto, così un server che lo legge non trova buchi. */
 export function rapportoVuoto({ role = '', ticket = '' } = {}) {
-  return {
+  const rep = {
     v: 3,
     listino: LISTINO,
     role: String(role || ''),
@@ -304,6 +304,61 @@ export function rapportoVuoto({ role = '', ticket = '' } = {}) {
     rewarm: rewarmVuoto(),
     notes: [],
   };
+  perModelloDi(rep);
+  contestoInizialeDi(rep);
+  return rep;
+}
+
+// ─── Spesa per modello e contesto iniziale (#2123) ──────────────────────────
+// Come i rifiuti: fuori dal JSON, perché il server rifiuta un rapporto con un campo che non conosce; viaggiano nelle
+// note NOTA_MODELLI e NOTA_CONTESTO_INIZIALE, che `manutentore rapporti --sessioni` rilegge.
+export const NOTA_MODELLI = 'spesa per modello';
+export const NOTA_CONTESTO_INIZIALE = 'contesto iniziale';
+export const NOTE_DEI_CONTI = /^(spesa per modello|contesto iniziale):/;
+const campoNascosto = (rep, nome, vuoto) => {
+  if (!Object.prototype.hasOwnProperty.call(rep, nome)) Object.defineProperty(rep, nome, { value: vuoto(), enumerable: false, writable: true });
+  return rep[nome];
+};
+/** { 'claude-opus-5-5': { usd, turni } }: costUsd diviso per modello, sotto-agenti compresi. */
+export const perModelloDi = (rep) => campoNascosto(rep, 'perModello', () => ({}));
+/** { primo, ruolo } in token: la prima richiesta della sessione e la prima dopo le istruzioni del ruolo; 0 = non vista. */
+export const contestoInizialeDi = (rep) => campoNascosto(rep, 'contestoIniziale', () => ({ primo: 0, ruolo: 0 }));
+
+/** La nota della spesa per modello, '' senza spesa. PURA. */
+export function notaModelli(perModello) {
+  const voci = Object.entries(perModello || {}).filter(([, g]) => g && (Number(g.usd) > 0 || Number(g.turni) > 0));
+  if (!voci.length) return '';
+  return `${NOTA_MODELLI}: ${voci.map(([m, g]) => `${m} ${(Number(g.usd) || 0).toFixed(4)} $ in ${Number(g.turni) || 0} turni`).join('; ')}`;
+}
+
+/** I conti di una nota di notaModelli (anche con un prefisso, «orchestratore: …»), o null se non è quella. PURA. */
+export function leggiNotaModelli(nota) {
+  const t = String(nota || '');
+  const i = t.indexOf(`${NOTA_MODELLI}:`);
+  if (i < 0) return null;
+  const out = {};
+  for (const m of t.slice(i + NOTA_MODELLI.length + 1).matchAll(/([^\s;]+) (\d+(?:\.\d+)?) \$ in (\d+) turni/g)) out[m[1]] = { usd: Number(m[2]), turni: Number(m[3]) };
+  return out;
+}
+
+/** La nota del contesto iniziale, '' se non se n'è visto niente. PURA. */
+export function notaContestoIniziale(c) {
+  const primo = Number(c && c.primo) || 0;
+  const ruolo = Number(c && c.ruolo) || 0;
+  return primo || ruolo ? `${NOTA_CONTESTO_INIZIALE}: prima richiesta ${primo}, dopo il ruolo ${ruolo}` : '';
+}
+
+/** Il rapporto da spedire: le due note dei conti al posto di quelle vecchie. Muta `rep` e lo restituisce. PURA. */
+export function conNoteDeiConti(rep) {
+  rep.notes = (rep.notes || []).filter((n) => !NOTE_DEI_CONTI.test(n));
+  for (const nota of [notaModelli(perModelloDi(rep)), notaContestoIniziale(contestoInizialeDi(rep))]) if (nota) rep.notes.push(nota);
+  return rep;
+}
+
+/** I token di una nota di notaContestoIniziale, o null se non è quella. PURA. */
+export function leggiNotaContestoIniziale(nota) {
+  const m = /^contesto iniziale: prima richiesta (\d+), dopo il ruolo (\d+)/.exec(String(nota || ''));
+  return m ? { primo: Number(m[1]), ruolo: Number(m[2]) } : null;
 }
 
 /** Le voci in dollari di `rep.cache`: scritta, riscaldata, sovrapprezzo dell'ora, risparmio sui rewarm e su tutto. */
@@ -492,6 +547,30 @@ const IMMAGINE_LATO_MAX = 1568;
 // Le note sui tagli si rifanno sui conti interi: chi le trova in un rapporto da sommare le salta.
 export const NOTE_DEI_TAGLI = /^(strumenti falliti|attese oltre|rewarm elencati)/;
 
+// Il titolo d'apertura di un ruolo (routines/roles/*.md) in un risultato: a capo, a capo scritto in un JSON
+// (la stampa di dispatch) o dopo il numero di riga di Read.
+export const RIGA_DEL_RUOLO = /(?:^|\n|\\n|\t)# Ruolo: /;
+
+/** Una riga prima di `since`: la prima richiesta (l'ultima usage del suo messaggio) e se un ruolo era già arrivato. Muta `p`. */
+function osservaPrimaDelBiglietto(p, e, riga) {
+  const msg = e.message && typeof e.message === 'object' ? e.message : null;
+  if (!msg) return;
+  if (e.type === 'assistant' && !rigaSintetica(msg)) {
+    const id = typeof msg.id === 'string' && msg.id ? msg.id : `riga-${riga}`;
+    if (!p.id) p.id = id;
+    if (p.id === id && msg.usage && typeof msg.usage === 'object') { p.u = msg.usage; p.model = msg.model; }
+  }
+  if (e.type === 'user' && Array.isArray(msg.content)
+    && msg.content.some((b) => b && b.type === 'tool_result' && RIGA_DEL_RUOLO.test(testoDi(b.content)))) p.altroRuolo = true;
+}
+
+/** La prima richiesta della sessione: quella prima del biglietto se c'è (0 se la sessione aveva già un ruolo), o `contesto`. PURA. */
+function contestoDellaPrima(p, contesto) {
+  if (!p.u) return contesto;
+  if (p.altroRuolo) return 0;
+  const { input, cacheWrite, cacheRead } = valutaUso(p.u, p.model);
+  return input + cacheWrite + cacheRead;
+}
 export const contestoVuoto = () => ({ tokPerCar: TOK_PER_CARATTERE, misurata: false, tok: 0, perStrumento: {}, bash: [], risultati: [] });
 export const rewarmVuoto = () => ({ perCausa: {}, voci: [] });
 
@@ -883,6 +962,11 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   let ultimoMs = -Infinity;
   let illeggibili = 0;
   let riga = 0;
+  let ruoloArrivato = false;
+  let idDopoRuolo = '';
+  // Il biglietto nasce dopo la prima richiesta (quella che lo chiede): la prima della sessione si cerca anche prima di
+  // `since`, e vale se prima del biglietto non era arrivato il ruolo di un altro.
+  const primaDelBiglietto = { id: '', u: null, model: '', altroRuolo: false };
 
   for await (const linea of righe) {
     riga += 1;
@@ -893,7 +977,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
     if (!e || typeof e !== 'object') continue;
     if (!rep.sessionId && typeof e.sessionId === 'string') rep.sessionId = e.sessionId;
     const ms = e.timestamp ? Date.parse(e.timestamp) : NaN;
-    if (Number.isFinite(sinceMs) && Number.isFinite(ms) && ms < sinceMs) continue;
+    if (Number.isFinite(sinceMs) && Number.isFinite(ms) && ms < sinceMs) { osservaPrimaDelBiglietto(primaDelBiglietto, e, riga); continue; }
     if (Number.isFinite(ms)) { if (ms < primoMs) primoMs = ms; if (ms > ultimoMs) ultimoMs = ms; }
     const fornitore = attesaDichiarata(e);
     if (fornitore) {
@@ -925,6 +1009,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
       if (!tratti.has(id)) {
         tratti.set(id, Object.assign(tratto, { daMs: fineTurnoMs, aMs: Number.isFinite(tratto.ultimoMs) ? tratto.ultimoMs : ms }));
         tratto = nuovoTratto();
+        if (ruoloArrivato && !idDopoRuolo) idDopoRuolo = id;
       }
       if (Number.isFinite(ms)) fineTurnoMs = ms;
       if (u) usi.set(id,{ u, model: msg.model, effort: typeof e.effort === 'string' && e.effort ? e.effort : (usi.get(id) || {}).effort });
@@ -983,6 +1068,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         const chiamataDi = chiamate.get(b.tool_use_id) || { nome: '_', etichetta: '' };
         const { car, img } = misuraRisultato(b.content);
         risultati.push({ nome: chiamataDi.nome, cosa: chiamataDi.etichetta, car, img });
+        if (!ruoloArrivato && RIGA_DEL_RUOLO.test(testoDi(b.content))) ruoloArrivato = true;
         tratto.car += car;
         if (img) tratto.pulito = false;
         // Un timeout è un risultato IN ERRORE che comincia con «Command timed
@@ -1060,6 +1146,13 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
       sommaCausa(rep.rewarm.perCausa, causa.strumento, { turni: 1, tok: cw, usd: voce.usd, s, scaduti: scaduta ? 1 : 0, scadutiUsd: scaduta ? voce.usd : 0 });
     }
     rep.maxContextTokens = Math.max(rep.maxContextTokens, input + cw + cr);
+    const ci = contestoInizialeDi(rep);
+    if (rep.turns === 1 && !continua) ci.primo = contestoDellaPrima(primaDelBiglietto, contesto);
+    if (id === idDopoRuolo) ci.ruolo = contesto;
+    const perModello = perModelloDi(rep);
+    const pm = perModello[chiaveSicura(model)] || (perModello[chiaveSicura(model)] = { usd: 0, turni: 0 });
+    pm.usd += c;
+    pm.turni += 1;
     rep.tokens.input += input;
     rep.tokens.cacheWrite += cw;
     rep.tokens.cacheRead += cr;
@@ -1079,6 +1172,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   if (Number.isFinite(ultimoMs)) rep.endedAt = new Date(ultimoMs).toISOString();
   if (Number.isFinite(primoMs) && Number.isFinite(ultimoMs)) rep.durationS = Math.round((ultimoMs - primoMs) / 1000);
   rep.costUsd = Math.round(costo * 10000) / 10000;
+  for (const g of Object.values(perModelloDi(rep))) g.usd = Math.round(g.usd * 10000) / 10000;
   for (const k of CACHE_VOCI) rep.cache[k] = Math.round(dollariCache[k] * 10000) / 10000;
   rep.contesto = contestoDaiRisultati(risultati, taraturaContesto(misure));
   for (const [m, key] of sconosciuti) rep.notes.push(`modello sconosciuto «${m}»: costo calcolato a tariffa ${NOMI_TARIFFA[key]}`);
@@ -1257,12 +1351,18 @@ export function sommaSottoAgente(rep, sub) {
   for (const [nome, n] of Object.entries(st.byName || {})) rep.tools.byName[nome] = (rep.tools.byName[nome] || 0) + (Number(n) || 0);
   for (const [sforzo, n] of Object.entries(sub.effort || {})) rep.effort[sforzo] = (rep.effort[sforzo] || 0) + (Number(n) || 0);
   for (const [modello, n] of Object.entries(sub.oltreSoglia || {})) rep.oltreSoglia[modello] = (rep.oltreSoglia[modello] || 0) + (Number(n) || 0);
+  const perModello = perModelloDi(rep);
+  for (const [modello, g] of Object.entries(sub.perModello || leggiNotaModelli((sub.notes || []).find((n) => String(n).startsWith(`${NOTA_MODELLI}:`))) || {})) {
+    const d = perModello[modello] || (perModello[modello] = { usd: 0, turni: 0 });
+    d.usd = arrotonda(d.usd + (Number(g && g.usd) || 0));
+    d.turni += Number(g && g.turni) || 0;
+  }
   rep.subagents += Number(sub.subagents) || 0;
   rep.longestToolS = Math.max(rep.longestToolS, Number(sub.longestToolS) || 0);
   for (const m of Array.isArray(sub.models) ? sub.models : []) if (!rep.models.includes(m)) rep.models.push(m);
   for (const n of Array.isArray(sub.notes) ? sub.notes : []) {
     // Le note sui tagli degli elenchi si rifanno qui sotto sui conti sommati.
-    if (NOTE_DEI_TAGLI.test(n) || n.startsWith(`${NOTA_RIFIUTI}:`)) continue;
+    if (NOTE_DEI_TAGLI.test(n) || n.startsWith(`${NOTA_RIFIUTI}:`) || NOTE_DEI_CONTI.test(n)) continue;
     const nota = `sotto-agente: ${n}`;
     if (!rep.notes.includes(nota)) rep.notes.push(nota);
   }
@@ -1400,7 +1500,9 @@ async function rapportoOrchestratore(principale, note = []) {
   const { righe, attesaPrimaS, continua } = finestraOrchestratore(await lineeDi(principale));
   const r = await analizzaRighe(righe, { role: 'orchestrator', continua });
   // Le sue note (una tariffa di ripiego) vanno nel rapporto: il suo costo è stimato quanto quello del worker.
-  for (const n of r.notes) if (!note.includes(`orchestratore: ${n}`)) note.push(`orchestratore: ${n}`);
+  // La sua spesa per modello viaggia così, «orchestratore: spesa per modello: …» (#2123).
+  const modelli = notaModelli(perModelloDi(r));
+  for (const n of [...r.notes, ...(modelli ? [modelli] : [])]) if (!note.includes(`orchestratore: ${n}`)) note.push(`orchestratore: ${n}`);
   return {
     costUsd: r.costUsd, turns: r.turns, coldTurns: r.coldTurns, rewarmTurns: r.rewarmTurns, rewarmTokens: r.rewarmTokens,
     maxContextTokens: r.maxContextTokens, attesaPrimaS, tokens: r.tokens, oltreSoglia: r.oltreSoglia, startedAt: r.startedAt, endedAt: r.endedAt,
@@ -1501,7 +1603,7 @@ export async function generaRapporto({ transcript = '', role = '', ticket = '', 
         rep.notes.push(`thread principale illeggibile: ${String((e && e.message) || e)}`);
       }
     }
-    return rep;
+    return conNoteDeiConti(rep);
   } catch (e) {
     const rep = rapportoVuoto({ role, ticket });
     rep.notes.push(`transcript illeggibile (${trovato.file}): ${String((e && e.message) || e)}`);
