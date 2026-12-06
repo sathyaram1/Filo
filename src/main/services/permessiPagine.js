@@ -141,19 +141,12 @@ function oggettoDi(tipo, details) {
 }
 
 // Il sì a modificare vale per la cartella o il file che la domanda nomina e per ciò che contiene, come in Chrome (#1069.2,
-// decisione owner D-32): la parte è `file:<percorso codificato>`. Le scelte vecchie per tutto il sito non valgono più.
-const FILE = 'file:';
+// decisione owner D-32): come si scrive la parte lo decide NomiPermessi. Le scelte vecchie per tutto il sito non valgono più.
 function parteFile(percorso) {
-  return FILE + encodeURIComponent(path.resolve(String(percorso)));
+  return NomiPermessi.parteFile(path.resolve(String(percorso)));
 }
-function percorsoDi(parte) {
-  try { return decodeURIComponent(String(parte).slice(FILE.length)); } catch (_) { return ''; }
-}
-function contiene(padre, figlio) {
-  if (!padre || !figlio) return false;
-  const rel = path.relative(padre, figlio);
-  return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
-}
+const diFile = (parte) => NomiPermessi.base(parte) === 'file';
+const percorsoDi = NomiPermessi.percorso;
 
 // I file su cui il sito ha appena chiesto di scrivere: la domanda nomina quello della maniglia che chiede (chiediScrittura).
 const FILE_RECENTI = 16;
