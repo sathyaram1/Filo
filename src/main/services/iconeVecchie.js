@@ -34,7 +34,7 @@ function daChiedere(v, adesso = Date.now()) {
 }
 
 // Quello che il giro ha letto della voce: se nel frattempo è cambiato, il suo esito non vale più.
-const statoIcona = (v) => `${(v && v.favicon) || ''}|${(v && v.faviconDaChiedere) || ''}|${v && v.iconaMancante ? 1 : 0}|${(v && v.iconaTentativi) || 0}`;
+const statoIcona = (v) => `${(v && v.favicon) || ''}|${(v && v.faviconDaChiedere) || ''}|${v && v.iconaAssente ? 1 : 0}|${v && v.iconaMancante ? 1 : 0}|${(v && v.iconaTentativi) || 0}`;
 
 // `e`: { a, passeggero, adesso } dal giro. Trovata, la voce tiene la copia; il sito ha risposto che non c'è, non la si chiede
 // più (salvo la scheda col proxy, che non la chiede comunque); un guasto passeggero la lascia da chiedere, più tardi.
