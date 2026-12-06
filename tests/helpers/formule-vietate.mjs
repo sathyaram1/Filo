@@ -129,4 +129,9 @@ export const ESEMPI = {
     'un rilievo col punto di domanda si corregge con l\'opzione consigliata dal verificatore',
     'chi verifica riceve le correzioni del giro',
   ],
+  titoliVietati: [
+    'nessun testo di verifica anticipa il seguito del giro',
+    'i documenti e le intestazioni che si leggono senza cercarli non anticipano il seguito del giro',
+    'nei file di prova non si anticipa il seguito',
+  ],
 };
