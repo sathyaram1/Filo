@@ -58,12 +58,9 @@ function sorgenteInArrivo() {
     var nomeDi = gd(Element.prototype, 'localName').get, haAttr = Element.prototype.hasAttribute;
     var attr = Element.prototype.getAttribute, baseDi = gd(Node.prototype, 'baseURI').get;
     var docDi = gd(Node.prototype, 'ownerDocument').get, Indirizzo = URL, origineUrl = gd(URL.prototype, 'origin').get;
+    var interoUrl = gd(URL.prototype, 'href').get;
     // Niente espressioni regolari né String(): exec e il costruttore li può riscrivere la pagina.
-    var SP = String.prototype, trim = SP.trim, minuscolo = SP.toLowerCase, taglia = SP.slice;
-    function vuoto(v) {
-      var s = R(minuscolo, v, []), dopo = R(taglia, s, [11, 12]);
-      return R(taglia, s, [0, 11]) === 'about:blank' && (dopo === '' || dopo === '?' || dopo === '#');
-    }
+    var trim = String.prototype.trim, senzaPreload = ${sorgenteSenzaPreload()};
     return function inArrivo(el) {
       try {
         var n = R(nomeDi, el, []);
@@ -71,9 +68,12 @@ function sorgenteInArrivo() {
         var a = n === 'object' ? 'data' : 'src';
         if (!R(haAttr, el, [a])) return false;
         var v = R(trim, '' + R(attr, el, [a]), []);
-        if (!v || vuoto(v)) return false;
+        if (!v) return false;
+        var u = nuovo(Indirizzo, [v, R(baseDi, el, [])]);
+        // Un documento senza preload suo (about:blank) resta la finestra vuota della pagina, anche in una pagina d'origine opaca.
+        if (senzaPreload(R(interoUrl, u, []))) return false;
         var d = R(docDi, el, []);
-        return R(origineUrl, nuovo(Indirizzo, [v, R(baseDi, el, [])]), []) === d.location.origin;
+        return R(origineUrl, u, []) === d.location.origin;
       } catch (e) { return false; }
     };
   })()`;
