@@ -345,6 +345,7 @@ module.exports = function register(on, ctx) {
           askDest = () => via.then((si) => (si ? pickDestination(name).then((d) => {
             // Chi annulla il dialogo non vuole più il file: ferma anche i byte.
             if (d && (d.cancelled || d.error)) { try { entry.cancel(); } catch (_) {} }
+            else if (d && d.filePath && !trasferito) entry.annunciaVia(() => !trasferito);
             return d;
           }) : null));
           askTimer = setTimeout(ensureDest, ASK_AFTER_MS);
