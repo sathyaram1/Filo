@@ -151,8 +151,8 @@ non puoi proseguire, dichiaralo nel rilascio.
 
 La cache del contesto dura cinque minuti: una chiamata bloccante più lunga la
 trova scaduta, e il turno dopo riscrive tutto il contesto, che costa circa
-dieci volte rileggerlo. Quindi un comando che può superare i **due minuti** va
-in **sottofondo**, col parametro `run_in_background` della chiamata Bash:
+dieci volte rileggerlo. Quindi un comando che può superare i **due minuti**
+va in **sottofondo**, col parametro `run_in_background` della chiamata Bash:
 mentre gira lavori ad altro, e quando finisce l'harness te lo avvisa da sé. Per
 un avviso a ogni riga di un log c'è lo strumento Monitor. Non chiudere il turno
 per aspettare: con la tua risposta finale i comandi in sottofondo muoiono, e
