@@ -47,6 +47,7 @@ function bytesDaDataUrl(url) {
 
 // Solo una risposta del sito dice che l'icona non c'è; rete, tempo scaduto, troppe richieste o un server in difficoltà sono
 // guasti passeggeri (`passeggero`), che chi chiede una volta sola riprova (iconeVecchie.js, #1273.2).
+// Un rimando a un altro sito che non dà un'immagine (`altrove`) è il portale d'accesso di un Wi-Fi, non la risposta del sito.
 const STATI_PASSEGGERI = new Set([408, 425, 429]);
 
 async function scarica(ses, url, cookie) {
@@ -54,7 +55,8 @@ async function scarica(ses, url, cookie) {
   const timer = setTimeout(() => ctrl.abort(), ATTESA_MS);
   try {
     const res = await ses.fetch(url, { signal: ctrl.signal, credentials: cookie ? 'include' : 'omit', redirect: 'follow' });
-    if (!res.ok || !res.body) return { passeggero: res.status >= 500 || STATI_PASSEGGERI.has(res.status) };
+    const altrove = !!res.redirected && !!res.url && !stessoSitoWeb(url, res.url);
+    if (!res.ok || !res.body) return { passeggero: altrove || res.status >= 500 || STATI_PASSEGGERI.has(res.status) };
     if (Number(res.headers.get('content-length')) > TETTO_BYTE) return {};
     const lettore = res.body.getReader();
     const pezzi = [];
