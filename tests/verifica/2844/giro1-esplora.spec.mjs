@@ -2,6 +2,7 @@
 // anche nelle strade che la prova del ramo non percorre (solo testo, testo lungo, più log, caratteri a due byte).
 
 import { test, expect } from '../../fixtures/electron.mjs';
+import { home, modelloFinto, chiedi, chiamateAlModello } from '../../helpers/chatFinta.mjs';
 
 async function newtab(app) {
   await expect.poll(() => app.windows().some((w) => w.url().startsWith('filo://newtab')), { timeout: 10_000 }).toBe(true);
