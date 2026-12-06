@@ -661,10 +661,6 @@ async function stubCaps(page, initial = { cap3: 5, cap2: 5, cap1: 2, fixInstruct
       }
       if (msg && msg.type === 'automation_caps_set') {
         if (window.__capsFail) return { ok: false, error: 'finto guasto' };
-        if (typeof msg.giroStretto === 'boolean') {
-          window.__capsValue.giroStretto = msg.giroStretto;
-          window.__capsSets.push({ giroStretto: msg.giroStretto });
-        }
         const clamp =(n) => Math.min(10, Math.max(0, Math.round(Number(n))));
         for (const field of ['cap3', 'cap2', 'cap1']) {
           if (msg[field] != null) {
