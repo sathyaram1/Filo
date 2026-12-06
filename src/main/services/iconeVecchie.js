@@ -49,9 +49,9 @@ function esitoIcona(v, { a = '', passeggero = false, adesso = Date.now() } = {})
 }
 
 // La voce con l'esito applicato, senza i campi rimasti vuoti: lo usano tutti i magazzini e chi risalva la voce.
-function conEsito(v, e, adesso = Date.now()) {
+function conEsito(v, e) {
   const out = { ...v };
-  for (const [k, x] of Object.entries(esitoIcona(v, e, adesso))) { if (x === undefined) delete out[k]; else out[k] = x; }
+  for (const [k, x] of Object.entries(esitoIcona(v, e))) { if (x === undefined) delete out[k]; else out[k] = x; }
   return out;
 }
 
