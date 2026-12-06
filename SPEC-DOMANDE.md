@@ -1536,15 +1536,20 @@ Due oggetti, decisi dall'owner il 12/10:
 **Dalle fasi di un feedback.** Quale compito serve a un feedback lo dice una
 funzione sola e pura, dallo stato del feedback: è la scelta del ruolo che il
 server fa già oggi. Le fasi sono primo lavoro, verifica, correzione come ripresa
-e controllo cieco. La funzione gira in due momenti:
+e controllo cieco. Un feedback che la coda non darebbe a nessuno (attesa di un
+altro feedback o del server, domanda che lo blocca, fermo per un guasto o una
+domanda di processo col manutentore acceso) non ha compito: la funzione chiede
+alla coda la stessa regola, non ne tiene una copia (#1196.2). Gira in due momenti:
 
 - a ogni modifica del feedback, con un trigger: copre anche le modifiche che
-  l'owner fa da Gestione senza passare dal server;
+  l'owner fa da Gestione senza passare dal server, e la messa e la tolta del
+  fermo;
 - ogni 20 minuti nel pacemaker, come rete, con la cadenza del recupero degli
   arenati (#2467: legge tutti i compiti aperti, uno per feedback in coda); se
   resta a metà riparte al giro dopo. Un feedback che ha bisogno di un compito e
   non ce l'ha lo riceve. Un compito aperto il cui feedback è andato avanti si
-  chiude come «superato».
+  chiude come «superato». Segue anche l'interruttore del manutentore, che non
+  scrive sui feedback fermi.
 
 Lo stato vero resta sul feedback: il compito lo registra, non decide niente.
 Invariante, con sentinella: al massimo un compito di fase aperto per feedback.
