@@ -2082,6 +2082,22 @@
   function describeDone(action) {
     return piatto(describeDoneParts(action));
   }
+
+  // Cosa cambierebbe l'azione, non come l'ha scritta il modello (#2796.2): la `modifica` del registro se la voce la
+  // dichiara, se no i campi del modello. I campi del main (`_`) restano fuori, e le chiavi in ordine.
+  function firmaModifica(action) {
+    const a = action && typeof action === 'object' ? action : {};
+    const type = String(a.type || '').toUpperCase();
+    const entry = REGISTRY[type];
+    let m = null;
+    try { m = entry && typeof entry.modifica === 'function' ? entry.modifica(a) : null; } catch (_) { m = null; }
+    const ordinato = (v) => {
+      if (Array.isArray(v)) return v.map(ordinato);
+      if (!v || typeof v !== 'object') return v;
+      return Object.fromEntries(Object.keys(v).filter((k) => !k.startsWith('_') && typeof v[k] !== 'function').sort().map((k) => [k, ordinato(v[k])]));
+    };
+    try { return `${type}::${m ? 'modifica' : 'azione'}::${JSON.stringify(ordinato(m || a))}`; } catch (_) { return `${type}::?`; }
+  }
   // La stessa a pezzi, come `describeParts`: il bottone dopo l'OK la disegna coi riquadri (#2648.1).
   function describeDoneParts(action) {
     if (!action || typeof action !== 'object') return [];
