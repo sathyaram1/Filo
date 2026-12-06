@@ -94,7 +94,8 @@
   // I collegamenti dell'utente (siti e programmi, #2711) sono app della griglia come le altre: l'id è quello della voce
   // in src/shared/barraSiti.js col prefisso. Quali esistono lo dice la mossa `collegamenti`, che scrive il main.
   const PREFISSO_COLLEGAMENTO = 'sito:';
-  const collegamento = (id) => typeof id === 'string' && /^sito:\S{1,200}$/.test(id);
+  const COLLEGAMENTO = new RegExp(`^${PREFISSO_COLLEGAMENTO.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\S{1,200}$`);
+  const collegamento = (id) => typeof id === 'string' && COLLEGAMENTO.test(id);
   const carta = (id) => CARTE.find((c) => c.id === id) || null;
   const tasto = (id) => TASTI.find((t) => t.id === id) || null;
   const voceSistema = (id) => SISTEMA.find((s) => s.id === id) || null;
@@ -151,34 +152,38 @@
   }
 
   // Le voci che il computer non dice (`assenti`, scritte dalla home a ogni lettura) tengono il loro posto nella griglia
-  // salvata ma non si vedono e non lasciano un buco (#2781.2): la home, le mosse e Filo contano i posti di questa.
-  function vistaDi(l) {
-    const g = l.griglia.filter((id) => !l.assenti.includes(id));
-    return [...g, ...new Array(CELLE - g.length).fill(null)];
+  // salvata ma non si vedono e non lasciano un buco (#2781.2): lo chiudono solo le app che le seguono fino al primo
+  // posto vuoto, che diventa doppio, così un'app messa dopo un vuoto non si muove (#2781.3). La home, le mosse e Filo
+  // contano i posti di questa. `rientri`: [posto, voce] nell'ordine in cui escono, per rifare la salvata.
+  function senzaAssenti(l) {
+    const g = l.griglia.slice();
+    const rientri = [];
+    for (let p = 0; p < g.length;) {
+      if (!g[p] || !l.assenti.includes(g[p])) { p += 1; continue; }
+      const vuoto = g.indexOf(null, p + 1);
+      rientri.push([p, g[p]]);
+      g.splice(p, 1);
+      if (vuoto >= 0) g.splice(vuoto - 1, 0, null);
+      else g.push(null);
+    }
+    return { griglia: g, rientri };
   }
+  const vistaDi = (l) => senzaAssenti(l).griglia;
   const vista = (raw) => vistaDi(normalizza(raw));
 
-  // Dopo una mossa la griglia vista torna salvata: ogni voce assente rientra nel suo posto della vista di prima, e per
-  // farle spazio cade un posto vuoto dal fondo. Tornata, la voce riprende quel posto e chi la seguiva scala di uno.
-  // Con gli ultimi posti occupati dall'utente non c'è un vuoto da far cadere: la voce perde il posto e, tornata, prende
-  // il primo libero.
+  // Dopo una mossa la griglia vista torna salvata, all'inverso: ogni voce assente rientra nel suo posto della vista di
+  // prima e il doppio vuoto che la segue torna uno. Se quel vuoto l'utente l'ha riempito, rientrando la voce
+  // sposterebbe le app appena posate: perde il posto e, tornata, prende il primo libero.
   function salvataDa(vistaNuova, l) {
-    let piena = vistaNuova.length;
-    while (piena > 0 && vistaNuova[piena - 1] == null) piena -= 1;
-    const rientri = [];
-    let p = 0;
-    for (const id of l.griglia) {
-      if (id && l.assenti.includes(id)) rientri.push([p, id]);
-      else p += 1;
+    const g = vistaNuova.slice();
+    const { rientri } = senzaAssenti(l);
+    for (let i = rientri.length - 1; i >= 0; i -= 1) {
+      const [p, id] = rientri[i];
+      const vuoto = g.indexOf(null, p);
+      if (vuoto < 0 || (vuoto < g.length - 1 && g[vuoto + 1] != null)) continue;
+      g.splice(vuoto, 1);
+      g.splice(p, 0, id);
     }
-    rientri.splice(Math.max(0, CELLE - piena));
-    const g = [];
-    vistaNuova.forEach((id, i) => {
-      for (const [q, v] of rientri) if (q === i) g.push(v);
-      g.push(id);
-    });
-    for (const [q, v] of rientri) if (q >= vistaNuova.length) g.push(v);
-    while (g.length > CELLE && g.includes(null)) g.splice(g.lastIndexOf(null), 1);
     return g;
   }
   // Una mossa sulla griglia si fa su quella che si vede. → [layout, errore?]
@@ -371,6 +376,13 @@
   const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   const GRIGLIA_PIENA = 'la griglia è piena: prima metti un\'app nel «+»';
+  // L'avviso di chi è finito nel «+» chiuso: il nuovo che non ci sta, o l'app che gli ha fatto posto (#2711.2).
+  function fraseNelPiu(nomi) {
+    const n = lista(nomi).filter(Boolean);
+    if (!n.length) return '';
+    const chi = n.length === 1 ? n[0] : `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}`;
+    return `${chi} ${n.length === 1 ? 'è' : 'sono'} nel «+»: le app della home sono piene`;
+  }
   const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
   // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
   const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
@@ -447,9 +459,13 @@
     const m0 = mossa && typeof mossa === 'object' ? mossa : {};
     const m = m0.verso == null ? m0 : { ...m0, verso: versoDi(m0.verso) };
     const tipo = String(m.tipo || '');
+    let toccata = null;
+    // `spinte`: le app che una mossa su un'altra ha fatto uscire dalla griglia piena, finite nel «+» (#2711.2).
     const fine = (layout, errore) => {
       const n = normalizza(layout);
-      return errore ? { layout: prima, cambiato: false, errore } : { layout: n, cambiato: !uguali(n, prima) };
+      if (errore) return { layout: prima, cambiato: false, errore };
+      const spinte = toccata ? n.riposti.filter((x) => x !== toccata && !prima.riposti.includes(x)) : [];
+      return { layout: n, cambiato: !uguali(n, prima), ...(spinte.length ? { spinte } : {}) };
     };
     // «Come all'inizio» vale per tutta la home: anche le carte di sinistra solo nascoste tornano a vedersi.
     // Quello che il computer dice non è una scelta dell'utente: resta.
@@ -498,6 +514,7 @@
     const perId = (x) => ([...IDS, ...ID_TASTI, ...ID_SISTEMA].includes(x) || collegamento(x) ? x : risolvi(x));
     const id = perId(m.carta);
     if (!id) return fine(prima, 'carta sconosciuta');
+    toccata = id;
     const rif = m.prima == null ? null : perId(m.prima);
     // Una carta tolta diventa un'app della griglia, nel posto `cella` o nel primo libero; `nelPiu`: va nel «+».
     if (tipo === 'togli' && prima.destra.includes(id)) {
@@ -572,7 +589,7 @@
     PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa,
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
     DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO,
-    carta, tasto, voceSistema, collegamento, titoloDi, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica, versoDi,
+    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica, versoDi,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
     chiaveTimer, chiaveDownload, cartaDiAvviso,

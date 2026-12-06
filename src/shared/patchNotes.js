@@ -19,6 +19,7 @@
         { testo: 'A schermo intero menu, schede e barra laterale restano al loro posto mentre li usi. Esc chiude il menu di Filo anche sui siti che si tengono il tasto, e un video che entra ed esce di colpo dallo schermo intero non lascia più Filo bloccato lì.', segnalazione: [1715, 858, 859, 1343, 1461] },
         { testo: 'Copiato un link o un codice una seconda volta, la scritta «Copiato» torna al testo di prima anche se lasci il puntatore sul pulsante.', segnalazione: [2858, 2860] },
         { testo: 'I file del computer aperti in Filo si comportano come in un browser: un file di testo ha il suo nome sulla linguetta, le cornici mostrano le pagine della stessa cartella e un collegamento a un sito lo apre in una scheda nuova. Riaprendo con Ctrl+Shift+T la scheda di un file, Indietro torna alla pagina di prima e le immagini della cartella si vedono ancora.', segnalazione: 1905 },
+        { testo: 'Un\'app che metti in fondo alla griglia della home resta lì anche su un computer senza Bluetooth o batteria. Se un sito lasciato su un\'app a griglia piena la sposta nel «+», un avviso te lo dice.', segnalazione: [2711, 2781] },
       ],
     },
     {

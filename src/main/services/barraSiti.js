@@ -60,20 +60,23 @@ async function modifica(mossa, { piattaforma = process.platform } = {}) {
   const esito = await giro;
   // Le voci stanno nella griglia delle app (#2711): una nuova prende il posto `cella` in cui l'ha lasciata l'utente, o
   // il primo libero; una tolta lo lascia. `carte` è la disposizione da annunciare, se è cambiata; `nelPiu` dice che la
-  // nuova è finita nel «+» chiuso perché la griglia è piena, e chi la mostra lo deve dire.
+  // nuova è finita nel «+» chiuso perché la griglia è piena, `spinte` le app a cui ha preso il posto e che ci sono
+  // finite loro: chi le mostra lo deve dire.
   if (esito.cambiato && (m.tipo === 'aggiungi' || m.tipo === 'togli')) {
     const CH = require('./carteHome');
     const c = await CH.allineaCollegamenti(esito.voci).catch(() => null);
     let ora = c && c.layout;
     let carte = c && c.cambiato ? c.layout : null;
+    let spinte = null;
     const id = m.tipo === 'aggiungi' && esito.voce ? globalThis.SN_CARTE_HOME.PREFISSO_COLLEGAMENTO + esito.voce.id : '';
     if (id && Number.isInteger(m.cella)) {
       const s = await CH.modifica({ tipo: 'sposta', carta: id, cella: m.cella }).catch(() => null);
       if (s && s.layout) ora = s.layout;
       if (s && s.cambiato) carte = s.layout;
+      if (s && s.spinte) ({ spinte } = s);
     }
     const nelPiu = !!(id && ora && ora.riposti.includes(id));
-    return { ...esito, ...(carte ? { carte } : {}), ...(nelPiu ? { nelPiu } : {}) };
+    return { ...esito, ...(carte ? { carte } : {}), ...(nelPiu ? { nelPiu } : {}), ...(spinte ? { spinte } : {}) };
   }
   return esito;
 }
@@ -92,7 +95,7 @@ async function spostaNellaGriglia(m) {
   const rif = m.prima ? (B.trova(voci.filter((x) => x !== v), m.prima) || null) : null;
   const esito = await require('./carteHome').modifica({ tipo: 'sposta', carta: id(v), ...(verso ? { verso } : {}), ...(m.prima ? { prima: rif ? id(rif) : m.prima } : {}) });
   if (esito.errore) return { voci, cambiato: false, errore: esito.errore };
-  return { voci, cambiato: esito.cambiato, voce: v, ...(esito.cambiato ? { carte: esito.layout } : {}) };
+  return { voci, cambiato: esito.cambiato, voce: v, ...(esito.cambiato ? { carte: esito.layout } : {}), ...(esito.spinte ? { spinte: esito.spinte } : {}) };
 }
 
 // L'azione BARRA_SITI della chat: la stessa mossa dei gesti, dallo stesso `modifica`. Torna l'esito per il dispatch
@@ -116,7 +119,10 @@ async function daChat(action) {
   return {
     executed: true,
     kept: true,
-    output: { voci, ...(esito.voce ? { voce: esito.voce.nome } : {}), ...(esito.gia ? { gia: true } : {}), ...(esito.nelPiu ? { nelPiu: true } : {}), ...(esito.cambiato ? {} : { invariata: true }) },
+    output: {
+      voci, ...(esito.voce ? { voce: esito.voce.nome } : {}), ...(esito.gia ? { gia: true } : {}), ...(esito.nelPiu ? { nelPiu: true } : {}),
+      ...await require('./carteHome').nomiSpinte(esito.spinte), ...(esito.cambiato ? {} : { invariata: true }),
+    },
     ...(esito.cambiato && tipo !== 'sposta' ? { cambiate: esito.voci } : {}),
     ...(esito.carte ? { carte: esito.carte } : {}),
   };

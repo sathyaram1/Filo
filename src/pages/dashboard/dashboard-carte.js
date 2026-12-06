@@ -1340,6 +1340,8 @@
     if (prova.errore) return Promise.resolve(false);
     layout = prova.layout;
     disegna();
+    // L'app a cui un'altra ha preso il posto in una griglia piena è nel «+»: senza l'avviso sembrerebbe sparita.
+    if (prova.spinte) avviso(C.fraseNelPiu(prova.spinte.map((id) => (appDi(id) || { titolo: C.titoloDi(id) }).titolo)));
     return d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa }).then((r) => {
       if (r && r.layout) { layout = C.normalizza(r.layout); disegna(); }
       return !!(r && r.ok);
@@ -1463,6 +1465,12 @@
       else ordinaColonna(colonna, chiave, prima);
     });
   }
+  // Il posto della griglia vista che contiene `nodo`: lo chiedono tutti i rilasci (app da dentro, indirizzi da fuori,
+  // schede dalla fila), così uno stesso punto è lo stesso posto per tutti.
+  function cellaSotto(nodo) {
+    const c = nodo && nodo.closest ? nodo.closest('.dash-altro-griglia.vista > .dash-altro-cella[data-cella]') : null;
+    return c ? { cella: Number(c.dataset.cella), el: c } : { cella: null, el: null };
+  }
   // Un collegamento nuovo (#2711) entra nel primo posto libero, o nel posto `cella` in cui l'utente l'ha chiesto.
   function vociAggiungi(ancora, cella) {
     if (!Coll()) return [];
@@ -1477,17 +1485,14 @@
     altroEl.addEventListener('contextmenu', (e) => {
       if (e.target.closest('.dash-altro-app, .dash-altro-rimetti')) return;
       e.preventDefault();
-      const vuota = e.target.closest('.dash-altro-griglia.vista > .dash-altro-cella.vuota[data-cella]');
+      const c = cellaSotto(e.target);
+      const vuota = c.el && c.el.classList.contains('vuota') ? c : { cella: null, el: null };
       apriMenu(e.clientX, e.clientY, [
-        ...vociAggiungi(vuota || altroEl.querySelector('#altroPiu'), vuota ? Number(vuota.dataset.cella) : null),
+        ...vociAggiungi(vuota.el || altroEl.querySelector('#altroPiu'), vuota.cella),
         { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
       ]);
     });
     // Un indirizzo, un collegamento o un programma portati da fuori diventano un'app: nel posto in cui li si lascia.
-    const cellaSotto = (e) => {
-      const c = e.target && e.target.closest ? e.target.closest('.dash-altro-griglia.vista > .dash-altro-cella[data-cella]') : null;
-      return c ? { cella: Number(c.dataset.cella), el: c } : { cella: null, el: null };
-    };
     altroEl.addEventListener('dragover', (e) => {
       if (presa || !Coll() || !Coll().accetta(e.dataTransfer)) return;
       e.preventDefault();
@@ -1495,13 +1500,13 @@
       e.dataTransfer.dropEffect = 'copy';
       for (const n of altroEl.querySelectorAll('.bersaglio')) n.classList.remove('bersaglio');
       altroEl.classList.add('trascina');
-      (cellaSotto(e).el || altroEl).classList.add('bersaglio');
+      (cellaSotto(e.target).el || altroEl).classList.add('bersaglio');
     });
     altroEl.addEventListener('drop', (e) => {
       if (presa || !Coll() || !Coll().accetta(e.dataTransfer)) return;
       e.preventDefault();
       e.stopPropagation();
-      const { cella } = cellaSotto(e);
+      const { cella } = cellaSotto(e.target);
       fineTrascinamento();
       Coll().aggiungiDa(e.dataTransfer, cella);
     });
@@ -1512,8 +1517,8 @@
       const t = e.target && e.target.closest ? e.target : null;
       const nelPiu = t && (t.closest('.dash-altro-piu') || t.closest('#altroFuori'));
       if (nelPiu) return presa.colonna === 'destra' || presa.colonna === 'tasti' ? { via: true, el: altroEl.querySelector('#altroPiu') } : null;
-      const cella = t && t.closest('.dash-altro-griglia.vista > .dash-altro-cella[data-cella]');
-      if (cella && entraInGriglia()) return { cella: Number(cella.dataset.cella), el: cella };
+      const sotto = cellaSotto(t);
+      if (sotto.el && entraInGriglia()) return sotto;
       return presa.colonna === 'destra' ? { via: true, el: null } : null;
     };
     const pulisci = () => {
@@ -1682,6 +1687,7 @@
     // Lo stesso menu e lo stesso avviso per le altre parti della home (i collegamenti, #1803).
     apriMenu,
     avviso,
+    cellaSotto,
     aperta: (nome) => dati.aperte[nome] === true,
     // Il doppio tocco (#2372): un tasto fa quello che fa il suo clic, una carta apre la sua app.
     usa(id) {

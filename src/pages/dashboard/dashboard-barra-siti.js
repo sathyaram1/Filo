@@ -37,8 +37,11 @@
       if (r && Array.isArray(r.voci)) aggiorna(r.voci);
       if (r && r.ok === false && r.error) avviso(maiuscola(r.error));
       if (r && r.ok && r.gia && r.voce) giaQui(r.voce);
-      // A griglia piena il nuovo va nel «+» chiuso: senza l'avviso il gesto sembrerebbe non riuscito.
-      if (r && r.ok && r.nelPiu && r.voce) avviso(`${r.voce.nome} è nel «+»: le app della home sono piene`);
+      // A griglia piena il nuovo va nel «+» chiuso, o ci va l'app a cui ha preso il posto: senza l'avviso il gesto
+      // sembrerebbe non riuscito, o l'app sparita.
+      const CH = global.SN_CARTE_HOME;
+      if (r && r.ok && r.nelPiu && r.voce) avviso(CH.fraseNelPiu([r.voce.nome]));
+      if (r && r.ok && Array.isArray(r.spinte) && r.spinte.length) avviso(CH.fraseNelPiu(r.spinte.map((id) => (voce(id) || {}).nome || CH.titoloDi(id))));
       return r || { ok: false };
     });
   }
@@ -239,8 +242,7 @@
         if (!s || !s.url) return false;
         // Nel posto sotto il puntatore, come un indirizzo lasciato lì.
         const sotto = punto && Number.isFinite(punto.x) ? document.elementFromPoint(punto.x, punto.y) : null;
-        const c = sotto && sotto.closest('.dash-altro-griglia.vista > .dash-altro-cella[data-cella]');
-        muovi({ tipo: 'aggiungi', url: s.url, nome: s.titolo, icona: /^filo:/i.test(s.url) ? '' : s.icona, ...nelPosto(c ? Number(c.dataset.cella) : null) });
+        muovi({ tipo: 'aggiungi', url: s.url, nome: s.titolo, icona: /^filo:/i.test(s.url) ? '' : s.icona, ...nelPosto(Carte().cellaSotto(sotto).cella) });
         return true;
       }, { ogniScheda: true });
     }
