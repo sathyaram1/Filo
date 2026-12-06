@@ -1007,7 +1007,7 @@ test('CLI giro stretto: dopo «corretto», start consegna la chiusura solo con l
     };
     const primo = lancia('start', 'richiesta di prova');
     assert.equal(primo.status, 0, primo.stderr);
-    assert.doesNotMatch(primo.stdout, /Perimetro di questo giro/, 'il primo giro è pieno anche a interruttore acceso');
+    assert.doesNotMatch(primo.stdout, /Perimetro di questo giro/, 'il primo giro locale è pieno: il mandato corto vuole la tabella della consegna');
     assert.match(primo.stderr, /Ambito della verifica: pieno/);
     assert.equal(lancia('critica', LUNGA_FIX).status, 0);
     _write(resolve(casa, 'a.txt'), 'corretto', 'utf8');
