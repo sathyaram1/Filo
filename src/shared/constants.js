@@ -2043,8 +2043,10 @@
         const stato = x.scansione ? ' · SCANSIONE: niente testo, trovato solo per il nome'
           : (x.senzaTesto === 'nuvola' ? ' · sta solo nel cloud (OneDrive, iCloud): Filo non lo scarica per leggerlo, trovato solo per il nome'
             : (x.senzaTesto ? ' · testo non leggibile da Filo, trovato solo per il nome' : ''));
+        // Nell'Aiuto il numero lo dà il main e prosegue fra le ricerche (#947.5): uno solo per documento nella conversazione.
+        const n = Number.isInteger(x.n) && x.n > 0 ? x.n : i + 1;
         return [
-          `${i + 1}. ${x.nome} · ${dataBreve(x.data)} · ${tipo}${stato}`,
+          `${n}. ${x.nome} · ${dataBreve(x.data)} · ${tipo}${stato}`,
           aiuto ? (x.dove ? `   cartella: ${x.dove}` : '') : `   percorso: ${x.percorso}`,
           x.inizio ? `   inizio: ${x.inizio}` : '',
           x.squarcio ? `   testo: ${x.squarcio}` : '',

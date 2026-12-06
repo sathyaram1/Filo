@@ -2104,12 +2104,16 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     return n ? (n === 1 ? 'uno trovato' : `${n} trovati`) : 'nessuno trovato';
   }
 
-  // I documenti da mostrare sotto la risposta: quelli che indica col numero; se non ne indica, quelli che nomina.
+  // I documenti da mostrare sotto la risposta: quelli che indica col numero, fra tutte le ricerche della conversazione
+  // (il main numera senza ripetere, #947.5: un numero che non c'è non diventa il bottone di un altro); se non ne indica,
+  // quelli dell'ultima ricerca che nomina.
   function fileDaMostrare(parsed, dopoDocumenti) {
     const candidati = (documenti && documenti.candidati) || [];
-    if (!candidati.length) return [];
-    if (parsed.file && parsed.file.length) return parsed.file.map((n) => candidati.find((c) => c.n === n)).filter(Boolean);
-    if (!dopoDocumenti) return [];
+    if (parsed.file && parsed.file.length) {
+      const tutti = (documenti && documenti.perNumero) || new Map();
+      return parsed.file.map((n) => tutti.get(n)).filter(Boolean);
+    }
+    if (!candidati.length || !dopoDocumenti) return [];
     const detto = String(parsed.display || '').toLowerCase();
     return candidati.filter((c) => c.nome && detto.includes(String(c.nome).toLowerCase())).slice(0, 3);
   }
@@ -2154,7 +2158,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       dove.textContent = c.dove;
       btn.appendChild(dove);
     }
-    btn.title = 'Apri, o trascinalo nella pagina';
+    // Il nome lungo nel bottone finisce coi puntini: al passaggio si legge intero (#947.5).
+    btn.title = `${c.nome || 'Documento'} · Apri, o trascinalo nella pagina`;
     btn.addEventListener('click', (e) => {
       if (!gestoVero(e)) return;
       azioneFile(btn, MSG.AIUTO_APRI_FILE, c, 'Il file non si è aperto');
@@ -2649,7 +2654,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           return;
         }
         if (session) session.documentiLetti += 1;
-        documenti = { cercato: r.cercato, candidati: Array.isArray(r.candidati) ? r.candidati : [] };
+        const perNumero = (documenti && documenti.perNumero) || new Map();
+        const nuovi = Array.isArray(r.candidati) ? r.candidati : [];
+        for (const c of nuovi) if (c && Number.isInteger(c.n)) perNumero.set(c.n, c);
+        documenti = { cercato: r.cercato, candidati: nuovi, perNumero };
         // Il main rimette i candidati interi; questi, senza chiavi, sono quelli che la cronologia ricorda.
         const perCronologia = {
           cercato: r.cercato,

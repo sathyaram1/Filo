@@ -130,12 +130,66 @@ test('un file su un altro computer non diventa un percorso da aprire, e non si c
   }
 });
 
+// #1499.1 — una cartella di rete che l'utente ha messo fra quelle dei documenti: i suoi file si aprono (quel computer l'ha
+// scelto lui), quelli dello stesso computer fuori dalla cartella no, nemmeno passando da un «..».
+test('un file di rete sotto una cartella dell\'elenco si apre; fuori, o uscito con «..», resta rifiutato', () => {
+  const spia = spiaDelDisco();
+  try {
+    const reti = (p) => (/^z:/i.test(p) ? ['z:'] : []);
+    const elenco = ['\\\\nas\\condivisa\\Bollette', 'Z:\\Archivio', CASA_WIN];
+    const win = (p) => DR.percorsoDelFile(p, { win: true, casa: CASA_WIN, reti, elenco });
+    assert.equal(win('\\\\nas\\condivisa\\Bollette\\luce marzo.pdf'), '\\\\nas\\condivisa\\Bollette\\luce marzo.pdf');
+    assert.equal(win('«\\\\NAS\\Condivisa\\bollette\\2026\\gas.pdf»'), '\\\\NAS\\Condivisa\\bollette\\2026\\gas.pdf');
+    assert.equal(win('Z:\\Archivio\\2026\\gas.pdf'), 'Z:\\Archivio\\2026\\gas.pdf');
+    for (const p of ['\\\\nas\\condivisa\\Segreti\\x.pdf', '\\\\nas\\condivisa\\Bollette2\\x.pdf', '\\\\altro\\condivisa\\Bollette\\x.pdf',
+      'Z:\\Fuori\\x.pdf', '\\\\nas\\condivisa\\Bollette\\..\\Segreti\\x.pdf', 'Z:\\Archivio\\..\\Fuori\\x.pdf',
+      '\\\\nas\\condivisa\\Bollette\\..', '//nas/condivisa/Bollette/../../x.pdf']) {
+      assert.equal(win(p), null, p);
+    }
+    // Senza elenco il percorso di rete resta rifiutato, come prima.
+    assert.equal(DR.percorsoDelFile('Z:\\Archivio\\2026\\gas.pdf', { win: true, casa: CASA_WIN, reti }), null);
+    const posix = (p) => DR.percorsoDelFile(p, { win: false, casa: CASA_POSIX, elenco: ['/net/nas/condivisa'] });
+    assert.equal(posix('/net/nas/condivisa/luce.pdf'), '/net/nas/condivisa/luce.pdf');
+    assert.equal(posix('/net/nas/altro/luce.pdf'), null);
+    assert.equal(posix('/net/nas/condivisa/../altro/luce.pdf'), null);
+    assert.deepEqual(spia.chiesti, [], 'la regola non chiede niente al disco');
+  } finally {
+    spia.togli();
+  }
+});
+
+test('ricerca, bottone e apertura leggono la stessa regola: l\'elenco delle Preferenze', async () => {
+  // Una cartella sotto la condivisione: su Windows un «..» non risale oltre `\\host\condivisa`, quindi da lì non esce.
+  const bollette = path.join(RETE_DEL_SISTEMA, 'Bollette');
+  Indice.configura({ impostazioni: async () => ({ documenti: { cartelle: [DOC, bollette] } }) });
+  const spia = spiaDelDisco();
+  try {
+    const dentro = path.join(bollette, '2026', 'luce.pdf');
+    assert.equal(await Indice.fileDaAprire(dentro), dentro);
+    assert.equal(await Indice.fileDaAprire(path.join(ARCHIVIO_DI_RETE, 'luce.pdf')), null);
+    assert.equal(await Indice.fileDaAprire(path.join(RETE_DEL_SISTEMA, 'Segreti', 'luce.pdf')), null);
+    assert.equal(await Indice.fileDaAprire(`${bollette}${path.sep}..${path.sep}Segreti${path.sep}luce.pdf`), null);
+    assert.equal((await Indice.cartellaChiesta(path.join(bollette, '2026'))).rete, false);
+    assert.equal((await Indice.cartellaChiesta(ARCHIVIO_DI_RETE)).rete, true);
+    assert.deepEqual(spia.chiesti, [], 'nessuno stat sulle cartelle di rete per decidere');
+  } finally {
+    spia.togli();
+    Indice.configura({ impostazioni: async () => ({ documenti: { cartelle: [DOC] } }) });
+  }
+});
+
 test('il bottone del file non prende per locale nessuna forma con due separatori in testa', () => {
   for (const p of ['\\\\nas\\condivisa\\fattura.pdf', '//nas/condivisa/fattura.pdf', '\\\\?\\UNC\\nas\\c\\fattura.pdf',
     '\\\\.\\UNC\\nas\\c\\fattura.pdf', '\\??\\UNC\\nas\\c\\fattura.pdf', '/\\nas\\c\\fattura.pdf', 'https://nas.example/fattura.pdf', '', '   ']) {
     assert.equal(N.percorsoLocale(p), false, p);
   }
   for (const p of ['C:\\Users\\Mario\\fattura.pdf', '/home/mario/fattura.pdf', '~/fattura.pdf', '~']) assert.equal(N.percorsoLocale(p), true, p);
+  // Il file di rete diventa un bottone solo col segno del main (#1499.1), e mai un indirizzo o una forma `\\?\`.
+  assert.equal(N.fileDelBottone('\\\\nas\\condivisa\\fattura.pdf', true), true);
+  assert.equal(N.fileDelBottone('\\\\nas\\condivisa\\fattura.pdf', false), false);
+  for (const p of ['https://nas.example/f.pdf', '\\\\?\\UNC\\nas\\c\\f.pdf', '\\\\.\\UNC\\nas\\c\\f.pdf', '\\??\\UNC\\nas\\c\\f.pdf', '']) {
+    assert.equal(N.fileDelBottone(p, true), false, p);
+  }
 });
 
 test('la porta delle uscite vede la ricerca in una cartella di rete: il nome del computer esce come un indirizzo', () => {

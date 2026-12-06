@@ -39,10 +39,10 @@ module.exports = function register(on, ctx) {
 
   const ambito = (sender) => DL().scopeOfWindow(sender && sender.win);
   // Un percorso relativo non ha una cartella a cui riferirsi: si accetta intero, o con ~ per la cartella personale.
-  // null: porta a un altro computer, e il disco non si tocca (#1499).
-  function percorsoDi(msg, sender) {
+  // null: porta a un altro computer fuori dalle cartelle dei documenti, e il disco non si tocca (#1499, #1499.1).
+  async function percorsoDi(msg, sender) {
     if (msg && msg.downloadId) return DL().percorsoDi(msg.downloadId, ambito(sender));
-    return require('../documentRead').percorsoDelFile(msg && msg.percorso);
+    return require('../documentiIndice').fileDaAprire(msg && msg.percorso);
   }
   const nonTrovato = () => ({ ok: false, errore: 'non_trovato', frase: 'Il file non c’è più: forse è stato spostato o cancellato' });
   const senza = (p) => (p === null
@@ -51,11 +51,11 @@ module.exports = function register(on, ctx) {
 
   on(MSG.FILE_NOME_STATO, soloFilo(async () => ({ ok: true, disponibile: await disponibile() })));
   on(MSG.FILE_NOME_PROPONI, soloFilo(async (msg, sender) => {
-    const p = percorsoDi(msg, sender);
+    const p = await percorsoDi(msg, sender);
     return p ? NomiFile.proponi(p) : senza(p);
   }));
   on(MSG.FILE_RINOMINA, soloFilo(async (msg, sender) => {
-    const p = percorsoDi(msg, sender);
+    const p = await percorsoDi(msg, sender);
     return p ? NomiFile.rinomina(p, msg.nome) : senza(p);
   }));
   on(MSG.FILE_RIMETTI_NOMI, soloFilo(async (msg) => {
@@ -82,7 +82,7 @@ module.exports = function register(on, ctx) {
   // L'apertura entra nel filo da qui, com'è andata (#1561), con la chat della risposta che ha il bottone (#1561.7).
   const dallaRisposta = (msg) => (msg && typeof msg.chat === 'string' ? { chat: msg.chat, conversazione: true } : {});
   on(MSG.FILE_APRI, soloFilo(async (msg) => {
-    const p = percorsoDi(msg);
+    const p = await percorsoDi(msg);
     const r = await apriDalBottone(p);
     const chiesto = p || (typeof msg?.percorso === 'string' ? msg.percorso.trim() : '');
     if (chiesto) { try { require('../accaduti').fileAperto({ percorso: chiesto }, r, dallaRisposta(msg)); } catch (_) {} }
@@ -103,7 +103,7 @@ module.exports = function register(on, ctx) {
     }
   }
   on(MSG.FILE_MOSTRA_CARTELLA, soloFilo(async (msg) => {
-    const p = percorsoDi(msg);
+    const p = await percorsoDi(msg);
     if (!p) return senza(p);
     if (esiste(p)) { try { electron().shell.showItemInFolder(p); return { ok: true }; } catch (_) {} }
     // Il file non c'è più ma la cartella sì: la si mostra, non la si apre. Su Mac aprire una cartella .app lancia il

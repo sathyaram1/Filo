@@ -327,13 +327,14 @@
   function frase(fn, a) {
     try { return primaRiga(fn(a)); } catch (_) { return ''; }
   }
-  // Il file che il bottone apriva: riaperta, la chat lo ridisegna (solo un percorso del computer).
+  // Il file che il bottone apriva: riaperta, la chat lo ridisegna (un percorso del computer, o di rete dentro l'elenco
+  // dei documenti com'era quando il main l'ha mostrato: al clic il main lo rimisura).
   function fileDi(x) {
     const p = String((x && (x.percorso || x.path)) || '');
-    const N = global.SN_NOMI_FILE;
-    if (!p || p.length > MAX_PERCORSO || /[\u0000-\u001f\u007f]/.test(p) || (N && !N.percorsoLocale(p))) return null;
+    const inElenco = !!x && (x.inElenco === true || (!!x._output && x._output.inElenco === true));
+    if (!percorsoDelDisco(p, inElenco)) return null;
     const etichetta = breve(x.etichetta || x.label || '', 200);
-    return { percorso: p, ...(etichetta ? { etichetta } : {}) };
+    return { percorso: p, ...(etichetta ? { etichetta } : {}), ...(inElenco ? { inElenco: true } : {}) };
   }
   // La pagina che il collegamento riapriva: riaperta, la chat lo ridisegna (solo indirizzi del web o di Filo).
   function linkDi(x) {
@@ -491,9 +492,10 @@
   // cambi. Riaperta, l'azione ricomposta passa dalla stessa scelta della diretta (SN_RIGHE_ATTIVITA.bottoneSotto), così
   // un tipo nuovo non resta indietro. Solo dati semplici e corti: quello che non ci sta resta la riga.
   const nomeSemplice = (s) => typeof s === 'string' && !!s && s.length <= 300 && !/[\\/\u0000-\u001f\u007f]/.test(s);
-  const percorsoDelDisco = (p) => {
+  const percorsoDelDisco = (p, inElenco = false) => {
     const N = global.SN_NOMI_FILE;
-    return typeof p === 'string' && !!p && p.length <= MAX_PERCORSO && !/[\u0000-\u001f\u007f]/.test(p) && (!N || N.percorsoLocale(p));
+    return typeof p === 'string' && !!p && p.length <= MAX_PERCORSO && !/[\u0000-\u001f\u007f]/.test(p)
+      && (!N || N.fileDelBottone(p, inElenco));
   };
   // I tipi il cui bottone porta un percorso o un elenco lungo: di loro resta solo quello che il bottone usa.
   const RIDUCI = {
@@ -508,7 +510,7 @@
   // I bottoni che aprono qualcosa coi loro argomenti: solo quello che il bottone della diretta avrebbe aperto.
   const AMMESSA = {
     NAVIGA: (a) => !!linkDi(a) || !!(righe() && righe().apribileComunque(a)),
-    APRI_FILE: (a) => percorsoDelDisco(a.percorso || a.path),
+    APRI_FILE: (a) => percorsoDelDisco(a.percorso || a.path, !!a._output && a._output.inElenco === true),
   };
   function ridisegnoDi(x) {
     const type = String((x && x.type) || '').toUpperCase();
@@ -564,8 +566,11 @@
         ...(v.conferma.domanda ? { _domanda: v.conferma.domanda } : {}),
       };
     }
-    if (type === 'APRI_FILE' && fatta && v.file && percorsoDelDisco(v.file.percorso)) {
-      return { type, percorso: v.file.percorso, etichetta: v.file.etichetta || '', _executed: true };
+    if (type === 'APRI_FILE' && fatta && v.file && percorsoDelDisco(v.file.percorso, v.file.inElenco === true)) {
+      return {
+        type, percorso: v.file.percorso, etichetta: v.file.etichetta || '', _executed: true,
+        ...(v.file.inElenco === true ? { _output: { inElenco: true } } : {}),
+      };
     }
     if (type === 'NAVIGA' && fatta && v.link) return { type, url: v.link.url, label: v.link.etichetta || '', _executed: true };
     if (type === 'CERCA_SALVATE' && fatta && v.salvate) return { type, _executed: true, _output: { pagine: v.salvate, nominate: v.salvate.map((p) => p.id) } };

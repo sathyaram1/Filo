@@ -438,6 +438,8 @@ export const OPZIONI_REGISTRAZIONE = {
   '--ferma': { tipo: 'bandiera', comandi: ['--record-fixed'] },
   // La cartella della prova da utente, allegata al report (#2539).
   '--prova': { tipo: 'cartella', comandi: ['--record-fixed'] },
+  // La consegna con la prova accanto (#2505) di chi riprende un primo lavoro fermo su una domanda.
+  '--consegna': { tipo: 'file', forma: ' <file.json>', comandi: ['--record-fixed'] },
   // La sessione accesa per UN feedback (SPEC-RIDISEGNO-LAVORO.md § 2): riceve il ruolo della sessione, non dell'orchestratore.
   '--feedback': { tipo: 'testo', comandi: ['--preflight'], manca: 'il numero del feedback' },
 };
@@ -499,10 +501,11 @@ export function leggiOpzioniRegistrazione(list) {
  * Il payload della consegna «corretto», con la domanda se c'è. `sha`: la punta della cartella, che il registro del
  * ramo confronta con quella che troverà dopo (#1148; senza, il server segna il buco). PURA.
  */
-export function fixedPayload({ report, frase, branch, ferma, sha, domanda, motivo, riallineamento, prova } = {}) {
+export function fixedPayload({ report, frase, branch, ferma, sha, domanda, motivo, riallineamento, prova, consegna } = {}) {
   const p = { report: String(report || ''), userNote: String(frase || ''), branch: String(branch || '') };
   if (domanda && typeof domanda === 'object') p.domanda = domanda;
   if (prova && typeof prova === 'object') p.prova = prova;
+  if (consegna && typeof consegna === 'object') p.consegna = consegna;
   if (ferma === true) p.stop = true;
   if (/^[0-9a-f]{40}$/.test(String(sha || ''))) p.sha = String(sha);
   if (motivo && typeof motivo === 'object' && motivo.tipo) p.motivo = motivo;
@@ -1917,7 +1920,7 @@ export function fixedReplyText(id, reply, conDomanda = false) {
   if (reply && reply.giro === 'pieno') return `stato ${id}: consegnato; il server chiede la verifica del riallineamento, torna in coda per la verifica`;
   return `stato ${id}: consegnato, torna in coda per la verifica`;
 }
-async function recordFixed(id, report = '', frase = '', ferma = false, domanda = null, motivo = null, cartellaProva = '') {
+async function recordFixed(id, report = '', frase = '', ferma = false, domanda = null, motivo = null, cartellaProva = '', consegna = null) {
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
   // La consegna vale per un commit, come la critica (stessa regola, stessa
@@ -1998,7 +2001,7 @@ async function recordFixed(id, report = '', frase = '', ferma = false, domanda =
   if (prova && !prova.ok) return { rejected: true, formatRejected: true, message: prova.errore };
   const sent = await deliverToChannel('fixed', fixedPayload({
     report, frase, branch: next.branch || '', ferma, sha: puntaDellaCartella(), domanda, motivo, riallineamento: esito.riallineamento,
-    prova: prova && prova.prova,
+    prova: prova && prova.prova, consegna,
   }));
   if (prova && sent.outcome === 'ok') process.stderr.write(`${pa.testoProvaConsegnata(prova.prova, sent.prova)}\n`);
   if (sent.outcome === 'refused') {
@@ -2303,7 +2306,7 @@ export function usageText() {
     '                         da parte: registra il commit che toglie SOLO le loro prove del giro, dopo aver',
     '                         rilanciato quelle a cui ha tolto un caso o un aiuto (un caso rosso resta rosso);',
     '                         più tardi, per una prova dimenticata, il commit è l\'ultimo e da solo',
-    '  --record-fixed    <id> "<report>" [--frase "…"] [--domanda <file.json>] [--prova <cartella>] [--ticket <b>]',
+    '  --record-fixed    <id> "<report>" [--frase "…"] [--domanda <file.json>] [--prova <cartella>] [--consegna <file.json>] [--ticket <b>]',
     '                         il report non è facoltativo: da qui esce un esito, e l’owner legge questo',
     '  --record-secaudit <id> <pass|fail> --nota <file.md> [--ticket <b>]',
     '                         la nota dice cosa hai controllato e cosa hai trovato;',
@@ -3085,7 +3088,7 @@ if (isMainModule) {
       const ferma = opz['--ferma'] === true;
       const [, id, ...rest] = conBiglietto(argv);
       if (!id) { console.error('Uso: --record-fixed <id> "report" [--motivo "…" (obbligatorio per il correttore)] [--frase "…"] [--domanda <file.json>] [--prova <cartella>]'); process.exit(1); }
-      if (SEMBRA_OPZIONE(id)) { console.error(idCheSembraOpzione(id, '--motivo "…", --frase "…", --domanda <file.json>, --prova <cartella> e --ferma')); process.exit(1); }
+      if (SEMBRA_OPZIONE(id)) { console.error(idCheSembraOpzione(id, '--motivo "…", --frase "…", --domanda <file.json>, --prova <cartella>, --consegna <file.json> e --ferma')); process.exit(1); }
       const senza = fermaSenzaDomanda(ferma, opz['--domanda']);
       if (senza) { console.error(senza); process.exit(1); }
       // La frase è la riga in chiaro per chi ha mandato il feedback; il resto è il report per l'owner,
@@ -3095,7 +3098,7 @@ if (isMainModule) {
       // Un'altra cosa coi trattini davanti finirebbe sepolta nel report cifrato (#565).
       const altra = rest.find((a) => sembraOpzioneNelReport(a));
       if (altra) {
-        console.error(`Argomento non capito: ${altra} — non ho consegnato niente. Qui ci sono solo --motivo "…", --frase "…", --domanda <file.json>, --prova <cartella> e --ferma; il resto è il report, un testo solo fra virgolette.`);
+        console.error(`Argomento non capito: ${altra} — non ho consegnato niente. Qui ci sono solo --motivo "…", --frase "…", --domanda <file.json>, --prova <cartella>, --consegna <file.json> e --ferma; il resto è il report, un testo solo fra virgolette.`);
         process.exit(1);
       }
       // Anche di qui esce un esito — il lavoro torna in coda a un'altra
@@ -3113,7 +3116,14 @@ if (isMainModule) {
       const siFerma = !!(domanda && domanda.blocca !== false);
       const motivo = motivoDellaConsegna(opz['--motivo'], readMarker(ROOT)?.role, { siFerma });
       if (!motivo.ok) { console.error(`${motivo.errore} Non ho consegnato niente.`); process.exit(1); }
-      const s = await recordFixed(id, report, frase, ferma, domanda, motivo.motivo, typeof opz['--prova'] === 'string' ? opz['--prova'] : '');
+      let consegna = null;
+      if (opz['--consegna']) {
+        const { leggiConsegna } = await import('./lib/consegna.mjs');
+        const l = leggiConsegna(opz['--consegna'], ROOT);
+        if (l.errore) { console.error(`${l.errore}\nNon ho consegnato niente.`); process.exit(1); }
+        consegna = l.consegna;
+      }
+      const s = await recordFixed(id, report, frase, ferma, domanda, motivo.motivo, typeof opz['--prova'] === 'string' ? opz['--prova'] : '', consegna);
       if (s.rejected) esciRespinto(s);
       console.log(fixedReplyText(id, s.reply, ferma || !!domanda));
       process.exit(0);

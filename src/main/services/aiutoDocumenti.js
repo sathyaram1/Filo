@@ -22,16 +22,20 @@ const deps = {
   cerca: (cosa, opzioni) => require('./documentiIndice').cerca(cosa, opzioni),
   doveSta: (p) => require('./documentiIndice').doveSta(p),
   cartellaChiesta: (c) => require('./documentiIndice').cartellaChiesta(c),
+  fileDaAprire: (p) => require('./documentiIndice').fileDaAprire(p),
 };
 function configura(d) { Object.assign(deps, d || {}); }
 
-// wc → { dati: l'ultima ricerca com'è per il modello, chiavi: chiave → percorso, ferma: AbortController | null, chiede }
+// wc → { dati: l'ultima ricerca com'è per il modello, chiavi: chiave → percorso, ferma: AbortController | null, chiede,
+// prossimo: il numero del primo candidato della ricerca dopo }
 const perScheda = new WeakMap();
 
 function statoDi(wc) {
   let s = perScheda.get(wc);
   if (s) return s;
-  s = { dati: null, chiavi: new Map(), ferma: null, chiede: false };
+  // I numeri proseguono fra le ricerche e non ripartono con la pagina (#947.5): il modello li vede tutti nella
+  // conversazione, e un numero ripetuto aprirebbe il documento di un'altra ricerca.
+  s = { dati: null, chiavi: new Map(), ferma: null, chiede: false, prossimo: 1 };
   perScheda.set(wc, s);
   // Una pagina nuova è un'altra conversazione dell'Aiuto: le chiavi della vecchia non aprono più niente.
   try {
@@ -150,10 +154,12 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
     try { dove = await deps.doveSta(x.percorso); } catch (_) {}
     risultati.push({ ...x, dove });
   }
+  const primo = s.prossimo;
+  s.prossimo += risultati.length;
   const candidati = risultati.map((x, i) => {
     const chiave = crypto.randomBytes(16).toString('base64url');
     s.chiavi.set(chiave, x.percorso);
-    return { n: i + 1, nome: x.nome, dove: x.dove, tipo: x.tipo, data: x.data, pagine: x.pagine || 0, scansione: !!x.scansione, chiave };
+    return { n: primo + i, nome: x.nome, dove: x.dove, tipo: x.tipo, data: x.data, pagine: x.pagine || 0, scansione: !!x.scansione, chiave };
   });
   for (const k of s.chiavi.keys()) {
     if (s.chiavi.size <= CHIAVI_MAX) break;
@@ -161,7 +167,7 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
   }
   s.dati = {
     cercato: q,
-    risultati: risultati.map(({ percorso, cartella: _c, ...resto }) => resto),
+    risultati: risultati.map(({ percorso, cartella: _c, ...resto }, i) => ({ ...resto, n: primo + i })),
     indice: indicePerLaPagina(r && r.indice),
     fermata: !!(r && r.fermata),
     cartellaMancante: (r && r.cartellaMancante) || '',
@@ -196,13 +202,22 @@ function percorsoDi(wc, chiave) {
 
 const esiste = (p) => { try { return fs.statSync(p).isFile(); } catch (_) { return false; } };
 const nonCe = { ok: false, frase: 'Il file non c’è più: forse è stato spostato o cancellato' };
+const diRete = { ok: false, frase: 'Il file sta su un altro computer della rete: Filo apre solo i file di questo computer' };
+
+// Il file della chiave passa dalla regola dei bottoni della chat (#1499.1): una cartella tolta dall'elenco dopo la ricerca
+// non si apre più. null: su un altro computer fuori dall'elenco.
+async function fileDellaChiave(wc, chiave) {
+  const p = percorsoDi(wc, chiave);
+  return p ? deps.fileDaAprire(p) : '';
+}
 
 // L'apertura entra nel filo da qui, com'è andata, come quella dei bottoni della chat (#1561), con la conversazione
 // dell'Aiuto che ha trovato il documento (`opz.chat`): se ne va con lei.
 async function apri(wc, chiave, opz = {}) {
-  const p = percorsoDi(wc, chiave);
-  const r = await apriFile(p);
-  if (p) { try { require('./accaduti').fileAperto({ percorso: p }, r, opz); } catch (_) {} }
+  const p = await fileDellaChiave(wc, chiave);
+  const r = p === null ? diRete : await apriFile(p);
+  const chiesto = percorsoDi(wc, chiave);
+  if (chiesto) { try { require('./accaduti').fileAperto({ percorso: chiesto }, r, opz); } catch (_) {} }
   return r;
 }
 async function apriFile(p) {
@@ -215,8 +230,9 @@ async function apriFile(p) {
   }
 }
 
-function mostra(wc, chiave) {
-  const p = percorsoDi(wc, chiave);
+async function mostra(wc, chiave) {
+  const p = await fileDellaChiave(wc, chiave);
+  if (p === null) return diRete;
   if (!p) return nonCe;
   try {
     if (esiste(p)) { require('electron').shell.showItemInFolder(p); return { ok: true }; }
@@ -262,7 +278,8 @@ async function iconaDi(p) {
 
 // `da`: il webContents dove è partito il trascinamento (lo strato dei riquadri sopra la scheda, o la scheda).
 async function trascina(wc, chiave, da = wc) {
-  const p = percorsoDi(wc, chiave);
+  const p = await fileDellaChiave(wc, chiave);
+  if (p === null) return diRete;
   if (!p || !esiste(p)) return nonCe;
   try {
     da.startDrag({ file: p, icon: await iconaDi(p) });

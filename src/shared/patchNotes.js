@@ -18,6 +18,7 @@
         { testo: 'Nel tasto destro di una scheda le icone non saltano più quando ci passi sopra.', segnalazione: 2782 },
         { testo: 'La correzione automatica funziona anche su Discord, su X e negli editor di articoli come CKEditor, e corregge l\'ultima parola quando vai a capo. Ctrl+Z la annulla anche lì.', segnalazione: 1447 },
         { testo: 'Il tasto destro offre Incolla e Detta in tutti i campi dove scrivi, anche in quelli dove prima il menu era ridotto. «Menu di …» compare su più siti che hanno un loro menu, e se lo scegli dove il sito non ne ha uno resta nel resto della pagina.', segnalazione: [471, 589, 975] },
+        { testo: 'I documenti che Filo trova in una cartella di rete aggiunta da te hanno di nuovo il bottone e si aprono, in chat come nell\'Aiuto. Nell\'Aiuto, dopo più ricerche, il bottone apre sempre il documento di cui parla Filo, e un nome lungo si legge intero passandoci sopra.', segnalazione: [1499, 947] },
       ],
     },
     {

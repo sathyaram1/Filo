@@ -128,5 +128,12 @@
       && !/^(?:[\\/]{2}|[\\/]\?\?[\\/])/.test(s);
   }
 
-  global.SN_NOMI_FILE = { MAX_BASE, scomponi, tipoDi, pulisci, nomeLibero, nomeSenzaSenso, nomeVisibile, percorsoLocale };
+  // Il file che un bottone dei documenti apre: uno di questo computer, o uno di rete che il main ha visto dentro una
+  // cartella dell'elenco (`inElenco`, l'esito della regola di #1499.1: l'elenco la pagina non lo conosce).
+  function fileDelBottone(p, inElenco) {
+    const s = String(p || '').trim();
+    return percorsoLocale(s) || (inElenco === true && /^(?:[\\/]{2}[^\\/?.]|[a-z]:[\\/])/i.test(s));
+  }
+
+  global.SN_NOMI_FILE = { MAX_BASE, scomponi, tipoDi, pulisci, nomeLibero, nomeSenzaSenso, nomeVisibile, percorsoLocale, fileDelBottone };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
