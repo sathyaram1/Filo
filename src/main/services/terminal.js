@@ -9,7 +9,9 @@ const { spawn, execFile, execFileSync } = require('node:child_process');
 function killTree(child) {
   if (!child || child.killed) return;
   if (process.platform === 'win32') {
-    try { execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], () => {}); return; } catch (_) {}
+    // Se taskkill non parte o non riesce, almeno la shell si ferma: viva, il comando non finirebbe mai (#2842).
+    const ripiego = (err) => { if (err) try { child.kill('SIGKILL'); } catch (_) {} };
+    try { execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }, ripiego); return; } catch (_) {}
   }
   try { child.kill('SIGKILL'); } catch (_) {}
 }
