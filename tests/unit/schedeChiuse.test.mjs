@@ -153,6 +153,16 @@ test('una voce d\'archivio diventa una voce da riaprire con scroll, paese, color
   assert.equal('icona' in t, false);
 });
 
+// #2886.3 — riaperta dall'archivio (chat, pagine di Filo, dopo un riavvio) la scheda ha Indietro come con la pila.
+test('una voce d\'archivio porta con sé la cronologia di Indietro e Avanti, ripulita', () => {
+  const storia = { prima: [{ url: 'https://a.example/1', titolo: 'Uno' }, { url: 'javascript:alert(1)', titolo: 'no' }], dopo: [{ url: 'https://a.example/3' }] };
+  const v = SchedeChiuse.daArchivio(arch('x', 'https://a.example/2', '2026-10-22T10:00:00Z', { storia }));
+  assert.deepEqual(v.storia, { prima: [{ url: 'https://a.example/1', titolo: 'Uno' }], dopo: [{ url: 'https://a.example/3', titolo: '' }] });
+  for (const rotta of [null, 'x', { prima: 'a', dopo: [] }, { prima: [], dopo: [] }, { prima: [{ url: 'chrome://settings' }], dopo: [] }]) {
+    assert.equal('storia' in SchedeChiuse.daArchivio({ url: 'https://b.example/', storia: rotta }), false, JSON.stringify(rotta));
+  }
+});
+
 test('#1686: la musica chiusa si sceglie con la regola di Ctrl+Shift+T, dalla più recente a suonare', () => {
   const p = SchedeChiuse.crea();
   const voci = [
