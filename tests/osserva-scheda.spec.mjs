@@ -511,7 +511,7 @@ test('la scheda che passa a un altro sito smette di essere osservata; una pagina
 test('Preferenze: i limiti dei freni della scheda osservata sono quelli dell\'app, e un valore fuori torna dentro', async ({ openTab }) => {
   const pref = await openTab('filo://preferences/preferences.html');
   const L = await pref.evaluate(() => window.SN_CONST.OSSERVA_LIMITI);
-  const mille = (n) => Number(n).toLocaleString('it-IT');
+  const mille = (n) => Number(n).toLocaleString('it-IT', { useGrouping: true });
   await expect(pref.locator('label[for="osservaAttesa"]')).toContainText(`da ${mille(L.attesaMs[0])} a ${mille(L.attesaMs[1])}`);
   await expect(pref.locator('label[for="osservaTurniOra"]')).toContainText(`da ${mille(L.turniOra[0])} a ${mille(L.turniOra[1])}`);
   const turni = pref.locator('#osservaTurniOra');
