@@ -5,7 +5,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { segniDi } from '../../helpers/segniDelCorrettore.mjs';
 
 const SFONDO = '#3c3c3c';
-const TA = '<textarea id="f" lang="it" style="display:block;width:700px;height:260px;font:22px sans-serif;padding:28px 8px 8px"></textarea>';
+const TA = '<textarea id="f" spellcheck="true" lang="it" style="display:block;width:700px;height:260px;font:22px sans-serif;padding:28px 8px 8px"></textarea>';
 const PAGINA = `<!doctype html><meta charset="utf-8">
 <body style="margin:0;font:16px sans-serif;background:#fff">
 <header id="barra" style="position:fixed;top:0;left:0;right:0;height:90px;background:${SFONDO};z-index:5"></header>
