@@ -255,6 +255,54 @@ test('un risultato scelto prima della pausa resta al centro: la pausa che scade 
   await expect(bollaDi(primo)).not.toHaveClass(/dash-trovato/);
 });
 
+// #2821.1 — scelto un risultato mentre l'ultima lettera cerca ancora, l'elenco ridisegnato dopo non riarmava la pausa.
+test('scelto col clic o con Invio prima che torni la ricerca dell’ultima lettera, il centro resta sul risultato scelto', async ({ app }) => {
+  test.setTimeout(90_000);
+  await semina(app);
+  const PAUSA = 2500;
+  await app.evaluate((_e, ms) => globalThis.SN_STORAGE.updateSettings({ ricercaFilo: { pausaMs: ms } }), PAUSA);
+  const page = await casa(app);
+  const bollaDi = (testo) => page.locator('.dash-bubble-user').filter({ hasText: new RegExp(`${testo}(?!\\d)`) });
+  const voci = page.locator('#cercaRisultati .dash-cerca-msg');
+  const titoli = async () => (await voci.locator('.dash-cerca-titolo').allTextContents()).map((t) => t.trim());
+  // Una lettera in più e, nello stesso istante, la scelta: la ricerca della lettera nuova torna dopo.
+  const letteraEScelta = (come, i) => page.evaluate(([come, i]) => {
+    const c = document.querySelector('#cercaInput');
+    c.value += 'o';
+    c.dispatchEvent(new Event('input', { bubbles: true }));
+    if (come === 'clic') document.querySelectorAll('#cercaRisultati .dash-cerca-msg')[i].click();
+    else c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    return Date.now();
+  }, [come, i]);
+  const restaSul = async (scelto, primo, t) => {
+    await expect(bollaDi(scelto)).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => document.querySelector('#cercaInput').value)).toMatch(/o$/);
+    await expect(voci.first()).toBeVisible();
+    await page.waitForTimeout(Math.max(0, t + PAUSA + 800 - Date.now()));
+    await expect(bollaDi(scelto)).toBeInViewport();
+    await expect(bollaDi(scelto)).toHaveClass(/dash-trovato/);
+    await expect(bollaDi(primo)).not.toHaveClass(/dash-trovato/);
+  };
+
+  await tasto(page, 'cerca').click();
+  await page.mouse.move(5, 5);
+  await page.locator('#cercaInput').fill('riempitivo numer');
+  await expect(voci.nth(4)).toBeVisible();
+  let t = await titoli();
+  await restaSul(t[t.length - 1], t[0], await letteraEScelta('clic', t.length - 1));
+
+  // Con Invio: le frecce portano su un risultato più in basso, poi lettera e Invio insieme.
+  await page.keyboard.press('Escape');
+  await tasto(page, 'cerca').click();
+  await page.mouse.move(5, 5);
+  await page.locator('#cercaInput').fill('riempitivo numer');
+  await expect(voci.nth(4)).toBeVisible();
+  t = await titoli();
+  for (let k = 0; k < 4; k++) await page.keyboard.press('ArrowDown');
+  await expect(voci.nth(3)).toHaveClass(/scelta/);
+  await restaSul(t[3], t[0], await letteraEScelta('invio'));
+});
+
 test('«cerca nel filo orche» scritto nella chat apre la stessa ricerca, senza chiedere al modello', async ({ app }) => {
   test.setTimeout(45_000);
   await semina(app);
