@@ -182,8 +182,8 @@
 
   async function usa(r) {
     if (r.k === 'significato') return significato(r);
-    // Una scelta (clic, Invio, menu) chiude il seguire: la pausa o il passaggio che scadono dopo riportavano il centro
-    // altrove, e chiudevano i «risali» di fila (#2821).
+    // La pausa o il passaggio che scadono dopo la scelta riportavano il centro altrove, e chiudevano i «risali» di fila (#2821).
+    sceltoDopoLaBattuta = true;
     clearTimeout(seguiTimer);
     clearTimeout(passaggio);
     const i = voci.findIndex((v) => v._risultato === r);
