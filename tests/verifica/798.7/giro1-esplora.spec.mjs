@@ -42,7 +42,7 @@ async function letture(urls) {
   return out;
 }
 
-test('r1 un riquadro della stessa origine dentro un\'ombra esporta il canvas della pagina col rumore', async ({ openTab, testServer }) => {
+test('un riquadro della stessa origine dentro un\'ombra esporta il canvas della pagina col rumore', async ({ openTab, testServer }) => {
   test.setTimeout(120_000);
   const vuota = '<!doctype html><meta charset="utf-8"><body><p>riquadro</p></body>';
   const urls = { fuori: testServer.html(vuota), scritto: testServer.html(vuota), aggiunto: testServer.html(vuota), dopo: testServer.html(vuota) };
