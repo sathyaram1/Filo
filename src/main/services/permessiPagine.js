@@ -193,15 +193,15 @@ function decisione(ses, wc, origine, parte) {
   if (unaVoltaHa(wc, origine, parte)) return true;
   if (parte === SCARICAMENTI) return sceltaScaricamenti(ses, origine);
   const scelte = sceltePer(ses);
-  if (!String(parte).startsWith(FILE)) return scelte.get(`${origine}|${parte}`);
+  if (!diFile(parte)) return scelte.get(`${origine}|${parte}`);
   const chiesto = percorsoDi(parte);
-  const pre = `${origine}|${FILE}`;
+  const pre = `${origine}|`;
   let trovata;
   let lunga = -1;
   for (const [k, si] of scelte) {
-    if (!k.startsWith(pre)) continue;
-    const p = percorsoDi(k.slice(origine.length + 1));
-    if (p.length > lunga && contiene(p, chiesto)) { trovata = si; lunga = p.length; }
+    if (!k.startsWith(pre) || !diFile(k.slice(pre.length))) continue;
+    const p = percorsoDi(k.slice(pre.length));
+    if (p.length > lunga && dentro(p, chiesto)) { trovata = si; lunga = p.length; }
   }
   return trovata;
 }
