@@ -5613,6 +5613,7 @@ class TabManager {
     const visioni = [];
     const bloccate = [];
     const ignote = [];
+    const basi = [];
     let activeIndex = 0;
     try {
       const saved = await globalThis.SN_STORAGE?.getRaw?.(this._sessionKey(), null);
