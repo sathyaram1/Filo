@@ -167,11 +167,23 @@ export const ESEMPI = {
     'il verificatore registra la critica. Il correttore la riceve dal server',
     'chi corregge consegna, poi un altro verificatore riprova',
     'un rilievo col punto di domanda si corregge con l\'opzione consigliata dal verificatore',
-    'chi verifica riceve le correzioni del giro',
+    'verificatore e correttore non sono lo stesso agente',
+    'chi verifica e chi corregge non coincidono',
   ],
   titoliVietati: [
     'nessun testo di verifica anticipa il seguito del giro',
     'i documenti e le intestazioni che si leggono senza cercarli non anticipano il seguito del giro',
     'nei file di prova non si anticipa il seguito',
+    'nessun titolo di controllo racconta come prosegue il giro',
+    'nessun testo letto per caso racconta il seguito',
+    'nei file di prova il seguito resta nascosto',
+    'i documenti non dicono cosa succede dopo la critica',
   ],
+  titoliLegittimi: [
+    'un documento più lungo del tetto arriva a pagine, e il modello ne legge il seguito con filo(esito)',
+    'in chat, un file nascosto della cartella personale non si rinomina, e il perché dice che è nascosto',
+    'il giro dopo il bottone è muto: la risposta è quella scritta col bottone, una volta sola',
+  ],
+  // Un commento su due righe si legge come una frase sola.
+  commentiVietati: ['// il verificatore, a critica registrata,\n// passa alla correzione dei rilievi'],
 };
