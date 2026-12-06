@@ -48,8 +48,8 @@ const CHI_HA_VERIFICATO = new RegExp([
   /\bhai (?:appena )?(?:verificat\w*|criticat\w*|(?:scritt|registrat)\w* (?:la |le )?critic\w*)/,
 ].map((r) => r.source).join('|'), 'gi');
 
-// «rilievi da correggere» non dice chi corregge; «ha da correggere» sì (feedback #794).
-const CORREZIONE = /(?<!(?<!\b(?:ho|hai|ha|hanno|avrà|avrai|avranno) )\bda )\bcorre(?:gg\w*|zion\w*|ttor[ei])/gi;
+// «rilievi da correggere» e «si corregge» non dicono chi corregge; «ha da correggere» sì (feedback #794).
+const CORREZIONE = /(?<!(?<!\b(?:ho|hai|ha|hanno|avrà|avrai|avranno) )\bda |\bsi )\bcorre(?:gg\w*|zion\w*|ttor[ei])/gi;
 
 // Le due forme dei ruoli distinti, fra le due parole: un altro soggetto
 // («chi verifica e CHI corregge», «dopo di te chi corregge»), o un elenco di
