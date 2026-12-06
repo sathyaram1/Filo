@@ -32,6 +32,7 @@
         { testo: 'Entrando o uscendo dall\'account, «Invia attacco» del tasto destro compare o sparisce già al primo tasto destro anche nelle pagine che avevi aperto prima.', segnalazione: 991 },
         { testo: 'Una scheda chiusa e riaperta torna alla dimensione che il sito ha adesso, come le altre schede del sito, e non cambia più zoom da sola al primo link.', segnalazione: 2815 },
         { testo: 'La protezione fingerprinting vale anche nei riquadri che un sito nasconde dentro i suoi componenti. E un riquadro vuoto creato da un sito non lascia più capire che stai usando Filo, nemmeno con la protezione spenta.', segnalazione: 798 },
+        { testo: 'Nel terminale della home, il testo che mandi a un comando in corso e che lui non legge viene scartato quando il comando finisce, invece di partire come un comando nuovo, e sotto il comando lo leggi.', segnalazione: 892 },
       ],
     },
     {
