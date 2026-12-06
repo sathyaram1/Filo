@@ -354,6 +354,18 @@ function ritira(wc, token) {
   try { wc.mainFrame.send('filo:broadcast', { type: MSG().RIQUADRO_COOKIE_RITIRA, token }); } catch (_) {}
 }
 
+// Una risposta sul servizio vale per ogni proposta che chiede la stessa cosa, anche nelle altre schede (#760.1).
+function ritiraProposte(chiede) {
+  const via = [...proposte].filter(([, p]) => chiede(p));
+  for (const [token, p] of via) {
+    proposte.delete(token);
+    let w = null;
+    try { w = require('electron').webContents.fromId(p.wcId); } catch (_) {}
+    if (w && !w.isDestroyed()) ritira(w, token);
+  }
+  return via.map(([, p]) => p);
+}
+
 // Il tasto destro sul riquadro: riattiva o toglie i cookie del suo servizio, e il riquadro si ricarica.
 async function cambia(msg, sender) {
   const c = contesto(sender);
