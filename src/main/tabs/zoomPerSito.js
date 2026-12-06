@@ -16,6 +16,15 @@ function ospiteDelSito(url) {
   return /^https?:\/\//i.test(String(url || '')) ? ospiteDelloZoom(url) : '';
 }
 
+// Lo zoom salvato con una scheda riaperta o duplicata vale solo dove la memoria non conosce il sito (#2815.3): se no la
+// scheda resterebbe diversa dalle altre del sito e ci salterebbe al primo collegamento. null = vale quello del sito.
+function livelloDaRimettere(memoria, url, salvato) {
+  const n = Number(salvato);
+  if (salvato == null || !Number.isFinite(n)) return null;
+  const ospite = ospiteDelSito(url);
+  return ospite && memoria && memoria.livello(ospite) != null ? null : n;
+}
+
 function crea() {
   const livelli = new Map();
   return {
