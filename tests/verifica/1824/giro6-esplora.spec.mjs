@@ -190,7 +190,11 @@ test('app: raffica di clic su Zoom senza scelta ricordata: quante righe', async 
   for (const w of app.windows()) {
     try {
       const t = await w.evaluate(() => document.body.innerText);
-      if (/questa volta/.test(t)) console.log('MENU', JSON.stringify(t));
+      if (/la domanda del sito/.test(t)) {
+        const voci = await w.evaluate(() => [...document.querySelectorAll('button.item')].map((b) => b.getAttribute('aria-label') || b.textContent.trim()));
+        console.log('MENU', JSON.stringify(t), JSON.stringify(voci));
+        await w.screenshot({ path: 'tests/.shots/g6-menu-app.png' });
+      }
     } catch (_) {}
   }
 });
