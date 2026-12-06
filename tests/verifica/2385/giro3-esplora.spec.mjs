@@ -142,7 +142,7 @@ test('e: una pagina sporcata non scrive una pagina pulita', async ({ app, testSe
 <script>
 window.__esiti = {};
 document.getElementById('leggi').onclick = async () => { window.__esiti.leggi = await filo.leggi('schede'); };
-document.getElementById('figlia').onclick = async () => { window.__esiti.figlia = await filo.azione('home', { azione: 'pagina', titolo: 'Figlia', html: ${JSON.stringify(FIGLIA)} }); };
+document.getElementById('figlia').onclick = async () => { window.__esiti.figlia = await filo.azione('home', { azione: 'pagina', titolo: 'Figlia', html: ${JSON.stringify(FIGLIA).replace(/<\//g, '<\\/')} }); };
 </script></body>`;
   const page = await home(app);
   try {
