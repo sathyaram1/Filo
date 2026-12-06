@@ -7,6 +7,8 @@ import { createRequire } from 'node:module';
 // Un valore che non conosco vale «pieno»: mai meno verifica per un valore storto.
 export const VERIFIER_SCOPE_FILE = {
   pieno: 'verifier.md',
+  // Il mandato corto della classe «nascosto» (#2506).
+  corto: 'verifier-corto.md',
   riallineamento: 'verifier-riallineamento.md',
   chiusura: 'verifier-chiusura.md',
 };
