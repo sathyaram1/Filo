@@ -42,7 +42,7 @@ const CHI_HA_VERIFICATO = new RegExp([
   // «chi ha verificato», «chi ha scritto la critica», «lo stesso agente che ha registrato la critica».
   /\b(?:chi|che) (?:l[aoie] )?(?:ha|abbia|aveva|avrà) (?:appena )?(?:verificat\w*|criticat\w*|(?:scritt|registrat)\w* (?:la |le )?critic\w*)/,
   // «chi li ha scritti»: detto dei rilievi.
-  /\bchi l[ioae] ha (?:scritt|trovat|registrat)\w*/,
+  /\bchi l(?:[ioae] |')ha (?:scritt|trovat|registrat)\w*/,
   // Il tu rivolto a chi verifica.
   /\btu[ao]i? (?:critic\w*|verific\w*|rilievi)\b/,
   /\bhai (?:appena )?(?:verificat\w*|criticat\w*|(?:scritt|registrat)\w* (?:la |le )?critic\w*)/,
