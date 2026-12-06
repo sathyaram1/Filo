@@ -183,6 +183,24 @@ test('#1905.1: finita la pila, l\'archivio ridà anche la scheda di un file del 
   assert.equal(p.dallArchivio(voci).id, 'sito');
 });
 
+// #1905.11 — il capitolo riaperto dall'archivio riprende la cartella dell'indice da cui l'aveva.
+test('#1905.11: la voce d\'archivio di un file porta la base della sua concessione', () => {
+  const base = 'file:///home/u/libro/indice.html';
+  assert.equal(SchedeChiuse.daArchivio(arch('c', 'file:///home/u/libro/capitoli/uno.html', '2026-10-22T11:00:00Z', { fileBase: base })).fileBase, base);
+  assert.equal('fileBase' in SchedeChiuse.daArchivio(arch('s', 'https://a.example/', '2026-10-22T11:00:00Z')), false);
+});
+
+// #1905.9 — quali indirizzi tornano è scritto in un posto: la scelta di Ctrl+Shift+T e REOPEN_ARCHIVED_TAB lo chiedono qui.
+test('#1905.9: una regola sola per le schede riapribili, anche per la riapertura chiesta dalle pagine di Filo', () => {
+  for (const u of ['https://a.example/', 'http://a.example/x', 'file:///home/u/r.html']) assert.equal(SchedeChiuse.riapribile(u), true, u);
+  for (const u of ['filo://history/', 'about:blank', 'data:text/html,x', 'javascript:alert(1)', '', null]) assert.equal(SchedeChiuse.riapribile(u), false, String(u));
+  const fs = require('node:fs');
+  const handler = fs.readFileSync(require.resolve('../../src/main/services/handlers/tabs.js'), 'utf8');
+  const porta = handler.slice(handler.indexOf('MSG.REOPEN_ARCHIVED_TAB'));
+  assert.match(porta.slice(0, 2000), /riapribile\(url\)/, 'REOPEN_ARCHIVED_TAB chiede a riapribile');
+  assert.doesNotMatch(porta.slice(0, 2000), /https\?\|file|file\|https/, 'nessuna copia dell\'elenco degli schemi');
+});
+
 test('#1686: una riapertura segnata e non riuscita rende la voce di nuovo riapribile, da ogni porta', () => {
   const p = SchedeChiuse.crea();
   const voci = [arch('a', 'https://a.example/', '2026-10-22T10:00:00Z', { audioAt: '2026-10-22T09:59:00Z' })];
