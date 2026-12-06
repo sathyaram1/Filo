@@ -100,6 +100,54 @@ test('oltre il tetto il testo si tronca E il troncamento è dichiarato', async (
   // Il troncamento SILENZIOSO è il difetto vero: il modello risponderebbe su
   // metà documento credendo di averlo tutto.
   assert.equal(r.truncated, true);
+  assert.deepEqual([r.da, r.fino, r.totale], [0, DR.MAX_TEXT_CHARS, DR.MAX_TEXT_CHARS + 5000]);
+});
+
+// #2885 — un documento si leggeva fino a 16.000 caratteri: chi chiedeva un dato in fondo riceveva una risposta sull'inizio.
+test('il tetto di un documento dal disco è quello dei file dell\'Editor, non 16.000 caratteri', () => {
+  const SUM = globalThis.SN_EDITOR_SUMMARY;
+  assert.equal(DR.MAX_TEXT_CHARS, SUM.TESTO_AL_MODELLO_MAX);
+});
+
+test('un documento di testo da 60.000 caratteri arriva intero, col dato in fondo', async () => {
+  const p = join(TMP, 'registro-lungo.txt');
+  const testo = `INIZIO ${'Riga del registro con importi e scadenze. '.repeat(1400)}TOTALE IN FONDO: 4.321 euro`;
+  assert.ok(testo.length > 60000);
+  writeFileSync(p, testo, 'utf8');
+  const r = await DR.readDocument(p);
+  assert.equal(r.truncated, false);
+  assert.ok(r.text.endsWith('TOTALE IN FONDO: 4.321 euro'));
+  assert.deepEqual([r.da, r.fino, r.totale], [0, testo.length, testo.length]);
+});
+
+test('un Word da 40.000 caratteri arriva intero', async () => {
+  const p = join(TMP, 'contratto-lungo.docx');
+  const righe = Array.from({ length: 800 }, (_, i) => `Articolo ${i}: clausola del contratto di locazione.`);
+  writeFileSync(p, docx([...righe, 'FIRMA IN FONDO']));
+  const r = await DR.readDocument(p);
+  assert.equal(r.ok, true);
+  assert.ok(r.text.length > 40000, `letti ${r.text.length}`);
+  assert.ok(r.text.includes('FIRMA IN FONDO'));
+  assert.equal(r.truncated, false);
+});
+
+test('oltre il tetto il seguito si legge con `da`, da dove si era fermato, fino alla fine', async () => {
+  const p = join(TMP, 'libro.txt');
+  const totale = DR.MAX_TEXT_CHARS + 20000;
+  writeFileSync(p, `${'b'.repeat(totale - 'ULTIMA RIGA'.length)}ULTIMA RIGA`, 'utf8');
+  const primo = await DR.readDocument(p);
+  assert.equal(primo.fino, DR.MAX_TEXT_CHARS);
+  assert.ok(!primo.text.includes('ULTIMA RIGA'));
+  const seguito = await DR.readDocument(p, { da: primo.fino });
+  assert.equal(seguito.ok, true);
+  assert.deepEqual([seguito.da, seguito.fino, seguito.totale], [primo.fino, totale, totale]);
+  assert.ok(seguito.text.endsWith('ULTIMA RIGA'));
+  assert.equal(seguito.text.length, 20000);
+  // Un pezzo dal mezzo non è il documento intero, anche se arriva alla fine.
+  assert.equal(seguito.truncated, true);
+  // Oltre la fine: niente testo, e la lunghezza vera per dirlo.
+  const oltre = await DR.readDocument(p, { da: totale + 50 });
+  assert.deepEqual([oltre.text, oltre.da, oltre.totale], ['', totale, totale]);
 });
 
 test('sotto il tetto non si tronca niente', async () => {
