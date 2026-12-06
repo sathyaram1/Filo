@@ -68,7 +68,7 @@ async function scarica(ses, url, cookie) {
       if (tot > TETTO_BYTE) return {};
       pezzi.push(Buffer.from(value));
     }
-    return { buf: Buffer.concat(pezzi) };
+    return { buf: Buffer.concat(pezzi), altrove };
   } catch (_) {
     return { passeggero: true };
   } finally {
