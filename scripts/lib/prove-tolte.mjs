@@ -1106,13 +1106,19 @@ export function testoRiparatePerChiVerifica(lista) {
  */
 export function controllaProveTolte({
   shaPrima, root, log = console.log, lancia, prepara, conPulizia = true, messi = 0, shaCritica = '',
-  numeri, avvio = '', pulizieDopo = [], comando = '',
+  numeri, avvio = '', pulizieDopo = [], comando = '', cartella = '',
 } = {}) {
   if (!SHA.test(String(shaPrima || ''))) {
     return { ferma: false, testo: 'Non so da che commit è partita la correzione: le prove del giro cancellate o cambiate non le rilancio.' };
   }
-  const dal = proveTolteDal(shaPrima, root);
+  const dal = proveTolteDal(shaPrima, root, riferimentoPrincipale(root), cartella);
   if (dal === null) return { ferma: false, testo: 'Git non mi dice quali prove del giro sono state cancellate o cambiate: non le rilancio.' };
+  const altrui = testoProveAltrui(dal.altrui);
+  const esito = controllaLeProprie(dal, { shaPrima, root, log, lancia, prepara, conPulizia, messi, shaCritica, numeri, avvio, pulizieDopo, comando });
+  return altrui ? { ferma: esito.ferma, testo: [esito.testo, altrui].filter(Boolean).join('\n') } : esito;
+}
+
+function controllaLeProprie(dal, { shaPrima, root, log, lancia, prepara, conPulizia, messi, shaCritica, numeri, avvio, pulizieDopo, comando }) {
   // Tolta per intero da una pulizia dopo le correzioni è uscita lì; a cui ne ha tolto un caso si rilancia com'era dopo di lei.
   const { esenti, versioni } = effettiPulizieDopo(shaPrima, pulizieDopo, root);
   const prove = dal.prove.filter((f) => !esenti.has(f) || oggetto('HEAD', f, root));
