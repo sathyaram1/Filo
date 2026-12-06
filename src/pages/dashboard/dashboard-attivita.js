@@ -937,7 +937,7 @@
       }
       rimetti.disabled = false;
       if (!ok) {
-        rimetti.textContent = 'Non rimessa: riprova';
+        rimetti.textContent = 'Non riuscito: riprova';
         return;
       }
       rimetti.textContent = 'Rimetti';
