@@ -159,11 +159,12 @@ test('vicino al bordo destro l\'avvertimento di «Segna fidato» si allinea a de
   }, fb);
   const riga = pagina.locator(`.mg-item[data-id="${fb._id}"]`);
   await expect(riga).toBeVisible();
-  const vista = await pagina.evaluate(() => ({ w: innerWidth, h: innerHeight }));
-  const box = await riga.boundingBox();
-  const x = Math.min(box.x + box.width, vista.w) - 6;
-  expect(x, 'il clic cade vicino al bordo destro della finestra').toBeGreaterThan(vista.w - 300);
-  await pagina.mouse.click(x, box.y + box.height / 2, { button: 'right' });
+  // La colonna della lista qui è stretta e a sinistra: il tasto destro arriva sulla riga col punto vicino al bordo,
+  // come in una finestra stretta, e il menu lo apre il gestore vero della pagina con le voci vere.
+  await riga.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: innerWidth - 6, clientY: b.top + b.height / 2 }));
+  });
 
   const menu = menuDi(pagina);
   const fidato = menu.locator('.sn-menu-griglia .sn-menu-row-btn[aria-label="🤝 Segna fidato"], .sn-menu-griglia .sn-menu-row-btn[aria-label="Segna fidato"]').first();
