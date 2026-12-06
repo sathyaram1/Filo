@@ -23,9 +23,9 @@ function immaginiSulDisco(n = 1, { byte = PNG, nome = (i) => `foto ${i + 1}.png`
 }
 
 // Trascinamento vero, dal sistema, sul punto (x, y): `fasi` senza 'drop' lascia l'immagine sospesa sopra la pagina.
-async function lascia(page, files, { x = 200, y = 200, fasi = ['dragEnter', 'dragOver', 'drop'] } = {}) {
+async function lascia(page, files, { x = 200, y = 200, fasi = ['dragEnter', 'dragOver', 'drop'], items = [] } = {}) {
   const s = await page.context().newCDPSession(page);
-  const data = { items: [], files, dragOperationsMask: 1 };
+  const data = { items, files, dragOperationsMask: 1 };
   for (const type of fasi) await s.send('Input.dispatchDragEvent', { type, x, y, data });
   await s.detach().catch(() => {});
 }
