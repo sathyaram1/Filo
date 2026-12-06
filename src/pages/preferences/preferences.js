@@ -1933,6 +1933,7 @@
     if (r.ctrlZ === undefined) delete document.documentElement.dataset.filoCtrlZ;
     else document.documentElement.dataset.filoCtrlZ = r.ctrlZ;
     chiediTasti(false);
+    r.tasti.style.minWidth = '';
     const tornaIlFuoco = document.activeElement === r.tasti;
     disegnaScorciatoie(scorciatoieSalvate);
     if (tornaIlFuoco) { const t = rigaScorciatoia(r.id)?.querySelector('.sc-tasti'); if (t) t.focus(); }
