@@ -3,7 +3,6 @@
 
 async function esportaInUnFile({ win, chiavi = false } = {}) {
   const { dialog } = require('electron');
-  const fsp = require('node:fs/promises');
   const DiskStorage = require('../shim/storage');
   const { buildExportZip } = require('./exportData');
   const K = globalThis.SN_CONST.STORAGE_KEYS;
