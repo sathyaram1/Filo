@@ -647,5 +647,5 @@ module.exports = {
   suAccount,
   aggiornaFoto,
   // esportati per i test
-  _internals: { decodeJwtPayload, startLoopback, nuovoFlusso },
+  _internals: { decodeJwtPayload, startLoopback, nuovoFlusso, setSession },
 };
