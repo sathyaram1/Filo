@@ -276,6 +276,25 @@ test('le note di un evento proposto restano intere nella conversazione salvata',
   assert.equal(sporche.evento.dettagli, 'a b\nc');
 });
 
+// #2794.2 — non solo le note: la conversazione salvata tiene ogni campo come l'ha preparato il calendario, e il bottone
+// riaperto gli ridà lo stesso evento della diretta (il luogo su più righe compreso).
+test('riaperto, il bottone ridà al calendario lo stesso evento della proposta, luogo su più righe compreso', () => {
+  require(join(ROOT, 'src', 'shared', 'calendarEvent.js'));
+  const C = globalThis.SN_CALENDAR;
+  const luogo = 'Ospedale San Paolo\nPadiglione B, secondo piano';
+  for (const chiesto of [
+    { data: '2026-12-10', ora: '10:00', titolo: 'Visita', luogo, dettagli: 'Portare:\n- tessera' },
+    { data: '2026-12-10', titolo: 'Ferie', luogo, data_fine: '2026-12-12' },
+  ]) {
+    const ev = C.normalize(chiesto);
+    assert.equal(ev.luogo, luogo, 'il calendario tiene il luogo su più righe');
+    const voce = salvata({ type: 'EVENTO_CALENDARIO', _executed: false, _output: { proposta: true, evento: ev } });
+    assert.equal(voce.evento.luogo, luogo, 'la conversazione salvata non lo appiattisce');
+    assert.deepEqual(C.normalize(E.azioneRiaperta(voce)._output.evento), ev, 'riaperto, lo stesso evento della diretta');
+    assert.equal(C.buildIcs(C.normalize(E.azioneRiaperta(voce)._output.evento), { now: 0, uid: 'x' }), C.buildIcs(ev, { now: 0, uid: 'x' }));
+  }
+});
+
 test('sentinella: la home sceglie i bottoni in diretta e riaperti con le stesse regole', () => {
   const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
   const corpo = (nome) => src.slice(src.indexOf(`function ${nome}(`), src.indexOf('\n  }\n', src.indexOf(`function ${nome}(`)));
