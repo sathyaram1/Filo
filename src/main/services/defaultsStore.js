@@ -625,7 +625,7 @@ async function setLavoriServer(on, idToken) {
 const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 /** La forma di risposta coi bilanci tutti a `null`: un campo che nel documento non c'è resta vuoto. */
 function capsVuoti() {
-  const out = { fixInstructions: '', giroStretto: false, tettoVerifiche: null };
+  const out = { fixInstructions: '', tettoVerifiche: null };
   for (const k of CAP_KEYS) out[k] = null;
   return out;
 }
