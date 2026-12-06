@@ -107,6 +107,28 @@ export function svela(testo) {
   return trovate;
 }
 
+// Una frase va a capo dove capita, ma una riga vuota o una voce d'elenco ne cominciano un'altra:
+// i documenti si leggono a blocchi, i file di prova coi commenti consecutivi uniti (feedback #794.2).
+const NUOVO_BLOCCO = /^\s*$|^\s*(?:[-*>|#]|\d+[.)])\s/;
+
+export function unisciDocumento(testo) {
+  return String(testo).replace(/\r/g, '').split(/\n\s*\n|\n(?=\s*(?:[-*>|#]|\d+[.)])\s)/).map((b) => b.replace(/\s+/g, ' ')).join('\n');
+}
+
+// I pezzi di un file di prova da passare a `svela`: [{ riga, testo }], riga da 1, un commento su più righe è un pezzo solo.
+export function pezziDelFile(testo) {
+  const pezzi = [];
+  let aperto = null;
+  String(testo).replace(/\r/g, '').split('\n').forEach((riga, i) => {
+    const commento = riga.match(/^\s*(?:\/\/+|\/\*+|\*+\/?)(.*)$/);
+    if (!commento) { aperto = null; pezzi.push({ riga: i + 1, testo: riga }); return; }
+    const corpo = commento[1].replace(/\*\/\s*$/, '');
+    if (!aperto || NUOVO_BLOCCO.test(corpo)) { aperto = { riga: i + 1, testo: corpo.trim() }; pezzi.push(aperto); return; }
+    aperto.testo += ` ${corpo.trim()}`;
+  });
+  return pezzi;
+}
+
 // Frasi che tengono ferma la regola: le prime le prende, le seconde no.
 export const ESEMPI = {
   vietati: [
