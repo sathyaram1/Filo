@@ -428,6 +428,7 @@
       chat: chatDelComando,
       gettone: permesso.gettone,
       daFuori,
+      onStart: ({ testoAlComando }) => { if (testoAlComando) stdinInput.style.visibility = ''; },
       onData: ({ chunk, stream }) => appendOut(chunk, stream === 'stderr'),
       onExit: ({ code, cwd, avanzi }) => {
         if (cwd) setCwd(cwd);
