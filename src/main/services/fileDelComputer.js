@@ -175,6 +175,7 @@ function concessioneDi(percorso) {
   return {
     cartelle: larga ? [] : cartelleDi(cartella),
     file: new Set([chiave(percorso), chiave(vero(percorso)), ...(larga ? nominati(percorso, cartella) : [])]),
+    base: percorso,
   };
 }
 
