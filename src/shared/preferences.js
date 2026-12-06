@@ -103,6 +103,10 @@
     return global.SN_AVVISI;
   }
   const NOTIF_SEC_MAX = avvisiTempo().MAX_SEC;
+  function limitiOsserva(campo) {
+    const [min, max] = global.SN_CONST.OSSERVA_LIMITI[campo];
+    return `${cifre(min)}-${cifre(max)}`;
+  }
   const VOCE_MAX = 200;
 
   function tettoStile() {
