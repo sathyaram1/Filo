@@ -460,6 +460,11 @@
       e.stopPropagation();
       chiudi();
     });
+    document.addEventListener('mousemove', (e) => {
+      puntatore = { x: e.clientX, y: e.clientY };
+      const f = fermoDopoLaScelta;
+      if (f && (f.x !== e.clientX || f.y !== e.clientY)) fermoDopoLaScelta = null;
+    }, { passive: true });
     // Lo scorrimento a mano del centro ferma il centro che segue la battitura.
     for (const n of [d.bubblesEl].filter(Boolean)) {
       for (const ev of ['wheel', 'touchstart', 'pointerdown']) n.addEventListener(ev, () => { if (aperta) { manuale = true; clearTimeout(seguiTimer); } }, { passive: true });
