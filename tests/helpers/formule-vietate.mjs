@@ -41,8 +41,6 @@ export const TITOLI = [
 const CHI_HA_VERIFICATO = new RegExp([
   // «un altro verificatore» è già un ruolo distinto da chi ha verificato.
   /(?<!\b(?:altr[oaie]|nuov[oaie]|prossim[oaie]) )\bverificator[ei]\b/,
-  // «chi verifica» è il verificatore detto al presente.
-  /\bchi verific(?:a|ano|herà)\b/,
   // «chi ha verificato», «chi ha scritto la critica» o «i rilievi», «lo stesso agente che ha registrato la critica».
   /\b(?:chi|che) (?:l[aoie] )?(?:ha|abbia|aveva|avrà) (?:appena )?(?:verificat\w*|criticat\w*|(?:scritt|registrat|trovat)\w* (?:la |le |i )?(?:critic\w*|riliev\w*))/,
   // «chi li ha scritti», «i rilievi che hai trovato»: detto dei rilievi.
