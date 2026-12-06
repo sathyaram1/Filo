@@ -844,7 +844,7 @@ test('#1069.2 #482.1 il menu della scheda mostra una riga per la cartella e per 
   disco.isPersistent = () => true;
   const wc = wcFinto('https://cartella-lunga.example/');
   wc.session = disco;
-  chiedi(disco, wc, 'fileSystem', cartella('writable', '/home/anna/esportazioni'));
+  chiedi(disco, wc, 'fileSystem', cartella('writable', '/home/anna/Documenti/esportazioni'));
   Permessi.rispondi(disco.avvisi.at(-1).dati.id, true);
   Permessi.chiediApp(wc, 'zoommtg://zoom.us/join?confno=1', { gesto: true, apri: () => {} });
   Permessi.rispondi(disco.avvisi.at(-1).dati.id, false);
