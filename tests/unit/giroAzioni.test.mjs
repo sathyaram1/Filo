@@ -119,8 +119,9 @@ function giroConProposte() {
   const senzaNovita = (esiti) => proposte.senzaNovita(esiti, (e) => JSON.stringify(e.res.output || null));
   return { P, giro, partite, senzaNovita };
 }
-const spegni = (id, valore = 'spento') => ({ id, type: 'IMPOSTA_PREFERENZA', chiave: 'aggiornamenti_automatici', valore, _callId: id });
-const leggi = (id, extra = {}) => ({ id, type: 'LEGGI_IMPOSTAZIONI', cerca: 'aggiornamenti', _callId: id, ...extra });
+// Come arrivano dalla chat: gli argomenti del modello, il tipo e l'id della chiamata (`_callId`, fuori dalla firma).
+const spegni = (id, valore = 'spento') => ({ type: 'IMPOSTA_PREFERENZA', chiave: 'aggiornamenti_automatici', valore, _callId: id });
+const leggi = (id, extra = {}) => ({ type: 'LEGGI_IMPOSTAZIONI', cerca: 'aggiornamenti', _callId: id, ...extra });
 
 test('una proposta già in attesa non riparte, anche se la copia arriva nello stesso giro, e un giro di sole copie chiude', async () => {
   const { P, giro, partite, senzaNovita } = giroConProposte();
