@@ -1,6 +1,6 @@
 // Le richieste della pagina per una finestra che tiene, quando non caricano una pagina nuova (un collegamento a
-// un'ancora, window.open senza indirizzo, focus, il pulsante che l'ha aperta premuto di nuovo), arrivano al main, che la
-// porta davanti se c'è il clic (#737.8, tabs.js richiamataDallaPagina). Non decide niente: segnala soltanto.
+// un'ancora, window.open senza indirizzo, il pulsante che l'ha aperta premuto di nuovo, il focus chiesto alla finestra),
+// arrivano al main, che la porta davanti se c'è il clic (#737.8, tabs.js richiamataDallaPagina). Segnala soltanto.
 'use strict';
 
 const { SORGENTE: SEMBRA_NATIVA, firmato } = require('./sembraNativa.js');
