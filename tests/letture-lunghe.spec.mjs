@@ -101,7 +101,7 @@ test('un file dell\'Editor letto per intero e un documento nello stesso turno si
   await expect(page.locator('.dash-bubble-filo', { hasText: 'più testo di quanto il modello riesca' })).toHaveCount(0);
   const ultima = await ultimaRichiesta(app);
   expect(ultima).toMatch(/\[Caratteri da 0 a \d+ su \d+ del file tesi-1\][\s\S]*?Letto fino al carattere \d+ su \d+: il resto non stava/);
-  expect(ultima).toMatch(/il seguito si legge con file\(leggi_editor\) col fileId tesi-1 e da: \d+/);
+  expect(ultima).toMatch(/il seguito lo leggi da solo con file\(leggi_editor\) col fileId tesi-1 e da: \d+/);
 });
 
 test('se anche accorciando tutto non ci sta, l\'errore parla dei documenti letti, non di pagine', async ({ app, openTab }) => {
