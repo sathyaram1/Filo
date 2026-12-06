@@ -44,11 +44,12 @@ test('ogni ruolo riceve un testo intero, senza richiami rimasti dentro', () => {
 // I giri stretti (chiusura, riallineamento) cambiano il PERIMETRO, non il metro:
 // livelli, formato della critica, registrazione e seguito sono gli stessi del
 // giro pieno, parola per parola, o tre verificatori danno tre livelli diversi.
-test('i tre ambiti della verifica condividono livelli, critica e registrazione', () => {
+test('gli ambiti della verifica condividono livelli, critica e registrazione', () => {
   const pieno = readRoleInstructions('verifier');
   const coda = (t) => t.slice(t.indexOf('## Il livello e la sede di ogni rilievo'));
   assert.ok(coda(pieno).includes('--record-verifier') && coda(pieno).includes('## Dopo la registrazione'));
-  for (const scope of ['chiusura', 'riallineamento']) {
+  // Il mandato corto della classe «nascosto» (#2506) cambia le domande, non il metro.
+  for (const scope of ['chiusura', 'riallineamento', 'corto']) {
     const t = readRoleInstructions('verifier', { scope });
     assert.ok(t.length > 400 && !/<!--\s*includi:/i.test(t), `testo dell'ambito ${scope} vuoto o con un richiamo dentro`);
     assert.notEqual(t, pieno, `l'ambito ${scope} riceve il testo del giro pieno`);
