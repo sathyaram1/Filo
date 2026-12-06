@@ -175,9 +175,14 @@ function comandoPerPosix(command) {
 // stdout e stderr sono due tubi: l'errore di un comando poteva arrivare dopo il suo marcatore e finire sotto il comando
 // dopo. Il segno su stderr chiude anche quel tubo; chi ha chiuso lo stderr della shell lo aspetta al più ATTESA_ERR_MS.
 // Una riga sola: bash legge lo stdin a byte, e un comando che chiede (`cp -i`) si prendeva i marcatori come risposta.
+// #892.3 — il testo mandato al comando che lui non ha letto la shell lo eseguirebbe come comando suo: finito il comando
+// la shell legge e scarta tutto fino al segno FINEIN, che la sessione scrive quando vede DRENA, e conta le righe scartate.
 function righePosix(command, sid, n) {
-  return `${comandoPerPosix(command)}; __filo_s=$?; printf 'FILO_EFINE_${sid}:${n}\\n' >&2; `
-    + `printf 'FILO_META_${sid}:%s:%s\\n' "$__filo_s" "$PWD"\n`;
+  return `${comandoPerPosix(command)}; __filo_s=$?; printf 'FILO_DRENA_${sid}:${n}\\n'; __filo_d=0; `
+    + `while IFS= read -r __filo_l; do [ "$__filo_l" = 'FILO_FINEIN_${sid}:${n}' ] && break; `
+    + `[ -n "$__filo_l" ] && __filo_d=$((__filo_d + 1)); done; `
+    + `[ "$__filo_d" -gt 0 ] && printf 'FILO_AVANZI_${sid}:%s\\n' "$__filo_d"; `
+    + `printf 'FILO_EFINE_${sid}:${n}\\n' >&2; printf 'FILO_META_${sid}:%s:%s\\n' "$__filo_s" "$PWD"\n`;
 }
 const ATTESA_ERR_MS = 800;
 
