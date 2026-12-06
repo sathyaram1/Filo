@@ -514,7 +514,7 @@ async function lanciaAgenti(voci, { cartella, modello, paralleli, rilettura, dry
   const env = envFiglio(process.env, { cwd: ROOT });
   const auth = await esegui(bin, ['auth', 'status'], { env, timeoutMs: 60_000 });
   if (!accessoDaStatus(auth.stdout)) { console.error(SENZA_ACCESSO); return 3; }
-  const dirRuoli = join(ROOT, 'routines', 'roles');
+  const dirRuoli = join(QUI, 'routines', 'roles');
   const ruolo = espandiInclusioni(readFileSync(join(dirRuoli, 'scheda.md'), 'utf8'), dirRuoli);
   let costo = 0;
   let falliti = 0;
