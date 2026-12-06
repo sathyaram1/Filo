@@ -5759,7 +5759,7 @@ class TabManager {
         const id = this.openTab(url, { activate: false, suppressAutoplay: true, bloccoInPagina: true, rinvia: true, origine: { tipo: 'filo', gesto: false }, idRimessa: ids[i], fileDelComputer: true, fileBase: basi[i], restoreScrollPct: letture[i] });
         const nata = id ? this.tabs.find((t) => t.id === id) : null;
         if (!nata) return null;
-        if (storie[i] && !process.env.FILO_PROVA_SENZA) nata.storia = storie[i];
+        if (storie[i]) nata.storia = storie[i];
         Strade.misura('pagina', url, 'sessione_ripristinata', { incognito: this.incognito });
         this.visite.giaVista(nata.view.webContents, url);
         // §1.2/§1.3 — ripristina subito il colore identità salvato: la barra
