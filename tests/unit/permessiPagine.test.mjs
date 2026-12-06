@@ -833,7 +833,7 @@ test('#482.1 dalla chat la scelta su un\'app si toglie per nome dell\'app o per 
   assert.ok(Permessi.togliPerChat('riunioni-chat.example', 'microsoft').errore, 'una parola a metà non sceglie un\'app');
 });
 
-test('#1069.2 il menu della scheda toglie la scelta su una cartella col suo nome intero, che porta il percorso', () => {
+test('#1069.2 #482.1 il menu della scheda mostra una riga per la cartella e per l\'app decise, e la toglie col nome intero', () => {
   const ipc = readFileSync(new URL('../../src/main/ipc.js', import.meta.url), 'utf8');
   const da = ipc.indexOf("'tabs:permessi-dimentica'");
   const corpo = ipc.slice(da, ipc.indexOf('});', da));
@@ -844,11 +844,20 @@ test('#1069.2 il menu della scheda toglie la scelta su una cartella col suo nome
   disco.isPersistent = () => true;
   const wc = wcFinto('https://cartella-lunga.example/');
   wc.session = disco;
-  chiedi(disco, wc, 'fileSystem', cartella('writable'));
+  chiedi(disco, wc, 'fileSystem', cartella('writable', '/home/anna/esportazioni'));
   Permessi.rispondi(disco.avvisi.at(-1).dati.id, true);
-  const parte = Permessi.scelteDi(wc).scelte.find((s) => s.parte.startsWith('file:')).parte;
+  Permessi.chiediApp(wc, 'zoommtg://zoom.us/join?confno=1', { gesto: true, apri: () => {} });
+  Permessi.rispondi(disco.avvisi.at(-1).dati.id, false);
+  // Le scelte come le passa il main alla cornice (tabs:permessi), date al menu che la cornice apre.
+  require('../../src/shared/menuLinguetta.js');
+  const menu = globalThis.SN_MENU_LINGUETTA.voci({ id: 1 }, { permessi: Permessi.scelteDi(wc).scelte.map(({ parte, si }) => ({ parte, si })) });
+  const righe = menu.filter((v) => String(v.action || '').startsWith('tab-permesso-togli:'));
+  assert.deepEqual(righe.map((v) => v.label), ['Modifica di esportazioni: consentita', 'Apertura di Zoom: negata']);
+  const parte = righe[0].action.slice('tab-permesso-togli:'.length);
   assert.ok(parte.length > 40);
   assert.equal(Permessi.dimentica(wc, parte).tolte, 1);
+  assert.equal(Permessi.dimentica(wc, righe[1].action.slice('tab-permesso-togli:'.length)).tolte, 1);
+  assert.deepEqual(Permessi.scelteDi(wc).scelte, []);
 });
 
 // Electron 39+ non manda più la richiesta di scrittura su una maniglia che il sito ha già: la fa partire la pagina.
