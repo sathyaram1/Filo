@@ -79,10 +79,12 @@ test('ogni ambito della verifica riceve un testo che passa le spie del ruolo', (
 // Vale anche per ciò che si incontra senza cercarlo fuori dal ruolo (documenti nominati da CLAUDE.md, compito
 // locale, aiuto, intestazioni degli strumenti), letto unito perché una frase va a capo dove capita.
 test('le formule vietate prendono le frasi che lo dicono e lasciano stare quelle legittime', async () => {
-  const { svela, TITOLI, ESEMPI } = await import('../helpers/formule-vietate.mjs');
+  const { svela, TITOLI, ESEMPI, pezziDelFile } = await import('../helpers/formule-vietate.mjs');
   for (const t of ESEMPI.titoliVietati) assert.ok(TITOLI.some((r) => r.test(t)), `titolo non preso: «${t}»`);
+  for (const t of ESEMPI.titoliLegittimi) assert.ok(!TITOLI.some((r) => r.test(t)), `titolo preso per sbaglio: «${t}»`);
   for (const f of ESEMPI.vietati) assert.ok(svela(f).length, `non presa: «${f}»`);
   for (const f of ESEMPI.legittimi) assert.deepEqual(svela(f), [], `presa per sbaglio: «${f}»`);
+  for (const c of ESEMPI.commentiVietati) assert.ok(pezziDelFile(c).some((p) => svela(p.testo).length), `commento non preso: «${c}»`);
 });
 
 test('documenti nominati da CLAUDE.md, aiuto, compito locale e intestazioni degli strumenti passano le formule vietate', async () => {
