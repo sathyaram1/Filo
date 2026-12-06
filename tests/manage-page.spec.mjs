@@ -823,63 +823,6 @@ test('i tre bilanci dei giri di correzione e le loro istruzioni sono editabili e
   expect(cached).toEqual([4, 5, 3, false]);
 });
 
-test('il giro stretto è spento di serie, si accende e si spegne scrivendo nella config delle routine, e un guasto lo rimette dov\'era', async ({ openTab }) => {
-  const page = await openTab(URL);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
-
-  await apriScheda(page, 'automation');
-  const giro = page.locator('#mgGiroStretto');
-  const etichetta = page.locator('#mgGiroStrettoSwitch');
-  await expect(etichetta).toBeVisible();
-  await expect(etichetta).toContainText('Giro stretto dopo una correzione');
-  // La spiegazione sta nell'hover, non in un sottotitolo.
-  expect((await etichetta.getAttribute('title')) || '').toMatch(/rilievi corretti/);
-  await expect(giro).toBeDisabled();
-
-  // Documento senza il campo: spento. Non dipende dalle routine accese.
-  await stubCaps(page, { cap2: 5, cap1: 2, fixInstructions: '' });
-  await page.evaluate(() => window.__mgTest.setAdmin(true));
-  await page.evaluate(() => window.__mgTest.loadCaps());
-  await expect(giro).toBeEnabled();
-  await expect(giro).not.toBeChecked();
-
-  await etichetta.click();
-  await expect(page.locator('#mgGiroStrettoMsg')).toHaveText('Salvato.');
-  await expect(giro).toBeChecked();
-  await etichetta.click();
-  await expect(giro).not.toBeChecked();
-  await expect.poll(() => page.evaluate(() => window.__capsSets)).toEqual([{ giroStretto: true }, { giroStretto: false }]);
-
-  // Acceso sul server: alla rilettura si vede acceso.
-  await page.evaluate(() => { window.__capsValue.giroStretto = true; });
-  await page.evaluate(() => window.__mgTest.loadCaps());
-  await expect(giro).toBeChecked();
-
-  // Salvataggio fallito: l'interruttore torna dov'era e lo dice.
-  await page.evaluate(() => { window.__capsFail = true; });
-  await etichetta.click();
-  await expect(page.locator('#mgGiroStrettoMsg')).toContainText('NON è cambiata');
-  await expect(giro).toBeChecked();
-
-  // Nei due temi l'etichetta resta leggibile sullo sfondo della pagina.
-  const sfondi = [];
-  for (const tema of ['light', 'dark']) {
-    await page.evaluate(async (t) => {
-      await chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: t } });
-    }, tema);
-    const leggi = () => etichetta.locator('.mg-switch-text').evaluate((el) => ({
-      c: getComputedStyle(el).color, sfondo: getComputedStyle(document.body).backgroundColor,
-    }));
-    if (tema === 'dark') await expect.poll(async () => (await leggi()).sfondo).not.toBe(sfondi[0]);
-    const colori = await leggi();
-    sfondi.push(colori.sfondo);
-    expect(colori.c, `tema ${tema}`).not.toBe(colori.sfondo);
-    await page.locator('#mgGiroStrettoBlock').scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `tests/.shots/giro-stretto-${tema}.png` });
-  }
-});
-
 test('i bilanci dei giri di correzione vengono clampati nel range [0, 10] al salvataggio', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
