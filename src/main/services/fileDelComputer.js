@@ -53,6 +53,20 @@ function indirizzoDi(percorso) {
   return require('node:url').pathToFileURL(percorso).href;
 }
 
+// Il titolo della scheda di un file (#1905.14): quello della pagina, o il nome del file quando la pagina non ne ha uno
+// suo (un .txt, un HTML senza <title>), dove Chromium dà niente o l'indirizzo.
+function titoloDelFile(titolo, url) {
+  const t = String(titolo || '').trim();
+  const p = percorsoDi(url);
+  const nome = p ? path.basename(p) : '';
+  if (!nome) return t;
+  const barre = (s) => s.replace(/\\/g, '/');
+  let decodificato = String(url || '');
+  try { decodificato = decodeURI(decodificato); } catch (_) {}
+  const indirizzo = !t || /^file:/i.test(t) || t === decodificato || (/[\\/]/.test(t) && barre(t).endsWith(`/${barre(nome)}`));
+  return indirizzo ? nome : t;
+}
+
 // { ok: true, percorso, url, richiesto? } o { ok: false, motivo: 'rete'|'tipo'|'assente'|'cartella', percorso, ambigui? }.
 // `richiesto`: il percorso scritto, quando non c'era e si è preso l'unico file dal nome quasi uguale.
 async function giudica(input) {
