@@ -1826,7 +1826,7 @@ class TabManager {
       fileBase: fileDelComputer && typeof voce.fileBase === 'string' ? voce.fileBase : null,
       restoreScrollPct: typeof voce.scroll === 'number' ? voce.scroll : null,
       restoreZoomLevel: typeof voce.zoom === 'number' && voce.zoom ? voce.zoom : null,
-      origine: { tipo: 'filo' },
+      origine: { tipo: 'filo', gesto: true },
     });
     // Una pagina di Filo già aperta riporta lì (#252): quella scheda non prende posto né cronologia della chiusa.
     const tab = id && !prima.has(id) ? this.tabs.find((t) => t.id === id) : null;
