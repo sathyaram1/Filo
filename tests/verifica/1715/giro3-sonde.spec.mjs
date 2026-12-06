@@ -389,10 +389,13 @@ test('giro3 pagina riscritta a finestra normale, niente di Filo aperto: un Esc a
   expect(await page.evaluate(() => window.__esc || 0)).toBe(1);
 });
 
-test('giro3 pagina riscritta a finestra normale: due Esc di fila arrivano al sito tutti e due', async ({ app, openTab, testServer }) => {
+test('r1 pagina riscritta e occupata, due Esc a un decimo di secondo: arrivano al sito tutti e due', async ({ app, openTab, testServer }) => {
   const page = await apriRiscritta(openTab, testServer);
-  await escDaMain(app, 2);
-  await pausa(1000);
+  await page.evaluate(() => { setTimeout(() => { const t = Date.now(); while (Date.now() - t < 700) { /* pagina occupata */ } }, 0); });
+  await escDaMain(app, 1);
+  await pausa(120);
+  await escDaMain(app, 1);
+  await pausa(2000);
   expect(await page.evaluate(() => window.__esc || 0)).toBe(2);
 });
 
