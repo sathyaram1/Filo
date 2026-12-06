@@ -153,6 +153,59 @@ test('la prova della segnalazione: sul sito del fornitore l’Aiuto trova la bol
   }
 });
 
+// #947.5 — due ricerche nella stessa conversazione: «ridammi quella della luce» col numero della prima ricerca dà la
+// bolletta della luce, non il documento con lo stesso numero dell'ultima. E il nome lungo si legge intero al passaggio.
+test('dopo due ricerche il numero della prima apre ancora il suo documento, e il nome lungo si legge al passaggio', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const dir = join(await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR), 'Numeri');
+  mkdirSync(dir, { recursive: true });
+  const LUCE = 'Bolletta Energia Elettrica marzo 2026 cliente 0012345 fattura 2026-031544.txt';
+  const GAS = 'scan_00232.txt';
+  writeFileSync(join(dir, LUCE), 'Fornitura energia elettrica, consumo 312 kWh, periodo marzo 2026');
+  writeFileSync(join(dir, GAS), 'Fornitura gas naturale, consumo 85 Smc, periodo marzo 2026');
+  try {
+    const page = await testServer.openReady(openTab, PAGINA);
+    await preparaModelli(app);
+    await aiutoFinto(app, [
+      ['Ridammi', JSON.stringify({ text: 'Ecco di nuovo la bolletta della luce.', file: 1, status: 'done' })],
+      ['gas naturale Smc', JSON.stringify({ text: 'Ecco la bolletta del gas.', file: 2, status: 'done' })],
+      ['energia elettrica kWh', JSON.stringify({ text: 'Ecco la bolletta della luce.', file: 1, status: 'done' })],
+      ['quella del gas', JSON.stringify({ action: 'documenti', cosa: 'gas naturale Smc', text: 'Cerco quella del gas.' })],
+      ['', JSON.stringify({ action: 'documenti', cosa: 'energia elettrica kWh', text: 'La cerco fra i tuoi documenti.' })],
+    ]);
+    await shellCheRegistra(app);
+    const aiuto = await apriAiuto(app, shell, page);
+    const file = aiuto.locator('.sn-sidebar .sn-sidebar-file');
+
+    await chiediAllAiuto(aiuto, RICHIESTA);
+    await clickConfirm(await confermaSopraPagina(app, { timeout: 20_000 }), 'ok');
+    await expect(file).toHaveCount(1, { timeout: 20_000 });
+    await expect(file.last().locator('.sn-sidebar-file-nome')).toHaveText(LUCE);
+
+    await chiediAllAiuto(aiuto, 'E quella del gas?');
+    await clickConfirm(await confermaSopraPagina(app, { timeout: 20_000 }), 'ok');
+    await expect(file).toHaveCount(2, { timeout: 20_000 });
+    await expect(file.last().locator('.sn-sidebar-file-nome')).toHaveText(GAS);
+    // Il modello vede la seconda ricerca coi numeri che proseguono: il gas è il 2, non un altro 1.
+    const visti = await app.evaluate(() => globalThis.__visti);
+    const seconda = testoDi(visti.filter((m) => testoDi(m).includes('DOCUMENTI_TROVATI')).pop());
+    expect(seconda).toContain(`2. ${GAS}`);
+
+    await chiediAllAiuto(aiuto, 'Ridammi quella della luce');
+    await expect(file).toHaveCount(3, { timeout: 20_000 });
+    await expect(file.last().locator('.sn-sidebar-file-nome')).toHaveText(LUCE);
+    // Il nome nel bottone finisce coi puntini; al passaggio si legge intero, poi l'azione.
+    await expect(file.last()).toHaveAttribute('title', `${LUCE} · Apri, o trascinalo nella pagina`);
+    const tagliato = await file.last().locator('.sn-sidebar-file-nome').evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(tagliato, 'nella prova il nome è davvero lungo per il bottone').toBe(true);
+    await file.last().click();
+    await expect.poll(() => app.evaluate(() => globalThis.__aperti)).toEqual([join(dir, LUCE)]);
+    await aiuto.screenshot({ path: 'tests/.shots/aiuto-cerca-documenti-due-ricerche.png' });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('con Annulla nel popup non si cerca niente e l’Aiuto non riceve documenti', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const dir = join(await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR), 'Annulla');

@@ -83,6 +83,14 @@ test('il bottone di un file torna solo per un percorso del computer', () => {
   assert.deepEqual(v.file, { percorso: casa, etichetta: 'La fattura' });
   assert.equal(E.voceArchivio({ type: 'APRI_FILE', percorso: 'https://x.example/a.pdf', _executed: true }).file, undefined);
   assert.equal(E.voceArchivio({ type: 'APRI_FILE', esito: 'fatto', file: { percorso: `${casa}\n` } }).file, undefined);
+  // #1499.1 — un file di rete torna col segno del main (dentro una cartella dei documenti), e riaperto ha ancora il bottone.
+  const rete = '\\\\nas\\condivisa\\Bollette\\luce.pdf';
+  assert.equal(E.voceArchivio({ type: 'APRI_FILE', percorso: rete, _executed: true }).file, undefined);
+  const r = E.voceArchivio({ type: 'APRI_FILE', percorso: rete, _executed: true, _output: { inElenco: true } });
+  assert.deepEqual(r.file, { percorso: rete, inElenco: true });
+  const riletta = E.voceArchivio(JSON.parse(JSON.stringify(r)));
+  assert.deepEqual(riletta.file, r.file, 'riletta dall\'archivio resta uguale');
+  assert.deepEqual(E.azioneRiaperta(riletta), { type: 'APRI_FILE', percorso: rete, etichetta: '', _executed: true, _output: { inElenco: true } });
 });
 
 test('il collegamento di una pagina aperta e le pagine salvate nominate tornano coi loro dati, solo indirizzi del web', () => {
