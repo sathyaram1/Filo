@@ -348,8 +348,11 @@ test('con un modello da 32.000 token il documento lungo si rilegge dentro la fin
     });
     globalThis.__rifiuti = 0;
     const P = globalThis.SN_PROVIDERS;
+    // Il documento dell'Aiuto sta in un messaggio fatto di parti, accanto allo screenshot (#1098): si conta il testo.
+    const testo = (m) => (typeof m.content === 'string' ? m.content
+      : (Array.isArray(m.content) ? m.content.filter((p) => p && p.type === 'text').map((p) => p.text).join('\n') : ''));
     const risposta = ({ attempts, messages }) => {
-      const tutto = messages.map((m) => String(m.content || '')).join('\n');
+      const tutto = messages.map(testo).join('\n');
       if (tutto.length > 100_000) {
         globalThis.__rifiuti += 1;
         const chiesti = Math.round(tutto.length / 3);
