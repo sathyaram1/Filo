@@ -263,7 +263,7 @@ function nelTesto(t, punti) {
 }
 // Una domanda che arriva prima del conto non lo fa tutto adesso: con un testo lungo appena incollato una lettura fermava
 // l'app quasi due secondi (#810.30). Un pezzo è un tratto del testo compatto: si conta solo attorno a dove il valore
-// compare, con lo stesso margine delle finestre, e sempre tutto solo se quei tratti coprono quasi tutto il testo.
+// compare, con lo stesso margine delle finestre; tutto solo se quei tratti coprono più di metà del testo.
 function pezzoVicino(voce, v) {
   const t = voce.testo.replace(/\u0001/g, '\n');
   if (voce.compatto === undefined) voce.compatto = compatto(t);
