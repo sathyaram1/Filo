@@ -15,14 +15,15 @@ function buildRiquadriVuotiSource(corpi) {
   var D = Object.getOwnPropertyDescriptor, def = Object.defineProperty, R = Reflect.apply, protoDi = Object.getPrototypeOf;
   var proprio = Object.prototype.hasOwnProperty, suEvento = EventTarget.prototype.addEventListener, allora = Promise.prototype.then;
   function campo(x, k) { return x && R(proprio, x, [k]) ? x[k] : undefined; }
-  // I sostituti somigliano ai nativi a chi li ispeziona (#799): niente prototype né new, stessa lunghezza, testo nativo;
-  // i corpi lo usano per i loro.
+  // I sostituti somigliano ai nativi a chi li ispeziona (#799): niente prototype né new, lunghezza e prototipo da
+  // travesti, testo nativo; i corpi lo usano per i loro.
   var finti = new WeakMap();
   function comeNativo(f, v, nome) {
-    try { def(f, 'length', { __proto__: null, value: v.length, configurable: true }); } catch (e) {}
+    travesti(f, v);
     finti.set(f, 'function ' + nome + '() { [native code] }');
     return f;
   }
+  ${TRAVESTI}
   // Ogni sostituto rilancia i suoi errori con pulisci (#1616.1); anche i corpi.
   ${PULISCI}
   var corpi = [${corpi.join(',\n')}];
