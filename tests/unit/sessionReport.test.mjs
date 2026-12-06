@@ -1440,7 +1440,7 @@ test('#2793 un comando spostato in sottofondo al timeout porta il segno nell’a
 });
 
 // #2123: la spesa per modello e il contesto iniziale, che `manutentore rapporti --sessioni` somma sull'insieme.
-const USO = (input, cw, cr, out) => ({ input_tokens: input, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: out });
+const USO_DI = (input, cw, cr, out) => ({ input_tokens: input, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: out });
 const RIGHE_RUOLO = [
   assistant('r1', 'claude-opus-5-5', USO_DI(10, 20000, 0, 10), [{ type: 'tool_use', id: 'd1', name: 'Bash', input: { command: 'node dispatch.mjs' } }], T('00:01')),
   result('d1', '{"role":"resolver","instructions":"Il ruolo sta nel file: leggilo"}', T('00:02')),
