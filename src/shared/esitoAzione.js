@@ -737,7 +737,7 @@
   function rispostaDelTurno(ore, turno) {
     const lista = Array.isArray(ore) ? ore : [];
     const t = Date.parse(turno);
-    let k = lista.lastIndexOf(turno);
+    let k = turno ? lista.lastIndexOf(turno) : -1;
     if (k < 0 && Number.isFinite(t)) k = lista.findLastIndex((o) => Date.parse(o) <= t);
     return k < 0 ? lista.length - 1 : k;
   }
