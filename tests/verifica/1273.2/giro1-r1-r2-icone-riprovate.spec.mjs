@@ -25,7 +25,6 @@ async function sito() {
     } else if (host === 'dietro-portale.test' && stato.portale) {
       res.writeHead(302, { location: `http://login.portale.test:${porta}/accedi` });
       res.end();
-    } else if (stato.giu) { res.writeHead(503); res.end();
     } else if (req.url === '/favicon.ico') {
       res.writeHead(200, { 'content-type': 'image/png' });
       res.end(PNG);
