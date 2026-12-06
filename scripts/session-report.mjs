@@ -348,6 +348,13 @@ export function notaContestoIniziale(c) {
   return primo || ruolo ? `${NOTA_CONTESTO_INIZIALE}: prima richiesta ${primo}, dopo il ruolo ${ruolo}` : '';
 }
 
+/** Il rapporto da spedire: le due note dei conti al posto di quelle vecchie. Muta `rep` e lo restituisce. PURA. */
+export function conNoteDeiConti(rep) {
+  rep.notes = (rep.notes || []).filter((n) => !NOTE_DEI_CONTI.test(n));
+  for (const nota of [notaModelli(perModelloDi(rep)), notaContestoIniziale(contestoInizialeDi(rep))]) if (nota) rep.notes.push(nota);
+  return rep;
+}
+
 /** I token di una nota di notaContestoIniziale, o null se non è quella. PURA. */
 export function leggiNotaContestoIniziale(nota) {
   const m = /^contesto iniziale: prima richiesta (\d+), dopo il ruolo (\d+)/.exec(String(nota || ''));
