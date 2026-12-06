@@ -15,6 +15,7 @@ for (const via of ['clic', 'Invio']) {
       campo.dispatchEvent(new Event('input', { bubbles: true }));
       if (v === 'clic') [...document.querySelectorAll('#cercaRisultati .dash-cerca-msg')].find((b) => b.textContent.includes('come cacciano')).click();
       else campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      window.__vai = [];
       return Date.now();
     }, via);
     await expect(page.locator('#cercaRisultati .dash-cerca-msg', { hasText: 'orchidee' })).toHaveCount(0, { timeout: 8_000 });
