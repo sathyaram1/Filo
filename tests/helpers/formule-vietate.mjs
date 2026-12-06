@@ -41,17 +41,23 @@ export const TITOLI = [
 const CHI_HA_VERIFICATO = new RegExp([
   // «un altro verificatore» è già un ruolo distinto da chi ha verificato.
   /(?<!\b(?:altr[oaie]|nuov[oaie]|prossim[oaie]) )\bverificator[ei]\b/,
-  // «chi ha verificato», «chi ha scritto la critica», «lo stesso agente che ha registrato la critica».
-  /\b(?:chi|che) (?:l[aoie] )?(?:ha|abbia|aveva|avrà) (?:appena )?(?:verificat\w*|criticat\w*|(?:scritt|registrat)\w* (?:la |le )?critic\w*)/,
-  // «chi li ha scritti»: detto dei rilievi.
+  // «chi verifica» è il verificatore detto al presente.
+  /\bchi verific(?:a|ano|herà)\b/,
+  // «chi ha verificato», «chi ha scritto la critica» o «i rilievi», «lo stesso agente che ha registrato la critica».
+  /\b(?:chi|che) (?:l[aoie] )?(?:ha|abbia|aveva|avrà) (?:appena )?(?:verificat\w*|criticat\w*|(?:scritt|registrat|trovat)\w* (?:la |le |i )?(?:critic\w*|riliev\w*))/,
+  // «chi li ha scritti», «i rilievi che hai trovato»: detto dei rilievi.
   /\bchi l(?:[ioae] |')ha (?:scritt|trovat|registrat)\w*/,
+  /\b(?:riliev\w*|critic\w*) che (?:hai|avevi) (?:appena )?(?:scritt|trovat|registrat)\w*/,
   // Il tu rivolto a chi verifica.
   /\btu[ao]i? (?:critic\w*|verific\w*|rilievi)\b/,
-  /\bhai (?:appena )?(?:verificat\w*|criticat\w*|(?:scritt|registrat)\w* (?:la |le )?critic\w*)/,
+  /\bhai (?:appena )?(?:verificat\w*|criticat\w*|(?:scritt|registrat|trovat)\w* (?:la |le |i )?(?:critic\w*|riliev\w*))/,
 ].map((r) => r.source).join('|'), 'gi');
 
-// «rilievi da correggere» e «si corregge» non dicono chi corregge; «ha da correggere» sì (feedback #794).
-const CORREZIONE = /(?<!(?<!\b(?:ho|hai|ha|hanno|avrà|avrai|avranno) )\bda |\bsi )\bcorre(?:gg\w*|zion\w*|ttor[ei])/gi;
+// «rilievi da correggere» e «si corregge» non dicono chi corregge; «ha (poi) da correggere» e «fa da correttore» sì (feedback #794).
+const CORREZIONE = /(?<!(?<!\b(?:ho|hai|ha|hanno|avrà|avrai|avranno)(?: \w+)? )\bda (?=corregg)|\bsi )\bcorre(?:gg\w*|zion\w*|ttor[ei])/gi;
+
+// Due ruoli in elenco sono distinti, salvo che la frase dica che sono uno solo («sono lo stesso agente», «coincidono»).
+const IDENTITA = /(?<!\bnon (?:\S+ ){0,2})\b(?:stess[oaie]|coincid\w*|medesim\w*|un[oa] sol[oa])\b/i;
 
 // Le due forme dei ruoli distinti, fra le due parole: un altro soggetto
 // («chi verifica e CHI corregge», «dopo di te chi corregge»), o un elenco di
