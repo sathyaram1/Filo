@@ -373,15 +373,7 @@ async function cambia(msg, sender) {
   const attiva = !!(msg && msg.attiva);
   if (attiva && !riattivati.has(c.servizio) && !rifiutati(c)) return { ok: false };
   await scrivi(c.servizio, attiva);
-  let ritirate = 0;
-  for (const [token, p] of [...proposte]) {
-    if (p.servizio !== c.servizio) continue;
-    proposte.delete(token);
-    ritirate++;
-    let w = null;
-    try { w = require('electron').webContents.fromId(p.wcId); } catch (_) {}
-    if (w && !w.isDestroyed()) ritira(w, token);
-  }
+  const ritirate = ritiraProposte((p) => p.servizio === c.servizio).length;
   // Il tasto destro sul riquadro risponde alla proposta che c'era, come il suo «Sì» o il suo «No».
   if (ritirate) contaProposta(attiva ? 'accettata' : 'rifiutata');
   await ricarica(c.wc.id, c.figlio.frameTreeNodeId, segnoDi(msg));
