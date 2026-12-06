@@ -116,8 +116,7 @@ test('documenti nominati da CLAUDE.md, aiuto, compito locale e intestazioni degl
   ];
   const colpevoli = [];
   for (const [nome, testo] of superfici) {
-    // Una frase va a capo dove capita, ma una riga vuota o una voce d'elenco ne cominciano un'altra.
-    const unito = testo.replace(/\r/g, '').split(/\n\s*\n|\n(?=\s*(?:[-*>|#]|\d+[.)])\s)/).map((b) => b.replace(/\s+/g, ' ')).join('\n');
+    const unito = unisciDocumento(testo);
     const m = unito.match(PULIZIA_E_CORREZIONI);
     const presi = [...svela(unito), ...(m ? [{ indice: m.index, testo: m[0] }] : [])];
     for (const p of presi) colpevoli.push(`${nome}: «${unito.slice(Math.max(0, p.indice - 30), p.indice + p.testo.length + 10)}»`);
