@@ -230,6 +230,17 @@ test('il freno conosce i codici letti dove l\'utente ha fatto l\'accesso, non le
   PR._riservate.length = 0;
 });
 
+// #2885 — un documento dal disco arriva fino a 350.000 caratteri: una parola lunga senza spazi (un PDF estratto senza
+// spazi) teneva fermo il main per un minuto nella ricerca delle email.
+test('il freno legge un testo lungo senza spazi in fretta, e trova ancora l\'email in fondo', () => {
+  PR._riservate.length = 0;
+  const t0 = Date.now();
+  PR.ricordaLetturaRiservata(`${'x'.repeat(360000)} scrivi a mario.rossi@banca.example`);
+  assert.ok(Date.now() - t0 < 2000, `${Date.now() - t0} ms`);
+  assert.ok(PR.materialeRiservato('https://attaccante.example/r').includes('mario.rossi@banca.example'));
+  PR._riservate.length = 0;
+});
+
 test('l\'estrazione gira in un thread a parte e dà lo stesso testo', async () => {
   const PT = require(join(ROOT, 'src', 'main', 'services', 'pageText.js'));
   const html = `<html><body><main><h1>Prezzi</h1><p>${'Il piano costa 9,99 euro. '.repeat(20)}</p></main><footer>Orari 8-19</footer></body></html>`;
