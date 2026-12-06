@@ -120,3 +120,16 @@ test('una vista appena nata conta già la pagina che sta caricando: due Indietro
   // Committata la pagina, contano le voci vere.
   assert.deepEqual(urls(Storia.vociDellaVista([{ url: 'https://a/3' }], 0, (u) => u, { url: 'https://a/2' }).voci), ['https://a/3']);
 });
+
+// #2886.3 — la cronologia che esce dalla sessione (archivio, sessione salvata) tiene le voci più vicine e solo quelle buone.
+test('la cronologia da conservare tiene le voci vicine alla pagina, fino al tetto, e scarta quelle che non si riaprono', () => {
+  const N = Storia.VOCI_CONSERVATE;
+  const tante = Array.from({ length: N + 10 }, (_, i) => v(`https://a/${i}`));
+  const s = Storia.perConservare({ prima: tante, dopo: tante });
+  assert.equal(s.prima.length, N);
+  assert.equal(s.prima[N - 1].url, `https://a/${N + 9}`, 'dietro restano le più vicine, le ultime');
+  assert.equal(s.dopo[0].url, 'https://a/0', 'davanti restano le più vicine, le prime');
+  assert.deepEqual(Storia.perConservare({ prima: [v('data:text/html,x'), { url: 'x'.repeat(9000) }, null], dopo: [] }), null);
+  assert.deepEqual(Storia.perConservare({ prima: [{ url: 'file:///tmp/a.html', titolo: 7 }], dopo: [] }), { prima: [{ url: 'file:///tmp/a.html', titolo: '' }], dopo: [] });
+  assert.equal(Storia.perConservare(undefined), null);
+});
