@@ -345,6 +345,9 @@
     let R;
     try { B = vociDi(String(base)); } catch (e) { return no(`non leggo il registro della base: ${e.message}`); }
     try { M = vociDi(String(main)); } catch (e) { return no(`non leggo il registro di main: ${e.message}`); }
+    let doppieRamo = [];
+    try { doppieRamo = chiaviDoppie(String(ramo)); } catch (_) { /* il motivo lo dà la lettura qui sotto */ }
+    if (doppieRamo.length) return no(`non leggo il registro del ramo: ${testoChiaviDoppie(doppieSenzaTesti(doppieRamo))}`);
     try { R = vociDi(String(ramo)); } catch (e) { return no(`non leggo il registro del ramo: ${e.message}`); }
     for (const b of B.blocchi) {
       if (!R.blocchi.some((x) => x.version === b.version)) return no(`il ramo ha tolto il blocco ${b.version}`);
