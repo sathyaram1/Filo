@@ -92,6 +92,9 @@ function serializzaVisibile(opz) {
   // almeno il primo pezzo. Senza scadenza la scheda in ritardo la ferma solo chi aspetta fuori, e non arriva niente.
   const scadenza = opz && Number(opz.scadenza) > 0 ? Number(opz.scadenza) : Infinity;
   const minimo = opz && Number(opz.minimo) > 0 ? Number(opz.minimo) : 0;
+  // Oltre `limite` si smette anche sotto il minimo: una prima parte senza testo (migliaia di elementi nascosti) non lo
+  // raggiunge mai, e la lettura arrivava alla scadenza esterna senza consegnare niente (#1130.3).
+  const limite = opz && Number(opz.limite) > 0 ? Number(opz.limite) : Infinity;
   let fuoriTempo = false;
   const SALTA = {
     SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, SVG: 1, CANVAS: 1, VIDEO: 1,
