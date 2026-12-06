@@ -60,3 +60,30 @@ segnalato: o la prova non prova il lavoro e la correggi, o nella riga del
 criterio 1 dici perché. Un lavoro in un modulo di prova (un pilota, un aiutante
 sotto `tests/`) lo vede da sé: un caso verde senza il lavoro si riprova coi
 moduli di prova di main, e l'esito dice con quali è rosso.
+
+### Cosa parte dopo, per classe
+
+Cosa parte dopo la consegna lo decide la classe finale, con le scelte
+dell'owner in Gestione → Automazioni (#2506). Di partenza:
+
+- `visibile`: **lo sguardo**, nessuna sessione di verifica. Prima della messa
+  in revisione lo chiedi tu, sulla punta che consegnerai, con la stessa
+  consegna e le prove che lo mostrano:
+
+  ```bash
+  node scripts/routine-channel.mjs sguardo --consegna <file.json> --schermate tests/.shots/a.png,tests/.shots/b.png [--prova tests/agent/.out/prova-…]
+  ```
+
+  Il server scrive il compito (la richiesta, la tabella dei criteri, le
+  schermate e il percorso d'uso; mai il diff né il tuo resoconto) e lo
+  strumento ti dice come passarlo a un'istanza nuova. L'esito lo registra lei
+  e vale per quel commit: un «sì» e poi un codice cambiato non valgono, e la
+  messa in revisione lo rifiuta. Con un «no» correggi quello che dice, o
+  aggiungi la prova che manca, e lo richiedi. Al secondo «no» consegni, e
+  parte la verifica della classe «nascosto».
+- `nascosto`: una verifica col mandato corto (la richiesta funziona, nessun
+  danno irreparabile), che legge la tua tabella; dopo una correzione un
+  controllo stretto sui rilievi. Niente sguardo.
+- `irreparabile`: la verifica piena di sempre. Niente sguardo.
+
+Se lo strumento ti dice che lo sguardo non serve, consegna e basta.
