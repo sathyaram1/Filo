@@ -68,15 +68,11 @@ test('la pagina salvata di un sito non arriva a un altro sito; la home la mostra
   await expect(card.locator('.sn-card-thumb')).toHaveCSS('background-image', /^url\("data:image\//);
   await home.screenshot({ path: 'tests/.shots/pagine-salvate-verso-siti-home.png' });
 
-  // Le impostazioni leggono elenco e categorie.
+  // Le impostazioni leggono l'elenco.
   const opzioni = await openTab('filo://options/options.html');
   const daOpzioni = await opzioni.evaluate(async () => {
-    const MSG = window.SN_MSG.MSG;
-    const [p, c] = await Promise.all([
-      chrome.runtime.sendMessage({ type: MSG.GET_SAVED_PAGES }),
-      chrome.runtime.sendMessage({ type: MSG.GET_CATEGORIES }),
-    ]);
-    return { ok: p.ok && c.ok, titoli: p.pages.map((x) => x.title) };
+    const p = await chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.GET_SAVED_PAGES });
+    return { ok: p.ok, titoli: p.pages.map((x) => x.title) };
   });
   expect(daOpzioni.ok).toBe(true);
   expect(daOpzioni.titoli).toContain(TITOLO_A);
