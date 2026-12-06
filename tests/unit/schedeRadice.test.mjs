@@ -46,7 +46,7 @@ test('dalla copia fissata l\'agente delle schede parte nel clone, e il clone è 
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', LANCIO], {
     cwd: cartella,
     encoding: 'utf8',
-    timeout: 60_000,
+    timeout: TETTO_ATTESA_MS,
     env: ambiente({
       PROVA_SCHEDE: pathToFileURL(join(copia, 'scripts', 'schede.mjs')).href,
       PROVA_ORCHESTRATORE: pathToFileURL(join(copia, 'scripts', 'orchestratore-locale.mjs')).href,
