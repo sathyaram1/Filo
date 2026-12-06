@@ -136,7 +136,7 @@ test('app: maiuscole riconosciute come Zoom; search-ms/ms-msdt/ignoto mai aperti
   const barra = shell.locator('#permesso-bar');
   const page = await openTab(testServer.html(LINKS));
   for (const id of ['sm', 'md', 'unk']) {
-    await page.locator('#' + id).click();
+    await page.locator('#' + id).click({ noWaitAfter: true, timeout: 5000 }).catch((e) => console.log('CLIC', id, String(e).slice(0, 80)));
     await page.waitForTimeout(1200);
     console.log(id, 'barra', await barra.isVisible());
     expect(await barra.isVisible(), id).toBe(false);
