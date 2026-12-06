@@ -33,19 +33,34 @@ async function provaConFiglio(dopo = 'setInterval(() => {}, 1000);', { nudo = fa
   return { prova, pid, uscita };
 }
 
-for (const segnale of ['SIGTERM', 'SIGKILL']) {
-  test(`la prova chiusa con ${segnale}, come fa il lanciatore con un file fermo: il figlio muore con lei`, { skip: process.platform === 'win32' && 'su Windows il padre di un processo non cambia quando muore' }, async () => {
-    const { prova, pid, uscita } = await provaConFiglio();
-    try {
-      assert.ok(vivo(pid), 'il figlio parte vivo');
-      prova.kill(segnale);
-      await uscita;
-      await aspettaChe(() => !vivo(pid), { cosa: `il figlio ${pid} è sopravvissuto alla prova chiusa con ${segnale}` });
-    } finally {
-      try { process.kill(pid, 'SIGKILL'); } catch (_) { /* già morto */ }
-    }
-  });
+const SENZA_PADRE = process.platform === 'win32' && 'su Windows il padre di un processo non cambia quando muore';
+
+/** Chiude la prova finta con `segnale` e dice se il figlio è sopravvissuto `restoMs` dopo. */
+async function chiudiLaProva(segnale, { nudo = false, restoMs = 2000 } = {}) {
+  const { prova, pid, uscita } = await provaConFiglio(undefined, { nudo });
+  try {
+    assert.ok(vivo(pid), 'il figlio parte vivo');
+    prova.kill(segnale);
+    await uscita;
+    if (!nudo) await aspettaChe(() => !vivo(pid), { cosa: `il figlio ${pid} è sopravvissuto alla prova chiusa con ${segnale}` });
+    else await new Promise((ok) => setTimeout(ok, restoMs));
+    return vivo(pid);
+  } finally {
+    try { process.kill(pid, 'SIGKILL'); } catch (_) { /* già morto */ }
+  }
 }
+
+test('la prova chiusa con SIGTERM, come fanno node --test e il lanciatore: il figlio muore con lei', { skip: SENZA_PADRE }, async () => {
+  assert.equal(await chiudiLaProva('SIGTERM'), false);
+});
+
+test('la prova chiusa con SIGKILL, come il tetto per file: il figlio muore con lei', { skip: SENZA_PADRE }, async () => {
+  assert.equal(await chiudiLaProva('SIGKILL'), false);
+});
+
+test('il controllo: lanciato con spawn nudo, il figlio sopravvive alla prova chiusa, ed è l\'orfano di #2864', { skip: SENZA_PADRE }, async () => {
+  assert.equal(await chiudiLaProva('SIGTERM', { nudo: true }), true, 'senza la guardia il figlio dovrebbe restare: la prova qui sopra non proverebbe niente');
+});
 
 test('la prova che esce da sé, anche rossa e senza chiudere i figli: il figlio esce con lei', async () => {
   const { pid, uscita } = await provaConFiglio('setTimeout(() => process.exit(1), 100);');
