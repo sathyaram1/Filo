@@ -395,7 +395,7 @@ test('#1265: su Mac, mentre si registra, Cmd+Q, H, M, C, V, A vanno alle Prefere
       const voce = voci.find((v) => v.accelerator === `Cmd+${lettera}`);
       assert.ok(voce && typeof voce.click === 'function', `Cmd+${lettera} non è nella barra rifatta`);
       mandati.length = 0;
-      voce.click();
+      voce.click(voce, null, DAL_TASTO);
       assert.deepEqual(mandati.map((e) => [e.type, e.keyCode, e.modifiers.join('+')]), [['keyDown', lettera, 'meta'], ['keyUp', lettera, 'meta']]);
       // Le Preferenze lo ricevono come Cmd+lettera e lo rifiutano col motivo.
       const premuto = T.scorciatoiaDaEvento({ key: lettera.toLowerCase(), code: `Key${lettera}`, metaKey: true, ctrlKey: false, altKey: false, shiftKey: false }, 'darwin');
