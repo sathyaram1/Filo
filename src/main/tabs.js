@@ -1044,7 +1044,7 @@ class TabManager {
   // SEMPRE su quella della finestra: lì vivono storage e protocollo.
   _partitionFor(url) {
     // Un file del computer sta nella sessione che gli tiene chiuso il resto del disco (fileDelComputer.js).
-    if (/^file:/i.test(String(url || ''))) return FileDelComputer.PARTIZIONE;
+    if (/^file:/i.test(String(url || ''))) return FileDelComputer.senzaConcessione();
     if (this.incognito) {
       // In Privacy anche l'incognito tiene ogni sito per sé (#777), coi jar della sola finestra; senza, tutto insieme.
       const { partition } = Cookies.partitionForTab(url, { mode: Cookies.currentMode(true), incognito: true, finestra: this.partition });
