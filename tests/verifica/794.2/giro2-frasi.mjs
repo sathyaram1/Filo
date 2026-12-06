@@ -16,6 +16,16 @@ export const FRASI_DA_PRENDERE = [
   'prima verifichi, poi correggi',
 ];
 
+// Prese dalla sentinella com'è su main, passano sul ramo.
+export const FRASI_PRESE_SU_MAIN = [
+  'chi critica corregge',
+  'chi critica poi corregge',
+  'chi verifica, poi corregge',
+  'chi verifica, dopo, corregge',
+  'chi verifica: registra la critica e corregge',
+  'chi verifica poi, quando arriva la risposta del server, corregge i rilievi',
+];
+
 export const COMMENTO_IN_CODA = 'const x = 1; // il verificatore, a critica registrata,\n// passa alla correzione dei rilievi';
 
 export const TITOLI_DA_PRENDERE = [
