@@ -1095,7 +1095,7 @@ function chiediApp(wc, url, { gesto = false, apri, rifiutata } = {}) {
   if (!gesto) return true;
   const parte = NomiPermessi.parteApp(app.id);
   const scelta = decisione(ses, wc, origine, parte);
-  if (scelta === true) { segnaUsati(wc, origine, [parte]); apri(app.url); return true; }
+  if (scelta === true) { segnaUsati(wc, origine, [parte]); apri(app.url, app); return true; }
   if (scelta === false) {
     segnaNegati(wc, origine, [parte]);
     if (typeof rifiutata === 'function') rifiutata(app);
