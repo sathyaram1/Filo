@@ -92,6 +92,36 @@ test('471 un\'immagine negli appunti: fuori si incolla, dentro?', async ({ app, 
   console.log(JSON.stringify({ fuori, conIncolla, dentro: (await page.evaluate(() => window.__dentro())).ce }));
 });
 
+test('471 tempi: bottone col fuoco contro testo, e bottone del blocco col campo del blocco a fuoco', async ({ openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, SIGILLATO.replace('<div id="host"', '<button id="bt" style="display:block;width:200px;height:40px">Bottone</button><div id="host"')
+    .replace('r.innerHTML = ', "r.innerHTML = '<button id=\"bb\" style=\"width:200px;height:40px\">Nel blocco</button>' + "));
+  const menu = menuDi(page);
+  const tempi = {};
+  const misura = async (nome, fai) => {
+    const v = [];
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Escape');
+      await fai();
+      const t0 = Date.now();
+      await page.locator('#bt').click({ button: 'right' }).catch(() => {});
+      await expect(menu.principale).toBeVisible();
+      v.push(Date.now() - t0);
+    }
+    tempi[nome] = v;
+  };
+  await misura('senza fuoco', async () => { await page.mouse.click(700, 10); });
+  await misura('col fuoco', async () => { await page.locator('#bt').focus(); });
+  console.log('tempi', JSON.stringify(tempi));
+  await page.keyboard.press('Escape');
+  const pin = await page.evaluate(() => window.__rect('in'));
+  await page.mouse.click(pin.x, pin.y);
+  const pb = await page.evaluate(() => window.__rect('bb'));
+  await page.mouse.click(pb.x - 200, pb.y, { button: 'right' });
+  await expect(menu.principale).toBeVisible();
+  await page.waitForTimeout(500);
+  console.log('bottone del blocco incolla:', await menu.incolla.count());
+});
+
 // #589.2 su sottodominio, e sui bersagli diversi dal testo.
 const PAGINA = `<!doctype html><html><head><meta charset="utf-8"><title>Pagina 1707</title></head>
 <body style="padding:40px;font:16px sans-serif"><p id="testo">Un paragrafo qualunque.</p>
