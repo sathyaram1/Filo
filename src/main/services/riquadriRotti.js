@@ -392,21 +392,17 @@ async function risposta(msg, sender) {
   if (!(msg && msg.si === true)) {
     tieni(rifiutate, `${p.servizio}|${p.ospite}`);
     contaProposta('rifiutata');
+    // Il no vale per il servizio su quel sito: le altre proposte lì chiedevano la stessa cosa.
+    ritiraProposte((q) => q.servizio === p.servizio && q.ospite === p.ospite);
     return { ok: true };
   }
   conta(p.id, 'accettata');
   contaProposta('accettata');
   await scrivi(p.servizio, true);
   // Gli altri riquadri dello stesso servizio erano rotti per la stessa ragione: si ricaricano anche loro.
-  const fratelli = [...proposte].filter(([, q]) => q.servizio === p.servizio);
-  for (const [altro, q] of fratelli) {
-    proposte.delete(altro);
-    let w = null;
-    try { w = require('electron').webContents.fromId(q.wcId); } catch (_) {}
-    if (w && !w.isDestroyed()) ritira(w, altro);
-  }
+  const fratelli = ritiraProposte((q) => q.servizio === p.servizio);
   let ricaricato = false;
-  for (const q of [p, ...fratelli.map(([, x]) => x)]) {
+  for (const q of [p, ...fratelli]) {
     // Segnato prima del ricaricamento: il riquadro si può raccontare prima che la chiamata torni.
     const k = `${q.wcId}|${q.ftn}`;
     dopoIlSi.set(k, { id: q.id, t: Date.now() });
