@@ -7,25 +7,28 @@ const { SORGENTE: SEMBRA_NATIVA, firmato } = require('./sembraNativa.js');
 
 const CANALE = 'filo:finestra-davanti';
 const PER_NOME = 'filo:finestra-per-nome';
+const APRE = 'filo:finestra-apre';
 const APERTA = 'filo:finestra-aperta';
-const PER_FOCUS = 'filo:finestra-focus';
 // I nomi che non indicano una finestra già aperta.
 const SPECIALE = /^(?:_blank|_self|_parent|_top|_unfencedtop)?$/i;
 // Gli eventi dell'utente dentro cui una richiesta della pagina è sua (#737.13).
 const GESTI = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'keydown', 'keypress', 'keyup', 'touchend'];
-const AZIONABILE = 'a[href],area[href],button,input,select,summary,label,[role=button],[role=link],[role=menuitem],[onclick]';
+const AZIONABILE = 'a[href],area[href],button,input,select,summary,label,[role=button],[role=link],[role=menuitem],[onclick],[tabindex]';
 // Il pulsante premuto di nuovo chiede la finestra solo se intanto la pagina non ne apre un'altra; l'attesa lascia
 // chiudere quella che la pagina chiude con lo stesso clic, invece di portarla davanti mentre se ne va.
 const RIPETUTO_MS = 200;
 
-function sorgente(principale) {
+// `focus` è un postMessage nativo legato, senza passi della pagina in mezzo: così l'origine del messaggio è chi l'ha
+// chiamato, la stessa che Chromium guarda per concedere il primo piano, e una finestra non lo chiede a nome di chi l'ha
+// aperta (#737.14). Prova: tests/finestra-della-pagina.spec.mjs.
+function sorgente(principale, gettone) {
   return `(function(){'use strict';
   ${SEMBRA_NATIVA}
-  var w = window, d = EventTarget.prototype.dispatchEvent, CE = CustomEvent, SP = ${SPECIALE.toString()}, U = URL, doc = document, J = JSON;
-  var oOpen = w.open, oFocus = w.focus, op = null;
-  try { op = w.opener; } catch (e) {}
+  var w = window, d = EventTarget.prototype.dispatchEvent, CE = CustomEvent, E = Event, SP = ${SPECIALE.toString()}, U = URL, doc = document, J = JSON;
+  var oOpen = w.open, oFocus = w.focus, oPost = w.postMessage, lega = Function.prototype.bind;
   if (typeof oOpen === 'function') {
     var open = maschera(function open(u, n) {
+      try { d.call(w, new E(${JSON.stringify(APRE)})); } catch (e) {}
       var r = oOpen.apply(this == null ? w : this, arguments);
       try {
         var nome = n == null || SP.test(String(n).trim()) ? '' : String(n);
