@@ -1258,7 +1258,7 @@ test('un file di testo e una pagina senza titolo hanno sulla linguetta il loro n
     let id = null;
     await expect.poll(async () => (id = await schedaFile(app, encodeURI(nome))), { timeout: 10_000 }).toBeTruthy();
     await expect.poll(() => tm(app, (t, i) => t.tabs.find((x) => x.id === i).title, id), { timeout: 10_000, message: nome }).toBe(nome);
-    const elenco = await app.evaluate(async () => new Promise((ok) => globalThis.chrome.tabs.query({}, ok)));
+    const elenco = await app.evaluate(async () => globalThis.chrome.tabs.query({}));
     expect(elenco.map((t) => t.title), 'l\'elenco delle schede che Filo vede').toContain(nome);
   }
 });
