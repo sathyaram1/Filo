@@ -107,7 +107,7 @@ test('le voci che le pagine di Filo scrivono per i loro menu si riconoscono, e d
     'Riapri la pagina', 'Mostra le pagine', 'Chiudi lo scambio', 'Vai a questo punto del filo', 'Collega', 'Scollega',
     'Dimentica la rete', 'Togli la chiave', 'Rimetti di serie', 'Spiega cosa fa', 'Cambia la scorciatoia di «Cerca»',
     'Tienila', 'Non tenerla', 'Cancella per sempre', 'Mostra nella cartella', 'Metti nel messaggio', 'Rinomina',
-    'Esegui', 'Avvia', 'Sposta', 'Aggiungi sito…', 'Ripiega la chat', 'Riapri la chat', 'Rileggi dal server',
+    'Esegui', 'Avvia', 'Sposta', 'Aggiungi sito…', 'Rileggi dal server',
     'Tieni aperto il pannello', 'Sblocca il pannello', 'Regola il pannello…', 'Spiegami di più', 'Duplica', 'Esporta…',
     'Elimina…', 'Svuota la chat…', 'Rimuovi', 'Imposta come commander', 'Rimanda', 'Scarica', 'Non scaricare', 'Pausa',
     'Apri cartella', 'Rigenera titolo', 'Storico versioni', 'Cestino (2)', 'Regala crediti', 'Ricarica il conto…',
