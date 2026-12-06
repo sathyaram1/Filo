@@ -558,6 +558,7 @@ module.exports = {
   openWeightsBlockReason,
   AvvisiFuoriPolitica,
   applySettingsUpdate,
+  scorciatoieDaScrivere,
   resolveTheme,
   funzioneDi: actionLabelForSettings,
   erroreModello: modelConfigError,
