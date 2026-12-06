@@ -1080,9 +1080,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     return pagineLette.filter((p) => Number.isFinite(p.x.res.output.tenuti) && !intere.has(chiave(p)))
       .map((p) => ({ url: p.tipo === 'pagina' ? (p.x.res.output.url || p.x.res.output.pageRead || '') : '', parziale: p.x.res.output.tenuti > 0, tipo: p.tipo }));
   };
-  // #1475.1 — un file dell'Editor oltre il tetto di una lettura: lo dice Filo sotto la risposta, non il modello se vuole.
+  // #1475.1, #2885 — un file dell'Editor o un documento oltre il tetto di una lettura: lo dice Filo sotto la risposta, non
+  // il modello se vuole.
   const fileOltreIlTetto = () => [...new Set(pagineLette
-    .filter((p) => String(p.x.action.type || '').toUpperCase() === 'LEGGI_FILE' && !Number.isFinite(p.x.res.output.tenuti))
+    .filter((p) => p.tipo === 'documento' && !Number.isFinite(p.x.res.output.tenuti))
     .map((p) => globalThis.SN_EDITOR_SUMMARY.notaPezzo(p.x.res.output)).filter(Boolean))];
   const contoLetture = () => ({
     pagine: pagineLette.filter((p) => p.tipo === 'pagina').length,
