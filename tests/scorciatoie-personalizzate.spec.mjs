@@ -18,6 +18,7 @@ import { EDITOR, apriDocConStrumenti, apriImpostazioni, seminaStrumenti, strumen
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(APP_ROOT, 'tests', '.shots');
 const PREFERENZE = 'filo://preferences/preferences.html';
+const { buildExportZip } = createRequire(import.meta.url)('../src/main/services/exportData.js');
 
 const TESTO = `<!doctype html><html><body style="margin:0;padding:16px;font:16px sans-serif">
   <p id="testo">Una frase abbastanza lunga da poterla selezionare, spiegare e tradurre.</p>
