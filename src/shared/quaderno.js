@@ -179,6 +179,7 @@
       rif.set(`L${i + 1}`, {
         fonti: unisci(l && l.fonti), nata: l && typeof l.ts === 'string' ? l.ts : null, corretta: l && l.corretta ? l.corretta : null, testo: l && l.text,
         lezioni: [chiaveLezione(l)],
+        pezzi: { [chiaveLezione(l)]: { testo: String((l && l.text) || ''), nata: l && typeof l.ts === 'string' ? l.ts : null } },
       });
       return `[L${i + 1}] ${l && l.text}`;
     }).join('\n');
