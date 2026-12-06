@@ -126,7 +126,7 @@
   //   SN_DASH_COMANDI     i comandi con lo slash e la colorazione dell'input
   //   SN_DASH_TERMINALE   cartella corrente, colori ANSI, comandi di shell
   //   SN_DASH_CARTE       le carte ai lati e la griglia delle app (#870, #2781)
-  //   SN_DASH_BARRA_SITI  i collegamenti dell'utente nella griglia e la chat ripiegata (#1803, #2711)
+  //   SN_DASH_BARRA_SITI  i collegamenti dell'utente nella griglia (#1803, #2711)
   //   SN_DASH_SISTEMA     ora, batteria, rete e Bluetooth come app della griglia (#873)
   //   SN_DASH_TASTIERA    un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
   //
