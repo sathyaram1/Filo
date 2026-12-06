@@ -801,9 +801,6 @@ function conTenuti(out, testo) {
 // bastava, perché quella riga la sapeva scrivere anche il documento.
 function documentReadsForPrompt(actions) {
   if (!Array.isArray(actions)) return '';
-  // Il tetto lo dichiara il modulo che tronca: una seconda copia qui si sfaserebbe subito.
-  let cap = 0;
-  try { cap = require('./documentRead').MAX_TEXT_CHARS; } catch (_) {}
   const blocks = [];
   for (const a of actions) {
     if (!a || String(a.type || '').toUpperCase() !== 'LEGGI_DOCUMENTO') continue;
