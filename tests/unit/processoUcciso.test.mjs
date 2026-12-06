@@ -227,7 +227,7 @@ describe('il segno della corsa di finish:check', () => {
     assert.equal(corsaInterrotta(root), null);
     assert.equal(autopsiaDelWorker(root, { mio: true }, { memoria: () => ({}) }).corsa, null);
     const r = await new Promise((ok) => {
-      const p = spawn(process.execPath, [join(REPO, 'scripts', 'routine-channel.mjs'), 'aspetta', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde'], {
+      const p = figlioDiProva([join(REPO, 'scripts', 'routine-channel.mjs'), 'aspetta', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde'], {
         cwd: root, env: { ...process.env, FILO_REPO_ROOT: root, FILO_NO_BEAT: '1', FILO_ASPETTA_FETTA_MS: '0' },
       });
       let so = '';
