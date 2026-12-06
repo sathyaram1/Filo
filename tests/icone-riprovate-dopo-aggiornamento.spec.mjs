@@ -80,6 +80,8 @@ test('un link salvato mentre il Wi-Fi porta al portale d\'accesso riprende l\'ic
   try {
     app = await avvia(userData);
     await app.evaluate(() => globalThis.__filoIconeVecchie.completa());
+    console.log('SONDA', JSON.stringify(await app.evaluate(async ({ session }, u) => { const r = await session.defaultSession.fetch(u, { credentials: 'omit' }); return { red: r.redirected, url: r.url, st: r.status }; }, `http://dietro-portale.test:${s.porta}/favicon.ico`)),
+      JSON.stringify(await app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).find((p) => p.id === 'p2'))));
     expect(s.stato.richieste.some((r) => r.startsWith('login.portale.test')), 'la richiesta dell\'icona doveva finire sul portale').toBe(true);
     // Il portale sparisce, e passa più di una settimana: il tetto dei riprovi.
     s.stato.portale = false;
