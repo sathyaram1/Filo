@@ -355,6 +355,7 @@ function ricordaSuoi(subito = false) {
       for (const f of conto.finestre) { yield* contaFinestra(conto, f); yield; if (voce.pezzi) break; }
       if (!voce.pezzi) chiudiConto(voce, conto);
     }
+    yield* prendiImpronteAPassi(voci.map(([, voce]) => voce));
   }());
   const stato = { giro: null };
   contoInCorso = stato;
@@ -365,7 +366,6 @@ function ricordaSuoi(subito = false) {
       if (!passi.next().done) continue;
       contoInCorso = null;
       for (const [chiave, voce] of voci) if (daRicordare.get(chiave) === voce) daRicordare.delete(chiave);
-      prendiImpronte(voci.map(([, voce]) => voce));
       if (daRicordare.size) ricordaPresto();
       return;
     }
