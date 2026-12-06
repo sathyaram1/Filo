@@ -908,3 +908,41 @@ test('elenca dopo aver mandato il censimento non dice che i feedback sono senza 
   assert.equal(ferma.code, 3, ferma.out);
   assert.match(ferma.out, new RegExp(`2 salvate adesso, ${quanti - 2} ancora fuori \\(fuori_ambito: rilancia lo stesso comando\\)`));
 });
+
+// #2841/#2868: il manutentore lancia schede.mjs dalla copia degli strumenti, col biglietto solo nel marcatore del clone.
+test('elenca dalla copia fissata degli strumenti trova il biglietto nel clone e va al server; senza, dice che manca', async () => {
+  const { pinTools } = await import(pathToFileURL(join(ROOT, 'scripts', 'lib', 'tools-pin.mjs')).href);
+  const { writeTicket } = await import(pathToFileURL(join(ROOT, 'scripts', 'lib', 'routine-ticket.mjs')).href);
+  const dir = cartellaTemporanea('schede-dalla-copia-');
+  const clone = join(dir, 'lavoro');
+  const copia = join(dir, 'strumenti');
+  mkdirSync(join(clone, '.claude'), { recursive: true });
+  assert.ok(pinTools(clone, { dest: copia, da: ROOT }).ok);
+  const biglietti = [];
+  const canale = await canaleFinto((b) => { biglietti.push(b.ticket); return { body: { ok: true, resto: [], voci: [] } }; });
+  const env = { ...process.env, FILO_ROUTINE: '1', FILO_ROUTINE_API: canale.url };
+  delete env.FILO_ROUTINE_TICKET; delete env.FILO_REPO_ROOT; delete env.FILO_TOOLS_ROOT;
+  const lancia = () => new Promise((ok) => {
+    const f = spawn(process.execPath, [join(copia, 'scripts', 'schede.mjs'), 'elenca', '--cartella', join(dir, 'schede')], { cwd: clone, env });
+    let out = '';
+    f.stdout.on('data', (d) => { out += d; });
+    f.stderr.on('data', (d) => { out += d; });
+    f.on('close', (code) => ok({ code, out }));
+  });
+  try {
+    writeTicket(clone, 'biglietto-del-marcatore');
+    const con = await lancia();
+    assert.equal(con.code, 0, con.out);
+    assert.deepEqual(biglietti, ['biglietto-del-marcatore'], con.out);
+    assert.match(con.out, /0 feedback aperti su 0 letti/);
+
+    rmSync(join(clone, '.claude', 'routine-ticket.json'));
+    const senza = await lancia();
+    assert.notEqual(senza.code, 0);
+    assert.equal(biglietti.length, 1, 'senza biglietto il server non si chiama');
+    assert.ok(senza.out.includes(FC.AVVISO_SENZA_BIGLIETTO), senza.out);
+  } finally {
+    await canale.chiudi();
+    togliCartella(dir);
+  }
+});
