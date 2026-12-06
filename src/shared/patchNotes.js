@@ -24,6 +24,7 @@
         { testo: 'Anche in una finestra in incognito la carta dell\'Editor nella home mostra subito i documenti nuovi.', segnalazione: 2820 },
         { testo: 'Anche un video, un audio o un\'immagine salvati dal tasto destro ti dicono che stanno scendendo: scelta la cartella, compare l\'avviso con «Vedi nella home», come per i file presi da un link.', segnalazione: 941 },
         { testo: 'La prima domanda a Filo dopo l\'avvio, e il controllo di un feedback prima che parta, non bloccano più finestre e schede per mezzo secondo.', segnalazione: 2844 },
+        { testo: 'Nel terminale della home, il testo che mandi a un comando in corso e che lui non legge viene scartato quando il comando finisce, invece di partire come un comando nuovo, e sotto il comando lo leggi.', segnalazione: 892 },
       ],
     },
     {
