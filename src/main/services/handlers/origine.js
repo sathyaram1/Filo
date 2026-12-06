@@ -63,8 +63,9 @@ function daUnSito(origin, sender) {
 
 /** Chi chiede sta nella scheda in primo piano della sua finestra, pagina o riquadro che sia? */
 function schedaInPrimoPiano(sender) {
-  // La finestrella di accesso non ha schede: è davanti agli occhi se si vede, come per le foto e gli appunti (#2934).
-  if (sender && sender.finestrella) return require('../appuntiDaiSiti').mittenteInVista(sender);
+  // La finestrella di accesso non ha schede: è davanti se l'utente la sta usando, attiva o appena toccata (il menu di
+  // Filo). Mostrata ma coperta non basta: varrebbe come una scheda di sfondo (#2934). Foto e appunti hanno la loro regola.
+  if (sender && sender.finestrella) return finestrellaInUso(sender);
   const tm = sender && sender.win && sender.win._filoTabs;
   const id = sender && sender.tab && sender.tab.id;
   return Boolean(tm && id != null && tm.activeId === id);
