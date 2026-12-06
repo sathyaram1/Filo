@@ -601,7 +601,7 @@ const safebrowseMethods = {
       // La finestra che la pagina tiene e carica da sé (tabs.js, `adotta`) resta della scheda che l'ha aperta, col suo clic.
       if (pre && pre.tipo === 'link' && pre.daScheda) { origine.daScheda = pre.daScheda; origine.gesto = origine.gesto || !!pre.gesto; }
     }
-    else if (/^filo:/i.test(da)) origine = { tipo: 'filo' };
+    else if (/^filo:/i.test(da)) origine = { tipo: 'filo', gesto: gestoSulDocumento(tab, wc) || Permessi.navigazioneDaGesto(wc) };
     else if (!da) origine = tab._sbOrigine || (tab._sbOrigini && tab._sbOrigini.get(details.url)) || null;
     // #1309 — Una pagina che appena arrivata porta da sé altrove (uno script, un meta refresh) è un passaggio come un
     // rimando del server: la nuova navigazione si porta dietro i suoi passaggi, e il verdetto di quella pagina lasciata
