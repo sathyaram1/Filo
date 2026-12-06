@@ -59,8 +59,8 @@ test('nel blocco sigillato il menu offre Incolla e Detta come fuori, e Incolla s
   await tastoDestroNelBlocco(page, 'ce');
   await page.keyboard.press('Escape');
   await page.keyboard.press('End');
-  await nelMondoDiFilo(app, page, (t) => globalThis.SN_ACTIONS.insertDictatedText(t), 'e detto ');
-  await expect.poll(() => page.evaluate(() => window.__dentro().ce), { timeout: 5000 }).toBe('Ciao appunti del 471e detto ');
+  await nelMondoDiFilo(app, page, (t) => globalThis.SN_ACTIONS.insertDictatedText(t), ',e detto');
+  await expect.poll(() => page.evaluate(() => window.__dentro().ce), { timeout: 5000 }).toBe('Ciao,appunti del 471,e detto');
 });
 
 test('un punto del blocco sigillato che non è un campo resta senza Incolla', async ({ openTab, testServer }) => {
