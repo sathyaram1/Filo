@@ -113,11 +113,11 @@ test('documenti nominati da CLAUDE.md, aiuto, compito locale e intestazioni degl
   ];
   const colpevoli = [];
   for (const [nome, testo] of superfici) {
-    const unito = testo.replace(/\s+/g, ' ');
-    for (const formula of [...OVUNQUE, PULIZIA_E_CORREZIONI]) {
-      const m = unito.match(formula);
-      if (m) colpevoli.push(`${nome}: «${unito.slice(Math.max(0, m.index - 30), m.index + m[0].length + 10)}»`);
-    }
+    // A capo resta fine di frase: senza, due righe di un elenco diventerebbero una frase sola.
+    const unito = testo.replace(/[ \t\r]*\n[ \t\r]*\n\s*/g, '\n').replace(/[ \t\r]*\n[ \t\r]*(?=[-*#|>\d])/g, '\n').replace(/[ \t\r]+\n?[ \t\r]*|\n(?![-*#|>\d\n])/g, ' ');
+    const m = unito.match(PULIZIA_E_CORREZIONI);
+    const presi = [...svela(unito), ...(m ? [{ indice: m.index, testo: m[0] }] : [])];
+    for (const p of presi) colpevoli.push(`${nome}: «${unito.slice(Math.max(0, p.indice - 30), p.indice + p.testo.length + 10)}»`);
   }
   assert.deepEqual(colpevoli, [], 'frasi da riscrivere (il seguito del giro non si anticipa)');
 });
