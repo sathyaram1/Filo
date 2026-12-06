@@ -134,7 +134,17 @@ const LINKS = `<title>Link</title><style>body{margin:0} a{display:block;height:4
 test('app: maiuscole riconosciute come Zoom; search-ms/ms-msdt/ignoto mai aperti né chiesti; Teams chiede a parte', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const barra = shell.locator('#permesso-bar');
-  const page = await openTab(testServer.html(LINKS));
+  let page = await openTab(testServer.html(LINKS));
+  const tutti = ['sm', 'md', 'unk', 'up'];
+  for (const id of tutti) {
+    const p = await openTab(testServer.html(LINKS));
+    const box = await p.locator('#' + id).boundingBox();
+    await p.mouse.click(box.x + 5, box.y + 5);
+    await p.waitForTimeout(1500);
+    console.log('MOUSE', id, 'barra', await barra.isVisible(), (await barra.textContent().catch(() => '')).slice(0, 80), JSON.stringify(await esterni(app)));
+    if (await barra.isVisible()) await barra.getByRole('button', { name: /Non aprire|Non consentire/ }).first().click();
+    await expect(barra).toBeHidden();
+  }
   for (const id of ['sm', 'md', 'unk']) {
     await page.locator('#' + id).click({ noWaitAfter: true, timeout: 5000 }).catch((e) => console.log('CLIC', id, String(e).slice(0, 80)));
     await page.waitForTimeout(1200);
