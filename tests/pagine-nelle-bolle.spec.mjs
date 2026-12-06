@@ -684,7 +684,7 @@ document.getElementById('leggi').onclick = async () => { window.__esiti.leggi = 
 
     // Una lettura vera, chiesta dal bottone: l'esito porta testo di altri.
     await clic(app, id, '#leggi');
-    await expect.poll(async () => ((await page.locator(CONFIRM_HOST).count()) ? 'conferma' : (await esiti(app, id)).leggi?.ok), { timeout: 15000 }).toBeTruthy();
+    await expect.poll(async () => ((await page.locator(CONFIRM_HOST).count()) ? 'conferma' : JSON.stringify((await esiti(app, id)).leggi || null)), { timeout: 15000 }).toMatch(/conferma|"ok":true/);
     if (await page.locator(CONFIRM_HOST).count()) await clickConfirm(page, 'ok');
     await expect.poll(async () => (await esiti(app, id)).leggi?.ok, { timeout: 15000 }).toBe(true);
     await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
