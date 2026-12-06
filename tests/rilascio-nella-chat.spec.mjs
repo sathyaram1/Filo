@@ -185,7 +185,6 @@ test('sito: un’icona presa dalla pagina e lasciata sulla pagina resta sua, anc
   // Un file preso dal sistema, lasciato nello stesso punto, entra come sempre.
   await lascia(page, [foto], { x: 400, y: 300 });
   await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: [{ nome: 'foto 1.png' }] });
-  await nelMondoDiFilo(app, page, () => globalThis.__filoSidebarTest.svuotaAllegati?.());
 
   const barra = await barraPage(app);
   await comandaBarra(app, 'clic');
