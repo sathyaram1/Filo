@@ -13,6 +13,7 @@
       fixes: [
         { testo: 'Nella home la conversazione arriva fino al campo di scrittura: la freccia che la ripiegava non c\'è più, perché le app stanno già nella griglia a destra.', segnalazione: 2872 },
         { testo: 'Una password che hai scritto resta tua anche se dopo incolli un lungo elenco di dati e riapri Filo, e così una piena di simboli attaccata a un\'etichetta come «wifi:…»: se un sito te la rimostra, Filo non la tiene fra i segreti letti. E non si blocca più un istante quando legge una pagina subito dopo che hai incollato un testo lungo.', segnalazione: 810 },
+        { testo: 'Nel pannello degli scaricamenti un file annullato o interrotto ha le stesse voci della pagina Download: apri la cartella, copia il percorso o scaricalo di nuovo. Importando un backup, le scorciatoie che non possono entrare restano come sono, e la conferma te lo dice prima.', segnalazione: 2817 },
       ],
     },
     {
