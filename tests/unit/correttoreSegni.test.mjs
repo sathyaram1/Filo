@@ -174,6 +174,73 @@ test('un altro anno scritto intorno: la data non si segna e parte per il control
   }]);
 });
 
+// #1115.7, #1115.8 — una regola sola per «c'è un anno vicino alla data»: detto nella stessa frase, in un'altra riga o nella
+// pagina, l'anno manda la data al modello; quello che non è un anno («2024 euro», «30 anni») non toglie il segno.
+test('un anno detto nella stessa frase della data: la data va al modello come con l\'anno in un\'altra riga', () => {
+  const anni = (testo) => daGiudicare(testo).map((d) => d.letture[0].anni.map((a) => [a.anno, a.dove]));
+  for (const [testo, anno] of [
+    ['il matrimonio di Marta, nel 2024, martedì 9 ottobre: pioveva', 2024],
+    ['ti ricordi nel 2024, martedì 9 ottobre?', 2024],
+    ['l\'anno scorso, martedì 9 ottobre, pioveva', 2025],
+    ['nel \'24, martedì 9 ottobre, pioveva', 2024],
+    ['martedì 9 ottobre dell\'anno scorso', 2025],
+    ['martedì 9 ottobre dello scorso anno', 2025],
+    ['lunedì 9 ottobre 23', 2023],
+    ['lunedì 9 ottobre (2023)', 2023],
+    ['lunedì 9 ottobre di tre anni fa', 2023],
+  ]) {
+    assert.deepEqual(segni(testo), [], testo);
+    assert.deepEqual(anni(testo), [[[anno, 'campo']]], testo);
+  }
+  // Uguale a «nel 2024» su un'altra riga.
+  assert.deepEqual(anni('nel 2024\nmartedì 9 ottobre, pioveva'), [[[2024, 'campo']]]);
+  // Una cifra in euro o l'età non sono l'anno della data, né nella frase né nella pagina: l'errore di quest'anno si segna.
+  for (const testo of ['costa 2024 euro, ci vediamo martedì 9 ottobre', 'martedì 9 ottobre, pioveva. Costa 2024 euro',
+    'Marta ha 30 anni, ci vediamo martedì 9 ottobre', 'sono 2024 km, martedì 9 ottobre si parte']) {
+    assert.deepEqual(segni(testo), ['Il 9 ottobre 2026 è venerdì.'], testo);
+    assert.deepEqual(daGiudicare(testo), [], testo);
+  }
+  assert.deepEqual(segni('martedì 9 ottobre, pioveva', { prima: 'Costa 2024 euro' }), ['Il 9 ottobre 2026 è venerdì.']);
+});
+
+// #1115.7 — l'anno di oggi scritto nella pagina conta quando la data cade dall'altra parte del capodanno.
+test('l\'anno di oggi scritto nella pagina, con la data dall\'altra parte del capodanno: decide il modello', () => {
+  const casi = [
+    // A novembre «lunedì 2 marzo» vicino a oggi è il 2 marzo 2027 (martedì); nel diario del 2026 era lunedì.
+    [new Date(2026, 10, 15), 'lunedì 2 marzo, nevicava', { titolo: 'Diario 2026' }, 'Il 2 marzo 2027 è martedì.', [2, 2, 2027, 2026, 'titolo']],
+    [new Date(2026, 11, 15), 'lunedì 12 gennaio abbiamo cominciato', { prima: 'Riepilogo attività 2026' }, 'Il 12 gennaio 2027 è martedì.', [12, 0, 2027, 2026, 'prima']],
+    [new Date(2027, 0, 10), 'mercoledì 15 dicembre, cena', { titolo: 'Calendario 2027' }, 'Il 15 dicembre 2026 è martedì.', [15, 11, 2026, 2027, 'titolo']],
+  ];
+  for (const [oggi, testo, intorno, segno, [numero, mese, vicino, anno, dove]] of casi) {
+    assert.deepEqual(C.dateDi(testo, oggi).map((s) => s.spiegazione), [segno], 'senza la pagina il codice segna la lettura vicina');
+    const tutte = C.dateDi(testo, oggi, intorno);
+    assert.deepEqual(tutte.filter((s) => !s.daGiudicare), [], testo);
+    const [d] = tutte;
+    assert.deepEqual(d.daGiudicare.letture.map((l) => [l.numero, l.mese, l.vicini, l.anni.map((a) => [a.anno, a.dove])]),
+      [[numero, mese, [vicino], [[anno, dove]]]], testo);
+    const p = PROMPTS.spellcheckSuggerimenti({ nuovo: testo, oggi, date: [{ pezzo: d.segment, ...d.daGiudicare }] });
+    const giorno = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'][new Date(anno, mese, numero).getDay()];
+    assert.ok(p.includes(`il ${numero} ${['gennaio', 'febbraio', 'marzo'][mese] || 'dicembre'} ${anno} è ${giorno} (anno scritto`), p);
+  }
+  // Il 2 marzo 2026 era lunedì: nel diario del 2026 la data è giusta, ma la lettura vicina no, quindi la giudica il modello.
+  assert.equal(new Date(2026, 2, 2).getDay(), 1);
+});
+
+// #1115.7, #1115.8 — «Tuesday 9/10» in inglese è il 9 ottobre o il 10 settembre: al modello vanno tutte e due le letture.
+test('una data inglese in sole cifre con un anno intorno: al modello il calendario di tutte e due le letture', () => {
+  const [d, ...altre] = C.dateDi('see you Tuesday 9/10', OGGI_23, { titolo: 'Diary 2024' });
+  assert.equal(altre.length, 0);
+  assert.deepEqual(d.daGiudicare.letture.map((l) => [l.numero, l.mese, l.vicini, l.anni.map((a) => a.anno)]),
+    [[10, 8, [2026], [2024]], [9, 9, [2026], [2024]]]);
+  const p = PROMPTS.spellcheckSuggerimenti({ nuovo: 'see you Tuesday 9/10', oggi: OGGI_23, date: [{ pezzo: d.segment, ...d.daGiudicare }] });
+  assert.ok(p.includes('- «Tuesday 9/10»: il 10 settembre 2026 è giovedì (vicino a oggi); il 10 settembre 2024 è martedì (anno scritto nel titolo: «Diary 2024»); il 9 ottobre 2026 è venerdì (vicino a oggi); il 9 ottobre 2024 è mercoledì (anno scritto nel titolo: «Diary 2024»)'), p);
+  // Una lettura che il codice sa giudicare da sola entra lo stesso, col suo anno vicino: «Diary 2026» non dice niente del 10
+  // settembre, che vicino a oggi è del 2026, ma è un anno diverso per il 9 ottobre? No: anche quello è del 2026.
+  assert.deepEqual(C.dateDi('see you Tuesday 9/10', OGGI_23, { titolo: 'Diary 2026' }).map((s) => !!s.daGiudicare), [false]);
+  // Senza anni intorno resta il segno senza correzione, come prima.
+  assert.deepEqual(C.dateDi('Wed 10/9', OGGI_23).map((s) => [!!s.daGiudicare, s.correzioni]), [[false, []]]);
+});
+
 test('una data giusta in ogni anno possibile non parte, e al modello vanno gli anni più vicini, una volta sola', () => {
   // Il 9 ottobre 2020 era venerdì come quest'anno.
   assert.deepEqual(C.dateDi('certo, venerdì 9 ottobre', OGGI_23, { titolo: 'Diario 2020' }), []);
