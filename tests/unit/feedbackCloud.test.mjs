@@ -935,6 +935,9 @@ test('elenca dalla copia fissata degli strumenti trova il biglietto nel clone e 
     assert.equal(con.code, 0, con.out);
     assert.deepEqual(biglietti, ['biglietto-del-marcatore'], con.out);
     assert.match(con.out, /0 feedback aperti su 0 letti/);
+    const nelClone = await lancia(join(clone, 'schede'));
+    assert.equal(nelClone.code, 1, 'il repo pubblico è il clone, non la copia');
+    assert.match(nelClone.out, /dentro il repo pubblico non le scrivo/);
 
     rmSync(join(clone, '.claude', 'routine-ticket.json'));
     const senza = await lancia();
