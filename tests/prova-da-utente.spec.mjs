@@ -38,7 +38,7 @@ test.beforeAll(async () => {
 test.afterAll(() => server && server.close());
 
 /** Lancia la prova col copione dato → { codice, uscita, esito, cartella }. */
-async function prova(copione, argomenti = [], { fornitore, home = false, senzaChiave = false } = {}) {
+async function prova(copione, argomenti = [], { fornitore, home = false, senzaChiave = false, pagina = '/modulo' } = {}) {
   const cartella = cartellaTemporanea('filo-prova-spec-');
   // Una chiave finta: Filo si accende coi modelli di prova, e nessuna chiamata vera parte da qui.
   const env = { ...process.env, OPENROUTER_API_KEY: 'k-test', FILO_CLAUDE_BIN: FINTO, FILO_CLAUDE_FINTO: JSON.stringify(copione) };
