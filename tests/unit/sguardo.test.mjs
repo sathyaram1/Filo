@@ -7,12 +7,16 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { datiSguardo, comandoEsito, testoCompitoPronto, testoEsito, SCHERMATE_MAX } from '../../scripts/lib/sguardo.mjs';
+import { consegnaBuona } from '../helpers/consegnaDiProva.mjs';
+import { datiSguardo as datiDaFile, comandoEsito, testoCompitoPronto, testoEsito, SCHERMATE_MAX } from '../../scripts/lib/sguardo.mjs';
 import { verifierScope, perimetroNote, VERIFIER_SCOPE_FILE } from '../../scripts/lib/verifier-scope.mjs';
+
+// Un ramo che non tocca l'interfaccia: la consegna si controlla come alla messa in revisione (sguardoCanale.test.mjs).
+const datiSguardo = (dati, { cwd }) => datiDaFile(dati, { cwd, percorsi: ['src/conto.mjs'] });
 
 function cartella() {
   const d = cartellaTemporanea('sguardo');
-  writeFileSync(join(d, 'consegna.json'), JSON.stringify({ criteri: [{ criterio: 1, esito: 'fatto', prova: 'x' }], classe: { valore: 'visibile', motivo: 'si vede' }, provaTest: { app: { casi: [] } } }));
+  writeFileSync(join(d, 'consegna.json'), JSON.stringify(consegnaBuona({ classe: { valore: 'visibile', motivo: 'Si vede appena si apre.' }, provaTest: { app: { casi: [] } } })));
   mkdirSync(join(d, 'shots'));
   writeFileSync(join(d, 'shots', 'note.png'), 'png');
   mkdirSync(join(d, 'prova-1'));
