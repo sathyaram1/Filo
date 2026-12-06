@@ -159,9 +159,7 @@ async function classeLettaDelCompito(sender, { contesto = null, fontiLette = nul
 function fileScaricato(p) {
   if (!p) return false;
   try {
-    const nodePath = require('node:path');
-    const rel = nodePath.relative(nodePath.resolve(require('./downloads').downloadsDir()), nodePath.resolve(String(p)));
-    return !!rel && !rel.startsWith('..') && !nodePath.isAbsolute(rel);
+    return require('./dentroCartella').dentro(require('./downloads').downloadsDir(), p, { stretto: true });
   } catch (_) { return false; }
 }
 
