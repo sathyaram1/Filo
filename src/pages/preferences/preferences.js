@@ -1908,6 +1908,9 @@
     document.documentElement.dataset.filoCtrlZ = 'pagina';
     chiediTasti(true);
     caricaModuliEditor();
+    // Ascoltando la riga non si stringe (#1265.1): la colonna resterebbe senza la sua combinazione lunga, e il ↺ scivolerebbe
+    // via da sotto il puntatore, al primo clic come alla fine dell'ascolto.
+    tasti.style.minWidth = `${tasti.getBoundingClientRect().width}px`;
     riga.classList.add('sc-registra');
     mostraErroreScorciatoia(id, '');
     attesaTasti();
