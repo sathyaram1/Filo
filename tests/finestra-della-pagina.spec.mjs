@@ -292,27 +292,39 @@ test('la pagina che riporta davanti la sua finestra parecchi secondi dopo il cli
 });
 
 // Il pulsante fatto di un riquadro con la scritta dentro, e quello che il sito ridisegna dopo il clic.
-for (const [forma, ridisegna] of [['premuto prima sul bordo e poi sulla scritta', false], ['ridisegnato dal sito dopo il primo clic', true]]) {
-  test(`«paga» fatto di un riquadro con la scritta, ${forma}, riporta davanti il pagamento`, async ({ app, openTab, testServer }) => {
-    const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
-    const page = await openTab(testServer.html(`<title>NEGOZIO</title><div id="box"></div>${testo}
-      <script>var w=null;function disegna(){document.getElementById('box').innerHTML='<div id="a" style="width:240px;height:60px;padding:20px;background:#c84"><span id="s">Paga ora</span></div>';
-        document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');${ridisegna ? 'setTimeout(disegna,50);' : ''}});}disegna();</script>`));
-    await dueVolte(app, page, 'PAGAMENTO', { primo: { selettore: '#a', position: { x: 5, y: 5 } }, secondo: '#s' });
-  });
+async function riquadroConScritta(app, openTab, testServer, ridisegna) {
+  const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
+  const page = await openTab(testServer.html(`<title>NEGOZIO</title><div id="box"></div>${testo}
+    <script>var w=null;function disegna(){document.getElementById('box').innerHTML='<div id="a" style="width:240px;height:60px;padding:20px;background:#c84"><span id="s">Paga ora</span></div>';
+      document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');${ridisegna ? 'setTimeout(disegna,50);' : ''}});}disegna();</script>`));
+  await dueVolte(app, page, 'PAGAMENTO', { primo: { selettore: '#a', position: { x: 5, y: 5 } }, secondo: '#s' });
 }
 
+test('«paga» fatto di un riquadro con la scritta, premuto prima sul bordo e poi sulla scritta, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await riquadroConScritta(app, openTab, testServer, false);
+});
+
+test('«paga» fatto di un riquadro con la scritta, ridisegnato dal sito dopo il primo clic, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await riquadroConScritta(app, openTab, testServer, true);
+});
+
 // Dentro un riquadro: il pagamento incorporato apre la finestra del suo sito, o quella di un altro.
-for (const [forma, suoSito] of [['la finestra del sito del riquadro', true], ['la finestra di un altro sito', false]]) {
-  test(`il pulsante di un riquadro premuto di nuovo riporta davanti ${forma}`, async ({ app, openTab, testServer }) => {
-    const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: suoSito });
-    const riquadro = testServer.html(`${classico(dest)}${pulsante('a', 'Paga', 'paga()')}`, { pubblico: true });
-    const page = await openTab(testServer.html(`<title>NEGOZIO</title><iframe src="${riquadro}" width="300" height="120"></iframe>${testo}`));
-    await expect.poll(() => page.frames().some((f) => f.url() === riquadro), { timeout: 8000 }).toBe(true);
-    const fr = page.frames().find((f) => f.url() === riquadro);
-    await dueVolte(app, page, 'PAGAMENTO', { dentro: fr });
-  });
+async function dalRiquadro(app, openTab, testServer, suoSito) {
+  const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: suoSito });
+  const riquadro = testServer.html(`${classico(dest)}${pulsante('a', 'Paga', 'paga()')}`, { pubblico: true });
+  const page = await openTab(testServer.html(`<title>NEGOZIO</title><iframe src="${riquadro}" width="300" height="120"></iframe>${testo}`));
+  await expect.poll(() => page.frames().some((f) => f.url() === riquadro), { timeout: 8000 }).toBe(true);
+  const fr = page.frames().find((f) => f.url() === riquadro);
+  await dueVolte(app, page, 'PAGAMENTO', { dentro: fr });
 }
+
+test('il pulsante di un riquadro premuto di nuovo riporta davanti la finestra del sito del riquadro', async ({ app, openTab, testServer }) => {
+  await dalRiquadro(app, openTab, testServer, true);
+});
+
+test('il pulsante di un riquadro premuto di nuovo riporta davanti la finestra di un altro sito', async ({ app, openTab, testServer }) => {
+  await dalRiquadro(app, openTab, testServer, false);
+});
 
 test('il focus della pagina sembra quello di Chrome e non le manda messaggi', async ({ openTab, testServer }) => {
   const page = await openTab(testServer.html('<title>PAGINA</title><script>window.__msg=0;addEventListener("message",function(){window.__msg++});onmessage=function(){window.__msg++}</script>'));
