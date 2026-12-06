@@ -211,6 +211,8 @@ test('g: chat nuova, le pagine della chat di prima si chiudono', async ({ app })
     await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
     await page.locator('#input').fill('/clear');
     await page.locator('#input').press('Enter');
+    await new Promise((r) => setTimeout(r, 2500));
+    console.log('[esplora] dopo /clear', await page.locator('.dash-bubble').count(), await page.locator('.dash-pagina').count(), await visibile(app, id), JSON.stringify(await aperte(app)), await page.locator('#bubbles').innerText().catch(() => '?'));
     await expect(page.locator('.dash-pagina')).toHaveCount(0, { timeout: 10000 });
     await new Promise((r) => setTimeout(r, 1500));
     expect(await visibile(app, id)).toBe(false);
