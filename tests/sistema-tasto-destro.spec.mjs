@@ -283,14 +283,7 @@ test('la riga di sistema nella chat: apre il riquadro della sua voce e si annull
   ]);
   await chiedi(page, 'volume al 60%');
   await expect.poll(() => app.evaluate(() => globalThis.__pc.volume.livello)).toBe(60);
-  // A lavoro finito il blocco è avvolto: lo si srotola, come farebbe l'utente.
-  const blocco = page.locator('#bubbles .dash-activity').last();
-  await expect(blocco).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
-  if (await blocco.getAttribute('data-filo') === 'gomitolo') await blocco.locator('.dash-activity-head').click();
-  // La riga sta nel nodo del suo giro di azioni: si apre col suo nome.
-  const riga = blocco.locator('.dash-activity-row', { hasText: 'Volume al 60%' }).first();
-  if (!(await riga.isVisible())) await blocco.locator('.dash-activity-seg-head').last().click();
-  await expect(riga).toBeVisible();
+  const riga = await rigaDellaChat(page, 'Volume al 60%');
   await riga.click({ button: 'right' });
   const voci = await etichette(page);
   expect(voci).toContain('Apri il riquadro di sistema');
