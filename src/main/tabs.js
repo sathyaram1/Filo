@@ -3444,6 +3444,11 @@ class TabManager {
     } catch (_) { return Storia.vociDellaVista([], 0, (u) => u, inArrivo); }
   }
 
+  // La cronologia intera della scheda per chi la tiene oltre la sessione: archivio e sessione salvata (#2886.3).
+  _storiaDaConservare(tab) {
+    try { return Storia.perConservare(Storia.conserva(tab.storia, this._vociDellaVista(tab), 'stessa', String(tab.url || ''))); } catch (_) { return null; }
+  }
+
   // Indietro e Avanti hanno dove andare: nella vista, o nella cronologia che la scheda ha tenuto da quelle di prima.
   puoTornare(tab, verso, wc = tab && tab.view && tab.view.webContents) {
     if (!tab || !wc) return false;
