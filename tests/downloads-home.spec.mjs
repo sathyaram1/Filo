@@ -247,3 +247,30 @@ for (const { tipo, tag, voce, nome } of [
     }
   });
 }
+
+// #941.2 — «Riprova» con la pagina di provenienza prende i byte dal main come un «Salva come…»: anche lì il via si dice.
+test('«Riprova» su un file grosso fermato dice di nuovo che è partito', async ({ shell, openTab, testServer, avvisi }) => {
+  test.setTimeout(120_000);
+  const srv = await apriServerLento();
+  try {
+    const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Pagina col file</title></head><body style="padding:40px">
+      <a id="grosso" href="${srv.base}/ripreso.bin">Scarica il file grosso</a></body></html>`);
+    await page.locator('#grosso').click();
+    await expect.poll(() => statoDi(shell, 'ripreso.bin'), { timeout: 20_000 }).toBe('progressing');
+    const vista = await avvisi();
+    await expect(avvisoDiVia(vista, 'ripreso.bin')).toBeVisible({ timeout: 10_000 });
+    const id = await shell.evaluate(async () => ((await window.filoShell.downloads.list()).items || []).find((x) => x.filename === 'ripreso.bin').id);
+    await shell.evaluate((x) => window.filoShell.downloads.cancel(x), id);
+    await expect.poll(() => statoDi(shell, 'ripreso.bin'), { timeout: 20_000 }).toBe('cancelled');
+    await expect(avvisoDiVia(vista, 'ripreso.bin')).toHaveCount(0, { timeout: 15_000 });
+
+    await shell.evaluate((x) => window.filoShell.downloads.riprova(x), id);
+    await expect.poll(() => statoDi(shell, 'ripreso.bin'), { timeout: 20_000 }).toBe('progressing');
+    await expect(avvisoDiVia(vista, 'ripreso.bin')).toBeVisible({ timeout: 10_000 });
+
+    srv.finisci();
+    await expect.poll(() => statoDi(shell, 'ripreso.bin'), { timeout: 30_000 }).toBe('completed');
+  } finally {
+    await srv.close();
+  }
+});
