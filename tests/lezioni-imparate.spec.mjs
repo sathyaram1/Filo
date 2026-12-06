@@ -178,3 +178,85 @@ test('il creatore di lezioni non legge i titoli delle schede: solo quello che l�
   expect(prompt).not.toContain(titolo);
   expect(prompt).toContain('UTENTE: sono vegetariano');
 });
+
+test('#1835.1 unita dal riordino a un’altra cosa imparata, la × toglie solo lei e «Rimetti» la riporta', async ({ app, shell, openTab }) => {
+  test.setTimeout(150_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configura(app);
+  await scrivi(page, 'non bevo alcol');
+  await expect(page.locator('.dash-imparato', { hasText: 'alcol' })).toContainText('Ho imparato: L’utente non beve alcol.', { timeout: 15_000 });
+  await scrivi(page, 'sono vegetariano');
+  const veg = page.locator('.dash-imparato', { hasText: 'vegetariano' });
+  await expect(veg).toContainText(`Ho imparato: ${LEZIONE}`, { timeout: 15_000 });
+  await app.evaluate(() => { globalThis.__riordino = 'PREFERENZE:\nÈ vegetariano e non beve alcol (fonti: L1, L2)'; });
+  const q = await openTab(QUADERNO);
+  await q.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
+  await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 10_000 }).toBe('È vegetariano e non beve alcol');
+  await q.close();
+  await page.bringToFront();
+
+  const inizio = Date.now();
+  await veg.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
+  console.log(`[lezioni-imparate] × sulla riga unita: ${Date.now() - inizio} ms`);
+  await expect(veg).not.toContainText('quaderno');
+  const resto = (await memoria(app)).PREFERENZE;
+  expect(resto).toMatch(/alcol/);
+  expect(resto).not.toMatch(/vegetarian/i);
+  await page.screenshot({ path: 'tests/.shots/lezione-unita-tolta.png' });
+
+  // Il messaggio dopo porta al modello l'altra cosa imparata, e non più la tolta.
+  await scrivi(page, 'cosa mangio stasera?');
+  const ultimo = await app.evaluate(() => globalThis.__chat[globalThis.__chat.length - 1]);
+  expect(memoriaNelPrompt(ultimo)).toMatch(/alcol/);
+  expect(memoriaNelPrompt(ultimo)).not.toMatch(/vegetarian/i);
+
+  // Un clic sbagliato sulla × si rimedia da lì: «Rimetti» la riporta in memoria e la riga torna com'era.
+  await veg.getByRole('button', { name: 'Rimetti' }).click();
+  await expect(veg).toContainText(`Ho imparato: ${LEZIONE}`);
+  await expect(veg.getByRole('button', { name: 'Non ricordarlo' })).toBeFocused();
+  expect((await lezioni(app)).map((l) => l.text)).toContain(LEZIONE);
+  await expect.poll(() => app.evaluate(() => globalThis.SN_FILO_MEMORY.getFonti().then((m) => m.nascoste.length))).toBe(0);
+});
+
+test('#1835.1 con il messaggio dopo mandato subito, la riga sta sotto la risposta che l’ha insegnata, aperta e riaperta', async ({ app, shell }) => {
+  test.setTimeout(150_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configura(app);
+  await app.evaluate(() => { globalThis.__ritardoLezione = 6000; });
+  await scrivi(page, 'sono vegetariano');
+  const prima = (await page.locator('.dash-bubble-filo').last().innerText()).match(/\(\d+\)/)[0];
+  await scrivi(page, 'e tu cosa mangi?');
+  const seconda = (await page.locator('.dash-bubble-filo').last().innerText()).match(/\(\d+\)/)[0];
+  expect(seconda).not.toBe(prima);
+  expect(await page.locator('.dash-imparato').count(), 'la lezione arriva dopo la seconda risposta').toBe(0);
+  const riga = page.locator('.dash-imparato');
+  await expect(riga).toContainText(`Ho imparato: ${LEZIONE}`, { timeout: 20_000 });
+  await expect(page.locator('.dash-bubble-filo', { has: riga })).toContainText(prima);
+  await expect(page.locator('.dash-bubble-filo', { has: riga })).not.toContainText(seconda);
+
+  const chat = await app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => (l.find((c) => c.messages.some((m) => (m.esiti || []).some((v) => v.type === 'LEZIONE_IMPARATA'))) || {}).id || ''));
+  await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(chat)}`);
+  await expect(page.locator('.dash-imparato')).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.locator('.dash-bubble-filo', { has: page.locator('.dash-imparato') })).toContainText(prima);
+});
+
+test('#1835.1 una memoria scritta dal riassunto del filo compare in chat con «Ho imparato» e la sua ×', async ({ app, shell }) => {
+  test.setTimeout(150_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configura(app);
+  await scrivi(page, 'ho un cane che si chiama Fido');
+  const risposta = (await page.locator('.dash-bubble-filo').last().innerText()).match(/\(\d+\)/)[0];
+  const esito = await app.evaluate(() => globalThis.SN_COMPATTAZIONE.compatta({ forza: true, grezzo: { ore: 0, turni: 0 } })
+    .then((r) => ({ fatto: r.fatto, motivo: r.motivo, scritte: r.scritte, memorie: r.memorie })));
+  expect(esito).toMatchObject({ fatto: true, scritte: 1 });
+  const riga = page.locator('.dash-imparato', { hasText: 'Fido' });
+  await expect(riga).toContainText('Ho imparato: L’utente ha un cane, Fido.', { timeout: 15_000 });
+  await expect(page.locator('.dash-bubble-filo', { has: riga })).toContainText(risposta);
+  await riga.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await expect(riga).toContainText('Non lo ricordo più: L’utente ha un cane, Fido.');
+  expect((await lezioni(app)).map((l) => l.text)).not.toContain('L’utente ha un cane, Fido.');
+});
