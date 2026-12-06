@@ -1139,7 +1139,6 @@
     schermo_pieno_file: 'un file del computer',
     schermo_pieno_senza_indirizzo: 'una pagina senza indirizzo',
     schermo_pieno_filo: 'una pagina di Filo',
-    schermo_pieno_menu_esci: 'Esci dallo schermo intero',
     schermo_pieno_menu_regola: 'Quanto resta questo avviso…',
   };
 
