@@ -2874,6 +2874,7 @@
     global.SN_FILO_UI?.mark(v);
     casaDegliStrati(state.el).appendChild(v);
     state.valori = v;
+    state.ritaglioValori = '';
     state.badge.clear();
     return v;
   }
