@@ -637,7 +637,8 @@
   // Un IBAN a gruppi di quattro ne ha nove; una password spezzata da uno spazio sta nella misura delle password.
   const MAX_PAROLE_PEZZO = 10;
   const MAX_PEZZO_SPEZZATO = 64;
-  // Oltre, il pezzo dentro una parola sola resta l'intera parola: tiene limitato il conto su un testo pieno di segni.
+  // Oltre, dentro una parola restano solo quello che segue e quello che precede un taglio (l'etichetta attaccata a una
+  // password con tanti segni, «wifi:a!b@c#…», #810.30): tiene limitato il conto su un testo pieno di segni.
   const MAX_SEGNI_PEZZO = 8;
   const NON_ALNUM = /[^\p{L}\p{N}]/u;
   // Una parte di una o due lettere è il resto di una password spezzata dove capita («Zq7#m R42k Lp»), come le cifre.
