@@ -80,12 +80,35 @@ test('i: tema scuro, foto della pagina nella bolla', async ({ app }) => {
     await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
     await new Promise((r) => setTimeout(r, 1000));
     mkdirSync(SHOTS, { recursive: true });
-    const png = await app.evaluate(async ({ BrowserWindow }) => {
+    const png = await app.evaluate(async ({ BrowserWindow, nativeImage }) => {
       const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-      return (await w.webContents.capturePage()).toPNG().toString('base64');
+      const tm = w._filoTabs;
+      const t = tm.tabs.find((x) => x.id === tm.activeId);
+      const hb = t.view.getBounds();
+      const base = await t.view.webContents.capturePage();
+      const { width: Wd, height: H } = base.getSize();
+      const scala = Wd / hb.width;
+      const buf = Buffer.from(base.toBitmap());
+      for (const v of tm.pagineBolle.vive.values()) {
+        if (!v.cornice || !v.cornice.getVisible()) continue;
+        const c = v.cornice.getBounds();
+        const vb = v.vista.getBounds();
+        const img = await v.wc.capturePage();
+        const s = img.getSize();
+        const p = img.toBitmap();
+        for (let y = 0; y < s.height; y++) {
+          const gy = Math.round((c.y - hb.y + vb.y) * scala) + y;
+          if (gy < Math.round((c.y - hb.y) * scala) || gy >= Math.round((c.y - hb.y + c.height) * scala) || gy < 0 || gy >= H) continue;
+          for (let x = 0; x < s.width; x++) {
+            const gx = Math.round((c.x - hb.x + vb.x) * scala) + x;
+            if (gx < Math.round((c.x - hb.x) * scala) || gx >= Math.round((c.x - hb.x + c.width) * scala) || gx < 0 || gx >= Wd) continue;
+            p.copy(buf, (gy * Wd + gx) * 4, (y * s.width + x) * 4, (y * s.width + x) * 4 + 4);
+          }
+        }
+      }
+      return nativeImage.createFromBitmap(buf, { width: Wd, height: H }).toPNG().toString('base64');
     });
-    writeFileSync(join(SHOTS, 'giro3-scuro-finestra.png'), Buffer.from(png, 'base64'));
-    await page.screenshot({ path: join(SHOTS, 'giro3-scuro-home.png') });
+    writeFileSync(join(SHOTS, 'giro3-scuro-composta.png'), Buffer.from(png, 'base64'));
   } finally {
     await ripristina(app);
   }
