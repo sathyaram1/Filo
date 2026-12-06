@@ -948,13 +948,15 @@ test('la coda locale è il testo del server più le sole differenze locali', asy
 
 // ─── Giro stretto: dopo una correzione, la verifica controlla la chiusura ────
 
-test('giro stretto: l\'interruttore si legge coi bilanci, e solo un true esplicito lo accende', async () => {
+// Un giro locale non ha la classe della consegna: segue quella dell'irreparabile (#2506), il vecchio interruttore no.
+test('giro stretto: la parte della classe irreparabile si legge coi bilanci; assente o storta vale la catena', async () => {
   const conCampi = (extra) => async () => ({ ok: true, status: 200, json: async () => ({ fields: { cap3: { integerValue: '5' }, cap2: { integerValue: '5' }, cap1: { integerValue: '2' }, ...extra } }) });
   const leggi = (extra) => leggiBilanci({ fetchImpl: conCampi(extra), env: { FILO_ADMIN_ID_TOKEN: 't' } });
-  assert.equal((await leggi({})).giroStretto, false, 'campo assente = spento');
-  assert.equal((await leggi({ giroStretto: { booleanValue: false } })).giroStretto, false);
-  assert.equal((await leggi({ giroStretto: { stringValue: 'true' } })).giroStretto, false, 'un tipo storto non accende');
-  assert.equal((await leggi({ giroStretto: { booleanValue: true } })).giroStretto, true);
+  const classi = (parte) => ({ classiVerifica: { mapValue: { fields: { irreparabile: { mapValue: { fields: { parte } } } } } } });
+  assert.equal((await leggi({})).parteLocale, 'catena', 'campo assente = la partenza');
+  assert.equal((await leggi({ giroStretto: { booleanValue: true } })).parteLocale, 'catena', 'il vecchio interruttore non conta più');
+  assert.equal((await leggi(classi({ stringValue: 'tutto' }))).parteLocale, 'catena', 'un valore storto non accorcia la verifica');
+  assert.equal((await leggi(classi({ stringValue: 'verifica' }))).parteLocale, 'verifica');
 });
 
 test('giro stretto: il perimetro nasce dalla correzione consegnata e vale solo per la verifica subito dopo', () => {
