@@ -394,6 +394,9 @@ function prendiImpronte(voci) {
   if (cambiato) salvaPresto();
 }
 
+// Un pezzo di un valore suo letto insieme a lui è suo: la carta scritta in quattro caselle che il sito mostra a gruppi
+// si legge anche a coppie di gruppi, che non cominciano dove l'utente ha messo un segno. `interi`: i suoi, compatti.
+const pezzoDiUnSuo = (x, interi) => { const v = compatto(x && x.valore); return !!v && interi.some((u) => u.includes(v)); };
 function dellUtente(x, fonte) {
   if ((!immessi.size && !suoi.size) || !daPagina(fonte)) return false;
   for (const r of immessi.values()) if (copre(r, x)) return true;
