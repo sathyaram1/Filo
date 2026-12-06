@@ -321,8 +321,7 @@ function spostaFile(src, dst) {
 function rimuoviQuarantena(rec) {
   const p = rec && rec._quarantena && rec.savePath;
   if (!p) return;
-  const dentro = path.relative(percorsoQuarantena(), path.resolve(String(p)));
-  if (dentro && !dentro.startsWith('..') && !path.isAbsolute(dentro)) { try { fs.unlinkSync(p); } catch (_) {} }
+  if (require('./dentroCartella').dentro(percorsoQuarantena(), p, { stretto: true })) { try { fs.unlinkSync(p); } catch (_) {} }
   forgetExists(p);
   rec._quarantena = false;
 }
