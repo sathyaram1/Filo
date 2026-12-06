@@ -344,8 +344,7 @@ async function main() {
   const ramo = opzione(args, '--ramo', 'origin/main');
   const spec = opzione(args, '--spec', SPEC_MISURA.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
   const tieni = args.includes('--tieni');
-  const principale = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT)
-    : (pinnedRepoRoot() || resolve(fileURLToPath(new URL('..', import.meta.url))));
+  const principale = repoDelLavoro();
   const dir = resolve(opzione(args, '--base', join(os.tmpdir(), 'filo-k', new Date().toISOString().replace(/[:.]/g, '-'))));
   mkdirSync(dir, { recursive: true });
   const nudo = join(dir, 'nudo.git');
