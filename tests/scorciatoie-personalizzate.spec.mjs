@@ -354,6 +354,66 @@ test('#1265: con un rifiuto sotto, il ↺ della riga resta in fila con gli altri
   expect((await scelte(app))['translate-selection']).toBe('Alt+Shift+T');
 });
 
+test('#1265.1: cliccati i tasti di una combinazione lunga, il ↺ della riga non si sposta e il primo clic la rimette di serie', async ({ app, openTab }) => {
+  expect((await chiedi(app, 'Traduci: Alt+Shift+T')).executed).toBe(true);
+  const page = await openTab(PREFERENZE);
+  const tasti = tastiDellaRiga(page, 'translate-selection');
+  const rip = ripristinaDellaRiga(page, 'translate-selection');
+  await expect(tasti).toHaveText('Alt+Shift+T');
+  await rip.scrollIntoViewIfNeeded();
+  const xPrima = (await rip.boundingBox()).x;
+
+  await tasti.click();
+  await expect(page.locator('#scorciatoieFilo .sc-riga[data-azione="translate-selection"]')).toHaveClass(/sc-registra/);
+  await expect(tasti).toHaveText('Premi i tasti…');
+  expect(Math.abs((await rip.boundingBox()).x - xPrima), 'il ↺ è scivolato quando la riga ha cominciato ad ascoltare').toBeLessThan(1);
+  mkdirSync(SHOTS, { recursive: true });
+  await page.locator('#sec-scorciatoie').screenshot({ path: join(SHOTS, 'scorciatoie-1265-1-in-ascolto.png') });
+
+  await rip.click();
+  await expect(tasti).toHaveText('Alt+T');
+  await expect.poll(async () => (await scelte(app))['translate-selection'] || '').toBe('');
+});
+
+test('#1265.1: con un carattere grande l\'attesa di una combinazione corta non allarga la colonna dei tasti', async ({ app, openTab }) => {
+  expect((await chiedi(app, 'Spiega: Alt+Shift+E')).executed).toBe(true);
+  const page = await openTab(PREFERENZE);
+  await page.addStyleTag({ content: '#scorciatoieFilo { font-size: 26px; }' });
+  await expect(tastiDellaRiga(page, 'explain-selection')).toHaveText('Alt+Shift+E');
+  const rip = ripristinaDellaRiga(page, 'explain-selection');
+  await rip.scrollIntoViewIfNeeded();
+  const xPrima = (await rip.boundingBox()).x;
+  await tastiDellaRiga(page, 'translate-selection').click();
+  await expect(tastiDellaRiga(page, 'translate-selection')).toHaveText('Premi i tasti…');
+  expect(Math.abs((await rip.boundingBox()).x - xPrima), 'il ↺ di Spiega è scivolato quando Traduci ha cominciato ad ascoltare').toBeLessThan(1);
+  await page.keyboard.press('Escape');
+  await expect(tastiDellaRiga(page, 'translate-selection')).toHaveText('Alt+T');
+  expect(Math.abs((await rip.boundingBox()).x - xPrima)).toBeLessThan(1);
+});
+
+test('#1265.1: su Mac ogni voce della barra a cui Electron dà un tasto, mentre una riga ascolta, passa da Filo', async ({ app }) => {
+  // Le voci si leggono dalla barra vera del Mac, e il tasto di ogni role lo dice Electron: una voce di sistema nuova
+  // col suo tasto (gli strumenti per sviluppatori, #981) fa diventare rossa questa prova finché non passa da Filo.
+  const r = await app.evaluate(({ MenuItem }) => {
+    const rq = process.mainModule.require;
+    const { template } = rq(rq('node:path').join(process.cwd(), 'src/main/menu.js'));
+    const tastoDelRole = (role) => new MenuItem({ role }).getDefaultRoleAccelerator() || '';
+    const voci = (registrando) => template('darwin', { registrando, aFuoco: () => null }).flatMap((m) => m.submenu || []);
+    const conTasto = voci(false).filter((v) => v.role && tastoDelRole(v.role)).map((v) => v.label);
+    const inAscolto = voci(true);
+    return {
+      conTasto,
+      restanoRole: inAscolto.filter((v) => v.role && tastoDelRole(v.role)).map((v) => `${v.label} (${v.role})`),
+      senzaTasto: conTasto.filter((l) => { const v = inAscolto.find((x) => x.label === l); return !v || !v.accelerator || typeof v.click !== 'function'; }),
+      prova: tastoDelRole('toggleDevTools'),
+    };
+  });
+  expect(r.prova, 'Electron non dice più il tasto di un role: la prova va rifatta').not.toBe('');
+  expect(r.conTasto).toEqual(expect.arrayContaining(['Esci da Filo', 'Copia', 'Incolla', 'Seleziona tutto']));
+  expect(r.restanoRole, 'queste voci, mentre una riga ascolta, farebbero la loro cosa invece di essere rifiutate').toEqual([]);
+  expect(r.senzaTasto, 'queste voci rifatte non hanno più il loro tasto').toEqual([]);
+});
+
 test('#1265: F1 per l\'Aiuto si accetta e apre l\'Aiuto; F5 si rifiuta dicendo che ricarica nei browser', async ({ app, openTab, testServer }) => {
   const pref = await openTab(PREFERENZE);
   await tastiDellaRiga(pref, 'open-help-sidebar').click();
