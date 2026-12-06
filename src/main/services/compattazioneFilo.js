@@ -266,7 +266,9 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
       }
       if (!origine.length && !tuttoIlPezzo) tuttoIlPezzo = await eventiDeiMessaggi(pezzo.map((x) => FC().chiave(x)));
       try {
-        if (scritta(await _dip.applicaMemoria(m.testo, { fonti: origine.length ? origine : tuttoIlPezzo, origine }))) scritte++;
+        // `messaggi`: dove la chat dice «Ho imparato» (#1835.1), al messaggio che la dice o in fondo al pezzo.
+        const messaggi = m.fonti.length ? m.fonti : [FC().chiave(pezzo[pezzo.length - 1])];
+        if (scritta(await _dip.applicaMemoria(m.testo, { fonti: origine.length ? origine : tuttoIlPezzo, origine, messaggi }))) scritte++;
       } catch (e) { console.warn('[Filo] memoria della compattazione non scritta:', e?.message || e); }
     }
   }
