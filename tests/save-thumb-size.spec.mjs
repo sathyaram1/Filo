@@ -327,10 +327,9 @@ test('le miniature grandi già salvate si rimpiccioliscono una volta, senza perd
     controllaPiccola(stato.pages[0].misura, 'miniatura vecchia');
     expect(stato.pages[1].uguale, 'una miniatura già piccola resta com\'era').toBe(piccola);
     expect(stato.pages[2].uguale).toBe('');
-    await expect.poll(async () => (await leggi()).cats[0].misura?.mime, { timeout: 10000 }).toBe('image/jpeg');
-    stato = await leggi();
+    // Le categorie non mostrano più miniature (#1282): restano come erano.
+    expect(stato.cats).toHaveLength(1);
     expect(stato.cats[0]).toMatchObject({ id: 'c1', name: 'Da leggere', createdAt: '2026-05-01T08:00:00.000Z' });
-    controllaPiccola(stato.cats[0].misura, 'miniatura della categoria');
 
     // Una volta sola: una seconda passata non trova più niente da rifare.
     const fatte = await app.evaluate(() => globalThis.SN_SAVED_PAGES.rimpicciolisciMiniature());
