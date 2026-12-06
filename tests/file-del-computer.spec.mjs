@@ -641,7 +641,8 @@ window.addEventListener('load', async () => {
     expect(e).toMatchObject({ fetch: 'NO', img: 'NO', css: 'NO', js: 'NO', imgHttps: 'NO', fetchHttps: 'NO' });
     expect(e.https, 'immagine e fetch verso https li rifiuta la pagina stessa').toBeGreaterThanOrEqual(2);
 
-    // Anche con un clic dell'utente e da uno script, nessun salto e nessuna finestra porta i dati sul web.
+    // Il clic dell'utente sul collegamento apre il sito in una scheda normale (#1905.12), col solo indirizzo scritto
+    // nella pagina; il salto e la finestra chiesti dallo script dopo il clic non partono.
     await pagina.locator('#web').click({ noWaitAfter: true });
     await pagina.evaluate((s) => { window.open(`${s}/finestra?d=x`); location.href = `${s}/salto?d=x`; }, r.origine);
     // E la sessione stessa non esce, nemmeno a chiederglielo dal main.
