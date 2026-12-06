@@ -16,10 +16,12 @@ const VISIBILI = new Set([
 ]);
 
 // Una pagina del computer si mostra senza rete: carica solo file della sua concessione (servi), così quello che riesce
-// a leggere non ha dove andare. Niente richieste di dati, riquadri, worker né moduli inviati.
+// a leggere non ha dove andare. Niente richieste di dati, worker né moduli inviati. I riquadri solo dalla concessione
+// (#1905.13): la pagina non ne legge il contenuto, come i file accanto.
 const LOCALI = 'file: data: blob:';
 const CSP_DOCUMENTO = [
   "default-src 'none'",
+  'frame-src file:',
   `script-src ${LOCALI} 'unsafe-inline' 'unsafe-eval'`,
   `style-src ${LOCALI} 'unsafe-inline'`,
   `img-src ${LOCALI}`,
