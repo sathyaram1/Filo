@@ -331,7 +331,7 @@ test('un guasto passeggero non chiude la voce: tornato il server, la pagina di p
 
   await R.completa();
   assert.deepEqual(chieste.filter((u) => /guasto|sparita/.test(u)).sort(), [...attese, 'https://sparita.test/favicon.ico'].sort());
-  assert.equal((await voce('g2')).iconaMancante, true, 'il sito ha risposto che non c’è: globo, e non si chiede più');
+  assert.equal((await voce('g2')).iconaAssente, true, 'il sito ha risposto che non c’è: globo, e non si chiede più');
   for (const v of [await voce('g1'), await link(), await voce('g3')]) {
     assert.equal(v.iconaMancante, undefined, `${v.url}: un guasto passeggero l’ha chiusa`);
     assert.equal(v.favicon, '');
