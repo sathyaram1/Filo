@@ -60,7 +60,8 @@ test('senza una cartella data il figlio lavora nella temporanea, non nel clone',
   const f = figlioDiProva(['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
   const uscito = once(f, 'exit');
   try {
-    await aspettaChe(() => { try { return readlinkSync(`/proc/${f.pid}/cmdline`) || true; } catch (_) { return readFileSync(`/proc/${f.pid}/cmdline`, 'utf8').includes('setInterval'); } }, { cosa: 'il figlio non è partito' });
+    const partito = () => { try { return readFileSync(`/proc/${f.pid}/cmdline`, 'utf8').includes('setInterval'); } catch (_) { return false; } };
+    await aspettaChe(partito, { cosa: 'il figlio non è partito' });
     const cartella = readlinkSync(`/proc/${f.pid}/cwd`);
     assert.equal(cartella, realpathSync(tmpdir()));
     assert.ok(!cartella.startsWith(realpathSync(REPO)), cartella);
