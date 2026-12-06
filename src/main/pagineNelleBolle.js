@@ -35,7 +35,6 @@ function laSessione() {
       headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': P.CSP, 'x-content-type-options': 'nosniff' },
     });
   });
-  require('./services/permessiPagine').negaTutto(ses);
   try { ses.setDevicePermissionHandler(() => false); } catch (_) {}
   for (const ev of ['select-hid-device', 'select-serial-port', 'select-usb-device']) {
     try {
