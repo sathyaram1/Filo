@@ -5700,6 +5700,7 @@ class TabManager {
             bloccate.push(savedBloccate[i] === true);
             ignote.push(savedIgnote[i] === true);
             basi.push(typeof savedBasi[i] === 'string' && /^file:/i.test(savedBasi[i]) ? savedBasi[i] : null);
+            storie.push(Storia.perConservare(savedStorie[i]));
           }
         });
         if (Number.isInteger(saved.activeIndex)) activeIndex = saved.activeIndex;
