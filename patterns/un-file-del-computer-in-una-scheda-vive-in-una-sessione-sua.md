@@ -32,8 +32,10 @@ Quello che una pagina legge non deve avere dove andare. Tre strati, perché ognu
   `file:`, cioè della concessione, che la pagina mostra ma non legge, come i file accanto (#1905.13);
 - la sessione: `onBeforeRequest` annulla ogni richiesta web, e un proxy che non risponde (anche per il loopback)
   prende preconnessioni e WebRTC, che la CSP non vede; WebRTC solo via proxy (`_applySecurity` in `tabs.js`);
-- i salti: `will-navigate` e `setWindowOpenHandler` in `tabs.js` fermano ogni indirizzo web chiesto da una pagina
-  della sessione, clic dell'utente compreso, perché l'indirizzo lo scrive la pagina e può portare i dati.
+- i salti: `will-navigate` e `setWindowOpenHandler` in `tabs.js` non portano mai la scheda del file sul web. Un
+  collegamento a un sito seguito con un clic vero dell'utente (uno per clic) si apre in una scheda normale nuova,
+  fuori dalla sessione (`_webDaFile`, #1905.12): da quando la pagina non legge i file accanto (#1905.1) l'indirizzo
+  porta solo quello che porterebbe in un browser. Senza clic la pagina resta ferma.
 
 Ogni rifiuto lo dice una volta per pagina (`_senzaRete`: la CSP lo riferisce dal preload, i salti dal main). Non c'è
 un «Apri con la rete»: scelta dell'owner, per ora.
