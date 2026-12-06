@@ -357,3 +357,69 @@ test('una pagina riletta da capo arriva com\'è adesso, non com\'era alla prima 
     assert.ok((await PR.leggiPagina(url)).testo.includes('Aggiornamento numero 2'));
   });
 });
+
+// Una scheda finta che esegue la lettura vera su un DOM finto: ogni stile chiesto costa `costo` ms a un orologio che
+// corre solo lì, come su una macchina carica, e la risposta arriva dopo il tempo che la lettura ha speso.
+function schedaLenta(url, { testo, nascosti, costo }) {
+  const vm = require('node:vm');
+  const doc = { title: 'Registro', documentElement: { getAttribute: () => 'it' }, querySelector: () => null };
+  const el = (tag, figli = [], nascosto = false) => {
+    const e = { nodeType: 1, tagName: tag, childNodes: figli, nascosto, ownerDocument: doc, parentElement: null,
+      getAttribute: () => null, querySelector: () => null };
+    for (const f of figli) if (f.nodeType === 1) f.parentElement = e;
+    return e;
+  };
+  const visibile = { display: 'block', contentVisibility: 'visible', opacity: '1', position: 'static', textIndent: '0px',
+    clip: 'auto', clipPath: 'none', transform: 'none', overflow: 'visible', overflowX: 'visible', overflowY: 'visible',
+    maxHeight: 'none', height: '20px', width: '600px', visibility: 'visible', fontSize: '16px', color: 'rgb(0, 0, 0)',
+    backgroundColor: 'rgb(255, 255, 255)', backgroundImage: 'none', transitionDuration: '0s', animationName: 'none' };
+  const righe = testo ? [el('H1', [{ nodeType: 3, nodeValue: 'Registro' }]), el('P', [{ nodeType: 3, nodeValue: testo }])] : [];
+  const vuoti = Array.from({ length: nascosti }, () => el('B', [], true));
+  doc.body = el('BODY', [el('MAIN', [...righe, el('P', vuoti), el('P', [{ nodeType: 3, nodeValue: 'ULTIMA_RIGA consegnata' }])])]);
+  return {
+    id: 4242,
+    getURL: () => url,
+    executeJavaScriptInIsolatedWorld(_mondo, [{ code }]) {
+      if (code === '[innerWidth, innerHeight]') return Promise.resolve([1280, 800]);
+      const inizio = Date.now();
+      let speso = 0;
+      const getComputedStyle = (e) => { speso += costo; return e.nascosto ? { display: 'none' } : visibile; };
+      const r = vm.runInContext(code, vm.createContext({
+        document: doc, window: { getComputedStyle }, location: { href: url }, Date: { now: () => inizio + speso },
+      }));
+      return new Promise((ok) => setTimeout(() => ok(r), speso));
+    },
+  };
+}
+
+// #1130.3 — su una macchina carica la prima parte senza testo di una scheda enorme non raggiungeva mai il minimo che
+// ferma la lettura: scadeva quella esterna, e al modello arrivava «il sito non risponde» invece della prima parte.
+test('una scheda enorme su una macchina lenta consegna in tempo quello che ha letto, anche senza testo, e lo dichiara', async () => {
+  const salvata = PR._tempi.scadenzaScheda;
+  PR._tempi.scadenzaScheda = 1000;
+  let scaricate = 0;
+  PR._dip.scarica = async () => { scaricate += 1; throw new Error('la rete non doveva servire'); };
+  try {
+    const url = 'https://registro.example/spedizioni';
+    const conTesto = await PR.leggiPagina(url, {
+      schede: [{ wc: schedaLenta(url, { testo: 'Spedizioni del mese di settembre, in ordine di partenza.', nascosti: 5000, costo: 1 }), url }],
+    });
+    assert.equal(conTesto.ok, true, conTesto.dettaglio);
+    assert.equal(conTesto.fonte, 'scheda');
+    assert.equal(conTesto.schedaNonRisponde, false);
+    assert.equal(conTesto.lettaInParte, true, 'il modello sa di avere solo la prima parte');
+    assert.ok(conTesto.testo.includes('Spedizioni del mese di settembre'));
+    assert.ok(!conTesto.testo.includes('ULTIMA_RIGA'));
+
+    const url2 = 'https://registro.example/tabellone';
+    const senzaTesto = await PR.leggiPagina(url2, { schede: [{ wc: schedaLenta(url2, { testo: '', nascosti: 5000, costo: 1 }), url: url2 }] });
+    assert.equal(senzaTesto.ok, true, senzaTesto.dettaglio);
+    assert.equal(senzaTesto.fonte, 'scheda', 'la scheda vuota resta la risposta quando la rete non la dà');
+    assert.equal(senzaTesto.schedaNonRisponde, false);
+    assert.equal(senzaTesto.lettaInParte, true);
+    assert.equal(scaricate, 1, 'solo la prima parte vuota prova la copia scaricata');
+  } finally {
+    PR._tempi.scadenzaScheda = salvata;
+    PR._dip.scarica = safeFetch;
+  }
+});

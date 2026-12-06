@@ -92,6 +92,9 @@ function serializzaVisibile(opz) {
   // almeno il primo pezzo. Senza scadenza la scheda in ritardo la ferma solo chi aspetta fuori, e non arriva niente.
   const scadenza = opz && Number(opz.scadenza) > 0 ? Number(opz.scadenza) : Infinity;
   const minimo = opz && Number(opz.minimo) > 0 ? Number(opz.minimo) : 0;
+  // Oltre `limite` si smette anche sotto il minimo: una prima parte senza testo (migliaia di elementi nascosti) non lo
+  // raggiunge mai, e la lettura arrivava alla scadenza esterna senza consegnare niente (#1130.3).
+  const limite = opz && Number(opz.limite) > 0 ? Number(opz.limite) : Infinity;
   let fuoriTempo = false;
   const SALTA = {
     SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, SVG: 1, CANVAS: 1, VIDEO: 1,
@@ -187,7 +190,11 @@ function serializzaVisibile(opz) {
     const tag = String(nodo.tagName || '').toUpperCase();
     if (SALTA[tag]) return;
     elementi++;
-    if ((elementi & 63) === 0 && n >= minimo && Date.now() > scadenza) { fuoriTempo = true; tagliata = true; return; }
+    if ((elementi & 63) === 0 && ((n >= minimo && Date.now() > scadenza) || Date.now() > limite)) {
+      fuoriTempo = true;
+      tagliata = true;
+      return;
+    }
     let cs = null;
     try { cs = stile(nodo); } catch (_) {}
     if (cs && (cs.display === 'none' || cs.contentVisibility === 'hidden' || invisibile(cs))) return;
@@ -326,7 +333,10 @@ async function leggiDallaScheda(wc) {
   require('./segretiLetti').primaDiLeggere(wc);
   const r = await conMisuraVera(wc, () => {
     // La scadenza si fissa qui, non nella pagina: conta anche l'attesa di una pagina ancora occupata a fare altro.
-    const opz = { scadenza: Date.now() + tempi.scheda, minimo: MAX_TEXT_CHARS * 2 };
+    // Il limite lascia un quinto della scadenza esterna per riportare quello che si è letto.
+    const opz = {
+      scadenza: Date.now() + tempi.scheda, minimo: MAX_TEXT_CHARS * 2, limite: Date.now() + tempi.scadenzaScheda * 0.8,
+    };
     const codice = `(${serializzaVisibile.toString()})(${JSON.stringify(opz)})`;
     return conScadenza(wc.executeJavaScriptInIsolatedWorld(MONDO_ISOLATO, [{ code: codice }]), tempi.scadenzaScheda);
   });
