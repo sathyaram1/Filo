@@ -1245,7 +1245,7 @@
     getMemory, setMemory, patchMemory, parseCompactorOutput, renderMemoryForPrompt, forgetModuleLine,
     setOnMemoryChange, viewForUser, findLines, linesWithText, forgetLine: inFila(forgetLine),
     // quaderno delle memorie (#872)
-    getFonti, quaderno, righeTolte, svuotaQuaderno: inFila(svuotaQuaderno), hideLine: inFila(hideLine), restoreHidden: inFila(restoreHidden),
+    getFonti, quaderno, righeTolte, svuotaQuaderno: inFila(svuotaQuaderno), hideLine: inFila(hideLine), hideLesson: inFila(hideLesson), restoreHidden: inFila(restoreHidden),
     descriviRiga, descriviNascosta, lezioneGiaTolta,
     forgetHiddenForever: inFila(forgetHiddenForever), editLine: inFila(editLine), applicaCompattazione: inFila(applicaCompattazione),
     // onboarding (#524)
