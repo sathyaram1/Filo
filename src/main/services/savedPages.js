@@ -68,10 +68,9 @@
     // Ri-salvare una pagina già in elenco aggiorna la voce e la riporta in cima, senza doppioni: l'id resta.
     const idx = pages.findIndex((p) => p.url === page.url);
     if (idx >= 0) {
-      const existing = pages[idx];
+      const vecchia = pages[idx].favicon;
+      const existing = icona ? Vecchie().conEsito(pages[idx], { a: icona }) : pages[idx];
       existing.title = (!daUnSito && page.title) || existing.title || page.title || page.url;
-      const vecchia = existing.favicon;
-      if (icona) { existing.favicon = icona; delete existing.faviconDaChiedere; delete existing.iconaMancante; }
       if (dalProxy) existing.proxy = dalProxy;
       if (thumbnail && !daUnSito) existing.thumbnail = thumbnail;
       existing.savedAt = new Date().toISOString();
