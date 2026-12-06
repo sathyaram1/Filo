@@ -1126,7 +1126,7 @@
     const ora = (state.tabs || []).find((x) => x.id === t.id) || t;
     const scelte = permessi && Array.isArray(permessi.scelte) ? permessi.scelte : [];
     // A icone come il resto del tasto destro di Filo (#2555): le righe di stato restano testo (`info`).
-    api.popupMenu([{ type: 'griglia', oggetto: 'scheda' }, ...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte, eccezioni })], ctxMenuPos.x, ctxMenuPos.y);
+    api.popupMenu([{ type: 'griglia', oggetto: 'scheda' },...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte, eccezioni })], ctxMenuPos.x, ctxMenuPos.y);
   }
 
   const vocePerRiaprire = (ci) => (ci

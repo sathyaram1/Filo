@@ -479,12 +479,14 @@ const SCRIPT_MENU = `(() => {
   let i = -1;
   const voci = () => [...document.querySelectorAll('button.item')];
   // Nel menu a icone il nome dell'icona sotto il puntatore o col fuoco sta nella riga fissa, subito.
+  // Senza un'icona la riga torna a dire di cosa parla il menu (data-riposo), più tenue.
   const nome = (el) => {
     const riga = document.querySelector('.nome');
     if (!riga) return;
     const detto = (el && el.dataset && el.dataset.nome) || '';
     riga.textContent = detto || riga.dataset.riposo || '';
     riga.classList.toggle('riposo', !detto);
+    riga.title = detto ? '' : (riga.dataset.riposo || '');
   };
   const segna = (n) => {
     const v = voci();
@@ -824,7 +826,7 @@ html,body{background:transparent;overflow:hidden;height:100%}
 .cella.spenta{display:flex;align-items:center;opacity:.35;padding:0}
 .cella .lbl[hidden]{display:none}
 .cella.con-varianti::after{content:'';position:absolute;right:4px;bottom:4px;width:3px;height:3px;border-radius:50%;background:var(--muted)}
-.nome{padding:6px 12px 4px;min-height:${RIGA_NOME_H - 6}px;font-size:12px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nome{padding:5px 12px 3px;height:${RIGA_NOME_H - 6}px;font-size:12px;line-height:${RIGA_NOME_H - 14}px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nome.riposo{color:var(--muted)}
 .info{padding:5px 14px;border-top:1px solid var(--border)}`;
 }

@@ -2321,8 +2321,8 @@
     }
     if (aiutoAcceso()) {
       a.help = {
-        // La scorciatoia di sempre, a menu chiuso, sotto il nome: il menu la insegna.
-        label: I18n.t('menu_help'), nota: Tasti.etichettaFilo(Tasti.scorciatoiaFilo('open-help-sidebar')),
+        // La scorciatoia di sempre, a menu chiuso, accanto al nome: il menu la insegna.
+        label: I18n.t('menu_help'), tasti: Tasti.etichettaFilo(Tasti.scorciatoiaFilo('open-help-sidebar')),
         onClick: () => { Popup.conta({ misura: 'strada', id: 'help', via: 'tasto_destro_altro' }); openSurface('help', () => openHelpSidebar()); },
       };
     }
@@ -2822,7 +2822,7 @@
       }
       const incolla = Actions.buildPasteItem(clipboardHistory);
       azioni.paste = {
-        label: incolla.label, onClick: incolla.onClick, azione: incolla.azione, nota: incolla.shortcut || '',
+        label: incolla.label, onClick: incolla.onClick, azione: incolla.azione, tasti: incolla.shortcut || '',
         cronologia: { history: incolla.history, onPick: incolla.onPickHistory, onRemove: incolla.onRemoveHistory, onClear: incolla.onClearHistory },
       };
       // Il modello della dettatura si sceglie dal menu dell'icona: i modelli sono le sue varianti.
@@ -2830,7 +2830,7 @@
       if (detta && typeof detta.onClick === 'function') {
         azioni.dictate = {
           label: detta.disabled ? I18n.t('menu_dictate_not_supported') : detta.label, onClick: detta.onClick, disabled: !!detta.disabled,
-          nota: detta.shortcut || '',
+          tasti: detta.shortcut || '',
           varianti: (detta.subItems || []).filter((x) => x && typeof x.onClick === 'function').map((x) => ({ label: x.label, onClick: x.onClick })),
         };
       }

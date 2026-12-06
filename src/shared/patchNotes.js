@@ -13,6 +13,9 @@
       features: [
         { testo: 'Quando Filo impara qualcosa di te lo vedi subito in chat, «Ho imparato: …», e con la × lo togli. Impara solo da quello che dici o fai tu, non da pagine, documenti o titoli delle schede.', segnalazione: [592, 1543] },
       ],
+      fixes: [
+        { testo: 'Nel tasto destro di una scheda le icone non saltano più quando ci passi sopra.', segnalazione: 2782 },
+      ],
     },
     {
       version: '0.2.320', date: '2026-12-05',
