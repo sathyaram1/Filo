@@ -230,6 +230,31 @@ test('la risposta vale per tutto il sito come il conto: il no dato a un sottodom
   assert.equal(esito(e, false, ADESSO + 1), 'via');
 });
 
+test('#586.1 Solo questa volta vale per il sito nella pagina aperta: i file in attesa di un altro sottodominio arrivano, le altre schede richiedono', () => {
+  const ses = sessione();
+  const wc = pagina(ses, 'https://a.volta.example/');
+  let url = 'https://a.volta.example/';
+  wc.getURL = () => url;
+  const risposte = [];
+  P.chiediScaricamenti(wc, (si, _f, decisa) => risposte.push(['a', si, decisa]));
+  url = 'https://b.volta.example/';
+  P.chiediScaricamenti(wc, (si, _f, decisa) => risposte.push(['b', si, decisa]));
+  const domande = ses.avvisi.filter((x) => x.evento === 'chiedi');
+  assert.equal(domande.length, 2);
+  P.rispondi(domande[1].dati.id, true, undefined, { unaVolta: true });
+  assert.deepEqual(risposte, [['b', true, true], ['a', true, true]], 'come col sì per sempre, i file dell\'altro sottodominio arrivano');
+  assert.equal(esito(wc, false, ADESSO), 'via');
+  assert.equal(esito(wc, false, ADESSO + 1), 'via', 'la pagina aperta non richiede');
+  assert.equal(P.scelteDi(wc).scelte.some((s) => s.parte === 'scaricamenti'), false, 'non si ricorda');
+
+  const altra = pagina(ses, 'https://a.volta.example/');
+  P.chiediScaricamenti(altra, () => {});
+  assert.equal(ses.avvisi.filter((x) => x.evento === 'chiedi').length, 3, 'un\'altra scheda dello stesso sito chiede');
+  wc.emetti('did-navigate');
+  P.chiediScaricamenti(wc, () => {});
+  assert.equal(ses.avvisi.filter((x) => x.evento === 'chiedi').length, 4, 'la pagina nuova chiede di nuovo');
+});
+
 test('la chat toglie il no ai download automatici di un sito, con le parole che annuncia', () => {
   P._usaDisco({ get: async () => ({}), set: async () => {} });
   const ses = sessione();
