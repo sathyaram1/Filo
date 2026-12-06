@@ -13,6 +13,7 @@
       features: [
         { testo: 'Quando un sito chiede un permesso puoi rispondere «Solo questa volta», e il sì a modificare una cartella vale solo per quella cartella. I link per entrare in una riunione Zoom o Teams ti chiedono se aprire l\'app invece di fermarsi.', segnalazione: [586, 1069, 482] },
         { testo: 'Riaperta una conversazione, «Aggiungi al calendario» mette nel calendario il luogo dell\'evento su più righe, come l\'aveva proposto Filo.', segnalazione: 2794 },
+        { testo: 'Nella home le app stanno più vicine all\'angolo in alto a destra e hanno le icone più grandi. Puoi cambiare tutte e due le misure nelle Preferenze avanzate o chiedendolo a Filo.', segnalazione: 2865 },
       ],
       fixes: [
         { testo: 'Se in una pagina più contenuti dello stesso servizio chiedono di attivare i cookie, un «No» chiude la domanda su tutti, come già faceva il «Sì».', segnalazione: 760 },
