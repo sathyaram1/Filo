@@ -42,7 +42,7 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
   // Aggiunto mentre l'evento scende, l'ascolto in bolla arriva dopo quelli della pagina.
   const sopra = (e) => {
     nostro = '';
-    if (!e.isTrusted || !conImmagini(e.dataTransfer) || campoFile(bersaglio(e))) return;
+    if (!e.isTrusted || partitoQui || !conImmagini(e.dataTransfer) || campoFile(bersaglio(e))) return;
     try { if (!pronta()) return; } catch (_) { return; }
     nostro = 'dopo';
     win.addEventListener(e.type, dopoLaPagina, { once: true });
