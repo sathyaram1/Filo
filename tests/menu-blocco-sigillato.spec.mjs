@@ -52,7 +52,7 @@ test('nel blocco sigillato il menu offre Incolla e Detta come fuori, e Incolla s
     expect(apertura, `menu aperto in ${apertura} ms`).toBeLessThan(2000);
     await page.screenshot({ path: `tests/.shots/menu-blocco-sigillato-${id}.png` }).catch(() => {});
     await menu.incolla.click();
-    await expect.poll(() => page.evaluate(() => window.__dentro()[id]), { timeout: 5000 }).toBe(atteso);
+    await expect.poll(() => page.evaluate((x) => window.__dentro()[x], id), { timeout: 5000 }).toBe(atteso);
   }
 
   // La dettatura scrive dove sta il cursore, come Incolla: si consegna la frase come farebbe l'ascolto.
