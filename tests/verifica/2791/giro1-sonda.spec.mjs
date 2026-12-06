@@ -8,8 +8,8 @@ const fileFilo = (userData) => join(userData, 'filo', 'eventi.jsonl');
 const eventi = (userData) => (existsSync(fileFilo(userData)) ? readFileSync(fileFilo(userData), 'utf8') : '')
   .split('\n').filter(Boolean).map((r) => JSON.parse(r));
 
-for (const passo of [40, 4]) {
-  test(`giostra ogni ${passo} ms che continua: ogni clic vero lascia proprio la pagina scelta`, async ({ app, openTab, testServer }) => {
+for (const [n, passo] of [40, 40, 40, 40, 4].entries()) {
+  test(`giostra ogni ${passo} ms che continua (${n}): ogni clic vero lascia proprio la pagina scelta`, async ({ app, openTab, testServer }) => {
     test.setTimeout(150_000);
     const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
     const url = testServer.html('<!doctype html><title>Giostra</title><p>giostra</p>'
