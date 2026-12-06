@@ -220,7 +220,7 @@ test('rapporti --cache somma per ruolo i token dei risultati per strumento e i r
   });
   assert.deepEqual(c.totale.cause, r.cause);
   const testo = M.righeCache(c).join('\n');
-  assert.match(testo, /\n {2}resolver: 3 biglietti[^\n]*\n {4}contesto, token dei risultati \(2 rapporti\): 0\.50 M tok · Bash 0\.40 M tok \(80\.0 %, 15 risultati\), Read 0\.10 M tok \(20\.0 %, 4 risultati\)\n {4}rewarm per causa \(2 rapporti\): Bash 1 = 2\.00 \$ \(attesa media 400 s, 1 oltre 300 s = 2\.00 \$\), Agent 3 = 1\.50 \$ \(attesa media 310 s, 2 oltre 300 s = 1\.00 \$\)\n {2}verifier/);
+  assert.match(testo, /\n {2}resolver: 3 biglietti[^\n]*\n {4}contesto, token dei risultati \(2 rapporti\): 0\.50 M tok · Bash 0\.40 M tok \(80\.0 %, 15 risultati\), Read 0\.10 M tok \(20\.0 %, 4 risultati\)\n {4}rewarm per causa \(2 rapporti\): Bash 1 = 2\.00 \$ \(attesa media 400 s, 1 oltre 300 s = 2\.00 \$\), Agent 3 = 1\.50 \$ \(attesa media 310 s, 2 oltre 300 s = 1\.00 \$\)\n {4}rewarm dopo un'attesa oltre 270 s, per comando \(2 rapporti, voci elencate\): nessuno\n {2}verifier/);
   // Un ruolo senza rapporti nuovi non ha righe di dettaglio; il totale sì.
   assert.match(testo, /\n {2}verifier: [^\n]*\n {2}TOTALE: [^\n]*\n {4}contesto, token dei risultati \(2 rapporti\)/);
 });
