@@ -231,7 +231,8 @@ test('r5 un capitolo aperto in una scheda nuova dall\'indice, chiuso e riaperto,
   await vedeFoto('aperto');
   await chiudi(app, cid);
   await expect.poll(() => schedaFile(app, 'cap1.html')).toBeNull();
-  cid = await vedeFoto('Ctrl+Shift+T') && await schedaFile(app, 'cap1.html');
+  await tm(app, (t) => t.riapriChiusa({ tasto: 'ctrl_shift_t' }));
+  cid = await vedeFoto('Ctrl+Shift+T');
   // Riaperto Filo la pila è vuota: si scende nell'archivio.
   await chiudi(app, cid);
   await expect.poll(() => schedaFile(app, 'cap1.html')).toBeNull();
