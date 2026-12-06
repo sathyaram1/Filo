@@ -823,8 +823,7 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
       // PDF scansionato: risposta onesta, niente OCR e soprattutto niente contenuto inventato.
       return { ...base, ok: true, kind: 'pdf', empty: true, text: '' };
     }
-    const capped = capText(text);
-    return { ...base, ok: true, kind: 'pdf', text: capped.text, truncated: capped.truncated };
+    return { ...base, ok: true, kind: 'pdf', ...capText(text, da) };
   }
 
   // Estensione non nota: decide il contenuto, non il rifiuto in blocco (vedi looksLikeText).
