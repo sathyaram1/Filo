@@ -194,9 +194,43 @@ test('la CSP dei file non lascia uscite verso la rete né letture di file come d
     assert.ok(!dir[d].some((v) => /^(https?|wss?):$|\*|'self'/.test(v) || /\./.test(v)), `${d}: niente rete`);
   }
   assert.ok(!dir['connect-src'].includes('file:'), 'fetch e XHR non leggono file');
-  for (const d of ['frame-src', 'worker-src', 'child-src', 'object-src']) assert.equal(dir[d], undefined, `${d} resta a 'none'`);
+  for (const d of ['worker-src', 'child-src', 'object-src']) assert.equal(dir[d], undefined, `${d} resta a 'none'`);
+  // Una cornice mostra un file della concessione (#1905.13), mai il web, un data: o un blob: scritti dalla pagina.
+  assert.deepEqual(dir['frame-src'], ['file:']);
   assert.deepEqual(dir['form-action'], ["'none'"]);
 });
+
+// #1905.14 — Un file senza titolo suo si chiama col suo nome, non «Nuova scheda» né l'indirizzo.
+test('il titolo della scheda di un file: quello della pagina, o il nome del file', () => {
+  const u = F.indirizzoDi(join(cartellaTemporanea('titolo-'), 'appunti di viaggio.txt'));
+  for (const t of ['', '  ', u, decodeURI(u), F.percorsoDi(u)]) assert.equal(F.titoloDelFile(t, u), 'appunti di viaggio.txt', JSON.stringify(t));
+  assert.equal(F.titoloDelFile('Referto esami', u), 'Referto esami');
+  assert.equal(F.titoloDelFile('appunti di viaggio.txt', u), 'appunti di viaggio.txt');
+  assert.equal(F.titoloDelFile('', 'https://a.example/'), '', 'un indirizzo che non è un file resta com\'è');
+});
+
+// #1905.11 — Chiuso il capitolo aperto dall'indice, riaperto riprende la cartella dell'indice; una base che non lo
+// copre non allarga niente.
+test('la base della concessione: il capitolo la ricorda e riaperto vede la cartella dell\'indice', () => conCasa((casa) => {
+  const libro = join(casa, 'Scaricati', 'libro');
+  mkdirSync(join(libro, 'capitoli'), { recursive: true });
+  const indice = join(libro, 'indice.html');
+  const capitolo = join(libro, 'capitoli', 'uno.html');
+  const foto = join(libro, 'foto.png');
+  const madre = F.concessionePer(indice);
+  const figlia = F.concessionePer(capitolo, { madre });
+  assert.equal(F.baseDella(madre, F.indirizzoDi(indice)), null, 'la base di sé stessa non si scrive');
+  assert.equal(F.baseDella(figlia, F.indirizzoDi(capitolo)), F.indirizzoDi(indice));
+  const riaperta = F.concessionePer(capitolo, { base: F.baseDella(figlia, F.indirizzoDi(capitolo)) });
+  assert.equal(F.permesso(riaperta, foto), true, 'riaperto vede la foto dell\'indice');
+  assert.equal(F.permesso(riaperta, indice), true, 'e Indietro torna all\'indice');
+  assert.equal(F.permesso(F.concessionePer(capitolo), foto), false, 'senza base solo la sua cartella');
+  const altrove = join(casa, 'Scaricati', 'altrove', 'x.html');
+  const finta = F.concessionePer(capitolo, { base: F.indirizzoDi(altrove) });
+  assert.equal(F.permesso(finta, altrove), false, 'una base che non copre il file non vale');
+  assert.equal(F.permesso(F.concessionePer(capitolo, { base: F.indirizzoDi(join(casa, 'x.html')) }), join(casa, 'Scaricati', 'y.png')), false,
+    'una base nella casa non concede la casa');
+}));
 
 // #1905.2 — Apertura in scheda e lettura dei documenti riconoscono lo stesso percorso: una pulizia, una ricerca tollerante.
 test('un percorso fra virgolette o apici, come lo copia «Copia come percorso», è lo stesso file, non una ricerca', () => {

@@ -17,15 +17,25 @@ nella stessa scheda, in una nuova (target, Ctrl/Cmd+clic, clic centrale, `window
 popup bloccato), e lì la scheda nuova o la copia nasce con la stessa concessione di quella da cui viene, così un
 capitolo in una sottocartella vede ancora le immagini accanto all'indice (#1905.2).
 
+La concessione ricorda il file da cui è nata (`base`, `baseDi`): chiusa la scheda, pila, archivio e sessione salvata
+lo tengono, e riaperta (Ctrl+Shift+T, archivio, riavvio) la scheda riprende la concessione della base se copre il
+file, mai una più larga. La cronologia della scheda tiene le pagine del computer (`storia.js`), e Indietro da una vista
+ricreata ci torna nella sessione della scheda; un file della cronologia che la concessione non copre ne ha una sua
+(`_recreateView`, solo dalla cronologia). Una scheda senza concessione sta in `senzaConcessione()`: la sessione c'è e
+ogni file risponde 403 (#1905.11).
+
 ## La pagina del computer non ha rete
 
 Quello che una pagina legge non deve avere dove andare. Tre strati, perché ognuno ha buchi che l'altro chiude:
 
-- la CSP: niente `http(s):` né `ws(s):` per nessun tipo di risorsa, niente riquadri, worker né invii di moduli;
+- la CSP: niente `http(s):` né `ws(s):` per nessun tipo di risorsa, niente worker né invii di moduli; riquadri solo
+  `file:`, cioè della concessione, che la pagina mostra ma non legge, come i file accanto (#1905.13);
 - la sessione: `onBeforeRequest` annulla ogni richiesta web, e un proxy che non risponde (anche per il loopback)
   prende preconnessioni e WebRTC, che la CSP non vede; WebRTC solo via proxy (`_applySecurity` in `tabs.js`);
-- i salti: `will-navigate` e `setWindowOpenHandler` in `tabs.js` fermano ogni indirizzo web chiesto da una pagina
-  della sessione, clic dell'utente compreso, perché l'indirizzo lo scrive la pagina e può portare i dati.
+- i salti: `will-navigate` e `setWindowOpenHandler` in `tabs.js` non portano mai la scheda del file sul web. Un
+  collegamento a un sito seguito con un clic vero dell'utente (uno per clic) si apre in una scheda normale nuova,
+  fuori dalla sessione (`_webDaFile`, #1905.12): da quando la pagina non legge i file accanto (#1905.1) l'indirizzo
+  porta solo quello che porterebbe in un browser. Senza clic la pagina resta ferma.
 
 Ogni rifiuto lo dice una volta per pagina (`_senzaRete`: la CSP lo riferisce dal preload, i salti dal main). Non c'è
 un «Apri con la rete»: scelta dell'owner, per ora.
@@ -92,7 +102,8 @@ barra, sessione salvata e ricarica.
 Per la chat una scheda di file vale come un sito (`schedaDiFile` in `handlersComuni.js`): la lettura la trova per
 percorso e la legge dal DOM, testo degli script compreso; un file non aperto non si legge così (né dal disco né dalla
 rete), ma coi documenti. Le azioni solo web (proxy, salva per dopo, cerca immagine) la rifiutano invece di ripiegare
-sull'ultimo sito.
+sull'ultimo sito. Un file senza titolo suo (un testo, un HTML senza `<title>`) si chiama col suo nome, sulla linguetta e
+nell'elenco delle schede della chat (`titoloDelFile`, #1905.14).
 
 ## Una pagina del computer chiede come un sito
 

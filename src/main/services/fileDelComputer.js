@@ -16,10 +16,12 @@ const VISIBILI = new Set([
 ]);
 
 // Una pagina del computer si mostra senza rete: carica solo file della sua concessione (servi), così quello che riesce
-// a leggere non ha dove andare. Niente richieste di dati, riquadri, worker né moduli inviati.
+// a leggere non ha dove andare. Niente richieste di dati, worker né moduli inviati. I riquadri solo dalla concessione
+// (#1905.13): la pagina non ne legge il contenuto, come i file accanto.
 const LOCALI = 'file: data: blob:';
 const CSP_DOCUMENTO = [
   "default-src 'none'",
+  'frame-src file:',
   `script-src ${LOCALI} 'unsafe-inline' 'unsafe-eval'`,
   `style-src ${LOCALI} 'unsafe-inline'`,
   `img-src ${LOCALI}`,
@@ -49,6 +51,20 @@ function percorsoDi(input) {
 
 function indirizzoDi(percorso) {
   return require('node:url').pathToFileURL(percorso).href;
+}
+
+// Il titolo della scheda di un file (#1905.14): quello della pagina, o il nome del file quando la pagina non ne ha uno
+// suo (un .txt, un HTML senza <title>), dove Chromium dà niente o l'indirizzo.
+function titoloDelFile(titolo, url) {
+  const t = String(titolo || '').trim();
+  const p = percorsoDi(url);
+  const nome = p ? path.basename(p) : '';
+  if (!nome) return t;
+  const barre = (s) => s.replace(/\\/g, '/');
+  let decodificato = String(url || '');
+  try { decodificato = decodeURI(decodificato); } catch (_) {}
+  const indirizzo = !t || /^file:/i.test(t) || t === decodificato || (/[\\/]/.test(t) && barre(t).endsWith(`/${barre(nome)}`));
+  return indirizzo ? nome : t;
 }
 
 // { ok: true, percorso, url, richiesto? } o { ok: false, motivo: 'rete'|'tipo'|'assente'|'cartella', percorso, ambigui? }.
@@ -175,6 +191,7 @@ function concessioneDi(percorso) {
   return {
     cartelle: larga ? [] : cartelleDi(cartella),
     file: new Set([chiave(percorso), chiave(vero(percorso)), ...(larga ? nominati(percorso, cartella) : [])]),
+    base: percorso,
   };
 }
 
@@ -208,6 +225,12 @@ function preparaSessione(partizione = PARTIZIONE) {
   return s;
 }
 
+// La sessione di un file senza concessione: Filo la serve lo stesso, e ogni file risponde 403, mai il disco intero.
+function senzaConcessione() {
+  preparaSessione(PARTIZIONE);
+  return PARTIZIONE;
+}
+
 // Vero per una pagina della sessione di un file: lei e quello che apre restano senza rete, WebRTC compreso, che
 // esce per UDP senza passare né dalla CSP né dal proxy (_applySecurity in tabs.js lo manda solo al proxy).
 function inSessioneDiFile(wc) {
@@ -239,17 +262,36 @@ function motivoDelFileNonCaricato(url) {
 
 // Da chiamare prima di caricare il file, da ogni strada che lo apre: dà la partizione della scheda nuova, o null.
 // `come`: la partizione della scheda da cui viene (collegamento, copia); se quella legge il file, la nuova legge lo stesso.
-function concedi(input, { come = null } = {}) {
+// `base`: il file da cui la scheda chiusa aveva la concessione (baseDi), che riaperta riprende se copre il file (#1905.11).
+function concedi(input, { come = null, base = null } = {}) {
   const percorso = percorsoDi(input);
   if (!percorso || require('./documentRead').percorsoDiRete(percorso)) return null;
-  const madre = come ? concessioni.get(come) : null;
   progressivo += 1;
   const partizione = `${PARTIZIONE}:${progressivo}`;
-  concessioni.set(partizione, madre && permesso(madre, percorso)
-    ? { cartelle: [...madre.cartelle], file: new Set(madre.file) } : concessioneDi(percorso));
+  concessioni.set(partizione, concessionePer(percorso, { madre: come ? concessioni.get(come) : null, base }));
   preparaSessione(partizione);
   return partizione;
 }
+
+// Quella della madre se legge il file, quella della base se lo copre, altrimenti la sua: mai più larga di una delle tre.
+function concessionePer(percorso, { madre = null, base = null } = {}) {
+  if (madre && permesso(madre, percorso)) return { cartelle: [...madre.cartelle], file: new Set(madre.file), base: madre.base };
+  const pb = base ? percorsoDi(base) : null;
+  if (pb && pb !== percorso && !require('./documentRead').percorsoDiRete(pb)) {
+    const daBase = concessioneDi(pb);
+    if (permesso(daBase, percorso)) return daBase;
+  }
+  return concessioneDi(percorso);
+}
+
+// Il file da cui viene la concessione, se non è `url` stesso: chiusa, la scheda lo ricorda (pila, archivio, sessione
+// salvata) e riaperta vede ancora la cartella dell'indice, e Indietro ci torna.
+function baseDella(c, url) {
+  if (!c || !c.base) return null;
+  const p = percorsoDi(url);
+  return p && chiave(p) === chiave(c.base) ? null : indirizzoDi(c.base);
+}
+const baseDi = (partizione, url) => baseDella(partizione ? concessioni.get(partizione) : null, url);
 
 function revoca(partizione) {
   if (partizione) concessioni.delete(partizione);
@@ -272,5 +314,5 @@ async function apriDaUnClic(win, url) {
   return { ok: !!win._filoTabs.openTab(g.url, { fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
 }
 
-module.exports = { PARTIZIONE, VISIBILI, percorsoDi, indirizzoDi, giudica, scrittoDallUtente, concedi, revoca, concessoDaLink, preparaSessione,
+module.exports = { PARTIZIONE, VISIBILI, percorsoDi, indirizzoDi, titoloDelFile, giudica, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, preparaSessione, senzaConcessione,
   concessioneDi, permesso, inSessioneDiFile, fileDellErrore, riprovaDellErrore, motivoDelFileNonCaricato, apriDaUnClic, chiave, CSP_DOCUMENTO };

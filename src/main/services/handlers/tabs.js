@@ -2,7 +2,7 @@
 // colore/attività dal content script, triage manuale e schede archiviate.
 
 const { soloFilo, filoNegatoAllaPagina } = require('./origine');
-const { daArchivio } = require('../../tabs/schedeChiuse');
+const { daArchivio, riapribile } = require('../../tabs/schedeChiuse');
 const { LIMITE_CORPO } = require('../testoInviato');
 
 module.exports = function register(on, ctx) {
@@ -295,7 +295,7 @@ module.exports = function register(on, ctx) {
       if (!voce) return { ok: false, error: 'not_found' };
     }
     const url = voce ? voce.url : msg.url;
-    if (win && win._filoTabs && typeof url === 'string' && /^(https?|file):/i.test(url)) {
+    if (win && win._filoTabs && riapribile(url)) {
       // Scroll e paese come li aveva: la stessa porta di Ctrl+Shift+T, che dopo questa non la riapre di nuovo.
       if (voce) await win._filoTabs.riapriDallArchivio(voce);
       else await win._filoTabs.riapri(daArchivio({ url, scrollPosition: msg.scrollPct, proxy: msg && msg.proxy }));

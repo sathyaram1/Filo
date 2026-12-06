@@ -1044,7 +1044,7 @@ class TabManager {
   // SEMPRE su quella della finestra: lì vivono storage e protocollo.
   _partitionFor(url) {
     // Un file del computer sta nella sessione che gli tiene chiuso il resto del disco (fileDelComputer.js).
-    if (/^file:/i.test(String(url || ''))) return FileDelComputer.PARTIZIONE;
+    if (/^file:/i.test(String(url || ''))) return FileDelComputer.senzaConcessione();
     if (this.incognito) {
       // In Privacy anche l'incognito tiene ogni sito per sé (#777), coi jar della sola finestra; senza, tutto insieme.
       const { partition } = Cookies.partitionForTab(url, { mode: Cookies.currentMode(true), incognito: true, finestra: this.partition });
@@ -1066,7 +1066,7 @@ class TabManager {
   // separati, quindi niente login condivisi, ed è voluto. Le filo:// restano interne.
   _partitionForTab(tab, url) {
     // Prima del proxy: un file:// fuori dalla sua sessione leggerebbe tutto il disco.
-    if (/^file:/i.test(String(url || ''))) return (tab && tab._fileConcesso) || FileDelComputer.PARTIZIONE;
+    if (/^file:/i.test(String(url || ''))) return (tab && tab._fileConcesso) || FileDelComputer.senzaConcessione();
     if (tab && tab.proxy && url && !url.startsWith('filo://')) {
       return `proxy:${tab.id}`;
     }
@@ -1141,8 +1141,9 @@ class TabManager {
   // `idRimessa`: l'id che la scheda aveva prima di chiudere Filo, se nessuna lo porta già.
   // `fileDelComputer`: chi apre ha già deciso che il file locale l'ha chiesto l'utente (fileDelComputer.js).
   // `fileCome`: la concessione della scheda di un file da cui viene, se quella lo legge (FileDelComputer.concedi).
+  // `fileBase`: il file da cui la scheda chiusa aveva la concessione (FileDelComputer.baseDi).
   // `mittente`: il webContents del sito che chiede l'apertura; un invito da lì vuole un gesto dell'utente (#1527).
-  openTab(url = 'filo://newtab/', { activate = true, restoreScrollPct = null, restoreZoomLevel = null, suppressAutoplay = false, allowDuplicate = false, openedByLink = false, apriComunque = false, permessoRichieste = false, bloccoInPagina = false, daGesto = false, adotta = null, rinvia = false, invio = null, origine = null, azioneMisurata = null, idRimessa = null, fileDelComputer = false, fileCome = null, mittente = null } = {}) {
+  openTab(url = 'filo://newtab/', { activate = true, restoreScrollPct = null, restoreZoomLevel = null, suppressAutoplay = false, allowDuplicate = false, openedByLink = false, apriComunque = false, permessoRichieste = false, bloccoInPagina = false, daGesto = false, adotta = null, rinvia = false, invio = null, origine = null, azioneMisurata = null, idRimessa = null, fileDelComputer = false, fileCome = null, fileBase = null, mittente = null } = {}) {
     // #252 — INDIRIZZO UNICO per le pagine interne: riporta l'eventuale forma
     // legacy `filo://src/pages/<page>/<file>` (dallo shim getURL) alla forma
     // canonica `filo://<page>/<file>` che usa il menu. Così tutti i punti di
@@ -1182,7 +1183,7 @@ class TabManager {
     }
     // SICUREZZA (#247) — un loadURL programmatico non emette will-navigate: qui convergono
     // TUTTI gli handler IPC che aprono una scheda, e il cammino IPC → file:// va tenuto chiuso.
-    const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome }) : null;
+    const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome, base: fileBase }) : null;
     if (!fileConcesso && isWebUnsafeNav(url)) {
       // mailto:/tel:/sms: → consegnati all'OS, il resto bloccato; l'invito chiesto da un sito senza gesto resta fermo.
       fermaNavigazione(url, { win: this.win, wc: mittente && !Permessi.gestoDellUtente(mittente) ? mittente : null });
@@ -1723,6 +1724,7 @@ class TabManager {
           ...(giro ? { giro } : {}),
           ...(tab._gruppoChiusura ? { gruppo: tab._gruppoChiusura } : {}),
           ...(ultimoSuono(tab) > 0 ? { audioAt: new Date(ultimoSuono(tab)).toISOString() } : {}),
+          ...(file && FileDelComputer.baseDi(tab._fileConcesso, url) ? { fileBase: FileDelComputer.baseDi(tab._fileConcesso, url) } : {}),
           coOpenUrls,
           scrollPosition: letturaNota(tab),
           // La location si salva, o riaprendo dall'archivio la scheda
@@ -1794,6 +1796,7 @@ class TabManager {
       ...(/^data:image\//.test(tab.favicon || '') ? { icona: tab.favicon } : {}),
       ...(ultimoSuono(tab) > 0 ? { audioAt: ultimoSuono(tab) } : {}),
       ...(tab._gruppoChiusura ? { gruppo: tab._gruppoChiusura } : {}),
+      ...(FileDelComputer.baseDi(tab._fileConcesso, url) ? { fileBase: FileDelComputer.baseDi(tab._fileConcesso, url) } : {}),
     });
   }
 
@@ -1818,6 +1821,7 @@ class TabManager {
       activate,
       rinvia,
       fileDelComputer,
+      fileBase: fileDelComputer && typeof voce.fileBase === 'string' ? voce.fileBase : null,
       restoreScrollPct: typeof voce.scroll === 'number' ? voce.scroll : null,
       restoreZoomLevel: typeof voce.zoom === 'number' && voce.zoom ? voce.zoom : null,
       origine: { tipo: 'filo' },
@@ -3077,6 +3081,7 @@ class TabManager {
     this._rinviataPresa(tab);
     tab._passaggioRinviato = null;
     const wasActive = tab.id === this.activeId;
+    if (opts.storia) this._fileDallaStoria(tab, url);
     const partition = this._partitionForTab(tab, url);
     // La pagina che la vista vecchia mostrava: se il primo salto della nuova si ferma sulla lista, si torna lì.
     let prima = '';
@@ -3920,10 +3925,11 @@ class TabManager {
         try { wc.loadURL(riprovaFile); } catch (_) {}
         return;
       }
-      // Una pagina del computer non porta sul web quello che ha letto, nemmeno nell'indirizzo di un salto (#1905).
+      // Una pagina del computer resta senza rete: il web si apre in una scheda normale, solo col clic (#1905.12).
       if (!fraFile && FileDelComputer.inSessioneDiFile(wc) && WEB.test(String(url || ''))) {
         event.preventDefault();
-        this._senzaRete(tab, url);
+        // Il clic come per le finestre (lo dice il preload, la pagina non lo finge), e una scheda per clic.
+        this._webDaFile(tab, url, { gesto: Permessi.perUnaFinestra(wc, url) });
         return;
       }
       // SICUREZZA: niente schemi non-web in cima. mailto/tel/sms non sono
@@ -4175,7 +4181,10 @@ class TabManager {
       // §3.2 — l'estratto per l'archivio e il triage: la stessa lettura del blocco geografico, se è già partita.
       if (tab.view && tab.view.webContents === wc) TestoPagina.delCaricamento(tab).catch(() => {});
     });
-    wc.on('page-title-updated', (_e, title) => {
+    wc.on('page-title-updated', (_e, grezzo) => {
+      let qui = '';
+      try { qui = wc.getURL() || ''; } catch (_) {}
+      const title = /^file:/i.test(qui) ? FileDelComputer.titoloDelFile(grezzo, qui) : grezzo;
       update({ title: title || tab.title });
       this.visite.titolo(wc, title);
     });
@@ -4207,6 +4216,10 @@ class TabManager {
         let nuovo = '';
         try { nuovo = wc.getTitle() || ''; } catch (_) {}
         tab.title = nuovo || userUrl(url);
+      } else if (/^file:/i.test(url || '') && tab.view && tab.view.webContents === wc) {
+        let nuovo = '';
+        try { nuovo = wc.getTitle() || ''; } catch (_) {}
+        tab.title = FileDelComputer.titoloDelFile(nuovo, url);
       }
       // Prima della misura: la storia che conta è quella senza la voce gemella.
       this._sostituisciVoceGemella(wc, url);
@@ -4425,9 +4438,9 @@ class TabManager {
         }).catch(() => {});
         return { action: 'deny' };
       }
-      // Come per i salti: da una pagina del computer niente finestre sul web (#1905).
+      // Come per i salti: da una pagina del computer il web solo col clic, in una scheda normale (#1905.12).
       if (FileDelComputer.inSessioneDiFile(wc) && WEB.test(String(url || ''))) {
-        this._senzaRete(tab, url);
+        this._webDaFile(tab, url, { gesto: Permessi.perUnaFinestra(wc, url, referrer), sfondo: disposition === 'background-tab' });
         return { action: 'deny' };
       }
       if (this._fileDaFile(tab, url)) {
@@ -4884,6 +4897,25 @@ class TabManager {
     let da = '';
     try { da = String(tab.view.webContents.getURL() || ''); } catch (_) {}
     return /^file:/i.test(da) && FileDelComputer.concessoDaLink(tab._fileConcesso, url);
+  }
+
+  // Un collegamento al web da una pagina del computer (#1905.12): col clic vero dell'utente si apre in una scheda
+  // normale nuova, fuori dalla sessione del file, che resta senza rete; senza clic non porta da nessuna parte. La
+  // pagina non legge i file accanto (#1905.1): l'indirizzo porta solo quello che porterebbe in un browser.
+  _webDaFile(tab, url, { gesto = false, sfondo = false } = {}) {
+    if (!gesto) { this._senzaRete(tab, url); return; }
+    let da = '';
+    try { da = tab._urlNavigato || tab.view.webContents.getURL(); } catch (_) {}
+    this.apriDaCollegamento(url, { sfondo, daScheda: this.tabs.includes(tab) ? tab : null, gesto: true, fromUrl: da });
+  }
+
+  // Un file della cronologia della scheda che la sua concessione non copre più (la scheda è passata al web dalla barra,
+  // o la concessione è andata): l'aveva aperto l'utente qui, e torna in una sessione sua (#1905.11). Solo dalla
+  // cronologia: un salto chiesto da una pagina trova la sessione senza concessione.
+  _fileDallaStoria(tab, url) {
+    if (!/^file:/i.test(String(url || '')) || FileDelComputer.concessoDaLink(tab._fileConcesso, url)) return;
+    const nuova = FileDelComputer.concedi(url);
+    if (nuova) { FileDelComputer.revoca(tab._fileConcesso); tab._fileConcesso = nuova; }
   }
 
   // La scheda nuova legge quello che leggeva la sua: un collegamento vale come nella stessa scheda.
@@ -5533,9 +5565,11 @@ class TabManager {
     const visioni = kept.map((t) => letturaValida(visioneNota(t)) || null);
     // #2086 — il blocco sopravvive al riavvio.
     const bloccate = kept.map((t) => (t.bloccata ? true : null));
+    // Il capitolo di un indice torna con la cartella dell'indice (#1905.11).
+    const basi = kept.map((t) => FileDelComputer.baseDi(t._fileConcesso, t.url));
     let activeIndex = kept.findIndex((t) => t.id === this.activeId);
     if (activeIndex < 0) activeIndex = 0;
-    return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, activeIndex };
+    return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, ...(basi.some(Boolean) ? { basi } : {}), activeIndex };
   }
 
   _sessionKey() {
@@ -5607,6 +5641,7 @@ class TabManager {
     const visioni = [];
     const bloccate = [];
     const ignote = [];
+    const basi = [];
     let activeIndex = 0;
     try {
       const saved = await globalThis.SN_STORAGE?.getRaw?.(this._sessionKey(), null);
@@ -5623,6 +5658,7 @@ class TabManager {
         const savedVisioni = Array.isArray(saved.visioni) ? saved.visioni : [];
         const savedBloccate = Array.isArray(saved.bloccate) ? saved.bloccate : [];
         const savedIgnote = Array.isArray(saved.ignote) ? saved.ignote : [];
+        const savedBasi = Array.isArray(saved.basi) ? saved.basi : [];
         saved.tabs.forEach((u, i) => {
           if (typeof u === 'string' && u) {
             urls.push(u);
@@ -5636,6 +5672,7 @@ class TabManager {
             visioni.push(letturaValida(savedVisioni[i]) || null);
             bloccate.push(savedBloccate[i] === true);
             ignote.push(savedIgnote[i] === true);
+            basi.push(typeof savedBasi[i] === 'string' && /^file:/i.test(savedBasi[i]) ? savedBasi[i] : null);
           }
         });
         if (Number.isInteger(saved.activeIndex)) activeIndex = saved.activeIndex;
@@ -5660,7 +5697,7 @@ class TabManager {
         // Una scheda su un sito della lista torna sulla pagina «Sito bloccato»:
         // non sparisce dalla sessione e il sito non si riapre da solo (#590).
         // Un file del computer nella sessione salvata l'aveva aperto l'utente: torna com'era.
-        const id = this.openTab(url, { activate: false, suppressAutoplay: true, bloccoInPagina: true, rinvia: true, origine: { tipo: 'filo' }, idRimessa: ids[i], fileDelComputer: true, restoreScrollPct: letture[i] });
+        const id = this.openTab(url, { activate: false, suppressAutoplay: true, bloccoInPagina: true, rinvia: true, origine: { tipo: 'filo' }, idRimessa: ids[i], fileDelComputer: true, fileBase: basi[i], restoreScrollPct: letture[i] });
         const nata = id ? this.tabs.find((t) => t.id === id) : null;
         if (!nata) return null;
         Strade.misura('pagina', url, 'sessione_ripristinata', { incognito: this.incognito });
