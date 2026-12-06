@@ -389,12 +389,17 @@ function crea({ sistema = null } = {}) {
   }
 
   // Su Linux (X11) il sistema a volte risponde a vuoto (#778.1): uno schermo c'è sempre, e la finestra cercata era appena
-  // nell'elenco. Una risposta senza niente non è vera: si richiede una volta, prima di dire che la finestra non c'è.
+  // nell'elenco. Una risposta senza niente non è vera: si richiede, con una pausa, prima di dire che la finestra non c'è.
+  // Due volte: nel contenitore una richiesta rifatta subito è tornata vuota anche lei una volta su due.
   async function fontiVere(opzioni) {
     const tipi = opzioni.tipi || ['window', 'screen'];
     const vera = (l) => (tipi.includes('screen') ? l.some((f) => f.tipo === 'schermo') : l.length > 0);
-    const prima = await S().fonti(opzioni);
-    return vera(prima) ? prima : S().fonti(opzioni);
+    let l = await S().fonti(opzioni);
+    for (let i = 0; i < RIPROVE_FONTI && !vera(l); i++) {
+      await new Promise((ok) => setTimeout(ok, PAUSA_FONTI));
+      l = await S().fonti(opzioni);
+    }
+    return l;
   }
 
   function latoCattura() {
