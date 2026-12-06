@@ -3707,6 +3707,7 @@
   ];
 
   global.SN_CONST = {
+    DATE_DA_GIUDICARE,
     STORAGE_KEYS,
     CORRETTORE_TEMPI,
     tempiCorrettore,
