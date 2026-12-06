@@ -18,7 +18,7 @@ function buildStatoPermessiCorpo(stato) {
   return `(function(){
   'use strict';
   // Presi prima della pagina: un riquadro vuoto nato dopo che lei li ha riscritti si prepara lo stesso (#798).
-  var gOPD = Object.getOwnPropertyDescriptor, defP = Object.defineProperty;
+  var gOPD = Object.getOwnPropertyDescriptor, defP = Object.defineProperty, R = Reflect.apply;
   var N = window.Notification;
   var d = typeof N === 'function' ? gOPD(N, 'permission') : null;
   var vero = d && typeof d.get === 'function' ? d.get : null;
