@@ -1719,7 +1719,8 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-right {
   grid-column: 3;
   grid-row: 1 / -1;
-  padding-top: 14px;
+  /* Più su della sinistra: la griglia sta verso l'angolo (#2865). */
+  padding-top: 6px;
   display: flex;
   flex-direction: column;
   gap: 10px;
