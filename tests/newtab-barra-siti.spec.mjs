@@ -11,6 +11,9 @@ import { home, modelloFinto, chiamateAlModello, ripristina } from './helpers/cha
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
+import { createRequire } from 'node:module';
+
+const { buildExportZip } = createRequire(import.meta.url)('../src/main/services/exportData.js');
 
 const SHOTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '.shots');
 const scatta = async (page, nome) => {
