@@ -3518,7 +3518,6 @@
       const settings = await self.SN_STORAGE?.getSettings?.();
       impostazioniHome = settings || null;
       Sistema.applicaImpostazioni(settings);
-      BarraSiti.applicaImpostazioni(settings);
       Term.setEnabled(!!settings?.terminal?.enabled);
       Term.setShell(settings?.terminal?.shell || 'powershell');
     } catch (_) {}
