@@ -19,11 +19,13 @@ function daRicordare(url, storia) {
   return !vuota || !!(storia && (storia.prima.length || storia.dopo.length));
 }
 
-// Una voce dell'archivio nella forma della pila: lì la cronologia non c'è, e il posto nella fila solo per quelle chiuse
-// in blocco.
+// Una voce dell'archivio nella forma della pila, cronologia compresa (#2886.3); il posto nella fila solo per quelle
+// chiuse in blocco.
 function daArchivio(e) {
   const g = gruppoDi(e);
+  const storia = perConservare(e.storia);
   return {
+    ...(storia ? { storia } : {}),
     url: e.url,
     scroll: typeof e.scrollPosition === 'number' ? e.scrollPosition : null,
     proxy: e.proxy && e.proxy.country ? { country: e.proxy.country, tier: e.proxy.tier || null } : null,
