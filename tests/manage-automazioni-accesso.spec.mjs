@@ -38,7 +38,10 @@ test('accesso dal banner: le impostazioni sbloccate sono quelle lette dal server
   await expect(page.locator('#mgCap1')).toHaveValue('1');
   await expect(page.locator('#mgCap0')).toHaveCount(0);
   await expect(page.locator('#mgFixInstructions')).toHaveValue('Istruzioni del server');
-  await expect(page.locator('#mgGiroStretto')).toBeChecked();
+  // Le classi di rischio (#2506): quelle del server, e sbloccate col resto.
+  await expect(page.locator('select[data-classe="nascosto"][data-campo="parte"]')).toHaveValue('catena');
+  await expect(page.locator('input[data-classe="nascosto"][data-campo="cap3"]')).toHaveValue('4');
+  await expect(page.locator('input[data-classe="nascosto"][data-campo="cap3"]')).toBeEnabled();
   await expect(page.locator('#mgMaxSessions')).toHaveValue('4');
   await expect(page.locator('#mgMaxSessionsMsg')).not.toContainText('Non ho potuto leggere');
   await expect(page.locator('#mgJudgeTimeout')).toHaveValue('120');
