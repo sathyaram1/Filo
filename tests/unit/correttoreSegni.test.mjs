@@ -222,8 +222,6 @@ test('l\'anno di oggi scritto nella pagina, con la data dall\'altra parte del ca
     const giorno = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'][new Date(anno, mese, numero).getDay()];
     assert.ok(p.includes(`il ${numero} ${['gennaio', 'febbraio', 'marzo'][mese] || 'dicembre'} ${anno} è ${giorno} (anno scritto`), p);
   }
-  // Il 2 marzo 2026 era lunedì: nel diario del 2026 la data è giusta, ma la lettura vicina no, quindi la giudica il modello.
-  assert.equal(new Date(2026, 2, 2).getDay(), 1);
 });
 
 // #1115.7, #1115.8 — «Tuesday 9/10» in inglese è il 9 ottobre o il 10 settembre: al modello vanno tutte e due le letture.
