@@ -178,7 +178,8 @@ export function segnaBigliettoFinito(root, ticket, perche, { now = Date.now() } 
  * Il biglietto del giro in corso, o '' se non c'è.
  *
  * Stessa precedenza del marcatore di ruolo: variabile esplicita > marcatore di
- * QUESTA directory > marcatore del checkout principale. L'ultimo passaggio
+ * QUESTA directory (o del clone a cui è fissata, se è la copia degli
+ * strumenti) > marcatore del checkout principale. L'ultimo passaggio
  * serve ai ruoli che lavorano dentro una cartella di lavoro separata, dove
  * `.claude/` è un'altra cartella ma il marcatore l'ha scritto dispatch nel
  * checkout principale.
