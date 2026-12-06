@@ -57,9 +57,11 @@
   const mgFixInstructions     = document.getElementById('mgFixInstructions');
   const mgFixInstructionsSave = document.getElementById('mgFixInstructionsSave');
   const mgFixInstructionsMsg  = document.getElementById('mgFixInstructionsMsg');
-  const mgGiroStretto       = document.getElementById('mgGiroStretto');
-  const mgGiroStrettoSwitch = document.getElementById('mgGiroStrettoSwitch');
-  const mgGiroStrettoMsg    = document.getElementById('mgGiroStrettoMsg');
+  // Per classe di rischio (#2506): i campi li crea buildClassi, uno per `${classe}.${campo}`.
+  const mgClassi          = document.getElementById('mgClassi');
+  const mgClassiMsg       = document.getElementById('mgClassiMsg');
+  const classiCampi       = new Map();
+  const classiStime       = new Map();
   // Come partono le sessioni delle routine: quante insieme, da quale account
   // per prima, quali account sono esclusi.
   const mgMaxSessions     = document.getElementById('mgMaxSessions');
