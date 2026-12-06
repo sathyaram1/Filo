@@ -70,7 +70,7 @@ function sorgenteInArrivo() {
         var v = R(trim, '' + R(attr, el, [a]), []);
         if (!v) return false;
         var u = nuovo(Indirizzo, [v, R(baseDi, el, [])]);
-        // Un documento senza preload suo (about:blank) resta la finestra vuota della pagina, anche in una pagina d'origine opaca.
+        // Senza preload suo (about:blank) resta la finestra vuota della pagina, anche se l'origine è opaca.
         if (senzaPreload(R(interoUrl, u, []))) return false;
         var d = R(docDi, el, []);
         return R(origineUrl, u, []) === d.location.origin;
