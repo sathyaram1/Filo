@@ -28,7 +28,8 @@ ogni file risponde 403 (#1905.11).
 
 Quello che una pagina legge non deve avere dove andare. Tre strati, perché ognuno ha buchi che l'altro chiude:
 
-- la CSP: niente `http(s):` né `ws(s):` per nessun tipo di risorsa, niente riquadri, worker né invii di moduli;
+- la CSP: niente `http(s):` né `ws(s):` per nessun tipo di risorsa, niente worker né invii di moduli; riquadri solo
+  `file:`, cioè della concessione, che la pagina mostra ma non legge, come i file accanto (#1905.13);
 - la sessione: `onBeforeRequest` annulla ogni richiesta web, e un proxy che non risponde (anche per il loopback)
   prende preconnessioni e WebRTC, che la CSP non vede; WebRTC solo via proxy (`_applySecurity` in `tabs.js`);
 - i salti: `will-navigate` e `setWindowOpenHandler` in `tabs.js` fermano ogni indirizzo web chiesto da una pagina
