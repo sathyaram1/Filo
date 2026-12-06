@@ -57,7 +57,7 @@ test('la pagina salvata di un sito non arriva a un altro sito; la home la mostra
   expect(risposte.consuma).toMatchObject({ ok: false, error: 'forbidden' });
   expect(risposte.home).toMatchObject({ ok: false, error: 'forbidden' });
   expect(risposte.risalva.ok).toBe(true);
-  expect(Object.keys(risposte.risalva.entry).sort()).toEqual(['category', 'id']);
+  expect(Object.keys(risposte.risalva.entry)).toEqual(['id']);
   const tutto = JSON.stringify(risposte);
   expect(tutto).not.toContain('data:image');
   expect(tutto).not.toContain(TITOLO_A);
