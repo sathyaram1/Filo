@@ -909,7 +909,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   let exhausted = true;
   // I giri con azioni: i «passi» della frase che dice che Filo si è fermato senza risposta.
   let passi = 0;
-  const proposte = GiroAzioni.proposteInAttesa(actionSignature);
+  const proposte = GiroAzioni.proposteInAttesa(globalThis.SN_ACTION_LEVELS.firmaModifica);
   // I seguiti (#1296) entrano prima di ogni chiamata al modello, dopo gli esiti del passo prima: sono parole
   // dell'utente come la domanda, e lo sanno le uscite (#810, #530, #868.6), l'archivio e la scheda.
   const seguitiLetti = [];
