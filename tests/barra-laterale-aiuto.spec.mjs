@@ -258,7 +258,7 @@ test('chiuso mentre Filo risponde: la risposta non si perde, e riaprendo l\'Aiut
   await aiuto.locator('.sn-sidebar-close').click();
   await expect(aiuto).toBeHidden();
   await expect.poll(async () => (await nelMain(app)).aiuto.pannello).toBe('chiuso');
-  await lascia(app);
+  expect(await lascia(app)).toBe(true);
   await expect(barra.locator('#striscia')).toHaveClass(/\brisposta\b/, { timeout: 8_000 });
   await expect(aiuto).toBeHidden();
   await comandaBarra(app, 'clic');
