@@ -4131,10 +4131,12 @@ class TabManager {
     // (la pagina potrebbe avere altezza diversa o caricare contenuti lazy).
     wc.on('did-finish-load', () => {
       if (typeof tab.restoreZoomLevel === 'number') {
-        const z = tab.restoreZoomLevel;
+        let qui = '';
+        try { qui = wc.getURL(); } catch (_) {}
+        const z = ZoomPerSito.livelloDaRimettere(this._zoomPerSito, qui, tab.restoreZoomLevel);
         tab.restoreZoomLevel = null;
         // Dal preload, come ogni zoom: `wc.setZoomLevel` accenderebbe la memoria di Chromium e muoverebbe le altre schede del sito.
-        try { wc.send('filo:zoom-ricordato', z); } catch (_) {}
+        if (z != null) try { wc.send('filo:zoom-ricordato', z); } catch (_) {}
       }
       if (typeof tab.restoreScrollPct !== 'number') return;
       const pct = Math.max(0, Math.min(100, tab.restoreScrollPct));

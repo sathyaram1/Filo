@@ -46,6 +46,18 @@ test('hanno la memoria solo i siti, con la stessa chiave del registro dei cambi'
   assert.equal(ospiteDelloZoom('filo://preferences/preferences.html'), 'filo://preferences');
 });
 
+test('lo zoom salvato con una scheda vale solo dove la memoria non conosce il sito (#2815.3)', () => {
+  const m = ZoomPerSito.crea();
+  const { livelloDaRimettere } = ZoomPerSito;
+  assert.equal(livelloDaRimettere(m, 'https://esempio.it/a', 0.5), 0.5, 'sito sconosciuto, per esempio dopo aver riaperto Filo');
+  m.ricorda('esempio.it', 0);
+  assert.equal(livelloDaRimettere(m, 'https://www.esempio.it/b', 0.5), null, 'il sito è al 100%: vale quello');
+  assert.equal(livelloDaRimettere(m, 'https://altro.it/', 0.5), 0.5);
+  assert.equal(livelloDaRimettere(m, 'filo://history/', 1), 1, 'le pagine senza memoria tengono il loro');
+  assert.equal(livelloDaRimettere(m, 'https://altro.it/', null), null);
+  assert.equal(livelloDaRimettere(m, 'https://altro.it/', 'tanto'), null);
+});
+
 test('tabs.js non decide da sé quali pagine hanno la memoria dello zoom', async () => {
   const { readFile } = await import('node:fs/promises');
   const sorgente = await readFile(new URL('../../src/main/tabs.js', import.meta.url), 'utf8');
