@@ -143,7 +143,7 @@ export function numeroFirestore(campo) {
 /**
  * I bilanci come stanno nel documento del server, uno per livello. Lancia con
  * un messaggio che dice cosa manca; mai un numero al posto di quello dell'owner.
- * @returns {Promise<{cap3:number, cap2:number, cap1:number, fixInstructions:string, giroStretto:boolean}>}
+ * @returns {Promise<{cap3:number, cap2:number, cap1:number, fixInstructions:string, parteLocale:string}>}
  */
 export async function leggiBilanciDalServer({
   fetchImpl = fetch, env = process.env, trovaRefresh = null, copiaDir = null, now = Date.now(),
