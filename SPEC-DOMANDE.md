@@ -1552,8 +1552,8 @@ momenti:
   arenati (#2467: legge tutti i compiti aperti, uno per feedback in coda); se
   resta a metà riparte al giro dopo. Un feedback che ha bisogno di un compito e
   non ce l'ha lo riceve. Un compito aperto il cui feedback è andato avanti si
-  chiude come «superato». Segue anche l'interruttore del manutentore, che non
-  scrive sui feedback fermi.
+  chiude come «superato». Segue anche l'interruttore del manutentore e le
+  unioni, che non scrivono sui feedback.
 
 Lo stato vero resta sul feedback: il compito lo registra, non decide niente.
 Invariante, con sentinella: al massimo un compito di fase aperto per feedback.
