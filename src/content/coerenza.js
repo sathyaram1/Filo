@@ -357,10 +357,17 @@
           continue;
         }
         // In inglese «10/9» è il 9 ottobre o il 10 settembre: si segna solo se nessuna delle letture possibili torna.
-        const letture = [[secondo, primo], [primo, secondo]]
-          .filter(([g, m]) => Number(g) >= 1 && Number(g) <= 31 && Number(m) >= 1 && Number(m) <= 12)
-          .map(([g, m]) => verifica({ ...base, numero: [g, 0, ''], mese: Number(m) - 1 }));
-        if (letture.length && letture.every(Boolean)) out.push(letture.find((l) => l.daGiudicare) || { ...letture[0], correzioni: [] });
+        const coppie = [[secondo, primo], [primo, secondo]]
+          .filter(([g, m]) => Number(g) >= 1 && Number(g) <= 31 && Number(m) >= 1 && Number(m) <= 12);
+        const letture = coppie.map(([g, m]) => verifica({ ...base, numero: [g, 0, ''], mese: Number(m) - 1 }));
+        if (!letture.length || !letture.every(Boolean)) continue;
+        const dubbia = letture.find((l) => l.daGiudicare);
+        if (!dubbia) { out.push({ ...letture[0], correzioni: [] }); continue; }
+        // Al modello il calendario di tutte e due le letture: quale delle due date è, lo dice anche l'anno (#1115.7).
+        const tutte = coppie.map(([g, m]) => [Number(g), Number(m) - 1])
+          .filter(([g, m]) => g <= giorniNelMese(2024, m))
+          .map(([g, m]) => perIlModello(g, m, lettureDi(base, g, m)));
+        out.push({ ...dubbia, daGiudicare: { letture: tutte } });
       }
       if (motore.relativa) {
         for (const m of testo.matchAll(motore.relativa)) {
