@@ -4436,9 +4436,9 @@ class TabManager {
         }).catch(() => {});
         return { action: 'deny' };
       }
-      // Come per i salti: da una pagina del computer niente finestre sul web (#1905).
+      // Come per i salti: da una pagina del computer il web solo col clic, in una scheda normale (#1905.12).
       if (FileDelComputer.inSessioneDiFile(wc) && WEB.test(String(url || ''))) {
-        this._senzaRete(tab, url);
+        this._webDaFile(tab, url, { gesto: Permessi.perUnaFinestra(wc, url, referrer), sfondo: disposition === 'background-tab' });
         return { action: 'deny' };
       }
       if (this._fileDaFile(tab, url)) {
