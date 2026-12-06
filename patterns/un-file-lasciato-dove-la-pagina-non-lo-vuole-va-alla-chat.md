@@ -61,7 +61,9 @@ accende. Il gesto voleva dire «guarda questa», e andava perso.
   `SN_INDIRIZZI_TRASCINATI.immagine` (la sola `<img>`, o un indirizzo col nome d'immagine) e la scarica il main per
   conto della scheda da cui è partita, che il preload segnala al dragstart (`src/main/immagineTrascinata.js`). Vale
   sull'Aiuto, nella home, sulla parte vuota della fila e sulla barra; lasciata su un'altra pagina resta a quella
-  pagina, come in Chromium. Una che non si scarica lo dice col motivo.
+  pagina, come in Chromium. Una che non si scarica lo dice col motivo. Su Windows Chromium le aggiunge anche il
+  file: lasciata su una pagina resta sua lo stesso, e la riconosce l'HTML accanto all'indirizzo
+  (`daUnaPagina`, #2890: un gioco che si trascina le sue icone apriva l'Aiuto).
 - **Il segnaposto c'è dal rilascio** (#1623.4): ogni immagine che va letta, rimpicciolita o scaricata ha subito il suo
   posto con la rotella. Dal main e dalla pagina sotto lo strato arrivano a lotti: prima quante sono, poi una per
   volta, poi la fine. Invio con immagini in preparazione aspetta e parte con tutte; il tasto gira, e un clic annulla.
