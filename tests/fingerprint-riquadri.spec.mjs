@@ -819,10 +819,10 @@ async function funzioniDAltri() {
     }
     out[chi] = fuori.sort();
   }
-  const motore = new Set(out.pagina);
-  delete out.pagina;
+  const motore = new Set(out.motore);
+  delete out.motore;
   for (const k of Object.keys(out)) out[k] = out[k].filter((x) => !motore.has(x));
-  return out;
+  return { ...out, motore: [...motore] };
 }
 
 test('i sostituti di Filo in un riquadro vuoto sono funzioni del riquadro, in ogni modalità', async ({ openTab, testServer }) => {
