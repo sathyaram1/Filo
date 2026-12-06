@@ -906,9 +906,8 @@
     return riga;
   }
 
-  // #1835.1 — tolta dalla chat, una lezione si rimette da lì: «Rimetti» al posto del bottone che l'ha tolta, col fuoco
-  // sopra; unita ad altro da un riordino di prima, «Apri il quaderno» porta dove si toglie. `campo` è lo stato in
-  // `_output` ('si', 'tardi' o niente), `ids` le nascoste da rimettere.
+  // #1835.1 — tolta dalla chat, la lezione si rimette da lì («Rimetti» al posto del bottone, col fuoco); unita ad altro
+  // da un riordino di prima, «Apri il quaderno». `campo`: lo stato in `_output`; `ids`: le nascoste da rimettere.
   function dopoLaLezioneTolta(a, chat, lezione, campo, rimessa) {
     const o = a._output;
     const rimetti = document.createElement('button');
