@@ -23,6 +23,20 @@
         sforzi: Object.freeze({ low: [0.5, 15], medium: [0.7, 20], high: [1, 25], xhigh: [1.4, 35], max: [2, 45] }),
       }),
     }),
+    // La verifica di ogni classe di rischio (#2506), con la partenza alta che il server applica (modello.js, stessa prova
+    // di sopra). Base: spesa di verifica per classe della settimana 7-14/11/2026 misurata dall'owner, a sforzo high.
+    ...[
+      ['visibile', 'Verifica, classe visibile', 156, 8],
+      ['nascosto', 'Verifica, classe nascosto', 470, 68],
+      ['irreparabile', 'Verifica, classe irreparabile', 780, 56],
+    ].map(([classe, nome, spesa, lavori]) => Object.freeze({
+      id: `verifier-${classe}`, nome, come: 'verifier', classe, partenza: Object.freeze({ effort: 'high' }),
+      stima: Object.freeze({
+        dollariAVerifica: Math.round((spesa / lavori) * 10) / 10, aSettimana: lavori,
+        base: `Opus a sforzo high, ${spesa} $ di verifiche su ${lavori} lavori di questa classe dal 7 al 14 novembre`,
+        sforzi: Object.freeze({ low: [0.5, 15], medium: [0.7, 20], high: [1, 25], xhigh: [1.4, 35], max: [2, 45] }),
+      }),
+    })),
     Object.freeze({ id: 'fixer', nome: 'Correzione' }),
     Object.freeze({ id: 'secaudit', nome: 'Controllo cieco' }),
     // Non è una fase di un cambio: è la regia (SPEC-MANUTENTORE § 1), ultima perché fuori da quell'ordine.
