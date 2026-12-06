@@ -36,6 +36,15 @@ const premi = (app, keyCode, modifiers = []) => app.evaluate(({ BrowserWindow },
   t.view.webContents.sendInputEvent({ type: 'keyDown', keyCode: kc, modifiers: mod });
   t.view.webContents.sendInputEvent({ type: 'keyUp', keyCode: kc, modifiers: mod });
 }, [keyCode, modifiers]);
+// Ctrl+Tab porta alla scheda scelta quando Ctrl si lascia (#2376): il rilascio va dove adesso sta la tastiera.
+const ctrlTab = (app) => app.evaluate(async ({ BrowserWindow, webContents }) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+  const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
+  t.view.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Tab', modifiers: ['control'] });
+  t.view.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Tab', modifiers: ['control'] });
+  await new Promise((r) => setTimeout(r, 20));
+  (webContents.getFocusedWebContents() || w.webContents).sendInputEvent({ type: 'keyUp', keyCode: 'Control', modifiers: [] });
+});
 // Una voce della barra dei menu, come un clic (su Windows e Linux i suoi tasti li prende la pagina).
 const voceDellaBarra = (app, etichetta) => app.evaluate(({ Menu }, label) => {
   const cerca = (voci) => {
