@@ -792,10 +792,13 @@ async function funzioniDAltri() {
   const W = f.contentWindow;
   const g = W.document.createElement('iframe');
   W.document.body.appendChild(g);
+  // Un riquadro col suo preload ha i sostituti nati nel suo regno: ciò che manca anche lì è del motore (un nativo di
+  // V8 preso da un altro regno, come Date.prototype.toTemporalInstant), e c'è anche senza Filo.
+  const s = document.createElement('iframe');
+  s.srcdoc = '<p>col preload</p>';
+  await new Promise((r) => { s.addEventListener('load', r, { once: true }); document.body.appendChild(s); });
   const out = {};
-  // Nella pagina i sostituti nascono nel regno giusto: ciò che manca anche lì è del motore (un nativo di V8 nato
-  // altrove, come Date.prototype.toTemporalInstant), e c'è anche senza Filo.
-  for (const [chi, X] of [['pagina', window], ['vuoto', W], ['annidato', g.contentWindow]]) {
+  for (const [chi, X] of [['motore', s.contentWindow], ['vuoto', W], ['annidato', g.contentWindow]]) {
     const fuori = [];
     const guarda = (dove, o) => {
       for (const k of Reflect.ownKeys(o)) {
