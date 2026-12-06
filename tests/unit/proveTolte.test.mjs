@@ -373,7 +373,8 @@ test('le due consegne, locale e routine, passano da questo controllo, con la pul
   const locale = readFileSync(resolve(ROOT, 'scripts', 'verify-local.mjs'), 'utf8');
   const routine = readFileSync(resolve(ROOT, 'scripts', 'dispatch.mjs'), 'utf8');
   assert.match(locale, /baseDelConfronto\(aperto\.pending\.sha, aperto\.pending\.shaPulizia/);
-  assert.match(locale, /controllaProveTolte\(\{ shaPrima: base, root: ROOT,/);
+  assert.match(locale, /controllaProveTolte\(\{ shaPrima: base, root: ROOT,[^}]*cartella: cartellaProveGiro\(branch\) \}\)/, 'in locale la cartella del giro è propria anche se main la conosce (#2931)');
+  assert.match(routine, /testoProveAltrui\(proveAltruiDelRamo\(numGiro, ROOT\), \{ chi: 'verifica' \}\)/, 'chi verifica riceve l\'elenco delle prove altrui toccate (#2931)');
   assert.match(routine, /baseDelConfronto\(shaCritica, guard\.state\?\.puliziaSha \|\| puliziaPass/);
   assert.match(routine, /verifierVerdict === 'pass' \? puliziaDelPass\(shaCritica, guard\.state\?\.checkpoints/, 'dopo un pass la base è la pulizia sigillata (#880)');
   assert.match(routine, /controllaProveTolte\(\{\s*shaPrima: baseTolte/);
