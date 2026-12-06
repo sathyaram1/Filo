@@ -88,7 +88,7 @@ test('le formule vietate prendono le frasi che lo dicono e lasciano stare quelle
 });
 
 test('documenti nominati da CLAUDE.md, aiuto, compito locale e intestazioni degli strumenti passano le formule vietate', async () => {
-  const { svela } = await import('../helpers/formule-vietate.mjs');
+  const { svela, unisciDocumento } = await import('../helpers/formule-vietate.mjs');
   const { testoLavoroServer, usageText } = await import('../../scripts/dispatch.mjs');
   const { buildVerifierBrief } = await import('../../scripts/verify-local.mjs');
   const comune = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
