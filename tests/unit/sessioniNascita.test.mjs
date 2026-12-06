@@ -331,6 +331,10 @@ test('ogni gestore dei permessi si installa dal punto di nascita', () => {
   assert.match(file('src/main/tabs.js'), /Sessioni\.allaNascita\('permessi', installaPermessi\)/);
   assert.equal((file('src/main/tabs.js').match(/installaPermessi\(/g) || []).length, 1, 'installaPermessi chiamato a mano su una sessione');
   assert.match(file('src/main/services/permessiPagine.js'), /Sessioni\.allaNascita\('permessi di servizio'/);
+  // #2385: la sessione delle pagine nelle bolle nasce marcata, e il marchio è ciò che le nega tutto e salta i permessi normali.
+  assert.match(file('src/main/pagineNelleBolle.js'), /diPagineBolle\(\(\) => session\.fromPartition\(/);
+  assert.match(file('src/main/services/permessiPagine.js'), /eDiPagineBolle\(ses\)\) negaTutto\(ses\)/);
+  assert.match(file('src/main/tabs.js'), /if \(Sessioni\.eDiServizio\(ses\) \|\| Sessioni\.eDiPagineBolle\(ses\)\) return;/);
 });
 
 test('ogni partizione di incognito nasce marcata, e solo il controllo profondo crea sessioni di servizio', () => {
