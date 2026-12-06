@@ -77,9 +77,9 @@ function tabDiWebContents(wc) {
 // proprio gestore dell'Esc lo otteneva senza un clic, e un evento di uscita non può essere il permesso per entrare.
 // Microfono, fotocamera, appunti e posizione li decide l'utente (#591.1): regole in services/permessiPagine.js.
 // Nasce con la sessione (#753): Electron tiene un gestore solo per sessione, e uno solo lo installa. Quelle di servizio
-// le prende permessiPagine (no a tutto).
+// e quella delle pagine nelle bolle le prende permessiPagine (no a tutto).
 function installaPermessi(ses) {
-  if (Sessioni.eDiServizio(ses)) return;
+  if (Sessioni.eDiServizio(ses) || Sessioni.eDiPagineBolle(ses)) return;
   Permessi.installa(ses, {
     prima: (wc, permission, callback, details) => {
       if (permission !== 'fullscreen') return false;
