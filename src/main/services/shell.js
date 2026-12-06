@@ -246,6 +246,7 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
       ready: `printf 'FILO_RDY_${sid}\\n'\n`,
       wrap: (command, n) => righePosix(command, sid, n),
       fineErr: true,
+      drena: true,
     };
   }
   // PowerShell (default). `-Command -` legge ed esegue da stdin in modo
