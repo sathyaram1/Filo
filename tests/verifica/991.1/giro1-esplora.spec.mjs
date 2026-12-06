@@ -99,11 +99,11 @@ async function entraCome(app, shell, chi) {
   expect((await shell.evaluate(() => window.filoShell.auth.signIn())).ok).toBe(true);
 }
 
-async function primoTastoDestro(page, dove = page.locator('#t'), attesa = 300) {
+async function primoTastoDestro(page, dove = page.locator('#t'), attesa = 300, superficie = page) {
   await page.bringToFront();
   if (attesa) await page.waitForTimeout(attesa);
   await dove.click({ button: 'right' });
-  const menu = menuDi(page).locator('.sn-menu').first();
+  const menu = menuDi(superficie).locator('.sn-menu').first();
   await expect(menu).toBeVisible();
   return menu.locator('.sn-menu-item', { hasText: 'Invia attacco' });
 }
