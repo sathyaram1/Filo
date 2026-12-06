@@ -127,3 +127,15 @@ test('l\'indirizzo di un\'immagine trascinata senza HTML vale solo se il nome è
   assert.equal(I.forseImmagine(dt({ 'text/uri-list': 'x', Files: '' })), false);
   assert.equal(I.forseImmagine(dt({ 'text/uri-list': 'x', 'application/x-filo-riferimento': 'g' })), false);
 });
+
+// #2890 — su Windows l'immagine trascinata da una pagina porta anche il file: resta della pagina, non va all'Aiuto.
+test('un\'immagine presa da una pagina si riconosce anche col file accanto, uno preso dal sistema no', () => {
+  const I = globalThis.SN_INDIRIZZI_TRASCINATI;
+  const dt = (tipi) => ({ types: tipi });
+  assert.equal(I.daUnaPagina(dt(['text/uri-list', 'text/html', 'Files'])), true);
+  assert.equal(I.daUnaPagina(dt(['text/uri-list', 'text/html'])), true);
+  assert.equal(I.daUnaPagina(dt(['Files'])), false);
+  assert.equal(I.daUnaPagina(dt(['text/uri-list', 'Files'])), false);
+  assert.equal(I.daUnaPagina(null), false);
+  assert.match(leggi('src/preload/rilascio-file.js'), /daUnaPagina\(dt\)/);
+});

@@ -5,7 +5,11 @@
 'use strict';
 
 // L'elenco dei tipi lo carica page-preload.js prima di questo file (src/shared/tipiImmagine.js).
-const conImmagini = (dt) => !!globalThis.SN_TIPI_IMMAGINE && globalThis.SN_TIPI_IMMAGINE.inArrivo(dt);
+require('../shared/indirizziTrascinati.js');
+// Un'immagine presa da una pagina e lasciata su una pagina resta a lei, come in Chromium (#2890): un gioco che si
+// trascina le sue icone non apre l'Aiuto. Va alla chat solo lasciata sul pannello, sulla barra o sulla fila.
+const conImmagini = (dt) => !!globalThis.SN_TIPI_IMMAGINE && globalThis.SN_TIPI_IMMAGINE.inArrivo(dt)
+  && !globalThis.SN_INDIRIZZI_TRASCINATI.daUnaPagina(dt);
 
 const bersaglio = (e) => {
   const t = typeof e.composedPath === 'function' ? e.composedPath()[0] : e.target;

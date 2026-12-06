@@ -23,9 +23,9 @@ function immaginiSulDisco(n = 1, { byte = PNG, nome = (i) => `foto ${i + 1}.png`
 }
 
 // Trascinamento vero, dal sistema, sul punto (x, y): `fasi` senza 'drop' lascia l'immagine sospesa sopra la pagina.
-async function lascia(page, files, { x = 200, y = 200, fasi = ['dragEnter', 'dragOver', 'drop'] } = {}) {
+async function lascia(page, files, { x = 200, y = 200, fasi = ['dragEnter', 'dragOver', 'drop'], items = [] } = {}) {
   const s = await page.context().newCDPSession(page);
-  const data = { items: [], files, dragOperationsMask: 1 };
+  const data = { items, files, dragOperationsMask: 1 };
   for (const type of fasi) await s.send('Input.dispatchDragEvent', { type, x, y, data });
   await s.detach().catch(() => {});
 }
@@ -168,6 +168,31 @@ test('sito che il rilascio lo gestisce (preventDefault): il file va alla pagina 
   await expect.poll(() => page.evaluate(() => window.ricevuti), { timeout: 8_000 }).toEqual(['foto 1.png']);
   await page.waitForTimeout(400);
   expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+});
+
+// #2890 — su Windows Chromium dà il file anche all'immagine trascinata da una pagina: un gioco che si trascina le sue
+// icone non deve aprire l'Aiuto. L'immagine va alla chat solo lasciata dove si lascia per Filo, come la barra.
+test('sito: un’icona presa dalla pagina e lasciata sulla pagina resta sua, anche col file; lasciata sulla barra va all’Aiuto', async ({ app, openTab, testServer }) => {
+  const url = testServer.asset(PNG, 'image/png');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Gioco</title></head>
+    <body style="margin:0;height:100vh"><img id="pezzo" src="${url}" style="position:absolute;left:40px;top:40px;width:48px;height:48px"></body></html>`);
+  const [foto] = immaginiSulDisco(1);
+  const items = [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/html', data: `<img src="${url}">` }];
+  await lascia(page, [foto], { x: 400, y: 300, items });
+  await page.waitForTimeout(800);
+  expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+
+  // Un file preso dal sistema, lasciato nello stesso punto, entra come sempre.
+  await lascia(page, [foto], { x: 400, y: 300 });
+  await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: [{ nome: 'foto 1.png' }] });
+
+  const barra = await barraPage(app);
+  await comandaBarra(app, 'clic');
+  await pannelloFermo(barra);
+  const box = await barra.locator('#pannello').boundingBox();
+  const prima = (await statoAiuto(app, page)).allegati.length;
+  await lascia(barra, [foto], { x: box.x + box.width / 2, y: box.y + box.height / 2, items });
+  await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 8_000 }).toBe(prima + 1);
 });
 
 test('sito con un campo per caricare file, senza codice suo: il file entra nel campo, come in ogni browser', async ({ app, openTab, testServer }) => {
