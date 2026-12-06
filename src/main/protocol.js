@@ -56,7 +56,7 @@ const CARTELLE_IN_PAUSA = [
   ['redteam', () => require('./services/redteamGate')],
   ['decks', () => require('./services/inPausa').cancello('mazzi')],
 ].map(([cartella, cancello]) => ({
-  dir: path.join(SRC, 'pages', cartella) + path.sep,
+  dir: path.join(SRC, 'pages', cartella),
   pausa: path.join(SRC, 'pages', cartella, 'pausa.html'),
   cancello,
 }));
