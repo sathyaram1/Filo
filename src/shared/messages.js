@@ -1130,7 +1130,8 @@
     FILO_QUADERNO: 'filo_quaderno',
     // La correzione di una riga: { via: { modulo, riga } | { lezione }, testo }. Risposta: { ok, corretta } o { ok:false, error }.
     FILO_MEMORY_EDIT: 'filo_memory_edit',
-    // Una riga nascosta torna in memoria: { id }. Risposta: { ok, rimessa }.
+    // Una riga nascosta torna in memoria: { id, da?, lezione? }. Risposta: { ok, rimessa, perSempre? } (`perSempre`: la
+    // lezione era stata cancellata per sempre dal quaderno).
     FILO_MEMORY_RESTORE: 'filo_memory_restore',
     // Una riga nascosta si cancella per sempre: { id }. Risposta: { ok, cancellata }.
     FILO_MEMORY_FOREVER: 'filo_memory_forever',
