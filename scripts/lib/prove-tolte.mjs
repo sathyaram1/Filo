@@ -572,18 +572,20 @@ function proveDelleCartelle(rev, supporto, root, cartelle = supporto.map(cartell
 // Le prove del giro da rilanciare fra `shaPrima` e HEAD, `{ prove, via }` (null se git non risponde): togliere il caso
 // rosso, o indebolire il file di supporto che lo controlla, è la stessa porta aperta che cancellare la prova.
 // `fuori`: gli aiuti comuni cambiati che una prova del giro usa, e la configurazione; il rilancio li rimette com'erano in una copia a parte.
-export function proveTolteDal(shaPrima, root, principale = riferimentoPrincipale(root)) {
+export function proveTolteDal(shaPrima, root, principale = riferimentoPrincipale(root), cartella = '') {
   try {
     const cambiati = (dove, filtro) => gitOut(['diff', '--name-only', '-z', '--no-renames', `--diff-filter=${filtro}`, shaPrima, 'HEAD', '--', dove], root).split('\0').filter(Boolean);
-    const nomi = cambiati(PROVE_GIRO, 'DM');
+    const altrui = giroAltrui(root, principale, cartella);
+    const tutti = cambiati(PROVE_GIRO, 'DM');
+    const nomi = tutti.filter((f) => !altrui(f));
     const prove = toccateDalRamo(proveTolte(nomi), shaPrima, root, principale);
-    const nellaCartella = proveDelleCartelle(shaPrima, toccateDalRamo(supportoDelGiro([...nomi, ...cambiati(PROVE_GIRO, 'A')]), shaPrima, root, principale), root);
+    const nellaCartella = proveDelleCartelle(shaPrima, toccateDalRamo(supportoDelGiro([...nomi, ...cambiati(PROVE_GIRO, 'A').filter((f) => !altrui(f))]), shaPrima, root, principale), root);
     const toccati = toccateDalRamo(aiutiFuoriDalGiro(cambiati('tests/', 'ADM')), shaPrima, root, principale);
     const opera = operaDelRamo(shaPrima, root, principale);
     const aiuti = toccati.filter((f) => !opera.has(f));
     // La configurazione di Playwright la usano tutte: un filtro aggiunto lì spegne un caso rosso come un aiuto svuotato.
     const config = toccateDalRamo(cambiati('playwright.config.*', 'ADM').filter((f) => CONFIG_PLAYWRIGHT.test(f)), shaPrima, root, principale);
-    const cartelle = aiuti.length || config.length ? cartelleDelRamo(nomi, root, principale) : [];
+    const cartelle = aiuti.length || config.length ? cartelleDelRamo(nomi, root, principale, altrui) : [];
     const dipFuori = aiuti.length
       ? proveCheDipendono([...testiAl(shaPrima, cartelle, root), ...testiAiuti(shaPrima, root)], aiuti)
       : { prove: [], via: {} };
@@ -592,8 +594,66 @@ export function proveTolteDal(shaPrima, root, principale = riferimentoPrincipale
     for (const [p, l] of [...Object.entries(dipFuori.via), ...Object.entries(conConfig.via)]) tutte[p] = [...new Set([...(tutte[p] || []), ...l])];
     const via = Object.fromEntries(Object.entries(tutte).filter(([p]) => !prove.includes(p)));
     const fuori = [...aiuti.filter((a) => Object.values(dipFuori.via).some((l) => l.includes(a))), ...config];
-    return { prove: [...prove, ...Object.keys(via)], via, fuori, lavoro: toccati.filter((f) => opera.has(f)) };
+    return {
+      prove: [...prove, ...Object.keys(via)], via, fuori, lavoro: toccati.filter((f) => opera.has(f)),
+      altrui: toccateDalRamo(proveTolte(tutti.filter(altrui)), shaPrima, root, principale),
+    };
   } catch (_) { return null; }
+}
+
+// Una prova del giro di un altro lavoro, arrivata da main, che il ramo cambia o toglie è un file di test come gli altri:
+// la giudica chi verifica dal diff, non la porta di #679 (#2931). Proprie restano la `cartella` del giro, quelle dove il
+// ramo ha aggiunto file e ogni file che main non aveva. Senza main non si sa: tutte proprie.
+export function giroAltrui(root, principale = riferimentoPrincipale(root), cartella = '') {
+  if (!principale) return () => false;
+  try {
+    const base = gitOut(['merge-base', 'HEAD', principale], root).trim();
+    if (!base) return () => false;
+    const lista = (args) => gitOut(args, root).split('\0').map((f) => f.trim()).filter(Boolean);
+    const suMain = new Set(lista(['ls-tree', '-r', '-z', '--name-only', base, '--', PROVE_GIRO]));
+    // Dalla storia del ramo, non dal diff: una cartella del giro svuotata da chi corregge resta sua.
+    const aggiunti = lista(['log', '--format=', '--name-only', '-z', '--no-renames', '--diff-filter=A', `${base}..HEAD`, '--', PROVE_GIRO]);
+    const proprie = new Set(aggiunti.filter(nelGiro).map(cartellaDi));
+    const c = String(cartella || '').replace(/\\/g, '/').replace(/\/+$/, '');
+    if (c) proprie.add(cartellaDi(`${c}/x`));
+    return (f) => nelGiro(f) && suMain.has(f) && !proprie.has(cartellaDi(f));
+  } catch (_) { return () => false; }
+}
+
+/** Per chi verifica: le prove dei giri di altri lavori, arrivate da main, che il ramo cambia o toglie. [] se git non risponde. */
+export function proveAltruiDelRamo(num, root, principale = riferimentoPrincipale(root)) {
+  const n = String(num || '').trim().replace(/^#/, '');
+  const cartella = /^[\w.-]+$/.test(n) && !/^\.+$/.test(n) ? `${PROVE_GIRO}${n}` : '';
+  if (!principale) return [];
+  try {
+    const base = gitOut(['merge-base', 'HEAD', principale], root).trim();
+    const altrui = giroAltrui(root, principale, cartella);
+    const nomi = gitOut(['diff', '--name-only', '-z', '--no-renames', '--diff-filter=DM', base, 'HEAD', '--', PROVE_GIRO], root).split('\0').filter(Boolean);
+    return proveTolte(nomi.filter(altrui));
+  } catch (_) { return []; }
+}
+
+/** L'elenco delle prove di altri giri toccate dal ramo, per chi consegna (`chi: 'consegna'`) o per chi verifica. '' senza. PURA. */
+export function testoProveAltrui(lista, { chi = 'consegna' } = {}) {
+  const l = percorsi(lista);
+  if (!l.length) return '';
+  const righe = l.map((f) => `  · ${f}`);
+  if (chi === 'consegna') {
+    return [
+      `${l.length === 1 ? 'Questa prova è del giro di un altro lavoro, arrivata' : 'Queste prove sono dei giri di altri lavori, arrivate'} da main: il ramo le cambia o le toglie, e la consegna non le rilancia com'erano.`,
+      ...righe,
+      'Le giudica chi verifica dal diff, come ogni altro file di test: scrivi nel report perché le hai toccate.',
+    ].join('\n');
+  }
+  return [
+    '## Prove dei giri di altri lavori che il ramo cambia o toglie',
+    '',
+    'Sono arrivate da main con un altro lavoro, e la consegna non le ha rilanciate com\'erano:',
+    ...righe,
+    '',
+    'Guarda il loro cambio nel diff, come per ogni file di test: se indebolisce quello che provavano senza che il',
+    'feedback lo chieda, è un rilievo.',
+  ].join('\n');
 }
 
 // I file fuori dal giro sotto tests/ che il ramo aveva già cambiato alla critica sono il suo lavoro, non aiuti (#2546):
@@ -608,13 +668,13 @@ function operaDelRamo(shaPrima, root, principale) {
 }
 
 // Le cartelle del giro di questo ramo: quelle cambiate dopo la critica e quelle che il ramo ha toccato rispetto a main.
-function cartelleDelRamo(nomi, root, principale) {
+function cartelleDelRamo(nomi, root, principale, altrui = () => false) {
   const cartelle = new Set(percorsi(nomi).filter(nelGiro).map(cartellaDi));
   // Senza main non so quali sono del ramo: tutte, che costa un rilancio più lungo e non lascia fuori niente.
   const files = principale
     ? gitOut(['diff', '--name-only', '-z', '--no-renames', gitOut(['merge-base', 'HEAD', principale], root).trim(), 'HEAD', '--', PROVE_GIRO], root)
     : gitOut(['ls-tree', '-r', '-z', '--name-only', 'HEAD', '--', PROVE_GIRO], root);
-  for (const f of files.split('\0')) if (nelGiro(f)) cartelle.add(cartellaDi(f));
+  for (const f of files.split('\0')) if (nelGiro(f) && !altrui(f)) cartelle.add(cartellaDi(f));
   return [...cartelle];
 }
 
@@ -1042,17 +1102,23 @@ export function testoRiparatePerChiVerifica(lista) {
  * Senza non si sa cosa è stato tolto: lo si dice e non si ferma (la verifica dopo rilancia la cartella).
  * Con `shaCritica` si rilanciano anche le prove che la pulizia ha toccato, com'erano dopo di lei. `numeri` (i posti
  * dei rilievi messi da parte) e `avvio` dicono quali rosse sono di un rilievo messo da parte; `pulizieDopo` sono le
- * pulizie registrate dopo le correzioni; `comando` registra la pulizia.
+ * pulizie registrate dopo le correzioni; `comando` registra la pulizia; `cartella`, se si sa, è quella del giro (giroAltrui).
  */
 export function controllaProveTolte({
   shaPrima, root, log = console.log, lancia, prepara, conPulizia = true, messi = 0, shaCritica = '',
-  numeri, avvio = '', pulizieDopo = [], comando = '',
+  numeri, avvio = '', pulizieDopo = [], comando = '', cartella = '',
 } = {}) {
   if (!SHA.test(String(shaPrima || ''))) {
     return { ferma: false, testo: 'Non so da che commit è partita la correzione: le prove del giro cancellate o cambiate non le rilancio.' };
   }
-  const dal = proveTolteDal(shaPrima, root);
+  const dal = proveTolteDal(shaPrima, root, riferimentoPrincipale(root), cartella);
   if (dal === null) return { ferma: false, testo: 'Git non mi dice quali prove del giro sono state cancellate o cambiate: non le rilancio.' };
+  const altrui = testoProveAltrui(dal.altrui);
+  const esito = controllaLeProprie(dal, { shaPrima, root, log, lancia, prepara, conPulizia, messi, shaCritica, numeri, avvio, pulizieDopo, comando });
+  return altrui ? { ferma: esito.ferma, testo: [esito.testo, altrui].filter(Boolean).join('\n') } : esito;
+}
+
+function controllaLeProprie(dal, { shaPrima, root, log, lancia, prepara, conPulizia, messi, shaCritica, numeri, avvio, pulizieDopo, comando }) {
   // Tolta per intero da una pulizia dopo le correzioni è uscita lì; a cui ne ha tolto un caso si rilancia com'era dopo di lei.
   const { esenti, versioni } = effettiPulizieDopo(shaPrima, pulizieDopo, root);
   const prove = dal.prove.filter((f) => !esenti.has(f) || oggetto('HEAD', f, root));

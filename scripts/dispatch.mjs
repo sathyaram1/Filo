@@ -86,7 +86,7 @@ import { fileRiscritti, fusionePropria, fusioniCheCitano, numeroFeedback } from 
 import {
   baseDelConfronto, controllaCasiDellaPulizia, controllaProveTolte, controllaPulizia, esceInOgniEsito, numeraRilievi, proveDaToglierePrimaDelVerdetto,
   proveScritteDa, puliziaDelPass, rigaNumerata, rilieviMessiDaParte, ROSSO_ATTESO_CHIUSO, testiDelleProve, testoProvePrimaDelVerdetto, testoPuliziaFuoriNumero,
-  proveRiparateNelGiro, testoRiparatePerChiVerifica,
+  proveRiparateNelGiro, testoRiparatePerChiVerifica, proveAltruiDelRamo, testoProveAltrui,
 } from './lib/prove-tolte.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { avvisoForzatura, installa as installaCecita } from './lib/orchestratore-cieco.mjs';
@@ -2917,9 +2917,12 @@ export function emit(bucket, ctx) {
   const server = ctx && ctx.lavoroServer ? testoLavoroServer({ clone: cartellaCloneServer(), seServe: ctx.lavoroServer.seServe === true }).trim() : '';
   const compito = bucket.role === 'compito' ? testoDelCompito(ctx && ctx.compito) : '';
   // Un'istruzione, non un dato del payload: chi verifica deve giudicare il cambio prima di fidarsi del verde (#2838).
-  const riparate = bucket.role === 'verifier' ? testoRiparatePerChiVerifica(proveRiparateNelGiro(bucket.num || ctx?.feedback?.num, ROOT)) : '';
-  const corpo = server || serial || compito || riparate
-    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate].filter(Boolean).join('\n\n') : base;
+  const numGiro = bucket.num || ctx?.feedback?.num;
+  const riparate = bucket.role === 'verifier' ? testoRiparatePerChiVerifica(proveRiparateNelGiro(numGiro, ROOT)) : '';
+  // La consegna non le rilancia più (#2931): il loro cambio lo giudica chi verifica, dal diff.
+  const altrui = bucket.role === 'verifier' ? testoProveAltrui(proveAltruiDelRamo(numGiro, ROOT), { chi: 'verifica' }) : '';
+  const corpo = server || serial || compito || riparate || altrui
+    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui].filter(Boolean).join('\n\n') : base;
   const cartella = preparaIntestazione(ROOT, { strumenti: TOOLS_ROOT });
   const instructions = cartella ? `${cartella}\n\n${corpo}` : corpo;
   const stampaCon = (payload, istr = instructions, file = '') => ({

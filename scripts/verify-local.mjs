@@ -1587,7 +1587,7 @@ if (isMain) {
         ? controllaProveTolte({ shaPrima: base, root: ROOT, conPulizia: base !== aperto.pending.sha, messi, shaCritica: aperto.pending.sha,
           // Il numero nel nome dice quali rosse sono di un rilievo messo da parte: quelle escono con la pulizia (#747).
           numeri: numeriMessiDaParte(aperto), avvio: aperto.requestedSha, pulizieDopo: aperto.pending.pulizieDopo,
-          comando: 'node scripts/verify-local.mjs pulizia' })
+          comando: 'node scripts/verify-local.mjs pulizia', cartella: cartellaProveGiro(branch) })
         : { ferma: false, testo: '' };
       if (tolte.ferma) { console.error(tolte.testo); process.exit(1); }
       if (tolte.testo) console.log(tolte.testo);
