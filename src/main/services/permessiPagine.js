@@ -485,7 +485,8 @@ function gestoDiFilo(wc) {
 }
 
 // Il clic vero su una voce dello strato del menu (src/main/stratoDelMenu.js) è sull'interfaccia di Filo sopra la scheda:
-// vale per gestoDellUtente come quello sul menu disegnato nella pagina, e alla pagina non dà niente (#1506).
+// vale per gestoDellUtente come quello sul menu disegnato nella pagina, e alla pagina non dà niente (#1506). Così anche
+// «Salva per dopo» chiesto col tasto, la barra dei menu o la chat (shortcuts.js, #2927).
 function gestoSulloStrato(wc) {
   if (wc) wc._filoGestoUiAlle = Date.now();
 }
