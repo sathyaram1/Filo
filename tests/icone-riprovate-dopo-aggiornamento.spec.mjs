@@ -1,15 +1,15 @@
-// Verifica #1273.2 giro 1: un'icona che non è arrivata per un guasto passeggero torna da sola quando il sito risponde.
-// r1: le voci che la versione uscita ha già segnato «senza icona» dopo un guasto; r2: il Wi-Fi col portale d'accesso.
-import { test, expect, argomentiScala, chiudiApp } from '../../fixtures/electron.mjs';
+// #1273.2 — un'icona che non è arrivata per un guasto passeggero torna da sola quando il sito risponde: anche quella che la
+// 0.3.0 aveva già segnato «senza icona», e quella chiesta da un Wi-Fi col portale d'accesso. I siti sono un server locale.
+import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
 import { _electron as electron } from '@playwright/test';
 import { createServer } from 'node:http';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
-import { primaFinestra } from '../../helpers/primaFinestra.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { primaFinestra } from './helpers/primaFinestra.mjs';
 
-const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const NOMI = ['tornato.test', 'dietro-portale.test', 'login.portale.test'];
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4YaMBAAL8AS3/gzpXAAAAAElFTkSuQmCC', 'base64');
 
