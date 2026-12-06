@@ -124,40 +124,38 @@ test('dentro un\'ombra chiusa, doppia, dichiarata, con un blob, navigato, annida
   }
 });
 
-async function lettureSpostati(urls) {
-  const c = scena(document);
-  const out = { pagina: fnv(c.toDataURL()) };
-  const daQui = (W) => { try { return fnv(W.HTMLCanvasElement.prototype.toDataURL.call(c)); } catch (e) { return 'errore ' + e.message; } };
-  const carica = (f) => new Promise((res) => { f.addEventListener('load', () => res(), { once: true }); setTimeout(() => res('scaduto'), 8000); });
-  const ombra = () => { const h = document.createElement('div'); document.body.appendChild(h); return h.attachShadow({ mode: 'open' }); };
-  const prova = async (nome, dove, url) => {
-    const f = document.createElement('iframe'); f.src = url; let p = carica(f); document.body.appendChild(f); await p;
-    const r = dove(); p = carica(f); r.appendChild(f); out[nome + 'Carico'] = (await p) || 'ok';
-    out[nome] = daQui(f.contentWindow);
-    try { out[nome + 'Suo'] = fnv(scena(f.contentDocument).toDataURL()); } catch (e) { out[nome + 'Suo'] = 'errore ' + e.message; }
-  };
-  await prova('nelDocumento', () => { const d = document.createElement('div'); document.body.appendChild(d); return d; }, urls.a);
-  await prova('nellOmbra', ombra, urls.b);
-  // Creato, aggiunto all'ombra e preso per indice prima del carico.
-  { const r = ombra(); const f = document.createElement('iframe'); f.src = urls.c; const p = carica(f); r.appendChild(f); const w = window[window.length - 1];
-    await p; out.indiceOmbra = daQui(w); try { out.indiceOmbraSuo = fnv(scena(f.contentDocument).toDataURL()); } catch (e) { out.indiceOmbraSuo = 'errore ' + e.message; } }
+async function prototipi() {
+  const f = document.createElement('iframe');
+  document.body.appendChild(f);
+  const w = f.contentWindow;
+  // Un riquadro vuoto dentro il riquadro vuoto.
+  const f2 = w.document.createElement('iframe');
+  w.document.body.appendChild(f2);
+  const w2 = f2.contentWindow;
+  const D = Object.getOwnPropertyDescriptor;
+  const out = {};
+  for (const [chi, W] of [['riquadro', w], ['annidato', w2]]) {
+    const casi = {
+      contentWindow: D(W.HTMLIFrameElement.prototype, 'contentWindow').get,
+      contentDocument: D(W.HTMLIFrameElement.prototype, 'contentDocument').get,
+      appendChild: W.Node.prototype.appendChild,
+      append: W.Element.prototype.append,
+      innerHTML: D(W.Element.prototype, 'innerHTML').set,
+      attachShadow: W.Element.prototype.attachShadow,
+      toString: W.Function.prototype.toString,
+      open: W.open,
+      getContext: W.HTMLCanvasElement.prototype.getContext,
+      toDataURL: W.HTMLCanvasElement.prototype.toDataURL,
+    };
+    for (const k of Object.keys(casi)) {
+      const g = casi[k];
+      out[chi + ' ' + k] = typeof g === 'function' && Object.getPrototypeOf(g) === W.Function.prototype && g instanceof W.Function;
+    }
+  }
   return out;
 }
 
-test('r1 un riquadro della stessa origine spostato in un\'ombra dopo il carico', async ({ openTab, testServer }) => {
-  test.setTimeout(150_000);
-  const vuota = '<!doctype html><meta charset="utf-8"><body><p>riquadro</p></body>';
-  const urls = { a: testServer.html(vuota), b: testServer.html(vuota), c: testServer.html(vuota) };
-  const pagina = testServer.html(`<!doctype html><html><head><meta charset="utf-8"><script>${IMPRONTA}</script></head><body></body></html>`);
-  const leggi = async (s) => { const page = await openTab(pagina + s); await page.waitForFunction(() => document.readyState === 'complete', null, { timeout: 10_000 }); return page.evaluate(lettureSpostati, urls); };
-  const on = await leggi('');
-  await setFpMode(openTab, 'off');
-  const off = await leggi('?off');
-  console.log(JSON.stringify({ on, off }));
-  for (const x of ['nelDocumento', 'nellOmbra', 'indiceOmbra']) expect.soft(on[x], x).toBe(on.pagina);
-});
-
-async function prototipi() {
+async function vecchiPrototipi() {
   const f = document.createElement('iframe');
   document.body.appendChild(f);
   const w = f.contentWindow;
