@@ -63,10 +63,8 @@ test('nessuno strumento riscrive la regola: la chiede a repoDelLavoro', () => {
 });
 
 test('la sentinella riconosce le forme a mano della regola', () => {
-  const dir = cartellaTemporanea('filo-forme-');
-  mkdirSync(join(dir, 'x'), { recursive: true });
   const forme = [
-    "const ROOT = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_ROOT) : (pinnedRepoRoot() || QUI);",
+    "const ROOT = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : resolve(__dirname, '..');",
     "const ROOT = process.env.FILO_REPO_ROOT\n  ? resolve(process.env.FILO_REPO_ROOT)\n  : (pinnedRepoRoot() || resolve(__dirname, '..'));",
     "const ROOT = pinnedRepoRoot(QUI) || QUI;",
   ];
