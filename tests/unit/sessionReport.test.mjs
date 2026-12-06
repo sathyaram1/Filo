@@ -1488,8 +1488,10 @@ test('#2123 i sotto-agenti sommano la loro spesa per modello; il contesto inizia
   sommaSottoAgente(madre, figlio);
   assert.deepEqual(madre.perModello, { 'claude-opus-5-5': { usd: 2.5, turni: 14 }, 'claude-haiku-5-5': { usd: 0.25, turni: 6 } });
   assert.deepEqual(madre.contestoIniziale, { primo: 40000, ruolo: 60000 });
-  assert.ok(!madre.notes.some((n) => n.startsWith('sotto-agente: spesa per modello')), 'la nota del figlio si rifà sui conti sommati');
-  assert.ok(madre.notes.includes('spesa per modello: claude-opus-5-5 2.5000 $ in 14 turni; claude-haiku-5-5 0.2500 $ in 6 turni'), madre.notes.join(' | '));
+  assert.deepEqual(conNoteDeiConti(madre).notes, [
+    'spesa per modello: claude-opus-5-5 2.5000 $ in 14 turni; claude-haiku-5-5 0.2500 $ in 6 turni',
+    'contesto iniziale: prima richiesta 40000, dopo il ruolo 60000',
+  ]);
 });
 
 // Il rilascio conta dal biglietto, che dispatch scrive DOPO la prima richiesta (quella che lo chiede).
