@@ -77,7 +77,7 @@ test('Preferenze e manifesto dicono che per il comando a mano conta chi l\'ha sc
   const { createRequire } = await import('node:module');
   const require = createRequire(import.meta.url);
   require(join(ROOT, 'src', 'shared', 'capabilities.js'));
-  const voce = globalThis.SN_CAPABILITIES.list.find((c) => c.id === 'terminal-mode');
+  const voce = globalThis.SN_CAPABILITIES.CAPABILITIES.find((c) => c.id === 'terminal-mode');
   const prefs = corpoDa(leggi('src', 'pages', 'preferences', 'preferences.html'), '<section id="sec-terminal">', '</p>');
   for (const [dove, testo] of [['manifesto', voce.desc], ['Preferenze', prefs]]) {
     assert.match(testo, /conta chi ha scritto il comando, non quello che (Filo|la conversazione) ha letto/, dove);
