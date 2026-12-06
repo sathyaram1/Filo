@@ -396,3 +396,73 @@ test('un’icona che il disco non scrive resta da fare: il data: rimasto non si 
   assert.match((await voce('d1')).favicon, /^filo:\/\/icone\//);
   assert.match((await voce('d2')).favicon, /^filo:\/\/icone\//);
 });
+
+// #1273.2 r1: fino alla 0.3.0 ogni fallimento, guasti compresi, segnava `iconaMancante`; quelle voci si richiedono una volta.
+test('le voci segnate «senza icona» dalla versione di prima si richiedono una volta: l’icona arriva, o il sito la risegna', async () => {
+  const quando = '2026-10-25T00:00:00Z';
+  const altre = (await S.list()).filter((p) => !/segnata/.test(p.url));
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [...altre,
+    { id: 's1', url: 'https://segnata-tornata.test/a', title: 'Era giù', favicon: '', iconaMancante: true, savedAt: quando },
+    { id: 's2', url: 'https://segnata-senza.test/b', title: 'Non ce l’ha', favicon: '', iconaMancante: true, savedAt: quando },
+  ] });
+  await A.importa([{ id: 's3', url: 'https://segnata-chiusa.test/', title: 'Chiusa', favicon: '', iconaMancante: true, closedAt: quando }]);
+  const chieste = [];
+  const R = IconeVecchie.crea({
+    iconaPer: async (s, l) => { chieste.push(l[0]); return /senza/.test(l[0]) ? { url: '', dato: '' } : { url: l[0], dato: dato(PNG2) }; },
+    sessione: () => ({}), inLinea: () => true,
+  });
+  const voce = async (id) => (await S.list()).find((p) => p.id === id) || (await A.list()).find((t) => t.id === id);
+  await R.completa();
+  assert.deepEqual(chieste.filter((u) => /segnata/.test(u)).sort(),
+    ['https://segnata-chiusa.test/favicon.ico', 'https://segnata-senza.test/favicon.ico', 'https://segnata-tornata.test/favicon.ico']);
+  for (const id of ['s1', 's3']) {
+    const v = await voce(id);
+    assert.match(v.favicon, /^filo:\/\/icone\//, `${v.url}: l’icona non è tornata`);
+    assert.equal(v.iconaMancante, undefined);
+  }
+  const s2 = await voce('s2');
+  assert.equal(s2.iconaAssente, true);
+  assert.equal(s2.iconaMancante, undefined, 'il segno vecchio resta e la voce si richiederebbe a ogni giro');
+  chieste.length = 0;
+  await R.completa();
+  assert.deepEqual(chieste.filter((u) => /segnata/.test(u)), [], 'una volta sola');
+});
+
+// #1273.2 r3: il riprovo parte da solo a Filo aperto, all'ora della voce più vicina; una voce nuova non aspetta un riprovo lontano.
+test('a Filo aperto il riprovo parte da solo alla sua ora, e una voce nuova anticipa un riprovo lontano', async () => {
+  const altre = (await S.list()).filter((p) => !/da-solo/.test(p.url));
+  await chrome.storage.local.set({ [STORAGE_KEYS.SAVED_PAGES]: [...altre,
+    { id: 'o1', url: 'https://da-solo.test/a', title: 'Giù un momento', favicon: '', savedAt: '2026-12-01T00:00:00Z' },
+  ] });
+  let giu = true;
+  let ora = Date.now();
+  const timer = [];
+  const R = IconeVecchie.crea({
+    iconaPer: async (s, l) => (/da-solo/.test(l[0]) && giu ? { url: '', dato: '', passeggero: true } : { url: l[0], dato: dato(PNG2) }),
+    sessione: () => ({}), inLinea: () => true, adesso: () => ora,
+    aspetta: (fn, ms) => { const t = { fn, ms, annullato: false }; timer.push(t); return t; },
+    annulla: (t) => { t.annullato = true; },
+  });
+  const vivi = () => timer.filter((t) => !t.annullato && !t.partito);
+  const scatta = async (t) => { t.partito = true; ora += t.ms; await t.fn(); await new Promise((r) => setImmediate(r)); };
+  await R.completa();
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(vivi().map((t) => t.ms), [IconeVecchie.RIPROVA_PRIMA_MS], 'nessun riprovo programmato dopo il guasto');
+
+  // Una voce nuova da completare non aspetta i dieci minuti; un riprovo più lontano non sposta quello vicino.
+  R.pianifica(3000);
+  R.pianifica(60 * 60 * 1000);
+  assert.deepEqual(vivi().map((t) => t.ms), [3000]);
+  await scatta(vivi()[0]);
+  await new Promise((r) => setImmediate(r));
+  const dopo = vivi();
+  assert.equal(dopo.length, 1, 'dopo il giro anticipato il riprovo della voce in attesa è sparito');
+  assert.equal(ora + dopo[0].ms, (await S.list()).find((p) => p.id === 'o1').iconaRiprova);
+
+  // Il sito torna: allo scatto, senza nessuno che chieda niente, l'icona arriva.
+  giu = false;
+  await scatta(dopo[0]);
+  await new Promise((r) => setImmediate(r));
+  assert.match((await S.list()).find((p) => p.id === 'o1').favicon, /^filo:\/\/icone\//);
+  assert.deepEqual(vivi(), [], 'niente più da riprovare, niente timer');
+});
