@@ -831,10 +831,12 @@
   function rigaLezioneImparata(a) {
     if (!lezioneImparata(a)) return null;
     const o = a._output;
-    // 'tardi': il riordino l'ha già sciolta in una riga che non si ritrova da sola; la si toglie dal quaderno.
-    const prima = o.tolta === 'si' ? 'Non lo ricordo più: ' : o.tolta === 'tardi' ? 'Ormai è nel tuo profilo, la togli dal quaderno delle memorie: ' : 'Ho imparato: ';
+    // 'tardi': unita ad altro da un riordino che non ne teneva il testo; si toglie dal quaderno, che la riga apre.
+    const prima = o.tolta === 'si' ? 'Non lo ricordo più: ' : o.tolta === 'tardi' ? `${LEZIONE_UNITA}: ` : 'Ho imparato: ';
     return aPezzi('🧠', [prima, suo(o.imparato.text)]);
   }
+  // Vale anche per «Mi ricorderò» del benvenuto: la riga può stare nel profilo o nelle preferenze, e non si nomina.
+  const LEZIONE_UNITA = 'L\'ho già unito ad altro che so di te, si toglie dal quaderno delle memorie';
   function rigaArchivio(a) {
     const r = rigaAttivita(a);
     if (r) return r;
