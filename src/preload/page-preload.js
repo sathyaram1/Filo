@@ -259,21 +259,22 @@ const AVVIO = (() => {
 // se la protezione è spenta (livello 0) non iniettiamo nulla.
 // Un riquadro la riceve, col seme della pagina principale, se è del suo stesso sito o è contenuto suo (srcdoc,
 // data:, blob:): lo decide il main dal frame che chiede (#798). I widget di altri siti restano come sono, scelta a sé
-// (#405). I riquadri vuoti non ricevono il preload: li raggiunge la guardia della pagina (fingerprint-guard.js).
+// (#405). Un riquadro fuori dall'elenco dei documenti col preload (vie-dei-riquadri.js) lo prepara la guardia della
+// pagina (fingerprint-guard.js): una regola sola, o un documento avrebbe due guardie o nessuna.
 try {
   const loc = (typeof window !== 'undefined' && window.location && window.location.href) || '';
-  if (IS_SUBFRAME ? /^(https?|data|blob):|^about:srcdoc$/i.test(loc) : /^https?:/i.test(loc)) {
+  if (IS_SUBFRAME ? require('./vie-dei-riquadri.js').RE_CON_PRELOAD.test(loc) : /^https?:/i.test(loc)) {
     // Il frame principale l'ha già nella risposta di avvio; un riquadro la chiede da sé.
     const cfg = (IS_SUBFRAME ? ipcRenderer.sendSync('filo:fp-config', loc, { riquadro: true }) : (AVVIO && AVVIO.fp))
       || { level: 0, seed: 0 };
     if (cfg && cfg.level > 0) {
       // Un riquadro della stessa origine chiede prima la guardia della finestra che lo contiene: se gliela monta lei,
-      // le due finestre condividono ciò che sanno dei canvas (fingerprint-guard.js, ascolta).
+      // le due finestre condividono ciò che sanno dei canvas (fingerprint-guard.js, alCanale). Alla finestra, non al suo
+      // elemento: dentro un'ombra la richiesta arriverebbe dall'ospite dell'ombra, e nessuno la riconoscerebbe.
       let unito = false;
       if (IS_SUBFRAME && cfg.canale) {
         try {
-          const el = window.frameElement;
-          if (el) unito = !el.dispatchEvent(new Event(cfg.canale, { cancelable: true, composed: true }));
+          if (window.frameElement) unito = !window.parent.dispatchEvent(new MessageEvent(cfg.canale, { cancelable: true, source: window }));
         } catch (_) { unito = false; }
       }
       if (!unito) {

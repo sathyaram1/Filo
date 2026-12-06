@@ -5,7 +5,7 @@
 // `corpi`: espressioni che valgono ciascuna una funzione (finestra). Per indice (window[i]) un riquadro si prende senza
 // passare da niente di intercettabile: va sistemato appena nasce, dopo ogni via che lo crea e al suo load.
 const V = require('./vie-dei-riquadri.js');
-const { PULISCI } = require('./sembraNativa.js');
+const { PULISCI, TRAVESTI } = require('./sembraNativa.js');
 
 function buildRiquadriVuotiSource(corpi) {
   return `(function(){
@@ -15,14 +15,15 @@ function buildRiquadriVuotiSource(corpi) {
   var D = Object.getOwnPropertyDescriptor, def = Object.defineProperty, R = Reflect.apply, protoDi = Object.getPrototypeOf;
   var proprio = Object.prototype.hasOwnProperty, suEvento = EventTarget.prototype.addEventListener, allora = Promise.prototype.then;
   function campo(x, k) { return x && R(proprio, x, [k]) ? x[k] : undefined; }
-  // I sostituti somigliano ai nativi a chi li ispeziona (#799): niente prototype né new, stessa lunghezza, testo nativo;
-  // i corpi lo usano per i loro.
+  // I sostituti somigliano ai nativi a chi li ispeziona (#799): niente prototype né new, lunghezza e prototipo da
+  // travesti, testo nativo; i corpi lo usano per i loro.
   var finti = new WeakMap();
   function comeNativo(f, v, nome) {
-    try { def(f, 'length', { __proto__: null, value: v.length, configurable: true }); } catch (e) {}
+    travesti(f, v);
     finti.set(f, 'function ' + nome + '() { [native code] }');
     return f;
   }
+  ${TRAVESTI}
   // Ogni sostituto rilancia i suoi errori con pulisci (#1616.1); anche i corpi.
   ${PULISCI}
   var corpi = [${corpi.join(',\n')}];
@@ -37,8 +38,8 @@ function buildRiquadriVuotiSource(corpi) {
   var finestreDi = CORNICI.map(function (c) {
     return ((window[c] && D(window[c].prototype, 'contentWindow')) || {}).get;
   }).filter(Boolean);
-  // Un documento a about:blank non ha un preload suo: il riquadro appena nato, o rimandato lì dalla pagina.
-  var VUOTO = /^about:blank([?#]|$)/i;
+  // Un documento senza preload suo (about:blank): il riquadro appena nato, o rimandato lì dalla pagina.
+  var senzaPreload = ${V.sorgenteSenzaPreload()};
   var visti = new WeakSet();
   var fuori = new WeakSet();
   var sistemate = [];
@@ -51,8 +52,8 @@ function buildRiquadriVuotiSource(corpi) {
     if (!d || visti.has(d)) return d;
     visti.add(d);
     var u = '';
-    try { u = String(R(urlDi, d, [])); } catch (e) {}
-    if (!VUOTO.test(u)) return d;
+    try { u = '' + R(urlDi, d, []); } catch (e) {}
+    if (!u || !senzaPreload(u)) return d;
     for (var i = 0; i < corpi.length; i++) { try { corpi[i](w); } catch (e) {} }
     aggancia(w, d);
     try { sistemate.push(new WeakRef(w)); } catch (e) {}
