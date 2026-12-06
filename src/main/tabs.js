@@ -707,7 +707,9 @@ class TabManager {
     this._lastAppInteractionAt = Date.now();
     try {
       this.win.webContents.on('input-event', (_e, input) => {
-        if (GESTI_DELLA_BARRA.has(input && input.type)) this._lastAppInteractionAt = Date.now();
+        const tipo = input && input.type;
+        if (GESTI_DELLA_BARRA.has(tipo)) this._lastAppInteractionAt = Date.now();
+        if (tipo !== 'mouseWheel' && GESTI_DELLA_BARRA.has(tipo)) this._gestoBarraAlle = Date.now();
       });
     } catch (_) {}
     this._triageRunning = false;
