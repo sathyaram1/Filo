@@ -573,11 +573,16 @@ test('una pagina che cambia indirizzo in ciclo senza input lascia al più 30 vis
   const prima = visite().length;
   expect(prima).toBeGreaterThanOrEqual(1);
   expect(prima).toBeLessThanOrEqual(30);
-  await page.locator('#scegli').click();
+  await page.locator('#scegli').hover();
+  await page.mouse.down();
+  await page.evaluate(() => { history.pushState(null, '', '/giro/premuto'); document.title = 'Premuto'; });
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+    .some((w) => w._filoTabs && w._filoTabs.tabs.some((t) => String(t.url || '').endsWith('/giro/premuto')))), { timeout: 5000 }).toBe(true);
+  await page.mouse.up();
   await expect.poll(() => visite().map((e) => new URL(e.url).pathname).at(-1), { timeout: 10_000 }).toBe('/scelta');
   await page.waitForTimeout(1000);
   await app.evaluate(() => globalThis.SN_IL_FILO.quandoFermo());
-  expect(visite().length).toBe(prima + 1);
+  expect(visite().map((e) => new URL(e.url).pathname).slice(prima)).toEqual(['/scelta']);
 });
 
 // #1525 — in privacy ogni salto fra siti ricrea la vista della scheda: il freno è della scheda e non riparte da zero.
