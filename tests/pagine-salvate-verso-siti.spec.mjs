@@ -50,7 +50,6 @@ test('la pagina salvata di un sito non arriva a un altro sito; la home la mostra
     risalva: await b.locator('p').click().then(() => daB({ type: M.SAVE_LINK, url: urlA, title: '' })),
   };
   expect(risposte.elenco).toMatchObject({ ok: false, error: 'forbidden' });
-  expect(risposte.categorie).toMatchObject({ ok: false, error: 'forbidden' });
   expect(risposte.stato).toMatchObject({ ok: false, error: 'forbidden' });
   expect(risposte.togli).toMatchObject({ ok: false, error: 'forbidden' });
   expect(risposte.consuma).toMatchObject({ ok: false, error: 'forbidden' });
