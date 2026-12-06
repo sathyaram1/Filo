@@ -60,11 +60,14 @@ function creaNascita({ app, sessioneDefault } = {}) {
     diServizio: (crea) => come('servizio', crea),
     // Incognito: segue le impostazioni del profilo incognito (#754), non quelle del profilo normale.
     diIncognito: (crea) => come('incognito', crea),
+    // Pagine nelle bolle (#2385): codice scritto dal modello, nessuno risponde per lui, quindi no a tutto.
+    diPagineBolle: (crea) => come('pagine-bolle', crea),
     nate: () => [...nate],
     protezioni: () => protezioni.map((p) => p.nome),
     eNata: (ses) => nate.has(ses),
     eDiServizio: (ses) => !!ses && tipi.get(ses) === 'servizio',
     eDiIncognito: (ses) => !!ses && tipi.get(ses) === 'incognito',
+    eDiPagineBolle: (ses) => !!ses && tipi.get(ses) === 'pagine-bolle',
   };
 }
 
