@@ -149,12 +149,6 @@ test('cornici: target _blank, _top e window.open verso un sito aprono il sito', 
     await new Promise((r) => setTimeout(r, 3000));
     const urls = await tm(app, (t) => t.tabs.map((x) => x.url));
     esiti[sel] = urls.some((u) => String(u).includes(`?${sel}`));
-    // torna alla pagina se _top l'ha portata via
-    const cur = await tm(app, (t, i) => (t.tabs.find((x) => x.id === i) || {}).url, id);
-    if (!/main\.html$/.test(String(cur))) {
-      await tm(app, (t, i) => t.goBack(i), id);
-      await new Promise((r) => setTimeout(r, 1500));
-    }
   }
   console.log('[esplora] cornici', JSON.stringify(esiti));
   expect(esiti).toEqual({ blank: true, top: true, parent: true, wo: true });
