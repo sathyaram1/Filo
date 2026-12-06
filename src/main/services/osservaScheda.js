@@ -285,6 +285,6 @@ function stato() {
   return [...osservate.values()].map((s) => ({ id: s.id, sito: s.sito, chat: s.chat, turni: s.turni.length, misure: s.misure.slice() }));
 }
 
-const api = { accendi, spegni, schedaChiusa, daOsservatore, stato, GIRO_MS, STABILE_MS };
+const api = { accendi, spegni, schedaChiusa, daOsservatore, negatoAllOsservatore, stato, GIRO_MS, STABILE_MS };
 globalThis.SN_OSSERVA_MAIN = api;
 module.exports = api;
