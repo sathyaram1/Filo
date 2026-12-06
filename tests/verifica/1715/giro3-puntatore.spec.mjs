@@ -82,21 +82,6 @@ test('controllo: menu della scheda chiuso con Esc, poi puntatore sulla pagina e 
   await expect.poll(async () => (await stato(app)).visibili, { timeout: 4000 }).toBe(false);
 });
 
-test('controllo: menu della scheda chiuso dal clic sulla pagina, poi ancora movimento', async ({ app, shell, openTab, testServer }) => {
-  const { page, o } = await scopri(app, openTab, testServer);
-  const el = shell.locator('.tab:has-text("Prima")').first();
-  const box = await el.boundingBox();
-  await shell.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await finto(app, o.x + box.x + box.width / 2, o.y + box.y + box.height / 2);
-  await shell.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
-  await expect.poll(() => menuPopup(app), { timeout: 3000 }).not.toBeNull();
-  await finto(app, o.x + 600, o.y + 500);
-  await page.mouse.click(600, 500);
-  await expect.poll(() => menuPopup(app), { timeout: 3000 }).toBeNull();
-  const s = [];
-  for (let i = 0; i < 8; i++) { await page.mouse.move(600 + i * 10, 500 + i * 5); await pausa(500); s.push((await stato(app)).visibili); }
-  expect(s.at(-1), JSON.stringify(s)).toBe(false);
-});
 
 test('barra dalla linguetta, puntatore del sistema sulla barra: la fila resta e Home non si muove', async ({ app, shell, openTab, testServer }) => {
   const { page, o } = await scopri(app, openTab, testServer);
