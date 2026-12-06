@@ -59,14 +59,76 @@ test('riscritta dal riordino con parole sue, anche in due righe, la lezione si t
   assert.equal((await M.getMemory()).PROFILO, 'Vive a Torino');
 });
 
-test('una riga che ha unito la lezione a quello che c\'era non si toglie per lei', async () => {
+test('una riga che ha unito la lezione a quello che c\'era torna a dire solo quello che c\'era', async () => {
   disco();
   await M.setMemory({ PROFILO: 'Vive a Torino', PREFERENZE: '' });
   const l = await lezione('L\'utente è un\'insegnante.');
   await compatta('PROFILO:\nInsegnante, vive a Torino (fonti: R1, L1)');
-  assert.equal(await M.hideLine({ lezione: l }), null);
-  assert.equal((await M.getMemory()).PROFILO, 'Insegnante, vive a Torino');
-  assert.equal(await M.lezioneGiaTolta(l), false, 'è ancora nel profilo: non è «già tolta»');
+  const ids = await M.hideLesson(l, { fonti: ['ev-1'] });
+  assert.equal(ids.length, 1);
+  assert.equal((await M.getMemory()).PROFILO, 'Vive a Torino');
+  assert.equal(await M.lezioneGiaTolta(l), true);
+  const { nascoste } = await M.getFonti();
+  assert.deepEqual(nascoste.map((n) => n.testo), ['L\'utente è un\'insegnante.'], 'fra le tolte va la lezione, non la riga unita');
+});
+
+test('#1835.1 «non bevo alcol» e «sono vegetariano» unite in una riga: la × su una tiene l\'altra, e si rimette', async () => {
+  disco();
+  await M.setMemory({ PROFILO: '', PREFERENZE: '' });
+  const alcol = await lezione('L\'utente non beve alcol.', ['ev-1']);
+  const veg = await lezione('L\'utente è vegetariano.', ['ev-2']);
+  await compatta('PREFERENZE:\nÈ vegetariano e non beve alcol (fonti: L1, L2)');
+  assert.equal((await M.getMemory()).PREFERENZE, 'È vegetariano e non beve alcol');
+  const ids = await M.hideLesson(veg, { fonti: ['ev-2'] });
+  assert.equal(ids.length, 1);
+  const dopo = (await M.getMemory()).PREFERENZE;
+  assert.doesNotMatch(dopo, /vegetarian/i, 'il messaggio dopo non porta più «vegetariano» al modello');
+  assert.match(dopo, /alcol/);
+  assert.equal(await M.lezioneGiaTolta(veg), true);
+  // L'altra cosa imparata resta sua: la sua × la ritrova da sola.
+  assert.equal((await M.hideLesson(alcol)).length, 1);
+  assert.equal((await M.getMemory()).PREFERENZE, '');
+  // Rimesse, tornano tutte e due (fra le lezioni da riordinare, con la loro origine).
+  for (const n of (await M.getFonti()).nascoste) assert.ok(await M.restoreHidden(n.id));
+  const testi = (await M.getLessonsBuffer()).map((x) => x.text).concat((await M.getMemory()).PREFERENZE);
+  assert.ok(testi.some((t) => /vegetarian/.test(t)) && testi.some((t) => /alcol/.test(t)), testi.join(' | '));
+  // Riordinate di nuovo, la × le ritrova ancora.
+  await compatta('PREFERENZE:\nNon beve alcol ed è vegetariano (fonti: R1, L1)');
+  assert.equal((await M.hideLesson(veg)).length, 1);
+  assert.match((await M.getMemory()).PREFERENZE, /alcol/);
+  assert.doesNotMatch((await M.getMemory()).PREFERENZE, /vegetarian/i);
+});
+
+test('#1835.1 il riordino non rimette la lezione tolta, e la cancellazione per sempre non lascia il suo testo', async () => {
+  disco();
+  await M.setMemory({ PROFILO: '', PREFERENZE: '' });
+  await lezione('L\'utente non beve alcol.', ['ev-1']);
+  const veg = await lezione('L\'utente è vegetariano.', ['ev-2']);
+  await compatta('PREFERENZE:\nÈ vegetariano e non beve alcol (fonti: L1, L2)');
+  const [id] = await M.hideLesson(veg, { fonti: ['ev-2'] });
+  // Il compattatore che riprova a scriverla dallo stesso tratto viene scartato.
+  const meta = await M.getFonti();
+  const { rif } = Q.perCompattatore(await M.getMemory(), meta, []);
+  const letto = Q.leggiCompattatore({ PREFERENZE: 'Non beve alcol (fonti: R1)\nÈ vegetariano (fonti: R1)' }, { rif, meta, tolte: meta.nascoste });
+  assert.deepEqual(letto.scartate, ['È vegetariano']);
+  assert.ok(await M.forgetHiddenForever(id));
+  assert.ok(!JSON.stringify(await M.getFonti()).includes('vegetariano'));
+  assert.equal(await M.lezioneGiaTolta(veg), true);
+});
+
+test('#1835.1 una riga unita prima che il riordino tenesse le origini non si spezza: la lezione resta e lo si dice', async () => {
+  disco();
+  const l = { ts: '2026-12-01T10:00:00.000Z', text: 'L\'utente è vegetariano.' };
+  await M.setMemory({ PROFILO: '', PREFERENZE: 'È vegetariano e non beve alcol' });
+  await globalThis.chrome.storage.local.set({
+    [globalThis.SN_CONST.KEYS.FILO_MEMORY_FONTI]: {
+      righe: { PREFERENZE: [{ testo: 'È vegetariano e non beve alcol', fonti: [], nata: null, lezioni: [Q.chiaveLezione(l), 'Lffffffff'] }] },
+      nascoste: [], versione: 1,
+    },
+  });
+  assert.deepEqual(await M.hideLesson(l), []);
+  assert.equal((await M.getMemory()).PREFERENZE, 'È vegetariano e non beve alcol');
+  assert.equal(await M.lezioneGiaTolta(l), false);
 });
 
 test('l\'origine passa di riordino in riordino', async () => {
