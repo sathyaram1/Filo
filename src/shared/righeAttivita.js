@@ -392,7 +392,6 @@
       if (!global.SN_BARRA_SITI && typeof require === 'function') { try { require('./barraSiti.js'); } catch (_) {} }
       const op = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.operazione(a) : '';
       if (op === 'elenca') return { icon: '📌', text: 'Letti i collegamenti della home' };
-      if (op === 'ripiega' || op === 'riapri') return { icon: '📌', text: op === 'ripiega' ? 'Chat della home ripiegata' : 'Chat della home riaperta' };
       // Una mossa che ha lasciato le app com'erano non si racconta come fatta: come «Sei già nella home», non conta.
       const gia = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.giaCosi(op, o) : '';
       // A griglia piena il nuovo va nel «+»: la riga dice dove, come l'avviso della home.
