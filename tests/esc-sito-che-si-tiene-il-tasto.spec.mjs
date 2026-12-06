@@ -111,6 +111,33 @@ test('pagina senza gestore dell\'Esc: il menu si chiude col primo, la modalità 
   expect(await schermoIntero(app)).toBe(false);
 });
 
+// #859.1 — la pagina si riscrive da capo poco dopo il caricamento (document.open/write) e il documento nuovo ferma l'Esc
+// sulla finestra: i suoi ascolti nascono prima di quelli che Filo rimette, e il tasto le arrivava per primo.
+const RISCRITTA = `<!doctype html><html><body><p>prima della riscrittura</p><script>
+  setTimeout(function () {
+    document.open();
+    document.write(${JSON.stringify(sito('tutto'))});
+    document.close();
+  }, 300);
+</script></body></html>`;
+
+test('pagina che si riscrive e ferma l\'Esc: a schermo intero il primo Esc chiude il menu e la modalità resta (#859.1)', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, RISCRITTA);
+  await expect(page.locator('#t')).toHaveText('parola dentro una frase', { timeout: 8000 });
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+  await entra(app);
+  await apriMenu(page);
+
+  await esc(app);
+  expect(await menuAperto(page), 'il primo Esc doveva chiudere il menu di Filo').toBe(false);
+  expect(await schermoIntero(app), 'la modalità resta').toBe(true);
+  // Chiuso il menu, l'Esc torna del sito e la modalità esce.
+  const prima = await page.evaluate(() => window.__escDelSito);
+  await esc(app);
+  expect(await schermoIntero(app)).toBe(false);
+  expect(await page.evaluate(() => window.__escDelSito)).toBe(prima + 1);
+});
+
 // La modalità presa dal SITO col suo pulsante: lì l'Esc lo consegna il main alla pagina, e il sito che lo ferma
 // sulla finestra arrivava prima del menu anche così.
 test('schermo pieno del sito col suo pulsante, sito che ferma l\'Esc: il primo Esc chiude il menu, non la modalità', async ({ app, openTab, testServer }) => {
