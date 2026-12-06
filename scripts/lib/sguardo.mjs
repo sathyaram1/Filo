@@ -4,10 +4,11 @@
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
+import { leggiTabella } from './consegna.mjs';
 
-// Gli stessi tetti del server: oltre, il rifiuto arriva qui col numero, prima di chiamarlo.
-export const SCHERMATE_MAX = 40;
-export const PERCORSO_MAX = 20000;
+// Gli stessi tetti del server (modulo condiviso): oltre, il rifiuto arriva qui col numero, prima di chiamarlo.
+export const SCHERMATE_MAX = globalThis.SN_CONSEGNA.SGUARDO_SCHERMATE_MAX;
+export const PERCORSO_MAX = globalThis.SN_CONSEGNA.SGUARDO_PERCORSO_MAX;
 const IMMAGINI = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 const ESITO_PROVA = 'esito.md';
 
