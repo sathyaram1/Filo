@@ -206,7 +206,7 @@ test('la finestrella di accesso è in primo piano finché si vede: le sue domand
   assert.equal(O.schedaInPrimoPiano({ win, tab: null, finestrella: finestrella(true) }), true);
   assert.equal(O.schedaInPrimoPiano({ win, tab: null, finestrella: finestrella(false) }), false, 'nascosta');
   assert.equal(O.schedaInPrimoPiano({ win, tab: null, finestrella: finestrella(true, true) }), false, 'ridotta a icona');
-  assert.equal(I.domandaAmmessaDaUnSito('open_url', { schedaInVista: O.schedaInPrimoPiano({ win, tab: null, finestrella: finestrella(true) }) }), true);
+  assert.equal(W.domandaAmmessaDaUnSito('open_url', { schedaInVista: O.schedaInPrimoPiano({ win, tab: null, finestrella: finestrella(true) }) }), true);
 });
 
 test('a un sito le risposte con l\'elenco dei siti tornano ritagliate sulla sua voce', () => {
