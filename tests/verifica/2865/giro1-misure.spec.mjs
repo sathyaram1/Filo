@@ -35,6 +35,29 @@ async function misura(page) {
   });
 }
 
+test('le due misure si cambiano dalle impostazioni e la home aperta le segue', async ({ app }) => {
+  await homeIntera(app);
+  await app.evaluate(({ BrowserWindow }) => { for (const x of BrowserWindow.getAllWindows()) if (x._filoTabs) x.setContentSize(1280, 800); });
+  const page = await home(app);
+  await page.reload();
+  await expect(page.locator('#altroPiu')).toBeVisible({ timeout: 10_000 });
+  const prima = await misura(page);
+  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ themeTokens: { 'home.app.icona': '36px', 'home.lato.destro': '0px' } }));
+  await expect.poll(async () => (await misura(page)).icona?.[0], { timeout: 8_000 }).toBe(36);
+  const dopo = await misura(page);
+  console.log('prima', JSON.stringify(prima), 'dopo', JSON.stringify(dopo));
+  expect(dopo.destraCelle).toBe(0);
+  expect(dopo.scorreDiLato).toBe(0);
+  expect(dopo.fuori).toBe(0);
+  await page.screenshot({ path: join(SHOTS, '2865-griglia-36-zero.png') });
+  const voci = await app.evaluate(() => {
+    const t = globalThis.SN_THEME_TOKENS;
+    const elenco = JSON.stringify(Object.keys(t.TOKENS || t.tokens || t.registry || {}));
+    return elenco;
+  });
+  console.log('voci', voci.includes('home.app.icona'), voci.includes('home.lato.destro'));
+});
+
 for (const [w, h] of [[1536, 823], [1280, 800], [1000, 700]]) {
   test(`griglia vicino all'angolo a ${w}x${h}`, async ({ app }) => {
     await homeIntera(app);
