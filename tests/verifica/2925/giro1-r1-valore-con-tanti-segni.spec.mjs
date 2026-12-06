@@ -12,7 +12,8 @@ const PAGINA = `<!doctype html><meta charset="utf-8">
 <main style="padding:120px 20px 2000px">${TA}</main>
 </body>`;
 const BARRA = { x: 0, y: 0, width: 800, height: 90 };
-const TESTO = `l'America l'hanno scoperta nel 14xx.\n${'perchè '.repeat(24)}`;
+// Il 2 ottobre 2024 era mercoledì: ogni «martedì N ottobre 2024» qui sotto è un segno largo, senza modello.
+const TESTO = `l'America l'hanno scoperta nel 14xx.\n${[2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17].map((n) => `martedì ${n} ottobre 2024`).join(', ')}`;
 
 function caldi(app, page, rect) {
   return app.evaluate(async ({ BrowserWindow }, { u, rect }) => {
