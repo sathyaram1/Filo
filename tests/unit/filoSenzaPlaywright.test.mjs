@@ -3,11 +3,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { collegaIspettore } from '../helpers/filoSenzaPlaywright.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 async function processoConIspettore(t) {
-  const figlio = spawn(process.execPath, ['--inspect=127.0.0.1:0', '-e', 'globalThis.quanto = 6 * 7; setInterval(() => {}, 1e6)'],
+  const figlio = figlioDiProva(['--inspect=127.0.0.1:0', '-e', 'globalThis.quanto = 6 * 7; setInterval(() => {}, 1e6)'],
     { stdio: ['ignore', 'ignore', 'pipe'] });
   t.after(() => { try { figlio.kill('SIGKILL'); } catch (_) {} });
   let letto = '';
