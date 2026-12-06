@@ -18,7 +18,7 @@ const PAGINA = `<!doctype html><html><head><meta charset="utf-8"><title>Blocco s
     r.innerHTML = ${JSON.stringify(CAMPI)};
     // Sonda di sola lettura: dal test il contenuto del blocco sigillato non si vede altrimenti.
     window.__dentro = () => ({ ce: r.getElementById('ce').textContent, in: r.getElementById('in').value });
-    window.__rect = (id) => { const b = r.getElementById(id).getBoundingClientRect(); return { x: b.left + 30, y: b.top + 14 }; };
+    window.__rect = (id) => { const b = r.getElementById(id).getBoundingClientRect(); return { x: b.left + 300, y: b.top + 14 }; };
   </script>
 </body></html>`;
 
