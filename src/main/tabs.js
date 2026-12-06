@@ -80,6 +80,7 @@ const { PropostaEmail } = require('./propostaEmail');
 const { StratoDeiRiquadri } = require('./stratoDeiRiquadri');
 const { StratoDelMenu } = require('./stratoDelMenu');
 const Finestrelle = require('./finestrelle');
+const EscAiPezziDiFilo = require('./escAiPezziDiFilo');
 const Storia = require('./tabs/storia');
 const Arrivo = require('./tabs/arrivoPagina');
 const SchedeChiuse = require('./tabs/schedeChiuse');
