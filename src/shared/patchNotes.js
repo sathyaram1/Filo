@@ -20,6 +20,7 @@
         { testo: 'Nella scheda osservata un messaggio che arriva subito dopo «sta scrivendo…», o subito dopo un altro, arriva a Filo invece di perdersi. Un\'ora come «2 minuti fa» che scorre da sola non lo fa più rispondere, e i limiti dell\'osservazione li cambi solo tu, non un messaggio del gruppo.', segnalazione: 2876 },
         { testo: 'Nel pannello degli scaricamenti un file annullato o interrotto ha le stesse voci della pagina Download: apri la cartella, copia il percorso o scaricalo di nuovo. Importando un backup, le scorciatoie che non possono entrare restano come sono, e la conferma te lo dice prima.', segnalazione: 2817 },
         { testo: 'Se Filo ti ripropone una modifica che aspetta già il tuo OK, anche scritta in un altro modo o insieme a un controllo già fatto, si ferma subito: in chat trovi una richiesta sola.', segnalazione: 2796 },
+        { testo: 'La × di «Ho imparato» toglie quella cosa anche quando Filo l\'ha già messa insieme a un\'altra, e tiene l\'altra. Se la togli per sbaglio, «Rimetti» la riporta. In chat compare anche quello che Filo impara riassumendo una conversazione lunga, sempre sotto la risposta da cui l\'ha imparato.', segnalazione: 1835 },
       ],
     },
     {
