@@ -990,6 +990,8 @@ module.exports = {
   setRoutineSessions,
   getRoutineRoleModels,
   setRoutineRoleModel,
+  getRoutineClassi,
+  setRoutineClasse,
   getRestaLocale,
   getJudgeBudget,
   setJudgeBudget,
