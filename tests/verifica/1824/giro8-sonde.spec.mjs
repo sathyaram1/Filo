@@ -26,6 +26,36 @@ test.beforeEach(async ({ app, shell }) => {
   });
 });
 
+test('Zoom: il tasto destro sulla domanda ha il suo riquadro, e «Apri sempre» si vede e si toglie in Sicurezza', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const barra = shell.locator('#permesso-bar');
+  const page = await openTab(testServer.html(PAGINA));
+  await page.mouse.click(40, 30);
+  await expect(barra.getByRole('button', { name: 'Apri sempre', exact: true })).toBeEnabled({ timeout: 8000 });
+  await shell.screenshot({ path: 'tests/.shots/giro8-zoom-striscia.png' });
+  await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
+  let menu = null;
+  await expect.poll(async () => {
+    for (const w of app.windows()) {
+      try { if (await w.evaluate(() => /questa volta/i.test(document.body.textContent) && document.querySelectorAll('button.item').length > 0)) { menu = w; return true; } } catch (_) {}
+    }
+    return false;
+  }, { timeout: 8000 }).toBe(true);
+  const testo = await menu.evaluate(() => document.body.innerText);
+  console.log('MENU ZOOM:', JSON.stringify(testo));
+  await menu.screenshot({ path: 'tests/.shots/giro8-zoom-menu.png' });
+  await menu.keyboard.press('Escape').catch(() => {});
+  await barra.getByRole('button', { name: 'Apri sempre', exact: true }).click();
+  await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM]);
+  await openTab('filo://security/security.html');
+  let sic = null;
+  await expect.poll(() => { sic = app.windows().find((w) => w.url().startsWith('filo://security/security.html')); return Boolean(sic); }, { timeout: 10_000 }).toBe(true);
+  const riga = sic.locator('#sec-perm-list li', { hasText: 'Zoom' });
+  await expect(riga).toHaveCount(1, { timeout: 10_000 });
+  console.log('RIGA SICUREZZA:', JSON.stringify(await riga.innerText()));
+  await sic.screenshot({ path: 'tests/.shots/giro8-zoom-sicurezza.png' });
+});
+
 // Dopo il sì la pagina resta senza gesto: lanciare Zoom da sola, a raffica, non lo apre.
 for (const risposta of ['Apri sempre', 'Solo questa volta']) {
   test(`dopo ${risposta} la pagina che rilancia Zoom da sola, senza clic, non lo apre`, async ({ app, shell, openTab, testServer }) => {
