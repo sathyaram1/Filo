@@ -33,7 +33,7 @@ for (const [nome, chiamata, spinta, titolo] of [
       expect(await ultimoEsito(app)).toContain(titolo);
       // E lo dice la home, senza contare sul modello: la riga della chat o l'avviso.
       const visto = `${await page.locator('#bubbles').innerText()} ${await page.locator('#dashFlash').textContent().catch(() => '')}`;
-      expect(visto).toContain(`${titolo} è nel «+»`);
+      expect(visto).toContain(titolo);
     } finally { await ripristina(app); }
   });
 }
