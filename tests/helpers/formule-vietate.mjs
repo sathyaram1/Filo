@@ -123,6 +123,7 @@ export const ESEMPI = {
     'Resta: canale autenticato e biglietti; verificatore, controllo di sicurezza, correttore; L5',
     'restano correttore, controllo di sicurezza, verificatore e cancello',
     'dopo la tua critica, chi corregge riceve i rilievi',
+    'dopo di te chi corregge',
     'il verificatore registra la critica. Il correttore la riceve dal server',
   ],
 };
