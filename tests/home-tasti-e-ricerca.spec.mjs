@@ -361,6 +361,7 @@ test('dopo una scelta, una lettera nuova o «cerca nel filo …» rimettono il c
   const page = await casa(app);
   const orche = page.locator('.dash-bubble-user', { hasText: 'come cacciano le orche?' });
   const scegliOrchidee = async () => {
+    await page.evaluate(() => { for (const n of document.querySelectorAll('.dash-trovato')) n.classList.remove('dash-trovato'); });
     await page.locator('#cercaInput').fill('orch');
     const orchidee = page.locator('#cercaRisultati .dash-cerca-msg', { hasText: 'orchidee' });
     await expect(orchidee).toBeVisible();
