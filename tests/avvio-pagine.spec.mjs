@@ -12,7 +12,7 @@ test('su un sito appena aperto il riquadro della segnalazione arriva alla prima 
   const page = await testServer.openReady(openTab, '<!doctype html><body style="padding:40px"><p id="p" style="font-size:22px">Una frase sulla pagina.</p></body>');
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   expect(await inAttesa(page), 'a pagina pronta il riquadro della segnalazione non è ancora caricato')
-    .toEqual(expect.arrayContaining(['SN_FEEDBACK_UI', 'SN_QR', 'SN_WALLET']));
+    .toEqual(expect.arrayContaining(['SN_FEEDBACK_UI', 'SN_QR', 'SN_WALLET', 'SN_ALLEGATI_SEGNALAZIONE', 'SN_SCHEDE_IN_CHAT', 'SN_SPIEGAZIONI']));
 
   await page.locator('#p').click({ button: 'right' });
   const menu = menuDi(page);
