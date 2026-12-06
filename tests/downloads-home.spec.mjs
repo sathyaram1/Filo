@@ -211,11 +211,13 @@ test('con la home davanti uno scaricamento partito da una scheda dietro non port
 
 // #941.2 — «Salva video/audio come…» sceglie la cartella dopo la partenza: a scelta fatta, se i byte scendono ancora,
 // lo stesso avviso di via dei link, che porta alla home dove il file avanza.
-for (const { tipo, tag, voce, nome } of [
-  { tipo: 'video', tag: 'video', voce: 'Salva video come', nome: 'filmato-lento.mp4' },
-  { tipo: 'audio', tag: 'audio', voce: 'Salva audio come', nome: 'brano-lento.mp3' },
-]) {
-  test(`un ${tipo} grosso salvato dal tasto destro dice che sta scendendo, e porta alla home`, async ({ app, shell, openTab, testServer, avvisi }) => {
+test('un video grosso salvato dal tasto destro dice che sta scendendo, e porta alla home', (fx) => salvaDalMenu(fx,
+  { tipo: 'video', tag: 'video', voce: 'Salva video come', nome: 'filmato-lento.mp4' }));
+test('un audio grosso salvato dal tasto destro dice che sta scendendo, e porta alla home', (fx) => salvaDalMenu(fx,
+  { tipo: 'audio', tag: 'audio', voce: 'Salva audio come', nome: 'brano-lento.mp3' }));
+
+async function salvaDalMenu({ app, shell, openTab, testServer, avvisi }, { tipo, tag, voce, nome }) {
+  {
     test.setTimeout(120_000);
     const srv = await apriServerLento();
     try {
