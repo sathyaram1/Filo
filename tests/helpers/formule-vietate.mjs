@@ -37,8 +37,8 @@ export const TITOLI = [
 // verificato e la correzione si accende in qualunque ordine e con qualunque
 // inciso; restano fuori solo i ruoli detti come distinti (le due eccezioni sotto).
 const CHI_HA_VERIFICATO = new RegExp([
-  /\bverificator[ei]\b/,
-  /\bchi verifica\b/,
+  // «un altro verificatore» è già un ruolo distinto da chi ha verificato.
+  /(?<!\b(?:altr[oaie]|nuov[oaie]|prossim[oaie]) )\bverificator[ei]\b/,
   // «chi ha verificato», «chi ha scritto la critica», «lo stesso agente che ha registrato la critica».
   /\b(?:chi|che) (?:l[aoie] )?(?:ha|abbia|aveva|avrà) (?:appena )?(?:verificat\w*|criticat\w*|(?:scritt|registrat)\w* (?:la |le )?critic\w*)/,
   // «chi li ha scritti»: detto dei rilievi.
