@@ -239,8 +239,24 @@ test('un no al pannello del riordino dice la domanda anche nella home, come la c
   assert.doesNotMatch(perModello, /PULISCI_TAB/);
   const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
   const corpo = src.slice(src.indexOf('function pannelloSenzaEsito('), src.indexOf('\n  }\n', src.indexOf('function pannelloSenzaEsito(')));
-  assert.match(corpo, /E\.voceArchivio\(a\)/, 'il no del pannello si scrive come quello del bottone');
   assert.doesNotMatch(corpo, /_confirm: null/, 'senza la domanda del popup la home non sa dire cosa chiedeva');
+});
+
+// #2794.2 — il no al bottone e quello al pannello passano dagli stessi passi (voce, conversazione salvata, diario,
+// ripresa): corretto uno, è corretto anche l'altro.
+test('sentinella: il no al bottone e il no al pannello si scrivono da una strada sola', () => {
+  const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
+  const corpo = (nome) => src.slice(src.indexOf(`function ${nome}(`), src.indexOf('\n  }\n', src.indexOf(`function ${nome}(`)));
+  const conferma = corpo('runConfirm');
+  const noAlBottone = conferma.slice(conferma.indexOf('if (!ok)'), conferma.indexOf('return;', conferma.indexOf('if (!ok)')));
+  assert.match(noAlBottone, /scriviIlNo\(a, chat,/, 'il no al bottone');
+  assert.match(corpo('pannelloSenzaEsito'), /if \(no\) \{ scriviIlNo\(a, chat,/, 'il no al pannello');
+  assert.equal((src.match(/_rifiutata = true/g) || []).length, 1, 'il no si segna in un posto solo');
+  assert.equal((src.match(/proposta: primaRigaConferma\(a\)/g) || []).length, 1, 'un no o un guasto si archivia in un posto solo');
+  for (const passo of ['archiviaAzione(', 'rigaDellaRisposta(', 'proseguiQuandoLibero(']) {
+    assert.ok(!noAlBottone.includes(passo) && !corpo('pannelloSenzaEsito').includes(passo), `${passo} sta solo in chiudiLaDomanda`);
+    assert.ok(corpo('chiudiLaDomanda').includes(passo));
+  }
 });
 
 test('un no dell\'utente si riconosce in un posto solo: ripresa, testo per il modello e riga riaperta dicono lo stesso', () => {
