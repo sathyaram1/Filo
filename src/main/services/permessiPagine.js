@@ -209,7 +209,7 @@ function segnaUnaVolta(wc, origine, parti) {
 // La risposta che vale per una parte: il «solo questa volta» della pagina, poi quella ricordata; per file e cartelle
 // quella dell'oggetto più vicino che contiene ciò che si chiede.
 function decisione(ses, wc, origine, parte) {
-  if (unaVoltaHa(wc, origine, parte)) return true;
+  if (unaVoltaHa(wc, origine, parte, ses)) return true;
   if (parte === SCARICAMENTI) return sceltaScaricamenti(ses, origine);
   const scelte = sceltePer(ses);
   if (!diFile(parte)) return scelte.get(`${origine}|${parte}`);
