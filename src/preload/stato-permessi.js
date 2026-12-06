@@ -66,7 +66,9 @@ function buildStatoPermessiCorpo(stato) {
       var g = gOPD({ get permission() { return leggi(); } }, 'permission').get;
       try { defP(WN, 'permission', { __proto__: null, get: nativo(g, wd.get, 'get permission'), enumerable: wd.enumerable, configurable: true }); } catch (e) {}
       if (typeof chiedi === 'function' && typeof WN.requestPermission === 'function') {
-        try { defP(WN, 'requestPermission', { __proto__: null, value: nativo(r.requestPermission, chiedi, 'requestPermission'), writable: true, configurable: true, enumerable: true }); } catch (e) {}
+        // Uno per finestra: il travestimento prende il prototipo del nativo di quella finestra.
+        var rp = { requestPermission() { return R(r.requestPermission, this, arguments); } }.requestPermission;
+        try { defP(WN, 'requestPermission', { __proto__: null, value: nativo(rp, WN.requestPermission, 'requestPermission'), writable: true, configurable: true, enumerable: true }); } catch (e) {}
       }
     }
     var P = w.Permissions && w.Permissions.prototype;
