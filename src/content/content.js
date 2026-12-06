@@ -1398,13 +1398,19 @@
     // recuperiamola dal nodo stesso così Taglia/Copia compaiono nel menu.
     if (!selInfo) selInfo = getInputSelectionInfo(target);
     const {
-      linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable,
+      linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers,
     } = detectContext(target, e.clientX, e.clientY);
+    let { editable } = detectContext(target, e.clientX, e.clientY);
     selInfo = selezioneSottoIlMouse(selInfo, e, { imgEl, linkEl, mediaEl });
-    contaContesto(bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }));
     if (editable) capturePasteContext(target);
     else pasteContext = null;
-    const clipboardHistory = await primaDelMenu(sito);
+    const ospite = editable ? null : ospiteSigillato(target);
+    const [clipboardHistory, nativo] = await Promise.all([primaDelMenu(sito), ospite ? campoNativoDopo(openedAt) : null]);
+    if (ospite && nativo && nativo.scrivibile && ospite.isConnected) {
+      editable = true;
+      pasteContext = { kind: 'sigillato', el: ospite };
+    }
+    contaContesto(bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }));
     const items = buildMenuItems({
       selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, sito, mouse: e,
     });
