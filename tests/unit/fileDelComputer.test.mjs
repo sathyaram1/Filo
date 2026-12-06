@@ -194,9 +194,37 @@ test('la CSP dei file non lascia uscite verso la rete né letture di file come d
     assert.ok(!dir[d].some((v) => /^(https?|wss?):$|\*|'self'/.test(v) || /\./.test(v)), `${d}: niente rete`);
   }
   assert.ok(!dir['connect-src'].includes('file:'), 'fetch e XHR non leggono file');
-  for (const d of ['frame-src', 'worker-src', 'child-src', 'object-src']) assert.equal(dir[d], undefined, `${d} resta a 'none'`);
+  for (const d of ['worker-src', 'child-src', 'object-src']) assert.equal(dir[d], undefined, `${d} resta a 'none'`);
+  // Una cornice mostra un file della concessione (#1905.13), mai il web, un data: o un blob: scritti dalla pagina.
+  assert.deepEqual(dir['frame-src'], ['file:']);
   assert.deepEqual(dir['form-action'], ["'none'"]);
 });
+
+// #1905.11 — Chiuso il capitolo aperto dall'indice, riaperto riprende la cartella dell'indice; una base che non lo
+// copre non allarga niente.
+test('la base della concessione: il capitolo la ricorda e riaperto vede la cartella dell\'indice', () => inCartella((dir) => {
+  mkdirSync(join(dir, 'libro', 'capitoli'), { recursive: true });
+  const indice = join(dir, 'libro', 'indice.html');
+  const capitolo = join(dir, 'libro', 'capitoli', 'uno.html');
+  const foto = join(dir, 'libro', 'foto.png');
+  for (const f of [indice, capitolo, foto]) writeFileSync(f, 'x');
+  const C = globalThis.__concessioniPerProva;
+  const madre = F.concedi(F.indirizzoDi(indice));
+  const figlia = F.concedi(F.indirizzoDi(capitolo), { come: madre });
+  assert.equal(F.baseDi(madre, F.indirizzoDi(indice)), null, 'la base di sé stessa non si scrive');
+  assert.equal(F.baseDi(figlia, F.indirizzoDi(capitolo)), F.indirizzoDi(indice));
+  const riaperta = F.concedi(F.indirizzoDi(capitolo), { base: F.baseDi(figlia, F.indirizzoDi(capitolo)) });
+  assert.equal(F.concessoDaLink(riaperta, F.indirizzoDi(foto)), true, 'riaperto vede la foto dell\'indice');
+  assert.equal(F.concessoDaLink(riaperta, F.indirizzoDi(indice)), true, 'e Indietro torna all\'indice');
+  const senza = F.concedi(F.indirizzoDi(capitolo));
+  assert.equal(F.concessoDaLink(senza, F.indirizzoDi(foto)), false);
+  const altrove = join(dir, 'altrove', 'x.html');
+  mkdirSync(join(dir, 'altrove'), { recursive: true });
+  writeFileSync(altrove, 'x');
+  const finta = F.concedi(F.indirizzoDi(capitolo), { base: F.indirizzoDi(altrove) });
+  assert.equal(F.concessoDaLink(finta, F.indirizzoDi(altrove)), false, 'una base che non copre il file non vale');
+  void C;
+}));
 
 // #1905.2 — Apertura in scheda e lettura dei documenti riconoscono lo stesso percorso: una pulizia, una ricerca tollerante.
 test('un percorso fra virgolette o apici, come lo copia «Copia come percorso», è lo stesso file, non una ricerca', () => {
