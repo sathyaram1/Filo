@@ -1854,6 +1854,14 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
         const r = await chiama(cred, 'l4.salta', { numero: num, sha: String(argv[3]) });
         return esito(r, (x) => `#${x.numero}: controllo saltato, esito ${x.esito || 'registrato'}.`);
       }
+      if (arg === 'rimanda') {
+        const num = numeroDi(argv[2]);
+        if (!num || !argv[3] || argv[3] === '-') { console.error('RIFIUTATO: l4 rimanda <N> <sha del commit bocciato> - (l4 li elenca; cosa correggere da stdin). Non ho scritto niente.'); return 1; }
+        const testo = (await leggiStdin()).trim();
+        if (!testo) { console.error('RIFIUTATO: l4 rimanda vuole da stdin cosa correggere (l4 rimanda 812 <sha> - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
+        const r = await chiama(cred, 'l4.rimanda', { numero: num, sha: String(argv[3]), testo });
+        return esito(r, (x) => `#${x.numero}: rimandato in correzione; lo riprende un correttore col tuo testo.`);
+      }
       const r = await chiama(cred, 'l4.elenco');
       return esito(r, (x) => righeL4(x).join('\n'));
     }
