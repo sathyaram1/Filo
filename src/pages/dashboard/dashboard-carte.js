@@ -1463,6 +1463,12 @@
       else ordinaColonna(colonna, chiave, prima);
     });
   }
+  // Il posto della griglia vista che contiene `nodo`: lo chiedono tutti i rilasci (app da dentro, indirizzi da fuori,
+  // schede dalla fila), così uno stesso punto è lo stesso posto per tutti.
+  function cellaSotto(nodo) {
+    const c = nodo && nodo.closest ? nodo.closest('.dash-altro-griglia.vista > .dash-altro-cella[data-cella]') : null;
+    return c ? { cella: Number(c.dataset.cella), el: c } : { cella: null, el: null };
+  }
   // Un collegamento nuovo (#2711) entra nel primo posto libero, o nel posto `cella` in cui l'utente l'ha chiesto.
   function vociAggiungi(ancora, cella) {
     if (!Coll()) return [];
