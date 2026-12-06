@@ -374,3 +374,48 @@ test('titoloERiassunto legge le due righe, e senza etichette tiene tutto come ri
   assert.deepEqual(SUM.titoloERiassunto('Solo un riassunto senza etichette.'),
     { titolo: '', riassunto: 'Solo un riassunto senza etichette.' });
 });
+
+// #2885.1 — file dell'Editor e documenti dal disco ricevevano due copie quasi uguali delle stesse frasi: chi ne correggeva
+// una lasciava indietro l'altra, e il modello riceveva indicazioni diverse per i due.
+test('righePezzo: da dove a dove, dove riprendere e come, uguali per file dell\'Editor e documenti', () => {
+  const file = (p) => SUM.righePezzo({ soggetto: 'File dell\'Editor t1', cosa: 'file', chiamata: 'file(leggi_editor) col fileId t1', ...p });
+  const doc = (p) => SUM.righePezzo({ soggetto: 'Documento "a.pdf"', cosa: 'documento', chiamata: 'file(leggi) e il percorso "a.pdf"', ...p });
+  const comune = (s) => String(s || '').replace(/File dell'Editor t1|Documento "a\.pdf"/g, 'X').replace(/\bfile\b|\bdocumento\b/g, 'Y')
+    .replace(/file\(leggi_editor\) col fileId t1|file\(leggi\) e il percorso "a\.pdf"/g, 'Z');
+
+  // Intero: nessun intervallo, nessuna coda.
+  assert.deepEqual(file({ da: 0, totale: 500, letti: 500 }), { intervallo: '', coda: '', fino: 500 });
+  // Oltre il tetto: il seguito riprende da dove finisce il pezzo.
+  const primo = doc({ da: 0, totale: 400000, letti: 350000 });
+  assert.equal(primo.intervallo, 'caratteri da 0 a 350000 su 400000');
+  assert.match(primo.coda, /^\[Il documento continua oltre quello che Filo legge in una volta: il seguito con file\(leggi\) e il percorso "a\.pdf" e da: 350000\./);
+  // Accorciato dalla ripartizione del turno: si riprende da dove il modello ha smesso di leggere, non dalla fine del pezzo.
+  const corto = file({ da: 1000, totale: 400000, letti: 2000, parziale: true });
+  assert.equal(corto.fino, 3000);
+  assert.match(corto.coda, /^\[Letto fino al carattere 3000 su 400000: il resto non stava[\s\S]*il seguito lo leggi da solo con file\(leggi_editor\) col fileId t1 e da: 3000\.\]$/);
+  // Lasciato fuori: si rilegge dal suo inizio, e da 0 la chiamata non porta `da`.
+  assert.match(file({ da: 0, totale: 9, fuori: true }).fuori, /lo rileggi da solo con file\(leggi_editor\) col fileId t1\.\]$/);
+  assert.match(doc({ da: 700, totale: 900, fuori: true }).fuori, /lo rileggi da solo con file\(leggi\) e il percorso "a\.pdf" e da: 700\.\]$/);
+  // Oltre la fine: il modello sa che non c'è altro, invece di ricevere un pezzo vuoto.
+  assert.equal(doc({ da: 900, totale: 900, letti: 0 }).finito,
+    '[Documento "a.pdf": è lungo 900 caratteri, e dal carattere 900 non c\'è altro da leggere: il documento finisce prima.]');
+  // Lo stesso caso dà la stessa frase ai due, a meno del nome.
+  for (const p of [{ da: 0, totale: 400000, letti: 350000 }, { da: 5, totale: 400000, letti: 10, parziale: true },
+    { da: 5, totale: 9, fuori: true }, { da: 9, totale: 9 }, { da: 350000, totale: 400000, letti: 50000 }]) {
+    const a = file(p); const b = doc(p);
+    for (const k of ['intervallo', 'coda', 'fuori', 'finito', 'fino']) assert.equal(comune(a[k]), comune(b[k]), `${k} per ${JSON.stringify(p)}`);
+  }
+});
+
+test('le letture di file dell\'Editor e di documenti scrivono le loro righe al modello con righePezzo, senza copie', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'services', 'osservazioniPerModello.js'), 'utf8');
+  const corpo = (nome) => src.slice(src.indexOf(`function ${nome}(`), src.indexOf('\n}\n', src.indexOf(`function ${nome}(`)));
+  for (const nome of ['fileReadsForPrompt', 'documentReadsForPrompt']) {
+    const c = corpo(nome);
+    assert.match(c, /SN_EDITOR_SUMMARY\.righePezzo\(/, `${nome} usa righePezzo`);
+    for (const frase of ['continua oltre quello che Filo legge', 'Letto fino al carattere', 'letto ma lasciato fuori', 'non c\'è altro da leggere', 'e da: ${']) {
+      assert.ok(!c.includes(frase), `${nome} non riscrive «${frase}»`);
+    }
+  }
+});
