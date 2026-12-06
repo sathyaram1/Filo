@@ -462,10 +462,19 @@ function crea({ sistema = null } = {}) {
       }
       scelta = { voce: v };
     } else {
-      scelta = scegliFilo(voci, richiesta, da || {}) || scegli(voci, richiesta);
-      // Lo stesso titolo davanti e in una scheda dietro (una finestra che ripristina le schede): vale quella in vista.
-      const inVista = scelta.ambigue ? scelta.ambigue.filter((v) => !v.dietro) : [];
-      if (inVista.length === 1) scelta = { voce: inVista[0] };
+      const trova = (q) => {
+        const s = scegliFilo(voci, q, da || {}) || scegli(voci, q);
+        // Lo stesso titolo davanti e in una scheda dietro (una finestra che ripristina le schede): vale quella in vista.
+        const inVista = s.ambigue ? s.ambigue.filter((v) => !v.dietro) : [];
+        return inVista.length === 1 ? { voce: inVista[0] } : s;
+      };
+      scelta = trova(richiesta);
+      // Il nome vero vince: le note si tolgono solo se così non c'è, per una finestra che si chiamasse «… (schermo)».
+      const pulita = scelta.nessuna ? senzaNote(richiesta) : richiesta;
+      if (pulita && pulita !== richiesta) {
+        const s = trova(pulita);
+        if (!s.nessuna) scelta = s;
+      }
     }
     if (!tutto && scelta.nessuna) return { esito: { executed: false, kept: true, output: { spenta: true, richiesta, elenco: perElenco(voci) } } };
     // Su un Mac senza permesso anche l'elenco porta al permesso: è il primo passo del modello, e senza la domanda di
