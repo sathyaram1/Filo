@@ -12,8 +12,7 @@ const stato = (app) => app.evaluate(({ BrowserWindow }) => {
 });
 const menuPopup = (app) => app.evaluate(async ({ BrowserWindow }) => {
   for (const w of BrowserWindow.getAllWindows()) {
-    // Una finestrella messa da parte fuori dallo schermo non è aperta.
-    if (w._filoTabs || w.isDestroyed() || !w.isVisible() || w.getBounds().x < -10000) continue;
+    if (w._filoTabs || w.isDestroyed() || !w.isVisible()) continue;
     try { if (await w.webContents.executeJavaScript("!!document.querySelector('.menu')")) return w.getBounds(); } catch (_) {}
   }
   return null;
