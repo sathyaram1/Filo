@@ -1477,17 +1477,14 @@
     altroEl.addEventListener('contextmenu', (e) => {
       if (e.target.closest('.dash-altro-app, .dash-altro-rimetti')) return;
       e.preventDefault();
-      const vuota = e.target.closest('.dash-altro-griglia.vista > .dash-altro-cella.vuota[data-cella]');
+      const c = cellaSotto(e.target);
+      const vuota = c.el && c.el.classList.contains('vuota') ? c : { cella: null, el: null };
       apriMenu(e.clientX, e.clientY, [
-        ...vociAggiungi(vuota || altroEl.querySelector('#altroPiu'), vuota ? Number(vuota.dataset.cella) : null),
+        ...vociAggiungi(vuota.el || altroEl.querySelector('#altroPiu'), vuota.cella),
         { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
       ]);
     });
     // Un indirizzo, un collegamento o un programma portati da fuori diventano un'app: nel posto in cui li si lascia.
-    const cellaSotto = (e) => {
-      const c = e.target && e.target.closest ? e.target.closest('.dash-altro-griglia.vista > .dash-altro-cella[data-cella]') : null;
-      return c ? { cella: Number(c.dataset.cella), el: c } : { cella: null, el: null };
-    };
     altroEl.addEventListener('dragover', (e) => {
       if (presa || !Coll() || !Coll().accetta(e.dataTransfer)) return;
       e.preventDefault();
@@ -1495,13 +1492,13 @@
       e.dataTransfer.dropEffect = 'copy';
       for (const n of altroEl.querySelectorAll('.bersaglio')) n.classList.remove('bersaglio');
       altroEl.classList.add('trascina');
-      (cellaSotto(e).el || altroEl).classList.add('bersaglio');
+      (cellaSotto(e.target).el || altroEl).classList.add('bersaglio');
     });
     altroEl.addEventListener('drop', (e) => {
       if (presa || !Coll() || !Coll().accetta(e.dataTransfer)) return;
       e.preventDefault();
       e.stopPropagation();
-      const { cella } = cellaSotto(e);
+      const { cella } = cellaSotto(e.target);
       fineTrascinamento();
       Coll().aggiungiDa(e.dataTransfer, cella);
     });
