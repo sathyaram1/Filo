@@ -686,6 +686,12 @@ export function righeCache(conto, finestra = null) {
         + ` (attesa media ${x.turni ? Math.round((x.s || 0) / x.turni) : 0} s, ${x.scaduti || 0} oltre ${SCADENZA_CACHE_S} s = ${dollari(x.scadutiUsd)})`).join(', ') : 'nessuno'}`
         + `${voci.length > CACHE_DETTAGLIO_MAX ? `, e altre ${voci.length - CACHE_DETTAGLIO_MAX} cause` : ''}`);
     }
+    if (g.conVoci) {
+      const voci = primi(g.oltre, (x) => Number(x.usd) || 0);
+      out.push(`    rewarm dopo un'attesa oltre ${ATTESA_BLOCCANTE_MAX_S} s, per comando (${g.conVoci} rapporti, voci elencate): `
+        + `${voci.length ? voci.map(([k, x]) => `${k} ${x.turni || 0} = ${dollari(x.usd)} (attesa media ${x.turni ? Math.round((x.s || 0) / x.turni) : 0} s`
+          + `${x.spostate ? `, ${x.spostate} spostate in sottofondo al timeout` : ''})`).join(', ') : 'nessuno'}`);
+    }
     return out;
   };
   const quando = finestra ? ` dal ${finestra.da} al ${finestra.a}` : '';
