@@ -104,4 +104,5 @@ module.exports = {
   eDiServizio: (ses) => nascita().eDiServizio(ses),
   eDiIncognito: (ses) => nascita().eDiIncognito(ses),
   finestraIncognito: (ses) => nascita().finestraIncognito(ses),
+  eDiPagineBolle: (ses) => nascita().eDiPagineBolle(ses),
 };
