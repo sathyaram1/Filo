@@ -3935,7 +3935,7 @@ class TabManager {
       if (!fraFile && FileDelComputer.inSessioneDiFile(wc) && WEB.test(String(url || ''))) {
         event.preventDefault();
         // Il clic come per le finestre (lo dice il preload, la pagina non lo finge), e una scheda per clic.
-        this._webDaFile(tab, url, { gesto: Permessi.gestoPerUnaFinestra(wc) });
+        this._webDaFile(tab, url, { gesto: Permessi.perUnaFinestra(wc, url) });
         return;
       }
       // SICUREZZA: niente schemi non-web in cima. mailto/tel/sms non sono
