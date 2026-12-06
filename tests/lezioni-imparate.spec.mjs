@@ -35,10 +35,18 @@ async function configura(app) {
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
       if (joined.includes('analizzare l\'ultima interazione')) {
         globalThis.__lezione.push(joined);
+        // Un creatore di lezioni lento (#1835.1): l'utente fa in tempo a mandare il messaggio dopo.
+        if (globalThis.__ritardoLezione) await new Promise((r) => setTimeout(r, globalThis.__ritardoLezione));
         // Solo dalla riga dell'utente nell'interazione: le conversazioni recenti sono contesto.
-        return { ...base, text: /INTERAZIONE:\nUTENTE: [^\n]*vegetarian/i.test(joined) ? 'LEZIONE: L’utente è vegetariano.' : 'NULLA DA IMPARARE' };
+        if (/INTERAZIONE:\nUTENTE: [^\n]*vegetarian/i.test(joined)) return { ...base, text: 'LEZIONE: L’utente è vegetariano.' };
+        if (/INTERAZIONE:\nUTENTE: [^\n]*alcol/i.test(joined)) return { ...base, text: 'LEZIONE: L’utente non beve alcol.' };
+        return { ...base, text: 'NULLA DA IMPARARE' };
       }
-      if (joined.includes('integrare le nuove lezioni')) return { ...base, text: 'PREFERENZE:\nÈ vegetariano (fonti: L1)' };
+      if (joined.includes('integrare le nuove lezioni')) return { ...base, text: globalThis.__riordino || 'PREFERENZE:\nÈ vegetariano (fonti: L1)' };
+      // Il riassunto del filo (#1835.1): una memoria detta dalla prima riga del pezzo.
+      if (joined.includes('Tieni il diario di quello che')) {
+        return { ...base, text: JSON.stringify({ ore: [{ testo: '10:00 parlato del cane', righe: [1] }], memorie: [{ testo: 'L’utente ha un cane, Fido.', righe: [1] }] }) };
+      }
       if (joined.includes('Classifichi le conversazioni')) return { ...base, text: JSON.stringify({ tipo: 'conversazione', titolo: 'Cibo' }) };
       if (joined.includes('Sei il controllo rapido degli errori')) return { ...base, text: '' };
       if (joined.includes('proponi SUGGERIMENTI')) return { ...base, text: '[][][][nessuno]' };
