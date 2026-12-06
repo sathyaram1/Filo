@@ -37,6 +37,17 @@ export function leggiTabella(file, root, { percorsi = null } = {}) {
   if (p.errore) return { errore: `non so cosa tocca il ramo: ${p.errore}` };
   const motivi = C.validaConsegna(c, { interfaccia: C.lavoroDiInterfaccia(p.percorsi) });
   if (motivi.length) return { errore: `la consegna non è completa:\n- ${motivi.join('\n- ')}` };
+  return { ok: true, consegna: c };
+}
+
+/**
+ * `file` → { ok, consegna } | { errore }. La prova dei test nuovi si riprende se è della stessa punta, altrimenti si
+ * corre qui; quella scritta a mano nel file non vale mai. `prova` e `percorsi` sono iniettabili per i test.
+ */
+export function leggiConsegna(file, root, { prova = null, percorsi = null, log = (s) => console.error(s) } = {}) {
+  const t = leggiTabella(file, root, { percorsi });
+  if (t.errore) return t;
+  const c = t.consegna;
   let esito = prova || esitoSalvato(root);
   if (!esito) {
     log('Prova dei test nuovi: per questa punta non ce n\'è una salvata (o dopo è cambiato del codice), la faccio qui, senza '
