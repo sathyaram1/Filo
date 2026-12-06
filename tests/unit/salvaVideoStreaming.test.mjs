@@ -154,8 +154,8 @@ async function annullaMentreScarica(titolo) {
 }
 
 async function uscitaDiFilo(taskkill) {
-  // Esce da solo dopo 30 s: senza il ripiego un orfano eterno terrebbe aperto il file di prove.
-  const figlio = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { stdio: 'ignore' });
+  // Vive quanto la più lunga delle attese, poi esce da solo: un orfano eterno terrebbe aperto il file di prove.
+  const figlio = spawn(process.execPath, ['-e', `setTimeout(() => {}, ${TETTO_ATTESA_MS})`], { stdio: 'ignore' });
   try {
     await new Promise((ok) => figlio.once('spawn', ok));
     await comeSuWindows(taskkill, () => SV.fermaAlbero(figlio, { subito: true }));
