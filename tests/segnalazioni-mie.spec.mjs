@@ -73,7 +73,7 @@ test('mandata dal riquadro compare in Bacheca, diventa «inviata» col numero e 
   await expect(bacheca.locator('#bdMieConto')).toHaveText('1');
 
   // La coda la consegna: la bacheca aperta se ne accorge da sola.
-  await app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.flush());
+  await svuota(app);
   await expect(riga.locator('.bd-mia-stato')).toHaveText('inviata');
   await expect(riga.locator('.bd-mia-titolo')).toHaveText(/^#986 /);
 
@@ -168,7 +168,7 @@ test('in incognito l\'elenco non si scrive e non si vede', async ({ app, shell }
 
   // Il riquadro di una finestra incognito manda la segnalazione, ma la copia non nasce.
   await mandaDalRiquadro(privata, 'TESTO-INCOGNITO-986');
-  await app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.flush());
+  await svuota(app);
   expect(await app.evaluate(() => globalThis.__invii.length)).toBe(1);
   expect(await app.evaluate(async () => (await globalThis.SN_SEGNALAZIONI_MIE.elenco()).length)).toBe(0);
   const dati = await app.evaluate(() => process.env.FILO_USER_DATA);
@@ -356,7 +356,7 @@ test('rimandata dal tasto destro, la segnalazione «non partita» lascia il post
   await expect(bacheca.locator('.sn-fb-modal')).toBeVisible();
   await bacheca.locator('.sn-fb-send').click();
   await expect(bacheca.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 6_000 });
-  await app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.flush());
+  await svuota(app);
   await expect(righe(bacheca).locator('.bd-mia-stato')).toHaveText(['inviata']);
   await expect(righe(bacheca).first().locator('.bd-mia-titolo')).toHaveText(/^#1000 /);
 });
@@ -393,7 +393,7 @@ testSenzaFixture('dopo un riavvio l\'elenco c\'è ancora, e una voce tolta non t
     const home = await paginaConContentScript(app, 'filo://newtab');
     await mandaDalRiquadro(home, 'Resta dopo il riavvio');
     await mandaDalRiquadro(home, 'Questa la tolgo');
-    await app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.flush());
+    await svuota(app);
     await chiudiApp(app);
 
     ({ app, shell } = await avvia(userData));
