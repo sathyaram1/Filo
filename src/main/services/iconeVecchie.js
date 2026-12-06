@@ -94,7 +94,7 @@ function crea({
         // da chiedere se la regola cade.
         if (!v.proxy && (!leRegole || ProxyTab.regolaPer(v.url, leRegole))) continue;
         const attesa = Number(v.iconaRiprova) || 0;
-        if (attesa > ora && !v.iconaMancante && !v.proxy) { prossimo = Math.min(prossimo, attesa); continue; }
+        if (attesa > ora && !v.iconaAssente && !v.proxy) { prossimo = Math.min(prossimo, attesa); continue; }
         const u = daChiedere(v, ora);
         // Un indirizzo di prima di una scheda passata dal proxy non si segue: si toglie, e resta l'icona generica.
         if (!u) { if (v.faviconDaChiedere) esiti.set(v.id, { prima, a: '' }); continue; }
