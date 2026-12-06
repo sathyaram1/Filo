@@ -1292,7 +1292,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       // Aperture di pagina e letture di fila partono insieme; il resto in ordine (regole in giroAzioni.js).
       const avvia = (a, { contesto, fonti }) => (a._argsError
         ? Promise.resolve({ executed: false, kept: false, rejected: true, error: a._argsError })
-        : proposte.giaInAttesa(a) ? Promise.resolve(GiroAzioni.RIPETUTA)
         : executeFiloAction(a, {
           sender, contesto, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette: fonti, richiesta, accoglienza, intervista: onbActive, nascostiDellaChat, capRilettura, schedeViste, turnoDellUtente,
           // Le azioni lunghe dicono a che punto sono: la riga d'attesa le conta.
