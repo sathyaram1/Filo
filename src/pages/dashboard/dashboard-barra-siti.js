@@ -242,8 +242,7 @@
         if (!s || !s.url) return false;
         // Nel posto sotto il puntatore, come un indirizzo lasciato lì.
         const sotto = punto && Number.isFinite(punto.x) ? document.elementFromPoint(punto.x, punto.y) : null;
-        const c = sotto && sotto.closest('.dash-altro-griglia.vista > .dash-altro-cella[data-cella]');
-        muovi({ tipo: 'aggiungi', url: s.url, nome: s.titolo, icona: /^filo:/i.test(s.url) ? '' : s.icona, ...nelPosto(c ? Number(c.dataset.cella) : null) });
+        muovi({ tipo: 'aggiungi', url: s.url, nome: s.titolo, icona: /^filo:/i.test(s.url) ? '' : s.icona, ...nelPosto(Carte().cellaSotto(sotto).cella) });
         return true;
       }, { ogniScheda: true });
     }
