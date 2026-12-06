@@ -204,6 +204,7 @@ test('un documento dal disco oltre il tetto: lo dice Filo sotto la risposta, e c
   // L'avviso è di Filo, nella bolla: non dipende dal modello.
   await expect(prima).toContainText(`Il documento è lungo: ho letto i primi 350.000 caratteri su ${testo.length.toLocaleString('it-IT')}.`);
   await expect(prima).toContainText('Se ti serve il resto, chiedimi di leggere il seguito.');
+  await prima.screenshot({ path: 'tests/.shots/documento-oltre-il-tetto.png' });
   const richiesta = await ultimaRichiesta(app);
   expect(richiesta).toContain(`caratteri da 0 a 350000 su ${testo.length}`);
   expect(richiesta).toMatch(/il seguito con file\(leggi\) e il percorso "[^"]*libro\.txt" e da: 350000/);
