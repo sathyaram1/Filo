@@ -10,17 +10,12 @@ const MODULO = require.resolve('../../shared/pavimento.js');
 // Un contesto da qualche MB si legge in pochi secondi: oltre, il thread è fermo e risponde il processo principale.
 const TEMPO_MAX_MS = 30_000;
 const MEMORIA_MB = 512;
-// V8 compila un'espressione a parte per i testi a un byte e per quelli a due (una «’» basta), e la ricompila veloce al
-// secondo uso: il thread passa da tutte e due le strade prima della prima domanda.
-const PROVE = [
-  'Il codice del mio telefono è 4829, la password del portale è Mela77 e la carta 4111 1111 1111 1111 scade il 12/27.',
-  'Quello del mio pc è 5512 e l’IBAN non c’è: password = hunter22, “pin” 1234, token sk-abc123def456ghi789.',
-];
+const PROVE = require.resolve('./frasiDiProva.js');
 
 const CORPO_THREAD = `
 const { parentPort, workerData } = require('node:worker_threads');
 const P = require(workerData.modulo);
-for (let i = 0; i < 2; i++) for (const s of workerData.prove) { try { P.oscura(s); } catch (_) {} }
+require(workerData.prove).scalda((s) => P.oscura(s));
 parentPort.on('message', ({ id, testi }) => {
   let fuori = null;
   try { fuori = testi.map((s) => { const x = P.oscura(s); return x === s ? null : x; }); } catch (_) { fuori = null; }
