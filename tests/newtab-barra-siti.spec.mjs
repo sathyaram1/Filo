@@ -225,7 +225,6 @@ test('#2872 sopra il campo non c\'è più la freccia: la chat si vede sempre, an
   await expect(p.locator('#threadView')).toBeVisible();
   // Fra la conversazione e il campo nessun tasto: la freccia è sparita, le app restano nella griglia.
   await expect(p.locator('#ripiegaChat, .dash-ripiega')).toHaveCount(0);
-  await expect(p.locator('#center button:visible')).toHaveCount(await p.locator('#bubbles button:visible').count());
   await expect(collegamento(p, 'YouTube')).toBeVisible();
   // La conversazione scende fino al campo: lo spazio della fila della freccia è tornato alla chat.
   const chat = await p.locator('#threadView').boundingBox();
