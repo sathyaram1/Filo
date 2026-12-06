@@ -264,6 +264,7 @@
   global.SN_CONSEGNA = Object.freeze({
     VERSIONE, CRITERI, ESITI, CLASSI, AZIONI, ZONE, MAX_BYTE,
     PARTI, CAMPO_CLASSI, CAP_CLASSE, CAP_MIN, CAP_MAX, SGUARDI_NO, CLASSE_DI_RIPIEGO, PARTENZA_CLASSI,
+    SGUARDO_SCHERMATE_MAX, SGUARDO_PERCORSO_MAX,
     validaConsegna, lavoroDiInterfaccia, minimoDaiPercorsi, classeFinale, casoSegnalato,
     regoleClassi, classeDelLavoro, sguardoAncoraValido, classeDelGiro, regolaDelGiro, ambitoDellaVerifica,
     CAMPI_CLASSE, validaSceltaClasse, percorsoClasse,
