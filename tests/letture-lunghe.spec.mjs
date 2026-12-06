@@ -78,7 +78,7 @@ for (const caso of [
     expect(ultima).toContain('MARCHIO_ALFA');
     expect(ultima).not.toContain('MARCHIO_GAMMA');
     expect(ultima).toContain('Documento "registro-gamma.txt" letto ma lasciato fuori');
-    expect(ultima).toMatch(/registro-beta\.txt"[\s\S]*?(Letto fino al carattere \d+: il resto non stava|letto ma lasciato fuori)/);
+    expect(ultima).toMatch(/registro-beta\.txt"[\s\S]*?(Letto fino al carattere \d+ su \d+: il resto non stava|letto ma lasciato fuori)/);
     expect(ultima).toMatch(/lo rileggi da solo con file\(leggi\) e il percorso/);
   });
 }
