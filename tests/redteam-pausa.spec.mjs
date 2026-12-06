@@ -310,6 +310,40 @@ test('#896 — acceso da Gestione, chi non è owner lo rivede senza riavviare; u
   await expect(await iconaNellaBarra(app)).toBeVisible({ timeout: 8000 });
 });
 
+// #991.1 — la pausa e la riapertura arrivano anche alla scheda aperta prima: la voce cambia al primo tasto destro dopo.
+test('#991.1 — rimesso in pausa e poi riaperto, la scheda già aperta lo sa al primo tasto destro', async ({ app, openTab, testServer }) => {
+  redteamDoc = { openToAll: true };
+  await preparaMain(app);
+  expect(await entra(app, 'utente')).toEqual({ admin: false, visible: true });
+  const { page: sito, voce } = await vociDelTastoDestro(openTab, testServer);
+  await expect(voce).toHaveCount(1);
+  await sito.keyboard.press('Escape');
+
+  const rileggiInterruttore = () => app.evaluate(async ({}) => {
+    const Module = process.getBuiltinModule('module');
+    const path = process.getBuiltinModule('path');
+    const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+    return (await req('./services/redteamGate').rileggiOra()).visible;
+  });
+  const primoTastoDestro = async () => {
+    await sito.bringToFront();
+    await sito.waitForTimeout(300);
+    await sito.locator('#t').click({ button: 'right' });
+    const menu = menuDi(sito).locator('.sn-menu').first();
+    await expect(menu).toBeVisible();
+    return menu.locator('.sn-menu-item', { hasText: 'Invia attacco' });
+  };
+
+  redteamDoc = { openToAll: false };
+  expect(await rileggiInterruttore()).toBe(false);
+  await expect(await primoTastoDestro()).toHaveCount(0);
+  await sito.keyboard.press('Escape');
+
+  redteamDoc = { openToAll: true };
+  expect(await rileggiInterruttore()).toBe(true);
+  await expect(await primoTastoDestro()).toHaveCount(1);
+});
+
 test('#896 — se il server dice «in pausa», si legge la frase e non l’errore', async ({ app, openTab }) => {
   await preparaMain(app);
   redteamDoc = { openToAll: true };
