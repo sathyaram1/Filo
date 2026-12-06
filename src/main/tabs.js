@@ -1725,6 +1725,7 @@ class TabManager {
           ...(tab._gruppoChiusura ? { gruppo: tab._gruppoChiusura } : {}),
           ...(ultimoSuono(tab) > 0 ? { audioAt: new Date(ultimoSuono(tab)).toISOString() } : {}),
           ...(file && FileDelComputer.baseDi(tab._fileConcesso, url) ? { fileBase: FileDelComputer.baseDi(tab._fileConcesso, url) } : {}),
+          storia: this._storiaDaConservare(tab),
           coOpenUrls,
           scrollPosition: letturaNota(tab),
           // La location si salva, o riaprendo dall'archivio la scheda
