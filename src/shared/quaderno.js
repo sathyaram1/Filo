@@ -213,6 +213,7 @@
       const prima = metaDi(meta, nome, riga);
       const fonti = unisci(...citati.map((c) => c.fonti), prima ? prima.fonti : []);
       const lezioni = unisci(...citati.map((c) => c.lezioni), prima ? prima.lezioni : []);
+      const pezzi = pezziDi(Object.assign({}, prima && prima.pezzi, ...citati.map((c) => c.pezzi)), lezioni);
       const nata = primaData(...citati.map((c) => c.nata), prima ? prima.nata : null)
         || (citati.length || prima ? null : ora);
       const daUtente = citati.find((c) => c.corretta && norma(c.testo) === norma(riga)) || (prima && prima.corretta ? prima : null);
