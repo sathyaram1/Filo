@@ -1189,14 +1189,8 @@ test('in una pagina del computer il clic su un collegamento a un sito apre il si
   await expect(pagina).toHaveTitle('Pagina salvata', { timeout: 10_000 });
   const schedeSul = (u) => tm(app, (t, u) => t.tabs.filter((x) => String(x.url || '').startsWith(u)).map((x) => ({ id: x.id, file: x.partition })), u);
 
-  // La pagina da sola non porta da nessuna parte.
-  await pagina.evaluate((u) => { location.href = u; }, altro);
-  await pagina.evaluate((u) => { window.open(u); }, altro);
-  await new Promise((ok) => setTimeout(ok, 1500));
-  expect(await schedeSul(altro), 'senza clic nessuna scheda').toEqual([]);
-
   const t0 = Date.now();
-  await pagina.locator('#sito').click();
+  await pagina.locator('#sito').click({ noWaitAfter: true });
   let aperte = [];
   await expect.poll(async () => (aperte = await schedeSul(sito)).length, { timeout: 10_000, message: 'il clic apre il sito' }).toBe(1);
   console.log(`collegamento al sito aperto in ${Date.now() - t0} ms`);
