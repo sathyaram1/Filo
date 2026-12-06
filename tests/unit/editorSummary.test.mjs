@@ -380,8 +380,8 @@ test('titoloERiassunto legge le due righe, e senza etichette tiene tutto come ri
 test('righePezzo: da dove a dove, dove riprendere e come, uguali per file dell\'Editor e documenti', () => {
   const file = (p) => SUM.righePezzo({ soggetto: 'File dell\'Editor t1', cosa: 'file', chiamata: 'file(leggi_editor) col fileId t1', ...p });
   const doc = (p) => SUM.righePezzo({ soggetto: 'Documento "a.pdf"', cosa: 'documento', chiamata: 'file(leggi) e il percorso "a.pdf"', ...p });
-  const comune = (s) => String(s || '').replace(/File dell'Editor t1|Documento "a\.pdf"/g, 'X').replace(/\bfile\b|\bdocumento\b/g, 'Y')
-    .replace(/file\(leggi_editor\) col fileId t1|file\(leggi\) e il percorso "a\.pdf"/g, 'Z');
+  const comune = (s) => String(s || '').replace(/file\(leggi_editor\) col fileId t1|file\(leggi\) e il percorso "a\.pdf"/g, 'Z')
+    .replace(/File dell'Editor t1|Documento "a\.pdf"/g, 'X').replace(/\bfile\b|\bdocumento\b/g, 'Y');
 
   // Intero: nessun intervallo, nessuna coda.
   assert.deepEqual(file({ da: 0, totale: 500, letti: 500 }), { intervallo: '', coda: '', fino: 500 });
