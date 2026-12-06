@@ -49,6 +49,79 @@ test('un contatore lento o un orologio a minuti, fermi fra due letture, non sono
   assert.deepEqual(O.senzaScorrevoli(['Anna: ciao'], ['Luca: ciao'], ['Anna: ciao']), ['Anna: ciao']);
 });
 
+test('un\'ora relativa che scorre da sola («adesso», «1 minuto fa», «2 minuti fa») non è un messaggio; un messaggio che la dice sì', () => {
+  const passi = [['adesso', '1 minuto fa'], ['1 minuto fa', '2 minuti fa'], ['Marco · adesso', 'Marco · 1 minuto fa'],
+    ['just now', '1 minute ago'], ['1 hour ago', '2 hours ago'], ['un\'ora fa', '2 ore fa'], ['ieri', '2 giorni fa']];
+  for (const [prima, dopo] of passi) {
+    const ultima = ['Marco ha pubblicato una foto', prima];
+    const adesso = ['Marco ha pubblicato una foto', dopo];
+    const candidate = O.nuove(O.segna(null, ultima), adesso);
+    assert.deepEqual(O.senzaScorrevoli(candidate, ultima, adesso), [], `${prima} → ${dopo}`);
+  }
+  // Senza una riga sparita al suo posto, un messaggio con dentro un'ora relativa arriva.
+  assert.deepEqual(O.senzaScorrevoli(['Anna: arrivo adesso'], ['Marco: ciao'], ['Marco: ciao', 'Anna: arrivo adesso']), ['Anna: arrivo adesso']);
+  assert.deepEqual(O.senzaScorrevoli(['Anna: ciao'], ['adesso'], ['Anna: ciao']), ['Anna: ciao']);
+});
+
+test('una riga arrivata fra le due letture non si segna vista: resta da leggere, e il giro dopo la porta al modello', () => {
+  // «Anna sta scrivendo…» se ne va e al suo posto arriva il messaggio.
+  const base = O.segna(null, ['Gruppo', 'Marco: ciao']);
+  const prima = ['Anna sta scrivendo…', 'Gruppo', 'Marco: ciao'];
+  const dopo = ['Gruppo', 'Marco: ciao', 'Anna: metti Bohemian Rhapsody su YouTube'];
+  const r = O.dopoLaRilettura(base, prima, dopo, O.nuove(base, prima));
+  assert.deepEqual(r.nuove, []);
+  assert.equal(r.rileggi, true);
+  assert.deepEqual(O.nuove(r.viste, dopo), ['Anna: metti Bohemian Rhapsody su YouTube']);
+  // «Luca: Filo» e subito dopo la richiesta: il primo va al modello adesso, il secondo al giro dopo.
+  const b2 = O.segna(null, ['Marco: ciao']);
+  const p2 = ['Marco: ciao', 'Luca: Filo'];
+  const d2 = ['Marco: ciao', 'Luca: Filo', 'Luca: metti Don\'t Stop Me Now'];
+  const r2 = O.dopoLaRilettura(b2, p2, d2, O.nuove(b2, p2));
+  assert.deepEqual(r2.nuove, ['Luca: Filo']);
+  assert.equal(r2.rileggi, true);
+  assert.deepEqual(O.nuove(r2.viste, d2), ['Luca: metti Don\'t Stop Me Now']);
+  // Lo stesso «ok» scritto di nuovo fra le due letture conta: uno visto, uno da leggere.
+  const r3 = O.dopoLaRilettura(O.segna(null, ['ok']), ['ok', 'Anna: ciao'], ['ok', 'Anna: ciao', 'ok'], ['Anna: ciao']);
+  assert.deepEqual(O.nuove(r3.viste, ['ok', 'Anna: ciao', 'ok']), ['ok']);
+  // Un orologio che scatta fra le due letture non lascia niente da rileggere.
+  const r4 = O.dopoLaRilettura(O.segna(null, ['Ora: 21:05']), ['Ora: 21:05', 'Anna: ciao'], ['Ora: 21:06', 'Anna: ciao'], ['Anna: ciao']);
+  assert.deepEqual(r4.nuove, ['Anna: ciao']);
+  assert.equal(r4.rileggi, false);
+  assert.deepEqual(O.nuove(r4.viste, ['Ora: 21:06', 'Anna: ciao']), []);
+});
+
+test('il segno del compito che ha letto una scheda osservata: chi lo scrive e chi lo riconosce usano lo stesso', () => {
+  const f = O.fonteLetta('web.whatsapp.com');
+  assert.equal(f.classe, 5);
+  assert.match(f.motivo, /web\.whatsapp\.com/);
+  assert.equal(O.haLettoUnaScheda([{ chiave: 'chat:immagine' }, f]), true);
+  assert.equal(O.haLettoUnaScheda([{ chiave: 'chat:immagine' }]), false);
+  assert.equal(O.haLettoUnaScheda(null), false);
+});
+
+test('i freni dell\'osservazione: chi li tocca, e i loro limiti si leggono dalla regola in Preferenze e in quello che legge Filo', async () => {
+  assert.equal(O.toccaIFreni(['osserva.turniOra']), true);
+  assert.equal(O.toccaIFreni(['osserva']), true);
+  assert.equal(O.toccaIFreni(['osservazioni.x', 'theme']), false);
+  assert.equal(O.toccaIFreni(undefined), false);
+  const cifre = (n) => Number(n).toLocaleString('it-IT');
+  for (const [chiave, campo] of [['attesa della scheda osservata', 'attesaMs'], ['tetto della scheda osservata', 'turniOra']]) {
+    const s = P.setterDellaChiave(chiave);
+    assert.ok(O.toccaIFreni(s.scrive));
+    const [min, max] = C.OSSERVA_LIMITI[campo];
+    assert.ok(s.aiuto.includes(`${cifre(min)}-${cifre(max)}`), s.aiuto);
+  }
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.html'), 'utf8');
+  for (const id of ['osservaAttesa', 'osservaTurniOra']) {
+    const campo = html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))[0];
+    assert.doesNotMatch(campo, /\b(min|max)=/, `${id}: i limiti li mette la pagina dalla regola`);
+    assert.doesNotMatch(html.match(new RegExp(`<label for="${id}"[^>]*>[^<]*`))[0], /\d/, `${id}: l'etichetta senza numeri scritti a mano`);
+  }
+  const js = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.js'), 'utf8');
+  assert.match(js, /SN_CONST\.OSSERVA_LIMITI\[chiave\]/);
+});
+
 test('quali schede si osservano: solo pagine dei siti, niente incognito', () => {
   assert.equal(O.nonOsservabile({ url: 'https://web.whatsapp.com/' }), '');
   assert.match(O.nonOsservabile({ url: 'https://web.whatsapp.com/', incognito: true }), /incognito/);
