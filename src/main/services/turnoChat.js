@@ -1301,22 +1301,23 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
           }) : null,
           segnale: turno.ctrl.signal,
         }));
-      const dopo = async (a, esito) => {
+      // Una copia di una proposta in attesa (#2796.1): al modello torna che aspetta già l'OK; in chat e nel diario resta
+      // la prima, il nodo aperto in diretta non l'aspetta più, e i contatori l'hanno contata una volta, con la prima.
+      const ritira = async (a, res) => {
         rawActions.push(a);
-        const res = proposte.ripetuta(a, esito) ? GiroAzioni.RIPETUTA : esito;
-        // Una copia non è un'azione nuova: i contatori la contano una volta, con l'esito della prima.
-        if (!res.ripetuta) conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res));
-        // Fermata (#810): l'archivio la salva come tale.
-        if (res.output && res.output.blocked === 'segreto') a._output = res.output;
         // Contengono la home con il nome utente: servono solo al gate, non alla chat.
         delete a._perimetro;
         delete a._cartella;
-        // Al modello torna che aspetta già l'OK; in chat e nel diario resta la prima, e il nodo aperto in diretta non l'aspetta più.
-        if (res.ripetuta) {
-          results.push({ action: a, res, rendered: { ...a } });
-          push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
-          return;
-        }
+        results.push({ action: a, res, rendered: { ...a } });
+        push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
+      };
+      const dopo = async (a, res) => {
+        rawActions.push(a);
+        conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res));
+        // Fermata (#810): l'archivio la salva come tale.
+        if (res.output && res.output.blocked === 'segreto') a._output = res.output;
+        delete a._perimetro;
+        delete a._cartella;
         const rendered = { ...a };
         delete rendered._argsError;
         // Azione sospesa in attesa di conferma (#146.2): il client renderizza il
