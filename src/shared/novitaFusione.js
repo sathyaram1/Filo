@@ -354,20 +354,25 @@
     }
     const tagli = [];
     const aggiunte = [];
+    const strane = [];
+    const aggiungi = (version, chiave, riga) => {
+      aggiunte.push({ chiave, riga });
+      if (!rigaDiDati(riga)) strane.push({ version, chiave });
+    };
     for (let k = 0; k < R.blocchi.length; k++) {
       const rb = R.blocchi[k];
       const blocco = R.mappa.blocchi[k];
       const bb = B.blocchi.find((x) => x.version === rb.version);
       if (!bb) {
         tagli.push(tagliaElemento(ramo, blocco, R.mappa.blocchi));
-        for (const c of CHIAVI) for (const riga of rb.voci[c] || []) aggiunte.push({ chiave: c, riga });
+        for (const c of CHIAVI) for (const riga of rb.voci[c] || []) aggiungi(rb.version, c, riga);
         continue;
       }
       for (const c of CHIAVI) {
         const { nuove, tolte } = differenza(rb.voci[c] || [], bb.voci[c] || []);
         if (tolte.length) return no(`nel blocco ${rb.version} il ramo ha tolto o riscritto righe che c'erano: va unito a mano`);
         if (!nuove.length) continue;
-        for (const i of nuove) aggiunte.push({ chiave: c, riga: rb.voci[c][i] });
+        for (const i of nuove) aggiungi(rb.version, c, rb.voci[c][i]);
         const e = blocco.elenchi[c];
         if (!bb.voci[c]) tagli.push(tagliaElemento(ramo, e.prop, blocco.props));
         else for (const i of nuove) tagli.push(tagliaElemento(ramo, e.elementi[i], e.elementi));
