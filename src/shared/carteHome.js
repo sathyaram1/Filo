@@ -51,6 +51,10 @@
   const INTERRUTTORI = { bluetooth: 'Bluetooth', wifi: 'Wi-Fi', muto: 'Muto' };
   // Le carte di sinistra per tipo, coi nomi che legge l'assistente.
   const ACCADE = { timer: 'timer', sveglia: 'sveglie', download: 'scaricamenti', avviso: 'avvisi', cornice: 'avvisi', crediti: 'crediti', lavoro: 'lavori' };
+  // L'elenco a parole delle carte di sinistra: lo leggono la mappa dell'assistente e il manifesto delle capacità.
+  function nomiSinistra() {
+    return unici(Object.values(ACCADE)).join(', ');
+  }
   // Cosa fa il clic su ogni carta e tasto: la mappa della home dell'assistente si scrive da qui (#2363), e chi cambia un
   // clic cambia la frase accanto. Sentinella: tests/unit/mappaHome.test.mjs.
   const CLIC = {
