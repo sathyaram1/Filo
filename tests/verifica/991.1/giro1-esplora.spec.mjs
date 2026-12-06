@@ -162,11 +162,12 @@ test('uscita, tasto destro in un riquadro incorporato della scheda già aperta: 
   await expect(riquadro).toBeVisible();
   await expect.poll(() => chiamate.includes('/redteamState')).toBe(true);
   await page.waitForTimeout(500);
-  await expect(await primoTastoDestro(page, riquadro)).toHaveCount(1);
+  const fr = page.frameLocator('#f');
+  await expect(await primoTastoDestro(page, riquadro, 300, fr)).toHaveCount(1);
   await page.keyboard.press('Escape');
 
   expect((await shell.evaluate(() => window.filoShell.auth.signOut())).ok).toBe(true);
-  await expect(await primoTastoDestro(page, riquadro)).toHaveCount(0);
+  await expect(await primoTastoDestro(page, riquadro, 300, fr)).toHaveCount(0);
 });
 
 test('uscita e tasto destro subito dopo, senza pausa: niente voce', async ({ app, shell, openTab, testServer }) => {
