@@ -514,6 +514,7 @@
     const perId = (x) => ([...IDS, ...ID_TASTI, ...ID_SISTEMA].includes(x) || collegamento(x) ? x : risolvi(x));
     const id = perId(m.carta);
     if (!id) return fine(prima, 'carta sconosciuta');
+    mossa1 = id;
     const rif = m.prima == null ? null : perId(m.prima);
     // Una carta tolta diventa un'app della griglia, nel posto `cella` o nel primo libero; `nelPiu`: va nel «+».
     if (tipo === 'togli' && prima.destra.includes(id)) {
