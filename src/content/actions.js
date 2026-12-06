@@ -226,6 +226,13 @@
       deps.restorePasteContext();
       const ctx = deps.getPasteContext();
       const targetKind = ctx?.kind;
+      // Nel blocco sigillato si scrive solo testo (#471).
+      if (targetKind === 'sigillato') {
+        if (!text) { Popup.toastErrore('toast_cannot_paste_image'); return; }
+        insertTextAtSelection(text);
+        pushClipboardEntry({ type: 'text', text }, 'paste');
+        return;
+      }
       if (targetKind === 'input') {
         // input/textarea non supportano immagini: prova a delegare ad
         // un handler custom (es. il modal feedback) via evento bubbling.
