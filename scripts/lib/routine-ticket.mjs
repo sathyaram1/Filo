@@ -189,10 +189,14 @@ export function readTicket(root, { now = Date.now() } = {}) {
   return marker ? marker.ticket : '';
 }
 
-/** Il marcatore fresco: questa directory, poi il checkout principale. null se non c'è. */
+/** Il marcatore fresco: questa directory, il clone di una copia fissata, il checkout principale. null se non c'è. */
 function readFreshMarker(root, now = Date.now()) {
   const here = readMarkerFrom(root);
   if (isFresh(here, now)) return here;
+
+  // Uno strumento lanciato dalla copia fissata passa la radice della copia: il marcatore sta nel clone del lavoro (#2841).
+  const clone = pinnedRepoRoot(root);
+  if (clone && clone !== resolve(root)) return readFreshMarker(clone, now);
 
   try {
     const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'],
