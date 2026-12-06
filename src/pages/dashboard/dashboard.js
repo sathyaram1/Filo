@@ -1537,6 +1537,8 @@
       // di conferma da sole (autoConfirm). Solo qui (nuova risposta), mai in
       // replay storico.
       Att.renderActions(filoBubble, r.actions || [], { onAck: chiudiConversazione, autoConfirm: true, activity: pending, shown, chat: msg.chatId });
+      // L'ora della risposta nell'archivio: le righe nate dopo il turno la cercano, come nella chat riaperta (#1835.1).
+      if (typeof r.ts === 'string' && r.ts) filoBubble.dataset.ts = r.ts;
       // Un turno di sole azioni raccontate nel blocco (un timer avviato, e
       // niente da dire) non lascia una bolla vuota sotto.
       if (!(r.text || '').trim() && !filoBubble.querySelector('.dash-bubble-actions, .filo-galleria') && !(filoBubble.textContent || '').trim()) {
