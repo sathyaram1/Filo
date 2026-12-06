@@ -137,6 +137,6 @@ test('un testo lungo che ripete il nome e il rimando costa quanto la sua lunghez
   };
   // Quattro volte il testo: circa quattro volte il costo; il quadrato sarebbe sedici. Le due misure a turno, ripetute
   // se sforano: su una macchina carica (tutti gli unit insieme) un picco passeggero non cade su una sola delle due.
-  const r = await rapportoFraCosti(costo(500), costo(2000), { tetto: 10 });
+  const r = await rapportoFraCosti(costo(500), costo(2000), { tetto: 10, campioni: 4 });
   assert.ok(r.entro, r.come);
 });
