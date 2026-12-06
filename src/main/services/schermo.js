@@ -79,6 +79,33 @@ function scegli(voci, richiesta) {
     || { nessuna: true };
 }
 
+// Le note che Filo attacca al nome nell'elenco per il modello. Stanno qui perché chi sceglie le deve riconoscere: un
+// modello che ricopia la riga intera rimanda anche loro (#778.1).
+const NOTE = {
+  filoDavanti: '(di Filo, quella che l\'utente ha davanti)',
+  filoDietro: '(di Filo, scheda dietro)',
+  filo: '(di Filo)',
+  schermo: '(schermo)',
+  davanti: '(in primo piano subito dietro Filo: è «questa finestra» dell\'utente)',
+};
+function noteDellaVoce(v) {
+  if (!v) return '';
+  const tipo = v.filo ? (v.attiva ? NOTE.filoDavanti : v.dietro ? NOTE.filoDietro : NOTE.filo) : (v.tipo === 'schermo' ? NOTE.schermo : '');
+  return [tipo, v.davanti ? NOTE.davanti : ''].filter(Boolean).map((n) => ` ${n}`).join('');
+}
+const chiaveNota = (s) => normalizza(s).replace(/[’‘`]/g, '\'');
+const NOTE_NOTE = new Set(Object.values(NOTE).map(chiaveNota));
+
+/** La richiesta senza il trattino della riga e le note in fondo che Filo stesso aggiunge all'elenco. PURA. */
+function senzaNote(richiesta) {
+  let s = String(richiesta == null ? '' : richiesta).trim().replace(/^[-*•]\s+/, '');
+  for (;;) {
+    const m = /\s*(\([^()]*\))\s*$/.exec(s);
+    if (!m || !NOTE_NOTE.has(chiaveNota(m[1]))) return s.trim();
+    s = s.slice(0, m.index);
+  }
+}
+
 function perElenco(voci) {
   return voci.map((v) => ({
     nome: v.nome, tipo: v.tipo, filo: !!v.filo, ...(v.davanti ? { davanti: true } : {}), ...(v.attiva ? { attiva: true } : {}),
