@@ -242,6 +242,79 @@ test('un adattatore Bluetooth staccato non lascia il suo posto vuoto, e riattacc
   await expect.poll(async () => (await posti(page)).slice(6, 12)).toEqual(['volume', 'ora', 'rete', 'bluetooth', 'profilo', 'batteria']);
 });
 
+// #2781.3 — ieri l'utente ha messo le Impostazioni nell'ultimo posto prima del «+». Su un computer fisso le voci che il
+// computer non dice fanno scalare solo le app che le seguono fino al primo vuoto: le Impostazioni restano in fondo, anche
+// staccando e riattaccando l'adattatore Bluetooth.
+const IMPOSTAZIONI_IN_FONDO = { ...SALVATA_IERI, griglia: SALVATA_IERI.griglia.map((id, i) => (i === 5 ? null : i === 19 ? 'impostazioni' : id)) };
+test('su un computer fisso un\'app messa nell\'ultimo posto ci resta, per la home e per Filo, anche col Bluetooth che va e viene', async ({ app }) => {
+  test.setTimeout(90_000);
+  await app.evaluate(async (_, { l, salvata }) => {
+    globalThis.__sistemaFinto = l;
+    await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
+    await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME]: salvata });
+  }, { l: FISSO, salvata: IMPOSTAZIONI_IN_FONDO });
+  await homeIntera(app);
+  const page = await home(app);
+  await page.reload();
+  await page.waitForLoadState('domcontentloaded');
+  await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
+  await expect.poll(async () => (await posti(page)).slice(7, 10)).toEqual(['ora', 'rete', 'volume']);
+  await page.screenshot({ path: join(SHOTS, '2781-3-in-fondo.png') });
+  expect(await posto(page, 'impostazioni')).toBe(19);
+  const p = await posti(page);
+  expect(p[18]).toBe(null);
+  expect(p[5]).toBe(null);
+  const dove = await dovePerFilo(app, page);
+  expect(dove.griglia[19]).toBe('Impostazioni');
+  // L'adattatore attaccato e staccato a home aperta: il Bluetooth riprende il suo posto, le Impostazioni non si muovono.
+  const leggi = (l) => app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, l);
+  await leggi({ ...FISSO, bluetooth: { acceso: true, dispositivi: [] } });
+  await expect.poll(() => posto(page, 'bluetooth')).toBe(9);
+  expect(await posto(page, 'impostazioni')).toBe(19);
+  await leggi(FISSO);
+  await expect(cella(page, 'bluetooth')).toHaveCount(0);
+  expect(await posto(page, 'impostazioni')).toBe(19);
+  await page.reload();
+  await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
+  expect(await posto(page, 'impostazioni')).toBe(19);
+});
+
+// #2781.3 — una voce nascosta nel «+» che il computer smette di dire, a home aperta, esce dal «+» e Filo non la nomina.
+test('il Bluetooth nascosto nel «+», staccato l\'adattatore a home aperta, esce dal «+» e per Filo non c\'è più', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await casa(app);
+  await page.evaluate(() => window.filo.message({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { homeSistema: { bluetooth: false } } }));
+  await expect(cella(page, 'bluetooth')).toHaveCount(0);
+  await expect(page.locator('#altroPiu')).toHaveText(/1/);
+  expect((await dovePerFilo(app, page)).altro).toEqual(['Bluetooth']);
+  await app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, { ...PIENO, bluetooth: null });
+  await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
+  await page.locator('#altroPiu').click();
+  await expect(page.locator('#altroFuori [data-id="bluetooth"]')).toHaveCount(0);
+  expect((await dovePerFilo(app, page)).altro).toEqual([]);
+});
+
+// #2781.3 — il riquadro di una voce offre di rimettere solo le voci nascoste che il computer dice.
+test('su un computer fisso con la batteria nascosta il riquadro di una voce offre «Mostra la rete», non «Mostra la batteria»', async ({ app }) => {
+  test.setTimeout(60_000);
+  await app.evaluate(async (_, l) => {
+    globalThis.__sistemaFinto = l;
+    await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
+  }, FISSO);
+  await homeIntera(app);
+  const page = await home(app);
+  await page.evaluate(() => window.filo.message({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { homeSistema: { batteria: false, rete: false } } }));
+  await page.reload();
+  await page.waitForLoadState('domcontentloaded');
+  await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
+  await page.locator('#altro .dash-sis-voce[data-voce="volume"]').click({ button: 'right' });
+  const box = page.locator('.dash-sis-box');
+  await expect(box).toBeVisible();
+  await expect(box.getByText('Mostra la rete', { exact: true })).toHaveCount(1);
+  await expect(box.getByText('Mostra la batteria', { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: join(SHOTS, '2781-3-riquadro.png') });
+});
+
 test('una carta di destra lasciata sul «+» ci va, lasciata su un posto ci va, e dal «+» torna fra le app col tasto destro', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await casa(app);
