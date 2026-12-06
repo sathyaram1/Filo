@@ -732,6 +732,16 @@
   const soloNo = (v) => !!v && v.esito === FALLITO && v.motivo === MOTIVO_NO;
   const aperta = (w, type) => !!w && w.type === type
     && (w.esito === CHIESTO || w.esito === PROPOSTO || soloNo(w) || (w.esito === FALLITO && w.riprova === true));
+  // Fra le ore delle risposte di Filo, in ordine, quella del turno: la stessa ora, o l'ultima prima (una bolla in diretta
+  // nasce prima che la risposta vada in archivio), o l'ultima. Una regola sola per la chat aperta e la riaperta (#1835.1).
+  function rispostaDelTurno(ore, turno) {
+    const lista = Array.isArray(ore) ? ore : [];
+    const t = Date.parse(turno);
+    let k = lista.lastIndexOf(turno);
+    if (k < 0 && Number.isFinite(t)) k = lista.findLastIndex((o) => Date.parse(o) <= t);
+    return k < 0 ? lista.length - 1 : k;
+  }
+
   function unisciDopo(messaggi, voci) {
     const resto = [];
     const toccati = [];
