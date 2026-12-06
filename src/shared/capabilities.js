@@ -959,6 +959,12 @@
     const A = global.SN_FEEDBACK_ATTACH;
     return A ? A.NOMI_DOCUMENTI : '';
   }
+  // Le carte di sinistra della home stanno come {carteSinistra}: le nomina il catalogo della home.
+  function carteSinistra() {
+    if (!global.SN_CARTE_HOME && typeof require === 'function') require('./carteHome.js');
+    const H = global.SN_CARTE_HOME;
+    return H ? H.nomiSinistra() : '';
+  }
   function conTasti(c, aperti) {
     const out = { ...c };
     for (const k of ['desc', 'invoke', 'doesNot']) {
