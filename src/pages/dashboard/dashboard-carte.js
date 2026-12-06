@@ -1685,6 +1685,7 @@
     // Lo stesso menu e lo stesso avviso per le altre parti della home (i collegamenti, #1803).
     apriMenu,
     avviso,
+    cellaSotto,
     aperta: (nome) => dati.aperte[nome] === true,
     // Il doppio tocco (#2372): un tasto fa quello che fa il suo clic, una carta apre la sua app.
     usa(id) {
