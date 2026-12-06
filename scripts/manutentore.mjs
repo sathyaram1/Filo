@@ -602,6 +602,8 @@ export function contoCache(rapporti) {
     attese: 0, bigliettiConAttese: 0, sovrapprezzo: 0, risparmioMax: 0, risparmioSeTutto: 0, stimati: 0,
     // #2869: i token dei risultati per strumento e i rewarm per causa, dai rapporti che li portano.
     conContesto: 0, contesto: {}, conCause: 0, cause: {},
+    // #2793: i rewarm dopo un'attesa oltre il tetto di una chiamata bloccante, per famiglia di comando.
+    conVoci: 0, oltre: {},
   });
   const somma = (dest, src) => {
     for (const [k, g] of Object.entries(src && typeof src === 'object' ? src : {})) {
