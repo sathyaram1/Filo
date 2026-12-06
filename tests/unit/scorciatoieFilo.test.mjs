@@ -372,8 +372,7 @@ test('#1265: su Mac, mentre si registra, Cmd+Q, H, M, C, V, A vanno alle Prefere
   const mandati = [];
   const wc = { sendInputEvent: (e) => mandati.push(e) };
   const voci = piatte(template('darwin', { registrando: true, aFuoco: () => wc }));
-  const ruoliColTasto = ['quit', 'hide', 'hideOthers', 'cut', 'copy', 'paste', 'pasteAndMatchStyle', 'selectAll', 'minimize'];
-  assert.deepEqual(voci.filter((v) => ruoliColTasto.includes(v.role)).map((v) => v.role), [], 'un role fa la sua cosa senza passare da Filo');
+  // Quali role hanno un tasto lo sa Electron: lo chiede alla barra vera tests/scorciatoie-personalizzate.spec.mjs.
   // Fuori dall'ascolto la barra resta quella coi role del sistema.
   assert.ok(piatte(template('darwin')).some((v) => v.role === 'quit'));
   assert.ok(!piatte(template('darwin', { registrando: true })).some((v) => v.role === 'quit'));
