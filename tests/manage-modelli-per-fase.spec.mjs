@@ -50,7 +50,7 @@ test('si sceglie un modello per una fase, si ritrova riaprendo la pagina, e si t
   const stima = page.locator('.mg-role-stima[data-ruolo="verifier-riallineamento"]');
   await expect(stima).toHaveText(/^Sforzo medium: circa \d+ \$ al mese, una verifica in circa \d+ minuti\.$/);
   await expect(stima).toHaveAttribute('title', /748 \$ su 253 verifiche/);
-  await expect(page.locator('.mg-role-stima')).toHaveCount(1);
+  await expect(page.locator('#mgRoleModels .mg-role-stima')).toHaveCount(RUOLI.filter((r) => r.stima).length);
   await scegli(page, 'verifier-riallineamento', 'effort', 'low');
   await expect(stima).toHaveText(/^Sforzo low: circa \d+ \$ al mese/);
   await expect(page.locator('#mgRoleModelsMsg')).toHaveText('Verifica dopo un riallineamento: salvato.');
