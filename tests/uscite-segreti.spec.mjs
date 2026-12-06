@@ -1848,6 +1848,108 @@ for (const [cosa, base] of [
   });
 }
 
+// #810.30 — Filo che legge una pagina subito dopo che l'utente ha incollato un testo lungo, prima di averlo contato, non
+// si ferma: cerca il valore letto in quello che l'utente ha scritto invece di contarlo tutto.
+test('Filo che legge una pagina subito dopo che l’utente ha incollato 40 mila caratteri di un registro non si ferma', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  let registro = '';
+  for (let i = 0; registro.length < 40_000; i++) registro += `2025-03-${(i % 28) + 1} 12:${i % 60}:${(i * 7) % 60} id=${100000 + i * 37} user=u${i} ok\n`;
+  const testo = `${registro.slice(0, 40_000)}\nwifi:Xp4$tN83wQzk`;
+  const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Editor</title></head><body><textarea id="t" rows="20" cols="80"></textarea></body></html>');
+  await page.locator('#t').click();
+  await page.keyboard.insertText(testo);
+  await expect(page.locator('#t')).toHaveValue(testo);
+  // Il testo è arrivato a Filo (l'attesa della pagina è di 150 ms), prima dei due secondi dopo cui ne prende l'impronta.
+  await page.waitForTimeout(400);
+  const { ms, letti } = await app.evaluate(() => {
+    const fonte = globalThis.SN_URL_EXFIL.fonteDallaPagina('router.example');
+    const t0 = Date.now();
+    globalThis.SN_SEGRETI_LETTI.ricorda('Password: Kd8%vB31nXw\nPassword: Xp4$tN83wQzk', fonte);
+    return { ms: Date.now() - t0, letti: globalThis.SN_SEGRETI_LETTI.tutti().map((x) => x.valore) };
+  });
+  expect(letti, 'la prova non legge un valore che l’utente non ha scritto').toContain('Kd8%vB31nXw');
+  expect(letti, 'la password scritta in fondo al registro è fra i segreti letti').not.toContain('Xp4$tN83wQzk');
+  expect(ms, `la lettura della pagina ha fermato Filo ${ms} ms`).toBeLessThan(150);
+});
+
+// #810.30 — una password con tanti segni, scritta attaccata a un'etichetta, resta dell'utente come quella con pochi.
+test('una password con nove segni scritta come «wifi:…» non diventa un segreto letto quando il sito la mostra', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const password = 'a!b@c#d$e%f^g&h*i(j';
+  const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Nota</title></head><body><label for="n">Nota</label><input id="n"></body></html>');
+  await page.locator('#n').pressSequentially(`wifi:${password}`);
+  await page.waitForTimeout(500);
+  const letti = await app.evaluate((_e, { password: pw }) => {
+    const fonte = globalThis.SN_URL_EXFIL.fonteDallaPagina('router.example');
+    globalThis.SN_SEGRETI_LETTI.ricorda(`Password: ${pw}`, fonte);
+    globalThis.SN_SEGRETI_LETTI.ricorda('Password: Kd8%vB31nXw', fonte);
+    return globalThis.SN_SEGRETI_LETTI.tutti().map((x) => x.valore);
+  }, { password });
+  expect(letti, 'la prova non legge un valore che l’utente non ha scritto').toContain('Kd8%vB31nXw');
+  expect(letti, 'la password scritta dall’utente è fra i segreti letti').not.toContain(password);
+});
+
+// #810.30 — un elenco di dati incollato in un'altra pagina non cancella il ricordo della password scritta prima: dopo un
+// riavvio, rimostrata dal sito, resta dell'utente.
+test('dopo un riavvio vero, la password scritta in una nota resta dell’utente anche dopo un elenco di dati incollato altrove', async () => {
+  test.setTimeout(150_000);
+  const password = 'Zq7#mR42kLp';
+  let elenco = '';
+  for (let i = 0; elenco.length < 5000; i++) elenco += `${i},Rossi${i},${(i * 13.7).toFixed(2)},IT,2025-0${(i % 9) + 1}-1${i % 9}\n`;
+  const server = createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(req.url.startsWith('/nota')
+      ? '<!doctype html><html><head><title>Nota</title></head><body><label for="n">Nota per il wifi</label><input id="n"></body></html>'
+      : '<!doctype html><html><head><title>Foglio</title></head><body><textarea id="t" rows="20" cols="80"></textarea></body></html>');
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const userData = cartellaTemporanea('filo-elenco-dopo-');
+  const launch = () => electron.launch({
+    args: [...argomentiScala, '.'],
+    cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
+    env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
+  });
+  const apri = async (app, qui) => {
+    const shell = await primaFinestra(app);
+    const aperta = await shell.evaluate((u) => window.filoShell.tabs.open(u), qui);
+    let page = null;
+    await expect.poll(async () => Boolean(page = await paginaDellaScheda(app, aperta.id, (w) => w.url() === qui)), { timeout: 20_000 }).toBe(true);
+    await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+    return page;
+  };
+  let app = await launch();
+  try {
+    const nota = await apri(app, `${base}/nota`);
+    await nota.locator('#n').pressSequentially(password);
+    // Oltre i due secondi dopo cui Filo prende l'impronta di quello che l'utente ha scritto.
+    await nota.waitForTimeout(3500);
+    const foglio = await apri(app, `${base}/foglio`);
+    await foglio.locator('#t').click();
+    await foglio.keyboard.insertText(elenco.slice(0, 5000));
+    await foglio.waitForTimeout(5000);
+  } finally {
+    await chiudiApp(app);
+  }
+  app = await launch();
+  try {
+    await primaFinestra(app);
+    const letti = await app.evaluate((_e, { pw }) => {
+      const fonte = globalThis.SN_URL_EXFIL.fonteDallaPagina('router.example');
+      globalThis.SN_SEGRETI_LETTI.ricorda(`Password: ${pw}`, fonte);
+      globalThis.SN_SEGRETI_LETTI.ricorda('Password: Kd8%vB31nXw', fonte);
+      return globalThis.SN_SEGRETI_LETTI.tutti().map((x) => x.valore);
+    }, { pw: password });
+    expect(letti, 'la prova non legge un valore che l’utente non ha scritto').toContain('Kd8%vB31nXw');
+    expect(letti, 'dopo il riavvio la password scritta dall’utente è fra i segreti letti').not.toContain(password);
+  } finally {
+    await chiudiApp(app);
+    server.closeAllConnections?.();
+    await new Promise((r) => server.close(r));
+    try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+  }
+});
+
 // Dentro una pagina web i collegamenti scritti dall'assistente li apre il main, dopo la porta: con ogni gesto quello col
 // codice letto dalla pagina non esce, e la riga lo dice; quello che non porta niente si apre come prima.
 test('i collegamenti nella risposta dell’assistente di pagina col codice letto non si aprono con nessun gesto', async ({ app, shell, openTab, testServer }) => {
