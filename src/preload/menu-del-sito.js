@@ -13,10 +13,12 @@ const DISCENDENTI = 60;
 
 // Il codice che gira nel mondo della pagina, prima dei suoi script. Segna chi si iscrive a `contextmenu` (una
 // sostituta di addEventListener che a chi la ispeziona sembra nativa, come nella guardia anti-fingerprint) e risponde
-// a due eventi dal nome segreto: «sul cammino di questo nodo qualcuno ascolta?» (preventDefault = sì) e «quello che
-// ascoltava qui non ha mostrato niente» (da lì in poi non conta). React iscrive la sua radice a tutti gli eventi:
-// conta solo se un elemento sul cammino ha davvero un onContextMenu. Lo stesso ascoltatore messo su finestra o documento
-// per tanti eventi diversi (registratori di sessione, gli strumenti dei test) guarda i clic, non apre menu.
+// a due eventi dal nome segreto: «sul cammino di questo nodo qualcuno ascolta?» (preventDefault = sì) e «in questo
+// punto chi ascoltava non ha mostrato niente» (lì, e sugli elementi dello stesso tipo, non conta più; altrove sì).
+// React iscrive la sua radice a tutti gli eventi: conta solo se un elemento sul cammino ha davvero un onContextMenu.
+// Lo stesso ascoltatore messo su finestra o documento per tanti eventi (registratori di sessione, gli strumenti dei test,
+// jQuery, zone.js) conta solo se sul tasto destro annulla il menu del browser (#975.1): lo dicono il suo testo o i
+// registri della libreria, mai il numero di eventi.
 function sorgenteSonda(nome) {
   const n = JSON.stringify(String(nome));
   return `(function(){
@@ -25,8 +27,9 @@ function sorgenteSonda(nome) {
   var EP = typeof EventTarget === 'function' && EventTarget.prototype;
   if (!EP || typeof EP.addEventListener !== 'function') return;
   var oAdd = EP.addEventListener, oRem = EP.removeEventListener;
+  var aTesto = Function.prototype.toString, nomiDi = Object.getOwnPropertyNames;
   var ascolti = new WeakMap();
-  var falliti = new WeakSet();
+  var falliti = new WeakMap();
   var tipiDi = new WeakMap();
   var TIPI_GENERICO = 8;
   var DOC = typeof document !== 'undefined' ? document : null;
