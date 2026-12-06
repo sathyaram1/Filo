@@ -5589,9 +5589,12 @@ class TabManager {
     const bloccate = kept.map((t) => (t.bloccata ? true : null));
     // Il capitolo di un indice torna con la cartella dell'indice (#1905.11).
     const basi = kept.map((t) => FileDelComputer.baseDi(t._fileConcesso, t.url));
+    // Indietro e Avanti tornano dopo un riavvio (#2886.3).
+    const storie = kept.map((t) => this._storiaDaConservare(t));
     let activeIndex = kept.findIndex((t) => t.id === this.activeId);
     if (activeIndex < 0) activeIndex = 0;
-    return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, ...(basi.some(Boolean) ? { basi } : {}), activeIndex };
+    return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, ...(basi.some(Boolean) ? { basi } : {}),
+      ...(storie.some(Boolean) ? { storie } : {}), activeIndex };
   }
 
   _sessionKey() {
