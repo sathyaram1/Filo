@@ -244,5 +244,17 @@ async function valoreCoperto(app, openTab, testServer, html, scorri, dove) {
     await expect.poll(async () => caldi(app, page, intorno(await v.boundingBox())), { timeout: 3000 }).toBeGreaterThan(5);
     await v.click();
     await expect(page.locator('#f')).toHaveValue("l'America l'hanno scoperta nel 1492. ");
-  });
+  }
 }
+
+test('il valore di un segnaposto sotto un\'intestazione fissa: sparisce con le x e non prende il clic della pagina', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await valoreCoperto(app, openTab, testServer, CON_INTESTAZIONE(TA_ALTA),
+    (page) => page.evaluate(() => window.scrollBy(0, document.getElementById('f').getBoundingClientRect().top - 30)), 'intestazione');
+});
+
+test('il valore di un segnaposto in una colonna che scorre: sparisce con le x e non prende il clic della pagina', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await valoreCoperto(app, openTab, testServer, IN_COLONNA(TA_ALTA),
+    (page) => page.evaluate(() => { document.getElementById('colonna').scrollTop = 70; }), 'barra');
+});
