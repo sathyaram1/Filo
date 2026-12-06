@@ -882,6 +882,7 @@ class TabManager {
   finestraCambiata(on) {
     const eco = this._ecoFinestra;
     const nostro = !!eco && eco.on === on && Date.now() <= eco.fino;
+    if (process.env.FILO_SONDA_FS) console.log('[SONDA] finestra', on, 'eco', JSON.stringify(eco), 'cf', this.contentFullscreen, 'pf', this.pageFullscreen, 'isFS', this.win.isFullScreen(), Date.now() % 100000);
     if (nostro) this._ecoFinestra = null;
     if (this.contentFullscreen === on) { this.layout(); return; }
     if (!nostro) { this.setContentFullscreen(on); return; }
