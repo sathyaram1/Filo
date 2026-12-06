@@ -324,8 +324,7 @@ test('#2817.1: un backup che rimette di serie Spiega e Traduci lascia tutte e du
     expect(testo).toContain('La scorciatoia di «Spiega» resta Alt+Shift+E, quella dell’archivio non entra. Alt+E è già la scorciatoia di «Traduci»');
     await page.screenshot({ path: join(SHOTS, 'import-scorciatoie-scartate.png') });
     await clickConfirm(page, 'ok');
-    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).theme !== undefined), { timeout: 10_000 }).toBe(true);
-    await expect(page.locator('#sec-import-hint')).toBeVisible({ timeout: 10_000 }).catch(() => {});
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).theme), { timeout: 10_000 }).toBe('dark');
     // Le due azioni restano su tasti diversi: nessuna finisce sul tasto dell'altra.
     expect(await scelte(app)).toMatchObject({ 'explain-selection': 'Alt+Shift+E', 'translate-selection': 'Alt+E' });
   } finally {
