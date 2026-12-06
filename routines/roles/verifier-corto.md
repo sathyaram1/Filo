@@ -15,8 +15,8 @@ domande:
 
 I criteri larghi (strade equivalenti, stress, aspetto, completezza, pattern,
 miglioramenti, una causa per tutte le porte, oggetti e tipi) li ha applicati
-chi ha lavorato: la sua tabella sta in fondo a questo testo, sotto «Perimetro
-di questo giro». Non li rifai. Una riga della tabella che dichiara una prova
+chi ha lavorato: la sua tabella sta in fondo a questo testo, sotto
+«Perimetro di questo giro». Non li rifai. Una riga della tabella che dichiara una prova
 che non c'è, o che contraddice quello che vedi usando Filo, è un rilievo sul
 criterio 1 o 2 solo se tocca la richiesta o un danno irreparabile; altrimenti è
 un esterno.
