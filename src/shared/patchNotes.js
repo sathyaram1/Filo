@@ -25,6 +25,7 @@
         { testo: 'Anche un video, un audio o un\'immagine salvati dal tasto destro ti dicono che stanno scendendo: scelta la cartella, compare l\'avviso con «Vedi nella home», come per i file presi da un link.', segnalazione: 941 },
         { testo: 'La prima domanda a Filo dopo l\'avvio, e il controllo di un feedback prima che parta, non bloccano più finestre e schede per mezzo secondo.', segnalazione: 2844 },
         { testo: 'Premendo di nuovo il pulsante dell\'aiuto o del pagamento torni alla sua scheda anche quando il sito ci mette un attimo a rispondere, quando premi la scritta invece del bordo e quando il pulsante sta in un riquadro della pagina.', segnalazione: 737 },
+        { testo: 'Una password che hai scritto resta tua anche se dopo incolli un lungo elenco di dati e riapri Filo, e così una piena di simboli attaccata a un\'etichetta come «wifi:…»: se un sito te la rimostra, Filo non la tiene fra i segreti letti. E non si blocca più un istante quando legge una pagina subito dopo che hai incollato un testo lungo.', segnalazione: 810 },
       ],
     },
     {
