@@ -123,6 +123,6 @@ test('la barra laterale aperta dalla fila tiene giù la fila: Home resta sotto i
   expect((await stato(app)).visibili, 'la fila c\'è ancora').toBe(true);
 
   await comandaBarra(app, 'chiudi');
-  await sullaPagina(app, 400, 300);
+  await sullaPagina(page, 400, 300);
   await expect.poll(async () => (await stato(app)).visibili, { timeout: 4000, message: 'chiusa la barra e lontani, la fila se ne va' }).toBe(false);
 });
